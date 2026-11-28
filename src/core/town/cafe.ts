@@ -79,14 +79,54 @@ export function levelFor(skill: number, roll: number): Level {
 }
 
 /**
- * How long a customer waits (ms) from the moment they start speaking: time to hear the order, find the tiles and
- * serve, shorter as the skill rises (never under 6 s: the order itself takes two or three).
+ * How long a customer waits (ms) once they have said their order: time to find the tiles and serve, shorter as the
+ * skill rises (never under 6 s). The clock runs only while nobody is speaking (./cafe.ts PatienceClock).
  */
 export function patienceMs(order: Pick<CafeOrder, 'items' | 'level'>, skill: number): number {
   const base = 8000 + 2200 * basketSize(order.items) + (order.level === 3 ? 2500 : 0);
   const pace = 1 - 0.04 * clamp(skill, 0, SKILL_MAX);
   return Math.max(6000, Math.round(base * pace));
 }
+
+// ───────────────────────── the patience's clock ─────────────────────────
+
+/**
+ * The customer's patience as a clock (BUG-09, docs/town.md §16): it does not run until the order has been said for
+ * the first time, it stops while the order is said again ("Nghe lại") and while the page is hidden, and the bar and
+ * the verdict both read it, so they never disagree. Pure: times in ms of the caller's clock.
+ */
+export interface PatienceClock {
+  /** The whole patience (patienceMs). */
+  ms: number;
+  /** Time already used while running. */
+  used: number;
+  /** Running since (null: stopped). */
+  since: number | null;
+}
+
+/** A new customer's patience: stopped until their order has been said. */
+export const patienceClock = (ms: number): PatienceClock => ({ ms, used: 0, since: null });
+
+/** The clock runs from `now` (no change when it already runs). */
+export function runPatience(c: PatienceClock, now: number): PatienceClock {
+  return c.since === null ? { ...c, since: now } : c;
+}
+
+/** The clock stops at `now`, keeping what was used (no change when it already stands). */
+export function holdPatience(c: PatienceClock, now: number): PatienceClock {
+  return c.since === null ? c : { ...c, used: c.used + Math.max(0, now - c.since), since: null };
+}
+
+/** Patience used at `now` (ms, at most the whole). */
+export function patienceUsed(c: PatienceClock, now: number): number {
+  return Math.min(c.ms, c.used + (c.since === null ? 0 : Math.max(0, now - c.since)));
+}
+
+/** The share of the patience left at `now` (1 … 0): what the bar shows and what a tray served is scored with. */
+export const patienceLeft = (c: PatienceClock, now: number): number => (c.ms <= 0 ? 0 : 1 - patienceUsed(c, now) / c.ms);
+
+/** If no "said" ever comes (a clip that never loads), the clock starts this long after the customer walks up (ms). */
+export const PATIENCE_START_MAX_MS = 8000;
 
 // ───────────────────────── a shift ─────────────────────────
 

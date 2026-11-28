@@ -114,7 +114,7 @@ export function numberWords(n: number): string {
 }
 
 /**
- * The number Tess says on a game day (pounds: 130 … 390, tens of thirty and up, so it has a "-teen" look-alike), the
+ * The number Tess says on a game day (dollars: 130 … 390, tens of thirty and up, so it has a "-teen" look-alike), the
  * look-alike a careless ear hears ("forty" → "fourteen"), and a third that is plainly another number. Stable per day.
  */
 export function wordNumbers(gameDay: number): { said: number; alike: number; other: number } {

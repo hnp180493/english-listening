@@ -6,8 +6,8 @@
 // ./economy spentTotal, as the office's upgrades: no new stored or synced key). Each has a manager of Westbay (the
 // browser's voice, docs/city.md) who gives a spoken report once a GAME day (as Tess's word, ./office.ts), with two
 // things to hear in it, a different kind of listening for each asset:
-//   - the stall on Market Street (Amira): how many jars sold (a "-teen" / "-ty" pair) and the price of one (pence);
-//   - the workshop (Theo): the car's number plate (letters that sound alike: B / D / P / T …) and the bill (pounds);
+//   - the stall on Market Street (Amira): how many jars sold (a "-teen" / "-ty" pair) and the price of one (cents);
+//   - the workshop (Theo): the car's number plate (letters that sound alike: B / D / P / T …) and the bill (dollars);
 //   - the Bay FM sponsorship (Kit): the programme's name (names one sound apart) and the time it goes out ("quarter
 //     to" / "quarter past").
 // Both heard right: the day's takings kept; each one wrong loses ASSET_LOSS of them. A report heard is the id
@@ -174,16 +174,16 @@ function workshopReport(gameDay: number): AssetReport {
     asset: 'asset-workshop',
     gameDay,
     who: 'theo',
-    text: `It's Theo. One car today. ${car.en[0].toUpperCase() + car.en.slice(1)}, plate ${spoken}. ${job.en} ${numberWords(bill.said)} pounds.`,
+    text: `It's Theo. One car today. ${car.en[0].toUpperCase() + car.en.slice(1)}, plate ${spoken}. ${job.en} ${numberWords(bill.said)} dollars.`,
     vi: fill(tr(ASSET_REPORT_VI.workshop.vi), { car: tr(car.vi), plate: right, repair: tr(job.vi), bill: String(bill.said) }),
     questions: [
       { key: 'a', q: tr('Biển số xe nào?'), options: order(r, [right, alike, other].map((p) => ({ value: p, label: p }))), answer: right },
-      { key: 'b', q: tr('Khách trả bao nhiêu?'), options: order(r, [bill.said, bill.alike, bill.other].map((n) => ({ value: String(n), label: tl`${n} bảng` }))), answer: String(bill.said) },
+      { key: 'b', q: tr('Khách trả bao nhiêu?'), options: order(r, [bill.said, bill.alike, bill.other].map((n) => ({ value: String(n), label: tl`${n} đô` }))), answer: String(bill.said) },
     ],
   };
 }
 
-// pence said alike ("fifty" / "fifteen")
+// cents said alike ("fifty" / "fifteen")
 const PENCE_PAIRS: readonly (readonly [number, number])[] = [
   [50, 15],
   [60, 16],
@@ -191,7 +191,7 @@ const PENCE_PAIRS: readonly (readonly [number, number])[] = [
   [70, 17],
   [30, 13],
 ];
-const money = (pounds: number, pence: number): string => `£${pounds}.${String(pence).padStart(2, '0')}`;
+const money = (dollars: number, cents: number): string => `$${dollars}.${String(cents).padStart(2, '0')}`;
 
 /** Amira's report: how many jars ("forty" / "fourteen") and the price of one ("fifty" / "fifteen"). */
 function stallReport(gameDay: number): AssetReport {
@@ -211,7 +211,7 @@ function stallReport(gameDay: number): AssetReport {
     asset: 'asset-stall',
     gameDay,
     who: 'amira',
-    text: `Amira here, love. Good day at your stall! We sold ${numberWords(qty)} jars of ${goods.en}, at ${numberWords(pounds)} pounds ${numberWords(pence)} a jar.`,
+    text: `Amira here, love. Good day at your stall! We sold ${numberWords(qty)} jars of ${goods.en}, at ${numberWords(pounds)} dollars ${numberWords(pence)} a jar.`,
     vi: fill(tr(ASSET_REPORT_VI.stall.vi), { qty: String(qty), goods: tr(goods.vi), price: money(pounds, pence) }),
     questions: [
       { key: 'a', q: tr('Bán được bao nhiêu hũ?'), options: order(r, [qty, qtyAlike, qtyOther].map((n) => ({ value: String(n), label: tl`${n} hũ` }))), answer: String(qty) },

@@ -718,3 +718,20 @@ From `data/city/jobs/sideKit.ts`, `sideFay.ts`, `sideOdile.ts`, `sideNell.ts`, `
   **Mr Finch** says sorry twice before anything; **Mr Whitlock** thanks answering machines and still names Sarah's town
   after a bus stop. Priya kept a library book eleven weeks. The Monday meeting starts at half nine, on the pavement; room
   fourteen at Meridian is a cupboard.
+
+## 24. Money: dollars, in the town and in Westbay (2026-11-28, BUG-10 of docs/bugs-qa-2026-11-28.md)
+
+The game counts money in **dollars** everywhere, as the town always has (the town's stories, the scenes, Bay FM's
+market prices, Westbay's talks, episodes and jobs: "five dollars", "Not one dollar has moved", "Not a cent"). The few
+places that said pounds were moved to dollars on 2026-11-28, all in the browser's voice: Tess's daily word at the
+dispatch office (`data/city/dispatch/managerWords.ts`), Theo's and Amira's asset reports (`core/town/assets.ts`,
+"three dollars thirty a jar", shown `$3.30`), their meanings and the answers ("240 đô"). The xu of the game is a game
+score, not money.
+
+**Still in pounds, on purpose for now:** one long story of Westbay, Crane's protection racket (`data/city/seasonsMain.ts`):
+Jun's line "Pay five hundred pounds now, and we'll save your market." (browser voice) and **Ben's line "Five hundred
+pounds. From the stall money he's saved since spring." (a town resident: a shipped Gemini clip)**, with the answers of its
+question ("Năm trăm bảng / Năm mươi bảng / Một nghìn bảng") and the chapter's title "Năm trăm bảng của bố". Ben's clip may not change without the owner regenerating
+it, and Jun alone in dollars would make the two disagree in one story. Proposed: change both lines and the three answers
+to dollars together, then regenerate Ben's clip (connected only: 1 clip, about 60 characters).
+

@@ -18,7 +18,9 @@ export function sayJobLine(line: Pick<JobLine, 'who' | 'text' | 'say'>, level: n
   // a town resident (Max, Sam, Grace…): their own Gemini voice for the connected line, the clip the owner generates
   // (core/audioInventory cityJobs; until then the browser's voice of their sex plays); careful: the browser's voice
   const cast = cityCastVoice(line.who);
-  if (cast && !o.careful) return speak(cityLineText(line, level), { mode: 'connected', voice: cast, ...rate, ...(o.slow ? { slow: true } : {}) });
+  // (never the paid voice: a line without its clip plays the browser's voice, exactly as its review card does in Ôn tập,
+  // features/review/items/DictItem.tsx browserOnly; BUG-11)
+  if (cast && !o.careful) return speak(cityLineText(line, level), { mode: 'connected', voice: cast, browserOnly: true, ...rate, ...(o.slow ? { slow: true } : {}) });
   const voice = jobVoice(line.who, o.gender);
   if (o.careful) return speak(audio.careful.trim(), { mode: 'careful', rate: CAREFUL_RATE, voice, browserOnly: true });
   return speak(audio.connected.trim(), { mode: 'connected', voice, browserOnly: true, ...rate, ...(o.slow ? { slow: true } : {}), ...(o.volume !== undefined ? { volume: o.volume } : {}) });

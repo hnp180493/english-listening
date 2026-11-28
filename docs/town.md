@@ -437,7 +437,7 @@ instanced mesh, home before dark, still under reduced motion). Checked in headle
 **The main story** (2026-11-26, owner: "thêm nhiệm vụ phong phú hấp dẫn hơn", "cốt truyện phải hay như GTA 6"):
 "Kèo lớn ở Westbay" (`data/city/seasonsMain.ts`, a season of its own with `free`: the next chapter opens as soon as
 the one before is heard). A briefcase left in Rico's taxi holds Mr Crane's phone; Jun opens it (a fake Heritage Fund
-taking five hundred pounds a stall, a bought inspector due on Friday); Crane leans on Gianna; in the town Ben learns
+taking five hundred pounds a stall (the one season still in pounds: docs/city.md §24), a bought inspector due on Friday); Crane leans on Gianna; in the town Ben learns
 Frank has paid; Marcus puts it on air; on Friday Rico brings the real council and Frank tells Ben himself. Six
 chapters, five in the city and one in the town (at Ben's), new voices only heard (Crane, Inspector Hale, Ms Ward of
 the council: the browser's voice). Chapters 2 and 5 have a `rush` (40 and 45 seconds): the clock starts when the quest
@@ -3233,8 +3233,9 @@ in code again.
   0.46 tiles/s for the walk and 1.2 for the jog, while the game walks at 1.6 and runs at 2.8: with the playback rate
   held to 0.6–1.6 × the feet slide at the game's paces; an old body loses the code's stoop (the clip's spine wins);
   the hair's springs and the code-built clothes (`vrmGarments.ts`) follow the code's pose a frame behind or not at all.
-- **The clips in the game (2026-11-28)** (owner: "rồi tao bảo mày tham khảo game kia mày không làm được gì hết à"). Every
-  worn avatar now stands, walks, jogs, sprints and sits by the clips (`vrmBody.ts`, the head of the file: `LOCO`), picked
+- **The clips in the game (2026-11-28; taken back the same day: see the end of this item, `townUi.motion` is always
+  `'code'`)** (owner: "rồi tao bảo mày tham khảo game kia mày không làm được gì hết à"). Every
+  worn avatar stood, walks, jogs, sprints and sits by the clips (`vrmBody.ts`, the head of the file: `LOCO`), picked
   by the ground speed as in Giang Hồ: still → idle, below 1.1 tiles/s → walk (residents at 0.7, a hurry at 1.25 for an
   old body: `JOG_FROM_OLD` 1.7), the player's everyday 1.6 → jog, from 2.2 → sprint (the run, 2.8); seated → sit. Each
   clip sped to the ground speed over its own (`ClipRig.native`) within 0.8–1.5 ×, the feet sliding past that; 0.2 s
@@ -3855,7 +3856,7 @@ line ("quản lý gọi báo việc bằng lời, nghe sót thì lỗ"). Rules `
   stored or synced key. (The hideout's own `upgrades` map in `town-hideout` is left for the hideout's upgrades.)
 
 **The manager's word**: once a game day (at most two a real day, `WORDS_PAID_A_DAY`), Tess leaves one spoken line with
-a sum of pounds in it, said in words (`numberWords`; 130 … 390, tens of thirty and up so it has a "-teen" look-alike:
+a sum of dollars in it, said in words (`numberWords`; 130 … 390, tens of thirty and up so it has a "-teen" look-alike:
 "a hundred and forty" / "a hundred and fourteen"; `data/city/dispatch/managerWords.ts`, four lines: takings, tyres,
 fuel). Two plays at most, then the learner picks the sum (three options: the sum, its "-teen" look-alike, another
 hundred). Right keeps the day's takings (`officeTakings`: 5 xu, +3 / +4 / +5 with each upgrade), wrong loses half
@@ -4050,8 +4051,8 @@ Tess's word, §30; at most `ASSET_REPORTS_A_DAY` = 2 a real day an asset), with 
 
 | Asset | Cost | Takings / game day | Manager | What is heard |
 |---|---|---|---|---|
-| `asset-stall`, the spice stall on Market Street | 900 | 6 | Amira | how many jars ("seventy" / "seventeen") and the price of one ("three pounds thirty" / "thirteen") |
-| `asset-workshop`, the car repair workshop | 1,500 | 8 | Theo | the plate letter by letter (B / D / P / T / V, M / N, F / S) and the bill in pounds |
+| `asset-stall`, the spice stall on Market Street | 900 | 6 | Amira | how many jars ("seventy" / "seventeen") and the price of one ("three dollars thirty" / "thirteen") |
+| `asset-workshop`, the car repair workshop | 1,500 | 8 | Theo | the plate letter by letter (B / D / P / T / V, M / N, F / S) and the bill in dollars |
 | `asset-sponsor`, a Bay FM programme sponsored | 2,000 | 7 | Kit | the programme (Night Owls / Night Calls / Light Owls …) and the time ("quarter to" / "quarter past") |
 
 A report is made from the game day (stable on every machine; `assetReport`), its words from `data/city/assetReports.ts`

@@ -119,7 +119,7 @@ export const FACES: Readonly<Record<string, VrmFace>> = {
   // a beard on a young face
   gus: { beard: 'moustache', beardColor: '#4a3527', stubble: true },
   marcus: { beard: 'short', beardColor: '#231c1c' },
-  // (his own portrait is not drawn yet: the file that carried his name was Marcus's; the beard is his look's hair)
+  // (his drawn sheet is public/portraits/jonah.webp since 2026-11-28; the beard is his look's hair)
   jonah: { beard: 'short', beardColor: '#7a5236' },
   theo: { beard: 'short', beardColor: '#6b4a33' },
   rico: { beard: 'short', beardColor: '#2a2222' },

@@ -96,19 +96,10 @@
   border-radius: inherit;
   background: var(--accent);
   transform-origin: left center;
-  animation: town-cafe-wait linear forwards;
+  /* drawn from the patience's clock by CafePanel (no animation of its own: BUG-09) */
 }
-@keyframes town-cafe-wait {
-  from {
-    transform: scaleX(1);
-  }
-  70% {
-    background: var(--accent);
-  }
-  to {
-    transform: scaleX(0);
-    background: var(--bad);
-  }
+.town-cafe-patience-fill.is-low {
+  background: var(--bad);
 }
 .town-cafe-verdict {
   font-size: var(--fs-sm);
@@ -224,8 +215,3 @@
   gap: var(--space-2);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .town-cafe-patience-fill {
-    animation-timing-function: steps(8);
-  }
-}

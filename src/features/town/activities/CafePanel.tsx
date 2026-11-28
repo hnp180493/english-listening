@@ -15,8 +15,15 @@ import {
   cafeStreak,
   cafeXuLeft,
   comboMultiplier,
+  holdPatience,
   nextOrder,
+  PATIENCE_START_MAX_MS,
+  patienceClock,
+  patienceLeft,
   patienceMs,
+  patienceUsed,
+  runPatience,
+  type PatienceClock,
   serve,
   servedRight,
   SHIFT_CUSTOMERS,
@@ -88,23 +95,48 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [result, setResult] = useState<ShiftResult | null>(null);
   const [bestBefore, setBestBefore] = useState(0);
-  /** The patience of the customer at the counter (ms): the bar's length in time. */
-  const [wait, setWait] = useState(0);
   /** The customer's patience is running low (the last third): their face shows it. */
   const [hurry, setHurry] = useState(false);
   const [today] = useState(() => townDay(Date.now()));
   // The game as the handlers and timers see it (the state above is its picture): written only in handlers.
-  const game = useRef<{ shift: Shift | null; order: CafeOrder | null; judged: boolean; tray: CafeBasket; from: number; ms: number; plays: number; staged: boolean; timers: number[] }>({
+  // The patience is a clock (core/town/cafe.ts PatienceClock, BUG-09): it runs only once the order has been said, and
+  // stands while it is said again and while the page is hidden; the bar and the verdict both read it.
+  const game = useRef<{
+    shift: Shift | null;
+    order: CafeOrder | null;
+    judged: boolean;
+    tray: CafeBasket;
+    clock: PatienceClock;
+    /** The order has been said once (or the wait for it ran out): the clock may run. */
+    said: boolean;
+    /** The order is being said again. */
+    speaking: boolean;
+    /** The page is hidden. */
+    hidden: boolean;
+    /** Which playback is the latest (an earlier one cut short resolves too). */
+    sayGen: number;
+    plays: number;
+    staged: boolean;
+    timers: number[];
+    /** The patience's own timers (the face turning worried, the customer leaving): re-armed whenever the clock starts. */
+    ptimers: number[];
+  }>({
     shift: null,
     order: null,
     judged: false,
     tray: {},
-    from: 0,
-    ms: 0,
+    clock: patienceClock(0),
+    said: false,
+    speaking: false,
+    hidden: false,
+    sayGen: 0,
     plays: 0,
     staged: false,
     timers: [],
+    ptimers: [],
   });
+  /** The bar's fill: drawn from the clock every frame (no animation of its own that could drift from it). */
+  const fillRef = useRef<HTMLSpanElement>(null);
   const cafeRef = useRef(cafe);
   useEffect(() => {
     cafeRef.current = cafe;
@@ -112,12 +144,15 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
   const clearTimers = useCallback(() => {
     game.current.timers.forEach((t) => window.clearTimeout(t));
     game.current.timers = [];
+    game.current.ptimers.forEach((t) => window.clearTimeout(t));
+    game.current.ptimers = [];
   }, []);
   // leaving the counter: nothing rings on, the town gets its camera back
   useEffect(() => {
     const g = game.current;
     return () => {
       g.timers.forEach((t) => window.clearTimeout(t));
+      g.ptimers.forEach((t) => window.clearTimeout(t));
       stopSpeaking();
       if (g.staged) onSceneEnd?.({ placeId: 'cafe', celebrate: false });
     };
@@ -131,28 +166,74 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
   // the newest judge, for the patience's own timer
   const judgeRef = useRef<(served: CafeBasket | null) => void>(() => undefined);
 
-  /** The next customer walks up and says their order; the patience starts with their first word. */
-  const call = useCallback((s: Shift) => {
+  /**
+   * The patience runs when the order has been said, nobody is saying it again and the page is shown; otherwise it
+   * stands. Its timers are armed from what is left of it whenever it starts.
+   */
+  const pace = useCallback(() => {
     const g = game.current;
-    const next = nextOrder(s, CAFE_ORDERS, (id) => cafeRef.current.orders[id]?.ok ?? 0);
-    if (!next) return false;
-    const ms = patienceMs(next, s.skill);
-    g.order = next;
-    g.judged = false;
-    g.tray = {};
-    g.from = Date.now();
-    g.ms = ms;
-    g.plays = 1;
-    setOrder(next);
-    setTray({});
-    setVerdict(null);
-    setWait(ms);
-    setHurry(false);
-    void sayOrder(next);
-    g.timers.push(window.setTimeout(() => setHurry(true), ms * HURRY_AT));
-    g.timers.push(window.setTimeout(() => judgeRef.current(null), ms));
-    return true;
+    const now = Date.now();
+    g.ptimers.forEach((t) => window.clearTimeout(t));
+    g.ptimers = [];
+    if (!g.order || g.judged) return;
+    const run = g.said && !g.speaking && !g.hidden;
+    g.clock = run ? runPatience(g.clock, now) : holdPatience(g.clock, now);
+    if (!run) return;
+    const used = patienceUsed(g.clock, now);
+    const toHurry = g.clock.ms * HURRY_AT - used;
+    if (toHurry <= 0) setHurry(true);
+    else g.ptimers.push(window.setTimeout(() => setHurry(true), toHurry));
+    g.ptimers.push(window.setTimeout(() => judgeRef.current(null), Math.max(0, g.clock.ms - used)));
   }, []);
+
+  /** Say the order (again): the patience stands until it has been said; the first saying lets it start. */
+  const sayNow = useCallback(
+    (o: CafeOrder) => {
+      const g = game.current;
+      const gen = ++g.sayGen;
+      g.speaking = true;
+      pace();
+      const done = () => {
+        if (g.sayGen !== gen || g.order !== o) return;
+        g.speaking = false;
+        g.said = true;
+        pace();
+      };
+      void sayOrder(o).then(done, done);
+    },
+    [pace],
+  );
+
+  /** The next customer walks up and says their order; the patience starts once they have said it. */
+  const call = useCallback(
+    (s: Shift) => {
+      const g = game.current;
+      const next = nextOrder(s, CAFE_ORDERS, (id) => cafeRef.current.orders[id]?.ok ?? 0);
+      if (!next) return false;
+      g.order = next;
+      g.judged = false;
+      g.tray = {};
+      g.clock = patienceClock(patienceMs(next, s.skill));
+      g.said = false;
+      g.plays = 1;
+      setOrder(next);
+      setTray({});
+      setVerdict(null);
+      setHurry(false);
+      sayNow(next);
+      // a clip that never loads (or a voice that never ends): the patience starts anyway, after a while
+      g.timers.push(
+        window.setTimeout(() => {
+          if (g.order !== next || g.said) return;
+          g.said = true;
+          g.speaking = false;
+          pace();
+        }, PATIENCE_START_MAX_MS),
+      );
+      return true;
+    },
+    [pace, sayNow],
+  );
 
   const end = useCallback(
     (s: Shift) => {
@@ -176,7 +257,9 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
       g.judged = true;
       clearTimers();
       stopSpeaking();
-      const left = Math.max(0, 1 - (Date.now() - g.from) / g.ms);
+      const now = Date.now();
+      g.clock = holdPatience(g.clock, now);
+      const left = patienceLeft(g.clock, now);
       const after = serve(s, o, served, g.plays, left);
       const line = after.lines[after.lines.length - 1];
       const right = line.outcome === 'right';
@@ -230,8 +313,39 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
     const g = game.current;
     if (!g.order || g.judged) return;
     g.plays += 1;
-    void sayOrder(g.order);
-  }, []);
+    // the customer says it again: their patience waits meanwhile
+    sayNow(g.order);
+  }, [sayNow]);
+
+  // a hidden page holds the patience (the bar would stand still there, so the verdict must too)
+  useEffect(() => {
+    const onVis = () => {
+      game.current.hidden = document.hidden;
+      pace();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [pace]);
+
+  // the bar: what is left of the patience, from the clock (in eight steps when motion is reduced)
+  const waiting = !!order && !verdict && !result;
+  useEffect(() => {
+    if (!waiting) return;
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+    const draw = () => {
+      const el = fillRef.current;
+      if (el) {
+        const left = patienceLeft(game.current.clock, Date.now());
+        const shown = reduce ? Math.ceil(left * 8) / 8 : left;
+        el.style.transform = `scaleX(${shown})`;
+        el.classList.toggle('is-low', left < 1 - HURRY_AT);
+      }
+      raf = window.requestAnimationFrame(draw);
+    };
+    draw();
+    return () => window.cancelAnimationFrame(raf);
+  }, [waiting, order]);
 
   /** One more / one fewer of a thing on the tray. */
   const put = useCallback((id: CafeItemId, more: boolean) => {
@@ -344,9 +458,9 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
             {verdict ? (
               <span className={'town-cafe-verdict' + (verdict.right ? ' is-ok' : ' is-bad')}>{verdict.right ? tl`Đúng rồi! +${verdict.points}` : verdict.late ? 'Khách chờ lâu quá, đi mất rồi' : 'Chưa đúng món'}</span>
             ) : (
-              // the patience: a bar that empties from the customer's first word (a new one for each customer)
+              // the patience: a bar drawn from the same clock the tray is scored with (a new one for each customer)
               <span key={order.id} className="town-cafe-patience" role="img" aria-label="Khách đang chờ">
-                <span className="town-cafe-patience-fill" style={{ animationDuration: `${wait}ms` }} />
+                <span ref={fillRef} className="town-cafe-patience-fill" />
               </span>
             )}
           </div>

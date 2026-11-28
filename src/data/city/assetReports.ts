@@ -38,7 +38,7 @@ export const ASSET_SHOWS: readonly (readonly [string, string, string])[] = [
 /** The meaning of each report, its values put in where `{…}` stands. */
 export const ASSET_REPORT_VI: Readonly<Record<'stall' | 'workshop' | 'sponsor', { vi: string }>> = {
   stall: { vi: 'Amira đây. Hôm nay sạp của cháu bán được {qty} hũ {goods}, {price} một hũ.' },
-  workshop: { vi: 'Theo đây. Hôm nay một xe: {car}, biển số {plate}. {repair} {bill} bảng.' },
+  workshop: { vi: 'Theo đây. Hôm nay một xe: {car}, biển số {plate}. {repair} {bill} đô.' },
   sponsor: { vi: 'Kit ở phòng thu đây. Tối nay tên hãng lên sóng trong chương trình {show}, lúc {time}. Marcus tự đọc.' },
 };
 

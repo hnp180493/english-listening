@@ -655,6 +655,51 @@
   padding-inline: var(--space-6);
   pointer-events: auto;
 }
+/* the buttons beside the main one keep apart and keep their size; a long label (English runs longer: BUG-18,
+   "Today's chapter: …") wraps inside the screen instead of running off a phone's edge, on a phone at most two lines
+   and then "…" (the minimap stands just above the button there: map.css), the side buttons are icons there
+   (friends.css) */
+.town-prompt {
+  align-items: center;
+  gap: var(--space-2);
+}
+.town-prompt > .btn {
+  min-width: 0;
+}
+.town-prompt > .town-prompt-gift {
+  flex: none;
+}
+.town-prompt > .btn-primary {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.2;
+}
+.town-prompt > .btn-primary > svg {
+  flex: none;
+}
+@media (max-width: 480px) {
+  .town-prompt > .btn-primary {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    /* the room above and below the lines is a transparent border, not padding: text clipped by the clamp never shows
+       in a border (it does in padding), and the background paints under it */
+    padding: 0 var(--space-4);
+    border-block: 14px solid transparent;
+    text-wrap: wrap;
+  }
+  .town-prompt > .town-prompt-gift {
+    padding-inline: var(--space-3);
+  }
+  .town-prompt > .btn-primary > svg {
+    display: inline-block;
+    margin-right: var(--space-2);
+    vertical-align: -3px;
+  }
+}
 
 /* Leo's first words */
 .town-welcome {

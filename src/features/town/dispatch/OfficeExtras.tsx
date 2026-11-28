@@ -20,8 +20,8 @@ export interface OfficeExtrasProps {
   onReward: (r: { label: string; xu?: number }) => void;
 }
 
-/** "240 bảng": a sum as the options show it. */
-const pounds = (n: number): string => tl`${n} bảng`;
+/** "240 đô": a sum as the options show it (Westbay counts in dollars, as the town does: docs/city.md §1). */
+const dollars = (n: number): string => tl`${n} đô`;
 
 export default function OfficeExtras({ sound, onReward }: OfficeExtrasProps) {
   const [now] = useState(() => Date.now());
@@ -93,7 +93,7 @@ export default function OfficeExtras({ sound, onReward }: OfficeExtrasProps) {
                   <div className="dsp-word-opts">
                     {options.map((n) => (
                       <button key={n} type="button" className="dsp-word-opt" onClick={() => pick(n)}>
-                        {pounds(n)}
+                        {dollars(n)}
                       </button>
                     ))}
                   </div>
@@ -104,7 +104,7 @@ export default function OfficeExtras({ sound, onReward }: OfficeExtrasProps) {
             <div className="dsp-word-done">
               <p className="dsp-word-verdict">
                 <Icon icon={picked === word.said ? Check : X} size={16} />
-                {picked === word.said ? tl`Đúng ${pounds(word.said)}. Giữ trọn tiền thu: +${paid ?? 0} xu.` : tl`Tess nói ${pounds(word.said)}, không phải ${pounds(picked)}. Còn lại +${paid ?? 0} xu.`}
+                {picked === word.said ? tl`Đúng ${dollars(word.said)}. Giữ trọn tiền thu: +${paid ?? 0} xu.` : tl`Tess nói ${dollars(word.said)}, không phải ${dollars(picked)}. Còn lại +${paid ?? 0} xu.`}
               </p>
               <p className="dsp-word-en" lang="en">
                 {line.text.replace('{n}', numberWords(word.said))}

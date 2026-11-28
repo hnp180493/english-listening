@@ -64,7 +64,7 @@ describe('assets: every report says what its right answers are', () => {
       const [qty, price] = r.questions.map((q) => q.answer);
       expect(r.text).toContain(` ${numberWords(Number(qty))} jars`);
       const [pounds, pence] = price.slice(1).split('.').map(Number);
-      expect(r.text).toContain(`${numberWords(pounds)} pounds ${numberWords(pence)} a jar`);
+      expect(r.text).toContain(`${numberWords(pounds)} dollars ${numberWords(pence)} a jar`);
       // the look-alike of the jars is the "-teen" / "-ty" of the same digit
       const alike = r.questions[0].options.map((o) => Number(o.value)).filter((n) => n !== Number(qty));
       expect(alike.some((n) => n % 10 === Number(qty) % 10 || Math.floor(n / 10) === Number(qty) % 10 || n % 10 === Math.floor(Number(qty) / 10))).toBe(true);
@@ -78,7 +78,7 @@ describe('assets: every report says what its right answers are', () => {
       const m = /^WB(\d)(\d) ([A-Z]{3})$/.exec(plate)!;
       expect(m).not.toBeNull();
       expect(r.text).toContain(`plate W B ${DIGITS[Number(m[1])]} ${DIGITS[Number(m[2])]}, ${m[3].split('').join(' ')}.`);
-      expect(r.text).toContain(`${numberWords(Number(bill))} pounds`);
+      expect(r.text).toContain(`${numberWords(Number(bill))} dollars`);
     }
   });
 

@@ -655,7 +655,7 @@ const page: Record<string, string> = {
   'Manh mối': 'Clues',
   'Nghe lỏm trên ghế đá, trên Bay FM hay trong phi vụ, có câu sẽ thành manh mối.': 'Some lines overheard on a bench, on Bay FM or in a job become clues.',
   'Gọi lại {}': 'Call {0} back',
-  '{} bảng': '£{0}',
+  '{} đô': '${0}',
   'Tiền thu của hãng': 'The firm\'s takings',
   'Đã mua: {}. Có hiệu lực từ ca tới.': 'Bought: {0}. It works from the next shift.',
   'Còn thiếu {} xu.': '{0} coins short.',
@@ -750,6 +750,7 @@ const page: Record<string, string> = {
   'Mỗi phi vụ đã xong cho 3 (Sạch), 2 (Lộn xộn) hoặc 1 (Hỏng), theo lần chơi tốt nhất. Cứ 8 cuộc gọi ở văn phòng điều xe thêm 1. Mỗi tài sản thêm 2, mỗi nâng cấp văn phòng thêm 1. Tiếng tăm không bao giờ giảm, nên phi vụ đã mở không khóa lại.': 'Every job done gives 3 (Clean), 2 (Messy) or 1 (Botched), by your best run. Every 8 calls at the dispatch office add 1. Each asset adds 2, each office upgrade 1. Fame never goes down, so a job once open never locks again.',
   'Dò sang đài lậu 91.5': 'Tune to the pirate station, 91.5',
   'Chín mốt phẩy năm chỉ có tiếng rè.': 'Ninety-one point five is only hiss.',
+  'Chưa tìm được đường tới {}. Thử đi lại gần rồi trao.': 'No way to reach {0} from here. Walk closer, then hand it over.',
 };
 
 export default page;
