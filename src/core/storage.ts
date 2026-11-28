@@ -112,6 +112,8 @@ export const KEYS = {
   shortcuts: 'shortcuts', // the shared practice keys of this browser's keyboard (core/shortcuts.ts)
   gameClock: 'game-clock', // "Thị trấn": this browser's game clock moved on by a sleep in the hideout (core/town/gameClock.ts)
   townSpot: 'town-spot', // "Thị trấn": where the player last stood in the street (town or Westbay) and the camera's turn and zoom (features/town/townSpot.ts)
+  townHeat: 'town-heat', // Westbay: the heat of the jobs and the streets on this browser, cooled by the time away (core/town/jobSaves.ts)
+  townPhone: 'town-phone', // Westbay: the phone's missed calls, voice messages and offers gone till the next game day (core/town/jobSaves.ts)
 } as const;
 
 /**
@@ -130,6 +132,8 @@ export const DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set<string>([
   KEYS.shortcuts,
   KEYS.gameClock,
   KEYS.townSpot,
+  KEYS.townHeat,
+  KEYS.townPhone,
 ]);
 
 /** True for a device-local key, given as a short key ('listening-timer') or a full storage key (with prefix). */

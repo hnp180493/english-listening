@@ -37,9 +37,22 @@ export function phoneScreen(): boolean {
   }
 }
 
+type KeyboardLock = { lock?: (keys: string[]) => Promise<void>; unlock?: () => void };
+const keyboardOf = (): KeyboardLock | undefined => (typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard);
+
+/**
+ * The browser's real full screen may be asked for: where Esc can be kept for the page (Keyboard Lock), or on a phone
+ * (no Esc key; the bars matter there). Elsewhere (Firefox, Safari on a computer) the browser always leaves its full
+ * screen on Esc, whatever the page does (QA BUG-17, 2026-11-28): the overlay alone covers the window, so Esc stays the
+ * game's; F11 still gives the browser's own full screen.
+ */
+export function realFullScreenOk(hasLock: boolean, phone: boolean): boolean {
+  return hasLock || phone;
+}
+
 /** Keep Esc for the page in the browser's real full screen (Keyboard Lock API, Chromium only); a no-op elsewhere. */
 function lockEsc(on: boolean): void {
-  const kb = (navigator as Navigator & { keyboard?: { lock?: (keys: string[]) => Promise<void>; unlock?: () => void } }).keyboard;
+  const kb = keyboardOf();
   try {
     if (on) kb?.lock?.(['Escape'])?.catch(() => undefined);
     else kb?.unlock?.();
@@ -61,7 +74,8 @@ let fullChosen: boolean | null = null;
  * iPhone gets. Esc is the game's (owner, 2026-11-26: "esc là để tắt các action, còn muốn tắt full màn hình thì nhấn
  * f11"): it closes a talk or a panel and never leaves; F11 or the HUD's button leaves. The browser would leave its
  * real full screen on Esc by itself, so Esc is held for the page with the Keyboard Lock API (Chrome, Edge: holding Esc
- * still leaves, the browser says so); a browser without it (Firefox, Safari) still leaves on Esc.
+ * still leaves, the browser says so); a computer's browser without it (Firefox, Safari) gets the overlay only
+ * (realFullScreenOk), so Esc never leaves there either.
  */
 export function useFullStage(box: () => HTMLElement | null): { full: boolean; toggle: () => void } {
   const [full, setFull] = useState(() => fullChosen ?? phoneScreen());
@@ -73,7 +87,8 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
       setFull(on);
       const el = box();
       if (on) {
-        if (el && typeof el.requestFullscreen === 'function' && document.fullscreenEnabled && !document.fullscreenElement) {
+        const real = realFullScreenOk(typeof keyboardOf()?.lock === 'function', phoneScreen());
+        if (real && el && typeof el.requestFullscreen === 'function' && document.fullscreenEnabled && !document.fullscreenElement) {
           viaApi.current = true;
           el.requestFullscreen()
             .then(() => lockEsc(true))

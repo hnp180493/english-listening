@@ -1,6 +1,6 @@
 // "Độ nóng" (docs/gta-plan.md §4.1), the lightest version (M1): a number the jobs' consequences raise and a clean job
 // lowers, so Bayline's attention has a size. No police, no patrols yet (a later milestone). Pure; the number lives in
-// memory only (features/town/jobs/heatStore.ts): it is a game score of this visit, never stored or synced.
+// this browser only (features/town/jobs/heatStore.ts, device-local town-heat since QA BUG-06): a game score, never synced.
 
 import type { JobGrade } from './job';
 

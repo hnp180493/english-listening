@@ -19,6 +19,7 @@ import { poseRide, RIDES, rideLift, rideScaleOf, seatPlace, vehicleMesh } from '
 import type { StageExtra, StageExtraCtx } from './stageExtra';
 import type { RideState } from '../../engine/stage';
 import { onStage } from '../../engine/speechBubble';
+import { DipFade } from '../../engine/dipFade';
 import { asideSpots, thingSeat } from '../../engine/listenSpots';
 import { Birds } from './birds';
 import { UMBRELLA_TIP, Umbrellas } from './umbrellas';
@@ -437,7 +438,7 @@ export class TownEngine3D {
   /** A resident's float (castOver). */
   private readonly castAt = new Vector3();
   /** The dip to dark: how dark now (0…1), where it is going, held dark for a moment, what runs at the dark. */
-  private fade = { k: 0, to: 0, hold: 0, dark: null as (() => void) | null };
+  private fade = new DipFade(FADE_OUT, FADE_IN, FADE_HOLD);
   /** The follow's spring now (stiffer on a narrow stage: cameraRig followStiffness). */
   private followW = FOLLOW_W;
   /** The town's exposure now (day / night light rig); a room has its own (roomExposure). */
@@ -1306,8 +1307,8 @@ export class TownEngine3D {
       atDark();
       return;
     }
-    this.fade.to = 1;
-    this.fade.dark = atDark;
+    // (queued with any work already waiting for this dip: engine/dipFade.ts, QA BUG-08)
+    this.fade.dip(atDark);
     this.quiet();
   }
 
@@ -1873,6 +1874,12 @@ export class TownEngine3D {
     return at && onStage(at, this.viewW, this.viewH) ? at : null;
   }
 
+  /** Whether somebody's body is drawn now (false while their avatar is on its way): chars/vrmPeople.ts bodyDrawn. */
+  private drawnNow(id: string): boolean {
+    const p = this.people.get(id);
+    return !p || bodyDrawn(p.ch);
+  }
+
   private headOf(id: string, a: Actor): P3 {
     if (this.room && this.room.head(id, this.v)) return { x: this.v.x, y: this.v.y, z: this.v.z };
     const p = this.people.get(id);
@@ -2387,22 +2394,7 @@ export class TownEngine3D {
 
   /** The dip to dark: down, the moment at the dark (its work done, held a little), back up. */
   private updateFade(dt: number): void {
-    const f = this.fade;
-    // (a long frame, the work at the dark, never skips the way back up)
-    const step = Math.min(dt, 1 / 30);
-    if (f.to === 1) {
-      f.k = Math.min(1, f.k + step / FADE_OUT);
-      if (f.k >= 1) {
-        const run = f.dark;
-        f.dark = null;
-        f.to = 0;
-        f.hold = FADE_HOLD;
-        run?.();
-      }
-    } else if (f.k > 0) {
-      if (f.hold > 0) f.hold = Math.max(0, f.hold - step);
-      else f.k = Math.max(0, f.k - step / FADE_IN);
-    }
+    this.fade.step(dt);
   }
 
   private idleHandle = 0;
@@ -3523,6 +3515,8 @@ export class TownEngine3D {
           const heard = this.sim.inAside(id);
           const its = id === this.hint ? 0 : hot || heard ? 1 : !r.lodger && gridDistance(p.x, p.y, r.x, r.y) < NAME_NEAR ? 2 : 9;
           if (its !== rank) continue;
+          // (nobody's name over empty ground while their avatar is on its way: QA 2026-11-28, BUG-14)
+          if (!this.drawnNow(id)) continue;
           const at = this.headAt(r.id, r);
           add(at.x, at.y, r.lodger && !heard ? tl`${r.place.resident} · ở nhà trọ` : r.place.resident, { marker: heard ? undefined : this.state.marker[r.place.id], hover: hot }, feetAt(r));
         }
@@ -3538,7 +3532,7 @@ export class TownEngine3D {
         }
       }
       const me = this.headAt('player', p);
-      add(me.x, me.y, this.playerName === 'Bạn' ? tr('Bạn') : this.playerName, { self: true }, feetAt(p));
+      if (this.drawnNow('player')) add(me.x, me.y, this.playerName === 'Bạn' ? tr('Bạn') : this.playerName, { self: true }, feetAt(p));
       const hoverPlace = hover?.kind === 'place' ? hover.placeId : null;
       for (const q of this.world.places) {
         const v = this.town.places.get(q.id);
@@ -3562,6 +3556,7 @@ export class TownEngine3D {
           if (this.t >= until) this.says.delete(id);
           continue;
         }
+        if (!this.drawnNow(id)) continue;
         const at = this.headAt(id, a);
         if (at.x < -20 || at.x > w + 20 || at.y < this.safe.top || at.y > h) continue;
         drawChatDots(ctx, pal, at.x + 10, at.y + 4, SAY_SECONDS - (until - this.t), SAY_SECONDS, this.still);

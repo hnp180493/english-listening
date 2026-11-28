@@ -123,3 +123,11 @@ export function useSpotSaver(stage: RefObject<TownStageHandle | null>, map: Spot
     };
   }, [stage, map, on]);
 }
+
+/**
+ * The address to put in place of a bare #/town that reopened Westbay (QA BUG-13, 2026-11-28): #/town?at=city, so the
+ * address says where the learner is (a bookmark or a link copied from it is honest). Null when nothing is to change.
+ */
+export function cityAddress(params: Readonly<Record<string, string>>): Record<string, string> | null {
+  return params.at !== 'city' && opensCity(params) ? { ...params, at: 'city' } : null;
+}

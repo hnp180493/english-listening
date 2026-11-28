@@ -1,11 +1,14 @@
 // The learner's phone (core/town/phone.ts) in memory: the call log (missed calls, voice messages, calls taken), the job
-// ringing now, and the offers gone until the next game day. Nothing is stored: a reload starts with an empty phone
-// (what lasts, a job done, a clue, is in town-jobs). The job engine (../jobs/useCityJob.tsx) writes it; the phone's
+// ringing now, and the offers gone until the next game day. The log and the offers gone are kept on this browser across a
+// reload (device-local KEYS.townPhone, core/town/jobSaves.ts: strict parse, past offers dropped; QA BUG-06); a ring is
+// not (what lasts on every machine, a job done, a clue, is in town-jobs). The job engine (../jobs/useCityJob.tsx) writes it; the phone's
 // button and panel (./PhonePanel.tsx) read it.
 
 import { useSyncExternalStore } from 'react';
 import { callbackDeadline, canCallBack, goneUntil, type PhoneEntry } from '../../../core/town/phone';
 import { gameNow } from '../../../core/town/gameClock';
+import { nextCallNumber, phoneFromSaved } from '../../../core/town/jobSaves';
+import { KEYS, loadJSON, saveJSON } from '../../../core/storage';
 
 interface PhoneState {
   log: readonly PhoneEntry[];
@@ -15,11 +18,14 @@ interface PhoneState {
   gone: Readonly<Record<string, number>>;
 }
 
-let state: PhoneState = { log: [], incoming: null, gone: {} };
-let n = 0;
+const saved = phoneFromSaved(loadJSON<unknown>(KEYS.townPhone, null), gameNow());
+let state: PhoneState = { log: saved.log, incoming: null, gone: saved.gone };
+let n = nextCallNumber(saved.log);
 const listeners = new Set<() => void>();
 const set = (next: PhoneState) => {
+  const keep = next.log !== state.log || next.gone !== state.gone;
   state = next;
+  if (keep) saveJSON(KEYS.townPhone, { log: state.log, gone: state.gone });
   for (const fn of [...listeners]) fn();
 };
 const subscribe = (fn: () => void) => {

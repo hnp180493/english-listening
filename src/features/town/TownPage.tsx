@@ -49,6 +49,7 @@ import { metInStreet, playerStand, type TalkSetting } from './engine/staging';
 import { stageTownEvent } from './scenes/eventStaging';
 import { homeSetting, streetTalkView } from './streetModel';
 import { deliveriesLeftNow, getCarrying, handDelivery, startDeliveryClock, useCarrying } from '../../core/town/deliveryStore';
+import { approachForDelivery } from './engine/deliveryWalk';
 import { deliverySeconds } from '../../core/town/delivery';
 import { townRomanceSteps, useTownLife } from '../../core/town/lifeStore';
 import { castLook, playerLookKey, profileLook, setPlayerLook, subscribePlayerLook } from './three/chars/looks';
@@ -444,9 +445,13 @@ export default function TownPage() {
     // carrying an order for Emma (docs/town.md §18): whoever is walked up to is offered it, instead of a talk
     if (getCarrying()?.state === 'carrying') {
       const give = () => void handDelivery(placeId);
-      // out in the town: walk up to them first; indoors (or no world): they come to the door for it
-      const inside = stage.current?.mapSnapshot()?.residents.find((r) => r.id === placeId)?.inside ?? true;
-      if (inside || !stage.current?.walkTo(placeId as PlaceId, give)) give();
+      // handed over only once the player is beside them (indoors they come out); no way there is no hand (QA BUG-07)
+      const s = stage.current;
+      const how = approachForDelivery(!!s?.mapSnapshot(), (then) => !!s?.walkTo(placeId as PlaceId, then), give);
+      if (how === 'unreachable') {
+        const who = overviewRef.current.places.find((p) => p.place.id === placeId)?.place.resident ?? '';
+        setToast(tl`Chưa tìm được đường tới ${who}. Thử đi lại gần rồi trao.`);
+      }
       return;
     }
     talkCount.current += 1;
