@@ -1,10 +1,13 @@
 // What a job's run and a dispatch shift give "Trong game: nghe 1 lần là đúng" (core/town/gameEar.ts): the facts the
 // learner had to hear, as the debriefs count them (features/town/jobs/JobDebrief.tsx, dispatch/DispatchDebrief.tsx),
-// and one call each to record them. A fact said by a town resident is in the "clip" row (their Gemini clip, the browser's
-// voice until the owner generates it); anybody else's in the "browser" row.
+// and one call each to record them. A fact is in the row of the voice that really said it this session (a Gemini clip,
+// a town resident's or, since 2026-11-30, a Westbay person's; or a browser voice: core/town/cityVoices noteHeardVoice);
+// a fact never said this session goes by who says it (a town resident: "clip").
 
 import type { ShiftSummary } from '../../../core/town/dispatch';
 import { cityCastVoice } from '../../../core/town/cityAudio';
+import { heardAsClip } from '../../../core/town/cityVoices';
+import { dispatchCall } from '../../../data/city/dispatch';
 import { recordGameEar, type EarItem } from '../../../core/town/gameEarStore';
 import type { EarFact, EarVoice } from '../../../core/town/gameEar';
 import { noteAnswer, type NoteEntry } from '../../../core/town/job';
@@ -23,8 +26,12 @@ export interface JobRunHeard {
 }
 
 const voiceOf = (lineId: string): EarVoice => {
-  const who = jobLine(lineId)?.line.who;
-  return who && cityCastVoice(who) ? 'clip' : 'browser';
+  const line = jobLine(lineId)?.line;
+  // the voice that really spoke it this session (a Westbay person's clip, a town resident's line read by the browser
+  // while its clip is not made: core/town/cityVoices noteHeardVoice); never heard: by who says it
+  const heard = line ? heardAsClip(line.text) : undefined;
+  if (heard !== undefined) return heard ? 'clip' : 'browser';
+  return line && cityCastVoice(line.who) ? 'clip' : 'browser';
 };
 
 /** The facts of a job's run: every notebook entry heard, every junction reached, the password asked. */
@@ -60,7 +67,14 @@ export function recordJobEar(doc: JobDoc, run: JobRunHeard, level?: number): num
 
 /** The calls of a dispatch shift that were answered and sent (pickup and destination are one fact; callers: the browser's voice). */
 export function dispatchEarItems(summary: Pick<ShiftSummary, 'results'>): EarItem[] {
-  return summary.results.filter((r) => r.answered && !r.stolen).map((r) => ({ id: r.id, facts: [{ voice: 'browser' as const, right: !r.fromWrong && !r.toWrong, plays: 1 + r.asks }] }));
+  return summary.results
+    .filter((r) => r.answered && !r.stolen)
+    .map((r) => {
+      // the caller's voice as it spoke: their Gemini clip once made, else the browser's
+      const text = dispatchCall(r.id)?.text;
+      const voice: EarVoice = text && heardAsClip(text) ? 'clip' : 'browser';
+      return { id: r.id, facts: [{ voice, right: !r.fromWrong && !r.toWrong, plays: 1 + r.asks }] };
+    });
 }
 
 /** A dispatch shift is over. */

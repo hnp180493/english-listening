@@ -17,6 +17,14 @@ export interface RideState {
   near: VehicleKind | null;
   riding: VehicleKind | null;
   own: string | null;
+  /** The vehicle beside the player is one parked about (not the learner's own): its keeper (core/town/rideTerms.ts). */
+  parked?: ParkedRide | null;
+}
+
+/** A vehicle parked about: who keeps it (null: nobody), and whether they are out within sight of it now. */
+export interface ParkedRide {
+  keeper: string | null;
+  sees: boolean;
 }
 export type { EmoteKind } from './draw/overlay';
 export type { Marker, StageState } from './sim';
@@ -115,6 +123,12 @@ export interface TownStageHandle {
    * in a room, or nobody of that id in it.
    */
   standInRoom?: (who: string, at: RoomAnchor) => boolean;
+  /** In the learner's own house: the room built again as arranged now, no dip (the learner at `at`). False = not in it. */
+  refreshHome?: (home: HomeFurnish, at?: RoomAnchor) => boolean;
+  /** In the learner's own house: the thing under a point of the stage, from where each one stands. */
+  pickInHome?: (x: number, y: number, spots: readonly { id: string; x: number; z: number; h: number }[]) => string | null;
+  /** While the learner arranges the house: a click on the stage goes here first (true = taken, the town does nothing). */
+  onHomeClick?: (fn: ((x: number, y: number) => boolean) | null) => void;
   /** A guest who stays about their spot (the Westbay spouse's Saturday) away or here again: engine/sim.ts setAway. */
   setAway?: (id: string, away: boolean) => void;
   /** A courtship scene here (docs/town.md §15): the resident beside the player, the camera on the two. False = no world. */
@@ -182,7 +196,9 @@ export interface TownStageHandle {
   /** The vehicle beside the player and the one ridden (three/scene/vehicles3d.ts); both null without a world. */
   rideState: () => RideState;
   /** On the vehicle beside the player, or off the one ridden (E does the same). False = neither. */
-  toggleRide: () => boolean;
+  toggleRide: (force?: boolean) => boolean;
+  /** Asked before getting on a vehicle parked about (borrow or rent; false = not now); null: on as before. */
+  setRideGate?: (gate: ((p: ParkedRide) => boolean) | null) => void;
   /** The learner's own vehicle (data/townGarage.ts) brought to them and ridden. False = not now. */
   summonRide: (id: string, kind: VehicleKind, v: number, speed: number) => boolean;
   /**

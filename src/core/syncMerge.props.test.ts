@@ -22,6 +22,7 @@ import {
   mergeJobs,
   mergeHideout,
   mergeEar,
+  mergeHome,
   mergeValue,
 } from './syncMerge';
 import { parseDrillStore, rollDaily } from '../features/drill/drillStore';
@@ -317,6 +318,17 @@ describe('merger laws', () => {
           ),
         ]),
       ),
+    };
+  });
+  // town-home (docs/town.md §36): one value, the newer by its own change time
+  checkLaws('town home', mergeHome, () => {
+    if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { place: 'x' }]);
+    return {
+      version: 1,
+      changedAt: pick<unknown>([0, T0, T0 + 1, T0 + 5, 'x']),
+      wall: pick<unknown>(['', 'home-wall-sage', 'home-wall-rose', 3]),
+      floor: pick<unknown>(['', 'home-floor-tiles', 'BAD']),
+      place: Object.fromEntries(['home-bed', 'home-sofa', 'home-kid-bed-0', 'Bad Id', '__proto__'].filter(() => maybe()).map((id) => [id, pick<unknown>([{ x: 0.5, z: -1, r: 1 }, { x: 1, z: 0.5, r: 6, away: true }, { x: 'x' }, null])])),
     };
   });
   // town-hideout (docs/town.md §29): the earlier buying, the later rest, each upgrade at its earlier time

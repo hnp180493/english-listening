@@ -9,7 +9,7 @@
 
 import { blockingOpen, isTypingTarget } from '../stageKeys';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, Minimize2, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, Minimize2, Users, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import PageHeader from '../../../components/PageHeader';
 import ShortcutsHelp from '../../../components/ShortcutsHelp';
@@ -53,7 +53,7 @@ import { playSfx } from '../sfx';
 import { narrowStage, useFullStage, useStageInsets, useTownTheme } from '../stageShell';
 import TownStage3D from '../three/TownStage3D';
 import { wantsFlat, webglAvailable } from '../three/webgl';
-import { setTownUi, useTownUi } from '../townUi';
+import { useTownUi } from '../townUi';
 import SkyChip from '../SkyChip';
 import { eventToday } from './cityEvents';
 import QuestTracker from '../QuestTracker';
@@ -94,6 +94,7 @@ import { hourLabel, opensAt } from '../../../data/city/hours';
 import { makeHoursLayer } from './hours3d';
 import { skyNow } from '../../../core/town/skyNow';
 import { useGameHour, withHours } from './hoursQuest';
+import TownSettingsButton from '../TownSettingsButton';
 import '../town.css';
 import './city.css';
 
@@ -824,7 +825,7 @@ export default function CityPage() {
         )}
 
         {!flat && ready && !sheet && !welcome && !map && <QuestTracker quests={questList} current={quest} stage={stage} onPick={goQuest} deadline={job.active ? job.deadline : riding ? (taxiRide?.until ?? null) : rush && rush.id === quest?.id ? rush.until : null} />}
-        {!flat && ready && !sheet && !welcome && !map && <RideButton stage={stage} />}
+        {!flat && ready && !sheet && !welcome && !map && <RideButton stage={stage} city />}
         {!flat && ready && !sheet && !welcome && !map && <CarRadio stage={stage} onOpen={() => openThing(CAR_RADIO as ActivitySpotId)} onPirate={openPirate} pirateOn={pirateOn} />}
         <div className="town-hud">
           <div className="town-level is-new" role="img" aria-label={tl`Westbay, ${weekday}`}>
@@ -862,9 +863,7 @@ export default function CityPage() {
                 <Icon icon={Users} size={17} />
                 <span className="town-hud-label">Người quen</span>
               </button>
-              <button type="button" className="town-pill town-hud-btn town-hud-icon" onClick={() => setTownUi({ sound: !ui.sound })} aria-pressed={ui.sound} aria-label="Âm thanh trò chơi" title={ui.sound ? 'Âm thanh trò chơi: đang bật' : 'Âm thanh trò chơi: đang tắt'}>
-                <Icon icon={ui.sound ? Volume2 : VolumeX} size={17} />
-              </button>
+              <TownSettingsButton city />
               <button
                 type="button"
                 className="town-pill town-hud-btn town-hud-icon"

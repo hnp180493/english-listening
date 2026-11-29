@@ -17,7 +17,8 @@ import type { ActKind, BurstKind, EngineCallbacks, Near, SafeInsets, StageTarget
 import type { VehicleKind } from '../../../../data/townWorld';
 import { poseRide, RIDES, rideLift, rideScaleOf, seatPlace, vehicleMesh } from './vehicles3d';
 import type { StageExtra, StageExtraCtx } from './stageExtra';
-import type { RideState } from '../../engine/stage';
+import type { ParkedRide, RideState } from '../../engine/stage';
+import { keeperSees } from '../../../../core/town/rideTerms';
 import { onStage } from '../../engine/speechBubble';
 import { DipFade } from '../../engine/dipFade';
 import { asideSpots, thingSeat } from '../../engine/listenSpots';
@@ -365,7 +366,12 @@ export class TownEngine3D {
   private focus: PlaceId | null = null;
   private hint: PlaceId | null = null;
   /** What can be ridden (TownWorld.vehicles): where each is parked (or, the one ridden, drawn now), its model. */
-  private rides: { kind: VehicleKind; x: number; y: number; heading: number; mesh: Mesh; own?: string; speed?: number; v?: number }[] = [];
+  private rides: { kind: VehicleKind; x: number; y: number; heading: number; mesh: Mesh; own?: string; speed?: number; v?: number; parked?: boolean; keeper?: string }[] = [];
+  /**
+   * Asked before getting on a vehicle parked about (not the learner's own): borrow, or pay the rent; false = not
+   * now (core/town/rideTerms.ts, features/town/rideDeal.ts). None set: on as before.
+   */
+  private rideGate: ((p: ParkedRide) => boolean) | null = null;
   /** What other modules drive each frame in the open world (Westbay's traffic: features/town/streets). */
   private extras = new Set<StageExtra>();
   private ridesMade = false;
@@ -1322,7 +1328,7 @@ export class TownEngine3D {
    */
   private roomSet(id: InteriorId, home?: HomeFurnish): RoomSet {
     // (the learner's house is kept as furnished: bought something new, a child born, another one)
-    const key = home ? `${id}|${[...home.owned].sort().join(',')}|${home.married ? 1 : 0}|${home.kids}` : id;
+    const key = home ? `${id}|${[...home.owned].sort().join(',')}|${home.married ? 1 : 0}|${home.kids}|${home.look ? JSON.stringify([home.look.wall, home.look.floor, home.look.place]) : ''}|${home.pick ? JSON.stringify(home.pick) : ''}` : id;
     let set = this.rooms.get(key);
     if (set) this.rooms.delete(key);
     else set = buildInterior(id, home);
@@ -1335,6 +1341,40 @@ export class TownEngine3D {
       r.dispose();
     }
     return set;
+  }
+
+  /**
+   * In the learner's own house now: the room built again as furnished and arranged (a thing moved, the wall or the
+   * floor chosen), swapped in place without a dip; the learner at `at` when given. False = not in the house.
+   */
+  refreshHome(home: HomeFurnish, at?: RoomAnchor): boolean {
+    if (!this.room || this.room.room.id !== 'myhome') return false;
+    this.room.swapRoom(this.roomSet('myhome', home), at ? { player: at } : {});
+    this.room.setNight(this.night);
+    return true;
+  }
+
+  /**
+   * In the learner's own house: the thing under a point of the stage (CSS px), from where each one stands on the floor
+   * (`spots`: its id → its middle in the room, how high it rises), the nearest one drawn within 80 px; null for none.
+   */
+  pickInHome(x: number, y: number, spots: readonly { id: string; x: number; z: number; h: number }[]): string | null {
+    if (!this.room || this.room.room.id !== 'myhome') return null;
+    const cam = this.room.camera;
+    let best: string | null = null;
+    let bd = 80;
+    for (const s of spots) {
+      for (const k of [0.2, 0.5, 0.85]) {
+        this.v.set(s.x, s.h * k, s.z).project(cam);
+        if (this.v.z > 1) continue;
+        const d = Math.hypot(((this.v.x + 1) / 2) * this.viewW - x, ((1 - this.v.y) / 2) * this.viewH - y);
+        if (d < bd) {
+          bd = d;
+          best = s.id;
+        }
+      }
+    }
+    return best;
   }
 
   /** In a room now: put `who` at a room anchor (stage.ts standInRoom). */
@@ -1596,7 +1636,25 @@ export class TownEngine3D {
   rideState(): RideState {
     const n = this.nearRide();
     const at = this.riding >= 0 ? this.rides[this.riding] : n >= 0 ? this.rides[n] : null;
-    return { near: n >= 0 ? this.rides[n].kind : null, riding: this.riding >= 0 ? this.rides[this.riding].kind : null, own: at?.own ?? null };
+    const near = n >= 0 ? this.rides[n] : null;
+    return {
+      near: near ? near.kind : null,
+      riding: this.riding >= 0 ? this.rides[this.riding].kind : null,
+      own: at?.own ?? null,
+      parked: near?.parked ? this.parkedOf(near) : null,
+    };
+  }
+
+  /** A parked vehicle's keeper, and whether they are out within sight of it (core/town/rideTerms.ts keeperSees). */
+  private parkedOf(r: { x: number; y: number; keeper?: string }): ParkedRide {
+    if (!r.keeper) return { keeper: null, sees: false };
+    const k = this.sim.residents.get(r.keeper as PlaceId);
+    return { keeper: r.keeper, sees: !!k && !k.hidden && keeperSees(k, r) };
+  }
+
+  /** What is asked before getting on a vehicle parked about (null: nothing, on as before). */
+  setRideGate(gate: ((p: ParkedRide) => boolean) | null): void {
+    this.rideGate = gate;
   }
 
   /**
@@ -1656,22 +1714,26 @@ export class TownEngine3D {
     return seatPlace(kind, 0).h;
   }
 
-  /** On the vehicle beside the player, or off the one ridden. False = neither (none in reach, a talk, a dip). */
-  toggleRide(): boolean {
+  /**
+   * On the vehicle beside the player, or off the one ridden. False = neither (none in reach, a talk, a dip, the gate
+   * said no). `force`: past the gate (taken without asking: the caller has dealt with what follows).
+   */
+  toggleRide(force = false): boolean {
     if (this.riding >= 0) {
       this.dismount();
       return true;
     }
     const n = this.nearRide();
     if (n < 0 || this.paused) return false;
-    this.mount(n);
-    return true;
+    return this.mount(n, force);
   }
 
-  private mount(i: number): void {
+  private mount(i: number, force = false): boolean {
+    const r = this.rides[i];
+    // a vehicle parked about: borrowed or rented first (none for the learner's own)
+    if (!force && r.parked && this.rideGate && !this.rideGate(this.parkedOf(r))) return false;
     // (off the one ridden first: it stays where it is)
     if (this.riding >= 0) this.dismount();
-    const r = this.rides[i];
     const spec = RIDES[r.kind];
     this.cancelWalk();
     // onto its seat, facing the way it faces
@@ -1679,6 +1741,7 @@ export class TownEngine3D {
     this.sim.placePlayer({ x: r.x + off.x, y: r.y + off.y }, r.heading);
     this.riding = i;
     this.sim.setRideSpeed(r.speed ?? spec.speed);
+    return true;
   }
 
   /** Off the vehicle ridden: it stays where it is, the player steps off to its side. */
@@ -1708,7 +1771,7 @@ export class TownEngine3D {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         this.town.scene.add(mesh);
-        this.rides.push({ kind: v.kind, x: v.at.x + 0.5, y: v.at.y + 0.5, heading: v.heading, mesh, v: i });
+        this.rides.push({ kind: v.kind, x: v.at.x + 0.5, y: v.at.y + 0.5, heading: v.heading, mesh, v: i, parked: true, ...(v.keeper ? { keeper: v.keeper } : {}) });
       });
     }
     const me = this.people.get('player');

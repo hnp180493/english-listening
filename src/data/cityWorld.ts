@@ -550,11 +550,12 @@ export const CITY_WORLD: TownWorld = {
   // to ride (the stretched map's own coordinates): a car at the taxi rank and one on the harbour, scooters on Market
   // Street and Arts Street, a bike by the station (data/vehicles.test.ts: open ground, clear of what people use)
   vehicles: [
-    { kind: 'car', at: T(30, 31), heading: 0 },
-    { kind: 'car', at: T(69, 80), heading: 0 },
+    // Rico's taxi firm's cars, two hire scooters (nobody keeps them), the bike left at the station that Pete lends out
+    { kind: 'car', at: T(30, 31), heading: 0, keeper: 'rico' },
+    { kind: 'car', at: T(69, 80), heading: 0, keeper: 'rico' },
     { kind: 'scooter', at: T(47, 19), heading: 0 },
     { kind: 'scooter', at: T(34, 50), heading: 0 },
-    { kind: 'bike', at: T(18, 32), heading: Math.PI / 2 },
+    { kind: 'bike', at: T(18, 32), heading: Math.PI / 2, keeper: 'pete' },
   ],
   // bins, post boxes, crates, hydrants… (data/townFurniture.ts, in the stretched map's coordinates)
   furniture: CITY_FURNITURE,

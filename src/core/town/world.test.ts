@@ -178,13 +178,15 @@ describe('how a scene’s line is said: the browser’s voice, never a clip', ()
     expect(sceneLinePlayback(RADIO_SCENES[0].lines[0], 2).options.voice).toEqual({ voice: 'scene-marcus', gender: 'male' });
   });
 
-  it('no scene line is in the clip inventory (the owner: heard for fun, no tokens spent on voices)', () => {
+  it('no town resident’s scene line is in the clip inventory (the owner: heard for fun, no tokens spent on voices)', () => {
     const said = new Set([...OVERHEARD_SCENES, ...RADIO_SCENES, ...EVENT_SCENES].flatMap((s) => s.lines.map((l) => sceneLinePlayback(l, s.level).text)));
     const clips = buildAudioInventory(defaultInventoryContent()).clips;
     expect(clips.length).toBeGreaterThan(5000);
     expect(clips.filter((c) => (c.voice ?? '').startsWith('scene-'))).toEqual([]);
-    // (a scene line may share its words with a clip of another exercise; none is there BECAUSE of a scene)
-    expect(clips.filter((c) => c.refs.some((r) => /(^|:)(oh|fm|ev)-/.test(r))).length).toBe(0);
+    // (a scene line may share its words with a clip of another exercise; none is there BECAUSE of a scene). Bay FM's
+    // Westbay voices are in the optional group city-radio since 2026-11-30 (core/town/westbayLines): made only on demand
+    expect(clips.filter((c) => c.refs.some((r) => !r.startsWith('city-') && /(^|:)(oh|fm|ev)-/.test(r))).length).toBe(0);
+    expect(clips.filter((c) => c.refs.some((r) => /^city-radio:fm-/.test(r))).every((c) => c.sources.every((x) => x.startsWith('city-')))).toBe(true);
     expect(said.size).toBeGreaterThan(400);
   });
 });

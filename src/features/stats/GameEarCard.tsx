@@ -17,7 +17,7 @@ function row(name: string, c: EarCount): string | null {
 
 export default function GameEarCard({ totals }: { totals: EarTotals }) {
   const id = useId();
-  const rows = [row('Người Westbay, giọng trình duyệt', totals.browser), row('Người thị trấn, clip Gemini', totals.clip)].filter((r): r is string => !!r);
+  const rows = [row('Nghe bằng giọng trình duyệt', totals.browser), row('Nghe bằng clip Gemini', totals.clip)].filter((r): r is string => !!r);
   if (rows.length === 0) return null;
   return (
     <section className="card rep-card" aria-labelledby={id}>
@@ -33,8 +33,8 @@ export default function GameEarCard({ totals }: { totals: EarTotals }) {
         ))}
       </ul>
       <p className="rep-note">
-        Đây là lời thoại viết sẵn, đọc bằng giọng máy, không phải người thật, nên không cộng vào số của Chép chính tả hay Video thật. Người thị trấn đọc bằng giọng trình duyệt khi
-        clip của họ chưa được tạo.
+        Đây là lời thoại viết sẵn, đọc bằng giọng máy, không phải người thật, nên không cộng vào số của Chép chính tả hay Video thật. Câu nào chưa có clip Gemini thì đọc bằng
+        giọng trình duyệt.
       </p>
     </section>
   );

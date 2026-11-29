@@ -84,6 +84,8 @@ export default function TownStage3D({
   const skyRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<TownEngine3D | null>(null);
   const flatRef = useRef(flat);
+  /** While the learner arranges the house: a click on the stage goes here first (stage.ts onHomeClick). */
+  const homeClick = useRef<((x: number, y: number) => boolean) | null>(null);
   const [ready, setReady] = useState(false);
   /** Made again after a lost graphics context came back. */
   const [generation, setGeneration] = useState(0);
@@ -319,6 +321,8 @@ export default function TownStage3D({
         const onClick = (ev: MouseEvent) => {
           if (swallowClick || holdSwallow) return;
           const p = local(ev);
+          // arranging the learner's house: a thing of the room clicked (home/HomePanel.tsx)
+          if (homeClick.current?.(p.x, p.y)) return;
           e.click(p.x, p.y);
         };
         const onWheel = (ev: WheelEvent) => {
@@ -479,6 +483,9 @@ export default function TownStage3D({
       },
       enterOwnRoom: (room, door, out, ready, cast) => (flatRef.current ? false : (engineRef.current?.enterOwnRoom(room, door, out, ready, cast) ?? false)),
       standInRoom: (who, at) => (flatRef.current ? false : (engineRef.current?.standInRoom(who, at) ?? false)),
+      refreshHome: (home, at) => (flatRef.current ? false : (engineRef.current?.refreshHome(home, at) ?? false)),
+      pickInHome: (x, y, spots) => (flatRef.current ? null : (engineRef.current?.pickInHome(x, y, spots) ?? null)),
+      onHomeClick: (fn) => void (homeClick.current = fn),
       setAway: (id, away) => engineRef.current?.sim.setAway(id, away),
       meet: (placeId, ready) => (flatRef.current ? false : (engineRef.current?.meet(placeId, ready) ?? false)),
       listenFrom: (spot, who) => (flatRef.current ? false : (engineRef.current?.listenFrom(spot, who) ?? false)),
@@ -534,7 +541,8 @@ export default function TownStage3D({
       },
       guideDistance: () => (flatRef.current ? null : (engineRef.current?.guideDistance() ?? null)),
       rideState: () => (flatRef.current || !engineRef.current ? { near: null, riding: null, own: null } : engineRef.current.rideState()),
-      toggleRide: () => (!flatRef.current && engineRef.current ? engineRef.current.toggleRide() : false),
+      toggleRide: (force) => (!flatRef.current && engineRef.current ? engineRef.current.toggleRide(force) : false),
+      setRideGate: (gate) => engineRef.current?.setRideGate(gate),
       summonRide: (id, kind, v, speed) => (!flatRef.current && engineRef.current ? engineRef.current.summonRide(id, kind, v, speed) : false),
       travelTo: (target, mode, then) => {
         const e = flatRef.current ? null : engineRef.current;

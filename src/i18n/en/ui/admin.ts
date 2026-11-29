@@ -135,6 +135,8 @@ const admin: Record<string, string> = {
   'Phòng trống': 'Empty room',
   'Đủ đồ': 'Fully furnished',
   'Đủ đồ, vợ và hai con': 'Furnished, a wife and two children',
+  'Đã xếp lại': 'Rearranged',
+  'Đang dời: chỗ không hợp lệ': 'Moving: not a good spot',
 };
 
 export default admin;

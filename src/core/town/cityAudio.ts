@@ -1,8 +1,9 @@
 // How a line of a city scene (./cityTypes CityScene) is said (docs/town.md §20, owner 2026-11-25: "nhân vật cũ vẫn
 // xài giọng gemini, nhân vật mới có thể xài giọng trình duyệt"; asked again the same day, "vẫn đảm bảo rule … đúng
 // không?", and the outings were found to break it, then fixed):
-//  - somebody of the city, or somebody only heard: the BROWSER's voice, always (./sceneAudio sceneLinePlayback: never
-//    a clip, never a paid request);
+//  - somebody of the city, or somebody only heard: their own Gemini voice (./cityVoices) when the clip of the line is
+//    made (owner, 2026-11-30: "không có clips thì dùng giọng trình duyệt, có thì dùng giọng gemini"; groups of
+//    ./westbayLines), else the browser's voice as before (./sceneAudio sceneLinePlayback; never a paid request);
 //  - a town resident up in the city: their own Gemini voice for the connected line, the same way a line of their own
 //    episodes is said (the clip is in the inventory: core/audioInventory `cityScenes`; until the owner generates it
 //    the browser's voice of their sex plays). Their careful version ("Rõ từng từ") is the written text read slowly,
@@ -19,6 +20,7 @@ import type { SpeakOptions } from '../tts';
 import { YOU, type SceneLine } from './sceneTypes';
 import { sceneLinePlayback, type SceneLinePlayback } from './sceneAudio';
 import { CAST_VOICES, KID_VOICES, type CastVoice } from './voices';
+import { cityVoice, westbaySpeakVoice } from './cityVoices';
 
 /** The Gemini voice of a town resident (a place id), or null for anybody else. */
 export function cityCastVoice(who: string): CastVoice | null {
@@ -60,7 +62,10 @@ export function cityLinePlayback(line: Pick<SceneLine, 'who' | 'text' | 'say'>, 
     if (v && !careful) return { text: cityLineText(line, level), options: { mode: 'connected', voice: v } };
     const p = sceneLinePlayback(line, level, careful);
     const sex = v?.gender ?? (line.who === 'partner' ? cast.partnerSex : undefined);
-    return { text: p.text, options: { ...p.options, voice: sex ? { voice: `scene-${line.who}`, gender: sex } : null, browserOnly: true } };
+    const browser = sex ? { voice: `scene-${line.who}`, gender: sex } : null;
+    // a Westbay partner: their Gemini clip once made (./westbayLines city-scenes), else this browser voice
+    const westbay = line.who === 'partner' && cast.partner && !careful ? cityVoice(cast.partner) : null;
+    return { text: p.text, options: { ...p.options, voice: westbaySpeakVoice(westbay, p.text, browser), browserOnly: true } };
   }
   const voice = cityCastVoice(line.who);
   if (!voice || careful) return sceneLinePlayback(line, level, careful);

@@ -1,0 +1,50 @@
+/* The HUD's one settings button (TownSettingsButton.tsx): rows of choices, the honest notes under them. */
+.town-set-pop {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 320px;
+}
+.town-set-group {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.town-set-legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.town-set-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 14px;
+}
+.town-set-row.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.town-set-row input {
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+.town-set-row > span {
+  display: grid;
+  gap: 2px;
+}
+.town-set-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.town-set-more {
+  justify-self: start;
+}

@@ -3,7 +3,8 @@
 // Ôn tập and the clip inventory (core/audioInventory addDrama) agree on, so a generated clip is the clip that plays:
 // - a town resident ('them' when the partner is one, a 'third' who is one): their own Gemini voice, connected (the
 //   browser's voice of their sex until the owner generates the clip: never a paid request);
-// - a Westbay person, Mrs Penrose ('clerk'): a browser voice (no clip);
+// - a Westbay person, Mrs Penrose ('clerk'): their Westbay Gemini voice when its clip is made (./cityVoices,
+//   ./westbayLines group city-romance), else a browser voice as before;
 // - the learner ('you'): a browser voice of their character's sex (no clip, never in the inventory).
 
 import { DRAMA_PACKS, packScenes, REGISTRY_FILE } from '../../data/romance/drama';
@@ -77,6 +78,12 @@ export function dramaLineByRef(ref: string): FoundDramaLine | undefined {
 export function allDramaRefs(): string[] {
   index ??= build();
   return [...index.values()].filter((f) => f.line.who !== 'player').map((f) => f.line.id);
+}
+
+/** Every drama line (the learner's too), as the line player takes it: Westbay's are clipped by ./westbayLines. */
+export function allDramaLines(): FoundDramaLine['line'][] {
+  index ??= build();
+  return [...index.values()].map((f) => f.line);
 }
 
 /** Every line said by a town resident, with its clip text and voice (core/audioInventory addDrama). */

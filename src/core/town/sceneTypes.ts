@@ -73,8 +73,9 @@ export interface SceneVoice {
 }
 
 /**
- * The people who are heard and never met in the town (yet): they speak in the browser's voice and have no shipped
- * clips (owner, 2026-11-25: "nhân vật mới có thể xài giọng trình duyệt"). Marcus is the presenter of Bay FM, the
+ * The people who are heard and never met in the town (yet): a name for the tag and the sex of their browser voice.
+ * Since 2026-11-30 each also has a Gemini voice (core/town/cityVoices.ts CITY_VOICES): a fixed line plays its clip once
+ * the owner has made it, else this browser voice (owner, 2026-11-25: "nhân vật mới có thể xài giọng trình duyệt"). Marcus is the presenter of Bay FM, the
  * city's radio; he will be met in the city (docs/city-proposal.md).
  */
 export const SCENE_VOICES: Readonly<Record<string, SceneVoice>> = {

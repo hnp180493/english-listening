@@ -3,6 +3,7 @@
 // features/review/resolve.ts). Kept light (Ôn tập's catalog imports it): the map's Vietnamese names are ./names.ts.
 
 import { dispatchRef, type DispatchCall } from '../../../core/town/dispatch';
+import { callerVoice, westbayClipsOn } from '../../../core/town/cityVoices';
 import type { SpeakVoice } from '../../../core/tts';
 import { DISPATCH_CALLS } from './calls';
 
@@ -21,7 +22,13 @@ export const dispatchCall = (id: string): DispatchCall | undefined => BY_ID.get(
  * The caller's browser voice: a name of the call's own (`scene-call-<id>`: no Gemini voice's name, so no clip is ever
  * looked up or made under it) and their sex, so one caller keeps one voice, in the office and in Ôn tập alike.
  */
-export const dispatchVoice = (call: Pick<DispatchCall, 'id' | 'gender'>): SpeakVoice => ({ voice: `scene-call-${call.id}`, gender: call.gender });
+export const dispatchBrowserVoice = (call: Pick<DispatchCall, 'id' | 'gender'>): SpeakVoice => ({ voice: `scene-call-${call.id}`, gender: call.gender });
+
+/**
+ * The caller's voice in Ôn tập and on the hideout's tape: their Gemini voice with the learner's city clips on (the clip
+ * plays once made: core/town/westbayLines city-dispatch; without it the browser reads it), else the browser voice.
+ */
+export const dispatchVoice = (call: Pick<DispatchCall, 'id' | 'gender' | 'manner'>): SpeakVoice => (westbayClipsOn() ? callerVoice(call) : dispatchBrowserVoice(call));
 
 /** A call by review ref (`disp-dc-12`). */
 export function dispatchCallByRef(ref: string): DispatchCall | undefined {

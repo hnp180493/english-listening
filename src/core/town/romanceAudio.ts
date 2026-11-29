@@ -11,6 +11,7 @@
 // line is left out of the audio (the text still shows it); a line that needs a name in the middle has no clip and the
 // browser voice reads it.
 
+import { cityVoice, westbaySpeakVoice } from './cityVoices';
 import { suitorOf } from '../../data/romance';
 import type { SpeechMode } from '../playback';
 import type { ChatLine, PlayerGender } from './romanceTypes';
@@ -35,8 +36,8 @@ export function playerGenderWith(placeId: string): PlayerGender {
 /** The voice of whoever says `who` in a scene with `cast`; null for narration. */
 export function romanceVoice(who: ChatLine['who'], cast: SceneCast): CastVoice | null {
   if (who === 'narr') return null;
-  // a Westbay person (docs/marriage-plan.md §7) has no Gemini voice and no clip: a browser voice of their sex (the
-  // opposite of whoever courts them), never the player's Puck
+  // a Westbay person (docs/marriage-plan.md §7): a browser voice of their sex (the opposite of whoever courts them),
+  // never the player's Puck; romancePlayback swaps in their Gemini clip once it is made (./cityVoices)
   if (who === 'them') return Object.hasOwn(CAST_VOICES, cast.placeId) ? CAST_VOICES[cast.placeId] : { voice: 'scene-them', gender: playerGenderWith(cast.placeId) === 'male' ? 'female' : 'male' };
   if (who === 'kid') return KID_VOICES[cast.kid ?? 'girl'];
   return playerGenderWith(cast.placeId) === 'female' ? PLAYER_FEMALE : CAST_VOICES.player;
@@ -74,5 +75,10 @@ export interface RomancePlayback {
 export function romancePlayback(line: Pick<ChatLine, 'who' | 'en'>, cast: SceneCast, filled: string): RomancePlayback | null {
   const voice = romanceVoice(line.who, cast);
   if (!voice || !line.en) return null;
-  return { clip: romanceAudioText(line.en), fallback: filled, mode: 'connected', voice };
+  const clip = romanceAudioText(line.en);
+  // a Westbay partner: their Gemini voice when this line's clip is made (./westbayLines city-romance), else the browser
+  // voice of their sex as before (owner, 2026-11-30)
+  const westbay = line.who === 'them' && !Object.hasOwn(CAST_VOICES, cast.placeId) ? cityVoice(cast.placeId) : null;
+  if (westbay) return { clip, fallback: filled, mode: 'connected', voice: clip ? (westbaySpeakVoice(westbay, clip, voice) as CastVoice) : voice };
+  return { clip, fallback: filled, mode: 'connected', voice };
 }

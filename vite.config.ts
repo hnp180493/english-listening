@@ -125,7 +125,9 @@ const webBuild: UserConfig['build'] = {
           // so it is never put with a module town-people imports (it calls into town-people when it loads: in one chunk with
           // portraitSheet the two imported each other and the town showed the error card, 2026-11-29)
           { name: 'city-looks', test: /src[/\\]features[/\\]town[/\\]city[/\\]cityLooks\.ts$/, priority: 1 },
-          { name: 'town-rooms', test:/src[/\\]features[/\\]town[/\\]three[/\\](interiors[/\\](?!.*\.test\.)|scene[/\\](palette3d|merge)\.ts$)/, priority: 1 },
+          // + where the learner's things stand (home/homeArrange.ts: the room myhome builds from it; it imports only the
+          // room's layout), else town-rooms imported TownRoute and the two made a circle (2026-11-30)
+          { name: 'town-rooms', test:/src[/\\]features[/\\]town[/\\](three[/\\](interiors[/\\](?!.*\.test\.)|scene[/\\](palette3d|merge)\.ts$)|home[/\\]homeArrange\.ts$)/, priority: 1 },
           // what the town says about the learner's own life (data/gossip, docs/marriage-plan.md §17): data only, types imported
           { name: 'gossip', test: /src[/\\]data[/\\]gossip[/\\]/ },
           // Westbay's jobs and the dispatch office's calls (data/city/jobs, data/city/dispatch): read by Ôn tập's catalog

@@ -10,6 +10,7 @@ import courseSpelling from './content/course-spelling';
 import lessons from './content/lessons';
 import pairs from './content/pairs';
 import realClips from './content/realClips';
+import rideShouts from './content/rideShouts';
 import sentences from './content/sentences';
 
-export default mergeDictionaries({ benchmark, chunks, courseIndex, courseIrregular, courseLoanwords, courseSpelling, lessons, pairs, realClips, sentences });
+export default mergeDictionaries({ benchmark, chunks, courseIndex, courseIrregular, courseLoanwords, courseSpelling, lessons, pairs, realClips, rideShouts, sentences });

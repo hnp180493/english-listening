@@ -1,6 +1,8 @@
-// How a line of a "cảnh nghe" (./sceneTypes) is said: ALWAYS in the browser's voice, never a Gemini clip. The owner,
-// 2026-11-25: "mấy phần này nghe cho vui nên không cần xài giọng gemini, bỏ ra đi khỏi tốn token tạo giọng". So no
-// scene line is in the clip inventory (core/audioInventory), none is ever generated, and none makes a paid request.
+// How a line of a "cảnh nghe" (./sceneTypes) is said: in the browser's voice, never a town resident's Gemini clip. The
+// owner, 2026-11-25: "mấy phần này nghe cho vui nên không cần xài giọng gemini, bỏ ra đi khỏi tốn token tạo giọng". So no
+// town resident's scene line is in the clip inventory, and none makes a paid request. Since 2026-11-30 a line said by
+// somebody of WESTBAY (Bay FM's Marcus and callers, the city's overheard talks, rides, festivals) plays its Gemini clip
+// when the owner has made it (./cityVoices, ./westbayLines groups city-scenes / city-radio), else this browser voice.
 // Each speaker still has a voice of their own among the browser's voices of their sex (tts.ts pickSpeakerVoice).
 //
 // Connected by default (anything shown decoded must sound decoded: core/playback.ts); the careful version only after
@@ -13,6 +15,7 @@ import { getSettings } from '../settings';
 import type { SpeakOptions, SpeakVoice } from '../tts';
 import { SCENE_VOICES, type SceneLine } from './sceneTypes';
 import { CAST_VOICES } from './voices';
+import { cityVoice, westbaySpeakVoice } from './cityVoices';
 
 export interface SceneLinePlayback {
   text: string;
@@ -39,5 +42,13 @@ export function sceneLinePlayback(line: Pick<SceneLine, 'who' | 'text' | 'say'>,
   const options: SpeakOptions = { mode: 'connected', voice, browserOnly: true };
   if (manner?.rate) options.rate = Math.min(1.6, (getSettings().rate || 1) * manner.rate);
   if (manner?.volume) options.volume = manner.volume;
-  return { text: audio.connected.trim(), options };
+  const text = audio.connected.trim();
+  // somebody of Westbay (Bay FM, the city's talks, a ride, a festival; owner 2026-11-30): their Gemini clip when it is
+  // made, else this browser voice; a clip's manner is in its note, not in a loudness (./cityVoices)
+  const clip = westbaySpeakVoice(cityVoice(line.who), text, voice);
+  if (clip !== voice) {
+    delete options.volume;
+    options.voice = clip;
+  }
+  return { text, options };
 }

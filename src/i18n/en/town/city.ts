@@ -2238,6 +2238,12 @@ const city: Record<string, string> = {
   'Xuống bến lo dây cùng Theo': 'Go down to the berth to handle the ropes with Theo',
   'Phòng hộ tịch': 'Registry office',
   'Hộ tịch': 'Registry',
+  'Giọng người Westbay': 'Westbay voices',
+  'Giọng Gemini (câu nào có clip)': 'Gemini voice (lines with a clip)',
+  'Cài đặt đang chọn giọng trình duyệt cho cả ứng dụng, nên ở đây cũng vậy.': 'Settings uses the browser voice for the whole app, so it does here too.',
+  '{} / {} câu có clip.': '{0} / {1} lines have a clip.',
+  'Câu chưa có clip thì nghe giọng trình duyệt.': 'Lines without a clip use the browser voice.',
+  'Chỉ trên trình duyệt này. Không bao giờ gọi giọng AI trả phí.': 'This browser only. The paid AI voice is never used.',
 };
 
 export default city;

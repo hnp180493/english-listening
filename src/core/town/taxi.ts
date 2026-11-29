@@ -9,7 +9,7 @@ export interface TaxiFare {
   /** Stable id `tx-<n>`. Never change it. */
   id: string;
   level: Level;
-  /** The browser voice that says it (the city's people never have clips). */
+  /** The passenger's sex: their browser voice, and their Gemini voice once the clip is made (core/town/cityVoices). */
   gender: 'male' | 'female';
   /** What the passenger says: everyday spoken English, 6–24 words. Names or implies the place. */
   text: string;

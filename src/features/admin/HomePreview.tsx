@@ -95,6 +95,11 @@ export default function HomePreview() {
       inside('Phòng trống', { owned: new Set(), married: false, kids: 0 }, {});
       inside('Đủ đồ', { owned: ALL, married: false, kids: 0 }, {});
       inside('Đủ đồ, vợ và hai con', { owned: ALL, married: true, kids: 2 }, { spouse: 'cafe', kids: 2 });
+      // arranged by the learner (home/homeArrange.ts): the bed turned along the left wall, the sofa by the table, the
+      // plant put away, sage walls and a tiled floor; then a thing picked up where it does not fit (the red mark)
+      const arranged = { version: 1 as const, changedAt: 1, wall: 'home-wall-sage', floor: 'home-floor-tiles', place: { 'home-bed': { x: -2.2, z: 0.25, r: 1 }, 'home-sofa': { x: 0.6, z: -1.4, r: 0 }, 'home-lamp': { x: -0.6, z: -1.6, r: 0 }, 'home-plant': { x: 0, z: 0, r: 0, away: true }, 'home-picture': { x: -1.2, z: 0, r: 0 } } };
+      inside('Đã xếp lại', { owned: ALL, married: true, kids: 0, look: arranged }, { spouse: 'cafe' });
+      inside('Đang dời: chỗ không hợp lệ', { owned: ALL, married: true, kids: 0, look: arranged, pick: { id: 'home-table', x: 0.6, z: -0.4, r: 1, ok: false } }, {});
     } catch (e) {
       out.push({ name: String(e), src: '' });
     }

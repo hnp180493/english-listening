@@ -6,9 +6,9 @@
 // once in a job or call met for the FIRST time (a job played again, a call heard on another day: its lines were heard
 // before, so it is memory, not the ear). It is `ok` when acted on rightly after exactly ONE hearing: no "Xin nhắc
 // lại", no replay, no slower play, and the learner's speed at normal (the dictation's rule: NORMAL_RATE_MIN).
-// Two rows by voice: the browser's voice (Westbay's people and the new ones) and a town resident's Gemini clip (their
-// lines play the browser's voice until the owner has generated the clips: the row says so). These are lines written
-// for the game, said by a machine: never real speech.
+// Two rows by the voice that really spoke (features/town/ear/gameEarFacts, core/town/cityVoices noteHeardVoice): a
+// browser voice, or a Gemini clip (a town resident's, or since 2026-11-30 a Westbay person's once the owner has made
+// it). These are lines written for the game, said by a machine: never real speech.
 //
 // Stored as the synced key `town-ear`: the ids met (the earlier time wins), and per browser and local day the counts,
 // each browser adding only to its own bucket, so copies merge by max (like core/history.ts) and nothing is counted

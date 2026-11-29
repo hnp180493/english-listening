@@ -8,13 +8,15 @@
 //    their street talks in the room). "Sắm đồ" buys the things. Nothing here is a measure of anything.
 
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Armchair, CassetteTape, Home, KeyRound, MoonStar, Radio, Shirt, ShoppingBag, Sunrise, Users, UtensilsCrossed } from 'lucide-react';
+import { ArrowLeft, Armchair, CassetteTape, Home, KeyRound, MoonStar, Move, Paintbrush, Radio, Shirt, ShoppingBag, Sunrise, Users, UtensilsCrossed } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { balance } from '../../../core/town/economy';
 import { friendHearts } from '../../../core/town/friendship';
 import { atHome, GUEST_HEARTS, guestsWelcome, guestToday, homeItemsOwned, homeUses, ownsHome } from '../../../core/town/home';
 import { buyHome, buyHomeItem, homeTape, inviteGuest } from '../../../core/town/homeStore';
 import { useTownLife } from '../../../core/town/lifeStore';
+import { kidsOf } from '../../../core/town/life';
+import { HomeArrange, HomeFinish } from './HomeDecor';
 import { gameHour } from '../../../core/town/sky';
 import { useTownProgress } from '../../../core/town/store';
 import { HOME_COST, HOME_ITEMS } from '../../../data/townHome';
@@ -27,6 +29,7 @@ import type { ActivityPanelProps } from '../activities/types';
 import { tapeLines } from '../hideout/tape';
 import TapeItem from '../hideout/TapeItem';
 import { useGameSleep } from '../hideout/useGameSleep';
+import type { HomeFurnish } from '../../../data/townHomeSite';
 import './home.css';
 
 const WardrobePanel = lazy(() => import('../activities/WardrobePanel'));
@@ -50,11 +53,17 @@ export interface HomeHooks {
   stand?: (itemId: string) => void;
   /** Who is home has changed while the learner is in (the game's hour, a sleep): the room follows, without a dip if it can. */
   refresh?: (cast: HomeCast) => void;
+  /** Arranging: the room built again as kept now, the thing picked up drawn where it would go (green fits, red not). */
+  redraw?: (pick: HomeFurnish['pick']) => void;
+  /** Arranging: a click on the stage comes here first (true = taken); null to stop. */
+  onClick?: (fn: ((x: number, y: number) => boolean) | null) => void;
+  /** Arranging: the thing of the room under a point of the stage. */
+  pickAt?: (x: number, y: number, spots: readonly { id: string; x: number; z: number; h: number }[]) => string | null;
 }
 
 export type HomePanelProps = ActivityPanelProps;
 
-type View = 'main' | 'shop' | 'tape' | 'wardrobe' | 'radio' | 'family' | 'guests';
+type View = 'main' | 'shop' | 'tape' | 'wardrobe' | 'radio' | 'family' | 'guests' | 'arrange' | 'finish';
 
 export default function HomePanel({ sound, onReward, onClose, onOpen, home }: HomePanelProps) {
   const progress = useTownProgress();
@@ -177,6 +186,14 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
         </ul>
       </div>
     );
+  }
+
+  if (view === 'arrange') {
+    return <HomeArrange hooks={home} owned={new Set(progress.bought)} married={family.married} kids={kidsOf(life).length} sound={sound} back={back} />;
+  }
+
+  if (view === 'finish') {
+    return <HomeFinish hooks={home} sound={sound} back={back} />;
   }
 
   if (view === 'wardrobe') {
@@ -310,6 +327,16 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
         <button type="button" className={cls(shopAct.id)} onClick={shopAct.run}>
           <Icon icon={shopAct.icon} size={16} />
           {shopAct.label}
+        </button>
+        {items.length + family.kids.length + (family.married ? 1 : 0) > 0 && (
+          <button type="button" className="btn" onClick={() => setView('arrange')}>
+            <Icon icon={Move} size={16} />
+            Sắp xếp đồ
+          </button>
+        )}
+        <button type="button" className="btn" onClick={() => setView('finish')}>
+          <Icon icon={Paintbrush} size={16} />
+          Tường và sàn
         </button>
       </div>
       {sleeper.ahead && <p className="home-note">{tl`Giờ trong game trên máy này đang đi trước các máy khác, tới khoảng ${sleeper.ahead} thì khớp lại.`}</p>}

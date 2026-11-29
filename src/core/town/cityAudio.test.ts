@@ -1,5 +1,7 @@
-// The voice rule of Westbay (owner, 2026-11-25: "nhân vật cũ vẫn xài giọng gemini, nhân vật mới có thể xài giọng
-// trình duyệt"; asked again the same day "vẫn đảm bảo rule … đúng không?"): checked for every line the city plays.
+// The voice rule of Westbay: the town's residents in their Gemini voice (owner, 2026-11-25: "nhân vật cũ vẫn xài giọng
+// gemini"); the city's own people in theirs once the owner has made the clip, else the browser's voice (owner,
+// 2026-11-30: "không có clips thì dùng giọng trình duyệt, có thì dùng giọng gemini"; ./cityVoices.test.ts has the
+// clip side). Here no clip of the city is shipped (a test has no manifest): the browser's voice, as before.
 import { describe, expect, it } from 'vitest';
 import { CITY_CHAPTERS, CITY_EVENT_SCENES, CITY_OUTINGS, CITY_OVERHEARD, CITY_SCENES } from '../../data/city';
 import { SUITORS } from '../../data/romance';
@@ -12,8 +14,8 @@ import { CAST_VOICES, KID_VOICES } from './voices';
 
 const isTown = (w: string) => w !== 'player' && Object.hasOwn(CAST_VOICES, w);
 
-describe('the city: old residents in their Gemini voice, new people in the browser’s', () => {
-  it('somebody of the city: the browser’s voice, both buttons', () => {
+describe('the city: old residents in their Gemini voice, new people in the browser’s until their clips are made', () => {
+  it('somebody of the city, no clip made: the browser’s voice, both buttons', () => {
     const line = { who: 'rico', text: "Hey, you're Sam's friend, right?", vi: 'x' };
     expect(cityLinePlayback(line, 1).options).toMatchObject({ mode: 'connected', browserOnly: true });
     expect(cityLinePlayback(line, 1, true).options).toMatchObject({ mode: 'careful', browserOnly: true });
@@ -38,9 +40,11 @@ describe('the city: old residents in their Gemini voice, new people in the brows
     expect(cityLinePlayback(kid, 1, false, { kid: 'boy' }).options.voice).toEqual(KID_VOICES.boy);
     expect(cityLinePlayback(kid, 1, false, { kid: 'girl' }).options.voice).toEqual(KID_VOICES.girl);
     expect(cityLinePlayback(partner, 1, true, { partner: 'cafe' }).options).toMatchObject({ mode: 'careful', browserOnly: true });
+    // a Westbay partner without the clip made: a browser voice of their sex
+    expect(cityLinePlayback(partner, 1, false, { partner: 'rico', partnerSex: 'male' }).options).toMatchObject({ mode: 'connected', browserOnly: true, voice: { voice: 'scene-partner', gender: 'male' } });
   });
 
-  it('the clip list has every old resident’s line of the city in their voice, and nothing of the new people', () => {
+  it('the clip list has every old resident’s line of the city in their voice; the new people’s only in the optional groups', () => {
     const inv = buildAudioInventory(defaultInventoryContent());
     const has = new Set(inv.clips.map((c) => `${c.voice ?? ''}|${c.text}`));
     const missing: string[] = [];
@@ -56,7 +60,7 @@ describe('the city: old residents in their Gemini voice, new people in the brows
       }
     }
     expect(missing).toEqual([]);
-    // nothing said by somebody of the city, a passenger, a loudspeaker or a shift's caller has a clip
+    // nothing said by somebody of the city, a passenger, a loudspeaker or a shift's caller is a required (town) clip
     const newTexts = new Set<string>();
     for (const s of [...CITY_SCENES, ...CITY_CHAPTERS, ...CITY_OUTINGS]) for (const l of s.lines) if (cityPerson(l.who) || !isTown(l.who) && l.who !== 'partner' && l.who !== 'kid') newTexts.add(cityLineText(l, s.level));
     for (const s of [...CITY_OVERHEARD, ...RIDE_SCENES, ...CITY_EVENT_SCENES]) for (const l of s.lines) newTexts.add(cityLineText(l, s.level));
@@ -65,10 +69,13 @@ describe('the city: old residents in their Gemini voice, new people in the brows
     expect(clipped.map((c) => c.ref)).toEqual([]);
   });
 
-  it('the get-togethers and festivals are "cảnh nghe": the browser’s voice for everybody, old residents too', () => {
+  it('the get-togethers and festivals: old residents in the browser’s voice; Westbay’s people clipped only on demand', () => {
     // (owner, on the town's own get-togethers: "nghe cho vui … bỏ ra đi khỏi tốn token")
     const inv = buildAudioInventory(defaultInventoryContent());
-    expect(inv.clips.filter((c) => c.refs.some((r) => r.includes(':ce-'))).length).toBe(0);
+    // (a Westbay person's line there is in the optional group city-scenes, owner 2026-11-30: never a resident's)
+    expect(inv.clips.filter((c) => c.refs.some((r) => r.includes(':ce-') && !r.startsWith('city-scenes:'))).length).toBe(0);
+    const resident = new Set(Object.values(CAST_VOICES).map((v) => `${v.voice}|${v.accent ?? ''}`));
+    expect(inv.clips.filter((c) => c.refs.some((r) => r.includes(':ce-')) && resident.has(`${c.voice}|${c.accent ?? ''}`)).length).toBe(0);
     expect(CITY_EVENT_SCENES.some((s) => s.lines.some((l) => isTown(l.who)))).toBe(true);
   });
 });

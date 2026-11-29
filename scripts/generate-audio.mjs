@@ -11,6 +11,10 @@
  *   GEMINI_API_KEY=… npm run audio:generate                      batch API (default; half price, no per-minute limit)
  *   GEMINI_API_KEY=… npm run audio:generate -- --mode sequential  one request at a time, ≤ --rpm per minute
  *   npm run audio:generate -- --dry-run                           counts, estimated time and size; no key needed
+ *   … -- --source city-jobs[,city-dispatch]   also Westbay's optional groups (src/core/town/westbayLines.ts);
+ *   … -- --source all                         every optional group. Without --source an ordinary run neither makes
+ *                                             them nor counts them as missing (the browser's voice plays meanwhile);
+ *                                             --dry-run still prints each group's clips, characters, minutes, voices.
  *
  * Options: --limit N · --only dictation,lesson,… (clip sources) · --part main,careful,plain,… · --rpm 10 ·
  *   --concurrency 2 · --batch-size 50 · --poll 30 (seconds) · --kbps 40 · --no-trim · --no-fallback ·
@@ -100,6 +104,7 @@ export function parseArgs(argv) {
     work: DEFAULT_WORK_DIR,
     inventory: null,
     maxWaitHours: 48,
+    source: null,
   }
   const val = (i, a) => {
     const v = argv[i]
@@ -114,6 +119,7 @@ export function parseArgs(argv) {
       case '--sequential': o.mode = 'sequential'; break
       case '--limit': o.limit = Number(val(++i, a)); break
       case '--only': o.only = list(val(++i, a)); break
+      case '--source': case '--with': o.source = list(val(++i, a)); break
       case '--part': o.part = list(val(++i, a)); break
       case '--dry-run': o.dryRun = true; break
       // nothing new is paid for: no new batch jobs and no one-by-one retries of clips a batch failed
@@ -146,6 +152,54 @@ export function parseArgs(argv) {
   o.work = abs(o.work)
   if (o.inventory) o.inventory = abs(o.inventory)
   return o
+}
+
+// ───────────────────────────────────────────── Westbay's optional groups
+
+/** The optional groups a clip belongs to (all its sources optional), or [] for a required clip. */
+export function optionalGroupsOf(c, optional) {
+  const srcs = c.sources ?? [c.source]
+  return srcs.every((x) => optional.includes(x)) ? srcs : []
+}
+
+/**
+ * The clips to make: every required clip missing, and an optional one (Westbay's groups) only when its group was asked
+ * for (`--source <group>` / `all`, or named in `--only`).
+ */
+export function chooseMissing(absent, optional, source, only) {
+  const asked = new Set(source?.includes('all') ? optional : [...(source ?? []), ...(only ?? [])].filter((x) => optional.includes(x)))
+  return absent.filter((c) => {
+    const groups = optionalGroupsOf(c, optional)
+    return groups.length === 0 || groups.some((g) => asked.has(g))
+  })
+}
+
+/** Dry run: each optional group's clips still to make, characters, estimated minutes and voices (asked for or not). */
+export function optionalReport(absent, optional, source, rpm = 10) {
+  if (!optional.length) return []
+  const asked = source?.includes('all') ? new Set(optional) : new Set(source ?? [])
+  const lines = ['Nhóm tự chọn của Westbay (chỉ tạo khi có --source <nhóm> hoặc --source all; chưa có clip thì giọng trình duyệt):']
+  for (const g of optional) {
+    const mine = absent.filter((c) => optionalGroupsOf(c, optional)[0] === g)
+    const chars = mine.reduce((n, c) => n + c.text.length, 0)
+    const sec = mine.reduce((n, c) => n + estimateSeconds(c.text, c.mode), 0)
+    const voices = {}
+    for (const c of mine) {
+      const v = c.voice ? `${c.voice}${c.accent ? ` (${c.accent})` : ''}` : 'Kore'
+      voices[v] = (voices[v] ?? 0) + 1
+    }
+    lines.push(
+      `  ${g.padEnd(14)}${String(mine.length).padStart(6)} clip ${String(chars).padStart(7)} ký tự  ~${Math.round(sec / 60)} phút âm thanh` +
+        `  (tuần tự ${rpm}/phút: ~${formatDuration((mine.length * 60) / rpm)})${asked.has(g) ? '  [đang chọn]' : ''}`,
+    )
+    const byName = {}
+    for (const [k, n] of Object.entries(voices)) {
+      const name = k.split(' (')[0]
+      byName[name] = (byName[name] ?? 0) + n
+    }
+    if (mine.length) lines.push(`      giọng: ${Object.entries(byName).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ')}`)
+  }
+  return lines
 }
 
 // ───────────────────────────────────────────── generator
@@ -221,7 +275,10 @@ export async function run(argv, env = process.env) {
     }
   }
 
-  let missing = wanted.filter((c) => !clips[c.key])
+  const optional = app.inventory.OPTIONAL_CLIP_SOURCES ?? []
+  for (const x of opts.source ?? []) if (x !== 'all' && !optional.includes(x)) throw new Error(`--source ${x}: không có nhóm này (có: ${optional.join(', ')}, all)`)
+  const absent = wanted.filter((c) => !clips[c.key])
+  let missing = chooseMissing(absent, optional, opts.source, opts.only)
   if (opts.only) missing = missing.filter((c) => (c.sources ?? [c.source]).some((s) => opts.only.includes(s)))
   if (opts.part) missing = missing.filter((c) => opts.part.includes(c.part))
   missing.sort((a, b) => PART_ORDER.indexOf(a.part) - PART_ORDER.indexOf(b.part))
@@ -309,6 +366,7 @@ export async function run(argv, env = process.env) {
     }
     await log(`Còn tạo theo nguồn: ${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(', ') || 'không có'}`)
     await log(`Còn tạo theo giọng: ${Object.entries(byVoice).map(([k, v]) => `${k} ${v.clips} clip/${v.chars} ký tự`).join(', ') || 'không có'}`)
+    for (const line of optionalReport(absent, optional, opts.source, opts.rpm)) await log(line)
     return 0
   }
   if (reusable.length) {

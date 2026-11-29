@@ -135,3 +135,31 @@ describe("the learner's own house", () => {
     }
   });
 });
+
+describe('the house arranged by the learner (docs/town.md §36 "Arranging the house")', () => {
+  it('builds every thing where it was put, turned, its footprint moved with it; a wall and a floor chosen', () => {
+    const look = {
+      version: 1 as const,
+      changedAt: 5,
+      wall: 'home-wall-sage',
+      floor: 'home-floor-tiles',
+      // the bed turned and moved to the middle of the left wall, the plant put away
+      place: { 'home-bed': { x: -2.2, z: 0.3, r: 1 }, 'home-plant': { x: 0, z: 0, r: 0, away: true } },
+    };
+    const set = buildInterior('myhome', { owned: ALL, married: false, kids: 0, look });
+    const bed = set.blocks.find((b) => b.what === 'bed')!;
+    // turned a quarter: 1.0 across, 1.44 deep, about its new middle
+    expect(bed.x1 - bed.x0).toBeCloseTo(HOME_PLACES['home-bed'].hz * 2, 2);
+    expect(bed.z1 - bed.z0).toBeCloseTo(HOME_PLACES['home-bed'].hx * 2, 2);
+    expect((bed.x0 + bed.x1) / 2).toBeCloseTo(-2.2, 2);
+    expect((bed.z0 + bed.z1) / 2).toBeCloseTo(0.3, 2);
+    // nobody stands in a thing
+    const all = [set.host, set.guest, set.visitor, ...set.extras];
+    for (const a of all) for (const b of set.blocks) expect(a.x > b.x0 - 0.05 && a.x < b.x1 + 0.05 && a.z > b.z0 - 0.05 && a.z < b.z1 + 0.05, b.what).toBe(false);
+    expect(tris(set).meshes).toBeLessThan(20);
+    // the same room without a look is the room as built
+    const plain = buildInterior('myhome', { owned: ALL, married: false, kids: 0 });
+    expect(plain.blocks.find((b) => b.what === 'bed')).toMatchObject({ x0: expect.any(Number) });
+    expect(plain.blocks.find((b) => b.what === 'bed')).not.toEqual(bed);
+  });
+});

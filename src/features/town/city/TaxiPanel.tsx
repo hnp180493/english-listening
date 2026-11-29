@@ -5,6 +5,7 @@
 // and the next passenger. The careful "Rõ từng từ" only after the answer (it would give the place away).
 // Rendered inside the host's sheet (its title bar and ✕ are the host's). One action a screen.
 
+import { customerVoice, westbaySpeakVoice } from '../../../core/town/cityVoices';
 import { useEffect, useMemo, useRef } from 'react';
 import { CarTaxiFront, RotateCcw, Turtle, Volume2 } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
@@ -30,11 +31,14 @@ export interface TaxiPanelProps {
 }
 
 
-/** Say a fare in the browser's voice (connected; the careful version slower). */
+/** Say a fare: the customer's Gemini clip once made, else the browser's voice (connected; careful: the browser, slower). */
 function sayFare(fare: TaxiFare, careful = false): Promise<void> {
   const a = dictationAudio({ text: fare.text, level: fare.level, ...(fare.say ? { say: fare.say } : {}) });
   const voice = { voice: fare.gender === 'male' ? 'shift-m' : 'shift-f', gender: fare.gender };
-  return careful ? speak(a.careful.trim(), { mode: 'careful', rate: CAREFUL_RATE, voice, browserOnly: true }) : speak(a.connected.trim(), { mode: 'connected', voice, browserOnly: true });
+  if (careful) return speak(a.careful.trim(), { mode: 'careful', rate: CAREFUL_RATE, voice, browserOnly: true });
+  // the customer's Gemini clip once made (core/town/westbayLines city-shifts), else the browser's voice as before
+  const text = a.connected.trim();
+  return speak(text, { mode: 'connected', voice: westbaySpeakVoice(customerVoice(fare), text, voice), browserOnly: true });
 }
 
 export default function TaxiPanel({ sound, distanceTo, onReward, onClose }: TaxiPanelProps) {

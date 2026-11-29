@@ -242,6 +242,11 @@ export interface WorldVehicle {
   kind: VehicleKind;
   at: Tile;
   heading: number;
+  /**
+   * Who keeps it (a town resident's place id, a Westbay person's id): lent free to a friend, else rented or taken
+   * (core/town/rideTerms.ts, data/rideShouts.ts). Left out: nobody (the farm's horse, the hire scooters).
+   */
+  keeper?: string;
 }
 
 /** A part of town: its name (the HUD's travel menu), the box it covers and a walkable tile to arrive at. */
@@ -874,11 +879,11 @@ export const TOWN_WORLD: TownWorld = {
   scenery: WORLD_SCENERY,
   districts: WORLD_DISTRICTS,
   coast: true,
-  // a bike by the plaza and one by the school, a scooter at the station, a horse at the farm
+  // a bike by the plaza (Leo's) and one by the school (Daniel's), a scooter at the station (Sam's), the farm's horse
   vehicles: [
-    { kind: 'bike', at: { x: 40, y: 37 }, heading: 0 },
-    { kind: 'bike', at: { x: 41, y: 44 }, heading: Math.PI / 2 },
-    { kind: 'scooter', at: { x: 52, y: 49 }, heading: 0 },
+    { kind: 'bike', at: { x: 40, y: 37 }, heading: 0, keeper: 'square' },
+    { kind: 'bike', at: { x: 41, y: 44 }, heading: Math.PI / 2, keeper: 'school' },
+    { kind: 'scooter', at: { x: 52, y: 49 }, heading: 0, keeper: 'station' },
     { kind: 'horse', at: { x: 54, y: 14 }, heading: Math.PI / 2 },
   ],
   plaza: { x: 37.5, y: 33.5, r: 4.6 },

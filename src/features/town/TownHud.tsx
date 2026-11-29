@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
-import { BookOpen, CarFront, House, Coffee, Ear, Search, Package, Check, Heart, UserRound, Egg, Fish, Gift, Flame, Hammer, ListChecks, Map as MapIcon, Maximize2, Minimize2, Shirt, Sprout, Sparkles, Trophy, Volume2, VolumeX } from 'lucide-react';
+import TownSettingsButton from './TownSettingsButton';
+import { BookOpen, CarFront, House, Coffee, Ear, Search, Package, Check, Heart, UserRound, Egg, Fish, Gift, Flame, Hammer, ListChecks, Map as MapIcon, Maximize2, Minimize2, Shirt, Sprout, Sparkles, Trophy } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import Popover from '../../components/Popover';
 import { prefersReducedMotion } from '../../core/motion';
@@ -43,7 +44,6 @@ function useCountTo(value: number, delayMs = 420, durationMs = 700): number {
 export interface TownHudProps {
   overview: TownOverview;
   sound: boolean;
-  onSound: (on: boolean) => void;
   onBuild: () => void;
   buildOpen: boolean;
   /** "Chơi": walk to an activity's spot and open it. */
@@ -82,7 +82,7 @@ export interface TownDay {
 }
 
 /** What floats over the town: the title with its bar on the left; xu, streak, tasks, build and sound on the right. */
-export default function TownHud({ overview, sound, onSound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story }: TownHudProps) {
+export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story }: TownHudProps) {
   const { level, balance, streak, tasks } = overview;
   const shown = useCountTo(balance);
   const moving = shown !== balance;
@@ -259,16 +259,8 @@ export default function TownHud({ overview, sound, onSound, onBuild, buildOpen, 
               <span className="town-hud-label">Bản đồ</span>
             </button>
           )}
-          <button
-            type="button"
-            className="town-pill town-hud-btn town-hud-icon"
-            onClick={() => onSound(!sound)}
-            aria-pressed={sound}
-            aria-label="Âm thanh trò chơi"
-            title={sound ? 'Âm thanh trò chơi: đang bật' : 'Âm thanh trò chơi: đang tắt'}
-          >
-            <Icon icon={sound ? Volume2 : VolumeX} size={17} />
-          </button>
+          {/* the game's settings in one place, the sound among them (owner, 2026-11-30) */}
+          <TownSettingsButton />
           <button
             type="button"
             className="town-pill town-hud-btn town-hud-icon"

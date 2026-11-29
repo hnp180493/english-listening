@@ -1,11 +1,13 @@
-// How a line of a Westbay job is said (core/town/job.ts): Westbay's people and the new ones in their browser voice
-// (core/town/jobVoice), never a clip, never the paid voice; a town resident in their Gemini voice (the owner's rule); connected by default (anything shown decoded must sound decoded: core/playback.ts), the
+// How a line of a Westbay job is said (core/town/job.ts): Westbay's people and the new ones in their Gemini clip once
+// the owner has made it (core/town/cityVoices, owner 2026-11-30), else their browser voice (core/town/jobVoice), never
+// the paid voice; a town resident in their Gemini voice (the owner's rule); connected by default (anything shown decoded must sound decoded: core/playback.ts), the
 // careful version only in the debrief. `volume` is for a talk overheard from a distance; `slow` for a line asked again
 // (a little slower, still connected: core/playback.ts slowRate).
 
 import { CAREFUL_RATE } from '../../../core/playback';
 import type { JobLine } from '../../../core/town/job';
-import { jobVoice } from '../../../core/town/jobVoice';
+import { jobBrowserVoice } from '../../../core/town/jobVoice';
+import { cityVoice, noteHeardVoice, westbaySpeakVoice } from '../../../core/town/cityVoices';
 import { speak } from '../../../core/tts';
 import { getSettings } from '../../../core/settings';
 import { cityCastVoice, cityLineText } from '../../../core/town/cityAudio';
@@ -20,10 +22,17 @@ export function sayJobLine(line: Pick<JobLine, 'who' | 'text' | 'say'>, level: n
   const cast = cityCastVoice(line.who);
   // (never the paid voice: a line without its clip plays the browser's voice, exactly as its review card does in Ôn tập,
   // features/review/items/DictItem.tsx browserOnly; BUG-11)
-  if (cast && !o.careful) return speak(cityLineText(line, level), { mode: 'connected', voice: cast, browserOnly: true, ...rate, ...(o.slow ? { slow: true } : {}) });
-  const voice = jobVoice(line.who, o.gender);
-  if (o.careful) return speak(audio.careful.trim(), { mode: 'careful', rate: CAREFUL_RATE, voice, browserOnly: true });
-  return speak(audio.connected.trim(), { mode: 'connected', voice, browserOnly: true, ...rate, ...(o.slow ? { slow: true } : {}), ...(o.volume !== undefined ? { volume: o.volume } : {}) });
+  // (onVoice: what really spoke, for "Trong game: nghe 1 lần là đúng", core/town/gameEar.ts)
+  const onVoice = (label: string | null) => noteHeardVoice(line.text, label);
+  if (cast && !o.careful) return speak(cityLineText(line, level), { mode: 'connected', voice: cast, browserOnly: true, ...rate, ...(o.slow ? { slow: true } : {}), onVoice });
+  const browser = jobBrowserVoice(line.who, o.gender);
+  if (o.careful) return speak(audio.careful.trim(), { mode: 'careful', rate: CAREFUL_RATE, voice: browser, browserOnly: true });
+  // somebody of Westbay: their Gemini clip when it is made (core/town/cityVoices; a piece of a broken radio line or a
+  // talk overheard from a distance, `volume`, has none: the browser's voice), else the browser's voice as before
+  const text = audio.connected.trim();
+  const voice = westbaySpeakVoice(cityVoice(line.who), text, browser, o.volume !== undefined ? { volume: o.volume } : {});
+  const loud = o.volume !== undefined && voice === browser ? { volume: o.volume } : {};
+  return speak(text, { mode: 'connected', voice, browserOnly: true, ...rate, ...(o.slow ? { slow: true } : {}), ...loud, onVoice });
 }
 
 /** About how long a line takes said (a line too far off to hear still takes its time). */

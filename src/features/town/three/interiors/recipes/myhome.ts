@@ -3,12 +3,15 @@
 // married, a small bed for each child; where each thing stands is ./homeLayout.ts. Empty, it is still a room: boards,
 // wallpaper over a wainscot, two windows with curtains, the front door, a ceiling lamp and a clock.
 
+import { Matrix4, Vector3 } from 'three';
 import type { HomeFurnish } from '../../../../../data/townHomeSite';
+import { homeFloor, homeWall } from '../../../../../data/townHome';
+import { arrange, defaultPiece, placed, type Piece } from '../../../home/homeArrange';
 import { shapes } from '../../scene/merge';
 import { C } from '../../scene/palette3d';
 import { facing, people, picture, shell, wallClock, windowAt, type Cast, type Room } from '../build';
 import { books, chair, cup, floorLamp, pendant, plant, potPlant, rug, shelfUnit, sofa, table } from '../furniture';
-import { HOME_HEADING as HD, HOME_PEOPLE, HOME_PLACES as P, HOME_WALL, KID_BEDS, MAX_KIDS } from './homeLayout';
+import { HOME_HEADING as HD, HOME_PLACES as P, HOME_WALL, KID_BEDS } from './homeLayout';
 
 /** A bed: frame, mattress, a blanket over most of it, pillows at the head (the head towards −x: the left wall). */
 function bed(r: Room, x: number, z: number, hx: number, hz: number, blanket: string, pillows: number, frame: string = C.woodDark): void {
@@ -44,9 +47,60 @@ function cabinet(r: Room, x: number, z: number, hx: number, hz: number, body: st
   return h;
 }
 
+const _v = new Vector3();
+
+/**
+ * Build a thing where the learner put it (homeArrange.ts): its builder draws it at its first place as before, every
+ * piece it adds is moved by one matrix (the merges' `base`), and what it registers (its footprint, seats, lamps) is
+ * moved the same way. Turns are quarter turns, so a footprint stays a box along the room's axes.
+ */
+function at(r: Room, id: string, to: Piece | undefined, build: () => void): void {
+  const from = defaultPiece(id);
+  if (!to || !from) return;
+  const th = (to.r * Math.PI) / 2;
+  const M = new Matrix4().makeTranslation(to.x, 0, to.z).multiply(new Matrix4().makeRotationY(th)).multiply(new Matrix4().makeTranslation(-from.x, 0, -from.z));
+  const merges = [r.shell, r.furn, r.glass, r.bulbs, r.screens, r.sway];
+  const before = merges.map((m) => m.base);
+  const n = { blocks: r.blocks.length, seats: r.seats.length, lamps: r.lamps.length, halos: r.halos.length, steam: r.steam.length };
+  merges.forEach((m, i) => (m.base = before[i] ? before[i]!.clone().multiply(M) : M));
+  try {
+    build();
+  } finally {
+    merges.forEach((m, i) => (m.base = before[i]));
+  }
+  const pt = (x: number, y: number, z: number) => _v.set(x, y, z).applyMatrix4(M);
+  for (let i = n.blocks; i < r.blocks.length; i++) {
+    const b = r.blocks[i];
+    const a = pt(b.x0, 0, b.z0).clone();
+    const c = pt(b.x1, 0, b.z1);
+    r.blocks[i] = { ...b, x0: Math.min(a.x, c.x), z0: Math.min(a.z, c.z), x1: Math.max(a.x, c.x), z1: Math.max(a.z, c.z) };
+  }
+  for (let i = n.seats; i < r.seats.length; i++) {
+    const s = r.seats[i];
+    const p = pt(s.x, 0, s.z);
+    r.seats[i] = { ...s, x: p.x, z: p.z, heading: s.heading - th };
+  }
+  for (const list of [r.lamps, r.steam] as [number, number, number][][]) for (let i = list === r.lamps ? n.lamps : n.steam; i < list.length; i++) {
+    const p = pt(list[i][0], list[i][1], list[i][2]);
+    list[i] = [p.x, p.y, p.z];
+  }
+  for (let i = n.halos; i < r.halos.length; i++) {
+    const h = r.halos[i];
+    const p = pt(h[0], h[1], h[2]);
+    r.halos[i] = [p.x, p.y, p.z, h[3]];
+  }
+}
+
 export function myhome(r: Room, home: HomeFurnish): Cast {
-  const has = (id: string) => home.owned.has(id);
-  shell(r, { wall: '#f3dfc6', wallLeft: '#f7e6d0', wainscot: '#c99a76', wainscotH: 0.46, rail: '#f6efe2', stripes: '#ecd3b6', floor: 'planks', floorA: '#b8875f', floorB: '#a3754f', skirting: C.woodDark });
+  // the wall and the floor the learner chose (data/townHome.ts; the first of each is the house as built)
+  const wl = homeWall(home.look?.wall);
+  const fl = homeFloor(home.look?.floor);
+  shell(r, { wall: wl.wall, wallLeft: wl.left, wainscot: wl.wainscot, wainscotH: 0.46, rail: '#f6efe2', stripes: wl.stripes, floor: fl.kind, floorA: fl.a, floorB: fl.b, tile: 0.45, skirting: C.woodDark });
+  // where everything stands (homeArrange.ts): the learner's places, the thing being moved where it would go
+  const plan = arrange(home.owned, home.married, home.kids, home.look ?? null);
+  const pieces = new Map(plan.pieces.map((p) => [p.id, p]));
+  const pick = home.pick ? placed(home.pick.id, home.pick.x, home.pick.z, home.pick.r) : null;
+  if (pick) pieces.set(pick.id, pick);
   const f = r.furn;
   const back = -r.D / 2;
 
@@ -70,19 +124,16 @@ export function myhome(r: Room, home: HomeFurnish): Cast {
   wallClock(r, r.back(1.35, 1.48), 0.1, C.woodDark, 1);
 
   // ── the bed (double: two pillows; a red blanket once married)
-  if (has('home-bed')) {
+  at(r, 'home-bed', pieces.get('home-bed'), () => {
     const b = P['home-bed'];
     bed(r, b.x, b.z, b.hx, b.hz, home.married ? '#d4626b' : '#5b8fc9', 2);
-  }
+  });
   // ── the children's beds (no store item: one each, up to three)
   const blankets = ['#f2b25c', '#8fcf9b', '#b79be6'];
-  for (let i = 0; i < Math.min(MAX_KIDS, Math.max(0, Math.floor(home.kids))); i++) {
-    const k = KID_BEDS[i];
-    bed(r, k.x, k.z, k.hx, k.hz, blankets[i], 1, C.woodLight);
-  }
+  KID_BEDS.forEach((k, i) => at(r, `home-kid-bed-${i}`, pieces.get(`home-kid-bed-${i}`), () => bed(r, k.x, k.z, k.hx, k.hz, blankets[i], 1, C.woodLight)));
 
   // ── the wardrobe: tall, two doors, a hat box on top
-  if (has('home-wardrobe')) {
+  at(r, 'home-wardrobe', pieces.get('home-wardrobe'), () => {
     const w = P['home-wardrobe'];
     f.add(shapes.box(w.hx * 2, 1.24, w.hz * 2, 0.03, 2), C.wood, { x: w.x, y: 0.62, z: w.z });
     f.add(shapes.box(0.015, 1.12, 0.02), C.woodDark, { x: w.x, y: 0.64, z: w.z + w.hz + 0.005 }, { ao: false });
@@ -90,30 +141,30 @@ export function myhome(r: Room, home: HomeFurnish): Cast {
     f.add(shapes.box(w.hx * 2 + 0.04, 0.05, w.hz * 2 + 0.04, 0.02, 1), C.woodDark, { x: w.x, y: 1.26, z: w.z }, { ao: false });
     f.add(shapes.cyl(0.13, 0.13, 0.14, 14), C.rose, { x: w.x, y: 1.36, z: w.z }, { ao: false });
     r.block(w.x, w.z, w.hx, w.hz, 'wardrobe');
-  }
+  });
 
   // ── the bookshelf: four boards of books, a little plant on top
-  if (has('home-shelf')) {
+  at(r, 'home-shelf', pieces.get('home-shelf'), () => {
     const s = P['home-shelf'];
     const sp = r.back(s.x, 0);
     const ys = shelfUnit(r, sp, s.hx * 2, 1.1, s.hz * 2, C.woodLight, 4, { back: C.wood });
     ys.slice(0, 4).forEach((y, i) => books(f, (lx, ly, lz, e = {}) => sp(lx, y + ly, lz, e), -s.hx + 0.05, s.hx * 2 - 0.1, s.hz, i * 3 + 1));
     potPlant(f, r.back(s.x, ys[4]), 0.12, s.hz, 1, C.coral);
     r.block(s.x, s.z, s.hx, s.hz, 'shelf');
-  }
+  });
 
   // ── the radio on its cabinet: a teal set, a dial, a grille, an aerial
-  if (has('home-radio')) {
+  at(r, 'home-radio', pieces.get('home-radio'), () => {
     const p = P['home-radio'];
     const top = cabinet(r, p.x, p.z, p.hx, p.hz, C.wood);
     f.add(shapes.box(0.3, 0.17, 0.15, 0.03, 2), C.teal, { x: p.x, y: top + 0.085, z: p.z }, { ao: false });
     f.add(shapes.box(0.12, 0.1, 0.01), C.stoneDark, { x: p.x - 0.06, y: top + 0.085, z: p.z + 0.076 }, { ao: false });
     f.add(shapes.cyl(0.035, 0.035, 0.012, 12), C.cream, { x: p.x + 0.08, y: top + 0.09, z: p.z + 0.08, rx: Math.PI / 2 }, { ao: false });
     f.add(shapes.cyl(0.004, 0.004, 0.3, 4), C.metal, { x: p.x + 0.12, y: top + 0.3, z: p.z - 0.04, rz: -0.4 }, { ao: false });
-  }
+  });
 
   // ── the tape player and its rack of tapes on a cabinet
-  if (has('home-tapes')) {
+  at(r, 'home-tapes', pieces.get('home-tapes'), () => {
     const p = P['home-tapes'];
     const top = cabinet(r, p.x, p.z, p.hx, p.hz, C.woodLight);
     f.add(shapes.box(0.36, 0.1, 0.22, 0.02, 1), '#2c2f3a', { x: p.x - 0.14, y: top + 0.05, z: p.z }, { ao: false });
@@ -124,24 +175,24 @@ export function myhome(r: Room, home: HomeFurnish): Cast {
     f.add(shapes.box(0.2, 0.2, 0.14, 0.01, 1), C.woodDark, { x: p.x + 0.2, y: top + 0.1, z: p.z - 0.02 }, { ao: false });
     const tapes = [C.red, C.navy, C.mustard, C.teal, C.plum, C.coral];
     for (let i = 0; i < 6; i++) f.add(shapes.box(0.026, 0.16, 0.1, 0.004, 1), tapes[i], { x: p.x + 0.12 + i * 0.03, y: top + 0.1, z: p.z + 0.0 }, { ao: false });
-  }
+  });
 
   // ── the rug, the sofa facing the room, the floor lamp at its end
-  if (has('home-rug')) {
+  at(r, 'home-rug', pieces.get('home-rug'), () => {
     const g = P['home-rug'];
     rug(r, g.x, g.z, g.hx * 2, g.hz * 2, '#c4654f', C.mustard, { stripes: '#e9b77a' });
-  }
-  if (has('home-sofa')) {
+  });
+  at(r, 'home-sofa', pieces.get('home-sofa'), () => {
     const s = P['home-sofa'];
     sofa(r, s.x, s.z, HD.TO_FRONT, 3, '#7f9cc4', { cushion: '#93b0d6', pillows: [C.mustard, C.coral] });
-  }
-  if (has('home-lamp')) {
+  });
+  at(r, 'home-lamp', pieces.get('home-lamp'), () => {
     const l = P['home-lamp'];
     floorLamp(r, l.x, l.z, C.butter);
-  }
+  });
 
   // ── the dining table with four chairs, a jug of flowers, two cups
-  if (has('home-table')) {
+  at(r, 'home-table', pieces.get('home-table'), () => {
     const t = P['home-table'];
     const top = table(r, t.x, t.z, 1.0, 0.62, 0, C.woodLight, { h: 0.31 });
     for (const sx of [-0.25, 0.25]) {
@@ -154,20 +205,22 @@ export function myhome(r: Room, home: HomeFurnish): Cast {
     cup(r, top, 0.3, -0.12, C.white, false, true);
     // the table and its chairs are one footprint (./homeLayout.ts)
     r.block(t.x, t.z, t.hx, t.hz, 'table');
-  }
+  });
 
   // ── decoration: a plant, the picture, the wedding photo
-  if (has('home-plant')) {
+  at(r, 'home-plant', pieces.get('home-plant'), () => {
     const p = P['home-plant'];
     plant(r, p.x, p.z, 1.1, C.coral, 'tall');
-  }
-  if (has('home-picture')) {
+  });
+  const pic = pieces.get('home-picture');
+  if (pic) {
     const w = HOME_WALL['home-picture'];
-    picture(r, r.left(w.along, w.y), w.w, w.h, C.woodDark, 'landscape', C.sky);
+    picture(r, r.left(pic.x, w.y), w.w, w.h, C.woodDark, 'landscape', C.sky);
   }
-  if (home.married) {
+  const photo = pieces.get('home-wedding-photo');
+  if (photo) {
     const w = HOME_WALL['home-wedding-photo'];
-    const wp = r.back(w.along, w.y);
+    const wp = r.back(photo.x, w.y);
     // the two in white and dark under an arch of flowers, in a gold frame
     r.shell.add(shapes.box(w.w, w.h, 0.03, 0.008, 1), C.mustard, wp(0, 0, 0.015), { ao: false });
     r.shell.add(shapes.box(w.w - 0.05, w.h - 0.05, 0.02, 0.006, 1), C.cream, wp(0, 0, 0.024), { ao: false });
@@ -177,9 +230,22 @@ export function myhome(r: Room, home: HomeFurnish): Cast {
     for (let i = 0; i < 5; i++) r.shell.add(shapes.sphere(0.016, 6, 4), C.rose, wp(-0.09 + i * 0.045, 0.13 - Math.abs(i - 2) * 0.012, 0.037, { s: [1, 1, 0.3] }), { ao: false });
   }
 
+  // ── while arranging: a mark under the thing picked up, green where it fits, red where it does not
+  if (pick && home.pick) {
+    const mark = home.pick.ok ? '#6fcf8a' : '#e0584f';
+    if (pick.kind === 'floor') {
+      r.shell.add(shapes.box(pick.hx * 2 + 0.08, 0.012, pick.hz * 2 + 0.08, 0.004, 1), mark, { x: pick.x, y: 0.02, z: pick.z }, { ao: false });
+    } else if (pick.wall === 'left') {
+      r.shell.add(shapes.box(0.012, 0.6, (pick.w ?? 0.4) + 0.1, 0.004, 1), mark, { x: -r.W / 2 + 0.012, y: 1.0, z: pick.x }, { ao: false });
+    } else {
+      r.shell.add(shapes.box((pick.w ?? 0.4) + 0.1, 0.6, 0.012, 0.004, 1), mark, { x: pick.x, y: 1.1, z: -r.D / 2 + 0.012 }, { ao: false });
+    }
+  }
+
   // ── who stands where: the learner on the rug, the spouse across from them (the host anchor), a guest by the
-  // table (the visitor), the children before their beds (the extras); with nobody else, still framed on the learner
-  const kids = HOME_PEOPLE.kids.map((a) => facing(a.x, a.z, 0.3, a.z, null, 0));
-  return people(HOME_PEOPLE.spouse, HOME_PEOPLE.player, HOME_PEOPLE.guest, kids, { y: 0.5 });
+  // table (the visitor), the children before their beds (the extras); with nobody else, still framed on the learner.
+  // Moved to free floor when a thing stands on their first spot (homeArrange.ts peopleSpots)
+  const kids = plan.people.kids.map((a) => facing(a.x, a.z, a.x + Math.cos(a.heading), a.z + Math.sin(a.heading), null, 0));
+  return people(plan.people.spouse, plan.people.player, plan.people.guest, kids, { y: 0.5 });
 }
 

@@ -10,6 +10,7 @@
 // walk's point (data/townHomeSite.test.ts checks it).
 
 import type { ThingId, Tile } from './townWorld';
+import type { TownHome } from '../core/town/homeLook';
 
 export const HOME_SITE = {
   id: 'myhome',
@@ -48,6 +49,10 @@ export interface HomeFurnish {
   owned: ReadonlySet<string>;
   married: boolean;
   kids: number;
+  /** How the learner arranged it, the wall and the floor (core/town/homeLook.ts, synced `town-home`; none: as built). */
+  look?: TownHome | null;
+  /** While arranging: the thing picked up and where it would go, drawn there over a green (fits) or red (does not) mark. */
+  pick?: { id: string; x: number; z: number; r: number; ok: boolean } | null;
 }
 
 /** The room's id for TownStageHandle.enterOwnRoom (not 'home': that is Grace's room). */

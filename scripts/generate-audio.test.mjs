@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { createLimiter, encodeMp3, importApp, loadAppModules, parseWav, redact, resolveBaseUrl, scanMp3, tmpNameFor, trimSilence, writeJsonAtomic } from './audio-lib.mjs'
-import { batchState, clipWithVoice, inlinedResponses, run, ttsRequestFor } from './generate-audio.mjs'
+import { batchState, chooseMissing, clipWithVoice, inlinedResponses, optionalReport, parseArgs, run, ttsRequestFor } from './generate-audio.mjs'
 
 const FAKE_KEY = 'AIzaFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAK' // fake, shaped like a key so redaction is exercised
 const SR = 24000
@@ -535,4 +535,26 @@ test('renameRetry retries a Windows-style EPERM and then succeeds', async () => 
   assert.equal(await rf(to, 'utf8'), '{"ok":true}')
   await assert.rejects(renameRetry(j(dir, 'missing.tmp'), to, 3), { code: 'ENOENT' })
   await rm(dir, { recursive: true, force: true })
+})
+
+test("Westbay's optional groups: made only when asked for (--source), counted by group in a dry run", () => {
+  const optional = ['city-scenes', 'city-jobs']
+  const clips = [
+    { key: 'a', text: 'A town line.', mode: 'connected', source: 'town' },
+    { key: 'b', text: 'A job line said by Rico.', mode: 'connected', source: 'city-jobs', voice: 'Sadachbia' },
+    { key: 'c', text: 'A scene line.', mode: 'connected', source: 'city-scenes', voice: 'Aoede' },
+    // a clip a required source shares is required
+    { key: 'd', text: 'Shared.', mode: 'connected', source: 'town', sources: ['town', 'city-jobs'] },
+  ]
+  const keys = (list) => list.map((c) => c.key).sort().join('')
+  assert.equal(keys(chooseMissing(clips, optional, null, null)), 'ad')
+  assert.equal(keys(chooseMissing(clips, optional, ['city-jobs'], null)), 'abd')
+  assert.equal(keys(chooseMissing(clips, optional, ['all'], null)), 'abcd')
+  assert.equal(keys(chooseMissing(clips, optional, null, ['city-scenes'])), 'acd')
+  assert.deepEqual(parseArgs(['--source', 'city-jobs,city-dispatch']).source, ['city-jobs', 'city-dispatch'])
+  assert.deepEqual(parseArgs(['--with', 'all']).source, ['all'])
+  const report = optionalReport(clips, optional, ['city-jobs']).join(' / ')
+  assert.match(report, /city-scenes\s+1 clip/)
+  assert.match(report, /city-jobs\s+1 clip.*\[đang chọn\]/)
+  assert.match(report, /Sadachbia 1/)
 })

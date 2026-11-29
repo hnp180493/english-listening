@@ -30,9 +30,14 @@ export interface TownUi {
   ride: string;
   /** "Đủ xu mua nhà" was said once on this browser (docs/town.md "Nhà riêng"): never again. */
   homeHint: boolean;
+  /**
+   * Westbay's people (core/town/cityVoices.ts, owner 2026-11-30): their Gemini clips where the owner has made them
+   * ('gemini', the default; a line without one is the browser's voice), or the browser's voice always ('browser').
+   */
+  cityVoice: 'gemini' | 'browser';
 }
 
-export const DEFAULT_TOWN_UI: TownUi = { sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false };
+export const DEFAULT_TOWN_UI: TownUi = { sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini' };
 
 const HI_ID = /^[a-z][a-z0-9-]{0,59}$/;
 
@@ -60,7 +65,7 @@ function parseSaid(raw: unknown): TownUi['said'] {
 export function parseTownUi(raw: unknown): TownUi {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_TOWN_UI, hi: {}, said: {} };
   const r = raw as Record<string, unknown>;
-  return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true };
+  return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true, cityVoice: r.cityVoice === 'browser' ? 'browser' : 'gemini' };
 }
 
 let cache: TownUi | null = null;

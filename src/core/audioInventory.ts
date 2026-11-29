@@ -60,6 +60,7 @@ import { CAST_VOICES } from './town/voices';
 import { PLAYER_FEMALE, romanceAudioText, romanceVoice, type SceneCast } from './town/romanceAudio';
 import { dramaClipLines } from './town/dramaAudio';
 import { LIFE_GREETINGS } from '../data/gossip/greetings';
+import { RIDE_SHOUTS, type RideShout } from '../data/rideShouts';
 import type { LifeGreeting } from './town/gossip';
 import { STREET_TALKS } from '../data/streetTalks';
 import { CAFE_ORDERS } from '../data/townCafe';
@@ -77,9 +78,22 @@ import type { CafeOrder } from './town/cafeTypes';
 import { streetPlan } from './town/streetTalk';
 import type { StreetTalk } from './town/streetTalkTypes';
 import type { ChatLine, KidLines, RomanceScene, Suitor } from './town/romanceTypes';
+import { CITY_CLIP_GROUPS, westbayClipLines, type CityClipGroup, type WestbayClipLine } from './town/westbayLines';
 
 /** Where a clip is played from (first use wins when several share one clip). */
-export type ClipSource = 'dictation' | 'decoder' | 'lesson' | 'checkup' | 'chunk' | 'shadowing' | 'home' | 'guide' | 'pairs' | 'words' | 'settings' | 'town';
+export type ClipSource = 'dictation' | 'decoder' | 'lesson' | 'checkup' | 'chunk' | 'shadowing' | 'home' | 'guide' | 'pairs' | 'words' | 'settings' | 'town' | CityClipGroup;
+
+/**
+ * Westbay's groups (core/town/westbayLines.ts, owner 2026-11-30): made only when the owner asks for a group
+ * (scripts/generate-audio.mjs --source city-jobs, or --source all). An ordinary run neither makes them nor counts them
+ * as missing; a line without its clip plays the browser's voice.
+ */
+export const OPTIONAL_CLIP_SOURCES: readonly ClipSource[] = CITY_CLIP_GROUPS;
+
+/** A clip only Westbay's optional groups use (a clip a required source shares is required). */
+export function isOptionalClip(e: Pick<ClipEntry, 'source' | 'sources'>): boolean {
+  return (e.sources ?? [e.source]).every((x) => (OPTIONAL_CLIP_SOURCES as readonly string[]).includes(x));
+}
 
 /**
  * What part of an item a clip is: the main connected playback, its careful twin, one decoder segment / annotation
@@ -177,6 +191,10 @@ export interface InventoryContent {
   drama?: ReturnType<typeof dramaClipLines>;
   /** "The town knows" (core/town/gossip.ts): each resident's two greetings about the learner's life, connected only (useGreeting plays them connected). */
   lifeGreetings?: readonly LifeGreeting[];
+  /** A keeper's shout when their vehicle is taken (data/rideShouts.ts): the town's keepers only, connected only (RideButton plays it connected). */
+  rideShouts?: readonly RideShout[];
+  /** Westbay's fixed lines in their speakers' Gemini voices (core/town/westbayLines), in the optional groups. */
+  westbay?: readonly WestbayClipLine[];
 }
 
 export function defaultInventoryContent(): InventoryContent {
@@ -206,6 +224,8 @@ export function defaultInventoryContent(): InventoryContent {
     cityJobs: CITY_JOBS,
     drama: dramaClipLines(),
     lifeGreetings: LIFE_GREETINGS,
+    rideShouts: RIDE_SHOUTS,
+    westbay: westbayClipLines(),
   };
 }
 
@@ -628,8 +648,16 @@ export function buildAudioInventory(content: InventoryContent = defaultInventory
     const p = storyLinePlayback({ ...g, who: 'them' }, { placeId: g.placeId }, 'connected');
     c.add('town', g.id, 'main', p.mode, p.text, false, p.voice);
   }
+  // (Westbay's keepers shout in the browser's voice: not here)
+  for (const r of content.rideShouts ?? []) {
+    if (r.city) continue;
+    const p = storyLinePlayback({ text: r.text, who: 'them' }, { placeId: r.keeper }, 'connected');
+    c.add('town', r.id, 'main', p.mode, p.text, false, p.voice);
+  }
   // (the "cảnh nghe" of data/scenes are not here: they are heard for fun, in the browser's voice only: docs/town.md §19)
   if (content.deliveries) addDeliveries(c, content.deliveries);
+  // Westbay's own people, last: a clip a town source also has stays the town's (required)
+  for (const w of content.westbay ?? []) c.add(w.group, w.ref, 'main', 'connected', w.text, false, w.voice);
   return c.result();
 }
 

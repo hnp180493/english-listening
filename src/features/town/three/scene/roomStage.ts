@@ -104,7 +104,7 @@ function seeded(seed: number): () => number {
 
 export class RoomStage {
   readonly scene = new Scene();
-  readonly room: RoomSet;
+  room: RoomSet;
   readonly camera = new PerspectiveCamera(32, 1, 0.05, 120);
   private readonly people = new Map<string, RoomPerson>();
   private readonly extras: RoomPerson[] = [];
@@ -217,6 +217,22 @@ export class RoomStage {
     p.oneShot = 0;
     p.ch.setAction(p.rest);
     return true;
+  }
+
+  /**
+   * The same room built again (the learner's own house rearranged: features/town/home/homeArrange.ts): its furniture
+   * swapped in place, no dip, everybody put at their mark in it (a mark the learner was sent to by a thing, at the
+   * thing's mark there now, if it still has one).
+   */
+  swapRoom(set: RoomSet, marks: Readonly<Record<string, RoomAnchor>> = {}): void {
+    if (set === this.room) return;
+    this.scene.remove(this.room.root);
+    this.room = set;
+    this.scene.add(set.root);
+    if (this.host && this.people.has(this.host)) this.placeAt(this.host, set.host);
+    this.placeAt('player', marks.player ?? set.guest);
+    if (this.visitor && this.people.has(this.visitor)) this.placeAt(this.visitor, set.visitor);
+    [...this.people.keys()].filter((id) => id !== 'player' && id !== this.host && id !== this.visitor).forEach((id, i) => set.extras[i] && this.placeAt(id, set.extras[i]));
   }
 
   /** This person is in the room (by town id: a resident's place id, 'player'). */

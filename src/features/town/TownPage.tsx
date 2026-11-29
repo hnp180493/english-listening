@@ -57,10 +57,11 @@ import { saturdayGuest, visitPlace, westbaySpouse } from '../../core/town/westba
 import { atHome, isFamily, kidsOut, ownsHome, roomCast, roomFollow, type RoomCast } from '../../core/town/home';
 import { balance } from '../../core/town/economy';
 import { gameHour } from '../../core/town/sky';
-import { HOME_BUILT, HOME_FOR_SALE, HOME_ROOM_ID, HOME_SITE, HOME_THING } from '../../data/townHomeSite';
+import { HOME_BUILT, HOME_FOR_SALE, HOME_ROOM_ID, HOME_SITE, HOME_THING, type HomeFurnish } from '../../data/townHomeSite';
+import { loadTownHome } from '../../core/town/homeLookStore';
+import { arrange } from './home/homeArrange';
 import { HOME_COST, HOME_ID } from '../../data/townHome';
 import type { HomeHooks } from './home/HomePanel';
-import { HOME_USE } from './three/interiors/recipes/homeLayout';
 // Westbay's looks (the Saturday spouse is drawn in theirs): registered with the town's cast on import
 import './city/cityLooks';
 import { cityPerson } from '../../core/town/cityPeople';
@@ -801,7 +802,6 @@ export default function TownPage() {
     // A spouse of the town not home yet (the game's day) waits at the visitor's mark, unseen, so the evening (or a sleep
     // till evening) brings them in through the room's open side without going out and in again (QA NEW-H2)
     const castOf = (cast: Parameters<HomeHooks['enter']>[0]) => {
-      const p = loadTownProgress();
       const now = Date.now();
       const room = roomCast(life, now, cast.spouse, cast.guest);
       homeCast.current = room;
@@ -810,8 +810,13 @@ export default function TownPage() {
         ...(room.visitor ? { visitor: room.visitor } : {}),
         // always given (even empty): without it the room puts three passers-by in the house
         more: [...cast.kids],
-        home: { owned: new Set(p.bought), married: atHome(life, now, gameHour(now)).married, kids: kidsOf(life).length },
+        home: furnishNow(),
       };
+    };
+    /** The house as it is now: what was bought, the wedding photo, the children's beds, the learner's arrangement. */
+    const furnishNow = (pick: HomeFurnish['pick'] = null): HomeFurnish => {
+      const now = Date.now();
+      return { owned: new Set(loadTownProgress().bought), married: atHome(life, now, gameHour(now)).married, kids: kidsOf(life).length, look: loadTownHome(), pick };
     };
     const enter: HomeHooks['enter'] = (cast, ready) => {
       // already in (back from a guest's talk): nothing to enter again
@@ -843,9 +848,18 @@ export default function TownPage() {
       enter,
       refresh,
       stand: (itemId) => {
-        const at = (HOME_USE as Readonly<Record<string, (typeof HOME_USE)[keyof typeof HOME_USE]>>)[itemId];
+        // the mark by the thing where the learner put it (home/homeArrange.ts)
+        const f = furnishNow();
+        const at = arrange(f.owned, f.married, f.kids, f.look ?? null).uses[itemId];
         if (at) stage.current?.standInRoom?.('player', at);
       },
+      // arranging the house (home/HomePanel.tsx "Sắp xếp"): the room built again as it is now, the thing picked up
+      // drawn where it would go; a click on a thing of the room picks it
+      redraw: (pick) => {
+        stage.current?.refreshHome?.(furnishNow(pick ?? null));
+      },
+      onClick: (fn) => stage.current?.onHomeClick?.(fn),
+      pickAt: (x, y, spots) => stage.current?.pickInHome?.(x, y, spots) ?? null,
       guest: (placeId) => {
         const next = beginTalk(placeId, (talkCount.current += 1), false, true);
         if (!next) return;
@@ -1332,7 +1346,6 @@ export default function TownPage() {
         <TownHud
           overview={overview}
           sound={ui.sound}
-          onSound={(on) => setTownUi({ sound: on })}
           onBuild={() => (build ? closeBuild() : townReady && openBuild(null))}
           buildOpen={!!shownBuild}
           onPlay={(id) => {

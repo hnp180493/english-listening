@@ -7,6 +7,7 @@
 // Rendered inside the host's sheet (its title bar and ✕ are the host's). One action a screen: "Vào ca" → "Xong" →
 // "Làm ca nữa".
 
+import { customerVoice, westbaySpeakVoice } from '../../../core/town/cityVoices';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Briefcase, Flame, Heart, RotateCcw, Turtle, Volume2 } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
@@ -55,11 +56,14 @@ const NEXT_RIGHT_MS = 1100;
 /** The part of the patience gone when the bar says "hurry". */
 const HURRY_AT = 0.65;
 
-/** Say a request in the browser's voice (connected; the careful version slower). Never a clip, never paid. */
+/** Say a request: the customer's Gemini clip once made, else the browser's voice (connected; careful: the browser, slower). Never paid. */
 function sayOrder(order: ShiftOrder, careful = false): Promise<void> {
   const a = dictationAudio({ text: order.text, level: order.level, ...(order.say ? { say: order.say } : {}) });
   const voice = { voice: order.gender === 'male' ? 'shift-m' : 'shift-f', gender: order.gender };
-  return careful ? speak(a.careful.trim(), { mode: 'careful', rate: CAREFUL_RATE, voice, browserOnly: true }) : speak(a.connected.trim(), { mode: 'connected', voice, browserOnly: true });
+  if (careful) return speak(a.careful.trim(), { mode: 'careful', rate: CAREFUL_RATE, voice, browserOnly: true });
+  // the customer's Gemini clip once made (core/town/westbayLines city-shifts), else the browser's voice as before
+  const text = a.connected.trim();
+  return speak(text, { mode: 'connected', voice: westbaySpeakVoice(customerVoice(order), text, voice), browserOnly: true });
 }
 
 const optionLabel = (def: ShiftDef, slotId: string, optionId: string | undefined): string => def.slots.find((s) => s.id === slotId)?.options.find((o) => o.id === optionId)?.label ?? '—';

@@ -3,6 +3,7 @@
 // older version. The rule is "never lose progress": per-item progress keeps the most advanced
 // record, lists are unioned, and only plain preferences take the newer side as a whole.
 
+import { mergeTownHome, parseTownHome } from './town/homeLook';
 import { mergeGameEar, parseGameEar } from './town/gameEar';
 import { mergeHistoryStores, parseHistory } from './history';
 import { KEYS, STORAGE_PREFIX } from './storage';
@@ -651,6 +652,12 @@ export const mergeHideout: Merger = (newer, older) => mergeTownHideout(parseTown
  */
 export const mergeEar: Merger = (newer, older) => mergeGameEar(parseGameEar(newer), parseGameEar(older));
 
+/**
+ * town-home (Thị trấn: how the learner arranged their own house, core/town/homeLook): one value replaced as a whole,
+ * the newer by its own change time wins (never mixed piece by piece).
+ */
+export const mergeHome: Merger = (newer, older) => mergeTownHome(parseTownHome(newer), parseTownHome(older));
+
 /** Short key (without prefix) → merge strategy. Keys not listed (unknown): newer side wins. */
 const MERGERS: Record<string, Merger> = {
   settings: mergeSettings,
@@ -679,6 +686,7 @@ const MERGERS: Record<string, Merger> = {
   'town-jobs': mergeJobs,
   'town-hideout': mergeHideout,
   'town-ear': mergeEar,
+  'town-home': mergeHome,
 };
 
 function tryParse(raw: string): { ok: true; value: unknown } | { ok: false } {

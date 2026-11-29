@@ -1,0 +1,56 @@
+/* The ride button's pair beside a vehicle parked about (RideButton.tsx): "Lấy luôn" small, the rent the main one. The
+   pair takes the place of the single button (town.css .town-ride: position and the phone's offset). */
+.town-ride.town-ride-pair {
+  display: flex;
+  align-items: center;
+}
+.town-pill.town-ride-take,
+.town-pill.town-ride-rent {
+  width: auto;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+}
+.town-pill.town-ride-take {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.town-pill.town-ride-rent:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* The keeper's shout: above the button and the vehicle's radio, sound bars while it is said, then the words */
+.town-ride-shout {
+  position: absolute;
+  right: var(--space-3);
+  bottom: calc(var(--space-3) + 100px);
+  z-index: 3;
+  display: grid;
+  gap: var(--space-1);
+  width: min(280px, calc(100% - 2 * var(--space-3)));
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    var(--shadow-lg);
+}
+.town-ride-shout-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.town-ride-shout-who {
+  font-weight: 600;
+}
+.town-ride-shout-spoken {
+  margin: 0;
+  font-size: 13px;
+  color: var(--accent);
+}
+@media (max-width: 640px) {
+  .town-ride-shout {
+    bottom: calc(var(--space-3) + 58px + 100px);
+  }
+}

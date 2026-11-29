@@ -49,11 +49,26 @@ function fileOf(entry: unknown): string | null {
   return null;
 }
 
-function add(out: Map<string, string>, key: unknown, entry: unknown): void {
+/** Per manifest: how many of its clips each first source has (the generator writes `src`; core/audioInventory ClipSource). */
+const SOURCES = new WeakMap<AudioManifest, Record<string, number>>();
+const SRC_RE = /^[a-z][a-z-]{0,23}$/;
+
+function add(out: Map<string, string>, key: unknown, entry: unknown, sources?: Record<string, number>): void {
   const file = fileOf(entry);
   if (typeof key !== 'string' || !KEY_RE.test(key) || !file) return;
   const name = file.startsWith(AUDIO_DIR) ? file.slice(AUDIO_DIR.length) : file;
-  if (FILE_RE.test(name)) out.set(key, name); // plain file names only: nothing outside the audio folder
+  if (!FILE_RE.test(name)) return; // plain file names only: nothing outside the audio folder
+  if (sources && !out.has(key)) {
+    const src = entry && typeof entry === 'object' ? (entry as Record<string, unknown>).src : undefined;
+    if (typeof src === 'string' && SRC_RE.test(src)) sources[src] = (sources[src] ?? 0) + 1;
+  }
+  out.set(key, name);
+}
+
+/** Clips of the manifest whose first source is one of `sources` (Westbay's groups, for the city's voice setting). */
+export function manifestClipsFrom(m: AudioManifest, sources: readonly string[]): number {
+  const counts = SOURCES.get(m);
+  return counts ? sources.reduce((n, x) => n + (counts[x] ?? 0), 0) : 0;
 }
 
 /**
@@ -63,19 +78,22 @@ function add(out: Map<string, string>, key: unknown, entry: unknown): void {
  */
 export function parseAudioManifest(json: unknown): AudioManifest {
   const out = new Map<string, string>();
+  const sources: Record<string, number> = {};
+  SOURCES.set(out, sources);
   try {
     if (!json || typeof json !== 'object' || Array.isArray(json)) return out;
     const root = json as Record<string, unknown>;
     const clips = root.clips ?? root.files ?? root.items;
     if (Array.isArray(clips)) {
-      for (const c of clips) if (c && typeof c === 'object') add(out, (c as Record<string, unknown>).key ?? (c as Record<string, unknown>).k, c);
+      for (const c of clips) if (c && typeof c === 'object') add(out, (c as Record<string, unknown>).key ?? (c as Record<string, unknown>).k, c, sources);
     } else if (clips && typeof clips === 'object') {
-      for (const [k, v] of Object.entries(clips)) add(out, k, v);
+      for (const [k, v] of Object.entries(clips)) add(out, k, v, sources);
     } else {
-      for (const [k, v] of Object.entries(root)) add(out, k, v);
+      for (const [k, v] of Object.entries(root)) add(out, k, v, sources);
     }
   } catch {
     out.clear();
+    SOURCES.set(out, {});
   }
   return out;
 }

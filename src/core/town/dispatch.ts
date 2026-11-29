@@ -21,7 +21,7 @@ export interface DispatchCall {
   /** Stable id `dc-<n>`: a review card `talk:disp-dc-<n>` may point at it. Never change it. */
   id: string;
   level: Level;
-  /** The browser voice that says it (callers are nobody we know: never a clip). */
+  /** The caller's sex: their browser voice, and their Gemini voice once the clip is made (core/town/cityVoices anonVoice). */
   gender: 'male' | 'female';
   manner: Manner;
   /** What the caller says, in one breath: where they are, where to, sometimes more. */

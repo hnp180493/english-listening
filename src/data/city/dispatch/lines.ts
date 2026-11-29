@@ -2,7 +2,8 @@
 // (./calls.ts): the drivers on the radio, a caller ringing back, Bayline getting there first, Bay FM the next bulletin.
 // `{place}` is where the car is (or the caller was), `{right}` the place that was meant, both filled with a place's
 // spoken name (./places.ts `en`, never at the start of a sentence). The drivers are Westbay's (docs/city.md §14): Rico
-// talks, Tess is dry, Theo hardly says a word. Everybody here speaks in the browser's voice: no clips.
+// talks, Tess is dry, Theo hardly says a word. Everybody here speaks in the browser's voice until their clips are made (core/town/westbayLines city-dispatch; a
+// line with a {place} never has one).
 
 import type { DriverId } from '../../../core/town/dispatch';
 
