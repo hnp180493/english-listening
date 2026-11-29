@@ -18,6 +18,7 @@ import { canStep, findPath, lineFits, nearestWalkable, NEIGHBOURS, onLand, sameT
 import { TOWN_WORLD, type ActivitySpot, type Collider, type ActivitySpotId, type PlaceId, type Seat, type Tile, type TownWorld, type WorldPlace } from '../../../data/townWorld';
 import { extraDecorSpots } from './extraDecor';
 import { HIDEOUT_HALF, HIDEOUT_HOME, HIDEOUT_LET } from '../../../data/city/hideout';
+import { HOME_BUILT, HOME_FOR_SALE, HOME_HALF } from '../../../data/townHomeSite';
 import { CAT_STRIDE, personStride } from './gait';
 import { activitySeconds, dayPart, folkCount, kidsOut, lifeMinutes, pickActivity, type Activity } from './life';
 import type { TownTheme } from './palette';
@@ -1609,6 +1610,9 @@ const PROJECT_HALF: Readonly<Record<string, { x: number; y0: number; y1: number 
   // Westbay's hideout (data/city/hideout.ts), shut or lived in: its walls
   [HIDEOUT_LET]: HIDEOUT_HALF,
   [HIDEOUT_HOME]: HIDEOUT_HALF,
+  // the learner's house (data/townHomeSite.ts): its walls, or the fence round the lot for sale
+  [HOME_FOR_SALE]: HOME_HALF,
+  [HOME_BUILT]: HOME_HALF,
 };
 
 /** The colliders of the town projects built and of Westbay's own pieces (engine/extraDecor.ts extraDecorSpots). */

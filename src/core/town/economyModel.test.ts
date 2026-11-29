@@ -6,7 +6,7 @@ import { TOWN_DECORATIONS, TOWN_PLACES } from '../../data/town';
 import { GARAGE } from '../../data/townGarage';
 import { EGG_COST } from '../../data/townGame';
 import { TOWN_GIFTS } from '../../data/townGifts';
-import { gradeOdds, LEARNERS, perMinute, simulate, SOURCES, sourceShares, speechPay, type Learner, LIFE_SINKS, costInDays } from './economyModel';
+import { gradeOdds, LEARNERS, perMinute, simulate, SOURCES, sourceShares, speechPay, type Learner, LIFE_SINKS, costInDays, HOME_SINK } from './economyModel';
 import { jobLevelPay, JOBS_PAID_A_DAY } from './job';
 import { OFFICE_UPGRADES, officeTakings, wordPay } from './office';
 import { FINE_SHARE_MAX, fineFor } from './police';
@@ -176,5 +176,13 @@ describe('the economy: married life (docs/marriage-plan.md §11)', () => {
     // heavy enough not to be filed for fun (about five days of play), light enough that nobody is stuck in a marriage
     expect(divorce).toBeGreaterThan(wedding);
     expect(divorce).toBeLessThan(7);
+  });
+
+  it('the house is a week of the 20-minute learner, the house and everything in it under three weeks (guesses, docs/town.md "Nhà riêng")', () => {
+    const sim = simulate(LEARNERS.find((l) => l.minutes === 20)!);
+    expect(costInDays(sim, HOME_SINK.house)).toBeLessThanOrEqual(8);
+    expect(costInDays(sim, HOME_SINK.house + HOME_SINK.things)).toBeLessThanOrEqual(21);
+    // cheaper than the hideout, and every thing within the agreed 40–200 xu
+    expect(HOME_SINK.house).toBeLessThan(HIDEOUT_COST);
   });
 });

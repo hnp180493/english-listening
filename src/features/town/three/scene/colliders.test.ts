@@ -12,6 +12,8 @@ import { canStep, findPath, NEIGHBOURS, shoreDistance, SHORE_STAND, walkable } f
 import { CITY_DECOR_ON, CITY_PLACE_IDS, CITY_ROWS, CITY_SIZE, CITY_VISIT_SPOTS, cityWorldWith } from '../../../../data/cityWorld';
 import { DECORATION_IDS, PLACE_IDS, TOWN_WORLD, type Collider, type TownWorld } from '../../../../data/townWorld';
 import { EXTRA_DECOR } from '../../engine/extraDecor';
+// (the learner's house, for sale or built: its models are registered by this import, as the stage does)
+import '../../home/home3d';
 import { bodyFits, moveCircle, PLAYER_RADIUS, projectColliders, TownSim } from '../../engine/sim';
 import { lotState, mapTrees, natureOf } from './layout';
 import { buildInn, buildPlace, buildSite, type Thing } from './places3d';

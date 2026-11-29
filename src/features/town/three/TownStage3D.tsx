@@ -488,6 +488,7 @@ export default function TownStage3D({
         engineRef.current?.endTalk();
       },
       enterOwnRoom: (room, door, out, ready, cast) => (flatRef.current ? false : (engineRef.current?.enterOwnRoom(room, door, out, ready, cast) ?? false)),
+      standInRoom: (who, at) => (flatRef.current ? false : (engineRef.current?.standInRoom(who, at) ?? false)),
       meet: (placeId, ready) => (flatRef.current ? false : (engineRef.current?.meet(placeId, ready) ?? false)),
       listenFrom: (spot, who) => (flatRef.current ? false : (engineRef.current?.listenFrom(spot, who) ?? false)),
       joinTalk: (host, who) => {

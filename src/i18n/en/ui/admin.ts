@@ -128,6 +128,13 @@ const admin: Record<string, string> = {
   'đi 3/8': 'walking 3/8',
   'đi 7/8': 'walking 7/8',
   'sau lưng': 'from behind',
+  'Nhà riêng của người chơi': 'The learner\'s own house',
+  'Lô bán · ngày': 'Lot for sale · day',
+  'Nhà · ngày': 'House · day',
+  'Nhà · đêm': 'House · night',
+  'Phòng trống': 'Empty room',
+  'Đủ đồ': 'Fully furnished',
+  'Đủ đồ, vợ và hai con': 'Furnished, a wife and two children',
 };
 
 export default admin;

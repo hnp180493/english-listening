@@ -20,6 +20,7 @@ import { placeLines, TOWN_DECORATIONS, TOWN_PLACES, townDecoration, townPlace } 
 import { EGG_COST } from '../../data/townGame';
 import { garageVehicle } from '../../data/townGarage';
 import { HIDEOUT_COST, HIDEOUT_ID } from '../../data/city/hideout';
+import { HOME_COST, HOME_ID, homeItem } from '../../data/townHome';
 import { officeUpgrade } from './office';
 import { asset } from './assets';
 import { depositJob, JOB_DEPOSITS } from './fame';
@@ -91,7 +92,7 @@ export function conversationBonus(outcomes: readonly LineOutcome[], size: number
 
 // ───────────────────────── buying ─────────────────────────
 
-export type TownItemKind = 'place' | 'decoration' | 'vehicle' | 'hideout' | 'office' | 'asset' | 'deposit' | 'fee';
+export type TownItemKind = 'place' | 'decoration' | 'vehicle' | 'hideout' | 'office' | 'asset' | 'deposit' | 'fee' | 'home';
 
 export interface TownItem {
   id: string;
@@ -109,6 +110,10 @@ export function townItem(id: string): TownItem | undefined {
   // a vehicle of the garage (data/townGarage.ts): bought and kept like a decoration
   const g = garageVehicle(id);
   if (g) return { id: g.id, kind: 'vehicle', name: g.name, cost: g.cost };
+  // the learner's own house in the town and what is put in it (data/townHome.ts, ./home.ts): bought and kept like the hideout
+  if (id === HOME_ID) return { id, kind: 'home', name: 'Nhà riêng', cost: HOME_COST };
+  const h = homeItem(id);
+  if (h) return { id: h.id, kind: 'home', name: h.name, cost: h.cost };
   // the learner's hideout in Westbay (data/city/hideout.ts): bought and kept like a vehicle
   if (id === HIDEOUT_ID) return { id, kind: 'hideout', name: 'Chỗ ẩn', cost: HIDEOUT_COST };
   // an upgrade of Rico's dispatch office (./office.ts): bought and kept like the hideout
@@ -157,7 +162,7 @@ export function isBuilt(progress: TownProgress, placeId: string): boolean {
 
 /** Whether the learner has it: a built place (the three free ones always) or a bought decoration. */
 export function owns(progress: TownProgress, id: string): boolean {
-  return townPlace(id) ? isBuilt(progress, id) : !!(townDecoration(id) || garageVehicle(id) || id === HIDEOUT_ID || officeUpgrade(id) || asset(id) || depositJob(id)) && hasBought(progress, id);
+  return townPlace(id) ? isBuilt(progress, id) : !!(townDecoration(id) || garageVehicle(id) || id === HIDEOUT_ID || id === HOME_ID || homeItem(id) || officeUpgrade(id) || asset(id) || depositJob(id)) && hasBought(progress, id);
 }
 
 /** The places that stand, in their listed order. */

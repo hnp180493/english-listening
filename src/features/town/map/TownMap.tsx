@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { HOME_BUILT, HOME_SITE } from '../../../data/townHomeSite';
 import { LocateFixed, Minus, Plus, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import type { PlaceView } from '../../../core/town/overview';
@@ -392,6 +393,13 @@ export default function TownMap({ stage, start, places: placeViews, world = TOWN
       const innName = tr('Nhà trọ');
       cands.push({ id: 'inn', kind: 'inn', text: innName, x: at.x, y: at.y, w: Math.ceil(textWidth(innName, `600 13px ${font}`)) + 18, h: 24, priority: 60, sides: ['above', 'right', 'left'] });
     }
+    // the learner's own house in the town ("Nhà riêng", data/townHomeSite.ts), or its lot for sale
+    if (world === TOWN_WORLD) {
+      const mine = !!state.extraDecor?.includes(HOME_BUILT);
+      const at = toBox(view, box, HOME_SITE.x + HOME_SITE.w / 2, HOME_SITE.y + HOME_SITE.h / 2, mine ? 1.1 : 0.6);
+      const homeName = tr(mine ? 'Nhà của bạn' : 'Nhà bán');
+      cands.push({ id: 'myhome', kind: 'inn', text: homeName, x: at.x, y: at.y, w: Math.ceil(textWidth(homeName, `600 13px ${font}`)) + 18, h: 24, priority: mine ? 95 : 40, sides: ['above', 'right', 'left'] });
+    }
     for (const d of world.districts ?? []) {
       if (placeNames.has(d.name)) continue;
       const at = toBox(view, box, d.x + d.w / 2, d.y + d.d / 2);
@@ -417,7 +425,7 @@ export default function TownMap({ stage, start, places: placeViews, world = TOWN
     const placed = placeLabels(cands, box, blocked, { pad: 4 });
     const byId = new Map(cands.map((c) => [c.id, c]));
     return placed.map((p) => ({ ...p, cand: byId.get(p.id)! }));
-  }, [view, box, placeViews, state.sites, font, activitySpots, world]);
+  }, [view, box, placeViews, state.sites, state.extraDecor, font, activitySpots, world]);
 
 
   const places = placeViews;

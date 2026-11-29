@@ -7,6 +7,7 @@
 
 import type { Tile } from '../../../data/townWorld';
 import { HIDEOUT_AT, HIDEOUT_HOME, HIDEOUT_LET } from '../../../data/city/hideout';
+import { HOME_AT, HOME_BUILT, HOME_FOR_SALE } from '../../../data/townHomeSite';
 
 export interface ExtraDecorPiece {
   /** Where it stands on the tile grid (its ground point). */
@@ -30,6 +31,10 @@ export const EXTRA_DECOR: Readonly<Record<string, readonly ExtraDecorPiece[]>> =
   'proj-garden': [{ at: { x: 18, y: 41 } }],
   // Tháp đồng hồ: on the grass where the lake path comes in, beside Leo's pavilion, tall enough to be seen from the plaza
   'proj-clock-tower': [{ at: { x: 32.4, y: 29.6 } }],
+  // the learner's own house on the residential lane (data/townHomeSite.ts; its model features/town/home/home3d.ts):
+  // the lot for sale behind its fence, or the house; both solid as drawn (engine/sim.ts PROJECT_HALF)
+  [HOME_FOR_SALE]: [{ at: HOME_AT }],
+  [HOME_BUILT]: [{ at: HOME_AT }],
 };
 
 /**

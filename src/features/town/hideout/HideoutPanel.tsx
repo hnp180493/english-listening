@@ -7,13 +7,9 @@
 //    tới sáng" (this machine's game clock moved on to 18:00 or 06:00 for a while, once a real hour: core/town/gameClock.ts;
 //    a dip to dark and the learner wakes; a small line says the clock here is ahead of their other machines till when).
 
-import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BedDouble, CassetteTape, KeyRound, MoonStar, Shirt, Sunrise } from 'lucide-react';
-import { prefersReducedMotion } from '../../../core/motion';
-import { currentShift, onShift, sleepFor, sleepUntil, sleepWait, offsetAt } from '../../../core/town/gameClock';
-import { clockLabel, gameHour } from '../../../core/town/sky';
 import { Icon } from '../../../components/Icon';
-import ListenPair from '../../../components/ListenPair';
 import { navigate } from '../../../core/nav';
 import { balance } from '../../../core/town/economy';
 import { canRest, dueOnTape, ownsHideout, restWait } from '../../../core/town/hideout';
@@ -22,11 +18,12 @@ import { useTownProgress } from '../../../core/town/store';
 import { HIDEOUT_COST, HIDEOUT_ID } from '../../../data/city/hideout';
 import { coolDownAt } from '../streets/streetsStore';
 import { tl } from '../../../i18n';
-import { safeDecode } from '../../dictation/decodeCache';
 import { setHeat, useHeat } from '../jobs/heatStore';
 import { Coin } from '../art';
 import { playSfx } from '../sfx';
-import { tapeLines, type TapeLine } from './tape';
+import { tapeLines } from './tape';
+import TapeItem from './TapeItem';
+import { useGameSleep } from './useGameSleep';
 import './hideout.css';
 
 /** The town's wardrobe ("Tủ đồ"), the same panel: what is worn shows on the player in Westbay too. */
@@ -68,13 +65,13 @@ export default function HideoutPanel({ sound, onReward, onClose, enter }: Hideou
     return () => window.clearInterval(id);
   }, [wait]);
 
-  // the game's clock of this machine: moved on by a sleep (re-read every ten seconds and on a sleep)
-  const shift = useSyncExternalStore(onShift, currentShift, currentShift);
-  const [dip, setDip] = useState<'in' | 'out' | null>(null);
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 10_000);
-    return () => window.clearInterval(id);
-  }, []);
+  // "Ngủ tới tối / tới sáng" (./useGameSleep): here it calls the police off too
+  const sleeper = useGameSleep((to) => {
+    coolDownAt(HIDEOUT_ID);
+    setHeat(0);
+    setNow(Date.now());
+    onReward({ label: to === 'evening' ? 'Ngủ một giấc tới tối.' : 'Ngủ một giấc tới sáng.' });
+  });
 
   const tape = useMemo(() => tapeLines(hideoutTape(now)), [now]);
   const due = dueOnTape(tape, now);
@@ -173,29 +170,7 @@ export default function HideoutPanel({ sound, onReward, onClose, enter }: Hideou
     playSfx('pop', sound);
     onReward({ label: 'Ngủ một giấc. Không ai còn để ý bạn.' });
   };
-  // "Ngủ tới tối / tới sáng": the one that fits the hour; a dip to dark, the clock on, and the learner wakes
-  const sleepTo = sleepFor(gameHour(now));
-  const sleepIn = sleepWait(shift, now);
-  const sleep = () => {
-    const run = () => {
-      if (!sleepUntil(sleepTo)) return;
-      coolDownAt(HIDEOUT_ID);
-      setHeat(0);
-      setNow(Date.now());
-      onReward({ label: sleepTo === 'evening' ? 'Ngủ một giấc tới tối.' : 'Ngủ một giấc tới sáng.' });
-    };
-    if (prefersReducedMotion()) {
-      run();
-      return;
-    }
-    setDip('in');
-    window.setTimeout(() => {
-      run();
-      setDip('out');
-      window.setTimeout(() => setDip(null), 600);
-    }, 600);
-  };
-  const ahead = offsetAt(now, shift) > 0 && shift ? clockLabel(shift.until - 1) : null;
+  const { to: sleepTo, wait: sleepIn, dip, sleep, ahead } = sleeper;
   const primary: 'rest' | 'tape' | 'wardrobe' = heat > 0 && restNow ? 'rest' : tape.length > 0 ? 'tape' : 'wardrobe';
   const cls = (k: typeof primary) => (k === primary ? 'btn btn-primary' : 'btn');
   return (
@@ -239,31 +214,5 @@ export default function HideoutPanel({ sound, onReward, onClose, enter }: Hideou
         Ra ngoài
       </button>
     </div>
-  );
-}
-
-/** One line of the tape: heard first (its speaker's voice, connected), its words and meaning shown after. */
-function TapeItem({ line }: { line: TapeLine }) {
-  const [heard, setHeard] = useState(false);
-  const decoded = useMemo(() => safeDecode(line.text), [line.text]);
-  return (
-    <li className="hid-line">
-      <p className="hid-who">
-        {line.speaker} · {line.where}
-      </p>
-      <ListenPair text={line.text} decoded={decoded} say={line.say} voice={line.voice} browserOnly={line.browserOnly} onPlay={() => setHeard(true)} />
-      {heard ? (
-        <>
-          <p className="hid-text" lang="en">
-            {line.text}
-          </p>
-          <p className="hid-vi">
-            {line.vi}
-          </p>
-        </>
-      ) : (
-        <p className="hid-hidden">Nghe xong chữ mới hiện.</p>
-      )}
-    </li>
   );
 }

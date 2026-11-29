@@ -53,6 +53,13 @@ import { approachForDelivery } from './engine/deliveryWalk';
 import { deliverySeconds } from '../../core/town/delivery';
 import { loadTownLife, markSeenToday, townRomanceSteps, useTownLife } from '../../core/town/lifeStore';
 import { saturdayGuest, visitPlace } from '../../core/town/westbayVisit';
+import { atHome, ownsHome } from '../../core/town/home';
+import { balance } from '../../core/town/economy';
+import { gameHour } from '../../core/town/sky';
+import { HOME_BUILT, HOME_FOR_SALE, HOME_ROOM_ID, HOME_SITE, HOME_THING } from '../../data/townHomeSite';
+import { HOME_COST, HOME_ID } from '../../data/townHome';
+import type { HomeHooks } from './home/HomePanel';
+import { HOME_USE } from './three/interiors/recipes/homeLayout';
 // Westbay's looks (the Saturday spouse is drawn in theirs): registered with the town's cast on import
 import './city/cityLooks';
 import { cityPerson } from '../../core/town/cityPeople';
@@ -338,7 +345,16 @@ export default function TownPage() {
   const hat = game.look.hat?.id;
   const outfit = game.look.outfit?.id;
   const pet = game.look.pet?.id;
-  const extraDecor = game.decorations;
+  // the learner's house ("Nhà riêng", core/town/home): its lot for sale, or the house, as one of the projects drawn
+  const homeOwned = ownsHome(progressNow.bought);
+  const extraDecor = useMemo(() => [...game.decorations, homeOwned ? HOME_BUILT : HOME_FOR_SALE], [game.decorations, homeOwned]);
+  // the first time there are xu enough for the house, a word about it (once on this browser, never again)
+  const homeAffordable = !homeOwned && balance(progressNow) >= HOME_COST;
+  useEffect(() => {
+    if (!homeAffordable || getTownUi().homeHint) return;
+    setTownUi({ homeHint: true });
+    setToast(tl`Bạn đã đủ ${HOME_COST} xu để mua căn nhà đang bán trong xóm nhà. Bấm vào biển bán nhà, hoặc mở "Nhà của bạn" trong menu.`);
+  }, [homeAffordable]);
   const look = useMemo(() => ({ hat, outfit, pet }), [hat, outfit, pet]);
   // the learner's own character (docs/town.md §15): the player's model, room and portrait use it. Set while rendering
   // (it only changes a module's look, idempotent): the stage, a child, applies its state before this page's effects.
@@ -511,6 +527,12 @@ export default function TownPage() {
     setTalk(null);
     setArrived(null);
     setSpeaking(null);
+    // a guest's talk in the house ("Nhà riêng"): the learner stays in, the house's panel comes back
+    if (homeTalk.current) {
+      homeTalk.current = false;
+      setActivity('home');
+      return;
+    }
     stage.current?.endTalk();
     stage.current?.focus();
     // a link that opened the conversation is used up: a reload shows the town
@@ -599,6 +621,12 @@ export default function TownPage() {
       st.meet(id, () => {});
       if (wedding) st.crowd([id]);
     };
+    // a scene kept at home (the wedding anniversary, docs/town.md "Nhà riêng"): into the house with the spouse there
+    if (spot?.kind === 'place' && spot.id === HOME_ID) {
+      const now = Date.now();
+      const f = atHome(loadTownLife(), now, gameHour(now));
+      if (homeHooksRef.current?.enter({ spouse: placeId, kids: f.kids, guest: null }, () => {})) return;
+    }
     const target = spotTarget(spot);
     if (!target || !st.travelTo(target, 'warp', here)) here();
   }, []);
@@ -615,6 +643,8 @@ export default function TownPage() {
       }
       if (eventStaged.current) st.endListen();
       eventStaged.current = false;
+      // (out of the house too, when the scene was kept there)
+      homeIn.current = false;
       st.endTalk();
     },
     [sfx],
@@ -736,10 +766,72 @@ export default function TownPage() {
     },
     [startTalk, visitor, openActivity],
   );
+  // the house ("Nhà riêng", home/HomePanel.tsx): into its room through the dark with who is home; a guest asked round
+  // tells one of their street talks there (docs/town.md §14, paid as the day's street meeting), the learner staying in
+  const homeIn = useRef(false);
+  const homeHooksRef = useRef<HomeHooks | null>(null);
+  const homeTalk = useRef(false);
+  const homeHooks = useMemo<HomeHooks>(() => {
+    // the room as it is now: who is home, what was bought (the 3D room is built from it), the wedding photo, a bed a child
+    const castOf = (cast: Parameters<HomeHooks['enter']>[0]) => {
+      const p = loadTownProgress();
+      return {
+        ...(cast.spouse ? { host: cast.spouse } : {}),
+        ...(cast.guest ? { visitor: cast.guest } : {}),
+        // always given (even empty): without it the room puts three passers-by in the house
+        more: [...cast.kids],
+        home: { owned: new Set(p.bought), married: atHome(life, Date.now(), gameHour(Date.now())).married, kids: kidsOf(life).length },
+      };
+    };
+    const enter: HomeHooks['enter'] = (cast, ready) => {
+      // already in (back from a guest's talk): nothing to enter again
+      if (homeIn.current) {
+        ready();
+        return true;
+      }
+      setVisitorIn(false);
+      const ok = !!stage.current?.enterOwnRoom(HOME_ROOM_ID, HOME_SITE.door, 0, ready, castOf(cast));
+      if (ok) homeIn.current = true;
+      return ok;
+    };
+    return {
+      enter,
+      stand: (itemId) => {
+        const at = (HOME_USE as Readonly<Record<string, (typeof HOME_USE)[keyof typeof HOME_USE]>>)[itemId];
+        if (at) stage.current?.standInRoom?.('player', at);
+      },
+      guest: (placeId) => {
+        const next = beginTalk(placeId, (talkCount.current += 1), false, true);
+        if (!next) return;
+        setActivity(null);
+        homeTalk.current = true;
+        setTalk(next);
+        const open = () => {
+          setArrived(next.key);
+          setOpenTalk(next.key);
+        };
+        // the guest comes in: the room with them at its visitor's mark, not shown yet; then they walk in from the
+        // room's open side (the episodes' neighbour who drops in) and their talk opens
+        const now = Date.now();
+        const family = atHome(life, now, gameHour(now));
+        const came = () => {
+          setVisitorIn(true);
+          window.setTimeout(open, 1200);
+        };
+        setVisitorIn(false);
+        const ok = !!stage.current?.enterOwnRoom(HOME_ROOM_ID, HOME_SITE.door, 0, came, castOf({ spouse: family.spouse, kids: family.kids, guest: placeId }));
+        if (ok) homeIn.current = true;
+        else open();
+      },
+    };
+  }, [life]);
+  homeHooksRef.current = homeHooks;
   /** A spot of the world reached (clicked and walked to, or E beside it): an activity's own, or a thing to use. */
   const openSpot = useCallback(
     (id: ActivitySpotId) => {
-      if (id.startsWith('thing:')) {
+      // the house's lot, its board, the house itself (data/townHomeSite.ts HOME_THING): "Nhà của bạn"
+      if (id === HOME_THING) openActivity('home');
+      else if (id.startsWith('thing:')) {
         setListenAt(id);
         openActivity('listen');
       } else openActivity(id as ActivityId);
@@ -789,6 +881,11 @@ export default function TownPage() {
   const closeActivity = useCallback(() => {
     setActivity(null);
     setJournalFor(null);
+    // out of the house through the dark (it was entered by its panel)
+    if (homeIn.current) {
+      homeIn.current = false;
+      stage.current?.endTalk();
+    }
     // a panel opened from the address (?activity=farm) must not reopen on a reload
     if (parseHash(window.location.hash).params.activity || parseHash(window.location.hash).params.listen) {
       try {
@@ -1311,6 +1408,7 @@ export default function TownPage() {
             onSpeaking={setListenSpeaking}
             onTravel={toCity}
             companions={busCompanions}
+            home={homeHooks}
           />
         )}
         {shownGift && <GiftSheet placeId={shownGift} onClose={closeGift} onGiven={(r, v) => onGiven(r, v, shownGift)} onShop={giftToShop} />}

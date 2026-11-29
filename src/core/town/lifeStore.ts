@@ -15,6 +15,7 @@ import { BOUQUET, RING, romanceSteps, STEP_POINTS, type RomanceStep, type Romanc
 import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownCelebration } from './store';
 import { isBuilt } from './economy';
 import { saturdayGuest } from './westbayVisit';
+import { ownsHome } from './home';
 
 let session: TownLife | null = null;
 let cacheRaw: string | null | undefined;
@@ -109,7 +110,7 @@ export function saveProfile(p: Omit<PlayerProfile, 'at'>, now: number = Date.now
 export function townRomanceSteps(placeId: string, now: number = Date.now(), where: RomanceWhere = 'town'): RomanceStep[] {
   const progress = loadTownProgress();
   const life = loadTownLife();
-  return romanceSteps(life, placeId, { hearts: friendHearts(progress, placeId, now), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), built: (id) => isBuilt(progress, id), where, present: where === 'town' && saturdayGuest(life, now) === placeId }, now);
+  return romanceSteps(life, placeId, { hearts: friendHearts(progress, placeId, now), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), built: (id) => isBuilt(progress, id), where, present: where === 'town' && saturdayGuest(life, now) === placeId, homeOwned: ownsHome(progress.bought) }, now);
 }
 
 export interface RomanceDone {

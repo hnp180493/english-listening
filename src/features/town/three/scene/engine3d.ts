@@ -29,6 +29,10 @@ import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, t
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
 import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear } from '../chars/vrmPeople';
 import { weddingRoles } from '../chars/wedding';
+// (the learner's house, the lot for sale or built: its models registered as projects)
+import '../../home/home3d';
+import type { HomeFurnish } from '../../../../data/townHomeSite';
+import type { RoomAnchor } from '../interiors/contracts';
 import { gameHour, glowOf, lightningAt, nightOf, type Sky, type SkyNow } from '../../../../core/town/sky';
 import { holdSky, skyNow, wetNow } from '../../../../core/town/skyNow';
 import { rideGrip } from '../../../../core/town/skyRules';
@@ -158,6 +162,8 @@ interface Staged {
   visitor: PlaceId | null;
   /** More people in a room that is not a place's (enterOwnRoom: a job's warehouse), at its extras' anchors. */
   more?: readonly string[];
+  /** The learner's own house: what is in it (interiors/recipes/myhome.ts). */
+  home?: HomeFurnish;
   /**
    * 'go': both walk there; 'enter': the dip to dark before the room; 'room': talking in the room; 'outside': talking in
    * the town; 'cut': a dip to dark into another setting (a quick chat after an episode, a link); 'leave': the dip out.
@@ -1009,12 +1015,12 @@ export class TownEngine3D {
    * (`door`; `out` = the street side's heading) into `room`, alone with their pet; endTalk brings them out at the door.
    * False while a talk is staged, or for a room that does not exist.
    */
-  enterOwnRoom(room: InteriorId, door: Tile, out: number, ready: () => void, cast: { host?: string; visitor?: string; more?: readonly string[] } = {}): boolean {
+  enterOwnRoom(room: InteriorId, door: Tile, out: number, ready: () => void, cast: { host?: string; visitor?: string; more?: readonly string[]; home?: HomeFurnish } = {}): boolean {
     if (!isInteriorId(room) || this.staged) return false;
     this.dismount();
     const beside = { x: door.x + 0.5 + Math.cos(out), y: door.y + 0.5 + Math.sin(out) };
     // (a job's room, warehouse fifteen: its people come in with the learner, docs/town.md §32)
-    this.cut({ placeId: (cast.host ?? '') as PlaceId, setting: { kind: 'inside', room }, visitor: (cast.visitor ?? null) as PlaceId | null, more: cast.more, phase: 'go', ready, doorway: { door: { ...door }, out, beside }, spots: null, arrivedAt: -1, retryAt: 0, hid: false, cancelled: false });
+    this.cut({ placeId: (cast.host ?? '') as PlaceId, setting: { kind: 'inside', room }, visitor: (cast.visitor ?? null) as PlaceId | null, more: cast.more, home: cast.home, phase: 'go', ready, doorway: { door: { ...door }, out, beside }, spots: null, arrivedAt: -1, retryAt: 0, hid: false, cancelled: false });
     return true;
   }
 
@@ -1304,7 +1310,7 @@ export class TownEngine3D {
 
   private makeRoom(s: Staged): RoomStage {
     const id = s.setting.kind === 'inside' ? s.setting.room : 'inn';
-    const set = this.roomSet(isInteriorId(id) ? id : 'inn');
+    const set = this.roomSet(isInteriorId(id) ? id : 'inn', s.home);
     const room = new RoomStage(set, { host: s.placeId, visitor: s.visitor, pet: this.state.look?.pet ?? null, dress: (ch) => this.dressPlayer(ch), visitorIn: this.visitorIn, ...(s.more ? { more: s.more } : {}) }, this.frames);
     room.setNight(this.night);
     return room;
@@ -1314,12 +1320,14 @@ export class TownEngine3D {
    * The room of `id`, made once and kept for the next visit, but only the last ROOMS_KEPT rooms used: a room that
    * falls out of that is let go (its geometry, materials, textures and lights), unless it is on the stage now.
    */
-  private roomSet(id: InteriorId): RoomSet {
-    let set = this.rooms.get(id);
-    if (set) this.rooms.delete(id);
-    else set = buildInterior(id);
+  private roomSet(id: InteriorId, home?: HomeFurnish): RoomSet {
+    // (the learner's house is kept as furnished: bought something new, a child born, another one)
+    const key = home ? `${id}|${[...home.owned].sort().join(',')}|${home.married ? 1 : 0}|${home.kids}` : id;
+    let set = this.rooms.get(key);
+    if (set) this.rooms.delete(key);
+    else set = buildInterior(id, home);
     // the most recently used last
-    this.rooms.set(id, set);
+    this.rooms.set(key, set);
     for (const [old, r] of this.rooms) {
       if (this.rooms.size <= ROOMS_KEPT) break;
       if (r === set || r.root.parent) continue;
@@ -1327,6 +1335,11 @@ export class TownEngine3D {
       r.dispose();
     }
     return set;
+  }
+
+  /** In a room now: put `who` at a room anchor (stage.ts standInRoom). */
+  standInRoom(who: string, at: RoomAnchor): boolean {
+    return this.room?.placeAt(who, at) ?? false;
   }
 
   /** A dip to dark: `atDark` runs when the stage is dark, then it comes back. Under reduced motion a plain cut. */

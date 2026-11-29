@@ -5,6 +5,7 @@
 // Rule for all of them (docs/town.md): every reward comes from LISTENING. Nothing is earned by clicking alone.
 
 import type { SceneSpot } from '../../../data/romance/places';
+import type { HomeHooks } from '../home/HomePanel';
 
 /**
  * 'listen' is the panel of a thing used in the world (a bench, the radio) or of today's get-together (docs/town.md
@@ -12,7 +13,7 @@ import type { SceneSpot } from '../../../data/romance/places';
  * 'season' is a chapter of one of Westbay's long stories played in the town (docs/town.md §21, city/SeasonPanel):
  * `focus` is the chapter's id.
  */
-export type ActivityId = 'fish' | 'farm' | 'eggs' | 'wardrobe' | 'album' | 'gifts' | 'journal' | 'character' | 'love' | 'cafe' | 'case' | 'delivery' | 'listen' | 'season' | 'garage';
+export type ActivityId = 'fish' | 'farm' | 'eggs' | 'wardrobe' | 'album' | 'gifts' | 'journal' | 'character' | 'love' | 'cafe' | 'case' | 'delivery' | 'listen' | 'season' | 'garage' | 'home';
 
 /** The activities with a spot in the world (data/townWorld ActivitySpotId): the player walks there first. */
 export const SPOT_ACTIVITIES = ['fish', 'farm', 'eggs', 'wardrobe', 'album'] as const;
@@ -42,6 +43,7 @@ export const ACTIVITIES: readonly ActivityInfo[] = [
   { id: 'journal', name: 'Sổ tay', blurb: 'Độ thân với từng người, điều bạn biết về họ.', group: 'life' },
   { id: 'love', name: 'Hẹn hò & gia đình', blurb: 'Thân đủ thì tỏ tình, hẹn hò, cưới, có con.', group: 'life' },
   { id: 'character', name: 'Nhân vật', blurb: 'Nam hay nữ, tên, màu da, kiểu tóc.', group: 'life' },
+  { id: 'home', name: 'Nhà của bạn', blurb: 'Nhà riêng trong xóm: sắm đồ, ngủ, mời khách, ở cùng gia đình.', group: 'life' },
 ];
 
 /** What a panel may ask the page to do. The page owns the stage, the HUD and the toast. */
@@ -76,4 +78,6 @@ export interface ActivityPanelProps {
   onTravel?: (withId?: string) => void;
   /** Who may be asked along on the bus: friends from CITY_INVITE_HEARTS hearts (place id and name). */
   companions?: readonly { id: string; name: string }[];
+  /** The house ("Nhà riêng", home/HomePanel.tsx): into its room with who is there, a guest's talk in it. */
+  home?: HomeHooks;
 }

@@ -121,6 +121,14 @@ export function restInHideout(now: number = Date.now()): boolean {
 
 /** The review cards of the lines missed in jobs and at the dispatch office, the newest first (not suspended). */
 export function hideoutTape(now: number = Date.now()): TapeCard[] {
+  return talkTape(now);
+}
+
+/**
+ * The review cards of lines missed (`talk:` cards, not suspended) whose ref `keep` takes, the newest first: Westbay's
+ * jobs and calls by default (the hideout), the town's own lines for the house's tape player (./home).
+ */
+export function talkTape(now: number = Date.now(), keep?: (ref: string) => boolean): TapeCard[] {
   try {
     const cards = readReviewStore(now).cards;
     const out: TapeCard[] = [];
@@ -130,7 +138,7 @@ export function hideoutTape(now: number = Date.now()): TapeCard[] {
       if (!p || p.kind !== 'talk') continue;
       out.push({ ref: p.ref, added: c.born ?? c.seenAt ?? c.last, due: c.due });
     }
-    return tapeOf(out);
+    return tapeOf(out, 40, keep);
   } catch {
     return [];
   }

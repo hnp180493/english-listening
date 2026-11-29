@@ -1,0 +1,78 @@
+/* "Nhà của bạn" (HomePanel.tsx): the learner's own house in the town. Tokens only. The tape's lines and the dip to dark
+   are the hideout's shared pieces (hideout/TapeItem.tsx, hideout.css). */
+
+.home {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.home-lead {
+  margin: 0;
+}
+.home-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.home-uses {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-uses li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.home-uses li > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--text-muted);
+}
+.home-price {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-weight: 600;
+}
+.home-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+.home-actions .btn {
+  justify-content: flex-start;
+}
+.home-back {
+  justify-self: start;
+}
+.home-shop {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-shop-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+.home-shop-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.home-shop-name {
+  font-weight: 500;
+}
+.home-shop-row .btn {
+  flex: none;
+}

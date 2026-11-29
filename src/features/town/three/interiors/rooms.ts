@@ -9,6 +9,9 @@ import { cinema, station } from './recipes/c';
 import { board, inn, park, square } from './recipes/d';
 import { hideout } from './recipes/hideout';
 import { warehouse } from './recipes/warehouse';
+import { myhome } from './recipes/myhome';
+import { HOME_ROOM_SIZE } from './recipes/homeLayout';
+import type { HomeFurnish } from '../../../../data/townHomeSite';
 
 export type { RoomSet } from './build';
 export type { InteriorId } from './contracts';
@@ -18,14 +21,15 @@ export const INTERIOR_IDS: readonly InteriorId[] = ['square', 'cafe', 'friend', 
 
 /**
  * Rooms that are not a place of the town, entered through TownStageHandle.enterOwnRoom (no resident's house hosts
- * them): the learner's hideout in Westbay, alone; warehouse fifteen, with whoever a job brings.
+ * them): the learner's hideout in Westbay, alone; warehouse fifteen, with whoever a job brings; the learner's own house
+ * in the town, built from what was bought (`buildInterior('myhome', furnish)`), with their family.
  */
-export const OWN_ROOMS: readonly InteriorId[] = ['hideout', 'warehouse15'];
+export const OWN_ROOMS: readonly InteriorId[] = ['hideout', 'warehouse15', 'myhome'];
 
 /** The standard room: 5.4 × 4.2 tiles, walls 1.7 high (a grown-up is 0.79). */
 const STD = { W: 5.4, D: 4.2, H: 1.7 };
 
-const RECIPES: Readonly<Record<InteriorId, { spec: Omit<RoomSpec, 'id'>; build: (r: Room) => Cast }>> = {
+const RECIPES: Readonly<Record<InteriorId, { spec: Omit<RoomSpec, 'id'>; build: (r: Room, home: HomeFurnish) => Cast }>> = {
   square: { spec: STD, build: square },
   cafe: { spec: STD, build: cafe },
   friend: { spec: STD, build: friend },
@@ -44,17 +48,23 @@ const RECIPES: Readonly<Record<InteriorId, { spec: Omit<RoomSpec, 'id'>; build: 
   hideout: { spec: { W: 4.4, D: 3.6, H: 1.6 }, build: hideout },
   // a harbour warehouse: wider, deeper and taller than a place's room
   warehouse15: { spec: { W: 6.0, D: 4.6, H: 2.3 }, build: warehouse },
+  // the learner's house: a place's standard room, furnished as bought
+  myhome: { spec: HOME_ROOM_SIZE, build: myhome },
 };
+
+/** The house as it is before anything is bought. */
+const BARE_HOME: HomeFurnish = { owned: new Set(), married: false, kids: 0 };
 
 export function isInteriorId(id: string): id is InteriorId {
   return (INTERIOR_IDS as readonly string[]).includes(id) || (OWN_ROOMS as readonly string[]).includes(id);
 }
 
-export function buildInterior(id: InteriorId): RoomSet {
+/** Build a room (`home`: what the learner's own house has in it; the other rooms ignore it). */
+export function buildInterior(id: InteriorId, home: HomeFurnish = BARE_HOME): RoomSet {
   const t0 = performance.now();
   const recipe = RECIPES[id];
   const room = new Room({ id, ...recipe.spec });
-  const cast = recipe.build(room);
+  const cast = recipe.build(room, home);
   return finish(room, cast, t0);
 }
 

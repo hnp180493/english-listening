@@ -13,6 +13,7 @@ import { cityPerson } from './cityPeople';
 import { sceneSpot, type SceneSpot } from '../../data/romance/places';
 import { CITY_PHONE_DAILY, citySceneSpot } from '../../data/city/romance';
 import { notedSpot, ownSpot } from '../../data/romance/dramaPlaces';
+import { HOME_ID } from '../../data/townHome';
 import { townDay } from './progress';
 import { datesDone, daysOld, kidAge, kidsOf, lastStep, MAX_KIDS, relationsOf, talkedOn, type CourtStep, type TownLife } from './life';
 import { anniversaryNow, coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgainAt, custodyToday, exesOf, kidTopic, marriedNow, reconciledWith, type KidTopic } from './drama';
@@ -157,6 +158,8 @@ export interface RomanceFacts {
   where?: RomanceWhere;
   /** A Westbay person is in the town now (a spouse's Saturday, ./westbayVisit): steps with them are in person. */
   present?: boolean;
+  /** The learner owns their house in the town (./home): the wedding anniversary is kept there. */
+  homeOwned?: boolean;
 }
 
 /** Married life's scenes that are played somewhere (data/romance/dramaPlaces); the daily talks stay where the player is. */
@@ -169,6 +172,8 @@ const STAGED: ReadonlySet<RomanceKind> = new Set(['meet', 'quarrel', 'cold', 'ap
  * the mediator's own unbuilt place gives way.
  */
 function staged(step: RomanceStep, map: RomanceWhere, noted: string, facts: RomanceFacts): RomanceStep {
+  // the wedding anniversary at home, when there is one (docs/town.md "Nhà riêng")
+  if (step.kind === 'anniversary' && !step.away && map === 'town' && facts.homeOwned) return { ...step, spot: { kind: 'place', id: HOME_ID } };
   if (!step.drama || !STAGED.has(step.kind) || step.away) return step;
   const isCity = (id: string) => !!cityPerson(id);
   const own = ownSpot(step.placeId, map, isCity);

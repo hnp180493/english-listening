@@ -201,6 +201,24 @@ export class RoomStage {
     return p;
   }
 
+  /**
+   * Put somebody in the room at another anchor (the learner's own house: by the bed, the radio, on the sofa): there at
+   * once, turned, sitting if it is a seat. False = nobody of that id here.
+   */
+  placeAt(id: string, a: RoomAnchor): boolean {
+    const p = this.people.get(id);
+    if (!p) return false;
+    p.anchor = a;
+    p.ch.root.position.set(a.x, 0, a.z);
+    p.ch.setHeading(a.heading, true);
+    p.rest = a.pose === 'sit' ? 'sit' : 'idle';
+    if (a.pose === 'sit') p.ch.setSeatHeight(a.seatY ?? 0.18);
+    p.action = p.rest;
+    p.oneShot = 0;
+    p.ch.setAction(p.rest);
+    return true;
+  }
+
   /** This person is in the room (by town id: a resident's place id, 'player'). */
   has(id: string): boolean {
     return this.people.has(id);

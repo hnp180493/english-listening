@@ -27,7 +27,9 @@ export type InteriorId =
   // the learner's own room in Westbay (data/city/hideout.ts): nobody lives there but them (no host in the room)
   | 'hideout'
   // warehouse fifteen on Westbay's harbour (data/city/warehouses.ts): a job's room, its people the job's own
-  | 'warehouse15';
+  | 'warehouse15'
+  // the learner's own house in the town (data/townHomeSite.ts): built from what was bought, with their family in it
+  | 'myhome';
 
 /** Where someone stands, sits or works in a room. `heading` = radians on the ground plane, atan2(dz, dx). */
 export interface RoomAnchor {

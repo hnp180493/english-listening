@@ -1,13 +1,18 @@
-// "Nghe lại băng" in the hideout (docs/town.md §29): the review cards of the lines missed in Westbay's jobs (`talk:job-…`)
-// and of the calls heard wrong at Rico's dispatch office (`talk:disp-…`), resolved to what to play and show, as Ôn tập
-// resolves them (features/review/resolve.ts): the same speaker's voice (the browser's for Westbay's people), the same
-// connected text.
+// "Nghe lại băng" in the hideout (docs/town.md §29) and on the house's tape player ("Nhà riêng"): the review cards of the
+// lines missed (`talk:…`) resolved to what to play and show, as Ôn tập resolves them (features/review/resolve.ts): the
+// same speaker's voice (the browser's for Westbay's people, a resident's own Gemini clip), the same connected text.
+// The hideout keeps Westbay's (jobs `job-…`, the dispatch office `disp-…`); the house the town's (episodes, married life).
 
 import type { SpeakVoice } from '../../../core/tts';
 import type { TapeCard } from '../../../core/town/hideout';
 import { jobVoice, revealedName } from '../../../core/town/jobVoice';
 import { DISPATCH_CALLER, DISPATCH_TITLE, dispatchCallByRef, dispatchVoice } from '../../../data/city/dispatch';
 import { jobLineByRef } from '../../../data/city/jobs';
+import { dramaLineByRef } from '../../../core/town/dramaAudio';
+import { cityPerson } from '../../../core/town/cityPeople';
+import { storyLineById } from '../../../core/town/storyLines';
+import { speakerName } from '../../../core/town/episodes';
+import { voiceOf } from '../../../core/town/voices';
 
 export interface TapeLine {
   ref: string;
@@ -36,6 +41,21 @@ export function tapeLine(card: TapeCard): TapeLine | null {
   }
   const call = dispatchCallByRef(card.ref);
   if (call) return { ref: card.ref, text: call.text, vi: call.vi, ...(call.say ? { say: call.say } : {}), speaker: DISPATCH_CALLER, where: DISPATCH_TITLE, voice: dispatchVoice(call), browserOnly: true, added: card.added, due: card.due };
+  // married life's drama: a town resident in their own voice, a Westbay person or the clerk in a browser's
+  const drama = dramaLineByRef(card.ref);
+  if (drama) {
+    const voice = jobVoice(drama.line.who);
+    if (!voice) return null;
+    const westbay = drama.line.who === 'penrose' || !!cityPerson(drama.line.who);
+    const speaker = drama.line.who === 'penrose' ? 'Bà Penrose' : speakerName(drama.line.who, drama.partner);
+    return { ref: card.ref, text: drama.line.text, vi: drama.line.vi, speaker, where: drama.scene.title, voice, browserOnly: westbay, added: card.added, due: card.due };
+  }
+  // a line of the town's episodes: the resident's own voice (their shipped clip)
+  const found = storyLineById(card.ref);
+  if (found && found.line.text.trim()) {
+    const { line, episode } = found;
+    return { ref: card.ref, text: line.text, vi: line.vi, ...(line.say ? { say: line.say } : {}), speaker: speakerName(line.who, episode.placeId), where: episode.title, voice: voiceOf(line.who, episode.placeId), browserOnly: false, added: card.added, due: card.due };
+  }
   return null;
 }
 

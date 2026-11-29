@@ -26,6 +26,7 @@
 // end of the main road, the lighthouse on the cape in the near corner, the sea at the map's edge. The sea round the
 // island and the mountains behind its far sides are seen only (three/scene/backdrop.ts).
 
+import { HOME_AT, HOME_SITE, HOME_THING } from './townHomeSite';
 import { TOWN_FURNITURE, type WorldFurniture } from './townFurniture';
 
 export type PlaceId =
@@ -675,6 +676,8 @@ export const WORLD_THINGS: Readonly<Record<ThingId, ActivitySpot>> = (() => {
   out['thing:radio'] = { stand: T(41, 29), look: { x: 41.5, y: 28.5 }, box: { x: 41.5, y: 28.5, w: 0.9, d: 0.9, h: 1.0 } };
   // bus no. 9 to Westbay (data/cityWorld.ts), in its lay-by: there once the bus station is built (BUS_THING)
   out[BUS_THING] = { stand: T(56, 52), look: { x: 57, y: 53.5 }, box: { x: 57, y: 53.5, w: 1.9, d: 0.8, h: 1.3 } };
+  // the learner's own house (data/townHomeSite.ts): the FOR SALE lot, later the house; stood at before its door
+  out[HOME_THING] = { stand: { ...HOME_SITE.door }, look: { ...HOME_AT }, box: { x: HOME_AT.x, y: HOME_AT.y, w: HOME_SITE.w - 0.2, d: HOME_SITE.h - 0.2, h: 1.6 } };
   return out;
 })();
 

@@ -18,4 +18,5 @@ export const PANELS: Record<ActivityId, LazyExoticComponent<ComponentType<Activi
   listen: lazy(() => import('../scenes/ListenPanel')),
   season: lazy(() => import('../city/SeasonPanel')),
   garage: lazy(() => import('./GaragePanel')),
+  home: lazy(() => import('../home/HomePanel')),
 };

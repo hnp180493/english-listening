@@ -104,9 +104,9 @@ export interface TapeCard {
 }
 
 /** The tape: the cards of missed job lines and dispatch calls, the newest first, at most `max`. */
-export function tapeOf(cards: readonly TapeCard[], max = 40): TapeCard[] {
+export function tapeOf(cards: readonly TapeCard[], max = 40, keep: (ref: string) => boolean = isRelistenRef): TapeCard[] {
   return cards
-    .filter((c) => isRelistenRef(c.ref))
+    .filter((c) => keep(c.ref))
     .sort((a, b) => b.added - a.added || (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0))
     .slice(0, max);
 }

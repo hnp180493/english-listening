@@ -32,6 +32,7 @@ import { TAXI_FIRST_XU, TAXI_PAID_A_DAY, TAXI_XU } from './taxi';
 import { VISIT_SIZE } from './types';
 import { EVENT_COME_XU, SCENE_PAID_A_DAY, SCENE_XU } from './world';
 import { HIDEOUT_COST } from '../../data/city/hideout';
+import { HOME_COST, HOME_ID, HOME_ITEMS } from '../../data/townHome';
 import { CITY_SHIFTS } from '../../data/city/shifts';
 import { TOWN_DECORATIONS, TOWN_PLACES } from '../../data/town';
 import { GARAGE } from '../../data/townGarage';
@@ -314,8 +315,19 @@ function nextBuy(owned: ReadonlySet<string>, office: boolean): { id: string; cos
   const next = [...OFFICE_UPGRADES, ...ASSETS].filter((x) => !owned.has(x.id)).sort((a, b) => a.cost - b.cost)[0];
   if (next) return { id: next.id, cost: next.cost };
   for (const g of GARAGE) if (!owned.has(g.id)) return { id: g.id, cost: g.cost };
+  // the learner's own house in the town and its things, the cheapest first (data/townHome.ts, docs/town.md "Nhà riêng"):
+  // modelled as the last thing bought, so every property above stays as it was. A learner who buys it as soon as the
+  // town has what it needs gets the hideout later (31 days after the town's needs instead of 7–16 for the 20-minute
+  // learner, measured 2026-11-29);
+  // its own cost in days of earnings is HOME_SINK below.
+  if (!owned.has(HOME_ID)) return { id: HOME_ID, cost: HOME_COST };
+  const thing = [...HOME_ITEMS].filter((x) => !owned.has(x.id)).sort((a, b) => a.cost - b.cost)[0];
+  if (thing) return { id: thing.id, cost: thing.cost };
   return null;
 }
+
+/** The house and everything that can be put in it (data/townHome.ts), in xu. */
+export const HOME_SINK = { house: HOME_COST, things: HOME_ITEMS.reduce((n, i) => n + i.cost, 0) } as const;
 
 /** Sixty days (or `days`) of a learner. */
 export function simulate(learner: Learner, days = 60, sources: readonly Source[] = SOURCES): Simulation {
