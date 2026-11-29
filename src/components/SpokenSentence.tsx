@@ -16,6 +16,12 @@ export interface SpokenSentenceProps {
   onAnnotationClick?: (annotationId: string) => void;
   /** Optional: show a small ▶ on each block that speaks how the block sounds (its speakable form, connected style). */
   playable?: boolean;
+  /**
+   * Optional: each block is itself a button that says that chunk (owner, 2026-11-29: the town's decoded lines), in the
+   * browser's voice (never the paid AI voice, never a new clip: dictation's "Từng cụm" does the same). A block whose
+   * sound would contradict what it shows (core/playback segmentPlayback null: a weak word alone) stays a plain block.
+   */
+  tapToHear?: boolean;
 }
 
 /** Per-block ▶: a little slower than normal (a short chunk heard alone), still the connected form. */
@@ -42,6 +48,7 @@ export default function SpokenSentence({
   activeAnnotationId = null,
   onAnnotationClick,
   playable = false,
+  tapToHear = false,
 }: SpokenSentenceProps) {
   const { showIpa } = useSettings();
   // Ownership token for the per-block ▶ buttons: on unmount stop only speech this sentence started.
@@ -49,6 +56,17 @@ export default function SpokenSentence({
   // AI voice: which block's ▶ is waiting for its clip (spinner on that block only).
   const pending = useSpeechPending(owner);
   const [lastPlayed, setLastPlayed] = useState(-1);
+  // tapToHear: the block being said now (-1: none); another block, or any other playback, stops it
+  const [saying, setSaying] = useState(-1);
+  const hear = (i: number, text: string) => {
+    if (saying === i) {
+      stopSpeakingIfOwner(owner);
+      setSaying(-1);
+      return;
+    }
+    setSaying(i);
+    void speak(text, { rate: SEGMENT_RATE, owner, mode: 'connected', browserOnly: true }).then(() => setSaying((s) => (s === i ? -1 : s)));
+  };
   useEffect(
     () => () => {
       stopSpeakingIfOwner(owner);
@@ -112,6 +130,7 @@ export default function SpokenSentence({
         const blockCls =
           'ss-block' + (changed ? ' is-changed' : ' is-plain') + (changed && seg.spoken.trim() === seg.written.trim() ? ' is-same' : '') + (isActive ? ' is-active' : '');
         const clickable = changed && !!onAnnotationClick;
+        const said = tapToHear && !clickable ? segmentPlayback(seg) : null;
 
         const onClick = () => {
           if (!onAnnotationClick || anns.length === 0) return;
@@ -132,6 +151,17 @@ export default function SpokenSentence({
                 aria-label={ariaLabel}
                 aria-pressed={isActive}
                 title={labels.join(' · ')}
+              >
+                {inner}
+              </button>
+            ) : said !== null ? (
+              <button
+                type="button"
+                className={blockCls + ' is-tap' + (saying === i ? ' is-playing' : '')}
+                onClick={() => hear(i, said)}
+                aria-label={tl`Nghe cụm ${ariaLabel}`}
+                aria-pressed={saying === i}
+                title={labels.join(' · ') || undefined}
               >
                 {inner}
               </button>

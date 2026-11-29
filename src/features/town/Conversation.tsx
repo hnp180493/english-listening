@@ -477,7 +477,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
           </div>
           {decoded.tokens.length > 0 ? (
             <div className="town-said">
-              <SpokenSentence result={decoded} compact />
+              <SpokenSentence result={decoded} compact tapToHear />
             </div>
           ) : (
             <p className="town-said-plain" lang="en">

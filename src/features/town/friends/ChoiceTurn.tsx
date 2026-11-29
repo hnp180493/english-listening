@@ -158,7 +158,7 @@ function SaidOption({ option, who, episode, onSpeaking }: { option: { id: string
       </div>
       {decoded.tokens.length > 0 ? (
         <div className="town-said">
-          <SpokenSentence result={decoded} compact />
+          <SpokenSentence result={decoded} compact tapToHear />
         </div>
       ) : (
         <p className="town-said-plain" lang="en">
