@@ -1,6 +1,7 @@
 // The shell's account box (owner, 2026-11-29: "hiện tại không thể nào biết được đã login chưa, ai đời lại giấu ở cài
 // đặt"): always on screen when the build has account sync. Desktop: a row at the foot of the sidebar (and of the phone's
-// menu); phone top bar: a round button beside the menu. Either opens a Popover to sign in, sync now or sign out with the
+// menu); phone top bar: a round button beside the menu. Either opens a Popover to sign in, try a failed sync again (no
+// "Đồng bộ ngay": the sync runs by itself, owner 2026-11-29) or sign out with the
 // same calls as Cài đặt → Tài khoản (useCloudActions), which stays the full place (merge, the portable file's code…).
 // Labels come from core/cloud/account.ts (pure, tested). Hidden entirely in a build without a project.
 
@@ -93,15 +94,14 @@ function Panel({ view, cloud, close }: { view: AccountView; cloud: CloudState; c
           />
         ) : (
           <div className="acct-actions">
-            <button
-              type="button"
-              className="btn btn-soft btn-sm"
-              onClick={() => void syncNow()}
-              disabled={busy || cloud.status === 'syncing' || cloud.status === 'checking'}
-            >
-              <Icon icon={RefreshCw} size={15} />
-              {busy || cloud.status === 'syncing' ? 'Đang đồng bộ…' : 'Đồng bộ ngay'}
-            </button>
+            {/* the sync runs by itself (after a change, on leaving the tab, every few minutes): a button only to try a failed one again */}
+            {/* (newer data in the account: the same call merges it and reloads, as the banner's "Tải lại") */}
+            {(cloud.status === 'error' || cloud.status === 'remote-newer') && (
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => void syncNow()} disabled={busy}>
+                <Icon icon={RefreshCw} size={15} />
+                {busy ? 'Đang đồng bộ…' : cloud.status === 'error' ? 'Thử lại' : 'Tải lại'}
+              </button>
+            )}
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmOut(true)} disabled={busy}>
               <Icon icon={LogOut} size={15} />
               Đăng xuất
