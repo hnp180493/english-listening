@@ -2424,6 +2424,46 @@ The owner first said text was enough, then: "mỗi người nên một giọng v
 
   The owner runs it.
 
+### What the two wear (2026-11-29)
+
+Owner: "cưới thì cô dâu phải mặc đầm cô dâu, chú rể mặc vét....", then "mấy cái chưa có làm luôn đi". From the vows to
+the scene's end the learner and the one they marry wear wedding clothes, then their everyday clothes again; a second
+or third wedding the same. Who is which: `chars/wedding.ts weddingRoles` (a woman learner is the bride and marries a
+groom, a man the groom; the courtship rules always pair the two that way). Nothing of the rules or the scenes changed.
+
+- **When**: `engine3d.crowd(except)` is called only by a wedding (TownPage on the plaza, CityPage on Westbay's seafront)
+  and dresses the player and `except[0]` (`dressForWedding`); `endTalk` and `dropStaging` (any new staged talk) take
+  the clothes off (`undressWedding`). No change in TownPage or CityPage.
+- **On an avatar** (`chars/vrmGarments.ts dressWedding`, the same way as Kim's coat and the aprons: measured on the
+  body, hung on bones): the bride a long white gown to the ground (an A-line, its hem wide enough for a stride, toes and
+  heel, and straight down its sides so a straight leg never shows halfway), a top round the body, long sleeves, a sash
+  at the waist, a veil from the crown down the back (above the neck it turns with the head, below it drapes over the
+  back, not round a ponytail); the groom a dark suit (a top in two pieces, chest and spine, so a bend opens no crack;
+  tails to below the seat swinging with the thighs; a band over the waist seam; sleeves; trousers), a white shirt
+  front, a bow tie and a white flower on the left lapel. The everyday pieces (coat, aprons) are put away meanwhile.
+  The clothes go on while the avatar moves, so every piece is measured and hung by the rest pose read when the avatar
+  was put on (`restRig`), not by the pose of the moment. A torso is a rounded box: the bands are superellipses
+  (`band(…, n)`), since an ellipse through the widest and deepest points left the corners outside and the shirt
+  showed at every half-turned view. Sleeves and trousers are measured along the bone (`limbRadius`, an arm only
+  outward of the shoulder joint). An avatar that arrives during the wedding puts them on at once (`putWedding` at wear).
+- **Classic look and a code body** (`person.ts setWedding`, `wedding.ts classicWeddingPieces`): the top and trousers in
+  the role's colours (bride white, groom dark), and what a look wears over the top (a coat and its sleeves, an apron,
+  dungarees, a tie, a scarf: slot `over` in `body.ts`) painted the same; the bride a bell skirt to the ground and a veil
+  round the back of the head (never so far forward that it hides the face side on) with a band over the crown; the
+  groom a shirt front, a bow tie and a flower. A character whose avatar is still loading carries the role on its code
+  body, so nothing breaks while it loads.
+- **Quaternius bodies** have no wedding clothes (`quatBody.ts` was not touched): the learner never wears one and every
+  person who can be married is young (VRoid), so none is at a wedding.
+- **Admin sheet** `#/duyet-k7q2m9x4?wedding`: the learner of each sex, Emma, Leo, Kim (coat put away), Tess and Rico
+  (Westbay's tinted bases), the classic man and Emma; standing, two phases of a walk, the back; half turned and side on.
+
+Looked at in pictures only (software renderer, `.assets-try/previews/qa-wedding-*.png`): the admin sheet, a wedding on
+the plaza (a male learner and Emma, a female learner and Leo; day and dusk; 1600×900 and 390×844), one on the seafront
+with Tess (day and night), and both back in everyday clothes after `endTalk`. Known: where an avatar's own sleeve is
+bulkier than the tube (a hoodie's cuffs, a cardigan at a bent elbow) a little of it shows at the wrist and the elbow; a
+hoodie's hood shows over the jacket's collar; a stride's back heel can touch the gown's hem. Nobody has watched it
+move on a real screen, or a whole wedding scene played from the love panel.
+
 ## 16. Phụ quầy cà phê: the short game to come back for (2026-11-24)
 
 The owner asked: "thị trấn có bao nhiêu game này thôi hả? không có game gì gây nghiện giữ chân người học à", and when

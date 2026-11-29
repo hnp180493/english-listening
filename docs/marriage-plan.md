@@ -794,3 +794,89 @@ của Emma: hai luồng, câu hỏi, ý định, lời về, tên từng ngườ
 
 **Chưa ai đọc, nghe hay chơi:** 79 câu mới (tôi viết), tiếng Anh (Sonnet, đọc mẫu 25 câu, sửa một câu sai nghĩa), các con
 số (2 ngày, 3 / 7 ngày, +10, tối đa ba người).
+
+## 19. As built (2026-11-29): người Westbay nối vào lõi, thứ Bảy ở thị trấn, drama diễn đúng chỗ
+
+**Tim với tám người Westbay** (`core/town/cityCourt.ts`): cảnh Westbay của họ (chủ cảnh `at`, hoặc họ có nói) nghe hết thì
+cộng cho chính họ: lần đầu +60, đúng hết câu hỏi +30, nghe lại đúng hạn (đúng từ một nửa) +10, cảnh đầu tiên của họ trong
+ngày (đúng từ một nửa) +20 (tập hợp `bond` trong ngày của `town-progress`). Lưu ở `town-progress.friends` như cư dân: không
+khóa mới. Quà tặng ở Westbay theo sở thích riêng (`data/city/romance/tastes.ts`, đoán từ lời thoại; chưa câu nào gợi ý).
+Lên một tim với họ có màn chúc mừng (`friendship.courtHearts`, banner `Celebrations` hiện cả ở Westbay).
+
+**Bước đi theo bản đồ** (`romance.ts RomanceFacts.where`): với người Westbay, ở Westbay mọi bước (chỗ ở `citySceneSpot`,
+cưới ở `w-bay`); ở thị trấn chuyện hằng ngày là cuộc gọi (`CITY_PHONE_DAILY`), lời hẹn / kể sinh nhật / ngày lạnh nhạt,
+con, em bé, chia tay cũng được; còn lại "Gặp … ở Westbay" kèm nút "Lên Westbay" (`#/town?at=city&meet=<id>`). Westbay: nút
+"Hẹn hò" / "Tặng quà" cạnh họ, Tiệm quà mở ngay tại đó. Người Westbay đọc giọng trình duyệt đúng giới tính, 0 clip.
+
+**Thứ Bảy** (`core/town/westbayVisit.ts`): ngày thứ Bảy của người chơi, đang cưới một người Westbay (không ly thân, không
+đơn chờ), người đó là khách của thị trấn (`TownWorld.guests`), đứng ở quảng trường phía đông đài phun nước (ô 40, 31; ra
+vào ở bến xe), có tên, diện mạo Westbay (`city/cityLooks` nạp riêng chỉ hôm đó), giọng trình duyệt. Bấm hoặc E cạnh họ mở
+bảng "Hẹn hò & gia đình": chuyện hằng ngày gặp trực tiếp (không gọi điện), drama đang chờ chơi ngay ở thị trấn
+(`RomanceFacts.present`). Họ không theo nhịp sống của thị trấn (`WorldPlace.stay`, trường tùy chọn mới: `engine/sim.ts` không
+cho khách có `stay` đi sinh hoạt, `seedLife` cũng bỏ qua), chỉ đi quanh chỗ đứng vài ô rồi quay lại. Thế giới quyết một lần lúc
+mở trang (đổi `world` sau đó làm sân khấu dựng lại cả thị trấn 3D, context WebGL thứ hai hỏng trên trình vẽ phần mềm, trang rơi
+về danh sách: đã gặp và sửa); `city/cityLooks` import tĩnh, chunk riêng `city-looks` (chung chunk với `portraitSheet` thì hai
+chunk import vòng và thị trấn hiện thẻ lỗi: smoke bắt được). Cưới người thị trấn hoặc chưa cưới: thị trấn y như trước. Test: `westbayVisit.test.ts` (có / không),
+`features/town/engine/visitSpot.test.ts` (chỗ đứng đi tới được, không đè chỗ, đồ hay cảnh vật, dù chưa xây gì hay đã xây hết).
+
+**Drama diễn đúng chỗ** (`data/romance/dramaPlaces.ts`, `romance.ts staged`): như buổi hẹn, sân khấu đưa hai người tới đó
+(đi bộ hoặc qua màn tối), người kia đứng cạnh người chơi, ở thị trấn và ở Westbay:
+- lời hẹn giữ được ở chỗ người chơi ĐÃ GHI vào sổ; lỡ hẹn là cảnh cãi nhau "sáng hôm sau", mà gói nào cũng viết ở chỗ
+  của người kia ("Sáng hôm sau, quán đông…"), nên diễn ở đó (hoặc ở `spot` của cảnh nếu gói đặt; Leo cãi ở quán Emma,
+  Marcus ở sân khấu chợ đêm: hai cảnh nên có `spot`, việc của người viết gói); chữ trong sổ ("pier", "lake", "fay"…) đọc ra chỗ trên bản đồ (bảng `TOWN_NOTED`, riêng gói Kim "bench" = phòng khám, gói
+  Mia "field" = cánh đồng dưới chân đồi);
+- cảnh có `DramaScene.spot` (trường tùy chọn mới, chưa gói nào dùng) ở đó; hòa giải ở chỗ người hòa giải nếu họ ở bản đồ
+  này; còn lại (cãi nhau, ngày giận, xin lỗi, sinh nhật, ly thân, ba ngày cân nhắc, chia tay, nói chuyện lại) ở chỗ của
+  người đó; chuyện hằng ngày ở chỗ người chơi đang đứng;
+- KHÔNG chờ xây (khác luật buổi hẹn của `data/romance/places.ts`): cảnh drama là của hôm đó (lời hẹn tới hạn hôm nay,
+  cãi nhau hôm nay), chờ là mất. Chỗ ghi trong sổ còn là lô đất trống thì diễn trước lô đất; chỗ của chính người đó hay của
+  người hòa giải chưa xây thì diễn ở chỗ người chơi đang đứng; người Westbay ghé thị trấn thứ Bảy: tại chỗ.
+Test: mọi giá trị chỗ trong mọi sổ của mọi gói đọc ra một chỗ có thật trên bản đồ của gói đó; chỗ riêng, chỗ người hòa giải
+cũng vậy.
+
+**Chunk:** TownRoute đã tới 500 kB; phòng trong nhà (`three/interiors` + `scene/palette3d`, `merge`) tách thành `town-rooms`
+(93 kB, chỉ import three.js nên không thể tạo vòng), TownRoute còn 414 kB, trang chủ không đổi (20 file, 966 kB). Thử gom luật
+hôn nhân (`core/town/romance`, `lifeStore`…) thì vòng TownRoute ↔ nhóm đó; gom cả `life.ts` thì trang chủ preload cả cảnh tỏ
+tình, gói drama, truyện (`syncMerge` đọc `life.ts`): đừng làm lại.
+
+**Số đoán:** 60 / 30 / 10 / 20, sở thích quà, ô đứng ngày thứ Bảy. **Chưa ai chơi bằng tay, nghe, hay xem chuyển động:**
+cảnh đi tới chỗ hẹn, người Westbay đi bộ ở thị trấn. Chỉ xem ảnh trên trình vẽ phần mềm ở dev server, 375 px (`scripts/town-shot.mjs`,
+tùy chọn mới `--init` để lùi đồng hồ của trang về thứ Bảy): Tess ở quảng trường thứ Bảy với nút "Gặp Tess"; Emma, hẹn giữ được
+ở bờ hồ; lỡ hẹn ở cửa quán. Chunk `town-rooms` chưa được nạp thật trên bản build (smoke mở thị trấn ở dạng danh sách).
+
+## 20. As built (2026-11-29): kỷ niệm ngày cưới, câu của con về chuyện nhà
+
+Chủ dự án: "mấy cái chưa có làm luôn đi".
+
+**Kỷ niệm ngày cưới** (`core/town/drama.ts anniversaryNow`, cảnh `core/town/anniversary.ts`, lời `data/romance/anniversary.ts`):
+ngày thật trong năm quá lâu mới tới, nên mốc là 7, 30, 100 ngày sau ngày cưới rồi mỗi năm (365, 730…; **số đoán**, chọn để
+chơi được). Lần cưới thứ hai tính từ chính lần cưới đó (`married` của cuộc hôn nhân). Như sinh nhật, phải NGHE: hai ngày
+trước, lượt trò chuyện hằng ngày là người kia nhắc ("the day after tomorrow"; lỡ hôm đó thì hôm trước nói "tomorrow"),
+người chơi ghi sổ hôm nào (Ngày mai / Ngày kia / Tuần sau, sự kiện `noted` `anniv-<n>:<ngày>`). Ghi đúng: đúng hôm đó có
+cảnh ngắn (câu hỏi sau khi nghe), ấm +12, tin +3 (`anniversary` `kept-<n>`). Ghi sai hoặc không ghi mà hôm đó có vào: ấm −10
+và trong 3 ngày sau người kia nhắc lại bằng một câu (ngày buồn), người chơi trả lời theo ý định; nghe ra và nhận lỗi thì ấm
++5 (`anniversary` `forgot-<n>`). Ngày không vào thì không tính. Không có gì khi ly thân hay đang chờ ly dị. Mỗi người bốn
+câu, không câu nào nói mốc nào, nên một bộ câu dùng cho mọi mốc; đủ 11 cư dân thị trấn và 8 người Westbay. Không sửa gói
+drama của ai (cảnh ghép lúc chạy, như cảnh nhóm M5).
+
+**Câu của con** (`drama.ts kidTopic`, cảnh `data/romance/kidTopics.ts`): con đủ tuổi đi học, trong lượt chơi hằng ngày, hỏi
+đúng điều sổ đang nói: bố mẹ đang giận nhau (có ngày giận hay lời xin lỗi đang chờ), ở riêng (ly thân), hai nhà (đã ly dị,
+hôm nay ở với người chơi), về lại với nhau (rút đơn, hòa giải được, hay cưới lại chính người đó, trong 7 ngày). Mỗi chuyện
+tối đa một lần trong 4 ngày (`talked` `<con>:<chuyện>`); không có chuyện gì thì chơi như cũ. Người chơi chọn một trong hai câu
+trả lời: một câu đáp đúng điều con hỏi (+10), một câu lạc đề (nghe sót), con đáp lại. Nhẹ nhàng, không ai bị đổ lỗi.
+Test: 300 sổ ngẫu nhiên, chuyện con hỏi luôn có thật trong sổ; sổ trống thì không hỏi gì.
+
+**Clip mới (chủ dự án tự tạo, bản nối âm):** 68. Kỷ niệm 44 = mỗi cư dân 4: Emma, Mia, Sarah, Kim, Lily, Zoe, Leo, Ben,
+Sam, Tom, Daniel (khoảng 2.500 ký tự). Con 24 = 12 câu × 2 giọng: bé trai Achird 12, bé gái Autonoe 12 (khoảng 890 ký tự).
+Người Westbay và câu của người chơi (cả câu trả lời con): giọng trình duyệt, 0 clip. Không câu nào đã có clip bị đổi lời.
+
+**Sửa kèm:** khi đang ly thân, bảng không còn giấu các con (trước đó `stepsOf` trả về sớm nên lượt chơi với con biến mất cả
+lúc ly thân).
+
+**Đã xem trong trình duyệt (dev server, admin, danh sách không 3D, 375 px tối):** lời nhắc hai ngày trước với Emma (sổ tay,
+câu chữ hiện sau khi ghi; sổ ghi đúng ngày), đúng ngày kỷ niệm bằng tiếng Anh (câu hỏi, kết quả, sổ ghi `kept-7`), câu "ở
+riêng" của con khi ly thân bằng tiếng Việt (câu hỏi, hai câu trả lời, con đáp, sổ ghi chuyện đã hỏi). Không tràn ngang.
+Không nghe được tiếng; chưa xem ngày bị quên, ba chuyện kia của con, người Westbay, điện thoại thật. Như các cảnh của con
+có sẵn, hai câu trả lời hiện kèm nghĩa tiếng Việt, nên câu hỏi của con dễ hơn một bài nghe thật.
+
+**Chưa ai đọc, nghe hay chơi:** khoảng 115 câu mới (Opus viết), tiếng Anh (Sonnet), các con số (mốc, ±ấm, 3 ngày, 4 ngày).
