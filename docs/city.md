@@ -176,6 +176,10 @@ The learner meets the city one person at a time (`needs` of a scene: the scenes 
   (`who: 'you'`); in a job, their answers by intent, shown and said in a browser voice of their character's sex
   (`PLAYER_VOICE`, `src/core/town/jobVoice.ts`). Nothing the learner says is ever a fact a question asks about. In
   overheard scenes, the radio, rides, get-togethers and outings they only listen.
+- Voices (owner, 2026-11-30, replacing "the city's people always in the browser's voice" of 2026-11-25): everybody of
+  Westbay has a Gemini voice (`src/core/town/cityVoices.ts`); a fixed line plays its clip once the owner has made it
+  (groups `city-*`, docs/audio.md "Westbay's voices"), else the browser's voice as before. A new character needs a voice
+  there, one nobody they speak with has (`cityVoices.test.ts` checks it). The learner's own lines stay the browser's.
 - Vietnamese meanings: natural, concise, how a Vietnamese person would say it, no English words except names.
 - A question must be answerable only by having understood the English; wrong options are plausible and are what a
   half-listening ear would guess. Never ask what a title or the scene line gave away.

@@ -455,9 +455,23 @@ clips (the city speaks in the browser's voice; Ben and Sam's lines fall back to 
 scooters, cars and a horse stand where the world parks them (`TownWorld.vehicles`; the town: a bike by the plaza and
 one by the school, a scooter at the station, a horse at the farm; Westbay: cars at the taxi rank and on the harbour,
 scooters on Market Street and Arts Street, a bike by the station; `data/vehicles.test.ts` keeps them on open ground,
-clear of doors, spots, seats and chats). They are borrowed, not taken (owner: "chạy xe ô tô của người khác có phải là
-cướp như gta không?"): a shared bike, a scooter for hire, a car of Rico's taxi firm, the farm's horse ("Mượn …", "Trả
-xe"). A tap on one walks there and gets on (`rideAt`, a finger's reach round its middle); within `RIDE_REACH` 2 tiles,
+clear of doors, spots, seats and chats). Each has a keeper (owner, 2026-11-29: "mấy cái xe này vẫn cho trộm thoải mái
+hả?"; `WorldVehicle.keeper`): the plaza's bike is Leo's, the school's Daniel's, the station's scooter Sam's; in
+Westbay the two cars are Rico's taxi firm's and the station's bike Pete's (left on the no. 9 years ago, he lends it
+out); the farm's horse and Westbay's two hire scooters have nobody. Three ways on (`core/town/rideTerms.ts`, pure,
+tested; `rideStore.ts` the writes; every number a guess): **borrow** for nothing, a friend's (2 hearts in the town,
+met in Westbay = one of their scenes heard); **rent** for `RIDE_RENT_XU` 5 xu a ride, never below zero (the button
+greyed with the reason; paid like a fine: town-progress `fines`, so no new key and nothing in the capped `bought`);
+**take it** ("Lấy luôn", a small button beside a rent): nothing paid; a keeper out within `KEEPER_SEES` 8 tiles shouts
+ONE line (`data/rideShouts.ts`; heard first, then a bubble with its words, decoded, and its meaning; never scored),
+and in the town that costs 10 friendship once a day per keeper and they lend it no more that day (`ride-took-<keeper>`
+in the daily set `heard`); unseen in the town nobody knows; in Westbay +3 heat seen, +1 unseen (the scanner is not
+told: its offences are red / car / thing). The town's three shouts are clips in the keeper's Gemini voice (inventory
+`rideShouts`, connected only, NOT generated yet: the browser's voice until `npm run audio:generate`); Rico's and Pete's
+the browser's. The corner button shows ONE main action ("Mượn xe của Sam" / "Thuê · 5 xu"), E does it, a tap walks
+there and does it (never "take"); the stage asks a gate before every way onto a parked vehicle (`engine3d.setRideGate`,
+set by `RideButton`; `toggleRide(true)` passes it for a take). The garage's own vehicles and the admin sandbox are
+free as before; got off, any vehicle stays where it stands ("Trả xe"). A tap on one walks there and gets on (`rideAt`, a finger's reach round its middle); within `RIDE_REACH` 2 tiles,
 E or the button (`RideButton`) puts the player on its seat (the seated
 pose at the seat's height); the keys, a held finger and a click walk drive it at its pace (`RIDES` in
 `three/scene/vehicles3d.ts`: bike 3.6, horse 4.4, scooter 4.6, car 5.6 tiles/s against 1.6 walking; `sim.setRideSpeed`).
@@ -2721,7 +2735,9 @@ nothing drawn, nothing blocking), standing about near whoever they came to see (
 look, with their own scene. The learner's children old enough to walk follow them here as in the town.
 
 **Voices** (`core/town/cityAudio.ts`). The people of the city and the voices only heard: the BROWSER's voice, always
-(`sceneAudio.ts`: never a clip, never a paid request). A town resident in a city scene: their own Gemini voice for the
+(`sceneAudio.ts`: never a clip, never a paid request). (Changed by the owner on 2026-11-30: everybody of Westbay has a
+Gemini voice now and plays its clip once made, else the browser's voice: `core/town/cityVoices.ts`, docs/audio.md
+"Westbay's voices"; the HUD has a button to choose.) A town resident in a city scene: their own Gemini voice for the
 connected line, as in their own episodes (the inventory's `cityScenes`: 103 clips, 5,484 characters to generate,
 `npm run audio:generate`; until then the browser's voice of their sex). Their careful version is read by the browser
 (no clip for it: half the clips). Honest about it on the page ("Westbay để làm gì?"): a browser voice reads word by
@@ -2861,7 +2877,8 @@ a day). The stage takes the player to the host's place and gathers whoever speak
 **Voices** (checked by `core/town/cityAudio.test.ts` for every line the city plays): a town resident is heard in their
 own Gemini voice wherever they speak in the city (episodes, talks, visits, the long stories' chapters, an outing as
 the partner) and the learner's child in a child's Gemini voice; somebody of the city, a passenger, a loudspeaker, a
-shift's caller: the browser's voice, always. Two exceptions, both the browser's voice on purpose: the city's
+shift's caller: the browser's voice, always (until 2026-11-30: since then their Gemini clip once the owner makes it,
+groups `city-*`, else the browser's voice; docs/audio.md "Westbay's voices"). Two exceptions, both the browser's voice on purpose: the city's
 get-togethers and festivals ("cảnh nghe", as the town's own: owner, "nghe cho vui … bỏ ra đi khỏi tốn token"), and
 the careful version ("Rõ từng từ") of a town resident's line in the city (half the clips). Clips to generate: the
 owner runs `npm run audio:generate`.
@@ -4316,3 +4333,52 @@ its room in 3D are the subsection the 3D side adds below.
   the room open: 95 draw calls, 0.20 M triangles. Nobody has walked to it or into it by hand, watched the guest walk in,
   or looked on a real GPU or phone; the children inside the house were seen only on the admin sheet.
 
+
+### Arranging the house: things, walls and floor (2026-11-30)
+
+Owner: "cho TỰ TRANG TRÍ: tự xếp đồ trong phòng và đổi màu tường, sàn".
+
+- **The kept value, a key of its own** (the one exception to "No key of its own" above): `town-home`
+  (`core/town/homeLook.ts`: `{ version, changedAt, wall, floor, place }`, `place` by thing id = `{ x, z, r, away? }`,
+  only the things moved). Replaced as a whole, so the newer `changedAt` wins (`core/syncMerge.ts mergeHome`, laws in
+  `syncMerge.props.test.ts`); two machines' arrangements are never mixed piece by piece. No value = the room as built
+  (`homeLayout.ts HOME_PLACES`), so a learner who had the house sees nothing change. IO `core/town/homeLookStore.ts`
+  (`useTownHome`, follows this tab, other tabs and sync).
+- **Rules, pure** (`features/town/home/homeArrange.ts`, tests `homeArrange.test.ts`): every thing is a piece with a
+  box (a quarter turn swaps its sides); a wall thing (the picture, the wedding photo) slides along its wall only. A
+  place is good when the piece is wholly inside the room, overlaps nothing (the rug lies under things), keeps off the
+  door's zone and, on a wall, off the windows, and the room still has a way (a 0.1 grid, a body of 0.16) from the door
+  to every mark of a thing used and to the learner's spot. `arrange(owned, married, kids, look)` puts the kept places
+  first, then every other thing at its first place if free, else the nearest free one (rings of half steps, any turn),
+  else in the store (`away`): a thing bought later, a child's bed, the wedding photo. The marks of `HOME_USE` move and
+  turn with their thing (`uses`), the people's spots (learner, spouse, guest, children) go to the nearest free floor
+  the door reaches (`people`). The test walks 25 random series of moves (only good ones kept, as the panel does) and
+  finds every mark and spot on free, reached floor and nothing overlapping.
+- **Walls and floors** (`data/townHome.ts HOME_WALLS` six, `HOME_FLOORS` four: light wood, dark wood, tiles, carpet):
+  the first of each is the house's own; each other one 30 xu (`FINISH_COST`), bought once as a store item of the town
+  (`bought`, through `homeItem`, so `economy.townItem` and `buyHomeItem` take them as they take the furniture), then
+  chosen in the panel at no cost.
+- **The panel** (`features/town/home/HomeDecor.tsx`, from the house's panel: "Sắp xếp đồ", "Tường và sàn"):
+  pick a thing from the list, from a small 2D plan of the room (SVG: door, windows, every thing; tap a thing to pick
+  it, tap the floor to move the picked one there) or by clicking it in the 3D room (`pickInHome`: the things' middles
+  projected by the room camera, the nearest within 80 px); then four arrows (half a step, 0.25), "Xoay", "Đặt ở đây"
+  (the screen's one primary button, off while the place is not good, with one line saying why), "Cất vào kho",
+  "Thôi"; keys arrows / R / Enter / Esc. A thing in the store has "Lấy ra" (its first place, else the nearest free
+  one); "Về mặc định" forgets every place and keeps the wall and the floor. The plan is also the way to arrange
+  without the 3D town.
+- **3D** (`interiors/recipes/myhome.ts`): each thing is built at its first place and moved as a whole (its blocks,
+  seats with their heading, lamps, halos, steam); the room's shell takes the wall's colours (paper, wainscot,
+  stripes) and the floor's kind (planks, tiles, carpet). The picked thing stands where it would go with a plate under
+  it (a band on the wall for a wall thing): green, or a faint red where it cannot go. The room is rebuilt per
+  arrangement (cached by key) and swapped in place without a dip (`RoomStage.swapRoom`, `engine3d.refreshHome`), the
+  people put back at the new anchors. Admin sheet `?myhome`: "Đã xếp lại" (sage walls, tiles, bed turned along the
+  left wall, sofa at the back, plant away) and "Đang dời: chỗ không hợp lệ".
+  `homeArrange.ts` is built into the `town-rooms` chunk (`vite.config.ts`): the room reads it, and in the TownRoute
+  chunk it made the two import each other (caught by `npm run smoke`).
+- **Simplified:** the thing in a bad place is not tinted red, only the plate under it; the 3D click picks by the
+  things' middles (a wall thing is easier from the list or the plan); no drag in 3D (the plan takes a tap); the
+  furniture is not walked round by the people in the room (they are put on their spots).
+- **Seen in pictures only** (software renderer, `.assets-try/previews/home-arrange-*.png`, `home-finish-375-en.png`):
+  the admin cells; the room in the town at 1400 × 900 with the table picked over the sofa (red plate, the reason, the
+  plan); the panel at 375 px in Vietnamese and the walls in English (no horizontal scroll). Not tried by hand: a real
+  mouse or touch on the plan and in the room, the keys in the town, a phone.

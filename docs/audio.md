@@ -70,6 +70,66 @@ changes the keys of every line that character says: the old files drop out of th
 and new clips are made. The generator stops before any request when an inventory voice is not a Gemini prebuilt
 voice.
 
+## Westbay's voices: optional groups (since 2026-11-30)
+
+The owner, 2026-11-30: "làm bộ khung đi, sau này tao bổ sung clips sau, không có clips thì dùng giọng trình duyệt, có
+thì dùng giọng gemini, ở thành phố có icon setting cho dùng giọng trình duyệt hoặc giọng gemini luôn". Until then the
+city's people always spoke in the browser's voice (owner, 2026-11-25); that rule is gone.
+
+- **Voices**: `src/core/town/cityVoices.ts`. `CITY_VOICES` gives every person of Westbay and every voice only heard
+  there (Bay FM, the tannoy, Kemp, Lyle, Mrs Penrose, the callers…) a Gemini voice and a short note on how they
+  sound (`accent`, e.g. "quick, chatty, cheerful voice of a taxi driver in his thirties"; Gianna "with a light Italian
+  accent"). The town has 14 of the 30 voices, so the city reuses them where nobody meets: `cityVoices.test.ts` checks
+  on the real content that two people who speak in the same scene, job or drama scene never share a voice, nor a
+  Westbay person with a town resident they speak with, nor any two the learner can date at once (the group scene).
+  People nobody knows (a dispatch caller, a shift's customer, a taxi fare) get one of a pool by their id
+  (`anonVoice`), their manner in the note (hurried, mumbling, a bad line). A forged line (Act III `JobLine.as`, the
+  pirate station's fakes, `sam-fake` / `tom-fake`) is clipped in the voice of the one it pretends to be: the giveaway
+  is in the words.
+- **Lines**: `src/core/town/westbayLines.ts` lists every FIXED line they say, with the exact connected text the player
+  sends, in six groups (inventory sources): `city-scenes` (talks, episodes, visits, long stories, outings, festivals,
+  overheard talks, rides), `city-jobs` (job lines, the job caller's fixed phone lines), `city-dispatch` (callers of
+  phone two, the drivers' fixed radio lines), `city-shifts` (shift requests, taxi fares), `city-romance` (courtship
+  and married life with a Westbay partner, Westbay people in any drama, the registry, the group scene, the
+  anniversary), `city-radio` (Bay FM's written segments, the call-in show, the pirate station 91.5). Never: what the
+  game makes from its state (bulletins, traffic, scanner, asset reports, a `{time}` / `{place}` / number filled in),
+  the learner's own lines, the careful "Rõ từng từ" version.
+- **Optional**: `OPTIONAL_CLIP_SOURCES` / `isOptionalClip` (`audioInventory.ts`). An ordinary
+  `npm run audio:generate` neither makes them nor counts them as missing; `--source <group>[,<group>]` (or `--with`)
+  adds those groups, `--source all` every one. `--dry-run` prints, for each group, the clips still to make,
+  characters, minutes of sound, the time at 10 a minute, and the voices. A clip already made stays in the manifest
+  whether or not its group is asked for.
+- **Playing**: one decision, `westbaySpeakVoice(clip, text, fallback)`: the Gemini voice when the manifest has that
+  clip and the learner wants the clips; else the browser voice the line always had (`scene-<who>`, so each person
+  keeps their browser voice). Always `browserOnly`: a Westbay line without its clip is never sent to the paid AI
+  voice. A clip can be neither quieter nor cut in pieces, so these stay the browser's: a talk overheard from a distance
+  in a job (`volume` below 1), a broken radio line said in pieces, an overheard talk muffled by rain, a Bay FM filler
+  broken by a storm. A clip carries rate (the speech level's speed) and plays one line at a time (a job's threads are
+  heard one at a time anyway). A dispatch caller's or radio caller's manner is in the clip's note instead of a loudness.
+- **Setting**: the HUD's one "Cài đặt" button (gear; `features/town/TownSettingsButton.tsx`, owner 2026-11-30: "nhét
+  chung mấy cái nào là setting cho gọn cũng đc, ví dụ âm thanh"; it replaced the sound button in the town and in
+  Westbay and also holds the game's sound and, in the town, the residents' greetings). In Westbay: "Giọng
+  Gemini (câu nào có clip)" (default) / "Giọng trình duyệt", per browser (`townUi.cityVoice`, device-local), with how
+  many of the city's lines have a clip ("0 / 6.500 câu có clip"; made = the manifest's `src`, total =
+  `westbayLineCount`). Cài đặt's voiceEngine 'browser' wins over both.
+- **The town's "cảnh nghe"** (benches, the café's radio) keep their rule: the town residents in the browser's voice;
+  only the Westbay voices of Bay FM there follow the rule above.
+- **"Trong game: nghe 1 lần là đúng"** counts each fact in the row of the voice that really spoke it
+  (`noteHeardVoice` from `SpeakOptions.onVoice`).
+
+To make one group, in cmd (the key is the owner's; `KEY_CUA_MAY` is a placeholder):
+
+```
+set GEMINI_API_KEY=KEY_CUA_MAY
+npm run audio:generate -- --dry-run --source city-dispatch
+npm run audio:generate -- --source city-dispatch
+```
+
+On a free key (10 TTS requests a day): `npm run audio:generate -- --mode sequential --limit 10 --source city-jobs`
+once a day. Counts on 2026-11-30 (dry run): city-scenes 2,210 clips / 125,498 characters (~162 min); city-jobs
+1,729 / 97,399 (~125 min); city-dispatch 159 / 6,845 (~9 min); city-shifts 224 / 17,608 (~22 min); city-romance
+1,955 / 89,095 (~117 min); city-radio 226 / 12,664 (~17 min); 6,503 clips in all.
+
 ## Inventory (`src/core/audioInventory.ts`)
 
 `buildAudioInventory()` lists every clip the built-in content can request: `{ key, text, mode, style, source, ref,
@@ -136,6 +196,7 @@ shipped clips are therefore requested exactly like the app's live AI voice.
 | `--mode batch\|sequential` | batch | Batch API (half price, no per-minute limit), or one request at a time |
 | `--limit N` | all | only the first N missing clips (main, careful and plain first, then annotations, steps, segments, chunks) |
 | `--only a,b` | all | clip sources: dictation, checkup, lesson, chunk, shadowing, decoder, home, guide, pairs, words, settings, town |
+| `--source a,b` / `--with a,b` | none | also Westbay's optional groups: city-scenes, city-jobs, city-dispatch, city-shifts, city-romance, city-radio, or `all` |
 | `--part a,b` | all | main, careful, plain, annotation, step, segment, chunk |
 | `--rpm N` | 10 | sequential request starts per minute (the paid key allows about 10 TTS requests per minute) |
 | `--concurrency N` | 2 | sequential requests in flight |
