@@ -9,7 +9,7 @@
 // in the world as it is then (engine/sim.ts spotFits): nothing stored is trusted.
 
 import { useEffect, useRef, type RefObject } from 'react';
-import { KEYS, loadJSON, saveJSON } from '../../core/storage';
+import { KEYS, loadJSON, removeKey, saveJSON } from '../../core/storage';
 import type { TownStageHandle } from './engine/stage';
 
 export type SpotMap = 'town' | 'city';
@@ -130,4 +130,25 @@ export function useSpotSaver(stage: RefObject<TownStageHandle | null>, map: Spot
  */
 export function cityAddress(params: Readonly<Record<string, string>>): Record<string, string> | null {
   return params.at !== 'city' && opensCity(params) ? { ...params, at: 'city' } : null;
+}
+
+/**
+ * Whether this learner may be in Westbay at all: bus no. 9 runs once the town's bus station is built (the bus stop's
+ * thing, data/townWorld.ts BUS_THING); the admin sandbox always may. A learner who may not is never put in Westbay by an
+ * address (#/town?at=city: the back button, an old tab, the admin page's link after the mode was turned off) or by a
+ * remembered spot there (owner, 2026-11-29: "tao tắt chế độ admin rồi sao vẫn ở thành phố vậy?": one visit by address
+ * wrote the real `town-spot` as Westbay, and every bare #/town after it opened Westbay again).
+ */
+export function mayBeInCity(stationBuilt: boolean, admin: boolean): boolean {
+  return admin || stationBuilt;
+}
+
+/** Westbay asked for (by the address, or by a spot remembered there) by somebody who may not be there. */
+export function cityRefused(params: Readonly<Record<string, string>>, may: boolean): boolean {
+  return !may && (params.at === 'city' || opensCity(params));
+}
+
+/** A remembered spot in Westbay is forgotten (the next bare #/town opens the town). */
+export function forgetCitySpot(): void {
+  if (readTownSpot()?.map === 'city') removeKey(KEYS.townSpot);
 }
