@@ -141,7 +141,7 @@ không đọc được nguyên trang; chỗ nào wiki tự mâu thuẫn hay khô
 | Đền Ký ức (lều phù thủy) 30.000g xóa ký ức người cũ, coi như chưa từng cưới, cưới lại được ([Dark Shrine of Memory](https://stardewvalleywiki.com/Dark_Shrine_of_Memory)) | Tái hôn được | **Bỏ việc xóa ký ức.** Luật của hệ Thân thiết là "facts không bao giờ quên". Muốn quay lại thì phải hàn gắn bằng cảnh nghe (§6). Thế lại hay hơn: người cũ nhớ, và lời họ nói khác |
 | Đền Ích kỷ: một Prismatic Shard biến con thành chim bồ câu, vĩnh viễn ([Dark Shrine of Selfishness](https://stardewvalleywiki.com/Dark_Shrine_of_Selfishness)) | Không | **Bỏ.** Lạc giọng app (đời thường, ấm áp). Con cái sau ly dị là chuyện chia ngày ở với ai (§6) |
 | Con: cần 10 tim, phòng trẻ, vợ/chồng hỏi; sinh sau 14 ngày; sơ sinh 14 ngày, đứng trong nôi 14 ngày, bò 28 ngày, rồi mãi là trẻ con ([Children](https://stardewvalleywiki.com/Children)) | Đã có (nhanh hơn: 7 / 21 ngày) | Giữ nhịp hiện tại. Số con tối đa của Stardew không kiểm được qua tìm kiếm |
-| Vợ/chồng có phòng riêng trong nhà ([Marriage](https://stardewvalleywiki.com/Marriage)) | Chưa | Chưa có nhà riêng (docs/town.md §15 "Not built"). Ngoài phạm vi; nêu ở câu hỏi |
+| Vợ/chồng có phòng riêng trong nhà ([Marriage](https://stardewvalleywiki.com/Marriage)) | Có (2026-11-29) | Nhà riêng (docs/town.md §36): vợ/chồng về nhà buổi tối, con ở trong phòng. Ngoài phạm vi; nêu ở câu hỏi |
 
 Game khác, ngắn:
 
@@ -433,7 +433,7 @@ hẳn. Mười sáu người còn lại vào đợt sau, cùng khuôn.
 
 ### Sống ở đâu, cưới ở đâu
 
-- **Chưa có nhà riêng** (docs/town.md §15). Đề xuất "hôn nhân hai nơi": vợ/chồng người Westbay vẫn ở chỗ của họ ở Westbay;
+- **Nhà riêng có từ 2026-11-29** (docs/town.md §36); trước đó chưa có (docs/town.md §15). Đề xuất "hôn nhân hai nơi": vợ/chồng người Westbay vẫn ở chỗ của họ ở Westbay;
   người chơi ở thị trấn như bây giờ. Mỗi ngày: gặp ở Westbay thì nói chuyện trực tiếp; ở thị trấn thì một **cuộc gọi** (hệ
   điện thoại đã có ở Westbay: cuộc gọi, tin nhắn thoại; cần đưa nút điện thoại xuống thị trấn). Nghe qua điện thoại khó hơn
   một bậc, đúng kiểu nghe của app. Thứ Bảy vợ/chồng xuống thị trấn bằng xe số 9 (họ thành "khách" của thị trấn, như cư dân
@@ -656,7 +656,7 @@ chơi trước khi viết hàng nghìn câu. Clip là nút thắt thời gian (�
 7. **Con sau ly dị**: bản nháp chia ngày theo thứ trong tuần; không làm "biến con thành chim".
 8. **Bỏ bê**: bản nháp chỉ tính ngày có vào game mà lờ vợ/chồng; ngày nghỉ học không bị phạt (khác Stardew).
 9. **Hẹn hò nhiều người trước cưới** như Stardew (có ngày bị chất vấn): làm không? Bản nháp: có, ở M5.
-10. **Nhà riêng** (Stardew có phòng của vợ/chồng): chưa có trong game. Bản nháp: ngoài phạm vi kế hoạch này; người Westbay ở chỗ
+10. **Nhà riêng** (Stardew có phòng của vợ/chồng): có từ 2026-11-29, docs/town.md §36. Bản nháp: ngoài phạm vi kế hoạch này; người Westbay ở chỗ
     của họ, gặp nhau hoặc gọi điện; chỗ ẩn có thể làm "nhà" nếu chủ dự án muốn.
 11. **Max có thoại không** (người cũ của Zoe, khuôn cho người cũ): bản nháp không, vẫn được kể bằng lời dẫn.
 12. **M0 dùng ai**: bản nháp Emma (người chơi nam), khoảng 30 clip. Nếu không muốn chờ clip: làm M0 với một người Westbay (Tess),

@@ -2390,7 +2390,7 @@ contract is in `core/town/romanceTypes.ts`; tests are in `core/town/romance.test
   with the spouse brought beside you.
 - Daniel's second date moved from a library the town does not have to the classroom's bookshelf.
 
-Not built yet: a home of your own (the spouse still lives at their place); the children have no name tags.
+A home of your own since 2026-11-29 (§36 "Nhà riêng": the spouse is home in the game's evening, the children in the room); the children have no name tags.
 
 Not checked:
 
@@ -4214,3 +4214,92 @@ fetched), or a modern casual outfit pack of the same base characters if one exis
 umbrellas in Westbay); on the software renderer the VRoid files load so slowly that the pictures of the child and Hal
 were taken after dressing them by calling `wearQuat` directly (the same function); nobody has watched one move on a
 real screen, on a phone, sitting on a bench, waving or fishing.
+
+## 36. Nhà riêng: the learner's own house in the town (2026-11-29)
+
+Owner: "làm nhà riêng cho người chơi luôn đi". The rules, the store and the panel (this section); the lot, the house and
+its room in 3D are the subsection the 3D side adds below.
+
+- **Where, what it costs.** A lot on the residential lane a few steps past Mia's (`data/townHomeSite.ts HOME_SITE`), a
+  FOR SALE board on it until bought; clicking the lot, the board or the house (`thing:myhome`) or "Nhà của bạn" in the
+  HUD menu opens the panel (activity `home`, `features/town/home/HomePanel.tsx`). The house is 600 xu; eleven things for
+  it 40–200 xu each (`data/townHome.ts HOME_ITEMS`: bed, dining table, sofa, wardrobe, radio, tape player; rug, plant,
+  lamp, bookshelf, picture). Every price is a guess. The wedding photo (while married) and a small bed per child come
+  by themselves.
+- **No key of its own.** The house and its things are store items of the town (`core/town/economy.ts townItem` kind
+  `'home'`, town-progress `bought`), so they are on every machine and merged as `bought` always was. The day's guest is
+  `home-guest-<place id>` in the day's set `heard`. Rules `core/town/home.ts` (pure), IO `core/town/homeStore.ts`,
+  tests `core/town/home.test.ts`.
+- **What the things do: all things the town already has, no clip added.** Bed: "Ngủ tới tối / tới sáng" (the hideout's,
+  now `hideout/useGameSleep.ts`, shared). Wardrobe: the town's Tủ đồ. Radio: Bay FM (`scenes/ListenPanel` with the
+  café radio's focus, so its turn and daily allowance are the café radio's). Tape player: "Nghe lại băng" for the
+  town's `talk:` cards (episodes, married life), the hideout's tape generalised (`hideout/tape.ts` resolves story and
+  drama lines too; `hideoutStore.talkTape(now, keep)`; one line `hideout/TapeItem.tsx` for both), heard first, words
+  after, nothing scored. Sofa or table: "Mời khách", one resident a day from 3 hearts (never the spouse), who walks into
+  the room (the episodes' visitor mechanism) and tells one of their street talks there (docs/town.md §14): paid as that
+  day's street meeting (the same +10 once a day, never twice); the learner stays in the house after. Table: married
+  life's daily talk and the children's play in the house (`romance/LovePanel` inside the panel: nothing staged
+  elsewhere). The learner stands by the thing used (`stage.standInRoom`, marks `three/interiors/recipes/homeLayout.ts
+  HOME_USE`).
+- **The family at home** (`core/town/home.ts atHome`): a spouse of the town in the room in the game's evening and night
+  (18:00–7:00, a guess), at work by day as before; a Westbay spouse on the evening of their Saturday down (docs/marriage-
+  plan.md §19); nobody while living apart or after a divorce; the children unless it is the other parent's day. The
+  wedding anniversary is kept at home when there is one (`RomanceFacts.homeOwned`: the stage takes the two into the
+  house). Without a house everything is as before; the house locks nothing.
+- **Found:** "Nhà bán" / "Nhà của bạn" on the big map; the first time the learner has 600 xu, one toast says so (once a
+  browser, `townUi.homeHint`). Admin: a fresh sandbox owns the house and every thing.
+- **Economy** (`core/town/economyModel.ts HOME_SINK`): modelled as the last thing bought, so every earlier property holds;
+  the house is 6.6 days of the 20-minute learner's earnings, the house and everything in it 17. A learner who buys it as
+  soon as the town has what it needs gets the hideout later (31 days after the town's needs instead of 7–16, measured).
+- **Not done / not seen:** the minimap shows no mark; nobody has played it by hand; the guest walking in, the family in
+  the room and the sleep's dip were seen only in pictures on the software renderer, or not at all (see the report of
+  the day).
+
+### The lot, the house and the room in 3D (2026-11-29)
+
+- **The lot** (`data/townHomeSite.ts`, the contract with the rules): 2 × 2 tiles at (30, 46), at the foot of the
+  residential lane where the path to the meadow leaves it, about five tiles from Mia's; the door on the +x face at
+  (32, 46), the learner's spot on the path at (33, 46). A first choice beside the boarding house was moved: from the
+  town's camera a copse in front of it hid the house. `data/townHomeSite.test.ts`: on grass nothing else uses (no
+  place, prop, tree, decoration, project, street furniture, door, resident's spot, life spot, walk point, district
+  arrival), the door walkable on the +x face, a walk from the plaza reaching the door with the lot for sale and with the
+  house, and no body fitting inside the lot.
+- **Outside: two "projects"**, the same road as Westbay's hideout (`engine/extraDecor.ts EXTRA_DECOR`, `engine/sim.ts
+  PROJECT_HALF`, `three/scene/props3d.ts registerProjects`): `myhome-sale` = grass behind a low white picket fence,
+  pegs and an orange string where the house will stand, wildflowers, a red FOR SALE board on two posts by the path;
+  `myhome-home` = a cottage unlike the thirteen: butter walls in a dark timber frame, a brick-red gable with a dormer,
+  a chimney, a shallow porch on two posts over a green glass door with a lamp, shuttered windows (lit at night like
+  every window), a blue mailbox and pots by the front. Model `features/town/home/home3d.ts`, registered by an import in
+  `scene/engine3d.ts`. Both solid as drawn: one box 1.72 × 1.72 inside the lot (`HOME_HALF`), the porch kept shallow
+  so the door's tile stays free; `three/scene/colliders.test.ts` builds them (it imports the model) and finds the drawn
+  footprint within the collider's tolerance. Clicked as `thing:myhome` (`data/townWorld.ts WORLD_THINGS`: stood at the
+  door tile, its box the lot), which the page opens as activity `home`.
+- **The room** `myhome` (an own room like the hideout: `interiors/rooms.ts OWN_ROOMS`; not `home`, Grace's room id):
+  `buildInterior('myhome', { owned, married, kids })`, a place's standard room (5.4 × 4.2, 1.7 high) with warm
+  wallpaper over a wainscot, plank floor, two windows with pink curtains, the green front door on the back wall's right,
+  a ceiling lamp and a clock: an empty house still looks like a room. Each thing bought stands where
+  `recipes/homeLayout.ts HOME_PLACES` says (pure numbers): the double bed in the back-left corner (a red blanket once
+  married), wardrobe, bookshelf, radio on a cabinet, tape player with a rack of cassettes on another, all along the back
+  wall; the sofa facing the camera with the floor lamp at its end and the rug before it; the dining table with four
+  chairs on the right; a plant; a landscape on the left wall. Without buying: the wedding photo (gold frame, the two in
+  white and dark under flowers) while married, and a small bed with side rails for each child, up to three, along the
+  left wall. `interiors/homeRoom.test.ts`: every HOME_ITEMS id has a place, only the things owned are built, three beds
+  at most, nothing overlaps, finite geometry in under 20 meshes, everybody and every use mark clear of the furniture,
+  both talk shots show the learner and the spouse whole.
+- **Who stands where** (the room's anchors, so `enterOwnRoom` places them as in any room): the learner on the rug
+  (guest), the spouse across from them (host), a guest by the table (visitor, who can walk in later through the
+  episodes' `visitorIn`), the children before their beds (the three extras, `more`). `more` must always be given
+  (`[]` without children), or the room fills its extras with passers-by. Marks by each thing used: `HOME_USE` (by the
+  bed, the wardrobe, the radio, the tape player standing; the sofa's middle seat and a chair at the table sitting).
+- **Engine, small additions**: `enterOwnRoom(…, cast.home)` (stage.ts, engine3d.ts: the room is kept per furnishing, so
+  a new thing, a child or the wedding rebuilds it), `TownStageHandle.standInRoom(who, anchor)` → `RoomStage.placeAt`
+  (somebody in the room put at another anchor at once, turned, seated on a seat).
+- **Admin sheet** `#/duyet-k7q2m9x4?myhome` (`features/admin/HomePreview.tsx`, dev only): the lot for sale by day, the
+  house by day and at night, the room empty, fully furnished, and furnished with a wife and two children (code-built
+  bodies), the whole room from its open corner.
+- **Seen in pictures only** (software renderer, `.assets-try/previews/home-*.png`): the admin sheet; the lot for sale
+  and the house in the town by day and at night, 1600 × 900, and the house at 390 × 844; the room entered in the town
+  with Emma as the spouse, by day and at night, and the learner put by the radio (`standInRoom`). Measured there with
+  the room open: 95 draw calls, 0.20 M triangles. Nobody has walked to it or into it by hand, watched the guest walk in,
+  or looked on a real GPU or phone; the children inside the house were seen only on the admin sheet.
+
