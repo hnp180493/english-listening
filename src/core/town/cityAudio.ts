@@ -33,6 +33,8 @@ export function cityLineText(line: Pick<SceneLine, 'text' | 'say'>, level: numbe
 /** Who plays the roles of an outing (cityTypes OUTING_ROLES): the partner's place id, the child's sex. */
 export interface OutingCast {
   partner?: string;
+  /** The partner's sex: a Westbay partner (docs/marriage-plan.md §7) has no Gemini voice, a browser voice of this sex. */
+  partnerSex?: 'male' | 'female';
   kid?: 'boy' | 'girl';
   /** The learner's character's sex (their own lines, sceneTypes YOU). */
   you?: 'male' | 'female';
@@ -57,7 +59,8 @@ export function cityLinePlayback(line: Pick<SceneLine, 'who' | 'text' | 'say'>, 
     const v = outingVoice(line.who, cast);
     if (v && !careful) return { text: cityLineText(line, level), options: { mode: 'connected', voice: v } };
     const p = sceneLinePlayback(line, level, careful);
-    return { text: p.text, options: { ...p.options, voice: v ? { voice: `scene-${line.who}`, gender: v.gender } : null, browserOnly: true } };
+    const sex = v?.gender ?? (line.who === 'partner' ? cast.partnerSex : undefined);
+    return { text: p.text, options: { ...p.options, voice: sex ? { voice: `scene-${line.who}`, gender: sex } : null, browserOnly: true } };
   }
   const voice = cityCastVoice(line.who);
   if (!voice || careful) return sceneLinePlayback(line, level, careful);

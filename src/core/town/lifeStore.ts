@@ -4,11 +4,14 @@
 
 import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
-import { addFriendPoints, friendHearts, giftInHand } from './friendship';
-import { emptyTownLife, mergeTownLife, parseTownLife, withChoice, withKid, withProfile, withStep, withTalked, type Kid, type PlayerProfile, type TownLife } from './life';
+import { addFriendPoints, friendHearts, giftInHand, setHeartCap } from './friendship';
+import { emptyTownLife, mergeTownLife, parseTownLife, relationsOf, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type Kid, type LifeEvent, type PlayerProfile, type TownLife } from './life';
+import { considerTalkId, heartCap } from './drama';
+import { dramaPackOf } from '../../data/romance/drama';
+import { suitorOf } from '../../data/romance';
 import { addGiftCount, townDay } from './progress';
-import { BOUQUET, RING, romanceSteps, STEP_POINTS, type RomanceStep } from './romance';
-import { commitTown, loadTownProgress, townDevice, type TownCelebration } from './store';
+import { BOUQUET, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
+import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownCelebration } from './store';
 import { isBuilt } from './economy';
 
 let session: TownLife | null = null;
@@ -97,10 +100,13 @@ export function saveProfile(p: Omit<PlayerProfile, 'at'>, now: number = Date.now
   return next === before ? false : writeLife(next);
 }
 
-/** What the learner can do next with this resident now (./romance romanceSteps, with the hearts and gifts in hand). */
-export function townRomanceSteps(placeId: string, now: number = Date.now()): RomanceStep[] {
+/**
+ * What the learner can do next with this resident (or Westbay person) now, on the map `where` (./romance romanceSteps,
+ * with the hearts and gifts in hand).
+ */
+export function townRomanceSteps(placeId: string, now: number = Date.now(), where: RomanceWhere = 'town'): RomanceStep[] {
   const progress = loadTownProgress();
-  return romanceSteps(loadTownLife(), placeId, { hearts: friendHearts(progress, placeId), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), built: (id) => isBuilt(progress, id) }, now);
+  return romanceSteps(loadTownLife(), placeId, { hearts: friendHearts(progress, placeId, now), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), built: (id) => isBuilt(progress, id), where }, now);
 }
 
 export interface RomanceDone {
@@ -118,7 +124,7 @@ export interface RomanceDone {
  * Refused (ok false) when the step is not ready any more (another tab did it, a new day).
  */
 export function finishRomanceStep(step: RomanceStep, choice: { id: string; points: number } | null, baby?: { name: string; gender: Kid['gender'] }, now: number = Date.now()): RomanceDone {
-  const fresh = townRomanceSteps(step.placeId, now).find((s) => s.kind === step.kind && s.kidId === step.kidId);
+  const fresh = townRomanceSteps(step.placeId, now, step.where).find((s) => s.kind === step.kind && s.kidId === step.kidId);
   if (!fresh?.ready) return { ok: false, points: 0, celebrations: [] };
   let life = loadTownLife();
   const device = townDevice();
@@ -130,7 +136,7 @@ export function finishRomanceStep(step: RomanceStep, choice: { id: string; point
   if (step.kind === 'daily') life = withTalked(life, day, 'spouse');
   if (step.kind === 'kid' && step.kidId) life = withTalked(life, day, step.kidId);
   if (step.kind === 'baby') {
-    const made = baby ? withKid(life, baby.name, baby.gender, now) : null;
+    const made = baby ? withKid(life, baby.name, baby.gender, now, relationsOf(life, now).current?.id) : null;
     if (!made) return { ok: false, points: 0, celebrations: [] };
     life = made.life;
     kidId = made.id;
@@ -146,4 +152,139 @@ export function finishRomanceStep(step: RomanceStep, choice: { id: string; point
   const saved = writeLife(life);
   const t = commitTown(w.progress, now);
   return { ok: saved && t.saved, points: w.points, celebrations: t.celebrations, kidId };
+}
+
+// ───────────────────────── married life (docs/marriage-plan.md) ─────────────────────────
+
+// an ex's hearts are capped for a while (./drama heartCap), counted from the book whenever points are read
+setHeartCap((placeId, at) => heartCap(loadTownLife(), placeId, at));
+
+/** The learner opened the town or Westbay today: a day seen is a day neglect can count (a day away never is). */
+export function markSeenToday(now: number = Date.now()): void {
+  const before = loadTownLife();
+  const next = withSeen(before, townDay(now));
+  if (next !== before) writeLife(next);
+}
+
+/** What a drama scene came to (features/town/romance/DramaFlow): no check missed, the checks missed, what was noted. */
+export interface DramaResult {
+  ok: boolean;
+  hits: string[];
+  /** Per notebook key: the value noted and whether it was the right one. */
+  notes: Record<string, { value: string; right: boolean }>;
+}
+
+/**
+ * A married-life step played through (docs/marriage-plan.md §8): its events into the book, the day's talk marked, and
+ * friendship points when it was heard right. Refused (ok false) when the step is not ready any more.
+ */
+export function finishDrama(step: RomanceStep, result: DramaResult, now: number = Date.now()): RomanceDone {
+  const fresh = townRomanceSteps(step.placeId, now, step.where).find((s) => s.kind === step.kind && s.cause === step.cause);
+  if (!fresh?.ready) return { ok: false, points: 0, celebrations: [] };
+  const who = step.placeId;
+  let life = loadTownLife();
+  const day = townDay(now);
+  const add = (e: Omit<LifeEvent, 'who' | 'at'> & { at?: number }) => {
+    life = withEvent(life, { ...e, who, at: e.at ?? now });
+  };
+  const u = relationsOf(life, now).current;
+  switch (step.kind) {
+    case 'promise': {
+      const n = result.notes.place;
+      add({ kind: 'promise', o: n?.value, ok: !!n?.right });
+      life = withTalked(life, day, 'spouse');
+      break;
+    }
+    case 'tell': {
+      const n = result.notes.birthday;
+      if (n) add({ kind: 'noted', o: `birthday:${n.value}` });
+      life = withTalked(life, day, 'spouse');
+      break;
+    }
+    case 'cool':
+      life = withTalked(life, day, 'spouse');
+      break;
+    case 'meet':
+      if (step.meetOk) add({ kind: 'kept' });
+      else {
+        add({ kind: 'missed' });
+        add({ kind: 'quarrel', at: now + 1, o: 'missed', ok: result.ok });
+      }
+      break;
+    case 'quarrel':
+      if (step.cause === 'missed') add({ kind: 'missed' });
+      add({ kind: 'quarrel', at: now + 1, o: step.cause, ok: result.ok });
+      break;
+    case 'cold':
+      add({ kind: 'cold', o: step.cause, ok: result.ok });
+      break;
+    case 'apology':
+      add({ kind: 'apology', o: step.cause, ok: result.ok });
+      break;
+    case 'birthday':
+      add({ kind: 'birthday', ok: true });
+      break;
+    case 'separation':
+      add({ kind: 'separated' });
+      break;
+    case 'mediation':
+      add({ kind: 'mediation', ok: result.ok, other: dramaPackOf(who)?.mediator });
+      break;
+    case 'consider':
+      if (u) life = withTalked(life, day, considerTalkId(u));
+      if (result.ok) add({ kind: 'withdrawn' });
+      break;
+    case 'parting':
+      if (u) life = withTalked(life, day, considerTalkId(u));
+      add({ kind: 'parted' });
+      break;
+    case 'reconcile':
+      add({ kind: 'reconcile', ok: result.ok });
+      if (result.ok) life = withStep(life, who, 'dating', now + 1);
+      break;
+    case 'break-up':
+      add({ kind: 'broke-up', o: 'you' });
+      break;
+    default:
+      return { ok: false, points: 0, celebrations: [] };
+  }
+  const points = result.ok || (step.kind === 'meet' && step.meetOk) ? STEP_POINTS[step.kind] : 0;
+  const saved = writeLife(life);
+  if (points <= 0) return { ok: saved, points: 0, celebrations: [] };
+  const w = addFriendPoints(loadTownProgress(), who, points, townDevice());
+  const t = commitTown(w.progress, now);
+  return { ok: saved && t.saved, points: w.points, celebrations: t.celebrations };
+}
+
+/**
+ * Something that can make the partner jealous happened (docs/marriage-plan.md §5): a gift to, or a trip to Westbay
+ * with, somebody they could be jealous of (another who can be courted by this character). Recorded in the book; the
+ * jealousy itself is a scene the partner brings up (./drama marriedNow).
+ */
+export function noteJealousy(other: string, how: 'gift' | 'outing', now: number = Date.now()): boolean {
+  const life = loadTownLife();
+  const u = relationsOf(life, now).current;
+  if (!u || !life.profile || u.who === other || (u.stage !== 'married' && u.stage !== 'dating' && u.stage !== 'engaged')) return false;
+  if (suitorOf(other)?.courtedBy !== life.profile.gender) return false;
+  return writeLife(withEvent(life, { kind: 'jealous', who: u.who, other, o: how, at: now }));
+}
+
+/** The registry office's fee id for the learner's n-th filing (economy townItem 'divorce-<n>'). */
+function divorceFeeId(life: TownLife): string {
+  const n = Object.values(life.events).filter((e) => e.kind === 'filed' && e.o === 'you').length + 1;
+  return `divorce-${Math.min(9999, n)}`;
+}
+
+export type FileDivorce = { ok: true } | { ok: false; reason: 'none' | 'filed' | 'poor'; missing?: number };
+
+/** The learner files for a divorce at Westbay's registry office (docs/marriage-plan.md §6): the fee, then the book. */
+export function fileDivorce(now: number = Date.now()): FileDivorce {
+  const life = loadTownLife();
+  const u = relationsOf(life, now).current;
+  if (!u || (u.stage !== 'married' && u.stage !== 'separated')) return { ok: false, reason: 'none' };
+  if (u.filed) return { ok: false, reason: 'filed' };
+  const bought = buyTownItem(divorceFeeId(life));
+  if (!bought.ok && bought.reason !== 'owned') return { ok: false, reason: 'poor', missing: bought.missing };
+  writeLife(withEvent(loadTownLife(), { kind: 'filed', who: u.who, at: now, o: 'you' }));
+  return { ok: true };
 }

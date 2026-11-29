@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { friendHearts, pickGreeting, type Greeting } from '../../../core/town/friendship';
 import { loadTownProgress } from '../../../core/town/store';
+import { lifeGreetingNow } from '../../../core/town/gossipStore';
 import type { PlaceId } from '../../../data/townWorld';
 import type { Near } from '../engine/stage';
 import { getTownUi, setTownUi } from '../townUi';
@@ -59,7 +60,9 @@ export function useGreeting(near: Near, enabled: boolean, onGreet?: (placeId: Pl
       const ui = getTownUi();
       if (!mayGreet(ui, nearId, now)) return;
       const progress = loadTownProgress();
-      const line = pickGreeting(
+      // a word about the learner's own life first (the wedding week, a separation, a divorce: core/town/gossip.ts)
+      const life = lifeGreetingNow(nearId, (g) => ui.said[g] ?? 0, now);
+      const line: Greeting | null = life ? { id: life.id, who: 'them', text: life.text, vi: life.vi, tier: 0 } : pickGreeting(
         nearId,
         friendHearts(progress, nearId),
         { now, learnedAt: (f) => progress.facts[f] ?? 0, plays: (g) => ui.said[g] ?? 0 },
@@ -67,7 +70,7 @@ export function useGreeting(near: Near, enabled: boolean, onGreet?: (placeId: Pl
         Math.floor(now / 1000),
       );
       if (!line) return;
-      setTownUi({ hi: { ...ui.hi, [nearId]: { id: line.id, at: now } }, said: line.if ? { ...ui.said, [line.id]: (ui.said[line.id] ?? 0) + 1 } : ui.said });
+      setTownUi({ hi: { ...ui.hi, [nearId]: { id: line.id, at: now } }, said: line.if || life ? { ...ui.said, [line.id]: (ui.said[line.id] ?? 0) + 1 } : ui.said });
       setHeld(false);
       setEnded(0);
       setGreeting({ placeId: nearId, line });

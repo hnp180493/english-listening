@@ -751,6 +751,7 @@ const page: Record<string, string> = {
   'Dò sang đài lậu 91.5': 'Tune to the pirate station, 91.5',
   'Chín mốt phẩy năm chỉ có tiếng rè.': 'Ninety-one point five is only hiss.',
   'Chưa tìm được đường tới {}. Thử đi lại gần rồi trao.': 'No way to reach {0} from here. Walk closer, then hand it over.',
+  'Bà Penrose': 'Mrs Penrose',
 };
 
 export default page;

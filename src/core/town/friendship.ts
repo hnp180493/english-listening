@@ -22,6 +22,7 @@
 // Hearts are a game score: how much the learner has listened to someone, never a measurement of hearing.
 
 import { TOWN_PLACES, townPlace } from '../../data/town';
+import { CITY_TASTES } from '../../data/city/romance/tastes';
 import { TOWN_GIFTS, townGift, type TownGift } from '../../data/townGifts';
 import { RESIDENT_ARCS, residentArc } from '../../data/stories';
 import { storiesOfPlace } from '../../data/townStories';
@@ -48,6 +49,14 @@ import { tl } from '../../i18n';
 export const FRIEND_MAX_POINTS = 1000;
 export const HEART_POINTS = 100;
 export const MAX_HEARTS = FRIEND_MAX_POINTS / HEART_POINTS;
+
+/**
+ * Somebody friendship can be had with: a town resident, or one of Westbay's people who can be courted (docs/marriage-
+ * plan.md §7: their hearts grow from what is heard in Westbay, core/town/cityCourt, and from gifts given there).
+ */
+export function befriendable(placeId: string): boolean {
+  return !!townPlace(placeId) || Object.hasOwn(CITY_TASTES, placeId);
+}
 
 export const FRIEND_POINTS = {
   finish: 60,
@@ -96,10 +105,24 @@ export function choicePoints(progress: TownProgress, placeId: string): number {
   return sum;
 }
 
-/** Friendship points with the resident of `placeId`, 0..FRIEND_MAX_POINTS. */
-export function friendPoints(progress: TownProgress, placeId: string): number {
+/**
+ * A cap on someone's hearts that married life counts (an ex's hearts for a while after a divorce: ./drama heartCap),
+ * registered by ./lifeStore so this module stays free of town-life. Null: no cap. Never stored: counted when read.
+ */
+let heartCapOf: ((placeId: string, at: number) => number | null) | null = null;
+export function setHeartCap(fn: ((placeId: string, at: number) => number | null) | null): void {
+  heartCapOf = fn;
+}
+
+/**
+ * Friendship points with the resident of `placeId`, 0..FRIEND_MAX_POINTS (capped for an ex for a while, as of `at`:
+ * the time the caller works things out for, so the cap and the steps read one clock).
+ */
+export function friendPoints(progress: TownProgress, placeId: string, at: number = Date.now()): number {
   const raw = episodePoints(progress, placeId) + choicePoints(progress, placeId) + friendSide(progress, placeId, 'up') - friendSide(progress, placeId, 'down');
-  return Math.max(0, Math.min(FRIEND_MAX_POINTS, raw));
+  const cap = heartCapOf?.(placeId, at) ?? null;
+  const top = cap === null ? FRIEND_MAX_POINTS : Math.min(FRIEND_MAX_POINTS, cap * HEART_POINTS + HEART_POINTS - 1);
+  return Math.max(0, Math.min(top, raw));
 }
 
 /** Full hearts for `points` (0..10). */
@@ -107,8 +130,8 @@ export function heartsOf(points: number): number {
   return Math.max(0, Math.min(MAX_HEARTS, Math.floor((Number.isFinite(points) ? points : 0) / HEART_POINTS)));
 }
 
-export function friendHearts(progress: TownProgress, placeId: string): number {
-  return heartsOf(friendPoints(progress, placeId));
+export function friendHearts(progress: TownProgress, placeId: string, at?: number): number {
+  return heartsOf(friendPoints(progress, placeId, at));
 }
 
 /** What a resident calls the learner at a number of hearts (a game title, not a measurement). */
@@ -166,7 +189,7 @@ export interface FriendWrite {
  */
 export function addFriendPoints(progress: TownProgress, placeId: string, delta: number, device: string): FriendWrite {
   const d = Number.isFinite(delta) ? Math.round(delta) : 0;
-  if (d === 0 || !townPlace(placeId) || !isDeviceId(device)) return { progress, points: 0 };
+  if (d === 0 || !befriendable(placeId) || !isDeviceId(device)) return { progress, points: 0 };
   const cur = friendPoints(progress, placeId);
   if (d > 0) {
     const n = Math.min(d, FRIEND_MAX_POINTS - cur);
@@ -324,7 +347,7 @@ export function giftsInHand(progress: TownProgress): GiftHeld[] {
 }
 
 /** What the resident of `placeId` thinks of a gift (anything their arc does not list: 'neutral'). */
-export function tasteOf(placeId: string, giftId: string, arc: ResidentArc | undefined = residentArc(placeId)): GiftTaste {
+export function tasteOf(placeId: string, giftId: string, arc: Pick<ResidentArc, 'taste'> | undefined = residentArc(placeId) ?? (Object.hasOwn(CITY_TASTES, placeId) ? { taste: CITY_TASTES[placeId] } : undefined)): GiftTaste {
   if (!arc) return 'neutral';
   if (arc.taste.loves.includes(giftId)) return 'loves';
   if (arc.taste.likes.includes(giftId)) return 'likes';
@@ -353,12 +376,12 @@ export type GiveResult =
 
 /** Give `giftId` to the resident of `placeId`: one less in hand, their reaction, the points; once per resident a day. */
 export function giveGift(progress: TownProgress, placeId: string, giftId: string, now: number, device: string): GiveResult {
-  if (!townPlace(placeId) || !townGift(giftId) || townGift(giftId)?.romance) return { ok: false, reason: 'unknown' };
+  if (!befriendable(placeId) || !townGift(giftId) || townGift(giftId)?.romance) return { ok: false, reason: 'unknown' };
   if (!isDeviceId(device)) return { ok: false, reason: 'device' };
   if (giftInHand(progress, giftId) <= 0) return { ok: false, reason: 'none' };
   if (giftedToday(progress, placeId, now)) return { ok: false, reason: 'today' };
   const arc = residentArc(placeId);
-  const taste = tasteOf(placeId, giftId, arc);
+  const taste = tasteOf(placeId, giftId);
   const day = townDay(now);
   const given = updateDaily(addGiftCount(progress, 'given', giftId, device), day, device, (c) => ({ ...c, gifted: [...(c.gifted ?? []), placeId] }), false);
   const w = addFriendPoints(given, placeId, GIFT_POINTS[taste], device);

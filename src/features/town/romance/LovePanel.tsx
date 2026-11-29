@@ -1,32 +1,43 @@
-// "Hẹn hò & gia đình" (docs/town.md §15): who this character can court and how close each one is, the next step with
-// the partner (and what it waits for), then married life: the day's exchange with the spouse, each child's, a baby.
-// A step plays as a text scene (./StoryChat) right here; finishing it records it and pays its friendship points.
+// "Hẹn hò & gia đình" (docs/town.md §15, docs/marriage-plan.md): who this character can court and how close each one is,
+// the next step with the partner (and what it waits for), then married life: the day's exchange with the spouse, what
+// married life brings up (a meeting, a quarrel, a cold day, an apology, jealousy, a separation, a filing's three days),
+// each child's, a baby. Courtship steps play as a text scene (./StoryChat); married life's as a drama scene
+// (./DramaFlow). Finishing one records it (core/town/lifeStore) and pays its friendship points.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Heart } from 'lucide-react';
+import { ArrowLeft, BusFront, Heart, Phone } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { daysOld, kidAge, kidsOf, partnerOf, type Kid } from '../../../core/town/life';
-import { finishRomanceStep, townRomanceSteps, useTownLife } from '../../../core/town/lifeStore';
-import { romanceStatus, type RomanceStep } from '../../../core/town/romance';
+import { custodyToday } from '../../../core/town/drama';
+import { finishDrama, finishRomanceStep, townRomanceSteps, useTownLife } from '../../../core/town/lifeStore';
+import { BOUQUET, CONFESS_HEARTS, marriedLife, PROPOSE_HEARTS, RING, romanceStatus, type RomanceStep, type RomanceWhere } from '../../../core/town/romance';
 import type { ChatOption } from '../../../core/town/romanceTypes';
-import { useTownOverview, useTownProgress } from '../../../core/town/store';
+import { useTownProgress } from '../../../core/town/store';
+import { friendHearts, giftInHand } from '../../../core/town/friendship';
+import { isBuilt } from '../../../core/town/economy';
+import { cityPerson } from '../../../core/town/cityPeople';
+import { navigate } from '../../../core/nav';
 import { suitorsFor } from '../../../data/romance';
+import { dramaPackOf, DIVORCE_FEE } from '../../../data/romance/drama';
 import { townPlace } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
 import { Hearts, Portrait, type PortraitMood } from '../art';
 import { playSfx } from '../sfx';
 import type { ActivityPanelProps } from '../activities/types';
 import StoryChat from './StoryChat';
+import DramaFlow from './DramaFlow';
 import './romance.css';
-import { asIs, tl } from '../../../i18n';
+import { asIs, tl, tr } from '../../../i18n';
 
 const AGE_LABEL = { baby: 'Em bé', toddler: 'Mới biết đi', child: 'Đi học' } as const;
 
 /** Their face as a scene begins: shy at a confession, taken by surprise at a proposal, moved at the wedding. */
 function openingMood(kind: RomanceStep['kind']): PortraitMood {
-  if (kind === 'confess') return 'love';
+  if (kind === 'confess' || kind === 'reconcile') return 'love';
   if (kind === 'proposal') return 'surprised';
   if (kind === 'wedding') return 'moved';
+  if (kind === 'quarrel' || kind === 'cold' || kind === 'separation') return 'pout';
+  if (kind === 'consider' || kind === 'parting' || kind === 'mediation' || kind === 'apology') return 'worried';
   return 'happy';
 }
 
@@ -37,9 +48,56 @@ function pickedMood(kind: RomanceStep['kind'], points: number): PortraitMood {
   return kind === 'confess' || kind === 'proposal' || kind === 'wedding' ? 'moved' : 'love';
 }
 
-export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onSceneEnd }: ActivityPanelProps) {
+/** What the note says when a step is done (the day's talk, a meeting kept, a quarrel made up…). */
+function doneLabel(kind: RomanceStep['kind'], who: string, ok: boolean, baby: string): string {
+  switch (kind) {
+    case 'confess':
+      return tl`${who} đã nhận lời!`;
+    case 'date':
+      return 'Một buổi hẹn thật vui';
+    case 'proposal':
+      return tl`${who} đã đồng ý!`;
+    case 'wedding':
+      return 'Chúc mừng đám cưới!';
+    case 'daily':
+    case 'promise':
+    case 'tell':
+    case 'cool':
+      return tl`Thêm một ngày bên ${who}`;
+    case 'kid':
+      return 'Một lúc vui với con';
+    case 'baby':
+      return tl`Chào mừng bé ${asIs(baby)}!`;
+    case 'meet':
+      return ok ? 'Đúng hẹn' : tl`${who} đã đợi ở chỗ khác`;
+    case 'quarrel':
+      return ok ? tl`Đã làm lành với ${who}` : tl`${who} vẫn còn giận`;
+    case 'cold':
+      return ok ? tl`Đã hiểu vì sao ${who} giận` : tl`${who} vẫn chưa nói hết`;
+    case 'apology':
+      return ok ? tl`${who} đã nhận lời xin lỗi` : tl`${who} nhận lời xin lỗi, nhưng chưa trọn`;
+    case 'birthday':
+      return tl`Sinh nhật vui vẻ, ${who}!`;
+    case 'separation':
+      return tl`${who} sẽ ở riêng một thời gian`;
+    case 'mediation':
+      return ok ? tl`${who} về nhà rồi` : tl`${who} sẽ nộp đơn ly dị`;
+    case 'consider':
+      return ok ? 'Đã rút đơn ly dị' : 'Mọi chuyện cứ thế đi tiếp';
+    case 'parting':
+      return 'Chia tay cho tử tế';
+    case 'reconcile':
+      return ok ? tl`${who} đồng ý thử lại` : tl`${who} chưa sẵn sàng`;
+    case 'break-up':
+      return tl`Đã chia tay ${who}`;
+  }
+}
+
+/** The map the panel is open on: the town's activity, or beside somebody in Westbay (docs/marriage-plan.md §7). */
+export type LovePanelProps = ActivityPanelProps & { where?: RomanceWhere };
+
+export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onSceneEnd, where = 'town' }: LovePanelProps) {
   const life = useTownLife();
-  const overview = useTownOverview();
   // re-read the steps when hearts or gifts in hand move
   const progress = useTownProgress();
   const partner = partnerOf(life);
@@ -60,11 +118,31 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
     },
     [onSceneEnd],
   );
+  const nameOf = (id: string) => townPlace(id)?.resident ?? cityPerson(id)?.name ?? '';
+  // somebody of the other map is not on this stage: nothing to stage (a phone call from the town, a child's play)
+  const onMap = (id: string) => (where === 'city' ? !townPlace(id) : !!townPlace(id));
+  const ended = (s: RomanceStep, ok: boolean, points: number, babyName = '') => {
+    if (staged.current) {
+      onSceneEnd?.({ placeId: staged.current, celebrate: ok && (s.kind === 'confess' || s.kind === 'proposal' || s.kind === 'wedding' || s.kind === 'baby') });
+      staged.current = null;
+    }
+    const label = doneLabel(s.kind, nameOf(s.placeId), ok, babyName);
+    setNote(points > 0 ? tl`${label} Thân với ${nameOf(s.placeId)} +${points}.` : label);
+    playSfx('task', sound);
+    onReward({ label });
+  };
   const begin = (s: RomanceStep) => {
+    if (s.kind === 'break-up') {
+      // a breakup is a decision, not a scene: asked once
+      if (!window.confirm(tr('Chia tay thật à? Một tuần sau mới tỏ tình được với người khác.'))) return;
+      const r = finishDrama(s, { ok: true, hits: [], notes: {} });
+      if (r.ok) ended(s, true, 0);
+      return;
+    }
     setPlaying(s);
     setSceneMood(null);
     // a baby is named first; the scene (and the stage) after
-    if (s.kind === 'baby') return;
+    if (s.kind === 'baby' || !onMap(s.placeId)) return;
     staged.current = s.placeId;
     onScene?.({ placeId: s.placeId, spot: s.spot ?? null, wedding: s.kind === 'wedding' });
   };
@@ -79,42 +157,75 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
       </div>
     );
   }
-  const you = life.profile.name;
+  const profile = life.profile;
+  const you = profile.name;
   const kids = kidsOf(life);
   const kidName = (id?: string) => kids.find((k) => k.id === id)?.kid.name ?? '';
 
-  // a step being played
+  // a married-life scene being played
+  if (playing?.drama) {
+    const s = playing;
+    const drama = s.drama!;
+    const third = drama.third ? nameOf(drama.third) : '';
+    return (
+      <div className="town-love">
+        <div className="town-love-head is-scene">
+          <span className="town-love-face">
+            <Portrait placeId={s.placeId as PlaceId} name={nameOf(s.placeId)} size={160} frame="bust" shape="card" fluid mood={sceneMood ?? openingMood(s.kind)} />
+          </span>
+          <h3 className="town-love-title">{drama.title}</h3>
+        </div>
+        <DramaFlow
+          scene={drama}
+          partner={s.placeId}
+          them={nameOf(s.placeId)}
+          you={you}
+          third={third}
+          playerGender={profile.gender}
+          autoplay={sound}
+          onDone={(result) => {
+            setPlaying(null);
+            const r = finishDrama(s, result);
+            if (!r.ok) {
+              setNote('Chưa ghi được bước này, thử lại sau nhé.');
+              return;
+            }
+            setSceneMood(result.ok ? 'happy' : 'pout');
+            ended(s, result.ok, r.points);
+          }}
+        />
+      </div>
+    );
+  }
+
+  // a courtship step being played
   if (playing && playing.scene && (playing.kind !== 'baby' || baby)) {
     const done = (choice: ChatOption | null) => {
       const r = finishRomanceStep(playing, choice ? { id: choice.id, points: choice.points } : null, playing.kind === 'baby' ? (baby ?? undefined) : undefined);
       setPlaying(null);
       setBaby(null);
-      if (staged.current) {
-        onSceneEnd?.({ placeId: staged.current, celebrate: r.ok && (playing.kind === 'confess' || playing.kind === 'proposal' || playing.kind === 'wedding' || playing.kind === 'baby') });
-        staged.current = null;
-      }
       if (!r.ok) {
+        if (staged.current) {
+          onSceneEnd?.({ placeId: staged.current, celebrate: false });
+          staged.current = null;
+        }
         setNote('Chưa ghi được bước này, thử lại sau nhé.');
         return;
       }
-      playSfx('task', sound);
-      const who = townPlace(playing.placeId)?.resident ?? '';
-      const label = { confess: tl`${who} đã nhận lời!`, date: 'Một buổi hẹn thật vui', proposal: tl`${who} đã đồng ý!`, wedding: 'Chúc mừng đám cưới!', daily: tl`Thêm một ngày bên ${who}`, kid: 'Một lúc vui với con', baby: tl`Chào mừng bé ${asIs(baby?.name ?? '')}!` }[playing.kind];
-      setNote(r.points > 0 ? tl`${label} Thân với ${who} +${r.points}.` : label);
-      onReward({ label });
+      ended(playing, true, r.points, baby?.name ?? '');
     };
     return (
       <div className="town-love">
         <div className="town-love-head is-scene">
           <span className="town-love-face">
-            <Portrait placeId={playing.placeId as PlaceId} size={160} frame="bust" shape="card" fluid mood={sceneMood ?? openingMood(playing.kind)} />
+            <Portrait placeId={playing.placeId as PlaceId} name={nameOf(playing.placeId)} size={160} frame="bust" shape="card" fluid mood={sceneMood ?? openingMood(playing.kind)} />
           </span>
           <h3 className="town-love-title">{playing.scene.title}</h3>
         </div>
         <StoryChat
           onPick={(o) => setSceneMood(pickedMood(playing.kind, o.points))}
           scene={playing.scene}
-          them={townPlace(playing.placeId)?.resident ?? ''}
+          them={nameOf(playing.placeId)}
           you={you}
           kid={playing.kind === 'baby' ? (baby?.name ?? '') : kidName(playing.kidId)}
           cast={{ placeId: playing.placeId, kid: playing.kind === 'baby' ? baby?.gender : kids.find((k) => k.id === playing.kidId)?.kid.gender }}
@@ -131,6 +242,7 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
         onCancel={() => setPlaying(null)}
         onDone={(b) => {
           setBaby(b);
+          if (!onMap(playing.placeId)) return;
           staged.current = playing.placeId;
           onScene?.({ placeId: playing.placeId, spot: null, wedding: false });
         }}
@@ -138,14 +250,41 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
     );
   }
 
-  const view = open ? overview.places.find((p) => p.place.id === open) : undefined;
-  if (open && view) {
-    void progress;
-    const steps = townRomanceSteps(open);
+  if (open && nameOf(open)) {
+    const name = nameOf(open);
+    const hearts = friendHearts(progress, open);
+    const steps = townRomanceSteps(open, now, where);
+    // a step waiting for the other map: the way there (the no. 9 from the town's bus station once it stands)
+    const busReady = isBuilt(progress, 'station');
+    const goThere = (s: RomanceStep) =>
+      s.away === 'city' && where === 'town' ? (
+        busReady ? (
+          <button type="button" className="btn btn-sm btn-soft" onClick={() => navigate('town', { at: 'city', meet: open })}>
+            <Icon icon={BusFront} size={15} />
+            Lên Westbay
+          </button>
+        ) : (
+          <span className="town-love-need">Cần xây Bến xe trước</span>
+        )
+      ) : (s.kind === 'confess' && hearts >= CONFESS_HEARTS && giftInHand(progress, BOUQUET) === 0) || (s.kind === 'proposal' && hearts >= PROPOSE_HEARTS && giftInHand(progress, RING) === 0) ? (
+        // the bouquet / the ring: the gift shop opens where the learner is (the town's, or a sheet in Westbay)
+        onOpen ? (
+          <button type="button" className="btn btn-sm btn-soft" onClick={() => onOpen('gifts')}>
+            Tiệm quà
+          </button>
+        ) : null
+      ) : s.away === 'town' && where === 'city' ? (
+        <button type="button" className="btn btn-sm btn-soft" onClick={() => navigate('town', { from: 'city' })}>
+          <Icon icon={BusFront} size={15} />
+          Về thị trấn
+        </button>
+      ) : null;
     const status = romanceStatus(life, open);
+    const m = partner === open ? marriedLife(life, now) : null;
+    const married = !!m;
     return (
       <div className="town-love">
-        {!partner && (
+        {!partner && !(where === 'city' && focus === open) && (
           <button type="button" className="btn btn-ghost btn-sm town-journal-back" onClick={() => setOpen(null)}>
             <Icon icon={ArrowLeft} size={16} />
             Danh sách
@@ -153,12 +292,14 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
         )}
         <div className="town-love-head">
           <span className="town-love-hero">
-            <Portrait placeId={open as PlaceId} size={132} frame="bust" shape="card" fluid />
+            <Portrait placeId={open as PlaceId} name={name} size={132} frame="bust" shape="card" fluid />
           </span>
           <div>
-            <p className="town-love-name">{view.place.resident}</p>
+            <p className="town-love-name">{name}</p>
             <p className="town-love-sub">{status ?? 'Chưa hẹn hò'}</p>
-            <Hearts value={view.friend.hearts} name={view.place.resident} />
+            {!townPlace(open) && where === 'town' && <p className="town-love-sub">{tl`Ở Westbay · ${cityPerson(open)?.role ?? ''}`}</p>}
+            {m?.cool && !m.pending.filing && m.union.stage === 'married' && <p className="town-love-sub">{tl`${name} dạo này lạnh nhạt`}</p>}
+            <Hearts value={hearts} name={name} />
           </div>
         </div>
         {steps.length === 0 ? (
@@ -166,12 +307,20 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
         ) : (
           <ul className="town-love-steps">
             {steps.map((s) => (
-              <li key={s.kind + (s.kidId ?? '')} className="town-love-step">
-                <span className="town-love-step-label">{s.label}</span>
+              <li key={s.kind + (s.kidId ?? '') + (s.cause ?? '')} className="town-love-step">
+                <span className="town-love-step-label">
+                  {s.phone && <Icon icon={Phone} size={14} />}
+                  {s.label}
+                </span>
                 {s.ready ? (
                   <button type="button" className="btn btn-sm btn-soft" onClick={() => begin(s)}>
-                    Bắt đầu
+                    {s.kind === 'break-up' ? 'Chia tay' : s.phone ? 'Gọi' : 'Bắt đầu'}
                   </button>
+                ) : goThere(s) ? (
+                  <span className="town-love-away">
+                    <span className="town-love-need">{s.need}</span>
+                    {goThere(s)}
+                  </span>
                 ) : (
                   <span className="town-love-need">{s.need}</span>
                 )}
@@ -186,10 +335,19 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
                 <span className="town-love-name">{kid.name}</span>
                 <span className="town-love-sub">
                   {kid.gender === 'boy' ? 'Con trai' : 'Con gái'} · {AGE_LABEL[kidAge(kid.born, now)]} · {daysOld(kid.born, now) + 1} ngày tuổi
+                  {custodyToday(life, id, now) === 'with-ex' ? ' · hôm nay ở bên kia' : ''}
                 </span>
               </li>
             ))}
           </ul>
+        )}
+        {married && dramaPackOf(open) && (
+          <details className="how">
+            <summary>Hôn nhân ở đây thế nào?</summary>
+            <p>Mỗi ngày một câu chuyện. Nghe kỹ những gì người ấy hẹn, kể, trách: nghe nhầm thì có chuyện, nghe ra thì làm lành được. Những ngày bạn không vào thị trấn không bị tính là bỏ bê.</p>
+            <p>{tl`Muốn ly dị: tới phòng hộ tịch ở Westbay (bà Penrose, khu văn phòng), lệ phí ${DIVORCE_FEE} xu, ba ngày sau mới có hiệu lực và rút lại được.`}</p>
+            <p>Tim, độ ấm và lòng tin là điểm trò chơi, không đo khả năng nghe.</p>
+          </details>
         )}
         <p className="town-build-hint" role="status">
           {note ?? ''}
@@ -203,19 +361,22 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
     <div className="town-love">
       <p className="town-build-hint">Thân đủ 8 tim và có một bó hoa thì tỏ tình được. Hẹn hò 3 buổi, đủ 10 tim và có nhẫn thì cầu hôn.</p>
       <ul className="town-love-cards" aria-label="Người bạn có thể hẹn hò">
-        {suitors.map((s) => {
-          const p = overview.places.find((v) => v.place.id === s.placeId);
-          if (!p) return null;
-          const ready = p.friend.hearts >= 8;
+        {suitors.filter((s) => where === 'town' || !townPlace(s.placeId)).map((s) => {
+          const name = nameOf(s.placeId);
+          if (!name) return null;
+          const hearts = friendHearts(progress, s.placeId);
+          const ready = hearts >= 8;
+          const status = romanceStatus(life, s.placeId);
           return (
             <li key={s.placeId}>
               <button type="button" className={'town-love-card' + (ready ? ' is-ready' : '')} onClick={() => setOpen(s.placeId)}>
-                <Portrait placeId={s.placeId as PlaceId} size={180} frame="bust" shape="card" fluid />
+                <Portrait placeId={s.placeId as PlaceId} name={name} size={180} frame="bust" shape="card" fluid />
                 <span className="town-love-card-text">
-                  <span className="town-love-name">{p.place.resident}</span>
+                  <span className="town-love-name">{name}</span>
+                  {!townPlace(s.placeId) && where === 'town' && <span className="town-love-sub">Ở Westbay</span>}
                   <span className="town-love-sub">
                     <Icon icon={Heart} size={14} />
-                    {ready ? 'Đủ tim để tỏ tình' : tl`${p.friend.hearts}/8 tim`}
+                    {status ?? (ready ? 'Đủ tim để tỏ tình' : tl`${hearts}/8 tim`)}
                   </span>
                 </span>
               </button>

@@ -1,21 +1,28 @@
-// "Hẹn hò, cưới, con" and the learner's own character (docs/town.md §15): what is stored under KEYS.townLife (synced,
-// merged by core/syncMerge mergeTownLife) and the pure rules on it. Friendship points stay in town-progress
-// (./friendship): a date or a warm answer adds to them there; hearts open the steps here.
+// "Hẹn hò, cưới, con" and the learner's own character (docs/town.md §15), and since version 2 married life, quarrels,
+// separation, divorce and remarriage (docs/marriage-plan.md): what is stored under KEYS.townLife (synced, merged by
+// core/syncMerge mergeTownLife) and the pure rules on it. Friendship points stay in town-progress (./friendship): a date
+// or a warm answer adds to them there; hearts open the steps here.
 //
-// Stored (version 1):
+// Stored (version 2):
 // - profile: the learner's character (gender, name, skin, hair style and colour), replaced as a whole with its own
 //   change time `at` (the newer one wins, never "the machine that wrote last").
-// - court: per resident, when each step happened: dating (the confession said yes), date1..3, engaged, married. Times
-//   only appear and merge by min (the first time it happened anywhere). The partner is the one whose `dating` is the
-//   earliest (two machines that each started courting someone before a sync: the first one stays).
-// - kids: per child id (`kid-<born>`): name, boy / girl, born; edits carry their own `at` (the newer wins).
+// - court (version 1, still written for older builds): per resident, the FIRST time each step happened: dating (the
+//   confession said yes), date1..3, engaged, married. Times only appear and merge by min.
+// - events (version 2): the book of married life, only ever added to, never edited or removed (docs/marriage-plan.md
+//   §10). An event's id is made of its own content (`<kind>-<who>-<at>`), so two machines that wrote the same thing hold
+//   the same id, and the merge is a union. Every step of the court is an event too; a version 1 value is read by turning
+//   its court into events with the same ids, so nothing a learner had is lost. Everything else (who the partner is, the
+//   stage, a separation, a divorce and when it is final, exes) is COUNTED from the book (`relationsOf`), never stored.
+// - kids: per child id (`kid-<born>`): name, boy / girl, born, the union they were born in; edits carry their own `at`.
 // - choices: per scene, the option first chosen and when (the earlier wins), so a choice pays its points once.
-// - talked: day → scene ids talked through that day (a spouse's or a child's daily scene pays once a day); union,
-//   only the last TALKED_DAYS days kept.
+// - talked: day → scene ids talked through that day (a spouse's or a child's daily scene pays once a day); union, only
+//   the last TALKED_DAYS days kept.
+// - seen: the local days the learner opened the town or Westbay (the last TALKED_DAYS): a day NOT seen is never counted
+//   as neglect (docs/marriage-plan.md §3.3: nobody is punished for a day off).
 
 import type { PlayerGender } from './romanceTypes';
 
-export const LIFE_VERSION = 1;
+export const LIFE_VERSION = 2;
 
 /** Hair styles the creator offers (three/chars HairSpec styles that suit the player). */
 export const PLAYER_HAIR = ['short', 'spiky', 'curly', 'bob', 'ponytail', 'long', 'bun', 'pigtails', 'bald'] as const;
@@ -40,29 +47,77 @@ export type CourtStep = 'dating' | 'date1' | 'date2' | 'date3' | 'engaged' | 'ma
 export const COURT_STEPS: readonly CourtStep[] = ['dating', 'date1', 'date2', 'date3', 'engaged', 'married'];
 export type Courtship = Partial<Record<CourtStep, number>>;
 
+/**
+ * What can happen in married life (docs/marriage-plan.md §5). The court steps are events too. Kinds that only add to
+ * warmth and trust (./drama) carry `ok` (heard right / made up / remembered).
+ */
+export const LIFE_EVENT_KINDS = [
+  ...COURT_STEPS,
+  'broke-up', // a courtship ended before the wedding (o: 'you' | 'them')
+  'promise', // a meeting said in a daily scene; o: what the learner noted, ok: noted right
+  'kept', // the meeting kept at the right place
+  'missed', // the meeting missed (the wrong place, or not gone to)
+  'quarrel', // a quarrel; ok: made up at once
+  'cold', // a cold day's scene; ok: the reason was heard
+  'apology', // ok: the apology said back what was wrong
+  'jealous', // something that made the partner jealous; other: who, o: 'gift' | 'outing'
+  'talked-out', // the jealousy talked through; ok: what they were jealous of was heard
+  'birthday', // ok: the birthday kept (o: the date noted, when it was heard)
+  'noted', // a date the learner noted from a daily scene (o: 'birthday:MM-DD')
+  'separated', // the partner moved out for a while
+  'mediation', // ok: the talk with a third person mended it
+  'filed', // a divorce filed; o: 'you' | 'them'
+  'withdrawn', // the filing withdrawn in the three days
+  'parted', // a kind parting in the three days (the ex stays warmer)
+  'reconcile', // an ex: the "talk again" scene; ok: what they meant was heard
+] as const;
+export type LifeEventKind = (typeof LIFE_EVENT_KINDS)[number];
+
+export interface LifeEvent {
+  kind: LifeEventKind;
+  /** The resident (place id) or the Westbay person (city people id) it is about. */
+  who: string;
+  /** When (ms). */
+  at: number;
+  /** A third person: who was given the gift, who mediated. */
+  other?: string;
+  /** A value: what was noted, who filed ('you' / 'them'), 'gift' / 'outing'. */
+  o?: string;
+  /** Heard right / made up / remembered. */
+  ok?: boolean;
+}
+
 export interface Kid {
   name: string;
   gender: 'boy' | 'girl';
   born: number;
   /** When the name or gender was last set (ms). */
   at: number;
+  /** The union they were born in (`u-<who>-<start>`); absent for children of version 1 (the first union). */
+  union?: string;
 }
 
 export interface TownLife {
   version: number;
   profile: PlayerProfile | null;
   court: Record<string, Courtship>;
+  events: Record<string, LifeEvent>;
   kids: Record<string, Kid>;
   choices: Record<string, { o: string; at: number }>;
   talked: Record<string, string[]>;
+  seen: string[];
 }
 
 export const TALKED_DAYS = 40;
-const MAX_KIDS = 3;
+/** At most this many children in all (raised from 3 with remarriage: docs/marriage-plan.md §6). */
+const MAX_KIDS = 4;
 const MAX_CHOICES = 2000;
+/** The book's size: the oldest small events go first past it (the court and the big events are kept). */
+const MAX_EVENTS = 3000;
+const SMALL_EVENTS: ReadonlySet<LifeEventKind> = new Set(['promise', 'kept', 'missed', 'cold', 'talked-out', 'noted', 'birthday', 'jealous', 'quarrel', 'apology']);
 
 export function emptyTownLife(): TownLife {
-  return { version: LIFE_VERSION, profile: null, court: {}, kids: {}, choices: {}, talked: {} };
+  return { version: LIFE_VERSION, profile: null, court: {}, events: {}, kids: {}, choices: {}, talked: {}, seen: [] };
 }
 
 // ───────────────────────── parse ─────────────────────────
@@ -71,8 +126,13 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 const time = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
 const ID = /^[a-z0-9][a-z0-9:-]{0,63}$/;
 const isId = (k: string) => ID.test(k) && k !== '__proto__';
+const VALUE = /^[a-z0-9][a-z0-9:-]{0,40}$/;
 const COLOR = /^#[0-9a-f]{6}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const KINDS: ReadonlySet<string> = new Set(LIFE_EVENT_KINDS);
+
+/** The id of an event: made of its content, so the same event written on two machines is one. */
+export const eventId = (kind: LifeEventKind, who: string, at: number): string => `${kind}-${who}-${at}`;
 
 /** A name as the creator keeps it: trimmed, inner spaces single, at most 16 characters; '' when nothing is left. */
 export function cleanName(raw: unknown): string {
@@ -109,13 +169,41 @@ function parseCourt(raw: unknown): Record<string, Courtship> {
   return out;
 }
 
+/** One event as stored, or null. Its id must be the one its content makes (a forged id is dropped). */
+export function parseEvent(id: string, raw: unknown): LifeEvent | null {
+  if (!isObj(raw)) return null;
+  const kind = typeof raw.kind === 'string' && KINDS.has(raw.kind) ? (raw.kind as LifeEventKind) : null;
+  const who = typeof raw.who === 'string' && isId(raw.who) ? raw.who : null;
+  const at = time(raw.at);
+  if (!kind || !who || !at || id !== eventId(kind, who, at)) return null;
+  const e: LifeEvent = { kind, who, at };
+  if (typeof raw.other === 'string' && isId(raw.other)) e.other = raw.other;
+  if (typeof raw.o === 'string' && VALUE.test(raw.o)) e.o = raw.o;
+  if (typeof raw.ok === 'boolean') e.ok = raw.ok;
+  return e;
+}
+
 function parseKid(raw: unknown): Kid | null {
   if (!isObj(raw)) return null;
   const name = cleanName(raw.name);
   const gender = raw.gender === 'boy' || raw.gender === 'girl' ? raw.gender : null;
   const born = time(raw.born);
   if (!name || !gender || !born) return null;
-  return { name, gender, born, at: time(raw.at) || born };
+  const kid: Kid = { name, gender, born, at: time(raw.at) || born };
+  if (typeof raw.union === 'string' && isId(raw.union)) kid.union = raw.union;
+  return kid;
+}
+
+/** The court's steps as events (a version 1 value, and every court step written since: the same ids). */
+function courtEvents(court: Record<string, Courtship>, into: Record<string, LifeEvent>): void {
+  for (const [who, c] of Object.entries(court)) {
+    for (const s of COURT_STEPS) {
+      const at = c[s];
+      if (!at) continue;
+      const id = eventId(s, who, at);
+      if (!into[id]) into[id] = { kind: s, who, at };
+    }
+  }
 }
 
 export function parseTownLife(raw: unknown): TownLife {
@@ -123,6 +211,13 @@ export function parseTownLife(raw: unknown): TownLife {
   if (!isObj(raw)) return life;
   life.profile = parseProfile(raw.profile);
   life.court = parseCourt(raw.court);
+  if (isObj(raw.events)) {
+    for (const [id, v] of Object.entries(raw.events)) {
+      const e = id.length <= 120 ? parseEvent(id, v) : null;
+      if (e) life.events[id] = e;
+    }
+  }
+  courtEvents(life.court, life.events);
   if (isObj(raw.kids)) {
     for (const [id, v] of Object.entries(raw.kids)) {
       const k = isId(id) ? parseKid(v) : null;
@@ -142,17 +237,30 @@ export function parseTownLife(raw: unknown): TownLife {
       if (ids.length > 0) life.talked[day] = ids;
     }
   }
+  if (Array.isArray(raw.seen)) life.seen = [...new Set(raw.seen.filter((d): d is string => typeof d === 'string' && DAY.test(d)))].sort();
   return trim(life);
 }
 
-/** The caps: the newest TALKED_DAYS days, MAX_CHOICES choices (by id), the MAX_KIDS first-born children. */
+const byTime = (a: LifeEvent, b: LifeEvent, ia: string, ib: string) => a.at - b.at || (ia < ib ? -1 : ia > ib ? 1 : 0);
+
+/** The caps: the newest TALKED_DAYS days, MAX_CHOICES choices (by id), the MAX_KIDS first-born, the book's size. */
 function trim(life: TownLife): TownLife {
   const days = Object.keys(life.talked).sort();
   for (const d of days.slice(0, Math.max(0, days.length - TALKED_DAYS))) delete life.talked[d];
+  if (life.seen.length > TALKED_DAYS) life.seen = life.seen.slice(life.seen.length - TALKED_DAYS);
   const choices = Object.keys(life.choices).sort();
   for (const c of choices.slice(MAX_CHOICES)) delete life.choices[c];
   const kids = Object.entries(life.kids).sort((a, b) => a[1].born - b[1].born || (a[0] < b[0] ? -1 : 1));
   for (const [id] of kids.slice(MAX_KIDS)) delete life.kids[id];
+  const ids = Object.keys(life.events);
+  if (ids.length > MAX_EVENTS) {
+    const small = ids.filter((id) => SMALL_EVENTS.has(life.events[id].kind)).sort((a, b) => byTime(life.events[a], life.events[b], a, b));
+    for (const id of small.slice(0, ids.length - MAX_EVENTS)) delete life.events[id];
+  }
+  // the book in a fixed order of ids, so two machines' copies are the same text
+  const sorted: Record<string, LifeEvent> = {};
+  for (const id of Object.keys(life.events).sort()) sorted[id] = life.events[id];
+  life.events = sorted;
   return life;
 }
 
@@ -182,6 +290,13 @@ export function mergeTownLife(x: TownLife, y: TownLife): TownLife {
     }
     out.court[id] = c;
   }
+  for (const id of new Set([...Object.keys(x.events), ...Object.keys(y.events)])) {
+    const a = x.events[id];
+    const b = y.events[id];
+    // the same id is the same event; two copies that differ in a detail: a fixed order of their text
+    out.events[id] = !a || !b ? { ...(a ?? b)! } : JSON.stringify(a) <= JSON.stringify(b) ? { ...a } : { ...b };
+  }
+  courtEvents(out.court, out.events);
   for (const id of new Set([...Object.keys(x.kids), ...Object.keys(y.kids)])) {
     const a = x.kids[id];
     const b = y.kids[id];
@@ -190,7 +305,11 @@ export function mergeTownLife(x: TownLife, y: TownLife): TownLife {
       continue;
     }
     const pick = a.at !== b.at ? (a.at > b.at ? a : b) : JSON.stringify(a) >= JSON.stringify(b) ? a : b;
-    out.kids[id] = { ...pick, born: Math.min(a.born, b.born) };
+    const union = a.union && b.union ? (a.union <= b.union ? a.union : b.union) : a.union || b.union;
+    const kid: Kid = { ...pick, born: Math.min(a.born, b.born) };
+    if (union) kid.union = union;
+    else delete kid.union;
+    out.kids[id] = kid;
   }
   for (const id of new Set([...Object.keys(x.choices), ...Object.keys(y.choices)])) {
     const a = x.choices[id];
@@ -200,34 +319,173 @@ export function mergeTownLife(x: TownLife, y: TownLife): TownLife {
   for (const day of new Set([...Object.keys(x.talked), ...Object.keys(y.talked)])) {
     out.talked[day] = [...new Set([...(x.talked[day] ?? []), ...(y.talked[day] ?? [])])].sort();
   }
+  out.seen = [...new Set([...x.seen, ...y.seen])].sort();
   return trim(out);
 }
 
-// ───────────────────────── reading ─────────────────────────
+// ───────────────────────── the book read: who is with whom (counted, never stored) ─────────────────────────
 
-/** The one being courted or married (the earliest `dating`), or null. */
-export function partnerOf(life: TownLife): string | null {
-  let best: string | null = null;
-  let at = Infinity;
-  for (const [id, c] of Object.entries(life.court)) {
-    if (c.dating && (c.dating < at || (c.dating === at && best !== null && id < best))) {
-      best = id;
-      at = c.dating;
+const DAY_MS = 86400000;
+/** Days a filing waits before the divorce is final (it can be withdrawn meanwhile). */
+export const FILING_DAYS = 3;
+/** Days a separation lasts before the partner files, when nothing mended it. */
+export const SEPARATION_DAYS = 7;
+
+/** Where a union stands. 'over': it ended (broke up before the wedding, or divorced). */
+export type UnionStage = 'dating' | 'engaged' | 'married' | 'separated' | 'over';
+
+export interface Union {
+  /** `u-<who>-<start>`. */
+  id: string;
+  who: string;
+  /** When it began (the confession said yes). */
+  start: number;
+  stage: UnionStage;
+  steps: Courtship;
+  /** The wedding (ms), once married. */
+  married?: number;
+  /** When the partner moved out (ms), while separated. */
+  separated?: number;
+  /** A filing waiting its three days. */
+  filed?: { at: number; by: 'you' | 'them' };
+  /** How it ended. */
+  ended?: { at: number; how: 'broke-up' | 'divorced'; by: 'you' | 'them'; gentle: boolean };
+  /** Every other event about the partner while it lasted (warmth, trust: ./drama), in time order. */
+  log: LifeEvent[];
+}
+
+export interface Relations {
+  /** Every union, oldest first. */
+  unions: Union[];
+  /** The one going on (not over), or null. */
+  current: Union | null;
+}
+
+const unionId = (who: string, start: number) => `u-${who}-${start}`;
+
+/** The book in time order (by time, then id: the same on every machine). */
+export function eventsInOrder(life: TownLife): LifeEvent[] {
+  return Object.entries(life.events)
+    .sort(([ia, a], [ib, b]) => byTime(a, b, ia, ib))
+    .map(([, e]) => e);
+}
+
+/**
+ * Who is with whom at `now`, counted from the book. An event that does not fit the state it falls in is skipped (two
+ * machines' books merged give the same answer everywhere). Times run on: a separation nobody mended becomes the
+ * partner's filing after SEPARATION_DAYS; a filing nobody withdrew becomes a divorce after FILING_DAYS.
+ */
+export function relationsOf(life: TownLife, now: number): Relations {
+  const unions: Union[] = [];
+  let cur: Union | null = null;
+  const end = (u: Union, at: number, how: 'broke-up' | 'divorced', by: 'you' | 'them', gentle: boolean) => {
+    u.stage = 'over';
+    u.ended = { at, how, by, gentle };
+    delete u.filed;
+    cur = null;
+  };
+  /** The clock runs on to `t`: an unmended separation is filed, a filing waits its days. */
+  const runTo = (t: number) => {
+    const u = cur;
+    if (!u) return;
+    if (u.stage === 'separated' && !u.filed && u.separated !== undefined && u.separated + SEPARATION_DAYS * DAY_MS <= t) {
+      u.filed = { at: u.separated + SEPARATION_DAYS * DAY_MS, by: 'them' };
+    }
+    if (u.filed && u.filed.at + FILING_DAYS * DAY_MS <= t) {
+      const gentle = u.log.some((e) => e.kind === 'parted' && e.at >= u.filed!.at);
+      end(u, u.filed.at + FILING_DAYS * DAY_MS, 'divorced', u.filed.by, gentle);
+    }
+  };
+  for (const e of eventsInOrder(life)) {
+    if (e.at > now) break;
+    runTo(e.at);
+    const u: Union | null = cur;
+    const mine = !!u && u.who === e.who;
+    switch (e.kind) {
+      case 'dating':
+        if (!u) {
+          const nu: Union = { id: unionId(e.who, e.at), who: e.who, start: e.at, stage: 'dating', steps: { dating: e.at }, log: [] };
+          unions.push(nu);
+          cur = nu;
+        }
+        break;
+      case 'date1':
+      case 'date2':
+      case 'date3':
+        if (u && mine && u.stage === 'dating' && !u.steps[e.kind]) u.steps[e.kind] = e.at;
+        break;
+      case 'engaged':
+        if (u && mine && u.stage === 'dating') {
+          u.stage = 'engaged';
+          u.steps.engaged = e.at;
+        }
+        break;
+      case 'married':
+        // (from the engagement; a book with a step missing, e.g. an old test's, is read leniently)
+        if (u && mine && (u.stage === 'engaged' || u.stage === 'dating')) {
+          u.stage = 'married';
+          u.steps.married = e.at;
+          u.married = e.at;
+        }
+        break;
+      case 'broke-up':
+        if (u && mine && (u.stage === 'dating' || u.stage === 'engaged')) end(u, e.at, 'broke-up', e.o === 'them' ? 'them' : 'you', false);
+        break;
+      case 'separated':
+        if (u && mine && u.stage === 'married' && !u.filed) {
+          u.stage = 'separated';
+          u.separated = e.at;
+          u.log.push(e);
+        }
+        break;
+      case 'mediation':
+        if (u && mine && u.stage === 'separated' && !u.filed) {
+          u.log.push(e);
+          if (e.ok) {
+            u.stage = 'married';
+            delete u.separated;
+          } else u.filed = { at: e.at, by: 'them' };
+        }
+        break;
+      case 'filed':
+        if (u && mine && (u.stage === 'married' || u.stage === 'separated') && !u.filed) {
+          u.filed = { at: e.at, by: e.o === 'them' ? 'them' : 'you' };
+          u.log.push(e);
+        }
+        break;
+      case 'withdrawn':
+        if (u && mine && u.filed) {
+          delete u.filed;
+          u.stage = 'married';
+          delete u.separated;
+          u.log.push(e);
+        }
+        break;
+      default:
+        if (u && mine && u.stage !== 'over') u.log.push(e);
     }
   }
-  return best;
+  runTo(now);
+  return { unions, current: cur };
+}
+
+/** The one being courted or married now (separated included), or null. */
+export function partnerOf(life: TownLife, now: number = Date.now()): string | null {
+  return relationsOf(life, now).current?.who ?? null;
 }
 
 /** Where the courtship with the partner stands. */
-export type CourtStage = 'single' | 'dating' | 'engaged' | 'married';
+export type CourtStage = 'single' | 'dating' | 'engaged' | 'married' | 'separated';
 
-export function courtStage(life: TownLife): CourtStage {
-  const p = partnerOf(life);
-  const c = p ? life.court[p] : undefined;
-  if (!c?.dating) return 'single';
-  if (c.married) return 'married';
-  if (c.engaged) return 'engaged';
-  return 'dating';
+export function courtStage(life: TownLife, now: number = Date.now()): CourtStage {
+  const u = relationsOf(life, now).current;
+  if (!u) return 'single';
+  return u.stage === 'over' ? 'single' : u.stage;
+}
+
+/** The current union's steps (the court of THIS courtship, not the first one ever), or undefined. */
+export function currentCourt(life: TownLife, now: number = Date.now()): Courtship | undefined {
+  return relationsOf(life, now).current?.steps;
 }
 
 /** Dates done with the partner (0–3). */
@@ -254,7 +512,7 @@ export const CHILD_DAYS = 21;
 
 /** Whole days since `born` (by the clock, not the calendar). */
 export function daysOld(born: number, now: number): number {
-  return Math.max(0, Math.floor((now - born) / 86400000));
+  return Math.max(0, Math.floor((now - born) / DAY_MS));
 }
 
 export function kidAge(born: number, now: number): KidAge {
@@ -271,19 +529,32 @@ export function withProfile(life: TownLife, p: Omit<PlayerProfile, 'at'>, now: n
   return profile ? { ...life, profile } : life;
 }
 
-/** `step` with `placeId` happened at `now` (kept if it had happened already). */
-export function withStep(life: TownLife, placeId: string, step: CourtStep, now: number): TownLife {
-  const c = life.court[placeId] ?? {};
-  if (c[step]) return life;
-  return { ...life, court: { ...life.court, [placeId]: { ...c, [step]: now } } };
+/** An event added to the book (kept as it was if the same event is there already). */
+export function withEvent(life: TownLife, e: LifeEvent): TownLife {
+  const id = eventId(e.kind, e.who, e.at);
+  const parsed = parseEvent(id, e);
+  if (!parsed || life.events[id]) return life;
+  return trim({ ...life, events: { ...life.events, [id]: parsed } });
 }
 
-export function withKid(life: TownLife, name: string, gender: Kid['gender'], now: number): { life: TownLife; id: string } | null {
+/**
+ * `step` with `placeId` happened at `now`: an event in the book, and the court's first time for older builds (kept
+ * if it had happened already: a second courtship of the same person is in the book only).
+ */
+export function withStep(life: TownLife, placeId: string, step: CourtStep, now: number): TownLife {
+  const c = life.court[placeId] ?? {};
+  const court = c[step] ? life.court : { ...life.court, [placeId]: { ...c, [step]: now } };
+  return withEvent({ ...life, court }, { kind: step, who: placeId, at: now });
+}
+
+export function withKid(life: TownLife, name: string, gender: Kid['gender'], now: number, union?: string): { life: TownLife; id: string } | null {
   const n = cleanName(name);
   if (!n || Object.keys(life.kids).length >= MAX_KIDS) return null;
   let id = `kid-${now}`;
   while (life.kids[id]) id += '1';
-  return { life: { ...life, kids: { ...life.kids, [id]: { name: n, gender, born: now, at: now } } }, id };
+  const kid: Kid = { name: n, gender, born: now, at: now };
+  if (union && isId(union)) kid.union = union;
+  return { life: { ...life, kids: { ...life.kids, [id]: kid } }, id };
 }
 
 export function withChoice(life: TownLife, sceneId: string, optionId: string, now: number): { life: TownLife; first: boolean } {
@@ -299,4 +570,10 @@ export function withTalked(life: TownLife, day: string, id: string): TownLife {
 
 export function talkedOn(life: TownLife, day: string, id: string): boolean {
   return (life.talked[day] ?? []).includes(id);
+}
+
+/** The learner opened the town or Westbay on `day` (a day not seen is never neglect). */
+export function withSeen(life: TownLife, day: string): TownLife {
+  if (!DAY.test(day) || life.seen.includes(day)) return life;
+  return trim({ ...life, seen: [...life.seen, day].sort() });
 }

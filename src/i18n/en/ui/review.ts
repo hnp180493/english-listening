@@ -116,6 +116,7 @@ const review: Record<string, string> = {
   'Ôn tiếp (': 'Keep reviewing (',
   'mục)': '{#|item|items})',
   '{} · Phi vụ ở Westbay: {}': '{0} · Westbay job: {1}',
+  'Bà Penrose': 'Mrs Penrose',
 };
 
 export default review;

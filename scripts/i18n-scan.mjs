@@ -204,6 +204,7 @@ export function areaOf(relPath) {
     if (seg[1] === 'streetTalks') return 'town/street-talks'
     if (seg[1] === 'cases') return 'town/cases'
     if (seg[1] === 'scenes') return 'town/scenes'
+    if (seg[1] === 'gossip') return 'town/gossip'
     if (seg[1] === 'city' || base === 'cityWorld') return 'town/city'
     if (/^town/.test(base)) return `town/data-${base.replace(/^town/, '').toLowerCase() || 'town'}`
     return `content/${base}`

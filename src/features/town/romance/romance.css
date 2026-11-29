@@ -2,6 +2,8 @@
 
 .town-love {
   display: grid;
+  /* one column the sheet's width: a long row (ten hearts) must not widen every row with it (375 px) */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .town-love-title {
@@ -17,6 +19,12 @@
 .town-love-hero {
   flex: none;
   width: 132px;
+}
+.town-love-head > div {
+  min-width: 0;
+}
+.town-love-head .town-hearts {
+  flex-wrap: wrap;
 }
 .town-love-name {
   margin: 0;
@@ -111,6 +119,17 @@
 }
 .town-love-step-label {
   font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+/* a step waiting for the other map (Westbay / the town): what it waits for, then the way there */
+.town-love-away {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 .town-love-need {
   color: var(--text-muted);
@@ -268,4 +287,18 @@
   .town-love-face {
     width: 88px;
   }
+}
+
+/* a notebook inside a drama scene (DramaFlow): one entry, its three look-alike options */
+.town-love-note {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.town-love-note legend {
+  padding: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
 }

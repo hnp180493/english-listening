@@ -51,7 +51,7 @@ import { homeSetting, streetTalkView } from './streetModel';
 import { deliveriesLeftNow, getCarrying, handDelivery, startDeliveryClock, useCarrying } from '../../core/town/deliveryStore';
 import { approachForDelivery } from './engine/deliveryWalk';
 import { deliverySeconds } from '../../core/town/delivery';
-import { townRomanceSteps, useTownLife } from '../../core/town/lifeStore';
+import { markSeenToday, townRomanceSteps, useTownLife } from '../../core/town/lifeStore';
 import { castLook, playerLookKey, profileLook, setPlayerLook, subscribePlayerLook } from './three/chars/looks';
 import { kidAge, kidsOf, partnerOf } from '../../core/town/life';
 import type { SceneSpot } from '../../data/romance/places';
@@ -339,6 +339,8 @@ export default function TownPage() {
   // the learner's own character (docs/town.md §15): the player's model, room and portrait use it. Set while rendering
   // (it only changes a module's look, idempotent): the stage, a child, applies its state before this page's effects.
   const life = useTownLife();
+  // married life (docs/marriage-plan.md §3): a day the town was opened is a day seen (a day away is never neglect)
+  useEffect(() => markSeenToday(), []);
   const profile = life.profile;
   useMemo(() => setPlayerLook(profile ? profileLook(profile) : null), [profile]);
   // the look the player wears now: the saved one, or the one being made in "Nhân vật" (it follows the choice live)

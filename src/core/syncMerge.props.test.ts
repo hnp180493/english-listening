@@ -241,6 +241,17 @@ describe('merger laws', () => {
       kids: Object.fromEntries(['kid-1', 'kid-2', 'kid-3', 'kid-4'].filter(() => maybe(0.4)).map((id) => [id, { name: pick(['Bin', 'Na']), gender: pick(['boy', 'girl']), born: pick([T0, T0 + 1, T0 + 5]), at: pick([T0, T0 + 1, T0 + 2]) }])),
       choices: Object.fromEntries(['cafe-date-1', 'park-date-2'].filter(() => maybe()).map((id) => [id, { o: pick([id + '-a', id + '-b']), at: pick([T0, T0 + 1]) }])),
       talked: Object.fromEntries(townDays.slice(ri(50), 60).filter(() => maybe(0.3)).map((d) => [d, [pick(['spouse', 'kid-1'])]])),
+      // version 2: the book (ids made of the content; a forged one is dropped), the days seen
+      events: Object.fromEntries(
+        Array.from({ length: ri(6) }, () => {
+          const kind = pick(['dating', 'married', 'filed', 'withdrawn', 'quarrel', 'separated', 'mediation', 'broke-up', 'bogus']);
+          const who = pick(['cafe', 'park', 'Bad Id']);
+          const at = pick([T0, T0 + 3, T0 + 9, T0 + 86400000 * 4]);
+          const id = maybe(0.9) ? `${kind}-${who}-${at}` : 'forged-1';
+          return [id, { kind, who, at, o: pick([undefined, 'you', 'them', 'missed']), ok: pick([undefined, true, false]) }];
+        }),
+      ),
+      seen: townDays.slice(ri(50), 60).filter(() => maybe(0.3)),
     };
   });
   // town-cases (docs/town.md §17): per case and chapter the earlier solve and the higher stars

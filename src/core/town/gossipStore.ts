@@ -1,0 +1,61 @@
+// IO of "the town knows" (./gossip.ts, docs/marriage-plan.md §5 M2): reads the stored book (KEYS.townLife, parsed by
+// ./life as ./lifeStore does, without pulling the courtship's code in) and the scenes overheard lately (town-progress's
+// daily sets `heard`), and hands the town's pages a line, a scene or a news item, or null. Nothing is written here.
+
+import { KEYS, loadJSON } from '../storage';
+import { parseTownLife, relationsOf, type TownLife } from './life';
+import { benchStory, gossipScene, hostLine, lifeGreeting, radioItem, radioStories, streetLifeLine, type LifeGreeting } from './gossip';
+import { queueRadioNews } from './radioNews';
+import type { ListenScene } from './sceneTypes';
+import { loadTownProgress } from './store';
+import { scenesHeard } from './worldStore';
+import { GOSSIP_SCENES, HOST_LINES, LIFE_GREETINGS, RADIO_LIFE, STREET_LIFE } from '../../data/gossip';
+
+function lifeNow(): TownLife {
+  return parseTownLife(loadJSON<unknown>(KEYS.townLife, null));
+}
+
+const genderOf = (life: TownLife): 'male' | 'female' => (life.profile?.gender === 'female' ? 'female' : 'male');
+const heardLately = (): Set<string> => new Set(scenesHeard(loadTownProgress()));
+
+/** The gossip a town bench plays now (the newest story of the learner's not overheard lately), or null. */
+export function benchGossip(now: number = Date.now(), recent: ReadonlySet<string> = heardLately()): ListenScene | null {
+  const life = lifeNow();
+  const s = benchStory(life, now, recent);
+  return s ? gossipScene(s, GOSSIP_SCENES, genderOf(life), relationsOf(life, now).current?.who ?? null) : null;
+}
+
+/** This week's get-together with its host's line about the learner's story first, when there is one. */
+export function withHostLine(scene: ListenScene | null, host: string, now: number = Date.now()): ListenScene | null {
+  if (!scene) return null;
+  const life = lifeNow();
+  const line = hostLine(host, life, now, HOST_LINES, genderOf(life));
+  return line ? { ...scene, lines: [line, ...scene.lines] } : scene;
+}
+
+/** The line before a street talk with a friend or relative of the learner's partner or ex, or null. */
+export function streetLifeNow(placeId: string, now: number = Date.now(), seed = 0): string | null {
+  return streetLifeLine(placeId, lifeNow(), now, STREET_LIFE, heardLately(), seed);
+}
+
+/** A life greeting is news: said at most this many times on this browser (then the usual greetings). */
+export const LIFE_GREETING_PLAYS = 2;
+
+/** The greeting a resident says about the learner's life now (`plays`: how often this browser said it), or null. */
+export function lifeGreetingNow(placeId: string, plays: (id: string) => number, now: number = Date.now()): LifeGreeting | null {
+  const g = lifeGreeting(placeId, lifeNow(), now, LIFE_GREETINGS);
+  return g && plays(g.id) < LIFE_GREETING_PLAYS ? g : null;
+}
+
+/** Stories queued for Bay FM in this session (once each: a bulletin heard through drops it, ./radioNews). */
+const queued = new Set<string>();
+
+/** Bay FM's news about the learner (public, touching Westbay, fresh): queued once a session for the next bulletin. */
+export function queueLifeNews(now: number = Date.now()): void {
+  const life = lifeNow();
+  for (const s of radioStories(life, now)) {
+    if (queued.has(s.id)) continue;
+    const item = radioItem(s, RADIO_LIFE, genderOf(life));
+    if (item && queueRadioNews(item, now)) queued.add(s.id);
+  }
+}

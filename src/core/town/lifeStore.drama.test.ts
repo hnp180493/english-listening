@@ -1,0 +1,136 @@
+// Married life played through the store, as the panel does (docs/marriage-plan.md §13): a quarrel made up at once, one
+// not made up (the cold day, then the apology), jealousy over a gift, a separation that no talk mends, the divorce, an
+// ex's heart cap, the way back and a second wedding. Fake localStorage; each test imports fresh modules.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KEYS, STORAGE_PREFIX } from '../storage';
+import { townDay } from './progress';
+
+const P = STORAGE_PREFIX;
+const DEVICE = 'd-test0001';
+const DAY = 86400000;
+const T = new Date(2026, 10, 2, 9).getTime();
+const ME = { gender: 'male' as const, name: 'Phước', skin: '#f6d3b8', hair: 'short' as const, hairColor: '#3b2a22' };
+
+let map: Map<string, string>;
+beforeEach(() => {
+  map = new Map();
+  const storage = {
+    get length() {
+      return map.size;
+    },
+    key: (i: number) => [...map.keys()][i] ?? null,
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+  };
+  map.set(P + KEYS.deviceId, JSON.stringify(DEVICE));
+  vi.stubGlobal('window', { localStorage: storage, addEventListener: () => {} });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+async function fresh() {
+  vi.resetModules();
+  const life = await import('./life');
+  const store = await import('./lifeStore');
+  return { life, store };
+}
+
+/** Married to Emma on T + 5 days, with 9 hearts (town-progress friendship points). */
+async function seed() {
+  const m = await fresh();
+  let life = m.life.withProfile(m.life.emptyTownLife(), ME, T);
+  for (const [i, s] of (['dating', 'date1', 'date2', 'date3', 'engaged', 'married'] as const).entries()) life = m.life.withStep(life, 'cafe', s, T + i * DAY);
+  map.set(P + KEYS.townLife, JSON.stringify(life));
+  const progress = await import('./progress');
+  const friendship = await import('./friendship');
+  map.set(P + KEYS.town, JSON.stringify(friendship.addFriendPoints(progress.emptyTownProgress(), 'cafe', 950, DEVICE).progress));
+  return m;
+}
+const ok = { ok: true, hits: [], notes: {} };
+const bad = { ok: false, hits: ['x'], notes: {} };
+
+describe('married life through the store', () => {
+  it('a quarrel over a gift made up at once; another not: the cold day, then the apology', async () => {
+    const { store } = await seed();
+    const d = T + 20 * DAY;
+    // a gift to Mia, who Emma could be jealous of: the jealousy is in the book, the quarrel offered
+    expect(store.noteJealousy('friend', 'gift', d)).toBe(true);
+    let q = store.townRomanceSteps('cafe', d + 1000).find((s) => s.kind === 'quarrel');
+    expect(q?.cause).toBe('gift');
+    expect(store.finishDrama(q!, ok, d + 2000).ok).toBe(true);
+    expect(store.townRomanceSteps('cafe', d + 3000).some((s) => s.kind === 'quarrel' || s.kind === 'cold')).toBe(false);
+    // a second gift, the quarrel not made up: the next day cold, then the apology
+    store.noteJealousy('friend', 'gift', d + DAY);
+    q = store.townRomanceSteps('cafe', d + DAY + 1000).find((s) => s.kind === 'quarrel');
+    store.finishDrama(q!, bad, d + DAY + 2000);
+    expect(store.townRomanceSteps('cafe', d + DAY + 3000).some((s) => s.kind === 'cold')).toBe(false);
+    const cold = store.townRomanceSteps('cafe', d + 2 * DAY).find((s) => s.kind === 'cold');
+    expect(cold?.cause).toBe('gift');
+    store.finishDrama(cold!, ok, d + 2 * DAY + 1000);
+    const apology = store.townRomanceSteps('cafe', d + 2 * DAY + 2000).find((s) => s.kind === 'apology');
+    expect(apology).toBeTruthy();
+    expect(store.finishDrama(apology!, ok, d + 2 * DAY + 3000).ok).toBe(true);
+    expect(store.townRomanceSteps('cafe', d + 2 * DAY + 4000).some((s) => s.kind === 'apology')).toBe(false);
+  });
+
+  it('a meeting noted at the wrong place leads to the quarrel; one noted right is kept', async () => {
+    const { store, life } = await seed();
+    // the birthday is told first (a daily talk with a notebook), the meeting the next day
+    const tell = store.townRomanceSteps('cafe', T + 19 * DAY).find((s) => s.kind === 'tell');
+    expect(tell).toBeTruthy();
+    store.finishDrama(tell!, { ok: true, hits: [], notes: { birthday: { value: '03-13', right: true } } }, T + 19 * DAY);
+    const d = T + 20 * DAY;
+    const promise = store.townRomanceSteps('cafe', d).find((s) => s.kind === 'promise');
+    expect(promise?.drama).toBeTruthy();
+    store.finishDrama(promise!, { ok: true, hits: [], notes: { place: { value: 'park', right: false } } }, d + 1000);
+    const meet = store.townRomanceSteps('cafe', d + DAY).find((s) => s.kind === 'meet');
+    expect(meet?.meetOk).toBe(false);
+    store.finishDrama(meet!, ok, d + DAY + 1000);
+    const u = life.relationsOf(store.loadTownLife(), d + DAY + 2000).current!;
+    expect(u.log.map((e) => e.kind)).toEqual(expect.arrayContaining(['promise', 'missed', 'quarrel']));
+  });
+
+  it('a separation no talk mends ends in the divorce they file; the ex is capped, then the way back and a second wedding', async () => {
+    const { store, life } = await seed();
+    const d = T + 20 * DAY;
+    // two quarrels not made up and low trust: the separation is asked for
+    let book = store.loadTownLife();
+    for (const k of [0, 1, 2, 3]) {
+      book = life.withEvent(book, { kind: 'missed', who: 'cafe', at: d + k * DAY });
+      book = life.withEvent(book, { kind: 'quarrel', who: 'cafe', at: d + k * DAY + 1, o: 'missed', ok: false });
+    }
+    map.set(P + KEYS.townLife, JSON.stringify(book));
+    const day = d + 4 * DAY + 3600000;
+    const sep = store.townRomanceSteps('cafe', day).find((s) => s.kind === 'separation');
+    expect(sep).toBeTruthy();
+    store.finishDrama(sep!, ok, day);
+    expect(life.courtStage(store.loadTownLife(), day + 1000)).toBe('separated');
+    const med = store.townRomanceSteps('cafe', day + 2000).find((s) => s.kind === 'mediation');
+    store.finishDrama(med!, bad, day + 3000);
+    // their filing waits three days (one scene a day, none withdrawn), then the divorce
+    for (const k of [0, 1, 2]) {
+      const c = store.townRomanceSteps('cafe', day + 4000 + k * DAY).find((s) => s.kind === 'consider' && s.ready);
+      expect(c, `day ${k + 1}`).toBeTruthy();
+      store.finishDrama(c!, bad, day + 5000 + k * DAY);
+    }
+    const after = day + 3 * DAY + 10000;
+    expect(life.partnerOf(store.loadTownLife(), after)).toBeNull();
+    // the ex's hearts are capped (9 hearts held, 3 shown) for the first month
+    const { friendHearts } = await import('./friendship');
+    const { loadTownProgress } = await import('./store');
+    vi.useFakeTimers({ now: after + DAY });
+    expect(friendHearts(loadTownProgress(), 'cafe')).toBe(3);
+    vi.setSystemTime(after + 40 * DAY);
+    expect(friendHearts(loadTownProgress(), 'cafe')).toBe(9);
+    vi.useRealTimers();
+    // the way back: "talk again" heard right, then one date, the proposal (a ring), the wedding
+    const back = after + 40 * DAY;
+    const rec = store.townRomanceSteps('cafe', back).find((s) => s.kind === 'reconcile');
+    expect(rec?.ready).toBe(true);
+    store.finishDrama(rec!, ok, back);
+    expect(life.courtStage(store.loadTownLife(), back + 1000)).toBe('dating');
+    const steps = store.townRomanceSteps('cafe', back + DAY).map((s) => s.label);
+    expect(steps[0]).toBe('Hẹn hò lần 1');
+    expect(townDay(back)).toBeTruthy();
+  });
+});

@@ -16,16 +16,18 @@ import { SUITOR as school } from './school';
 import { SUITOR as shop } from './shop';
 import { SUITOR as square } from './square';
 import { SUITOR as station } from './station';
+import { CITY_SUITORS } from '../city/romance';
 
 export const SUITORS: readonly Suitor[] = [cafe, friend, office, clinic, park, cinema, square, shop, station, board, school];
 
 export { KID_LINES };
 
+/** A town resident or (docs/marriage-plan.md §7) a Westbay person who can be courted. */
 export function suitorOf(placeId: string): Suitor | undefined {
-  return SUITORS.find((s) => s.placeId === placeId);
+  return SUITORS.find((s) => s.placeId === placeId) ?? CITY_SUITORS.find((s) => s.placeId === placeId);
 }
 
-/** Who a learner character of this gender can court. */
+/** Who a learner character of this gender can court (the town's first, then Westbay's). */
 export function suitorsFor(gender: PlayerGender): readonly Suitor[] {
-  return SUITORS.filter((s) => s.courtedBy === gender);
+  return [...SUITORS, ...CITY_SUITORS].filter((s) => s.courtedBy === gender);
 }

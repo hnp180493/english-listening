@@ -47,6 +47,7 @@ function openOwners(): Set<string> {
 export default function CityScenePanel({ scene, again, sound, onReward, onSpeaking, onClose, outing, kicker }: CityScenePanelProps) {
   const [before] = useState(openOwners);
   const partnerId = outing?.partner.id;
+  const partnerSex = outing?.partner.gender;
   const kidSex = outing?.kid ? (outing.kid.gender === 'male' ? 'boy' : 'girl') : undefined;
   // the learner's own lines (sceneTypes YOU): their character's name and sex
   const me = useTownLife().profile;
@@ -54,11 +55,11 @@ export default function CityScenePanel({ scene, again, sound, onReward, onSpeaki
   const myName = me?.name;
   const say = useCallback(
     (line: SceneLine, careful: boolean) => {
-      const cast: OutingCast = { ...(partnerId ? { partner: partnerId } : {}), ...(kidSex ? { kid: kidSex } : {}), ...(you ? { you } : {}) };
+      const cast: OutingCast = { ...(partnerId ? { partner: partnerId, ...(partnerSex ? { partnerSex } : {}) } : {}), ...(kidSex ? { kid: kidSex } : {}), ...(you ? { you } : {}) };
       const p = cityLinePlayback(line, scene.level, careful, cast);
       return speak(p.text, p.options);
     },
-    [scene.level, partnerId, kidSex, you],
+    [scene.level, partnerId, partnerSex, kidSex, you],
   );
   const partnerName = outing?.partner.name;
   const kidName = outing?.kid?.name;
@@ -85,7 +86,10 @@ export default function CityScenePanel({ scene, again, sound, onReward, onSpeaki
       if (e.xu > 0) onReward({ label: scene.kind === 'episode' ? 'Nghe hiểu một chuyện ở Westbay' : 'Nghe hiểu một cuộc trò chuyện', xu: e.xu });
       const notes: string[] = [];
       const gained = Object.entries(e.gained);
-      if (gained.length > 0) notes.push(tl`${gained.map(([id]) => speakerName(id)).join(', ')} quý bạn hơn: thân thiết +${CITY_TIE_BOND}`);
+      // the town residents in it (+CITY_TIE_BOND each), and a courtable Westbay person (core/town/cityCourt: other sums)
+      const tie = gained.filter(([, n]) => n === CITY_TIE_BOND);
+      if (tie.length > 0) notes.push(tl`${tie.map(([id]) => speakerName(id)).join(', ')} quý bạn hơn: thân thiết +${CITY_TIE_BOND}`);
+      for (const [id, n] of gained) if (n !== CITY_TIE_BOND) notes.push(tl`${speakerName(id)} quý bạn hơn: thân thiết +${n}`);
       if (!e.first && e.xu === 0) notes.push(due?.kind === 'again' ? 'Lần này chưa bắt được ý nào, nên chưa có xu.' : 'Nghe lại trước hạn thì không có xu; tai vẫn được luyện.');
       // who has something new to say because of this one
       const opened = [...openOwners()].filter((id) => !before.has(id) && id !== scene.at);

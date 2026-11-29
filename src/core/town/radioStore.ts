@@ -16,12 +16,14 @@ import { hasClue } from './jobProgress';
 import { grantClue, loadTownJobs } from './jobsStore';
 import { trafficSnapshot } from './radioTraffic';
 import { sponsorLine } from './assetsStore';
+import { queueLifeNews } from './gossipStore';
 
 let turns = 0;
 const built = new Map<string, Bulletin>();
 
 /** The bulletin Marcus would read now. */
 export function liveBulletin(now: number = Date.now(), place: 'cafe' | 'car' = 'cafe'): Bulletin {
+  queueLifeNews(now); // a wedding or a divorce of the learner's that touches Westbay (core/town/gossip.ts)
   const b = bulletinAt({
     now,
     weatherAt: (t) => weatherOf(townDay(t)),
@@ -48,6 +50,7 @@ export function liveBulletin(now: number = Date.now(), place: 'cafe' | 'car' = '
 export function radioScene(now: number, place: 'cafe' | 'car', written: () => ListenScene | null, recent: ReadonlySet<string> = new Set()): ListenScene | null {
   // in turn: a bulletin of the moment, a call of the call-in show (its ladder: core/town/radio.ts callNow), a written
   // segment; with news waiting, always the bulletin
+  queueLifeNews(now);
   const turn = pendingRadioNews(now).length > 0 ? 0 : turns % 3;
   turns += 1;
   if (turn === 1) {

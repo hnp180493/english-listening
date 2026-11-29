@@ -8,7 +8,7 @@
 // "Người quen" (who has been met, who waits). No build panel, no shop, no map: the city adds no menu.
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, Footprints, Heart, Maximize2, MessageCircle, Minimize2, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, Minimize2, Users, Volume2, VolumeX, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import PageHeader from '../../../components/PageHeader';
 import ShortcutsHelp from '../../../components/ShortcutsHelp';
@@ -20,8 +20,11 @@ import { arriveInCity, loadTownCity, useTownCity } from '../../../core/town/city
 import type { CityEvent, CityScene } from '../../../core/town/cityTypes';
 import { balance } from '../../../core/town/economy';
 import { friendHearts } from '../../../core/town/friendship';
-import { kidsOf, partnerOf } from '../../../core/town/life';
-import { useTownLife } from '../../../core/town/lifeStore';
+import { kidsOf, partnerOf, relationsOf } from '../../../core/town/life';
+import { suitorOf } from '../../../data/romance';
+import type { SceneSpot } from '../../../data/romance/places';
+import type { ActivityId } from '../activities/types';
+import { markSeenToday, noteJealousy, useTownLife } from '../../../core/town/lifeStore';
 import { useTownProgress } from '../../../core/town/store';
 import { CAST_VOICES } from '../../../core/town/voices';
 import { scenesHeard, townToday } from '../../../core/town/worldStore';
@@ -98,6 +101,11 @@ const CityEventPanel = lazy(() => import('./CityEventPanel'));
 const ShiftPanel = lazy(() => import('./ShiftPanel'));
 const TaxiPanel = lazy(() => import('./TaxiPanel'));
 const HideoutPanel = lazy(() => import('../hideout/HideoutPanel'));
+const RegistryPanel = lazy(() => import('../romance/RegistryPanel'));
+// courting and married life with somebody of Westbay (docs/marriage-plan.md §7): the town's panels, here beside them
+const LovePanel = lazy(() => import('../romance/LovePanel'));
+const GiftGive = lazy(() => import('../friends/GiftGive'));
+const GiftShopPanel = lazy(() => import('../activities/GiftShopPanel'));
 /** Rico's dispatch office in the old gatehouse (../dispatch, docs/town.md §27). */
 const DispatchOffice = lazy(() => import('../dispatch/DispatchOffice'));
 /** The learner's assets: the stall, the workshop, the Bay FM sponsorship (../assets, docs/town.md §34). */
@@ -119,6 +127,10 @@ type Sheet =
   | { kind: 'shift'; key: number; id: string }
   | { kind: 'taxi'; key: number }
   | { kind: 'dispatch'; key: number }
+  | { kind: 'registry'; key: number }
+  | { kind: 'love'; key: number; focus: string }
+  | { kind: 'gift'; key: number; id: string }
+  | { kind: 'shop'; key: number; back: string | null }
   | { kind: 'hideout'; key: number }
   | { kind: 'assets'; key: number; focus: AssetId | null }
   | { kind: 'event'; key: number; event: CityEvent };
@@ -161,6 +173,12 @@ export default function CityPage() {
   const [first] = useState(() => !loadTownCity().first);
   const [welcome, setWelcome] = useState(first);
   useEffect(() => arriveInCity(), []);
+  // married life (docs/marriage-plan.md §3–§5): a day here is a day seen; a friend asked along can make the partner jealous
+  useEffect(() => {
+    markSeenToday();
+    const w = parseHash(window.location.hash).params.with;
+    if (w) noteJealousy(w, 'outing');
+  }, []);
 
   // who of the town is up here: today's visitors, whoever a story needs, and the one the learner is with (they come
   // along). Worked out when the page opens and again when a scene heard opens a story that needs somebody new.
@@ -301,6 +319,57 @@ export default function CityPage() {
     },
     [sheet, partner],
   );
+
+  // a courtship / married-life scene with somebody of Westbay (LovePanel): the two at its spot (data/city/romance
+  // CITY_SCENE_SPOTS: a person's place, or a district's arrival point; every wedding on the seafront with the city round)
+  const onLoveScene = useCallback(
+    ({ placeId, spot, wedding }: { placeId: string; spot: SceneSpot | null; wedding: boolean }) => {
+      const st = stage.current;
+      if (!st) return;
+      const id = placeId as PlaceId;
+      const here = () => {
+        st.meet(id, () => {});
+        if (wedding) st.crowd([id]);
+      };
+      if (spot?.kind === 'place' && cityPerson(spot.id) && spot.id !== placeId) {
+        if (st.talkAt(id, { kind: 'outside', at: spot.id as PlaceId }, {}, () => (wedding ? st.crowd([id]) : undefined))) return;
+      }
+      const d = spot?.kind === 'district' ? world.districts?.find((x) => x.id === spot.id) : null;
+      const target: TravelTarget | null = d ? { kind: 'tile', x: d.arrive.x + 0.5, y: d.arrive.y + 0.5 } : spot?.kind === 'place' ? { kind: 'place', id: spot.id as PlaceId } : null;
+      if (!target || !st.travelTo(target, 'warp', here)) here();
+    },
+    [world],
+  );
+  const onLoveSceneEnd = useCallback(
+    ({ placeId, celebrate }: { placeId: string; celebrate: boolean }) => {
+      const st = stage.current;
+      if (!st) return;
+      if (celebrate) {
+        st.burst('confetti', placeId as PlaceId);
+        st.burst('confetti', 'player');
+        st.emote(placeId as PlaceId, 'heart');
+        st.emote('player', 'heart');
+        sfx('task');
+      }
+      st.endTalk();
+    },
+    [sfx],
+  );
+  // the love panel's links: the gift shop here (a bouquet, a ring), the character in the town
+  const openFromLove = useCallback((id: ActivityId) => {
+    if (id === 'gifts') setSheet((s) => ({ kind: 'shop', key: ++keys.current, back: s?.kind === 'love' ? s.focus : null }));
+    else navigate('town', { activity: id });
+  }, []);
+  // ?meet=<id> (the town's love panel, "Lên Westbay"): walk to them, then their panel
+  const meetAsked = useRef(params.meet && cityPerson(params.meet) ? params.meet : null);
+  useEffect(() => {
+    const id = meetAsked.current;
+    if (!ready || !id) return;
+    meetAsked.current = null;
+    setWelcome(false);
+    const open = () => setSheet((s) => s ?? { kind: 'love', key: ++keys.current, focus: id });
+    if (!stage.current?.walkTo(id as PlaceId, open)) open();
+  }, [ready]);
 
   const openThing = useCallback(
     (id: ActivitySpotId) => {
@@ -583,7 +652,15 @@ export default function CityPage() {
   const prompt = job.prompt ?? (job.active || job.sheet ? null : pagePrompt);
   // beside a host with the partner along: today's outing there, once a day
   const dayNumber = Number(today.day.replaceAll('-', ''));
-  const outingHere = nearId && partner && came.has(partner) && cityPerson(nearId) ? outingToday(CITY_OUTINGS, nearId, !!kid, dayNumber) : null;
+  // the partner along: a town resident who came up on the no. 9, or a partner of Westbay (they live here)
+  const partnerHere = !!partner && (came.has(partner) || (!townPlace(partner) && !!cityPerson(partner)));
+  const outingHere = nearId && partner && partnerHere && nearId !== partner && cityPerson(nearId) ? outingToday(CITY_OUTINGS, nearId, !!kid, dayNumber) : null;
+  // somebody of Westbay this character can court (or the partner, or an ex): "Hẹn hò" and "Tặng quà" beside them
+  const courtable = (() => {
+    if (!nearId || townPlace(nearId) || !cityPerson(nearId) || !life.profile) return false;
+    if (suitorOf(nearId)?.courtedBy === life.profile.gender) return true;
+    return relationsOf(life, now).unions.some((u) => u.who === nearId);
+  })();
   const nearOuting = outingHere && !outingsDone.has(outingHere.id) ? outingHere : null;
   const nearShift = nearId ? shiftAt(nearId) : null;
   const promptRun = prompt?.run;
@@ -816,6 +893,24 @@ export default function CityPage() {
                 <span className="town-prompt-gift-label">Vào ca</span>
               </button>
             )}
+            {courtable && nearId && (
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => !sheet && setSheet({ kind: 'love', key: ++keys.current, focus: nearId })} aria-label={tl`Hẹn hò với ${nameOf(nearId)}`}>
+                <Icon icon={Heart} size={18} />
+                <span className="town-prompt-gift-label">Hẹn hò</span>
+              </button>
+            )}
+            {courtable && nearId && (
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => !sheet && setSheet({ kind: 'gift', key: ++keys.current, id: nearId })} aria-label={tl`Tặng quà cho ${nameOf(nearId)}`}>
+                <Icon icon={Gift} size={18} />
+                <span className="town-prompt-gift-label">Tặng quà</span>
+              </button>
+            )}
+            {(nearId as string) === 'penrose' && (
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => !sheet && setSheet({ kind: 'registry', key: ++keys.current })} aria-label="Phòng hộ tịch">
+                <Icon icon={FileText} size={18} />
+                <span className="town-prompt-gift-label">Hộ tịch</span>
+              </button>
+            )}
             {(nearId as string) === OFFICE_AT && officeOpen && (
               <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => !sheet && setSheet({ kind: 'dispatch', key: ++keys.current })} aria-label="Văn phòng điều xe">
                 <Icon icon={PhoneCall} size={18} />
@@ -860,7 +955,7 @@ export default function CityPage() {
                 outing={
                   sceneUp.outing && partner
                     ? {
-                        partner: { id: partner, name: nameOf(partner), gender: CAST_VOICES[partner]?.gender ?? 'female' },
+                        partner: { id: partner, name: nameOf(partner), gender: CAST_VOICES[partner]?.gender ?? cityPerson(partner)?.gender ?? 'female' },
                         ...(kid && sceneUp.scene.kind === 'family' ? { kid: { name: kid.name, gender: kid.gender === 'boy' ? ('male' as const) : ('female' as const) } } : {}),
                       }
                     : undefined
@@ -899,6 +994,34 @@ export default function CityPage() {
           <CitySheet title="Tài sản" onClose={closeSheet}>
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
               <AssetsPanel key={shownSheet.key} focus={shownSheet.focus} sound={ui.sound} onReward={onReward} />
+            </Suspense>
+          </CitySheet>
+        )}
+        {shownSheet?.kind === 'love' && (
+          <CitySheet title="Hẹn hò & gia đình" onClose={closeSheet}>
+            <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
+              <LovePanel key={shownSheet.key} where="city" focus={shownSheet.focus} sound={ui.sound} onReward={onReward} onClose={closeSheet} onOpen={openFromLove} onScene={onLoveScene} onSceneEnd={onLoveSceneEnd} />
+            </Suspense>
+          </CitySheet>
+        )}
+        {shownSheet?.kind === 'gift' && (
+          <CitySheet title={tl`Tặng quà cho ${nameOf(shownSheet.id)}`} onClose={closeSheet}>
+            <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
+              <GiftGive key={shownSheet.key} placeId={shownSheet.id} onShop={() => setSheet({ kind: 'shop', key: ++keys.current, back: shownSheet.id })} onGiven={(_r, view) => stage.current?.emote(shownSheet.id as PlaceId, view.emote)} />
+            </Suspense>
+          </CitySheet>
+        )}
+        {shownSheet?.kind === 'shop' && (
+          <CitySheet title="Tiệm quà" onClose={closeSheet}>
+            <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
+              <GiftShopPanel key={shownSheet.key} sound={ui.sound} onReward={onReward} onClose={closeSheet} />
+            </Suspense>
+          </CitySheet>
+        )}
+        {shownSheet?.kind === 'registry' && (
+          <CitySheet title="Phòng hộ tịch" onClose={closeSheet}>
+            <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
+              <RegistryPanel key={shownSheet.key} sound={ui.sound} onReward={onReward} onClose={closeSheet} />
             </Suspense>
           </CitySheet>
         )}

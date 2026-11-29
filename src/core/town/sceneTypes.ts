@@ -116,6 +116,8 @@ export const SCENE_VOICES: Readonly<Record<string, SceneVoice>> = {
   // Act III (docs/gta-story-3.md): Lyle Penn, the impersonator Kemp hires (first met as "the man in the grey coat"), and
   // the forged voices of two town residents: heard as a browser voice, never their own Gemini clips
   lyle: { name: 'Người áo xám', gender: 'male' },
+  // Mrs Penrose, the registrar at Westbay's registry office (docs/marriage-plan.md §6): new, a browser voice
+  penrose: { name: 'Bà Penrose', gender: 'female' },
   'sam-fake': { name: 'Sam', gender: 'male' },
   'tom-fake': { name: 'Tom', gender: 'male' },
 };

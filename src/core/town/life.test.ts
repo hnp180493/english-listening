@@ -14,6 +14,12 @@ import {
   withProfile,
   withStep,
   withTalked,
+  relationsOf,
+  withEvent,
+  withSeen,
+  eventId,
+  FILING_DAYS,
+  SEPARATION_DAYS,
   type TownLife,
 } from './life';
 
@@ -50,7 +56,7 @@ describe('town-life: the character, courtship, children (docs/town.md §15)', ()
     expect(partnerOf(mergeTownLife(life, other))).toBe('cafe');
   });
 
-  it('children grow by days; at most three', () => {
+  it('children grow by days; at most four (remarriage can bring more)', () => {
     let life = emptyTownLife();
     const a = withKid(life, 'Bin', 'boy', T)!;
     expect(a.id).toBe(`kid-${T}`);
@@ -58,8 +64,8 @@ describe('town-life: the character, courtship, children (docs/town.md §15)', ()
     expect(kidAge(T, T + 6 * DAY)).toBe('baby');
     expect(kidAge(T, T + 7 * DAY)).toBe('toddler');
     expect(kidAge(T, T + 21 * DAY)).toBe('child');
-    life = withKid(withKid(life, 'Na', 'girl', T + 20 * DAY)!.life, 'Su', 'girl', T + 40 * DAY)!.life;
-    expect(withKid(life, 'Mi', 'girl', T + 60 * DAY)).toBeNull();
+    life = withKid(withKid(withKid(life, 'Na', 'girl', T + 20 * DAY)!.life, 'Su', 'girl', T + 40 * DAY)!.life, 'Mi', 'girl', T + 60 * DAY)!.life;
+    expect(withKid(life, 'Lu', 'girl', T + 80 * DAY)).toBeNull();
     expect(withKid(emptyTownLife(), '   ', 'girl', T)).toBeNull();
   });
 
@@ -106,5 +112,79 @@ describe('town-life merge', () => {
     expect(j(mergeTownLife(mergeTownLife(a, b), c))).toBe(j(mergeTownLife(a, mergeTownLife(b, c))));
     // the earlier courtship anywhere is the partner
     expect(partnerOf(mergeTownLife(a, c))).toBe('park');
+  });
+});
+
+describe('town-life version 2: the book of married life (docs/marriage-plan.md §10)', () => {
+  const married = (who = 'cafe', at = T) => {
+    let life = withProfile(emptyTownLife(), ME, at);
+    for (const [i, s] of (['dating', 'date1', 'date2', 'date3', 'engaged', 'married'] as const).entries()) life = withStep(life, who, s, at + i * DAY);
+    return life;
+  };
+
+  it('a version 1 value keeps its partner, stage and children, read as events with the same ids', () => {
+    const v1 = { version: 1, profile: { ...ME, at: T }, court: { cafe: { dating: T, date1: T + DAY, date2: T + 2 * DAY, date3: T + 3 * DAY, engaged: T + 4 * DAY, married: T + 5 * DAY } }, kids: { [`kid-${T + 9 * DAY}`]: { name: 'Bin', gender: 'boy', born: T + 9 * DAY, at: T + 9 * DAY } }, choices: {}, talked: {} };
+    const life = parseTownLife(v1);
+    expect(partnerOf(life, T + 20 * DAY)).toBe('cafe');
+    expect(courtStage(life, T + 20 * DAY)).toBe('married');
+    expect(life.events[eventId('married', 'cafe', T + 5 * DAY)]).toEqual({ kind: 'married', who: 'cafe', at: T + 5 * DAY });
+    expect(Object.keys(life.kids)).toHaveLength(1);
+    // reading it again changes nothing
+    expect(JSON.stringify(parseTownLife(JSON.parse(JSON.stringify(life))))).toBe(JSON.stringify(life));
+  });
+
+  it('a filing becomes a divorce after its days; the ex can be courted again later (BUG-02 fixed)', () => {
+    let life = married();
+    const filed = T + 20 * DAY;
+    life = withEvent(life, { kind: 'filed', who: 'cafe', at: filed, o: 'you' });
+    expect(courtStage(life, filed + DAY)).toBe('married');
+    expect(relationsOf(life, filed + DAY).current?.filed?.by).toBe('you');
+    const after = filed + FILING_DAYS * DAY;
+    expect(partnerOf(life, after)).toBeNull();
+    const rel = relationsOf(life, after);
+    expect(rel.unions[0].ended).toEqual({ at: after, how: 'divorced', by: 'you', gentle: false });
+    // somebody else, then the ex again: each a union of its own
+    life = withStep(life, 'park', 'dating', after + 8 * DAY);
+    expect(partnerOf(life, after + 9 * DAY)).toBe('park');
+    life = withEvent(life, { kind: 'broke-up', who: 'park', at: after + 10 * DAY, o: 'you' });
+    life = withStep(life, 'cafe', 'dating', after + 20 * DAY);
+    const again = relationsOf(life, after + 21 * DAY);
+    expect(again.current?.who).toBe('cafe');
+    expect(again.unions.map((u) => u.who)).toEqual(['cafe', 'park', 'cafe']);
+    // the court keeps the FIRST times for older builds; the book has the second courtship
+    expect(life.court.cafe.dating).toBe(T);
+  });
+
+  it('a withdrawn filing keeps the marriage; an unmended separation is filed by them after its days', () => {
+    let life = married();
+    life = withEvent(life, { kind: 'filed', who: 'cafe', at: T + 20 * DAY, o: 'you' });
+    life = withEvent(life, { kind: 'withdrawn', who: 'cafe', at: T + 21 * DAY });
+    expect(courtStage(life, T + 40 * DAY)).toBe('married');
+    life = withEvent(life, { kind: 'separated', who: 'cafe', at: T + 30 * DAY });
+    expect(courtStage(life, T + 31 * DAY)).toBe('separated');
+    const filedAt = T + (30 + SEPARATION_DAYS) * DAY;
+    expect(relationsOf(life, filedAt + 1).current?.filed).toEqual({ at: filedAt, by: 'them' });
+    expect(partnerOf(life, filedAt + FILING_DAYS * DAY)).toBeNull();
+    // a mediation that mends it, on another copy, keeps them together
+    const mended = withEvent(withEvent(married(), { kind: 'separated', who: 'cafe', at: T + 30 * DAY }), { kind: 'mediation', who: 'cafe', at: T + 32 * DAY, ok: true });
+    expect(courtStage(mended, T + 60 * DAY)).toBe('married');
+  });
+
+  it('two machines: a divorce on one, a day of talk on the other: one answer everywhere', () => {
+    const base = married();
+    const a = withEvent(base, { kind: 'filed', who: 'cafe', at: T + 20 * DAY, o: 'you' });
+    const b = withEvent(withTalked(withSeen(base, '2026-12-14'), '2026-12-14', 'spouse'), { kind: 'quarrel', who: 'cafe', at: T + 22 * DAY, o: 'missed', ok: true });
+    const ab = mergeTownLife(a, b);
+    expect(JSON.stringify(ab)).toBe(JSON.stringify(mergeTownLife(b, a)));
+    expect(partnerOf(ab, T + 30 * DAY)).toBeNull();
+    // a quarrel after the filing is kept in the book; the divorce still goes through
+    expect(relationsOf(ab, T + 30 * DAY).unions[0].ended?.how).toBe('divorced');
+  });
+
+  it('a forged event id is dropped; seen days are a capped union', () => {
+    expect(parseTownLife({ events: { 'filed-cafe-1': { kind: 'filed', who: 'cafe', at: 2 } } }).events).toEqual({});
+    let life = emptyTownLife();
+    for (let i = 1; i <= TALKED_DAYS + 3; i++) life = withSeen(life, `2026-0${1 + Math.floor((i - 1) / 28)}-${String(1 + ((i - 1) % 28)).padStart(2, '0')}`);
+    expect(life.seen).toHaveLength(TALKED_DAYS);
   });
 });

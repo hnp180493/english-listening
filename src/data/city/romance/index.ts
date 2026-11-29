@@ -1,0 +1,92 @@
+// Westbay's people who can be courted and married (docs/marriage-plan.md §7, M4): one file each (`<id>.ts`), with
+// the same `Suitor` as the town's (core/town/romanceTypes), `placeId` = their Westbay id (core/town/cityPeople), their
+// drama pack (core/town/dramaTypes, ids `drc-<id>-…`) and the daily talks on the phone. They speak in a browser voice
+// (no clips: the voice rule of docs/town.md §21), and nobody of the town speaks in their scenes (a relative who comes
+// up on the no. 9 is narrated), so nothing here enters the clip inventory. Checked by ./romance.test.ts.
+//
+// The first eight (§7 "Đợt đầu"): Rico, Jonah, Kit, Marcus (courted by a woman); Tess, Claire, Priya, Amira (by a man).
+
+import type { DramaPack } from '../../../core/town/dramaTypes';
+import type { RomanceScene, Suitor } from '../../../core/town/romanceTypes';
+
+interface PersonFile {
+  SUITOR: Suitor;
+  PACK: DramaPack;
+  /** Married: the day's talk when the learner is down in the town and rings (or is rung). */
+  PHONE: readonly RomanceScene[];
+}
+
+/** The order they are listed in. */
+const ORDER = ['rico', 'jonah', 'kit', 'marcus', 'tess', 'claire', 'priya', 'amira'];
+
+const FILES: readonly PersonFile[] = Object.entries(import.meta.glob<PersonFile>(['./*.ts', '!./index.ts', '!./tastes.ts', '!./*.test.ts'], { eager: true }))
+  .map(([path, mod]) => ({ who: path.replace(/^\.\/|\.ts$/g, ''), mod }))
+  .sort((a, b) => ORDER.indexOf(a.who) - ORDER.indexOf(b.who))
+  .map((x) => x.mod);
+
+export const CITY_SUITORS: readonly Suitor[] = FILES.map((f) => f.SUITOR);
+
+/** Their drama packs (data/romance/drama/index DRAMA_PACKS lists them after the town's). */
+export const CITY_DRAMA_PACKS: readonly DramaPack[] = FILES.map((f) => f.PACK);
+
+/** The daily talk on the phone, per person, for a day the learner is in the town (the in-person talk is `daily`). */
+export const CITY_PHONE_DAILY: Readonly<Record<string, readonly RomanceScene[]>> = Object.fromEntries(FILES.map((f) => [f.SUITOR.placeId, f.PHONE]));
+
+/** A Westbay place (a person's own place id, data/cityWorld) or one of its districts (`w-…`). */
+export type CitySceneSpot = { kind: 'place'; id: string } | { kind: 'district'; id: string };
+
+const place = (id: string): CitySceneSpot => ({ kind: 'place', id });
+const district = (id: string): CitySceneSpot => ({ kind: 'district', id });
+
+/** Every Westbay wedding is on the seafront promenade (the bay's district), Westbay's people round it. */
+export const CITY_WEDDING_SPOT: CitySceneSpot = district('w-bay');
+
+/** Where each confession, date and proposal happens in Westbay (the stage takes the two there, like data/romance/places). */
+export const CITY_SCENE_SPOTS: Readonly<Record<string, CitySceneSpot>> = {
+  'rico-confess': place('rico'),
+  'rico-date-1': place('tess'),
+  'rico-date-2': district('w-harbour'),
+  'rico-date-3': place('fay'),
+  'rico-proposal': place('gus'),
+  'jonah-confess': place('jonah'),
+  'jonah-date-1': place('gianna'),
+  'jonah-date-2': place('bo'),
+  'jonah-date-3': district('w-bay'),
+  'jonah-proposal': place('jonah'),
+  'kit-confess': place('kit'),
+  'kit-date-1': place('claire'),
+  'kit-date-2': place('mei'),
+  'kit-date-3': district('w-bay'),
+  'kit-proposal': place('kit'),
+  'marcus-confess': place('marcus'),
+  'marcus-date-1': place('sol'),
+  'marcus-date-2': place('iris'),
+  'marcus-date-3': district('w-bay'),
+  'marcus-proposal': place('marcus'),
+  'tess-confess': place('tess'),
+  'tess-date-1': place('fay'),
+  'tess-date-2': place('poppy'),
+  'tess-date-3': district('w-bay'),
+  'tess-proposal': place('tess'),
+  'claire-confess': place('claire'),
+  'claire-date-1': place('finch'),
+  'claire-date-2': place('iris'),
+  'claire-date-3': district('w-bay'),
+  'claire-proposal': place('claire'),
+  'priya-confess': place('priya'),
+  'priya-date-1': place('gianna'),
+  'priya-date-2': place('fay'),
+  'priya-date-3': place('mei'),
+  'priya-proposal': place('priya'),
+  'amira-confess': place('amira'),
+  'amira-date-1': place('nora'),
+  'amira-date-2': place('sol'),
+  'amira-date-3': district('w-bay'),
+  'amira-proposal': place('amira'),
+};
+
+/** Where a Westbay courtship scene happens (null: their daily talk, nowhere to go). Vows are on the promenade. */
+export function citySceneSpot(sceneId: string): CitySceneSpot | null {
+  if (sceneId.endsWith('-vows')) return CITY_WEDDING_SPOT;
+  return CITY_SCENE_SPOTS[sceneId] ?? null;
+}

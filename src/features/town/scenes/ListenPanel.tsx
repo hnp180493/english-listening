@@ -16,6 +16,7 @@ import { clockLabel, SKY_NAME } from '../../../core/town/sky';
 import { loadTownProgress } from '../../../core/town/store';
 import { eventScene, overheardAt, radioNow, rideNow, SCENE_PAID_A_DAY, TOWN_EVENTS } from '../../../core/town/world';
 import { finishScene, scenesHeard, townToday } from '../../../core/town/worldStore';
+import { benchGossip, withHostLine } from '../../../core/town/gossipStore';
 import { speak } from '../../../core/tts';
 import { EVENT_SCENES, OVERHEARD_SCENES, RADIO_SCENES } from '../../../data/scenes';
 import { RIDE_SCENES } from '../../../data/scenes/rides';
@@ -57,7 +58,8 @@ function pickScene(at: string | null | undefined, now: number, where: 'town' | '
   const recent = new Set(scenesHeard(progress));
   if (at?.startsWith('event:')) {
     const ev = TOWN_EVENTS.find((e) => e.id === at.slice(6));
-    return { scene: ev ? eventScene(EVENT_SCENES, ev.id, today.day) : null, host: ev?.host ?? null };
+    // the host says a word about the learner's own story first, when the book has one (core/town/gossip.ts)
+    return { scene: ev ? withHostLine(eventScene(EVENT_SCENES, ev.id, today.day), ev.host, now) : null, host: ev?.host ?? null };
   }
   const kind = at ? thingKind(at) : null;
   // a channel of the host page (the pirate station on 91.5 in Westbay: city/pirateChannel.ts)
@@ -68,7 +70,8 @@ function pickScene(at: string | null | undefined, now: number, where: 'town' | '
     return { scene: radioScene(now, at === CAR_RADIO ? 'car' : 'cafe', () => radioNow(RADIO_SCENES, today.day, today.weekday, today.weather, turn, recent), recent), host: null };
   }
   if (kind === 'bus') return { scene: rideNow(RIDE_SCENES, where === 'city' ? 'town' : 'city', today.day, recent), host: null };
-  if (kind === 'bench' && at) return { scene: overheardAt(overheard, Math.max(0, benchNumber(at)), today.day, recent), host: null };
+  // a town bench: the town's talk of the learner's own story first, when the book has one not overheard yet
+  if (kind === 'bench' && at) return { scene: (where === 'town' ? benchGossip(now, recent) : null) ?? overheardAt(overheard, Math.max(0, benchNumber(at)), today.day, recent), host: null };
   return { scene: null, host: null };
 }
 

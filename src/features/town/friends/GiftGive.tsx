@@ -8,7 +8,9 @@ import { Eye, Gift, RotateCcw, ShoppingBag } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { giftedToday, giftsInHand } from '../../../core/town/friendship';
 import { giveTownGift, useTownProgress, type TownGiftGive } from '../../../core/town/store';
+import { noteJealousy } from '../../../core/town/lifeStore';
 import { townPlace } from '../../../data/town';
+import { cityPerson } from '../../../core/town/cityPeople';
 import { SoundBars } from '../art';
 import { giftReaction, pointsText, type GiftReactionView } from './friendModel';
 import { useSaidLine } from './useSaidLine';
@@ -25,7 +27,8 @@ export interface GiftGiveProps {
 
 export default function GiftGive({ placeId, onGiven, onShop }: GiftGiveProps) {
   const progress = useTownProgress();
-  const resident = townPlace(placeId)?.resident ?? '';
+  // a town resident, or a Westbay person who can be courted (docs/marriage-plan.md §7)
+  const resident = townPlace(placeId)?.resident ?? cityPerson(placeId)?.name ?? '';
   // the taste is never shown before the gift: it is what they said in their talks (the Sổ tay keeps it)
   const [given, setGiven] = useState<{ r: Extract<TownGiftGive, { ok: true }>; view: GiftReactionView } | null>(null);
   const [showText, setShowText] = useState(false);
@@ -95,6 +98,8 @@ export default function GiftGive({ placeId, onGiven, onShop }: GiftGiveProps) {
   const give = (giftId: string) => {
     const r = giveTownGift(placeId, giftId);
     if (!r.ok) return;
+    // married life (docs/marriage-plan.md §5): a gift to somebody the partner could be jealous of
+    noteJealousy(placeId, 'gift');
     const view = giftReaction(r.taste, resident);
     setGiven({ r, view });
     onGiven?.(r, view);

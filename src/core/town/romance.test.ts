@@ -14,8 +14,9 @@ const facts = (hearts: number, bouquets = 0, rings = 0) => ({ hearts, bouquets, 
 
 describe('who courts whom (owner, 2026-11-22: by the character chosen)', () => {
   it('a man courts the six women (Zoe too, owner 2026-11-24), a woman the five men; Max and Grace are nobody\'s', () => {
-    expect(suitorsFor('male').map((s) => s.placeId).sort()).toEqual(['cafe', 'cinema', 'clinic', 'friend', 'office', 'park']);
-    expect(suitorsFor('female').map((s) => s.placeId).sort()).toEqual(['board', 'school', 'shop', 'square', 'station']);
+    // the town's, then Westbay's first eight (data/city/romance, docs/marriage-plan.md §7)
+    expect(suitorsFor('male').map((s) => s.placeId).sort()).toEqual(['amira', 'cafe', 'cinema', 'claire', 'clinic', 'friend', 'office', 'park', 'priya', 'tess']);
+    expect(suitorsFor('female').map((s) => s.placeId).sort()).toEqual(['board', 'jonah', 'kit', 'marcus', 'rico', 'school', 'shop', 'square', 'station']);
     expect(romanceSteps(man(), 'cinema', facts(10, 1), T)[0]).toMatchObject({ kind: 'confess' });
     expect(romanceSteps(man(), 'phone', facts(10, 1), T)).toEqual([]);
     expect(romanceSteps(man(), 'home', facts(10, 1), T)).toEqual([]);

@@ -111,9 +111,13 @@ const webBuild: UserConfig['build'] = {
           { name: 'react', test: /node_modules[/\\](react|react-dom|scheduler)[/\\]/ },
           // the town's episodes and the residents' arcs (data/stories, "Thân thiết"): over 200 kB of their own
           { name: 'stories', test: /src[/\\]data[/\\](townStories|townGifts|stories[/\\])/ },
+          // married life's drama packs (data/romance/drama, docs/marriage-plan.md): one per partner, too big to share
+          { name: 'romance-drama', test: /src[/\\]data[/\\]romance[/\\]drama[/\\]/, priority: 1 },
           // the text scenes of courtship, marriage and children (data/romance, docs/town.md §15) and the street meetings
           { name: 'romance', test: /src[/\\]data[/\\](romance[/\\]|streetTalks[/\\]|cases[/\\]|townStreet|townCafe|townDeliveries)/ },
           { name: 'content', test: /src[/\\]data[/\\](courses[/\\]|lessons|sentences|chunks|realClips)/ },
+          // what the town says about the learner's own life (data/gossip, docs/marriage-plan.md §17): data only, types imported
+          { name: 'gossip', test: /src[/\\]data[/\\]gossip[/\\]/ },
           // Westbay's jobs and the dispatch office's calls (data/city/jobs, data/city/dispatch): read by Ôn tập's catalog
           // too (core/review/catalog.ts), so they were a 559 kB chunk shared with the review code: chunks of their own, by
           // act (all of them together are over 500 kB)
@@ -138,6 +142,8 @@ const webBuild: UserConfig['build'] = {
           // the meanings of the English lines (docs/i18n.md §4): too big for one chunk, split by kind; the city's load with Westbay
           { name: 'en-town-arcs', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]arc-[a-z]+-meaning/, priority: 1 },
           { name: 'en-town-romance', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]romance-[a-z]+-meaning/, priority: 1 },
+          // the courtship and married life's titles, settings and labels (town/romance-<who>.ts, docs/marriage-plan.md)
+          { name: 'en-town-drama', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]romance-[a-z]+\.ts/, priority: 1 },
           { name: 'en-town-talk', test: /src[/\\]i18n[/\\]en[/\\]town[/\\](?!arc-|romance-)[a-z-]+-meaning/, priority: 1 },
           { name: 'en-city-jobs', test: /src[/\\]i18n[/\\]en[/\\]city[/\\]jobs/, priority: 1 },
           { name: 'en-city-seasons', test: /src[/\\]i18n[/\\]en[/\\]city[/\\]seasons/, priority: 1 },

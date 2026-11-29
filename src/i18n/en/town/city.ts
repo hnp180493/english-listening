@@ -2236,6 +2236,8 @@ const city: Record<string, string> = {
   'Ghi sai giờ cập': 'Wrote down the wrong docking time',
   'Phà tới sớm, Theo giải thích fife là năm.': 'The ferry arrives early, and Theo explains that "fife" means five.',
   'Xuống bến lo dây cùng Theo': 'Go down to the berth to handle the ropes with Theo',
+  'Phòng hộ tịch': 'Registry office',
+  'Hộ tịch': 'Registry',
 };
 
 export default city;

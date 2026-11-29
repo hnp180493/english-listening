@@ -3,10 +3,11 @@
 
 import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
-import { CITY_OUTING_BOND, CITY_TIE_BOND, emptyTownCity, hearScene, mergeTownCity, parseTownCity, type CityPay, type CityResult, type TownCity } from './city';
+import { CITY_OUTING_BOND, CITY_TIE_BOND, emptyTownCity, hearScene, mergeTownCity, parseTownCity, relistenAt, type CityPay, type CityResult, type TownCity } from './city';
+import { courtShare } from './cityCourt';
 import type { CityScene } from './cityTypes';
 import { addFriendPoints } from './friendship';
-import { addEarned, townDay, updateDaily } from './progress';
+import { addEarned, dayHas, townDay, updateDaily } from './progress';
 import { commitTown, loadTownProgress, townDevice } from './store';
 import { TOWN_PLACES } from '../../data/town';
 import { heardScene } from './clueStore';
@@ -98,7 +99,7 @@ export function arriveInCity(now: number = Date.now()): void {
 const TOWN_IDS: ReadonlySet<string> = new Set(TOWN_PLACES.map((p) => p.id));
 
 export interface CityEnd extends CityPay {
-  /** Friendship points the town residents of the scene gained, by place id. */
+  /** Friendship points the town residents (and the courtable Westbay people, ./cityCourt) of the scene gained, by id. */
   gained: Readonly<Record<string, number>>;
 }
 
@@ -113,7 +114,7 @@ export function outingsToday(now: number = Date.now()): string[] {
 }
 
 /**
- * An outing with `partner` (a town place id) was heard to its end: written down, xu for what was understood the
+ * An outing with `partner` (a town place id, or a Westbay partner's id) was heard to its end: written down, xu for what was understood the
  * first time, and the partner's friendship once a day for this outing.
  */
 export function finishOuting(scene: CityScene, result: CityResult, partner: string, now: number = Date.now()): CityEnd {
@@ -146,7 +147,10 @@ export function finishOuting(scene: CityScene, result: CityResult, partner: stri
 export function finishCityScene(scene: CityScene, result: CityResult, now: number = Date.now()): CityEnd {
   const again = done.get(result);
   if (again) return again;
-  const heard = hearScene(loadTownCity(), scene, result, TOWN_IDS, now);
+  const before0 = loadTownCity();
+  const was = Object.hasOwn(before0.heard, scene.id) ? before0.heard[scene.id] : undefined;
+  const dueAt = was ? relistenAt(was) : null;
+  const heard = hearScene(before0, scene, result, TOWN_IDS, now);
   heardScene(scene.id, now); // a clue it gives (data/city/clues.ts)
   write(heard.city);
   const device = townDevice();
@@ -159,6 +163,15 @@ export function finishCityScene(scene: CityScene, result: CityResult, now: numbe
     progress = w.progress;
     if (w.points > 0) gained[id] = w.points;
   }
+  // the courtable people of Westbay in it (./cityCourt, docs/marriage-plan.md §7): their own friendship
+  const day = townDay(now);
+  const court = courtShare(scene, result, { first: !was, due: dueAt !== null && dueAt <= now }, (id) => dayHas(progress, day, 'bond', id));
+  for (const [id, n] of Object.entries(court.points)) {
+    const w = addFriendPoints(progress, id, n, device);
+    progress = w.progress;
+    if (w.points > 0) gained[id] = (gained[id] ?? 0) + w.points;
+  }
+  if (court.daily.length > 0) progress = updateDaily(progress, day, device, (d) => ({ ...d, bond: [...(d.bond ?? []), ...court.daily] }), false);
   if (progress !== before) commitTown(progress, now);
   const end: CityEnd = { ...heard.pay, gained };
   done.set(result, end);

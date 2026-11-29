@@ -18,6 +18,8 @@ export const JOB_CAST_LOOKS: Readonly<Record<string, CharacterLook>> = {
   lyle: { skin: '#eccaa8', hair: { style: 'short', color: '#6b4a33' }, top: '#7b7f87', bottom: '#5f636b', shoes: '#2a2724', extras: ['collar'], scale: 1.01 },
   // a Bayline driver: the firm's navy, a cap
   driver: { skin: '#c98f66', hair: { style: 'short', color: '#2a2222' }, top: '#26324f', bottom: '#3b4258', shoes: '#26232a', extras: ['cap'] },
+  // Mrs Penrose, the registrar of Westbay's registry office (docs/marriage-plan.md §6): grey bun, glasses, a cardigan
+  penrose: { skin: '#f2d4bd', hair: { style: 'bun', color: '#9a9088' }, top: '#7a6a8c', bottom: '#4e4a58', shoes: '#2a2724', extras: ['glasses', 'lashes'] },
 };
 registerLooks(JOB_CAST_LOOKS);
 
@@ -33,6 +35,8 @@ const CAST: readonly WorldPlace[] = [
   guest('driver', 'Tài xế Bayline', 69, 88),
   // Lyle Penn: about the station, by the departure board, when no job needs him
   guest('lyle', 'Người áo xám', 15, 28),
+  // Mrs Penrose: at the registry office's door in the office district, between the paper kiosk and the information desk
+  guest('penrose', 'Bà Penrose', 57, 12),
 ];
 
 const WITH = new WeakMap<TownWorld, TownWorld>();

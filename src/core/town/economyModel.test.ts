@@ -6,7 +6,7 @@ import { TOWN_DECORATIONS, TOWN_PLACES } from '../../data/town';
 import { GARAGE } from '../../data/townGarage';
 import { EGG_COST } from '../../data/townGame';
 import { TOWN_GIFTS } from '../../data/townGifts';
-import { gradeOdds, LEARNERS, perMinute, simulate, SOURCES, sourceShares, speechPay, type Learner } from './economyModel';
+import { gradeOdds, LEARNERS, perMinute, simulate, SOURCES, sourceShares, speechPay, type Learner, LIFE_SINKS, costInDays } from './economyModel';
 import { jobLevelPay, JOBS_PAID_A_DAY } from './job';
 import { OFFICE_UPGRADES, officeTakings, wordPay } from './office';
 import { FINE_SHARE_MAX, fineFor } from './police';
@@ -163,5 +163,18 @@ describe('the economy: fines and what is held', () => {
     expect(HIDEOUT_COST).toBeLessThanOrEqual(800);
     expect(EGG_COST).toBeLessThanOrEqual(40);
     for (const g of TOWN_GIFTS) expect(g.cost, g.id).toBeLessThanOrEqual(g.id === 'ring' ? 150 : g.id === 'bouquet' ? 30 : 18);
+  });
+});
+
+describe('the economy: married life (docs/marriage-plan.md §11)', () => {
+  it('pays no xu (no source of it) and costs a wedding of under two days, a divorce of under a week, for the 20-minute learner', () => {
+    expect(SOURCES.some((x) => /marri|drama|quarrel|divorce/i.test(x.id + x.name))).toBe(false);
+    const sim = simulate(LEARNERS.find((l) => l.id === 'twenty')!);
+    const wedding = costInDays(sim, LIFE_SINKS.bouquet + LIFE_SINKS.ring);
+    const divorce = costInDays(sim, LIFE_SINKS.divorce);
+    expect(wedding).toBeLessThan(2);
+    // heavy enough not to be filed for fun (about five days of play), light enough that nobody is stuck in a marriage
+    expect(divorce).toBeGreaterThan(wedding);
+    expect(divorce).toBeLessThan(7);
   });
 });

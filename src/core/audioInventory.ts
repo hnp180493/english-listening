@@ -57,6 +57,9 @@ import { placeLines, TOWN_PLACES } from '../data/town';
 import type { TownLine } from './town/types';
 import { CAST_VOICES } from './town/voices';
 import { PLAYER_FEMALE, romanceAudioText, romanceVoice, type SceneCast } from './town/romanceAudio';
+import { dramaClipLines } from './town/dramaAudio';
+import { LIFE_GREETINGS } from '../data/gossip/greetings';
+import type { LifeGreeting } from './town/gossip';
 import { STREET_TALKS } from '../data/streetTalks';
 import { CAFE_ORDERS } from '../data/townCafe';
 import { TOWN_CASES } from '../data/cases';
@@ -165,6 +168,14 @@ export interface InventoryContent {
   cafeOrders?: readonly CafeOrder[];
   /** "Hẹn hò, cưới, con": the courtship scenes and the children's (data/romance), each speaker in their own voice. */
   romance?: { suitors: readonly Suitor[]; kids: KidLines };
+  /**
+   * Married life's drama (data/romance/drama, docs/marriage-plan.md §9): every line a TOWN resident says (the partner,
+   * a third person who is one), connected only, in their own voice (core/town/dramaAudio). The learner's lines, Westbay's
+   * people and Mrs Penrose speak in the browser's voice and have no clips.
+   */
+  drama?: ReturnType<typeof dramaClipLines>;
+  /** "The town knows" (core/town/gossip.ts): each resident's two greetings about the learner's life, connected only (useGreeting plays them connected). */
+  lifeGreetings?: readonly LifeGreeting[];
 }
 
 export function defaultInventoryContent(): InventoryContent {
@@ -192,6 +203,8 @@ export function defaultInventoryContent(): InventoryContent {
     cityOutings: { scenes: CITY_OUTINGS, partners: SUITORS.map((s) => s.placeId) },
     deliveries: DELIVERIES,
     cityJobs: CITY_JOBS,
+    drama: dramaClipLines(),
+    lifeGreetings: LIFE_GREETINGS,
   };
 }
 
@@ -596,6 +609,11 @@ export function buildAudioInventory(content: InventoryContent = defaultInventory
   if (content.cityScenes) addCityScenes(c, content.cityScenes);
   if (content.cityJobs) addCityJobs(c, content.cityJobs);
   if (content.cityOutings) addCityOutings(c, content.cityOutings);
+  for (const d of content.drama ?? []) c.add('town', d.id, 'main', 'connected', d.text, false, d.voice);
+  for (const g of content.lifeGreetings ?? []) {
+    const p = storyLinePlayback({ ...g, who: 'them' }, { placeId: g.placeId }, 'connected');
+    c.add('town', g.id, 'main', p.mode, p.text, false, p.voice);
+  }
   // (the "cảnh nghe" of data/scenes are not here: they are heard for fun, in the browser's voice only: docs/town.md §19)
   if (content.deliveries) addDeliveries(c, content.deliveries);
   return c.result();

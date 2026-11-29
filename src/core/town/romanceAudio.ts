@@ -35,7 +35,9 @@ export function playerGenderWith(placeId: string): PlayerGender {
 /** The voice of whoever says `who` in a scene with `cast`; null for narration. */
 export function romanceVoice(who: ChatLine['who'], cast: SceneCast): CastVoice | null {
   if (who === 'narr') return null;
-  if (who === 'them') return CAST_VOICES[cast.placeId] ?? CAST_VOICES.player;
+  // a Westbay person (docs/marriage-plan.md §7) has no Gemini voice and no clip: a browser voice of their sex (the
+  // opposite of whoever courts them), never the player's Puck
+  if (who === 'them') return Object.hasOwn(CAST_VOICES, cast.placeId) ? CAST_VOICES[cast.placeId] : { voice: 'scene-them', gender: playerGenderWith(cast.placeId) === 'male' ? 'female' : 'male' };
   if (who === 'kid') return KID_VOICES[cast.kid ?? 'girl'];
   return playerGenderWith(cast.placeId) === 'female' ? PLAYER_FEMALE : CAST_VOICES.player;
 }

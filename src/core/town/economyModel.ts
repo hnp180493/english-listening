@@ -25,6 +25,8 @@ import { SPEECH_RULES, type SpeechLevel } from './difficulty';
 import { OFFICE_UPGRADES, officeTakings, shiftSetup, WORDS_PAID_A_DAY, wordPay } from './office';
 import { ASSET_LOSS, ASSET_REPORTS_A_DAY, ASSETS } from './assets';
 import { fineFor } from './police';
+import { townGift } from '../../data/townGifts';
+import { DIVORCE_FEE } from '../../data/romance/drama/registry';
 import { SHIFT_XU_DAY } from './shift';
 import { TAXI_FIRST_XU, TAXI_PAID_A_DAY, TAXI_XU } from './taxi';
 import { VISIT_SIZE } from './types';
@@ -395,6 +397,25 @@ export function sourceShares(sim: Simulation, from: number, to: number): { total
   const n = Math.max(1, days.length);
   for (const k of Object.keys(by)) by[k as SourceId]! /= n;
   return { total: total / n, by };
+}
+
+// ───────────────────────── married life (docs/marriage-plan.md §11) ─────────────────────────
+
+/**
+ * Married life is a sink, never a source: a drama scene pays friendship (and warmth, trust), never xu, so a quarrel
+ * cannot be farmed. What it costs: the bouquet and the ring (data/townGifts, as before), and a divorce filed at
+ * Westbay's registry office (data/romance/drama DIVORCE_FEE; non-refundable, a store item 'divorce-<n>').
+ */
+export const LIFE_SINKS = {
+  bouquet: townGift('bouquet')?.cost ?? 0,
+  ring: townGift('ring')?.cost ?? 0,
+  divorce: DIVORCE_FEE,
+} as const;
+
+/** How many days of a learner's mean earnings (over days `from`…`to`) a cost is. */
+export function costInDays(sim: Simulation, cost: number, from = 21, to = 60): number {
+  const { total } = sourceShares(sim, from, to);
+  return total > 0 ? cost / total : Infinity;
 }
 
 /** Xu a minute of a source for a learner at `p` (fresh content where it matters). */

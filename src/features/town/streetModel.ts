@@ -6,6 +6,7 @@ import type { PlaceView } from '../../core/town/overview';
 import type { StorySetting } from '../../core/town/story';
 import { episodeSetting, quickChatSetting, storyEpisode } from '../../data/townStories';
 import { streetInvite, streetScene } from '../../data/townStreet';
+import { streetLifeNow } from '../../core/town/gossipStore';
 import { lockNeeds } from './friends/friendModel';
 import { getLang, tl, tr } from '../../i18n';
 
@@ -59,7 +60,9 @@ export function streetTalkView(
   turn = 0,
 ): StreetTalkView {
   const who = view.place.resident;
-  const scene = streetScene(view.place.id, view.friend.hearts, knows, dayNumber(now) + hash(view.place.id) + turn);
+  const seed = dayNumber(now) + hash(view.place.id) + turn;
+  // a friend or relative of the learner's partner or ex shows how they feel about it first (core/town/gossip.ts)
+  const scene = streetLifeNow(view.place.id, now, seed) ?? streetScene(view.place.id, view.friend.hearts, knows, seed);
   if (view.episode) {
     const where = settingWord(homeSetting(view, places), places);
     return { scene, invite: { text: streetInvite(who, where, view.episode.mode === 'relisten'), go: tl`Đi cùng ${who} tới ${where}` }, hint: null };

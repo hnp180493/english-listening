@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import { townDay } from './progress';
+import { emptyTownLife, withEvent, withKid, withProfile, withSeen, withStep, withTalked, relationsOf, type TownLife } from './life';
+import {
+  COOL_BELOW,
+  courtAgainAt,
+  custodyToday,
+  EX_CAP,
+  exesOf,
+  heardBy,
+  heartCap,
+  marriedNow,
+  reconciledWith,
+  TRUST,
+  trustOf,
+  warmthOf,
+  WARMTH,
+} from './drama';
+
+const DAY = 86400000;
+const T = new Date(2026, 10, 2, 9).getTime();
+const ME = { gender: 'male' as const, name: 'Phước', skin: '#f6d3b8', hair: 'short' as const, hairColor: '#3b2a22' };
+const hasPack = (who: string) => who === 'cafe';
+const birthday = () => null;
+
+function married(at = T): TownLife {
+  let life = withProfile(emptyTownLife(), ME, at);
+  for (const [i, s] of (['dating', 'date1', 'date2', 'date3', 'engaged', 'married'] as const).entries()) life = withStep(life, 'cafe', s, at + i * DAY);
+  return life;
+}
+const wed = T + 5 * DAY;
+const dayAt = (n: number, hour = 10) => wed + n * DAY + (hour - 9) * 3600000;
+
+describe('warmth: neglect counts only the days the learner came (docs/marriage-plan.md §3.3)', () => {
+  it('a day away costs nothing; a day here without a word costs, a run at most three times', () => {
+    let life = married();
+    const u = () => relationsOf(life, dayAt(13)).current!;
+    // ten days away entirely: warmth stays where it began
+    expect(warmthOf(life, u(), dayAt(13))).toBe(WARMTH.start);
+    // five days here (after the honeymoon), no talk: three of them count
+    for (let n = 8; n <= 12; n++) life = withSeen(life, townDay(dayAt(n)));
+    expect(warmthOf(life, u(), dayAt(13))).toBe(WARMTH.start + 3 * WARMTH.ignored);
+    // the honeymoon's days never count against
+    let honey = married();
+    for (let n = 1; n <= 5; n++) honey = withSeen(honey, townDay(dayAt(n)));
+    expect(warmthOf(honey, relationsOf(honey, dayAt(6)).current!, dayAt(6))).toBe(WARMTH.start);
+  });
+});
+
+describe('sixty days of married life', () => {
+  /** A learner who comes every day; `talks` decides the days they talk; `heard` whether a meeting is noted right. */
+  function live(days: number, talks: (n: number) => boolean, heard: (n: number) => boolean, come: (n: number) => boolean = () => true) {
+    let life = married();
+    let separations = 0;
+    let quarrels = 0;
+    const warmths: number[] = [];
+    for (let n = 1; n <= days; n++) {
+      const now = dayAt(n);
+      const today = townDay(now);
+      if (!come(n)) continue;
+      life = withSeen(life, today);
+      const m = marriedNow(life, now, birthday, hasPack);
+      if (!m) break;
+      const p = m.pending;
+      const at = (k: number) => now + k * 60000;
+      if (p.separation) separations += 1;
+      if (p.cold) life = withEvent(life, { kind: 'cold', who: 'cafe', at: at(1), o: p.cold, ok: true });
+      else if (p.apology) life = withEvent(life, { kind: 'apology', who: 'cafe', at: at(1), o: p.apology, ok: heard(n) });
+      else if (p.quarrel) {
+        quarrels += 1;
+        if (p.quarrel === 'missed') life = withEvent(life, { kind: 'missed', who: 'cafe', at: at(1) });
+        life = withEvent(life, { kind: 'quarrel', who: 'cafe', at: at(2), o: p.quarrel, ok: heard(n) });
+      } else if (p.meet) life = withEvent(life, { kind: p.meet.ok ? 'kept' : 'missed', who: 'cafe', at: at(1) });
+      if (talks(n)) {
+        if (p.promiseToday) life = withEvent(life, { kind: 'promise', who: 'cafe', at: at(3), o: 'pier', ok: heard(n) });
+        if (p.meet && !p.meet.ok) life = withEvent(life, { kind: 'quarrel', who: 'cafe', at: at(4), o: 'missed', ok: heard(n) });
+        life = withTalked(life, today, 'spouse');
+      }
+      const after = marriedNow(life, now + DAY / 2, birthday, hasPack);
+      warmths.push(after?.warmth ?? -1);
+    }
+    return { life, separations, quarrels, warmths, end: marriedNow(life, dayAt(days) + DAY / 2, birthday, hasPack) };
+  }
+
+  it('a learner who comes, talks and hears right is never asked to separate, and stays warm', () => {
+    const r = live(60, () => true, () => true);
+    expect(r.separations).toBe(0);
+    expect(r.end?.union.stage).toBe('married');
+    expect(Math.min(...r.warmths.slice(10))).toBeGreaterThan(COOL_BELOW);
+    expect(r.end!.trust!).toBeGreaterThanOrEqual(TRUST.start);
+  });
+
+  it('a learner who comes but ignores them grows cold and quarrels over it, yet a month away costs nothing', () => {
+    const r = live(60, (n) => n % 4 === 0, () => false);
+    expect(r.quarrels).toBeGreaterThan(0);
+    expect(Math.min(...r.warmths.slice(10))).toBeLessThan(COOL_BELOW + 20);
+    // away from day 10 to day 40: the same warmth on coming back as on leaving (no day of absence counted)
+    const away = live(41, () => true, () => true, (n) => n < 10 || n > 40);
+    const back = marriedNow(away.life, dayAt(41) + DAY / 2, birthday, hasPack)!;
+    expect(back.warmth).toBeGreaterThan(COOL_BELOW);
+  });
+
+  it('meetings misheard and quarrels never made up lead to a separation being asked', () => {
+    const r = live(60, () => true, () => false);
+    expect(r.separations).toBeGreaterThan(0);
+  });
+});
+
+describe('after a divorce: exes, caps, courting again, children', () => {
+  const divorced = () => {
+    let life = married();
+    life = withKid(life, 'Bin', 'boy', dayAt(10), relationsOf(life, dayAt(10)).current!.id)!.life;
+    life = withEvent(life, { kind: 'filed', who: 'cafe', at: dayAt(20), o: 'you' });
+    return life;
+  };
+
+  it('caps the ex\'s hearts for a while, by how it ended; then lifts it', () => {
+    const life = divorced();
+    const end = dayAt(23);
+    expect(heartCap(life, 'cafe', end + DAY)).toBe(EX_CAP.divorcedByYou);
+    expect(heartCap(life, 'cafe', end + 31 * DAY)).toBeNull();
+    const kind = withEvent(life, { kind: 'parted', who: 'cafe', at: dayAt(21) });
+    expect(heartCap(kind, 'cafe', end + DAY)).toBe(EX_CAP.gentle);
+    expect(exesOf(kind, end + DAY)[0].how).toBe('kind');
+  });
+
+  it('waits a week before courting anybody; the way back to the ex opens with a talk heard right', () => {
+    const life = divorced();
+    const end = dayAt(23);
+    expect(courtAgainAt(life, end + DAY)).toBe(end + 7 * DAY);
+    expect(reconciledWith(life, 'cafe', end + DAY)).toBe(false);
+    const talked = withEvent(life, { kind: 'reconcile', who: 'cafe', at: end + 40 * DAY, ok: true });
+    expect(reconciledWith(talked, 'cafe', end + 41 * DAY)).toBe(true);
+    // remarried: trust starts lower for the earlier divorce
+    let again = withStep(talked, 'cafe', 'dating', end + 41 * DAY);
+    for (const [i, s] of (['date1', 'engaged', 'married'] as const).entries()) again = withStep(again, 'cafe', s, end + (42 + i) * DAY);
+    const rel = relationsOf(again, end + 50 * DAY);
+    expect(trustOf(rel, rel.current!, end + 50 * DAY)).toBe(TRUST.start - TRUST.remarry);
+  });
+
+  it('a child of the ended marriage is home on the learner\'s weekdays, with the ex on the others', () => {
+    const life = divorced();
+    const id = Object.keys(life.kids)[0];
+    const end = dayAt(23);
+    const days = Array.from({ length: 7 }, (_, i) => custodyToday(life, id, end + (i + 1) * DAY));
+    expect(days.filter((d) => d === 'home')).toHaveLength(4);
+    expect(days.filter((d) => d === 'with-ex')).toHaveLength(3);
+    // married to them again: home every day
+    expect(custodyToday(married(), id, dayAt(30))).toBe('home');
+  });
+
+  it('who has heard: the partner and the third person at once, family and the town a day later', () => {
+    const e = { kind: 'jealous' as const, who: 'square', other: 'park', at: T, o: 'gift' };
+    expect(heardBy(e, T + 1000).map((h) => h.who)).toEqual(['square', 'park']);
+    expect(heardBy(e, T + DAY).map((h) => h.who)).toEqual(['square', 'park', 'nora', 'theo', 'town']);
+  });
+});

@@ -23,6 +23,7 @@ import { HIDEOUT_COST, HIDEOUT_ID } from '../../data/city/hideout';
 import { officeUpgrade } from './office';
 import { asset } from './assets';
 import { depositJob, JOB_DEPOSITS } from './fame';
+import { DIVORCE_FEE } from '../../data/romance/drama/registry';
 import { TOWN_GIFTS } from '../../data/townGifts';
 import { noteConversation, noteLine, type TaskPayout } from './daily';
 import { addBought, addEarned, addTyped, earnedTotal, eggCountTotal, finesTotal, giftCount, hasBought, isLineId, lineProgress, linesStats, recordLine, type LineBest, type TownProgress, type TownStats } from './progress';
@@ -90,7 +91,7 @@ export function conversationBonus(outcomes: readonly LineOutcome[], size: number
 
 // ───────────────────────── buying ─────────────────────────
 
-export type TownItemKind = 'place' | 'decoration' | 'vehicle' | 'hideout' | 'office' | 'asset' | 'deposit';
+export type TownItemKind = 'place' | 'decoration' | 'vehicle' | 'hideout' | 'office' | 'asset' | 'deposit' | 'fee';
 
 export interface TownItem {
   id: string;
@@ -118,7 +119,10 @@ export function townItem(id: string): TownItem | undefined {
   if (a) return { id: a.id, kind: 'asset', name: a.name, cost: a.cost };
   // a big job's deposit (./fame.ts): paid once, it opens the job; it comes back as xu earned when the job is first done
   const job = depositJob(id);
-  return job ? { id, kind: 'deposit', name: 'Tiền đặt cọc', cost: JOB_DEPOSITS[job] } : undefined;
+  if (job) return { id, kind: 'deposit', name: 'Tiền đặt cọc', cost: JOB_DEPOSITS[job] };
+  // a divorce filed at Westbay's registry office (docs/marriage-plan.md §6): `divorce-<n>`, the n-th the learner filed
+  if (/^divorce-[1-9]\d{0,3}$/.test(id)) return { id, kind: 'fee', name: 'Lệ phí ly dị', cost: DIVORCE_FEE };
+  return undefined;
 }
 
 /**

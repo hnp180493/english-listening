@@ -10,6 +10,8 @@ import { speakerName } from '../../core/town/episodes';
 import type { StorySpeaker } from '../../core/town/story';
 import { allStoryLines, storyLineById } from '../../core/town/storyLines';
 import { allJobRefs, jobLineByRef } from '../../data/city/jobs';
+import { allDramaRefs, DRAMA_LEVEL, dramaLineByRef } from '../../core/town/dramaAudio';
+import { cityPerson } from '../../core/town/cityPeople';
 import { allDispatchRefs, DISPATCH_CALLER, DISPATCH_TITLE, dispatchCallByRef, dispatchVoice } from '../../data/city/dispatch';
 import { provideTalkIds } from '../../core/review/catalog';
 import { invalidateReview } from '../../core/review/api';
@@ -28,7 +30,7 @@ import { createRng, itemPriority, type PairsProgress, type Question } from '../p
 
 // The lines a talk card can be: this page has them (the town's stories, Westbay's jobs and calls), the app's entry does
 // not (core/review/catalog.ts provideTalkIds): from now on the catalog knows exactly which talk cards have content.
-provideTalkIds([...allStoryLines().map((l) => l.id), ...allJobRefs(), ...allDispatchRefs()]);
+provideTalkIds([...allStoryLines().map((l) => l.id), ...allJobRefs(), ...allDispatchRefs(), ...allDramaRefs()]);
 invalidateReview();
 
 export const ALL_CHUNKS: readonly Chunk[] = sanitizeChunks(CHUNKS);
@@ -133,6 +135,14 @@ export function createResolver(src: ResolveSources): Resolver {
           const voice = jobVoice(job.line.who);
           if (!voice) return null;
           return { kind, id, ref, sentence: talkSentence(id, job.line, job.job), who: job.line.who, placeId: 'westbay', speaker: revealedName(job.line), episodeTitle: job.job.title, episodeOrder: 0, job: voice };
+        }
+        // a line of married life's drama (docs/marriage-plan.md): a town resident in their own voice, else a browser's
+        const drama = dramaLineByRef(ref);
+        if (drama) {
+          const voice = jobVoice(drama.line.who);
+          if (!voice) return null;
+          const westbay = drama.line.who === 'penrose' || !!cityPerson(drama.line.who);
+          return { kind, id, ref, sentence: talkSentence(id, drama.line, { level: DRAMA_LEVEL, title: drama.scene.title }), who: drama.line.who, placeId: westbay ? 'westbay' : drama.partner, speaker: drama.line.who === 'penrose' ? 'Bà Penrose' : speakerName(drama.line.who, drama.partner), episodeTitle: drama.scene.title, episodeOrder: 0, job: voice };
         }
         // a call to Rico's dispatch office (data/city/dispatch): the caller in the browser's voice
         const call = dispatchCallByRef(ref);
