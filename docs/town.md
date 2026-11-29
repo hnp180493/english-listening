@@ -2490,7 +2490,8 @@ Nobody can know it holds people until somebody plays it for days: these are the 
 - The learner taps what was asked for on twelve tiles (Vietnamese names: hearing "an iced latte" and tapping
   "Latte đá" is understanding, not matching letters), up to 3 of a kind, "−" takes one back, and serves. The tray must
   be exactly the order.
-- The patience starts with the customer's first word: 8 s + 2.2 s a thing (+2.5 s for a level 3), times
+- The patience starts once the order has been said (BUG-09; if the voice never reports its end, after longer than the
+  line can take at the learner's rate: `cafe.ts patienceStartMaxMs`, QA 2026-11-29 NEW-M6): 8 s + 2.2 s a thing (+2.5 s for a level 3), times
   1 − 0.04 × skill, never under 6 s. "Nghe lại" (R) costs nothing but time, and the first-listen bonus.
 - Points for a right tray: 10 a level + up to 10 for speed + 5 for hearing it once, times the combo.
 - After a miss the order shows as it was said, with its meaning, the right tray, "Nghe lại" and "Rõ từng từ", and
@@ -2961,7 +2962,8 @@ in code again.
   (`Worn.undress`, the code body shows again). `dressInVrm` (kept on whatever the count) for the learner and for the
   people of a room (`roomStage.ts`). `chars/vrmBody.ts` (`wearVrm`) is lazy, with `@pixiv/three-vrm` and three's
   glTF loader in the chunk `vrm`, about 220 kB. A file that fails to load leaves the code body (so does the portable
-  build opened from disk, which cannot fetch).
+  build opened from disk, which cannot fetch); since 2026-11-29 (QA NEW-M5) it is tried again after 30 s, then 60 s,
+  three tries in all (`vrmPeople.ts TRIES`, `RETRY_MS`), the code body shown meanwhile and during a retry.
 - **Nobody is seen changing bodies** (owner: "mới vào sao vẫn còn model cũ vầy đợi 1 lúc nó mới thành model kia, mày
   làm UX tệ quá"): somebody whose avatar is on its way is not drawn until it is there (`vrmPeople.ts start` hides the
   code body; a failed file brings it back), and the engine keeps the town's loading card up after the first frame
@@ -3829,7 +3831,8 @@ patrol has an officer too. About five draw calls for the cars and lights, plus ~
 
 **Offences, while riding or driving** (`features/town/streets/streetsWorld.ts`): into a lit junction's box against red
 (+3 heat; an amber never counts), touching a car at speed (+2), knocking into a thing of the street at speed (+1: bins,
-a postbox, a news box…). The heat is the jobs' (`features/town/jobs/heatStore.ts`, its API unchanged): the same pill.
+a postbox, a news box…). "At speed" is measured from frame to frame (`streets/pace.ts`); a jump ("Đến ngay", a room's
+door, a job placing the learner: `TownSim.placed`) starts it afresh with its window shut (QA 2026-11-29, NEW-M7). The heat is the jobs' (`features/town/jobs/heatStore.ts`, its API unchanged): the same pill.
 Without a search it cools by one every 40 s.
 
 **Police** (`core/town/police.ts`, pure, tested). From heat 3 a patrol car (unit seven, twelve, fifteen or twenty) sets
@@ -4251,6 +4254,16 @@ its room in 3D are the subsection the 3D side adds below.
 - **Economy** (`core/town/economyModel.ts HOME_SINK`): modelled as the last thing bought, so every earlier property holds;
   the house is 6.6 days of the 20-minute learner's earnings, the house and everything in it 17. A learner who buys it as
   soon as the town has what it needs gets the hideout later (31 days after the town's needs instead of 7–16, measured).
+- **QA of 2026-11-29 (docs/bugs-qa-2026-11-29.md), fixed:** NEW-H2, a spouse of the town not home yet when the learner
+  comes in by day waits unseen at the room's visitor mark (`core/town/home.ts roomCast`); when the game's hour reaches the
+  evening (the panel reads it every 15 s) or after "Ngủ tới tối", they walk in through the room's open side (the
+  episodes' visitor mechanism, `roomFollow` 'walk-in'), no dip; with a guest holding that mark, the room is entered again
+  with the spouse at the host's (a dip). The anniversary while already in by day brings them the same way. NEW-H3, a
+  Westbay spouse's name (not their id) in the panel. NEW-M1, the near button's "Gia đình" and the children walking behind
+  the player read the book (`isFamily`, `kidsOut`: after a divorce the children follow on the learner's days, their hair
+  from the parent of their own union), not the version-1 `court`; NEW-M3, their ages turn with the day (the page re-reads
+  its day every minute). NEW-M2 is a decision, not a bug: somebody only dated may be asked round as a guest (any of them),
+  never the spouse or the one engaged to (`guestsWelcome`, tested).
 - **Not done / not seen:** nobody has played it by hand; the guest walking in, the family in
   the room and the sleep's dip were seen only in pictures on the software renderer, or not at all (see the report of
   the day).

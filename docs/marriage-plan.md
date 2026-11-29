@@ -795,6 +795,26 @@ của Emma: hai luồng, câu hỏi, ý định, lời về, tên từng ngườ
 **Chưa ai đọc, nghe hay chơi:** 79 câu mới (tôi viết), tiếng Anh (Sonnet, đọc mẫu 25 câu, sửa một câu sai nghĩa), các con
 số (2 ngày, 3 / 7 ngày, +10, tối đa ba người).
 
+**Sửa sau QA 2026-11-29 (`docs/bugs-qa-2026-11-29.md`):**
+- **NEW-C1 (thật):** bảng luôn mở trên người hẹn hò đầu tiên (`partnerOf`) và chỉ có "Danh sách" khi độc thân, nên đứng
+  cạnh Mia bấm "Hẹn hò" vẫn ra trang Emma: không tỏ tình được người thứ hai, cảnh nhóm không bao giờ tới. Giờ
+  `romance.ts loveOpensOn`: đã đính hôn / cưới / ly thân thì như cũ (người đó); không thì người được mở bên cạnh; hẹn một
+  người, mở từ chỗ khác thì người đó; hẹn nhiều người thì danh sách để chọn. "Danh sách" hiện khi chưa đính hôn
+  (`loveListOpen`). Bảng mở lại bên người khác khi vẫn còn mở thì đổi theo. Test qua store như người chơi
+  (`core/town/lifeStore.multi.test.ts`: tỏ tình Emma, hôm sau Mia, hai ngày sau cảnh nhóm có cả hai; đính hôn thì về người
+  đó). Đã xem ở 375 px tối, Việt và Anh (danh sách hai người, trang Mia / Emma có "Danh sách" và cảnh nhóm).
+- **NEW-H4 (thật):** cảnh nhóm chỉ dàn một người. Giờ người đầu tiên của bản đồ đứng cạnh người chơi (`meet`), những người
+  kia tới đứng cùng (`joinTalk`, đã có cho cảnh Westbay; không dùng `crowd` vì nó mặc đồ cưới), xong cảnh thì `endListen`
+  (`TownPage.tsx` / `CityPage.tsx` vài dòng). Giới hạn: chỉ ai có trong thế giới này mới tới (người Westbay không tới thị
+  trấn và ngược lại; cảnh vẫn nghe đủ). Chưa thấy tận mắt: máy của agent không vẽ được 3D.
+- **NEW-M4 (thật, hẹp):** ngày kỷ niệm ghi bằng `townDay(now + n × 24 h)`: ngay sau nửa đêm trước ngày lùi giờ, "ngày kia"
+  ra ngày Chủ nhật dài 25 giờ, không khớp ngày kỷ niệm nên cảnh ngày đó không tới. Giờ cộng theo lịch (`drama.ts dayAfter`);
+  test ở America/New_York (`lifeStore.dst.test.ts`), trượt với mã cũ.
+- **L3 (không đúng):** đếm thật, 19 gói (11 cư dân + 8 Westbay) cùng một cấu trúc: 2 hẹn, 2 giữ hẹn, 2 ngày lạnh nhạt,
+  4 nguyên nhân × 3 cảnh, sinh nhật 2, ly thân, hòa giải, 3 ngày cân nhắc, chia tay tử tế, 3 × 2 lời chào người cũ, nói
+  chuyện lại (27 cảnh, 128–144 câu mỗi gói); ai cũng có 8 lời hằng ngày, phần kỷ niệm và cảnh nhóm; người Westbay có thêm
+  4 cuộc gọi. Khác nhau chỉ ở giọng (Westbay giọng trình duyệt, có chủ ý).
+
 ## 19. As built (2026-11-29): người Westbay nối vào lõi, thứ Bảy ở thị trấn, drama diễn đúng chỗ
 
 **Tim với tám người Westbay** (`core/town/cityCourt.ts`): cảnh Westbay của họ (chủ cảnh `at`, hoặc họ có nói) nghe hết thì
@@ -812,7 +832,7 @@ con, em bé, chia tay cũng được; còn lại "Gặp … ở Westbay" kèm n�
 đơn chờ), người đó là khách của thị trấn (`TownWorld.guests`), đứng ở quảng trường phía đông đài phun nước (ô 40, 31; ra
 vào ở bến xe), có tên, diện mạo Westbay (`city/cityLooks` nạp riêng chỉ hôm đó), giọng trình duyệt. Bấm hoặc E cạnh họ mở
 bảng "Hẹn hò & gia đình": chuyện hằng ngày gặp trực tiếp (không gọi điện), drama đang chờ chơi ngay ở thị trấn
-(`RomanceFacts.present`). Họ không theo nhịp sống của thị trấn (`WorldPlace.stay`, trường tùy chọn mới: `engine/sim.ts` không
+(`RomanceFacts.present`). Sửa theo QA 2026-11-29 (NEW-H1): người đó có trong thế giới của trang suốt lần mở (`westbaySpouse`), ngày khác thứ Bảy thì "vắng" (`WorldPlace.away`, `TownSim.setAway`: không vẽ, không cản, không bấm được), trang xét lại mỗi phút nên qua ngày là họ tới hoặc đi mà không dựng lại thị trấn 3D (trước đó quyết một lần lúc mở trang). Họ không theo nhịp sống của thị trấn (`WorldPlace.stay`, trường tùy chọn mới: `engine/sim.ts` không
 cho khách có `stay` đi sinh hoạt, `seedLife` cũng bỏ qua), chỉ đi quanh chỗ đứng vài ô rồi quay lại. Thế giới quyết một lần lúc
 mở trang (đổi `world` sau đó làm sân khấu dựng lại cả thị trấn 3D, context WebGL thứ hai hỏng trên trình vẽ phần mềm, trang rơi
 về danh sách: đã gặp và sửa); `city/cityLooks` import tĩnh, chunk riêng `city-looks` (chung chunk với `portraitSheet` thì hai
