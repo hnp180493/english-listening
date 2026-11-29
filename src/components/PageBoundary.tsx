@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { hrefFor } from '../core/nav';
 import { isChunkLoadError } from './chunkError';
+import { reloadForChunk, wouldReloadForChunk } from './staleReload';
 import { TriangleAlert } from 'lucide-react';
 import { IconTile } from './Icon';
 
@@ -40,12 +41,16 @@ export default class PageBoundary extends Component<PageBoundaryProps, PageBound
   componentDidCatch(error: Error, info: ErrorInfo): void {
     // Surface in devtools for debugging; the UI shows a friendly message.
     console.warn('Trang gặp lỗi:', error, info.componentStack);
+    // a chunk an older deploy named and a newer one removed: the app reloads itself once (./staleReload)
+    if (isChunkLoadError(error) && reloadForChunk(true)) return;
     this.props.onError?.(error);
   }
 
   render() {
     if (!this.state.error) return this.props.children;
     const chunk = isChunkLoadError(this.state.error);
+    // reloading itself for a new build (componentDidCatch): no card for that moment
+    if (chunk && wouldReloadForChunk(true)) return null;
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     return (
       <div className="card shell-error" role="alert">

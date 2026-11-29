@@ -25,8 +25,14 @@
  *   cached on first use by the /assets/ cache-first rule, and copied into the new deploy's cache when an
  *   earlier one has it (unchanged between deploys). So the 3D town needs one online visit before it works
  *   offline, and a learner who never opens it never downloads it;
- * - the cache name includes the build id, so each deploy gets a fresh cache and activate drops the
- *   previous deploy's cache (no stale bundles pile up).
+ * - the cache name includes the build id, so each deploy gets a fresh cache; activate keeps the deploy just before
+ *   (DEPLOYS_KEPT) and drops older ones. A tab still running the previous deploy's code (open across a deploy)
+ *   asks for that deploy's lazy chunks, which the server no longer has: /assets/ files are served from ANY kept
+ *   deploy cache (a hashed name is its content), so that tab keeps working (owner, 2026-11-29: "This page couldn't
+ *   load" on Start in Ôn tập and on the town's FOR SALE lot after a day of deploys). The app also reloads itself once
+ *   when a chunk fails all the same (src/components/staleReload.ts);
+ * - navigations are fetched with `cache: 'no-cache'`: GitHub Pages serves index.html with max-age=600, and an
+ *   index.html from the HTTP cache would name chunks a newer deploy removed.
  * Unstamped (dev / a copy of this file outside a build), it falls back to the files index.html
  * references; lazy chunks are then cached at runtime by the /assets/ cache-first rule as pages are
  * visited, and an offline visit to a page never opened shows PageBoundary's "chưa tải được" card.
@@ -35,13 +41,16 @@
 // @build-manifest-start (replaced at build time — keep these markers)
 const BUILD = { id: '', assets: [], lazy: [] };
 // @build-manifest-end
-const VERSION = 'v1.7.0';
+const VERSION = 'v1.8.0';
 const CACHE_PREFIX = 'nghe-noi-am-';
 const CACHE = CACHE_PREFIX + VERSION + (BUILD.id ? '-' + BUILD.id : '');
 /** The manifest (and the name of the clip cache it maps to). */
 const AUDIO_META_CACHE = CACHE_PREFIX + 'audio-meta';
 /** Clip caches: AUDIO_CLIPS_PREFIX + a tag from the manifest (audioCacheNameFor). */
 const AUDIO_CLIPS_PREFIX = CACHE_PREFIX + 'audio-c-';
+/** The deploy caches activated, oldest first (a JSON list in AUDIO_META_CACHE): the last DEPLOYS_KEPT are kept. */
+const DEPLOYS_URL = new URL('./__deploys__', self.registration.scope).href;
+const DEPLOYS_KEPT = 2;
 /** The single clip cache of earlier versions (manifest + clips), migrated on activate. */
 const LEGACY_AUDIO_CACHE = CACHE_PREFIX + 'audio-v1';
 const AUDIO_MAX_ENTRIES = 400;
@@ -151,11 +160,27 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       await migrateLegacyAudio().catch(() => undefined);
+      // the deploys activated so far, oldest first; this one last. The previous one is kept for tabs still running it
+      const meta = await caches.open(AUDIO_META_CACHE);
+      let order = [];
+      try {
+        const res = await meta.match(DEPLOYS_URL);
+        const list = res ? await res.json() : null;
+        if (Array.isArray(list)) order = list.filter((k) => typeof k === 'string');
+      } catch {
+        order = [];
+      }
+      // the first time this record is kept, the older deploy caches are not known in order: none is dropped this once
+      const known = order.length > 0;
+      order = [...order.filter((k) => k !== CACHE), CACHE].slice(-DEPLOYS_KEPT);
+      await meta.put(DEPLOYS_URL, new Response(JSON.stringify(order), { headers: { 'Content-Type': 'application/json' } })).catch(() => undefined);
       const keys = await caches.keys();
       await Promise.all(
         keys
-          // an older deploy's cache, the old single clip cache, and the town's old picture cache ('nghe-noi-am-art')
+          // an older deploy's cache (all but the last DEPLOYS_KEPT), the old single clip cache, the town's old picture
+          // cache ('nghe-noi-am-art')
           .filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE && k !== AUDIO_META_CACHE && k !== VRM_CACHE && !k.startsWith(AUDIO_CLIPS_PREFIX))
+          .filter((k) => !order.includes(k) && (known || !k.startsWith(CACHE_PREFIX + 'v')))
           .map((k) => caches.delete(k)),
       );
       await self.clients.claim();
@@ -175,7 +200,10 @@ async function networkFirstNavigation(event) {
   const { request } = event;
   const cache = await caches.open(CACHE);
   try {
-    const res = await fetch(request);
+    // never index.html from the HTTP cache (GitHub Pages: max-age=600): it would name chunks a newer deploy removed.
+    // By its URL: a navigation's own Request cannot be copied with options (Chrome throws); redirect 'manual' as a
+    // navigation's, so a redirect goes back to the browser as one
+    const res = await fetch(request.url, { cache: 'no-cache', credentials: 'include', redirect: 'manual' });
     if (isShellResponse(request, res)) {
       const copy = res.clone();
       // Keep the worker alive until the shell is stored and stale hashed assets are pruned.
@@ -216,9 +244,16 @@ async function vrmCacheFirst(request) {
   return res;
 }
 
-async function cacheFirst(request, cacheName = CACHE) {
-  const cache = await caches.open(cacheName);
-  const cached = await cache.match(request);
+/**
+ * A hashed build file: this deploy's cache, then any kept deploy's (the same name is the same content: a tab still
+ * running the previous deploy finds its lazy chunks there), then the network (stored in this deploy's cache).
+ */
+async function assetFirst(request) {
+  const cache = await caches.open(CACHE);
+  // ignoreVary: a module script is asked with an Origin header, the precache stored its copy without one, and a server
+  // answering "Vary: Origin" (vite preview; GitHub Pages varies on Accept-Encoding) made every match miss, so a chunk
+  // only an older deploy has was asked from the network and failed (seen 2026-11-29). A hashed name is its content.
+  const cached = (await cache.match(request, { ignoreVary: true })) || (await caches.match(request, { ignoreVary: true }));
   if (cached) return cached;
   const res = await fetch(request);
   if (res.ok && res.type === 'basic') cache.put(request, res.clone()).catch(() => undefined);
@@ -444,7 +479,7 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(networkFirstNavigation(event));
   } else if (url.pathname.startsWith(ASSETS_PATH)) {
-    event.respondWith(cacheFirst(request, CACHE));
+    event.respondWith(assetFirst(request));
   } else if (url.pathname.startsWith(AUDIO_PATH) && AUDIO_FILE_RE.test(url.pathname)) {
     event.respondWith(audioCacheFirst(event));
   } else if (url.pathname.startsWith(VRM_PATH) && url.pathname.endsWith('.vrm')) {

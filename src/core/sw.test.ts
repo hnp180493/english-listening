@@ -42,11 +42,12 @@ class MemCache {
   }
 }
 
-async function loadSw(fetchImpl: (url: string) => Promise<Response>, build?: { id: string; assets: string[]; lazy?: string[] }) {
+async function loadSw(fetchImpl: (url: string) => Promise<Response>, build?: { id: string; assets: string[]; lazy?: string[] }, shared?: Map<string, MemCache>) {
   let src: string = await readFile(new URL('../../public/sw.js', import.meta.url), 'utf8');
   // a stamped build (what vite.config.ts writes into the copy in dist/)
   if (build) src = src.replace("const BUILD = { id: '', assets: [], lazy: [] };", () => 'const BUILD = ' + JSON.stringify(build) + ';');
-  const stores = new Map<string, MemCache>();
+  // (`shared`: the caches an earlier worker left, for a deploy after a deploy)
+  const stores = shared ?? new Map<string, MemCache>();
   const handlers: Record<string, (e: any) => void> = {};
   const ctx: any = {
     self: {
@@ -279,7 +280,8 @@ describe('service worker: shipped clips', () => {
     await old.put(SCOPE, new Response('shell'));
     await activate();
     expect(stores.has('nghe-noi-am-audio-v1')).toBe(false);
-    expect(stores.has('nghe-noi-am-v1.3.0')).toBe(false); // an old deploy's cache
+    // an old deploy's cache: kept the first time the deploys are recorded (their order unknown), dropped after
+    expect(stores.has('nghe-noi-am-v1.3.0')).toBe(true);
     expect(await stores.get(META)!.match(MANIFEST_URL)).toBeDefined();
     expect(clipStores().map(([k]) => k)).toEqual([CLIPS_PREFIX + 'g7']);
     expect([...clipStores()[0][1].map.keys()]).toEqual([`${SCOPE}audio/a.mp3`, `${SCOPE}audio/b.mp3`]);
@@ -324,14 +326,36 @@ describe('service worker: build assets', () => {
     expect(fetched).not.toContain(`${SCOPE}assets/three-N.js`);
   });
 
-  it("activate drops an older deploy's cache and the town's old picture cache, and keeps the clips", async () => {
+  it("activate drops the town's old picture cache, keeps the clips, and (first record) the older deploy's cache", async () => {
     const { stores, activate } = await loadSw(async (url) => ok(url), BUILD);
     stores.set('nghe-noi-am-art', new MemCache());
     stores.set('nghe-noi-am-v1.5.0-b1', new MemCache());
     stores.set(CLIPS_PREFIX + 'g7', new MemCache());
     await activate();
     expect(stores.has('nghe-noi-am-art')).toBe(false);
-    expect(stores.has('nghe-noi-am-v1.5.0-b1')).toBe(false);
+    expect(stores.has('nghe-noi-am-v1.5.0-b1')).toBe(true);
     expect(stores.has(CLIPS_PREFIX + 'g7')).toBe(true);
+  });
+
+  // Owner, 2026-11-29: "This page couldn't load" on Ôn tập's Start after a deploy: the new worker had dropped the
+  // previous deploy's cache, and the tab still running that deploy asked for its lazy chunks (gone from the server).
+  it('deploy after deploy: the one just before is kept (a tab still running it finds its chunks), older ones dropped', async () => {
+    const shared = new Map<string, MemCache>();
+    const gone = async (url: string) => (url.includes('-A.js') ? new Response('', { status: 404 }) : ok(url));
+    const a = await loadSw(async (url) => ok(url), { id: 'bA', assets: ['assets/review-A.js'] }, shared);
+    await a.install();
+    await a.activate();
+    const b = await loadSw(gone, { id: 'bB', assets: ['assets/review-B.js'] }, shared);
+    await b.install();
+    await b.activate();
+    const names = () => [...shared.keys()].filter((k) => /-b[ABC]$/.test(k));
+    expect(names().sort()).toEqual(['nghe-noi-am-v1.8.0-bA', 'nghe-noi-am-v1.8.0-bB']);
+    // the old tab's lazy chunk: the server has it no more, the kept cache answers
+    const res = await b.dispatch(`${SCOPE}assets/review-A.js`);
+    expect(res?.status).toBe(200);
+    const c = await loadSw(gone, { id: 'bC', assets: ['assets/review-C.js'] }, shared);
+    await c.install();
+    await c.activate();
+    expect(names().sort()).toEqual(['nghe-noi-am-v1.8.0-bB', 'nghe-noi-am-v1.8.0-bC']);
   });
 });
