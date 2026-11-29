@@ -68,7 +68,7 @@ export default function DeliveryChip({ onOpen }: { onOpen: (id: ActivityId) => v
   const left = deliveriesLeftNow();
   const open = caseNow(TOWN_CASES, cases, now);
   return (
-    <div className="town-dl-card" role="dialog" aria-label={done ? 'Đã giao xong' : 'Món đã nguội'}>
+    <div className="town-dl-card" role="dialog" data-floating aria-label={done ? 'Đã giao xong' : 'Món đã nguội'}>
       <div className="town-dl-emma">
         <Portrait placeId={c.order.to as PlaceId} size={56} mood={done ? 'happy' : 'neutral'} />
         <div>

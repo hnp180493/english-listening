@@ -1,4 +1,5 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { blockingOpen, isTypingTarget } from './stageKeys';
 import { CircleHelp, Ear, FastForward, Footprints, Gift, Hammer, Heart, MessageCircle, Sparkles, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
@@ -1082,8 +1083,8 @@ export default function TownPage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
       const t = e.target instanceof HTMLElement ? e.target : null;
-      if (t && (t.isContentEditable || t.closest('input, textarea, select, [data-popover], [role="dialog"], dialog'))) return;
-      if (document.querySelector('[role="dialog"], dialog[open], [aria-modal="true"]')) return;
+      // (./stageKeys: a greeting's bubble or an order's card is not a sheet)
+      if (isTypingTarget(t) || blockingOpen()) return;
       e.preventDefault();
       mapKey.current('stage');
     };

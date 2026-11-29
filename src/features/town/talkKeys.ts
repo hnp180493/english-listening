@@ -11,3 +11,27 @@ export function ignoredKeyTarget(t: EventTarget | null): boolean {
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
   return !!t.closest('[data-popover], [role="dialog"]');
 }
+
+/** What Enter needs to know of where the keyboard is (a field being typed in, a popover). */
+export interface EnterTarget {
+  tag: string;
+  editable: boolean;
+  inPopover: boolean;
+}
+
+/**
+ * After an answer, Enter goes on to the next line wherever the keyboard is: a listen button clicked with the mouse keeps
+ * the focus, and Enter played the line again (owner, 2026-11-29). Not in a field being typed in (Enter is the field's: a
+ * typed line's check) or a popover. Space stays the focused button's own.
+ */
+export function enterGoesOnFor(t: EnterTarget | null): boolean {
+  if (!t) return true;
+  if (t.editable || t.inPopover) return false;
+  return t.tag !== 'INPUT' && t.tag !== 'TEXTAREA' && t.tag !== 'SELECT';
+}
+
+/** enterGoesOnFor for a key event's target. */
+export function enterGoesOn(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return true;
+  return enterGoesOnFor({ tag: target.tagName, editable: target.isContentEditable, inPopover: !!target.closest('[data-popover]') });
+}

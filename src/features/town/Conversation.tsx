@@ -23,7 +23,7 @@ import { heartsText, pointsText, type GiftReactionView } from './friends/friendM
 import { useCanGift } from './friends/useCanGift';
 import { soundAlikeNote, talkSummary, typedVerdictOf, verdictOf, type Verdict } from './shellModel';
 import { stopSfx } from './sfx';
-import { ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
+import { enterGoesOn, ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
 import type { StreetTalkView } from './streetModel';
 import { useLinePlayer, type LinePlay } from './useLinePlayer';
 import { quickChatVoice } from '../../core/town/storyAudio';
@@ -366,8 +366,8 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
         e.preventDefault();
         void play('normal', { toggle: false });
       } else if (e.key === 'Enter' && answeredAt.current) {
-        // on a button, Enter is that button's own
-        if (e.target instanceof HTMLElement && e.target.closest('button, a, summary')) return;
+        // the next line, even on a listen button that kept the focus (talkKeys enterGoesOn); Space stays the button's
+        if (!enterGoesOn(e.target)) return;
         e.preventDefault();
         goNext();
       }
@@ -391,8 +391,8 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
         aria-keyshortcuts={mode === 'normal' ? 'R' : undefined}
         title={title}
       >
-        {on ? stopIcon : <Icon icon={icon} size={15} fill={icon === Play ? 'currentColor' : 'none'} strokeWidth={icon === Play ? 1.5 : 2} />}
-        <span className="town-btn-label">{on ? (pending ? PENDING_LABEL : 'Dừng') : label}</span>
+        <span className="town-btn-icon">{on ? stopIcon : <Icon icon={icon} size={15} fill={icon === Play ? 'currentColor' : 'none'} strokeWidth={icon === Play ? 1.5 : 2} />}</span>
+        <SwapLabel show={on ? (pending ? 2 : 1) : 0} labels={[label, 'Dừng', PENDING_LABEL]} />
       </button>
     );
   };
@@ -469,8 +469,8 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
                 aria-label={playing === 'careful' ? undefined : CAREFUL_ARIA}
                 title={tl`${CAREFUL_TITLE}, chậm: so với cách nói nhanh ở trên`}
               >
-                {playing === 'careful' ? stopIcon : <Icon icon={Turtle} size={15} />}
-                  {playing === 'careful' ? (pending ? PENDING_LABEL : 'Dừng') : CAREFUL_LABEL}
+                <span className="town-btn-icon">{playing === 'careful' ? stopIcon : <Icon icon={Turtle} size={15} />}</span>
+                <SwapLabel show={playing === 'careful' ? (pending ? 2 : 1) : 0} labels={[CAREFUL_LABEL, 'Dừng', PENDING_LABEL]} />
                 </button>
               )}
             </div>
@@ -707,5 +707,22 @@ function TalkResult({ place, results, met, onLeave, onAgain, onGiven, onShop, st
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * A listen button's label that never changes the button's width (owner, 2026-11-29: the result's row folded differently
+ * each time "Nghe lại" became "Dừng", and the decoded line under it jumped): every label it can show sits in the same
+ * cell, one of them visible, so the button is as wide as its longest label in either language.
+ */
+function SwapLabel({ show, labels }: { show: number; labels: readonly string[] }) {
+  return (
+    <span className="town-btn-label town-btn-swap">
+      {labels.map((l, i) => (
+        <span key={i} className={i === show ? undefined : 'is-off'} aria-hidden={i === show ? undefined : true}>
+          {l}
+        </span>
+      ))}
+    </span>
   );
 }

@@ -1,4 +1,5 @@
 import { LoaderCircle } from 'lucide-react';
+import { blockingOpen, isTypingTarget, stageTakesKey } from '../stageKeys';
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { TOWN_WORLD, type PlaceId } from '../../../data/townWorld';
@@ -7,18 +8,6 @@ import { warpSpot } from '../map/mapGeo';
 import type { TalkSetting } from '../engine/staging';
 import { talkIsFar, TownEngine3D } from './scene/engine3d';
 
-function isTyping(target: EventTarget | null): boolean {
-  const el = target instanceof HTMLElement ? target : null;
-  if (!el) return false;
-  if (el.isContentEditable) return true;
-  const tag = el.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  return !!el.closest('[data-popover], [role="dialog"], dialog, [role="radiogroup"], [role="tablist"], [role="listbox"], [role="menu"], [role="slider"]');
-}
-
-function dialogOpen(): boolean {
-  return !!document.querySelector('[role="dialog"], dialog[open], [aria-modal="true"]');
-}
 
 /** What the map reads from the engine (engine/stage.ts MapSnapshot). */
 function snapshotOf(e: TownEngine3D | null, marker: Readonly<Record<string, Marker>>): MapSnapshot | null {
@@ -343,8 +332,9 @@ export default function TownStage3D({
         const onMenu = (ev: Event) => ev.preventDefault();
         const onKey = (ev: KeyboardEvent) => {
           const down = ev.type === 'keydown';
-          if (down && (ev.ctrlKey || ev.metaKey || ev.altKey || isTyping(ev.target) || dialogOpen())) return;
-          if ((ev.code === 'Enter' || ev.code === 'Space') && ev.target instanceof HTMLElement && ev.target !== document.body && ev.target !== canvas) return;
+          // (features/town/stageKeys.ts: a greeting's bubble or an order's card is not a sheet and never stops a walk)
+          const onControl = ev.target instanceof HTMLElement && ev.target !== document.body && ev.target !== canvas;
+          if (!stageTakesKey({ code: ev.code, down, mod: ev.ctrlKey || ev.metaKey || ev.altKey, typing: down && isTypingTarget(ev.target), sheet: down && blockingOpen(), onControl })) return;
           if (e.key(ev.code, down) && down) ev.preventDefault();
         };
         const onBlur = () => e.releaseKeys();

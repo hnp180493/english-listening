@@ -58,7 +58,7 @@ export default function GreetBubble({ stage, greet }: { stage: RefObject<TownSta
     <div ref={boxRef} className="town-greet" style={{ visibility: 'hidden' }}>
       <div className="town-greet-in">
         {open ? (
-          <div className="town-greet-pop" role="dialog" aria-label={tl`${name} chào bạn`}>
+          <div className="town-greet-pop" role="dialog" data-floating aria-label={tl`${name} chào bạn`}>
             <p className="town-said-plain" lang="en">
               {g.line.text}
             </p>

@@ -3,6 +3,7 @@
 // questions with one try each, then the words, line by line. One job per step: listen, answer, read.
 // Whoever uses it picks the scene, says how a line sounds and who speaks, and is told the result once.
 
+import { enterGoesOn } from '../talkKeys';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Check, MessageCircle, Play, Radio, RotateCcw, Turtle, Volume2, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
@@ -256,7 +257,7 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, onDone, onS
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (yourTurn !== null && e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
+      if (yourTurn !== null && e.key === 'Enter' && enterGoesOn(e.target)) {
         e.preventDefault();
         said.current?.();
         return;
@@ -264,7 +265,7 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, onDone, onS
       if (step === 'asking' && !answered && ['1', '2', '3'].includes(e.key)) {
         e.preventDefault();
         pick(Number(e.key) - 1);
-      } else if (e.key === 'Enter' && step === 'asking' && answered && !(e.target instanceof HTMLButtonElement)) {
+      } else if (e.key === 'Enter' && step === 'asking' && answered && enterGoesOn(e.target)) {
         e.preventDefault();
         if (asking === questions.length - 1) finish();
         else setAsking(asking + 1);

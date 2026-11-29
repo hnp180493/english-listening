@@ -29,7 +29,7 @@ import GiftGive from './friends/GiftGive';
 import { useCanGift } from './friends/useCanGift';
 import { heartsText, pointsText, type GiftReactionView } from './friends/friendModel';
 import { Turn } from './Conversation';
-import { ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
+import { enterGoesOn, ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
 import { episodeHeading, episodeSummary, firstLineOf, gistFollowUp, gistVerdict, nextListenText, storyItems, visitorPresent } from './episodeModel';
 import type { Verdict } from './shellModel';
 import { stopSfx } from './sfx';
@@ -267,7 +267,8 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
         e.preventDefault();
         if (!pass.playing) void listenAll(false);
       } else if (e.key === 'Enter' && gistAt.current) {
-        if (e.target instanceof HTMLElement && e.target.closest('button, a, summary')) return;
+        // on to the lines, even on a listen button that kept the focus (talkKeys enterGoesOn)
+        if (!enterGoesOn(e.target)) return;
         e.preventDefault();
         toLines();
       }

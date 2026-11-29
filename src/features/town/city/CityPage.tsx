@@ -7,6 +7,7 @@
 // The page is small on purpose: the stage, one button for what is beside the player, a sheet for what is heard, and
 // "Người quen" (who has been met, who waits). No build panel, no shop, no map: the city adds no menu.
 
+import { blockingOpen, isTypingTarget } from '../stageKeys';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, Minimize2, Users, Volume2, VolumeX, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
@@ -490,8 +491,8 @@ export default function CityPage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
       const el = e.target instanceof HTMLElement ? e.target : null;
-      if (el && (el.isContentEditable || el.closest('input, textarea, select, [data-popover], [role="dialog"], dialog'))) return;
-      if (document.querySelector('[role="dialog"], dialog[open], [aria-modal="true"]')) return;
+      // (./stageKeys: a greeting's bubble or an order's card is not a sheet)
+      if (isTypingTarget(el) || blockingOpen()) return;
       e.preventDefault();
       mapKey.current();
     };
