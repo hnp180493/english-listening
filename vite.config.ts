@@ -116,6 +116,16 @@ const webBuild: UserConfig['build'] = {
           // the text scenes of courtship, marriage and children (data/romance, docs/town.md §15) and the street meetings
           { name: 'romance', test: /src[/\\]data[/\\](romance[/\\]|streetTalks[/\\]|cases[/\\]|townStreet|townCafe|townDeliveries)/ },
           { name: 'content', test: /src[/\\]data[/\\](courses[/\\]|lessons|sentences|chunks|realClips)/ },
+          // the rooms indoors (three/interiors: 14 rooms, the hideout, warehouse fifteen) with the two helpers they build from
+          // (three/scene/palette3d.ts, merge.ts), out of the TownRoute chunk, which had reached 500 kB (2026-11-29). Closed:
+          // they import only three.js and each other, so they can never make two chunks import each other. Married life's
+          // rules were tried first and did (TownRoute -> romance-core -> TownRoute); with core/town/life.ts in such a group
+          // the home page preloaded the courtship's scenes (the entry reads life.ts through core/syncMerge)
+          // Westbay's looks (city/cityLooks.ts), imported by the town too (a Westbay spouse on Saturdays): a chunk of its own,
+          // so it is never put with a module town-people imports (it calls into town-people when it loads: in one chunk with
+          // portraitSheet the two imported each other and the town showed the error card, 2026-11-29)
+          { name: 'city-looks', test: /src[/\\]features[/\\]town[/\\]city[/\\]cityLooks\.ts$/, priority: 1 },
+          { name: 'town-rooms', test:/src[/\\]features[/\\]town[/\\]three[/\\](interiors[/\\](?!.*\.test\.)|scene[/\\](palette3d|merge)\.ts$)/, priority: 1 },
           // what the town says about the learner's own life (data/gossip, docs/marriage-plan.md §17): data only, types imported
           { name: 'gossip', test: /src[/\\]data[/\\]gossip[/\\]/ },
           // Westbay's jobs and the dispatch office's calls (data/city/jobs, data/city/dispatch): read by Ôn tập's catalog

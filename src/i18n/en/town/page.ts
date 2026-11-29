@@ -752,6 +752,7 @@ const page: Record<string, string> = {
   'Chín mốt phẩy năm chỉ có tiếng rè.': 'Ninety-one point five is only hiss.',
   'Chưa tìm được đường tới {}. Thử đi lại gần rồi trao.': 'No way to reach {0} from here. Walk closer, then hand it over.',
   'Bà Penrose': 'Mrs Penrose',
+  'Gặp {}': 'Meet {0}',
 };
 
 export default page;

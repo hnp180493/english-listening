@@ -51,7 +51,11 @@ import { homeSetting, streetTalkView } from './streetModel';
 import { deliveriesLeftNow, getCarrying, handDelivery, startDeliveryClock, useCarrying } from '../../core/town/deliveryStore';
 import { approachForDelivery } from './engine/deliveryWalk';
 import { deliverySeconds } from '../../core/town/delivery';
-import { markSeenToday, townRomanceSteps, useTownLife } from '../../core/town/lifeStore';
+import { loadTownLife, markSeenToday, townRomanceSteps, useTownLife } from '../../core/town/lifeStore';
+import { saturdayGuest, visitPlace } from '../../core/town/westbayVisit';
+// Westbay's looks (the Saturday spouse is drawn in theirs): registered with the town's cast on import
+import './city/cityLooks';
+import { cityPerson } from '../../core/town/cityPeople';
 import { castLook, playerLookKey, profileLook, setPlayerLook, subscribePlayerLook } from './three/chars/looks';
 import { kidAge, kidsOf, partnerOf } from '../../core/town/life';
 import type { SceneSpot } from '../../data/romance/places';
@@ -341,6 +345,11 @@ export default function TownPage() {
   const life = useTownLife();
   // married life (docs/marriage-plan.md §3): a day the town was opened is a day seen (a day away is never neglect)
   useEffect(() => markSeenToday(), []);
+  // a spouse of Westbay down for the Saturday (core/town/westbayVisit, docs/marriage-plan.md §7): a guest of the world in
+  // their Westbay look (./city/cityLooks, imported above: 5 kB). Decided once when the page opens: a world that changes
+  // makes the stage build the 3D town again (a second WebGL context, which failed on the software renderer)
+  const [visitor] = useState(() => saturdayGuest(loadTownLife(), Date.now()));
+  const [townWorld] = useState(() => (visitor ? { ...TOWN_WORLD, guests: [visitPlace(visitor)] } : TOWN_WORLD));
   const profile = life.profile;
   useMemo(() => setPlayerLook(profile ? profileLook(profile) : null), [profile]);
   // the look the player wears now: the saved one, or the one being made in "Nhân vật" (it follows the choice live)
@@ -610,9 +619,6 @@ export default function TownPage() {
     },
     [sfx],
   );
-  /** The stage: a resident clicked (in person: maybe met in the street) or their house. */
-  const onStageTalk = useCallback((id: string, inPerson: boolean) => startTalk(id, false, inPerson ? 'person' : 'place'), [startTalk]);
-
   /** Where the xu counter is, in the stage's own pixels: coins fly there. */
   const xuPoint = useCallback(() => {
     const box = stage.current?.rect();
@@ -717,6 +723,19 @@ export default function TownPage() {
     setToast(null);
     setActivity(id);
   }, []);
+  /** The stage: a resident clicked (in person: maybe met in the street) or their house. */
+  const onStageTalk = useCallback(
+    (id: string, inPerson: boolean) => {
+      // the Westbay spouse down for the day: married life with them, here
+      if (id === visitor) {
+        setJournalFor(id);
+        openActivity('love', 'stage');
+        return;
+      }
+      startTalk(id, false, inPerson ? 'person' : 'place');
+    },
+    [startTalk, visitor, openActivity],
+  );
   /** A spot of the world reached (clicked and walked to, or E beside it): an activity's own, or a thing to use. */
   const openSpot = useCallback(
     (id: ActivitySpotId) => {
@@ -978,6 +997,8 @@ export default function TownPage() {
     ? { icon: Sparkles, text: nearActivity.name, build: false, id: nearActivity.id, activity: nearActivity.id }
     : nearThing && near?.kind === 'activity'
       ? { icon: Ear, text: nearThing, build: false, id: near.id, spot: near.id }
+      : near?.kind === 'resident' && near.placeId === visitor
+        ? { icon: Heart, text: tl`Gặp ${cityPerson(visitor)?.name ?? ''}`, build: false, id: visitor, activity: 'love' as ActivityId }
       : near?.kind === 'resident' && nearPlace
         ? { icon: MessageCircle, text: talkPrompt(nearShown ?? nearPlace, true), build: false, id: nearPlace.place.id, person: true }
         : near?.kind === 'lot' && nearPlace && !nearPlace.built
@@ -1094,6 +1115,7 @@ export default function TownPage() {
       />
 
       <TownStage3D
+        world={townWorld}
         flat={flat}
         ref={stage}
         state={state}
@@ -1213,7 +1235,7 @@ export default function TownPage() {
               <Icon icon={prompt.icon} size={18} />
               {prompt.text}
             </button>
-            {nearResident && canLoveNear && near?.kind === 'resident' && prompt.id === nearResident && (
+            {nearResident && canLoveNear && nearResident !== visitor && near?.kind === 'resident' && prompt.id === nearResident && (
               <button
                 type="button"
                 className="btn btn-lg town-prompt-gift"

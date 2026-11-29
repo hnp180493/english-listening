@@ -141,6 +141,10 @@ const people: Record<string, string> = {
   'Bấm "Đó!" ngay lúc người ấy nói ra lý do thật. Sớm quá hay muộn quá đều tính.': 'Press “There!” the moment they say the real reason. Too early or too late both count.',
   'Mọi người đã nghe bạn nói thật': 'Everybody heard you tell the truth',
   'Mọi người bỏ về, vẫn còn giận': 'Everybody walked off, still angry',
+  'Đã ghi ngày kỷ niệm vào sổ': 'Anniversary added to the book',
+  'Một ngày kỷ niệm thật đẹp với {}': 'A lovely anniversary with {0}',
+  '{} bớt buồn rồi': '{0} is less sad now',
+  '{} vẫn còn buồn': '{0} is still sad',
 };
 
 export default people;

@@ -53,6 +53,7 @@ import { wordAudio } from '../features/review/wordModel';
 import { chunkSource, CUSTOM_EXAMPLES, resolveSource, sentenceSource, type ShadowSource } from '../features/shadowing/sources';
 import { buildSteps } from '../features/shadowing/steps';
 import { KID_LINES, SUITORS } from '../data/romance';
+import { KID_TOPIC_SCENES } from '../data/romance/kidTopics';
 import { placeLines, TOWN_PLACES } from '../data/town';
 import type { TownLine } from './town/types';
 import { CAST_VOICES } from './town/voices';
@@ -167,7 +168,7 @@ export interface InventoryContent {
   /** "Phụ quầy cà phê" (data/townCafe): every order in its customer's voice, connected + careful. */
   cafeOrders?: readonly CafeOrder[];
   /** "Hẹn hò, cưới, con": the courtship scenes and the children's (data/romance), each speaker in their own voice. */
-  romance?: { suitors: readonly Suitor[]; kids: KidLines };
+  romance?: { suitors: readonly Suitor[]; kids: KidLines; kidTopics?: readonly RomanceScene[] };
   /**
    * Married life's drama (data/romance/drama, docs/marriage-plan.md §9): every line a TOWN resident says (the partner,
    * a third person who is one), connected only, in their own voice (core/town/dramaAudio). The learner's lines, Westbay's
@@ -194,7 +195,7 @@ export function defaultInventoryContent(): InventoryContent {
     stories: TOWN_STORIES,
     arcs: RESIDENT_ARCS,
     quickChats: TOWN_PLACES.map((p) => ({ placeId: p.id, lines: placeLines(p.id) })),
-    romance: { suitors: SUITORS, kids: KID_LINES },
+    romance: { suitors: SUITORS, kids: KID_LINES, kidTopics: Object.values(KID_TOPIC_SCENES) },
     streetTalks: STREET_TALKS,
     cafeOrders: CAFE_ORDERS,
     cases: TOWN_CASES,
@@ -547,7 +548,7 @@ function addCafe(c: Collector, orders: readonly CafeOrder[]): void {
   }
 }
 
-function addRomance(c: Collector, { suitors, kids }: NonNullable<InventoryContent['romance']>): void {
+function addRomance(c: Collector, { suitors, kids, kidTopics = [] }: NonNullable<InventoryContent['romance']>): void {
   const sayScene = (scene: RomanceScene, cast: SceneCast) => {
     const lines: { line: ChatLine; ref: string }[] = scene.lines.map((line, i) => ({ line, ref: `${scene.id}#${i}` }));
     for (const o of scene.choice?.options ?? []) {
@@ -563,6 +564,19 @@ function addRomance(c: Collector, { suitors, kids }: NonNullable<InventoryConten
   for (const s of suitors) {
     for (const scene of [s.confess, ...s.dates, s.proposal, s.vows, ...s.daily]) sayScene(scene, { placeId: s.placeId });
     for (const kid of ['boy', 'girl'] as const) for (const scene of [...kids.baby, ...kids.toddler, ...kids.child]) sayScene(scene, { placeId: s.placeId, kid });
+  }
+  // a child's questions about home (data/romance/kidTopics): only the child's lines, in both children's voices (the
+  // learner's answers there are a browser voice, as in married life's drama)
+  for (const scene of kidTopics) {
+    const lines: { line: ChatLine; ref: string }[] = scene.lines.map((line, i) => ({ line, ref: `${scene.id}#${i}` }));
+    for (const o of scene.choice?.options ?? []) o.reply.forEach((line, i) => lines.push({ line, ref: `${o.id}#${i}` }));
+    for (const kid of ['boy', 'girl'] as const) {
+      for (const { line, ref } of lines) {
+        const voice = line.who === 'kid' ? romanceVoice('kid', { placeId: suitors[0]?.placeId ?? 'cafe', kid }) : null;
+        const text = line.en ? romanceAudioText(line.en) : null;
+        if (voice && text) c.add('town', ref, 'main', 'connected', text, false, voice);
+      }
+    }
   }
 }
 

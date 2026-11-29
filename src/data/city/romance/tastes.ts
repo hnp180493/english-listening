@@ -28,5 +28,8 @@ export const CITY_TASTES: Readonly<Record<string, CityTaste>> = {
   amira: { loves: ['honey', 'house-plant'], likes: ['fruit-basket', 'scarf'], dislikes: ['spicy-noodles'] },
 };
 
+/** Their names (core/town/cityPeople has them too; here so the friendship rules need not load it). */
+export const CITY_NAMES: Readonly<Record<string, string>> = { rico: 'Rico', jonah: 'Jonah', kit: 'Kit', marcus: 'Marcus', tess: 'Tess', claire: 'Claire', priya: 'Priya', amira: 'Amira' };
+
 /** The Westbay people who can be courted (and so gain friendship: core/town/friendship). */
 export const CITY_COURTABLE: readonly string[] = Object.keys(CITY_TASTES);

@@ -228,6 +228,18 @@ const rules: Record<string, string> = {
   '{} muốn có {} ngày để nghĩ': '{0} wants {1} days to think',
   'Chia tay những người kia trước đã': 'Break up with the others first',
   'Chia tay': 'Break up',
+  'Một tháng ngày cưới': 'One month married',
+  '{} ngày cưới': '{0} days married',
+  '{} năm ngày cưới': '{0} years married',
+  'Ngày kia': 'The day after tomorrow',
+  'Sắp tới {}': 'Coming up: {0}',
+  'Trong lúc trò chuyện hằng ngày, người ấy nhắc tới một ngày đặc biệt của hai người.': 'While chatting during the day, they mention a special day for the two of you.',
+  'Ngày kỷ niệm là hôm nào': 'When is the anniversary',
+  'Hôm nay là ngày kỷ niệm của hai người, đúng như bạn đã ghi.': 'Today is your anniversary, just as you noted.',
+  'Ngày kỷ niệm bị quên': 'The forgotten anniversary',
+  'Hôm sau. Người ấy vẫn nói chuyện với bạn, nhưng giọng khác hẳn.': 'The next day. They still talk to you, but in a very different tone.',
+  'Ngày kỷ niệm': 'Anniversary',
+  '{} có vẻ buồn': '{0} seems sad',
 };
 
 export default rules;

@@ -83,6 +83,8 @@ export interface WorldPlace {
   door: Tile;
   /** The walkable tile where the resident stands. */
   spot: Tile;
+  /** A guest (TownWorld.guests) who stays about their spot: everyday life (engine/life.ts) does not take them round. */
+  stay?: boolean;
 }
 
 export interface WorldTree extends Tile {

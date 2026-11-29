@@ -6,13 +6,15 @@ import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { addFriendPoints, friendHearts, giftInHand, setHeartCap } from './friendship';
 import { emptyTownLife, mergeTownLife, parseTownLife, relationsOf, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type Kid, type LifeEvent, type PlayerProfile, type TownLife } from './life';
-import { considerTalkId, heartCap } from './drama';
+import { anniversaryNote, considerTalkId, heartCap, kidTopicId } from './drama';
+import { ANNIVERSARY_WHEN } from './anniversary';
 import { dramaPackOf } from '../../data/romance/drama';
 import { suitorOf } from '../../data/romance';
 import { addGiftCount, townDay } from './progress';
 import { BOUQUET, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
 import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownCelebration } from './store';
 import { isBuilt } from './economy';
+import { saturdayGuest } from './westbayVisit';
 
 let session: TownLife | null = null;
 let cacheRaw: string | null | undefined;
@@ -106,7 +108,8 @@ export function saveProfile(p: Omit<PlayerProfile, 'at'>, now: number = Date.now
  */
 export function townRomanceSteps(placeId: string, now: number = Date.now(), where: RomanceWhere = 'town'): RomanceStep[] {
   const progress = loadTownProgress();
-  return romanceSteps(loadTownLife(), placeId, { hearts: friendHearts(progress, placeId, now), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), built: (id) => isBuilt(progress, id), where }, now);
+  const life = loadTownLife();
+  return romanceSteps(life, placeId, { hearts: friendHearts(progress, placeId, now), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), built: (id) => isBuilt(progress, id), where, present: where === 'town' && saturdayGuest(life, now) === placeId }, now);
 }
 
 export interface RomanceDone {
@@ -135,6 +138,8 @@ export function finishRomanceStep(step: RomanceStep, choice: { id: string; point
   const day = townDay(now);
   if (step.kind === 'daily') life = withTalked(life, day, 'spouse');
   if (step.kind === 'kid' && step.kidId) life = withTalked(life, day, step.kidId);
+  // a question about home asked today (./drama kidTopic asks it again only after a few days)
+  if (step.kind === 'kid' && step.kidId && step.topic) life = withTalked(life, day, kidTopicId(step.kidId, step.topic));
   if (step.kind === 'baby') {
     const made = baby ? withKid(life, baby.name, baby.gender, now, relationsOf(life, now).current?.id) : null;
     if (!made) return { ok: false, points: 0, celebrations: [] };
@@ -244,6 +249,20 @@ export function finishDrama(step: RomanceStep, result: DramaResult, now: number 
       break;
     case 'break-up':
       add({ kind: 'broke-up', o: 'you' });
+      break;
+    case 'anniv-tell': {
+      // what was heard goes into the book as the day noted (right or not: the day itself shows only when right)
+      const n = result.notes.anniv;
+      const when = ANNIVERSARY_WHEN.find((w) => w.value === n?.value);
+      if (step.anniv && when) add({ kind: 'noted', o: anniversaryNote(step.anniv.n, townDay(now + when.days * 86400000)) });
+      life = withTalked(life, day, 'spouse');
+      break;
+    }
+    case 'anniversary':
+      if (step.anniv) add({ kind: 'anniversary', o: `kept-${step.anniv.n}`, ok: result.ok });
+      break;
+    case 'anniv-forgot':
+      if (step.anniv) add({ kind: 'anniversary', o: `forgot-${step.anniv.n}`, ok: result.ok });
       break;
     case 'confront': {
       // one event for each of them (M5); each gets the step's points when it was heard right

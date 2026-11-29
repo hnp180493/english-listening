@@ -8,6 +8,7 @@ import { townDay } from './progress';
 import {
   daysOld,
   FILING_DAYS,
+  kidAge,
   relationsOf,
   SEPARATION_DAYS,
   talkedOn,
@@ -37,6 +38,10 @@ export const WARMTH = {
   birthdayOk: 12,
   birthdayMissed: -12,
   mediationOk: 10,
+  // a wedding anniversary (guesses, like every number here): kept, forgotten, the day after heard right
+  anniversaryOk: 12,
+  anniversaryMissed: -10,
+  anniversaryMended: 5,
 } as const;
 export const WARMTH_DAYS = 14;
 /** Below this, married life is "lạnh nhạt": short answers, no reminders, no trips together. */
@@ -53,6 +58,7 @@ export const TRUST = {
   apologyBad: -2,
   birthdayOk: 4,
   birthdayMissed: -6,
+  anniversaryOk: 3,
   mediationOk: 15,
   withdrawn: -10,
   halfLife: 30,
@@ -154,6 +160,11 @@ export function warmthOf(life: TownLife, u: Union, now: number, birthdayOf: Birt
       if (!kept && d.seen) w += WARMTH.birthdayMissed;
     }
   }
+  // an anniversary the learner was here for and did not keep
+  for (const m of anniversaryDays(u, today)) {
+    if (m.day === today || m.day < since || !life.seen.includes(m.day)) continue;
+    if (!u.log.some((e) => e.kind === 'anniversary' && e.o === `kept-${m.n}`)) w += WARMTH.anniversaryMissed;
+  }
   return Math.max(0, Math.min(100, Math.round(w)));
 }
 
@@ -173,6 +184,8 @@ function eventWarmth(e: LifeEvent): number {
       return e.ok ? WARMTH.birthdayOk : 0;
     case 'mediation':
       return e.ok ? WARMTH.mediationOk : 0;
+    case 'anniversary':
+      return e.o?.startsWith('kept-') ? WARMTH.anniversaryOk : e.ok ? WARMTH.anniversaryMended : 0;
     default:
       return 0;
   }
@@ -194,6 +207,8 @@ function eventTrust(e: LifeEvent): number {
       return e.ok ? TRUST.mediationOk : 0;
     case 'withdrawn':
       return TRUST.withdrawn;
+    case 'anniversary':
+      return e.o?.startsWith('kept-') ? TRUST.anniversaryOk : 0;
     default:
       return 0;
   }
@@ -487,3 +502,101 @@ export function coldShoulderUntil(life: TownLife, who: string, now: number): num
   return until > now ? until : 0;
 }
 
+// ───────────────────────── the wedding anniversary (docs/marriage-plan.md §4) ─────────────────────────
+
+/**
+ * The anniversaries, in days after the wedding day: a real year is too long to wait in a game, so a week, a month and a
+ * hundred days, then every year (guesses: the owner asked for a pace that can be played). A remarriage counts from
+ * its own wedding (the union's `married`).
+ */
+export const ANNIVERSARY_DAYS = [7, 30, 100] as const;
+const YEAR_DAYS = 365;
+/** They say it is coming this many days before (the day after tomorrow, then tomorrow). */
+export const ANNIVERSARY_TELL = [2, 1] as const;
+/** Days after an anniversary forgotten that they still bring it up. */
+export const ANNIVERSARY_FORGOT_DAYS = 3;
+
+/** The anniversaries of a marriage up to `untilDay` ('YYYY-MM-DD'), oldest first: n = days after the wedding day. */
+export function anniversaryDays(u: Union, untilDay: string): { n: number; day: string }[] {
+  if (!u.married) return [];
+  const wed = townDay(u.married);
+  const out: { n: number; day: string }[] = [];
+  const add = (n: number) => {
+    const day = dayBefore(wed, -n);
+    if (day <= untilDay) out.push({ n, day });
+    return day <= untilDay;
+  };
+  for (const n of ANNIVERSARY_DAYS) if (!add(n)) return out;
+  for (let k = 1; k < 200; k++) if (!add(k * YEAR_DAYS)) break;
+  return out;
+}
+
+/** The note the learner made of an anniversary (`noted` o): `anniv-<n>:<the day noted>`. */
+export const anniversaryNote = (n: number, day: string) => `anniv-${n}:${day}`;
+
+export interface AnniversaryNow {
+  /** Today's daily talk says it is coming (in `offset` days). */
+  tell: { n: number; day: string; offset: number } | null;
+  /** Today is one the learner noted right: its scene. */
+  today: { n: number; day: string } | null;
+  /** One went by while the learner was here and was not kept: they bring it up. */
+  forgot: { n: number; day: string } | null;
+}
+
+/** What the wedding anniversary asks of today (nothing while separated or a filing waits). */
+export function anniversaryNow(life: TownLife, now: number): AnniversaryNow {
+  const out: AnniversaryNow = { tell: null, today: null, forgot: null };
+  const u = relationsOf(life, now).current;
+  if (!u || u.stage !== 'married' || !u.married || u.filed) return out;
+  const today = townDay(now);
+  const has = (o: string) => u.log.some((e) => e.kind === 'anniversary' && e.o === o);
+  const noted = (n: number) => u.log.find((e) => e.kind === 'noted' && !!e.o?.startsWith(`anniv-${n}:`));
+  for (const m of anniversaryDays(u, dayBefore(today, -Math.max(...ANNIVERSARY_TELL)))) {
+    if (m.day > today) {
+      const offset = ANNIVERSARY_TELL.find((d) => dayBefore(today, -d) === m.day);
+      if (offset !== undefined && !noted(m.n) && !out.tell) out.tell = { ...m, offset };
+    } else if (m.day === today) {
+      if (noted(m.n)?.o === anniversaryNote(m.n, m.day) && !has(`kept-${m.n}`)) out.today = m;
+    } else if (m.day >= dayBefore(today, ANNIVERSARY_FORGOT_DAYS) && life.seen.includes(m.day) && !has(`kept-${m.n}`) && !has(`forgot-${m.n}`)) {
+      out.forgot = m;
+    }
+  }
+  return out;
+}
+
+// ───────────────────────── what a school-age child asks (docs/marriage-plan.md §5 "Con cái") ─────────────────────────
+
+/** What a child of school age has seen at home, from the book: the parents cross, living apart, two homes, together again. */
+export type KidTopic = 'upset' | 'apart' | 'two-homes' | 'together';
+/** Days after making up (a filing withdrawn, a mediation that mended it, a remarriage) the child still asks. */
+export const KID_TOGETHER_DAYS = 7;
+/** A topic asked once in this many days (the play rotates as before in between). */
+export const KID_TOPIC_EVERY = 4;
+
+/** The `talked` id that marks a topic asked that day. */
+export const kidTopicId = (kidId: string, topic: KidTopic) => `${kidId}:${topic}`;
+
+/**
+ * What a child asks in today's play, or null: only a child of school age, only what is true in the book now (and
+ * `upset` only when today's married life has a cold day or an apology pending: `pending`), at most once in
+ * KID_TOPIC_EVERY days. An empty book never asks anything.
+ */
+export function kidTopic(life: TownLife, kidId: string, now: number, pending: Pick<Pending, 'cold' | 'apology'> | null): KidTopic | null {
+  const kid = life.kids[kidId];
+  if (!kid || kidAge(kid.born, now) !== 'child') return null;
+  const rel = relationsOf(life, now);
+  const parent = kid.union ? rel.unions.find((u) => u.id === kid.union) : rel.unions.find((u) => !!u.married);
+  if (!parent) return null;
+  const cur = rel.current;
+  let topic: KidTopic | null = null;
+  const recent = (at: number) => now - at >= 0 && now - at < KID_TOGETHER_DAYS * DAY_MS;
+  if (parent.stage === 'separated') topic = 'apart';
+  else if (parent === cur && parent.stage === 'married' && pending && (pending.cold || pending.apology)) topic = 'upset';
+  else if (parent === cur && parent.stage === 'married' && parent.log.some((e) => recent(e.at) && (e.kind === 'withdrawn' || (e.kind === 'mediation' && e.ok)))) topic = 'together';
+  else if (parent.stage === 'over' && cur && cur.who === parent.who && cur.married && recent(cur.married)) topic = 'together';
+  else if (parent.stage === 'over' && parent.ended?.how === 'divorced' && custodyToday(life, kidId, now) === 'home') topic = 'two-homes';
+  if (!topic) return null;
+  const today = townDay(now);
+  for (let i = 1; i < KID_TOPIC_EVERY; i++) if (talkedOn(life, dayBefore(today, i), kidTopicId(kidId, topic))) return null;
+  return topic;
+}

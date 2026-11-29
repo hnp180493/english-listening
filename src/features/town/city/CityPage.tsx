@@ -43,6 +43,8 @@ import { usePanelKeys } from '../panelKeys';
 import { usePlayerOnStage } from '../playerStage';
 import MiniMap from '../map/MiniMap';
 import ListenPanel from '../scenes/ListenPanel';
+import Celebrations from '../activities/album/Celebrations';
+import type { TownCelebration } from '../../../core/town/store';
 import { PIRATE_CHANNEL, pirateOn } from './pirateChannel';
 import { CAR_RADIO, listenTitle, PIRATE_RADIO, thingPrompt } from '../scenes/things';
 import CarRadio from '../scenes/CarRadio';
@@ -238,6 +240,14 @@ export default function CityPage() {
         stage.current?.burst('coins', 'player', box && pill ? { x: pill.left - box.left + 18, y: pill.top - box.top + pill.height / 2 } : undefined);
         window.setTimeout(() => sfx('coin'), 520);
       } else sfx('right');
+    },
+    [sfx],
+  );
+
+  const onCelebrate = useCallback(
+    (_c: TownCelebration) => {
+      stage.current?.burst('confetti', 'player');
+      window.setTimeout(() => sfx('level'), 250);
     },
     [sfx],
   );
@@ -937,6 +947,8 @@ export default function CityPage() {
           </div>
         )}
 
+        {/* a new heart (one of the eight of Westbay, docs/marriage-plan.md §7), an achievement…: shown here too */}
+        <Celebrations paused={!ready || !!sheet || welcome} onShow={onCelebrate} />
         {!flat && job.node}
         {!flat && ready && !map && !welcome && !streetStop && <Scanner muted={!!sheet || job.sheet} />}
         {streetStop && !sheet && <StopPanel key={streetStop.id} stop={streetStop} />}

@@ -17,6 +17,7 @@ import { friendHearts, giftInHand } from '../../../core/town/friendship';
 import { isBuilt } from '../../../core/town/economy';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { navigate } from '../../../core/nav';
+import { saturdayGuest } from '../../../core/town/westbayVisit';
 import { suitorsFor } from '../../../data/romance';
 import { dramaPackOf, DIVORCE_FEE } from '../../../data/romance/drama';
 import { townPlace } from '../../../data/town';
@@ -92,6 +93,12 @@ function doneLabel(kind: RomanceStep['kind'], who: string, ok: boolean, baby: st
       return tl`Đã chia tay ${who}`;
     case 'confront':
       return ok ? 'Mọi người đã nghe bạn nói thật' : 'Mọi người bỏ về, vẫn còn giận';
+    case 'anniv-tell':
+      return 'Đã ghi ngày kỷ niệm vào sổ';
+    case 'anniversary':
+      return tl`Một ngày kỷ niệm thật đẹp với ${who}`;
+    case 'anniv-forgot':
+      return ok ? tl`${who} bớt buồn rồi` : tl`${who} vẫn còn buồn`;
   }
 }
 
@@ -124,7 +131,7 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
   );
   const nameOf = (id: string) => townPlace(id)?.resident ?? cityPerson(id)?.name ?? '';
   // somebody of the other map is not on this stage: nothing to stage (a phone call from the town, a child's play)
-  const onMap = (id: string) => (where === 'city' ? !townPlace(id) : !!townPlace(id));
+  const onMap = (id: string) => (where === 'city' ? !townPlace(id) : !!townPlace(id) || saturdayGuest(life, now) === id);
   const ended = (s: RomanceStep, ok: boolean, points: number, babyName = '') => {
     if (staged.current) {
       onSceneEnd?.({ placeId: staged.current, celebrate: ok && (s.kind === 'confess' || s.kind === 'proposal' || s.kind === 'wedding' || s.kind === 'baby') });

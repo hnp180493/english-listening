@@ -73,6 +73,12 @@ export interface DramaScene {
   scene: string;
   /** The third person, if a line is 'third': a resident's place id (their own Gemini voice) or a Westbay person's id. */
   third?: string;
+  /**
+   * Where it is played, on the partner's map (optional; data/romance/dramaPlaces): a place's door (a town place id or a
+   * Westbay person's id), an activity's spot, or a district. Left out: the partner's own place (a meeting: the place
+   * noted; a mediation: the mediator's).
+   */
+  spot?: { kind: 'place'; id: string } | { kind: 'activity'; id: 'fish' | 'farm' } | { kind: 'district'; id: string };
   lines: readonly DramaLine[];
   blocks: readonly DramaBlock[];
 }

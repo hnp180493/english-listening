@@ -3023,7 +3023,7 @@ export class TownSim {
       this.keepClear(r);
       return;
     }
-    if (this.life) {
+    if (this.life && !r.place.stay) {
       this.lifeTick(r, dt);
       return;
     }
@@ -3195,7 +3195,8 @@ export class TownSim {
 
   /** The residents (and passers-by) placed at their first activity at once: the town is alive when the page opens. */
   private seedLife(): void {
-    const order = [...this.residents.values()].sort(() => this.rng() - 0.5);
+    // (a guest who stays about their spot, WorldPlace.stay, is not sent anywhere)
+    const order = [...this.residents.values()].filter((r) => !r.place.stay).sort(() => this.rng() - 0.5);
     for (const r of order) {
       if (r.doing) continue;
       const a = pickActivity(dayPart(this.clock()), this.rng, { index: r.index, not: this.notNow(r) });

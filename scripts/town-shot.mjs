@@ -15,6 +15,7 @@
  *        runs in the page after the first wait (awaited), then waits again before the picture. The dev build puts
  *        the engine on window.__town3d: e.g. window.__town3d.sim.placePlayer({ x: 34.5, y: 34.5 }, Math.PI)
  *   … "http://localhost:5173/#/town?r=soft&listen=thing:radio"   opens a listening scene's panel
+ *   … --init "<script>"          runs before the page's own scripts on every load (e.g. a Date moved to a Saturday)
  *
  * Prints the page's title, whether the 3D engine is up, what --js / --js2 returned, and console errors.
  */
@@ -34,6 +35,7 @@ const H = +opt('h', 900);
 const WAIT = +opt('wait', 2500);
 const JS = opt('js', '');
 const JS2 = opt('js2', '');
+const INIT = opt('init', '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const exe = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
@@ -89,6 +91,7 @@ try {
   };
   await send('Runtime.enable');
   await send('Page.enable');
+  if (INIT) await send('Page.addScriptToEvaluateOnNewDocument', { source: INIT });
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: opt('scheme', 'light') }] });
   await send('Page.navigate', { url });

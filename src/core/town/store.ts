@@ -28,6 +28,7 @@ import { applyEpisodeFinish, applyEpisodeGist, daysUntilRelisten, episodeDueDay,
 import { choiceOf, emptyTownProgress, episodeProgress, knowsFact, lineProgress, mergeTownProgress, parseTownProgress, townDay, type LineBest, type TownProgress } from './progress';
 import {
   allHearts,
+  courtHearts,
   applyChatFriendship,
   applyHello,
   buyGift,
@@ -202,7 +203,7 @@ export function commitTown(next: TownProgress, now: number = Date.now(), review?
     const fixed = device ? fixDayTasks(next, townDay(now), device, stored) : next;
     // the facts finished episodes teach (./friendship settleFacts), then eggs and achievements (./unlocks)
     settled = settleTown(settleFacts(fixed, now), now, review);
-    friends = friendCelebrations(allHearts(stored), allHearts(settled.progress));
+    friends = friendCelebrations({ ...allHearts(stored), ...courtHearts(stored) }, { ...allHearts(settled.progress), ...courtHearts(settled.progress) });
   } catch {
     // a settle that fails must never lose the write itself
   }

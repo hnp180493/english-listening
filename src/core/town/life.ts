@@ -71,6 +71,7 @@ export const LIFE_EVENT_KINDS = [
   'parted', // a kind parting in the three days (the ex stays warmer)
   'reconcile', // an ex: the "talk again" scene; ok: what they meant was heard
   'confronted', // M5: the ones dated at the same time had it out with the learner together; ok: who said what was heard
+  'anniversary', // a wedding anniversary (./drama anniversaryNow): o 'kept-<n>' (kept; ok: its question heard) or 'forgot-<n>' (the day after; ok: what they said was heard)
 ] as const;
 export type LifeEventKind = (typeof LIFE_EVENT_KINDS)[number];
 
@@ -115,7 +116,7 @@ const MAX_KIDS = 4;
 const MAX_CHOICES = 2000;
 /** The book's size: the oldest small events go first past it (the court and the big events are kept). */
 const MAX_EVENTS = 3000;
-const SMALL_EVENTS: ReadonlySet<LifeEventKind> = new Set(['promise', 'kept', 'missed', 'cold', 'talked-out', 'noted', 'birthday', 'jealous', 'quarrel', 'apology']);
+const SMALL_EVENTS: ReadonlySet<LifeEventKind> = new Set(['promise', 'kept', 'missed', 'cold', 'talked-out', 'noted', 'birthday', 'jealous', 'quarrel', 'apology', 'anniversary']);
 
 export function emptyTownLife(): TownLife {
   return { version: LIFE_VERSION, profile: null, court: {}, events: {}, kids: {}, choices: {}, talked: {}, seen: [] };

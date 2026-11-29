@@ -22,7 +22,7 @@
 // Hearts are a game score: how much the learner has listened to someone, never a measurement of hearing.
 
 import { TOWN_PLACES, townPlace } from '../../data/town';
-import { CITY_TASTES } from '../../data/city/romance/tastes';
+import { CITY_NAMES, CITY_TASTES } from '../../data/city/romance/tastes';
 import { TOWN_GIFTS, townGift, type TownGift } from '../../data/townGifts';
 import { RESIDENT_ARCS, residentArc } from '../../data/stories';
 import { storiesOfPlace } from '../../data/townStories';
@@ -169,9 +169,16 @@ export function allHearts(progress: TownProgress): Record<string, number> {
   return out;
 }
 
+/** Hearts with the Westbay people who can be courted (a new heart with them is celebrated too: ./store). */
+export function courtHearts(progress: TownProgress): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const id of Object.keys(CITY_TASTES)) out[id] = friendHearts(progress, id);
+  return out;
+}
+
 /** The words of a new heart: a new title says so ("Emma giờ coi bạn là bạn thân!"), else the count. */
 export function heartCheer(placeId: string, before: number, after: number): { label: string; detail: string } {
-  const name = townPlace(placeId)?.resident ?? '';
+  const name = townPlace(placeId)?.resident ?? CITY_NAMES[placeId] ?? '';
   const title = friendTitle(after);
   if (title !== friendTitle(before) && after > 0) return { label: tl`${name} giờ coi bạn là ${title}!`, detail: tl`Thân thiết: ${after}/${MAX_HEARTS} tim` };
   return { label: tl`Thân với ${name} hơn`, detail: tl`Thân thiết: ${after}/${MAX_HEARTS} tim` };

@@ -9,6 +9,7 @@ import { CAST_VOICES } from '../../../core/town/voices';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { suitorOf, suitorsFor } from '../index';
 import { confrontScene } from '../../../core/town/confront';
+import { anniversaryDayScene, anniversaryForgotScene, anniversaryTellScene } from '../../../core/town/anniversary';
 import type { DramaBlock, DramaPack, DramaScene } from '../../../core/town/dramaTypes';
 import { DRAMA_PACKS, packScenes, REGISTRY_FILE } from './index';
 
@@ -193,6 +194,15 @@ describe('the group scene of the ones dated at once (M5, core/town/confront)', (
           if (k !== i && k !== j) checkScene(confrontScene([ids[i], ids[j], ids[k]])!, 'dr', 'group');
         }
     }
+  });
+});
+
+describe('the wedding anniversary (core/town/anniversary)', () => {
+  it('keeps the contract for every partner', () => {
+    for (const gender of ['male', 'female'] as const)
+      for (const { placeId } of suitorsFor(gender)) {
+        for (const s of [anniversaryTellScene(placeId, 7, 1), anniversaryTellScene(placeId, 365, 2), anniversaryDayScene(placeId, 30), anniversaryForgotScene(placeId)]) checkScene(s!, 'dr', 'anniversary');
+      }
   });
 });
 

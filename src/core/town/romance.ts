@@ -12,9 +12,12 @@ import { townPlace } from '../../data/town';
 import { cityPerson } from './cityPeople';
 import { sceneSpot, type SceneSpot } from '../../data/romance/places';
 import { CITY_PHONE_DAILY, citySceneSpot } from '../../data/city/romance';
+import { notedSpot, ownSpot } from '../../data/romance/dramaPlaces';
 import { townDay } from './progress';
 import { datesDone, daysOld, kidAge, kidsOf, lastStep, MAX_KIDS, relationsOf, talkedOn, type CourtStep, type TownLife } from './life';
-import { coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgainAt, custodyToday, exesOf, marriedNow, reconciledWith } from './drama';
+import { anniversaryNow, coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgainAt, custodyToday, exesOf, kidTopic, marriedNow, reconciledWith, type KidTopic } from './drama';
+import { anniversaryDayScene, anniversaryForgotScene, anniversaryLabel, anniversaryTellScene } from './anniversary';
+import { KID_TOPIC_SCENES } from '../../data/romance/kidTopics';
 import { confrontScene } from './confront';
 import type { RomanceScene } from './romanceTypes';
 import type { DramaCause, DramaScene } from './dramaTypes';
@@ -55,6 +58,10 @@ export const STEP_POINTS = {
   reconcile: 30,
   // M5: the ones dated at the same time, together: each of them, when what they said was heard
   confront: 10,
+  // the wedding anniversary (./drama anniversaryNow): told and noted, kept, the day after one forgotten
+  'anniv-tell': 10,
+  anniversary: 20,
+  'anniv-forgot': 5,
   'break-up': 0,
 } as const;
 
@@ -76,6 +83,10 @@ export interface RomanceStep {
   kidId?: string;
   /** The group scene (M5): everybody in it (place / Westbay ids, oldest courtship first). */
   group?: string[];
+  /** An anniversary's step: which (days after the wedding), its day, and for the telling how many days ahead. */
+  anniv?: { n: number; day: string; offset?: number };
+  /** A child's play that asks about home (./drama kidTopic). */
+  topic?: KidTopic;
   /** Vietnamese button text ("Tỏ tình", "Hẹn hò lần 2", "Chơi với Bin"). */
   label: string;
   /** Can be done now. */
@@ -105,12 +116,14 @@ const BY_PHONE: ReadonlySet<RomanceKind> = new Set(['daily', 'promise', 'tell', 
  * Westbay at their spots (data/city/romance), or from the town the day's talk by phone; everything else waits for a
  * trip up. A town resident's steps are played in the town.
  */
-function mapped(step: RomanceStep, where: RomanceWhere, now: number): RomanceStep {
+function mapped(step: RomanceStep, where: RomanceWhere, now: number, present = false): RomanceStep {
   // the group comes to the learner, wherever they are
   if (step.kind === 'confront') return { ...step, where, spot: null };
   const westbay = !townPlace(step.placeId) && !!cityPerson(step.placeId);
   const name = townPlace(step.placeId)?.resident ?? cityPerson(step.placeId)?.name ?? '';
   if (westbay && where === 'city') return { ...step, where, spot: step.scene ? citySceneSpot(step.scene.id) : null };
+  // a Westbay spouse down in the town on a Saturday (./westbayVisit): everything in person, here
+  if (westbay && present) return { ...step, where, spot: null };
   if (westbay) {
     if (step.kind === 'daily') {
       const call = rotate(CITY_PHONE_DAILY[step.placeId] ?? [], dayIndex(now));
@@ -142,6 +155,36 @@ export interface RomanceFacts {
   built?: (placeId: string) => boolean;
   /** The map the learner is on (omitted: the town). */
   where?: RomanceWhere;
+  /** A Westbay person is in the town now (a spouse's Saturday, ./westbayVisit): steps with them are in person. */
+  present?: boolean;
+}
+
+/** Married life's scenes that are played somewhere (data/romance/dramaPlaces); the daily talks stay where the player is. */
+const STAGED: ReadonlySet<RomanceKind> = new Set(['meet', 'quarrel', 'cold', 'apology', 'birthday', 'mediation', 'separation', 'consider', 'parting', 'reconcile']);
+
+/**
+ * Where a married-life scene is played on this map (data/romance/dramaPlaces): the meeting at the place noted, a scene
+ * at its own spot, a mediation at the mediator's, else the partner's place, else where the player is (null). Nothing
+ * waits to be built (the scene is the day's): a noted place still a lot is played in front of the lot, the partner's or
+ * the mediator's own unbuilt place gives way.
+ */
+function staged(step: RomanceStep, map: RomanceWhere, noted: string, facts: RomanceFacts): RomanceStep {
+  if (!step.drama || !STAGED.has(step.kind) || step.away) return step;
+  const isCity = (id: string) => !!cityPerson(id);
+  const own = ownSpot(step.placeId, map, isCity);
+  let spot: SceneSpot | null = null;
+  // a meeting kept: at the place noted (its scene says "you came to the right place"); one missed is the quarrel the
+  // morning after, written at the partner's own place (every pack's arcs.missed.quarrel), so it is played there
+  if (step.kind === 'meet' && step.meetOk) spot = notedSpot(step.placeId, noted, map, isCity);
+  else if (step.drama.spot) spot = step.drama.spot;
+  else if (step.kind === 'mediation') {
+    const mediator = dramaPackOf(step.placeId)?.mediator;
+    spot = mediator ? ownSpot(mediator, map, isCity) : null;
+  }
+  const unbuilt = (x: SceneSpot | null) => map === 'town' && x?.kind === 'place' && !!facts.built && !facts.built(x.id);
+  if (step.kind === 'mediation' && unbuilt(spot)) spot = null;
+  spot ??= unbuilt(own) ? null : own;
+  return { ...step, spot };
 }
 
 const rotate = <T>(list: readonly T[], n: number): T | null => (list.length ? list[((n % list.length) + list.length) % list.length] : null);
@@ -158,7 +201,10 @@ export function marriedLife(life: TownLife, now: number) {
  */
 export function romanceSteps(life: TownLife, placeId: string, facts: RomanceFacts, now: number): RomanceStep[] {
   const where = facts.where ?? 'town';
-  return stepsOf(life, placeId, facts, now).map((s) => (townPlace(placeId) ? placed(s, facts) : s)).map((s) => mapped(s, where, now));
+  const steps = stepsOf(life, placeId, facts, now).map((s) => (townPlace(placeId) ? placed(s, facts) : s)).map((s) => mapped(s, where, now, !!facts.present));
+  // the place noted for today's meeting (./drama marriedNow), for staging it there
+  const noted = steps.some((s) => s.kind === 'meet') ? (marriedLife(life, now)?.pending.meet?.noted ?? '') : '';
+  return steps.map((s) => staged(s, where, noted, facts));
 }
 
 function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: number): RomanceStep[] {
@@ -236,7 +282,7 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     if (u.stage === 'separated') {
       if (p.mediation) steps.push({ kind: 'mediation', placeId, scene: null, drama: pack.mediation, label: 'Ngồi nói chuyện có người ở giữa', ready: true, need: null });
       else steps.push({ kind: 'mediation', placeId, scene: null, drama: pack.mediation, label: tl`${name} đang ở riêng`, ready: false, need: 'Đã nói chuyện rồi: chờ xem sao' });
-      return steps;
+      // (the children are still played with while the two live apart: below)
     }
     if (p.separation) steps.push({ kind: 'separation', placeId, scene: null, drama: pack.separation, label: tl`${name} muốn nói chuyện nghiêm túc`, ready: true, need: null });
     if (p.cold) steps.push({ kind: 'cold', placeId, scene: null, drama: pack.arcs[p.cold].cold, cause: p.cold, label: tl`${name} đang giận`, ready: true, need: null });
@@ -249,11 +295,19 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     }
     if (p.birthdayToday) steps.push({ kind: 'birthday', placeId, scene: null, drama: pack.birthday.day, label: tl`Sinh nhật ${name}`, ready: true, need: null });
   }
+  // the wedding anniversary: the day noted right, or the day after one forgotten
+  const anniv = pack && u.stage === 'married' ? anniversaryNow(life, now) : null;
+  const annivDay = anniv?.today ? anniversaryDayScene(placeId, anniv.today.n) : null;
+  if (anniv?.today && annivDay) steps.push({ kind: 'anniversary', placeId, scene: null, drama: annivDay, anniv: anniv.today, label: anniversaryLabel(anniv.today.n), ready: true, need: null });
+  const annivForgot = anniv?.forgot ? anniversaryForgotScene(placeId) : null;
+  if (anniv?.forgot && annivForgot) steps.push({ kind: 'anniv-forgot', placeId, scene: null, drama: annivForgot, anniv: anniv.forgot, label: tl`${name} có vẻ buồn`, ready: true, need: null });
   // the day's talk: a meeting set, the birthday told, a cool day's few words, or the usual
   const talked = talkedOn(life, townDay(now), 'spouse');
   if (u.stage === 'married') {
     const daily = (kind: RomanceKind, drama: DramaScene | null, scene: RomanceScene | null): RomanceStep => ({ kind, placeId, scene, drama: drama ?? undefined, label: tl`Trò chuyện với ${name}`, ready: !talked, need: talked ? 'Hôm nay đã trò chuyện rồi' : null });
-    if (pack && p?.tellBirthday && !talked) steps.push(daily('tell', pack.birthday.tell, null));
+    const annivTell = anniv?.tell ? anniversaryTellScene(placeId, anniv.tell.n, anniv.tell.offset) : null;
+    if (anniv?.tell && annivTell && !talked) steps.push({ ...daily('anniv-tell', annivTell, null), anniv: anniv.tell });
+    else if (pack && p?.tellBirthday && !talked) steps.push(daily('tell', pack.birthday.tell, null));
     else if (pack && p?.promiseToday && !talked) steps.push(daily('promise', rotate(pack.promises, day), null));
     else if (pack && m?.cool && !talked) steps.push(daily('cool', rotate(pack.cool, day), null));
     else steps.push(daily('daily', null, rotate(suitor.daily, day)));
@@ -264,7 +318,9 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     const list = KID_LINES[age];
     const done = talkedOn(life, today, id);
     const away = custodyToday(life, id, now) === 'with-ex';
-    steps.push({ kind: 'kid', placeId, kidId: id, scene: rotate(list, day + i * 3), label: tl`Chơi với ${asIs(kid.name)}`, ready: !done && !away, need: away ? tl`Hôm nay ${asIs(kid.name)} ở với bố/mẹ bên kia` : done ? tl`Hôm nay đã chơi với ${asIs(kid.name)} rồi` : null });
+    // a child of school age asks about home when the book says something is so (otherwise the usual play)
+    const topic = !done && !away ? kidTopic(life, id, now, p ?? null) : null;
+    steps.push({ kind: 'kid', placeId, kidId: id, scene: topic ? KID_TOPIC_SCENES[topic] : rotate(list, day + i * 3), topic: topic ?? undefined, label: tl`Chơi với ${asIs(kid.name)}`, ready: !done && !away, need: away ? tl`Hôm nay ${asIs(kid.name)} ở với bố/mẹ bên kia` : done ? tl`Hôm nay đã chơi với ${asIs(kid.name)} rồi` : null });
   });
   if (u.stage === 'married' && u.married) {
     const youngest = kids.length ? kids[kids.length - 1].kid.born : 0;
