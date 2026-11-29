@@ -757,3 +757,40 @@ kéo code tán tỉnh vào) và các cảnh đã nghe (`heard` của town-progre
 **Chưa ai đọc, nghe hay chơi:** khoảng 180 câu (Opus viết), phần tiếng Anh (Sonnet), các khoảng ngày (7 / 10 / 14 / 30).
 "Hẹn hò hai người cùng lúc", chất vấn nhóm, câu của con và lời chào người thân ở Westbay chưa làm (M5, người Westbay giọng
 trình duyệt chưa có lời chào).
+
+## 18. As built (2026-11-29): M5, hẹn hò nhiều người và chất vấn nhóm
+
+**Luật (`core/town/life.ts relationsOf`, `drama.ts`, `romance.ts`):** khi chỉ đang hẹn hò, người chơi tỏ tình thêm được
+người khác, tối đa ba người cùng lúc (`CONFRONT_MAX`); đã đính hôn / cưới / ly thân thì không ai mới. `Relations.active`
+là mọi cuộc đang diễn ra (`current` vẫn là người đã đính hôn / cưới, không thì người hẹn hò lâu nhất). Đính hôn chỉ được
+khi chỉ còn một người: bước "Cầu hôn" chờ "Chia tay những người kia trước đã"; một sổ gộp từ hai máy có hai cuộc hẹn hò
+thì sự kiện đính hôn / cưới kết thúc các cuộc kia (chia tay, do người chơi). Test thuộc tính: 400 sổ ngẫu nhiên, không bao
+giờ hai người đã đính hôn / cưới, và đã đính hôn thì không ai khác (`core/town/confront.test.ts`).
+
+**Lời đồn:** loại chuyện mới `two` ở `core/town/gossip.ts` (mã `b`): kể về người hẹn hò trước, `{other}` là người mới,
+hết đúng khi một trong hai kết thúc; hai cảnh ghế đá ở `data/gossip/bench.ts` (giọng trình duyệt), test của gossip vẫn xanh.
+
+**Cảnh "Mọi người đã biết chuyện":** hai ngày sau khi cuộc hẹn hò mới nhất bắt đầu (`CONFRONT_AFTER_DAYS`), nếu chưa có
+cảnh nhóm nào từ lúc đó (`drama.ts confrontNow`), mọi người đang hẹn hò cùng đến (bước `confront` hiện ở bảng của từng
+người, cùng ở thị trấn hay Westbay). Cảnh ghép lúc chạy (`core/town/confront.ts`) từ bốn câu mỗi người
+(`data/romance/confront.ts`, không câu nào gọi tên người kia): hai câu nói cùng lúc với những người kia (nghe ba luồng;
+dưới mức 3 thì lần lượt), câu chốt là chuyện làm người hẹn hò lâu nhất buồn; câu hỏi "ai buồn vì chuyện gì" (đáp án sai là
+chuyện của những người kia); điều họ muốn và câu trả lời theo ý định (nói thật / chối / đổ cho thị trấn); lời mỗi người
+khi về. Nghe đúng: mỗi người +10 điểm thân và giữ khoảng cách 3 ngày; trượt: 7 ngày (`coldShoulderUntil`, buổi hẹn chờ).
+Sổ ghi `confronted` cho từng người. Câu trượt thành thẻ ôn `talk:`.
+
+**Clip mới (bản nối âm, chủ dự án tự tạo; tới lúc đó giọng trình duyệt):** 44 = mỗi cư dân 4: Emma, Mia, Sarah, Kim,
+Lily, Zoe, Leo, Ben, Sam, Tom, Daniel (khoảng 1.790 ký tự). Tám người Westbay (Rico, Jonah, Kit, Marcus, Tess, Claire, Priya,
+Amira) và ba câu của người chơi: giọng trình duyệt, 0 clip. Không câu nào đã có clip bị đổi lời.
+
+**Sửa kèm (lỗi có sẵn từ M3):** bảng "Hẹn hò & gia đình" giữ giờ lúc mở để tính bước, nên sự kiện vừa ghi sau một cảnh
+bị bỏ qua và bước vừa chơi vẫn hiện tới khi mở lại bảng (trước tưởng là do HMR); giờ được dời lên khi mỗi cảnh xong
+(`LovePanel.tsx`). Chữ "Chia tay" không dấu nên `scripts/i18n-scan.mjs` không coi là tiếng Việt và chưa từng có tiếng Anh;
+bộ quét nhận nó (`UNACCENTED_VI`), tiếng Anh "Break up".
+
+**Đã xem trong trình duyệt (dev server, chế độ admin, danh sách không 3D, 375 px tối):** cảnh với Emma và Lily từ bảng
+của Emma: hai luồng, câu hỏi, ý định, lời về, tên từng người; một lần nghe đúng (3 ngày) và một lần sai (7 ngày), bảng
+đổi ngay; bản tiếng Anh. Không nghe được tiếng (trình duyệt không tiếng); chưa xem ba người, người Westbay, điện thoại thật.
+
+**Chưa ai đọc, nghe hay chơi:** 79 câu mới (tôi viết), tiếng Anh (Sonnet, đọc mẫu 25 câu, sửa một câu sai nghĩa), các con
+số (2 ngày, 3 / 7 ngày, +10, tối đa ba người).
