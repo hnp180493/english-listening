@@ -18,6 +18,7 @@ import { wearVrm } from '../town/three/chars/vrmBody';
 import { avatarCadence } from '../town/three/chars/vrmGait';
 import { Umbrellas } from '../town/three/scene/umbrellas';
 import type { CharAction } from '../town/three/contracts';
+import type { WeddingRole } from '../town/three/chars/wedding';
 import { FACES, VRM_IDS, vrmFor } from '../../data/townVrm';
 // (Westbay's people, for the sheet of older faces: their looks register with the cast)
 import '../town/city/cityLooks';
@@ -149,6 +150,8 @@ interface Act {
   rain?: boolean;
   turn?: number;
   classic?: boolean;
+  /** Dressed for the wedding (`?wedding`, chars/wedding.ts), put on after a quarter of a second, mid-pose as in the town. */
+  wedding?: WeddingRole;
 }
 
 /** `…?gait` in the address: a stride and a turn of the pedals frame by frame, and each vehicle's seat. */
@@ -199,7 +202,34 @@ const STRIDE_ROWS: readonly { name: string; who: string; action: CharAction; spe
 ];
 const STRIDE_PHASES = 8;
 
-const ACTIONS: readonly Act[] = UMBRELLA_SHEET
+/**
+ * `…?wedding` in the address: the wedding's clothes (chars/vrmGarments.ts dressWedding, chars/wedding.ts for the code
+ * body) on the learner of either sex, residents who can be married (Emma, Leo, Kim with her coat put away), two of
+ * Westbay (tinted bases) and the code bodies: standing, two phases of a walk at the everyday pace, and the back; each
+ * half turned and side on.
+ */
+const WEDDING_SHEET = typeof window !== 'undefined' && window.location.hash.includes('wedding');
+const WEDDING_WHO: readonly { name: string; who: string; role: WeddingRole; classic?: boolean }[] = [
+  { name: 'Người chơi nam', who: 'player-m', role: 'groom' },
+  { name: 'Emma', who: 'cafe', role: 'bride' },
+  { name: 'Người chơi nữ', who: 'player-f', role: 'bride' },
+  { name: 'Leo', who: 'square', role: 'groom' },
+  { name: 'Kim', who: 'clinic', role: 'bride' },
+  { name: 'Tess', who: 'tess', role: 'bride' },
+  { name: 'Rico', who: 'rico', role: 'groom' },
+  { name: 'Kiểu cũ nam', who: 'player-m', role: 'groom', classic: true },
+  { name: 'Kiểu cũ Emma', who: 'cafe', role: 'bride', classic: true },
+];
+const WEDDING_DOING: readonly { name: string; action: CharAction; speed: number; phase?: number; turn?: number }[] = [
+  { name: 'đứng', action: 'idle', speed: 0 },
+  { name: 'đi 3/8', action: 'walk', speed: 1.6, phase: 2 / 8 },
+  { name: 'đi 7/8', action: 'walk', speed: 1.6, phase: 6 / 8 },
+  { name: 'sau lưng', action: 'idle', speed: 0, turn: Math.PI },
+];
+
+const ACTIONS: readonly Act[] = WEDDING_SHEET
+  ? WEDDING_WHO.flatMap((w) => WEDDING_DOING.map((d): Act => ({ name: `${w.name} ${d.name}`, action: d.action, speed: d.speed, seconds: 1, who: w.who, classic: w.classic, wedding: w.role, phase: d.phase, turn: d.turn })))
+  : UMBRELLA_SHEET
   ? UMBRELLA_WHO.flatMap((w) =>
       UMBRELLA_DOING.flatMap((d) => UMBRELLA_TURNS.map((turn, k): Act => ({ name: `${w.name} ${d.name} ${k * 90}°`, action: d.action, speed: d.speed, seconds: d.seconds, who: w.who, classic: w.classic, rain: true, turn }))),
     )
@@ -262,8 +292,10 @@ async function drawAction(c: HTMLCanvasElement, a: Act, w: number, h: number, si
   const dt = a.phase !== undefined ? 1 / 240 : 1 / 60;
   for (let t = 0; t < seconds - 1e-9; t += dt) {
     if (!a.ride) ch.root.position.z += a.speed * dt;
+    if (a.wedding && t <= 0.25 && t + dt > 0.25) ch.setWedding(a.wedding);
     ch.update(dt, a.speed);
   }
+  if (a.wedding && !ch.wedding) ch.setWedding(a.wedding);
   ch.root.position.set(0, 0, 0);
   const st = charStudio();
   st.scene.add(ch.root);
@@ -281,10 +313,10 @@ async function drawAction(c: HTMLCanvasElement, a: Act, w: number, h: number, si
   cam.aspect = w / h;
   cam.fov = 24;
   // (framed on the avatar's own height: a sheet of phases has to show the legs; the older sheets keep their frame)
-  const tall = a.phase !== undefined ? Math.max(0.2, ch.headTop(at.set(0, 0, 0)).y) * 1.12 : a.rain ? Math.max(0.2, ch.headTop(at.set(0, 0, 0)).y) * 1.45 : 1.7;
+  const tall = a.phase !== undefined || a.wedding ? Math.max(0.2, ch.headTop(at.set(0, 0, 0)).y) * 1.12 : a.rain ? Math.max(0.2, ch.headTop(at.set(0, 0, 0)).y) * 1.45 : 1.7;
   const dist = (tall * 0.5) / Math.tan((cam.fov * Math.PI) / 360) / 0.86;
   const yaw = side ? 0.12 : Math.PI / 2 - 0.5;
-  const mid = a.phase !== undefined || a.rain ? tall * 0.46 : 0.72;
+  const mid = a.phase !== undefined || a.rain || a.wedding ? tall * 0.46 : 0.72;
   cam.position.set(Math.cos(yaw) * dist, mid + 0.08 * tall + dist * 0.06, Math.sin(yaw) * dist);
   cam.near = 0.02;
   cam.far = 30;
@@ -388,7 +420,7 @@ const GARMENT_VIEWS: readonly { turn: number; bare: boolean; near?: boolean }[] 
 ];
 
 /** `…?acts` in the address: only the action sheet (quicker to look at). */
-const SKIP_ROWS = typeof window !== 'undefined' && /acts|bases|cast|gait|worn|elders|stride|garments|umbrella/.test(window.location.hash);
+const SKIP_ROWS = typeof window !== 'undefined' && /acts|bases|cast|gait|worn|elders|stride|garments|umbrella|wedding/.test(window.location.hash);
 
 const W = 190;
 const H = 300;

@@ -28,6 +28,7 @@ import { Particles } from '../../engine/particles';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
 import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear } from '../chars/vrmPeople';
+import { weddingRoles } from '../chars/wedding';
 import { gameHour, glowOf, lightningAt, nightOf, type Sky, type SkyNow } from '../../../../core/town/sky';
 import { holdSky, skyNow, wetNow } from '../../../../core/town/skyNow';
 import { rideGrip } from '../../../../core/town/skyRules';
@@ -291,6 +292,8 @@ export class TownEngine3D {
   private pal: TownPalette = paletteFor('day');
   private readonly particles = new Particles();
   private people = new Map<string, Person>();
+  /** Who wears their wedding clothes now (dressForWedding). */
+  private wedded: Character3DPlus[] = [];
   private pet: { kind: string; p: Pet3D; x: number; y: number; walking: boolean; heading: number } | null = null;
   /** The learner's children walking behind the player (StageState.kids, docs/town.md §15). */
   private kids: { key: string; ch: Character3D; x: number; y: number; walking: boolean; heading: number; action: CharAction }[] = [];
@@ -1168,6 +1171,8 @@ export class TownEngine3D {
   }
 
   crowd(except: readonly PlaceId[]): void {
+    // (only a wedding brings the town round: the two in the gown and the suit until the scene ends, chars/wedding.ts)
+    this.dressForWedding(except[0]);
     const p = this.sim.player;
     const ids = [...this.sim.residents.keys()].filter((id) => !except.includes(id));
     ids.forEach((id, i) => {
@@ -1181,8 +1186,30 @@ export class TownEngine3D {
     });
   }
 
+  /** The player and the one they marry (`partner`) in their wedding clothes; everybody else as they were. */
+  private dressForWedding(partner: PlaceId | undefined): void {
+    this.undressWedding();
+    const me = this.people.get('player')?.ch as Partial<Character3DPlus> | undefined;
+    const them = partner ? (this.people.get(partner)?.ch as Partial<Character3DPlus> | undefined) : undefined;
+    if (!me?.look || !me.setWedding) return;
+    const roles = weddingRoles(me.look);
+    me.setWedding(roles.player);
+    this.wedded.push(me as Character3DPlus);
+    if (them?.setWedding) {
+      them.setWedding(roles.partner);
+      this.wedded.push(them as Character3DPlus);
+    }
+  }
+
+  /** Everyday clothes again (the wedding scene is over or left). */
+  private undressWedding(): void {
+    for (const ch of this.wedded) ch.setWedding(null);
+    this.wedded = [];
+  }
+
   /** The talk is over (the panel closed): out of the room through the dark, or the camera back on the player. */
   endTalk(): void {
+    this.undressWedding();
     const s = this.staged;
     if (!s) return;
     if (s.phase === 'go') {
@@ -1215,6 +1242,7 @@ export class TownEngine3D {
 
   /** Whatever was staged goes (no dip): nobody held, the resident free, the camera on the player, no room. */
   private dropStaging(): void {
+    this.undressWedding();
     const s = this.staged;
     this.staged = null;
     if (!s) return;

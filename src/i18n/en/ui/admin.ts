@@ -120,9 +120,14 @@ const admin: Record<string, string> = {
   'Nhìn trước': 'From the front',
   'Nhìn ngang': 'From the side',
   'Tám khoảnh khắc khi đi': 'Eight moments of a step',
-  // no diacritics, so the scan does not see them (features/admin/QuatPreview.tsx)
-  nam: 'male',
+  'nam': 'male',
   '{} · {} · cao {}': '{0} · {1} · height {2}',
+  'Kiểu cũ nam': 'Classic man',
+  'Kiểu cũ Emma': 'Classic Emma',
+  'đứng': 'standing',
+  'đi 3/8': 'walking 3/8',
+  'đi 7/8': 'walking 7/8',
+  'sau lưng': 'from behind',
 };
 
 export default admin;

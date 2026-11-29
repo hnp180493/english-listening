@@ -12,6 +12,7 @@ import { hatGeometry } from './hats';
 import { castLook, hashString, hasExtra, isCastId } from './looks';
 import { materials, setNightTint } from './materials';
 import { makeProp, type PropId, type PropRig } from './props';
+import { CLASSIC_COLOURS, classicWeddingPieces, type WeddingRole } from './wedding';
 
 /** Tiles per design unit: an adult is about 0.79 tile tall (0.75 before the legs grew; the head kept its size). */
 export const TILE_SCALE = 0.75;
@@ -50,6 +51,12 @@ export interface Character3DPlus extends Character3D {
   umbrella(): Object3D | null;
   /** Current eased heading (radians). */
   readonly heading: number;
+  /**
+   * Dressed for the learner's wedding as the bride or the groom (./wedding.ts), or in everyday clothes (null). An
+   * avatar put on meanwhile wears the same (chars/vrmBody.ts).
+   */
+  setWedding(role: WeddingRole | null): void;
+  readonly wedding: WeddingRole | null;
 }
 
 const _v = new Vector3();
@@ -168,12 +175,33 @@ export function createPerson(id: CharacterId, look: CharacterLook = castLook(id)
   const topRanges = built.builder.slots.get('top') ?? [];
   const baseTop = built.slotColor.get('top');
   const original = new Float32Array(colorAttr.array as Float32Array);
-  const setOutfit = (hex: string | null) => {
-    if (!baseTop) return;
-    const target = hex ? baseTop.clone().set(hex) : baseTop;
-    const sum = baseTop.r + baseTop.g + baseTop.b || 1;
+  /**
+   * Paint a slot's parts `hex` (null: as built), keeping each vertex's shading. 'over' (a coat, an apron, dungarees, a
+   * tie: things of their own colours over the top) is painted one colour, a little shaded as each part was.
+   */
+  const repaint = (slot: 'top' | 'bottom' | 'over', hex: string | null) => {
+    const ranges = built.builder.slots.get(slot) ?? [];
     const arr = colorAttr.array as Float32Array;
-    for (const [start, count] of topRanges) {
+    if (slot === 'over' || !hex) {
+      const c = hex ? built.slotColor.get('top')!.clone().set(hex) : null;
+      for (const [start, count] of ranges) {
+        let top = 1e-6;
+        for (let i = start; i < start + count; i++) top = Math.max(top, original[i * 3] + original[i * 3 + 1] + original[i * 3 + 2]);
+        for (let i = start; i < start + count; i++) {
+          const k = c ? 0.8 + (0.2 * (original[i * 3] + original[i * 3 + 1] + original[i * 3 + 2])) / top : 1;
+          arr[i * 3] = c ? c.r * k : original[i * 3];
+          arr[i * 3 + 1] = c ? c.g * k : original[i * 3 + 1];
+          arr[i * 3 + 2] = c ? c.b * k : original[i * 3 + 2];
+        }
+      }
+      colorAttr.needsUpdate = true;
+      return;
+    }
+    const base = built.slotColor.get(slot);
+    if (!base) return;
+    const target = base.clone().set(hex);
+    const sum = base.r + base.g + base.b || 1;
+    for (const [start, count] of ranges) {
       for (let i = start; i < start + count; i++) {
         const k = (original[i * 3] + original[i * 3 + 1] + original[i * 3 + 2]) / sum;
         arr[i * 3] = target.r * k;
@@ -182,6 +210,37 @@ export function createPerson(id: CharacterId, look: CharacterLook = castLook(id)
       }
     }
     colorAttr.needsUpdate = true;
+  };
+  let outfitNow: string | null = null;
+  let weddingNow: WeddingRole | null = null;
+  const setOutfit = (hex: string | null) => {
+    outfitNow = hex;
+    if (!baseTop || !topRanges.length || weddingNow) return;
+    repaint('top', hex);
+  };
+  // the wedding's clothes (./wedding.ts): the top and the trousers in the role's colours, the gown's skirt and veil or
+  // the shirt front, bow tie and flower on the bones; off again, the outfit as it was
+  let weddingParts: Mesh[] = [];
+  const setWedding = (role: WeddingRole | null) => {
+    if (role === weddingNow) return;
+    for (const m of weddingParts) {
+      m.removeFromParent();
+      m.geometry.dispose();
+    }
+    weddingParts = [];
+    weddingNow = role;
+    repaint('top', role ? CLASSIC_COLOURS[role].top : outfitNow);
+    repaint('bottom', role ? CLASSIC_COLOURS[role].bottom : null);
+    repaint('over', role ? CLASSIC_COLOURS[role].top : null);
+    if (!role) return;
+    const on = { hips: bones[J.hips], spine: bones[J.spine], head: bones[J.head] } as const;
+    for (const p of classicWeddingPieces(role)) {
+      const m = new Mesh(p.geometry, mats.body);
+      m.name = `wedding-${p.bone}`;
+      m.castShadow = true;
+      on[p.bone].add(m);
+      weddingParts.push(m);
+    }
   };
 
   // props, made on first use
@@ -339,6 +398,10 @@ export function createPerson(id: CharacterId, look: CharacterLook = castLook(id)
     setNight(amount) {
       setNightTint(amount);
     },
+    setWedding,
+    get wedding() {
+      return weddingNow;
+    },
     ride: null,
     get hatId() {
       return hatNow;
@@ -354,6 +417,7 @@ export function createPerson(id: CharacterId, look: CharacterLook = castLook(id)
       for (const r of props.values()) r.root.removeFromParent();
       props.clear();
       if (hatMesh) hatMesh.removeFromParent();
+      for (const m of weddingParts) m.geometry.dispose();
     },
   };
   anim.update(0, 0);

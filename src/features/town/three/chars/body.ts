@@ -163,7 +163,8 @@ export function buildBody(look: CharacterLook, d: Detail = FULL): BodyBuild {
     const el = side === 1 ? J.elL : J.elR;
     const x = 0.132 * side;
     const sleeve = coat ? new Color(extraColor(look, 'coat', '#f7f6f2')) : top;
-    const sleeveSlot = coat ? undefined : 'top';
+    // (a coat's sleeves are of the clothes over the top: the wedding's suit paints them, chars/wedding.ts)
+    const sleeveSlot = coat ? 'over' : 'top';
     // shoulder ball + upper arm
     b.add(sphere(0.046, d, 14, 10), mat([x, 0.462, 0]), sleeve, { bone: sh, slot: sleeveSlot });
     if (longSleeves) {
@@ -226,7 +227,7 @@ function addExtras(b: GeoBuilder, look: CharacterLook, d: Detail, stocky: number
     ).filter(([, y]) => y >= y0 - 1e-6 && y <= y1 + 1e-6);
     const lower = y0 < 0.258 ? ([[0.133 + (0.141 - 0.133) * smoothstep(0.2, 0.258, y0), y0]] as Array<[number, number]>) : [];
     const pts = [...lower, ...prof].map(([r, y]) => [r * stocky * out, y] as [number, number]);
-    b.add(lathe(pts, seg(16), center0 - phiHalf, phiHalf * 2), mat([0, 0, 0], [0, 0, 0], [1, 1, 0.84]), c, { bone: J.spine, shade: 0.06 });
+    b.add(lathe(pts, seg(16), center0 - phiHalf, phiHalf * 2), mat([0, 0, 0], [0, 0, 0], [1, 1, 0.84]), c, { bone: J.spine, slot: 'over', shade: 0.06 });
   };
 
   if (hasExtra(look, 'coat')) {
@@ -248,22 +249,22 @@ function addExtras(b: GeoBuilder, look: CharacterLook, d: Detail, stocky: number
       .slice(1)
       .map(([r, y]) => [r * stocky, y] as [number, number]);
     const open = 0.32;
-    b.add(lathe(prof, seg(26), open, Math.PI * 2 - open * 2), mat([0, 0, 0], [0, 0, 0], [1, 1, 0.86]), cc, { bone: J.spine, shade: 0.08 });
-    b.add(lathe([...prof].reverse().map(([r, y]) => [r * 0.97, y] as [number, number]), seg(26), open, Math.PI * 2 - open * 2), mat([0, 0, 0], [0, 0, 0], [1, 1, 0.86]), shade(cc, 0.82), { bone: J.spine });
+    b.add(lathe(prof, seg(26), open, Math.PI * 2 - open * 2), mat([0, 0, 0], [0, 0, 0], [1, 1, 0.86]), cc, { bone: J.spine, slot: 'over', shade: 0.08 });
+    b.add(lathe([...prof].reverse().map(([r, y]) => [r * 0.97, y] as [number, number]), seg(26), open, Math.PI * 2 - open * 2), mat([0, 0, 0], [0, 0, 0], [1, 1, 0.86]), shade(cc, 0.82), { bone: J.spine, slot: 'over' });
     // lapels
     for (const side of [1, -1]) {
-      b.add(roundBox(0.05, 0.09, 0.016, 0.4, d), mat([side * 0.05, 0.45, 0.112], [-0.35, side * 0.35, side * -0.35]), shade(cc, 0.96), { bone: J.spine });
+      b.add(roundBox(0.05, 0.09, 0.016, 0.4, d), mat([side * 0.05, 0.45, 0.112], [-0.35, side * 0.35, side * -0.35]), shade(cc, 0.96), { bone: J.spine, slot: 'over' });
     }
     // a pocket and a pen
-    b.add(roundBox(0.05, 0.035, 0.01, 0.4, d), mat([-0.07, 0.38, 0.125], [0, -0.45, 0]), shade(cc, 0.93), { bone: J.spine });
-    b.add(cylinder(0.006, 0.006, 0.04, d), mat([-0.075, 0.405, 0.127], [0, 0, 0.1]), new Color('#4f7fd0'), { bone: J.spine });
+    b.add(roundBox(0.05, 0.035, 0.01, 0.4, d), mat([-0.07, 0.38, 0.125], [0, -0.45, 0]), shade(cc, 0.93), { bone: J.spine, slot: 'over' });
+    b.add(cylinder(0.006, 0.006, 0.04, d), mat([-0.075, 0.405, 0.127], [0, 0, 0.1]), new Color('#4f7fd0'), { bone: J.spine, slot: 'over' });
   }
   if (hasExtra(look, 'apron')) {
     const ac = new Color(extraColor(look, 'apron', '#86bda5'));
     torsoPanel(0.19, 0.43, 0.9, 1.06, ac);
     // neck strap and a pocket
-    b.add(torus(0.07, 0.008, d, Math.PI), mat([0, 0.47, 0.03], [0.5, 0, 0]), shade(ac, 0.9), { bone: J.spine });
-    b.add(roundBox(0.09, 0.045, 0.012, 0.35, d), mat([0, 0.285, 0.143 * stocky], [0.05, 0, 0]), shade(ac, 0.9), { bone: J.spine });
+    b.add(torus(0.07, 0.008, d, Math.PI), mat([0, 0.47, 0.03], [0.5, 0, 0]), shade(ac, 0.9), { bone: J.spine, slot: 'over' });
+    b.add(roundBox(0.09, 0.045, 0.012, 0.35, d), mat([0, 0.285, 0.143 * stocky], [0.05, 0, 0]), shade(ac, 0.9), { bone: J.spine, slot: 'over' });
   }
   if (hasExtra(look, 'dungarees')) {
     const dc = new Color(look.bottom);
@@ -278,25 +279,25 @@ function addExtras(b: GeoBuilder, look: CharacterLook, d: Detail, stocky: number
         [m1, m2],
         [m2, z],
       ] as Array<[Vec3, Vec3]>) {
-        taperBetween(b, p, q, 0.011, 0.011, dc, { bone: J.spine }, d);
+        taperBetween(b, p, q, 0.011, 0.011, dc, { bone: J.spine, slot: 'over' }, d);
       }
-      b.add(sphere(0.011, d, 8, 6), mat([side * 0.052, 0.38, 0.124]), new Color('#f2cf6a'), { bone: J.spine });
+      b.add(sphere(0.011, d, 8, 6), mat([side * 0.052, 0.38, 0.124]), new Color('#f2cf6a'), { bone: J.spine, slot: 'over' });
     }
   }
   if (hasExtra(look, 'collar')) {
     for (const side of [1, -1]) {
-      b.add(roundBox(0.062, 0.04, 0.014, 0.35, d), mat([side * 0.03, 0.505, 0.06], [0.5, side * 0.3, side * 0.6]), new Color('#f6f4ef'), { bone: J.spine });
+      b.add(roundBox(0.062, 0.04, 0.014, 0.35, d), mat([side * 0.03, 0.505, 0.06], [0.5, side * 0.3, side * 0.6]), new Color('#f6f4ef'), { bone: J.spine, slot: 'over' });
     }
   }
   if (hasExtra(look, 'tie')) {
     const tc = new Color(extraColor(look, 'tie', '#8a3d4f'));
-    b.add(sphere(0.016, d, 8, 6), mat([0, 0.49, 0.086], [0, 0, 0], [1.2, 1, 0.8]), tc, { bone: J.spine });
-    b.add(roundBox(0.036, 0.12, 0.012, 0.45, d), mat([0, 0.425, 0.112], [-0.28, 0, 0]), tc, { bone: J.spine });
+    b.add(sphere(0.016, d, 8, 6), mat([0, 0.49, 0.086], [0, 0, 0], [1.2, 1, 0.8]), tc, { bone: J.spine, slot: 'over' });
+    b.add(roundBox(0.036, 0.12, 0.012, 0.45, d), mat([0, 0.425, 0.112], [-0.28, 0, 0]), tc, { bone: J.spine, slot: 'over' });
   }
   if (hasExtra(look, 'scarf')) {
     const sc = new Color(extraColor(look, 'scarf', '#e66f6f'));
-    b.add(torus(0.068, 0.03, d), mat([0, 0.518, 0], [Math.PI / 2 - 0.12, 0, 0], [1, 0.9, 1]), sc, { bone: J.spine });
-    b.add(roundBox(0.045, 0.1, 0.022, 0.4, d), mat([0.045, 0.45, 0.1], [-0.2, 0, 0.15]), shade(sc, 0.92), { bone: J.spine });
+    b.add(torus(0.068, 0.03, d), mat([0, 0.518, 0], [Math.PI / 2 - 0.12, 0, 0], [1, 0.9, 1]), sc, { bone: J.spine, slot: 'over' });
+    b.add(roundBox(0.045, 0.1, 0.022, 0.4, d), mat([0.045, 0.45, 0.1], [-0.2, 0, 0.15]), shade(sc, 0.92), { bone: J.spine, slot: 'over' });
   }
   if (hasExtra(look, 'stethoscope')) {
     const g = new Color('#5c6470');
