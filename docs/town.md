@@ -4246,12 +4246,12 @@ its room in 3D are the subsection the 3D side adds below.
   plan.md §19); nobody while living apart or after a divorce; the children unless it is the other parent's day. The
   wedding anniversary is kept at home when there is one (`RomanceFacts.homeOwned`: the stage takes the two into the
   house). Without a house everything is as before; the house locks nothing.
-- **Found:** "Nhà bán" / "Nhà của bạn" on the big map; the first time the learner has 600 xu, one toast says so (once a
+- **Found:** "Nhà bán" / "Nhà của bạn" on the big map, and on the minimap a little house (never a dot) in a rose nothing else there uses (`map/mapArtData.ts homeMarkColors`): pale with a rose outline while for sale, filled rose with a white rim once bought, then kept on the rim when further than the minimap shows; upright like the minimap (pictures `.assets-try/previews/home-minimap-*.png`: for sale and bought at night, bought by day); the first time the learner has 600 xu, one toast says so (once a
   browser, `townUi.homeHint`). Admin: a fresh sandbox owns the house and every thing.
 - **Economy** (`core/town/economyModel.ts HOME_SINK`): modelled as the last thing bought, so every earlier property holds;
   the house is 6.6 days of the 20-minute learner's earnings, the house and everything in it 17. A learner who buys it as
   soon as the town has what it needs gets the hideout later (31 days after the town's needs instead of 7–16, measured).
-- **Not done / not seen:** the minimap shows no mark; nobody has played it by hand; the guest walking in, the family in
+- **Not done / not seen:** nobody has played it by hand; the guest walking in, the family in
   the room and the sleep's dip were seen only in pictures on the software renderer, or not at all (see the report of
   the day).
 

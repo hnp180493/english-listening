@@ -21,7 +21,19 @@ export const MAP_ART = {
   /** The way to the quest followed (drawn on the maps only: engine3d guideWayNow). */
   guide: '#ffc83d',
   guideRim: '#3d2a00',
+  /**
+   * The learner's own house ("Nhà riêng", docs/town.md §36): a little house, not a dot, in a colour nothing else on the
+   * minimap uses. Bought: filled, a white rim. For sale: pale, the colour only as its outline.
+   */
+  home: '#e2557a',
+  homeRim: '#ffffff',
+  homeSale: 'rgba(255, 255, 255, 0.72)',
 } as const;
+
+/** How the house is marked on the minimap: its fill and its outline. */
+export function homeMarkColors(owned: boolean): { fill: string; line: string } {
+  return owned ? { fill: MAP_ART.home, line: MAP_ART.homeRim } : { fill: MAP_ART.homeSale, line: MAP_ART.home };
+}
 
 /** The icon of each activity on the map (as in the HUD's "Chơi" menu). */
 export const MAP_ACTIVITY_ICONS: Readonly<Record<ActivityId, LucideIcon>> = { fish: Fish, farm: Sprout, eggs: Egg, wardrobe: Shirt, album: Trophy, gifts: Gift, journal: BookOpen, love: Heart, character: UserRound, cafe: Coffee, case: Search, delivery: Package, listen: Ear, season: BookOpen, garage: CarFront, home: House };

@@ -3,7 +3,8 @@ import { TOWN_WORLD, type TownWorld } from '../../../data/townWorld';
 import { paletteFor, type TownTheme } from '../engine/palette';
 import type { MapSnapshot, StageState, TownStageHandle } from '../engine/stage';
 import { drawMap, mapScene } from './drawMap';
-import { MAP_ART, markerColor } from './mapArtData';
+import { homeMarkColors, MAP_ART, markerColor } from './mapArtData';
+import { HOME_BUILT, HOME_SITE } from '../../../data/townHomeSite';
 import { PLACE_ART } from './mapGeo';
 import { arrowRotation, MAP_YAW0, miniView, toBox } from './mapView';
 import './map.css';
@@ -53,12 +54,16 @@ export default function MiniMap({ stage, state, hint, theme, onOpen, world = TOW
   const palRef = useRef(pal);
   const dirty = useRef(true);
   const hintRef = useRef(hint);
+  // the learner's house (docs/town.md §36): only on the town's map; bought, or its lot for sale
+  const home = world === TOWN_WORLD ? (state.extraDecor?.includes(HOME_BUILT) ? 'owned' : 'sale') : null;
+  const homeRef = useRef(home);
   useEffect(() => {
     sceneRef.current = scene;
     palRef.current = pal;
     hintRef.current = hint;
+    homeRef.current = home;
     dirty.current = true;
-  }, [scene, pal, hint]);
+  }, [scene, pal, hint, home]);
 
   useEffect(() => {
     const c = canvasRef.current;
@@ -112,6 +117,15 @@ export default function MiniMap({ stage, state, hint, theme, onOpen, world = TOW
         ctx.lineWidth = 2;
         ctx.strokeStyle = MAP_ART.guideRim;
         ctx.stroke();
+      }
+      // the learner's house: a little house (never a dot), at its lot; once bought it stays on the rim when further away
+      if (homeRef.current) {
+        const owned = homeRef.current === 'owned';
+        let at = toBox(v, box, HOME_SITE.x + HOME_SITE.w / 2, HOME_SITE.y + HOME_SITE.h / 2);
+        const d = Math.hypot(at.x - rim, at.y - rim);
+        const edge = rim - 9;
+        if (d > edge && owned) at = { x: rim + ((at.x - rim) * edge) / d, y: rim + ((at.y - rim) * edge) / d };
+        if (d <= edge || owned) drawHouse(ctx, at.x, at.y, homeMarkColors(owned));
       }
       // the residents: dots in their house's colour, a ring in their marker's for the suggested one and a re-listen
       // that is due (mapCard.ts mapBadges), nobody else
@@ -171,4 +185,23 @@ export default function MiniMap({ stage, state, hint, theme, onOpen, world = TOW
       </div>
     )
   );
+}
+
+/** A little house (a roof over a square, about 13 px), always upright: the minimap never turns. */
+function drawHouse(ctx: CanvasRenderingContext2D, x: number, y: number, c: { fill: string; line: string }): void {
+  ctx.beginPath();
+  ctx.moveTo(x, y - 7);
+  ctx.lineTo(x + 6.5, y - 1.2);
+  ctx.lineTo(x + 4.6, y - 1.2);
+  ctx.lineTo(x + 4.6, y + 5.5);
+  ctx.lineTo(x - 4.6, y + 5.5);
+  ctx.lineTo(x - 4.6, y - 1.2);
+  ctx.lineTo(x - 6.5, y - 1.2);
+  ctx.closePath();
+  ctx.fillStyle = c.fill;
+  ctx.fill();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = c.line;
+  ctx.stroke();
 }
