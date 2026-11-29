@@ -12,6 +12,8 @@ import { SEAT_DESIGN } from '../chars/anim';
 import { buildTerrain } from './terrain';
 import { makeMaterials } from './materials';
 import { Merge, shapes } from './merge';
+// (the learner's house, for sale or built: its models are registered by this import, as the stage does)
+import '../../home/home3d';
 
 function finite(g: BufferGeometry | null | undefined): void {
   if (!g) return;

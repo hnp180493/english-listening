@@ -33,17 +33,17 @@ describe('town-ui (this browser only)', () => {
 
   it('sound and greetings are on and the welcome not yet seen by default', async () => {
     const ui = await fresh();
-    expect(ui.getTownUi()).toEqual({ sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '' });
-    expect(DEFAULT_TOWN_UI).toEqual({ sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '' });
+    expect(ui.getTownUi()).toEqual({ sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false });
+    expect(DEFAULT_TOWN_UI).toEqual({ sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false });
   });
 
   it('a change is stored and survives a reload; the other field is kept', async () => {
     const ui = await fresh();
     ui.setTownUi({ sound: false });
-    expect(JSON.parse(map.get(KEY)!)).toEqual({ sound: false, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '' });
+    expect(JSON.parse(map.get(KEY)!)).toEqual({ sound: false, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false });
     ui.setTownUi({ welcomed: true });
     const again = await fresh();
-    expect(again.getTownUi()).toEqual({ sound: false, welcomed: true, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '' });
+    expect(again.getTownUi()).toEqual({ sound: false, welcomed: true, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false });
   });
 
   it('reads junk as the defaults', () => {
@@ -57,8 +57,12 @@ describe('town-ui (this browser only)', () => {
     expect(parseTownUi({ people: 'robots' }).people).toBe('anime');
     expect(parseTownUi({ ride: 'garage-vespa' }).ride).toBe('garage-vespa');
     expect(parseTownUi({ ride: 'Bad Id!' }).ride).toBe('');
-    expect(parseTownUi({ sound: false, welcomed: true, more: 1 })).toEqual({ sound: false, welcomed: true, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '' });
-    expect(parseTownUi({ greet: false, hi: { cafe: { id: 'cafe-hi-02', at: 5 }, 'Bad Id': { id: 'x', at: 1 }, home: { id: 'home-hi-01', at: -1 } } })).toEqual({ sound: true, welcomed: false, greet: false, hi: { cafe: { id: 'cafe-hi-02', at: 5 } }, said: {}, people: 'anime', motion: 'code', ride: '' });
+    // "Đủ xu mua nhà" said once (docs/town.md §36): a value stored before the field reads as not said; only true counts
+    expect(parseTownUi({ sound: false }).homeHint).toBe(false);
+    expect(parseTownUi({ homeHint: true }).homeHint).toBe(true);
+    expect(parseTownUi({ homeHint: 'yes' }).homeHint).toBe(false);
+    expect(parseTownUi({ sound: false, welcomed: true, more: 1 })).toEqual({ sound: false, welcomed: true, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false });
+    expect(parseTownUi({ greet: false, hi: { cafe: { id: 'cafe-hi-02', at: 5 }, 'Bad Id': { id: 'x', at: 1 }, home: { id: 'home-hi-01', at: -1 } } })).toEqual({ sound: true, welcomed: false, greet: false, hi: { cafe: { id: 'cafe-hi-02', at: 5 } }, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false });
   });
 
   it('keeps the choice for the session when storage refuses the write', async () => {
