@@ -28,13 +28,12 @@ import { streets } from './streetsStore';
 import { trafficPace } from '../../../core/town/skyRules';
 import { wetSoon } from '../../../core/town/skyNow';
 import { releaseTrafficSource, setTrafficSource, type TrafficSnapshot } from '../../../core/town/radioTraffic';
+import { freshPace, hitting, paceReset, paceStep, type Pace } from './pace';
 
 /** How many cars drive Westbay (a guess: enough to meet some, few enough for the frame). */
 export const TRAFFIC_CARS = 10;
 /** A walker's gap from a post of the lights (tiles, centre to centre). */
 const POST_GAP = 0.3;
-/** Riding faster than this (tiles/s) a moment ago, touching something counts as hitting it. */
-const HIT_SPEED = 1.8;
 /** The same offence at the same thing is counted again only after this long (s). */
 const AGAIN_AFTER = 8;
 
@@ -60,9 +59,8 @@ export class StreetsWorld implements StageExtra {
   private readonly layer: TrafficLayer;
   private readonly route = makeRoutes(CITY_ROWS);
   private readonly posts: Body[];
-  private prev: { x: number; y: number } | null = null;
-  private speed = 0;
-  private fastUntil = -1;
+  /** The learner's speed and the "hit at speed" window (./pace.ts): started afresh after every jump. */
+  private pace: Pace = freshPace();
   private t = 0;
   private cool = 0;
   private look: Look = { on: 'foot', colour: null, outfit: null };
@@ -119,7 +117,8 @@ export class StreetsWorld implements StageExtra {
   /** The learner as the police would put it. */
   seen(): Seen {
     const p = this.ctx.sim.player;
-    const heading = this.prev && this.speed > 0.3 ? compassOf(p.x - this.prev.x, p.y - this.prev.y) : null;
+    const { prev, speed } = this.pace;
+    const heading = prev && speed > 0.3 ? compassOf(p.x - prev.x, p.y - prev.y) : null;
     const road = streetAt(this.net, p.x, p.y, heading);
     return { x: p.x, y: p.y, look: this.lookNow(), road: road ? road.name : null, heading, near: nearPlace(p.x, p.y) };
   }
@@ -207,9 +206,9 @@ export class StreetsWorld implements StageExtra {
     const jobHeading = this.jobRun ? this.jobRun.run.path.heading : 0;
     if (this.ctx.inRoom()) {
       this.layer.setVisible(false);
-      // (a dip into a room or "Đến ngay": the next open-world frame must not treat the jump as a red-light run)
-      this.prev = null;
-      this.speed = 0;
+      // (a dip into a room or "Đến ngay": the next open-world frame must not treat the jump as a red-light run, nor as
+      // a ride at speed: the window is shut too, QA 2026-11-29 NEW-M7)
+      this.pace = paceReset(this.pace, this.ctx.sim.placed);
       return;
     }
     this.layer.setVisible(true);
@@ -217,17 +216,10 @@ export class StreetsWorld implements StageExtra {
     this.lookIn -= dt;
     const now = Date.now();
     const p = this.ctx.sim.player;
-    // a teleport / "Đến ngay" / leaving a room: skip offence checks this frame (prev → p would cross half the map)
-    const jumped = !!this.prev && Math.hypot(p.x - this.prev.x, p.y - this.prev.y) > 2.5;
-    if (jumped) {
-      this.prev = null;
-      this.speed = 0;
-    }
-    if (this.prev && dt > 0) {
-      const v = Math.hypot(p.x - this.prev.x, p.y - this.prev.y) / dt;
-      this.speed += (v - this.speed) * Math.min(1, dt * 8);
-    }
-    if (this.speed > HIT_SPEED) this.fastUntil = this.t + 0.4;
+    // a teleport / "Đến ngay" / leaving a room / a job placing the learner: skip offence checks this frame (prev → p
+    // would cross half the map) and start the speed afresh, the "hit at speed" window shut (./pace.ts)
+    this.pace = paceStep(this.pace, p, this.t, dt, this.ctx.sim.placed);
+    const prev = this.pace.prev;
     const riding = !!this.ctx.rideLook();
     // while a job's patrol drives, the heat and the ordinary search wait (and its car is not drawn)
     const paused = !!jobAt;
@@ -242,10 +234,10 @@ export class StreetsWorld implements StageExtra {
     // pulling up), so nothing that moves can shut them in (core/town/traffic.ts blockersFor)
     this.ctx.sim.extraBodies = blockersFor(p, this.cars, patrolNow, this.posts);
     // offences, riding: a red light; a car or a thing of the street hit at speed
-    if (riding && this.prev && !paused) {
-      const j = ranRed(this.net, this.prev, p, now);
+    if (riding && prev && !paused) {
+      const j = ranRed(this.net, prev, p, now);
       if (j && this.once(`red:${j.id}`)) this.offence('red');
-      if (this.t < this.fastUntil) {
+      if (hitting(this.pace, this.t)) {
         for (const c of this.cars)
           if (carCircles(c).some((q) => Math.hypot(q.x - p.x, q.y - p.y) < CAR_BODY_GAP + 0.12) && this.once(`car:${c.id}`)) {
             this.offence('car');
@@ -258,7 +250,7 @@ export class StreetsWorld implements StageExtra {
         });
       }
     }
-    this.prev = { x: p.x, y: p.y };
+    this.pace = { ...this.pace, prev: { x: p.x, y: p.y } };
     // the search
     const s = paused ? null : streets.search();
     if (s && !this.frozen) {

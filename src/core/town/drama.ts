@@ -103,6 +103,8 @@ const dayBefore = (day: string, n: number): string => {
   const [y, m, d] = day.split('-').map(Number);
   return townDay(new Date(y, m - 1, d - n, 12).getTime());
 };
+/** The calendar day `n` days after `day` ('YYYY-MM-DD'), by the local calendar (never n × 24 h: a DST day is 23 or 25 h). */
+export const dayAfter = (day: string, n: number): string => dayBefore(day, -n);
 
 // ───────────────────────── warmth and trust ─────────────────────────
 

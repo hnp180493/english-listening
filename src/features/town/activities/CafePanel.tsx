@@ -17,7 +17,7 @@ import {
   comboMultiplier,
   holdPatience,
   nextOrder,
-  PATIENCE_START_MAX_MS,
+  patienceStartMaxMs,
   patienceClock,
   patienceLeft,
   patienceMs,
@@ -37,6 +37,7 @@ import { deliveriesLeftNow } from '../../../core/town/deliveryStore';
 import { CAFE_ITEMS, type CafeBasket, type CafeItemId, type CafeOrder } from '../../../core/town/cafeTypes';
 import { townDay } from '../../../core/town/progress';
 import { CAST_VOICES } from '../../../core/town/voices';
+import { getSettings } from '../../../core/settings';
 import { speak, stopSpeaking } from '../../../core/tts';
 import { townPlace } from '../../../data/town';
 import { CAFE_ORDERS } from '../../../data/townCafe';
@@ -221,14 +222,18 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
       setVerdict(null);
       setHurry(false);
       sayNow(next);
-      // a clip that never loads (or a voice that never ends): the patience starts anyway, after a while
+      // a voice that never reports its end: the patience starts anyway, but only after longer than this order can take
+      // to say at the learner's rate (a long order or a slow rate is never cut short: QA 2026-11-29, NEW-M6)
       g.timers.push(
-        window.setTimeout(() => {
-          if (g.order !== next || g.said) return;
-          g.said = true;
-          g.speaking = false;
-          pace();
-        }, PATIENCE_START_MAX_MS),
+        window.setTimeout(
+          () => {
+            if (g.order !== next || g.said) return;
+            g.said = true;
+            g.speaking = false;
+            pace();
+          },
+          patienceStartMaxMs(dictationAudio(next).connected, getSettings().rate),
+        ),
       );
       return true;
     },

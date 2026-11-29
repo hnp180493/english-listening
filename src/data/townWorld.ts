@@ -86,6 +86,8 @@ export interface WorldPlace {
   spot: Tile;
   /** A guest (TownWorld.guests) who stays about their spot: everyday life (engine/life.ts) does not take them round. */
   stay?: boolean;
+  /** A staying guest away when the town opens (not drawn, in nobody's way); TownSim.setAway brings them and sends them off. */
+  away?: boolean;
 }
 
 export interface WorldTree extends Tile {

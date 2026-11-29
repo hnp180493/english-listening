@@ -25,8 +25,19 @@ export function saturdayGuest(life: TownLife, now: number): string | null {
   return u.who;
 }
 
-/** Them as a guest of the town's world (TownWorld.guests: no footprint, a spot and a door). */
-export function visitPlace(id: string): WorldPlace {
+/**
+ * The spouse of Westbay the learner is married to (any day), or null: the one the town's world keeps as a guest for the
+ * whole visit of the page, here on Saturdays and away (not drawn, in nobody's way) on the other days, so the day can
+ * change without the 3D town being built again (QA NEW-H1, 2026-11-29).
+ */
+export function westbaySpouse(life: TownLife, now: number): string | null {
+  const u = relationsOf(life, now).current;
+  if (!u || u.stage !== 'married' || townPlace(u.who) || !cityPerson(u.who)) return null;
+  return u.who;
+}
+
+/** Them as a guest of the town's world (TownWorld.guests: no footprint, a spot and a door); `away` at first or not. */
+export function visitPlace(id: string, away = false): WorldPlace {
   const name = cityPerson(id)?.name ?? '';
-  return { id: id as WorldPlace['id'], name: 'Westbay', resident: name, x: VISIT_SPOT.x, y: VISIT_SPOT.y, w: 0, d: 0, face: 'y', door: VISIT_DOOR, spot: VISIT_SPOT, stay: true };
+  return { id: id as WorldPlace['id'], name: 'Westbay', resident: name, x: VISIT_SPOT.x, y: VISIT_SPOT.y, w: 0, d: 0, face: 'y', door: VISIT_DOOR, spot: VISIT_SPOT, stay: true, ...(away ? { away: true } : {}) };
 }

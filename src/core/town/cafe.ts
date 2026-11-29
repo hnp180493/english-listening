@@ -125,8 +125,19 @@ export function patienceUsed(c: PatienceClock, now: number): number {
 /** The share of the patience left at `now` (1 … 0): what the bar shows and what a tray served is scored with. */
 export const patienceLeft = (c: PatienceClock, now: number): number => (c.ms <= 0 ? 0 : 1 - patienceUsed(c, now) / c.ms);
 
-/** If no "said" ever comes (a clip that never loads), the clock starts this long after the customer walks up (ms). */
+/** The part of the wait for "said" that covers getting the voice ready (a clip that loads slowly, the manifest), ms. */
 export const PATIENCE_START_MAX_MS = 8000;
+
+/**
+ * If no "said" ever comes (a voice that never reports its end), the clock starts this long after the customer walks up
+ * (ms): the time to get the voice ready, then longer than the line can take at the learner's rate (`rate`, 1 = normal)
+ * and longer than speak()'s own watchdog (core/tts.ts speakWatchdogMs, ×1.5 for a clip), which ends a playback that
+ * never ends. A long order or a slow rate is never cut short (QA 2026-11-29, NEW-M6: a flat 8 s started the clock
+ * while the customer was still talking); the patience itself still starts only once the order has been said (BUG-09).
+ */
+export function patienceStartMaxMs(text: string, rate: number): number {
+  return PATIENCE_START_MAX_MS + 1.5 * (4000 + (text.length * 120) / Math.max(0.3, rate)) + 1000;
+}
 
 // ───────────────────────── a shift ─────────────────────────
 

@@ -6,7 +6,9 @@
 // Nobody is seen in the code-built body first and then changed (owner, 2026-11-26: "mới vào sao vẫn còn model cũ vầy
 // đợi 1 lúc nó mới thành model kia, mày làm UX tệ quá"): somebody whose avatar is on its way is not drawn until it
 // is there, and the engine keeps the town's loading card up until the first ones are in (`avatarsSettled`). A few
-// files are read at a time. A file that does not load brings the code-built body back.
+// files are read at a time. A file that does not load brings the code-built body back, and is tried again a little
+// later (a network that dropped for a moment: QA 2026-11-29, NEW-M5), at most `TRIES` times in all; meanwhile, and
+// while a retry loads, that person stays in the code body (somebody once seen never vanishes for a retry).
 
 import { vrmFor } from '../../../../data/townVrm';
 import { quatFor } from '../../../../data/townQuat';
@@ -21,6 +23,10 @@ const NEAR = 18;
 const MAX = 22;
 /** How many files are read at once. */
 const AT_ONCE = 3;
+/** How many times one person's avatar is tried before they keep the code body for the session. */
+export const TRIES = 3;
+/** The wait before the next try after a failure, times the failures so far (30 s, then 60 s). */
+export const RETRY_MS = 30_000;
 
 interface Entry {
   worn: Worn | null;
@@ -29,10 +35,19 @@ interface Entry {
   /** Always dressed (the learner, somebody in a room): never taken off for somebody nearer. */
   keep: boolean;
   gone: boolean;
+  /** The code body shows while the file comes (a retry: this person was already seen in it). */
+  shown: boolean;
 }
 
 const people = new Map<Character3D, Entry>();
-const failed = new WeakSet<Character3D>();
+/** Avatars that did not load: how many times, and when last (performance.now()). */
+const failed = new WeakMap<Character3D, { n: number; at: number }>();
+
+/** Whether `ch`'s avatar is not to be asked for now: it failed and the wait is not over, or it failed `TRIES` times. */
+function held(ch: Character3D, now = performance.now()): boolean {
+  const f = failed.get(ch);
+  return !!f && (f.n >= TRIES || now - f.at < RETRY_MS * f.n);
+}
 /**
  * Somebody whose code body stands in for them whenever their avatar is not on (while it loads, after it is taken off for
  * somebody nearer, when its file does not load): a car's driver. A car never drives with nobody at the wheel (QA
@@ -65,11 +80,12 @@ function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
   // drives and rides every vehicle in the VRoid body's poses (QA 2026-11-28, BUG-05: grey hair made the learner a
   // Quaternius body without them, hands off the wheel); grey hair still picks the VRoid's older body (data/townVrm.ts)
   const quat = ch.id === 'player' ? null : quatFor(ch.id, plus.look, who.face, who.tall);
-  const e: Entry = { worn: null, d2, keep, gone: false };
+  const e: Entry = { worn: null, d2, keep, gone: false, shown: failed.has(ch) };
   people.set(ch, e);
-  // not drawn until the avatar is there (a stand-in is: a driver in the code body meanwhile)
+  // not drawn until the avatar is there (a stand-in is: a driver in the code body meanwhile; and so is somebody whose
+  // first try failed: they were seen in the code body, so it stays until the retry is worn)
   const body = bodyOf(ch);
-  if (body) body.visible = standIn.has(ch);
+  if (body) body.visible = standIn.has(ch) || e.shown;
   const dispose = ch.dispose.bind(ch);
   ch.dispose = () => {
     e.gone = true;
@@ -89,8 +105,8 @@ function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
       // (taken off again while its file was coming)
       if (e.gone) e.worn?.undress();
     } catch (err) {
-      people.delete(ch);
-      failed.add(ch);
+      if (people.get(ch) === e) people.delete(ch);
+      failed.set(ch, { n: (failed.get(ch)?.n ?? 0) + 1, at: performance.now() });
       if (body && !e.gone) body.visible = true;
       console.warn('[town] avatar not loaded, the usual body stays:', ch.id, err);
     }
@@ -106,7 +122,7 @@ function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
  * that much taller than out in the world (a room's furniture is built for the code body: scene/roomStage.ts).
  */
 export function dressInVrm(ch: Character3D, grow = 1): void {
-  if (people.has(ch) || failed.has(ch) || getTownUi().people !== 'anime') return;
+  if (people.has(ch) || held(ch) || getTownUi().people !== 'anime') return;
   start(ch, 0, true, grow);
 }
 
@@ -121,7 +137,7 @@ export function dressWhenNear(ch: Character3D, dx: number, dz: number): void {
     mine.d2 = d2;
     return;
   }
-  if (d2 > NEAR * NEAR || failed.has(ch) || getTownUi().people !== 'anime') return;
+  if (d2 > NEAR * NEAR || held(ch) || getTownUi().people !== 'anime') return;
   if (people.size >= MAX) {
     let far: Character3D | null = null;
     let farD = d2 * 1.6 + 4;
@@ -171,7 +187,7 @@ export function standInWhileBare(ch: Character3D): void {
  * whose avatar is coming does not hold it up (they are drawn meanwhile).
  */
 export function avatarsSettled(): boolean {
-  for (const [ch, e] of people) if (!e.worn && !e.gone && !standIn.has(ch)) return false;
+  for (const [ch, e] of people) if (!e.worn && !e.gone && !e.shown && !standIn.has(ch)) return false;
   return true;
 }
 
@@ -182,6 +198,6 @@ export function avatarsSettled(): boolean {
  */
 export function bodyDrawn(ch: Character3D): boolean {
   const e = people.get(ch);
-  if (e && !standIn.has(ch)) return !!e.worn && !e.gone;
+  if (e && !standIn.has(ch) && !e.shown) return !!e.worn && !e.gone;
   return !!e?.worn || bodyOf(ch)?.visible !== false;
 }

@@ -83,3 +83,33 @@ describe("a limb's thickness, for the avatar's sleeves and trousers", () => {
     expect(limbRadius(new Float32Array(), new Vector3(), new Vector3(0, 1, 0), 0.1)).toBeCloseTo(0.055, 5);
   });
 });
+
+// QA 2026-11-29, L2 ("the wedding clothes stay silent while the partner's avatar is not loaded"), checked case by case:
+//   - the avatar is on: ch.setWedding is wrapped by ./vrmBody.ts, the gown or suit goes on the avatar;
+//   - the avatar is still loading: the code body (hidden meanwhile) takes the role and its own clothes, and the avatar
+//     puts them on as it arrives (vrmBody.ts `putWedding(ch.wedding)` at the end of wearVrm);
+//   - the file does not load: the code body shows again, already in its wedding clothes (./person.ts setWedding), and a
+//     later retry (./vrmPeople.ts, NEW-M5) puts them on the avatar as above.
+// The one body with no wedding clothes is the Quaternius one (./quatBody.ts: the old and the children); nobody who can
+// marry wears it, and this keeps it so.
+describe('everybody who can marry wears a body with wedding clothes', () => {
+  it('no suitor, of the town or of Westbay, nor the learner, is a Quaternius body', async () => {
+    await import('../../city/cityLooks');
+    const { SUITORS } = await import('../../../../data/romance');
+    const { CITY_SUITORS } = await import('../../../../data/city/romance');
+    const { vrmFor } = await import('../../../../data/townVrm');
+    const { quatFor } = await import('../../../../data/townQuat');
+    const ids = ['player', ...SUITORS.map((s) => s.placeId), ...CITY_SUITORS.map((s) => s.placeId)];
+    expect(ids.length).toBeGreaterThan(15);
+    // (the check sees the real looks: Grace in the town and the captain in Westbay do wear a Quaternius body)
+    for (const old of ['home', 'odile']) {
+      const who = vrmFor(old, castLook(old), '/');
+      expect(quatFor(old, castLook(old), who.face, who.tall), old).not.toBeNull();
+    }
+    for (const id of ids) {
+      const look = castLook(id);
+      const who = vrmFor(id, look, '/');
+      expect(id === 'player' ? null : quatFor(id, look, who.face, who.tall), id).toBeNull();
+    }
+  });
+});

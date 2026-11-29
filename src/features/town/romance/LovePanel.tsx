@@ -10,7 +10,7 @@ import { Icon } from '../../../components/Icon';
 import { daysOld, kidAge, kidsOf, partnerOf, type Kid } from '../../../core/town/life';
 import { custodyToday } from '../../../core/town/drama';
 import { finishDrama, finishRomanceStep, townRomanceSteps, useTownLife } from '../../../core/town/lifeStore';
-import { BOUQUET, CONFESS_HEARTS, marriedLife, PROPOSE_HEARTS, RING, romanceStatus, type RomanceStep, type RomanceWhere } from '../../../core/town/romance';
+import { BOUQUET, CONFESS_HEARTS, loveListOpen, loveOpensOn, marriedLife, PROPOSE_HEARTS, RING, romanceStatus, type RomanceStep, type RomanceWhere } from '../../../core/town/romance';
 import type { ChatOption } from '../../../core/town/romanceTypes';
 import { useTownProgress } from '../../../core/town/store';
 import { friendHearts, giftInHand } from '../../../core/town/friendship';
@@ -111,7 +111,9 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
   const progress = useTownProgress();
   const partner = partnerOf(life);
   const suitors = useMemo(() => (life.profile ? suitorsFor(life.profile.gender) : []), [life.profile]);
-  const [open, setOpen] = useState<string | null>(() => partner ?? (focus && suitors.some((s) => s.placeId === focus) ? focus : null));
+  const courtable = (id: string) => suitors.some((s) => s.placeId === id);
+  // engaged / married: the partner; dating: the one it was opened beside, so a second confession can be made (QA NEW-C1)
+  const [open, setOpen] = useState<string | null>(() => loveOpensOn(life, focus ?? null, courtable, Date.now()));
   const [playing, setPlaying] = useState<RomanceStep | null>(null);
   const [baby, setBaby] = useState<{ name: string; gender: Kid['gender'] } | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -121,6 +123,12 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
   // panel opened, and the book is read up to the moment asked: core/town/life relationsOf; a frozen time kept showing
   // the step just played)
   const [now, setNow] = useState(() => Date.now());
+  // opened again beside somebody else while it stays mounted: their page
+  const [seenFocus, setSeenFocus] = useState(focus);
+  if (focus !== seenFocus) {
+    setSeenFocus(focus);
+    setOpen(loveOpensOn(life, focus ?? null, courtable, now));
+  }
   // a scene staged in the town ends with the panel too (closed, Esc): the camera goes back to the player
   const staged = useRef<string | null>(null);
   useEffect(
@@ -153,6 +161,15 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
     }
     setPlaying(s);
     setSceneMood(null);
+    // the group scene (M5, QA NEW-H4): all of them come round the player, the first one of this map beside them, the
+    // rest standing with them (the stage leaves out whoever is not in this world: a Westbay person in the town)
+    if (s.kind === 'confront' && s.group) {
+      const host = [s.placeId, ...s.group].find(onMap);
+      if (!host) return;
+      staged.current = host;
+      onScene?.({ placeId: host, spot: null, wedding: false, who: s.group.filter((g) => g !== host) });
+      return;
+    }
     // a baby is named first; the scene (and the stage) after
     if (s.kind === 'baby' || !onMap(s.placeId)) return;
     staged.current = s.placeId;
@@ -296,7 +313,7 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
     const married = !!m;
     return (
       <div className="town-love">
-        {!partner && !(where === 'city' && focus === open) && (
+        {loveListOpen(life, now) && !(where === 'city' && focus === open) && (
           <button type="button" className="btn btn-ghost btn-sm town-journal-back" onClick={() => setOpen(null)}>
             <Icon icon={ArrowLeft} size={16} />
             Danh sách

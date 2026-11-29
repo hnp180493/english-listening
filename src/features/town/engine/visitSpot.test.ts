@@ -33,4 +33,22 @@ describe('where a Westbay spouse stands in the town on Saturdays', () => {
     for (const s of TOWN_WORLD.scenery ?? []) expect(on(s.tiles), s.kind).toBe(false);
     for (const p of TOWN_WORLD.places) expect(p.door.x === VISIT_SPOT.x && p.door.y === VISIT_SPOT.y, `${p.id}'s door`).toBe(false);
   });
+
+  it('QA NEW-H1: the guest away is nowhere in town; brought back, they stand at their spot; nothing is built again', () => {
+    const away = { ...TOWN_WORLD, guests: [visitPlace('tess', true)] };
+    const sim = new TownSim(away, () => 0.5, away.start, { life: false });
+    sim.setState({ built: [...PLACE_IDS], decorations: [] });
+    const world = sim.world;
+    expect(sim.residents.get('tess' as never)?.hidden).toBe(true);
+    sim.setAway('tess', false);
+    const r = sim.residents.get('tess' as never)!;
+    expect(r.hidden).toBe(false);
+    expect([Math.floor(r.x), Math.floor(r.y)]).toEqual([VISIT_SPOT.x, VISIT_SPOT.y]);
+    sim.setAway('tess', true);
+    expect(r.hidden).toBe(true);
+    expect(sim.world).toBe(world);
+    // a resident of the town is never sent away by it
+    sim.setAway('cafe', true);
+    expect(sim.residents.get('cafe' as never)?.hidden).toBe(false);
+  });
 });

@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { addFriendPoints, friendHearts, giftInHand, setHeartCap } from './friendship';
 import { emptyTownLife, mergeTownLife, parseTownLife, relationsOf, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type Kid, type LifeEvent, type PlayerProfile, type TownLife } from './life';
-import { anniversaryNote, considerTalkId, heartCap, kidTopicId } from './drama';
+import { anniversaryNote, considerTalkId, dayAfter, heartCap, kidTopicId } from './drama';
 import { ANNIVERSARY_WHEN } from './anniversary';
 import { dramaPackOf } from '../../data/romance/drama';
 import { suitorOf } from '../../data/romance';
@@ -255,7 +255,7 @@ export function finishDrama(step: RomanceStep, result: DramaResult, now: number 
       // what was heard goes into the book as the day noted (right or not: the day itself shows only when right)
       const n = result.notes.anniv;
       const when = ANNIVERSARY_WHEN.find((w) => w.value === n?.value);
-      if (step.anniv && when) add({ kind: 'noted', o: anniversaryNote(step.anniv.n, townDay(now + when.days * 86400000)) });
+      if (step.anniv && when) add({ kind: 'noted', o: anniversaryNote(step.anniv.n, dayAfter(day, when.days)) });
       life = withTalked(life, day, 'spouse');
       break;
     }

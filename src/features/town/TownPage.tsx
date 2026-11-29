@@ -52,8 +52,8 @@ import { deliveriesLeftNow, getCarrying, handDelivery, startDeliveryClock, useCa
 import { approachForDelivery } from './engine/deliveryWalk';
 import { deliverySeconds } from '../../core/town/delivery';
 import { loadTownLife, markSeenToday, townRomanceSteps, useTownLife } from '../../core/town/lifeStore';
-import { saturdayGuest, visitPlace } from '../../core/town/westbayVisit';
-import { atHome, ownsHome } from '../../core/town/home';
+import { saturdayGuest, visitPlace, westbaySpouse } from '../../core/town/westbayVisit';
+import { atHome, isFamily, kidsOut, ownsHome, roomCast, roomFollow, type RoomCast } from '../../core/town/home';
 import { balance } from '../../core/town/economy';
 import { gameHour } from '../../core/town/sky';
 import { HOME_BUILT, HOME_FOR_SALE, HOME_ROOM_ID, HOME_SITE, HOME_THING } from '../../data/townHomeSite';
@@ -64,7 +64,7 @@ import { HOME_USE } from './three/interiors/recipes/homeLayout';
 import './city/cityLooks';
 import { cityPerson } from '../../core/town/cityPeople';
 import { castLook, playerLookKey, profileLook, setPlayerLook, subscribePlayerLook } from './three/chars/looks';
-import { kidAge, kidsOf, partnerOf } from '../../core/town/life';
+import { kidsOf, partnerOf } from '../../core/town/life';
 import type { SceneSpot } from '../../data/romance/places';
 import type { StageKid } from './engine/sim';
 import { disposeHats } from './three/chars/hats';
@@ -361,11 +361,23 @@ export default function TownPage() {
   const life = useTownLife();
   // married life (docs/marriage-plan.md §3): a day the town was opened is a day seen (a day away is never neglect)
   useEffect(() => markSeenToday(), []);
+  // the clock of the page's day-bound things, re-read every minute (the Saturday's guest, the children's ages)
+  const [minute, setMinute] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setMinute(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
   // a spouse of Westbay down for the Saturday (core/town/westbayVisit, docs/marriage-plan.md §7): a guest of the world in
-  // their Westbay look (./city/cityLooks, imported above: 5 kB). Decided once when the page opens: a world that changes
-  // makes the stage build the 3D town again (a second WebGL context, which failed on the software renderer)
-  const [visitor] = useState(() => saturdayGuest(loadTownLife(), Date.now()));
-  const [townWorld] = useState(() => (visitor ? { ...TOWN_WORLD, guests: [visitPlace(visitor)] } : TOWN_WORLD));
+  // their Westbay look (./city/cityLooks, imported above: 5 kB). The world is made once when the page opens (a world that
+  // changes makes the stage build the 3D town again: a second WebGL context, which failed on the software renderer), so
+  // the spouse of Westbay is in it for the whole visit, away on the other days, here on Saturday, and the day turning
+  // brings them or sends them off without building anything again (QA NEW-H1: they had been decided once)
+  const [westbay] = useState(() => westbaySpouse(loadTownLife(), Date.now()));
+  const [townWorld] = useState(() => (westbay ? { ...TOWN_WORLD, guests: [visitPlace(westbay, saturdayGuest(loadTownLife(), Date.now()) !== westbay)] } : TOWN_WORLD));
+  const visitor = westbay && saturdayGuest(life, minute) === westbay ? westbay : null;
+  useEffect(() => {
+    if (westbay) stage.current?.setAway?.(westbay, visitor !== westbay);
+  }, [westbay, visitor]);
   const profile = life.profile;
   useMemo(() => setPlayerLook(profile ? profileLook(profile) : null), [profile]);
   // the look the player wears now: the saved one, or the one being made in "Nhân vật" (it follows the choice live)
@@ -374,19 +386,19 @@ export default function TownPage() {
   const farmField = useTownFarm().field;
   const farmKey = fieldLook(farmField, FARM_LOOK_SLOTS).slots.join(',');
   const farm = useMemo(() => farmKey.split(',') as CropStage[], [farmKey]);
-  // the children old enough to walk follow the player (docs/town.md §15): the player's skin, a parent's hair
-  const spouse = partnerOf(life);
-  const married = !!(spouse && life.court[spouse]?.married);
-  const [kidsAt] = useState(() => Date.now());
-  const kidsKey = married && profile ? kidsOf(life).filter(({ kid }) => kidAge(kid.born, kidsAt) !== 'baby').map(({ id }, i) => `${id}:${i}`).join(',') : '';
+  // the children old enough to walk follow the player (docs/town.md §15): the player's skin, the other parent's hair.
+  // Read from the book (core/town/home kidsOut: on the learner's days, after a divorce too; QA NEW-M1) on today's date,
+  // which turns with the day (QA NEW-M3: it had been the page's opening time)
+  const out = profile ? kidsOut(life, minute) : [];
+  const kidsKey = out.map((k) => `${k.id}:${k.toddler ? 't' : 'c'}:${k.parent ?? ''}`).join(',');
   const kids = useMemo<StageKid[]>(() => {
-    if (!kidsKey || !profile || !spouse) return [];
-    const other = castLook(spouse).hair.color;
-    return kidsOf(life)
-      .filter(({ kid }) => kidAge(kid.born, kidsAt) !== 'baby')
-      .map(({ id, kid }, i) => ({ id, skin: profile.skin, hair: i % 2 === 0 ? other : profile.hairColor, toddler: kidAge(kid.born, kidsAt) === 'toddler' }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kidsKey, profile, spouse]);
+    if (!kidsKey || !profile) return [];
+    return kidsKey.split(',').map((row, i) => {
+      const [id, age, parent] = row.split(':');
+      const other = parent ? castLook(parent).hair.color : profile.hairColor;
+      return { id, skin: profile.skin, hair: i % 2 === 0 ? other : profile.hairColor, toddler: age === 't' };
+    });
+  }, [kidsKey, profile]);
   const state = useMemo(() => ({ ...stageStateOf(overview, theme), look, extraDecor, farm, body, playerName: profile?.name, kids }), [overview, theme, look, extraDecor, farm, body, profile?.name, kids]);
   const lotLabels = useMemo(() => lotLabelsOf(overview), [overview]);
   const suggested = useMemo(() => suggestedPlace(overview.places), [overview.places]);
@@ -620,11 +632,21 @@ export default function TownPage() {
     const here = () => {
       st.meet(id, () => {});
       if (wedding) st.crowd([id]);
+      // the ones dated at once, all there (M5 group scene): they stand with the first, ended by endListen
+      else if (!event && who?.length) {
+        st.joinTalk(id, who as PlaceId[]);
+        eventStaged.current = true;
+      }
     };
     // a scene kept at home (the wedding anniversary, docs/town.md "Nhà riêng"): into the house with the spouse there
     if (spot?.kind === 'place' && spot.id === HOME_ID) {
       const now = Date.now();
       const f = atHome(loadTownLife(), now, gameHour(now));
+      // already in the house (by day, without them): they come home for it (QA NEW-H2)
+      if (homeIn.current) {
+        homeHooksRef.current?.refresh?.({ spouse: placeId, kids: f.kids, guest: null });
+        return;
+      }
       if (homeHooksRef.current?.enter({ spouse: placeId, kids: f.kids, guest: null }, () => {})) return;
     }
     const target = spotTarget(spot);
@@ -771,16 +793,23 @@ export default function TownPage() {
   const homeIn = useRef(false);
   const homeHooksRef = useRef<HomeHooks | null>(null);
   const homeTalk = useRef(false);
+  // who the room was entered with: the spouse at the host's mark, or waiting at the visitor's mark (not in yet), a guest
+  const homeCast = useRef<RoomCast>({ host: null, visitor: null, visitorIn: false });
   const homeHooks = useMemo<HomeHooks>(() => {
-    // the room as it is now: who is home, what was bought (the 3D room is built from it), the wedding photo, a bed a child
+    // the room as it is now: who is home, what was bought (the 3D room is built from it), the wedding photo, a bed a child.
+    // A spouse of the town not home yet (the game's day) waits at the visitor's mark, unseen, so the evening (or a sleep
+    // till evening) brings them in through the room's open side without going out and in again (QA NEW-H2)
     const castOf = (cast: Parameters<HomeHooks['enter']>[0]) => {
       const p = loadTownProgress();
+      const now = Date.now();
+      const room = roomCast(life, now, cast.spouse, cast.guest);
+      homeCast.current = room;
       return {
-        ...(cast.spouse ? { host: cast.spouse } : {}),
-        ...(cast.guest ? { visitor: cast.guest } : {}),
+        ...(room.host ? { host: room.host } : {}),
+        ...(room.visitor ? { visitor: room.visitor } : {}),
         // always given (even empty): without it the room puts three passers-by in the house
         more: [...cast.kids],
-        home: { owned: new Set(p.bought), married: atHome(life, Date.now(), gameHour(Date.now())).married, kids: kidsOf(life).length },
+        home: { owned: new Set(p.bought), married: atHome(life, now, gameHour(now)).married, kids: kidsOf(life).length },
       };
     };
     const enter: HomeHooks['enter'] = (cast, ready) => {
@@ -794,8 +823,24 @@ export default function TownPage() {
       if (ok) homeIn.current = true;
       return ok;
     };
+    /** Who should be home has changed while the learner is in (the hour, a sleep, the anniversary): the room follows. */
+    const refresh: NonNullable<HomeHooks['refresh']> = (cast) => {
+      if (!homeIn.current) return;
+      const c = homeCast.current;
+      const how = roomFollow(c, cast.spouse);
+      if (how === 'walk-in') {
+        // waiting at the visitor's mark: they come in now
+        c.visitorIn = true;
+        setVisitorIn(true);
+      } else if (how === 'again') {
+        // not in the room's cast (a guest holds the visitor's mark): the room again with them at the host's (a dip)
+        homeIn.current = false;
+        enter({ spouse: cast.spouse, kids: cast.kids, guest: c.visitor }, () => {});
+      }
+    };
     return {
       enter,
+      refresh,
       stand: (itemId) => {
         const at = (HOME_USE as Readonly<Record<string, (typeof HOME_USE)[keyof typeof HOME_USE]>>)[itemId];
         if (at) stage.current?.standInRoom?.('player', at);
@@ -820,8 +865,10 @@ export default function TownPage() {
         };
         setVisitorIn(false);
         const ok = !!stage.current?.enterOwnRoom(HOME_ROOM_ID, HOME_SITE.door, 0, came, castOf({ spouse: family.spouse, kids: family.kids, guest: placeId }));
-        if (ok) homeIn.current = true;
-        else open();
+        if (ok) {
+          homeIn.current = true;
+          homeCast.current.visitorIn = true;
+        } else open();
       },
     };
   }, [life]);
@@ -1343,7 +1390,7 @@ export default function TownPage() {
                 aria-label={tl`Hẹn hò với ${overview.places.find((p) => p.place.id === nearResident)?.place.resident ?? ''}`}
               >
                 <Icon icon={Heart} size={18} />
-                <span className="town-prompt-gift-label">{life.court[nearResident]?.married ? 'Gia đình' : 'Hẹn hò'}</span>
+                <span className="town-prompt-gift-label">{isFamily(life, nearResident, minute) ? 'Gia đình' : 'Hẹn hò'}</span>
               </button>
             )}
             {nearResident && canGiftNear && near?.kind === 'resident' && prompt.id === nearResident && (

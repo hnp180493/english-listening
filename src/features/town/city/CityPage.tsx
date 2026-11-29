@@ -330,16 +330,22 @@ export default function CityPage() {
     [sheet, partner],
   );
 
+  const loveGroup = useRef(false);
   // a courtship / married-life scene with somebody of Westbay (LovePanel): the two at its spot (data/city/romance
   // CITY_SCENE_SPOTS: a person's place, or a district's arrival point; every wedding on the seafront with the city round)
   const onLoveScene = useCallback(
-    ({ placeId, spot, wedding }: { placeId: string; spot: SceneSpot | null; wedding: boolean }) => {
+    ({ placeId, spot, wedding, who }: { placeId: string; spot: SceneSpot | null; wedding: boolean; who?: readonly string[] }) => {
       const st = stage.current;
       if (!st) return;
       const id = placeId as PlaceId;
       const here = () => {
         st.meet(id, () => {});
         if (wedding) st.crowd([id]);
+        // the ones dated at once, all there (M5 group scene): they stand with the first, ended by endListen
+        else if (who?.length) {
+          st.joinTalk(id, who as PlaceId[]);
+          loveGroup.current = true;
+        }
       };
       if (spot?.kind === 'place' && cityPerson(spot.id) && spot.id !== placeId) {
         if (st.talkAt(id, { kind: 'outside', at: spot.id as PlaceId }, {}, () => (wedding ? st.crowd([id]) : undefined))) return;
@@ -361,6 +367,8 @@ export default function CityPage() {
         st.emote('player', 'heart');
         sfx('task');
       }
+      if (loveGroup.current) st.endListen();
+      loveGroup.current = false;
       st.endTalk();
     },
     [sfx],

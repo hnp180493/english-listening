@@ -1765,7 +1765,8 @@ export class TownSim {
           home,
           lodger,
           doing: null,
-          hidden: false,
+          // (a staying guest away when the town opens: WorldPlace.away, TownSim.setAway)
+          hidden: !!(guest && p.stay && p.away),
           seat: null,
           waveIn: 2 + this.rng() * 6,
           sawPlayer: false,
@@ -2376,8 +2377,15 @@ export class TownSim {
     return true;
   }
 
+  /**
+   * How many times the player was put somewhere at once (placePlayer, "Đến ngay"): a move that is not a walk or a ride
+   * (streets/pace.ts: never a speed, never a hit).
+   */
+  placed = 0;
+
   /** The player stands at a point at once, facing `heading` (radians on the grid); whatever they were doing stays. */
   private putPlayer(at: Pt2, heading: number): void {
+    this.placed++;
     const p = this.player;
     p.path = [];
     p.x = at.x;
@@ -3027,6 +3035,8 @@ export class TownSim {
       this.keepClear(r);
       return;
     }
+    // a staying guest who is away (TownSim.setAway): nowhere in town, nothing to do
+    if (r.place.stay && r.hidden) return;
     if (this.life && !r.place.stay) {
       this.lifeTick(r, dt);
       return;
@@ -3195,6 +3205,21 @@ export class TownSim {
 
   private pick<T>(list: readonly T[]): T | undefined {
     return list.length > 0 ? list[Math.min(list.length - 1, Math.floor(this.rng() * list.length))] : undefined;
+  }
+
+  /**
+   * A guest who stays about their spot (WorldPlace.stay: the Westbay spouse down for the Saturday) is away (not drawn,
+   * in nobody's way, not to be clicked) or here again at their spot. The world is not built again for it (QA NEW-H1).
+   */
+  setAway(id: string, away: boolean): void {
+    const r = this.residents.get(id as PlaceId);
+    if (!r || !r.place.stay || r.hidden === away) return;
+    r.hidden = away;
+    if (away) return;
+    r.x = r.home.x + 0.5;
+    r.y = r.home.y + 0.5;
+    r.tile = { ...r.home };
+    r.path = [];
   }
 
   /** The residents (and passers-by) placed at their first activity at once: the town is alive when the page opens. */

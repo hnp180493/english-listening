@@ -115,6 +115,8 @@ export interface TownStageHandle {
    * in a room, or nobody of that id in it.
    */
   standInRoom?: (who: string, at: RoomAnchor) => boolean;
+  /** A guest who stays about their spot (the Westbay spouse's Saturday) away or here again: engine/sim.ts setAway. */
+  setAway?: (id: string, away: boolean) => void;
   /** A courtship scene here (docs/town.md §15): the resident beside the player, the camera on the two. False = no world. */
   meet: (placeId: PlaceId, ready: () => void) => boolean;
   /** The town gathers round the player (a wedding), all but these. */

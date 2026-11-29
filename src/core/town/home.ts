@@ -11,7 +11,7 @@
 import { HOME_ID, HOME_ITEMS, homeItem, type HomeItem, type HomeUse } from '../../data/townHome';
 import { townPlace } from '../../data/town';
 import { custodyToday } from './drama';
-import { kidsOf, relationsOf, type TownLife } from './life';
+import { kidAge, kidsOf, relationsOf, type TownLife } from './life';
 import { townDay, type TownProgress } from './progress';
 import { saturdayGuest } from './westbayVisit';
 
@@ -77,6 +77,65 @@ export function atHome(life: TownLife, now: number, hour: number): AtHome {
   return { spouse, kids, married };
 }
 
+/**
+ * The learner's family with somebody (QA NEW-M1): married to them now, living apart or a divorce filed included. The
+ * near button says "Gia đình" for them, "Hẹn hò" for anybody else. Read from the book (./life relationsOf), never
+ * from the version-1 `court` field, which a divorce does not change.
+ */
+export function isFamily(life: TownLife, id: string, now: number): boolean {
+  const u = relationsOf(life, now).current;
+  return !!u && u.who === id && (u.stage === 'married' || u.stage === 'separated');
+}
+
+/** A child who walks behind the player today: their id, toddler or not, and the other parent (for the hair). */
+export interface KidOut {
+  id: string;
+  toddler: boolean;
+  /** The other parent (a place id or a Westbay id): the union they were born in; null when unknown. */
+  parent: string | null;
+}
+
+/**
+ * The children who follow the player in the street today (QA NEW-M1): old enough to walk, and with the learner today
+ * (./drama custodyToday): after a divorce too, on the learner's days. Counted on the day of `now` (QA NEW-M3).
+ */
+export function kidsOut(life: TownLife, now: number): KidOut[] {
+  const unions = relationsOf(life, now).unions;
+  return kidsOf(life)
+    .filter(({ id, kid }) => kidAge(kid.born, now) !== 'baby' && custodyToday(life, id, now) !== 'with-ex')
+    .map(({ id, kid }) => ({ id, toddler: kidAge(kid.born, now) === 'toddler', parent: (kid.union ? unions.find((u) => u.id === kid.union) : unions[0])?.who ?? null }));
+}
+
+// ───────────────────────── the room's people (QA NEW-H2) ─────────────────────────
+
+/** Who stands where in the house's room: the spouse at the host's mark, a guest or a spouse due home at the visitor's. */
+export interface RoomCast {
+  host: string | null;
+  visitor: string | null;
+  /** The visitor is in the room (false: waiting unseen, to walk in later). */
+  visitorIn: boolean;
+}
+
+/**
+ * The room's people as the learner comes in: the spouse who is home at the host's mark; a guest at the visitor's (walking
+ * in); with no guest, a spouse of the town not home yet (the game's day) waits unseen at the visitor's mark, so the
+ * evening or a sleep till evening brings them in without going out and in again.
+ */
+export function roomCast(life: TownLife, now: number, spouse: string | null, guest: string | null): RoomCast {
+  const u = relationsOf(life, now).current;
+  const later = !spouse && !guest && u?.stage === 'married' && townPlace(u.who) ? u.who : null;
+  return { host: spouse, visitor: guest ?? later, visitorIn: false };
+}
+
+/**
+ * What the room does when the spouse should be home while the learner is in: nothing (they are there), walk in (they
+ * wait at the visitor's mark), or the room again with them at the host's mark (a dip: a guest holds the visitor's).
+ */
+export function roomFollow(cast: RoomCast, spouse: string | null): 'none' | 'walk-in' | 'again' {
+  if (!spouse || cast.host === spouse || (cast.visitor === spouse && cast.visitorIn)) return 'none';
+  return cast.visitor === spouse ? 'walk-in' : 'again';
+}
+
 // ───────────────────────── a guest a day ─────────────────────────
 
 /** Hearts a resident needs to be asked round (a guess: the same as asking a friend up to Westbay). */
@@ -92,11 +151,14 @@ export function guestToday(progress: TownProgress, now: number): string | null {
 }
 
 /**
- * Who can be asked round today: town residents from GUEST_HEARTS hearts, never the spouse (they live here), and nobody
- * once today's guest has been (one a day). `hearts`: the friendship hearts with a resident.
+ * Who can be asked round today: town residents from GUEST_HEARTS hearts, and nobody once today's guest has been (one a
+ * day). Never the spouse or the one engaged to (they live here, or are about to; living apart included); somebody only
+ * dated may be asked round, any of them (QA NEW-M2, decided 2026-11-29: a guest is what a date who comes round is).
+ * `hearts`: the friendship hearts with a resident.
  */
 export function guestsWelcome(progress: TownProgress, life: TownLife, now: number, hearts: (placeId: string) => number, residents: readonly string[]): string[] {
   if (!ownsHome(progress.bought) || guestToday(progress, now)) return [];
-  const partner = relationsOf(life, now).current?.who ?? null;
-  return residents.filter((id) => id !== partner && hearts(id) >= GUEST_HEARTS);
+  const u = relationsOf(life, now).current;
+  const lives = u && u.stage !== 'dating' ? u.who : null;
+  return residents.filter((id) => id !== lives && hearts(id) >= GUEST_HEARTS);
 }

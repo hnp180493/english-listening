@@ -19,6 +19,7 @@ import { gameHour } from '../../../core/town/sky';
 import { useTownProgress } from '../../../core/town/store';
 import { HOME_COST, HOME_ITEMS } from '../../../data/townHome';
 import { TOWN_PLACES, townPlace } from '../../../data/town';
+import { cityPerson } from '../../../core/town/cityPeople';
 import { tl } from '../../../i18n';
 import { Coin } from '../art';
 import { playSfx } from '../sfx';
@@ -47,6 +48,8 @@ export interface HomeHooks {
   guest: (placeId: string) => void;
   /** The learner goes and stands by a thing of the house (its id: 'home-radio'…), when the room has a mark for it. */
   stand?: (itemId: string) => void;
+  /** Who is home has changed while the learner is in (the game's hour, a sleep): the room follows, without a dip if it can. */
+  refresh?: (cast: HomeCast) => void;
 }
 
 export type HomePanelProps = ActivityPanelProps;
@@ -62,6 +65,11 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
   const [note, setNote] = useState<string | null>(null);
   const [inside, setInside] = useState(false);
   const family = useMemo(() => atHome(life, now, gameHour(now)), [life, now]);
+  // the game's hour moves on (two real minutes an hour): who is home is read again now and then
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(id);
+  }, []);
   const guest = guestToday(progress, now);
 
   // in through the dark as soon as it is the learner's (on opening, or right after buying it)
@@ -71,6 +79,13 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
     // (once: entering is what the stage does; leaving is the page's close)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owned]);
+
+  // the spouse comes home (the evening, a sleep till evening) while the learner is in: the room follows (QA NEW-H2)
+  useEffect(() => {
+    if (inside && family.spouse) home?.refresh?.({ spouse: family.spouse, kids: family.kids, guest: null });
+    // (on the spouse's coming home only; the kids' list is read with it)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inside, family.spouse]);
 
   const sleeper = useGameSleep((to) => {
     setNow(Date.now());
@@ -224,12 +239,12 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
         {back}
         <p className="home-lead">{tl`Mỗi ngày mời một người tới chơi, từ ${GUEST_HEARTS} tim. Họ kể bạn nghe một chuyện của họ ngay trong nhà.`}</p>
         {welcome.length === 0 ? (
-          <p className="home-note">{guest ? tl`Hôm nay ${townPlace(guest)?.resident ?? ''} đã tới chơi rồi. Mai mời người khác nhé.` : tl`Chưa ai đủ ${GUEST_HEARTS} tim để mời tới nhà.`}</p>
+          <p className="home-note">{guest ? tl`Hôm nay ${nameOf(guest)} đã tới chơi rồi. Mai mời người khác nhé.` : tl`Chưa ai đủ ${GUEST_HEARTS} tim để mời tới nhà.`}</p>
         ) : (
           <ul className="home-shop">
             {welcome.map((id) => (
               <li key={id} className="home-shop-row">
-                <span className="home-shop-name">{townPlace(id)?.resident ?? id}</span>
+                <span className="home-shop-name">{nameOf(id)}</span>
                 <button
                   type="button"
                   className="btn btn-sm"
@@ -312,7 +327,8 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
   );
 }
 
-const nameOf = (id: string): string => townPlace(id)?.resident ?? id;
+/** A resident's name, or a Westbay spouse's (QA NEW-H3: their id was shown, "tess"). */
+const nameOf = (id: string): string => townPlace(id)?.resident ?? cityPerson(id)?.name ?? id;
 
 /** What the learner finds as they come in. */
 function whoLine(f: { spouse: string | null; kids: readonly string[] }): string {

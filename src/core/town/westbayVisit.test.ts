@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyTownLife, withEvent, withProfile, withStep, type TownLife } from './life';
 import { romanceSteps } from './romance';
-import { saturdayGuest } from './westbayVisit';
+import { saturdayGuest, visitPlace, westbaySpouse } from './westbayVisit';
 import { cityPerson } from './cityPeople';
 import { DRAMA_PACKS, packScenes } from '../../data/romance/drama';
 import { CITY_DRAMA_PACKS } from '../../data/city/romance';
@@ -40,6 +40,15 @@ describe('a Westbay spouse in the town on Saturdays', () => {
     const apart = withEvent(tess, { kind: 'separated', who: 'tess', at: SAT - DAY });
     expect(saturdayGuest(apart, SAT)).toBeNull();
     expect(saturdayGuest(married(woman(), 'rico'), SAT)).toBe('rico');
+  });
+
+  it('NEW-H1: the Westbay spouse is the town’s guest every day of the visit, away but on Saturday', () => {
+    const tess = married(man(), 'tess');
+    expect(westbaySpouse(tess, FRI)).toBe('tess');
+    expect(westbaySpouse(tess, SAT)).toBe('tess');
+    expect(westbaySpouse(married(man(), 'cafe'), SAT)).toBeNull();
+    expect(visitPlace('tess', true)).toMatchObject({ stay: true, away: true });
+    expect(visitPlace('tess').away).toBeUndefined();
   });
 
   it('the day’s talk in person (not a call), and married life’s scenes playable in the town that day', () => {

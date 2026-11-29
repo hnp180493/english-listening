@@ -16,6 +16,8 @@ import {
   nextOrder,
   parseTownCafe,
   patienceMs,
+  PATIENCE_START_MAX_MS,
+  patienceStartMaxMs,
   recordShift,
   serve,
   servedRight,
@@ -32,6 +34,8 @@ import {
   type Shift,
 } from './cafe';
 import { CAFE_ITEMS, type CafeOrder } from './cafeTypes';
+import { dictationAudio } from '../../features/dictation/decodeCache';
+import { speakWatchdogMs } from '../tts';
 
 const order = (id: string, level: 1 | 2 | 3, items: CafeOrder['items'], placeId = 'shop'): CafeOrder => ({ id, placeId, level, text: 'x', vi: 'x', items });
 const LATTE = order('cf-shop-1', 1, { latte: 1 });
@@ -224,5 +228,26 @@ describe("the customer's patience as a clock (BUG-09)", () => {
     // never below zero, never above the whole
     expect(patienceLeft(c, 999_999)).toBe(0);
     expect(patienceUsed(c, 999_999)).toBe(10_000);
+  });
+});
+
+// QA 2026-11-29, NEW-M6: the wait for "said" before the patience starts by itself was a flat 8 s, which started the
+// clock while a long order was still being said at a slow rate. It now outlasts the line and speak()'s own watchdog.
+describe('the patience never starts while the order is still being said', () => {
+  const longest = CAFE_ORDERS.map((o) => dictationAudio(o).connected).reduce((a, b) => (b.length > a.length ? b : a));
+  // a generous time to say a line: 10 characters a second at the normal rate (speech is about 14)
+  const sayMs = (text: string, rate: number) => (text.length / 10 / rate) * 1000;
+
+  it('outlasts the longest order at the slowest rates, and the voice’s own watchdog', () => {
+    for (const rate of [0.5, 0.7, 1, 1.5]) {
+      const net = patienceStartMaxMs(longest, rate);
+      expect(net, `rate ${rate}`).toBeGreaterThan(PATIENCE_START_MAX_MS + sayMs(longest, rate));
+      expect(net, `rate ${rate}`).toBeGreaterThan(speakWatchdogMs(longest, rate) * 1.5);
+    }
+  });
+
+  it('is longer for a longer line and a slower rate', () => {
+    expect(patienceStartMaxMs(longest, 0.5)).toBeGreaterThan(patienceStartMaxMs(longest, 1));
+    expect(patienceStartMaxMs(longest, 1)).toBeGreaterThan(patienceStartMaxMs('Tea.', 1));
   });
 });

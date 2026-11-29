@@ -345,6 +345,25 @@ export function fillLine(text: string, name: string, kid = ''): string {
 }
 
 /** The relationship in a few words for the Sổ tay and the panel ("Đang hẹn hò · 2/3 buổi hẹn"). */
+/**
+ * Who "Hẹn hò & gia đình" opens on (docs/marriage-plan.md §18; QA NEW-C1: it once always opened on the first one dated,
+ * so a second confession could never be made): engaged, married or separated, the partner, as before; otherwise the
+ * one the learner opened it beside (`focus`) when this character can court them; else, dating only one, that one;
+ * else the list (single, or dating several: the learner picks).
+ */
+export function loveOpensOn(life: TownLife, focus: string | null, courtable: (id: string) => boolean, now: number): string | null {
+  const rel = relationsOf(life, now);
+  if (rel.current && rel.current.stage !== 'dating') return rel.current.who;
+  if (focus && courtable(focus)) return focus;
+  return rel.active.length === 1 ? rel.active[0].who : null;
+}
+
+/** The panel may go back to the whole list: nobody engaged, married or separated (while dating, one or several). */
+export function loveListOpen(life: TownLife, now: number): boolean {
+  const cur = relationsOf(life, now).current;
+  return !cur || cur.stage === 'dating';
+}
+
 export function romanceStatus(life: TownLife, placeId: string, now: number = Date.now()): string | null {
   const rel = relationsOf(life, now);
   const u = rel.active.find((x) => x.who === placeId);

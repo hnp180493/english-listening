@@ -4,7 +4,7 @@ import { HOME_COST, HOME_ID, HOME_ITEMS } from '../../data/townHome';
 import { HOME_SITE } from '../../data/townHomeSite';
 import { KEYS, STORAGE_PREFIX } from '../storage';
 import { spentTotal, townItem } from './economy';
-import { atHome, GUEST_MARK, guestsWelcome, guestToday, homeBuyCheck, homeItemsOwned, homeTime, homeUses, ownsHome } from './home';
+import { atHome, GUEST_MARK, guestsWelcome, guestToday, homeBuyCheck, homeItemsOwned, homeTime, homeUses, isFamily, kidsOut, ownsHome, roomCast, roomFollow } from './home';
 import { emptyTownLife, withEvent, withKid, withProfile, withStep, type TownLife } from './life';
 import { addEarned, emptyTownProgress, townDay, updateDaily } from './progress';
 
@@ -81,6 +81,64 @@ describe('a guest a day', () => {
     expect(guestToday(came, TUE)).toBe('friend');
     expect(guestToday(came, TUE + DAY)).toBeNull();
     expect(guestsWelcome(came, life, TUE, hearts, ['friend', 'shop'])).toEqual([]);
+  });
+});
+
+describe('QA 2026-11-29 (docs/bugs-qa-2026-11-29.md)', () => {
+  /** Divorced from Emma: filed on TUE − 10 days, the three days gone (./life relationsOf). */
+  const divorced = (life: TownLife) => withEvent(life, { kind: 'filed', who: 'cafe', at: TUE - 10 * DAY, o: 'you' });
+  const withBin = () => withKid(married(man(), 'cafe'), 'Bin', 'boy', SAT - 400 * DAY)!;
+
+  it('NEW-M1: "Gia đình" for the spouse (apart too), never after the divorce; read from the book', () => {
+    const life = married(man(), 'cafe');
+    expect(isFamily(life, 'cafe', TUE)).toBe(true);
+    expect(isFamily(withEvent(life, { kind: 'separated', who: 'cafe', at: TUE - DAY }), 'cafe', TUE)).toBe(true);
+    const after = divorced(life);
+    expect(after.court.cafe?.married).toBeTruthy(); // the version-1 field a divorce never changes
+    expect(isFamily(after, 'cafe', TUE)).toBe(false);
+    expect(isFamily(life, 'friend', TUE)).toBe(false);
+  });
+
+  it('NEW-M1: the children walk behind the player on the learner’s days after a divorce, not on the other parent’s', () => {
+    const made = withBin();
+    expect(kidsOut(made.life, TUE)).toEqual([{ id: made.id, toddler: false, parent: 'cafe' }]);
+    const after = divorced(made.life);
+    // Sunday, Monday, Wednesday, Friday with the learner (./drama CUSTODY_DAYS)
+    const day = (wd: number) => { let t = TUE; while (new Date(t).getDay() !== wd) t += DAY; return t; };
+    expect(kidsOut(after, day(1)).map((k) => k.id)).toEqual([made.id]);
+    expect(kidsOut(after, day(2))).toEqual([]);
+  });
+
+  it('NEW-M3: a child’s age is read on the day asked, not on the day the page opened', () => {
+    const made = withKid(married(man(), 'cafe'), 'Bin', 'boy', TUE - 3 * DAY)!;
+    expect(kidsOut(made.life, TUE)).toEqual([]); // a baby does not walk
+    const later = kidsOut(made.life, TUE + 60 * DAY);
+    expect(later.length).toBe(1);
+  });
+
+  it('NEW-M2: the spouse and the one engaged to are never guests; anybody only dated may be asked round, all of them', () => {
+    const owned = { ...emptyTownProgress(), bought: [HOME_ID] };
+    const all = (id: string) => (id ? 5 : 0);
+    const residents = ['cafe', 'friend', 'shop'];
+    let dating = withStep(man(), 'cafe', 'dating', TUE - 10 * DAY);
+    dating = withStep(dating, 'friend', 'dating', TUE - 5 * DAY);
+    expect(guestsWelcome(owned, dating, TUE, all, residents)).toEqual(residents);
+    const engaged = withStep(withStep(withStep(withStep(withStep(man(), 'cafe', 'dating', TUE - 9 * DAY), 'cafe', 'date1', TUE - 8 * DAY), 'cafe', 'date2', TUE - 7 * DAY), 'cafe', 'date3', TUE - 6 * DAY), 'cafe', 'engaged', TUE - 5 * DAY);
+    expect(guestsWelcome(owned, engaged, TUE, all, residents)).toEqual(['friend', 'shop']);
+    expect(guestsWelcome(owned, married(man(), 'cafe'), TUE, all, residents)).toEqual(['friend', 'shop']);
+  });
+
+  it('NEW-H2: a spouse not home yet waits unseen at the visitor’s mark; the evening walks them in, a guest makes the room again', () => {
+    const life = married(man(), 'cafe');
+    const day = roomCast(life, TUE, null, null);
+    expect(day).toEqual({ host: null, visitor: 'cafe', visitorIn: false });
+    expect(roomFollow(day, 'cafe')).toBe('walk-in');
+    expect(roomFollow({ ...day, visitorIn: true }, 'cafe')).toBe('none');
+    expect(roomFollow(roomCast(life, TUE, 'cafe', null), 'cafe')).toBe('none');
+    expect(roomFollow(roomCast(life, TUE, null, 'friend'), 'cafe')).toBe('again');
+    expect(roomFollow(day, null)).toBe('none');
+    // a Westbay spouse is never waited for (they come down on Saturdays only, at the host's mark then)
+    expect(roomCast(married(man(), 'tess'), TUE, null, null).visitor).toBeNull();
   });
 });
 
