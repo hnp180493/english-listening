@@ -23,10 +23,11 @@ const ACCENTED_ENGLISH = /(?<!\p{L})(?:caf[ée]s?|fianc[ée]e?s?|r[ée]sum[ée]s
 
 /** True for Vietnamese text (an accented letter left once English loanwords are set aside). */
 /**
- * Vietnamese text that has no accented letter at all: course notes "Anh – Anh: SHED-yool.", titles that set two
+ * Vietnamese text that has no accented letter at all: course notes "Anh – Anh: SHED-yool.", the courtship's "Chia tay"
+ * (break up: a button and a step), titles that set two
  * English words side by side with the Vietnamese "hay" (or): "can hay can’t", "'d = would hay had?".
  */
-const UNACCENTED_VI = /^Anh – Anh\b/
+const UNACCENTED_VI = /^(?:Anh – Anh\b|Chia tay$)/
 /** "x hay y" as a short title (never an English sentence such as "Sounds like hay fever."). */
 const HAY_TITLE = /\S hay \S/
 

@@ -139,6 +139,8 @@ const people: Record<string, string> = {
   'Gọi': 'Call',
   'Ở Westbay': 'In Westbay',
   'Bấm "Đó!" ngay lúc người ấy nói ra lý do thật. Sớm quá hay muộn quá đều tính.': 'Press “There!” the moment they say the real reason. Too early or too late both count.',
+  'Mọi người đã nghe bạn nói thật': 'Everybody heard you tell the truth',
+  'Mọi người bỏ về, vẫn còn giận': 'Everybody walked off, still angry',
 };
 
 export default people;

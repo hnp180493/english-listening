@@ -291,6 +291,53 @@ export const GOSSIP_SCENES: readonly GossipScene[] = [
     },
   },
 
+  // ───────── two: {name}'s {mate} is seeing {other} as well ─────────
+  {
+    kind: 'two',
+    level: 1,
+    title: 'Hẹn hò hai người',
+    lines: [
+      { by: 0, text: "You know {name}'s {mate}? Seeing {other} too, I hear.", vi: 'Biết {mate} của {name} chứ? Nghe nói cũng đang hẹn hò với {other}.' },
+      { by: 1, text: 'Both of them? At the same time?', vi: 'Cả hai người à? Cùng một lúc?' },
+      { by: 0, text: 'Both. A walk with one, a coffee with the other.', vi: 'Cả hai. Đi dạo với người này, uống cà phê với người kia.' },
+      { by: 1, text: 'Does {name} know about {other}?', vi: '{name} có biết chuyện {other} không?' },
+      { by: 0, text: 'Not yet. But this town talks.', vi: 'Chưa đâu. Nhưng thị trấn này hay chuyện lắm.' },
+      { by: 1, text: 'Then it had better be sorted out soon.', vi: 'Thế thì nên sớm nói rõ với nhau đi.' },
+    ],
+    gist: {
+      q: 'Hai người hàng xóm đang nói về chuyện gì?',
+      options: ['{mate} của {name} cũng đang hẹn hò với {other}', '{name} đang hẹn hò với {other}', '{mate} của {name} vừa chia tay {other}'],
+      answer: 0,
+    },
+    detail: {
+      q: '{name} đã biết chuyện chưa?',
+      options: ['Chưa biết', 'Biết rồi', 'Chính {other} đã kể'],
+      answer: 0,
+    },
+  },
+  {
+    kind: 'two',
+    level: 2,
+    title: 'Hai buổi hẹn một tuần',
+    lines: [
+      { by: 1, text: "I saw {other} at the pier with {name}'s {mate} yesterday.", vi: 'Hôm qua tôi thấy {other} ở bến tàu với {mate} của {name}.' },
+      { by: 0, text: 'Yesterday? I thought that was {name} on Monday.', vi: 'Hôm qua à? Tôi tưởng thứ Hai là đi với {name} chứ.' },
+      { by: 1, text: 'Monday was {name}. Yesterday was {other}.', vi: 'Thứ Hai là {name}. Hôm qua là {other}.' },
+      { by: 0, text: 'Two in one week. Somebody has to choose.', vi: 'Một tuần hai người. Rồi cũng phải chọn một thôi.' },
+      { by: 1, text: "Before {name} and {other} meet at the cafe, I'd say.", vi: 'Trước khi {name} với {other} gặp nhau ở quán cà phê, tôi nghĩ vậy.' },
+    ],
+    gist: {
+      q: 'Người thứ nhất nghĩ gì?',
+      options: ['Rồi cũng phải chọn một người', 'Hẹn hai người là chuyện bình thường', '{name} nên chia tay ngay'],
+      answer: 0,
+    },
+    detail: {
+      q: 'Hôm qua ai ở bến tàu với {mate} của {name}?',
+      options: ['{other}', '{name}', 'Không ai cả'],
+      answer: 0,
+    },
+  },
+
   // ───────── separated: {name} moved out for a while ─────────
   {
     kind: 'separated',

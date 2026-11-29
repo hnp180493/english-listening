@@ -14,7 +14,8 @@ import { sceneSpot, type SceneSpot } from '../../data/romance/places';
 import { CITY_PHONE_DAILY, citySceneSpot } from '../../data/city/romance';
 import { townDay } from './progress';
 import { datesDone, daysOld, kidAge, kidsOf, lastStep, MAX_KIDS, relationsOf, talkedOn, type CourtStep, type TownLife } from './life';
-import { courtAgainAt, custodyToday, exesOf, marriedNow, reconciledWith } from './drama';
+import { coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgainAt, custodyToday, exesOf, marriedNow, reconciledWith } from './drama';
+import { confrontScene } from './confront';
 import type { RomanceScene } from './romanceTypes';
 import type { DramaCause, DramaScene } from './dramaTypes';
 import { asIs, getLang, tl, tr } from '../../i18n';
@@ -52,6 +53,8 @@ export const STEP_POINTS = {
   consider: 0,
   parting: 0,
   reconcile: 30,
+  // M5: the ones dated at the same time, together: each of them, when what they said was heard
+  confront: 10,
   'break-up': 0,
 } as const;
 
@@ -71,6 +74,8 @@ export interface RomanceStep {
   meetOk?: boolean;
   /** A child's step: their id. */
   kidId?: string;
+  /** The group scene (M5): everybody in it (place / Westbay ids, oldest courtship first). */
+  group?: string[];
   /** Vietnamese button text ("Tỏ tình", "Hẹn hò lần 2", "Chơi với Bin"). */
   label: string;
   /** Can be done now. */
@@ -101,6 +106,8 @@ const BY_PHONE: ReadonlySet<RomanceKind> = new Set(['daily', 'promise', 'tell', 
  * trip up. A town resident's steps are played in the town.
  */
 function mapped(step: RomanceStep, where: RomanceWhere, now: number): RomanceStep {
+  // the group comes to the learner, wherever they are
+  if (step.kind === 'confront') return { ...step, where, spot: null };
   const westbay = !townPlace(step.placeId) && !!cityPerson(step.placeId);
   const name = townPlace(step.placeId)?.resident ?? cityPerson(step.placeId)?.name ?? '';
   if (westbay && where === 'city') return { ...step, where, spot: step.scene ? citySceneSpot(step.scene.id) : null };
@@ -160,12 +167,16 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
   const name = townPlace(placeId)?.resident ?? cityPerson(placeId)?.name ?? '';
   if (!profile || !suitor || suitor.courtedBy !== profile.gender) return [];
   const rel = relationsOf(life, now);
-  const u = rel.current;
+  const u = rel.active.find((x) => x.who === placeId) ?? null;
   const today = townDay(now);
   const pack = dramaPackOf(placeId);
   if (!u) {
+    // engaged or married to somebody else: nothing with anybody new
+    if (rel.current && rel.current.stage !== 'dating') return [];
+    // dating others already (docs/marriage-plan.md M5): somebody new is fine, up to three at once
+    if (rel.active.length >= CONFRONT_MAX) return [{ kind: 'confess', placeId, scene: suitor.confess, label: 'Tỏ tình', ready: false, need: tl`Đang hẹn hò ${rel.active.length} người cùng lúc rồi`, records: 'dating' }];
     // single: after a breakup or a divorce, a week before anybody
-    const again = courtAgainAt(life, now);
+    const again = rel.active.length ? 0 : courtAgainAt(life, now);
     if (again > now) return [{ kind: 'confess', placeId, scene: suitor.confess, label: 'Tỏ tình', ready: false, need: tl`Còn ${Math.ceil((again - now) / 86400000)} ngày nữa mới mở lòng lại được`, records: 'dating' }];
     const ex = exesOf(life, now).find((e) => e.who === placeId);
     // an ex with a pack: the way back is a talk heard right ("Nói chuyện lại"), then they are together again
@@ -179,7 +190,6 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     const need = facts.hearts < CONFESS_HEARTS ? tl`Cần ${CONFESS_HEARTS} tim (đang ${facts.hearts})` : facts.bouquets === 0 ? 'Cần một bó hoa (Tiệm quà)' : null;
     return [{ kind: 'confess', placeId, scene: suitor.confess, label: ex ? 'Tỏ tình lại' : 'Tỏ tình', ready, need, records: 'dating' }];
   }
-  if (u.who !== placeId) return [];
   const c = u.steps;
   const steppedToday = townDay(lastStep(c)) === today;
   const tomorrow = 'Mai hẵng tiếp: mỗi ngày một bước';
@@ -189,13 +199,22 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
   if (u.stage === 'dating' || u.stage === 'engaged') {
     const breakUp: RomanceStep = { kind: 'break-up', placeId, scene: null, label: 'Chia tay', ready: true, need: null };
     if (u.stage === 'dating') {
+      // the ones dated at the same time have it out together first (M5)
+      const group = confrontNow(life, now);
+      const drama = group?.includes(placeId) ? confrontScene(group) : null;
+      if (group && drama) return [{ kind: 'confront', placeId, scene: null, drama, group, label: 'Mọi người đã biết chuyện', ready: true, need: null }, breakUp];
+      // after it, they keep their distance a few days
+      const cold = coldShoulderUntil(life, placeId, now);
+      const coldNeed = cold ? tl`${name} muốn có ${Math.ceil((cold - now) / 86400000)} ngày để nghĩ` : null;
       const n = datesDone(c);
       if (n < datesNeeded) {
         const step = (['date1', 'date2', 'date3'] as const)[n];
-        return [{ kind: 'date', placeId, scene: suitor.dates[n], label: tl`Hẹn hò lần ${n + 1}`, ready: !steppedToday, need: steppedToday ? tomorrow : null, records: step }, breakUp];
+        return [{ kind: 'date', placeId, scene: suitor.dates[n], label: tl`Hẹn hò lần ${n + 1}`, ready: !steppedToday && !cold, need: coldNeed ?? (steppedToday ? tomorrow : null), records: step }, breakUp];
       }
-      const ready = !steppedToday && facts.hearts >= PROPOSE_HEARTS && facts.rings > 0;
-      const need = steppedToday ? tomorrow : facts.hearts < PROPOSE_HEARTS ? tl`Cần ${PROPOSE_HEARTS} tim (đang ${facts.hearts})` : facts.rings === 0 ? 'Cần một chiếc nhẫn (Tiệm quà)' : null;
+      // nobody is ever engaged while still seeing somebody else
+      const others = rel.active.length > 1;
+      const ready = !steppedToday && !cold && !others && facts.hearts >= PROPOSE_HEARTS && facts.rings > 0;
+      const need = coldNeed ?? (others ? 'Chia tay những người kia trước đã' : null) ?? (steppedToday ? tomorrow : facts.hearts < PROPOSE_HEARTS ? tl`Cần ${PROPOSE_HEARTS} tim (đang ${facts.hearts})` : facts.rings === 0 ? 'Cần một chiếc nhẫn (Tiệm quà)' : null);
       return [{ kind: 'proposal', placeId, scene: suitor.proposal, label: 'Cầu hôn', ready, need, records: 'engaged' }, breakUp];
     }
     return [{ kind: 'wedding', placeId, scene: suitor.vows, label: 'Đám cưới', ready: !steppedToday, need: steppedToday ? 'Đám cưới vào ngày mai' : null, records: 'married' }, breakUp];
@@ -267,8 +286,8 @@ export function fillLine(text: string, name: string, kid = ''): string {
 /** The relationship in a few words for the Sổ tay and the panel ("Đang hẹn hò · 2/3 buổi hẹn"). */
 export function romanceStatus(life: TownLife, placeId: string, now: number = Date.now()): string | null {
   const rel = relationsOf(life, now);
-  const u = rel.current;
-  if (!u || u.who !== placeId) {
+  const u = rel.active.find((x) => x.who === placeId);
+  if (!u) {
     const ex = exesOf(life, now).find((e) => e.who === placeId);
     if (!ex) return null;
     return ex.union.ended?.how === 'divorced' ? 'Vợ / chồng cũ' : 'Người yêu cũ';

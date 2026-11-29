@@ -70,6 +70,7 @@ export const LIFE_EVENT_KINDS = [
   'withdrawn', // the filing withdrawn in the three days
   'parted', // a kind parting in the three days (the ex stays warmer)
   'reconcile', // an ex: the "talk again" scene; ok: what they meant was heard
+  'confronted', // M5: the ones dated at the same time had it out with the learner together; ok: who said what was heard
 ] as const;
 export type LifeEventKind = (typeof LIFE_EVENT_KINDS)[number];
 
@@ -357,8 +358,13 @@ export interface Union {
 export interface Relations {
   /** Every union, oldest first. */
   unions: Union[];
-  /** The one going on (not over), or null. */
+  /**
+   * The one going on: the one engaged, married or separated, else the oldest courtship going on; null when single.
+   * While the learner dates several people at once (M5) this is the first of them; `active` has them all.
+   */
   current: Union | null;
+  /** Every union going on, oldest first (more than one only while dating, never once engaged). */
+  active: Union[];
 }
 
 const unionId = (who: string, start: number) => `u-${who}-${start}`;
@@ -377,16 +383,19 @@ export function eventsInOrder(life: TownLife): LifeEvent[] {
  */
 export function relationsOf(life: TownLife, now: number): Relations {
   const unions: Union[] = [];
-  let cur: Union | null = null;
+  /** Every union going on, oldest first: more than one only while dating (docs/marriage-plan.md M5). */
+  const active: Union[] = [];
   const end = (u: Union, at: number, how: 'broke-up' | 'divorced', by: 'you' | 'them', gentle: boolean) => {
     u.stage = 'over';
     u.ended = { at, how, by, gentle };
     delete u.filed;
-    cur = null;
+    active.splice(active.indexOf(u), 1);
   };
+  /** The one union past dating (engaged, married or separated): never more than one. */
+  const bound = (): Union | null => active.find((u) => u.stage !== 'dating') ?? null;
   /** The clock runs on to `t`: an unmended separation is filed, a filing waits its days. */
   const runTo = (t: number) => {
-    const u = cur;
+    const u = bound();
     if (!u) return;
     if (u.stage === 'separated' && !u.filed && u.separated !== undefined && u.separated + SEPARATION_DAYS * DAY_MS <= t) {
       u.filed = { at: u.separated + SEPARATION_DAYS * DAY_MS, by: 'them' };
@@ -399,47 +408,51 @@ export function relationsOf(life: TownLife, now: number): Relations {
   for (const e of eventsInOrder(life)) {
     if (e.at > now) break;
     runTo(e.at);
-    const u: Union | null = cur;
-    const mine = !!u && u.who === e.who;
+    const u: Union | null = active.find((x) => x.who === e.who) ?? null;
     switch (e.kind) {
       case 'dating':
-        if (!u) {
+        // somebody new while dating others is fine (as in Stardew); not while engaged or married
+        if (!u && !bound()) {
           const nu: Union = { id: unionId(e.who, e.at), who: e.who, start: e.at, stage: 'dating', steps: { dating: e.at }, log: [] };
           unions.push(nu);
-          cur = nu;
+          active.push(nu);
         }
         break;
       case 'date1':
       case 'date2':
       case 'date3':
-        if (u && mine && u.stage === 'dating' && !u.steps[e.kind]) u.steps[e.kind] = e.at;
+        if (u && u.stage === 'dating' && !u.steps[e.kind]) u.steps[e.kind] = e.at;
         break;
       case 'engaged':
-        if (u && mine && u.stage === 'dating') {
+        // nobody is ever engaged (or married) to two people at once: an engagement ends the other courtships (the
+        // panel asks to break up first; this only settles a book merged from two machines, e.g. version 1's)
+        if (u && u.stage === 'dating' && !bound()) {
+          for (const o of active.filter((x) => x !== u)) end(o, e.at, 'broke-up', 'you', false);
           u.stage = 'engaged';
           u.steps.engaged = e.at;
         }
         break;
       case 'married':
         // (from the engagement; a book with a step missing, e.g. an old test's, is read leniently)
-        if (u && mine && (u.stage === 'engaged' || u.stage === 'dating')) {
+        if (u && (u.stage === 'engaged' || (u.stage === 'dating' && !bound()))) {
+          for (const o of active.filter((x) => x !== u)) end(o, e.at, 'broke-up', 'you', false);
           u.stage = 'married';
           u.steps.married = e.at;
           u.married = e.at;
         }
         break;
       case 'broke-up':
-        if (u && mine && (u.stage === 'dating' || u.stage === 'engaged')) end(u, e.at, 'broke-up', e.o === 'them' ? 'them' : 'you', false);
+        if (u && (u.stage === 'dating' || u.stage === 'engaged')) end(u, e.at, 'broke-up', e.o === 'them' ? 'them' : 'you', false);
         break;
       case 'separated':
-        if (u && mine && u.stage === 'married' && !u.filed) {
+        if (u && u.stage === 'married' && !u.filed) {
           u.stage = 'separated';
           u.separated = e.at;
           u.log.push(e);
         }
         break;
       case 'mediation':
-        if (u && mine && u.stage === 'separated' && !u.filed) {
+        if (u && u.stage === 'separated' && !u.filed) {
           u.log.push(e);
           if (e.ok) {
             u.stage = 'married';
@@ -448,13 +461,13 @@ export function relationsOf(life: TownLife, now: number): Relations {
         }
         break;
       case 'filed':
-        if (u && mine && (u.stage === 'married' || u.stage === 'separated') && !u.filed) {
+        if (u && (u.stage === 'married' || u.stage === 'separated') && !u.filed) {
           u.filed = { at: e.at, by: e.o === 'them' ? 'them' : 'you' };
           u.log.push(e);
         }
         break;
       case 'withdrawn':
-        if (u && mine && u.filed) {
+        if (u && u.filed) {
           delete u.filed;
           u.stage = 'married';
           delete u.separated;
@@ -462,11 +475,11 @@ export function relationsOf(life: TownLife, now: number): Relations {
         }
         break;
       default:
-        if (u && mine && u.stage !== 'over') u.log.push(e);
+        if (u) u.log.push(e);
     }
   }
   runTo(now);
-  return { unions, current: cur };
+  return { unions, current: bound() ?? active[0] ?? null, active: [...active] };
 }
 
 /** The one being courted or married now (separated included), or null. */

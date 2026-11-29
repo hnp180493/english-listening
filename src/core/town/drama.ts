@@ -368,7 +368,7 @@ export function exesOf(life: TownLife, now: number): Ex[] {
   const rel = relationsOf(life, now);
   const seen = new Map<string, Ex>();
   for (const u of rel.unions) {
-    if (u.stage !== 'over' || !u.ended || u.who === rel.current?.who) continue;
+    if (u.stage !== 'over' || !u.ended || rel.active.some((x) => x.who === u.who)) continue;
     seen.set(u.who, { who: u.who, union: u, how: u.ended.gentle ? 'kind' : u.ended.by, divorces: divorcesFrom(rel, u.who) });
   }
   return [...seen.values()].sort((a, b) => b.union.ended!.at - a.union.ended!.at);
@@ -453,3 +453,37 @@ export function heardBy(e: LifeEvent, now: number): { who: string | 'town'; how:
 }
 
 export { SEPARATION_DAYS, FILING_DAYS };
+
+// ───────────────────────── several at once (docs/marriage-plan.md M5) ─────────────────────────
+
+/** Days after the newest of several courtships began before the ones dated at once have it out together. */
+export const CONFRONT_AFTER_DAYS = 2;
+/** At most this many in the scene (its talks at once). */
+export const CONFRONT_MAX = 3;
+/** Days after it the ones in it keep their distance (no date), or fewer when the learner heard who said what. */
+export const COLD_SHOULDER_DAYS = { missed: 7, heard: 3 } as const;
+
+/**
+ * The ones dated at the same time who have it out with the learner now (oldest first, at most CONFRONT_MAX), or null:
+ * two or more courtships going on, the newest begun CONFRONT_AFTER_DAYS ago (the town has talked by then), and no group
+ * scene since it began. As in Stardew's group event, but from two, and with what they say to be heard.
+ */
+export function confrontNow(life: TownLife, now: number): string[] | null {
+  const rel = relationsOf(life, now);
+  const dating = rel.active.filter((u) => u.stage === 'dating');
+  if (dating.length < 2 || dating.length !== rel.active.length) return null;
+  const newest = Math.max(...dating.map((u) => u.start));
+  if (now - newest < CONFRONT_AFTER_DAYS * DAY_MS) return null;
+  const had = dating.some((u) => u.log.some((e) => e.kind === 'confronted' && e.at >= newest));
+  return had ? null : dating.slice(0, CONFRONT_MAX).map((u) => u.who);
+}
+
+/** Until when (ms) somebody keeps their distance after a group scene (0: they do not). */
+export function coldShoulderUntil(life: TownLife, who: string, now: number): number {
+  const u = relationsOf(life, now).active.find((x) => x.who === who);
+  const e = u ? [...u.log].reverse().find((x) => x.kind === 'confronted') : undefined;
+  if (!e) return 0;
+  const until = e.at + (e.ok ? COLD_SHOULDER_DAYS.heard : COLD_SHOULDER_DAYS.missed) * DAY_MS;
+  return until > now ? until : 0;
+}
+

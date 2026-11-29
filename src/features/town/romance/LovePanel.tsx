@@ -90,6 +90,8 @@ function doneLabel(kind: RomanceStep['kind'], who: string, ok: boolean, baby: st
       return ok ? tl`${who} đồng ý thử lại` : tl`${who} chưa sẵn sàng`;
     case 'break-up':
       return tl`Đã chia tay ${who}`;
+    case 'confront':
+      return ok ? 'Mọi người đã nghe bạn nói thật' : 'Mọi người bỏ về, vẫn còn giận';
   }
 }
 
@@ -108,8 +110,10 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
   const [note, setNote] = useState<string | null>(null);
   // the face of the one in the scene playing (null = as the scene begins)
   const [sceneMood, setSceneMood] = useState<PortraitMood | null>(null);
-  // the children's ages as of opening the panel
-  const [now] = useState(() => Date.now());
+  // the time the steps are read at: of opening the panel, moved on as each scene ends (its event is written after the
+  // panel opened, and the book is read up to the moment asked: core/town/life relationsOf; a frozen time kept showing
+  // the step just played)
+  const [now, setNow] = useState(() => Date.now());
   // a scene staged in the town ends with the panel too (closed, Esc): the camera goes back to the player
   const staged = useRef<string | null>(null);
   useEffect(
@@ -126,6 +130,7 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
       onSceneEnd?.({ placeId: staged.current, celebrate: ok && (s.kind === 'confess' || s.kind === 'proposal' || s.kind === 'wedding' || s.kind === 'baby') });
       staged.current = null;
     }
+    setNow(Date.now());
     const label = doneLabel(s.kind, nameOf(s.placeId), ok, babyName);
     setNote(points > 0 ? tl`${label} Thân với ${nameOf(s.placeId)} +${points}.` : label);
     playSfx('task', sound);

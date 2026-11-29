@@ -7,7 +7,8 @@ import { LONE_APOSTROPHE, SAPI_MISREAD } from '../../../core/decoder/sapiMisread
 import { judgeTyped } from '../../../core/town/typing';
 import { CAST_VOICES } from '../../../core/town/voices';
 import { cityPerson } from '../../../core/town/cityPeople';
-import { suitorOf } from '../index';
+import { suitorOf, suitorsFor } from '../index';
+import { confrontScene } from '../../../core/town/confront';
 import type { DramaBlock, DramaPack, DramaScene } from '../../../core/town/dramaTypes';
 import { DRAMA_PACKS, packScenes, REGISTRY_FILE } from './index';
 
@@ -179,3 +180,19 @@ describe('line ids are unique across every pack', () => {
     expect(new Set(all).size).toBe(all.length);
   });
 });
+
+describe('the group scene of the ones dated at once (M5, core/town/confront)', () => {
+  it('keeps the contract for every two of a learner, and three', () => {
+    for (const gender of ['male', 'female'] as const) {
+      const ids = suitorsFor(gender).map((s) => s.placeId);
+      for (let i = 0; i < ids.length; i++)
+        for (let j = 0; j < ids.length; j++) {
+          if (i === j) continue;
+          checkScene(confrontScene([ids[i], ids[j]])!, 'dr', 'group');
+          const k = (j + 1) % ids.length;
+          if (k !== i && k !== j) checkScene(confrontScene([ids[i], ids[j], ids[k]])!, 'dr', 'group');
+        }
+    }
+  });
+});
+

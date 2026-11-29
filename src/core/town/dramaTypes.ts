@@ -19,6 +19,11 @@ export interface DramaLine {
   en: string;
   /** Its Vietnamese meaning (how a Vietnamese person would say it). */
   vi: string;
+  /**
+   * Who exactly says it, when a scene has several people in the same role (M5's group of the ones dated at once: each
+   * 'them' line is one of them): a place id or a Westbay id. Absent: the role decides (core/town/dramaAudio).
+   */
+  speaker?: string;
 }
 
 /** A line said only when a check before it was missed (`hit`) or not (`not`). */

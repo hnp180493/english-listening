@@ -221,6 +221,13 @@ const rules: Record<string, string> = {
   'chồng cũ': 'ex-husband',
   'vợ cũ': 'ex-wife',
   'Hai người hàng xóm đang nói chuyện ngay gần đó.': 'Two neighbours are talking close by.',
+  'Mọi người đã biết chuyện': 'Everyone knows what happened',
+  'Những người bạn đang hẹn hò cùng lúc đã nghe chuyện, và cùng đến gặp bạn ở quảng trường.': 'The ones you were dating at the same time heard the news and came to meet you together in the square.',
+  '{} buồn vì chuyện gì?': 'What is {0} upset about?',
+  'Đang hẹn hò {} người cùng lúc rồi': 'Already dating {0} people at once',
+  '{} muốn có {} ngày để nghĩ': '{0} wants {1} days to think',
+  'Chia tay những người kia trước đã': 'Break up with the others first',
+  'Chia tay': 'Break up',
 };
 
 export default rules;

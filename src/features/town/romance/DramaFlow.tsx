@@ -19,6 +19,8 @@ import { SPEECH_RULES } from '../../../core/town/difficulty';
 import { judgeTyped } from '../../../core/town/typing';
 import { lineSeconds, sayJobLine } from '../jobs/jobAudio';
 import { tl, tr } from '../../../i18n';
+import { townPlace } from '../../../data/town';
+import { cityPerson } from '../../../core/town/cityPeople';
 
 export interface DramaFlowProps {
   scene: DramaScene;
@@ -186,7 +188,12 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
   }, [at]);
   useEffect(() => () => stopSpeaking(), []);
 
-  const nameOf = (w: DramaLine['who']) => (w === 'them' ? them : w === 'you' ? you : w === 'third' ? third : w === 'clerk' ? tr('Bà Penrose') : 'Bé');
+  const nameOf = (l: DramaLine) => {
+    // a line said by one of several in the same role (M5's group): their own name
+    if (l.speaker) return townPlace(l.speaker)?.resident ?? cityPerson(l.speaker)?.name ?? them;
+    const w = l.who;
+    return w === 'them' ? them : w === 'you' ? you : w === 'third' ? third : w === 'clerk' ? tr('Bà Penrose') : 'Bé';
+  };
   const finish = () => {
     if (missed.current.length) enrolJobMisses([...new Set(missed.current)]);
     onDone({ ok: hits.size === 0, hits: [...hits], notes });
@@ -385,7 +392,7 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
       <ol className="town-chat-lines" aria-live="polite">
         {lines.map((l) => (
           <li key={l.id} className={'town-chat-line is-' + (l.who === 'you' ? 'you' : l.who === 'them' ? 'them' : 'kid')}>
-            <span className="town-chat-who">{nameOf(l.who)}</span>
+            <span className="town-chat-who">{nameOf(l)}</span>
             <p className="town-chat-en" lang="en">
               {l.en}
               <button type="button" className="btn btn-ghost btn-sm btn-icon town-chat-play" onClick={() => void say(l.id)} aria-label="Nghe câu này" title="Nghe câu này">

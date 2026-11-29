@@ -91,6 +91,9 @@ function inBook(life: TownLife, s: LifeStory, now: number): boolean {
       const u = relationsOf(life, now).unions.find((x) => x.who === s.who && x.ended?.how === 'divorced' && x.ended.at === s.at);
       return !!u && evs.some((e) => e.who === s.who && (e.kind === 'filed' || e.kind === 'separated') && e.at <= s.at);
     }
+    case 'two':
+      // both courtships began in the book, the other one at the story's moment
+      return evs.some((e) => e.kind === 'dating' && e.who === s.other && e.at === s.at) && evs.some((e) => e.kind === 'dating' && e.who === s.who && e.at <= s.at);
   }
 }
 
@@ -260,5 +263,17 @@ describe('who knows', () => {
     expect(greetingSlot('cafe', life, end + DAY, true)).toBe('after');
     expect(greetingSlot('office', life, end + DAY, true)).toBeNull(); // Sarah is not Leo's friend
     expect(greetingSlot('office', life, end + DAY, false)).toBe('after'); // a neutral line
+  });
+
+  it('seeing two people at once: a story about the first, {other} the second, gone when one of them ends', () => {
+    let life = withStep(emptyTownLife(), 'cafe', 'dating', T0);
+    life = withStep(life, 'office', 'dating', T0 + 2 * DAY);
+    const two = lifeStories(life, T0 + 3 * DAY).filter((s) => s.kind === 'two');
+    expect(two).toEqual([expect.objectContaining({ who: 'cafe', other: 'office', at: T0 + 2 * DAY, until: Infinity, role: 'partner' })]);
+    // the bench tells it once the newer courtship's own news has been overheard (the two happened at the same moment)
+    const together = lifeStories(life, T0 + 3 * DAY).find((s) => s.kind === 'together' && s.who === 'office')!;
+    expect(benchStory(life, T0 + 3 * DAY, new Set([gossipId(together)]))?.kind).toBe('two');
+    life = withEvent(life, { kind: 'broke-up', who: 'office', at: T0 + 5 * DAY, o: 'you' });
+    expect(lifeStories(life, T0 + 6 * DAY).find((s) => s.kind === 'two')?.until).toBe(T0 + 5 * DAY);
   });
 });

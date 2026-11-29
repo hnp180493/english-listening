@@ -245,6 +245,22 @@ export function finishDrama(step: RomanceStep, result: DramaResult, now: number 
     case 'break-up':
       add({ kind: 'broke-up', o: 'you' });
       break;
+    case 'confront': {
+      // one event for each of them (M5); each gets the step's points when it was heard right
+      const group = step.group ?? [who];
+      for (const g of group) life = withEvent(life, { kind: 'confronted', who: g, at: now, ok: result.ok });
+      const saved = writeLife(life);
+      if (!result.ok) return { ok: saved, points: 0, celebrations: [] };
+      let progress = loadTownProgress();
+      let points = 0;
+      for (const g of group) {
+        const w = addFriendPoints(progress, g, STEP_POINTS.confront, townDevice());
+        progress = w.progress;
+        points += w.points;
+      }
+      const t = commitTown(progress, now);
+      return { ok: saved && t.saved, points, celebrations: t.celebrations };
+    }
     default:
       return { ok: false, points: 0, celebrations: [] };
   }
@@ -263,7 +279,10 @@ export function finishDrama(step: RomanceStep, result: DramaResult, now: number 
  */
 export function noteJealousy(other: string, how: 'gift' | 'outing', now: number = Date.now()): boolean {
   const life = loadTownLife();
-  const u = relationsOf(life, now).current;
+  const rel = relationsOf(life, now);
+  const u = rel.current;
+  // dating several at once (M5): a present for one of them is no jealousy of the others (the group scene is)
+  if (rel.active.some((x) => x.who === other)) return false;
   if (!u || !life.profile || u.who === other || (u.stage !== 'married' && u.stage !== 'dating' && u.stage !== 'engaged')) return false;
   if (suitorOf(other)?.courtedBy !== life.profile.gender) return false;
   return writeLife(withEvent(life, { kind: 'jealous', who: u.who, other, o: how, at: now }));

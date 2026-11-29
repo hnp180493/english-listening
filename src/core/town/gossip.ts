@@ -28,7 +28,7 @@ import { tr } from '../../i18n';
 const DAY = 86400000;
 
 /** What the town can talk about: one thing that happened, read from the book. */
-export type StoryKind = 'together' | 'again' | 'wedding' | 'remarried' | 'gift' | 'outing' | 'separated' | 'divorced';
+export type StoryKind = 'together' | 'again' | 'wedding' | 'remarried' | 'gift' | 'outing' | 'separated' | 'divorced' | 'two';
 
 export interface LifeStory {
   /** `<code>-<who>-<at in base 36>`: the same on every machine (the book's ids are made of content). */
@@ -36,7 +36,7 @@ export interface LifeStory {
   kind: StoryKind;
   /** The partner (or ex) it is about. */
   who: string;
-  /** The third person: who was given the present, who went up to Westbay. */
+  /** The third person: who was given the present, who went up to Westbay, who else the learner is seeing ('two'). */
   other?: string;
   at: number;
   /** When it stopped being true (back together, the separation mended, the divorce…); Infinity while it is. */
@@ -47,7 +47,7 @@ export interface LifeStory {
   role: 'partner' | 'spouse' | 'ex';
 }
 
-const CODE: Readonly<Record<StoryKind, string>> = { together: 't', again: 'a', wedding: 'w', remarried: 'r', gift: 'g', outing: 'o', separated: 's', divorced: 'd' };
+const CODE: Readonly<Record<StoryKind, string>> = { together: 't', again: 'a', wedding: 'w', remarried: 'r', gift: 'g', outing: 'o', separated: 's', divorced: 'd', two: 'b' };
 /** Public things: the whole town knows at once (the wedding was on the plaza; a divorce is filed at the registry). */
 const PUBLIC: ReadonlySet<StoryKind> = new Set(['wedding', 'remarried', 'divorced']);
 
@@ -64,6 +64,11 @@ export function lifeStories(life: TownLife, now: number): LifeStory[] {
       if (at <= now) out.push({ id: storyId(kind, u.who, at), kind, who: u.who, at, until, role, ...extra });
     };
     add(before.length > 0 ? 'again' : 'together', u.start, endOf(u), 'partner');
+    // seeing somebody else as well (docs/marriage-plan.md M5): told about the one courted first, {other} the newer one
+    for (const p of rel.unions.slice(0, i)) {
+      if (p.who === u.who || p.start > u.start || endOf(p) <= u.start || p.steps.engaged !== undefined) continue;
+      if (u.start <= now) out.push({ id: storyId('two', p.who, u.start), kind: 'two', who: p.who, other: u.who, at: u.start, until: Math.min(endOf(p), endOf(u)), role: 'partner' });
+    }
     if (u.married !== undefined) add(before.some((p) => p.ended?.how === 'divorced') ? 'remarried' : 'wedding', u.married, endOf(u), 'spouse');
     for (let k = 0; k < u.log.length; k++) {
       const e = u.log[k];
@@ -323,7 +328,7 @@ export interface HostLine {
   vi: string;
 }
 
-const HOST_KIND: Readonly<Record<StoryKind, HostKind | null>> = { together: 'together', again: null, wedding: 'wedding', remarried: 'wedding', separated: 'separated', divorced: 'divorced', gift: null, outing: null };
+const HOST_KIND: Readonly<Record<StoryKind, HostKind | null>> = { together: 'together', again: null, wedding: 'wedding', remarried: 'wedding', separated: 'separated', divorced: 'divorced', gift: null, outing: null, two: null };
 
 /** The story a host mentions at this week's get-together, or null (never the host's own, never the current partner's). */
 export function hostStory(host: string, life: TownLife, now: number): LifeStory | null {

@@ -16,7 +16,7 @@ import { GOSSIP_SCENES, HOST_LINES, LIFE_GREETINGS, RADIO_LIFE, STREET_LIFE } fr
 const RESIDENTS = Object.keys(CAST_VOICES).filter((id) => id !== 'player');
 const NAMES = [...new Set([...TOWN_PLACES.filter((p) => p.resident).map((p) => p.resident), ...CITY_PEOPLE.map((p) => p.name)])];
 const MATES = ['boyfriend', 'girlfriend', 'husband', 'wife', 'ex-husband', 'ex-wife'];
-const KINDS: readonly StoryKind[] = ['together', 'again', 'wedding', 'remarried', 'gift', 'outing', 'separated', 'divorced'];
+const KINDS: readonly StoryKind[] = ['together', 'again', 'wedding', 'remarried', 'gift', 'outing', 'separated', 'divorced', 'two'];
 const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
 /** Every way a line can be filled (a few names enough: all of them for {name}). */
@@ -62,7 +62,7 @@ describe('bench gossip', { timeout: 60_000 }, () => {
         spoken(l.text, `${where}: ${l.text}`);
         meaning(l.vi, `${where}: ${l.vi}`);
         // {other} only where there is a third person
-        if (l.text.includes('{other}') || l.vi.includes('{other}')) expect(['gift', 'outing']).toContain(g.kind);
+        if (l.text.includes('{other}') || l.vi.includes('{other}')) expect(['gift', 'outing', 'two']).toContain(g.kind);
       }
       for (const q of [g.gist, ...(g.detail ? [g.detail] : [])]) {
         meaning(q.q, where);

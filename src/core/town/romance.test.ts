@@ -38,8 +38,8 @@ describe('the way to a wedding', () => {
     // the same day: wait
     expect(romanceSteps(life, 'cafe', facts(9), T + 1000)[0]).toMatchObject({ kind: 'date', ready: false });
     expect(romanceSteps(life, 'cafe', facts(9), T + DAY)[0]).toMatchObject({ kind: 'date', label: 'Hẹn hò lần 1', ready: true, records: 'date1' });
-    // somebody else: nothing while courting
-    expect(romanceSteps(life, 'park', facts(10, 1), T + DAY)).toEqual([]);
+    // somebody else while courting: allowed (docs/marriage-plan.md M5, ./confront.test.ts)
+    expect(romanceSteps(life, 'park', facts(10, 1), T + DAY)[0]).toMatchObject({ kind: 'confess', ready: true });
     life = withStep(withStep(withStep(life, 'cafe', 'date1', T + DAY), 'cafe', 'date2', T + 2 * DAY), 'cafe', 'date3', T + 3 * DAY);
     expect(romanceStatus(life, 'cafe')).toBe('Đang hẹn hò · 3/3 buổi hẹn');
     expect(romanceSteps(life, 'cafe', facts(PROPOSE_HEARTS - 1, 0, 1), T + 4 * DAY)[0]).toMatchObject({ kind: 'proposal', ready: false });
