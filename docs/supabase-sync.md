@@ -93,6 +93,8 @@ lại"), the data stays.
   every `file://` page one storage origin, so any local HTML file opened in the same browser could read the session
   (same caveat as the AI key, docs/ai-providers.md).
 
+**Where the learner signs in (2026-11-29, owner: "ai đời lại giấu ở cài đặt").** The shell shows the account at all times: a row at the foot of the sidebar and of the phone menu, a round button in the phone top bar (`components/AccountBox.tsx`, labels in `core/cloud/account.ts`, tested). It opens a Popover to sign in with Google, sync now or sign out, with the same calls and confirmation as Cài đặt → Tài khoản (`components/useCloudActions.ts`, `SignOutConfirm.tsx`), which stays the full place (`#/settings?section=account`; the portable file's code). Hidden in a build without `VITE_SUPABASE_*`; in the admin sandbox it says the data is not synced. Seen only against a local mock with a fake session; no real Google sign-in from it.
+
 ## 5. Setup the owner has to do (not done by any agent)
 
 1. **Run the migration** `daily-english/supabase-migrations/18-create-nghe-noi-am-sync.sql` in the main project's SQL
