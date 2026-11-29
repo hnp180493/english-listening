@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Icon } from './Icon';
+import { shiftInto } from './popoverPlace';
 
 export interface PopoverProps {
   /** Visible content of the trigger button (icon and/or text). */
@@ -35,6 +36,27 @@ export interface PopoverProps {
 }
 
 const PHONE_QUERY = '(max-width: 599px)';
+
+/** Room kept between the panel and the edge it is kept inside. */
+const EDGE = 8;
+
+/**
+ * The horizontal stretch a panel can be seen in: the window, narrowed by every ancestor that clips its overflow (a
+ * scrolling side panel, the town's talk panel). A fixed panel is clipped by none of them.
+ */
+function visibleSpan(panel: HTMLElement): { left: number; right: number } {
+  let left = EDGE;
+  let right = document.documentElement.clientWidth - EDGE;
+  if (getComputedStyle(panel).position === 'fixed') return { left, right };
+  for (let el = panel.parentElement; el && el !== document.body; el = el.parentElement) {
+    const st = getComputedStyle(el);
+    if (st.overflowX === 'visible' && st.overflow === 'visible') continue;
+    const r = el.getBoundingClientRect();
+    left = Math.max(left, r.left + EDGE);
+    right = Math.min(right, r.right - EDGE);
+  }
+  return { left, right };
+}
 
 function isTypingTarget(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
@@ -120,6 +142,32 @@ export default function Popover({
       document.removeEventListener('pointerdown', onDown);
       if (sheet) document.body.style.overflow = prevOverflow;
     };
+  }, [open]);
+
+  // Anchored panel (≥ 600px): keep it inside what can be seen. Lined up with an edge of its trigger, it could run past
+  // the window or past a panel that clips it (a trigger near the left of the town's talk panel lost half its panel).
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !panel) return;
+    const place = () => {
+      panel.style.translate = '';
+      panel.style.maxWidth = '';
+      panel.style.minWidth = '';
+      if (typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches) return; // bottom sheet
+      const span = visibleSpan(panel);
+      const room = span.right - span.left;
+      let r = panel.getBoundingClientRect();
+      if (r.width > room && room > 0) {
+        panel.style.maxWidth = `${room}px`;
+        panel.style.minWidth = '0';
+        r = panel.getBoundingClientRect();
+      }
+      const dx = shiftInto(r.left, r.right, span);
+      if (dx !== 0) panel.style.translate = `${Math.round(dx)}px 0`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
   }, [open]);
 
   const body = typeof children === 'function' ? children(close) : children;
