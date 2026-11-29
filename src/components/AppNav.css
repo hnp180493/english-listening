@@ -232,6 +232,8 @@
     overflow-y: auto;
     background: var(--bg);
     border-right: 1px solid var(--hairline);
+    /* the account box's panel (AccountBox.css) is fixed beside the sidebar: above the page's sticky bars */
+    z-index: 25;
     scrollbar-width: thin;
   }
   .nav-head {

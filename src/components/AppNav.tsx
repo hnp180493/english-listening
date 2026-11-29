@@ -7,6 +7,7 @@ import { useReview } from '../core/review';
 import { useLiveStats, useNow } from '../features/home/hooks';
 import { Check, Flame, Languages, Menu, X } from 'lucide-react';
 import { Icon } from './Icon';
+import AccountBox from './AccountBox';
 import ListeningTimerPill from './ListeningTimerPill';
 import { ROUTE_ICON, routeTint } from './routeIcons';
 import './AppNav.css';
@@ -293,12 +294,14 @@ export default function AppNav({ current }: AppNavProps) {
         </nav>
         <ListeningTimerPill current={current} placement="sidebar" />
         <GoalCard />
+        <AccountBox variant="row" />
       </aside>
 
       <header className="nav-topbar">
         <Brand compact />
         <ListeningTimerPill current={current} placement="topbar" />
         <LangSwitch />
+        <AccountBox variant="chip" />
         <button
           ref={menuBtn}
           type="button"
@@ -334,6 +337,7 @@ export default function AppNav({ current }: AppNavProps) {
               <NavLinks current={current} onNavigate={close} counts={counts} />
             </nav>
             <GoalCard onNavigate={close} />
+            <AccountBox variant="row" />
           </div>
         </div>
       )}

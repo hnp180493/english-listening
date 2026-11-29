@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { cloudSyncNow, dismissCloudBanner, useCloudSync } from '../core/cloud/cloudController';
+import { dismissCloudBanner, isPortableFile, useCloudSync } from '../core/cloud/cloudController';
 import { hrefFor } from '../core/nav';
 import { Cloud, X } from 'lucide-react';
 import { Icon } from './Icon';
+import { useCloudActions } from './useCloudActions';
 import './SyncBanner.css';
 
 /**
@@ -12,7 +12,7 @@ import './SyncBanner.css';
  */
 export default function SyncBanner() {
   const cloud = useCloudSync();
-  const [busy, setBusy] = useState(false);
+  const { busy, signIn, syncNow } = useCloudActions();
 
   const kind =
     cloud.status === 'remote-newer' || cloud.status === 'expired'
@@ -23,15 +23,6 @@ export default function SyncBanner() {
         ? 'folder-retired'
         : null;
   if (!kind) return null;
-
-  const run = async (fn: () => Promise<void>) => {
-    setBusy(true);
-    try {
-      await fn();
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <div className="syncb" role="status" aria-live="polite">
@@ -60,13 +51,18 @@ export default function SyncBanner() {
       </div>
       <div className="syncb-actions">
         {kind === 'remote-newer' ? (
-          <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void run(cloudSyncNow)}>
+          <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void syncNow()}>
             {busy ? 'Đang tải…' : 'Tải lại'}
+          </button>
+        ) : kind === 'expired' && !isPortableFile() ? (
+          // sign in again right here (the portable file's code is pasted in Cài đặt → Tài khoản)
+          <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void signIn()}>
+            {busy ? 'Đang đăng nhập…' : 'Đăng nhập lại'}
           </button>
         ) : (
           <a
             className="btn btn-sm btn-primary"
-            href={hrefFor('settings')}
+            href={hrefFor('settings', { section: 'account' })}
             onClick={kind === 'folder-retired' ? dismissCloudBanner : undefined}
           >
             {kind === 'folder-retired' ? 'Đăng nhập' : 'Cài đặt'}

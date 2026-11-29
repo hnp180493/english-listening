@@ -1,18 +1,9 @@
 import { useId, useState } from 'react';
 import { Check, CircleHelp, Copy, Info, LogIn, LogOut, RefreshCw, TriangleAlert } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import {
-  cancelPortableSignIn,
-  clearCloudNotice,
-  clearPortableCode,
-  cloudSyncNow,
-  isPortableFile,
-  signInWithGoogle,
-  signOutCloud,
-  submitPortableCode,
-  useCloudSync,
-  type CloudStatus,
-} from '../../core/cloud/cloudController';
+import { cancelPortableSignIn, clearPortableCode, isPortableFile, useCloudSync, type CloudStatus } from '../../core/cloud/cloudController';
+import SignOutConfirm from '../../components/SignOutConfirm';
+import { useCloudActions } from '../../components/useCloudActions';
 import SectionHead from './SectionHead';
 import { formatDateTimeVi } from './settingsModel';
 import { tl } from '../../i18n';
@@ -38,7 +29,8 @@ const STATUS_TONE: Partial<Record<CloudStatus, string>> = {
   syncing: 'badge-accent',
 };
 
-type Msg = { kind: 'ok' | 'error'; text: string } | null;
+/** The card's id: #/settings?section=account scrolls to it. */
+export const ACCOUNT_SECTION_ID = 'set-account';
 
 /**
  * "Tài khoản": Google sign-in and sync through the Supabase project shared with Daily English
@@ -47,8 +39,7 @@ type Msg = { kind: 'ok' | 'error'; text: string } | null;
 export default function CloudSection() {
   const uid = useId();
   const cloud = useCloudSync();
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<Msg>(null);
+  const { busy, msg, signIn: onSignIn, submitCode, syncNow, signOut } = useCloudActions();
   const [code, setCode] = useState('');
   const [confirmOut, setConfirmOut] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -59,40 +50,14 @@ export default function CloudSection() {
   const signedIn = cloud.user !== null && cloud.status !== 'signed-out' && cloud.status !== 'expired';
   const notice = cloud.notice ?? msg;
 
-  const run = async (fn: () => Promise<void>) => {
-    setBusy(true);
-    try {
-      await fn();
-    } catch {
-      setMsg({ kind: 'error', text: 'Có lỗi không mong muốn. Hãy thử lại.' });
-    } finally {
-      setBusy(false);
-    }
+  const onSubmitCode = async () => {
+    if (await submitCode(code)) setCode('');
   };
 
-  const onSignIn = () =>
-    run(async () => {
-      clearCloudNotice();
-      setMsg(null);
-      const r = await signInWithGoogle();
-      if (r.message) setMsg({ kind: r.ok ? 'ok' : 'error', text: r.message });
-    });
-
-  const onSubmitCode = () =>
-    run(async () => {
-      clearCloudNotice();
-      setMsg(null);
-      const r = await submitPortableCode(code);
-      if (!r.ok && r.message) setMsg({ kind: 'error', text: r.message });
-      if (r.ok) setCode('');
-    });
-
-  const onSignOut = () =>
-    run(async () => {
-      setConfirmOut(false);
-      await signOutCloud();
-      setMsg({ kind: 'ok', text: 'Đã đăng xuất. Dữ liệu vẫn còn trên máy này và trong tài khoản.' });
-    });
+  const onSignOut = () => {
+    setConfirmOut(false);
+    void signOut();
+  };
 
   const onCopy = async () => {
     if (!cloud.portableCode) return;
@@ -105,7 +70,7 @@ export default function CloudSection() {
   };
 
   return (
-    <section className="card set-section" aria-labelledby={`${uid}-h`}>
+    <section id={ACCOUNT_SECTION_ID} className="card set-section" aria-labelledby={`${uid}-h`}>
       <SectionHead id={`${uid}-h`} title="Tài khoản" sub="Đăng nhập Google để giữ tiến độ trên mọi máy." />
 
       {cloud.portableCode && (
@@ -237,7 +202,7 @@ export default function CloudSection() {
             <button
               type="button"
               className={'btn ' + (cloud.status === 'remote-newer' ? 'btn-primary' : 'btn-soft')}
-              onClick={() => void run(cloudSyncNow)}
+              onClick={() => void syncNow()}
               disabled={busy || cloud.status === 'syncing' || cloud.status === 'checking'}
             >
               <Icon icon={RefreshCw} size={16} />
@@ -252,22 +217,14 @@ export default function CloudSection() {
       )}
 
       {confirmOut && (
-        <div className="set-confirm" role="alertdialog" aria-labelledby={`${uid}-out-h`} aria-describedby={`${uid}-out-d`}>
-          <div id={`${uid}-out-h`} className="set-confirm-title">
-            Đăng xuất khỏi tài khoản?
-          </div>
-          <p id={`${uid}-out-d`} className="set-hint">
-            Máy này thôi đồng bộ với tài khoản. Dữ liệu trên máy này và trong tài khoản đều được giữ nguyên.
-          </p>
-          <div className="row">
-            <button type="button" className="btn btn-primary" onClick={() => void onSignOut()} disabled={busy} autoFocus>
-              Đăng xuất
-            </button>
-            <button type="button" className="btn" onClick={() => setConfirmOut(false)} disabled={busy}>
-              Hủy
-            </button>
-          </div>
-        </div>
+        <SignOutConfirm
+          busy={busy}
+          onConfirm={onSignOut}
+          onCancel={() => setConfirmOut(false)}
+          className="set-confirm"
+          titleClassName="set-confirm-title"
+          hintClassName="set-hint"
+        />
       )}
 
       {notice && (

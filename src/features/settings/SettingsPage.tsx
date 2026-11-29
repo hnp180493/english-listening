@@ -66,7 +66,7 @@ import {
 } from './settingsModel';
 import AiSection, { AI_SECTION_ID, VoiceEngineRow } from './AiSection';
 import SectionHead, { FoldSection } from './SectionHead';
-import CloudSection from './CloudSection';
+import CloudSection, { ACCOUNT_SECTION_ID } from './CloudSection';
 import KeysSection, { KEYS_SECTION_ID } from './KeysSection';
 import './settings.css';
 import { tl, tr } from '../../i18n';
@@ -787,9 +787,9 @@ function AboutSection() {
 export default function SettingsPage() {
   const section = useRoute().params.section;
   // #/settings?section=ai: bring the "Trợ lý AI" card into view (links from AI features); ?section=keys: "Phím tắt"
-  // (link from the shortcuts help).
+  // (link from the shortcuts help); ?section=account: "Tài khoản" (the shell's account box).
   useEffect(() => {
-    const target = section === 'ai' ? AI_SECTION_ID : section === 'keys' ? KEYS_SECTION_ID : null;
+    const target = section === 'ai' ? AI_SECTION_ID : section === 'keys' ? KEYS_SECTION_ID : section === 'account' ? ACCOUNT_SECTION_ID : null;
     if (!target) return;
     const id = window.requestAnimationFrame(() => {
       const el = document.getElementById(target);

@@ -53,6 +53,18 @@ let cached: CloudConfig | null | undefined;
 export function cloudConfig(): CloudConfig | null {
   // the admin sandbox is never synced: nothing of it reaches the account, nothing of the account reaches it
   if (ADMIN) return null;
+  return buildConfig();
+}
+
+/**
+ * True when this build has a project, even in the admin sandbox (where cloudConfig() is null): the shell's account box
+ * then says the sandbox is not synced instead of disappearing.
+ */
+export function cloudConfigured(): boolean {
+  return buildConfig() !== null;
+}
+
+function buildConfig(): CloudConfig | null {
   if (cached === undefined) {
     let env: Record<string, unknown> = {};
     try {

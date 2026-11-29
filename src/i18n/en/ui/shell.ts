@@ -74,6 +74,13 @@ const shell: Record<string, string> = {
   'Đổi phím': 'Change keys',
   'Đọc và nghe mọi cảnh của thị trấn và Westbay': 'Read and hear every scene of the town and Westbay',
   'Chế độ admin: đang chơi trên dữ liệu thử, không đồng bộ, tiến độ thật không bị đụng tới.': 'Admin mode: playing on test data, not synced; your real progress is not touched.',
+  'Cài đặt tài khoản': 'Account settings',
+  'Đang chơi trên dữ liệu thử của chế độ admin: không đồng bộ, không cần đăng nhập. Tiến độ thật không bị đụng tới.': 'You’re playing on admin mode’s test data: nothing syncs and no sign-in is needed. Your real progress isn’t touched.',
+  'Phiên đăng nhập đã hết hạn. Dữ liệu trên máy này vẫn được giữ nguyên.': 'Your sign-in has expired. The data on this device is kept as it is.',
+  'Đăng nhập Google trong tab vừa mở, chép mã hiện ra ở đó rồi dán vào Cài đặt → Tài khoản.': 'Sign in with Google in the tab that just opened, copy the code shown there, then paste it in Settings → Account.',
+  'Đăng nhập trong Cài đặt': 'Sign in from Settings',
+  'Giữ tiến độ trên mọi máy. Dùng chung tài khoản với Daily English.': 'Keep your progress on every device. Uses the same account as Daily English.',
+  'Đăng nhập lại': 'Sign in again',
 };
 
 export default shell;

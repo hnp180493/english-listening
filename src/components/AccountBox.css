@@ -1,0 +1,222 @@
+/* The shell's account box (AccountBox.tsx): a row at the foot of the sidebar / phone menu, a round button in the phone
+   top bar, and the Popover they open. Tokens only. */
+
+/* ───────── Avatar ───────── */
+.acct-avatar {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+}
+.acct-avatar--md {
+  width: 32px;
+  height: 32px;
+}
+.acct-avatar--sm {
+  width: 30px;
+  height: 30px;
+}
+.acct-avatar.is-in {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.acct-initial {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1;
+}
+/* the sync's state on the avatar: synced (accent), working (muted, pulsing), the learner has to act (warn) */
+.acct-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--bg);
+  border-radius: var(--radius-full);
+}
+.acct-dot.is-ok {
+  background: var(--accent);
+}
+.acct-dot.is-busy {
+  background: var(--text-muted);
+  animation: acct-pulse 1.6s ease-in-out infinite;
+}
+.acct-dot.is-warn {
+  background: var(--warn);
+}
+@keyframes acct-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ───────── Row: sidebar foot, phone menu ───────── */
+.acct--row {
+  display: flex;
+  width: 100%;
+}
+.acct-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow var(--dur) var(--ease);
+}
+.acct-row:hover {
+  box-shadow: var(--shadow-md);
+}
+.acct-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.acct-row-title,
+.acct-row-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.acct-row-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.acct-row-line {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+/* under the goal card: closer than the sidebar's / drawer's own gap */
+.nav-sidebar > .acct--row {
+  margin-top: -16px;
+}
+.nav-drawer > .acct--row {
+  margin-top: -12px;
+}
+
+/* ───────── Round button: phone top bar ───────── */
+.acct-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  transition: background-color var(--dur) var(--ease);
+}
+.acct-chip:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.acct-chip:focus-visible {
+  outline-offset: -2px;
+}
+.nav-topbar > .acct--chip {
+  margin: 0 -8px;
+}
+
+/* ───────── Panel ───────── */
+.acct-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.acct-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.acct-who-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.acct-who-name,
+.acct-who-email {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.acct-who-name {
+  font-weight: 600;
+}
+.acct-who-email,
+.acct-state,
+.acct-hint {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.acct-state {
+  color: var(--text);
+}
+.acct-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.acct-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.acct-confirm-title {
+  font-weight: 600;
+}
+.acct-settings-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+@media (min-width: 600px) {
+  .acct-panel {
+    width: 300px;
+  }
+  /* phone menu (600–899px): above the row, as wide as the menu */
+  .nav-drawer .acct-panel--up {
+    top: auto;
+    bottom: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    width: auto;
+    min-width: 0;
+  }
+}
+@media (min-width: 900px) {
+  /* sidebar: beside it, level with its foot (the sidebar scrolls: an absolute panel would be cut off) */
+  .nav-sidebar .acct-panel--up {
+    position: fixed;
+    top: auto;
+    right: auto;
+    left: 272px;
+    bottom: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acct-dot.is-busy {
+    animation: none;
+  }
+}

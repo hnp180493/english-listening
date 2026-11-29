@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Icon } from './Icon';
 
@@ -26,6 +27,11 @@ export interface PopoverProps {
   /** Extra class on the panel. */
   panelClassName?: string;
   onOpenChange?: (open: boolean) => void;
+  /**
+   * Under 600px, draw the bottom sheet at the end of <body>: for a trigger inside a bar whose backdrop-filter or
+   * transform would otherwise hold the fixed sheet inside it (the shell's top bar).
+   */
+  sheetToBody?: boolean;
 }
 
 const PHONE_QUERY = '(max-width: 599px)';
@@ -55,6 +61,7 @@ export default function Popover({
   className,
   panelClassName,
   onOpenChange,
+  sheetToBody = false,
 }: PopoverProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -102,7 +109,8 @@ export default function Popover({
     if (!open) return;
     panelRef.current?.focus({ preventScroll: true });
     const onDown = (e: PointerEvent) => {
-      if (wrapRef.current && e.target instanceof Node && !wrapRef.current.contains(e.target)) setOpen(false);
+      const t = e.target;
+      if (wrapRef.current && t instanceof Node && !wrapRef.current.contains(t) && !panelRef.current?.contains(t)) setOpen(false);
     };
     document.addEventListener('pointerdown', onDown);
     const sheet = typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches;
@@ -115,7 +123,40 @@ export default function Popover({
   }, [open]);
 
   const body = typeof children === 'function' ? children(close) : children;
+  const toBody = open && sheetToBody && typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches;
   const foot = typeof footer === 'function' ? footer(close) : footer;
+
+  const sheet = open ? (
+    <>
+      <div className="popover-backdrop" aria-hidden="true" onClick={close} />
+      <div
+        id={panelId}
+        ref={panelRef}
+        className={'popover-panel' + (align === 'start' ? ' is-start' : '') + (panelClassName ? ' ' + panelClassName : '')}
+        role="dialog"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+          }
+        }}
+      >
+        <div className="popover-head">
+          <h2 id={titleId} className="popover-title">
+            {title}
+          </h2>
+          <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label="Đóng" onClick={close}>
+            <Icon icon={X} size={16} />
+          </button>
+        </div>
+        {body}
+        {foot && <div className="popover-foot">{foot}</div>}
+      </div>
+    </>
+  ) : null;
 
   return (
     <div
@@ -125,7 +166,7 @@ export default function Popover({
       onBlur={(e) => {
         // Tabbing out of the popover closes it (a click elsewhere is handled by pointerdown).
         const to = e.relatedTarget;
-        if (open && to instanceof Node && !e.currentTarget.contains(to)) setOpen(false);
+        if (open && to instanceof Node && !e.currentTarget.contains(to) && !panelRef.current?.contains(to)) setOpen(false);
       }}
     >
       <button
@@ -142,37 +183,7 @@ export default function Popover({
       >
         {trigger}
       </button>
-      {open && (
-        <>
-          <div className="popover-backdrop" aria-hidden="true" onClick={close} />
-          <div
-            id={panelId}
-            ref={panelRef}
-            className={'popover-panel' + (align === 'start' ? ' is-start' : '') + (panelClassName ? ' ' + panelClassName : '')}
-            role="dialog"
-            aria-labelledby={titleId}
-            tabIndex={-1}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                e.stopPropagation();
-                close();
-              }
-            }}
-          >
-            <div className="popover-head">
-              <h2 id={titleId} className="popover-title">
-                {title}
-              </h2>
-              <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label="Đóng" onClick={close}>
-                <Icon icon={X} size={16} />
-              </button>
-            </div>
-            {body}
-            {foot && <div className="popover-foot">{foot}</div>}
-          </div>
-        </>
-      )}
+      {open && (toBody ? createPortal(<div className="popover" data-popover="">{sheet}</div>, document.body) : sheet)}
     </div>
   );
 }
