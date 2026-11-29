@@ -15,7 +15,7 @@ vi.mock('../../../data/stories', async () => {
   return { RESIDENT_ARCS: [f.FIXTURE_ARC], residentArc: (id: string) => (id === 'cafe' ? f.FIXTURE_ARC : undefined) };
 });
 
-const { giftReaction, heartsText, lockText, pointsText, residentJournal, toNextText } = await import('./friendModel');
+const { answerMood, endMood, giftReaction, heartsText, lockText, pointsText, residentJournal, toNextText } = await import('./friendModel');
 const { addChoice, addFacts, addFriendSide, emptyTownProgress, updateEpisode } = await import('../../../core/town/progress');
 
 const NOW = new Date(2026, 10, 21, 10, 0).getTime();
@@ -30,7 +30,8 @@ describe('the words', () => {
     expect(pointsText(-20)).toBe('−20 điểm thân thiết');
     expect(lockText({ hearts: 4, facts: 0 }, 'Emma')).toBe('Cần 4 tim');
     expect(lockText({ hearts: 4, facts: 1 }, 'Emma')).toBe('Cần 4 tim và biết thêm 1 điều về Emma');
-    expect(giftReaction('loves', 'Emma')).toMatchObject({ emote: 'heart', mood: 'love' });
+    expect(giftReaction('loves', 'Emma')).toMatchObject({ emote: 'heart', mood: 'happy' });
+    expect(giftReaction('loves', 'Emma', true)).toMatchObject({ emote: 'heart', mood: 'love' });
     expect(giftReaction('dislikes', 'Emma')).toMatchObject({ emote: 'frown', mood: 'pout' });
   });
 });
@@ -56,5 +57,23 @@ describe('a page of the Sổ tay', () => {
     expect(j.next).toMatchObject({ status: 'ready', order: 3 });
     const low = residentJournal(addFriendSide(p, 'cafe', 'down', 'd-laptop01', 20), 'cafe', NOW);
     expect(low.next).toMatchObject({ status: 'hearts', order: 3, text: 'Tập 3: cần 1 tim (đang có 0 tim)' });
+  });
+});
+
+// Owner, 2026-11-29: "tự nhiên nói chuyện xong đỏ mặt là sao?": Leo blushed at the end of his first episode (6/7 lines,
+// +65 friendship). The blushing face is romance's only; a result is happy or a light smile. A wrong line stays sad
+// (owner: "trả lời sai vẫn mặt buồn chứ").
+describe('faces at a talk and an episode (friendModel answerMood, endMood)', () => {
+  it('an answer: happy when understood, sad when not; never blushing', () => {
+    expect(answerMood(true)).toBe('happy');
+    expect(answerMood(false)).toBe('sad');
+  });
+  it('the end: happy for most of it understood, a light smile for less; never blushing', () => {
+    expect(endMood(6, 7, false)).toBe('happy');
+    expect(endMood(3, 7, true)).toBe('neutral');
+    expect(endMood(0, 5)).toBe('neutral');
+    expect(endMood(0, 0, true)).toBe('happy');
+    expect(endMood(0, 0, false)).toBe('neutral');
+    for (const [r, of] of [[0, 1], [1, 1], [7, 7], [2, 7]] as const) expect(endMood(r, of)).not.toBe('love');
   });
 });

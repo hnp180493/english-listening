@@ -27,7 +27,7 @@ import ChoiceTurn from './friends/ChoiceTurn';
 import FriendHearts from './friends/FriendHearts';
 import GiftGive from './friends/GiftGive';
 import { useCanGift } from './friends/useCanGift';
-import { heartsText, pointsText, type GiftReactionView } from './friends/friendModel';
+import { answerMood, endMood, heartsText, pointsText, type GiftReactionView } from './friends/friendModel';
 import { Turn } from './Conversation';
 import { enterGoesOn, ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
 import { episodeHeading, episodeSummary, firstLineOf, gistFollowUp, gistVerdict, nextListenText, storyItems, visitorPresent } from './episodeModel';
@@ -160,7 +160,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
       const v = gistVerdict(mode, r.right, r.firstWin);
       setPicked(i);
       setGistResult(r);
-      setMood(r.right ? 'happy' : 'sad');
+      setMood(answerMood(r.right));
       setAnnounce(`${tr(v.title)}${r.reward > 0 ? tl` Được ${r.reward} xu.` : ''}`);
       onGist(r, v);
     },
@@ -187,7 +187,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
   const lineAnswered = useCallback(
     (r: TownAnswerResult, v: Verdict) => {
       setMarks((m) => ({ ...m, [lineIndex]: r.outcome === 'wrong' ? 'bad' : 'ok' }));
-      setMood(r.outcome === 'wrong' ? 'sad' : 'happy');
+      setMood(answerMood(r.outcome !== 'wrong'));
       setAnnounce(`${tr(v.title)}${r.reward > 0 ? tl` Được ${r.reward} xu.` : ''}`);
       onAnswered(r, v);
     },
@@ -299,7 +299,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
   return (
     <section ref={setBox} className={'town-talk town-ep' + (done ? ' is-result' : '') + (step === 'listen' && !heard && !gistResult ? ' is-hearing' : '')} role="group" aria-label={tl`${episodeHeading(episode, relisten)}, với ${place.resident}`} tabIndex={-1}>
       <header className="town-talk-head">
-        <Portrait placeId={placeId} size={faceSize} mood={giftMood ?? (result && result.friendAfter > result.friendBefore ? 'love' : mood)} shape="card" frame="bust" />
+        <Portrait placeId={placeId} size={faceSize} mood={giftMood ?? (result ? endMood(result.linesRight, result.lines, result.gistRight) : mood)} shape="card" frame="bust" />
         <div className="town-talk-who">
           <span className="town-talk-name">
             {place.resident}

@@ -53,11 +53,29 @@ export interface GiftReactionView {
   title: string;
 }
 
+// ───────────────────────── faces (owner, 2026-11-29) ─────────────────────────
+// "hình ảnh avatar không hợp, tự nhiên nói chuyện xong đỏ mặt là sao?": the blushing face ('love') belongs to romance
+// only (a confession, a date, a proposal, a partner's daily talk: romance/LovePanel; a loved gift from somebody the
+// learner is courting or married to). Never at the end of an episode or an ordinary talk, however much friendship it
+// won. A line answered wrong keeps its sad face (owner: "trả lời sai vẫn mặt buồn chứ").
+
+/** The face after one answer in a talk or an episode: pleased when it was understood, sad when not. */
+export function answerMood(right: boolean): PortraitMood {
+  return right ? 'happy' : 'sad';
+}
+
+/** The face at the end of an episode or a talk: happy when most of it was understood (or the gist), else a light smile. */
+export function endMood(right: number, of: number, gistRight: boolean | null = null): PortraitMood {
+  if (of <= 0) return gistRight ? 'happy' : 'neutral';
+  return right / of >= 0.7 ? 'happy' : 'neutral';
+}
+
 /** How a resident takes a gift: a picture over their head and the words of the card. */
-export function giftReaction(taste: GiftTaste, resident: string): GiftReactionView {
+export function giftReaction(taste: GiftTaste, resident: string, romantic = false): GiftReactionView {
   switch (taste) {
     case 'loves':
-      return { emote: 'heart', mood: 'love', title: tl`${resident} rất thích món này!` };
+      // blushing only from somebody the learner is courting or married to; anybody else is simply delighted
+      return { emote: 'heart', mood: romantic ? 'love' : 'happy', title: tl`${resident} rất thích món này!` };
     case 'likes':
       return { emote: 'smile', mood: 'happy', title: tl`${resident} thích món này.` };
     case 'dislikes':

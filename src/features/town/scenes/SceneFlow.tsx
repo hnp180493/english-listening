@@ -3,6 +3,7 @@
 // questions with one try each, then the words, line by line. One job per step: listen, answer, read.
 // Whoever uses it picks the scene, says how a line sounds and who speaks, and is told the result once.
 
+import { answerMood } from '../friends/friendModel';
 import { enterGoesOn } from '../talkKeys';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Check, MessageCircle, Play, Radio, RotateCcw, Turtle, Volume2, X } from 'lucide-react';
@@ -286,7 +287,8 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, onDone, onS
   // (owner, 2026-11-26: talked to Jun, Gus was the big face)
   const main = live ?? lastWho ?? (host && who.includes(host) ? host : (who[0] ?? ''));
   // their face follows the answer: right, a smile; wrong, a little sad
-  const mood: PortraitMood = step === 'asking' && answered ? (picked[asking] === questions[asking].answer ? 'happy' : 'sad') : 'neutral';
+  // pleased when understood, sad when not (friends/friendModel answerMood)
+  const mood: PortraitMood = step === 'asking' && answered ? answerMood(picked[asking] === questions[asking].answer) : 'neutral';
   const faces = <Speakers who={who} main={main} live={live} mood={mood} nameOf={nameOf} picture={face} big={big} />;
 
   // ── the words ──

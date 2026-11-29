@@ -8,7 +8,8 @@ import { Eye, Gift, RotateCcw, ShoppingBag } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { giftedToday, giftsInHand } from '../../../core/town/friendship';
 import { giveTownGift, useTownProgress, type TownGiftGive } from '../../../core/town/store';
-import { noteJealousy } from '../../../core/town/lifeStore';
+import { loadTownLife, noteJealousy } from '../../../core/town/lifeStore';
+import { relationsOf } from '../../../core/town/life';
 import { townPlace } from '../../../data/town';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { SoundBars } from '../art';
@@ -100,7 +101,8 @@ export default function GiftGive({ placeId, onGiven, onShop }: GiftGiveProps) {
     if (!r.ok) return;
     // married life (docs/marriage-plan.md §5): a gift to somebody the partner could be jealous of
     noteJealousy(placeId, 'gift');
-    const view = giftReaction(r.taste, resident);
+    // a loved gift makes them blush only when the learner is courting or married to them (friendModel giftReaction)
+    const view = giftReaction(r.taste, resident, relationsOf(loadTownLife(), Date.now()).active.some((u) => u.who === placeId));
     setGiven({ r, view });
     onGiven?.(r, view);
   };

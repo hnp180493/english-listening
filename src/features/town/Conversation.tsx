@@ -19,7 +19,7 @@ import { Coin, Portrait, SoundBars, type PortraitMood } from './art';
 import { heartsOf, type FriendView } from '../../core/town/friendship';
 import FriendHearts from './friends/FriendHearts';
 import GiftGive from './friends/GiftGive';
-import { heartsText, pointsText, type GiftReactionView } from './friends/friendModel';
+import { answerMood, endMood, heartsText, pointsText, type GiftReactionView } from './friends/friendModel';
 import { useCanGift } from './friends/useCanGift';
 import { soundAlikeNote, talkSummary, typedVerdictOf, verdictOf, type Verdict } from './shellModel';
 import { stopSfx } from './sfx';
@@ -89,10 +89,10 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
   // the face smiles after a right answer, until the next line
   const [mood, setMood] = useState<PortraitMood>('neutral');
   const [faceSize] = useState(portraitSize);
-  // after the talk: shy and pleased when it won friendship, then how they took a gift
-  const [startPoints] = useState(friend.points);
+  // after the talk: pleased when it was understood, a light smile otherwise (never blushing: friends/friendModel endMood),
+  // then how they took a gift
   const [giftMood, setGiftMood] = useState<PortraitMood | null>(null);
-  const shownMood: PortraitMood = giftMood ?? (done && friend.points > startPoints ? 'love' : mood);
+  const shownMood: PortraitMood = giftMood ?? (done ? endMood(results.filter((r) => r.outcome !== 'wrong').length, results.length) : mood);
   const given: ConversationProps['onGiven'] = (r, view) => {
     setGiftMood(view.mood);
     onGiven?.(r, view);
@@ -103,7 +103,7 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
   const answered = useCallback(
     (r: TownAnswerResult, v: Verdict) => {
       setResults((list) => [...list, r]);
-      setMood(r.outcome === 'wrong' ? 'sad' : 'happy');
+      setMood(answerMood(r.outcome !== 'wrong'));
       setAnnounce(`${tr(v.title)}${r.reward > 0 ? tl` Được ${r.reward} xu.` : ''}`);
       onAnswered(r, v);
     },
