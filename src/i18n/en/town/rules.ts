@@ -237,9 +237,9 @@ const rules: Record<string, string> = {
   'Ngày kỷ niệm là hôm nào': 'When is the anniversary',
   'Hôm nay là ngày kỷ niệm của hai người, đúng như bạn đã ghi.': 'Today is your anniversary, just as you noted.',
   'Ngày kỷ niệm bị quên': 'The forgotten anniversary',
-  'Hôm sau. Người ấy vẫn nói chuyện với bạn, nhưng giọng khác hẳn.': 'The next day. They still talk to you, but in a very different tone.',
   'Ngày kỷ niệm': 'Anniversary',
   '{} có vẻ buồn': '{0} seems sad',
+  'Sau ngày kỷ niệm. Người ấy vẫn nói chuyện với bạn, nhưng giọng khác hẳn.': 'After the anniversary. They still talk to you, but in a very different tone.',
 };
 
 export default rules;

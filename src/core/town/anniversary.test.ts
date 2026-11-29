@@ -161,6 +161,11 @@ describe('the content', () => {
       expect(anniversaryDayScene(who, 100)).toBeTruthy();
       expect(anniversaryForgotScene(who)).toBeTruthy();
     }
+    // said on any of the days after (ANNIVERSARY_FORGOT_DAYS): never a word that is true only of one of them
+    for (const p of ANNIVERSARY_PARTS) {
+      expect(p.forgot.en, p.who).not.toMatch(/\b(yesterday|last night|today|tonight|this morning)\b/i);
+      expect(p.forgot.vi, p.who).not.toMatch(/hôm qua|tối qua|hôm nay|sáng nay|tối nay/i);
+    }
   });
 
   it("the child's questions: every child line can be a clip, in both children's voices; the learner's are not clips", () => {

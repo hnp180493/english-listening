@@ -67,14 +67,14 @@ export function anniversaryDayScene(who: string, n: number): DramaScene | null {
   };
 }
 
-/** The day after one forgotten. */
+/** In the days after one forgotten (core/town/drama ANNIVERSARY_FORGOT_DAYS). */
 export function anniversaryForgotScene(who: string): DramaScene | null {
   const p = anniversaryPartOf(who);
   if (!p) return null;
   return {
     id: `${who}-anniv-forgot`,
     title: 'Ngày kỷ niệm bị quên',
-    scene: 'Hôm sau. Người ấy vẫn nói chuyện với bạn, nhưng giọng khác hẳn.',
+    scene: 'Sau ngày kỷ niệm. Người ấy vẫn nói chuyện với bạn, nhưng giọng khác hẳn.',
     lines: [p.forgot, ...ANNIVERSARY_ANSWERS.map((a) => a.line)],
     blocks: [
       {
