@@ -9,6 +9,76 @@ làm".
 `romance.ts`, `lifeStore.ts`, `friendship.ts`, `romanceAudio.ts`, `data/romance/`, `docs/town.md` §12, §14, §15, §21,
 `docs/city.md`). Mọi con số của phần đề xuất (điểm, giá, số câu, số clip) là ước lượng để bàn, chưa cân.
 
+## Hợp đồng cho người viết nội dung (2026-11-29, lõi đã xây)
+
+Chủ dự án bật đèn xanh cả kế hoạch ("làm marrired, ly hôn này nọ luôn đi"). Lõi (M0 + M1 + M3) do một session xây; M2, M4,
+M6 do các session khác viết nội dung **trên lõi này**. Đây là những gì người viết nội dung cần, không phải nghĩ lại.
+
+**Lõi đã có (đọc code, đừng sửa nếu không thật cần):**
+
+- `src/core/town/life.ts` (khóa `town-life` phiên bản 2): sổ sự kiện `events` (chỉ thêm; id = `<kind>-<who>-<at>`; gộp hợp
+  theo id), `relationsOf(life, now)` (mọi cuộc tình, người hiện tại, ly thân, đơn ly dị và ba ngày, ly dị, người cũ: TÍNH ra),
+  `partnerOf`, `courtStage` (thêm `'separated'`), `withEvent`, `withSeen`. Dữ liệu phiên bản 1 đọc thành sự kiện cùng id,
+  không mất gì.
+- `src/core/town/drama.ts` (thuần): ấm (`warmthOf`), tin (`trustOf`), việc đang chờ hôm nay (`marriedNow` → `pending`),
+  người cũ (`exesOf`), trần tim (`heartCap`), chờ một tuần mới tán người mới (`courtAgainAt`), đường quay lại người cũ
+  (`reconciledWith`), con chia ngày (`custodyToday`), họ hàng (`RELATIVES`) và **ai đã nghe chuyện gì** (`heardBy(event, now)`:
+  người trong cuộc ngay, người thứ ba ngay, người thân và "cả thị trấn" sau một ngày).
+- `src/core/town/romance.ts`: các bước (tỏ tình, hẹn hò, cưới, rồi các bước drama lấy từ `pending`), `marriedLife(life, now)`.
+- `src/core/town/dramaTypes.ts`: kiểu dữ liệu của một cảnh (`DramaScene`, các khối `say` / `question` / `threads` / `spot` /
+  `intent` / `typed` / `notebook`, điều kiện `when`) và của một gói (`DramaPack`).
+
+**Một gói drama (M6: chín người còn lại; M4: người Westbay):**
+
+- File `src/data/romance/drama/<who>.ts` xuất `PACK: DramaPack`, thêm một dòng vào `DRAMA_PACKS` ở
+  `src/data/romance/drama/index.ts`. Mẫu đầy đủ: `src/data/romance/drama/cafe.ts` (Emma).
+- Phải có: 2 cảnh hẹn (sổ tay mục `place`), 2 cảnh đúng hẹn, 4 cung cãi nhau (`missed`, `gift`, `outing`, `neglect`, mỗi
+  cung một cảnh cãi nhau có `intent`, một ngày giận có `spot`, một lời xin lỗi có `typed`), sinh nhật (kể có sổ tay mục
+  `birthday` trả lời đúng `birthdayDate`, và ngày sinh nhật), 2 cảnh lạnh nhạt, ly thân, hòa giải (`third` = `mediator`), ba
+  ngày cân nhắc (mỗi cảnh một `intent`, lựa chọn `right` = rút đơn), chia tay tử tế, ba bộ lời chào của người cũ, "nói chuyện
+  lại". Khoảng 105 câu của người đó, 30 câu của người chơi, 6 câu người thứ ba.
+- Viết cho ĐÚNG người đó (cách ghen ở §5 là gợi ý); câu tiếng Anh 1–16 chữ, chỉ ký tự `A-Za-z0-9 ,.?!'-` (không "café"),
+  không `{placeholder}`, kết bằng `.?!`, qua kiểm SAPI; nghĩa tiếng Việt một cách xưng hô (không "anh/em": người tán Emma, Mia,
+  Sarah, Kim, Lily, Zoe là nam; người tán Leo, Ben, Sam, Tom, Daniel là nữ).
+- Id câu: `dr-<who>-<cảnh>-<n>` (người thị trấn), `drc-<who>-…` (người Westbay). Id cảnh: `<who>-<loại>[-n]`. Không đổi id
+  đã phát hành (thẻ ôn và clip bám vào id / chữ).
+- Test phải qua: `npx vitest run src/data/romance/drama --maxWorkers=2` (`drama.test.ts`: luật trên, mỗi câu được nói, câu
+  chốt của hai luồng cách nhau ≥ 3 giây, câu gõ nằm trong câu đã nghe, mỗi `intent` có lựa chọn đúng và sai, `when` chỉ trỏ
+  về khối trước…).
+- Giọng: câu của người thị trấn và người thứ ba là người thị trấn vào kho clip (bản nối âm), phát giọng trình duyệt tới khi
+  chủ dự án tạo clip; câu của người chơi luôn giọng trình duyệt, không vào kho; người Westbay giọng trình duyệt, không clip.
+- Tiếng Anh cho giao diện: mọi chuỗi tiếng Việt mới (tiêu đề, câu dẫn, nhãn, lựa chọn, nghĩa) cần mục tiếng Anh
+  (`node scripts/i18n-scan.mjs --todo <area> <out.json> <class>` rồi `--apply <area> <todo.json> <answers.json>`; lưu ý đối
+  số thứ hai là FILE XUẤT).
+
+Một cảnh ví dụ (rút từ `cafe.ts`, đủ các phần):
+
+```ts
+const coldMissed: DramaScene = {
+  id: 'cafe-cold-missed',
+  title: 'Emma đang giận',
+  scene: 'Hôm sau nữa. Emma vẫn đứng quầy, nói rất ít.',
+  lines: [
+    L('cm', 1, 'them', 'Morning.', 'Chào buổi sáng.'),
+    L('cm', 2, 'them', "There's toast if you want some.", 'Có bánh mì nướng nếu anh muốn.'),
+    L('cm', 3, 'them', "It's fine. I just sat on the pier like an idiot.", 'Không sao. Em chỉ ngồi ở cầu tàu như một con ngốc thôi.'),
+    L('cm', 4, 'them', 'Anyway. I have customers.', 'Thôi. Em còn khách.'),
+  ],
+  blocks: [{ kind: 'spot', lines: ['dr-cafe-cm-1', 'dr-cafe-cm-2', 'dr-cafe-cm-3', 'dr-cafe-cm-4'], at: 'dr-cafe-cm-3', hit: 'cold-why' }],
+};
+```
+
+**Cưới người Westbay (M4):** một `Suitor` (kiểu ở `src/core/town/romanceTypes.ts`, như `src/data/romance/cafe.ts`) với `placeId`
+= id Westbay (`core/town/cityPeople.ts`) và `courtedBy`, trong `src/data/city/romance/<id>.ts`, thêm vào `CITY_SUITORS`
+(`src/data/city/romance/index.ts`): `suitorOf` / `suitorsFor` đã tìm cả ở đó. Mỗi người thêm một gói drama (`drc-…`, `mediator`
+là người thân / bạn theo canon, có thể là người Westbay để không tốn clip). Ai cưới được: §7. Giọng: trình duyệt, không vào
+kho clip (đừng thêm họ vào `SUITORS` của thị trấn). Chưa có: nơi gặp nhau hằng ngày khi người chơi ở dưới thị trấn (gọi điện),
+dàn cảnh ở Westbay cho buổi hẹn và đám cưới phố biển: phần việc của M4.
+
+**Cả thị trấn biết (M2):** đọc `heardBy`, `exesOf`, `relationsOf`, `marriedLife` để chọn lời; một câu chỉ được nhắc chuyện có
+trong sổ và người nói đã nghe (`heardBy`). Cảnh ghế, buổi họp mặt, Bay FM là giọng trình duyệt (luật đã có); lời chào của cư
+dân là giọng Gemini (vào kho clip).
+
 ## 0. Một trang
 
 - **Hiện có**: một đường một chiều. 8 tim + bó hoa → tỏ tình → 3 buổi hẹn (mỗi ngày một) → 10 tim + nhẫn → cầu hôn → cưới
@@ -604,3 +674,86 @@ chơi trước khi viết hàng nghìn câu. Clip là nút thắt thời gian (�
 - Ngày sinh nhật của các cư dân chưa có trong canon; M1 phải thêm (mỗi người một ngày, nói trong một câu hằng ngày).
 - Wiki Stardew tự mâu thuẫn ở hai chỗ (ghen chỉ khi đang hẹn hò người kia hay khi họ đã nhận bó hoa; tim của người cũ về 0 hay
   "như 2 tim"); số con tối đa của Stardew không kiểm được qua tìm kiếm. Không chỗ nào trong kế hoạch dựa vào các số đó.
+
+## 16. As built (2026-11-29): lõi M0 + M1 + M3
+
+Chủ dự án: "làm marrired, ly hôn này nọ luôn đi". Các bản nháp ở §14 được dùng nguyên, trừ giọng (session điều phối quyết):
+câu của người chơi trong drama là giọng trình duyệt, không vào kho clip.
+
+**Đã xây (chưa commit):**
+
+- `core/town/life.ts` phiên bản 2: sổ sự kiện `events` (id theo nội dung, gộp hợp, xếp theo id), `seen` (các ngày có vào),
+  `relationsOf` (đếm ra người hiện tại, ly thân, đơn và ba ngày, ly dị, người cũ, theo thời gian: ly thân không ai hàn gắn
+  thành đơn của người kia sau 7 ngày, đơn thành ly dị sau 3 ngày), `partnerOf` / `courtStage` (thêm `'separated'`) đọc sổ.
+  Dữ liệu v1 đọc thành sự kiện cùng id: người yêu, vợ / chồng, con giữ nguyên (test). `court` vẫn được ghi cho bản cũ. Con
+  ghi cuộc hôn nhân của mình (`union`); tối đa 4 con. BUG-02 của `docs/bugs-qa-2026-11-28.md` hết (test trong `life.test.ts`).
+- `core/town/drama.ts` thuần: ấm (14 ngày, bỏ bê chỉ tính ngày có vào, tối đa ba ngày một chuỗi, không tính tuần trăng
+  mật), tin (mỗi sự kiện mờ một nửa sau 30 ngày; tái hôn với người cũ bắt đầu thấp hơn 15 mỗi lần đã ly dị, tối thiểu 30),
+  việc chờ hôm nay (`marriedNow` → hẹn, cãi nhau theo bốn nguyên nhân, ngày giận, xin lỗi, kể sinh nhật, sinh nhật, ly thân,
+  hòa giải, ba ngày của đơn), người cũ, trần tim (4 / 3 / 5 trong 30 ngày, chia tay trước cưới 5 trong 14 ngày), chờ 7 ngày,
+  đường quay lại, con chia ngày (Chủ nhật, thứ Hai, Tư, Sáu ở với người chơi), họ hàng, `heardBy`. Test: mô phỏng 60 ngày
+  (`drama.test.ts`) và chơi qua đúng các hàm lưu (`lifeStore.drama.test.ts`).
+- `core/town/romance.ts` viết lại theo sổ: chia tay khi đang hẹn hò / đính hôn; người cũ có gói drama phải "Nói chuyện lại"
+  trước (nghe đúng thì hẹn hò lại luôn, một buổi hẹn là đủ); các bước drama; ngày con ở bên kia thì không chơi được.
+- `core/town/lifeStore.ts`: `finishDrama`, `noteJealousy` (tặng quà / rủ lên Westbay một người cưới được khác),
+  `markSeenToday` (thị trấn và Westbay gọi khi mở), `fileDivorce` (lệ phí 500 xu là món của cửa hàng `divorce-<n>`,
+  `core/town/economy.ts` kind `'fee'`), trần tim gắn vào `friendship.ts friendPoints` (`setHeartCap`).
+- `core/town/dramaTypes.ts`, `dramaAudio.ts` (giọng, tìm câu theo id cho thẻ ôn, câu vào kho clip),
+  `features/town/romance/DramaFlow.tsx` (dùng `JobThreads`, `JobSpot`, câu gõ có một lần gợi ý, ý định, sổ tay; câu
+  trượt thành thẻ `talk:`), `LovePanel.tsx` (các bước mới, "Chia tay" hỏi lại một lần, ghi chú "Hôn nhân ở đây thế nào?"),
+  `RegistryPanel.tsx` + bà Penrose (khách của Westbay ở ô (57, 12) khu văn phòng, `features/town/jobs/jobCast.ts`; nút "Hộ
+  tịch" bên cạnh bà ở `CityPage.tsx`), `features/review/resolve.ts` (thẻ ôn câu drama).
+- Gói drama: Emma (`data/romance/drama/cafe.ts`), Leo (`square.ts`, một subagent viết theo hợp đồng), phòng hộ tịch
+  (`registry.ts`); test nội dung `drama.test.ts`.
+- `economyModel.ts`: `LIFE_SINKS`, `costInDays`; test: đời sống gia đình không có nguồn xu, một đám cưới dưới 2 ngày chơi,
+  một lần ly dị dưới một tuần (khoảng 5,5 ngày của người chơi 20 phút).
+- `vite.config.ts`: nhóm `romance-drama` và `en-town-drama` (chunk `romance` đã lên 630 kB).
+
+**Đã đổi so với kế hoạch:** rút đơn không hoàn nửa phí (lệ phí không hoàn, cho đơn giản); kỷ niệm ngày cưới chưa làm (chỉ
+sinh nhật, ngày thật trong năm: có thể nhiều tháng mới tới); "lên 8 tim với một người khác" chưa tính là chuyện gây ghen
+(chỉ quà và chuyến Westbay); trong panel không hiện số ấm / tin (chỉ "dạo này lạnh nhạt"); câu của người chơi đọc giọng
+trình duyệt; thẻ ôn chỉ cho câu chốt của một khối kiểm bị trượt.
+
+**Clip mới (bản nối âm, chủ dự án tự tạo; tới lúc đó giọng trình duyệt):** Emma 111, Leo 111, Ben 13 (9 trong gói Emma,
+4 trong gói Leo), Tom 5, Grace 4: 244 clip. Nora (người hòa giải của Leo), bà Penrose, người chơi: giọng trình duyệt, 0 clip.
+
+**Chưa ai đọc, nghe hay chơi bằng tay:** khoảng 500 câu của hai gói và phòng hộ tịch (model viết), phần dịch tiếng Anh
+(Sonnet), mọi con số (điểm ấm, tin, trần, giá). Panel chưa được ai nhìn trên điện thoại thật.
+
+## 17. As built (2026-11-29): M2, ghen và cả thị trấn biết chuyện
+
+Phần ĐỌC sổ, không ghi gì mới: `core/town/gossip.ts` (thuần) đếm ra các "chuyện" từ sổ qua `relationsOf`: thành đôi,
+quay lại, đám cưới, tái hôn, quà cho người khác, rủ người khác lên Westbay, ly thân (tới khi hàn gắn), ly dị (tới khi quay
+lại). Lời nào nhắc một chuyện thì chuyện đó phải có trong sổ, và người nói phải biết được (`knowsStory`: người trong cuộc
+ngay; đám cưới, tái hôn, ly dị cả thị trấn ngay; còn lại người thân và thị trấn sau một ngày như `heardBy`; người chơi nghe
+lỏm cảnh đồn ở ghế thì hai người đồn và bạn thân canon của họ biết luôn). `core/town/gossipStore.ts` đọc sổ đã lưu (không
+kéo code tán tỉnh vào) và các cảnh đã nghe (`heard` của town-progress).
+
+- **Bạn thân theo canon** (§15): `data/townFriends.ts` (+ test: người có thật, bằng chứng là id câu có thật hoặc mục của
+  docs/city.md). Trong thị trấn: Mia–Emma, Leo–Emma, Mia–Leo, Mia–Grace, Grace–Kim, Grace–Ben, Leo–Tom, Tom–Grace; Zoe–Max
+  là người cũ (không chọn phe). Với Westbay: Tom–Marcus, Sarah–Priya, Max–Dev, Mia–Jonah, Kim–bác sĩ Osei, Grace–Bridget,
+  Max–Jun, Daniel–giáo sư Adeyemi, Emma–Tess. Lily, Sarah, Sam, Daniel không có bạn thân trong thị trấn.
+- **Ghế** (24 ghế của thị trấn): chuyện mới nhất chưa nghe lỏm (10 ngày; đám cưới 7; ly thân khi còn đang ly thân) thành
+  một cảnh đồn `oh-g-<chuyện>` (`data/gossip/bench.ts`, 16 cảnh, hai cho mỗi loại), hai cư dân không có trong chuyện,
+  bạn thân của người kia trước; giọng trình duyệt, trả xu như cảnh nghe lỏm.
+- **Bay FM**: chỉ đám cưới, tái hôn, ly dị với người Westbay (hoặc của Tom: Marcus là bạn thư của Tom), trong hai ngày,
+  xếp vào hàng tin một lần mỗi phiên (`queueLifeNews`, trong bộ nhớ: tải lại trang thì có thể đọc lại). Không bao giờ
+  ghen tuông hay ly thân. `data/gossip/radio.ts`.
+- **Gặp trên đường**: bạn thân / người thân của người kia: mừng (thành đôi, cưới: 7 ngày), nhẹ nhõm (quay lại, tái hôn),
+  lo (đang ly thân), đứng về phe (ly dị: bạn 14 ngày, người thân 30). `data/gossip/street.ts`, chữ tiếng Việt.
+- **Lời chào** (clip Gemini): mỗi cư dân hai câu (`data/gossip/greetings.ts`): `glad` tuần sau đám cưới / tái hôn (ai cũng
+  nói, trừ người kia), `after` khi đang ly thân hoặc 14 ngày sau ly dị: Emma, Mia, Leo, Tom nghiêng về bạn mình (chỉ nói
+  với người cũ của bạn mình), còn lại trung lập. Mỗi câu nói tối đa hai lần trên một trình duyệt (đếm ở `townUi.said`, nên
+  một lần cưới hay ly dị sau đó không nói lại câu ấy).
+- **Buổi họp mặt**: chủ nhà nói một câu đầu buổi (`data/gossip/hosts.ts`, 5 chủ nhà × thành đôi / cưới / ly thân / ly dị),
+  không bao giờ về chuyện của chính mình hay khi chủ nhà là người đang ở với người chơi.
+
+**Móc vào file chung** (thay chuỗi nhỏ): `features/town/scenes/ListenPanel.tsx` (ghế, buổi họp mặt),
+`core/town/radioStore.ts` (hai dòng `queueLifeNews`), `features/town/streetModel.ts`, `features/town/friends/useGreeting.ts`,
+`core/audioInventory.ts` (26 lời chào, bản nối âm), `scripts/i18n-scan.mjs` (vùng `town/gossip`).
+
+**Clip mới:** 26 (mỗi cư dân 2, bản nối âm, khoảng 1.360 ký tự), chủ dự án tự tạo; tới lúc đó giọng trình duyệt.
+
+**Chưa ai đọc, nghe hay chơi:** khoảng 180 câu (Opus viết), phần tiếng Anh (Sonnet), các khoảng ngày (7 / 10 / 14 / 30).
+"Hẹn hò hai người cùng lúc", chất vấn nhóm, câu của con và lời chào người thân ở Westbay chưa làm (M5, người Westbay giọng
+trình duyệt chưa có lời chào).
