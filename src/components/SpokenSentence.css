@@ -122,7 +122,13 @@ button.ss-block.is-active:hover {
 .ss-block.is-active::after {
   background: var(--ss-color);
 }
-/* a block that says itself (tapToHear): a hint on hover, lit while it is said */
+/* a block that says itself (tapToHear): a hint on hover, lit while it is said; never selects its text (a double
+   click selected "fə-rə" instead of playing it), never changes its size (background and an inset shadow only) */
+button.ss-block.is-tap {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
 button.ss-block.is-tap.is-plain:hover {
   background: var(--surface-2);
 }

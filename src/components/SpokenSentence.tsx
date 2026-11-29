@@ -17,9 +17,11 @@ export interface SpokenSentenceProps {
   /** Optional: show a small ▶ on each block that speaks how the block sounds (its speakable form, connected style). */
   playable?: boolean;
   /**
-   * Optional: each block is itself a button that says that chunk (owner, 2026-11-29: the town's decoded lines), in the
-   * browser's voice (never the paid AI voice, never a new clip: dictation's "Từng cụm" does the same). A block whose
-   * sound would contradict what it shows (core/playback segmentPlayback null: a weak word alone) stays a plain block.
+   * Each block is itself a button that says that chunk (owner, 2026-11-29: "bấm vào từng cụm để nghe", everywhere a
+   * decoded line is shown), as dictation's "Từng cụm" plays it: a shipped clip, else the browser's voice, never the paid
+   * AI voice and never a new clip. A block whose sound would contradict what it shows (core/playback segmentPlayback
+   * null: a weak word alone) stays a plain block. On by default; off where the page has a ▶ per block of its own
+   * (`playable`: the decoder) or passes false. A coloured block that explains itself (onAnnotationClick) does both.
    */
   tapToHear?: boolean;
 }
@@ -48,7 +50,7 @@ export default function SpokenSentence({
   activeAnnotationId = null,
   onAnnotationClick,
   playable = false,
-  tapToHear = false,
+  tapToHear = !playable,
 }: SpokenSentenceProps) {
   const { showIpa } = useSettings();
   // Ownership token for the per-block ▶ buttons: on unmount stop only speech this sentence started.
@@ -58,12 +60,9 @@ export default function SpokenSentence({
   const [lastPlayed, setLastPlayed] = useState(-1);
   // tapToHear: the block being said now (-1: none); another block, or any other playback, stops it
   const [saying, setSaying] = useState(-1);
+  // a click always (re)plays the chunk: a toggle stopped it on a double click's second click, so the owner heard nothing
+  // (2026-11-29, "fə-rə" for "for a"); another chunk or any other playback stops it
   const hear = (i: number, text: string) => {
-    if (saying === i) {
-      stopSpeakingIfOwner(owner);
-      setSaying(-1);
-      return;
-    }
     setSaying(i);
     void speak(text, { rate: SEGMENT_RATE, owner, mode: 'connected', browserOnly: true }).then(() => setSaying((s) => (s === i ? -1 : s)));
   };
@@ -130,7 +129,7 @@ export default function SpokenSentence({
         const blockCls =
           'ss-block' + (changed ? ' is-changed' : ' is-plain') + (changed && seg.spoken.trim() === seg.written.trim() ? ' is-same' : '') + (isActive ? ' is-active' : '');
         const clickable = changed && !!onAnnotationClick;
-        const said = tapToHear && !clickable ? segmentPlayback(seg) : null;
+        const said = tapToHear ? segmentPlayback(seg) : null;
 
         const onClick = () => {
           if (!onAnnotationClick || anns.length === 0) return;
@@ -139,6 +138,7 @@ export default function SpokenSentence({
           const cur = anns.findIndex((a) => a.id === activeAnnotationId);
           const next = cur === -1 ? anns[0] : anns[Math.min(cur + 1, anns.length - 1)];
           onAnnotationClick(next.id);
+          if (said !== null) hear(i, said);
         };
 
         return (
@@ -146,7 +146,7 @@ export default function SpokenSentence({
             {clickable ? (
               <button
                 type="button"
-                className={blockCls}
+                className={blockCls + (said !== null ? ' is-tap' : '') + (saying === i ? ' is-playing' : '')}
                 onClick={onClick}
                 aria-label={ariaLabel}
                 aria-pressed={isActive}

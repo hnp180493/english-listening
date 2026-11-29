@@ -611,7 +611,7 @@ function EpisodeResult({ result, start, turns, place, pass, items, footRef, onLe
                 </div>
                 {decoded[i].tokens.length > 0 ? (
                   <div className="town-said">
-                    <SpokenSentence result={decoded[i]} compact tapToHear />
+                    <SpokenSentence result={decoded[i]} compact />
                   </div>
                 ) : (
                   <p className="town-said-plain" lang="en">

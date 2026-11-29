@@ -868,6 +868,9 @@
   margin-inline: auto;
   padding: var(--space-4) var(--space-5) var(--space-5);
   overflow-y: auto;
+  /* the scrollbar's room is kept from the start: one that came and went (a line growing while it played) narrowed the
+     panel, and the decoded line under it wrapped differently and jumped (owner, 2026-11-29) */
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
@@ -1577,6 +1580,8 @@
   min-height: 0;
   padding: 0 var(--space-5) var(--space-5);
   overflow-y: auto;
+  /* (the scrollbar's room kept from the start, as .town-talk: a decoded line never rewraps under it) */
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;

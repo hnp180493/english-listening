@@ -123,9 +123,12 @@ export function ExampleCard({ example, connected = true }: { example: LessonExam
 
   return (
     <li className="panel lessons-example">
+      {/* no tap-to-hear here: a ▶ per block when the blocks match the example's own saying, and when they do not, a
+          block said alone would sound unlike the example (its authored `say`) */}
       <SpokenSentence
         result={result}
         playable={segmentsMatchSay}
+        tapToHear={false}
         activeAnnotationId={active}
         onAnnotationClick={(id) => setActive((cur) => (cur === id ? null : id))}
       />
