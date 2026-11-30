@@ -17,6 +17,7 @@
  *                                             --dry-run still prints each group's clips, characters, minutes, voices.
  *
  * Options: --limit N · --only dictation,lesson,… (clip sources) · --part main,careful,plain,… · --rpm 10 ·
+ *   --who rico,marcus   Westbay people (cityVoices ids): only their missing clips (with --source … / all) ·
  *   --concurrency 2 · --batch-size 50 · --poll 30 (seconds) · --kbps 40 · --no-trim · --no-fallback ·
  *   --no-keep-wav · --skip-browser-only · --prune · --model <id> · --out <dir> · --work <dir> · --inventory <file.json>
  *
@@ -45,6 +46,7 @@ import {
   estimateSeconds,
   formatBytes,
   formatDuration,
+  importApp,
   isMain,
   loadAppModules,
   mp3Bytes,
@@ -105,6 +107,7 @@ export function parseArgs(argv) {
     inventory: null,
     maxWaitHours: 48,
     source: null,
+    who: null,
   }
   const val = (i, a) => {
     const v = argv[i]
@@ -120,6 +123,7 @@ export function parseArgs(argv) {
       case '--limit': o.limit = Number(val(++i, a)); break
       case '--only': o.only = list(val(++i, a)); break
       case '--source': case '--with': o.source = list(val(++i, a)); break
+      case '--who': o.who = list(val(++i, a)).map((x) => x.toLowerCase()); break
       case '--part': o.part = list(val(++i, a)); break
       case '--dry-run': o.dryRun = true; break
       // nothing new is paid for: no new batch jobs and no one-by-one retries of clips a batch failed
@@ -172,6 +176,29 @@ export function chooseMissing(absent, optional, source, only) {
     const groups = optionalGroupsOf(c, optional)
     return groups.length === 0 || groups.some((g) => asked.has(g))
   })
+}
+
+/**
+ * Fingerprint of a speaker for --who: Gemini voice name + normalised accent (same as audioKey's voice part inputs).
+ * Two Westbay people may share a Gemini voice name but differ by accent note.
+ */
+export function speakerFp(voice, accent, normalizeAccent) {
+  if (!voice) return null
+  return `${String(voice).trim()}|${normalizeAccent(accent)}`
+}
+
+/**
+ * Keep only clips whose (voice, accent) matches one of the Westbay people in `who` (cityVoices / CITY_VOICES ids).
+ */
+export function filterMissingByWho(missing, who, cityVoices, normalizeAccent) {
+  if (!who?.length) return missing
+  const want = new Set()
+  for (const id of who) {
+    const cv = cityVoices[id]
+    if (!cv?.voice) throw new Error(`--who ${id}: không có trong CITY_VOICES (id kiểu rico, marcus, jun…)`)
+    want.add(speakerFp(cv.voice, cv.accent, normalizeAccent))
+  }
+  return missing.filter((c) => c.voice && want.has(speakerFp(c.voice, c.accent, normalizeAccent)))
 }
 
 /** Dry run: each optional group's clips still to make, characters, estimated minutes and voices (asked for or not). */
@@ -281,6 +308,11 @@ export async function run(argv, env = process.env) {
   let missing = chooseMissing(absent, optional, opts.source, opts.only)
   if (opts.only) missing = missing.filter((c) => (c.sources ?? [c.source]).some((s) => opts.only.includes(s)))
   if (opts.part) missing = missing.filter((c) => opts.part.includes(c.part))
+  if (opts.who?.length) {
+    const { CITY_VOICES } = await importApp('/src/core/town/cityVoices.ts')
+    missing = filterMissingByWho(missing, opts.who, CITY_VOICES, app.key.normalizeAccent)
+    await log(`--who ${opts.who.join(',')}: ${missing.length} clip còn thiếu của họ`)
+  }
   missing.sort((a, b) => PART_ORDER.indexOf(a.part) - PART_ORDER.indexOf(b.part))
   if (Number.isFinite(opts.limit)) missing = missing.slice(0, opts.limit)
 
@@ -366,7 +398,8 @@ export async function run(argv, env = process.env) {
     }
     await log(`Còn tạo theo nguồn: ${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(', ') || 'không có'}`)
     await log(`Còn tạo theo giọng: ${Object.entries(byVoice).map(([k, v]) => `${k} ${v.clips} clip/${v.chars} ký tự`).join(', ') || 'không có'}`)
-    for (const line of optionalReport(absent, optional, opts.source, opts.rpm)) await log(line)
+    // With --who, report the filtered set (otherwise the group table still lists everybody else's missing clips).
+    for (const line of optionalReport(opts.who?.length ? missing : absent, optional, opts.source, opts.rpm)) await log(line)
     return 0
   }
   if (reusable.length) {

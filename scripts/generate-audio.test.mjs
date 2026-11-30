@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { createLimiter, encodeMp3, importApp, loadAppModules, parseWav, redact, resolveBaseUrl, scanMp3, tmpNameFor, trimSilence, writeJsonAtomic } from './audio-lib.mjs'
-import { batchState, chooseMissing, clipWithVoice, inlinedResponses, optionalReport, parseArgs, run, ttsRequestFor } from './generate-audio.mjs'
+import { batchState, chooseMissing, clipWithVoice, filterMissingByWho, inlinedResponses, optionalReport, parseArgs, run, ttsRequestFor } from './generate-audio.mjs'
 
 const FAKE_KEY = 'AIzaFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAK' // fake, shaped like a key so redaction is exercised
 const SR = 24000
@@ -553,8 +553,33 @@ test("Westbay's optional groups: made only when asked for (--source), counted by
   assert.equal(keys(chooseMissing(clips, optional, null, ['city-scenes'])), 'acd')
   assert.deepEqual(parseArgs(['--source', 'city-jobs,city-dispatch']).source, ['city-jobs', 'city-dispatch'])
   assert.deepEqual(parseArgs(['--with', 'all']).source, ['all'])
+  assert.deepEqual(parseArgs(['--who', 'Rico,marcus']).who, ['rico', 'marcus'])
   const report = optionalReport(clips, optional, ['city-jobs']).join(' / ')
   assert.match(report, /city-scenes\s+1 clip/)
   assert.match(report, /city-jobs\s+1 clip.*\[đang chọn\]/)
   assert.match(report, /Sadachbia 1/)
+})
+
+test('--who keeps only clips of those Westbay people (voice + accent)', () => {
+  const norm = (a) => (typeof a === 'string' ? a.replace(/\s+/g, ' ').trim() : '')
+  const cityVoices = {
+    rico: { voice: 'Sadachbia', accent: 'quick taxi' },
+    nora: { voice: 'Aoede', accent: 'warm florist' },
+    fay: { voice: 'Aoede', accent: 'breezy tickets' },
+  }
+  const missing = [
+    { key: '1', voice: 'Sadachbia', accent: 'quick taxi' },
+    { key: '2', voice: 'Aoede', accent: 'warm florist' },
+    { key: '3', voice: 'Aoede', accent: 'breezy tickets' },
+    { key: '4', voice: 'Kore' },
+  ]
+  assert.deepEqual(
+    filterMissingByWho(missing, ['rico'], cityVoices, norm).map((c) => c.key),
+    ['1'],
+  )
+  assert.deepEqual(
+    filterMissingByWho(missing, ['nora', 'fay'], cityVoices, norm).map((c) => c.key).sort(),
+    ['2', '3'],
+  )
+  assert.throws(() => filterMissingByWho(missing, ['nope'], cityVoices, norm), /CITY_VOICES/)
 })
