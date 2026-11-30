@@ -26,8 +26,8 @@ export interface StoryPass {
   pending: boolean;
   /** Something is sounding right now (not waiting for a clip, not in a pause between turns). */
   sounding: boolean;
-  /** `auto`: not a click (never a new paid request). */
-  playAll: (o?: { auto?: boolean }) => Promise<PassEnd>;
+  /** `auto`: not a click (never a new paid request). `slow`: connected, slower (still linked — same as "Nghe chậm"). */
+  playAll: (o?: { auto?: boolean; slow?: boolean }) => Promise<PassEnd>;
   playOne: (index: number, mode: 'normal' | 'careful') => Promise<void>;
   stop: () => void;
 }
@@ -63,13 +63,14 @@ export function useStoryPass(items: readonly StoryItem[]): StoryPass {
   }, [owner, reset]);
 
   const playAll = useCallback(
-    async (o: { auto?: boolean } = {}): Promise<PassEnd> => {
+    async (o: { auto?: boolean; slow?: boolean } = {}): Promise<PassEnd> => {
       if (!canSpeak || items.length === 0) return { finished: true, heard: false };
       const my = ++runRef.current;
       stopSpeakingIfOwner(owner);
       setSingle(null);
       setPlaying(true);
       const sound = { heard: false };
+      const how = o.slow ? 'slow' : 'normal';
       for (let i = 0; i < items.length; i++) {
         const gap = passGap(items[i - 1], items[i]);
         if (gap > 0) {
@@ -79,7 +80,7 @@ export function useStoryPass(items: readonly StoryItem[]): StoryPass {
         if (runRef.current !== my) return { finished: false, heard: sound.heard };
         setIndex(i);
         const item = items[i];
-        const p = playbackFor('normal', item.audio, rateRef.current);
+        const p = playbackFor(how, item.audio, rateRef.current);
         try {
           await speak(p.text, {
             rate: p.rate,
@@ -87,6 +88,7 @@ export function useStoryPass(items: readonly StoryItem[]): StoryPass {
             mode: p.mode,
             auto: o.auto,
             voice: item.voice,
+            ...(p.slow ? { slow: true } : {}),
             onStart: () => {
               if (runRef.current !== my) return;
               sound.heard = true;

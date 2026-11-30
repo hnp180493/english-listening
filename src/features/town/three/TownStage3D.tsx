@@ -45,7 +45,7 @@ export interface TownStage3DProps extends TownStageProps {
  * The town in real 3D (three.js): the simulation of engine/sim.ts drawn as a soft pastel diorama with lights and
  * shadows (scene/engine3d.ts); props and handle in engine/stage.ts. Click or tap to walk, a resident to talk, a lot on offer to build;
  * arrows / W A S D steer the player directly (relative to the camera, Shift runs), Enter / E / Space acts; a pinch zooms, and the wheel too in full screen, with Ctrl / ⌘, or
- * once the town has the keyboard (else the wheel scrolls the page); a right-button drag turns the view.
+ * once the town has the keyboard (else the wheel scrolls the page); a left-button drag turns the view (middle / right too).
  */
 export default function TownStage3D({
   flat = false,
@@ -202,9 +202,9 @@ export default function TownStage3D({
           const r = canvas.getBoundingClientRect();
           return { x: ev.clientX - r.left, y: ev.clientY - r.top };
         };
-        // pointers: a click walks, a right-button drag turns the view, two fingers pinch to zoom
+        // pointers: a click walks; a left-button drag (past DRAG_PX) turns the view (middle / right too); two fingers pinch
         const touches = new Map<number, { x: number; y: number }>();
-        let drag: { x: number; y: number; turned: number; button: number } | null = null;
+        let drag: { x: number; y: number; turned: number; button: number; turning: boolean } | null = null;
         let pinch = 0;
         let swallowClick = false;
         let swallowTimer = 0;
@@ -252,12 +252,15 @@ export default function TownStage3D({
             }
             return;
           }
-          if (ev.button === 2 || ev.button === 1) {
-            drag = { x: p.x, y: p.y, turned: 0, button: ev.button };
-            // turning the view: no square under the pointer meanwhile
-            e.pointerLeave();
-            canvas.setPointerCapture?.(ev.pointerId);
-            ev.preventDefault();
+          // left / middle / right: drag to turn (left only turns after DRAG_PX so a click still walks)
+          if (ev.button === 0 || ev.button === 1 || ev.button === 2) {
+            const ready = ev.button !== 0;
+            drag = { x: p.x, y: p.y, turned: 0, button: ev.button, turning: ready };
+            if (ready) {
+              e.pointerLeave();
+              canvas.setPointerCapture?.(ev.pointerId);
+              ev.preventDefault();
+            }
           }
         };
         const onMove = (ev: PointerEvent) => {
@@ -293,7 +296,13 @@ export default function TownStage3D({
             const dx = p.x - drag.x;
             drag.x = p.x;
             drag.turned += Math.abs(dx);
-            e.turnBy(dx);
+            if (!drag.turning && drag.turned > DRAG_PX) {
+              drag.turning = true;
+              e.pointerLeave();
+              canvas.setPointerCapture?.(ev.pointerId);
+              swallowClick = true;
+            }
+            if (drag.turning) e.turnBy(dx);
             return;
           }
           if (ev.pointerType === 'mouse') e.pointerMove(p.x, p.y);
@@ -313,6 +322,13 @@ export default function TownStage3D({
             return;
           }
           if (drag) {
+            if (drag.turning) {
+              window.clearTimeout(swallowTimer);
+              swallowClick = true;
+              swallowTimer = window.setTimeout(() => {
+                swallowClick = false;
+              }, 0);
+            }
             canvas.releasePointerCapture?.(ev.pointerId);
             drag = null;
           }

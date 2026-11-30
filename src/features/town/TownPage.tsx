@@ -1267,7 +1267,7 @@ export default function TownPage() {
               { keys: ['Enter'], text: 'Câu tiếp (sau khi trả lời; Enter ở ô gõ vẫn gửi)' },
               { keys: ['M'], text: 'Mở / đóng bản đồ cả thị trấn' },
               { keys: ['Ctrl', 'Lăn chuột'], text: 'Phóng to, thu nhỏ (đã bấm vào thị trấn thì chỉ cần lăn chuột)' },
-              { keys: ['Chuột phải', 'Kéo'], text: 'Xoay góc nhìn (giữ nút giữa rồi kéo cũng được)' },
+              { keys: ['Chuột trái', 'Kéo'], text: 'Xoay góc nhìn (nút giữa / phải cũng được; click một cái vẫn đi)' },
               { keys: ['Esc'], text: 'Rời cuộc trò chuyện, đóng bảng xây, bảng trò chơi, bản đồ' },
             ]}
           />

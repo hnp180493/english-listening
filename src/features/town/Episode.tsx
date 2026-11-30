@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { ArrowRight, Check, Gift, LoaderCircle, Minus, Play, RotateCcw, Sparkles, Square, VolumeX, X } from 'lucide-react';
+import { ArrowRight, Check, Gift, LoaderCircle, Minus, Play, RotateCcw, Sparkles, Square, Turtle, VolumeX, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { PENDING_LABEL } from '../../components/pendingLabel';
 import SpokenSentence from '../../components/SpokenSentence';
-import { CONNECTED_TITLE } from '../../core/playback';
+import { CONNECTED_SLOW_TITLE, CONNECTED_TITLE } from '../../core/playback';
 import {
   finishTownEpisode,
   recordEpisodeChoice,
@@ -135,10 +135,10 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
 
   // ───── one whole listen ─────
   const listenAll = useCallback(
-    async (auto: boolean) => {
+    async (auto: boolean, slow = false) => {
       // English is about to sound: no effect may ring over it
       stopSfx();
-      const end = await playAll({ auto });
+      const end = await playAll({ auto, slow });
       if (end.heard) {
         passesRef.current += 1;
         setPasses(passesRef.current);
@@ -269,8 +269,9 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
         void listenAll(false);
       },
       slow: () => {
-        if (step !== 'listen' || gistAt.current || pass.playing) return false;
-        void listenAll(false);
+        // slow whole exchange only after the first listen (same as the "Nghe chậm cả đoạn" button)
+        if (step !== 'listen' || gistAt.current || pass.playing || passesRef.current < 1) return false;
+        void listenAll(false, true);
       },
       skip: () => {
         if (step !== 'listen' || !gistAt.current) return false;
@@ -356,7 +357,16 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
       {step === 'listen' && (
         <div className="town-turn">
           {!gistResult && <p className="town-ep-scene">{episode.scene}</p>}
-          <PassBubble pass={pass} items={items} heard={heard} label="Nghe cả đoạn" again={heard} onPlay={() => void listenAll(false)} locked={!!gistResult} />
+          <PassBubble
+            pass={pass}
+            items={items}
+            heard={heard}
+            label="Nghe cả đoạn"
+            again={heard}
+            onPlay={() => void listenAll(false)}
+            onSlow={heard ? () => void listenAll(false, true) : undefined}
+            locked={!!gistResult}
+          />
           <div className={'town-replies' + (gistResult ? ' is-locked' : '')} role="group" aria-label={episode.gist.q}>
             <p className="town-ask">{episode.gist.q}</p>
             <div className="town-reply-list">
@@ -460,9 +470,11 @@ interface PassBubbleProps {
   /** The gist is answered: the status says so. */
   locked?: boolean;
   onPlay: () => void;
+  /** After the first listen: play the whole exchange slower (still connected). */
+  onSlow?: () => void;
 }
 
-function PassBubble({ pass, items, heard, label, again, quiet = false, locked = false, onPlay }: PassBubbleProps) {
+function PassBubble({ pass, items, heard, label, again, quiet = false, locked = false, onPlay, onSlow }: PassBubbleProps) {
   const { playing, pending, sounding, index, canSpeak } = pass;
   const who = index >= 0 ? items[index]?.speaker : undefined;
   const status = playing
@@ -492,10 +504,18 @@ function PassBubble({ pass, items, heard, label, again, quiet = false, locked = 
           </button>
         ) : (
           !quiet && (
-            <button type="button" className={'btn btn-sm ' + (again ? 'btn-soft' : 'btn-primary')} onClick={onPlay} disabled={!canSpeak} title={CONNECTED_TITLE} aria-keyshortcuts="R">
-              <Icon icon={again ? RotateCcw : Play} size={15} fill={again ? 'none' : 'currentColor'} strokeWidth={again ? 2 : 1.5} />
-              <span className="town-btn-label">{again ? 'Nghe lại cả đoạn' : label}</span>
-            </button>
+            <>
+              <button type="button" className={'btn btn-sm ' + (again ? 'btn-soft' : 'btn-primary')} onClick={onPlay} disabled={!canSpeak} title={CONNECTED_TITLE}>
+                <Icon icon={again ? RotateCcw : Play} size={15} fill={again ? 'none' : 'currentColor'} strokeWidth={again ? 2 : 1.5} />
+                <span className="town-btn-label">{again ? 'Nghe lại cả đoạn' : label}</span>
+              </button>
+              {onSlow && (
+                <button type="button" className="btn btn-sm btn-ghost" onClick={onSlow} disabled={!canSpeak} title={CONNECTED_SLOW_TITLE}>
+                  <Icon icon={Turtle} size={15} />
+                  <span className="town-btn-label">Nghe chậm cả đoạn</span>
+                </button>
+              )}
+            </>
           )
         )}
       </div>
@@ -607,10 +627,23 @@ function EpisodeResult({ result, start, turns, place, pass, items, footRef, onLe
       <section className="town-ep-transcript" aria-label="Cả đoạn hội thoại">
         <div className="town-ep-transcript-head">
           <h3 className="town-ep-transcript-title">Cả đoạn</h3>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => (pass.playing ? pass.stop() : void pass.playAll())} disabled={!pass.canSpeak}>
-            {pass.playing ? <Icon icon={Square} size={13} fill="currentColor" strokeWidth={1.5} /> : <Icon icon={RotateCcw} size={15} />}
-            {pass.playing ? 'Dừng' : 'Nghe lại cả đoạn'}
-          </button>
+          {pass.playing ? (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={pass.stop}>
+              <Icon icon={Square} size={13} fill="currentColor" strokeWidth={1.5} />
+              Dừng
+            </button>
+          ) : (
+            <div className="town-bubble-actions">
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void pass.playAll()} disabled={!pass.canSpeak} title={CONNECTED_TITLE}>
+                <Icon icon={RotateCcw} size={15} />
+                Nghe lại cả đoạn
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void pass.playAll({ slow: true })} disabled={!pass.canSpeak} title={CONNECTED_SLOW_TITLE}>
+                <Icon icon={Turtle} size={15} />
+                Nghe chậm cả đoạn
+              </button>
+            </div>
+          )}
         </div>
         <ol className="town-ep-lines">
           {turns.map(({ line, base }, i) => {

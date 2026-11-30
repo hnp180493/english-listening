@@ -2200,7 +2200,7 @@ export class TownEngine3D {
     return true;
   }
 
-  /** A drag with the right button (or two fingers): turn the camera a little round the town. */
+  /** A drag with the left button (middle / right too, or two fingers): turn the camera a little round the town. */
   turnBy(dx: number): void {
     this.yawGoal = yawAfter(this.yawGoal, dx);
     if (this.still) this.yaw = this.yawGoal;
