@@ -208,7 +208,7 @@ describe('waits, labels and keys', () => {
     const h = heard();
     expect(keyAction('3', h, o)).toEqual({ type: 'pick', index: 2 });
     expect(keyAction('4', h, { ...o, options: 3 })).toBeNull();
-    expect(keyAction('R', h, o)).toEqual({ type: 'replay' });
+    expect(keyAction('R', h, o)).toBeNull();
     const done = castReducer(h, { type: 'pick', now: 4000, index: 0, options: 4 });
     expect(keyAction(' ', done, o)).toEqual({ type: 'cast' });
     expect(keyAction('2', done, o)).toBeNull();

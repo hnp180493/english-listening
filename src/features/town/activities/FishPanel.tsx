@@ -8,6 +8,7 @@ import { ArrowRight, Check, Flame, Play, RotateCcw, Sparkles, Turtle, VolumeX, X
 import { Icon } from '../../../components/Icon';
 import Segmented from '../../../components/Segmented';
 import SpokenSentence from '../../../components/SpokenSentence';
+import { useShortcuts } from '../../../components/useShortcuts';
 import { PENDING_LABEL } from '../../../components/pendingLabel';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_TITLE, CONNECTED_TITLE } from '../../../core/playback';
 import type { FishCast } from '../../../core/town/fishing';
@@ -305,7 +306,20 @@ export default function FishPanel({ onReward, sound }: ActivityPanelProps) {
     if (canReplay(state, cast.maxPlays)) void playMain();
   }, [cast, phase, state, voice.playing, playMain]);
 
-  // keys: Space casts, 1–4 pick, R plays
+  // Shared nghe lại / chậm; Space casts; 1–4 pick
+  useShortcuts(
+    {
+      replay: () => {
+        if (tab !== 'fish') return false;
+        replay();
+      },
+      slow: () => {
+        if (tab !== 'fish') return false;
+        replay();
+      },
+    },
+    { enabled: tab === 'fish', root: rootRef },
+  );
   useEffect(() => {
     if (tab !== 'fish') return;
     const onKey = (e: KeyboardEvent) => {
@@ -316,12 +330,11 @@ export default function FishPanel({ onReward, sound }: ActivityPanelProps) {
       if (!a) return;
       e.preventDefault();
       if (a.type === 'cast') doCast();
-      else if (a.type === 'pick') pick(a.index);
-      else replay();
+      else pick(a.index);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tab, state, cast, doCast, pick, replay]);
+  }, [tab, state, cast, doCast, pick]);
 
   // ── drawing ──
   const caught = !!result?.outcome.caught;
@@ -434,7 +447,7 @@ export default function FishPanel({ onReward, sound }: ActivityPanelProps) {
                 </p>
               )}
               {cast && phase !== 'waiting' && autoTried === cast && state.plays === 0 && !voice.playing && (
-                <button type="button" className="btn btn-primary town-fish-cta" onClick={() => void playMain()} aria-keyshortcuts="R">
+                <button type="button" className="btn btn-primary town-fish-cta" onClick={() => void playMain()} >
                   <Icon icon={Play} size={16} fill="currentColor" strokeWidth={1.5} />
                   Nghe cá nói
                 </button>
@@ -456,7 +469,6 @@ export default function FishPanel({ onReward, sound }: ActivityPanelProps) {
                       className="btn btn-soft btn-sm"
                       onClick={replay}
                       disabled={!canReplay(state, cast.maxPlays)}
-                      aria-keyshortcuts="R"
                       title={tl`${CONNECTED_TITLE}. Đồng hồ vẫn chạy khi nghe lại`}
                     >
                       <Icon icon={RotateCcw} size={15} />
@@ -519,7 +531,6 @@ export default function FishPanel({ onReward, sound }: ActivityPanelProps) {
                       className="btn btn-ghost btn-sm"
                       onClick={() => (voice.playing === 'main' ? voice.stop() : void playMain())}
                       aria-pressed={voice.playing === 'main'}
-                      aria-keyshortcuts="R"
                       title={CONNECTED_TITLE}
                     >
                       <Icon icon={RotateCcw} size={15} />

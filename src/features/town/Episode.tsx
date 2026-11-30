@@ -33,6 +33,7 @@ import { enterGoesOn, ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
 import { episodeHeading, episodeSummary, firstLineOf, gistFollowUp, gistVerdict, nextListenText, storyItems, visitorPresent } from './episodeModel';
 import type { Verdict } from './shellModel';
 import { stopSfx } from './sfx';
+import { useShortcuts } from '../../components/useShortcuts';
 import { useStoryPass } from './useStoryPass';
 import { tl, tr } from '../../i18n';
 
@@ -249,23 +250,43 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
     };
   }, [step]);
 
-  // ───── keys: Esc leaves; 1–3 the gist; R the whole exchange again; Enter the next step ─────
+  // ───── keys: Esc leaves (capture, before shared Esc=nghe lại); 1–3 gist; Enter next; shared replay/slow/skip ─────
   const footRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || ignoredKeyTarget(e.target)) return;
+      e.preventDefault();
+      onLeave();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onLeave]);
+
+  useShortcuts(
+    {
+      replay: () => {
+        if (step !== 'listen' || gistAt.current || pass.playing) return false;
+        void listenAll(false);
+      },
+      slow: () => {
+        if (step !== 'listen' || gistAt.current || pass.playing) return false;
+        void listenAll(false);
+      },
+      skip: () => {
+        if (step !== 'listen' || !gistAt.current) return false;
+        toLines();
+      },
+    },
+    { enabled: step === 'listen' },
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || ignoredKeyTarget(e.target)) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onLeave();
-        return;
-      }
       if (step !== 'listen' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (/^[1-9]$/.test(e.key) && !gistAt.current) {
         e.preventDefault();
         pickGist(Number(e.key) - 1);
-      } else if ((e.key === 'r' || e.key === 'R') && !gistAt.current) {
-        e.preventDefault();
-        if (!pass.playing) void listenAll(false);
       } else if (e.key === 'Enter' && gistAt.current) {
         // on to the lines, even on a listen button that kept the focus (talkKeys enterGoesOn)
         if (!enterGoesOn(e.target)) return;
@@ -275,7 +296,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [step, onLeave, pickGist, listenAll, pass.playing, toLines]);
+  }, [step, pickGist, toLines]);
 
   // the keyboard starts in the panel, and sits on the one thing left to do after the gist and on the result
   const boxRef = useRef<HTMLElement | null>(null);

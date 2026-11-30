@@ -183,11 +183,11 @@ export function clockVi(ms: number): string {
   return getLang() === 'en' ? txt : txt.replace('.', ',');
 }
 
-export type KeyAction = { type: 'cast' } | { type: 'pick'; index: number } | { type: 'replay' } | null;
+export type KeyAction = { type: 'cast' } | { type: 'pick'; index: number } | null;
 
 /**
- * What a key does in the fishing tab (Space casts or casts again, 1–4 picks, R replays). `onControl`: the key went to
- * a button / link / summary, where Space is that control's own.
+ * What a plain key does in the fishing tab (Space casts or casts again, 1–4 picks). Replay uses the shared practice
+ * keys (Cài đặt → Phím tắt). `onControl`: the key went to a button / link / summary, where Space is that control's own.
  */
 export function keyAction(key: string, s: CastState, opts: { options: number; onControl: boolean }): KeyAction {
   if (key === ' ' || key === 'Spacebar') {
@@ -198,6 +198,6 @@ export function keyAction(key: string, s: CastState, opts: { options: number; on
     const index = Number(key) - 1;
     return canPick(s) && index < opts.options ? { type: 'pick', index } : null;
   }
-  if (key === 'r' || key === 'R') return s.phase === 'bite' || s.phase === 'listening' || s.phase === 'answered' ? { type: 'replay' } : null;
+  // Replay is the shared practice key (Cài đặt → Phím tắt), not R — see FishPanel useShortcuts.
   return null;
 }

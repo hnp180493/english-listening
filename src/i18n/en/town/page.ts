@@ -200,6 +200,7 @@ const page: Record<string, string> = {
   'Bắt chuyện, hoặc mở trò chơi ở chỗ đang đứng (Enter cũng được)': 'Talk, or open the game where you stand (Enter works too)',
   'Chọn nghĩa của câu, hoặc ý chính của cả đoạn': 'Pick the meaning of a sentence, or the main idea of an exchange',
   'Nghe lại câu (hoặc cả đoạn)': 'Hear the sentence again (or the whole exchange)',
+  'Câu tiếp (sau khi trả lời; Enter ở ô gõ vẫn gửi)': 'Next sentence (after answering; Enter in a text box still submits)',
   'Mở / đóng bản đồ cả thị trấn': 'Open / close the town map',
   'Lăn chuột': 'Scroll wheel',
   'Phóng to, thu nhỏ (đã bấm vào thị trấn thì chỉ cần lăn chuột)': 'Zoom in and out (once you’ve clicked the town, just scroll)',

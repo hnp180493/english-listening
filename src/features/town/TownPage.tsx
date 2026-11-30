@@ -1257,13 +1257,14 @@ export default function TownPage() {
         subtitle={narrow ? undefined : 'Nghe người dân nói, hiểu là có xu để xây thêm thị trấn.'}
         help={
           <ShortcutsHelp
+            shared={['replay', 'slow', 'skip']}
+            aliases={false}
             items={[
               { keys: ['← ↑ ↓ →'], text: 'Đi quanh thị trấn (W A S D cũng được)' },
               { keys: ['Shift'], text: 'Giữ khi đi để chạy' },
               { keys: ['E'], text: 'Bắt chuyện, hoặc mở trò chơi ở chỗ đang đứng (Enter cũng được)' },
               { keys: ['1–3'], text: 'Chọn nghĩa của câu, hoặc ý chính của cả đoạn' },
-              { keys: ['R'], text: 'Nghe lại câu (hoặc cả đoạn)' },
-              { keys: ['Enter'], text: 'Câu tiếp' },
+              { keys: ['Enter'], text: 'Câu tiếp (sau khi trả lời; Enter ở ô gõ vẫn gửi)' },
               { keys: ['M'], text: 'Mở / đóng bản đồ cả thị trấn' },
               { keys: ['Ctrl', 'Lăn chuột'], text: 'Phóng to, thu nhỏ (đã bấm vào thị trấn thì chỉ cần lăn chuột)' },
               { keys: ['Chuột phải', 'Kéo'], text: 'Xoay góc nhìn (giữ nút giữa rồi kéo cũng được)' },

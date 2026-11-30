@@ -31,6 +31,7 @@ import { CAST_VOICES } from '../../core/town/voices';
 import { PLAYER_FEMALE } from '../../core/town/romanceAudio';
 import { useTownLife } from '../../core/town/lifeStore';
 import { speak } from '../../core/tts';
+import { useShortcuts } from '../../components/useShortcuts';
 import { tl, tr } from '../../i18n';
 
 /** The resident's portrait in the panel: big enough to read the face, a little smaller on a phone. */
@@ -121,15 +122,15 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
     onFinished(results);
   }, [index, turns.length, onFinished, results, met, place.resident]);
 
-  // Esc leaves, wherever the keyboard is (answered lines are already saved)
+  // Esc leaves (capture: before the shared "Nghe lại" Esc alias from Cài đặt → Phím tắt)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || ignoredKeyTarget(e.target)) return;
+      if (e.key !== 'Escape' || ignoredKeyTarget(e.target)) return;
       e.preventDefault();
       onLeave();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [onLeave]);
 
   // the keyboard starts in the panel
@@ -355,6 +356,16 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
     if (over > 0) panel.scrollTop += over;
   }, [result]);
 
+  // Shared practice keys (Cài đặt → Phím tắt): nghe lại / chậm / sang câu tiếp — same as Chép chính tả
+  useShortcuts({
+    replay: () => void play('normal', { toggle: false }),
+    slow: () => void play('slow', { toggle: false }),
+    skip: () => {
+      if (!answeredAt.current) return false;
+      goNext();
+    },
+  });
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || ignoredKeyTarget(e.target)) return;
@@ -362,9 +373,6 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
         if (answeredAt.current) return;
         e.preventDefault();
         pick(Number(e.key) - 1);
-      } else if (e.key === 'r' || e.key === 'R') {
-        e.preventDefault();
-        void play('normal', { toggle: false });
       } else if (e.key === 'Enter' && answeredAt.current) {
         // the next line, even on a listen button that kept the focus (talkKeys enterGoesOn); Space stays the button's
         if (!enterGoesOn(e.target)) return;
@@ -374,7 +382,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pick, play, goNext]);
+  }, [pick, goNext]);
 
   const stopIcon = pending ? <Icon icon={LoaderCircle} size={15} className="icon-spin" /> : <Icon icon={Square} size={13} fill="currentColor" strokeWidth={1.5} />;
   const listenBtn = (mode: 'normal' | 'slow', label: string, icon: typeof Play, cls: string, title: string) => {
@@ -388,7 +396,6 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
         aria-pressed={on}
         aria-busy={(pending && on) || undefined}
         aria-label={pending && on ? PENDING_ARIA : undefined}
-        aria-keyshortcuts={mode === 'normal' ? 'R' : undefined}
         title={title}
       >
         <span className="town-btn-icon">{on ? stopIcon : <Icon icon={icon} size={15} fill={icon === Play ? 'currentColor' : 'none'} strokeWidth={icon === Play ? 1.5 : 2} />}</span>

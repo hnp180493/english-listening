@@ -16,6 +16,7 @@ import { Coin, SoundBars } from '../art';
 import type { PortraitMood } from '../portraitSheet';
 import { safeDecode } from '../../dictation/decodeCache';
 import { playSfx } from '../sfx';
+import { useShortcuts } from '../../../components/useShortcuts';
 import { tl } from '../../../i18n';
 import './scenes.css';
 
@@ -254,7 +255,26 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, onDone, onS
     setStep('done');
   }, [answered, picked, questions, plays, onDone]);
 
-  // 1–3 answer, Enter goes on, R plays again (the town's own keys: engine/panelKeys)
+  // Shared nghe lại / chậm; 1–3 answer; Enter goes on
+  useShortcuts(
+    {
+      replay: () => {
+        if (step !== 'asking') return false;
+        void play();
+      },
+      slow: () => {
+        if (step !== 'asking') return false;
+        void play();
+      },
+      skip: () => {
+        if (step !== 'asking' || !answered) return false;
+        if (asking === questions.length - 1) finish();
+        else setAsking(asking + 1);
+      },
+    },
+    { enabled: step === 'asking' },
+  );
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -270,14 +290,11 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, onDone, onS
         e.preventDefault();
         if (asking === questions.length - 1) finish();
         else setAsking(asking + 1);
-      } else if ((e.key === 'r' || e.key === 'R') && step === 'asking') {
-        e.preventDefault();
-        void play();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [step, answered, asking, questions.length, pick, play, finish, yourTurn]);
+  }, [step, answered, asking, questions.length, pick, finish, yourTurn]);
 
   // the people the learner talks with (not the learner: their lines are shown, not a face)
   const who = [...new Set(scene.lines.map((l) => l.who))].filter((w) => w !== YOU);

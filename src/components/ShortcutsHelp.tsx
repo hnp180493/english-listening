@@ -18,6 +18,11 @@ export interface ShortcutsHelpProps {
    * Phím tắt on this browser. They work while typing.
    */
   shared?: readonly ShortcutAction[];
+  /**
+   * Also list the fixed aliases (Esc = Nghe lại). Off on Thị trấn / Westbay: Esc rời hội thoại / đóng bảng, không
+   * nghe lại (the shared Ctrl+Space still does).
+   */
+  aliases?: boolean;
   /** The page's own keys (Enter, numbers, letters). */
   items?: readonly Shortcut[];
   /** Optional one-line note under the list (e.g. "Phím số không dùng được khi đang gõ."). */
@@ -28,7 +33,7 @@ export interface ShortcutsHelpProps {
  * The page's keyboard shortcuts behind one ghost icon button (normally PageHeader `help`). "?" toggles it from
  * anywhere (not while typing). Hidden on touch devices. This is the ONLY place <kbd> is rendered.
  */
-export default function ShortcutsHelp({ shared = [], items = [], note }: ShortcutsHelpProps) {
+export default function ShortcutsHelp({ shared = [], aliases = true, items = [], note }: ShortcutsHelpProps) {
   const prefs = useShortcutPrefs();
   const keysOf = useShortcutKeys();
   const sharedRows: Shortcut[] = [];
@@ -36,7 +41,7 @@ export default function ShortcutsHelp({ shared = [], items = [], note }: Shortcu
     const k = keysOf(a);
     if (k) sharedRows.push({ keys: k, text: SHORTCUT_LABELS[a] });
     const alias = FIXED_ALIASES[a];
-    if (alias && prefs.on) sharedRows.push({ keys: comboKeys(alias), text: SHORTCUT_LABELS[a] });
+    if (aliases && alias && prefs.on) sharedRows.push({ keys: comboKeys(alias), text: SHORTCUT_LABELS[a] });
   }
   const rows: readonly Shortcut[] = [...sharedRows, ...items, { keys: ['?'], text: 'Mở / đóng bảng phím tắt' }];
   return (

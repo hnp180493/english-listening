@@ -713,14 +713,15 @@ export default function CityPage() {
         subtitle={narrow ? undefined : 'Thành phố cạnh thị trấn. Mỗi người ở đây có một chuyện, và chuyện nào cũng dính tới người bạn đã quen.'}
         help={
           <ShortcutsHelp
+            shared={['replay', 'slow', 'skip']}
+            aliases={false}
             items={[
               { keys: ['← ↑ ↓ →'], text: 'Đi quanh thành phố (W A S D cũng được)' },
               { keys: ['Shift'], text: 'Giữ khi đi để chạy' },
               { keys: ['E'], text: 'Bắt chuyện, hoặc dùng thứ ở chỗ đang đứng (Enter cũng được)' },
               { keys: ['1–3'], text: 'Chọn câu trả lời' },
-              { keys: ['R'], text: 'Nghe lại cả đoạn' },
-              { keys: ['Enter'], text: 'Câu tiếp' },
-              { keys: ['Esc'], text: 'Đóng bảng đang mở' },
+              { keys: ['Enter'], text: 'Câu tiếp (sau khi trả lời)' },
+              { keys: ['Esc'], text: 'Đóng bảng đang mở / rời hội thoại' },
             ]}
           />
         }

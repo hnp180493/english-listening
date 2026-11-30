@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Briefcase, Flame, Heart, RotateCcw, Turtle, Volume2 } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import SpokenSentence from '../../../components/SpokenSentence';
+import { useShortcuts } from '../../../components/useShortcuts';
 import { CAREFUL_LABEL, CAREFUL_RATE } from '../../../core/playback';
 import { townDay } from '../../../core/town/progress';
 import {
@@ -238,8 +239,20 @@ function ShiftGame({ def, sound, onReward, onClose }: { def: ShiftDef; sound: bo
     if (allSet(def, game.current.picks)) judgeRef.current(game.current.picks);
   }, [def]);
 
-  // Enter = "Xong" / next; R = hear it again; 1–8 = an option of the row that has the focus
+  // Enter = "Xong" / next; shared nghe lại; 1–8 = an option of the row that has the focus
   const playing = !!run && !!order && !result;
+  useShortcuts(
+    {
+      replay: () => again(),
+      slow: () => again(),
+      skip: () => {
+        const g = game.current;
+        if (g.judged && g.timers.length === 0) next();
+        else return false;
+      },
+    },
+    { enabled: playing },
+  );
   useEffect(() => {
     if (!playing) return;
     const onKey = (e: KeyboardEvent) => {
@@ -250,9 +263,6 @@ function ShiftGame({ def, sound, onReward, onClose }: { def: ShiftDef; sound: bo
         if (g.judged) {
           if (g.timers.length === 0) next();
         } else done();
-      } else if (e.key === 'r' || e.key === 'R') {
-        e.preventDefault();
-        again();
       } else if (/^[1-8]$/.test(e.key) && !g.judged && e.target instanceof HTMLElement) {
         const row = e.target.closest<HTMLElement>('[data-shift-slot]');
         const slot = row ? def.slots.find((s) => s.id === row.dataset.shiftSlot) : undefined;
@@ -265,7 +275,7 @@ function ShiftGame({ def, sound, onReward, onClose }: { def: ShiftDef; sound: bo
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [playing, again, done, next, choose, def]);
+  }, [playing, done, next, choose, def]);
 
   const missed = useMemo(
     () => (result && run ? run.lines.filter((l) => l.outcome !== 'right').map((l) => def.orders.find((o) => o.id === l.orderId)).filter((o): o is ShiftOrder => !!o) : []),

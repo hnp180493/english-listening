@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Package, Bean, CakeSlice, Citrus, Coffee, Cookie, CupSoda, Dessert, Flame, GlassWater, Heart, Leaf, RotateCcw, Sandwich, Snowflake, Soup, Turtle, Volume2, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import SpokenSentence from '../../../components/SpokenSentence';
+import { useShortcuts } from '../../../components/useShortcuts';
 import { CAREFUL_LABEL, CAREFUL_RATE } from '../../../core/playback';
 import {
   addToTray,
@@ -363,8 +364,19 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
     if (basketSize(game.current.tray) > 0) judgeRef.current(game.current.tray);
   }, []);
 
-  // Enter serves, R says the order again
+  // Enter serves / next; shared nghe lại / chậm / skip
   const playing = !!shift && !!order && !result;
+  useShortcuts(
+    {
+      replay: () => again(),
+      slow: () => again(),
+      skip: () => {
+        if (game.current.judged) next();
+        else return false;
+      },
+    },
+    { enabled: playing },
+  );
   useEffect(() => {
     if (!playing) return;
     const onKey = (e: KeyboardEvent) => {
@@ -373,14 +385,11 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
         e.preventDefault();
         if (game.current.judged) next();
         else give();
-      } else if (e.key === 'r' || e.key === 'R') {
-        e.preventDefault();
-        again();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [playing, again, give, next]);
+  }, [playing, give, next]);
 
   const missed = useMemo(() => (result && shift ? shift.lines.filter((l) => l.outcome !== 'right').map((l) => CAFE_ORDERS.find((o) => o.id === l.orderId)).filter((o): o is CafeOrder => !!o) : []), [result, shift]);
 
