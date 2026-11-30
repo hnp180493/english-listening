@@ -998,14 +998,7 @@ export class TownEngine3D {
       this.cut(next);
       return true;
     }
-    // far from where it happens (more than the map's WARP_FAR): through the dark, as the map's "Đến ngay", not a walk
-    // of ten seconds and more
-    const stand = doorway ? { x: doorway.door.x + 0.5, y: doorway.door.y + 0.5 } : spots!.player;
-    if (talkIsFar(this.sim.player, stand)) {
-      this.dropStaging();
-      this.cut(next);
-      return true;
-    }
+    // always walk when there is a way (owner 2026-12-01: no "Đến ngay" warp for a talk)
     this.dropStaging();
     this.staged = next;
     if (!this.setOff(next)) {

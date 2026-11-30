@@ -9,7 +9,7 @@ import { Portrait } from '../art';
 import { paletteFor, type TownTheme } from '../engine/palette';
 import type { MapSnapshot, StageState, TownStageHandle, TravelMode, TravelTarget } from '../engine/stage';
 import { drawMap, mapScene } from './drawMap';
-import { badgeLegend, cardFor, mainMode, mapBadges, residentLabel, sameTarget } from './mapCard';
+import { badgeLegend, cardFor, mapBadges, residentLabel, sameTarget } from './mapCard';
 import { PLACE_ART } from './mapGeo';
 import { hitMap, hitShapes } from './mapHit';
 import { placeLabels, type LabelCandidate, type Rect } from './mapLabels';
@@ -429,10 +429,9 @@ export default function TownMap({ stage, start, places: placeViews, world = TOWN
 
 
   const places = placeViews;
-  const main = picked ? mainMode(picked, seen?.player ?? world.start, seen?.residents ?? [], world) : 'walk';
-  const travel = (mode: TravelMode) => {
+  const travel = () => {
     if (!picked || leaving) return;
-    onTravel(picked, mode);
+    onTravel(picked, 'walk');
   };
 
   return (
@@ -588,11 +587,8 @@ export default function TownMap({ stage, start, places: placeViews, world = TOWN
             </button>
           </div>
           <div className="town-map-card-actions">
-            <button type="button" className={'btn btn-sm ' + (main === 'walk' ? 'btn-primary' : 'btn-soft')} onClick={() => travel('walk')}>
+            <button type="button" className="btn btn-sm btn-primary" onClick={travel}>
               Đi tới
-            </button>
-            <button type="button" className={'btn btn-sm ' + (main === 'warp' ? 'btn-primary' : 'btn-soft')} onClick={() => travel('warp')}>
-              Đến ngay
             </button>
           </div>
         </section>
