@@ -195,6 +195,8 @@ const page: Record<string, string> = {
   'Đã thêm {} cho thị trấn.': 'Added {0} to the town.',
   'Xây {} · {}': 'Build {0} · {1}',
   'Gặp trên đường': 'Met on the way',
+  'Gặp {} trên đường': 'Chat with {0} on the way',
+  'Đi cùng {} tới {} · Tập {}': 'Go with {0} to {1} · Episode {2}',
   'Nghe người dân nói, hiểu là có xu để xây thêm thị trấn.': 'Listen to the residents; understanding them earns coins to build more of the town.',
   'Đi quanh thị trấn (W A S D cũng được)': 'Walk around town (W A S D works too)',
   'Giữ khi đi để chạy': 'Hold while walking to run',

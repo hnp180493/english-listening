@@ -1,6 +1,6 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { blockingOpen, isTypingTarget } from './stageKeys';
-import { CircleHelp, Ear, Gift, Hammer, Heart, MessageCircle, Sparkles, X } from 'lucide-react';
+import { CircleHelp, Ear, Footprints, Gift, Hammer, Heart, MessageCircle, Sparkles, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
@@ -48,7 +48,7 @@ import { narrowStage, useFullStage, useStageInsets, useTownTheme } from './stage
 import MiniMap from './map/MiniMap';
 import { metInStreet, playerStand, type TalkSetting } from './engine/staging';
 import { stageTownEvent } from './scenes/eventStaging';
-import { homeSetting, streetTalkView } from './streetModel';
+import { homeSetting, settingWord, streetTalkView } from './streetModel';
 import { deliveriesLeftNow, getCarrying, handDelivery, startDeliveryClock, useCarrying } from '../../core/town/deliveryStore';
 import { approachForDelivery } from './engine/deliveryWalk';
 import { deliverySeconds } from '../../core/town/delivery';
@@ -476,10 +476,9 @@ export default function TownPage() {
    * place. Until then a click elsewhere or the keys give the talk up (onTalkCancel), Esc too.
    *
    * `how`: 'person' when the resident themself was clicked (or E beside them): met out in the town, away from where
-   * their talk would happen, they are talked to right there (docs/town.md §14 "Gặp trên đường") — unless an episode
-   * waits for them: then the episode starts and the stage walks both where it belongs (owner 2026-12-01: quest said
-   * meet them, street talk was wrong). 'street' keeps a talk in the street ("Nói chuyện tiếp" after one); 'place'
-   * (their house, a list, the map) goes to where it happens.
+   * their talk would happen, they are talked to right there (docs/town.md §14 "Gặp trên đường") — never yanked into
+   * a room (owner 2026-11-22, again 2026-12-01). 'street' keeps a talk in the street ("Nói chuyện tiếp"); 'place'
+   * (door, invite "Đi cùng … tới …", list) goes to where the talk belongs.
    */
   const startTalk = useCallback((placeId: string, quick = false, how: 'place' | 'person' | 'street' = 'place') => {
     // carrying an order for Emma (docs/town.md §18): whoever is walked up to is offered it, instead of a talk
@@ -495,10 +494,7 @@ export default function TownPage() {
       return;
     }
     talkCount.current += 1;
-    const waiting = overviewRef.current.places.find((p) => p.place.id === placeId)?.episode;
-    // an episode waiting beats a street chat: the quest to meet them is that episode
-    const street =
-      how === 'street' || (how === 'person' && !waiting && metOutside(stage.current, overviewRef.current.places, placeId));
+    const street = how === 'street' || (how === 'person' && metOutside(stage.current, overviewRef.current.places, placeId));
     const next = beginTalk(placeId, talkCount.current, quick, street);
     if (!next) {
       // an unknown place, or one with nothing to say: just walk up to them
@@ -1149,11 +1145,16 @@ export default function TownPage() {
   // ───────────────────────── what the one button at the bottom offers ─────────────────────────
 
   const nearPlace = near && near.kind !== 'activity' ? overview.places.find((p) => p.place.id === near.placeId) : undefined;
-  // beside somebody out in the town with no episode waiting: street chat; an episode waiting keeps its label (owner 2026-12-01)
-  const nearShown = nearPlace && nearStreet && !nearPlace.episode ? { ...nearPlace, episode: null } : nearPlace;
+  // beside somebody out in the town: click/E = street chat; an episode waiting offers "Đi cùng … tới …" (not a yank indoors)
+  const nearShown = nearPlace && nearStreet ? { ...nearPlace, episode: null } : nearPlace;
   const nearActivity = near?.kind === 'activity' ? ACTIVITIES.find((a) => a.id === near.id) : undefined;
   // a bench, the radio (data/townWorld WORLD_THINGS): "Ngồi xuống nghe", "Nghe radio"
   const nearThing = near?.kind === 'activity' ? thingPrompt(near.id) : null;
+  // met on the street with a waiting episode: invite to go where it belongs (consent), else normal near prompt
+  const streetInvite =
+    nearStreet && nearPlace?.episode
+      ? tl`Đi cùng ${nearPlace.place.resident} tới ${settingWord(homeSetting(nearPlace, overview.places), overview.places)} · Tập ${nearPlace.episode.order}`
+      : null;
   // no far "Tới gặp …" / "Đến ngay": walk there yourself, then talk when beside them (owner 2026-12-01)
   const prompt: { icon: typeof Hammer; text: string; build: boolean; id: string; activity?: ActivityId; person?: boolean; spot?: ActivitySpotId } | null = nearActivity
     ? { icon: Sparkles, text: nearActivity.name, build: false, id: nearActivity.id, activity: nearActivity.id }
@@ -1161,6 +1162,8 @@ export default function TownPage() {
       ? { icon: Ear, text: nearThing, build: false, id: near.id, spot: near.id }
       : near?.kind === 'resident' && near.placeId === visitor
         ? { icon: Heart, text: tl`Gặp ${cityPerson(visitor)?.name ?? ''}`, build: false, id: visitor, activity: 'love' as ActivityId }
+      : near?.kind === 'resident' && nearPlace && streetInvite
+        ? { icon: Footprints, text: streetInvite, build: false, id: nearPlace.place.id, person: false }
       : near?.kind === 'resident' && nearPlace
         ? { icon: MessageCircle, text: talkPrompt(nearShown ?? nearPlace, true), build: false, id: nearPlace.place.id, person: true }
         : near?.kind === 'lot' && nearPlace && !nearPlace.built
@@ -1171,6 +1174,7 @@ export default function TownPage() {
   const promptActivity = prompt?.activity ?? null;
   const promptPerson = prompt?.person ?? false;
   const promptSpot = prompt?.spot ?? null;
+  const promptStreetAlt = !!streetInvite && near?.kind === 'resident' && !!nearPlace;
   const runPrompt = useCallback(() => {
     if (!promptId) return;
     if (promptSpot) openSpot(promptSpot);
@@ -1395,6 +1399,17 @@ export default function TownPage() {
               <Icon icon={prompt.icon} size={18} />
               {prompt.text}
             </button>
+            {promptStreetAlt && nearPlace && (
+              <button
+                type="button"
+                className="btn btn-lg town-prompt-gift"
+                onClick={() => goTalk(nearPlace.place.id, false, 'person')}
+                aria-label={tl`Gặp ${nearPlace.place.resident} trên đường`}
+              >
+                <Icon icon={MessageCircle} size={18} />
+                <span className="town-prompt-gift-label">Gặp trên đường</span>
+              </button>
+            )}
             {nearResident && canLoveNear && nearResident !== visitor && near?.kind === 'resident' && prompt.id === nearResident && (
               <button
                 type="button"
