@@ -1,6 +1,6 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { blockingOpen, isTypingTarget } from './stageKeys';
-import { CircleHelp, Ear, Gift, Hammer, Heart, MessageCircle, Sparkles, X } from 'lucide-react';
+import { CircleHelp, Ear, Footprints, Gift, Hammer, Heart, MessageCircle, Sparkles, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
@@ -1153,7 +1153,8 @@ export default function TownPage() {
   const nearActivity = near?.kind === 'activity' ? ACTIVITIES.find((a) => a.id === near.id) : undefined;
   // a bench, the radio (data/townWorld WORLD_THINGS): "Ngồi xuống nghe", "Nghe radio"
   const nearThing = near?.kind === 'activity' ? thingPrompt(near.id) : null;
-  // no far "Tới gặp …" / "Đến ngay": walk there yourself, then talk when beside them (owner 2026-12-01)
+  // phone: keep "Tới gặp …" so the stage walks there (hard to steer by thumb); desktop: walk yourself (owner 2026-12-01)
+  const phonePrompt = narrowStage();
   const prompt: { icon: typeof Hammer; text: string; build: boolean; id: string; activity?: ActivityId; person?: boolean; spot?: ActivitySpotId } | null = nearActivity
     ? { icon: Sparkles, text: nearActivity.name, build: false, id: nearActivity.id, activity: nearActivity.id }
     : nearThing && near?.kind === 'activity'
@@ -1164,7 +1165,9 @@ export default function TownPage() {
         ? { icon: MessageCircle, text: talkPrompt(nearShown ?? nearPlace, true), build: false, id: nearPlace.place.id, person: true }
         : near?.kind === 'lot' && nearPlace && !nearPlace.built
           ? { icon: Hammer, text: tl`Xây ${nearPlace.place.name} · ${xu(nearPlace.cost)}`, build: true, id: nearPlace.place.id }
-          : null;
+          : phonePrompt && lead
+            ? { icon: Footprints, text: talkPrompt(lead, false), build: false, id: lead.place.id, person: false }
+            : null;
   const promptId = prompt?.id;
   const promptBuilds = prompt?.build ?? false;
   const promptActivity = prompt?.activity ?? null;

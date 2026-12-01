@@ -415,9 +415,12 @@ export class RoomStage {
     };
     // (nobody looks at a neighbour who is not in the room; one walking in looks where they go)
     const heard = speaker && !(speaker.id === this.visitor && this.visit?.state === 'out') ? speaker : null;
+    // the two who talk face each other; only glance at a third voice (owner 2026-12-01: looking at each
+    // speaker in turn jerked their heads every line on a phone)
     if (host && guest) {
-      lookAtHead(host, heard && heard !== host ? heard : guest);
-      lookAtHead(guest, heard && heard !== guest ? heard : host);
+      const third = heard && heard !== host && heard !== guest ? heard : null;
+      lookAtHead(host, third ?? guest);
+      lookAtHead(guest, third ?? host);
     }
     if (visitor && host && !walking) lookAtHead(visitor, heard && heard !== visitor ? heard : host);
     else if (visitor) visitor.ch.lookAt(null);

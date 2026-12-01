@@ -191,9 +191,13 @@ const sameInsets = (a: SafeInsets, b: SafeInsets) => a.top === b.top && a.right 
 export function useStageInsets(box: () => HTMLElement | null, key: string): { safe: SafeInsets; panel: { right: number; bottom: number } } {
   const [safe, setSafe] = useState<SafeInsets>(NO_INSETS);
   const [panel, setPanel] = useState({ right: 0, bottom: 0 });
+  // while a talk / build panel is open: keep the largest inset seen (owner 2026-12-01: phone panel
+  // growing/shrinking each step jerked the camera / the two who talk)
+  const panelLatch = useRef<{ right: number; bottom: number } | null>(null);
   useLayoutEffect(() => {
     const stage = box();
     if (!stage) return;
+    panelLatch.current = null;
     const measure = () => {
       const sr = stage.getBoundingClientRect();
       if (sr.width < 1) return;
@@ -221,6 +225,11 @@ export function useStageInsets(box: () => HTMLElement | null, key: string): { sa
         const r = open.getBoundingClientRect();
         // docked to a side (starting right of the stage's first third, near its top) or along the bottom
         p = r.left - sr.left > sr.width * 0.3 && r.top - sr.top < sr.height * 0.3 ? { right: Math.round(sr.right - r.left + 12), bottom: 0 } : { right: 0, bottom: Math.round(sr.bottom - r.top + 12) };
+        const held = panelLatch.current;
+        if (held) p = { right: Math.max(held.right, p.right), bottom: Math.max(held.bottom, p.bottom) };
+        panelLatch.current = p;
+      } else {
+        panelLatch.current = null;
       }
       setPanel((old) => (old.right === p.right && old.bottom === p.bottom ? old : p));
     };
