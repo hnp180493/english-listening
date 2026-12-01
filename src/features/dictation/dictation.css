@@ -137,7 +137,22 @@
   flex-wrap: wrap;
 }
 .dict-play {
-  min-width: 150px;
+  min-width: 0;
+}
+/* Keep "Nghe" / "Dừng" / "Từng cụm" the same width as the longest label (slot), so the row does not jump. */
+.dict-play-text {
+  display: inline-grid;
+  justify-items: center;
+  align-items: center;
+}
+.dict-play-text > span {
+  grid-area: 1 / 1;
+}
+.dict-play-text-slot {
+  visibility: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
 }
 .dict-play-alt[aria-pressed='true'] {
   background: var(--accent-soft);
@@ -154,8 +169,12 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-height: 1.25rem;
   font-size: var(--fs-sm);
   color: var(--text-muted);
+}
+.dict-chunks.is-idle {
+  visibility: hidden;
 }
 .dict-chunks-k {
   font-variant-numeric: tabular-nums;

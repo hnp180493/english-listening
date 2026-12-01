@@ -7,6 +7,21 @@ import { useShortcutAria } from '../../components/useShortcuts';
 import { tl } from '../../i18n';
 
 /**
+ * Label whose box stays as wide as `slot` (the longest wording of that button). "Nghe" ↔ "Nghe lại" ↔ "Dừng"
+ * and "Từng cụm" ↔ "Dừng" used to resize the whole listen row every press.
+ */
+function StableLabel({ slot, children, className }: { slot: string; children: string; className?: string }) {
+  return (
+    <span className={'dict-play-text' + (className ? ` ${className}` : '')}>
+      <span className="dict-play-text-slot" aria-hidden="true">
+        {slot}
+      </span>
+      <span>{children}</span>
+    </span>
+  );
+}
+
+/**
  * The three listen buttons (normal / slow / chunks) + the chunk progress dots, in an inset panel.
  * `emphasis`: the "Nghe" button is the view's primary action (nothing heard or typed yet); otherwise it is a soft button.
  */
@@ -21,6 +36,7 @@ export default function ListenControls({ player, emphasis = false }: { player: P
   ) : (
     <Icon icon={Square} size={14} fill="currentColor" strokeWidth={1.5} />
   );
+  const chunksOn = playing === 'chunks' && chunkCount > 0;
   return (
     <div className="panel dict-listen-panel">
       <div className="dict-listen" role="group" aria-label="Nghe câu">
@@ -36,7 +52,7 @@ export default function ListenControls({ player, emphasis = false }: { player: P
           title={CONNECTED_TITLE}
         >
           {playing === 'normal' ? stopIcon : <Icon icon={Play} size={17} fill="currentColor" strokeWidth={1.5} />}
-          {playing === 'normal' ? (pending ? PENDING_LABEL : 'Dừng') : plays > 0 ? 'Nghe lại' : 'Nghe'}
+          <StableLabel slot="Nghe lại">{playing === 'normal' ? (pending ? PENDING_LABEL : 'Dừng') : plays > 0 ? 'Nghe lại' : 'Nghe'}</StableLabel>
         </button>
         <button
           type="button"
@@ -50,7 +66,9 @@ export default function ListenControls({ player, emphasis = false }: { player: P
           title={CONNECTED_SLOW_TITLE}
         >
           {playing === 'slow' ? stopIcon : <Icon icon={Turtle} size={17} />}
-          <span className="dict-play-label">{playing === 'slow' ? (pending ? PENDING_LABEL : 'Dừng') : 'Chậm'}</span>
+          <StableLabel slot="Đang tạo…" className="dict-play-label">
+            {playing === 'slow' ? (pending ? PENDING_LABEL : 'Dừng') : 'Chậm'}
+          </StableLabel>
         </button>
         <button
           type="button"
@@ -64,21 +82,28 @@ export default function ListenControls({ player, emphasis = false }: { player: P
           title="Đọc từng cụm âm, có ngắt nghỉ (giọng trình duyệt)"
         >
           {playing === 'chunks' ? stopIcon : <Icon icon={AudioLines} size={17} />}
-          <span className="dict-play-label">{playing === 'chunks' ? (pending ? PENDING_LABEL : 'Dừng') : 'Từng cụm'}</span>
+          <StableLabel slot="Từng cụm" className="dict-play-label">
+            {playing === 'chunks' ? (pending ? PENDING_LABEL : 'Dừng') : 'Từng cụm'}
+          </StableLabel>
         </button>
       </div>
-      {playing === 'chunks' && chunkCount > 0 && (
-        <div className="dict-chunks" aria-live="polite">
-          <span className="dict-chunks-k">
-            Cụm {Math.max(1, chunkPos + 1)}/{chunkCount}
-          </span>
-          <span className="dict-dots" aria-hidden="true">
-            {Array.from({ length: chunkCount }, (_, k) => (
-              <i key={k} className={k === chunkPos ? 'is-on' : k < chunkPos ? 'is-done' : ''} />
-            ))}
-          </span>
-        </div>
-      )}
+      {/* Always keep the row's height: showing "Cụm 1/3" only while playing used to shove the answer box down. */}
+      <div className={'dict-chunks' + (chunksOn ? '' : ' is-idle')} aria-live={chunksOn ? 'polite' : undefined} aria-hidden={!chunksOn}>
+        {chunkCount > 0 ? (
+          <>
+            <span className="dict-chunks-k">
+              Cụm {Math.max(1, chunkPos + 1)}/{chunkCount}
+            </span>
+            <span className="dict-dots" aria-hidden="true">
+              {Array.from({ length: chunkCount }, (_, k) => (
+                <i key={k} className={k === chunkPos ? 'is-on' : k < chunkPos ? 'is-done' : ''} />
+              ))}
+            </span>
+          </>
+        ) : (
+          <span className="dict-chunks-k">Cụm 0/0</span>
+        )}
+      </div>
       {!canSpeak && (
         <div className="callout callout-warn dict-banner" role="alert">
           <Icon icon={VolumeX} size={16} />
