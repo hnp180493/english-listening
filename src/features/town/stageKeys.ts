@@ -4,8 +4,11 @@
 // role="dialog", so every key was refused while one showed, and the keyboard left on one of their buttons stayed
 // refused until a click elsewhere. They are marked `data-floating` and never count as an open sheet.
 
-/** A sheet or a modal that has the keyboard (a floating bubble or card is not one). */
-export const BLOCKING = '[role="dialog"]:not([data-floating]), dialog[open], [aria-modal="true"]';
+/**
+ * A sheet or a modal that has the keyboard (a floating bubble / card / HUD popover is not one). Popovers use
+ * role="dialog" but carry data-floating so WASD still walks (owner 2026-12-01: Việc hôm nay open → still move).
+ */
+export const BLOCKING = '[role="dialog"]:not([data-floating]), dialog[open], [aria-modal="true"]:not([data-floating])';
 
 /** What the stage needs to know of a key press. */
 export interface StageKey {
@@ -13,7 +16,7 @@ export interface StageKey {
   down: boolean;
   /** Ctrl, Alt or ⌘ held. */
   mod: boolean;
-  /** The keyboard is in a field, a popover or a sheet (isTypingTarget). */
+  /** The keyboard is in a field or a real sheet (isTypingTarget). */
   typing: boolean;
   /** A sheet or a modal is open somewhere (blockingOpen). */
   sheet: boolean;
@@ -28,14 +31,17 @@ export function stageTakesKey(k: StageKey): boolean {
   return true;
 }
 
-/** The keyboard is in a field, a popover, a sheet or a group that uses the arrows itself. */
+/**
+ * The keyboard is in a field, a real sheet, or a group that uses the arrows itself. A HUD popover (data-popover)
+ * is not typing: focus lands on its panel, and walking must keep working.
+ */
 export function isTypingTarget(target: EventTarget | null): boolean {
   const el = target instanceof HTMLElement ? target : null;
   if (!el) return false;
   if (el.isContentEditable) return true;
   const tag = el.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  return !!el.closest(`[data-popover], ${BLOCKING}, [role="radiogroup"], [role="tablist"], [role="listbox"], [role="menu"], [role="slider"]`);
+  return !!el.closest(`${BLOCKING}, [role="radiogroup"], [role="tablist"], [role="listbox"], [role="menu"], [role="slider"]`);
 }
 
 /** A sheet or a modal is open (a floating bubble or card does not count). */

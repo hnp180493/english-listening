@@ -182,6 +182,7 @@ export default function Popover({
         ref={panelRef}
         className={'popover-panel' + (align === 'start' ? ' is-start' : '') + (panelClassName ? ' ' + panelClassName : '')}
         role="dialog"
+        data-floating=""
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={(e) => {

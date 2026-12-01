@@ -34,7 +34,7 @@ describe('the stage’s keys (stageKeys stageTakesKey)', () => {
     expect(stageTakesKey(k({ mod: true }))).toBe(false);
     expect(stageTakesKey(k({ down: false, sheet: true, typing: true }))).toBe(true);
   });
-  it('a floating bubble or card (data-floating) is never counted as a sheet', () => {
+  it('a floating bubble, card or HUD popover (data-floating) is never counted as a sheet', () => {
     expect(BLOCKING).toContain(':not([data-floating])');
   });
 });

@@ -1745,20 +1745,30 @@ export class TownSim {
     if (r.engaged) return;
     // out from behind a window first (a quest to meet them must find them)
     if (r.hidden || r.doing?.kind === 'inside') this.endDoing(r);
-    const door = r.lodger ? this.world.life?.inn.door ?? r.place.door : r.place.door;
-    const at = { x: door.x + 0.5, y: door.y + 0.5 };
+    // personal stand (lodgers spread in the inn yard — never every waiting soul on the one shared door)
+    const stand = this.storyStandTile(r);
+    const at = { x: stand.x + 0.5, y: stand.y + 0.5 };
     const far = Math.hypot(r.x - at.x, r.y - at.y) > STREET_STORY_FAR;
     if (!far) {
+      if (r.doing?.kind === 'home' && r.doing.at && !sameTile(r.doing.at, stand)) r.doing.at = { ...stand };
       if (r.doing && r.doing.kind !== 'home') {
         this.endDoing(r);
         this.begin(r, 'home', true);
       }
       return;
     }
-    // already on the way home: leave them
-    if (r.doing?.kind === 'home') return;
+    // far from their stand: put them there at once (a long walk from across town left them piled mid-path before)
     this.endDoing(r);
     this.begin(r, 'home', true);
+  }
+
+  /**
+   * Where a waiting-episode resident stands so the talk still stages at the door, without piling every lodger on
+   * the same tile (owner 2026-12-01: "đứng một đống… chồng chéo overlap").
+   */
+  private storyStandTile(r: Resident): Tile {
+    if (!r.lodger) return { ...r.place.door };
+    return this.lodgerStand(r);
   }
 
   /**
@@ -1770,13 +1780,7 @@ export class TownSim {
     this.built = new Set(state.built);
     this.sites = state.sites ? new Set(state.sites) : null;
     this.decorations = new Set(state.decorations);
-    if (state.marker) {
-      this.markers = state.marker;
-      // anybody whose episode just came due: to their door (no street chat out on an errand)
-      for (const r of this.residents.values()) {
-        if (this.storyWaiting(r.place.id)) this.keepAtStoryDoor(r);
-      }
-    }
+    if (state.marker) this.markers = state.marker;
     const walk: WalkState = { built: state.built, sites: state.sites, decorations: state.decorations, extraDecor: state.extraDecor };
     const was = this.world;
     // (no blocks over the woods any more: a tree stops a body at its trunk only, and a body passes between any two,
@@ -1834,6 +1838,10 @@ export class TownSim {
     if (this.life && !this.seeded) {
       this.seedLife();
       this.seeded = true;
+    }
+    // after lodger / home are up to date: anybody whose episode is due stands by their door (spread in the inn yard)
+    for (const r of this.residents.values()) {
+      if (this.storyWaiting(r.place.id)) this.keepAtStoryDoor(r);
     }
     const wantsCat = state.decorations.includes('cat');
     if (wantsCat && !this.cat) {
@@ -3227,8 +3235,65 @@ export class TownSim {
 
   /** A lodger's spot in the boarding house's yard (by their order, so two lodgers rarely share one). */
   private yardSpot(index: number): Tile {
-    const yard = this.world.life?.inn.yard ?? [];
-    return yard.length > 0 ? { ...yard[index % yard.length] } : { ...this.world.start };
+    return this.lodgerStandAt(index);
+  }
+
+  /**
+   * Unique stand near the inn for lodger `index` (yard first, then a ring around the door). Without the ring, more
+   * lodgers than yard tiles wrapped onto the same spots and stacked.
+   */
+  private lodgerStandAt(index: number): Tile {
+    const spots = this.innStands();
+    return spots.length > 0 ? { ...spots[index % spots.length] } : { ...this.world.start };
+  }
+
+  /** Prefer a free inn stand for this lodger (their index first, then the next free). */
+  private lodgerStand(r: Resident): Tile {
+    const spots = this.innStands();
+    if (spots.length === 0) return { ...this.world.start };
+    for (let i = 0; i < spots.length; i++) {
+      const t = spots[(r.index + i) % spots.length];
+      if (this.spaceAt(t, r) >= 0.85) return { ...t };
+    }
+    return { ...spots[r.index % spots.length] };
+  }
+
+  /** Yard tiles plus walkable neighbours of the inn door (enough unique stands for every resident lodging). */
+  private innStands(): Tile[] {
+    const L = this.world.life;
+    if (!L) return [];
+    const door = L.inn.door;
+    const seen = new Set<string>();
+    const out: Tile[] = [];
+    const add = (t: Tile) => {
+      const k = `${t.x},${t.y}`;
+      if (seen.has(k) || !walkable(t, this.world)) return;
+      seen.add(k);
+      out.push({ ...t });
+    };
+    for (const t of L.inn.yard) add(t);
+    // ring around the door (skip the door itself — that is the talk staging point, not a permanent stand)
+    for (const [dx, dy] of [
+      [0, 1],
+      [1, 0],
+      [-1, 0],
+      [0, -1],
+      [1, 1],
+      [-1, 1],
+      [1, -1],
+      [-1, -1],
+      [2, 0],
+      [-2, 0],
+      [0, 2],
+      [0, -2],
+      [2, 1],
+      [-2, 1],
+      [1, 2],
+      [-1, 2],
+    ] as const) {
+      add({ x: door.x + dx, y: door.y + dy });
+    }
+    return out;
   }
 
   private freeKey(key: string, who: string): boolean {
@@ -3307,18 +3372,18 @@ export class TownSim {
     let mate: { q: Resident; d: Doing } | null = null;
     switch (kind) {
       case 'home': {
-        // waiting episode: by the door where the talk is staged (inn door for a lodger), not a random yard tile
+        // waiting episode: near the door where the talk is staged (each lodger their own yard/ring spot — not one pile)
         if (this.storyWaiting(r.place.id)) {
-          const door = r.lodger ? L.inn.door : r.place.door;
-          d = { kind, at: { ...door }, oct: null, until: 0, arrived: false };
+          d = { kind, at: this.storyStandTile(r), oct: null, until: 0, arrived: false };
           break;
         }
-        const spots = r.lodger ? L.inn.yard.filter((t) => this.standable(t, r)) : [r.home];
-        const at = this.pick(spots) ?? r.home;
+        const spots = r.lodger ? this.innStands().filter((t) => this.standable(t, r)) : [r.home];
+        const at = this.pick(spots) ?? (r.lodger ? this.lodgerStand(r) : r.home);
         d = { kind, at: { ...at }, oct: null, until: 0, arrived: false };
         break;
       }
       case 'inside':
+        // lodgers still walk to the inn door to step "inside" (then hide); built places use their own door
         d = { kind, at: { ...(r.lodger ? L.inn.door : r.place.door) }, oct: null, until: 0, arrived: false };
         break;
       case 'sit': {
@@ -3649,6 +3714,8 @@ export class TownSim {
     const d = r.doing;
     r.waveIn -= dt;
     r.lookIn -= dt;
+    // waiting episode: stay on their personal stand (do not wander off and pile on the shared inn door)
+    if (this.storyWaiting(r.place.id)) this.keepAtStoryDoor(r);
     const close = dist < WAVE_NEAR && !this.talking;
     const free = !d || d.kind === 'home' || d.kind === 'stroll' || (d.kind === 'shop' && d.arrived);
     if (close && !r.sawPlayer && r.waveIn <= 0 && !r.seat && !r.engaged && free && this.time > 1.5) {

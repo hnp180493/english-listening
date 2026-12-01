@@ -275,10 +275,36 @@ describe('a resident with a waiting episode', () => {
     school.tile = { x: Math.floor(school.x), y: Math.floor(school.y) };
     sim.setState({ built: ['square', 'cafe', 'friend'], decorations: [], marker: { school: 'story' } });
     const door = school.lodger ? sim.world.life!.inn.door : school.place.door;
-    expect(Math.hypot(school.x - door.x - 0.5, school.y - door.y - 0.5)).toBeLessThan(0.2);
+    // lodgers stand in the inn yard/ring (personal spot), not necessarily the exact door tile
+    expect(Math.hypot(school.x - door.x - 0.5, school.y - door.y - 0.5)).toBeLessThan(school.lodger ? 3.2 : 0.2);
     run(sim, 20);
-    expect(Math.hypot(school.x - door.x - 0.5, school.y - door.y - 0.5)).toBeLessThan(1.5);
+    expect(Math.hypot(school.x - door.x - 0.5, school.y - door.y - 0.5)).toBeLessThan(school.lodger ? 3.5 : 1.5);
     expect(school.doing?.kind === 'home' || school.doing === null || school.path.length > 0).toBe(true);
+  });
+
+  it('several waiting lodgers do not stack on the same inn door', () => {
+    const sim = lifeSim(10 * 60 + 30, 5);
+    const ids = ['school', 'clinic', 'board', 'shop'] as const;
+    const marker = Object.fromEntries(ids.map((id) => [id, 'story' as const]));
+    for (const id of ids) {
+      const r = sim.residents.get(id)!;
+      r.x = sim.world.plaza.x;
+      r.y = sim.world.plaza.y;
+      r.tile = { x: Math.floor(r.x), y: Math.floor(r.y) };
+    }
+    sim.setState({ built: ['square'], decorations: [], marker });
+    run(sim, 25);
+    const door = sim.world.life!.inn.door;
+    const standing = ids.map((id) => sim.residents.get(id)!).filter((r) => !r.hidden);
+    expect(standing.length).toBe(ids.length);
+    for (const r of standing) {
+      expect(Math.hypot(r.x - door.x - 0.5, r.y - door.y - 0.5), r.id).toBeLessThan(3.5);
+    }
+    for (let i = 0; i < standing.length; i++) {
+      for (let j = i + 1; j < standing.length; j++) {
+        expect(Math.hypot(standing[i].x - standing[j].x, standing[i].y - standing[j].y), `${standing[i].id}/${standing[j].id}`).toBeGreaterThan(0.55);
+      }
+    }
   });
 });
 
