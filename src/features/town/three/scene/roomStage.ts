@@ -385,8 +385,9 @@ export class RoomStage {
   /**
    * One frame: who speaks plays the talk loop (a seated speaker stays seated), the listeners look at the speaker (the
    * host and the player at each other otherwise, their faces kept towards the camera: gazePoint), the extras live.
+   * `phone`: on a narrow stage the two face each other (not each speaker in turn — that jerked heads; owner 2026-12-01).
    */
-  update(dt: number, t: number, speaking: string | null, still: boolean, live = true): void {
+  update(dt: number, t: number, speaking: string | null, still: boolean, live = true, phone = false): void {
     const shot = this.room.shot;
     const walking = this.stepVisit(dt, still);
     for (const p of this.people.values()) {
@@ -415,12 +416,16 @@ export class RoomStage {
     };
     // (nobody looks at a neighbour who is not in the room; one walking in looks where they go)
     const heard = speaker && !(speaker.id === this.visitor && this.visit?.state === 'out') ? speaker : null;
-    // the two who talk face each other; only glance at a third voice (owner 2026-12-01: looking at each
-    // speaker in turn jerked their heads every line on a phone)
     if (host && guest) {
-      const third = heard && heard !== host && heard !== guest ? heard : null;
-      lookAtHead(host, third ?? guest);
-      lookAtHead(guest, third ?? host);
+      if (phone) {
+        // phone: face each other; only glance at a third voice
+        const third = heard && heard !== host && heard !== guest ? heard : null;
+        lookAtHead(host, third ?? guest);
+        lookAtHead(guest, third ?? host);
+      } else {
+        lookAtHead(host, heard && heard !== host ? heard : guest);
+        lookAtHead(guest, heard && heard !== guest ? heard : host);
+      }
     }
     if (visitor && host && !walking) lookAtHead(visitor, heard && heard !== visitor ? heard : host);
     else if (visitor) visitor.ch.lookAt(null);

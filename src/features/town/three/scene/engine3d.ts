@@ -2446,7 +2446,7 @@ export class TownEngine3D {
     const camDt = this.camMode === 'follow' && this.camW >= this.followW ? dt : cameraDt(dt, this.frameDt);
     if (this.room) {
       // the room's shot, eased when a panel opens or the stage changes size; held at the dark of a dip
-      this.room.update(dt, this.t, this.speaking, this.still);
+      this.room.update(dt, this.t, this.speaking, this.still, true, this.viewW <= 720);
       this.room.aim(this.viewW, this.viewH, this.inset, this.safe, camDt, this.still || this.first || this.fade.hold > 0 || this.fade.k >= 1);
     } else if ((this.camHold > 0 || this.t < this.camHoldUntil) && !this.first) this.camHold = Math.max(0, this.camHold - 1);
     else this.aim(camDt, this.still || this.first);
