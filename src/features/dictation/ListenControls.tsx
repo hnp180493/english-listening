@@ -6,23 +6,11 @@ import type { Player } from './usePlayer';
 import { useShortcutAria } from '../../components/useShortcuts';
 import { tl } from '../../i18n';
 
-/**
- * Label whose box stays as wide as `slot` (the longest wording of that button). "Nghe" ↔ "Nghe lại" ↔ "Dừng"
- * and "Từng cụm" ↔ "Dừng" used to resize the whole listen row every press.
- */
-function StableLabel({ slot, children, className }: { slot: string; children: string; className?: string }) {
-  return (
-    <span className={'dict-play-text' + (className ? ` ${className}` : '')}>
-      <span className="dict-play-text-slot" aria-hidden="true">
-        {slot}
-      </span>
-      <span>{children}</span>
-    </span>
-  );
-}
+const ICON = 17;
 
 /**
  * The three listen buttons (normal / slow / chunks) + the chunk progress dots, in an inset panel.
+ * Button widths are fixed in CSS (dictation.css): swapping "Nghe lại" ↔ "Dừng" must not resize the row.
  * `emphasis`: the "Nghe" button is the view's primary action (nothing heard or typed yet); otherwise it is a soft button.
  */
 export default function ListenControls({ player, emphasis = false }: { player: Player; emphasis?: boolean }) {
@@ -30,11 +18,11 @@ export default function ListenControls({ player, emphasis = false }: { player: P
   const keyReplay = useShortcutAria('replay');
   const keySlow = useShortcutAria('slow');
   const keyChunks = useShortcutAria('chunks');
-  // AI voice: a spinner while the clip is generated (a click still stops).
+  // AI voice: a spinner while the clip is generated (a click still stops). Same box as Play so the button width holds.
   const stopIcon = pending ? (
-    <Icon icon={LoaderCircle} size={14} className="icon-spin" />
+    <Icon icon={LoaderCircle} size={ICON} className="icon-spin" />
   ) : (
-    <Icon icon={Square} size={14} fill="currentColor" strokeWidth={1.5} />
+    <Icon icon={Square} size={ICON} fill="currentColor" strokeWidth={1.5} />
   );
   const chunksOn = playing === 'chunks' && chunkCount > 0;
   return (
@@ -51,8 +39,8 @@ export default function ListenControls({ player, emphasis = false }: { player: P
           aria-keyshortcuts={keyReplay}
           title={CONNECTED_TITLE}
         >
-          {playing === 'normal' ? stopIcon : <Icon icon={Play} size={17} fill="currentColor" strokeWidth={1.5} />}
-          <StableLabel slot="Nghe lại">{playing === 'normal' ? (pending ? PENDING_LABEL : 'Dừng') : plays > 0 ? 'Nghe lại' : 'Nghe'}</StableLabel>
+          {playing === 'normal' ? stopIcon : <Icon icon={Play} size={ICON} fill="currentColor" strokeWidth={1.5} />}
+          <span className="dict-play-label-main">{playing === 'normal' ? (pending ? PENDING_LABEL : 'Dừng') : plays > 0 ? 'Nghe lại' : 'Nghe'}</span>
         </button>
         <button
           type="button"
@@ -65,10 +53,8 @@ export default function ListenControls({ player, emphasis = false }: { player: P
           aria-label={pending && playing === 'slow' ? PENDING_ARIA : undefined}
           title={CONNECTED_SLOW_TITLE}
         >
-          {playing === 'slow' ? stopIcon : <Icon icon={Turtle} size={17} />}
-          <StableLabel slot="Đang tạo…" className="dict-play-label">
-            {playing === 'slow' ? (pending ? PENDING_LABEL : 'Dừng') : 'Chậm'}
-          </StableLabel>
+          {playing === 'slow' ? stopIcon : <Icon icon={Turtle} size={ICON} />}
+          <span className="dict-play-label">{playing === 'slow' ? (pending ? PENDING_LABEL : 'Dừng') : 'Chậm'}</span>
         </button>
         <button
           type="button"
@@ -81,10 +67,8 @@ export default function ListenControls({ player, emphasis = false }: { player: P
           aria-label={pending && playing === 'chunks' ? PENDING_ARIA : undefined}
           title="Đọc từng cụm âm, có ngắt nghỉ (giọng trình duyệt)"
         >
-          {playing === 'chunks' ? stopIcon : <Icon icon={AudioLines} size={17} />}
-          <StableLabel slot="Từng cụm" className="dict-play-label">
-            {playing === 'chunks' ? (pending ? PENDING_LABEL : 'Dừng') : 'Từng cụm'}
-          </StableLabel>
+          {playing === 'chunks' ? stopIcon : <Icon icon={AudioLines} size={ICON} />}
+          <span className="dict-play-label">{playing === 'chunks' ? (pending ? PENDING_LABEL : 'Dừng') : 'Từng cụm'}</span>
         </button>
       </div>
       {/* Always keep the row's height: showing "Cụm 1/3" only while playing used to shove the answer box down. */}

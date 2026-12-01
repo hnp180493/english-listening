@@ -134,25 +134,28 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+/*
+ * Fixed widths (English "Listen again" / "Chunk by chunk" are the long end). Labels swap Nghe↔Dừng without
+ * resizing the buttons — the previous content-sized / grid-slot tricks still jumped on the live site.
+ */
+.dict-play,
+.dict-play-alt {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 .dict-play {
-  min-width: 0;
+  width: 12rem;
 }
-/* Keep "Nghe" / "Dừng" / "Từng cụm" the same width as the longest label (slot), so the row does not jump. */
-.dict-play-text {
-  display: inline-grid;
-  justify-items: center;
-  align-items: center;
+.dict-play-alt {
+  width: 12.75rem;
 }
-.dict-play-text > span {
-  grid-area: 1 / 1;
-}
-.dict-play-text-slot {
-  visibility: hidden;
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
+.dict-listen .icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
 }
 .dict-play-alt[aria-pressed='true'] {
   background: var(--accent-soft);
@@ -952,6 +955,7 @@
   }
   .dict-play {
     flex: 1 1 auto;
+    width: auto;
     min-width: 0;
   }
   .dict-play-alt {
