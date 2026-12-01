@@ -265,6 +265,23 @@ describe('the suggested resident when the town opens', () => {
   });
 });
 
+describe('a resident with a waiting episode', () => {
+  it('is kept by their door and does not wander off into a street chat', () => {
+    const sim = lifeSim(10 * 60 + 30, 3);
+    const school = sim.residents.get('school')!;
+    // put them far on a stroll, then mark an episode waiting
+    school.x = sim.world.plaza.x;
+    school.y = sim.world.plaza.y;
+    school.tile = { x: Math.floor(school.x), y: Math.floor(school.y) };
+    sim.setState({ built: ['square', 'cafe', 'friend'], decorations: [], marker: { school: 'story' } });
+    const door = school.lodger ? sim.world.life!.inn.door : school.place.door;
+    expect(Math.hypot(school.x - door.x - 0.5, school.y - door.y - 0.5)).toBeLessThan(0.2);
+    run(sim, 20);
+    expect(Math.hypot(school.x - door.x - 0.5, school.y - door.y - 0.5)).toBeLessThan(1.5);
+    expect(school.doing?.kind === 'home' || school.doing === null || school.path.length > 0).toBe(true);
+  });
+});
+
 describe('a conversation that begins from afar (a link straight to it)', () => {
   it('brings the resident beside the player', () => {
     for (const seed of [1, 2, 3]) {

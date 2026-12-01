@@ -408,6 +408,8 @@ const TOO_CLOSE = 0.8;
 /** While the town has just opened (sim seconds), a new suggested resident further than HINT_HOME_FAR tiles is put by their door. */
 const HINT_HOME_UNTIL = 1;
 const HINT_HOME_FAR = 7;
+/** Further than this from their door, a resident with a waiting episode is sent home (under STREET_FAR so meeting them is not a street chat). */
+const STREET_STORY_FAR = 3;
 /** A resident walking to a staged talk (gather) goes at least this fast (tiles/s): a brisk walk, not a jog. */
 export const HURRY_SPEED = 1.25;
 /** Two people talking stand this far apart (tiles): close enough to talk, apart on the screen. */
@@ -1682,6 +1684,8 @@ export class TownSim {
   private decorations = new Set<string>();
   /** The resident the main button suggests: never goes inside (the player is sent to them). */
   private hinted: PlaceId | null = null;
+  /** Per place: what floats over their head (story / relisten → they wait at the talk's door, not out on an errand). */
+  private markers: Readonly<Record<string, Marker>> = {};
   /** Residents placed at their first activity at once (the town is already alive when the page opens). */
   private seeded = false;
   /** Residents hurrying to a staged talk (gather), with the pace they had before. */
@@ -1726,6 +1730,35 @@ export class TownSim {
       this.endDoing(r);
       this.begin(r, 'home', true);
     }
+    // a waiting episode: keep them at the door where it is told (owner 2026-12-01: not street talk out on a path)
+    if (r && this.storyWaiting(r.place.id)) this.keepAtStoryDoor(r);
+  }
+
+  /** An episode or re-listen waits: they must be found where that talk happens, not halfway across town. */
+  private storyWaiting(id: string): boolean {
+    const m = this.markers[id];
+    return m === 'story' || m === 'relisten';
+  }
+
+  /** Send / keep a resident at their door for a waiting episode (at once when far; no re-start while already going). */
+  private keepAtStoryDoor(r: Resident): void {
+    if (r.engaged) return;
+    // out from behind a window first (a quest to meet them must find them)
+    if (r.hidden || r.doing?.kind === 'inside') this.endDoing(r);
+    const door = r.lodger ? this.world.life?.inn.door ?? r.place.door : r.place.door;
+    const at = { x: door.x + 0.5, y: door.y + 0.5 };
+    const far = Math.hypot(r.x - at.x, r.y - at.y) > STREET_STORY_FAR;
+    if (!far) {
+      if (r.doing && r.doing.kind !== 'home') {
+        this.endDoing(r);
+        this.begin(r, 'home', true);
+      }
+      return;
+    }
+    // already on the way home: leave them
+    if (r.doing?.kind === 'home') return;
+    this.endDoing(r);
+    this.begin(r, 'home', true);
   }
 
   /**
@@ -1733,10 +1766,17 @@ export class TownSim {
    * comes when bought. What is built and bought blocks the way from now on (walkWorld); whoever stood where it went up
    * steps out to the nearest free spot (`makeRoom`).
    */
-  setState(state: Pick<StageState, 'built' | 'decorations' | 'sites' | 'extraDecor'>): void {
+  setState(state: Pick<StageState, 'built' | 'decorations' | 'sites' | 'extraDecor'> & { marker?: StageState['marker'] }): void {
     this.built = new Set(state.built);
     this.sites = state.sites ? new Set(state.sites) : null;
     this.decorations = new Set(state.decorations);
+    if (state.marker) {
+      this.markers = state.marker;
+      // anybody whose episode just came due: to their door (no street chat out on an errand)
+      for (const r of this.residents.values()) {
+        if (this.storyWaiting(r.place.id)) this.keepAtStoryDoor(r);
+      }
+    }
     const walk: WalkState = { built: state.built, sites: state.sites, decorations: state.decorations, extraDecor: state.extraDecor };
     const was = this.world;
     // (no blocks over the woods any more: a tree stops a body at its trunk only, and a body passes between any two,
@@ -3246,6 +3286,10 @@ export class TownSim {
   private notNow(r: Resident): Set<Activity> {
     const not = new Set<Activity>();
     if (this.hinted === r.place.id) not.add('inside');
+    // a waiting episode: stay by the door (owner 2026-12-01: quest to meet them must not become a street chat)
+    if (this.storyWaiting(r.place.id)) {
+      for (const a of ['inside', 'sit', 'chat', 'tend', 'fish', 'read', 'shop', 'jog', 'stroll'] as const) not.add(a);
+    }
     if (dayPart(this.clock()) !== 'morning') not.add('jog');
     return not;
   }
@@ -3263,6 +3307,12 @@ export class TownSim {
     let mate: { q: Resident; d: Doing } | null = null;
     switch (kind) {
       case 'home': {
+        // waiting episode: by the door where the talk is staged (inn door for a lodger), not a random yard tile
+        if (this.storyWaiting(r.place.id)) {
+          const door = r.lodger ? L.inn.door : r.place.door;
+          d = { kind, at: { ...door }, oct: null, until: 0, arrived: false };
+          break;
+        }
         const spots = r.lodger ? L.inn.yard.filter((t) => this.standable(t, r)) : [r.home];
         const at = this.pick(spots) ?? r.home;
         d = { kind, at: { ...at }, oct: null, until: 0, arrived: false };
