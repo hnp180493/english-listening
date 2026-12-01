@@ -173,7 +173,8 @@ Not checked:
   sign-in, token exchange, refresh, or row written yet.
 - The portable flow end to end (`npm run portable` was not run with the values; the paste-code step only seen from
   the web side), `navigator.locks` refresh across two real tabs, iOS Safari.
-- Real latency: the 1.5 s startup budget with a slow network.
+- Real latency on a slow network (the first paint still waits at most 1.5 s; since 2026-12-01 a late first
+  pull keeps applying and reloads instead of leaving the remote-newer banner).
 
 ## 8. The folder sync is gone (2026-11-22)
 

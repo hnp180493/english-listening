@@ -5,7 +5,7 @@
 
 import { useSyncExternalStore } from 'react';
 import type { StorageLike } from '../backup';
-import { deviceLabelFrom, startupWindow, SYNC_APPLIED_KEY } from '../syncShared';
+import { deviceLabelFrom, SYNC_APPLIED_KEY } from '../syncShared';
 import { isDeviceLocalKey, onAppWrite } from '../storage';
 import { withSyncLock } from '../syncLock';
 import {
@@ -446,8 +446,12 @@ function replaceUrl(url: string): void {
 let initialized = false;
 
 /**
- * Called once from main.tsx before the first render. Handles the return from Google, then, when signed in, brings
- * this browser's data in step with the account within `budgetMs` (later results only show the banner).
+ * Called once from main.tsx before the first render. Handles the return from Google, then, when signed in, starts
+ * bringing this browser's data in step with the account. The first paint waits at most `budgetMs`; the cycle itself
+ * may still apply after that (React has not painted yet while we hold the boot flag, and a late apply reloads).
+ *
+ * Why not shut `canApply` after the budget: a slow pull used to return `remote-newer` every cold load and the purple
+ * banner nagged forever even though Supabase was already on. Mid-session flushes still use `canApply: false`.
  */
 export async function initCloudSync(budgetMs = 1500): Promise<void> {
   if (initialized) return;
@@ -489,11 +493,22 @@ export async function initCloudSync(budgetMs = 1500): Promise<void> {
   }
 
   if (!session) return;
-  const gate = startupWindow(budgetMs);
   const e = epoch;
-  const work = run(gate.canApply).then((r) => settle(r, e));
-  await Promise.race([work.catch(() => undefined), gate.expired]);
-  gate.close();
+  // Still before React: always allow apply. Closing a startup window after 1.5 s used to turn a slow first pull into
+  // the "Có dữ liệu mới… Tải lại" banner on every visit.
+  let leftBoot = false;
+  const work = run(() => true).then((r) => {
+    const changed = settle(r, e);
+    if (changed && leftBoot) reload();
+    return changed;
+  });
+  await Promise.race([
+    work.catch(() => undefined),
+    new Promise<void>((resolve) => {
+      window.setTimeout(resolve, budgetMs);
+    }),
+  ]);
+  leftBoot = true;
 }
 
 async function finishSignIn(cfg: CloudConfig, code: string, verifier: string): Promise<{ ok: boolean; message?: string }> {
