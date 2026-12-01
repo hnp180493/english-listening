@@ -1,11 +1,34 @@
 // The shared practice keys on a dictation exercise ("Cả câu", "Điền từ", Ôn tập's dictation cards): they work while
 // the cursor is in the answer box (core/shortcuts.ts). "Rõ từng từ" only after the check (before, it would give the
 // sentence away); "Bỏ qua" before the check, "câu tiếp" after it (with the same guard as Enter).
+//
+// Enter after the check is a window capture listener (not only the answer box): a click on a coloured annotation or
+// "Nghe" moved focus off the input, and Enter then did nothing — the owner hit that on Ôn tập (2026-12-01).
 
-import type { RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { useShortcuts } from '../../components/useShortcuts';
 import { NEXT_GUARD_MS } from './constants';
 import type { Player } from './usePlayer';
+
+/** True when Enter should not mean "câu tiếp" (dialog, composing, a real type-in field that is not read-only). */
+export function enterBlocked(e: Pick<KeyboardEvent, 'repeat' | 'isComposing' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'target'>): boolean {
+  if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return true;
+  const t = e.target;
+  if (!(t instanceof Element)) return false;
+  if (t.closest('[data-popover], [role="dialog"], [role="alertdialog"], [role="menu"], [data-no-shortcuts], .app-settings, .dict-mgr')) {
+    return true;
+  }
+  if (t instanceof HTMLTextAreaElement) return true;
+  if (t instanceof HTMLInputElement) {
+    // the checked answer box is read-only: Enter still means "câu tiếp"
+    if (t.readOnly || t.disabled) return false;
+    const type = (t.type || 'text').toLowerCase();
+    if (type === 'button' || type === 'submit' || type === 'checkbox' || type === 'radio' || type === 'file') return false;
+    return true;
+  }
+  if (t instanceof HTMLElement && t.isContentEditable) return true;
+  return !!document.querySelector('[aria-modal="true"]');
+}
 
 export function useDictationKeys(o: {
   player: Player;
@@ -34,4 +57,25 @@ export function useDictationKeys(o: {
     },
     { root: o.rootRef },
   );
+
+  // After the check: Enter anywhere (capture) → câu tiếp. The answer box alone used to own Enter; a click on a
+  // coloured block stole focus and Enter stopped working.
+  const nextRef = useRef(o.onNext);
+  const atRef = useRef(o.checkedAtRef);
+  useEffect(() => {
+    nextRef.current = o.onNext;
+    atRef.current = o.checkedAtRef;
+  });
+  useEffect(() => {
+    if (!checked) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || enterBlocked(e)) return;
+      if (Date.now() - (atRef.current.current ?? 0) < NEXT_GUARD_MS) return;
+      e.preventDefault();
+      e.stopPropagation();
+      nextRef.current();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [checked]);
 }

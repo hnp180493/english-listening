@@ -10,7 +10,6 @@ import { listensLabelVi, rightOnFirstListen, type ListenKind, type ListenTally }
 import { normalizeText, splitWords } from '../../core/dictation/normalize';
 import type { SpeakVoice } from '../../core/tts';
 import type { Phenomenon, Sentence } from '../../core/types';
-import { NEXT_GUARD_MS } from './constants';
 import { chunksOf, dictationAudio, safeDecode, targetTokens } from './decodeCache';
 import DiffView from './DiffView';
 import FollowUps from './FollowUps';
@@ -152,14 +151,13 @@ export default function Exercise({
     });
   };
 
+  // Enter after the check is handled by useDictationKeys (window capture): focus may have left this box.
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+    if (outcome) return;
     e.preventDefault();
-    if (e.repeat) return; // a held Enter must not check AND skip in one go
-    if (outcome) {
-      if (Date.now() - checkedAtRef.current < NEXT_GUARD_MS) return;
-      onNext();
-    } else check();
+    if (e.repeat) return; // a held Enter must not check AND advance in one go
+    check();
   };
 
   const showHint = () => {

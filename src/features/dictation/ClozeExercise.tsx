@@ -6,7 +6,6 @@ import { buildCloze, clozeBlanks, gradeCloze, isBlankCorrect, type ClozeOutcome 
 import { makeHint } from '../../core/dictation/hint';
 import { normalizeText, splitWords } from '../../core/dictation/normalize';
 import type { Annotation, Phenomenon, Sentence } from '../../core/types';
-import { NEXT_GUARD_MS } from './constants';
 import { chunksOf, dictationAudio, safeDecode, targetTokens } from './decodeCache';
 import type { CheckedInfo } from './Exercise';
 import FollowUps from './FollowUps';
@@ -85,15 +84,12 @@ export default function ClozeExercise({
     onChecked({ score: g.score, seen: g.seen, missed: g.missed, hinted: hintShown });
   };
 
+  // Enter after the check is handled by useDictationKeys (window capture): focus may have left the blanks.
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>, k: number) => {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+    if (outcome) return;
     e.preventDefault();
     if (e.repeat) return;
-    if (outcome) {
-      if (Date.now() - checkedAtRef.current < NEXT_GUARD_MS) return;
-      onNext();
-      return;
-    }
     // Enter moves to the next empty blank; on the last one (or Ctrl+Enter) it checks
     if (!e.ctrlKey && !e.metaKey) {
       for (let j = k + 1; j < blanks.length; j++) {
