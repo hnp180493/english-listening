@@ -73,7 +73,7 @@ export default function ListenControls({ player, emphasis = false }: { player: P
       </div>
       {/* Always keep the row's height: showing "Cụm 1/3" only while playing used to shove the answer box down. */}
       <div className={'dict-chunks' + (chunksOn ? '' : ' is-idle')} aria-live={chunksOn ? 'polite' : undefined} aria-hidden={!chunksOn}>
-        {chunkCount > 0 ? (
+        {chunkCount > 0 && (
           <>
             <span className="dict-chunks-k">
               Cụm {Math.max(1, chunkPos + 1)}/{chunkCount}
@@ -84,8 +84,6 @@ export default function ListenControls({ player, emphasis = false }: { player: P
               ))}
             </span>
           </>
-        ) : (
-          <span className="dict-chunks-k">Cụm 0/0</span>
         )}
       </div>
       {!canSpeak && (
