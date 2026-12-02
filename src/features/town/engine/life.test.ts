@@ -3,7 +3,9 @@ import { walkable } from '../../../core/town/map';
 import { TOWN_WORLD, WORLD_ACTIVITIES, WORLD_PLACES, type PlaceId } from '../../../data/townWorld';
 import { ACTIVITIES, hasSpot, SPOT_ACTIVITIES } from '../activities/types';
 import { setShiftForTests, sleepFor, sleepShift } from '../../../core/town/gameClock';
-import { townDay } from '../../../core/town/progress';
+import { emptyTownProgress, townDay } from '../../../core/town/progress';
+import { townOverview } from '../../../core/town/overview';
+import { stageStateOf } from '../shellModel';
 import { gameMinutes } from '../../../core/town/sky';
 import { weekdayOf } from '../../../core/town/world';
 import { activitySeconds, dayPart, DAY_WEIGHTS, folkCount, kidsOut, lifeMinutes, pickActivity, type Activity } from './life';
@@ -304,6 +306,32 @@ describe('a resident with a waiting episode', () => {
       for (let j = i + 1; j < standing.length; j++) {
         expect(Math.hypot(standing[i].x - standing[j].x, standing[i].y - standing[j].y), `${standing[i].id}/${standing[j].id}`).toBeGreaterThan(0.55);
       }
+    }
+  });
+
+  it('every waiting episode stands where that talk happens, and stays there', () => {
+    const stage = stageStateOf(townOverview(emptyTownProgress(), Date.now(), 'd'), 'day');
+    const sim = lifeSim(10 * 60 + 30, 4, [...stage.built] as PlaceId[]);
+    const inn = sim.world.life!.inn.door;
+    for (const r of sim.residents.values()) {
+      r.x = inn.x + 0.5;
+      r.y = inn.y + 0.5;
+      r.tile = { ...inn };
+      r.path = [];
+    }
+    sim.setState(stage);
+    const meet = stage.meet ?? {};
+    expect(Object.keys(meet).length).toBeGreaterThan(8);
+    for (const [id, t] of Object.entries(meet)) {
+      const r = sim.residents.get(id as PlaceId);
+      expect(r, id).toBeTruthy();
+      expect(Math.hypot(r!.x - t.x - 0.5, r!.y - t.y - 0.5), id).toBeLessThan(0.25);
+    }
+    run(sim, 20);
+    for (const [id, t] of Object.entries(meet)) {
+      const r = sim.residents.get(id as PlaceId)!;
+      if (r.hidden) continue;
+      expect(Math.hypot(r.x - t.x - 0.5, r.y - t.y - 0.5), id).toBeLessThan(1.6);
     }
   });
 });

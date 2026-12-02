@@ -115,6 +115,43 @@ export function doorwayOf(world: TownWorld, room: string): Doorway | null {
   return { door: { ...p.door }, out: outward(p.face), beside: centre(p.spot) };
 }
 
+/**
+ * The tile a resident should already be standing on for this talk, so clicking them does not send them across town.
+ * Outside: the spot the stage walks them to. Inside: beside the door they go in from.
+ */
+export function residentStand(world: TownWorld, setting: StorySetting, residentId: string): Tile | null {
+  if (setting.kind === 'inside') {
+    const d = doorwayOf(world, setting.room);
+    if (!d) return null;
+    return { x: Math.floor(d.beside.x), y: Math.floor(d.beside.y) };
+  }
+  const sp = outsideSpots(world, setting.at, residentId);
+  if (!sp) return null;
+  return { x: Math.floor(sp.resident.x), y: Math.floor(sp.resident.y) };
+}
+
+/** Several talks share one tile (lodgers on the plaza): the first keeps it, the rest stand on a free neighbour. */
+const STAND_SPREAD: readonly [number, number][] = [
+  [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1],
+  [2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [-2, 1], [2, -1], [-2, -1],
+];
+
+export function assignStands(world: TownWorld, wanted: readonly { id: string; at: Tile }[]): Record<string, Tile> {
+  const used = new Set<string>();
+  const out: Record<string, Tile> = {};
+  for (const { id, at } of wanted) {
+    for (const [dx, dy] of STAND_SPREAD) {
+      const t = { x: at.x + dx, y: at.y + dy };
+      const k = `${t.x},${t.y}`;
+      if (used.has(k) || !walkable(t, world)) continue;
+      used.add(k);
+      out[id] = t;
+      break;
+    }
+  }
+  return out;
+}
+
 /** Where the player stands when the talk begins: in front of the room's door, or their spot outside. Null = unknown. */
 export function playerStand(world: TownWorld, setting: TalkSetting, residentId: string): Pt | null {
   if (setting.kind === 'here') return null;

@@ -63,6 +63,11 @@ export interface StageState {
   lit: Readonly<Record<string, number>>;
   /** Per place: what floats over its resident's head. */
   marker: Readonly<Record<string, Marker>>;
+  /**
+   * Where a resident with a waiting episode already stands: the talk's own spot (the plaza when that episode is
+   * told there). Left out = stand by their door, or in the inn yard for a lodger.
+   */
+  meet?: Readonly<Record<string, Tile>>;
   theme: TownTheme;
   /** What the player wears and who follows them. Left out = nothing worn, nobody following. */
   look?: PlayerLook;
@@ -408,8 +413,6 @@ const TOO_CLOSE = 0.8;
 /** While the town has just opened (sim seconds), a new suggested resident further than HINT_HOME_FAR tiles is put by their door. */
 const HINT_HOME_UNTIL = 1;
 const HINT_HOME_FAR = 7;
-/** Further than this from their door, a resident with a waiting episode is sent home (under STREET_FAR so meeting them is not a street chat). */
-const STREET_STORY_FAR = 3;
 /** A resident walking to a staged talk (gather) goes at least this fast (tiles/s): a brisk walk, not a jog. */
 export const HURRY_SPEED = 1.25;
 /** Two people talking stand this far apart (tiles): close enough to talk, apart on the screen. */
@@ -1684,8 +1687,10 @@ export class TownSim {
   private decorations = new Set<string>();
   /** The resident the main button suggests: never goes inside (the player is sent to them). */
   private hinted: PlaceId | null = null;
-  /** Per place: what floats over their head (story / relisten → they wait at the talk's door, not out on an errand). */
+  /** Per place: what floats over their head (story / relisten → they wait at the talk's spot, not out on an errand). */
   private markers: Readonly<Record<string, Marker>> = {};
+  /** Tile a waiting episode's resident already stands on (the talk), when the page knows it. */
+  private meet: Readonly<Record<string, Tile>> = {};
   /** Residents placed at their first activity at once (the town is already alive when the page opens). */
   private seeded = false;
   /** Residents hurrying to a staged talk (gather), with the pace they had before. */
@@ -1740,24 +1745,17 @@ export class TownSim {
     return m === 'story' || m === 'relisten';
   }
 
-  /** Send / keep a resident at their door for a waiting episode (at once when far; no re-start while already going). */
+  /** Keep a waiting resident on the talk's tile. Already there: stay. Anywhere else: put there at once (no walk). */
   private keepAtStoryDoor(r: Resident): void {
     if (r.engaged) return;
-    // out from behind a window first (a quest to meet them must find them)
     if (r.hidden || r.doing?.kind === 'inside') this.endDoing(r);
-    // personal stand (lodgers spread in the inn yard — never every waiting soul on the one shared door)
     const stand = this.storyStandTile(r);
     const at = { x: stand.x + 0.5, y: stand.y + 0.5 };
-    const far = Math.hypot(r.x - at.x, r.y - at.y) > STREET_STORY_FAR;
-    if (!far) {
+    const there = sameTile(r.tile, stand) && Math.hypot(r.x - at.x, r.y - at.y) < 0.2 && (!r.doing || r.doing.kind === 'home');
+    if (there) {
       if (r.doing?.kind === 'home' && r.doing.at && !sameTile(r.doing.at, stand)) r.doing.at = { ...stand };
-      if (r.doing && r.doing.kind !== 'home') {
-        this.endDoing(r);
-        this.begin(r, 'home', true);
-      }
       return;
     }
-    // far from their stand: put them there at once (a long walk from across town left them piled mid-path before)
     this.endDoing(r);
     this.begin(r, 'home', true);
   }
@@ -1767,8 +1765,18 @@ export class TownSim {
    * the same tile (owner 2026-12-01: "đứng một đống… chồng chéo overlap").
    */
   private storyStandTile(r: Resident): Tile {
+    const pinned = this.meet[r.place.id];
+    if (pinned && walkable(pinned, this.world)) return { ...pinned };
     if (!r.lodger) return { ...r.place.door };
     return this.lodgerStand(r);
+  }
+
+  /** A lodger whose waiting talk is not at the inn (they stand at that talk, so the tag does not say "nhà trọ"). */
+  waitsAwayFromInn(id: string): boolean {
+    const t = this.meet[id];
+    const door = this.world.life?.inn.door;
+    if (!t || !door) return false;
+    return Math.hypot(t.x - door.x, t.y - door.y) > 6;
   }
 
   /**
@@ -1776,11 +1784,12 @@ export class TownSim {
    * comes when bought. What is built and bought blocks the way from now on (walkWorld); whoever stood where it went up
    * steps out to the nearest free spot (`makeRoom`).
    */
-  setState(state: Pick<StageState, 'built' | 'decorations' | 'sites' | 'extraDecor'> & { marker?: StageState['marker'] }): void {
+  setState(state: Pick<StageState, 'built' | 'decorations' | 'sites' | 'extraDecor' | 'meet'> & { marker?: StageState['marker'] }): void {
     this.built = new Set(state.built);
     this.sites = state.sites ? new Set(state.sites) : null;
     this.decorations = new Set(state.decorations);
     if (state.marker) this.markers = state.marker;
+    if (state.meet) this.meet = state.meet;
     const walk: WalkState = { built: state.built, sites: state.sites, decorations: state.decorations, extraDecor: state.extraDecor };
     const was = this.world;
     // (no blocks over the woods any more: a tree stops a body at its trunk only, and a body passes between any two,
@@ -1839,7 +1848,7 @@ export class TownSim {
       this.seedLife();
       this.seeded = true;
     }
-    // after lodger / home are up to date: anybody whose episode is due stands by their door (spread in the inn yard)
+    // after lodger / home are up to date: anybody whose episode is due already stands where that talk happens
     for (const r of this.residents.values()) {
       if (this.storyWaiting(r.place.id)) this.keepAtStoryDoor(r);
     }
@@ -2204,6 +2213,16 @@ export class TownSim {
 
   /** The resident walks to an exact point at a brisk pace (a stage's walk to a talk); false when there is no way. */
   private walkResident(r: Resident, at: Pt2): boolean {
+    // already at the talk (they were stood there while it waited): no run across the square
+    if (Math.hypot(r.x - at.x, r.y - at.y) < 0.6) {
+      r.x = at.x;
+      r.y = at.y;
+      r.tile = tileOf(at);
+      r.path = [];
+      if (!this.hurried.has(r.place.id)) this.hurried.set(r.place.id, r.speed);
+      r.speed = Math.max(r.speed, HURRY_SPEED);
+      return true;
+    }
     const t = tileOf(at);
     const end = { x: at.x - 0.5, y: at.y - 0.5 };
     let path: Tile[];

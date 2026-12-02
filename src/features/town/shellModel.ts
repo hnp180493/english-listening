@@ -2,7 +2,9 @@
 // talk to next, what to say after an answer, what a finished conversation came to, the words of every action.
 
 import { HOME_EPISODE_FROM } from '../../core/town/episodes';
-import { storiesOfPlace } from '../../data/townStories';
+import { episodeSetting, storiesOfPlace, storyEpisode } from '../../data/townStories';
+import { TOWN_WORLD } from '../../data/townWorld';
+import { assignStands, residentStand } from './engine/staging';
 import type { TaskPayout, TownTaskView } from '../../core/town/daily';
 import type { DecorationView, PlaceView, TownOverview } from '../../core/town/overview';
 import type { TownAnswerResult } from '../../core/town/store';
@@ -56,7 +58,20 @@ export function stageStateOf(o: Pick<TownOverview, 'places' | 'decorations'>, th
     built.push(p.place.id);
     lit[p.place.id] = p.lit;
   }
-  return { built, sites: lotsOnOffer(o.places), decorations: o.decorations.filter((d) => d.bought).map((d) => d.decoration.id), lit, marker, theme };
+  return { built, sites: lotsOnOffer(o.places), decorations: o.decorations.filter((d) => d.bought).map((d) => d.decoration.id), lit, marker, meet: meetTiles(o.places), theme };
+}
+
+/** Tiles where a waiting episode's resident already stands: the talk's spot, not the inn when the talk is elsewhere. */
+function meetTiles(places: readonly PlaceView[]): Record<string, { x: number; y: number }> {
+  const built = (id: string) => places.some((p) => p.place.id === id && p.built);
+  const wanted: { id: string; at: { x: number; y: number } }[] = [];
+  for (const p of places) {
+    const ep = p.episode ? storyEpisode(p.episode.id) : undefined;
+    if (!ep) continue;
+    const at = residentStand(TOWN_WORLD, episodeSetting(ep, built), p.place.id);
+    if (at) wanted.push({ id: p.place.id, at });
+  }
+  return assignStands(TOWN_WORLD, wanted);
 }
 
 /** The price written over the lots on offer (lotsOnOffer): the others show nothing. */

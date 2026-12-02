@@ -3615,7 +3615,8 @@ export class TownEngine3D {
           // (nobody's name over empty ground while their avatar is on its way: QA 2026-11-28, BUG-14)
           if (!this.drawnNow(id)) continue;
           const at = this.headAt(r.id, r);
-          add(at.x, at.y, r.lodger && !heard ? tl`${r.place.resident} · ở nhà trọ` : r.place.resident, { marker: heard ? undefined : this.state.marker[r.place.id], hover: hot }, feetAt(r));
+          const atInn = r.lodger && !heard && !this.sim.waitsAwayFromInn(id);
+          add(at.x, at.y, atInn ? tl`${r.place.resident} · ở nhà trọ` : r.place.resident, { marker: heard ? undefined : this.state.marker[r.place.id], hover: hot }, feetAt(r));
         }
       }
       const actHot = hover?.kind === 'activity' ? hover.id : this.near?.kind === 'activity' ? this.near.id : null;

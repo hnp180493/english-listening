@@ -10,6 +10,7 @@ import type { ShiftDef } from '../../core/town/shiftTypes';
 import { tl, tr } from '../../i18n';
 import type { PlaceId } from '../../data/townWorld';
 import type { TravelTarget } from './engine/stage';
+import { homeSetting, settingWord } from './streetModel';
 
 export interface Quest {
   /** Stable while it is the same thing to do (the followed one is kept by it). */
@@ -71,7 +72,8 @@ export function townQuests(
     const e = p.episode;
     if (!e) continue;
     const who = p.place.resident;
-    const where = p.built ? p.place.name : tr('nhà trọ');
+    // where that episode is told (a lodger's talk is often the plaza, not the inn)
+    const where = p.episode?.id ? settingWord(homeSetting(p, places), places) : p.built ? p.place.name : tr('nhà trọ');
     const relisten = e.mode === 'relisten';
     out.push({
       id: `town:${p.place.id}:${e.order}`,

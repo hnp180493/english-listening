@@ -4,7 +4,9 @@ import { emptyTownProgress, type TownProgress } from '../../core/town/progress';
 import type { TownAnswerResult } from '../../core/town/store';
 import type { LineOutcome } from '../../core/town/types';
 import { placeLines, TOWN_DECORATIONS, TOWN_PLACES } from '../../data/town';
-import { PLACE_IDS } from '../../data/townWorld';
+import { episodeSetting, storyEpisode } from '../../data/townStories';
+import { PLACE_IDS, TOWN_WORLD } from '../../data/townWorld';
+import { residentStand } from './engine/staging';
 import {
   decorationRows,
   levelLabel,
@@ -58,6 +60,20 @@ describe('what the stage is told', () => {
     expect(labels).toEqual({ home: '20 xu', shop: '30 xu', office: '40 xu' });
     expect(labels.board).toBeUndefined();
     expect(labels.cafe).toBeUndefined();
+    const inn = TOWN_WORLD.life!.inn.door;
+    const built = (id: string) => o.places.some((p) => p.place.id === id && p.built);
+    for (const p of o.places) {
+      if (!p.episode) continue;
+      const ep = storyEpisode(p.episode.id);
+      expect(ep, p.place.id).toBeTruthy();
+      const setting = episodeSetting(ep!, built);
+      const want = residentStand(TOWN_WORLD, setting, p.place.id);
+      const got = s.meet?.[p.place.id];
+      expect(got, p.place.id).toBeTruthy();
+      expect(Math.max(Math.abs(got!.x - want!.x), Math.abs(got!.y - want!.y)), p.place.id).toBeLessThanOrEqual(2);
+      const atInn = setting.kind === 'inside' && setting.room === 'inn';
+      if (!atInn) expect(Math.hypot(got!.x - inn.x, got!.y - inn.y), p.place.id).toBeGreaterThan(4);
+    }
   });
 
   it('bought things appear and understood lines light the windows', () => {
