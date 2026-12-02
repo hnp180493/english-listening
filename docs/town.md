@@ -2506,7 +2506,8 @@ Nobody can know it holds people until somebody plays it for days: these are the 
   be exactly the order.
 - The patience starts once the order has been said (BUG-09; if the voice never reports its end, after longer than the
   line can take at the learner's rate: `cafe.ts patienceStartMaxMs`, QA 2026-11-29 NEW-M6): 8 s + 2.2 s a thing (+2.5 s for a level 3), times
-  1 − 0.04 × skill, never under 6 s. "Nghe lại" (R) costs nothing but time, and the first-listen bonus.
+  1 − 0.04 × skill, never under 6 s. "Nghe lại" (R) keeps the clock running (owner 2026-12-03: pausing removed the
+  challenge); it costs time and the first-listen bonus. The clock only stands while the page is hidden.
 - Points for a right tray: 10 a level + up to 10 for speed + 5 for hearing it once, times the combo.
 - After a miss the order shows as it was said, with its meaning, the right tray, "Nghe lại" and "Rõ từng từ", and
   waits for "Khách tiếp theo" (Enter): the owner found 3.2 s "qua nhanh quá chưa đọc đc gì". A right tray goes on by

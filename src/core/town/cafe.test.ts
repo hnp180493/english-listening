@@ -209,18 +209,21 @@ describe('the orders (data/townCafe)', () => {
 });
 
 describe("the customer's patience as a clock (BUG-09)", () => {
-  it('does not run before the order is said, stops while it is said again, and the bar and the verdict read the same', async () => {
+  it('does not run before the order is said, keeps running through a replay, and stands only while the page is hidden', async () => {
     const { patienceClock, runPatience, holdPatience, patienceUsed, patienceLeft } = await import('./cafe');
     let c = patienceClock(10_000);
     // the order is being said for 3 s: nothing used
     expect(patienceLeft(c, 3_000)).toBe(1);
     c = runPatience(c, 3_000);
     expect(patienceUsed(c, 5_000)).toBe(2_000);
-    // "Nghe lại" for 4 s: held
-    c = holdPatience(c, 5_000);
-    expect(patienceUsed(c, 9_000)).toBe(2_000);
-    c = runPatience(c, 9_000);
-    expect(patienceLeft(c, 13_000)).toBeCloseTo(0.4);
+    // "Nghe lại" for 4 s: the clock keeps running (owner 2026-12-03)
+    expect(patienceUsed(c, 9_000)).toBe(6_000);
+    expect(patienceLeft(c, 9_000)).toBeCloseTo(0.4);
+    // the page is hidden: held
+    c = holdPatience(c, 9_000);
+    expect(patienceUsed(c, 12_000)).toBe(6_000);
+    c = runPatience(c, 12_000);
+    expect(patienceLeft(c, 14_000)).toBeCloseTo(0.2);
     // running twice or holding twice changes nothing
     expect(runPatience(c, 20_000)).toBe(c);
     const held = holdPatience(c, 14_000);

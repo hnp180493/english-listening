@@ -80,7 +80,7 @@ export function levelFor(skill: number, roll: number): Level {
 
 /**
  * How long a customer waits (ms) once they have said their order: time to find the tiles and serve, shorter as the
- * skill rises (never under 6 s). The clock runs only while nobody is speaking (./cafe.ts PatienceClock).
+ * skill rises (never under 6 s). The clock keeps running through a replay (PatienceClock).
  */
 export function patienceMs(order: Pick<CafeOrder, 'items' | 'level'>, skill: number): number {
   const base = 8000 + 2200 * basketSize(order.items) + (order.level === 3 ? 2500 : 0);
@@ -92,8 +92,8 @@ export function patienceMs(order: Pick<CafeOrder, 'items' | 'level'>, skill: num
 
 /**
  * The customer's patience as a clock (BUG-09, docs/town.md §16): it does not run until the order has been said for
- * the first time, it stops while the order is said again ("Nghe lại") and while the page is hidden, and the bar and
- * the verdict both read it, so they never disagree. Pure: times in ms of the caller's clock.
+ * the first time, it keeps running through "Nghe lại" (owner 2026-12-03), it stops while the page is hidden, and the
+ * bar and the verdict both read it, so they never disagree. Pure: times in ms of the caller's clock.
  */
 export interface PatienceClock {
   /** The whole patience (patienceMs). */
