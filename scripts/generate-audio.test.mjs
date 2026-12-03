@@ -538,6 +538,12 @@ describe('audio-lib', () => {
     assert.equal(parts[0].length, 4800)
     assert.equal(parts[1].length, 3600)
     assert.equal(parts[2].length, 2400)
+    // padMs: 120 ms (2880 samples) of quiet kept each side, never past the clip's ends
+    const padded = splitOnLongSilence(joined, SR, { minSilenceMs: 700, minSpeechMs: 80, padMs: 120 })
+    assert.deepEqual(padded.map((p) => p.length), [4800 + 2880, 3600 + 2 * 2880, 2400 + 2880])
+    // a pad wider than half the gap stops at the middle, so two cuts never share a sample
+    const wide = splitOnLongSilence(joined, SR, { minSilenceMs: 700, minSpeechMs: 80, padMs: 900 })
+    assert.equal(wide.reduce((n, p) => n + p.length, 0), joined.length)
     assert.equal(msPerCharOk(600, 'abcdefghij'), true) // 60 ms/char
     assert.equal(msPerCharOk(200, 'abcdefghij'), false)
   })
@@ -659,12 +665,12 @@ test('--bundle packs by voice+style; --limit caps packs; batch mode becomes sequ
     [3, 2, 3].sort((a, b) => b - a),
   )
   const clips = same(2, 'Kore', 's')
-  // ~0.1 s/char ≈ solo connected pace; shorter cuts must fail the bundled pace floor
-  const partsOk = [new Int16Array(Math.round(0.1 * clips[0].text.length * SR)), new Int16Array(Math.round(0.1 * clips[1].text.length * SR))]
-  assert.equal(checkBundleCuts(clips, partsOk, SR), null)
-  assert.match(checkBundleCuts(clips, [partsOk[0]], SR), /cắt ra 1/)
-  const rushed = [new Int16Array(Math.round(0.04 * clips[0].text.length * SR)), new Int16Array(Math.round(0.1 * clips[1].text.length * SR))]
-  assert.match(checkBundleCuts(clips, rushed, SR), /quá nhanh/)
+  const cut = (msPerChar, c) => new Int16Array(Math.round((msPerChar / 1000) * c.text.length * SR))
+  // the shipped clips' median (68 ms/char) and their brisk end (48) pass; 40 is faster than any of them
+  assert.equal(checkBundleCuts(clips, [cut(68, clips[0]), cut(68, clips[1])], SR), null)
+  assert.equal(checkBundleCuts(clips, [cut(48, clips[0]), cut(48, clips[1])], SR), null)
+  assert.match(checkBundleCuts(clips, [cut(68, clips[0])], SR), /cắt ra 1/)
+  assert.match(checkBundleCuts(clips, [cut(40, clips[0]), cut(68, clips[1])], SR), /câu 1 quá nhanh/)
 })
 
 test('--bundle: one generateContent yields three MP3s (same voice)', async () => {
@@ -703,5 +709,6 @@ test('--bundle: one generateContent yields three MP3s (same voice)', async () =>
   assert.ok(spoken.includes(texts[0]) && spoken.includes(texts[2]))
   assert.match(body.contents[0].parts[0].speechMetadata.style, /two full seconds/i)
   assert.match(body.contents[0].parts[0].speechMetadata.style, /CRITICAL pace|Never speed up|exact same speed/i)
-  assert.match(body.contents[0].parts[0].speechMetadata.style, /Aim for: sentence 1 about/)
+  // no seconds per sentence: they asked for slower than the shipped clips
+  assert.doesNotMatch(body.contents[0].parts[0].speechMetadata.style, /Aim for|seconds;/)
 })

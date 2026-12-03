@@ -20,7 +20,7 @@
  *   --who rico,marcus   Westbay people (cityVoices ids): only their missing clips (with --source … / all) ·
  *   --bundle N          sequential only: pack up to N same-voice/same-style lines into ONE TTS request, force a
  *                       long pause between them, split on silence, keep a pack only when cut count + ms/char + pace
- *                       (each line ≥ ~75% of solo target) match; Gemini often rushes bundled lines — those packs
+ *                       (no line faster than the shipped clips: BUNDLE_MIN_MS_PER_CHAR) match; failed packs
  *                       fall back to one-by-one (--no-fallback: discard). With --bundle, --limit caps TTS requests
  *                       (packs), not clips — free tier: --limit 10 --bundle 30 ≈ up to 300 clips / key / day ·
  *   --concurrency 2 · --batch-size 50 · --poll 30 (seconds) · --kbps 40 · --no-trim · --no-fallback ·
@@ -229,21 +229,26 @@ export function packBundles(clips, size, maxChars = BUNDLE_MAX_CHARS) {
 }
 
 /**
- * Target duration (seconds) for one bundled line: a bit above estimateSeconds so the model aims near solo-clip
- * length (solo connected clips often land longer than the rough estimate).
+ * Spoken text + style for one pack (≥2 clips). No seconds per sentence: the targets tried on 2026-12-03 (rough
+ * estimate × 1.35) asked for slower than the shipped clips themselves (see BUNDLE_MIN_MS_PER_CHAR).
  */
-export function bundleTargetSec(clip) {
-  return Math.max(0.7, estimateSeconds(clip.text, clip.mode) * 1.35)
-}
-
-/** Spoken text + style for one pack (≥2 clips), with an explicit seconds target per sentence. */
 export function bundleRequest(clips) {
-  const targets = clips.map((c, i) => `sentence ${i + 1} about ${bundleTargetSec(c).toFixed(1)} seconds`).join('; ')
   return {
     text: clips.map((c) => c.text).join(BUNDLE_SEP),
-    style: `${clips[0].style} ${BUNDLE_STYLE_EXTRA} Aim for: ${targets}.`.trim(),
+    style: `${clips[0].style} ${BUNDLE_STYLE_EXTRA}`.trim(),
   }
 }
+
+/** Silence kept round each cut of a pack: the same 120 ms trimSilence keeps round a clip made alone. */
+export const BUNDLE_PAD_MS = 120
+
+/**
+ * A cut faster than this (ms per character, its 2 × 120 ms pad included, as the manifest's `d` is) is a rushed line.
+ * Measured 2026-12-03 on the shipped Gemini clips, which the owner hears as normal speed: 5th percentile 48, median 68.
+ * The earlier floor (75 % of estimate × 1.35, speech without the pad) refused 86 % of the town's shipped clips and
+ * 93 % of Westbay's, so nearly every pack fell back to one-by-one.
+ */
+export const BUNDLE_MIN_MS_PER_CHAR = 45
 
 // ───────────────────────────────────────────── Westbay's optional groups
 
@@ -659,7 +664,7 @@ export async function run(argv, env = process.env) {
         bad.push(pack)
         continue
       }
-      const parts = splitOnLongSilence(decoded.samples, decoded.sampleRate)
+      const parts = splitOnLongSilence(decoded.samples, decoded.sampleRate, { padMs: BUNDLE_PAD_MS })
       const why = checkBundleCuts(pack, parts, decoded.sampleRate)
       if (why) {
         stats.invalid++
@@ -1047,8 +1052,8 @@ export function decodeInlinePcm(app, inline) {
 }
 
 /**
- * Why a silence-split of a bundled reply cannot be kept (wrong count, ms/char out of range, or a line rushed
- * vs the solo-pace target), or null.
+ * Why a silence-split of a bundled reply cannot be kept (wrong count, ms/char out of range, or a line faster than
+ * the shipped clips: BUNDLE_MIN_MS_PER_CHAR), or null. Cuts are measured with their pad (BUNDLE_PAD_MS).
  */
 export function checkBundleCuts(clips, parts, sampleRate) {
   if (parts.length !== clips.length) return `cắt ra ${parts.length} đoạn, cần ${clips.length}`
@@ -1057,9 +1062,8 @@ export function checkBundleCuts(clips, parts, sampleRate) {
     if (!msPerCharOk(ms, clips[i].text)) {
       return `câu ${i + 1} ${ms} ms / ${clips[i].text.length} ký tự (ngoài 35–120 ms/ký tự)`
     }
-    // refuse a rushed line: under ~75% of the bundled target → fall back to one-by-one (owner: bundle too fast)
-    const minMs = Math.round(bundleTargetSec(clips[i]) * 1000 * 0.75)
-    if (ms < minMs) return `câu ${i + 1} quá nhanh (${ms} ms < ${minMs} ms mục tiêu pace)`
+    const minMs = Math.round(BUNDLE_MIN_MS_PER_CHAR * clips[i].text.length)
+    if (ms < minMs) return `câu ${i + 1} quá nhanh (${ms} ms < ${minMs} ms, nhanh hơn clip đã ship)`
   }
   return null
 }

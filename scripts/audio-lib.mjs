@@ -147,6 +147,65 @@ export function trimSilence(samples, sampleRate, { threshold = 300, padMs = 120 
   return samples.subarray(Math.max(0, a - pad), Math.min(samples.length, b + 1 + pad))
 }
 
+/**
+ * Splits mono PCM on long near-silence gaps (for --bundle: one TTS reply holding several sentences with forced
+ * pauses). Returns speech regions in order (each still including a little edge silence). Empty when nothing speaks.
+ * `minSilenceMs` must sit under the pause the prompt asks for (≈2 s) and above natural gaps inside a sentence.
+ * `padMs` keeps that much of the quiet round each cut (never past half the gap to its neighbour), like trimSilence
+ * does for a clip made alone, so a soft first or last sound is not clipped and lengths compare with the solo clips.
+ */
+export function splitOnLongSilence(samples, sampleRate, { threshold = 300, minSilenceMs = 700, minSpeechMs = 80, padMs = 0 } = {}) {
+  const regions = speechRegions(samples, sampleRate, { threshold, minSilenceMs, minSpeechMs })
+  const pad = Math.round((padMs / 1000) * sampleRate)
+  return regions.map(([a, b], i) => {
+    const lo = i > 0 ? Math.ceil((regions[i - 1][1] + a) / 2) : 0
+    const hi = i < regions.length - 1 ? Math.floor((b + regions[i + 1][0]) / 2) : samples.length
+    return samples.subarray(Math.max(lo, a - pad), Math.min(hi, b + pad))
+  })
+}
+
+/** [start, end) of each speech region split on long quiet (see splitOnLongSilence). */
+function speechRegions(samples, sampleRate, { threshold, minSilenceMs, minSpeechMs }) {
+  const minSil = Math.max(1, Math.round((minSilenceMs / 1000) * sampleRate))
+  const minSp = Math.max(1, Math.round((minSpeechMs / 1000) * sampleRate))
+  const parts = []
+  let i = 0
+  const n = samples.length
+  while (i < n) {
+    while (i < n && Math.abs(samples[i]) < threshold) i++
+    if (i >= n) break
+    const start = i
+    let speechEnd = i
+    while (i < n) {
+      if (Math.abs(samples[i]) >= threshold) {
+        speechEnd = i + 1
+        i++
+        continue
+      }
+      let j = i
+      while (j < n && Math.abs(samples[j]) < threshold) j++
+      if (j - i >= minSil || j >= n) {
+        i = j
+        break
+      }
+      speechEnd = j
+      i = j
+    }
+    if (speechEnd - start >= minSp) parts.push([start, speechEnd])
+  }
+  return parts
+}
+
+/**
+ * Duration-vs-character gate for a cut from a bundled TTS reply. Existing Gemini clips sit roughly 49–94 ms/char;
+ * the window is wider so a slightly slow/fast sentence still passes, while a skipped or stuck run fails the pack.
+ */
+export function msPerCharOk(durationMs, text, { min = 35, max = 120 } = {}) {
+  const chars = Math.max(1, String(text ?? '').length)
+  const rate = durationMs / chars
+  return rate >= min && rate <= max
+}
+
 // ───────────────────────────────────────────── MP3
 
 /** Encodes mono 16-bit samples to a CBR MP3 (MPEG-2 Layer III at 24 kHz). */
