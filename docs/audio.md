@@ -125,7 +125,9 @@ npm run audio:generate -- --dry-run --source city-dispatch
 npm run audio:generate -- --source city-dispatch
 ```
 
-On a free key (10 TTS requests a day): `npm run audio:generate -- --mode sequential --limit 10 --source city-jobs`
+On a free key (10 TTS **requests** a day): prefer bundle so one request yields several clips —
+`npm run audio:generate -- --mode sequential --bundle 5 --limit 10 --concurrency 1 --source city-jobs`
+(Westbay over-splits at `--bundle 20`; start at 5. A lệch cut **halts** by default: exit 5 + `<work>/bundle-halt.wav` for the owner to hear before more RPD is spent; only continue after they OK, e.g. `--no-halt-on-pack-fail`. Solo `--limit 10` only when asked.)
 once a day. Counts on 2026-11-30 (dry run): city-scenes 2,210 clips / 125,498 characters (~162 min); city-jobs
 1,729 / 97,399 (~125 min); city-dispatch 159 / 6,845 (~9 min); city-shifts 224 / 17,608 (~22 min); city-romance
 1,955 / 89,095 (~117 min); city-radio 226 / 12,664 (~17 min); 6,503 clips in all.

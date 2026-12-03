@@ -20,9 +20,12 @@
  *   --who rico,marcus   Westbay people (cityVoices ids): only their missing clips (with --source … / all) ·
  *   --bundle N          sequential only: pack up to N same-voice/same-style lines into ONE TTS request, force a
  *                       long pause between them, split on silence, keep a pack only when cut count + ms/char + pace
- *                       (no line faster than the shipped clips: BUNDLE_MIN_MS_PER_CHAR) match; failed packs
- *                       fall back to one-by-one (--no-fallback: discard). With --bundle, --limit caps TTS requests
- *                       (packs), not clips — free tier: --limit 10 --bundle 30 ≈ up to 300 clips / key / day ·
+ *                       (no line faster than the shipped clips: BUNDLE_MIN_MS_PER_CHAR) match. Default with --bundle:
+ *                       **halt on the first pack that cuts/checks wrong** (exit 5), write <work>/bundle-halt.wav +
+ *                       bundle-halt.json so the owner can listen before any more RPD is spent. Continue only after
+ *                       they say so. `--no-halt-on-pack-fail` then allows per-pack fallback / more packs.
+ *                       Free tier (~10 RPD/key): `--bundle 5 --limit 10 --concurrency 1` (Westbay over-splits at 20).
+ *   --no-halt-on-pack-fail  with --bundle: do not stop on a bad pack; fallback one-by-one if fallback on
  *   --concurrency 2 · --batch-size 50 · --poll 30 (seconds) · --kbps 40 · --no-trim · --no-fallback ·
  *   --no-keep-wav · --skip-browser-only · --prune · --model <id> · --out <dir> · --work <dir> · --inventory <file.json>
  *
@@ -36,7 +39,8 @@
  * GEMINI_BASE_URL may point at a local mock server (127.0.0.1 / localhost) for tests; any other host is refused.
  *
  * Exit codes: 0 done · 1 error · 2 daily quota reached (run again tomorrow) · 3 some clips failed ·
- *   4 batch jobs still pending or unreadable (run again later; nothing is paid twice).
+ *   4 batch jobs still pending or unreadable (run again later; nothing is paid twice) ·
+ *   5 bundle pack failed cut/check — owner reviews <work>/bundle-halt.* before gen continues · 130 interrupted.
  */
 import { appendFile, mkdir, readdir, readFile, unlink } from 'node:fs/promises'
 import { isAbsolute, join, resolve } from 'node:path'
@@ -103,6 +107,16 @@ const MAX_SERVER_RETRIES = 4
 const MANIFEST_FLUSH_EVERY = 10
 
 class DailyQuotaError extends Error {}
+/** First --bundle pack failed verification; stop so the owner can listen before more RPD is spent. */
+class BundleHaltError extends Error {
+  constructor(message, { why, pack, wavPath, jsonPath } = {}) {
+    super(message)
+    this.why = why
+    this.pack = pack
+    this.wavPath = wavPath
+    this.jsonPath = jsonPath
+  }
+}
 class FatalError extends Error {}
 
 // ───────────────────────────────────────────── args
@@ -132,6 +146,8 @@ export function parseArgs(argv) {
     source: null,
     who: null,
     bundle: 0,
+    /** With --bundle: stop on first bad pack (owner review). Set false via --no-halt-on-pack-fail. */
+    haltOnPackFail: null,
   }
   const val = (i, a) => {
     const v = argv[i]
@@ -161,6 +177,7 @@ export function parseArgs(argv) {
       case '--no-trim': o.trim = false; break
       case '--no-keep-wav': o.keepWav = false; break
       case '--no-fallback': o.fallback = false; break
+      case '--no-halt-on-pack-fail': o.haltOnPackFail = false; break
       case '--include-browser-only': o.includeBrowserOnly = true; break
       case '--skip-browser-only': o.includeBrowserOnly = false; break
       case '--prune': o.prune = true; break
@@ -181,6 +198,8 @@ export function parseArgs(argv) {
   if (o.bundle >= 2 && o.mode === 'batch') {
     o.mode = 'sequential' // one pack = one generateContent; Batch API still pays per item
   }
+  // Default ON with --bundle: first lệch cut stops the run for owner review (2026-12-03).
+  if (o.haltOnPackFail === null) o.haltOnPackFail = o.bundle >= 2
   if (!MPEG2_KBPS.includes(o.kbps)) throw new Error(`--kbps phải là một trong ${MPEG2_KBPS.join(', ')}`)
   const abs = (p) => (isAbsolute(p) ? p : resolve(process.cwd(), p))
   o.out = abs(o.out)
@@ -633,12 +652,57 @@ export async function run(argv, env = process.env) {
   }
 
   /**
-   * One TTS request → several clips: same voice/style, forced pauses, split on silence, keep only when cuts match
-   * count + ms/char. Returns packs that failed verification (caller may fall back one-by-one).
+   * Owner asked (2026-12-03): on a lệch cut, STOP and leave a listen file — do not burn more RPD until they OK.
+   * Writes <work>/bundle-halt.wav (whole pack) + bundle-halt.json (why, texts, keys).
    */
+  const haltPack = async (pack, why, samples, sampleRate) => {
+    const wavPath = join(opts.work, 'bundle-halt.wav')
+    const jsonPath = join(opts.work, 'bundle-halt.json')
+    if (samples && sampleRate) {
+      const wavBytes = app.wav.pcmToWav(int16ToBytes(samples), {
+        sampleRate,
+        channels: 1,
+        bitsPerSample: 16,
+      })
+      await writeFileAtomic(wavPath, wavBytes)
+    }
+    await writeJsonAtomic(jsonPath, {
+      at: new Date().toISOString(),
+      why,
+      voice: pack[0]?.voice || voiceName,
+      parts: pack.map((c) => ({ key: c.key, text: c.text, mode: c.mode, source: c.source })),
+      listen: samples && sampleRate ? 'bundle-halt.wav' : null,
+      next: 'Nghe bundle-halt.wav; nếu OK cắt/sửa, bảo agent chạy tiếp (--no-halt-on-pack-fail hoặc chỉnh --bundle).',
+    })
+    await log(
+      `DỪNG bundle: ${why}. Đã ghi ${jsonPath}` +
+        (samples && sampleRate ? ` + ${wavPath} — nghe rồi bảo tiếp, đừng gen thêm.` : ' (không có WAV).'),
+    )
+    throw new BundleHaltError(`Bundle lệch — chờ owner nghe: ${why}`, { why, pack, wavPath, jsonPath })
+  }
+
+  /** When halt is off: fall back that pack's lines now (still inside today's RPD), never queue more dead packs first. */
+  const fallbackPack = async (pack, done, packsLen, why) => {
+    if (!opts.fallback) return pack
+    const retry = pack.filter((c) => !clips[c.key])
+    await log(
+      `[${done}/${packsLen}] gói bỏ (${pack.length} câu): ${why} → fallback ngay ${retry.length} clip từng cái.`,
+    )
+    if (retry.length) await sequential(retry)
+    return null
+  }
+
+  const onPackFail = async (pack, done, packsLen, why, samples, sampleRate) => {
+    if (opts.haltOnPackFail) {
+      await haltPack(pack, why, samples, sampleRate)
+    }
+    return fallbackPack(pack, done, packsLen, why)
+  }
+
   const bundled = async (packs) => {
     await log(
-      `Tạo gộp ${packs.length} gói (≤${opts.bundle} câu/gói, ${opts.rpm} yêu cầu/phút): cắt silence + kiểm ms/ký tự.`,
+      `Tạo gộp ${packs.length} gói (≤${opts.bundle} câu/gói, ${opts.rpm} yêu cầu/phút): cắt silence + kiểm ms/ký tự` +
+        (opts.haltOnPackFail ? '; gói lệch → DỪNG chờ owner nghe.' : opts.fallback ? '; gói lệch → fallback ngay.' : '.') ,
     )
     const bad = []
     let done = 0
@@ -653,23 +717,40 @@ export async function run(argv, env = process.env) {
       const json = await call('POST', ttsUrl, body)
       if (json.__error) {
         if (json.status === 404) throw new FatalError(`Model ${model} không có (404): ${json.__error}`)
-        await log(`[${done}/${packs.length}] gói LỖI API (${pack.length} câu, ${pack[0].voice || voiceName}): ${json.__error}`)
-        bad.push(pack)
+        // API / quota errors: don't sequential-fallback (would just hit the same wall); surface as bad.
+        if (json.status === 429 || /quota|rate limit/i.test(String(json.__error))) {
+          await log(`[${done}/${packs.length}] gói LỖI API (${pack.length} câu, ${pack[0].voice || voiceName}): ${json.__error}`)
+          bad.push(pack)
+          continue
+        }
+        const left = await onPackFail(pack, done, packs.length, `LỖI API: ${json.__error}`, null, null)
+        if (left) bad.push(left)
         continue
       }
       const inline = firstInline(json)
       const decoded = decodeInlinePcm(app, inline)
       if (decoded.error) {
-        await log(`[${done}/${packs.length}] gói decode lỗi: ${decoded.error}`)
-        bad.push(pack)
+        const left = await onPackFail(pack, done, packs.length, `decode lỗi: ${decoded.error}`, null, null)
+        if (left) bad.push(left)
         continue
       }
-      const parts = splitOnLongSilence(decoded.samples, decoded.sampleRate, { padMs: BUNDLE_PAD_MS })
+      // 1100 ms: Westbay lines pause mid-sentence past the old 700 ms floor and over-split a 20-line pack.
+      const parts = splitOnLongSilence(decoded.samples, decoded.sampleRate, {
+        padMs: BUNDLE_PAD_MS,
+        minSilenceMs: 1100,
+      })
       const why = checkBundleCuts(pack, parts, decoded.sampleRate)
       if (why) {
         stats.invalid++
-        await log(`[${done}/${packs.length}] gói bỏ (${pack.length} câu → ${parts.length} đoạn): ${why}`)
-        bad.push(pack)
+        const left = await onPackFail(
+          pack,
+          done,
+          packs.length,
+          `${parts.length} đoạn / ${pack.length} câu — ${why}`,
+          decoded.samples,
+          decoded.sampleRate,
+        )
+        if (left) bad.push(left)
         continue
       }
       let packOk = true
@@ -692,7 +773,15 @@ export async function run(argv, env = process.env) {
               made = Math.max(0, made - 1)
             }
           }
-          bad.push(pack)
+          const left = await onPackFail(
+            pack,
+            done,
+            packs.length,
+            `accept fail câu ${i + 1}: ${problem}`,
+            decoded.samples,
+            decoded.sampleRate,
+          )
+          if (left) bad.push(left)
           break
         }
       }
@@ -913,21 +1002,16 @@ export async function run(argv, env = process.env) {
       let packs = packBundles(missing, opts.bundle)
       if (Number.isFinite(opts.limit)) packs = packs.slice(0, opts.limit)
       const bad = await bundled(packs)
-      if (bad.length && opts.fallback) {
-        const retry = bad.flat().filter((c) => !clips[c.key])
-        await log(`${bad.length} gói không cắt được / không đạt: fallback ${retry.length} clip từng cái.`)
-        await sequential(retry)
-      } else if (bad.length) {
-        for (const c of bad.flat()) {
-          if (clips[c.key]) continue
-          failed[c.key] ??= {
-            text: c.text,
-            mode: c.mode,
-            ...voiceFields(c),
-            source: c.source,
-            error: 'gói bundle không cắt/kiểm được',
-            at: new Date().toISOString(),
-          }
+      // Fallback already ran per pack inside bundled(); anything left is --no-fallback or a hard API wall.
+      for (const c of bad.flat()) {
+        if (clips[c.key]) continue
+        failed[c.key] ??= {
+          text: c.text,
+          mode: c.mode,
+          ...voiceFields(c),
+          source: c.source,
+          error: 'gói bundle không cắt/kiểm được',
+          at: new Date().toISOString(),
         }
       }
     } else if (opts.mode === 'batch') {
@@ -947,6 +1031,8 @@ export async function run(argv, env = process.env) {
     if (e instanceof DailyQuotaError) {
       await log(`${e.message}. Chạy lại vào ngày mai: các clip đã tạo được giữ lại.`)
       code = 2
+    } else if (e instanceof BundleHaltError) {
+      code = 5
     } else if (e instanceof FatalError) {
       await log(`Dừng: ${e.message}`)
       code = 1

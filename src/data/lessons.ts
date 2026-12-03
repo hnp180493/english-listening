@@ -268,7 +268,7 @@ const weakForm: Lesson = {
         {
           type: 'rule',
           title: 'Ba trường hợp giữ dạng mạnh',
-          body: '1) **Đứng một mình ở cuối câu** (giới từ, trợ động từ không có động từ theo sau): Where are you **from**? / Yes, I **can**. 2) **Nhấn mạnh, đối lập**: It\'s **for** you, not **from** you. 3) **Đọc riêng một từ** (như trong từ điển).\n\nLưu ý: đại từ tân ngữ ở cuối câu (him, her, them) **vẫn đọc yếu**: Tell him → tel-lim.',
+          body: '1) **Đứng một mình ở cuối câu** (giới từ, trợ động từ không có động từ theo sau): Where are you **from**? / Yes, I **can**.\n\n2) **Nhấn mạnh, đối lập**: It\'s **for** you, not **from** you.\n\n3) **Đọc riêng một từ** (như trong từ điển).\n\nLưu ý: đại từ tân ngữ ở cuối câu (him, her, them) **vẫn đọc yếu**: Tell him → tel-lim.',
         },
         {
           type: 'examples',

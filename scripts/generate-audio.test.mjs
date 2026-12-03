@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -40,13 +41,17 @@ function toneBuf(sec) {
 
 /** Synthetic Gemini PCM for `text`: silence, a tone of 0.25 s per word, silence ("SHORTCLIP" → 50 ms only). */
 function synthPcm(text) {
-  // Bundled request: several sentences joined by BUNDLE_SEP → tones with 1 s silence (splitter finds them).
+  // Bundled request: 2 s gaps (live style prompt); splitter floor 1100 ms keeps mid-sentence pauses glued.
+  // "NOSPLIT" in a line → one continuous tone (forces cut-count fail / halt).
   if (text.includes(BUNDLE_SEP)) {
     const chunks = text
       .split(BUNDLE_SEP)
       .map((s) => s.replace(/^Say the following in [^:]+:\s*/i, '').trim())
       .filter(Boolean)
-    const gap = Buffer.alloc(Math.round(1.0 * SR) * 2)
+    if (chunks.some((c) => /NOSPLIT/i.test(c))) {
+      return toneBuf(Math.max(2.4, chunks.reduce((n, c) => n + c.length * 0.1, 0)))
+    }
+    const gap = Buffer.alloc(Math.round(2.0 * SR) * 2)
     const parts = []
     for (let i = 0; i < chunks.length; i++) {
       if (i) parts.push(gap)
@@ -655,6 +660,9 @@ test('--who keeps only clips of those Westbay people (voice + accent)', () => {
 test('--bundle packs by voice+style; --limit caps packs; batch mode becomes sequential', () => {
   assert.equal(parseArgs(['--bundle', '30', '--mode', 'batch']).mode, 'sequential')
   assert.equal(parseArgs(['--bundle', '30']).bundle, 30)
+  assert.equal(parseArgs(['--bundle', '5']).haltOnPackFail, true, 'bundle defaults to halt for owner review')
+  assert.equal(parseArgs(['--bundle', '5', '--no-halt-on-pack-fail']).haltOnPackFail, false)
+  assert.equal(parseArgs([]).haltOnPackFail, false, 'no bundle → halt off')
   assert.throws(() => parseArgs(['--bundle', '1']), /--bundle/)
   const same = (n, voice, style) =>
     Array.from({ length: n }, (_, i) => ({ key: `${voice}${i}`, text: `Hello line number ${i} please`, voice, style }))
@@ -711,4 +719,75 @@ test('--bundle: one generateContent yields three MP3s (same voice)', async () =>
   assert.match(body.contents[0].parts[0].speechMetadata.style, /CRITICAL pace|Never speed up|exact same speed/i)
   // no seconds per sentence: they asked for slower than the shipped clips
   assert.doesNotMatch(body.contents[0].parts[0].speechMetadata.style, /Aim for|seconds;/)
+})
+
+test('--bundle: first lệch cut halts (exit 5) and writes bundle-halt.* for owner', async () => {
+  const texts = ['First line about NOSPLIT bundle halt check now', 'Second line should not be generated solo']
+  const clips = texts.map((text, i) => ({
+    key: audioKey('connected', text),
+    text,
+    mode: 'connected',
+    source: 'dictation',
+    ref: `h${i}`,
+    part: 'main',
+    sources: ['dictation'],
+    refs: [],
+    browserOnly: false,
+  }))
+  const path = join(dir, 'halt-inv.json')
+  await writeFile(path, JSON.stringify({ voice, styleVersion: 1, clips }))
+  const out = join(dir, 'halt-out')
+  const work = join(dir, 'halt-work')
+  const before = genCalls()
+  assert.equal(
+    await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '5', '--limit', '1', '--concurrency', '1']), env()),
+    5,
+  )
+  assert.equal(genCalls() - before, 1, 'one pack request then stop — no solo fallback')
+  const halt = JSON.parse(await readFile(join(work, 'bundle-halt.json'), 'utf8'))
+  assert.match(halt.why, /đoạn|câu/)
+  assert.equal(halt.parts.length, 2)
+  assert.ok(existsSync(join(work, 'bundle-halt.wav')))
+  const man = await readManifest(out)
+  assert.equal(Object.keys(man.clips || {}).length, 0)
+})
+
+test('--bundle --no-halt-on-pack-fail: lệch cut falls back one-by-one', async () => {
+  const texts = ['NOSPLIT fallback pack line alpha hello friends', 'NOSPLIT fallback pack line beta listen up']
+  const clips = texts.map((text, i) => ({
+    key: audioKey('connected', text),
+    text,
+    mode: 'connected',
+    source: 'dictation',
+    ref: `f${i}`,
+    part: 'main',
+    sources: ['dictation'],
+    refs: [],
+    browserOnly: false,
+  }))
+  const path = join(dir, 'fb-inv.json')
+  await writeFile(path, JSON.stringify({ voice, styleVersion: 1, clips }))
+  const out = join(dir, 'fb-out')
+  const work = join(dir, 'fb-work')
+  const before = genCalls()
+  assert.equal(
+    await run(
+      args(path, out, work, [
+        '--mode',
+        'sequential',
+        '--bundle',
+        '5',
+        '--limit',
+        '1',
+        '--concurrency',
+        '1',
+        '--no-halt-on-pack-fail',
+      ]),
+      env(),
+    ),
+    0,
+  )
+  assert.equal(genCalls() - before, 3, '1 dead pack + 2 solo')
+  const man = await readManifest(out)
+  for (const c of clips) assert.ok(man.clips[c.key], c.key)
 })
