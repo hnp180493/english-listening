@@ -18,6 +18,11 @@
  *
  * Options: --limit N · --only dictation,lesson,… (clip sources) · --part main,careful,plain,… · --rpm 10 ·
  *   --who rico,marcus   Westbay people (cityVoices ids): only their missing clips (with --source … / all) ·
+ *   --bundle N          sequential only: pack up to N same-voice/same-style lines into ONE TTS request, force a
+ *                       long pause between them, split on silence, keep a pack only when cut count + ms/char + pace
+ *                       (each line ≥ ~75% of solo target) match; Gemini often rushes bundled lines — those packs
+ *                       fall back to one-by-one (--no-fallback: discard). With --bundle, --limit caps TTS requests
+ *                       (packs), not clips — free tier: --limit 10 --bundle 30 ≈ up to 300 clips / key / day ·
  *   --concurrency 2 · --batch-size 50 · --poll 30 (seconds) · --kbps 40 · --no-trim · --no-fallback ·
  *   --no-keep-wav · --skip-browser-only · --prune · --model <id> · --out <dir> · --work <dir> · --inventory <file.json>
  *
@@ -58,14 +63,32 @@ import {
   resolveBaseUrl,
   retryAfterMs,
   retryDelayMs,
+  msPerCharOk,
   scanMp3,
   sleep,
+  splitOnLongSilence,
   toMono,
   tooLong,
   trimSilence,
   writeFileAtomic,
   writeJsonAtomic,
 } from './audio-lib.mjs'
+
+/** Joiner inside a bundled TTS text (blank lines; style asks for ~2 s silence — not spoken as "dot"). */
+export const BUNDLE_SEP = '\n\n\n\n'
+/** Soft cap on spoken characters in one bundled request (under reported ~3.6k TTS limits). */
+export const BUNDLE_MAX_CHARS = 2800
+/**
+ * Appended to the clip's style so the model leaves long gaps the splitter can find, without rushing each line
+ * (owner 2026-12-03: a first live pack spoke ~2× faster than the same lines generated one-by-one; a soft reminder
+ * still left sentence 1 at ~0.5× the solo clip — spell the rule out hard).
+ */
+export const BUNDLE_STYLE_EXTRA =
+  'CRITICAL pace rule: speak EACH sentence at the exact same speed and duration you would use if that sentence were ' +
+  'the ONLY line in this request. Never speed up, never compress, never hurry to finish the list. Prefer a hair ' +
+  'slower than rushing. The long silence between sentences does NOT mean the sentences themselves should be short. ' +
+  'Between sentences only: pause for two full seconds of complete silence (no breath noise, no filler). Speak each ' +
+  'sentence exactly once. Do not add numbers, labels, or commentary.'
 
 /** Most useful clips first, so --limit (or a run cut short) covers the main buttons before segments. */
 const PART_ORDER = ['main', 'careful', 'plain', 'annotation', 'step', 'segment', 'chunk']
@@ -108,6 +131,7 @@ export function parseArgs(argv) {
     maxWaitHours: 48,
     source: null,
     who: null,
+    bundle: 0,
   }
   const val = (i, a) => {
     const v = argv[i]
@@ -125,6 +149,7 @@ export function parseArgs(argv) {
       case '--source': case '--with': o.source = list(val(++i, a)); break
       case '--who': o.who = list(val(++i, a)).map((x) => x.toLowerCase()); break
       case '--part': o.part = list(val(++i, a)); break
+      case '--bundle': o.bundle = Number(val(++i, a)); break
       case '--dry-run': o.dryRun = true; break
       // nothing new is paid for: no new batch jobs and no one-by-one retries of clips a batch failed
       case '--collect-only': o.collectOnly = true; o.fallback = false; break
@@ -150,12 +175,74 @@ export function parseArgs(argv) {
   if (o.mode !== 'batch' && o.mode !== 'sequential') throw new Error('--mode phải là batch hoặc sequential')
   if (!(o.limit > 0)) throw new Error('--limit phải > 0')
   if (!(o.rpm > 0) || !(o.concurrency >= 1) || !(o.batchSize >= 1) || !(o.pollSec > 0)) throw new Error('--rpm/--concurrency/--batch-size/--poll phải > 0')
+  if (!Number.isFinite(o.bundle) || o.bundle < 0 || (o.bundle > 0 && o.bundle < 2)) {
+    throw new Error('--bundle phải là 0 (tắt) hoặc ≥ 2')
+  }
+  if (o.bundle >= 2 && o.mode === 'batch') {
+    o.mode = 'sequential' // one pack = one generateContent; Batch API still pays per item
+  }
   if (!MPEG2_KBPS.includes(o.kbps)) throw new Error(`--kbps phải là một trong ${MPEG2_KBPS.join(', ')}`)
   const abs = (p) => (isAbsolute(p) ? p : resolve(process.cwd(), p))
   o.out = abs(o.out)
   o.work = abs(o.work)
   if (o.inventory) o.inventory = abs(o.inventory)
   return o
+}
+
+/** Group key: same Gemini voice + style (accent already baked into style) so one TTS call can speak the pack. */
+export function bundleGroupKey(clip) {
+  return `${clip.voice || ''}\0${clip.style || ''}`
+}
+
+/** Pack missing clips into same-voice bundles of at most `size` lines / `maxChars` spoken characters. */
+export function packBundles(clips, size, maxChars = BUNDLE_MAX_CHARS) {
+  if (!(size >= 2)) return clips.map((c) => [c])
+  const groups = new Map()
+  for (const c of clips) {
+    const k = bundleGroupKey(c)
+    if (!groups.has(k)) groups.set(k, [])
+    groups.get(k).push(c)
+  }
+  const packs = []
+  for (const list of groups.values()) {
+    let cur = []
+    let chars = 0
+    const flush = () => {
+      if (cur.length) packs.push(cur)
+      cur = []
+      chars = 0
+    }
+    for (const c of list) {
+      const sep = cur.length ? BUNDLE_SEP.length : 0
+      const next = chars + sep + c.text.length
+      if (cur.length && (cur.length >= size || next > maxChars)) flush()
+      if (!cur.length && c.text.length > maxChars) {
+        packs.push([c]) // single oversize line: one request, no friends
+        continue
+      }
+      cur.push(c)
+      chars += (cur.length > 1 ? BUNDLE_SEP.length : 0) + c.text.length
+    }
+    flush()
+  }
+  return packs
+}
+
+/**
+ * Target duration (seconds) for one bundled line: a bit above estimateSeconds so the model aims near solo-clip
+ * length (solo connected clips often land longer than the rough estimate).
+ */
+export function bundleTargetSec(clip) {
+  return Math.max(0.7, estimateSeconds(clip.text, clip.mode) * 1.35)
+}
+
+/** Spoken text + style for one pack (≥2 clips), with an explicit seconds target per sentence. */
+export function bundleRequest(clips) {
+  const targets = clips.map((c, i) => `sentence ${i + 1} about ${bundleTargetSec(c).toFixed(1)} seconds`).join('; ')
+  return {
+    text: clips.map((c) => c.text).join(BUNDLE_SEP),
+    style: `${clips[0].style} ${BUNDLE_STYLE_EXTRA} Aim for: ${targets}.`.trim(),
+  }
 }
 
 // ───────────────────────────────────────────── Westbay's optional groups
@@ -314,7 +401,8 @@ export async function run(argv, env = process.env) {
     await log(`--who ${opts.who.join(',')}: ${missing.length} clip còn thiếu của họ`)
   }
   missing.sort((a, b) => PART_ORDER.indexOf(a.part) - PART_ORDER.indexOf(b.part))
-  if (Number.isFinite(opts.limit)) missing = missing.slice(0, opts.limit)
+  // With --bundle, --limit caps TTS requests (packs) later; without it, --limit still caps clips.
+  if (Number.isFinite(opts.limit) && !(opts.bundle >= 2)) missing = missing.slice(0, opts.limit)
 
   // one manifest write at a time (workers, the final flush and Ctrl+C may ask together)
   let manifestChain = Promise.resolve()
@@ -380,11 +468,22 @@ export async function run(argv, env = process.env) {
       `đã có ${Object.keys(clips).length} (${formatBytes(presentBytes)}); còn tạo ${missing.length} clip, ${chars} ký tự` +
       (reusable.length ? ` (${reusable.length} mã hóa lại từ WAV đã giữ, không gọi API).` : '.'),
   )
+  const bundlePacksPreview = opts.bundle >= 2 ? packBundles(missing, opts.bundle) : null
+  const requestCount = bundlePacksPreview
+    ? Number.isFinite(opts.limit)
+      ? Math.min(bundlePacksPreview.length, opts.limit)
+      : bundlePacksPreview.length
+    : missing.length
   await log(
     `Ước lượng: ~${formatDuration(estSec)} âm thanh, ~${formatBytes(estBytes)} MP3 ${opts.kbps} kbps` +
       (perEstSec ? ' (theo các clip đã có)' : ' (chưa có clip thật để so)') +
-      `; tuần tự ở ${opts.rpm} yêu cầu/phút: ~${formatDuration((missing.length * 60) / opts.rpm)}; ` +
-      `batch: ${Math.ceil(missing.length / opts.batchSize)} job × ${opts.batchSize}, Google hẹn ≤ 24 giờ (thường nhanh hơn), nửa giá.`,
+      `; tuần tự ở ${opts.rpm} yêu cầu/phút: ~${formatDuration((requestCount * 60) / opts.rpm)}; ` +
+      `batch: ${Math.ceil(missing.length / opts.batchSize)} job × ${opts.batchSize}, Google hẹn ≤ 24 giờ (thường nhanh hơn), nửa giá.` +
+      (bundlePacksPreview
+        ? ` --bundle ${opts.bundle}: ${bundlePacksPreview.length} gói` +
+          (Number.isFinite(opts.limit) ? ` (chạy ${requestCount} gói vì --limit)` : '') +
+          `, ~${Math.round(missing.length / Math.max(1, bundlePacksPreview.length))} câu/gói.`
+        : ''),
   )
   if (opts.dryRun) {
     const by = {}
@@ -526,6 +625,80 @@ export async function run(argv, env = process.env) {
     const settled = await Promise.allSettled(Array.from({ length: Math.min(opts.concurrency, list.length) }, worker))
     const failure = settled.find((s) => s.status === 'rejected')
     if (failure) throw failure.reason
+  }
+
+  /**
+   * One TTS request → several clips: same voice/style, forced pauses, split on silence, keep only when cuts match
+   * count + ms/char. Returns packs that failed verification (caller may fall back one-by-one).
+   */
+  const bundled = async (packs) => {
+    await log(
+      `Tạo gộp ${packs.length} gói (≤${opts.bundle} câu/gói, ${opts.rpm} yêu cầu/phút): cắt silence + kiểm ms/ký tự.`,
+    )
+    const bad = []
+    let done = 0
+    for (const pack of packs) {
+      done++
+      if (pack.length === 1) {
+        await sequential(pack)
+        continue
+      }
+      const req = bundleRequest(pack)
+      const body = ttsRequestFor(app, model, voiceName, { ...pack[0], text: req.text, style: req.style })
+      const json = await call('POST', ttsUrl, body)
+      if (json.__error) {
+        if (json.status === 404) throw new FatalError(`Model ${model} không có (404): ${json.__error}`)
+        await log(`[${done}/${packs.length}] gói LỖI API (${pack.length} câu, ${pack[0].voice || voiceName}): ${json.__error}`)
+        bad.push(pack)
+        continue
+      }
+      const inline = firstInline(json)
+      const decoded = decodeInlinePcm(app, inline)
+      if (decoded.error) {
+        await log(`[${done}/${packs.length}] gói decode lỗi: ${decoded.error}`)
+        bad.push(pack)
+        continue
+      }
+      const parts = splitOnLongSilence(decoded.samples, decoded.sampleRate)
+      const why = checkBundleCuts(pack, parts, decoded.sampleRate)
+      if (why) {
+        stats.invalid++
+        await log(`[${done}/${packs.length}] gói bỏ (${pack.length} câu → ${parts.length} đoạn): ${why}`)
+        bad.push(pack)
+        continue
+      }
+      let packOk = true
+      for (let i = 0; i < pack.length; i++) {
+        const clip = pack[i]
+        const wavBytes = app.wav.pcmToWav(int16ToBytes(parts[i]), {
+          sampleRate: decoded.sampleRate,
+          channels: 1,
+          bitsPerSample: 16,
+        })
+        const problem = await accept(clip, { bytes: wavBytes })
+        if (problem) {
+          packOk = false
+          await log(`  cắt ${i + 1}/${pack.length} ${clip.key}: ${problem}`)
+          // undo any of this pack already written this attempt
+          for (let j = 0; j <= i; j++) {
+            const k = pack[j].key
+            if (clips[k]) {
+              delete clips[k]
+              made = Math.max(0, made - 1)
+            }
+          }
+          bad.push(pack)
+          break
+        }
+      }
+      if (packOk) {
+        const keys = pack.map((c) => c.key).join(',')
+        await log(
+          `[${done}/${packs.length}] ok gói ${pack.length} câu [${pack[0].voice || voiceName}] ${keys.slice(0, 80)}${keys.length > 80 ? '…' : ''}`,
+        )
+      }
+    }
+    return bad
   }
 
   /**
@@ -731,7 +904,28 @@ export async function run(argv, env = process.env) {
   let code = 0
   let waiting = 0
   try {
-    if (opts.mode === 'batch') {
+    if (opts.bundle >= 2) {
+      let packs = packBundles(missing, opts.bundle)
+      if (Number.isFinite(opts.limit)) packs = packs.slice(0, opts.limit)
+      const bad = await bundled(packs)
+      if (bad.length && opts.fallback) {
+        const retry = bad.flat().filter((c) => !clips[c.key])
+        await log(`${bad.length} gói không cắt được / không đạt: fallback ${retry.length} clip từng cái.`)
+        await sequential(retry)
+      } else if (bad.length) {
+        for (const c of bad.flat()) {
+          if (clips[c.key]) continue
+          failed[c.key] ??= {
+            text: c.text,
+            mode: c.mode,
+            ...voiceFields(c),
+            source: c.source,
+            error: 'gói bundle không cắt/kiểm được',
+            at: new Date().toISOString(),
+          }
+        }
+      }
+    } else if (opts.mode === 'batch') {
       const { retry, waiting: w } = await batch(missing)
       waiting = w
       if (waiting) await log(`${waiting} clip đang chờ batch job (chưa xong hoặc chưa đọc được kết quả): chạy lại lệnh này sau để lấy, không trả tiền lại.`)
@@ -812,6 +1006,62 @@ export function clipWithVoice(app, c) {
 /** The generateContent body for one clip: its own voice (else `defaultVoice`, Kore) and its style (accent included). */
 export function ttsRequestFor(app, model, defaultVoice, clip) {
   return app.gemini.buildGeminiTtsBody(model, clip.voice || defaultVoice, { text: clip.text, style: clip.style })
+}
+
+/** PCM bytes (little-endian) from mono Int16 samples. */
+export function int16ToBytes(samples) {
+  const out = new Uint8Array(samples.length * 2)
+  for (let i = 0; i < samples.length; i++) {
+    const v = samples[i]
+    out[i * 2] = v & 0xff
+    out[i * 2 + 1] = (v >> 8) & 0xff
+  }
+  return out
+}
+
+/** Decode one Gemini inline audio (or { bytes } WAV) to mono Int16 + sampleRate, or { error }. */
+export function decodeInlinePcm(app, inline) {
+  if (!inline || inline.error) return { error: inline?.error ?? 'không có âm thanh' }
+  let bytes = inline.bytes
+  if (!bytes) {
+    try {
+      bytes = app.wav.base64ToBytes(inline.data)
+    } catch {
+      return { error: 'base64 hỏng' }
+    }
+  }
+  let fmt
+  let data
+  if (app.wav.isWav(bytes)) {
+    const w = parseWav(bytes)
+    if (!w || w.format !== 1) return { error: 'WAV không đọc được' }
+    fmt = { sampleRate: w.sampleRate, channels: w.channels, bitsPerSample: w.bitsPerSample }
+    data = w.data
+  } else {
+    fmt = app.wav.parsePcmMime(inline.mimeType)
+    data = bytes
+  }
+  if (fmt.bitsPerSample !== 16) return { error: `PCM ${fmt.bitsPerSample}-bit chưa hỗ trợ` }
+  if (fmt.sampleRate > 24000 || fmt.sampleRate < 8000) return { error: `sample rate ${fmt.sampleRate} ngoài 8–24 kHz` }
+  return { samples: toMono(pcm16(data), fmt.channels), sampleRate: fmt.sampleRate }
+}
+
+/**
+ * Why a silence-split of a bundled reply cannot be kept (wrong count, ms/char out of range, or a line rushed
+ * vs the solo-pace target), or null.
+ */
+export function checkBundleCuts(clips, parts, sampleRate) {
+  if (parts.length !== clips.length) return `cắt ra ${parts.length} đoạn, cần ${clips.length}`
+  for (let i = 0; i < clips.length; i++) {
+    const ms = Math.round((parts[i].length / sampleRate) * 1000)
+    if (!msPerCharOk(ms, clips[i].text)) {
+      return `câu ${i + 1} ${ms} ms / ${clips[i].text.length} ký tự (ngoài 35–120 ms/ký tự)`
+    }
+    // refuse a rushed line: under ~75% of the bundled target → fall back to one-by-one (owner: bundle too fast)
+    const minMs = Math.round(bundleTargetSec(clips[i]) * 1000 * 0.75)
+    if (ms < minMs) return `câu ${i + 1} quá nhanh (${ms} ms < ${minMs} ms mục tiêu pace)`
+  }
+  return null
 }
 
 // ───────────────────────────────────────────── responses

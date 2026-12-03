@@ -8,8 +8,21 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
-import { createLimiter, encodeMp3, importApp, loadAppModules, parseWav, redact, resolveBaseUrl, scanMp3, tmpNameFor, trimSilence, writeJsonAtomic } from './audio-lib.mjs'
-import { batchState, chooseMissing, clipWithVoice, filterMissingByWho, inlinedResponses, optionalReport, parseArgs, run, ttsRequestFor } from './generate-audio.mjs'
+import { createLimiter, encodeMp3, importApp, loadAppModules, msPerCharOk, parseWav, redact, resolveBaseUrl, scanMp3, splitOnLongSilence, tmpNameFor, trimSilence, writeJsonAtomic } from './audio-lib.mjs'
+import {
+  BUNDLE_SEP,
+  batchState,
+  checkBundleCuts,
+  chooseMissing,
+  clipWithVoice,
+  filterMissingByWho,
+  inlinedResponses,
+  optionalReport,
+  packBundles,
+  parseArgs,
+  run,
+  ttsRequestFor,
+} from './generate-audio.mjs'
 
 const FAKE_KEY = 'AIzaFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAK' // fake, shaped like a key so redaction is exercised
 const SR = 24000
@@ -18,8 +31,30 @@ const EDGE = 0.15
 
 const words = (t) => t.split(/\s+/).filter(Boolean).length
 
+function toneBuf(sec) {
+  const n = Math.max(1, Math.round(sec * SR))
+  const buf = Buffer.alloc(n * 2)
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(9000 * Math.sin((2 * Math.PI * 220 * i) / SR)), i * 2)
+  return buf
+}
+
 /** Synthetic Gemini PCM for `text`: silence, a tone of 0.25 s per word, silence ("SHORTCLIP" → 50 ms only). */
 function synthPcm(text) {
+  // Bundled request: several sentences joined by BUNDLE_SEP → tones with 1 s silence (splitter finds them).
+  if (text.includes(BUNDLE_SEP)) {
+    const chunks = text
+      .split(BUNDLE_SEP)
+      .map((s) => s.replace(/^Say the following in [^:]+:\s*/i, '').trim())
+      .filter(Boolean)
+    const gap = Buffer.alloc(Math.round(1.0 * SR) * 2)
+    const parts = []
+    for (let i = 0; i < chunks.length; i++) {
+      if (i) parts.push(gap)
+      // ~100 ms/char: passes ms/char and the bundled solo-pace floor (style targets ~estimate×1.35)
+      parts.push(toneBuf(Math.max(0.8, chunks[i].length * 0.1)))
+    }
+    return Buffer.concat(parts)
+  }
   const tone = text.includes('SHORTCLIP') ? 0.05 : TONE_PER_WORD * words(text)
   const edge = text.includes('SHORTCLIP') ? 0 : EDGE
   const n = Math.round((tone + 2 * edge) * SR)
@@ -480,6 +515,33 @@ describe('audio-lib', () => {
     assert.equal(trimSilence(new Int16Array(100), SR).length, 100)
   })
 
+  test('splitOnLongSilence finds tones separated by ≥700 ms quiet', () => {
+    const tone = (n) => {
+      const a = new Int16Array(n)
+      a.fill(8000)
+      return a
+    }
+    const gap = new Int16Array(SR) // 1 s silence
+    const lens = [4800, 3600, 2400]
+    const joined = new Int16Array(lens.reduce((n, L) => n + L, 0) + 2 * gap.length)
+    let at = 0
+    for (let k = 0; k < lens.length; k++) {
+      if (k) {
+        joined.set(gap, at)
+        at += gap.length
+      }
+      joined.set(tone(lens[k]), at)
+      at += lens[k]
+    }
+    const parts = splitOnLongSilence(joined, SR, { minSilenceMs: 700, minSpeechMs: 80 })
+    assert.equal(parts.length, 3)
+    assert.equal(parts[0].length, 4800)
+    assert.equal(parts[1].length, 3600)
+    assert.equal(parts[2].length, 2400)
+    assert.equal(msPerCharOk(600, 'abcdefghij'), true) // 60 ms/char
+    assert.equal(msPerCharOk(200, 'abcdefghij'), false)
+  })
+
   test('parseWav reads the data chunk', async () => {
     const wav = (await importApp('/src/core/ai/wav.ts')).pcmToWav(new Uint8Array([1, 0, 2, 0]))
     const w = parseWav(wav)
@@ -582,4 +644,64 @@ test('--who keeps only clips of those Westbay people (voice + accent)', () => {
     ['2', '3'],
   )
   assert.throws(() => filterMissingByWho(missing, ['nope'], cityVoices, norm), /CITY_VOICES/)
+})
+
+test('--bundle packs by voice+style; --limit caps packs; batch mode becomes sequential', () => {
+  assert.equal(parseArgs(['--bundle', '30', '--mode', 'batch']).mode, 'sequential')
+  assert.equal(parseArgs(['--bundle', '30']).bundle, 30)
+  assert.throws(() => parseArgs(['--bundle', '1']), /--bundle/)
+  const same = (n, voice, style) =>
+    Array.from({ length: n }, (_, i) => ({ key: `${voice}${i}`, text: `Hello line number ${i} please`, voice, style }))
+  const packs = packBundles([...same(5, 'Rasalgethi', 's1'), ...same(3, 'Puck', 's1')], 3)
+  assert.equal(packs.length, 3) // 2+1 for Rasalgethi, 1 for Puck
+  assert.deepEqual(
+    packs.map((p) => p.length).sort((a, b) => b - a),
+    [3, 2, 3].sort((a, b) => b - a),
+  )
+  const clips = same(2, 'Kore', 's')
+  // ~0.1 s/char ≈ solo connected pace; shorter cuts must fail the bundled pace floor
+  const partsOk = [new Int16Array(Math.round(0.1 * clips[0].text.length * SR)), new Int16Array(Math.round(0.1 * clips[1].text.length * SR))]
+  assert.equal(checkBundleCuts(clips, partsOk, SR), null)
+  assert.match(checkBundleCuts(clips, [partsOk[0]], SR), /cắt ra 1/)
+  const rushed = [new Int16Array(Math.round(0.04 * clips[0].text.length * SR)), new Int16Array(Math.round(0.1 * clips[1].text.length * SR))]
+  assert.match(checkBundleCuts(clips, rushed, SR), /quá nhanh/)
+})
+
+test('--bundle: one generateContent yields three MP3s (same voice)', async () => {
+  const texts = [
+    'Bundle pack line alpha hello friends today',
+    'Bundle pack line beta please listen carefully',
+    'Bundle pack line gamma another spoken sentence',
+  ]
+  const clips = texts.map((text, i) => ({
+    key: audioKey('connected', text),
+    text,
+    mode: 'connected',
+    source: 'dictation',
+    ref: `b${i}`,
+    part: 'main',
+    sources: ['dictation'],
+    refs: [],
+    browserOnly: false,
+  }))
+  const path = join(dir, 'bundle-inv.json')
+  await writeFile(path, JSON.stringify({ voice, styleVersion: 1, clips }))
+  const out = join(dir, 'bundle-out')
+  const work = join(dir, 'bundle-work')
+  const before = genCalls()
+  assert.equal(await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '5', '--limit', '1', '--concurrency', '1']), env()), 0)
+  assert.equal(genCalls() - before, 1, 'one TTS request for the whole pack')
+  const man = await readManifest(out)
+  for (const c of clips) {
+    assert.ok(man.clips[c.key], c.key)
+    const scan = scanMp3(new Uint8Array(await readFile(join(out, `${c.key}.mp3`))))
+    assert.ok(scan.ok, scan.error)
+  }
+  const body = mock.m.calls.filter((c) => c.path.endsWith(':generateContent')).at(-1).body
+  const spoken = body.contents[0].parts[0].text
+  assert.ok(spoken.includes(BUNDLE_SEP))
+  assert.ok(spoken.includes(texts[0]) && spoken.includes(texts[2]))
+  assert.match(body.contents[0].parts[0].speechMetadata.style, /two full seconds/i)
+  assert.match(body.contents[0].parts[0].speechMetadata.style, /CRITICAL pace|Never speed up|exact same speed/i)
+  assert.match(body.contents[0].parts[0].speechMetadata.style, /Aim for: sentence 1 about/)
 })
