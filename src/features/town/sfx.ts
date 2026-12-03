@@ -162,6 +162,11 @@ export function stopSfx(): void {
 
 let rainGain: GainNode | null = null;
 let noise: AudioBuffer | null = null;
+/** A conversation / listen panel is open: keep rain and thunder out the whole time (not only while a line sounds —
+ *  the gap between turns was letting the hiss back in; owner 2026-12-03). */
+let weatherHeld = false;
+let rainLevel = 0;
+let rainEnabled = false;
 
 function noiseOf(ac: AudioContext): AudioBuffer {
   if (noise) return noise;
@@ -178,13 +183,30 @@ function noiseOf(ac: AudioContext): AudioBuffer {
 }
 
 /**
+ * Hold the weather silent for a whole talk / listen (TownPage, CityPage). Cleared when the panel closes; the next
+ * setRainSound brings the hiss back if it is still raining.
+ */
+export function holdWeatherSound(held: boolean): void {
+  if (weatherHeld === held) return;
+  weatherHeld = held;
+  applyRainSound();
+}
+
+/**
  * The rain's hiss, as loud as it rains (0 … 1; 0 = off). Silent while a line is being spoken (this is a listening
- * app: nothing sits over the voice), when effects are off, and until the browser lets the page make sound (it is
- * never the one to wake the audio context: that needs a click or a key). Call it now and then; it eases.
+ * app: nothing sits over the voice), while a talk holds the weather, when effects are off, and until the browser lets
+ * the page make sound (it is never the one to wake the audio context: that needs a click or a key). Call it now and
+ * then; it eases.
  */
 export function setRainSound(level: number, enabled: boolean): void {
+  rainLevel = level;
+  rainEnabled = enabled;
+  applyRainSound();
+}
+
+function applyRainSound(): void {
   try {
-    const want = enabled && currentUtteranceId() === null ? Math.max(0, Math.min(1, level)) : 0;
+    const want = rainEnabled && !weatherHeld && currentUtteranceId() === null ? Math.max(0, Math.min(1, rainLevel)) : 0;
     if (want <= 0 && !rainGain) return;
     const ac = audio();
     if (!ac || ac.state !== 'running') return;
@@ -216,7 +238,7 @@ export function setRainSound(level: number, enabled: boolean): void {
 
 /** A roll of thunder (a low rumble that dies away). Not over a spoken line; not before the page may make sound. */
 export function playThunder(enabled: boolean): void {
-  if (!enabled || currentUtteranceId() !== null) return;
+  if (!enabled || weatherHeld || currentUtteranceId() !== null) return;
   try {
     const ac = audio();
     if (!ac || ac.state !== 'running') return;

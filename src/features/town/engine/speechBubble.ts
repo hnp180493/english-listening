@@ -15,6 +15,21 @@ export function onStage(at: StagePoint, w: number, h: number, margin = 4): boole
 }
 
 /**
+ * How tall the talk bubble sits above its tail (engine/draw/overlay.ts drawTalkBubble: box 30 + tip 7).
+ * Framing leaves at least this many CSS px under the HUD for the speaker's head.
+ */
+export const TALK_BUBBLE_ABOVE = 37;
+
+/**
+ * Where the talk bubble's tail sits in stage px. Always at the head — never pinned down toward the chest when the
+ * head is near the HUD (that covered the speaker on a phone whenever the free strip was short; owner 2026-12-03).
+ * A little of the bubble may sit under the counters; the camera's headroom keeps that rare.
+ */
+export function talkBubbleTail(headY: number): number {
+  return Number.isFinite(headY) ? headY : 0;
+}
+
+/**
  * A greeting's bubble (friends/GreetBubble.tsx): where it goes, or null. `head`: the speaker's head from the stage's
  * speakerPoint (null when they are not drawn or not in view). Shown while the line sounds, or while it is open; never
  * pinned to an edge: only nudged sideways to keep the box inside the stage, by at most its half width.

@@ -70,6 +70,7 @@ const activities: Record<string, string> = {
   'Khách chờ lâu quá, đi mất rồi': 'Waited too long and left',
   'Chưa đúng món': 'Not what they ordered',
   'Khách đang chờ': 'Customer waiting',
+  'Bạn giao:': 'You served:',
   'Món đúng:': 'The order was:',
   'Khách tiếp theo': 'Next customer',
   'Quầy': 'Counter',

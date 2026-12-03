@@ -488,8 +488,9 @@ export class RoomStage {
     const baseDist = Math.hypot(dx, dy, dz);
     const yaw = Math.atan2(dz, dx);
     const pitch = Math.asin(dy / baseDist);
-    // (a short strip over a panel keeps a little less room over the heads: the bubble may reach the counters)
-    const pts = this.framePoints(freeH < SHORT_STRIP ? 0.3 : 0.42);
+    // short strip (phone over a talk panel): MORE room over the heads so the bubble stays above them, never onto
+    // the body (the old 0.3 left heads under the HUD and the bubble clamp covered the speaker; owner 2026-12-03)
+    const pts = this.framePoints(freeH < SHORT_STRIP ? 0.62 : 0.42);
     const c = pts.reduce((s, p) => s.add(p), new Vector3()).multiplyScalar(1 / Math.max(1, pts.length));
     c.y = Math.max(0.42, c.y);
     const fit = fitDistance(

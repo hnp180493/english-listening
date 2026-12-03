@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { greetBubblePlace, greetingStays, onStage } from './speechBubble';
+import { greetBubblePlace, greetingStays, onStage, talkBubbleTail } from './speechBubble';
 
 // A speech bubble only over somebody drawn and in view, only while there is a voice (owner, 2026-11-28: a greeting's
 // bubble had stayed pinned to the stage's edge over the grass and moved with the camera).
@@ -51,5 +51,13 @@ describe('a greeting stays (useGreeting)', () => {
     expect(greetingStays({ held: false, playing: true, ended: false })).toBe(true);
     expect(greetingStays({ held: false, playing: false, ended: true })).toBe(false);
     expect(greetingStays({ held: true, playing: false, ended: true })).toBe(true);
+  });
+});
+
+describe('a talk bubble over the head', () => {
+  it('stays on the head even when the head is under the HUD (never pinned onto the body)', () => {
+    expect(talkBubbleTail(70)).toBe(70);
+    expect(talkBubbleTail(240)).toBe(240);
+    expect(talkBubbleTail(Number.NaN)).toBe(0);
   });
 });

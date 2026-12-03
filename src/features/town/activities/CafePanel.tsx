@@ -84,6 +84,8 @@ function sayOrder(order: CafeOrder, careful = false): Promise<void> {
 
 interface Verdict {
   order: CafeOrder;
+  /** What was on the tray when they pressed Giao (null: patience ran out). */
+  served: CafeBasket | null;
   right: boolean;
   late: boolean;
   points: number;
@@ -272,7 +274,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
       const right = line.outcome === 'right';
       g.shift = after;
       setShift(after);
-      setVerdict({ order: o, right, late: line.outcome === 'late', points: line.points });
+      setVerdict({ order: o, served, right, late: line.outcome === 'late', points: line.points });
       playSfx(right ? (line.firstListen ? 'first' : 'right') : 'wrong', sound);
       // a right tray goes on by itself (the pace of the game); a miss waits for "Khách tiếp theo": the learner reads
       // what was said and hears it again first (owner, 2026-11-24: "bị qua nhanh quá chưa đọc đc gì")
@@ -493,6 +495,9 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
               {verdict.order.text}
             </p>
             <p className="town-cafe-said-vi">{verdict.order.vi}</p>
+            {verdict.served && basketSize(verdict.served) > 0 && (
+              <p className="town-cafe-said-vi">Bạn giao: {trayText(verdict.served)}</p>
+            )}
             <p className="town-cafe-said-vi">Món đúng: {trayText(verdict.order.items)}</p>
             <div className="town-cafe-missed-btns">
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => void sayOrder(verdict.order)}>

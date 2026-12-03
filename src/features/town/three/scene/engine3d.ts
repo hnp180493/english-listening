@@ -19,7 +19,7 @@ import { poseRide, RIDES, rideLift, rideScaleOf, seatPlace, vehicleMesh } from '
 import type { StageExtra, StageExtraCtx } from './stageExtra';
 import type { ParkedRide, RideState } from '../../engine/stage';
 import { keeperSees } from '../../../../core/town/rideTerms';
-import { onStage } from '../../engine/speechBubble';
+import { onStage, talkBubbleTail } from '../../engine/speechBubble';
 import { DipFade } from '../../engine/dipFade';
 import { asideSpots, thingSeat } from '../../engine/listenSpots';
 import { Birds } from './birds';
@@ -2751,12 +2751,13 @@ export class TownEngine3D {
       const a = this.headOf('player', p);
       const b = this.headOf(r.place.id, r);
       const lift = this.town.lift;
+      // more headroom on a short phone strip (old 0.45 + HUD clamp pinned the bubble onto the body; owner 2026-12-03)
+      const headPad = this.freeShareH() < 0.5 ? 0.72 : 0.45;
       const pts = [
         { x: p.x, y: lift(p.x, p.y), z: p.y },
         { x: r.x, y: lift(r.x, r.y), z: r.y },
-        // room over the heads for the talk bubble
-        { ...a, y: a.y + 0.45 },
-        { ...b, y: b.y + 0.45 },
+        { ...a, y: a.y + headPad },
+        { ...b, y: b.y + headPad },
       ];
       // staged at a place's front: a little of the building behind them too (where they are reads at a glance)
       const bd = this.staged?.phase === 'outside' ? this.staged.spots?.backdrop : null;
@@ -2771,7 +2772,7 @@ export class TownEngine3D {
       });
       for (const q of joined) {
         const head = this.headOf(q.place.id, q);
-        pts.push({ x: q.x, y: lift(q.x, q.y), z: q.y }, { ...head, y: head.y + 0.45 });
+        pts.push({ x: q.x, y: lift(q.x, q.y), z: q.y }, { ...head, y: head.y + headPad });
       }
       if (joined.length > 0) {
         const all = [p, r, ...joined];
@@ -2794,7 +2795,8 @@ export class TownEngine3D {
       const bodies = [{ id: 'player', b: p }, ...aside.map((q) => ({ id: q.place.id as string, b: q as typeof p }))];
       const pts: P3[] = bodies.flatMap(({ id, b }) => {
         const head = this.headOf(id, b);
-        return [{ x: b.x, y: lift(b.x, b.y), z: b.y }, { ...head, y: head.y + 0.45 }];
+        const pad = this.freeShareH() < 0.5 ? 0.72 : 0.45;
+        return [{ x: b.x, y: lift(b.x, b.y), z: b.y }, { ...head, y: head.y + pad }];
       });
       const n = bodies.length;
       const c = { x: bodies.reduce((s, x) => s + x.b.x, 0) / n, y: 0.5 + bodies.reduce((s, x) => s + lift(x.b.x, x.b.y), 0) / n, z: bodies.reduce((s, x) => s + x.b.y, 0) / n };
@@ -3576,13 +3578,13 @@ export class TownEngine3D {
     if (talking && (this.speaking === talking.place.id || this.speaking === 'player') && this.speakerPoint(this.speaking === 'player' ? 'player' : talking.id)) {
       const who = this.speaking === 'player' ? this.sim.player : talking;
       const at = this.headAt(this.speaking === 'player' ? 'player' : talking.id, who);
-      drawTalkBubble(ctx, pal, at.x, Math.max(this.safe.top + 44, at.y + 2), this.t, this.still);
+      drawTalkBubble(ctx, pal, at.x, talkBubbleTail(at.y), this.t, this.still);
     }
     // a scene overheard (docs/town.md §19): the bubble over whichever of the two is speaking
     const aside = this.speaking && this.sim.inAside(this.speaking) ? this.sim.residents.get(this.speaking as PlaceId) : undefined;
     if (aside && !aside.hidden && this.speakerPoint(aside.id)) {
       const at = this.headAt(aside.id, aside);
-      drawTalkBubble(ctx, pal, at.x, Math.max(this.safe.top + 44, at.y + 2), this.t, this.still);
+      drawTalkBubble(ctx, pal, at.x, talkBubbleTail(at.y), this.t, this.still);
     }
     if (!this.focus) {
       // the way to the quest followed: found here, drawn only on the minimap and the full map (owner, 2026-11-26: "bỏ
@@ -3693,7 +3695,7 @@ export class TownEngine3D {
     const who = this.speaking;
     if (who && room.head(who, this.v)) {
       const at = this.project(this.v.x, this.v.y, this.v.z);
-      drawTalkBubble(ctx, this.pal, at.x, Math.max(this.safe.top + 44, at.y - 4), this.t, this.still);
+      drawTalkBubble(ctx, this.pal, at.x, talkBubbleTail(at.y), this.t, this.still);
     }
     this.drawShows(ctx);
   }

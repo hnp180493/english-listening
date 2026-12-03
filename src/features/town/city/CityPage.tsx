@@ -49,7 +49,8 @@ import type { TownCelebration } from '../../../core/town/store';
 import { PIRATE_CHANNEL, pirateOn } from './pirateChannel';
 import { CAR_RADIO, listenTitle, PIRATE_RADIO, thingPrompt } from '../scenes/things';
 import CarRadio from '../scenes/CarRadio';
-import { playSfx } from '../sfx';
+import { holdWeatherSound, playSfx } from '../sfx';
+import { useWakeLock } from '../useWakeLock';
 import { narrowStage, useFullStage, useStageInsets, useTownTheme } from '../stageShell';
 import TownStage3D from '../three/TownStage3D';
 import { wantsFlat, webglAvailable } from '../three/webgl';
@@ -689,6 +690,21 @@ export default function CityPage() {
   const shownSheet = ready || flat ? sheet : null;
   const sceneUp = shownSheet?.kind === 'scene' && (arrived === shownSheet.key || flat) ? shownSheet : null;
   const eventUp = shownSheet?.kind === 'event' && (arrived === shownSheet.key || flat) ? shownSheet : null;
+  // rain/thunder out while a scene / job / outing listens
+  const listening =
+    !!sceneUp ||
+    !!eventUp ||
+    shownSheet?.kind === 'thing' ||
+    shownSheet?.kind === 'dispatch' ||
+    shownSheet?.kind === 'shift' ||
+    shownSheet?.kind === 'taxi' ||
+    !!job.active;
+  useEffect(() => {
+    holdWeatherSound(listening);
+    return () => holdWeatherSound(false);
+  }, [listening]);
+  // screen stays on the whole time Westbay is open (walking, quiet — same as other games)
+  useWakeLock(ready || flat);
   const stageBox = useCallback(() => stage.current?.box() ?? null, []);
   const full = useFullStage(stageBox);
   const insets = useStageInsets(stageBox, `${shownSheet?.key ?? '-'}|${sceneUp ? 's' : '-'}|${full.full ? 'f' : '-'}|${prompt ? 'p' : '-'}|${welcome ? 'w' : '-'}`);

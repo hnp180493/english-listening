@@ -107,4 +107,13 @@ describe('sound effects', () => {
     expect(() => sfx.playSfx('coin', true)).not.toThrow();
     expect(() => sfx.stopSfx()).not.toThrow();
   });
+
+  it('a talk holds the rain silent (and thunder) for the whole panel, not only while a line sounds', async () => {
+    vi.resetModules();
+    const sfx = await import('./sfx');
+    expect(() => sfx.holdWeatherSound(true)).not.toThrow();
+    expect(() => sfx.setRainSound(1, true)).not.toThrow();
+    expect(() => sfx.playThunder(true)).not.toThrow();
+    expect(() => sfx.holdWeatherSound(false)).not.toThrow();
+  });
 });

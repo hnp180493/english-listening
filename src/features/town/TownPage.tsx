@@ -78,7 +78,8 @@ import { disposeThumbs } from './three/thumbs';
 import TownStage3D from './three/TownStage3D';
 import { wantsFlat, webglAvailable } from './three/webgl';
 import { lotLabel, lotLabelsOf, stageStateOf, suggestedPlace, talkLabel, talkPrompt, typedMeasureText, xu, type Verdict } from './shellModel';
-import { playSfx, warmSfx } from './sfx';
+import { holdWeatherSound, playSfx, warmSfx } from './sfx';
+import { useWakeLock } from './useWakeLock';
 import TownHud from './TownHud';
 import GiftSheet from './friends/GiftSheet';
 import GreetBubble from './friends/GreetBubble';
@@ -1194,6 +1195,14 @@ export default function TownPage() {
   });
   const shownBuild = townReady && !talk ? build : null;
   const shownActivity = townReady && !talk && !build ? activity : null;
+  // rain/thunder out for the whole talk or listen (not only while a line is sounding)
+  const listening = !!shownTalk || shownActivity === 'listen' || shownActivity === 'season' || shownActivity === 'case' || shownActivity === 'cafe';
+  useEffect(() => {
+    holdWeatherSound(listening);
+    return () => holdWeatherSound(false);
+  }, [listening]);
+  // screen stays on the whole time the town is open (walking, talking, quiet — same as other games)
+  useWakeLock(townReady || flat);
   const shownGift = townReady && !talk && !build && !activity && !map ? gifting : null;
   // Leo's first words are about walking up to people: not on the page without the world
   const showWelcome = townReady && !flat && !ui.welcomed && !hasPlayed && !talk && !build && !activity && !map;
