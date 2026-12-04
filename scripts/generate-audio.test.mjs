@@ -557,6 +557,65 @@ describe('audio-lib', () => {
     assert.equal(partitionRegionsByDuration([[0, 10], [20, 30]], ['a', 'b', 'c'], SR), null)
   })
 
+  test('splitBundleSpeech keeps both clauses of a two-sentence pack line together', () => {
+    // Live failure: "Mrs Lam…. Lass weeker…" paused like a pack boundary; duration-only DP gave cut 2 only the first clause.
+    const tone = (sec) => {
+      const s = new Int16Array(Math.round(sec * SR))
+      s.fill(8000)
+      return s
+    }
+    const quiet = (sec) => new Int16Array(Math.round(sec * SR))
+    const texts = [
+      'Six, Mei. I am nodda fishing boat.',
+      "Mrs Lam is Mei's neighbour. Lass weeker bank ranger.",
+      'Well, her bank. A very polite young man said so.',
+    ]
+    // 1+2+2 clause blobs with ~0.7 s gaps (same as between pack lines)
+    const seq = [
+      tone(1.0),
+      quiet(0.7),
+      tone(0.9),
+      quiet(0.7),
+      tone(0.9),
+      quiet(0.7),
+      tone(0.8),
+      quiet(0.7),
+      tone(0.9),
+    ]
+    const joined = new Int16Array(seq.reduce((n, c) => n + c.length, 0))
+    let at = 0
+    for (const c of seq) {
+      joined.set(c, at)
+      at += c.length
+    }
+    const parts = splitBundleSpeech(joined, SR, texts, { minSilenceMs: 280, padMs: 120 })
+    assert.equal(parts.length, 3)
+    // line 2 must cover BOTH clause tones (~0.9+0.9s plus pads/gaps), not a single ~0.9s blob
+    const ms2 = Math.round((parts[1].length / SR) * 1000)
+    assert.ok(ms2 > 1600, `line 2 should keep both clauses, got ${ms2} ms`)
+    assert.ok(msPerCharOk(ms2, texts[1]), `line 2 ${ms2} ms`)
+  })
+
+  test('splitBundleSpeech refuses a reply that could be cut two ways instead of guessing', () => {
+    const tone = (sec) => new Int16Array(Math.round(sec * SR)).fill(8000)
+    const quiet = (sec) => new Int16Array(Math.round(sec * SR))
+    // three equal blobs, equal quiets, two equal lines: [1][2 3] and [1 2][3] are mirror images
+    const seq = [tone(0.8), quiet(0.6), tone(0.8), quiet(0.6), tone(0.8)]
+    const joined = new Int16Array(seq.reduce((n, c) => n + c.length, 0))
+    let at = 0
+    for (const c of seq) {
+      joined.set(c, at)
+      at += c.length
+    }
+    const parts = splitBundleSpeech(joined, SR, ['one two three four five', 'six seven eight nine ten'], { padMs: 120 })
+    assert.equal(parts.length, 0)
+    assert.match(parts.why, /hai cách/)
+    // fewer quiet stretches than lines: said plainly
+    const short = splitBundleSpeech(tone(1), SR, ['a b c', 'd e f'])
+    assert.equal(short.length, 0)
+    assert.match(short.why, /1 đoạn nói, cần 2/)
+  })
+
   test('splitOnLongSilence finds tones separated by ≥700 ms quiet', () => {
     const tone = (n) => {
       const a = new Int16Array(n)
@@ -711,12 +770,11 @@ test('--bundle packs by voice+style; --limit caps packs; batch mode becomes sequ
   )
   const clips = same(2, 'Kore', 's')
   const cut = (msPerChar, c) => new Int16Array(Math.round((msPerChar / 1000) * c.text.length * SR))
-  // median (68) and brisk end (48) pass; ~40 also passes (owner ear-check 2026-12-04); below msPerCharOk min fails
+  // median (68) and brisk end (48) pass; ~40 is under the shipped floor (truncated second clause, owner 2026-12-04)
   assert.equal(checkBundleCuts(clips, [cut(68, clips[0]), cut(68, clips[1])], SR), null)
   assert.equal(checkBundleCuts(clips, [cut(48, clips[0]), cut(48, clips[1])], SR), null)
-  assert.equal(checkBundleCuts(clips, [cut(40, clips[0]), cut(68, clips[1])], SR), null)
   assert.match(checkBundleCuts(clips, [cut(68, clips[0])], SR), /cắt ra 1/)
-  assert.match(checkBundleCuts(clips, [cut(30, clips[0]), cut(68, clips[1])], SR), /câu 1/)
+  assert.match(checkBundleCuts(clips, [cut(40, clips[0]), cut(68, clips[1])], SR), /câu 1 quá nhanh/)
 })
 
 test('--bundle: one generateContent yields three MP3s (same voice)', async () => {

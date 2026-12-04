@@ -71,7 +71,6 @@ import {
   scanMp3,
   sleep,
   splitBundleSpeech,
-  splitOnLongSilence,
   toMono,
   tooLong,
   trimSilence,
@@ -264,11 +263,11 @@ export const BUNDLE_PAD_MS = 120
 
 /**
  * A cut faster than this (ms per character, its 2 × 120 ms pad included, as the manifest's `d` is) is a rushed line.
- * Measured 2026-12-03 on the shipped Gemini clips: 5th percentile 48, median 68. Floor was 45, but owner ear-checked
- * a Schedar city-scenes cut at ~40 ms/char twice (2026-12-04) as fine — keep aligned with msPerCharOk's min (35).
+ * Measured 2026-12-03 on the shipped Gemini clips: 5th percentile 48, median 68. Keep 45 — a ~40 ms/char Schedar cut
+ * of "Mrs Lam… ranger." only held the first clause (owner 2026-12-04, after hearing halt-N cuts, not the joined pack).
  * The earlier floor (75 % of estimate × 1.35) refused 86 % of the town's shipped clips and 93 % of Westbay's.
  */
-export const BUNDLE_MIN_MS_PER_CHAR = 35
+export const BUNDLE_MIN_MS_PER_CHAR = 45
 
 // ───────────────────────────────────────────── Westbay's optional groups
 
@@ -669,14 +668,17 @@ export async function run(argv, env = process.env) {
         bitsPerSample: 16,
       })
       await writeFileAtomic(wavPath, wavBytes)
+      // a refused split still leaves its best guess (`.guess`), so the owner can hear where it would have cut
       const pieces =
         Array.isArray(cuts) && cuts.length
           ? cuts
-          : splitBundleSpeech(
+          : cuts?.guess?.length
+            ? cuts.guess
+            : splitBundleSpeech(
               samples,
               sampleRate,
               pack.map((c) => c.text),
-              { padMs: BUNDLE_PAD_MS, minSilenceMs: 280 },
+              { padMs: BUNDLE_PAD_MS },
             )
       for (let i = 0; i < pieces.length; i++) {
         const file = `halt-${i + 1}.wav`
@@ -765,15 +767,15 @@ export async function run(argv, env = process.env) {
         if (left) bad.push(left)
         continue
       }
-      // Duration-aware split: Gemini often leaves only ~0.5–0.8 s between sentences (same as mid-sentence),
-      // so a fixed silence floor under-/over-splits (2026-12-04). Fine-split then partition by char-expected length.
+      // Gemini leaves 0.5–2 s between sentences and a pause inside a sentence can be as long: the boundaries are
+      // chosen together and the split is refused when it could go two ways (audio-lib planBundleSplit).
       const parts = splitBundleSpeech(
         decoded.samples,
         decoded.sampleRate,
         pack.map((c) => c.text),
-        { padMs: BUNDLE_PAD_MS, minSilenceMs: 280 },
+        { padMs: BUNDLE_PAD_MS },
       )
-      const why = checkBundleCuts(pack, parts, decoded.sampleRate)
+      const why = parts.why ?? checkBundleCuts(pack, parts, decoded.sampleRate)
       if (why) {
         stats.invalid++
         const left = await onPackFail(

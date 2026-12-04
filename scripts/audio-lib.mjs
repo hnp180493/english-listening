@@ -160,19 +160,170 @@ export function splitOnLongSilence(samples, sampleRate, { threshold = 300, minSi
 }
 
 /**
- * Split a bundled TTS reply into exactly `texts.length` clips when Gemini's between-sentence pause is only ~0.5–0.8 s
- * (same as mid-sentence), so a fixed silence floor either over-splits or under-splits (2026-12-04 halt pack).
- * Fine-splits on short quiet, then partitions contiguous regions by expected duration from character counts.
- * Empty when there are fewer speech blobs than sentences.
+ * Split a bundled TTS reply into exactly `texts.length` clips (`planBundleSplit`), each padded with `padMs` of the
+ * quiet round it. Refused (empty array, with a Vietnamese reason in `.why`) when the reply cannot be cut with
+ * confidence: better one request lost than a clip that says the wrong words.
  */
-export function splitBundleSpeech(samples, sampleRate, texts, { threshold = 300, minSilenceMs = 280, minSpeechMs = 80, padMs = 0 } = {}) {
-  const want = texts?.length ?? 0
-  if (want < 1) return []
-  const regions = speechRegions(samples, sampleRate, { threshold, minSilenceMs, minSpeechMs })
-  if (regions.length < want) return []
-  if (regions.length === want) return padRegions(samples, sampleRate, regions, padMs)
-  const bounds = partitionRegionsByDuration(regions, texts, sampleRate)
-  return bounds ? padRegions(samples, sampleRate, bounds, padMs) : []
+export function splitBundleSpeech(samples, sampleRate, texts, { padMs = 0, ...opts } = {}) {
+  const plan = planBundleSplit(samples, sampleRate, texts, opts)
+  if (!plan.bounds) {
+    const guess = plan.guess ? padRegions(samples, sampleRate, plan.guess, padMs) : []
+    return Object.assign([], { why: plan.why, plan, guess })
+  }
+  return Object.assign(padRegions(samples, sampleRate, plan.bounds, padMs), { plan })
+}
+
+/**
+ * How much worse the next-best cut must score before a split is trusted (see planBundleSplit). Set 2026-12-04 on packs
+ * rebuilt from 3,467 shipped solo clips (15 voices) joined by quiets of known length, 400 packs a row: with 1–2 s
+ * between lines (the live pack had 1.0–2.0 s) 5 lines 366 right / 0 wrong / 34 refused, 20 lines 278 / 0 / 122; with
+ * 0.5–0.9 s, 5 lines 213 / 6 / 181. The splitter it replaced cut 34 % of the 1–2 s packs of 5 wrong, 85 % of those of 20.
+ */
+export const BUNDLE_SPLIT_MARGIN = 1.2
+
+/**
+ * Where the sentences of a bundled TTS reply end (2026-12-04 rewrite). Gemini does not keep the long pause the prompt
+ * asks for between sentences (measured 1.0–2.0 s on a live pack, ~0.5–0.8 s on others) and a pause inside a sentence
+ * can be as long (0.9 s after "The box stays under the desk."), so neither a fixed silence floor nor a split of the
+ * speech by character share is safe.
+ *
+ * On a 10 ms loudness envelope, every quiet stretch of `minGapMs` or more inside the speech is a candidate boundary.
+ * The k − 1 boundaries are chosen together (dynamic programming) to minimise
+ *   Σ lines  A · ln(ms per character of the line / the pack's ms per character)²   (each line at the pack's pace)
+ * + Σ chosen B · ln(longest gap / this gap)                                        (sentence breaks are long quiets)
+ * + Σ lines  D · (quiet stretches inside the line beyond its inner punctuation marks)
+ * Pace is counted on voiced frames only (a line's own pauses vary far more than its words). A wrong boundary moves a
+ * clause from one line to the next, which halves one line's pace and stretches the next, and leaves a pause with no
+ * mark inside the receiving line; natural differences in pace between lines cost far less. Then the same search runs once with each chosen boundary
+ * forbidden: the best of those is the runner-up. When it scores within `margin` of the winner, the reply could be cut
+ * two ways and the split is refused rather than guessed.
+ * Returns { bounds: [[startSample, endSample)…] | null, why?, cost, runnerUp, margin, lines: [{ms, msPerChar}] }.
+ */
+export function planBundleSplit(
+  samples,
+  sampleRate,
+  texts,
+  { minGapMs = 250, frameMs = 10, margin = BUNDLE_SPLIT_MARGIN, A = 4, B = 2, D = 1, edge = 300, reachMs = 300 } = {},
+) {
+  const k = texts?.length ?? 0
+  const none = (why) => ({ bounds: null, why, cost: null, runnerUp: null, margin: null, lines: [] })
+  if (k < 1) return none('không có câu nào')
+  const hop = Math.max(1, Math.round((frameMs / 1000) * sampleRate))
+  const frames = Math.floor(samples.length / hop)
+  if (frames < 2) return none('không có tiếng')
+  const env = new Float64Array(frames)
+  for (let f = 0; f < frames; f++) {
+    let q = 0
+    for (let j = f * hop; j < (f + 1) * hop; j++) q += samples[j] * samples[j]
+    env[f] = 20 * Math.log10(Math.sqrt(q / hop) / 32768 + 1e-9)
+  }
+  // quiet = 33 dB under the loud end of this reply (never above −35 dBFS): follows the take's own level
+  const sorted = Float64Array.from(env).sort()
+  const thr = Math.min(-35, sorted[Math.floor(sorted.length * 0.95)] - 33)
+  let f0 = 0
+  while (f0 < frames && env[f0] < thr) f0++
+  let f1 = frames
+  while (f1 > f0 && env[f1 - 1] < thr) f1--
+  if (f0 >= f1) return none('không có tiếng')
+  const minGap = Math.max(1, Math.round(minGapMs / frameMs))
+  /** quiet stretches inside the speech: [first quiet frame, first loud frame after it) */
+  const gaps = []
+  for (let f = f0; f < f1; ) {
+    if (env[f] >= thr) {
+      f++
+      continue
+    }
+    let g = f
+    while (g < f1 && env[g] < thr) g++
+    if (g - f >= minGap) gaps.push([f, g])
+    f = g
+  }
+  const chars = texts.map((t) => Math.max(1, String(t ?? '').length))
+  const lineStats = (bounds) =>
+    bounds.map(([a, b], i) => ({ ms: Math.round(((b - a) / sampleRate) * 1000), msPerChar: Math.round(((b - a) / sampleRate) * 1000 / chars[i]) }))
+  if (k === 1) {
+    const bounds = [[f0 * hop, f1 * hop]]
+    return { bounds, cost: 0, runnerUp: null, margin: null, lines: lineStats(bounds) }
+  }
+  if (gaps.length < k - 1) return none(`chỉ nghe ra ${gaps.length + 1} đoạn nói, cần ${k}`)
+  const lens = gaps.map(([a, b]) => b - a)
+  const longest = Math.max(...lens)
+  // pace on VOICED time only (loud frames): a line's own pauses ("Anyway. Night.") vary far more than its words do
+  const voiced = new Int32Array(frames + 1)
+  for (let f = 0; f < frames; f++) voiced[f + 1] = voiced[f] + (env[f] >= thr ? 1 : 0)
+  const totalChars = chars.reduce((s, x) => s + x, 0)
+  const pace = Math.max(1, voiced[f1] - voiced[f0]) / totalChars // the pack's voiced frames per character
+  // a pause inside a line belongs at its punctuation: more quiet stretches than marks inside it = a stolen clause
+  const marks = texts.map((t) => (String(t ?? '').trim().match(/[,.;:!?…—–]+(?=\s)/g) || []).length)
+  const lineCost = (a, b, i, inside) =>
+    A * Math.log(Math.max(1, voiced[b] - voiced[a]) / chars[i] / pace) ** 2 + D * Math.max(0, inside - marks[i])
+  const gapCost = (g) => B * Math.log(longest / lens[g])
+  const G = gaps.length
+  // best[c][g]: lines 0..c placed, line c ends at gap g (the boundary after it); line 0 starts at f0
+  const solve = (forbidden) => {
+    const best = Array.from({ length: k - 1 }, () => new Float64Array(G).fill(Infinity))
+    const from = Array.from({ length: k - 1 }, () => new Int32Array(G).fill(-1))
+    for (let g = 0; g < G; g++) if (!forbidden.has(g)) best[0][g] = lineCost(f0, gaps[g][0], 0, g) + gapCost(g)
+    for (let c = 1; c < k - 1; c++) {
+      for (let g = c; g < G; g++) {
+        if (forbidden.has(g)) continue
+        for (let p = c - 1; p < g; p++) {
+          if (best[c - 1][p] === Infinity) continue
+          const v = best[c - 1][p] + lineCost(gaps[p][1], gaps[g][0], c, g - p - 1) + gapCost(g)
+          if (v < best[c][g]) {
+            best[c][g] = v
+            from[c][g] = p
+          }
+        }
+      }
+    }
+    let cost = Infinity
+    let end = -1
+    for (let g = k - 2; g < G; g++) {
+      if (best[k - 2][g] === Infinity) continue
+      const v = best[k - 2][g] + lineCost(gaps[g][1], f1, k - 1, G - 1 - g)
+      if (v < cost) {
+        cost = v
+        end = g
+      }
+    }
+    if (end < 0) return null
+    const chosen = [end]
+    for (let c = k - 2; c > 0; c--) chosen.unshift(from[c][chosen[0]])
+    return { cost, chosen }
+  }
+  const win = solve(new Set())
+  if (!win) return none(`không chia được thành ${k} câu`)
+  let runnerUp = Infinity
+  for (const g of win.chosen) {
+    const alt = solve(new Set([g]))
+    if (alt && alt.cost < runnerUp) runnerUp = alt.cost
+  }
+  const bounds = []
+  let start = f0
+  for (const g of win.chosen) {
+    bounds.push([start * hop, gaps[g][0] * hop])
+    start = gaps[g][1]
+  }
+  bounds.push([start * hop, f1 * hop])
+  // edges like trimSilence's (first / last sample at or over `edge`), so a soft last consonant under the envelope's
+  // quiet line is kept; never more than `reachMs` past the envelope's edge nor past the middle of the gap
+  const reach = Math.round((reachMs / 1000) * sampleRate)
+  for (let i = 0; i < bounds.length; i++) {
+    const lo = i > 0 ? Math.ceil((bounds[i - 1][1] + bounds[i][0]) / 2) : 0
+    const hi = i < bounds.length - 1 ? Math.floor((bounds[i][1] + bounds[i + 1][0]) / 2) : samples.length
+    let [a, b] = bounds[i]
+    for (let j = Math.max(lo, a - reach); j < a; j++) if (Math.abs(samples[j]) >= edge) { a = j; break }
+    for (let j = Math.min(hi, b + reach) - 1; j >= b; j--) if (Math.abs(samples[j]) >= edge) { b = j + 1; break }
+    bounds[i] = [a, b]
+  }
+  const gotMargin = runnerUp - win.cost
+  const plan = { bounds, cost: win.cost, runnerUp: Number.isFinite(runnerUp) ? runnerUp : null, margin: gotMargin, lines: lineStats(bounds) }
+  if (gotMargin < margin) {
+    // the best guess is kept as `guess` so a halted pack can still be listened to cut by cut
+    return { ...plan, bounds: null, guess: bounds, why: `cắt được hai cách gần ngang nhau (chênh ${gotMargin.toFixed(2)} < ${margin}), không đoán` }
+  }
+  return plan
 }
 
 /** Apply edge pad between neighbouring speech regions (same rule as splitOnLongSilence). */
@@ -186,8 +337,21 @@ function padRegions(samples, sampleRate, regions, padMs) {
 }
 
 /**
+ * Spoken clauses in one pack line (`.?!` endings). A line like
+ * "Mrs Lam is Mei's neighbour. Lass weeker bank ranger." is 2 — Gemini often pauses between them as long as
+ * between pack lines, so the fine split makes 2 regions that must stay in THIS line (owner 2026-12-04: cut 2 only
+ * kept the first clause when duration-only partition stole the second).
+ */
+export function clauseCount(text) {
+  const n = (String(text ?? '').match(/[.!?]+(?:\s|$)/g) || []).length
+  return Math.max(1, n)
+}
+
+/**
  * Contiguous partition of fine speech regions into `texts.length` groups: minimise Σ|actual − expected| seconds,
- * expected ∝ character count. Returns [start,end) bounds in sample indices, or null.
+ * expected ∝ character count. When a line has several clauses and there are enough regions, each line keeps at
+ * least that many regions (so a mid-line pause cannot donate its second clause to the next pack sentence).
+ * Returns [start,end) bounds in sample indices, or null.
  */
 export function partitionRegionsByDuration(regions, texts, sampleRate) {
   const n = regions.length
@@ -200,14 +364,27 @@ export function partitionRegionsByDuration(regions, texts, sampleRate) {
   const wSum = weights.reduce((a, b) => a + b, 0)
   const total = pref[n]
   const expect = weights.map((w) => (total * w) / wSum)
+  const minRegs = texts.map((t) => clauseCount(t))
+  const minSum = minRegs.reduce((a, b) => a + b, 0)
+  // Only enforce clause minima when the fine split actually produced enough blobs; otherwise duration-only.
+  const useMin = minSum <= n
+  const needAfter = Array(k + 1).fill(0)
+  if (useMin) {
+    for (let c = k - 1; c >= 0; c--) needAfter[c] = needAfter[c + 1] + minRegs[c]
+  } else {
+    for (let c = 0; c < k; c++) needAfter[c] = k - c
+  }
   const INF = 1e18
   const best = Array.from({ length: n + 1 }, () => Array(k + 1).fill(INF))
   const cut = Array.from({ length: n + 1 }, () => Array(k + 1).fill(-1))
   best[0][0] = 0
   for (let c = 1; c <= k; c++) {
+    const want = useMin ? minRegs[c - 1] : 1
     for (let r = c; r <= n; r++) {
       for (let prev = c - 1; prev < r; prev++) {
-        if (n - r < k - c) continue
+        const take = r - prev
+        if (take < want) continue
+        if (n - r < needAfter[c]) continue
         const cost = best[prev][c - 1] + Math.abs(span(prev, r) - expect[c - 1])
         if (cost < best[r][c]) {
           best[r][c] = cost
@@ -263,7 +440,8 @@ function speechRegions(samples, sampleRate, { threshold, minSilenceMs, minSpeech
 /**
  * Duration-vs-character gate for a cut from a bundled TTS reply. Existing Gemini clips sit roughly 49–94 ms/char;
  * the window is wider so a slightly slow/fast sentence still passes, while a skipped or stuck run fails the pack.
- * Upper bound 150 (was 120): owner 2026-12-04 ear-checked ~127 ms/char Schedar city-scenes as fine — not a bad cut.
+ * Upper 150: joined-pack listening once looked "fine" at ~127; per-cut ear-check (2026-12-04) still uses this ceiling
+ * only as a stuck-run guard — real truncation is caught by BUNDLE_MIN_MS_PER_CHAR + clause-aware partition.
  */
 export function msPerCharOk(durationMs, text, { min = 35, max = 150 } = {}) {
   const chars = Math.max(1, String(text ?? '').length)
