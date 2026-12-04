@@ -3632,8 +3632,7 @@ export class TownEngine3D {
           add(at.x, at.y, tr(name), { hover: true });
         }
       }
-      const me = this.headAt('player', p);
-      if (this.drawnNow('player')) add(me.x, me.y, this.playerName === 'Bạn' ? tr('Bạn') : this.playerName, { self: true }, feetAt(p));
+      // no name over the learner's own character (owner, 2026-12-05: "bỏ luôn tên nhân vật của người chơi đi")
       const hoverPlace = hover?.kind === 'place' ? hover.placeId : null;
       for (const q of this.world.places) {
         const v = this.town.places.get(q.id);
