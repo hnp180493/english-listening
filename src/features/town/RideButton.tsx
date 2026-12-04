@@ -25,7 +25,7 @@ import type { RideState, TownStageHandle } from './engine/stage';
 import { SoundBars } from './art';
 import { useSaidLine } from './friends/useSaidLine';
 import { pickedVehicle } from './garagePick';
-import { rideGate, takeParked } from './rideDeal';
+import { rideGate, takeRide } from './rideDeal';
 import { useTownUi } from './townUi';
 import { RIDES } from './three/scene/vehicles3d';
 import { tl, tr } from '../../i18n';
@@ -55,21 +55,19 @@ export default function RideButton({ stage, city = false }: { stage: RefObject<T
   // the gate the stage asks before every way onto a parked vehicle (this button, E, a tap that walked there)
   const gate = useMemo(() => rideGate(city, (xu) => stage.current?.float('player', tl`−${xu} xu`)), [city, stage]);
   useEffect(() => {
-    let set: TownStageHandle | null = null;
     const read = () => {
       const h = stage.current;
       // (set again each time: the stage's engine may come after this button)
       h?.setRideGate?.(gate);
-      set = h;
       const s = h?.rideState() ?? NONE;
       setState((o) => (o.near === s.near && o.riding === s.riding && o.own === s.own && o.parked?.keeper === s.parked?.keeper && o.parked?.sees === s.parked?.sees ? o : s));
     };
     read();
     const id = window.setInterval(read, 250);
-    return () => {
-      window.clearInterval(id);
-      set?.setRideGate?.(null);
-    };
+    // (the gate is left in place when this button goes: it is hidden during a talk, the welcome card or the build
+    // panel, and E must still go through the same terms then; it reads the terms when asked, never stale. A stage
+    // given no gate at all gets nobody onto a parked vehicle: engine3d.ts mount)
+    return () => window.clearInterval(id);
   }, [stage, gate]);
 
   // the keeper's shout: heard first (sound bars), then its words, decoded, and what it means
@@ -148,9 +146,10 @@ export default function RideButton({ stage, city = false }: { stage: RefObject<T
     const terms = rideTermsNow(parked.keeper, city);
     const name = keeperName(parked.keeper);
     const take = () => {
-      const out = takeParked(parked, city);
-      if (stage.current?.toggleRide(true) && out.shout && parked.keeper) {
-        const line = rideShout(parked.keeper);
+      // on first; what follows only once really on, for the vehicle the stage put the learner on
+      const done = takeRide(stage.current, city, gate);
+      if (done?.out.shout && done.parked.keeper) {
+        const line = rideShout(done.parked.keeper);
         if (line) void say(line);
       }
     };

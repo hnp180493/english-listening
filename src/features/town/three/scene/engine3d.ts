@@ -1645,7 +1645,7 @@ export class TownEngine3D {
     return { keeper: r.keeper, sees: !!k && !k.hidden && keeperSees(k, r) };
   }
 
-  /** What is asked before getting on a vehicle parked about (null: nothing, on as before). */
+  /** What is asked before getting on a vehicle parked about (null: none, and no parked vehicle is got on but by force). */
   setRideGate(gate: ((p: ParkedRide) => boolean) | null): void {
     this.rideGate = gate;
   }
@@ -1723,8 +1723,9 @@ export class TownEngine3D {
 
   private mount(i: number, force = false): boolean {
     const r = this.rides[i];
-    // a vehicle parked about: borrowed or rented first (none for the learner's own)
-    if (!force && r.parked && this.rideGate && !this.rideGate(this.parkedOf(r))) return false;
+    // a vehicle parked about: borrowed or rented first (none for the learner's own); with no gate set (the page has not
+    // given one yet), a parked one stays where it is: never on for nothing
+    if (!force && r.parked && !(this.rideGate?.(this.parkedOf(r)) ?? false)) return false;
     // (off the one ridden first: it stays where it is)
     if (this.riding >= 0) this.dismount();
     const spec = RIDES[r.kind];

@@ -26,3 +26,34 @@ export function takeParked(p: ParkedRide, city: boolean): TakeOutcome {
   if (out.heat > 0) setHeat(Math.min(HEAT_MAX, getHeat() + out.heat));
   return out;
 }
+
+/** What of the stage "Lấy luôn" uses. */
+export interface TakeStage {
+  setRideGate?: (gate: ((p: ParkedRide) => boolean) | null) => void;
+  toggleRide: (force?: boolean) => boolean;
+}
+
+/**
+ * "Lấy luôn": on the vehicle in reach without paying, and only once really on it, what follows (takeParked) for the
+ * vehicle the stage actually put the learner on (read through a one-time gate, not the button's last reading). Null:
+ * not on (none in reach, a talk, a dip), or on one that was not a parked one (the learner's own): nothing follows.
+ * `gate` is the page's usual gate, put back after.
+ */
+export function takeRide(stage: TakeStage | null | undefined, city: boolean, gate: ((p: ParkedRide) => boolean) | null): { parked: ParkedRide; out: TakeOutcome } | null {
+  if (!stage?.setRideGate) return null;
+  let got: ParkedRide | null = null;
+  stage.setRideGate((p) => {
+    got = p;
+    return true;
+  });
+  let on = false;
+  try {
+    on = stage.toggleRide();
+  } finally {
+    stage.setRideGate(gate);
+  }
+  // (set inside the gate: a cast, as the compiler does not follow the call)
+  const parked = got as ParkedRide | null;
+  if (!on || !parked) return null;
+  return { parked, out: takeParked(parked, city) };
+}

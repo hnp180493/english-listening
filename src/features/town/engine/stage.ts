@@ -197,7 +197,7 @@ export interface TownStageHandle {
   rideState: () => RideState;
   /** On the vehicle beside the player, or off the one ridden (E does the same). False = neither. */
   toggleRide: (force?: boolean) => boolean;
-  /** Asked before getting on a vehicle parked about (borrow or rent; false = not now); null: on as before. */
+  /** Asked before getting on a vehicle parked about (borrow or rent; false = not now); null: nobody gets on one (unless forced). */
   setRideGate?: (gate: ((p: ParkedRide) => boolean) | null) => void;
   /** The learner's own vehicle (data/townGarage.ts) brought to them and ridden. False = not now. */
   summonRide: (id: string, kind: VehicleKind, v: number, speed: number) => boolean;
