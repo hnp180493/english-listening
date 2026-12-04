@@ -1,35 +1,35 @@
 {
-  "at": "2026-12-04T11:05:47.795Z",
-  "why": "5 đoạn / 5 câu — câu 2 1212 ms / 39 ký tự (ngoài 35–150 ms/ký tự)",
+  "at": "2026-12-04T11:15:14.182Z",
+  "why": "5 đoạn / 5 câu — câu 3 quá nhanh (2143 ms < 2250 ms, nhanh hơn clip đã ship)",
   "voice": "Rasalgethi",
   "parts": [
     {
-      "key": "eei5c3s37qna",
-      "text": "Oh. Hello. Sorry, I sound different without the microphone.",
+      "key": "2s9jreb8zv5dz",
+      "text": "If he gets stuck, I'm right nex to him with a microphone.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "ltjpj8x8klnj",
-      "text": "Everybody says so. Smaller, apparently.",
+      "key": "2uaju6r433km7",
+      "text": "No. The fair needed a presenter. That's all he needs to hear.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "26u9akqohuzi3",
-      "text": "Frum the town. So, um, how's Tom? Is he alright?",
+      "key": "1fb62hd718n0b",
+      "text": "And yuh won't tellim either, will you? Promise me.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "1am2l78799ty6",
-      "text": "Is he sleeping? He never sleeps before a fair.",
+      "key": "130c0kbsx9lhe",
+      "text": "The box stays under the desk. And yuh stay quiet.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "vn44fwxks4kb",
-      "text": "Sorry. That's rude. Tom first, always. Ole habit.",
+      "key": "2yr5fe1gnoyty",
+      "text": "Good evening, Westbay. This is Marcus, an tonight I'm in a very good mood.",
       "mode": "connected",
       "source": "city-scenes"
     }
@@ -37,33 +37,33 @@
   "cuts": [
     {
       "file": "halt-1.wav",
-      "ms": 5164,
-      "text": "Oh. Hello. Sorry, I sound different without the microphone.",
-      "key": "eei5c3s37qna"
+      "ms": 2611,
+      "text": "If he gets stuck, I'm right nex to him with a microphone.",
+      "key": "2s9jreb8zv5dz"
     },
     {
       "file": "halt-2.wav",
-      "ms": 1212,
-      "text": "Everybody says so. Smaller, apparently.",
-      "key": "ltjpj8x8klnj"
+      "ms": 3406,
+      "text": "No. The fair needed a presenter. That's all he needs to hear.",
+      "key": "2uaju6r433km7"
     },
     {
       "file": "halt-3.wav",
-      "ms": 2795,
-      "text": "Frum the town. So, um, how's Tom? Is he alright?",
-      "key": "26u9akqohuzi3"
+      "ms": 2143,
+      "text": "And yuh won't tellim either, will you? Promise me.",
+      "key": "1fb62hd718n0b"
     },
     {
       "file": "halt-4.wav",
-      "ms": 2819,
-      "text": "Is he sleeping? He never sleeps before a fair.",
-      "key": "1am2l78799ty6"
+      "ms": 3097,
+      "text": "The box stays under the desk. And yuh stay quiet.",
+      "key": "130c0kbsx9lhe"
     },
     {
       "file": "halt-5.wav",
-      "ms": 3707,
-      "text": "Sorry. That's rude. Tom first, always. Ole habit.",
-      "key": "vn44fwxks4kb"
+      "ms": 5284,
+      "text": "Good evening, Westbay. This is Marcus, an tonight I'm in a very good mood.",
+      "key": "2yr5fe1gnoyty"
     }
   ],
   "listen": "bundle-halt.wav",
