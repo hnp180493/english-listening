@@ -1,35 +1,35 @@
 {
-  "at": "2026-12-04T08:16:55.952Z",
-  "why": "1 đoạn / 5 câu — cắt ra 1 đoạn, cần 5",
+  "at": "2026-12-04T10:36:04.711Z",
+  "why": "5 đoạn / 5 câu — câu 2 6620 ms / 52 ký tự (ngoài 35–120 ms/ký tự)",
   "voice": "Schedar",
   "parts": [
     {
-      "key": "2f1cl3xwonk4r",
-      "text": "I toldja one summer, too. I never said which one.",
+      "key": "clgpbjsl277s",
+      "text": "Six, Mei. I'm nodda fishing boat.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "1ejkli485d9rj",
-      "text": "So what's the real problem? You dohn miss the beach that much.",
+      "key": "28dgnct6j5z7l",
+      "text": "Mrs Lam is Mei's neighbour. Lass weeker bank ranger.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "9h2ktv3ar7dk",
-      "text": "Nothing? You tellim. Who keeps half yer town's phones alive?",
+      "key": "3v2nkew704jzw",
+      "text": "Well, her bank. A very polite young man. Her savings weren't safe, he said.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "10flunwk9vvtt",
-      "text": "Who still checks every message twice fer 'is nan?",
+      "key": "2gf7atn4thm3b",
+      "text": "Move it all to a new account today. Quickly, before it's too late.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "136lgohbuappe",
-      "text": "And my Wednesday class. Who do yuh think it started for?",
+      "key": "3r2qmd8l5w682",
+      "text": "In all the years I've taught that class, nobody's done that.",
       "mode": "connected",
       "source": "city-scenes"
     }
