@@ -79,6 +79,9 @@
       .tag.public {
         color: var(--ok);
       }
+      .tag.cut {
+        color: #f0a070;
+      }
       .text {
         font-family: ui-monospace, Consolas, monospace;
         margin-bottom: 4px;
@@ -95,6 +98,10 @@
       a {
         color: #a8a6ff;
       }
+      .flag {
+        color: var(--warn);
+        font-weight: 600;
+      }
     </style>
   </head>
   <body>
@@ -104,10 +111,18 @@
         Mở trên <strong>máy local</strong> (không qua Remote Desktop). Nếu đang RDP thì audio hay bị nén → nghe rè dù file sạch.
       </p>
       <p class="warn">
-        Đo máy: WAV gốc không clip, noise sàn khoảng rất thấp. Nếu WAV cũng “rè” trên RDP nhưng hết khi mở laptop trực tiếp → lỗi đường truyền Remote Audio, không phải clip.
+        Khi bundle halt: nghe <strong>từng cắt halt-N</strong> (đúng thứ splitter xuất), không chỉ cả gói — cả gói nghe lúc nào cũng “ổn” dù cắt lệch.
       </p>
 
-      <h2>1. Cùng một take Gemini — WAV → MP3</h2>
+      <h2>1. Bundle lệch — từng câu đã cắt</h2>
+      <p class="muted" id="halt-meta">Đang tải bundle-halt.json…</p>
+      <div id="cuts"></div>
+      <div class="card">
+        <strong>Cả gói (tham khảo)</strong>
+        <audio controls preload="metadata" src="bundle-halt.wav"></audio>
+      </div>
+
+      <h2>2. Cùng một take Gemini — WAV → MP3</h2>
       <p class="muted">“Turnid off, please.” · Kore · connected</p>
       <div class="card">
         <strong>WAV gốc (24 kHz)</strong>
@@ -121,35 +136,13 @@
         <strong>MP3 96 kbps</strong>
         <audio controls preload="metadata" src="fresh-96.mp3"></audio>
       </div>
-      <div class="card">
-        <strong>Public đã ship</strong> <span class="muted">(take cũ, 2.2s)</span>
-        <audio controls preload="metadata" src="1b-public-Turnid-off-please.mp3"></audio>
-      </div>
-
-      <h2>2. Bundle lệch (2026-12-04 17:44) — cùng 5 câu, take mới</h2>
-      <p class="muted">
-        Schedar · city-scenes · cắt đủ 5 đoạn; lần trước câu 2 quá chậm (~127&nbsp;ms/ký tự, mày bảo OK), lần này gate
-        <strong>quá nhanh</strong> (2076&nbsp;ms &lt; sàn 2340). Cùng text — nghe xem câu 2 có bị cụt không.
-      </p>
-      <div class="card">
-        <strong>bundle-halt.wav</strong>
-        <ol class="muted" style="margin: 8px 0 10px; padding-left: 1.2em; font-size: 0.88rem">
-          <li lang="en">Six, Mei. I'm nodda fishing boat.</li>
-          <li lang="en">Mrs Lam is Mei's neighbour. Lass weeker bank ranger. <em>(gate: 2.1s, sàn 2.3s)</em></li>
-          <li lang="en">Well, her bank. A very polite young man. Her savings weren't safe, he said.</li>
-          <li lang="en">Move it all to a new account today. Quickly, before it's too late.</li>
-          <li lang="en">In all the years I've taught that class, nobody's done that.</li>
-        </ol>
-        <audio controls preload="metadata" src="bundle-halt.wav"></audio>
-      </div>
 
       <h2>3. Bundle (1 request → 3 câu) vs public</h2>
       <div id="list"></div>
 
       <p class="muted" style="margin-top: 24px">
-        App chính để nghe trong game:
+        App chính:
         <a href="../">https://hnp180493.github.io/english-listening/</a>
-        → Chép chính tả.
       </p>
     </main>
     <script>
@@ -187,6 +180,48 @@
           </div>`
         list.appendChild(card)
       }
+
+      fetch('bundle-halt.json?t=' + Date.now())
+        .then((r) => r.json())
+        .then((j) => {
+          const meta = document.getElementById('halt-meta')
+          meta.textContent =
+            (j.voice || '?') +
+            ' · ' +
+            (j.why || '') +
+            (j.at ? ' · ' + j.at.replace('T', ' ').replace(/\.\d+Z$/, 'Z') : '')
+          const box = document.getElementById('cuts')
+          const rows = j.cuts?.length
+            ? j.cuts
+            : (j.parts || []).map((p, i) => ({
+                file: 'halt-' + (i + 1) + '.wav',
+                text: p.text,
+                ms: null,
+              }))
+          const whyLow = String(j.why || '').toLowerCase()
+          for (const [i, c] of rows.entries()) {
+            const n = i + 1
+            const flagged =
+              whyLow.includes('câu ' + n + ' ') || whyLow.includes('câu ' + n + '—') || whyLow.includes('câu ' + n)
+            const ms = c.ms != null ? (c.ms / 1000).toFixed(2) + 's' : '?'
+            const rate =
+              c.ms != null && c.text ? Math.round(c.ms / Math.max(1, c.text.length)) + ' ms/ký tự' : ''
+            const card = document.createElement('article')
+            card.className = 'card'
+            card.innerHTML = `
+              <div class="text" lang="en">
+                <span class="tag cut">Cắt ${n}</span>
+                ${flagged ? '<span class="flag"> ← gate báo</span>' : ''}
+                ${c.text || ''}
+              </div>
+              <audio controls preload="metadata" src="${c.file}"></audio>
+              <div class="stats">${ms}${rate ? ' · ' + rate : ''} · ${c.file}</div>`
+            box.appendChild(card)
+          }
+        })
+        .catch(() => {
+          document.getElementById('halt-meta').textContent = 'Không đọc được bundle-halt.json'
+        })
     </script>
   </body>
 </html>

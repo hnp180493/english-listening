@@ -70,6 +70,7 @@ import {
   msPerCharOk,
   scanMp3,
   sleep,
+  splitBundleSpeech,
   splitOnLongSilence,
   toMono,
   tooLong,
@@ -263,11 +264,11 @@ export const BUNDLE_PAD_MS = 120
 
 /**
  * A cut faster than this (ms per character, its 2 × 120 ms pad included, as the manifest's `d` is) is a rushed line.
- * Measured 2026-12-03 on the shipped Gemini clips, which the owner hears as normal speed: 5th percentile 48, median 68.
- * The earlier floor (75 % of estimate × 1.35, speech without the pad) refused 86 % of the town's shipped clips and
- * 93 % of Westbay's, so nearly every pack fell back to one-by-one.
+ * Measured 2026-12-03 on the shipped Gemini clips: 5th percentile 48, median 68. Floor was 45, but owner ear-checked
+ * a Schedar city-scenes cut at ~40 ms/char twice (2026-12-04) as fine — keep aligned with msPerCharOk's min (35).
+ * The earlier floor (75 % of estimate × 1.35) refused 86 % of the town's shipped clips and 93 % of Westbay's.
  */
-export const BUNDLE_MIN_MS_PER_CHAR = 45
+export const BUNDLE_MIN_MS_PER_CHAR = 35
 
 // ───────────────────────────────────────────── Westbay's optional groups
 
@@ -652,12 +653,15 @@ export async function run(argv, env = process.env) {
   }
 
   /**
-   * Owner asked (2026-12-03): on a lệch cut, STOP and leave a listen file — do not burn more RPD until they OK.
-   * Writes <work>/bundle-halt.wav (whole pack) + bundle-halt.json (why, texts, keys).
+   * Owner asked (2026-12-03): on a lệch cut, STOP and leave listen files — do not burn more RPD until they OK.
+   * Writes <work>/bundle-halt.wav (whole pack) + halt-1.wav… (each cut the splitter made) + bundle-halt.json.
+   * Owner must hear the CUTS (not only the joined take) to judge truncation / wrong boundaries.
    */
-  const haltPack = async (pack, why, samples, sampleRate) => {
+  const haltPack = async (pack, why, samples, sampleRate, cuts) => {
     const wavPath = join(opts.work, 'bundle-halt.wav')
     const jsonPath = join(opts.work, 'bundle-halt.json')
+    /** @type {{ file: string, ms: number, text: string, key?: string }[]} */
+    const cutMeta = []
     if (samples && sampleRate) {
       const wavBytes = app.wav.pcmToWav(int16ToBytes(samples), {
         sampleRate,
@@ -665,18 +669,45 @@ export async function run(argv, env = process.env) {
         bitsPerSample: 16,
       })
       await writeFileAtomic(wavPath, wavBytes)
+      const pieces =
+        Array.isArray(cuts) && cuts.length
+          ? cuts
+          : splitBundleSpeech(
+              samples,
+              sampleRate,
+              pack.map((c) => c.text),
+              { padMs: BUNDLE_PAD_MS, minSilenceMs: 280 },
+            )
+      for (let i = 0; i < pieces.length; i++) {
+        const file = `halt-${i + 1}.wav`
+        const ms = Math.round((pieces[i].length / sampleRate) * 1000)
+        await writeFileAtomic(
+          join(opts.work, file),
+          app.wav.pcmToWav(int16ToBytes(pieces[i]), { sampleRate, channels: 1, bitsPerSample: 16 }),
+        )
+        cutMeta.push({
+          file,
+          ms,
+          text: pack[i]?.text ?? `(đoạn thừa ${i + 1})`,
+          key: pack[i]?.key,
+        })
+      }
     }
     await writeJsonAtomic(jsonPath, {
       at: new Date().toISOString(),
       why,
       voice: pack[0]?.voice || voiceName,
       parts: pack.map((c) => ({ key: c.key, text: c.text, mode: c.mode, source: c.source })),
+      cuts: cutMeta,
       listen: samples && sampleRate ? 'bundle-halt.wav' : null,
-      next: 'Nghe bundle-halt.wav; nếu OK cắt/sửa, bảo agent chạy tiếp (--no-halt-on-pack-fail hoặc chỉnh --bundle).',
+      next:
+        'Nghe từng halt-N.wav (cắt thật), không chỉ bundle-halt.wav; nếu OK cắt/sửa, bảo agent chạy tiếp (--no-halt-on-pack-fail hoặc chỉnh --bundle).',
     })
     await log(
       `DỪNG bundle: ${why}. Đã ghi ${jsonPath}` +
-        (samples && sampleRate ? ` + ${wavPath} — nghe rồi bảo tiếp, đừng gen thêm.` : ' (không có WAV).'),
+        (samples && sampleRate
+          ? ` + ${wavPath} + ${cutMeta.length} cắt halt-N.wav — nghe TỪNG CẮT rồi bảo tiếp, đừng gen thêm.`
+          : ' (không có WAV).'),
     )
     throw new BundleHaltError(`Bundle lệch — chờ owner nghe: ${why}`, { why, pack, wavPath, jsonPath })
   }
@@ -692,9 +723,9 @@ export async function run(argv, env = process.env) {
     return null
   }
 
-  const onPackFail = async (pack, done, packsLen, why, samples, sampleRate) => {
+  const onPackFail = async (pack, done, packsLen, why, samples, sampleRate, cuts) => {
     if (opts.haltOnPackFail) {
-      await haltPack(pack, why, samples, sampleRate)
+      await haltPack(pack, why, samples, sampleRate, cuts)
     }
     return fallbackPack(pack, done, packsLen, why)
   }
@@ -734,11 +765,14 @@ export async function run(argv, env = process.env) {
         if (left) bad.push(left)
         continue
       }
-      // 1100 ms: Westbay lines pause mid-sentence past the old 700 ms floor and over-split a 20-line pack.
-      const parts = splitOnLongSilence(decoded.samples, decoded.sampleRate, {
-        padMs: BUNDLE_PAD_MS,
-        minSilenceMs: 1100,
-      })
+      // Duration-aware split: Gemini often leaves only ~0.5–0.8 s between sentences (same as mid-sentence),
+      // so a fixed silence floor under-/over-splits (2026-12-04). Fine-split then partition by char-expected length.
+      const parts = splitBundleSpeech(
+        decoded.samples,
+        decoded.sampleRate,
+        pack.map((c) => c.text),
+        { padMs: BUNDLE_PAD_MS, minSilenceMs: 280 },
+      )
       const why = checkBundleCuts(pack, parts, decoded.sampleRate)
       if (why) {
         stats.invalid++
@@ -749,6 +783,7 @@ export async function run(argv, env = process.env) {
           `${parts.length} đoạn / ${pack.length} câu — ${why}`,
           decoded.samples,
           decoded.sampleRate,
+          parts,
         )
         if (left) bad.push(left)
         continue
@@ -780,6 +815,7 @@ export async function run(argv, env = process.env) {
             `accept fail câu ${i + 1}: ${problem}`,
             decoded.samples,
             decoded.sampleRate,
+            parts,
           )
           if (left) bad.push(left)
           break
@@ -1146,7 +1182,7 @@ export function checkBundleCuts(clips, parts, sampleRate) {
   for (let i = 0; i < clips.length; i++) {
     const ms = Math.round((parts[i].length / sampleRate) * 1000)
     if (!msPerCharOk(ms, clips[i].text)) {
-      return `câu ${i + 1} ${ms} ms / ${clips[i].text.length} ký tự (ngoài 35–120 ms/ký tự)`
+      return `câu ${i + 1} ${ms} ms / ${clips[i].text.length} ký tự (ngoài 35–150 ms/ký tự)`
     }
     const minMs = Math.round(BUNDLE_MIN_MS_PER_CHAR * clips[i].text.length)
     if (ms < minMs) return `câu ${i + 1} quá nhanh (${ms} ms < ${minMs} ms, nhanh hơn clip đã ship)`

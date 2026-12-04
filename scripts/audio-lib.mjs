@@ -156,12 +156,76 @@ export function trimSilence(samples, sampleRate, { threshold = 300, padMs = 120 
  */
 export function splitOnLongSilence(samples, sampleRate, { threshold = 300, minSilenceMs = 700, minSpeechMs = 80, padMs = 0 } = {}) {
   const regions = speechRegions(samples, sampleRate, { threshold, minSilenceMs, minSpeechMs })
-  const pad = Math.round((padMs / 1000) * sampleRate)
+  return padRegions(samples, sampleRate, regions, padMs)
+}
+
+/**
+ * Split a bundled TTS reply into exactly `texts.length` clips when Gemini's between-sentence pause is only ~0.5–0.8 s
+ * (same as mid-sentence), so a fixed silence floor either over-splits or under-splits (2026-12-04 halt pack).
+ * Fine-splits on short quiet, then partitions contiguous regions by expected duration from character counts.
+ * Empty when there are fewer speech blobs than sentences.
+ */
+export function splitBundleSpeech(samples, sampleRate, texts, { threshold = 300, minSilenceMs = 280, minSpeechMs = 80, padMs = 0 } = {}) {
+  const want = texts?.length ?? 0
+  if (want < 1) return []
+  const regions = speechRegions(samples, sampleRate, { threshold, minSilenceMs, minSpeechMs })
+  if (regions.length < want) return []
+  if (regions.length === want) return padRegions(samples, sampleRate, regions, padMs)
+  const bounds = partitionRegionsByDuration(regions, texts, sampleRate)
+  return bounds ? padRegions(samples, sampleRate, bounds, padMs) : []
+}
+
+/** Apply edge pad between neighbouring speech regions (same rule as splitOnLongSilence). */
+function padRegions(samples, sampleRate, regions, padMs) {
+  const pad = Math.round((Math.max(0, padMs) / 1000) * sampleRate)
   return regions.map(([a, b], i) => {
     const lo = i > 0 ? Math.ceil((regions[i - 1][1] + a) / 2) : 0
     const hi = i < regions.length - 1 ? Math.floor((b + regions[i + 1][0]) / 2) : samples.length
     return samples.subarray(Math.max(lo, a - pad), Math.min(hi, b + pad))
   })
+}
+
+/**
+ * Contiguous partition of fine speech regions into `texts.length` groups: minimise Σ|actual − expected| seconds,
+ * expected ∝ character count. Returns [start,end) bounds in sample indices, or null.
+ */
+export function partitionRegionsByDuration(regions, texts, sampleRate) {
+  const n = regions.length
+  const k = texts.length
+  if (n < k || k < 1) return null
+  const pref = [0]
+  for (const [a, b] of regions) pref.push(pref[pref.length - 1] + (b - a) / sampleRate)
+  const span = (i, j) => pref[j] - pref[i]
+  const weights = texts.map((t) => Math.max(1, String(t ?? '').length))
+  const wSum = weights.reduce((a, b) => a + b, 0)
+  const total = pref[n]
+  const expect = weights.map((w) => (total * w) / wSum)
+  const INF = 1e18
+  const best = Array.from({ length: n + 1 }, () => Array(k + 1).fill(INF))
+  const cut = Array.from({ length: n + 1 }, () => Array(k + 1).fill(-1))
+  best[0][0] = 0
+  for (let c = 1; c <= k; c++) {
+    for (let r = c; r <= n; r++) {
+      for (let prev = c - 1; prev < r; prev++) {
+        if (n - r < k - c) continue
+        const cost = best[prev][c - 1] + Math.abs(span(prev, r) - expect[c - 1])
+        if (cost < best[r][c]) {
+          best[r][c] = cost
+          cut[r][c] = prev
+        }
+      }
+    }
+  }
+  if (!(best[n][k] < INF / 2)) return null
+  const bounds = []
+  let r = n
+  for (let c = k; c >= 1; c--) {
+    const prev = cut[r][c]
+    bounds.push([regions[prev][0], regions[r - 1][1]])
+    r = prev
+  }
+  bounds.reverse()
+  return bounds
 }
 
 /** [start, end) of each speech region split on long quiet (see splitOnLongSilence). */
@@ -199,8 +263,9 @@ function speechRegions(samples, sampleRate, { threshold, minSilenceMs, minSpeech
 /**
  * Duration-vs-character gate for a cut from a bundled TTS reply. Existing Gemini clips sit roughly 49–94 ms/char;
  * the window is wider so a slightly slow/fast sentence still passes, while a skipped or stuck run fails the pack.
+ * Upper bound 150 (was 120): owner 2026-12-04 ear-checked ~127 ms/char Schedar city-scenes as fine — not a bad cut.
  */
-export function msPerCharOk(durationMs, text, { min = 35, max = 120 } = {}) {
+export function msPerCharOk(durationMs, text, { min = 35, max = 150 } = {}) {
   const chars = Math.max(1, String(text ?? '').length)
   const rate = durationMs / chars
   return rate >= min && rate <= max

@@ -35,5 +35,37 @@
     }
   ],
   "listen": "bundle-halt.wav",
-  "next": "Nghe bundle-halt.wav; nếu OK cắt/sửa, bảo agent chạy tiếp (--no-halt-on-pack-fail hoặc chỉnh --bundle)."
+  "next": "Nghe tung halt-N.wav (cat that)",
+  "cuts": [
+    {
+      "file": "halt-1.wav",
+      "ms": 2611,
+      "text": "Six, Mei. I'm nodda fishing boat.",
+      "key": "clgpbjsl277s"
+    },
+    {
+      "file": "halt-2.wav",
+      "ms": 2076,
+      "text": "Mrs Lam is Mei's neighbour. Lass weeker bank ranger.",
+      "key": "28dgnct6j5z7l"
+    },
+    {
+      "file": "halt-3.wav",
+      "ms": 4936,
+      "text": "Well, her bank. A very polite young man. Her savings weren't safe, he said.",
+      "key": "3v2nkew704jzw"
+    },
+    {
+      "file": "halt-4.wav",
+      "ms": 5858,
+      "text": "Move it all to a new account today. Quickly, before it's too late.",
+      "key": "2gf7atn4thm3b"
+    },
+    {
+      "file": "halt-5.wav",
+      "ms": 3566,
+      "text": "In all the years I've taught that class, nobody's done that.",
+      "key": "3r2qmd8l5w682"
+    }
+  ]
 }

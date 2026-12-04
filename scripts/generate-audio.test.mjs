@@ -9,7 +9,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
-import { createLimiter, encodeMp3, importApp, loadAppModules, msPerCharOk, parseWav, redact, resolveBaseUrl, scanMp3, splitOnLongSilence, tmpNameFor, trimSilence, writeJsonAtomic } from './audio-lib.mjs'
+import { createLimiter, encodeMp3, importApp, loadAppModules, msPerCharOk, parseWav, partitionRegionsByDuration, redact, resolveBaseUrl, scanMp3, splitBundleSpeech, splitOnLongSilence, tmpNameFor, trimSilence, writeJsonAtomic } from './audio-lib.mjs'
 import {
   BUNDLE_SEP,
   batchState,
@@ -520,6 +520,43 @@ describe('audio-lib', () => {
     assert.equal(trimSilence(new Int16Array(100), SR).length, 100)
   })
 
+  test('splitBundleSpeech partitions short mid-sentence gaps into the expected sentence count', () => {
+    // Like the live Westbay halt pack: inter- and mid-sentence quiet both ~0.7 s → fixed high floor under-splits.
+    const tone = (sec) => {
+      const s = new Int16Array(Math.round(sec * SR))
+      s.fill(8000)
+      return s
+    }
+    const quiet = (sec) => new Int16Array(Math.round(sec * SR))
+    // ~15–20 chars each so 0.9 s of tone lands near 50–70 ms/char (gate is 35–150)
+    const texts = [
+      'alpha line here ok',
+      'bravo spoken words',
+      'charlie next phrase',
+      'delta another bit',
+      'echo final sentence',
+    ]
+    const chunks = []
+    for (let i = 0; i < texts.length; i++) {
+      if (i) chunks.push(quiet(0.75))
+      chunks.push(tone(0.45), quiet(0.55), tone(0.45))
+    }
+    const joined = new Int16Array(chunks.reduce((n, c) => n + c.length, 0))
+    let at = 0
+    for (const c of chunks) {
+      joined.set(c, at)
+      at += c.length
+    }
+    assert.equal(splitOnLongSilence(joined, SR, { minSilenceMs: 1100 }).length, 1, 'fixed high floor under-splits')
+    const parts = splitBundleSpeech(joined, SR, texts, { minSilenceMs: 280, padMs: 120 })
+    assert.equal(parts.length, 5)
+    for (let i = 0; i < 5; i++) {
+      const ms = Math.round((parts[i].length / SR) * 1000)
+      assert.ok(msPerCharOk(ms, texts[i]), `line ${i + 1} ${ms} ms`)
+    }
+    assert.equal(partitionRegionsByDuration([[0, 10], [20, 30]], ['a', 'b', 'c'], SR), null)
+  })
+
   test('splitOnLongSilence finds tones separated by ≥700 ms quiet', () => {
     const tone = (n) => {
       const a = new Int16Array(n)
@@ -674,11 +711,12 @@ test('--bundle packs by voice+style; --limit caps packs; batch mode becomes sequ
   )
   const clips = same(2, 'Kore', 's')
   const cut = (msPerChar, c) => new Int16Array(Math.round((msPerChar / 1000) * c.text.length * SR))
-  // the shipped clips' median (68 ms/char) and their brisk end (48) pass; 40 is faster than any of them
+  // median (68) and brisk end (48) pass; ~40 also passes (owner ear-check 2026-12-04); below msPerCharOk min fails
   assert.equal(checkBundleCuts(clips, [cut(68, clips[0]), cut(68, clips[1])], SR), null)
   assert.equal(checkBundleCuts(clips, [cut(48, clips[0]), cut(48, clips[1])], SR), null)
+  assert.equal(checkBundleCuts(clips, [cut(40, clips[0]), cut(68, clips[1])], SR), null)
   assert.match(checkBundleCuts(clips, [cut(68, clips[0])], SR), /cắt ra 1/)
-  assert.match(checkBundleCuts(clips, [cut(40, clips[0]), cut(68, clips[1])], SR), /câu 1 quá nhanh/)
+  assert.match(checkBundleCuts(clips, [cut(30, clips[0]), cut(68, clips[1])], SR), /câu 1/)
 })
 
 test('--bundle: one generateContent yields three MP3s (same voice)', async () => {
@@ -748,6 +786,9 @@ test('--bundle: first lệch cut halts (exit 5) and writes bundle-halt.* for own
   assert.match(halt.why, /đoạn|câu/)
   assert.equal(halt.parts.length, 2)
   assert.ok(existsSync(join(work, 'bundle-halt.wav')))
+  assert.ok(Array.isArray(halt.cuts), 'halts list each cut for ear-check')
+  // NOSPLIT mock yields 0 speech blobs → no halt-N; real lệch packs write halt-1.wav…
+  for (const c of halt.cuts) assert.ok(existsSync(join(work, c.file)), c.file)
   const man = await readManifest(out)
   assert.equal(Object.keys(man.clips || {}).length, 0)
 })
