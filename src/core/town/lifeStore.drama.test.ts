@@ -107,7 +107,13 @@ describe('married life through the store', () => {
     expect(life.courtStage(store.loadTownLife(), day + 1000)).toBe('separated');
     const med = store.townRomanceSteps('cafe', day + 2000).find((s) => s.kind === 'mediation');
     store.finishDrama(med!, bad, day + 3000);
-    // their filing waits three days (one scene a day, none withdrawn), then the divorce
+    // their filing waits three days the learner opens the game (one scene a day, none withdrawn), then the divorce
+    let seenBook = store.loadTownLife();
+    for (const k of [1, 2, 3]) {
+      const t = new Date(day + k * DAY);
+      seenBook = life.withSeen(seenBook, `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`);
+    }
+    map.set(P + KEYS.townLife, JSON.stringify(seenBook));
     for (const k of [0, 1, 2]) {
       const c = store.townRomanceSteps('cafe', day + 4000 + k * DAY).find((s) => s.kind === 'consider' && s.ready);
       expect(c, `day ${k + 1}`).toBeTruthy();

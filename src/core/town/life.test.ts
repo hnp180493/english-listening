@@ -20,11 +20,22 @@ import {
   eventId,
   FILING_DAYS,
   SEPARATION_DAYS,
+  SEEN_DAYS,
   type TownLife,
 } from './life';
 
 const T = new Date(2026, 10, 22, 10).getTime();
 const DAY = 86400000;
+/** The local day of a time, as the game records seen days. */
+const dayOf = (ts: number) => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+/** Local midnight of a time's day. */
+const dayStart = (ts: number) => {
+  const d = new Date(ts);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+};
 const ME = { gender: 'male' as const, name: 'PhÆ°á»›c', skin: '#f6d3b8', hair: 'short' as const, hairColor: '#3b2a22' };
 
 describe('town-life: the character, courtship, children (docs/town.md Â§15)', () => {
@@ -162,12 +173,48 @@ describe('town-life version 2: the book of married life (docs/marriage-plan.md Â
     expect(courtStage(life, T + 40 * DAY)).toBe('married');
     life = withEvent(life, { kind: 'separated', who: 'cafe', at: T + 30 * DAY });
     expect(courtStage(life, T + 31 * DAY)).toBe('separated');
-    const filedAt = T + (30 + SEPARATION_DAYS) * DAY;
+    // the days run only when the learner opens the game: every day seen here
+    for (let d = 31; d <= 30 + SEPARATION_DAYS + FILING_DAYS; d++) life = withSeen(life, dayOf(T + d * DAY));
+    const filedAt = dayStart(T + (30 + SEPARATION_DAYS) * DAY);
     expect(relationsOf(life, filedAt + 1).current?.filed).toEqual({ at: filedAt, by: 'them' });
-    expect(partnerOf(life, filedAt + FILING_DAYS * DAY)).toBeNull();
+    expect(partnerOf(life, dayStart(T + (30 + SEPARATION_DAYS + FILING_DAYS) * DAY))).toBeNull();
     // a mediation that mends it, on another copy, keeps them together
     const mended = withEvent(withEvent(married(), { kind: 'separated', who: 'cafe', at: T + 30 * DAY }), { kind: 'mediation', who: 'cafe', at: T + 32 * DAY, ok: true });
     expect(courtStage(mended, T + 60 * DAY)).toBe('married');
+  });
+
+  it('a separation runs only on days the game was opened: away for weeks, nothing is filed (owner, 2026-12-05)', () => {
+    let life = married();
+    life = withEvent(life, { kind: 'separated', who: 'cafe', at: T + 30 * DAY });
+    // away 30 days: still separated, nothing filed
+    expect(courtStage(life, T + 60 * DAY)).toBe('separated');
+    expect(relationsOf(life, T + 60 * DAY).current?.filed).toBeUndefined();
+    // back: six seen days, still not filed; the seventh files
+    for (const d of [61, 63, 64, 70, 71, 72]) life = withSeen(life, dayOf(T + d * DAY));
+    expect(relationsOf(life, T + 75 * DAY).current?.filed).toBeUndefined();
+    life = withSeen(life, dayOf(T + 80 * DAY));
+    const filed = relationsOf(life, T + 80 * DAY).current?.filed;
+    expect(filed).toEqual({ at: dayStart(T + 80 * DAY), by: 'them' });
+    // the filing's three days are seen days too: away again, still married on paper
+    expect(courtStage(life, T + 120 * DAY)).toBe('separated');
+    for (const d of [121, 122]) life = withSeen(life, dayOf(T + d * DAY));
+    expect(courtStage(life, T + 125 * DAY)).toBe('separated');
+    life = withSeen(life, dayOf(T + 126 * DAY));
+    expect(partnerOf(life, T + 126 * DAY)).toBeNull();
+    expect(relationsOf(life, T + 126 * DAY).unions[0].ended?.at).toBe(dayStart(T + 126 * DAY));
+    // the learner's own filing still waits clock days
+    const own = withEvent(married(), { kind: 'filed', who: 'cafe', at: T + 20 * DAY, o: 'you' });
+    expect(partnerOf(own, T + 20 * DAY + FILING_DAYS * DAY)).toBeNull();
+  });
+
+  it('seen days are kept long, so a divorce counted from them never comes undone', () => {
+    let life = married();
+    life = withEvent(life, { kind: 'separated', who: 'cafe', at: T + 30 * DAY });
+    for (let d = 31; d <= 30 + 200; d++) life = withSeen(life, dayOf(T + d * DAY));
+    expect(life.seen.length).toBeGreaterThan(TALKED_DAYS);
+    const reread = parseTownLife(JSON.parse(JSON.stringify(life)));
+    expect(partnerOf(reread, T + 240 * DAY)).toBeNull();
+    expect(relationsOf(reread, T + 240 * DAY).unions[0].ended?.at).toBe(relationsOf(life, T + 240 * DAY).unions[0].ended?.at);
   });
 
   it('two machines: a divorce on one, a day of talk on the other: one answer everywhere', () => {
@@ -184,7 +231,9 @@ describe('town-life version 2: the book of married life (docs/marriage-plan.md Â
   it('a forged event id is dropped; seen days are a capped union', () => {
     expect(parseTownLife({ events: { 'filed-cafe-1': { kind: 'filed', who: 'cafe', at: 2 } } }).events).toEqual({});
     let life = emptyTownLife();
-    for (let i = 1; i <= TALKED_DAYS + 3; i++) life = withSeen(life, `2026-0${1 + Math.floor((i - 1) / 28)}-${String(1 + ((i - 1) % 28)).padStart(2, '0')}`);
-    expect(life.seen).toHaveLength(TALKED_DAYS);
+    // kept far past TALKED_DAYS (a separation counts them), capped at SEEN_DAYS
+    for (let i = 0; i < SEEN_DAYS + 3; i++) life = withSeen(life, dayOf(T + i * DAY));
+    expect(life.seen).toHaveLength(SEEN_DAYS);
+    expect(life.seen[0]).toBe(dayOf(T + 3 * DAY));
   });
 });

@@ -200,10 +200,13 @@ người cũ ◀──────── ly dị ◀── ba ngày cân nhắc 
 - **Đang cưới / lạnh nhạt**: lạnh nhạt là khi ấm dưới 30: câu hằng ngày ngắn đi, họ không nhắc trước việc gì, không đi cùng
   lên Westbay. Tự hết khi ấm lên lại.
 - **Ly thân**: khi tin dưới 25 và đã có ít nhất hai trận cãi nhau không làm lành trong 14 ngày, vợ/chồng nói ra (một cảnh).
-  Họ về chỗ ở cũ của họ (cư dân thị trấn về nhà mình; người Westbay về Westbay). Kéo dài tối đa 7 ngày thật. Trong đó có
+  Họ về chỗ ở cũ của họ (cư dân thị trấn về nhà mình; người Westbay về Westbay). Kéo dài tối đa 7 ngày người chơi có vào
+  game (owner 2026-12-05: "ly thân chỉ tính khi vào game"; đi vắng bao lâu cũng không về thấy đã ly dị). Trong đó có
   đúng một cảnh hòa giải có người thứ ba (§8). Hòa giải thành thì về lại "đang cưới" (tin +15); không thành, hoặc hết 7 ngày
-  mà không ai làm gì, thì họ nộp đơn (ly dị do người kia).
-- **Ly dị**: từ "đang cưới" người chơi nộp đơn được bất cứ lúc nào (§6). Ba ngày cân nhắc, rút được. Hết ba ngày thì xong.
+  đó mà không ai làm gì, thì họ nộp đơn (ly dị do người kia); đơn của họ cũng chờ 3 ngày có vào game
+  (`core/town/life.ts seenDayAfter`, `filingFinalAt`).
+- **Ly dị**: từ "đang cưới" người chơi nộp đơn được bất cứ lúc nào (§6). Ba ngày cân nhắc (ngày thật, vì người chơi tự nộp),
+  rút được. Hết ba ngày thì xong.
 - **Người cũ**: nhớ hết (facts), lời chào và chuyện trên đường khác đi theo cách kết thúc (§6).
 - **Tái hôn**: với người mới thì đi lại đường bình thường; với chính người cũ thì một đường rút gọn (§6).
 

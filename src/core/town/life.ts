@@ -17,8 +17,9 @@
 // - choices: per scene, the option first chosen and when (the earlier wins), so a choice pays its points once.
 // - talked: day → scene ids talked through that day (a spouse's or a child's daily scene pays once a day); union, only
 //   the last TALKED_DAYS days kept.
-// - seen: the local days the learner opened the town or Westbay (the last TALKED_DAYS): a day NOT seen is never counted
-//   as neglect (docs/marriage-plan.md §3.3: nobody is punished for a day off).
+// - seen: the local days the learner opened the town or Westbay (the last SEEN_DAYS): a day NOT seen is never counted
+//   as neglect (docs/marriage-plan.md §3.3: nobody is punished for a day off), and a separation and the partner's
+//   filing run on seen days only (relationsOf). Kept long so a divorce counted from them never comes undone.
 
 import type { PlayerGender } from './romanceTypes';
 
@@ -111,6 +112,11 @@ export interface TownLife {
 }
 
 export const TALKED_DAYS = 40;
+/**
+ * Seen days kept (about ten years, ~12 bytes a day). Not trimmed like `talked`: a separation's days are counted from
+ * them, and a divorce counted from days later dropped would come undone.
+ */
+export const SEEN_DAYS = 3650;
 /** At most this many children in all (raised from 3 with remarriage: docs/marriage-plan.md §6). */
 const MAX_KIDS = 4;
 const MAX_CHOICES = 2000;
@@ -249,7 +255,7 @@ const byTime = (a: LifeEvent, b: LifeEvent, ia: string, ib: string) => a.at - b.
 function trim(life: TownLife): TownLife {
   const days = Object.keys(life.talked).sort();
   for (const d of days.slice(0, Math.max(0, days.length - TALKED_DAYS))) delete life.talked[d];
-  if (life.seen.length > TALKED_DAYS) life.seen = life.seen.slice(life.seen.length - TALKED_DAYS);
+  if (life.seen.length > SEEN_DAYS) life.seen = life.seen.slice(life.seen.length - SEEN_DAYS);
   const choices = Object.keys(life.choices).sort();
   for (const c of choices.slice(MAX_CHOICES)) delete life.choices[c];
   const kids = Object.entries(life.kids).sort((a, b) => a[1].born - b[1].born || (a[0] < b[0] ? -1 : 1));
@@ -328,10 +334,42 @@ export function mergeTownLife(x: TownLife, y: TownLife): TownLife {
 // ───────────────────────── the book read: who is with whom (counted, never stored) ─────────────────────────
 
 const DAY_MS = 86400000;
-/** Days a filing waits before the divorce is final (it can be withdrawn meanwhile). */
+/**
+ * Days a filing waits before the divorce is final (it can be withdrawn meanwhile). The learner's own filing waits
+ * clock days; the partner's waits days the learner opened the game (`seenDayAfter`).
+ */
 export const FILING_DAYS = 3;
-/** Days a separation lasts before the partner files, when nothing mended it. */
+/** Days the learner opened the game, after a separation, before the partner files when nothing mended it. */
 export const SEPARATION_DAYS = 7;
+
+/** The local day of a time (as core/town/progress townDay; not imported: progress reads this module's types). */
+const localDay = (ts: number): string => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/**
+ * Owner, 2026-12-05: a separation runs only on days the learner opens the game, so coming back after a trip never
+ * finds a divorce they had no day to stop. The start (local midnight) of the n-th seen day after the day of `at` (that
+ * day itself not counted), or null when fewer have been seen.
+ */
+export function seenDayAfter(life: TownLife, at: number, n: number): number | null {
+  const from = localDay(at);
+  let k = 0;
+  for (const d of life.seen) {
+    if (d <= from) continue;
+    if (++k === n) {
+      const [y, m, dd] = d.split('-').map(Number);
+      return new Date(y, m - 1, dd).getTime();
+    }
+  }
+  return null;
+}
+
+/** When a filing becomes final: the learner's own after FILING_DAYS clock days, the partner's after FILING_DAYS seen days. */
+export function filingFinalAt(life: TownLife, filed: { at: number; by: 'you' | 'them' }): number | null {
+  return filed.by === 'them' ? seenDayAfter(life, filed.at, FILING_DAYS) : filed.at + FILING_DAYS * DAY_MS;
+}
 
 /** Where a union stands. 'over': it ended (broke up before the wedding, or divorced). */
 export type UnionStage = 'dating' | 'engaged' | 'married' | 'separated' | 'over';
@@ -398,12 +436,16 @@ export function relationsOf(life: TownLife, now: number): Relations {
   const runTo = (t: number) => {
     const u = bound();
     if (!u) return;
-    if (u.stage === 'separated' && !u.filed && u.separated !== undefined && u.separated + SEPARATION_DAYS * DAY_MS <= t) {
-      u.filed = { at: u.separated + SEPARATION_DAYS * DAY_MS, by: 'them' };
+    if (u.stage === 'separated' && !u.filed && u.separated !== undefined) {
+      const filedAt = seenDayAfter(life, u.separated, SEPARATION_DAYS);
+      if (filedAt !== null && filedAt <= t) u.filed = { at: filedAt, by: 'them' };
     }
-    if (u.filed && u.filed.at + FILING_DAYS * DAY_MS <= t) {
-      const gentle = u.log.some((e) => e.kind === 'parted' && e.at >= u.filed!.at);
-      end(u, u.filed.at + FILING_DAYS * DAY_MS, 'divorced', u.filed.by, gentle);
+    if (u.filed) {
+      const finalAt = filingFinalAt(life, u.filed);
+      if (finalAt !== null && finalAt <= t) {
+        const gentle = u.log.some((e) => e.kind === 'parted' && e.at >= u.filed!.at);
+        end(u, finalAt, 'divorced', u.filed.by, gentle);
+      }
     }
   };
   for (const e of eventsInOrder(life)) {
