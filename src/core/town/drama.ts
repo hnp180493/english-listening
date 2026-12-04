@@ -17,7 +17,7 @@ import {
   type TownLife,
   type Union,
 } from './life';
-import type { DramaCause } from './dramaTypes';
+import type { DramaCause, DramaScene } from './dramaTypes';
 
 const DAY_MS = 86400000;
 
@@ -105,6 +105,55 @@ const dayBefore = (day: string, n: number): string => {
 };
 /** The calendar day `n` days after `day` ('YYYY-MM-DD'), by the local calendar (never n × 24 h: a DST day is 23 or 25 h). */
 export const dayAfter = (day: string, n: number): string => dayBefore(day, -n);
+
+/** The weekday of a local day ('YYYY-MM-DD'): 0 Sunday … 6 Saturday. */
+export const weekdayOf = (day: string): number => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d, 12).getDay();
+};
+
+// ───────────────────────── when a meeting falls ─────────────────────────
+
+/**
+ * When a meeting set in a daily talk falls, by what its scene says: the next day ('tomorrow', also when the scene names
+ * no day), the same day ('tonight'), or the next such weekday after the day it was heard (0 Sunday … 6 Saturday).
+ */
+export type MeetWhen = 'tomorrow' | 'tonight' | number;
+/** When the meeting set with `who` at `at` falls (the promise scene played then). */
+export type MeetWhenOf = (who: string, at: number) => MeetWhen;
+
+const WEEKDAY_WORDS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const WHEN_WORD = new RegExp(`\\b(tomorrow|tonight|${WEEKDAY_WORDS.join('|')})\\b`, 'i');
+
+/**
+ * When a promise scene's meeting falls, read from its English: the line its notebook notes the place from, then the
+ * lines before it, nearest first; the first "tomorrow", "tonight" or weekday found decides ("Saturday, after the
+ * volunteers, I'm free." / "So meet me on the big hill" → Saturday; "Friday's film…" / "So tomorrow at seven…" →
+ * tomorrow). Nothing named: tomorrow.
+ */
+export function promiseWhen(scene: DramaScene): MeetWhen {
+  let line: string | undefined;
+  for (const b of scene.blocks) if (b.kind === 'notebook') line ??= b.entries.find((e) => e.key === 'place')?.line;
+  const at = line ? scene.lines.findIndex((l) => l.id === line) : -1;
+  for (let i = at; i >= 0; i--) {
+    const word = WHEN_WORD.exec(scene.lines[i].en)?.[1].toLowerCase();
+    if (!word) continue;
+    if (word === 'tomorrow' || word === 'tonight') return word;
+    return WEEKDAY_WORDS.indexOf(word);
+  }
+  return 'tomorrow';
+}
+
+/** The day a meeting heard on `heard` ('YYYY-MM-DD') falls on. A weekday is the next one AFTER that day (1–7 days). */
+export function meetDue(heard: string, when: MeetWhen): string {
+  if (when === 'tonight') return heard;
+  if (when === 'tomorrow') return dayAfter(heard, 1);
+  for (let i = 1; i <= 7; i++) {
+    const day = dayAfter(heard, i);
+    if (weekdayOf(day) === when) return day;
+  }
+  return dayAfter(heard, 1);
+}
 
 // ───────────────────────── warmth and trust ─────────────────────────
 
@@ -292,9 +341,16 @@ function ignoredRun(life: TownLife, u: Union, now: number): { run: number; from:
 
 /**
  * The state of married life now (null when not married or separated). `birthdayOf` gives a partner's birthday from
- * their drama pack; `hasPack` says whether the partner has one (without it there is no drama, only the daily talk).
+ * their drama pack; `hasPack` says whether the partner has one (without it there is no drama, only the daily talk);
+ * `meetWhen` when a meeting set falls, by the promise scene played that day (./romance; omitted: the next day).
  */
-export function marriedNow(life: TownLife, now: number, birthdayOf: BirthdayOf = () => null, hasPack: (who: string) => boolean = () => false): MarriedNow | null {
+export function marriedNow(
+  life: TownLife,
+  now: number,
+  birthdayOf: BirthdayOf = () => null,
+  hasPack: (who: string) => boolean = () => false,
+  meetWhen: MeetWhenOf = () => 'tomorrow',
+): MarriedNow | null {
   const rel = relationsOf(life, now);
   const u = rel.current;
   if (!u || !u.married || (u.stage !== 'married' && u.stage !== 'separated')) return null;
@@ -329,10 +385,13 @@ export function marriedNow(life: TownLife, now: number, birthdayOf: BirthdayOf =
     if (!open) {
       const promise = last(u.log, (e) => e.kind === 'promise');
       const settled = promise && u.log.some((e) => (e.kind === 'kept' || e.kind === 'missed') && e.at > promise.at);
-      if (promise && !settled) {
-        const due = dayBefore(townDay(promise.at), -1);
+      // the day it falls on is the one its scene named (tomorrow, tonight, a weekday); a due day the learner never came
+      // on lapses quietly (a day not seen is never neglect): no quarrel, and a new meeting can be set
+      const due = promise ? meetDue(townDay(promise.at), meetWhen(u.who, promise.at)) : '';
+      const lapsed = !!promise && !settled && today > due && !life.seen.includes(due);
+      if (promise && !settled && !lapsed) {
         if (today === due) pending.meet = { noted: promise.o ?? '', ok: !!promise.ok, due };
-        else if (today > due && life.seen.includes(due)) pending.quarrel = 'missed';
+        else if (today > due) pending.quarrel = 'missed';
       }
       const jealous = last(u.log, (e) => e.kind === 'jealous');
       if (!pending.quarrel && jealous) {
@@ -349,7 +408,7 @@ export function marriedNow(life: TownLife, now: number, birthdayOf: BirthdayOf =
         const lastPromise = promise ? daysOld(promise.at, now) : Infinity;
         const married = daysOld(u.married, now);
         if (!u.log.some((e) => e.kind === 'noted' && e.o?.startsWith('birthday')) && married >= 2 && birthdayOf(u.who)) pending.tellBirthday = true;
-        else if (married >= 1 && lastPromise >= PROMISE_EVERY && (!promise || settled)) pending.promiseToday = true;
+        else if (married >= 1 && lastPromise >= PROMISE_EVERY && (!promise || settled || lapsed)) pending.promiseToday = true;
       }
     }
     const noted = last(u.log, (e) => e.kind === 'noted' && !!e.o?.startsWith('birthday:'));

@@ -16,7 +16,7 @@ import { notedSpot, ownSpot } from '../../data/romance/dramaPlaces';
 import { HOME_ID } from '../../data/townHome';
 import { townDay } from './progress';
 import { datesDone, daysOld, kidAge, kidsOf, lastStep, MAX_KIDS, relationsOf, talkedOn, type CourtStep, type TownLife } from './life';
-import { anniversaryNow, coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgainAt, custodyToday, exesOf, kidTopic, marriedNow, reconciledWith, type KidTopic } from './drama';
+import { anniversaryNow, coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgainAt, custodyToday, exesOf, kidTopic, marriedNow, promiseWhen, reconciledWith, type KidTopic, type MeetWhen } from './drama';
 import { anniversaryDayScene, anniversaryForgotScene, anniversaryLabel, anniversaryTellScene } from './anniversary';
 import { KID_TOPIC_SCENES } from '../../data/romance/kidTopics';
 import { confrontScene } from './confront';
@@ -195,9 +195,23 @@ function staged(step: RomanceStep, map: RomanceWhere, noted: string, facts: Roma
 const rotate = <T>(list: readonly T[], n: number): T | null => (list.length ? list[((n % list.length) + list.length) % list.length] : null);
 const dayIndex = (now: number) => Math.floor((now - new Date(now).getTimezoneOffset() * 60000) / 86400000);
 
+/**
+ * The promise scene a partner's daily talk sets a meeting with on the day of `at` (one rotation for the step offered
+ * and for when its meeting falls: ./drama promiseWhen).
+ */
+export function promiseSceneOn(who: string, at: number): DramaScene | null {
+  return rotate(dramaPackOf(who)?.promises ?? [], dayIndex(at));
+}
+
+/** When the meeting set with `who` at `at` falls, by the day its scene names (./drama promiseWhen). */
+export const meetWhenOf = (who: string, at: number): MeetWhen => {
+  const scene = promiseSceneOn(who, at);
+  return scene ? promiseWhen(scene) : 'tomorrow';
+};
+
 /** The married-life state with this game's packs (./drama marriedNow). */
 export function marriedLife(life: TownLife, now: number) {
-  return marriedNow(life, now, packBirthday, (who) => !!dramaPackOf(who));
+  return marriedNow(life, now, packBirthday, (who) => !!dramaPackOf(who), meetWhenOf);
 }
 
 /**
@@ -313,7 +327,7 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     const annivTell = anniv?.tell ? anniversaryTellScene(placeId, anniv.tell.n, anniv.tell.offset) : null;
     if (anniv?.tell && annivTell && !talked) steps.push({ ...daily('anniv-tell', annivTell, null), anniv: anniv.tell });
     else if (pack && p?.tellBirthday && !talked) steps.push(daily('tell', pack.birthday.tell, null));
-    else if (pack && p?.promiseToday && !talked) steps.push(daily('promise', rotate(pack.promises, day), null));
+    else if (pack && p?.promiseToday && !talked) steps.push(daily('promise', promiseSceneOn(placeId, now), null));
     else if (pack && m?.cool && !talked) steps.push(daily('cool', rotate(pack.cool, day), null));
     else steps.push(daily('daily', null, rotate(suitor.daily, day)));
   }

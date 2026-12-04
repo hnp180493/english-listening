@@ -709,6 +709,13 @@ câu của người chơi trong drama là giọng trình duyệt, không vào kh
   một lần ly dị dưới một tuần (khoảng 5,5 ngày của người chơi 20 phút).
 - `vite.config.ts`: nhóm `romance-drama` và `en-town-drama` (chunk `romance` đã lên 630 kB).
 
+**Lời hẹn rơi vào ngày nào (sửa 2026-12-04):** ngày hẹn là ngày cảnh hẹn nói ra (`drama.ts promiseWhen`, đọc từ câu
+tiếng Anh: câu sổ tay ghi chỗ, rồi các câu trước nó; "tomorrow" hoặc không nói ngày → hôm sau, "tonight" → chính hôm đó,
+một thứ trong tuần → thứ đó gần nhất SAU ngày nghe, 1–7 ngày; `meetDue`). Cảnh nào được chơi hôm nào là một phép xoay
+chung (`romance.ts promiseSceneOn`), nên bước hẹn và ngày hẹn luôn khớp. Hẹn mà ngày hẹn người chơi không vào thì lời hẹn
+tự hết, không cãi nhau (ngày không vào không bao giờ là bỏ bê), và hẹn mới lại đặt được. Bảng ngày của mọi cảnh hẹn và việc
+nhãn sổ tay ("Mai…", "Thứ Bảy…", "Tối nay…") khớp ngày đó: test trong `core/town/romance.test.ts`.
+
 **Đã đổi so với kế hoạch:** rút đơn không hoàn nửa phí (lệ phí không hoàn, cho đơn giản); kỷ niệm ngày cưới chưa làm (chỉ
 sinh nhật, ngày thật trong năm: có thể nhiều tháng mới tới); "lên 8 tim với một người khác" chưa tính là chuyện gây ghen
 (chỉ quà và chuyến Westbay); trong panel không hiện số ấm / tin (chỉ "dạo này lạnh nhạt"); câu của người chơi đọc giọng
