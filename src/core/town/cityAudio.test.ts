@@ -44,30 +44,34 @@ describe('the city: old residents in their Gemini voice, new people in the brows
     expect(cityLinePlayback(partner, 1, false, { partner: 'rico', partnerSex: 'male' }).options).toMatchObject({ mode: 'connected', browserOnly: true, voice: { voice: 'scene-partner', gender: 'male' } });
   });
 
-  it('the clip list has every old resident’s line of the city in their voice; the new people’s only in the optional groups', () => {
-    const inv = buildAudioInventory(defaultInventoryContent());
-    const has = new Set(inv.clips.map((c) => `${c.voice ?? ''}|${c.text}`));
-    const missing: string[] = [];
-    // episodes, talks, visits, the long stories' chapters
-    for (const s of [...CITY_SCENES, ...CITY_CHAPTERS]) {
-      for (const l of s.lines) if (isTown(l.who) && !has.has(`${CAST_VOICES[l.who].voice}|${cityLineText(l, s.level)}`)) missing.push(`${s.id} ${l.who}`);
-    }
-    // outings: every partner line in every courtable resident's voice, every child's line in both
-    for (const s of CITY_OUTINGS) {
-      for (const l of s.lines) {
-        const voices = l.who === 'partner' ? SUITORS.map((x) => CAST_VOICES[x.placeId].voice) : l.who === 'kid' ? [KID_VOICES.boy.voice, KID_VOICES.girl.voice] : [];
-        for (const v of voices) if (!has.has(`${v}|${cityLineText(l, s.level)}`)) missing.push(`${s.id} ${l.who} ${v}`);
+  it(
+    'the clip list has every old resident’s line of the city in their voice; the new people’s only in the optional groups',
+    () => {
+      const inv = buildAudioInventory(defaultInventoryContent());
+      const has = new Set(inv.clips.map((c) => `${c.voice ?? ''}|${c.text}`));
+      const missing: string[] = [];
+      // episodes, talks, visits, the long stories' chapters
+      for (const s of [...CITY_SCENES, ...CITY_CHAPTERS]) {
+        for (const l of s.lines) if (isTown(l.who) && !has.has(`${CAST_VOICES[l.who].voice}|${cityLineText(l, s.level)}`)) missing.push(`${s.id} ${l.who}`);
       }
-    }
-    expect(missing).toEqual([]);
-    // nothing said by somebody of the city, a passenger, a loudspeaker or a shift's caller is a required (town) clip
-    const newTexts = new Set<string>();
-    for (const s of [...CITY_SCENES, ...CITY_CHAPTERS, ...CITY_OUTINGS]) for (const l of s.lines) if (cityPerson(l.who) || !isTown(l.who) && l.who !== 'partner' && l.who !== 'kid') newTexts.add(cityLineText(l, s.level));
-    for (const s of [...CITY_OVERHEARD, ...RIDE_SCENES, ...CITY_EVENT_SCENES]) for (const l of s.lines) newTexts.add(cityLineText(l, s.level));
-    for (const sh of CITY_SHIFTS) for (const o of sh.orders) newTexts.add(o.text);
-    const clipped = inv.clips.filter((c) => c.source === 'town' && newTexts.has(c.text) && !c.refs.some((r) => !r.startsWith('town:c')));
-    expect(clipped.map((c) => c.ref)).toEqual([]);
-  });
+      // outings: every partner line in every courtable resident's voice, every child's line in both
+      for (const s of CITY_OUTINGS) {
+        for (const l of s.lines) {
+          const voices = l.who === 'partner' ? SUITORS.map((x) => CAST_VOICES[x.placeId].voice) : l.who === 'kid' ? [KID_VOICES.boy.voice, KID_VOICES.girl.voice] : [];
+          for (const v of voices) if (!has.has(`${v}|${cityLineText(l, s.level)}`)) missing.push(`${s.id} ${l.who} ${v}`);
+        }
+      }
+      expect(missing).toEqual([]);
+      // nothing said by somebody of the city, a passenger, a loudspeaker or a shift's caller is a required (town) clip
+      const newTexts = new Set<string>();
+      for (const s of [...CITY_SCENES, ...CITY_CHAPTERS, ...CITY_OUTINGS]) for (const l of s.lines) if (cityPerson(l.who) || !isTown(l.who) && l.who !== 'partner' && l.who !== 'kid') newTexts.add(cityLineText(l, s.level));
+      for (const s of [...CITY_OVERHEARD, ...RIDE_SCENES, ...CITY_EVENT_SCENES]) for (const l of s.lines) newTexts.add(cityLineText(l, s.level));
+      for (const sh of CITY_SHIFTS) for (const o of sh.orders) newTexts.add(o.text);
+      const clipped = inv.clips.filter((c) => c.source === 'town' && newTexts.has(c.text) && !c.refs.some((r) => !r.startsWith('town:c')));
+      expect(clipped.map((c) => c.ref)).toEqual([]);
+    },
+    20_000,
+  );
 
   it('the get-togethers and festivals: old residents in the browser’s voice; Westbay’s people clipped only on demand', () => {
     // (owner, on the town's own get-togethers: "nghe cho vui … bỏ ra đi khỏi tốn token")

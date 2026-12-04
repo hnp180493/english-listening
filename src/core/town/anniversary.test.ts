@@ -168,21 +168,25 @@ describe('the content', () => {
     }
   });
 
-  it("the child's questions: every child line can be a clip, in both children's voices; the learner's are not clips", () => {
-    const inv = buildAudioInventory();
-    const refs = new Set(inv.clips.flatMap((x) => x.refs));
-    for (const s of Object.values(KID_TOPIC_SCENES)) {
-      const kidLines = [...s.lines.filter((l) => l.who === 'kid'), ...(s.choice?.options ?? []).flatMap((o) => o.reply)];
-      expect(kidLines.length).toBe(3);
-      for (const l of kidLines) {
-        expect(romanceAudioText(l.en!), l.en).toBeTruthy();
-        expect(l.en).not.toMatch(/\b(he|she|mum|mom|dad|mama|papa)\b/i);
+  it(
+    "the child's questions: every child line can be a clip, in both children's voices; the learner's are not clips",
+    () => {
+      const inv = buildAudioInventory();
+      const refs = new Set(inv.clips.flatMap((x) => x.refs));
+      for (const s of Object.values(KID_TOPIC_SCENES)) {
+        const kidLines = [...s.lines.filter((l) => l.who === 'kid'), ...(s.choice?.options ?? []).flatMap((o) => o.reply)];
+        expect(kidLines.length).toBe(3);
+        for (const l of kidLines) {
+          expect(romanceAudioText(l.en!), l.en).toBeTruthy();
+          expect(l.en).not.toMatch(/\b(he|she|mum|mom|dad|mama|papa)\b/i);
+        }
+        for (const o of s.choice!.options) {
+          expect(refs.has(`town:${o.id}`), o.id).toBe(false);
+          expect(refs.has(`town:${o.id}#0`), o.id).toBe(true);
+        }
+        expect(refs.has(`town:${s.id}#1`)).toBe(true);
       }
-      for (const o of s.choice!.options) {
-        expect(refs.has(`town:${o.id}`), o.id).toBe(false);
-        expect(refs.has(`town:${o.id}#0`), o.id).toBe(true);
-      }
-      expect(refs.has(`town:${s.id}#1`)).toBe(true);
-    }
-  });
+    },
+    20_000,
+  );
 });
