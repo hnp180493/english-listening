@@ -3,6 +3,7 @@ import { walkable } from '../../../core/town/map';
 import { TOWN_WORLD, WORLD_PLACES, type Tile, type TownWorld } from '../../../data/townWorld';
 import {
   advance,
+  CAT_GAP,
   closeTarget,
   face,
   gridDistance,
@@ -445,7 +446,8 @@ describe('the player under direct control (docs/town.md §7 "Moving about")', ()
       closest = Math.min(closest, Math.hypot(c.x - sim.player.x, c.y - sim.player.y));
       if (t > 0.2 && sim.player.x < 9) slowest = Math.min(slowest, v);
     });
-    expect(closest).toBeGreaterThanOrEqual(MIN_GAP - 1e-6);
+    // (the cat is a small body: nobody comes nearer it than CAT_GAP, less than two people's MIN_GAP)
+    expect(closest).toBeGreaterThanOrEqual(CAT_GAP - 1e-6);
     expect(sim.player.x).toBeGreaterThan(9);
     expect(slowest).toBeGreaterThan(PLAYER_SPEED * 0.4);
     // a corridor one tile wide with the cat sitting in it: pushing on, it makes way
@@ -458,7 +460,7 @@ describe('the player under direct control (docs/town.md §7 "Moving about")', ()
     s2.steer({ x: 1, y: 0 });
     let near = Infinity;
     drive(s2, 8, () => (near = Math.min(near, Math.hypot(s2.cat!.x - s2.player.x, s2.cat!.y - s2.player.y))));
-    expect(near).toBeGreaterThanOrEqual(MIN_GAP - 1e-6);
+    expect(near).toBeGreaterThanOrEqual(CAT_GAP - 1e-6);
     expect(s2.player.x).toBeGreaterThan(8);
   });
 });

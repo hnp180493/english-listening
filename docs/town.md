@@ -2451,6 +2451,60 @@ The owner first said text was enough, then: "mỗi người nên một giọng v
 
   The owner runs it.
 
+### "Thân mật": hugs, kisses, hands held (2026-12-05)
+
+Owner: "thêm các wheel thân mật vào đi … ôm hun hít". Beside the one the learner is with (dating, engaged, married;
+within 1.3 tiles, read from the stage a few times a second: `affection/affectionModel.ts usePartnerNear`) or with a child
+walking along, a "Thân mật" button beside the main one (and the key F) opens a wheel of acts round them
+(`affection/AffectionWheel.tsx`; 1–7 pick, Esc / F close; with several, the name in the middle switches who).
+
+- **Rules** (`core/town/affection.ts`, tested): partner: Ôm, Hôn má, Hôn (engaged / married), Nắm tay, Tựa vai, Bế bổng
+  (married), Đập tay; child: Ôm, Bế lên (baby / toddler), Xoa đầu, Đập tay, Tung lên (toddler). An ex or anybody else has
+  no wheel. The partner steps back (arms crossed, a turned shoulder, a line in the toast) while living apart or a filing
+  waits (everything), and on a day with a quarrel not made up, a cold day, warmth gone cool, or the days a group scene
+  asked for (all but a high five). The first act taken with the partner on a local day is noted in `talked` as
+  `affection:<who>` (`drama.ts affectionTalkId`): that day is never one the partner was ignored, it adds
+  `WARMTH.affection` (2) and `AFFECTION_POINTS` (2) friendship (`lifeStore.recordAffection`). A child's act adds nothing
+  (the day's play is its own scene). Guesses, all.
+- **Staging** (`affection/pairStage.ts`, shared with the admin sheet): each act closes in to its gap (a hug 0.13 tiles,
+  a kiss 0.12, a high five 0.33; the code body face to face never nearer than its heads allow), plays 1.4–3 s, and steps
+  back. The sim lets only that pair stand nearer than MIN_GAP, only while it lasts (`sim.ts closeTo` / `closeEnd`; after
+  it neither is in the other's way until MIN_GAP apart); a key ends it. Hand in hand the partner walks glued at the
+  player's right (`holdHand`, right hand in left) until let go, or a talk, a ride, a room, a seat, a dip begins; a child
+  is carried on the left hip (engine only, the kids follow the player there). A lift turns the two round their middle.
+- **Poses** (`three/chars/pairPose.ts`, `Animator.pair`): laid over the body's own by the stage each frame, so they show
+  with motion reduced too; arms held by a pose keep out of the walk's swing (`C.holdL` / `C.holdR`, `vrmBody.ts`), a
+  Quaternius body maps them with the right sign (`quatBody.ts`, only for an act of two); eyes shut for a kiss, a hug.
+- **Not done**: the learner's own house room (RoomStage) and Westbay (CityPage) have no wheel yet; a baby (not in the
+  street) cannot be carried there; Tựa vai is standing only (a bench pair needs a second seat). Admin sheet
+  `#/duyet-k7q2m9x4?hug` (`?hug=0…4` one pair, larger). Seen only in pictures on the software renderer; nobody has
+  watched an act move.
+
+### Nobody stands inside anybody; the cat at its size (2026-12-05)
+
+After the bodies were sized for the avatars (MIN_GAP 0.28) the owner sent two pictures: two residents overlapping on the
+plaza ("sao nhân vật chồng chéo nhau vầy? đứng sát nhau quá") and two lodgers merged at the inn ("Sarah · ở nhà trọ"),
+and found the cat's motion unnatural.
+
+- **Causes**: MIN_GAP is only the floor a walk may not cross, and nothing moved anybody apart once they STOOD: a walk
+  given up behind somebody, a step aside, a stroll's end, a passer-by's pause all stopped at 0.28 (the chat spots
+  themselves are a diagonal tile apart, 1.41, and were never the problem). At the inn, a resident waiting for an
+  episode was put on their talk's tile at once (`keepAtStoryDoor`, no look at who stood there), other lodgers chose
+  inn stands that could be that tile, and a lodger with nothing pinned got a stand that depended on where people were
+  that frame. The cat: its pace (0.65) was set beside the round code body; drawn at half its size since 2026-11-27 its
+  legs ran twice as fast as made; the engine turned it by the way it moved each frame and by its octant when it stopped
+  (a jerk at every start and stop); it kept people's MIN_GAP; and it rested 2–7 s, about as long as the pet takes to
+  sit, so it was always getting up.
+- **Fixes** (`engine/sim.ts`): `spreadOut` eases anybody standing nearer than `STAND_APART` (0.46) to somebody standing
+  away at 0.5 tiles a second (round a wall when needed); who holds a spot stays (the player, the seated, held for a talk
+  or a scene, waiting by a door, fishing, a walker with its walk ahead); the pair of an act of two is left alone.
+  `waitStands`: everybody waiting for an episode on a tile of their own (the pinned talk tile, else a free one round it,
+  else their door, else the inn's yard and ring by their order), the same every frame; other lodgers keep off those
+  tiles. Cat: `CAT_SPEED` 0.38, `CAT_GAP` 0.2 between it and anybody, rests 6–14 s; the engine turns the cat, the pet
+  and the children by the sim's eased body direction (`yaw`). Tests: `engine/standApart.test.ts`.
+- Not changed: two walkers meeting head-on still stand at MIN_GAP for a moment before one goes round (the walk's own
+  rules). Seen in pictures only (`.assets-try/previews/affection-plaza-inn.png`, `affection-plaza-chat.png`).
+
 ### What the two wear (2026-11-29)
 
 Owner: "cưới thì cô dâu phải mặc đầm cô dâu, chú rể mặc vét....", then "mấy cái chưa có làm luôn đi". From the vows to

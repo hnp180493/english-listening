@@ -1,0 +1,114 @@
+/* "Thân mật": the wheel of acts round the partner or a child (./AffectionWheel.tsx). Prefix aff-. */
+
+.aff-wheel {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+}
+.aff-wheel::before {
+  /* a soft disc behind the ring so the buttons read over a busy street */
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border-radius: var(--radius-full);
+  background: var(--overlay);
+  opacity: 0.45;
+}
+.aff-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  pointer-events: auto;
+}
+.aff-who {
+  max-width: 120px;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+}
+.aff-who.is-still {
+  cursor: default;
+}
+.aff-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+}
+.aff-act {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 68px;
+  height: 68px;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  color: var(--accent);
+  font: inherit;
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.aff-act:hover,
+.aff-act:focus-visible {
+  background: var(--accent-soft-hover);
+}
+.aff-act:focus-visible,
+.aff-who:focus-visible,
+.aff-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.aff-act-label {
+  max-width: 64px;
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aff-act {
+    animation: aff-pop 160ms ease-out both;
+  }
+}
+@keyframes aff-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+}
+/* on a phone the row beside the main button is full: the wheel's button keeps its icon only (named for readers) */
+@media (max-width: 480px) {
+  .town-prompt > .aff-open .town-prompt-gift-label {
+    display: none;
+  }
+}

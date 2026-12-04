@@ -1,6 +1,6 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { blockingOpen, isTypingTarget } from './stageKeys';
-import { CircleHelp, Ear, Footprints, Gift, Hammer, Heart, MessageCircle, Sparkles, X } from 'lucide-react';
+import { CircleHelp, Ear, Footprints, Gift, Hammer, Heart, HeartHandshake, MessageCircle, Sparkles, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
@@ -66,7 +66,7 @@ import type { HomeHooks } from './home/HomePanel';
 import './city/cityLooks';
 import { cityPerson } from '../../core/town/cityPeople';
 import { castLook, playerLookKey, profileLook, setPlayerLook, subscribePlayerLook } from './three/chars/looks';
-import { kidsOf, partnerOf } from '../../core/town/life';
+import { kidsOf, partnerOf, relationsOf } from '../../core/town/life';
 import type { SceneSpot } from '../../data/romance/places';
 import type { StageKid } from './engine/sim';
 import { disposeHats } from './three/chars/hats';
@@ -90,6 +90,8 @@ import { getTownUi, setTownUi, useTownUi } from './townUi';
 import { spotToRestore, useSpotSaver } from './townSpot';
 import QuestTracker from './QuestTracker';
 import RideButton from './RideButton';
+import { AffectionWheel } from './affection/AffectionWheel';
+import { affectionPeople, useAffectionKey, usePartnerNear } from './affection/affectionModel';
 import CarRadio from './scenes/CarRadio';
 import { CAR_RADIO } from './scenes/things';
 import { followed, townQuests } from './quests';
@@ -1232,6 +1234,19 @@ export default function TownPage() {
   const canGiftNear = useCanGift(nearResident);
   // beside somebody this character can court (or the spouse): "Hẹn hò" opens their page (docs/town.md §15)
   const canLoveNear = !!nearResident && !!profile && townRomanceSteps(nearResident).length > 0;
+  // "Thân mật" (./affection): beside the partner, or with a child walking along: a wheel of hugs and kisses (F)
+  const partnerIds = profile ? relationsOf(life, minute).active.map((u) => u.who) : [];
+  const partnerNear = usePartnerNear(stage, partnerIds, townReady && !flat && !talk);
+  const affPeople = profile ? affectionPeople(life, partnerNear, overview.places.find((p) => p.place.id === partnerNear)?.place.resident ?? cityPerson(partnerNear ?? '')?.name ?? '', kids, minute) : [];
+  const canAffect = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && affPeople.length > 0;
+  const [wheel, setWheel] = useState(false);
+  const wheelOpen = wheel && canAffect;
+  const toggleWheel = useCallback(() => setWheel((w) => !w), []);
+  const closeWheel = useCallback(() => {
+    setWheel(false);
+    stage.current?.focus();
+  }, []);
+  useAffectionKey(canAffect, toggleWheel);
   // a resident greets the player who stops beside them, in free play only (friends/useGreeting)
   const greetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && ui.greet && ui.sound;
   const greet = useGreeting(near, greetFree, useCallback((id: PlaceId) => stage.current?.act(id, 'wave'), []));
@@ -1276,6 +1291,7 @@ export default function TownPage() {
               { keys: ['1–3'], text: 'Chọn nghĩa của câu, hoặc ý chính của cả đoạn' },
               { keys: ['Enter'], text: 'Câu tiếp (sau khi trả lời; Enter ở ô gõ vẫn gửi)' },
               { keys: ['M'], text: 'Mở / đóng bản đồ cả thị trấn' },
+              { keys: ['F'], text: 'Thân mật: ôm, hôn, nắm tay người thương hoặc con (khi đứng cạnh)' },
               { keys: ['Ctrl', 'Lăn chuột'], text: 'Phóng to, thu nhỏ (đã bấm vào thị trấn thì chỉ cần lăn chuột)' },
               { keys: ['Chuột trái', 'Kéo'], text: 'Xoay góc nhìn (nút giữa / phải cũng được; click một cái vẫn đi)' },
               { keys: ['Esc'], text: 'Rời cuộc trò chuyện, đóng bảng xây, bảng trò chơi, bản đồ' },
@@ -1400,13 +1416,15 @@ export default function TownPage() {
           </div>
         )}
 
-        {showPrompt && prompt && (
+        {((showPrompt && prompt) || canAffect) && !wheelOpen && (
           <div className="town-prompt">
-            <button type="button" className="btn btn-primary btn-lg" onClick={runPrompt} aria-keyshortcuts="E">
-              <Icon icon={prompt.icon} size={18} />
-              {prompt.text}
-            </button>
-            {nearResident && canLoveNear && nearResident !== visitor && near?.kind === 'resident' && prompt.id === nearResident && (
+            {showPrompt && prompt && (
+              <button type="button" className="btn btn-primary btn-lg" onClick={runPrompt} aria-keyshortcuts="E">
+                <Icon icon={prompt.icon} size={18} />
+                {prompt.text}
+              </button>
+            )}
+            {showPrompt && prompt && nearResident && canLoveNear && nearResident !== visitor && near?.kind === 'resident' && prompt.id === nearResident && (
               <button
                 type="button"
                 className="btn btn-lg town-prompt-gift"
@@ -1420,14 +1438,21 @@ export default function TownPage() {
                 <span className="town-prompt-gift-label">{isFamily(life, nearResident, minute) ? 'Gia đình' : 'Hẹn hò'}</span>
               </button>
             )}
-            {nearResident && canGiftNear && near?.kind === 'resident' && prompt.id === nearResident && (
+            {showPrompt && prompt && nearResident && canGiftNear && near?.kind === 'resident' && prompt.id === nearResident && (
               <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => setGifting(nearResident)} aria-label={tl`Tặng quà cho ${overview.places.find((p) => p.place.id === nearResident)?.place.resident ?? ''}`}>
                 <Icon icon={Gift} size={18} />
                 <span className="town-prompt-gift-label">Tặng quà</span>
               </button>
             )}
+            {canAffect && (
+              <button type="button" className="btn btn-lg town-prompt-gift aff-open" onClick={toggleWheel} aria-keyshortcuts="F" aria-label="Thân mật">
+                <Icon icon={HeartHandshake} size={18} />
+                <span className="town-prompt-gift-label">Thân mật</span>
+              </button>
+            )}
           </div>
         )}
+        {wheelOpen && <AffectionWheel stage={stage} people={affPeople} life={life} gender={profile?.gender ?? null} onToast={setToast} onClose={closeWheel} />}
 
         {/* on a phone a cheer would cover the two who talk (the panel leaves only a strip): it waits for the talk to end */}
         <Celebrations paused={!townReady || (narrow && !!shownTalk)} onShow={onCelebrate} />

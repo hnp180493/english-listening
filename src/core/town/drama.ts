@@ -42,6 +42,8 @@ export const WARMTH = {
   anniversaryOk: 12,
   anniversaryMissed: -10,
   anniversaryMended: 5,
+  /** A hug or a kiss in the street on a day (features/town/affection: the first of the day; a guess). */
+  affection: 2,
 } as const;
 export const WARMTH_DAYS = 14;
 /** Below this, married life is "lạnh nhạt": short answers, no reminders, no trips together. */
@@ -161,6 +163,8 @@ export function meetDue(heard: string, when: MeetWhen): string {
 interface DayCount {
   day: string;
   talked: boolean;
+  /** A hug, a kiss or a hand held that day (./affection). */
+  touched: boolean;
   seen: boolean;
 }
 
@@ -170,8 +174,14 @@ function windowDays(life: TownLife, u: Union, now: number): DayCount[] {
   const today = townDay(now);
   const first = townDay(u.married);
   const from = dayBefore(today, WARMTH_DAYS - 1);
-  return daysFrom(first > from ? first : from, today).map((day) => ({ day, talked: talkedOn(life, day, 'spouse'), seen: life.seen.includes(day) }));
+  return daysFrom(first > from ? first : from, today).map((day) => ({ day, talked: talkedOn(life, day, 'spouse'), touched: talkedOn(life, day, affectionTalkId(u.who)), seen: life.seen.includes(day) }));
 }
+
+/**
+ * The `talked` id that marks the first hug, kiss or hand held with `who` on a day (./affection): such a day is not a day
+ * the partner was ignored, and it adds WARMTH.affection (docs/town.md §15 "Thân mật").
+ */
+export const affectionTalkId = (who: string) => `affection:${who}`.slice(0, 64);
 
 const inHoneymoon = (u: Union, at: number) => !!u.married && at - u.married < HONEYMOON_DAYS * DAY_MS;
 
@@ -191,8 +201,10 @@ export function warmthOf(life: TownLife, u: Union, now: number, birthdayOf: Birt
   let w: number = WARMTH.start;
   let run = 0;
   for (const d of days) {
-    if (d.talked) {
-      w += WARMTH.talk;
+    // a hug or a kiss that day: a little warmer, and never a day ignored (a talk too: both count)
+    if (d.touched) w += WARMTH.affection;
+    if (d.talked || d.touched) {
+      if (d.talked) w += WARMTH.talk;
       run = 0;
     } else if (d.seen && d.day !== today && !inHoneymoon(u, new Date(`${d.day}T23:00`).getTime())) {
       run += 1;
@@ -331,7 +343,7 @@ function ignoredRun(life: TownLife, u: Union, now: number): { run: number; from:
   for (let i = 1; i <= WARMTH_DAYS; i++) {
     const day = dayBefore(today, i);
     if (day < townDay(u.married)) break;
-    if (talkedOn(life, day, 'spouse')) break;
+    if (talkedOn(life, day, 'spouse') || talkedOn(life, day, affectionTalkId(u.who))) break;
     if (!life.seen.includes(day)) continue;
     run += 1;
     from = day;

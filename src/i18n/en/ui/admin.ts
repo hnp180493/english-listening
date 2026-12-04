@@ -137,6 +137,22 @@ const admin: Record<string, string> = {
   'Đủ đồ, vợ và hai con': 'Furnished, a wife and two children',
   'Đã xếp lại': 'Rearranged',
   'Đang dời: chỗ không hợp lệ': 'Moving: not a good spot',
+  'Thân mật: ôm, hôn, nắm tay': 'Affection: hugs, kisses, holding hands',
+  'Nam + nữ': 'Man + woman',
+  'Người lớn + con': 'Grown-up + child',
+  'Người lớn + bé': 'Grown-up + toddler',
+  'Ôm': 'Hug',
+  'Hôn má': 'Cheek kiss',
+  'Hôn': 'Kiss',
+  'Nắm tay': 'Hold hands',
+  'Tựa vai': 'Lean in',
+  'Bế bổng': 'Lift & spin',
+  'Đập tay': 'High five',
+  'Từ chối': 'Say no',
+  'Bế lên': 'Pick up',
+  'Xoa đầu': 'Pat head',
+  'Tung lên': 'Toss up',
+  'Mỗi động tác dừng ở khoảnh khắc chính, đứng đúng khoảng cách như trong thị trấn.': 'Each act stopped at its key moment, the two standing as far apart as in the town.',
 };
 
 export default admin;

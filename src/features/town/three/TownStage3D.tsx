@@ -503,6 +503,10 @@ export default function TownStage3D({
       pickInHome: (x, y, spots) => (flatRef.current ? null : (engineRef.current?.pickInHome(x, y, spots) ?? null)),
       onHomeClick: (fn) => void (homeClick.current = fn),
       setAway: (id, away) => engineRef.current?.sim.setAway(id, away),
+      affection: (o) => (flatRef.current ? false : (engineRef.current?.affection(o) ?? false)),
+      letGo: () => engineRef.current?.letGo(),
+      distanceTo: (id) => (flatRef.current ? null : (engineRef.current?.distanceTo(id) ?? null)),
+      affectionNow: () => engineRef.current?.affectionNow() ?? { hands: null, carrying: null, busy: false },
       meet: (placeId, ready) => (flatRef.current ? false : (engineRef.current?.meet(placeId, ready) ?? false)),
       listenFrom: (spot, who) => (flatRef.current ? false : (engineRef.current?.listenFrom(spot, who) ?? false)),
       joinTalk: (host, who) => {

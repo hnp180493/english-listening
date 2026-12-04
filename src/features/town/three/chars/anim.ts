@@ -13,6 +13,7 @@
 
 import type { CharAction } from '../contracts';
 import { rng } from './looks';
+import type { PairDrive } from './pairPose';
 
 // ───────────────────────── pose layout ─────────────────────────
 
@@ -56,8 +57,14 @@ export const C = {
   sip: 50,
   /** An umbrella held up in the rain 0…1 (docs/town.md §24: shown by the scene's one instanced mesh, scene/umbrellas.ts). */
   umbrella: 51,
+  /**
+   * An arm held by a pose of two (./pairPose.ts: a hand held, a hug), 0…1, left and right: a body that walks with its
+   * own swing (./vrmBody.ts) keeps that arm where the pose has it.
+   */
+  holdL: 52,
+  holdR: 53,
 } as const;
-export const CHANNELS = 52;
+export const CHANNELS = 54;
 
 export type Pose = Float32Array;
 export const newPose = (): Pose => new Float32Array(CHANNELS);
@@ -366,6 +373,11 @@ export class Animator {
   readonly armsBusy = new Float32Array(2);
   /** The one-shot being posed is done with the left hand (Shot.left), for its pose. */
   shotLeft = false;
+  /**
+   * One side of an act of two (a hug, a kiss, hands held: ./pairPose.ts pairDrive), laid over everything the body does,
+   * set by the stage every frame (null: none). Its weight is the stage's, so it shows with no time passing too.
+   */
+  pair: PairDrive | null = null;
   /** Locomotion weight 0…1 and the run share 0…1 (read by tests and the harness). */
   move = 0;
   runShare = 0;
@@ -852,6 +864,18 @@ export class Animator {
       if (s.action === 'cheer') cheer = Math.max(cheer, w);
     }
 
+    // an act of two (./pairPose.ts) over all of it
+    const pair = this.pair;
+    const pw = pair ? clamp(pair.w, 0, 1) : 0;
+    if (pair && pw > 0) {
+      const tmp = this.tmp;
+      tmp.set(p);
+      pair.layer(tmp, t);
+      blendInto(p, tmp, pw);
+      p[C.holdL] = pw * pair.arms[0];
+      p[C.holdR] = pw * pair.arms[1];
+    }
+
     // an umbrella in the rain: the right forearm up in front of the chest, the hand at the shaft (on top of what the
     // body does, the walk's swing too; a wave is waved with the left hand and a cheer cheered with it, so the umbrella
     // stays up: owner, 2026-11-27, on an umbrella left floating while the right hand waved)
@@ -860,7 +884,8 @@ export class Animator {
     if (this.umbrellaBlend < 0.002) this.umbrellaBlend = 0;
     {
       const busy = Math.max(p[C.cup], p[C.can], p[C.rod], p[C.book]);
-      const u = this.umbrellaBlend * (1 - smoothstep(0, 0.4, busy));
+      // (put down while the right hand is in an act of two)
+      const u = this.umbrellaBlend * (1 - smoothstep(0, 0.4, busy)) * (1 - pw * (pair?.arms[1] ?? 0));
       p[C.umbrella] = u;
       if (u > 0.001) {
         const i = J.shR * 3;
@@ -890,8 +915,8 @@ export class Animator {
         } else if (s.action === 'cheer') both = Math.max(both, k);
       }
       const talk = smoothstep(0, 1, w.talk);
-      this.armsBusy[0] = clamp(Math.max(waveL, both, talk, smoothstep(0, 1, w.read), smoothstep(0, 1, w.fish)), 0, 1);
-      this.armsBusy[1] = clamp(Math.max(waveR, both, talk, smoothstep(0, 1, Math.max(w.read, w.fish, w.drink, w.water)), p[C.umbrella]), 0, 1);
+      this.armsBusy[0] = clamp(Math.max(waveL, both, talk, smoothstep(0, 1, w.read), smoothstep(0, 1, w.fish), p[C.holdL]), 0, 1);
+      this.armsBusy[1] = clamp(Math.max(waveR, both, talk, smoothstep(0, 1, Math.max(w.read, w.fish, w.drink, w.water)), p[C.umbrella], p[C.holdR]), 0, 1);
     }
 
     // head: look-at / look-around on top (less while nodding or shaking)
@@ -906,7 +931,7 @@ export class Animator {
 
     // the legs: walking they swing from the hips; standing they reach the feet on the ground (seated, and in a cheer's
     // jump, the pose's own legs)
-    const legs = (1 - smoothstep(0, 1, this.weights.sit)) * (1 - cheer * (1 - this.seatBlend));
+    const legs = (1 - smoothstep(0, 1, this.weights.sit)) * (1 - cheer * (1 - this.seatBlend)) * (1 - pw * (pair?.legs ?? 0));
     if (legs > 0.001 && this.move > 0) this.swingLegs(p, legs);
     const ik = legs * (1 - this.move);
     if (ik > 0.001) this.solveLegs(p, ik);
@@ -1174,6 +1199,12 @@ export class Animator {
         eyes = 'open';
         mouth = 'neutral';
       }
+    }
+    // an act of two has its own face (eyes shut for a kiss)
+    const pf = this.pair && this.pair.w > 0.45 ? this.pair.face : null;
+    if (pf) {
+      eyes = pf.eyes;
+      mouth = pf.mouth;
     }
     // blink
     if (this.blinkT >= 0) {

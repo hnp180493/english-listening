@@ -481,15 +481,17 @@ export async function wearQuat(ch: Character3DPlus, recipe: QuatRecipe, grow = 1
       turn(arms.shR, Z, -p[J.shR * 3 + 2] * runArm);
       turn(arms.elR, X, -p[J.elR * 3] * runArm);
     }
-    const arm = (node: Object3D | null, j: number, busy: number, side: number): void => {
+    // (an arm in an act of two, ./pairPose.ts: the pose's forward is this body's forward, so a hug's arms reach round
+    // the other one, not out behind; the arms of a wave or a talk keep the mapping they were tuned with)
+    const arm = (node: Object3D | null, j: number, busy: number, side: number, pair: number): void => {
       if (busy < 0.01) return;
-      turn(node, X, -p[j * 3] * busy);
+      turn(node, X, (pair > 0.5 ? 1 : -1) * p[j * 3] * busy);
       turn(node, Z, side * p[j * 3 + 2] * busy);
     };
-    arm(arms.shL, J.shL, busyL, 1);
-    arm(arms.elL, J.elL, busyL, 1);
-    arm(arms.shR, J.shR, busyR, 1);
-    arm(arms.elR, J.elR, busyR, 1);
+    arm(arms.shL, J.shL, busyL, 1, p[C.holdL]);
+    arm(arms.elL, J.elL, busyL, 1, p[C.holdL]);
+    arm(arms.shR, J.shR, busyR, 1, p[C.holdR]);
+    arm(arms.elR, J.elR, busyR, 1, p[C.holdR]);
     turn(head, Y, p[J.head * 3 + 1]);
     turn(head, X, -p[J.head * 3] * 0.6);
 

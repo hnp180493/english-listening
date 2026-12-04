@@ -327,7 +327,14 @@ const STALL_REPATH = 0.3;
 export const RUN_FAR = 7;
 const RUN_UNTIL = 2.2;
 export const RESIDENT_SPEED = 0.7;
-export const CAT_SPEED = 0.65;
+/**
+ * The cat's pace (tiles a second). 0.65 until 2026-12-05, set beside the round code body: since the pets are drawn half
+ * their size beside the avatars (three/characters.ts petScale) a cat at that pace ran its little legs twice as fast as
+ * they were made for, a scurry (owner: "con mèo thì di chuyển không tự nhiên"). About a cat's stroll at its size now.
+ */
+export const CAT_SPEED = 0.38;
+/** Nobody steps nearer the cat than this (tiles, middle to middle): it is a small body, not a person (MIN_GAP). */
+export const CAT_GAP = 0.2;
 /** From standing to full pace, and from full pace to a stop, seconds. */
 export const START_TIME = 0.14;
 export const STOP_TIME = 0.28;
@@ -418,6 +425,10 @@ const WAIT_MOVING = 1.2;
 const SQUEEZE_AFTER = 1.5;
 /** A heading a walk was given up on is not tried again for this long (seconds): no turn, freeze, turn back loop. */
 const AVOID_FOR = 4;
+/** The hard gap between two bodies: MIN_GAP between people, CAT_GAP when one of them is the cat. */
+function gapOf(a: Actor, b: Actor): number {
+  return a.kind === 'cat' || b.kind === 'cat' ? CAT_GAP : MIN_GAP;
+}
 /** Where somebody rests (a stroll's end, the cat's seat), nobody else stands nearer than this (tiles). (0.7 with the old body.) */
 const SPACE = 0.5;
 /**
@@ -436,6 +447,21 @@ export const HURRY_SPEED = 1.25;
  * code body, and two avatars talking stood with a whole paving slab of empty air between them (owner, 2026-12-05).
  */
 export const TALK_GAP = 0.5;
+/**
+ * Two people who stand (a chat, a wait, idling by a door) are never nearer than this, centre to centre: about a talking
+ * distance, so neither stands inside the other on the screen whatever way the camera turns (spreadOut).
+ */
+export const STAND_APART = 0.46;
+/** Tiles round a waiting talk's own, nearest first, for the next one who waits there (waitStands). */
+const WAIT_SPREAD: readonly (readonly [number, number])[] = [
+  [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2],
+];
+/** Ways tried in turn to ease away from somebody (radians off straight away): a wall behind turns it aside. */
+const SPREAD_TURNS: readonly number[] = [0, 0.9, -0.9, 1.6, -1.6];
+/** How fast somebody standing too close eases away (tiles a second: a small step, not a slide across the square). */
+const SPREAD_SPEED = 0.5;
+/** How fast the player steps in to an act of two, and back out of it (tiles a second: a slow step). */
+export const CLOSE_SPEED = 0.9;
 /** A conversation that begins with the resident further than this (tiles) from the player brings them over at once. */
 export const ENGAGE_FAR = 2.5;
 /** The cat sits down or gets up in this many seconds. */
@@ -1784,10 +1810,46 @@ export class TownSim {
    * the same tile (owner 2026-12-01: "đứng một đống… chồng chéo overlap").
    */
   private storyStandTile(r: Resident): Tile {
-    const pinned = this.meet[r.place.id];
-    if (pinned && walkable(pinned, this.world)) return { ...pinned };
-    if (!r.lodger) return { ...r.place.door };
-    return this.lodgerStand(r);
+    return this.waitStands().get(r.place.id) ?? (r.lodger ? this.lodgerStand(r) : { ...r.place.door });
+  }
+
+  /**
+   * Where everybody with a waiting episode stands, each on a tile of their own (owner, 2026-12-05, a picture of two
+   * lodgers standing inside each other at the inn, "Sarah · ở nhà trọ"): the talk's own tile (StageState.meet, already
+   * spread by staging.ts assignStands), or a free one round it when it is taken; a resident at home by their door; a
+   * lodger with nothing pinned on the inn's yard and ring, by their order, never one somebody else waits on. The same
+   * answer every frame (nothing here looks at where anybody stands now), so nobody hops from spot to spot.
+   */
+  private waitStands(): Map<string, Tile> {
+    const out = new Map<string, Tile>();
+    const used = new Set<string>();
+    const key = (t: Tile) => `${t.x},${t.y}`;
+    const take = (id: string, t: Tile) => {
+      out.set(id, { ...t });
+      used.add(key(t));
+    };
+    const waiting = [...this.residents.values()].filter((r) => this.storyWaiting(r.place.id)).sort((a, b) => a.index - b.index);
+    for (const r of waiting) {
+      const pinned = this.meet[r.place.id];
+      if (!pinned || !walkable(pinned, this.world)) continue;
+      const free = WAIT_SPREAD.map(([dx, dy]) => ({ x: pinned.x + dx, y: pinned.y + dy })).find((t) => !used.has(key(t)) && walkable(t, this.world));
+      if (free) take(r.place.id, free);
+    }
+    for (const r of waiting) {
+      if (out.has(r.place.id) || r.lodger) continue;
+      take(r.place.id, r.place.door);
+    }
+    const stands = this.innStands();
+    for (const r of waiting) {
+      if (out.has(r.place.id) || !r.lodger || stands.length === 0) continue;
+      for (let i = 0; i < stands.length; i++) {
+        const t = stands[(r.index + i) % stands.length];
+        if (used.has(key(t))) continue;
+        take(r.place.id, t);
+        break;
+      }
+    }
+    return out;
   }
 
   /** A lodger whose waiting talk is not at the inn (they stand at that talk, so the tag does not say "nhà trọ"). */
@@ -2198,6 +2260,144 @@ export class TownSim {
     face(this.player, r.x, r.y);
   }
 
+  // ───────────────────────── two close together: "Thân mật" (features/town/affection) ─────────────────────────
+
+  /**
+   * An act of two going on (a hug, a kiss, a pat on a child's head): the player glides to `at` (an exact point) facing
+   * `yaw`, and resident `id` (null: a child, who is the stage's) stands still. Only THIS pair may stand nearer than
+   * MIN_GAP, for as long as it lasts (othersOf); afterwards they are out of each other's way until MIN_GAP apart again.
+   */
+  private close: { id: PlaceId | null; at: Pt2; yaw: number } | null = null;
+  /** The resident walking hand in hand with the player, at `gap` on their right. */
+  private hand: { id: PlaceId; gap: number } | null = null;
+  /** Just parted from an act of two: not in the player's way until they stand MIN_GAP apart. */
+  private apart: PlaceId | null = null;
+
+  /**
+   * Start or go on with an act of two (call every frame with where the player is to stand, `at`, and face, `yaw`).
+   * False when `id` is not in town. The first call stops the player and the resident (a walk, what they were doing).
+   */
+  closeTo(id: PlaceId | null, at: Pt2, yaw: number): boolean {
+    const r = id ? this.residents.get(id) : null;
+    if (id && (!r || r.hidden)) return false;
+    if (!this.close || this.close.id !== id) {
+      const p = this.player;
+      this.cancelErrand();
+      this.steerDir = null;
+      p.path = [];
+      this.drive = 0;
+      if (this.hand?.id === id) this.hand = null;
+      if (r) {
+        if (r.doing || r.seat) this.endDoing(r);
+        stopAhead(r, this.world);
+        r.path = [];
+      }
+    }
+    this.close = { id, at: { x: at.x, y: at.y }, yaw };
+    return true;
+  }
+
+  /** The act of two is over (or given up by a key): the two are out of each other's way until MIN_GAP apart. */
+  closeEnd(): void {
+    if (this.close?.id) this.apart = this.close.id;
+    this.close = null;
+  }
+
+  /** Who the player is in an act of two with now ('' for a child), or null (none, or a key ended it). */
+  closeWith(): PlaceId | '' | null {
+    return this.close ? (this.close.id ?? '') : null;
+  }
+
+  /** Hand in hand with resident `id` (null: let go). They walk at `gap` on the player's right; false when not in town. */
+  holdHand(id: PlaceId | null, gap = 0.34): boolean {
+    if (!id) {
+      if (this.hand) this.apart = this.hand.id;
+      this.hand = null;
+      return true;
+    }
+    const r = this.residents.get(id);
+    if (!r || r.hidden) return false;
+    if (r.doing || r.seat) this.endDoing(r);
+    r.path = [];
+    this.hand = { id, gap };
+    return true;
+  }
+
+  /** Who walks hand in hand with the player, or null. */
+  handWith(): PlaceId | null {
+    return this.hand?.id ?? null;
+  }
+
+  /** The player glides to the act's spot (a slow step, not a walk), turning to face the other one. */
+  private glideClose(dt: number): number {
+    const p = this.player;
+    const c = this.close!;
+    const dx = c.at.x - p.x;
+    const dy = c.at.y - p.y;
+    const d = Math.hypot(dx, dy);
+    const step = Math.min(d, CLOSE_SPEED * dt);
+    if (d > 1e-5 && step > 0) {
+      p.x += (dx / d) * step;
+      p.y += (dy / d) * step;
+      p.tile = tileOf(p);
+    }
+    const yaw = p.yaw ?? octAngle(p.oct);
+    const most = PLAYER_TURN * dt;
+    const err = angleTo(yaw, c.yaw);
+    p.yaw = dt > 0 ? angleTo(0, yaw + Math.max(-most, Math.min(most, err))) : c.yaw;
+    p.oct = p.want = octantOf(Math.cos(p.yaw), Math.sin(p.yaw));
+    p.holdYaw = true;
+    p.v = dt > 0 ? step / dt : 0;
+    p.moving = step > 1e-4;
+    p.phase += (step * Math.PI * 2) / p.stride;
+    p.stepping = false;
+    p.land = null;
+    return step;
+  }
+
+  /** The partner hand in hand: on the player's right at hand's reach, in step; behind them where there is no room. */
+  private glueHand(dt: number): void {
+    const p = this.player;
+    const h = this.hand!;
+    const r = this.residents.get(h.id);
+    if (!r || r.hidden) {
+      this.hand = null;
+      return;
+    }
+    const yaw = p.yaw ?? octAngle(p.oct);
+    // (the body's right on the ground: three/chars turn a body by π/2 − heading, its left is +x)
+    let tx = p.x - Math.sin(yaw) * h.gap;
+    let ty = p.y + Math.cos(yaw) * h.gap;
+    if (!bodyFits(tx, ty, BODY_RADIUS * 0.8, this.world)) {
+      tx = p.x - Math.cos(yaw) * h.gap;
+      ty = p.y - Math.sin(yaw) * h.gap;
+      if (!bodyFits(tx, ty, BODY_RADIUS * 0.8, this.world)) {
+        tx = r.x;
+        ty = r.y;
+      }
+    }
+    if (Math.hypot(tx - r.x, ty - r.y) > 3) {
+      r.x = tx;
+      r.y = ty;
+    } else {
+      const k = dt > 0 ? 1 - Math.exp(-16 * dt) : 1;
+      r.x += (tx - r.x) * k;
+      r.y += (ty - r.y) * k;
+    }
+    r.tile = tileOf(r);
+    r.path = [];
+    r.v = p.v;
+    r.moving = p.moving && p.v > 0.05;
+    r.yaw = yaw;
+    r.holdYaw = true;
+    r.oct = r.want = p.oct;
+    r.heading = { ...p.heading };
+    r.facing = p.facing;
+    r.phase = p.phase;
+    r.stepping = false;
+    r.land = null;
+  }
+
   // ───────────────────────── staging (engine/staging.ts) ─────────────────────────
 
   /**
@@ -2556,7 +2756,9 @@ export class TownSim {
   private othersOf(a: Actor, skip: PlaceId | null = null): Actor[] {
     const out: Actor[] = [];
     if (a !== this.player) out.push(this.player);
-    for (const r of this.residents.values()) if (r !== a && r.place.id !== skip && !r.hidden) out.push(r);
+    // (the one in an act of two with the player, hand in hand with them, or just parted from them is not in their way)
+    const mine = a === this.player ? [this.close?.id, this.hand?.id, this.apart] : [];
+    for (const r of this.residents.values()) if (r !== a && r.place.id !== skip && !r.hidden && !mine.includes(r.place.id)) out.push(r);
     if (this.cat && this.cat !== a) out.push(this.cat);
     for (const f of this.folk) if (f !== a && !f.hidden) out.push(f);
     return out;
@@ -2695,7 +2897,7 @@ export class TownSim {
     for (const o of this.othersOf(p)) {
       if (o === this.squeeze) continue;
       if (Math.abs(o.x - p.x) > 2 || Math.abs(o.y - p.y) > 2) continue;
-      out.push({ x: o.x, y: o.y, gap: MIN_GAP });
+      out.push({ x: o.x, y: o.y, gap: gapOf(p, o) });
     }
     for (const b of this.extraBodies) if (Math.abs(b.x - p.x) <= 2.5 && Math.abs(b.y - p.y) <= 2.5) out.push(b);
     return out;
@@ -3008,9 +3210,16 @@ export class TownSim {
         if (p.path.length === 1) reach = f.left;
       } else this.drive = 0;
     }
-    const moved = dt > 0 ? this.move(dt, want, p.speed, brake, reach, keys, aimAt) : 0;
-    if (!keys) this.unstall(dt, moved);
+    // an act of two (features/town/affection): the keys end it; else the player glides to the act's spot
+    if (this.close && (keys || this.errand)) this.closeEnd();
+    const moved = this.close ? this.glideClose(dt) : dt > 0 ? this.move(dt, want, p.speed, brake, reach, keys, aimAt) : 0;
+    if (!keys && !this.close) this.unstall(dt, moved);
     standTick(p, dt, this.time);
+    if (this.hand) this.glueHand(dt);
+    if (this.apart) {
+      const o = this.residents.get(this.apart);
+      if (!o || o.hidden || Math.hypot(o.x - p.x, o.y - p.y) >= MIN_GAP + 0.05) this.apart = null;
+    }
 
     let arrived: Arrival | null = null;
     if (this.errand && p.path.length === 0) {
@@ -3032,7 +3241,78 @@ export class TownSim {
     for (const r of this.residents.values()) this.updateResident(r, dt);
     if (this.cat) this.updateCat(this.cat, dt);
     if (this.life) this.updateFolk(dt);
+    this.spreadOut(dt);
     return arrived;
+  }
+
+  /**
+   * People who stand keep a talking distance (owner, 2026-12-05, a picture of the plaza: "sao nhân vật chồng chéo nhau
+   * vầy? đứng sát nhau quá"). MIN_GAP is only the floor a WALK may not cross; somebody standing nearer than STAND_APART
+   * to somebody else (a walk given up behind them, a stroll's end, a step aside, a lodger home by the inn, one put by a
+   * door) eases back a small step at a time, never through a wall. Who holds a spot stays and the other one moves: the
+   * player, somebody seated, held for a talk or a scene, waiting by a door for an episode, fishing; the pair in an act
+   * of two (features/town/affection) is left alone.
+   */
+  private spreadOut(dt: number): void {
+    if (dt <= 0) return;
+    const pair = [this.close?.id, this.hand?.id, this.apart];
+    const near: Actor[] = [];
+    const held = new Set<Actor>();
+    for (const r of this.residents.values()) {
+      if (r.hidden || r.seat) continue;
+      near.push(r);
+      // (somebody walking, or waiting a moment behind somebody with their walk still ahead, goes on by the walk's own
+      // rules: they are not slid about; somebody who passes by shoves nobody)
+      const fixed = r.engaged || this.inAside(r.place.id) || pair.includes(r.place.id) || this.storyWaiting(r.place.id) || r.doing?.kind === 'fish' || r.doing?.kind === 'sit' || r.v > 0.05 || r.path.length > 0;
+      if (fixed) held.add(r);
+    }
+    for (const f of this.folk) {
+      if (f.hidden) continue;
+      near.push(f);
+      if (f.v > 0.05 || f.path.length > 0) held.add(f);
+    }
+    const p = this.player;
+    const most = SPREAD_SPEED * dt;
+    for (const a of near) {
+      if (held.has(a)) continue;
+      let px = 0;
+      let py = 0;
+      const push = (o: Actor, k: number) => {
+        const dx = a.x - o.x;
+        const dy = a.y - o.y;
+        const d = Math.hypot(dx, dy);
+        if (d >= STAND_APART) return;
+        // (exactly on top of each other: apart along a fixed way, the same on every run)
+        const ux = d > 1e-4 ? dx / d : a.id < o.id ? 1 : -1;
+        const uy = d > 1e-4 ? dy / d : 0;
+        px += ux * (STAND_APART - d) * k;
+        py += uy * (STAND_APART - d) * k;
+      };
+      for (const o of near) if (o !== a && o.v <= 0.05) push(o, held.has(o) ? 1 : 0.5);
+      if (!pair.includes((a as Resident).place?.id) && p.v <= 0.05) push(p, 1);
+      const len = Math.hypot(px, py);
+      if (len < 1e-4) continue;
+      const step = Math.min(len, most);
+      // straight away from them, or (a wall that way) off to one side
+      let to: Pt2 | null = null;
+      for (const turn of SPREAD_TURNS) {
+        const c = Math.cos(turn);
+        const sn = Math.sin(turn);
+        const x = a.x + ((px * c - py * sn) / len) * step;
+        const y = a.y + ((px * sn + py * c) / len) * step;
+        if (bodyFits(x, y, BODY_RADIUS, this.world)) {
+          to = { x, y };
+          break;
+        }
+      }
+      if (!to) continue;
+      const nx = to.x;
+      const ny = to.y;
+      a.x = nx;
+      a.y = ny;
+      a.tile = tileOf(a);
+      if (a.kind === 'resident' && (a as Resident).doing?.spot) (a as Resident).doing!.spot = { x: nx, y: ny };
+    }
   }
 
   /**
@@ -3055,7 +3335,7 @@ export class TownSim {
       // the player squeezing past somebody who could not make way (SQUEEZE_AFTER), and they by the player
       if (this.squeeze && ((a === this.player && o === this.squeeze) || (a === this.squeeze && o === this.player))) continue;
       const now = Math.hypot(o.x - a.x, o.y - a.y);
-      if (now >= MIN_GAP || now >= Math.hypot(o.x - before.x, o.y - before.y)) continue;
+      if (now >= gapOf(a, o) || now >= Math.hypot(o.x - before.x, o.y - before.y)) continue;
       Object.assign(a, before);
       a.v = 0;
       a.land = null;
@@ -3102,6 +3382,8 @@ export class TownSim {
   }
 
   private updateResident(r: Resident, dt: number): void {
+    // held still for an act of two, or walking hand in hand (glueHand moves them)
+    if (!r.hidden && (this.close?.id === r.place.id || this.hand?.id === r.place.id)) return;
     if (r.hidden) {
       this.lifeInside(r, dt);
       return;
@@ -3415,7 +3697,9 @@ export class TownSim {
           d = { kind, at: this.storyStandTile(r), oct: null, until: 0, arrived: false };
           break;
         }
-        const spots = r.lodger ? this.innStands().filter((t) => this.standable(t, r)) : [r.home];
+        // (never a tile somebody waits on for an episode: waitStands)
+        const waits = [...this.waitStands().values()];
+        const spots = r.lodger ? this.innStands().filter((t) => this.standable(t, r) && !waits.some((w) => sameTile(w, t))) : [r.home];
         const at = this.pick(spots) ?? (r.lodger ? this.lodgerStand(r) : r.home);
         d = { kind, at: { ...at }, oct: null, until: 0, arrived: false };
         break;
@@ -3930,7 +4214,8 @@ export class TownSim {
         return;
       }
       const cap = this.giveWay(c, dt);
-      if (c.path.length > 0 && this.step(c, dt, undefined, cap)) c.sitFor = 2 + this.rng() * 5;
+      // (a rest long enough for it to sit down and wash before it wanders on: pets.ts sits after 4–9 s standing)
+      if (c.path.length > 0 && this.step(c, dt, undefined, cap)) c.sitFor = 6 + this.rng() * 8;
       standTick(c, dt, this.time);
       return;
     }

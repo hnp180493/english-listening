@@ -672,7 +672,8 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
             break;
         }
         // (an umbrella held up keeps the right arm where the pose has it: no swing)
-        const swingW = b.j === J.shR || b.j === J.elR ? walk * (1 - p[C.umbrella]) : walk;
+        // (and an arm in an act of two, a hand held: ./pairPose.ts)
+        const swingW = b.j === J.shR || b.j === J.elR ? walk * (1 - Math.max(p[C.umbrella], p[C.holdR])) : b.j === J.shL || b.j === J.elL ? walk * (1 - p[C.holdL]) : walk;
         if (gx !== null) _q.slerp(_gq.setFromEuler(_euler.set(gx, gy, gz, 'XYZ')), swingW);
       }
       if (seat > 0.001) {

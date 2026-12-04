@@ -36,6 +36,8 @@ const ClipPreview = lazy(() => import('./ClipPreview'));
 /** The old and the children in Quaternius bodies (`…?quat`, docs/town.md §35), live in the deployed app too. */
 const QuatPreview = lazy(() => import('./QuatPreview'));
 const HomePreview = import.meta.env.DEV ? lazy(() => import('./HomePreview')) : null;
+// (`…?hug`: the acts of two, features/town/affection)
+const AffectionPreview = import.meta.env.DEV ? lazy(() => import('./AffectionPreview')) : null;
 
 interface Item {
   id: string;
@@ -369,6 +371,7 @@ export default function AdminPage() {
       <PreviewDetails title="Thử chuyển động dựng sẵn" auto={/[?&]clips/.test(window.location.hash)}><ClipPreview /></PreviewDetails>
       <PreviewDetails title="Người già và trẻ con: thân Quaternius" auto={/[?&]quat/.test(window.location.hash)}><QuatPreview /></PreviewDetails>
       {HomePreview && <PreviewDetails title="Nhà riêng của người chơi" auto={/[?&]myhome/.test(window.location.hash)}><HomePreview /></PreviewDetails>}
+      {AffectionPreview && <PreviewDetails title="Thân mật: ôm, hôn, nắm tay" auto={/[?&]hug/.test(window.location.hash)}><AffectionPreview /></PreviewDetails>}
       {StatePreview && <PreviewDetails title="Rà trạng thái nhân vật" auto={/[?&](states|horse)/.test(window.location.hash)}><StatePreview /></PreviewDetails>}
       <PreviewDetails title="Xem thử: mặt nhân vật mới">
         <LookPreview />

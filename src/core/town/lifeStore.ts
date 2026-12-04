@@ -16,6 +16,7 @@ import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownCelebra
 import { isBuilt } from './economy';
 import { saturdayGuest } from './westbayVisit';
 import { ownsHome } from './home';
+import { AFFECTION_POINTS, affectionTarget, firstToday, withAffection } from './affection';
 
 let session: TownLife | null = null;
 let cacheRaw: string | null | undefined;
@@ -326,4 +327,21 @@ export function fileDivorce(now: number = Date.now()): FileDivorce {
   if (!bought.ok && bought.reason !== 'owned') return { ok: false, reason: 'poor', missing: bought.missing };
   writeLife(withEvent(loadTownLife(), { kind: 'filed', who: u.who, at: now, o: 'you' }));
   return { ok: true };
+}
+
+// ───────────────────────── "Thân mật" (./affection) ─────────────────────────
+
+/**
+ * A hug, a kiss, hands held with the partner (taken, not declined: ./affection declineOf). The first of the day is noted
+ * in the book (that day the partner was not ignored: ./drama warmth) and adds AFFECTION_POINTS of friendship; later ones
+ * the same day add nothing. A child's act adds nothing (the day's play is its own scene).
+ */
+export function recordAffection(who: string, now: number = Date.now()): { first: boolean; points: number } {
+  const life = loadTownLife();
+  const t = affectionTarget(life, who, now);
+  if (!t || t.kind !== 'partner' || !firstToday(life, who, now)) return { first: false, points: 0 };
+  writeLife(withAffection(life, who, now));
+  const w = addFriendPoints(loadTownProgress(), who, AFFECTION_POINTS, townDevice());
+  if (w.points > 0) commitTown(w.progress, now);
+  return { first: true, points: w.points };
 }

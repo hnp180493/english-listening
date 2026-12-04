@@ -30,6 +30,9 @@ import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, t
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
 import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear } from '../chars/vrmPeople';
 import { weddingRoles } from '../chars/wedding';
+import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
+import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_SPEC, liftHeight, liftTurn, pairGap, specOf, tossHeight, type ActSpec } from '../../affection/pairStage';
+import type { AffectionAct } from '../../../../core/town/affection';
 // (the learner's house, the lot for sale or built: its models registered as projects)
 import '../../home/home3d';
 import type { HomeFurnish } from '../../../../data/townHomeSite';
@@ -303,7 +306,19 @@ export class TownEngine3D {
   private wedded: Character3DPlus[] = [];
   private pet: { kind: string; p: Pet3D; x: number; y: number; walking: boolean; heading: number } | null = null;
   /** The learner's children walking behind the player (StageState.kids, docs/town.md §15). */
-  private kids: { key: string; ch: Character3D; x: number; y: number; walking: boolean; heading: number; action: CharAction }[] = [];
+  private kids: { key: string; id: string; ch: Character3D; x: number; y: number; walking: boolean; heading: number; action: CharAction }[] = [];
+  /**
+   * An act of two going on (docs/town.md §15 "Thân mật", features/town/affection): with the partner (a resident) or a
+   * child walking with the player. `from` is where the player stood as it began (they step back there), `at` where they
+   * stand for it, `yaw` the way they face; `other` where the child stands for it.
+   */
+  private pairAct: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; spec: ActSpec; since: number; hold: boolean; leanBy: 'player' | 'other'; from: { x: number; y: number }; at: { x: number; y: number }; yaw: number; other: { x: number; y: number; heading: number } | null; kidFrom: { x: number; y: number } | null } | null = null;
+  /** The child carried on the player's arm (a kid id), since when. */
+  private carrying: { id: string; since: number } | null = null;
+  /** Hand in hand with the partner since (engine seconds): the sim walks them beside the player (TownSim.holdHand). */
+  private handSince = 0;
+  /** This frame's drawing of the people in an act: where (tiles; up = over the ground), facing, doing, their pose. */
+  private pairDraw = new Map<string, { x?: number; z?: number; up?: number; heading?: number; action?: CharAction; seat?: number; drive: PairDrive | null }>();
   private trail: { x: number; y: number }[] = [];
   private viewW = 1;
   private viewH = 1;
@@ -2433,6 +2448,7 @@ export class TownEngine3D {
     }
     if (!this.room) {
       this.updateNear();
+      this.updatePair();
       this.syncPeople(dt);
       this.updateRides();
       for (const x of this.extras) x.update(dt, this.night);
@@ -2975,6 +2991,9 @@ export class TownEngine3D {
     // down while it holds a cup, a can, a rod or a book)
     const an = (p.ch as Partial<Character3DPlus>).animator;
     if (an) an.umbrellaWant = this.wetOut && !(a.kind === 'player' && (this.riding >= 0 || !!this.fish));
+    // an act of two (updatePair): its pose, and where and which way the body is drawn
+    const pd = this.pairDraw.get(id);
+    if (an) an.pair = pd?.drive ?? null;
     // well off the screen: not drawn, not animated (the sim walks them on; in the city's crowd, posing everybody
     // every frame was a good part of a frame's work)
     const off = Math.hypot(a.x - this.target.x, a.y - this.target.z) > this.reach;
@@ -3062,7 +3081,12 @@ export class TownEngine3D {
       p.ch.update(this.still ? 0 : dt, this.still ? 0 : f.speed);
       return;
     }
-    p.ch.root.position.set(p.rx, this.town.lift(p.rx, p.rz), p.rz);
+    if (pd?.x !== undefined && pd.z !== undefined) {
+      p.rx = p.sx = pd.x;
+      p.rz = p.sz = pd.z;
+      p.slide = 1;
+    }
+    p.ch.root.position.set(p.rx, this.town.lift(p.rx, p.rz) + (pd?.up ?? 0), p.rz);
     // everybody wears a VRoid avatar once they are near the middle of the view, the nearest few at a time
     // (chars/vrmPeople.ts: the learner's own choice; one file at a time); the learner's own is put on at once
     if (a.kind === 'player') dressInVrm(p.ch);
@@ -3077,12 +3101,12 @@ export class TownEngine3D {
       p.walking = true;
       p.slowFor = 0;
     }
-    const h = this.headingFor(a);
+    const h = pd?.heading ?? this.headingFor(a);
     if (Math.abs(angleDiff(p.heading, h)) > 1e-3) {
       p.heading = h;
       p.ch.setHeading(h, this.still);
     }
-    const want = this.actionOf(a, p.walking);
+    const want = pd?.action ?? this.actionOf(a, p.walking);
     // a one-shot action (wave, nod, shake, cheer) waits for the turn, then runs to its end unless they walk off
     if (p.pending) {
       const shown = (p.ch as { heading?: number }).heading ?? h;
@@ -3171,7 +3195,9 @@ export class TownEngine3D {
       c.last = { x: cat.x, y: cat.y };
       c.speed = dt > 0 ? c.speed + (moved / dt - c.speed) * Math.min(1, dt * 12) : 0;
       c.ch.root.position.set(cat.x, this.town.lift(cat.x, cat.y), cat.y);
-      const h = cat.moving && moved > 1e-4 ? headingOf(dx, dy) : octantHeading(cat.oct);
+      // the sim's own eased body direction, walking and standing (2026-12-05: the way it went each frame, then its
+      // octant once it stopped, jerked it round at every start and stop: "con mèo thì di chuyển không tự nhiên")
+      const h = cat.yaw ?? (cat.moving && moved > 1e-4 ? headingOf(dx, dy) : octantHeading(cat.oct));
       if (Math.abs(angleDiff(c.heading, h)) > 1e-3) {
         c.heading = h;
         c.ch.setHeading(h, this.still);
@@ -3203,6 +3229,240 @@ export class TownEngine3D {
         p.ch.lookAt(close ? head : null);
       }
     }
+    // the two in an act of two: their heads are the pose's (a kiss tilts them; a glance would pull them apart)
+    for (const id of this.pairDraw.keys()) this.people.get(id)?.ch.lookAt(null);
+  }
+
+  // ───────────────────────── "Thân mật": acts of two (docs/town.md §15, features/town/affection) ─────────────────────────
+
+  /** A drawn body's height (tiles, its feet to the top of its head), or `fallback`. */
+  private tallOf(ch: Character3D | undefined, fallback: number): number {
+    if (!ch) return fallback;
+    const top = ch.headTop(this.v).y - ch.root.position.y;
+    return top > 0.05 && top < 3 ? top : fallback;
+  }
+
+  /** The round code body stands further off than an avatar (its big head). */
+  private pairSpread(): number {
+    return getTownUi().people === 'anime' ? 1 : CLASSIC_SPREAD;
+  }
+
+  /**
+   * An act of two (features/town/affection): with the partner `id` (a resident beside the player) or a child walking
+   * with them (a kid id of StageState.kids). Hands held and a child carried last until `letGo` (or a talk, a ride, a
+   * room, a seat); the rest play through (closing in, the act, a step back). `declined`: the partner steps back with
+   * arms crossed instead. `leanBy`: who leans on whose shoulder. `hold`: stopped at the act's key moment (pictures).
+   * False when it cannot be done now (busy, nobody there).
+   */
+  affection(o: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; declined?: boolean; leanBy?: 'player' | 'other'; hold?: boolean }): boolean {
+    if (!this.ready || this.room || this.riding >= 0 || this.focus || this.sim.playerSeat || this.fish) return false;
+    if (this.pairAct) return false;
+    const spec = o.declined ? DECLINE_SPEC : specOf(o.kind, o.act);
+    const pl = this.sim.player;
+    const spread = this.pairSpread();
+    const classic = spread !== 1;
+    const tallP = this.tallOf(this.people.get('player')?.ch, 0.62);
+    if (o.kind === 'kid') {
+      const kid = this.kids.find((k) => k.id === o.id);
+      if (!kid) return false;
+      this.letGo();
+      if (o.act === 'carry') {
+        this.carrying = { id: o.id, since: this.t };
+        return true;
+      }
+      let yaw = pl.yaw ?? octantHeading(pl.oct);
+      const gap = pairGap(spec, tallP * 0.7, classic);
+      let other = { x: pl.x + Math.cos(yaw) * gap, y: pl.y + Math.sin(yaw) * gap, heading: yaw + Math.PI };
+      if (!bodyFits(other.x, other.y, PLAYER_RADIUS * 0.6, this.world)) {
+        yaw += Math.PI;
+        other = { x: pl.x + Math.cos(yaw) * gap, y: pl.y + Math.sin(yaw) * gap, heading: yaw + Math.PI };
+      }
+      if (!this.sim.closeTo(null, { x: pl.x, y: pl.y }, yaw)) return false;
+      this.pairAct = { kind: 'kid', id: o.id, act: o.act, spec, since: this.t, hold: !!o.hold, leanBy: 'player', from: { x: pl.x, y: pl.y }, at: { x: pl.x, y: pl.y }, yaw, other, kidFrom: { x: kid.x, y: kid.y } };
+      return true;
+    }
+    const r = this.sim.residents.get(o.id as PlaceId);
+    if (!r || r.hidden || !this.inTown(r.place.id)) return false;
+    this.letGo();
+    if (o.act === 'hands' && !o.declined) {
+      if (!this.sim.holdHand(r.place.id, spec.gap * spread)) return false;
+      this.handSince = this.t;
+      return true;
+    }
+    const gap = pairGap(spec, tallP, classic);
+    let dx = pl.x - r.x;
+    let dy = pl.y - r.y;
+    let d = Math.hypot(dx, dy);
+    if (d < 1e-3) {
+      const h = pl.yaw ?? octantHeading(pl.oct);
+      dx = -Math.cos(h);
+      dy = -Math.sin(h);
+      d = 1;
+    }
+    const ux = dx / d;
+    const uy = dy / d;
+    let yaw: number;
+    let other: { x: number; y: number; heading: number };
+    if (spec.side) {
+      // side by side, both facing the camera's side of the line between them
+      const cx = this.camera.position.x - r.x;
+      const cz = this.camera.position.z - r.y;
+      let fx = -uy;
+      let fy = ux;
+      if (fx * cx + fy * cz < 0) {
+        fx = -fx;
+        fy = -fy;
+      }
+      yaw = Math.atan2(fy, fx);
+      other = { x: r.x, y: r.y, heading: yaw };
+    } else {
+      yaw = Math.atan2(-uy, -ux);
+      other = { x: r.x, y: r.y, heading: Math.atan2(uy, ux) + (o.declined ? 0.9 : 0) };
+    }
+    const at = { x: r.x + ux * gap, y: r.y + uy * gap };
+    if (!this.sim.closeTo(r.place.id, { x: pl.x, y: pl.y }, yaw)) return false;
+    this.pairAct = { kind: 'partner', id: r.place.id, act: o.act, spec, since: this.t, hold: !!o.hold, leanBy: o.leanBy ?? 'other', from: { x: pl.x, y: pl.y }, at, yaw, other, kidFrom: null };
+    return true;
+  }
+
+  /** Let go of the partner's hand, put the child down, end an act going on. */
+  letGo(): void {
+    if (this.sim.handWith()) this.sim.holdHand(null);
+    this.carrying = null;
+    if (this.pairAct) {
+      this.sim.closeEnd();
+      this.pairAct = null;
+    }
+  }
+
+  /** How far resident `id` stands from the player (tiles), or null when they are not out in the town. */
+  distanceTo(id: string): number | null {
+    const r = this.sim.residents.get(id as PlaceId);
+    if (!r || r.hidden || !this.inTown(r.place.id) || this.room) return null;
+    return Math.hypot(r.x - this.sim.player.x, r.y - this.sim.player.y);
+  }
+
+  /** Hand in hand with whom, carrying which child, an act playing now. */
+  affectionNow(): { hands: string | null; carrying: string | null; busy: boolean } {
+    return { hands: this.sim.handWith(), carrying: this.carrying?.id ?? null, busy: !!this.pairAct };
+  }
+
+  /** This frame of the acts of two: where the two are drawn, which way they face, their poses (pairDraw). */
+  private updatePair(): void {
+    this.pairDraw.clear();
+    const pl = this.sim.player;
+    // what lasts ends as a talk, a ride, a seat, the dark of a dip or the fishing begins
+    if (this.riding >= 0 || this.focus || this.sim.playerSeat || this.fish || this.fade.k > 0.5) {
+      if (this.sim.handWith() || this.carrying || this.pairAct) this.letGo();
+      return;
+    }
+    const spread = this.pairSpread();
+    const playerCh = this.people.get('player')?.ch;
+    const tall = this.tallOf(playerCh, 0.62);
+    const hand = this.sim.handWith();
+    if (hand) {
+      const w = actPhase(specOf('partner', 'hands'), this.t - this.handSince).w;
+      this.pairDraw.set('player', { drive: pairDrive({ act: 'hands', role: 'a', k: 0, w, side: -1 }) });
+      this.pairDraw.set(hand, { drive: pairDrive({ act: 'hands', role: 'b', k: 0, w, side: 1 }) });
+    }
+    if (this.carrying) {
+      const c = this.carrying;
+      const kid = this.kids.find((k) => k.id === c.id);
+      if (!kid) this.carrying = null;
+      else {
+        const w = actPhase(specOf('kid', 'carry'), this.t - c.since).w;
+        const h = pl.yaw ?? octantHeading(pl.oct);
+        const spot = carrySpot(tall);
+        const side = spot.side * spread;
+        // (the body's left on the ground: a body is turned by π/2 − heading, its left is +x)
+        const x = pl.x + Math.sin(h) * side + Math.cos(h) * spot.ahead;
+        const z = pl.y - Math.cos(h) * side + Math.sin(h) * spot.ahead;
+        const seat = this.tallOf(kid.ch, tall * 0.5) * 0.22;
+        this.pairDraw.set('player', { drive: pairDrive({ act: 'carry', role: 'a', k: 0, w }) });
+        this.pairDraw.set(`kid:${kid.id}`, { x: kid.x + (x - kid.x) * w, z: kid.y + (z - kid.y) * w, up: (spot.up - seat) * w, heading: h + 0.95, action: w > 0.25 ? 'sit' : 'idle', seat, drive: pairDrive({ act: 'carry', role: 'b', k: 0, w }) });
+      }
+    }
+    const a = this.pairAct;
+    if (!a) return;
+    const ph = actPhase(a.spec, this.t - a.since, a.hold);
+    if (ph.done) {
+      this.sim.closeEnd();
+      this.pairAct = null;
+      return;
+    }
+    const mix = (from: { x: number; y: number }, to: { x: number; y: number }) => ({ x: from.x + (to.x - from.x) * ph.near, y: from.y + (to.y - from.y) * ph.near });
+    if (a.kind === 'kid') {
+      // a key given up on it (the sim let go)
+      if (this.sim.closeWith() === null) {
+        this.pairAct = null;
+        return;
+      }
+      this.sim.closeTo(null, a.from, a.yaw);
+      const kid = this.kids.find((k) => k.id === a.id);
+      if (!kid || !a.other || !a.kidFrom) {
+        this.letGo();
+        return;
+      }
+      const at = mix(a.kidFrom, a.other);
+      const up = a.act === 'toss' ? (tall * 0.3 + tossHeight(ph.k, tall)) * ph.w : 0;
+      // how far below the grown-up's shoulder the child's head is (the arm goes down to it)
+      const kidPitch = Math.atan2(this.tallOf(kid.ch, tall * 0.6) * 0.95 - tall * 0.78, Math.max(0.1, Math.hypot(a.other.x - a.from.x, a.other.y - a.from.y)));
+      this.pairDraw.set('player', { heading: a.yaw, action: 'idle', drive: pairDrive({ act: a.spec.pose, role: 'a', k: ph.k, w: ph.w, pitch: kidPitch }) });
+      this.pairDraw.set(`kid:${kid.id}`, { x: at.x, z: at.y, up, heading: a.other.heading, action: 'idle', drive: pairDrive({ act: a.spec.pose, role: 'b', k: ph.k, w: ph.w }) });
+      return;
+    }
+    const r = this.sim.residents.get(a.id as PlaceId);
+    if (!r || r.hidden || (this.sim.closeWith() === null && this.t - a.since > 0.05)) {
+      this.letGo();
+      return;
+    }
+    const at = mix(a.from, a.at);
+    this.sim.closeTo(r.place.id, at, a.yaw);
+    const other = a.other ?? { x: r.x, y: r.y, heading: a.yaw + Math.PI };
+    const otherCh = this.people.get(a.id)?.ch;
+    const tallOther = this.tallOf(otherCh, tall);
+    const gap = Math.max(0.08, pairGap(a.spec, tall, spread !== 1));
+    const pitchP = Math.atan2(tallOther - tall, gap * 1.6);
+    const declining = a.spec.pose === 'decline';
+    // a step back as they decline (away from the player)
+    const back = declining ? 0.07 * ph.near : 0;
+    const away = Math.atan2(r.y - a.from.y, r.x - a.from.x);
+    let ox = other.x + Math.cos(away) * back;
+    let oz = other.y + Math.sin(away) * back;
+    let px = pl.x;
+    let pz = pl.y;
+    let hp = a.yaw;
+    let ho = other.heading;
+    let up = 0;
+    if (a.spec.pose === 'lift') {
+      // round about their middle, the one lifted up off the ground
+      const th = liftTurn(ph.k) * ph.w;
+      const mx = (px + ox) / 2;
+      const mz = (pz + oz) / 2;
+      const turn = (x: number, z: number) => ({ x: mx + (x - mx) * Math.cos(th) - (z - mz) * Math.sin(th), z: mz + (x - mx) * Math.sin(th) + (z - mz) * Math.cos(th) });
+      const p2 = turn(px, pz);
+      const o2 = turn(ox, oz);
+      px = p2.x;
+      pz = p2.z;
+      ox = o2.x;
+      oz = o2.z;
+      hp += th;
+      ho += th;
+      up = liftHeight(ph.k, tallOther) * ph.w;
+    }
+    // side by side: which side the other one is on, for each (a body's left on the ground is (sin h, −cos h))
+    const lx = Math.sin(a.yaw);
+    const lz = -Math.cos(a.yaw);
+    const onLeft = (ox - pl.x) * lx + (oz - pl.y) * lz > 0;
+    const sideP: 1 | -1 = onLeft ? 1 : -1;
+    const sideO: 1 | -1 = onLeft ? -1 : 1;
+    const lean = a.spec.pose === 'lean';
+    const roleP = lean ? (a.leanBy === 'player' ? 'a' : 'b') : 'a';
+    const roleO = lean ? (a.leanBy === 'player' ? 'b' : 'a') : 'b';
+    const pose = (role: 'a' | 'b', side: 1 | -1, pitch: number): PairPose => ({ act: a.spec.pose, role, k: ph.k, w: ph.w, side, pitch });
+    const lifted = a.spec.pose === 'lift';
+    this.pairDraw.set('player', { x: lifted ? px : undefined, z: lifted ? pz : undefined, heading: hp, action: 'idle', drive: pairDrive(pose(roleP, sideP, pitchP)) });
+    this.pairDraw.set(a.id, { x: ox, z: oz, up, heading: ho, action: 'idle', drive: pairDrive(pose(roleO, sideO, -pitchP)) });
   }
 
   /** The pet walks along the player's way, PET_BEHIND tiles back, at its own pace. */
@@ -3253,7 +3513,7 @@ export class TownEngine3D {
       pet.y += (dy / dist) * step;
       if (pet.walking) pet.heading = headingOf(dx, dy);
     }
-    if (!pet.walking && !pl.moving) pet.heading = octantHeading(pl.oct);
+    if (!pet.walking && !pl.moving) pet.heading = pl.yaw ?? octantHeading(pl.oct);
     pet.p.root.position.set(pet.x, this.town.lift(pet.x, pet.y), pet.y);
     pet.p.setHeading(pet.heading, this.still);
     pet.p.update(this.still ? 0 : dt, pet.walking && dt > 0 ? step / dt : 0);
@@ -3305,7 +3565,7 @@ export class TownEngine3D {
         this.town.scene.add(ch.root);
         const heading = octantHeading(pl.oct);
         ch.setHeading(heading, true);
-        return { key: key(k), ch, x: pl.x - 0.6 * (i + 1), y: pl.y + 0.6 * (i + 1), walking: false, heading, action: 'idle' as CharAction };
+        return { key: key(k), id: k.id, ch, x: pl.x - 0.6 * (i + 1), y: pl.y + 0.6 * (i + 1), walking: false, heading, action: 'idle' as CharAction };
       });
     }
     if (this.kids.length === 0) return;
@@ -3342,15 +3602,28 @@ export class TownEngine3D {
         kid.y += (dy / dist) * step;
         if (kid.walking) kid.heading = headingOf(dx, dy);
       }
-      if (!kid.walking && !pl.moving) kid.heading = octantHeading(pl.oct);
-      const action: CharAction = kid.walking ? (pl.speed > 2.2 ? 'run' : 'walk') : 'idle';
+      if (!kid.walking && !pl.moving) kid.heading = pl.yaw ?? octantHeading(pl.oct);
+      // carried, hugged, tossed (updatePair): where they are, which way they face, what they do
+      const pd = this.pairDraw.get(`kid:${kid.id}`);
+      let up = 0;
+      if (pd && pd.x !== undefined && pd.z !== undefined) {
+        kid.walking = false;
+        kid.x = pd.x;
+        kid.y = pd.z;
+        up = pd.up ?? 0;
+        if (pd.heading !== undefined) kid.heading = pd.heading;
+      }
+      if (pd?.seat !== undefined) (kid.ch as Partial<Character3DPlus>).setSeatHeight?.(pd.seat);
+      const action: CharAction = pd?.action ?? (kid.walking ? (pl.speed > 2.2 ? 'run' : 'walk') : 'idle');
       if (action !== kid.action) {
         kid.action = action;
         kid.ch.setAction(action);
       }
-      kid.ch.root.position.set(kid.x, this.town.lift(kid.x, kid.y), kid.y);
+      kid.ch.root.position.set(kid.x, this.town.lift(kid.x, kid.y) + up, kid.y);
       const kan = (kid.ch as Partial<Character3DPlus>).animator;
-      if (kan) kan.umbrellaWant = this.wetOut;
+      if (kan) kan.umbrellaWant = this.wetOut && !pd;
+      if (kan) kan.pair = pd?.drive ?? null;
+      if (pd) kid.ch.lookAt(null);
       dressWhenNear(kid.ch, kid.x - this.target.x, kid.y - this.target.z);
       kid.ch.setHeading(kid.heading, this.still);
       kid.ch.update(this.still ? 0 : dt, kid.walking && dt > 0 ? step / dt : 0);

@@ -10,6 +10,7 @@ import type { TalkSetting } from './staging';
 import type { StageExtra, StageExtraCtx } from '../three/scene/stageExtra';
 import type { InteriorId, RoomAnchor } from '../three/interiors/contracts';
 import type { HomeFurnish } from '../../../data/townHomeSite';
+import type { AffectionAct } from '../../../core/town/affection';
 
 
 /** What can be ridden here and now: the vehicle beside the player, the one ridden, and whether that one is the learner's own (its garage id). */
@@ -131,6 +132,18 @@ export interface TownStageHandle {
   onHomeClick?: (fn: ((x: number, y: number) => boolean) | null) => void;
   /** A guest who stays about their spot (the Westbay spouse's Saturday) away or here again: engine/sim.ts setAway. */
   setAway?: (id: string, away: boolean) => void;
+  /**
+   * An act of two (docs/town.md §15 "Thân mật", features/town/affection): with the partner beside the player or a child
+   * walking with them. Hands held and a child carried last until letGo (or a talk, a ride, a room); the rest play
+   * through. `declined`: the partner steps back instead. `hold`: stopped at its key moment (pictures). False = not now.
+   */
+  affection?: (o: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; declined?: boolean; leanBy?: 'player' | 'other'; hold?: boolean }) => boolean;
+  /** How far a resident stands from the player (tiles), or null when they are not out in the town. */
+  distanceTo?: (id: string) => number | null;
+  /** Let go of the partner's hand, put the child down, stop an act. */
+  letGo?: () => void;
+  /** Hand in hand with whom, carrying which child, an act playing. */
+  affectionNow?: () => { hands: string | null; carrying: string | null; busy: boolean };
   /** A courtship scene here (docs/town.md §15): the resident beside the player, the camera on the two. False = no world. */
   meet: (placeId: PlaceId, ready: () => void) => boolean;
   /** The town gathers round the player (a wedding), all but these. */
