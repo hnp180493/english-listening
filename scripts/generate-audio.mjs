@@ -728,7 +728,7 @@ export async function run(argv, env = process.env) {
   }
 
   /**
-   * Lines nothing wrong was shipped for (a split refused as unsure, a rushed line of a sure split): with the bundle
+   * Lines nothing wrong was shipped for (a split refused as unsure, a pack with a line out of pace): with the bundle
    * default (halt on), they are left for the next run, where they are packed with other lines; no stop, no one-by-one
    * request (owner 2026-12-04: the stops came every few dozen clips and the cuts themselves were right).
    * With --no-halt-on-pack-fail they fall back one by one as before.
@@ -814,16 +814,16 @@ export async function run(argv, env = process.env) {
         if (left) bad.push(left)
         continue
       }
-      // boundaries are sure: keep every line that passes; only a rushed (or stuck) line is made again on its own
+      // a line out of pace casts doubt on its neighbours' boundaries too: the whole pack waits for the next run
       const problems = bundleLineProblems(pack, parts, decoded.sampleRate)
-      const failed = pack.filter((_, i) => problems[i])
-      if (failed.length) {
+      if (problems.some(Boolean)) {
         stats.invalid++
-        await log(`[${done}/${total}] ${failed.length}/${pack.length} câu không giữ: ${problems.filter(Boolean).join('; ')}`)
+        const left = await skipOrFallback(pack, done, total, problems.filter(Boolean).join('; '))
+        if (left) bad.push(left)
+        continue
       }
       let packOk = true
       for (let i = 0; i < pack.length; i++) {
-        if (problems[i]) continue
         const clip = pack[i]
         const wavBytes = app.wav.pcmToWav(int16ToBytes(parts[i]), {
           sampleRate: decoded.sampleRate,
@@ -856,14 +856,10 @@ export async function run(argv, env = process.env) {
         }
       }
       if (packOk) {
-        const keys = pack.filter((_, i) => !problems[i]).map((c) => c.key).join(',')
+        const keys = pack.map((c) => c.key).join(',')
         await log(
-          `[${done}/${total}] ok gói ${pack.length - failed.length}/${pack.length} câu [${pack[0].voice || voiceName}] ${keys.slice(0, 80)}${keys.length > 80 ? '…' : ''}`,
+          `[${done}/${total}] ok gói ${pack.length} câu [${pack[0].voice || voiceName}] ${keys.slice(0, 80)}${keys.length > 80 ? '…' : ''}`,
         )
-        if (failed.length) {
-          const left = await skipOrFallback(failed, done, total, `câu nói gấp / sai độ dài`)
-          if (left) bad.push(left)
-        }
       }
     }
     return bad

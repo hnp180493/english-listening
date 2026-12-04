@@ -203,7 +203,7 @@ export function planBundleSplit(
   samples,
   sampleRate,
   texts,
-  { minGapMs = 250, frameMs = 10, margin = BUNDLE_SPLIT_MARGIN, A = 4, B = 2, D = 1, edge = 300, reachMs = 300 } = {},
+  { minGapMs = 250, frameMs = 10, margin = BUNDLE_SPLIT_MARGIN, A = 4, B = 2, D = 1, paceLo = 0.55, paceHi = 1.8, edge = 300, reachMs = 300 } = {},
 ) {
   const k = texts?.length ?? 0
   const none = (why) => ({ bounds: null, why, cost: null, runnerUp: null, margin: null, lines: [] })
@@ -294,34 +294,58 @@ export function planBundleSplit(
   }
   const win = solve(new Set())
   if (!win) return none(`không chia được thành ${k} câu`)
-  let runnerUp = Infinity
+  let second = null
   for (const g of win.chosen) {
     const alt = solve(new Set([g]))
-    if (alt && alt.cost < runnerUp) runnerUp = alt.cost
+    if (alt && (!second || alt.cost < second.cost)) second = alt
   }
-  const bounds = []
-  let start = f0
-  for (const g of win.chosen) {
-    bounds.push([start * hop, gaps[g][0] * hop])
-    start = gaps[g][1]
-  }
-  bounds.push([start * hop, f1 * hop])
+  const runnerUp = second ? second.cost : Infinity
   // edges like trimSilence's (first / last sample at or over `edge`), so a soft last consonant under the envelope's
   // quiet line is kept; never more than `reachMs` past the envelope's edge nor past the middle of the gap
   const reach = Math.round((reachMs / 1000) * sampleRate)
-  for (let i = 0; i < bounds.length; i++) {
-    const lo = i > 0 ? Math.ceil((bounds[i - 1][1] + bounds[i][0]) / 2) : 0
-    const hi = i < bounds.length - 1 ? Math.floor((bounds[i][1] + bounds[i + 1][0]) / 2) : samples.length
-    let [a, b] = bounds[i]
-    for (let j = Math.max(lo, a - reach); j < a; j++) if (Math.abs(samples[j]) >= edge) { a = j; break }
-    for (let j = Math.min(hi, b + reach) - 1; j >= b; j--) if (Math.abs(samples[j]) >= edge) { b = j + 1; break }
-    bounds[i] = [a, b]
+  const toBounds = (chosen) => {
+    const out = []
+    let start = f0
+    for (const g of chosen) {
+      out.push([start * hop, gaps[g][0] * hop])
+      start = gaps[g][1]
+    }
+    out.push([start * hop, f1 * hop])
+    for (let i = 0; i < out.length; i++) {
+      const lo = i > 0 ? Math.ceil((out[i - 1][1] + out[i][0]) / 2) : 0
+      const hi = i < out.length - 1 ? Math.floor((out[i][1] + out[i + 1][0]) / 2) : samples.length
+      let [a, b] = out[i]
+      for (let j = Math.max(lo, a - reach); j < a; j++) if (Math.abs(samples[j]) >= edge) { a = j; break }
+      for (let j = Math.min(hi, b + reach) - 1; j >= b; j--) if (Math.abs(samples[j]) >= edge) { b = j + 1; break }
+      out[i] = [a, b]
+    }
+    return out
   }
+  const bounds = toBounds(win.chosen)
   const gotMargin = runnerUp - win.cost
-  const plan = { bounds, cost: win.cost, runnerUp: Number.isFinite(runnerUp) ? runnerUp : null, margin: gotMargin, lines: lineStats(bounds) }
+  const plan = {
+    bounds,
+    cost: win.cost,
+    runnerUp: Number.isFinite(runnerUp) ? runnerUp : null,
+    margin: gotMargin,
+    lines: lineStats(bounds),
+    // the runner-up's own cut, so a refused pack can be heard both ways
+    alt: second ? toBounds(second.chosen) : null,
+  }
   if (gotMargin < margin) {
     // the best guess is kept as `guess` so a halted pack can still be listened to cut by cut
     return { ...plan, bounds: null, guess: bounds, why: `cắt được hai cách gần ngang nhau (chênh ${gotMargin.toFixed(2)} < ${margin}), không đoán` }
+  }
+  // even the best cut leaves a line far off the pack's pace: the take itself is off (a clause skipped, said twice,
+  // or a boundary that no quiet shows), so no line of it is trusted. Live Schedar pack 2026-12-04: lines at 127
+  // and 30 ms per character, "sure" by margin, wrong.
+  for (let i = 0; i < k; i++) {
+    const a = i === 0 ? f0 : gaps[win.chosen[i - 1]][1]
+    const b = i === k - 1 ? f1 : gaps[win.chosen[i]][0]
+    const ratio = (voiced[b] - voiced[a]) / chars[i] / pace
+    if (ratio < paceLo || ratio > paceHi) {
+      return { ...plan, bounds: null, guess: bounds, why: `câu ${i + 1} ${ratio < 1 ? 'ngắn' : 'dài'} bất thường so với cả gói (×${ratio.toFixed(2)} nhịp), không tin cả gói` }
+    }
   }
   return plan
 }

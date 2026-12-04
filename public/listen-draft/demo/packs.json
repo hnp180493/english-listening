@@ -1,0 +1,524 @@
+[
+ {
+  "id": "p1",
+  "commit": "8370baae",
+  "voice": "Schedar",
+  "texts": [
+   "I toldja one summer, too. I never said which one.",
+   "So what's the real problem? You dohn miss the beach that much.",
+   "Nothing? You tellim. Who keeps half yer town's phones alive?",
+   "Who still checks every message twice fer 'is nan?",
+   "And my Wednesday class. Who do yuh think it started for?"
+  ],
+  "verdict": "kept",
+  "why": null,
+  "margin": 1.5187905025891628,
+  "kept": [
+   {
+    "f": "p1-cut-1.mp3",
+    "ms": 3300,
+    "msPerChar": 67
+   },
+   {
+    "f": "p1-cut-2.mp3",
+    "ms": 3882,
+    "msPerChar": 63
+   },
+   {
+    "f": "p1-cut-3.mp3",
+    "ms": 4993,
+    "msPerChar": 83
+   },
+   {
+    "f": "p1-cut-4.mp3",
+    "ms": 3021,
+    "msPerChar": 62
+   },
+   {
+    "f": "p1-cut-5.mp3",
+    "ms": 3412,
+    "msPerChar": 61
+   }
+  ],
+  "guess": [],
+  "alt": [
+   {
+    "f": "p1-alt-1.mp3",
+    "ms": 3300,
+    "msPerChar": 67
+   },
+   {
+    "f": "p1-alt-2.mp3",
+    "ms": 5510,
+    "msPerChar": 89
+   },
+   {
+    "f": "p1-alt-3.mp3",
+    "ms": 3573,
+    "msPerChar": 60
+   },
+   {
+    "f": "p1-alt-4.mp3",
+    "ms": 3021,
+    "msPerChar": 62
+   },
+   {
+    "f": "p1-alt-5.mp3",
+    "ms": 3412,
+    "msPerChar": 61
+   }
+  ],
+  "rushed": [
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "oldWhy": "1 đoạn / 5 câu — cắt ra 1 đoạn, cần 5"
+ },
+ {
+  "id": "p2",
+  "commit": "dc8446de",
+  "voice": "Schedar",
+  "texts": [
+   "Six, Mei. I'm nodda fishing boat.",
+   "Mrs Lam is Mei's neighbour. Lass weeker bank ranger.",
+   "Well, her bank. A very polite young man. Her savings weren't safe, he said.",
+   "Move it all to a new account today. Quickly, before it's too late.",
+   "In all the years I've taught that class, nobody's done that."
+  ],
+  "verdict": "refused",
+  "why": "câu 2 dài bất thường so với cả gói (×1.93 nhịp), không tin cả gói",
+  "margin": 2.7403740099589857,
+  "kept": [],
+  "guess": [
+   {
+    "f": "p2-guess-1.mp3",
+    "ms": 2593,
+    "msPerChar": 79
+   },
+   {
+    "f": "p2-guess-2.mp3",
+    "ms": 6620,
+    "msPerChar": 127
+   },
+   {
+    "f": "p2-guess-3.mp3",
+    "ms": 2284,
+    "msPerChar": 30
+   },
+   {
+    "f": "p2-guess-4.mp3",
+    "ms": 3378,
+    "msPerChar": 51
+   },
+   {
+    "f": "p2-guess-5.mp3",
+    "ms": 3941,
+    "msPerChar": 66
+   }
+  ],
+  "alt": [
+   {
+    "f": "p2-alt-1.mp3",
+    "ms": 2593,
+    "msPerChar": 79
+   },
+   {
+    "f": "p2-alt-2.mp3",
+    "ms": 6620,
+    "msPerChar": 127
+   },
+   {
+    "f": "p2-alt-3.mp3",
+    "ms": 5677,
+    "msPerChar": 76
+   },
+   {
+    "f": "p2-alt-4.mp3",
+    "ms": 2330,
+    "msPerChar": 35
+   },
+   {
+    "f": "p2-alt-5.mp3",
+    "ms": 1473,
+    "msPerChar": 25
+   }
+  ],
+  "rushed": [],
+  "oldWhy": "5 đoạn / 5 câu — câu 2 6620 ms / 52 ký tự (ngoài 35–120 ms/ký tự)"
+ },
+ {
+  "id": "p3",
+  "commit": "b93ba6bc",
+  "voice": "Schedar",
+  "texts": [
+   "Six, Mei. I'm nodda fishing boat.",
+   "Mrs Lam is Mei's neighbour. Lass weeker bank ranger.",
+   "Well, her bank. A very polite young man. Her savings weren't safe, he said.",
+   "Move it all to a new account today. Quickly, before it's too late.",
+   "In all the years I've taught that class, nobody's done that."
+  ],
+  "verdict": "refused",
+  "why": "cắt được hai cách gần ngang nhau (chênh 0.60 < 1.2), không đoán",
+  "margin": 0.6036060686636562,
+  "kept": [],
+  "guess": [
+   {
+    "f": "p3-guess-1.mp3",
+    "ms": 2611,
+    "msPerChar": 79
+   },
+   {
+    "f": "p3-guess-2.mp3",
+    "ms": 2080,
+    "msPerChar": 40
+   },
+   {
+    "f": "p3-guess-3.mp3",
+    "ms": 4936,
+    "msPerChar": 66
+   },
+   {
+    "f": "p3-guess-4.mp3",
+    "ms": 5870,
+    "msPerChar": 89
+   },
+   {
+    "f": "p3-guess-5.mp3",
+    "ms": 3580,
+    "msPerChar": 60
+   }
+  ],
+  "alt": [
+   {
+    "f": "p3-alt-1.mp3",
+    "ms": 2611,
+    "msPerChar": 79
+   },
+   {
+    "f": "p3-alt-2.mp3",
+    "ms": 3712,
+    "msPerChar": 71
+   },
+   {
+    "f": "p3-alt-3.mp3",
+    "ms": 3176,
+    "msPerChar": 42
+   },
+   {
+    "f": "p3-alt-4.mp3",
+    "ms": 5870,
+    "msPerChar": 89
+   },
+   {
+    "f": "p3-alt-5.mp3",
+    "ms": 3580,
+    "msPerChar": 60
+   }
+  ],
+  "rushed": [],
+  "oldWhy": "5 đoạn / 5 câu — câu 2 quá nhanh (2076 ms < 2340 ms, nhanh hơn clip đã ship)"
+ },
+ {
+  "id": "p4",
+  "commit": "8e1522ae",
+  "voice": "Rasalgethi",
+  "texts": [
+   "Oh. Hello. Sorry, I sound different without the microphone.",
+   "Everybody says so. Smaller, apparently.",
+   "Frum the town. So, um, how's Tom? Is he alright?",
+   "Is he sleeping? He never sleeps before a fair.",
+   "Sorry. That's rude. Tom first, always. Ole habit."
+  ],
+  "verdict": "refused",
+  "why": "cắt được hai cách gần ngang nhau (chênh 1.08 < 1.2), không đoán",
+  "margin": 1.0801893032511725,
+  "kept": [],
+  "guess": [
+   {
+    "f": "p4-guess-1.mp3",
+    "ms": 4057,
+    "msPerChar": 69
+   },
+   {
+    "f": "p4-guess-2.mp3",
+    "ms": 2680,
+    "msPerChar": 69
+   },
+   {
+    "f": "p4-guess-3.mp3",
+    "ms": 2810,
+    "msPerChar": 59
+   },
+   {
+    "f": "p4-guess-4.mp3",
+    "ms": 2826,
+    "msPerChar": 61
+   },
+   {
+    "f": "p4-guess-5.mp3",
+    "ms": 3710,
+    "msPerChar": 76
+   }
+  ],
+  "alt": [
+   {
+    "f": "p4-alt-1.mp3",
+    "ms": 4057,
+    "msPerChar": 69
+   },
+   {
+    "f": "p4-alt-2.mp3",
+    "ms": 2680,
+    "msPerChar": 69
+   },
+   {
+    "f": "p4-alt-3.mp3",
+    "ms": 3781,
+    "msPerChar": 79
+   },
+   {
+    "f": "p4-alt-4.mp3",
+    "ms": 1776,
+    "msPerChar": 39
+   },
+   {
+    "f": "p4-alt-5.mp3",
+    "ms": 3710,
+    "msPerChar": 76
+   }
+  ],
+  "rushed": [],
+  "oldWhy": "5 đoạn / 5 câu — câu 2 1212 ms / 39 ký tự (ngoài 35–150 ms/ký tự)"
+ },
+ {
+  "id": "p5",
+  "commit": "975ea6d9",
+  "voice": "Rasalgethi",
+  "texts": [
+   "If he gets stuck, I'm right nex to him with a microphone.",
+   "No. The fair needed a presenter. That's all he needs to hear.",
+   "And yuh won't tellim either, will you? Promise me.",
+   "The box stays under the desk. And yuh stay quiet.",
+   "Good evening, Westbay. This is Marcus, an tonight I'm in a very good mood."
+  ],
+  "verdict": "kept",
+  "why": null,
+  "margin": 2.940745165607333,
+  "kept": [
+   {
+    "f": "p5-cut-1.mp3",
+    "ms": 2611,
+    "msPerChar": 46
+   },
+   {
+    "f": "p5-cut-2.mp3",
+    "ms": 3420,
+    "msPerChar": 56
+   },
+   {
+    "f": "p5-cut-3.mp3",
+    "ms": 2143,
+    "msPerChar": 43
+   },
+   {
+    "f": "p5-cut-4.mp3",
+    "ms": 3100,
+    "msPerChar": 63
+   },
+   {
+    "f": "p5-cut-5.mp3",
+    "ms": 5284,
+    "msPerChar": 71
+   }
+  ],
+  "guess": [],
+  "alt": [
+   {
+    "f": "p5-alt-1.mp3",
+    "ms": 4259,
+    "msPerChar": 75
+   },
+   {
+    "f": "p5-alt-2.mp3",
+    "ms": 2591,
+    "msPerChar": 42
+   },
+   {
+    "f": "p5-alt-3.mp3",
+    "ms": 2143,
+    "msPerChar": 43
+   },
+   {
+    "f": "p5-alt-4.mp3",
+    "ms": 3100,
+    "msPerChar": 63
+   },
+   {
+    "f": "p5-alt-5.mp3",
+    "ms": 5284,
+    "msPerChar": 71
+   }
+  ],
+  "rushed": [
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "oldWhy": "5 đoạn / 5 câu — câu 3 quá nhanh (2143 ms < 2250 ms, nhanh hơn clip đã ship)"
+ },
+ {
+  "id": "p6",
+  "commit": "12816edc",
+  "voice": "Sadachbia",
+  "texts": [
+   "I was twelve. I was meant to be holding yer other hand.",
+   "And ever since, it was buses. Not taxis. Buses. It still hurts.",
+   "And I'd park right nex to you an talk all day.",
+   "Hey, over here! Quick, before anyone sees this.",
+   "A guy in a grey suit leftid on my back seat."
+  ],
+  "verdict": "kept",
+  "why": null,
+  "margin": 3.452127287830694,
+  "kept": [
+   {
+    "f": "p6-cut-1.mp3",
+    "ms": 2813,
+    "msPerChar": 51
+   },
+   {
+    "f": "p6-cut-2.mp3",
+    "ms": 5275,
+    "msPerChar": 84
+   },
+   {
+    "f": "p6-cut-3.mp3",
+    "ms": 2400,
+    "msPerChar": 52
+   },
+   {
+    "f": "p6-cut-4.mp3",
+    "ms": 2720,
+    "msPerChar": 58
+   },
+   {
+    "f": "p6-cut-5.mp3",
+    "ms": 1961,
+    "msPerChar": 45
+   }
+  ],
+  "guess": [],
+  "alt": [
+   {
+    "f": "p6-alt-1.mp3",
+    "ms": 2813,
+    "msPerChar": 51
+   },
+   {
+    "f": "p6-alt-2.mp3",
+    "ms": 3040,
+    "msPerChar": 48
+   },
+   {
+    "f": "p6-alt-3.mp3",
+    "ms": 2146,
+    "msPerChar": 47
+   },
+   {
+    "f": "p6-alt-4.mp3",
+    "ms": 5930,
+    "msPerChar": 126
+   },
+   {
+    "f": "p6-alt-5.mp3",
+    "ms": 1961,
+    "msPerChar": 45
+   }
+  ],
+  "rushed": [
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "oldWhy": "5 đoạn / 5 câu — câu 5 quá nhanh (1961 ms < 1980 ms, nhanh hơn clip đã ship)"
+ },
+ {
+  "id": "p7",
+  "commit": "01a9a968",
+  "voice": "Algenib",
+  "texts": [
+   "Sit down, before yuh knock the blue box off the stall.",
+   "And say what? He's an area manager. You're a man with a stall.",
+   "Me. The station supermarket opened a fish counter. I lost a third of my customers.",
+   "I'm still here. Smaller. Still moaning. They can't sell whaddai know.",
+   "Who wants their mackerel boned. Who can't pay till Friday."
+  ],
+  "verdict": "refused",
+  "why": "cắt được hai cách gần ngang nhau (chênh 0.10 < 1.2), không đoán",
+  "margin": 0.09793799923238122,
+  "kept": [],
+  "guess": [
+   {
+    "f": "p7-guess-1.mp3",
+    "ms": 3821,
+    "msPerChar": 71
+   },
+   {
+    "f": "p7-guess-2.mp3",
+    "ms": 4700,
+    "msPerChar": 76
+   },
+   {
+    "f": "p7-guess-3.mp3",
+    "ms": 5238,
+    "msPerChar": 64
+   },
+   {
+    "f": "p7-guess-4.mp3",
+    "ms": 3319,
+    "msPerChar": 48
+   },
+   {
+    "f": "p7-guess-5.mp3",
+    "ms": 5749,
+    "msPerChar": 99
+   }
+  ],
+  "alt": [
+   {
+    "f": "p7-alt-1.mp3",
+    "ms": 3821,
+    "msPerChar": 71
+   },
+   {
+    "f": "p7-alt-2.mp3",
+    "ms": 4700,
+    "msPerChar": 76
+   },
+   {
+    "f": "p7-alt-3.mp3",
+    "ms": 5238,
+    "msPerChar": 64
+   },
+   {
+    "f": "p7-alt-4.mp3",
+    "ms": 5668,
+    "msPerChar": 82
+   },
+   {
+    "f": "p7-alt-5.mp3",
+    "ms": 3712,
+    "msPerChar": 64
+   }
+  ],
+  "rushed": [],
+  "oldWhy": "0 đoạn / 5 câu — cắt được hai cách gần ngang nhau (chênh 0.10 < 1.2), không đoán"
+ }
+]
