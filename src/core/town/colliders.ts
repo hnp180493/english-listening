@@ -31,8 +31,15 @@ export const NO_STATE: WalkState = { built: [], decorations: [] };
  */
 export const GRID_CLEAR = 0.2;
 
-/** A body's radius (the player's, engine/sim.ts PLAYER_RADIUS; a resident is as wide): what must fit between things. */
-export const BODY_RADIUS = 0.22;
+/**
+ * A body's radius (the player's, engine/sim.ts PLAYER_RADIUS; a resident is as wide): what must fit between things.
+ * Sized for the avatars people wear (docs/town.md §23 "Size": 0.8 × the code body, 0.62 of a tile tall): measured on
+ * the VRoid bases at that height, the shoulder joints stand 0.03–0.05 tiles from the middle and the arms hanging by the
+ * sides reach about 0.07; 0.12 is that and a little air. It was 0.22, sized for the round code body's head (0.17 half
+ * wide), and two people could not come nearer than two shoulder widths of empty air (owner, 2026-12-05: "hitbox vẫn lớn
+ * quá").
+ */
+export const BODY_RADIUS = 0.12;
 
 // ───────────────────────── shared with the 3D scene (one source, so the two never disagree) ─────────────────────────
 
@@ -123,7 +130,10 @@ export function lotNature(p: Pick<WorldPlace, 'id' | 'x' | 'y' | 'w' | 'd'>): { 
   return { trees, stones };
 }
 
-/** The room between two things of a lot left to nature (tiles): a body (2 × BODY_RADIUS) and a little air. */
+/**
+ * The room between two things of a lot left to nature (tiles): a body and air to spare (it was 2 × the old BODY_RADIUS
+ * of 0.22 and a little; kept when the body shrank, so the lots look as they did and the gaps read plainly open).
+ */
 const LOT_ROOM = 0.52;
 /** Two things of a lot nearer than this (tiles) stand as one clump: nobody takes the crack between them for a way. */
 const LOT_CLUMP = 0.1;

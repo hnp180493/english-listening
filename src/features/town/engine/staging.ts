@@ -59,7 +59,7 @@ export function outward(face: 'x' | 'y'): number {
  * The plaza for a talk with somebody who is not Leo (a lodger whose stall, bench or ticket table stands there): south
  * of the fountain, side by side on the screen (along (1, −1): the default view looks from +x+y), the fountain behind.
  */
-const PLAZA_PAIR = { resident: { x: 0, y: 2.1 }, player: { x: 0.8, y: 1.35 } } as const;
+const PLAZA_PAIR = { resident: { x: 0, y: 2.1 }, player: { x: 0.36, y: 1.74 } } as const;
 
 /**
  * Where a talk outside at `at` happens with the resident of `residentId`: at a place's front the resident stands at
@@ -94,8 +94,8 @@ export function outsideSpots(world: TownWorld, at: string, residentId: string): 
   return { resident, player, backdrop: { x: wall.x, y: wall.y, h: 1.4 } };
 }
 
-/** How far the player stands from the resident along each axis outside (1.06 tiles apart: TALK_GAP of engine/sim). */
-const SIDE_STEP = 0.75;
+/** How far the player stands from the resident along each axis outside (0.51 tiles apart: TALK_GAP of engine/sim). */
+const SIDE_STEP = 0.36;
 
 /**
  * The doorway of a room in the town: its place's door (Leo's pavilion for 'square'), or the boarding house's for

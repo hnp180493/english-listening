@@ -49,8 +49,9 @@ describe('staging a talk', () => {
         expect(inPlace(p), `${who} at ${s.at}`).toBe(false);
       }
       const gap = Math.hypot(sp.resident.x - sp.player.x, sp.resident.y - sp.player.y);
-      expect(gap, `${who} at ${s.at}`).toBeGreaterThan(0.7);
-      expect(gap, `${who} at ${s.at}`).toBeLessThan(1.4);
+      // about TALK_GAP of sim.ts (0.5 since the bodies were sized for the avatars, 2026-12-05; 1.05 before)
+      expect(gap, `${who} at ${s.at}`).toBeGreaterThan(0.4);
+      expect(gap, `${who} at ${s.at}`).toBeLessThan(0.7);
       // across the screen (screen right on the ground is (1, −1) / √2), not one behind the other
       const across = Math.abs(sp.player.x - sp.resident.x - (sp.player.y - sp.resident.y)) / Math.SQRT2;
       expect(across / gap, `${who} at ${s.at}`).toBeGreaterThan(0.9);

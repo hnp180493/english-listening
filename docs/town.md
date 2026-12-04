@@ -564,7 +564,7 @@ cosy game:
   half turn turns on the spot first (about 0.1 s). The drawn body follows the sim's turn closely (its spring is 38 for
   the player, `Animator.turnWalk / turnStand`, 18 / 11 for everybody else). Stopped, the player keeps facing the way
   they went (`holdYaw`) and turns three-quarters to the viewer only after standing `SETTLE_AFTER` 1.5 s.
-- **Walls**: the player is a circle (`PLAYER_RADIUS` 0.22 tile) among the town's colliders (`moveCircle`, below):
+- **Walls**: the player is a circle (`PLAYER_RADIUS` 0.12 tile since 2026-12-05, sized for the avatars; 0.22 for the round code body before) among the town's colliders (`moveCircle`, below):
   along a wall it slides, round a corner or a post it rounds it, and the body turns along the slide (`wayAlong`).
   Nearly head-on into a wall it stands (it does not shoot off along the wall); with a way past just beside it (a
   house's corner, a gate: up to 0.4 tile to the side) it sidesteps into it, the body half turned. Never into anything
@@ -587,7 +587,7 @@ cosy game:
   colliders: a tile is closed when one comes within `GRID_CLEAR` 0.2 of its centre (a post on it closes it, a tree
   leaning in from the next tile does not). The player's body may stand on a closed tile beside a post; a click walk
   then starts from the open tile next to it (`TownSim.from`). A diagonal step goes where both tiles it passes between
-  are open, or where a body (`BODY_RADIUS` 0.22, 0.04 to spare) fits all the way along the straight line between the
+  are open, or where a body (`BODY_RADIUS` 0.12, 0.22 before 2026-12-05; 0.04 to spare) fits all the way along the straight line between the
   two tiles' middles among the real colliders (`canStep` / `lineFits`, cached per tile): two trees standing corner to
   corner leave a way the keys could always take, and now the residents and a click walk take it too (until
   2026-11-21 they did not, which left pockets the body reached and a click never did: 10,19 in the park's lot left to
@@ -607,10 +607,23 @@ cosy game:
   the body. In headless Edge with the GPU (2026-11-21) the same key walk with real key events found no stop with
   nothing there (numbers in the handoff of that day). A dev-only overlay draws the colliders and the closed tiles
   over the 3D view (`window.__town3d.debugColliders(true)`).
-- **People**: nobody slows the player by prediction or a waiting rule. They keep `MIN_GAP` 0.4 tile from everybody
+- **People**: nobody slows the player by prediction or a waiting rule. They keep `MIN_GAP` 0.28 tile from everybody (0.4 before 2026-12-05)
   (never nearer than that, or than they already were); somebody met head on is walked round on the side the player
   already leans to (when there is room for the body there); somebody standing right in a narrow way, pushed into for
   `PUSH_ASIDE` 0.4 s, steps aside (`stepAside`). Residents and passers-by give way as before (Motion below).
+- **Bodies sized for the avatars** (2026-12-05, owner: "hitbox vẫn lớn quá"): the walking bodies were sized for the
+  round code body (its head 0.17 half wide), and an avatar 0.8 as tall (§23 "Size") is about 0.07 half wide at the
+  shoulders and hanging arms (measured on the VRoid bases' bones at the stage's height). Now `BODY_RADIUS` 0.12 (was
+  0.22), `MIN_GAP` / `PASS` 0.28 (0.4), the path finder's `PERSONAL` 0.35 (0.6), `TOO_CLOSE` 0.4 (0.55), `SPACE` 0.5
+  (0.7), `LOOK` / `SIDE` / `END_ROOM` 0.6 / 0.25 / 0.33 (0.75 / 0.35 / 0.45), `TALK_GAP` 0.5 (1.05: about 1.3 m between
+  two middles, a little over an arm's length), the staged pair outside 0.51 apart (`staging.ts SIDE_STEP`, the plaza
+  pair), two overheard 0.55 (`listenSpots.ts APART`), a job's gathered two 0.56 and a crowd's ring 0.8
+  (`engine3d.gather`), more people at a talk about half as far (`joinTalk`), and a walker's gap from a car
+  `CAR_BODY_GAP` 0.45 (0.55). Not changed: the lots' room between their trees (`LOT_ROOM`, so the drawn lots are as
+  they were), the path finder's `GRID_CLEAR` and `CLEARANCE` (more careful than the body), the cars' own stopping
+  distances, the rooms' anchors. In the rain two umbrellas held side by side at talking distance touch. Seen only in
+  pictures on the software renderer (`.assets-try/previews/hitbox-*.png`); the classic code body (Cài đặt → Hiển thị)
+  is wider than the new body, so in that look two people pressed together or a body against a wall can overlap a little.
 - **A click walk** keeps its A* path (`smoothPath`) and moves by the same rules (same start, same turning), steering for
   a point `CARROT` 0.45 tile on along the path, never faster than the body can turn onto a point close by (no circling
   it), and braking on the distance left so it stands exactly at the end (`PLAYER_ARRIVE` 0.14 s). A long one is run
@@ -1189,7 +1202,7 @@ to turn the right way first (at most 0.7 s): the wave goes at the partner.
   somebody going the same way it follows at their pace, otherwise it slows to a stand and waits. A resident or the cat
   gives the walk up after 0.4–1.2 s and leaves that heading alone for 4 s (`giveWay`); the player's click walk looks
   for a way round every 0.35 s; on a narrow way the one standing in it steps aside (`stepAside`; never somebody held
-  for a conversation); one hard rule over all of that: no step brings anybody nearer than `MIN_GAP` 0.4 tile to
+  for a conversation); one hard rule over all of that: no step brings anybody nearer than `MIN_GAP` 0.28 tile (0.4 before 2026-12-05) to
   somebody; a click walk that has stood `SQUEEZE_AFTER` 1.5 s behind somebody with no way round squeezes past. A
   resident or passer-by waiting behind somebody standing first looks for a curve round them clear of everybody
   (`giveWay`), and gives up only without one. Stopped by the gap rule, a walker stands `BUMP_WAIT` 0.35 s (no creeping
@@ -1298,8 +1311,8 @@ resting distance (as far as it takes to keep both whole: on a phone the strip ov
 turn fully to each other first (the greeting: the player's wave waits for the turn and goes at the partner), then after
 `TALK_GREET` 2.2 s turn three-quarters to the viewer (at most `TALK_TOWARD_VIEWER` 0.85 rad), and look at each other
 with their faces kept a little towards the camera (`TALK_LOOK_CAMERA`: from up here a full turn to the partner reads as
-the back of a head). They stand about `TALK_GAP` 1.05 tiles apart (the last point of the walk is moved in from the talk
-spot; 1.4 before). The town dims a
+the back of a head). They stand about `TALK_GAP` 0.5 tiles apart (the last point of the walk is moved in from the talk
+spot; 1.4, then 1.05 before 2026-12-05). The town dims a
 little around them (less at night). Whatever stands between the camera and either of them (a wall, a tree) is drawn
 dithered round them (`Shared.holes`), and a small thing bought for the town (balloons, a stall, a lamp) standing in
 front of the pair goes see-through, like the strings of lights over the plaza. While it lasts nobody else strolls;

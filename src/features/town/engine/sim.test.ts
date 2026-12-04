@@ -28,6 +28,7 @@ import {
   standTick,
   START_TIME,
   talkSpotCost,
+  TALK_GAP,
   TALK_SPOTS,
   TownSim,
   type Cat,
@@ -527,11 +528,11 @@ describe('moveCircle and wayAlong', () => {
   it('slide along walls, stop head-on, never end inside a wall or nearer a person than their gap', () => {
     const world = room(OPEN.map((r, y) => (y === 5 ? '##############' : r)));
     // head-on: stops at the wall
-    const a = moveCircle(5.5, 6.3, 0, -0.2, PLAYER_RADIUS, world);
+    const a = moveCircle(5.5, 6 + PLAYER_RADIUS + 0.08, 0, -0.2, PLAYER_RADIUS, world);
     expect(a.y).toBeCloseTo(6 + PLAYER_RADIUS, 6);
     expect(a.x).toBeCloseTo(5.5, 9);
     // a slant: along it
-    const b = moveCircle(5.5, 6.25, 0.1, -0.1, PLAYER_RADIUS, world);
+    const b = moveCircle(5.5, 6 + PLAYER_RADIUS + 0.03, 0.1, -0.1, PLAYER_RADIUS, world);
     expect(b.x).toBeGreaterThan(5.55);
     expect(b.y).toBeCloseTo(6 + PLAYER_RADIUS, 6);
     // somebody in the way: round them at their gap
@@ -547,12 +548,12 @@ describe('moveCircle and wayAlong', () => {
     expect(round.blocked).toBe(false);
     expect(round.move.y).toBeGreaterThan(0.5);
     // wayAlong: head-on blocked, a slant slides, beside a gate it sidesteps (half turned into it)
-    expect(wayAlong(5.5, 6.25, { x: 0, y: -1 }, PLAYER_RADIUS, world).blocked).toBe(true);
+    expect(wayAlong(5.5, 6 + PLAYER_RADIUS + 0.03, { x: 0, y: -1 }, PLAYER_RADIUS, world).blocked).toBe(true);
     const s = wayAlong(5.5, 6 + PLAYER_RADIUS, { x: Math.SQRT1_2, y: -Math.SQRT1_2 }, PLAYER_RADIUS, world);
     expect(s.blocked).toBe(false);
     expect(s.move.y).toBeCloseTo(0, 6);
     const gated = room(OPEN.map((r, y) => (y === 5 ? '#####.########' : r)));
-    const g = wayAlong(6.1, 6.25, { x: 0, y: -1 }, PLAYER_RADIUS, gated);
+    const g = wayAlong(6.1, 6 + PLAYER_RADIUS + 0.03, { x: 0, y: -1 }, PLAYER_RADIUS, gated);
     expect(g.blocked).toBe(false);
     // the body turned half way into the sidestep, still mostly ahead
     expect(g.face.y).toBeLessThan(-0.7);
@@ -626,8 +627,10 @@ describe('TownSim', () => {
     const arrivals = run(sim, 12);
     expect(arrivals).toEqual([{ kind: 'talk', placeId: 'cafe' }]);
     expect(talked).toEqual(['cafe']);
-    // one tile apart, and she has not walked off
-    expect(Math.max(Math.abs(sim.player.tile.x - emma.tile.x), Math.abs(sim.player.tile.y - emma.tile.y))).toBe(1);
+    // at talking distance (TALK_GAP: half a tile since 2026-12-05, often on her own tile; a tile before), and she has
+    // not walked off
+    expect(Math.hypot(sim.player.x - emma.x, sim.player.y - emma.y)).toBeGreaterThanOrEqual(TALK_GAP - 0.02);
+    expect(Math.hypot(sim.player.x - emma.x, sim.player.y - emma.y)).toBeLessThan(1.6);
     expect(emma.path).toHaveLength(0);
     const playerSide = sim.player.x - sim.player.y - (emma.x - emma.y);
     if (Math.abs(playerSide) > 0.05) {
@@ -946,7 +949,9 @@ describe('paths and turns', () => {
     }
     // it came up to them (it did walk) and stopped short
     expect(closest).toBeLessThan(1);
-    expect(closest).toBeGreaterThan(0.3);
+    // (never nearer than the gap: passing round them on a curve it may come that near, the bodies sized for the
+    // avatars since 2026-12-05; it was 0.3 with the old 0.4 gap)
+    expect(closest).toBeGreaterThanOrEqual(MIN_GAP - 1e-6);
     // after a moment it went round them on a curve (or gave the walk up), and stands, legs together
     expect(r.moving).toBe(false);
   });
@@ -1138,10 +1143,15 @@ describe('paths and turns', () => {
       expect(sim.walkToResident(id)).toBe(true);
       run(sim, 20);
       const r = sim.residents.get(id)!;
-      const d = { x: Math.round(sim.player.x - r.x), y: Math.round(sim.player.y - r.y) };
-      expect(TALK_SPOTS.some((s) => s.x === d.x && s.y === d.y), id).toBe(true);
-      // on the screen: apart across (the figures are about 29 world px wide), about a tile apart on the ground (TALK_GAP)
-      expect(Math.abs((sim.player.x - r.x - (sim.player.y - r.y)) * 32), id).toBeGreaterThanOrEqual(40);
+      // the way the player stands from them is one of the talk spots' (moved in along it to TALK_GAP)
+      const dx = sim.player.x - r.x;
+      const dy = sim.player.y - r.y;
+      const along = (t: Tile) => (dx * t.x + dy * t.y) / (Math.hypot(dx, dy) * Math.hypot(t.x, t.y));
+      expect(TALK_SPOTS.some((t) => along(t) > Math.cos(0.3)), id).toBe(true);
+      // on the screen: apart across (an avatar is about 0.14 of a tile wide, 6 px here), at talking distance on the
+      // ground (TALK_GAP; until 2026-12-05 the figures were the round code body's, 29 px, and 40 px was asked)
+      expect(Math.abs((sim.player.x - r.x - (sim.player.y - r.y)) * 32), id).toBeGreaterThanOrEqual(14);
+      expect(Math.hypot(sim.player.x - r.x, sim.player.y - r.y), id).toBeGreaterThanOrEqual(TALK_GAP - 0.02);
       expect(Math.hypot(sim.player.x - r.x, sim.player.y - r.y), id).toBeLessThan(1.6);
     }
     // costs: across first, never one tile along a row or straight in front
@@ -1216,9 +1226,9 @@ describe('paths and turns', () => {
         for (let t = 0; t < 32 && !done; t += 1 / hz) sim.update(1 / hz);
         expect(done, `${hz} Hz seed ${seed} walk ${walk}`).toBe(true);
         if (talk) {
-          // they stand apart, not one in the other
+          // they stand apart, not one in the other: at talking distance (TALK_GAP) or further
           const r = sim.residents.get(id)!;
-          expect(Math.hypot(sim.player.x - r.x, sim.player.y - r.y), `${hz} Hz seed ${seed} walk ${walk}`).toBeGreaterThanOrEqual(0.85);
+          expect(Math.hypot(sim.player.x - r.x, sim.player.y - r.y), `${hz} Hz seed ${seed} walk ${walk}`).toBeGreaterThanOrEqual(TALK_GAP - 0.02);
           sim.engage(id);
           for (let k = 0; k < hz * 3; k++) sim.update(1 / hz);
           sim.engage(null);

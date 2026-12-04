@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { BODY_RADIUS } from '../../../../core/town/colliders';
 import { TOWN_WORLD } from '../../../../data/townWorld';
 import { groundOf } from './coords';
 import { chaikin, LAND_SLACK, seaShore, ShoreField, shoreLoops, smoothShore, WATER_SLACK } from './shore';
@@ -42,7 +41,11 @@ describe('the rounded shore', () => {
     }
   });
 
-  it('a body standing against the water (BODY_RADIUS from its tiles) stands on the drawn land', () => {
+  // From when the water's TILES stopped a body (BODY_RADIUS 0.22 from them); walking follows the drawn waterline since
+  // 2026-11-25 (core/town/map.ts onLand), and the body shrank to 0.12 on 2026-12-05. What it still proves: the drawn
+  // water never reaches into the land past the old body's room round its tiles.
+  const TILE_ROOM = 0.22;
+  it('a body standing against the water (TILE_ROOM from its tiles) stands on the drawn land', () => {
     const field = new ShoreField(smoothShore(SEA.isWater, SEA.size), SEA.size);
     let checked = 0;
     for (let ty = 0; ty < S; ty++) {
@@ -56,14 +59,14 @@ describe('the rounded shore', () => {
           for (let sx = 0; sx <= 10; sx++) {
             const px = tx + sx / 10;
             const py = ty + sy / 10;
-            // clear of every water tile by a body's radius (where the sim lets a body stand)
+            // clear of every water tile by TILE_ROOM
             let clear = true;
             for (let y = ty - 1; y <= ty + 1 && clear; y++) {
               for (let x = tx - 1; x <= tx + 1; x++) {
                 if (!isWater(x, y)) continue;
                 const cx = Math.max(x, Math.min(px, x + 1));
                 const cy = Math.max(y, Math.min(py, y + 1));
-                if (Math.hypot(px - cx, py - cy) < BODY_RADIUS) {
+                if (Math.hypot(px - cx, py - cy) < TILE_ROOM) {
                   clear = false;
                   break;
                 }

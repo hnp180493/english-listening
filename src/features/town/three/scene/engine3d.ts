@@ -1102,13 +1102,14 @@ export class TownEngine3D {
     // away from the player along the line of the two, then to either side of it
     const ax = (h.x - p.x) / d;
     const ay = (h.y - p.y) / d;
-    const fits = (c: { x: number; y: number }) => walkable({ x: Math.floor(c.x), y: Math.floor(c.y) }, this.sim.world) && bodyFits(c.x, c.y, PLAYER_RADIUS, this.sim.world) && Math.hypot(c.x - p.x, c.y - p.y) > 0.9;
-    const tries: [number, number][] = [[1.05, 0], [0.55, 0.95], [0.55, -0.95], [-0.2, 1.15], [-0.2, -1.15], [1.9, 0], [1.3, 1.2], [1.3, -1.2]];
+    // (at the avatars' size, about TALK_GAP apart: these were about twice as far for the round code body until 2026-12-05)
+    const fits = (c: { x: number; y: number }) => walkable({ x: Math.floor(c.x), y: Math.floor(c.y) }, this.sim.world) && bodyFits(c.x, c.y, PLAYER_RADIUS, this.sim.world) && Math.hypot(c.x - p.x, c.y - p.y) > 0.45;
+    const tries: [number, number][] = [[0.55, 0], [0.3, 0.5], [0.3, -0.5], [-0.1, 0.6], [-0.1, -0.6], [1.1, 0], [0.75, 0.65], [0.75, -0.65], [1.9, 0], [1.3, 1.2], [1.3, -1.2]];
     const spots: { x: number; y: number }[] = [];
     for (const [along, side] of tries) {
       if (spots.length >= here.length) break;
       const c = { x: h.x + ax * along - ay * side, y: h.y + ay * along + ax * side };
-      if (fits(c) && spots.every((s) => Math.hypot(s.x - c.x, s.y - c.y) > 0.85)) spots.push(c);
+      if (fits(c) && spots.every((s) => Math.hypot(s.x - c.x, s.y - c.y) > 0.45) && Math.hypot(c.x - h.x, c.y - h.y) > 0.45) spots.push(c);
     }
     const ids = here.slice(0, spots.length);
     // they walk in from a few steps further off, where there is room
@@ -1141,11 +1142,13 @@ export class TownEngine3D {
     const c = place ? { x: place.door.x + 0.5, y: place.door.y + 1.6 } : typeof at === 'string' ? { x: 0, y: 0 } : { x: at.x + 0.5, y: at.y + 0.5 };
     const fits = (q: { x: number; y: number }) => walkable({ x: Math.floor(q.x), y: Math.floor(q.y) }, this.sim.world) && bodyFits(q.x, q.y, PLAYER_RADIUS, this.sim.world);
     const spots: { x: number; y: number }[] = [];
-    for (const r of [here.length > 2 ? 1.3 : 0.55, 2.1, 2.9]) {
+    // two face each other about TALK_GAP apart, a crowd in a ring with room between (both about half what they were for
+    // the round code body until 2026-12-05)
+    for (const r of [here.length > 2 ? 0.8 : 0.28, 1.4, 2.1, 2.9]) {
       for (let k = 0; k < 12 && spots.length < here.length; k++) {
         const a = (k / (here.length > 2 ? Math.max(here.length, 5) : 2)) * Math.PI * 2 + 0.3;
         const q = { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r };
-        if (fits(q) && spots.every((s) => Math.hypot(s.x - q.x, s.y - q.y) > 0.85)) spots.push(q);
+        if (fits(q) && spots.every((s) => Math.hypot(s.x - q.x, s.y - q.y) > 0.5)) spots.push(q);
       }
     }
     const ids = here.slice(0, spots.length);
@@ -1171,7 +1174,7 @@ export class TownEngine3D {
       return;
     }
     const fits = (c: { x: number; y: number }) => walkable({ x: Math.floor(c.x), y: Math.floor(c.y) }, this.sim.world) && bodyFits(c.x, c.y, PLAYER_RADIUS, this.sim.world);
-    const spots = [[0.95, 0], [0, 0.95], [-0.95, 0], [0, -0.95]].map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy }));
+    const spots = [[0.55, 0], [0, 0.55], [-0.55, 0], [0, -0.55], [0.95, 0], [0, 0.95], [-0.95, 0], [0, -0.95]].map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy }));
     this.sim.jumpResident(id, spots.find(fits) ?? { x: p.x, y: p.y });
   }
 

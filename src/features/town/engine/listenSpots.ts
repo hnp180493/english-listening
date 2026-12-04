@@ -8,6 +8,9 @@ import { bodyFits, OCTANTS, PLAYER_RADIUS } from './sim';
 
 type Pt = { x: number; y: number };
 
+/** Two people overheard stand this far apart, side by side (tiles: about TALK_GAP of sim.ts; a whole tile before 2026-12-05). */
+const APART = 0.55;
+
 /** The thing's own seats (on its tile, there from the first day), the first free one, or null (none, or all taken). */
 export function thingSeat(world: TownWorld, spot: ActivitySpotId, taken: ReadonlySet<Seat | null> = new Set()): Seat | null {
   const a = world.activities?.[spot];
@@ -28,7 +31,7 @@ export function asideSpots(world: TownWorld, at: Pt, oct: number, n: number): { 
   const fits = (c: Pt) => walkable({ x: Math.floor(c.x), y: Math.floor(c.y) }, world) && bodyFits(c.x, c.y, PLAYER_RADIUS, world);
   for (const d of [2.1, 2.7, 1.6, 3.3]) {
     const c = { x: at.x + fx * d, y: at.y + fy * d };
-    const spots = Array.from({ length: n }, (_, i) => ({ x: c.x - fy * (i - (n - 1) / 2), y: c.y + fx * (i - (n - 1) / 2) }));
+    const spots = Array.from({ length: n }, (_, i) => ({ x: c.x - fy * (i - (n - 1) / 2) * APART, y: c.y + fx * (i - (n - 1) / 2) * APART }));
     if (!spots.every(fits)) continue;
     const from = spots.map((s) => {
       for (const k of [5, 3.5]) {

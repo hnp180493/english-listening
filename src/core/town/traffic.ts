@@ -210,8 +210,11 @@ export function carCircles(c: Pick<TrafficCar, 'x' | 'y' | 'dir'>): Pt[] {
   ];
 }
 
-/** A walker's gap from a car's circles and from the patrol (tiles, centre to centre). */
-export const CAR_BODY_GAP = 0.55;
+/**
+ * A walker's gap from a car's circles and from the patrol (tiles, centre to centre): the car's half width (0.33) and a
+ * body's radius (colliders.ts BODY_RADIUS 0.12; it was 0.55 with the old 0.22 body).
+ */
+export const CAR_BODY_GAP = 0.45;
 
 /**
  * What stands in a walker's way at `p` this frame: every car's circles and the patrol, LEFT OUT when the walker is
