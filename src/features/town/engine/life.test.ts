@@ -9,7 +9,7 @@ import { stageStateOf } from '../shellModel';
 import { gameMinutes } from '../../../core/town/sky';
 import { weekdayOf } from '../../../core/town/world';
 import { activitySeconds, dayPart, DAY_WEIGHTS, folkCount, kidsOut, lifeMinutes, pickActivity, type Activity } from './life';
-import { TownSim, type Resident } from './sim';
+import { TALK_GAP, TownSim, type Resident } from './sim';
 
 /** A small seeded random (mulberry32): the same town every run. */
 function seeded(seed: number): () => number {
@@ -346,7 +346,8 @@ describe('a conversation that begins from afar (a link straight to it)', () => {
       sim.bringOver('cafe');
       const d = Math.hypot(emma.x - sim.player.x, emma.y - sim.player.y);
       expect(d, `seed ${seed}`).toBeLessThanOrEqual(2.9);
-      expect(d).toBeGreaterThan(0.9);
+      // about TALK_GAP apart (0.5 since the bodies were sized for the avatars, 2026-12-05; 1.05 before), never nearer
+      expect(d).toBeGreaterThanOrEqual(TALK_GAP - 1e-6);
       expect(emma.path).toEqual([]);
     }
   });
