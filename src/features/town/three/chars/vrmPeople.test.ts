@@ -168,3 +168,25 @@ describe('an avatar that did not load is tried again, a few times', () => {
     expect(bodyDrawn(walker)).toBe(true);
   });
 });
+
+// The portraits (./portrait.ts) draw the same avatar the world dresses somebody in.
+describe('avatarOf', async () => {
+  const { avatarOf } = await import('./vrmPeople');
+  const { vrmFor } = await import('../../../../data/townVrm');
+  const { quatFor } = await import('../../../../data/townQuat');
+  it('is the VRoid of data/townVrm.ts, or the Quaternius body of data/townQuat.ts, never one for the learner', () => {
+    let quats = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const look = passerLook(seed, seed % 7 === 0);
+      const id = 'p-' + seed;
+      const a = avatarOf(id, look);
+      const who = vrmFor(id, look, import.meta.env.BASE_URL);
+      expect(a.who).toEqual(who);
+      expect(a.quat).toEqual(quatFor(id, look, who.face, who.tall));
+      if (a.quat) quats++;
+      expect(avatarOf('player', look).quat).toBeNull();
+    }
+    // (some of them old or children: the Quaternius side is tried too)
+    expect(quats).toBeGreaterThan(0);
+  });
+});

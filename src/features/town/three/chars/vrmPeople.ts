@@ -99,14 +99,21 @@ function takeOff(e: Entry): void {
   worn?.undress();
 }
 
+/**
+ * Which avatar somebody wears with this look: their VRoid (`who`, data/townVrm.ts) or, for the old and the children, a
+ * Quaternius body instead (`quat`, data/townQuat.ts, ./quatBody.ts); never the learner, who drives and rides every
+ * vehicle in the VRoid body's poses (QA 2026-11-28, BUG-05: grey hair made the learner a Quaternius body without them,
+ * hands off the wheel); grey hair still picks the VRoid's older body. The portraits ask the same (./portrait.ts).
+ */
+export function avatarOf(id: Character3D['id'], look: NonNullable<Character3DPlus['look']>): { who: ReturnType<typeof vrmFor>; quat: ReturnType<typeof quatFor> } {
+  const who = vrmFor(id, look, import.meta.env.BASE_URL);
+  return { who, quat: id === 'player' ? null : quatFor(id, look, who.face, who.tall) };
+}
+
 function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
   const plus = ch as Partial<Character3DPlus>;
   if (!plus.animator || !plus.look) return;
-  const who = vrmFor(ch.id, plus.look, import.meta.env.BASE_URL);
-  // the old and the children wear a Quaternius body instead (data/townQuat.ts, ./quatBody.ts); never the learner, who
-  // drives and rides every vehicle in the VRoid body's poses (QA 2026-11-28, BUG-05: grey hair made the learner a
-  // Quaternius body without them, hands off the wheel); grey hair still picks the VRoid's older body (data/townVrm.ts)
-  const quat = ch.id === 'player' ? null : quatFor(ch.id, plus.look, who.face, who.tall);
+  const { who, quat } = avatarOf(ch.id, plus.look);
   const e: Entry = { worn: null, d2, keep, gone: false, shown: failed.has(ch) };
   people.set(ch, e);
   // not drawn until the avatar is there (a stand-in is: a driver in the code body meanwhile; and so is somebody whose

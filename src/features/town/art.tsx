@@ -1,11 +1,12 @@
 // Small game pictures drawn as DOM over the stage: the xu coin, the friendship hearts, a resident's portrait and
 // the "somebody is speaking" bars. Their colours are game art (engine/palette HUD_ART), passed inline.
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { townPlace } from '../../data/town';
 import type { CharacterId } from './engine/sim';
 import { HUD_ART } from './engine/palette';
-import { renderPortrait } from './three/chars/portrait';
+import { portraitsVersion, renderPortrait, subscribePortraits } from './three/chars/portrait';
+import { useTownUi } from './townUi';
 import { sheetCell, type PortraitMood } from './portraitSheet';
 import { canDraw3d } from './three/offscreen';
 import { tl } from '../../i18n';
@@ -104,6 +105,10 @@ export function Portrait({
   const useDrawn = !!drawn && broken !== drawn.src;
   // (asked only when the 3D portrait is needed: it makes the shared offscreen renderer)
   const plain = !useDrawn && !canDraw3d();
+  // with the 'anime' look the portrait is the avatar's, once its file is read (the code-built one meanwhile): drawn again
+  // when the people's look changes or avatar portraits arrive
+  const people = useTownUi().people;
+  const avatars = useSyncExternalStore(subscribePortraits, portraitsVersion, portraitsVersion);
   useLayoutEffect(() => {
     if (useDrawn) return;
     const c = ref.current;
@@ -113,8 +118,8 @@ export function Portrait({
     if (c.width !== px) c.width = c.height = px;
     ctx.clearRect(0, 0, px, px);
     // the 3D faces have no sad expression: they stay as they are
-    ctx.drawImage(renderPortrait(placeId, px, FACE_3D[mood]), 0, 0);
-  }, [placeId, size, mood, look, useDrawn]);
+    ctx.drawImage(renderPortrait(placeId, px, FACE_3D[mood], { ask: true }), 0, 0, px, px);
+  }, [placeId, size, mood, look, useDrawn, people, avatars]);
   const name = given ?? (placeId === 'player' ? 'Bạn' : (townPlace(placeId)?.resident ?? ''));
   // in a circle a square picture loses its corners (a ponytail, a bun on one side): the picture moves down just as far
   // as that resident's head needs (measured by the script, most need nothing), the gap above in its own background colour

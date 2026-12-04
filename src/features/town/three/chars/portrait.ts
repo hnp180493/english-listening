@@ -1,11 +1,23 @@
 // Portraits: head and shoulders, 3/4 front, drawn with the shared offscreen renderer (../offscreen.ts) onto a fresh
 // 2D canvas (transparent background). Cached per (id, size, mood, hat, outfit): the conversation panel asks often.
+//
+// With the people look 'anime' (townUi.people) somebody's portrait is drawn from the avatar they wear in the world
+// (./vrmPeople.ts avatarOf: their VRoid, or a Quaternius body for the old and the children), not from the body built in
+// code (owner, 2026-12-05: "hình avatar vẫn hiện hình cũ trong khi setting chọn anime 3d"). Its file is read only when
+// a portrait on screen asks (`ask`), one at a time; meanwhile the code portrait shows, and a listener
+// (`subscribePortraits`) hears when the avatar's are drawn. At most DRESSED_MAX avatars stay parsed for more pictures.
 
+import { Vector3 } from 'three';
 import type { CharacterId } from '../contracts';
-import { canvasOf, charStudio, compileStudio, paint } from '../offscreen';
+import { canDraw3d, canvasOf, charStudio, compileStudio, paint } from '../offscreen';
+import { getTownUi } from '../../townUi';
 import { LEG_GROW } from './anim';
-import { createPerson, TILE_SCALE } from './person';
+import { createPerson, TILE_SCALE, type Character3DPlus } from './person';
 import { playerLookKey } from './looks';
+import { avatarOf } from './vrmPeople';
+
+type Mood = 'neutral' | 'happy';
+const MOODS: readonly Mood[] = ['neutral', 'happy'];
 
 const cache = new Map<string, HTMLCanvasElement>();
 let warmed: Promise<void> | null = null;
@@ -28,24 +40,48 @@ export function warmPortraitShaders(): Promise<void> {
 }
 const CACHE_MAX = 64;
 
-/**
- * Render a portrait to a new canvas of `size` × `size` px (device pixels: pass size × devicePixelRatio for crisp UI).
- * The canvas is the cached one: draw it, do not draw on it. Without WebGL it is a clear canvas.
- */
-export function renderPortrait(
-  id: CharacterId,
-  size: number,
-  mood: 'neutral' | 'happy' = 'neutral',
-  opts: { hat?: string | null; outfit?: string | null } = {},
-): HTMLCanvasElement {
-  const key = `${id}|${size}|${mood}|${opts.hat ?? ''}|${opts.outfit ?? ''}|${id === 'player' ? playerLookKey() : ''}`;
+function remember(key: string, c: HTMLCanvasElement): void {
+  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
+  cache.set(key, c);
+}
+
+function cached(key: string): HTMLCanvasElement | undefined {
   const hit = cache.get(key);
   if (hit) {
     // most recently used last
     cache.delete(key);
     cache.set(key, hit);
-    return hit;
   }
+  return hit;
+}
+
+export interface PortraitOptions {
+  hat?: string | null;
+  outfit?: string | null;
+  /**
+   * A portrait on screen: with the 'anime' look, read this person's avatar if it is not here yet (the code portrait
+   * meanwhile; `subscribePortraits` tells when to ask again). Drawing ahead (portraitWarm.ts) does not ask.
+   */
+  ask?: boolean;
+}
+
+/**
+ * Render a portrait to a new canvas of `size` × `size` px (device pixels: pass size × devicePixelRatio for crisp UI).
+ * The canvas is the cached one: draw it, do not draw on it. Without WebGL it is a clear canvas.
+ */
+export function renderPortrait(id: CharacterId, size: number, mood: Mood = 'neutral', opts: PortraitOptions = {}): HTMLCanvasElement {
+  if (getTownUi().people === 'anime') {
+    const a = avatarPortrait(id, size, mood, opts);
+    if (a) return a;
+  }
+  return codePortrait(id, size, mood, opts);
+}
+
+/** The portrait of the body built in code (the classic look, and while an avatar loads or when it cannot). */
+function codePortrait(id: CharacterId, size: number, mood: Mood, opts: PortraitOptions): HTMLCanvasElement {
+  const key = `${id}|${size}|${mood}|${opts.hat ?? ''}|${opts.outfit ?? ''}|${id === 'player' ? playerLookKey() : ''}`;
+  const hit = cached(key);
+  if (hit) return hit;
   const out = canvasOf(size, size);
   const st = charStudio();
   const person = createPerson(id, undefined, { mood, detail: 1 });
@@ -70,13 +106,217 @@ export function renderPortrait(
   person.dispose();
   // a failed draw (no WebGL) is not kept: the caller shows its stand-in, and a later try may work
   if (!drawn) return out;
-  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
-  cache.set(key, out);
+  remember(key, out);
   return out;
+}
+
+// ───────────── the avatar's portrait ─────────────
+
+/** How many avatars stay parsed and dressed for more pictures (a VRM is 2 MB of file; each its own textures). */
+const DRESSED_MAX = 2;
+/** Dressed avatars by person (the least recently used first). */
+const dressed = new Map<string, Character3DPlus>();
+/** People whose avatar is being read: the sizes asked for meanwhile (drawn in both moods once it is there). */
+const loading = new Map<string, Set<number>>();
+/** People whose avatar did not load (the code portrait for this visit). */
+const failed = new Set<string>();
+const queue: (() => Promise<void>)[] = [];
+let busy = false;
+/** Bumped when the town is left: an avatar arriving after that is dropped. */
+let epoch = 0;
+let version = 0;
+const listeners = new Set<() => void>();
+
+/** Called when avatar portraits were drawn (ask for the portrait again: the avatar's is cached now). */
+export function subscribePortraits(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => void listeners.delete(fn);
+}
+/** Changes whenever avatar portraits were drawn (for useSyncExternalStore). */
+export function portraitsVersion(): number {
+  return version;
+}
+
+/** The person as their avatar sees it: who, and what they have on. */
+function personKey(id: CharacterId, opts: PortraitOptions): string {
+  return `${id}|${opts.hat ?? ''}|${opts.outfit ?? ''}|${id === 'player' ? playerLookKey() : ''}`;
+}
+
+function avatarPortrait(id: CharacterId, size: number, mood: Mood, opts: PortraitOptions): HTMLCanvasElement | null {
+  const who = personKey(id, opts);
+  const key = `a|${who}|${size}|${mood}`;
+  const hit = cached(key);
+  if (hit) return hit;
+  const person = dressed.get(who);
+  if (person) {
+    dressed.delete(who);
+    dressed.set(who, person);
+    const out = canvasOf(size, size);
+    if (drawAvatar(person, out, mood)) {
+      remember(key, out);
+      return out;
+    }
+    return null;
+  }
+  if (opts.ask && !failed.has(who) && canDraw3d()) want(id, who, size, opts);
+  // the avatar's picture at another size or mood, while this one is drawn: never back to the code-built face once the
+  // avatar's was seen
+  return otherAvatarPicture(who, size, mood);
+}
+
+function otherAvatarPicture(who: string, size: number, mood: Mood): HTMLCanvasElement | null {
+  const prefix = `a|${who}|`;
+  let best: HTMLCanvasElement | null = null;
+  for (const [k, c] of cache) {
+    if (!k.startsWith(prefix)) continue;
+    if (!best || k.endsWith('|' + mood)) best = c;
+  }
+  if (!best) return null;
+  if (best.width === size) return best;
+  const out = canvasOf(size, size);
+  const ctx = out.getContext('2d');
+  if (!ctx) return null;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(best, 0, 0, size, size);
+  return out;
+}
+
+function want(id: CharacterId, who: string, size: number, opts: PortraitOptions): void {
+  const sizes = loading.get(who);
+  if (sizes) {
+    sizes.add(size);
+    return;
+  }
+  loading.set(who, new Set([size]));
+  const ep = epoch;
+  queue.push(async () => {
+    if (ep !== epoch) return;
+    let person: Character3DPlus | null = null;
+    try {
+      person = await dress(id, opts, () => ep !== epoch);
+    } catch (err) {
+      console.warn('[town] avatar portrait not drawn, the usual one stays:', id, err);
+    }
+    if (ep !== epoch) {
+      person?.dispose();
+      return;
+    }
+    const asked = loading.get(who) ?? new Set<number>();
+    loading.delete(who);
+    if (!person) {
+      failed.add(who);
+      return;
+    }
+    while (dressed.size >= DRESSED_MAX) {
+      const [oldest, gone] = dressed.entries().next().value as [string, Character3DPlus];
+      dressed.delete(oldest);
+      gone.dispose();
+    }
+    dressed.set(who, person);
+    // every size asked for, both moods: a smile after a right answer never falls back to the code-built face
+    for (const s of asked)
+      for (const m of MOODS) {
+        const out = canvasOf(s, s);
+        if (drawAvatar(person, out, m)) remember(`a|${who}|${s}|${m}`, out);
+      }
+    version++;
+    for (const fn of [...listeners]) fn();
+  });
+  void pump();
+}
+
+async function pump(): Promise<void> {
+  if (busy) return;
+  busy = true;
+  try {
+    for (let job = queue.shift(); job; job = queue.shift()) await job();
+  } finally {
+    busy = false;
+  }
+}
+
+/** A person dressed in their avatar, standing for a portrait (null when they are no longer wanted). */
+async function dress(id: CharacterId, opts: PortraitOptions, gone: () => boolean): Promise<Character3DPlus | null> {
+  const person = createPerson(id, undefined, { mood: 'neutral' });
+  if (opts.hat) person.setHat(opts.hat);
+  if (opts.outfit) person.setOutfit(opts.outfit);
+  person.setHeading(Math.PI / 2 + 0.3, true);
+  // looking ahead, no glances aside
+  person.animator.setLook(0, 0);
+  person.update(0.016, 0);
+  const { who, quat } = avatarOf(id, person.look);
+  const worn = quat
+    ? await (await import('./quatBody')).wearQuat(person, quat, 1, gone)
+    : await (await import('./vrmBody')).wearVrm(person, who.url, who, gone);
+  if (!worn || gone()) {
+    person.dispose();
+    return null;
+  }
+  // (a Quaternius body's head is a smaller share of it, and an old one's is bowed: framed with more room above)
+  person.root.userData.quatPortrait = !!quat;
+  // its shaders compiled in the background before the first picture (out of every picture meanwhile)
+  const st = charStudio();
+  person.update(0.05, 0);
+  person.root.userData.warmOnly = true;
+  st.scene.add(person.root);
+  await compileStudio(st);
+  st.scene.remove(person.root);
+  person.root.userData.warmOnly = false;
+  if (gone()) {
+    person.dispose();
+    return null;
+  }
+  return person;
+}
+
+const _top = new Vector3();
+const TAN_HALF = Math.tan((25 * Math.PI) / 360);
+
+/** Draw a dressed avatar head and shoulders into `out` with this expression. */
+function drawAvatar(person: Character3DPlus, out: HTMLCanvasElement, mood: Mood): boolean {
+  const anim = person.animator;
+  anim.mood = mood;
+  anim.setLook(0, 0);
+  // the expression eased in, and never caught in a blink: the eyes as the mood wants them for the last few steps
+  const eyes = mood === 'happy' ? 'happy' : 'open';
+  for (let i = 0, steady = 0; i < 80 && steady < 6; i++) {
+    person.update(0.05, 0);
+    steady = anim.face.eyes === eyes ? steady + 1 : 0;
+  }
+  // (the studio has no night)
+  person.setNight(0);
+  const st = charStudio();
+  st.scene.add(person.root);
+  person.root.updateMatrixWorld(true);
+  const top = person.headTop(_top).y;
+  // the avatar's head is a smaller share of its height than the code body's; a child's a larger one
+  const kid = (person.look.scale ?? 1) < 0.9;
+  const view = top * (kid ? 0.5 : 0.36);
+  // (a little room over the hair: an old body's bowed head reaches a little past its measured top)
+  const midY = top - view * (person.root.userData.quatPortrait ? 0.26 : 0.36);
+  const dist = view / 2 / TAN_HALF;
+  const cam = st.camera;
+  cam.aspect = 1;
+  cam.fov = 25;
+  cam.position.set(0.02 * dist, midY + dist * 0.06, dist);
+  cam.lookAt(0, midY, 0);
+  cam.near = Math.max(0.01, dist * 0.2);
+  cam.far = dist * 4 + 5;
+  cam.updateProjectionMatrix();
+  const drawn = paint(st, out);
+  cam.fov = 24;
+  st.scene.remove(person.root);
+  return drawn;
 }
 
 /** Forget the cached portraits (leaving the town). */
 export function disposePortraits(): void {
   cache.clear();
   warmed = null;
+  epoch++;
+  queue.length = 0;
+  loading.clear();
+  failed.clear();
+  for (const p of dressed.values()) p.dispose();
+  dressed.clear();
 }
