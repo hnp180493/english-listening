@@ -1,71 +1,71 @@
 {
-  "at": "2026-12-04T10:44:06.270Z",
-  "why": "5 đoạn / 5 câu — câu 2 quá nhanh (2076 ms < 2340 ms, nhanh hơn clip đã ship)",
-  "voice": "Schedar",
+  "at": "2026-12-04T11:05:47.795Z",
+  "why": "5 đoạn / 5 câu — câu 2 1212 ms / 39 ký tự (ngoài 35–150 ms/ký tự)",
+  "voice": "Rasalgethi",
   "parts": [
     {
-      "key": "clgpbjsl277s",
-      "text": "Six, Mei. I'm nodda fishing boat.",
+      "key": "eei5c3s37qna",
+      "text": "Oh. Hello. Sorry, I sound different without the microphone.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "28dgnct6j5z7l",
-      "text": "Mrs Lam is Mei's neighbour. Lass weeker bank ranger.",
+      "key": "ltjpj8x8klnj",
+      "text": "Everybody says so. Smaller, apparently.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "3v2nkew704jzw",
-      "text": "Well, her bank. A very polite young man. Her savings weren't safe, he said.",
+      "key": "26u9akqohuzi3",
+      "text": "Frum the town. So, um, how's Tom? Is he alright?",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "2gf7atn4thm3b",
-      "text": "Move it all to a new account today. Quickly, before it's too late.",
+      "key": "1am2l78799ty6",
+      "text": "Is he sleeping? He never sleeps before a fair.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "3r2qmd8l5w682",
-      "text": "In all the years I've taught that class, nobody's done that.",
+      "key": "vn44fwxks4kb",
+      "text": "Sorry. That's rude. Tom first, always. Ole habit.",
       "mode": "connected",
       "source": "city-scenes"
     }
   ],
-  "listen": "bundle-halt.wav",
-  "next": "Nghe tung halt-N.wav (cat that)",
   "cuts": [
     {
       "file": "halt-1.wav",
-      "ms": 2611,
-      "text": "Six, Mei. I'm nodda fishing boat.",
-      "key": "clgpbjsl277s"
+      "ms": 5164,
+      "text": "Oh. Hello. Sorry, I sound different without the microphone.",
+      "key": "eei5c3s37qna"
     },
     {
       "file": "halt-2.wav",
-      "ms": 2076,
-      "text": "Mrs Lam is Mei's neighbour. Lass weeker bank ranger.",
-      "key": "28dgnct6j5z7l"
+      "ms": 1212,
+      "text": "Everybody says so. Smaller, apparently.",
+      "key": "ltjpj8x8klnj"
     },
     {
       "file": "halt-3.wav",
-      "ms": 4936,
-      "text": "Well, her bank. A very polite young man. Her savings weren't safe, he said.",
-      "key": "3v2nkew704jzw"
+      "ms": 2795,
+      "text": "Frum the town. So, um, how's Tom? Is he alright?",
+      "key": "26u9akqohuzi3"
     },
     {
       "file": "halt-4.wav",
-      "ms": 5858,
-      "text": "Move it all to a new account today. Quickly, before it's too late.",
-      "key": "2gf7atn4thm3b"
+      "ms": 2819,
+      "text": "Is he sleeping? He never sleeps before a fair.",
+      "key": "1am2l78799ty6"
     },
     {
       "file": "halt-5.wav",
-      "ms": 3566,
-      "text": "In all the years I've taught that class, nobody's done that.",
-      "key": "3r2qmd8l5w682"
+      "ms": 3707,
+      "text": "Sorry. That's rude. Tom first, always. Ole habit.",
+      "key": "vn44fwxks4kb"
     }
-  ]
+  ],
+  "listen": "bundle-halt.wav",
+  "next": "Nghe từng halt-N.wav (cắt thật), không chỉ bundle-halt.wav; nếu OK cắt/sửa, bảo agent chạy tiếp (--no-halt-on-pack-fail hoặc chỉnh --bundle)."
 }
