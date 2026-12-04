@@ -1,35 +1,35 @@
 {
-  "at": "2026-12-04T11:15:14.182Z",
-  "why": "5 đoạn / 5 câu — câu 3 quá nhanh (2143 ms < 2250 ms, nhanh hơn clip đã ship)",
-  "voice": "Rasalgethi",
+  "at": "2026-12-04T12:12:05.308Z",
+  "why": "5 đoạn / 5 câu — câu 5 quá nhanh (1961 ms < 1980 ms, nhanh hơn clip đã ship)",
+  "voice": "Sadachbia",
   "parts": [
     {
-      "key": "2s9jreb8zv5dz",
-      "text": "If he gets stuck, I'm right nex to him with a microphone.",
+      "key": "3gr6isthxmcak",
+      "text": "I was twelve. I was meant to be holding yer other hand.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "2uaju6r433km7",
-      "text": "No. The fair needed a presenter. That's all he needs to hear.",
+      "key": "3ujdwnuqeezaw",
+      "text": "And ever since, it was buses. Not taxis. Buses. It still hurts.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "1fb62hd718n0b",
-      "text": "And yuh won't tellim either, will you? Promise me.",
+      "key": "hlbxza185xy8",
+      "text": "And I'd park right nex to you an talk all day.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "130c0kbsx9lhe",
-      "text": "The box stays under the desk. And yuh stay quiet.",
+      "key": "iiokyz839fg9",
+      "text": "Hey, over here! Quick, before anyone sees this.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "2yr5fe1gnoyty",
-      "text": "Good evening, Westbay. This is Marcus, an tonight I'm in a very good mood.",
+      "key": "3fxxxbf3v1r75",
+      "text": "A guy in a grey suit leftid on my back seat.",
       "mode": "connected",
       "source": "city-scenes"
     }
@@ -37,33 +37,33 @@
   "cuts": [
     {
       "file": "halt-1.wav",
-      "ms": 2611,
-      "text": "If he gets stuck, I'm right nex to him with a microphone.",
-      "key": "2s9jreb8zv5dz"
+      "ms": 2813,
+      "text": "I was twelve. I was meant to be holding yer other hand.",
+      "key": "3gr6isthxmcak"
     },
     {
       "file": "halt-2.wav",
-      "ms": 3406,
-      "text": "No. The fair needed a presenter. That's all he needs to hear.",
-      "key": "2uaju6r433km7"
+      "ms": 5275,
+      "text": "And ever since, it was buses. Not taxis. Buses. It still hurts.",
+      "key": "3ujdwnuqeezaw"
     },
     {
       "file": "halt-3.wav",
-      "ms": 2143,
-      "text": "And yuh won't tellim either, will you? Promise me.",
-      "key": "1fb62hd718n0b"
+      "ms": 2400,
+      "text": "And I'd park right nex to you an talk all day.",
+      "key": "hlbxza185xy8"
     },
     {
       "file": "halt-4.wav",
-      "ms": 3097,
-      "text": "The box stays under the desk. And yuh stay quiet.",
-      "key": "130c0kbsx9lhe"
+      "ms": 2720,
+      "text": "Hey, over here! Quick, before anyone sees this.",
+      "key": "iiokyz839fg9"
     },
     {
       "file": "halt-5.wav",
-      "ms": 5284,
-      "text": "Good evening, Westbay. This is Marcus, an tonight I'm in a very good mood.",
-      "key": "2yr5fe1gnoyty"
+      "ms": 1961,
+      "text": "A guy in a grey suit leftid on my back seat.",
+      "key": "3fxxxbf3v1r75"
     }
   ],
   "listen": "bundle-halt.wav",
