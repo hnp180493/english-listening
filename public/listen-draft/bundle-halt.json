@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-04T10:36:04.711Z",
-  "why": "5 đoạn / 5 câu — câu 2 6620 ms / 52 ký tự (ngoài 35–120 ms/ký tự)",
+  "at": "2026-12-04T10:44:06.270Z",
+  "why": "5 đoạn / 5 câu — câu 2 quá nhanh (2076 ms < 2340 ms, nhanh hơn clip đã ship)",
   "voice": "Schedar",
   "parts": [
     {
