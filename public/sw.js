@@ -21,10 +21,11 @@
  * - install precaches BUILD.assets, so every page works offline after the first
  *   visit, even pages never opened online; a file an earlier
  *   deploy already stored is copied from that cache instead of being downloaded again;
- * - BUILD.lazy (three.js, about 580 kB, only the town page needs it) is NOT downloaded at install: it is
+ * - BUILD.lazy (what only the town / Westbay, the admin sandbox or English mode load: three.js, the avatars, the
+ *   town's panels…, several MB; vite.config.ts splitPrecache) is NOT downloaded at install: each file is
  *   cached on first use by the /assets/ cache-first rule, and copied into the new deploy's cache when an
- *   earlier one has it (unchanged between deploys). So the 3D town needs one online visit before it works
- *   offline, and a learner who never opens it never downloads it;
+ *   earlier one has it (unchanged between deploys). So the town needs one online visit (and each of its panels
+ *   one opening) before it works offline, and a learner who never opens it never downloads it;
  * - the cache name includes the build id, so each deploy gets a fresh cache; activate keeps the deploy just before
  *   (DEPLOYS_KEPT) and drops older ones. A tab still running the previous deploy's code (open across a deploy)
  *   asks for that deploy's lazy chunks, which the server no longer has: /assets/ files are served from ANY kept

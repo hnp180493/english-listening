@@ -1,39 +1,85 @@
 /// <reference types="vitest/config" />
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin, type UserConfig } from 'vite'
+import { defineConfig, type Plugin, type Rollup, type UserConfig } from 'vite'
+
+type OutputBundle = Rollup.OutputBundle
+
+/**
+ * Pages whose files are cached on first use, not at install: the town and Westbay (three.js, the avatars, the stories'
+ * panels, the jobs' panels…: several MB only a learner who opens the town needs) and the hidden admin sandbox (its
+ * preview sheets load the town's 3D). Matched on the chunk's facade module (a page's lazy import in App.tsx).
+ */
+const LAZY_PAGE = /[/\\]src[/\\]features[/\\](town[/\\]TownRoute\.tsx|admin[/\\]AdminPage\.tsx|admin[/\\]seed\.ts)$/
+
+/**
+ * Splits the build's /assets/ files into `assets` (precached at install) and `lazy` (cached on first use), from the
+ * chunk graph itself: precached is everything the entry reaches by static or dynamic import without entering a
+ * LAZY_PAGE chunk or an English dictionary (`en-*`, loaded only in English mode), with the CSS and assets those
+ * chunks import. So the other pages work offline after install, with whatever town data they import themselves
+ * (Ôn tập's session plan reads Westbay's jobs and the stories, Chép chính tả the town's store: static imports, so
+ * they must be there). A non-chunk asset no chunk claims (a font of index.css) is precached. Only files `exists`
+ * accepts are listed (Vite drops the empty JS of a CSS-only chunk after generateBundle).
+ */
+function splitPrecache(bundle: OutputBundle, exists: (file: string) => boolean): { assets: string[]; lazy: string[] } {
+  const all = Object.keys(bundle)
+    .filter((f) => f.startsWith('assets/') && !f.endsWith('.map') && exists(f))
+    .sort()
+  const chunk = (f: string) => {
+    const out = bundle[f]
+    return out?.type === 'chunk' ? out : undefined
+  }
+  const boundary = (f: string) => {
+    const c = chunk(f)
+    return !!c && (c.name.startsWith('en-') || LAZY_PAGE.test(c.facadeModuleId ?? ''))
+  }
+  const kept = new Set<string>()
+  const walk = (f: string) => {
+    const c = chunk(f)
+    if (!c || kept.has(f)) return
+    kept.add(f)
+    for (const i of c.imports) walk(i)
+    for (const d of c.dynamicImports) if (!boundary(d)) walk(d)
+  }
+  for (const f of Object.keys(bundle)) if (chunk(f)?.isEntry) walk(f)
+  // CSS and assets: precached when a kept chunk imports them, lazy when only lazy chunks do
+  const needed = new Set<string>()
+  const claimed = new Set<string>()
+  for (const f of Object.keys(bundle)) {
+    const meta = chunk(f)?.viteMetadata
+    if (!meta) continue
+    for (const a of [...meta.importedCss, ...meta.importedAssets]) {
+      claimed.add(a)
+      if (kept.has(f)) needed.add(a)
+    }
+  }
+  const precached = (f: string) => (chunk(f) ? kept.has(f) : needed.has(f) || !claimed.has(f))
+  return { assets: all.filter(precached), lazy: all.filter((f) => !precached(f)) }
+}
 
 /**
  * Stamps public/sw.js (copied to the build output) with every emitted /assets/ file and a build id.
  * The app is code-split, so index.html only names the entry chunk; the service worker needs the full
- * list to precache the lazy page chunks for offline use. The three.js chunk (only the town page needs
- * it, about 580 kB) is listed apart as `lazy`: cached on first use, not downloaded at install for
- * every visitor; so are the English dictionaries (`en-*`: only English mode loads them). See the header of public/sw.js.
+ * list to precache the lazy page chunks for offline use. What only the town / Westbay, the admin sandbox or English
+ * mode load is listed apart as `lazy` (splitPrecache): cached on first use, not downloaded at install for every
+ * visitor. See the header of public/sw.js.
  */
 function swBuildManifest(): Plugin {
   let outDir = 'dist'
-  let assets: string[] = []
-  let lazy: string[] = []
   return {
     name: 'nna-sw-build-manifest',
     apply: 'build',
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir)
     },
-    generateBundle(_options, bundle) {
-      const all = Object.keys(bundle)
-        .filter((f) => f.startsWith('assets/') && !f.endsWith('.map'))
-        .sort()
-      lazy = all.filter((f) => {
-        const out = bundle[f]
-        return out.type === 'chunk' && (out.name === 'three' || out.name.startsWith('en-'))
-      })
-      assets = all.filter((f) => !lazy.includes(f))
-    },
-    async writeBundle() {
+    async writeBundle(_options, bundle) {
+      // the final bundle: Vite drops the empty JS of a CSS-only chunk (cafe, friends, shift…) after generateBundle,
+      // so the list is made here, and only of files really written
+      const { assets, lazy } = splitPrecache(bundle, (f) => existsSync(resolve(outDir, f)))
       const file = resolve(outDir, 'sw.js')
       const src = await readFile(file, 'utf8')
       const re = /\/\/ @build-manifest-start[^\n]*\n[\s\S]*?\/\/ @build-manifest-end/
