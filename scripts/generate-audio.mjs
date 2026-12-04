@@ -26,6 +26,13 @@
  *                       they say so. `--no-halt-on-pack-fail` then allows per-pack fallback / more packs.
  *                       Free tier (~10 RPD/key): `--bundle 5 --limit 10 --concurrency 1` (Westbay over-splits at 20).
  *   --no-halt-on-pack-fail  with --bundle: do not stop on a bad pack; fallback one-by-one if fallback on
+ *   --raw               with --bundle: only SPEAK. Each pack's whole reply is saved to <work>/packs/<stamp>-<voice>.wav +
+ *                       .json, nothing is cut, no clip or manifest is written, nothing falls back one by one; lines
+ *                       of a pack still waiting there are never asked for again (owner 2026-12-04: one session
+ *                       generates, another cuts). Then:
+ *   --cut-packs         no key, no request: cut every pack waiting in <work>/packs (audio-lib planBundleSplit + the
+ *                       pace checks), write the clips and the manifest, move the pack to packs/done/, or, when it
+ *                       cannot be cut surely, to packs/left/ (its lines are missing again for the next --raw run).
  *   --concurrency 2 · --batch-size 50 · --poll 30 (seconds) · --kbps 40 · --no-trim · --no-fallback ·
  *   --no-keep-wav · --skip-browser-only · --prune · --model <id> · --out <dir> · --work <dir> · --inventory <file.json>
  *
@@ -42,7 +49,7 @@
  *   4 batch jobs still pending or unreadable (run again later; nothing is paid twice) ·
  *   5 bundle pack failed cut/check — owner reviews <work>/bundle-halt.* before gen continues · 130 interrupted.
  */
-import { appendFile, mkdir, readdir, readFile, unlink } from 'node:fs/promises'
+import { appendFile, mkdir, readdir, readFile, rename, unlink } from 'node:fs/promises'
 import { isAbsolute, join, resolve } from 'node:path'
 import {
   DEFAULT_KBPS,
@@ -148,6 +155,10 @@ export function parseArgs(argv) {
     bundle: 0,
     /** With --bundle: stop on first bad pack (owner review). Set false via --no-halt-on-pack-fail. */
     haltOnPackFail: null,
+    /** With --bundle: only speak, save each whole reply to <work>/packs for --cut-packs. */
+    raw: false,
+    /** Cut the packs waiting in <work>/packs (no key, no request). */
+    cutPacks: false,
   }
   const val = (i, a) => {
     const v = argv[i]
@@ -178,6 +189,8 @@ export function parseArgs(argv) {
       case '--no-keep-wav': o.keepWav = false; break
       case '--no-fallback': o.fallback = false; break
       case '--no-halt-on-pack-fail': o.haltOnPackFail = false; break
+      case '--raw': o.raw = true; break
+      case '--cut-packs': o.cutPacks = true; break
       case '--include-browser-only': o.includeBrowserOnly = true; break
       case '--skip-browser-only': o.includeBrowserOnly = false; break
       case '--prune': o.prune = true; break
@@ -197,6 +210,13 @@ export function parseArgs(argv) {
   }
   if (o.bundle >= 2 && o.mode === 'batch') {
     o.mode = 'sequential' // one pack = one generateContent; Batch API still pays per item
+  }
+  if (o.raw && !(o.bundle >= 2)) throw new Error('--raw chỉ đi với --bundle N (N ≥ 2)')
+  if (o.raw && o.cutPacks) throw new Error('--raw (chỉ tạo) và --cut-packs (chỉ cắt) là hai lần chạy riêng')
+  // a raw run cuts nothing, so it has nothing to halt on or fall back from
+  if (o.raw) {
+    o.haltOnPackFail = false
+    o.fallback = false
   }
   // Default ON with --bundle: first lệch cut stops the run for owner review (2026-12-03).
   if (o.haltOnPackFail === null) o.haltOnPackFail = o.bundle >= 2
@@ -426,6 +446,19 @@ export async function run(argv, env = process.env) {
     missing = filterMissingByWho(missing, opts.who, CITY_VOICES, app.key.normalizeAccent)
     await log(`--who ${opts.who.join(',')}: ${missing.length} clip còn thiếu của họ`)
   }
+  // lines in a pack still waiting to be cut (<work>/packs, from a --raw run) are not asked for again
+  const packsDir = join(opts.work, 'packs')
+  if (opts.raw) {
+    const waitingKeys = new Set()
+    for (const f of (await readdir(packsDir).catch(() => [])).filter((x) => x.endsWith('.json'))) {
+      const meta = await readJson(join(packsDir, f), null)
+      for (const k of meta?.keys ?? []) waitingKeys.add(k)
+    }
+    if (waitingKeys.size) {
+      missing = missing.filter((c) => !waitingKeys.has(c.key))
+      await log(`${waitingKeys.size} câu đang nằm trong gói chờ cắt (${packsDir}): không tạo lại.`)
+    }
+  }
   missing.sort((a, b) => PART_ORDER.indexOf(a.part) - PART_ORDER.indexOf(b.part))
   // With --bundle, --limit caps TTS requests (packs) later; without it, --limit still caps clips.
   if (Number.isFinite(opts.limit) && !(opts.bundle >= 2)) missing = missing.slice(0, opts.limit)
@@ -527,6 +560,75 @@ export async function run(argv, env = process.env) {
     for (const line of optionalReport(opts.who?.length ? missing : absent, optional, opts.source, opts.rpm)) await log(line)
     return 0
   }
+
+  // ── --cut-packs: cut the whole replies a --raw run saved (no key, no request)
+  if (opts.cutPacks) {
+    const names = (await readdir(packsDir).catch(() => [])).filter((f) => f.endsWith('.json')).sort()
+    if (!names.length) {
+      await log(`Không có gói nào chờ cắt trong ${packsDir}.`)
+      return 0
+    }
+    const moveTo = async (sub, base) => {
+      await mkdir(join(packsDir, sub), { recursive: true })
+      for (const ext of ['.wav', '.json']) await rename(join(packsDir, base + ext), join(packsDir, sub, base + ext)).catch(() => undefined)
+    }
+    let packsKept = 0
+    let packsLeft = 0
+    let linesMade = 0
+    for (const name of names) {
+      const base = name.slice(0, -'.json'.length)
+      const meta = await readJson(join(packsDir, name), null)
+      const lines = (meta?.keys ?? []).map((k) => all.get(k))
+      let why = null
+      let samples = null
+      let sampleRate = 0
+      if (!lines.length || lines.some((c) => !c)) why = 'gói không khớp inventory hiện tại (câu đã đổi chữ?)'
+      else {
+        const wav = parseWav(new Uint8Array(await readFile(join(packsDir, `${base}.wav`)).catch(() => new Uint8Array())))
+        if (!wav || wav.bitsPerSample !== 16) why = 'không đọc được WAV của gói'
+        else {
+          samples = toMono(pcm16(wav.data), wav.channels)
+          sampleRate = wav.sampleRate
+        }
+      }
+      let parts = []
+      if (!why) {
+        parts = splitBundleSpeech(samples, sampleRate, lines.map((c) => c.text), { padMs: BUNDLE_PAD_MS })
+        why =
+          parts.why ??
+          (parts.length !== lines.length ? `cắt ra ${parts.length} đoạn, cần ${lines.length}` : null) ??
+          (bundleLineProblems(lines, parts, sampleRate).filter(Boolean).join('; ') || null)
+      }
+      if (why) {
+        packsLeft++
+        await writeJsonAtomic(join(packsDir, name), { ...meta, why, cutAt: new Date().toISOString() })
+        await moveTo('left', base)
+        await log(`[cắt] ${base}: để lại ${lines.length} câu — ${why}`)
+        continue
+      }
+      let problem = null
+      for (let i = 0; i < lines.length && !problem; i++) {
+        if (clips[lines[i].key]) continue
+        const wavBytes = app.wav.pcmToWav(int16ToBytes(parts[i]), { sampleRate, channels: 1, bitsPerSample: 16 })
+        problem = await accept(lines[i], { bytes: wavBytes })
+        if (problem) problem = `câu ${i + 1}: ${problem}`
+        else linesMade++
+      }
+      if (problem) {
+        packsLeft++
+        await moveTo('left', base)
+        await log(`[cắt] ${base}: dừng giữa gói — ${problem}`)
+        continue
+      }
+      packsKept++
+      await moveTo('done', base)
+      await log(`[cắt] ${base}: ghi ${lines.length} câu (chênh ${parts.plan?.margin?.toFixed(2) ?? '–'})`)
+    }
+    await writeManifest()
+    await log(`Cắt xong: ${packsKept} gói giữ, ${packsLeft} gói để lại (packs/left, lần --raw sau tạo lại); ghi ${linesMade} clip.`)
+    return 0
+  }
+
   if (reusable.length) {
     let n = 0
     for (const c of reusable) {
@@ -759,7 +861,7 @@ export async function run(argv, env = process.env) {
     while (queue.length) {
       const { pack, half } = queue.shift()
       done++
-      if (pack.length === 1) {
+      if (pack.length === 1 && !opts.raw) {
         await sequential(pack)
         continue
       }
@@ -783,6 +885,24 @@ export async function run(argv, env = process.env) {
       if (decoded.error) {
         const left = await onPackFail(pack, done, total, `decode lỗi: ${decoded.error}`, null, null)
         if (left) bad.push(left)
+        continue
+      }
+      if (opts.raw) {
+        // only speak: the whole reply waits in <work>/packs for --cut-packs (the .json last, so a pack is never seen
+        // half written)
+        await mkdir(packsDir, { recursive: true })
+        const base = `${new Date().toISOString().replace(/[:.]/g, '-')}-${pack[0].voice || voiceName}-${done}`
+        await writeFileAtomic(
+          join(packsDir, `${base}.wav`),
+          app.wav.pcmToWav(int16ToBytes(decoded.samples), { sampleRate: decoded.sampleRate, channels: 1, bitsPerSample: 16 }),
+        )
+        await writeJsonAtomic(join(packsDir, `${base}.json`), {
+          at: new Date().toISOString(),
+          voice: pack[0].voice || voiceName,
+          keys: pack.map((c) => c.key),
+          texts: pack.map((c) => c.text),
+        })
+        await log(`[${done}/${total}] lưu gói ${pack.length} câu → packs/${base} (chờ cắt)`)
         continue
       }
       // Gemini leaves 0.5–2 s between sentences and a pause inside a sentence can be as long: the boundaries are

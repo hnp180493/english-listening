@@ -851,6 +851,54 @@ test('--bundle: a split it cannot be sure of is retried as two halves, then left
   assert.ok(man.clips[clips[2].key] && man.clips[clips[3].key], 'the clean half is kept')
 })
 
+test('--bundle --raw only speaks (packs wait in <work>/packs); --cut-packs cuts them with no key', async () => {
+  const texts = [
+    'Raw pack line one about the harbour and the boats',
+    'Raw pack line two about the market on Saturday',
+    'Raw pack line three NOSPLIT so this pack cannot be cut',
+    'Raw pack line four waits in the same unsure pack',
+  ]
+  const clips = texts.map((text, i) => ({
+    key: audioKey('connected', text),
+    text,
+    mode: 'connected',
+    source: 'dictation',
+    ref: `rw${i}`,
+    part: 'main',
+    sources: ['dictation'],
+    refs: [],
+    browserOnly: false,
+  }))
+  const path = join(dir, 'raw-inv.json')
+  await writeFile(path, JSON.stringify({ voice, styleVersion: 1, clips }))
+  const out = join(dir, 'raw-out')
+  const work = join(dir, 'raw-work')
+  const before = genCalls()
+  await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--raw', '--concurrency', '1']), env())
+  assert.equal(genCalls() - before, 2, 'two packs of two, one request each')
+  assert.equal(Object.keys((await readManifest(out)).clips || {}).length, 0, 'a raw run writes no clip')
+  const waiting = (await readdir(join(work, 'packs'))).filter((f) => f.endsWith('.json'))
+  assert.equal(waiting.length, 2)
+  // a second raw run does not ask again for lines waiting to be cut
+  const again = genCalls()
+  await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--raw', '--concurrency', '1']), env())
+  assert.equal(genCalls() - again, 0)
+  // cutting needs no key and makes no request
+  const cut = genCalls()
+  assert.equal(await run(args(path, out, work, ['--cut-packs']), { ...env(), GEMINI_API_KEY: '' }), 0)
+  assert.equal(genCalls() - cut, 0)
+  const man = await readManifest(out)
+  assert.ok(man.clips[clips[0].key] && man.clips[clips[1].key], 'the clean pack is cut and kept')
+  assert.ok(!man.clips[clips[2].key] && !man.clips[clips[3].key], 'the unsure pack writes nothing')
+  assert.equal((await readdir(join(work, 'packs', 'done'))).filter((f) => f.endsWith('.json')).length, 1)
+  assert.equal((await readdir(join(work, 'packs', 'left'))).filter((f) => f.endsWith('.json')).length, 1)
+  // its lines are missing again for the next raw run
+  const next = genCalls()
+  await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--raw', '--concurrency', '1']), env())
+  assert.equal(genCalls() - next, 1)
+  assert.throws(() => parseArgs(['--raw']), /--bundle/)
+})
+
 test('--bundle: a count it cannot match (fewer quiets than lines) is left for later, nothing written', async () => {
   const texts = ['First line about NOSPLIT bundle halt check now', 'Second line should not be generated solo']
   const clips = texts.map((text, i) => ({
