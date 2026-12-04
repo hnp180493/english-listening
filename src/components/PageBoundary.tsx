@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { hrefFor } from '../core/nav';
 import { isChunkLoadError } from './chunkError';
-import { reloadForChunk, wouldReloadForChunk } from './staleReload';
+import { reloadIfChunkGone, wouldReloadForChunk } from './staleReload';
 import { TriangleAlert } from 'lucide-react';
 import { IconTile } from './Icon';
 
@@ -22,6 +22,8 @@ export interface PageBoundaryProps {
 interface PageBoundaryState {
   error: Error | null;
   resetKey?: string; // the resetKey the current state belongs to
+  /** A failed chunk being checked for a stale deploy (./staleReload): no card until the answer, none if it reloads. */
+  checking?: boolean;
 }
 
 /** Keeps the shell alive if one page throws; offers a way out instead of a blank screen. */
@@ -31,26 +33,38 @@ export default class PageBoundary extends Component<PageBoundaryProps, PageBound
   /** A new route clears a shown error (and is a no-op for a healthy page). */
   static getDerivedStateFromProps(props: PageBoundaryProps, state: PageBoundaryState): Partial<PageBoundaryState> | null {
     if (props.resetKey === state.resetKey) return null;
+    // (`checking` may stay: it counts only while there is an error, and a new error sets it again)
     return { error: null, resetKey: props.resetKey };
   }
 
   static getDerivedStateFromError(error: Error): Partial<PageBoundaryState> {
-    return { error };
+    return { error, checking: isChunkLoadError(error) && wouldReloadForChunk(true) };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     // Surface in devtools for debugging; the UI shows a friendly message.
     console.warn('Trang gặp lỗi:', error, info.componentStack);
-    // a chunk an older deploy named and a newer one removed: the app reloads itself once (./staleReload)
-    if (isChunkLoadError(error) && reloadForChunk(true)) return;
-    this.props.onError?.(error);
+    if (!this.state.checking) {
+      this.props.onError?.(error);
+      return;
+    }
+    // a chunk an older deploy named and a newer one removed: the app reloads itself once (./staleReload), after the
+    // server said the file is gone; a file still there (the network) or a reload that did not happen shows the card
+    void reloadIfChunkGone(error)
+      .catch(() => false)
+      .then((reloaded) => {
+        if (reloaded) return;
+        if (this.state.error === error) this.setState({ checking: false });
+        // the failed page gets a fresh lazy component even when the learner has moved on meanwhile
+        this.props.onError?.(error);
+      });
   }
 
   render() {
     if (!this.state.error) return this.props.children;
     const chunk = isChunkLoadError(this.state.error);
-    // reloading itself for a new build (componentDidCatch): no card for that moment
-    if (chunk && wouldReloadForChunk(true)) return null;
+    // checking for a new build, or reloading itself for it (componentDidCatch): no card for that moment
+    if (this.state.checking) return null;
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     return (
       <div className="card shell-error" role="alert">

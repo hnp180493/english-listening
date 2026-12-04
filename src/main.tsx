@@ -13,14 +13,11 @@ import { i18nMisses } from './i18n';
 import { applyLang } from './i18n/load';
 import App from './App';
 import RootBoundary from './components/RootBoundary';
-import { reloadForChunk } from './components/staleReload';
 
-// A tab of an older deploy asking for a chunk a newer deploy removed (Vite's preload of a lazy page or panel failed):
-// the app reloads itself once, the address kept (components/staleReload.ts; a failure that reaches a page's boundary
-// does the same there)
-window.addEventListener('vite:preloadError', () => {
-  reloadForChunk(true);
-});
+// A tab of an older deploy asking for a chunk a newer deploy removed reloads itself once, but only from a page's
+// boundary (components/PageBoundary.tsx, staleReload.ts), after the server said the file is gone. No `vite:preloadError`
+// listener reloads: Vite fires it for EVERY failed import(), also those whose caller falls back on purpose (the avatars,
+// the dictionaries, the town's panels), and a reload there lost a job run on a flaky network.
 
 /** Runs one boot step; a failure (e.g. unreadable stored data) is logged and the app still renders. */
 function safely(step: string, fn: () => void): void {

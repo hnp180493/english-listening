@@ -447,11 +447,9 @@ let initialized = false;
 
 /**
  * Called once from main.tsx before the first render. Handles the return from Google, then, when signed in, starts
- * bringing this browser's data in step with the account. The first paint waits at most `budgetMs`; the cycle itself
- * may still apply after that (React has not painted yet while we hold the boot flag, and a late apply reloads).
- *
- * Why not shut `canApply` after the budget: a slow pull used to return `remote-newer` every cold load and the purple
- * banner nagged forever even though Supabase was already on. Mid-session flushes still use `canApply: false`.
+ * bringing this browser's data in step with the account. The first paint waits at most `budgetMs`; the cycle may
+ * apply only within it. One that ends later writes nothing here and, only when the account holds something new, shows
+ * the 'remote-newer' banner (never a reload under the learner). Mid-session flushes use `canApply: false` the same way.
  */
 export async function initCloudSync(budgetMs = 1500): Promise<void> {
   if (initialized) return;
@@ -494,12 +492,22 @@ export async function initCloudSync(budgetMs = 1500): Promise<void> {
 
   if (!session) return;
   const e = epoch;
-  // Still before React: always allow apply. Closing a startup window after 1.5 s used to turn a slow first pull into
-  // the "Có dữ liệu mới… Tải lại" banner on every visit.
+  // Apply only while still before React (within the budget): main.tsx reads settings / stats / review again after this
+  // returns, so nothing in memory is stale. A pull that ends later never replaces data under a learner who may be
+  // typing (it used to reload the page then, 2026-12-01 → 2026-12-04): runCloudCycle writes nothing and returns
+  // 'remote-newer', the usual "Có dữ liệu mới… Tải lại" banner. That happens only when the account really holds data
+  // this browser does not (runCloudCycle asks `canApply` only when the merge would change something), so a slow pull
+  // with nothing new still ends quietly as 'synced'.
   let leftBoot = false;
-  const work = run(() => true).then((r) => {
+  let appliedInBoot = false;
+  const work = run(() => {
+    if (leftBoot) return false;
+    appliedInBoot = true; // asked only right before it applies
+    return true;
+  }).then((r) => {
     const changed = settle(r, e);
-    if (changed && leftBoot) reload();
+    // applied before the first render, then a retry stopped at the late gate: other tabs must still hear of it
+    if (appliedInBoot && r.kind === 'remote-newer') announceApplied();
     return changed;
   });
   await Promise.race([

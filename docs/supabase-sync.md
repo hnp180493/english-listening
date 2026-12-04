@@ -173,8 +173,10 @@ Not checked:
   sign-in, token exchange, refresh, or row written yet.
 - The portable flow end to end (`npm run portable` was not run with the values; the paste-code step only seen from
   the web side), `navigator.locks` refresh across two real tabs, iOS Safari.
-- Real latency on a slow network (the first paint still waits at most 1.5 s; since 2026-12-01 a late first
-  pull keeps applying and reloads instead of leaving the remote-newer banner).
+- Real latency on a slow network (the first paint still waits at most 1.5 s). A first pull that ends after that
+  applies nothing and never reloads (2026-12-04: the 2026-12-01 late apply-and-reload could reload under a learner who
+  had started typing); it shows the remote-newer banner, and only when the account really holds something new for
+  this browser (`runCloudCycle` asks `canApply` only then), so a slow pull with nothing new ends quietly.
 
 ## 8. The folder sync is gone (2026-11-22)
 
