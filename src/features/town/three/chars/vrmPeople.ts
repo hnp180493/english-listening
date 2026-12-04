@@ -72,6 +72,33 @@ function pump(): void {
 
 const bodyOf = (ch: Character3D) => ch.root.getObjectByName('pivot');
 
+/** Characters whose `dispose` already tells this module they left (wrapped once, whatever dresses and undresses follow). */
+const watched = new WeakSet<Character3D>();
+
+/**
+ * Wrap `ch.dispose` ONCE per character, so that disposing marks whatever entry is current as gone. (Wrapping it at every
+ * dressing grew a chain of closures by one per dress / undress, each holding its old entry and so its disposed avatar:
+ * wearVrm / wearQuat save the wrapper as their `before.dispose` and put it back when undressed.)
+ */
+function watchDispose(ch: Character3D): void {
+  if (watched.has(ch)) return;
+  watched.add(ch);
+  const dispose = ch.dispose.bind(ch);
+  ch.dispose = () => {
+    const e = people.get(ch);
+    if (e) e.gone = true;
+    people.delete(ch);
+    dispose();
+  };
+}
+
+/** Take the entry's avatar off and forget it (the Worn's closure holds the whole avatar). */
+function takeOff(e: Entry): void {
+  const worn = e.worn;
+  e.worn = null;
+  worn?.undress();
+}
+
 function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
   const plus = ch as Partial<Character3DPlus>;
   if (!plus.animator || !plus.look) return;
@@ -86,12 +113,7 @@ function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
   // first try failed: they were seen in the code body, so it stays until the retry is worn)
   const body = bodyOf(ch);
   if (body) body.visible = standIn.has(ch) || e.shown;
-  const dispose = ch.dispose.bind(ch);
-  ch.dispose = () => {
-    e.gone = true;
-    people.delete(ch);
-    dispose();
-  };
+  watchDispose(ch);
   const job = async (): Promise<void> => {
     if (e.gone) return;
     try {
@@ -103,7 +125,7 @@ function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
         e.worn = await wearVrm(ch as Character3DPlus, who.url, grow === 1 ? who : { ...who, tall: (who.tall ?? 1) * grow }, () => e.gone);
       }
       // (taken off again while its file was coming)
-      if (e.gone) e.worn?.undress();
+      if (e.gone) takeOff(e);
     } catch (err) {
       if (people.get(ch) === e) people.delete(ch);
       failed.set(ch, { n: (failed.get(ch)?.n ?? 0) + 1, at: performance.now() });
@@ -151,7 +173,7 @@ export function dressWhenNear(ch: Character3D, dx: number, dz: number): void {
     const e = people.get(far);
     if (e) {
       e.gone = true;
-      if (e.worn) e.worn.undress();
+      takeOff(e);
       const body = bodyOf(far);
       if (body) body.visible = true;
       people.delete(far);
@@ -168,7 +190,7 @@ export function undressNow(ch: Character3D): void {
   const e = people.get(ch);
   if (e) {
     e.gone = true;
-    if (e.worn) e.worn.undress();
+    takeOff(e);
     people.delete(ch);
   }
   const body = bodyOf(ch);

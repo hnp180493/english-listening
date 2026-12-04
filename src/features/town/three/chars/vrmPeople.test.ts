@@ -9,9 +9,32 @@ import type { Character3D } from '../contracts';
 
 // no file loads here (as offline); counted per person. (A real fetch of a relative URL is not possible in node, and
 // three's FileLoader then keeps the url as "loading" for ever, so the files are not fetched at all.)
-const wears = vi.hoisted(() => [] as string[]);
-vi.mock('./vrmBody', () => ({ wearVrm: (ch: { id: string }) => (wears.push(ch.id), Promise.reject(new Error('offline'))) }));
-vi.mock('./quatBody', () => ({ wearQuat: (ch: { id: string }) => (wears.push(ch.id), Promise.reject(new Error('offline'))) }));
+// The people in `dressable` do get an avatar, worn the way vrmBody.ts / quatBody.ts wear one: `ch.dispose` wrapped
+// while worn, the one found before put back when taken off.
+const { wears, dressable, wear } = vi.hoisted(() => {
+  const wears = [] as string[];
+  const dressable = new Set<string>();
+  const wear = (ch: { id: string; dispose: () => void }) => {
+    wears.push(ch.id);
+    if (!dressable.has(ch.id)) return Promise.reject(new Error('offline'));
+    const before = ch.dispose;
+    let off = false;
+    ch.dispose = () => {
+      off = true;
+      before();
+    };
+    return Promise.resolve({
+      undress() {
+        if (off) return;
+        off = true;
+        ch.dispose = before;
+      },
+    });
+  };
+  return { wears, dressable, wear };
+});
+vi.mock('./vrmBody', () => ({ wearVrm: wear }));
+vi.mock('./quatBody', () => ({ wearQuat: wear }));
 
 let n = 0;
 /** A character as the people's code sees one: a root with the code body ('pivot'), a look and an animator. */
@@ -65,6 +88,31 @@ describe('a driver is never an empty seat', () => {
     // far ones first, then near ones take their places
     drivers.forEach((d, i) => dressWhenNear(d, 17 - i * 0.5, 0));
     for (const d of drivers) expect(d.pivot.visible).toBe(true);
+  });
+});
+
+// Westbay's traffic dresses and undresses its drivers all the time: each round once wrapped `dispose` again, so the
+// chain grew by one closure per round, each holding an old entry and its disposed avatar.
+describe('dressing and undressing again and again leaks nothing', () => {
+  it('the bare dispose stays the same function, and disposing calls the real one once', async () => {
+    const ch = fake();
+    dressable.add(ch.id);
+    const real = vi.fn();
+    ch.dispose = real;
+    let bare: (() => void) | null = null;
+    for (let round = 0; round < 6; round++) {
+      dressWhenNear(ch, 0, 0);
+      await vi.waitFor(() => expect(bodyDrawn(ch)).toBe(true), { timeout: 8000 });
+      undressNow(ch);
+      if (bare === null) bare = ch.dispose;
+      else expect(ch.dispose).toBe(bare);
+    }
+    // disposed while worn: the avatar's wrapper, then this module's, then the character's own, once
+    dressWhenNear(ch, 0, 0);
+    await vi.waitFor(() => expect(bodyDrawn(ch)).toBe(true), { timeout: 8000 });
+    ch.dispose();
+    expect(real).toHaveBeenCalledTimes(1);
+    expect(avatarsSettled()).toBe(true);
   });
 });
 

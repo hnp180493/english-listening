@@ -15,7 +15,7 @@
 // talks or holds something (Animator.armsBusy), the head's turn toward whoever speaks, the umbrella and what is held in
 // the right hand.
 
-import { AnimationMixer, CanvasTexture, Color, CylinderGeometry, Euler, Float32BufferAttribute, type BufferGeometry, Group, MathUtils, Mesh, MeshToonMaterial, Quaternion, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3, type AnimationAction, type AnimationClip, type Material, type Object3D, type SkinnedMesh, type Texture } from 'three';
+import { AnimationMixer, CanvasTexture, Color, CylinderGeometry, Euler, Float32BufferAttribute, type BufferGeometry, Group, MathUtils, Mesh, MeshToonMaterial, Quaternion, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3, type AnimationAction, type AnimationClip, type Material, type Object3D, type Skeleton, type SkinnedMesh, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { QuatRecipe } from '../../../../data/townQuat';
@@ -160,6 +160,11 @@ export async function wearQuat(ch: Character3DPlus, recipe: QuatRecipe, grow = 1
   const kit = await loadKit(recipe.sex);
   if (gone()) return null;
   const body = cloneSkinned(kit.body);
+  // the clone's skeletons are this person's own (a bone texture each once drawn): freed when they are taken off
+  const skeletons = new Set<Skeleton>();
+  body.traverse((o) => {
+    if ((o as SkinnedMesh).isSkinnedMesh) skeletons.add((o as SkinnedMesh).skeleton);
+  });
   const keep = piecesFor(recipe);
   const drop: Object3D[] = [];
   body.traverse((o) => {
@@ -593,6 +598,7 @@ export async function wearQuat(ch: Character3DPlus, recipe: QuatRecipe, grow = 1
     for (const m of built) m.geometry.dispose();
     for (const g of owned) g.dispose();
     for (const t of tinted) t.m.dispose();
+    for (const k of skeletons) k.dispose();
   };
   const dispose = ch.dispose.bind(ch);
   ch.dispose = () => {
