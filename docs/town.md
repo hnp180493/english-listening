@@ -692,6 +692,11 @@ between any two map trees):
 - a tree stopped a body 0.27–0.33 from its foot ("under the lowest branches"), which shut the gap between two trees
   on neighbouring tiles; from above the crowns hide where that is. `TREE_R` is the trunk now (0.13; a bush 0.3): a
   body walks under a crown and through a pine's low branches (the see-through dither shows it), never through wood;
+  a bush's drawn lobes reached 0.4 to one side of its foot, so a body stood half inside the leaves: since 2026-12-05
+  the shape is centred on its foot and brought inside the 0.3 (`nature.ts BUSH_FIT`, `nature.test.ts`; the scenery's
+  bushes of `props3d.ts` drop their own offset). A grown-up avatar (0.62 of a tile) standing by a trunk still has its
+  head in a round tree's crown (its lowest leaves about half a tile up × the tree's size, 0.44 round): by design, shown
+  by the dither;
 - a walk straight into a round thing stood still (a slide off a circle met head on only creeps; the sidestep reached
   0.4, a trunk needs 0.5). `wayRound` (sim.ts): what is in the way is rounded when it is small (`isWall`: not the
   water, the map's edge, a house, a site's fence, the pavilion, the bus shelter: there the walker stands), the way
@@ -3547,6 +3552,28 @@ by the game's hour.
   shaft passes in front of part of the face, as it would; it never goes through the head. Seen only in pictures on the
   software renderer (motion reduced): nobody has watched one held while walking or a wave under one, on a real GPU or a
   phone; the in-town wave picture caught the end of the gesture, the wave itself is judged on the sheet.
+- **The fist round the handle** (owner, 2026-12-05, "tay cầm ô giả trân": an open palm raised BESIDE the handle). The
+  avatars and the Quaternius bodies now share `chars/handGrip.ts`: every frame the right arm is reached by two bones to
+  where a person holds one (`HOLD` from the shoulder, the elbow bent down and back toward a pole), the hand is turned so
+  the hole of the fist (little finger to index) runs exactly along the shaft with the knuckles as near the forearm's
+  line as that allows (most of that turn about the forearm goes to the forearm, so the wrist does not wring), the
+  fingers close (knuckle 1.25, middle 1.45, end 0.85 rad toward the palm), the thumb is laid over the index finger's
+  middle joint, and the umbrella is put at the hole's centre (half a first finger bone out from the palm, a quarter back
+  toward the wrist) along that same line; all in world space from the bones at rest, so the same for both skeletons.
+  `release()` opens the hand of an avatar again (its pose never sets the hand). Seated, the arm holds it up too. The
+  Quaternius bodies had a worse fault: the code pose's umbrella arm was turned on their bones with the wrong signs on top
+  of the clip's arm (the hand at the hip, the shaft slanting out, the canopy beside the head); the grip replaces it (the
+  code pose's right arm is no longer added there while an umbrella is up). And a man in that kit had NO hands: his
+  sleeves' mesh has two parts, loaded as `arms` and `arms_1`, and the second (the skin of the hands) was dropped by name
+  (`quatBody.ts piecesFor`); kept now. The umbrella (`scene/umbrellas.ts`) has a handle the fist closes round (radius
+  0.01 of the body, 0.1 long, its crook a half ring below) and a thinner shaft. Tests `chars/handGrip.test.ts` (a
+  synthetic arm turned three ways: the wrist reached, the hole along the shaft within 11°, every finger joint round the
+  shaft's line, the fingers closed, the hand let go). Admin sheet `?brolly` (a young woman and man, Grace, Hal, a child,
+  the code body: standing, the hand close, the side, walking, the hand walking, waving, the back) and `?brolly=hand` (the
+  hand from four sides). Pictures `.assets-try/previews/umbrella-before-sheet.png`, `umbrella-after-sheet.png`,
+  `umbrella-after-hands.png`, `umbrella-town-rain.png`, `umbrella-town-rain-zoom.png`. Seen in pictures only (software
+  renderer, motion reduced): nobody watched the arm go up or a walk under it; the thumb from the front still reads a
+  little like a pointing thumb on the VRoid men.
 - **Life by the game's clock** (`engine/life.ts lifeMinutes`, the sim's default clock): the residents' day follows the
   game's hour through the one gate (`sky.ts gameMinutes` → `gameClock.ts gameNow`, so a sleep in the hideout moves it
   too): at the game's night most are indoors behind lit windows and the passers-by go home, in the morning they come
@@ -4302,6 +4329,25 @@ fetched), or a modern casual outfit pack of the same base characters if one exis
 umbrellas in Westbay); on the software renderer the VRoid files load so slowly that the pictures of the child and Hal
 were taken after dressing them by calling `wearQuat` directly (the same function); nobody has watched one move on a
 real screen, on a phone, sitting on a bench, waving or fishing.
+
+**Children back in VRoid, in a child's build (2026-12-05; owner: "con nít của game này nhìn ghê quá, như người lớn thu
+nhỏ").** This kit has no child: the grown-up body at 0.63 with a 1.2 head and a grown-up's face read as a small adult
+(`.assets-try/previews/child-before-sheet.png`). `quatFor` returns null for a look under 0.9 (`KIDS_IN_QUAT` false), so a
+child wears the tintable VRoid base of `vrmFor` (round, big-eyed faces) and `chars/vrmBody.ts kidBuild` gives it a
+child's build before anything is measured (`KID_BUILD`, raw and normalized bones alike, uniform scales so nothing
+shears): legs 0.68 / toddler 0.57, arms 0.86 / 0.78, the upper chest 0.9 / 0.86 (narrower shoulders), the neck 0.7 /
+0.55, the head 1.3 / 1.55; the limbs pushed out from their bones' lines by 1.3 / 1.45 and the trunk by 1.1 / 1.16 at
+rest (`fill`, on the body's own vertices: a uniform scale had left a grown-up's slim limbs), a woman's sample's bust
+flattened, the hips lowered so the feet stand on the ground; then the whole is scaled to the child's height (0.63 and
+0.49 of a grown-up, as before). Measured on base-f-bob: the sample's head is already half its trunk, its legs nearly
+two trunks; a six-year-old's legs are about 1.1 trunks and the head a fifth of the height, a two-year-old's one trunk
+and a quarter (pictures: about 1/4.7 and 1/4.3). A child walks: its gait is reckoned against a grown-up's height (at
+the player's everyday pace it had run), with steps 1.3 / 1.45 × as quick (at most 4.4 a second) and 0.85 / 0.75 as
+long. Portraits follow (`portrait.ts` dresses through `avatarOf`). Admin sheets `?kids` and `?kids=big` (a grown-up with
+a child and a toddler, front and half turned, faces, walking); the acts of two `?hug=3` / `?hug=4` work as before.
+Pictures `child-after4-big.png`, `child-after2-sheet.png`, `child-hug3.png`, `child-hug4.png`. Not good yet: a boy
+wears a man's sample's face (a young man's, smaller), a girl the women's lashes; the clothes are the bases' (a
+cardigan, a shirt and tie); seen in pictures only.
 
 ## 36. Nhà riêng: the learner's own house in the town (2026-11-29)
 

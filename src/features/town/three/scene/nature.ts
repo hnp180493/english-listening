@@ -9,6 +9,9 @@ import type { Materials } from './materials';
 import { Merge, shadeColor, shapes } from './merge';
 import { C, FLOWERS } from './palette3d';
 
+/** A bush's lobes inside the circle a body stops at (core/town/colliders.ts TREE_R.bush 0.3): 0.3 / 0.365. */
+export const BUSH_FIT = 0.3 / 0.365;
+
 /** The shape of each kind of tree, its origin at the foot of the trunk. */
 export function treeGeometry(kind: TreeSpot['kind']): BufferGeometry {
   const m = new Merge();
@@ -43,7 +46,12 @@ export function treeGeometry(kind: TreeSpot['kind']): BufferGeometry {
       }
     }
   }
-  return m.build()!;
+  const g = m.build()!;
+  // a bush is solid as a ball of TREE_R.bush round its foot (core/town/colliders.ts): its three lobes reached 0.4 to
+  // one side, so a body stood half inside the leaves (owner's picture, 2026-12-05). Centred on the foot (the lobes'
+  // enclosing circle: 0.365 round (0.03, 0.075)) and brought to that radius.
+  if (kind === 'bush') g.translate(-0.03, 0, -0.075).scale(BUSH_FIT, BUSH_FIT, BUSH_FIT);
+  return g;
 }
 
 /** A palm: a ringed trunk leaning towards +x, a crown of drooping fronds (two greens) and coconuts. About 1.8 tall. */

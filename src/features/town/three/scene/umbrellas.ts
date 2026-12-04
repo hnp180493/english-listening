@@ -5,7 +5,7 @@
 // shadows are faint anyway). Made with the town, empty, so its shader is compiled with the rest and the first shower
 // never waits on the driver.
 
-import { BufferGeometry, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, LatheGeometry, MeshStandardMaterial, Sphere, Vector2, Vector3, type Object3D } from 'three';
+import { BufferGeometry, Color, CylinderGeometry, TorusGeometry, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, LatheGeometry, MeshStandardMaterial, Sphere, Vector2, Vector3, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** How many can show at once (more than the people ever drawn at once, Westbay's crowd included). */
@@ -32,14 +32,17 @@ function umbrellaGeometry(): BufferGeometry {
   const dome = new LatheGeometry([new Vector2(0.001, 0.66), new Vector2(0.14, 0.645), new Vector2(0.25, 0.6), new Vector2(0.32, 0.545), new Vector2(0.35, 0.505)], 8);
   parts.push(painted(dome.toNonIndexed(), new Color('#ffffff')));
   // the shaft and the tip: dark (the instance's colour tints them a little; they stay dark)
-  const shaft = new CylinderGeometry(0.011, 0.011, 0.72, 5, 1, true).translate(0, 0.32, 0);
+  const shaft = new CylinderGeometry(0.007, 0.007, 0.64, 5, 1, true).translate(0, 0.365, 0);
   parts.push(painted(shaft.toNonIndexed(), new Color('#2a2622')));
   const tip = new CylinderGeometry(0.004, 0.012, 0.06, 5, 1).translate(0, 0.69, 0);
   parts.push(painted(tip.toNonIndexed(), new Color('#2a2622')));
-  // the handle: a short bent piece under the hand
-  const crook = new CylinderGeometry(0.016, 0.016, 0.08, 5, 1).rotateZ(Math.PI / 2).translate(0.035, -0.06, 0);
+  // the handle the fist closes round (the grip at the origin, chars/handGrip.ts), and its crook hanging below the hand
+  // (2026-12-05: a thin shaft with a stub under it read as an umbrella held beside the hand, not in it)
+  const handle = new CylinderGeometry(0.0095, 0.0105, 0.1, 6, 1).translate(0, -0.005, 0);
+  parts.push(painted(handle.toNonIndexed(), new Color('#5a3b26')));
+  const crook = new TorusGeometry(0.024, 0.0095, 5, 8, Math.PI).rotateZ(Math.PI).translate(0.024, -0.055, 0);
   parts.push(painted(crook.toNonIndexed(), new Color('#5a3b26')));
-  for (const g of [dome, shaft, tip, crook]) g.dispose();
+  for (const g of [dome, shaft, tip, handle, crook]) g.dispose();
   const merged = mergeGeometries(parts, false)!;
   for (const g of parts) g.dispose();
   merged.computeVertexNormals();

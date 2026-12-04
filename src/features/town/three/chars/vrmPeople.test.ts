@@ -186,7 +186,12 @@ describe('avatarOf', async () => {
       if (a.quat) quats++;
       expect(avatarOf('player', look).quat).toBeNull();
     }
-    // (some of them old or children: the Quaternius side is tried too)
+    // (the Quaternius side is tried too: a grey-haired passer-by is older; children are VRoid since 2026-12-05)
+    const grey = { ...passerLook(3), hair: { style: 'short' as const, color: '#d0d0d0' } };
+    const g = avatarOf('p-grey', grey);
+    expect(g.quat).toEqual(quatFor('p-grey', grey, g.who.face, g.who.tall));
+    if (g.quat) quats++;
     expect(quats).toBeGreaterThan(0);
+    for (let seed = 1; seed <= 40; seed++) expect(avatarOf('k-' + seed, passerLook(seed, true)).quat).toBeNull();
   });
 });

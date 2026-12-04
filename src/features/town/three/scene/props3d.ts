@@ -992,8 +992,8 @@ export function buildScenery(world: TownWorld): Piece[] {
       }
       case 'bush': {
         const g = treeGeometry('bush');
-        // the bush's leaves reach 0.4 to one side of its foot: centred, it is SCENERY_SIZE.bush round
-        p.sway.addColored(g, { x: -0.05, z: -0.045, s: SCENERY_SIZE.bush / 0.38 });
+        // (the shape is centred on its foot and 0.3 round: ./nature.ts BUSH_FIT) SCENERY_SIZE.bush round
+        p.sway.addColored(g, { s: SCENERY_SIZE.bush / 0.3 });
         g.dispose();
         out.push(piece('', i, at, p, 0.45, SCENERY_SIZE.bush));
         return;

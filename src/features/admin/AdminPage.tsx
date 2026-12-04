@@ -38,6 +38,8 @@ const QuatPreview = lazy(() => import('./QuatPreview'));
 const HomePreview = import.meta.env.DEV ? lazy(() => import('./HomePreview')) : null;
 // (`…?hug`: the acts of two, features/town/affection)
 const AffectionPreview = import.meta.env.DEV ? lazy(() => import('./AffectionPreview')) : null;
+// (`…?brolly`: the umbrella in the hand; `…?kids`: the children's build)
+const HoldPreview = import.meta.env.DEV ? lazy(() => import('./HoldPreview')) : null;
 
 interface Item {
   id: string;
@@ -372,6 +374,7 @@ export default function AdminPage() {
       <PreviewDetails title="Người già và trẻ con: thân Quaternius" auto={/[?&]quat/.test(window.location.hash)}><QuatPreview /></PreviewDetails>
       {HomePreview && <PreviewDetails title="Nhà riêng của người chơi" auto={/[?&]myhome/.test(window.location.hash)}><HomePreview /></PreviewDetails>}
       {AffectionPreview && <PreviewDetails title="Thân mật: ôm, hôn, nắm tay" auto={/[?&]hug/.test(window.location.hash)}><AffectionPreview /></PreviewDetails>}
+      {HoldPreview && /[?&](brolly|kids)/.test(window.location.hash) && <PreviewDetails title="Rà trạng thái nhân vật" auto><HoldPreview /></PreviewDetails>}
       {StatePreview && <PreviewDetails title="Rà trạng thái nhân vật" auto={/[?&](states|horse)/.test(window.location.hash)}><StatePreview /></PreviewDetails>}
       <PreviewDetails title="Xem thử: mặt nhân vật mới">
         <LookPreview />

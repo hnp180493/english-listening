@@ -9,7 +9,7 @@ const quat = (id: string, l: LookLike) => {
 };
 
 describe('who wears a Quaternius body', () => {
-  it('a young grown-up stays VRoid; the old, the older and children wear Quaternius', () => {
+  it('a young grown-up and a child stay VRoid; the old and the older wear Quaternius', () => {
     expect(quat('folk1', look())).toBeNull();
     // Grace: her own entry says old; a bun, round glasses, a woman's kit, her look's pink top
     const grace = quat('home', look({ hair: { style: 'bun', color: '#d9d4ce' }, top: '#e2a3ae', extras: ['glasses', 'skirt'] }))!;
@@ -18,12 +18,13 @@ describe('who wears a Quaternius body', () => {
     expect(grace.tall).toBeLessThan(1);
     // grey hair on anybody reads older
     expect(quat('folk2', look({ hair: { style: 'short', color: '#d0d0d0' } }))?.kind).toBe('older');
-    // a child: a larger head, about 0.63 of a grown-up
-    const kid = quat('folk5', look({ scale: 0.75, hair: { style: 'long', color: '#e6c272' }, extras: ['lashes'] }))!;
-    expect(kid).toMatchObject({ kind: 'child', sex: 'f', hair: 'long' });
-    expect(kid.head).toBeGreaterThan(1);
-    expect(kid.tall).toBeGreaterThan(0.55);
-    expect(kid.tall).toBeLessThan(0.7);
+    // a child and a toddler: a VRoid sample in a child's build (chars/vrmBody.ts KID_BUILD), since 2026-12-05
+    expect(quat('folk5', look({ scale: 0.75, hair: { style: 'long', color: '#e6c272' }, extras: ['lashes'] }))).toBeNull();
+    expect(quat('folk6', look({ scale: 0.585 }))).toBeNull();
+    // (a grey-haired child is still a child)
+    expect(quat('folk7', look({ scale: 0.75, hair: { style: 'short', color: '#d0d0d0' } }))).toBeNull();
+    // a child's avatar is about 0.63 of a grown-up's height
+    expect(vrmFor('folk5', look({ scale: 0.75 }), '/').tall).toBeCloseTo(0.63, 2);
   });
 
   it("Westbay's old people keep their beards and bald heads", () => {

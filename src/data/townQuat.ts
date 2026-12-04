@@ -3,7 +3,7 @@
 // made small. The owner pointed at his own game, Giang Hồ, whose people are Quaternius' CC0 base characters with an
 // outfit and loose hair, tinted ("tham khảo model của game này xem, thấy vẽ ông già trẻ con này nọ khá tốt"). So:
 //   - every OLD or OLDER person (their face in data/townVrm.ts: Grace's own entry, FACES, or grey hair in the look);
-//   - every CHILD (a look under 0.9: the passers-by's children, the learner's own).
+//   - (every CHILD until 2026-12-05: now a VRoid sample in a child's build, see quatFor).
 // Young grown-ups stay VRoid. The colours come from the person's look (the same the drawn portrait was matched to);
 // the table below says what a look cannot: the hair piece, a bun or glasses built in code, a cap.
 //
@@ -53,6 +53,8 @@ const PEOPLE: Readonly<Record<string, Partial<QuatRecipe>>> = {
 
 /** A child's head against its body (a child's build, not a grown-up made small). */
 export const QUAT_KID_HEAD = 1.2;
+/** Children in this kit (until 2026-12-05) or in a VRoid sample with a child's build (now): see quatFor. */
+const KIDS_IN_QUAT = false;
 
 const has = (look: LookLike, x: string): boolean => (look.extras ?? []).some((e) => e === x || e.startsWith(x + ':'));
 
@@ -81,6 +83,10 @@ function hairOf(style: string, sex: 'm' | 'f'): QuatHair {
  */
 export function quatFor(id: string, look: LookLike, face: VrmFace | null | undefined, tall: number | undefined): QuatRecipe | null {
   const scale = look.scale ?? 1;
+  // Children went back to VRoid on 2026-12-05 (owner: "con nít của game này nhìn ghê quá, như người lớn thu nhỏ"):
+  // this kit's grown-up body at 0.63 with a larger head read as a small grown-up, its face a grown-up's. A VRoid
+  // sample's face is round and big-eyed, and chars/vrmBody.ts KID_BUILD gives it a child's build.
+  if (scale < 0.9 && !KIDS_IN_QUAT) return null;
   const child = scale < 0.9;
   const age = face?.age;
   if (!child && !age) return null;

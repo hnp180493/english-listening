@@ -32,6 +32,7 @@ import type { Character3DPlus } from './person';
 import { BASE_SKIN, type VrmWear } from '../../../../data/townVrm';
 import type { VrmExtra } from '../../../../data/townVrm';
 import { ageFace, beardMesh, scalpMesh } from './vrmAge';
+import { makeGrip } from './handGrip';
 import { avatarCadence, avatarRunShare, avatarWalkReach } from './vrmGait';
 import { dressGarments, dressWedding, restRig, type Dressed, type WeddingRole } from './vrmGarments';
 import { loadClips, retarget, type ClipName, type ClipRig } from './vrmClips';
@@ -96,8 +97,136 @@ const STRIDE = 0.62;
  */
 const TALLER = 0.8;
 
-/** A child's head against its body, larger than a grown-up's (a child's build, not a grown-up made small). */
-const KID_HEAD = 1.15;
+/**
+ * A child's build on a grown-up sample (owner, 2026-12-05: "con nít của game này nhìn ghê quá, như người lớn thu nhỏ").
+ * Each a uniform scale of a bone and what hangs under it (raw and normalized alike, so what the code measures is what
+ * is drawn): the legs, the arms, the upper chest (narrower shoulders, a smaller chest), the neck (shorter), the head
+ * (larger against the body). The sample's head is already about half its trunk (an anime face), its legs nearly
+ * twice it; a child of six has legs about 1.1 trunks long and a head a fifth of its height, a toddler of two legs about
+ * one trunk and a head a quarter (measured on base-f-bob: chin to crown 0.24, hip joint to chin 0.46, legs 0.92). Then
+ * the whole is scaled to the height the child is (vrmFor `tall`). `step` and `span`: a quicker, shorter step.
+ */
+const KID_BUILD = {
+  child: { legs: 0.68, arms: 0.86, chest: 0.9, neck: 0.7, head: 1.3, limbs: 1.3, trunk: 1.1, step: 1.3, span: 0.85 },
+  toddler: { legs: 0.57, arms: 0.78, chest: 0.86, neck: 0.55, head: 1.55, limbs: 1.45, trunk: 1.16, step: 1.45, span: 0.75 },
+} as const;
+type KidBuild = (typeof KID_BUILD)[keyof typeof KID_BUILD];
+/**
+ * Push the body's vertices out from the line of the bone they hang on, at rest: the arms' and legs' by `limbs`, the
+ * trunk's (hips to neck) by `trunk`. Only the body's meshes (skin and clothes), not the face or the hair.
+ */
+function fill(vrm: VRM, limbs: number, trunk: number): void {
+  const h = vrm.humanoid;
+  const upper: VRMHumanBoneName = h.getRawBoneNode('upperChest') ? 'upperChest' : 'chest';
+  const pairs: readonly (readonly [VRMHumanBoneName, VRMHumanBoneName, number])[] = [
+    ['leftUpperLeg', 'leftLowerLeg', limbs],
+    ['leftLowerLeg', 'leftFoot', limbs],
+    ['rightUpperLeg', 'rightLowerLeg', limbs],
+    ['rightLowerLeg', 'rightFoot', limbs],
+    ['leftUpperArm', 'leftLowerArm', limbs],
+    ['leftLowerArm', 'leftHand', limbs],
+    ['rightUpperArm', 'rightLowerArm', limbs],
+    ['rightLowerArm', 'rightHand', limbs],
+    ['hips', 'spine', trunk],
+    ['spine', 'chest', trunk],
+    ...(upper === 'upperChest' ? ([['chest', 'upperChest', trunk]] as const) : []),
+    [upper, 'neck', trunk],
+  ];
+  const v = new Vector3();
+  const c = new Vector3();
+  const add = new Vector3();
+  const done = new Set<unknown>();
+  vrm.scene.traverse((o) => {
+    const m = o as SkinnedMesh;
+    if (!m.isSkinnedMesh || done.has(m.geometry)) return;
+    const mats = (Array.isArray(m.material) ? m.material : [m.material]) as Material[];
+    if (!mats.some((x) => /_(SKIN|CLOTH)/.test(x.name ?? '')) || mats.some((x) => /Face|HAIR|EYE/.test(x.name ?? ''))) return;
+    done.add(m.geometry);
+    const sk = m.skeleton;
+    const at = (n: VRMHumanBoneName): { i: number; p: Vector3 } | null => {
+      const b = h.getRawBoneNode(n);
+      const i = b ? sk.bones.indexOf(b as never) : -1;
+      return i < 0 ? null : { i, p: new Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()) };
+    };
+    const segs = new Map<number, { p0: Vector3; d: Vector3; len2: number; f: number }>();
+    for (const [a, b, f] of pairs) {
+      const A = at(a);
+      const B = at(b);
+      if (!A || !B || f === 1) continue;
+      const d = B.p.clone().sub(A.p);
+      segs.set(A.i, { p0: A.p, d, len2: Math.max(1e-8, d.lengthSq()), f });
+    }
+    if (segs.size === 0) return;
+    const pos = m.geometry.getAttribute('position');
+    const si = m.geometry.getAttribute('skinIndex');
+    const sw = m.geometry.getAttribute('skinWeight');
+    if (!si || !sw) return;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m.bindMatrix);
+      add.set(0, 0, 0);
+      for (let k = 0; k < 4; k++) {
+        const w = sw.getComponent(i, k);
+        const s = w > 0 ? segs.get(si.getComponent(i, k)) : undefined;
+        if (!s) continue;
+        const t = MathUtils.clamp(c.copy(v).sub(s.p0).dot(s.d) / s.len2, 0, 1);
+        c.copy(s.p0).addScaledVector(s.d, t);
+        add.addScaledVector(c.subVectors(v, c), (s.f - 1) * w);
+      }
+      if (add.lengthSq() === 0) continue;
+      v.add(add).applyMatrix4(m.bindMatrixInverse);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    pos.needsUpdate = true;
+  });
+}
+
+/** A child's bust bones against a woman's sample's (flat). */
+const KID_BUST = 0.3;
+/** A child's steps a second at most (a grown-up's CADENCE_MAX is 3.3). */
+const KID_CADENCE_MAX = 4.4;
+
+/** A child by its look's scale (data/townQuat.ts: under 0.68 a toddler), or null. */
+export function kidOf(scale: number | undefined): keyof typeof KID_BUILD | null {
+  const k = scale ?? 1;
+  return k >= 0.9 ? null : k < 0.68 ? 'toddler' : 'child';
+}
+
+/**
+ * Give a grown-up sample a child's build (KID_BUILD), the feet back on the ground. Returns the head's own scale (its
+ * world scale against the sample's).
+ */
+function kidBuild(vrm: VRM, b: KidBuild): number {
+  const h = vrm.humanoid;
+  // the limbs fuller and the trunk rounder (a uniform scale keeps a grown-up's slim limbs, only shorter): done to the
+  // body's own vertices, at its rest, round each bone's line
+  fill(vrm, b.limbs, b.trunk);
+  const both = (name: VRMHumanBoneName): Object3D[] => [h.getRawBoneNode(name), h.getNormalizedBoneNode(name)].filter((n): n is Object3D => !!n);
+  const set = (name: VRMHumanBoneName, k: number): void => both(name).forEach((n) => n.scale.setScalar(k));
+  vrm.scene.updateMatrixWorld(true);
+  const before = new Box3().setFromObject(vrm.scene);
+  const legTop = h.getNormalizedBoneNode('leftUpperLeg')?.getWorldPosition(new Vector3()).y ?? before.min.y;
+  const chest: VRMHumanBoneName = h.getRawBoneNode('upperChest') ? 'upperChest' : 'chest';
+  set(chest, b.chest);
+  // (under the chest: the shoulders come in with it; the arms, the neck and the head get back their own sizes)
+  for (const side of ['left', 'right'] as const) set(`${side}UpperArm`, b.arms / b.chest);
+  set('neck', b.neck / b.chest);
+  set('head', b.head / b.neck);
+  set('leftUpperLeg', b.legs);
+  set('rightUpperLeg', b.legs);
+  // a child's chest is flat (the women's samples have a bust of springs: J_Sec_*_Bust1, shrunk toward its root)
+  vrm.scene.traverse((o) => {
+    if (/Bust1$/.test(o.name)) o.scale.setScalar(KID_BUST);
+  });
+  // the soles rose with the shorter legs: the body comes down by as much
+  const drop = (legTop - before.min.y) * (1 - b.legs);
+  for (const n of both('hips')) n.position.y -= drop;
+  // (the skinned meshes' boxes were read at the grown-up's size)
+  vrm.scene.traverse((o) => {
+    if ((o as SkinnedMesh).isSkinnedMesh) (o as unknown as { boundingBox: Box3 | null }).boundingBox = null;
+  });
+  vrm.scene.updateMatrixWorld(true);
+  return b.head;
+}
 
 /**
  * Things held, as large as a person's (chars/props.ts makes them for the code body's big hand): a cup about 10 cm
@@ -114,6 +243,7 @@ const HOLD = { down: 0.05, ahead: 0.12, out: 0.02 };
 /** How much of the way from over the hand to over the head the canopy is leaned (the shaft still clear of the face). */
 const CANOPY_OVER_HEAD = 0.7;
 const UP = new Vector3(0, 1, 0);
+const shaftDir = new Vector3();
 
 /**
  * An avatar on any vehicle, against one on foot: every vehicle is built for the code body (1.25 × an avatar's height).
@@ -291,6 +421,9 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   const bones = JOINTS.map(([j, name, how]) => ({ j, how, node: bone(name) }));
   const hips = bone('hips');
   const head = bone('head');
+  // a child: a child's build on the grown-up sample (KID_BUILD), before anything is measured
+  const kidKind = kidOf(ch.look.scale);
+  const headK = kidKind ? kidBuild(vrm, KID_BUILD[kidKind]) : 1;
 
   // sizes, in the VRM's own units (before the holder's scale)
   vrm.scene.updateMatrixWorld(true);
@@ -328,17 +461,18 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   // A child: its avatar's height relative to a grown-up's comes whole in `opts.tall` (data/townVrm.ts vrmFor: its
   // look's scale × 0.84), so not × its look's scale again through `anim.tiles` too: that drew a schoolchild at 0.47 of
   // a grown-up and a toddler at a third, little dolls with grown-up bodies (owner, 2026-11-27: "thằng tí hon nào đây?").
-  // Now a schoolchild 0.63, a toddler about 0.49, and the head drawn larger (KID_HEAD) for a child's build.
-  const kid = (ch.look.scale ?? 1) < 0.9;
+  // Now a schoolchild 0.63, a toddler about 0.49, in a child's build (KID_BUILD, measured in that height).
+  const kid = !!kidKind;
   const world = BODY.headTop * (kid ? TILE_SCALE : anim.tiles) * TALLER * (opts.tall ?? 1);
   const s = world / tall;
   const holder = new Group();
   holder.name = 'vrm';
   holder.scale.setScalar(s);
   holder.add(vrm.scene);
-  // a child's head a little larger than a grown-up's for its body (the raw bone: the humanoid copies only turns)
-  const rawHead = kid ? vrm.humanoid.getRawBoneNode('head') : null;
-  if (rawHead) rawHead.scale.setScalar(KID_HEAD);
+  /** A child's gait is reckoned against a grown-up's height (it WALKS beside one), in its own quicker, shorter step. */
+  const gaitTall = kidKind ? world / Math.max(0.3, opts.tall ?? 1) : world;
+  const kidStep = kidKind ? KID_BUILD[kidKind].step : 1;
+  const kidSpan = kidKind ? KID_BUILD[kidKind].span : 1;
   // (the hair's springs at the size the avatar is drawn: springScaler)
   const springs = springScaler(vrm);
   springs(s);
@@ -435,8 +569,9 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   const gap = eyeL && eyeR ? Math.max(0.02, Math.abs(eyeL.x - eyeR.x)) : 0.041;
   if (head && headFrame && headAt) {
     headFrame.rotation.y = old ? Math.PI : 0;
-    // (what is worn on a child's larger head is as large as it)
-    if (rawHead) headFrame.scale.setScalar(KID_HEAD);
+    // (a child's head bone is scaled (kidBuild) and the eyes above were measured on it: the frame undoes that scale, so
+    // what is worn is placed and sized as measured)
+    if (headK !== 1) headFrame.scale.setScalar(1 / headK);
     head.add(headFrame);
     for (const e of opts.extras ?? []) worn.push(...wear(headFrame, e, mid, gap, box.max.y - headAt.y, faceFront(vrm.scene, headAt)));
     // a bald head: the crown closed in skin (the face mesh is open where the hair was)
@@ -511,7 +646,12 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   holder.add(umbrellaAt);
   let umbrellaOn = false;
   const handR = bone('rightHand');
-  const fingerR = bone('rightMiddleProximal');
+  const upperR = bone('rightUpperArm');
+  // the fist round the handle (./handGrip.ts): read from the bones at rest, now
+  const chain = (f: string): Object3D[] => (['Proximal', 'Intermediate', 'Distal'] as const).map((j) => bone(`right${f}${j}` as VRMHumanBoneName)).filter((n): n is Object3D => !!n);
+  const lowerR = bone('rightLowerArm');
+  const fist = handR && upperR && lowerR ? makeGrip({ upper: upperR, lower: lowerR, hand: handR, fingers: ['Index', 'Middle', 'Ring', 'Little'].map(chain), thumb: (['rightThumbMetacarpal', 'rightThumbProximal', 'rightThumbDistal'] as const).map((n) => bone(n)).filter((n): n is Object3D => !!n) }) : null;
+  let gripped = false;
   const hold = armTo(-tall * HOLD.down, tall * HOLD.ahead, upperArm, foreArm);
   const holdOut = Math.atan2(tall * HOLD.out, Math.hypot(tall * HOLD.down, tall * HOLD.ahead));
 
@@ -558,21 +698,22 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     // player's everyday one is a walk, with a longer step the quicker it is, and only a real run is a run (./vrmGait.ts:
     // the everyday pace was an easy jog until "chạy mới vung tay nhiều chứ").
     const walk = anim.move * (1 - seat);
-    const runWant = Math.max(anim.runShare, avatarRunShare(speed, world));
+    const runWant = Math.max(anim.runShare, avatarRunShare(speed, gaitTall));
     runNow += (runWant - runNow) * (dt > 0 ? 1 - Math.exp(-6 * dt) : 1);
     const run = runNow;
     // (a quicker walk takes a longer step, not quicker legs: ./vrmGait.ts; a run keeps its own span)
-    const span = stride * MathUtils.lerp(avatarWalkReach(speed, world), 1, run);
+    const span = stride * kidSpan * MathUtils.lerp(avatarWalkReach(speed, gaitTall), 1, run);
     const swing = MathUtils.lerp(0.36, 0.56, run) * span;
     // (an old body at a stroll: a slower rhythm, back to the usual one at the everyday pace)
     const slow = elder ? MathUtils.lerp(0.88, 1, MathUtils.clamp((speed - 0.7) / 0.9, 0, 1)) : 1;
-    gait += avatarCadence(speed, world) * slow * Math.PI * dt;
+    // (a child: quicker, shorter steps: KID_BUILD)
+    gait += Math.min(KID_CADENCE_MAX, avatarCadence(speed, gaitTall) * kidStep) * slow * Math.PI * dt;
     const sn = Math.sin(gait);
     const legL = legCycle(gait, run, span, lift);
     const legR = legCycle(gait + Math.PI, run, span, lift);
     // (the arms answer the legs, not more: owner, 2026-11-26, "mày đánh tay để làm gì vậy?"; walking they hang nearly
     // straight and swing a little, a little more the quicker the walk: 2026-11-27, "chạy mới vung tay nhiều chứ")
-    const armSwing = MathUtils.lerp(0.18 + 0.06 * (avatarWalkReach(speed, world) - 1) / 0.22, 0.42, run) * (elder ? 0.55 : 1);
+    const armSwing = MathUtils.lerp(0.18 + 0.06 * (avatarWalkReach(speed, gaitTall) - 1) / 0.22, 0.42, run) * (elder ? 0.55 : 1);
     const elbow = MathUtils.lerp(0.25, 1.3, run);
     const lean = MathUtils.lerp(0.03, 0.14, run);
     const twist = MathUtils.lerp(0.07, 0.14, run);
@@ -804,21 +945,37 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     umbrellaOn = uw > 0.02 && !!handR;
     if (umbrellaOn && handR) {
       const k = MathUtils.clamp(uw, 0, 1);
-      // the grip in the palm: between the wrist and the knuckles of the middle finger, in the holder's frame
-      handR.updateWorldMatrix(true, false);
-      const palm = handR.getWorldPosition(_v);
-      if (fingerR) palm.lerp(fingerR.getWorldPosition(_v2), 0.55);
-      holder.worldToLocal(palm);
-      umbrellaAt.position.copy(palm);
+      // (only the holder's own matrix: the grip brings the arm's bones up to date itself)
+      holder.updateWorldMatrix(true, false);
       // the rim just over the top of the head (hair and all), whatever the body's height, stoop or head
       const top = holder.worldToLocal(ch.headTop(_v2)).y;
+      const hc = head ? holder.worldToLocal(head.getWorldPosition(new Vector3())) : new Vector3(0, top, 0);
+      let palm: Vector3;
+      if (fist && upperR) {
+        // the wrist where a person holds one (HOLD, from the shoulder), the elbow bent down and back at the side
+        const sh = holder.worldToLocal(upperR.getWorldPosition(new Vector3()));
+        const wrist = sh.clone().add(_v.set(-tall * HOLD.out, -tall * HOLD.down, tall * HOLD.ahead));
+        const pole = sh.clone().add(_v.set(-tall * 0.12, -tall * 0.5, -tall * 0.12));
+        const size0 = Math.max(tall * 0.6, (top + tall * 0.07 - wrist.y) / 0.505);
+        // the shaft leaned in, so the canopy is over the head and not over the hand
+        shaftDir.set((hc.x - wrist.x) * CANOPY_OVER_HEAD, 0.6 * size0, (hc.z - wrist.z) * CANOPY_OVER_HEAD).normalize();
+        const shaftW = _v.copy(shaftDir).transformDirection(holder.matrixWorld);
+        palm = holder.worldToLocal(fist.hold(k, holder.localToWorld(wrist), holder.localToWorld(pole), shaftW, new Vector3()));
+        gripped = true;
+      } else {
+        // (a sample without finger bones: the grip in the palm as before)
+        palm = holder.worldToLocal(handR.getWorldPosition(new Vector3()));
+        shaftDir.set((hc.x - palm.x) * CANOPY_OVER_HEAD, 0.6 * tall, (hc.z - palm.z) * CANOPY_OVER_HEAD).normalize();
+      }
+      umbrellaAt.position.copy(palm);
       // (scene/umbrellas.ts: the rim at 0.505 above the grip, in its units)
       const size = MathUtils.clamp((top + tall * 0.07 - palm.y) / 0.505, tall * 0.6, tall * 1.6);
-      // leaned in, so the canopy is over the head and not over the hand (seen from the town's high camera the head
-      // stood out beside it); the shaft goes up past the face on the hand's side
-      const hc = head ? holder.worldToLocal(head.getWorldPosition(_v2)) : palm.clone();
-      umbrellaAt.quaternion.setFromUnitVectors(UP, _v2.set((hc.x - palm.x) * CANOPY_OVER_HEAD, 0.6 * size, (hc.z - palm.z) * CANOPY_OVER_HEAD).normalize());
+      umbrellaAt.quaternion.setFromUnitVectors(UP, shaftDir);
       umbrellaAt.scale.setScalar(size * Math.max(0.001, 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2)));
+    } else if (gripped) {
+      // the hand open again (the pose never sets the hand or the fingers: they stay as the grip left them)
+      fist?.release();
+      gripped = false;
     }
     garments.update();
     weddingWear?.d.update();
@@ -830,7 +987,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   ch.headTop = (target: Vector3) => {
     if (!head) return headTop(target);
     head.getWorldPosition(target);
-    target.y += tall * 0.14 * s * (opts.head ?? 1) * (rawHead ? KID_HEAD : 1);
+    target.y += tall * 0.14 * s * (opts.head ?? 1) * headK;
     return target;
   };
 
