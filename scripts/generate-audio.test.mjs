@@ -774,7 +774,9 @@ test('--bundle packs by voice+style; --limit caps packs; batch mode becomes sequ
   assert.equal(checkBundleCuts(clips, [cut(68, clips[0]), cut(68, clips[1])], SR), null)
   assert.equal(checkBundleCuts(clips, [cut(48, clips[0]), cut(48, clips[1])], SR), null)
   assert.match(checkBundleCuts(clips, [cut(68, clips[0])], SR), /cắt ra 1/)
-  assert.match(checkBundleCuts(clips, [cut(40, clips[0]), cut(68, clips[1])], SR), /câu 1 quá nhanh/)
+  // 44.6 ms/char (the Sadachbia line that halted a pack at the old floor of 45) passes; 37 is rushed
+  assert.equal(checkBundleCuts(clips, [cut(44.6, clips[0]), cut(68, clips[1])], SR), null)
+  assert.match(checkBundleCuts(clips, [cut(37, clips[0]), cut(68, clips[1])], SR), /câu 1 quá nhanh/)
 })
 
 test('--bundle: one generateContent yields three MP3s (same voice)', async () => {

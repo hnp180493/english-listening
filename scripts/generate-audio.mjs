@@ -263,11 +263,13 @@ export const BUNDLE_PAD_MS = 120
 
 /**
  * A cut faster than this (ms per character, its 2 × 120 ms pad included, as the manifest's `d` is) is a rushed line.
- * Measured 2026-12-03 on the shipped Gemini clips: 5th percentile 48, median 68. Keep 45 — a ~40 ms/char Schedar cut
- * of "Mrs Lam… ranger." only held the first clause (owner 2026-12-04, after hearing halt-N cuts, not the joined pack).
+ * Measured 2026-12-04 on 10,448 shipped one-by-one Gemini clips (connected, 20+ characters): 2.2 % are under 45,
+ * 0.3 % under 40, 0.1 % under 38, the fastest 31. At 45 about one pack of 5 in 10 halted on a line spoken at a normal
+ * pace (Sadachbia "A guy in a grey suit leftid on my back seat." at 44.6); 40 still stops a really rushed line. A cut
+ * that drops a clause is the splitter's to catch (audio-lib planBundleSplit), not this floor's.
  * The earlier floor (75 % of estimate × 1.35) refused 86 % of the town's shipped clips and 93 % of Westbay's.
  */
-export const BUNDLE_MIN_MS_PER_CHAR = 45
+export const BUNDLE_MIN_MS_PER_CHAR = 40
 
 // ───────────────────────────────────────────── Westbay's optional groups
 
