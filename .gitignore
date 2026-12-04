@@ -32,3 +32,6 @@ art-src/
 
 # drawn portraits before npm run portraits (docs/portrait-prompts.md)
 portraits-src/
+
+# agent working files (models, VRoid samples, probes): never commit
+.assets-try/
