@@ -18,6 +18,8 @@ import {
   clipWithVoice,
   filterMissingByWho,
   inlinedResponses,
+  keepEngine,
+  manifestStamp,
   optionalReport,
   packBundles,
   parseArgs,
@@ -842,7 +844,7 @@ test('--bundle: a split it cannot be sure of is retried as two halves, then left
   const out = join(dir, 'halves-out')
   const work = join(dir, 'halves-work')
   const before = genCalls()
-  const code = await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '5', '--limit', '1', '--concurrency', '1']), env())
+  const code = await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '5', '--limit', '3', '--concurrency', '1']), env())
   assert.notEqual(code, 5, 'no halt')
   assert.equal(genCalls() - before, 3, 'the pack of 4, then its two halves; nothing one by one')
   assert.ok(!existsSync(join(work, 'bundle-halt.json')))
@@ -950,8 +952,6 @@ test('--bundle --no-halt-on-pack-fail: lệch cut falls back one-by-one', async 
         'sequential',
         '--bundle',
         '5',
-        '--limit',
-        '1',
         '--concurrency',
         '1',
         '--no-halt-on-pack-fail',
@@ -963,4 +963,124 @@ test('--bundle --no-halt-on-pack-fail: lệch cut falls back one-by-one', async 
   assert.equal(genCalls() - before, 3, '1 dead pack + 2 solo')
   const man = await readManifest(out)
   for (const c of clips) assert.ok(man.clips[c.key], c.key)
+})
+
+/** An inventory of connected clips (default voice) for `texts`, written as `<name>-inv.json`. */
+async function connectedInv(name, texts) {
+  const clips = texts.map((text, i) => ({
+    key: audioKey('connected', text),
+    text,
+    mode: 'connected',
+    source: 'dictation',
+    ref: `${name}${i}`,
+    part: 'main',
+    sources: ['dictation'],
+    refs: [],
+    browserOnly: false,
+  }))
+  const path = join(dir, `${name}-inv.json`)
+  await writeFile(path, JSON.stringify({ voice, styleVersion: 1, clips }))
+  return { path, clips, out: join(dir, `${name}-out`), work: join(dir, `${name}-work`) }
+}
+
+// One "word" of 61 letters: the mock speaks it for ~6 s, a pace the splitter accepts (~100 ms a letter) but longer than
+// a one-word line may be (audio-lib tooLong: 4 + 1.2 s a word), so the cut is refused when it is written.
+const TOO_LONG = 'Supercalifragilisticexpialidociousandextraordinarilylongwords'
+
+test('--bundle: a pack refused at its second cut keeps nothing, files included (all or nothing)', async () => {
+  const { path, clips, out, work } = await connectedInv('undo', [
+    'Undo pack line one is a perfectly ordinary sentence',
+    TOO_LONG,
+    'Undo pack line three never gets as far as the disk',
+  ])
+  const code = await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '5', '--concurrency', '1']), env())
+  assert.equal(code, 5, 'a cut refused when written still halts for the owner')
+  const files = (await readdir(out)).filter((f) => f.endsWith('.mp3'))
+  assert.deepEqual(files, [], 'the first line, written before the second was refused, is removed')
+  assert.equal(Object.keys((await readManifest(out)).clips).length, 0)
+  assert.match(await readFile(join(work, 'generate.log'), 'utf8'), /gỡ 1 clip đã ghi của gói/)
+  // the next run, which lists the clips from the files, asks for the whole pack again
+  const before = genCalls()
+  await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '5', '--concurrency', '1', '--dry-run']), env())
+  assert.equal(genCalls(), before)
+  const counts = [...(await readFile(join(work, 'generate.log'), 'utf8')).matchAll(/đã có (\d+) .*?còn tạo (\d+) clip/g)]
+  assert.deepEqual(counts.at(-1).slice(1), ['0', String(clips.length)])
+})
+
+test('--cut-packs: a pack refused at its second cut keeps nothing and goes to packs/left', async () => {
+  const { path, out, work } = await connectedInv('cutundo', ['Cut undo line one is a perfectly ordinary sentence', TOO_LONG])
+  await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--raw', '--concurrency', '1']), env())
+  assert.equal(await run(args(path, out, work, ['--cut-packs']), { ...env(), GEMINI_API_KEY: '' }), 0)
+  assert.deepEqual((await readdir(out)).filter((f) => f.endsWith('.mp3')), [])
+  assert.equal(Object.keys((await readManifest(out)).clips).length, 0)
+  const left = (await readdir(join(work, 'packs', 'left'))).filter((f) => f.endsWith('.json'))
+  assert.equal(left.length, 1)
+  assert.match(JSON.parse(await readFile(join(work, 'packs', 'left', left[0]), 'utf8')).why, /câu 2/)
+})
+
+test('--bundle --limit caps every TTS request, the halves of a refused pack included', async () => {
+  const { path, clips, out, work } = await connectedInv('cap', [
+    'Cap line one NOSPLIT so this half cannot be cut',
+    'Cap line two stays with line one in its half',
+    'Cap line three is in the half that cuts cleanly',
+    'Cap line four is in the half that cuts cleanly too',
+  ])
+  const before = genCalls()
+  await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '5', '--limit', '2', '--concurrency', '1']), env())
+  assert.equal(genCalls() - before, 2, 'the pack of 4 and its first half; the second half waits')
+  assert.equal(Object.keys((await readManifest(out)).clips).length, 0)
+  assert.match(await readFile(join(work, 'generate.log'), 'utf8'), /--limit 2 yêu cầu đã dùng hết: để lần sau 1 gói \(2 câu\)/)
+  // the next run, packs of two and room for two: the NOSPLIT pair is left again, the clean pair is made
+  await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--limit', '2', '--concurrency', '1']), env())
+  assert.equal(genCalls() - before, 4)
+  const man = await readManifest(out)
+  assert.ok(!man.clips[clips[0].key] && !man.clips[clips[1].key])
+  assert.ok(man.clips[clips[2].key] && man.clips[clips[3].key])
+})
+
+test('manifest generatedAt changes only when the clips do (the service worker names its cache after it)', async () => {
+  const { path, clips, out, work } = await connectedInv('stamp', textsFor('Stamp clip', 3))
+  assert.equal(await run(args(path, out, work, ['--mode', 'sequential']), env()), 0)
+  const first = await readManifest(out)
+  await new Promise((r) => setTimeout(r, 5))
+  // nothing to make: same stamp (with and without a key)
+  assert.equal(await run(args(path, out, work, ['--mode', 'sequential']), env()), 0)
+  assert.equal((await readManifest(out)).generatedAt, first.generatedAt)
+  assert.equal(await run(args(path, out, work, ['--mode', 'sequential']), {}), 0)
+  assert.equal((await readManifest(out)).generatedAt, first.generatedAt)
+  // a clip re-made (re-encoded from its kept WAV): a new stamp
+  await rm(join(out, `${clips[0].key}.mp3`))
+  assert.equal(await run(args(path, out, work, ['--mode', 'sequential']), {}), 0)
+  const second = await readManifest(out)
+  assert.notEqual(second.generatedAt, first.generatedAt)
+  assert.deepEqual(Object.keys(second.clips).sort(), clips.map((c) => c.key).sort())
+})
+
+test('manifestStamp and keepEngine (pure)', () => {
+  const old = { generatedAt: 'T0', clips: { a: { f: 'a.mp3', d: 1 }, b: 'b.mp3' } }
+  assert.equal(manifestStamp(old, { b: { f: 'b.mp3' }, a: { f: 'a.mp3', d: 2 } }, false, 'T1'), 'T0', 'same keys and files')
+  assert.equal(manifestStamp(old, { a: { f: 'a.mp3' } }, false, 'T1'), 'T1', 'a clip gone')
+  assert.equal(manifestStamp(old, { ...old.clips, c: { f: 'c.mp3' } }, false, 'T1'), 'T1', 'a clip added')
+  assert.equal(manifestStamp(old, { a: { f: 'a.m4a' }, b: 'b.mp3' }, false, 'T1'), 'T1', 'another file')
+  assert.equal(manifestStamp(old, old.clips, true, 'T1'), 'T1', 'a file written this run')
+  assert.equal(manifestStamp(null, {}, false, 'T1'), 'T1')
+  assert.equal(manifestStamp({ clips: {} }, {}, false, 'T1'), 'T1', 'no stamp before')
+  const e = { f: 'a.mp3', d: 1, src: 'city-scenes', v: 'Puck' }
+  assert.deepEqual(keepEngine(e, { ...e, eng: 'kokoro' }), { ...e, eng: 'kokoro' })
+  assert.deepEqual(keepEngine(e, e), e)
+  assert.deepEqual(keepEngine(e, 'a.mp3'), e)
+  assert.deepEqual(keepEngine(e, { eng: '../x' }), e)
+})
+
+test('a rebuilt manifest keeps the Kokoro mark of a clip', async () => {
+  const { path, clips, out, work } = await connectedInv('eng', textsFor('Engine clip', 2))
+  assert.equal(await run(args(path, out, work, ['--mode', 'sequential']), env()), 0)
+  const man = await readManifest(out)
+  man.clips[clips[0].key].eng = 'kokoro'
+  await writeFile(join(out, 'manifest.json'), JSON.stringify(man))
+  assert.equal(await run(args(path, out, work, ['--mode', 'sequential']), {}), 0)
+  const again = await readManifest(out)
+  assert.equal(again.clips[clips[0].key].eng, 'kokoro')
+  assert.equal(again.clips[clips[1].key].eng, undefined)
+  assert.equal(again.generatedAt, man.generatedAt, 'a mark is not a new clip')
 })

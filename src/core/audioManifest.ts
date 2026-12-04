@@ -1,4 +1,5 @@
-// The shipped Gemini clips (public/audio, or <portable folder>/audio): which (mode, text) has a file.
+// The shipped clips (public/audio, or <portable folder>/audio): which (mode, text) has a file. Gemini clips, plus some
+// Westbay people's made with Kokoro (entry `eng: 'kokoro'`, see clipEngine).
 //
 // public/audio/manifest.json is written by the generator together with the .mp3 files. Keys come from
 // audioKey() (./audioKey), so the playback router finds a clip with nothing but the exact text it is about
@@ -52,17 +53,32 @@ function fileOf(entry: unknown): string | null {
 /** Per manifest: how many of its clips each first source has (the generator writes `src`; core/audioInventory ClipSource). */
 const SOURCES = new WeakMap<AudioManifest, Record<string, number>>();
 const SRC_RE = /^[a-z][a-z-]{0,23}$/;
+/** Per manifest: keys of the clips made with Kokoro (entry `eng: 'kokoro'`, scripts/generate-kokoro-westbay.mjs). */
+const KOKORO = new WeakMap<AudioManifest, Set<string>>();
 
-function add(out: Map<string, string>, key: unknown, entry: unknown, sources?: Record<string, number>): void {
+/** The TTS engine that made a shipped clip: 'kokoro' when its entry says so, else 'gemini' (every other clip). */
+export type ClipEngine = 'gemini' | 'kokoro';
+
+function add(out: Map<string, string>, key: unknown, entry: unknown, sources?: Record<string, number>, kokoro?: Set<string>): void {
   const file = fileOf(entry);
   if (typeof key !== 'string' || !KEY_RE.test(key) || !file) return;
   const name = file.startsWith(AUDIO_DIR) ? file.slice(AUDIO_DIR.length) : file;
   if (!FILE_RE.test(name)) return; // plain file names only: nothing outside the audio folder
+  const e = entry && typeof entry === 'object' ? (entry as Record<string, unknown>) : undefined;
   if (sources && !out.has(key)) {
-    const src = entry && typeof entry === 'object' ? (entry as Record<string, unknown>).src : undefined;
+    const src = e?.src;
     if (typeof src === 'string' && SRC_RE.test(src)) sources[src] = (sources[src] ?? 0) + 1;
   }
+  if (kokoro) {
+    if (e?.eng === 'kokoro') kokoro.add(key);
+    else kokoro.delete(key);
+  }
   out.set(key, name);
+}
+
+/** Which engine made the shipped clip of this key ('gemini' when the manifest does not say, or has no such clip). */
+export function clipEngine(m: AudioManifest, key: string): ClipEngine {
+  return KOKORO.get(m)?.has(key) ? 'kokoro' : 'gemini';
 }
 
 /** Clips of the manifest whose first source is one of `sources` (Westbay's groups, for the city's voice setting). */
@@ -79,21 +95,24 @@ export function manifestClipsFrom(m: AudioManifest, sources: readonly string[]):
 export function parseAudioManifest(json: unknown): AudioManifest {
   const out = new Map<string, string>();
   const sources: Record<string, number> = {};
+  const kokoro = new Set<string>();
   SOURCES.set(out, sources);
+  KOKORO.set(out, kokoro);
   try {
     if (!json || typeof json !== 'object' || Array.isArray(json)) return out;
     const root = json as Record<string, unknown>;
     const clips = root.clips ?? root.files ?? root.items;
     if (Array.isArray(clips)) {
-      for (const c of clips) if (c && typeof c === 'object') add(out, (c as Record<string, unknown>).key ?? (c as Record<string, unknown>).k, c, sources);
+      for (const c of clips) if (c && typeof c === 'object') add(out, (c as Record<string, unknown>).key ?? (c as Record<string, unknown>).k, c, sources, kokoro);
     } else if (clips && typeof clips === 'object') {
-      for (const [k, v] of Object.entries(clips)) add(out, k, v, sources);
+      for (const [k, v] of Object.entries(clips)) add(out, k, v, sources, kokoro);
     } else {
-      for (const [k, v] of Object.entries(root)) add(out, k, v, sources);
+      for (const [k, v] of Object.entries(root)) add(out, k, v, sources, kokoro);
     }
   } catch {
     out.clear();
     SOURCES.set(out, {});
+    KOKORO.set(out, new Set());
   }
   return out;
 }

@@ -11,7 +11,8 @@ manifest. Playback routing (which playback uses a shipped clip) lives in `src/co
 ```
 public/audio/<key>.mp3      one clip per (mode, text): MP3, MPEG-2 Layer III, 24 kHz mono, CBR 40 kbps
 public/audio/manifest.json  { version, voice, styleVersion, model, voiceName, format, generatedAt,
-                              clips: { [key]: { f: "<key>.mp3", d: <duration ms>, src: <first source> } } }
+                              clips: { [key]: { f: "<key>.mp3", d: <duration ms>, src: <first source>,
+                                                v?: <speaker's Gemini voice>, eng?: "kokoro" } } }
 ```
 
 - **Key**: `audioKey(mode, text)` in `src/core/audioKey.ts`. It is a hash of the voice id (`gemini-kore`),
@@ -27,6 +28,9 @@ public/audio/manifest.json  { version, voice, styleVersion, model, voiceName, fo
   copies the files next to the HTML (`scripts/build-portable.mjs`, `scripts/portableAudio.mjs`).
 - The manifest is rebuilt from the files on disk on every generator run: a valid `<key>.mp3` whose key is in the
   current inventory is listed, anything else is not.
+- **`generatedAt`** changes only when the clips do (a file written in that run, or another set of keys / files:
+  `manifestStamp`). `public/sw.js` names every learner's clip cache after it, so a new value drops their cached clips;
+  a run that makes nothing, or only marks entries, keeps the old one.
 
 ## Voices: "Thị trấn" speakers (since 2026-11-14)
 
@@ -125,12 +129,75 @@ npm run audio:generate -- --dry-run --source city-dispatch
 npm run audio:generate -- --source city-dispatch
 ```
 
-On a free key (10 TTS **requests** a day): prefer bundle so one request yields several clips —
-`npm run audio:generate -- --mode sequential --bundle 5 --limit 10 --concurrency 1 --source city-jobs`
-(Westbay over-splits at `--bundle 20`; start at 5. A lệch cut **halts** by default: exit 5 + `<work>/bundle-halt.wav` for the owner to hear before more RPD is spent; only continue after they OK, e.g. `--no-halt-on-pack-fail`. Solo `--limit 10` only when asked.)
-once a day. Counts on 2026-11-30 (dry run): city-scenes 2,210 clips / 125,498 characters (~162 min); city-jobs
+On a free key (10 TTS **requests** a day): prefer bundle so one request yields several clips (see "Bundles" below),
+`npm run audio:generate -- --mode sequential --bundle 5 --limit 10 --concurrency 1 --source city-jobs`, once a day.
+Counts on 2026-11-30 (dry run): city-scenes 2,210 clips / 125,498 characters (~162 min); city-jobs
 1,729 / 97,399 (~125 min); city-dispatch 159 / 6,845 (~9 min); city-shifts 224 / 17,608 (~22 min); city-romance
 1,955 / 89,095 (~117 min); city-radio 226 / 12,664 (~17 min); 6,503 clips in all.
+
+### Bundles (`--bundle N`)
+
+One request speaks up to N lines of one voice and style, asked to leave a long quiet between them; the reply is cut
+into one clip per line. Westbay over-splits at `--bundle 20`; start at 5.
+
+- **The splitter** (`scripts/audio-lib.mjs planBundleSplit`, rewritten 2026-12-04): every quiet of 250 ms or more is a
+  candidate boundary, and the boundaries are chosen together, each line kept near the pack's pace (a line's pace may
+  be 0.55–1.8 × the pack's) and the breaks on the longest quiets. The same search is run again with each chosen
+  boundary forbidden; when the runner-up scores within 1.2 × the winner (`BUNDLE_SPLIT_MARGIN`) the reply could be cut
+  two ways and the split is **refused**, never guessed. A cut faster than 40 ms a character
+  (`BUNDLE_MIN_MS_PER_CHAR`, faster than any shipped clip) or outside 35–150 ms a character refuses the whole pack.
+- **A refused or unsure pack writes nothing**: a pack of 4 or more lines is asked for once more as two halves (shorter
+  packs, usually clearer quiets); a half that is refused, or a smaller pack, is left for the next run, where its lines
+  are packed with others. No stop, no clip of a doubtful cut. `--no-halt-on-pack-fail` makes them one by one at once.
+- **All or nothing**: a pack is kept whole or not at all. When a cut fails as it is written (too long for its words, a
+  bad MP3), the clips of that pack already written in that attempt are deleted again, files and manifest entries, so a
+  later run (which lists the clips from the files) asks for the whole pack again. The same in `--cut-packs`.
+- **A halt** (exit 5, `<work>/bundle-halt.wav` + `halt-N.wav` for each cut and `bundle-halt.json`, for the owner to
+  hear before more requests are spent) remains only for a failure that is not about the split: an API error (not a
+  429), a reply that cannot be decoded, a cut count that does not match without a reason, a cut refused when it is
+  written (too short / too long for its words, a bad MP3). Continue only after the owner's OK
+  (e.g. `--no-halt-on-pack-fail`).
+- **`--limit` with `--bundle`** caps TTS **requests**, not clips: each pack, each half of a refused pack, a single
+  line and (with `--no-halt-on-pack-fail`) each one-by-one line counts one; what does not fit waits for the next run.
+- **`--raw`** (with `--bundle`): only speak. Each reply is saved whole as `<work>/packs/<time>-<voice>-<n>.wav` + `.json`
+  (its keys and texts) and nothing is cut; a later `--raw` run does not ask again for lines waiting there.
+- **`--cut-packs`**: no key, no request. Cuts every pack waiting in `<work>/packs` with the splitter and the checks
+  above: a pack kept moves to `packs/done`, a pack refused (with its reason in the `.json`) to `packs/left`, and its
+  lines are missing again for the next `--raw` run. So one session can speak (with the key) and another cut.
+- **"Checked" means pace and length, never the words.** Nothing listens to what was said: a line Gemini skipped,
+  reworded or ran into the next one passes when its length and pace look right, and can ship. Clips from the old
+  splitter (before 2026-12-04, e.g. the 210 added by commit 82e1d234) are the most likely to hold such a cut.
+
+### To redo: the 210 clips of commit 82e1d234 (noted 2026-12-04, not done)
+
+Commit 82e1d234 (2026-12-03) shipped 210 mp3s cut by the old bundle splitter, which put a clause in the wrong line in
+about a third of packs: 122 city-dispatch callers, city-scenes (Rico 51, Kit 11, Jun 10 + 2, Hal 5, Gus 4, Dot 1),
+Kemp 1 (city-jobs + radio), 3 town. Any of them may say the words of the line next to it. The owner's plan
+(2026-12-04): one session generates them again with `--raw`, another cuts them with `--cut-packs`. Steps, when the
+owner asks:
+
+1. List the keys (the list is also in `.audio-gen/suspect-82e1d234.txt`, gitignored, may be gone):
+   `git show --name-only --format= 82e1d234 -- public/audio | findstr /e .mp3`
+2. Delete those mp3 files only then (until a new clip ships, the line plays the browser voice) and skip any key whose
+   file was replaced since (`git log --oneline 82e1d234..HEAD -- public/audio/<key>.mp3` shows a later commit).
+3. Generating session (key in its own env, never in a file):
+   `node scripts/generate-audio.mjs --mode sequential --bundle 5 --raw --concurrency 1 --source city-dispatch,city-scenes,city-radio,city-jobs`
+   (add `--limit 10` on a free key; the 3 town clips are ordinary missing clips and come with it).
+4. Cutting session (no key): `node scripts/generate-audio.mjs --cut-packs --source all`; packs left in
+   `.audio-gen/packs/left` come back in the next `--raw` run. Check every key of step 1 is back in the manifest.
+
+### Kokoro clips for 25 Westbay people (2026-12)
+
+2,470 clips of 25 Westbay people whose Gemini voice another person of the cast also has were made with **Kokoro**
+(a free TTS run locally, `kokoro-v1.0` int8 ONNX, one English Kokoro voice per person) by
+`scripts/generate-kokoro-westbay.mjs` (`scripts/kokoro_tts_worker.py`; the person → Kokoro voice map is
+`.assets-try/tts-trial/westbayUniqueVoices.json`, the models in `.assets-try/tts-trial/kokoro-models`, outside git).
+They are stored under the **same keys** as the Gemini clips would be (`audioKey(mode, text, { voice, accent })` of the
+person's `CITY_VOICES` entry), so the app finds them with nothing changed, and `npm run audio:generate` never makes
+them again (it only makes missing clips). Their manifest entries carry `eng: 'kokoro'` (written by the script;
+`--mark` adds it to entries of clips it made earlier, by the WAVs in its work folder, without speaking), which
+`generate-audio.mjs` keeps when it rebuilds the manifest (`keepEngine`) and the app reads (`audioManifest.clipEngine`)
+to name the voice "Kokoro (có sẵn)" instead of "Gemini · X (có sẵn)". Nobody has listened to them all.
 
 ## Inventory (`src/core/audioInventory.ts`)
 
@@ -196,7 +263,7 @@ shipped clips are therefore requested exactly like the app's live AI voice.
 | option | default | meaning |
 |---|---|---|
 | `--mode batch\|sequential` | batch | Batch API (half price, no per-minute limit), or one request at a time |
-| `--limit N` | all | only the first N missing clips (main, careful and plain first, then annotations, steps, segments, chunks) |
+| `--limit N` | all | only the first N missing clips (main, careful and plain first, then annotations, steps, segments, chunks); with `--bundle`, at most N TTS requests (halves included) |
 | `--only a,b` | all | clip sources: dictation, checkup, lesson, chunk, shadowing, decoder, home, guide, pairs, words, settings, town |
 | `--source a,b` / `--with a,b` | none | also Westbay's optional groups: city-scenes, city-jobs, city-dispatch, city-shifts, city-romance, city-radio, or `all` |
 | `--part a,b` | all | main, careful, plain, annotation, step, segment, chunk |
@@ -213,10 +280,15 @@ shipped clips are therefore requested exactly like the app's live AI voice.
 | `--model ID` | defaults.ts | another TTS model (voices stay as listed: Kore, or a clip's own speaker; they are part of the key) |
 | `--out DIR` / `--work DIR` | `public/audio` / `.audio-gen` | clips + manifest / log and state |
 | `--inventory FILE` | built fresh | read the clip list from a JSON file (tests); every key is re-checked |
+| `--bundle N` | off | N lines (≥ 2) of one voice and style in one request, cut into clips (sequential only; "Bundles" above) |
+| `--no-halt-on-pack-fail` | | with `--bundle`: a pack that fails makes its lines one by one instead of stopping / waiting |
+| `--raw` | | with `--bundle`: only speak, keep each reply whole in `<work>/packs` |
+| `--cut-packs` | | no key: cut the packs a `--raw` run saved (`packs/done`, `packs/left`) |
 
 Exit codes: 0 done, 1 error (no key, key refused, model missing), 2 daily quota reached (run again tomorrow, the
-clips made so far are kept), 3 some clips failed, 4 batch jobs still pending or unreadable (run again later; they
-are collected, never paid for twice).
+clips made so far are kept), 3 some clips failed (or, with `--bundle`, lines still missing), 4 batch jobs still
+pending or unreadable (run again later; they are collected, never paid for twice), 5 a bundle halted for the owner
+to listen to (`<work>/bundle-halt.json`).
 
 ### Resuming
 

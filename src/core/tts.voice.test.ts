@@ -111,6 +111,7 @@ describe('pickSpeakerVoice (pure)', () => {
     expect(shippedVoiceLabel()).toBe(SHIPPED_VOICE_LABEL);
     expect(shippedVoiceLabel({ voice: 'Kore' })).toBe(SHIPPED_VOICE_LABEL);
     expect(shippedVoiceLabel(PUCK)).toBe('Gemini · Puck (có sẵn)');
+    expect(shippedVoiceLabel(PUCK, 'kokoro')).toBe('Kokoro (có sẵn)');
   });
 });
 
@@ -195,6 +196,17 @@ describe('speak with a voice', () => {
     urlPlays[0].onPlaying?.();
     expect(onVoice).toHaveBeenCalledWith('Gemini · Puck (có sẵn)');
     expect(ai.speak).not.toHaveBeenCalled();
+  });
+
+  it("a clip the manifest marks as Kokoro's is labelled Kokoro", async () => {
+    setup();
+    _resetAudioManifestForTests(async () => ({ clips: { [audioKey('connected', LINE, PUCK)]: { f: 'puck.mp3', eng: 'kokoro' } } }));
+    const onVoice = vi.fn();
+    void speak(LINE, { mode: 'connected', voice: PUCK, onVoice });
+    await flush();
+    expect(urlPlays.map((p) => p.url)).toEqual(['audio/puck.mp3']);
+    urlPlays[0].onPlaying?.();
+    expect(onVoice).toHaveBeenCalledWith('Kokoro (có sẵn)');
   });
 
   it("another speaker's clip is not theirs: Kore's shipped clip is not played for Puck, nor Puck's without a voice", async () => {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   _resetAudioManifestForTests,
+  clipEngine,
   clipFileFor,
   clipsDisabled,
   clipUrl,
@@ -38,6 +39,15 @@ describe('parseAudioManifest', () => {
     const m = parseAudioManifest({ clips: { a: '../secret.mp3', b: 'https://x.test/b.mp3', c: 'c.exe', 'd/e': 'd.mp3', f: 42, ok: 'ok.mp3' } });
     expect([...m]).toEqual([['ok', 'ok.mp3']]);
     for (const bad of [null, undefined, 'x', 3, [], { clips: 'nope' }]) expect(parseAudioManifest(bad).size).toBe(0);
+  });
+
+  it("knows the clips made with Kokoro (eng: 'kokoro'); every other clip is Gemini", () => {
+    const m = parseAudioManifest({
+      clips: { k1: { f: 'k1.mp3', v: 'Puck', eng: 'kokoro' }, k2: { f: 'k2.mp3', v: 'Puck' }, k3: 'k3.mp3', k4: { f: 'k4.mp3', eng: 'other' } },
+    });
+    expect(clipEngine(m, 'k1')).toBe('kokoro');
+    for (const k of ['k2', 'k3', 'k4', 'nope']) expect(clipEngine(m, k)).toBe('gemini');
+    expect(clipEngine(new Map([['k1', 'k1.mp3']]), 'k1')).toBe('gemini');
   });
 
   it('clip URL is relative to the page', () => {

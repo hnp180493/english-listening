@@ -422,7 +422,7 @@ export async function run(argv, env = process.env) {
       continue
     }
     const d = Number.isFinite(oldClips[key]?.d) ? oldClips[key].d : scan.durationMs
-    clips[key] = manifestEntry(c, f, d)
+    clips[key] = keepEngine(manifestEntry(c, f, d), oldClips[key])
     presentBytes += bytes.length
     presentEst += estimateSeconds(c.text, c.mode)
   }
@@ -463,6 +463,9 @@ export async function run(argv, env = process.env) {
   // With --bundle, --limit caps TTS requests (packs) later; without it, --limit still caps clips.
   if (Number.isFinite(opts.limit) && !(opts.bundle >= 2)) missing = missing.slice(0, opts.limit)
 
+  /** Keys whose .mp3 this run wrote (and still keeps): a pack undone leaves this set too. */
+  const writtenNow = new Set()
+  const runStamp = new Date().toISOString()
   // one manifest write at a time (workers, the final flush and Ctrl+C may ask together)
   let manifestChain = Promise.resolve()
   const writeManifest = () => {
@@ -480,7 +483,8 @@ export async function run(argv, env = process.env) {
         model,
         voiceName,
         format: { codec: 'mp3', kbps: opts.kbps, sampleRate: 24000, channels: 1 },
-        generatedAt: new Date().toISOString(),
+        // the service worker names the learners' clip cache after it: a new value only when the clips changed
+        generatedAt: manifestStamp(old, sorted, writtenNow.size > 0, runStamp),
         clips: sorted,
       },
       false,
@@ -502,6 +506,7 @@ export async function run(argv, env = process.env) {
       // the raw clip is kept (not shipped): a later re-encode (bitrate, trim) costs no request
       if (opts.keepWav && !inline.bytes) await writeFileAtomic(join(wavDir, `${clip.key}.wav`), wavBytes)
       clips[clip.key] = manifestEntry(clip, `${clip.key}.mp3`, d)
+      writtenNow.add(clip.key)
       delete failed[clip.key]
       made++
       if (++sinceFlush >= MANIFEST_FLUSH_EVERY) {
@@ -511,6 +516,24 @@ export async function run(argv, env = process.env) {
     })
     if (problem) stats.invalid++
     return problem
+  }
+
+  /**
+   * A pack is all or nothing: removes what this run wrote for `keys` (the .mp3 and its manifest entry; a pack's lines
+   * had no clip before, and a cut never keeps a WAV). Returns how many were removed.
+   */
+  const undoWritten = async (keys) => {
+    let n = 0
+    for (const k of keys) {
+      if (!writtenNow.has(k)) continue
+      writtenNow.delete(k)
+      delete clips[k]
+      await unlink(join(opts.out, `${k}.mp3`)).catch(() => undefined)
+      made = Math.max(0, made - 1)
+      n++
+    }
+    if (n) await writeManifest()
+    return n
   }
 
   // clips whose raw WAV was kept by an earlier run: re-encoded without any request
@@ -607,19 +630,24 @@ export async function run(argv, env = process.env) {
         continue
       }
       let problem = null
+      const wrote = []
       for (let i = 0; i < lines.length && !problem; i++) {
         if (clips[lines[i].key]) continue
         const wavBytes = app.wav.pcmToWav(int16ToBytes(parts[i]), { sampleRate, channels: 1, bitsPerSample: 16 })
         problem = await accept(lines[i], { bytes: wavBytes })
         if (problem) problem = `câu ${i + 1}: ${problem}`
-        else linesMade++
+        else wrote.push(lines[i].key)
       }
       if (problem) {
+        // all or nothing: the lines of this pack already written go too, so the pack can be spoken again whole
+        const undone = await undoWritten(wrote)
         packsLeft++
+        await writeJsonAtomic(join(packsDir, name), { ...meta, why: problem, cutAt: new Date().toISOString() })
         await moveTo('left', base)
-        await log(`[cắt] ${base}: dừng giữa gói — ${problem}`)
+        await log(`[cắt] ${base}: để lại ${lines.length} câu — ${problem}${undone ? ` (gỡ ${undone} clip đã ghi của gói)` : ''}`)
         continue
       }
+      linesMade += wrote.length
       packsKept++
       await moveTo('done', base)
       await log(`[cắt] ${base}: ghi ${lines.length} câu (chênh ${parts.plan?.margin?.toFixed(2) ?? '–'})`)
@@ -818,12 +846,21 @@ export async function run(argv, env = process.env) {
     throw new BundleHaltError(`Bundle lệch — chờ owner nghe: ${why}`, { why, pack, wavPath, jsonPath })
   }
 
+  /**
+   * With --bundle, TTS requests this run may still send (--limit): packs, the halves of a refused pack and a fallback's
+   * one-by-one lines all count; what does not fit waits for the next run.
+   */
+  let budget = opts.bundle >= 2 && Number.isFinite(opts.limit) ? opts.limit : Infinity
+
   /** When halt is off: fall back that pack's lines now (still inside today's RPD), never queue more dead packs first. */
   const fallbackPack = async (pack, done, packsLen, why) => {
     if (!opts.fallback) return pack
-    const retry = pack.filter((c) => !clips[c.key])
+    // one request a line, within what --limit leaves; the rest wait for the next run
+    const retry = pack.filter((c) => !clips[c.key]).slice(0, Math.max(0, budget))
+    budget -= retry.length
     await log(
-      `[${done}/${packsLen}] gói bỏ (${pack.length} câu): ${why} → fallback ngay ${retry.length} clip từng cái.`,
+      `[${done}/${packsLen}] gói bỏ (${pack.length} câu): ${why} → fallback ngay ${retry.length} clip từng cái` +
+        (retry.length < pack.length ? ` (--limit: ${pack.length - retry.length} để lần sau).` : '.'),
     )
     if (retry.length) await sequential(retry)
     return null
@@ -859,8 +896,14 @@ export async function run(argv, env = process.env) {
     const queue = packs.map((p) => ({ pack: p, half: false }))
     let total = packs.length
     while (queue.length) {
+      if (budget <= 0) {
+        const lines = queue.reduce((n, q) => n + q.pack.length, 0)
+        await log(`--limit ${opts.limit} yêu cầu đã dùng hết: để lần sau ${queue.length} gói (${lines} câu).`)
+        break
+      }
       const { pack, half } = queue.shift()
       done++
+      budget--
       if (pack.length === 1 && !opts.raw) {
         await sequential(pack)
         continue
@@ -918,6 +961,7 @@ export async function run(argv, env = process.env) {
         // a refused split shipped nothing wrong: no halt. Try the lines again as two smaller packs (fewer, so
         // usually longer and clearer quiets between them), once; a refused half goes one by one.
         if (!half && pack.length >= 4) {
+          // the halves go first, each one request of --limit's; a half that does not fit waits for the next run
           const mid = Math.ceil(pack.length / 2)
           queue.unshift({ pack: pack.slice(0, mid), half: true }, { pack: pack.slice(mid), half: true })
           total += 2
@@ -953,15 +997,10 @@ export async function run(argv, env = process.env) {
         const problem = await accept(clip, { bytes: wavBytes })
         if (problem) {
           packOk = false
-          await log(`  cắt ${i + 1}/${pack.length} ${clip.key}: ${problem}`)
-          // undo any of this pack already written this attempt
-          for (let j = 0; j <= i; j++) {
-            const k = pack[j].key
-            if (clips[k]) {
-              delete clips[k]
-              made = Math.max(0, made - 1)
-            }
-          }
+          // all or nothing: the lines of this pack already written this attempt go too (file and manifest entry),
+          // else the next run, which lists the clips from the files, would ship them
+          const undone = await undoWritten(pack.slice(0, i).map((c) => c.key))
+          await log(`  cắt ${i + 1}/${pack.length} ${clip.key}: ${problem}${undone ? ` (gỡ ${undone} clip đã ghi của gói)` : ''}`)
           const left = await onPackFail(
             pack,
             done,
@@ -1189,9 +1228,8 @@ export async function run(argv, env = process.env) {
   let waiting = 0
   try {
     if (opts.bundle >= 2) {
-      let packs = packBundles(missing, opts.bundle)
-      if (Number.isFinite(opts.limit)) packs = packs.slice(0, opts.limit)
-      const bad = await bundled(packs)
+      // --limit caps requests inside bundled() (halves and fallbacks count too), not the packs listed here
+      const bad = await bundled(packBundles(missing, opts.bundle))
       // Fallback already ran per pack inside bundled(); anything left is --no-fallback or a hard API wall.
       for (const c of bad.flat()) {
         if (clips[c.key]) continue
@@ -1260,6 +1298,35 @@ function voiceFields(clip) {
 /** Manifest entry of a clip: { f, d, src }, plus v (the speaker's Gemini voice) for a clip with one (the app ignores it). */
 function manifestEntry(clip, f, d) {
   return clip.voice ? { f, d, src: clip.source, v: clip.voice } : { f, d, src: clip.source }
+}
+
+/**
+ * A rebuilt entry keeps the engine mark of the old one (`eng: 'kokoro'`, written by generate-kokoro-westbay.mjs: the
+ * app names that voice by it). A clip this script makes is Gemini and has none.
+ */
+export function keepEngine(entry, oldEntry) {
+  const eng = oldEntry && typeof oldEntry === 'object' ? oldEntry.eng : undefined
+  return typeof eng === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(eng) ? { ...entry, eng } : entry
+}
+
+/** "key=file" of every clip, sorted: what a learner's clip cache holds. */
+function clipSet(clips) {
+  const fileOf = (e) => (typeof e === 'string' ? e : e && typeof e === 'object' ? e.f : undefined)
+  return Object.keys(clips ?? {})
+    .sort()
+    .map((k) => `${k}=${fileOf(clips[k]) ?? ''}`)
+    .join('\n')
+}
+
+/**
+ * `generatedAt` of a manifest written now: the old one unless the clips changed (a file written this run, or another
+ * set of keys / files). public/sw.js names the clip cache after it, so a new value drops every learner's cached clips.
+ */
+export function manifestStamp(oldManifest, clips, wroteFiles, now) {
+  const prev = oldManifest && typeof oldManifest === 'object' ? oldManifest.generatedAt : undefined
+  if (typeof prev !== 'string' || !prev || wroteFiles) return now
+  const oldClips = oldManifest.clips && typeof oldManifest.clips === 'object' ? oldManifest.clips : {}
+  return clipSet(oldClips) === clipSet(clips) ? prev : now
 }
 
 /**

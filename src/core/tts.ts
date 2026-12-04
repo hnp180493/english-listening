@@ -46,6 +46,7 @@ import {
 import { clampClipRate, getClipPlayer } from './audioPlayer';
 import { audioKey, isDefaultClipVoice, styleWithAccent, type AudioClipMode, type ClipVoice } from './audioKey';
 import {
+  clipEngine,
   clipFileFor,
   clipsDisabled,
   clipUrl,
@@ -56,6 +57,7 @@ import {
   reportClipFailure,
   reportClipSuccess,
   type AudioManifest,
+  type ClipEngine,
 } from './audioManifest';
 import { CAREFUL_STYLE, CONNECTED_STYLE, slowRate, type SpeechMode } from './playback';
 import { getSettings, useSettings } from './settings';
@@ -293,8 +295,12 @@ export const SHIPPED_VOICE_LABEL = 'Gemini · Kore (có sẵn)';
 /** Kept in Vietnamese in every mode: the label is saved (checkup `voiceName`) and compared; translate it where shown. */
 const SHIPPED_SUFFIX = ' (có sẵn)';
 
-/** Label of a shipped clip spoken by `voice` ("Gemini · Puck (có sẵn)"); the default voice → SHIPPED_VOICE_LABEL. */
-export function shippedVoiceLabel(voice?: ClipVoice | null): string {
+/**
+ * Label of a shipped clip spoken by `voice` ("Gemini · Puck (có sẵn)"); the default voice → SHIPPED_VOICE_LABEL. A clip
+ * the manifest marks as made with Kokoro (some Westbay people) → "Kokoro (có sẵn)": its Gemini voice name only keys it.
+ */
+export function shippedVoiceLabel(voice?: ClipVoice | null, engine: ClipEngine = 'gemini'): string {
+  if (engine === 'kokoro') return 'Kokoro' + SHIPPED_SUFFIX;
   return isDefaultClipVoice(voice) ? SHIPPED_VOICE_LABEL : `Gemini · ${voice?.voice.trim()}` + SHIPPED_SUFFIX;
 }
 
@@ -629,7 +635,7 @@ function speakKnown(m: AudioManifest, text: string, opts: SpeakOptions, resolve:
   const key = m.size ? audioKey(clipMode(opts.mode), text, opts.voice) : '';
   if (key && hasShippedClip(m, key)) {
     const file = clipFileFor(m, key);
-    if (file) return speakStatic(file, text, opts, resolve, pendingNow);
+    if (file) return speakStatic(file, text, opts, resolve, pendingNow, clipEngine(m, key));
     noticeClipsUnavailable();
     return speakFree(text, opts, resolve);
   }
@@ -773,7 +779,14 @@ function speakAfterManifest(text: string, opts: SpeakOptions, resolve: () => voi
   });
 }
 
-function speakStatic(file: string, text: string, opts: SpeakOptions, resolve: () => void, pendingNow = false): void {
+function speakStatic(
+  file: string,
+  text: string,
+  opts: SpeakOptions,
+  resolve: () => void,
+  pendingNow = false,
+  engine: ClipEngine = 'gemini',
+): void {
   const id = ++lastId;
   const owner = opts.owner ?? null;
   const player = getClipPlayer();
@@ -842,7 +855,7 @@ function speakStatic(file: string, text: string, opts: SpeakOptions, resolve: ()
       reportClipSuccess();
       clearClipsNotice();
       watchdog = setTimeout(() => entry.settle(), speakWatchdogMs(text, rate) * 1.5);
-      opts.onVoice?.(shippedVoiceLabel(opts.voice));
+      opts.onVoice?.(shippedVoiceLabel(opts.voice, engine));
       opts.onStart?.();
     })
     .then(

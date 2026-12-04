@@ -7,11 +7,12 @@
  *   node scripts/generate-kokoro-westbay.mjs --dry-run
  *   node scripts/generate-kokoro-westbay.mjs
  *   node scripts/generate-kokoro-westbay.mjs --limit 20
+ *   node scripts/generate-kokoro-westbay.mjs --mark   (no speaking: marks `eng: 'kokoro'` on the manifest entries of
+ *                                                     clips this script made, i.e. those with a WAV in its work folder)
  */
 import { spawn } from 'node:child_process'
 import { appendFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   DEFAULT_KBPS,
   DEFAULT_OUT_DIR,
@@ -31,7 +32,10 @@ import {
   writeFileAtomic,
   writeJsonAtomic,
 } from './audio-lib.mjs'
-import { chooseMissing, clipWithVoice } from './generate-audio.mjs'
+import { chooseMissing, clipWithVoice, manifestStamp } from './generate-audio.mjs'
+
+/** Manifest mark of a Kokoro clip (generate-audio.mjs keepEngine keeps it; the app names the voice "Kokoro"). */
+export const KOKORO_ENG = 'kokoro'
 
 const MAP_PATH = join(ROOT, '.assets-try/tts-trial/westbayUniqueVoices.json')
 const MODEL = join(ROOT, '.assets-try/tts-trial/kokoro-models/kokoro-v1.0.int8.onnx')
@@ -39,10 +43,11 @@ const VOICES = join(ROOT, '.assets-try/tts-trial/kokoro-models/voices-v1.0.bin')
 const WORK = join(ROOT, '.assets-try/tts-trial/kokoro-work')
 
 function parseArgs(argv) {
-  const o = { dryRun: false, limit: Infinity, out: DEFAULT_OUT_DIR, kbps: DEFAULT_KBPS, batch: 250 }
+  const o = { dryRun: false, mark: false, limit: Infinity, out: DEFAULT_OUT_DIR, kbps: DEFAULT_KBPS, batch: 250 }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--dry-run') o.dryRun = true
+    else if (a === '--mark') o.mark = true
     else if (a === '--limit') o.limit = Number(argv[++i])
     else if (a === '--out') o.out = resolve(argv[++i])
     else if (a === '--kbps') o.kbps = Number(argv[++i])
@@ -78,6 +83,7 @@ async function duMp3(dir) {
 
 export async function main(argv = process.argv.slice(2)) {
   const opts = parseArgs(argv)
+  if (opts.mark) return markKokoro(opts)
   const mapDoc = JSON.parse(await readFile(MAP_PATH, 'utf8'))
   const people = mapDoc.people
   const kokoroPeople = Object.entries(people).filter(([, r]) => r.engine === 'kokoro')
@@ -161,6 +167,8 @@ export async function main(argv = process.argv.slice(2)) {
 
   let done = 0
   let failed = 0
+  let wroteAny = false
+  const runStamp = new Date().toISOString()
   for (let i = 0; i < todo.length; i += opts.batch) {
     const batch = todo.slice(i, i + opts.batch)
     const jobsFile = join(WORK, `jobs-${i}.json`)
@@ -193,8 +201,9 @@ export async function main(argv = process.argv.slice(2)) {
         await writeFileAtomic(join(opts.out, f), mp3)
         const invClip = all.get(job.key)
         clips[job.key] = invClip?.voice
-          ? { f, d: scan.durationMs, src: invClip.source, v: invClip.voice }
-          : { f, d: scan.durationMs, src: invClip?.source ?? 'city-scenes' }
+          ? { f, d: scan.durationMs, src: invClip.source, v: invClip.voice, eng: KOKORO_ENG }
+          : { f, d: scan.durationMs, src: invClip?.source ?? 'city-scenes', eng: KOKORO_ENG }
+        wroteAny = true
         done++
       } catch (e) {
         failed++
@@ -211,7 +220,7 @@ export async function main(argv = process.argv.slice(2)) {
         model: old?.model ?? 'kokoro-v1.0.int8',
         voiceName: old?.voiceName ?? 'kokoro-mixed',
         format: old?.format ?? { codec: 'mp3', kbps: opts.kbps, sampleRate: 24000, channels: 1 },
-        generatedAt: new Date().toISOString(),
+        generatedAt: manifestStamp(old, sorted, wroteAny, runStamp),
         clips: sorted,
       },
       false,
@@ -221,6 +230,31 @@ export async function main(argv = process.argv.slice(2)) {
 
   await log(`Xong Kokoro Westbay: ${done} clip, ${failed} lỗi`)
   return failed ? 3 : 0
+}
+
+/**
+ * --mark: `eng: 'kokoro'` on the manifest entries of the clips this script made (a WAV in its work folder under the
+ * clip's key, and the .mp3 still there). Nothing is spoken; the clips and generatedAt stay as they are.
+ */
+async function markKokoro(opts) {
+  const path = join(opts.out, 'manifest.json')
+  const man = await readJson(path, null)
+  if (!man?.clips || typeof man.clips !== 'object') throw new Error(`Không đọc được ${path}`)
+  const made = new Set((await readdir(join(WORK, 'wav')).catch(() => [])).filter((f) => f.endsWith('.wav')).map((f) => f.slice(0, -4)))
+  const files = new Set((await readdir(opts.out).catch(() => [])).filter((f) => f.endsWith('.mp3')))
+  let marked = 0
+  let already = 0
+  for (const [key, e] of Object.entries(man.clips)) {
+    if (!made.has(key) || !e || typeof e !== 'object' || !files.has(e.f)) continue
+    if (e.eng === KOKORO_ENG) already++
+    else {
+      man.clips[key] = { ...e, eng: KOKORO_ENG }
+      marked++
+    }
+  }
+  console.log(`Kokoro --mark: ${made.size} WAV Kokoro; đánh dấu ${marked} clip, đã có dấu ${already}.`)
+  if (marked) await writeJsonAtomic(path, { ...man, generatedAt: manifestStamp(man, man.clips, false, new Date().toISOString()) }, false)
+  return 0
 }
 
 if (isMain(import.meta.url)) {
