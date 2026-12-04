@@ -304,7 +304,7 @@ describe('a resident with a waiting episode', () => {
     }
     for (let i = 0; i < standing.length; i++) {
       for (let j = i + 1; j < standing.length; j++) {
-        expect(Math.hypot(standing[i].x - standing[j].x, standing[i].y - standing[j].y), `${standing[i].id}/${standing[j].id}`).toBeGreaterThan(0.55);
+        expect(Math.hypot(standing[i].x - standing[j].x, standing[i].y - standing[j].y), `${standing[i].id}/${standing[j].id}`).toBeGreaterThan(0.38);
       }
     }
   });

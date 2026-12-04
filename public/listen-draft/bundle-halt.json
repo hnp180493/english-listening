@@ -1,0 +1,39 @@
+{
+  "at": "2026-12-04T08:16:55.952Z",
+  "why": "1 đoạn / 5 câu — cắt ra 1 đoạn, cần 5",
+  "voice": "Schedar",
+  "parts": [
+    {
+      "key": "2f1cl3xwonk4r",
+      "text": "I toldja one summer, too. I never said which one.",
+      "mode": "connected",
+      "source": "city-scenes"
+    },
+    {
+      "key": "1ejkli485d9rj",
+      "text": "So what's the real problem? You dohn miss the beach that much.",
+      "mode": "connected",
+      "source": "city-scenes"
+    },
+    {
+      "key": "9h2ktv3ar7dk",
+      "text": "Nothing? You tellim. Who keeps half yer town's phones alive?",
+      "mode": "connected",
+      "source": "city-scenes"
+    },
+    {
+      "key": "10flunwk9vvtt",
+      "text": "Who still checks every message twice fer 'is nan?",
+      "mode": "connected",
+      "source": "city-scenes"
+    },
+    {
+      "key": "136lgohbuappe",
+      "text": "And my Wednesday class. Who do yuh think it started for?",
+      "mode": "connected",
+      "source": "city-scenes"
+    }
+  ],
+  "listen": "bundle-halt.wav",
+  "next": "Nghe bundle-halt.wav; nếu OK cắt/sửa, bảo agent chạy tiếp (--no-halt-on-pack-fail hoặc chỉnh --bundle)."
+}

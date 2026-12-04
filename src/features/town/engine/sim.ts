@@ -382,19 +382,23 @@ const PERSONAL = 0.6;
  * walks went straight through the tile where somebody stood and shoved them aside even on the open plaza.
  */
 const DETOUR = 4 * STEP_STRAIGHT;
-/** A straight line of a walk passes nobody nearer than this (tiles). */
-export const PASS = 0.55;
+/**
+ * A straight line of a walk passes nobody nearer than this (tiles). Kept near 2 × BODY_RADIUS so a path only
+ * detours when bodies would really meet — larger values made people look far apart yet still force a walk around
+ * (owner, 2026-12-04: "xa lắc xa lơ mà vẫn phải đi đường vòng").
+ */
+export const PASS = 0.4;
 /**
  * Somebody within LOOK tiles ahead, and less than SIDE to the side of the way: a walker slows to a stand and waits
  * (stopping about 0.8 tile short of them). A resident or the cat gives the walk up after WAIT_STILL seconds behind
  * somebody standing, WAIT_MOVING behind somebody walking (they will pass).
  */
-const LOOK = 0.9;
-const SIDE = 0.5;
-/** Nobody ever steps nearer than this (tiles) to somebody else (TownSim.step): two figures about 0.45 wide. */
-const MIN_GAP = 0.5;
+const LOOK = 0.75;
+const SIDE = 0.35;
+/** Nobody ever steps nearer than this (tiles) to somebody else (TownSim.step): ~2 × BODY_RADIUS (0.22) + a little air. */
+export const MIN_GAP = 0.4;
 /** A walk does not end nearer somebody than this (tiles): they are seen this far past its end. */
-const END_ROOM = 0.6;
+const END_ROOM = 0.45;
 /** How far ahead in time (seconds) a walker sees somebody walking across its way. */
 const AHEAD = 0.4;
 const WAIT_STILL = 0.4;
@@ -407,9 +411,9 @@ const SQUEEZE_AFTER = 1.5;
 /** A heading a walk was given up on is not tried again for this long (seconds): no turn, freeze, turn back loop. */
 const AVOID_FOR = 4;
 /** Where somebody rests (a stroll's end, the cat's seat), nobody else stands nearer than this (tiles). */
-const SPACE = 1;
+const SPACE = 0.7;
 /** Standing this near somebody else (tiles) for a moment, a resident (or the cat) moves off. */
-const TOO_CLOSE = 0.8;
+const TOO_CLOSE = 0.55;
 /** While the town has just opened (sim seconds), a new suggested resident further than HINT_HOME_FAR tiles is put by their door. */
 const HINT_HOME_UNTIL = 1;
 const HINT_HOME_FAR = 7;

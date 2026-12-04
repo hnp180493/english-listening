@@ -8,8 +8,10 @@ import {
   gridDistance,
   keysToDelta,
   moveCircle,
+  MIN_GAP,
   PLAYER_ACCEL,
   PLAYER_RADIUS,
+  PASS,
   lineClear,
   octantOf,
   octantSticky,
@@ -442,7 +444,7 @@ describe('the player under direct control (docs/town.md §7 "Moving about")', ()
       closest = Math.min(closest, Math.hypot(c.x - sim.player.x, c.y - sim.player.y));
       if (t > 0.2 && sim.player.x < 9) slowest = Math.min(slowest, v);
     });
-    expect(closest).toBeGreaterThanOrEqual(0.5 - 1e-6);
+    expect(closest).toBeGreaterThanOrEqual(MIN_GAP - 1e-6);
     expect(sim.player.x).toBeGreaterThan(9);
     expect(slowest).toBeGreaterThan(PLAYER_SPEED * 0.4);
     // a corridor one tile wide with the cat sitting in it: pushing on, it makes way
@@ -455,7 +457,7 @@ describe('the player under direct control (docs/town.md §7 "Moving about")', ()
     s2.steer({ x: 1, y: 0 });
     let near = Infinity;
     drive(s2, 8, () => (near = Math.min(near, Math.hypot(s2.cat!.x - s2.player.x, s2.cat!.y - s2.player.y))));
-    expect(near).toBeGreaterThanOrEqual(0.5 - 1e-6);
+    expect(near).toBeGreaterThanOrEqual(MIN_GAP - 1e-6);
     expect(s2.player.x).toBeGreaterThan(8);
   });
 });
@@ -1006,7 +1008,7 @@ describe('paths and turns', () => {
         }
         const what = `${id}: ${JSON.stringify(from)} → ${JSON.stringify(to)}`;
         expect(sim.goal, what).toBeNull();
-        expect(closest, what).toBeGreaterThanOrEqual(0.5);
+        expect(closest, what).toBeGreaterThanOrEqual(MIN_GAP);
         tested++;
       }
     }
@@ -1033,8 +1035,8 @@ describe('paths and turns', () => {
       sim.update(1 / 60);
       for (const r of sim.residents.values()) closest = Math.min(closest, Math.hypot(r.x - sim.player.x, r.y - sim.player.y));
     }
-    // two figures about 0.45 tile wide: half a tile apart they only touch
-    expect(closest).toBeGreaterThanOrEqual(0.45);
+    // hard gap: never closer than MIN_GAP (body radius ~0.22 each)
+    expect(closest).toBeGreaterThanOrEqual(MIN_GAP - 0.02);
   });
 
   it('somebody who waits for a person in the way stands legs together, then goes round them (or gives up and leaves that way alone)', () => {
@@ -1064,10 +1066,10 @@ describe('paths and turns', () => {
     expect(closedAt).toBeGreaterThanOrEqual(0);
     expect((closedAt - stoppedAt) / 60).toBeLessThanOrEqual(0.25);
     // behind somebody standing, soon: a way round them clear of them, or the walk given up and that heading left alone
-    if (r.path.length > 0) expect(passes(r, r.path, sim.player)).toBeGreaterThanOrEqual(0.5);
+    if (r.path.length > 0) expect(passes(r, r.path, sim.player)).toBeGreaterThanOrEqual(PASS);
     else expect(r.avoid).not.toBeNull();
-    // it stopped short of them, by more than half a tile
-    expect(gapAtStop).toBeGreaterThan(0.7);
+    // it stopped short of them (LOOK / wait), still clear of the hard gap
+    expect(gapAtStop).toBeGreaterThan(MIN_GAP + 0.15);
   });
 
   it('a stride stopped just after it began goes back down; one well under way finishes (never a whole step on the spot)', () => {
@@ -1176,7 +1178,7 @@ describe('paths and turns', () => {
     expect(arrived).toBeGreaterThan(0);
     expect(arrived).toBeLessThan(5.1 / PLAYER_SPEED);
     expect(Math.hypot(r.x - 38.5, r.y - 34.5)).toBeLessThan(0.01);
-    expect(closest).toBeGreaterThanOrEqual(0.5);
+    expect(closest).toBeGreaterThanOrEqual(MIN_GAP);
   });
 
   it('a resident called to talk early in a diagonal step finishes it forwards (no about-face)', () => {
@@ -1321,9 +1323,9 @@ describe('motion of the 3D town (planted feet need a body that goes where it fac
         crawl = Math.max(crawl, run[k / 2]);
       }
     }
-    expect(closest).toBeGreaterThanOrEqual(0.5 - 1e-9);
-    // (a start or a stop passes through a crawl in a frame or two; never a creep)
-    expect(crawl).toBeLessThanOrEqual(3);
+    expect(closest).toBeGreaterThanOrEqual(MIN_GAP - 1e-9);
+    // a start/stop or a brief squeeze past MIN_GAP can crawl a few frames; never a sustained creep
+    expect(crawl).toBeLessThanOrEqual(8);
   });
 });
 

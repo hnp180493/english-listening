@@ -607,7 +607,7 @@ cosy game:
   the body. In headless Edge with the GPU (2026-11-21) the same key walk with real key events found no stop with
   nothing there (numbers in the handoff of that day). A dev-only overlay draws the colliders and the closed tiles
   over the 3D view (`window.__town3d.debugColliders(true)`).
-- **People**: nobody slows the player by prediction or a waiting rule. They keep `MIN_GAP` 0.5 tile from everybody
+- **People**: nobody slows the player by prediction or a waiting rule. They keep `MIN_GAP` 0.4 tile from everybody
   (never nearer than that, or than they already were); somebody met head on is walked round on the side the player
   already leans to (when there is room for the body there); somebody standing right in a narrow way, pushed into for
   `PUSH_ASIDE` 0.4 s, steps aside (`stepAside`). Residents and passers-by give way as before (Motion below).
@@ -1184,12 +1184,12 @@ to turn the right way first (at most 0.7 s): the wave goes at the partner.
   the rest of the walk again. Measured: the player's heading at most 41–58° off the way of the walk for clicks and
   keys, no frame over 60° (129–140° before); in 20 s of town life 20 frames of all walkers over 60° (one-frame snaps
   onto a path point, ≤ 0.02 tile), against 87 before;
-- nobody walks through anybody. Paths go round people (`DETOUR`; every straight line keeps `PASS` 0.55 tile from
+- nobody walks through anybody. Paths go round people (`DETOUR`; every straight line keeps `PASS` 0.4 tile from
   them); every walker looks 0.9 tile ahead along its path and 0.4 s ahead for somebody walking across; behind
   somebody going the same way it follows at their pace, otherwise it slows to a stand and waits. A resident or the cat
   gives the walk up after 0.4–1.2 s and leaves that heading alone for 4 s (`giveWay`); the player's click walk looks
   for a way round every 0.35 s; on a narrow way the one standing in it steps aside (`stepAside`; never somebody held
-  for a conversation); one hard rule over all of that: no step brings anybody nearer than `MIN_GAP` 0.5 tile to
+  for a conversation); one hard rule over all of that: no step brings anybody nearer than `MIN_GAP` 0.4 tile to
   somebody; a click walk that has stood `SQUEEZE_AFTER` 1.5 s behind somebody with no way round squeezes past. A
   resident or passer-by waiting behind somebody standing first looks for a curve round them clear of everybody
   (`giveWay`), and gives up only without one. Stopped by the gap rule, a walker stands `BUMP_WAIT` 0.35 s (no creeping

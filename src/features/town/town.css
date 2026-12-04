@@ -117,9 +117,15 @@
 
 /* ───────────────────────── what floats over it ───────────────────────── */
 
+/* HUD row height + pad: quest / toast / flat list sit under the same line (fullscreen adds safe-area margin). */
+.town-stage {
+  --town-hud-pad: var(--space-3);
+  --town-hud-row: 46px;
+}
+
 .town-hud {
   position: absolute;
-  inset: var(--space-3) var(--space-3) auto var(--space-3);
+  inset: var(--town-hud-pad) var(--town-hud-pad) auto var(--town-hud-pad);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -133,13 +139,13 @@
 /* the quest followed (QuestTracker): under the level, the list of every quest drops from it */
 .town-quest {
   position: absolute;
-  top: calc(var(--space-3) + 46px + var(--space-2));
-  left: var(--space-3);
+  top: calc(var(--town-hud-pad) + var(--town-hud-row) + var(--town-hud-pad));
+  left: var(--town-hud-pad);
   z-index: 2;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  width: min(340px, calc(100% - 2 * var(--space-3) - 56px));
+  width: min(340px, calc(100% - 2 * var(--town-hud-pad) - 56px));
 }
 .town-quest-card,
 .town-quest-row {
@@ -1687,8 +1693,9 @@
   .town-stage.is-talking:not(.is-full) {
     height: clamp(400px, calc(100svh - 146px), 760px);
   }
-  .town-hud {
-    inset: var(--space-2) var(--space-2) auto var(--space-2);
+  .town-stage {
+    --town-hud-pad: var(--space-2);
+    --town-hud-row: 40px;
   }
   /* the counts stay on the top row; the four buttons go down the right edge */
   .town-hud-end {
@@ -1714,15 +1721,15 @@
     padding: 0 var(--space-3);
   }
   .town-actions {
-    top: 56px;
+    top: calc(var(--town-hud-pad) + var(--town-hud-row) + var(--town-hud-pad));
   }
   /* the HUD buttons run down the right edge: the list keeps clear of them */
   .town-flat {
-    inset: 56px 0 76px 0;
+    inset: calc(var(--town-hud-pad) + var(--town-hud-row) + var(--town-hud-pad)) 0 76px 0;
     padding: 0 56px 0 var(--space-2);
   }
   .town-toast {
-    top: 56px;
+    top: calc(var(--town-hud-pad) + var(--town-hud-row) + var(--town-hud-pad));
     padding-right: 56px;
   }
   .town-prompt {
@@ -1899,8 +1906,16 @@
   --town-safe-l: env(safe-area-inset-left, 0px);
 }
 .town-stage.is-full .town-hud,
-.town-stage.is-full .town-toast {
+.town-stage.is-full .town-toast,
+.town-stage.is-full .town-quest,
+.town-stage.is-full .town-actions {
+  /* same safe-area shift as the HUD — without this the quest sat at a fixed top and overlapped the header (2026-12-04) */
   margin: var(--town-safe-t) var(--town-safe-r) 0 var(--town-safe-l);
+}
+.town-stage.is-full .town-flat {
+  margin-top: var(--town-safe-t);
+  margin-left: var(--town-safe-l);
+  margin-right: var(--town-safe-r);
 }
 .town-stage.is-full .town-prompt,
 .town-stage.is-full .town-build {
