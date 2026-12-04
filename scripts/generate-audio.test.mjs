@@ -819,7 +819,39 @@ test('--bundle: one generateContent yields three MP3s (same voice)', async () =>
   assert.doesNotMatch(body.contents[0].parts[0].speechMetadata.style, /Aim for|seconds;/)
 })
 
-test('--bundle: first lệch cut halts (exit 5) and writes bundle-halt.* for owner', async () => {
+test('--bundle: a split it cannot be sure of is retried as two halves, then left for the next run (no halt)', async () => {
+  const texts = [
+    'Halves line one NOSPLIT so this half cannot be cut',
+    'Halves line two stays with line one in its half',
+    'Halves line three is in the half that cuts cleanly',
+    'Halves line four is in the half that cuts cleanly too',
+  ]
+  const clips = texts.map((text, i) => ({
+    key: audioKey('connected', text),
+    text,
+    mode: 'connected',
+    source: 'dictation',
+    ref: `hv${i}`,
+    part: 'main',
+    sources: ['dictation'],
+    refs: [],
+    browserOnly: false,
+  }))
+  const path = join(dir, 'halves-inv.json')
+  await writeFile(path, JSON.stringify({ voice, styleVersion: 1, clips }))
+  const out = join(dir, 'halves-out')
+  const work = join(dir, 'halves-work')
+  const before = genCalls()
+  const code = await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '5', '--limit', '1', '--concurrency', '1']), env())
+  assert.notEqual(code, 5, 'no halt')
+  assert.equal(genCalls() - before, 3, 'the pack of 4, then its two halves; nothing one by one')
+  assert.ok(!existsSync(join(work, 'bundle-halt.json')))
+  const man = await readManifest(out)
+  assert.ok(!man.clips?.[clips[0].key] && !man.clips?.[clips[1].key], 'the unsure half writes nothing')
+  assert.ok(man.clips[clips[2].key] && man.clips[clips[3].key], 'the clean half is kept')
+})
+
+test('--bundle: a count it cannot match (fewer quiets than lines) is left for later, nothing written', async () => {
   const texts = ['First line about NOSPLIT bundle halt check now', 'Second line should not be generated solo']
   const clips = texts.map((text, i) => ({
     key: audioKey('connected', text),
@@ -837,18 +869,10 @@ test('--bundle: first lệch cut halts (exit 5) and writes bundle-halt.* for own
   const out = join(dir, 'halt-out')
   const work = join(dir, 'halt-work')
   const before = genCalls()
-  assert.equal(
-    await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '5', '--limit', '1', '--concurrency', '1']), env()),
-    5,
-  )
-  assert.equal(genCalls() - before, 1, 'one pack request then stop — no solo fallback')
-  const halt = JSON.parse(await readFile(join(work, 'bundle-halt.json'), 'utf8'))
-  assert.match(halt.why, /đoạn|câu/)
-  assert.equal(halt.parts.length, 2)
-  assert.ok(existsSync(join(work, 'bundle-halt.wav')))
-  assert.ok(Array.isArray(halt.cuts), 'halts list each cut for ear-check')
-  // NOSPLIT mock yields 0 speech blobs → no halt-N; real lệch packs write halt-1.wav…
-  for (const c of halt.cuts) assert.ok(existsSync(join(work, c.file)), c.file)
+  const code = await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '5', '--limit', '1', '--concurrency', '1']), env())
+  assert.notEqual(code, 5, 'no halt')
+  assert.equal(genCalls() - before, 1, 'one pack request — no solo fallback')
+  assert.ok(!existsSync(join(work, 'bundle-halt.json')))
   const man = await readManifest(out)
   assert.equal(Object.keys(man.clips || {}).length, 0)
 })

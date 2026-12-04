@@ -727,6 +727,18 @@ export async function run(argv, env = process.env) {
     return null
   }
 
+  /**
+   * Lines nothing wrong was shipped for (a split refused as unsure, a rushed line of a sure split): with the bundle
+   * default (halt on), they are left for the next run, where they are packed with other lines; no stop, no one-by-one
+   * request (owner 2026-12-04: the stops came every few dozen clips and the cuts themselves were right).
+   * With --no-halt-on-pack-fail they fall back one by one as before.
+   */
+  const skipOrFallback = async (lines, done, packsLen, why) => {
+    if (!opts.haltOnPackFail) return fallbackPack(lines, done, packsLen, why)
+    await log(`[${done}/${packsLen}] để lần sau ${lines.length} câu: ${why} (không ghi clip nào sai, không dừng).`)
+    return null
+  }
+
   const onPackFail = async (pack, done, packsLen, why, samples, sampleRate, cuts) => {
     if (opts.haltOnPackFail) {
       await haltPack(pack, why, samples, sampleRate, cuts)
@@ -741,7 +753,11 @@ export async function run(argv, env = process.env) {
     )
     const bad = []
     let done = 0
-    for (const pack of packs) {
+    // a pack whose split was refused comes back once as two halves (halves are never halved again)
+    const queue = packs.map((p) => ({ pack: p, half: false }))
+    let total = packs.length
+    while (queue.length) {
+      const { pack, half } = queue.shift()
       done++
       if (pack.length === 1) {
         await sequential(pack)
@@ -754,18 +770,18 @@ export async function run(argv, env = process.env) {
         if (json.status === 404) throw new FatalError(`Model ${model} không có (404): ${json.__error}`)
         // API / quota errors: don't sequential-fallback (would just hit the same wall); surface as bad.
         if (json.status === 429 || /quota|rate limit/i.test(String(json.__error))) {
-          await log(`[${done}/${packs.length}] gói LỖI API (${pack.length} câu, ${pack[0].voice || voiceName}): ${json.__error}`)
+          await log(`[${done}/${total}] gói LỖI API (${pack.length} câu, ${pack[0].voice || voiceName}): ${json.__error}`)
           bad.push(pack)
           continue
         }
-        const left = await onPackFail(pack, done, packs.length, `LỖI API: ${json.__error}`, null, null)
+        const left = await onPackFail(pack, done, total, `LỖI API: ${json.__error}`, null, null)
         if (left) bad.push(left)
         continue
       }
       const inline = firstInline(json)
       const decoded = decodeInlinePcm(app, inline)
       if (decoded.error) {
-        const left = await onPackFail(pack, done, packs.length, `decode lỗi: ${decoded.error}`, null, null)
+        const left = await onPackFail(pack, done, total, `decode lỗi: ${decoded.error}`, null, null)
         if (left) bad.push(left)
         continue
       }
@@ -777,23 +793,37 @@ export async function run(argv, env = process.env) {
         pack.map((c) => c.text),
         { padMs: BUNDLE_PAD_MS },
       )
-      const why = parts.why ?? checkBundleCuts(pack, parts, decoded.sampleRate)
-      if (why) {
+      if (parts.why) {
         stats.invalid++
-        const left = await onPackFail(
-          pack,
-          done,
-          packs.length,
-          `${parts.length} đoạn / ${pack.length} câu — ${why}`,
-          decoded.samples,
-          decoded.sampleRate,
-          parts,
-        )
+        // a refused split shipped nothing wrong: no halt. Try the lines again as two smaller packs (fewer, so
+        // usually longer and clearer quiets between them), once; a refused half goes one by one.
+        if (!half && pack.length >= 4) {
+          const mid = Math.ceil(pack.length / 2)
+          queue.unshift({ pack: pack.slice(0, mid), half: true }, { pack: pack.slice(mid), half: true })
+          total += 2
+          await log(`[${done}/${total}] gói ${pack.length} câu không cắt chắc được (${parts.why}) → thử lại thành 2 gói ${mid} + ${pack.length - mid} câu.`)
+          continue
+        }
+        const left = await skipOrFallback(pack, done, total, `${pack.length} câu — ${parts.why}`)
         if (left) bad.push(left)
         continue
       }
+      if (parts.length !== pack.length) {
+        stats.invalid++
+        const left = await onPackFail(pack, done, total, `${parts.length} đoạn / ${pack.length} câu`, decoded.samples, decoded.sampleRate, parts)
+        if (left) bad.push(left)
+        continue
+      }
+      // boundaries are sure: keep every line that passes; only a rushed (or stuck) line is made again on its own
+      const problems = bundleLineProblems(pack, parts, decoded.sampleRate)
+      const failed = pack.filter((_, i) => problems[i])
+      if (failed.length) {
+        stats.invalid++
+        await log(`[${done}/${total}] ${failed.length}/${pack.length} câu không giữ: ${problems.filter(Boolean).join('; ')}`)
+      }
       let packOk = true
       for (let i = 0; i < pack.length; i++) {
+        if (problems[i]) continue
         const clip = pack[i]
         const wavBytes = app.wav.pcmToWav(int16ToBytes(parts[i]), {
           sampleRate: decoded.sampleRate,
@@ -815,7 +845,7 @@ export async function run(argv, env = process.env) {
           const left = await onPackFail(
             pack,
             done,
-            packs.length,
+            total,
             `accept fail câu ${i + 1}: ${problem}`,
             decoded.samples,
             decoded.sampleRate,
@@ -826,10 +856,14 @@ export async function run(argv, env = process.env) {
         }
       }
       if (packOk) {
-        const keys = pack.map((c) => c.key).join(',')
+        const keys = pack.filter((_, i) => !problems[i]).map((c) => c.key).join(',')
         await log(
-          `[${done}/${packs.length}] ok gói ${pack.length} câu [${pack[0].voice || voiceName}] ${keys.slice(0, 80)}${keys.length > 80 ? '…' : ''}`,
+          `[${done}/${total}] ok gói ${pack.length - failed.length}/${pack.length} câu [${pack[0].voice || voiceName}] ${keys.slice(0, 80)}${keys.length > 80 ? '…' : ''}`,
         )
+        if (failed.length) {
+          const left = await skipOrFallback(failed, done, total, `câu nói gấp / sai độ dài`)
+          if (left) bad.push(left)
+        }
       }
     }
     return bad
@@ -1183,15 +1217,18 @@ export function decodeInlinePcm(app, inline) {
  */
 export function checkBundleCuts(clips, parts, sampleRate) {
   if (parts.length !== clips.length) return `cắt ra ${parts.length} đoạn, cần ${clips.length}`
-  for (let i = 0; i < clips.length; i++) {
+  return bundleLineProblems(clips, parts, sampleRate).find(Boolean) ?? null
+}
+
+/** Per line of a confidently split pack: why that one cut cannot be kept (pace / length), or null. */
+export function bundleLineProblems(clips, parts, sampleRate) {
+  return clips.map((clip, i) => {
     const ms = Math.round((parts[i].length / sampleRate) * 1000)
-    if (!msPerCharOk(ms, clips[i].text)) {
-      return `câu ${i + 1} ${ms} ms / ${clips[i].text.length} ký tự (ngoài 35–150 ms/ký tự)`
-    }
-    const minMs = Math.round(BUNDLE_MIN_MS_PER_CHAR * clips[i].text.length)
+    if (!msPerCharOk(ms, clip.text)) return `câu ${i + 1} ${ms} ms / ${clip.text.length} ký tự (ngoài 35–150 ms/ký tự)`
+    const minMs = Math.round(BUNDLE_MIN_MS_PER_CHAR * clip.text.length)
     if (ms < minMs) return `câu ${i + 1} quá nhanh (${ms} ms < ${minMs} ms, nhanh hơn clip đã ship)`
-  }
-  return null
+    return null
+  })
 }
 
 // ───────────────────────────────────────────── responses
