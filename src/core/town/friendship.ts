@@ -119,10 +119,18 @@ export function setHeartCap(fn: ((placeId: string, at: number) => number | null)
  * the time the caller works things out for, so the cap and the steps read one clock).
  */
 export function friendPoints(progress: TownProgress, placeId: string, at: number = Date.now()): number {
-  const raw = episodePoints(progress, placeId) + choicePoints(progress, placeId) + friendSide(progress, placeId, 'up') - friendSide(progress, placeId, 'down');
+  return Math.max(0, Math.min(friendTop(placeId, at), rawFriendPoints(progress, placeId)));
+}
+
+/** The points as counted, before the 0 / maximum / cap bounds (above the cap while an ex's hearts are capped). */
+function rawFriendPoints(progress: TownProgress, placeId: string): number {
+  return episodePoints(progress, placeId) + choicePoints(progress, placeId) + friendSide(progress, placeId, 'up') - friendSide(progress, placeId, 'down');
+}
+
+/** The most points that show with `placeId` as of `at`: FRIEND_MAX_POINTS, or less under an ex's heart cap. */
+function friendTop(placeId: string, at: number): number {
   const cap = heartCapOf?.(placeId, at) ?? null;
-  const top = cap === null ? FRIEND_MAX_POINTS : Math.min(FRIEND_MAX_POINTS, cap * HEART_POINTS + HEART_POINTS - 1);
-  return Math.max(0, Math.min(top, raw));
+  return cap === null ? FRIEND_MAX_POINTS : Math.max(0, Math.min(FRIEND_MAX_POINTS, cap * HEART_POINTS + HEART_POINTS - 1));
 }
 
 /** Full hearts for `points` (0..10). */
@@ -191,19 +199,22 @@ export interface FriendWrite {
 }
 
 /**
- * `delta` friendship points with `placeId` added for `device`: a gain never above FRIEND_MAX_POINTS, a loss never
- * below 0 (only what is there is taken). Nothing for an unknown place or device.
+ * `delta` friendship points with `placeId` added for `device`, as of `at`. A gain fills only what shows: never above
+ * FRIEND_MAX_POINTS, and while an ex's hearts are capped (setHeartCap) never above the cap (nothing at it), so the
+ * points kept never pass what the learner sees. A loss takes only what is counted (never below 0); under a cap with
+ * more counted than shows it may change nothing visible yet. `points` is the change the learner SEES (the shown
+ * points after minus before), which is what a toast may report.
  */
-export function addFriendPoints(progress: TownProgress, placeId: string, delta: number, device: string): FriendWrite {
+export function addFriendPoints(progress: TownProgress, placeId: string, delta: number, device: string, at: number = Date.now()): FriendWrite {
   const d = Number.isFinite(delta) ? Math.round(delta) : 0;
   if (d === 0 || !befriendable(placeId) || !isDeviceId(device)) return { progress, points: 0 };
-  const cur = friendPoints(progress, placeId);
-  if (d > 0) {
-    const n = Math.min(d, FRIEND_MAX_POINTS - cur);
-    return n > 0 ? { progress: addFriendSide(progress, placeId, 'up', device, n), points: n } : { progress, points: 0 };
-  }
-  const n = Math.min(-d, cur);
-  return n > 0 ? { progress: addFriendSide(progress, placeId, 'down', device, n), points: -n } : { progress, points: 0 };
+  const raw = rawFriendPoints(progress, placeId);
+  const top = friendTop(placeId, at);
+  const before = Math.max(0, Math.min(top, raw));
+  const n = d > 0 ? Math.min(d, top - Math.max(0, raw)) : Math.min(-d, Math.max(0, Math.min(FRIEND_MAX_POINTS, raw)));
+  if (n <= 0) return { progress, points: 0 };
+  const next = addFriendSide(progress, placeId, d > 0 ? 'up' : 'down', device, n);
+  return { progress: next, points: friendPoints(next, placeId, at) - before };
 }
 
 // ───────────────────────── conversations ─────────────────────────

@@ -1,5 +1,5 @@
 // "Thân thiết" (./friendship): the rules, apart from the content (a small fixture arc, ./friendship.fixture).
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../data/townStories', async () => {
   const f = await import('./friendship.fixture');
@@ -32,6 +32,7 @@ const {
   heartsOf,
   pickGreeting,
   recordChoice,
+  setHeartCap,
   settleFacts,
   tasteOf,
 } = await import('./friendship');
@@ -91,6 +92,70 @@ describe('the score', () => {
     expect(friendPoints(mergeTownProgress(m, a), 'cafe')).toBe(65);
     // and they survive a write and a read
     expect(friendPoints(parseTownProgress(JSON.parse(JSON.stringify(m))), 'cafe')).toBe(65);
+  });
+
+  describe('under an ex’s heart cap (./drama heartCap, through setHeartCap)', () => {
+    // capped at 3 hearts (399 points shown) until END, as of the time asked about
+    const END = NOW + 30 * DAY;
+    const capTo3 = (_: string, at: number) => (at < END ? 3 : null);
+    const counted = (p: ReturnType<typeof emptyTownProgress>) => friendPoints(p, 'cafe', END);
+    const at = (points: number) => addFriendSide(emptyTownProgress(), 'cafe', 'up', LAPTOP, points);
+    afterEach(() => setHeartCap(null));
+
+    it('more counted than the cap: shows the cap, and a gain adds nothing (no points pass it unseen)', () => {
+      setHeartCap(capTo3);
+      const p = at(700);
+      expect(friendPoints(p, 'cafe', NOW)).toBe(399);
+      const w = addFriendPoints(p, 'cafe', 50, LAPTOP, NOW);
+      expect(w).toEqual({ progress: p, points: 0 });
+      expect(counted(w.progress)).toBe(700);
+    });
+
+    it('a gain that would cross the cap adds only what fits, and reports that', () => {
+      setHeartCap(capTo3);
+      const w = addFriendPoints(at(350), 'cafe', 80, LAPTOP, NOW);
+      expect(w.points).toBe(49);
+      expect(friendPoints(w.progress, 'cafe', NOW)).toBe(399);
+      expect(counted(w.progress)).toBe(399);
+    });
+
+    it('a gain while at the cap: nothing', () => {
+      setHeartCap(capTo3);
+      const p = at(399);
+      expect(addFriendPoints(p, 'cafe', 10, LAPTOP, NOW)).toEqual({ progress: p, points: 0 });
+    });
+
+    it('a loss: what shows when it shows, nothing seen while more is counted than the cap', () => {
+      setHeartCap(capTo3);
+      const at399 = addFriendPoints(at(399), 'cafe', -20, LAPTOP, NOW);
+      expect(at399.points).toBe(-20);
+      expect(friendPoints(at399.progress, 'cafe', NOW)).toBe(379);
+      const above = addFriendPoints(at(700), 'cafe', -20, LAPTOP, NOW);
+      expect(above.points).toBe(0);
+      expect(friendPoints(above.progress, 'cafe', NOW)).toBe(399);
+      expect(counted(above.progress)).toBe(680);
+    });
+
+    it('the cap ending later: the counted points show, gains count again up to 1000', () => {
+      setHeartCap(capTo3);
+      const capped = addFriendPoints(at(350), 'cafe', 80, LAPTOP, NOW).progress;
+      expect(friendPoints(capped, 'cafe', END)).toBe(399);
+      const w = addFriendPoints(capped, 'cafe', 80, LAPTOP, END);
+      expect(w.points).toBe(80);
+      expect(friendPoints(w.progress, 'cafe', END)).toBe(479);
+      // earned before the cap and kept under it: it shows again
+      expect(friendPoints(at(700), 'cafe', END)).toBe(700);
+      const full = addFriendPoints(at(990), 'cafe', 80, LAPTOP, END);
+      expect(full.points).toBe(10);
+      expect(counted(full.progress)).toBe(1000);
+    });
+
+    it('points kept never pass 1000, whatever gains come under the cap', () => {
+      setHeartCap(capTo3);
+      let p = at(950);
+      for (let i = 0; i < 20; i++) p = addFriendPoints(p, 'cafe', 80, LAPTOP, NOW).progress;
+      expect(counted(p)).toBe(950);
+    });
   });
 
   it('the words of a new heart: a new title is named', () => {
