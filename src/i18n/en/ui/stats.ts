@@ -156,9 +156,9 @@ const stats: Record<string, string> = {
   // no diacritics, so the scan does not see it as Vietnamese: the card's heading (features/stats/GameEarCard.tsx)
   'Nghe trong game': 'Listening in the game',
   'Nghe bằng giọng trình duyệt': 'Heard in a browser voice',
-  'Nghe bằng clip Gemini': 'Heard as a Gemini clip',
+  'Nghe bằng clip có sẵn': 'Heard as a shipped clip',
   'Điều nghe ra lần đầu trong phi vụ và văn phòng điều xe mà bạn làm đúng sau đúng 1 lần nghe (không nhắc lại, không nghe chậm).': 'Things heard for the first time in jobs and the dispatch office that you got right after exactly one listen (no repeat, no slower play).',
-  'Đây là lời thoại viết sẵn, đọc bằng giọng máy, không phải người thật, nên không cộng vào số của Chép chính tả hay Video thật. Câu nào chưa có clip Gemini thì đọc bằng giọng trình duyệt.': 'These are lines written for the game and read by a machine voice, not real people, so they are not added to the numbers of Dictation or Real videos. A line without its Gemini clip is read in the browser voice.',
+  'Đây là lời thoại viết sẵn, đọc bằng giọng máy, không phải người thật, nên không cộng vào số của Chép chính tả hay Video thật. Câu nào chưa có clip thì đọc bằng giọng trình duyệt.': 'These are lines written for the game and read by a machine voice, not real people, so they are not added to the numbers of Dictation or Real videos. A line without its clip is read in the browser voice.',
 };
 
 export default stats;

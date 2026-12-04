@@ -705,7 +705,7 @@ const page: Record<string, string> = {
   'xem ở Báo cáo tiến bộ': 'see it in the Progress report',
   'Bậc lời nói: {} (bạn chọn).': 'Speech level: {0} (your choice).',
   'Bậc lời nói: {} (tự động).': 'Speech level: {0} (automatic).',
-  'Hạng, bậc và xu là điểm trò chơi, không đo trình độ. Câu chưa có clip Gemini thì nói bằng giọng của trình duyệt, ít nối âm hơn người thật.': 'Grade, level and xu are game scores, not a measure of your English. A line without its Gemini clip is said in the browser’s voice, with less linking than real people.',
+  'Hạng, bậc và xu là điểm trò chơi, không đo trình độ. Câu chưa có clip thì nói bằng giọng của trình duyệt, ít nối âm hơn người thật.': 'Grade, level and xu are game scores, not a measure of your English. A line without its clip is said in the browser’s voice, with less linking than real people.',
   'Độ khó lời nói': 'Speech difficulty',
   'Tự động': 'Automatic',
   'Bậc {}': 'Level {0}',
