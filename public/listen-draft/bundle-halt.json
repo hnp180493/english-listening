@@ -1,35 +1,35 @@
 {
-  "at": "2026-12-04T12:12:05.308Z",
-  "why": "5 đoạn / 5 câu — câu 5 quá nhanh (1961 ms < 1980 ms, nhanh hơn clip đã ship)",
-  "voice": "Sadachbia",
+  "at": "2026-12-04T12:22:24.362Z",
+  "why": "0 đoạn / 5 câu — cắt được hai cách gần ngang nhau (chênh 0.10 < 1.2), không đoán",
+  "voice": "Algenib",
   "parts": [
     {
-      "key": "3gr6isthxmcak",
-      "text": "I was twelve. I was meant to be holding yer other hand.",
+      "key": "17df3mh80w858",
+      "text": "Sit down, before yuh knock the blue box off the stall.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "3ujdwnuqeezaw",
-      "text": "And ever since, it was buses. Not taxis. Buses. It still hurts.",
+      "key": "lsnxxffjy5hn",
+      "text": "And say what? He's an area manager. You're a man with a stall.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "hlbxza185xy8",
-      "text": "And I'd park right nex to you an talk all day.",
+      "key": "2ue4notjufjio",
+      "text": "Me. The station supermarket opened a fish counter. I lost a third of my customers.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "iiokyz839fg9",
-      "text": "Hey, over here! Quick, before anyone sees this.",
+      "key": "nz1h4t8t7hmr",
+      "text": "I'm still here. Smaller. Still moaning. They can't sell whaddai know.",
       "mode": "connected",
       "source": "city-scenes"
     },
     {
-      "key": "3fxxxbf3v1r75",
-      "text": "A guy in a grey suit leftid on my back seat.",
+      "key": "30j70g1909f95",
+      "text": "Who wants their mackerel boned. Who can't pay till Friday.",
       "mode": "connected",
       "source": "city-scenes"
     }
@@ -37,33 +37,33 @@
   "cuts": [
     {
       "file": "halt-1.wav",
-      "ms": 2813,
-      "text": "I was twelve. I was meant to be holding yer other hand.",
-      "key": "3gr6isthxmcak"
+      "ms": 3821,
+      "text": "Sit down, before yuh knock the blue box off the stall.",
+      "key": "17df3mh80w858"
     },
     {
       "file": "halt-2.wav",
-      "ms": 5275,
-      "text": "And ever since, it was buses. Not taxis. Buses. It still hurts.",
-      "key": "3ujdwnuqeezaw"
+      "ms": 4700,
+      "text": "And say what? He's an area manager. You're a man with a stall.",
+      "key": "lsnxxffjy5hn"
     },
     {
       "file": "halt-3.wav",
-      "ms": 2400,
-      "text": "And I'd park right nex to you an talk all day.",
-      "key": "hlbxza185xy8"
+      "ms": 5238,
+      "text": "Me. The station supermarket opened a fish counter. I lost a third of my customers.",
+      "key": "2ue4notjufjio"
     },
     {
       "file": "halt-4.wav",
-      "ms": 2720,
-      "text": "Hey, over here! Quick, before anyone sees this.",
-      "key": "iiokyz839fg9"
+      "ms": 3319,
+      "text": "I'm still here. Smaller. Still moaning. They can't sell whaddai know.",
+      "key": "nz1h4t8t7hmr"
     },
     {
       "file": "halt-5.wav",
-      "ms": 1961,
-      "text": "A guy in a grey suit leftid on my back seat.",
-      "key": "3fxxxbf3v1r75"
+      "ms": 5749,
+      "text": "Who wants their mackerel boned. Who can't pay till Friday.",
+      "key": "30j70g1909f95"
     }
   ],
   "listen": "bundle-halt.wav",
