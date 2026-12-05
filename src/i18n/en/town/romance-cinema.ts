@@ -267,6 +267,8 @@ const romanceCinema: Record<string, string> = {
   'Em đang làm một phim mới. Chậm lắm.': 'I\'m working on a new film. It\'s very slow going.',
   'Anh đây rồi! Ghế của anh vẫn là của anh.': 'There you are! Your seat is still yours.',
   'Hôm nào ghé xem bản dựng mới nhé. Em thích vậy.': 'Drop by sometime and see the new edit. I\'d like that.',
+  'Xin lỗi mà không có câu chuyện thì chỉ là đoạn giới thiệu. Vì cái gì?': 'An apology without the story is only a preview. What\'s it about?',
+  'Chào. Em vẫn còn giữ tiếng cười của anh trong một cuộn băng.': 'Hi. One of my recordings still has you laughing on it.',
 };
 
 export default romanceCinema;

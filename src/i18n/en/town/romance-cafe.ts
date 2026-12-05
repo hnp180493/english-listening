@@ -231,6 +231,11 @@ const romanceCafe: Record<string, string> = {
   'Ngày cân nhắc đầu tiên': 'The first day of thinking it over',
   'Ngày cân nhắc thứ hai': 'The second day of thinking it over',
   'Ngày cân nhắc cuối cùng': 'The last day of thinking it over',
+  'Chào buổi sáng. Khách đang xếp hàng, nói nhanh nhé.': 'Good morning. There\'s a line of customers, so keep it short.',
+  'Có phải chuyện miếng bánh chanh anh ăn dở không?': 'Is it about the cake I left half eaten?',
+  'Bánh á? Không. Em đang nói chuyện xe buýt.': 'Cake? No. I mean the bus trip.',
+  'Hỏi có phải chuyện miếng bánh chanh ăn dở': 'Ask whether it\'s about the half-eaten lemon cake',
+  'Xin lỗi đâu có trong thực đơn. Nói em nghe là vì cái gì.': 'Apologies aren\'t something I serve. Tell me what it\'s about.',
 };
 
 export default romanceCafe;

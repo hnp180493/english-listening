@@ -1,0 +1,101 @@
+// Leo's quick chats (docs/town.md §2): the plaza's caretaker on board game nights, lost things, sunflowers, his family in the city and the plaza clock. Contract: core/town/quickChatTypes.ts.
+
+import type { QuickChat } from '../../core/town/quickChatTypes';
+
+export const CHATS: readonly QuickChat[] = [
+  {
+    id: 'qc-square-1',
+    placeId: 'square',
+    level: 1,
+    lines: [
+      { who: 'them', text: 'Guess who won board game night again? Grace. Every single time.', vi: 'Đoán xem tối chơi cờ bàn ai lại thắng? Bà Grace. Lần nào cũng thế.' },
+      { who: 'you', text: 'Grace? Really? She seems so sweet.', vi: 'Bà Grace á? Trông bà hiền thế mà.' },
+      { who: 'them', text: "Don't let that fool you. She counts every card.", vi: 'Đừng để vẻ ngoài đánh lừa. Bà ấy đếm từng lá bài.' },
+      { who: 'you', text: 'Maybe you should play on her team.', vi: 'Hay bạn chơi chung một đội với bà đi.' },
+      {
+        who: 'them',
+        text: "I asked her. She said she can't carry me forever.",
+        vi: 'Tôi hỏi rồi. Bà bảo không thể gánh tôi mãi được.',
+        alike: [{ kind: 'can', heard: 'I asked her. She said she can carry me forever.', vi: 'Tôi hỏi rồi. Bà bảo gánh tôi cả đời cũng được.' }],
+      },
+      { who: 'you', text: 'Ouch. So are you going to practice?', vi: 'Đau thế. Vậy bạn có định luyện thêm không?' },
+      { who: 'them', text: "Every night this week. I've got the rule book next to my bed.", vi: 'Tuần này tối nào cũng tập. Tôi để sẵn sách luật chơi cạnh giường.' },
+      { who: 'you', text: "Next Tuesday, then. I'll come and cheer.", vi: 'Vậy hẹn thứ Ba tới. Tôi sẽ đến cổ vũ.' },
+      { who: 'them', text: 'Bring a lot of snacks. Losing makes me so hungry.', vi: 'Mang thật nhiều đồ ăn vặt nhé. Thua là tôi đói cồn cào.' },
+    ],
+  },
+  {
+    id: 'qc-square-2',
+    placeId: 'square',
+    level: 1,
+    lines: [
+      { who: 'them', text: 'Hey, did you lose a glove? I found one on a bench.', vi: 'Này, bạn có đánh rơi chiếc găng tay nào không? Tôi nhặt được một chiếc trên ghế đá.' },
+      { who: 'you', text: 'Not mine, sorry. What color is it?', vi: 'Không phải của tôi rồi. Nó màu gì thế?' },
+      { who: 'them', text: 'Bright pink, with a little cat on it.', vi: 'Hồng chóe, có hình con mèo nhỏ.' },
+      { who: 'you', text: "That sounds like a kid's glove.", vi: 'Nghe như găng của trẻ con.' },
+      { who: 'them', text: "I've got a whole box of lost stuff at home.", vi: 'Ở nhà tôi có nguyên một thùng đồ người ta đánh rơi.' },
+      { who: 'you', text: "What's the strangest thing in there?", vi: 'Thứ kỳ lạ nhất trong đó là gì?' },
+      { who: 'them', text: 'Just one roller skate. Somebody went home on one foot!', vi: 'Một chiếc giày patin lẻ. Có người về nhà bằng một chân!' },
+      { who: 'you', text: 'Ha! Ask Tom to put it on the board.', vi: 'Ha! Nhờ Tom dán lên bảng tin đi.' },
+      { who: 'them', text: "Good idea. I'll take the glove over to him now.", vi: 'Ý hay. Giờ tôi mang chiếc găng sang chỗ anh ấy luôn.' },
+    ],
+  },
+  {
+    id: 'qc-square-3',
+    placeId: 'square',
+    level: 2,
+    lines: [
+      { who: 'them', text: 'Bad news. The pigeons ate all of my sunflower seeds.', vi: 'Tin xấu đây. Lũ bồ câu ăn sạch hạt hướng dương của tôi rồi.' },
+      { who: 'you', text: 'Oh no! Where did you plant them?', vi: 'Ôi không! Bạn gieo ở đâu thế?' },
+      { who: 'them', text: 'All around the fountain. I wanted a ring of yellow.', vi: 'Quanh đài phun nước. Tôi muốn có một vòng hoa vàng.' },
+      { who: 'you', text: 'Could you cover them with a net?', vi: 'Phủ lưới lên được không?' },
+      { who: 'them', text: "Lily said the same thing. I'm picking one up tomorrow.", vi: 'Lily cũng nói y vậy. Mai tôi đi lấy một tấm.' },
+      { who: 'you', text: 'Why sunflowers, though? Why not roses?', vi: 'Mà sao lại là hướng dương? Sao không phải hoa hồng?' },
+      { who: 'them', text: 'They follow the sun all day. Kind of like me, honestly.', vi: 'Hoa cứ hướng theo mặt trời cả ngày. Nói thật, giống tôi ghê.' },
+      { who: 'you', text: "Ha. I'll help you plant them again.", vi: 'Ha. Tôi sẽ giúp bạn gieo lại.' },
+      {
+        who: 'them',
+        text: "Deal. This time I won't leave them alone for a second.",
+        vi: 'Chốt. Lần này tôi không rời mắt khỏi chúng một giây nào.',
+        alike: [{ kind: 'want', heard: 'Deal. This time I want to leave them alone for a second.', vi: 'Chốt. Lần này tôi muốn để mặc chúng một lát.' }],
+      },
+    ],
+  },
+  {
+    id: 'qc-square-4',
+    placeId: 'square',
+    level: 2,
+    lines: [
+      { who: 'them', text: "I need advice. What's an easy game for a beginner?", vi: 'Tôi cần lời khuyên. Có trò nào dễ cho người mới chơi không?' },
+      { who: 'you', text: "Who's the beginner?", vi: 'Người mới là ai thế?' },
+      { who: 'them', text: "My sister's husband, Theo. He's never played a board game.", vi: 'Anh Theo, chồng chị tôi. Anh ấy chưa chơi cờ bàn bao giờ.' },
+      { who: 'you', text: 'Never? Start with something short, then.', vi: 'Chưa bao giờ á? Vậy bắt đầu bằng trò ngắn thôi.' },
+      { who: 'them', text: "Good point. He's got a baby, so he'll fall asleep anyway.", vi: 'Đúng đấy. Nhà có em bé, đằng nào anh ấy cũng ngủ gục giữa chừng.' },
+      { who: 'you', text: 'You could let him win the first time.', vi: 'Ván đầu bạn để anh ấy thắng đi.' },
+      { who: 'them', text: "Let him win? I've never let anyone win in my life.", vi: 'Để anh ấy thắng á? Cả đời tôi chưa nhường ai ván nào.' },
+      { who: 'you', text: 'Not even your niece, one day?', vi: 'Kể cả cháu gái bạn sau này?' },
+      { who: 'them', text: "Okay, maybe for Maya. But only when she's older.", vi: 'Thôi được, có lẽ trừ bé Maya. Nhưng phải đợi bé lớn đã.' },
+    ],
+  },
+  {
+    id: 'qc-square-5',
+    placeId: 'square',
+    level: 3,
+    lines: [
+      { who: 'them', text: "Have you noticed the clock on the plaza? It's five minutes slow.", vi: 'Bạn có để ý cái đồng hồ ở quảng trường không? Nó chạy chậm năm phút.' },
+      { who: 'you', text: 'No wonder I missed the bus yesterday!', vi: 'Thảo nào hôm qua tôi lỡ xe buýt!' },
+      {
+        who: 'them',
+        text: "You and half the town. Sam isn't very happy with me.",
+        vi: 'Bạn với nửa thị trấn luôn. Sam đang không vui với tôi lắm.',
+        alike: [{ kind: 'nt', heard: 'You and half the town. Sam is very happy with me.', vi: 'Bạn với nửa thị trấn luôn. Sam đang rất hài lòng về tôi.' }],
+      },
+      { who: 'you', text: "Can't you just fix it?", vi: 'Bạn không sửa được à?' },
+      { who: 'them', text: 'I tried. I climbed up there and dropped the key.', vi: 'Tôi thử rồi. Tôi trèo lên tận trên đó rồi đánh rơi chìa vặn.' },
+      { who: 'you', text: 'Into the fountain?', vi: 'Rơi xuống đài phun nước à?' },
+      { who: 'them', text: 'Right in the middle. I had to wade in and find it.', vi: 'Rơi ngay chính giữa. Tôi phải lội xuống mò tìm.' },
+      { who: 'you', text: 'So is it working now?', vi: 'Thế giờ nó chạy đúng chưa?' },
+      { who: 'them', text: "Now it's ten minutes fast. Everybody's early for everything.", vi: 'Giờ thì lại nhanh mười phút. Đi đâu ai cũng đến sớm.' },
+    ],
+  },
+];

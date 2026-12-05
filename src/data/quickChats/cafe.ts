@@ -1,0 +1,101 @@
+// Emma's quick chats (docs/town.md §2): the café's owner on her grandma's old machine, the market, Tess, the dogs she spoils and a novel she never finishes. Contract: core/town/quickChatTypes.ts.
+
+import type { QuickChat } from '../../core/town/quickChatTypes';
+
+export const CHATS: readonly QuickChat[] = [
+  {
+    id: 'qc-cafe-1',
+    placeId: 'cafe',
+    level: 1,
+    lines: [
+      { who: 'them', text: 'My coffee machine made a funny noise all morning.', vi: 'Cả sáng nay cái máy pha cà phê của tôi cứ kêu lạ lắm.' },
+      { who: 'you', text: 'Uh oh. What kind of noise?', vi: 'Ôi chà. Kêu kiểu gì?' },
+      { who: 'them', text: "Kind of like a cat that's had a bad day.", vi: 'Kiểu như con mèo vừa trải qua một ngày tồi tệ.' },
+      { who: 'you', text: 'Ha! Is it an old machine?', vi: 'Ha! Máy cũ rồi à?' },
+      { who: 'them', text: "Older than me. It was my grandma's, believe it or not.", vi: 'Còn già hơn cả tôi. Tin hay không tùy bạn, máy đó là của bà tôi đấy.' },
+      { who: 'you', text: 'Can Ben fix it?', vi: 'Ben sửa được không?' },
+      {
+        who: 'them',
+        text: "He offered, but he can't even fix his own van.",
+        vi: 'Anh ấy có ngỏ lời, nhưng đến cái xe tải của mình anh ấy còn chẳng sửa nổi.',
+        alike: [{ kind: 'can', heard: 'He offered, but he can even fix his own van.', vi: 'Anh ấy có ngỏ lời, mà đến cái xe tải của mình anh ấy cũng tự sửa được.' }],
+      },
+      { who: 'you', text: 'So what are you going to do?', vi: 'Vậy bạn định làm gì?' },
+      { who: 'them', text: "Talk to it nicely. That's worked for forty years.", vi: 'Nói chuyện ngọt ngào với nó. Cách đó hiệu nghiệm bốn mươi năm nay rồi.' },
+    ],
+  },
+  {
+    id: 'qc-cafe-2',
+    placeId: 'cafe',
+    level: 1,
+    lines: [
+      { who: 'them', text: "I'm off to the city tomorrow. It's market day.", vi: 'Mai tôi lên thành phố. Hôm đó có chợ phiên.' },
+      { who: 'you', text: 'What are you buying?', vi: 'Bạn đi mua gì thế?' },
+      { who: 'them', text: "Mushrooms, mostly. Friday's pasta needs a lot of them.", vi: 'Chủ yếu là nấm. Mì Ý tối thứ Sáu cần nhiều nấm lắm.' },
+      { who: 'you', text: "Can't you get them in town?", vi: 'Ở thị trấn không mua được à?' },
+      { who: 'them', text: "Ben sells them, but they're tiny and kind of sad.", vi: 'Tiệm Ben có bán, nhưng nấm bé xíu, trông buồn thiu.' },
+      { who: 'you', text: 'Ha. Poor Ben.', vi: 'Ha. Tội Ben ghê.' },
+      { who: 'them', text: "Don't tell him I said that. He'd be so hurt.", vi: 'Đừng kể với anh ấy là tôi nói thế nhé. Anh ấy sẽ buồn lắm.' },
+      { who: 'you', text: "My lips are sealed. What time's your bus?", vi: 'Tôi kín miệng mà. Mấy giờ bạn đi xe?' },
+      { who: 'them', text: "The first one, at seven. I'll sleep on the way up.", vi: 'Chuyến đầu tiên, lúc bảy giờ. Tôi sẽ ngủ suốt đường đi.' },
+    ],
+  },
+  {
+    id: 'qc-cafe-3',
+    placeId: 'cafe',
+    level: 2,
+    lines: [
+      { who: 'them', text: 'Guess who sent me a postcard? Tess, my old helper.', vi: 'Đoán xem ai gửi bưu thiếp cho tôi? Tess, cô bé từng phụ quán.' },
+      { who: 'you', text: "Tess? I don't think I know her.", vi: 'Tess á? Hình như tôi không biết cô ấy.' },
+      { who: 'them', text: 'She worked for me one summer, at seventeen.', vi: 'Cô ấy phụ quán cho tôi một mùa hè, hồi mười bảy tuổi.' },
+      { who: 'you', text: 'Was she any good?', vi: 'Cô ấy làm có giỏi không?' },
+      { who: 'them', text: 'Not at first. She burnt the milk for two whole weeks.', vi: 'Lúc đầu thì không. Hai tuần liền cô bé làm khét sữa.' },
+      { who: 'you', text: 'And then what happened?', vi: 'Rồi sao nữa?' },
+      { who: 'them', text: "I told her the milk tells you when it's ready.", vi: 'Tôi bảo cô bé: sữa sẽ tự báo cho mình biết khi nào được.' },
+      { who: 'you', text: "That's lovely. Where is she now?", vi: 'Hay quá. Giờ cô ấy ở đâu?' },
+      { who: 'them', text: "Running a coffee cart in the city. I'm so proud of her.", vi: 'Đang bán cà phê xe đẩy trên thành phố. Tôi tự hào về cô bé lắm.' },
+    ],
+  },
+  {
+    id: 'qc-cafe-4',
+    placeId: 'cafe',
+    level: 2,
+    lines: [
+      { who: 'them', text: "Sam's dog had three biscuits this morning. Don't tell Sam.", vi: 'Sáng nay chó của Sam ăn ba cái bánh quy. Đừng mách Sam nhé.' },
+      { who: 'you', text: 'Ha! Chip gets everything he wants.', vi: 'Ha! Chip muốn gì được nấy.' },
+      { who: 'them', text: 'He sits by the door and looks at me like that.', vi: 'Nó cứ ngồi cạnh cửa rồi nhìn tôi kiểu đó.' },
+      { who: 'you', text: "That's the puppy face. Nobody can say no.", vi: 'Mặt cún con đấy. Ai mà từ chối nổi.' },
+      {
+        who: 'them',
+        text: 'Exactly. So now I bake dog biscuits on Mondays.',
+        vi: 'Chính xác. Nên giờ thứ Hai nào tôi cũng nướng bánh quy cho chó.',
+        alike: [{ kind: 'ed', heard: 'Exactly. So I baked dog biscuits on Monday.', vi: 'Chính xác. Nên hôm thứ Hai tôi đã nướng một mẻ bánh quy cho chó.' }],
+      },
+      { who: 'you', text: 'Do other dogs come in too?', vi: 'Có con chó nào khác ghé nữa không?' },
+      { who: 'them', text: "Word got out. Now I've got four regulars with tails.", vi: 'Tin đồn lan ra rồi. Giờ tôi có bốn vị khách quen có đuôi.' },
+      { who: 'you', text: 'Do they pay?', vi: 'Thế chúng có trả tiền không?' },
+      { who: 'them', text: 'Their owners do. Mostly in coffee, so it works out.', vi: 'Chủ của chúng trả. Phần lớn là gọi cà phê, nên cũng huề.' },
+    ],
+  },
+  {
+    id: 'qc-cafe-5',
+    placeId: 'cafe',
+    level: 3,
+    lines: [
+      {
+        who: 'them',
+        text: "I started a new novel last week. I'm still on page three.",
+        vi: 'Tuần trước tôi bắt đầu đọc một cuốn tiểu thuyết mới. Giờ vẫn ở trang ba.',
+        alike: [{ kind: 'ed', heard: "I start a new novel next week. I'm still on page three.", vi: 'Tuần sau tôi mới bắt đầu đọc cuốn tiểu thuyết mới. Cuốn cũ vẫn ở trang ba.' }],
+      },
+      { who: 'you', text: 'Page three? Is it boring?', vi: 'Trang ba á? Truyện chán à?' },
+      { who: 'them', text: 'No, it\'s great. I just fall asleep after a page.', vi: 'Không, hay lắm. Chỉ là đọc được một trang là tôi ngủ gục.' },
+      { who: 'you', text: 'You get up so early, though.', vi: 'Mà bạn dậy sớm thế cơ mà.' },
+      { who: 'them', text: "Five o'clock, every day. The muffins don't bake themselves.", vi: 'Năm giờ sáng, ngày nào cũng vậy. Bánh nướng đâu có tự chui vào lò.' },
+      { who: 'you', text: "What's the book about?", vi: 'Cuốn sách kể về gì thế?' },
+      { who: 'them', text: 'A woman who opens a bakery by the sea. Sound familiar?', vi: 'Về một người phụ nữ mở tiệm bánh bên bờ biển. Nghe quen không?' },
+      { who: 'you', text: 'Maybe read it on your day off.', vi: 'Hay để dành đọc vào ngày nghỉ đi.' },
+      { who: 'them', text: "Day off? I'd have to remember what one of those is.", vi: 'Ngày nghỉ á? Chắc tôi phải nhớ lại xem ngày nghỉ là cái gì đã.' },
+    ],
+  },
+];

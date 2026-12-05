@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { placeLines, TOWN_PLACES } from '../../data/town';
 import { NO_DERIVED, TOWN_SOUND_ALIKES } from '../../data/townSoundAlikes';
+import { quickChatAlikes } from '../../data/quickChats';
 import { closeVariant, MAX_HEARD_CHANGE, SOUND_ALIKE_LABEL, SOUND_ALIKE_SIGN, soundAlikesOf } from './soundAlike';
 import { allStoryLines, storyLineById } from './storyLines';
 import type { TownLine } from './types';
@@ -38,7 +39,7 @@ describe('the authored sound-alikes (data/townSoundAlikes)', () => {
   it('every authored meaning is offered next to its line (fair: not nearly the same as the right one)', () => {
     for (const [id, list] of Object.entries(TOWN_SOUND_ALIKES)) {
       const l = byId.get(id)!;
-      const pool = l.id.startsWith('s') ? quick : story;
+      const pool = l.id.startsWith('qc-') ? quick : story;
       const c = choicesFor(l, pool, 0);
       for (const s of list) expect(c.options, `${id}: "${s.vi}"`).toContain(s.vi);
       expect(c.options[c.answer]).toBe(l.vi);
@@ -110,7 +111,8 @@ describe('derived sound-alikes', () => {
 });
 
 describe('sound-alikes in the meanings offered (choicesFor)', () => {
-  const can = line('s008', 'I can do it.', 'Mình làm được mà.');
+  // a real quick chat line with exactly one sound-alike of its own, written next to it (data/quickChats)
+  const can = quick.find((l) => quickChatAlikes(l.id).length === 1 && soundAlikesOf(l).length === 1)!;
   const topic = [
     line('t1', 'See you later.', 'Hẹn gặp lại sau nhé.'),
     line('t2', 'It is raining.', 'Trời đang mưa.'),
@@ -120,7 +122,7 @@ describe('sound-alikes in the meanings offered (choicesFor)', () => {
   const other = line('p1', 'Give him a call.', 'Gọi cho anh ấy đi.');
 
   it('a sound-alike first: one of its own and a look-alike pair of another line, four options in two pairs', () => {
-    const withAlike = can; // authored: "I can't do it."
+    const withAlike = can;
     const own = soundAlikesOf(withAlike);
     expect(own.length).toBeGreaterThan(0);
     const pool = [withAlike, ...topic, other];

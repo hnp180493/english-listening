@@ -83,7 +83,7 @@ export const STREET_MEETS: Readonly<Record<string, StreetMeet>> = {
     known: [
       { fact: 'office:interview', scene: 'Sarah lẩm nhẩm câu trả lời phỏng vấn, mặt căng thẳng.' },
       { fact: 'office:team-leader', scene: 'Sarah đeo thẻ trưởng nhóm mới, bước đi tự tin hẳn.' },
-      { fact: 'office:loves-notebooks', scene: 'Sarah cầm cuốn sổ mới tinh, ghi chép lia lịa.' },
+      { fact: 'office:loves-notebooks', scene: 'Sarah lật cuốn sổ tới mấy trang đỏ, ghi chép lia lịa.' },
     ],
   },
   school: {

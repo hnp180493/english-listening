@@ -11,6 +11,7 @@ import {
   choicesFor,
   confusability,
   conversationLines,
+  pickQuickChat,
   DISTRACTOR_WINDOW,
   lineOutcome,
   notePlay,
@@ -270,11 +271,6 @@ describe('choicesFor', () => {
     const meanChosen = chosen / chosenN;
     const meanAll = all / allN;
     expect(meanChosen).toBeGreaterThan(meanAll + 0.03);
-    // a known hard pair of Quán cà phê
-    const cafe = placeLines('cafe');
-    const eaten = cafe.find((l) => l.vi === 'Bạn ăn gì chưa?')!;
-    const offered = new Set([0, 1, 2, 3, 4, 5, 6, 7].flatMap((seed) => choicesFor(eaten, cafe, seed).options));
-    expect(offered.has('Bạn muốn ăn gì?')).toBe(true);
   });
 
   it('a pool too small gives fewer options, the right one always there; odd seeds are safe', () => {
@@ -359,7 +355,9 @@ describe('who can be talked to', () => {
     const p0 = emptyTownProgress();
     for (const place of TOWN_PLACES) {
       expect(canTalk(p0, place.id), place.id).toBe(true);
-      expect(conversationLines(p0, place.id)).toEqual(pickVisitLines(placeLines(place.id), p0));
+      // a new learner: the place's first quick chat, its resident's five lines in order
+      expect(conversationLines(p0, place.id)).toEqual(placeLines(place.id).slice(0, VISIT_SIZE));
+      expect(pickQuickChat(p0, place.id)?.id).toBe(`qc-${place.id}-1`);
       expect(conversationLines(p0, place.id)).toHaveLength(VISIT_SIZE);
     }
     const built: TownProgress = { ...p0, bought: ['home'] };
@@ -376,5 +374,8 @@ describe('who can be talked to', () => {
     for (const l of first) p = recordLine(p, l.id, 'first', T);
     const second = conversationLines(p, 'cafe');
     expect(second.some((l) => first.includes(l))).toBe(false);
+    // the least heard chat comes up; on a tie the earlier one
+    for (const c of placeLines('cafe')) p = recordLine(p, c.id, 'first', T);
+    expect(pickQuickChat(p, 'cafe')?.id).toBe('qc-cafe-2');
   });
 });

@@ -264,6 +264,10 @@ const romanceClinic: Record<string, string> = {
   'Em đỡ hơn rồi. Giờ ít ca đêm hơn.': 'I\'m better now. Fewer night shifts these days.',
   'Anh đây rồi! Có uống đủ nước không đấy?': 'There you are! Are you drinking enough water?',
   'Chỗ đầu hàng vẫn là của anh đấy.': 'Your spot at the front of the queue is still yours.',
+  'Có phải chuyện anh bỏ buổi chạy sáu giờ không?': 'Is it because I missed our early-morning jog?',
+  'Buổi chạy á? Không. Em đang nói chuyện Westbay.': 'The jog? No. I mean Westbay.',
+  'Hỏi có phải vì bỏ buổi chạy sáu giờ': 'Ask whether it\'s about missing the six o\'clock run',
+  'Em vừa trực mười hai tiếng. Chính xác là xin lỗi vì cái gì?': 'I\'ve just worked half a day straight. What exactly are you apologising for?',
 };
 
 export default romanceClinic;

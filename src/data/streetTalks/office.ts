@@ -34,7 +34,7 @@ export const TALKS: readonly StreetTalk[] = [
     level: 2,
     minHearts: 3,
     lines: [
-      { who: 'them', text: "Honestly? I haven't had a day off in two years.", vi: 'Nói thật nhé? Hai năm rồi tôi chưa nghỉ ngày nào.' },
+      { who: 'them', text: 'I counted today. Two years without a single day off.', vi: 'Hôm nay tôi mới đếm. Hai năm rồi tôi chưa nghỉ ngày nào.' },
       { who: 'you', text: 'Two years? Sarah, you really need a break.', vi: 'Hai năm á? Sarah, bạn cần nghỉ ngơi thật đấy.' },
       { who: 'them', text: 'I know. So where would you go for one quiet day?', vi: 'Biết chứ. Thế nếu được một ngày yên tĩnh, bạn sẽ đi đâu?' },
       { who: 'you', text: "Up the hill in the woods. The view's amazing.", vi: 'Lên ngọn đồi trong rừng. Cảnh đẹp tuyệt.' },

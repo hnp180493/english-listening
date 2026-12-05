@@ -246,6 +246,12 @@ const romanceSquare: Record<string, string> = {
   'Lần em làm hướng dẫn viên, dẫn anh đi một vòng thị trấn': 'The time you played tour guide and showed him around town',
   'Đêm cầu hôn bên đài phun nước': 'The proposal night by the fountain',
   'Ván cờ đầu tiên em thắng': 'The first game you won',
+  'Có phải chuyện em uống mất ly trà sữa của anh không?': 'Is it because I drank your bubble tea?',
+  'Trà sữa á? Không. Anh đang nói chuyện xe buýt.': 'The tea? No. I mean the bus trip.',
+  'Hỏi có phải vì uống mất ly trà sữa của Leo': 'Ask whether it\'s about drinking Leo\'s bubble tea',
+  'Chào buổi sáng. Đèn lồng đâu tự treo lên được.': 'Good morning. These lanterns aren\'t going up by themselves.',
+  'Xin lỗi thì tốt. Nhưng anh là dân tổ chức. Anh cần chi tiết.': 'An apology is nice. But I plan things for a living. I need specifics.',
+  'Chào em. Bé Maya mọc được hai cái răng rồi. Anh nghĩ em muốn biết.': 'Hi. Little Maya has two teeth now. I thought you\'d like to hear.',
 };
 
 export default romanceSquare;

@@ -282,10 +282,10 @@ const quarrelOuting: DramaScene = {
     L('qo', 3, 'them', "I've asked you four times to come up on a Monday. Four.", 'Em đã rủ anh lên đó vào thứ Hai bốn lần rồi. Bốn lần.'),
     L('qo', 4, 'them', 'So. What was so good about that bus?', 'Vậy. Chuyến xe đó có gì hay thế?'),
     L('qo', 5, 'you', "Next Monday, I'm on your bus. Put me in the calendar.", 'Thứ Hai tới anh đi cùng chuyến với em. Ghi anh vào lịch đi.'),
-    L('qo', 6, 'you', 'Is this about the present?', 'Có phải chuyện món quà không?'),
+    L('qo', 6, 'you', 'Is this about Thursday lunch?', 'Có phải chuyện bữa trưa thứ Năm không?'),
     L('qo', 7, 'you', 'Sam told you? Sam hardly says three words.', 'Sam kể với em á? Sam nói chẳng được ba chữ.'),
     L('qo', 8, 'them', "Monday, then. We'll come back on the five forty. I'll show you something.", 'Vậy thứ Hai. Mình về chuyến năm giờ bốn mươi. Em sẽ cho anh xem một chỗ.'),
-    L('qo', 9, 'them', "What present? I'm talking about the bus.", 'Quà gì? Em đang nói chuyện xe buýt.'),
+    L('qo', 9, 'them', "Lunch is fine. I'm talking about the bus.", 'Bữa trưa thì ổn. Em đang nói chuyện xe buýt.'),
     L('qo', 10, 'them', 'He said exactly three. Westbay, someone, smiling.', 'Anh ấy nói đúng ba chữ. Westbay, ai đó, cười tươi.'),
   ],
   blocks: [
@@ -307,7 +307,7 @@ const quarrelOuting: DramaScene = {
       ask: [id('qo', 4)],
       options: [
         { label: 'Hứa thứ Hai tới đi cùng chuyến xe với Sarah', say: id('qo', 5), reply: [id('qo', 8)], right: true },
-        { label: 'Hỏi có phải chuyện món quà', say: id('qo', 6), reply: [id('qo', 9)], right: false },
+        { label: 'Hỏi có phải chuyện bữa trưa thứ Năm', say: id('qo', 6), reply: [id('qo', 9)], right: false },
         { label: 'Ngạc nhiên vì Sam lại đi kể', say: id('qo', 7), reply: [id('qo', 10)], right: false },
       ],
       hit: 'outing-answer',
@@ -391,7 +391,7 @@ const coldNeglect: DramaScene = {
   title: 'Sarah đang giận',
   scene: 'Hôm sau. Sarah ăn sáng, mắt dán vào cuốn sổ.',
   lines: [
-    L('cn', 1, 'them', 'Morning.', 'Chào buổi sáng.'),
+    L('cn', 1, 'them', "Morning. I've moved my nine o'clock to ten.", 'Chào buổi sáng. Em dời cuộc chín giờ sang mười giờ rồi.'),
     L('cn', 2, 'them', "There's tea. The milk's nearly gone.", 'Có trà đấy. Sữa sắp hết rồi.'),
     L('cn', 3, 'them', "My day was fine. Not that it's on anybody's agenda.", 'Ngày của em ổn. Mà có ai đưa nó vào chương trình họp đâu.'),
     L('cn', 4, 'them', "I'll be late tonight. Don't wait.", 'Tối nay em về muộn. Đừng chờ.'),
@@ -404,7 +404,7 @@ const apologyNeglect: DramaScene = {
   title: 'Xin lỗi Sarah',
   scene: 'Tối. Sarah ngồi trên sofa, cuốn sổ gác sang một bên.',
   lines: [
-    L('an', 1, 'them', 'Sorry is a start. Sorry for what, though?', 'Xin lỗi là một khởi đầu. Nhưng xin lỗi vì cái gì?'),
+    L('an', 1, 'them', 'I moved two meetings for this. Sorry for what?', 'Em dời hai cuộc họp để nghe đây. Xin lỗi vì cái gì?'),
     L('an', 2, 'them', 'For nine days of not asking about my day.', 'Vì chín ngày không hỏi han ngày của em.'),
     L('an', 3, 'them', "Okay. Then ask me now. I've saved it all up.", 'Được. Vậy giờ hỏi em đi. Em để dành hết rồi.'),
     L('an', 4, 'them', 'Close enough. Ask me tomorrow, too.', 'Gần đúng. Mai cũng hỏi em nữa nhé.'),

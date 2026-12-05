@@ -203,6 +203,7 @@ export function areaOf(relPath) {
     if (seg[1] === 'stories') return `town/arc-${base}`
     if (seg[1] === 'romance') return `town/romance-${base}`
     if (seg[1] === 'streetTalks') return 'town/street-talks'
+    if (seg[1] === 'quickChats') return 'town/quick-chats'
     if (seg[1] === 'cases') return 'town/cases'
     if (seg[1] === 'scenes') return 'town/scenes'
     if (seg[1] === 'gossip') return 'town/gossip'
@@ -218,7 +219,7 @@ export function areaOf(relPath) {
  * new one here when it appears; in the files of UNACCENTED_NOT it is English being taught, not interface text.
  */
 export const UNACCENTED = new Set(['Nghe', 'Nghe:', 'Nghe: {}', 'Nghe, {}', 'Nghe "{}"', 'Nghe "{}" ({})', 'Nghe {}', 'Nghe “{}”', 'nghe: {}', 'Nghe 1.0×', 'Nghe & xem', 'Sai', 'sai', 'Xong', '(xong)', 'Mua', 'Mua {}, {}{}', 'Giao', 'trong', '· trong', 'xu', '{} xu', 'con', 'Nam', 'Hai', 'Ba', 'Nay', 'Mai', 'Con trai', 'Ghi nhanh', 'Tin vui', 'Ngon!', '1,5× nhanh', 'sau {}', '{} tim', '· {} tim', '{}/{} tim', '{}/8 tim', 'Anh', 'Video: {}', 'Link video YouTube', 'Nam Phi', 'Phim/series', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'])
-const UNACCENTED_NOT = new RegExp('^src/(core/(decoder|dictation)/|core/aiTasks|core/backup|data/(?!town|city|romance|stories|streetTalks|cases))')
+const UNACCENTED_NOT = new RegExp('^src/(core/(decoder|dictation)/|core/aiTasks|core/backup|data/(?!town|city|romance|stories|streetTalks|quickChats|cases))')
 
 /** Strings the app never shows as interface text (messages for the console, prompts for the model, tables of sounds). */
 const SKIP_FILES = new Set(['src/core/aiTasks.ts'])

@@ -57,6 +57,8 @@ const romanceKids: Record<string, string> = {
   'Bảy giờ sáng Chủ nhật, trong bếp có tiếng loảng xoảng.': 'Seven o’clock on Sunday morning. There is clattering in the kitchen.',
   'Lớn lên con muốn làm gì': 'What I want to be when I grow up',
   'Tối trời quang, cả nhà ngồi trên bậc thềm trước nhà ngắm sao.': 'A clear night. The family sits on the front steps, looking at the stars.',
+  'Bữa sáng có bánh kếp rưới mật ong mua ở quán Emma.': 'Pancakes with honey from Emma\'s café for breakfast.',
+  'Chiều thứ Bảy, hai người ngồi ở mép bến tàu, chân đung đưa trên mặt nước. Chip của chú Sam nằm cạnh xô mồi.': 'Saturday afternoon, the two of you sit on the edge of the pier, feet dangling over the water. Sam\'s dog Chip lies by the bait bucket.',
 };
 
 export default romanceKids;

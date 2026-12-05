@@ -284,10 +284,10 @@ const quarrelOuting: DramaScene = {
     L('qo', 6, 'them', "Whatever. It's just a bus.", 'Sao cũng được. Chỉ là chuyến xe thôi.'),
     L('qo', 7, 'you', "It's your bus. Next time I go up with you. Just us.", 'Đó là xe của anh. Lần sau em lên đó với anh. Chỉ hai đứa mình.'),
     L('qo', 8, 'you', "You're right. It's just a bus.", 'Anh nói đúng. Chỉ là chuyến xe thôi.'),
-    L('qo', 9, 'you', 'Is this about the present?', 'Có phải chuyện món quà không?'),
+    L('qo', 9, 'you', 'Is this about Chip?', 'Có phải chuyện con Chip không?'),
     L('qo', 10, 'them', "Sunday, then. My day off. First bus. I'll save two seats.", 'Vậy Chủ nhật. Anh được nghỉ. Chuyến đầu. Anh giữ hai ghế.'),
     L('qo', 11, 'them', 'Yeah. Just a bus. Just my bus.', 'Ừ. Chỉ là chuyến xe. Chỉ là xe của anh thôi.'),
-    L('qo', 12, 'them', "What present? I'm talking about the nine.", 'Quà gì? Anh đang nói chuyện xe số chín.'),
+    L('qo', 12, 'them', 'Not Chip. The nine.', 'Không phải Chip. Xe số chín.'),
   ],
   blocks: [
     { kind: 'say', lines: [id('qo', 1)] },
@@ -305,7 +305,7 @@ const quarrelOuting: DramaScene = {
       options: [
         { label: 'Hứa lần sau cùng Sam lên Westbay', say: id('qo', 7), reply: [id('qo', 10)], right: true },
         { label: 'Đồng ý là chỉ một chuyến xe thôi', say: id('qo', 8), reply: [id('qo', 11)], right: false },
-        { label: 'Hỏi có phải chuyện món quà', say: id('qo', 9), reply: [id('qo', 12)], right: false },
+        { label: 'Hỏi có phải chuyện con Chip', say: id('qo', 9), reply: [id('qo', 12)], right: false },
       ],
       hit: 'outing-answer',
     },
@@ -403,7 +403,7 @@ const apologyNeglect: DramaScene = {
   title: 'Xin lỗi Sam',
   scene: 'Tối, Sam khóa quầy vé xong, đứng dưới mái che trạm xe.',
   lines: [
-    L('an', 1, 'them', 'Sorry is a start. For what, though?', 'Xin lỗi là bắt đầu rồi. Nhưng vì cái gì?'),
+    L('an', 1, 'them', 'Sorry. Okay. For what?', 'Xin lỗi. Được. Vì cái gì?'),
     L('an', 2, 'them', "For walking past my stop like I wasn't there.", 'Vì đi ngang trạm của anh như thể anh không có ở đó.'),
     L('an', 3, 'them', "Okay. I missed you. That's the whole speech.", 'Được. Anh nhớ em. Cả bài diễn văn chỉ có thế.'),
     L('an', 4, 'them', 'Near enough. Walk me home, then.', 'Cũng gần đủ. Vậy đưa anh về nhà đi.'),

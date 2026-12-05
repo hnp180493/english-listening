@@ -274,10 +274,10 @@ const quarrelOuting: DramaScene = {
     L('qo', 5, 'third', 'Bring the market posters. All three, please.', 'Mang mấy tấm áp phích chợ đêm theo. Cả ba tấm nhé.'),
     L('qo', 6, 'them', 'So what was so great up there?', 'Vậy trên đó có gì hay lắm à?'),
     L('qo', 7, 'you', "Next time I go up, I'll find your bench. Lunch together.", 'Lần sau anh lên, anh sẽ tìm tới ghế của em. Mình ăn trưa cùng nhau.'),
-    L('qo', 8, 'you', 'Is this about the present?', 'Có phải chuyện món quà không?'),
+    L('qo', 8, 'you', 'Is this about Pip chewing my shoes?', 'Có phải chuyện con Pip gặm giày anh không?'),
     L('qo', 9, 'you', "You go up every day. Why can't I go up once?", 'Ngày nào em cũng lên đó. Sao anh không được đi một lần?'),
     L('qo', 10, 'them', "My bench, one o'clock. I'll save you half my sandwich.", 'Ghế của em, một giờ trưa. Em để dành cho anh nửa cái bánh kẹp.'),
-    L('qo', 11, 'them', "What present? I'm talking about the bus.", 'Quà gì? Em đang nói chuyện xe buýt.'),
+    L('qo', 11, 'them', "Pip? No. I'm talking about the bus.", 'Pip á? Không. Em đang nói chuyện xe buýt.'),
     L('qo', 12, 'them', "Because you didn't go with me. That is the whole thing.", 'Vì anh không đi với em. Chuyện chỉ có vậy.'),
   ],
   blocks: [
@@ -295,7 +295,7 @@ const quarrelOuting: DramaScene = {
       ask: [id('qo', 6)],
       options: [
         { label: 'Hứa lần sau lên sẽ tìm Lily, ăn trưa cùng', say: id('qo', 7), reply: [id('qo', 10)], right: true },
-        { label: 'Hỏi có phải chuyện món quà', say: id('qo', 8), reply: [id('qo', 11)], right: false },
+        { label: 'Hỏi có phải chuyện con Pip gặm giày', say: id('qo', 8), reply: [id('qo', 11)], right: false },
         { label: 'Cãi là Lily ngày nào cũng lên đó', say: id('qo', 9), reply: [id('qo', 12)], right: false },
       ],
       hit: 'outing-answer',
@@ -321,7 +321,7 @@ const apologyOuting: DramaScene = {
   title: 'Xin lỗi Lily',
   scene: 'Tối. Lily ngồi ở bến xe, vừa xuống chuyến số 9, chưa muốn về.',
   lines: [
-    L('ao', 1, 'them', "If it's sorry, I want to know what for.", 'Nếu là xin lỗi thì em muốn biết xin lỗi vì cái gì.'),
+    L('ao', 1, 'them', 'Pip, sit. Good boy. Now, sorry for which part?', 'Pip, ngồi. Ngoan. Giờ thì, xin lỗi vì phần nào?'),
     L('ao', 2, 'them', 'For going up to Westbay with someone else, and not with me.', 'Vì lên Westbay với người khác, mà không phải với em.'),
     L('ao', 3, 'them', "Okay. Tuesday, my bench, one o'clock. Don't be late.", 'Được. Thứ Ba, ghế của em, một giờ trưa. Đừng có trễ.'),
     L('ao', 4, 'them', 'Mm. Near enough.', 'Ừm. Cũng gần đúng.'),
@@ -394,10 +394,10 @@ const apologyNeglect: DramaScene = {
   title: 'Xin lỗi Lily',
   scene: 'Tối, Lily ngồi trên chiếc ghế đá cũ trong công viên, Pip ngủ dưới chân.',
   lines: [
-    L('an', 1, 'them', 'Sorry is nice. Sorry for what, though?', 'Xin lỗi thì tốt. Nhưng xin lỗi vì cái gì?'),
+    L('an', 1, 'them', "Hold on, I'm muting Vivian. Okay. Sorry for what?", 'Khoan, để em tắt tiếng Vivian. Rồi. Xin lỗi vì cái gì?'),
     L('an', 2, 'them', 'For not asking if I was okay, all week long.', 'Vì cả tuần không hỏi em có ổn không.'),
     L('an', 3, 'them', "I'm okay now. Mostly. Ask me again tomorrow.", 'Giờ em ổn rồi. Gần như thế. Mai hỏi em lần nữa nhé.'),
-    L('an', 4, 'them', 'Close. Close enough for tonight.', 'Gần đúng. Tối nay vậy là được.'),
+    L('an', 4, 'them', "Close enough. My phone's going in the drawer tonight.", 'Cũng gần đúng. Tối nay điện thoại của em vào ngăn kéo.'),
   ],
   blocks: [
     { kind: 'say', lines: [id('an', 1), id('an', 2)] },

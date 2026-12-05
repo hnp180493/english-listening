@@ -284,10 +284,10 @@ const quarrelOuting: DramaScene = {
     L('qo', 7, 'them', "There's my bus. I'm sure you'll manage without me.", 'Xe của anh tới rồi. Anh chắc là không có anh em vẫn ổn.'),
     L('qo', 8, 'you', 'Wait. Next Wednesday, take me with you. I mean it.', 'Khoan. Thứ Tư tới, cho em đi cùng. Em nói thật đấy.'),
     L('qo', 9, 'you', 'Good. You like going on your own anyway.', 'Tốt. Đằng nào anh cũng thích đi một mình mà.'),
-    L('qo', 10, 'you', 'Is this about the present?', 'Có phải chuyện món quà không?'),
+    L('qo', 10, 'you', 'Is this about the library book I still have?', 'Có phải chuyện cuốn sách thư viện em chưa trả không?'),
     L('qo', 11, 'them', 'Next Wednesday, then. Claire will be delighted. So will I.', 'Vậy thứ Tư tới. Chị Claire sẽ mừng lắm. Anh cũng thế.'),
     L('qo', 12, 'them', 'Do I? I suppose I must.', 'Thế à? Chắc là vậy.'),
-    L('qo', 13, 'them', 'What present? I was talking about Westbay.', 'Quà nào? Anh đang nói chuyện Westbay.'),
+    L('qo', 13, 'them', 'The book can wait. I was talking about Westbay.', 'Cuốn sách để sau. Anh đang nói chuyện Westbay.'),
   ],
   blocks: [
     { kind: 'say', lines: [id('qo', 1), id('qo', 2), id('qo', 3), id('qo', 4), id('qo', 5)] },
@@ -309,7 +309,7 @@ const quarrelOuting: DramaScene = {
       options: [
         { label: 'Xin thứ Tư tới được đi cùng anh', say: id('qo', 8), reply: [id('qo', 11)], right: true },
         { label: 'Bảo đằng nào anh cũng thích đi một mình', say: id('qo', 9), reply: [id('qo', 12)], right: false },
-        { label: 'Hỏi có phải chuyện món quà', say: id('qo', 10), reply: [id('qo', 13)], right: false },
+        { label: 'Hỏi có phải chuyện cuốn sách thư viện chưa trả', say: id('qo', 10), reply: [id('qo', 13)], right: false },
       ],
       hit: 'outing-answer',
     },

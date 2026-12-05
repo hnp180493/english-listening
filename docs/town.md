@@ -65,16 +65,33 @@ come sooner.
 
 ## 2. A conversation
 
-Five lines of the place (`VISIT_SIZE`), chosen by `pickVisitLines`: lines never understood first (easiest first, then
-by id), then lines understood only with replays (oldest first), then lines understood on the first listen (oldest
-first). So a place is walked through before anything repeats.
+**A quick chat is the resident's own short scene** (2026-12-05; the content review found the old five random
+dictation sentences meaningless, e.g. Grace saying "Mom and Dad are home"). `data/quickChats/<placeId>.ts` has five
+per resident (contract `core/town/quickChatTypes.ts`), each 9 lines: the resident speaks first and last and the two
+take turns, so 5 resident lines (`VISIT_SIZE`) with the learner's own line before each of the last four, exactly as a
+street talk (§14: `TownTurn.before`, said in the character's voice). Each is about their life, work and people, true
+to their canon (data/stories, data/streetTalks, docs/city.md) without retelling an episode, and true at their place or
+at the boarding house (no "welcome to my shop"). `core/town/visit.ts pickQuickChat` brings up the least heard one (the
+earlier on a tie), so a new learner hears them in order and "Nói chuyện tiếp" brings the next. Line ids
+`qc-<placeId>-<n>-<k>` (k over every line; `placeOfLineId` reads the place). `placeLines(placeId)` is the resident's 25
+lines (lit windows, hearts, totals); the wrong meanings of a line come from the place's OTHER chats (never from this
+one: they would give its next lines away). A missed line becomes its own review card `talk:<line id>`
+(`core/town/chatLines.ts`, resolved by `features/review/resolve.ts` in the resident's voice, labelled "Trò chuyện
+nhanh"); a street talk's missed line likewise ("Gặp trên đường"). Authored sound-alikes sit on the line (`alike`);
+`data/quickChats/quickChats.test.ts` checks the shape, the decoder's typed chunk on every resident line, SAPI safety,
+distinct meanings per place and the sound-alikes. The 325 lines were written by agents (Opus) and read by nobody yet.
+
+Old records: the dictation sentences that were the quick chats until then stay in `town-progress` under their sentence
+ids. They light no window any more, but still count for the level and the achievements (`economy.ts legacyTotals`,
+`data/town.ts legacyQuickLines`), so nobody's title goes down.
 
 ### Audio
 
-A line sends exactly what Chép chính tả sends for that sentence: `dictationAudio(line)` +
-`playbackFor('normal' | 'slow' | 'careful', audio, settings.rate)` + `speak()` (`features/town/useLinePlayer.ts`).
-Never another text or rate, so the shipped Gemini clip plays and nothing is paid for. "Rõ từng từ" (the written
-text) exists only after the choice. The English sentence is shown only after the choice.
+A line sends `dictationAudio(line)` + `playbackFor('normal' | 'slow' | 'careful', audio, settings.rate)` + `speak()`
+(`features/town/useLinePlayer.ts`) in the resident's voice (`CAST_VOICES[placeId]`). Its clips (connected + careful in
+their voice, the learner's lines in Puck and Callirrhoe) are in the inventory (`audioInventory addQuickChats`); until
+the owner generates them (1,170 clips, ~49,000 characters on 2026-12-05) the browser voice plays, nothing is paid for.
+"Rõ từng từ" (the written text) exists only after the choice. The English sentence is shown only after the choice.
 
 ### The three meanings (`choicesFor`)
 
@@ -305,8 +322,9 @@ One selector with everything the game screen shows (`useTownOverview()` in the s
   the line, pays its xu, updates the day's counters, pays any daily task just reached, and, on the last line of the
   conversation, counts the conversation (bonus, `talk` task) and sets `conversation`. It also records one practice
   attempt (`module: 'town'`, no phenomenon counters: a wrong meaning does not say which sound was missed, and no
-  first-listen `once` counter in the daily archive) and, for a WRONG line whose sentence has no review card yet,
-  enrols its dictation card in Ôn tập (`dict:<id>`; a card that exists is never touched). `review` is that
+  first-listen `once` counter in the daily archive) and, for a WRONG line that has no review card yet, enrols its
+  card in Ôn tập (a quick chat's or street talk's line `talk:<line id>`, a dictation sentence `dict:<id>`; a card
+  that exists is never touched). `review` is that
   enrolment for `reviewNoteVi`. Never throws.
 - `finishTownConversation()` → the result of the conversation once all its lines are answered (`{ placeId, outcomes,
   summary, bonus, tasksPaid, earned, balance, heartsBefore, heartsAfter }`), null before. It only reads: the last
@@ -1505,7 +1523,7 @@ content `data/townStories.ts` (two episodes per place, stable ids), rules `core/
 Talking to a resident (`startTownEpisode` → `nextEpisode`): a **re-listen that is due** comes first (the one due longest
 first), else the **next episode** of the place not finished yet (episode 1 of every place is open from the start,
 a lodger's too; episode n + 1 once episode n is finished AND the place is built: it is told at the resident's home,
-`needsHome`, §3 "What building adds"), else the old five unrelated lines, now called **"Trò chuyện nhanh"**. The result card of an
+`needsHome`, §3 "What building adds"), else a quick chat, **"Trò chuyện nhanh"** (§2: the resident's own short scene since 2026-12-05). The result card of an
 episode offers "Trò chuyện nhanh" with the same resident.
 
 ### Where it happens (`setting`, 2026-11-21)

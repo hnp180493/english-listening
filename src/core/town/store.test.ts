@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAllData, exportBackup, restoreBackup, validateBackup, type StorageLike } from '../backup';
 import { isDeviceLocalKey, KEYS, STORAGE_PREFIX } from '../storage';
-import { placeLines } from '../../data/town';
+import { legacyQuickLines, placeLines } from '../../data/town';
 import { reviewNoteVi } from '../../features/dictation/pageModel';
 import type { LineOutcome } from './types';
 
@@ -265,14 +265,14 @@ describe('recordTownAnswer', () => {
     expect(results.map((r) => [r.heartsBefore, r.heartsAfter])).toEqual([[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]);
   });
 
-  it('a wrong answer on a sentence without a card enrols its dictation card, once', async () => {
+  it('a wrong answer on a quick chat line without a card enrols its own talk card, once', async () => {
     const town = await fresh();
     const r = town.recordTownAnswer(L1, 'wrong', NOW);
     expect(r.progress.lines[L1.id]).toEqual({ best: 0, tries: 1, at: NOW });
     expect(r).toMatchObject({ reward: 0, earned: 0, balance: 0 });
     expect(r.review).toMatchObject({ reason: 'enrolled', budgeted: false, saved: true });
-    const card = stored(REVIEW).cards[`dict:${L1.id}`];
-    expect(card).toMatchObject({ id: `dict:${L1.id}`, lastGrade: 'again', interval: 0, born: NOW });
+    const card = stored(REVIEW).cards[`talk:${L1.id}`];
+    expect(card).toMatchObject({ id: `talk:${L1.id}`, lastGrade: 'again', interval: 0, born: NOW });
     expect(card.due).toBeGreaterThan(NOW);
     expect(reviewNoteVi(r.review, NOW)).toMatch(/^Câu này sẽ quay lại trong Ôn tập /);
     expect(stored(P + 'stats').attempts[0]).toMatchObject({ module: 'town', correct: false });
@@ -281,16 +281,16 @@ describe('recordTownAnswer', () => {
     const again = town.recordTownAnswer(L1, 'wrong', NOW + 5 * 60_000);
     expect(again.review).toBeNull();
     expect(reviewNoteVi(again.review, NOW)).toBeNull();
-    expect(stored(REVIEW).cards[`dict:${L1.id}`]).toEqual(card);
+    expect(stored(REVIEW).cards[`talk:${L1.id}`]).toEqual(card);
     expect(again.progress.lines[L1.id]).toEqual({ best: 0, tries: 2, at: NOW + 5 * 60_000 });
   });
 
   it('never changes a card that already exists (due, not due or suspended)', async () => {
     const mk = (extra: object) => ({ ease: 2.5, lapses: 0, reps: 3, interval: 12, last: NOW - DAY, born: NOW - 30 * DAY, lastGrade: 'good', ...extra });
     const cards = {
-      [`dict:${L1.id}`]: mk({ id: `dict:${L1.id}`, due: NOW + 11 * DAY }),
-      [`dict:${L2.id}`]: mk({ id: `dict:${L2.id}`, due: NOW - DAY }),
-      [`dict:${L3.id}`]: mk({ id: `dict:${L3.id}`, due: NOW - DAY, suspended: true }),
+      [`talk:${L1.id}`]: mk({ id: `talk:${L1.id}`, due: NOW + 11 * DAY }),
+      [`talk:${L2.id}`]: mk({ id: `talk:${L2.id}`, due: NOW - DAY }),
+      [`talk:${L3.id}`]: mk({ id: `talk:${L3.id}`, due: NOW - DAY, suspended: true }),
     };
     map.set(REVIEW, JSON.stringify({ version: 1, cards, daily: { day: TODAY, ids: [], exempt: [], extraSec: 0, enrolled: 0 }, since: NOW - 30 * DAY, notice: null, noticeSeenAt: 0 }));
     const before = map.get(REVIEW);
@@ -300,12 +300,13 @@ describe('recordTownAnswer', () => {
     expect(stored(TOWN).lines[L2.id]).toEqual({ best: 0, tries: 1, at: NOW });
   });
 
-  it('a sentence practised in Chép chính tả before gets its card from that history, not from the miss here', async () => {
-    map.set(P + 'dictation-progress', JSON.stringify({ [L1.id]: { best: 0.5, attempts: 2, lastAt: NOW - 3 * DAY } }));
+  it('a line that is a dictation sentence (a quick chat before 2026-12-05) still enrols its dictation card, from its history', async () => {
+    const S1 = legacyQuickLines()[0];
+    map.set(P + 'dictation-progress', JSON.stringify({ [S1.id]: { best: 0.5, attempts: 2, lastAt: NOW - 3 * DAY } }));
     const town = await fresh();
-    const r = town.recordTownAnswer(L1, 'wrong', NOW);
+    const r = town.recordTownAnswer(S1, 'wrong', NOW);
     expect(r.review).toBeNull();
-    const card = stored(REVIEW).cards[`dict:${L1.id}`];
+    const card = stored(REVIEW).cards[`dict:${S1.id}`];
     expect(card).toBeDefined();
     expect(card.lastGrade).toBeUndefined(); // seeded by reconcile, never graded by the town
   });
@@ -331,7 +332,7 @@ describe('recordTownAnswer', () => {
     const miss = town.recordTownAnswer(L2, 'wrong', NOW + 1, 'miss');
     expect(miss).toMatchObject({ typed: 'miss', typedXu: 0, reward: 0 });
     expect(miss.review?.reason).toBe('enrolled');
-    expect(Object.keys(stored(REVIEW).cards)).toEqual([`dict:${L2.id}`]);
+    expect(Object.keys(stored(REVIEW).cards)).toEqual([`talk:${L2.id}`]);
     expect(stored(TOWN).typed).toEqual({ [DEVICE]: { n: 2, ok: 1 } });
     // a pick is no typed check
     expect(town.recordTownAnswer(L3, 'first', NOW + 2)).toMatchObject({ typed: null, typedXu: 0, reward: 3 });
@@ -521,8 +522,9 @@ describe('a conversation', () => {
     const { choicesFor, choiceSeed } = await import('./visit');
     const start = town.startTownConversation('cafe');
     if (!start.ok) throw new Error(start.reason);
-    const pool = placeLines('cafe');
     const said = new Set(start.turns.map((t) => t.line.id));
+    // the wrong meanings come from the place's other chats, never from this one
+    const pool = placeLines('cafe').filter((l) => !said.has(l.id));
     for (const turn of start.turns) expect(turn.choices).toEqual(choicesFor(turn.line, pool, 0, said));
     // a look-alike pair (four options: the line, its sound-alike, another line and its own) is never another line of the
     // same conversation
@@ -531,10 +533,12 @@ describe('a conversation', () => {
       for (const other of start.turns) if (other !== turn) expect(turn.choices.options).not.toContain(other.line.vi);
     }
     town.recordTownAnswer(start.turns[0].line, 'wrong', NOW);
+    // the least heard chat comes up: one line of each other chat heard too, so this one comes round again
+    for (const l of placeLines('cafe').filter((x) => !said.has(x.id) && x.id.endsWith('-1'))) town.recordTownAnswer(l, 'first', NOW + 1);
     const again = town.startTownConversation('cafe');
     if (!again.ok) throw new Error(again.reason);
     const repeat = again.turns.find((t) => t.line.id === start.turns[0].line.id)!;
-    expect(repeat).toBeDefined(); // a missed line stays in
+    expect(repeat).toBeDefined();
     expect(choiceSeed(town.loadTownProgress(), repeat.line.id)).toBe(1);
     expect(repeat.choices.answer).not.toBe(start.turns[0].choices.answer);
   });

@@ -1,0 +1,112 @@
+// Max's quick chats (docs/town.md §2): Bolt the cat, a phone out of a fish tank, Dev his online mate, Aussie words,
+// teaching his nan video calls. Light slang as in his arc (mate, heaps, reckon). Contract: core/town/quickChatTypes.ts.
+
+import type { QuickChat } from '../../core/town/quickChatTypes';
+
+export const CHATS: readonly QuickChat[] = [
+  {
+    id: 'qc-phone-1',
+    placeId: 'phone',
+    level: 1,
+    lines: [
+      { who: 'them', text: "Hey, mate! Sorry about the cat hair. It gets everywhere.", vi: 'Chào bạn! Xin lỗi vì lông mèo nhé. Bay khắp nơi.' },
+      { who: 'you', text: "You have a cat? What's its name?", vi: 'Bạn nuôi mèo à? Tên nó là gì?' },
+      { who: 'them', text: "Bolt. Funny name for a cat who never moves.", vi: 'Bolt. Tên nghe nhanh nhẹn mà con mèo chẳng bao giờ nhúc nhích.' },
+      { who: 'you', text: 'Ha! Where does he sleep all day?', vi: 'Ha! Cả ngày nó ngủ ở đâu?' },
+      { who: 'them', text: 'On top of the phone chargers. They keep him warm.', vi: 'Trên đống sạc điện thoại. Nằm đó cho ấm.' },
+      { who: 'you', text: "Smart cat. Isn't that dangerous, though?", vi: 'Mèo khôn ghê. Mà vậy không nguy hiểm à?' },
+      { who: 'them', text: "Nah, I check them every morning. He's fine.", vi: 'Không đâu, sáng nào tôi cũng kiểm tra. Nó không sao.' },
+      { who: 'you', text: 'Lucky cat. Can I say hello?', vi: 'Mèo sướng thật. Tôi chào nó được không?' },
+      {
+        who: 'them',
+        text: "Sure, but he won't get up. He never does.",
+        vi: 'Được, nhưng nó không dậy đâu. Có bao giờ dậy.',
+        alike: [{ kind: 'want', heard: 'Sure, but he wants to get up. He never does.', vi: 'Được, mà nó đang muốn dậy đấy. Có bao giờ thế đâu.' }],
+      },
+    ],
+  },
+  {
+    id: 'qc-phone-2',
+    placeId: 'phone',
+    level: 1,
+    lines: [
+      { who: 'them', text: "You'll never guess what came into the shop today.", vi: 'Bạn không đoán nổi hôm nay người ta mang gì tới tiệm đâu.' },
+      { who: 'you', text: 'Go on, tell me.', vi: 'Kể đi.' },
+      { who: 'them', text: 'A phone that spent the whole night in a fish tank.', vi: 'Một cái điện thoại nằm cả đêm trong bể cá.' },
+      { who: 'you', text: 'A fish tank? Whose was it?', vi: 'Bể cá á? Của ai thế?' },
+      {
+        who: 'them',
+        text: "I can't tell you. But he really loves his fish.",
+        vi: 'Tôi không kể được đâu. Nhưng anh ta mê cá lắm.',
+        alike: [{ kind: 'can', heard: 'I can tell you. But he really loves his fish.', vi: 'Kể bạn nghe cũng được. Anh ta mê cá lắm.' }],
+      },
+      { who: 'you', text: 'Did the phone survive?', vi: 'Điện thoại có sống nổi không?' },
+      { who: 'them', text: 'It works, but it smells like fish food now.', vi: 'Chạy được, nhưng giờ nó có mùi thức ăn cho cá.' },
+      { who: 'you', text: 'Oh no. Can you fix the smell?', vi: 'Ôi trời. Mùi đó sửa được không?' },
+      { who: 'them', text: "Mate, I fix phones. I'm not a miracle worker.", vi: 'Bạn ơi, tôi sửa điện thoại. Chứ đâu phải làm phép.' },
+    ],
+  },
+  {
+    id: 'qc-phone-3',
+    placeId: 'phone',
+    level: 2,
+    lines: [
+      { who: 'them', text: 'Sunday nights are for games with my mate Dev.', vi: 'Tối Chủ nhật là để chơi game với Dev, bạn tôi.' },
+      { who: 'you', text: 'Who is Dev? Does he live in town?', vi: 'Dev là ai? Sống trong thị trấn à?' },
+      { who: 'them', text: "Nah, he's up in Westbay. Fixes computers, like I fix phones.", vi: 'Không, cậu ấy ở trên Westbay. Sửa máy tính, như tôi sửa điện thoại.' },
+      { who: 'you', text: 'Westbay is close. You must see him a lot.', vi: 'Westbay gần mà. Chắc hai người gặp nhau suốt.' },
+      { who: 'them', text: "That's the funny thing. We've never actually met.", vi: 'Buồn cười là thế. Bọn tôi chưa gặp nhau lần nào.' },
+      { who: 'you', text: 'Never? How long have you been friends?', vi: 'Chưa lần nào? Hai người chơi với nhau bao lâu rồi?' },
+      { who: 'them', text: "Six years. I know his voice better than my mum's.", vi: 'Sáu năm. Giọng cậu ấy tôi thuộc hơn cả giọng mẹ tôi.' },
+      { who: 'you', text: 'Then go and meet him! Take the bus.', vi: 'Thế thì đi gặp đi! Đi xe buýt ấy.' },
+      {
+        who: 'them',
+        text: "I want to. Honestly, though, I'm a bit nervous.",
+        vi: 'Tôi muốn chứ. Nhưng nói thật, tôi hơi run.',
+        alike: [{ kind: 'want', heard: "I won't. Honestly, though, I'm a bit nervous.", vi: 'Tôi không đi đâu. Nói thật, tôi hơi run.' }],
+      },
+    ],
+  },
+  {
+    id: 'qc-phone-4',
+    placeId: 'phone',
+    level: 2,
+    lines: [
+      { who: 'them', text: 'Sorry, mate. Did I lose you again with my slang?', vi: 'Xin lỗi bạn. Tôi lại nói tiếng lóng làm bạn không hiểu à?' },
+      { who: 'you', text: "A bit. What does 'arvo' mean?", vi: 'Hơi hơi. "Arvo" nghĩa là gì?' },
+      { who: 'them', text: "Arvo's the afternoon. We shorten everything back home.", vi: 'Arvo là buổi chiều. Ở quê tôi cái gì cũng nói tắt.' },
+      { who: 'you', text: 'Everything? Give me another one.', vi: 'Cái gì cũng thế à? Cho tôi thêm một từ nữa.' },
+      { who: 'them', text: 'Brekkie is breakfast, and a barbie is a barbecue.', vi: 'Brekkie là bữa sáng, còn barbie là tiệc nướng.' },
+      { who: 'you', text: 'A barbie? Like the doll?', vi: 'Barbie á? Như búp bê ấy hả?' },
+      {
+        who: 'them',
+        text: "Ha! Zoe can't hear that word without laughing.",
+        vi: 'Ha! Zoe nghe từ đó là phá lên cười.',
+        alike: [{ kind: 'can', heard: 'Ha! Zoe can hear that word without laughing.', vi: 'Ha! Zoe nghe từ đó mà chẳng cười gì.' }],
+      },
+      { who: 'you', text: 'I see why. It is pretty funny.', vi: 'Tôi hiểu vì sao. Nghe buồn cười thật.' },
+      { who: 'them', text: "Stick with me, mate. You'll be talking Aussie by Friday.", vi: 'Cứ chơi với tôi đi. Tới thứ Sáu là bạn nói giọng Úc ngon lành.' },
+    ],
+  },
+  {
+    id: 'qc-phone-5',
+    placeId: 'phone',
+    level: 3,
+    lines: [
+      { who: 'them', text: 'Mate, I spent an hour teaching my nan video calls last night.', vi: 'Tối qua tôi mất cả tiếng dạy bà tôi gọi video.' },
+      { who: 'you', text: 'An hour? How did it go?', vi: 'Cả tiếng á? Kết quả sao?' },
+      { who: 'them', text: 'For the first ten minutes, all I could see was her ear.', vi: 'Mười phút đầu tôi chỉ thấy mỗi cái tai của bà.' },
+      { who: 'you', text: 'Ha! She was holding it like a normal phone.', vi: 'Ha! Bà cầm như điện thoại thường.' },
+      { who: 'them', text: 'Exactly. Then she found the camera and showed me the ceiling.', vi: 'Đúng thế. Rồi bà tìm ra camera và cho tôi xem cái trần nhà.' },
+      { who: 'you', text: 'Did you get to see her face in the end?', vi: 'Cuối cùng bạn có thấy mặt bà không?' },
+      {
+        who: 'them',
+        text: "Eventually, yeah. She'd baked a cake to show me.",
+        vi: 'Rồi cũng thấy. Bà đã nướng sẵn một cái bánh để khoe tôi.',
+        alike: [{ kind: 'd', heard: "Eventually, yeah. She'll bake a cake to show me.", vi: 'Rồi cũng thấy. Bà sẽ nướng một cái bánh cho tôi xem.' }],
+      },
+      { who: 'you', text: "That's sweet. Do you miss her?", vi: 'Dễ thương ghê. Bạn có nhớ bà không?' },
+      { who: 'them', text: 'Heaps. But now I get to see her every weekend.', vi: 'Nhớ lắm. Nhưng giờ cuối tuần nào tôi cũng được thấy mặt bà.' },
+    ],
+  },
+];

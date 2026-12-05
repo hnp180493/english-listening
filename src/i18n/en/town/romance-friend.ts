@@ -270,6 +270,12 @@ const romanceFriend: Record<string, string> = {
   'Em đỡ hơn rồi. Bo bảo giờ em hát bớt buồn.': 'I\'m feeling better. Bo says my singing is less gloomy now.',
   'Anh đây rồi! Tối xem phim vẫn còn chứ?': 'There you are! Is our film evening still on?',
   'Tháng này anh chọn phim. Nhớ mang khăn giấy.': 'This month you choose the film. Remember the tissues.',
+  'Chào buổi sáng. Đừng nhìn tóc em.': 'Good morning. Don\'t stare at my hair.',
+  'Xin lỗi vì cái gì? Nói như người thật ấy, đừng như tấm thiệp.': 'Sorry about what? Say it like a real person, not a greetings card.',
+  'Có phải chuyện cái khăn anh mượn không?': 'Is it about the scarf I took?',
+  'Khăn của em á? Giữ luôn đi. Em đang nói chuyện xe buýt.': 'My scarf? Hang on to it. I mean the bus trip.',
+  'Hỏi có phải chuyện cái khăn đã mượn': 'Ask whether it\'s about the borrowed scarf',
+  'Ồ. Chào. À, chị em gửi lời chào đấy.': 'Oh. Hi. Oh, my sister sends her love.',
 };
 
 export default romanceFriend;

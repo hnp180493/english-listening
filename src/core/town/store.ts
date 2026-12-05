@@ -14,6 +14,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { placeLines, placeOfLineId, townPlace } from '../../data/town';
 import { streetTalksOf } from '../../data/streetTalks';
+import { chatLineById } from './chatLines';
 import { pickStreetTalk, streetPlan, type StreetBefore } from './streetTalk';
 import { achievement, townProject } from '../../data/townGame';
 import { deviceId } from '../history';
@@ -50,7 +51,7 @@ import { resolveEpisode, storyLineById, storyTownLine } from './storyLines';
 import { typedIndex, typingTask, type TypingTask } from './typing';
 import { VISIT_SIZE, type LineOutcome, type TownLine, type TownPlace, type TypedMark } from './types';
 import { settleTown, type TownReviewFacts } from './unlocks';
-import { choiceSeed, choicesFor, conversationLines, visitSummary, type LineChoices, type VisitSummary } from './visit';
+import { choiceSeed, choicesFor, quickChatTurns, visitSummary, type LineChoices, type VisitSummary } from './visit';
 import { tl } from '../../i18n';
 
 /** Set only while the last save failed (blocked or full storage): this session's progress lives here. */
@@ -351,7 +352,8 @@ export type TownConversationStart =
   | { ok: false; reason: 'unknown' | 'silent' };
 
 /**
- * Begin a conversation with the resident of `placeId`: its five lines (core/town/visit pickVisitLines) with their
+ * Begin a conversation with the resident of `placeId`: the five lines of their next quick chat (core/town/visit
+ * quickChatTurns; met in the street, a street talk) with their
  * meanings already drawn, so they do not move while the learner answers. A resident whose place is not built yet
  * (a lodger at the boarding house) talks like any other. Starting again drops a conversation left in the middle
  * (its answered lines are already saved). `street`: the resident was met out in the town and the chat happens there
@@ -363,19 +365,21 @@ export function startTownConversation(placeId: string, street = false): TownConv
   const progress = loadTownProgress();
   // met in the street: one of their street talks, a coherent exchange (docs/town.md §14), when one is open
   const talk = street ? pickStreetTalk(streetTalksOf(placeId), friendHearts(progress, placeId), (f) => knowsFact(progress, f), (id) => lineProgress(progress, id)?.tries ?? 0) : null;
-  const plan = talk ? streetPlan(talk) : null;
-  const lines = plan ? plan.map((p) => p.line) : conversationLines(progress, placeId);
+  // else their next quick chat, a short scene of their own (data/quickChats)
+  const plan = talk ? streetPlan(talk) : quickChatTurns(progress, placeId);
+  const lines = plan.map((p) => p.line);
   if (lines.length === 0) {
     conversation = null;
     return { ok: false, reason: 'silent' };
   }
-  // a street talk's wrong meanings come from the place's other lines, never from this talk (they would give its next lines away)
-  const pool = placeLines(placeId);
+  // the wrong meanings come from the place's other lines, never from this talk (they would give its next lines away)
+  const own = new Set(lines.map((l) => l.id));
+  const pool = placeLines(placeId).filter((l) => !own.has(l.id));
   conversation = newConversation(placeId, lines.map((l) => l.id), progress, street);
   // a look-alike pair is never made of another line of this conversation (its meaning would be easy to rule out)
   const said = new Set(lines.map((l) => l.id));
   const turns: TownTurn[] = lines.map((line, i) => {
-    const before = plan?.[i].before;
+    const before = plan[i].before;
     return { line, choices: choicesFor(line, pool, choiceSeed(progress, line.id), said), ...(before ? { before } : {}) };
   });
   // one line of the five is typed: a line never answered before if there is one; the seed moves with every answer
@@ -521,7 +525,8 @@ export function recordTownAnswer(line: TownLine, outcome: LineOutcome, now: numb
   } catch {
     // stats are best effort: the town progress above is what the game needs
   }
-  const review = outcome === 'wrong' && line.sentenceId ? enrolMissed('dict', line.sentenceId, now) : null;
+  // a missed line of a quick chat or a street talk is its own card `talk:<line id>` (features/review/resolve.ts)
+  const review = outcome !== 'wrong' ? null : line.sentenceId ? enrolMissed('dict', line.sentenceId, now) : chatLineById(line.id) ? enrolMissed('talk', line.id, now) : null;
 
   const earned = answer.reward + bonus + tasksPaid.reduce((sum, t) => sum + t.reward, 0);
   const heartsAfter = placeId ? friendHearts(progress, placeId) : 0;

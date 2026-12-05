@@ -34,9 +34,9 @@ export const TALKS: readonly StreetTalk[] = [
     level: 2,
     minHearts: 3,
     lines: [
-      { who: 'them', text: 'Be honest. Should I buy another house plant?', vi: 'Nói thật đi. Tôi có nên mua thêm chậu cây không?' },
-      { who: 'you', text: 'Why not? What happened to the last one?', vi: 'Sao không? Cây lần trước bị sao?' },
-      { who: 'them', text: 'It died. So did the one before that.', vi: 'Chết rồi. Cây trước nữa cũng thế.' },
+      { who: 'them', text: 'Quick, look at this. Is it dead, or just sleeping?', vi: 'Nhanh, nhìn cái này. Nó chết rồi, hay chỉ đang ngủ?' },
+      { who: 'you', text: "That's a plant? What happened to it?", vi: 'Đó là chậu cây á? Nó bị làm sao thế?' },
+      { who: 'them', text: 'No idea. The last two looked like this too.', vi: 'Chịu. Hai cây trước cũng y như thế này.' },
       { who: 'you', text: "Maybe you're giving them too much water.", vi: 'Có khi bạn tưới nhiều nước quá.' },
       { who: 'them', text: 'Probably. I write everything in my notebook except watering.', vi: 'Chắc vậy. Cái gì tôi cũng ghi vào sổ, trừ việc tưới cây.' },
       { who: 'you', text: 'Then add it to the list. Once a week is enough.', vi: 'Thì ghi vào danh sách đi. Một tuần một lần là đủ.' },

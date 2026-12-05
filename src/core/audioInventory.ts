@@ -54,8 +54,8 @@ import { chunkSource, CUSTOM_EXAMPLES, resolveSource, sentenceSource, type Shado
 import { buildSteps } from '../features/shadowing/steps';
 import { KID_LINES, SUITORS } from '../data/romance';
 import { KID_TOPIC_SCENES } from '../data/romance/kidTopics';
-import { placeLines, TOWN_PLACES } from '../data/town';
-import type { TownLine } from './town/types';
+import { QUICK_CHATS, quickChatPlan } from '../data/quickChats';
+import type { QuickChat } from './town/quickChatTypes';
 import { CAST_VOICES } from './town/voices';
 import { PLAYER_FEMALE, romanceAudioText, romanceVoice, type SceneCast } from './town/romanceAudio';
 import { dramaClipLines } from './town/dramaAudio';
@@ -156,8 +156,8 @@ export interface InventoryContent {
   stories: readonly StoryEpisode[];
   /** The residents' arcs ("Thân thiết"): gift reactions and greetings, in the resident's voice (their episodes are in `stories`). */
   arcs?: readonly ResidentArc[];
-  /** Quick chats, on the street too: each place's lines (data/town placeLines) in its resident's voice, both modes. */
-  quickChats?: readonly { placeId: string; lines: readonly TownLine[] }[];
+  /** Quick chats (data/quickChats): the resident's lines in their voice, both modes; the learner's in both player voices. */
+  quickChats?: readonly QuickChat[];
   /** Street talks (data/streetTalks): the resident's lines in their voice, both modes; the learner's in both player voices. */
   streetTalks?: readonly StreetTalk[];
   /** "Giao hàng cho Emma" (data/townDeliveries): Emma's words for each order, connected + careful, her voice. */
@@ -212,7 +212,7 @@ export function defaultInventoryContent(): InventoryContent {
     shadowSuggestions: CUSTOM_EXAMPLES,
     stories: TOWN_STORIES,
     arcs: RESIDENT_ARCS,
-    quickChats: TOWN_PLACES.map((p) => ({ placeId: p.id, lines: placeLines(p.id) })),
+    quickChats: QUICK_CHATS,
     romance: { suitors: SUITORS, kids: KID_LINES, kidTopics: Object.values(KID_TOPIC_SCENES) },
     streetTalks: STREET_TALKS,
     cafeOrders: CAFE_ORDERS,
@@ -466,15 +466,18 @@ function addStories(c: Collector, stories: readonly StoryEpisode[], arcs: readon
  * in its speaker's voice (core/town/romanceAudio romanceVoice; a called-out name left out, romanceAudioText), and the
  * children's scenes once per spouse (their voice, and so the learner's character's) and per child's sex.
  */
-function addQuickChats(c: Collector, quick: NonNullable<InventoryContent['quickChats']>): void {
-  // Conversation: quickChatVoice(placeId, line) → speak(dictationAudio(line) …, { voice })
-  for (const { placeId, lines } of quick) {
-    const voice = CAST_VOICES[placeId];
-    if (!voice) continue;
-    for (const line of lines) {
-      const a = dictationAudio(line);
-      c.add('town', `${line.id}@${placeId}`, 'main', 'connected', a.connected, false, voice);
-      c.add('town', `${line.id}@${placeId}`, 'careful', 'careful', a.careful, false, voice);
+function addQuickChats(c: Collector, chats: readonly QuickChat[]): void {
+  // Conversation (a quick chat): the resident's line in their voice (CAST_VOICES[placeId], dictationAudio, both modes);
+  // the learner's line before it (turn.before) said as written in the character's voice, a man's or a woman's
+  for (const chat of chats) {
+    const voice = CAST_VOICES[chat.placeId];
+    for (const p of quickChatPlan(chat)) {
+      if (voice) {
+        const a = dictationAudio(p.line);
+        c.add('town', p.line.id, 'main', 'connected', a.connected, false, voice);
+        c.add('town', p.line.id, 'careful', 'careful', a.careful, false, voice);
+      }
+      if (p.before) for (const v of [CAST_VOICES.player, PLAYER_FEMALE]) c.add('town', `${p.line.id}#you`, 'main', 'connected', p.before.text, false, v);
     }
   }
 }

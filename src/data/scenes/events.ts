@@ -18,7 +18,7 @@ export const EVENT_SCENES: readonly ListenScene[] = [
     lines: [
       { who: 'home', text: 'Sit down, all of you, before the potatoes get cold.', vi: 'Ngồi xuống hết đi, kẻo khoai nguội mất.' },
       { who: 'home', text: 'Leo, love, you look thin. What did you have for lunch this week?', vi: 'Leo, cháu trông gầy đi đấy. Tuần này bữa trưa cháu ăn gì?' },
-      { who: 'square', text: 'Honestly? Bubble tea. Every single day.', vi: 'Nói thật ạ? Trà sữa trân châu. Ngày nào cũng thế.' },
+      { who: 'square', text: 'Um... bubble tea. Every single day.', vi: 'Dạ... trà sữa trân châu. Ngày nào cũng thế.' },
       { who: 'clinic', text: "Leo, that's not lunch. That's a cup of sugar.", vi: 'Leo, đó đâu phải bữa trưa. Đó là một ly đường.' },
       { who: 'square', text: 'I was busy! The clean-up, game night, I had no time to cook.', vi: 'Tôi bận mà! Nào dọn dẹp, nào tối chơi cờ, lấy đâu thời gian nấu.' },
       { who: 'station', text: 'He walked past my stop with two of them on Thursday.', vi: 'Thứ Năm anh ấy cầm hai ly đi ngang trạm tôi đấy.' },
@@ -47,7 +47,7 @@ export const EVENT_SCENES: readonly ListenScene[] = [
       { who: 'cinema', text: "You picked them this morning. I didn't want to be rude.", vi: 'Bà mới cắt sáng nay. Cháu sợ thất lễ ạ.' },
       { who: 'shop', text: 'So she was gonna sneeze politely all through lunch. Very brave.', vi: 'Vậy là cô ấy định hắt hơi lịch sự suốt bữa trưa. Dũng cảm ghê.' },
       { who: 'home', text: 'Ben, stop laughing and put them out in the hall.', vi: 'Ben, đừng cười nữa, mang bình hoa ra ngoài hành lang đi.' },
-      { who: 'shop', text: "Sure. Don't worry, Zoe, plants never last long around me.", vi: 'Được ạ. Yên tâm đi Zoe, cây cối vào tay tôi chẳng sống lâu đâu.' },
+      { who: 'shop', text: "Sure. Come on, roses, you're grounded.", vi: 'Được ạ. Đi nào mấy bông hồng, bị phạt ra ngoài rồi nhé.' },
       { who: 'phone', text: "Next week I'll bring you plastic ones, Grace. Nobody's allergic to plastic.", vi: 'Tuần sau cháu mang hoa nhựa cho bà. Chẳng ai dị ứng với nhựa cả.' },
       { who: 'home', text: 'Plastic roses in my house? Over my dead body, young man.', vi: 'Hoa nhựa trong nhà bà á? Đừng hòng nhé, cậu trẻ.' },
     ],
@@ -62,7 +62,7 @@ export const EVENT_SCENES: readonly ListenScene[] = [
     scene: 'Sau bữa trưa ở nhà bà Grace. Mia đứng dậy, tay cầm tờ giấy; thầy Daniel và Tom ngồi nghe.',
     level: 2,
     lines: [
-      { who: 'friend', text: 'Okay, everybody, I need you to be honest. How was it?', vi: 'Rồi, mọi người phải nói thật nhé. Nghe thế nào?' },
+      { who: 'friend', text: "Okay, everybody, that's the whole speech. How was it?", vi: 'Rồi, mọi người, hết bài rồi đấy. Nghe thế nào?' },
       { who: 'home', text: 'It was lovely, dear. A little long, perhaps.', vi: 'Hay lắm cháu ạ. Có lẽ hơi dài một chút.' },
       { who: 'school', text: 'I timed it. Seven minutes. And you said the word amazing eleven times.', vi: 'Tôi bấm giờ rồi. Bảy phút. Và cô nói từ tuyệt vời tới mười một lần.' },
       { who: 'friend', text: "Seven? It felt like two! My sister's gonna kill me.", vi: 'Bảy á? Mình tưởng có hai phút! Chị mình giết mình mất.' },
@@ -232,7 +232,7 @@ export const EVENT_SCENES: readonly ListenScene[] = [
     scene: 'Tối thứ Sáu, bàn dài ở quán Emma. Kim, Mia và Sarah vừa được bưng món ra.',
     level: 2,
     lines: [
-      { who: 'cafe', text: 'Okay, new dish tonight. Chicken curry. Be honest, what do you think?', vi: 'Rồi, tối nay có món mới. Cà ri gà. Nói thật đi, mọi người thấy sao?' },
+      { who: 'cafe', text: "Okay, new dish tonight. Chicken curry. Don't be polite, what do you think?", vi: 'Rồi, tối nay có món mới. Cà ri gà. Đừng khách sáo, mọi người thấy sao?' },
       { who: 'friend', text: "Mm. It's, um, really interesting. Kind of different.", vi: 'Ừm. Nó, ờ, lạ lắm. Kiểu khác khác.' },
       { who: 'office', text: "Yeah, it's got a lot of flavor. A lot.", vi: 'Ừ, đậm vị lắm. Rất đậm.' },
       { who: 'cafe', text: "You both hate it. I can tell, you're doing the polite face.", vi: 'Hai người chê rồi. Tôi biết mà, đang làm mặt lịch sự kia kìa.' },

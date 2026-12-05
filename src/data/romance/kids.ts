@@ -12,7 +12,7 @@ export const KID_LINES: KidLines = {
       title: 'Nụ cười đầu tiên',
       scene: 'Sáng sớm ở nhà, {kid} vừa thức dậy trong nôi.',
       lines: [
-        { who: 'narr', vi: 'Nắng sớm lọt qua rèm. {kid} mở mắt, nhìn quanh.' },
+        { who: 'narr', vi: 'Nắng sớm lọt qua rèm, chiếu lên tấm chăn len bà Grace đan. {kid} mở mắt, nhìn quanh.' },
         { who: 'them', en: 'Come here, quick! Look at {kid}!', vi: 'Lại đây, nhanh lên! Nhìn {kid} kìa!' },
         { who: 'narr', vi: 'Bé nhìn bạn, rồi khóe miệng cong lên thành một nụ cười nhỏ xíu.' },
         { who: 'them', en: 'Did you see that? A real smile!', vi: 'Thấy chưa? Cười thật đó!' },
@@ -97,7 +97,7 @@ export const KID_LINES: KidLines = {
       title: 'Bóng!',
       scene: 'Buổi chiều ngoài sân trước nhà.',
       lines: [
-        { who: 'narr', vi: '{kid} lẫm chẫm chạy ra sân, ôm quả bóng to gần bằng người.' },
+        { who: 'narr', vi: '{kid} lẫm chẫm chạy ra sân, ôm quả bóng chú Ben tặng, to gần bằng người.' },
         { who: 'kid', en: 'Ball! Ball!', vi: 'Bóng! Bóng!' },
         { who: 'you', en: 'Do you want to play? Throw it to me!', vi: 'Muốn chơi không? Ném qua đây nè!' },
         { who: 'narr', vi: 'Quả bóng bay được nửa mét rồi lăn ngược về chân bé.' },
@@ -109,7 +109,7 @@ export const KID_LINES: KidLines = {
     {
       id: 'kid-toddler-2',
       title: 'Thêm nữa ạ',
-      scene: 'Bữa sáng có bánh kếp rưới mật ong.',
+      scene: 'Bữa sáng có bánh kếp rưới mật ong mua ở quán Emma.',
       lines: [
         { who: 'narr', vi: '{kid} ăn hết miếng bánh thứ hai trong nháy mắt.' },
         { who: 'kid', en: 'More!', vi: 'Nữa!' },
@@ -125,7 +125,7 @@ export const KID_LINES: KidLines = {
       title: 'Bế con!',
       scene: 'Đi bộ từ quảng trường về nhà.',
       lines: [
-        { who: 'narr', vi: 'Giữa đường, {kid} bỗng đứng khựng lại, giơ hai tay lên.' },
+        { who: 'narr', vi: 'Ngay trước bảng tin của chú Tom, {kid} bỗng đứng khựng lại, giơ hai tay lên.' },
         { who: 'kid', en: 'Up! Up!', vi: 'Bế! Bế!' },
         { who: 'them', en: "Tired already? It's just two more streets.", vi: 'Mệt rồi hả? Còn hai con đường nữa thôi mà.' },
         { who: 'kid', en: 'Tired. Up, please.', vi: 'Mỏi. Bế con đi.' },
@@ -170,7 +170,7 @@ export const KID_LINES: KidLines = {
         { who: 'them', en: 'Hmm. Are those on the right feet?', vi: 'Hừm. Mang đúng chân chưa đó?' },
         { who: 'kid', en: 'Yes! Done!', vi: 'Rồi! Xong!' },
         { who: 'you', en: "Let's swap them. Left, then right.", vi: 'Mình đổi lại nha. Chân trái, rồi chân phải.' },
-        { who: 'kid', en: 'Okay. Go now!', vi: 'Dạ. Đi thôi!' },
+        { who: 'kid', en: 'Okay. Go see Ben!', vi: 'Dạ. Đi gặp chú Ben thôi!' },
       ],
     },
     {
@@ -328,7 +328,7 @@ export const KID_LINES: KidLines = {
     {
       id: 'kid-child-2',
       title: 'Đi câu ở bến tàu',
-      scene: 'Chiều thứ Bảy, hai người ngồi ở mép bến tàu, chân đung đưa trên mặt nước.',
+      scene: 'Chiều thứ Bảy, hai người ngồi ở mép bến tàu, chân đung đưa trên mặt nước. Chip của chú Sam nằm cạnh xô mồi.',
       lines: [
         { who: 'kid', en: 'How long do we have to wait?', vi: 'Mình phải đợi bao lâu?' },
         { who: 'you', en: "Fishing is mostly waiting. That's the fun part.", vi: 'Câu cá chủ yếu là ngồi đợi. Vui là ở chỗ đó.' },
@@ -348,7 +348,7 @@ export const KID_LINES: KidLines = {
         { who: 'kid', en: 'Why do plants need water?', vi: 'Sao cây cần nước vậy?' },
         { who: 'narr', vi: '{kid} tưới từng luống, cẩn thận như đang cho em bé uống nước.' },
         { who: 'kid', en: 'Look! A tiny tomato!', vi: 'Nhìn nè! Một trái cà chua tí xíu!' },
-        { who: 'kid', en: "Can I eat it when it's red?", vi: 'Khi nào nó đỏ thì con ăn được không?' },
+        { who: 'kid', en: "When it's red, can I give it to Grace?", vi: 'Khi nào nó đỏ, con đem cho bà Grace được không?' },
         { who: 'you', en: "It's all yours. You grew it.", vi: 'Của con hết đó. Con trồng mà.' },
       ],
       choice: {
@@ -466,7 +466,7 @@ export const KID_LINES: KidLines = {
       lines: [
         { who: 'kid', en: 'Look what I made at school!', vi: 'Coi con vẽ gì ở trường nè!' },
         { who: 'narr', vi: 'Trên giấy là ba người que đứng dưới một ông mặt trời rất to. Một người có mái tóc dựng đứng.' },
-        { who: 'kid', en: "This is me, in the middle.", vi: 'Đây là con, đứng ở giữa.' },
+        { who: 'kid', en: 'This is me, in the middle. Mr. Daniel gave it a star.', vi: 'Đây là con, đứng ở giữa. Thầy Daniel cho một ngôi sao đó.' },
         { who: 'kid', en: 'Guess who has the crazy hair?', vi: 'Đoán xem ai tóc dựng đứng nè?' },
         { who: 'them', en: "Let's put it on the fridge. Right in the middle.", vi: 'Mình dán nó lên tủ lạnh nha. Ngay chính giữa.' },
         { who: 'narr', vi: 'Từ hôm đó, mỗi lần mở tủ lạnh, bạn lại thấy ba người que cười toe toét.' },
@@ -612,7 +612,7 @@ export const KID_LINES: KidLines = {
       lines: [
         { who: 'them', en: "What's that noise?", vi: 'Tiếng gì vậy?' },
         { who: 'kid', en: "Don't come in! It's a surprise!", vi: 'Đừng vào! Bất ngờ mà!' },
-        { who: 'narr', vi: 'Mười phút sau, {kid} bưng ra hai lát bánh mì nướng hơi cháy và hai ly sữa đầy tới miệng.' },
+        { who: 'narr', vi: 'Mười phút sau, {kid} bưng ra hai lát bánh mì của tiệm chú Ben, nướng hơi cháy, và hai ly sữa đầy tới miệng.' },
         { who: 'kid', en: 'Breakfast in bed! For you two!', vi: 'Bữa sáng tại giường! Cho hai người đó!' },
         { who: 'you', en: "Wow. This is the best toast I've ever had.", vi: 'Trời. Bánh mì nướng ngon nhất từ trước tới giờ.' },
         { who: 'them', en: 'And the kitchen? How bad is it?', vi: 'Còn cái bếp? Tan hoang cỡ nào rồi?' },

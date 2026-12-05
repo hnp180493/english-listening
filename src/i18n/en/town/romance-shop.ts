@@ -285,6 +285,8 @@ const romanceShop: Record<string, string> = {
   'Ngày cân nhắc 1': 'Day 1 of thinking it over',
   'Ngày cân nhắc 2': 'Day 2 of thinking it over',
   'Ngày cân nhắc 3': 'Day 3 of thinking it over',
+  'Ồ. Chào em. Hôm nay không có chuyện đùa đâu, xin lỗi.': 'Oh. Hi. No funny stuff today, sorry.',
+  'Chào em. Bố lại hỏi thăm em. Anh bảo là em vẫn khỏe.': 'Hi. My father was asking after you again. I told him you\'re doing well.',
 };
 
 export default romanceShop;

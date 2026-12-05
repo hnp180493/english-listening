@@ -269,10 +269,10 @@ const quarrelOuting: DramaScene = {
     L('qo', 5, 'third', 'Um, below it. Yeah, below is better.', 'Ờm, dán dưới. Ừ, dưới thì hơn.'),
     L('qo', 6, 'them', "So what's up there that I can't show you?", 'Vậy trên đó có gì mà anh không dẫn em đi được?'),
     L('qo', 7, 'you', "Come with me next Saturday. We'll visit Nora and Maya.", 'Thứ Bảy tới anh đi với em nhé. Mình ghé thăm chị Nora với bé Maya.'),
-    L('qo', 8, 'you', 'Is this about the present?', 'Có phải chuyện món quà không?'),
+    L('qo', 8, 'you', 'Is this about me drinking your bubble tea?', 'Có phải chuyện em uống mất ly trà sữa của anh không?'),
     L('qo', 9, 'you', 'Sam should mind his own business.', 'Sam nên lo chuyện của mình thôi.'),
     L('qo', 10, 'them', 'Saturday. Only if we take the first bus, though.', 'Thứ Bảy. Nhưng phải đi chuyến đầu tiên đấy.'),
-    L('qo', 11, 'them', "What present? I'm talking about the bus.", 'Quà gì? Anh đang nói chuyện xe buýt.'),
+    L('qo', 11, 'them', "Bubble tea? No. I'm talking about the bus.", 'Trà sữa á? Không. Anh đang nói chuyện xe buýt.'),
     L('qo', 12, 'them', "Sam told me because he likes us. That's not the point.", 'Sam kể vì quý hai đứa mình. Đó không phải chuyện chính.'),
   ],
   blocks: [
@@ -289,7 +289,7 @@ const quarrelOuting: DramaScene = {
       ask: [id('qo', 6)],
       options: [
         { label: 'Rủ Leo thứ Bảy cùng lên thăm chị Nora', say: id('qo', 7), reply: [id('qo', 10)], right: true },
-        { label: 'Hỏi có phải chuyện món quà', say: id('qo', 8), reply: [id('qo', 11)], right: false },
+        { label: 'Hỏi có phải vì uống mất ly trà sữa của Leo', say: id('qo', 8), reply: [id('qo', 11)], right: false },
         { label: 'Trách Sam nhiều chuyện', say: id('qo', 9), reply: [id('qo', 12)], right: false },
       ],
       hit: 'outing-answer',
@@ -302,7 +302,7 @@ const coldOuting: DramaScene = {
   title: 'Leo đang giận',
   scene: 'Hôm sau. Leo ngồi bên đài phun nước, điện thoại vừa tắt.',
   lines: [
-    L('co', 1, 'them', 'Morning.', 'Chào buổi sáng.'),
+    L('co', 1, 'them', "Morning. Lanterns won't hang themselves.", 'Chào buổi sáng. Đèn lồng đâu tự treo lên được.'),
     L('co', 2, 'them', "Nora called. Maya's got a new tooth.", 'Chị Nora gọi. Bé Maya mọc răng mới.'),
     L('co', 3, 'them', "She asked if you liked the city. I didn't know what to say.", 'Chị hỏi em có thích thành phố không. Anh chẳng biết trả lời sao.'),
     L('co', 4, 'them', 'Anyway. The fountain needs cleaning.', 'Thôi. Đài phun nước cần lau rồi.'),
@@ -386,7 +386,7 @@ const apologyNeglect: DramaScene = {
   title: 'Xin lỗi Leo',
   scene: 'Chiều tối. Leo ngồi giữa đống đèn lồng chưa treo.',
   lines: [
-    L('an', 1, 'them', "Sorry's a start. Only if you say what for.", 'Xin lỗi là khởi đầu. Nhưng phải nói là vì cái gì.'),
+    L('an', 1, 'them', "Sorry's good. I'm an organiser, though. I need details.", 'Xin lỗi thì tốt. Nhưng anh là dân tổ chức. Anh cần chi tiết.'),
     L('an', 2, 'them', 'For walking past me three days in a row.', 'Vì đi ngang qua anh ba ngày liền.'),
     L('an', 3, 'them', "Okay. I missed you, that's all. Help me with these lanterns?", 'Được. Chỉ là anh nhớ em thôi. Phụ anh treo mấy cái đèn lồng nhé?'),
     L('an', 4, 'them', 'Close enough. Grab the other end.', 'Vậy là được. Cầm đầu bên kia đi.'),
@@ -631,7 +631,7 @@ export const PACK: DramaPack = {
   ex: {
     greet: {
       you: [L('ex', 1, 'them', "Oh. Hi. Still Tuesdays at Emma's, if you were wondering.", 'Ồ. Chào. Vẫn tối thứ Ba ở quán Emma, nếu em thắc mắc.'), L('ex', 2, 'them', "I'm fine. Nora says I always say that.", 'Anh ổn. Chị Nora bảo lúc nào anh cũng nói thế.')],
-      them: [L('ex', 3, 'them', "Hey. I hope you're doing okay. Honestly.", 'Chào em. Mong là em ổn. Thật đấy.'), L('ex', 4, 'them', 'Nora says hi, by the way.', 'À, chị Nora gửi lời chào em.')],
+      them: [L('ex', 3, 'them', "Hey. Maya's got two teeth now. Thought you'd want to know.", 'Chào em. Bé Maya mọc được hai cái răng rồi. Anh nghĩ em muốn biết.'), L('ex', 4, 'them', 'Nora says hi, by the way.', 'À, chị Nora gửi lời chào em.')],
       kind: [L('ex', 5, 'them', "There she is! Big table, Tuesday. Your seat's still free.", 'Em đây rồi! Bàn lớn, thứ Ba. Chỗ của em vẫn trống.'), L('ex', 6, 'them', "Bubble tea's on me today. Like old times.", 'Hôm nay anh mời trà sữa. Như hồi xưa.')],
     },
     reconcile,

@@ -32,9 +32,9 @@ export const TALKS: readonly StreetTalk[] = [
     level: 2,
     minHearts: 3,
     lines: [
-      { who: 'them', text: 'Help me choose. Comedy or horror for movie night?', vi: 'Giúp tôi chọn với. Đêm chiếu phim nên chiếu hài hay kinh dị?' },
+      { who: 'them', text: "Movie night's sorted, except the film. A comedy, or a horror?", vi: 'Đêm chiếu phim lo xong hết rồi, trừ phim. Hài hay kinh dị đây?' },
       { who: 'you', text: 'Comedy, I think. Horror keeps me up all night.', vi: 'Hài đi. Xem kinh dị là tôi thức trắng.' },
-      { who: 'them', text: 'Ha, me too, honestly. I watch them with the lights on.', vi: 'Ha, thật ra tôi cũng thế. Tôi xem mà phải bật đèn.' },
+      { who: 'them', text: 'Same. Which is embarrassing when you work at a cinema.', vi: 'Tôi cũng vậy. Làm ở rạp phim mà thế thì hơi xấu hổ.' },
       { who: 'you', text: 'Really? I thought you loved every kind of film.', vi: 'Thật á? Tưởng phim gì bạn cũng mê chứ.' },
       { who: 'them', text: 'Almost every kind. Scary ones just stay in my head.', vi: 'Gần như mọi thể loại. Riêng phim ma cứ lởn vởn trong đầu.' },
       { who: 'you', text: 'Then comedy it is. Everyone will leave happy.', vi: 'Vậy chốt phim hài. Ai về cũng vui.' },

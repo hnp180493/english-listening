@@ -9,6 +9,7 @@ import { wordIndex, type WordSource } from '../../core/review/words';
 import { speakerName } from '../../core/town/episodes';
 import type { StorySpeaker } from '../../core/town/story';
 import { allStoryLines, storyLineById } from '../../core/town/storyLines';
+import { allChatLineIds, chatLineById } from '../../core/town/chatLines';
 import { allJobRefs, jobLineByRef } from '../../data/city/jobs';
 import { allDramaRefs, DRAMA_LEVEL, dramaLineByRef } from '../../core/town/dramaAudio';
 import { cityPerson } from '../../core/town/cityPeople';
@@ -28,9 +29,9 @@ import { sanitizeChunks } from '../drill/chunkData';
 import type { MediaItem } from '../media/library';
 import { createRng, itemPriority, type PairsProgress, type Question } from '../pairs/game';
 
-// The lines a talk card can be: this page has them (the town's stories, Westbay's jobs and calls), the app's entry does
+// The lines a talk card can be: this page has them (the town's stories, quick chats and street talks, Westbay's jobs and calls), the app's entry does
 // not (core/review/catalog.ts provideTalkIds): from now on the catalog knows exactly which talk cards have content.
-provideTalkIds([...allStoryLines().map((l) => l.id), ...allJobRefs(), ...allDispatchRefs(), ...allDramaRefs()]);
+provideTalkIds([...allStoryLines().map((l) => l.id), ...allChatLineIds(), ...allJobRefs(), ...allDispatchRefs(), ...allDramaRefs()]);
 invalidateReview();
 
 export const ALL_CHUNKS: readonly Chunk[] = sanitizeChunks(CHUNKS);
@@ -47,7 +48,10 @@ export type Resolved =
   | { kind: 'lesson'; id: CardId; ref: string; lesson: Lesson }
   | { kind: 'chunk'; id: CardId; ref: string; chunk: Chunk }
   | { kind: 'word'; id: CardId; ref: string; source: WordSource }
-  /** A line of "Chuyện ở thị trấn" missed in town: a dictation of it, said in its speaker's voice. */
+  /**
+   * A line missed in town (an episode's, a quick chat's, a street talk's; episodeOrder 0 = not an episode) or in a
+   * Westbay job / call / married life's drama (`job`: the voice): a dictation of it, said in its speaker's voice.
+   */
   | { kind: 'talk'; id: CardId; ref: string; sentence: Sentence; who: StorySpeaker; placeId: string; speaker: string; episodeTitle: string; episodeOrder: number; job?: SpeakVoice };
 
 export interface ResolveSources {
@@ -147,6 +151,9 @@ export function createResolver(src: ResolveSources): Resolver {
         // a call to Rico's dispatch office (data/city/dispatch): the caller in the browser's voice
         const call = dispatchCallByRef(ref);
         if (call) return { kind, id, ref, sentence: talkSentence(id, call, { level: call.level, title: DISPATCH_TITLE }), who: 'caller', placeId: 'westbay', speaker: DISPATCH_CALLER, episodeTitle: DISPATCH_TITLE, episodeOrder: 0, job: dispatchVoice(call) };
+        // a resident's line of a quick chat or a street talk: their own voice, as in the town
+        const chat = chatLineById(ref);
+        if (chat) return { kind, id, ref, sentence: talkSentence(id, chat.line, { level: chat.line.level, title: chat.title }), who: 'them', placeId: chat.placeId, speaker: speakerName('them', chat.placeId), episodeTitle: chat.title, episodeOrder: 0 };
         const found = storyLineById(ref);
         if (!found || !found.line.text.trim()) return null;
         const { line, episode } = found;

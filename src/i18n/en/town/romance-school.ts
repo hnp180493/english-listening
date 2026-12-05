@@ -275,6 +275,9 @@ const romanceSchool: Record<string, string> = {
   'Chị Claire vẫn hỏi thăm em đấy. Thứ Tư nào cũng hỏi.': 'Claire still asks about you, every single Wednesday.',
   'Em đây rồi. Vẫn học đủ mười phút mỗi ngày chứ?': 'There you are. Are you still studying your full ten minutes a day?',
   'Câu lạc bộ nhớ em vào tối thứ Năm. Anh cũng thế, một chút.': 'The club misses you on Thursday evenings, and so do I, a little.',
+  'Có phải chuyện cuốn sách thư viện em chưa trả không?': 'Is it about the library book I haven\'t returned?',
+  'Cuốn sách để sau. Anh đang nói chuyện Westbay.': 'Never mind the book. I meant Westbay.',
+  'Hỏi có phải chuyện cuốn sách thư viện chưa trả': 'Ask whether it\'s about the unreturned library book',
 };
 
 export default romanceSchool;

@@ -145,6 +145,10 @@ const romanceAnniversary: Record<string, string> = {
   'Hôm kỷ niệm của mình, em giữ bàn cả tiếng đồng hồ.': 'On our special day I held on to our table for a whole hour.',
   'Hôm kỷ niệm của mình em lại ở văn phòng muộn. Vì anh quên.': 'On our special day I worked late at the office once more. Because it slipped your mind.',
   'Hôm kỷ niệm của mình, đồ ăn nguội cả. Em đã đợi.': 'On our special day the meal got cold. I kept waiting.',
+  'Hôm kỷ niệm của mình, em để dành một miếng bánh chanh của bà. Nó khô mất rồi.': 'On our special day I put aside a piece of my nan\'s citrus sponge. It\'s gone dry now.',
+  'Em đã đổi ca vì ngày kỷ niệm của mình. Rồi em lại quay vào làm.': 'I changed my rota for our special day. And then I ended up at work again.',
+  'Ngày kỷ niệm của mình. Giữ hai ghế. Một ghế bỏ trống.': 'Our special day. I kept two places. One was never filled.',
+  'Hôm kỷ niệm của mình, em đóng xe cà phê. Rico uống mất ly của anh.': 'On our special day I shut the coffee stand. Rico ended up having yours.',
 };
 
 export default romanceAnniversary;

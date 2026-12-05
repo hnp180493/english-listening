@@ -48,6 +48,9 @@ const rich = (xu: number, bought: string[] = []): TownProgress => make({ earned:
 const understood = (placeId: string, n: number, best: LineBest = 1): TownProgress['lines'] =>
   Object.fromEntries(placeLines(placeId).slice(0, n).map((l) => [l.id, { best, tries: 1, at: NOW }]));
 
+/** Every line of the town's quick chats. */
+const ALL_LINES = TOWN_PLACES.reduce((n, p) => n + placeLines(p.id).length, 0);
+
 describe('lineReward', () => {
   it('3 for a first listen that raises the line, 2 for a replayed first understanding, 1 for no gain, 0 for a miss', () => {
     const table: [LineBest, LineOutcome, number][] = [
@@ -185,9 +188,13 @@ describe('level', () => {
     expect(xpOf({ understood: 5, first: 2 })).toBe(12);
     expect(xpOf({ understood: 300, first: 300 })).toBe(900);
     const p = make({ lines: { ...understood('cafe', 4, 2), ...understood('square', 3, 1), gone: { best: 2, tries: 1, at: NOW } } });
-    expect(townTotals(p)).toEqual({ total: 300, understood: 7, first: 4 });
+    expect(townTotals(p)).toEqual({ total: ALL_LINES, understood: 7, first: 4 });
     expect(townXp(p)).toBe(18);
     expect(townLevel(p)).toMatchObject({ index: 1, title: 'Người quen', xp: 18 });
+    // the quick chats' sentences before 2026-12-05 still count (a title never goes down), but light no window
+    const old = make({ lines: { ...p.lines, s001: { best: 2, tries: 1, at: NOW }, s002: { best: 1, tries: 2, at: NOW } } });
+    expect(townTotals(old)).toEqual(townTotals(p));
+    expect(townXp(old)).toBe(18 + 3 + 2);
   });
 
   it('titles at 0 / 15 / 40 / 80 / 150 / 300', () => {
@@ -391,7 +398,7 @@ describe('townOverview', () => {
     const o = townOverview(emptyTownProgress(), NOW, DEV);
     expect(o).toMatchObject({ balance: 0, earned: 0, streak: 0, playedToday: false, built: 3, decorated: 0, canBuySomething: false });
     expect(o.level).toMatchObject({ index: 0, title: 'Khách lạ', xp: 0 });
-    expect(o.totals).toEqual({ total: 300, understood: 0, first: 0 });
+    expect(o.totals).toEqual({ total: ALL_LINES, understood: 0, first: 0 });
     expect(o.tasks.map((t) => [t.id, t.done, t.paid])).toEqual([
       ['talk', 0, false],
       ['lines', 0, false],
@@ -450,7 +457,7 @@ describe('townOverview', () => {
     const by = Object.fromEntries(o.places.map((v) => [v.place.id, v]));
     expect(by.cafe).toMatchObject({ built: true, hearts: 5, lit: 1, marker: 'heart' });
     expect(by.friend).toMatchObject({ built: true, hearts: 5, lit: 1, marker: 'repeat' });
-    expect(by.square).toMatchObject({ hearts: 2, marker: 'new' });
+    expect(by.square).toMatchObject({ hearts: 1, marker: 'new' });
     expect(by.square.lit).toBeCloseTo(7 / placeLines('square').length);
     expect(by.home).toMatchObject({ built: true, affordable: false, missing: 0, marker: 'new' });
     expect(by.shop).toMatchObject({ built: false, affordable: true, missing: 0, marker: 'new' }); // 30 ≤ 47
@@ -459,7 +466,7 @@ describe('townOverview', () => {
     const deco = Object.fromEntries(o.decorations.map((d) => [d.decoration.id, d]));
     expect(deco.lamps1).toMatchObject({ bought: true, affordable: false, missing: 0 });
     expect(deco.cat).toMatchObject({ bought: false, affordable: true });
-    expect(o.totals).toEqual({ total: 300, understood: cafe.length + placeLines('friend').length + 7, first: cafe.length + 7 });
+    expect(o.totals).toEqual({ total: ALL_LINES, understood: cafe.length + placeLines('friend').length + 7, first: cafe.length + 7 });
     expect(o.level.xp).toBe(3 * (cafe.length + 7) + 2 * placeLines('friend').length);
     expect(o.level.title).toBe('Cư dân');
     expect(o.tasks.map((t) => [t.id, t.done, t.reached, t.paid])).toEqual([

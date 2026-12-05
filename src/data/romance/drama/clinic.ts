@@ -274,10 +274,10 @@ const quarrelOuting: DramaScene = {
     L('qo', 5, 'third', "Bring the cards. I've got new questions about the knee.", 'Mang xấp thẻ theo. Tôi có câu hỏi mới về cái đầu gối.'),
     L('qo', 6, 'them', "So what was up there that I couldn't come to?", 'Vậy trên đó có gì mà em không đi cùng được?'),
     L('qo', 7, 'you', 'Come up with me this Saturday. After your course, the Lumen.', 'Thứ Bảy này đi với anh nhé. Học xong, mình tới rạp Lumen.'),
-    L('qo', 8, 'you', 'Is this about the present?', 'Có phải chuyện món quà không?'),
+    L('qo', 8, 'you', "Is this about me skipping the six o'clock run?", 'Có phải chuyện anh bỏ buổi chạy sáu giờ không?'),
     L('qo', 9, 'you', 'Rico talks too much. It was nothing.', 'Rico nói nhiều quá. Có gì đâu.'),
     L('qo', 10, 'them', "Row six. And this time I'll stay awake. Maybe.", 'Hàng sáu nhé. Lần này em sẽ thức. Chắc vậy.'),
-    L('qo', 11, 'them', "What present? I'm talking about Westbay.", 'Quà gì? Em đang nói chuyện Westbay.'),
+    L('qo', 11, 'them', "The run? No. I'm talking about Westbay.", 'Buổi chạy á? Không. Em đang nói chuyện Westbay.'),
     L('qo', 12, 'them', "Rico does talk too much. He doesn't make things up, though.", 'Rico nói nhiều thật. Nhưng anh ấy không bịa chuyện.'),
   ],
   blocks: [
@@ -294,7 +294,7 @@ const quarrelOuting: DramaScene = {
       ask: [id('qo', 6)],
       options: [
         { label: 'Rủ Kim thứ Bảy này cùng lên Westbay, tới rạp Lumen', say: id('qo', 7), reply: [id('qo', 10)], right: true },
-        { label: 'Hỏi có phải chuyện món quà', say: id('qo', 8), reply: [id('qo', 11)], right: false },
+        { label: 'Hỏi có phải vì bỏ buổi chạy sáu giờ', say: id('qo', 8), reply: [id('qo', 11)], right: false },
         { label: 'Đổ cho Rico nói nhiều', say: id('qo', 9), reply: [id('qo', 12)], right: false },
       ],
       hit: 'outing-answer',
@@ -391,7 +391,7 @@ const apologyNeglect: DramaScene = {
   title: 'Xin lỗi Kim',
   scene: 'Tối, Kim vừa ngủ dậy, ngồi bó gối trên ghế sofa.',
   lines: [
-    L('an', 1, 'them', 'Sorry is a start. Sorry for what, though?', 'Xin lỗi là khởi đầu. Nhưng xin lỗi vì cái gì?'),
+    L('an', 1, 'them', "I've done a twelve-hour shift. Sorry for what, exactly?", 'Em vừa trực mười hai tiếng. Chính xác là xin lỗi vì cái gì?'),
     L('an', 2, 'them', 'For never asking how I am after a night shift.', 'Vì chẳng bao giờ hỏi em thế nào sau ca đêm.'),
     L('an', 3, 'them', 'Okay. Prescription. One question a day. How are you, Kim?', 'Được. Đơn thuốc đây. Mỗi ngày một câu hỏi. Em thế nào rồi, Kim?'),
     L('an', 4, 'them', 'Close enough. Ask me tomorrow. And the day after.', 'Gần đúng. Mai hỏi em nhé. Cả ngày kia nữa.'),

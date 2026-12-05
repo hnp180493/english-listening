@@ -378,6 +378,25 @@ describe('episodeVisitor', () => {
   });
 });
 
+/**
+ * Lines of episodes 1–2 rewritten on 2026-12-05 to give each resident a detail of their own (content review): their
+ * new clips are made by the owner's next `npm run audio:generate`; until then they play in the browser voice. Remove
+ * an id once its clips ship (the test below then guards it again).
+ */
+const AWAITING_CLIPS = new Set([
+  'cafe-1-05',
+  'friend-1-03',
+  'shop-1-05',
+  'office-1-06',
+  'school-1-05',
+  'station-1-05',
+  'clinic-1-08',
+  'cinema-1-06',
+  'phone-1-01',
+  'phone-2-05',
+  'board-1-01',
+]);
+
 describe('TOWN_STORIES lines keep their shipped clips', () => {
   it('every line of episodes 1–2 (connected and careful, in its speaker voice) has its clip in public/audio/manifest.json', async () => {
     // Changing a line's `text` or `say` orphans its generated clips: it would fall back to the browser voice.
@@ -385,6 +404,7 @@ describe('TOWN_STORIES lines keep their shipped clips', () => {
     const clips = (JSON.parse(raw) as { clips: Record<string, unknown> }).clips;
     const missing: string[] = [];
     for (const { ep, line } of baseLines) {
+      if (AWAITING_CLIPS.has(line.id)) continue;
       for (const mode of ['connected', 'careful'] as const) {
         const p = storyLinePlayback(line, ep, mode);
         if (!clips[audioKey(mode, p.text, p.voice)]) missing.push(`${line.id} ${mode}: ${p.text}`);

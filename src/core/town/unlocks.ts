@@ -21,7 +21,7 @@ import type { ReviewEntry } from '../review/types';
 import { MATURE_DAYS } from '../srs';
 import { PHENOMENA, type Phenomenon } from '../types';
 import { bestStreak } from './daily';
-import { storyTotals, townTotals } from './economy';
+import { legacyTotals, storyTotals, townTotals } from './economy';
 import { eggGrantsEarned, grantEggs } from './eggs';
 import { fishCaughtTotal } from './fishing';
 import { addUnlocks, isUnlocked, type TownProgress } from './progress';
@@ -55,7 +55,10 @@ export interface TownMetrics {
 }
 
 export function townMetrics(progress: TownProgress, review?: TownReviewFacts | null): TownMetrics {
-  const town = townTotals(progress);
+  const now = townTotals(progress);
+  const old = legacyTotals(progress);
+  // the quick chats' old sentences still count (a reached achievement never goes back)
+  const town = { understood: now.understood + old.understood, first: now.first + old.first };
   const story = storyTotals(progress);
   const phenomenon = Object.fromEntries(PHENOMENA.map((p) => [p, 0])) as Record<Phenomenon, number>;
   let species = 0;

@@ -12,6 +12,7 @@
 // a sound-alike is offered as its Vietnamese meaning. Which of them are offered, and how, is ./visit choicesFor.
 
 import { NO_DERIVED, TOWN_SOUND_ALIKES } from '../../data/townSoundAlikes';
+import { quickChatAlikes } from '../../data/quickChats';
 import type { SoundAlikeKind, TownLine } from './types';
 import { getLang, tr } from '../../i18n';
 
@@ -207,7 +208,8 @@ export function soundAlikesOf(line: Pick<TownLine, 'id' | 'text' | 'vi'>): reado
     seen.add(k);
     out.push(s);
   };
-  const authored = Object.prototype.hasOwnProperty.call(TOWN_SOUND_ALIKES, line.id) ? TOWN_SOUND_ALIKES[line.id] : [];
+  // a quick chat's are written next to its line (data/quickChats), the others in data/townSoundAlikes
+  const authored = Object.prototype.hasOwnProperty.call(TOWN_SOUND_ALIKES, line.id) ? TOWN_SOUND_ALIKES[line.id] : quickChatAlikes(line.id);
   for (const s of authored) if (closeVariant(line.text, s.heard)) add({ ...s, derived: false });
   if (!NO_DERIVED.has(line.id)) {
     const p = pronounSwap(line);

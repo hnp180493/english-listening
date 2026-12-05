@@ -54,7 +54,7 @@ const dataStreet: Record<string, string> = {
   'Sarah kéo bạn nép vào một góc để kể chuyện.': 'Sarah pulls you into a corner to tell you something.',
   'Sarah lẩm nhẩm câu trả lời phỏng vấn, mặt căng thẳng.': 'Sarah is muttering her interview answers, looking tense.',
   'Sarah đeo thẻ trưởng nhóm mới, bước đi tự tin hẳn.': 'Sarah is wearing her new team leader badge and walks with a lot more confidence.',
-  'Sarah cầm cuốn sổ mới tinh, ghi chép lia lịa.': 'Sarah is holding a brand-new notebook, writing fast.',
+  'Sarah lật cuốn sổ tới mấy trang đỏ, ghi chép lia lịa.': 'Sarah flips her notebook to the red pages and scribbles away.',
   'Thầy Daniel kẹp mấy quyển sách, đi chậm rãi.': 'Daniel walks slowly with a few books under his arm.',
   'Thầy Daniel đang đứng đọc tấm biển chỉ đường.': 'Daniel is standing and reading a signpost.',
   'Thầy Daniel nhận ra bạn, đẩy kính lên chào.': 'Daniel recognizes you and pushes up his glasses to say hello.',

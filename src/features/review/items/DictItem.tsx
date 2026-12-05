@@ -94,7 +94,7 @@ export default function DictItem({ item, graded, onGraded, onNext, onRetry, onSk
         <div className="row-between rev-media-note">
           <span className="muted rev-media-label">
             <Icon icon={MessageCircle} size={15} />
-            {item.job ? tl`${item.speaker} · Phi vụ ở Westbay: ${item.episodeTitle}` : <>{item.speaker} · Tập {item.episodeOrder}: {item.episodeTitle}</>} · giọng đọc máy
+            {item.job ? tl`${item.speaker} · Phi vụ ở Westbay: ${item.episodeTitle}` : item.episodeOrder > 0 ? <>{item.speaker} · Tập {item.episodeOrder}: {item.episodeTitle}</> : <>{item.speaker} · {item.episodeTitle}</>} · giọng đọc máy
           </span>
           <a className="btn btn-ghost btn-sm" href={hrefFor('town')}>
             <Icon icon={ExternalLink} size={14} />

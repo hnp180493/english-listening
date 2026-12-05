@@ -1,14 +1,16 @@
-// "Thị trấn": its 13 places (one per sentence topic), what is said in each, and what xu can buy.
-// No audio of its own: a line is a built-in dictation sentence, so its shipped clip already exists.
+// "Thị trấn": its 13 places, what is said in each, and what xu can buy. What a resident says in a quick chat is their
+// own (data/quickChats, since 2026-12-05: five short scenes each); before, it was the built-in dictation sentences of
+// the place's topic, whose records are still read for the level (legacyQuickLines).
 // Where each thing stands in the world is not decided here (data/townWorld).
 
 import type { TownDecoration, TownLine, TownPlace } from '../core/town/types';
 import { SENTENCES } from './sentences';
+import { isQuickLineId, quickChatLines, quickLineById } from './quickChats';
 
 const place = (id: string, name: string, topic: string, resident: string, cost: number): TownPlace => ({ id, topic, name, resident, cost });
 
 /**
- * Three places stand from the start (cost 0, 70 lines between them). The other ten are empty lots the learner
+ * Three places stand from the start (cost 0). The other ten are empty lots the learner
  * builds with xu, in any order. Ids are stable: they are stored in the purchases.
  */
 export const TOWN_PLACES: readonly TownPlace[] = [
@@ -46,25 +48,25 @@ export const TOWN_DECORATIONS: readonly TownDecoration[] = [
 ];
 
 let byPlace: Map<string, readonly TownLine[]> | null = null;
-let placeOfLine: Map<string, string> | null = null;
+let legacy: readonly TownLine[] | null = null;
 
-function build(): Map<string, readonly TownLine[]> {
-  if (byPlace) return byPlace;
-  const byTopic = new Map<string, TownLine[]>();
-  for (const s of SENTENCES) {
-    const line: TownLine = { id: s.id, text: s.text, vi: s.vi, level: s.level, sentenceId: s.id };
-    if (s.say) line.say = s.say;
-    const list = byTopic.get(s.topic);
-    if (list) list.push(line);
-    else byTopic.set(s.topic, [line]);
-  }
-  byPlace = new Map(TOWN_PLACES.map((p) => [p.id, byTopic.get(p.topic) ?? []]));
-  return byPlace;
+/** Everything a place's resident says in their quick chats, chat by chat (stable identity). Unknown place: none. */
+export function placeLines(placeId: string): readonly TownLine[] {
+  if (!byPlace) byPlace = new Map(TOWN_PLACES.map((p) => [p.id, quickChatLines(p.id)]));
+  return byPlace.get(placeId) ?? [];
 }
 
-/** Everything said at a place, in sentence order (stable identity). Unknown place: none. */
-export function placeLines(placeId: string): readonly TownLine[] {
-  return build().get(placeId) ?? [];
+/**
+ * The lines quick chats were before 2026-12-05: every built-in dictation sentence of a place's topic, under its
+ * sentence id. Nobody says them in the town any more; their stored records still count for the town's level and
+ * achievements (core/town/economy legacyTotals), so nobody's title goes down.
+ */
+export function legacyQuickLines(): readonly TownLine[] {
+  if (!legacy) {
+    const topics = new Set(TOWN_PLACES.map((p) => p.topic));
+    legacy = SENTENCES.filter((s) => topics.has(s.topic)).map((s) => ({ id: s.id, text: s.text, vi: s.vi, level: s.level, sentenceId: s.id }));
+  }
+  return legacy;
 }
 
 export function townPlace(placeId: string): TownPlace | undefined {
@@ -75,16 +77,14 @@ export function townDecoration(id: string): TownDecoration | undefined {
   return TOWN_DECORATIONS.find((d) => d.id === id);
 }
 
-/** The id of the place where a line is said, if it is a line of the town. */
+/** The id of the place where a line is said, if it is a line of the town (a quick chat's or a street talk's). */
 export function placeOfLineId(lineId: string): string | undefined {
+  // a quick chat's line (data/quickChats, `qc-<placeId>-<n>-<k>`)
+  if (isQuickLineId(lineId)) return quickLineById(lineId)?.chat.placeId;
   // a street talk's line (data/streetTalks, `st-<placeId>-<n>-<k>`)
   if (lineId.startsWith('st-')) {
     const p = lineId.split('-')[1];
     return TOWN_PLACES.some((x) => x.id === p) ? p : undefined;
   }
-  if (!placeOfLine) {
-    placeOfLine = new Map();
-    for (const [placeId, lines] of build()) for (const l of lines) placeOfLine.set(l.id, placeId);
-  }
-  return placeOfLine.get(lineId);
+  return undefined;
 }

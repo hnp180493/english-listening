@@ -3,6 +3,8 @@
 
 import { addListen, heardOnce, tallyKindFor, totalListens, type ListenTally } from '../dictation/listens';
 import { placeLines } from '../../data/town';
+import { quickChatPlan, quickChatsOf, type QuickPlanTurn } from '../../data/quickChats';
+import type { QuickChat } from './quickChatTypes';
 import { isPerfect } from './economy';
 import { lineProgress, type TownProgress } from './progress';
 import { soundAlikesOf } from './soundAlike';
@@ -43,9 +45,28 @@ export function canTalk(_progress: TownProgress, placeId: string): boolean {
   return placeLines(placeId).length > 0;
 }
 
-/** The lines of the next conversation at `placeId` (pickVisitLines over its lines). An unknown place says nothing. */
+/**
+ * The quick chat that comes up at `placeId` (docs/town.md §2): the one heard least (`tries` summed over its lines),
+ * the earlier one on a tie, so a new learner hears them in order and "Nói chuyện tiếp" brings the next. null: none.
+ */
+export function pickQuickChat(progress: TownProgress, placeId: string): QuickChat | null {
+  const chats = quickChatsOf(placeId);
+  if (chats.length === 0) return null;
+  const heard = (c: QuickChat) => quickChatPlan(c).reduce((n, p) => n + (lineProgress(progress, p.line.id)?.tries ?? 0), 0);
+  return chats.map((c, i) => ({ c, i, n: heard(c) })).sort((a, b) => a.n - b.n || a.i - b.i)[0].c;
+}
+
+/** The turns of the next quick chat at `placeId` (the resident's lines, each with the learner's line before it). */
+export function quickChatTurns(progress: TownProgress, placeId: string): QuickPlanTurn[] {
+  const chat = canTalk(progress, placeId) ? pickQuickChat(progress, placeId) : null;
+  return chat ? quickChatPlan(chat) : [];
+}
+
+/** The lines of the next conversation at `placeId`: its next quick chat's (at most `size`). An unknown place says nothing. */
 export function conversationLines(progress: TownProgress, placeId: string, size: number = VISIT_SIZE): TownLine[] {
-  return canTalk(progress, placeId) ? pickVisitLines(placeLines(placeId), progress, size) : [];
+  return quickChatTurns(progress, placeId)
+    .slice(0, Math.max(0, Math.floor(size)))
+    .map((t) => t.line);
 }
 
 // ───────────────────────── the three meanings ─────────────────────────

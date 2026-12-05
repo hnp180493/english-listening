@@ -16,7 +16,7 @@
 // Balance = xu earned (all browsers) − the cost of everything bought (places, decorations, eggs, gifts). Level, hearts and
 // lit windows are derived from the lines understood, never stored.
 
-import { placeLines, TOWN_DECORATIONS, TOWN_PLACES, townDecoration, townPlace } from '../../data/town';
+import { legacyQuickLines, placeLines, TOWN_DECORATIONS, TOWN_PLACES, townDecoration, townPlace } from '../../data/town';
 import { EGG_COST } from '../../data/townGame';
 import { garageVehicle } from '../../data/townGarage';
 import { HIDEOUT_COST, HIDEOUT_ID } from '../../data/city/hideout';
@@ -262,6 +262,15 @@ export function townTotals(progress: TownProgress): TownStats {
 }
 
 /**
+ * Counts over the quick chats' lines before 2026-12-05 (the dictation sentences, data/town legacyQuickLines): nobody
+ * says them any more, but what was understood stays understood, so they still count for xp and the achievements and
+ * a title never goes down. `total` is 0: they light no window.
+ */
+export function legacyTotals(progress: TownProgress): TownStats {
+  return { ...linesStats(progress, legacyQuickLines()), total: 0 };
+}
+
+/**
  * Counts over the lines of "Chuyện ở thị trấn" (./storyLines). They count for xp as lines understood (2 each); hearts
  * and lit windows stay on the place's own sentences (a new episode never takes a heart away). `first` is always 0: a
  * line of step 2 was heard once already in the whole exchange, so it is never a first listen (keptOutcome). A record
@@ -271,9 +280,9 @@ export function storyTotals(progress: TownProgress): TownStats {
   return { ...linesStats(progress, allStoryLines()), first: 0 };
 }
 
-/** Xp of every line understood: the places' sentences and the episodes' lines. */
+/** Xp of every line understood: the quick chats' (the old sentences' too) and the episodes' lines. */
 export function townXp(progress: TownProgress): number {
-  return xpOf(townTotals(progress)) + xpOf(storyTotals(progress));
+  return xpOf(townTotals(progress)) + xpOf(legacyTotals(progress)) + xpOf(storyTotals(progress));
 }
 
 export function townLevel(progress: TownProgress): TownLevel {

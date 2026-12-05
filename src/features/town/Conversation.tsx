@@ -183,7 +183,7 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
       {done || !turn ? (
         <TalkResult place={place} results={results} met={met} onLeave={onLeave} onAgain={onAgain} onGiven={given} onShop={onShop} street={street} onInvite={onInvite} />
       ) : (
-        <Turn key={turn.line.id} turn={turn} speaker={place.resident} met={met[index] ?? false} last={index + 1 >= turns.length} onSpeaking={onSpeaking} onAnswered={answered} onNext={next} voice={turn.line.id.startsWith('st-') ? (CAST_VOICES[place.id] ?? null) : quickChatVoice(place.id, turn.line)} you={you} />
+        <Turn key={turn.line.id} turn={turn} speaker={place.resident} met={met[index] ?? false} last={index + 1 >= turns.length} onSpeaking={onSpeaking} onAnswered={answered} onNext={next} voice={turn.line.sentenceId ? quickChatVoice(place.id, turn.line) : (CAST_VOICES[place.id] ?? null)} you={you} />
       )}
     </section>
   );

@@ -148,7 +148,7 @@ export const OVERHEARD_SCENES: readonly ListenScene[] = [
     level: 1,
     lines: [
       { who: 'home', text: 'You look tired, love. When did you last have a day off?', vi: 'Trông cháu mệt quá. Lần cuối cháu nghỉ một ngày là bao giờ?' },
-      { who: 'clinic', text: "I honestly can't remember. It's been a busy month.", vi: 'Thật tình cháu không nhớ nổi. Tháng này bận quá.' },
+      { who: 'clinic', text: "I can't even remember. It's been a busy month.", vi: 'Cháu còn chẳng nhớ nổi. Tháng này bận quá.' },
       { who: 'home', text: 'I was a nurse for forty years. I know that face.', vi: 'Bà làm y tá bốn mươi năm rồi. Nhìn mặt là bà biết.' },
       { who: 'clinic', text: "Okay, okay. I'll take Saturday off, I promise.", vi: 'Vâng, vâng. Thứ Bảy cháu sẽ nghỉ, cháu hứa.' },
       { who: 'home', text: "That's more like it. And no running at six, either.", vi: 'Thế mới phải chứ. Mà cũng đừng có chạy lúc sáu giờ đấy.' },

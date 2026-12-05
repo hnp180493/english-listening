@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dictationAudio } from '../features/dictation/decodeCache';
 import { SENTENCES } from './sentences';
-import { placeLines, placeOfLineId, TOWN_DECORATIONS, TOWN_PLACES, townDecoration, townPlace } from './town';
+import { legacyQuickLines, placeLines, placeOfLineId, TOWN_DECORATIONS, TOWN_PLACES, townDecoration, townPlace } from './town';
 
 describe('town places', () => {
   it('one place per sentence topic and one topic per place', () => {
@@ -64,30 +63,35 @@ describe('town decorations', () => {
 });
 
 describe('town lines', () => {
-  it('every built-in sentence is a line of exactly one place, with what its audio needs', () => {
+  it("every place's lines are its resident's quick chats, each line of exactly one place", () => {
     const all = TOWN_PLACES.flatMap((p) => placeLines(p.id));
-    expect(all).toHaveLength(SENTENCES.length);
-    expect(new Set(all.map((l) => l.id)).size).toBe(SENTENCES.length);
-    const byId = new Map(SENTENCES.map((s) => [s.id, s]));
+    expect(new Set(all.map((l) => l.id)).size).toBe(all.length);
     for (const p of TOWN_PLACES) {
       const lines = placeLines(p.id);
-      expect(lines.length, p.name).toBeGreaterThanOrEqual(15);
+      expect(lines.length, p.name).toBe(25);
       expect(placeLines(p.id)).toBe(lines); // stable identity
       for (const l of lines) {
-        const s = byId.get(l.id)!;
-        expect(s.topic).toBe(p.topic);
-        expect(l).toMatchObject({ text: s.text, vi: s.vi, level: s.level, sentenceId: s.id });
+        expect(l.id).toMatch(new RegExp(`^qc-${p.id}-[0-9]+-[0-9]+$`));
+        expect(l.sentenceId).toBeUndefined();
         expect(placeOfLineId(l.id)).toBe(p.id);
-        // the line plays exactly what Chép chính tả plays for the sentence: its shipped clip exists
-        expect(dictationAudio(l)).toEqual(dictationAudio(s));
       }
     }
     expect(placeLines('nope')).toEqual([]);
     expect(placeOfLineId('nope')).toBeUndefined();
+    expect(placeOfLineId('qc-cafe-99-1')).toBeUndefined();
+  });
+
+  it('the quick chats before 2026-12-05 (every built-in sentence) are kept as legacy lines, for the level only', () => {
+    const legacy = legacyQuickLines();
+    expect(legacy).toHaveLength(SENTENCES.length);
+    for (const l of legacy) {
+      expect(l.sentenceId).toBe(l.id);
+      expect(placeOfLineId(l.id)).toBeUndefined();
+    }
   });
 
   it('the three free places hold enough lines to earn the first lot several times over', () => {
     const free = TOWN_PLACES.filter((p) => p.cost === 0).reduce((n, p) => n + placeLines(p.id).length, 0);
-    expect(free).toBe(70);
+    expect(free).toBe(75);
   });
 });

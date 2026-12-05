@@ -265,6 +265,11 @@ const romanceOffice: Record<string, string> = {
   'Em đỡ hơn rồi. Bố em gửi lời hỏi thăm.': 'I\'m doing better. My dad says hello.',
   'Anh đây rồi! Rảnh năm phút không? Năm phút thật ấy.': 'There you are! Got five minutes? A proper five.',
   'Hôm nay em vẽ một con vịt. Làm em nhớ tới anh.': 'I drew a duck today. It made me think of you.',
+  'Có phải chuyện bữa trưa thứ Năm không?': 'Is it about our lunch on Thursdays?',
+  'Bữa trưa thì ổn. Em đang nói chuyện xe buýt.': 'Lunch is all right. I mean the bus trip.',
+  'Hỏi có phải chuyện bữa trưa thứ Năm': 'Ask whether it\'s about Thursday lunch',
+  'Chào buổi sáng. Em dời cuộc chín giờ sang mười giờ rồi.': 'Good morning. I\'ve pushed my nine o\'clock back an hour.',
+  'Em dời hai cuộc họp để nghe đây. Xin lỗi vì cái gì?': 'I shifted two meetings to hear this. What are you apologising for?',
 };
 
 export default romanceOffice;

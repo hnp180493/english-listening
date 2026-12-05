@@ -407,7 +407,7 @@ const coldNeglect: DramaScene = {
   title: 'Ben đang giận',
   scene: 'Hôm sau. Ben đứng cạnh bậu cửa sổ, cầm một chậu cây đã héo.',
   lines: [
-    L('cn', 1, 'them', "Oh. You're home.", 'Ồ. Em về rồi.'),
+    L('cn', 1, 'them', 'Oh. Hey. No jokes today, sorry.', 'Ồ. Chào em. Hôm nay không có chuyện đùa đâu, xin lỗi.'),
     L('cn', 2, 'them', 'I watered the plant. It died anyway.', 'Anh tưới cây rồi. Nó vẫn chết.'),
     L('cn', 3, 'them', 'At least it waited for me every night.', 'Ít ra tối nào nó cũng đợi anh.'),
     L('cn', 4, 'them', 'Anyway. Do you want some toast?', 'Thôi. Em ăn bánh mì nướng không?'),
@@ -686,7 +686,7 @@ export const PACK: DramaPack = {
   ex: {
     greet: {
       you: [L('ex', 1, 'them', 'Oh. Hi. Bags are still free.', 'Ồ. Chào. Túi vẫn miễn phí.'), L('ex', 2, 'them', 'Batteries are by the checkout. As always.', 'Pin vẫn ở cạnh quầy tính tiền. Như mọi khi.')],
-      them: [L('ex', 3, 'them', "Hey. I hope you're doing okay. Really.", 'Chào em. Mong là em vẫn ổn. Thật đấy.'), L('ex', 4, 'them', "I'm alright. The jokes are still terrible.", 'Anh ổn. Mấy câu đùa vẫn dở như cũ.')],
+      them: [L('ex', 3, 'them', "Hey. Dad asked about you again. I said you're well.", 'Chào em. Bố lại hỏi thăm em. Anh bảo là em vẫn khỏe.'), L('ex', 4, 'them', "I'm alright. The jokes are still terrible.", 'Anh ổn. Mấy câu đùa vẫn dở như cũ.')],
       kind: [L('ex', 5, 'them', "Hey, my best audience! The chocolate's still on me.", 'Ê, khán giả ruột của anh! Sô-cô-la vẫn là anh mời nhé.'), L('ex', 6, 'them', "I've got a new joke. You're the only one who'll laugh.", 'Anh có câu đùa mới. Chỉ có em là chịu cười thôi.')],
     },
     reconcile,

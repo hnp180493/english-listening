@@ -156,7 +156,7 @@ const coldMissed: DramaScene = {
   title: 'Emma đang giận',
   scene: 'Hôm sau nữa. Emma vẫn đứng quầy, nói rất ít.',
   lines: [
-    L('cm', 1, 'them', 'Morning.', 'Chào buổi sáng.'),
+    L('cm', 1, 'them', "Morning. I've a queue, so be quick.", 'Chào buổi sáng. Khách đang xếp hàng, nói nhanh nhé.'),
     L('cm', 2, 'them', "There's toast if you want some.", 'Có bánh mì nướng nếu anh muốn.'),
     L('cm', 3, 'them', "It's fine. I just sat on the pier like an idiot.", 'Không sao. Em chỉ ngồi ở cầu tàu như một con ngốc thôi.'),
     L('cm', 4, 'them', 'Anyway. I have customers.', 'Thôi. Em còn khách.'),
@@ -267,10 +267,10 @@ const quarrelOuting: DramaScene = {
     L('qo', 5, 'third', 'He says yours are better than the city ones.', 'Ổng bảo bánh của em ngon hơn bánh trên thành phố.'),
     L('qo', 6, 'them', 'So what was so good up there?', 'Vậy trên đó có gì hay lắm à?'),
     L('qo', 7, 'you', "Let's go up together this weekend. Just us.", 'Cuối tuần này mình lên đó với nhau nhé. Chỉ hai đứa mình.'),
-    L('qo', 8, 'you', 'Is this about the present?', 'Có phải chuyện món quà không?'),
+    L('qo', 8, 'you', "Is this about the lemon cake I didn't finish?", 'Có phải chuyện miếng bánh chanh anh ăn dở không?'),
     L('qo', 9, 'you', "Sam talks too much. It was nothing.", 'Sam nói nhiều quá. Có gì đâu mà.'),
     L('qo', 10, 'them', 'This weekend. I will hold you to that.', 'Cuối tuần này. Em giữ lời anh đấy.'),
-    L('qo', 11, 'them', "What present? I'm talking about the bus.", 'Quà gì? Em đang nói chuyện xe buýt.'),
+    L('qo', 11, 'them', "The cake? No. I'm talking about the bus.", 'Bánh á? Không. Em đang nói chuyện xe buýt.'),
     L('qo', 12, 'them', "Sam hardly talks at all. That's why I believed him.", 'Sam gần như chẳng nói gì. Vì thế em mới tin.'),
   ],
   blocks: [
@@ -287,7 +287,7 @@ const quarrelOuting: DramaScene = {
       ask: [id('qo', 6)],
       options: [
         { label: 'Rủ Emma cuối tuần cùng lên Westbay', say: id('qo', 7), reply: [id('qo', 10)], right: true },
-        { label: 'Hỏi có phải chuyện món quà', say: id('qo', 8), reply: [id('qo', 11)], right: false },
+        { label: 'Hỏi có phải chuyện miếng bánh chanh ăn dở', say: id('qo', 8), reply: [id('qo', 11)], right: false },
         { label: 'Đổ cho Sam nói nhiều', say: id('qo', 9), reply: [id('qo', 12)], right: false },
       ],
       hit: 'outing-answer',
@@ -384,7 +384,7 @@ const apologyNeglect: DramaScene = {
   title: 'Xin lỗi Emma',
   scene: 'Quán đóng cửa. Emma ngồi một mình ở bàn cạnh cửa sổ.',
   lines: [
-    L('an', 1, 'them', 'Sorry is nice. Sorry for what, though?', 'Xin lỗi thì tốt. Nhưng xin lỗi vì cái gì?'),
+    L('an', 1, 'them', "Sorry isn't on the menu. Tell me what it's for.", 'Xin lỗi đâu có trong thực đơn. Nói em nghe là vì cái gì.'),
     L('an', 2, 'them', 'For walking past my window like I was not there.', 'Vì đi ngang qua cửa sổ của em như thể em không có ở đó.'),
     L('an', 3, 'them', 'Okay. I missed you, that is all it was.', 'Được. Chỉ là em nhớ anh, vậy thôi.'),
     L('an', 4, 'them', "Close. Close enough for tonight.", 'Gần đúng. Tối nay vậy là được.'),

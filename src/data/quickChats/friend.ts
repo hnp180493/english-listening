@@ -1,0 +1,101 @@
+// Mia's quick chats (docs/town.md §2): the learner's friend on working from home, the plants she kills, Thursday karaoke, her old band and running with Lily. Contract: core/town/quickChatTypes.ts.
+
+import type { QuickChat } from '../../core/town/quickChatTypes';
+
+export const CHATS: readonly QuickChat[] = [
+  {
+    id: 'qc-friend-1',
+    placeId: 'friend',
+    level: 1,
+    lines: [
+      { who: 'them', text: 'I had a video meeting in my pyjama bottoms today.', vi: 'Hôm nay mình họp trực tuyến mà vẫn mặc quần ngủ.' },
+      { who: 'you', text: 'Ha! Did anybody notice?', vi: 'Ha! Có ai phát hiện không?' },
+      { who: 'them', text: 'Not until I stood up to get a pen.', vi: 'Không ai biết, cho tới lúc mình đứng dậy lấy cây bút.' },
+      { who: 'you', text: 'Oh no. In front of everyone?', vi: 'Ôi không. Trước mặt mọi người luôn à?' },
+      { who: 'them', text: 'My boss laughed so hard she had to turn her camera off.', vi: 'Sếp mình cười to tới mức phải tắt camera.' },
+      { who: 'you', text: 'So working from home has its risks.', vi: 'Vậy là làm ở nhà cũng có rủi ro nhỉ.' },
+      { who: 'them', text: 'Totally. At least on Thursdays I go into the office.', vi: 'Đúng thế. Ít ra thứ Năm nào mình cũng lên văn phòng.' },
+      { who: 'you', text: 'In real trousers?', vi: 'Mặc quần đàng hoàng chứ?' },
+      { who: 'them', text: 'Real trousers, real shoes. I even put on a bit of lipstick.', vi: 'Quần tử tế, giày tử tế. Mình còn tô chút son nữa.' },
+    ],
+  },
+  {
+    id: 'qc-friend-2',
+    placeId: 'friend',
+    level: 1,
+    lines: [
+      { who: 'them', text: 'Okay, be honest. Can a person kill a cactus?', vi: 'Rồi, nói thật đi. Có ai làm chết được cây xương rồng không?' },
+      { who: 'you', text: 'Oh no. Mia, what did you do?', vi: 'Ôi không. Mia, bạn đã làm gì nó?' },
+      { who: 'them', text: "I watered it every day. Apparently that's a bad idea.", vi: 'Ngày nào mình cũng tưới. Hóa ra thế là không nên.' },
+      { who: 'you', text: 'A cactus needs almost no water.', vi: 'Xương rồng gần như chẳng cần nước.' },
+      { who: 'them', text: 'Now you tell me. It was dead in a week.', vi: 'Giờ bạn mới nói. Một tuần là nó chết queo.' },
+      { who: 'you', text: "Maybe plants just aren't your thing.", vi: 'Chắc cây cối không hợp với bạn.' },
+      { who: 'them', text: 'So now I buy one sunflower in the city every Thursday.', vi: 'Nên giờ thứ Năm nào mình cũng mua một bông hướng dương trên thành phố.' },
+      { who: 'you', text: 'Cut flowers? Smart.', vi: 'Hoa cắt cành à? Khôn đấy.' },
+      {
+        who: 'them',
+        text: "They're cut already, so I can't kill them. Genius, right?",
+        vi: 'Hoa cắt cành sẵn rồi, nên mình không giết thêm được nữa. Thiên tài nhỉ?',
+        alike: [{ kind: 'can', heard: "They're cut already, so I can kill them. Genius, right?", vi: 'Hoa cắt cành sẵn rồi, nên mình cứ thoải mái làm chết. Thiên tài nhỉ?' }],
+      },
+    ],
+  },
+  {
+    id: 'qc-friend-3',
+    placeId: 'friend',
+    level: 2,
+    lines: [
+      { who: 'them', text: "It's karaoke with work on Thursday. I'm already nervous.", vi: 'Thứ Năm này đi hát với đồng nghiệp. Mình run từ bây giờ rồi.' },
+      { who: 'you', text: 'Nervous? I thought you loved it.', vi: 'Run á? Tưởng bạn thích lắm.' },
+      { who: 'them', text: 'I love it. I just always sing the same song.', vi: 'Thích chứ. Có điều lần nào mình cũng hát đúng một bài.' },
+      { who: 'you', text: 'Which song is it?', vi: 'Bài gì thế?' },
+      { who: 'them', text: 'Number forty-two. The owner pretends the machine has nothing else.', vi: 'Bài số bốn mươi hai. Ông chủ quán giả vờ máy chẳng còn bài nào khác.' },
+      { who: 'you', text: "Ha! What's the song about?", vi: 'Ha! Bài đó nói về gì?' },
+      { who: 'them', text: "It's an old one. I'll tell you about it someday.", vi: 'Bài cũ thôi. Hôm nào mình kể bạn nghe.' },
+      { who: 'you', text: 'Okay, mystery girl. How do you get home?', vi: 'Được thôi, cô nàng bí ẩn. Thế về nhà bằng gì?' },
+      { who: 'them', text: "The ten fifteen bus. I've never missed it. Well, once.", vi: 'Chuyến xe mười giờ mười lăm. Chưa lỡ bao giờ. À, có một lần.' },
+    ],
+  },
+  {
+    id: 'qc-friend-4',
+    placeId: 'friend',
+    level: 2,
+    lines: [
+      { who: 'them', text: 'Look what I found in a box. My old band T-shirt!', vi: 'Xem mình tìm thấy gì trong thùng đồ này. Áo phông ban nhạc cũ của mình!' },
+      { who: 'you', text: 'You were in a band? No way!', vi: 'Bạn từng chơi trong ban nhạc á? Không tin nổi!' },
+      { who: 'them', text: 'Years ago. We practiced in my garage, every weekend.', vi: 'Lâu lắm rồi. Cuối tuần nào tụi mình cũng tập trong ga-ra nhà mình.' },
+      { who: 'you', text: 'What did you play?', vi: 'Bạn chơi nhạc cụ gì?' },
+      { who: 'them', text: 'Keyboard, and I sang a bit. Badly, but loudly.', vi: 'Đàn phím, thỉnh thoảng hát nữa. Hát dở, nhưng to.' },
+      { who: 'you', text: 'Were you any good?', vi: 'Ban nhạc có hay không?' },
+      { who: 'them', text: 'We played twelve gigs. Nine of them were in my garage.', vi: 'Tụi mình diễn được mười hai buổi. Chín buổi trong số đó là ở ga-ra nhà mình.' },
+      { who: 'you', text: 'Ha! Do you still play?', vi: 'Ha! Giờ bạn còn chơi không?' },
+      {
+        who: 'them',
+        text: "Not really. But I haven't forgotten a single word of our songs.",
+        vi: 'Không hẳn. Nhưng bài nào của tụi mình, mình vẫn thuộc từng chữ.',
+        alike: [{ kind: 'nt', heard: 'Not really. But I have forgotten every single word of our songs.', vi: 'Không hẳn. Lời mấy bài của tụi mình, mình quên sạch rồi.' }],
+      },
+    ],
+  },
+  {
+    id: 'qc-friend-5',
+    placeId: 'friend',
+    level: 3,
+    lines: [
+      { who: 'them', text: 'Lily talked me into running with her. Day three.', vi: 'Lily rủ rê mãi nên mình chạy bộ cùng cô ấy. Đây là ngày thứ ba.' },
+      { who: 'you', text: 'Running? You? How is it going?', vi: 'Chạy bộ á? Bạn á? Thế nào rồi?' },
+      {
+        who: 'them',
+        text: "My legs hate me. I can't get down the stairs.",
+        vi: 'Chân mình ghét mình lắm. Mình không bước xuống cầu thang nổi.',
+        alike: [{ kind: 'can', heard: 'My legs hate me. I can get down the stairs.', vi: 'Chân mình ghét mình lắm. Nhưng xuống cầu thang thì vẫn được.' }],
+      },
+      { who: 'you', text: 'Ouch. Is Lily fast?', vi: 'Đau thế. Lily chạy nhanh không?' },
+      { who: 'them', text: 'She runs and talks about work the whole time. I just breathe.', vi: 'Cô ấy vừa chạy vừa kể chuyện công việc suốt. Còn mình chỉ lo thở.' },
+      { who: 'you', text: 'So why keep going?', vi: 'Thế sao vẫn chạy tiếp?' },
+      { who: 'them', text: "There's a fun run up in the city next month.", vi: 'Tháng sau trên thành phố có giải chạy cho vui.' },
+      { who: 'you', text: 'Are you going to enter?', vi: 'Bạn định đăng ký à?' },
+      { who: 'them', text: "Already signed up. Five kilometers, and I'd like to finish it alive.", vi: 'Đăng ký rồi. Năm cây số, mình chỉ mong về đích mà còn sống.' },
+    ],
+  },
+];

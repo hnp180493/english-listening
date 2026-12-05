@@ -6,6 +6,9 @@ import type { MediaItem } from '../media/library';
 import { emptyProgress, type PairsProgress } from '../pairs/game';
 import { speakerName } from '../../core/town/episodes';
 import { TOWN_STORIES } from '../../data/townStories';
+import { placeLines } from '../../data/town';
+import { STREET_TALKS } from '../../data/streetTalks';
+import { streetPlan } from '../../core/town/streetTalk';
 import { ALL_CHUNKS, createResolver, hashSeed, mediaSentence, pairReviewQuestions, talkSentence } from './resolve';
 
 const NOW = new Date(2026, 10, 6, 12).getTime();
@@ -58,6 +61,19 @@ describe('createResolver', () => {
     const s = talkSentence('talk:x' as CardId, { text: 'Gotta go.', vi: 'Phải đi rồi.', say: 'Godda go.' }, { level: 2, title: 'T' });
     expect(s).toMatchObject({ id: 'talk:x', text: 'Gotta go.', say: 'Godda go.', level: 2, topic: 'T' });
     expect('say' in talkSentence('talk:x' as CardId, { text: 'Hi.', vi: 'Chào.' }, { level: 1, title: 'T' })).toBe(false);
+  });
+
+  it("talk: a resident's line of a quick chat or a street talk, in their voice; the learner's own line is no card", () => {
+    const line = placeLines('home')[2];
+    const t = resolver.resolve(`talk:${line.id}` as CardId);
+    if (t?.kind !== 'talk') throw new Error('not resolved');
+    expect(t.sentence).toMatchObject({ id: `talk:${line.id}`, text: line.text, vi: line.vi, topic: 'Trò chuyện nhanh' });
+    expect([t.who, t.placeId, t.speaker, t.episodeOrder, t.episodeTitle, t.job]).toEqual(['them', 'home', 'Grace', 0, 'Trò chuyện nhanh', undefined]);
+    const street = streetPlan(STREET_TALKS[0])[0].line;
+    const st = resolver.resolve(`talk:${street.id}` as CardId);
+    expect(st?.kind === 'talk' && [st.placeId, st.episodeTitle]).toEqual([STREET_TALKS[0].placeId, 'Gặp trên đường']);
+    expect(resolver.resolve('talk:qc-home-1-2' as CardId)).toBeNull(); // the learner's line
+    expect(resolver.resolve('talk:qc-home-9-1' as CardId)).toBeNull();
   });
 
   it('returns null for orphans and junk', () => {

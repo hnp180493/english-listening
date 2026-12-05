@@ -283,6 +283,11 @@ const romanceBoard: Record<string, string> = {
   'Anh đỡ hơn rồi. Thật đấy. Cảm ơn em đã hỏi.': 'I\'m feeling better. Truly. Thanks for asking.',
   'Này! Em vẫn có tên trong danh sách tình nguyện của anh đấy.': 'Hey! Your name\'s still on my list of volunteers, you know.',
   'Sáng thứ Bảy, như mọi khi. Tuần nào bà Grace cũng hỏi thăm em.': 'Saturday morning, as always. Every week Grace asks how you are.',
+  'Có phải chuyện mấy tấm áp phích lễ hội không?': 'Is it about the festival notices?',
+  'Áp phích ổn mà. Ừm. Ý anh là chuyến xe.': 'The notices are all right. Er. I meant the ride.',
+  'Hỏi có phải chuyện mấy tấm áp phích lễ hội': 'Ask whether it\'s about the festival posters',
+  'Ồ. Ừm. Em dậy rồi.': 'Oh. Er. You\'re awake.',
+  'Chào em. Anh, ừm, vẫn lỡ tay ghi tên em vào sổ.': 'Hi. I, er, still jot your name in my book without thinking.',
 };
 
 export default romanceBoard;

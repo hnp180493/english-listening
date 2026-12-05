@@ -269,6 +269,10 @@ const romanceStation: Record<string, string> = {
   'Chip vẫn ngóng em. Anh nói để em biết.': 'Chip is still watching out for you. Just letting you know.',
   'Ê, em! Chip, nhìn kìa. Người mình quý nhất đấy.': 'Hey, you! Chip, look over there. It\'s the person we like best.',
   'Lát đi uống trà sữa không? Anh chỉ uống chút xíu ly của em thôi.': 'Fancy a bubble tea later? I\'ll only taste a tiny bit of yours.',
+  'Có phải chuyện con Chip không?': 'Is it about Chip?',
+  'Không phải Chip. Xe số chín.': 'Not the dog. The number nine.',
+  'Hỏi có phải chuyện con Chip': 'Ask whether it\'s about Chip',
+  'Xin lỗi. Được. Vì cái gì?': 'Sorry. Fine. About what?',
 };
 
 export default romanceStation;

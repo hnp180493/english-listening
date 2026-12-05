@@ -397,7 +397,7 @@ const apologyNeglect: DramaScene = {
   title: 'Xin lỗi Zoe',
   scene: 'Rạp đóng cửa. Zoe ngồi một mình trước màn hình máy tính, chưa dựng được gì.',
   lines: [
-    L('an', 1, 'them', 'Sorry is a start. Sorry for what, though?', 'Xin lỗi là khởi đầu. Nhưng xin lỗi vì cái gì?'),
+    L('an', 1, 'them', 'A sorry with no story is just a trailer. What for?', 'Xin lỗi mà không có câu chuyện thì chỉ là đoạn giới thiệu. Vì cái gì?'),
     L('an', 2, 'them', 'For walking past me like I was part of the set.', 'Vì đi ngang qua em như thể em là một phần của phông cảnh.'),
     L('an', 3, 'them', 'Okay. Take two. Sit with me while I edit?', 'Được. Quay lại lần hai. Ngồi với em lúc em dựng phim nhé?'),
     L('an', 4, 'them', "Close enough. It's not the final cut, but okay.", 'Gần đúng. Chưa phải bản dựng cuối, nhưng thôi được.'),
@@ -646,7 +646,7 @@ export const PACK: DramaPack = {
   ex: {
     greet: {
       you: [L('ex', 1, 'them', 'Oh. Hi. One ticket, I suppose?', 'Ồ. Chào. Một vé, chắc vậy?'), L('ex', 2, 'them', "Back row's free, if you still like it.", 'Hàng cuối còn trống, nếu anh vẫn thích.')],
-      them: [L('ex', 3, 'them', "Hi. I hope you're doing okay.", 'Chào. Mong là anh vẫn ổn.'), L('ex', 4, 'them', "I'm making something new. It's going slowly.", 'Em đang làm một phim mới. Chậm lắm.')],
+      them: [L('ex', 3, 'them', 'Hi. I still have your laugh on one of my tapes.', 'Chào. Em vẫn còn giữ tiếng cười của anh trong một cuộn băng.'), L('ex', 4, 'them', "I'm making something new. It's going slowly.", 'Em đang làm một phim mới. Chậm lắm.')],
       kind: [L('ex', 5, 'them', 'There you are! Your seat is still your seat.', 'Anh đây rồi! Ghế của anh vẫn là của anh.'), L('ex', 6, 'them', "Come and see the new cut sometime. I'd like that.", 'Hôm nào ghé xem bản dựng mới nhé. Em thích vậy.')],
     },
     reconcile,

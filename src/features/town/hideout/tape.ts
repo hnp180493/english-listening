@@ -1,7 +1,7 @@
 // "Nghe lại băng" in the hideout (docs/town.md §29) and on the house's tape player ("Nhà riêng"): the review cards of the
 // lines missed (`talk:…`) resolved to what to play and show, as Ôn tập resolves them (features/review/resolve.ts): the
 // same speaker's voice (the browser's for Westbay's people, a resident's own Gemini clip), the same connected text.
-// The hideout keeps Westbay's (jobs `job-…`, the dispatch office `disp-…`); the house the town's (episodes, married life).
+// The hideout keeps Westbay's (jobs `job-…`, the dispatch office `disp-…`); the house the town's (episodes, quick chats, street talks, married life).
 
 import type { SpeakVoice } from '../../../core/tts';
 import type { TapeCard } from '../../../core/town/hideout';
@@ -11,6 +11,7 @@ import { jobLineByRef } from '../../../data/city/jobs';
 import { dramaLineByRef } from '../../../core/town/dramaAudio';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { storyLineById } from '../../../core/town/storyLines';
+import { chatLineById } from '../../../core/town/chatLines';
 import { speakerName } from '../../../core/town/episodes';
 import { voiceOf } from '../../../core/town/voices';
 
@@ -56,6 +57,9 @@ export function tapeLine(card: TapeCard): TapeLine | null {
     const { line, episode } = found;
     return { ref: card.ref, text: line.text, vi: line.vi, ...(line.say ? { say: line.say } : {}), speaker: speakerName(line.who, episode.placeId), where: episode.title, voice: voiceOf(line.who, episode.placeId), browserOnly: false, added: card.added, due: card.due };
   }
+  // a resident's line of a quick chat or a street talk: their own voice
+  const chat = chatLineById(card.ref);
+  if (chat) return { ref: card.ref, text: chat.line.text, vi: chat.line.vi, ...(chat.line.say ? { say: chat.line.say } : {}), speaker: speakerName('them', chat.placeId), where: chat.title, voice: voiceOf('them', chat.placeId), browserOnly: false, added: card.added, due: card.due };
   return null;
 }
 

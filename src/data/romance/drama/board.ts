@@ -265,10 +265,10 @@ const quarrelOuting: DramaScene = {
     L('qo', 5, 'them', 'As a kid I was always the one, um, left behind.', 'Hồi nhỏ anh lúc nào cũng là đứa, ừm, bị bỏ lại.'),
     L('qo', 6, 'them', 'So, um. Was it fun? Up there?', 'Thế, ừm. Có vui không? Trên đó ấy?'),
     L('qo', 7, 'you', "Come up with me on Sunday. Marcus's show, then lunch.", 'Chủ nhật lên đó với em nhé. Nghe chương trình của Marcus, rồi đi ăn trưa.'),
-    L('qo', 8, 'you', 'Is this about the present?', 'Có phải chuyện món quà không?'),
+    L('qo', 8, 'you', 'Is this about the festival posters?', 'Có phải chuyện mấy tấm áp phích lễ hội không?'),
     L('qo', 9, 'you', 'Sam should mind his own business.', 'Sam nên lo chuyện của mình thì hơn.'),
     L('qo', 10, 'them', "Sunday? Um. Yes. I'll write it down. In big letters.", 'Chủ nhật á? Ừm. Có. Anh ghi vào sổ ngay. Chữ thật to.'),
-    L('qo', 11, 'them', 'What present? Sorry. I mean the bus.', 'Quà gì? Xin lỗi. Ý anh là chuyến xe.'),
+    L('qo', 11, 'them', 'The posters are fine. Um. I mean the bus.', 'Áp phích ổn mà. Ừm. Ý anh là chuyến xe.'),
     L('qo', 12, 'them', 'Sam says three words a day. He only said it because he cares.', 'Sam mỗi ngày nói có ba chữ. Anh ấy nói ra chỉ vì quan tâm thôi.'),
   ],
   blocks: [
@@ -279,7 +279,7 @@ const quarrelOuting: DramaScene = {
       ask: [id('qo', 6)],
       options: [
         { label: 'Rủ Tom Chủ nhật cùng lên nghe Marcus', say: id('qo', 7), reply: [id('qo', 10)], right: true },
-        { label: 'Hỏi có phải chuyện món quà', say: id('qo', 8), reply: [id('qo', 11)], right: false },
+        { label: 'Hỏi có phải chuyện mấy tấm áp phích lễ hội', say: id('qo', 8), reply: [id('qo', 11)], right: false },
         { label: 'Trách Sam nhiều chuyện', say: id('qo', 9), reply: [id('qo', 12)], right: false },
       ],
       hit: 'outing-answer',
@@ -355,7 +355,7 @@ const coldNeglect: DramaScene = {
   title: 'Tom đang giận',
   scene: 'Hôm sau. Bạn về nhà, Tom đang rửa hai cái đĩa.',
   lines: [
-    L('cn', 1, 'them', "Oh. You're home.", 'Ồ. Em về rồi.'),
+    L('cn', 1, 'them', "Oh. Um. You're up.", 'Ồ. Ừm. Em dậy rồi.'),
     L('cn', 2, 'them', 'I watered your plant. It will probably die now. Sorry.', 'Anh tưới cây của em rồi. Chắc giờ nó chết mất. Xin lỗi.'),
     L('cn', 3, 'them', 'I made breakfast for two again. Um. I ate both.', 'Anh lại làm bữa sáng cho hai người. Ừm. Anh ăn cả hai phần.'),
     L('cn', 4, 'them', 'Anyway. Notices. See you later.', 'Thôi. Đi dán thông báo. Gặp em sau.'),
@@ -616,7 +616,7 @@ export const PACK: DramaPack = {
   ex: {
     greet: {
       you: [L('ex', 1, 'them', "Oh. Hi. I'm, um, just doing the notices.", 'Ồ. Chào. Anh, ừm, đang dán thông báo thôi.'), L('ex', 2, 'them', "There's a lost umbrella, if it's yours. Sorry. Never mind.", 'Có cái ô thất lạc, nếu là của em. Xin lỗi. Thôi bỏ đi.')],
-      them: [L('ex', 3, 'them', "Hi. I hope you're, um, doing okay.", 'Chào em. Mong là em, ừm, vẫn ổn.'), L('ex', 4, 'them', "I'm doing better. Honestly. Thanks for asking.", 'Anh đỡ hơn rồi. Thật đấy. Cảm ơn em đã hỏi.')],
+      them: [L('ex', 3, 'them', 'Hi. I, um, still write your name in my notebook. By mistake.', 'Chào em. Anh, ừm, vẫn lỡ tay ghi tên em vào sổ.'), L('ex', 4, 'them', "I'm doing better. Honestly. Thanks for asking.", 'Anh đỡ hơn rồi. Thật đấy. Cảm ơn em đã hỏi.')],
       kind: [L('ex', 5, 'them', "Hey! You're still on my volunteer list, you know.", 'Này! Em vẫn có tên trong danh sách tình nguyện của anh đấy.'), L('ex', 6, 'them', 'Saturday morning, the usual. Grace asks about you every week.', 'Sáng thứ Bảy, như mọi khi. Tuần nào bà Grace cũng hỏi thăm em.')],
     },
     reconcile,

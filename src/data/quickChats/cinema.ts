@@ -1,0 +1,112 @@
+// Zoe's quick chats (docs/town.md §2): her ticket boxes, the late show's sleeper, the comic of the customers, subtitles,
+// a phone full of clips. Contract: core/town/quickChatTypes.ts.
+
+import type { QuickChat } from '../../core/town/quickChatTypes';
+
+export const CHATS: readonly QuickChat[] = [
+  {
+    id: 'qc-cinema-1',
+    placeId: 'cinema',
+    level: 1,
+    lines: [
+      { who: 'them', text: 'Hey, can I ask you something? Do you keep your old tickets?', vi: 'Này, hỏi bạn cái này nhé. Bạn có giữ lại vé cũ không?' },
+      { who: 'you', text: 'Not really. I usually throw them away.', vi: 'Không hẳn. Tôi hay vứt đi.' },
+      { who: 'them', text: "I've kept every single one since I was thirteen.", vi: 'Tôi giữ hết, không sót cái nào, từ hồi mười ba tuổi.' },
+      { who: 'you', text: 'Every one? Where do you put them all?', vi: 'Hết luôn á? Bạn cất ở đâu?' },
+      { who: 'them', text: 'In shoe boxes under the bed. There are six of them now.', vi: 'Trong mấy hộp giày dưới gầm giường. Giờ có sáu hộp rồi.' },
+      { who: 'you', text: "Six boxes! That's a lot of films.", vi: 'Sáu hộp! Nhiều phim thật đấy.' },
+      {
+        who: 'them',
+        text: 'My mum wants me to throw them all out.',
+        vi: 'Mẹ tôi muốn tôi vứt hết chỗ đó đi.',
+        alike: [{ kind: 'want', heard: "My mum won't let me throw them all out.", vi: 'Mẹ tôi không cho tôi vứt chỗ đó đi.' }],
+      },
+      { who: 'you', text: "Don't. They're like a diary of films.", vi: 'Đừng. Chúng như cuốn nhật ký phim ảnh vậy.' },
+      { who: 'them', text: "Exactly! I'll give you one from tonight. Start your own box.", vi: 'Chuẩn luôn! Để tôi cho bạn một vé tối nay. Bắt đầu hộp của riêng bạn đi.' },
+    ],
+  },
+  {
+    id: 'qc-cinema-2',
+    placeId: 'cinema',
+    level: 1,
+    lines: [
+      { who: 'them', text: "Have you ever been to the late show? It's quite something.", vi: 'Bạn đi suất chiếu khuya bao giờ chưa? Vui phải biết.' },
+      { who: 'you', text: 'Not yet. Why, what happens there?', vi: 'Chưa. Sao, ở đó có gì à?' },
+      { who: 'them', text: "There's an old man who comes every Tuesday and falls asleep.", vi: 'Có một ông cụ thứ Ba nào cũng đến rồi ngủ gật.' },
+      { who: 'you', text: 'During the film? Seriously?', vi: 'Ngay giữa phim á? Thật hả?' },
+      { who: 'them', text: 'Fifteen minutes in, every time. And he snores like a tractor.', vi: 'Lần nào cũng được mười lăm phút. Mà ông ngáy như máy cày.' },
+      { who: 'you', text: "Oh no. Doesn't anybody wake him?", vi: 'Trời. Không ai gọi ông dậy à?' },
+      {
+        who: 'them',
+        text: "We can't wake him up. He paid for his ticket!",
+        vi: 'Đâu thể gọi ông dậy được. Ông mua vé đàng hoàng mà!',
+        alike: [{ kind: 'can', heard: 'We can wake him up. He paid for his ticket!', vi: 'Gọi ông dậy thì được thôi. Ông mua vé đàng hoàng mà!' }],
+      },
+      { who: 'you', text: 'So why does he even come?', vi: 'Thế ông đến làm gì nhỉ?' },
+      { who: 'them', text: "He says it's the best sleep he gets all week.", vi: 'Ông bảo đó là giấc ngủ ngon nhất cả tuần của ông.' },
+    ],
+  },
+  {
+    id: 'qc-cinema-3',
+    placeId: 'cinema',
+    level: 2,
+    lines: [
+      { who: 'them', text: "Don't look! Okay, fine. I've been drawing a little comic.", vi: 'Đừng nhìn! Thôi được. Tôi đang vẽ một truyện tranh nho nhỏ.' },
+      { who: 'you', text: "A comic? What's it about?", vi: 'Truyện tranh à? Về cái gì thế?' },
+      { who: 'them', text: "It's about the people who come to the cinema. All of them.", vi: 'Về những người đến rạp. Tất cả mọi người.' },
+      { who: 'you', text: 'Am I in it?', vi: 'Có tôi trong đó không?' },
+      {
+        who: 'them',
+        text: 'Not yet, but I can put you in tomorrow.',
+        vi: 'Chưa, nhưng mai tôi có thể vẽ bạn vào.',
+        alike: [{ kind: 'can', heard: "Not yet, but I can't put you in tomorrow.", vi: 'Chưa, mà mai tôi cũng chưa vẽ bạn vào được.' }],
+      },
+      { who: 'you', text: 'What would I look like?', vi: 'Tôi sẽ trông thế nào?' },
+      { who: 'them', text: "Everybody's an animal. Mia's a cat, and Tom's an owl with a notebook.", vi: 'Ai cũng là một con vật. Mia là mèo, còn Tom là cú ôm cuốn sổ.' },
+      { who: 'you', text: 'Ha! Can I be a dog?', vi: 'Ha! Cho tôi làm chó được không?' },
+      { who: 'them', text: "We'll see. You've got to buy a ticket first.", vi: 'Để xem đã. Bạn phải mua vé trước đã.' },
+    ],
+  },
+  {
+    id: 'qc-cinema-4',
+    placeId: 'cinema',
+    level: 2,
+    lines: [
+      { who: 'them', text: 'Can I tell you a secret? I watch everything with subtitles.', vi: 'Kể bạn bí mật nhé? Phim gì tôi cũng bật phụ đề.' },
+      { who: 'you', text: 'Really? Even films in English?', vi: 'Thật á? Cả phim tiếng Anh à?' },
+      { who: 'them', text: 'Especially those. Half of the actors mumble their lines.', vi: 'Nhất là phim tiếng Anh. Nửa số diễn viên nói lầm bầm.' },
+      { who: 'you', text: 'I thought it was only me.', vi: 'Tôi cứ tưởng chỉ mình tôi bị thế.' },
+      { who: 'them', text: 'No way. Last night I missed a whole joke about a cat.', vi: 'Làm gì có. Tối qua tôi bỏ lỡ nguyên một câu đùa về con mèo.' },
+      { who: 'you', text: 'What did they actually say?', vi: 'Thế thực ra họ nói gì?' },
+      { who: 'them', text: 'I had to watch it three times to find out.', vi: 'Tôi phải xem lại ba lần mới hiểu.' },
+      { who: 'you', text: 'And? Was the joke funny in the end?', vi: 'Rồi sao? Rốt cuộc câu đùa có buồn cười không?' },
+      {
+        who: 'them',
+        text: "Honestly? It wasn't worth it.",
+        vi: 'Nói thật nhé? Chẳng đáng công chút nào.',
+        alike: [{ kind: 'nt', heard: 'Honestly? It was worth it.', vi: 'Nói thật nhé? Đáng công lắm.' }],
+      },
+    ],
+  },
+  {
+    id: 'qc-cinema-5',
+    placeId: 'cinema',
+    level: 3,
+    lines: [
+      { who: 'them', text: "Ugh, my phone's telling me it's full again.", vi: 'Trời, điện thoại lại báo đầy bộ nhớ rồi.' },
+      { who: 'you', text: "What's taking up all the space?", vi: 'Cái gì chiếm hết chỗ vậy?' },
+      { who: 'them', text: "Clips. Hundreds of them. Clouds, puddles, people's shoes.", vi: 'Mấy đoạn phim quay. Hàng trăm đoạn. Mây, vũng nước, giày người ta.' },
+      { who: 'you', text: 'Shoes? Why would you film shoes?', vi: 'Giày á? Quay giày làm gì?' },
+      { who: 'them', text: 'You can tell a lot about someone from their shoes.', vi: 'Nhìn giày là biết khá nhiều về một người đấy.' },
+      { who: 'you', text: 'So what do my shoes say?', vi: 'Thế giày tôi nói lên điều gì?' },
+      { who: 'them', text: "That you walk a lot, and your left one's coming apart.", vi: 'Là bạn đi bộ nhiều, và chiếc bên trái sắp bung đế rồi.' },
+      { who: 'you', text: "Wow, you're right. So, delete some clips?", vi: 'Chà, đúng thật. Thế xóa bớt đoạn phim đi?' },
+      {
+        who: 'them',
+        text: "Never. Max says I should've bought the bigger phone.",
+        vi: 'Không đời nào. Max bảo lẽ ra tôi nên mua cái máy to hơn.',
+        alike: [{ kind: 'have', heard: 'Never. Max says I should buy the bigger phone.', vi: 'Không đời nào. Max bảo tôi nên mua cái máy to hơn.' }],
+      },
+    ],
+  },
+];

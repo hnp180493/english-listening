@@ -248,6 +248,12 @@ const romancePark: Record<string, string> = {
   'Em đỡ hơn rồi. Em chạy bộ lại rồi.': 'I\'m better now. I\'ve started running again.',
   'Anh đây rồi! Pip ơi, xem ai này!': 'There you are! Pip, look who it is!',
   'Ngồi một lát đi. Ghế vẫn chừa phần của anh.': 'Sit for a bit. The bench still saves your half.',
+  'Có phải chuyện con Pip gặm giày anh không?': 'Is it because Pip chewed my shoes?',
+  'Pip á? Không. Em đang nói chuyện xe buýt.': 'Pip? No. I mean the bus trip.',
+  'Hỏi có phải chuyện con Pip gặm giày': 'Ask whether it\'s about Pip chewing shoes',
+  'Pip, ngồi. Ngoan. Giờ thì, xin lỗi vì phần nào?': 'Pip, sit. Good dog. Right, which bit are you apologising for?',
+  'Khoan, để em tắt tiếng Vivian. Rồi. Xin lỗi vì cái gì?': 'Wait, let me put Vivian on mute. There. What are you apologising for?',
+  'Cũng gần đúng. Tối nay điện thoại của em vào ngăn kéo.': 'Near enough. Tonight my phone goes away in a drawer.',
 };
 
 export default romancePark;

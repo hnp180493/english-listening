@@ -150,7 +150,7 @@ const coldMissed: DramaScene = {
   title: 'Mia đang giận',
   scene: 'Hôm sau nữa. Mia làm việc ở bàn ăn, laptop mở, nói rất ít.',
   lines: [
-    L('cm', 1, 'them', 'Morning.', 'Chào buổi sáng.'),
+    L('cm', 1, 'them', "Morning. Don't look at my hair.", 'Chào buổi sáng. Đừng nhìn tóc em.'),
     L('cm', 2, 'them', "There's cereal, if you want some.", 'Có ngũ cốc nếu anh muốn.'),
     L('cm', 3, 'them', 'I finished that movie on my own. The girl is still waiting.', 'Em xem nốt bộ phim đó một mình rồi. Cô gái vẫn đang chờ.'),
     L('cm', 4, 'them', "Anyway. I've got a call at ten.", 'Thôi. Mười giờ em có cuộc gọi.'),
@@ -227,7 +227,7 @@ const apologyGift: DramaScene = {
   title: 'Xin lỗi Mia',
   scene: 'Tối, Mia ngồi trên bậc cửa, cuốn sổ chép lời bài hát mở trên đầu gối.',
   lines: [
-    L('ag', 1, 'them', 'Sorry for what? Say it like you mean it.', 'Xin lỗi vì cái gì? Nói cho thật lòng vào.'),
+    L('ag', 1, 'them', 'Sorry for what? Say it like a person, not a card.', 'Xin lỗi vì cái gì? Nói như người thật ấy, đừng như tấm thiệp.'),
     L('ag', 2, 'them', 'For letting me hear about the present from Grace.', 'Vì để em nghe chuyện món quà từ bà Grace.'),
     L('ag', 3, 'them', "Okay. That's the second line of my song. Come here.", 'Được rồi. Đó là câu thứ hai của bài hát em. Lại đây.'),
     L('ag', 4, 'them', "Mm. Close. I'll finish the song on my own, then.", 'Ừm. Gần đúng. Vậy em tự viết nốt bài hát.'),
@@ -251,10 +251,10 @@ const quarrelOuting: DramaScene = {
     L('qo', 4, 'them', 'Sam says you went up on Tuesday. With somebody else.', 'Sam bảo hôm thứ Ba anh lên đó. Đi với người khác.'),
     L('qo', 5, 'them', 'So. Was the city nice on Tuesday?', 'Vậy. Thứ Ba thành phố có đẹp không?'),
     L('qo', 6, 'you', 'Let me come up with you this Thursday. Just us.', 'Thứ Năm này để anh lên cùng em nhé. Chỉ hai đứa mình.'),
-    L('qo', 7, 'you', 'Is this about the present?', 'Có phải chuyện món quà không?'),
+    L('qo', 7, 'you', 'Is this about the scarf I borrowed?', 'Có phải chuyện cái khăn anh mượn không?'),
     L('qo', 8, 'you', "It was one trip. It's not a big deal.", 'Có một chuyến thôi mà. Có gì to tát đâu.'),
     L('qo', 9, 'them', "Thursday. The ten fifteen back. Don't be late.", 'Thứ Năm. Chuyến mười giờ mười lăm về. Đừng có trễ.'),
-    L('qo', 10, 'them', "What present? I'm talking about the bus.", 'Quà gì? Em đang nói chuyện xe buýt.'),
+    L('qo', 10, 'them', "My scarf? Keep it. I'm talking about the bus.", 'Khăn của em á? Giữ luôn đi. Em đang nói chuyện xe buýt.'),
     L('qo', 11, 'them', 'Then why does it feel like one to me?', 'Vậy sao em lại thấy nó to tát thế?'),
   ],
   blocks: [
@@ -265,7 +265,7 @@ const quarrelOuting: DramaScene = {
       ask: [id('qo', 5)],
       options: [
         { label: 'Xin thứ Năm này lên Westbay cùng Mia', say: id('qo', 6), reply: [id('qo', 9)], right: true },
-        { label: 'Hỏi có phải chuyện món quà', say: id('qo', 7), reply: [id('qo', 10)], right: false },
+        { label: 'Hỏi có phải chuyện cái khăn đã mượn', say: id('qo', 7), reply: [id('qo', 10)], right: false },
         { label: 'Bảo chỉ một chuyến thôi, không có gì', say: id('qo', 8), reply: [id('qo', 11)], right: false },
       ],
       hit: 'outing-answer',
@@ -341,7 +341,7 @@ const coldNeglect: DramaScene = {
   title: 'Mia đang giận',
   scene: 'Tối hôm sau. Bạn về nhà, Mia đang rửa chảo trong bếp.',
   lines: [
-    L('cn', 1, 'them', "Oh. You're home.", 'Ồ. Anh về rồi.'),
+    L('cn', 1, 'them', 'Oh. Hi. My sister says hello, by the way.', 'Ồ. Chào. À, chị em gửi lời chào đấy.'),
     L('cn', 2, 'them', "I made pasta. There's some left in the pan.", 'Em nấu mì Ý. Trong chảo còn một ít.'),
     L('cn', 3, 'them', 'The plant and I had a lovely evening. Just the two of us.', 'Em với cái cây đã có một buổi tối dễ chịu. Chỉ hai đứa thôi.'),
     L('cn', 4, 'them', "Anyway. I'm off to bed.", 'Thôi. Em đi ngủ đây.'),

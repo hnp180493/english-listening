@@ -33,11 +33,11 @@ export const TALKS: readonly StreetTalk[] = [
     level: 2,
     minHearts: 3,
     lines: [
-      { who: 'them', text: 'Okay, I need your opinion. Should I get a cat?', vi: 'Rồi, mình cần ý kiến của bạn. Mình có nên nuôi mèo không?' },
-      { who: 'you', text: 'A cat? Can you look after one, though?', vi: 'Mèo á? Nhưng bạn có chăm nổi không?' },
+      { who: 'them', text: "Look! Somebody's giving away kittens. Free!", vi: 'Nhìn này! Có người cho mèo con. Miễn phí!' },
+      { who: 'you', text: 'A kitten? Can you look after one, though?', vi: 'Mèo con á? Nhưng bạn có chăm nổi không?' },
       { who: 'them', text: 'I hope so. My place feels so quiet in the evenings.', vi: 'Mong là được. Tối đến nhà mình vắng quá.' },
       { who: 'you', text: 'Then go for it. Just start with an easy one.', vi: 'Vậy cứ nuôi đi. Có điều chọn con nào dễ nuôi trước.' },
-      { who: 'them', text: "There's a note about free kittens on the notice board.", vi: 'Trên bảng tin có tờ báo cho mèo con miễn phí đấy.' },
+      { who: 'them', text: "The note's on the notice board. There are two left.", vi: 'Tờ báo dán trên bảng tin đấy. Còn hai con.' },
       { who: 'you', text: "Then let's go and look at it together.", vi: 'Vậy mình cùng ra xem đi.' },
       { who: 'them', text: "Yes! You're the best. If it scratches me, it's your fault.", vi: 'Hay! Bạn là nhất. Nó mà cào mình thì tại bạn đấy.' },
     ],
@@ -48,7 +48,7 @@ export const TALKS: readonly StreetTalk[] = [
     level: 2,
     fact: 'friend:sister-wedding',
     lines: [
-      { who: 'them', text: 'Tell me honestly. Do people cry at wedding speeches?', vi: 'Nói thật đi. Người ta có khóc khi nghe phát biểu đám cưới không?' },
+      { who: 'them', text: 'Quick question. Do people cry at wedding speeches?', vi: 'Hỏi nhanh nhé. Người ta có khóc khi nghe phát biểu đám cưới không?' },
       { who: 'you', text: "Sometimes. Is your sister's wedding still in June?", vi: 'Đôi khi. Đám cưới chị bạn vẫn vào tháng Sáu à?' },
       { who: 'them', text: "Yes. And every time I practice, I'm the one who cries.", vi: 'Ừ. Mà lần nào tập, người khóc lại là mình.' },
       { who: 'you', text: 'That just means it comes from the heart.', vi: 'Thế nghĩa là bạn nói từ trái tim.' },

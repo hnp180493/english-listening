@@ -8,7 +8,7 @@ export const TALKS: readonly StreetTalk[] = [
     placeId: 'phone',
     level: 1,
     lines: [
-      { who: 'them', text: "Hey, mate! I'm off to the cafe for an iced latte.", vi: 'Chào! Tôi đang ra quán cà phê làm ly latte đá.' },
+      { who: 'them', text: "Hey, mate! I'm off to the cafe. Emma does a proper flat white now.", vi: 'Chào! Tôi đang ra quán cà phê. Giờ Emma pha được cà phê sữa kiểu Úc chuẩn rồi.' },
       { who: 'you', text: "Again? That's your second one today, isn't it?", vi: 'Lại nữa à? Ly thứ hai trong ngày rồi đúng không?' },
       { who: 'them', text: "Third, actually. It's going to be a long arvo.", vi: 'Ly thứ ba cơ. Chiều nay còn dài lắm.' },
       { who: 'you', text: 'Fair enough. Is the phone shop busy today?', vi: 'Cũng phải. Hôm nay tiệm điện thoại đông không?' },
@@ -33,13 +33,13 @@ export const TALKS: readonly StreetTalk[] = [
     level: 2,
     minHearts: 3,
     lines: [
-      { who: 'them', text: "I reckon I'll host a board game night. Interested?", vi: 'Tôi tính tổ chức một tối chơi cờ bàn. Bạn có hứng không?' },
-      { who: 'you', text: "Sounds fun. But I don't know many games.", vi: 'Nghe vui đấy. Nhưng tôi không biết nhiều trò lắm.' },
-      { who: 'them', text: "No worries, I'll teach you. It's heaps easier than it looks.", vi: 'Không sao, tôi chỉ cho. Dễ hơn nhìn nhiều.' },
+      { who: 'them', text: "I reckon I'll throw a barbecue, Aussie style. Interested?", vi: 'Tôi tính làm một bữa nướng kiểu Úc. Bạn có hứng không?' },
+      { who: 'you', text: "Sounds fun. What's Aussie style?", vi: 'Nghe vui đấy. Kiểu Úc là thế nào?' },
+      { who: 'them', text: 'Sausages in bread, a bit of sauce. Heaps easy.', vi: 'Xúc xích kẹp bánh mì, thêm chút nước sốt. Dễ ợt.' },
       { who: 'you', text: 'Okay. What should I bring?', vi: 'Được. Tôi nên mang gì?' },
-      { who: 'them', text: 'Just snacks. Honestly, I just miss having people around.', vi: 'Đồ ăn vặt thôi. Nói thật, tôi chỉ thèm cảnh đông vui.' },
-      { who: 'you', text: 'Then count me in. Friday night?', vi: 'Vậy tính tôi một suất. Tối thứ Sáu nhé?' },
-      { who: 'them', text: "Friday's perfect. You're a legend, mate.", vi: 'Thứ Sáu thì tuyệt. Bạn đỉnh thật.' },
+      { who: 'them', text: 'Just yourself. Truth is, I miss having people round.', vi: 'Mang mỗi bạn thôi. Thật ra tôi chỉ thèm cảnh đông vui.' },
+      { who: 'you', text: 'Then count me in. Saturday?', vi: 'Vậy tính tôi một suất. Thứ Bảy nhé?' },
+      { who: 'them', text: "Saturday's perfect. You're a legend, mate.", vi: 'Thứ Bảy thì tuyệt. Bạn đỉnh thật.' },
     ],
   },
   {

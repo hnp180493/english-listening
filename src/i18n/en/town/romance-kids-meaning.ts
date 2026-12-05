@@ -245,6 +245,13 @@ const romanceKidsMeaning: Record<string, string> = {
   'Rồi ăn luôn nữa!': 'And eat it as well!',
   'Không nhớ. Đi ngủ thôi.': 'I can\'t recall. Time to sleep.',
   'Ơ. Năm phút nữa thôi mà?': 'Aw. Just five more minutes?',
+  'Nắng sớm lọt qua rèm, chiếu lên tấm chăn len bà Grace đan. {kid} mở mắt, nhìn quanh.': 'Early sunlight slips through the curtains onto the wool blanket Grace knitted. {kid} opens their eyes and looks around.',
+  '{kid} lẫm chẫm chạy ra sân, ôm quả bóng chú Ben tặng, to gần bằng người.': '{kid} toddles out into the yard, hugging the ball Ben gave them, almost as big as they are.',
+  'Ngay trước bảng tin của chú Tom, {kid} bỗng đứng khựng lại, giơ hai tay lên.': 'Right in front of Tom\'s notice board, {kid} suddenly stops and holds both arms up.',
+  'Dạ. Đi gặp chú Ben thôi!': 'Okay. Let\'s go and see Ben!',
+  'Khi nào nó đỏ, con đem cho bà Grace được không?': 'Once it turns red, may I take it round to Grace?',
+  'Đây là con, đứng ở giữa. Thầy Daniel cho một ngôi sao đó.': 'This one\'s me, in the middle. My teacher gave it a star.',
+  'Mười phút sau, {kid} bưng ra hai lát bánh mì của tiệm chú Ben, nướng hơi cháy, và hai ly sữa đầy tới miệng.': 'Ten minutes later, {kid} carries out two slices of bread from Ben\'s shop, toasted a bit too dark, and two glasses of milk filled to the brim.',
 };
 
 export default romanceKidsMeaning;
