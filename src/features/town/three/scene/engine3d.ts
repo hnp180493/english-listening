@@ -57,6 +57,7 @@ import { SEAT_TOP } from './props3d';
 import { TownScene, type Built } from './world3d';
 import { doorwayOf, outsideSpots, outsideTalkStep, sameSetting, type Doorway, type OutsideSpots, type TalkSetting } from '../../engine/staging';
 import { buildInterior, isInteriorId, type InteriorId, type RoomSet } from '../interiors/rooms';
+import { homeRoomKey, placeHome } from '../interiors/recipes/myhome';
 import { RoomStage } from './roomStage';
 import { FishShow, pierWalk, type FishPhase } from './fishShow';
 import { tl, tr } from '../../../../i18n';
@@ -437,6 +438,11 @@ export class TownEngine3D {
   /** A finger held on the stage (CSS px), null = none (holdAt / holdEnd). */
   private hold: { x: number; y: number } | null = null;
   private readonly v = new Vector3();
+  /** Scratch: a point somebody looks at (lookAt copies it), the tip of an umbrella over a head. */
+  private readonly gaze = new Vector3();
+  private readonly tip = new Vector3();
+  /** Scratch: a stage point in the camera's −1…1 (rayAt, on every pointer move). */
+  private readonly ndc = new Vector2();
   private readonly puffAt = { x: 0, y: 0 };
   private readonly puffWorld = { x: 0, y: 0, z: 0 };
   private readonly hoverMesh: Mesh;
@@ -1338,11 +1344,14 @@ export class TownEngine3D {
    * falls out of that is let go (its geometry, materials, textures and lights), unless it is on the stage now.
    */
   private roomSet(id: InteriorId, home?: HomeFurnish): RoomSet {
-    // (the learner's house is kept as furnished: bought something new, a child born, another one)
-    const key = home ? `${id}|${[...home.owned].sort().join(',')}|${home.married ? 1 : 0}|${home.kids}|${home.look ? JSON.stringify([home.look.wall, home.look.floor, home.look.place]) : ''}|${home.pick ? JSON.stringify(home.pick) : ''}` : id;
+    // (the learner's house is kept as built: what stands in it, the wall, the floor; where each thing stands is put
+    // right on the room taken from the cache, recipes/myhome.ts placeHome)
+    const key = home && id === 'myhome' ? `${id}|${homeRoomKey(home)}` : id;
     let set = this.rooms.get(key);
-    if (set) this.rooms.delete(key);
-    else set = buildInterior(id, home);
+    if (set) {
+      this.rooms.delete(key);
+      if (home && id === 'myhome') placeHome(set, home);
+    } else set = buildInterior(id, home);
     // the most recently used last
     this.rooms.set(key, set);
     for (const [old, r] of this.rooms) {
@@ -1360,7 +1369,13 @@ export class TownEngine3D {
    */
   refreshHome(home: HomeFurnish, at?: RoomAnchor): boolean {
     if (!this.room || this.room.room.id !== 'myhome') return false;
-    this.room.swapRoom(this.roomSet('myhome', home), at ? { player: at } : {});
+    const marks: Record<string, RoomAnchor> = at ? { player: at } : {};
+    // a thing moved or turned (an arrow press while arranging): moved in place, nothing built
+    if (placeHome(this.room.room, home)) {
+      this.room.refit(marks);
+      return true;
+    }
+    this.room.swapRoom(this.roomSet('myhome', home), marks);
     this.room.setNight(this.night);
     return true;
   }
@@ -2005,7 +2020,7 @@ export class TownEngine3D {
       const brolly = (p.ch as Partial<Character3DPlus>).umbrella?.();
       if (brolly) {
         brolly.updateWorldMatrix(true, false);
-        const tip = UMBRELLA_TIP.clone().applyMatrix4(brolly.matrixWorld);
+        const tip = this.tip.copy(UMBRELLA_TIP).applyMatrix4(brolly.matrixWorld);
         if (tip.y > this.v.y) this.v.y = tip.y;
       }
       return { x: this.v.x, y: this.v.y, z: this.v.z };
@@ -2083,7 +2098,7 @@ export class TownEngine3D {
   // ───────────────────────── input ─────────────────────────
 
   private rayAt(x: number, y: number): Ray {
-    this.raycaster.setFromCamera(new Vector2((x / this.viewW) * 2 - 1, -(y / this.viewH) * 2 + 1), this.camera);
+    this.raycaster.setFromCamera(this.ndc.set((x / this.viewW) * 2 - 1, -(y / this.viewH) * 2 + 1), this.camera);
     const r = this.raycaster.ray;
     return { o: { x: r.origin.x, y: r.origin.y, z: r.origin.z }, d: { x: r.direction.x, y: r.direction.y, z: r.direction.z } };
   }
@@ -3217,11 +3232,12 @@ export class TownEngine3D {
       // each looks at the other, their faces kept a little towards the camera (a full turn to the partner reads as
       // the back of a head from up here)
       const cam = this.camera.position;
-      pl.ch.lookAt(talking.ch.headTop(new Vector3()).lerp(cam, TALK_LOOK_CAMERA));
-      talking.ch.lookAt(pl.ch.headTop(new Vector3()).lerp(cam, TALK_LOOK_CAMERA));
+      // (lookAt copies the point: one scratch vector does for both, no new one every frame)
+      pl.ch.lookAt(talking.ch.headTop(this.gaze).lerp(cam, TALK_LOOK_CAMERA));
+      talking.ch.lookAt(pl.ch.headTop(this.gaze).lerp(cam, TALK_LOOK_CAMERA));
     } else if (pl) {
       pl.ch.lookAt(null);
-      const head = pl.ch.headTop(new Vector3());
+      const head = pl.ch.headTop(this.gaze);
       for (const r of this.sim.residents.values()) {
         const p = this.people.get(r.id);
         if (!p) continue;

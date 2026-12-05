@@ -6,6 +6,7 @@ import type { HomeFurnish } from '../../../../data/townHomeSite';
 import { HOME_ITEMS } from '../../../../data/townHome';
 import { PERSON_R, TALL_ASPECT, WIDE_ASPECT } from './build';
 import { HOME_PLACES, HOME_USE, KID_BEDS } from './recipes/homeLayout';
+import { homeRoomKey, placeHome } from './recipes/myhome';
 import { buildInterior, headHeight, INTERIOR_IDS, isInteriorId, OWN_ROOMS } from './rooms';
 
 const ALL = new Set(HOME_ITEMS.map((i) => i.id));
@@ -72,7 +73,9 @@ describe("the learner's own house", () => {
       for (let i = 0; i < a.length; i++) expect(Number.isFinite(a[i])).toBe(true);
     });
     const t = tris(r);
-    expect(t.meshes).toBeLessThan(20);
+    // (each thing its own mesh or two since 2026-12-05, so arranging moves it in place: recipes/myhome.ts placeHome;
+    // the two marks for arranging are hidden, not drawn)
+    expect(t.meshes).toBeLessThan(32);
     expect(t.n).toBeLessThan(120_000);
     r.dispose();
   });
@@ -156,10 +159,52 @@ describe('the house arranged by the learner (docs/town.md §36 "Arranging the ho
     // nobody stands in a thing
     const all = [set.host, set.guest, set.visitor, ...set.extras];
     for (const a of all) for (const b of set.blocks) expect(a.x > b.x0 - 0.05 && a.x < b.x1 + 0.05 && a.z > b.z0 - 0.05 && a.z < b.z1 + 0.05, b.what).toBe(false);
-    expect(tris(set).meshes).toBeLessThan(20);
+    expect(tris(set).meshes).toBeLessThan(32);
     // the same room without a look is the room as built
     const plain = buildInterior('myhome', { owned: ALL, married: false, kids: 0 });
     expect(plain.blocks.find((b) => b.what === 'bed')).toMatchObject({ x0: expect.any(Number) });
     expect(plain.blocks.find((b) => b.what === 'bed')).not.toEqual(bed);
+  });
+
+  it('a thing moved or turned is moved in place (nothing built), the same as a room built so; anything else is built again', () => {
+    const look = (place: Record<string, { x: number; z: number; r: number; away?: boolean }>, wall = 'home-wall-cream') => ({ version: 1 as const, changedAt: 5, wall, floor: 'home-floor-oak', place });
+    const base: HomeFurnish = { owned: ALL, married: true, kids: 2, look: look({}) };
+    const set = buildInterior('myhome', base);
+    const meshes = new Set<string>();
+    set.root.traverse((o) => meshes.add(o.uuid));
+    const norm = (s: { blocks: readonly { x0: number; z0: number; x1: number; z1: number; what: string }[] }) =>
+      s.blocks.map((b) => [b.what, ...[b.x0, b.z0, b.x1, b.z1].map((v) => Math.round(v * 1000) / 1000)].join(' ')).sort();
+    // the bed turned and moved, the picture slid along its wall, the sofa picked up and carried (the arrow keys)
+    const moves: HomeFurnish[] = [
+      { ...base, look: look({ 'home-bed': { x: -2.2, z: 0.3, r: 1 } }) },
+      { ...base, look: look({ 'home-bed': { x: -2.2, z: 0.3, r: 1 }, 'home-picture': { x: -0.6, z: 0, r: 0 } }) },
+      { ...base, look: look({ 'home-bed': { x: -2.2, z: 0.3, r: 1 } }), pick: { id: 'home-sofa', x: 0.55, z: -0.55, r: 0, ok: true } },
+      { ...base, look: look({ 'home-bed': { x: -2.2, z: 0.3, r: 1 } }), pick: { id: 'home-sofa', x: 0.55, z: -0.3, r: 1, ok: false } },
+    ];
+    for (const home of moves) {
+      expect(placeHome(set, home)).toBe(true);
+      const fresh = buildInterior('myhome', home);
+      expect(norm(set), JSON.stringify(home.look?.place)).toEqual(norm(fresh));
+      expect([set.host, set.guest, set.visitor, ...set.extras]).toEqual([fresh.host, fresh.guest, fresh.visitor, ...fresh.extras]);
+      expect(set.shot).toEqual(fresh.shot);
+      // the seats went with their things
+      expect(set.seats.map((s) => [s.x, s.z, s.heading].map((v) => v.toFixed(3)).join(' ')).sort()).toEqual(fresh.seats.map((s) => [s.x, s.z, s.heading].map((v) => v.toFixed(3)).join(' ')).sort());
+      fresh.dispose();
+    }
+    // the mark shows only while something is picked up, green or red
+    expect(set.parts.get('mark-no')!.group.visible).toBe(true);
+    expect(set.parts.get('mark-ok')!.group.visible).toBe(false);
+    expect(placeHome(set, moves[0])).toBe(true);
+    expect(set.parts.get('mark-no')!.group.visible).toBe(false);
+    // no new meshes were made
+    const after = new Set<string>();
+    set.root.traverse((o) => after.add(o.uuid));
+    expect(after).toEqual(meshes);
+    // a thing put away, the wall changed, a child born: built again
+    expect(placeHome(set, { ...base, look: look({ 'home-plant': { x: 0, z: 0, r: 0, away: true } }) })).toBe(false);
+    expect(placeHome(set, { ...base, look: look({}, 'home-wall-sage') })).toBe(false);
+    expect(placeHome(set, { ...base, kids: 3 })).toBe(false);
+    expect(homeRoomKey(moves[2])).toBe(homeRoomKey(base));
+    set.dispose();
   });
 });

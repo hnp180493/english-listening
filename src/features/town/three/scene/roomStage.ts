@@ -229,6 +229,15 @@ export class RoomStage {
     this.scene.remove(this.room.root);
     this.room = set;
     this.scene.add(set.root);
+    this.refit(marks);
+  }
+
+  /**
+   * Everybody put at their mark in the room as it is now (the learner's own house: a thing moved in place,
+   * recipes/myhome.ts placeHome, may move the people's spots and the shots).
+   */
+  refit(marks: Readonly<Record<string, RoomAnchor>> = {}): void {
+    const set = this.room;
     if (this.host && this.people.has(this.host)) this.placeAt(this.host, set.host);
     this.placeAt('player', marks.player ?? set.guest);
     if (this.visitor && this.people.has(this.visitor)) this.placeAt(this.visitor, set.visitor);

@@ -2507,8 +2507,12 @@ and found the cat's motion unnatural.
   else their door, else the inn's yard and ring by their order), the same every frame; other lodgers keep off those
   tiles. Cat: `CAT_SPEED` 0.38, `CAT_GAP` 0.2 between it and anybody, rests 6–14 s; the engine turns the cat, the pet
   and the children by the sim's eased body direction (`yaw`). Tests: `engine/standApart.test.ts`.
-- Not changed: two walkers meeting head-on still stand at MIN_GAP for a moment before one goes round (the walk's own
-  rules). Seen in pictures only (`.assets-try/previews/affection-plaza-inn.png`, `affection-plaza-chat.png`).
+- Two walkers meeting head-on (fixed later the same day, `TownSim.passOncoming`): within 3.5 tiles and less than
+  TALK_GAP to the side, both keep to their left (Westbay drives on the left), each half of what passing at TALK_GAP
+  takes, by two points put into the walk (over early, back once passed); with the player only the resident gives way;
+  one who cannot (a wall, a turn, a walk ending first) leaves it to the other; already a little to each other's left
+  (0.2) they keep that side. Tested in `engine/passOncoming.test.ts` (six lanes: closest 0.43–0.45, never within 0.35);
+  not watched moving. Seen in pictures only (`.assets-try/previews/affection-plaza-inn.png`, `affection-plaza-chat.png`).
 
 ### What the two wear (2026-11-29)
 
@@ -4483,9 +4487,13 @@ Owner: "cho TỰ TRANG TRÍ: tự xếp đồ trong phòng và đổi màu tư�
 - **3D** (`interiors/recipes/myhome.ts`): each thing is built at its first place and moved as a whole (its blocks,
   seats with their heading, lamps, halos, steam); the room's shell takes the wall's colours (paper, wainscot,
   stripes) and the floor's kind (planks, tiles, carpet). The picked thing stands where it would go with a plate under
-  it (a band on the wall for a wall thing): green, or a faint red where it cannot go. The room is rebuilt per
-  arrangement (cached by key) and swapped in place without a dip (`RoomStage.swapRoom`, `engine3d.refreshHome`), the
-  people put back at the new anchors. Admin sheet `?myhome`: "Đã xếp lại" (sage walls, tiles, bed turned along the
+  it (a band on the wall for a wall thing): green, or a faint red where it cannot go. Since 2026-12-05 every thing
+  is a part of the room with meshes of its own (`interiors/build.ts Room.part`, `RoomSet.parts`): a thing moved or
+  turned (every arrow press) is moved in place with its footprint, seats, lamp, glow and steam, the marks are two
+  unit boxes scaled to it, and the people and shots are worked out again (`recipes/myhome.ts placeHome`,
+  `RoomStage.refit`); the room is built again (cached by `homeRoomKey`: wall, floor, married, children, which
+  things stand in it) and swapped without a dip only when a thing is added or put away or the wall or floor changes
+  (`engine3d.refreshHome`). A full room is about 26 meshes, not under 20. Admin sheet `?myhome`: "Đã xếp lại" (sage walls, tiles, bed turned along the
   left wall, sofa at the back, plant away) and "Đang dời: chỗ không hợp lệ".
   `homeArrange.ts` is built into the `town-rooms` chunk (`vite.config.ts`): the room reads it, and in the TownRoute
   chunk it made the two import each other (caught by `npm run smoke`).

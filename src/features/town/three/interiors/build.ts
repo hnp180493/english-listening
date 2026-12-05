@@ -16,6 +16,7 @@ import {
   HemisphereLight,
   InstancedMesh,
   LinearFilter,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -25,6 +26,8 @@ import {
   PointsMaterial,
   RGBAFormat,
   SphereGeometry,
+  Vector3,
+  type BufferAttribute,
   type ColorRepresentation,
   type Material,
 } from 'three';
@@ -91,6 +94,24 @@ export interface RoomStats {
   buildMs: number;
 }
 
+/** A movable thing as it is built (Room.part): its own merges, its place, the ranges of what it registered. */
+export interface PartBuild {
+  merges: { shell: Merge; furn: Merge; glass: Merge; bulbs: Merge; screens: Merge; sway: Merge };
+  /** Where it stands (null: not shown). */
+  at: Matrix4 | null;
+  blocks: [number, number];
+  seats: [number, number];
+  lamps: [number, number];
+  halos: [number, number];
+  steam: [number, number];
+}
+
+/** A movable thing of a built room: its meshes under one group, moved (or hidden: null) with what it registered. */
+export interface RoomPart {
+  readonly group: Group;
+  place(at: Matrix4 | null): void;
+}
+
 /** What buildInterior gives: the contract plus what the stage, the harness and the tests may read. */
 export interface RoomSet extends InteriorSet {
   readonly size: { W: number; D: number; H: number };
@@ -101,6 +122,9 @@ export interface RoomSet extends InteriorSet {
   /** The backdrop colour now (day/night): a scene may use it as its background or fog. */
   readonly background: Color;
   readonly stats: RoomStats;
+  /** What it was built from (Room.key: the learner's own house), and its movable things by id (Room.part). */
+  readonly key?: string;
+  readonly parts: ReadonlyMap<string, RoomPart>;
 }
 
 interface LifeFn {
@@ -114,18 +138,22 @@ export class Room {
   readonly D: number;
   readonly H: number;
   readonly outdoor: boolean;
-  /** Floor, walls, things fixed on them: receive shadows, cast none. */
-  readonly shell = new Merge();
+  /** Floor, walls, things fixed on them: receive shadows, cast none. (Inside `part` these are the part's own.) */
+  shell = new Merge();
   /** Furniture and things: cast and receive shadows. */
-  readonly furn = new Merge();
+  furn = new Merge();
   /** Window panes: bright sky by day, deep blue at night. */
-  readonly glass = new Merge();
+  glass = new Merge();
   /** Lamp bulbs and shades' insides: glow at night. */
-  readonly bulbs = new Merge();
+  bulbs = new Merge();
   /** Screens (TV, monitors, phones, boards that light up): a soft light of their own, flickering a little. */
-  readonly screens = new Merge();
+  screens = new Merge();
   /** Soft cloth and leaves that sway a little (bunting, curtains near a fan, tree crowns): their own mesh. */
-  readonly sway = new Merge();
+  sway = new Merge();
+  /** Things that move about after the room is built (the learner's own house arranged): RoomSet.parts. */
+  readonly parts = new Map<string, PartBuild>();
+  /** What the room was built from, for a stage that may update it in place (RoomSet.key). */
+  key: string | undefined;
   readonly blocks: Rect[] = [];
   readonly seats: RoomAnchor[] = [];
   /** Where the two warm lamp lights go (the first two given). */
@@ -202,6 +230,35 @@ export class Room {
     this.halos.push([x, y, z, size]);
   }
 
+  /**
+   * A thing that can be moved about after the room is built (the learner's own house: home/homeArrange.ts): `build`
+   * draws it as at `from` (its first place), into merges of its own, and what it registers (footprints, seats, lamps,
+   * glows, steam) is kept with it; `at` places it in the room (a translation and a turn about Y: footprints stay boxes
+   * along the axes only for quarter turns; null: built, not shown). Moved later by RoomSet.parts, without building
+   * anything.
+   */
+  part(id: string, at: Matrix4 | null, build: () => void): void {
+    const keep = [this.shell, this.furn, this.glass, this.bulbs, this.screens, this.sway] as const;
+    const own = { shell: new Merge(), furn: new Merge(), glass: new Merge(), bulbs: new Merge(), screens: new Merge(), sway: new Merge() };
+    Object.assign(this, own);
+    const from = { blocks: this.blocks.length, seats: this.seats.length, lamps: this.lamps.length, halos: this.halos.length, steam: this.steam.length };
+    try {
+      build();
+    } finally {
+      [this.shell, this.furn, this.glass, this.bulbs, this.screens, this.sway] = keep;
+    }
+    const span = (a: number, b: number): [number, number] => [a, b];
+    this.parts.set(id, {
+      merges: own,
+      at: at ? at.clone() : null,
+      blocks: span(from.blocks, this.blocks.length),
+      seats: span(from.seats, this.seats.length),
+      lamps: span(from.lamps, this.lamps.length),
+      halos: span(from.halos, this.halos.length),
+      steam: span(from.steam, this.steam.length),
+    });
+  }
+
   /** A part that moves (a fan, a clock's hand): its own mesh with the room's material, added under `parent`. */
   moving(build: (m: Merge) => void, parent: Object3D = this.root, castShadow = false): Mesh {
     const m = new Merge();
@@ -238,6 +295,8 @@ export interface ShellStyle {
 
 const col = new Color();
 const colB = new Color();
+const partA = new Vector3();
+const partB = new Vector3();
 
 /** Floor, slab and the two walls. */
 export function shell(r: Room, s: ShellStyle): void {
@@ -516,6 +575,89 @@ export function finish(r: Room, cast: Cast, t0: number): RoomSet {
     });
   }
 
+  // the movable things (Room.part): each its own meshes under a group; what each registered is kept as it was built
+  // (`base`) and moved with it, the lamp lights and the glows too (both made below)
+  const lamps: PointLight[] = [];
+  const haloSlot: ({ attr: BufferAttribute; i: number } | undefined)[] = [];
+  interface Live {
+    group: Group;
+    spec: PartBuild;
+    base: { blocks: Rect[]; seats: RoomAnchor[]; lamps: [number, number, number][]; halos: [number, number, number, number][]; steam: [number, number, number][] };
+  }
+  const live: [string, Live][] = [];
+  for (const [id, spec] of r.parts) {
+    const group = new Group();
+    group.name = `part-${id}`;
+    const put = (g: BufferGeometry | null, m: Material, cast_: boolean, receive: boolean, name: string) => {
+      if (!g) return;
+      r.geo(g);
+      const mesh = new Mesh(g, m);
+      mesh.name = name;
+      mesh.castShadow = cast_;
+      mesh.receiveShadow = receive;
+      group.add(mesh);
+    };
+    const m = spec.merges;
+    put(m.shell.build(), r.std, false, true, 'shell');
+    put(m.furn.build(), r.std, true, true, 'furniture');
+    put(m.glass.build(), glassMat, false, false, 'glass');
+    put(m.bulbs.build(), bulbMat, false, false, 'bulbs');
+    put(m.screens.build(), screenMat, false, false, 'screens');
+    put(m.sway.build(), swayMat, true, true, 'sway');
+    root.add(group);
+    const sl = <T>(a: readonly T[], s: [number, number]) => a.slice(s[0], s[1]);
+    live.push([
+      id,
+      {
+        group,
+        spec,
+        base: {
+          blocks: sl(r.blocks, spec.blocks),
+          seats: sl(r.seats, spec.seats),
+          lamps: sl(r.lamps, spec.lamps).map((p) => [p[0], p[1], p[2]]),
+          halos: sl(r.halos, spec.halos).map((h) => [h[0], h[1], h[2], h[3]]),
+          steam: sl(r.steam, spec.steam).map((p) => [p[0], p[1], p[2]]),
+        },
+      },
+    ]);
+  }
+  const moveData = (l: Live, at: Matrix4) => {
+    // the turn about Y: +X goes to (cos θ, 0, −sin θ); a heading (from +X towards +Z) goes down by θ
+    const th = Math.atan2(-at.elements[2], at.elements[0]);
+    const { spec, base } = l;
+    base.blocks.forEach((b, k) => {
+      const a = partA.set(b.x0, 0, b.z0).applyMatrix4(at);
+      const c = partB.set(b.x1, 0, b.z1).applyMatrix4(at);
+      r.blocks[spec.blocks[0] + k] = { ...b, x0: Math.min(a.x, c.x), z0: Math.min(a.z, c.z), x1: Math.max(a.x, c.x), z1: Math.max(a.z, c.z) };
+    });
+    base.seats.forEach((s, k) => {
+      const p = partA.set(s.x, 0, s.z).applyMatrix4(at);
+      r.seats[spec.seats[0] + k] = { ...s, x: p.x, z: p.z, heading: s.heading - th };
+    });
+    base.lamps.forEach((q, k) => {
+      const i = spec.lamps[0] + k;
+      const p = partA.set(q[0], q[1], q[2]).applyMatrix4(at);
+      r.lamps[i] = [p.x, p.y, p.z];
+      lamps[i]?.position.copy(p);
+    });
+    base.halos.forEach((h, k) => {
+      const i = spec.halos[0] + k;
+      const p = partA.set(h[0], h[1], h[2]).applyMatrix4(at);
+      r.halos[i] = [p.x, p.y, p.z, h[3]];
+      const slot = haloSlot[i];
+      if (slot) {
+        slot.attr.setXYZ(slot.i, p.x, p.y, p.z);
+        slot.attr.needsUpdate = true;
+      }
+    });
+    base.steam.forEach((q, k) => {
+      const p = partA.set(q[0], q[1], q[2]).applyMatrix4(at);
+      r.steam[spec.steam[0] + k] = [p.x, p.y, p.z];
+    });
+  };
+  // (placed before the steam, the glows and the lamps are made from the lists)
+  for (const [, l] of live) if (l.spec.at) moveData(l, l.spec.at);
+
   // the backdrop: a soft dome round the room (warm by day, deep blue at night)
   const domeGeo = r.geo(new SphereGeometry(40, 24, 12));
   const dcol: number[] = [];
@@ -574,14 +716,19 @@ export function finish(r: Room, cast: Cast, t0: number): RoomSet {
       [true, 0.4],
       [false, 0.95],
     ] as const) {
-      const list = r.halos.filter((h) => h[3] < 0.6 === small);
+      const list: number[] = [];
+      r.halos.forEach((h, i) => h[3] < 0.6 === small && list.push(i));
       if (!list.length) continue;
       const hg = r.geo(new BufferGeometry());
-      hg.setAttribute('position', new Float32BufferAttribute(list.flatMap(([x, y, z]) => [x, y, z]), 3));
+      hg.setAttribute('position', new Float32BufferAttribute(list.flatMap((i) => [r.halos[i][0], r.halos[i][1], r.halos[i][2]]), 3));
+      // (a glow of a movable thing is moved with it: RoomSet.parts)
+      const attr = hg.getAttribute('position') as BufferAttribute;
+      list.forEach((hi, k) => (haloSlot[hi] = { attr, i: k }));
       const mat = r.mat(new PointsMaterial({ map: tex, size, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, color: '#ffffff' }));
       haloMats.push(mat);
       const halos = new Points(hg, mat);
       halos.name = 'halos';
+      if (r.parts.size) halos.frustumCulled = false;
       halos.renderOrder = 5;
       root.add(halos);
     }
@@ -614,7 +761,6 @@ export function finish(r: Room, cast: Cast, t0: number): RoomSet {
   key.shadow.bias = -0.0006;
   key.shadow.normalBias = 0.02;
   key.shadow.radius = 3;
-  const lamps: PointLight[] = [];
   for (let i = 0; i < 2; i++) {
     const at = r.lamps[i] ?? [i ? r.W * 0.2 : -r.W * 0.25, r.H * 0.8, -r.D * 0.15];
     // a soft warm white, not amber: an amber bulb next to the people dyed brown hair orange and blue jeans grey
@@ -670,6 +816,19 @@ export function finish(r: Room, cast: Cast, t0: number): RoomSet {
   };
   update(0);
 
+  const parts = new Map<string, RoomPart>();
+  for (const [id, l] of live) {
+    const place = (at: Matrix4 | null) => {
+      l.group.visible = !!at;
+      if (!at) return;
+      at.decompose(l.group.position, l.group.quaternion, l.group.scale);
+      moveData(l, at);
+    };
+    if (l.spec.at) l.spec.at.decompose(l.group.position, l.group.quaternion, l.group.scale);
+    else l.group.visible = false;
+    parts.set(id, { group: l.group, place });
+  }
+
   let triangles = 0;
   root.traverse((o) => {
     const mesh = o as Mesh;
@@ -697,6 +856,8 @@ export function finish(r: Room, cast: Cast, t0: number): RoomSet {
     seats: r.seats,
     background,
     stats: { triangles, meshes: meshCount, buildMs: performance.now() - t0 },
+    ...(r.key !== undefined ? { key: r.key } : {}),
+    parts,
     setNight,
     update,
     dispose: () => {

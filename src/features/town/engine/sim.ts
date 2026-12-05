@@ -148,6 +148,8 @@ export interface Actor {
   bumped?: number;
   /** Seconds it has had pace but no way on (advance re-plans the walk). */
   stuck?: number;
+  /** Kept to one side for somebody coming the other way (TownSim.passOncoming): who, and until when (sim time). */
+  veer?: { with: string; until: number };
   /**
    * Standing, the body keeps the free direction it stopped in (the player under direct control) instead of easing to
    * its octant, until it is asked to turn (face, settle).
@@ -456,6 +458,10 @@ export const STAND_APART = 0.46;
 const WAIT_SPREAD: readonly (readonly [number, number])[] = [
   [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2],
 ];
+/** Two people walking at each other see each other this far ahead (tiles) and keep to their left (passOncoming). */
+const ONCOMING_FAR = 3.5;
+/** Already this far (tiles) to each other's left, two walking at each other keep that side instead of crossing over. */
+const VEER_SWAP = 0.2;
 /** Ways tried in turn to ease away from somebody (radians off straight away): a wall behind turns it aside. */
 const SPREAD_TURNS: readonly number[] = [0, 0.9, -0.9, 1.6, -1.6];
 /** How fast somebody standing too close eases away (tiles a second: a small step, not a slide across the square). */
@@ -1688,6 +1694,8 @@ export class TownSim {
    * features/town/streets): set each frame by whoever moves them. Bodies, so they stop the player as people do.
    */
   extraBodies: readonly Body[] = [];
+  /** Who walks this frame (passOncoming): one array, refilled, not a new one every frame. */
+  private readonly oncomingScratch: Actor[] = [];
   /** Residents in town (built places only), by place id. */
   readonly residents = new Map<PlaceId, Resident>();
   cat: Cat | null = null;
@@ -2870,6 +2878,102 @@ export class TownSim {
     return 0;
   }
 
+  /**
+   * Two people walking at each other (within about 45° of head-on, ONCOMING_FAR ahead, less than TALK_GAP to the side)
+   * see each other coming and both keep to their left (Westbay drives on the left), each moving over half of what it
+   * takes to pass at TALK_GAP; with the player, only the other one gives way (the whole of it); one who cannot (a wall
+   * on that side, a corner, the walk ending before they meet) leaves it all to the other. Already a little to the left
+   * of each other (VEER_SWAP), they keep that side instead of crossing over. Done once per meeting (`veer`), by two
+   * points put into the walk: over early, and back after they have passed. Before this (2026-12-05) the two walked on
+   * until the gap rule stopped them nose to nose at MIN_GAP, and stood there up to ~2.5 s before one went round.
+   */
+  private passOncoming(): void {
+    const walkers = this.oncomingScratch;
+    walkers.length = 0;
+    const pair = [this.close?.id, this.hand?.id, this.apart];
+    for (const r of this.residents.values()) if (!r.hidden && !r.seat && r.path.length > 0 && r.v > 0.05 && !pair.includes(r.place.id)) walkers.push(r);
+    for (const f of this.folk) if (!f.hidden && f.path.length > 0 && f.v > 0.05) walkers.push(f);
+    if (walkers.length === 0) return;
+    const p = this.player;
+    const pWay = p.v > 0.05 ? (wayOf(p) ?? (p.path.length === 0 ? { x: Math.cos(p.yaw ?? octAngle(p.oct)), y: Math.sin(p.yaw ?? octAngle(p.oct)) } : null)) : null;
+    const n = walkers.length;
+    for (let i = 0; i < n + (pWay ? 1 : 0); i++) {
+      const a = i < n ? walkers[i] : p;
+      const ua = i < n ? wayOf(a) : pWay;
+      if (!ua) continue;
+      for (let j = i < n ? i + 1 : 0; j < n; j++) {
+        const b = walkers[j];
+        if (b === a) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        if (Math.abs(dx) > ONCOMING_FAR || Math.abs(dy) > ONCOMING_FAR) continue;
+        const ub = wayOf(b);
+        if (!ub || ua.x * ub.x + ua.y * ub.y > -0.7) continue;
+        const along = dx * ua.x + dy * ua.y;
+        if (along < 0.6 || along > ONCOMING_FAR || -(dx * ub.x + dy * ub.y) < 0.6) continue;
+        // b to the side of a's way, + = on a's left (left of (x, y) on the grid is (y, −x): the camera does not mirror)
+        const side = dx * ua.y - dy * ua.x;
+        if (Math.abs(side) >= TALK_GAP - 0.04) continue;
+        const now = this.time;
+        if ((a.veer && a.veer.with === b.id && now < a.veer.until) || (b.veer && b.veer.with === a.id && now < b.veer.until)) continue;
+        // keep left (each to its own left); already a little left of each other: that side, no crossing over
+        const sign = side > VEER_SWAP ? -1 : 1;
+        const need = sign > 0 ? side + TALK_GAP : TALK_GAP - side;
+        const va = Math.max(0.3, a === p ? a.v : a.speed);
+        const vb = Math.max(0.3, b.speed);
+        const ma = (along * va) / (va + vb);
+        const mb = (along * vb) / (va + vb);
+        const tries: [number, number][] = a === p ? [[0, need]] : [[need / 2, need / 2], [need, 0], [0, need]];
+        for (const [sa, sb] of tries) {
+          const pa = a === p ? null : this.veerPath(a, ua, ma, sa, sign, b);
+          const pb = this.veerPath(b, ub, mb, sb, sign, a);
+          if ((a !== p && !pa) || !pb) continue;
+          const until = now + (ma + mb) / Math.min(va, vb) + 1.5;
+          if (pa && sa > 0) {
+            a.path = pa;
+            a.veer = { with: b.id, until };
+          }
+          if (sb > 0) {
+            b.path = pb;
+            b.veer = { with: a.id, until };
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  /**
+   * The walk of `x` (going way `u`, meeting somebody `m` tiles on) moved `s` tiles to its left (`sign` 1) or right
+   * (−1) over the meeting: a point over early and one after they have passed, then the walk as it was. Null = it
+   * cannot (the walk turns or ends before then, a wall or somebody else on that side). `s` 0: the walk as it is.
+   */
+  private veerPath(x: Actor, u: Pt2, m: number, s: number, sign: number, other: Actor): Tile[] | null {
+    if (s <= 0.01) return x.path;
+    const f1 = Math.max(0.3, Math.min(0.8, m - 0.6));
+    const f2 = Math.max(f1 + 0.4, m + 0.6);
+    let k = 0;
+    for (; k < x.path.length; k++) {
+      const c = centre(x.path[k]);
+      const al = (c.x - x.x) * u.x + (c.y - x.y) * u.y;
+      if (al > f2 + 0.3) break;
+      // (a turn before they have passed: no veer, the walk's own rules)
+      if (Math.abs((c.x - x.x) * u.y - (c.y - x.y) * u.x) > 0.25) return null;
+    }
+    if (k >= x.path.length) return null;
+    const nx = sign * u.y * s;
+    const ny = -sign * u.x * s;
+    const w1x = x.x + u.x * f1 + nx;
+    const w1y = x.y + u.y * f1 + ny;
+    const w2x = x.x + u.x * f2 + nx;
+    const w2y = x.y + u.y * f2 + ny;
+    const c = centre(x.path[k]);
+    const people = this.othersOf(x).filter((o) => o !== other).map((o) => ({ x: o.x, y: o.y }));
+    if (!bodyFits(w1x, w1y, BODY_RADIUS, this.world) || !bodyFits(w2x, w2y, BODY_RADIUS, this.world)) return null;
+    if (!lineClear(x.x, x.y, w1x, w1y, this.world, people) || !lineClear(w1x, w1y, w2x, w2y, this.world, people) || !lineClear(w2x, w2y, c.x, c.y, this.world, people)) return null;
+    return [{ x: w1x - 0.5, y: w1y - 0.5 }, { x: w2x - 0.5, y: w2y - 0.5 }, ...x.path.slice(k)];
+  }
+
   /** A walk given up (somebody in the way): it stands here, and that heading is left alone a while. */
   private giveUp(a: Actor): void {
     const since = a.restSince;
@@ -3238,6 +3342,7 @@ export class TownSim {
       e.then?.();
     }
 
+    if (dt > 0) this.passOncoming();
     for (const r of this.residents.values()) this.updateResident(r, dt);
     if (this.cat) this.updateCat(this.cat, dt);
     if (this.life) this.updateFolk(dt);

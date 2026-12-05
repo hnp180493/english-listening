@@ -180,7 +180,14 @@ export function poseHorse(root: Object3D, t: number, speed: number, still: boole
   st.last = t;
   const moving = !still && speed > GAITS[0].from;
   st.move += ((moving ? 1 : 0) - st.move) * (still ? 1 : Math.min(1, dt * 6));
-  const g = [...GAITS].reverse().find((x) => speed >= x.from) ?? GAITS[0];
+  // the fastest gait this speed has reached (a loop, not a reversed copy of the list every frame)
+  let g: (typeof GAITS)[number] = GAITS[0];
+  for (let i = GAITS.length - 1; i > 0; i--) {
+    if (speed >= GAITS[i].from) {
+      g = GAITS[i];
+      break;
+    }
+  }
   if (moving) st.phase = (st.phase + (dt * speed) / g.stride) % 1;
   const w = st.move;
   const tau = Math.PI * 2;
