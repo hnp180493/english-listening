@@ -22,6 +22,7 @@ import {
   manifestStamp,
   optionalReport,
   packBundles,
+  playOrder,
   parseArgs,
   run,
   ttsRequestFor,
@@ -753,6 +754,27 @@ test('--who keeps only clips of those Westbay people (voice + accent)', () => {
     ['2', '3'],
   )
   assert.throws(() => filterMissingByWho(missing, ['nope'], cityVoices, norm), /CITY_VOICES/)
+})
+
+test('play order: the town first, then Westbay group by group, episode 1 before 2; packs follow their first line', () => {
+  const optional = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-romance', 'city-radio']
+  const c = (key, source, ref, part = 'main', voice = 'V') => ({ key, source, sources: [source], ref, part, voice, style: 's', text: key })
+  const list = [
+    c('romance', 'city-romance', 'rico-confess#0'),
+    c('job', 'city-jobs', 'job-m2-01'),
+    c('rico2', 'city-scenes', 'ct-rico-2-1'),
+    c('nora1', 'city-scenes', 'ct-nora-1-1'),
+    c('rico1', 'city-scenes', 'ct-rico-1-1'),
+    c('townCareful', 'town', 'square-1-01', 'careful'),
+    c('town2', 'town', 'square-2-01'),
+    c('town1', 'town', 'cafe-1-03'),
+  ]
+  const order = playOrder(list, optional).map((x) => x.key)
+  assert.deepEqual(order, ['town1', 'townCareful', 'town2', 'nora1', 'rico1', 'rico2', 'job', 'romance'])
+  // packs: the earliest lines of every voice first, not every line of the first voice met
+  const v = (key, voice) => c(key, 'city-scenes', `ct-x-${key.slice(-1)}-1`, 'main', voice)
+  const packs = packBundles(playOrder([v('a1', 'A'), v('a2', 'A'), v('a3', 'A'), v('a4', 'A'), v('b1', 'B'), v('b2', 'B')], optional), 2)
+  assert.deepEqual(packs.map((p) => p.map((x) => x.key).join('+')), ['a1+a2', 'b1+b2', 'a3+a4'])
 })
 
 test('--bundle packs by voice+style; --limit caps packs; batch mode becomes sequential', () => {

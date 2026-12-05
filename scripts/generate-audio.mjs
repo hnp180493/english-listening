@@ -264,7 +264,40 @@ export function packBundles(clips, size, maxChars = BUNDLE_MAX_CHARS) {
     }
     flush()
   }
-  return packs
+  // packs in the order of their first line (the clips come sorted by play order: playOrder), so a --limit run makes
+  // the earliest lines of every voice first instead of every line of the first voice met
+  const pos = new Map(clips.map((c, i) => [c, i]))
+  return packs.sort((a, b) => pos.get(a[0]) - pos.get(b[0]))
+}
+
+/** Westbay's optional groups in the order a learner meets them (the town and the app come before all of them). */
+export const PLAY_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-radio', 'city-romance']
+
+/**
+ * Owner, 2026-12-05: "generate bundle nhớ ưu tiên theo thứ tự chơi, thị trấn trước rồi mới đến thành phố". Sorts
+ * clips in the order a learner hears them: the town and the app first (required clips), then Westbay's groups in
+ * PLAY_GROUPS order; inside a group the earlier episode / chapter first (the number before the line number in a ref
+ * like `square-1-01` or `ct-rico-1-3`: every resident's episode 1 before anybody's episode 2), then the main
+ * playback before the careful and smaller parts, then the inventory's own order (the jobs are listed in story order).
+ */
+export function playOrder(clips, optional) {
+  const groupRank = (c) => {
+    const groups = optionalGroupsOf(c, optional)
+    if (!groups.length) return 0
+    return 1 + Math.min(...groups.map((g) => (PLAY_GROUPS.includes(g) ? PLAY_GROUPS.indexOf(g) : PLAY_GROUPS.length)))
+  }
+  const episode = (c) => {
+    const m = /-(\d+)-\d+$/.exec(String(c.ref ?? '').split('#')[0])
+    return m ? Number(m[1]) : 0
+  }
+  const part = (c) => {
+    const i = PART_ORDER.indexOf(c.part)
+    return i < 0 ? PART_ORDER.length : i
+  }
+  return clips
+    .map((c, i) => ({ c, i, k: [groupRank(c), episode(c), part(c)] }))
+    .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.i - b.i)
+    .map((x) => x.c)
 }
 
 /**
@@ -459,7 +492,7 @@ export async function run(argv, env = process.env) {
       await log(`${waitingKeys.size} câu đang nằm trong gói chờ cắt (${packsDir}): không tạo lại.`)
     }
   }
-  missing.sort((a, b) => PART_ORDER.indexOf(a.part) - PART_ORDER.indexOf(b.part))
+  missing = playOrder(missing, optional)
   // With --bundle, --limit caps TTS requests (packs) later; without it, --limit still caps clips.
   if (Number.isFinite(opts.limit) && !(opts.bundle >= 2)) missing = missing.slice(0, opts.limit)
 
