@@ -24,7 +24,7 @@
  *                       **halt on the first pack that cuts/checks wrong** (exit 5), write <work>/bundle-halt.wav +
  *                       bundle-halt.json so the owner can listen before any more RPD is spent. Continue only after
  *                       they say so. `--no-halt-on-pack-fail` then allows per-pack fallback / more packs.
- *                       Free tier (~10 RPD/key): `--bundle 5 --limit 10 --concurrency 1` (Westbay over-splits at 20).
+ *                       Free tier (~10 RPD/key): `--bundle 4 --limit 10 --concurrency 1` (fewer packs left unsure than at 5).
  *   --no-halt-on-pack-fail  with --bundle: do not stop on a bad pack; fallback one-by-one if fallback on
  *   --raw               with --bundle: only SPEAK. Each pack's whole reply is saved to <work>/packs/<stamp>-<voice>.wav +
  *                       .json, nothing is cut, no clip or manifest is written, nothing falls back one by one; lines

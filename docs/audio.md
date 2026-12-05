@@ -130,7 +130,9 @@ npm run audio:generate -- --source city-dispatch
 ```
 
 On a free key (10 TTS **requests** a day): prefer bundle so one request yields several clips (see "Bundles" below),
-`npm run audio:generate -- --mode sequential --bundle 5 --limit 10 --concurrency 1 --source city-jobs`, once a day.
+`npm run audio:generate -- --mode sequential --bundle 4 --limit 10 --concurrency 1 --source city-jobs`, once a day.
+Packs of 4 since 2026-12-06 (owner): with packs of 5 the town's rewritten lines (short, several full stops inside)
+left about 29% of packs for the next run (two ways to cut); fewer lines a pack leave fewer quiets to choose from.
 Counts on 2026-11-30 (dry run): city-scenes 2,210 clips / 125,498 characters (~162 min); city-jobs
 1,729 / 97,399 (~125 min); city-dispatch 159 / 6,845 (~9 min); city-shifts 224 / 17,608 (~22 min); city-romance
 1,955 / 89,095 (~117 min); city-radio 226 / 12,664 (~17 min); 6,503 clips in all.
@@ -181,7 +183,7 @@ owner asks:
 2. Delete those mp3 files only then (until a new clip ships, the line plays the browser voice) and skip any key whose
    file was replaced since (`git log --oneline 82e1d234..HEAD -- public/audio/<key>.mp3` shows a later commit).
 3. Generating session (key in its own env, never in a file):
-   `node scripts/generate-audio.mjs --mode sequential --bundle 5 --raw --concurrency 1 --source city-dispatch,city-scenes,city-radio,city-jobs`
+   `node scripts/generate-audio.mjs --mode sequential --bundle 4 --raw --concurrency 1 --source city-dispatch,city-scenes,city-radio,city-jobs`
    (add `--limit 10` on a free key; the 3 town clips are ordinary missing clips and come with it).
 4. Cutting session (no key): `node scripts/generate-audio.mjs --cut-packs --source all`; packs left in
    `.audio-gen/packs/left` come back in the next `--raw` run. Check every key of step 1 is back in the manifest.
