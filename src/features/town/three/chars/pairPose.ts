@@ -107,9 +107,11 @@ export function pairLayer(p: Pose, pp: PairPose, t: number): void {
       break;
     }
     case 'kiss': {
-      // the learner's hands on the waist, the other's on the shoulders; both lean in, heads tilted opposite ways
-      if (a) embrace(p, 0.15);
-      else embrace(p, 0.9);
+      // the learner's hands on the waist, the other's on the shoulders; both lean in, heads tilted opposite ways. The
+      // forearms turned further in than a hug's: at a hug's wrap a hand came out past the other one's back, seen from
+      // the side (2026-12-05)
+      if (a) embrace(p, 0.15, 1.2);
+      else embrace(p, 0.9, 1.4);
       add(p, J.spine, 0.12, 0, 0);
       p[J.head * 3] = -pitch * 0.85;
       p[J.head * 3 + 1] = 0;
@@ -191,9 +193,11 @@ export function pairLayer(p: Pose, pp: PairPose, t: number): void {
     }
     case 'carry': {
       if (a) {
-        // the child sits on the left forearm, the right hand across holding them
-        set(p, J.shL, -0.35, 0, 0.25);
-        set(p, J.elL, -1.45, 0, 0);
+        // the child sits on the left forearm, the right hand across holding them. The upper arm down at the side, the
+        // forearm under the child's thighs, the hand closed under their knees (pairHands); the arm held out further
+        // and bent up, the forearm lay over their lap with the open hand out past their knees (2026-12-05)
+        set(p, J.shL, -0.05, 0, 0.3);
+        set(p, J.elL, -0.8, 0, -0.3);
         set(p, J.shR, -0.7, 0, 0.6);
         set(p, J.elR, -0.6, 0, 1.0);
         add(p, J.spine, -0.04, 0.1, -0.05);
@@ -302,6 +306,31 @@ export function pairArms(pp: PairPose): [number, number] {
   }
 }
 
+/**
+ * How far each hand (left, right) closes on what it holds, 0…1 (a body with fingers: ./vrmBody.ts, ./quatBody.ts):
+ * the child carried, the arms round somebody. Open for a high five, a pat, a reach.
+ */
+export function pairHands(pp: PairPose): [number, number] {
+  const a = pp.role === 'a';
+  switch (pp.act) {
+    case 'carry':
+      // the hand under the child closed round their legs (open, it showed past them: 2026-12-05), the other on their back
+      return a ? [0.85, 0.4] : [0.45, 0.45];
+    case 'hug':
+    case 'kiss':
+    case 'kidhug':
+    case 'lift':
+      // hands on a back or round a neck: a little curved, not flat out
+      return [0.35, 0.35];
+    case 'hands':
+      return (pp.side ?? 1) > 0 ? [0.6, 0] : [0, 0.6];
+    case 'decline':
+      return a ? [0, 0] : [0.5, 0.5];
+    default:
+      return [0, 0];
+  }
+}
+
 /** How much of the legs the pose has (the rest stand on the ground as usual): a lifted partner's, a tossed child's. */
 export function pairLegs(pp: PairPose): number {
   return (pp.act === 'lift' && pp.role === 'b') || (pp.act === 'toss' && pp.role === 'b') ? 1 : 0;
@@ -339,11 +368,13 @@ export interface PairDrive {
   w: number;
   /** The arms (left, right) and the legs the pose has, 0…1 (before `w`). */
   arms: [number, number];
+  /** How far each hand closes (left, right), 0…1 (before `w`). */
+  hands: [number, number];
   legs: number;
   face: { eyes: EyeState; mouth: MouthState } | null;
 }
 
 /** One side of an act, ready for a body's Animator (Animator.pair = pairDrive(…), null when it is over). */
 export function pairDrive(pp: PairPose): PairDrive {
-  return { layer: (p, t) => pairLayer(p, pp, t), w: clamp(pp.w, 0, 1), arms: pairArms(pp), legs: pairLegs(pp), face: pairFace(pp) };
+  return { layer: (p, t) => pairLayer(p, pp, t), w: clamp(pp.w, 0, 1), arms: pairArms(pp), hands: pairHands(pp), legs: pairLegs(pp), face: pairFace(pp) };
 }

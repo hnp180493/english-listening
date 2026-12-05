@@ -32,7 +32,7 @@ import type { Character3DPlus } from './person';
 import { BASE_SKIN, type VrmWear } from '../../../../data/townVrm';
 import type { VrmExtra } from '../../../../data/townVrm';
 import { ageFace, beardMesh, scalpMesh } from './vrmAge';
-import { makeGrip } from './handGrip';
+import { makeCurl, makeGrip } from './handGrip';
 import { avatarCadence, avatarRunShare, avatarWalkReach } from './vrmGait';
 import { dressGarments, dressWedding, restRig, type Dressed, type WeddingRole } from './vrmGarments';
 import { loadClips, retarget, type ClipName, type ClipRig } from './vrmClips';
@@ -305,6 +305,12 @@ const _gq = new Quaternion();
 const PROPS: readonly PropId[] = ['cup', 'can', 'rod', 'book'];
 const _v = new Vector3();
 const _v2 = new Vector3();
+/** The umbrella's hold, worked out every frame (no new vectors a frame). */
+const _hc = new Vector3();
+const _sh = new Vector3();
+const _wr = new Vector3();
+const _pole = new Vector3();
+const _palm = new Vector3();
 
 interface Tinted {
   m: Material & { color?: Color; shadeColorFactor?: Color };
@@ -652,7 +658,19 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   const lowerR = bone('rightLowerArm');
   const fist = handR && upperR && lowerR ? makeGrip({ upper: upperR, lower: lowerR, hand: handR, fingers: ['Index', 'Middle', 'Ring', 'Little'].map(chain), thumb: (['rightThumbMetacarpal', 'rightThumbProximal', 'rightThumbDistal'] as const).map((n) => bone(n)).filter((n): n is Object3D => !!n) }) : null;
   let gripped = false;
-  const hold = armTo(-tall * HOLD.down, tall * HOLD.ahead, upperArm, foreArm);
+  // the hands closing on what they hold in an act of two (./pairPose.ts pairHands), read at rest too
+  const fingersOf = (side: 'left' | 'right'): Object3D[][] => ['Index', 'Middle', 'Ring', 'Little'].map((f) => (['Proximal', 'Intermediate', 'Distal'] as const).map((j) => bone(`${side}${f}${j}` as VRMHumanBoneName)).filter((n): n is Object3D => !!n));
+  const thumbOf = (side: 'left' | 'right'): Object3D[] => (['ThumbMetacarpal', 'ThumbProximal', 'ThumbDistal'] as const).map((n) => bone(`${side}${n}` as VRMHumanBoneName)).filter((n): n is Object3D => !!n);
+  const handL = bone('leftHand');
+  const curlL = handL ? makeCurl(handL, fingersOf('left'), thumbOf('left'), true) : null;
+  const curlR = handR ? makeCurl(handR, fingersOf('right'), thumbOf('right'), false) : null;
+  const hold = armTo(-tall * HOLD.down, tall * HOLD.ahead, upperArm, foreArm, { thigh: 0, knee: 0, ankle: 0 });
+  // (the legs' and arms' angles worked out every frame, kept here: no new objects a frame)
+  const legLNow: Leg = { thigh: 0, knee: 0, ankle: 0 };
+  const legRNow: Leg = { thigh: 0, knee: 0, ankle: 0 };
+  const reachNow: Leg = { thigh: 0, knee: 0, ankle: 0 };
+  const pedalLNow: Leg = { thigh: 0, knee: 0, ankle: 0 };
+  const pedalRNow: Leg = { thigh: 0, knee: 0, ankle: 0 };
   const holdOut = Math.atan2(tall * HOLD.out, Math.hypot(tall * HOLD.down, tall * HOLD.ahead));
 
   const weights: Record<string, number> = { blink: 0, happy: 0, surprised: 0, aa: 0, oh: 0, relaxed: 0 };
@@ -709,8 +727,8 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     // (a child: quicker, shorter steps: KID_BUILD)
     gait += Math.min(KID_CADENCE_MAX, avatarCadence(speed, gaitTall) * kidStep) * slow * Math.PI * dt;
     const sn = Math.sin(gait);
-    const legL = legCycle(gait, run, span, lift);
-    const legR = legCycle(gait + Math.PI, run, span, lift);
+    const legL = legCycle(gait, run, span, lift, legLNow);
+    const legR = legCycle(gait + Math.PI, run, span, lift, legRNow);
     // (the arms answer the legs, not more: owner, 2026-11-26, "mày đánh tay để làm gì vậy?"; walking they hang nearly
     // straight and swing a little, a little more the quicker the walk: 2026-11-27, "chạy mới vung tay nhiều chứ")
     const armSwing = MathUtils.lerp(0.18 + 0.06 * (avatarWalkReach(speed, gaitTall) - 1) / 0.22, 0.42, run) * (elder ? 0.55 : 1);
@@ -742,7 +760,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
         dz = (bars.x - (spec.seatAt - (spec.seatBack ?? 0))) * u - torso * Math.sin(lean);
         if (Math.hypot(dy, dz) <= (upperArm + foreArm) * 0.94 || lean >= (bars.max ?? 0.7)) break;
       }
-      reach = armTo(dy, dz, upperArm, foreArm);
+      reach = armTo(dy, dz, upperArm, foreArm, reachNow);
       // (in the leaning chest's own frame; the lean itself rides along for the spine and the head)
       reach.thigh -= lean;
       reach.ankle = lean;
@@ -759,8 +777,8 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       // the cranks' axle: as far under the hips as the legs like, but never so low that a pedal goes into the ground
       const axleY = Math.max(sitLegTop - reach * 0.84, ground + (ankleY - ground) + r + tall * 0.03);
       const axleZ = reach * 0.16;
-      pedalL = legTo(axleY + r * Math.sin(pedal) - sitLegTop, axleZ + r * Math.cos(pedal), thigh, shin);
-      pedalR = legTo(axleY + r * Math.sin(pedal + Math.PI) - sitLegTop, axleZ + r * Math.cos(pedal + Math.PI), thigh, shin);
+      pedalL = legTo(axleY + r * Math.sin(pedal) - sitLegTop, axleZ + r * Math.cos(pedal), thigh, shin, pedalLNow);
+      pedalR = legTo(axleY + r * Math.sin(pedal + Math.PI) - sitLegTop, axleZ + r * Math.cos(pedal + Math.PI), thigh, shin, pedalRNow);
     }
 
     const holding = MathUtils.clamp(p[C.umbrella], 0, 1) * (1 - seat);
@@ -949,22 +967,22 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       holder.updateWorldMatrix(true, false);
       // the rim just over the top of the head (hair and all), whatever the body's height, stoop or head
       const top = holder.worldToLocal(ch.headTop(_v2)).y;
-      const hc = head ? holder.worldToLocal(head.getWorldPosition(new Vector3())) : new Vector3(0, top, 0);
+      const hc = head ? holder.worldToLocal(head.getWorldPosition(_hc)) : _hc.set(0, top, 0);
       let palm: Vector3;
       if (fist && upperR) {
         // the wrist where a person holds one (HOLD, from the shoulder), the elbow bent down and back at the side
-        const sh = holder.worldToLocal(upperR.getWorldPosition(new Vector3()));
-        const wrist = sh.clone().add(_v.set(-tall * HOLD.out, -tall * HOLD.down, tall * HOLD.ahead));
-        const pole = sh.clone().add(_v.set(-tall * 0.12, -tall * 0.5, -tall * 0.12));
+        const sh = holder.worldToLocal(upperR.getWorldPosition(_sh));
+        const wrist = _wr.copy(sh).add(_v.set(-tall * HOLD.out, -tall * HOLD.down, tall * HOLD.ahead));
+        const pole = _pole.copy(sh).add(_v.set(-tall * 0.12, -tall * 0.5, -tall * 0.12));
         const size0 = Math.max(tall * 0.6, (top + tall * 0.07 - wrist.y) / 0.505);
         // the shaft leaned in, so the canopy is over the head and not over the hand
         shaftDir.set((hc.x - wrist.x) * CANOPY_OVER_HEAD, 0.6 * size0, (hc.z - wrist.z) * CANOPY_OVER_HEAD).normalize();
         const shaftW = _v.copy(shaftDir).transformDirection(holder.matrixWorld);
-        palm = holder.worldToLocal(fist.hold(k, holder.localToWorld(wrist), holder.localToWorld(pole), shaftW, new Vector3()));
+        palm = holder.worldToLocal(fist.hold(k, holder.localToWorld(wrist), holder.localToWorld(pole), shaftW, _palm));
         gripped = true;
       } else {
         // (a sample without finger bones: the grip in the palm as before)
-        palm = holder.worldToLocal(handR.getWorldPosition(new Vector3()));
+        palm = holder.worldToLocal(handR.getWorldPosition(_palm));
         shaftDir.set((hc.x - palm.x) * CANOPY_OVER_HEAD, 0.6 * tall, (hc.z - palm.z) * CANOPY_OVER_HEAD).normalize();
       }
       umbrellaAt.position.copy(palm);
@@ -977,6 +995,11 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       fist?.release();
       gripped = false;
     }
+    // the hands of an act of two closed on what they hold (the right one only when no umbrella has it)
+    const pair = anim.pair;
+    const pairW = pair ? MathUtils.clamp(pair.w, 0, 1) : 0;
+    curlL?.set(pairW * (pair?.hands[0] ?? 0));
+    if (!gripped) curlR?.set(pairW * (pair?.hands[1] ?? 0));
     garments.update();
     weddingWear?.d.update();
     vrm.update(dt);
@@ -1289,7 +1312,7 @@ interface Leg {
  * running (run 1). From -pi/2 to pi/2 the leg swings forward: it leaves the ground bent, folds further as it comes
  * through and opens out to land; from pi/2 to 3pi/2 it is on the ground going back, giving a little under the weight.
  */
-function legCycle(phi: number, run: number, stride = 1, lift = 1): Leg {
+function legCycle(phi: number, run: number, stride: number, lift: number, out: Leg): Leg {
   const TWO = Math.PI * 2;
   const u = ((((phi + Math.PI / 2) % TWO) + TWO) % TWO) / Math.PI;
   const mix = (a: number, b: number): number => a + (b - a) * run;
@@ -1312,29 +1335,38 @@ function legCycle(phi: number, run: number, stride = 1, lift = 1): Leg {
     knee = land + (off - land) * v * v + mix(0.1, 0.3) * Math.sin(Math.PI * v);
     ankle = (-0.16 + (0.45 + 0.16) * v * v * v) * mix(0.7, 1);
   }
-  return { thigh, knee, ankle };
+  out.thigh = thigh;
+  out.knee = knee;
+  out.ankle = ankle;
+  return out;
 }
 
 /**
  * The leg that puts its ankle `dy` below and `dz` in front of its hip joint (thigh and shin lengths `t`, `s`): the
  * knee forward, the foot kept level. For a pedal.
  */
-function legTo(dy: number, dz: number, t: number, s: number): Leg {
+function legTo(dy: number, dz: number, t: number, s: number, out: Leg): Leg {
   const d = MathUtils.clamp(Math.hypot(dy, dz), Math.abs(t - s) + 0.01, t + s - 0.004);
   const knee = Math.PI - Math.acos(MathUtils.clamp((t * t + s * s - d * d) / (2 * t * s), -1, 1));
   const lift = Math.atan2(dz, -dy) + Math.acos(MathUtils.clamp((t * t + d * d - s * s) / (2 * t * d), -1, 1));
-  return { thigh: -lift, knee, ankle: lift - knee };
+  out.thigh = -lift;
+  out.knee = knee;
+  out.ankle = lift - knee;
+  return out;
 }
 
 /**
  * The arm that puts its palm `dy` below and `dz` in front of its shoulder (upper arm and forearm lengths `u`, `f`):
  * the elbow down and back, the forearm bent forward. Angles as a Leg's: `thigh` the upper arm, `knee` the forearm.
  */
-function armTo(dy: number, dz: number, u: number, f: number): Leg {
+function armTo(dy: number, dz: number, u: number, f: number, out: Leg): Leg {
   const d = MathUtils.clamp(Math.hypot(dy, dz), Math.abs(u - f) + 0.01, u + f - 0.004);
   const bend = Math.PI - Math.acos(MathUtils.clamp((u * u + f * f - d * d) / (2 * u * f), -1, 1));
   const raise = Math.atan2(dz, -dy) - Math.acos(MathUtils.clamp((u * u + d * d - f * f) / (2 * u * d), -1, 1));
-  return { thigh: -raise, knee: -bend, ankle: 0 };
+  out.thigh = -raise;
+  out.knee = -bend;
+  out.ankle = 0;
+  return out;
 }
 
 /**
@@ -1359,6 +1391,15 @@ const PEDAL_TILES = 2.3;
  * own sit pose gives. `side` is 1 on the left, -1 on the right; `a` the angle that puts the feet flat on the ground
  * from an ordinary seat.
  */
+/** ridePose's answer, filled in place (read at once by the caller: no new array a bone a frame). */
+const _ride: [number, number, number] = [0, 0, 0];
+const put = (x: number, y: number, z: number): [number, number, number] => {
+  _ride[0] = x;
+  _ride[1] = y;
+  _ride[2] = z;
+  return _ride;
+};
+
 function ridePose(ride: string | null, j: number, side: number, pedal: Leg | null, a: number, reach: Leg | null, out: number): [number, number, number] | null {
   const thigh = j === J.thL || j === J.thR;
   const knee = j === J.knL || j === J.knR;
@@ -1367,49 +1408,49 @@ function ridePose(ride: string | null, j: number, side: number, pedal: Leg | nul
   const fore = j === J.elL || j === J.elR;
   switch (ride) {
     case 'bike':
-      if (thigh && pedal) return [pedal.thigh, 0, side * 0.05];
-      if (knee && pedal) return [pedal.knee, 0, 0];
-      if (ankle && pedal) return [pedal.ankle, 0, 0];
+      if (thigh && pedal) return put(pedal.thigh, 0, side * 0.05);
+      if (knee && pedal) return put(pedal.knee, 0, 0);
+      if (ankle && pedal) return put(pedal.ankle, 0, 0);
       // leaning onto the handlebars
       if (upper) return reach ? [reach.thigh, 0, side * out] : [-1.0, 0, side * 0.1];
       if (fore) return reach ? [reach.knee, 0, 0] : [-0.3, 0, 0];
-      if (j === J.spine) return [reach ? reach.ankle : BARS.bike.lean, 0, 0];
-      if (j === J.head) return [reach ? -0.75 * reach.ankle : -0.22, 0, 0];
+      if (j === J.spine) return put(reach ? reach.ankle : BARS.bike.lean, 0, 0);
+      if (j === J.head) return put(reach ? -0.75 * reach.ankle : -0.22, 0, 0);
       return null;
     case 'scooter':
     case 'motorbike':
       // knees forward, the feet on the boards
-      if (thigh) return [-1.2, 0, side * 0.16];
-      if (knee) return [1.25, 0, 0];
-      if (ankle) return [-0.05, 0, 0];
+      if (thigh) return put(-1.2, 0, side * 0.16);
+      if (knee) return put(1.25, 0, 0);
+      if (ankle) return put(-0.05, 0, 0);
       if (upper) return reach ? [reach.thigh, 0, side * out] : [-0.95, 0, side * 0.14];
       if (fore) return reach ? [reach.knee, 0, 0] : [-0.35, 0, 0];
-      if (j === J.spine) return [reach ? reach.ankle : BARS[ride].lean, 0, 0];
-      if (j === J.head) return [reach ? -0.75 * reach.ankle : -0.1, 0, 0];
+      if (j === J.spine) return put(reach ? reach.ankle : BARS[ride].lean, 0, 0);
+      if (j === J.head) return put(reach ? -0.75 * reach.ankle : -0.1, 0, 0);
       return null;
     case 'horse':
       // astride, the legs round its sides, the hands low on the reins
-      if (thigh) return [-0.62, 0, side * 0.52];
-      if (knee) return [0.8, 0, 0];
-      if (ankle) return [-0.15, 0, 0];
-      if (upper) return [-0.5, 0, side * 0.06];
-      if (fore) return [-0.75, 0, 0];
+      if (thigh) return put(-0.62, 0, side * 0.52);
+      if (knee) return put(0.8, 0, 0);
+      if (ankle) return put(-0.15, 0, 0);
+      if (upper) return put(-0.5, 0, side * 0.06);
+      if (fore) return put(-0.75, 0, 0);
       return null;
     case 'car':
     case 'sportscar':
       // down in the seat, the legs out in front, the hands on the wheel
-      if (thigh) return [-1.42, 0, side * 0.06];
-      if (knee) return [0.75, 0, 0];
-      if (ankle) return [-0.2, 0, 0];
+      if (thigh) return put(-1.42, 0, side * 0.06);
+      if (knee) return put(0.75, 0, 0);
+      if (ankle) return put(-0.2, 0, 0);
       if (upper) return reach ? [reach.thigh, 0, side * out] : [-0.85, 0, side * 0.05];
       if (fore) return reach ? [reach.knee, 0, 0] : [-0.5, 0, 0];
-      if (j === J.spine && reach) return [reach.ankle, 0, 0];
+      if (j === J.spine && reach) return put(reach.ankle, 0, 0);
       return null;
     default:
       // a bench, a chair, a stool
-      if (thigh) return [-a, 0, 0];
-      if (knee) return [a, 0, 0];
-      if (ankle) return [0, 0, 0];
+      if (thigh) return put(-a, 0, 0);
+      if (knee) return put(a, 0, 0);
+      if (ankle) return put(0, 0, 0);
       return null;
   }
 }

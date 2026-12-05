@@ -153,6 +153,7 @@ const admin: Record<string, string> = {
   'Xoa đầu': 'Pat head',
   'Tung lên': 'Toss up',
   'Mỗi động tác dừng ở khoảnh khắc chính, đứng đúng khoảng cách như trong thị trấn.': 'Each act stopped at its key moment, the two standing as far apart as in the town.',
+  'Thân Quaternius làm động tác tay của tư thế code (trái: thân tròn kiểu cũ làm mẫu; giữa: nhìn trước; phải: nhìn từ bên phải).': 'The Quaternius bodies doing the code pose\'s arm acts (left: the old round body as the model; middle: from the front; right: from the right).',
 };
 
 export default admin;

@@ -72,6 +72,27 @@ describe('the hand closed round an umbrella handle', () => {
     });
   }
 
+  for (const turned of [0, 1.1]) {
+    it(`lays the thumb over the closed fingers, its tip on the index finger's middle bone, not past it (body turned ${turned.toFixed(1)})`, () => {
+      const { root, b } = arm(turned);
+      const grip = makeGrip(b)!;
+      const q = root.getWorldQuaternion(new Quaternion());
+      const sh = world(b.upper);
+      const wrist = sh.clone().add(new Vector3(-0.01, -0.03, 0.08).applyQuaternion(q));
+      const pole = sh.clone().add(new Vector3(-0.05, -0.2, -0.05).applyQuaternion(q));
+      const shaft = new Vector3(0.1, 1, -0.15).normalize().applyQuaternion(q);
+      const g = grip.hold(1, wrist, pole, shaft, new Vector3());
+      // the thumb's real tip: its last bone's length past its last joint
+      const t2 = b.thumb[2];
+      const tip = t2.localToWorld(t2.position.clone());
+      const middleBone = world(b.fingers[0][1]).add(world(b.fingers[0][2])).multiplyScalar(0.5);
+      // (the index finger's first bone is 0.04 long, the body at 0.4)
+      expect(tip.distanceTo(middleBone)).toBeLessThan(0.04 * 0.4 * 0.8);
+      // round the handle, not sticking out from it: no further from the shaft than the closed fingers' joints
+      expect(lineDistance(tip, g, shaft)).toBeLessThan(0.05 * 0.4);
+    });
+  }
+
   it('lets go: the hand and the fingers back at rest', () => {
     const { b } = arm();
     const rest = [b.hand, ...b.fingers.flat(), ...b.thumb].map((n) => n.quaternion.clone());

@@ -20,7 +20,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { QuatRecipe } from '../../../../data/townQuat';
 import { BODY, C, J } from './anim';
-import { makeGrip } from './handGrip';
+import { makeCurl, makeGrip } from './handGrip';
 import { materials, nightTint, toonRamp } from './materials';
 import { PROP_PLACES, TILE_SCALE, type Character3DPlus } from './person';
 import { makeProp, type PropId, type PropRig } from './props';
@@ -66,6 +66,12 @@ const SHOULDERS = { old: 0.84, older: 0.9 } as const;
 /** Where the wrist holds an umbrella, from the shoulder joint, in heights of the body (./vrmBody.ts HOLD). */
 const HOLD = { down: 0.05, ahead: 0.12, out: 0.02 };
 const shaftDir = new Vector3();
+/**
+ * The code body's arm hangs straight down at rest (./body.ts), these bones stand in a T pose: the turn that brings a
+ * T-pose arm down beside the body, a little out (as ./vrmBody.ts REST_L / REST_R).
+ */
+const T_TO_DOWN_L = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -(Math.PI / 2 - 0.02));
+const T_TO_DOWN_R = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2 - 0.02);
 /** The base character's own skin, which the look's skin is reckoned against. */
 const SKIN_REF = new Color('#e3ae8f');
 
@@ -144,6 +150,14 @@ const _dq = new Quaternion();
 const _ax = new Vector3();
 const _eu = new Euler();
 const _eu2 = new Euler();
+/** The umbrella's hold, worked out every frame (no new vectors a frame). */
+const _hc = new Vector3();
+const _sh = new Vector3();
+const _wr = new Vector3();
+const _pole = new Vector3();
+const _palm = new Vector3();
+const _cq = new Quaternion();
+const _cq2 = new Quaternion();
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 const Z = new Vector3(0, 0, 1);
@@ -256,6 +270,25 @@ export async function wearQuat(ch: Character3DPlus, recipe: QuatRecipe, grow = 1
     handR && arms.shR && arms.elR
       ? makeGrip({ upper: arms.shR, lower: arms.elR, hand: handR, fingers: ['index', 'middle', 'ring', 'pinky'].map(fingerChain), thumb: fingerChain('thumb') }, (n) => keepClip(n))
       : null;
+  // the hands closing on what they hold in an act of two (./pairPose.ts pairHands), from the clip's fingers
+  const chainOf = (f: string, side: 'l' | 'r'): Object3D[] => ['01', '02', '03'].map((n) => bone(`${f}_${n}_${side}`)).filter((n): n is Object3D => !!n);
+  const handL = bone('hand_l');
+  const curlOf = (hand: Object3D | null, side: 'l' | 'r') => (hand ? makeCurl(hand, ['index', 'middle', 'ring', 'pinky'].map((f) => chainOf(f, side)), chainOf('thumb', side), side === 'l', true, (n) => keepClip(n)) : null);
+  const curlL = curlOf(handL, 'l');
+  const curlR = curlOf(handR, 'r');
+
+  // The code pose's arms on these bones (talk, wave, drink, an act of two…): each arm bone's turn in the body's frame
+  // at rest (a T pose), brought down beside the body. The code body's arm, posed, is hips · spine · shoulder (· elbow)
+  // from hanging straight down; this bone, posed, is that turn times its own rest brought down. (Until 2026-12-05 the
+  // pose's x was turned on top of the clip with its sign flipped for everything but the acts of two: a talk or a drink
+  // swung the forearm back behind the body.)
+  const restDown = (node: Object3D | null, down: Quaternion): Quaternion => {
+    const q = new Quaternion();
+    if (!node) return q;
+    body.getWorldQuaternion(_q).invert();
+    return q.copy(down).multiply(_q.multiply(node.getWorldQuaternion(_q2)));
+  };
+  const armRest = { shL: restDown(arms.shL, T_TO_DOWN_L), elL: restDown(arms.elL, T_TO_DOWN_L), shR: restDown(arms.shR, T_TO_DOWN_R), elR: restDown(arms.elR, T_TO_DOWN_R) };
 
   // as tall as the avatar it stands in for (./vrmBody.ts: a child by its own tall, a grown-up by the body's tiles)
   const anim = ch.animator;
@@ -424,6 +457,23 @@ export async function wearQuat(ch: Character3DPlus, recipe: QuatRecipe, grow = 1
   /** The clip's ground speed in tiles a second, at this body's size. */
   const tilesPerM = world / tallM;
 
+  // the code pose's arm, where it has one (a wave, a talk, a cup, an act of two: Animator.armsBusy), over the clip's
+  // by that weight: the bone turned as the code body's arm is (see armRest), in its parent's frame as it stands now
+  const codeArm = (p: Float32Array, node: Object3D | null, sh: number, el: number, rest: Quaternion, busy: number): void => {
+    if (!node?.parent || busy < 0.01) return;
+    keepClip(node);
+    _cq.setFromEuler(_eu.set(p[J.hips * 3], p[J.hips * 3 + 1], p[J.hips * 3 + 2], 'XYZ'));
+    _cq.multiply(_cq2.setFromEuler(_eu.set(p[J.spine * 3], p[J.spine * 3 + 1], p[J.spine * 3 + 2], 'XYZ')));
+    _cq.multiply(_cq2.setFromEuler(_eu.set(p[sh * 3], p[sh * 3 + 1], p[sh * 3 + 2], 'XYZ')));
+    if (el >= 0) _cq.multiply(_cq2.setFromEuler(_eu.set(p[el * 3], p[el * 3 + 1], p[el * 3 + 2], 'XYZ')));
+    _cq.multiply(rest);
+    holder.getWorldQuaternion(_q).invert();
+    _q.multiply(node.parent.getWorldQuaternion(_q2));
+    node.quaternion.slerp(_cq.premultiply(_q.invert()), MathUtils.clamp(busy, 0, 1));
+    node.updateMatrix();
+  };
+  const want: Record<Loco, number> = { idle: 1, walk: 0, jog: 0, sprint: 0, sit: 0 };
+  const armBones = [arms.shL, arms.elL, arms.shR, arms.elR];
   const before = { update: ch.update, headTop: ch.headTop, setNight: ch.setNight, setOutfit: ch.setOutfit, dispose: ch.dispose, setHat: ch.setHat, castLine: ch.castLine, umbrella: ch.umbrella };
   const update = ch.update.bind(ch);
   ch.update = (dt: number, speed: number) => {
@@ -436,7 +486,9 @@ export async function wearQuat(ch: Character3DPlus, recipe: QuatRecipe, grow = 1
     const moving = anim.move * (1 - seat);
     const jogFrom = old ? OLD_JOG_FROM : JOG_FROM;
     const gait: Loco = speed >= SPRINT_FROM && !old ? 'sprint' : speed >= jogFrom ? 'jog' : 'walk';
-    const want: Record<Loco, number> = { idle: (1 - moving) * (1 - seat), walk: 0, jog: 0, sprint: 0, sit: seat };
+    want.idle = (1 - moving) * (1 - seat);
+    want.walk = want.jog = want.sprint = 0;
+    want.sit = seat;
     want[gait] = moving;
     const k = dt > 0 ? 1 - Math.exp((-3 * dt) / CLIP_FADE) : 1;
     for (const n of LOCO) {
@@ -482,7 +534,7 @@ export async function wearQuat(ch: Character3DPlus, recipe: QuatRecipe, grow = 1
     const busyR = anim.armsBusy[1];
     const runArm = (w.jog + w.sprint) * (1 - seat);
     if (runArm > 0.05) {
-      for (const b of [arms.shL, arms.elL, arms.shR, arms.elR]) {
+      for (const b of armBones) {
         if (!b) continue;
         overClip(b, () => {
           b.quaternion.identity();
@@ -495,21 +547,16 @@ export async function wearQuat(ch: Character3DPlus, recipe: QuatRecipe, grow = 1
       turn(arms.shR, Z, -p[J.shR * 3 + 2] * runArm);
       turn(arms.elR, X, -p[J.elR * 3] * runArm);
     }
-    // (an arm in an act of two, ./pairPose.ts: the pose's forward is this body's forward, so a hug's arms reach round
-    // the other one, not out behind; the arms of a wave or a talk keep the mapping they were tuned with)
-    const arm = (node: Object3D | null, j: number, busy: number, side: number, pair: number): void => {
-      if (busy < 0.01) return;
-      turn(node, X, (pair > 0.5 ? 1 : -1) * p[j * 3] * busy);
-      turn(node, Z, side * p[j * 3 + 2] * busy);
-    };
-    arm(arms.shL, J.shL, busyL, 1, p[C.holdL]);
-    arm(arms.elL, J.elL, busyL, 1, p[C.holdL]);
+    codeArm(p, arms.shL, J.shL, -1, armRest.shL, busyL);
+    codeArm(p, arms.elL, J.shL, J.elL, armRest.elL, busyL);
     // (an umbrella's arm is the grip's, below: from the clip's arm, not the code pose's turned on top)
     const busyRx = p[C.umbrella] > 0.02 ? 0 : busyR;
-    arm(arms.shR, J.shR, busyRx, 1, p[C.holdR]);
-    arm(arms.elR, J.elR, busyRx, 1, p[C.holdR]);
+    codeArm(p, arms.shR, J.shR, -1, armRest.shR, busyRx);
+    codeArm(p, arms.elR, J.shR, J.elR, armRest.elR, busyRx);
+    // the head: the code pose's turn and nod in the body's frame (x below 0 looks up, as on the code body; the nod's
+    // sign was flipped until 2026-12-05: a pat on a child's head looked up into the air)
     turn(head, Y, p[J.head * 3 + 1]);
-    turn(head, X, -p[J.head * 3] * 0.6);
+    turn(head, X, p[J.head * 3] * 0.6);
 
     // the umbrella: the fist round the handle (./handGrip.ts), the wrist a little below the shoulder and in front of
     // it, the elbow down at the side, the canopy over the head. (Before 2026-12-05 the code pose's umbrella arm was
@@ -521,17 +568,17 @@ export async function wearQuat(ch: Character3DPlus, recipe: QuatRecipe, grow = 1
       // (only the holder's own matrix: the grip brings the arm's bones up to date itself)
       holder.updateWorldMatrix(true, false);
       const topY = holder.worldToLocal(ch.headTop(_v2)).y;
-      const hc = head ? holder.worldToLocal(head.getWorldPosition(new Vector3())) : new Vector3(0, topY, 0);
+      const hc = head ? holder.worldToLocal(head.getWorldPosition(_hc)) : _hc.set(0, topY, 0);
       let palm: Vector3;
       if (grip && arms.shR) {
-        const sh = holder.worldToLocal(arms.shR.getWorldPosition(new Vector3()));
-        const wrist = sh.clone().add(_v.set(-tallM * HOLD.out, -tallM * HOLD.down, tallM * HOLD.ahead));
-        const pole = sh.clone().add(_v.set(-tallM * 0.12, -tallM * 0.5, -tallM * 0.12));
+        const sh = holder.worldToLocal(arms.shR.getWorldPosition(_sh));
+        const wrist = _wr.copy(sh).add(_v.set(-tallM * HOLD.out, -tallM * HOLD.down, tallM * HOLD.ahead));
+        const pole = _pole.copy(sh).add(_v.set(-tallM * 0.12, -tallM * 0.5, -tallM * 0.12));
         const size0 = Math.max(tallM * 0.6, (topY + tallM * 0.07 - wrist.y) / 0.505);
         shaftDir.set((hc.x - wrist.x) * 0.7, 0.6 * size0, (hc.z - wrist.z) * 0.7).normalize();
-        palm = holder.worldToLocal(grip.hold(MathUtils.clamp(uw, 0, 1), holder.localToWorld(wrist), holder.localToWorld(pole), _v.copy(shaftDir).transformDirection(holder.matrixWorld), new Vector3()));
+        palm = holder.worldToLocal(grip.hold(MathUtils.clamp(uw, 0, 1), holder.localToWorld(wrist), holder.localToWorld(pole), _v.copy(shaftDir).transformDirection(holder.matrixWorld), _palm));
       } else {
-        palm = holder.worldToLocal(handR.getWorldPosition(new Vector3()));
+        palm = holder.worldToLocal(handR.getWorldPosition(_palm));
         shaftDir.set((hc.x - palm.x) * 0.7, 0.6 * tallM, (hc.z - palm.z) * 0.7).normalize();
       }
       umbrellaAt.position.copy(palm);
@@ -540,6 +587,12 @@ export async function wearQuat(ch: Character3DPlus, recipe: QuatRecipe, grow = 1
       const pop = MathUtils.clamp(uw, 0, 1);
       umbrellaAt.scale.setScalar(size * Math.max(0.001, 1 + 2.2 * Math.pow(pop - 1, 3) + 1.2 * Math.pow(pop - 1, 2)));
     }
+
+    // the hands of an act of two closed on what they hold (the right one only when no umbrella has it)
+    const pair = anim.pair;
+    const pairW = pair ? MathUtils.clamp(pair.w, 0, 1) : 0;
+    curlL?.set(pairW * (pair?.hands[0] ?? 0));
+    if (!umbrellaOn) curlR?.set(pairW * (pair?.hands[1] ?? 0));
 
     // what is held: in the right hand (the book before the chest), upright in the body's frame
     for (const pid of PROPS) {
