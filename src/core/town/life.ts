@@ -19,7 +19,9 @@
 //   the last TALKED_DAYS days kept.
 // - seen: the local days the learner opened the town or Westbay (the last SEEN_DAYS): a day NOT seen is never counted
 //   as neglect (docs/marriage-plan.md §3.3: nobody is punished for a day off), and a separation and the partner's
-//   filing run on seen days only (relationsOf). Kept long so a divorce counted from them never comes undone.
+//   filing run on seen days only (relationsOf). Kept long so a divorce counted from them never comes undone. The
+//   partner's filing's three days are days it was SHOWN pending (`filing-shown` events, written by withSeen), so two
+//   machines merged late never make a divorce neither had warned of (filingShownDays).
 
 import type { PlayerGender } from './romanceTypes';
 
@@ -73,6 +75,7 @@ export const LIFE_EVENT_KINDS = [
   'reconcile', // an ex: the "talk again" scene; ok: what they meant was heard
   'confronted', // M5: the ones dated at the same time had it out with the learner together; ok: who said what was heard
   'anniversary', // a wedding anniversary (./drama anniversaryNow): o 'kept-<n>' (kept; ok: its question heard) or 'forgot-<n>' (the day after; ok: what they said was heard)
+  'filing-shown', // the partner's filing was pending on a day the learner opened the game (written by withSeen; at = that day's local midnight): its three days count only such days
 ] as const;
 export type LifeEventKind = (typeof LIFE_EVENT_KINDS)[number];
 
@@ -336,7 +339,7 @@ export function mergeTownLife(x: TownLife, y: TownLife): TownLife {
 const DAY_MS = 86400000;
 /**
  * Days a filing waits before the divorce is final (it can be withdrawn meanwhile). The learner's own filing waits
- * clock days; the partner's waits days the learner opened the game (`seenDayAfter`).
+ * clock days; the partner's waits days the learner opened the game and saw it pending (`filingShownDays`).
  */
 export const FILING_DAYS = 3;
 /** Days the learner opened the game, after a separation, before the partner files when nothing mended it. */
@@ -366,9 +369,41 @@ export function seenDayAfter(life: TownLife, at: number, n: number): number | nu
   return null;
 }
 
-/** When a filing becomes final: the learner's own after FILING_DAYS clock days, the partner's after FILING_DAYS seen days. */
-export function filingFinalAt(life: TownLife, filed: { at: number; by: 'you' | 'them' }): number | null {
-  return filed.by === 'them' ? seenDayAfter(life, filed.at, FILING_DAYS) : filed.at + FILING_DAYS * DAY_MS;
+/** Local midnight of a recorded day ('YYYY-MM-DD'), `plus` days on. */
+const dayStartOf = (day: string, plus = 0): number => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d + plus).getTime();
+};
+
+/**
+ * The days the learner SAW the partner's filing pending, oldest first: every day a machine opened the game while it was
+ * pending (`filing-shown`, written by withSeen), and the filing's own day when a scene wrote it (a failed mediation: the
+ * learner was there). Two machines that played different days and synced late would otherwise count each other's days
+ * as days the filing was there, and could merge into a divorce neither had warned of (2026-12-05): a union of seen days
+ * cannot tell "A saw 1, 3, 5 and B saw 2, 4, 6" from "one machine saw 1–6", so what was shown is written down.
+ */
+export function filingShownDays(life: TownLife, who: string, filed: { at: number; by: 'you' | 'them' }): string[] {
+  const from = localDay(filed.at);
+  const days = new Set<string>();
+  if (life.events[eventId('mediation', who, filed.at)] || life.events[eventId('filed', who, filed.at)]) days.add(from);
+  for (const e of Object.values(life.events)) {
+    if (e.kind !== 'filing-shown' || e.who !== who) continue;
+    const d = localDay(e.at);
+    if (d >= from) days.add(d);
+  }
+  return [...days].sort();
+}
+
+/**
+ * When a filing becomes final: the learner's own after FILING_DAYS clock days; the partner's at the start of the first
+ * seen day after the learner had seen it pending on FILING_DAYS days (`filingShownDays`, any machine). On one machine
+ * that is the FILING_DAYS-th seen day after the filing's day, as before; a merge can make it final at a past time only
+ * after days on which it was shown. A pure function of the merged book: the same on every machine.
+ */
+export function filingFinalAt(life: TownLife, who: string, filed: { at: number; by: 'you' | 'them' }): number | null {
+  if (filed.by !== 'them') return filed.at + FILING_DAYS * DAY_MS;
+  const shown = filingShownDays(life, who, filed);
+  return shown.length < FILING_DAYS ? null : seenDayAfter(life, dayStartOf(shown[FILING_DAYS - 1]), 1);
 }
 
 /** Where a union stands. 'over': it ended (broke up before the wedding, or divorced). */
@@ -441,7 +476,7 @@ export function relationsOf(life: TownLife, now: number): Relations {
       if (filedAt !== null && filedAt <= t) u.filed = { at: filedAt, by: 'them' };
     }
     if (u.filed) {
-      const finalAt = filingFinalAt(life, u.filed);
+      const finalAt = filingFinalAt(life, u.who, u.filed);
       if (finalAt !== null && finalAt <= t) {
         const gentle = u.log.some((e) => e.kind === 'parted' && e.at >= u.filed!.at);
         end(u, finalAt, 'divorced', u.filed.by, gentle);
@@ -630,6 +665,11 @@ export function talkedOn(life: TownLife, day: string, id: string): boolean {
 
 /** The learner opened the town or Westbay on `day` (a day not seen is never neglect). */
 export function withSeen(life: TownLife, day: string): TownLife {
-  if (!DAY.test(day) || life.seen.includes(day)) return life;
-  return trim({ ...life, seen: [...life.seen, day].sort() });
+  if (!DAY.test(day)) return life;
+  const next = life.seen.includes(day) ? life : trim({ ...life, seen: [...life.seen, day].sort() });
+  // the partner's filing pending that day is written down as shown (filingShownDays): also on a day already seen, so
+  // a filing a sync brought in counts from the next opening of that day; the event is the same on every machine
+  const u = relationsOf(next, dayStartOf(day, 1) - 1).current;
+  if (!u?.filed || u.filed.by !== 'them' || u.stage === 'over') return next;
+  return withEvent(next, { kind: 'filing-shown', who: u.who, at: dayStartOf(day) });
 }

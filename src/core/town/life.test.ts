@@ -21,8 +21,10 @@ import {
   FILING_DAYS,
   SEPARATION_DAYS,
   SEEN_DAYS,
+  filingShownDays,
   type TownLife,
 } from './life';
+import { marriedNow } from './drama';
 
 const T = new Date(2026, 10, 22, 10).getTime();
 const DAY = 86400000;
@@ -205,6 +207,52 @@ describe('town-life version 2: the book of married life (docs/marriage-plan.md �
     // the learner's own filing still waits clock days
     const own = withEvent(married(), { kind: 'filed', who: 'cafe', at: T + 20 * DAY, o: 'you' });
     expect(partnerOf(own, T + 20 * DAY + FILING_DAYS * DAY)).toBeNull();
+  });
+
+  describe('two machines on different days during a separation, synced late: no divorce neither had warned of', () => {
+    const sep = withEvent(married(), { kind: 'separated', who: 'cafe', at: T + 30 * DAY });
+    const play = (life: TownLife, days: number[]) => days.reduce((l, d) => withSeen(l, dayOf(T + d * DAY)), life);
+    const range = (from: number, to: number, step = 2) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
+
+    it('neither copy had filed: the merged filing waits for days it is shown', () => {
+      const a = play(sep, range(31, 41)); // A: 31, 33 … 41 (six days)
+      const b = play(sep, range(32, 42)); // B: 32, 34 … 42 (six days)
+      for (const one of [a, b]) expect(relationsOf(one, T + 43 * DAY).current?.filed).toBeUndefined();
+      const ab = mergeTownLife(a, b);
+      expect(JSON.stringify(ab)).toBe(JSON.stringify(mergeTownLife(b, a)));
+      // merged, the seventh seen day (37) filed; the three days that followed were on no screen with the filing
+      expect(relationsOf(ab, T + 43 * DAY).current).toMatchObject({ stage: 'separated', filed: { at: dayStart(T + 37 * DAY), by: 'them' } });
+      expect(marriedNow(ab, T + 43 * DAY)?.pending.filing?.day).toBe(1);
+      // opened on 43, 44, 45: shown pending each day (day 1, 2, 3), final only on the next day opened
+      let life = ab;
+      for (const [i, d] of [43, 44, 45].entries()) {
+        life = play(life, [d]);
+        expect(courtStage(life, T + d * DAY + 1000), `day ${d}`).toBe('separated');
+        expect(marriedNow(life, T + d * DAY + 1000)?.pending.filing?.day).toBe(i + 1);
+      }
+      expect(courtStage(play(life, [50]), T + 50 * DAY)).toBe('single');
+      expect(relationsOf(play(life, [50]), T + 50 * DAY).unions[0].ended?.at).toBe(dayStart(T + 50 * DAY));
+    });
+
+    it('each copy had filed and shown it: the merged divorce comes only after days it was shown', () => {
+      const a = play(sep, range(31, 47)); // A filed on 43, shown 43, 45, 47
+      const b = play(sep, range(32, 48)); // B filed on 44, shown 44, 46, 48
+      for (const one of [a, b]) expect(courtStage(one, T + 49 * DAY)).toBe('separated');
+      const ab = mergeTownLife(a, b);
+      const ba = mergeTownLife(b, a);
+      const end = relationsOf(ab, T + 49 * DAY).unions[0].ended;
+      expect(end).toEqual(relationsOf(ba, T + 49 * DAY).unions[0].ended);
+      // seen days alone would have made it final on 40, a day no copy showed the filing; now on 46, after 43, 44, 45
+      expect(end?.at).toBe(dayStart(T + 46 * DAY));
+      const shown = filingShownDays(ab, 'cafe', { at: dayStart(T + 37 * DAY), by: 'them' }).filter((d) => dayStart(new Date(`${d}T12:00`).getTime()) < end!.at);
+      expect(shown).toEqual([43, 44, 45].map((d) => dayOf(T + d * DAY)));
+      for (const d of shown) expect(filingShownDays(a, 'cafe', { at: 0, by: 'them' }).includes(d) || filingShownDays(b, 'cafe', { at: 0, by: 'them' }).includes(d)).toBe(true);
+    });
+
+    it('on one machine nothing changes: final on the third seen day after the filing', () => {
+      const one = play(sep, range(31, 41, 1));
+      expect(relationsOf(one, T + 41 * DAY).unions[0].ended?.at).toBe(dayStart(T + 40 * DAY));
+    });
   });
 
   it('seen days are kept long, so a divorce counted from them never comes undone', () => {

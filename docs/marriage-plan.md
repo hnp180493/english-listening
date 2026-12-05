@@ -203,8 +203,15 @@ người cũ ◀──────── ly dị ◀── ba ngày cân nhắc 
   Họ về chỗ ở cũ của họ (cư dân thị trấn về nhà mình; người Westbay về Westbay). Kéo dài tối đa 7 ngày người chơi có vào
   game (owner 2026-12-05: "ly thân chỉ tính khi vào game"; đi vắng bao lâu cũng không về thấy đã ly dị). Trong đó có
   đúng một cảnh hòa giải có người thứ ba (§8). Hòa giải thành thì về lại "đang cưới" (tin +15); không thành, hoặc hết 7 ngày
-  đó mà không ai làm gì, thì họ nộp đơn (ly dị do người kia); đơn của họ cũng chờ 3 ngày có vào game
-  (`core/town/life.ts seenDayAfter`, `filingFinalAt`).
+  đó mà không ai làm gì, thì họ nộp đơn (ly dị do người kia); đơn của họ chờ 3 ngày người chơi vào game và THẤY đơn đang
+  chờ, rồi xong vào đầu ngày vào game kế tiếp (`core/town/life.ts seenDayAfter`, `filingShownDays`, `filingFinalAt`).
+  Mỗi ngày mở thị trấn / Westbay mà đơn đang chờ, `withSeen` ghi một sự kiện `filing-shown` (lúc 0 giờ ngày đó: hai máy
+  ghi cùng một id) vào sổ; ngày đơn do một cảnh viết ra (hòa giải hỏng) cũng tính. Lý do (2026-12-05): hai máy chơi xen
+  ngày (A 1, 3, 5; B 2, 4, 6) rồi đồng bộ muộn thì tập ngày đã vào game gộp lại nhiều hơn máy nào thấy, và chỉ đếm ngày đã
+  vào thì ly dị có thể thành ở một lúc trong quá khứ mà chưa máy nào báo; tập ngày gộp không phân biệt được "A thấy 1, 3, 5
+  và B thấy 2, 4, 6" với "một máy thấy 1–6", nên phải ghi lại cái đã hiện. Đơn có thể xong ở một lúc đã qua, nhưng chỉ sau
+  3 ngày nó đã hiện trên một máy nào đó. Một máy thì như cũ (xong ở ngày vào game thứ 3 sau ngày nộp). Hàm thuần của sổ
+  đã gộp và `now`; gộp vẫn là hợp (union) của sự kiện. Đơn của người chơi vẫn chờ ngày thật.
 - **Ly dị**: từ "đang cưới" người chơi nộp đơn được bất cứ lúc nào (§6). Ba ngày cân nhắc (ngày thật, vì người chơi tự nộp),
   rút được. Hết ba ngày thì xong.
 - **Người cũ**: nhớ hết (facts), lời chào và chuyện trên đường khác đi theo cách kết thúc (§6).

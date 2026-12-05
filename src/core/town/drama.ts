@@ -8,6 +8,7 @@ import { townDay } from './progress';
 import {
   daysOld,
   FILING_DAYS,
+  filingShownDays,
   kidAge,
   relationsOf,
   SEPARATION_DAYS,
@@ -374,9 +375,10 @@ export function marriedNow(
   const drama = hasPack(u.who);
   // a filing waits its three days whatever else
   if (u.filed) {
-    // the partner's filing runs on days the learner opened the game (life.ts filingFinalAt), the learner's own on the clock
-    const filedDay = townDay(u.filed.at);
-    const passed = u.filed.by === 'them' ? life.seen.filter((d) => d > filedDay && d <= today).length : Math.floor((now - u.filed.at) / DAY_MS);
+    // the partner's filing runs on days the learner opened the game and saw it (life.ts filingFinalAt), the learner's own on the clock
+    // (theirs: the days it was SHOWN pending, life.ts filingShownDays; today counts as the next one until it is written)
+    const shown = u.filed.by === 'them' ? filingShownDays(life, u.who, u.filed) : [];
+    const passed = u.filed.by === 'them' ? (shown.includes(today) ? shown.indexOf(today) : shown.length) : Math.floor((now - u.filed.at) / DAY_MS);
     const day = Math.min(FILING_DAYS, 1 + passed);
     pending.filing = { day, by: u.filed.by, considered: consideredToday(life, u, today) };
     return { union: u, warmth, trust, honeymoon, cool: (warmth ?? 100) < COOL_BELOW, pending };
