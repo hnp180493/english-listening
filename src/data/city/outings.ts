@@ -4,6 +4,13 @@
 // Small real moments, not plots: a spilled glass, a shared pudding, a joke that lands. 'partner' can be any of eleven
 // people of either sex, so nothing in their lines (or the child's) fixes who they are; the host says "you two",
 // "little one", "kiddo".
+//
+// A host who knows the partner says so (content review 2026-12-05): `withPartner` on a HOST's line (cityTypes
+// PartnerVariant, core/town/city.ts outingFor) is what they say to that partner instead: Frank to his son Ben, Tess to
+// Emma who taught her coffee and to Rico her best customer, Gianna to her regulars, Poppy to Ben and Leo, Iris and Wren
+// to Zoe. Never a partner's line (clipped in eleven voices); never anything a question asks about. Canon that bends a
+// line: Mia has not heard Jonah's unfinished song (docs/city.md §3), so with Mia he plays a new one; Marcus cannot be
+// live on Bay FM while he sits at Gianna's table, so Kit reads the hour.
 import type { CityScene } from '../../core/town/cityTypes';
 
 export const CITY_OUTINGS: readonly CityScene[] = [
@@ -17,7 +24,19 @@ export const CITY_OUTINGS: readonly CityScene[] = [
     scene: 'Buổi tối ở quán Ý của Gianna trên phố Chợ. Bạn đi ăn cùng người thương, Gianna ra tận cửa đón.',
     level: 1,
     lines: [
-      { who: 'gianna', text: "You two! The table by the window, it's the best one. Sit.", vi: 'Hai đứa đây rồi! Bàn cạnh cửa sổ, bàn đẹp nhất đấy. Ngồi đi.' },
+      {
+        who: 'gianna',
+        text: "You two! The table by the window, it's the best one. Sit.",
+        vi: 'Hai đứa đây rồi! Bàn cạnh cửa sổ, bàn đẹp nhất đấy. Ngồi đi.',
+        withPartner: [
+          { partner: 'cafe', text: 'Emma! The girl with the birthday, and you bring somebody. The window table. Sit.', vi: 'Emma! Cô bé sinh nhật đây rồi, lại còn dẫn theo người thương. Bàn cạnh cửa sổ. Ngồi đi.' },
+          { partner: 'office', text: 'Sarah! The window table, where you cried into my soup. Tonight, no tears. Sit.', vi: 'Sarah! Bàn cạnh cửa sổ, chỗ cô từng khóc vào bát súp của tôi. Tối nay cấm khóc. Ngồi đi.' },
+          { partner: 'claire', text: 'Claire! Your table by the window, and the bread is on it already. Sit, you two.', vi: 'Claire! Bàn cạnh cửa sổ của cô đây, bánh mì có sẵn trên bàn rồi. Ngồi đi, hai đứa.' },
+          { partner: 'amira', text: 'Amira! You come to eat, not to sell me saffron? The window table. Sit.', vi: 'Amira! Hôm nay tới ăn chứ không phải bán nghệ tây cho tôi à? Bàn cạnh cửa sổ. Ngồi đi.' },
+          { partner: 'jonah', text: 'Jonah! Tonight you eat at a table, not on my step. The window. Sit.', vi: 'Jonah! Tối nay ăn ở bàn hẳn hoi, không phải ngồi bậc thềm nhà tôi. Bàn cạnh cửa sổ. Ngồi đi.' },
+          { partner: 'rico', text: 'Rico! Never once late, this one. You two, the table by the window. Sit.', vi: 'Rico! Cậu này chưa trễ hẹn lần nào. Hai đứa, bàn cạnh cửa sổ. Ngồi đi.' },
+        ],
+      },
       { who: 'partner', text: "Could we see a menu, please? I'm starving.", vi: 'Cho chúng tôi xem thực đơn được không ạ? Đói quá rồi.' },
       { who: 'gianna', text: "A menu? No, no. I decide. You're having the seafood pasta, both of you.", vi: 'Thực đơn á? Không, không. Tôi quyết. Cả hai ăn mì hải sản.' },
       { who: 'partner', text: 'Seafood sounds great. I was kind of hoping for a pizza, though.', vi: 'Hải sản nghe ngon đấy. Nhưng mình đang hơi muốn ăn pizza.' },
@@ -47,12 +66,22 @@ export const CITY_OUTINGS: readonly CityScene[] = [
       { who: 'gianna', text: 'Phones. In the basket, both of them. You get them back after dessert.', vi: 'Điện thoại. Bỏ vào giỏ, cả hai cái. Ăn tráng miệng xong mới được lấy lại.' },
       { who: 'partner', text: "Is that a real rule? Okay, okay. It's going in.", vi: 'Luật thật đấy à? Thôi được, được. Bỏ vào đây.' },
       { who: 'gianna', text: 'People come here to look at each other, not at little screens.', vi: 'Người ta tới đây để nhìn nhau, chứ không phải nhìn mấy cái màn hình bé tí.' },
-      { who: 'marcus', text: "It's nine o'clock on Bay FM. A clear, still night over the bay.", vi: 'Chín giờ trên Bay FM. Một đêm trời quang, lặng gió trên vịnh.' },
+      {
+        who: 'marcus',
+        text: "It's nine o'clock on Bay FM. A clear, still night over the bay.",
+        vi: 'Chín giờ trên Bay FM. Một đêm trời quang, lặng gió trên vịnh.',
+        withPartner: [{ partner: 'marcus', who: 'kit', text: "It's nine o'clock on Bay FM. Kit here, in for Marcus. A clear, still night.", vi: 'Chín giờ trên Bay FM. Kit đây, trực thay Marcus. Một đêm trời quang, lặng gió.' }],
+      },
       { who: 'gianna', text: 'You hear that? A clear night. After this, you two walk by the sea.', vi: 'Nghe thấy chưa? Trời quang. Ăn xong hai đứa ra bờ biển đi dạo.' },
       { who: 'partner', text: 'We came for dinner, and now the whole evening is planned.', vi: 'Mình tới ăn tối, giờ thì cả buổi tối đã được sắp xếp xong.' },
       { who: 'gianna', text: 'Somebody has to plan. Now, the soup. Too salty? Tell me the truth.', vi: 'Phải có người lo chứ. Nào, món súp. Mặn quá không? Nói thật đi.' },
       { who: 'partner', text: "It's perfect. Better than anything I make at home, that's for sure.", vi: 'Hoàn hảo ạ. Chắc chắn ngon hơn bất cứ món gì mình nấu ở nhà.' },
-      { who: 'gianna', text: 'Ha! Everything is better than what people make at home.', vi: 'Ha! Cái gì cũng ngon hơn đồ người ta tự nấu ở nhà.' },
+      {
+        who: 'gianna',
+        text: 'Ha! Everything is better than what people make at home.',
+        vi: 'Ha! Cái gì cũng ngon hơn đồ người ta tự nấu ở nhà.',
+        withPartner: [{ partner: 'cafe', text: "Ha! You cook for a whole cafe, Emma. I'll take that as a compliment.", vi: 'Ha! Cô nấu cho cả một quán cà phê đấy, Emma. Tôi coi đó là lời khen.' }],
+      },
       { who: 'partner', text: "I've been thinking. We should do this every month. Same table.", vi: 'Mình nghĩ rồi. Tháng nào mình cũng nên tới đây. Đúng bàn này.' },
       { who: 'gianna', text: "Every month? I'm writing it in my book. Same table, same soup.", vi: 'Tháng nào cũng tới à? Tôi ghi vào sổ đây. Cùng bàn, cùng món súp.' },
       { who: 'partner', text: "And the same rule with the phones. I didn't miss mine once.", vi: 'Và cùng luật điện thoại. Mình chẳng nhớ tới nó lần nào.' },
@@ -71,14 +100,27 @@ export const CITY_OUTINGS: readonly CityScene[] = [
     scene: 'Buổi tối trước rạp Lumen trên phố Nghệ thuật. Bạn và người thương tới quầy vé của Wren.',
     level: 2,
     lines: [
-      { who: 'wren', text: "Two tickets? Wait, don't tell me. I'm gonna guess what you'll pick.", vi: 'Hai vé à? Khoan, đừng nói. Để tôi đoán hai người chọn phim gì.' },
+      {
+        who: 'wren',
+        text: "Two tickets? Wait, don't tell me. I'm gonna guess what you'll pick.",
+        vi: 'Hai vé à? Khoan, đừng nói. Để tôi đoán hai người chọn phim gì.',
+        withPartner: [{ partner: 'cinema', text: "Two tickets? Zoe! Zoe's here! Okay, calm. I'm gonna guess what you'll pick.", vi: 'Hai vé à? Zoe! Zoe tới kìa! Rồi, bình tĩnh. Để tôi đoán hai người chọn phim gì.' }],
+      },
       { who: 'partner', text: 'Go on, then. What do you think we came to see?', vi: 'Đoán đi. Theo bạn thì tụi mình tới xem phim gì?' },
       { who: 'wren', text: 'You two? Screen one. The old love story, in black and white.', vi: 'Hai người á? Phòng một. Phim tình cảm cũ, đen trắng.' },
       { who: 'partner', text: 'Close. We were thinking about the space one, actually.', vi: 'Gần đúng. Thật ra tụi mình đang tính xem phim vũ trụ.' },
       { who: 'wren', text: "The space one? No. Trust me, you'll both love the old one.", vi: 'Phim vũ trụ á? Không. Tin tôi đi, cả hai sẽ mê phim cũ kia.' },
       { who: 'partner', text: 'Do you always tell people what to watch?', vi: 'Lúc nào bạn cũng bảo khách nên xem gì à?' },
       { who: 'wren', text: "Only when I'm right. Which is nearly always.", vi: 'Chỉ khi tôi đúng thôi. Mà gần như lúc nào tôi cũng đúng.' },
-      { who: 'iris', text: "She's wrong half the time. Screen one, row five. No talking inside.", vi: 'Sai một nửa thì có. Phòng một, hàng năm. Vào trong cấm nói chuyện.' },
+      {
+        who: 'iris',
+        text: "She's wrong half the time. Screen one, row five. No talking inside.",
+        vi: 'Sai một nửa thì có. Phòng một, hàng năm. Vào trong cấm nói chuyện.',
+        withPartner: [
+          { partner: 'cinema', text: "Zoe. She's wrong half the time. Screen one, row five. No talking, even for you.", vi: 'Zoe. Cô ấy sai một nửa thì có. Phòng một, hàng năm. Cấm nói chuyện, cô cũng vậy.' },
+          { partner: 'clinic', text: "She's wrong half the time. Screen one, row five. And no sleeping, doctor.", vi: 'Sai một nửa thì có. Phòng một, hàng năm. Và cấm ngủ gật đấy, bác sĩ.' },
+        ],
+      },
       { who: 'partner', text: 'Row five sounds good. Can we share a big popcorn?', vi: 'Hàng năm được đấy. Tụi mình ăn chung một hộp bỏng ngô lớn nhé?' },
       { who: 'wren', text: "One large, two straws for the drink. That's on me. Don't tell Iris.", vi: 'Một hộp lớn, nước thì hai ống hút. Tôi mời. Đừng nói với Iris.' },
       { who: 'iris', text: "I'm standing right here, Wren.", vi: 'Tôi đang đứng ngay đây này, Wren.' },
@@ -106,7 +148,12 @@ export const CITY_OUTINGS: readonly CityScene[] = [
       { who: 'wren', text: 'The train station! Everybody goes at the train station. Here, tissues.', vi: 'Đoạn ga tàu! Ai xem tới đó cũng khóc. Đây, khăn giấy.' },
       { who: 'iris', text: 'Wren, are you telling people the ending in my hall again?', vi: 'Wren, cô lại kể đoạn kết cho khách ở sảnh của tôi đấy à?' },
       { who: 'wren', text: "No, Iris! They've already seen it. We're doing feelings.", vi: 'Không mà, Iris! Họ xem rồi. Bọn tôi đang nói về cảm xúc.' },
-      { who: 'iris', text: 'Do feelings outside. And you two, come back for the Friday late show.', vi: 'Cảm xúc thì ra ngoài. Còn hai người, tối thứ Sáu quay lại xem suất muộn nhé.' },
+      {
+        who: 'iris',
+        text: 'Do feelings outside. And you two, come back for the Friday late show.',
+        vi: 'Cảm xúc thì ra ngoài. Còn hai người, tối thứ Sáu quay lại xem suất muộn nhé.',
+        withPartner: [{ partner: 'cinema', text: 'Feelings outside. You two, come back for the Friday late show. Not yours, Zoe.', vi: 'Cảm xúc thì ra ngoài. Hai người, tối thứ Sáu quay lại xem suất muộn nhé. Không phải phim của cô đâu, Zoe.' }],
+      },
       { who: 'partner', text: "Is it a good one? What's it about?", vi: 'Phim đó hay không? Kể về chuyện gì vậy?' },
       { who: 'iris', text: "I don't tell people what films are about. It's good. That's enough.", vi: 'Tôi không kể nội dung phim cho ai. Phim hay. Thế là đủ.' },
       { who: 'partner', text: "Then we'll come. Same seats. And we're bringing our own tissues.", vi: 'Vậy tụi mình sẽ tới. Ngồi chỗ cũ. Và tự mang khăn giấy theo.' },
@@ -125,13 +172,29 @@ export const CITY_OUTINGS: readonly CityScene[] = [
     scene: 'Chạng vạng trên con đường dạo bờ biển. Bạn và người thương ngồi xuống cạnh chỗ Jonah đang đàn.',
     level: 2,
     lines: [
-      { who: 'jonah', text: "Evening, you two. Any requests? The sun's going, so make it quick.", vi: 'Chào buổi tối hai người. Muốn nghe bài gì không? Mặt trời sắp lặn, chọn nhanh nhé.' },
+      {
+        who: 'jonah',
+        text: "Evening, you two. Any requests? The sun's going, so make it quick.",
+        vi: 'Chào buổi tối hai người. Muốn nghe bài gì không? Mặt trời sắp lặn, chọn nhanh nhé.',
+        withPartner: [{ partner: 'friend', text: "Mia! Evening, you two. Any requests? The sun's going, so make it quick.", vi: 'Mia! Chào buổi tối hai người. Muốn nghe bài gì không? Mặt trời sắp lặn, chọn nhanh nhé.' }],
+      },
       { who: 'partner', text: "Something slow, please. It's that kind of evening.", vi: 'Bài gì chậm chậm nhé. Tối nay là kiểu tối như thế.' },
-      { who: 'jonah', text: "Slow I can do. This one hasn't got a name yet. Don't judge.", vi: 'Chậm thì được. Bài này còn chưa có tên. Đừng chê nhé.' },
+      // (with Mia: not the unfinished song about their band, which she has not heard; a new one)
+      {
+        who: 'jonah',
+        text: "Slow I can do. This one hasn't got a name yet. Don't judge.",
+        vi: 'Chậm thì được. Bài này còn chưa có tên. Đừng chê nhé.',
+        withPartner: [{ partner: 'friend', text: "Slow I can do. A new one, from last week. No name yet. Don't judge.", vi: 'Chậm thì được. Bài mới, tuần trước mới viết. Chưa có tên. Đừng chê nhé.' }],
+      },
       { who: 'partner', text: "That's beautiful. Wait, why did you stop?", vi: 'Hay quá. Khoan, sao lại dừng?' },
       { who: 'jonah', text: "That's where it ends. For now, anyway. Two verses and a chorus.", vi: 'Nó hết ở đó. Tạm thời là vậy. Hai đoạn và một điệp khúc.' },
       { who: 'partner', text: "You can't stop there! What happens next?", vi: 'Không dừng ở đó được! Rồi chuyện gì xảy ra tiếp?' },
-      { who: 'jonah', text: "If I knew that, I'd have finished it years ago.", vi: 'Biết thế thì tôi đã viết xong từ mấy năm trước rồi.' },
+      {
+        who: 'jonah',
+        text: "If I knew that, I'd have finished it years ago.",
+        vi: 'Biết thế thì tôi đã viết xong từ mấy năm trước rồi.',
+        withPartner: [{ partner: 'friend', text: "If I knew that, I'd have finished it by now.", vi: 'Biết thế thì giờ tôi đã viết xong rồi.' }],
+      },
       { who: 'partner', text: 'Maybe it ends like this. Two people by the water, not saying anything.', vi: 'Biết đâu nó kết thế này. Hai người ngồi bên mặt nước, chẳng nói gì.' },
       { who: 'jonah', text: "Huh. That's not bad. Not bad at all. Can I borrow that?", vi: 'Ồ. Không tệ đâu. Không tệ chút nào. Cho tôi mượn ý đó nhé?' },
       { who: 'partner', text: 'Only if we get to hear it first.', vi: 'Được, miễn là tụi mình được nghe đầu tiên.' },
@@ -153,7 +216,15 @@ export const CITY_OUTINGS: readonly CityScene[] = [
     scene: 'Buổi sáng ở tiệm bánh Twin Ovens trên phố Chợ. Cả nhà bạn đứng trước tủ bánh, Poppy đang đứng quầy.',
     level: 1,
     lines: [
-      { who: 'poppy', text: "Morning, all three of you! And who's this young person on tiptoes?", vi: 'Chào cả ba người! Còn bạn nhỏ đang kiễng chân đây là ai thế?' },
+      {
+        who: 'poppy',
+        text: "Morning, all three of you! And who's this young person on tiptoes?",
+        vi: 'Chào cả ba người! Còn bạn nhỏ đang kiễng chân đây là ai thế?',
+        withPartner: [
+          { partner: 'shop', text: "Morning, Ben! All three of you! And who's this young person on tiptoes?", vi: 'Chào Ben! Cả ba người luôn! Còn bạn nhỏ đang kiễng chân đây là ai thế?' },
+          { partner: 'square', text: "Morning, all three of you! Leo, isn't it? Nora's brother. And who's on tiptoes?", vi: 'Chào cả ba người! Leo phải không? Em trai Nora. Còn ai đang kiễng chân đây?' },
+        ],
+      },
       { who: 'kid', text: "I can't see the cakes! Lift me up!", vi: 'Con không thấy bánh! Bế con lên đi!' },
       { who: 'partner', text: 'Up you come. Okay, you can choose one thing. Just one.', vi: 'Lên nào. Rồi, con được chọn một món. Một món thôi nhé.' },
       { who: 'kid', text: 'That one. The one with the face.', vi: 'Cái kia. Cái có mặt ấy.' },
@@ -182,17 +253,36 @@ export const CITY_OUTINGS: readonly CityScene[] = [
     scene: 'Buổi sáng lạnh trên quảng trường trước ga. Cả nhà bạn vừa xuống xe số 9 và ghé xe cà phê của Tess.',
     level: 1,
     lines: [
-      { who: 'tess', text: 'Morning, everybody! Two coffees, and let me guess, a hot chocolate for this one?', vi: 'Chào cả nhà! Hai cà phê, và để tôi đoán, một sô-cô-la nóng cho bạn nhỏ này?' },
+      {
+        who: 'tess',
+        text: 'Morning, everybody! Two coffees, and let me guess, a hot chocolate for this one?',
+        vi: 'Chào cả nhà! Hai cà phê, và để tôi đoán, một sô-cô-la nóng cho bạn nhỏ này?',
+        withPartner: [
+          { partner: 'cafe', text: "Emma! You're gonna watch me make yours. And a hot chocolate for this one?", vi: 'Emma! Chị sẽ đứng xem tôi pha ly của chị cho xem. Còn bạn nhỏ này một sô-cô-la nóng nhé?' },
+          { partner: 'rico', text: 'Rico! You brought the whole family. Two coffees, and a hot chocolate for this one?', vi: 'Rico! Anh dẫn cả nhà tới à. Hai cà phê, và một sô-cô-la nóng cho bạn nhỏ này?' },
+          { partner: 'park', text: 'Lily! A green tea, a coffee, and let me guess, a hot chocolate for this one?', vi: 'Lily! Một trà xanh, một cà phê, và để tôi đoán, một sô-cô-la nóng cho bạn nhỏ này?' },
+        ],
+      },
       { who: 'kid', text: 'With marshmallows. Lots and lots.', vi: 'Có kẹo dẻo. Thật nhiều thật nhiều.' },
       { who: 'partner', text: 'Two marshmallows. We talked about this on the bus.', vi: 'Hai viên kẹo dẻo thôi. Mình nói chuyện này trên xe rồi mà.' },
       { who: 'kid', text: 'Two big ones, then.', vi: 'Vậy thì hai viên to.' },
       { who: 'tess', text: "Two big ones it is. Smart move, kiddo. You'll go far.", vi: 'Hai viên to thì hai viên to. Khôn đấy nhóc. Sau này làm nên chuyện.' },
       { who: 'partner', text: "Please don't encourage that. Careful, it's hot. Blow on it first.", vi: 'Đừng cổ vũ thế chứ. Cẩn thận, nóng đấy. Thổi trước đã.' },
       { who: 'kid', text: "I blew on it. Now there's a hole in the foam.", vi: 'Con thổi rồi. Giờ bọt bị thủng một lỗ.' },
-      { who: 'tess', text: "That means it's ready. The marshmallows always tell you.", vi: 'Thế là uống được rồi. Kẹo dẻo luôn báo cho mình biết.' },
+      {
+        who: 'tess',
+        text: "That means it's ready. The marshmallows always tell you.",
+        vi: 'Thế là uống được rồi. Kẹo dẻo luôn báo cho mình biết.',
+        withPartner: [{ partner: 'cafe', text: "That means it's ready. Emma taught me that. Things tell you when they're ready.", vi: 'Thế là uống được rồi. Emma dạy tôi đấy. Cái gì sẵn sàng thì tự nó báo cho mình biết.' }],
+      },
       { who: 'partner', text: 'Look at that face. Chocolate up to the ears already.', vi: 'Nhìn cái mặt kìa. Sô-cô-la dính tới tận tai rồi.' },
       { who: 'kid', text: 'Can we come here every day?', vi: 'Ngày nào mình cũng tới đây được không?' },
-      { who: 'tess', text: "Every day? I'd love that. I'd make you a little stool.", vi: 'Ngày nào cũng tới á? Thích quá. Tôi sẽ đóng cho con một cái ghế đẩu nhỏ.' },
+      {
+        who: 'tess',
+        text: "Every day? I'd love that. I'd make you a little stool.",
+        vi: 'Ngày nào cũng tới á? Thích quá. Tôi sẽ đóng cho con một cái ghế đẩu nhỏ.',
+        withPartner: [{ partner: 'rico', text: "Every day? I'd love that. Rico's here every day anyway. I'd make you a stool.", vi: 'Ngày nào cũng tới á? Thích quá. Đằng nào ngày nào Rico cũng ghé. Tôi sẽ đóng cho con một cái ghế đẩu.' }],
+      },
       { who: 'partner', text: 'Maybe every Saturday. If somebody holds the cup with two hands.', vi: 'Có lẽ thứ Bảy nào cũng tới. Nếu có người chịu cầm cốc bằng hai tay.' },
     ],
     questions: [
@@ -209,16 +299,33 @@ export const CITY_OUTINGS: readonly CityScene[] = [
     scene: 'Buổi trưa trên phố Chợ. Cả nhà bạn dừng lại trước sạp truyện tranh cũ của Frank.',
     level: 1,
     lines: [
-      { who: 'frank', text: 'Hello there! A whole family. And what does this young reader like?', vi: 'Chào cả nhà! Thế bạn đọc nhỏ tuổi này thích truyện gì nào?' },
+      // (Frank is Ben's dad, docs/city.md §2: with Ben he greets his son, and says nothing about whose the child is)
+      {
+        who: 'frank',
+        text: 'Hello there! A whole family. And what does this young reader like?',
+        vi: 'Chào cả nhà! Thế bạn đọc nhỏ tuổi này thích truyện gì nào?',
+        withPartner: [{ partner: 'shop', text: 'Ben! You brought them all up on the bus. And what does this young reader like?', vi: 'Ben! Con dẫn cả nhà lên tận đây à. Thế bạn đọc nhỏ tuổi này thích truyện gì nào?' }],
+      },
       { who: 'kid', text: 'Dinosaurs. And rockets. And dinosaurs in rockets.', vi: 'Khủng long. Với tên lửa. Với khủng long đi tên lửa.' },
       { who: 'frank', text: "Dinosaurs in rockets. Hmm. Give me a minute. I think I've got one.", vi: 'Khủng long đi tên lửa. Hừm. Cho ông một phút. Hình như ông có một cuốn.' },
       { who: 'partner', text: 'Gently with those boxes, please. They look very old.', vi: 'Nhẹ tay với mấy cái hộp đó nhé. Trông cũ lắm rồi.' },
-      { who: 'frank', text: "Let the young reader dig. That's what the boxes are for.", vi: 'Cứ để bạn nhỏ lục. Hộp bày ra là để lục mà.' },
+      {
+        who: 'frank',
+        text: "Let the young reader dig. That's what the boxes are for.",
+        vi: 'Cứ để bạn nhỏ lục. Hộp bày ra là để lục mà.',
+        withPartner: [{ partner: 'shop', text: "Old? Like your dad, Ben. Let the young reader dig. That's what boxes are for.", vi: 'Cũ á? Như bố con ấy, Ben. Cứ để bạn nhỏ lục. Hộp bày ra là để lục mà.' }],
+      },
       { who: 'kid', text: "This one's got a cat in a spaceship!", vi: 'Cuốn này có con mèo đi tàu vũ trụ!' },
       { who: 'frank', text: 'Close, but wait. Here. Space Rex, issue three. A dinosaur captain.', vi: 'Gần đúng rồi, nhưng khoan. Đây. Khủng long vũ trụ, tập ba. Thuyền trưởng là khủng long.' },
       { who: 'kid', text: 'Whoa. Can we have it? Please, please, please?', vi: 'Ôi. Mua cuốn này được không? Đi mà, đi mà, đi mà?' },
       { who: 'partner', text: "How much is it? It looks like a collector's one.", vi: 'Cuốn này bao nhiêu ạ? Trông như hàng sưu tầm.' },
-      { who: 'frank', text: 'For this young reader? One dollar. Same as the red box.', vi: 'Với bạn đọc nhỏ này à? Một đô. Như sách trong hộp đỏ.' },
+      {
+        who: 'frank',
+        text: 'For this young reader? One dollar. Same as the red box.',
+        vi: 'Với bạn đọc nhỏ này à? Một đô. Như sách trong hộp đỏ.',
+        // (Ben's first comic is in the blue box, the one thing not for sale: docs/city.md §10)
+        withPartner: [{ partner: 'shop', text: "Asking your own dad the price? One dollar. Not the blue box, Ben. That one's yours.", vi: 'Hỏi giá cả bố mình à? Một đô. Đừng đụng hộp xanh nhé Ben, hộp đó là của con.' }],
+      },
       { who: 'partner', text: "That's very kind of you. What do we say?", vi: 'Ông tốt quá. Mình nói gì nào?' },
       { who: 'kid', text: "Thank you! I'm gonna read it to my teddy.", vi: 'Cảm ơn ông! Con sẽ đọc cho gấu bông nghe.' },
       { who: 'frank', text: "Good. Come back when you've finished. I'll find you issue four.", vi: 'Tốt. Đọc xong thì quay lại nhé. Ông sẽ tìm tập bốn cho.' },

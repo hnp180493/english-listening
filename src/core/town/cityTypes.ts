@@ -44,6 +44,27 @@ export type CitySceneKind = 'episode' | 'chat' | 'visit' | 'date' | 'family' | '
  */
 export const OUTING_ROLES = ['partner', 'kid'] as const;
 
+/**
+ * An outing's line said differently when the partner is somebody the host knows (a son, a regular, a teacher; content
+ * review 2026-12-05: Frank greeted his own son Ben as a stranger). Only a host's (or another city person's) line has
+ * variants, never the partner's or the child's (theirs are clipped in eleven voices), and the variant keeps whatever a
+ * question asks about. Applied by ./city.ts outingFor.
+ */
+export interface PartnerVariant {
+  /** The partner it is for: a town place id ('shop' = Ben) or a Westbay partner's id ('rico'). */
+  partner: string;
+  /** Somebody else says it instead (Marcus cannot be on the air while he sits at the table). Left out: the line's own. */
+  who?: string;
+  text: string;
+  vi: string;
+  say?: string;
+}
+
+/** A line of a city scene; an outing's may vary by who the partner is. */
+export interface CityLine extends SceneLine {
+  withPartner?: readonly PartnerVariant[];
+}
+
 export interface CityScene {
   id: string;
   kind: CitySceneKind;
@@ -61,7 +82,7 @@ export interface CityScene {
    * `who`: a city person's id, a town resident's place id, or a key of SCENE_VOICES (somebody only heard). The
    * learner never speaks: people talk to them and to each other.
    */
-  lines: readonly SceneLine[];
+  lines: readonly CityLine[];
   /** The first is the gist; an episode has three (gist, a detail that was said, why / what somebody feels or will do). */
   questions: readonly SceneQuestion[];
   /** Scenes that must have been heard before this one opens (ids). */

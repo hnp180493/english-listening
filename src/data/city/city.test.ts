@@ -16,6 +16,9 @@ import { TOWN_PLACES } from '../town';
 import { TOWN_STORIES } from '../townStories';
 import { CITY_CHAPTERS, CITY_CHATS, CITY_EPISODES, CITY_EVENT_SCENES, CITY_EVENTS, CITY_OUTINGS, CITY_OVERHEARD, CITY_SCENES, CITY_SEASONS, CITY_VISITS_SCENES } from './index';
 import { OUTING_ROLES } from '../../core/town/cityTypes';
+import { outingFor } from '../../core/town/city';
+import { SUITORS } from '../romance';
+import { CITY_SUITORS } from './romance';
 
 const TOWN_IDS = new Set<string>(TOWN_PLACES.map((p) => p.id));
 const MAINS = CITY_PEOPLE.filter((p) => p.tier === 'main');
@@ -86,7 +89,11 @@ interface AnyScene {
 }
 const asAny = (s: ListenScene): AnyScene => ({ id: s.id, title: s.title, scene: s.scene, level: s.level, lines: s.lines, questions: s.detail ? [s.gist, s.detail] : [s.gist] });
 const all: AnyScene[] = [...CITY_SCENES, ...CITY_OUTINGS, ...CITY_CHAPTERS, ...CITY_OVERHEARD.map(asAny), ...CITY_EVENT_SCENES.map(asAny), ...RIDE_SCENES.map(asAny)];
-const lines = all.flatMap((s) => s.lines.map((l, i) => ({ id: `${s.id}#${i + 1}`, line: l })));
+/** An outing's lines said to a partner the host knows (cityTypes PartnerVariant): checked like every other line. */
+const partnerLines = CITY_OUTINGS.flatMap((s) =>
+  s.lines.flatMap((l, i) => (l.withPartner ?? []).map((v) => ({ id: `${s.id}#${i + 1}@${v.partner}`, line: { who: v.who ?? l.who, text: v.text, vi: v.vi, ...(v.say ? { say: v.say } : {}) } as SceneLine }))),
+);
+const lines = [...all.flatMap((s) => s.lines.map((l, i) => ({ id: `${s.id}#${i + 1}`, line: l }))), ...partnerLines];
 
 describe('Westbay: shape', () => {
   it('every person of the city has a place on the map and the other way round', () => {
@@ -181,6 +188,68 @@ describe('Westbay: shape', () => {
     }
     const ids = CITY_OUTINGS.map((s) => `${s.at}:${s.n}`);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("outings: a host's line varies only for somebody who can be the partner, never the partner's or the child's line", () => {
+    const partners = new Set([...SUITORS, ...CITY_SUITORS].map((s) => s.placeId));
+    for (const s of CITY_OUTINGS) {
+      s.lines.forEach((l, i) => {
+        const vs = l.withPartner ?? [];
+        if (vs.length === 0) return;
+        const id = `${s.id}#${i + 1}`;
+        expect((OUTING_ROLES as readonly string[]).includes(l.who), `${id}: only a host's line varies`).toBe(false);
+        expect(new Set(vs.map((v) => v.partner)).size, `${id}: one variant a partner`).toBe(vs.length);
+        for (const v of vs) {
+          expect(partners.has(v.partner), `${id}: ${v.partner} can be a partner`).toBe(true);
+          expect(v.partner, `${id}: the host is never the partner along`).not.toBe(s.at);
+          if (v.who) expect(!!cityPerson(v.who) && v.who !== v.partner, `${id}: ${v.who}`).toBe(true);
+          expect(v.text, id).not.toBe(l.text);
+          expect(VIET_MARK.test(v.vi), `${id}: ${v.vi}`).toBe(true);
+          expect(englishWords(v.vi), `${id}: ${v.vi}`).toEqual([]);
+        }
+      });
+      // as said to any partner: the meanings stay apart, the partner never speaks in their own place (Marcus on the air)
+      // (a host is never out with their own partner at their own place: CityPage `nearId !== partner`)
+      for (const p of [...partners].filter((x) => x !== s.at)) {
+        const said = outingFor(s, p);
+        expect(said.lines.length, `${s.id}@${p}`).toBe(s.lines.length);
+        expect(new Set(said.lines.map((l) => l.vi)).size, `${s.id}@${p}`).toBe(said.lines.length);
+        expect(said.lines.some((l) => l.who === p), `${s.id}@${p}: ${p} speaks only as 'partner'`).toBe(false);
+      }
+    }
+  });
+
+  it('outings: a host who knows the partner does not treat them as a stranger (docs/city.md)', () => {
+    // [outing, partner, a name the host says to them]: Frank is Ben's dad; Tess learnt coffee from Emma, Rico is her best
+    // customer, Lily her only tea customer; Gianna's regulars; Poppy knows Ben and Leo; Wren and Iris know Zoe's film;
+    // Jonah and Mia had a band
+    const KNOWN_TIES: [string, string, string][] = [
+      ['cx-frank-1', 'shop', 'Ben'],
+      ['cx-tess-1', 'cafe', 'Emma'],
+      ['cx-tess-1', 'rico', 'Rico'],
+      ['cx-tess-1', 'park', 'Lily'],
+      ['cx-gianna-1', 'cafe', 'Emma'],
+      ['cx-gianna-1', 'office', 'Sarah'],
+      ['cx-gianna-1', 'claire', 'Claire'],
+      ['cx-gianna-1', 'amira', 'Amira'],
+      ['cx-gianna-1', 'jonah', 'Jonah'],
+      ['cx-gianna-1', 'rico', 'Rico'],
+      ['cx-poppy-1', 'shop', 'Ben'],
+      ['cx-poppy-1', 'square', 'Leo'],
+      ['cx-wren-1', 'cinema', 'Zoe'],
+      ['cx-wren-2', 'cinema', 'Zoe'],
+      ['cx-jonah-1', 'friend', 'Mia'],
+    ];
+    for (const [id, p, name] of KNOWN_TIES) {
+      const s = CITY_OUTINGS.find((x) => x.id === id)!;
+      expect(outingFor(s, p).lines.some((l) => l.who !== 'partner' && new RegExp(`\\b${name}\\b`).test(l.text)), `${id} with ${p}: ${name}`).toBe(true);
+    }
+    // Frank never greets his own son as "a whole family" of strangers
+    expect(outingFor(CITY_OUTINGS.find((x) => x.id === 'cx-frank-1')!, 'shop').lines.some((l) => /whole family/i.test(l.text))).toBe(false);
+    // Mia has not heard Jonah's unfinished song (docs/city.md §3, §11): with her he plays a new one
+    const mia = outingFor(CITY_OUTINGS.find((x) => x.id === 'cx-jonah-1')!, 'friend');
+    expect(mia.lines.some((l) => /years ago|hasn't got a name/i.test(l.text))).toBe(false);
+    expect(mia.lines.some((l) => /new one/i.test(l.text))).toBe(true);
   });
 
   it('the long stories: six chapters each, in the city at somebody of the city, in the town at a resident; they open from scenes that exist', () => {

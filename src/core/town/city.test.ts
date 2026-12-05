@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CITY_AGAIN_XU, CITY_RELISTEN_DAYS, CITY_VISITS, CITY_XU, cityDay, cityEventsOn, emptyTownCity, hearScene, mergeTownCity, nextToMeet, outingToday, parseTownCity, relistenAt, sceneNow, sceneOpen, sceneOwner, scenesWith, seasonNow, chaptersToday, visitorsNow, type TownCity } from './city';
+import { CITY_AGAIN_XU, CITY_RELISTEN_DAYS, CITY_VISITS, CITY_XU, cityDay, cityEventsOn, emptyTownCity, hearScene, mergeTownCity, nextToMeet, outingFor, outingToday, parseTownCity, relistenAt, sceneNow, sceneOpen, sceneOwner, scenesWith, seasonNow, chaptersToday, visitorsNow, type TownCity } from './city';
 import type { CityEvent, CityScene, CitySeason } from './cityTypes';
 
 const DAY = 86_400_000;
@@ -150,6 +150,30 @@ describe('city: outings, coming up together, the long stories, the week', () => 
     expect(outingToday(OUTINGS, 'poppy', true, 3)?.id).toBe('cx-poppy-1');
     expect(outingToday(OUTINGS, 'poppy', false, 3)).toBeNull();
     expect(outingToday(OUTINGS, 'rico', true, 3)).toBeNull();
+  });
+
+  it("a host's line is said to a partner they know as its variant; the scene stays the same scene", () => {
+    const base = outing('cx-frank-1', 'frank', 1, 'family');
+    const s: CityScene = {
+      ...base,
+      lines: [
+        { who: 'frank', text: 'Hello there!', vi: 'Chào!', withPartner: [{ partner: 'shop', text: 'Ben! Hello, son.', vi: 'Ben! Chào con.' }, { partner: 'rico', who: 'kit', text: 'Kit here.', vi: 'Kit đây.' }] },
+        { who: 'partner', text: 'Hi.', vi: 'Chào.' },
+      ],
+    };
+    // nobody known, or no partner: as written (the very same object)
+    expect(outingFor(s, 'cafe')).toBe(s);
+    expect(outingFor(s, null)).toBe(s);
+    const ben = outingFor(s, 'shop');
+    expect(ben.id).toBe(s.id);
+    expect(ben.questions).toBe(s.questions);
+    expect(ben.lines.map((l) => [l.who, l.text, l.vi])).toEqual([
+      ['frank', 'Ben! Hello, son.', 'Ben! Chào con.'],
+      ['partner', 'Hi.', 'Chào.'],
+    ]);
+    expect(ben.lines.some((l) => 'withPartner' in l)).toBe(false);
+    // somebody else may say it instead
+    expect(outingFor(s, 'rico').lines[0].who).toBe('kit');
   });
 
   it("a resident's second visit is theirs only when they came up with the learner", () => {

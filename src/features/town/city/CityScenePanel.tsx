@@ -3,8 +3,8 @@
 // only, its questions, then the words); this panel says how each line sounds (core/town/cityAudio.ts: the city's
 // people in the browser's voice, a town resident in their own) and writes down what was heard.
 
-import { useCallback, useState } from 'react';
-import { CITY_AGAIN_XU, CITY_OUTING_BOND, CITY_TIE_BOND, CITY_XU, sceneNow, sceneOpen } from '../../../core/town/city';
+import { useCallback, useMemo, useState } from 'react';
+import { CITY_AGAIN_XU, CITY_OUTING_BOND, CITY_TIE_BOND, CITY_XU, outingFor, sceneNow, sceneOpen } from '../../../core/town/city';
 import { cityLinePlayback, type OutingCast } from '../../../core/town/cityAudio';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { finishCityScene, finishOuting, loadTownCity } from '../../../core/town/cityStore';
@@ -44,9 +44,11 @@ function openOwners(): Set<string> {
   return out;
 }
 
-export default function CityScenePanel({ scene, again, sound, onReward, onSpeaking, onClose, outing, kicker }: CityScenePanelProps) {
+export default function CityScenePanel({ scene: written, again, sound, onReward, onSpeaking, onClose, outing, kicker }: CityScenePanelProps) {
   const [before] = useState(openOwners);
   const partnerId = outing?.partner.id;
+  // an outing: the host's lines as said to this partner (a father to his son, Tess to her teacher: city.ts outingFor)
+  const scene = useMemo(() => outingFor(written, partnerId), [written, partnerId]);
   const partnerSex = outing?.partner.gender;
   const kidSex = outing?.kid ? (outing.kid.gender === 'male' ? 'boy' : 'girl') : undefined;
   // the learner's own lines (sceneTypes YOU): their character's name and sex

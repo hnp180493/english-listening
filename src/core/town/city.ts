@@ -191,6 +191,20 @@ export function outingToday(outings: readonly CityScene[], host: string, family:
 }
 
 /**
+ * An outing as it is said with this partner: each line with a variant for them (cityTypes PartnerVariant) said that
+ * way, the others as written. The same scene (id, questions) whoever the partner is; no partner: as written.
+ */
+export function outingFor(scene: CityScene, partner: string | null | undefined): CityScene {
+  if (!partner || !scene.lines.some((l) => l.withPartner?.some((v) => v.partner === partner))) return scene;
+  const lines = scene.lines.map(({ withPartner, ...line }) => {
+    const v = withPartner?.find((x) => x.partner === partner);
+    if (!v) return line;
+    return { who: v.who ?? line.who, text: v.text, vi: v.vi, ...(v.say ? { say: v.say } : {}) };
+  });
+  return { ...scene, lines };
+}
+
+/**
  * The scenes somebody has when these town residents came up WITH the learner (their partner, a friend asked along):
  * a resident's second visit is theirs only then.
  */
