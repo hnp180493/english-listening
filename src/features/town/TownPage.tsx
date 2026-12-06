@@ -96,7 +96,11 @@ import CarRadio from './scenes/CarRadio';
 import { CAR_RADIO } from './scenes/things';
 import { followed, townQuests } from './quests';
 import './town.css';
+import { useAiStatus } from '../../core/ai';
+import { chatPeople } from '../chat/access';
 import { tl, tr } from '../../i18n';
+
+const CHAT_HIDDEN: readonly ActivityId[] = ['chat'];
 
 /** The card of an order in hand (docs/town.md §18): its own chunk, loaded when an order is first taken. */
 const DeliveryChip = lazy(() => import('./DeliveryChip'));
@@ -366,6 +370,9 @@ export default function TownPage() {
   useEffect(() => markSeenToday(), []);
   // the clock of the page's day-bound things, re-read every minute (the Saturday's guest, the children's ages)
   const [minute, setMinute] = useState(() => Date.now());
+  // "Nhắn tin" (docs/chat.md) only once it can be used: an AI key, and somebody close enough (features/chat/access)
+  const aiOn = useAiStatus().configured;
+  const chatHidden = !aiOn || chatPeople(progressNow, life, minute).length === 0;
   useEffect(() => {
     const id = window.setInterval(() => setMinute(Date.now()), 60_000);
     return () => window.clearInterval(id);
@@ -1381,6 +1388,7 @@ export default function TownPage() {
             if (townReady && !talk) goActivity(id);
           }}
           playOpen={shownActivity}
+          hidden={chatHidden ? CHAT_HIDDEN : undefined}
           xuRef={xuRef}
           buildRef={buildBtnRef}
           onMap={flat ? undefined : () => (map ? closeMap() : openMap('hud'))}

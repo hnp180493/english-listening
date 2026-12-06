@@ -51,12 +51,11 @@ const SHORT: Record<ProviderKind, string> = {
 };
 
 /**
- * The owner chose Gemini only ("xài provider gemini luôn"): Settings offers Gemini and nothing else, so the
- * "Nhà cung cấp khác" menu is hidden. The adapters for the other kinds stay in src/core/ai (provider-agnostic
- * layer, as first requested), and a provider of another kind that already exists in a config is still listed so it
- * can be edited or removed. Flip this to offer the others again.
+ * "Nhà cung cấp khác" (OpenAI, Claude, OpenRouter, a local OpenAI-compatible server). The owner limited Settings to
+ * Gemini on 2026-11-07 ("xài provider gemini luôn") and asked for the others again on 2026-12-06 ("mở rộng thêm
+ * provider nữa, hiện tại tao thấy mới cho mỗi gemini"). Gemini stays the first button (free tier, the preferred voice).
  */
-const SHOW_OTHER_PROVIDERS: boolean = false;
+const SHOW_OTHER_PROVIDERS: boolean = true;
 
 /** "Nhà cung cấp khác": label + one plain line on what it gives. */
 const OTHER_KINDS: { kind: ProviderKind; label: string; note: string }[] = [
@@ -716,8 +715,8 @@ export default function AiSection() {
         title="Trợ lý AI"
         sub={
           has
-            ? 'Giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện và nhận xét tiến bộ.'
-            : 'Tùy chọn: giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện và nhận xét tiến bộ.'
+            ? 'Giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện, nhắn tin với người trong thị trấn và nhận xét tiến bộ.'
+            : 'Tùy chọn: giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện, nhắn tin với người trong thị trấn và nhận xét tiến bộ.'
         }
       />
 

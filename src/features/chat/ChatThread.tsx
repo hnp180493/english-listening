@@ -21,6 +21,7 @@ import { AiErrorLine } from '../ai/AiAction';
 import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
 import { buildChatContext, chatName } from './context';
+import { canChatWith } from './access';
 import { tl, tr } from '../../i18n';
 
 /** What one visit to a chat did (the summary shown on leaving it). */
@@ -37,6 +38,8 @@ export interface ChatVisit {
 
 interface Pending {
   text: string;
+  /** Their reply so far, as it streams in ('' until the first word: the typing dots). */
+  live: string;
   error?: { message: string; code?: AiErrorCode };
 }
 
@@ -68,11 +71,15 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
   const send = (text: string) => {
     const t = text.replace(/\s+/g, ' ').trim();
     if (!t || busy) return;
-    const ctx = buildChatContext(who, loadTownProgress(), loadTownLife(), Date.now());
+    const progress = loadTownProgress();
+    const life = loadTownLife();
+    const at = Date.now();
+    if (!canChatWith(who, progress, life, at)) return;
+    const ctx = buildChatContext(who, progress, life, at);
     if (!ctx) return;
-    setPending({ text: t });
+    setPending({ text: t, live: '' });
     setDraft('');
-    sendChatMessage(ctx, t).then(
+    sendChatMessage(ctx, t, { onReply: (live) => setPending((p) => (p && !p.error ? { ...p, live } : p)) }).then(
       (r) => {
         setPending(null);
         setVisit((v) => {
@@ -82,7 +89,7 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
         });
       },
       (e: unknown) => {
-        setPending({ text: t, error: isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE } });
+        setPending({ text: t, live: '', error: isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE } });
       },
     );
   };
@@ -108,7 +115,7 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
         )}
       </header>
 
-      <div className="chat-log" role="log" aria-live="polite" aria-label={tl`Tin nhắn với ${name}`}>
+      <div className="chat-log" role="log" aria-live="polite" aria-busy={busy} aria-label={tl`Tin nhắn với ${name}`}>
         {msgs.length === 0 && !pending && (
           <div className="chat-empty">
             <Portrait placeId={who as PlaceId} name={name} size={72} />
@@ -140,6 +147,12 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
               <div className="chat-error">
                 <AiErrorLine message={pending.error.message} code={pending.error.code} onRetry={() => send(pending.text)} />
               </div>
+            ) : pending.live ? (
+              <div className="chat-row is-them">
+                <p className="chat-bubble is-live" lang="en">
+                  {pending.live}
+                </p>
+              </div>
             ) : (
               <div className="chat-row is-them">
                 <p className="chat-bubble chat-typing" aria-label={tl`${name} đang trả lời`}>
@@ -151,7 +164,7 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
             )}
           </>
         )}
-        <div ref={endRef} />
+        <div ref={endRef} className="chat-end" />
       </div>
 
       <form

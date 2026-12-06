@@ -11,13 +11,14 @@ import { CATEGORY_LABEL } from '../../core/chat/notes';
 import { useChatThreads } from '../../core/chat/store';
 import { lastAt, threadOf } from '../../core/chat/threads';
 import type { MistakeCat } from '../../core/chat/types';
-import { relationsOf } from '../../core/town/life';
 import { useTownLife } from '../../core/town/lifeStore';
+import { useTownProgress } from '../../core/town/store';
 import { hrefFor } from '../../core/nav';
 import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
 import type { ActivityPanelProps } from '../town/activities/types';
-import { chatName, chatPeople } from './context';
+import { chatName } from './context';
+import { CHAT_UNLOCK_HEARTS, chatPartners, chatPeople } from './access';
 import ChatThread, { type ChatVisit } from './ChatThread';
 import './chat.css';
 import { tl, tr } from '../../i18n';
@@ -25,8 +26,10 @@ import { tl, tr } from '../../i18n';
 export default function ChatPanel({ focus }: ActivityPanelProps) {
   const status = useAiStatus();
   const life = useTownLife();
+  const progress = useTownProgress();
   const [now] = useState(() => Date.now());
-  const people = useMemo(() => chatPeople(life, now), [life, now]);
+  // only the people close enough (./access): the others are not listed at all
+  const people = useMemo(() => chatPeople(progress, life, now), [progress, life, now]);
   const [open, setOpen] = useState<string | null>(() => (focus && people.includes(focus) ? focus : null));
   const [summary, setSummary] = useState<ChatVisit | null>(null);
   const homeRef = useRef<HTMLDivElement>(null);
@@ -59,11 +62,17 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
   return (
     <div ref={homeRef} className="chat-home">
       {summary && <VisitSummary visit={summary} onClose={() => setSummary(null)} />}
-      <ContactList people={people} now={now} onOpen={setOpen} partners={relationsOf(life, now).active.map((u) => u.who)} />
+      {people.length > 0 ? (
+        <ContactList people={people} now={now} onOpen={setOpen} partners={chatPartners(life, now)} />
+      ) : (
+        // only reachable by an address (?activity=chat): the menu hides the panel until somebody is close enough
+        <p className="chat-setup-line">{tl`Thân từ ${CHAT_UNLOCK_HEARTS} tim với ai thì nhắn tin được với người đó.`}</p>
+      )}
       <details className="how chat-how">
         <summary>Nhắn tin hoạt động thế nào?</summary>
         <p>Mỗi tin bạn gửi là một lượt gọi AI bằng key của bạn: AI trả lời trong vai nhân vật, và cùng lúc xem lại câu bạn viết.</p>
         <p>Lỗi không hiện giữa cuộc trò chuyện. Tin nào AI thấy có thể viết tự nhiên hơn sẽ có một chấm nhỏ: bấm vào để xem. Câu có lỗi thật quay lại trong Ôn tập để bạn viết lại (tối đa 4 câu mỗi ngày).</p>
+        <p>{tl`Nhắn được với người yêu và những ai đã thân từ ${CHAT_UNLOCK_HEARTS} tim.`}</p>
         <p>AI có thể sai. Đây là luyện viết khi nhắn tin, không phải bài kiểm tra trình độ.</p>
       </details>
     </div>

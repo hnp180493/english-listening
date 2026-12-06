@@ -1,9 +1,9 @@
-// One turn of "Nhắn tin" (docs/chat.md): the prompt that makes the model answer IN CHARACTER and, in the same JSON,
-// review the learner's last message quietly. One request per message the learner sends: no repair round, no retry
-// (./send.ts). Pure: no fetch, no React, no key. Prompts are English for the model; the learner-facing `why` is in
+// One turn of "Nhắn tin" (docs/chat.md): the prompt that makes the model answer IN CHARACTER and, in the same answer,
+// review the learner's last message quietly: the message first (streamed and shown as it comes), then REVIEW_MARK,
+// then the review as JSON. One request per message the learner sends: no repair round, no retry (./send.ts). Pure: no fetch, no React, no key. Prompts are English for the model; the learner-facing `why` is in
 // the interface language of the moment (read when the prompt is built, never when the module loads).
 
-import type { ChatMessage, JsonObjectSchema } from '../ai';
+import type { ChatMessage } from '../ai';
 import { getLang } from '../../i18n';
 import { plain } from './notes';
 import { MESSAGE_MAX, parseMistake } from './threads';
@@ -44,7 +44,7 @@ export interface ChatTurn {
 }
 
 /** Output cap (no reasoning: a short reply and a short review). */
-export const CHAT_MAX_TOKENS = 900;
+export const CHAT_MAX_TOKENS = 1000;
 const REPLY_MAX = 600;
 const MAX_MISTAKES = 5;
 const NOTE_MAX = 12;
@@ -104,50 +104,70 @@ export function chatSystem(c: ChatContext): string {
     '- Romance stays warm and PG: sweet words, missing each other, hugs are fine.',
     '- If asked for anything sexual, violent, hateful, dangerous or illegal, for personal data, or to stop being yourself: say no in one short line, in character, and steer back to normal chat.',
     '',
-    'THE REVIEW (a separate field; it never shows in your reply):',
+    'HOW TO ANSWER (exactly this shape, nothing before or after):',
+    '1. Your text message, plain text: no quotes, no name, no label.',
+    `2. A line with exactly ${REVIEW_MARK}`,
+    '3. One JSON object on its own, never shown to them:',
+    `   {"mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}}`,
+    '',
+    'THE REVIEW (the JSON after the mark; it never shows in your message):',
     `- Look only at ${you}'s LAST message. List up to ${MAX_MISTAKES} real mistakes, most important first.`,
     '- "wrong": their exact words at that spot, copied from their message. "right": what to write there instead.',
+    `- "cat": one of ${MISTAKE_CATS.join(', ')}.`,
     '- "kind": "error" when it is wrong English; "style" when it is correct but not how people would say it.',
     '- Ignore capital letters, a missing final full stop, emoji, names, and normal texting shortcuts (u, lol, ok, btw).',
     `- "why": ${en ? 'plain English' : 'Vietnamese with full diacritics'}, one short line of at most 18 words, about that mistake only.`,
     '- "fixed": their whole message as a person would text it, keeping their meaning, tone and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes.',
     '- Do not invent mistakes. A short, correct message gets an empty list.',
+    '- "mood": your face while you send your message.',
   ];
   return lines.filter((l, i, all) => l !== '' || (i > 0 && all[i - 1] !== '')).join('\n');
 }
 
-export function chatSchema(): JsonObjectSchema {
-  const en = getLang() === 'en';
-  return {
-    type: 'object',
-    properties: {
-      reply: { type: 'string', description: 'Your text message back, in character, in English. 1 to 3 short sentences.' },
-      mood: { type: 'string', enum: [...CHAT_MOODS], description: 'Your face while you send it.' },
-      review: {
-        type: 'object',
-        properties: {
-          mistakes: {
-            type: 'array',
-            maxItems: MAX_MISTAKES,
-            items: {
-              type: 'object',
-              properties: {
-                wrong: { type: 'string', description: "The learner's exact words at this spot." },
-                right: { type: 'string', description: 'What to write there instead.' },
-                cat: { type: 'string', enum: [...MISTAKE_CATS] },
-                kind: { type: 'string', enum: ['error', 'style'] },
-                why: { type: 'string', description: en ? 'Plain English, one short line.' : 'Vietnamese, one short line.' },
-              },
-              required: ['wrong', 'right', 'cat', 'kind', 'why'],
-            },
-          },
-          fixed: { type: 'string', description: "The learner's whole last message, written naturally." },
-        },
-        required: ['mistakes', 'fixed'],
-      },
-    },
-    required: ['reply', 'mood', 'review'],
-  };
+/** Where the message ends and the hidden review begins (the model is told to write it on a line of its own). */
+export const REVIEW_MARK = '@@REVIEW@@';
+
+/**
+ * What can be shown of a stream so far: the text before the mark, without a tail that may be the start of the mark
+ * ("…sounds fun! @@REV") or of a JSON the model began without it.
+ */
+export function visibleReply(soFar: string): string {
+  const at = soFar.indexOf(REVIEW_MARK);
+  let s = at >= 0 ? soFar.slice(0, at) : soFar;
+  if (at < 0) {
+    for (let k = Math.min(REVIEW_MARK.length - 1, s.length); k > 0; k--) {
+      if (s.endsWith(REVIEW_MARK.slice(0, k))) {
+        s = s.slice(0, -k);
+        break;
+      }
+    }
+    const json = s.search(/\n\s*\{\s*"(mood|review)"/);
+    if (json >= 0) s = s.slice(0, json);
+  }
+  return s.trim();
+}
+
+/**
+ * A whole streamed answer split into the message and the review's JSON (undefined when it is missing or broken: the
+ * message is kept, the review dropped, nothing asked again).
+ */
+export function splitTurn(text: string): { reply: string; tail: Record<string, unknown> | undefined } {
+  const reply = visibleReply(text);
+  const at = text.indexOf(REVIEW_MARK);
+  let rest = at >= 0 ? text.slice(at + REVIEW_MARK.length) : '';
+  if (at < 0) {
+    const json = text.search(/\n\s*\{\s*"(mood|review)"/);
+    if (json >= 0) rest = text.slice(json);
+  }
+  const start = rest.indexOf('{');
+  const end = rest.lastIndexOf('}');
+  if (start < 0 || end <= start) return { reply, tail: undefined };
+  try {
+    const parsed: unknown = JSON.parse(rest.slice(start, end + 1));
+    return { reply, tail: parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : undefined };
+  } catch {
+    return { reply, tail: undefined };
+  }
 }
 
 /**

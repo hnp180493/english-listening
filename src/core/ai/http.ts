@@ -238,3 +238,76 @@ export function mapCommonStatus(status: number, ctx: CallContext, detail: string
 export function joinUrl(base: string, path: string): string {
   return base.replace(/\/+$/, '') + '/' + path.replace(/^\/+/, '');
 }
+
+// ---- streaming (server-sent events) ----
+
+/** What a streaming call gave: SSE events were handed out, or the server answered with plain JSON instead. */
+export type StreamOutcome = { kind: 'sse' } | { kind: 'json'; body: unknown };
+
+/**
+ * Splits complete SSE events off the front of `buf` (events end with a blank line; `\r\n` accepted). Returns what is
+ * left (an incomplete event). Comment lines (":…", OpenRouter's keep-alives) are skipped; several data lines join
+ * with "\n".
+ */
+export function takeSseEvents(buf: string, onEvent: (data: string, event: string) => void): string {
+  let rest = buf.replace(/\r\n?/g, '\n');
+  for (let end = rest.indexOf('\n\n'); end >= 0; end = rest.indexOf('\n\n')) {
+    const block = rest.slice(0, end);
+    rest = rest.slice(end + 2);
+    let event = '';
+    const data: string[] = [];
+    for (const line of block.split('\n')) {
+      if (!line || line.startsWith(':')) continue;
+      const i = line.indexOf(':');
+      const field = i < 0 ? line : line.slice(0, i);
+      const value = i < 0 ? '' : line.slice(i + 1).replace(/^ /, '');
+      if (field === 'data') data.push(value);
+      else if (field === 'event') event = value;
+    }
+    if (data.length) onEvent(data.join('\n'), event);
+  }
+  return rest;
+}
+
+/**
+ * One streaming call. A non-2xx answer is mapped like sendJson's (body read whole, secrets scrubbed). A 2xx answer
+ * that is an event stream is read as it arrives and each event's data (secrets scrubbed) goes to `onEvent`, which may
+ * throw an AiError to stop (the stream is then cancelled). A 2xx JSON answer (a server that ignored `stream: true`)
+ * comes back whole for the adapter to read as a normal reply.
+ */
+export async function sendStream(opts: SendOptions, onEvent: (data: string, event: string) => void): Promise<StreamOutcome> {
+  const res = await doFetch(opts);
+  const secrets = secretsOf(opts.headers);
+  if (!res.ok) throw opts.mapError(res.status, scrubSecrets(await readBody(res, opts.signal, opts.ctx), secrets), res.headers, opts.ctx);
+  const type = res.headers.get('content-type') ?? '';
+  if (/application\/json/i.test(type) || !res.body) {
+    const raw = await readBody(res, opts.signal, opts.ctx);
+    if (typeof raw === 'string' && !/application\/json/i.test(type)) {
+      // no readable stream (old runtime): the whole event stream at once
+      takeSseEvents(raw + '\n\n', (d, e) => onEvent(scrubSecrets(d, secrets), e));
+      return { kind: 'sse' };
+    }
+    return { kind: 'json', body: scrubErrorParts(raw, secrets) };
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+  const emit = (d: string, e: string) => onEvent(scrubSecrets(d, secrets), e);
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf = takeSseEvents(buf + decoder.decode(value, { stream: true }), emit);
+    }
+    takeSseEvents(buf + decoder.decode() + '\n\n', emit);
+  } catch (e) {
+    try {
+      void reader.cancel();
+    } catch {
+      // already closed
+    }
+    if (e instanceof AiError) throw e;
+    throw mapFetchFailure(e, opts.signal, opts.ctx, opts.fetchFailCode ?? 'network');
+  }
+  return { kind: 'sse' };
+}

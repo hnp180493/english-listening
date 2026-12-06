@@ -4,6 +4,13 @@ Lớp AI nằm trong `src/core/ai/`. Tính năng (feature) chỉ gọi API chung
 không bao giờ gọi trực tiếp một nhà cung cấp. Gemini là nhà cung cấp chính; các nhà cung cấp khác
 dùng chung một giao diện, nên sau này đổi/thêm nhà cung cấp không phải sửa tính năng.
 
+**2026-12-06:** chủ app đổi lại quyết định "chỉ Gemini" (2026-11-07): Cài đặt → Trợ lý AI lại có
+"Nhà cung cấp khác" (OpenAI, Claude, OpenRouter, máy chủ tương thích OpenAI). Giọng đọc giữ như cũ
+(Gemini ưu tiên). Model mặc định đối chiếu ngày 2026-12-06: Gemini `gemini-3.6-flash` (ổn định;
+`gemini-3.8-flash` là Flash mới nhất, trong danh sách gợi ý), OpenAI `gpt-6-luna` (bậc rẻ; gợi ý
+thêm `gpt-6.2-sol`, `gpt-6.2-astra` ra ngày 2026-11-17), Claude `claude-haiku-5-5`, OpenRouter
+`google/gemini-3.6-flash` (cùng `anthropic/claude-haiku-5.5`, `openai/gpt-6-luna`).
+
 ## 1. Lấy API key Gemini (miễn phí)
 
 1. Mở **Google AI Studio**: <https://aistudio.google.com/apikey> và đăng nhập tài khoản Google.
@@ -298,6 +305,14 @@ với mọi kiểu gốc).
 - Key không bắt buộc (không gửi `Authorization` nếu để trống). Phải chọn model (ví dụ `qwen3`).
 - Kiểm tra kết nối: `GET /models` và báo nếu model đã chọn không có trên máy chủ.
 - Nhớ bật CORS (mục 3).
+- **Stream (`aiStream`, 2026-12-06):** chữ hiện dần khi model viết. Gemini
+  `models/<model>:streamGenerateContent?alt=sse`; OpenAI, OpenRouter, máy chủ tương thích:
+  `chat/completions` với `stream: true` (OpenAI/OpenRouter thêm `stream_options.include_usage`);
+  Claude: `messages` với `stream: true` (sự kiện `content_block_delta`, `message_delta`, `error`).
+  `http.ts sendStream` đọc SSE, che key trong mọi sự kiện, ánh xạ lỗi như `sendJson`; lỗi gửi giữa
+  dòng (Gemini `error`, OpenRouter `error` trong chunk, Claude sự kiện `error`) thành `AiError`.
+  Không thử lại (mặc định), và không bao giờ thử lại khi đã có chữ. Hết giờ: chữ đầu tiên trong
+  30 s, sau đó 30 s không có chữ, tối đa 120 s. Máy chủ bỏ qua `stream` trả nguyên câu: một mảnh.
 
 ## 6. Dùng trong tính năng
 

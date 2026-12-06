@@ -71,7 +71,9 @@ export const PROVIDER_DEFAULTS: Readonly<Record<ProviderKind, ProviderDefaults>>
     ttsModel: 'gpt-4o-mini-tts',
     ttsVoice: 'marin',
     voices: OPENAI_VOICES,
-    suggestedModels: ['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.1-sol'],
+    // checked 2026-12-06 (developers.openai.com/api/docs/models): GPT-6.2 Astra (flagship) and Sol came out 2026-11-17;
+    // Luna stays the default: the cost-sensitive tier, plenty for chat and short JSON tasks.
+    suggestedModels: ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.2-astra'],
     suggestedTtsModels: ['gpt-4o-mini-tts'],
     requiresKey: true,
     requiresBaseUrl: false,

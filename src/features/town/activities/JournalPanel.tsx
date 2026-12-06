@@ -7,6 +7,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Footprints, MessageCircle } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { useTownOverview, useTownProgress } from '../../../core/town/store';
+import { useAiStatus } from '../../../core/ai';
+import { useTownLife } from '../../../core/town/lifeStore';
+import { canChatWith } from '../../chat/access';
 import { TOWN_PLACES } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
 import { Hearts, HeartIcon, Portrait } from '../art';
@@ -66,8 +69,12 @@ function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
 
 function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; onBack: () => void; onTalk?: (placeId: string) => void; onChat?: (placeId: string) => void }) {
   const progress = useTownProgress();
+  const life = useTownLife();
+  const aiOn = useAiStatus().configured;
   const [now] = useState(() => Date.now());
   const j = residentJournal(progress, placeId, now);
+  // "Nhắn tin" only once it can be used (an AI key, close enough: features/chat/access); otherwise not shown at all
+  const chatOpen = aiOn && canChatWith(placeId, progress, life, now);
   const backRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     backRef.current?.focus({ preventScroll: true });
@@ -88,7 +95,7 @@ function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; on
           <span className="town-journal-sub">
             {j.friend.points > 0 ? tl`${j.resident} coi bạn là ${j.friend.title}. ${toNextText(j.friend)}` : tl`Chưa quen. Nghe ${j.resident} kể chuyện để thân hơn.`}
           </span>
-          {onChat && (
+          {onChat && chatOpen && (
             <button type="button" className="btn btn-soft btn-sm town-journal-chat" onClick={() => onChat(placeId)}>
               <Icon icon={MessageCircle} size={15} />
               Nhắn tin

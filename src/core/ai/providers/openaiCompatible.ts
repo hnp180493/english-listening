@@ -18,7 +18,7 @@
 
 import { defaultsFor, effectiveBaseUrl, DEFAULT_TTS_STYLE } from '../defaults';
 import { isAiError, makeError, TRUNCATED_DETAIL, type AiError, labelInSentence } from '../errors';
-import { joinUrl, mapCommonStatus, parseRetryAfter, parseRetryHint, providerMessage, sendForBlob, sendJson, type CallContext } from '../http';
+import { joinUrl, mapCommonStatus, parseRetryAfter, parseRetryHint, providerMessage, sendForBlob, sendJson, sendStream, type CallContext } from '../http';
 import { isStrictCompatible, jsonInstruction, parseJsonLoose, sanitizeSchemaName, toClosedSchema } from '../schema';
 import type {
   AiAdapter,
@@ -258,6 +258,90 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
     }
   }
 
+  /**
+   * The same chat completion with stream: true: "data: {chunk}" events (choices[0].delta.content), "data: [DONE]" at
+   * the end; OpenAI and OpenRouter also send the usage in a last chunk (stream_options.include_usage; local servers
+   * get none). An error in a chunk (OpenRouter mid-stream) is mapped as an HTTP error. A 400 about a parameter
+   * (before any output) is resent without it, as in generateText.
+   */
+  async function streamText(config: ProviderConfig, req: TextRequest, onDelta: (piece: string) => void): Promise<TextResult> {
+    const model = config.model.trim();
+    const ctx = ctxOf(kind, config, model);
+    if (!model) throw makeError('model', { ...ctx, provider: kind, detail: 'chưa chọn model' });
+    let mode: JsonMode = 'schema';
+    let withTemperature = true;
+    let withReasoning = true;
+    let withUsage = kind !== 'openai-compatible';
+    let text = '';
+    let refusal = '';
+    let finish: string | null | undefined;
+    let usage: ChatResponse['usage'];
+    let used = model;
+    const take = (chunk: Record<string, unknown>) => {
+      const inline = (chunk.error ?? (chunk.choices as ChatChoice[] | undefined)?.[0]?.error) as { code?: unknown } | undefined;
+      if (inline) {
+        const status = Number(inline.code);
+        throw mapOpenAiError(Number.isInteger(status) && status >= 400 ? status : 502, { error: inline }, new Headers(), ctx);
+      }
+      const choice = (chunk.choices as { delta?: { content?: unknown; refusal?: unknown }; finish_reason?: string | null }[] | undefined)?.[0];
+      const piece = contentText(choice?.delta?.content);
+      if (piece) {
+        text += piece;
+        onDelta(piece);
+      }
+      if (typeof choice?.delta?.refusal === 'string') refusal += choice.delta.refusal;
+      if (choice?.finish_reason) finish = choice.finish_reason;
+      if (chunk.usage) usage = chunk.usage as ChatResponse['usage'];
+      if (typeof chunk.model === 'string' && chunk.model) used = chunk.model;
+    };
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const body = { ...buildChatBody(kind, model, req, mode, withTemperature, withReasoning), stream: true, ...(withUsage ? { stream_options: { include_usage: true } } : {}) };
+        const out = await sendStream(
+          { url: joinUrl(base(config), 'chat/completions'), headers: openAiHeaders(kind, config, true), body, signal: req.signal, ctx, mapError: mapOpenAiError, fetchFailCode },
+          (data) => {
+            if (data.trim() === '[DONE]') return;
+            let parsed: unknown;
+            try {
+              parsed = JSON.parse(data);
+            } catch {
+              return;
+            }
+            if (parsed && typeof parsed === 'object') take(parsed as Record<string, unknown>);
+          },
+        );
+        if (out.kind === 'json') {
+          // a server that ignored stream: true answered whole
+          const whole = parseChatResponse(out.body, ctx, model, !!req.json);
+          onDelta(whole.text);
+          return whole;
+        }
+        break;
+      } catch (e) {
+        if (text || attempt >= 4 || !isAiError(e)) throw e;
+        if (withUsage && e.status === 400 && /stream_options|include_usage/i.test(e.detail ?? '')) withUsage = false;
+        else if (withTemperature && req.temperature != null && rejectsTemperature(e)) withTemperature = false;
+        else if (withReasoning && sendsReasoning(kind, req) && rejectsReasoning(e)) withReasoning = false;
+        else if (req.json && mode !== 'prompt' && rejectsResponseFormat(e)) mode = mode === 'schema' ? 'object' : 'prompt';
+        else throw e;
+      }
+    }
+    if (refusal.trim() && !text) throw makeError('safety', { ...ctx, provider: kind, detail: refusal.trim() });
+    if (finish === 'content_filter') throw makeError('safety', { ...ctx, provider: kind, detail: 'finish_reason=content_filter' });
+    const truncated = finish === 'length';
+    if (!text || (truncated && req.json)) {
+      const detail = truncated ? TRUNCATED_DETAIL : `finish_reason=${finish ?? '?'}`;
+      throw makeError('bad-response', { ...ctx, provider: kind, detail }, { retryable: false });
+    }
+    const result: TextResult = { text, model: used, usage: usage ? { inputTokens: usage.prompt_tokens ?? 0, outputTokens: usage.completion_tokens ?? 0 } : undefined };
+    if (truncated) result.truncated = true;
+    if (req.json) {
+      const parsed = parseJsonLoose(text);
+      if (parsed !== undefined) result.json = parsed;
+    }
+    return result;
+  }
+
   async function tts(config: ProviderConfig, req: TtsRequest): Promise<TtsResult> {
     const d = defaultsFor(kind);
     const model = (config.ttsModel || d.ttsModel || '').trim();
@@ -347,6 +431,7 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
       return { text: true, json: true, tts: kind === 'openai' && !!ttsModel && !openAiTtsRetired(ttsModel), listModels: true };
     },
     generateText,
+    streamText,
     listModels,
     testConnection,
   };

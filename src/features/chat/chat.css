@@ -360,3 +360,7 @@
   font-size: var(--fs-xs);
   text-align: right;
 }
+/* the newest message is scrolled to just above the sticky box, not under it */
+.chat-end {
+  scroll-margin-bottom: 72px;
+}

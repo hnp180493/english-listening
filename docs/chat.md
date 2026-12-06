@@ -5,11 +5,21 @@ tính năng hay để luyện writing trong quá trình chat thì mày collect �
 cũng như rèn luyện".
 
 The learner texts the town's residents (and a Westbay partner) in English through their own AI key (Cài đặt → Trợ lý
-AI). The person answers in character; in the same request the AI reviews the learner's message quietly. The mistakes
-become learner data, Ôn tập cards and suggestions. AI is an add-on: with no key the panel says so in one line, links to
-Cài đặt AI, and nothing else changes anywhere.
+AI, any provider since 2026-12-06). The person answers in character, the words appearing as they are written
+(streamed); in the same request the AI reviews the learner's message quietly. The mistakes become learner data, Ôn tập
+cards and suggestions. AI is an add-on: without a key the chat is not shown at all, and nothing else changes anywhere.
 
 ## 1. Where it is
+
+**Only when it can be used** (owner, 2026-12-06: "chat chỉ được mở khi thân thiết ở một mức độ nhất định, ví dụ 8
+tim"; "chưa đủ tim thì ẩn tính năng chứ sao thông báo làm gì"): a resident can be texted from
+`CHAT_UNLOCK_HEARTS` (8) friendship hearts (`features/chat/access.ts`); the partner (dating, engaged, married, apart
+for a while) always. Below that the person is not listed and their Sổ tay page has no button: no locked state, no
+"hearts still needed" line. Without an AI key the "Nhắn tin" tile, the Sổ tay button and the list are hidden too
+(the owner dislikes features that cannot be used); Cài đặt → Trợ lý AI names "nhắn tin với người trong thị trấn"
+among what a key gives, so the feature can still be found. With nobody close enough the tile is hidden as well. The
+admin sandbox (every resident at full hearts) has every chat open. `#/town?activity=chat` opened by hand without a key
+shows the one line pointing to Cài đặt AI.
 
 - **Thị trấn → Chơi → "Nhắn tin"** (`ActivityId 'chat'`, `features/chat/ChatPanel.tsx`, a lazy panel of the activity
   sheet). `#/town?activity=chat` opens it.
@@ -20,11 +30,14 @@ Cài đặt AI, and nothing else changes anywhere.
 - Not in the street prompt beside a resident (the row there already has "Hẹn hò" and "Tặng quà"; the owner hates
   clutter). Possible later.
 
-## 2. One request per message (`core/chat/send.ts`)
+## 2. One streamed request per message (`core/chat/send.ts`)
 
-Each "Gửi" is ONE call: `aiText` with the JSON schema, `retries: 0`, and no repair round (`aiJson` would send a second
-request when the answer misses the schema; a free key allows about ten a day for some models). A bad answer is an
-error with "Thử lại" (the learner's click), and nothing is stored. Nothing runs on a timer or in a loop; nothing is
+Each "Gửi" is ONE call: `aiStream` (core/ai, every provider), `retries: 0`, no repair round. The model writes its
+text message first, then a line `@@REVIEW@@` (`REVIEW_MARK`), then one JSON object with the mood and the review. The
+message shows as it arrives (`visibleReply` hides a half-written mark or a JSON begun without it); typing dots until
+the first word. When the stream ends `splitTurn` parses the tail: missing or broken, the reply is kept and the review
+dropped quietly (no second request). No message at all is an error with "Thử lại" (the learner's click), and nothing
+is stored; so is a stream that breaks midway. Nothing runs on a timer or in a loop; nothing is
 prefetched. While a reply is pending the send button is off.
 
 The model gets (`core/chat/prompt.ts chatSystem`, English):
@@ -45,7 +58,8 @@ The model gets (`core/chat/prompt.ts chatSystem`, English):
 The conversation sent is the last `WINDOW_MSGS` (16) messages, each clipped to 400 characters, roles alternating and
 starting with the learner; the new message is capped at `MESSAGE_MAX` (300) characters.
 
-Schema (`chatSchema`): `{ reply, mood, review: { mistakes: [{ wrong, right, cat, kind, why }], fixed } }`. `mood` is
+The tail: `{ mood, review: { mistakes: [{ wrong, right, cat, kind, why }], fixed } }` (described in the prompt, no
+provider JSON mode: it would forbid the plain text before it). `mood` is
 one of the portraits' own faces (`features/town/portraitSheet PortraitMood`): the chat adds no mood type. `cat` is one
 of `MISTAKE_CATS`: tense, agreement, article, plural, preposition, word-choice, word-order, missing-word, spelling,
 naturalness, grammar.

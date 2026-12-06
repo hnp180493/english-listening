@@ -149,6 +149,11 @@ export interface AiAdapter {
   kind: ProviderKind;
   capabilities(config: ProviderConfig): Capabilities;
   generateText(config: ProviderConfig, req: TextRequest): Promise<TextResult>;
+  /**
+   * The same request, the text handed to `onDelta` piece by piece as the model writes it; resolves with the whole
+   * result (as generateText's) when the stream ends. Absent: the client falls back to generateText (one piece).
+   */
+  streamText?(config: ProviderConfig, req: TextRequest, onDelta: (piece: string) => void): Promise<TextResult>;
   tts?(config: ProviderConfig, req: TtsRequest): Promise<TtsResult>;
   listModels?(config: ProviderConfig, signal?: AbortSignal): Promise<ModelInfo[]>;
   /** Cheap check that key (+ model) work. Must not throw: failures come back as { ok: false }. */

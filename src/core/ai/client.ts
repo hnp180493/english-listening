@@ -251,6 +251,90 @@ export async function aiText(req: TextRequest, opts: AiCallOptions = {}): Promis
   }
 }
 
+/** A stream that sends nothing for this long (after it began) is cut off as a timeout. */
+export const STREAM_IDLE_MS = 30_000;
+/** No stream runs longer than this. */
+export const STREAM_MAX_MS = 120_000;
+
+export interface AiStreamOptions extends AiCallOptions {
+  /** Default 0: a retry would bill again, and is never tried once text has arrived. */
+  retries?: number;
+}
+
+/**
+ * Text streamed as the model writes it: `onDelta(piece, soFar)` for every piece, then the whole result (as aiText's).
+ * Same provider choice, daily cap, error mapping, key redaction, base URL gate and abort as aiText. Timeouts: the
+ * first piece within `timeoutMs` (default DEFAULT_TEXT_TIMEOUT_MS), then never STREAM_IDLE_MS without one, at most
+ * STREAM_MAX_MS in all. A provider without streaming answers through generateText (one piece at the end).
+ */
+export async function aiStream(req: TextRequest, onDelta: (piece: string, soFar: string) => void, opts: AiStreamOptions = {}): Promise<TextResult> {
+  const p = resolveProvider('text', opts.provider);
+  checkDailyCap();
+  const adapter = getAdapter(p.kind);
+  const firstMs = opts.timeoutMs ?? DEFAULT_TEXT_TIMEOUT_MS;
+  const ctx = { label: p.label || defaultsFor(p.kind).label, provider: p.kind, model: p.model };
+  let soFar = '';
+  const attempt = async (): Promise<TextResult> => {
+    if (req.signal?.aborted) throw makeError('aborted', ctx, { retryable: false });
+    const ctrl = new AbortController();
+    let rejectRace: (e: AiError) => void = () => {};
+    const race = new Promise<never>((_, reject) => {
+      rejectRace = reject;
+    });
+    const timeout = () => {
+      ctrl.abort(TIMEOUT_REASON);
+      rejectRace(makeError('timeout', { ...ctx, timeoutMs: soFar ? STREAM_IDLE_MS : firstMs }, { retryable: !soFar }));
+    };
+    let idle = setTimeout(timeout, firstMs);
+    const cap = setTimeout(timeout, STREAM_MAX_MS);
+    const onOuter = () => {
+      ctrl.abort(req.signal?.reason);
+      rejectRace(makeError('aborted', ctx, { retryable: false }));
+    };
+    req.signal?.addEventListener('abort', onOuter, { once: true });
+    const piece = (s: string) => {
+      if (!s || ctrl.signal.aborted) return;
+      soFar += s;
+      clearTimeout(idle);
+      idle = setTimeout(timeout, STREAM_IDLE_MS);
+      try {
+        onDelta(s, soFar);
+      } catch {
+        // the caller's display must never break the stream
+      }
+    };
+    const run = adapter.streamText
+      ? adapter.streamText(p, { ...req, signal: ctrl.signal }, piece)
+      : adapter.generateText(p, { ...req, signal: ctrl.signal }).then((r) => {
+          piece(r.text);
+          return r;
+        });
+    try {
+      return await Promise.race([run, race]);
+    } catch (e) {
+      if (isAiError(e)) {
+        // once text has arrived, nothing is retried (it would bill again and repeat what was shown)
+        if (soFar && e.retryable) throw new AiError(e.code, e.message, { provider: e.provider, status: e.status, detail: e.detail, retryable: false });
+        throw e;
+      }
+      if (ctrl.signal.aborted) throw ctrl.signal.reason === TIMEOUT_REASON ? makeError('timeout', ctx, { retryable: false }) : makeError('aborted', ctx, { retryable: false });
+      throw makeError('bad-response', ctx, { retryable: false });
+    } finally {
+      clearTimeout(idle);
+      clearTimeout(cap);
+      req.signal?.removeEventListener('abort', onOuter);
+    }
+  };
+  try {
+    const result = await withRetry(attempt, Math.max(0, Math.min(MAX_RETRIES, opts.retries ?? 0)), req.signal);
+    recordAiUsage(p.id, { requests: 1, inputTokens: result.usage?.inputTokens ?? 0, outputTokens: result.usage?.outputTokens ?? 0 });
+    return result;
+  } catch (e) {
+    if (!(isAiError(e) && e.code === 'aborted')) recordAiUsage(p.id, { errors: 1 });
+    throw e;
+  }
+}
+
 function problemsOf(value: unknown, schema: JsonSchema, validate?: AiJsonOptions['validate']): string[] {
   if (value === undefined) return ['the reply was not parseable JSON'];
   const errs = validateJson(value, schema);

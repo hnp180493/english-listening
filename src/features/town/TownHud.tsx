@@ -57,6 +57,8 @@ export interface TownHudProps {
   onMap?: () => void;
   mapOpen?: boolean;
   mapRef?: Ref<HTMLButtonElement>;
+  /** Activities left out of "Chơi" for now ("Nhắn tin" without an AI key or anybody close enough). */
+  hidden?: readonly ActivityId[];
   /** The xu counter (coins fly to it). */
   xuRef?: Ref<HTMLSpanElement>;
   buildRef?: Ref<HTMLButtonElement>;
@@ -82,7 +84,7 @@ export interface TownDay {
 }
 
 /** What floats over the town: the title with its bar on the left; xu, streak, tasks, build and sound on the right. */
-export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story }: TownHudProps) {
+export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story, hidden }: TownHudProps) {
   const { level, balance, streak, tasks } = overview;
   const shown = useCountTo(balance);
   const moving = shown !== balance;
@@ -138,7 +140,7 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
                     {g.id === 'game' ? 'Trò chơi nghe' : 'Đồ đạc & người quen'}
                   </h3>
                   <ul className="town-play-list">
-                    {ACTIVITIES.filter((a) => a.group === g.id).map((a) => (
+                    {ACTIVITIES.filter((a) => a.group === g.id && !hidden?.includes(a.id)).map((a) => (
                       <li key={a.id}>
                         <button
                           type="button"

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setActiveLang as setLang } from '../../i18n/lang';
-import { chatMessages, chatSchema, chatSystem, sanitizeChatTurn, type ChatContext } from './prompt';
+import { chatMessages, chatSystem, REVIEW_MARK, sanitizeChatTurn, splitTurn, visibleReply, type ChatContext } from './prompt';
 import type { ChatMsg } from './types';
 
 const ctx = (over: Partial<ChatContext> = {}): ChatContext => ({
@@ -46,10 +46,12 @@ describe('chat prompt', () => {
     expect(chatSystem(ctx({ relation: 'married', kids: [{ name: 'Mai', gender: 'girl', age: 'toddler' }] }))).toContain('Mai (girl, a toddler)');
   });
 
-  it('the schema asks for the reply first, a known mood and a review', () => {
-    const s = chatSchema();
-    expect(Object.keys(s.properties)).toEqual(['reply', 'mood', 'review']);
-    expect(s.required).toEqual(['reply', 'mood', 'review']);
+  it('asks for the message first, then the mark, then the review as JSON', () => {
+    const s = chatSystem(ctx());
+    expect(s).toContain(REVIEW_MARK);
+    expect(s.indexOf('Your text message')).toBeLessThan(s.indexOf(REVIEW_MARK));
+    expect(s).toContain('"mood"');
+    expect(s).toContain('word-choice');
   });
 
   it('the window alternates roles, starts with the learner and ends with the new message', () => {
@@ -95,5 +97,22 @@ describe('sanitizeChatTurn', () => {
     const t = sanitizeChatTurn({ reply: 'Cool!', mood: 'angry' }, text);
     expect(t?.mood).toBe('neutral');
     expect(t?.review).toEqual({ fixed: text, mistakes: [] });
+  });
+});
+
+describe('streamed answer', () => {
+  const tail = JSON.stringify({ mood: 'happy', review: { mistakes: [{ wrong: 'go', right: 'went', cat: 'tense', kind: 'error', why: 'quá khứ' }], fixed: 'I went home.' } });
+  it('shows only the message while it streams, never the start of the mark or of the JSON', () => {
+    expect(visibleReply('Hey, how')).toBe('Hey, how');
+    expect(visibleReply('Hey! See you soon.\n@@RE')).toBe('Hey! See you soon.');
+    expect(visibleReply(`Hey!\n${REVIEW_MARK}\n{"mood"`)).toBe('Hey!');
+    expect(visibleReply('Hey!\n{"mood": "happy"')).toBe('Hey!');
+  });
+  it('splits the message and the review; a broken or missing review is undefined, the message kept', () => {
+    expect(splitTurn(`Nice! Did Pip like it?\n${REVIEW_MARK}\n${tail}`)).toEqual({ reply: 'Nice! Did Pip like it?', tail: JSON.parse(tail) });
+    expect(splitTurn(`Nice!\n${REVIEW_MARK}\n\`\`\`json\n${tail}\n\`\`\``).tail).toEqual(JSON.parse(tail));
+    expect(splitTurn(`Nice!\n${REVIEW_MARK}\n{"mood": "happy", "review": {`)).toEqual({ reply: 'Nice!', tail: undefined });
+    expect(splitTurn('Nice!')).toEqual({ reply: 'Nice!', tail: undefined });
+    expect(splitTurn(`Nice!\n${tail}`).tail).toEqual(JSON.parse(tail));
   });
 });

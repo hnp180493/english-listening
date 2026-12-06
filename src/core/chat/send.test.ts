@@ -25,7 +25,21 @@ const turn = (over: Record<string, unknown> = {}) => ({
   review: { fixed: 'I went to the park with Pip yesterday.', mistakes: [{ wrong: 'go', right: 'went', cat: 'tense', kind: 'error', why: 'Hôm qua: quá khứ.' }] },
   ...over,
 });
-const gemini = (body: unknown) => json(200, { candidates: [{ content: { parts: [{ text: typeof body === 'string' ? body : JSON.stringify(body) }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 3, candidatesTokenCount: 2 } });
+/** A streamed Gemini answer (alt=sse): the message in a few pieces, then the mark and the review. */
+function geminiStream(text: string): Response {
+  const pieces: string[] = [];
+  for (let i = 0; i < text.length; i += 7) pieces.push(text.slice(i, i + 7));
+  const events = pieces.map((p, i) => ({
+    candidates: [{ content: { role: 'model', parts: [{ text: p }] }, ...(i === pieces.length - 1 ? { finishReason: 'STOP' } : {}) }],
+    ...(i === pieces.length - 1 ? { usageMetadata: { promptTokenCount: 3, candidatesTokenCount: 2 } } : {}),
+  }));
+  return new Response(events.map((e) => `data: ${JSON.stringify(e)}\r\n\r\n`).join(''), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+}
+const gemini = (body: unknown) => {
+  if (typeof body === 'string') return geminiStream(body);
+  const t = body as { reply: string; mood?: string; review?: unknown };
+  return geminiStream(`${t.reply}\n@@REVIEW@@\n${JSON.stringify({ mood: t.mood, review: t.review })}`);
+};
 
 async function load() {
   vi.resetModules();
@@ -48,8 +62,14 @@ describe('sendChatMessage', () => {
   it('one request; both messages kept; the review becomes a note and a write card', async () => {
     const { send, store, review } = await load();
     const calls = mockFetch(() => gemini(turn()));
-    const r = await send.sendChatMessage(ctx, '  I go to park with Pip yesterday ');
+    const shown: string[] = [];
+    const r = await send.sendChatMessage(ctx, '  I go to park with Pip yesterday ', { onReply: (s) => shown.push(s) });
     expect(calls).toHaveLength(1);
+    expect(calls[0].url).toContain(':streamGenerateContent?alt=sse');
+    // the reply grew piece by piece, never showing the mark or the review
+    expect(shown.length).toBeGreaterThan(1);
+    expect(shown[shown.length - 1]).toBe('Aww, did Pip love it?');
+    expect(shown.every((s) => !s.includes('@@') && !s.includes('{'))).toBe(true);
     // the key travels only in the request's header, never in the prompt
     expect(JSON.stringify(calls[0].body)).not.toContain(GEMINI_KEY);
     expect(r.them.text).toBe('Aww, did Pip love it?');
@@ -70,11 +90,29 @@ describe('sendChatMessage', () => {
     expect(store.loadWritingNotes().notes).toHaveLength(0);
   });
 
-  it('a bad answer is NOT repaired with a second request, and nothing is stored', async () => {
+  it('no message at all: unusable, NOT asked again, nothing stored', async () => {
     const { send, store } = await load();
-    const calls = mockFetch(() => gemini('{"mood":"happy"}'));
+    const calls = mockFetch(() => gemini('@@REVIEW@@\n{"mood":"happy"}'));
     await expect(send.sendChatMessage(ctx, 'hello')).rejects.toThrow(send.CHAT_UNUSABLE);
     expect(calls).toHaveLength(1);
+    expect(store.loadChatThreads().threads).toEqual({});
+  });
+
+  it('a broken review: the reply is kept, the review dropped quietly, one request', async () => {
+    const { send, store } = await load();
+    const calls = mockFetch(() => gemini('Haha, same! What are you up to?\n@@REVIEW@@\n{"mood": "happy", "review": {"mistakes": [{"wro'));
+    const r = await send.sendChatMessage(ctx, 'I go to park');
+    expect(calls).toHaveLength(1);
+    expect(r.them.text).toBe('Haha, same! What are you up to?');
+    expect(r.me.review).toBeUndefined();
+    expect(r.note).toBeNull();
+    expect(store.loadChatThreads().threads.park.msgs).toHaveLength(2);
+  });
+
+  it('an error event mid-stream is an AiError, nothing stored', async () => {
+    const { send, store } = await load();
+    mockFetch(() => new Response('data: {"candidates":[{"content":{"parts":[{"text":"Hey"}]}}]}\n\ndata: {"error":{"code":503,"message":"overloaded","status":"UNAVAILABLE"}}\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } }));
+    await expect(send.sendChatMessage(ctx, 'hello')).rejects.toMatchObject({ name: 'AiError', retryable: false });
     expect(store.loadChatThreads().threads).toEqual({});
   });
 

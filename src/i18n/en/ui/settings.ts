@@ -53,8 +53,6 @@ const settings: Record<string, string> = {
   'Cấu hình này sẽ bị xóa khỏi trình duyệt.': 'This setup will be removed from the browser.',
   'Nhà cung cấp khác': 'Other providers',
   'Trợ lý AI': 'AI assistant',
-  'Giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện và nhận xét tiến bộ.': 'Natural voice, explanations of what you misheard, practice sentences and progress feedback.',
-  'Tùy chọn: giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện và nhận xét tiến bộ.': 'Optional: natural voice, explanations of what you misheard, practice sentences and progress feedback.',
   'Thêm Gemini': 'Add Gemini',
   'Gemini có gói miễn phí.': 'Gemini has a free tier.',
   'Đọc cả câu ngoài app (câu bạn gõ, AI tạo) bằng giọng này? Mỗi câu mới tốn một yêu cầu; câu có sẵn vẫn miễn phí.': 'Read other sentences too (ones you type, ones AI makes) in this voice? Each new sentence costs one request; built-in sentences stay free.',
@@ -270,6 +268,8 @@ const settings: Record<string, string> = {
   'Tự tính': 'Computed',
   'Dáng đi của nhân vật anime': 'How the anime characters move',
   'Hoạt hình dựng sẵn cho đi, chạy, đứng, ngồi; tự tính là chuyển động cũ. Chỉ lưu trên máy này, mở lại Thị trấn là thấy.': 'Ready-made animation for walking, running, standing and sitting; computed is the old motion. Saved on this device only; reopen the Town to see it.',
+  'Giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện, nhắn tin với người trong thị trấn và nhận xét tiến bộ.': 'Natural voice, explanations of what you misheard, practice sentences, texting the town\'s people and progress feedback.',
+  'Tùy chọn: giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện, nhắn tin với người trong thị trấn và nhận xét tiến bộ.': 'Optional: natural voice, explanations of what you misheard, practice sentences, texting the town\'s people and progress feedback.',
 };
 
 export default settings;

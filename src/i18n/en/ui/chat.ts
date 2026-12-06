@@ -30,6 +30,8 @@ const chat: Record<string, string> = {
   'Câu tự nhiên hơn': 'More natural',
   'AI phát hiện, có thể sai.': 'Noticed by AI, may be wrong.',
   'Bỏ lỗi này': 'Drop this one',
+  'Thân từ {} tim với ai thì nhắn tin được với người đó.': 'Once you are close to someone ({0} hearts), you can text them.',
+  'Nhắn được với người yêu và những ai đã thân từ {} tim.': 'You can text your partner and anyone you are close to ({0} hearts or more).',
 };
 
 export default chat;

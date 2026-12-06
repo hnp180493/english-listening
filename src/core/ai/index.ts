@@ -58,6 +58,9 @@ export {
   aiJson,
   aiSpeak,
   aiStatus,
+  aiStream,
+  STREAM_IDLE_MS,
+  STREAM_MAX_MS,
   aiText,
   aiVersion,
   clearTtsCache,
@@ -70,6 +73,7 @@ export {
   type AiJsonOptions,
   type AiSpeakOptions,
   type AiSpeakResult,
+  type AiStreamOptions,
   type AiStatus,
   type ProviderSummary,
 } from './client';

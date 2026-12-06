@@ -9,17 +9,10 @@ import { friendView } from '../../core/town/friendship';
 import { kidAge, kidsOf, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
 import { knowsFact, type TownProgress } from '../../core/town/progress';
 import { residentArc } from '../../data/stories';
-import { townPlace, TOWN_PLACES } from '../../data/town';
+import { townPlace } from '../../data/town';
 import { PERSONAS } from './personas';
 
 const DAY_MS = 86_400_000;
-
-/** The people the learner can text: the town's residents, and the Westbay person they are with (if any). */
-export function chatPeople(life: TownLife, now: number): string[] {
-  const out: string[] = TOWN_PLACES.map((p) => p.id);
-  for (const u of relationsOf(life, now).active) if (!out.includes(u.who) && cityPerson(u.who)) out.push(u.who);
-  return out;
-}
 
 /** A person's name ('' for nobody known). */
 export function chatName(who: string): string {
