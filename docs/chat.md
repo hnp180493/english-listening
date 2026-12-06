@@ -35,7 +35,9 @@ shows the one line pointing to Cài đặt AI.
 Each "Gửi" is ONE call: `aiStream` (core/ai, every provider), `retries: 0`, no repair round. The model writes its
 text message first, then a line `@@REVIEW@@` (`REVIEW_MARK`), then one JSON object with the mood and the review. The
 message shows as it arrives (`visibleReply` hides a half-written mark or a JSON begun without it); typing dots until
-the first word. When the stream ends `splitTurn` parses the tail: missing or broken, the reply is kept and the review
+the first word. The bubble types the text out at a reading pace (`TypedText`: 45 characters a second, faster when it
+falls far behind; owner, 2026-12-06: "chữ hiện dần cho dễ thấy"), since Gemini sends a short reply in one or two
+pieces; purely the display, shown at once under reduced motion (Windows "Show animations" off). When the stream ends `splitTurn` parses the tail: missing or broken, the reply is kept and the review
 dropped quietly (no second request). No message at all is an error with "Thử lại" (the learner's click), and nothing
 is stored; so is a stream that breaks midway. Nothing runs on a timer or in a loop; nothing is
 prefetched. While a reply is pending the send button is off.

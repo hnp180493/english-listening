@@ -17,6 +17,7 @@ import { loadTownLife } from '../../core/town/lifeStore';
 import { loadTownProgress } from '../../core/town/store';
 import { CAST_VOICES } from '../../core/town/voices';
 import { speak } from '../../core/tts';
+import { prefersReducedMotion } from '../../core/motion';
 import { AiErrorLine } from '../ai/AiAction';
 import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
@@ -41,6 +42,8 @@ interface Pending {
   /** Their reply so far, as it streams in ('' until the first word: the typing dots). */
   live: string;
   error?: { message: string; code?: AiErrorCode };
+  /** The turn is stored (these ids); the bubble types out the rest before the stored messages take over. */
+  done?: { me: string; them: string };
 }
 
 const COUNT_FROM = 240;
@@ -81,7 +84,8 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
     setDraft('');
     sendChatMessage(ctx, t, { onReply: (live) => setPending((p) => (p && !p.error ? { ...p, live } : p)) }).then(
       (r) => {
-        setPending(null);
+        // the stored reply is shown by the typing bubble until it has typed it all (TypedText onDone)
+        setPending((p) => (p && !p.error ? { ...p, live: r.them.text, done: { me: r.me.id, them: r.them.id } } : null));
         setVisit((v) => {
           const cats = { ...v.cats };
           if (r.note) for (const c of new Set(r.note.mistakes.filter((m) => m.kind === 'error').map((m) => m.cat))) cats[c] = (cats[c] ?? 0) + 1;
@@ -106,7 +110,7 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
         <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => onBack(visit)} aria-label="Về danh sách" title="Về danh sách">
           <Icon icon={ArrowLeft} size={18} />
         </button>
-        <Portrait placeId={who as PlaceId} name={name} size={36} mood={busy ? 'thinking' : lastMood} />
+        <Portrait placeId={who as PlaceId} name={name} size={36} mood={busy && !pending?.done ? 'thinking' : lastMood} />
         <h3 className="chat-head-name">{name}</h3>
         {msgs.length > 0 && (
           <button type="button" className="btn btn-ghost btn-sm btn-icon chat-head-clear" onClick={clear} aria-label="Xóa đoạn chat" title="Xóa đoạn chat">
@@ -123,7 +127,7 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
           </div>
         )}
         {msgs.map((m) =>
-          m.from === 'them' ? (
+          m.id === pending?.done?.them ? null : m.from === 'them' ? (
             <div key={m.id} className="chat-row is-them">
               <p className="chat-bubble" lang="en">
                 {m.text}
@@ -138,11 +142,13 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
         )}
         {pending && (
           <>
+            {!pending.done && (
             <div className="chat-row is-me">
               <p className={'chat-bubble' + (pending.error ? ' is-failed' : '')} lang="en">
                 {pending.text}
               </p>
             </div>
+            )}
             {pending.error ? (
               <div className="chat-error">
                 <AiErrorLine message={pending.error.message} code={pending.error.code} onRetry={() => send(pending.text)} />
@@ -150,7 +156,11 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
             ) : pending.live ? (
               <div className="chat-row is-them">
                 <p className="chat-bubble is-live" lang="en">
-                  {pending.live}
+                  <TypedText
+                    text={pending.live}
+                    onTick={() => endRef.current?.scrollIntoView({ block: 'nearest' })}
+                    onDone={pending.done ? () => setPending((p) => (p?.done ? null : p)) : undefined}
+                  />
                 </p>
               </div>
             ) : (
@@ -200,6 +210,56 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
       </form>
     </div>
   );
+}
+
+/** Characters typed per second while the reply comes in (owner, 2026-12-06: "chữ hiện dần cho dễ thấy"). */
+const TYPE_CPS = 45;
+/** Further behind than this many characters, the typing speeds up to catch up within CATCH_UP_S. */
+const TYPE_LAG = 120;
+const CATCH_UP_S = 1.5;
+
+/**
+ * The reply typed out letter by letter as it arrives: the stream gives whole pieces (Gemini sends a short reply in one
+ * or two), so the text is revealed at a reading pace instead of popping in. Purely the display: the text has already
+ * arrived. Reduced motion: shown at once. `onDone` once everything given so far is shown.
+ */
+function TypedText({ text, onTick, onDone }: { text: string; onTick?: () => void; onDone?: () => void }) {
+  const still = useMemo(() => prefersReducedMotion(), []);
+  const [shown, setShown] = useState(0);
+  const shownRef = useRef(shown);
+  const tick = useRef(onTick);
+  const done = useRef(onDone);
+  useEffect(() => {
+    tick.current = onTick;
+    done.current = onDone;
+  });
+  useEffect(() => {
+    if (still) return;
+    const run = { raf: 0, last: performance.now(), carry: 0 };
+    const step = (now: number) => {
+      const behind = text.length - shownRef.current;
+      if (behind <= 0) return;
+      const cps = behind > TYPE_LAG ? behind / CATCH_UP_S : TYPE_CPS;
+      run.carry += ((now - run.last) / 1000) * cps;
+      run.last = now;
+      const add = Math.floor(run.carry);
+      if (add > 0) {
+        run.carry -= add;
+        shownRef.current = Math.min(text.length, shownRef.current + add);
+        setShown(shownRef.current);
+        tick.current?.();
+      }
+      if (shownRef.current < text.length) run.raf = requestAnimationFrame(step);
+    };
+    run.raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(run.raf);
+  }, [text, still]);
+  const length = still ? text.length : shown;
+  const caughtUp = length >= text.length;
+  useEffect(() => {
+    if (caughtUp && onDone) done.current?.();
+  }, [caughtUp, onDone]);
+  return <>{text.slice(0, length)}</>;
 }
 
 /** The learner's bubble: a small dot when the AI noticed something; the dot opens the fix under it. */
