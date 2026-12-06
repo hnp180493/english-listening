@@ -9,9 +9,8 @@ Chưa vẽ tranh nào thì mọi cảnh vẫn chơi y như cũ; album ghi "Chưa
 Vẽ xong, chạy lệnh, tranh tự hiện (cả với những cảnh đã chơi qua: cảnh tỏ tình, hẹn hò, cầu hôn, cưới, có con đã ghi
 trong sổ thì kỷ niệm của nó tự mở).
 
-> **Chưa gắn vào cảnh hết (2026-12-06):** bảy trong mười cảnh (`park-date-5` … `park-date-10`, `park-story-18`)
-> nằm ở nhánh lily-romance, chưa gộp: trước khi gộp, những CG đó không bao giờ hiện. Sau khi gộp, nên đánh dấu từng
-> câu bằng `cg: '<mã>'` trong `src/data/romance/park.ts` (câu "nhớ lựa chọn" có thể bị ẩn làm lệch vị trí `line`).
+> **Đã gắn vào cảnh (2026-12-06):** tuyến mới của Lily đã gộp, và cả mười câu đã được đánh dấu bằng `cg: '<mã>'`
+> trong `src/data/romance/park.ts`. Dấu đó đi theo câu, nên câu "nhớ lựa chọn" bị ẩn cũng không làm lệch chỗ tranh hiện.
 
 ## Cách làm (giống chân dung)
 
@@ -63,7 +62,7 @@ Pip: her small scruffy cream-and-white puppy with floppy ears and a red collar.
 
 ## Các tranh của Lily
 
-Mười khoảnh khắc lấy đúng theo tuyến mới của Lily (`docs/portraits/lily-cg-moments.md`, nhánh lily-romance): mã, cảnh
+Mười khoảnh khắc lấy đúng theo tuyến mới của Lily (`docs/portraits/lily-cg-moments.md`): mã, cảnh
 và câu như ghi ở đó. Prompt dưới đây là khung chung + khoảnh khắc ấy.
 
 | Mã | Tên trong album | Cảnh | Hiện ở câu | Bộ đồ |
@@ -80,8 +79,8 @@ và câu như ghi ở đó. Prompt dưới đây là khung chung + khoảnh kh�
 | `lily-cg-across-the-lake` | Bơi qua hồ | `park-story-18` | 6 | (đồ bơi) |
 
 "Hiện ở câu" đếm từ 1 (trong `src/data/cg.ts` là `line`, đếm từ 0, tính cả những câu "nhớ lựa chọn" như văn bản
-viết). "Bộ đồ" là tên bộ đồ của Lily ở nhánh chân dung / biểu cảm (`everyday work run date home wedding`): khi hai nhánh
-gộp, tả áo trong prompt cho khớp bộ đó trên tờ chân dung của cô. Hai tranh bơi không có bộ nào: đồ bơi một mảnh, giản dị.
+viết). "Bộ đồ" là tên bộ đồ của Lily (`everyday work run date home wedding`, `core/town/outfit.ts`): tả áo trong
+prompt cho khớp bộ đó trên tờ chân dung của cô. Hai tranh bơi không có bộ nào: đồ bơi một mảnh, giản dị.
 
 ### `lily-cg-bench-confession`: Bên ghế đá sau cơn mưa
 
@@ -285,7 +284,7 @@ water's edge.
   CG chỉ hiện khi người trong cảnh đúng là `placeId` của nó (cảnh của con dùng chung cho mọi người phối ngẫu).
 - Đã thấy: key `town-cg` (đồng bộ, `core/town/cg.ts` + `cgStore.ts`, gộp lấy lần thấy sớm hơn: `syncMerge` `mergeCg`).
   Thêm vào đó, cảnh mà sổ đã ghi (tỏ tình, ba buổi hẹn, cầu hôn, cưới, đứa con đầu của cặp đó, và sự kiện `scene` mang
-  mã cảnh mà nhánh lily-romance ghi cho các buổi hẹn sau và các chương hậu truyện) cũng tính là đã thấy.
+  mã cảnh của các buổi hẹn sau và các chương hậu truyện) cũng tính là đã thấy.
   Chế độ admin thấy hết.
 - Album: hoạt động `memories` ("Kỷ niệm", `features/town/cg/MemoriesPanel.tsx`), theo giới tính nhân vật thì chỉ hiện
   những tuyến người đó hẹn hò được.

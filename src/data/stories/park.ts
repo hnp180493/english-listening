@@ -139,7 +139,7 @@ export const ARC: ResidentArc = {
             { id: 'park-5-05-v2', if: 'you:told-lily-quit', text: "Quit? I can't. I worked so hard for this job.", vi: 'Nghỉ á? Không được. Mình đã cố gắng bao nhiêu mới có việc này.' },
           ],
         },
-        { id: 'park-5-06', who: 'them', text: "And I keep thinking they'll realize I don't belong there.", vi: 'Mình cứ nghĩ rồi họ sẽ nhận ra mình không hợp ở đó.' },
+        { id: 'park-5-06', who: 'them', text: "And I keep thinking they'll realize I don't belong there.", vi: 'Mình cứ nghĩ rồi họ sẽ nhận ra mình không hợp ở đó.', mood: 'sad' },
         { id: 'park-5-07', who: 'you', text: 'Lily, they hired you for a reason. Remember?', vi: 'Lily, họ nhận bạn là có lý do. Nhớ không?' },
         { id: 'park-5-08', who: 'them', text: 'Because I was honest. The phone number thing, right.', vi: 'Vì mình thật thà. Vụ số điện thoại, phải rồi.' },
         { id: 'park-5-09', who: 'them', text: "I'm not sleeping well, either. So I gave up coffee.", vi: 'Mình cũng ngủ không ngon. Nên mình bỏ cà phê rồi.' },
@@ -218,7 +218,7 @@ export const ARC: ResidentArc = {
       requires: { hearts: 10 },
       learn: ['park:ran-fun-run', 'park:was-lonely'],
       lines: [
-        { id: 'park-7-01', who: 'them', text: 'I did it! I actually finished!', vi: 'Mình làm được rồi! Mình về đích thật rồi!' },
+        { id: 'park-7-01', who: 'them', text: 'I did it! I actually finished!', vi: 'Mình làm được rồi! Mình về đích thật rồi!', mood: 'excited', outfit: 'run' },
         { id: 'park-7-02', who: 'you', text: 'You were amazing! How do you feel?', vi: 'Bạn tuyệt lắm! Thấy sao?' },
         { id: 'park-7-03', who: 'them', text: 'Like my legs might fall off. But good!', vi: 'Như kiểu chân sắp rụng ra. Nhưng mà vui!' },
         {
@@ -232,7 +232,7 @@ export const ARC: ResidentArc = {
         { id: 'park-7-06', who: 'them', text: 'Can I tell you something kind of personal?', vi: 'Mình kể bạn nghe chuyện hơi riêng tư được không?' },
         { id: 'park-7-07', who: 'you', text: 'Of course. What is it?', vi: 'Tất nhiên. Chuyện gì thế?' },
         { id: 'park-7-08', who: 'them', text: "When I moved here, I didn't know a single person.", vi: 'Hồi mới chuyển đến, mình không quen ai cả.' },
-        { id: 'park-7-09', who: 'them', text: 'I used to sit on that bench and feel so lonely.', vi: 'Mình hay ngồi trên cái ghế đá đó, thấy cô đơn lắm.' },
+        { id: 'park-7-09', who: 'them', text: 'I used to sit on that bench and feel so lonely.', vi: 'Mình hay ngồi trên cái ghế đá đó, thấy cô đơn lắm.', mood: 'wistful' },
         {
           id: 'park-7-10',
           who: 'them',
@@ -241,7 +241,7 @@ export const ARC: ResidentArc = {
           variants: [{ id: 'park-7-10-v1', if: 'you:listened-to-lily', text: 'And then you sat with me, and you just listened.', vi: 'Rồi bạn ngồi với mình, và chỉ lắng nghe thôi.' }],
         },
         { id: 'park-7-11', who: 'you', text: 'Lily, you did all the hard stuff yourself.', vi: 'Lily, mấy việc khó là tự bạn làm hết đấy chứ.' },
-        { id: 'park-7-12', who: 'them', text: 'Maybe. But you were my first real friend here.', vi: 'Có thể. Nhưng bạn là người bạn thật sự đầu tiên của mình ở đây.' },
+        { id: 'park-7-12', who: 'them', text: 'Maybe. But you were my first real friend here.', vi: 'Có thể. Nhưng bạn là người bạn thật sự đầu tiên của mình ở đây.', mood: 'moved' },
       ],
       gist: {
         q: 'Sau cuộc chạy, Lily tâm sự điều gì?',
@@ -260,7 +260,7 @@ export const ARC: ResidentArc = {
       requires: { hearts: 10 },
       learn: ['park:raised-by-grandma'],
       lines: [
-        { id: 'park-8-01', who: 'them', text: "Help! This box weighs a ton. It's from my grandma.", vi: 'Cứu! Cái thùng này nặng cả tấn. Bà mình gửi đấy.' },
+        { id: 'park-8-01', who: 'them', text: "Help! This box weighs a ton. It's from my grandma.", vi: 'Cứu! Cái thùng này nặng cả tấn. Bà mình gửi đấy.', mood: 'flustered' },
         { id: 'park-8-02', who: 'you', text: "What's in it? Bricks?", vi: 'Trong đó có gì thế? Gạch à?' },
         { id: 'park-8-03', who: 'them', text: "Honey. Six jars. And a sweater I'll never wear.", vi: 'Mật ong. Sáu hũ. Với một cái áo len mình sẽ chẳng bao giờ mặc.' },
         { id: 'park-8-04', who: 'them', text: 'She lives by the sea. She still keeps bees, at her age.', vi: 'Bà sống ở gần biển. Từng ấy tuổi rồi mà bà vẫn nuôi ong.' },
@@ -285,10 +285,10 @@ export const ARC: ResidentArc = {
             { id: 'park-8-06-v2', if: 'you:asked-for-honey', text: 'Ha! Take two. She always sends way too much.', vi: 'Ha! Lấy hai hũ đi. Lần nào bà cũng gửi nhiều quá trời.' },
           ],
         },
-        { id: 'park-8-07', who: 'them', text: 'She raised me. She taught me everything. Well, almost.', vi: 'Bà nuôi mình lớn. Dạy mình mọi thứ. À, gần như mọi thứ.' },
+        { id: 'park-8-07', who: 'them', text: 'She raised me. She taught me everything. Well, almost.', vi: 'Bà nuôi mình lớn. Dạy mình mọi thứ. À, gần như mọi thứ.', mood: 'wistful' },
         { id: 'park-8-08', who: 'you', text: 'Almost? What did she miss?', vi: 'Gần như? Bà còn sót điều gì?' },
-        { id: 'park-8-09', who: 'them', text: "Long story. Another time, maybe.", vi: 'Chuyện dài lắm. Để hôm khác nhé.' },
-        { id: 'park-8-10', who: 'them', text: 'Here, take a jar. Grandma would want you to have one.', vi: 'Này, cầm một hũ đi. Bà mà biết chắc cũng muốn bạn có một hũ.' },
+        { id: 'park-8-09', who: 'them', text: "Long story. Another time, maybe.", vi: 'Chuyện dài lắm. Để hôm khác nhé.', mood: 'sad' },
+        { id: 'park-8-10', who: 'them', text: 'Here, take a jar. Grandma would want you to have one.', vi: 'Này, cầm một hũ đi. Bà mà biết chắc cũng muốn bạn có một hũ.', mood: 'happy' },
       ],
       gist: {
         q: 'Lily kể gì về bà?',
@@ -307,7 +307,7 @@ export const ARC: ResidentArc = {
       requires: { hearts: 10 },
       learn: ['park:pip-is-family'],
       lines: [
-        { id: 'park-9-01', who: 'them', text: "Have you seen Pip? He slipped his collar. He's gone.", vi: 'Bạn có thấy Pip đâu không? Nó tuột vòng cổ. Mất rồi.' },
+        { id: 'park-9-01', who: 'them', text: "Have you seen Pip? He slipped his collar. He's gone.", vi: 'Bạn có thấy Pip đâu không? Nó tuột vòng cổ. Mất rồi.', mood: 'scared' },
         { id: 'park-9-02', who: 'you', text: 'Okay, breathe. Where did you last see him?', vi: 'Bình tĩnh, thở đã. Lần cuối bạn thấy nó ở đâu?' },
         { id: 'park-9-03', who: 'them', text: "By the lake, an hour ago. And it's getting dark.", vi: 'Ở bên hồ, một tiếng trước. Mà trời sắp tối rồi.' },
         {
@@ -325,12 +325,13 @@ export const ARC: ResidentArc = {
           id: 'park-9-05',
           who: 'them',
           text: "He's my family. I can't lose him too.",
+          mood: 'cry',
           vi: 'Nó là gia đình của mình. Mình không thể mất cả nó nữa.',
           variants: [{ id: 'park-9-05-v1', if: 'you:told-lily-dont-worry', text: "Please don't say that. People always say that.", vi: 'Đừng nói thế. Ai cũng nói thế cả.' }],
         },
         { id: 'park-9-06', who: 'them', text: 'Wait. Listen. Is that barking?', vi: 'Khoan. Nghe kìa. Có phải tiếng sủa không?' },
         { id: 'park-9-07', who: 'you', text: "Over there! On the pier. He's got someone's sandwich.", vi: 'Đằng kia! Trên cầu câu. Nó đang ngậm bánh kẹp của ai đó.' },
-        { id: 'park-9-08', who: 'them', text: 'Pip! You terrible, wonderful dog! Come here!', vi: 'Pip! Đồ chó hư, đồ chó tuyệt vời! Lại đây!' },
+        { id: 'park-9-08', who: 'them', text: 'Pip! You terrible, wonderful dog! Come here!', vi: 'Pip! Đồ chó hư, đồ chó tuyệt vời! Lại đây!', mood: 'relieved' },
         {
           id: 'park-9-09',
           who: 'them',
@@ -338,7 +339,7 @@ export const ARC: ResidentArc = {
           vi: 'Cảm ơn bạn. Thật đấy. Mình đã không phải tự xoay xở một mình.',
           variants: [{ id: 'park-9-09-v1', if: 'you:found-pip', text: 'You knew where he was. You know him better than I do.', vi: 'Bạn biết nó ở đâu. Bạn hiểu nó còn hơn mình.' }],
         },
-        { id: 'park-9-10', who: 'them', text: "I'm not used to that. Someone just being there.", vi: 'Mình chưa quen với chuyện đó. Có người cứ thế ở bên.' },
+        { id: 'park-9-10', who: 'them', text: "I'm not used to that. Someone just being there.", vi: 'Mình chưa quen với chuyện đó. Có người cứ thế ở bên.', mood: 'moved' },
       ],
       gist: {
         q: 'Chuyện gì xảy ra với Pip?',
