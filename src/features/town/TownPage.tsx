@@ -94,6 +94,7 @@ import { AffectionWheel } from './affection/AffectionWheel';
 import { affectionPeople, useAffectionKey, usePartnerNear } from './affection/affectionModel';
 import CarRadio from './scenes/CarRadio';
 import { CAR_RADIO } from './scenes/things';
+import { listensOnTheMove, stageHeld, useRadioOffWhenParked } from './scenes/rideRadio';
 import { followed, townQuests } from './quests';
 import './town.css';
 import { useAiStatus } from '../../core/ai';
@@ -1204,6 +1205,10 @@ export default function TownPage() {
   });
   const shownBuild = townReady && !talk ? build : null;
   const shownActivity = townReady && !talk && !build ? activity : null;
+  // the vehicle's radio (scenes/rideRadio.ts): its panel stays at the side while the learner drives on; off the vehicle,
+  // the radio goes off with it
+  const radioOnTheMove = shownActivity === 'listen' && listensOnTheMove(listenAt);
+  useRadioOffWhenParked(stage, radioOnTheMove, closeActivity);
   // rain/thunder out for the whole talk or listen (not only while a line is sounding)
   const listening = !!shownTalk || shownActivity === 'listen' || shownActivity === 'season' || shownActivity === 'case' || shownActivity === 'cafe';
   useEffect(() => {
@@ -1327,7 +1332,7 @@ export default function TownPage() {
         hint={!talk && lead ? (lead.place.id as PlaceId) : null}
         guide={!talk && !build && !activity ? questTarget : null}
         full={fullStage.full}
-        paused={(!!talk && arrived === talk.key) || !townReady || !!shownActivity || !!map}
+        paused={stageHeld({ ready: townReady, talk: !!talk && arrived === talk.key, map: !!map, panel: shownActivity ? { listen: shownActivity === 'listen', focus: listenAt } : null })}
         lotLabels={lotLabels}
         startAt={startAt}
         startSpot={startSpot}
@@ -1490,6 +1495,7 @@ export default function TownPage() {
             onReward={onReward}
             sound={ui.sound}
             onFish={onFish}
+            floating={radioOnTheMove}
             focus={shownActivity === 'listen' ? listenAt : shownActivity === 'season' ? (listenAt?.replace(/^season:/, '') ?? null) : journalFor}
             onTalk={(id) => {
               closeActivity();

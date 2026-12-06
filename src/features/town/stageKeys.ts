@@ -22,13 +22,26 @@ export interface StageKey {
   sheet: boolean;
   /** The keyboard is on a control of the page (a HUD button reached with Tab): Enter and Space are that control's. */
   onControl: boolean;
+  /**
+   * A panel beside the moving town is open (the vehicle's radio: scenes/rideRadio.ts, SIDE_PANEL): Enter and Space are
+   * its own (Enter goes on after an answer wherever the keyboard is), never "get off" even with the keyboard on the town.
+   */
+  sidePanel?: boolean;
 }
+
+/** A panel open beside the town that still moves (the vehicle's radio): floating, but Enter / Space are its own. */
+export const SIDE_PANEL = '[data-floating][data-side-panel]';
 
 /** Whether the stage takes the key (walks, uses, opens the map). A key let go always reaches it (nothing stays held). */
 export function stageTakesKey(k: StageKey): boolean {
   if (k.down && (k.mod || k.typing || k.sheet)) return false;
-  if ((k.code === 'Enter' || k.code === 'Space') && k.onControl) return false;
+  if ((k.code === 'Enter' || k.code === 'Space') && (k.onControl || (k.down && k.sidePanel))) return false;
   return true;
+}
+
+/** A side panel (SIDE_PANEL) is open. */
+export function sidePanelOpen(): boolean {
+  return !!document.querySelector(SIDE_PANEL);
 }
 
 /**

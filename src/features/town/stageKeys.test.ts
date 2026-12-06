@@ -1,7 +1,7 @@
 // The keys the panels and the stage take (owner, 2026-11-29): Enter goes on after an answer wherever the keyboard is
 // (talkKeys.ts), and walking works whenever no sheet is open and the keyboard is not in a field (stageKeys.ts).
 import { describe, expect, it } from 'vitest';
-import { BLOCKING, stageTakesKey, type StageKey } from './stageKeys';
+import { BLOCKING, SIDE_PANEL, stageTakesKey, type StageKey } from './stageKeys';
 import { enterGoesOnFor } from './talkKeys';
 
 describe('Enter after an answer (talkKeys enterGoesOnFor)', () => {
@@ -36,5 +36,17 @@ describe('the stage’s keys (stageKeys stageTakesKey)', () => {
   });
   it('a floating bubble, card or HUD popover (data-floating) is never counted as a sheet', () => {
     expect(BLOCKING).toContain(':not([data-floating])');
+  });
+  it('the vehicle radio beside the moving town (a side panel): the town keeps the driving keys, the panel Enter / Space', () => {
+    // (the radio's frame is floating: no sheet, no typing; scenes/rideRadio.ts)
+    for (const code of ['ArrowUp', 'ArrowLeft', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'KeyE']) {
+      expect(stageTakesKey(k({ code, sidePanel: true }))).toBe(true);
+      expect(stageTakesKey(k({ code, sidePanel: true, onControl: true }))).toBe(true);
+    }
+    // Enter goes on after an answer even with the keyboard on the town: never "get off" under the radio
+    expect(stageTakesKey(k({ code: 'Enter', sidePanel: true }))).toBe(false);
+    expect(stageTakesKey(k({ code: 'Space', sidePanel: true }))).toBe(false);
+    expect(stageTakesKey(k({ code: 'Enter', down: false, sidePanel: true }))).toBe(true);
+    expect(SIDE_PANEL).toContain('[data-floating]');
   });
 });

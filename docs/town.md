@@ -3045,6 +3045,40 @@ circles under the surface (the fish material's own shader: nothing updated a fra
 software renderer (the park lake, the big lake, the beach at night); the motion of the waves and the fish was not
 watched. Not done: drifting petals; the small ponds' shape (the rounded shore is tied to walking, §7).
 
+**The sea, again** (2026-12-07, owner on a night overview of Westbay: "biển nhìn chán vậy": one even blue, a faint
+repeated ripple, a thin sand strip, no life). The sea and the lakes now have a material of their own (`scene/sea.ts`,
+`Materials.sea`; props' small water, the fountain, the well and the creek, keep `water`), used by the terrain's water
+and the backdrop's sea, so the two read as one. Its numbers are pure and tested (`seaLook.ts`, `seaLook.test.ts`):
+- **depth**: how far a point of water is from land (`seaDepth.ts`, built once per world and shared: the rounded shore's
+  exact distance under two tiles, a chamfer distance field over the map and 44 tiles round it beyond, measured to the
+  map's land and to the mountains that rise out of the sea) rides in the vertex colour (red = `depthCode`, green = a
+  lake); the shader colours by it: a clear turquoise at the shore, teal a tile or two out, blue, deep blue some 30
+  tiles out. A lake stops at teal and stays clearer. The backdrop's surface is in cells of two tiles within 28 of the
+  island (its colour changes fast there), six beyond;
+- **waves**: six directional sines of different lengths (0.7 to 11 tiles) and ways summed in the fragment shader tilt
+  the normal (no texture; the ground under them warped by a slow noise and their height varied in broad patches, so
+  they never line up into stripes; the finest fade where a pixel is larger than they are), a crest a little lighter;
+  smaller in the shallows and on a lake;
+- **shore**: a wobbling foam line where water meets land and lines of surf rolling in over the first tile, broken up
+  by noise (none on a lake); the sand along the waterline is darker (wet: `terrain.ts landAt`);
+- **light**: glitter where the sun (by night the moon) is reflected off the wavelets towards the eye, in the hour's
+  colour (`Shared.glint` / `glintColour`, set by `world3d.ts paintGlint` from `glintLook`: warm white at noon, gold at
+  dawn and dusk, silver from the moon, none at the hand-over, little under cloud), and the sky's colour on the far
+  water at a grazing look (fresnel, the weather's `uSkyRefl`). The material itself is rough (0.72): with a smooth one
+  the sun's own specular off the waved normal glared white over the whole sea and the lakes at dusk. The glitter is
+  physical, so it shows only on the side of the light: with the default camera the noon sun and much of the moon's
+  arc are behind the viewer and the water shows its colours and waves without a glitter path;
+- **life** (`seaLife.ts`, sparse on purpose): six buoys 2.5 to 8 tiles out (red, green, yellow; their lamps flash at
+  night) and two small sailing boats going slowly round circles far out (a mast light at night), all one merged mesh
+  whose bobbing, rocking and sailing are its shader's own; where the world has a lighthouse (the town's cape), its beam
+  sweeps the sea at night and fades where it points inland. Spots are picked from the depth, clear of the harbour's
+  own boats and jetty. Westbay has no lighthouse: it gets the buoys and boats only.
+
+Cost: the same water draw calls as before (terrain 1, backdrop 2), plus one for what floats and one for the beam (the
+town); no texture, no pass; the depth field about 10–30 ms once per world (most in the terrain's first build). Seen
+only in still pictures from the software renderer; the waves' motion, the surf, the flashing lamps, the sailing and
+the beam's sweep were not watched, and nothing was tried on a phone or a real GPU.
+
 **Duyệt nội dung** (`#/duyet-k7q2m9x4`, `features/admin/AdminPage.tsx`; owner: "cho tao một tài khoản quyền admin đi để tao đi
 review toàn bộ"). The app has no accounts or server, so there is no admin to log in as: this page, reached by its
 address only, lists every listening scene of the town and of Westbay by kind (episodes, the long stories' chapters,
@@ -3709,7 +3743,12 @@ scenes).
 
 **Where.** The café's radio (`thing:radio`) and, while riding any vehicle, a "Radio" pill above the ride button
 (`features/town/scenes/CarRadio.tsx`, in the town and in Westbay; focus `CAR_RADIO`; it reads `rideState`, never
-changes it, and the player is not sat down or got off). `core/town/radioStore.ts radioScene`: a bulletin and a
+changes it, and the player is not sat down or got off). The learner drives on while it plays (2026-12-07,
+`scenes/rideRadio.ts`): the vehicle's radio (and the pirate station) is the one panel that does not hold the stage
+(`stageHeld`) and its frame carries `data-floating` (not a sheet for `stageKeys`), so the arrows / W A S D / Shift / E
+and clicks on the ground still reach the town; Enter / Space / 1–3 stay the panel's. Getting off closes it
+(`useRadioOffWhenParked`); in Westbay the streets and the hours go on under it, a police stop or a fare set down
+replaces it. `core/town/radioStore.ts radioScene`: a bulletin and a
 written segment (`radioNow`, as before) take turns, the bulletin first, always the bulletin while news waits (the turn
 is counted in memory).
 

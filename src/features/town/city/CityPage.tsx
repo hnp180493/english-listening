@@ -49,6 +49,7 @@ import type { TownCelebration } from '../../../core/town/store';
 import { PIRATE_CHANNEL, pirateOn } from './pirateChannel';
 import { CAR_RADIO, listenTitle, PIRATE_RADIO, thingPrompt } from '../scenes/things';
 import CarRadio from '../scenes/CarRadio';
+import { listensOnTheMove, stageHeld, useRadioOffWhenParked } from '../scenes/rideRadio';
 import { holdWeatherSound, playSfx } from '../sfx';
 import { useWakeLock } from '../useWakeLock';
 import { narrowStage, useFullStage, useStageInsets, useTownTheme } from '../stageShell';
@@ -524,7 +525,15 @@ export default function CityPage() {
   const jobOpen = useCallback((d: JobDoc) => !flat && ready && (ADMIN || d.opens.every((s) => Object.hasOwn(city.heard, s))), [flat, ready, city]);
   // Westbay's streets (../streets, docs/town.md §28): traffic, lights, offences, the police and their scanner
   const streetStop = useStreets().stop;
-  useStreetsLayer(stage, ready, flat, !!sheet || !!map || !!streetStop);
+  // the vehicle's radio (Bay FM, the pirate station: ../scenes/rideRadio.ts): its sheet stays at the side while the
+  // learner drives on, the streets going on too (the police do not wait for a song); off the vehicle it goes off
+  const radioOnTheMove = sheet?.kind === 'thing' && listensOnTheMove(sheet.id);
+  useRadioOffWhenParked(stage, radioOnTheMove, closeSheet);
+  // pulled over: the radio goes off and the stop's panel (shown only with no sheet open) comes up
+  useEffect(() => {
+    if (streetStop && radioOnTheMove) closeSheet();
+  }, [streetStop, radioOnTheMove, closeSheet]);
+  useStreetsLayer(stage, ready, flat, (!!sheet && !radioOnTheMove) || !!map || !!streetStop);
   const job = useCityJob({
     jobs: CITY_JOBS,
     stage,
@@ -637,7 +646,8 @@ export default function CityPage() {
     const id = window.setInterval(() => {
       if (doorDistance(ridingTo) > TAXI_ARRIVE) return;
       arriveTaxi();
-      setSheet((s) => s ?? { kind: 'taxi', key: ++keys.current });
+      // (the vehicle's radio, played on the way, gives way to the fare's panel)
+      setSheet((s) => (s && !(s.kind === 'thing' && listensOnTheMove(s.id)) ? s : { kind: 'taxi', key: ++keys.current }));
     }, 300);
     return () => window.clearInterval(id);
   }, [ridingTo, doorDistance]);
@@ -645,7 +655,7 @@ export default function CityPage() {
   // opening hours (data/city/hours.ts): a shut place's person goes inside and a CLOSED board stands at its door; not
   // while a job or a scene decides where people are
   const busyRef = useRef(false);
-  busyRef.current = job.active || !!sheet;
+  busyRef.current = job.active || (!!sheet && !radioOnTheMove);
   useEffect(() => {
     if (!ready || flat) return;
     return stage.current?.addExtra((ctx) => makeHoursLayer(ctx, () => busyRef.current)) ?? undefined;
@@ -769,7 +779,7 @@ export default function CityPage() {
         hint={!sheet && suggested ? (suggested.at as PlaceId) : null}
         guide={!sheet ? (quest?.target ?? null) : null}
         full={full.full}
-        paused={!ready || !!sheet || !!map || job.sheet || !!streetStop}
+        paused={stageHeld({ ready, talk: job.sheet, map: !!map, other: !!streetStop, panel: sheet ? { listen: sheet.kind === 'thing', focus: sheet.kind === 'thing' ? sheet.id : null } : null })}
         className={[sceneUp ? 'is-talking' : shownSheet ? 'is-building' : '', full.full ? 'is-full' : ''].filter(Boolean).join(' ') || undefined}
         label={flat ? 'Westbay' : 'Thành phố Westbay nhìn từ trên cao. Dùng danh sách nút ngay sau đây để tới gặp từng người.'}
         loading="Đang dựng thành phố…"
@@ -1002,7 +1012,7 @@ export default function CityPage() {
           </CitySheet>
         )}
         {shownSheet?.kind === 'thing' && (
-          <CitySheet title={thingKind(shownSheet.id) === 'bus' ? 'Xe buýt số 9' : listenTitle(shownSheet.id)} onClose={closeSheet}>
+          <CitySheet title={thingKind(shownSheet.id) === 'bus' ? 'Xe buýt số 9' : listenTitle(shownSheet.id)} onClose={closeSheet} floating={radioOnTheMove}>
             <ListenPanel key={shownSheet.key} where="city" overheard={CITY_OVERHEARD} focus={shownSheet.id} sound={ui.sound} onClose={closeSheet} onReward={onReward} onListen={onListen} onSpeaking={setSpeaking} onTravel={toTown} channel={PIRATE_CHANNEL} />
           </CitySheet>
         )}
@@ -1133,15 +1143,19 @@ export default function CityPage() {
   );
 }
 
-/** A sheet over the stage (a side sheet on a wide stage, a bottom sheet on a phone): the town's build sheet's frame. */
-function CitySheet({ title, onClose, talk = false, children }: { title: string; onClose: () => void; talk?: boolean; children: React.ReactNode }) {
+/**
+ * A sheet over the stage (a side sheet on a wide stage, a bottom sheet on a phone): the town's build sheet's frame.
+ * `floating`: the city goes on under it (the vehicle's radio: ../scenes/rideRadio.ts), so it does not take the keyboard
+ * from the stage (`data-floating`, ../stageKeys BLOCKING).
+ */
+function CitySheet({ title, onClose, talk = false, floating = false, children }: { title: string; onClose: () => void; talk?: boolean; floating?: boolean; children: React.ReactNode }) {
   const boxRef = useRef<HTMLElement>(null);
   useEffect(() => {
     boxRef.current?.focus({ preventScroll: true });
   }, []);
   usePanelKeys(boxRef, onClose);
   return (
-    <aside ref={boxRef} className={'town-build town-activity-sheet' + (talk ? ' city-scene-sheet' : '')} role="dialog" aria-label={title} tabIndex={-1}>
+    <aside ref={boxRef} className={'town-build town-activity-sheet' + (talk ? ' city-scene-sheet' : '')} role="dialog" data-floating={floating || undefined} data-side-panel={floating || undefined} aria-label={title} tabIndex={-1}>
       <header className="town-build-head">
         <h2 className="town-build-title">{title}</h2>
         <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={onClose} aria-label="Đóng" title="Đóng (Esc)">

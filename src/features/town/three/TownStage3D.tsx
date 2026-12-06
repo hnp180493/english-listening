@@ -1,5 +1,5 @@
 import { LoaderCircle } from 'lucide-react';
-import { blockingOpen, isTypingTarget, stageTakesKey } from '../stageKeys';
+import { blockingOpen, isTypingTarget, sidePanelOpen, stageTakesKey } from '../stageKeys';
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { TOWN_WORLD, type PlaceId } from '../../../data/townWorld';
@@ -354,7 +354,7 @@ export default function TownStage3D({
           const down = ev.type === 'keydown';
           // (features/town/stageKeys.ts: a greeting's bubble or an order's card is not a sheet and never stops a walk)
           const onControl = ev.target instanceof HTMLElement && ev.target !== document.body && ev.target !== canvas;
-          if (!stageTakesKey({ code: ev.code, down, mod: ev.ctrlKey || ev.metaKey || ev.altKey, typing: down && isTypingTarget(ev.target), sheet: down && blockingOpen(), onControl })) return;
+          if (!stageTakesKey({ code: ev.code, down, mod: ev.ctrlKey || ev.metaKey || ev.altKey, typing: down && isTypingTarget(ev.target), sheet: down && blockingOpen(), onControl, sidePanel: down && sidePanelOpen() })) return;
           if (e.key(ev.code, down) && down) ev.preventDefault();
         };
         const onBlur = () => e.releaseKeys();

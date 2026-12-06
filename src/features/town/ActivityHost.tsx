@@ -11,6 +11,12 @@ export interface ActivityHostProps extends ActivityPanelProps {
   id: ActivityId;
   /** The world's side of fishing (TownStageHandle.fishing): the panel's phases shown on the pier. */
   onFish?: FishStage;
+  /**
+   * The town goes on under the panel (the vehicle's radio: scenes/rideRadio.ts): not a sheet that takes the keyboard
+   * (`data-floating`, stageKeys BLOCKING), so the arrows / W A S D still drive while it is open; Enter / Space stay its
+   * own (`data-side-panel`, stageKeys SIDE_PANEL).
+   */
+  floating?: boolean;
 }
 
 /**
@@ -18,7 +24,7 @@ export interface ActivityHostProps extends ActivityPanelProps {
  * build panel: a side sheet on a wide stage, a bottom sheet on a phone, the town still living around it. The host
  * gives the frame (title, ✕, Esc, focus); the panel (activities/registry.ts PANELS, loaded on first use) the rest.
  */
-export default function ActivityHost({ id, onClose, onReward, sound, onFish, focus, onTalk, onOpen, onScene, onSceneEnd, onListen, onSpeaking, onTravel, companions, home }: ActivityHostProps) {
+export default function ActivityHost({ id, onClose, onReward, sound, onFish, floating = false, focus, onTalk, onOpen, onScene, onSceneEnd, onListen, onSpeaking, onTravel, companions, home }: ActivityHostProps) {
   const titleId = useId();
   const boxRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -37,6 +43,8 @@ export default function ActivityHost({ id, onClose, onReward, sound, onFish, foc
       ref={boxRef}
       className="town-build town-activity-sheet"
       role="dialog"
+      data-floating={floating || undefined}
+      data-side-panel={floating || undefined}
       aria-labelledby={titleId}
       tabIndex={-1}
     >
