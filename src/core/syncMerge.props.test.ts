@@ -23,6 +23,7 @@ import {
   mergeHideout,
   mergeEar,
   mergeHome,
+  mergeCg,
   mergeValue,
 } from './syncMerge';
 import { parseDrillStore, rollDaily } from '../features/drill/drillStore';
@@ -318,6 +319,14 @@ describe('merger laws', () => {
           ),
         ]),
       ),
+    };
+  });
+  // town-cg (the "Kỷ niệm" album, core/town/cg): per CG the earlier first sight
+  checkLaws('town cg', mergeCg, () => {
+    if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { seen: 7 }]);
+    return {
+      version: pick<unknown>([1, 2, 'x']),
+      seen: Object.fromEntries(['lily-confess', 'lily-pier', 'lily-baby', 'Bad Id', '__proto__'].filter(() => maybe(0.6)).map((id) => [id, pick<unknown>([T0, T0 + 1, T0 + 5, 0, -3, 'x', null])])),
     };
   });
   // town-home (docs/town.md §36): one value, the newer by its own change time

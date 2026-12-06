@@ -110,6 +110,13 @@ export function syncPortraitFolder(srcDir, outDir, files) {
   return syncFolder(srcDir, outDir, files, PORTRAIT_KIND)
 }
 
+/** The romance routes' event CGs (public/cg, docs/portraits/cg.md) in "<out>/cg", the same way. */
+export const CG_LEDGER_FILE = '.nna-cg.json'
+const CG_KIND = { ledger: CG_LEDGER_FILE, fileRe: /^[a-z0-9][a-z0-9-]{0,47}\.webp$/, note: 'Danh sách tranh kỷ niệm do bản portable chép vào; đừng sửa tay.' }
+export function syncCgFolder(srcDir, outDir, files) {
+  return syncFolder(srcDir, outDir, files, CG_KIND)
+}
+
 /**
  * Removes the town pictures an earlier portable build copied into "<outArtDir>" (the files its ledger lists, then the
  * ledger, then the folder when nothing else is left in it). Anything else in the folder is left alone; without a

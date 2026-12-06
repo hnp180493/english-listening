@@ -33,6 +33,8 @@ export interface ChatLine {
   outfit?: Outfit;
   /** Which way the speaker faces in the portrait from this line on ('side' / 'front', core/town/outfit.ts Pose). */
   pose?: Pose;
+  /** An event CG (data/cg.ts id) shown above this line when it comes, if its picture is drawn (docs/portraits/cg.md). */
+  cg?: string;
 }
 
 /** A choice inside a scene: what the learner's character answers. */

@@ -370,6 +370,8 @@ const activities: Record<string, string> = {
   '{} là của bạn. Đóng bảng này rồi bấm “{}” ở góc dưới.': 'The {0} is yours. Close this panel and press “{1}” at the bottom corner.',
   'Gọi ngựa': 'Call your horse',
   'Gọi xe': 'Call your ride',
+  'Kỷ niệm': 'Memories',
+  'Tranh những khoảnh khắc lớn khi hẹn hò, mở dần theo chuyện tình.': 'Pictures of the big moments of a romance, opening one by one as the story goes on.',
 };
 
 export default activities;

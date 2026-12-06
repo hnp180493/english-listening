@@ -13,7 +13,7 @@ import type { HomeHooks } from '../home/HomePanel';
  * 'season' is a chapter of one of Westbay's long stories played in the town (docs/town.md §21, city/SeasonPanel):
  * `focus` is the chapter's id.
  */
-export type ActivityId = 'fish' | 'farm' | 'eggs' | 'wardrobe' | 'album' | 'gifts' | 'journal' | 'character' | 'love' | 'cafe' | 'case' | 'delivery' | 'listen' | 'season' | 'garage' | 'home';
+export type ActivityId = 'fish' | 'farm' | 'eggs' | 'wardrobe' | 'album' | 'gifts' | 'journal' | 'character' | 'love' | 'cafe' | 'case' | 'delivery' | 'listen' | 'season' | 'garage' | 'home' | 'memories';
 
 /** The activities with a spot in the world (data/townWorld ActivitySpotId): the player walks there first. */
 export const SPOT_ACTIVITIES = ['fish', 'farm', 'eggs', 'wardrobe', 'album'] as const;
@@ -42,6 +42,7 @@ export const ACTIVITIES: readonly ActivityInfo[] = [
   { id: 'garage', name: 'Gara', blurb: 'Mua đứt xe của riêng mình: càng đắt càng nhanh.', group: 'life' },
   { id: 'journal', name: 'Sổ tay', blurb: 'Độ thân với từng người, điều bạn biết về họ.', group: 'life' },
   { id: 'love', name: 'Hẹn hò & gia đình', blurb: 'Thân đủ thì tỏ tình, hẹn hò, cưới, có con.', group: 'life' },
+  { id: 'memories', name: 'Kỷ niệm', blurb: 'Tranh những khoảnh khắc lớn khi hẹn hò, mở dần theo chuyện tình.', group: 'life' },
   { id: 'character', name: 'Nhân vật', blurb: 'Nam hay nữ, tên, màu da, kiểu tóc.', group: 'life' },
   { id: 'home', name: 'Nhà của bạn', blurb: 'Nhà riêng trong xóm: sắm đồ, ngủ, mời khách, ở cùng gia đình.', group: 'life' },
 ];
