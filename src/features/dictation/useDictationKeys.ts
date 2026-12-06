@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import { useShortcuts } from '../../components/useShortcuts';
-import { NEXT_GUARD_MS } from './constants';
+import { tooSoonAfterCheck } from './constants';
 import type { Player } from './usePlayer';
 
 /** True when Enter should not mean "câu tiếp" (dialog, composing, a real type-in field that is not read-only). */
@@ -51,7 +51,7 @@ export function useDictationKeys(o: {
       hint: () => (!checked && o.hint ? o.hint() : false),
       skip: () => {
         if (!checked) return o.onSkip();
-        if (Date.now() - (o.checkedAtRef.current ?? 0) < NEXT_GUARD_MS) return;
+        if (tooSoonAfterCheck(o.checkedAtRef.current ?? 0, Date.now())) return;
         o.onNext();
       },
     },
@@ -70,7 +70,7 @@ export function useDictationKeys(o: {
     if (!checked) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || enterBlocked(e)) return;
-      if (Date.now() - (atRef.current.current ?? 0) < NEXT_GUARD_MS) return;
+      if (tooSoonAfterCheck(atRef.current.current ?? 0, Date.now())) return;
       e.preventDefault();
       e.stopPropagation();
       nextRef.current();
