@@ -370,6 +370,9 @@ const activities: Record<string, string> = {
   '{} là của bạn. Đóng bảng này rồi bấm “{}” ở góc dưới.': 'The {0} is yours. Close this panel and press “{1}” at the bottom corner.',
   'Gọi ngựa': 'Call your horse',
   'Gọi xe': 'Call your ride',
+  'Nhắn tin': 'Texting',
+  'cà tím': 'eggplants',
+  'Nhắn tin tiếng Anh với người trong thị trấn để luyện viết (cần key AI).': 'Text the town\'s people in English to practise writing (needs an AI key).',
 };
 
 export default activities;

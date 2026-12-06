@@ -24,6 +24,9 @@ const home: Record<string, string> = {
   'Chào mừng bạn đến với {}': 'Welcome to {0}',
   'Người bản xứ nối, nuốt và rút gọn âm. Bài 1 chỉ mất vài phút để bạn bắt đầu nghe ra điều đó.': 'Native speakers link, drop and shorten sounds. Lesson 1 takes just a few minutes to help you start hearing it.',
   'Xem bài học': 'See the lessons',
+  'AI thấy ở {} tin nhắn trong 30 ngày · Xem bài {}': 'Noticed by AI in {0} {0|message|messages} in 30 days · See the lesson {1}',
+  'AI thấy ở {} tin nhắn trong 30 ngày · Viết lại trong Ôn tập': 'Noticed by AI in {0} {0|message|messages} in 30 days · Rewrite them in Review',
+  'Lỗi viết hay gặp: {}': 'Frequent writing mistake: {0}',
 };
 
 export default home;

@@ -5,6 +5,8 @@
 // The queue respects the review budget (Settings → Ôn tập, reviewBudgetSec): when today's cards (summary.dueToday)
 // do not fit one session, the session is a part of them (`split`), and its minutes are the session's own.
 
+import { parseNotes } from '../../core/chat/notes';
+import type { WritingNote } from '../../core/chat/types';
 import { sanitizeCustom } from '../../core/dictation/custom';
 import { buildReviewQueue, estimateMinutes, reviewBudgetSec, type CardId, type ReviewSnapshot } from '../../core/review';
 import { localDay } from '../../core/stats';
@@ -39,7 +41,13 @@ export function readResolver(): Resolver {
   } catch {
     // unreadable: video lines are skipped
   }
-  return createResolver({ customs, media });
+  let notes: WritingNote[] = [];
+  try {
+    notes = parseNotes(loadJSON<unknown>(KEYS.writingNotes, null)).notes;
+  } catch {
+    // unreadable: chat sentences are skipped
+  }
+  return createResolver({ customs, media, notes });
 }
 
 let resolverCache: { version: number; resolver: Resolver } | null = null;

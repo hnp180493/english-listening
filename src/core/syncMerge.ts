@@ -4,6 +4,8 @@
 // record, lists are unioned, and only plain preferences take the newer side as a whole.
 
 import { mergeTownHome, parseTownHome } from './town/homeLook';
+import { mergeChatThreads, parseThreads } from './chat/threads';
+import { mergeWritingNotes, parseNotes } from './chat/notes';
 import { mergeGameEar, parseGameEar } from './town/gameEar';
 import { mergeHistoryStores, parseHistory } from './history';
 import { KEYS, STORAGE_PREFIX } from './storage';
@@ -658,6 +660,18 @@ export const mergeEar: Merger = (newer, older) => mergeGameEar(parseGameEar(newe
  */
 export const mergeHome: Merger = (newer, older) => mergeTownHome(parseTownHome(newer), parseTownHome(older));
 
+/**
+ * chat-threads ("Nhắn tin", core/chat/threads): per person the later "Xóa đoạn chat" time (older messages dropped),
+ * messages a union by id, the newest THREAD_MAX kept.
+ */
+export const mergeChats: Merger = (newer, older) => mergeChatThreads(parseThreads(newer), parseThreads(older));
+
+/**
+ * writing-notes ("Nhắn tin": what the AI noticed in the learner's messages, core/chat/notes): a union by id, the later
+ * dismissal (a dismissed note stays dismissed: its record is its tombstone), the newest NOTES_MAX kept.
+ */
+export const mergeNotes: Merger = (newer, older) => mergeWritingNotes(parseNotes(newer), parseNotes(older));
+
 /** Short key (without prefix) → merge strategy. Keys not listed (unknown): newer side wins. */
 const MERGERS: Record<string, Merger> = {
   settings: mergeSettings,
@@ -687,6 +701,8 @@ const MERGERS: Record<string, Merger> = {
   'town-hideout': mergeHideout,
   'town-ear': mergeEar,
   'town-home': mergeHome,
+  'chat-threads': mergeChats,
+  'writing-notes': mergeNotes,
 };
 
 function tryParse(raw: string): { ok: true; value: unknown } | { ok: false } {

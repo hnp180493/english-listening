@@ -20,6 +20,7 @@ export const FARM_KIND_LABEL: Readonly<Record<ReviewKind, string>> = {
   media: 'Video thật',
   word: 'Từ vựng',
   talk: 'Chuyện ở thị trấn',
+  write: 'Nhắn tin',
 };
 
 /** What grows in a plot of that kind (the picture; the sign says the kind). */
@@ -31,6 +32,7 @@ export const FARM_CROP_NAME: Readonly<Record<ReviewKind, string>> = {
   media: 'dâu tây',
   word: 'bắp cải',
   talk: 'bí ngô',
+  write: 'cà tím',
 };
 
 function pad2(n: number): string {

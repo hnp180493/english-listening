@@ -1487,7 +1487,10 @@ export default function TownPage() {
               closeActivity();
               goTalk(id);
             }}
-            onOpen={(id) => openActivity(id, 'hud')}
+            onOpen={(id, f) => {
+              if (f) setJournalFor(f);
+              openActivity(id, 'hud');
+            }}
             onScene={onScene}
             onSceneEnd={onSceneEnd}
             onListen={onListen}

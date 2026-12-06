@@ -20,6 +20,9 @@ import { jobVoice, revealedName } from '../../core/town/jobVoice';
 import type { SpeakVoice } from '../../core/tts';
 import type { DictionaryName } from '../../i18n/load';
 import type { Chunk, Sentence } from '../../core/types';
+import type { WritingNote } from '../../core/chat/types';
+import { cardWorthy } from '../../core/chat/notes';
+import { townPlace } from '../../data/town';
 import { CHUNKS } from '../../data/chunks';
 import { LESSONS, type Lesson } from '../../data/lessons';
 import { PAIR_SETS, type PairSet } from '../../data/pairs';
@@ -52,11 +55,15 @@ export type Resolved =
    * A line missed in town (an episode's, a quick chat's, a street talk's; episodeOrder 0 = not an episode) or in a
    * Westbay job / call / married life's drama (`job`: the voice): a dictation of it, said in its speaker's voice.
    */
-  | { kind: 'talk'; id: CardId; ref: string; sentence: Sentence; who: StorySpeaker; placeId: string; speaker: string; episodeTitle: string; episodeOrder: number; job?: SpeakVoice };
+  | { kind: 'talk'; id: CardId; ref: string; sentence: Sentence; who: StorySpeaker; placeId: string; speaker: string; episodeTitle: string; episodeOrder: number; job?: SpeakVoice }
+  /** A message the learner sent in "Nhắn tin" with a real mistake (core/chat/notes): write it again, then see the fix. */
+  | { kind: 'write'; id: CardId; ref: string; note: WritingNote; to: string };
 
 export interface ResolveSources {
   customs: readonly CustomSentence[];
   media: readonly MediaItem[];
+  /** The chat notes ("Nhắn tin"); absent = none. */
+  notes?: readonly WritingNote[];
 }
 
 export interface Resolver {
@@ -87,6 +94,7 @@ export function talkSentence(id: CardId, line: { text: string; vi: string; say?:
 export function createResolver(src: ResolveSources): Resolver {
   const customs = new Map(src.customs.map((c) => [c.id, c]));
   const media = new Map(src.media.map((m) => [m.id, m]));
+  const notes = new Map((src.notes ?? []).map((n) => [n.id, n]));
   const memo = new Map<CardId, Resolved | null>();
 
   const build = (id: CardId): Resolved | null => {
@@ -169,6 +177,11 @@ export function createResolver(src: ResolveSources): Resolver {
           episodeOrder: episode.order,
         };
       }
+      case 'write': {
+        const note = notes.get(ref);
+        if (!note || !cardWorthy(note)) return null;
+        return { kind, id, ref, note, to: townPlace(note.who)?.resident ?? cityPerson(note.who)?.name ?? '' };
+      }
     }
   };
 
@@ -193,6 +206,8 @@ export function createResolver(src: ResolveSources): Resolver {
         return r.chunk.phenomena[0];
       case 'word':
         return `lesson:${r.source.lessonId}`; // words of one lesson spread apart inside a block
+      case 'write':
+        return `write:${r.note.mistakes.find((m) => m.kind === 'error')?.cat ?? ''}`;
     }
   };
 

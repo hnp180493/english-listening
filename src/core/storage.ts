@@ -100,6 +100,8 @@ export const KEYS = {
   townHideout: 'town-hideout', // "Thị trấn": the learner's hideout in Westbay: when bought, the last rest, upgrades (synced), see core/town/hideout.ts
   townEar: 'town-ear', // "Thị trấn": first-listen counts of Westbay's jobs and dispatch calls, per browser and day (synced), see core/town/gameEar.ts
   townLife: 'town-life', // "Thị trấn": the learner's own character, courtship, marriage, children (synced), see core/town/life.ts
+  chatThreads: 'chat-threads', // "Nhắn tin": the last messages with each person (synced; "Xóa đoạn chat" travels as a time), see core/chat/threads.ts
+  writingNotes: 'writing-notes', // "Nhắn tin": what the AI noticed in the learner's own messages (synced; dismissals kept in the record), see core/chat/notes.ts
   tombstones: 'tombstones', // deleted custom sentences / media items (synced, pruned after a while), see core/syncMarkers.ts
   reset: 'reset', // "Xóa dữ liệu" / restore / "Xóa lịch sử" marker (synced): older data elsewhere is dropped, see core/syncMarkers.ts
   // ── device-local (never synced, never in a backup; see DEVICE_LOCAL_KEYS) ──

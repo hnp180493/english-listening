@@ -1312,3 +1312,13 @@ sentences, so a line whose meaning the learner missed in town has no `dict` card
 Files: `core/review/{types,constants,ids,catalog,grading}.ts`, `core/town/{storyLines,store}.ts`,
 `features/review/{resolve.ts,items/DictItem.tsx,ReviewPage.tsx}`, `features/dictation/{Exercise.tsx,usePlayer.ts}` (the
 `voice` prop); tests in `catalog.test.ts`, `resolve.test.ts`, `queue.test.ts`, `core/town/store.episodes.test.ts`.
+
+## 15. Sentences written in "Nhắn tin" (`write`, 2026-12-06)
+
+`write:<note id>`: a message the learner sent in "Nhắn tin" where the AI noticed a real error (`core/chat/notes`
+`cardWorthy`), enrolled with 'again' in practice context when the reply comes back, at most `WRITE_ENROL_PER_DAY` (4)
+a local day. The catalog's `writeRefs` are the live card-worthy notes (`readWriteRefs`); `writing-notes` is a snapshot
+input (a dismissed note's card has no content any more). The item (`features/review/items/WriteItem.tsx`) shows the
+learner's message, a box starting with it, "Gợi ý" (the kinds of error), then the AI's fix with the changes in bold
+and the four self-grade buttons. 45 s, not budgeted (a miss enrolment never is), not a practice attempt in the stats.
+Details: docs/chat.md.

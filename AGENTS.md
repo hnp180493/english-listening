@@ -66,6 +66,7 @@ src/
     playback.ts     playback modes: connected (say ?? speakText ?? text) vs careful (written text, slower), AI styles, YouGlish
     ai/             provider-agnostic AI layer (see §7)
     aiTasks.ts      AI prompts/schemas/validators: explain mistakes, generate sentences, coach
+    chat/           "Nhắn tin": texting the town's people through the learner's AI key, one request per message, the quiet review, synced `chat-threads` / `writing-notes`, `write:` review cards (docs/chat.md; UI `features/chat/`)
   i18n/         interface language (docs/i18n.md): lang.ts (tr, tl, getLang), translateProps + jsx-runtime (every element
                 translates its own text in English mode), load.ts (dictionary chunks), en/<bundle>/<area>.ts (Vietnamese → English)
   data/         content: sentences.ts, chunks.ts, pairs.ts, lessons.ts (connected-speech course),
@@ -91,7 +92,7 @@ public/         icons, manifest, sw.js (service worker, never caches cross-origi
 | `#/decoder` | Giải mã câu | shows how a sentence is actually spoken; "Nghe" plays it that way (connected), "Rõ từng từ" the written text slowly, "Nghe người thật nói" opens YouGlish |
 | `#/dictation` | Chép chính tả | listen and type; rule-based "Vì sao bạn nghe sai?" + "Hỏi AI"; "Câu của tôi" with "Tạo bằng AI"; counts the plays before each check: "Nghe 1 lần là đúng" in the result, the round summary and Báo cáo (`core/dictation/listens.ts`, docs/progress-report.md §4) |
 | `#/pairs`, `#/drill`, `#/shadowing`, `#/media` | Phân biệt âm, Cụm từ, Nói nhại, Video thật | minimal pairs, chunk flashcards, shadowing, YouTube/local media with transcripts (auto-logs listening time; its dictation measures "nghe 1 lần là đúng" on real speech for lines met for the first time: `features/media/lineListens.ts`, kept apart from the app-voice number) |
-| `#/town` | Thị trấn | a real-time 3D town (three.js, built in code) and Westbay, the city (`?at=city`): residents SAY connected-speech lines, the learner picks meanings, and understanding pays xu that build the town; also episodes, activities, courtship, jobs. Details: docs/town.md; dated state and caveats: docs/state.md. Links: `?talk=`, `?build=`, `?activity=`, `?at=city`. |
+| `#/town` | Thị trấn | a real-time 3D town (three.js, built in code) and Westbay, the city (`?at=city`): residents SAY connected-speech lines, the learner picks meanings, and understanding pays xu that build the town; also episodes, activities, courtship, jobs. Details: docs/town.md; dated state and caveats: docs/state.md. Links: `?talk=`, `?build=`, `?activity=`, `?at=city`. "Nhắn tin" (Chơi menu, `?activity=chat`, a resident's Sổ tay page): text the residents in English through the AI key, mistakes collected quietly into Ôn tập (docs/chat.md). |
 | `#/stats` | Tiến độ | overview; `?view=report` = Báo cáo tiến bộ (4 tuần / 3 tháng / Tất cả, charts, checkup trend, "Nhận xét", AI coach) |
 | `#/listening` | Nhật ký nghe | log real listening (quick add / stopwatch), milestones (10…1000 h), listenGoal |
 | `#/checkup` | (hidden) | Kiểm tra định kỳ: 10 dictation sentences + 4 passages, 6 parallel forms A–F, every 14 days; score = 0.6 × dictation% + 0.4 × comprehension%; audio = connected version, results record `audioMode: 'connected'` (older results = 'standard', compared with a caveat) |

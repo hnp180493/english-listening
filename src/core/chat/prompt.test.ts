@@ -1,0 +1,99 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { setActiveLang as setLang } from '../../i18n/lang';
+import { chatMessages, chatSchema, chatSystem, sanitizeChatTurn, type ChatContext } from './prompt';
+import type { ChatMsg } from './types';
+
+const ctx = (over: Partial<ChatContext> = {}): ChatContext => ({
+  who: 'park',
+  name: 'Lily',
+  persona: 'Lily, a designer at Loom with a dog called Pip.',
+  player: { name: 'Nam', gender: 'male' },
+  hearts: 5,
+  relation: 'dating',
+  kids: [],
+  known: ['Lily thích hoa hướng dương'],
+  remembers: [],
+  recent: ['went on a date yesterday'],
+  when: 'Saturday evening',
+  ...over,
+});
+
+afterEach(() => setLang('vi'));
+
+describe('chat prompt', () => {
+  it('stays in character, PG, never corrects in the reply, and reviews only the last message', () => {
+    const s = chatSystem(ctx());
+    expect(s).toContain('You are Lily');
+    expect(s).toContain('dog called Pip');
+    expect(s).toContain('You and Nam are dating');
+    expect(s).toContain('Lily thích hoa hướng dương');
+    expect(s).toContain('went on a date yesterday');
+    expect(s).toContain('PG');
+    expect(s).toMatch(/Never correct their English in your reply/);
+    expect(s).toMatch(/LAST message/);
+    expect(s).toContain('Vietnamese');
+    expect(s).not.toContain('PRIVATE');
+  });
+
+  it('tells a secret only when the caller passes it, and asks for English explanations in English mode', () => {
+    expect(chatSystem(ctx({ secret: 'Her mom left.' }))).toContain('PRIVATE');
+    setLang('en');
+    expect(chatSystem(ctx())).toContain('"why": plain English');
+  });
+
+  it('a stranger is a stranger; children are named', () => {
+    expect(chatSystem(ctx({ relation: 'none', hearts: 0 }))).toContain('barely met');
+    expect(chatSystem(ctx({ relation: 'married', kids: [{ name: 'Mai', gender: 'girl', age: 'toddler' }] }))).toContain('Mai (girl, a toddler)');
+  });
+
+  it('the schema asks for the reply first, a known mood and a review', () => {
+    const s = chatSchema();
+    expect(Object.keys(s.properties)).toEqual(['reply', 'mood', 'review']);
+    expect(s.required).toEqual(['reply', 'mood', 'review']);
+  });
+
+  it('the window alternates roles, starts with the learner and ends with the new message', () => {
+    const m = (id: string, from: 'me' | 'them', text: string): ChatMsg => ({ id, at: 1, from, text });
+    const out = chatMessages([m('a-1', 'them', 'Hey!'), m('b-1', 'me', 'hi'), m('c-1', 'me', 'how r u'), m('d-1', 'them', 'Good!')], 'I go park');
+    expect(out).toEqual([
+      { role: 'user', content: 'hi\nhow r u' },
+      { role: 'assistant', content: 'Good!' },
+      { role: 'user', content: 'I go park' },
+    ]);
+  });
+});
+
+describe('sanitizeChatTurn', () => {
+  const text = 'I go to park with Pip yesterday';
+  it('keeps mistakes that quote the learner and drops invented or empty ones', () => {
+    const t = sanitizeChatTurn(
+      {
+        reply: 'Aww, how was it?',
+        mood: 'happy',
+        review: {
+          fixed: 'I went to the park with Pip yesterday.',
+          mistakes: [
+            { wrong: 'go', right: 'went', cat: 'tense', kind: 'error', why: 'Hôm qua: dùng quá khứ.' },
+            { wrong: 'to park', right: 'to the park', cat: 'article', kind: 'error', why: 'Cần "the".' },
+            { wrong: 'goed', right: 'went', cat: 'tense', kind: 'error', why: 'không có trong câu' },
+            { wrong: 'Pip', right: 'pip', cat: 'spelling', kind: 'error', why: 'chỉ khác hoa thường' },
+            { wrong: 'go', right: 'went', cat: 'tense', kind: 'error', why: 'trùng' },
+            { wrong: 'yesterday', right: 'yesterday', cat: 'weird', kind: 'odd', why: '' },
+          ],
+        },
+      },
+      text,
+    );
+    expect(t?.reply).toBe('Aww, how was it?');
+    expect(t?.mood).toBe('happy');
+    expect(t?.review.mistakes.map((m) => m.wrong)).toEqual(['go', 'to park']);
+  });
+
+  it('no reply: unusable; an unknown mood is neutral; a missing fix is the text itself', () => {
+    expect(sanitizeChatTurn({ reply: '  ', mood: 'happy', review: {} }, text)).toBeNull();
+    expect(sanitizeChatTurn(null, text)).toBeNull();
+    const t = sanitizeChatTurn({ reply: 'Cool!', mood: 'angry' }, text);
+    expect(t?.mood).toBe('neutral');
+    expect(t?.review).toEqual({ fixed: text, mistakes: [] });
+  });
+});

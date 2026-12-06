@@ -10,6 +10,9 @@ import { loadHistory } from '../../core/history';
 import { earTotals } from '../../core/town/gameEar';
 import { useGameEar } from '../../core/town/gameEarStore';
 import GameEarCard from './GameEarCard';
+import WritingCard from './WritingCard';
+import { writingInsight } from '../../core/chat/notes';
+import { useWritingNotes } from '../../core/chat/store';
 import { loadLessonProgress } from '../../core/lessons';
 import { formatDurationVi, useListeningEntries } from '../../core/listening';
 import { hrefFor, navigate, type RouteId } from '../../core/nav';
@@ -54,6 +57,8 @@ export default function ReportView({ period, stats, reviewStore, now }: ReportVi
   // The archive and lesson progress change only with practice (stats) or review grades: re-read with them.
   const history = useMemo(() => readAfter([stats, reviewStore], () => loadHistory(now)), [now, stats, reviewStore]);
   const gameEar = useGameEar();
+  const writingNotes = useWritingNotes();
+  const writing = useMemo(() => writingInsight(writingNotes, now), [writingNotes, now]);
   const lessons = useMemo(() => readAfter([stats], loadLessonProgress), [stats]);
   const onboardingDone = useMemo(() => parseOnboarding(loadJSON<unknown>(KEYS.onboarding, null)).done, []);
 
@@ -85,6 +90,8 @@ export default function ReportView({ period, stats, reviewStore, now }: ReportVi
   // the game's own first-listen count (core/town/gameEar.ts), apart from the practice numbers; only once there is one
   const ear = earTotals(gameEar, report.overview.fromDay, report.overview.toDay);
   if (ear.browser.n + ear.clip.n > 0) cards.push({ key: 'game', node: <GameEarCard totals={ear} /> });
+  // what the AI noticed in the chats (core/chat/notes), apart from every listening number; only once there is a note
+  if (writing.notes > 0) cards.push({ key: 'writing', node: <WritingCard insight={writing} /> });
 
   return (
     <div className="stack-lg rep-view">

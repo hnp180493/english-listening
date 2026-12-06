@@ -9,6 +9,8 @@ import { tl } from '../../i18n';
 /** Why this item is in today's session. */
 export function contextLineVi(entry: ReviewEntry, now: number): string {
   const s = entry.state;
+  // a sentence from "Nhắn tin" never rewritten yet (enrolled with 'again': no earlier try to speak of)
+  if (entry.kind === 'write' && s.reps === 0 && s.lapses === 0) return 'Một tin bạn đã nhắn, AI thấy có chỗ sửa được';
   if (s.lastGrade === 'again') return 'Lần trước bạn chưa nhớ mục này';
   if (entry.kind === 'word' && s.lastGrade === undefined) return 'Từ mới trong bài bạn đã học';
   if ((entry.seenAt ?? entry.last) === 0) return 'Mục bạn từng học trước đây';

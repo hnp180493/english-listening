@@ -1,0 +1,151 @@
+// What the model is told about a person when the learner texts them (docs/chat.md): their brief (./personas, or a
+// Westbay person's role and tie), the learner's character, the friendship, where a courtship stands, the children,
+// what the learner learned about them in the stories and what they remember about the learner, the last things that
+// happened between the two, and the time of day. Read from the stored town (progress, life) at send time.
+
+import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
+import { cityPerson } from '../../core/town/cityPeople';
+import { friendView } from '../../core/town/friendship';
+import { kidAge, kidsOf, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
+import { knowsFact, type TownProgress } from '../../core/town/progress';
+import { residentArc } from '../../data/stories';
+import { townPlace, TOWN_PLACES } from '../../data/town';
+import { PERSONAS } from './personas';
+
+const DAY_MS = 86_400_000;
+
+/** The people the learner can text: the town's residents, and the Westbay person they are with (if any). */
+export function chatPeople(life: TownLife, now: number): string[] {
+  const out: string[] = TOWN_PLACES.map((p) => p.id);
+  for (const u of relationsOf(life, now).active) if (!out.includes(u.who) && cityPerson(u.who)) out.push(u.who);
+  return out;
+}
+
+/** A person's name ('' for nobody known). */
+export function chatName(who: string): string {
+  return townPlace(who)?.resident ?? cityPerson(who)?.name ?? '';
+}
+
+/** The newest union with this person (null: never courted). */
+function unionWith(life: TownLife, who: string, now: number): Union | null {
+  const all = relationsOf(life, now).unions.filter((u) => u.who === who);
+  return all.length ? all[all.length - 1] : null;
+}
+
+function relationOf(u: Union | null): ChatRelation {
+  if (!u) return 'none';
+  return u.stage === 'over' ? 'ex' : u.stage;
+}
+
+const ago = (at: number, now: number): string => {
+  const d = Math.floor((now - at) / DAY_MS);
+  return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
+};
+
+/** One event between the two, in a few English words (null: not worth telling the model). */
+function eventLine(e: LifeEvent, now: number): string | null {
+  const when = ago(e.at, now);
+  switch (e.kind) {
+    case 'dating':
+      return `started dating ${when}`;
+    case 'date1':
+    case 'date2':
+    case 'date3':
+      return `went on a date ${when}`;
+    case 'engaged':
+      return `got engaged ${when}`;
+    case 'married':
+      return `got married ${when}`;
+    case 'quarrel':
+      return e.ok ? `had a small quarrel ${when} and made up` : `had a quarrel ${when}`;
+    case 'cold':
+      return `you were a bit cold and distant ${when}`;
+    case 'apology':
+      return `the learner apologised ${when}`;
+    case 'kept':
+      return `met up as planned ${when}`;
+    case 'missed':
+      return `the learner missed a meeting with you ${when}`;
+    case 'jealous':
+      return `you felt a little jealous ${when}`;
+    case 'talked-out':
+      return `talked the jealousy through ${when}`;
+    case 'birthday':
+      return e.ok ? `the learner remembered your birthday ${when}` : `the learner forgot your birthday ${when}`;
+    case 'anniversary':
+      return e.o?.startsWith('kept') ? `celebrated your wedding anniversary ${when}` : `the learner forgot your anniversary ${when}`;
+    case 'separated':
+      return `you moved out for a while ${when}`;
+    case 'mediation':
+      return `a friend helped you two talk ${when}`;
+    case 'reconcile':
+      return `talked again as friends ${when}`;
+    case 'broke-up':
+      return `broke up ${when}`;
+    default:
+      return null;
+  }
+}
+
+function recentLines(u: Union | null, now: number): string[] {
+  if (!u) return [];
+  const steps = Object.entries(u.steps).map(([kind, at]) => ({ kind, at, who: u.who }) as LifeEvent);
+  const all = [...steps, ...u.log, ...(u.ended ? [{ kind: u.ended.how === 'divorced' ? 'filed' : 'broke-up', at: u.ended.at, who: u.who } as LifeEvent] : [])]
+    .filter((e) => typeof e.at === 'number' && e.at <= now && now - e.at <= 45 * DAY_MS)
+    .sort((a, b) => b.at - a.at);
+  const out: string[] = [];
+  for (const e of all) {
+    const line = eventLine(e, now);
+    if (line && !out.includes(line)) out.push(line);
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
+function kidsWith(life: TownLife, who: string, now: number): ChatContext['kids'] {
+  const unions = relationsOf(life, now).unions;
+  const mine = new Set(unions.filter((u) => u.who === who).map((u) => u.id));
+  const first = unions[0];
+  return kidsOf(life)
+    .filter(({ kid }) => (kid.union ? mine.has(kid.union) : first?.who === who))
+    .map(({ kid }) => ({ name: kid.name, gender: kid.gender, age: kidAge(kid.born, now) }));
+}
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** "Saturday evening": the learner's local day and part of the day. */
+export function whenLine(now: number): string {
+  const d = new Date(now);
+  const h = d.getHours();
+  const part = h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 22 ? 'evening' : 'night';
+  return `${DAYS[d.getDay()]} ${part}`;
+}
+
+/** Everything the model hears about `who` (null: nobody the learner can text). */
+export function buildChatContext(who: string, progress: TownProgress, life: TownLife, now: number): ChatContext | null {
+  const name = chatName(who);
+  if (!name) return null;
+  const city = townPlace(who) ? undefined : cityPerson(who);
+  const brief = PERSONAS[who];
+  const persona = brief?.persona ?? (city ? `${city.name}, who lives in Westbay, the city near the town. Job and ties (notes in Vietnamese): ${city.role}. ${city.tie} Friendly, natural, texts casually.` : `${name}, a resident of the town.`);
+  const union = unionWith(life, who, now);
+  const relation = relationOf(union);
+  const hearts = friendView(progress, who).hearts;
+  const close = relation === 'married' || relation === 'engaged' || ((relation === 'dating' || relation === 'none') && hearts >= 8);
+  const secret = brief?.secret && close && (!brief.secretInRomance || relation === 'married' || relation === 'engaged') ? brief.secret : undefined;
+  const facts = (residentArc(who)?.facts ?? []).filter((f) => f.vi.trim() && knowsFact(progress, f.id));
+  return {
+    who,
+    name,
+    persona,
+    ...(secret ? { secret } : {}),
+    player: { name: life.profile?.name ?? '', gender: life.profile?.gender ?? null },
+    hearts,
+    relation,
+    kids: kidsWith(life, who, now),
+    known: facts.filter((f) => !f.id.startsWith('you:')).map((f) => f.vi),
+    remembers: facts.filter((f) => f.id.startsWith('you:')).map((f) => f.vi),
+    recent: recentLines(union, now),
+    when: whenLine(now),
+  };
+}
