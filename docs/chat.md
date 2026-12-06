@@ -43,11 +43,14 @@ prefetched. While a reply is pending the send button is off.
 The model gets (`core/chat/prompt.ts chatSystem`, English):
 
 - the persona (`features/chat/personas.ts`, from the residents' canon; a Westbay partner: their role and tie from
-  `core/town/cityPeople`) and a `secret` only when the learner is close (married / engaged, or 8+ hearts). A route
-  with `stages` (Lily) adds only the facts of the scenes the learner has played (`stageFacts`, read from the book as
-  `core/town/cg.ts` reads "seen": a court step or a 'scene' event): the lunch owed until date 1, then the joke;
-  her mom from date 5 (`park-date-5`); swimming lessons until she swims across the lake (`park-story-18`); the
-  resignation letter from date 7 until chapter 12; team lead from chapter 11; her mother's letters from chapter 15;
+  `core/town/cityPeople`) and a `secret` only when the learner is close (married / engaged, or 8+ hearts). Owner, 2026-12-06:
+  a character knows only what the learner has reached ("không lẽ mày nạp hết context mà người học còn chưa biết?").
+  So each persona is only what meeting them shows (job, manner, their first two episodes) plus `stages`: one short
+  fact per later episode (`<place>-<n>`, heard to the end) or route scene (played: a court step or a 'scene' event,
+  as `core/town/cg.ts` reads "seen"), with `from` / `until` (`stageFacts`). Lily: the lunch owed until date 1,
+  then the joke; her mom from date 5 (`park-date-5`); swimming lessons until she swims across the lake
+  (`park-story-18`); the resignation letter from date 7 until chapter 12; team lead from chapter 11; her mother's
+  letters from chapter 15. Zoe and Max are "seeing each other" only from `cinema-6`;
 - the learner's character (name, he / she), the friendship hearts, where a courtship stands (dating, engaged, married,
   separated, ex), the children with this person, the Sổ tay facts the learner knows and the ones the person remembers
   (Vietnamese notes), the last events of the union (`features/chat/context.ts`), the local weekday and part of day;

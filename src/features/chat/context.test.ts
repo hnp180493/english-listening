@@ -1,78 +1,129 @@
-// Lily's chat persona follows her route: each fact appears once its scene was played and goes once the route changed it.
+// The chat persona tells only what the learner has reached: an episode heard to the end, a route scene played. Each
+// fact appears at its point and goes once the story changed it (owner, 2026-12-06: "không lẽ mày nạp hết context mà
+// người học còn chưa biết?").
 import { describe, expect, it } from 'vitest';
 import { emptyTownLife, withEvent, withStep, type TownLife } from '../../core/town/life';
-import { emptyTownProgress } from '../../core/town/progress';
-import { buildChatContext, scenePlayed, stageFacts } from './context';
+import { emptyTownProgress, updateEpisode, type TownProgress } from '../../core/town/progress';
+import { TOWN_PLACES } from '../../data/town';
+import { buildChatContext, reached, scenePlayed, stageFacts } from './context';
 import { PERSONAS } from './personas';
 
 const T0 = new Date(2026, 11, 1, 10).getTime();
 const DAY = 86_400_000;
-const persona = (life: TownLife) => buildChatContext('park', emptyTownProgress(), life, T0 + 400 * DAY)?.persona ?? '';
-const heard = (life: TownLife, scene: string, n: number) => withEvent(life, { kind: 'scene', who: 'park', at: T0 + n * DAY, o: scene });
+const NOW = T0 + 400 * DAY;
 
-/** The book after the route up to a point: the confession, dates 1–3, then the later scenes by id. */
+/** Episodes heard to the end. */
+function heardEpisodes(ids: readonly string[]): TownProgress {
+  let p = emptyTownProgress();
+  for (const id of ids) p = updateEpisode(p, id, (e) => ({ ...e, stage: 1, at: T0, okAt: T0 }));
+  return p;
+}
+
+/** The book after Lily's route up to a point: the confession, dates 1–3 (court steps), then later scenes by id. */
 function playedTo(scenes: readonly string[]): TownLife {
   let life = withStep(emptyTownLife(), 'park', 'dating', T0);
   let n = 1;
   for (const s of scenes) {
     const step = s === 'park-date-1' ? 'date1' : s === 'park-date-2' ? 'date2' : s === 'park-date-3' ? 'date3' : null;
-    life = step ? withStep(life, 'park', step, T0 + n * DAY) : heard(life, s, n);
+    life = step ? withStep(life, 'park', step, T0 + n * DAY) : withEvent(life, { kind: 'scene', who: 'park', at: T0 + n * DAY, o: s });
     n++;
   }
   return life;
 }
 
-describe("Lily's persona by route stage", () => {
-  it('before date 1: owes the lunch, cannot swim, says nothing of her parents', () => {
-    const p = persona(playedTo([]));
-    expect(p).toContain('still owes the learner lunch');
-    expect(p).toContain("can't swim");
-    expect(p).not.toContain('mom left');
+const LILY_ARC = ['park-1', 'park-2', 'park-3', 'park-4', 'park-5', 'park-6', 'park-7'];
+const lily = (scenes: readonly string[], episodes: readonly string[] = LILY_ARC) => buildChatContext('park', heardEpisodes(episodes), playedTo(scenes), NOW)?.persona ?? '';
+const persona = (who: string, episodes: readonly string[]) => buildChatContext(who, heardEpisodes(episodes), emptyTownLife(), NOW)?.persona ?? '';
+
+describe('every resident: nothing from an episode not heard yet', () => {
+  it('each stage of the twelve residents appears exactly when its episode is heard', () => {
+    for (const p of TOWN_PLACES) {
+      if (p.id === 'park') continue;
+      const stages = PERSONAS[p.id]?.stages ?? [];
+      expect(stages.length, p.id).toBeGreaterThan(0);
+      for (const s of stages) {
+        if (!s.from) continue;
+        const others = stages.filter((x) => x !== s && x.from).map((x) => x.from as string);
+        expect(persona(p.id, others.filter((id) => id !== s.from)), `${p.id} before ${s.from}`).not.toContain(s.text);
+        expect(persona(p.id, [s.from]), `${p.id} after ${s.from}`).toContain(s.text);
+      }
+    }
   });
 
-  it('date 1 played: the lunch is paid and a running joke', () => {
-    const p = persona(playedTo(['park-date-1']));
+  it('a fresh acquaintance gets only the first meeting', () => {
+    const p = persona('school', []);
+    expect(p).toContain('evening English class');
+    expect(p).not.toContain('novel');
+    expect(persona('office', [])).not.toContain('team-leader');
+    expect(persona('square', [])).not.toContain('Nora');
+    expect(persona('phone', [])).not.toContain('Zoe');
+    expect(persona('phone', ['cinema-6'])).toContain('seeing Zoe');
+  });
+});
+
+describe("Lily's persona by route stage", () => {
+  it('before her arc: nothing of the job, the lunch or Pip', () => {
+    const p = lily([], []);
+    expect(p).not.toContain('Loom');
+    expect(p).not.toContain('owes');
+    expect(p).not.toContain('Pip');
+  });
+
+  it('arc heard, before date 1: owes the lunch, says nothing of her parents', () => {
+    const p = lily([]);
+    expect(p).toContain('still owes the learner lunch');
+    expect(p).toContain('Pip');
+    expect(p).not.toContain('mom left');
+    expect(p).not.toContain("can't swim");
+  });
+
+  it('date 1 played: the lunch is paid and a running joke; date 2: she cannot swim', () => {
+    const p = lily(['park-date-1']);
     expect(p).not.toContain('still owes');
     expect(p).toContain('owe each other forever');
+    expect(lily(['park-date-1', 'park-date-2'])).toContain("can't swim");
   });
 
   it('date 5 played: she has told about her mom; swimming lessons begin', () => {
-    const before = persona(playedTo(['park-date-1', 'park-date-2', 'park-date-3', 'park-date-4']));
+    const before = lily(['park-date-1', 'park-date-2', 'park-date-3', 'park-date-4']);
     expect(before).not.toContain('mom left');
-    const after = persona(playedTo(['park-date-1', 'park-date-2', 'park-date-3', 'park-date-4', 'park-date-5']));
+    const after = lily(['park-date-1', 'park-date-2', 'park-date-3', 'park-date-4', 'park-date-5']);
     expect(after).toContain('her mom left the summer Lily was seven');
     expect(after).toContain('teaching her to swim');
     expect(after).not.toContain("can't swim");
   });
 
-  it('date 7 played: the letter in her desk; chapter 12: thrown away; chapter 11: team lead', () => {
+  it('date 7 played: the letter in her desk; chapter 11: team lead; chapter 12: thrown away', () => {
     const dates = ['park-date-1', 'park-date-2', 'park-date-3', 'park-date-4', 'park-date-5', 'park-date-6', 'park-date-7'];
-    expect(persona(playedTo(dates.slice(0, 6)))).not.toContain('letter quitting Loom');
-    expect(persona(playedTo(dates))).toContain('letter quitting Loom');
-    const lead = persona(playedTo([...dates, 'park-story-11']));
+    expect(lily(dates.slice(0, 6))).not.toContain('letter quitting Loom');
+    expect(lily(dates)).toContain('letter quitting Loom');
+    const lead = lily([...dates, 'park-story-11']);
     expect(lead).toContain('leads a small team');
     expect(lead).toContain('letter quitting Loom');
-    const thrown = persona(playedTo([...dates, 'park-story-11', 'park-story-12']));
+    const thrown = lily([...dates, 'park-story-11', 'park-story-12']);
     expect(thrown).not.toContain('letter quitting Loom');
     expect(thrown).toContain('threw the old resignation letter away');
   });
 
   it("chapter 15: her mother's letter; chapter 18: she swims across the lake", () => {
     const dates = ['park-date-1', 'park-date-2', 'park-date-3', 'park-date-4', 'park-date-5'];
-    expect(persona(playedTo([...dates, 'park-story-14']))).not.toContain('Her mother wrote');
-    expect(persona(playedTo([...dates, 'park-story-15']))).toContain('Her mother wrote');
-    expect(persona(playedTo([...dates, 'park-story-17']))).toContain('teaching her to swim');
-    const swum = persona(playedTo([...dates, 'park-story-18']));
+    expect(lily([...dates, 'park-story-14'])).not.toContain('Her mother wrote');
+    expect(lily([...dates, 'park-story-15'])).toContain('Her mother wrote');
+    expect(lily([...dates, 'park-story-17'])).toContain('teaching her to swim');
+    const swum = lily([...dates, 'park-story-18']);
     expect(swum).toContain('swam all the way across the lake');
     expect(swum).not.toContain('teaching her to swim');
   });
 
-  it('a court step counts as played (from the book), another person\'s scene does not', () => {
+  it("a court step counts as played (from the book), another person's scene does not; an episode counts once finished", () => {
     const life = withStep(withStep(emptyTownLife(), 'park', 'dating', T0), 'park', 'date1', T0 + DAY);
     expect(scenePlayed(life, 'park', 'park-date-1')).toBe(true);
     expect(scenePlayed(life, 'park', 'park-date-5')).toBe(false);
     const other = withEvent(emptyTownLife(), { kind: 'scene', who: 'cafe', at: T0, o: 'park-date-5' });
     expect(scenePlayed(other, 'park', 'park-date-5')).toBe(false);
-    expect(stageFacts(PERSONAS.park.stages, emptyTownLife(), 'park').every((t) => !t.includes('mom left'))).toBe(true);
+    const begun = updateEpisode(emptyTownProgress(), 'park-3', (e) => ({ ...e, stage: 0 }));
+    expect(reached(begun, emptyTownLife(), 'park', 'park-3')).toBe(false);
+    expect(reached(heardEpisodes(['park-3']), emptyTownLife(), 'park', 'park-3')).toBe(true);
+    expect(stageFacts(PERSONAS.park.stages, emptyTownProgress(), emptyTownLife(), 'park').every((t) => !t.includes('mom left'))).toBe(true);
   });
 });

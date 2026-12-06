@@ -7,7 +7,8 @@ import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
 import { cityPerson } from '../../core/town/cityPeople';
 import { friendView } from '../../core/town/friendship';
 import { kidAge, kidsOf, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
-import { knowsFact, type TownProgress } from '../../core/town/progress';
+import { episodeProgress, knowsFact, type TownProgress } from '../../core/town/progress';
+import { isEpisodeFinished } from '../../core/town/episodes';
 import { residentArc } from '../../data/stories';
 import { suitorOf } from '../../data/romance';
 import { townPlace } from '../../data/town';
@@ -140,9 +141,15 @@ export function scenePlayed(life: TownLife, who: string, sceneId: string): boole
   return Object.values(life.events).some((e) => (e.kind as string) === 'scene' && e.who === who && e.o === sceneId);
 }
 
-/** The route facts that hold now: each stage whose `from` was played and whose `until` was not. */
-export function stageFacts(stages: readonly PersonaStage[] | undefined, life: TownLife, who: string): string[] {
-  return (stages ?? []).filter((s) => (!s.from || scenePlayed(life, who, s.from)) && (!s.until || !scenePlayed(life, who, s.until))).map((s) => s.text);
+/** Whether the learner has reached a point of their story with `who`: an episode heard to the end, or a route scene played. */
+export function reached(progress: TownProgress, life: TownLife, who: string, id: string): boolean {
+  return isEpisodeFinished(episodeProgress(progress, id)) || scenePlayed(life, who, id);
+}
+
+/** The facts that hold now (./personas stages): each stage whose `from` was reached and whose `until` was not. */
+export function stageFacts(stages: readonly PersonaStage[] | undefined, progress: TownProgress, life: TownLife, who: string): string[] {
+  const at = (id: string) => reached(progress, life, who, id);
+  return (stages ?? []).filter((s) => (!s.from || at(s.from)) && (!s.until || !at(s.until))).map((s) => s.text);
 }
 
 /** Everything the model hears about `who` (null: nobody the learner can text). */
@@ -152,13 +159,13 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   const city = townPlace(who) ? undefined : cityPerson(who);
   const brief = PERSONAS[who];
   const base = brief?.persona ?? (city ? `${city.name}, who lives in Westbay, the city near the town. Job and ties (notes in Vietnamese): ${city.role}. ${city.tie} Friendly, natural, texts casually.` : `${name}, a resident of the town.`);
-  // the route facts the learner has reached (./personas stages): appended, a sentence each
-  const persona = [base, ...stageFacts(brief?.stages, life, who)].join(' ');
+  // only what the learner has reached (./personas stages: episodes heard, route scenes played): a sentence each
+  const persona = [base, ...stageFacts(brief?.stages, progress, life, who)].join(' ');
   const union = unionWith(life, who, now);
   const relation = relationOf(union);
   const hearts = friendView(progress, who).hearts;
   const close = relation === 'married' || relation === 'engaged' || ((relation === 'dating' || relation === 'none') && hearts >= 8);
-  const secret = brief?.secret && close && (!brief.secretInRomance || relation === 'married' || relation === 'engaged') ? brief.secret : undefined;
+  const secret = brief?.secret && close ? brief.secret : undefined;
   const facts = (residentArc(who)?.facts ?? []).filter((f) => f.vi.trim() && knowsFact(progress, f.id));
   return {
     who,
