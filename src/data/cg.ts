@@ -5,10 +5,8 @@
 // public/cg/<id>.webp, listed in features/town/cg/cgFiles.ts. A CG without its picture changes nothing in the scene;
 // the album shows it as "chưa có tranh" once it is open.
 //
-// Lily's ten moments are the ones her rewritten route names (docs/portraits/lily-cg-moments.md, branch lily-romance,
-// 2026-12-06): ids, scenes and lines as written there. Until that branch is merged, the scenes park-date-5 … 10 and
-// park-story-18 do not exist here and those CGs never come up; the three whose scenes exist (confession, proposal,
-// vows) point at lines of the older text until then. An id never changes once a picture exists for it.
+// Lily's ten moments are the ones her rewritten route names (docs/portraits/lily-cg-moments.md, 2026-12-06): ids,
+// scenes and lines as written there. An id never changes once a picture exists for it.
 
 export interface CgInfo {
   /** `<resident>-<moment>`, lowercase: the picture's file name (public/cg/<id>.webp). Never changed once drawn. */
