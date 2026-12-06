@@ -7,7 +7,9 @@
 // that came out fast. But…" (data/city/seasonsB.ts), and the sign of it is her hand: before a big day she writes her
 // number on it and, under it, his name (data/romance/park.ts date 3). Sarah, her friend who told her to turn the phone
 // off at seven (data/scenes/events.ts ev-dinner-2) and who draws three columns for every hard choice (seasonsB), sits
-// the two down during a separation.
+// the two down during a separation. Since her route (2026-12-06, data/romance/park.ts): her mother left when she was
+// seven and she learned to leave first, so her hurt in married life is that old fear coming back (a separation is her
+// "leaving first again"), and the last of a filing's three days is at the bus stop, as the night of the crisis was.
 //
 // Her lines: her own Gemini voice (one clip each, connected); the learner's: a browser voice of his sex, no clip
 // (docs/marriage-plan.md §9); Vivian's: the browser voice (a Westbay person, no clip); Sarah's: her own Gemini voice.
@@ -491,7 +493,7 @@ const separation: DramaScene = {
   lines: [
     L('sp', 1, 'them', "I've thought about this all week. I need some space.", 'Cả tuần nay em suy nghĩ chuyện này. Em cần một chút khoảng lặng.'),
     L('sp', 2, 'them', "Pip and I will stay in my old flat by the park.", 'Em với Pip sẽ về ở căn hộ cũ của em cạnh công viên.'),
-    L('sp', 3, 'them', "It's not forever. I just feel alone, even with you here.", 'Không phải mãi mãi. Chỉ là em thấy cô đơn, ngay cả khi có anh ở đây.'),
+    L('sp', 3, 'them', "It's not forever. I know, I'm leaving first again. I'm sorry.", 'Không phải mãi mãi. Em biết, em lại bỏ đi trước. Em xin lỗi.'),
   ],
   blocks: [
     { kind: 'say', lines: [id('sp', 1), id('sp', 2), id('sp', 3)] },

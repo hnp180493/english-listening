@@ -68,7 +68,7 @@ describe('town lines', () => {
     expect(new Set(all.map((l) => l.id)).size).toBe(all.length);
     for (const p of TOWN_PLACES) {
       const lines = placeLines(p.id);
-      expect(lines.length, p.name).toBe(25);
+      expect(lines.length, p.name).toBe(p.id === 'park' ? 50 : 25); // Lily, the heroine of a route, has ten chats
       expect(placeLines(p.id)).toBe(lines); // stable identity
       for (const l of lines) {
         expect(l.id).toMatch(new RegExp(`^qc-${p.id}-[0-9]+-[0-9]+$`));

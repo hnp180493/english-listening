@@ -17,6 +17,10 @@ export interface ChatLine {
   en?: string;
   /** Vietnamese: the meaning of `en`, or the narration itself. */
   vi: string;
+  /** A memory: the line is said only when this option (a ChatOption id of an earlier scene) was chosen… */
+  if?: string;
+  /** …or only when it was not. */
+  unless?: string;
 }
 
 /** A choice inside a scene: what the learner's character answers. */
@@ -68,6 +72,45 @@ export interface Suitor {
   vows: RomanceScene;
   /** Married: one short exchange a day (rotating), 8 of them. */
   daily: readonly RomanceScene[];
+  /**
+   * A longer courtship (optional, Lily's): dates after the three, one a day in order, all before the proposal (a second
+   * courtship of the same person still needs one date only). Ids `<placeId>-date-<n>`, n from 4.
+   */
+  moreDates?: readonly RomanceScene[];
+  /**
+   * Married life as a story (optional, Lily's): the day's talk tells the next chapter not heard yet, in order, and the
+   * rotating `daily` only once every chapter that can be told is heard. Ids `<placeId>-story-<n>`.
+   */
+  story?: readonly StoryChapter[];
+  /** Their own scene for the arrival of the first child of the two (the 'baby' step); may say `{kid}`. */
+  baby?: RomanceScene;
+}
+
+/** A chapter of married life's story (Suitor.story). */
+export interface StoryChapter extends RomanceScene {
+  /**
+   * 'none': told only while the two have no child (passed over for good once one is born); 'some': waits until there
+   * is one, and may say `{kid}` (the youngest).
+   */
+  kid?: 'none' | 'some';
+}
+
+/**
+ * The scene as it is played after the choices already made (`chosen`: option ids): lines with `if` / `unless` kept or
+ * left out, the choice moved to the same line it followed.
+ */
+export function remembered(scene: RomanceScene, chosen: ReadonlySet<string>): RomanceScene {
+  if (!scene.lines.some((l) => l.if || l.unless)) return scene;
+  const keep = (l: ChatLine) => (!l.if || chosen.has(l.if)) && (!l.unless || !chosen.has(l.unless));
+  const lines = scene.lines.filter(keep);
+  if (!scene.choice) return { ...scene, lines };
+  const after = scene.lines.slice(0, scene.choice.after + 1).filter(keep).length - 1;
+  return { ...scene, lines, choice: { ...scene.choice, after: Math.max(0, after) } };
+}
+
+/** Every text scene of a suitor, in play order (the clip inventory, the admin page, the tests). */
+export function suitorScenes(s: Suitor): RomanceScene[] {
+  return [s.confess, ...s.dates, ...(s.moreDates ?? []), s.proposal, s.vows, ...s.daily, ...(s.story ?? []), ...(s.baby ? [s.baby] : [])];
 }
 
 /** Children: what a child says at each age (data/romance/kids.ts). The child's name is `{kid}`. */

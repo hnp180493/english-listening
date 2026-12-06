@@ -1,8 +1,31 @@
-// park · Lily: courtship, wedding and married life (contract: core/town/romanceTypes.ts Suitor).
-// Builds on her arc (data/stories/park.ts): the day the learner asked if she was okay, the interview where she forgot
-// her own phone number and got the job for being honest, the lunch she owed, her sunflowers, Pip and his dog treats
-// ("rain or shine"), stress at work, green tea instead of coffee, her grandma's honey, the six o'clock running club,
-// coming to town knowing nobody. After her yes she says "em" and he says "anh".
+// park · Lily: her route (contract: core/town/romanceTypes.ts Suitor). Written as a dating-sim heroine's route (owner,
+// 2026-12-06: "cốt truyện phải có ý nghĩa như mấy game otome/dating sim", "gal game"): the learner plays a man; Lily
+// is the heroine; her wound is revealed slowly, the route has a crisis near its end, a confession that lands, a good
+// ending, and married life is its after-story, told chapter by chapter (`story`).
+//
+// Her canon from the arc (data/stories/park.ts) and her chats: the day he asked if she was okay on the bench, the
+// interview where she forgot her own phone number and got the job for being honest, the lunch she owed, her
+// sunflowers, Pip and his treats ("rain or shine"), work stress at the Loom studio in Westbay (Vivian), green tea
+// instead of coffee, her grandma's honey, the six o'clock running club, coming to town knowing nobody, Grace teaching
+// her to knit, Sarah her friend.
+//
+// Her wound (new on 2026-12-06; nothing before it named her parents): her mom left the summer Lily was seven, the
+// summer she had promised to teach her to swim. Grandma raised her in a village by the sea (the honey is from
+// Grandpa's hives, which Grandma kept). Lily believes she is someone people leave, so she leaves first and never asks
+// for help. What she wants: to need nobody. What she needs: to let somebody stay. Date 2's "Then I'll teach you" is,
+// without his knowing, the promise her mother broke.
+//
+// The route: confess (the bench) → dates 1–3 → 4 dinner at hers (only Grandma on the fridge) → 5 the first swimming
+// lesson, and her mom → 6 Loom's summer party up in Westbay: she hid in the kitchen, sure she does not belong there →
+// 7 sunrise: "I always leave first", a letter quitting Loom in her desk "just in case" → 8 the crisis: Grandma in
+// hospital, Lily packing to go home maybe for good, ending it first → 9 he comes to the coast: Grandma and the hives →
+// 10 she comes back: "I love you. I'm staying." → the proposal on the pier → vows. After-story: moving in, the swimming
+// lessons until she swims across the lake, Grandma's visit, leading a team at Loom and throwing the letter away, a
+// letter from her mom after twenty years and the meeting, a child (her own scene for the baby), the bench again.
+// Married life's ups and downs (data/romance/drama/park.ts) grow out of the same fear. A line with `if` / `unless`
+// remembers an earlier choice.
+//
+// After her yes she says "em" and he says "anh".
 import type { Suitor } from '../../core/town/romanceTypes';
 
 export const SUITOR: Suitor = {
@@ -11,17 +34,44 @@ export const SUITOR: Suitor = {
   confess: {
     id: 'park-confess',
     title: 'Bên chiếc ghế đá',
-    scene: 'Chiều tối ở công viên, Lily dắt Pip đi dạo, bạn chờ sẵn bên chiếc ghế đá quen thuộc.',
+    scene: 'Mưa vừa tạnh. Lily ngồi ở đúng chiếc ghế đá hôm nào, Pip nằm dưới chân.',
     lines: [
-      { who: 'them', en: "Hey! Pip, sit. Sit! Sorry, he's so happy to see you.", vi: 'Chào! Pip, ngồi. Ngồi xuống! Xin lỗi, nó mừng gặp bạn quá.' },
+      { who: 'them', en: 'Hey. Funny, I was just thinking about you.', vi: 'Chào bạn. Lạ ghê, mình vừa nghĩ đến bạn xong.' },
       { who: 'you', en: 'Lily, these are for you.', vi: 'Lily, hoa này tặng bạn.' },
-      { who: 'them', en: "For me? What's the occasion?", vi: 'Cho mình á? Có dịp gì thế?' },
-      { who: 'you', en: 'I like you, Lily. I think about you all the time.', vi: 'Mình thích bạn, Lily. Lúc nào mình cũng nghĩ về bạn.' },
-      { who: 'narr', vi: 'Lily im lặng hơi lâu. Pip ngước nhìn hai người, đuôi ngừng vẫy.' },
-      { who: 'them', en: "Sorry, I'm so nervous I forgot how to talk.", vi: 'Xin lỗi, em run quá nên quên cả cách nói.' },
-      { who: 'them', en: 'I like you too. So much. Yes, {name}!', vi: 'Em cũng thích anh. Nhiều lắm. Đồng ý, {name}!' },
+      { who: 'them', en: "For me? Nobody's ever brought me flowers.", vi: 'Cho mình á? Chưa ai tặng hoa cho mình bao giờ.' },
+      { who: 'you', en: "I like you, Lily. I have for a long time.", vi: 'Mình thích bạn, Lily. Thích từ lâu rồi.' },
+      { who: 'narr', vi: 'Lily nhìn bó hoa rất lâu, như sợ chạm vào thì nó biến mất.' },
+      { who: 'them', en: "I'm not very good at this. People don't usually stay.", vi: 'Mình không giỏi mấy chuyện này. Người ta thường chẳng ở lại lâu.' },
+      { who: 'them', en: "Pip, did you hear that? We're not on our own anymore.", vi: 'Pip, nghe chưa? Mẹ con mình không còn lủi thủi một mình nữa.' },
       { who: 'narr', vi: 'Pip sủa một tiếng thật to, như thể nó cũng đồng ý.' },
     ],
+    choice: {
+      after: 5,
+      q: 'Lily ngập ngừng. Bạn nói gì?',
+      options: [
+        {
+          id: 'park-confess-a',
+          en: 'Then let me be the one who stays.',
+          vi: 'Vậy để mình là người ở lại.',
+          points: 20,
+          reply: [{ who: 'them', en: "Okay. Yes. I like you too. So much.", vi: 'Được. Đồng ý. Em cũng thích anh. Nhiều lắm.' }],
+        },
+        {
+          id: 'park-confess-b',
+          en: "I'm not people. I'm me.",
+          vi: 'Mình đâu phải "người ta". Mình là mình.',
+          points: 10,
+          reply: [{ who: 'them', en: "Ha. Okay, you. Then yes. I like you too.", vi: 'Ha. Được rồi, anh. Vậy thì đồng ý. Em cũng thích anh.' }],
+        },
+        {
+          id: 'park-confess-c',
+          en: 'No pressure. Take your time.',
+          vi: 'Không vội đâu. Bạn cứ nghĩ đã.',
+          points: 5,
+          reply: [{ who: 'them', en: "No. I don't want time. I want you.", vi: 'Không. Em không cần thời gian. Em cần anh.' }],
+        },
+      ],
+    },
   },
   dates: [
     {
@@ -50,6 +100,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'Pip! Oh no, can he swim? Can dogs swim?', vi: 'Pip! Ôi không, nó biết bơi không? Chó có biết bơi không?' },
         { who: 'them', en: "Thank goodness. I can't swim, you know. Not even a little.", vi: 'May quá. Em không biết bơi đâu. Một chút cũng không.' },
         { who: 'you', en: "Really? Then I'll teach you. Pip can help.", vi: 'Thật á? Vậy anh dạy em. Pip phụ.' },
+        { who: 'narr', vi: 'Lily khựng lại một giây, như vừa nghe thấy một điều rất cũ. Rồi Lily cười.' },
         { who: 'them', en: 'Deal. But not today. Today we dry a dog.', vi: 'Chốt. Nhưng không phải hôm nay. Hôm nay phải lau khô một con chó đã.' },
       ],
       choice: {
@@ -96,28 +147,331 @@ export const SUITOR: Suitor = {
       ],
     },
   ],
+  moreDates: [
+    {
+      id: 'park-date-4',
+      title: 'Hẹn hò lần bốn: bữa tối ở nhà Lily',
+      scene: 'Tối thứ Bảy, căn hộ nhỏ của Lily thơm mùi gà nướng mật ong.',
+      lines: [
+        { who: 'them', en: "Come in! Don't look at the mess. Or the kitchen. Or anything.", vi: 'Vào đi anh! Đừng nhìn chỗ bừa bộn. Cả cái bếp nữa. Đừng nhìn gì hết.' },
+        { who: 'you', en: 'Something smells amazing.', vi: 'Có gì thơm quá.' },
+        { who: 'them', en: "Honey chicken. Grandma's recipe. I've never cooked it for anyone.", vi: 'Gà nướng mật ong. Công thức của bà. Em chưa nấu món này cho ai bao giờ.' },
+        { who: 'narr', vi: 'Trên cửa tủ lạnh chỉ có một tấm ảnh: Lily hồi nhỏ, cười toe bên một bà cụ đội mũ rơm.' },
+        { who: 'you', en: 'Is that you and your grandma?', vi: 'Đây là em với bà à?' },
+        { who: 'them', en: 'Yep. She raised me. It was always just the two of us.', vi: 'Vâng. Bà nuôi em lớn. Từ trước đến giờ chỉ có hai bà cháu.' },
+        { who: 'them', en: "Okay, eat before Pip does. He's been planning this all day.", vi: 'Thôi, anh ăn đi kẻo Pip ăn trước. Nó tính chuyện này cả ngày rồi.' },
+        { who: 'you', en: 'This is really good, Lily.', vi: 'Ngon thật đấy, Lily.' },
+        { who: 'them', en: "Really? Then you have to come back. That's the rule.", vi: 'Thật á? Vậy anh phải quay lại nữa. Luật là thế.' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Lily nói rất nhanh rồi quay đi. Bạn làm gì?',
+        options: [
+          {
+            id: 'park-date-4-a',
+            en: 'Just the two of you? What about your parents?',
+            vi: 'Chỉ hai bà cháu? Thế bố mẹ em đâu?',
+            points: 0,
+            reply: [
+              { who: 'them', en: "Oh, look, the chicken! I think it's burning!", vi: 'Ôi, con gà! Hình như cháy mất rồi!' },
+              { who: 'narr', vi: 'Con gà không hề cháy.' },
+            ],
+          },
+          {
+            id: 'park-date-4-b',
+            en: 'She must be really proud of you.',
+            vi: 'Chắc bà tự hào về em lắm.',
+            points: 15,
+            reply: [{ who: 'them', en: 'She is. She shows my posters to the whole village.', vi: 'Có ạ. Bà khoe tranh của em với cả làng.' }],
+          },
+          {
+            id: 'park-date-4-c',
+            en: "You don't have to tell me anything. Just whenever you want.",
+            vi: 'Em không phải kể gì đâu. Lúc nào muốn thì kể.',
+            points: 20,
+            reply: [{ who: 'them', en: 'Thank you. One day, I will. I promise.', vi: 'Cảm ơn anh. Sẽ có ngày em kể. Em hứa.' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'park-date-5',
+      title: 'Hẹn hò lần năm: buổi học bơi đầu tiên',
+      scene: 'Chiều tối, mặt hồ phẳng lặng. Lily đứng ở mép nước, ôm chặt chiếc khăn tắm.',
+      lines: [
+        { who: 'you', en: "Okay, your teacher's here. Just walk in slowly.", vi: 'Thầy tới rồi đây. Cứ đi xuống từ từ thôi.' },
+        { who: 'them', en: "I'm fine. I'm totally fine. It's just water.", vi: 'Em ổn. Hoàn toàn ổn. Chỉ là nước thôi mà.' },
+        { who: 'narr', vi: 'Nước mới tới đầu gối, Lily đã nắm chặt tay bạn, thở gấp.' },
+        { who: 'them', en: "Sorry. Can we stop? I can't breathe properly.", vi: 'Xin lỗi. Mình dừng được không? Em không thở nổi.' },
+        { who: 'them', en: 'You said one day. I guess this is the day.', vi: 'Anh bảo lúc nào muốn thì kể. Chắc là hôm nay rồi.', if: 'park-date-4-c' },
+        { who: 'them', en: 'My mom was going to teach me. The summer I turned seven.', vi: 'Mẹ em từng định dạy em bơi. Mùa hè năm em lên bảy.' },
+        { who: 'them', en: 'She left in June. I never saw her again.', vi: 'Tháng Sáu năm đó mẹ đi. Em không bao giờ gặp lại mẹ nữa.' },
+        { who: 'them', en: "So when you said you'd teach me, I just froze.", vi: 'Nên hôm anh bảo sẽ dạy em, em cứ thế khựng lại.' },
+        { who: 'them', en: 'Same time next week? I want to try again.', vi: 'Tuần sau giờ này nhé? Em muốn thử lại.' },
+      ],
+      choice: {
+        after: 7,
+        q: 'Lily vừa kể chuyện mẹ. Bạn nói gì?',
+        options: [
+          {
+            id: 'park-date-5-a',
+            en: "I'm not going anywhere. We'll go as slow as you want.",
+            vi: 'Anh không đi đâu cả. Chậm đến mấy cũng được.',
+            points: 20,
+            reply: [{ who: 'them', en: 'Even if it takes all summer?', vi: 'Kể cả mất cả mùa hè?' }],
+          },
+          {
+            id: 'park-date-5-b',
+            en: 'Why did she leave?',
+            vi: 'Sao mẹ em lại đi?',
+            points: 0,
+            reply: [{ who: 'them', en: "I don't know. I stopped asking a long time ago.", vi: 'Em không biết. Em thôi hỏi từ lâu rồi.' }],
+          },
+          {
+            id: 'park-date-5-c',
+            en: 'Thank you for telling me.',
+            vi: 'Cảm ơn em đã kể anh nghe.',
+            points: 15,
+            reply: [{ who: 'them', en: "I've never told anyone. Not even Sarah.", vi: 'Em chưa kể với ai. Kể cả Sarah.' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'park-date-6',
+      title: 'Hẹn hò lần sáu: bữa tiệc ở Westbay',
+      scene: 'Gần nửa đêm, chuyến xe số 9 từ Westbay vừa về tới bến. Lily tháo đôi giày cao gót, xách trên tay.',
+      lines: [
+        { who: 'narr', vi: 'Cả buổi tối hai người ở bữa tiệc mùa hè trên sân thượng xưởng Loom. Lily trốn trong bếp gần một tiếng.' },
+        { who: 'them', en: 'Okay, be honest. Did I look like I belonged up there?', vi: 'Nói thật đi. Trông em có giống người thuộc về chỗ đó không?' },
+        { who: 'you', en: 'You looked great. Everyone wanted to talk to you.', vi: 'Em trông tuyệt lắm. Ai cũng muốn nói chuyện với em.' },
+        { who: 'them', en: 'Everyone at Loom went to art school. I learned from library books.', vi: 'Ai ở Loom cũng học trường mỹ thuật. Em thì học từ sách thư viện.' },
+        { who: 'them', en: "Every morning on the bus, I wait for someone to say I'm a mistake.", vi: 'Sáng nào trên xe buýt, em cũng chờ có người bảo em là một sự nhầm lẫn.' },
+        { who: 'them', en: "Thanks for coming all the way up there with me. I couldn't do it alone.", vi: 'Cảm ơn anh đã lên tận đó với em. Một mình em không làm nổi.' },
+        { who: 'them', en: 'Same bus on Monday. Back to being the new girl.', vi: 'Thứ Hai lại chuyến xe này. Lại làm người mới.' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Lily sợ mình không thuộc về Westbay. Bạn nói gì?',
+        options: [
+          {
+            id: 'park-date-6-a',
+            en: 'Vivian came looking for you in the kitchen. I saw her.',
+            vi: 'Vivian đã vào tận bếp tìm em. Anh thấy mà.',
+            points: 20,
+            reply: [{ who: 'them', en: 'Vivian came looking for me? She never looks for anyone.', vi: 'Vivian đi tìm em á? Chị ấy có bao giờ đi tìm ai đâu.' }],
+          },
+          {
+            id: 'park-date-6-b',
+            en: 'Nobody hired you by mistake. They hired you for being you.',
+            vi: 'Chẳng ai nhận em vì nhầm cả. Họ nhận em vì em là em.',
+            points: 15,
+            reply: [{ who: 'them', en: 'For forgetting my own phone number?', vi: 'Vì quên cả số điện thoại của mình á?' }],
+          },
+          {
+            id: 'park-date-6-c',
+            en: "Then why don't you find a job down here?",
+            vi: 'Thế sao em không tìm việc dưới thị trấn?',
+            points: 0,
+            reply: [{ who: 'them', en: "Because that's what I always do. Run before it gets hard.", vi: 'Vì em lúc nào cũng thế. Bỏ chạy trước khi mọi thứ khó khăn.' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'park-date-7',
+      title: 'Hẹn hò lần bảy: bình minh trên đồi',
+      scene: 'Sáu giờ sáng, câu lạc bộ chạy bộ đã đi trước. Lily chờ bạn ở chân đồi.',
+      lines: [
+        { who: 'them', en: "You came! At six! I'm actually impressed.", vi: 'Anh đến thật! Sáu giờ! Em phục đấy.' },
+        { who: 'you', en: "Don't talk to me. I'm saving my breath for the hill.", vi: 'Đừng nói chuyện với anh. Anh đang để dành hơi leo dốc.' },
+        { who: 'narr', vi: 'Lên tới đỉnh đồi, mặt trời vừa nhô lên khỏi mặt hồ.' },
+        { who: 'them', en: 'This is why I run. Not for my legs. For this.', vi: 'Đây là lý do em chạy. Không phải vì đôi chân. Vì cảnh này.' },
+        { who: 'them', en: 'Can I tell you something ugly about me?', vi: 'Em kể anh nghe một điều xấu xí về em nhé?' },
+        { who: 'them', en: 'I always leave first. Jobs, friends, everything. Before they can leave me.', vi: 'Em luôn là người bỏ đi trước. Việc làm, bạn bè, mọi thứ. Trước khi họ kịp bỏ em.' },
+        { who: 'them', en: 'I came here because nobody knew me. Easy to start again.', vi: 'Em đến đây vì không ai biết em. Dễ làm lại từ đầu.' },
+        { who: 'them', en: "There's a letter in my desk at Loom. I quit. Just in case.", vi: 'Trong ngăn bàn ở Loom có một lá đơn. Đơn xin nghỉ. Phòng khi cần.' },
+        { who: 'them', en: 'Race you down? Loser buys the green tea.', vi: 'Đua xuống không? Ai thua mua trà xanh.' },
+      ],
+      choice: {
+        after: 7,
+        q: 'Lily nhìn xuống chân. Bạn nói gì?',
+        options: [
+          {
+            id: 'park-date-7-a',
+            en: "Then I'll just have to keep up. I'm slow, but I don't quit.",
+            vi: 'Vậy anh phải theo cho kịp. Anh chạy chậm, nhưng không bỏ cuộc.',
+            points: 20,
+            reply: [{ who: 'them', en: "That's the nicest thing I've ever heard at six in the morning.", vi: 'Đó là câu dễ thương nhất em từng nghe lúc sáu giờ sáng.' }],
+          },
+          {
+            id: 'park-date-7-b',
+            en: "That's not ugly. That's just scared.",
+            vi: 'Thế đâu phải xấu xí. Chỉ là sợ thôi.',
+            points: 15,
+            reply: [{ who: 'them', en: 'Scared. Yeah. That sounds about right.', vi: 'Sợ. Ừ. Nghe đúng đấy.' }],
+          },
+          {
+            id: 'park-date-7-c',
+            en: 'So are you going to leave me too?',
+            vi: 'Thế em có định bỏ anh không?',
+            points: 0,
+            reply: [{ who: 'them', en: "I don't want to. That's what scares me.", vi: 'Em không muốn. Chính thế mới làm em sợ.' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'park-date-8',
+      title: 'Hẹn hò lần tám: chiếc vali',
+      scene: 'Mười giờ tối ở căn hộ của Lily. Chiếc vali mở toang trên giường, quần áo xếp dở.',
+      lines: [
+        { who: 'narr', vi: 'Một tiếng trước, Lily nhắn: "Bà ngã. Em phải về ngay."' },
+        { who: 'them', en: "She's okay. She's in the hospital, but she's okay.", vi: 'Bà không sao. Bà đang nằm viện, nhưng không sao.' },
+        { who: 'them', en: "She can't live on her own anymore, though. Someone has to be there.", vi: 'Nhưng bà không ở một mình được nữa. Phải có người ở bên.' },
+        { who: 'you', en: 'How long will you be gone?', vi: 'Em đi bao lâu?' },
+        { who: 'them', en: "I don't know. Months. Maybe for good.", vi: 'Em không biết. Vài tháng. Có khi là luôn.' },
+        { who: 'them', en: "So don't wait for me, okay? People get tired of waiting. It's fine.", vi: 'Nên anh đừng chờ em, nhé? Người ta chờ mãi rồi cũng mệt. Không sao đâu.' },
+        { who: 'them', en: "It's better if I'm the one who goes.", vi: 'Thà em là người đi trước thì hơn.' },
+        { who: 'narr', vi: 'Sáng sớm hôm sau, Lily đi chuyến xe đầu tiên. Pip ở lại với bạn, ngồi ở bến nhìn theo mãi.' },
+      ],
+      choice: {
+        after: 6,
+        q: 'Lily lại định bỏ đi trước, như mọi lần. Bạn làm gì?',
+        options: [
+          {
+            id: 'park-date-8-a',
+            en: "Then I'm getting on that bus with you.",
+            vi: 'Vậy anh lên xe cùng em.',
+            points: 25,
+            reply: [
+              { who: 'narr', vi: 'Bạn đặt luôn một vé xe trên điện thoại. Lily nhìn màn hình, rồi bật khóc.' },
+              { who: 'them', en: "You can't just drop everything. Come on Saturday. Please.", vi: 'Anh không bỏ hết mọi thứ thế được. Thứ Bảy anh xuống nhé. Em xin anh.' },
+            ],
+          },
+          {
+            id: 'park-date-8-b',
+            en: "I'll wait. However long it takes. That's my choice, not yours.",
+            vi: 'Anh sẽ chờ. Bao lâu cũng được. Đó là lựa chọn của anh, không phải của em.',
+            points: 20,
+            reply: [{ who: 'them', en: "Nobody's ever said that to me.", vi: 'Chưa ai từng nói với em câu đó.' }],
+          },
+          {
+            id: 'park-date-8-c',
+            en: "Maybe you're right. Look after your grandma.",
+            vi: 'Có lẽ em đúng. Em lo cho bà đi.',
+            points: -10,
+            reply: [{ who: 'them', en: "Right. Of course. That's what I thought.", vi: 'Phải. Tất nhiên rồi. Em cũng nghĩ vậy.' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'park-date-9',
+      title: 'Hẹn hò lần chín: ngôi làng ven biển',
+      scene: 'Ba tiếng tàu chạy, rồi một con đường đất ra biển. Bà của Lily đang ngồi giữa mấy tổ ong.',
+      lines: [
+        { who: 'them', en: "You came. After what you said, I didn't think you would.", vi: 'Anh đến thật. Sau câu anh nói hôm đó, em không nghĩ anh sẽ đến.', if: 'park-date-8-c' },
+        { who: 'them', en: 'You actually came. With Pip, and a bag of dog treats.', vi: 'Anh đến thật. Có cả Pip, với một túi bánh thưởng.', unless: 'park-date-8-c' },
+        { who: 'you', en: 'Of course I came. How is your grandma?', vi: 'Tất nhiên anh phải đến. Bà thế nào rồi?' },
+        { who: 'them', en: "Grumpy. She wants to check on her bees. That's a good sign.", vi: 'Cáu kỉnh lắm. Bà đòi ra xem ong. Thế là dấu hiệu tốt.' },
+        { who: 'them', en: "These were Grandpa's hives. She's kept them going for twenty years.", vi: 'Mấy tổ ong này là của ông. Bà giữ chúng hai mươi năm nay rồi.' },
+        { who: 'them', en: "That's where the honey comes from. All of it.", vi: 'Mật ong là từ đây đấy. Tất cả.' },
+        { who: 'narr', vi: 'Lúc Lily vào nhà pha trà, bà nắm tay bạn, nói khẽ: "Nó tưởng nó là đứa dễ bị bỏ lại. Cháu đừng để nó tin thế."' },
+        { who: 'them', en: 'What did she say to you? She never whispers.', vi: 'Bà nói gì với anh thế? Bà có bao giờ thì thầm đâu.' },
+        { who: 'them', en: 'She likes you, you know. She gave you the good cup.', vi: 'Bà quý anh đấy. Bà đưa anh cái cốc xịn nhất.' },
+      ],
+      choice: {
+        after: 7,
+        q: 'Lily hỏi bà vừa nói gì. Bạn trả lời sao?',
+        options: [
+          {
+            id: 'park-date-9-a',
+            en: 'She said you put honey in everything. I already knew.',
+            vi: 'Bà bảo em cho mật ong vào mọi thứ. Anh biết lâu rồi.',
+            points: 10,
+            reply: [{ who: 'them', en: 'Liar. But thank you.', vi: 'Xạo. Nhưng cảm ơn anh.' }],
+          },
+          {
+            id: 'park-date-9-b',
+            en: "She told me not to let you go. I wasn't going to.",
+            vi: 'Bà dặn anh đừng buông em ra. Anh có định buông đâu.',
+            points: 20,
+            reply: [{ who: 'them', en: "She's never said that about anyone. Not once.", vi: 'Bà chưa từng nói thế về ai. Chưa một lần.' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'park-date-10',
+      title: 'Hẹn hò lần mười: ghế đá dưới mưa',
+      scene: 'Ba tuần sau. Chiều mưa ở công viên, bạn dắt Pip đi ngang chiếc ghế đá quen thuộc.',
+      lines: [
+        { who: 'narr', vi: 'Pip giật dây, lao về phía chiếc ghế. Có người đang ngồi đó, ướt sũng, không mang ô.' },
+        { who: 'them', en: "Hi. I know, I know. I should've called first.", vi: 'Chào anh. Em biết, em biết. Lẽ ra em phải gọi trước.' },
+        { who: 'you', en: 'Lily? What about your grandma?', vi: 'Lily? Thế còn bà?' },
+        { who: 'them', en: "My aunt's moving in with her. Grandma basically threw me out.", vi: 'Dì em sẽ về ở với bà. Bà gần như đuổi em đi.' },
+        { who: 'them', en: "She said, go home. And I knew she didn't mean the village.", vi: 'Bà bảo, về nhà đi. Và em biết bà không nói về cái làng.' },
+        { who: 'them', en: "I've spent my whole life leaving first. I'm done with that.", vi: 'Cả đời em toàn bỏ đi trước. Em thôi rồi.' },
+        { who: 'them', en: "I love you. I'm staying. If you still want me.", vi: 'Em yêu anh. Em sẽ ở lại. Nếu anh vẫn còn muốn em.' },
+        { who: 'them', en: "And you're allowed to be wrong once. I was wrong for years.", vi: 'Mà anh được phép sai một lần. Em sai cả bao nhiêu năm.', if: 'park-date-8-c' },
+        { who: 'them', en: "Now can we please go inside? I can't feel my feet.", vi: 'Giờ mình vào nhà được chưa? Em không còn cảm thấy chân nữa rồi.' },
+      ],
+      choice: {
+        after: 6,
+        q: 'Lần đầu tiên, Lily nói "em yêu anh". Bạn trả lời sao?',
+        options: [
+          {
+            id: 'park-date-10-a',
+            en: "I love you too. I've been waiting so long to say it.",
+            vi: 'Anh cũng yêu em. Anh chờ để nói câu này lâu lắm rồi.',
+            points: 20,
+            reply: [{ who: 'narr', vi: 'Bạn kéo Lily đứng dậy. Mưa vẫn rơi, nhưng chẳng ai để ý nữa.' }],
+          },
+          {
+            id: 'park-date-10-b',
+            en: "You're soaking wet. Come here.",
+            vi: 'Em ướt hết rồi. Lại đây.',
+            points: 15,
+            reply: [{ who: 'narr', vi: 'Bạn choàng áo khoác lên vai Lily và ôm thật chặt.' }],
+          },
+          {
+            id: 'park-date-10-c',
+            en: 'Of course I want you. Rain or shine.',
+            vi: 'Tất nhiên anh muốn em. Mưa hay nắng.',
+            points: 20,
+            reply: [{ who: 'them', en: "Rain or shine. That's Pip's line.", vi: 'Mưa hay nắng. Câu đó là của Pip mà.' }],
+          },
+        ],
+      },
+    },
+  ],
   proposal: {
     id: 'park-proposal',
     title: 'Chiếc hộp trên vòng cổ Pip',
-    scene: 'Sáng sớm ở công viên, bạn nhờ Pip giữ một chiếc hộp nhỏ buộc trên vòng cổ.',
+    scene: 'Sáng sớm trên cầu gỗ bên hồ, chỗ Pip từng nhảy xuống nước. Bạn nhờ Pip giữ một chiếc hộp nhỏ buộc trên vòng cổ.',
     lines: [
       { who: 'them', en: "Pip, what's that on your collar? Did someone lose this?", vi: 'Pip, cái gì trên vòng cổ con thế? Ai đánh rơi à?' },
       { who: 'you', en: 'Nobody lost it. Open it, Lily.', vi: 'Không ai đánh rơi đâu. Mở ra đi, Lily.' },
-      { who: 'narr', vi: 'Trong hộp là một chiếc nhẫn. Bạn quỳ xuống bên luống hướng dương.' },
-      { who: 'you', en: 'This is where I first asked if you were okay. Will you marry me?', vi: 'Đây là chỗ lần đầu anh hỏi em có ổn không. Em lấy anh nhé?' },
+      { who: 'narr', vi: 'Trong hộp là một chiếc nhẫn. Bạn quỳ xuống trên mặt cầu gỗ còn ướt sương.' },
+      { who: 'you', en: 'You once told me you always leave first.', vi: 'Có lần em bảo em luôn là người bỏ đi trước.' },
+      { who: 'you', en: "So this time, I'm going first. Will you marry me, Lily?", vi: 'Nên lần này anh đi trước. Em lấy anh nhé, Lily?' },
       { who: 'them', en: "I'm so nervous I can't... yes. Yes! Of course, yes!", vi: 'Em run quá, không... đồng ý. Em đồng ý! Tất nhiên rồi!' },
+      { who: 'them', en: 'You bought a bus ticket for me once. I still have the screenshot.', vi: 'Anh từng đặt vé xe vì em. Em vẫn giữ ảnh chụp màn hình đấy.', if: 'park-date-8-a' },
       { who: 'them', en: "And this time, I didn't forget a single word.", vi: 'Mà lần này em không quên chữ nào nhé.' },
-      { who: 'narr', vi: 'Pip chạy vòng quanh hai người, sủa vang cả công viên.' },
+      { who: 'narr', vi: 'Pip chạy vòng quanh hai người, sủa vang cả mặt hồ.' },
     ],
   },
   vows: {
     id: 'park-vows',
     title: 'Lời thề ở quảng trường',
-    scene: 'Quảng trường buổi sáng, Pip đeo nơ trắng, ngồi ngay ngắn cạnh cô dâu.',
+    scene: 'Quảng trường buổi sáng, Pip đeo nơ trắng, ngồi ngay ngắn cạnh cô dâu. Bà ngồi hàng ghế đầu, ôm một hũ mật ong.',
     lines: [
       { who: 'them', en: "{name}, when I came here, I didn't know anyone.", vi: '{name}, hồi mới đến đây, em không quen một ai.' },
-      { who: 'them', en: 'Now I have you. I promise to be brave, for us.', vi: 'Giờ em có anh. Em hứa sẽ dũng cảm, vì hai đứa mình.' },
+      { who: 'them', en: 'I thought I was someone people leave. You stayed.', vi: 'Em cứ tưởng mình là người ta dễ bỏ đi. Anh đã ở lại.' },
+      { who: 'them', en: 'So I promise to stay too. On the easy days and the hard ones.', vi: 'Nên em hứa cũng sẽ ở lại. Cả những ngày dễ dàng lẫn những ngày khó khăn.' },
       { who: 'you', en: 'Lily, I promise to sit with you on hard days, and walk Pip on rainy ones.', vi: 'Lily, anh hứa sẽ ngồi bên em những ngày khó khăn, và dắt Pip những hôm trời mưa.' },
+      { who: 'you', en: 'And I promise to teach you to swim. However long it takes.', vi: 'Và anh hứa sẽ dạy em bơi. Bao lâu cũng được.' },
       { who: 'narr', vi: 'Pip sủa đúng lúc Leo tuyên bố hai người là vợ chồng.' },
       { who: 'them', en: 'Even Pip says yes. I love you.', vi: 'Đến Pip cũng đồng ý. Em yêu anh.' },
     ],
@@ -138,7 +492,7 @@ export const SUITOR: Suitor = {
       title: 'Câu lạc bộ chạy bộ',
       scene: 'Sáu giờ kém mười, Lily đã mặc xong đồ chạy.',
       lines: [
-        { who: 'them', en: 'Six o\'clock run. Are you coming?', vi: 'Sáu giờ chạy bộ. Anh đi không?' },
+        { who: 'them', en: "Six o'clock run. Are you coming?", vi: 'Sáu giờ chạy bộ. Anh đi không?' },
         { who: 'you', en: 'In this weather?', vi: 'Thời tiết thế này á?' },
         { who: 'them', en: 'The club runs in any weather. Come on!', vi: 'Câu lạc bộ chạy mọi thời tiết. Đi nào!' },
       ],
@@ -204,5 +558,491 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'And look at me now. Look at us.', vi: 'Thế mà giờ nhìn em xem. Nhìn hai đứa mình xem.' },
       ],
     },
+    {
+      id: 'park-daily-9',
+      title: 'Bơi buổi sáng',
+      scene: 'Trời mới sáng, Lily đã cầm sẵn khăn tắm đứng ở cửa.',
+      lines: [
+        { who: 'them', en: "Lake before work? The water's perfect today.", vi: 'Ra hồ bơi trước giờ làm không anh? Hôm nay nước đẹp lắm.' },
+        { who: 'you', en: 'You, in the lake, before work?', vi: 'Em mà ra hồ bơi trước giờ làm á?' },
+        { who: 'them', en: 'I know. Little me would never believe it.', vi: 'Em biết. Con bé ngày xưa chắc chẳng tin nổi.' },
+      ],
+    },
+    {
+      id: 'park-daily-10',
+      title: 'Mẩu giấy của bà',
+      scene: 'Một thùng hàng từ làng biển vừa tới, trên nắp dán một mẩu giấy.',
+      lines: [
+        { who: 'them', en: 'Grandma sent another jar. And a note for you.', vi: 'Bà gửi thêm một hũ nữa. Với một mẩu giấy cho anh.' },
+        { who: 'you', en: 'What does it say?', vi: 'Bà viết gì thế?' },
+        { who: 'them', en: 'Eat more. You look thin. Love, Grandma.', vi: 'Ăn nhiều vào. Trông cháu gầy quá. Thương, bà.' },
+      ],
+    },
+    {
+      id: 'park-daily-11',
+      title: 'Ai đi trước',
+      scene: 'Bảy giờ sáng, Lily đứng ở cửa, một tay cầm túi, một tay cầm cốc trà.',
+      lines: [
+        { who: 'them', en: "I'm off to work. Don't miss me too much.", vi: 'Em đi làm đây. Đừng nhớ em nhiều quá.' },
+        { who: 'you', en: 'Wait. So who leaves first now?', vi: 'Khoan. Thế giờ ai là người đi trước?' },
+        { who: 'them', en: 'Me. But only till six. Then I come back.', vi: 'Em. Nhưng chỉ đến sáu giờ thôi. Rồi em về.' },
+      ],
+    },
+    {
+      id: 'park-daily-12',
+      title: 'Áp phích mới',
+      scene: 'Lily về nhà, quẳng túi lên ghế, mặt rạng rỡ.',
+      lines: [
+        { who: 'them', en: "Vivian loved the new posters. Well, she didn't hate them.", vi: 'Vivian thích mấy tấm áp phích mới lắm. À, ít ra là không ghét.' },
+        { who: 'you', en: "From Vivian, that's a love letter.", vi: 'Với Vivian thì thế là thư tình rồi.' },
+        { who: 'them', en: "Ha! I'm going to frame it.", vi: 'Ha! Em sẽ đóng khung câu đó.' },
+      ],
+    },
   ],
+  story: [
+    {
+      id: 'park-story-1',
+      title: 'Ngày dọn nhà',
+      scene: 'Thùng các-tông chất kín phòng khách. Pip đã chiếm cái sofa.',
+      lines: [
+        { who: 'them', en: 'Where do the sunflower pots go? Inside or out?', vi: 'Mấy chậu hướng dương để đâu anh? Trong nhà hay ngoài?' },
+        { who: 'you', en: "By the window. So they're the first thing you see.", vi: 'Cạnh cửa sổ. Để sáng nào em cũng thấy chúng đầu tiên.' },
+        { who: 'them', en: "And Pip's bed? He's already picked the sofa.", vi: 'Còn giường của Pip? Nó chọn cái sofa rồi.' },
+        { who: 'you', en: "He can have the sofa. I've got you.", vi: 'Cho nó cái sofa. Anh có em là đủ.' },
+        { who: 'narr', vi: 'Lily lấy bút dạ viết lên một tấm bìa: "Nhà của Lily, anh và Pip", rồi dán lên cửa.' },
+        { who: 'them', en: "Home. I haven't said that word in a long time.", vi: 'Nhà. Lâu lắm rồi em mới nói chữ đó.' },
+      ],
+    },
+    {
+      id: 'park-story-2',
+      title: 'Bữa sáng đầu tiên',
+      scene: 'Sáng đầu tiên ở nhà mới. Chuông báo khói kêu inh ỏi.',
+      lines: [
+        { who: 'them', en: "Don't come in! Everything's fine! The toast is just a bit dark.", vi: 'Đừng vào! Mọi thứ ổn! Chỉ là bánh mì hơi đen một chút.' },
+        { who: 'you', en: "Lily, there's smoke coming out of the toaster.", vi: 'Lily, máy nướng bánh đang bốc khói kìa.' },
+        { who: 'them', en: 'I wanted to make you breakfast. Like a real wife.', vi: 'Em muốn làm bữa sáng cho anh. Như một người vợ thật sự.' },
+        { who: 'you', en: "You are a real wife. Let's just have tea and honey.", vi: 'Em là vợ thật mà. Mình uống trà với mật ong thôi.' },
+        { who: 'them', en: 'Deal. Tomorrow you cook, and I supervise.', vi: 'Chốt. Mai anh nấu, em giám sát.' },
+      ],
+    },
+    {
+      id: 'park-story-3',
+      title: 'Gọi cho bà',
+      scene: 'Lily dựng điện thoại vào lọ hoa, gọi video cho bà.',
+      lines: [
+        { who: 'them', en: "Grandma, can you see us? No, move the phone. That's the ceiling.", vi: 'Bà ơi, bà thấy bọn cháu không? Không, bà dịch điện thoại đi. Đấy là trần nhà.' },
+        { who: 'narr', vi: 'Màn hình chao đảo, rồi hiện ra nửa khuôn mặt bà và một tổ ong phía sau.' },
+        { who: 'them', en: "She says hello. And she says you're too thin.", vi: 'Bà gửi lời chào. Với bà bảo anh gầy quá.' },
+        { who: 'you', en: "Tell her I'm eating fine. Mostly toast.", vi: 'Nói với bà là anh ăn uống đầy đủ. Chủ yếu là bánh mì nướng.' },
+        { who: 'them', en: "She's sending honey. A lot of honey. Please don't argue.", vi: 'Bà sắp gửi mật ong lên. Rất nhiều mật ong. Anh đừng cãi.' },
+        { who: 'them', en: 'And she wants to visit next month. Are we ready for that?', vi: 'Mà bà muốn lên thăm vào tháng sau. Mình sẵn sàng chưa anh?' },
+      ],
+    },
+    {
+      id: 'park-story-4',
+      title: 'Bài học bơi thứ hai',
+      scene: 'Sáng Chủ nhật ở hồ. Nước vẫn lạnh, nhưng lần này Lily tự đi xuống.',
+      lines: [
+        { who: 'them', en: "Up to my waist. Look! I'm not even shaking.", vi: 'Tới eo rồi. Nhìn này! Em còn không run nữa.' },
+        { who: 'you', en: "Now lie back. I've got you. I won't let go.", vi: 'Giờ ngả người ra sau. Anh đỡ em rồi. Anh không buông đâu.' },
+        { who: 'narr', vi: 'Lily nhắm mắt, ngả ra mặt nước. Tay bạn đỡ dưới lưng Lily, rồi khẽ rời ra.' },
+        { who: 'them', en: 'Are you still holding me?', vi: 'Anh vẫn đang đỡ em chứ?' },
+        { who: 'them', en: 'I floated. Me! Seven-year-old me would be so proud.', vi: 'Em nổi được rồi. Em đấy! Con bé bảy tuổi ngày xưa chắc tự hào lắm.' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Tay bạn đã rời ra từ lúc nãy. Bạn nói sao?',
+        options: [
+          {
+            id: 'park-story-4-a',
+            en: "Yes. I'm right here.",
+            vi: 'Có. Anh ở ngay đây.',
+            points: 10,
+            reply: [{ who: 'narr', vi: 'Lily nổi trên mặt nước thêm một lúc lâu, môi khẽ cười.' }],
+          },
+          {
+            id: 'park-story-4-b',
+            en: "No. You're floating on your own.",
+            vi: 'Không. Em đang tự nổi đấy.',
+            points: 20,
+            reply: [{ who: 'them', en: "On my own? Don't tell me that! I'll sink!", vi: 'Tự nổi á? Đừng nói thế! Em chìm mất!' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'park-story-5',
+      title: 'Đề nghị của Vivian',
+      scene: 'Lily về muộn, ngồi bệt xuống sàn, Pip gối đầu lên chân.',
+      lines: [
+        { who: 'them', en: 'Vivian wants me to lead the new team. Me.', vi: 'Vivian muốn em dẫn dắt nhóm mới. Em đấy.' },
+        { who: 'you', en: "That's amazing! So why do you look so worried?", vi: 'Tuyệt quá! Thế sao mặt em lo thế?' },
+        { who: 'them', en: "The old me would say no. Then quit before anyone found out.", vi: 'Em ngày xưa sẽ từ chối. Rồi nghỉ việc trước khi ai kịp phát hiện.' },
+        { who: 'them', en: 'I said yes. I start on Monday. Help.', vi: 'Em nhận rồi. Thứ Hai bắt đầu. Cứu em.' },
+      ],
+      choice: {
+        after: 2,
+        q: 'Lily đang sợ. Bạn nói gì?',
+        options: [
+          {
+            id: 'park-story-5-a',
+            en: 'And what does the new you say?',
+            vi: 'Thế em bây giờ thì sao?',
+            points: 20,
+            reply: [{ who: 'them', en: "The new me wants to try. Even if I'm terrible.", vi: 'Em bây giờ muốn thử. Kể cả có làm dở.' }],
+          },
+          {
+            id: 'park-story-5-b',
+            en: "You don't have to take it. It's okay either way.",
+            vi: 'Em không nhận cũng được. Thế nào cũng ổn.',
+            points: 10,
+            reply: [{ who: 'them', en: 'I know. And that makes it easier to say yes.', vi: 'Em biết. Chính thế mới dễ gật đầu hơn.' }],
+          },
+          {
+            id: 'park-story-5-c',
+            en: "Just say yes. You'll be fine.",
+            vi: 'Cứ nhận đi. Em sẽ ổn thôi.',
+            points: 5,
+            reply: [{ who: 'them', en: "That's easy for you to say. But okay.", vi: 'Anh nói thì dễ. Nhưng được rồi.' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'park-story-6',
+      title: 'Bà lên chơi',
+      scene: 'Trưa thứ Bảy ở bến xe. Bà bước xuống, tay xách túi mật ong, không cho ai cầm hộ.',
+      lines: [
+        { who: 'them', en: 'Grandma! You said one jar. That bag has four.', vi: 'Bà ơi! Bà bảo một hũ thôi mà. Túi này có những bốn hũ.' },
+        { who: 'narr', vi: 'Bà dúi một hũ vào tay bạn, ngắm bạn từ đầu đến chân, rồi gật đầu.' },
+        { who: 'them', en: "She says you've put on weight. That's a compliment, trust me.", vi: 'Bà bảo anh lên cân rồi. Đó là lời khen đấy, tin em đi.' },
+        { who: 'you', en: "Tell her it's the honey.", vi: 'Nói với bà là nhờ mật ong.' },
+        { who: 'them', en: "Look at her with Pip. She's never liked dogs.", vi: 'Nhìn bà với Pip kìa. Bà có bao giờ thích chó đâu.' },
+      ],
+    },
+    {
+      id: 'park-story-7',
+      title: 'Tấm ảnh cũ',
+      scene: 'Tối muộn, bà đã ngủ. Lily ngồi với bạn ngoài hiên, tay cầm một tấm ảnh cũ bà mang theo.',
+      lines: [
+        { who: 'them', en: "Grandma brought this. It's my mom, holding me.", vi: 'Bà mang theo cái này. Mẹ em đấy, đang bế em.' },
+        { who: 'narr', vi: 'Trong ảnh là một cô gái rất trẻ, giống Lily đến lạ.' },
+        { who: 'them', en: 'She was nineteen. Younger than I was when I moved here.', vi: 'Hồi đó mẹ mới mười chín. Trẻ hơn cả em lúc chuyển đến đây.' },
+        { who: 'them', en: "Grandma says she wasn't a bad person. Just scared, and very young.", vi: 'Bà bảo mẹ không phải người xấu. Chỉ là sợ, và còn trẻ quá.' },
+        { who: 'you', en: 'How do you feel about that?', vi: 'Em thấy thế nào?' },
+        { who: 'them', en: "I don't know yet. Can I just sit here with you for a bit?", vi: 'Em chưa biết. Em ngồi đây với anh một lúc được không?' },
+      ],
+    },
+    {
+      id: 'park-story-8',
+      title: 'Tiễn bà',
+      scene: 'Bến xe buổi sáng. Xe về làng biển sắp chạy.',
+      lines: [
+        { who: 'them', en: 'She made me promise to visit before the honey runs out.', vi: 'Bà bắt em hứa phải về thăm trước khi hết mật.' },
+        { who: 'you', en: 'Four jars? That gives us a year at least.', vi: 'Bốn hũ cơ mà? Thế là mình có ít nhất cả năm.' },
+        { who: 'them', en: "You have no idea how much honey I eat.", vi: 'Anh không biết em ăn bao nhiêu mật đâu.' },
+        { who: 'narr', vi: 'Xe chạy rồi, Lily vẫn vẫy tay. Lần đầu tiên, một cuộc chia tay không làm Lily khóc.' },
+        { who: 'them', en: "That's new. Saying goodbye and not feeling empty.", vi: 'Lạ thật. Nói lời tạm biệt mà không thấy trống rỗng.' },
+        { who: 'them', en: "I think it's because I know where home is now.", vi: 'Chắc vì giờ em biết nhà mình ở đâu.' },
+      ],
+    },
+    {
+      id: 'park-story-9',
+      title: 'Bữa trưa trả nợ',
+      scene: 'Trưa thứ Bảy ở quán Emma. Lily đặt chiếc ví lên bàn, đầy tự hào.',
+      lines: [
+        { who: 'them', en: 'See this? My wallet. I checked three times.', vi: 'Thấy không? Ví của em. Em kiểm tra ba lần rồi.' },
+        { who: 'them', en: 'Today I pay for lunch. The debt is finally over.', vi: 'Hôm nay em trả tiền bữa trưa. Cuối cùng cũng hết nợ.' },
+        { who: 'you', en: 'Over? But I liked owing each other lunch.', vi: 'Hết nợ á? Anh lại thích hai đứa cứ nợ nhau bữa trưa.' },
+        { who: 'narr', vi: 'Lily nghĩ một lúc, rồi cất ví vào túi.' },
+        { who: 'them', en: 'Okay, you pay. Then I owe you one. Forever, I hope.', vi: 'Thôi, anh trả đi. Thế là em lại nợ anh một bữa. Mãi mãi, em mong thế.' },
+      ],
+    },
+    {
+      id: 'park-story-10',
+      title: 'Chiếc tất mất tích',
+      scene: 'Pip nằm bẹp trên thảm từ sáng, không thèm nhìn đĩa thức ăn.',
+      lines: [
+        { who: 'them', en: "Pip won't eat. He just lies there. Something's wrong.", vi: 'Pip không chịu ăn. Nó cứ nằm thế. Có chuyện rồi.' },
+        { who: 'narr', vi: 'Ở phòng khám, Kim xem phim chụp, rồi cố nhịn cười.' },
+        { who: 'them', en: 'A sock? He ate a whole sock?', vi: 'Một chiếc tất? Nó nuốt nguyên một chiếc tất?' },
+        { who: 'you', en: "That's my sock. I've been looking for it all week.", vi: 'Tất của anh đấy. Anh tìm nó cả tuần nay.' },
+        { who: 'them', en: "I was so scared. I can't lose anyone else.", vi: 'Em sợ quá. Em không thể mất thêm ai nữa.' },
+        { who: 'you', en: "Nobody's going anywhere. Not even the sock.", vi: 'Không ai đi đâu cả. Kể cả chiếc tất.' },
+      ],
+    },
+    {
+      id: 'park-story-11',
+      title: 'Ngày đầu làm trưởng nhóm',
+      scene: 'Bảy giờ sáng thứ Hai, Lily đứng trước gương, nắm chặt bàn tay trái.',
+      lines: [
+        { who: 'them', en: 'Number on my hand. Your name under it. Okay.', vi: 'Số điện thoại trên tay. Tên anh ở dưới. Được rồi.' },
+        { who: 'you', en: 'And under my name?', vi: 'Thế dưới tên anh?' },
+        { who: 'them', en: "Pip, obviously. He'd be offended.", vi: 'Pip, tất nhiên. Không thì nó dỗi.' },
+        { who: 'them', en: "What if they don't listen to me?", vi: 'Lỡ mọi người không nghe em thì sao?' },
+        { who: 'you', en: 'Then talk like you talk to Pip. Nobody says no to that voice.', vi: 'Thì nói như em nói với Pip ấy. Chẳng ai cãi nổi giọng đó.' },
+        { who: 'them', en: 'Ha! Okay. Wish me luck.', vi: 'Ha! Được rồi. Chúc em may mắn đi.' },
+      ],
+    },
+    {
+      id: 'park-story-12',
+      title: 'Lá đơn trong ngăn bàn',
+      scene: 'Giờ nghỉ trưa, Lily gọi điện từ Westbay. Đầu dây bên kia ồn ào tiếng xưởng vẽ.',
+      lines: [
+        { who: 'them', en: 'Guess what I just did. I threw the letter away.', vi: 'Đoán xem em vừa làm gì. Em vứt lá đơn đi rồi.' },
+        { who: 'you', en: 'The one in your desk? The just in case one?', vi: 'Lá đơn trong ngăn bàn á? Lá đơn phòng khi cần?' },
+        { who: 'them', en: "That one. I don't need a way out anymore.", vi: 'Lá đó. Em không cần lối thoát nữa.' },
+        { who: 'them', en: 'Vivian saw me do it. She just nodded and walked off.', vi: 'Vivian thấy em vứt. Chị ấy chỉ gật đầu rồi đi.' },
+        { who: 'them', en: "She's never nodded at me before. Okay, I have to go!", vi: 'Chị ấy chưa gật đầu với em bao giờ. Thôi, em phải đi đây!' },
+      ],
+    },
+    {
+      id: 'park-story-13',
+      title: 'Năm sải tay',
+      scene: 'Chiều thứ Bảy, nắng nghiêng trên hồ. Lily đứng cách bạn năm sải tay.',
+      lines: [
+        { who: 'you', en: 'Five strokes. Swim to me. Just five.', vi: 'Năm sải thôi. Bơi lại chỗ anh. Năm sải.' },
+        { who: 'them', en: 'And what if I sink?', vi: 'Lỡ em chìm thì sao?' },
+        { who: 'you', en: "Then I'll come and get you. Like Pip.", vi: 'Thì anh ra vớt. Như vớt Pip.' },
+        { who: 'narr', vi: 'Một sải. Hai sải. Đến sải thứ tư Lily sặc một ngụm nước, nhưng vẫn không dừng.' },
+        { who: 'them', en: 'I made it! Did you see? I swam to you!', vi: 'Em tới rồi! Anh thấy không? Em bơi tới chỗ anh rồi!' },
+        { who: 'them', en: 'Next time, you stand a little farther away.', vi: 'Lần sau anh đứng xa hơn một chút nhé.' },
+      ],
+    },
+    {
+      id: 'park-story-14',
+      title: 'Chủ nhật mưa',
+      scene: 'Mưa như trút từ sáng. Không ai muốn ra khỏi chăn.',
+      lines: [
+        { who: 'them', en: "It's pouring. Let's not go anywhere today.", vi: 'Mưa như trút. Hôm nay mình đừng đi đâu cả.' },
+        { who: 'you', en: "Not even the six o'clock run?", vi: 'Kể cả chạy lúc sáu giờ?' },
+        { who: 'them', en: "The club runs in any weather. I just don't, today.", vi: 'Câu lạc bộ chạy mọi thời tiết. Riêng hôm nay em thì không.' },
+        { who: 'narr', vi: 'Hai người cuộn trong một tấm chăn len, Pip chen vào giữa.' },
+        { who: 'them', en: "When I was little, rainy days were the loneliest. Now they're my favorite.", vi: 'Hồi nhỏ, ngày mưa là ngày cô đơn nhất. Giờ lại là ngày em thích nhất.' },
+      ],
+    },
+    {
+      id: 'park-story-15',
+      title: 'Lá thư',
+      scene: 'Lily đứng bên hộp thư, tay cầm một phong bì, mãi không mở.',
+      lines: [
+        { who: 'them', en: "It's from her. My mom. Grandma gave her our address.", vi: 'Thư của mẹ. Mẹ em. Bà đưa địa chỉ nhà mình cho mẹ.' },
+        { who: 'them', en: 'Twenty years, and now she writes. Why now?', vi: 'Hai mươi năm, giờ mới viết. Sao lại là bây giờ?' },
+        { who: 'narr', vi: 'Lily đọc thư trong im lặng, rồi gấp nó lại thật nhỏ.' },
+        { who: 'them', en: 'She wants to meet. She lives two hours from here.', vi: 'Mẹ muốn gặp. Mẹ sống cách đây hai tiếng.' },
+        { who: 'them', en: 'What do I do? Part of me wants to throw it away.', vi: 'Em phải làm sao? Một phần trong em muốn vứt nó đi.' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Lily hỏi nên làm gì. Bạn nói gì?',
+        options: [
+          {
+            id: 'park-story-15-a',
+            en: "Whatever you decide, I'll be right next to you.",
+            vi: 'Em quyết thế nào, anh cũng ở ngay bên em.',
+            points: 20,
+            reply: [{ who: 'them', en: "Even at the meeting? You'd come with me?", vi: 'Kể cả lúc gặp mẹ? Anh sẽ đi cùng em?' }],
+          },
+          {
+            id: 'park-story-15-b',
+            en: "Maybe meet her once. Then you'll know.",
+            vi: 'Có lẽ gặp mẹ một lần. Rồi em sẽ biết.',
+            points: 15,
+            reply: [{ who: 'them', en: 'Once. Just once. Okay.', vi: 'Một lần. Chỉ một lần thôi. Được.' }],
+          },
+          {
+            id: 'park-story-15-c',
+            en: "You don't owe her anything.",
+            vi: 'Em không nợ mẹ gì cả.',
+            points: 10,
+            reply: [{ who: 'them', en: "I know. But I think I owe it to me.", vi: 'Em biết. Nhưng em nghĩ em nợ chính mình.' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'park-story-16',
+      title: 'Quán nhỏ ở bến xe',
+      scene: 'Quán cà phê nhỏ ở bến xe. Một người phụ nữ ngồi bên cửa sổ, tay xoay mãi cốc trà.',
+      lines: [
+        { who: 'them', en: 'Stay close, okay? You promised.', vi: 'Anh ngồi gần em nhé? Anh hứa rồi mà.', if: 'park-story-15-a' },
+        { who: 'them', en: 'Wait for me here? I need to do this part alone.', vi: 'Anh chờ em ở đây nhé? Đoạn này em cần tự làm.', unless: 'park-story-15-a' },
+        { who: 'narr', vi: 'Hai mẹ con nói chuyện gần một tiếng. Có lúc khóc, có lúc im lặng rất lâu.' },
+        { who: 'them', en: 'She said sorry. About forty times.', vi: 'Mẹ xin lỗi. Chắc phải bốn mươi lần.' },
+        { who: 'them', en: "I don't forgive her. Not yet. But I don't hate her either.", vi: 'Em chưa tha thứ cho mẹ. Chưa. Nhưng em cũng không ghét mẹ.' },
+        { who: 'you', en: "That's a lot for one afternoon.", vi: 'Một buổi chiều mà thế là nhiều lắm rồi.' },
+        { who: 'them', en: 'She asked if she could write again. I said yes.', vi: 'Mẹ hỏi có được viết thư nữa không. Em bảo được.' },
+        { who: 'them', en: 'She asked who you were, too. I said, the one who stayed.', vi: 'Mẹ còn hỏi anh là ai. Em bảo, người đã ở lại.' },
+      ],
+    },
+    {
+      id: 'park-story-17',
+      title: 'Ngày tồi tệ của anh',
+      scene: 'Chiều tối, bạn ngồi một mình trên chiếc ghế đá trong công viên.',
+      lines: [
+        { who: 'them', en: 'Hey. Are you okay?', vi: 'Này anh. Anh ổn không?' },
+        { who: 'narr', vi: 'Lily ngồi xuống cạnh bạn, đúng như bạn từng làm với Lily trên chiếc ghế này.' },
+        { who: 'you', en: 'Bad day. Nothing went right.', vi: 'Một ngày tệ. Chẳng có gì suôn sẻ.' },
+        { who: 'them', en: 'Do you want to talk about it? Or just sit?', vi: 'Anh muốn kể không? Hay chỉ ngồi thôi?' },
+        { who: 'you', en: 'Just sit, I think.', vi: 'Chắc chỉ ngồi thôi.' },
+        { who: 'them', en: "Okay. I'm good at sitting. I learned from the best.", vi: 'Được. Em giỏi ngồi lắm. Em học từ người giỏi nhất mà.' },
+        { who: 'narr', vi: 'Pip gác đầu lên giày bạn. Trời tối dần, chẳng ai vội về.' },
+      ],
+    },
+    {
+      id: 'park-story-18',
+      title: 'Bơi qua hồ',
+      scene: 'Sáng sớm, mặt hồ phẳng như gương. Lily buộc tóc, nhìn sang bờ bên kia.',
+      lines: [
+        { who: 'them', en: "All the way across. Today's the day.", vi: 'Bơi sang tận bờ bên kia. Hôm nay là ngày đó.' },
+        { who: 'you', en: "I'll swim next to you the whole way.", vi: 'Anh sẽ bơi cạnh em suốt đường.' },
+        { who: 'them', en: 'No. Wait for me on the other side. I want to swim to you.', vi: 'Không. Anh chờ em ở bờ bên kia. Em muốn bơi về phía anh.' },
+        { who: 'narr', vi: 'Bạn đứng ở bờ bên kia, Pip sủa không ngớt. Lily bơi chậm, đều, không dừng lại lần nào.' },
+        { who: 'them', en: 'I did it. I swam across the whole lake.', vi: 'Em làm được rồi. Em bơi qua cả cái hồ.' },
+        { who: 'them', en: 'My mom never taught me. My husband did.', vi: 'Mẹ chưa bao giờ dạy em. Chồng em dạy.' },
+        { who: 'narr', vi: 'Lily ướt sũng, run lập cập, và cười như một đứa trẻ lên bảy.' },
+      ],
+    },
+    {
+      id: 'park-story-19',
+      title: 'Chiếc mũ len bé xíu',
+      scene: 'Tối muộn, Lily ngồi đan dở một chiếc mũ len rất nhỏ.',
+      kid: 'none',
+      lines: [
+        { who: 'you', en: "That hat's a bit small, isn't it? Even for Pip.", vi: 'Cái mũ hơi nhỏ nhỉ? Kể cả cho Pip.' },
+        { who: 'them', en: "It's not for Pip.", vi: 'Không phải cho Pip đâu.' },
+        { who: 'them', en: 'I used to think I never wanted kids. In case I turned out like her.', vi: 'Em từng nghĩ sẽ không bao giờ muốn có con. Lỡ em giống mẹ.' },
+        { who: 'them', en: "But I'm not her. I know that now.", vi: 'Nhưng em không phải mẹ. Giờ em biết thế.' },
+        { who: 'them', en: "Also, the hat is terrible. Grace says I pull too tight.", vi: 'Mà cái mũ xấu lắm. Bà Grace bảo em kéo sợi chặt quá.' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Lily đang nói chuyện có con. Bạn nói gì?',
+        options: [
+          {
+            id: 'park-story-19-a',
+            en: "You'd be an amazing mom.",
+            vi: 'Em sẽ là một người mẹ tuyệt vời.',
+            points: 20,
+            reply: [{ who: 'them', en: "Only if you're there. Every single day.", vi: 'Chỉ khi có anh ở đó. Ngày nào cũng có.' }],
+          },
+          {
+            id: 'park-story-19-b',
+            en: "Are you sure? There's no rush.",
+            vi: 'Em chắc không? Không cần vội đâu.',
+            points: 15,
+            reply: [{ who: 'them', en: "I'm sure. I just wanted you to know I'm ready.", vi: 'Em chắc. Em chỉ muốn anh biết là em sẵn sàng rồi.' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'park-story-20',
+      title: 'Hạt hướng dương',
+      scene: 'Cuối hè, những bông hướng dương bên cửa sổ đã cúi đầu, nặng trĩu hạt.',
+      lines: [
+        { who: 'them', en: 'The sunflowers are taller than the window now.', vi: 'Hướng dương giờ cao hơn cả cửa sổ rồi.' },
+        { who: 'them', en: "Let's save the seeds. And plant them together every spring.", vi: 'Mình giữ hạt lại nhé. Rồi mùa xuân nào cũng trồng cùng nhau.' },
+        { who: 'you', en: "Every spring? That's a long promise.", vi: 'Mùa xuân nào cũng trồng? Lời hứa dài đấy.' },
+        { who: 'them', en: "I know. I'm good at long promises now.", vi: 'Em biết. Giờ em giỏi mấy lời hứa dài rồi.' },
+        { who: 'narr', vi: 'Hai người ngồi tách hạt đến tối. Pip ăn vụng mất một nắm.' },
+      ],
+    },
+    {
+      id: 'park-story-21',
+      title: 'Chậm lại vì một người',
+      scene: 'Chạy xong với câu lạc bộ, hai người ngồi thở dốc trên đỉnh đồi.',
+      lines: [
+        { who: 'them', en: 'You beat me. You actually beat me up the hill.', vi: 'Anh thắng em. Anh vượt em lên dốc thật đấy.' },
+        { who: 'you', en: 'You let me win.', vi: 'Em nhường anh.' },
+        { who: 'them', en: 'Maybe. You looked so happy, I slowed down.', vi: 'Có thể. Trông anh vui quá, em chạy chậm lại.' },
+        { who: 'them', en: "I think that's what love is. Slowing down for someone.", vi: 'Em nghĩ yêu là thế. Chậm lại vì một người.' },
+        { who: 'you', en: "Then tomorrow I'll slow down for you.", vi: 'Thế mai anh chậm lại vì em.' },
+        { who: 'them', en: 'Tomorrow we both sleep in. Deal?', vi: 'Mai cả hai ngủ nướng. Chốt nhé?' },
+      ],
+    },
+    {
+      id: 'park-story-22',
+      title: 'Lá thư thứ hai',
+      scene: 'Một phong bì nữa trong hộp thư. Lần này Lily mở ngay.',
+      lines: [
+        { who: 'them', en: 'Another letter from Mom. She sent a photo of her garden.', vi: 'Lại thư của mẹ. Mẹ gửi ảnh khu vườn của mẹ.' },
+        { who: 'them', en: 'Look. She grows sunflowers too.', vi: 'Nhìn này. Mẹ cũng trồng hướng dương.' },
+        { who: 'narr', vi: 'Lily nhìn tấm ảnh rất lâu, rồi kẹp nó lên cửa tủ lạnh, cạnh ảnh của bà.' },
+        { who: 'them', en: "Grandma's going to be so annoyed. There are two photos now.", vi: 'Bà mà biết chắc cáu lắm. Giờ có hai tấm ảnh rồi.' },
+        { who: 'you', en: "There's room for more.", vi: 'Vẫn còn chỗ cho nhiều tấm nữa.' },
+        { who: 'them', en: 'Yeah. There is.', vi: 'Ừ. Còn chỗ thật.' },
+      ],
+    },
+    {
+      id: 'park-story-23',
+      title: 'Hỏi lại một lần nữa',
+      scene: 'Chiều muộn, hai người ngồi trên chiếc ghế đá cũ, Pip nằm dưới chân.',
+      lines: [
+        { who: 'them', en: 'This is where I used to sit alone. Every evening.', vi: 'Đây là chỗ em từng ngồi một mình. Chiều nào cũng thế.' },
+        { who: 'them', en: 'I thought nobody would ever notice me.', vi: 'Em tưởng sẽ chẳng bao giờ có ai để ý đến em.' },
+        { who: 'you', en: 'I noticed. I asked if you were okay.', vi: 'Anh để ý. Anh đã hỏi em có ổn không.' },
+        { who: 'them', en: "You did. And I said yes, and it wasn't true.", vi: 'Đúng thế. Em bảo có, mà không phải thật.' },
+        { who: 'them', en: 'Ask me again.', vi: 'Hỏi em lần nữa đi.' },
+        { who: 'you', en: 'Lily, are you okay?', vi: 'Lily, em ổn không?' },
+        { who: 'them', en: "Yes. And this time, it's true.", vi: 'Ổn. Và lần này là thật.' },
+      ],
+    },
+    {
+      id: 'park-story-24',
+      title: 'Pip trực đêm',
+      scene: 'Nửa đêm. Pip nằm dưới nôi, không chịu rời nửa bước.',
+      kid: 'some',
+      lines: [
+        { who: 'them', en: "He hasn't left the crib all day. Not even for treats.", vi: 'Nó không rời cái nôi cả ngày. Kể cả vì bánh thưởng.' },
+        { who: 'you', en: "He's on duty.", vi: 'Nó đang làm nhiệm vụ.' },
+        { who: 'them', en: 'When I was a baby, I had Grandma. This little one has all of us.', vi: 'Hồi em còn bé, em có bà. Đứa nhỏ này có tất cả chúng ta.' },
+        { who: 'them', en: "Your turn for the three o'clock feed, by the way.", vi: 'À mà, cữ ba giờ sáng là đến lượt anh nhé.' },
+        { who: 'narr', vi: '{kid} cựa mình trong nôi. Pip ngẩng đầu, vẫy đuôi một cái, rồi lại nằm xuống canh.' },
+      ],
+    },
+    {
+      id: 'park-story-25',
+      title: 'Bốn thế hệ',
+      scene: 'Bà lên thăm chắt. Mẹ của Lily ngồi ở góc phòng, còn hơi ngượng.',
+      kid: 'some',
+      lines: [
+        { who: 'them', en: "Grandma's holding the baby like a jar of honey. Very carefully.", vi: 'Bà bế em bé như bế hũ mật ong. Cẩn thận lắm.' },
+        { who: 'narr', vi: 'Bà ngân nga một bài hát cũ. Lily đứng ở cửa, khẽ hát theo từng chữ.' },
+        { who: 'them', en: 'She sang me that song every night, for years.', vi: 'Bà hát bài đó cho em đêm nào cũng hát, suốt bao năm.' },
+        { who: 'them', en: 'Mom, do you want to hold the baby next?', vi: 'Mẹ, mẹ có muốn bế em bé không?' },
+        { who: 'narr', vi: 'Mẹ của Lily đỡ lấy {kid}, hai tay run run. Lily đặt tay lên vai mẹ.' },
+        { who: 'them', en: "Four of us in one room. Grandma's crying. I knew she would.", vi: 'Bốn thế hệ trong một căn phòng. Bà khóc rồi. Em biết ngay mà.' },
+      ],
+    },
+    {
+      id: 'park-story-26',
+      title: 'Bài học bơi của con',
+      scene: 'Chiều hè, nước hồ ấm. Lily bế {kid}, đứng dưới nước ngang eo.',
+      kid: 'some',
+      lines: [
+        { who: 'them', en: 'Okay, little one. Kick your feet. Like this.', vi: 'Nào con. Đạp chân đi. Thế này này.' },
+        { who: 'you', en: 'Look at you. Teaching someone else to swim.', vi: 'Nhìn em kìa. Dạy người khác bơi.' },
+        { who: 'them', en: 'I promised, the day I held them for the first time.', vi: 'Em đã hứa, ngay lần đầu bế con.' },
+        { who: 'narr', vi: '{kid} vỗ nước tung tóe, cười khanh khách. Pip nhảy ùm xuống hồ theo.' },
+        { who: 'them', en: 'Pip! Not again! Who is going to dry the dog?', vi: 'Pip! Lại nữa! Ai lau khô con chó đây?' },
+        { who: 'you', en: 'Rain or shine?', vi: 'Mưa hay nắng?' },
+        { who: 'them', en: 'Rain or shine. Your turn.', vi: 'Mưa hay nắng. Đến lượt anh.' },
+      ],
+    },
+  ],
+  baby: {
+    id: 'park-baby',
+    title: 'Mẹ ở đây',
+    scene: 'Đêm đầu tiên ở nhà. {kid} ngủ trong vòng tay Lily, Pip nằm canh dưới chân giường.',
+    lines: [
+      { who: 'narr', vi: 'Đèn ngủ vàng nhạt. Lily không chịu đặt {kid} xuống nôi.' },
+      { who: 'them', en: "I can't stop looking. Is that normal?", vi: 'Em không rời mắt được. Thế có bình thường không anh?' },
+      { who: 'you', en: "Completely normal. I've been doing it for an hour.", vi: 'Bình thường lắm. Anh cũng nhìn cả tiếng rồi.' },
+      { who: 'them', en: 'I always wondered how anyone could leave a baby.', vi: 'Em vẫn luôn tự hỏi sao người ta có thể bỏ một đứa bé.' },
+      { who: 'them', en: "Now I really don't understand. Not even a little.", vi: 'Giờ thì em càng không hiểu. Một chút cũng không.' },
+      { who: 'them', en: "Hi, little one. I'm staying. Always. That's a promise.", vi: 'Chào con. Mẹ ở đây. Mãi mãi. Mẹ hứa.' },
+      { who: 'narr', vi: 'Pip khẽ rên một tiếng, như thể nó cũng hứa.' },
+    ],
+  },
 };

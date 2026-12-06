@@ -1,7 +1,9 @@
 // park · Lily: relationship arc beyond episodes 1–2 (contract: core/town/story.ts ResidentArc).
 // Lily got the job she was so nervous about (park-1/2) and owes you lunch. Over five episodes: sun after the rain and
 // her sunflowers, a new dog (Pip), stress at the new job, a picnic, and at full friendship the town fun run (Tom's
-// festival, data/stories/board.ts) and why you mattered to her.
+// festival, data/stories/board.ts) and why you mattered to her. Then (2026-12-06, her route: data/romance/park.ts)
+// two more that only hint at her wound: a parcel from the grandma who raised her ("she taught me everything. Well,
+// almost"), and Pip lost in the rain ("I can't lose him too").
 import type { ResidentArc } from '../../core/town/story';
 
 export const ARC: ResidentArc = {
@@ -247,6 +249,103 @@ export const ARC: ResidentArc = {
         answer: 2,
       },
     },
+    {
+      id: 'park-8',
+      placeId: 'park',
+      order: 8,
+      title: 'Bưu kiện của bà',
+      scene: 'Lily vật lộn với một thùng các-tông to đùng ở cổng công viên.',
+      level: 3,
+      setting: { kind: 'outside', at: 'park' },
+      requires: { hearts: 10 },
+      learn: ['park:raised-by-grandma'],
+      lines: [
+        { id: 'park-8-01', who: 'them', text: "Help! This box weighs a ton. It's from my grandma.", vi: 'Cứu! Cái thùng này nặng cả tấn. Bà mình gửi đấy.' },
+        { id: 'park-8-02', who: 'you', text: "What's in it? Bricks?", vi: 'Trong đó có gì thế? Gạch à?' },
+        { id: 'park-8-03', who: 'them', text: "Honey. Six jars. And a sweater I'll never wear.", vi: 'Mật ong. Sáu hũ. Với một cái áo len mình sẽ chẳng bao giờ mặc.' },
+        { id: 'park-8-04', who: 'them', text: 'She lives by the sea. She still keeps bees, at her age.', vi: 'Bà sống ở gần biển. Từng ấy tuổi rồi mà bà vẫn nuôi ong.' },
+        {
+          id: 'park-8-05',
+          who: 'you',
+          text: 'Do you miss home?',
+          vi: 'Bạn có nhớ nhà không?',
+          choices: [
+            { id: 'park-8-05-a', intent: 'Hỏi Lily có nhớ nhà', text: 'Do you miss home?', vi: 'Bạn có nhớ nhà không?', points: 15, learn: ['you:asked-lily-home'] },
+            { id: 'park-8-05-b', intent: 'Hỏi gia đình Lily', text: 'Does your family come and visit much?', vi: 'Gia đình bạn có hay lên thăm không?', points: 5, learn: ['you:asked-lily-family'] },
+            { id: 'park-8-05-c', intent: 'Xin một hũ mật', text: 'Six jars? Can I have one?', vi: 'Sáu hũ á? Cho mình một hũ được không?', points: 10, learn: ['you:asked-for-honey'] },
+          ],
+        },
+        {
+          id: 'park-8-06',
+          who: 'them',
+          text: 'I miss Grandma. She calls every Sunday, right at nine.',
+          vi: 'Mình nhớ bà. Chủ nhật nào bà cũng gọi, đúng chín giờ.',
+          variants: [
+            { id: 'park-8-06-v1', if: 'you:asked-lily-family', text: "It's just Grandma, really. She's all the family I've got.", vi: 'Thật ra chỉ có bà thôi. Bà là gia đình duy nhất của mình.' },
+            { id: 'park-8-06-v2', if: 'you:asked-for-honey', text: 'Ha! Take two. She always sends way too much.', vi: 'Ha! Lấy hai hũ đi. Lần nào bà cũng gửi nhiều quá trời.' },
+          ],
+        },
+        { id: 'park-8-07', who: 'them', text: 'She raised me. She taught me everything. Well, almost.', vi: 'Bà nuôi mình lớn. Dạy mình mọi thứ. À, gần như mọi thứ.' },
+        { id: 'park-8-08', who: 'you', text: 'Almost? What did she miss?', vi: 'Gần như? Bà còn sót điều gì?' },
+        { id: 'park-8-09', who: 'them', text: "Long story. Another time, maybe.", vi: 'Chuyện dài lắm. Để hôm khác nhé.' },
+        { id: 'park-8-10', who: 'them', text: 'Here, take a jar. Grandma would want you to have one.', vi: 'Này, cầm một hũ đi. Bà mà biết chắc cũng muốn bạn có một hũ.' },
+      ],
+      gist: {
+        q: 'Lily kể gì về bà?',
+        options: ['Bà nuôi Lily lớn, sống gần biển và nuôi ong', 'Bà sắp chuyển lên thị trấn sống cùng Lily', 'Bà vừa gửi cho Lily một chú chó con'],
+        answer: 0,
+      },
+    },
+    {
+      id: 'park-9',
+      placeId: 'park',
+      order: 9,
+      title: 'Pip đi lạc',
+      scene: 'Trời sập tối, mưa lất phất. Lily chạy khắp công viên, tay cầm sợi dây dắt không có chó.',
+      level: 3,
+      setting: { kind: 'outside', at: 'park' },
+      requires: { hearts: 10 },
+      learn: ['park:pip-is-family'],
+      lines: [
+        { id: 'park-9-01', who: 'them', text: "Have you seen Pip? He slipped his collar. He's gone.", vi: 'Bạn có thấy Pip đâu không? Nó tuột vòng cổ. Mất rồi.' },
+        { id: 'park-9-02', who: 'you', text: 'Okay, breathe. Where did you last see him?', vi: 'Bình tĩnh, thở đã. Lần cuối bạn thấy nó ở đâu?' },
+        { id: 'park-9-03', who: 'them', text: "By the lake, an hour ago. And it's getting dark.", vi: 'Ở bên hồ, một tiếng trước. Mà trời sắp tối rồi.' },
+        {
+          id: 'park-9-04',
+          who: 'you',
+          text: "Let's check the pier. He loves the fish there.",
+          vi: 'Ra cầu câu xem. Nó mê cá ở đó lắm.',
+          choices: [
+            { id: 'park-9-04-a', intent: 'Rủ ra cầu câu tìm', text: "Let's check the pier. He loves the fish there.", vi: 'Ra cầu câu xem. Nó mê cá ở đó lắm.', points: 20, learn: ['you:found-pip'] },
+            { id: 'park-9-04-b', intent: 'Chia nhau đi tìm', text: "I'll go this way. You call his name.", vi: 'Mình đi lối này. Bạn gọi tên nó đi.', points: 15, learn: ['you:searched-for-pip'] },
+            { id: 'park-9-04-c', intent: 'Bảo Lily đừng lo', text: "Dogs always come home. Don't worry so much.", vi: 'Chó lúc nào chẳng tự về. Đừng lo quá.', points: 0, learn: ['you:told-lily-dont-worry'] },
+          ],
+        },
+        {
+          id: 'park-9-05',
+          who: 'them',
+          text: "He's my family. I can't lose him too.",
+          vi: 'Nó là gia đình của mình. Mình không thể mất cả nó nữa.',
+          variants: [{ id: 'park-9-05-v1', if: 'you:told-lily-dont-worry', text: "Please don't say that. People always say that.", vi: 'Đừng nói thế. Ai cũng nói thế cả.' }],
+        },
+        { id: 'park-9-06', who: 'them', text: 'Wait. Listen. Is that barking?', vi: 'Khoan. Nghe kìa. Có phải tiếng sủa không?' },
+        { id: 'park-9-07', who: 'you', text: "Over there! On the pier. He's got someone's sandwich.", vi: 'Đằng kia! Trên cầu câu. Nó đang ngậm bánh kẹp của ai đó.' },
+        { id: 'park-9-08', who: 'them', text: 'Pip! You terrible, wonderful dog! Come here!', vi: 'Pip! Đồ chó hư, đồ chó tuyệt vời! Lại đây!' },
+        {
+          id: 'park-9-09',
+          who: 'them',
+          text: "Thank you. Really. I didn't have to do this alone.",
+          vi: 'Cảm ơn bạn. Thật đấy. Mình đã không phải tự xoay xở một mình.',
+          variants: [{ id: 'park-9-09-v1', if: 'you:found-pip', text: 'You knew where he was. You know him better than I do.', vi: 'Bạn biết nó ở đâu. Bạn hiểu nó còn hơn mình.' }],
+        },
+        { id: 'park-9-10', who: 'them', text: "I'm not used to that. Someone just being there.", vi: 'Mình chưa quen với chuyện đó. Có người cứ thế ở bên.' },
+      ],
+      gist: {
+        q: 'Chuyện gì xảy ra với Pip?',
+        options: ['Pip bị ốm, Lily phải đưa đi khám gấp', 'Pip đi lạc, cuối cùng tìm thấy ở cầu câu', 'Pip cắn một ông câu cá bên hồ'],
+        answer: 1,
+      },
+    },
   ],
   facts: [
     { id: 'park:loves-sunflowers', vi: 'Lily tự trồng hướng dương, loài hoa Lily thích nhất', gift: { id: 'sunflowers', taste: 'loves' } },
@@ -259,6 +358,8 @@ export const ARC: ResidentArc = {
     { id: 'park:running-club', vi: 'Lily vào câu lạc bộ chạy bộ lúc sáu giờ sáng' },
     { id: 'park:ran-fun-run', vi: 'Lily chạy hết năm cây số ở lễ hội' },
     { id: 'park:was-lonely', vi: 'Hồi mới đến, Lily từng rất cô đơn' },
+    { id: 'park:raised-by-grandma', vi: 'Lily do bà nuôi lớn ở một làng gần biển; bà nuôi ong' },
+    { id: 'park:pip-is-family', vi: 'Với Lily, Pip là gia đình' },
     { id: 'you:suggested-picnic', vi: 'Bạn rủ Lily đi dã ngoại' },
     { id: 'you:teased-lily-dessert', vi: 'Bạn đùa đòi Lily trả cả tráng miệng' },
     { id: 'you:walks-pip', vi: 'Bạn hẹn dắt Pip đi dạo cùng Lily' },
@@ -270,6 +371,12 @@ export const ARC: ResidentArc = {
     { id: 'you:runs-with-lily', vi: 'Bạn hẹn chạy bộ buổi sáng cùng Lily' },
     { id: 'you:not-morning-person', vi: 'Bạn không phải người dậy sớm' },
     { id: 'you:cheered-lily-on', vi: 'Bạn mừng khi thấy Lily vui trở lại' },
+    { id: 'you:asked-lily-home', vi: 'Bạn hỏi Lily có nhớ nhà không' },
+    { id: 'you:asked-lily-family', vi: 'Bạn hỏi về gia đình Lily' },
+    { id: 'you:asked-for-honey', vi: 'Bạn xin Lily một hũ mật ong của bà' },
+    { id: 'you:found-pip', vi: 'Bạn đoán đúng Pip ở cầu câu' },
+    { id: 'you:searched-for-pip', vi: 'Bạn chia nhau với Lily đi tìm Pip' },
+    { id: 'you:told-lily-dont-worry', vi: 'Bạn bảo Lily đừng lo khi Pip đi lạc' },
   ],
   taste: { loves: ['sunflowers', 'dog-treats'], likes: ['green-tea', 'honey'], dislikes: ['iced-latte'] },
   reactions: {

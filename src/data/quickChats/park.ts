@@ -1,5 +1,8 @@
 // Lily's quick chats (docs/town.md §2): the duck that follows her, yellow boots and no rain, a loaf like a brick, two
-// blues at work, learning to knit. Contract: core/town/quickChatTypes.ts.
+// blues at work, learning to knit; then (2026-12-06, her route: data/romance/park.ts) Duchess's ducklings, Grandma's
+// Sunday call and her bees, lettering posters for the night market, not going in the lake, Sarah's birthday dinner.
+// Lily may have more than five (the heroine of a route: the one the learner talks to most). Contract:
+// core/town/quickChatTypes.ts.
 
 import type { QuickChat } from '../../core/town/quickChatTypes';
 
@@ -102,6 +105,86 @@ export const CHATS: readonly QuickChat[] = [
       },
       { who: 'you', text: 'Try it with music on. It helps.', vi: 'Thử vừa đan vừa nghe nhạc xem. Đỡ lắm.' },
       { who: 'them', text: 'Good idea. And if it ends up a sock, so be it.', vi: 'Ý hay. Mà có thành chiếc tất thì cũng kệ.' },
+    ],
+  },
+  {
+    id: 'qc-park-6',
+    placeId: 'park',
+    level: 1,
+    lines: [
+      { who: 'them', text: 'Big news! Duchess the duck has babies. Six of them!', vi: 'Tin lớn đây! Vịt Duchess có con rồi. Sáu con luôn!' },
+      { who: 'you', text: 'Wow. Have you seen them?', vi: 'Chà. Bạn thấy chúng chưa?' },
+      { who: 'them', text: 'They follow her around in a line, like a little parade.', vi: 'Chúng lẽo đẽo theo mẹ thành một hàng, như một đoàn diễu hành nhỏ.' },
+      { who: 'you', text: 'Does she still follow you, though?', vi: 'Thế nó còn theo bạn nữa không?' },
+      { who: 'them', text: "Not anymore. She's got a family to look after now.", vi: 'Hết rồi. Giờ nó có cả một gia đình phải lo.' },
+      { who: 'you', text: 'Are you a bit sad about that?', vi: 'Bạn có hơi buồn không?' },
+      { who: 'them', text: "A little. But I'm happy for her. Everyone needs someone.", vi: 'Một chút. Nhưng mình mừng cho nó. Ai cũng cần có một người.' },
+      { who: 'you', text: "Well, you've got Pip.", vi: 'Thì bạn có Pip mà.' },
+      { who: 'them', text: "True. And Pip's got me. And a lot of treats.", vi: 'Đúng thế. Và Pip có mình. Với rất nhiều bánh thưởng.' },
+    ],
+  },
+  {
+    id: 'qc-park-7',
+    placeId: 'park',
+    level: 2,
+    lines: [
+      { who: 'them', text: 'Sorry I took so long. Grandma calls every Sunday at nine.', vi: 'Xin lỗi để bạn chờ. Chủ nhật nào bà cũng gọi lúc chín giờ.' },
+      { who: 'you', text: 'What do you two talk about?', vi: 'Hai bà cháu nói chuyện gì thế?' },
+      { who: 'them', text: 'The bees, mostly. She talks to them every morning.', vi: 'Chủ yếu là chuyện con ong. Sáng nào bà cũng nói chuyện với chúng.' },
+      { who: 'you', text: 'She talks to the bees?', vi: 'Bà nói chuyện với ong á?' },
+      { who: 'them', text: "She tells them all the news. It's an old village thing.", vi: 'Bà kể cho chúng nghe mọi tin tức. Tục lệ xưa ở làng mình.' },
+      { who: 'you', text: 'So what did she tell them today?', vi: 'Thế hôm nay bà kể gì với chúng?' },
+      { who: 'them', text: "That I've made a good friend here. She was really pleased.", vi: 'Rằng mình đã có một người bạn tốt ở đây. Bà vui lắm.' },
+      { who: 'you', text: 'Tell the bees I said hello.', vi: 'Gửi lời chào của mình tới đàn ong nhé.' },
+      { who: 'them', text: "I will. They'll be thrilled. Well, they'll buzz about it.", vi: 'Ừ. Chúng sẽ mừng lắm. À, chúng sẽ vo ve cả ngày.' },
+    ],
+  },
+  {
+    id: 'qc-park-8',
+    placeId: 'park',
+    level: 2,
+    lines: [
+      { who: 'them', text: "I've been drawing letters all day. My hand's about to fall off.", vi: 'Mình vẽ chữ cả ngày. Tay sắp rụng ra rồi.' },
+      { who: 'you', text: 'Letters? What for?', vi: 'Vẽ chữ? Để làm gì?' },
+      { who: 'them', text: 'Posters for the night market down by the harbor. All by hand.', vi: 'Áp phích cho chợ đêm dưới bến cảng. Vẽ tay hết.' },
+      { who: 'you', text: "Can't a computer do that?", vi: 'Máy tính không làm được à?' },
+      { who: 'them', text: 'It can. But my boss says hand lettering feels warmer.', vi: 'Được chứ. Nhưng sếp bảo chữ vẽ tay trông ấm áp hơn.' },
+      { who: 'you', text: 'Is he nice, your boss?', vi: 'Sếp bạn có dễ chịu không?' },
+      { who: 'them', text: "He's okay. He just never tells you when something's good.", vi: 'Cũng được. Chỉ là sếp chẳng bao giờ khen khi mình làm tốt.' },
+      { who: 'you', text: "Then I'll say it. I bet they're really good.", vi: 'Vậy để mình nói. Mình cá là chúng đẹp lắm.' },
+      { who: 'them', text: "You haven't even seen them! But thanks. I needed that.", vi: 'Bạn còn chưa thấy chúng mà! Nhưng cảm ơn. Mình đang cần nghe thế.' },
+    ],
+  },
+  {
+    id: 'qc-park-9',
+    placeId: 'park',
+    level: 2,
+    lines: [
+      { who: 'them', text: "It's so hot today. Half the town's in the lake.", vi: 'Hôm nay nóng quá. Nửa thị trấn đang ở dưới hồ.' },
+      { who: 'you', text: 'Are you going in too?', vi: 'Bạn có xuống không?' },
+      { who: 'them', text: "Me? No. I'm more of a sit-by-the-water kind of person.", vi: 'Mình á? Không. Mình thuộc kiểu ngồi ngắm nước thôi.' },
+      { who: 'you', text: 'Not even your feet?', vi: 'Kể cả nhúng chân cũng không?' },
+      { who: 'them', text: "Maybe just my feet. If nobody's looking at me.", vi: 'Có khi nhúng chân thôi. Nếu không ai nhìn mình.' },
+      { who: 'you', text: "I won't look. I promise.", vi: 'Mình không nhìn đâu. Hứa đấy.' },
+      { who: 'them', text: "Pip will tell everyone, though. He can't keep a secret.", vi: 'Nhưng Pip sẽ kể với cả làng. Nó chẳng giữ được bí mật nào.' },
+      { who: 'you', text: 'Dogs are terrible at secrets.', vi: 'Chó giữ bí mật dở tệ.' },
+      { who: 'them', text: 'The worst. He told Tom about my bread, too.', vi: 'Tệ nhất luôn. Nó còn kể với Tom vụ ổ bánh mì của mình.' },
+    ],
+  },
+  {
+    id: 'qc-park-10',
+    placeId: 'park',
+    level: 3,
+    lines: [
+      { who: 'them', text: 'Guess what? Sarah invited me to her birthday dinner!', vi: 'Đoán xem? Sarah mời mình tới bữa tối sinh nhật!' },
+      { who: 'you', text: "That's great! Are you going?", vi: 'Tuyệt quá! Bạn có đi không?' },
+      { who: 'them', text: 'I said yes before I could get nervous. Then I got nervous.', vi: 'Mình nhận lời trước khi kịp run. Rồi sau đó mới run.' },
+      { who: 'you', text: 'What are you nervous about?', vi: 'Bạn run vì chuyện gì?' },
+      { who: 'them', text: "Everyone there has known each other for years. I'm the new one.", vi: 'Ở đó ai cũng quen nhau bao năm rồi. Mỗi mình là người mới.' },
+      { who: 'you', text: "They'll like you. I did, right away.", vi: 'Họ sẽ quý bạn thôi. Mình quý bạn ngay từ đầu mà.' },
+      { who: 'them', text: "Did you really? You're just saying that.", vi: 'Thật không đấy? Bạn chỉ nói thế thôi.' },
+      { who: 'you', text: "I'm not. Ask Pip.", vi: 'Không đâu. Hỏi Pip mà xem.' },
+      { who: 'them', text: "Pip likes anyone with pockets. That's not proof.", vi: 'Pip thích bất cứ ai có túi áo. Thế chưa phải bằng chứng.' },
     ],
   },
 ];

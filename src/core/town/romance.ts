@@ -15,12 +15,12 @@ import { CITY_PHONE_DAILY, citySceneSpot } from '../../data/city/romance';
 import { notedSpot, ownSpot } from '../../data/romance/dramaPlaces';
 import { HOME_ID } from '../../data/townHome';
 import { townDay } from './progress';
-import { datesDone, daysOld, kidAge, kidsOf, lastStep, MAX_KIDS, relationsOf, talkedOn, type CourtStep, type TownLife } from './life';
+import { datesDone, daysOld, kidAge, kidsOf, lastStep, MAX_KIDS, relationsOf, talkedOn, type CourtStep, type Kid, type TownLife, type Union } from './life';
 import { anniversaryNow, coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgainAt, custodyToday, exesOf, kidTopic, marriedNow, promiseWhen, reconciledWith, type KidTopic, type MeetWhen } from './drama';
 import { anniversaryDayScene, anniversaryForgotScene, anniversaryLabel, anniversaryTellScene } from './anniversary';
 import { KID_TOPIC_SCENES } from '../../data/romance/kidTopics';
 import { confrontScene } from './confront';
-import type { RomanceScene } from './romanceTypes';
+import { remembered, type RomanceScene, type StoryChapter, type Suitor } from './romanceTypes';
 import type { DramaCause, DramaScene } from './dramaTypes';
 import { asIs, getLang, tl, tr } from '../../i18n';
 
@@ -104,6 +104,8 @@ export interface RomanceStep {
   phone?: boolean;
   /** Played only on the other map: 'city' = meet them in Westbay, 'town' = in the town. */
   away?: RomanceWhere;
+  /** A date after the three or a chapter of married life's story (Suitor.moreDates / story): its id, written down as heard when done. */
+  heard?: string;
 }
 
 /** The map the learner is on: the town or Westbay (docs/marriage-plan.md §7 "Sống ở đâu"). */
@@ -220,11 +222,50 @@ export function marriedLife(life: TownLife, now: number) {
  */
 export function romanceSteps(life: TownLife, placeId: string, facts: RomanceFacts, now: number): RomanceStep[] {
   const where = facts.where ?? 'town';
-  const steps = stepsOf(life, placeId, facts, now).map((s) => (townPlace(placeId) ? placed(s, facts) : s)).map((s) => mapped(s, where, now, !!facts.present));
+  // a line that remembers an earlier choice (ChatLine.if / unless) is kept or left out here
+  const chosen = new Set(Object.values(life.choices).map((c) => c.o));
+  const steps = stepsOf(life, placeId, facts, now)
+    .map((s) => (s.scene ? { ...s, scene: remembered(s.scene, chosen) } : s))
+    .map((s) => (townPlace(placeId) ? placed(s, facts) : s))
+    .map((s) => mapped(s, where, now, !!facts.present));
   // the place noted for today's meeting (./drama marriedNow), for staging it there
   const noted = steps.some((s) => s.kind === 'meet') ? (marriedLife(life, now)?.pending.meet?.noted ?? '') : '';
   return steps.map((s) => staged(s, where, noted, facts));
 }
+
+/** The scenes of a longer courtship and of married life's story heard in this union ('scene' events), in order. */
+function heardIn(u: Union): { ids: Set<string>; last: number } {
+  const ids = new Set<string>();
+  let last = 0;
+  for (const e of u.log) {
+    if (e.kind !== 'scene' || !e.o) continue;
+    ids.add(e.o);
+    last = Math.max(last, e.at);
+  }
+  return { ids, last };
+}
+
+/** The dates a courtship asks for before the proposal: one for a second courtship of the same person, else three and the suitor's more. */
+function courtDates(suitor: Suitor, again: boolean): readonly RomanceScene[] {
+  return again ? suitor.dates.slice(0, 1) : [...suitor.dates, ...(suitor.moreDates ?? [])];
+}
+
+/**
+ * The chapter of married life's story the day's talk tells (Suitor.story): the first one not heard yet that can be
+ * told now (a 'none' chapter only while the two have no child, a 'some' one only once they have), else null.
+ */
+export function nextChapter(story: readonly StoryChapter[] | undefined, heard: ReadonlySet<string>, hasKid: boolean): StoryChapter | null {
+  for (const c of story ?? []) {
+    if (heard.has(c.id)) continue;
+    if (c.kid === 'none' && hasKid) continue;
+    if (c.kid === 'some' && !hasKid) continue;
+    return c;
+  }
+  return null;
+}
+
+/** The children of this union (a child of version 1 has no union: the first one's). */
+const kidsOfUnion = (life: TownLife, u: Union): { id: string; kid: Kid }[] => kidsOf(life).filter(({ kid }) => !kid.union || kid.union === u.id);
 
 function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: number): RomanceStep[] {
   const profile = life.profile;
@@ -256,7 +297,8 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     return [{ kind: 'confess', placeId, scene: suitor.confess, label: ex ? 'Tỏ tình lại' : 'Tỏ tình', ready, need, records: 'dating' }];
   }
   const c = u.steps;
-  const steppedToday = townDay(lastStep(c)) === today;
+  const heard = heardIn(u);
+  const steppedToday = townDay(Math.max(lastStep(c), heard.last)) === today;
   const tomorrow = 'Mai hẵng tiếp: mỗi ngày một bước';
   // a second courtship of the same person: one date is enough
   const again = rel.unions.some((x) => x.who === placeId && x !== u);
@@ -275,6 +317,12 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
       if (n < datesNeeded) {
         const step = (['date1', 'date2', 'date3'] as const)[n];
         return [{ kind: 'date', placeId, scene: suitor.dates[n], label: tl`Hẹn hò lần ${n + 1}`, ready: !steppedToday && !cold, need: coldNeed ?? (steppedToday ? tomorrow : null), records: step }, breakUp];
+      }
+      // a longer courtship: the suitor's more dates, in order, one a day (written down as heard)
+      const more = courtDates(suitor, again).slice(3);
+      const k = more.findIndex((d) => !heard.ids.has(d.id));
+      if (k >= 0) {
+        return [{ kind: 'date', placeId, scene: more[k], label: tl`Hẹn hò lần ${4 + k}`, ready: !steppedToday && !cold, need: coldNeed ?? (steppedToday ? tomorrow : null), heard: more[k].id }, breakUp];
       }
       // nobody is ever engaged while still seeing somebody else
       const others = rel.active.length > 1;
@@ -320,8 +368,9 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
   if (anniv?.today && annivDay) steps.push({ kind: 'anniversary', placeId, scene: null, drama: annivDay, anniv: anniv.today, label: anniversaryLabel(anniv.today.n), ready: true, need: null });
   const annivForgot = anniv?.forgot ? anniversaryForgotScene(placeId) : null;
   if (anniv?.forgot && annivForgot) steps.push({ kind: 'anniv-forgot', placeId, scene: null, drama: annivForgot, anniv: anniv.forgot, label: tl`${name} có vẻ buồn`, ready: true, need: null });
-  // the day's talk: a meeting set, the birthday told, a cool day's few words, or the usual
+  // the day's talk: a meeting set, the birthday told, a cool day's few words, the story's next chapter, or the usual
   const talked = talkedOn(life, townDay(now), 'spouse');
+  const ours = kidsOfUnion(life, u);
   if (u.stage === 'married') {
     const daily = (kind: RomanceKind, drama: DramaScene | null, scene: RomanceScene | null): RomanceStep => ({ kind, placeId, scene, drama: drama ?? undefined, label: tl`Trò chuyện với ${name}`, ready: !talked, need: talked ? 'Hôm nay đã trò chuyện rồi' : null });
     const annivTell = anniv?.tell ? anniversaryTellScene(placeId, anniv.tell.n, anniv.tell.offset) : null;
@@ -329,7 +378,13 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     else if (pack && p?.tellBirthday && !talked) steps.push(daily('tell', pack.birthday.tell, null));
     else if (pack && p?.promiseToday && !talked) steps.push(daily('promise', promiseSceneOn(placeId, now), null));
     else if (pack && m?.cool && !talked) steps.push(daily('cool', rotate(pack.cool, day), null));
-    else steps.push(daily('daily', null, rotate(suitor.daily, day)));
+    else {
+      // married life's story first (Suitor.story), chapter by chapter; a chapter about the child names the youngest
+      const chapter = nextChapter(suitor.story, heard.ids, ours.length > 0);
+      const youngest = ours.length ? ours[ours.length - 1].id : undefined;
+      if (chapter) steps.push({ ...daily('daily', null, chapter), heard: chapter.id, ...(chapter.kid === 'some' && youngest ? { kidId: youngest } : {}) });
+      else steps.push(daily('daily', null, rotate(suitor.daily, day)));
+    }
   }
   const kids = kidsOf(life);
   kids.forEach(({ id, kid }, i) => {
@@ -344,7 +399,9 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
   if (u.stage === 'married' && u.married) {
     const youngest = kids.length ? kids[kids.length - 1].kid.born : 0;
     const canBaby = kids.length < MAX_KIDS && daysOld(u.married, now) >= BABY_AFTER_DAYS && (!youngest || daysOld(youngest, now) >= NEXT_BABY_DAYS);
-    if (canBaby) steps.push({ kind: 'baby', placeId, scene: KID_LINES.baby[0] ?? null, label: kids.length ? 'Thêm một em bé' : 'Có em bé', ready: true, need: null });
+    // the first child of the two: the spouse's own scene when they have one (Suitor.baby)
+    const scene = (!ours.length ? suitor.baby : undefined) ?? KID_LINES.baby[0] ?? null;
+    if (canBaby) steps.push({ kind: 'baby', placeId, scene, label: kids.length ? 'Thêm một em bé' : 'Có em bé', ready: true, need: null });
   }
   return steps;
 }
@@ -392,5 +449,9 @@ export function romanceStatus(life: TownLife, placeId: string, now: number = Dat
   if (u.stage === 'married') return g;
   if (u.stage === 'engaged') return 'Đã đính hôn';
   const again = rel.unions.some((x) => x.who === placeId && x !== u);
-  return tl`Đang hẹn hò · ${datesDone(u.steps)}/${again ? 1 : 3} buổi hẹn`;
+  const suitor = suitorOf(placeId);
+  const dates = suitor ? courtDates(suitor, again) : [];
+  const heard = heardIn(u).ids;
+  const done = Math.min(datesDone(u.steps), again ? 1 : 3) + dates.slice(3).filter((d) => heard.has(d.id)).length;
+  return tl`Đang hẹn hò · ${done}/${dates.length || (again ? 1 : 3)} buổi hẹn`;
 }

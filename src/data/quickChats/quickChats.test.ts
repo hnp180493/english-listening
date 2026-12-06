@@ -27,8 +27,8 @@ describe('quick chats (data/quickChats, docs/town.md §2)', () => {
     const chats = quickChatsOf(placeId);
     const pool = quickChatLines(placeId);
 
-    it('has five chats, each of 9 lines: the resident first and last, the two taking turns', () => {
-      expect(chats.length).toBe(5);
+    it('has five chats (Lily, the heroine of a route, ten), each of 9 lines: the resident first and last, the two taking turns', () => {
+      expect(chats.length).toBe(placeId === 'park' ? 10 : 5);
       chats.forEach((c, i) => {
         expect(c.id).toBe(`qc-${placeId}-${i + 1}`);
         expect(c.lines.length, c.id).toBe(9);

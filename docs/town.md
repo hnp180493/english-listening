@@ -2411,6 +2411,32 @@ the proposal, the vows and 8 daily exchanges. They were written against each res
 baby, Ben's dad's counter, Daniel's novel…). `data/romance/kids.ts` holds 6 baby, 10 toddler and 12 child scenes. The
 contract is in `core/town/romanceTypes.ts`; tests are in `core/town/romance.test.ts`.
 
+**Lily's route (2026-12-06).** The owner will mostly court and marry Lily ("395 ít thế, thêm cốt truyện đi, ngọt ngào
+vào"; then "cốt truyện phải có ý nghĩa như mấy game otome/dating sim", "gal game"), so hers is written as a dating-sim
+heroine's route (`data/romance/park.ts`, its header has the outline): a wound revealed slowly (her mom left the summer
+she was seven, the summer she had promised to teach her to swim; Grandma raised her by the sea; she leaves first so
+nobody can leave her), a crisis near the end of the route, a confession that lands, and married life as the
+after-story. Three optional `Suitor` fields carry it, every other suitor unchanged:
+
+- `moreDates`: dates 4–10 after the three, one a day in order, all before the proposal (a second courtship of the same
+  person still needs one date). Each is written down as a `scene` event in the book (`town-life`, `o` = the scene id,
+  per union), so no new court step is stored; "Đang hẹn hò · n/10 buổi hẹn" counts them.
+- `story`: 26 chapters of married life. The day's talk tells the next chapter not heard yet (also a `scene` event),
+  before the rotating `daily` (12 for her); married life's own steps (a meeting set, the birthday told, a cool day)
+  still come first on their days. A chapter marked `kid: 'none'` is told only before a child, one marked `'some'` waits
+  for one and names the youngest (`{kid}`).
+- `baby`: her own scene for the first child of the two, in place of the children's first scene.
+
+A line may remember an earlier choice: `ChatLine.if` / `unless` (an option id), resolved when the step is worked out
+(`romanceTypes.remembered`, from `town-life` choices); the crisis's "Maybe you're right" (date 8) is spoken of on dates
+9–10, the bus ticket at the proposal, the letter's answer at the meeting with her mother. Chapters away from home are
+staged in a part of town (lake, station, plaza, park, woods), never at a place that could still be a lot. Westbay is in it: date 6 is Loom's summer party up there, told on the late no. 9 home (she hid in the kitchen, sure
+she does not belong), date 7 has a letter quitting Loom in her desk "just in case", and a chapter has her throw it
+away; married life's drama (`data/romance/drama/park.ts`) is the same fear coming back (a separation is "leaving first
+again"). The ten moments for a full illustration: `docs/portraits/lily-cg-moments.md`. Before the
+route: two more arc episodes (`park-8` Grandma's parcel, `park-9` Pip lost) and five more quick chats (Lily has ten),
+hints only.
+
 **On screen**:
 
 - The character's name shows over the player's head (`StageState.playerName`, "Bạn" without a character).

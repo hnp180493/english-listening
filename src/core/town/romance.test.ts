@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { KID_LINES, SUITORS, suitorsFor } from '../../data/romance';
 import { TOWN_PLACES } from '../../data/town';
-import { emptyTownLife, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type TownLife } from './life';
+import { emptyTownLife, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type TownLife } from './life';
 import { CONFESS_HEARTS, PROPOSE_HEARTS, fillLine, marriedLife, promiseSceneOn, romanceStatus, romanceSteps } from './romance';
 import { promiseWhen, type MeetWhen } from './drama';
 import { DRAMA_PACKS } from '../../data/romance/drama';
 import { townDay } from './progress';
-import type { RomanceScene } from './romanceTypes';
+import { remembered, suitorScenes, type RomanceScene } from './romanceTypes';
+import { SUITOR as LILY } from '../../data/romance/park';
 
 const T = new Date(2026, 10, 22, 10).getTime();
 const DAY = 86400000;
@@ -79,12 +80,25 @@ describe('the way to a wedding', () => {
 
 describe('the scenes (data/romance)', () => {
   const scenesOf = () => [
-    ...SUITORS.flatMap((s) => [s.confess, ...s.dates, s.proposal, s.vows, ...s.daily].map((scene) => ({ scene, owner: s.placeId, daily: s.daily.includes(scene) }))),
-    ...[...KID_LINES.baby, ...KID_LINES.toddler, ...KID_LINES.child].map((scene) => ({ scene, owner: 'kid', daily: false })),
+    ...SUITORS.flatMap((s) =>
+      suitorScenes(s).map((scene) => ({
+        scene,
+        daily: s.daily.includes(scene),
+        // a scene that may name the child: the spouse's own baby scene, a chapter told once there is one
+        kid: scene === s.baby || (s.story ?? []).some((c) => c === scene && c.kid === 'some'),
+        options: new Set(suitorScenes(s).flatMap((x) => x.choice?.options.map((o) => o.id) ?? [])),
+      })),
+    ),
+    ...[...KID_LINES.baby, ...KID_LINES.toddler, ...KID_LINES.child].map((scene) => ({ scene, daily: false, kid: true, options: new Set<string>() })),
   ];
-  const check = (scene: RomanceScene, min: number, max: number) => {
-    expect(scene.lines.length, scene.id).toBeGreaterThanOrEqual(min);
-    expect(scene.lines.length, scene.id).toBeLessThanOrEqual(max);
+  const check = (scene: RomanceScene, min: number, max: number, options: ReadonlySet<string> = new Set()) => {
+    // a line that remembers a choice names one of this suitor's options; the scene is the right length either way
+    for (const l of scene.lines) for (const o of [l.if, l.unless]) if (o) expect(options.has(o), `${scene.id}: ${o}`).toBe(true);
+    for (const shown of [remembered(scene, new Set()), remembered(scene, options)]) {
+      expect(shown.lines.length, scene.id).toBeGreaterThanOrEqual(min);
+      expect(shown.lines.length, scene.id).toBeLessThanOrEqual(max);
+      if (shown.choice) expect(shown.choice.after, scene.id).toBeLessThan(shown.lines.length);
+    }
     expect(scene.title.trim(), scene.id).not.toBe('');
     expect(scene.scene.trim(), scene.id).not.toBe('');
     for (const l of scene.lines) {
@@ -114,17 +128,20 @@ describe('the scenes (data/romance)', () => {
       expect(s.proposal.id).toBe(`${s.placeId}-proposal`);
       expect(s.dates.map((d) => d.id)).toEqual([1, 2, 3].map((n) => `${s.placeId}-date-${n}`));
       expect(s.dates.some((d) => !!d.choice), `${s.placeId}: a date with a choice`).toBe(true);
+      expect((s.moreDates ?? []).map((d) => d.id)).toEqual((s.moreDates ?? []).map((_, i) => `${s.placeId}-date-${i + 4}`));
+      expect((s.story ?? []).map((d) => d.id)).toEqual((s.story ?? []).map((_, i) => `${s.placeId}-story-${i + 1}`));
+      if (s.baby) expect(s.baby.id).toBe(`${s.placeId}-baby`);
     }
   });
 
   it('every scene has the right length, a meaning for each line, a unique id; no child named before there is one', () => {
     const seen = new Set<string>();
-    for (const { scene, owner, daily } of scenesOf()) {
+    for (const { scene, daily, kid, options } of scenesOf()) {
       expect(seen.has(scene.id), scene.id).toBe(false);
       seen.add(scene.id);
-      if (daily) check(scene, 3, 5);
-      else check(scene, 5, 9);
-      if (owner !== 'kid') expect(JSON.stringify(scene), scene.id).not.toContain('{kid}');
+      if (daily) check(scene, 3, 5, options);
+      else check(scene, 4, 9, options);
+      if (!kid) expect(JSON.stringify(scene), scene.id).not.toContain('{kid}');
     }
     expect(KID_LINES.baby.length).toBeGreaterThanOrEqual(6);
     expect(KID_LINES.toddler.length).toBeGreaterThanOrEqual(8);
@@ -139,7 +156,7 @@ describe('where each scene happens (data/romance/places)', () => {
     const districts = new Set<string>((TOWN_WORLD.districts ?? []).map((d) => d.id));
     const places = new Set(TOWN_PLACES.map((p) => p.id));
     for (const s of SUITORS) {
-      for (const scene of [s.confess, ...s.dates, s.proposal]) {
+      for (const scene of [s.confess, ...s.dates, ...(s.moreDates ?? []), s.proposal]) {
         const spot = SCENE_SPOTS[scene.id];
         expect(spot, scene.id).toBeDefined();
         if (spot.kind === 'place') expect(places.has(spot.id), scene.id).toBe(true);
@@ -147,6 +164,11 @@ describe('where each scene happens (data/romance/places)', () => {
       }
       expect(sceneSpot(s.vows.id)).toEqual({ kind: 'district', id: 'plaza' });
       expect(sceneSpot(s.daily[0].id)).toBeNull();
+      // a chapter of married life is played in a part of town, never at a place that could still be a lot
+      for (const c of s.story ?? []) {
+        const spot = sceneSpot(c.id);
+        if (spot) expect(spot.kind === 'district' ? districts.has(spot.id) : spot.kind === 'activity', c.id).toBe(true);
+      }
     }
   });
 
@@ -228,5 +250,115 @@ describe('a meeting falls on the day its scene names (docs/marriage-plan.md §16
       expect(meet, day).toBeNull();
       expect(marriedLife(life, now)?.pending.quarrel ?? null, day).toBeNull();
     }
+  });
+});
+
+describe("Lily's route: more dates, married life's story, memories (data/romance/park.ts)", () => {
+  const lily = (life = man()) => withStep(life, 'park', 'dating', T);
+  const heard = (life: TownLife, id: string, at: number) => withEvent(life, { kind: 'scene', who: 'park', at, o: id });
+  const threeDates = (life: TownLife) => withStep(withStep(withStep(life, 'park', 'date1', T + DAY), 'park', 'date2', T + 2 * DAY), 'park', 'date3', T + 3 * DAY);
+  const married = () => withStep(withStep(threeDates(lily()), 'park', 'engaged', T + 4 * DAY), 'park', 'married', T + 5 * DAY);
+  const more = LILY.moreDates ?? [];
+  const story = LILY.story ?? [];
+  /** The day's talk with her (the story's chapter, or married life's telling a birthday, setting a meeting, a cool day). */
+  const talk = (life: TownLife, at: number) => romanceSteps(life, 'park', facts(10), at).find((s) => ['daily', 'tell', 'promise', 'cool', 'anniv-tell'].includes(s.kind));
+  /** Talked through: a chapter heard, a birthday noted. */
+  const talked = (life: TownLife, step: NonNullable<ReturnType<typeof talk>>, at: number) => {
+    let out = withTalked(withSeen(life, townDay(at)), townDay(at), 'spouse');
+    if (step.heard) out = heard(out, step.heard, at);
+    if (step.kind === 'tell') out = withEvent(out, { kind: 'noted', who: 'park', at, o: 'birthday:06-30' });
+    if (step.kind === 'anniv-tell' && step.anniv) out = withEvent(out, { kind: 'noted', who: 'park', at, o: `anniv-${step.anniv.n}:${step.anniv.day}` });
+    // a meeting set, and kept
+    if (step.kind === 'promise') out = withEvent(withEvent(out, { kind: 'promise', who: 'park', at, o: 'lake', ok: true }), { kind: 'kept', who: 'park', at: at + 1000, ok: true });
+    return out;
+  };
+
+  it('after the three dates come her more, in order, one a day; the proposal only after the last', () => {
+    expect(more.length).toBeGreaterThanOrEqual(5);
+    let life = threeDates(lily());
+    let at = T + 4 * DAY;
+    expect(romanceStatus(life, 'park', at)).toBe(`Đang hẹn hò · 3/${3 + more.length} buổi hẹn`);
+    more.forEach((d, i) => {
+      const step = romanceSteps(life, 'park', facts(10, 0, 1), at)[0];
+      expect(step, d.id).toMatchObject({ kind: 'date', label: `Hẹn hò lần ${4 + i}`, ready: true, heard: d.id });
+      expect(step.scene?.id).toBe(d.id);
+      life = heard(life, d.id, at);
+      // the same day: one step a day
+      expect(romanceSteps(life, 'park', facts(10, 0, 1), at + 1000)[0], d.id).toMatchObject({ ready: false, need: 'Mai hẵng tiếp: mỗi ngày một bước' });
+      at += DAY;
+    });
+    expect(romanceStatus(life, 'park', at)).toBe(`Đang hẹn hò · ${3 + more.length}/${3 + more.length} buổi hẹn`);
+    expect(romanceSteps(life, 'park', facts(10, 0, 1), at)[0]).toMatchObject({ kind: 'proposal', ready: true });
+  });
+
+  it('a second courtship of her: one date, none of the more', () => {
+    let life = withEvent(lily(), { kind: 'broke-up', who: 'park', at: T + 4 * DAY });
+    life = withEvent(life, { kind: 'dating', who: 'park', at: T + 20 * DAY });
+    life = withStep(life, 'park', 'date1', T + 21 * DAY);
+    expect(romanceSteps(life, 'park', facts(10, 0, 1), T + 22 * DAY)[0]).toMatchObject({ kind: 'proposal' });
+    expect(romanceStatus(life, 'park', T + 22 * DAY)).toBe('Đang hẹn hò · 1/1 buổi hẹn');
+  });
+
+  it("married: the day's talk tells the story in order, then the usual rotation; the child's chapters wait for a child", () => {
+    let life = married();
+    const told: string[] = [];
+    let at = T + 6 * DAY;
+    for (let n = 0; n < story.length * 3 && told.length < story.length; n++, at += DAY) {
+      const step = talk(life, at);
+      if (!step) break;
+      if (step.kind === 'daily' && !step.heard) break;
+      if (step.heard) told.push(step.heard);
+      life = talked(life, step, at);
+    }
+    // without a child: every chapter but the child's, in order
+    expect(told).toEqual(story.filter((c) => c.kid !== 'some').map((c) => c.id));
+    const after = romanceSteps(life, 'park', facts(10), at).find((s) => s.kind === 'daily');
+    expect(LILY.daily).toContain(after?.scene);
+    // a child comes: their chapters now, naming the youngest
+    life = withKid(life, 'Bin', 'boy', at)!.life;
+    let next = talk(life, at);
+    for (let n = 0; n < 10 && next && !next.heard; n++) {
+      life = talked(life, next, at);
+      at += DAY;
+      next = talk(life, at);
+    }
+    expect(next?.heard).toBe(story.find((c) => c.kid === 'some')?.id);
+    expect(next?.kidId).toBeTruthy();
+  });
+
+  it("a chapter only told before a child is passed over once there is one", () => {
+    const none = story.find((c) => c.kid === 'none')!;
+    let life = withKid(married(), 'Bin', 'boy', T + 9 * DAY)!.life;
+    let at = T + 10 * DAY;
+    for (let n = 0; n < story.length * 3; n++, at += DAY) {
+      const step = talk(life, at);
+      if (!step || (step.kind === 'daily' && !step.heard)) break;
+      expect(step.heard).not.toBe(none.id);
+      life = talked(life, step, at);
+    }
+  });
+
+  it('her own scene for the first baby of the two', () => {
+    const life = married();
+    expect(romanceSteps(life, 'park', facts(10), T + 9 * DAY).find((s) => s.kind === 'baby')?.scene?.id).toBe('park-baby');
+    const withBaby = withKid(life, 'Bin', 'boy', T + 9 * DAY)!.life;
+    expect(romanceSteps(withBaby, 'park', facts(10), T + 30 * DAY).find((s) => s.kind === 'baby')?.scene).toBe(KID_LINES.baby[0]);
+  });
+
+  it('a line remembers an earlier choice: the night at the bus station is spoken of later', () => {
+    let life = threeDates(lily());
+    for (const [i, d] of more.slice(0, 5).entries()) life = heard(life, d.id, T + (4 + i) * DAY);
+    const at = T + 12 * DAY;
+    const eight = () => romanceSteps(life, 'park', facts(10), at)[0].scene!;
+    const told = (s: RomanceScene) => s.lines.map((l) => l.en ?? '').join(' ');
+    expect(eight().id).toBe('park-date-9');
+    expect(told(eight())).toContain('a bag of dog treats');
+    expect(told(eight())).not.toContain("I didn't think you would");
+    life = withChoice(life, 'park-date-8', 'park-date-8-c', T + 11 * DAY).life;
+    expect(told(eight())).toContain("I didn't think you would");
+    expect(told(eight())).not.toContain('a bag of dog treats');
+    // the choice still follows the same line
+    const scene = eight();
+    expect(scene.lines[scene.choice!.after].en).toBe('What did she say to you? She never whispers.');
   });
 });

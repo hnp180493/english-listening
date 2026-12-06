@@ -75,6 +75,7 @@ export const LIFE_EVENT_KINDS = [
   'reconcile', // an ex: the "talk again" scene; ok: what they meant was heard
   'confronted', // M5: the ones dated at the same time had it out with the learner together; ok: who said what was heard
   'anniversary', // a wedding anniversary (./drama anniversaryNow): o 'kept-<n>' (kept; ok: its question heard) or 'forgot-<n>' (the day after; ok: what they said was heard)
+  'scene', // a scene of a longer courtship or of married life's story was heard (data/romance Suitor.moreDates / story); o: its id
   'filing-shown', // the partner's filing was pending on a day the learner opened the game (written by withSeen; at = that day's local midnight): its three days count only such days
 ] as const;
 export type LifeEventKind = (typeof LIFE_EVENT_KINDS)[number];

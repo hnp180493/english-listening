@@ -34,7 +34,7 @@ import { cityLineText as lineText } from './cityAudio';
 import { callerVoice, cityVoice, customerVoice } from './cityVoices';
 import { allDramaLines, DRAMA_LEVEL } from './dramaAudio';
 import { romanceAudioText as romanceClip } from './romanceAudio';
-import type { RomanceScene } from './romanceTypes';
+import { suitorScenes, type RomanceScene } from './romanceTypes';
 import type { SceneLine } from './sceneTypes';
 import type { CastVoice } from './voices';
 
@@ -119,7 +119,7 @@ function walk(decoded: boolean): WestbayClipLine[] {
     for (const { line, ref } of lines) if (line.who === 'them' && line.en) add('city-romance', ref, romanceAudioText(line.en), cityVoice(who));
   };
   for (const s of CITY_SUITORS) {
-    for (const scene of [s.confess, ...s.dates, s.proposal, s.vows, ...s.daily, ...(CITY_PHONE_DAILY[s.placeId] ?? [])]) romance(scene, s.placeId);
+    for (const scene of [...suitorScenes(s), ...(CITY_PHONE_DAILY[s.placeId] ?? [])]) romance(scene, s.placeId);
     for (const scene of [...KID_LINES.baby, ...KID_LINES.toddler, ...KID_LINES.child]) romance(scene, s.placeId);
   }
   // married life's drama (a Westbay partner's pack, a Westbay third in anybody's, the registry, the group, the anniversary)

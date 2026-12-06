@@ -129,7 +129,7 @@ export interface RomanceDone {
  * Refused (ok false) when the step is not ready any more (another tab did it, a new day).
  */
 export function finishRomanceStep(step: RomanceStep, choice: { id: string; points: number } | null, baby?: { name: string; gender: Kid['gender'] }, now: number = Date.now()): RomanceDone {
-  const fresh = townRomanceSteps(step.placeId, now, step.where).find((s) => s.kind === step.kind && s.kidId === step.kidId);
+  const fresh = townRomanceSteps(step.placeId, now, step.where).find((s) => s.kind === step.kind && s.kidId === step.kidId && s.heard === step.heard);
   if (!fresh?.ready) return { ok: false, points: 0, celebrations: [] };
   let life = loadTownLife();
   const device = townDevice();
@@ -137,6 +137,8 @@ export function finishRomanceStep(step: RomanceStep, choice: { id: string; point
   let points = STEP_POINTS[step.kind];
   let kidId: string | undefined;
   if (step.records) life = withStep(life, step.placeId, step.records, now);
+  // a date after the three, a chapter of married life's story: heard (./romance heardIn)
+  if (step.heard) life = withEvent(life, { kind: 'scene', who: step.placeId, at: now, o: step.heard });
   const day = townDay(now);
   if (step.kind === 'daily') life = withTalked(life, day, 'spouse');
   if (step.kind === 'kid' && step.kidId) life = withTalked(life, day, step.kidId);

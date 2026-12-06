@@ -77,7 +77,7 @@ import type { TownCase } from './town/caseTypes';
 import type { CafeOrder } from './town/cafeTypes';
 import { streetPlan } from './town/streetTalk';
 import type { StreetTalk } from './town/streetTalkTypes';
-import type { ChatLine, KidLines, RomanceScene, Suitor } from './town/romanceTypes';
+import { suitorScenes, type ChatLine, type KidLines, type RomanceScene, type Suitor } from './town/romanceTypes';
 import { CITY_CLIP_GROUPS, westbayClipLines, type CityClipGroup, type WestbayClipLine } from './town/westbayLines';
 
 /** Where a clip is played from (first use wins when several share one clip). */
@@ -585,7 +585,7 @@ function addRomance(c: Collector, { suitors, kids, kidTopics = [] }: NonNullable
     }
   };
   for (const s of suitors) {
-    for (const scene of [s.confess, ...s.dates, s.proposal, s.vows, ...s.daily]) sayScene(scene, { placeId: s.placeId });
+    for (const scene of suitorScenes(s)) sayScene(scene, { placeId: s.placeId });
     for (const kid of ['boy', 'girl'] as const) for (const scene of [...kids.baby, ...kids.toddler, ...kids.child]) sayScene(scene, { placeId: s.placeId, kid });
   }
   // a child's questions about home (data/romance/kidTopics): only the child's lines, in both children's voices (the
