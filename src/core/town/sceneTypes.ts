@@ -5,6 +5,9 @@
 // The speakers are residents by place id (their own Gemini voices, core/town/voices.ts) or a voice of SCENE_VOICES
 // (people who are only heard, in the browser's voice: the radio's presenter).
 
+import type { FaceMood } from './faceMood';
+import type { Outfit, Pose } from './outfit';
+
 /**
  * The learner's own lines in a talk they began (owner, 2026-11-26: "tao chủ động nói chuyện, sao thành ra lại là
  * nghe lén rồi?"): shown with their meaning, said when the learner presses "Nói", in the browser's voice of their
@@ -22,6 +25,15 @@ export interface SceneLine {
   vi: string;
   /** How it sounds said naturally, when the decoder's own version would be wrong (rare; see docs/courses.md). */
   say?: string;
+  /** The speaker's face while this line is shown: a face of core/town/faceMood.ts (docs/portrait-prompts.md). */
+  mood?: FaceMood;
+  /**
+   * What the speaker wears in the portrait from this line to the end of the scene (until a line names another): an
+   * outfit of core/town/outfit.ts (docs/portrait-prompts.md "Trang phục theo cảnh").
+   */
+  outfit?: Outfit;
+  /** Which way the speaker faces in the portrait from this line on ('side' / 'front', core/town/outfit.ts Pose). */
+  pose?: Pose;
 }
 
 /** A question about a scene: three Vietnamese answers, one right. */

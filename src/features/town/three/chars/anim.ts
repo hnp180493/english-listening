@@ -14,6 +14,8 @@
 import type { CharAction } from '../contracts';
 import { rng } from './looks';
 import type { PairDrive } from './pairPose';
+import type { FaceMood } from '../../../../core/town/faceMood';
+import { MOOD_EYES_MOUTH } from './feelFace';
 
 // ───────────────────────── pose layout ─────────────────────────
 
@@ -396,6 +398,11 @@ export class Animator {
   private readonly seed: number;
   seat: number;
   mood: 'neutral' | 'happy';
+  /**
+   * A face of a line (core/town/faceMood.ts) over `mood`: the 3D portrait's, or a resident's while a line of theirs is on
+   * screen (engine/talkFace.ts); null = their own. A VRoid avatar shows it with its expressions (./feelFace.ts).
+   */
+  feel: FaceMood | null = null;
 
   // ground: where the body is (world), last frame, its smoothed velocity
   private gx = 0;
@@ -1163,8 +1170,9 @@ export class Animator {
   }
 
   private updateFace(dt: number): void {
-    let eyes: EyeState = this.mood === 'happy' ? 'happy' : 'open';
-    let mouth: MouthState = this.mood === 'happy' ? 'grin' : 'smile';
+    const felt = this.feel ? MOOD_EYES_MOUTH[this.feel] : null;
+    let eyes: EyeState = felt ? felt.eyes : this.mood === 'happy' ? 'happy' : 'open';
+    let mouth: MouthState = felt ? felt.mouth : this.mood === 'happy' ? 'grin' : 'smile';
     // activities
     if (this.weights.read > 0.5) eyes = 'half';
     if (this.weights.drink > 0.5 && drinkSip(this.clocks.drink) > 0.6) {

@@ -21,6 +21,8 @@ import { lineSeconds, sayJobLine } from '../jobs/jobAudio';
 import { tl, tr } from '../../../i18n';
 import { townPlace } from '../../../data/town';
 import { cityPerson } from '../../../core/town/cityPeople';
+import { lineFace, type FaceMood } from '../../../core/town/faceMood';
+import { lineOutfit, linePose, type Outfit, type Pose } from '../../../core/town/outfit';
 
 export interface DramaFlowProps {
   scene: DramaScene;
@@ -34,13 +36,22 @@ export interface DramaFlowProps {
   /** Say the lines (the page's sound setting); without it the words show at once. */
   autoplay?: boolean;
   onDone: (result: DramaResult) => void;
+  /**
+   * The partner's face from the lines (docs/portrait-prompts.md "Vẻ mặt theo câu thoại"): the `mood` of their latest
+   * line said that has one, until their next line without one; null = the page's own face.
+   */
+  onFace?: (mood: FaceMood | null) => void;
+  /** What the partner wears from their lines (an `outfit` named), null = the page's default. */
+  onOutfit?: (outfit: Outfit | null) => void;
+  /** Which way the partner faces from their lines (a `pose` named), null = the page's default. */
+  onPose?: (pose: Pose | null) => void;
 }
 
 type Phase = 'play' | 'ask' | 'end';
 
 const passes = (when: DramaWhen | undefined, hits: ReadonlySet<string>) => !when || ('hit' in when ? hits.has(when.hit) : !hits.has(when.not));
 
-export default function DramaFlow({ scene, partner, them, you, third = '', playerGender, autoplay = true, onDone }: DramaFlowProps) {
+export default function DramaFlow({ scene, partner, them, you, third = '', playerGender, autoplay = true, onDone, onFace, onOutfit, onPose }: DramaFlowProps) {
   const byId = useMemo(() => new Map(scene.lines.map((l) => [l.id, l])), [scene]);
   const together = SPEECH_RULES[speechLevelNow()].together;
   const [at, setAt] = useState(0);
@@ -55,6 +66,8 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
   const [typed, setTyped] = useState('');
   const [tries, setTries] = useState(0);
   const [picked, setPicked] = useState<Record<string, string>>({});
+  // the line being said now (the face follows it)
+  const [saying, setSaying] = useState<string | null>(null);
   const missed = useRef<string[]>([]);
   const heardRef = useRef<string[]>([]);
   const pressedRef = useRef<string | null>(null);
@@ -63,6 +76,26 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
   trackRef.current = track;
   // the block now (one whose `when` does not hold is skipped)
   const block: DramaBlock | null = scene.blocks[at] ?? null;
+  // the partner's face: their lines said so far and the one sounding, in order; somebody else's leave it as it was
+  const said = (saying && !heard.includes(saying) ? [...heard, saying] : heard)
+    .map((id) => byId.get(id))
+    .filter((l): l is DramaLine => !!l)
+    .map((l) => {
+      const own = l.who === 'them' && (!l.speaker || l.speaker === partner);
+      return { own, mood: own ? l.mood : undefined, outfit: own ? l.outfit : undefined, pose: own ? l.pose : undefined };
+    });
+  const face = lineFace(said, said.length - 1, (l) => l.own);
+  useEffect(() => {
+    onFace?.(face);
+  }, [face, onFace]);
+  const worn = lineOutfit(said, said.length - 1);
+  useEffect(() => {
+    onOutfit?.(worn);
+  }, [worn, onOutfit]);
+  const faced = linePose(said, said.length - 1);
+  useEffect(() => {
+    onPose?.(faced);
+  }, [faced, onPose]);
 
   const say = (id: string): Promise<void> => {
     const l = byId.get(id);
@@ -73,6 +106,7 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
     setSpeaking(true);
     for (const id of ids) {
       if (alive.current !== token) return false;
+      setSaying(id);
       await say(id);
       markHeard(id);
     }

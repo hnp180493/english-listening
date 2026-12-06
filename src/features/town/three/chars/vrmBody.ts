@@ -37,6 +37,7 @@ import { avatarCadence, avatarRunShare, avatarWalkReach } from './vrmGait';
 import { dressGarments, dressWedding, restRig, type Dressed, type WeddingRole } from './vrmGarments';
 import { loadClips, retarget, type ClipName, type ClipRig } from './vrmClips';
 import { getTownUi } from '../../townUi';
+import { MOOD_EYES_MOUTH, MOOD_VRM } from './feelFace';
 
 /**
  * The ready-made clips (public/anim/people.glb) are not worn. Their idle stands about 20° more bent than the
@@ -673,7 +674,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   const pedalRNow: Leg = { thigh: 0, knee: 0, ankle: 0 };
   const holdOut = Math.atan2(tall * HOLD.out, Math.hypot(tall * HOLD.down, tall * HOLD.ahead));
 
-  const weights: Record<string, number> = { blink: 0, happy: 0, surprised: 0, aa: 0, oh: 0, relaxed: 0 };
+  const weights: Record<string, number> = { blink: 0, happy: 0, surprised: 0, aa: 0, oh: 0, relaxed: 0, angry: 0, sad: 0, blinkRight: 0 };
   const setJoint = (node: Object3D, q: Quaternion): void => {
     if (old) node.quaternion.set(-q.x, q.y, -q.z, q.w);
     else node.quaternion.copy(q);
@@ -913,8 +914,25 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     if (ex) {
       const eyes = EYES[anim.face.eyes];
       const mouth = MOUTH[anim.face.mouth];
-      const goal: Record<string, number> = { blink: eyes.blink, happy: Math.max(eyes.happy, mouth.happy), surprised: eyes.surprised, aa: mouth.aa, oh: mouth.oh, relaxed: mouth.relaxed };
-      const k = 1 - Math.exp(-22 * dt);
+      const goal: Record<string, number> = { blink: eyes.blink, happy: Math.max(eyes.happy, mouth.happy), surprised: eyes.surprised, aa: mouth.aa, oh: mouth.oh, relaxed: mouth.relaxed, angry: 0, sad: 0, blinkRight: 0 };
+      // a face of a line (./feelFace.ts): its preset mix in place of the eyes' and the mouth's own; the blinking and a
+      // talking mouth (softer: the presets move the mouth too) go on over it
+      const feel = anim.feel ? MOOD_VRM[anim.feel] : null;
+      if (feel) {
+        // (the eyes the code body would show for it, or a blink / a sip on top: only the latter closes these)
+        const blinking = anim.face.eyes !== MOOD_EYES_MOUTH[anim.feel!].eyes ? EYES[anim.face.eyes].blink * (1 - feel.happy) : 0;
+        goal.blink = Math.max(feel.blink, blinking);
+        goal.happy = feel.happy;
+        goal.angry = feel.angry;
+        goal.sad = feel.sad;
+        goal.relaxed = feel.relaxed;
+        goal.surprised = feel.surprised;
+        goal.blinkRight = feel.wink;
+        goal.aa *= 0.6;
+        goal.oh *= 0.6;
+      }
+      // (eased in; at once when no time passes: with motion reduced a face still changes, it only does not glide)
+      const k = dt > 0 ? 1 - Math.exp(-22 * dt) : 1;
       for (const name of Object.keys(goal)) {
         weights[name] += (goal[name] - weights[name]) * k;
         ex.setValue(name, weights[name]);

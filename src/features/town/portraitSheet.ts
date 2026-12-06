@@ -1,21 +1,29 @@
 // A resident's drawn portraits are ONE picture (docs/portrait-prompts.md): nine faces in a 3 × 3 grid, made by
-// scripts/portraits.mjs into public/portraits/<placeId>.webp and listed in portraitFiles.ts. This picks the cell
-// a mood shows; Portrait (art.tsx) shows that cell of the one picture, so a new face never waits for a new file.
+// scripts/portraits.mjs into public/portraits/<placeId>.webp and listed in portraitFiles.ts. A heroine may have more
+// sheets of nine (Lily: lily-2.png, lily-3.png): the picture is then taller, sheet 2's nine under sheet 1's, sheet 3's
+// under those (`rows` = 3 per sheet). This picks the cell a mood shows; Portrait (art.tsx) shows that cell of the one
+// picture, so a new face never waits for a new file.
 
+import { BASE_MOODS, FACE_MOODS, type FaceMood } from '../../core/town/faceMood';
+import type { Outfit, Pose } from '../../core/town/outfit';
 import { PORTRAIT_SHEETS } from './portraitFiles';
 
 /**
- * A face in a portrait: as it is, smiling (a right answer), sad (a wrong one), 'love' = shy and blushing (more
- * friendship, a warm answer on a date), 'surprised' (a proposal), 'moved' = happy tears (a yes, the wedding),
- * 'pout' = a little sulk (a gift they do not like, a clumsy answer), 'thinking' (a witness remembering what they saw),
- * 'worried' (a café customer whose patience runs low, a witness misheard).
+ * A face in a portrait (core/town/faceMood.ts). Sheet 1, every resident: as it is, smiling (a right answer), sad (a
+ * wrong one), 'love' = shy and blushing (more friendship, a warm answer on a date), 'surprised' (a proposal), 'moved' =
+ * happy tears (a yes, the wedding), 'pout' = a little sulk (a gift they do not like, a clumsy answer), 'thinking' (a
+ * witness remembering what they saw), 'worried' (a café customer whose patience runs low, a witness misheard). Sheets
+ * 2 and 3 (a line's own `mood`): docs/portrait-prompts.md.
  */
-export type PortraitMood = 'neutral' | 'happy' | 'sad' | 'love' | 'surprised' | 'moved' | 'pout' | 'thinking' | 'worried';
+export type PortraitMood = FaceMood;
 
-/** The grid's cells, left to right, top to bottom (the same order as scripts/portraits.mjs SHEET_LAYOUT). */
-export const SHEET_LAYOUT: readonly PortraitMood[] = ['neutral', 'happy', 'sad', 'love', 'surprised', 'moved', 'pout', 'thinking', 'worried'];
+/**
+ * The cells, left to right, top to bottom, sheet after sheet (the same order as scripts/portraits.mjs SHEET_LAYOUT):
+ * cell i is in column i % 3, row ⌊i / 3⌋ of the picture.
+ */
+export const SHEET_LAYOUT: readonly PortraitMood[] = FACE_MOODS;
 
-/** Which face stands in for a mood whose cell is empty, in order (the plain one last). */
+/** Which face stands in for a mood whose cell is empty, in order (each ends in a face of sheet 1). */
 export const MOOD_FALLBACK: Readonly<Record<PortraitMood, readonly PortraitMood[]>> = {
   neutral: ['neutral', 'happy'],
   happy: ['happy', 'neutral'],
@@ -26,9 +34,30 @@ export const MOOD_FALLBACK: Readonly<Record<PortraitMood, readonly PortraitMood[
   pout: ['pout', 'sad', 'neutral'],
   thinking: ['thinking', 'neutral'],
   worried: ['worried', 'sad', 'neutral'],
+  // sheet 2
+  laugh: ['laugh', 'happy', 'neutral'],
+  tease: ['tease', 'happy', 'neutral'],
+  flustered: ['flustered', 'love', 'happy', 'neutral'],
+  cry: ['cry', 'sad', 'neutral'],
+  angry: ['angry', 'pout', 'sad', 'neutral'],
+  scared: ['scared', 'worried', 'surprised', 'neutral'],
+  excited: ['excited', 'laugh', 'happy', 'neutral'],
+  determined: ['determined', 'serious', 'neutral'],
+  relieved: ['relieved', 'gentle', 'happy', 'neutral'],
+  // sheet 3
+  gentle: ['gentle', 'neutral', 'happy'],
+  wistful: ['wistful', 'sad', 'neutral'],
+  sleepy: ['sleepy', 'neutral'],
+  proud: ['proud', 'happy', 'neutral'],
+  serious: ['serious', 'determined', 'neutral'],
+  confused: ['confused', 'thinking', 'neutral'],
+  sorry: ['sorry', 'worried', 'sad', 'neutral'],
+  nervous: ['nervous', 'worried', 'neutral'],
+  hurt: ['hurt', 'cry', 'sad', 'neutral'],
 };
 
-export interface SheetEntry {
+/** One picture of a resident: a grid of faces (3 rows a sheet of nine). */
+export interface SheetPicture {
   /** A hash of the file: a new picture is fetched again. */
   readonly v: string;
   /** The moods drawn in it (an empty cell is left out). */
@@ -37,22 +66,58 @@ export interface SheetEntry {
   readonly bg?: readonly string[];
   /** How far a round frame moves the picture down (part of the frame) so the whole head is inside the circle. */
   readonly lift?: number;
+  /** Rows of faces in the picture (3 a sheet); absent = 3, one sheet. */
+  readonly rows?: number;
 }
+
+/**
+ * A resident's drawn portraits: the everyday picture as three-quarter view (the entry itself, public/portraits/
+ * <placeId>.webp), the same facing the viewer (`front`, <placeId>-front.webp), and other outfits (core/town/outfit.ts;
+ * Lily: docs/portraits/lily-work.md …), each the nine base faces, three-quarter (<placeId>-<outfit>.webp) or front
+ * (<placeId>-<outfit>-front.webp).
+ */
+export interface SheetEntry extends SheetPicture {
+  readonly front?: SheetPicture;
+  readonly outfits?: Readonly<Partial<Record<Outfit, { readonly side?: SheetPicture; readonly front?: SheetPicture }>>>;
+}
+
+const BASE: ReadonlySet<string> = new Set(BASE_MOODS);
 
 const PORTRAIT_DIR = 'portraits/';
 
 /**
- * The drawn picture of a resident and the cell this mood shows (0–8, left to right, top to bottom), or null when they
- * have no picture or none of the mood's fallbacks is drawn. The URL is next to the page (public/portraits, the portable
- * build's portraits/ folder); `bg` is the cell's background colour ('' when not measured), `lift` the round frame's move.
+ * The drawn picture of a resident and the cell this mood shows (0–26, left to right, top to bottom, sheet after sheet),
+ * or null when they have no picture or none of the mood's fallbacks is drawn. The URL is next to the page
+ * (public/portraits, the portable build's portraits/ folder); `bg` is the cell's background colour ('' when not
+ * measured), `lift` the round frame's move, `rows` the picture's rows of faces (3 per sheet).
+ *
+ * The picture: the `outfit` in the `pose` asked, else that outfit in the other pose, else the everyday clothes in the
+ * pose, else in the other pose. Inside a picture the mood's own face or its nearest one drawn there (an outfit has only
+ * the nine base faces): the clothes and the pose hold, the face gives way first.
  */
-export function sheetCell(placeId: string, mood: PortraitMood, sheets: Readonly<Record<string, SheetEntry>> = PORTRAIT_SHEETS): { src: string; cell: number; bg: string; lift: number } | null {
+export function sheetCell(placeId: string, mood: PortraitMood, sheets: Readonly<Record<string, SheetEntry>> = PORTRAIT_SHEETS, outfit: Outfit = 'everyday', pose: Pose = 'side'): { src: string; cell: number; bg: string; lift: number; rows: number } | null {
   const s = Object.hasOwn(sheets, placeId) ? sheets[placeId] : undefined;
   if (!s) return null;
-  for (const m of MOOD_FALLBACK[mood]) {
-    if (!s.has.includes(m)) continue;
-    const cell = SHEET_LAYOUT.indexOf(m);
-    return { src: `${PORTRAIT_DIR}${placeId}.webp?v=${s.v}`, cell, bg: s.bg?.[cell] ?? '', lift: s.lift ?? 0 };
+  const chain = Object.hasOwn(MOOD_FALLBACK, mood) ? MOOD_FALLBACK[mood] : MOOD_FALLBACK.neutral;
+  const worn = outfit !== 'everyday' && s.outfits && Object.hasOwn(s.outfits, outfit) ? s.outfits[outfit] : undefined;
+  const other: Pose = pose === 'front' ? 'side' : 'front';
+  const everyday = (p: Pose): SheetPicture | undefined => (p === 'front' ? s.front : s);
+  const tries: { pic: SheetPicture | undefined; file: string; base: boolean }[] = [
+    { pic: worn?.[pose], file: `${placeId}-${outfit}${pose === 'front' ? '-front' : ''}`, base: true },
+    { pic: worn?.[other], file: `${placeId}-${outfit}${other === 'front' ? '-front' : ''}`, base: true },
+    { pic: everyday(pose), file: `${placeId}${pose === 'front' ? '-front' : ''}`, base: false },
+    { pic: everyday(other), file: `${placeId}${other === 'front' ? '-front' : ''}`, base: false },
+  ];
+  for (const { pic, file, base } of tries) {
+    if (!pic) continue;
+    const rows = base ? 3 : Math.max(3, pic.rows ?? 3);
+    for (const m of chain) {
+      if ((base && !BASE.has(m)) || !pic.has.includes(m)) continue;
+      const cell = SHEET_LAYOUT.indexOf(m);
+      // (a cell beyond the picture's rows is not in it)
+      if (Math.floor(cell / 3) >= rows) continue;
+      return { src: `${PORTRAIT_DIR}${file}.webp?v=${pic.v}`, cell, bg: pic.bg?.[cell] ?? '', lift: pic.lift ?? 0, rows };
+    }
   }
   return null;
 }

@@ -3,7 +3,7 @@ import { storyLinePlayback } from '../../core/town/storyAudio';
 import type { TownEpisodeResult, TownEpisodeTurn } from '../../core/town/store';
 import { voiceOf } from '../../core/town/voices';
 import { episodeVisitor, TOWN_STORIES } from '../../data/townStories';
-import { episodeHeading, episodeSummary, firstLineOf, gistFollowUp, gistVerdict, nextListenText, passGap, SAME_SPEAKER_GAP_MS, storyItems, TURN_GAP_MS, visitorPresent } from './episodeModel';
+import { episodeFace, episodeHeading, episodeOutfit, episodeSummary, firstLineOf, gistFollowUp, gistVerdict, nextListenText, passGap, SAME_SPEAKER_GAP_MS, storyItems, TURN_GAP_MS, visitorPresent } from './episodeModel';
 
 const result = (p: Partial<TownEpisodeResult>): TownEpisodeResult => ({
   episodeId: 'cafe-1',
@@ -150,5 +150,28 @@ describe('the neighbour who drops in (docs/town.md §7 "Staging")', () => {
     }
     // episodes 1–2 have three; the residents' arcs add more (data/stories)
     expect(n).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('the resident’s face follows the lines', () => {
+  it('a line’s mood shows from it on, over the learner’s and a neighbour’s lines, until their next plain line', () => {
+    const base = TOWN_STORIES[0];
+    const who = ['them', 'you', 'shop', 'them', 'them'];
+    const moods = ['nervous', undefined, 'angry', undefined, 'laugh'] as const;
+    const episode = { ...base, lines: who.map((w, i) => ({ id: `x-${i}`, who: w, text: 'Hi.', vi: 'Chào.', ...(moods[i] ? { mood: moods[i] } : {}) })) };
+    // a turn said as a variant or an option still stands for its episode line (`base`)
+    const turns = who.map((w, i) => ({ line: { id: `x-${i}-v`, text: 'Hi.', vi: 'Chào.', level: 1 }, who: w, base: `x-${i}` }) as unknown as TownEpisodeTurn);
+    expect([-1, 0, 1, 2, 3, 4].map((i) => episodeFace(episode, turns, i))).toEqual([null, 'nervous', 'nervous', 'nervous', null, 'laugh']);
+  });
+});
+
+describe('what the resident wears in an episode', () => {
+  it('the outfit their line names holds from it on; a neighbour’s does not dress them', () => {
+    const base = TOWN_STORIES[0];
+    const who = ['them', 'shop', 'them', 'you'];
+    const worn = [undefined, 'wedding', 'run', undefined] as const;
+    const episode = { ...base, lines: who.map((w, i) => ({ id: `y-${i}`, who: w, text: 'Hi.', vi: 'Chào.', ...(worn[i] ? { outfit: worn[i] } : {}) })) };
+    const turns = who.map((w, i) => ({ line: { id: `y-${i}`, text: 'Hi.', vi: 'Chào.', level: 1 }, who: w, base: `y-${i}` }) as unknown as TownEpisodeTurn);
+    expect([0, 1, 2, 3].map((i) => episodeOutfit(episode, turns, i))).toEqual(['everyday', 'everyday', 'run', 'run']);
   });
 });

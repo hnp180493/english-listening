@@ -1,7 +1,7 @@
 // Small game pictures drawn as DOM over the stage: the xu coin, the friendship hearts, a resident's portrait and
 // the "somebody is speaking" bars. Their colours are game art (engine/palette HUD_ART), passed inline.
 
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { townPlace } from '../../data/town';
 import type { CharacterId } from './engine/sim';
 import { HUD_ART } from './engine/palette';
@@ -9,22 +9,12 @@ import { portraitsVersion, renderPortrait, subscribePortraits } from './three/ch
 import { useTownUi } from './townUi';
 import { sheetCell, type PortraitMood } from './portraitSheet';
 import { canDraw3d } from './three/offscreen';
+import { smiles } from './three/chars/feelFace';
+import { setTalkFace } from './engine/talkFace';
+import type { Outfit, Pose } from '../../core/town/outfit';
 import { tl } from '../../i18n';
 
 export type { PortraitMood };
-
-/** The 3D faces only smile or not. */
-const FACE_3D: Readonly<Record<PortraitMood, 'neutral' | 'happy'>> = {
-  neutral: 'neutral',
-  happy: 'happy',
-  sad: 'neutral',
-  love: 'happy',
-  surprised: 'neutral',
-  moved: 'happy',
-  pout: 'neutral',
-  thinking: 'neutral',
-  worried: 'neutral',
-};
 
 /** A drawn portrait shows the face (small pictures) or head and shoulders (big ones). */
 export type PortraitFrame = 'face' | 'bust';
@@ -70,12 +60,14 @@ export function HeartIcon({ on, size = 16, className }: { on: boolean; size?: nu
 }
 
 /**
- * A person's portrait, `happy` after a right answer, `sad` after a wrong one: the resident's drawn picture when there is one
- * (docs/portrait-prompts.md: one 3 × 3 grid of faces, portraitSheet.ts picks the cell; small ones show the face, from
+ * A person's portrait, `happy` after a right answer, `sad` after a wrong one, or the face of the line on screen: the
+ * resident's drawn picture when there is one (docs/portrait-prompts.md: one 3 × 3 grid of faces, more sheets of nine
+ * under it for a heroine; portraitSheet.ts picks the cell; small ones show the face, from
  * 100 px or `frame="bust"` head and shoulders), else the 3D character rendered head and shoulders (three/chars/portrait.ts, cached). `shape="card"` =
  * a rounded square, and `fluid` fills its box's width (`size` is then only the picture's resolution). `id` is a place
  * id (its resident) or 'player'. With no picture where this browser cannot draw in 3D, the frame shows the first
- * letter of their name instead.
+ * letter of their name instead. `world`: the conversation's own portrait, whose face the person wears in the 3D world
+ * too while it is shown (engine/talkFace.ts).
  */
 export function Portrait({
   placeId,
@@ -86,6 +78,9 @@ export function Portrait({
   shape = 'round',
   fluid = false,
   name: given,
+  world = false,
+  outfit = 'everyday',
+  pose = 'side',
 }: {
   placeId: CharacterId;
   size?: number;
@@ -96,11 +91,17 @@ export function Portrait({
   fluid?: boolean;
   /** Their name, when the id is not a town resident's (somebody of the city). */
   name?: string;
+  /** The person wears this face in the 3D world while the portrait is shown (a conversation's). */
+  world?: boolean;
+  /** What they wear in the drawn picture (core/town/outfit.ts): one they have no picture of shows the everyday one. */
+  outfit?: Outfit;
+  /** Which way they face in the drawn picture: one not drawn shows the other. */
+  pose?: Pose;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const framing: PortraitFrame = frame ?? (size >= 100 ? 'bust' : 'face');
   // a drawn picture (docs/portrait-prompts.md) wins; one that does not load falls back to the 3D portrait
-  const drawn = placeId === 'player' ? null : sheetCell(placeId, mood);
+  const drawn = placeId === 'player' ? null : sheetCell(placeId, mood, undefined, outfit, pose);
   const [broken, setBroken] = useState<string | null>(null);
   const useDrawn = !!drawn && broken !== drawn.src;
   // (asked only when the 3D portrait is needed: it makes the shared offscreen renderer)
@@ -117,18 +118,21 @@ export function Portrait({
     const px = Math.round(size * Math.min(3, window.devicePixelRatio || 1));
     if (c.width !== px) c.width = c.height = px;
     ctx.clearRect(0, 0, px, px);
-    // the 3D faces have no sad expression: they stay as they are
-    ctx.drawImage(renderPortrait(placeId, px, FACE_3D[mood], { ask: true }), 0, 0, px, px);
+    ctx.drawImage(renderPortrait(placeId, px, mood, { ask: true }), 0, 0, px, px);
   }, [placeId, size, mood, look, useDrawn, people, avatars]);
+  // the conversation's face on the person in the world, while it lasts
+  useEffect(() => (world && placeId !== 'player' ? setTalkFace(placeId, mood) : undefined), [world, placeId, mood]);
   const name = given ?? (placeId === 'player' ? 'Bạn' : (townPlace(placeId)?.resident ?? ''));
   // in a circle a square picture loses its corners (a ponytail, a bun on one side): the picture moves down just as far
   // as that resident's head needs (measured by the script, most need nothing), the gap above in its own background colour
   const round = useDrawn && !!drawn?.bg && shape === 'round';
   const col = drawn ? drawn.cell % 3 : 0;
   const row = drawn ? Math.floor(drawn.cell / 3) : 0;
+  // a heroine's picture is taller: three rows a sheet
+  const rows = drawn?.rows ?? 3;
   return (
     <span
-      className={'town-portrait' + (shape === 'card' ? ' is-card' : '') + (FACE_3D[mood] === 'happy' ? ' is-happy' : '')}
+      className={'town-portrait' + (shape === 'card' ? ' is-card' : '') + (smiles(mood) ? ' is-happy' : '')}
       style={{
         width: fluid ? '100%' : size,
         height: fluid ? 'auto' : size,
@@ -150,7 +154,7 @@ export function Portrait({
             draggable={false}
             decoding="async"
             onError={() => setBroken(drawn.src)}
-            style={{ left: `${-col * 100}%`, top: `${-row * 100}%`, transformOrigin: `${((col * 2 + 1) / 6) * 100}% ${((row * 2 + 1) / 6) * 100}%` }}
+            style={{ left: `${-col * 100}%`, top: `${-row * 100}%`, height: `${rows * 100}%`, transformOrigin: `${((col * 2 + 1) / 6) * 100}% ${((row * 2 + 1) / (rows * 2)) * 100}%` }}
           />
         </span>
       ) : plain ? (

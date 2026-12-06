@@ -18,6 +18,8 @@ import { safeDecode } from '../../dictation/decodeCache';
 import { playSfx } from '../sfx';
 import { useShortcuts } from '../../../components/useShortcuts';
 import { tl } from '../../../i18n';
+import { lineFace } from '../../../core/town/faceMood';
+import { lineOutfit, linePose, type Outfit, type Pose } from '../../../core/town/outfit';
 import './scenes.css';
 
 export interface FlowScene {
@@ -73,6 +75,10 @@ export interface FaceLook {
   size: number;
   card: boolean;
   mood: PortraitMood;
+  /** What the big face wears (an `outfit` their lines named so far; core/town/outfit.ts). */
+  outfit?: Outfit;
+  /** Which way the big face faces (a `pose` their lines named so far). */
+  pose?: Pose;
 }
 
 /** The big picture of whoever speaks (owner, 2026-11-26: "stardew valley lúc nào cũng nhìn rõ được avatar"). */
@@ -90,8 +96,8 @@ const SMALL_FACE = 48;
  * under it, the others small beside. Inside the panel, so it never covers the people talking on the stage (the
  * camera frames them in what the panel leaves: engine/stage useStageInsets).
  */
-function Speakers({ who, main, live, mood, nameOf, picture, big }: { who: readonly string[]; main: string; live: string | null; mood: PortraitMood; nameOf: (w: string) => string; picture?: (who: string, look: FaceLook) => ReactNode; big: number }) {
-  const pic = picture?.(main, { size: big, card: true, mood });
+function Speakers({ who, main, live, mood, outfit, pose, nameOf, picture, big }: { who: readonly string[]; main: string; live: string | null; mood: PortraitMood; outfit?: Outfit; pose?: Pose; nameOf: (w: string) => string; picture?: (who: string, look: FaceLook) => ReactNode; big: number }) {
+  const pic = picture?.(main, { size: big, card: true, mood, outfit, pose });
   const rest = who.filter((w) => w !== main);
   return (
     <div className="town-ls-stage" aria-label="Người đang nói">
@@ -162,6 +168,8 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, onDone, onS
   const [step, setStep] = useState<'ready' | 'playing' | 'asking' | 'done'>('ready');
   const [speaking, setSpeaking] = useState<number | null>(null);
   const [lastWho, setLastWho] = useState<string | null>(null);
+  // the line of theirs said last (their face follows its `mood`)
+  const [lastAt, setLastAt] = useState<number | null>(null);
   /**
    * The learner's own line waiting to be said (sceneTypes YOU; the first time through only): the talk stops on it,
    * it is shown with its meaning, and "Nói" (or Enter) says it and lets the other answer.
@@ -216,7 +224,10 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, onDone, onS
         setYourTurn(null);
       }
       setSpeaking(i);
-      if (line.who !== YOU) setLastWho(line.who);
+      if (line.who !== YOU) {
+        setLastWho(line.who);
+        setLastAt(i);
+      }
       await say(line, false);
     }
     if (token.current !== mine) return;
@@ -303,10 +314,14 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, onDone, onS
   // the big one: whoever speaks now, else whoever spoke last, else the one the learner came to, else the first
   // (owner, 2026-11-26: talked to Jun, Gus was the big face)
   const main = live ?? lastWho ?? (host && who.includes(host) ? host : (who[0] ?? ''));
-  // their face follows the answer: right, a smile; wrong, a little sad
-  // pleased when understood, sad when not (friends/friendModel answerMood)
-  const mood: PortraitMood = step === 'asking' && answered ? answerMood(picked[asking] === questions[asking].answer) : 'neutral';
-  const faces = <Speakers who={who} main={main} live={live} mood={mood} nameOf={nameOf} picture={face} big={big} />;
+  // the big face wears the `mood` of the line it says now (or said last: docs/portrait-prompts.md "Vẻ mặt theo câu
+  // thoại"); once a question is answered, the answer's: pleased when understood, sad when not (friends/friendModel answerMood)
+  const at = speaking ?? lastAt;
+  const lineMood = at !== null && at < scene.lines.length ? lineFace(scene.lines.slice(0, at + 1).map((l) => ({ who: l.who, mood: l.who === main ? l.mood : undefined })), at, (l) => l.who === main) : null;
+  const outfit = at !== null && at < scene.lines.length ? (lineOutfit(scene.lines.slice(0, at + 1).map((l) => ({ outfit: l.who === main ? l.outfit : undefined })), at) ?? undefined) : undefined;
+  const pose = at !== null && at < scene.lines.length ? (linePose(scene.lines.slice(0, at + 1).map((l) => ({ pose: l.who === main ? l.pose : undefined })), at) ?? undefined) : undefined;
+  const mood: PortraitMood = step === 'asking' && answered ? answerMood(picked[asking] === questions[asking].answer) : (lineMood ?? 'neutral');
+  const faces = <Speakers who={who} main={main} live={live} mood={mood} outfit={outfit} pose={pose} nameOf={nameOf} picture={face} big={big} />;
 
   // ── the words ──
   if (step === 'done' && end) {

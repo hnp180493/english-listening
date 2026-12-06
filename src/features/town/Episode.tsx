@@ -30,7 +30,7 @@ import { useCanGift } from './friends/useCanGift';
 import { answerMood, endMood, heartsText, pointsText, type GiftReactionView } from './friends/friendModel';
 import { Turn } from './Conversation';
 import { enterGoesOn, ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
-import { episodeHeading, episodeSummary, firstLineOf, gistFollowUp, gistVerdict, nextListenText, storyItems, visitorPresent } from './episodeModel';
+import { episodeFace, episodeHeading, episodeOutfit, episodePose, episodeSummary, firstLineOf, gistFollowUp, gistVerdict, nextListenText, storyItems, visitorPresent } from './episodeModel';
 import type { Verdict } from './shellModel';
 import { stopSfx } from './sfx';
 import { useShortcuts } from '../../components/useShortcuts';
@@ -128,6 +128,8 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
   if (sounding >= 0 && (step === 'listen' || step === 'again') && (reach.step !== step || reach.i < sounding)) setReach({ step, i: sounding });
   const reached = step === 'lines' ? lineIndex : reach.step === step ? reach.i : -1;
   const visitorIn = visitorPresent(visitorFirst, step, reached);
+  // the face of the line sounding (or of the one on screen line by line), until an answer's takes over
+  const lineMood = episodeFace(episode, turns, sounding >= 0 ? sounding : reached);
   useEffect(() => {
     onVisitor?.(visitorIn);
   }, [visitorIn, onVisitor]);
@@ -321,7 +323,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
   return (
     <section ref={setBox} className={'town-talk town-ep' + (done ? ' is-result' : '') + (step === 'listen' && !heard && !gistResult ? ' is-hearing' : '')} role="group" aria-label={tl`${episodeHeading(episode, relisten)}, với ${place.resident}`} tabIndex={-1}>
       <header className="town-talk-head">
-        <Portrait placeId={placeId} size={faceSize} mood={giftMood ?? (result ? endMood(result.linesRight, result.lines, result.gistRight) : mood)} shape="card" frame="bust" />
+        <Portrait placeId={placeId} size={faceSize} mood={giftMood ?? (result ? endMood(result.linesRight, result.lines, result.gistRight) : mood !== 'neutral' ? mood : (lineMood ?? 'neutral'))} shape="card" frame="bust" world outfit={episodeOutfit(episode, turns, sounding >= 0 ? sounding : Math.max(0, reached))} pose={episodePose(episode, turns, sounding >= 0 ? sounding : Math.max(0, reached))} />
         <div className="town-talk-who">
           <span className="town-talk-name">
             {place.resident}
