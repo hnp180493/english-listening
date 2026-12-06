@@ -15,9 +15,14 @@ import { buildClouds, type Clouds } from './clouds';
 import type { Materials } from './materials';
 import { C } from './palette3d';
 import { POND_BED, WATER_LEVEL } from './terrain';
+import { seaDepthOf } from './seaDepth';
+import { depthCode } from './seaLook';
+import { buildSeaLife } from './seaLife';
 
 /** How far the sea is drawn in fine cells round the island (tiles); beyond, four wide planes run on to SEA_FAR. */
 const SEA_REACH = 96;
+/** How far round the island the sea's surface is drawn in finer cells (its colour changes fast near the coast). */
+const SEA_FINE = 28;
 const SEA_FAR = 1400;
 
 export interface Backdrop {
@@ -49,8 +54,30 @@ function colourAt(h: number, slope: number, x: number, z: number, out: Color): C
 
 /** A grid of quads over [x0, x1] × [z0, z1] in steps of `step`, skipping cells `skip` says; heights and colours per vertex. */
 function gridGeometry(x0: number, z0: number, x1: number, z1: number, step: number, height: (x: number, z: number) => number, colour: (x: number, z: number, h: number, out: Color) => Color, skip: (cx: number, cz: number) => boolean): BufferGeometry | null {
-  const nx = Math.round((x1 - x0) / step);
-  const nz = Math.round((z1 - z0) / step);
+  const along = (a: number, b: number) => Array.from({ length: Math.round((b - a) / step) + 1 }, (_, i) => a + i * step);
+  return axisGeometry(along(x0, x1), along(z0, z1), height, colour, skip);
+}
+
+/**
+ * A step along [a, b] that is `fine` between `from` and `to` and `coarse` outside (the sea: fine cells near the island,
+ * where its colour changes fast, coarse ones far out).
+ */
+function steps(a: number, b: number, from: number, to: number, fine: number, coarse: number): number[] {
+  const out = [a];
+  let v = a;
+  while (v < b - 1e-6) {
+    const s = v >= from - 1e-6 && v < to - 1e-6 ? fine : coarse;
+    // (never stepping over the fine stretch's start)
+    v = Math.min(b, v < from - 1e-6 ? Math.min(v + s, from) : v + s);
+    out.push(v);
+  }
+  return out;
+}
+
+/** A grid of quads over the given lines along x and z (any spacing), skipping cells `skip` says. */
+function axisGeometry(xs: readonly number[], zs: readonly number[], height: (x: number, z: number) => number, colour: (x: number, z: number, h: number, out: Color) => Color, skip: (cx: number, cz: number) => boolean): BufferGeometry | null {
+  const nx = xs.length - 1;
+  const nz = zs.length - 1;
   const pos: number[] = [];
   const cols: number[] = [];
   const idx: number[] = [];
@@ -59,8 +86,8 @@ function gridGeometry(x0: number, z0: number, x1: number, z1: number, step: numb
   const vertex = (i: number, j: number): number => {
     const k = j * (nx + 1) + i;
     if (ids[k] >= 0) return ids[k];
-    const x = x0 + i * step;
-    const z = z0 + j * step;
+    const x = xs[i];
+    const z = zs[j];
     const h = height(x, z);
     pos.push(x, h, z);
     colour(x, z, h, c);
@@ -70,7 +97,7 @@ function gridGeometry(x0: number, z0: number, x1: number, z1: number, step: numb
   };
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
-      if (skip(x0 + (i + 0.5) * step, z0 + (j + 0.5) * step)) continue;
+      if (skip((xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2)) continue;
       const a = vertex(i, j);
       const b = vertex(i + 1, j);
       const d = vertex(i, j + 1);
@@ -197,9 +224,11 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
     gridGeometry(-F, -F, S + F, S + F, 6, (x, z) => POND_BED - Math.min(1.6, outFrom(x, z) * 0.05), (x, z, _h, out) => out.copy(bed).lerp(deepBed, smooth(0, 10, outFrom(x, z))).lerp(farBed, smooth(20, 90, outFrom(x, z))), seaSkip),
     mats.std,
   );
-  const waterDeep = new Color(C.waterDeep);
-  const waterFar = new Color('#3d8fc0');
-  const sea = add(gridGeometry(-F, -F, S + F, S + F, 6, () => WATER_LEVEL, (x, z, _h, out) => out.copy(waterDeep).lerp(waterFar, smooth(15, 80, outFrom(x, z))), seaSkip), mats.water, 2);
+  // the surface: coloured by the distance from land (seaDepth.ts; the shader paints it, sea.ts), in cells of two tiles
+  // near the island and six far out
+  const depth = seaDepthOf(world);
+  const axis = steps(-F, S + F, -SEA_FINE, S + SEA_FINE, 2, 6);
+  const sea = add(axisGeometry(axis, axis, () => WATER_LEVEL, (x, z, _h, out) => out.setRGB(depthCode(depth.depthAt(x, z)), 0, 0), seaSkip), mats.sea, 2);
   if (sea) sea.receiveShadow = true;
   // on to the horizon: a ring of four wide quads in the far colours (a phone's tall view of the whole island reaches far)
   {
@@ -224,8 +253,12 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
       if (m) m.frustumCulled = false;
     };
     far(POND_BED - 1.6, farBed, mats.std, 0);
-    far(WATER_LEVEL, waterFar, mats.water, 2);
+    far(WATER_LEVEL, new Color(depthCode(SEA_FAR), 0, 0), mats.sea, 2);
   }
+
+  // a little life on it: buoys, two sailing boats, the lighthouse's beam at night (seaLife.ts)
+  const life = buildSeaLife(world, mats, depth);
+  group.add(life.group);
 
   // ── the roads out: each street that reaches a far edge runs on through its cutting, over the range and away ──
   if (shape.roads) {
@@ -359,6 +392,7 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
     dispose: () => {
       for (const g of geos) g.dispose();
       for (const m of own) m.dispose();
+      life.dispose();
       clouds.dispose();
     },
   };

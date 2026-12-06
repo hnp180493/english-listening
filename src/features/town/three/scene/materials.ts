@@ -5,6 +5,7 @@
 import { AdditiveBlending, Color, Vector4, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, type IUniform, type Material, type WebGLProgramParametersWithUniforms } from 'three';
 import { C } from './palette3d';
 import { addWeather, makeWeatherUniforms, type WeatherUniforms } from './weather3d';
+import { makeSeaMaterial } from './sea';
 
 export interface Shared {
   time: IUniform<number>;
@@ -33,6 +34,13 @@ export interface Shared {
    * seen: a path of glints where its light is reflected towards the eye.
    */
   moon: IUniform<Vector4>;
+  /**
+   * The glitter on the sea (sea.ts, seaLook.ts glintLook; world3d.ts sets it): xyz = towards the sun by day, the moon
+   * by night, w = how bright now (none at the hand-over, less under cloud).
+   */
+  glint: IUniform<Vector4>;
+  /** The glitter's colour: warm white at noon, gold at dawn and dusk, silver from the moon. */
+  glintColour: IUniform<Color>;
 }
 
 /** The water's colour at the shoreline and out in the middle (terrain.ts paints between them; the shader reads it back). */
@@ -53,7 +61,10 @@ export interface Materials {
   bulb: MeshStandardMaterial;
   /** Trees, bushes, tufts and flowers (instanced): sway with the wind. */
   sway: MeshStandardMaterial;
+  /** The small water of props (a fountain, a well, the creek above the falls). */
   water: MeshStandardMaterial;
+  /** The sea and the lakes (terrain.ts, backdrop.ts): coloured by the distance from land in its vertex colour (sea.ts). */
+  sea: MeshStandardMaterial;
   /** The fish under the lakes' surface: each swims a circle round its instance's place (aSwim: radius, speed, phase). */
   fish: MeshStandardMaterial;
   /** Soft additive halos round lamps at night and fireflies. */
@@ -196,7 +207,7 @@ function addWater(shader: WebGLProgramParametersWithUniforms, shared: Shared): v
 }
 
 export function makeMaterials(): Materials {
-  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, weather: makeWeatherUniforms(), moon: { value: new Vector4(0, 1, 0, 0) } };
+  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, weather: makeWeatherUniforms(), moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) } };
   const std = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
   std.onBeforeCompile = (s) => {
     addHoles(s, shared);
@@ -241,6 +252,7 @@ export function makeMaterials(): Materials {
     addWeather(s, shared.weather, { mist: true });
   };
   water.customProgramCacheKey = () => 'town-water';
+  const sea = makeSeaMaterial(shared);
   const fish = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, metalness: 0 });
   fish.onBeforeCompile = (s) => {
     s.uniforms.uTime = shared.time;
@@ -263,7 +275,7 @@ export function makeMaterials(): Materials {
   };
   fish.customProgramCacheKey = () => 'town-fish';
   const halo = new MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
-  const all: Material[] = [std, hot, faded, bulb, sway, water, fish, halo];
+  const all: Material[] = [std, hot, faded, bulb, sway, water, sea, fish, halo];
   return {
     shared,
     std,
@@ -273,6 +285,7 @@ export function makeMaterials(): Materials {
     bulb,
     sway,
     water,
+    sea,
     fish,
     halo,
     setNight: (k) => {

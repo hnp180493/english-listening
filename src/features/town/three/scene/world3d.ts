@@ -22,6 +22,7 @@ import { buildBackdrop, type Backdrop } from './backdrop';
 import type { CloudLight } from './clouds';
 import { NOON_SUN, stepSun, type Vec3 } from '../../../../core/town/sunPath';
 import { srgb01 } from './skyLook';
+import { glintLook } from './seaLook';
 
 /** Real point lights kept at the lamps nearest the camera's target (a fixed number: no shader rebuilds). */
 export const LAMP_LIGHTS = 6;
@@ -173,6 +174,8 @@ export class TownScene {
   private cloudNow = 0;
   private cloudLight: CloudLight | null = null;
   private moonNow = { on: false, strength: 0 };
+  /** The gold of dawn and dusk as last set (setWeather): the sea's glitter takes it. */
+  private glowNow = 0;
   private driftT = -1;
 
   /** How high the ground is at a point (the hill; 0 elsewhere): what stands on it stands that much higher. */
@@ -501,6 +504,7 @@ export class TownScene {
   setNight(k: number): void {
     this.night = k;
     this.paintMoon();
+    this.paintGlint();
     const rig = lightRig(k);
     this.hemi.color.set(rig.hemiSky);
     this.hemi.groundColor.set(rig.hemiGround);
@@ -529,7 +533,9 @@ export class TownScene {
    */
   setWeather(cloud: number, glow: number): void {
     this.cloudNow = cloud;
+    this.glowNow = glow;
     this.paintMoon();
+    this.paintGlint();
     const rig = lightRig(this.night);
     const day = 1 - this.night;
     this.sun.color.set(rig.sunColor).lerp(SKY_GOLD, Math.min(1, glow) * 0.8).lerp(SKY_GREY, cloud * 0.6);
@@ -549,9 +555,13 @@ export class TownScene {
   setSun(towards: Vec3, strength: number, moon = false): void {
     // the moon's glints on the water follow its own direction every frame (they do not shimmer like shadows)
     if (moon) this.mats.shared.moon.value.set(towards.x, towards.y, towards.z, this.mats.shared.moon.value.w);
+    // the sea's glitter follows the sun by day and the moon by night (sea.ts)
+    const g = this.mats.shared.glint.value;
+    g.set(towards.x, towards.y, towards.z, g.w);
     if (moon !== this.moonNow.on || strength !== this.moonNow.strength) {
       this.moonNow = { on: moon, strength };
       this.paintMoon();
+      this.paintGlint();
     }
     const next = stepSun(this.basis.dir, towards);
     if (next !== this.basis.dir) this.basis = lightBasis(next);
@@ -565,6 +575,13 @@ export class TownScene {
   private paintMoon(): void {
     const m = this.mats.shared.moon.value;
     m.w = this.moonNow.on ? this.moonNow.strength * this.night * (1 - 0.92 * this.cloudNow) : 0;
+  }
+
+  /** How bright the sea's glitter is and its colour (seaLook.ts glintLook): the sun's or the moon's, the hour's, the cloud's. */
+  private paintGlint(): void {
+    const l = glintLook({ moon: this.moonNow.on, strength: this.moonNow.strength, night: this.night, cloud: this.cloudNow, glow: this.glowNow });
+    this.mats.shared.glint.value.w = l.w;
+    this.mats.shared.glintColour.value.setRGB(l.r, l.g, l.b);
   }
 
   /**

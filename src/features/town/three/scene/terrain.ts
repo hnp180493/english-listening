@@ -6,10 +6,11 @@
 import { Color, CylinderGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, Object3D, type BufferGeometry } from 'three';
 import { groundHeight, type TownWorld } from '../../../../data/townWorld';
 import { groundOf, hash2, valueNoise } from './coords';
-import { WATER_DEEP, WATER_SHALLOW, type Materials } from './materials';
+import type { Materials } from './materials';
 import { Merge, shadeColor, shapes } from './merge';
 import { C } from './palette3d';
-import { seaShore, ShoreField, smoothShore } from './shore';
+import { seaDepthOf } from './seaDepth';
+import { depthCode } from './seaLook';
 
 /** Paving slabs per tile side on the plaza, pebbles per tile side on a path. */
 const PLAZA_N = 2;
@@ -73,8 +74,9 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
   const hilly = (x: number, y: number) => lift(x, y) > 0 || lift(x + 1, y) > 0 || lift(x, y + 1) > 0 || lift(x + 1, y + 1) > 0 || lift(x + 0.5, y + 0.5) > 0;
   const isWater = (x: number, y: number) => ground(x, y) === 'water';
   // the pond's shore, rounded (shore.ts): the tiles beside it are drawn along that curve, not along their edges
-  const sea = seaShore(world);
-  const shore = new ShoreField(smoothShore(sea.isWater, sea.size), sea.size);
+  // (made once per world and shared with the backdrop's sea: seaDepth.ts)
+  const seaDepth = seaDepthOf(world);
+  const shore = seaDepth.shore;
   const zone = new Uint8Array(S * S);
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
@@ -332,14 +334,23 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
   const bed = new Merge();
   const water = new Merge();
   const beach = new Merge();
-  const deep = WATER_DEEP;
-  const shallow = WATER_SHALLOW;
   const bedC = col(C.pondBed);
   const bank = col(C.sand);
+  const wetSand = col(C.sandDeep).lerp(col(C.pondBed), 0.4).multiplyScalar(0.78);
   // (sand under the water, not dark earth: the shallow water is clear now and showed a brown band all round)
   const bankDark = col(C.pondBed).lerp(col(C.sandDeep), 0.5);
-  /** The water's colour at a point: shallow at the shore, deep two tiles or more out (the shader reads the depth back off it). */
-  const waterAt = (px: number, pz: number) => shallow.clone().lerp(deep, Math.min(1, Math.max(0, -shore.signed(px, pz, 2.5)) * 0.55));
+  /**
+   * What the water's vertex colour carries (sea.ts reads it back, seaLook.ts colours by it): red = how far from land
+   * (coded), green = 1 on a lake. The shader paints the colour; nothing here is a colour any more.
+   */
+  const lakeNear = (px: number, pz: number) => {
+    const tx = Math.floor(px);
+    const tz = Math.floor(pz);
+    if (isWater(tx, tz)) return seaDepth.lakeAt(tx, tz);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (isWater(tx + dx, tz + dz)) return seaDepth.lakeAt(tx + dx, tz + dz);
+    return false;
+  };
+  const waterAt = (px: number, pz: number) => new Color(depthCode(seaDepth.depthAt(px, pz)), lakeNear(px, pz) ? 1 : 0, 0);
   // pebbles along the waterline where it meets grass (not on the beaches)
   const pebbles = new Merge();
   const pebbleCols = [col(C.stone), col('#f4efe6'), col(C.rock), col('#e6ddd0')];
@@ -382,8 +393,10 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
   };
   const landAt = (px: number, pz: number, g: ReturnType<typeof ground>, d: number) => {
     const c = g === 'path' ? pathBase.clone() : grassAt(px, pz).clone();
-    // the beach: sand at the water's edge, fading into the grass (a path keeps a little of its own colour)
-    return c.lerp(sand, Math.max(0, Math.min(1, 1 - d / 0.32)) * (g === 'path' ? 0.55 : 0.9));
+    // the beach: sand at the water's edge, fading into the grass (a path keeps a little of its own colour), and the
+    // sand darker and wet along the waterline itself
+    c.lerp(sand, Math.max(0, Math.min(1, 1 - d / 0.32)) * (g === 'path' ? 0.55 : 0.9));
+    return c.lerp(wetSand, Math.max(0, Math.min(1, 1 - d / 0.22)) * (g === 'path' ? 0.3 : 0.75));
   };
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
@@ -487,7 +500,7 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
   mesh(bed.build(), { cast: false, receive: true });
   mesh(pebbles.build(), { cast: false, receive: true });
   buildPondLife(S, isWater, (x, z) => shore.signed(x, z, 3), group, mats, geos);
-  const wm = mesh(water.build(), { cast: false, receive: true }, mats.water);
+  const wm = mesh(water.build(), { cast: false, receive: true }, mats.sea);
   if (wm) wm.renderOrder = 2;
 
   return {
