@@ -27,13 +27,14 @@ import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
-import { inlineAudioManifest, normalizeAudioManifest, retireArtFolder, syncAudioFolder, syncPortraitFolder } from './portableAudio.mjs'
+import { inlineAudioManifest, normalizeAudioManifest, retireArtFolder, syncAudioFolder, syncCgFolder, syncPortraitFolder } from './portableAudio.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const BUILD_DIR = join(ROOT, 'node_modules', '.portable-build') // keep in sync with vite.config.ts
 const FILE_NAME = 'Nghe-Noi-Am.html'
 const AUDIO_SRC_DIR = join(ROOT, 'public', 'audio')
 const PORTRAITS_SRC_DIR = join(ROOT, 'public', 'portraits')
+const CG_SRC_DIR = join(ROOT, 'public', 'cg')
 /** The folder of town pictures earlier builds put next to the HTML (retired: the town is 3D now). */
 const OLD_ART_DIR = 'art'
 
@@ -211,6 +212,12 @@ async function main() {
   if (pictures.length) {
     const r = await syncPortraitFolder(PORTRAITS_SRC_DIR, join(outDir, 'portraits'), pictures)
     console.log(`[portable] Chân dung vẽ: ${r.files} ảnh (${formatSize(r.bytes)}) trong ${join(outDir, 'portraits')}. Giữ thư mục "portraits" cạnh file HTML.`)
+  }
+  // the romance routes' event CGs (docs/portraits/cg.md): a "cg" folder next to the HTML, the same way
+  const cgs = (await readdir(CG_SRC_DIR).catch(() => [])).filter((f) => f.endsWith('.webp'))
+  if (cgs.length) {
+    const r = await syncCgFolder(CG_SRC_DIR, join(outDir, 'cg'), cgs)
+    console.log(`[portable] Tranh kỷ niệm: ${r.files} ảnh (${formatSize(r.bytes)}) trong ${join(outDir, 'cg')}. Giữ thư mục "cg" cạnh file HTML.`)
   }
   console.log('[portable] Mở bằng cách nhấp đúp file (Edge/Chrome) — không cần Node hay máy chủ.')
 }

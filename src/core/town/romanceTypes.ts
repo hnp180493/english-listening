@@ -17,6 +17,8 @@ export interface ChatLine {
   en?: string;
   /** Vietnamese: the meaning of `en`, or the narration itself. */
   vi: string;
+  /** An event CG (data/cg.ts id) shown above this line when it comes, if its picture is drawn (docs/portraits/cg.md). */
+  cg?: string;
 }
 
 /** A choice inside a scene: what the learner's character answers. */

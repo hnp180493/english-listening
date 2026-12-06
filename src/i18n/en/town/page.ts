@@ -816,6 +816,15 @@ const page: Record<string, string> = {
   'Đổi người: đang chọn {}': 'Switch person: {0} chosen',
   'Thân mật: ôm, hôn, nắm tay người thương hoặc con (khi đứng cạnh)': 'Affection: hug, kiss, hold hands with your partner or child (when beside them)',
   'Thân mật': 'Affection',
+  'Xem lớn: {}': 'View larger: {0}',
+  'Chưa có tranh': 'Not drawn yet',
+  'Chưa có kỷ niệm nào cho những người bạn có thể hẹn hò.': 'No memories yet for the people you can date.',
+  'Những khoảnh khắc lớn bạn đã đi qua. Chạm vào tranh để xem lớn và nghe lại.': 'The big moments you have been through. Tap a picture to see it larger and hear the scene again.',
+  'Mỗi khoảnh khắc lớn khi hẹn hò sẽ thành một bức tranh ở đây.': 'Every big moment of a romance becomes a picture here.',
+  '{} / {} kỷ niệm': '{0} / {1} {1|memory|memories}',
+  'Kỷ niệm mở thế nào?': 'How do memories open?',
+  'Mỗi bức tranh là một khoảnh khắc lớn trong chuyện tình: lời tỏ tình, buổi hẹn, lời cầu hôn, đám cưới, những ngày sau đó. Đi tới khoảnh khắc ấy trong Hẹn hò & gia đình thì tranh mở, và từ đó xem lại được cả lời thoại của cảnh.': 'Each picture is a big moment in a romance: a confession, a date, a proposal, a wedding, the days after. Reach that moment in Dating & family and the picture opens; from then on you can also go back over the scene\'s lines.',
+  'Tranh nào chưa vẽ thì cảnh vẫn chơi như thường; vẽ xong là tự hiện.': 'A picture not drawn yet does not stop the scene; once it is drawn, it shows up on its own.',
 };
 
 export default page;

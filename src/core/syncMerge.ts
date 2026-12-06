@@ -26,6 +26,7 @@ import { mergeTownCity, parseTownCity } from './town/city';
 import { mergeTownShifts, parseTownShifts } from './town/shift';
 import { mergeTownJobs, parseTownJobs } from './town/jobProgress';
 import { mergeTownHideout, parseTownHideout } from './town/hideout';
+import { mergeTownCg, parseTownCg } from './town/cgSeen';
 
 /** Full storage key (with prefix) → raw stored JSON string, as in Backup.data. */
 export type DataMap = Record<string, string>;
@@ -658,6 +659,12 @@ export const mergeEar: Merger = (newer, older) => mergeGameEar(parseGameEar(newe
  */
 export const mergeHome: Merger = (newer, older) => mergeTownHome(parseTownHome(newer), parseTownHome(older));
 
+/**
+ * town-cg (Thị trấn: the romance routes' event CGs, the "Kỷ niệm" album; core/town/cg): per CG the earlier time it was
+ * first seen. Only grows.
+ */
+export const mergeCg: Merger = (newer, older) => mergeTownCg(parseTownCg(newer), parseTownCg(older));
+
 /** Short key (without prefix) → merge strategy. Keys not listed (unknown): newer side wins. */
 const MERGERS: Record<string, Merger> = {
   settings: mergeSettings,
@@ -687,6 +694,7 @@ const MERGERS: Record<string, Merger> = {
   'town-hideout': mergeHideout,
   'town-ear': mergeEar,
   'town-home': mergeHome,
+  'town-cg': mergeCg,
 };
 
 function tryParse(raw: string): { ok: true; value: unknown } | { ok: false } {

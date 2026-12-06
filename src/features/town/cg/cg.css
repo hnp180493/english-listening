@@ -1,0 +1,266 @@
+/* Event CGs (docs/portraits/cg.md): the picture in its scene, the viewer, the "Kỷ niệm" album. Tokens only. */
+
+/* ── in the scene: the panel's width, above the line it belongs to, fading in ── */
+.town-cg-scene {
+  margin: var(--space-1) 0;
+  animation: town-cg-in 900ms var(--ease) both;
+}
+.town-cg-shot {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    var(--shadow-md);
+  cursor: zoom-in;
+}
+.town-cg-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* faces sit high in a drawn scene: a picture of another shape loses its bottom first */
+  object-position: center 35%;
+}
+.town-cg-shot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@keyframes town-cg-in {
+  from {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── the viewer: over the whole stage ── */
+.town-cgv {
+  position: absolute;
+  inset: 0;
+  z-index: 400;
+  /* the picture's room is measured on the viewer itself (the stage, or the page) */
+  container-type: size;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  animation: town-cgv-in 200ms var(--ease) both;
+}
+.town-cgv.is-page {
+  position: fixed;
+}
+.town-cgv-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay);
+  backdrop-filter: blur(6px);
+}
+.town-cgv-box {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(100%, 1100px);
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    var(--shadow-lg);
+}
+.town-cgv-pic {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  background: var(--surface-2);
+}
+.town-cgv-pic img {
+  display: block;
+  width: 100%;
+  max-height: calc(100cqh - 2 * var(--space-4) - 64px);
+  object-fit: contain;
+}
+.town-cgv.has-text .town-cgv-pic img {
+  max-height: 56cqh;
+}
+.town-cgv-none {
+  display: grid;
+  place-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.town-cgv-text {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.town-cgv-title {
+  margin: 0;
+  padding-right: var(--space-6);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+.town-cgv-close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+@keyframes town-cgv-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 720px) {
+  .town-cgv {
+    padding: var(--space-2);
+  }
+  .town-cgv-text {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+}
+
+/* ── the album: a route each, a card each ── */
+.town-mem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.town-mem-route {
+  display: grid;
+  gap: var(--space-3);
+}
+.town-mem-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.town-mem-face {
+  flex: none;
+  width: 40px;
+}
+.town-mem-name {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.town-mem-count {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.town-mem-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.town-mem-card {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.town-mem-card {
+  cursor: zoom-in;
+}
+button.town-mem-card:hover .town-mem-pic {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    var(--shadow-sm);
+}
+button.town-mem-card:focus-visible {
+  outline: none;
+}
+button.town-mem-card:focus-visible .town-mem-pic {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.town-mem-pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    var(--shadow-xs);
+  color: var(--text-muted);
+  transition: box-shadow 160ms var(--ease);
+}
+.town-mem-pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+}
+/* a locked one: the picture only as a blur, under the lock */
+.town-mem-card.is-locked .town-mem-pic img {
+  filter: blur(14px) saturate(0.5);
+  transform: scale(1.2);
+  opacity: 0.55;
+}
+.town-mem-card.is-locked .town-mem-pic svg {
+  position: relative;
+}
+.town-mem-none {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: var(--fs-xs);
+}
+.town-mem-title {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.town-mem-card.is-locked .town-mem-title {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+/* the scene's lines under the picture: the CG's own line marked */
+.town-mem-scene {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.town-cgv .town-chat-line.is-cg {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .town-cg-scene,
+  .town-cgv {
+    animation: none;
+  }
+}

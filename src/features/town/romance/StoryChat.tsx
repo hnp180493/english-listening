@@ -13,6 +13,8 @@ import { romancePlayback, type SceneCast } from '../../../core/town/romanceAudio
 import { fillLine } from '../../../core/town/romance';
 import type { ChatLine, ChatOption, RomanceScene } from '../../../core/town/romanceTypes';
 import { tr } from '../../../i18n';
+import { cgOfLine } from '../../../core/town/cg';
+import CgInScene from '../cg/CgInScene';
 
 export interface StoryChatProps {
   scene: RomanceScene;
@@ -85,11 +87,14 @@ export default function StoryChat({ scene, them, you, kid = '', cast, autoplay =
   const fill = (t: string) => fillLine(t, you, kid);
   // a Vietnamese line is translated before the names go in (its English keeps {name} / {kid})
   const fillVi = (t: string) => fillLine(tr(t), you, kid);
+  // an event CG (data/cg.ts) above its line once that line comes (a scene line's key is `l<index>`)
+  const cgAt = (key: string) => (key[0] === 'l' ? cgOfLine(cast.placeId, scene, Number(key.slice(1))) : null);
   return (
     <div className="town-chat">
       <p className="town-ep-scene">{fillVi(scene.scene)}</p>
       <ol className="town-chat-lines" aria-live="polite">
-        {shown.map(({ line, key }, i) => (
+        {shown.map(({ line, key }, i) => [
+          cgAt(key) ? <CgInScene key="cg" cg={cgAt(key)!} /> : null,
           <li key={key} ref={i === shown.length - 1 ? endRef : undefined} className={'town-chat-line is-' + line.who}>
             {line.who === 'narr' ? (
               <p className="town-chat-narr">{fillVi(line.vi)}</p>
@@ -107,8 +112,8 @@ export default function StoryChat({ scene, them, you, kid = '', cast, autoplay =
                 <p className="town-chat-vi">{fillVi(line.vi)}</p>
               </>
             )}
-          </li>
-        ))}
+          </li>,
+        ])}
       </ol>
       {asking && scene.choice ? (
         <div className="town-chat-choice" role="group" aria-label={scene.choice.q}>

@@ -14,6 +14,7 @@
     "audio:inventory": "node scripts/audio-inventory.mjs",
     "audio:generate": "node scripts/generate-audio.mjs",
     "portraits": "node scripts/portraits.mjs",
+    "cg": "node scripts/cg.mjs",
     "audio:test": "node --test scripts/generate-audio.test.mjs"
   },
   "dependencies": {
