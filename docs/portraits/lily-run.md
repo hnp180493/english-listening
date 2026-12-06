@@ -54,6 +54,11 @@ Background: soft sky blue, the same as in the attached image.
 - đúng người của tấm đầu, cùng nền xanh da trời, cùng cỡ; đồ: áo khoác chạy bộ màu bạc hà, tóc buộc thấp vắt một bên vai, đỉnh đầu và băng đô y như cũ;
 - đúng thứ tự: bình thường, cười, buồn / ngại, bất ngờ, cảm động / dỗi, suy nghĩ, lo lắng.
 
+**Bản nhìn thẳng** (nên có): một chat nữa, dán lại khung trên nhưng thay câu `body turned slightly to the left
+(three-quarter view)` bằng `facing the viewer straight on (front view), shoulders square to the viewer`. Lưu thành
+`lily-run-1.1.png` (hoặc `lily-run-thang.png`); ảnh ra `public/portraits/park-run-front.webp`.
+Cảnh hẹn hò, cưới, sống chung cho Lily nhìn thẳng vào người chơi; thiếu bản nào thì app dùng bản kia.
+
 Một ô hỏng: bắt AI sửa riêng một ô trong lưới thường không ăn. Vẽ ô đó thành MỘT ảnh lẻ (cùng khung, "Draw ONE square
 image… a single portrait, no grid", như cuối `docs/portraits/lily-3.md`, thêm dòng `Outfit:` ở trên), đặt tên
 `lily-run-<vẻ mặt>.png` (ví dụ `lily-run-cuoi.png`, `-buon`, `-ngai`, `-ngac`, `-camdong`, `-doi`,

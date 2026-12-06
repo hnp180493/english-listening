@@ -134,6 +134,8 @@ const GRID_WORDS = new Set(['luoi', 'grid', 'sheet']);
  * picture (public/portraits/<placeId>-<outfit>.webp). A word in the file name → the outfit ("lily-work.png").
  */
 export const OUTFITS = ['work', 'run', 'date', 'home', 'wedding'];
+/** Words that say a sheet is drawn facing the viewer (core/town/outfit.ts Pose 'front'); "-1.1", "-2.1" say it too. */
+const FRONT_WORDS = new Set(['front', 'thang', 'nhinthang', 'chinhdien']);
 const OUTFIT_WORDS = { work: 'work', congso: 'work', dilam: 'work', run: 'run', chay: 'run', chaybo: 'run', date: 'date', henho: 'date', home: 'home', onha: 'home', wedding: 'wedding', aocuoi: 'wedding', codau: 'wedding' };
 const EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 
@@ -167,7 +169,21 @@ export function parseName(file) {
         rest.splice(a, b - a);
       }
     }
-  const dressed = outfit ? { outfit } : {};
+  // facing the viewer: "lily-1.1", "lily-date-1.1" (the sheet's number, then ".1"), or a word ("lily-thang")
+  let front = false;
+  for (let k = rest.length - 1; k >= 0; k--) {
+    const m = /^([1-9]).1$/.exec(rest[k]);
+    if (m) {
+      rest[k] = m[1];
+      front = true;
+    } else if (FRONT_WORDS.has(rest[k])) {
+      rest.splice(k, 1);
+      front = true;
+    }
+  }
+  const nt = rest.join('');
+  if (!front && FRONT_WORDS.has(nt)) front = true;
+  const dressed = { ...(outfit ? { outfit } : {}), ...(front ? { front: true } : {}) };
   // a mood of two words is written either way ("lily-cuoi-to", "lily-cuoito")
   const mood = [rest.join(''), ...rest].map((w) => (Object.hasOwn(MOODS, w) ? MOODS[w] : null)).find(Boolean);
   if (mood && !rest.some((w) => GRID_WORDS.has(w))) {
@@ -246,10 +262,11 @@ export function measureFace(px, stride, x0, y0, size, bg) {
  * measuring is wrong, not the drawing) and moved so its median head top and middle land on the reference's. A face
  * off its own sheet's median by more than 2.5% of the cell (and less than 8%: further, the measuring is wrong) is
  * moved by its own measure (only with `own`: on the faces as cut; measured again after a move, a face's own measure is
- * no longer a drawing's drift). Returns per cell { k, dx, dy }: the cell drawn at (dx, dy) relative to its own corner,
+ * no longer a drawing's drift). `sized(sheet)` false: that sheet is only moved, not scaled (its size is matched picture to
+ * picture after: an outfit's, whose hair or headband can be another shape). Returns per cell { k, dx, dy }: the cell drawn at (dx, dy) relative to its own corner,
  * `k` × its size; { k: 1, dx: 0, dy: 0 } leaves it as it is.
  */
-export function alignCells(metrics, size, perSheet = 9, own = true) {
+export function alignCells(metrics, size, perSheet = 9, own = true, sized = () => true) {
   const med = (xs) => {
     const s = [...xs].sort((a, b) => a - b);
     return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
@@ -265,7 +282,8 @@ export function alignCells(metrics, size, perSheet = 9, own = true) {
   return metrics.map((m, i) => {
     const st = stats[Math.floor(i / perSheet)];
     if (!ref || !st) return still;
-    let k = Math.min(1.25, Math.max(0.8, ref.w / st.w));
+    // (a sheet whose size the pictures themselves settle, matchScale, keeps its size here)
+    let k = sized(Math.floor(i / perSheet)) ? Math.min(1.25, Math.max(0.8, ref.w / st.w)) : 1;
     if (Math.abs(k - 1) < 0.015) k = 1;
     const mine = (a, b) => {
       const d = Math.abs(a - b);
@@ -284,11 +302,12 @@ export function alignCells(metrics, size, perSheet = 9, own = true) {
  * How much smaller (< 1) or larger the head in cell b is than in cell a, once both heads' tops and middles are at
  * `anchor` ({ cx, top }, cell px): the scale about the anchor at which b's picture of the head best matches a's
  * (least squared difference of brightness over the head: from its top down 45% of the cell, the middle 70% across;
- * 0.94–1.06 in steps of 0.01, b free to sit up to 3 px off; wider, two different faces find false matches). The width measure (measureFace) reads a soft edge a
+ * 1 ± `span` (0.06; an outfit's sheet, the same nine faces in the same order as the first sheet: 0.25), in steps of
+ * 0.01, b free to sit up to 3 px off; wider for two different faces, they find false matches). The width measure (measureFace) reads a soft edge a
  * little narrow, more so on a softer drawing (up to about 7% seen); this puts those per cent right. Two different faces of one
  * person match well enough at the hair, the outline and the eyes; a sheet takes the median over its faces.
  */
-export function matchScale(px, stride, a, b, size, anchor) {
+export function matchScale(px, stride, a, b, size, anchor, span = 0.06) {
   const lum = (x0, y0, x, y) => {
     const k = ((y0 + y) * stride + x0 + x) * 4;
     return 0.3 * px[k] + 0.59 * px[k + 1] + 0.11 * px[k + 2];
@@ -299,10 +318,12 @@ export function matchScale(px, stride, a, b, size, anchor) {
   const yb = Math.min(size, Math.round(anchor.top + size * 0.45));
   const step = Math.max(1, Math.round(size / 128));
   let best = { s: 1, e: Infinity };
-  for (let si = -6; si <= 6; si++) {
-    const s = 1 + si / 100;
-    for (let dy = -3; dy <= 3; dy++)
-      for (let dx = -3; dx <= 3; dx++) {
+  // coarse (every 2%, b 0 or 3 px off), then fine round the best (every 1%, every px up to 3 off)
+  const scales = (from, to, by) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => Math.round((from + i * by) * 1000) / 1000);
+  const fit = (list, shifts) => {
+    for (const s of list)
+    for (const dy of shifts)
+      for (const dx of shifts) {
         let e = 0;
         let n = 0;
         for (let y = ya; y < yb; y += step)
@@ -316,7 +337,10 @@ export function matchScale(px, stride, a, b, size, anchor) {
           }
         if (n && e / n < best.e) best = { s, e: e / n };
       }
-  }
+  };
+  fit(scales(1 - span, 1 + span, 0.02), [-3, 0, 3]);
+  const c = best.s;
+  fit(scales(Math.max(1 - span, c - 0.02), Math.min(1 + span, c + 0.02), 0.01), [-3, -2, -1, 0, 1, 2, 3]);
   return best.s;
 }
 
@@ -586,19 +610,29 @@ const DRAW = `async (ops, cellPx, rows, quality, fns, align, files, encode) => {
     const colours = new Map(filled.map((i) => [i, bgOf(i)]));
     const med = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
     // the last step's plan: each later sheet scaled about the first sheet's head
+    // (only faces of one pose are matched picture to picture: a three-quarter face and a front one never match; each
+    // pose's sheets are sized to the first sheet of that pose)
+    const frontSheet = (s) => !!files.find((f) => s * 3 >= f.row0 && s * 3 < f.row0 + f.rows)?.front;
+    // an outfit's sheet has the first sheet's nine faces in the same order: face against the same face, a wide search
+    const same = (s) => !!files.find((f) => s * 3 >= f.row0 && s * 3 < f.row0 + f.rows)?.outfit;
     const refine = (metrics) => {
       const plan = Array.from({ length: cells }, () => ({ k: 1, dx: 0, dy: 0 }));
-      const refSheet = Math.floor(filled[0] / 9);
+      for (const pose of [false, true]) {
+      const sheets = Array.from({ length: rows / 3 }, (_, s) => s).filter((s) => frontSheet(s) === pose);
+      const refSheet = sheets.find((s) => filled.some((i) => Math.floor(i / 9) === s));
+      if (refSheet === undefined) continue;
       const ref = metrics.slice(refSheet * 9, refSheet * 9 + 9).filter(Boolean);
-      if (!ref.length) return plan;
+      if (!ref.length) continue;
       const anchor = { cx: med(ref.map((m) => m.cx)), top: med(ref.map((m) => m.top)) };
-      for (let s = refSheet + 1; s < rows / 3; s++) {
+      for (const s of sheets) {
+        if (s <= refSheet) continue;
         const pairs = [];
-        for (let j = 0; j < 9; j++) if (filled.includes(refSheet * 9 + j) && filled.includes(s * 9 + j)) pairs.push(matchScale(px, sheet.width, corner(refSheet * 9 + j), corner(s * 9 + j), cellPx, anchor));
+        for (let j = 0; j < 9; j++) if (filled.includes(refSheet * 9 + j) && filled.includes(s * 9 + j)) pairs.push(matchScale(px, sheet.width, corner(refSheet * 9 + j), corner(s * 9 + j), cellPx, anchor, same(s) ? 0.25 : 0.06));
         if (!pairs.length) continue;
         const k = 1 / med(pairs);
         if (Math.abs(k - 1) < 0.008) continue;
         for (let j = 0; j < 9; j++) plan[s * 9 + j] = { k, dx: anchor.cx * (1 - k), dy: anchor.top * (1 - k) };
+      }
       }
       return plan;
     };
@@ -609,7 +643,7 @@ const DRAW = `async (ops, cellPx, rows, quality, fns, align, files, encode) => {
     const total = new Map(filled.map((i) => [i, { k: 1, dx: 0, dy: 0 }]));
     for (let pass = 0; pass < 3; pass++) {
       const metrics = Array.from({ length: cells }, (_, i) => (colours.has(i) ? measureFace(px, sheet.width, corner(i)[0], corner(i)[1], cellPx, colours.get(i)) : null));
-      const plan = pass < 2 ? alignCells(metrics, cellPx, 9, pass === 0) : refine(metrics);
+      const plan = pass < 2 ? alignCells(metrics, cellPx, 9, pass === 0, (s) => !same(s)) : refine(metrics);
       let any = false;
       for (const i of filled) {
         const p = plan[i];
@@ -706,35 +740,50 @@ function readList() {
   }
 }
 
-/** An outfit's picture: public/portraits/<placeId>-<outfit>.webp (the everyday one is <placeId>.webp). */
-const pictureOf = (id, outfit = null) => join(OUT_DIR, outfit ? `${id}-${outfit}.webp` : `${id}.webp`);
+/**
+ * A look's picture: public/portraits/<placeId>.webp (everyday, three-quarter view), <placeId>-front.webp (everyday,
+ * facing the viewer), <placeId>-<outfit>.webp, <placeId>-<outfit>-front.webp.
+ */
+const pictureOf = (id, outfit = null, front = false) => join(OUT_DIR, `${id}${outfit ? `-${outfit}` : ''}${front ? '-front' : ''}.webp`);
 const hashOf = (file) => createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 10);
+const POSES = [false, true];
+
+/** A look's entry in the list as it was: { v, has, bg, lift, rows } or undefined. */
+function lookOf(entry, outfit, front) {
+  if (!entry) return undefined;
+  if (!outfit) return front ? entry.front : entry;
+  const o = entry.outfits?.[outfit];
+  return front ? o?.front : o?.side;
+}
 
 /**
- * The pictures in public/portraits → the list file the app imports. `updates[id]` = what this run measured ({ has, bg,
- * lift, rows, outfits: { <outfit>: { has, bg, lift } } }, any part of it); the rest is the list as it was. A picture
- * no longer on disk leaves the list (an outfit's too).
+ * The pictures in public/portraits → the list file the app imports. `updates[id]` = what this run measured, per look
+ * ({ side, front, outfits: { <outfit>: { side, front } } }, each { has, bg, lift, rows }); the rest is the list as it
+ * was. A picture no longer on disk leaves the list.
  */
 function writeList(updates = {}) {
   const before = readList();
   const list = {};
+  const pic = (id, outfit, front, now) => {
+    const was = lookOf(before[id], outfit, front) ?? {};
+    const file = pictureOf(id, outfit, front);
+    const e = { ...was, ...(now ?? {}) };
+    if (!existsSync(file) || !e.has?.length) return null;
+    const rows = e.rows ?? 3;
+    return { v: hashOf(file), has: e.has, ...(e.bg ? { bg: e.bg } : {}), ...(e.lift !== undefined ? { lift: e.lift } : {}), ...(rows > 3 ? { rows } : {}) };
+  };
   for (const id of [...PLACE_IDS, ...CITY_IDS].sort()) {
-    const was = before[id] ?? {};
     const now = updates[id] ?? {};
-    const file = pictureOf(id);
-    const has = now.has ?? was.has;
-    if (!existsSync(file) || !has?.length) continue;
-    const bg = now.bg ?? was.bg;
-    const lift = now.lift ?? was.lift;
-    const rows = now.rows ?? was.rows ?? 3;
+    const side = pic(id, null, false, now.side);
+    if (!side) continue;
+    const front = pic(id, null, true, now.front);
     const outfits = {};
     for (const o of OUTFITS) {
-      const e = { ...(was.outfits?.[o] ?? {}), ...(now.outfits?.[o] ?? {}) };
-      const pic = pictureOf(id, o);
-      if (!existsSync(pic) || !e.has?.length) continue;
-      outfits[o] = { v: hashOf(pic), has: e.has, ...(e.bg ? { bg: e.bg } : {}), ...(e.lift !== undefined ? { lift: e.lift } : {}) };
+      const s = pic(id, o, false, now.outfits?.[o]?.side);
+      const f = pic(id, o, true, now.outfits?.[o]?.front);
+      if (s || f) outfits[o] = { ...(s ? { side: s } : {}), ...(f ? { front: f } : {}) };
     }
-    list[id] = { v: hashOf(file), has, ...(bg ? { bg } : {}), ...(lift !== undefined ? { lift } : {}), ...(rows > 3 ? { rows } : {}), ...(Object.keys(outfits).length ? { outfits } : {}) };
+    list[id] = { ...side, ...(front ? { front } : {}), ...(Object.keys(outfits).length ? { outfits } : {}) };
   }
   const body = Object.entries(list)
     .map(([id, e]) => `  ${JSON.stringify(id)}: ${JSON.stringify(e).replace(/,/g, ', ').replace(/:/g, ': ')}`)
@@ -745,8 +794,9 @@ function writeList(updates = {}) {
 // public/portraits/<placeId>.webp (docs/portrait-prompts.md), more sheets of nine under it for a heroine ("rows": 3 a
 // sheet), with a hash of the file (a new picture is fetched again) and the moods drawn in it (portraitSheet.ts
 // SHEET_LAYOUT gives each one's cell), with each face's background colour and how far a round frame moves the picture
-// down so the whole head is inside the circle (a part of the frame; the gap above is filled with that colour); and the
-// outfits drawn ("outfits": one sheet of the nine base faces each, in <placeId>-<outfit>.webp). Not edited by hand.
+// down so the whole head is inside the circle (a part of the frame; the gap above is filled with that colour); the same
+// facing the viewer ("front": <placeId>-front.webp) and in other outfits ("outfits": the nine base faces each, side
+// <placeId>-<outfit>.webp, front <placeId>-<outfit>-front.webp). Not edited by hand.
 
 import type { SheetEntry } from './portraitSheet';
 
@@ -766,8 +816,8 @@ function removeOldFaces(id) {
 }
 
 /**
- * One person's pictures drawn in the page (DRAW): `rows` rows of faces in all, written as `files` ({ row0, rows });
- * `align` brings all the faces to one place, size and colour.
+ * One person's pictures drawn in the page (DRAW): `rows` rows of faces in all, written as `files` ({ row0, rows,
+ * front }); `align` brings all the faces to one place, size and colour.
  */
 function draw(page, ops, rows, align, files, encode = true) {
   const fns = { panelSpans: panelSpans.toString(), measureFace: measureFace.toString(), alignCells: alignCells.toString(), shiftBackground: shiftBackground.toString(), matchScale: matchScale.toString() };
@@ -775,13 +825,20 @@ function draw(page, ops, rows, align, files, encode = true) {
 }
 
 /**
- * Where one person's pictures sit in the page's canvas: the everyday picture's rows from the top (3 a sheet), then 3
- * rows for each outfit, in OUTFITS order. `outfits`: the outfits drawn or to draw.
+ * Where one person's pictures sit in the page's canvas, one after another: everyday three-quarter (`rows.side` rows, 3
+ * a sheet), everyday facing the viewer (`rows.front`, 0 = none), then each outfit's three-quarter and front sheet that
+ * is drawn (`outfits`: { <outfit>: { side, front } } booleans), in OUTFITS order.
  */
-export function canvasPlan(everydayRows, outfits) {
-  const list = OUTFITS.filter((o) => outfits.includes(o));
-  const files = [{ outfit: null, row0: 0, rows: everydayRows }, ...list.map((o, k) => ({ outfit: o, row0: everydayRows + 3 * k, rows: 3 }))];
-  return { files, rows: everydayRows + 3 * list.length };
+export function canvasPlan(rows, outfits = {}) {
+  const files = [{ outfit: null, front: false, rows: rows.side }];
+  if (rows.front) files.push({ outfit: null, front: true, rows: rows.front });
+  for (const o of OUTFITS) for (const front of POSES) if (outfits[o]?.[front ? 'front' : 'side']) files.push({ outfit: o, front, rows: 3 });
+  let row0 = 0;
+  for (const f of files) {
+    f.row0 = row0;
+    row0 += f.rows;
+  }
+  return { files, rows: row0 };
 }
 
 /** The list again from the pictures already in public/portraits (their faces' background colours measured anew). */
@@ -792,17 +849,20 @@ async function listOnly() {
   try {
     await page.run(`window.__draw = ${DRAW}; true`);
     for (const id of Object.keys(before)) {
-      if (!existsSync(pictureOf(id))) continue;
-      const worn = OUTFITS.filter((o) => before[id].outfits?.[o] && existsSync(pictureOf(id, o)));
-      const plan = canvasPlan(before[id].rows ?? 3, worn);
-      const ops = plan.files.map((f) => ({ kind: 'base', src: dataUrl(pictureOf(id, f.outfit)), row: f.row0 }));
+      const has = (o, front) => !!lookOf(before[id], o, front) && existsSync(pictureOf(id, o, front));
+      if (!has(null, false)) continue;
+      const worn = Object.fromEntries(OUTFITS.map((o) => [o, { side: has(o, false), front: has(o, true) }]));
+      const plan = canvasPlan({ side: before[id].rows ?? 3, front: has(null, true) ? (before[id].front.rows ?? 3) : 0 }, worn);
+      const ops = plan.files.map((f) => ({ kind: 'base', src: dataUrl(pictureOf(id, f.outfit, f.front)), row: f.row0 }));
       const out = await draw(page, ops, plan.rows, false, plan.files, false);
-      const colours = (f, has) => out.bg.slice(f.row0 * 3, (f.row0 + f.rows) * 3).map((c, j) => (has.includes(SHEET_LAYOUT[j]) ? c : ''));
-      const [every, ...rest] = plan.files;
-      updates[id] = { bg: colours(every, before[id].has), lift: out.files[0].lift, outfits: {} };
-      rest.forEach((f, k) => {
-        updates[id].outfits[f.outfit] = { bg: colours(f, before[id].outfits[f.outfit].has), lift: out.files[k + 1].lift };
+      const u = { outfits: {} };
+      plan.files.forEach((f, k) => {
+        const look = lookOf(before[id], f.outfit, f.front);
+        const e = { bg: out.bg.slice(f.row0 * 3, (f.row0 + f.rows) * 3).map((c, j) => (look.has.includes(SHEET_LAYOUT[j]) ? c : '')), lift: out.files[k].lift };
+        if (!f.outfit) u[f.front ? 'front' : 'side'] = e;
+        else (u.outfits[f.outfit] ??= {})[f.front ? 'front' : 'side'] = e;
       });
+      updates[id] = u;
     }
   } finally {
     await page.close();
@@ -852,25 +912,29 @@ async function main() {
   try {
     await page.run(`window.__draw = ${DRAW}; true`);
     for (const [id, jobs] of people) {
-      // the sheets first (everyday in order, then the outfits), then the single faces over them
-      const order = (j) => (j.kind === 'cell' ? 99 : j.outfit ? 10 + OUTFITS.indexOf(j.outfit) : (j.sheet ?? 1));
+      // the sheets first (everyday in order, three-quarter then front, then the outfits), then the single faces over them
+      const order = (j) => (j.kind === 'cell' ? 99 : (j.outfit ? 10 + OUTFITS.indexOf(j.outfit) * 2 : (j.sheet ?? 1)) + (j.front ? 0.5 : 0));
       jobs.sort((a, b) => order(a) - order(b));
       const was = before[id];
       // the pictures as they are under what is new: a sheet given replaces only its own nine, a face only its cell
       const base = !!was && existsSync(pictureOf(id));
-      const baseRows = base ? (was.rows ?? 3) : 0;
-      const everyday = jobs.filter((j) => !j.outfit);
+      const kept = (o, front) => base && !!lookOf(was, o, front) && existsSync(pictureOf(id, o, front));
       const cellOf = (j) => SHEET_LAYOUT.indexOf(j.mood);
-      const rows = Math.max(3, baseRows, ...everyday.map((j) => (j.kind === 'cell' ? 3 * Math.ceil((cellOf(j) + 1) / PER_SHEET) : 3 * (j.sheet ?? 1))));
-      const wornBefore = OUTFITS.filter((o) => base && was.outfits?.[o] && existsSync(pictureOf(id, o)));
-      const plan = canvasPlan(rows, [...new Set([...wornBefore, ...jobs.filter((j) => j.outfit).map((j) => j.outfit)])]);
-      const fileOf = (outfit) => plan.files.find((f) => f.outfit === (outfit ?? null));
+      const rowsFor = (front) => {
+        const mine = jobs.filter((j) => !j.outfit && !!j.front === front);
+        const had = kept(null, front) ? (lookOf(was, null, front).rows ?? 3) : 0;
+        const need = mine.map((j) => (j.kind === 'cell' ? 3 * Math.ceil((cellOf(j) + 1) / PER_SHEET) : 3 * (j.sheet ?? 1)));
+        return Math.max(had, ...need, front ? 0 : 3);
+      };
+      const worn = Object.fromEntries(OUTFITS.map((o) => [o, { side: kept(o, false) || jobs.some((j) => j.outfit === o && !j.front), front: kept(o, true) || jobs.some((j) => j.outfit === o && j.front) }]));
+      const plan = canvasPlan({ side: rowsFor(false), front: rowsFor(true) }, worn);
+      const fileOf = (outfit, front) => plan.files.find((f) => f.outfit === (outfit ?? null) && f.front === !!front);
       const ops = [];
-      if (base) ops.push({ kind: 'base', src: dataUrl(pictureOf(id)), row: 0 });
-      for (const o of wornBefore) ops.push({ kind: 'base', src: dataUrl(pictureOf(id, o)), row: fileOf(o).row0 });
+      for (const f of plan.files) if (kept(f.outfit, f.front)) ops.push({ kind: 'base', src: dataUrl(pictureOf(id, f.outfit, f.front)), row: f.row0 });
+      const bases = ops.length;
       // a job's cells in the canvas
       const cellsOf = (j) => {
-        const row0 = fileOf(j.outfit).row0;
+        const row0 = fileOf(j.outfit, j.front).row0;
         if (j.kind === 'cell') return [row0 * 3 + cellOf(j)];
         const first = row0 * 3 + ((j.sheet ?? 1) - 1) * PER_SHEET;
         return Array.from({ length: PER_SHEET }, (_, k) => first + k);
@@ -885,37 +949,40 @@ async function main() {
       const filled = new Set(out.filled);
       const redrawn = new Set(jobs.flatMap(cellsOf));
       const moved = new Set(out.moved);
-      const how = out.found.slice(ops.length - jobs.length).map((f, i) => {
+      const how = out.found.slice(bases).map((f, i) => {
         const j = jobs[i];
-        const what = j.outfit ? `trang phục ${j.outfit}` : `tấm ${j.sheet ?? 1}`;
-        return `${j.name}: ${f === 'grid' ? `lưới 3×3, ${what}` : f === 'split' ? `lưới ${what} (chia đều 3 phần, không thấy đường kẻ)` : 'một mặt'}`;
+        const what = `${j.outfit ? `trang phục ${j.outfit}` : `tấm ${j.sheet ?? 1}`}${j.front ? ', nhìn thẳng' : ''}`;
+        return `${j.name}: ${f === 'grid' ? `lưới 3×3, ${what}` : f === 'split' ? `lưới ${what} (chia đều 3 phần, không thấy đường kẻ)` : `một mặt, ${what}`}`;
       });
       const update = { outfits: {} };
+      let wrote = 0;
       plan.files.forEach((f, k) => {
-        const name = f.outfit ? `${id}-${f.outfit}.webp` : `${id}.webp`;
-        const prev = f.outfit ? was?.outfits?.[f.outfit] : was;
+        const file = pictureOf(id, f.outfit, f.front);
+        const prev = lookOf(was, f.outfit, f.front);
         const range = Array.from({ length: f.rows * 3 }, (_, j) => f.row0 * 3 + j);
         // the base keeps the moods it had where nothing new was drawn
-        const has = SHEET_LAYOUT.slice(0, f.rows * 3).filter((m, j) => filled.has(range[j]) || (base && prev?.has?.includes(m) && !redrawn.has(range[j])));
+        const has = SHEET_LAYOUT.slice(0, f.rows * 3).filter((m, j) => filled.has(range[j]) || (kept(f.outfit, f.front) && prev?.has?.includes(m) && !redrawn.has(range[j])));
         // a picture nothing new was drawn in and nothing moved stays the file it was (no WebP saved over again)
-        const touched = range.some((i) => redrawn.has(i) || moved.has(i)) || !existsSync(pictureOf(id, f.outfit));
+        const touched = range.some((i) => redrawn.has(i) || moved.has(i)) || !existsSync(file);
         if (!has.length || !touched) return;
-        if (!f.outfit) removeOldFaces(id);
+        if (!f.outfit && !f.front) removeOldFaces(id);
         const bytes = Buffer.from(out.files[k].url.split(',')[1], 'base64');
-        writeFileSync(pictureOf(id, f.outfit), bytes);
-        const e = { has, bg: range.map((i, j) => (has.includes(SHEET_LAYOUT[j]) ? out.bg[i] : '')), lift: out.files[k].lift };
-        if (f.outfit) update.outfits[f.outfit] = e;
-        else Object.assign(update, e, { rows: f.rows });
+        writeFileSync(file, bytes);
+        wrote++;
+        const e = { has, bg: range.map((i, j) => (has.includes(SHEET_LAYOUT[j]) ? out.bg[i] : '')), lift: out.files[k].lift, rows: f.rows };
+        const pose = f.front ? 'front' : 'side';
+        if (f.outfit) (update.outfits[f.outfit] ??= {})[pose] = e;
+        else update[pose] = e;
         const empty = SHEET_LAYOUT.slice(0, f.rows * 3).filter((m) => !has.includes(m));
-        console.log(`  ${name}  ${(bytes.length / 1024).toFixed(0)} kB  ${has.length}/${f.rows * 3} vẻ mặt${empty.length ? ` (thiếu: ${empty.join(', ')})` : ''}`);
+        console.log(`  ${file.split(/[\\/]/).pop()}  ${(bytes.length / 1024).toFixed(0)} kB  ${has.length}/${f.rows * 3} vẻ mặt${empty.length ? ` (thiếu: ${empty.join(', ')})` : ''}`);
       });
-      if (!Object.keys(update).some((k) => k !== 'outfits') && !Object.keys(update.outfits).length) {
-        console.log(`  ${id}: không thấy mặt nào trong ảnh, bỏ qua`);
+      for (const line of how) console.log(`      ${line}`);
+      if (!wrote) {
+        console.log(`  ${id}: không có gì mới`);
         continue;
       }
-      if (!base && !update.has) console.log(`  ${id}: chưa có ảnh thường (${id}.webp): vẽ tấm thường trước, trang phục mới dùng được`);
+      if (!base && !update.side) console.log(`  ${id}: chưa có ảnh thường nhìn nghiêng (${id}.webp): vẽ tấm đó trước, các ảnh khác mới dùng được`);
       updates[id] = update;
-      for (const line of how) console.log(`      ${line}`);
       if (plan.rows > 3) console.log(`      ${plan.rows / 3} tấm, canh cho khớp tấm đầu: ${out.moved.length} mặt được dời / đổi cỡ`);
     }
   } finally {

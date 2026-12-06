@@ -29,7 +29,7 @@ import { useLinePlayer, type LinePlay } from './useLinePlayer';
 import { quickChatVoice } from '../../core/town/storyAudio';
 import { CAST_VOICES } from '../../core/town/voices';
 import { PLAYER_FEMALE } from '../../core/town/romanceAudio';
-import { lineOutfit } from '../../core/town/outfit';
+import { lineOutfit, linePose } from '../../core/town/outfit';
 import { useTownLife } from '../../core/town/lifeStore';
 import { speak } from '../../core/tts';
 import { useShortcuts } from '../../components/useShortcuts';
@@ -151,7 +151,7 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
   return (
     <section ref={setBox} className={'town-talk' + (done ? ' is-result' : '')} role="group" aria-label={tl`Trò chuyện nhanh với ${place.resident}`} tabIndex={-1}>
       <header className="town-talk-head">
-        <Portrait placeId={placeId} size={faceSize} mood={shownMood} shape="card" frame="bust" world outfit={lineOutfit(turns.map((t) => t.line), index) ?? 'everyday'} />
+        <Portrait placeId={placeId} size={faceSize} mood={shownMood} shape="card" frame="bust" world outfit={lineOutfit(turns.map((t) => t.line), index) ?? 'everyday'} pose={linePose(turns.map((t) => t.line), index) ?? 'side'} />
         <div className="town-talk-who">
           <span className="town-talk-name">
             {place.resident}

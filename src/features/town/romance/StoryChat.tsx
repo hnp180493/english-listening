@@ -13,7 +13,7 @@ import { romancePlayback, type SceneCast } from '../../../core/town/romanceAudio
 import { fillLine } from '../../../core/town/romance';
 import type { ChatLine, ChatOption, RomanceScene } from '../../../core/town/romanceTypes';
 import { lineFace, type FaceMood } from '../../../core/town/faceMood';
-import { lineOutfit, type Outfit } from '../../../core/town/outfit';
+import { lineOutfit, linePose, type Outfit, type Pose } from '../../../core/town/outfit';
 import { tr } from '../../../i18n';
 
 export interface StoryChatProps {
@@ -38,6 +38,8 @@ export interface StoryChatProps {
   onFace?: (mood: FaceMood | null) => void;
   /** What they wear from the lines (an `outfit` named on theirs or on narration), null = the page's default. */
   onOutfit?: (outfit: Outfit | null) => void;
+  /** Which way they face from the lines (a `pose` named on theirs or on narration), null = the page's default. */
+  onPose?: (pose: Pose | null) => void;
 }
 
 interface Shown {
@@ -45,7 +47,7 @@ interface Shown {
   key: string;
 }
 
-export default function StoryChat({ scene, them, you, kid = '', cast, autoplay = true, onDone, onPick, onFace, onOutfit }: StoryChatProps) {
+export default function StoryChat({ scene, them, you, kid = '', cast, autoplay = true, onDone, onPick, onFace, onOutfit, onPose }: StoryChatProps) {
   const [count, setCount] = useState(1);
   const [picked, setPicked] = useState<ChatOption | null>(null);
   const footRef = useRef<HTMLButtonElement>(null);
@@ -85,6 +87,13 @@ export default function StoryChat({ scene, them, you, kid = '', cast, autoplay =
   useEffect(() => {
     onOutfit?.(worn);
   }, [worn, onOutfit]);
+  const faced = linePose(
+    shown.map((s) => ({ pose: s.line.who === 'them' || s.line.who === 'narr' ? s.line.pose : undefined })),
+    shown.length - 1,
+  );
+  useEffect(() => {
+    onPose?.(faced);
+  }, [faced, onPose]);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'nearest' });
   }, [shown.length, asking]);

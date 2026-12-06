@@ -34,7 +34,7 @@ export interface CityScenePanelProps {
 }
 
 const speakerFace = (who: string, look: FaceLook) =>
-  speakerHasFace(who) ? <Portrait placeId={who as PlaceId} size={look.size} mood={look.mood} shape={look.card ? 'card' : 'round'} frame={look.card ? 'bust' : 'face'} world={look.card} outfit={look.outfit} name={speakerName(who)} /> : null;
+  speakerHasFace(who) ? <Portrait placeId={who as PlaceId} size={look.size} mood={look.mood} shape={look.card ? 'card' : 'round'} frame={look.card ? 'bust' : 'face'} world={look.card} outfit={look.outfit} pose={look.pose} name={speakerName(who)} /> : null;
 
 /** Whose scenes are open now and not heard yet: the people there is something new to hear from. */
 function openOwners(): Set<string> {
@@ -68,7 +68,7 @@ export default function CityScenePanel({ scene: written, again, sound, onReward,
   const nameOf = useCallback((who: string) => (who === 'partner' ? (partnerName ?? '') : who === 'kid' ? (kidName ?? 'Bé') : who === YOU ? (myName ?? 'Bạn') : speakerName(who)), [partnerName, kidName, myName]);
   const faceOf = useCallback(
     (who: string, look: FaceLook) =>
-      who === 'partner' && partnerId ? <Portrait placeId={partnerId as PlaceId} size={look.size} mood={look.mood} shape={look.card ? 'card' : 'round'} frame={look.card ? 'bust' : 'face'} world={look.card} outfit={look.outfit} /> : speakerFace(who, look),
+      who === 'partner' && partnerId ? <Portrait placeId={partnerId as PlaceId} size={look.size} mood={look.mood} shape={look.card ? 'card' : 'round'} frame={look.card ? 'bust' : 'face'} world={look.card} outfit={look.outfit} pose={look.pose} /> : speakerFace(who, look),
     [partnerId],
   );
   // who speaks is shown in the world by their own id (the partner stands there as themself)

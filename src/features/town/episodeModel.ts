@@ -3,7 +3,7 @@
 
 import { speakerOnStage } from '../../core/town/episodes';
 import { lineFace, type FaceMood } from '../../core/town/faceMood';
-import { lineOutfit, type Outfit } from '../../core/town/outfit';
+import { lineOutfit, linePose, type Outfit, type Pose } from '../../core/town/outfit';
 import type { TownEpisodeResult, TownEpisodeTurn } from '../../core/town/store';
 import type { StoryEpisode } from '../../core/town/story';
 import { storyLinePlayback } from '../../core/town/storyAudio';
@@ -64,6 +64,12 @@ export function episodeFace(episode: StoryEpisode, turns: readonly TownEpisodeTu
 export function episodeOutfit(episode: StoryEpisode, turns: readonly TownEpisodeTurn[], at: number): Outfit {
   const worn = new Map(episode.lines.map((l) => [l.id, l.outfit]));
   return lineOutfit(turns.map((t) => ({ outfit: t.who === 'them' ? worn.get(t.base) : undefined })), at) ?? 'everyday';
+}
+
+/** Which way the resident faces at turn `at`: the `pose` their latest line up to it names, else the three-quarter view. */
+export function episodePose(episode: StoryEpisode, turns: readonly TownEpisodeTurn[], at: number): Pose {
+  const faced = new Map(episode.lines.map((l) => [l.id, l.pose]));
+  return linePose(turns.map((t) => ({ pose: t.who === 'them' ? faced.get(t.base) : undefined })), at) ?? 'side';
 }
 
 /** The first line a neighbour says (an episode's visitor: data/townStories.ts episodeVisitor), or -1. */

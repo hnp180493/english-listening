@@ -9,7 +9,7 @@
 
 import type { Level } from '../types';
 import type { FaceMood } from './faceMood';
-import type { Outfit } from './outfit';
+import type { Outfit, Pose } from './outfit';
 
 /**
  * Who says a line: 'them' = the resident of the episode's place, 'you' = the learner's character, or the id of
@@ -46,6 +46,8 @@ export interface StoryLine {
    * outfit of core/town/outfit.ts (docs/portrait-prompts.md "Trang phục theo cảnh").
    */
   outfit?: Outfit;
+  /** Which way the speaker faces in the portrait from this line on ('side' / 'front', core/town/outfit.ts Pose). */
+  pose?: Pose;
 }
 
 /** One option of a choice. id = `<lineId>-a|b|c` (stable). */

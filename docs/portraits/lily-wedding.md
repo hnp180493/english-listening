@@ -54,6 +54,11 @@ Background: soft sky blue, the same as in the attached image.
 - đúng người của tấm đầu, cùng nền xanh da trời, cùng cỡ; đồ: váy cưới trắng đơn giản cổ ren, hoa trắng và một bông hướng dương cài băng đô, KHÔNG voan, KHÔNG vương miện trên đỉnh đầu;
 - đúng thứ tự: bình thường, cười, buồn / ngại, bất ngờ, cảm động / dỗi, suy nghĩ, lo lắng.
 
+**Bản nhìn thẳng** (nên có): một chat nữa, dán lại khung trên nhưng thay câu `body turned slightly to the left
+(three-quarter view)` bằng `facing the viewer straight on (front view), shoulders square to the viewer`. Lưu thành
+`lily-wedding-1.1.png` (hoặc `lily-wedding-thang.png`); ảnh ra `public/portraits/park-wedding-front.webp`.
+Cảnh hẹn hò, cưới, sống chung cho Lily nhìn thẳng vào người chơi; thiếu bản nào thì app dùng bản kia.
+
 Một ô hỏng: bắt AI sửa riêng một ô trong lưới thường không ăn. Vẽ ô đó thành MỘT ảnh lẻ (cùng khung, "Draw ONE square
 image… a single portrait, no grid", như cuối `docs/portraits/lily-3.md`, thêm dòng `Outfit:` ở trên), đặt tên
 `lily-wedding-<vẻ mặt>.png` (ví dụ `lily-wedding-cuoi.png`, `-buon`, `-ngai`, `-ngac`, `-camdong`, `-doi`,

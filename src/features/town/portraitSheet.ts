@@ -5,7 +5,7 @@
 // picture, so a new face never waits for a new file.
 
 import { BASE_MOODS, FACE_MOODS, type FaceMood } from '../../core/town/faceMood';
-import type { Outfit } from '../../core/town/outfit';
+import type { Outfit, Pose } from '../../core/town/outfit';
 import { PORTRAIT_SHEETS } from './portraitFiles';
 
 /**
@@ -56,7 +56,8 @@ export const MOOD_FALLBACK: Readonly<Record<PortraitMood, readonly PortraitMood[
   hurt: ['hurt', 'cry', 'sad', 'neutral'],
 };
 
-export interface SheetEntry {
+/** One picture of a resident: a grid of faces (3 rows a sheet of nine). */
+export interface SheetPicture {
   /** A hash of the file: a new picture is fetched again. */
   readonly v: string;
   /** The moods drawn in it (an empty cell is left out). */
@@ -67,19 +68,17 @@ export interface SheetEntry {
   readonly lift?: number;
   /** Rows of faces in the picture (3 a sheet); absent = 3, one sheet. */
   readonly rows?: number;
-  /**
-   * Outfits drawn besides the everyday one (core/town/outfit.ts; Lily: docs/portraits/lily-work.md …): each one sheet of
-   * the nine base faces in public/portraits/<placeId>-<outfit>.webp.
-   */
-  readonly outfits?: Readonly<Partial<Record<Outfit, OutfitEntry>>>;
 }
 
-/** One outfit's picture: a 3 × 3 sheet of the base faces (as SheetEntry, without rows or more outfits). */
-export interface OutfitEntry {
-  readonly v: string;
-  readonly has: readonly string[];
-  readonly bg?: readonly string[];
-  readonly lift?: number;
+/**
+ * A resident's drawn portraits: the everyday picture as three-quarter view (the entry itself, public/portraits/
+ * <placeId>.webp), the same facing the viewer (`front`, <placeId>-front.webp), and other outfits (core/town/outfit.ts;
+ * Lily: docs/portraits/lily-work.md …), each the nine base faces, three-quarter (<placeId>-<outfit>.webp) or front
+ * (<placeId>-<outfit>-front.webp).
+ */
+export interface SheetEntry extends SheetPicture {
+  readonly front?: SheetPicture;
+  readonly outfits?: Readonly<Partial<Record<Outfit, { readonly side?: SheetPicture; readonly front?: SheetPicture }>>>;
 }
 
 const BASE: ReadonlySet<string> = new Set(BASE_MOODS);
@@ -90,29 +89,35 @@ const PORTRAIT_DIR = 'portraits/';
  * The drawn picture of a resident and the cell this mood shows (0–26, left to right, top to bottom, sheet after sheet),
  * or null when they have no picture or none of the mood's fallbacks is drawn. The URL is next to the page
  * (public/portraits, the portable build's portraits/ folder); `bg` is the cell's background colour ('' when not
- * measured), `lift` the round frame's move, `rows` the picture's rows of faces (3 per sheet). In an `outfit` they have a
- * picture of, the mood's nearest base face in it (an outfit has only the nine base faces); in one they have none,
- * the everyday picture.
+ * measured), `lift` the round frame's move, `rows` the picture's rows of faces (3 per sheet).
+ *
+ * The picture: the `outfit` in the `pose` asked, else that outfit in the other pose, else the everyday clothes in the
+ * pose, else in the other pose. Inside a picture the mood's own face or its nearest one drawn there (an outfit has only
+ * the nine base faces): the clothes and the pose hold, the face gives way first.
  */
-export function sheetCell(placeId: string, mood: PortraitMood, sheets: Readonly<Record<string, SheetEntry>> = PORTRAIT_SHEETS, outfit: Outfit = 'everyday'): { src: string; cell: number; bg: string; lift: number; rows: number } | null {
+export function sheetCell(placeId: string, mood: PortraitMood, sheets: Readonly<Record<string, SheetEntry>> = PORTRAIT_SHEETS, outfit: Outfit = 'everyday', pose: Pose = 'side'): { src: string; cell: number; bg: string; lift: number; rows: number } | null {
   const s = Object.hasOwn(sheets, placeId) ? sheets[placeId] : undefined;
   if (!s) return null;
   const chain = Object.hasOwn(MOOD_FALLBACK, mood) ? MOOD_FALLBACK[mood] : MOOD_FALLBACK.neutral;
   const worn = outfit !== 'everyday' && s.outfits && Object.hasOwn(s.outfits, outfit) ? s.outfits[outfit] : undefined;
-  if (worn) {
+  const other: Pose = pose === 'front' ? 'side' : 'front';
+  const everyday = (p: Pose): SheetPicture | undefined => (p === 'front' ? s.front : s);
+  const tries: { pic: SheetPicture | undefined; file: string; base: boolean }[] = [
+    { pic: worn?.[pose], file: `${placeId}-${outfit}${pose === 'front' ? '-front' : ''}`, base: true },
+    { pic: worn?.[other], file: `${placeId}-${outfit}${other === 'front' ? '-front' : ''}`, base: true },
+    { pic: everyday(pose), file: `${placeId}${pose === 'front' ? '-front' : ''}`, base: false },
+    { pic: everyday(other), file: `${placeId}${other === 'front' ? '-front' : ''}`, base: false },
+  ];
+  for (const { pic, file, base } of tries) {
+    if (!pic) continue;
+    const rows = base ? 3 : Math.max(3, pic.rows ?? 3);
     for (const m of chain) {
-      if (!BASE.has(m) || !worn.has.includes(m)) continue;
+      if ((base && !BASE.has(m)) || !pic.has.includes(m)) continue;
       const cell = SHEET_LAYOUT.indexOf(m);
-      return { src: `${PORTRAIT_DIR}${placeId}-${outfit}.webp?v=${worn.v}`, cell, bg: worn.bg?.[cell] ?? '', lift: worn.lift ?? 0, rows: 3 };
+      // (a cell beyond the picture's rows is not in it)
+      if (Math.floor(cell / 3) >= rows) continue;
+      return { src: `${PORTRAIT_DIR}${file}.webp?v=${pic.v}`, cell, bg: pic.bg?.[cell] ?? '', lift: pic.lift ?? 0, rows };
     }
-  }
-  const rows = Math.max(3, s.rows ?? 3);
-  for (const m of chain) {
-    if (!s.has.includes(m)) continue;
-    const cell = SHEET_LAYOUT.indexOf(m);
-    // (a cell beyond the picture's rows is not in it)
-    if (Math.floor(cell / 3) >= rows) continue;
-    return { src: `${PORTRAIT_DIR}${placeId}.webp?v=${s.v}`, cell, bg: s.bg?.[cell] ?? '', lift: s.lift ?? 0, rows };
   }
   return null;
 }

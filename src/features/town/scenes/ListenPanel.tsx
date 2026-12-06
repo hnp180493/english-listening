@@ -78,7 +78,7 @@ function pickScene(at: string | null | undefined, now: number, where: 'town' | '
 
 /** A speaker's picture: a town resident's or a city person's portrait; nothing for a voice that is only heard. */
 const speakerFace = (who: string, look: FaceLook) =>
-  speakerHasFace(who) ? <Portrait placeId={who as PlaceId} size={look.size} mood={look.mood} shape={look.card ? 'card' : 'round'} frame={look.card ? 'bust' : 'face'} world={look.card} outfit={look.outfit} name={speakerName(who)} /> : null;
+  speakerHasFace(who) ? <Portrait placeId={who as PlaceId} size={look.size} mood={look.mood} shape={look.card ? 'card' : 'round'} frame={look.card ? 'bust' : 'face'} world={look.card} outfit={look.outfit} pose={look.pose} name={speakerName(who)} /> : null;
 
 /** A silence where a stormy radio lost a word (the jobs' broken lines use the same), ms. */
 const HISS_MS = 700;

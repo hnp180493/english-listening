@@ -4,7 +4,7 @@
 // speaks it with the browser voice (no shipped clip, no paid request).
 
 import type { FaceMood } from './faceMood';
-import type { Outfit } from './outfit';
+import type { Outfit, Pose } from './outfit';
 
 /** The learner's character (the creator, docs/town.md §15): who they court follows from it. */
 export type PlayerGender = 'male' | 'female';
@@ -27,6 +27,8 @@ export interface ChatLine {
    * outfit of core/town/outfit.ts (docs/portrait-prompts.md "Trang phục theo cảnh").
    */
   outfit?: Outfit;
+  /** Which way the speaker faces in the portrait from this line on ('side' / 'front', core/town/outfit.ts Pose). */
+  pose?: Pose;
 }
 
 /** A choice inside a scene: what the learner's character answers. */

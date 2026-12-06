@@ -8,7 +8,7 @@
 import type { Level } from '../types';
 import type { SoundAlikeKind } from './types';
 import type { FaceMood } from './faceMood';
-import type { Outfit } from './outfit';
+import type { Outfit, Pose } from './outfit';
 
 /**
  * What a careless ear hears instead of a resident's line (docs/town.md §13), written next to the line it belongs to.
@@ -39,6 +39,8 @@ export interface QuickChatLine {
    * outfit of core/town/outfit.ts (docs/portrait-prompts.md "Trang phục theo cảnh").
    */
   outfit?: Outfit;
+  /** Which way the speaker faces in the portrait from this line on ('side' / 'front', core/town/outfit.ts Pose). */
+  pose?: Pose;
 }
 
 export interface QuickChat {

@@ -25,3 +25,13 @@ describe('outfits in a scene', () => {
     expect(lineOutfit([], 0)).toBeNull();
   });
 });
+
+describe('which way they face', () => {
+  it('a romance step faces the learner; a pose named on a line holds until another is named', async () => {
+    const { linePose, stepPose } = await import('./outfit');
+    expect(stepPose('date')).toBe('front');
+    expect(stepPose('wedding')).toBe('front');
+    const lines: { pose?: 'side' | 'front' }[] = [{}, { pose: 'front' }, {}, { pose: 'side' }];
+    expect([0, 1, 2, 3].map((i) => linePose(lines, i))).toEqual([null, 'front', 'front', 'side']);
+  });
+});

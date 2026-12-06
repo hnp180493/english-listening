@@ -6,7 +6,7 @@
 import type { Level } from '../types';
 import type { FactId } from './story';
 import type { FaceMood } from './faceMood';
-import type { Outfit } from './outfit';
+import type { Outfit, Pose } from './outfit';
 
 export interface StreetTalkLine {
   /** 'them': the resident (a listening check); 'you': the learner's character (shown between the checks). */
@@ -22,6 +22,8 @@ export interface StreetTalkLine {
    * outfit of core/town/outfit.ts (docs/portrait-prompts.md "Trang phục theo cảnh").
    */
   outfit?: Outfit;
+  /** Which way the speaker faces in the portrait from this line on ('side' / 'front', core/town/outfit.ts Pose). */
+  pose?: Pose;
 }
 
 export interface StreetTalk {

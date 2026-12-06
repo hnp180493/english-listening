@@ -49,6 +49,7 @@ export function quickChatPlan(chat: QuickChat): QuickPlanTurn[] {
     if (l.say) line.say = l.say;
     if (l.mood) line.mood = l.mood;
     if (l.outfit) line.outfit = l.outfit;
+    if (l.pose) line.pose = l.pose;
     out.push({ line, ...(before ? { before } : {}) });
     before = undefined;
   });

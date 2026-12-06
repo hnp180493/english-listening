@@ -5,7 +5,7 @@
 // whose result the IO (./lifeStore finishDrama) writes into the book (./life events).
 
 import type { FaceMood } from './faceMood';
-import type { Outfit } from './outfit';
+import type { Outfit, Pose } from './outfit';
 
 /**
  * Who says a line. 'them': the partner (or the ex); 'you': the learner's character (shown and said by a browser voice
@@ -34,6 +34,8 @@ export interface DramaLine {
    * outfit of core/town/outfit.ts (docs/portrait-prompts.md "Trang phục theo cảnh").
    */
   outfit?: Outfit;
+  /** Which way the speaker faces in the portrait from this line on ('side' / 'front', core/town/outfit.ts Pose). */
+  pose?: Pose;
 }
 
 /** A line said only when a check before it was missed (`hit`) or not (`not`). */

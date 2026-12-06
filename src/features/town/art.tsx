@@ -11,7 +11,7 @@ import { sheetCell, type PortraitMood } from './portraitSheet';
 import { canDraw3d } from './three/offscreen';
 import { smiles } from './three/chars/feelFace';
 import { setTalkFace } from './engine/talkFace';
-import type { Outfit } from '../../core/town/outfit';
+import type { Outfit, Pose } from '../../core/town/outfit';
 import { tl } from '../../i18n';
 
 export type { PortraitMood };
@@ -80,6 +80,7 @@ export function Portrait({
   name: given,
   world = false,
   outfit = 'everyday',
+  pose = 'side',
 }: {
   placeId: CharacterId;
   size?: number;
@@ -94,11 +95,13 @@ export function Portrait({
   world?: boolean;
   /** What they wear in the drawn picture (core/town/outfit.ts): one they have no picture of shows the everyday one. */
   outfit?: Outfit;
+  /** Which way they face in the drawn picture: one not drawn shows the other. */
+  pose?: Pose;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const framing: PortraitFrame = frame ?? (size >= 100 ? 'bust' : 'face');
   // a drawn picture (docs/portrait-prompts.md) wins; one that does not load falls back to the 3D portrait
-  const drawn = placeId === 'player' ? null : sheetCell(placeId, mood, undefined, outfit);
+  const drawn = placeId === 'player' ? null : sheetCell(placeId, mood, undefined, outfit, pose);
   const [broken, setBroken] = useState<string | null>(null);
   const useDrawn = !!drawn && broken !== drawn.src;
   // (asked only when the 3D portrait is needed: it makes the shared offscreen renderer)

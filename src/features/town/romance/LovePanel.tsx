@@ -23,7 +23,7 @@ import { dramaPackOf, DIVORCE_FEE } from '../../../data/romance/drama';
 import { townPlace } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
 import { Hearts, Portrait, type PortraitMood } from '../art';
-import { stepOutfit, type Outfit } from '../../../core/town/outfit';
+import { stepOutfit, stepPose, type Outfit, type Pose } from '../../../core/town/outfit';
 import { playSfx } from '../sfx';
 import type { ActivityPanelProps } from '../activities/types';
 import StoryChat from './StoryChat';
@@ -124,6 +124,8 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
   const [lineMood, setLineMood] = useState<PortraitMood | null>(null);
   // what they wear: what the lines name, else what the step calls for (core/town/outfit stepOutfit)
   const [lineWear, setLineWear] = useState<Outfit | null>(null);
+  // which way they face: what the lines name, else what the step calls for (stepPose: face to face)
+  const [linePoseNow, setLinePose] = useState<Pose | null>(null);
   // the time the steps are read at: of opening the panel, moved on as each scene ends (its event is written after the
   // panel opened, and the book is read up to the moment asked: core/town/life relationsOf; a frozen time kept showing
   // the step just played)
@@ -168,6 +170,7 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
     setSceneMood(null);
     setLineMood(null);
     setLineWear(null);
+    setLinePose(null);
     // the group scene (M5, QA NEW-H4): all of them come round the player, the first one of this map beside them, the
     // rest standing with them (the stage leaves out whoever is not in this world: a Westbay person in the town)
     if (s.kind === 'confront' && s.group) {
@@ -207,7 +210,7 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
       <div className="town-love">
         <div className="town-love-head is-scene">
           <span className="town-love-face">
-            <Portrait placeId={s.placeId as PlaceId} name={nameOf(s.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? openingMood(s.kind)} world outfit={lineWear ?? stepOutfit(s.kind)} />
+            <Portrait placeId={s.placeId as PlaceId} name={nameOf(s.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? openingMood(s.kind)} world outfit={lineWear ?? stepOutfit(s.kind)} pose={linePoseNow ?? stepPose(s.kind)} />
           </span>
           <h3 className="town-love-title">{drama.title}</h3>
         </div>
@@ -221,6 +224,7 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
           autoplay={sound}
           onFace={setLineMood}
           onOutfit={setLineWear}
+          onPose={setLinePose}
           onDone={(result) => {
             setPlaying(null);
             const r = finishDrama(s, result);
@@ -256,7 +260,7 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
       <div className="town-love">
         <div className="town-love-head is-scene">
           <span className="town-love-face">
-            <Portrait placeId={playing.placeId as PlaceId} name={nameOf(playing.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? openingMood(playing.kind)} world outfit={lineWear ?? stepOutfit(playing.kind)} />
+            <Portrait placeId={playing.placeId as PlaceId} name={nameOf(playing.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? openingMood(playing.kind)} world outfit={lineWear ?? stepOutfit(playing.kind)} pose={linePoseNow ?? stepPose(playing.kind)} />
           </span>
           <h3 className="town-love-title">{playing.scene.title}</h3>
         </div>
@@ -264,6 +268,7 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
           onPick={(o) => setSceneMood(pickedMood(playing.kind, o.points))}
           onFace={setLineMood}
           onOutfit={setLineWear}
+          onPose={setLinePose}
           scene={playing.scene}
           them={nameOf(playing.placeId)}
           you={you}

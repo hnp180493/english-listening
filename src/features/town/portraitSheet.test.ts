@@ -278,8 +278,9 @@ describe('the last few per cent of a sheet’s size, picture against picture', (
   });
 });
 
-describe('outfits: one sheet of the base nine each, besides the everyday picture', () => {
-  const park = { v: 'e', has: [...FACE_MOODS], rows: 9, outfits: { wedding: { v: 'w', has: ['neutral', 'happy', 'sad', 'love', 'moved'], bg: ['#111111', '#222222', '', '', '', '#666666', '', '', ''] } } };
+describe('outfits and poses: one sheet of the base nine each, besides the everyday picture', () => {
+  const dress = { v: 'w', has: ['neutral', 'happy', 'sad', 'love', 'moved'], bg: ['#111111', '#222222', '', '', '', '#666666', '', '', ''] };
+  const park = { v: 'e', has: [...FACE_MOODS], rows: 9, front: { v: 'f', has: FACE_MOODS.slice(0, 18), rows: 6 }, outfits: { wedding: { side: dress }, work: { front: { v: 'k', has: [...BASE_MOODS] } } } };
   it('shows the outfit’s own face, its nearest base face for a mood it lacks, the everyday picture for an outfit not drawn', () => {
     expect(sheetCell('park', 'happy', { park }, 'wedding')).toEqual({ src: 'portraits/park-wedding.webp?v=w', cell: 1, bg: '#222222', lift: 0, rows: 3 });
     // moved: drawn in the dress
@@ -294,11 +295,30 @@ describe('outfits: one sheet of the base nine each, besides the everyday picture
     expect(sheetCell('park', 'cry', { park })).toMatchObject({ src: 'portraits/park.webp?v=e', cell: 12 });
   });
 
-  it('the list names only outfit pictures that are there, with base moods', () => {
+  it('faces the viewer where that pose is drawn; the outfit and the pose hold before the face does', () => {
+    expect(sheetCell('park', 'cry', { park }, 'everyday', 'front')).toMatchObject({ src: 'portraits/park-front.webp?v=f', cell: 12, rows: 6 });
+    // sheet 3 is not drawn facing the viewer: its nearest face that is (hurt → cry), still facing the viewer
+    expect(sheetCell('park', 'hurt', { park }, 'everyday', 'front')).toMatchObject({ src: 'portraits/park-front.webp?v=f', cell: 12 });
+    // the dress has no front sheet: the dress in three-quarter view
+    expect(sheetCell('park', 'happy', { park }, 'wedding', 'front')).toMatchObject({ src: 'portraits/park-wedding.webp?v=w' });
+    // work is drawn only facing the viewer: asked in three-quarter view, it faces the viewer
+    expect(sheetCell('park', 'happy', { park }, 'work', 'side')).toMatchObject({ src: 'portraits/park-work-front.webp?v=k', cell: 1 });
+    // nobody else has a front picture: the three-quarter one
+    const one = { cafe: { v: 'c', has: [...BASE_MOODS] } };
+    expect(sheetCell('cafe', 'happy', one, 'everyday', 'front')).toMatchObject({ src: 'portraits/cafe.webp?v=c', cell: 1 });
+  });
+
+  it('the list names only pictures that are there, an outfit with base moods only', () => {
     for (const [id, s] of Object.entries(PORTRAIT_SHEETS)) {
+      if (s.front) {
+        expect(PICTURES.has(`${id}-front.webp`)).toBe(true);
+        for (const m of s.front.has) expect(SHEET_LAYOUT.indexOf(m as PortraitMood)).toBeLessThan((s.front.rows ?? 3) * 3);
+      }
       for (const [o, e] of Object.entries(s.outfits ?? {})) {
-        expect(PICTURES.has(`${id}-${o}.webp`)).toBe(true);
-        for (const m of e!.has) expect(BASE_MOODS as readonly string[]).toContain(m);
+        for (const [pose, pic] of Object.entries(e ?? {})) {
+          expect(PICTURES.has(`${id}-${o}${pose === 'front' ? '-front' : ''}.webp`)).toBe(true);
+          for (const m of pic!.has) expect(BASE_MOODS as readonly string[]).toContain(m);
+        }
       }
     }
   });
@@ -315,14 +335,21 @@ describe('outfits: one sheet of the base nine each, besides the everyday picture
     expect(parseName('lily-home-2.png')).toBeNull();
     // "cười" (smile) is not "cưới" (wedding) once the marks are gone: the wedding is "áo cưới" or "wedding"
     expect(parseName('lily-cuoi.png')).toEqual({ id: 'park', kind: 'cell', mood: 'happy' });
-    expect(canvasPlan(9, ['wedding', 'work'])).toEqual({
-      rows: 15,
+    // facing the viewer: the sheet's number then ".1" (the owner's names), or "thang"
+    expect(parseName('lily-1.1.png')).toEqual({ id: 'park', kind: 'auto', front: true });
+    expect(parseName('lily-2.1.png')).toEqual({ id: 'park', kind: 'auto', sheet: 2, front: true });
+    expect(parseName('lily-date-1.1.png')).toEqual({ id: 'park', kind: 'auto', outfit: 'date', front: true });
+    expect(parseName('lily-nhin-thang-khoc.png')).toEqual({ id: 'park', kind: 'cell', mood: 'cry', front: true });
+    expect(canvasPlan({ side: 9, front: 6 }, { wedding: { side: true, front: true }, work: { front: true } })).toEqual({
+      rows: 24,
       files: [
-        { outfit: null, row0: 0, rows: 9 },
-        { outfit: 'work', row0: 9, rows: 3 },
-        { outfit: 'wedding', row0: 12, rows: 3 },
+        { outfit: null, front: false, row0: 0, rows: 9 },
+        { outfit: null, front: true, row0: 9, rows: 6 },
+        { outfit: 'work', front: true, row0: 15, rows: 3 },
+        { outfit: 'wedding', front: false, row0: 18, rows: 3 },
+        { outfit: 'wedding', front: true, row0: 21, rows: 3 },
       ],
     });
-    expect(canvasPlan(3, [])).toEqual({ rows: 3, files: [{ outfit: null, row0: 0, rows: 3 }] });
+    expect(canvasPlan({ side: 3, front: 0 })).toEqual({ rows: 3, files: [{ outfit: null, front: false, row0: 0, rows: 3 }] });
   });
 });

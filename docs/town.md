@@ -1056,7 +1056,12 @@ the cute original and was put back the same day (the owner: "nhân vật lúc đ
   `outfits` in portraitFiles.ts), aligned with all her other faces. A line may name `outfit` (held to the end of the
   scene); else the step decides (`stepOutfit`: wedding → wedding, a date / the proposal / an anniversary → date, married
   life's daily talk, a child's play, a baby → home); an outfit not drawn shows the everyday picture; in an outfit, a
-  face of sheets 2–3 falls back to its nearest base face in that outfit (`sheetCell`). The 3D people keep their clothes;
+  face of sheets 2–3 falls back to its nearest base face in that outfit (`sheetCell`). The 3D people keep their clothes.
+  Each sheet may also be drawn facing the viewer (`pose: 'front'`, `<name>-1.1.png` → `park-front.webp`,
+  `park-<outfit>-front.webp`); romance steps face the learner (`stepPose`), the rest stays three-quarter; a pose not
+  drawn shows the other. Lily's 14 sheets (owner, 2026-12-06) are in: everyday 27 faces both ways, work (front only),
+  run (side only), date (the lilac sweater), home (the sunflower dress), wedding; an outfit's size is matched face
+  against the same face of the first sheet of its pose (`matchScale`, up to ±25%);
 - "Hẹn hò & gia đình" lists the five one can court as picture cards (two a row), a resident's page there opens with a
   132 px picture, the creator's preview is up to 240 px, a conversation's picture 108 px on a wide screen (60 on a
   phone);

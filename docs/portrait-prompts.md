@@ -79,28 +79,36 @@ nên bảo AI vẽ lại ô đó.
 
 ## Trang phục theo cảnh
 
-Kiểu galgame: mỗi bộ đồ một tấm 3 × 3 riêng, 9 vẻ mặt CƠ BẢN (thứ tự như tấm đầu). Lily có 5 bộ ngoài đồ thường:
+Kiểu galgame: mỗi bộ đồ một tấm 3 × 3 riêng, 9 vẻ mặt CƠ BẢN (thứ tự như tấm đầu), và mỗi tấm có thể có hai dáng:
+nhìn nghiêng 3/4 (như mọi người dân) và nhìn thẳng vào người chơi. Lily (vẽ đủ ngày 2026-12-06, 14 tấm):
 
-| `outfit` | File vẽ (prompt) | Ảnh ra | Mặc khi (mặc định của app) |
-|---|---|---|---|
-| `everyday` | `lily.png`, `lily-2.png`, `lily-3.png` | `park.webp` | mọi cảnh khác |
-| `work` | `lily-work.png` (`docs/portraits/lily-work.md`) | `park-work.webp` | cảnh nào gắn `outfit: 'work'` |
-| `run` | `lily-run.png` (`lily-run.md`) | `park-run.webp` | cảnh nào gắn `outfit: 'run'` |
-| `date` | `lily-date.png` (`lily-date.md`) | `park-date.webp` | buổi hẹn, cầu hôn, ngày kỷ niệm |
-| `home` | `lily-home.png` (`lily-home.md`) | `park-home.webp` | chuyện mỗi ngày khi đã cưới, chơi với con, lúc có em bé |
-| `wedding` | `lily-wedding.png` (`lily-wedding.md`) | `park-wedding.webp` | đám cưới |
+| `outfit` | Nhìn nghiêng | Nhìn thẳng | Ảnh ra | Mặc khi (mặc định của app) |
+|---|---|---|---|---|
+| `everyday` | `lily.png`, `lily-2.png`, `lily-3.png` | `lily-1.1.png`, `lily-2.1.png`, `lily-3.1.png` | `park.webp`, `park-front.webp` | mọi cảnh khác |
+| `work` | (không có) | `lily-work.png` (đặt tên `lily-work-1.1.png`) | `park-work-front.webp` | cảnh gắn `outfit: 'work'` |
+| `run` | `lily-run.png` | (không có) | `park-run.webp` | cảnh gắn `outfit: 'run'` |
+| `date` | `lily-date.png` | `lily-date-1.1.png` | `park-date.webp`, `park-date-front.webp` | buổi hẹn, cầu hôn, ngày kỷ niệm |
+| `home` | `lily-home.png` | `lily-home-1.1.png` | `park-home.webp`, `park-home-front.webp` | chuyện mỗi ngày khi đã cưới, chơi với con, lúc có em bé |
+| `wedding` | `lily-wedding.png` | `lily-wedding1.png` (đặt tên `lily-wedding-1.1.png`) | `park-wedding.webp`, `park-wedding-front.webp` | đám cưới |
 
-Cách làm: mỗi bộ một chat mới, đính kèm `lily.png`, dán khung trong file prompt, lưu đúng tên vào `portraits-src/`,
-chạy `npm run portraits`. Script cắt 9 ô rồi canh đầu, cỡ mặt, màu nền cho khớp tấm đầu (cùng cách canh như tấm
-2–3); ảnh thường không bị lưu đè khi không có gì mới. Tên tiếng Việt cũng được (`lily-ao-cuoi.png`, `lily-chay-bo.png`,
-`lily-hen-ho.png`, `lily-o-nha.png`, `lily-cong-so.png`); "cưới" phải viết "áo cưới" hoặc `wedding` (không dấu thì
-"cưới" trùng "cười"). Sửa một mặt lẻ của một bộ: `lily-wedding-cuoi.png`, `lily-run-lolang.png`…
+`date` là áo len tím, `home` là váy hướng dương (chủ app đổi chéo so với prompt đầu: áo len hợp đi hẹn hơn). Prompt:
+`docs/portraits/lily-<bộ>.md`; bản nhìn thẳng là cùng khung, thay `three-quarter view` bằng `front view` (ghi trong từng
+file). `lily-work.png` vẽ khác nét hẳn (nét đậm, màu sáng, băng đô mảnh): dùng được, nhưng nhìn ra khác bộ.
 
-Trong app: một câu thoại có thể gắn `outfit` (trường tùy chọn, trên cùng các kiểu câu như `mood`). Bộ đồ đó giữ từ câu
-đó tới hết cảnh, đến khi một câu khác gắn bộ khác; gắn ở câu đầu tiên là cả cảnh mặc bộ đó. Không câu nào gắn thì app
-chọn theo bối cảnh (cột cuối). Bộ nào chưa vẽ thì dùng đồ thường. Trong một bộ, vẻ mặt của tấm 2–3 (khóc, cười lớn…)
-dùng mặt cơ bản gần nhất của chính bộ đó (khóc → buồn trong váy cưới), không đổi về đồ thường. Nhân vật 3D trong thị
-trấn không đổi đồ.
+Cách làm: mỗi tấm một chat mới, đính kèm `lily.png`, dán khung trong file prompt, lưu đúng tên vào `portraits-src/`,
+chạy `npm run portraits`. Tên tấm nhìn thẳng: số tấm rồi `.1` (`lily-1.1.png`, `lily-date-1.1.png`) hoặc thêm
+`-thang` (`lily-date-thang.png`). Script cắt 9 ô rồi canh đầu, cỡ mặt, màu nền mọi tấm cho khớp tấm đầu; cỡ của một
+bộ đồ được so từng mặt với cùng mặt ở tấm đầu cùng dáng (vẽ to nhỏ khác nhau tới 25% vẫn về đúng cỡ); ảnh không có
+gì mới thì không bị lưu đè. Tên tiếng Việt cũng được (`lily-ao-cuoi.png`, `lily-chay-bo.png`, `lily-hen-ho.png`,
+`lily-o-nha.png`, `lily-cong-so.png`); "cưới" phải viết "áo cưới" hoặc `wedding` (không dấu thì "cưới" trùng
+"cười"). Sửa một mặt lẻ của một bộ: `lily-wedding-cuoi.png`, `lily-run-lolang.png`…
+
+Trong app: một câu thoại có thể gắn `outfit` và `pose` (`'side'` nghiêng / `'front'` thẳng; trường tùy chọn, trên cùng
+các kiểu câu như `mood`). Cả hai giữ từ câu đó tới hết cảnh, đến khi một câu khác gắn cái khác; gắn ở câu đầu tiên là
+cả cảnh. Không câu nào gắn thì app chọn theo bối cảnh: bộ đồ theo cột cuối; dáng nhìn thẳng ở mọi cảnh hẹn hò, cưới,
+sống chung (nói với người chơi), nhìn nghiêng ở chỗ khác. Bộ / dáng nào chưa vẽ thì: bộ đó dáng kia, rồi đồ thường
+cùng dáng, rồi đồ thường dáng kia. Trong một bộ, vẻ mặt của tấm 2–3 (khóc, cười lớn…) dùng mặt cơ bản gần nhất của
+chính bộ đó (khóc → buồn trong váy cưới), không đổi về đồ thường. Nhân vật 3D trong thị trấn không đổi đồ.
 
 ## Vẻ mặt theo câu thoại
 
