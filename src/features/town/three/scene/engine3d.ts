@@ -48,7 +48,7 @@ import { getTownUi } from '../../townUi';
 /** The longest the loading card waits for avatars (ms). */
 const AVATAR_WAIT_MS = 9000;
 import type { CharAction, Character3D, Pet3D } from '../contracts';
-import { cameraPosition, fitDistance, followLead, followStiffness, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_RUN, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, yawAfter, zoomAfter } from './cameraRig';
+import { cameraPosition, fullPullBack, fitDistance, followLead, followStiffness, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_RUN, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, yawAfter, zoomAfter } from './cameraRig';
 import { angleDiff, headingOf, octantHeading, towardViewer, type P3 } from './coords';
 import { WARP_FAR } from '../../map/mapCard';
 import { pick3, stickyTile, type Hit3, type PickBox, type PickPerson, type Ray } from './pick3d';
@@ -2841,7 +2841,9 @@ export class TownEngine3D {
     let dist = rest;
     if (this.full && this.viewW >= 900) {
       const fit = this.builtFit(aspect);
-      if (fit) dist = Math.max(dist, Math.min(rest / 0.62, Math.max(rest, fit)));
+      // (the learner's own zoom-in wins: the pull back to show the town fades out as they zoom in, gone at ZOOM_MIN;
+      // owner, 2026-12-07: full screen "vẫn xa quá")
+      if (fit) dist = rest + (Math.max(dist, Math.min(rest / 0.62, Math.max(rest, fit))) - rest) * fullPullBack(this.zoomUser);
     }
     // the player, in the middle (a hair ahead of a walker); held back over the island only at its very edge
     // (on the hill the point followed rises with the ground under the player)

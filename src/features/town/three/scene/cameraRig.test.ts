@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { springStep } from '../../engine/spring';
-import { basisOf, cameraPosition, clampToIsland, EDGE_HOLD, fitDistance, FOLLOW_LEAD, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_DEAD, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, YAW_PER_PX, yawAfter, ZOOM_MAX, ZOOM_MIN, zoomAfter, followStiffness, followLead, FOLLOW_W_NARROW } from './cameraRig';
+import { basisOf, fullPullBack, cameraPosition, clampToIsland, EDGE_HOLD, fitDistance, FOLLOW_LEAD, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_DEAD, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, YAW_PER_PX, yawAfter, ZOOM_MAX, ZOOM_MIN, zoomAfter, followStiffness, followLead, FOLLOW_W_NARROW } from './cameraRig';
 import type { P3 } from './coords';
 
 const dot = (a: P3, b: P3) => a.x * b.x + a.y * b.y + a.z * b.z;
@@ -166,6 +166,15 @@ describe('3D town camera rig', () => {
     expect(insetShift(1600, 900, { right: 400, bottom: 0 }, { top: 60, right: 0, bottom: 80, left: 0 })).toEqual({ x: -200, y: -10 });
     // never more than half the view less 60 px
     expect(insetShift(400, 300, { right: 2000, bottom: 0 }, { top: 0, right: 0, bottom: 0, left: 0 }).x).toBe(-140);
+  });
+
+  it('the full screen’s pull back fades as the learner zooms in, gone at the closest zoom', () => {
+    expect(fullPullBack(ZOOM_MIN)).toBe(0);
+    expect(fullPullBack(1)).toBe(1);
+    expect(fullPullBack(ZOOM_MAX)).toBe(1);
+    const mid = fullPullBack((ZOOM_MIN + 1) / 2);
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(1);
   });
 
   it('clamps the learner’s zoom and turn', () => {
