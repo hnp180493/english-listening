@@ -1,0 +1,129 @@
+// IO of "Nhắn tin" (docs/chat.md): the two synced keys KEYS.chatThreads and KEYS.writingNotes, their React hooks,
+// and the edits the panel makes. Writes notify this tab, other tabs (storage event) and account sync (saveJSON).
+
+import { useSyncExternalStore } from 'react';
+import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
+import { emptyNotes, mergeWritingNotes, parseNotes, withDismissed, withNote } from './notes';
+import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages } from './threads';
+import type { ChatMsg, ChatThreads, WritingNote, WritingNotes } from './types';
+
+interface Box<T> {
+  load(): T;
+  write(next: T): boolean;
+  subscribe(fn: () => void): () => void;
+}
+
+function box<T>(key: string, parse: (raw: unknown) => T, merge: (a: T, b: T) => T, empty: () => T): Box<T> {
+  let session: T | null = null; // a change whose save failed (storage full): kept for this page
+  let cacheRaw: string | null | undefined;
+  let cacheSession: T | null = null;
+  let cacheValue: T = empty();
+  const listeners = new Set<() => void>();
+  let hooked = false;
+  const readRaw = (): string | null => {
+    try {
+      return window.localStorage.getItem(STORAGE_PREFIX + key);
+    } catch {
+      return null;
+    }
+  };
+  const notify = () => {
+    for (const fn of [...listeners]) {
+      try {
+        fn();
+      } catch {
+        // a listener never breaks a write
+      }
+    }
+  };
+  const load = (): T => {
+    const raw = readRaw();
+    if (raw !== cacheRaw || session !== cacheSession) {
+      let parsed: unknown = null;
+      try {
+        parsed = raw == null ? null : JSON.parse(raw);
+      } catch {
+        parsed = null;
+      }
+      const stored = parse(parsed);
+      cacheValue = session ? merge(session, stored) : stored;
+      cacheRaw = raw;
+      cacheSession = session;
+    }
+    return cacheValue;
+  };
+  const write = (next: T): boolean => {
+    const saved = saveJSON(key, next);
+    session = saved ? null : next;
+    notify();
+    return saved;
+  };
+  const subscribe = (fn: () => void) => {
+    if (!hooked) {
+      hooked = true;
+      onAppWrite((k) => {
+        if (k === key || k === '*') {
+          if (k === '*') {
+            session = null;
+            cacheRaw = undefined;
+          }
+          notify();
+        }
+      });
+      try {
+        window.addEventListener('storage', (e) => {
+          if (e.key === null || e.key === STORAGE_PREFIX + key) notify();
+        });
+      } catch {
+        // no DOM (tests)
+      }
+    }
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  };
+  return { load, write, subscribe };
+}
+
+const threads = box<ChatThreads>(KEYS.chatThreads, parseThreads, mergeChatThreads, emptyThreads);
+const notes = box<WritingNotes>(KEYS.writingNotes, parseNotes, mergeWritingNotes, emptyNotes);
+
+export const loadChatThreads = (): ChatThreads => threads.load();
+export const loadWritingNotes = (): WritingNotes => notes.load();
+
+/** Live threads; re-renders on every change (this tab, another tab, account sync). */
+export function useChatThreads(): ChatThreads {
+  return useSyncExternalStore(threads.subscribe, threads.load, threads.load);
+}
+
+/** Live notes. */
+export function useWritingNotes(): WritingNotes {
+  return useSyncExternalStore(notes.subscribe, notes.load, notes.load);
+}
+
+export function subscribeWritingNotes(fn: () => void): () => void {
+  return notes.subscribe(fn);
+}
+
+export function appendMessages(who: string, msgs: readonly ChatMsg[]): boolean {
+  const before = threads.load();
+  const next = withMessages(before, who, msgs);
+  return next === before ? false : threads.write(next);
+}
+
+/** "Xóa đoạn chat": the messages go; the notes (and their cards) stay. */
+export function clearChat(who: string, now: number = Date.now()): boolean {
+  const before = threads.load();
+  const next = withCleared(before, who, now);
+  return next === before ? false : threads.write(next);
+}
+
+export function addWritingNote(note: WritingNote): boolean {
+  return notes.write(withNote(notes.load(), note));
+}
+
+/** "AI sai, bỏ lỗi này": the note stops counting; its Ôn tập card has no content any more. */
+export function dismissWritingNote(id: string, now: number = Date.now()): boolean {
+  const before = notes.load();
+  const next = withDismissed(before, id, now);
+  return next === before ? false : notes.write(next);
+}

@@ -41,6 +41,7 @@ import DictItem from './items/DictItem';
 import LessonItem from './items/LessonItem';
 import PairItem from './items/PairItem';
 import WordItem from './items/WordItem';
+import WriteItem from './items/WriteItem';
 import type { GradeOutcome } from './items/types';
 import { dictionariesFor, hashSeed, type Resolver } from './resolve';
 import { useDictionaries } from '../../i18n/load';
@@ -87,6 +88,7 @@ const KIND_NOUN_EN: Readonly<Record<ReviewKind, readonly [string, string]>> = {
   media: ['video sentence', 'video sentences'],
   word: ['word', 'words'],
   talk: ['town line', 'town lines'],
+  write: ['written sentence', 'written sentences'],
 };
 
 /** "3 câu" / "3 sentences": a count of one kind. */
@@ -124,11 +126,16 @@ const SHARED: Readonly<Record<ReviewKind, readonly ShortcutAction[]>> = {
   lesson: ['replay', 'slow', 'careful', 'skip'],
   chunk: ['replay', 'slow', 'careful', 'skip'],
   word: ['replay', 'slow', 'skip'],
+  write: ['hint', 'skip'],
 };
 const SHORTCUTS: Readonly<Record<ReviewKind, readonly Shortcut[]>> = {
   dict: TYPE_KEYS,
   media: TYPE_KEYS,
   talk: TYPE_KEYS,
+  write: [
+    { keys: ['Enter'], text: 'Kiểm tra' },
+    { keys: ['1–4'], text: 'Tự chấm' },
+  ],
   pair: [
     { keys: ['1–2'], text: 'Chọn câu bạn nghe được' },
     { keys: ['R'], text: 'Nghe lại' },
@@ -544,6 +551,9 @@ function SessionView({ run, now, setRun, undo, setUndo }: SessionViewProps) {
         break;
       case 'word':
         view = <WordItem key={itemKey} item={item} seed={hashSeed(`${id}:${pos}:${run.seed}`)} {...common} />;
+        break;
+      case 'write':
+        view = <WriteItem key={itemKey} item={item} {...common} onSkip={onSkip} />;
         break;
     }
   }

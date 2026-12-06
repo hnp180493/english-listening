@@ -13,7 +13,7 @@ import type { HomeHooks } from '../home/HomePanel';
  * 'season' is a chapter of one of Westbay's long stories played in the town (docs/town.md §21, city/SeasonPanel):
  * `focus` is the chapter's id.
  */
-export type ActivityId = 'fish' | 'farm' | 'eggs' | 'wardrobe' | 'album' | 'gifts' | 'journal' | 'character' | 'love' | 'cafe' | 'case' | 'delivery' | 'listen' | 'season' | 'garage' | 'home' | 'memories';
+export type ActivityId = 'fish' | 'farm' | 'eggs' | 'wardrobe' | 'album' | 'gifts' | 'journal' | 'character' | 'love' | 'cafe' | 'case' | 'delivery' | 'listen' | 'season' | 'garage' | 'home' | 'memories' | 'chat';
 
 /** The activities with a spot in the world (data/townWorld ActivitySpotId): the player walks there first. */
 export const SPOT_ACTIVITIES = ['fish', 'farm', 'eggs', 'wardrobe', 'album'] as const;
@@ -41,6 +41,8 @@ export const ACTIVITIES: readonly ActivityInfo[] = [
   { id: 'gifts', name: 'Tiệm quà', blurb: 'Mua quà tặng người dân, mỗi người một món mỗi ngày.', group: 'life' },
   { id: 'garage', name: 'Gara', blurb: 'Mua đứt xe của riêng mình: càng đắt càng nhanh.', group: 'life' },
   { id: 'journal', name: 'Sổ tay', blurb: 'Độ thân với từng người, điều bạn biết về họ.', group: 'life' },
+  // "Nhắn tin" (features/chat, docs/chat.md): texting the town's people in English through the learner's own AI key
+  { id: 'chat', name: 'Nhắn tin', blurb: 'Nhắn tin tiếng Anh với người trong thị trấn để luyện viết (cần key AI).', group: 'life' },
   { id: 'love', name: 'Hẹn hò & gia đình', blurb: 'Thân đủ thì tỏ tình, hẹn hò, cưới, có con.', group: 'life' },
   { id: 'memories', name: 'Kỷ niệm', blurb: 'Tranh những khoảnh khắc lớn khi hẹn hò, mở dần theo chuyện tình.', group: 'life' },
   { id: 'character', name: 'Nhân vật', blurb: 'Nam hay nữ, tên, màu da, kiểu tóc.', group: 'life' },
@@ -58,8 +60,8 @@ export interface ActivityPanelProps {
   focus?: string | null;
   /** Walk to a resident and talk (the Sổ tay's "Tới gặp"). */
   onTalk?: (placeId: string) => void;
-  /** Open another activity's panel instead (the gift picker's "Tới Tiệm quà"). */
-  onOpen?: (id: ActivityId) => void;
+  /** Open another activity's panel instead (the gift picker's "Tới Tiệm quà"); `focus`: the resident it opens on. */
+  onOpen?: (id: ActivityId, focus?: string) => void;
   /**
    * A courtship scene begins (docs/town.md §15): the stage takes the player where it happens (`spot`, data/romance/places;
    * null = here) and puts the one courted beside them; `wedding`: the town gathers round. A get-together (`event`, its

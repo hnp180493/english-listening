@@ -372,6 +372,9 @@ const activities: Record<string, string> = {
   'Gọi xe': 'Call your ride',
   'Kỷ niệm': 'Memories',
   'Tranh những khoảnh khắc lớn khi hẹn hò, mở dần theo chuyện tình.': 'Pictures of the big moments of a romance, opening one by one as the story goes on.',
+  'Nhắn tin': 'Texting',
+  'cà tím': 'eggplants',
+  'Nhắn tin tiếng Anh với người trong thị trấn để luyện viết (cần key AI).': 'Text the town\'s people in English to practise writing (needs an AI key).',
 };
 
 export default activities;

@@ -9,6 +9,7 @@ import {
   History,
   Hourglass,
   Layers,
+  MessageCircle,
   Mic,
   PencilLine,
   Target,
@@ -19,6 +20,8 @@ import PageHeader from '../../components/PageHeader';
 import { PhDot } from '../../components/PhTag';
 import PlayButton from '../../components/PlayButton';
 import { checkupDue, useCheckups } from '../../core/benchmark';
+import { CATEGORY_LABEL, writingInsight, writingTip, type WritingTip } from '../../core/chat/notes';
+import { useWritingNotes } from '../../core/chat/store';
 import { checkupPlan, dailyPlan, listeningLine, todayProgress, weakestRate, type CheckupPlanItem, type PlanItem } from '../../core/goals';
 import { listeningToday, timerElapsedMs, timerStatus, useListeningEntries, useListeningTimer } from '../../core/listening';
 import { loadLessonProgress, sortLessons, type LessonMeta } from '../../core/lessons';
@@ -92,6 +95,7 @@ function TodayCard({
   goal,
   softFirst,
   checkup,
+  writing,
   now,
 }: {
   items: PlanItem[];
@@ -101,6 +105,8 @@ function TodayCard({
   softFirst: boolean;
   /** Optional "Kiểm tra định kỳ" row: after the plan rows, never the primary, not counted in x/y. */
   checkup: CheckupPlanItem | null;
+  /** Optional "Lỗi viết hay gặp" row from the chats (AI-noticed, core/chat/notes writingTip): like the checkup row. */
+  writing: WritingTip | null;
   now: number;
 }) {
   const [showAll, setShowAll] = useState(false);
@@ -111,7 +117,8 @@ function TodayCard({
   // hidden with them (and counted in "Xem thêm N việc").
   const planHidden = open.length - shown.length;
   const showCheckup = !!checkup && planHidden === 0;
-  const hidden = planHidden + (checkup && !showCheckup ? 1 : 0);
+  const showWriting = !!writing && planHidden === 0;
+  const hidden = planHidden + (checkup && !showCheckup ? 1 : 0) + (writing && !showWriting ? 1 : 0);
   const pct = goal > 0 ? Math.min(100, Math.round((attempts / goal) * 100)) : 0;
   return (
     <section className="card home-today" aria-labelledby="home-today-h">
@@ -190,9 +197,33 @@ function TodayCard({
             <Icon icon={ChevronRight} size={18} className="home-plan-go" />
           </a>
         )}
+        {writing && showWriting && <WritingRow tip={writing} />}
         <ListenRow now={now} />
       </div>
     </section>
+  );
+}
+
+/**
+ * "Lỗi viết hay gặp": a kind of error the AI noticed in several chat messages (Nhắn tin, core/chat/notes), and where
+ * to practise it: a lesson when the app has an honest one, else the learner's own sentences in Ôn tập. Labelled as
+ * the AI's reading.
+ */
+function WritingRow({ tip }: { tip: WritingTip }) {
+  const label = tr(CATEGORY_LABEL[tip.cat]);
+  const href = tip.help ? hrefFor(tip.help.route, tip.help.params) : hrefFor('review');
+  const detail = tip.help ? tl`AI thấy ở ${tip.notes} tin nhắn trong 30 ngày · Xem bài ${tr(tip.help.title)}` : tl`AI thấy ở ${tip.notes} tin nhắn trong 30 ngày · Viết lại trong Ôn tập`;
+  return (
+    <a className="home-plan-item home-writing" href={href}>
+      <span className="home-plan-lead" aria-hidden="true">
+        <Icon icon={MessageCircle} size={18} />
+      </span>
+      <span className="home-plan-text">
+        <span className="home-plan-title">{tl`Lỗi viết hay gặp: ${label}`}</span>
+        <span className="home-plan-detail">{detail}</span>
+      </span>
+      <Icon icon={ChevronRight} size={18} className="home-plan-go" />
+    </a>
   );
 }
 
@@ -322,6 +353,8 @@ export default function HomePage() {
   const { dailyGoal } = useSettings();
   const { summary: review } = useReview();
   const checkups = useCheckups();
+  const writingNotes = useWritingNotes();
+  const writing = useMemo(() => writingTip(writingInsight(writingNotes, now)), [writingNotes, now]);
   const [onboarded, setOnboarded] = useState(() => parseOnboarding(loadJSON<unknown>(KEYS.onboarding, null)).done);
 
   const lessons = useMemo(() => sortedLessons(), []);
@@ -388,6 +421,7 @@ export default function HomePage() {
         goal={progress.goal}
         softFirst={!onboarded}
         checkup={checkupPlan(checkupDue(checkups, now, onboarded))}
+        writing={writing}
         now={now}
       />
 

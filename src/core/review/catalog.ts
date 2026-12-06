@@ -9,6 +9,7 @@ import { PAIR_SET_ITEMS } from '../../data/pairIndex';
 import { SENTENCES } from '../../data/sentences';
 import { sanitizeChunks } from '../../features/drill/chunkData';
 import { sanitizeLibrary } from '../../features/media/library';
+import { cardWorthy, parseNotes } from '../chat/notes';
 import { parseCardId, parseMediaRef } from './ids';
 import { wordIndex } from './words';
 import type { CardId } from './types';
@@ -31,6 +32,8 @@ export interface CatalogInput {
    * well-formed talk card counts (provideTalkIds).
    */
   storyLineIds?: ReadonlySet<string>;
+  /** Ids of the chat notes a write card can be (core/chat/notes: live, with a real error). Absent → none. */
+  writeRefs?: ReadonlySet<string>;
 }
 
 export function buildCatalog(input: CatalogInput): Catalog {
@@ -58,6 +61,8 @@ export function buildCatalog(input: CatalogInput): Catalog {
         case 'talk':
           // (the lines not known yet: any talk card counts until they are: provideTalkIds)
           return input.storyLineIds ? input.storyLineIds.has(p.ref) : p.ref.length > 0;
+        case 'write':
+          return !!input.writeRefs?.has(p.ref);
       }
     },
   };
@@ -110,6 +115,11 @@ export function readCustomSentenceIds(): Set<string> {
   return new Set(sanitizeCustom(loadJSON<unknown>(KEYS.customSentences, [])).map((c) => c.id));
 }
 
+/** The chat notes that can be write cards ("Nhắn tin", core/chat/notes cardWorthy): live, with a real error. */
+export function readWriteRefs(): Set<string> {
+  return new Set(parseNotes(loadJSON<unknown>(KEYS.writingNotes, null)).notes.filter(cardWorthy).map((n) => n.id));
+}
+
 /** Saved media items (session-only items are never stored): itemId → unit count. */
 export function readMediaUnits(): Map<string, number> {
   const lib = sanitizeLibrary(loadJSON<unknown>(KEYS.media, null));
@@ -126,11 +136,12 @@ export function readCatalog(): Catalog {
     ...s,
     customSentenceIds: readCustomSentenceIds(),
     media: readMediaUnits(),
+    writeRefs: readWriteRefs(),
   });
   return cached;
 }
 
-/** Custom sentences or the media library changed. */
+/** Custom sentences, the media library or the chat notes changed. */
 export function invalidateCatalog(): void {
   cached = null;
 }

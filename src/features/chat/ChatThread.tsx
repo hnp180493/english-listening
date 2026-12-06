@@ -1,0 +1,252 @@
+// One chat of "Nhắn tin" (docs/chat.md): the messages with one person, a box to write in, and the quiet review. Each
+// "Gửi" is ONE AI request (core/chat/send.ts); nothing is sent by itself. The learner's bubble gets a small dot when
+// the AI noticed something; the dot opens "Câu tự nhiên hơn" under it. No red marks, no interruption.
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, SendHorizontal, Trash2, Volume2 } from 'lucide-react';
+import { Icon } from '../../components/Icon';
+import { isAiError, type AiErrorCode } from '../../core/ai';
+import { changedWords } from '../../core/chat/diff';
+import { reviewMatters } from '../../core/chat/notes';
+import { CHAT_UNUSABLE, sendChatMessage } from '../../core/chat/send';
+import { clearChat, dismissWritingNote, useChatThreads, useWritingNotes } from '../../core/chat/store';
+import { MESSAGE_MAX, threadOf } from '../../core/chat/threads';
+import type { ChatMsg, MistakeCat } from '../../core/chat/types';
+import { cityVoice } from '../../core/town/cityVoices';
+import { loadTownLife } from '../../core/town/lifeStore';
+import { loadTownProgress } from '../../core/town/store';
+import { CAST_VOICES } from '../../core/town/voices';
+import { speak } from '../../core/tts';
+import { AiErrorLine } from '../ai/AiAction';
+import { Portrait } from '../town/art';
+import type { PlaceId } from '../../data/townWorld';
+import { buildChatContext, chatName } from './context';
+import { canChatWith } from './access';
+import { tl, tr } from '../../i18n';
+
+/** What one visit to a chat did (the summary shown on leaving it). */
+export interface ChatVisit {
+  who: string;
+  sent: number;
+  /** Messages the AI found something in. */
+  noted: number;
+  /** Notes that became Ôn tập cards. */
+  enrolled: number;
+  /** Kinds of errors noticed, per kind the number of messages. */
+  cats: Partial<Record<MistakeCat, number>>;
+}
+
+interface Pending {
+  text: string;
+  /** Their reply so far, as it streams in ('' until the first word: the typing dots). */
+  live: string;
+  error?: { message: string; code?: AiErrorCode };
+}
+
+const COUNT_FROM = 240;
+
+export default function ChatThread({ who, onBack }: { who: string; onBack: (visit: ChatVisit) => void }) {
+  const threads = useChatThreads();
+  const notes = useWritingNotes();
+  const msgs = threadOf(threads, who).msgs;
+  const name = chatName(who);
+  const [draft, setDraft] = useState('');
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [openDot, setOpenDot] = useState<string | null>(null);
+  const [visit, setVisit] = useState<ChatVisit>(() => ({ who, sent: 0, noted: 0, enrolled: 0, cats: {} }));
+  const endRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const busy = !!pending && !pending.error;
+  const lastMood = [...msgs].reverse().find((m) => m.from === 'them')?.mood ?? 'neutral';
+  const gone = useMemo(() => new Set(notes.notes.filter((n) => n.gone).map((n) => n.id)), [notes]);
+  const voice = CAST_VOICES[who] ?? cityVoice(who) ?? undefined;
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [msgs.length, pending]);
+  useEffect(() => {
+    if (window.matchMedia?.('(pointer: fine)').matches) fieldRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const send = (text: string) => {
+    const t = text.replace(/\s+/g, ' ').trim();
+    if (!t || busy) return;
+    const progress = loadTownProgress();
+    const life = loadTownLife();
+    const at = Date.now();
+    if (!canChatWith(who, progress, life, at)) return;
+    const ctx = buildChatContext(who, progress, life, at);
+    if (!ctx) return;
+    setPending({ text: t, live: '' });
+    setDraft('');
+    sendChatMessage(ctx, t, { onReply: (live) => setPending((p) => (p && !p.error ? { ...p, live } : p)) }).then(
+      (r) => {
+        setPending(null);
+        setVisit((v) => {
+          const cats = { ...v.cats };
+          if (r.note) for (const c of new Set(r.note.mistakes.filter((m) => m.kind === 'error').map((m) => m.cat))) cats[c] = (cats[c] ?? 0) + 1;
+          return { ...v, sent: v.sent + 1, noted: v.noted + (r.note ? 1 : 0), enrolled: v.enrolled + (r.enrolled ? 1 : 0), cats };
+        });
+      },
+      (e: unknown) => {
+        setPending({ text: t, live: '', error: isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE } });
+      },
+    );
+  };
+
+  const clear = () => {
+    if (!msgs.length) return;
+    if (!window.confirm(tr('Xóa đoạn chat này? Lỗi viết AI đã ghi lại và các thẻ Ôn tập vẫn giữ.'))) return;
+    clearChat(who);
+  };
+
+  return (
+    <div className="chat-thread">
+      <header className="chat-head">
+        <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => onBack(visit)} aria-label="Về danh sách" title="Về danh sách">
+          <Icon icon={ArrowLeft} size={18} />
+        </button>
+        <Portrait placeId={who as PlaceId} name={name} size={36} mood={busy ? 'thinking' : lastMood} />
+        <h3 className="chat-head-name">{name}</h3>
+        {msgs.length > 0 && (
+          <button type="button" className="btn btn-ghost btn-sm btn-icon chat-head-clear" onClick={clear} aria-label="Xóa đoạn chat" title="Xóa đoạn chat">
+            <Icon icon={Trash2} size={16} />
+          </button>
+        )}
+      </header>
+
+      <div className="chat-log" role="log" aria-live="polite" aria-busy={busy} aria-label={tl`Tin nhắn với ${name}`}>
+        {msgs.length === 0 && !pending && (
+          <div className="chat-empty">
+            <Portrait placeId={who as PlaceId} name={name} size={72} />
+            <p>{tl`Nhắn cho ${name} một câu bằng tiếng Anh, như nhắn cho bạn bè.`}</p>
+          </div>
+        )}
+        {msgs.map((m) =>
+          m.from === 'them' ? (
+            <div key={m.id} className="chat-row is-them">
+              <p className="chat-bubble" lang="en">
+                {m.text}
+              </p>
+              <button type="button" className="btn btn-ghost btn-sm btn-icon chat-say" onClick={() => void speak(m.text, { mode: 'connected', voice })} aria-label={tl`Nghe ${name} nói`} title="Nghe">
+                <Icon icon={Volume2} size={15} />
+              </button>
+            </div>
+          ) : (
+            <MyBubble key={m.id} msg={m} open={openDot === m.id} dismissed={gone.has(m.id)} onToggle={() => setOpenDot((o) => (o === m.id ? null : m.id))} />
+          ),
+        )}
+        {pending && (
+          <>
+            <div className="chat-row is-me">
+              <p className={'chat-bubble' + (pending.error ? ' is-failed' : '')} lang="en">
+                {pending.text}
+              </p>
+            </div>
+            {pending.error ? (
+              <div className="chat-error">
+                <AiErrorLine message={pending.error.message} code={pending.error.code} onRetry={() => send(pending.text)} />
+              </div>
+            ) : pending.live ? (
+              <div className="chat-row is-them">
+                <p className="chat-bubble is-live" lang="en">
+                  {pending.live}
+                </p>
+              </div>
+            ) : (
+              <div className="chat-row is-them">
+                <p className="chat-bubble chat-typing" aria-label={tl`${name} đang trả lời`}>
+                  <span />
+                  <span />
+                  <span />
+                </p>
+              </div>
+            )}
+          </>
+        )}
+        <div ref={endRef} className="chat-end" />
+      </div>
+
+      <form
+        className="chat-compose"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(draft);
+        }}
+      >
+        <textarea
+          ref={fieldRef}
+          className="textarea chat-field"
+          lang="en"
+         
+          rows={1}
+          maxLength={MESSAGE_MAX}
+          value={draft}
+          placeholder={tr('Viết bằng tiếng Anh…')}
+          aria-label={tl`Tin nhắn cho ${name}`}
+          autoCapitalize="sentences"
+          onChange={(e) => setDraft(e.target.value.replace(/\n/g, ' '))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              send(draft);
+            }
+          }}
+        />
+        <button type="submit" className="btn btn-primary btn-icon chat-send" disabled={busy || !draft.trim()} aria-label="Gửi" title="Gửi (Enter)">
+          <Icon icon={SendHorizontal} size={18} />
+        </button>
+        {draft.length >= COUNT_FROM && <span className="chat-count meta tabular">{`${draft.length}/${MESSAGE_MAX}`}</span>}
+      </form>
+    </div>
+  );
+}
+
+/** The learner's bubble: a small dot when the AI noticed something; the dot opens the fix under it. */
+function MyBubble({ msg, open, dismissed, onToggle }: { msg: ChatMsg; open: boolean; dismissed: boolean; onToggle: () => void }) {
+  const r = msg.review;
+  const has = !dismissed && reviewMatters(msg.text, r);
+  const parts = useMemo(() => (has && r ? changedWords(msg.text, r.fixed) : []), [has, msg.text, r]);
+  return (
+    <div className="chat-row is-me">
+      <div className="chat-mine">
+        <p className="chat-bubble" lang="en">
+          {msg.text}
+          {has && (
+            <button type="button" className={'chat-dot' + (open ? ' is-open' : '')} onClick={onToggle} aria-expanded={open} aria-label="Xem câu tự nhiên hơn" title="Câu tự nhiên hơn" />
+          )}
+        </p>
+        {has && open && r && (
+          <div className="chat-fix">
+            <p className="chat-fix-head">Câu tự nhiên hơn</p>
+            <p className="chat-fix-text" lang="en">
+              {parts.map((p, i) => (p.changed ? <strong key={i}>{p.text}</strong> : <span key={i}>{p.text}</span>))}
+            </p>
+            {r.mistakes.length > 0 && (
+              <ul className="chat-fix-list">
+                {r.mistakes.map((m, i) => (
+                  <li key={i}>
+                    <span lang="en">
+                      <s>{m.wrong}</s> → <b>{m.right}</b>
+                    </span>
+                    {m.why && (
+                      <span className="chat-fix-why">
+                        {m.why}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="chat-fix-foot">
+              <span className="meta">AI phát hiện, có thể sai.</span>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => dismissWritingNote(msg.id)}>
+                Bỏ lỗi này
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

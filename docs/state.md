@@ -3,6 +3,7 @@
 The dated state log, moved out of AGENTS.md on 2026-12-04 (verbatim, former section 9). Older lines may be stale: e.g. since 2026-11-30 Westbay's people play a Gemini clip when one is shipped, else the browser voice (docs/audio.md "Westbay's voices").
 
 
+- **Nhắn tin (2026-12-06, docs/chat.md):** texting the town's people through the learner's AI key, mistakes collected quietly into `writing-notes`, `write:` Ôn tập cards, a Hôm nay row and a Báo cáo card. Tried only with a local mock Gemini (fake key) in headless Edge and unit tests: never with a real key (persona quality, review precision, quota), never by a person; the personas and the new English strings were read by nobody.
 - **Git / deploy:** repo `hnp180493/english-listening`, branch `main`. A push to `main` deploys GitHub Pages (`.github/workflows/deploy.yml`: npm test, then build with `--base=/<repo>/`) to https://hnp180493.github.io/english-listening/. The shipped clips (`public/audio`, ~57 MB) are committed, so every regeneration grows the repo. Ask the user before committing or pushing.
 - **Checkup:**
   - `voiceName` records every voice that actually spoke, in order (`checkupModel.noteVoice`, from `SpeakOptions.onVoice`; e.g. `Gemini · Kore (có sẵn) + Microsoft Ava` after a fallback), so a mixed test never compares as same-voice;

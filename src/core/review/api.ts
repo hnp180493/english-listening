@@ -121,7 +121,7 @@ let snapshotSeq = 0;
 let cache: { version: number; now: number; snapshot: ReviewSnapshot } | null = null;
 let writeHook: (() => void) | null = null;
 
-const WATCHED = new Set<string>([KEYS.review, KEYS.drill, KEYS.customSentences, KEYS.media, KEYS.settings]);
+const WATCHED = new Set<string>([KEYS.review, KEYS.drill, KEYS.customSentences, KEYS.media, KEYS.settings, KEYS.writingNotes]);
 
 /** True when a write to (or a storage event for) this short key changes the snapshot. */
 export function isReviewInput(key: string): boolean {
@@ -130,7 +130,7 @@ export function isReviewInput(key: string): boolean {
 
 /** Inputs changed (or the clock moved): the next getReviewSnapshot() recomputes, subscribers are told. */
 export function invalidateReview(now: number = Date.now(), key?: string): void {
-  if (key === undefined || key === KEYS.customSentences || key === KEYS.media) invalidateCatalog();
+  if (key === undefined || key === KEYS.customSentences || key === KEYS.media || key === KEYS.writingNotes) invalidateCatalog();
   cacheVersion++;
   cacheNow = now;
   for (const fn of [...listeners]) {

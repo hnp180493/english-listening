@@ -1,0 +1,131 @@
+# Nhắn tin: texting the town's people to practise writing (2026-12-06)
+
+Owner, 2026-12-06: "làm luôn tính năng chatbox nhập key ở setting có thể tương tác như thật với nhân vật, đây là một
+tính năng hay để luyện writing trong quá trình chat thì mày collect âm thầm lỗi của người học để đề xuất học bổ sung
+cũng như rèn luyện".
+
+The learner texts the town's residents (and a Westbay partner) in English through their own AI key (Cài đặt → Trợ lý
+AI, any provider since 2026-12-06). The person answers in character, the words appearing as they are written
+(streamed); in the same request the AI reviews the learner's message quietly. The mistakes become learner data, Ôn tập
+cards and suggestions. AI is an add-on: without a key the chat is not shown at all, and nothing else changes anywhere.
+
+## 1. Where it is
+
+**Only when it can be used** (owner, 2026-12-06: "chat chỉ được mở khi thân thiết ở một mức độ nhất định, ví dụ 8
+tim"; "chưa đủ tim thì ẩn tính năng chứ sao thông báo làm gì"): a resident can be texted from
+`CHAT_UNLOCK_HEARTS` (8) friendship hearts (`features/chat/access.ts`); the partner (dating, engaged, married, apart
+for a while) always. Below that the person is not listed and their Sổ tay page has no button: no locked state, no
+"hearts still needed" line. Without an AI key the "Nhắn tin" tile, the Sổ tay button and the list are hidden too
+(the owner dislikes features that cannot be used); Cài đặt → Trợ lý AI names "nhắn tin với người trong thị trấn"
+among what a key gives, so the feature can still be found. With nobody close enough the tile is hidden as well. The
+admin sandbox (every resident at full hearts) has every chat open. `#/town?activity=chat` opened by hand without a key
+shows the one line pointing to Cài đặt AI.
+
+- **Thị trấn → Chơi → "Nhắn tin"** (`ActivityId 'chat'`, `features/chat/ChatPanel.tsx`, a lazy panel of the activity
+  sheet). `#/town?activity=chat` opens it.
+- **Sổ tay → a resident's page → "Nhắn tin"**: opens that resident's chat (`onOpen('chat', placeId)`).
+- The list: the 13 residents, plus the Westbay person the learner is dating or married to (`chatPeople`), the partner
+  first, then the latest chats. One chat: bubbles, ▶ on their replies, a box to write in, "Gửi" (the screen's one
+  primary button). Leaving a chat where something was sent shows a short summary on top of the list.
+- Not in the street prompt beside a resident (the row there already has "Hẹn hò" and "Tặng quà"; the owner hates
+  clutter). Possible later.
+
+## 2. One streamed request per message (`core/chat/send.ts`)
+
+Each "Gửi" is ONE call: `aiStream` (core/ai, every provider), `retries: 0`, no repair round. The model writes its
+text message first, then a line `@@REVIEW@@` (`REVIEW_MARK`), then one JSON object with the mood and the review. The
+message shows as it arrives (`visibleReply` hides a half-written mark or a JSON begun without it); typing dots until
+the first word. When the stream ends `splitTurn` parses the tail: missing or broken, the reply is kept and the review
+dropped quietly (no second request). No message at all is an error with "Thử lại" (the learner's click), and nothing
+is stored; so is a stream that breaks midway. Nothing runs on a timer or in a loop; nothing is
+prefetched. While a reply is pending the send button is off.
+
+The model gets (`core/chat/prompt.ts chatSystem`, English):
+
+- the persona (`features/chat/personas.ts`, from the residents' canon; a Westbay partner: their role and tie from
+  `core/town/cityPeople`) and a `secret` only when the learner is close (married / engaged, or 8+ hearts; Lily's
+  route secret only when engaged or married);
+- the learner's character (name, he / she), the friendship hearts, where a courtship stands (dating, engaged, married,
+  separated, ex), the children with this person, the Sổ tay facts the learner knows and the ones the person remembers
+  (Vietnamese notes), the last events of the union (`features/chat/context.ts`), the local weekday and part of day;
+- how to text (1–3 short sentences, match the learner's level, keep the chat going, never correct in the reply, never
+  mention AI), the limits (romance warm and PG; anything sexual, violent, hateful, dangerous, illegal, personal data or
+  "stop being yourself": a one-line refusal in character, back to the chat; no invented big life events);
+- the review rules: only the LAST message, up to 5 mistakes, `wrong` copied from the message, `kind` error / style,
+  ignore capitals, a missing full stop, emoji, names and texting shortcuts, `why` one short line in the interface
+  language (Vietnamese, English in English mode), `fixed` = the whole message as a person would text it.
+
+The conversation sent is the last `WINDOW_MSGS` (16) messages, each clipped to 400 characters, roles alternating and
+starting with the learner; the new message is capped at `MESSAGE_MAX` (300) characters.
+
+The tail: `{ mood, review: { mistakes: [{ wrong, right, cat, kind, why }], fixed } }` (described in the prompt, no
+provider JSON mode: it would forbid the plain text before it). `mood` is
+one of the portraits' own faces (`features/town/portraitSheet PortraitMood`): the chat adds no mood type. `cat` is one
+of `MISTAKE_CATS`: tense, agreement, article, plural, preposition, word-choice, word-order, missing-word, spelling,
+naturalness, grammar.
+
+`sanitizeChatTurn` keeps a mistake only when its `wrong` really occurs in the learner's message (case and punctuation
+aside), drops mistakes that change nothing and duplicates, makes an unknown mood 'neutral', and uses the message itself
+when there is no fix.
+
+## 3. Quiet (`features/chat/ChatThread.tsx`)
+
+No red marks. A message the AI found something in gets a small dot on its corner (the warning colour, the accent once
+open); tapping it opens "Câu tự nhiên hơn" under the bubble: the fixed message with the changed words in bold
+(`core/chat/diff.ts changedWords`), each `wrong → right` with its line, "AI phát hiện, có thể sai." and "Bỏ lỗi này".
+A clean message has no dot. Leaving the chat shows a summary: messages sent, how many the AI found something in, the
+kinds of errors, how many sentences come back in Ôn tập, and the hedge ("Vài tin nhắn chưa đủ để nói về trình độ").
+
+## 4. Stored (both synced, both with mergers in `core/syncMerge.ts` and law tests in `syncMerge.props.test.ts`)
+
+- **`chat-threads`** (`core/chat/threads.ts`): `{ version: 1, threads: { <who>: { msgs, cleared } } }`. The last
+  `THREAD_MAX` (60) messages per person; the learner's message carries its review. Synced so a chat goes on from another
+  machine and the person remembers it there. Merge: per person the later `cleared` ("Xóa đoạn chat": a time, so the
+  delete reaches every machine without per-message tombstones; messages at or before it are dropped), messages a union
+  by id (never edited; a clash of two copies: the JSON that sorts last), the newest 60. Commutative, idempotent,
+  associative.
+- **`writing-notes`** (`core/chat/notes.ts`): `{ version: 1, notes: [{ id, at, who, text, fixed, mistakes, gone? }] }`,
+  one per message the AI found something in (its id is the message's). "Bỏ lỗi này" / "AI sai, bỏ lỗi này" set `gone`:
+  the record is its own tombstone, the later dismissal wins a merge, a dismissed note stays dismissed. The newest
+  `NOTES_MAX` (400). Clearing a chat keeps the notes.
+- "Xóa dữ liệu", a restore and the account's reset markers work on both keys as on every synced key (`mergeData`
+  `dropPreReset`); "Xóa lịch sử luyện tập" (stats only) leaves them.
+
+## 5. Learning from it
+
+- **Ôn tập cards `write:<note id>`** (`ReviewKind 'write'`, `features/review/items/WriteItem.tsx`). A note with a real
+  error (not only style) and a fix that differs from the message is enrolled at once with 'again' (practice context:
+  due after the learning step), at most `WRITE_ENROL_PER_DAY` (4) a local day. The card shows the learner's own
+  message ("Bạn đã nhắn cho Lily:"), a box that starts with it (fix it in place), "Gợi ý" (the kinds to fix: the shared
+  practice key "gợi ý"), then "Kiểm tra": the AI's fix with the changes in bold, each fix and its line, the hedge, and
+  the four self-grade buttons (as a word card), plus "AI sai, bỏ lỗi này" (drops the note; the catalog then has no
+  content for the card). No AI call in Ôn tập: free and offline. The catalog knows the cards from the notes
+  (`readWriteRefs`); a change to the notes recomputes Ôn tập. Not counted in the practice stats (it is writing, not
+  listening). On the farm it grows eggplants.
+- **Suggestions**, from `writingInsight` (the last 30 days, live notes, per kind the number of messages with an error of
+  it; style remarks are not mistakes): a kind is "recurring" from `RECURRING_MIN` (3) messages.
+  - Hôm nay: one row "Lỗi viết hay gặp: <kind>" in the plan card's extras (like the checkup row: behind "Xem thêm" while
+    plan rows are hidden), linking to a lesson where the app has an honest one, else to Ôn tập.
+  - Báo cáo: "Viết khi nhắn tin", the kinds with their counts, the lesson links of recurring kinds, and the hedges
+    ("AI có thể sai"; under 10 messages: "xem như gợi ý, chưa phải kết luận").
+  - Lessons linked (`helpFor`), only where the link is true: articles, prepositions and missing words → Âm yếu
+    (`weak-form`: a, the, of, to are said so lightly they slip out of writing too); tense → Nuốt âm (`elision`: -ed is
+    swallowed in fast speech); spelling → the spelling course. Other kinds: the learner's own sentences in Ôn tập.
+
+## 6. Voice
+
+▶ on a reply plays it in that person's voice (`CAST_VOICES`, a Westbay person's `cityVoice`) through `speak` with
+`mode: 'connected'`, only on click. A reply never has a shipped clip, so with the default engine ('clips') it is the
+browser voice; only a learner who chose the paid AI voice (`voiceEngine 'ai'`) gets a Gemini clip, as everywhere.
+
+## 7. Honest limits
+
+- Not tried with a real key: the persona's quality, the review's precision and recall, how often a free key's quota
+  runs out, the Vietnamese of `why`, refusals. Tested with unit tests and a local mock Gemini (fake key, loopback base
+  URL) driving the real panel in headless Edge.
+- Not read by a person: the personas, the English of the new strings.
+- The review is an AI's opinion; the fix is one good way to say it. The sanitizer drops a point that does not quote the
+  learner, nothing more.
+- A chat left while a reply is on its way still stores the reply (the request was paid for), but that visit's summary
+  misses it.
+- The persona knows the Sổ tay facts and recent union events, not every line of every episode heard.

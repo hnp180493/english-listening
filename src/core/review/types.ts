@@ -4,13 +4,14 @@ import type { CardState, Grade } from '../srs';
 
 export type { CardState, Grade };
 
-export type ReviewKind = 'dict' | 'pair' | 'lesson' | 'media' | 'chunk' | 'word' | 'talk';
+export type ReviewKind = 'dict' | 'pair' | 'lesson' | 'media' | 'chunk' | 'word' | 'talk' | 'write';
 /** Kinds stored in KEYS.review. 'chunk' is virtual (state lives in the drill store). */
 export type StoredKind = Exclude<ReviewKind, 'chunk'>;
 /**
  * '<kind>:<ref>' — dict:s012, dict:u-lx3k9, pair:can-cant, lesson:linking, media:m1abc2:14, chunk:gonna,
  * word:colonel~KER-nəl (core/review/words wordRef: normalised word + '~' + respelling key), talk:cafe-1-03 (a line of
- * "Chuyện ở thị trấn" missed in town, core/town/storyLines).
+ * "Chuyện ở thị trấn" missed in town, core/town/storyLines), write:lx3k9a-4f2k1q (a message the learner sent in "Nhắn tin"
+ * with a real mistake, to rewrite: core/chat/notes).
  */
 export type CardId = `${ReviewKind}:${string}`;
 

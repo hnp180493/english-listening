@@ -21,6 +21,7 @@ export const FARM_ART = {
   strawberry: '#e2445c',
   cabbage: '#a8d978',
   pumpkin: '#f29a38',
+  eggplant: '#8a5bb5',
   basket: '#cf9150',
   basketDark: '#9c6532',
   shine: '#fff6d6',

@@ -1,0 +1,149 @@
+// KEYS.chatThreads ("chat-threads", synced): the last messages with each person, so a chat goes on from another
+// machine and the person "remembers" what was said there. Pure: parse, merge (core/syncMerge), the edits, and the
+// bounded window sent to the model.
+//
+// Merge: per person the later "Xóa đoạn chat" time wins (every message at or before it is dropped); messages are a
+// union by id (a message never changes; two different copies of one id: the one whose JSON sorts last), sorted by
+// time then id, and only the newest THREAD_MAX are kept. Commutative, idempotent, associative.
+
+import { CHAT_MOODS, MISTAKE_CATS, type ChatMistake, type ChatMood, type ChatMsg, type ChatThread, type ChatThreads, type MessageReview, type MistakeCat } from './types';
+
+/** Messages kept per person (both sides). */
+export const THREAD_MAX = 60;
+/** Messages sent to the model with a new one (the bounded window): the last few exchanges. */
+export const WINDOW_MSGS = 16;
+/** Longest message the learner can send (characters): a text, not an essay; the bill stays small. */
+export const MESSAGE_MAX = 300;
+/** Longest stored text of any message. */
+const TEXT_MAX = 800;
+const MAX_MISTAKES = 6;
+const UNSAFE = new Set(['__proto__', 'constructor', 'prototype']);
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const stamp = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+export const emptyThreads = (): ChatThreads => ({ version: 1, threads: {} });
+
+/** A person's key: a resident's place id or a Westbay person's id. */
+export const validWho = (who: unknown): who is string => typeof who === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(who) && !UNSAFE.has(who);
+
+export function parseMistake(raw: unknown): ChatMistake | null {
+  if (!isObj(raw)) return null;
+  const wrong = str(raw.wrong, 160);
+  const right = str(raw.right, 160);
+  if (!wrong && !right) return null;
+  const cat: MistakeCat = (MISTAKE_CATS as readonly string[]).includes(raw.cat as string) ? (raw.cat as MistakeCat) : 'grammar';
+  return { wrong, right, cat, kind: raw.kind === 'style' ? 'style' : 'error', why: str(raw.why, 240) };
+}
+
+export function parseReview(raw: unknown): MessageReview | undefined {
+  if (!isObj(raw)) return undefined;
+  const fixed = str(raw.fixed, TEXT_MAX);
+  const mistakes = (Array.isArray(raw.mistakes) ? raw.mistakes : []).map(parseMistake).filter((m): m is ChatMistake => !!m).slice(0, MAX_MISTAKES);
+  if (!fixed && mistakes.length === 0) return undefined;
+  return { fixed, mistakes };
+}
+
+export function parseMsg(raw: unknown): ChatMsg | null {
+  if (!isObj(raw)) return null;
+  const id = typeof raw.id === 'string' && /^[a-z0-9-]{3,40}$/.test(raw.id) ? raw.id : '';
+  const at = stamp(raw.at);
+  const text = str(raw.text, TEXT_MAX);
+  if (!id || !at || !text || (raw.from !== 'me' && raw.from !== 'them')) return null;
+  const msg: ChatMsg = { id, at, from: raw.from, text };
+  if (raw.from === 'them' && (CHAT_MOODS as readonly string[]).includes(raw.mood as string)) msg.mood = raw.mood as ChatMood;
+  if (raw.from === 'me') {
+    const review = parseReview(raw.review);
+    if (review) msg.review = review;
+  }
+  return msg;
+}
+
+const order = (a: ChatMsg, b: ChatMsg) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/** Union of messages by id (the copy whose JSON sorts last on a clash), after `cleared`, the newest THREAD_MAX. */
+function unite(lists: readonly (readonly ChatMsg[])[], cleared: number): ChatMsg[] {
+  const byId = new Map<string, { msg: ChatMsg; json: string }>();
+  for (const list of lists) {
+    for (const msg of list) {
+      if (msg.at <= cleared) continue;
+      const json = JSON.stringify(msg);
+      const cur = byId.get(msg.id);
+      if (!cur || json > cur.json) byId.set(msg.id, { msg, json });
+    }
+  }
+  return [...byId.values()].map((x) => x.msg).sort(order).slice(-THREAD_MAX);
+}
+
+export function parseThread(raw: unknown): ChatThread {
+  const o = isObj(raw) ? raw : {};
+  const cleared = stamp(o.cleared);
+  const msgs = (Array.isArray(o.msgs) ? o.msgs : []).map(parseMsg).filter((m): m is ChatMsg => !!m);
+  return { msgs: unite([msgs], cleared), cleared };
+}
+
+export function parseThreads(raw: unknown): ChatThreads {
+  const o = isObj(raw) ? raw : {};
+  const src = isObj(o.threads) ? o.threads : {};
+  const threads: Record<string, ChatThread> = {};
+  for (const who of Object.keys(src).sort()) {
+    if (!validWho(who)) continue;
+    const t = parseThread(src[who]);
+    if (t.msgs.length || t.cleared) threads[who] = t;
+  }
+  return { version: 1, threads };
+}
+
+export function mergeChatThreads(a: ChatThreads, b: ChatThreads): ChatThreads {
+  const threads: Record<string, ChatThread> = {};
+  const whos = new Set([...Object.keys(a.threads), ...Object.keys(b.threads)]);
+  for (const who of [...whos].sort()) {
+    const x = a.threads[who];
+    const y = b.threads[who];
+    const cleared = Math.max(x?.cleared ?? 0, y?.cleared ?? 0);
+    const msgs = unite([x?.msgs ?? [], y?.msgs ?? []], cleared);
+    if (msgs.length || cleared) threads[who] = { msgs, cleared };
+  }
+  return { version: 1, threads };
+}
+
+/** The thread with a person (empty when none). */
+export function threadOf(t: ChatThreads, who: string): ChatThread {
+  return Object.hasOwn(t.threads, who) ? t.threads[who] : { msgs: [], cleared: 0 };
+}
+
+/** The threads with messages added to one person's (kept in order, capped). */
+export function withMessages(t: ChatThreads, who: string, msgs: readonly ChatMsg[]): ChatThreads {
+  if (!validWho(who)) return t;
+  const cur = threadOf(t, who);
+  return { version: 1, threads: { ...t.threads, [who]: { msgs: unite([cur.msgs, msgs], cur.cleared), cleared: cur.cleared } } };
+}
+
+/** "Xóa đoạn chat": everything said with this person until `now` goes, here and on the other machines. */
+export function withCleared(t: ChatThreads, who: string, now: number): ChatThreads {
+  if (!validWho(who)) return t;
+  const cur = threadOf(t, who);
+  const cleared = Math.max(cur.cleared, Math.floor(now));
+  return { version: 1, threads: { ...t.threads, [who]: { msgs: unite([cur.msgs], cleared), cleared } } };
+}
+
+/** A new message id (unique enough across machines: time + random). */
+export function newMsgId(now: number, rnd: () => number = Math.random): string {
+  const r = Math.floor(rnd() * 36 ** 6)
+    .toString(36)
+    .padStart(6, '0');
+  return `${Math.floor(now).toString(36)}-${r}`;
+}
+
+/** The last messages sent to the model with a new one (WINDOW_MSGS), oldest first. */
+export function chatWindow(thread: ChatThread, max: number = WINDOW_MSGS): ChatMsg[] {
+  return thread.msgs.slice(-max);
+}
+
+/** The person whose thread changed last (for the contact list's order): time of the last message, 0 when none. */
+export function lastAt(t: ChatThreads, who: string): number {
+  const m = threadOf(t, who).msgs;
+  return m.length ? m[m.length - 1].at : 0;
+}

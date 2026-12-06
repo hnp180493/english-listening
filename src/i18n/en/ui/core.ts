@@ -212,6 +212,19 @@ const core: Record<string, string> = {
   'Phím này trình duyệt, Windows hoặc bộ gõ đang dùng. Chọn phím khác.': 'The browser, Windows or your input method uses this key. Pick another one.',
   'Ctrl + Alt gõ ra chữ trên nhiều bàn phím. Chọn phím khác.': 'Ctrl + Alt types letters on many keyboards. Pick another key.',
   'Alt + Shift là phím đổi ngôn ngữ của Windows. Chọn phím khác.': 'Alt + Shift switches the Windows input language. Pick another key.',
+  'Thì của động từ': 'Verb tense',
+  'Chia động từ theo chủ ngữ': 'Subject–verb agreement',
+  'Mạo từ (a, an, the)': 'Articles (a, an, the)',
+  'Số ít, số nhiều': 'Singular and plural',
+  'Chọn từ': 'Word choice',
+  'Trật tự từ': 'Word order',
+  'Cách nói tự nhiên': 'Natural phrasing',
+  'Ngữ pháp': 'Grammar',
+  'a, the, of, to… được nói rất nhẹ nên dễ sót cả khi nghe lẫn khi viết.': 'a, the, of, to… are said so lightly that they slip out when you listen and when you write.',
+  'Đuôi -ed hay bị nuốt khi nói nhanh, nên dễ quên cả khi viết.': 'The -ed ending is often swallowed in fast speech, so it is easy to forget when you write too.',
+  'Khóa chính tả nối chữ viết với âm.': 'The spelling course links letters to sounds.',
+  'AI trả lời không dùng được. Hãy gửi lại.': 'The AI\'s answer could not be used. Send it again.',
+  'Đã hủy.': 'Cancelled.',
 };
 
 export default core;

@@ -21,6 +21,7 @@ const CROP: Readonly<Record<ReviewKind, { shape: Shape; fruit: string }>> = {
   media: { shape: 'round', fruit: FARM_ART.strawberry },
   word: { shape: 'head', fruit: FARM_ART.cabbage },
   talk: { shape: 'big', fruit: FARM_ART.pumpkin },
+  write: { shape: 'round', fruit: FARM_ART.eggplant },
 };
 
 function hex(c: readonly [number, number, number]): string {

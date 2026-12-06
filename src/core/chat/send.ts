@@ -1,0 +1,81 @@
+// Sending one message of "Nhắn tin" (docs/chat.md): ONE streamed request to the learner's AI provider (no retry, no
+// repair round: a free key allows few requests). The reply shows as it is written (`onReply`); the quiet review after
+// REVIEW_MARK is read when the stream ends (missing or broken: dropped, the reply kept). Then both messages kept, the review kept
+// as a writing note and, when it holds a real error, made an Ôn tập card (at most WRITE_ENROL_PER_DAY a day). Only
+// ever called from the learner's click on "Gửi": nothing here runs on a timer or in a loop.
+
+import { aiStream, AiError } from '../ai';
+import { readReviewStore, recordReview } from '../review/api';
+import { makeCardId } from '../review/ids';
+import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
+import { CHAT_MAX_TOKENS, chatMessages, chatSystem, sanitizeChatTurn, splitTurn, visibleReply, type ChatContext } from './prompt';
+import { addWritingNote, appendMessages, loadChatThreads } from './store';
+import { chatWindow, MESSAGE_MAX, newMsgId, threadOf } from './threads';
+import type { ChatMsg, WritingNote } from './types';
+
+export interface SentTurn {
+  me: ChatMsg;
+  them: ChatMsg;
+  note: WritingNote | null;
+  /** The note became an Ôn tập card now. */
+  enrolled: boolean;
+}
+
+/** The model answered but nothing usable came back (Vietnamese, shown as the AI layer's errors are). */
+export const CHAT_UNUSABLE = 'AI trả lời không dùng được. Hãy gửi lại.';
+
+/** Birth times of the write cards there are (for the daily cap). */
+function writeCardBirths(now: number): number[] {
+  try {
+    const cards = readReviewStore(now).cards;
+    return Object.values(cards)
+      .filter((c) => c.id.startsWith(WRITE_PREFIX))
+      .map((c) => c.born ?? c.last ?? 0);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Send `text` to the person of `ctx`. Throws an AiError (no key, quota, network…: its Vietnamese message is shown)
+ * or an Error(CHAT_UNUSABLE). Nothing is stored unless the reply is usable.
+ */
+export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: { signal?: AbortSignal; now?: () => number; onReply?: (soFar: string) => void } = {}): Promise<SentTurn> {
+  const text = rawText.replace(/\s+/g, ' ').trim().slice(0, MESSAGE_MAX);
+  if (!text) throw new Error(CHAT_UNUSABLE);
+  const clock = opts.now ?? Date.now;
+  const sentAt = clock();
+  const window = chatWindow(threadOf(loadChatThreads(), ctx.who));
+  // the reply shows as it is written; the review after the mark is read once the stream ends
+  let shown = '';
+  const res = await aiStream(
+    { system: chatSystem(ctx), messages: chatMessages(window, text), maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.9, signal: opts.signal },
+    (_piece, soFar) => {
+      const v = visibleReply(soFar);
+      if (v !== shown) {
+        shown = v;
+        opts.onReply?.(v);
+      }
+    },
+    { retries: 0 },
+  );
+  if (opts.signal?.aborted) throw new AiError('aborted', 'Đã hủy.');
+  const { reply, tail } = splitTurn(res.text);
+  // a missing or broken review: the reply is kept, the review dropped quietly (never asked again)
+  const turn = sanitizeChatTurn({ ...(tail ?? {}), reply }, text);
+  if (!turn) throw new Error(CHAT_UNUSABLE);
+  const at = Math.max(clock(), sentAt + 1);
+  const me: ChatMsg = { id: newMsgId(sentAt), at: sentAt, from: 'me', text, ...(reviewMatters(text, turn.review) ? { review: turn.review } : {}) };
+  const them: ChatMsg = { id: newMsgId(at), at, from: 'them', text: turn.reply, mood: turn.mood };
+  appendMessages(ctx.who, [me, them]);
+  const note = noteFrom(me, ctx.who);
+  let enrolled = false;
+  if (note) {
+    addWritingNote(note);
+    if (mayEnrol(note, writeCardBirths(at), at)) {
+      const r = recordReview(makeCardId('write', note.id), 'again', { ctx: 'practice', enrol: true, now: at });
+      enrolled = r.reason === 'enrolled';
+    }
+  }
+  return { me, them, note, enrolled };
+}

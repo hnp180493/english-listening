@@ -24,6 +24,8 @@ import {
   mergeEar,
   mergeHome,
   mergeCg,
+  mergeChats,
+  mergeNotes,
   mergeValue,
 } from './syncMerge';
 import { parseDrillStore, rollDaily } from '../features/drill/drillStore';
@@ -327,6 +329,39 @@ describe('merger laws', () => {
     return {
       version: pick<unknown>([1, 2, 'x']),
       seen: Object.fromEntries(['lily-confess', 'lily-pier', 'lily-baby', 'Bad Id', '__proto__'].filter(() => maybe(0.6)).map((id) => [id, pick<unknown>([T0, T0 + 1, T0 + 5, 0, -3, 'x', null])])),
+    };
+  });
+  // chat-threads (docs/chat.md): per person the later clear time, messages a union by id, the newest kept
+  checkLaws('chat threads', mergeChats, () => {
+    if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { threads: 3 }]);
+    const msg = (i: number) => ({
+      id: 'm' + i + '-aa',
+      at: T0 + i * 10,
+      from: i % 2 ? 'them' : 'me',
+      text: pick(['hi', 'Hey there', 'I go to park yesterday']),
+      ...(i % 2 ? { mood: pick<unknown>(['happy', 'love', 'nope']) } : maybe(0.5) ? { review: { fixed: 'I went to the park yesterday.', mistakes: [{ wrong: 'go', right: 'went', cat: pick(['tense', 'bad']), kind: 'error', why: 'x' }] } } : {}),
+    });
+    return {
+      version: 1,
+      threads: Object.fromEntries(
+        ['park', 'cafe', 'Bad Who', '__proto__', 'rico'].filter(() => maybe()).map((who) => [who, { cleared: pick<unknown>([0, T0 + 25, T0 + 45, 'x']), msgs: [0, 1, 2, 3, 4, 5, 6, 7].filter(() => maybe()).map(msg) }]),
+      ),
+    };
+  });
+  // writing-notes (docs/chat.md): a union by id, the later dismissal, a dismissed note stays dismissed
+  checkLaws('writing notes', mergeNotes, () => {
+    if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { notes: 'x' }]);
+    return {
+      version: 1,
+      notes: ['n1-aa', 'n2-aa', 'n3-aa', 'BAD ID'].filter(() => maybe()).map((id, i) => ({
+        id,
+        at: T0 + i,
+        who: pick(['park', 'square', 'Nope!']),
+        text: 'I go to park yesterday',
+        fixed: pick(['I went to the park yesterday.', '']),
+        mistakes: maybe() ? [{ wrong: 'go', right: 'went', cat: 'tense', kind: pick(['error', 'style']), why: 'thì quá khứ' }] : [],
+        ...(maybe(0.3) ? { gone: pick<unknown>([T0 + 50, T0 + 60, 'x']) } : {}),
+      })),
     };
   });
   // town-home (docs/town.md §36): one value, the newer by its own change time

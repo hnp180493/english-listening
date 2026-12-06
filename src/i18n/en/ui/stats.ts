@@ -74,8 +74,7 @@ const stats: Record<string, string> = {
   'Chấm xám: dưới': 'Grey dots: under',
   'lượt, chưa đáng tin.': '{#|attempt|attempts}, not reliable yet.',
   'Tính các bài luyện mới; lượt ôn lại trong Ôn tập được đo bằng tỉ lệ nhớ bên dưới.': 'Counts new practice; reviews in Review are measured by the recall rate below.',
-  '{} là trò chơi chọn nghĩa nên không tính vào đường biểu đồ và tổng ở trên; số của nó xem riêng trong bảng.':
-    '{0} is a pick-the-meaning game, so it is left out of the line and the total above; its numbers are in the table.',
+  '{} là trò chơi chọn nghĩa nên không tính vào đường biểu đồ và tổng ở trên; số của nó xem riêng trong bảng.': '{0} is a pick-the-meaning game, so it is left out of the line and the total above; its numbers are in the table.',
   'Độ chính xác theo phần luyện trong kỳ': 'Accuracy by practice type in this period',
   'Phần luyện': 'Practice',
   'Lượt': 'Attempts',
@@ -155,12 +154,19 @@ const stats: Record<string, string> = {
   'Nhiều': 'More',
   '{}: {}/{} điều, còn ít, chưa nói được gì': '{0}: {1}/{2} items, too few to tell anything yet',
   '{}: {}% ({}/{} điều)': '{0}: {1}% ({2}/{3} items)',
-  // no diacritics, so the scan does not see it as Vietnamese: the card's heading (features/stats/GameEarCard.tsx)
   'Nghe trong game': 'Listening in the game',
   'Nghe bằng giọng trình duyệt': 'Heard in a browser voice',
   'Nghe bằng clip có sẵn': 'Heard as a shipped clip',
   'Điều nghe ra lần đầu trong phi vụ và văn phòng điều xe mà bạn làm đúng sau đúng 1 lần nghe (không nhắc lại, không nghe chậm).': 'Things heard for the first time in jobs and the dispatch office that you got right after exactly one listen (no repeat, no slower play).',
   'Đây là lời thoại viết sẵn, đọc bằng giọng máy, không phải người thật, nên không cộng vào số của Chép chính tả hay Video thật. Câu nào chưa có clip thì đọc bằng giọng trình duyệt.': 'These are lines written for the game and read by a machine voice, not real people, so they are not added to the numbers of Dictation or Real videos. A line without its clip is read in the browser voice.',
+  'Viết khi nhắn tin': 'Writing in your chats',
+  'Lỗi AI phát hiện trong tin bạn nhắn với người ở thị trấn, {} ngày qua. AI có thể sai.': 'Mistakes the AI noticed in your messages to the town\'s people, last {0} days. The AI can be wrong.',
+  'Chỉ có góp ý cho tự nhiên hơn, chưa thấy lỗi sai.': 'Only suggestions to sound more natural, no mistakes yet.',
+  'Chưa có lỗi nào lặp lại từ {} tin trở lên.': 'No mistake has come back in {0} or more messages yet.',
+  'Xem bài {}': 'See the lesson {0}',
+  'Câu có lỗi thật quay lại trong Ôn tập để bạn viết lại.': 'Sentences with real mistakes come back in Review for you to rewrite.',
+  '{}: {} tin nhắn': '{0}: {1} {1|message|messages}',
+  'Mới dựa trên {} tin nhắn: xem như gợi ý, chưa phải kết luận.': 'Based on only {0} {0|message|messages}: take it as a hint, not a conclusion.',
 };
 
 export default stats;

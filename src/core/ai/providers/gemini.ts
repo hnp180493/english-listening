@@ -14,7 +14,7 @@
 
 import { effectiveBaseUrl, defaultsFor, DEFAULT_TTS_STYLE } from '../defaults';
 import { isAiError, makeError, TRUNCATED_DETAIL, type AiError, labelInSentence } from '../errors';
-import { joinUrl, mapCommonStatus, parseRetryAfter, providerMessage, sendJson, type CallContext } from '../http';
+import { joinUrl, mapCommonStatus, parseRetryAfter, providerMessage, sendJson, sendStream, type CallContext } from '../http';
 import { parseJsonLoose } from '../schema';
 import type { AiAdapter, Capabilities, ModelInfo, ProviderConfig, TestResult, TextRequest, TextResult, TtsRequest, TtsResult } from '../types';
 import { audioBlobFromBase64 } from '../wav';
@@ -199,6 +199,92 @@ async function generateText(config: ProviderConfig, req: TextRequest): Promise<T
   return result;
 }
 
+/** The text parts of a candidate (thoughts left out). */
+function candidateText(cand: GeminiCandidate | undefined): string {
+  return (cand?.content?.parts ?? [])
+    .filter((p) => !p.thought && typeof p.text === 'string')
+    .map((p) => p.text)
+    .join('');
+}
+
+/**
+ * streamGenerateContent with alt=sse: every event is a GenerateContentResponse holding the next piece; the last one
+ * carries finishReason and usageMetadata. A block or a safety stop mid-stream is an AiError; an error object sent as
+ * an event is mapped as an HTTP error would be.
+ */
+async function streamText(config: ProviderConfig, req: TextRequest, onDelta: (piece: string) => void): Promise<TextResult> {
+  const model = geminiModelId(config.model);
+  const ctx = ctxOf(config, model);
+  let text = '';
+  let finish: string | undefined;
+  let usage: GeminiResponse['usageMetadata'];
+  let version: string | undefined;
+  const take = (res: GeminiResponse) => {
+    const err = (res as { error?: { code?: unknown } }).error;
+    if (err) throw mapGeminiError(Number(err.code) >= 400 ? Number(err.code) : 500, res, new Headers(), ctx);
+    const block = res.promptFeedback?.blockReason;
+    if (block) throw makeError('safety', { ...ctx, provider: 'gemini', detail: `blockReason=${block}` });
+    const cand = res.candidates?.[0];
+    if (cand?.finishReason && SAFETY_FINISH.has(cand.finishReason)) throw makeError('safety', { ...ctx, provider: 'gemini', detail: `finishReason=${cand.finishReason}` });
+    const piece = candidateText(cand);
+    if (piece) {
+      text += piece;
+      onDelta(piece);
+    }
+    if (cand?.finishReason) finish = cand.finishReason;
+    if (res.usageMetadata) usage = res.usageMetadata;
+    if (res.modelVersion) version = res.modelVersion;
+  };
+  const send = (withThinking: boolean) =>
+    sendStream(
+      {
+        url: url(config, `models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`),
+        headers: headers(config),
+        body: buildGeminiTextBody(req, withThinking),
+        signal: req.signal,
+        ctx,
+        mapError: mapGeminiError,
+      },
+      (data) => {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(data);
+        } catch {
+          return; // a broken event: skipped
+        }
+        take((parsed ?? {}) as GeminiResponse);
+      },
+    );
+  let out;
+  try {
+    out = await send(true);
+  } catch (e) {
+    // as generateText: a model that rejects thinkingConfig (before any output) is asked again without it
+    if (text || !req.reasoning || req.reasoning === 'default' || !isAiError(e) || e.status !== 400 || !/thinking/i.test(e.detail ?? '')) throw e;
+    out = await send(false);
+  }
+  if (out.kind === 'json') {
+    // a whole answer (or an array of chunks) instead of a stream
+    for (const chunk of Array.isArray(out.body) ? out.body : [out.body]) take((chunk ?? {}) as GeminiResponse);
+  }
+  const truncated = finish === 'MAX_TOKENS';
+  if (!text || (truncated && req.json)) {
+    const detail = truncated ? TRUNCATED_DETAIL : `finishReason=${finish ?? '?'}`;
+    throw makeError('bad-response', { ...ctx, provider: 'gemini', detail }, { retryable: false });
+  }
+  const result: TextResult = {
+    text,
+    model: version || model,
+    usage: usage ? { inputTokens: usage.promptTokenCount ?? 0, outputTokens: (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0) } : undefined,
+  };
+  if (truncated) result.truncated = true;
+  if (req.json) {
+    const parsed = parseJsonLoose(text);
+    if (parsed !== undefined) result.json = parsed;
+  }
+  return result;
+}
+
 /**
  * Gemini 3.8+ TTS models take the delivery style as parts[].speechMetadata.style and read `text`
  * verbatim; older ones (2.5 / 3.1 preview) reject that field, so the style goes into the prompt.
@@ -298,6 +384,7 @@ export const geminiAdapter: AiAdapter = {
     return { text: true, json: true, tts: !!(config.ttsModel || defaultsFor('gemini').ttsModel), listModels: true };
   },
   generateText,
+  streamText,
   tts,
   listModels,
   testConnection,

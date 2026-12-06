@@ -1,0 +1,163 @@
+// "Nhắn tin" (docs/chat.md): a panel of the town (the HUD menu, a resident's page in the Sổ tay) where the learner
+// texts the town's people in English through their own AI key, as writing practice. Without a key it says so in one
+// line and links to Cài đặt → Trợ lý AI; nothing else happens. The list of people, then one chat; leaving a chat
+// where something was sent shows a short summary of what the AI noticed.
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight, Heart, X } from 'lucide-react';
+import { Icon } from '../../components/Icon';
+import { useAiStatus } from '../../core/ai';
+import { CATEGORY_LABEL } from '../../core/chat/notes';
+import { useChatThreads } from '../../core/chat/store';
+import { lastAt, threadOf } from '../../core/chat/threads';
+import type { MistakeCat } from '../../core/chat/types';
+import { useTownLife } from '../../core/town/lifeStore';
+import { useTownProgress } from '../../core/town/store';
+import { hrefFor } from '../../core/nav';
+import { Portrait } from '../town/art';
+import type { PlaceId } from '../../data/townWorld';
+import type { ActivityPanelProps } from '../town/activities/types';
+import { chatName } from './context';
+import { CHAT_UNLOCK_HEARTS, chatPartners, chatPeople } from './access';
+import ChatThread, { type ChatVisit } from './ChatThread';
+import './chat.css';
+import { tl, tr } from '../../i18n';
+
+export default function ChatPanel({ focus }: ActivityPanelProps) {
+  const status = useAiStatus();
+  const life = useTownLife();
+  const progress = useTownProgress();
+  const [now] = useState(() => Date.now());
+  // only the people close enough (./access): the others are not listed at all
+  const people = useMemo(() => chatPeople(progress, life, now), [progress, life, now]);
+  const [open, setOpen] = useState<string | null>(() => (focus && people.includes(focus) ? focus : null));
+  const [summary, setSummary] = useState<ChatVisit | null>(null);
+  const homeRef = useRef<HTMLDivElement>(null);
+  // back from a chat: the list (and its summary) from the top, not where the chat was scrolled to
+  useEffect(() => {
+    if (!open) homeRef.current?.closest('.town-build-body')?.scrollTo({ top: 0 });
+  }, [open]);
+  if (!status.configured) {
+    return (
+      <div className="chat-setup">
+        <p className="chat-setup-line">Nhắn tin bằng tiếng Anh với người trong thị trấn cần key AI của bạn trong Cài đặt → Trợ lý AI.</p>
+        <a className="btn btn-primary" href={hrefFor('settings', { section: 'ai' })}>
+          Mở Cài đặt AI
+        </a>
+      </div>
+    );
+  }
+  if (open) {
+    return (
+      <ChatThread
+        key={open}
+        who={open}
+        onBack={(visit) => {
+          setSummary(visit.sent > 0 ? visit : null);
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  return (
+    <div ref={homeRef} className="chat-home">
+      {summary && <VisitSummary visit={summary} onClose={() => setSummary(null)} />}
+      {people.length > 0 ? (
+        <ContactList people={people} now={now} onOpen={setOpen} partners={chatPartners(life, now)} />
+      ) : (
+        // only reachable by an address (?activity=chat): the menu hides the panel until somebody is close enough
+        <p className="chat-setup-line">{tl`Thân từ ${CHAT_UNLOCK_HEARTS} tim với ai thì nhắn tin được với người đó.`}</p>
+      )}
+      <details className="how chat-how">
+        <summary>Nhắn tin hoạt động thế nào?</summary>
+        <p>Mỗi tin bạn gửi là một lượt gọi AI bằng key của bạn: AI trả lời trong vai nhân vật, và cùng lúc xem lại câu bạn viết.</p>
+        <p>Lỗi không hiện giữa cuộc trò chuyện. Tin nào AI thấy có thể viết tự nhiên hơn sẽ có một chấm nhỏ: bấm vào để xem. Câu có lỗi thật quay lại trong Ôn tập để bạn viết lại (tối đa 4 câu mỗi ngày).</p>
+        <p>{tl`Nhắn được với người yêu và những ai đã thân từ ${CHAT_UNLOCK_HEARTS} tim.`}</p>
+        <p>AI có thể sai. Đây là luyện viết khi nhắn tin, không phải bài kiểm tra trình độ.</p>
+      </details>
+    </div>
+  );
+}
+
+function ContactList({ people, now, onOpen, partners }: { people: readonly string[]; now: number; onOpen: (who: string) => void; partners: readonly string[] }) {
+  const threads = useChatThreads();
+  // the one(s) the learner is with first, then the latest chats, then the town's order
+  const rows = useMemo(() => {
+    const order = new Map(people.map((p, i) => [p, i]));
+    return [...people].sort((a, b) => Number(partners.includes(b)) - Number(partners.includes(a)) || lastAt(threads, b) - lastAt(threads, a) || (order.get(a) ?? 0) - (order.get(b) ?? 0));
+  }, [people, partners, threads]);
+  return (
+    <ul className="chat-contacts" aria-label="Người bạn có thể nhắn">
+      {rows.map((who) => {
+        const msgs = threadOf(threads, who).msgs;
+        const last = msgs[msgs.length - 1];
+        const name = chatName(who);
+        return (
+          <li key={who}>
+            <button type="button" className="chat-contact" onClick={() => onOpen(who)}>
+              <Portrait placeId={who as PlaceId} name={name} size={40} mood={last?.from === 'them' ? last.mood : undefined} />
+              <span className="chat-contact-text">
+                <span className="chat-contact-name">
+                  {name}
+                  {partners.includes(who) && <Icon icon={Heart} size={13} className="chat-contact-heart" aria-label="Người yêu của bạn" />}
+                </span>
+                {last ? (
+                  <span className="chat-contact-last" lang="en">
+                    {last.from === 'me' ? `${tr('Bạn')}: ${last.text}` : last.text}
+                  </span>
+                ) : (
+                  <span className="chat-contact-last is-empty">Chưa nhắn tin</span>
+                )}
+              </span>
+              {last && <span className="chat-contact-when meta">{shortWhen(last.at, now)}</span>}
+              <Icon icon={ChevronRight} size={16} className="chat-contact-go" />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** "14:05" today, "Hôm qua", else "3/12". */
+function shortWhen(at: number, now: number): string {
+  const d = new Date(at);
+  const n = new Date(now);
+  if (d.toDateString() === n.toDateString()) return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const y = new Date(now - 86_400_000);
+  if (d.toDateString() === y.toDateString()) return tr('Hôm qua');
+  return `${d.getDate()}/${d.getMonth() + 1}`;
+}
+
+/** What one chat left: messages sent, what the AI noticed (kinds of errors), the sentences coming back in Ôn tập. */
+function VisitSummary({ visit, onClose }: { visit: ChatVisit; onClose: () => void }) {
+  const cats = Object.entries(visit.cats) as [MistakeCat, number][];
+  cats.sort((a, b) => b[1] - a[1]);
+  return (
+    <section className="chat-summary" aria-label="Tóm tắt lần nhắn tin">
+      <div className="chat-summary-head">
+        <h3 className="chat-summary-title">{tl`Vừa nhắn với ${chatName(visit.who)}`}</h3>
+        <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={onClose} aria-label="Đóng tóm tắt">
+          <Icon icon={X} size={16} />
+        </button>
+      </div>
+      <p className="chat-summary-line">
+        {visit.noted === 0
+          ? tl`${visit.sent} tin. AI không thấy chỗ nào cần sửa.`
+          : tl`${visit.sent} tin, AI thấy ${visit.noted} tin có thể viết tốt hơn.`}
+      </p>
+      {cats.length > 0 && (
+        <ul className="chat-summary-cats">
+          {cats.map(([cat, n]) => (
+            <li key={cat} className="chip">
+              {tr(CATEGORY_LABEL[cat])}
+              {n > 1 ? ` ×${n}` : ''}
+            </li>
+          ))}
+        </ul>
+      )}
+      {visit.enrolled > 0 && <p className="chat-summary-line meta">{tl`${visit.enrolled} câu sẽ quay lại trong Ôn tập để bạn viết lại.`}</p>}
+      <p className="chat-summary-note meta">AI phát hiện, có thể sai. Vài tin nhắn chưa đủ để nói về trình độ.</p>
+    </section>
+  );
+}

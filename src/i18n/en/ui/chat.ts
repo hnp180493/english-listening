@@ -1,0 +1,37 @@
+// English for the 'ui/chat' area (docs/i18n.md). Keys are the Vietnamese strings exactly as written in the code;
+// a key with {} is a tl template: its English uses {0}, {1}… and {0|one|many} for a plural.
+const chat: Record<string, string> = {
+  'Nhắn tin bằng tiếng Anh với người trong thị trấn cần key AI của bạn trong Cài đặt → Trợ lý AI.': 'Texting the town\'s people in English needs your AI key in Settings → AI assistant.',
+  'Nhắn tin hoạt động thế nào?': 'How does texting work?',
+  'Mỗi tin bạn gửi là một lượt gọi AI bằng key của bạn: AI trả lời trong vai nhân vật, và cùng lúc xem lại câu bạn viết.': 'Each message you send is one AI request on your key: the AI answers in character and, at the same time, looks over what you wrote.',
+  'Lỗi không hiện giữa cuộc trò chuyện. Tin nào AI thấy có thể viết tự nhiên hơn sẽ có một chấm nhỏ: bấm vào để xem. Câu có lỗi thật quay lại trong Ôn tập để bạn viết lại (tối đa 4 câu mỗi ngày).': 'Mistakes are never shown in the middle of the chat. A message the AI thinks could sound more natural gets a small dot: tap it to see. Sentences with real mistakes come back in Review for you to rewrite (at most 4 a day).',
+  'AI có thể sai. Đây là luyện viết khi nhắn tin, không phải bài kiểm tra trình độ.': 'The AI can be wrong. This is writing practice while you text, not a level test.',
+  'Người bạn có thể nhắn': 'People you can text',
+  'Người yêu của bạn': 'Your partner',
+  'Chưa nhắn tin': 'No messages yet',
+  'Tóm tắt lần nhắn tin': 'Chat summary',
+  'Vừa nhắn với {}': 'Just texted {0}',
+  'Đóng tóm tắt': 'Close summary',
+  '{} tin. AI không thấy chỗ nào cần sửa.': '{0} {0|message|messages}. The AI found nothing to fix.',
+  '{} tin, AI thấy {} tin có thể viết tốt hơn.': '{0} {0|message|messages}; the AI thinks {1} could be written better.',
+  '{} câu sẽ quay lại trong Ôn tập để bạn viết lại.': '{0} {0|sentence|sentences} will come back in Review for you to rewrite.',
+  'AI phát hiện, có thể sai. Vài tin nhắn chưa đủ để nói về trình độ.': 'Noticed by AI, may be wrong. A few messages are not enough to say anything about your level.',
+  'Xóa đoạn chat này? Lỗi viết AI đã ghi lại và các thẻ Ôn tập vẫn giữ.': 'Delete this chat? The writing mistakes the AI noted and your Review cards are kept.',
+  'Xóa đoạn chat': 'Delete chat',
+  'Tin nhắn với {}': 'Messages with {0}',
+  'Nhắn cho {} một câu bằng tiếng Anh, như nhắn cho bạn bè.': 'Text {0} a sentence in English, like texting a friend.',
+  'Nghe {} nói': 'Hear {0} say it',
+  '{} đang trả lời': '{0} is typing',
+  'Viết bằng tiếng Anh…': 'Write in English…',
+  'Tin nhắn cho {}': 'Message to {0}',
+  'Gửi': 'Send',
+  'Gửi (Enter)': 'Send (Enter)',
+  'Xem câu tự nhiên hơn': 'See a more natural way to say it',
+  'Câu tự nhiên hơn': 'More natural',
+  'AI phát hiện, có thể sai.': 'Noticed by AI, may be wrong.',
+  'Bỏ lỗi này': 'Drop this one',
+  'Thân từ {} tim với ai thì nhắn tin được với người đó.': 'Once you are close to someone ({0} hearts), you can text them.',
+  'Nhắn được với người yêu và những ai đã thân từ {} tim.': 'You can text your partner and anyone you are close to ({0} hearts or more).',
+};
+
+export default chat;

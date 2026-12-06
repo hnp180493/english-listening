@@ -117,6 +117,18 @@ const review: Record<string, string> = {
   'mục)': '{#|item|items})',
   '{} · Phi vụ ở Westbay: {}': '{0} · Westbay job: {1}',
   'Bà Penrose': 'Mrs Penrose',
+  'Viết lại câu của bạn': 'Rewrite your sentence',
+  'Câu viết': 'Written sentence',
+  'Bạn đã nhắn cho {}:': 'You texted {0}:',
+  'Bạn đã nhắn:': 'You texted:',
+  'Viết lại cho đúng và tự nhiên hơn': 'Write it again, correct and more natural',
+  'Chỗ cần sửa: {}': 'To fix: {0}',
+  'Giống hệt câu AI gợi ý.': 'Same as the AI\'s suggestion.',
+  'AI gợi ý viết thế này:': 'The AI suggests:',
+  'AI phát hiện, có thể sai: câu gợi ý là một cách nói hay, không phải cách duy nhất.': 'Noticed by AI, may be wrong: the suggestion is one good way to say it, not the only one.',
+  'Bạn sửa được những chỗ đó chưa?': 'Did you fix those spots?',
+  'AI sai, bỏ lỗi này': 'The AI is wrong, drop this one',
+  'Một tin bạn đã nhắn, AI thấy có chỗ sửa được': 'A message you sent; the AI noticed something to fix',
 };
 
 export default review;

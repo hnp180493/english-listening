@@ -52,9 +52,9 @@ export const NOTICE_MIN = 5;
  */
 export const WORD_NEW_PER_DAY = 6;
 
-export const KIND_ORDER: readonly ReviewKind[] = ['dict', 'pair', 'chunk', 'lesson', 'media', 'word', 'talk'];
+export const KIND_ORDER: readonly ReviewKind[] = ['dict', 'pair', 'chunk', 'lesson', 'media', 'word', 'talk', 'write'];
 export const TAP_KINDS: readonly ReviewKind[] = ['pair', 'chunk', 'word', 'lesson'];
-export const TYPING_KINDS: readonly ReviewKind[] = ['dict', 'media', 'talk'];
+export const TYPING_KINDS: readonly ReviewKind[] = ['dict', 'media', 'talk', 'write'];
 
 export const KIND_LABEL: Readonly<Record<ReviewKind, string>> = {
   dict: 'Chép chính tả',
@@ -64,6 +64,7 @@ export const KIND_LABEL: Readonly<Record<ReviewKind, string>> = {
   media: 'Câu từ video',
   word: 'Từ đã học',
   talk: 'Câu ở thị trấn',
+  write: 'Viết lại câu của bạn',
 };
 
 export const KIND_SHORT: Readonly<Record<ReviewKind, string>> = {
@@ -74,6 +75,7 @@ export const KIND_SHORT: Readonly<Record<ReviewKind, string>> = {
   media: 'Câu video',
   word: 'Từ',
   talk: 'Câu thị trấn',
+  write: 'Câu viết',
 };
 
 export const KIND_ROUTE: Readonly<Record<ReviewKind, RouteId>> = {
@@ -84,6 +86,7 @@ export const KIND_ROUTE: Readonly<Record<ReviewKind, RouteId>> = {
   media: 'media',
   word: 'lessons',
   talk: 'town',
+  write: 'town',
 };
 
 /** Time estimate per item (seconds). */
@@ -95,6 +98,7 @@ export const KIND_SECONDS: Readonly<Record<ReviewKind, number>> = {
   lesson: 75,
   word: 15, // one tap (listen → choose) or read aloud + flip + self-grade
   talk: 40, // a dictation of one line of a town episode, in its speaker's voice
+  write: 45, // rewrite one of your own chat messages, see the fix, grade yourself
 };
 
 /** Kinds whose successful enrolments count against NEW_ENROL_PER_DAY. */

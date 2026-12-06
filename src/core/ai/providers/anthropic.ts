@@ -19,7 +19,7 @@
 
 import { defaultsFor, effectiveBaseUrl } from '../defaults';
 import { isAiError, makeError, TRUNCATED_DETAIL, type AiError, labelInSentence } from '../errors';
-import { joinUrl, mapCommonStatus, parseRetryAfter, providerMessage, sendJson, type CallContext } from '../http';
+import { joinUrl, mapCommonStatus, parseRetryAfter, providerMessage, sendJson, sendStream, type CallContext } from '../http';
 import { jsonInstruction, parseJsonLoose, sanitizeSchemaName, toClosedSchema } from '../schema';
 import type { AiAdapter, ModelInfo, ProviderConfig, TestResult, TextRequest, TextResult } from '../types';
 import { testFailure } from './common';
@@ -175,6 +175,105 @@ async function generateText(config: ProviderConfig, req: TextRequest): Promise<T
   }
 }
 
+/** HTTP status of an error type sent as a stream event (for the same mapping as an HTTP error). */
+const STREAM_ERROR_STATUS: Readonly<Record<string, number>> = {
+  invalid_request_error: 400,
+  authentication_error: 401,
+  billing_error: 402,
+  permission_error: 403,
+  not_found_error: 404,
+  request_too_large: 413,
+  rate_limit_error: 429,
+  api_error: 500,
+  overloaded_error: 529,
+};
+
+/**
+ * The same message with stream: true: message_start (model, input tokens), content_block_delta with text_delta
+ * pieces, message_delta (stop_reason, output tokens), message_stop; an "error" event (overloaded…) is mapped as an
+ * HTTP error. JSON is asked for as output_config.format, else as a prompt instruction (a forced tool streams JSON
+ * pieces, not text: not used here). A 400 about a parameter (before any output) is resent without it.
+ */
+async function streamText(config: ProviderConfig, req: TextRequest, onDelta: (piece: string) => void): Promise<TextResult> {
+  const model = config.model.trim();
+  const ctx = ctxOf(config, model);
+  let mode: AnthropicJsonMode = 'format';
+  const reasoning: AnthropicReasoningOpts = { ...ALL_REASONING };
+  const wantsReasoning = req.reasoning === 'off' || req.reasoning === 'low';
+  let text = '';
+  let stop: string | undefined;
+  let used = model;
+  let input = 0;
+  let output = 0;
+  const take = (ev: Record<string, unknown>) => {
+    const type = String(ev.type ?? '');
+    if (type === 'error') {
+      const err = (ev.error ?? {}) as { type?: unknown };
+      throw mapAnthropicError(STREAM_ERROR_STATUS[String(err.type ?? '')] ?? 500, ev, new Headers(), ctx);
+    }
+    if (type === 'message_start') {
+      const m = (ev.message ?? {}) as { model?: unknown; usage?: { input_tokens?: number; output_tokens?: number } };
+      if (typeof m.model === 'string' && m.model) used = m.model;
+      input = m.usage?.input_tokens ?? input;
+      output = m.usage?.output_tokens ?? output;
+    } else if (type === 'content_block_delta') {
+      const d = (ev.delta ?? {}) as { type?: unknown; text?: unknown };
+      if (d.type === 'text_delta' && typeof d.text === 'string' && d.text) {
+        text += d.text;
+        onDelta(d.text);
+      }
+    } else if (type === 'message_delta') {
+      const d = (ev.delta ?? {}) as { stop_reason?: unknown };
+      if (typeof d.stop_reason === 'string') stop = d.stop_reason;
+      const u = ev.usage as { output_tokens?: number } | undefined;
+      if (u?.output_tokens != null) output = u.output_tokens;
+    }
+  };
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const out = await sendStream(
+        { url: joinUrl(base(config), 'messages'), headers: anthropicHeaders(config, true), body: { ...buildAnthropicBody(model, req, mode, reasoning), stream: true }, signal: req.signal, ctx, mapError: mapAnthropicError },
+        (data) => {
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(data);
+          } catch {
+            return;
+          }
+          if (parsed && typeof parsed === 'object') take(parsed as Record<string, unknown>);
+        },
+      );
+      if (out.kind === 'json') {
+        const whole = parseAnthropicResponse(out.body, ctx, model, req, mode);
+        onDelta(whole.text);
+        return whole;
+      }
+      break;
+    } catch (e) {
+      if (text || attempt >= 4 || !isAiError(e) || e.status !== 400) throw e;
+      const d = e.detail ?? '';
+      if (wantsReasoning && reasoning.thinking && req.reasoning === 'off' && /thinking/i.test(d)) reasoning.thinking = false;
+      else if (wantsReasoning && reasoning.effort && /effort/i.test(d)) reasoning.effort = false;
+      else if (req.json && mode === 'format' && rejectsOutputFormat(e)) mode = 'prompt';
+      else if (wantsReasoning && reasoning.effort && /output_config/i.test(d)) reasoning.effort = false;
+      else throw e;
+    }
+  }
+  if (stop === 'refusal') throw makeError('safety', { ...ctx, provider: 'anthropic', detail: 'stop_reason=refusal' });
+  const truncated = stop === 'max_tokens';
+  if (!text || (truncated && req.json)) {
+    const detail = truncated ? TRUNCATED_DETAIL : `stop_reason=${stop ?? '?'}`;
+    throw makeError('bad-response', { ...ctx, provider: 'anthropic', detail }, { retryable: false });
+  }
+  const result: TextResult = { text, model: used, usage: { inputTokens: input, outputTokens: output } };
+  if (truncated) result.truncated = true;
+  if (req.json) {
+    const parsed = parseJsonLoose(text);
+    if (parsed !== undefined) result.json = parsed;
+  }
+  return result;
+}
+
 async function listModels(config: ProviderConfig, signal?: AbortSignal): Promise<ModelInfo[]> {
   const ctx = ctxOf(config, config.model);
   const { body } = await sendJson({ url: joinUrl(base(config), 'models?limit=1000'), headers: anthropicHeaders(config, false), signal, ctx, mapError: mapAnthropicError });
@@ -201,6 +300,7 @@ export const anthropicAdapter: AiAdapter = {
   kind: 'anthropic',
   capabilities: () => ({ text: true, json: true, tts: false, listModels: true }),
   generateText,
+  streamText,
   listModels,
   testConnection,
 };
