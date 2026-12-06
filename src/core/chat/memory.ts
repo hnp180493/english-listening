@@ -1,0 +1,235 @@
+// "Sổ trí nhớ" (docs/chat.md §8): what each person of the town remembers about the learner across weeks, written by the
+// model in the same answer as the reply (no extra request). Owner, 2026-12-06: "tao muốn tâm sự với npc như một người
+// bạn thật sự … không mong đợi tâm sự đã đời rồi lúc sau nó quên hết". KEYS.chatMemory ("chat-memory", synced). Pure.
+//
+// Per person: short notes (a fact, a feeling, an open thread to follow up), each with its creation and last update
+// time, and a rolling 2–4 sentence summary of what the two talked about lately (it outlives the message window).
+//
+// Merge: per person the later "Quên hết" time wins (older notes and summary dropped); notes a union by id, the later
+// update wins (a tie: the JSON that sorts last), a deleted note keeps its tombstone (the later deletion time) so a
+// merge never brings it back; the later summary wins. No cap inside the merge (it would break its laws): every local
+// write caps the notes (MEMORY_MAX live, the least important and oldest dropped first) and the tombstones.
+
+import { validWho } from './threads';
+
+export type MemoryKind = 'fact' | 'feeling' | 'thread';
+export const MEMORY_KINDS: readonly MemoryKind[] = ['fact', 'feeling', 'thread'];
+
+export interface MemoryNote {
+  /** Unique, never changed (`<time base36>-<random>`). */
+  id: string;
+  kind: MemoryKind;
+  /** One short line about the learner (English, as the model wrote it). */
+  text: string;
+  /** 1 small, 2 worth remembering, 3 important (a big event, a strong feeling). */
+  weight: 1 | 2 | 3;
+  /** Written first. */
+  at: number;
+  /** Last changed (the model updated it). */
+  up: number;
+  /** Deleted by the learner (a tombstone). */
+  gone?: number;
+}
+
+export interface PersonMemory {
+  notes: MemoryNote[];
+  /** What the two talked about lately, 2–4 sentences (English); `at` = when written. */
+  summary: { text: string; at: number } | null;
+  /** "Quên hết": every note and summary at or before this time is gone, on every machine (0 = never). */
+  cleared: number;
+}
+
+export interface ChatMemory {
+  version: 1;
+  people: Record<string, PersonMemory>;
+}
+
+/** Live notes kept per person. */
+export const MEMORY_MAX = 30;
+/** Tombstones kept per person (the newest). */
+const TOMBS_MAX = 60;
+const NOTE_MAX = 160;
+const SUMMARY_MAX = 600;
+/** Notes the model may add or update in one answer. */
+export const MEMORY_OPS_MAX = 2;
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const stamp = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+export const emptyMemory = (): ChatMemory => ({ version: 1, people: {} });
+const emptyPerson = (): PersonMemory => ({ notes: [], summary: null, cleared: 0 });
+
+export function parseMemoryNote(raw: unknown): MemoryNote | null {
+  if (!isObj(raw)) return null;
+  const id = typeof raw.id === 'string' && /^[a-z0-9-]{3,40}$/.test(raw.id) ? raw.id : '';
+  const text = str(raw.text, NOTE_MAX);
+  const at = stamp(raw.at);
+  if (!id || !text || !at) return null;
+  const kind: MemoryKind = (MEMORY_KINDS as readonly string[]).includes(raw.kind as string) ? (raw.kind as MemoryKind) : 'fact';
+  const weight = raw.weight === 3 ? 3 : raw.weight === 1 ? 1 : 2;
+  const note: MemoryNote = { id, kind, text, weight, at, up: Math.max(at, stamp(raw.up)) };
+  const gone = stamp(raw.gone);
+  if (gone) note.gone = gone;
+  return note;
+}
+
+function parseSummary(raw: unknown): PersonMemory['summary'] {
+  if (!isObj(raw)) return null;
+  const text = str(raw.text, SUMMARY_MAX);
+  const at = stamp(raw.at);
+  return text && at ? { text, at } : null;
+}
+
+const byId = (a: MemoryNote, b: MemoryNote) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/** One id's two copies: the later update's content (tie: the JSON that sorts last), the later deletion. */
+function resolve(a: MemoryNote, b: MemoryNote): MemoryNote {
+  const base = (x: MemoryNote) => JSON.stringify({ ...x, gone: undefined });
+  const keep = a.up !== b.up ? (a.up > b.up ? a : b) : base(a) >= base(b) ? a : b;
+  const gone = Math.max(a.gone ?? 0, b.gone ?? 0);
+  const out: MemoryNote = { ...keep };
+  delete out.gone;
+  if (gone) out.gone = gone;
+  return out;
+}
+
+function unite(lists: readonly (readonly MemoryNote[])[], cleared: number): MemoryNote[] {
+  const map = new Map<string, MemoryNote>();
+  for (const list of lists) {
+    for (const n of list) {
+      if (Math.max(n.up, n.gone ?? 0) <= cleared) continue;
+      const cur = map.get(n.id);
+      map.set(n.id, cur ? resolve(cur, n) : n);
+    }
+  }
+  return [...map.values()].sort(byId);
+}
+
+function laterSummary(a: PersonMemory['summary'], b: PersonMemory['summary'], cleared: number): PersonMemory['summary'] {
+  const ok = (s: PersonMemory['summary']) => (s && s.at > cleared ? s : null);
+  const x = ok(a);
+  const y = ok(b);
+  if (!x || !y) return x ?? y;
+  return x.at !== y.at ? (x.at > y.at ? x : y) : x.text >= y.text ? x : y;
+}
+
+export function parsePerson(raw: unknown): PersonMemory {
+  const o = isObj(raw) ? raw : {};
+  const cleared = stamp(o.cleared);
+  const notes = (Array.isArray(o.notes) ? o.notes : []).map(parseMemoryNote).filter((n): n is MemoryNote => !!n);
+  return { notes: unite([notes], cleared), summary: laterSummary(parseSummary(o.summary), null, cleared), cleared };
+}
+
+export function parseMemory(raw: unknown): ChatMemory {
+  const o = isObj(raw) ? raw : {};
+  const src = isObj(o.people) ? o.people : {};
+  const people: Record<string, PersonMemory> = {};
+  for (const who of Object.keys(src).sort()) {
+    if (!validWho(who)) continue;
+    const p = parsePerson(src[who]);
+    if (p.notes.length || p.summary || p.cleared) people[who] = p;
+  }
+  return { version: 1, people };
+}
+
+export function mergeChatMemory(a: ChatMemory, b: ChatMemory): ChatMemory {
+  const people: Record<string, PersonMemory> = {};
+  for (const who of [...new Set([...Object.keys(a.people), ...Object.keys(b.people)])].sort()) {
+    const x = a.people[who] ?? emptyPerson();
+    const y = b.people[who] ?? emptyPerson();
+    const cleared = Math.max(x.cleared, y.cleared);
+    const p: PersonMemory = { notes: unite([x.notes, y.notes], cleared), summary: laterSummary(x.summary, y.summary, cleared), cleared };
+    if (p.notes.length || p.summary || p.cleared) people[who] = p;
+  }
+  return { version: 1, people };
+}
+
+export function memoryOf(m: ChatMemory, who: string): PersonMemory {
+  return Object.hasOwn(m.people, who) ? m.people[who] : emptyPerson();
+}
+
+/** The notes still remembered: the most important first, then the newest. */
+export function liveMemory(p: PersonMemory): MemoryNote[] {
+  return p.notes.filter((n) => !n.gone).sort((a, b) => b.weight - a.weight || b.up - a.up || byId(a, b));
+}
+
+/** A person's memory after a local write: at most MEMORY_MAX live notes (the least important, then oldest, go) and TOMBS_MAX tombstones. */
+function capped(p: PersonMemory): PersonMemory {
+  const live = liveMemory(p).slice(0, MEMORY_MAX);
+  const tombs = p.notes
+    .filter((n) => n.gone)
+    .sort((a, b) => (b.gone ?? 0) - (a.gone ?? 0) || byId(a, b))
+    .slice(0, TOMBS_MAX);
+  return { ...p, notes: [...live, ...tombs].sort(byId) };
+}
+
+/** What the model asks for in one answer: add a note, or update one it was shown (by its `ref`, e.g. "#2"). */
+export interface MemoryOp {
+  ref?: string;
+  kind: MemoryKind;
+  text: string;
+  weight: 1 | 2 | 3;
+}
+
+/** The refs shown to the model ("#1", "#2", …, in liveMemory order) → note ids. */
+export function memoryRefs(p: PersonMemory): Map<string, string> {
+  return new Map(liveMemory(p).map((n, i) => [`#${i + 1}`, n.id]));
+}
+
+/**
+ * The memory with one answer's notes applied (at most MEMORY_OPS_MAX: an update of a shown note keeps its id and first
+ * time, anything else is a new note) and its summary (kept when the answer has none). `newId` makes a new note's id.
+ */
+export function withTurnMemory(m: ChatMemory, who: string, ops: readonly MemoryOp[], summary: string, now: number, newId: (n: number) => string): ChatMemory {
+  if (!validWho(who)) return m;
+  const cur = memoryOf(m, who);
+  const refs = memoryRefs(cur);
+  const notes = [...cur.notes];
+  let k = 0;
+  for (const op of ops.slice(0, MEMORY_OPS_MAX)) {
+    const text = str(op.text, NOTE_MAX);
+    if (!text) continue;
+    const id = op.ref ? refs.get(op.ref) : undefined;
+    const i = id ? notes.findIndex((n) => n.id === id && !n.gone) : -1;
+    if (i >= 0) notes[i] = { ...notes[i], kind: op.kind, text, weight: op.weight, up: now };
+    else notes.push({ id: newId(k++), kind: op.kind, text, weight: op.weight, at: now, up: now });
+  }
+  const s = str(summary, SUMMARY_MAX);
+  const next = capped({ ...cur, notes, summary: s ? { text: s, at: now } : cur.summary });
+  return { version: 1, people: { ...m.people, [who]: next } };
+}
+
+/** The learner deleted one note: it stays as a tombstone. */
+export function withNoteForgotten(m: ChatMemory, who: string, id: string, now: number): ChatMemory {
+  const cur = memoryOf(m, who);
+  if (!cur.notes.some((n) => n.id === id && !n.gone)) return m;
+  const notes = cur.notes.map((n) => (n.id === id ? { ...n, gone: Math.floor(now) } : n));
+  return { version: 1, people: { ...m.people, [who]: capped({ ...cur, notes }) } };
+}
+
+/** "Quên hết": everything this person remembers until now goes, on every machine. */
+export function withMemoryCleared(m: ChatMemory, who: string, now: number): ChatMemory {
+  if (!validWho(who)) return m;
+  const cur = memoryOf(m, who);
+  const cleared = Math.max(cur.cleared, Math.floor(now));
+  return { version: 1, people: { ...m.people, [who]: { notes: unite([cur.notes], cleared), summary: laterSummary(cur.summary, null, cleared), cleared } } };
+}
+
+/** Sanitizes the model's memory part: up to MEMORY_OPS_MAX well-formed ops (refs only of shown notes) and the summary. */
+export function parseMemoryOps(raw: unknown, refs: ReadonlyMap<string, string>): { ops: MemoryOp[]; summary: string } {
+  const o = isObj(raw) ? raw : {};
+  const ops: MemoryOp[] = [];
+  for (const x of Array.isArray(o.notes) ? o.notes : []) {
+    if (!isObj(x)) continue;
+    const text = str(x.text, NOTE_MAX);
+    if (text.length < 3) continue;
+    const ref = typeof x.ref === 'string' && refs.has(x.ref.trim()) ? x.ref.trim() : undefined;
+    const kind: MemoryKind = (MEMORY_KINDS as readonly string[]).includes(x.kind as string) ? (x.kind as MemoryKind) : 'fact';
+    const weight = x.weight === 3 ? 3 : x.weight === 1 ? 1 : 2;
+    ops.push({ ...(ref ? { ref } : {}), kind, text, weight });
+    if (ops.length >= MEMORY_OPS_MAX) break;
+  }
+  return { ops, summary: str(o.summary, SUMMARY_MAX) };
+}

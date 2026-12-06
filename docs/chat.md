@@ -84,7 +84,7 @@ open); tapping it opens "Câu tự nhiên hơn" under the bubble: the fixed mess
 A clean message has no dot. Leaving the chat shows a summary: messages sent, how many the AI found something in, the
 kinds of errors, how many sentences come back in Ôn tập, and the hedge ("Vài tin nhắn chưa đủ để nói về trình độ").
 
-## 4. Stored (both synced, both with mergers in `core/syncMerge.ts` and law tests in `syncMerge.props.test.ts`)
+## 4. Stored (synced, with mergers in `core/syncMerge.ts` and law tests in `syncMerge.props.test.ts`)
 
 - **`chat-threads`** (`core/chat/threads.ts`): `{ version: 1, threads: { <who>: { msgs, cleared } } }`. The last
   `THREAD_MAX` (60) messages per person; the learner's message carries its review. Synced so a chat goes on from another
@@ -137,3 +137,37 @@ browser voice; only a learner who chose the paid AI voice (`voiceEngine 'ai'`) g
 - A chat left while a reply is on its way still stores the reply (the request was paid for), but that visit's summary
   misses it.
 - The persona knows the Sổ tay facts and recent union events, not every line of every episode heard.
+
+## 8. Sổ trí nhớ: what each person remembers (2026-12-07)
+
+Owner, 2026-12-06: "tao muốn tâm sự với npc như một người bạn thật sự chứ không phải nhân vật ảo, và tao không mong đợi
+tâm sự đã đời rồi lúc sau nó quên hết". Before, only the last messages went to the model.
+
+- **Stored** (`core/chat/memory.ts`, synced key **`chat-memory`**, merger `mergeMemory` with law tests): per person
+  - notes: `{ id, kind: fact | feeling | thread, text, weight 1–3, at, up, gone? }`, one short English line each about
+    the learner ("sister Mai visits on weekends", "stressed, boss pushes hard", "IELTS exam Friday, ask how it went");
+  - a rolling summary, 2–4 sentences, of what the two talked about lately (`{ text, at }`);
+  - `cleared` ("Quên hết", a time that travels).
+  Merge: notes a union by id, the later `up` wins, a deleted note keeps its tombstone (the later `gone`); the later
+  summary; the later `cleared` drops everything older. No cap inside the merge (it would break its laws); every local
+  write keeps at most `MEMORY_MAX` (30) live notes, the least important then the oldest dropped first, and the newest
+  60 tombstones.
+- **No extra request.** The tail JSON after `@@REVIEW@@` gains `"memory": { "notes": [...], "summary": "..." }`: 0–2
+  notes per answer (`MEMORY_OPS_MAX`), only from what the learner said, never guessed; a note with the `ref` of a note
+  it was shown (`#2`) updates it in place (exam done → "passed IELTS 6.5, happy"; id and first time kept), without a
+  ref it is new. A missing or broken memory part changes nothing.
+- **Sent with every message**: the person's live notes (the most important, then the newest first, each with its ref,
+  kind and how long ago: "3 days ago") and the summary, in the system prompt ("WHAT YOU REMEMBER ABOUT …"). The window of
+  recent messages grew from 16 to 24 (`WINDOW_MSGS`). Rough size per request: system prompt with persona ~1,200 tokens,
+  30 notes ~450, summary ~100, 24 messages ~1,500 at most: about 3,000 input tokens at the most, far less in a young
+  chat; the output stays ~150–250 tokens (reply, review, memory).
+- **Used like a friend** (the prompt): follow up on an open thread when it fits, not every message; remember feelings;
+  never recite the notes, never say when the learner told them, never mention notes or memory. A friend, not a
+  therapist: warm, no lectures; something serious (self-harm, a crisis, feeling unsafe) gets a brief, gentle nudge,
+  in character, to talk to someone real they trust or a local helpline.
+- **Seen and deleted by the learner**: a book icon in the chat's header opens "X nhớ gì về bạn" (`MemoryView`) in place
+  of the messages: the summary, the notes (kind, how long ago, ✕ = "X quên điều này"), a line saying AI wrote them and
+  can remember wrongly, and "Quên hết" (with a confirm). "Xóa đoạn chat" keeps the memory and says so; the memory has its
+  own clear.
+- Not tried live: whether a real model writes good notes, updates them by ref instead of duplicating, follows up
+  naturally, and keeps to 0–2 notes; how a real conversation of weeks reads.

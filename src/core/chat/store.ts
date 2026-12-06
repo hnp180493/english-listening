@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { emptyNotes, mergeWritingNotes, parseNotes, withDismissed, withNote } from './notes';
 import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages } from './threads';
+import { emptyMemory, mergeChatMemory, parseMemory, withMemoryCleared, withNoteForgotten, withTurnMemory, type ChatMemory, type MemoryOp } from './memory';
 import type { ChatMsg, ChatThreads, WritingNote, WritingNotes } from './types';
 
 interface Box<T> {
@@ -86,6 +87,35 @@ function box<T>(key: string, parse: (raw: unknown) => T, merge: (a: T, b: T) => 
 
 const threads = box<ChatThreads>(KEYS.chatThreads, parseThreads, mergeChatThreads, emptyThreads);
 const notes = box<WritingNotes>(KEYS.writingNotes, parseNotes, mergeWritingNotes, emptyNotes);
+const memory = box<ChatMemory>(KEYS.chatMemory, parseMemory, mergeChatMemory, emptyMemory);
+
+export const loadChatMemory = (): ChatMemory => memory.load();
+
+/** Live memory of every person; re-renders on every change. */
+export function useChatMemory(): ChatMemory {
+  return useSyncExternalStore(memory.subscribe, memory.load, memory.load);
+}
+
+/** One answer's memory notes and summary (core/chat/memory withTurnMemory). */
+export function rememberTurn(who: string, ops: readonly MemoryOp[], summary: string, now: number, newId: (n: number) => string): boolean {
+  const before = memory.load();
+  const next = withTurnMemory(before, who, ops, summary, now, newId);
+  return next === before ? false : memory.write(next);
+}
+
+/** The learner deleted one note of what a person remembers. */
+export function forgetNote(who: string, id: string, now: number = Date.now()): boolean {
+  const before = memory.load();
+  const next = withNoteForgotten(before, who, id, now);
+  return next === before ? false : memory.write(next);
+}
+
+/** "Quên hết": the person forgets everything until now. */
+export function forgetAll(who: string, now: number = Date.now()): boolean {
+  const before = memory.load();
+  const next = withMemoryCleared(before, who, now);
+  return next === before ? false : memory.write(next);
+}
 
 export const loadChatThreads = (): ChatThreads => threads.load();
 export const loadWritingNotes = (): WritingNotes => notes.load();

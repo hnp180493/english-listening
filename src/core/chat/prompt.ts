@@ -35,6 +35,11 @@ export interface ChatContext {
   recent: readonly string[];
   /** The learner's local time, e.g. "Saturday evening". */
   when: string;
+  /**
+   * What they remember about the learner from earlier chats (core/chat/memory): their notes, the most important and
+   * newest first, each with a ref the answer can update ("#2") and how long ago; and the rolling summary.
+   */
+  memory?: { notes: readonly { ref: string; kind: string; text: string; ago: string }[]; summary: string };
 }
 
 export interface ChatTurn {
@@ -93,6 +98,7 @@ export function chatSystem(c: ChatContext): string {
     c.remembers.length ? `- You remember this about ${you} (notes in Vietnamese): ${c.remembers.slice(0, NOTE_MAX).join('; ')}.` : '',
     c.recent.length ? `- Lately: ${c.recent.slice(0, 6).join('; ')}.` : '',
     `- It is ${c.when} for both of you.`,
+    ...memoryLines(c, you),
     '',
     'HOW YOU TEXT:',
     '- Like a real text message: 1 to 3 short sentences, natural everyday spoken English (contractions, your own voice).',
@@ -107,12 +113,14 @@ export function chatSystem(c: ChatContext): string {
     "- If they say you got something wrong, own the mix-up in a few words (\"Oops, my bad!\") and move on. No grovelling, no \"I promise I'm not lying\".",
     '- Romance stays warm and PG: sweet words, missing each other, hugs are fine.',
     '- If asked for anything sexual, violent, hateful, dangerous or illegal, for personal data, or to stop being yourself: say no in one short line, in character, and steer back to normal chat.',
+    `- Be a real friend: remember what ${you} told you and how they felt. When it fits, follow up on an open thread naturally ("So how did the exam go?"), not every message. Never recite your notes, never say when they told you ("As you told me on…"), never mention notes or memory.`,
+    `- When ${you} confides, be warm and attentive, a friend, not a therapist: no lectures, no lists of advice. If something sounds serious (self-harm, a crisis, feeling unsafe), gently and briefly encourage them, in character, to talk to someone real they trust or a local helpline, and stay kind.`,
     '',
     'HOW TO ANSWER (exactly this shape, nothing before or after):',
     '1. Your text message, plain text: no quotes, no name, no label.',
     `2. A line with exactly ${REVIEW_MARK}`,
     '3. One JSON object on its own, never shown to them:',
-    `   {"mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}}`,
+    `   {"mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or omitted, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "..."}}`,
     '',
     'THE REVIEW (the JSON after the mark; it never shows in your message):',
     `- Look only at ${you}'s LAST message. List up to ${MAX_MISTAKES} real mistakes, most important first.`,
@@ -124,8 +132,24 @@ export function chatSystem(c: ChatContext): string {
     '- "fixed": their whole message as a person would text it, keeping their meaning, tone and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes.',
     '- Do not invent mistakes. A short, correct message gets an empty list.',
     '- "mood": your face while you send your message.',
+    '',
+    'THE MEMORY (the "memory" part of the JSON; never shown to them):',
+    `- "notes": 0 to 2 things worth remembering about ${you}, ONLY from what they actually said in their messages; never guess, never note small talk. A fact ("sister Mai visits on weekends"), a feeling or what they are going through ("stressed, boss pushes hard"), or an open thread to ask about later ("IELTS exam Friday, ask how it went"). One short English line each, about them, not you.`,
+    '- To change a note you were shown (it is done, or no longer true), give its "ref" and the new text ("passed IELTS 6.5, happy"). Without a ref it is a new note. Most turns need no note: an empty list is fine.',
+    '- "weight": 3 for big events and strong feelings, 2 for things worth remembering, 1 for small details.',
+    `- "summary": 2 to 4 short English sentences: what you and ${you} have talked about lately and how they are doing, updated with this message (keep what still matters from the old summary).`,
   ];
   return lines.filter((l, i, all) => l !== '' || (i > 0 && all[i - 1] !== '')).join('\n');
+}
+
+/** The prompt's lines of what the person remembers (none when they remember nothing yet). */
+function memoryLines(c: ChatContext, you: string): string[] {
+  const m = c.memory;
+  if (!m || (!m.notes.length && !m.summary)) return [];
+  const out = ['', `WHAT YOU REMEMBER ABOUT ${you.toUpperCase()} (your own notes from earlier chats; use them like a friend, never read them out):`];
+  for (const n of m.notes) out.push(`- ${n.ref} [${n.kind}] ${n.text} (${n.ago})`);
+  if (m.summary) out.push(`Lately you two talked about: ${m.summary}`);
+  return out;
 }
 
 /** Where the message ends and the hidden review begins (the model is told to write it on a line of its own). */

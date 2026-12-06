@@ -66,7 +66,7 @@ src/
     playback.ts     playback modes: connected (say ?? speakText ?? text) vs careful (written text, slower), AI styles, YouGlish
     ai/             provider-agnostic AI layer (see §7)
     aiTasks.ts      AI prompts/schemas/validators: explain mistakes, generate sentences, coach
-    chat/           "Nhắn tin": texting the town's people through the learner's AI key, one request per message, the quiet review, synced `chat-threads` / `writing-notes`, `write:` review cards (docs/chat.md; UI `features/chat/`)
+    chat/           "Nhắn tin": texting the town's people through the learner's AI key, one request per message, the quiet review, synced `chat-threads` / `writing-notes` / `chat-memory` (what each person remembers about the learner), `write:` review cards (docs/chat.md; UI `features/chat/`)
   i18n/         interface language (docs/i18n.md): lang.ts (tr, tl, getLang), translateProps + jsx-runtime (every element
                 translates its own text in English mode), load.ts (dictionary chunks), en/<bundle>/<area>.ts (Vietnamese → English)
   data/         content: sentences.ts, chunks.ts, pairs.ts, lessons.ts (connected-speech course),

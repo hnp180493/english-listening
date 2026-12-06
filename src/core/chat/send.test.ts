@@ -82,6 +82,29 @@ describe('sendChatMessage', () => {
     expect(Object.keys(review.readReviewStore().cards)).toContain(`write:${r.me.id}`);
   });
 
+  it('the memory comes back in the same answer: notes and summary kept, sent with the next message; still one request each', async () => {
+    const { send, store } = await load();
+    const memory = { notes: [{ kind: 'thread', text: 'IELTS exam Friday, ask how it went', weight: 3 }], summary: 'Nam has an exam on Friday and is nervous.' };
+    const calls = mockFetch(() => geminiStream(`Good luck! You'll do great.\n@@REVIEW@@\n${JSON.stringify({ mood: 'happy', review: { mistakes: [], fixed: 'I have an exam on Friday.' }, memory })}`));
+    await send.sendChatMessage(ctx, 'I have exam on Friday');
+    expect(calls).toHaveLength(1);
+    const mem = store.loadChatMemory().people.park;
+    expect(mem.notes.map((n) => n.text)).toEqual(['IELTS exam Friday, ask how it went']);
+    expect(mem.summary?.text).toBe('Nam has an exam on Friday and is nervous.');
+    await send.sendChatMessage(ctx, 'hi');
+    expect(calls).toHaveLength(2);
+    const system = JSON.stringify(calls[1].body);
+    expect(system).toContain('#1 [thread] IELTS exam Friday, ask how it went');
+    expect(system).toContain('Nam has an exam on Friday and is nervous.');
+  });
+
+  it('a broken memory part changes nothing', async () => {
+    const { send, store } = await load();
+    mockFetch(() => geminiStream('Nice!\n@@REVIEW@@\n{"mood":"happy","review":{"mistakes":[],"fixed":"hi"},"memory":"oops"}'));
+    await send.sendChatMessage(ctx, 'hi');
+    expect(store.loadChatMemory().people.park).toBeUndefined();
+  });
+
   it('a clean message: no note, no card', async () => {
     const { send, store } = await load();
     mockFetch(() => gemini(turn({ review: { fixed: 'Hi Lily!', mistakes: [] } })));

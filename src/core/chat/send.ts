@@ -9,7 +9,8 @@ import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
 import { CHAT_MAX_TOKENS, chatMessages, chatSystem, sanitizeChatTurn, splitTurn, visibleReply, type ChatContext } from './prompt';
-import { addWritingNote, appendMessages, loadChatThreads } from './store';
+import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, rememberTurn } from './store';
+import { liveMemory, memoryOf, memoryRefs, parseMemoryOps } from './memory';
 import { chatWindow, MESSAGE_MAX, newMsgId, threadOf } from './threads';
 import type { ChatMsg, WritingNote } from './types';
 
@@ -19,6 +20,16 @@ export interface SentTurn {
   note: WritingNote | null;
   /** The note became an Ôn tập card now. */
   enrolled: boolean;
+}
+
+/** "today", "yesterday", "5 days ago", "3 weeks ago": how long ago a note was written, for the model. */
+export function agoText(at: number, now: number): string {
+  const d = Math.floor((now - at) / 86_400_000);
+  if (d <= 0) return 'today';
+  if (d === 1) return 'yesterday';
+  if (d < 14) return `${d} days ago`;
+  if (d < 60) return `${Math.round(d / 7)} weeks ago`;
+  return `${Math.round(d / 30)} months ago`;
 }
 
 /** The model answered but nothing usable came back (Vietnamese, shown as the AI layer's errors are). */
@@ -46,10 +57,17 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const clock = opts.now ?? Date.now;
   const sentAt = clock();
   const window = chatWindow(threadOf(loadChatThreads(), ctx.who));
+  // what they remember (./memory): sent with every message; the answer may add to it (no extra request)
+  const mem = memoryOf(loadChatMemory(), ctx.who);
+  const refs = memoryRefs(mem);
+  const withMemory: ChatContext = {
+    ...ctx,
+    memory: { notes: liveMemory(mem).map((n, i) => ({ ref: `#${i + 1}`, kind: n.kind, text: n.text, ago: agoText(n.up, sentAt) })), summary: mem.summary?.text ?? '' },
+  };
   // the reply shows as it is written; the review after the mark is read once the stream ends
   let shown = '';
   const res = await aiStream(
-    { system: chatSystem(ctx), messages: chatMessages(window, text), maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.9, signal: opts.signal },
+    { system: chatSystem(withMemory), messages: chatMessages(window, text), maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.9, signal: opts.signal },
     (_piece, soFar) => {
       const v = visibleReply(soFar);
       if (v !== shown) {
@@ -68,6 +86,11 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const me: ChatMsg = { id: newMsgId(sentAt), at: sentAt, from: 'me', text, ...(reviewMatters(text, turn.review) ? { review: turn.review } : {}) };
   const them: ChatMsg = { id: newMsgId(at), at, from: 'them', text: turn.reply, mood: turn.mood };
   appendMessages(ctx.who, [me, them]);
+  // the notes and summary of this answer (a missing or broken part: nothing changes)
+  if (tail) {
+    const { ops, summary } = parseMemoryOps(tail.memory, refs);
+    if (ops.length || summary) rememberTurn(ctx.who, ops, summary, at, (k) => newMsgId(at + k));
+  }
   const note = noteFrom(me, ctx.who);
   let enrolled = false;
   if (note) {

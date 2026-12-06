@@ -128,3 +128,22 @@ describe('shared memories', () => {
     expect(s).toContain("No grovelling");
   });
 });
+
+describe('memory in the prompt', () => {
+  it('shows the notes and the summary, and asks to use them like a friend, never reciting them', () => {
+    const s = chatSystem(ctx({ memory: { notes: [{ ref: '#1', kind: 'thread', text: 'IELTS exam Friday, ask how it went', ago: '3 days ago' }], summary: 'Nam is stressed about his exam.' } }));
+    expect(s).toContain('#1 [thread] IELTS exam Friday, ask how it went (3 days ago)');
+    expect(s).toContain('Lately you two talked about: Nam is stressed about his exam.');
+    expect(s).toMatch(/follow up on an open thread naturally/);
+    expect(s).toMatch(/Never recite your notes/);
+    expect(s).toMatch(/As you told me on/);
+    expect(s).toMatch(/ONLY from what they actually said/);
+    expect(s).toContain('"memory": {"notes"');
+  });
+  it('no memory yet: no memory section; a friend, not a therapist, and serious things get a gentle nudge to someone real', () => {
+    const s = chatSystem(ctx());
+    expect(s).not.toContain('WHAT YOU REMEMBER');
+    expect(s).toMatch(/a friend, not a therapist/);
+    expect(s).toMatch(/talk to someone real they trust or a local helpline/);
+  });
+});

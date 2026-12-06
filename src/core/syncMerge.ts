@@ -6,6 +6,7 @@
 import { mergeTownHome, parseTownHome } from './town/homeLook';
 import { mergeChatThreads, parseThreads } from './chat/threads';
 import { mergeWritingNotes, parseNotes } from './chat/notes';
+import { mergeChatMemory, parseMemory } from './chat/memory';
 import { mergeGameEar, parseGameEar } from './town/gameEar';
 import { mergeHistoryStores, parseHistory } from './history';
 import { KEYS, STORAGE_PREFIX } from './storage';
@@ -679,6 +680,12 @@ export const mergeChats: Merger = (newer, older) => mergeChatThreads(parseThread
  */
 export const mergeNotes: Merger = (newer, older) => mergeWritingNotes(parseNotes(newer), parseNotes(older));
 
+/**
+ * chat-memory ("Nhắn tin": what each person remembers about the learner, core/chat/memory): per person the later "Quên
+ * hết" time, notes a union by id (the later update wins, a deletion stays), the later summary.
+ */
+export const mergeMemory: Merger = (newer, older) => mergeChatMemory(parseMemory(newer), parseMemory(older));
+
 /** Short key (without prefix) → merge strategy. Keys not listed (unknown): newer side wins. */
 const MERGERS: Record<string, Merger> = {
   settings: mergeSettings,
@@ -711,6 +718,7 @@ const MERGERS: Record<string, Merger> = {
   'town-cg': mergeCg,
   'chat-threads': mergeChats,
   'writing-notes': mergeNotes,
+  'chat-memory': mergeMemory,
 };
 
 function tryParse(raw: string): { ok: true; value: unknown } | { ok: false } {

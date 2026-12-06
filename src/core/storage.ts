@@ -102,6 +102,7 @@ export const KEYS = {
   townLife: 'town-life', // "Thị trấn": the learner's own character, courtship, marriage, children (synced), see core/town/life.ts
   townCg: 'town-cg', // "Thị trấn": the romance routes' event CGs seen ("Kỷ niệm" album; synced), see core/town/cg.ts
   chatThreads: 'chat-threads', // "Nhắn tin": the last messages with each person (synced; "Xóa đoạn chat" travels as a time), see core/chat/threads.ts
+  chatMemory: 'chat-memory', // "Nhắn tin": what each person remembers about the learner, notes + a rolling summary (synced; tombstones, "Quên hết" travels as a time), see core/chat/memory.ts
   writingNotes: 'writing-notes', // "Nhắn tin": what the AI noticed in the learner's own messages (synced; dismissals kept in the record), see core/chat/notes.ts
   tombstones: 'tombstones', // deleted custom sentences / media items (synced, pruned after a while), see core/syncMarkers.ts
   reset: 'reset', // "Xóa dữ liệu" / restore / "Xóa lịch sử" marker (synced): older data elsewhere is dropped, see core/syncMarkers.ts

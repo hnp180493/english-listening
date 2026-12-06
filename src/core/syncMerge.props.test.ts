@@ -26,6 +26,7 @@ import {
   mergeCg,
   mergeChats,
   mergeNotes,
+  mergeMemory,
   mergeValue,
 } from './syncMerge';
 import { parseDrillStore, rollDaily } from '../features/drill/drillStore';
@@ -345,6 +346,32 @@ describe('merger laws', () => {
       version: 1,
       threads: Object.fromEntries(
         ['park', 'cafe', 'Bad Who', '__proto__', 'rico'].filter(() => maybe()).map((who) => [who, { cleared: pick<unknown>([0, T0 + 25, T0 + 45, 'x']), msgs: [0, 1, 2, 3, 4, 5, 6, 7].filter(() => maybe()).map(msg) }]),
+      ),
+    };
+  });
+  // chat-memory (docs/chat.md §8): per person the later clear, notes a union by id (later update wins, deletions stay), the later summary
+  checkLaws('chat memory', mergeMemory, () => {
+    if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { people: 1 }]);
+    const note = (id: string) => ({
+      id,
+      kind: pick<unknown>(['fact', 'feeling', 'thread', 'odd']),
+      text: pick(['sister Mai', 'exam Friday', 'passed 6.5']),
+      weight: pick<unknown>([1, 2, 3, 7]),
+      at: T0,
+      up: pick<unknown>([T0, T0 + 5, T0 + 9, 'x']),
+      ...(maybe(0.25) ? { gone: pick<unknown>([T0 + 6, T0 + 20]) } : {}),
+    });
+    return {
+      version: 1,
+      people: Object.fromEntries(
+        ['park', 'cafe', 'Bad Who', '__proto__'].filter(() => maybe()).map((who) => [
+          who,
+          {
+            cleared: pick<unknown>([0, T0 + 4, T0 + 8, 'x']),
+            summary: maybe(0.6) ? { text: pick(['a', 'b']), at: pick<unknown>([T0 + 1, T0 + 7, 'x']) } : null,
+            notes: ['n1-aa', 'n2-aa', 'n3-aa', 'BAD'].filter(() => maybe()).map(note),
+          },
+        ]),
       ),
     };
   });

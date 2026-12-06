@@ -10,8 +10,11 @@ import { CHAT_MOODS, MISTAKE_CATS, type ChatMistake, type ChatMood, type ChatMsg
 
 /** Messages kept per person (both sides). */
 export const THREAD_MAX = 60;
-/** Messages sent to the model with a new one (the bounded window): the last few exchanges. */
-export const WINDOW_MSGS = 16;
+/**
+ * Messages sent to the model with a new one (the bounded window): the last dozen exchanges. 24 (was 16) since the memory
+ * (./memory) came: at most 24 × ~70 tokens; older talk lives on in the notes and the rolling summary.
+ */
+export const WINDOW_MSGS = 24;
 /** Longest message the learner can send (characters): a text, not an essay; the bill stays small. */
 export const MESSAGE_MAX = 300;
 /** Longest stored text of any message. */

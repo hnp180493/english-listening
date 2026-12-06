@@ -16,7 +16,6 @@ const chat: Record<string, string> = {
   '{} tin, AI thấy {} tin có thể viết tốt hơn.': '{0} {0|message|messages}; the AI thinks {1} could be written better.',
   '{} câu sẽ quay lại trong Ôn tập để bạn viết lại.': '{0} {0|sentence|sentences} will come back in Review for you to rewrite.',
   'AI phát hiện, có thể sai. Vài tin nhắn chưa đủ để nói về trình độ.': 'Noticed by AI, may be wrong. A few messages are not enough to say anything about your level.',
-  'Xóa đoạn chat này? Lỗi viết AI đã ghi lại và các thẻ Ôn tập vẫn giữ.': 'Delete this chat? The writing mistakes the AI noted and your Review cards are kept.',
   'Xóa đoạn chat': 'Delete chat',
   'Tin nhắn với {}': 'Messages with {0}',
   'Nhắn cho {} một câu bằng tiếng Anh, như nhắn cho bạn bè.': 'Text {0} a sentence in English, like texting a friend.',
@@ -32,6 +31,18 @@ const chat: Record<string, string> = {
   'Bỏ lỗi này': 'Drop this one',
   'Thân từ {} tim với ai thì nhắn tin được với người đó.': 'Once you are close to someone ({0} hearts), you can text them.',
   'Nhắn được với người yêu và những ai đã thân từ {} tim.': 'You can text your partner and anyone you are close to ({0} hearts or more).',
+  'Xóa đoạn chat này? Những gì {} nhớ về bạn, lỗi viết đã ghi và thẻ Ôn tập vẫn giữ.': 'Delete this chat? What {0} remembers about you, the writing mistakes noted and your Review cards are kept.',
+  '{} nhớ gì về bạn': 'What {0} remembers about you',
+  'Chuyện của bạn': 'About you',
+  'Sẽ hỏi lại': 'Will ask again',
+  'Về đoạn chat': 'Back to the chat',
+  '{} chưa nhớ gì về bạn. Kể chuyện của bạn, {} sẽ nhớ.': '{0} doesn\'t remember anything about you yet. Tell them about yourself and {1} will remember.',
+  'Gần đây hai người nói về': 'Lately you two talked about',
+  '{} quên điều này': 'Make {0} forget this',
+  'Quên điều này': 'Forget this',
+  'AI ghi lại từ những gì bạn kể, có thể nhớ nhầm. Xóa điều nào thì nhân vật quên điều đó.': 'Written by AI from what you told them; it can remember wrongly. Delete a note and the character forgets it.',
+  '{} sẽ quên hết những gì đã nhớ về bạn. Đoạn chat vẫn giữ. Tiếp tục?': '{0} will forget everything they remember about you. The chat stays. Continue?',
+  'Quên hết': 'Forget everything',
 };
 
 export default chat;

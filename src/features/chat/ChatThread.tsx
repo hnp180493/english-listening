@@ -3,7 +3,7 @@
 // the AI noticed something; the dot opens "Câu tự nhiên hơn" under it. No red marks, no interruption.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, SendHorizontal, Trash2, Volume2 } from 'lucide-react';
+import { ArrowLeft, BookHeart, SendHorizontal, Trash2, Volume2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { isAiError, type AiErrorCode } from '../../core/ai';
 import { changedWords } from '../../core/chat/diff';
@@ -23,6 +23,7 @@ import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
 import { buildChatContext, chatName } from './context';
 import { canChatWith } from './access';
+import MemoryView from './MemoryView';
 import { tl, tr } from '../../i18n';
 
 /** What one visit to a chat did (the summary shown on leaving it). */
@@ -56,6 +57,8 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
   const [openDot, setOpenDot] = useState<string | null>(null);
+  // "Nhân vật nhớ gì về bạn" (./MemoryView) in place of the messages
+  const [showMemory, setShowMemory] = useState(false);
   const [visit, setVisit] = useState<ChatVisit>(() => ({ who, sent: 0, noted: 0, enrolled: 0, cats: {} }));
   const endRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
@@ -100,18 +103,35 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
 
   const clear = () => {
     if (!msgs.length) return;
-    if (!window.confirm(tr('Xóa đoạn chat này? Lỗi viết AI đã ghi lại và các thẻ Ôn tập vẫn giữ.'))) return;
+    if (!window.confirm(tl`Xóa đoạn chat này? Những gì ${name} nhớ về bạn, lỗi viết đã ghi và thẻ Ôn tập vẫn giữ.`)) return;
     clearChat(who);
   };
 
   return (
     <div className="chat-thread">
       <header className="chat-head">
-        <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => onBack(visit)} aria-label="Về danh sách" title="Về danh sách">
+        {/* from the memory view: back to the messages; else back to the people */}
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm btn-icon"
+          onClick={() => (showMemory ? setShowMemory(false) : onBack(visit))}
+          aria-label={showMemory ? tr('Về đoạn chat') : tr('Về danh sách')}
+          title={showMemory ? tr('Về đoạn chat') : tr('Về danh sách')}
+        >
           <Icon icon={ArrowLeft} size={18} />
         </button>
         <Portrait placeId={who as PlaceId} name={name} size={36} mood={busy && !pending?.done ? 'thinking' : lastMood} />
         <h3 className="chat-head-name">{name}</h3>
+        <button
+          type="button"
+          className={'btn btn-ghost btn-sm btn-icon chat-head-clear' + (showMemory ? ' is-on' : '')}
+          onClick={() => setShowMemory((s) => !s)}
+          aria-pressed={showMemory}
+          aria-label={tl`${name} nhớ gì về bạn`}
+          title={tl`${name} nhớ gì về bạn`}
+        >
+          <Icon icon={BookHeart} size={16} />
+        </button>
         {msgs.length > 0 && (
           <button type="button" className="btn btn-ghost btn-sm btn-icon chat-head-clear" onClick={clear} aria-label="Xóa đoạn chat" title="Xóa đoạn chat">
             <Icon icon={Trash2} size={16} />
@@ -119,7 +139,8 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
         )}
       </header>
 
-      <div className="chat-log" role="log" aria-live="polite" aria-busy={busy} aria-label={tl`Tin nhắn với ${name}`}>
+      {showMemory && <MemoryView who={who} name={name} />}
+      <div hidden={showMemory} className="chat-log" role="log" aria-live="polite" aria-busy={busy} aria-label={tl`Tin nhắn với ${name}`}>
         {msgs.length === 0 && !pending && (
           <div className="chat-empty">
             <Portrait placeId={who as PlaceId} name={name} size={72} />
@@ -178,6 +199,7 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
       </div>
 
       <form
+        hidden={showMemory}
         className="chat-compose"
         onSubmit={(e) => {
           e.preventDefault();

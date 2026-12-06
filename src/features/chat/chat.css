@@ -364,3 +364,77 @@
 .chat-end {
   scroll-margin-bottom: 72px;
 }
+
+/* ── "Nhân vật nhớ gì về bạn" (MemoryView) ── */
+.chat-log[hidden],
+.chat-compose[hidden] {
+  display: none;
+}
+.chat-head .is-on {
+  color: var(--accent);
+}
+.chat-memory {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  min-width: 0;
+}
+.chat-memory-title {
+  margin: 0;
+  font-size: var(--fs-base);
+}
+.chat-memory-empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+.chat-memory-summary {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.chat-memory-summary p {
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.chat-memory-label {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.chat-memory-summary .chat-memory-label {
+  margin-bottom: var(--space-1);
+}
+.chat-memory-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chat-memory-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.chat-memory-note:last-child {
+  border-bottom: 0;
+}
+.chat-memory-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.chat-memory-note-hint {
+  margin: 0;
+}
+.chat-memory-clear {
+  align-self: flex-start;
+  color: var(--text-muted);
+}
