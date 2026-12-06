@@ -4,6 +4,7 @@ import type { LessonProgress } from '../../core/lessons';
 import { PASS_SCORE } from '../../core/lessons';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import type { Phenomenon } from '../../core/types';
+import { decode } from '../../core/decoder';
 import { canonicalize, isTypo, splitWords, wordsEqual } from '../../core/dictation/normalize';
 import type { Lesson, QuizItem, SilentLetterItem, SpotItem } from '../../data/lessonTypes';
 import { tl } from '../../i18n';
@@ -204,6 +205,37 @@ export interface QuizOutcome {
   typed: string;
   /** Letter indices marked (silent-letter), sorted; absent otherwise. */
   picked?: number[];
+  /** Right because the gap was typed as it sounds (`gapSoundForms`), not as it is written (listen-type, connected). */
+  heardAs?: boolean;
+}
+
+/**
+ * How the gap of a listen-type sentence sounds, as the decoder spells it: "[Better] late than never." → ["bedder"],
+ * "I'm [going to] call you." → ["gonna"]. Built from the segments lying wholly inside the gap (their eye-dialect
+ * `speak` and their `spoken` respelling when it is plain letters); none when a segment runs over the gap's edge
+ * ("We [laughed] a lot.": laf-tə) or nothing in the gap changes.
+ */
+export function gapSoundForms(text: string): string[] {
+  const g = parseGap(text);
+  if (!g) return [];
+  const d = decode(g.full);
+  const from = g.before ? g.before.length + 1 : 0;
+  const to = from + g.gap.length;
+  const inGap = new Set(d.tokens.filter((t) => t.start >= from && t.start < to).map((t) => t.index));
+  if (inGap.size === 0) return [];
+  const segs = d.segments.filter((s) => s.from <= Math.max(...inGap) && s.to >= Math.min(...inGap));
+  if (segs.some((s) => !inGap.has(s.from) || !inGap.has(s.to))) return [];
+  const written = keyOf(g.gap);
+  const forms = [segs.map((s) => s.speak ?? s.written).join(' '), segs.map((s) => s.spoken.replace(/-/g, '')).join(' ')]
+    .map(keyOf)
+    .filter((f) => f && f !== written && /^[a-z' ]+$/.test(f));
+  return [...new Set(forms)];
+}
+
+/** The typed answer is the gap as it sounds (gapSoundForms), spaces aside: "bedder", "gonna", "gon na". */
+export function typedAsHeard(text: string, typed: string): boolean {
+  const got = keyOf(typed ?? '').replace(/ /g, '');
+  return !!got && gapSoundForms(text).some((f) => f.replace(/ /g, '') === got);
 }
 
 /** Human-readable correct answer for an item. */
@@ -234,7 +266,10 @@ export function checkAnswer(item: QuizItem, response: QuizResponse, course?: str
   if (item.type === 'listen-type') {
     const typed = response.kind === 'text' ? response.value : '';
     const gap = parseGap(item.text);
-    const r = gap ? checkTyped(gap.gap, typed, exactSpelling(course)) : { correct: false, typo: false };
+    const exact = exactSpelling(course);
+    const r = gap ? checkTyped(gap.gap, typed, exact) : { correct: false, typo: false };
+    // connected speech: the gap typed as it SOUNDS ("bedder" for Better, "gonna" for going to) was heard right
+    if (!r.correct && !exact && typedAsHeard(item.text, typed)) return { correct: true, typo: false, heardAs: true, expected, chosen: -1, typed };
     return { correct: r.correct, typo: r.typo, expected, chosen: -1, typed };
   }
   if (item.type === 'silent-letter') {

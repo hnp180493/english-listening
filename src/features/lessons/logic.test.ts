@@ -7,6 +7,7 @@ import {
   parseMark,
   silentParts,
   checkAnswer,
+  gapSoundForms,
   checkTyped,
   citationText,
   contextSentence,
@@ -453,5 +454,29 @@ describe('isConnectedSpeechItem', () => {
   it('never decodes choose / silent-letter items', () => {
     expect(isConnectedSpeechItem({ type: 'choose', prompt: 'p', options: ['a', 'b'], answer: 0, explain: '' }, 'connected')).toBe(false);
     expect(isConnectedSpeechItem({ type: 'silent-letter', word: 'knee', silent: [0], explain: '' })).toBe(false);
+  });
+});
+
+describe('a gap typed as it sounds was heard right (connected speech)', () => {
+  const better: ListenTypeItem = { type: 'listen-type', text: '[Better] late than never.', explain: '' };
+  const gonna: ListenTypeItem = { type: 'listen-type', text: "I'm [going to] call you.", explain: '' };
+  const laughed: ListenTypeItem = { type: 'listen-type', text: 'We [laughed] a lot.', explain: '' };
+
+  it('the sound forms come from the decoder, only for segments inside the gap', () => {
+    expect(gapSoundForms(better.text)).toContain('bedder');
+    expect(gapSoundForms(gonna.text)).toContain('gonna');
+    expect(gapSoundForms(laughed.text)).toEqual([]); // "laughed a" → laf-tə runs over the gap
+  });
+
+  it('"bedder" for Better counts, marked as typed by ear; the written word still plain right', () => {
+    const r = checkAnswer(better, { kind: 'text', value: 'bedder' }, 'connected');
+    expect(r).toMatchObject({ correct: true, heardAs: true, expected: 'Better' });
+    expect(checkAnswer(better, { kind: 'text', value: 'Better' }, 'connected').heardAs).toBeUndefined();
+    expect(checkAnswer(gonna, { kind: 'text', value: 'gon na' }, 'connected').correct).toBe(true);
+    expect(checkAnswer(better, { kind: 'text', value: 'bad' }, 'connected').correct).toBe(false);
+  });
+
+  it('never in the spelling courses: there the written word is the lesson', () => {
+    expect(checkAnswer(better, { kind: 'text', value: 'bedder' }, 'spelling').correct).toBe(false);
   });
 });

@@ -118,6 +118,7 @@ const lessons: Record<string, string> = {
   'Mỗi đoạn được chọn vì phụ đề có đúng cụm cần nghe. Người nói thật mỗi người một kiểu: có người nói rõ hơn, có người nuốt âm nhiều hơn. Video là của kênh gốc trên YouTube; nếu một video bị gỡ, đoạn đó sẽ không phát được.': 'Each clip was picked because its captions contain exactly the phrase to listen for. Real speakers all differ: some say it more clearly, some drop more sounds. The videos belong to their channels on YouTube; if a video is taken down, its clip won’t play.',
   'Bạn đã nhớ chắc bài này, Ôn tập sẽ không hỏi lại nữa.': 'You know this lesson well now; Review won’t ask about it again.',
   'Bài này sẽ quay lại trong Ôn tập {}.': 'This lesson will come back in Review {0}.',
+  'Nghe đúng! Bạn gõ theo âm, chữ viết là': 'Heard right! You typed it as it sounds; it is written',
 };
 
 export default lessons;

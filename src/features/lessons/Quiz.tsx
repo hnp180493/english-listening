@@ -334,6 +334,11 @@ function Options({ item, order, outcome, onAnswer, english = false, chips = fals
             aria-label={`${pos + 1}. ${tr(labels[authored])}${tr(state)}`}
             aria-keyshortcuts={pos < 9 ? String(pos + 1) : undefined}
           >
+            {pos < 9 && (
+              <span className="lessons-opt-key" aria-hidden="true">
+                {pos + 1}
+              </span>
+            )}
             <span className="lessons-opt-label" lang={english || chips ? 'en' : undefined}>
               {label}
             </span>
@@ -564,7 +569,13 @@ function Feedback({ item, outcome, course }: { item: QuizItem; outcome: QuizOutc
           <Icon icon={outcome.correct ? Check : X} size={15} strokeWidth={2.75} />
         </span>
         {outcome.correct ? (
-          <span>{outcome.typo ? 'Đúng (chỉ sai chính tả nhẹ).' : 'Chính xác!'}</span>
+          outcome.heardAs ? (
+            <span>
+              Nghe đúng! Bạn gõ theo âm, chữ viết là <strong lang="en">{outcome.expected}</strong>.
+            </span>
+          ) : (
+            <span>{outcome.typo ? 'Đúng (chỉ sai chính tả nhẹ).' : 'Chính xác!'}</span>
+          )
         ) : item.type === 'silent-letter' ? (
           <span>
             Chưa đúng. Chữ câm: <strong lang="en">{outcome.expected}</strong>
