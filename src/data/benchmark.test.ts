@@ -4,6 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { decode } from '../core/decoder';
 import { checkSentence } from '../core/benchmark';
+import { buildAudioInventory } from '../core/audioInventory';
+import { sayOf } from '../core/playback';
+import { connectedLines } from '../features/checkup/useCheckupAudio';
 import { align } from '../core/dictation/align';
 import { normalizeText } from '../core/dictation/normalize';
 import { PHENOMENA, type Level, type Phenomenon } from '../core/types';
@@ -277,6 +280,45 @@ describe('BENCHMARK_FORMS never overlap other content', () => {
     }
     expect(clashes).toEqual([]);
   });
+
+  // The lists above are the practice pages. The town, Westbay and every other content module are walked here too, as
+  // written, and every built-in spoken text (the clip inventory) against the connected version the test plays: a
+  // line heard while playing must not come back in the test and be "understood" from memory (owner, 2026-12-06).
+  const contentModules = import.meta.glob<Record<string, unknown>>(['./**/*.ts', '!./**/*.test.ts', '!./benchmark.ts', '!./benchmarkTypes.ts'], {
+    eager: true,
+  });
+  const near = (mine: string[], toks: string[]) => Math.min(mine.length, toks.length) >= 0.8 * Math.max(mine.length, toks.length) && overlap(mine, toks) >= 0.8;
+
+  it('no sentence or passage line nearly equals any text of the town, Westbay or any other content module', () => {
+    const texts = [...new Set(Object.values(contentModules).flatMap((m) => englishStrings(Object.values(m))))]
+      .map((t) => ({ text: t, toks: tokens(t) }))
+      .filter((o) => o.toks.length >= 3);
+    expect(texts.length).toBeGreaterThan(20_000);
+    const clashes: string[] = [];
+    for (const line of benchmarkLines) {
+      const mine = tokens(line.text);
+      for (const o of texts) if (near(mine, o.toks)) clashes.push(`${line.id} "${line.text}" ~ "${o.text}"`);
+    }
+    expect(clashes).toEqual([]);
+  });
+
+  it('no line as the test speaks it nearly equals any other built-in spoken text (clip inventory)', () => {
+    const spoken = buildAudioInventory()
+      .clips.filter((c) => !c.sources.every((s) => s === 'checkup'))
+      .map((c) => ({ text: c.text, where: `${c.source} ${c.ref}`, toks: tokens(c.text) }))
+      .filter((o) => o.toks.length >= 3);
+    expect(spoken.length).toBeGreaterThan(10_000);
+    const said = [
+      ...allSentences.map((s) => ({ id: s.id, text: connectedLines([s.text], sayOf(s))[0] })),
+      ...allQuestions.flatMap((q) => connectedLines(q.lines, q.say).map((text, i) => ({ id: `${q.id}#${i}`, text }))),
+    ];
+    const clashes: string[] = [];
+    for (const line of said) {
+      const mine = tokens(line.text);
+      for (const o of spoken) if (near(mine, o.toks)) clashes.push(`${line.id} "${line.text}" ~ [${o.where}] "${o.text}"`);
+    }
+    expect(clashes).toEqual([]);
+  }, 60_000);
 
   it('no duplicates or near-duplicates across forms', () => {
     const clashes: string[] = [];
