@@ -14,8 +14,11 @@ export const YAW0 = Math.PI / 4;
 export const PITCH = (33 * Math.PI) / 180;
 /** A grown-up is this tall (scene units: chars/person.ts TILE_SCALE), for the zoom that keeps people a readable size. */
 export const PERSON_HEIGHT = 0.75;
-/** The learner's own zoom (wheel / pinch) stays within these factors of the resting distance. */
-export const ZOOM_MIN = 0.3;
+/**
+ * The learner's own zoom (wheel / pinch) stays within these factors of the resting distance. 0.2: a grown-up about
+ * five times their resting height, close enough to see a face (owner, 2026-12-06: 0.3 was "vẫn hơi xa").
+ */
+export const ZOOM_MIN = 0.2;
 export const ZOOM_MAX = 1.9;
 /** Radians the camera turns for a drag of one CSS px (the right or middle button, or two fingers): about 1,050 px all the way round. */
 export const YAW_PER_PX = 0.006;
