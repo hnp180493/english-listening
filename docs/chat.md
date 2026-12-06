@@ -171,3 +171,27 @@ tâm sự đã đời rồi lúc sau nó quên hết". Before, only the last mes
   own clear.
 - Not tried live: whether a real model writes good notes, updates them by ref instead of duplicating, follows up
   naturally, and keeps to 0–2 notes; how a real conversation of weeks reads.
+
+## 9. The same on every provider (2026-12-07)
+
+Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng này thế này thằng kia lại khác".
+
+- `core/chat` and the UI know no provider: one request shape (`aiStream`: system prompt, messages, `maxTokens`,
+  `reasoning: 'off'`, `temperature`, no provider JSON mode: the prompt alone defines the answer's shape). Where the
+  system prompt goes, max-token field names, reasoning / thinking controls, a temperature a model rejects (resent
+  without it before any output), finish reasons: the adapters' business (`core/ai/providers/*`).
+- The end of a stream is one rule in every adapter: without its end signal (Gemini `finishReason`, OpenAI-style
+  `finish_reason` or `[DONE]`, Anthropic `stop_reason` / `message_stop`) a stream is cut: a 'network' error
+  (`STREAM_CUT_DETAIL`), nothing stored.
+- One parser for every answer (`core/chat/prompt.ts` `visibleReply`, `cleanReply`, `splitTurn`): a code fence round
+  the message, a bolded or fenced mark, a label ("Reply:"), quotes round the message, a fenced JSON, words before or
+  after it, a JSON begun without the mark, no review at all: all land on the same message and the same review.
+- `core/chat/providers.test.ts` runs one chat turn (stream, review, writing note, memory, summary) through Gemini,
+  OpenAI, Anthropic, OpenRouter and openai-compatible, each streamed in its own wire format by a mocked fetch: one
+  request each, the same system prompt sent, the same stored turn; the same for a fenced answer, a missing mark, a
+  broken review and a cut stream.
+- Every provider was tested with mocks only, never a real key. Known ways a real one may still differ: a small local
+  model (Ollama, LM Studio) may ignore the format (no mark, prose instead of JSON): the reply is kept, the review and
+  memory are lost for that turn; reasoning models (some OpenAI / OpenRouter ones) may spend tokens thinking and answer
+  slower; Gemini sends a short reply in one or two pieces (the typewriter hides it), OpenAI and Claude in many; a model
+  may write notes or the summary in a different style or language than asked.

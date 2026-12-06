@@ -13,7 +13,7 @@
 // The key travels in x-goog-api-key, never in the ?key= query (URLs end up in logs/history).
 
 import { effectiveBaseUrl, defaultsFor, DEFAULT_TTS_STYLE } from '../defaults';
-import { isAiError, makeError, TRUNCATED_DETAIL, type AiError, labelInSentence } from '../errors';
+import { isAiError, makeError, STREAM_CUT_DETAIL, TRUNCATED_DETAIL, type AiError, labelInSentence } from '../errors';
 import { joinUrl, mapCommonStatus, parseRetryAfter, providerMessage, sendJson, sendStream, type CallContext } from '../http';
 import { parseJsonLoose } from '../schema';
 import type { AiAdapter, Capabilities, ModelInfo, ProviderConfig, TestResult, TextRequest, TextResult, TtsRequest, TtsResult } from '../types';
@@ -266,6 +266,9 @@ async function streamText(config: ProviderConfig, req: TextRequest, onDelta: (pi
   if (out.kind === 'json') {
     // a whole answer (or an array of chunks) instead of a stream
     for (const chunk of Array.isArray(out.body) ? out.body : [out.body]) take((chunk ?? {}) as GeminiResponse);
+  } else if (!finish) {
+    // the stream ended without a finishReason: cut off (the same rule in every adapter)
+    throw makeError('network', { ...ctx, provider: 'gemini', detail: STREAM_CUT_DETAIL }, { retryable: false });
   }
   const truncated = finish === 'MAX_TOKENS';
   if (!text || (truncated && req.json)) {

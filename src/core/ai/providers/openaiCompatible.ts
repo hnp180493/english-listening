@@ -17,7 +17,7 @@
 // adapter does not speak; after that date OpenAI reports tts: false.
 
 import { defaultsFor, effectiveBaseUrl, DEFAULT_TTS_STYLE } from '../defaults';
-import { isAiError, makeError, TRUNCATED_DETAIL, type AiError, labelInSentence } from '../errors';
+import { isAiError, makeError, STREAM_CUT_DETAIL, TRUNCATED_DETAIL, type AiError, labelInSentence } from '../errors';
 import { joinUrl, mapCommonStatus, parseRetryAfter, parseRetryHint, providerMessage, sendForBlob, sendJson, sendStream, type CallContext } from '../http';
 import { isStrictCompatible, jsonInstruction, parseJsonLoose, sanitizeSchemaName, toClosedSchema } from '../schema';
 import type {
@@ -277,6 +277,7 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
     let finish: string | null | undefined;
     let usage: ChatResponse['usage'];
     let used = model;
+    let ended = false;
     const take = (chunk: Record<string, unknown>) => {
       const inline = (chunk.error ?? (chunk.choices as ChatChoice[] | undefined)?.[0]?.error) as { code?: unknown } | undefined;
       if (inline) {
@@ -300,7 +301,10 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
         const out = await sendStream(
           { url: joinUrl(base(config), 'chat/completions'), headers: openAiHeaders(kind, config, true), body, signal: req.signal, ctx, mapError: mapOpenAiError, fetchFailCode },
           (data) => {
-            if (data.trim() === '[DONE]') return;
+            if (data.trim() === '[DONE]') {
+              ended = true;
+              return;
+            }
             let parsed: unknown;
             try {
               parsed = JSON.parse(data);
@@ -316,6 +320,8 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
           onDelta(whole.text);
           return whole;
         }
+        // the stream ended without finish_reason or [DONE]: cut off (the same rule in every adapter)
+        if (!ended && !finish) throw makeError('network', { ...ctx, provider: kind, detail: STREAM_CUT_DETAIL }, { retryable: false });
         break;
       } catch (e) {
         if (text || attempt >= 4 || !isAiError(e)) throw e;

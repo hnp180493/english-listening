@@ -4,6 +4,7 @@
 // the interface language of the moment (read when the prompt is built, never when the module loads).
 
 import type { ChatMessage } from '../ai';
+import { parseJsonLoose } from '../ai/schema';
 import { getLang } from '../../i18n';
 import { plain } from './notes';
 import { MESSAGE_MAX, parseMistake } from './threads';
@@ -169,33 +170,52 @@ export function visibleReply(soFar: string): string {
         break;
       }
     }
-    const json = s.search(/\n\s*\{\s*"(mood|review)"/);
+    const json = s.search(JSON_START);
     if (json >= 0) s = s.slice(0, json);
   }
+  return cleanReply(s);
+}
+
+/** A JSON tail the model began without the mark (fenced or not). */
+const JSON_START = /\n\s*(?:```(?:json)?\s*)?\{\s*"(?:mood|review|memory)"/;
+
+/**
+ * The message as a person would read it, whatever the model wrapped it in (every provider must land on the same
+ * text): a code fence round it, a bolded or fenced mark's leftovers ("**", "```"), a label ("Reply:"), quotes round the
+ * whole message.
+ */
+export function cleanReply(raw: string): string {
+  let s = raw.trim();
+  s = s.replace(/^```[a-z]*\s*/i, '').replace(/\s*```\s*$/, '');
+  s = s.replace(/[\s*_`]+$/, '').replace(/^[\s*_]+(?=\S)/, (m) => (m.includes('*') || m.includes('_') ? '' : m));
+  s = s.replace(/^(?:reply|message|text)\s*:\s*/i, '');
+  const q = /^"([^"]+)"$/.exec(s) ?? /^“([^”]+)”$/.exec(s);
+  if (q) s = q[1];
   return s.trim();
 }
 
 /**
  * A whole streamed answer split into the message and the review's JSON (undefined when it is missing or broken: the
- * message is kept, the review dropped, nothing asked again).
+ * message is kept, the review dropped, nothing asked again). The JSON may come fenced, with words before or after it.
  */
 export function splitTurn(text: string): { reply: string; tail: Record<string, unknown> | undefined } {
   const reply = visibleReply(text);
   const at = text.indexOf(REVIEW_MARK);
   let rest = at >= 0 ? text.slice(at + REVIEW_MARK.length) : '';
   if (at < 0) {
-    const json = text.search(/\n\s*\{\s*"(mood|review)"/);
+    const json = text.search(JSON_START);
     if (json >= 0) rest = text.slice(json);
   }
   const start = rest.indexOf('{');
   const end = rest.lastIndexOf('}');
   if (start < 0 || end <= start) return { reply, tail: undefined };
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(rest.slice(start, end + 1));
-    return { reply, tail: parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : undefined };
+    parsed = JSON.parse(rest.slice(start, end + 1));
   } catch {
-    return { reply, tail: undefined };
+    parsed = parseJsonLoose(rest);
   }
+  return { reply, tail: parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : undefined };
 }
 
 /**

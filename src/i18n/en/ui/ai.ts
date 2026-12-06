@@ -91,7 +91,6 @@ const ai: Record<string, string> = {
   'Tạo câu': 'Generate sentences',
   'App kiểm tra lại từng câu và chỉ giữ câu có đúng hiện tượng bạn chọn.': 'The app checks every sentence and keeps only those that really have the sound change you chose.',
   'AI trả lời không dùng được. Hãy thử lại.': 'The AI’s answer could not be used. Please try again.',
-  // by hand: strings the scanner does not see (computed, or in src/core/aiTasks.ts, which it skips)
   'máy chủ tương thích OpenAI': 'the OpenAI-compatible server',
   'nói nhanh như ngoài đời': 'at real-life speed',
   'Công việc': 'Work',
@@ -101,6 +100,7 @@ const ai: Record<string, string> = {
   'Mua sắm': 'Shopping',
   'Ở nhà': 'At home',
   'Chỉ giữ được {} câu đạt yêu cầu.': 'Only {0} {0|sentence|sentences} passed the checks.',
+  'luồng trả lời bị ngắt giữa chừng': 'the reply stream was cut off midway',
 };
 
 export default ai;

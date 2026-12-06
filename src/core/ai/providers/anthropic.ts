@@ -18,7 +18,7 @@
 // - No TTS.
 
 import { defaultsFor, effectiveBaseUrl } from '../defaults';
-import { isAiError, makeError, TRUNCATED_DETAIL, type AiError, labelInSentence } from '../errors';
+import { isAiError, makeError, STREAM_CUT_DETAIL, TRUNCATED_DETAIL, type AiError, labelInSentence } from '../errors';
 import { joinUrl, mapCommonStatus, parseRetryAfter, providerMessage, sendJson, sendStream, type CallContext } from '../http';
 import { jsonInstruction, parseJsonLoose, sanitizeSchemaName, toClosedSchema } from '../schema';
 import type { AiAdapter, ModelInfo, ProviderConfig, TestResult, TextRequest, TextResult } from '../types';
@@ -205,6 +205,7 @@ async function streamText(config: ProviderConfig, req: TextRequest, onDelta: (pi
   let used = model;
   let input = 0;
   let output = 0;
+  let ended = false;
   const take = (ev: Record<string, unknown>) => {
     const type = String(ev.type ?? '');
     if (type === 'error') {
@@ -222,6 +223,8 @@ async function streamText(config: ProviderConfig, req: TextRequest, onDelta: (pi
         text += d.text;
         onDelta(d.text);
       }
+    } else if (type === 'message_stop') {
+      ended = true;
     } else if (type === 'message_delta') {
       const d = (ev.delta ?? {}) as { stop_reason?: unknown };
       if (typeof d.stop_reason === 'string') stop = d.stop_reason;
@@ -260,6 +263,8 @@ async function streamText(config: ProviderConfig, req: TextRequest, onDelta: (pi
     }
   }
   if (stop === 'refusal') throw makeError('safety', { ...ctx, provider: 'anthropic', detail: 'stop_reason=refusal' });
+  // the stream ended without stop_reason or message_stop: cut off (the same rule in every adapter)
+  if (!stop && !ended) throw makeError('network', { ...ctx, provider: 'anthropic', detail: STREAM_CUT_DETAIL }, { retryable: false });
   const truncated = stop === 'max_tokens';
   if (!text || (truncated && req.json)) {
     const detail = truncated ? TRUNCATED_DETAIL : `stop_reason=${stop ?? '?'}`;

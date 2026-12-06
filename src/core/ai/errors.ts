@@ -18,6 +18,13 @@ export interface AiErrorInit {
 export const TRUNCATED_DETAIL =
   "hết giới hạn token trước khi trả lời xong (tăng maxTokens, hoặc đặt reasoning: 'off'/'low' vì token suy nghĩ cũng bị tính vào maxTokens)";
 
+/**
+ * Detail used by every adapter when an event stream ended without its provider's end signal (Gemini finishReason,
+ * OpenAI / OpenRouter finish_reason or [DONE], Anthropic stop_reason / message_stop): the connection was cut, the
+ * text may stop mid-sentence. The same 'network' error on every provider; nothing of it is kept.
+ */
+export const STREAM_CUT_DETAIL = 'luồng trả lời bị ngắt giữa chừng';
+
 const RETRYABLE: ReadonlySet<AiErrorCode> = new Set(['rate-limit', 'server', 'network']);
 
 export class AiError extends Error {
