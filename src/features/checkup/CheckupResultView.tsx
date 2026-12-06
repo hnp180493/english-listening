@@ -68,6 +68,8 @@ export default function CheckupResultView({
   const rows = useMemo(() => phenomenonRows(result, cmp), [result, cmp]);
   const missedRows = rows.filter((r) => r.missed > 0);
   const cleanRows = rows.filter((r) => r.missed === 0);
+  // the example in the explainer: the row with the most sentences ("sai 7/9" explains better than "sai 1/1")
+  const ex = missedRows.reduce<(typeof missedRows)[number] | null>((best, r) => (!best || r.seen > best.seen ? r : best), null);
   const weakest = weakestPhenomenon(result);
   const weakRow = rows.find((r) => r.p === weakest) ?? null;
   const baseline = !cmp || cmp.isBaseline;
@@ -218,7 +220,11 @@ export default function CheckupResultView({
         <section className="stack">
           <h2 className="section-title">Chỗ hay nghe sai</h2>
           <div className="card ck-ph-card">
-            <p className="meta">Số câu có hiện tượng đó mà bạn nghe sai ít nhất một từ ở chỗ ấy.</p>
+            <p className="meta">
+              {ex
+                ? tl`Tính trên ${result.dictation.items.length} câu chép chính tả. «Sai ${ex.missed}/${ex.seen} câu» nghĩa là ${ex.seen} câu có hiện tượng đó, và ${ex.missed} câu trong số ấy bạn chép sai ngay chỗ đó. Ít câu thì chưa chắc.`
+                : tl`Tính trên ${result.dictation.items.length} câu chép chính tả.`}
+            </p>
             {missedRows.length > 0 && (
               <ul className="ck-ph">
                 {missedRows.map((r) => (

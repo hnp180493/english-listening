@@ -65,7 +65,9 @@ const checkup: Record<string, string> = {
   'Lần trước': 'Previous',
   'Lần này': 'This time',
   'Chỗ hay nghe sai': 'Where you often misheard',
-  'Số câu có hiện tượng đó mà bạn nghe sai ít nhất một từ ở chỗ ấy.': 'Sentences with that sound change where you got at least one word of it wrong.',
+  'Tính trên {} câu chép chính tả. «Sai {}/{} câu» nghĩa là {} câu có hiện tượng đó, và {} câu trong số ấy bạn chép sai ngay chỗ đó. Ít câu thì chưa chắc.':
+    'Counted on the {0} dictation sentences. “Wrong in {1}/{2}” means {3} {3|sentence has|sentences have} that sound change, and in {4} of them you typed a word wrong right at that spot. Few sentences prove little.',
+  'Tính trên {} câu chép chính tả.': 'Counted on the {0} dictation sentences.',
   'sai {}/{} câu': 'wrong in {0}/{1} {1|sentence|sentences}',
   'Lần đầu sai {}%, lần này {}%': 'First test {0}% wrong, this time {1}%',
   'Nghe đúng hết:': 'All heard correctly:',
