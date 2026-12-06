@@ -214,6 +214,14 @@ export function zoomAfter(zoom: number, change: { wheel?: number; pinch?: number
 }
 
 /**
+ * How much of the full screen's pull back (showing every built place) still applies at this zoom: all of it from the
+ * resting zoom out, fading to none at ZOOM_MIN, so the closest zoom is as close in full screen as in the page.
+ */
+export function fullPullBack(zoom: number): number {
+  return Math.min(1, Math.max(0, (zoom - ZOOM_MIN) / (1 - ZOOM_MIN)));
+}
+
+/**
  * The yaw after a drag of `dx` CSS px: all the way round, as often as the learner likes (until 2026-11-22 it stopped
  * 60° either side of the default view; the owner: "sao mày không cho xoay bản đồ 360 độ?").
  */
