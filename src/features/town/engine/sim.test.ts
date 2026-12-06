@@ -40,6 +40,7 @@ import {
   wayAlong,
 } from './sim';
 import { findPath } from '../../../core/town/map';
+import { outsideSpots } from './staging';
 
 /** A seeded generator: the same town every run. */
 function seeded(seed = 7): () => number {
@@ -1368,6 +1369,58 @@ describe('staging a talk (engine/staging.ts, docs/town.md §7 "Staging")', () =>
     expect(sim.gather('cafe', null, { x: 22.5, y: 26.5 })).toBe(false); // the lake
     expect(sim.residents.get('cafe')!.engaged).toBe(false);
     expect(sim.goal).toBeNull();
+  });
+
+  it('a talk with Leo at his pavilion begins from every side: the walk onto the spot beside him never runs through him', () => {
+    // owner, 2026-12-07 (pictures of the live site): clicking Leo, the player walked round and round near him and the
+    // talk never began. His talk is staged outside at the plaza (QUICK_CHAT_SETTINGS): Leo on his spot (35.5, 32.5),
+    // the player 0.51 from him on his own tile. From the south-west the walk was planned to that tile (whose centre is
+    // Leo) with only its last point moved to the spot: the last leg ran straight through him, the tile before it was
+    // never passed and the player circled it for good
+    const sp = outsideSpots(TOWN_WORLD, 'square', 'square')!;
+    expect(sp.resident).toEqual({ x: 35.5, y: 32.5 });
+    const starts = [
+      { x: 34, y: 34 },
+      { x: 34, y: 35 },
+      { x: 34, y: 36 },
+      { x: 33, y: 33 },
+      { x: 35, y: 34 },
+      { x: 36, y: 34 },
+      { x: 37, y: 32 },
+      { x: 38, y: 31 },
+      { x: 36, y: 30 },
+      { x: 32, y: 34 },
+    ];
+    for (const start of starts) {
+      expect(walkable(start), `${start.x},${start.y}`).toBe(true);
+      for (const hz of [60, 144, 30]) {
+        const sim = new TownSim(TOWN_WORLD, seeded(3), start);
+        sim.setState({ built: WORLD_PLACES.map((p) => p.id), decorations: [] });
+        const leo = sim.residents.get('square')!;
+        Object.assign(leo, { x: sp.resident.x, y: sp.resident.y, tile: { x: 35, y: 32 }, path: [], wanderIn: 1e9, doing: null, moving: false, v: 0 });
+        const at = `${start.x},${start.y} ${hz} Hz`;
+        let arrived = -1;
+        let t = 0;
+        let closest = Infinity;
+        expect(sim.gather('square', sp.resident, sp.player, () => (arrived = t)), at).toBe(true);
+        // the last leg of the walk keeps clear of him
+        const path = sim.player.path;
+        const prev = path.length > 1 ? { x: path[path.length - 2].x + 0.5, y: path[path.length - 2].y + 0.5 } : sim.player;
+        expect(passes(prev, path.slice(-1), sp.resident), at).toBeGreaterThanOrEqual(PASS);
+        for (; t < 8 && arrived < 0; t += 1 / hz) {
+          sim.update(1 / hz);
+          closest = Math.min(closest, Math.hypot(sim.player.x - leo.x, sim.player.y - leo.y));
+        }
+        // there within a short walk (a few tiles), on the spot, and standing (no walk left)
+        expect(arrived, at).toBeGreaterThan(0);
+        expect(arrived, at).toBeLessThan(4.5);
+        expect(Math.hypot(sim.player.x - sp.player.x, sim.player.y - sp.player.y), at).toBeLessThan(0.05);
+        expect(sim.player.path, at).toHaveLength(0);
+        expect(closest, at).toBeGreaterThanOrEqual(MIN_GAP - 1e-9);
+        run(sim, 0.5);
+        expect(sim.player.moving, at).toBe(false);
+      }
+    }
   });
 
   it('a resident goes into a room with the player and comes out of that door later; the player is put out of it', () => {

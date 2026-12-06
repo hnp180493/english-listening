@@ -299,6 +299,8 @@ const WAVE_NEAR = 112;
 
 interface Errand {
   target: Tile;
+  /** The exact point the walk ends on, on `target` (a talk's spot beside somebody), when it is not that tile's centre. */
+  at?: Pt2;
   arrival: Arrival;
   then?: () => void;
 }
@@ -1969,7 +1971,7 @@ export class TownSim {
     const shut = (t: Tile) => !openAt(t.x + 0.5, t.y + 0.5, this.world);
     if (p.path.some(shut)) {
       const e = this.errand;
-      const path = e ? this.playerPath(e.target) : [];
+      const path = e ? this.playerPathTo(e.target, e.at ?? null) : [];
       if (path.length > 0) p.path = path;
       else {
         p.path = [];
@@ -2086,7 +2088,7 @@ export class TownSim {
       return false;
     }
     if (!this.send(best, { kind: 'talk', placeId: id }, then)) return false;
-    this.closeIn(stand);
+    this.closeIn(stand, id);
     return true;
   }
 
@@ -2165,9 +2167,10 @@ export class TownSim {
 
   /**
    * The last point of a walk up to somebody standing at `at`: moved in along the way to TALK_GAP from them (two
-   * people talking stand about a tile apart), when that spot is open and the way there clear.
+   * people talking stand about a tile apart), when that spot is open and the way there clear (of walls, and of
+   * resident `who` standing at `at` and everybody else: a last leg through them could never be walked).
    */
-  private closeIn(at: Pt2): void {
+  private closeIn(at: Pt2, who: PlaceId): void {
     const p = this.player;
     const e = this.errand;
     const last = p.path[p.path.length - 1];
@@ -2179,9 +2182,11 @@ export class TownSim {
     const y = at.y + ((c.y - at.y) * TALK_GAP) / d;
     const prev = p.path.length > 1 ? centre(p.path[p.path.length - 2]) : { x: p.x, y: p.y };
     const t = tileOf({ x, y });
-    if (!walkable(t, this.world) || !lineClear(prev.x, prev.y, x, y, this.world)) return;
+    const people = [...this.peopleExcept(p, who), at];
+    if (!walkable(t, this.world) || !lineClear(prev.x, prev.y, x, y, this.world, people)) return;
     p.path[p.path.length - 1] = { x: x - 0.5, y: y - 0.5 };
     e.target = t;
+    e.at = { x, y };
     this.goal = t;
   }
 
@@ -2421,11 +2426,10 @@ export class TownSim {
     const target = tileOf(playerAt);
     if (!walkable(target, this.world)) return false;
     this.release();
-    if (!this.send(target, { kind: 'talk', placeId: id }, then)) return false;
-    const p = this.player;
-    const end = { x: playerAt.x - 0.5, y: playerAt.y - 0.5 };
-    if (p.path.length > 0) p.path[p.path.length - 1] = end;
-    else if (Math.hypot(playerAt.x - p.x, playerAt.y - p.y) > 1e-3) p.path = [end];
+    // the way is planned with the resident where they will stand for the talk (the spot is beside them, often on
+    // their own tile: the last leg must not run through them)
+    const people = [...this.peopleExcept(this.player, id), residentAt ?? { x: r.x, y: r.y }];
+    if (!this.send(target, { kind: 'talk', placeId: id }, then, { x: playerAt.x, y: playerAt.y }, people)) return false;
     this.talking = id;
     r.engaged = true;
     if (residentAt) {
@@ -3195,13 +3199,10 @@ export class TownSim {
     }
     if (this.time - this.repathAt < 0.35) return;
     this.repathAt = this.time;
-    const path = this.playerPath(e.target);
-    if (path.length > 0 && (!b || passes(p, path, b) >= SIDE)) {
-      const end = p.path[p.path.length - 1];
-      // (the end may be a point off its tile's centre: a talk spot moved in, kept as it was)
-      if (sameTile(tileOf(centre(path[path.length - 1])), tileOf(centre(end)))) path[path.length - 1] = end;
-      p.path = path;
-    } else if (b && b.v < 0.05) this.stepAside(b, p);
+    // (to the walk's exact end when it has one: a talk spot moved in beside somebody)
+    const path = this.playerPathTo(e.target, e.at ?? null);
+    if (path.length > 0 && (!b || passes(p, path, b) >= SIDE)) p.path = path;
+    else if (b && b.v < 0.05) this.stepAside(b, p);
   }
 
   /**
@@ -3241,14 +3242,62 @@ export class TownSim {
   }
 
   /** The player's walk to `target` round the people about (the one walked up to as well), never through them. */
-  private playerPath(target: Tile): Tile[] {
+  private playerPath(target: Tile, people: readonly Pt2[] = this.peopleExcept(this.player)): Tile[] {
     const p = this.player;
-    const people = this.peopleExcept(p);
     const from = this.from();
     const path = findPath(from, target, this.world, (t) => (people.some((o) => Math.hypot(o.x - t.x - 0.5, o.y - t.y - 0.5) < PERSONAL) ? DETOUR : 0));
     // standing by a post on a closed tile: first onto the open tile the walk starts from
     if (path.length > 0 && !sameTile(from, p.tile)) path.unshift(from);
     return path.length > 0 ? smoothPath(p.x, p.y, path, this.world, people) : [];
+  }
+
+  /**
+   * The player's walk to `target` ending on the exact point `at` (on that tile; null = its centre, playerPath). A talk's
+   * spot lies beside the one talked to, often on their own tile (owner, 2026-12-07: clicking Leo by his pavilion, the
+   * player walked round and round near him and the talk never began): the walk was planned to that tile, whose centre
+   * is where they stand, and only its last point moved to the spot, so the last leg could run straight through them;
+   * the tile before it was then never passed (the way on not clear: followPath) and the player circled it for good.
+   * Now the last leg must be clear (lineClear: of walls, and PASS from everybody); when it is not, the walk comes onto
+   * the spot from the neighbouring tile with the shortest clear way to it. [] = no way (or already standing there).
+   */
+  private playerPathTo(target: Tile, at: Pt2 | null, people: readonly Pt2[] = this.peopleExcept(this.player)): Tile[] {
+    if (!at) return this.playerPath(target, people);
+    const p = this.player;
+    const from = this.from();
+    const end = { x: at.x - 0.5, y: at.y - 0.5 };
+    const onIt = sameTile(from, target);
+    if (onIt && Math.hypot(at.x - p.x, at.y - p.y) <= 1e-3) return [];
+    const path = onIt ? [end] : this.playerPath(target, people);
+    if (path.length === 0) return [];
+    path[path.length - 1] = end;
+    const prev = path.length > 1 ? centre(path[path.length - 2]) : { x: p.x, y: p.y };
+    if (lineClear(prev.x, prev.y, at.x, at.y, this.world, people)) return path;
+    let best: Tile[] | null = null;
+    let bestLen = Infinity;
+    for (const d of NEIGHBOURS) {
+      const n = { x: target.x + d.x, y: target.y + d.y };
+      if (!walkable(n, this.world)) continue;
+      const c = centre(n);
+      if (!lineClear(c.x, c.y, at.x, at.y, this.world, people)) continue;
+      // standing on that tile already: straight on when the way is clear from here, else by its centre
+      const way = sameTile(from, n) ? (lineClear(p.x, p.y, at.x, at.y, this.world, people) ? [] : [n]) : this.playerPath(n, people);
+      if (way.length === 0 && !sameTile(from, n)) continue;
+      let len = 0;
+      let x = p.x;
+      let y = p.y;
+      for (const t of [...way, end]) {
+        const q = centre(t);
+        len += Math.hypot(q.x - x, q.y - y);
+        x = q.x;
+        y = q.y;
+      }
+      if (len < bestLen) {
+        best = [...way, end];
+        bestLen = len;
+      }
+    }
+    // (no clear way onto it from anywhere: as planned, the gap rules end it as near as they let)
+    return best ?? path;
   }
 
   private cancelErrand(): void {
@@ -3258,10 +3307,21 @@ export class TownSim {
     this.release();
   }
 
-  private send(target: Tile, arrival: Arrival, then?: () => void): boolean {
+  /**
+   * The player sets off for `target` (to the exact point `at` on it when given: playerPathTo, round `people`, by
+   * default everybody where they stand).
+   */
+  private send(target: Tile, arrival: Arrival, then?: () => void, at?: Pt2, people?: readonly Pt2[]): boolean {
     const p = this.player;
     const from = this.from();
-    if (sameTile(from, target)) {
+    if (at) {
+      const path = this.playerPathTo(target, at, people);
+      if (path.length === 0 && !sameTile(from, target)) {
+        if (arrival.kind === 'talk') this.release();
+        return false;
+      }
+      p.path = path;
+    } else if (sameTile(from, target)) {
       // already on that tile: to its centre (no path when already there)
       p.path = Math.hypot(target.x + 0.5 - p.x, target.y + 0.5 - p.y) > 1e-6 ? [{ ...target }] : [];
     } else {
@@ -3277,7 +3337,7 @@ export class TownSim {
     this.squeeze = null;
     this.stallFor = 0;
     this.errandRun = pathLeft(p) > RUN_FAR;
-    this.errand = { target, arrival, then };
+    this.errand = at ? { target, at: { x: at.x, y: at.y }, arrival, then } : { target, arrival, then };
     this.goal = target;
     return true;
   }
