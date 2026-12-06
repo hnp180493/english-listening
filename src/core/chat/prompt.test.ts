@@ -116,3 +116,15 @@ describe('streamed answer', () => {
     expect(splitTurn(`Nice!\n${tail}`).tail).toEqual(JSON.parse(tail));
   });
 });
+
+describe('shared memories', () => {
+  it('knows only what the notes say, asks instead of inventing, owns a mix-up without grovelling', () => {
+    const s = chatSystem(ctx());
+    expect(s).toContain('ONLY what the notes above say');
+    expect(s).toMatch(/Never invent a shared memory/);
+    expect(s).toMatch(/ask about it gently/);
+    expect(s).toMatch(/Never contradict yourself inside one reply/);
+    expect(s).toMatch(/own the mix-up in a few words/);
+    expect(s).toContain("No grovelling");
+  });
+});
