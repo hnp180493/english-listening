@@ -12,14 +12,14 @@ import { TOWN_WORLD, type ActivitySpotId, type PlaceId, type Tile, type TownWorl
 import { ACTIVITIES } from '../../activities/types';
 import { thingName } from '../../scenes/things';
 import { cameraDt, springStep } from '../../engine/spring';
-import { drawChatDots, drawEmote, drawFloat, drawParticles, drawSky, drawTag, drawTalkBubble, drawVignette, EMOTE_SECONDS, FLOAT_SECONDS, placeTags, tagSize, type EmoteKind, type TagBox } from '../../engine/draw/overlay';
+import { drawChatDots, drawEmote, drawFloat, drawParticles, drawSky, drawTag, drawTalkBubble, drawVignette, EMOTE_SECONDS, FLOAT_SECONDS, layoutTags, TALK_BUBBLE_W, tagSize, type EmoteKind, type TagBox, type TagItem, type TagMotion } from '../../engine/draw/overlay';
 import type { ActKind, BurstKind, EngineCallbacks, Near, SafeInsets, StageTarget, TravelTarget } from '../../engine/stage';
 import type { VehicleKind } from '../../../../data/townWorld';
 import { poseRide, RIDES, rideLift, rideScaleOf, seatPlace, vehicleMesh } from './vehicles3d';
 import type { StageExtra, StageExtraCtx } from './stageExtra';
 import type { ParkedRide, RideState } from '../../engine/stage';
 import { keeperSees } from '../../../../core/town/rideTerms';
-import { onStage, talkBubbleTail } from '../../engine/speechBubble';
+import { onStage, TALK_BUBBLE_ABOVE, talkBubbleTail } from '../../engine/speechBubble';
 import { DipFade } from '../../engine/dipFade';
 import { asideSpots, thingSeat } from '../../engine/listenSpots';
 import { Birds } from './birds';
@@ -454,6 +454,9 @@ export class TownEngine3D {
   private fadedNext = new Set<Built>();
   /** Measured name tags by their text (measureText once, not every frame). */
   private readonly tagSizes = new Map<string, { w: number; h: number }>();
+  /** How each tag glided last frame (layoutTags), and when the tags were last laid out (engine seconds). */
+  private readonly tagMotion = new Map<string, TagMotion>();
+  private tagsAt = 0;
   /** The activity spots, listed once. */
   private readonly activitySpots: readonly [ActivitySpotId, { stand: Tile }][];
   private slowFor = 0;
@@ -3875,18 +3878,18 @@ export class TownEngine3D {
       const at = this.headAt(this.speaking === 'player' ? 'player' : talking.id, who);
       drawTalkBubble(ctx, pal, at.x, talkBubbleTail(at.y), this.t, this.still);
     }
-    // a scene overheard (docs/town.md §19): the bubble over whichever of the two is speaking
+    // a scene overheard (docs/town.md §19): the bubble over whichever of the two is speaking; it sits on top of the
+    // speaker's name tag and is laid out with it, so no other tag covers it (owner, 2026-12-07: "bong bóng chat và tên
+    // nhân vật bị overlap"); over the head as before when there is no tag under it
     const aside = this.speaking && this.sim.inAside(this.speaking) ? this.sim.residents.get(this.speaking as PlaceId) : undefined;
-    if (aside && !aside.hidden && this.speakerPoint(aside.id)) {
-      const at = this.headAt(aside.id, aside);
-      drawTalkBubble(ctx, pal, at.x, talkBubbleTail(at.y), this.t, this.still);
-    }
+    const asideShown = !!aside && !aside.hidden && !!this.speakerPoint(aside.id);
+    let asideDrawn = false;
     if (!this.focus) {
       // the way to the quest followed: found here, drawn only on the minimap and the full map (owner, 2026-11-26: "bỏ
       // cái hướng dẫn đường đi này ở map chính đi, chỉ hiển thị ở minimap": no dots or arrows over the town itself)
       this.updateGuide();
-      const tags: { box: TagBox; draw: (b: TagBox) => void }[] = [];
-      const add = (x: number, y: number, text: string, o: Omit<Parameters<typeof drawTag>[5], 't' | 'still' | 'font'>, alt?: number) => {
+      const tags: (TagItem & { draw: (b: TagBox) => void })[] = [];
+      const add = (key: string, rank: number, depth: number, x: number, y: number, text: string, o: Omit<Parameters<typeof drawTag>[5], 't' | 'still' | 'font'>, alt?: number, bubble = false) => {
         if (x < -30 || x > w + 30 || y < -10 || y > h + 60) return;
         let size = this.tagSizes.get(text);
         if (!size) {
@@ -3894,27 +3897,45 @@ export class TownEngine3D {
           if (this.tagSizes.size > 200) this.tagSizes.clear();
           this.tagSizes.set(text, size);
         }
-        tags.push({ box: { x, y, ...size, above: o.marker ? 28 : 0, alt }, draw: (b) => drawTag(ctx, pal, b.x, b.y, text, { ...tagOpts, ...o, marker: b.below ? undefined : o.marker }) });
+        // the speaker's tag carries the talk bubble over it: room for it above, and at least its width
+        const box: TagBox = bubble ? { x, y, w: Math.max(size.w, TALK_BUBBLE_W), h: size.h, above: TALK_BUBBLE_ABOVE + 2, alt } : { x, y, ...size, above: o.marker ? 28 : 0, alt };
+        tags.push({
+          key,
+          rank,
+          depth,
+          box,
+          draw: (b) => {
+            drawTag(ctx, pal, b.x, b.y, text, { ...tagOpts, ...o, marker: b.below ? undefined : o.marker });
+            if (bubble && !b.below) {
+              drawTalkBubble(ctx, pal, b.x, b.y - b.h - 2, this.t, this.still);
+              asideDrawn = true;
+            }
+          },
+        });
       };
+      const cam = this.camera.position;
       const p = this.sim.player;
       const hover = this.hover;
       const feetAt = (a: Actor) => this.project(a.x, 0, a.y).y + 26;
-      // the suggested resident first, then the hovered or near one, then the others close by (no lists made a frame)
-      for (let rank = 0; rank <= 2; rank++) {
-        for (const r of this.sim.residents.values()) {
-          if (r.hidden || !this.inTown(r.place.id)) continue;
-          const id = r.place.id;
-          const hot = (hover?.kind === 'resident' && hover.placeId === id) || (this.near?.kind === 'resident' && this.near.placeId === id);
-          // (the two overheard from a bench are named, lodgers or not: the panel shows their faces by name)
-          const heard = this.sim.inAside(id);
-          const its = id === this.hint ? 0 : hot || heard ? 1 : !r.lodger && gridDistance(p.x, p.y, r.x, r.y) < NAME_NEAR ? 2 : 9;
-          if (its !== rank) continue;
-          // (nobody's name over empty ground while their avatar is on its way: QA 2026-11-28, BUG-14)
-          if (!this.drawnNow(id)) continue;
-          const at = this.headAt(r.id, r);
-          const atInn = r.lodger && !heard && !this.sim.waitsAwayFromInn(id);
-          add(at.x, at.y, atInn ? tl`${r.place.resident} · ở nhà trọ` : r.place.resident, { marker: heard ? undefined : this.state.marker[r.place.id], hover: hot }, feetAt(r));
-        }
+      // whoever speaks first, then the suggested resident, then the hovered or near one, then the others close by;
+      // within each, the nearer the camera first (layoutTags)
+      for (const r of this.sim.residents.values()) {
+        if (r.hidden || !this.inTown(r.place.id)) continue;
+        const id = r.place.id;
+        const hot = (hover?.kind === 'resident' && hover.placeId === id) || (this.near?.kind === 'resident' && this.near.placeId === id);
+        // (the two overheard from a bench are named, lodgers or not: the panel shows their faces by name)
+        const heard = this.sim.inAside(id);
+        const speaks = asideShown && aside === r;
+        const rank = speaks ? -1 : id === this.hint ? 0 : hot || heard ? 1 : !r.lodger && gridDistance(p.x, p.y, r.x, r.y) < NAME_NEAR ? 2 : 9;
+        if (rank > 2) continue;
+        // (nobody's name over empty ground while their avatar is on its way: QA 2026-11-28, BUG-14)
+        if (!this.drawnNow(id)) continue;
+        // (headAt, the head found once)
+        const hd = this.headOf(r.id, r);
+        const s = this.project(hd.x, hd.y, hd.z);
+        const at = { x: s.x, y: s.y - 6 };
+        const atInn = r.lodger && !heard && !this.sim.waitsAwayFromInn(id);
+        add(`r:${id}`, rank, Math.hypot(hd.x - cam.x, hd.y - cam.y, hd.z - cam.z), at.x, at.y, atInn ? tl`${r.place.resident} · ở nhà trọ` : r.place.resident, { marker: heard ? undefined : this.state.marker[r.place.id], hover: hot }, feetAt(r), speaks);
       }
       const actHot = hover?.kind === 'activity' ? hover.id : this.near?.kind === 'activity' ? this.near.id : null;
       if (actHot) {
@@ -3923,7 +3944,7 @@ export class TownEngine3D {
         const name = ACTIVITIES.find((x) => x.id === actHot)?.name ?? thingName(actHot);
         if (a && name) {
           const at = this.project(a.at.x, a.top + 0.15, a.at.z);
-          add(at.x, at.y, tr(name), { hover: true });
+          add(`a:${actHot}`, 3, 0, at.x, at.y, tr(name), { hover: true });
         }
       }
       // no name over the learner's own character (owner, 2026-12-05: "bỏ luôn tên nhân vật của người chơi đi")
@@ -3936,14 +3957,18 @@ export class TownEngine3D {
         const hot = hoverPlace === q.id;
         if (!hot && !label) continue;
         const at = this.project(v.centre.x, (built ? v.height : v.height) + 0.25, v.centre.z);
-        add(at.x, at.y, hot ? (label ? `${tr(q.name)} · ${label}` : tr(q.name)) : (label ?? tr(q.name)), { hover: hot, self: !hot });
+        add(`p:${q.id}`, 4, 0, at.x, at.y, hot ? (label ? `${tr(q.name)} · ${label}` : tr(q.name)) : (label ?? tr(q.name)), { hover: hot, self: !hot });
       }
       const area = { x0: this.safe.left + 6, y0: this.safe.top + 4, x1: w - Math.max(this.safe.right, this.inset.right) - 6, y1: h - Math.max(this.safe.bottom, this.inset.bottom) - 4 };
-      placeTags(
-        tags.map((t) => t.box),
-        area,
-      );
-      for (const t of tags) if (!t.box.hidden) t.draw(t.box);
+      const dt = Math.min(0.1, Math.max(0, this.t - this.tagsAt));
+      this.tagsAt = this.t;
+      // the least important drawn first, the speaker's last (on top)
+      for (const t of layoutTags(tags, area, this.tagMotion, dt, this.still) as typeof tags) {
+        if (t.box.hidden) continue;
+        ctx.globalAlpha = t.alpha ?? 1;
+        t.draw(t.box);
+      }
+      ctx.globalAlpha = 1;
       for (const [id, until] of this.says) {
         const a = this.sim.actor(id);
         if (!a || this.t >= until) {
@@ -3955,6 +3980,10 @@ export class TownEngine3D {
         if (at.x < -20 || at.x > w + 20 || at.y < this.safe.top || at.y > h) continue;
         drawChatDots(ctx, pal, at.x + 10, at.y + 4, SAY_SECONDS - (until - this.t), SAY_SECONDS, this.still);
       }
+    }
+    if (aside && asideShown && !asideDrawn) {
+      const at = this.headAt(aside.id, aside);
+      drawTalkBubble(ctx, pal, at.x, talkBubbleTail(at.y), this.t, this.still);
     }
     this.drawShows(ctx);
   }

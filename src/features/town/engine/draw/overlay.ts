@@ -290,12 +290,15 @@ export function drawFloat(ctx: CanvasRenderingContext2D, text: string, at: Pt, a
   ctx.restore();
 }
 
+/** The talk bubble's width, CSS px (its height over the tail: speechBubble.ts TALK_BUBBLE_ABOVE). */
+export const TALK_BUBBLE_W = 46;
+
 /**
  * The bubble over the head of whoever is speaking: no words (the learner has to HEAR them), only bars moving like
  * a voice. Centred on `x`, its tail ending at `y`.
  */
 export function drawTalkBubble(ctx: CanvasRenderingContext2D, pal: TownPalette, x: number, y: number, t: number, still: boolean): void {
-  const w = 46;
+  const w = TALK_BUBBLE_W;
   const h = 30;
   const left = Math.round(x - w / 2);
   const top = Math.round(y - h - 7);
@@ -466,4 +469,83 @@ export function placeTags(tags: TagBox[], area: { x0: number; y0: number; x1: nu
     placed.push(t);
   }
   return tags;
+}
+
+/** How a tag moved last frame (layoutTags keeps one per tag, keyed): its eased offset off its owner, and its fade. */
+export interface TagMotion {
+  dy: number;
+  below: boolean;
+  alpha: number;
+}
+
+/** How fast a tag glides to its new place (1/s: about a fifth of a second to settle). */
+export const TAG_EASE = 14;
+/** How fast a tag that (re)appears fades in (1/s). */
+export const TAG_FADE = 6;
+/** Where that fade starts: never invisible, even in a frame drawn without time passing. */
+export const TAG_FADE_FROM = 0.3;
+/**
+ * A tag that kept its place last frame stays ahead of a rival less than this much nearer the camera (world units):
+ * two people at almost the same distance never trade places every frame.
+ */
+export const TAG_STICK = 0.6;
+
+/** A tag to lay out: `rank` lower = more important (the speaker first), `depth` = distance from the camera. */
+export interface TagItem {
+  key: string;
+  rank: number;
+  depth: number;
+  box: TagBox;
+  /** Set by layoutTags: how opaque to draw it (0..1). */
+  alpha?: number;
+}
+
+/**
+ * Lay the tags out for this frame (owner, 2026-12-07: "bong bóng chat và tên nhân vật bị overlap"): the most
+ * important first (lower rank: the one speaking, then the suggested one, the hovered one…; within a rank the nearer
+ * the camera), each keeping its place while a later one that would cover it moves a little (placeTags, never more than
+ * TAG_DRIFT off its owner). Then each tag glides to that place instead of jumping (eased offset off its owner, so it
+ * still follows a walking owner exactly), and a tag that just appeared or flipped under the feet fades in. With
+ * `still` (reduced motion) it snaps. Mutates the boxes (y = where to draw) and sets `alpha`; forgets tags not seen.
+ * Returns the items in drawing order: the least important first, so the most important is drawn on top.
+ */
+export function layoutTags(items: TagItem[], area: { x0: number; y0: number; x1: number; y1: number }, motion: Map<string, TagMotion>, dt: number, still: boolean): TagItem[] {
+  const key = (it: TagItem) => {
+    const m = motion.get(it.key);
+    // kept its place last frame: a little ahead of a rival at almost the same distance
+    return it.depth - (m && !m.below && Math.abs(m.dy) < 0.5 ? TAG_STICK : 0);
+  };
+  const order = items
+    .map((it, i) => ({ it, i, k: key(it) }))
+    .sort((a, b) => a.it.rank - b.it.rank || a.k - b.k || a.i - b.i)
+    .map((x) => x.it);
+  const homes = order.map((it) => it.box.y);
+  placeTags(
+    order.map((it) => it.box),
+    area,
+  );
+  const ease = still ? 1 : 1 - Math.exp(-Math.max(0, dt) * TAG_EASE);
+  const fade = still ? 1 : Math.max(0, dt) * TAG_FADE;
+  const seen = new Set<string>();
+  order.forEach((it, i) => {
+    const b = it.box;
+    if (b.hidden) return;
+    seen.add(it.key);
+    const target = b.y - homes[i];
+    const below = !!b.below;
+    const m = motion.get(it.key);
+    if (!m || m.below !== below) {
+      // new, or moved under the feet / back over the head: put there at once, faded in
+      motion.set(it.key, { dy: target, below, alpha: still ? 1 : TAG_FADE_FROM });
+      b.y = homes[i] + target;
+    } else {
+      m.dy += (target - m.dy) * ease;
+      if (Math.abs(target - m.dy) < 0.05) m.dy = target;
+      m.alpha = Math.min(1, m.alpha + fade);
+      b.y = homes[i] + m.dy;
+    }
+    it.alpha = motion.get(it.key)!.alpha;
+  });
+  for (const k of [...motion.keys()]) if (!seen.has(k)) motion.delete(k);
+  return order.reverse();
 }
