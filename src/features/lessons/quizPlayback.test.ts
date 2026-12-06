@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { decode } from '../../core/decoder';
 import { CONNECTED_SLOW_RATE } from '../../core/playback';
 import type { QuizItem } from '../../data/lessonTypes';
-import { quizPlayback, WORD_SLOW_RATE } from './quizPlayback';
+import { quizPlayback, resultPlayback, WORD_SLOW_RATE } from './quizPlayback';
 
 const gen = (t: string) => (decode(t) as { speakText?: string }).speakText?.trim() || t;
 
@@ -25,5 +25,15 @@ describe('quizPlayback', () => {
     expect(quizPlayback(item, 'spelling')).toEqual({ text: 'knight', slowRate: WORD_SLOW_RATE });
     const read: QuizItem = { type: 'which-rule', written: 'a', spoken: 'b', options: ['linking'], answer: 'linking', explain: 'x' };
     expect(quizPlayback(read, 'connected')).toBeNull();
+  });
+});
+
+describe('resultPlayback: what the keys replay after an item with no audio of its own', () => {
+  it('a connected "tap a word" item plays its sentence connected, like the result\'s "Nghe"', () => {
+    const spot: QuizItem = { type: 'spot', text: 'What a beautiful city!', prompt: '', unit: 'word', answers: ['beautiful', 'city'], explain: '' };
+    expect(quizPlayback(spot, 'connected')).toBeNull();
+    const p = resultPlayback(spot, 'connected');
+    expect(p).toMatchObject({ mode: 'connected', slowRate: CONNECTED_SLOW_RATE });
+    expect(p!.text).toBe(decode('What a beautiful city!').speakText);
   });
 });

@@ -16,7 +16,7 @@ import {
   type KeyLike,
 } from './shortcuts';
 import { DEVICE_LOCAL_KEYS, KEYS } from './storage';
-import { dispatchKey, type Registration, type TargetInfo } from '../components/useShortcuts';
+import { dispatchKey, swallowUnused, type Registration, type TargetInfo } from '../components/useShortcuts';
 
 function key(code: string, mods: Partial<Pick<KeyLike, 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>> = {}, extra: Partial<KeyLike> = {}): KeyLike {
   return { code, key: '', ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...mods, ...extra };
@@ -182,5 +182,19 @@ describe('shortcuts: dispatch', () => {
     expect(dispatchKey(key('BracketRight', { ctrlKey: true }), regs, outside, DEFAULT_PREFS)).toBe('skip');
     expect(dispatchKey(key('Comma', { ctrlKey: true }), regs, outside, DEFAULT_PREFS)).toBeNull();
     expect(calls).toEqual(['panel', 'player-skip']);
+  });
+});
+
+describe('a combo nothing takes never presses the focused control', () => {
+  it('Ctrl+Space with nothing to replay is still kept from the focused "Câu tiếp" (owner, 2026-12-06)', () => {
+    expect(swallowUnused(key('Space', { ctrlKey: true }), { excluded: false }, DEFAULT_PREFS)).toBe(true);
+    expect(swallowUnused(key('Comma', { ctrlKey: true }), { excluded: false }, DEFAULT_PREFS)).toBe(true);
+  });
+  it('plain keys, other combos, popovers and keys already handled go on as usual', () => {
+    expect(swallowUnused(key('Escape'), { excluded: false }, DEFAULT_PREFS)).toBe(false);
+    expect(swallowUnused(key('Space'), { excluded: false }, DEFAULT_PREFS)).toBe(false);
+    expect(swallowUnused(key('KeyC', { ctrlKey: true }), { excluded: false }, DEFAULT_PREFS)).toBe(false);
+    expect(swallowUnused(key('Space', { ctrlKey: true }), { excluded: true }, DEFAULT_PREFS)).toBe(false);
+    expect(swallowUnused({ ...key('Space', { ctrlKey: true }), defaultPrevented: true }, { excluded: false }, DEFAULT_PREFS)).toBe(false);
   });
 });

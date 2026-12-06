@@ -10,7 +10,7 @@ import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { CAREFUL_RATE, CONNECTED_SLOW_TITLE, CONNECTED_TITLE, carefulPlan } from '../../core/playback';
 import type { ChooseItem, Lesson, ListenTypeItem, QuizItem, SilentLetterItem } from '../../data/lessonTypes';
 import { MarkedWord, WordListen } from './Blocks';
-import { quizPlayback, type QuizPlayback } from './quizPlayback';
+import { quizPlayback, resultPlayback, type QuizPlayback } from './quizPlayback';
 import SpeakIconButton from './SpeakIconButton';
 import {
   checkAnswer,
@@ -130,16 +130,20 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false }: Qui
     }
   };
 
+  // once answered, an item with no audio of its own ("Chạm vào một từ…") has the result's "Nghe": the keys play that
+  const after = useMemo(() => (current && item && !play ? resultPlayback(item, lesson.course) : null), [current, item, play, lesson.course]);
+  const heard = play ?? after;
+
   const replay = () => {
-    if (play) void speak(play.text, { mode: play.mode });
+    if (heard) void speak(heard.text, { mode: heard.mode });
   };
 
   // The shared practice keys (they work while typing): replay / slow = the item's "Nghe" and turtle (still the
   // item's own mode); careful = "Rõ từng từ" of the feedback, so only after answering; skip = "Không nghe ra"
   // before answering (typed items), "Câu tiếp" after.
   useShortcuts({
-    replay: () => (play ? void replay() : false),
-    slow: () => (play ? void speak(play.text, { rate: play.slowRate, mode: play.mode, slow: play.mode === 'connected' }) : false),
+    replay: () => (heard ? void replay() : false),
+    slow: () => (heard ? void speak(heard.text, { rate: heard.slowRate, mode: heard.mode, slow: heard.mode === 'connected' }) : false),
     careful: () => {
       if (!current || !item || !isConnectedSpeechItem(item, lesson.course)) return false;
       const sentence = itemSentence(item);
@@ -155,6 +159,26 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false }: Qui
   });
   const skipAria = useShortcutAria('skip');
 
+  // Answered: Enter goes on even when a button of the quiz has focus (a click on the result's "Nghe" left it there,
+  // and Enter then played it again instead), as in Chép chính tả (owner, 2026-12-01). "Xem lại bài học" keeps its own.
+  const goNextRef = useRef(goNext);
+  useEffect(() => {
+    goNextRef.current = goNext;
+  });
+  useEffect(() => {
+    if (!current) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const t = e.target instanceof HTMLButtonElement ? e.target : null;
+      if (!t || !t.closest('.lessons-quiz') || t.closest('.lessons-quiz-exit, [data-popover], [role="dialog"]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      goNextRef.current();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [current]);
+
   useKeyboard((e) => {
     if (!item) return false;
     if (e.key === 'Enter' || e.key === 'ArrowRight') {
@@ -166,7 +190,7 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false }: Qui
     }
     if (e.key === 'r' || e.key === 'R') {
       replay();
-      return play !== null;
+      return heard !== null;
     }
     if (/^[1-9]$/.test(e.key) && !current && item.type !== 'listen-type' && item.type !== 'silent-letter') {
       const pos = Number(e.key) - 1;

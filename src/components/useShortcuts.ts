@@ -65,7 +65,17 @@ let nextId = 1;
 const regs: Registration[] = [];
 
 function onKeyDown(e: KeyboardEvent) {
-  if (dispatchKey(e, regs, targetInfo(e.target))) e.preventDefault();
+  const target = targetInfo(e.target);
+  if (dispatchKey(e, regs, target) || swallowUnused(e, target)) e.preventDefault();
+}
+
+/**
+ * A practice combo with Ctrl / Alt / Cmd that nothing took now is still kept from the focused control: Ctrl+Space
+ * on a quiz item with nothing to replay used to press the focused "Câu tiếp" (owner, 2026-12-06: "xài phím tắt
+ * không được nữa"). Not inside a popover / dialog, and never a plain key (Esc, a free F key go on as usual).
+ */
+export function swallowUnused(e: KeyLike & { defaultPrevented?: boolean }, target: Pick<TargetInfo, 'excluded'>, prefs = getShortcutPrefs()): boolean {
+  return !e.defaultPrevented && !target.excluded && strong(e) && actionOf(e, prefs) !== null;
 }
 
 function add(r: Registration): () => void {
