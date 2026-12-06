@@ -9,8 +9,9 @@ import { friendView } from '../../core/town/friendship';
 import { kidAge, kidsOf, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
 import { knowsFact, type TownProgress } from '../../core/town/progress';
 import { residentArc } from '../../data/stories';
+import { suitorOf } from '../../data/romance';
 import { townPlace } from '../../data/town';
-import { PERSONAS } from './personas';
+import { PERSONAS, type PersonaStage } from './personas';
 
 const DAY_MS = 86_400_000;
 
@@ -114,13 +115,45 @@ export function whenLine(now: number): string {
   return `${DAYS[d.getDay()]} ${part}`;
 }
 
+/** The court step the book records for a scene of `who`'s route (confession, the first dates, proposal, vows), if any. */
+function stepOfScene(who: string, sceneId: string): string | null {
+  const s = suitorOf(who);
+  if (!s) return null;
+  if (s.confess.id === sceneId) return 'dating';
+  const d = s.dates.findIndex((x) => x.id === sceneId);
+  if (d >= 0) return (['date1', 'date2', 'date3'] as const)[d] ?? null;
+  if (s.proposal.id === sceneId) return 'engaged';
+  if (s.vows.id === sceneId) return 'married';
+  return null;
+}
+
+/**
+ * Whether the learner has played this scene of `who`'s route, in any courtship with them: its court step in the book,
+ * or a 'scene' event with its id (later dates, after-story chapters), as core/town/cg.ts reads "seen".
+ */
+export function scenePlayed(life: TownLife, who: string, sceneId: string): boolean {
+  const step = stepOfScene(who, sceneId);
+  if (step) {
+    if (life.court[who]?.[step as keyof (typeof life.court)[string]]) return true;
+    if (Object.values(life.events).some((e) => e.kind === step && e.who === who)) return true;
+  }
+  return Object.values(life.events).some((e) => (e.kind as string) === 'scene' && e.who === who && e.o === sceneId);
+}
+
+/** The route facts that hold now: each stage whose `from` was played and whose `until` was not. */
+export function stageFacts(stages: readonly PersonaStage[] | undefined, life: TownLife, who: string): string[] {
+  return (stages ?? []).filter((s) => (!s.from || scenePlayed(life, who, s.from)) && (!s.until || !scenePlayed(life, who, s.until))).map((s) => s.text);
+}
+
 /** Everything the model hears about `who` (null: nobody the learner can text). */
 export function buildChatContext(who: string, progress: TownProgress, life: TownLife, now: number): ChatContext | null {
   const name = chatName(who);
   if (!name) return null;
   const city = townPlace(who) ? undefined : cityPerson(who);
   const brief = PERSONAS[who];
-  const persona = brief?.persona ?? (city ? `${city.name}, who lives in Westbay, the city near the town. Job and ties (notes in Vietnamese): ${city.role}. ${city.tie} Friendly, natural, texts casually.` : `${name}, a resident of the town.`);
+  const base = brief?.persona ?? (city ? `${city.name}, who lives in Westbay, the city near the town. Job and ties (notes in Vietnamese): ${city.role}. ${city.tie} Friendly, natural, texts casually.` : `${name}, a resident of the town.`);
+  // the route facts the learner has reached (./personas stages): appended, a sentence each
+  const persona = [base, ...stageFacts(brief?.stages, life, who)].join(' ');
   const union = unionWith(life, who, now);
   const relation = relationOf(union);
   const hearts = friendView(progress, who).hearts;
