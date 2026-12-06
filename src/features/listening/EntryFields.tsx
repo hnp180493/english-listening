@@ -7,6 +7,7 @@ import {
   SUBTITLE_LABEL,
   SUBTITLE_MODES,
   TITLE_MAX,
+  URL_MAX,
   UNDERSTOOD_LABEL,
   UNDERSTOOD_LEVELS,
   addDays,
@@ -23,7 +24,7 @@ export interface EntryFieldsProps {
   chips?: boolean;
   /** "Ngày" select (today / yesterday, plus `keep`: the entry's own day when it is older); `today` is the local day. */
   dayPicker?: { today: string; keep?: string } | null;
-  /** Optional fields (title, understood, subtitles) behind a closed "Thêm chi tiết". */
+  /** Optional fields (title, link, understood, subtitles) behind a closed "Thêm chi tiết". */
   collapseDetails?: boolean;
   /** Focus the minutes input on mount (edit / save forms). */
   autoFocusMinutes?: boolean;
@@ -39,6 +40,7 @@ function dayOptions(p: { today: string; keep?: string }): string[] {
 export default function EntryFields({ form, onChange, errors, chips = false, dayPicker = null, collapseDetails = false, autoFocusMinutes = false }: EntryFieldsProps) {
   const uid = useId();
   const minErr = errors?.minutes;
+  const urlErr = errors?.url;
 
   const details = (
     <div className="lis-fields">
@@ -54,6 +56,30 @@ export default function EntryFields({ form, onChange, errors, chips = false, day
           value={form.title}
           onChange={(e) => onChange({ title: e.target.value })}
         />
+      </div>
+      <div>
+        <label className="field-label" htmlFor={`${uid}-url`}>
+          Link <span className="lis-optional">(không bắt buộc)</span>
+        </label>
+        <input
+          id={`${uid}-url`}
+          className="input"
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={URL_MAX}
+          placeholder="Dán link để mở lại sau"
+          value={form.url}
+          aria-invalid={urlErr ? true : undefined}
+          aria-describedby={urlErr ? `${uid}-url-err` : undefined}
+          onChange={(e) => onChange({ url: e.target.value })}
+        />
+        {urlErr && (
+          <p id={`${uid}-url-err`} className="field-hint lis-error" role="alert">
+            {urlErr}
+          </p>
+        )}
       </div>
       <div role="group" aria-labelledby={`${uid}-und`}>
         <div className="field-label" id={`${uid}-und`}>
@@ -94,7 +120,7 @@ export default function EntryFields({ form, onChange, errors, chips = false, day
     </div>
   );
 
-  const filled = form.title.trim() !== '' || form.understood !== null || form.subtitles !== null;
+  const filled = form.title.trim() !== '' || form.url.trim() !== '' || !!urlErr || form.understood !== null || form.subtitles !== null;
 
   return (
     <div className="lis-fields">
@@ -175,7 +201,7 @@ export default function EntryFields({ form, onChange, errors, chips = false, day
 
       {collapseDetails ? (
         <details className="lis-more" open={filled || undefined}>
-          <summary>Thêm chi tiết: tên, mức hiểu, phụ đề</summary>
+          <summary>Thêm chi tiết: tên, link, mức hiểu, phụ đề</summary>
           {details}
         </details>
       ) : (

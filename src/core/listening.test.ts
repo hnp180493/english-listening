@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   addDays,
+  cleanUrl,
   createListenMeter,
   daysBetween,
   formatClock,
@@ -19,6 +20,7 @@ import {
   totalMinutes,
   understoodByWeek,
   understoodLabelFor,
+  urlHost,
   validateMinutes,
   weekBuckets,
   weekStartDay,
@@ -118,6 +120,28 @@ describe('sanitizing', () => {
     expect(parseListeningLog('junk')).toEqual([]);
   });
 
+  it('keeps only safe http(s) links', () => {
+    expect(cleanUrl('https://www.youtube.com/watch?v=abc&t=10')).toBe('https://www.youtube.com/watch?v=abc&t=10');
+    expect(cleanUrl('  youtube.com/watch?v=abc ')).toBe('https://youtube.com/watch?v=abc');
+    expect(cleanUrl('HTTP://Example.com/a')).toBe('http://example.com/a');
+    for (const bad of ['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,<b>x</b>', 'mailto:a@b.com', 'file:///C:/x.mp4',
+      'https://user:pw@evil.com/', 'hello', 'a b.com', '', '   ', 'ftp://x.com/a', 'https://' + 'x'.repeat(600) + '.com', 42, null]) {
+      expect(cleanUrl(bad), String(bad)).toBeUndefined();
+    }
+    expect(urlHost('https://www.youtube.com/watch?v=abc')).toBe('youtube.com');
+    expect(urlHost('https://open.spotify.com/episode/1')).toBe('open.spotify.com');
+    const [e] = parseListeningLog([
+      { id: 'u', startedAt: 1, day: '2026-11-06', minutes: 5, source: 'youtube', updatedAt: 1, url: 'javascript:alert(1)' },
+    ]) as ListeningEntry[];
+    expect(e.url).toBeUndefined(); // a bad stored link is dropped, the entry kept
+    const [f] = parseListeningLog([
+      { id: 'v', startedAt: 1, day: '2026-11-06', minutes: 5, source: 'youtube', updatedAt: 1, url: 'https://youtu.be/abc' },
+    ]) as ListeningEntry[];
+    expect(f.url).toBe('https://youtu.be/abc');
+    expect(makeEntry({ minutes: 5, source: 'podcast', url: 'pod.example.com/ep1' }, NOW, 'w')!.url).toBe('https://pod.example.com/ep1');
+    expect(makeEntry({ minutes: 5, source: 'podcast', url: '' }, NOW, 'w')!).not.toHaveProperty('url');
+  });
+
   it('prunes tombstones older than 180 days only', () => {
     const day = 86_400_000;
     const list = pruneTombstones(
@@ -214,9 +238,11 @@ describe('store', () => {
     const snap = L.getListeningEntries();
     expect(L.getListeningEntries()).toBe(snap); // stable snapshot
     expect(snap).toHaveLength(1);
-    const b = L.updateListeningEntry(a.id, { minutes: 40, understood: 3, title: '' }, NOW + 1)!;
-    expect(b).toMatchObject({ minutes: 40, understood: 3, updatedAt: NOW + 1 });
+    const b = L.updateListeningEntry(a.id, { minutes: 40, understood: 3, title: '', url: 'youtube.com/watch?v=1' }, NOW + 1)!;
+    expect(b).toMatchObject({ minutes: 40, understood: 3, updatedAt: NOW + 1, url: 'https://youtube.com/watch?v=1' });
     expect(b.title).toBeUndefined();
+    expect(JSON.parse(map.get(P + 'listening-log')!).entries[0].url).toBe('https://youtube.com/watch?v=1');
+    expect(L.updateListeningEntry(a.id, { url: '' }, NOW + 1)).not.toHaveProperty('url');
     expect(L.updateListeningEntry(a.id, { minutes: 0 }, NOW + 2)).toBeNull();
     expect(L.getListeningEntries()).not.toBe(snap);
     const removed = L.deleteListeningEntry(a.id, NOW + 3)!;

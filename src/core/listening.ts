@@ -56,6 +56,7 @@ export interface ListeningEntry {
   minutes: number; // integer, MIN_MINUTES..MAX_MINUTES
   source: ListeningSource;
   title?: string; // ≤ TITLE_MAX characters
+  url?: string; // http(s) link to what was listened to (cleanUrl), ≤ URL_MAX characters
   understood?: Understood;
   subtitles?: SubtitleMode;
   mediaId?: string; // source 'app' only: the media item (auto-log merges into the same day + item)
@@ -80,6 +81,7 @@ export interface ListeningLogStore {
 export const MIN_MINUTES = 1;
 export const MAX_MINUTES = 600;
 export const TITLE_MAX = 120;
+export const URL_MAX = 500;
 export const TOMBSTONE_TTL_DAYS = 180;
 /** A timer running longer than this makes the save form warn ("Bạn quên tắt đồng hồ?"). */
 export const LONG_TIMER_MS = 4 * 3_600_000;
@@ -203,6 +205,34 @@ export function cleanTitle(v: unknown): string | undefined {
   return t || undefined;
 }
 
+/**
+ * A link as stored: an absolute http(s) URL without user:password, or undefined. "youtube.com/watch?v=x" gets
+ * https:// in front; anything else (javascript:, data:, mailto:, spaces, no dot in the host) is refused, so a
+ * stored link is always safe as an <a href>.
+ */
+export function cleanUrl(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const t = v.trim();
+  if (!t || t.length > URL_MAX || /\s/.test(t)) return undefined;
+  let u: URL;
+  try {
+    u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+  } catch {
+    return undefined;
+  }
+  if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password || !u.hostname.includes('.')) return undefined;
+  return u.href.length > URL_MAX ? undefined : u.href;
+}
+
+/** "youtube.com" of a stored link (no "www."), for labels. */
+export function urlHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
 const isSource = (v: unknown): v is ListeningSource => typeof v === 'string' && (LISTENING_SOURCES as readonly string[]).includes(v);
 const isUnderstood = (v: unknown): v is Understood => typeof v === 'number' && (UNDERSTOOD_LEVELS as readonly number[]).includes(v);
 const isSubtitle = (v: unknown): v is SubtitleMode => typeof v === 'string' && (SUBTITLE_MODES as readonly string[]).includes(v);
@@ -218,6 +248,8 @@ export function sanitizeStored(raw: unknown): StoredListening | null {
   const e: ListeningEntry = { id: r.id, startedAt: r.startedAt, day: r.day, minutes, source: r.source, updatedAt: r.updatedAt };
   const title = cleanTitle(r.title);
   if (title) e.title = title;
+  const url = cleanUrl(r.url);
+  if (url) e.url = url;
   if (isUnderstood(r.understood)) e.understood = r.understood;
   if (isSubtitle(r.subtitles)) e.subtitles = r.subtitles;
   if (r.source === 'app' && typeof r.mediaId === 'string' && r.mediaId) e.mediaId = r.mediaId.slice(0, 80);
@@ -377,6 +409,8 @@ export interface ListeningInput {
   minutes: number;
   source: ListeningSource;
   title?: string;
+  /** A link to what was listened to; '' (in an update) removes it. */
+  url?: string;
   understood?: Understood | null;
   subtitles?: SubtitleMode | null;
   /** Day the minutes count for; default the local day of `startedAt` (or of now). */
@@ -399,6 +433,8 @@ export function makeEntry(input: ListeningInput, now: number, id: string = newLi
   const e: ListeningEntry = { id, startedAt, day, minutes, source: input.source, updatedAt: now };
   const title = cleanTitle(input.title);
   if (title) e.title = title;
+  const url = cleanUrl(input.url);
+  if (url) e.url = url;
   if (isUnderstood(input.understood)) e.understood = input.understood;
   if (isSubtitle(input.subtitles)) e.subtitles = input.subtitles;
   return e;
@@ -413,7 +449,7 @@ export function addListeningEntry(input: ListeningInput, now: number = Date.now(
 }
 
 /**
- * Change an entry. Fields set to null in the patch (understood, subtitles, title '') are removed. Returns the
+ * Change an entry. Fields set to null in the patch (understood, subtitles, title '', url '') are removed. Returns the
  * updated entry, or null when the id is unknown/deleted or the result is invalid.
  */
 export function updateListeningEntry(
@@ -434,6 +470,11 @@ export function updateListeningEntry(
     const t = cleanTitle(patch.title);
     if (t) next.title = t;
     else delete next.title;
+  }
+  if (patch.url !== undefined) {
+    const u = cleanUrl(patch.url);
+    if (u) next.url = u;
+    else delete next.url;
   }
   if (patch.understood !== undefined) {
     if (isUnderstood(patch.understood)) next.understood = patch.understood;

@@ -28,7 +28,7 @@ Setting `listenGoal` (minutes per day): 0 (tắt) / 15 / 30 / 45 / 60 / 90, defa
 
 ## 2. Nhật ký nghe (`#/listening`)
 
-Entry: `{ id, startedAt, day (local YYYY-MM-DD), minutes (1–600), source, title?, understood? (1–5, tự đánh giá),
+Entry: `{ id, startedAt, day (local YYYY-MM-DD), minutes (1–600), source, title?, url? (http/https only, cleanUrl), understood? (1–5, tự đánh giá),
 subtitles?, updatedAt }`; source `app` entries also have `mediaId`, `seconds` and `dev` (the browser that owns it).
 
 **Merge** (`syncMerge.mergeListeningLog`): union by id, the newer `updatedAt` wins, a tombstone wins a tie. Deletes

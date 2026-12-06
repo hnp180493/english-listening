@@ -12,6 +12,7 @@ import {
   minutesError,
   pillLabel,
   readForm,
+  urlError,
   recentEntries,
   todayHead,
   weekLine,
@@ -71,8 +72,22 @@ describe('form', () => {
   it('round-trips an entry', () => {
     const e = entry('2026-11-04', 50, { title: 'TED', understood: 3, subtitles: 'none', source: 'youtube' });
     const f = formFromEntry(e);
-    expect(f).toEqual({ minutes: '50', source: 'youtube', title: 'TED', understood: 3, subtitles: 'none', day: '2026-11-04' });
+    expect(f).toEqual({ minutes: '50', source: 'youtube', title: 'TED', url: '', understood: 3, subtitles: 'none', day: '2026-11-04' });
     expect(readForm(f).input).toMatchObject({ minutes: 50, source: 'youtube', title: 'TED', understood: 3, subtitles: 'none', day: '2026-11-04' });
+  });
+
+  it('takes an optional link, adds https:// and blocks a bad one', () => {
+    const base = emptyForm([], NOW, '30');
+    expect(readForm(base).input?.url).toBe('');
+    expect(readForm({ ...base, url: ' youtube.com/watch?v=abc ' }).input?.url).toBe('https://youtube.com/watch?v=abc');
+    expect(urlError('')).toBeNull();
+    expect(urlError('youtube.com/watch?v=abc')).toBeNull();
+    expect(urlError('javascript:alert(1)')).toMatch(/Link chưa đúng/);
+    const bad = readForm({ ...emptyForm([], NOW, ''), url: 'not a link' });
+    expect(bad.input).toBeNull();
+    expect(Object.keys(bad.errors).sort()).toEqual(['minutes', 'url']);
+    const e = entry('2026-11-04', 50, { url: 'https://www.ted.com/talks/x' });
+    expect(formFromEntry(e).url).toBe('https://www.ted.com/talks/x');
   });
 
   it('marks a chip as selected only when the typed minutes equal it', () => {

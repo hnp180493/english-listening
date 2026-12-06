@@ -1,12 +1,13 @@
 // "Gần đây": the last 30 days of the log, with edit and delete (+ "Hoàn tác").
 
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
-import { AudioLines, Clapperboard, Film, MonitorPlay, Pencil, Podcast, Trash2, type LucideIcon } from 'lucide-react';
+import { AudioLines, Clapperboard, ExternalLink, Film, MonitorPlay, Pencil, Podcast, Trash2, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import {
   deleteListeningEntry,
   restoreListeningEntry,
   updateListeningEntry,
+  urlHost,
   type ListeningEntry,
   type ListeningSource,
 } from '../../core/listening';
@@ -97,6 +98,18 @@ export default function EntryList({ entries, today }: Props) {
                     </span>
                   </span>
                   <span className="list-row-end">
+                    {e.url && (
+                      <a
+                        className="btn btn-ghost btn-icon btn-sm"
+                        href={e.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={tl`Mở link: ${urlHost(e.url)}`}
+                        title={urlHost(e.url)}
+                      >
+                        <Icon icon={ExternalLink} size={16} />
+                      </a>
+                    )}
                     <button
                       type="button"
                       className="btn btn-ghost btn-icon btn-sm"
@@ -137,6 +150,7 @@ function EditRow({ entry, today, onDone, onDelete }: { entry: ListeningEntry; to
       ...(minutesChanged ? { minutes: input.minutes } : {}),
       source: input.source,
       title: input.title ?? '',
+      url: input.url ?? '',
       understood: input.understood ?? null,
       subtitles: input.subtitles ?? null,
       ...(input.day ? { day: input.day } : {}),

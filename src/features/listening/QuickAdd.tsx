@@ -16,7 +16,7 @@ interface Props {
 }
 
 function blank(source: ListeningSource, now: number): EntryForm {
-  return { minutes: '', source, title: '', understood: null, subtitles: null, day: localDay(now) };
+  return { minutes: '', source, title: '', url: '', understood: null, subtitles: null, day: localDay(now) };
 }
 
 export default function QuickAdd({ defaultSource, now, onSaved }: Props) {

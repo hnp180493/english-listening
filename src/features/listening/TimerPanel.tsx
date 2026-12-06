@@ -189,6 +189,7 @@ function TimerSave({ timer, defaultSource, onSaved }: { timer: ListeningTimer; d
     minutes: String(sum.minutes),
     source: sum.source ?? defaultSource,
     title: sum.title ?? '',
+    url: '',
     understood: null,
     subtitles: null,
     day: sum.day,

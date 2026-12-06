@@ -3,6 +3,7 @@
 
 import {
   addDays,
+  cleanUrl,
   formatMinutesVi,
   isDay,
   LISTENING_SOURCES,
@@ -63,6 +64,7 @@ export interface EntryForm {
   minutes: string; // raw input text
   source: ListeningSource;
   title: string;
+  url: string; // raw input text
   understood: Understood | null;
   subtitles: SubtitleMode | null;
   day: string; // 'YYYY-MM-DD'
@@ -70,10 +72,11 @@ export interface EntryForm {
 
 export interface FormErrors {
   minutes?: string;
+  url?: string;
 }
 
 export function emptyForm(entries: readonly ListeningEntry[], now: number, minutes = ''): EntryForm {
-  return { minutes, source: defaultSource(entries), title: '', understood: null, subtitles: null, day: localDay(now) };
+  return { minutes, source: defaultSource(entries), title: '', url: '', understood: null, subtitles: null, day: localDay(now) };
 }
 
 export function formFromEntry(e: ListeningEntry): EntryForm {
@@ -81,6 +84,7 @@ export function formFromEntry(e: ListeningEntry): EntryForm {
     minutes: String(e.minutes),
     source: e.source,
     title: e.title ?? '',
+    url: e.url ?? '',
     understood: e.understood ?? null,
     subtitles: e.subtitles ?? null,
     day: e.day,
@@ -98,16 +102,24 @@ export function minutesError(raw: string): string | null {
   return null;
 }
 
+/** Error text for the link field, or null when it is empty or usable. */
+export function urlError(raw: string): string | null {
+  if (!raw.trim() || cleanUrl(raw)) return null;
+  return 'Link chưa đúng. Dán cả đường link, ví dụ https://www.youtube.com/watch?v=…';
+}
+
 /** The form as a ListeningInput, or the errors that block saving. */
 export function readForm(f: EntryForm): { input: ListeningInput | null; errors: FormErrors } {
   const err = minutesError(f.minutes);
-  if (err) return { input: null, errors: { minutes: err } };
+  const uErr = urlError(f.url);
+  if (err || uErr) return { input: null, errors: { ...(err ? { minutes: err } : {}), ...(uErr ? { url: uErr } : {}) } };
   const minutes = validateMinutes(Number(f.minutes.trim().replace(',', '.')));
   if (minutes === null) return { input: null, errors: { minutes: 'Ít nhất 1 phút.' } };
   const input: ListeningInput = {
     minutes,
     source: f.source,
     title: f.title.slice(0, TITLE_MAX),
+    url: cleanUrl(f.url) ?? '',
     understood: f.understood,
     subtitles: f.subtitles,
     day: isDay(f.day) ? f.day : undefined,

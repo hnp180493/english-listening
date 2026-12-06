@@ -8,7 +8,6 @@ const listening: Record<string, string> = {
   'Phụ đề': 'Subtitles',
   'Số phút đã nghe': 'Minutes listened',
   'Phút': 'Minutes',
-  'Thêm chi tiết: tên, mức hiểu, phụ đề': 'More details: title, how much you understood, subtitles',
   'Đã xóa': 'Deleted',
   'Sửa: {}, {}': 'Edit: {0}, {1}',
   'Chưa lưu được. Mục này có thể vừa bị xóa ở máy khác.': 'Couldn’t save. This entry may have just been deleted on another device.',
@@ -56,6 +55,10 @@ const listening: Record<string, string> = {
   'Bỏ': 'Discard',
   'Giữ lại': 'Keep',
   'Lưu vào nhật ký': 'Save to the log',
+  'Dán link để mở lại sau': 'Paste a link to open it again later',
+  'Thêm chi tiết: tên, link, mức hiểu, phụ đề': 'More details: title, link, how much you understood, subtitles',
+  'Mở link: {}': 'Open link: {0}',
+  'Link chưa đúng. Dán cả đường link, ví dụ https://www.youtube.com/watch?v=…': 'That link doesn\'t look right. Paste the full link, e.g. https://www.youtube.com/watch?v=…',
 };
 
 export default listening;
