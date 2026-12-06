@@ -327,6 +327,30 @@ describe('practice section', () => {
     expect(r.insights).toContain('Chép chính tả: độ đúng trên các bài bạn chọn luyện tăng từ 60% (nửa đầu kỳ) lên 75% (nửa sau).');
   });
 
+  it('the town game stays in the table but out of the line and the total (owner, 2026-12-06)', () => {
+    const played: HistoryStore = {
+      version: 1,
+      devices: {
+        d: {
+          '2026-10-20': { mod: { lesson: { n: 10, ok: 8 }, town: { n: 40, ok: 10 } } },
+          '2026-10-27': { mod: { town: { n: 30, ok: 15 } } },
+        },
+      },
+      base: null,
+    };
+    const p = buildReport(input({ history: played })).practice;
+    expect(p.total).toEqual({ n: 10, ok: 8, pct: 80 });
+    expect(p.weeks.map((w) => w.total.pct)).toEqual([null, 80, null, null]); // a week of only the game: no point
+    expect(p.weeks[1].byModule.town).toEqual({ n: 40, ok: 10, pct: 25 });
+    expect(p.modules.map((m) => [m.module, m.n])).toEqual([
+      ['town', 70],
+      ['lesson', 10],
+    ]);
+    expect(p.games).toEqual(['Thị trấn']);
+    expect(p.summary).toMatch(/không tính Thị trấn/);
+    expect(buildReport(input({ history: { version: 1, devices: { d: { '2026-10-20': { mod: { lesson: { n: 4, ok: 4 } } } } }, base: null } })).practice.games).toEqual([]);
+  });
+
   it('a shift from a hard module to an easy one is not progress', () => {
     const mix: HistoryStore = {
       version: 1,

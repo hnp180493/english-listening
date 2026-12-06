@@ -32,12 +32,14 @@ import { weakestRate } from './goals';
 import {
   firstListenTotals,
   type FirstListen,
+  GAME_MODULES,
   historyDays,
   HISTORY_MODULES,
   lessonsPassedByWeek,
   practiceDays,
   practiceTotals,
   reviewRetention,
+  totalWithoutGames,
   weeklyModuleAccuracy,
   wordsLearnedCumulative,
   wordsLearnedBetween,
@@ -260,7 +262,10 @@ export interface ModuleRow {
 export interface PracticeSection {
   empty: string | null;
   weeks: WeekModuleAccuracy[];
+  /** Without the game modules (history GAME_MODULES): the line and the "lượt · % đúng" of the card head. */
   total: { n: number; ok: number; pct: number | null };
+  /** Labels of the game modules practised in the period: in the table, not in `total` or the line. */
+  games: string[];
   modules: ModuleRow[]; // modules practised in the period, most attempts first
   retention: Retention & { label: string | null }; // "Nhớ được ở 85% lượt ôn thẻ đã thuộc (120 lượt)"
   /** New dictation sentences right after one normal-speed play (history DayAgg.once). label: "Câu mới nghe 1 lần là đúng: 35% (40 câu)". */
@@ -671,7 +676,8 @@ export function buildReport(input: ReportInput): ProgressReport {
         ? 'Chưa có lượt luyện trong kỳ này. Luyện vài bài ở trang Hôm nay để thấy độ chính xác.'
         : null,
     weeks: pw,
-    total: { n: pt.n, ok: pt.ok, pct: pt.pct },
+    total: totalWithoutGames(pt.byModule),
+    games: modules.filter((m) => GAME_MODULES.includes(m.module)).map((m) => m.label),
     modules,
     retention: { ...ret, label: ret.pct !== null ? tl`Nhớ được ở ${ret.pct}% lượt ôn thẻ đã thuộc (${ret.n} lượt)` : null },
     firstListen: { ...once, label: once.pct !== null ? tl`Câu mới nghe 1 lần là đúng: ${once.pct}% (${once.n} câu)` : null },
@@ -685,7 +691,7 @@ export function buildReport(input: ReportInput): ProgressReport {
     words: { total: wordsTotal, added: wordsLearnedBetween(days, fromDay, today), weeks: wordsWeeks },
     archiveSince: input.history.base ? localDay(input.history.base.until) : null,
     summary:
-      tl`Độ chính xác khi luyện theo ${unitWord}: ` +
+      tl`Độ chính xác khi luyện theo ${unitWord}, không tính Thị trấn: ` +
       pw.map((w) => barLine(unit, w.label, w.total.pct === null ? 'chưa luyện' : tl`${w.total.pct}% (${w.total.n} lượt)`)).join('; ') +
       '.',
   };

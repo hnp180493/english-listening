@@ -591,6 +591,11 @@ function PracticeCard({ report }: { report: ProgressReport }) {
         <p className="rep-note">Chấm xám: dưới {MIN_WEEK_ATTEMPTS} lượt, chưa đáng tin.</p>
       )}
       <p className="rep-note">Tính các bài luyện mới; lượt ôn lại trong Ôn tập được đo bằng tỉ lệ nhớ bên dưới.</p>
+      {p.games.length > 0 && (
+        <p className="rep-note">
+          {tl`${p.games.map((g) => tr(g)).join(', ')} là trò chơi chọn nghĩa nên không tính vào đường biểu đồ và tổng ở trên; số của nó xem riêng trong bảng.`}
+        </p>
+      )}
       {p.modules.length > 0 && (
         <table className="rep-table rep-mod-table">
           <caption className="sr-only">Độ chính xác theo phần luyện trong kỳ</caption>

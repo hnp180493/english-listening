@@ -378,10 +378,31 @@ export interface WeekModuleAccuracy extends WeekRef {
   byModule: Partial<Record<ModuleId, ModuleCount & { pct: number }>>;
 }
 
+/**
+ * Modules that are a game, not a practice exercise: the town's "pick the meaning" (multiple choice, untuned
+ * difficulty). They keep their own row in the report's table but stay out of the practice line and its total, so the
+ * line does not move with how much the learner played that week (owner, 2026-12-06: town was 174 of 278 attempts).
+ */
+export const GAME_MODULES: readonly ModuleId[] = ['town'];
+
+/** Attempts and accuracy of `byModule` without the game modules. */
+export function totalWithoutGames(byModule: PracticeTotals['byModule']): ModuleCount & { pct: number | null } {
+  let n = 0;
+  let ok = 0;
+  for (const m of HISTORY_MODULES) {
+    const v = byModule[m];
+    if (!v || GAME_MODULES.includes(m)) continue;
+    n += v.n;
+    ok += v.ok;
+  }
+  return { n, ok, pct: n > 0 ? Math.round((ok / n) * 100) : null };
+}
+
+/** Per week: `total` without the game modules (GAME_MODULES), `byModule` with every module. */
 export function weeklyModuleAccuracy(days: Map<string, DayAgg>, weeks: readonly WeekRef[]): WeekModuleAccuracy[] {
   return weeks.map((w) => {
     const t = practiceTotals(days, w.key, w.end);
-    return { ...w, total: { n: t.n, ok: t.ok, pct: t.pct }, byModule: t.byModule };
+    return { ...w, total: totalWithoutGames(t.byModule), byModule: t.byModule };
   });
 }
 

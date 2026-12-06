@@ -124,7 +124,7 @@ const core: Record<string, string> = {
   'Nhớ được ở {}% lượt ôn thẻ đã thuộc ({} lượt)': 'Remembered in {0}% of reviews of learned cards ({1} {1|review|reviews})',
   'Câu mới nghe 1 lần là đúng: {}% ({} câu)': 'New sentences right on the first listen: {0}% ({1} {1|sentence|sentences})',
   'Video thật, câu mới nghe 1 lần là đúng: {}% ({} câu)': 'Real videos, new sentences right on the first listen: {0}% ({1} {1|sentence|sentences})',
-  'Độ chính xác khi luyện theo {}: ': 'Practice accuracy ({0}): ',
+  'Độ chính xác khi luyện theo {}, không tính Thị trấn: ': 'Practice accuracy ({0}), not counting Town: ',
   'chưa luyện': 'no practice',
   '{}% ({} lượt)': '{0}% ({1} {1|attempt|attempts})',
   'Đã đủ 2 tuần, làm bài lần 2 để thấy thay đổi.': 'Two weeks have passed: take a second checkup to see what changed.',

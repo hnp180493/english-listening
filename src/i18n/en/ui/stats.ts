@@ -74,6 +74,8 @@ const stats: Record<string, string> = {
   'Chấm xám: dưới': 'Grey dots: under',
   'lượt, chưa đáng tin.': '{#|attempt|attempts}, not reliable yet.',
   'Tính các bài luyện mới; lượt ôn lại trong Ôn tập được đo bằng tỉ lệ nhớ bên dưới.': 'Counts new practice; reviews in Review are measured by the recall rate below.',
+  '{} là trò chơi chọn nghĩa nên không tính vào đường biểu đồ và tổng ở trên; số của nó xem riêng trong bảng.':
+    '{0} is a pick-the-meaning game, so it is left out of the line and the total above; its numbers are in the table.',
   'Độ chính xác theo phần luyện trong kỳ': 'Accuracy by practice type in this period',
   'Phần luyện': 'Practice',
   'Lượt': 'Attempts',
