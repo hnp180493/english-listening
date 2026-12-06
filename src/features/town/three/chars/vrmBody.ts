@@ -33,7 +33,7 @@ import { BASE_SKIN, type VrmWear } from '../../../../data/townVrm';
 import type { VrmExtra } from '../../../../data/townVrm';
 import { ageFace, beardMesh, scalpMesh } from './vrmAge';
 import { makeCurl, makeGrip } from './handGrip';
-import { avatarCadence, avatarRunShare, avatarWalkReach } from './vrmGait';
+import { avatarArmSwing, avatarCadence, avatarRunFist, avatarRunShare, avatarWalkReach, type ArmSwing } from './vrmGait';
 import { dressGarments, dressWedding, restRig, type Dressed, type WeddingRole } from './vrmGarments';
 import { loadClips, retarget, type ClipName, type ClipRig } from './vrmClips';
 import { getTownUi } from '../../townUi';
@@ -672,6 +672,8 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   const reachNow: Leg = { thigh: 0, knee: 0, ankle: 0 };
   const pedalLNow: Leg = { thigh: 0, knee: 0, ankle: 0 };
   const pedalRNow: Leg = { thigh: 0, knee: 0, ankle: 0 };
+  const armLNow: ArmSwing = { x: 0, y: 0, z: 0, elbow: 0 };
+  const armRNow: ArmSwing = { x: 0, y: 0, z: 0, elbow: 0 };
   const holdOut = Math.atan2(tall * HOLD.out, Math.hypot(tall * HOLD.down, tall * HOLD.ahead));
 
   const weights: Record<string, number> = { blink: 0, happy: 0, surprised: 0, aa: 0, oh: 0, relaxed: 0, angry: 0, sad: 0, blinkRight: 0 };
@@ -731,9 +733,11 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     const legL = legCycle(gait, run, span, lift, legLNow);
     const legR = legCycle(gait + Math.PI, run, span, lift, legRNow);
     // (the arms answer the legs, not more: owner, 2026-11-26, "mày đánh tay để làm gì vậy?"; walking they hang nearly
-    // straight and swing a little, a little more the quicker the walk: 2026-11-27, "chạy mới vung tay nhiều chứ")
-    const armSwing = MathUtils.lerp(0.18 + 0.06 * (avatarWalkReach(speed, gaitTall) - 1) / 0.22, 0.42, run) * (elder ? 0.55 : 1);
-    const elbow = MathUtils.lerp(0.25, 1.3, run);
+    // straight and swing a little, a little more the quicker the walk: 2026-11-27, "chạy mới vung tay nhiều chứ";
+    // running, a runner's arms, elbows bent, swinging mostly behind: ./vrmGait.ts avatarArmSwing)
+    const walkReach = avatarWalkReach(speed, gaitTall);
+    avatarArmSwing(sn, 1, run, walkReach, elder, armLNow);
+    avatarArmSwing(sn, -1, run, walkReach, elder, armRNow);
     const lean = MathUtils.lerp(0.03, 0.14, run);
     const twist = MathUtils.lerp(0.07, 0.14, run);
 
@@ -811,14 +815,17 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
             gx = leg.ankle;
             break;
           case J.shL:
-          case J.shR:
-            // an arm goes back as its own leg comes forward; running it is carried a little ahead
-            gx = armSwing * sn * side - 0.12 * run;
-            gz = side * MathUtils.lerp(0.06, 0.15, run);
+          case J.shR: {
+            // an arm goes back as its own leg comes forward
+            const arm = left ? armLNow : armRNow;
+            gx = arm.x;
+            gy = arm.y;
+            gz = arm.z;
             break;
+          }
           case J.elL:
           case J.elR:
-            gx = -(elbow + 0.2 * Math.max(0, -sn * side));
+            gx = (left ? armLNow : armRNow).elbow;
             break;
           case J.spine:
             gx = lean;
@@ -1013,11 +1020,12 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       fist?.release();
       gripped = false;
     }
-    // the hands of an act of two closed on what they hold (the right one only when no umbrella has it)
+    // the hands of an act of two closed on what they hold (the right one only when no umbrella has it); running, both
+    // loosely closed (they hung open, fingers out: owner, 2026-12-07)
     const pair = anim.pair;
     const pairW = pair ? MathUtils.clamp(pair.w, 0, 1) : 0;
-    curlL?.set(pairW * (pair?.hands[0] ?? 0));
-    if (!gripped) curlR?.set(pairW * (pair?.hands[1] ?? 0));
+    curlL?.set(Math.max(pairW * (pair?.hands[0] ?? 0), avatarRunFist(run, walk, anim.armsBusy[0])));
+    if (!gripped) curlR?.set(Math.max(pairW * (pair?.hands[1] ?? 0), avatarRunFist(run, walk, anim.armsBusy[1])));
     garments.update();
     weddingWear?.d.update();
     vrm.update(dt);

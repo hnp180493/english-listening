@@ -54,3 +54,45 @@ export function avatarWalkReach(speed: number, tall: number): number {
   const k = clamp((paceInHeights(speed, tall) - 1.2) / (WALK_UP_TO - 1.2), 0, 1);
   return 1 + (WALK_REACH_MAX - 1) * k;
 }
+
+/**
+ * An arm's turn at one moment of the gait, in the code body's frame (./vrmBody.ts: the arm hanging down, radians, Euler
+ * XYZ; +x turns it back, -x forward; +z out from the body on the left side): `x`, `y`, `z` the upper arm, `elbow` the
+ * forearm about x (negative: bent forward).
+ */
+export interface ArmSwing {
+  x: number;
+  y: number;
+  z: number;
+  elbow: number;
+}
+
+/**
+ * The arm of `side` (1 left, -1 right) at `sn` = sin(gait) (the left leg forward as it grows: ./vrmBody.ts legCycle),
+ * walking (run 0) to running (run 1); `reach` the walk's step (`avatarWalkReach`).
+ *
+ * Walking the arms hang nearly straight and swing a little (owner, 2026-11-26/27). Running, a runner's arm (owner,
+ * 2026-12-07, on the run's forearms held out in front of the chest, nearly still: "chạy nó vẫn đánh tay nhìn không tự
+ * nhiên?"): the elbow bent about a right angle, the upper arm swinging mostly BEHIND the body (about 45° back to 20°
+ * forward), the hand from beside the hip at the back of the swing to the lower ribs in front, coming in toward the
+ * middle, the elbow a little more bent going forward than back. The first run here swung ±24° about a point 7° FORWARD
+ * with the forearms bent 75–85° forward and turned out: the hands never got behind the hip and sat in front of the chest.
+ */
+export function avatarArmSwing(sn: number, side: 1 | -1, run: number, reach: number, elder: boolean, out: ArmSwing): ArmSwing {
+  const r = clamp(run, 0, 1);
+  const mix = (a: number, b: number): number => a + (b - a) * r;
+  // (forward as this arm goes forward: the left arm goes back as the left leg comes forward)
+  const s = sn * side;
+  const amp = mix(0.18 + (0.06 * (reach - 1)) / 0.22, 0.55) * (elder ? 0.55 : 1);
+  out.x = amp * s + 0.22 * r;
+  // (the forearm turned in toward the middle, the upper arm a little out so the elbow clears the ribs)
+  out.y = -side * 0.25 * r;
+  out.z = side * mix(0.06, 0.14);
+  out.elbow = -(mix(0.25, 1.4) + mix(0.2 * Math.max(0, -s), -0.18 * s));
+  return out;
+}
+
+/** How far a hand closes into a loose fist: running, not walking (a share of a full fist), the arm not busy. */
+export function avatarRunFist(run: number, walk: number, busy: number): number {
+  return 0.45 * clamp(run, 0, 1) * clamp(walk, 0, 1) * (1 - clamp(busy, 0, 1));
+}
