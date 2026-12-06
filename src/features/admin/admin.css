@@ -231,3 +231,18 @@
 .adm-cmp .adm-look-pair {
   align-items: flex-start;
 }
+
+/* "Giọng từng nhân vật" (VoicePreview) */
+.adm-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  align-self: end;
+  font-size: var(--fs-sm);
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.adm-noclip {
+  color: var(--warn);
+}

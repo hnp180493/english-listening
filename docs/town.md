@@ -3003,6 +3003,15 @@ the game uses, the questions with the right answer marked, "Nghe cả đoạn". 
 nothing waits for a day. Not in it yet: the town residents' own episodes and arcs, quick chats, street talks, the café's
 orders, the cases (they have their own panels in the town).
 
+**Giọng từng nhân vật** (2026-12-06, owner: "có router nào review giọng của nhân vật không? dạng như ?character=lily
+thì liệt kê hết tất cả giọng"): `#/duyet-k7q2m9x4?who=lily` opens a sheet (`features/admin/VoicePreview.tsx`) with
+every line one speaker says anywhere, read off the clip inventory (so the episodes, arcs, quick chats, street talks,
+café, cases, Westbay's groups are all in it), grouped by source, each with its clip state (Gemini / Kokoro / none) and
+a ▶ in that speaker's voice; "Nghe hết" plays them in order. A speaker is a voice + accent note; `?who=` matches the
+name squeezed (`mrsokafor`) or the place / person id (`park`, `okafor`). The inventory is built in the page when the
+sheet opens: about 1.5 min on the dev server (every module loaded one by one); lines spoken in the browser's voice
+only (Mrs Penrose's drama lines, the bench / radio scenes) are not in it.
+
 **Chế độ admin** (the same day, on the page above: "cái quái gì đây, tao muốn chơi game mà"). The page at its hidden
 address now turns an admin mode on and off (`core/admin.ts`): the app reloads onto a SANDBOX of its own (every stored
 key under `nghe-noi-am-admin:` instead of the learner's; a device-local flag), seeded the first time

@@ -35,6 +35,8 @@ const StatePreview = import.meta.env.DEV ? lazy(() => import('./StatePreview')) 
 const ClipPreview = lazy(() => import('./ClipPreview'));
 /** The old and the children in Quaternius bodies (`…?quat`, docs/town.md §35), live in the deployed app too. */
 const QuatPreview = lazy(() => import('./QuatPreview'));
+/** Every line one speaker says (`…?who=lily`), off the clip inventory: built when opened. */
+const VoicePreview = lazy(() => import('./VoicePreview'));
 const HomePreview = import.meta.env.DEV ? lazy(() => import('./HomePreview')) : null;
 // (`…?hug`: the acts of two, features/town/affection)
 const AffectionPreview = import.meta.env.DEV ? lazy(() => import('./AffectionPreview')) : null;
@@ -379,6 +381,7 @@ export default function AdminPage() {
       <PreviewDetails title="Xem thử: mặt nhân vật mới">
         <LookPreview />
       </PreviewDetails>
+      <PreviewDetails title="Giọng từng nhân vật" auto={/[?&]who=/.test(window.location.hash)}><VoicePreview /></PreviewDetails>
       <details className="how">
         <summary>Đọc toàn bộ lời thoại</summary>
         <ContentReview />
