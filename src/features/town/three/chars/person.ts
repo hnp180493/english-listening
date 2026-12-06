@@ -13,6 +13,7 @@ import { castLook, hashString, hasExtra, isCastId } from './looks';
 import { materials, setNightTint } from './materials';
 import { makeProp, type PropId, type PropRig } from './props';
 import { CLASSIC_COLOURS, classicWeddingPieces, type WeddingRole } from './wedding';
+import { talkFaceOf } from '../../engine/talkFace';
 
 /** Tiles per design unit: an adult is about 0.79 tile tall (0.75 before the legs grew; the head kept its size). */
 export const TILE_SCALE = 0.75;
@@ -23,6 +24,11 @@ export interface CharacterOptions {
   /** Geometry detail (1 = full, portraits; the cast defaults to 0.85, passers-by to 0.7). */
   detail?: number;
   mood?: 'neutral' | 'happy';
+  /**
+   * Drawn for a portrait (./portrait.ts): its face is the one the portrait sets (`animator.feel`), never the face a
+   * conversation puts on the same person in the world (engine/talkFace.ts).
+   */
+  studio?: boolean;
   /** Seat height in tiles (default SEAT_HEIGHT × scale). */
   seat?: number;
 }
@@ -380,6 +386,8 @@ export function createPerson(id: CharacterId, look: CharacterLook = castLook(id)
       }
       // the feet are planted in the world: the animator follows where the body is
       anim.placeAt(root.position.x, root.position.z);
+      // the face of the line on screen while they are in a conversation (their own otherwise)
+      if (!opts.studio) anim.feel = talkFaceOf(id);
       anim.update(dt, speed);
       apply(dt);
     },

@@ -1,5 +1,7 @@
 // Portraits: head and shoulders, 3/4 front, drawn with the shared offscreen renderer (../offscreen.ts) onto a fresh
 // 2D canvas (transparent background). Cached per (id, size, mood, hat, outfit): the conversation panel asks often.
+// Every face of core/town/faceMood.ts is drawn (./feelFace.ts: a VRoid avatar's expressions, the code body's eyes and
+// mouth).
 //
 // With the people look 'anime' (townUi.people) somebody's portrait is drawn from the avatar they wear in the world
 // (./vrmPeople.ts avatarOf: their VRoid, or a Quaternius body for the old and the children), not from the body built in
@@ -15,8 +17,11 @@ import { LEG_GROW } from './anim';
 import { createPerson, TILE_SCALE, type Character3DPlus } from './person';
 import { playerLookKey } from './looks';
 import { avatarOf } from './vrmPeople';
+import type { FaceMood } from '../../../../core/town/faceMood';
+import { MOOD_EYES_MOUTH } from './feelFace';
 
-type Mood = 'neutral' | 'happy';
+type Mood = FaceMood;
+/** The faces drawn ahead once an avatar arrives (the plain one and a right answer's); the others when asked. */
 const MOODS: readonly Mood[] = ['neutral', 'happy'];
 
 const cache = new Map<string, HTMLCanvasElement>();
@@ -26,7 +31,7 @@ let warmed: Promise<void> | null = null;
 export function warmPortraitShaders(): Promise<void> {
   if (warmed) return warmed;
   const st = charStudio();
-  const person = createPerson('player', undefined, { mood: 'happy', detail: 1 });
+  const person = createPerson('player', undefined, { mood: 'happy', detail: 1, studio: true });
   person.update(0.016, 0);
   st.scene.add(person.root);
   // only there to compile the shaders: offscreen paint() leaves it out of every picture (on a phone it stood in front
@@ -84,7 +89,8 @@ function codePortrait(id: CharacterId, size: number, mood: Mood, opts: PortraitO
   if (hit) return hit;
   const out = canvasOf(size, size);
   const st = charStudio();
-  const person = createPerson(id, undefined, { mood, detail: 1 });
+  const person = createPerson(id, undefined, { detail: 1, studio: true });
+  person.animator.feel = mood === 'neutral' ? null : mood;
   if (opts.hat) person.setHat(opts.hat);
   if (opts.outfit) person.setOutfit(opts.outfit);
   // turned a little to the viewer's left (3/4), standing still with the expression set
@@ -237,7 +243,7 @@ async function pump(): Promise<void> {
 
 /** A person dressed in their avatar, standing for a portrait (null when they are no longer wanted). */
 async function dress(id: CharacterId, opts: PortraitOptions, gone: () => boolean): Promise<Character3DPlus | null> {
-  const person = createPerson(id, undefined, { mood: 'neutral' });
+  const person = createPerson(id, undefined, { mood: 'neutral', studio: true });
   if (opts.hat) person.setHat(opts.hat);
   if (opts.outfit) person.setOutfit(opts.outfit);
   person.setHeading(Math.PI / 2 + 0.3, true);
@@ -275,10 +281,11 @@ const TAN_HALF = Math.tan((25 * Math.PI) / 360);
 /** Draw a dressed avatar head and shoulders into `out` with this expression. */
 function drawAvatar(person: Character3DPlus, out: HTMLCanvasElement, mood: Mood): boolean {
   const anim = person.animator;
-  anim.mood = mood;
+  anim.mood = 'neutral';
+  anim.feel = mood === 'neutral' ? null : mood;
   anim.setLook(0, 0);
   // the expression eased in, and never caught in a blink: the eyes as the mood wants them for the last few steps
-  const eyes = mood === 'happy' ? 'happy' : 'open';
+  const eyes = MOOD_EYES_MOUTH[mood].eyes;
   for (let i = 0, steady = 0; i < 80 && steady < 6; i++) {
     person.update(0.05, 0);
     steady = anim.face.eyes === eyes ? steady + 1 : 0;

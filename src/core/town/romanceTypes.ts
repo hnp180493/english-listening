@@ -3,6 +3,9 @@
 // gemini, nhiều cái cứ trò chuyện bình thường là được"): every English line shows with its Vietnamese meaning and its ▶
 // speaks it with the browser voice (no shipped clip, no paid request).
 
+import type { FaceMood } from './faceMood';
+import type { Outfit } from './outfit';
+
 /** The learner's character (the creator, docs/town.md §15): who they court follows from it. */
 export type PlayerGender = 'male' | 'female';
 
@@ -17,6 +20,13 @@ export interface ChatLine {
   en?: string;
   /** Vietnamese: the meaning of `en`, or the narration itself. */
   vi: string;
+  /** The speaker's face while this line is shown: a face of core/town/faceMood.ts (docs/portrait-prompts.md). */
+  mood?: FaceMood;
+  /**
+   * What the speaker wears in the portrait from this line to the end of the scene (until a line names another): an
+   * outfit of core/town/outfit.ts (docs/portrait-prompts.md "Trang phục theo cảnh").
+   */
+  outfit?: Outfit;
 }
 
 /** A choice inside a scene: what the learner's character answers. */

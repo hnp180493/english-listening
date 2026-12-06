@@ -1034,9 +1034,29 @@ the cute original and was put back the same day (the owner: "nhân vật lúc đ
   in a case while they tell it) and 'worried' (a café customer in the last third of their patience; the witness whose
   words a wrong answer missed, until heard again). A café customer who waited too long looks sad. A mood without its
   cell falls back (`MOOD_FALLBACK`: moved → love → happy → neutral, pout → sad → neutral, worried → sad → neutral,
-  thinking → neutral…); the 3D portraits only smile or not. A courtship scene shows the one courted at its top, kept
+  thinking → neutral…). A courtship scene shows the one courted at its top, kept
   in view while the lines grow, their face set by the scene and then by the answer picked (`LovePanel` openingMood /
   pickedMood);
+- **faces by the line** (2026-12-06, owner: Lily "chỉ có 9 vẻ mặt", galgame style): 27 faces
+  (`core/town/faceMood.ts`; sheet 1 = the nine above, sheets 2–3 = laugh, tease, flustered, cry, angry, scared,
+  excited, determined, relieved / gentle, wistful, sleepy, proud, serious, confused, sorry, nervous, hurt). A heroine
+  may have more sheets of nine (`lily-2.png`, `lily-3.png`: docs/portraits/lily-2.md, lily-3.md); the script stacks them
+  in one taller picture (`rows` in portraitFiles.ts) and brings every face to the first sheet's place, size and
+  background (`alignCells`, `matchScale`, `shiftBackground`; one sheet is left exactly as cut). Every new face falls
+  back to one of sheet 1 (`MOOD_FALLBACK`). A spoken line may carry `mood` (story episodes, quick chats, street
+  talks, romance scenes, drama, listen and city scenes): the portrait shows it while the line is on screen, kept over
+  narration and other people's lines until the speaker's next line (`lineFace`); an answer's reaction still wins
+  after the answer. The same face goes on the resident in the 3D world while the conversation's portrait is shown
+  (`Portrait world`, `engine/talkFace.ts`, read each frame in `chars/person.ts`), and the 3D portraits draw every face
+  (`chars/feelFace.ts`: a VRoid expression-preset mix, the code body's eyes and mouth). The mood names and when to use
+  each: docs/portrait-prompts.md "Vẻ mặt theo câu thoại". Nobody has seen these faces in play yet; Lily's sheets 2–3
+  are not drawn (tried on synthetic sheets made from her sheet 1);
+- **outfits** (2026-12-06, galgame sprites): `core/town/outfit.ts` everyday / work / run / date / home / wedding. Each
+  outfit but everyday is one sheet of the nine base faces (`lily-work.png` … → `public/portraits/park-<outfit>.webp`,
+  `outfits` in portraitFiles.ts), aligned with all her other faces. A line may name `outfit` (held to the end of the
+  scene); else the step decides (`stepOutfit`: wedding → wedding, a date / the proposal / an anniversary → date, married
+  life's daily talk, a child's play, a baby → home); an outfit not drawn shows the everyday picture; in an outfit, a
+  face of sheets 2–3 falls back to its nearest base face in that outfit (`sheetCell`). The 3D people keep their clothes;
 - "Hẹn hò & gia đình" lists the five one can court as picture cards (two a row), a resident's page there opens with a
   132 px picture, the creator's preview is up to 240 px, a conversation's picture 108 px on a wide screen (60 on a
   phone);

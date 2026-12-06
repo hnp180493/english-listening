@@ -6,6 +6,8 @@
 // data/townWorld + core/town/map (the game shell's side); the stored progress in ./progress.
 
 import type { Level } from '../types';
+import type { FaceMood } from './faceMood';
+import type { Outfit } from './outfit';
 
 /** A point of the world: x = column, y = row. The layout itself is not defined here. */
 export interface Pos {
@@ -52,6 +54,13 @@ export interface TownLine {
   say?: string;
   /** The built-in dictation sentence this line is (review card `dict:<sentenceId>`). */
   sentenceId?: string;
+  /** The speaker's face while this line is shown: a face of core/town/faceMood.ts (docs/portrait-prompts.md). */
+  mood?: FaceMood;
+  /**
+   * What the speaker wears in the portrait from this line to the end of the scene (until a line names another): an
+   * outfit of core/town/outfit.ts (docs/portrait-prompts.md "Trang phục theo cảnh").
+   */
+  outfit?: Outfit;
 }
 
 /**

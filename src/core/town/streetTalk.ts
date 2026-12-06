@@ -27,7 +27,7 @@ export function streetPlan(talk: StreetTalk): StreetPlanTurn[] {
       before = { text: l.text, vi: l.vi };
       return;
     }
-    out.push({ line: { id: streetLineId(talk, i + 1), text: l.text, vi: l.vi, level: talk.level }, ...(before ? { before } : {}) });
+    out.push({ line: { id: streetLineId(talk, i + 1), text: l.text, vi: l.vi, level: talk.level, ...(l.mood ? { mood: l.mood } : {}), ...(l.outfit ? { outfit: l.outfit } : {}) }, ...(before ? { before } : {}) });
     before = undefined;
   });
   return out;

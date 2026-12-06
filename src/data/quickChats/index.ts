@@ -47,6 +47,8 @@ export function quickChatPlan(chat: QuickChat): QuickPlanTurn[] {
     }
     const line: TownLine = { id: quickLineId(chat, i + 1), text: l.text, vi: l.vi, level: chat.level };
     if (l.say) line.say = l.say;
+    if (l.mood) line.mood = l.mood;
+    if (l.outfit) line.outfit = l.outfit;
     out.push({ line, ...(before ? { before } : {}) });
     before = undefined;
   });

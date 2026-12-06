@@ -2,6 +2,8 @@
 // what each line sends to the voice, the pause between two turns, the words after the gist, the result card.
 
 import { speakerOnStage } from '../../core/town/episodes';
+import { lineFace, type FaceMood } from '../../core/town/faceMood';
+import { lineOutfit, type Outfit } from '../../core/town/outfit';
 import type { TownEpisodeResult, TownEpisodeTurn } from '../../core/town/store';
 import type { StoryEpisode } from '../../core/town/story';
 import { storyLinePlayback } from '../../core/town/storyAudio';
@@ -43,6 +45,25 @@ export function storyItems(episode: StoryEpisode, turns: readonly TownEpisodeTur
       stage: speakerOnStage(t.who, episode.placeId) ?? t.who,
     };
   });
+}
+
+/**
+ * The resident's face at turn `at` (docs/portrait-prompts.md "Vẻ mặt theo câu thoại"): the `mood` of the episode's
+ * line that turn stands for, kept over the learner's and a neighbour's lines until the resident's next line; null
+ * when none says one (or nothing has sounded yet: `at` < 0).
+ */
+export function episodeFace(episode: StoryEpisode, turns: readonly TownEpisodeTurn[], at: number): FaceMood | null {
+  if (at < 0) return null;
+  const moods = new Map(episode.lines.map((l) => [l.id, l.mood]));
+  // (a neighbour's mood is on their own face, not on the resident's)
+  const lines = turns.map((t) => ({ who: t.who, mood: t.who === 'them' ? moods.get(t.base) : undefined }));
+  return lineFace(lines, at, (l) => l.who === 'them');
+}
+
+/** What the resident wears at turn `at`: the `outfit` their latest line up to it names (core/town/outfit.ts), else everyday. */
+export function episodeOutfit(episode: StoryEpisode, turns: readonly TownEpisodeTurn[], at: number): Outfit {
+  const worn = new Map(episode.lines.map((l) => [l.id, l.outfit]));
+  return lineOutfit(turns.map((t) => ({ outfit: t.who === 'them' ? worn.get(t.base) : undefined })), at) ?? 'everyday';
 }
 
 /** The first line a neighbour says (an episode's visitor: data/townStories.ts episodeVisitor), or -1. */

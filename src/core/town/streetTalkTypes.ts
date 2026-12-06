@@ -5,6 +5,8 @@
 
 import type { Level } from '../types';
 import type { FactId } from './story';
+import type { FaceMood } from './faceMood';
+import type { Outfit } from './outfit';
 
 export interface StreetTalkLine {
   /** 'them': the resident (a listening check); 'you': the learner's character (shown between the checks). */
@@ -13,6 +15,13 @@ export interface StreetTalkLine {
   text: string;
   /** Natural Vietnamese meaning. */
   vi: string;
+  /** The speaker's face while this line is shown: a face of core/town/faceMood.ts (docs/portrait-prompts.md). */
+  mood?: FaceMood;
+  /**
+   * What the speaker wears in the portrait from this line to the end of the scene (until a line names another): an
+   * outfit of core/town/outfit.ts (docs/portrait-prompts.md "Trang phục theo cảnh").
+   */
+  outfit?: Outfit;
 }
 
 export interface StreetTalk {

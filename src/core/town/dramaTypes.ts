@@ -4,6 +4,9 @@
 // scene goes on; the scene's outcome is `ok` when no check was missed. Played by features/town/romance/DramaFlow.tsx,
 // whose result the IO (./lifeStore finishDrama) writes into the book (./life events).
 
+import type { FaceMood } from './faceMood';
+import type { Outfit } from './outfit';
+
 /**
  * Who says a line. 'them': the partner (or the ex); 'you': the learner's character (shown and said by a browser voice
  * of their sex, never a shipped clip: docs/marriage-plan.md §9); 'third': the scene's third person (`DramaScene.third`:
@@ -24,6 +27,13 @@ export interface DramaLine {
    * 'them' line is one of them): a place id or a Westbay id. Absent: the role decides (core/town/dramaAudio).
    */
   speaker?: string;
+  /** The speaker's face while this line is shown: a face of core/town/faceMood.ts (docs/portrait-prompts.md). */
+  mood?: FaceMood;
+  /**
+   * What the speaker wears in the portrait from this line to the end of the scene (until a line names another): an
+   * outfit of core/town/outfit.ts (docs/portrait-prompts.md "Trang phục theo cảnh").
+   */
+  outfit?: Outfit;
 }
 
 /** A line said only when a check before it was missed (`hit`) or not (`not`). */

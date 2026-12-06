@@ -57,7 +57,7 @@ const ACTS_WHO = ['home', 'hal', 'okafor'];
 interface Card {
   id: string;
   name: string;
-  portrait: { src: string; pos: string } | null;
+  portrait: { src: string; pos: string; rows: number } | null;
   front: string;
   side: string;
   walk: string[];
@@ -239,7 +239,7 @@ function QuatSheet() {
           scene.remove(ch.root);
           ch.dispose();
           const cell = sheetCell(f.id, 'neutral');
-          done.push({ id: f.id, name: f.name, portrait: cell ? { src: import.meta.env.BASE_URL + cell.src, pos: `${(cell.cell % 3) * 50}% ${Math.floor(cell.cell / 3) * 50}%` } : null, front, side, walk, note: tl`${recipe.sex === 'f' ? 'nữ' : 'nam'} · ${recipe.kind} · cao ${recipe.tall.toFixed(2)}` });
+          done.push({ id: f.id, name: f.name, portrait: cell ? { src: import.meta.env.BASE_URL + cell.src, pos: `${(cell.cell % 3) * 50}% ${(Math.floor(cell.cell / 3) / (cell.rows - 1)) * 100}%`, rows: cell.rows } : null, front, side, walk, note: tl`${recipe.sex === 'f' ? 'nữ' : 'nam'} · ${recipe.kind} · cao ${recipe.tall.toFixed(2)}` });
         } catch (e) {
           done.push({ id: f.id, name: f.name, portrait: null, front: '', side: '', walk: [], note: String(e) });
         }
@@ -264,7 +264,7 @@ function QuatSheet() {
             <strong>{c.name}</strong> · {c.note}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'flex-end' }}>
-            {c.portrait && <div role="img" aria-label="Chân dung vẽ" style={{ width: 120, height: 120, borderRadius: 8, backgroundImage: `url(${c.portrait.src})`, backgroundSize: '300% 300%', backgroundPosition: c.portrait.pos }} />}
+            {c.portrait && <div role="img" aria-label="Chân dung vẽ" style={{ width: 120, height: 120, borderRadius: 8, backgroundImage: `url(${c.portrait.src})`, backgroundSize: `300% ${c.portrait.rows * 100}%`, backgroundPosition: c.portrait.pos }} />}
             {c.front && <img src={c.front} width={120} height={173} alt="Nhìn trước" />}
             {c.side && <img src={c.side} width={120} height={173} alt="Nhìn ngang" />}
           </div>

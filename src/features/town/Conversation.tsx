@@ -29,6 +29,7 @@ import { useLinePlayer, type LinePlay } from './useLinePlayer';
 import { quickChatVoice } from '../../core/town/storyAudio';
 import { CAST_VOICES } from '../../core/town/voices';
 import { PLAYER_FEMALE } from '../../core/town/romanceAudio';
+import { lineOutfit } from '../../core/town/outfit';
 import { useTownLife } from '../../core/town/lifeStore';
 import { speak } from '../../core/tts';
 import { useShortcuts } from '../../components/useShortcuts';
@@ -93,12 +94,13 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
   // after the talk: pleased when it was understood, a light smile otherwise (never blushing: friends/friendModel endMood),
   // then how they took a gift
   const [giftMood, setGiftMood] = useState<PortraitMood | null>(null);
-  const shownMood: PortraitMood = giftMood ?? (done ? endMood(results.filter((r) => r.outcome !== 'wrong').length, results.length) : mood);
   const given: ConversationProps['onGiven'] = (r, view) => {
     setGiftMood(view.mood);
     onGiven?.(r, view);
   };
   const turn = turns[index];
+  // the line's own face (its `mood`, docs/portrait-prompts.md) until it is answered; then the answer's
+  const shownMood: PortraitMood = giftMood ?? (done ? endMood(results.filter((r) => r.outcome !== 'wrong').length, results.length) : mood !== 'neutral' ? mood : (turn?.line.mood ?? 'neutral'));
   const placeId = place.id as PlaceId;
 
   const answered = useCallback(
@@ -149,7 +151,7 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
   return (
     <section ref={setBox} className={'town-talk' + (done ? ' is-result' : '')} role="group" aria-label={tl`Trò chuyện nhanh với ${place.resident}`} tabIndex={-1}>
       <header className="town-talk-head">
-        <Portrait placeId={placeId} size={faceSize} mood={shownMood} shape="card" frame="bust" />
+        <Portrait placeId={placeId} size={faceSize} mood={shownMood} shape="card" frame="bust" world outfit={lineOutfit(turns.map((t) => t.line), index) ?? 'everyday'} />
         <div className="town-talk-who">
           <span className="town-talk-name">
             {place.resident}

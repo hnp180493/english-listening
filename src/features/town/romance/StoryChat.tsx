@@ -12,6 +12,8 @@ import { audioKey } from '../../../core/audioKey';
 import { romancePlayback, type SceneCast } from '../../../core/town/romanceAudio';
 import { fillLine } from '../../../core/town/romance';
 import type { ChatLine, ChatOption, RomanceScene } from '../../../core/town/romanceTypes';
+import { lineFace, type FaceMood } from '../../../core/town/faceMood';
+import { lineOutfit, type Outfit } from '../../../core/town/outfit';
 import { tr } from '../../../i18n';
 
 export interface StoryChatProps {
@@ -28,6 +30,14 @@ export interface StoryChatProps {
   onDone: (choice: ChatOption | null) => void;
   /** An option was picked (before their reply shows): the page can change their face. */
   onPick?: (choice: ChatOption) => void;
+  /**
+   * Their face from the lines (docs/portrait-prompts.md "Vẻ mặt theo câu thoại"): the `mood` of the latest line that has
+   * one, kept over narration and the learner's lines until their next line; null when none (the page's own face: as
+   * the scene opens, or its reaction to the answer picked, which the lines before the answer never override).
+   */
+  onFace?: (mood: FaceMood | null) => void;
+  /** What they wear from the lines (an `outfit` named on theirs or on narration), null = the page's default. */
+  onOutfit?: (outfit: Outfit | null) => void;
 }
 
 interface Shown {
@@ -35,7 +45,7 @@ interface Shown {
   key: string;
 }
 
-export default function StoryChat({ scene, them, you, kid = '', cast, autoplay = true, onDone, onPick }: StoryChatProps) {
+export default function StoryChat({ scene, them, you, kid = '', cast, autoplay = true, onDone, onPick, onFace, onOutfit }: StoryChatProps) {
   const [count, setCount] = useState(1);
   const [picked, setPicked] = useState<ChatOption | null>(null);
   const footRef = useRef<HTMLButtonElement>(null);
@@ -58,6 +68,23 @@ export default function StoryChat({ scene, them, you, kid = '', cast, autoplay =
   const shown = all.slice(0, Math.min(count, gate));
   const asking = choiceAt >= 0 && !picked && shown.length >= gate;
   const finished = !asking && shown.length >= all.length;
+  const face = lineFace(
+    // (a mood on the child's or the learner's line is theirs, not on this face)
+    shown.map((s) => ({ who: s.line.who, mood: s.line.who === 'them' || s.line.who === 'narr' ? s.line.mood : undefined, key: s.key })),
+    shown.length - 1,
+    (l) => l.who === 'them',
+    (l) => l.key === 'pick',
+  );
+  useEffect(() => {
+    onFace?.(face);
+  }, [face, onFace]);
+  const worn = lineOutfit(
+    shown.map((s) => ({ outfit: s.line.who === 'them' || s.line.who === 'narr' ? s.line.outfit : undefined })),
+    shown.length - 1,
+  );
+  useEffect(() => {
+    onOutfit?.(worn);
+  }, [worn, onOutfit]);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'nearest' });
   }, [shown.length, asking]);

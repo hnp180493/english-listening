@@ -14,6 +14,7 @@ import { createPerson } from './chars/person';
 import { createPet as createPetImpl } from './chars/pets';
 import { renderPortrait as renderPortraitImpl } from './chars/portrait';
 import { getTownUi } from '../townUi';
+import type { FaceMood } from '../../../core/town/faceMood';
 
 export { SEAT_HEIGHT, TILE_SCALE, type Character3DPlus } from './chars/person';
 export { setNightTint, disposeSharedMaterials } from './chars/materials';
@@ -57,7 +58,7 @@ export function createPet(petId: string): Pet3D {
 export function renderPortrait(
   id: CharacterId,
   size: number,
-  mood: 'neutral' | 'happy' = 'neutral',
+  mood: FaceMood = 'neutral',
   opts?: { hat?: string | null; outfit?: string | null },
 ): HTMLCanvasElement {
   return renderPortraitImpl(id, size, mood, opts);
