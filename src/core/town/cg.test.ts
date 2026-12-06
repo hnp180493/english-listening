@@ -11,12 +11,6 @@ import type { RomanceScene } from './romanceTypes';
 /** The pictures in public/cg, by file name (only listed, never loaded). */
 const PICTURES = new Set(Object.keys(import.meta.glob('../../../public/cg/*.webp')).map((p) => p.split('/').pop()));
 
-/**
- * Lily's CGs whose scenes come with her rewritten route (branch lily-romance: dates 4–10, the after-story). Once it is
- * merged they all resolve, this test fails, and this list goes: every CG must then have its scene.
- */
-const AWAITING_ROUTE = new Set(['lily-cg-first-lesson', 'lily-cg-loom-party', 'lily-cg-sunrise', 'lily-cg-suitcase', 'lily-cg-hives', 'lily-cg-rain-bench', 'lily-cg-across-the-lake']);
-
 describe('the CG registry (data/cg.ts)', () => {
   it('every CG has a stable file name, a route of its own resident, and a line of its scene', () => {
     expect(new Set(CGS.map((c) => c.id)).size).toBe(CGS.length);
@@ -24,10 +18,6 @@ describe('the CG registry (data/cg.ts)', () => {
       expect(c.id).toMatch(/^[a-z0-9][a-z0-9-]{0,47}$/);
       expect(suitorOf(c.placeId), c.id).toBeTruthy();
       const scene = sceneOfCg(c);
-      if (AWAITING_ROUTE.has(c.id)) {
-        expect(scene, `${c.id}: its scene is here now, drop it from AWAITING_ROUTE`).toBeNull();
-        continue;
-      }
       expect(scene, c.id).not.toBeNull();
       expect(cgLineIndex(c, scene!), c.id).toBeGreaterThanOrEqual(0);
       expect(c.title.trim().length).toBeGreaterThan(0);
