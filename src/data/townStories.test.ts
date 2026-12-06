@@ -397,6 +397,12 @@ const AWAITING_CLIPS = new Set([
   'board-1-01',
 ]);
 
+/**
+ * Speakers whose voice changed (their clip keys with it): every line in that voice awaits its new clips. Lily, 2026-12-06
+ * (owner: "Laomedeia + sweet soft young woman"). Remove once her clips ship.
+ */
+const AWAITING_VOICES = [CAST_VOICES.park];
+
 describe('TOWN_STORIES lines keep their shipped clips', () => {
   it('every line of episodes 1–2 (connected and careful, in its speaker voice) has its clip in public/audio/manifest.json', async () => {
     // Changing a line's `text` or `say` orphans its generated clips: it would fall back to the browser voice.
@@ -407,6 +413,7 @@ describe('TOWN_STORIES lines keep their shipped clips', () => {
       if (AWAITING_CLIPS.has(line.id)) continue;
       for (const mode of ['connected', 'careful'] as const) {
         const p = storyLinePlayback(line, ep, mode);
+        if (AWAITING_VOICES.some((v) => p.voice?.voice === v.voice && p.voice.accent === v.accent)) continue;
         if (!clips[audioKey(mode, p.text, p.voice)]) missing.push(`${line.id} ${mode}: ${p.text}`);
       }
     }
