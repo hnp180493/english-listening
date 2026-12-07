@@ -53,6 +53,8 @@ export interface SceneFlowProps {
    */
   face?: (who: string, look: FaceLook) => ReactNode;
   say: (line: SceneLine, careful: boolean) => Promise<void>;
+  /** Loads the clip of a line about to be said (the next one, while this one plays): no wait between two speakers. */
+  warm?: (line: SceneLine) => void;
   /** The last question is answered: write the result down, say what it gave. Called once. */
   onDone: (result: FlowResult) => FlowEnd;
   /** Who is speaking now (null = nobody): the stage shows it over their head. */
@@ -164,7 +166,7 @@ function SaidLine({ line, name, say }: { line: SceneLine; name: string; say: (li
   );
 }
 
-export default function SceneFlow({ scene, intro, nameOf, face, say, onDone, onSpeaking, onClose, sound, host, doneExtra, readyExtra, closeLabel }: SceneFlowProps) {
+export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDone, onSpeaking, onClose, sound, host, doneExtra, readyExtra, closeLabel }: SceneFlowProps) {
   const [step, setStep] = useState<'ready' | 'playing' | 'asking' | 'done'>('ready');
   const [speaking, setSpeaking] = useState<number | null>(null);
   const [lastWho, setLastWho] = useState<string | null>(null);
@@ -228,13 +230,15 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, onDone, onS
         setLastWho(line.who);
         setLastAt(i);
       }
+      const next = scene.lines[i + 1];
+      if (next && warm) warm(next);
       await say(line, false);
     }
     if (token.current !== mine) return;
     heardOnce.current = true;
     setSpeaking(null);
     setStep((s) => (s === 'playing' ? 'asking' : s));
-  }, [scene, say]);
+  }, [scene, say, warm]);
   const stop = useCallback(() => {
     token.current += 1;
     stopSpeaking();

@@ -11,7 +11,7 @@ import { finishCityScene, finishOuting, loadTownCity } from '../../../core/town/
 import type { CityScene } from '../../../core/town/cityTypes';
 import { YOU, type SceneLine } from '../../../core/town/sceneTypes';
 import { useTownLife } from '../../../core/town/lifeStore';
-import { speak } from '../../../core/tts';
+import { speak, warmSpeech } from '../../../core/tts';
 import { CITY_SCENES } from '../../../data/city';
 import { tl } from '../../../i18n';
 import SceneFlow, { type FaceLook, type FlowEnd, type FlowResult } from '../scenes/SceneFlow';
@@ -55,13 +55,26 @@ export default function CityScenePanel({ scene: written, again, sound, onReward,
   const me = useTownLife().profile;
   const you = me?.gender;
   const myName = me?.name;
-  const say = useCallback(
+  const playback = useCallback(
     (line: SceneLine, careful: boolean) => {
       const cast: OutingCast = { ...(partnerId ? { partner: partnerId, ...(partnerSex ? { partnerSex } : {}) } : {}), ...(kidSex ? { kid: kidSex } : {}), ...(you ? { you } : {}) };
-      const p = cityLinePlayback(line, scene.level, careful, cast);
-      return speak(p.text, p.options);
+      return cityLinePlayback(line, scene.level, careful, cast);
     },
     [scene.level, partnerId, partnerSex, kidSex, you],
+  );
+  const say = useCallback(
+    (line: SceneLine, careful: boolean) => {
+      const p = playback(line, careful);
+      return speak(p.text, p.options);
+    },
+    [playback],
+  );
+  const warm = useCallback(
+    (line: SceneLine) => {
+      const p = playback(line, false);
+      warmSpeech(p.text, p.options);
+    },
+    [playback],
   );
   const partnerName = outing?.partner.name;
   const kidName = outing?.kid?.name;
@@ -108,7 +121,7 @@ export default function CityScenePanel({ scene: written, again, sound, onReward,
   return (
     <>
       {kicker ? <p className="city-ep-kicker">{kicker}</p> : person && scene.kind === 'episode' && !again && <p className="city-ep-kicker">{tl`Chuyện của ${person.name} · phần ${scene.n}`}</p>}
-      <SceneFlow scene={scene} intro={outing ? scene.scene : intro} nameOf={nameOf} face={faceOf} host={scene.at} say={say} onDone={done} onSpeaking={speakingAs} onClose={onClose} sound={sound} />
+      <SceneFlow scene={scene} intro={outing ? scene.scene : intro} nameOf={nameOf} face={faceOf} host={scene.at} say={say} warm={warm} onDone={done} onSpeaking={speakingAs} onClose={onClose} sound={sound} />
     </>
   );
 }

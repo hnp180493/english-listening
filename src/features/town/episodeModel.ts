@@ -88,9 +88,13 @@ export function visitorPresent(first: number, step: 'listen' | 'lines' | 'again'
   return reached >= first;
 }
 
-/** The pause before a line in the whole exchange: a turn to the other speaker takes a breath, the same one less. */
-export const TURN_GAP_MS = 450;
-export const SAME_SPEAKER_GAP_MS = 220;
+/**
+ * The pause before a line in the whole exchange: a turn to the other speaker takes a breath, the same one less. Each
+ * clip already keeps ~120 ms of quiet at both ends (scripts/audio-lib.mjs), so a turn sounds ~0.45 s apart, about what
+ * two people leave in a real talk (owner, 2026-12-07: 0.45 s here plus the clips' edges and loading made 0.7–1.5 s).
+ */
+export const TURN_GAP_MS = 200;
+export const SAME_SPEAKER_GAP_MS = 100;
 
 export function passGap(prev: Pick<StoryItem, 'speaker'> | undefined, next: Pick<StoryItem, 'speaker'>): number {
   if (!prev) return 0;

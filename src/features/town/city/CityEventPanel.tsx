@@ -8,7 +8,7 @@ import type { CityEvent } from '../../../core/town/cityTypes';
 import type { SceneLine } from '../../../core/town/sceneTypes';
 import { eventScene, SCENE_PAID_A_DAY } from '../../../core/town/world';
 import { finishScene, townToday } from '../../../core/town/worldStore';
-import { speak } from '../../../core/tts';
+import { speak, warmSpeech } from '../../../core/tts';
 import { CITY_EVENT_SCENES } from '../../../data/city';
 import type { PlaceId } from '../../../data/townWorld';
 import { tl } from '../../../i18n';
@@ -27,6 +27,13 @@ export default function CityEventPanel({ event, sound, onReward, onSpeaking, onC
     (line: SceneLine, careful: boolean) => {
       const p = sceneLinePlayback(line, level, careful);
       return speak(p.text, p.options);
+    },
+    [level],
+  );
+  const warm = useCallback(
+    (line: SceneLine) => {
+      const p = sceneLinePlayback(line, level, false);
+      warmSpeech(p.text, p.options);
     },
     [level],
   );
@@ -51,5 +58,5 @@ export default function CityEventPanel({ event, sound, onReward, onSpeaking, onC
       </div>
     );
   }
-  return <SceneFlow scene={{ title: scene.title, lines: scene.lines, questions: scene.detail ? [scene.gist, scene.detail] : [scene.gist] }} intro={scene.scene} nameOf={speakerName} face={face} host={event.host} say={say} onDone={done} onSpeaking={onSpeaking} onClose={onClose} sound={sound} />;
+  return <SceneFlow scene={{ title: scene.title, lines: scene.lines, questions: scene.detail ? [scene.gist, scene.detail] : [scene.gist] }} intro={scene.scene} nameOf={speakerName} face={face} host={event.host} say={say} warm={warm} onDone={done} onSpeaking={onSpeaking} onClose={onClose} sound={sound} />;
 }

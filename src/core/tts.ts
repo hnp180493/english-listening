@@ -1017,6 +1017,40 @@ export function stopSpeakingIfOwner(owner: object): boolean {
   return true;
 }
 
+// ───────────────────────────────────────────── the next line's shipped clip
+
+/** Shipped clip files fetched (or being fetched) ahead this session. */
+const warmedClips = new Set<string>();
+const WARMED_MAX = 300;
+
+/**
+ * Fetches the shipped clip of what the learner hears next (the next line of a talk) while the line before it plays, so
+ * it starts right after instead of loading in the pause between two speakers (owner, 2026-12-07: "switch qua lại khá
+ * chậm khoảng từ 0.7-1.5s"). Free and quiet: only a file the manifest lists (the service worker / HTTP cache keeps it
+ * for the <audio> element), never an AI request; nothing with the browser voice, an unknown manifest or from file://
+ * (a file on disk loads at once). Takes the same text, mode and voice as the speak() that will play it.
+ */
+export function warmSpeech(text: string, opts: Pick<SpeakOptions, 'mode' | 'voice'> = {}): void {
+  try {
+    if (!staticEligible() || clipsDisabled() || typeof fetch === 'undefined') return;
+    if (typeof location !== 'undefined' && location.protocol === 'file:') return;
+    const m = peekAudioManifest();
+    const t = text.trim();
+    if (!m || !m.size || !t) return;
+    const key = audioKey(clipMode(opts.mode), t, opts.voice);
+    if (!hasShippedClip(m, key)) return;
+    const file = clipFileFor(m, key);
+    if (!file || warmedClips.has(file)) return;
+    if (warmedClips.size >= WARMED_MAX) warmedClips.clear();
+    warmedClips.add(file);
+    void fetch(clipUrl(file))
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .catch(() => warmedClips.delete(file));
+  } catch {
+    // optional: the line still plays, only a little later
+  }
+}
+
 // ───────────────────────────────────────────── prefetch
 
 /** At most this many AI clips are generated in the background at once. */
@@ -1198,6 +1232,7 @@ export function _resetTtsForTests(): void {
   breaker = null;
   pendingId = null;
   textBlocks.clear();
+  warmedClips.clear();
   textFailStreak = 0;
   manifestWaitedOut = false;
   speechPrimed = false;

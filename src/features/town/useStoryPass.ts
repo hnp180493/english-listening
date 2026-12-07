@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSettings } from '../../core/settings';
-import { speak, stopSpeakingIfOwner, ttsSupported, useSpeechPending } from '../../core/tts';
+import { speak, stopSpeakingIfOwner, ttsSupported, useSpeechPending, warmSpeech } from '../../core/tts';
 import { playbackFor } from '../dictation/usePlayer';
 import { passGap, type StoryItem } from './episodeModel';
 
@@ -81,6 +81,12 @@ export function useStoryPass(items: readonly StoryItem[]): StoryPass {
         setIndex(i);
         const item = items[i];
         const p = playbackFor(how, item.audio, rateRef.current);
+        // the next line's clip loads while this one plays: the turn to the other speaker is not a wait for the network
+        const next = items[i + 1];
+        if (next) {
+          const q = playbackFor(how, next.audio, rateRef.current);
+          warmSpeech(q.text, { mode: q.mode, voice: next.voice });
+        }
         try {
           await speak(p.text, {
             rate: p.rate,

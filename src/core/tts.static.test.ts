@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { type AiSpeakResult, type ProviderSummary } from './ai';
 import { audioKey } from './audioKey';
-import { _resetAudioManifestForTests, CLIPS_RETRY_MS, MANIFEST_RETRY_MS } from './audioManifest';
+import { _resetAudioManifestForTests, CLIPS_RETRY_MS, loadAudioManifest, MANIFEST_RETRY_MS } from './audioManifest';
 import { _setClipPlayerForTests, type ClipPlayer } from './audioPlayer';
 import { updateSettings, type VoiceEngine } from './settings';
 
@@ -35,6 +35,7 @@ const {
   speak,
   stopSpeaking,
   STATIC_LOAD_TIMEOUT_MS,
+  warmSpeech,
 } = await import('./tts');
 
 const GEMINI: ProviderSummary = {
@@ -540,5 +541,57 @@ describe('manifest or clips unavailable: shipped texts are never paid for', () =
     setup({ loader: () => new Promise(() => undefined) });
     void speak(SAY, { mode: 'connected' });
     expect(synth.speak).not.toHaveBeenCalled();
+  });
+});
+
+describe('warmSpeech: the next line of a talk loads while this one plays', () => {
+  const fetchMock = () => {
+    const f = vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) }));
+    vi.stubGlobal('fetch', f);
+    return f;
+  };
+
+  it('fetches the shipped clip of that text once (free: no AI request, nothing played)', async () => {
+    setup({ provider: GEMINI });
+    await loadAudioManifest();
+    const f = fetchMock();
+    warmSpeech(SAY, { mode: 'connected' });
+    warmSpeech(SAY, { mode: 'connected' });
+    await flush();
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(f.mock.calls[0]).toEqual(['audio/c1.mp3']);
+    expect(ai.speak).not.toHaveBeenCalled();
+    expect(player.playUrl).not.toHaveBeenCalled();
+  });
+
+  it('nothing for a text without a clip, the browser voice, or a manifest not known yet', async () => {
+    setup({ provider: GEMINI });
+    let f = fetchMock();
+    warmSpeech(SAY, { mode: 'connected' }); // manifest still unknown
+    await loadAudioManifest();
+    warmSpeech('Not shipped at all.', { mode: 'connected' });
+    warmSpeech(SAY, { mode: 'careful' }); // another mode: another clip
+    await flush();
+    expect(f).not.toHaveBeenCalled();
+    expect(ai.speak).not.toHaveBeenCalled();
+
+    setup({ engine: 'browser' });
+    await loadAudioManifest();
+    f = fetchMock();
+    warmSpeech(SAY, { mode: 'connected' });
+    await flush();
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('a failed fetch is tried again the next time', async () => {
+    setup();
+    await loadAudioManifest();
+    const f = vi.fn(async () => ({ ok: false, status: 503, arrayBuffer: async () => new ArrayBuffer(0) }));
+    vi.stubGlobal('fetch', f);
+    warmSpeech(SAY, { mode: 'connected' });
+    await flush();
+    warmSpeech(SAY, { mode: 'connected' });
+    await flush();
+    expect(f).toHaveBeenCalledTimes(2);
   });
 });

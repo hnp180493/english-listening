@@ -18,7 +18,7 @@ import { loadTownProgress } from '../../../core/town/store';
 import { eventScene, overheardAt, radioNow, rideNow, SCENE_PAID_A_DAY, TOWN_EVENTS } from '../../../core/town/world';
 import { finishScene, scenesHeard, townToday } from '../../../core/town/worldStore';
 import { benchGossip, withHostLine } from '../../../core/town/gossipStore';
-import { speak } from '../../../core/tts';
+import { speak, warmSpeech } from '../../../core/tts';
 import { EVENT_SCENES, OVERHEARD_SCENES, RADIO_SCENES } from '../../../data/scenes';
 import { RIDE_SCENES } from '../../../data/scenes/rides';
 import { benchNumber, thingKind, type PlaceId } from '../../../data/townWorld';
@@ -166,6 +166,13 @@ export default function ListenPanel({ onClose, onReward, sound, focus, onScene, 
   const level = scene?.level ?? 1;
   const sceneKind = scene?.kind;
   const sayLine = useCallback((line: SceneLine, careful: boolean) => say(line, level, careful, sceneKind), [level, sceneKind]);
+  const warmLine = useCallback(
+    (line: SceneLine) => {
+      const p = sceneLinePlayback(line, level, false);
+      warmSpeech(p.text, p.options);
+    },
+    [level],
+  );
   const done = useCallback(
     (r: FlowResult): FlowEnd => {
       if (!scene) return { xu: 0, notes: [] };
@@ -225,6 +232,7 @@ export default function ListenPanel({ onClose, onReward, sound, focus, onScene, 
       face={speakerFace}
       host={host}
       say={sayLine}
+      warm={warmLine}
       onDone={done}
       onSpeaking={onSpeaking}
       onClose={ride && onTravel ? travel : onClose}

@@ -11,7 +11,7 @@ import { caseNow, chapterStars, cluesOf, type Stars } from '../../../core/town/c
 import { finishChapter, useTownCases, type ChapterResult } from '../../../core/town/casesStore';
 import type { CaseLine, Testimony } from '../../../core/town/caseTypes';
 import { CAST_VOICES } from '../../../core/town/voices';
-import { speak, stopSpeaking } from '../../../core/tts';
+import { speak, stopSpeaking, warmSpeech } from '../../../core/tts';
 import { TOWN_CASES } from '../../../data/cases';
 import { townPlace } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
@@ -28,6 +28,11 @@ function sayLine(placeId: string, line: CaseLine, level: 1 | 2 | 3, careful = fa
   const a = dictationAudio({ text: line.text, level });
   const voice = CAST_VOICES[placeId] ?? null;
   return careful ? speak(a.careful, { mode: 'careful', rate: CAREFUL_RATE, voice, browserOnly: true }) : speak(a.connected, { mode: 'connected', voice, browserOnly: true });
+}
+
+/** Loads the clip of the witness's next line while this one plays (no wait between two lines). */
+function warmLine(placeId: string, line: CaseLine, level: 1 | 2 | 3): void {
+  warmSpeech(dictationAudio({ text: line.text, level }).connected, { mode: 'connected', voice: CAST_VOICES[placeId] ?? null });
 }
 
 export default function CasePanel({ onReward, sound, onClose, onOpen }: ActivityPanelProps) {
@@ -64,9 +69,11 @@ export default function CasePanel({ onReward, sound, onClose, onOpen }: Activity
       }
       setSpeaking(i);
       setPlays((p) => p.map((n, k) => (k === i ? n + 1 : n)));
-      for (const line of t.lines) {
+      for (let k = 0; k < t.lines.length; k++) {
         if (token.current !== mine) return;
-        await sayLine(t.placeId, line, level);
+        const next = t.lines[k + 1];
+        if (next) warmLine(t.placeId, next, level);
+        await sayLine(t.placeId, t.lines[k], level);
       }
       if (token.current === mine) setSpeaking(null);
     },
