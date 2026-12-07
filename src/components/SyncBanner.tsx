@@ -6,16 +6,17 @@ import { useCloudActions } from './useCloudActions';
 import './SyncBanner.css';
 
 /**
- * Small, non-blocking notice at the top of every page for account sync (Google sign-in): newer data in the account
- * (reload), the session ended, or, once, that the folder sync this browser used is gone and syncing now goes through
- * the account. Network trouble stays quiet (the status line in Cài đặt shows it).
+ * Small, non-blocking notice at the top of every page for account sync (Google sign-in): the session ended, or, once, that the folder sync this browser used is gone and syncing now goes through
+ * the account. Network trouble stays quiet (the status line in Cài đặt shows it). Newer data in the account has no
+ * banner any more (owner, 2026-12-07: "sao cứ bắt đồng bộ tay vậy"): the page takes it in by itself at a quiet moment
+ * (core/cloud/quietApply.ts).
  */
 export default function SyncBanner() {
   const cloud = useCloudSync();
-  const { busy, signIn, syncNow } = useCloudActions();
+  const { busy, signIn } = useCloudActions();
 
   const kind =
-    cloud.status === 'remote-newer' || cloud.status === 'expired'
+    cloud.status === 'expired'
       ? cloud.bannerDismissed
         ? null
         : cloud.status
@@ -30,12 +31,6 @@ export default function SyncBanner() {
         <Icon icon={Cloud} size={18} />
       </span>
       <div className="syncb-text">
-        {kind === 'remote-newer' && (
-          <>
-            <strong>Có dữ liệu mới trong tài khoản.</strong>{' '}
-            <span className="syncb-sub">Tải lại để cập nhật. Những gì bạn vừa luyện trên máy này được gộp vào, không bị mất.</span>
-          </>
-        )}
         {kind === 'expired' && (
           <>
             <strong>Phiên đăng nhập đã hết hạn.</strong>{' '}
@@ -50,11 +45,7 @@ export default function SyncBanner() {
         )}
       </div>
       <div className="syncb-actions">
-        {kind === 'remote-newer' ? (
-          <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void syncNow()}>
-            {busy ? 'Đang tải…' : 'Tải lại'}
-          </button>
-        ) : kind === 'expired' && !isPortableFile() ? (
+        {kind === 'expired' && !isPortableFile() ? (
           // sign in again right here (the portable file's code is pasted in Cài đặt → Tài khoản)
           <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void signIn()}>
             {busy ? 'Đang đăng nhập…' : 'Đăng nhập lại'}

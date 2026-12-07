@@ -62,8 +62,8 @@ This browser keeps, per key, the `rev` and a hash of the value it last synced (i
    backup and the old folder sync. The reset marker always keeps this browser's own value in the local side, so "Xóa dữ liệu", a restore or
    "Xóa lịch sử" made elsewhere drops this browser's older data instead of merging it back (tested). Remote values are sanitised like a backup import (settings through `sanitizeSettingsJSON`, broken
    JSON or device-local keys ignored and never deleted);
-4. applies the result here (only before the first render, or after a click: otherwise it writes nothing and shows the
-   banner "Có dữ liệu mới trong tài khoản → Tải lại"), then writes the differences with compare-and-swap. On a
+4. applies the result here (before the first render, or at a quiet moment followed by a reload; otherwise it writes
+   nothing and waits, status 'remote-newer'), then writes the differences with compare-and-swap. On a
    conflict it starts over (3 tries). On a network error nothing is lost: unwritten keys still differ from their base
    and go out next time.
 
@@ -73,6 +73,16 @@ like the old folder sync's "Gộp": nothing is replaced. Sign-out keeps the data
 When: at start (≤ 1.5 s before the first render; cycles run one at a time: `core/syncLock.ts`), 4 s after
 a local change, when the page is hidden or comes back, on `online`, every 5 minutes while visible, and on
 "Đồng bộ ngay". Network errors are quiet (status "Đang ngoại tuyến" in Cài đặt); an ended session shows the banner.
+
+**Taken in by itself (owner, 2026-12-07: "sao cứ bắt đồng bộ tay vậy").** Until then newer account data that arrived
+after the first render showed the banner "Có dữ liệu mới trong tài khoản → Tải lại" every time another machine wrote.
+Now there is no banner: the page takes the data in and reloads at the first quiet moment (`core/cloud/quietApply.ts`,
+tested): the tab is hidden; or it came back into view (it looks at once then) and the learner has not pressed,
+clicked, touched or scrolled yet; or the learner moves to another page (a new route, not the town's own params).
+Never while the focused field holds typed text, a dialog is open, an audio / video element plays, on Video thật
+(a YouTube video may play there unseen: only on a page change), or within 30 s of the last such reload in this tab
+(no reload loop). While it waits, this machine's changes are kept and merged in then. "Đồng bộ ngay" in Cài đặt still
+does it at once. Not tried live: two real machines, a phone.
 
 ## 4. Sign-in
 

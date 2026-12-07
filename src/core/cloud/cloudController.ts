@@ -27,6 +27,8 @@ import { emptyCloudMeta, parseCloudMeta, runCloudCycle, type CloudMeta, type Clo
 import { cloudConfig, type CloudConfig } from './config';
 import { CloudError, restStore } from './remote';
 import { fetchSharedDays, type SharedDay } from './shared';
+import { quietToApply, RELOAD_GAP_MS, type QuietMoment } from './quietApply';
+import { parseHash } from '../nav';
 import { tl } from '../../i18n';
 
 // Device-local (the AI layer's prefix): never exported, imported, synced, or removed by "Xóa dữ liệu".
@@ -50,7 +52,7 @@ export type CloudStatus =
   | 'synced'
   | 'pending'
   | 'syncing'
-  | 'remote-newer' // the account holds newer data; applying it needs a reload
+  | 'remote-newer' // the account holds newer data; taken in (with a reload) at the next quiet moment (quietApply.ts)
   | 'offline' // network unreachable: retried quietly
   | 'expired' // the session ended: sign in again
   | 'error';
@@ -334,18 +336,80 @@ function settle(res: CloudResult, startedIn: number): boolean {
   }
 }
 
-/** Write local changes now (in-session: never replaces this page's data). */
-function flush(): Promise<CloudResult> | null {
+/**
+ * Write local changes now. The account's newer data replaces this page's (and the page reloads) only at a quiet
+ * moment (quietApply.ts: a hidden tab, a page not touched since it came into view, a page change); otherwise the cycle
+ * writes nothing and the status stays 'remote-newer' until the next quiet moment.
+ */
+function flush(moment: QuietMoment = 'now'): Promise<CloudResult> | null {
   if (debounceId !== null) {
     clearTimeout(debounceId);
     debounceId = null;
   }
-  if (!signedIn() || state.status === 'remote-newer') return null;
+  if (!signedIn() || state.status === 'syncing') return null;
   setState({ status: 'syncing' });
   const e = epoch;
-  const p = run(() => false);
-  void p.then((r) => settle(r, e));
+  const p = run(() => quietToApply(moment, pageNow()));
+  void p.then((r) => {
+    if (settle(r, e)) autoReload();
+  });
   return p;
+}
+
+const AUTO_RELOAD_KEY = 'nghe-noi-am-device:cloud-auto-reload';
+
+/** Reload after taking account data by itself, noting when (this tab only), so it never reloads again right away. */
+function autoReload(): void {
+  try {
+    window.sessionStorage.setItem(AUTO_RELOAD_KEY, String(Date.now()));
+  } catch {
+    // ignore
+  }
+  reload();
+}
+
+function justReloaded(): boolean {
+  try {
+    const at = Number(window.sessionStorage.getItem(AUTO_RELOAD_KEY));
+    return at > 0 && Date.now() - at < RELOAD_GAP_MS;
+  } catch {
+    return false;
+  }
+}
+
+/** The account holds something new: take it now if this is a quiet moment. */
+function takeIfQuiet(moment: QuietMoment): void {
+  if (state.status !== 'remote-newer' || !quietToApply(moment, pageNow())) return;
+  flush(moment);
+}
+
+/** Since the page was loaded or last came back into view, the learner pressed, clicked, touched or scrolled. */
+let touched = false;
+
+function pageNow() {
+  let hidden = false;
+  let route = '';
+  let typing = false;
+  let dialog = false;
+  let playing = false;
+  try {
+    hidden = document.visibilityState === 'hidden';
+    route = parseHash(window.location.hash).id;
+    const a = document.activeElement as HTMLElement | null;
+    if (a) {
+      if (a instanceof HTMLTextAreaElement) typing = a.value.trim() !== '';
+      else if (a instanceof HTMLInputElement) typing = !['checkbox', 'radio', 'range', 'button', 'submit', 'color', 'file'].includes(a.type) && a.value.trim() !== '';
+      else if (a.isContentEditable) typing = (a.textContent ?? '').trim() !== '';
+    }
+    dialog = !!document.querySelector('dialog[open], [role="dialog"], [aria-modal="true"]');
+    playing = [...document.querySelectorAll('audio, video')].some((m) => {
+      const el = m as HTMLMediaElement;
+      return !el.paused && !el.ended;
+    });
+  } catch {
+    // no DOM: nothing known, nothing in the way
+  }
+  return { hidden, touched, route, typing, dialog, playing, justReloaded: justReloaded() };
 }
 
 function onLocalWrite(key?: string): void {
@@ -353,8 +417,8 @@ function onLocalWrite(key?: string): void {
   changeCounter++;
   const m = metaStore.load();
   metaStore.save({ ...m, dirty: true, localChangedAt: Date.now() });
-  if (!signedIn() || state.status === 'remote-newer') return;
-  if (state.status !== 'syncing') setState({ status: 'pending' });
+  if (!signedIn()) return;
+  if (state.status !== 'syncing' && state.status !== 'remote-newer') setState({ status: 'pending' });
   if (debounceId !== null) clearTimeout(debounceId);
   debounceId = setTimeout(() => {
     debounceId = null;
@@ -364,7 +428,11 @@ function onLocalWrite(key?: string): void {
 
 /** Another device may have written: look again (throttled). */
 function checkRemote(force = false): void {
-  if (!signedIn() || state.status === 'syncing' || state.status === 'remote-newer') return;
+  if (!signedIn() || state.status === 'syncing') return;
+  if (state.status === 'remote-newer') {
+    takeIfQuiet('now');
+    return;
+  }
   const now = Date.now();
   if (!force && now - lastCheck < CHECK_INTERVAL_MS) return;
   lastCheck = now;
@@ -382,12 +450,29 @@ function visible(): boolean {
 function attachListeners(): void {
   onAppWrite(onLocalWrite);
   try {
+    const touch = () => {
+      touched = true;
+    };
+    for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, touch, { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
-        if (metaStore.load().dirty) flush();
+        if (state.status === 'remote-newer') takeIfQuiet('now');
+        else if (metaStore.load().dirty) flush();
       } else {
-        checkRemote();
+        // back in view: look at once, and take what another machine wrote before the learner does anything
+        touched = false;
+        checkRemote(true);
       }
+    });
+    // a page change is a quiet moment: the page left holds nothing any more (a new route, not new params: the town
+    // changes its own, ?activity= / ?at=city, while the learner plays)
+    let route = parseHash(window.location.hash).id;
+    window.addEventListener('hashchange', () => {
+      const next = parseHash(window.location.hash).id;
+      if (next === route) return;
+      route = next;
+      if (state.status === 'remote-newer') takeIfQuiet('page');
+      else checkRemote();
     });
     window.addEventListener('focus', () => checkRemote());
     window.addEventListener('online', () => checkRemote(true));
@@ -500,12 +585,18 @@ export async function initCloudSync(budgetMs = 1500): Promise<void> {
   // with nothing new still ends quietly as 'synced'.
   let leftBoot = false;
   let appliedInBoot = false;
+  let appliedLate = false;
   const work = run(() => {
-    if (leftBoot) return false;
+    if (leftBoot) {
+      // after the first render: only at a quiet moment, then the page reloads (React holds the old values)
+      appliedLate = quietToApply('now', pageNow());
+      return appliedLate;
+    }
     appliedInBoot = true; // asked only right before it applies
     return true;
   }).then((r) => {
     const changed = settle(r, e);
+    if (changed && appliedLate) autoReload();
     // applied before the first render, then a retry stopped at the late gate: other tabs must still hear of it
     if (appliedInBoot && r.kind === 'remote-newer') announceApplied();
     return changed;
