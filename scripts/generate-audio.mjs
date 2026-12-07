@@ -270,6 +270,13 @@ export function packBundles(clips, size, maxChars = BUNDLE_MAX_CHARS) {
   return packs.sort((a, b) => pos.get(a[0]) - pos.get(b[0]))
 }
 
+/**
+ * Voices whose clips come before everything else (voice + accent, as the inventory carries them): a speaker whose voice
+ * changed, so every line of theirs plays the browser voice until remade. Lily, 2026-12-06 (owner: "sửa lại ưu tiên
+ * generate giọng của lily"). Remove an entry once that voice has no clip missing.
+ */
+export const FIRST_VOICES = [{ voice: 'Achernar', accent: 'sweet, soft voice of a young woman' }]
+
 /** Westbay's optional groups in the order a learner meets them (the town and the app come before all of them). */
 export const PLAY_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-radio', 'city-romance']
 
@@ -280,7 +287,8 @@ export const PLAY_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-s
  * like `square-1-01` or `ct-rico-1-3`: every resident's episode 1 before anybody's episode 2), then the main
  * playback before the careful and smaller parts, then the inventory's own order (the jobs are listed in story order).
  */
-export function playOrder(clips, optional) {
+export function playOrder(clips, optional, firstVoices = FIRST_VOICES) {
+  const first = (c) => (firstVoices.some((v) => v.voice === c.voice && (v.accent ?? '') === (c.accent ?? '')) ? 0 : 1)
   const groupRank = (c) => {
     const groups = optionalGroupsOf(c, optional)
     if (!groups.length) return 0
@@ -295,8 +303,8 @@ export function playOrder(clips, optional) {
     return i < 0 ? PART_ORDER.length : i
   }
   return clips
-    .map((c, i) => ({ c, i, k: [groupRank(c), episode(c), part(c)] }))
-    .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.i - b.i)
+    .map((c, i) => ({ c, i, k: [first(c), groupRank(c), episode(c), part(c)] }))
+    .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.k[3] - b.k[3] || a.i - b.i)
     .map((x) => x.c)
 }
 

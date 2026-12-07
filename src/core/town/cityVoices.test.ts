@@ -43,6 +43,23 @@ function units(): [string, string[]][] {
   return out;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const nodeModule = (name: string): Promise<any> => import(/* @vite-ignore */ name);
+const { readFileSync } = await nodeModule('node:fs');
+
+/** Westbay people whose every fixed line ships as a Kokoro clip (`eng: 'kokoro'` in public/audio/manifest.json). */
+function kokoroPeople(): Set<string> {
+  const raw = JSON.parse(readFileSync(new URL('../../../public/audio/manifest.json', import.meta.url), 'utf8')) as { clips: Record<string, unknown> };
+  const fp = (v: { voice: string; accent?: string }) => `${v.voice}|${v.accent ?? ''}`;
+  const allKokoro = new Map<string, boolean>();
+  for (const l of westbayClipLines()) {
+    const e = raw.clips[audioKey('connected', l.text, l.voice)];
+    const k = !!e && typeof e === 'object' && (e as { eng?: string }).eng === 'kokoro';
+    allKokoro.set(fp(l.voice), (allKokoro.get(fp(l.voice)) ?? true) && k);
+  }
+  return new Set(Object.entries(CITY_VOICES).filter(([, v]) => allKokoro.get(fp(v)) === true).map(([id]) => id));
+}
+
 let map: Map<string, string>;
 beforeEach(() => {
   map = new Map();
@@ -82,15 +99,20 @@ describe("Westbay's voices", () => {
   });
 
   it('nobody shares a voice with somebody they speak with (Westbay with Westbay, Westbay with the town), nor two who can be dated at once', () => {
+    // a Westbay person whose every line ships as a Kokoro clip (docs/audio.md "Kokoro clips") is heard in a Kokoro voice
+    // of their own, not in the Gemini voice their key still names: Priya is Kokoro af_alloy, Lily (town) Gemini Achernar
+    const kokoro = kokoroPeople();
+    const heard = (who: string) => (kokoro.has(who) ? `kokoro:${who}` : voiceOf(who));
     const clash: string[] = [];
     for (const [id, whos] of units()) {
       for (const a of whos)
         for (const b of whos) {
           if (a >= b || (Object.hasOwn(CAST_VOICES, a) && Object.hasOwn(CAST_VOICES, b))) continue;
-          const va = voiceOf(a);
-          if (va && va === voiceOf(b)) clash.push(`${id}: ${a} / ${b} (${va})`);
+          const va = heard(a);
+          if (va && va === heard(b)) clash.push(`${id}: ${a} / ${b} (${va})`);
         }
     }
+    expect(kokoro.has('priya')).toBe(true);
     expect(clash).toEqual([]);
   });
 

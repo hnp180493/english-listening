@@ -23,6 +23,7 @@ import {
   optionalReport,
   packBundles,
   playOrder,
+  FIRST_VOICES,
   parseArgs,
   run,
   ttsRequestFor,
@@ -775,6 +776,11 @@ test('play order: the town first, then Westbay group by group, episode 1 before 
   const v = (key, voice) => c(key, 'city-scenes', `ct-x-${key.slice(-1)}-1`, 'main', voice)
   const packs = packBundles(playOrder([v('a1', 'A'), v('a2', 'A'), v('a3', 'A'), v('a4', 'A'), v('b1', 'B'), v('b2', 'B')], optional), 2)
   assert.deepEqual(packs.map((p) => p.map((x) => x.key).join('+')), ['a1+a2', 'b1+b2', 'a3+a4'])
+  // a voice remade (FIRST_VOICES) comes before everything, even the town's episode 1
+  assert.deepEqual(FIRST_VOICES, [{ voice: 'Achernar', accent: 'sweet, soft voice of a young woman' }])
+  const lily = { ...c('lily', undefined, 'park-3-01', 'main', 'Achernar'), accent: FIRST_VOICES[0].accent }
+  const first = playOrder([c('town1', undefined, 'cafe-1-01', 'main', 'Aoede'), lily], optional)
+  assert.deepEqual(first.map((x) => x.key), ['lily', 'town1'])
 })
 
 test('--bundle packs by voice+style; --limit caps packs; batch mode becomes sequential', () => {

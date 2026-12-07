@@ -31,9 +31,9 @@ export const CAST_VOICES: Readonly<Record<string, CastVoice>> = {
   clinic: { voice: 'Despina', gender: 'female' }, // Kim
   cinema: { voice: 'Zephyr', gender: 'female' }, // Zoe
   phone: { voice: 'Orus', gender: 'male', accent: 'light Australian accent' }, // Max
-  // Lily: Laomedeia alone sounded too masculine for her (owner, 2026-12-06: "lily dễ thương mà giọng nam tính quá"); the
-  // note asks for a sweeter delivery. Her clips were made again with it.
-  park: { voice: 'Laomedeia', gender: 'female', accent: 'sweet, soft voice of a young woman' }, // Lily
+  // Lily: switched to Achernar after listening tests (owner, 2026-12-07); keep the same style note for regenerated
+  // clips so she stays soft/sweet.
+  park: { voice: 'Achernar', gender: 'female', accent: 'sweet, soft voice of a young woman' }, // Lily
   board: { voice: 'Umbriel', gender: 'male' }, // Tom
 };
 
