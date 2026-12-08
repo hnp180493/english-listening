@@ -11,6 +11,7 @@ import SpokenSentence from '../../components/SpokenSentence';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_RATE, CAREFUL_TITLE, CONNECTED_TITLE, compareCarefulPlan, connectedPlan, connectedText, writtenText, youglishPhrase, type MaybeSpeakable } from '../../core/playback';
 import SpeakIconButton from './SpeakIconButton';
 import RealClipsBlock from './RealClips';
+import RespellKey from './RespellKey';
 import type { LessonBlock, LessonExample, LessonSection, WordItem } from '../../data/lessonTypes';
 import { contextSentence, keyOf, parseMark, parseMd, spokenHint, type MarkPart, type MdSpan } from './logic';
 import { WORD_SLOW_RATE } from './quizPlayback';
@@ -270,7 +271,8 @@ function WordRow({ item, showIpa }: { item: WordItem; showIpa: boolean }) {
       <div className="lessons-word-main">
         <MarkedWord word={item.word} parts={parts} className="lessons-word-text" />
         <span className="lessons-word-sound">
-          <span className="sr-only">đọc là </span>
+          {/* "đọc", not an arrow: "hop → hap" read as one word turning into another (owner, 2026-12-08) */}
+          <span className="lessons-word-read">đọc</span>
           <span className="respell" lang="en">
             {item.sound}
           </span>
@@ -307,7 +309,7 @@ function WordRow({ item, showIpa }: { item: WordItem; showIpa: boolean }) {
  * (more than WORDS_COLLAPSE_OVER rows) shows its first WORDS_SHOWN rows and a "Xem thêm N từ" button, so a
  * section on a phone is not a wall of words.
  */
-function WordsBlock({ block }: { block: Extract<LessonBlock, { type: 'words' }> }) {
+function WordsBlock({ block, legend = false }: { block: Extract<LessonBlock, { type: 'words' }>; legend?: boolean }) {
   const { showIpa } = useSettings();
   const [open, setOpen] = useState(false);
   const listId = useId();
@@ -317,6 +319,7 @@ function WordsBlock({ block }: { block: Extract<LessonBlock, { type: 'words' }> 
   return (
     <section className="lessons-words" aria-label={block.title ?? 'Bảng từ'}>
       {block.title && <h3 className="lessons-block-title">{block.title}</h3>}
+      {legend && <RespellKey />}
       <ul id={listId} className="lessons-word-list">
         {shown.map((it, i) => (
           <WordRow key={`${it.word}-${i}`} item={it} showIpa={showIpa} />
@@ -360,7 +363,7 @@ function StoryBlock({ block }: { block: Extract<LessonBlock, { type: 'story' }> 
   );
 }
 
-function Block({ block, clamp = false, connected }: { block: LessonBlock; clamp?: boolean; connected: boolean }) {
+function Block({ block, clamp = false, connected, legend = false }: { block: LessonBlock; clamp?: boolean; connected: boolean; legend?: boolean }) {
   switch (block.type) {
     case 'text':
       return clamp ? <ClampedMd md={block.md} /> : <Md md={block.md} className="lessons-text" />;
@@ -395,7 +398,7 @@ function Block({ block, clamp = false, connected }: { block: LessonBlock; clamp?
         </aside>
       );
     case 'words':
-      return <WordsBlock block={block} />;
+      return <WordsBlock block={block} legend={legend} />;
     case 'story':
       return <StoryBlock block={block} />;
     case 'real':
@@ -408,11 +411,13 @@ function Block({ block, clamp = false, connected }: { block: LessonBlock; clamp?
  * cards play the connected version; other courses play sentences as written (src/core/playback.ts writtenText).
  */
 export function SectionBody({ section, connected = true }: { section: LessonSection; connected?: boolean }) {
+  // The first word table of a section carries the key to its "đọc …" column (RespellKey).
+  const firstWords = section.blocks.findIndex((b) => b.type === 'words');
   return (
     <div className="lessons-section-body">
       {section.blocks.map((b, i) => (
         // Only the opening text is clamped on phones, so the first example stays near the fold.
-        <Block key={i} block={b} clamp={i === 0 && section.blocks.length > 1} connected={connected} />
+        <Block key={i} block={b} clamp={i === 0 && section.blocks.length > 1} connected={connected} legend={i === firstWords} />
       ))}
     </div>
   );

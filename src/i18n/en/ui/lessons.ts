@@ -119,6 +119,13 @@ const lessons: Record<string, string> = {
   'Bạn đã nhớ chắc bài này, Ôn tập sẽ không hỏi lại nữa.': 'You know this lesson well now; Review won’t ask about it again.',
   'Bài này sẽ quay lại trong Ôn tập {}.': 'This lesson will come back in Review {0}.',
   'Nghe đúng! Bạn gõ theo âm, chữ viết là': 'Heard right! You typed it as it sounds; it is written',
+  'đọc': 'sounds',
+  'Đọc cột cách đọc thế nào?': 'How do I read the pronunciation column?',
+  'Sau chữ': 'After the word',
+  'là cách đọc của từ, viết lại bằng chữ cái. Mỗi âm luôn được viết một kiểu:': 'comes the word\'s pronunciation, respelled with ordinary letters. Each sound is always written the same way:',
+  'CHỮ IN HOA': 'CAPITALS',
+  'là âm tiết được nhấn: HOH-ping = /ˈhoʊpɪŋ/.': 'mark the stressed syllable: HOH-ping = /ˈhoʊpɪŋ/.',
+  'Ở chữ viết bên trái: chữ tô màu, gạch chân là chữ đang bàn tới; chữ mờ có gạch ngang là chữ câm.': 'In the written word on the left: coloured, underlined letters are the ones being discussed; faded, struck-through letters are silent.',
 };
 
 export default lessons;
