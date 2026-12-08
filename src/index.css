@@ -358,6 +358,22 @@ b {
 .btn > svg {
   flex: none;
 }
+/* A label that swaps ("Nghe" ↔ "Dừng" ↔ "Đang tạo…") without resizing its button (components/SwapLabel.tsx):
+   every label in one cell, only one shown. The icon beside it sits in a box of one size (.btn-icon-box). */
+.swap-label {
+  display: inline-grid;
+}
+.swap-label > span {
+  grid-area: 1 / 1;
+}
+.swap-label > .is-off {
+  visibility: hidden;
+}
+.btn-icon-box {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
 /* Wrapping labels are allowed on narrow screens (long Vietnamese labels). */
 @media (max-width: 480px) {
   .btn {

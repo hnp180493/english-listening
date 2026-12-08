@@ -1,6 +1,7 @@
 import { Fragment, useId, useMemo, useState, type CSSProperties } from 'react';
 import { ArrowDown, ArrowRight, BookOpen, Lightbulb, Sparkles, Volume2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import { decode } from '../../core/decoder';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import { useSettings } from '../../core/settings';
@@ -75,7 +76,7 @@ function ClampedMd({ md }: { md: string }) {
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
       >
-        {open ? 'Thu gọn' : 'Xem thêm'}
+        <SwapLabel show={open ? 0 : 1} labels={['Thu gọn', 'Xem thêm']} />
       </button>
     </div>
   );
@@ -329,7 +330,7 @@ function WordsBlock({ block }: { block: Extract<LessonBlock, { type: 'words' }> 
           aria-controls={listId}
           onClick={() => setOpen((o) => !o)}
         >
-          {open ? 'Thu gọn' : tl`Xem thêm ${hidden} từ`}
+          <SwapLabel show={open ? 0 : 1} labels={['Thu gọn', tl`Xem thêm ${hidden} từ`]} />
         </button>
       )}
     </section>

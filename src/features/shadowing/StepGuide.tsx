@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CircleCheck, Play, RotateCcw, Square } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import { connectedText } from '../../core/playback';
 import { speak, stopSpeaking, ttsSupported } from '../../core/tts';
 import type { DecodeResult } from '../../core/types';
@@ -225,7 +226,7 @@ export default function StepGuide({ result, interruptKey, disabled, onFinished }
             disabled={disabled || !ttsSupported()}
           >
             {finished ? <Icon icon={RotateCcw} size={15} /> : <Icon icon={Play} size={15} fill="currentColor" strokeWidth={1.5} />}
-            {finished ? 'Luyện lại từng cụm' : 'Bắt đầu từng cụm'}
+            <SwapLabel show={finished ? 0 : 1} labels={['Luyện lại từng cụm', 'Bắt đầu từng cụm']} />
           </button>
         )}
       </div>

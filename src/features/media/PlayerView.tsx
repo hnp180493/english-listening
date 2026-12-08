@@ -20,6 +20,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { Icon, IconTile } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import PageHeader from '../../components/PageHeader';
 import Segmented from '../../components/Segmented';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
@@ -570,7 +571,7 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
                 ) : (
                   <Icon icon={Play} size={17} fill="currentColor" strokeWidth={1.5} />
                 )}
-                {playing ? 'Dừng' : 'Phát câu'}
+                <SwapLabel show={playing ? 1 : 0} labels={['Phát câu', 'Dừng']} />
               </button>
               <button
                 type="button"

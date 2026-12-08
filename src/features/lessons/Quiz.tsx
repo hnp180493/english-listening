@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Check, TriangleAlert, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import { decode } from '../../core/decoder';
 import { speak, stopSpeaking, ttsSupported } from '../../core/tts';
 import ListenPair from '../../components/ListenPair';
@@ -246,7 +247,7 @@ export default function Quiz({ lesson, onFinish, onExit, embedded = false }: Qui
               onClick={goNext}
               aria-keyshortcuts={['Enter', skipAria].filter(Boolean).join(' ')}
             >
-              {isLast ? 'Xem kết quả' : 'Câu tiếp'}
+              <SwapLabel show={isLast ? 0 : 1} labels={['Xem kết quả', 'Câu tiếp']} />
               <Icon icon={ArrowRight} size={17} />
             </button>
           </div>

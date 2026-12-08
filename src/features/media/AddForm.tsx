@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import { formatClock } from '../../core/media/transcript';
 import { parseYouTubeId, youTubeThumb } from '../../core/media/youtube';
 import { hrefFor, navigate } from '../../core/nav';
@@ -225,7 +226,7 @@ export default function AddForm({
             <div className="row media-file-row">
               <label className="btn btn-soft media-file-btn">
                 <Icon icon={Upload} size={16} />
-                {media ? 'Đổi tệp…' : 'Chọn tệp…'}
+                <SwapLabel show={media ? 0 : 1} labels={['Đổi tệp…', 'Chọn tệp…']} />
                 <input
                   type="file"
                   accept="audio/*,video/*"

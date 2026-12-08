@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { Activity, Check, ChevronRight, Info, RotateCcw, TrendingUp, X } from 'lucide-react';
 import { Icon, IconTile } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import PageHeader from '../../components/PageHeader';
 import { PhDot } from '../../components/PhTag';
 import Segmented from '../../components/Segmented';
@@ -504,7 +505,7 @@ function WeaknessCard({ ranked, weakest, go }: { ranked: MissRate[]; weakest: Mi
               aria-controls={listId}
               onClick={() => setShowAll((v) => !v)}
             >
-              {showAll ? 'Thu gọn' : tl`Xem cả ${ranked.length}`}
+              <SwapLabel show={showAll ? 0 : 1} labels={['Thu gọn', tl`Xem cả ${ranked.length}`]} />
             </button>
           )}
           {!weakest && (

@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Volume2, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
+import SwapLabel from '../../../components/SwapLabel';
 import { balance } from '../../../core/town/economy';
 import { numberWords, OFFICE_UPGRADES, WORD_LOSS, type OfficeUpgradeId } from '../../../core/town/office';
 import { buyOfficeUpgrade, officeNow, payWord } from '../../../core/town/officeStore';
@@ -82,7 +83,7 @@ export default function OfficeExtras({ sound, onReward }: OfficeExtrasProps) {
               <div className="dsp-word-row">
                 <button type="button" className="btn btn-ghost btn-sm" onClick={listen} disabled={plays >= 2}>
                   <Icon icon={Volume2} size={16} />
-                  {plays === 0 ? 'Nghe lời nhắn' : 'Nghe lại (lần cuối)'}
+                  <SwapLabel show={plays === 0 ? 0 : 1} labels={['Nghe lời nhắn', 'Nghe lại (lần cuối)']} />
                 </button>
               </div>
               {plays > 0 && (

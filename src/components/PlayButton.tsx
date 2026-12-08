@@ -3,7 +3,8 @@ import { LoaderCircle, Play, Square, VolumeX, type LucideIcon } from 'lucide-rea
 import type { SpeechMode } from '../core/playback';
 import { speak, stopSpeakingIfOwner, ttsSupported, useSpeechPending, type SpeakVoice } from '../core/tts';
 import { Icon } from './Icon';
-import { PENDING_ARIA, PENDING_LABEL } from './pendingLabel';
+import { PENDING_ARIA } from './pendingLabel';
+import SwapLabel from './SwapLabel';
 
 export interface PlayButtonProps {
   text: string; // what to speak
@@ -93,6 +94,7 @@ export default function PlayButton({
     .filter(Boolean)
     .join(' ');
   const iconSize = size === 'sm' ? 13 : 15;
+  const boxSize = iconSize + 1; // the custom icon is drawn 1px larger; every icon sits in this box
   return (
     <button
       type="button"
@@ -103,16 +105,22 @@ export default function PlayButton({
       aria-label={pending ? PENDING_ARIA : playing ? undefined : ariaLabel}
       title={pending ? PENDING_ARIA : title}
     >
-      {pending ? (
-        <Icon icon={LoaderCircle} size={iconSize} className="icon-spin" />
-      ) : playing ? (
-        <Icon icon={Square} size={iconSize} fill="currentColor" strokeWidth={1.5} />
-      ) : icon ? (
-        <Icon icon={icon} size={iconSize + 1} />
-      ) : (
-        <Icon icon={Play} size={iconSize} fill="currentColor" strokeWidth={1.5} />
-      )}
-      {pending ? PENDING_LABEL : playing ? 'Dừng' : label}
+      <span className="btn-icon-box" style={{ width: boxSize, height: boxSize }}>
+        {pending ? (
+          <Icon icon={LoaderCircle} size={iconSize} className="icon-spin" />
+        ) : playing ? (
+          <Icon icon={Square} size={iconSize} fill="currentColor" strokeWidth={1.5} />
+        ) : icon ? (
+          <Icon icon={icon} size={iconSize + 1} />
+        ) : (
+          <Icon icon={Play} size={iconSize} fill="currentColor" strokeWidth={1.5} />
+        )}
+      </span>
+      {/* both labels in one cell: "Câu ví dụ" → "Dừng" must not resize the button and shift the row (owner, 2026-12-08).
+          While the AI voice is generating, the spinner says so and the label stays "Dừng" (a click cancels; the title and
+          accessible name say "Đang tạo giọng AI"): a hidden "Đang tạo…" would widen every small button and fold the
+          row on a phone. */}
+      <SwapLabel show={pending || playing ? 1 : 0} labels={[label, 'Dừng']} />
     </button>
   );
 }

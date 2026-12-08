@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { ArrowRight, Circle, CircleCheck, Eye, EyeOff, Lightbulb, ScanText } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import PhTag from '../../components/PhTag';
 import type { DecodeResult } from '../../core/types';
 import { hrefFor } from '../../core/nav';
@@ -55,7 +56,7 @@ export default function WatchPanel({ text, decoded, showSubs, done, onToggleDone
           }}
         >
           <Icon icon={Lightbulb} size={14} />
-          {why ? 'Ẩn phân tích' : 'Vì sao khó nghe?'}
+          <SwapLabel show={why ? 0 : 1} labels={['Ẩn phân tích', 'Vì sao khó nghe?']} />
         </button>
         <a className="btn btn-ghost btn-sm" href={hrefFor('decoder', { text })}>
           <Icon icon={ScanText} size={14} />
@@ -68,7 +69,7 @@ export default function WatchPanel({ text, decoded, showSubs, done, onToggleDone
           onClick={onToggleDone}
         >
           <Icon icon={done ? CircleCheck : Circle} size={15} />
-          {done ? 'Đã nghe hiểu' : 'Đánh dấu đã hiểu'}
+          <SwapLabel show={done ? 0 : 1} labels={['Đã nghe hiểu', 'Đánh dấu đã hiểu']} />
         </button>
       </div>
 

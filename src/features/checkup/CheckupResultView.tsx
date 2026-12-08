@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ArrowRight, Check, Info, TriangleAlert, Volume2, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import { PhDot } from '../../components/PhTag';
 import { checkSentence, type CheckupResult } from '../../core/benchmark';
 import { hrefFor } from '../../core/nav';
@@ -42,7 +43,7 @@ function Replay({
       aria-pressed={on}
     >
       <Icon icon={Volume2} size={15} />
-      {on ? 'Dừng' : 'Nghe lại'}
+      <SwapLabel show={on ? 1 : 0} labels={['Nghe lại', 'Dừng']} />
     </button>
   );
 }

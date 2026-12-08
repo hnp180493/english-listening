@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowRight, Check, Eye, Lightbulb, RotateCcw, TriangleAlert, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import PhTag from '../../components/PhTag';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { NEXT_GUARD_MS } from '../dictation/constants';
@@ -223,7 +224,7 @@ export default function DictationPanel({ text, decoded, bestScore, isLast, onChe
           </button>
           <button type="button" className={'btn ' + (hint ? 'btn-soft' : 'btn-ghost')} aria-pressed={hint} onClick={toggleHint} aria-keyshortcuts={hintAria}>
             <Icon icon={Lightbulb} size={15} />
-            {hint ? 'Ẩn gợi ý' : 'Gợi ý chữ đầu'}
+            <SwapLabel show={hint ? 0 : 1} labels={['Ẩn gợi ý', 'Gợi ý chữ đầu']} />
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => check(true)}>
             <Icon icon={Eye} size={15} />
@@ -338,7 +339,7 @@ export default function DictationPanel({ text, decoded, bestScore, isLast, onChe
 
           <div className="row media-dict-actions">
             <button type="button" className={'btn ' + (quiet ? 'btn-soft' : 'btn-primary')} onClick={onNext}>
-              {isLast ? 'Tiếp tục' : 'Câu sau'}
+              <SwapLabel show={isLast ? 0 : 1} labels={['Tiếp tục', 'Câu sau']} />
               <Icon icon={ArrowRight} size={16} />
             </button>
             <button type="button" className="btn" onClick={retry}>

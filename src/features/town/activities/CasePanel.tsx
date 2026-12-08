@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Coffee, Play, RotateCcw, Turtle, Volume2 } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
+import SwapLabel from '../../../components/SwapLabel';
 import SpokenSentence from '../../../components/SpokenSentence';
 import { CAREFUL_LABEL, CAREFUL_RATE } from '../../../core/playback';
 import { caseNow, chapterStars, cluesOf, type Stars } from '../../../core/town/cases';
@@ -204,7 +205,7 @@ export default function CasePanel({ onReward, sound, onClose, onOpen }: Activity
             {speaking === i && <SoundBars on />}
             <button type="button" className={'btn btn-sm ' + (plays[i] === 0 ? 'btn-soft' : 'btn-ghost')} onClick={() => void listen(i, t)}>
               <Icon icon={speaking === i ? Volume2 : plays[i] === 0 ? Play : RotateCcw} size={15} />
-              {speaking === i ? 'Dừng' : plays[i] === 0 ? 'Nghe' : 'Nghe lại'}
+              <SwapLabel show={speaking === i ? 2 : plays[i] === 0 ? 0 : 1} labels={['Nghe', 'Nghe lại', 'Dừng']} />
             </button>
           </li>
         ))}

@@ -5,6 +5,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Check, ChevronDown, Eye, EyeOff, Plus, ShieldCheck, Sparkles, Trash2, TriangleAlert, Volume2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import Popover from '../../components/Popover';
 import {
   aiSpeak,
@@ -155,7 +156,7 @@ function AiVoicePicker({ provider, id }: { provider: ProviderSummary; id: string
         </select>
         <button type="button" className="btn btn-soft" onClick={() => void sample.play(provider.id, voice, typeof rate === 'number' ? rate : 1)} disabled={sample.busy}>
           <Icon icon={Volume2} size={16} />
-          {sample.busy ? 'Đang tạo…' : 'Nghe thử'}
+          <SwapLabel show={sample.busy ? 0 : 1} labels={['Đang tạo…', 'Nghe thử']} />
         </button>
       </div>
       {sample.error ? (
@@ -503,7 +504,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
 
       <div className="row">
         <button type="submit" className="btn btn-primary" disabled={!canSubmit}>
-          {busy ? 'Đang kiểm tra…' : 'Lưu và kiểm tra'}
+          <SwapLabel show={busy ? 0 : 1} labels={['Đang kiểm tra…', 'Lưu và kiểm tra']} />
         </button>
         <button
           type="button"
@@ -560,7 +561,7 @@ function ProviderRow({
 
       <div className="row set-ai-actions">
         <button type="button" className="btn btn-sm" onClick={onTest} disabled={test === 'busy'}>
-          {test === 'busy' ? 'Đang kiểm tra…' : 'Kiểm tra kết nối'}
+          <SwapLabel show={test === 'busy' ? 0 : 1} labels={['Đang kiểm tra…', 'Kiểm tra kết nối']} />
         </button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onEdit}>
           Sửa

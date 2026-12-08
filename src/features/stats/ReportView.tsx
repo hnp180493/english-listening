@@ -5,6 +5,7 @@
 import { useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { ChevronRight, ClipboardCheck, Info } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import { useCheckups, type CheckupResult } from '../../core/benchmark';
 import { loadHistory } from '../../core/history';
 import { earTotals } from '../../core/town/gameEar';
@@ -466,7 +467,7 @@ function CheckupCard({ report }: { report: ProgressReport }) {
           </table>
           {rows.length > CHECKUP_ROWS && (
             <button type="button" className="btn btn-ghost btn-sm rep-more" aria-expanded={allRows} aria-controls={tableId} onClick={() => setAllRows((v) => !v)}>
-              {allRows ? 'Thu gọn' : tl`Xem cả ${rows.length} lần`}
+              <SwapLabel show={allRows ? 0 : 1} labels={['Thu gọn', tl`Xem cả ${rows.length} lần`]} />
             </button>
           )}
         </>
@@ -505,7 +506,7 @@ function CheckupCard({ report }: { report: ProgressReport }) {
           {shownPh.some((p) => p.lowSample) && <p className="rep-note">Dòng mờ: ít câu, chưa đủ để kết luận.</p>}
           {ph.length > PHENOMENON_ROWS && (
             <button type="button" className="btn btn-ghost btn-sm rep-more" aria-expanded={allPh} aria-controls={phId} onClick={() => setAllPh((v) => !v)}>
-              {allPh ? 'Thu gọn' : tl`Xem cả ${ph.length}`}
+              <SwapLabel show={allPh ? 0 : 1} labels={['Thu gọn', tl`Xem cả ${ph.length}`]} />
             </button>
           )}
         </div>

@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CanvasTexture, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, SRGBColorSpace, WebGLRenderer, type AnimationAction, type Object3D } from 'three';
 import { vrmFor } from '../../data/townVrm';
+import SwapLabel from '../../components/SwapLabel';
 import { passerLook, profileLook } from '../town/three/chars/looks';
 import { createPerson, type Character3DPlus } from '../town/three/chars/person';
 import { loadClips, retarget, type ClipName, type ClipRig } from '../town/three/chars/vrmClips';
@@ -268,7 +269,7 @@ export default function ClipPreview() {
             api.current?.setStill(!still);
           }}
         >
-          {still ? 'Phát chuyển động' : 'Dừng'}
+          <SwapLabel show={still ? 0 : 1} labels={['Phát chuyển động', 'Dừng']} />
         </button>
       </div>
       {still && <p className="adm-note">Máy đang bật giảm chuyển động nên trang đứng yên. Bấm “Phát chuyển động” để xem.</p>}

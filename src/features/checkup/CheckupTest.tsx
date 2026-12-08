@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 import { ArrowRight, Check, LoaderCircle, Play, TriangleAlert, VolumeX } from 'lucide-react';
 import { PENDING_LABEL } from '../../components/pendingLabel';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { MAX_PLAYS } from '../../core/benchmark';
 import { sayOf } from '../../core/playback';
@@ -241,7 +242,11 @@ export default function CheckupTest({
           ) : (
             <Icon icon={Play} size={17} fill="currentColor" strokeWidth={1.5} />
           )}
-          {isPlaying && audio.pending ? PENDING_LABEL : playLabel(used, isPlaying)}
+          {/* sized for the longest label it can show: the count, "Đang phát…" and "Đang tạo…" never resize it */}
+          <SwapLabel
+            show={isPlaying ? (audio.pending ? 2 : 1) : 0}
+            labels={[playLabel(used, false), playLabel(used, true), PENDING_LABEL, playLabel(1, false), playLabel(MAX_PLAYS, false)]}
+          />
         </button>
         <span className="ck-listen-note">
           Tối đa {MAX_PLAYS} lần · tốc độ tự nhiên

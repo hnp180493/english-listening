@@ -7,6 +7,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import PlayButton from '../../components/PlayButton';
 import Segmented from '../../components/Segmented';
 import { aiJson, useAiStatus } from '../../core/ai';
@@ -338,7 +339,7 @@ export default function AiGenerator({
         {!busy && state.status !== 'error' && (
           <button type="submit" className={'btn ' + (result && !showFields ? 'btn-ghost' : 'btn-sm')}>
             <Icon icon={Sparkles} size={15} />
-            {sameAsShown && result ? 'Tạo lại' : 'Tạo câu'}
+            <SwapLabel show={sameAsShown && result ? 0 : 1} labels={['Tạo lại', 'Tạo câu']} />
           </button>
         )}
         {state.status === 'error' && !sameAsAsked && (

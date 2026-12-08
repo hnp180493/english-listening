@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, CircleCheck, CircleX, Play, RotateCcw, Square, TriangleAlert, Turtle, Volume2, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { useSettings } from '../../core/settings';
@@ -363,7 +364,7 @@ export default function RoundView({
                 onClick={onNext}
                 aria-keyshortcuts="Enter"
               >
-                {isLast ? 'Xem kết quả' : 'Câu tiếp'}
+                <SwapLabel show={isLast ? 0 : 1} labels={['Xem kết quả', 'Câu tiếp']} />
                 <Icon icon={ArrowRight} size={18} />
               </button>
             </div>

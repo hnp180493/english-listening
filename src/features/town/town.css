@@ -988,17 +988,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
-/* a listen button keeps its width whatever it says (Conversation.tsx SwapLabel): every label in one cell, one shown;
+/* a listen button keeps its width whatever it says: components/SwapLabel.tsx (.swap-label in index.css);
    the icon in a box of its own size (the stop square is drawn smaller than the play triangle) */
-.town-btn-swap {
-  display: inline-grid;
-}
-.town-btn-swap > span {
-  grid-area: 1 / 1;
-}
-.town-btn-swap > .is-off {
-  visibility: hidden;
-}
 .town-btn-icon {
   display: inline-grid;
   flex: none;

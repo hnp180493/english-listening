@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ArrowRight, Check, Gift, LoaderCircle, Minus, Play, RotateCcw, Sparkles, Square, Turtle, VolumeX, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import { PENDING_LABEL } from '../../components/pendingLabel';
 import SpokenSentence from '../../components/SpokenSentence';
 import { CONNECTED_SLOW_TITLE, CONNECTED_TITLE } from '../../core/playback';
@@ -393,7 +394,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
           {gistResult && (
             <div className="town-talk-foot">
               <button ref={footRef} type="button" className="btn btn-primary" onClick={toLines} aria-keyshortcuts="Enter">
-                {relisten ? 'Xem kết quả' : 'Nghe từng câu'}
+                <SwapLabel show={relisten ? 0 : 1} labels={['Xem kết quả', 'Nghe từng câu']} />
                 <Icon icon={ArrowRight} size={16} />
               </button>
             </div>
@@ -502,7 +503,7 @@ function PassBubble({ pass, items, heard, label, again, quiet = false, locked = 
         {playing ? (
           <button type="button" className="btn btn-sm btn-ghost" onClick={pass.stop} aria-busy={pending || undefined}>
             {pending ? <Icon icon={LoaderCircle} size={15} className="icon-spin" /> : <Icon icon={Square} size={13} fill="currentColor" strokeWidth={1.5} />}
-            <span className="town-btn-label">{pending ? PENDING_LABEL : 'Dừng'}</span>
+            <SwapLabel className="town-btn-label" show={pending ? 1 : 0} labels={['Dừng', PENDING_LABEL]} />
           </button>
         ) : (
           !quiet && (

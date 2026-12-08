@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import PhTag from '../../components/PhTag';
 import PlayButton from '../../components/PlayButton';
 import SpokenSentence from '../../components/SpokenSentence';
@@ -601,12 +602,14 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
                     aria-pressed={clip.playing && !abPlaying}
                     title={outcome.audioUrl ? 'Nghe lại bản ghi của bạn' : 'Không có bản ghi âm'}
                   >
-                    {clip.playing && !abPlaying ? (
-                      <Icon icon={Square} size={14} fill="currentColor" strokeWidth={1.5} />
-                    ) : (
-                      <Icon icon={Play} size={15} fill="currentColor" strokeWidth={1.5} />
-                    )}
-                    {clip.playing && !abPlaying ? 'Dừng' : 'Nghe giọng bạn'}
+                    <span className="btn-icon-box" style={{ width: 16, height: 16 }}>
+                      {clip.playing && !abPlaying ? (
+                        <Icon icon={Square} size={14} fill="currentColor" strokeWidth={1.5} />
+                      ) : (
+                        <Icon icon={Play} size={15} fill="currentColor" strokeWidth={1.5} />
+                      )}
+                    </span>
+                    <SwapLabel show={clip.playing && !abPlaying ? 1 : 0} labels={['Nghe giọng bạn', 'Dừng']} />
                   </button>
                   <button
                     type="button"
@@ -616,12 +619,14 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
                     aria-pressed={abPlaying}
                     title="Phát câu mẫu, rồi ngay sau đó phát giọng bạn"
                   >
-                    {abPlaying ? (
-                      <Icon icon={Square} size={14} fill="currentColor" strokeWidth={1.5} />
-                    ) : (
-                      <Icon icon={ArrowLeftRight} size={16} />
-                    )}
-                    {abPlaying ? 'Dừng' : 'So sánh A-B'}
+                    <span className="btn-icon-box" style={{ width: 16, height: 16 }}>
+                      {abPlaying ? (
+                        <Icon icon={Square} size={14} fill="currentColor" strokeWidth={1.5} />
+                      ) : (
+                        <Icon icon={ArrowLeftRight} size={16} />
+                      )}
+                    </span>
+                    <SwapLabel show={abPlaying ? 1 : 0} labels={['So sánh A-B', 'Dừng']} />
                   </button>
                 </>
               )}

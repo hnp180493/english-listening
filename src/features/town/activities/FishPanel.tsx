@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Flame, Play, RotateCcw, Sparkles, Turtle, VolumeX, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
+import SwapLabel from '../../../components/SwapLabel';
 import Segmented from '../../../components/Segmented';
 import SpokenSentence from '../../../components/SpokenSentence';
 import { useShortcuts } from '../../../components/useShortcuts';
@@ -534,7 +535,7 @@ export default function FishPanel({ onReward, sound }: ActivityPanelProps) {
                       title={CONNECTED_TITLE}
                     >
                       <Icon icon={RotateCcw} size={15} />
-                      {voice.playing === 'main' ? (voice.pending ? PENDING_LABEL : 'Dừng') : 'Nghe lại'}
+                      <SwapLabel show={voice.playing === 'main' ? (voice.pending ? 2 : 1) : 0} labels={['Nghe lại', 'Dừng', PENDING_LABEL]} />
                     </button>
                     {voice.hasCareful && (
                       <button
@@ -546,7 +547,7 @@ export default function FishPanel({ onReward, sound }: ActivityPanelProps) {
                         title={tl`${CAREFUL_TITLE}, chậm: so với cách nói nhanh`}
                       >
                         <Icon icon={Turtle} size={15} />
-                        {voice.playing === 'careful' ? (voice.pending ? PENDING_LABEL : 'Dừng') : CAREFUL_LABEL}
+                        <SwapLabel show={voice.playing === 'careful' ? (voice.pending ? 2 : 1) : 0} labels={[CAREFUL_LABEL, 'Dừng', PENDING_LABEL]} />
                       </button>
                     )}
                   </div>

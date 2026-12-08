@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Package, Bean, CakeSlice, Citrus, Coffee, Cookie, CupSoda, Dessert, Flame, GlassWater, Heart, Leaf, RotateCcw, Sandwich, Snowflake, Soup, Turtle, Volume2, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
+import SwapLabel from '../../../components/SwapLabel';
 import SpokenSentence from '../../../components/SpokenSentence';
 import { useShortcuts } from '../../../components/useShortcuts';
 import { CAREFUL_LABEL, CAREFUL_RATE } from '../../../core/playback';
@@ -511,7 +512,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
             </div>
             <div className="town-talk-foot">
               <button type="button" className="btn btn-primary" onClick={next} autoFocus aria-keyshortcuts="Enter">
-                {shiftOver(shift) ? 'Xem kết quả' : 'Khách tiếp theo'}
+                <SwapLabel show={shiftOver(shift) ? 0 : 1} labels={['Xem kết quả', 'Khách tiếp theo']} />
               </button>
             </div>
           </div>

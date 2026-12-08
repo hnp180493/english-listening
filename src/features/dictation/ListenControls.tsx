@@ -1,5 +1,6 @@
 import { AudioLines, LoaderCircle, Play, Square, Turtle, VolumeX } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import { PENDING_ARIA, PENDING_LABEL } from '../../components/pendingLabel';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_TITLE, CONNECTED_SLOW_TITLE, CONNECTED_TITLE } from '../../core/playback';
 import type { Player } from './usePlayer';
@@ -126,7 +127,7 @@ export function CarefulListen({ player }: { player: Player }) {
         ) : (
           <Icon icon={Turtle} size={15} />
         )}
-        {on ? (pending ? PENDING_LABEL : 'Dừng') : CAREFUL_LABEL}
+        <SwapLabel show={on ? (pending ? 2 : 1) : 0} labels={[CAREFUL_LABEL, 'Dừng', PENDING_LABEL]} />
       </button>
       <span className="dict-small">để so với cách nói nhanh</span>
     </div>

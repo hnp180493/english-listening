@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { BookmarkPlus, ChevronDown, ClipboardPaste, Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
 import { Icon, IconTile } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import PlayButton from '../../components/PlayButton';
 import {
   addCustom,
@@ -289,7 +290,7 @@ export default function CustomManager({
                 onClick={() => setOpen((v) => !v)}
               >
                 <Icon icon={ChevronDown} size={15} />
-                <span className="dict-mgr-toggle-text">{open ? 'Ẩn danh sách' : 'Xem danh sách'}</span>
+                <span className="dict-mgr-toggle-text"><SwapLabel show={open ? 0 : 1} labels={['Ẩn danh sách', 'Xem danh sách']} /></span>
               </button>
             )}
           </div>
@@ -349,7 +350,7 @@ export default function CustomManager({
           )}
           <div className="dict-mgr-form-btns">
             <button type="submit" className={submitClass}>
-              {form.kind === 'add' ? 'Thêm' : 'Lưu'}
+              <SwapLabel show={form.kind === 'add' ? 0 : 1} labels={['Thêm', 'Lưu']} />
             </button>
             <button type="button" className="btn btn-sm btn-ghost" onClick={closeForm}>
               {form.kind === 'add' ? 'Đóng' : 'Hủy'}

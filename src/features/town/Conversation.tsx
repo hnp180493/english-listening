@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Gift, LoaderCircle, Play, RotateCcw, Sparkles, Square, Turtle, VolumeX, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { PENDING_ARIA, PENDING_LABEL } from '../../components/pendingLabel';
+import SwapLabel from '../../components/SwapLabel';
 import SpokenSentence from '../../components/SpokenSentence';
 import type { ListenTally } from '../../core/dictation/listens';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_TITLE, CONNECTED_SLOW_TITLE, CONNECTED_TITLE } from '../../core/playback';
@@ -387,7 +388,9 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
   }, [pick, goNext]);
 
   const stopIcon = pending ? <Icon icon={LoaderCircle} size={15} className="icon-spin" /> : <Icon icon={Square} size={13} fill="currentColor" strokeWidth={1.5} />;
-  const listenBtn = (mode: 'normal' | 'slow', label: string, icon: typeof Play, cls: string, title: string) => {
+  // `alt` = the other label this button can show at rest ("Nghe" ↔ "Nghe lại"): it sizes the button too, so the first listen
+  // does not widen it
+  const listenBtn = (mode: 'normal' | 'slow', label: string, icon: typeof Play, cls: string, title: string, alt?: string) => {
     const on = playing === mode;
     return (
       <button
@@ -401,7 +404,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
         title={title}
       >
         <span className="town-btn-icon">{on ? stopIcon : <Icon icon={icon} size={15} fill={icon === Play ? 'currentColor' : 'none'} strokeWidth={icon === Play ? 1.5 : 2} />}</span>
-        <SwapLabel show={on ? (pending ? 2 : 1) : 0} labels={[label, 'Dừng', PENDING_LABEL]} />
+        <SwapLabel className="town-btn-label" show={on ? (pending ? 2 : 1) : 0} labels={alt ? [label, 'Dừng', PENDING_LABEL, alt] : [label, 'Dừng', PENDING_LABEL]} />
       </button>
     );
   };
@@ -447,7 +450,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
             {status}
           </span>
           <div className="town-bubble-actions" role="group" aria-label="Nghe câu">
-            {listenBtn('normal', heard ? 'Nghe lại' : 'Nghe', heard ? RotateCcw : Play, heard ? 'btn-soft' : 'btn-primary', CONNECTED_TITLE)}
+            {listenBtn('normal', heard ? 'Nghe lại' : 'Nghe', heard ? RotateCcw : Play, heard ? 'btn-soft' : 'btn-primary', CONNECTED_TITLE, heard ? 'Nghe' : 'Nghe lại')}
             {listenBtn('slow', 'Chậm', Turtle, 'btn-ghost', CONNECTED_SLOW_TITLE)}
           </div>
         </div>
@@ -479,7 +482,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
                 title={tl`${CAREFUL_TITLE}, chậm: so với cách nói nhanh ở trên`}
               >
                 <span className="town-btn-icon">{playing === 'careful' ? stopIcon : <Icon icon={Turtle} size={15} />}</span>
-                <SwapLabel show={playing === 'careful' ? (pending ? 2 : 1) : 0} labels={[CAREFUL_LABEL, 'Dừng', PENDING_LABEL]} />
+                <SwapLabel className="town-btn-label" show={playing === 'careful' ? (pending ? 2 : 1) : 0} labels={[CAREFUL_LABEL, 'Dừng', PENDING_LABEL]} />
                 </button>
               )}
             </div>
@@ -716,22 +719,5 @@ function TalkResult({ place, results, met, onLeave, onAgain, onGiven, onShop, st
         </button>
       </div>
     </div>
-  );
-}
-
-/**
- * A listen button's label that never changes the button's width (owner, 2026-11-29: the result's row folded differently
- * each time "Nghe lại" became "Dừng", and the decoded line under it jumped): every label it can show sits in the same
- * cell, one of them visible, so the button is as wide as its longest label in either language.
- */
-function SwapLabel({ show, labels }: { show: number; labels: readonly string[] }) {
-  return (
-    <span className="town-btn-label town-btn-swap">
-      {labels.map((l, i) => (
-        <span key={i} className={i === show ? undefined : 'is-off'} aria-hidden={i === show ? undefined : true}>
-          {l}
-        </span>
-      ))}
-    </span>
   );
 }

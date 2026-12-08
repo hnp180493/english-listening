@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Coffee, Package, RotateCcw, Volume2 } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
+import SwapLabel from '../../../components/SwapLabel';
 import { DELIVERY_PER_SHIFT } from '../../../core/town/delivery';
 import { deliveriesLeftNow, noteDeliveryPlay, takeDelivery, useCarrying } from '../../../core/town/deliveryStore';
 import type { DeliveryOrder } from '../../../core/town/deliveryTypes';
@@ -45,7 +46,7 @@ export default function DeliveryPanel({ onClose, onOpen }: ActivityPanelProps) {
           </div>
           <button type="button" className="btn btn-sm btn-soft" onClick={() => hear(carrying.order)}>
             <Icon icon={carrying.plays > 0 ? RotateCcw : Volume2} size={15} />
-            {carrying.plays > 0 ? 'Nghe lại' : 'Nghe'}
+            <SwapLabel show={carrying.plays > 0 ? 0 : 1} labels={['Nghe lại', 'Nghe']} />
           </button>
         </div>
         <p className="town-build-hint">Nghe xem món này của ai rồi tìm đúng người đó trong thị trấn. Bấm vào họ (hoặc nhà họ) để giao. Đưa nhầm hai người là món nguội mất.</p>

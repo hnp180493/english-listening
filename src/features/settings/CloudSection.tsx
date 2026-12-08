@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Check, CircleHelp, Copy, Info, LogIn, LogOut, RefreshCw, TriangleAlert } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import { cancelPortableSignIn, clearPortableCode, isPortableFile, useCloudSync, type CloudStatus } from '../../core/cloud/cloudController';
 import SignOutConfirm from '../../components/SignOutConfirm';
 import { useCloudActions } from '../../components/useCloudActions';
@@ -83,7 +84,7 @@ export default function CloudSection() {
             <input className="input set-cloud-code-input" readOnly value={cloud.portableCode} aria-label="Mã đăng nhập" onFocus={(e) => e.currentTarget.select()} />
             <button type="button" className="btn btn-soft" onClick={() => void onCopy()}>
               <Icon icon={copied ? Check : Copy} size={16} />
-              {copied ? 'Đã chép' : 'Chép mã'}
+              <SwapLabel show={copied ? 0 : 1} labels={['Đã chép', 'Chép mã']} />
             </button>
             <button type="button" className="btn btn-ghost" onClick={clearPortableCode}>
               Xong
@@ -103,7 +104,7 @@ export default function CloudSection() {
           <div className="set-connect">
             <button type="button" className="btn btn-soft" onClick={() => void onSignIn()} disabled={busy || cloud.status === 'signing-in'}>
               <Icon icon={LogIn} size={16} />
-              {cloud.status === 'signing-in' ? 'Đang đăng nhập…' : busy ? 'Đang mở…' : 'Đăng nhập bằng Google'}
+              <SwapLabel show={cloud.status === 'signing-in' ? 0 : busy ? 1 : 2} labels={['Đang đăng nhập…', 'Đang mở…', 'Đăng nhập bằng Google']} />
             </button>
             <p className="set-hint">Dùng chung tài khoản với Daily English. Không có mạng, ứng dụng vẫn chạy như bình thường.</p>
           </div>
@@ -137,7 +138,7 @@ export default function CloudSection() {
                   spellCheck={false}
                 />
                 <button type="submit" className="btn btn-primary" disabled={busy || code.trim() === ''}>
-                  {busy ? 'Đang kiểm tra…' : 'Xác nhận'}
+                  <SwapLabel show={busy ? 0 : 1} labels={['Đang kiểm tra…', 'Xác nhận']} />
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={cancelPortableSignIn} disabled={busy}>
                   Hủy
@@ -206,7 +207,7 @@ export default function CloudSection() {
               disabled={busy || cloud.status === 'syncing' || cloud.status === 'checking'}
             >
               <Icon icon={RefreshCw} size={16} />
-              {busy || cloud.status === 'syncing' ? 'Đang đồng bộ…' : 'Đồng bộ ngay'}
+              <SwapLabel show={busy || cloud.status === 'syncing' ? 0 : 1} labels={['Đang đồng bộ…', 'Đồng bộ ngay']} />
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => setConfirmOut(true)} disabled={busy}>
               <Icon icon={LogOut} size={16} />

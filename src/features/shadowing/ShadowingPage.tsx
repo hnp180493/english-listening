@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ArrowRight, ChevronUp, CircleHelp, List, TriangleAlert } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import SwapLabel from '../../components/SwapLabel';
 import PageHeader from '../../components/PageHeader';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { navigate, useRoute } from '../../core/nav';
@@ -128,7 +129,7 @@ export default function ShadowingPage() {
               onClick={() => setPickerOpen((o) => !o)}
             >
               <Icon icon={pickerOpen ? ChevronUp : List} size={16} />
-              {pickerOpen ? 'Ẩn danh sách' : 'Đổi câu'}
+              <SwapLabel show={pickerOpen ? 0 : 1} labels={['Ẩn danh sách', 'Đổi câu']} />
             </button>
           )
         }
