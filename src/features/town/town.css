@@ -1004,6 +1004,11 @@
   justify-content: space-between;
   gap: var(--space-1) var(--space-3);
 }
+/* after an answer the listen buttons lead the row (Nghe lại always at the same spot, the left edge) and the verdict
+   sits at its end; the verdict stays first in the markup, so it is read first */
+.town-said-top:has(> .town-verdict) > .town-said-actions {
+  order: -1;
+}
 .town-bars {
   display: inline-flex;
   flex: none;
@@ -1797,7 +1802,7 @@
   .town-verdict {
     font-size: var(--fs-base);
   }
-  /* a miss: the short "Chưa phải…" and the two listen buttons on one row, so both meanings stay in view */
+  /* a miss: the two listen buttons and the short "Chưa phải…" on one row, so both meanings stay in view */
   .town-said-top:has(.town-verdict.is-bad) {
     flex-wrap: nowrap;
     gap: var(--space-2);
