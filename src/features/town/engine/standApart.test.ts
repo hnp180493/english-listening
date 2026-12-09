@@ -24,7 +24,8 @@ const run = (sim: TownSim, seconds: number, each?: () => void) => {
 };
 
 describe('people standing keep a talking distance', () => {
-  it('over a busy day: nobody stands for long nearer than STAND_APART to anybody else', () => {
+  // six town minutes of simulation: ~2 s alone, past the default 5 s under the full suite's load
+  it('over a busy day: nobody stands for long nearer than STAND_APART to anybody else', { timeout: 60000 }, () => {
     for (const seed of [1, 3, 5]) {
       for (const minutes of [9 * 60, 13 * 60]) {
         const sim = new TownSim(TOWN_WORLD, seeded(seed), undefined, { life: true, clock: () => minutes });
