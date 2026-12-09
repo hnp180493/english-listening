@@ -32,6 +32,39 @@ trong sổ thì kỷ niệm của nó tự mở).
 
 Mẹo: bản miễn phí giới hạn số ảnh mỗi ngày, vẽ dần. Đây là nhân vật riêng của app: đừng bảo AI vẽ giống game nào.
 
+## Vẽ tự động bằng key Gemini (`npm run cg:generate`)
+
+Script `scripts/cg-generate.mjs` làm thay bước 1–3 ở trên: lấy đúng prompt của từng tranh trong tờ của người đó, gửi
+kèm tờ chân dung của họ (`public/portraits/<chỗ>.webp`) làm ảnh mẫu để giữ mặt, lưu ảnh về
+`portraits-src/cg/<mã>.png`, rồi tự chạy `npm run cg` để tranh hiện trong app.
+
+**Phải biết trước (xem trang của Google ngày 2026-12-09):** model vẽ ảnh mới nhất là `gemini-nano-banana-3`
+("Nano Banana 3"; hằng `CG_MODEL` trong script). Trang giá của Google ghi mọi model vẽ ảnh là **"Not available" ở free
+tier**: **key miễn phí không vẽ được**. Chạy bằng key free thì script báo đúng một câu như vậy rồi dừng, không tốn gì.
+Muốn vẽ tự động phải bật billing (Tier 1) cho project của key ở aistudio.google.com: khoảng 0,05 USD một tranh 2K
+(0,034 USD bản 1K), cả 68 tranh khoảng 3,4 USD; Tier 1 cho 100 lượt mỗi phút, 1.000 lượt mỗi ngày. Script gọi
+Interactions API (`/v1beta/interactions`, Google gọi `generateContent` là cách cũ), tranh ngang 16:9, cỡ 2K.
+
+Trong cmd, ở thư mục repo (key chỉ sống trong cửa sổ cmd đó, không ghi vào file nào):
+
+```
+set GEMINI_API_KEY=dan-key-vao-day
+npm run cg:generate -- --dry-run
+npm run cg:generate -- --limit 3
+```
+
+- `--dry-run`: liệt kê những tranh sẽ vẽ (mặc định: mọi CG chưa có tranh), prompt lấy ở đâu, có ảnh mẫu không, ước
+  tính tiền. Không gửi gì, không cần key.
+- Không có `--limit` thì mỗi lần vẽ 5 tranh đầu còn thiếu. `--who emma` (tên hoặc mã chỗ): tranh của một người.
+  `--id lily-cg-sunrise`: một tranh. `--size 1K` rẻ hơn, hơi mờ hơn.
+- **Không bao giờ ghi đè.** Tranh nào đã có (ở `portraits-src/cg/` hoặc `public/cg/`) thì bỏ qua. Muốn vẽ lại:
+  `--id <mã> --force` vẽ bản mới `<mã>-v2.png` nằm cạnh bản cũ; thấy bản mới đẹp hơn thì cất bản cũ đi, đổi tên bản
+  mới thành `<mã>.png`, chạy `npm run cg`.
+- Google từ chối một tranh (an toàn, hay trả về không có ảnh): script bỏ qua tranh đó, ghi tên ở cuối.
+- Hết lượt (429): dừng ngay, giữ những tranh đã vẽ; chạy lại sau, nó chỉ vẽ những tranh còn thiếu.
+- Vẽ xong vẫn **xem kỹ từng tranh** (danh sách bên dưới): AI vẽ sai thì vẽ lại bằng `--force` hoặc tay như cũ.
+- Thử với máy chủ giả: `GEMINI_BASE_URL` chỉ nhận 127.0.0.1 / localhost; test: `npm run cg:test` (không gọi mạng).
+
 ## Xem kỹ trước khi tải về
 
 - **tranh nằm ngang 16:9**, không chữ, không khung, không logo (trong cảnh app cắt khung 16:9, giữ phần trên: tranh
