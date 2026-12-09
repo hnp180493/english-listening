@@ -223,7 +223,7 @@ const vowelTeams: Lesson = {
         },
         {
           type: 'tip',
-          md: 'Đừng đọc **ay** theo chữ Việt. "ay" Việt (máy, hay) gần với /aɪ/ của tiếng Anh (my, high). Còn **ay** tiếng Anh là /eɪ/: day là /deɪ/, không phải /daɪ/.',
+          md: 'Đừng đọc **ay** theo chữ Việt: **ay** tiếng Anh là /eɪ/, không phải /aɪ/. day /deɪ/, say /seɪ/; còn /aɪ/ thường viết là y, igh: my, high.',
         },
       ],
     },
@@ -420,7 +420,7 @@ const rVowels: Lesson = {
         {
           type: 'rule',
           title: 'er = ir = ur',
-          body: 'Khi được nhấn, ba cách viết này đọc **giống hệt nhau**: /ɝ/. Cách đọc: miệng để như khi nói "ơ", lưỡi cong về sau và giữ như vậy đến hết âm.\n\nNghe thấy /ɝ/, bạn chưa biết chữ viết là er, ir hay ur: phải học theo từ.\n\nKhi **không nhấn** (thường ở cuối từ), er, or, ar chỉ còn /ɚ/ rất nhẹ: teacher, doctor, dollar.\n\nLuật này chỉ đúng khi sau r **không có nguyên âm**. very /ˈvɛri/, fire /ˈfaɪɚ/, pure /pjʊr/ đọc khác.',
+          body: 'Khi được nhấn, ba cách viết này đọc **giống hệt nhau**: /ɝ/. Cách đọc: lưỡi cong về sau, không chạm vòm miệng, giữ như vậy đến hết âm.\n\nNghe thấy /ɝ/, bạn chưa biết chữ viết là er, ir hay ur: phải học theo từ.\n\nKhi **không nhấn** (thường ở cuối từ), er, or, ar chỉ còn /ɚ/ rất nhẹ: teacher, doctor, dollar.\n\nLuật này chỉ đúng khi sau r **không có nguyên âm**. very /ˈvɛri/, fire /ˈfaɪɚ/, pure /pjʊr/ đọc khác.',
         },
         {
           type: 'words',
@@ -587,7 +587,7 @@ const consonantTeams: Lesson = {
             { word: 'wish', sound: 'wish', ipa: '/wɪʃ/', mark: 'wi[sh]' },
             { word: 'chair', sound: 'cheər', ipa: '/tʃɛr/', mark: '[ch]air' },
             { word: 'lunch', sound: 'lunch', ipa: '/lʌntʃ/', mark: 'lun[ch]' },
-            { word: 'phone', sound: 'fohn', ipa: '/foʊn/', mark: '[ph]one', note: 'ph = /f/, giống hệt "ph" tiếng Việt.' },
+            { word: 'phone', sound: 'fohn', ipa: '/foʊn/', mark: '[ph]one', note: 'ph = /f/.' },
             { word: 'graph', sound: 'graf', ipa: '/ɡræf/', mark: 'gra[ph]' },
             { word: 'back', sound: 'bak', ipa: '/bæk/', mark: 'ba[ck]', note: '/k/ cuối có thật nhưng thường rất nhẹ, có khi không bật hơi: hãy để ý tiếng tắc ở cuối.' },
             { word: 'when', sound: 'wen', ipa: '/wɛn/', mark: '[wh]en', note: 'Giọng Mỹ thường ngày: wh = /w/.' },
@@ -629,7 +629,7 @@ const consonantTeams: Lesson = {
         },
         {
           type: 'tip',
-          md: 'Tiếng Việt cũng có "th", "ch", "tr", nhưng **không cùng âm**:\n\n- "th" Việt là /t/ bật hơi. **th** Anh đặt đầu lưỡi giữa hai hàm răng rồi thổi hơi: think là /θɪŋk/, không phải /tʰɪŋk/.\n- "ch" Việt là âm tắc, không có tiếng xì. **ch** Anh /tʃ/ là /t/ liền với /ʃ/: có tiếng xì rõ, môi hơi chu ra. "tr" Việt cũng không phải âm này.\n- "ph" thì giống hệt: **ph** Anh = /f/.',
+          md: 'Đừng đọc **th**, **ch**, **ph** theo chữ Việt:\n\n- **th** là /θ/ (think /θɪŋk/) hoặc /ð/ (this /ðɪs/): đầu lưỡi đặt giữa hai hàm răng rồi thổi hơi. Không phải /tʰ/.\n- **ch** là /tʃ/: /t/ liền với /ʃ/, có tiếng xì rõ, môi hơi chu ra.\n- **ph** là /f/.',
         },
       ],
     },
@@ -648,7 +648,7 @@ const consonantTeams: Lesson = {
         },
         {
           type: 'tip',
-          md: 'Trong tiếng Anh, **gh đầu từ** là /g/ (ghost); giữa từ hiếm khi là /g/ (spaghetti). Giữa hay cuối từ, gh thường **câm** (night) hoặc là **/f/** (laugh). Không có luật chắc chắn từ nào là /f/: học theo từ.\n\n"gh" tiếng Việt (ghế, ghi) chỉ gần giống: /g/ tiếng Anh là âm tắc, cuống lưỡi chặn hơi rồi bật ra, rõ hơn g Việt.\n\nVì sao gh lại câm hoặc thành /f/? Xem bài **Họ ough** của khóa Từ bất quy tắc.',
+          md: 'Trong tiếng Anh, **gh đầu từ** là /g/ (ghost); giữa từ hiếm khi là /g/ (spaghetti). Giữa hay cuối từ, gh thường **câm** (night) hoặc là **/f/** (laugh). Không có luật chắc chắn từ nào là /f/: học theo từ.\n\nVì sao gh lại câm hoặc thành /f/? Xem bài **Họ ough** của khóa Từ bất quy tắc.',
         },
       ],
     },
@@ -658,7 +658,7 @@ const consonantTeams: Lesson = {
         {
           type: 'words',
           items: [
-            { word: 'sing', sound: 'sing', ipa: '/sɪŋ/', mark: 'si[ng]', note: 'ng cuối từ = /ŋ/, như "ng" cuối tiếng Việt (sang).' },
+            { word: 'sing', sound: 'sing', ipa: '/sɪŋ/', mark: 'si[ng]', note: 'ng cuối từ = /ŋ/: không có /g/ đọc riêng.' },
             {
               word: 'finger',
               sound: 'FING-gər',
@@ -701,7 +701,7 @@ const consonantTeams: Lesson = {
     {
       type: 'listen-type',
       text: 'The [phone] is ringing.',
-      explain: 'ph = /f/: phone là /foʊn/. Giống "ph" tiếng Việt.',
+      explain: 'ph = /f/: phone là /foʊn/.',
     },
     {
       type: 'choose',
@@ -725,7 +725,7 @@ const consonantTeams: Lesson = {
       show: 'ghost',
       options: ['/g/', '/f/', '/h/'],
       answer: 0,
-      explain: 'gh ở đầu từ = /g/, h câm: /ɡoʊst/. Gần giống "gh" tiếng Việt (ghế), nhưng bật mạnh hơn.',
+      explain: 'gh ở đầu từ = /g/, h câm: /ɡoʊst/.',
     },
     {
       type: 'choose',
