@@ -28,6 +28,7 @@ import AiGenerator from '../ai/AiGenerator';
 import type { GeneratedItem } from '../../core/aiTasks';
 import { useAiStatus } from '../../core/ai';
 import { tl, tr } from '../../i18n';
+import LoadMore from '../../components/LoadMore';
 
 type Form = { kind: 'add' } | { kind: 'edit'; id: string } | { kind: 'bulk' } | { kind: 'ai' } | null;
 
@@ -505,9 +506,7 @@ export default function CustomManager({
             </ul>
           )}
           {shown.length > limit && (
-            <button type="button" className="btn btn-ghost list-more" onClick={() => setLimit((n) => n + PAGE)}>
-              Xem thêm
-            </button>
+            <LoadMore onMore={() => setLimit((n) => n + PAGE)} count={limit} />
           )}
         </div>
       )}

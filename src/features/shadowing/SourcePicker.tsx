@@ -10,6 +10,7 @@ import { SENTENCES } from '../../data/sentences';
 import { CUSTOM_EXAMPLES, MAX_CUSTOM_LENGTH, cleanCustomText, filterChunks, filterSentences, type ShadowSource } from './sources';
 import { customItemId, recentCustom, toPercent, type ShadowState } from './store';
 import { tl } from '../../i18n';
+import LoadMore from '../../components/LoadMore';
 
 /** Sentences the learner added in "Chép chính tả" (newest first), minus ones listed elsewhere. */
 function loadDictationCustom(exclude: ReadonlySet<string>, limit: number): { id: string; text: string; vi: string }[] {
@@ -237,9 +238,7 @@ export default function SourcePicker({ source, history, onPick }: SourcePickerPr
             </ul>
           )}
           {sentences.length > sentenceCount && (
-            <button type="button" className="btn btn-ghost list-more" onClick={() => setLimit((n) => n + PAGE)}>
-              Xem thêm
-            </button>
+            <LoadMore onMore={() => setLimit((n) => n + PAGE)} count={sentenceCount} />
           )}
         </div>
       )}
@@ -307,9 +306,7 @@ export default function SourcePicker({ source, history, onPick }: SourcePickerPr
             </ul>
           )}
           {chunks.length > chunkCount && (
-            <button type="button" className="btn btn-ghost list-more" onClick={() => setLimit((n) => n + PAGE)}>
-              Xem thêm
-            </button>
+            <LoadMore onMore={() => setLimit((n) => n + PAGE)} count={chunkCount} />
           )}
         </div>
       )}

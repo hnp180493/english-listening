@@ -14,6 +14,7 @@ import {
 import EntryFields from './EntryFields';
 import { entryMeta, entryMetaParts, entryTitle, formFromEntry, readForm, RECENT_PAGE, type EntryForm, type FormErrors } from './listeningModel';
 import { tl, tr } from '../../i18n';
+import LoadMore from '../../components/LoadMore';
 
 const SOURCE_ICON: Record<ListeningSource, LucideIcon> = {
   phim: Film,
@@ -127,9 +128,7 @@ export default function EntryList({ entries, today }: Props) {
         </ul>
       )}
       {more > 0 && (
-        <button type="button" className="btn btn-ghost list-more" onClick={() => setShown((n) => n + RECENT_PAGE)}>
-          Xem thêm
-        </button>
+        <LoadMore onMore={() => setShown((n) => n + RECENT_PAGE)} count={shown} />
       )}
     </div>
   );

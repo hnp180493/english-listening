@@ -9,6 +9,7 @@ import { STATUS_LABEL } from './labels';
 import ListenIcon from './ListenIcon';
 import { dueInfo, sortChunks } from './listStats';
 import { tl, tr } from '../../i18n';
+import LoadMore from '../../components/LoadMore';
 
 /** Rows rendered at first, and added by each "Xem thêm". */
 const PAGE = 30;
@@ -204,9 +205,7 @@ export default function ChunkList({ chunks, cards, now, onReset, initialFocus = 
       )}
 
       {filtered.length > shown.length && (
-        <button type="button" className="btn btn-ghost list-more" onClick={() => setLimit((n) => n + PAGE)}>
-          Xem thêm
-        </button>
+        <LoadMore onMore={() => setLimit((n) => n + PAGE)} count={shown.length} />
       )}
 
       {hasStarted && (
