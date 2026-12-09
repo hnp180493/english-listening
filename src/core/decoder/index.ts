@@ -449,7 +449,8 @@ function analyse(text: string): DecodeResult {
     const L = words[b];
     const R = words[b + 1];
     if (!L || !R) continue;
-    if (/\)$/.test(display[b])) continue; // can't → kæn(t): taught as a contraction
+    // can't → kæn(t): taught as a contraction, its (t) is swallowed; I'll → ai(l) still links with its faint /l/
+    if (/\([td]\)$/.test(display[b])) continue;
     const lf = leftFinal(b);
     const rv = startsVowelAt(b + 1);
     const cons = lf.kind === 'cons' ? lf.c : '';
@@ -526,7 +527,8 @@ function analyse(text: string): DecodeResult {
       ? { tok: i, pre: '', body: reds[red[i]].entry.spoken, virgin: false, joined: false } // a whole reduction is one piece
       : { tok: i, pre: '', body: display[i], virgin: display[i] === base[i], joined: false };
   const inside = (b: number): boolean => red[b] >= 0 && red[b] === red[b + 1];
-  const splitPiece = (p: Piece) => splitFinal(p.virgin ? respellBase(words[p.tok]) : p.body);
+  // a faint final sound in brackets moves on whole: ai(l) + ask → ai-lask
+  const splitPiece = (p: Piece) => splitFinal((p.virgin ? respellBase(words[p.tok]) : p.body).replace(/\(([a-z]+)\)$/, '$1'));
   const stripSilentH = (p: Piece) => {
     if (!p.pre && SILENT_H.test(words[p.tok]) && /^h/i.test(p.body)) {
       p.body = p.body.replace(/^h/i, '');

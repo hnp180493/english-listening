@@ -319,7 +319,7 @@ describe('weak forms', () => {
 
 describe('contractions', () => {
   it('teaches useful contractions', () => {
-    expect(ann(decode("I'll call you."), 'contraction', 0)?.spoken).toBe('al');
+    expect(ann(decode("I'll call you."), 'contraction', 0)?.spoken).toBe('ai(l)');
     expect(ann(decode("They're here."), 'contraction', 0)?.spoken).toBe('thər');
     expect(ann(decode("He'd like it."), 'contraction', 0)?.rule).toMatch(/would/);
     expect(ann(decode("I won't go."), 'contraction', 1)?.rule).toMatch(/want/);

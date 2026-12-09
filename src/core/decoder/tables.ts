@@ -181,7 +181,7 @@ export interface ContractionEntry {
 }
 
 export const CONTRACTIONS: Record<string, ContractionEntry> = {
-  "i'll": { speak: null, spoken: 'al', ipa: '/aɪl/ ~ /ɑl/', rule: "'I'll' (= I will) nói nhanh chỉ còn 'al', rất dễ nghe sót chữ 'will'." },
+  "i'll": { speak: null, spoken: 'ai(l)', ipa: '/aɪ(l)/', rule: "'I'll' (= I will) nói nhanh nghe gần như 'I': âm /l/ cuối rất nhẹ, rất dễ nghe sót chữ 'will'." },
   "you'll": { speak: null, spoken: 'yəl', ipa: '/jəl/', rule: "'You'll' (= you will) nói nhanh thành 'yəl', phần 'will' chỉ còn âm /l/." },
   "we'll": { speak: null, spoken: 'wil', ipa: '/wɪl/', rule: "'We'll' (= we will) nghe như 'wil', dễ nhầm với 'will'." },
   "he'll": { speak: null, spoken: 'hil', ipa: '/hɪl/', rule: "'He'll' (= he will) nghe như 'hil', dễ nhầm với 'hill'." },

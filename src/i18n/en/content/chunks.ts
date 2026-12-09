@@ -25,7 +25,6 @@ const chunks: Record<string, string> = {
   'Để tôi xem lịch đã.': 'Let me look at my calendar first.',
   'Bạn đã… chưa / có… không. /d/ + /j/ hòa thành /dʒ/, nghe như “đi-jə”.': 'Did you…? The /d/ and /j/ merge into /dʒ/, sounding like “didja”.',
   'Tối qua bạn có xem trận đấu đó không?': 'Did you watch that match last night?',
-  'Tôi sẽ. Nói nhanh nghe như “al”, dễ lẫn với “all”.': 'I will. Said fast it sounds like “al”, easily confused with “all”.',
   'Tôi quay lại ngay.': 'I\'ll be back in a moment.',
   'Bạn có thể… không. “can” yếu thành “kơn”, nối sang “you”: “kơ-nyə”.': 'Can you…? “can” weakens to “kən” and links into “you”: “kə-nyə”.',
   'Bạn đưa tôi lọ muối được không?': 'Could you hand me the salt?',
@@ -385,6 +384,7 @@ const chunks: Record<string, string> = {
   'Sẽ là một ngày dài đây.': 'This is going to be a lengthy day.',
   'Tôi đã phải. /d/ bị /t/ kéo thành /t/: “ai-hát-tơ”.': 'I was obliged to. The /d/ is pulled by the /t/ into a /t/: “ai-hat-tə”.',
   'Tôi đã phải đợi một tiếng.': 'I had to wait a full hour.',
+  'Tôi sẽ. Âm /l/ cuối rất nhẹ, nhiều khi nghe như chỉ có “I”: dễ sót mất chữ will.': 'I will. The final /l/ is very faint, often it sounds like just “I”: easy to miss the will.',
 };
 
 export default chunks;

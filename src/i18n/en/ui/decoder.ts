@@ -64,7 +64,6 @@ const decoder: Record<string, string> = {
   '\'Bet you\' nói nhanh thành \'betcha\': /t/ + /j/ hòa thành /tʃ/.': 'In fast speech \'Bet you\' becomes \'betcha\': /t/ + /j/ merge into /tʃ/.',
   '\'Because\' trong hội thoại nhanh thường chỉ còn \'cuz\' /kəz/, âm đầu \'be\' gần như mất.': 'In fast conversation \'Because\' is often just \'cuz\' /kəz/; the first syllable \'be\' almost disappears.',
   '\'\'Cause\' là cách viết của \'because\' khi nói nhanh, đọc là \'cuz\' /kəz/.': '\'\'Cause\' is how \'because\' is written for fast speech; it is said \'cuz\' /kəz/.',
-  '\'I\'ll\' (= I will) nói nhanh chỉ còn \'al\', rất dễ nghe sót chữ \'will\'.': 'In fast speech \'I\'ll\' (= I will) is just \'al\', so the \'will\' is very easy to miss.',
   '\'You\'ll\' (= you will) nói nhanh thành \'yəl\', phần \'will\' chỉ còn âm /l/.': 'In fast speech \'You\'ll\' (= you will) becomes \'yəl\'; the \'will\' part is just an /l/.',
   '\'We\'ll\' (= we will) nghe như \'wil\', dễ nhầm với \'will\'.': '\'We\'ll\' (= we will) sounds like \'wil\', easy to confuse with \'will\'.',
   '\'He\'ll\' (= he will) nghe như \'hil\', dễ nhầm với \'hill\'.': '\'He\'ll\' (= he will) sounds like \'hil\', easy to confuse with \'hill\'.',
@@ -129,6 +128,7 @@ const decoder: Record<string, string> = {
   'Liên kết chia sẻ': 'Link to share',
   'Không tìm thấy từ tiếng Anh nào để phân tích. Hãy thử một câu khác.': 'No English words found to analyse. Try another sentence.',
   'Học nhanh {} hiện tượng': 'The {0} sound changes in brief',
+  '\'I\'ll\' (= I will) nói nhanh nghe gần như \'I\': âm /l/ cuối rất nhẹ, rất dễ nghe sót chữ \'will\'.': '\'I\'ll\' (= I will) said fast sounds almost like \'I\': the final /l/ is very faint, so \'will\' is very easy to miss.',
 };
 
 export default decoder;

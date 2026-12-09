@@ -51,7 +51,8 @@ function respellParts(s: string): string[] {
 /** Respelled pieces of `s` that break the convention. `written` = words shown as written. */
 function violations(pieces: string[], written: Set<string>): string[] {
   return pieces.filter((raw) => {
-    const p = raw.replace(/[()]/g, '');
+    // a faint sound in brackets is not read into the piece: ai(l) is "ai" with a faint l, not the word "ail"
+    const p = raw.replace(/\([^)]*\)/g, '');
     if (!p || written.has(p)) return false;
     if (FALSE_WORDS.has(p)) return true;
     if (p === 'kæn' || p === 'kænt') return false; // can't keeps its taught spelling
