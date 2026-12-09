@@ -276,6 +276,17 @@ her swim behind her on the mirror-flat water. Wide shot from the shore where the
 water's edge.
 ```
 
+## Tranh của những người khác trong thị trấn
+
+Năm người nữa mà nhân vật nam tán được, mỗi người sáu tranh (tỏ tình, ba buổi hẹn, cầu hôn, đám cưới), đã gắn vào câu
+trong cảnh. Mỗi tờ có khung riêng của người đó (khung chung ở trên + dáng của họ) và sáu prompt ghép sẵn:
+
+- Emma (quán cà phê): `docs/portraits/emma-cg.md`
+- Mia (nhà bạn): `docs/portraits/mia-cg.md`
+- Sarah (văn phòng): `docs/portraits/sarah-cg.md`
+- Kim (phòng khám): `docs/portraits/kim-cg.md`
+- Zoe (rạp phim): `docs/portraits/zoe-cg.md`
+
 ## Cho người làm code
 
 - Danh sách: `src/data/cg.ts` (`id`, `placeId`, `title`, `scene`, `line`). Câu nào có CG thì `romance/StoryChat` gắn
