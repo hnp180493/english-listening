@@ -13,6 +13,8 @@ import { createLimiter, encodeMp3, importApp, loadAppModules, msPerCharOk, parse
 import {
   BUNDLE_SEP,
   batchState,
+  bundleRequest,
+  refusedKeys,
   checkBundleCuts,
   chooseMissing,
   clipWithVoice,
@@ -927,6 +929,51 @@ test('--bundle --raw only speaks (packs wait in <work>/packs); --cut-packs cuts 
   await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--raw', '--concurrency', '1']), env())
   assert.equal(genCalls() - next, 1)
   assert.throws(() => parseArgs(['--raw']), /--bundle/)
+})
+
+test('--solo-after: a line refused twice in packs is asked for alone, without the pause rule, and cuts', async () => {
+  const { path, clips, out, work } = await connectedInv('solo', [
+    'Solo line one NOSPLIT. Right. Of course.',
+    'Solo line two sits in the same unsure pack',
+  ])
+  const raw = ['--mode', 'sequential', '--bundle', '2', '--raw', '--concurrency', '1']
+  const cut = async () => assert.equal(await run(args(path, out, work, ['--cut-packs']), { ...env(), GEMINI_API_KEY: '' }), 0)
+  for (let i = 0; i < 2; i++) {
+    const before = genCalls()
+    await run(args(path, out, work, raw), env())
+    assert.equal(genCalls() - before, 1, 'still one pack of two before the second refusal')
+    await cut()
+  }
+  assert.equal((await readdir(join(work, 'packs', 'left'))).filter((f) => f.endsWith('.json')).length, 2)
+  const before = mock.m.calls.length
+  await run(args(path, out, work, raw), env())
+  const sent = mock.m.calls.slice(before).filter((c) => c.path.endsWith(':generateContent'))
+  assert.equal(sent.length, 2, 'each line alone')
+  for (const b of sent.map((c) => c.body)) {
+    const part = b.contents[0].parts[0]
+    assert.ok(!part.text.includes(BUNDLE_SEP))
+    assert.equal(part.speechMetadata.style, styles.CONNECTED_STYLE, 'the style of a clip made alone, no pause rule')
+  }
+  await cut()
+  const man = await readManifest(out)
+  assert.ok(man.clips[clips[0].key] && man.clips[clips[1].key], 'both lines cut from their own replies')
+  assert.match(await readFile(join(work, 'generate.log'), 'utf8'), /2 câu bị trả về ≥ 2 lần \(packs\/left\): tạo lẻ/)
+  // --solo-after 0: never alone
+  assert.equal(parseArgs(['--bundle', '4', '--solo-after', '0']).soloAfter, 0)
+  assert.equal(parseArgs(['--bundle', '4']).soloAfter, 2)
+  assert.throws(() => parseArgs(['--bundle', '4', '--solo-after', '-1']), /--solo-after/)
+})
+
+test('refusedKeys counts the packs a key was refused in; packBundles puts those keys alone', () => {
+  const metas = [{ keys: ['a', 'b'] }, { keys: ['a', 'c'] }, { keys: ['a', 'a'] }, null]
+  assert.deepEqual([...refusedKeys(metas, 2)].sort(), ['a'])
+  assert.deepEqual([...refusedKeys(metas, 1)].sort(), ['a', 'b', 'c'])
+  assert.equal(refusedKeys(metas, 0).size, 0)
+  const c = (key) => ({ key, text: `Line ${key} here`, voice: 'Puck', style: 's' })
+  const packs = packBundles([c('a'), c('b'), c('c'), c('d')], 4, undefined, new Set(['b']))
+  assert.deepEqual(packs.map((p) => p.map((x) => x.key).join('+')), ['a+c+d', 'b'])
+  assert.deepEqual(bundleRequest([c('b')]), { text: 'Line b here', style: 's' })
+  assert.notEqual(bundleRequest([c('a'), c('b')]).style, 's')
 })
 
 test('--bundle: a count it cannot match (fewer quiets than lines) is left for later, nothing written', async () => {

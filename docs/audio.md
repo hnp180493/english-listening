@@ -166,6 +166,11 @@ into one clip per line. Westbay over-splits at `--bundle 20`; start at 5.
 - **`--cut-packs`**: no key, no request. Cuts every pack waiting in `<work>/packs` with the splitter and the checks
   above: a pack kept moves to `packs/done`, a pack refused (with its reason in the `.json`) to `packs/left`, and its
   lines are missing again for the next `--raw` run. So one session can speak (with the key) and another cut.
+- **`--solo-after N`** (default 2, 0 = off): a line whose pack was refused N times (counted in `packs/left`) is asked
+  for alone, one request, with the style of a clip made alone (no pause rule); a `--raw` run saves it as a pack of one
+  and `--cut-packs` trims it with the same checks. Why (2026-12-09): lines with full stops inside ("Right. Of course.
+  That's what I thought.") were refused in every pack, their own pauses looking like the gaps between lines; of 98
+  lines left, 20 had been refused 3–5 times, each new pack a request lost. On that day 38 lines went alone.
 - **"Checked" means pace and length, never the words.** Nothing listens to what was said: a line Gemini skipped,
   reworded or ran into the next one passes when its length and pace look right, and can ship. Clips from the old
   splitter (before 2026-12-04, e.g. the 210 added by commit 82e1d234) are the most likely to hold such a cut.
@@ -286,6 +291,7 @@ shipped clips are therefore requested exactly like the app's live AI voice.
 | `--no-halt-on-pack-fail` | | with `--bundle`: a pack that fails makes its lines one by one instead of stopping / waiting |
 | `--raw` | | with `--bundle`: only speak, keep each reply whole in `<work>/packs` |
 | `--cut-packs` | | no key: cut the packs a `--raw` run saved (`packs/done`, `packs/left`) |
+| `--solo-after N` | 2 | with `--bundle`: a line refused N times in `packs/left` is asked for alone (0 = never) |
 
 Exit codes: 0 done, 1 error (no key, key refused, model missing), 2 daily quota reached (run again tomorrow, the
 clips made so far are kept), 3 some clips failed (or, with `--bundle`, lines still missing), 4 batch jobs still

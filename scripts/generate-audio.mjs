@@ -33,6 +33,9 @@
  *   --cut-packs         no key, no request: cut every pack waiting in <work>/packs (audio-lib planBundleSplit + the
  *                       pace checks), write the clips and the manifest, move the pack to packs/done/, or, when it
  *                       cannot be cut surely, to packs/left/ (its lines are missing again for the next --raw run).
+ *   --solo-after N      with --bundle (default 2, 0 = off): a line whose pack was refused N times (packs/left) is asked
+ *                       for alone, one request, no pause rule: a line with full stops inside ("Right. Of course.") is
+ *                       refused in every pack, its own pauses look like the gaps between lines (owner 2026-12-09).
  *   --concurrency 2 · --batch-size 50 · --poll 30 (seconds) · --kbps 40 · --no-trim · --no-fallback ·
  *   --no-keep-wav · --skip-browser-only · --prune · --model <id> · --out <dir> · --work <dir> · --inventory <file.json>
  *
@@ -159,6 +162,8 @@ export function parseArgs(argv) {
     raw: false,
     /** Cut the packs waiting in <work>/packs (no key, no request). */
     cutPacks: false,
+    /** With --bundle: a line refused this many times in packs/left goes alone (0 = never). */
+    soloAfter: SOLO_AFTER_REFUSALS,
   }
   const val = (i, a) => {
     const v = argv[i]
@@ -191,6 +196,7 @@ export function parseArgs(argv) {
       case '--no-halt-on-pack-fail': o.haltOnPackFail = false; break
       case '--raw': o.raw = true; break
       case '--cut-packs': o.cutPacks = true; break
+      case '--solo-after': o.soloAfter = Number(val(++i, a)); break
       case '--include-browser-only': o.includeBrowserOnly = true; break
       case '--skip-browser-only': o.includeBrowserOnly = false; break
       case '--prune': o.prune = true; break
@@ -211,6 +217,7 @@ export function parseArgs(argv) {
   if (o.bundle >= 2 && o.mode === 'batch') {
     o.mode = 'sequential' // one pack = one generateContent; Batch API still pays per item
   }
+  if (!(Number.isInteger(o.soloAfter) && o.soloAfter >= 0)) throw new Error('--solo-after phải là số nguyên ≥ 0 (0 = tắt)')
   if (o.raw && !(o.bundle >= 2)) throw new Error('--raw chỉ đi với --bundle N (N ≥ 2)')
   if (o.raw && o.cutPacks) throw new Error('--raw (chỉ tạo) và --cut-packs (chỉ cắt) là hai lần chạy riêng')
   // a raw run cuts nothing, so it has nothing to halt on or fall back from
@@ -233,8 +240,30 @@ export function bundleGroupKey(clip) {
   return `${clip.voice || ''}\0${clip.style || ''}`
 }
 
-/** Pack missing clips into same-voice bundles of at most `size` lines / `maxChars` spoken characters. */
-export function packBundles(clips, size, maxChars = BUNDLE_MAX_CHARS) {
+/**
+ * Times a line's pack was refused before it is asked for alone (--solo-after). Measured 2026-12-09 on packs/left: of
+ * 98 lines still missing, 20 had been refused 3–5 times, all with full stops inside ("Right. Of course. That's what I
+ * thought."): the splitter sees two cuts as likely and refuses again, so every new pack of theirs was a request lost.
+ */
+export const SOLO_AFTER_REFUSALS = 2
+
+/**
+ * Keys refused at least `after` times, from the .json of the refused packs (packs/left: `keys` each). 0 = none.
+ */
+export function refusedKeys(metas, after = SOLO_AFTER_REFUSALS) {
+  const out = new Set()
+  if (!(after > 0)) return out
+  const n = new Map()
+  for (const m of metas) for (const k of new Set(m?.keys ?? [])) n.set(k, (n.get(k) ?? 0) + 1)
+  for (const [k, c] of n) if (c >= after) out.add(k)
+  return out
+}
+
+/**
+ * Pack missing clips into same-voice bundles of at most `size` lines / `maxChars` spoken characters. Keys in `solo`
+ * (refusedKeys) go alone, one pack each.
+ */
+export function packBundles(clips, size, maxChars = BUNDLE_MAX_CHARS, solo = null) {
   if (!(size >= 2)) return clips.map((c) => [c])
   const groups = new Map()
   for (const c of clips) {
@@ -252,6 +281,10 @@ export function packBundles(clips, size, maxChars = BUNDLE_MAX_CHARS) {
       chars = 0
     }
     for (const c of list) {
+      if (solo?.has(c.key)) {
+        packs.push([c])
+        continue
+      }
       const sep = cur.length ? BUNDLE_SEP.length : 0
       const next = chars + sep + c.text.length
       if (cur.length && (cur.length >= size || next > maxChars)) flush()
@@ -313,6 +346,8 @@ export function playOrder(clips, optional, firstVoices = FIRST_VOICES) {
  * estimate × 1.35) asked for slower than the shipped clips themselves (see BUNDLE_MIN_MS_PER_CHAR).
  */
 export function bundleRequest(clips) {
+  // one line alone (--solo-after): asked for as a clip made alone is, without the pause rule of a pack
+  if (clips.length === 1) return { text: clips[0].text, style: clips[0].style }
   return {
     text: clips.map((c) => c.text).join(BUNDLE_SEP),
     style: `${clips[0].style} ${BUNDLE_STYLE_EXTRA}`.trim(),
@@ -500,6 +535,16 @@ export async function run(argv, env = process.env) {
       await log(`${waitingKeys.size} câu đang nằm trong gói chờ cắt (${packsDir}): không tạo lại.`)
     }
   }
+  // lines refused again and again in packs (packs/left) are asked for alone (--solo-after)
+  let solo = null
+  if (opts.bundle >= 2 && opts.soloAfter > 0) {
+    const leftDir = join(packsDir, 'left')
+    const metas = []
+    for (const f of (await readdir(leftDir).catch(() => [])).filter((x) => x.endsWith('.json'))) metas.push(await readJson(join(leftDir, f), null))
+    solo = refusedKeys(metas, opts.soloAfter)
+    const n = missing.filter((c) => solo.has(c.key)).length
+    if (n) await log(`${n} câu bị trả về ≥ ${opts.soloAfter} lần (packs/left): tạo lẻ, mỗi câu một yêu cầu.`)
+  }
   missing = playOrder(missing, optional)
   // With --bundle, --limit caps TTS requests (packs) later; without it, --limit still caps clips.
   if (Number.isFinite(opts.limit) && !(opts.bundle >= 2)) missing = missing.slice(0, opts.limit)
@@ -591,7 +636,7 @@ export async function run(argv, env = process.env) {
       `đã có ${Object.keys(clips).length} (${formatBytes(presentBytes)}); còn tạo ${missing.length} clip, ${chars} ký tự` +
       (reusable.length ? ` (${reusable.length} mã hóa lại từ WAV đã giữ, không gọi API).` : '.'),
   )
-  const bundlePacksPreview = opts.bundle >= 2 ? packBundles(missing, opts.bundle) : null
+  const bundlePacksPreview = opts.bundle >= 2 ? packBundles(missing, opts.bundle, BUNDLE_MAX_CHARS, solo) : null
   const requestCount = bundlePacksPreview
     ? Number.isFinite(opts.limit)
       ? Math.min(bundlePacksPreview.length, opts.limit)
@@ -1270,7 +1315,7 @@ export async function run(argv, env = process.env) {
   try {
     if (opts.bundle >= 2) {
       // --limit caps requests inside bundled() (halves and fallbacks count too), not the packs listed here
-      const bad = await bundled(packBundles(missing, opts.bundle))
+      const bad = await bundled(packBundles(missing, opts.bundle, BUNDLE_MAX_CHARS, solo))
       // Fallback already ran per pack inside bundled(); anything left is --no-fallback or a hard API wall.
       for (const c of bad.flat()) {
         if (clips[c.key]) continue
