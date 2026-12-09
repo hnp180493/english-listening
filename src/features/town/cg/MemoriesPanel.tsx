@@ -88,11 +88,6 @@ export default function MemoriesPanel(_props: ActivityPanelProps) {
           </section>
         );
       })}
-      <details className="how">
-        <summary>Kỷ niệm mở thế nào?</summary>
-        <p>Mỗi bức tranh là một khoảnh khắc lớn trong chuyện tình: lời tỏ tình, buổi hẹn, lời cầu hôn, đám cưới, những ngày sau đó. Đi tới khoảnh khắc ấy trong Hẹn hò & gia đình thì tranh mở, và từ đó xem lại được cả lời thoại của cảnh.</p>
-        <p>Tranh nào chưa vẽ thì cảnh vẫn chơi như thường; vẽ xong là tự hiện.</p>
-      </details>
       {open && (
         <CgViewer src={cgSrc(open.id)} title={open.title} onClose={() => setOpen(null)}>
           <MemoryLines cg={open} life={life} />
