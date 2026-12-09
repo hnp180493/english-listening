@@ -204,12 +204,12 @@ const vowelTeams: Lesson = {
   minutes: 10,
   sections: [
     {
-      title: 'ee, ai, ay, oa: đọc tên chữ đầu',
+      title: 'ee, ai, ay, oa: hai chữ, một nguyên âm dài',
       blocks: [
         {
           type: 'rule',
-          title: '"Hai nguyên âm đi cùng": chỉ là xu hướng',
-          body: 'Trẻ em Mỹ học câu: khi hai nguyên âm đi cùng, chữ đầu "đọc tên của nó", chữ sau câm. Câu này đúng với **ee, ai, ay, oa**:\n\n- **ee** → /i/: green\n- **ai**, **ay** → /eɪ/: rain, day\n- **oa** → /oʊ/: boat\n\nNhưng nó sai với rất nhiều từ: bread /ɛ/, food /u/, said /ɛ/. Hãy xem nó là **gợi ý đầu tiên**, không phải luật.',
+          title: 'Chỉ đúng với vài cặp',
+          body: 'Bốn cặp chữ này đọc thành **một** nguyên âm dài, chữ thứ hai không có âm riêng:\n\n- **ee** → /i/: green\n- **ai**, **ay** → /eɪ/: rain, day\n- **oa** → /oʊ/: boat\n\nCặp nguyên âm khác thì không theo kiểu này: bread /ɛ/, food /u/, said /ɛ/. Gặp cặp lạ thì học theo từ.',
         },
         {
           type: 'words',

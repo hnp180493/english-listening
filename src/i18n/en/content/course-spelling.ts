@@ -15,8 +15,6 @@ const courseSpelling: Record<string, string> = {
   'Cặp nguyên âm: ee, ea, oo, ow': 'Vowel pairs: ee, ea, oo, ow',
   'Hai nguyên âm đi cùng thường cho một âm dài, nhưng đó chỉ là xu hướng.': 'Two vowels together often make one long sound, but that is only a tendency.',
   'Đoán âm của các cặp nguyên âm thường gặp và nhớ những ngoại lệ lớn.': 'Guess the sound of common vowel pairs and remember the big exceptions.',
-  'ee, ai, ay, oa: đọc tên chữ đầu': 'ee, ai, ay, oa: say the first letter\'s name',
-  '"Hai nguyên âm đi cùng": chỉ là xu hướng': '"When two vowels go walking": only a tendency',
   'ea: một cách viết, ba âm': 'ea: one spelling, three sounds',
   'Giống hệt brake (phanh).': 'Sounds exactly like brake (on a car).',
   'Bít tết. Giống hệt stake (cái cọc).': 'A cut of beef. Sounds exactly like stake (a pointed post).',
@@ -201,7 +199,6 @@ const courseSpelling: Record<string, string> = {
   '/ˈdɪnɚ/ (i ngắn)': '/ˈdɪnɚ/ (short i)',
   '/ˈdaɪnɚ/ (i dài)': '/ˈdaɪnɚ/ (long i)',
   'Hai n nên i ngắn: /ˈdɪnɚ/. diner (một n) mới là /ˈdaɪnɚ/: thực khách, hoặc (ở Mỹ) quán ăn bình dân.': 'Two n\'s, so the i is short: /ˈdɪnɚ/. diner (one n) is /ˈdaɪnɚ/: a person eating, or (in the US) a cheap casual restaurant.',
-  'Trẻ em Mỹ học câu: khi hai nguyên âm đi cùng, chữ đầu "đọc tên của nó", chữ sau câm. Câu này đúng với **ee, ai, ay, oa**:\n\n- **ee** → /i/: green\n- **ai**, **ay** → /eɪ/: rain, day\n- **oa** → /oʊ/: boat\n\nNhưng nó sai với rất nhiều từ: bread /ɛ/, food /u/, said /ɛ/. Hãy xem nó là **gợi ý đầu tiên**, không phải luật.': 'American children learn a saying: when two vowels go walking, the first one "says its name" and the second is silent. It works for **ee, ai, ay, oa**:\n\n- **ee** → /i/: green\n- **ai**, **ay** → /eɪ/: rain, day\n- **oa** → /oʊ/: boat\n\nBut it is wrong for very many words: bread /ɛ/, food /u/, said /ɛ/. Treat it as a **first guess**, not a rule.',
   'ai giữa từ, ay cuối từ: cùng âm /eɪ/.': 'ai inside a word, ay at the end: the same sound /eɪ/.',
   'Hay gặp nhất: ea = /i/.': 'The most common: ea = /i/.',
   'Khá nhiều từ: ea = /ɛ/ ngắn (head, ready).': 'Quite a few words: ea = short /ɛ/ (head, ready).',
@@ -323,6 +320,9 @@ const courseSpelling: Record<string, string> = {
   'ng cuối từ = /ŋ/: không có /g/ đọc riêng.': 'ng at the end of a word = /ŋ/: no separate /g/.',
   'ph = /f/: phone là /foʊn/.': 'ph = /f/: phone is /foʊn/.',
   'gh ở đầu từ = /g/, h câm: /ɡoʊst/.': 'gh at the start of a word = /g/, the h is silent: /ɡoʊst/.',
+  'ee, ai, ay, oa: hai chữ, một nguyên âm dài': 'ee, ai, ay, oa: two letters, one long vowel',
+  'Chỉ đúng với vài cặp': 'Only true for a few pairs',
+  'Bốn cặp chữ này đọc thành **một** nguyên âm dài, chữ thứ hai không có âm riêng:\n\n- **ee** → /i/: green\n- **ai**, **ay** → /eɪ/: rain, day\n- **oa** → /oʊ/: boat\n\nCặp nguyên âm khác thì không theo kiểu này: bread /ɛ/, food /u/, said /ɛ/. Gặp cặp lạ thì học theo từ.': 'These four letter pairs are read as **one** long vowel; the second letter has no sound of its own:\n\n- **ee** → /i/: green\n- **ai**, **ay** → /eɪ/: rain, day\n- **oa** → /oʊ/: boat\n\nOther vowel pairs don\'t work this way: bread /ɛ/, food /u/, said /ɛ/. Meet a strange pair? Learn it word by word.',
 };
 
 export default courseSpelling;
