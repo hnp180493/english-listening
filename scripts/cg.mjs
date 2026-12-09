@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * The romance routes' event CGs (docs/portraits/cg.md): ONE landscape picture per big moment, listed in src/data/cg.ts.
+ * The romance routes' event CGs (docs/portraits/cg.md): ONE landscape picture per big moment, listed in src/data/cg.ts
+ * (the town's) and src/data/city/cg.ts (Westbay's).
  *
  * Takes what the owner made in a free AI chat from portraits-src/cg/ (png / jpg / jpeg / webp), named by the CG's id
  * ("lily-cg-sunrise.png"; capitals, spaces and Vietnamese marks are fine: "Lily CG Sunrise.PNG"), and makes
@@ -22,7 +23,8 @@ import { fileURLToPath } from 'node:url';
 import { openBrowser } from './portraits.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const REGISTRY = join(ROOT, 'src', 'data', 'cg.ts');
+/** The registry's files, in the order data/cg.ts CGS lists them: the town's, then Westbay's. */
+const REGISTRY = [join(ROOT, 'src', 'data', 'cg.ts'), join(ROOT, 'src', 'data', 'city', 'cg.ts')];
 const OUT_DIR = join(ROOT, 'public', 'cg');
 const LIST_FILE = join(ROOT, 'src', 'features', 'town', 'cg', 'cgFiles.ts');
 /** The picture's largest size: sharp on a laptop's big view, about 150–300 kB. */
@@ -31,8 +33,8 @@ export const MAX_H = 1000;
 const QUALITY = 0.86;
 const EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 
-/** The CG ids of the registry (src/data/cg.ts), in its order. */
-export function registryIds(source = readFileSync(REGISTRY, 'utf8')) {
+/** The CG ids of the registry (src/data/cg.ts, then src/data/city/cg.ts), in its order. */
+export function registryIds(source = REGISTRY.map((f) => readFileSync(f, 'utf8')).join('\n')) {
   return [...source.matchAll(/\bid:\s*'([a-z0-9][a-z0-9-]*)'/g)].map((m) => m[1]);
 }
 

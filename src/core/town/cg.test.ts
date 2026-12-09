@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cgIdOf, registryIds, webpSize } from '../../../scripts/cg.mjs';
 import { CGS, type CgInfo } from '../../data/cg';
+import { CITY_SUITORS } from '../../data/city/romance';
 import { KID_LINES, SUITORS, suitorOf } from '../../data/romance';
 import { CG_FILES } from '../../features/town/cg/cgFiles';
 import { cgSrc } from '../../features/town/cg/cgPicture';
-import { cgLineIndex, cgOfLine, cgOfScene, cgOpen, cgSeenInBook, routeScenes, cgRoutes, emptyTownCg, mergeTownCg, parseTownCg, playedLines, sceneOfCg, withCgSeen } from './cg';
+import { cgLineIndex, cgOfLine, cgOfScene, cgOpen, cgRouteName, cgSeenInBook, routeScenes, cgRoutes, emptyTownCg, mergeTownCg, parseTownCg, playedLines, sceneOfCg, withCgSeen } from './cg';
 import { emptyTownLife, withKid, withStep, type LifeEvent } from './life';
 import type { RomanceScene } from './romanceTypes';
 
@@ -26,8 +27,30 @@ describe('the CG registry (data/cg.ts)', () => {
 
   it('a line of the content marked with a CG names one of the registry', () => {
     const ids = new Set(CGS.map((c) => c.id));
-    const scenes = [...SUITORS.flatMap((s) => routeScenes(s.placeId)), ...KID_LINES.baby, ...KID_LINES.toddler, ...KID_LINES.child];
+    const scenes = [...[...SUITORS, ...CITY_SUITORS].flatMap((s) => routeScenes(s.placeId)), ...KID_LINES.baby, ...KID_LINES.toddler, ...KID_LINES.child];
     for (const sc of scenes) for (const l of sc.lines) if (l.cg) expect(ids.has(l.cg), `${sc.id}: ${l.cg}`).toBe(true);
+  });
+
+  it("Westbay's routes: each CG is marked on one line of its scene, shown there with that person only", () => {
+    const city = CGS.filter((c) => CITY_SUITORS.some((s) => s.placeId === c.placeId));
+    expect(new Set(city.map((c) => c.placeId))).toEqual(new Set(['amira', 'claire', 'priya', 'tess']));
+    for (const c of city) {
+      expect(c.id.startsWith(`${c.placeId}-cg-`), c.id).toBe(true);
+      expect(suitorOf(c.placeId)?.courtedBy, c.id).toBe('male');
+      const scene = sceneOfCg(c)!;
+      const at = scene.lines.findIndex((l) => l.cg === c.id);
+      expect(at, c.id).toBeGreaterThanOrEqual(0);
+      expect(scene.lines.filter((l) => l.cg === c.id), c.id).toHaveLength(1);
+      expect(cgOfLine(c.placeId, scene, at)?.id, c.id).toBe(c.id);
+      expect(cgOfLine('park', scene, at), c.id).toBeNull();
+    }
+  });
+
+  it('names the one a route is with, in the town or in Westbay', () => {
+    expect(cgRouteName('park')).toBe('Lily');
+    expect(cgRouteName('amira')).toBe('Amira');
+    expect(cgRouteName('tess')).toBe('Tess');
+    expect(cgRouteName('nobody')).toBe('');
   });
 
   it('a scene has at most one CG per resident', () => {
@@ -147,6 +170,21 @@ describe('which CGs are open', () => {
     expect(cgOpen(cg('lily-cg-wedding'), none, wed)).toBe(true);
     // a scene the book does not mark (a married day, a later date before its 'scene' event): only seeing it opens it
     expect(cgOpen(cg('lily-cg-across-the-lake'), none, wed)).toBe(false);
+  });
+
+  it('a Westbay courtship the book has played is open too', () => {
+    const none = emptyTownCg();
+    const life = withStep(withStep(emptyTownLife(), 'amira', 'dating', T), 'amira', 'date3', T + 1);
+    expect(cgOpen(cg('amira-cg-nine-flowers'), none, life)).toBe(true);
+    expect(cgOpen(cg('amira-cg-counting-boats'), none, life)).toBe(true);
+    expect(cgOpen(cg('amira-cg-meeting-nora'), none, life)).toBe(false);
+    expect(cgOpen(cg('amira-cg-two-rings'), none, life)).toBe(false);
+    expect(cgOpen(cg('tess-cg-flowers'), none, life)).toBe(false);
+    const wed = withStep(withStep(life, 'amira', 'engaged', T + 2), 'amira', 'married', T + 3);
+    expect(cgOpen(cg('amira-cg-wedding'), none, wed)).toBe(true);
+    // a married day is in no step: only seeing it opens it
+    expect(cgOpen(cg('amira-cg-home'), none, wed)).toBe(false);
+    expect(cgOpen(cg('amira-cg-home'), withCgSeen(none, 'amira-cg-home', T + 4), wed)).toBe(true);
   });
 
   it("the first baby's scene is open once a child of that union is born", () => {
