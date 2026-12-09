@@ -6,6 +6,8 @@
 
 import { CGS, type CgInfo } from '../../data/cg';
 import { KID_LINES, suitorOf } from '../../data/romance';
+import { townPlace } from '../../data/town';
+import { cityPerson } from './cityPeople';
 import type { CourtStep, TownLife } from './life';
 import type { ChatLine, RomanceScene } from './romanceTypes';
 import type { TownCg } from './cgSeen';
@@ -47,6 +49,11 @@ export function routeScenes(placeId: string): RomanceScene[] {
 export function sceneOfCg(cg: CgInfo): RomanceScene | null {
   const all = [...routeScenes(cg.placeId), ...KID_LINES.baby, ...KID_LINES.toddler, ...KID_LINES.child];
   return all.find((x) => x.id === cg.scene) ?? null;
+}
+
+/** The name of the one a route is with: a town resident, or a Westbay person (whose id is not a town place). */
+export function cgRouteName(placeId: string): string {
+  return townPlace(placeId)?.resident ?? cityPerson(placeId)?.name ?? '';
 }
 
 /** The routes that have CGs, in the order of the list: place id → its CGs. */

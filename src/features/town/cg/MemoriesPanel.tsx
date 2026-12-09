@@ -10,7 +10,7 @@ import { ADMIN } from '../../../core/admin';
 import { audioKey } from '../../../core/audioKey';
 import { hasShippedClip, peekAudioManifest } from '../../../core/audioManifest';
 import { speak, stopSpeaking } from '../../../core/tts';
-import { cgLineIndex, cgOpen, cgRoutes, playedLines, sceneOfCg } from '../../../core/town/cg';
+import { cgLineIndex, cgOpen, cgRouteName, cgRoutes, playedLines, sceneOfCg } from '../../../core/town/cg';
 import { useTownCg } from '../../../core/town/cgStore';
 import type { TownLife } from '../../../core/town/life';
 import { useTownLife } from '../../../core/town/lifeStore';
@@ -19,7 +19,6 @@ import { romancePlayback, type SceneCast } from '../../../core/town/romanceAudio
 import type { ChatLine } from '../../../core/town/romanceTypes';
 import type { CgInfo } from '../../../data/cg';
 import { suitorOf } from '../../../data/romance';
-import { townPlace } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
 import { Portrait } from '../art';
 import type { ActivityPanelProps } from '../activities/types';
@@ -42,7 +41,7 @@ export default function MemoriesPanel(_props: ActivityPanelProps) {
     <div className="town-mem">
       <p className="town-build-hint">{anyOpen ? 'Những khoảnh khắc lớn bạn đã đi qua. Chạm vào tranh để xem lớn và nghe lại.' : 'Mỗi khoảnh khắc lớn khi hẹn hò sẽ thành một bức tranh ở đây.'}</p>
       {routes.map(([placeId, cgs]) => {
-        const name = townPlace(placeId)?.resident ?? '';
+        const name = cgRouteName(placeId);
         const n = cgs.filter((c) => cgOpen(c, seen, life, ADMIN)).length;
         return (
           <section key={placeId} className="town-mem-route" aria-label={name}>
@@ -102,7 +101,7 @@ function MemoryLines({ cg, life }: { cg: CgInfo; life: TownLife }) {
   useEffect(() => () => stopSpeaking(), []);
   const scene = sceneOfCg(cg);
   if (!scene) return null;
-  const them = townPlace(cg.placeId)?.resident ?? '';
+  const them = cgRouteName(cg.placeId);
   const you = life.profile?.name ?? tr('Bạn');
   // a child's scene: the first child of that union
   const kid = Object.values(life.kids)

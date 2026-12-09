@@ -8,6 +8,8 @@
 // Lily's ten moments are the ones her rewritten route names (docs/portraits/lily-cg-moments.md, 2026-12-06): ids,
 // scenes and lines as written there. An id never changes once a picture exists for it.
 
+import { CITY_CGS } from './city/cg';
+
 export interface CgInfo {
   /** `<resident>-<moment>`, lowercase: the picture's file name (public/cg/<id>.webp). Never changed once drawn. */
   id: string;
@@ -25,7 +27,7 @@ export interface CgInfo {
 }
 
 /** Every CG, route by route, in the order of the route. Only Lily's for now. */
-export const CGS: readonly CgInfo[] = [
+const TOWN_CGS: readonly CgInfo[] = [
   { id: 'lily-cg-bench-confession', placeId: 'park', title: 'Bên ghế đá sau cơn mưa', scene: 'park-confess', line: 6 },
   { id: 'lily-cg-first-lesson', placeId: 'park', title: 'Buổi học bơi đầu tiên', scene: 'park-date-5', line: 5 },
   { id: 'lily-cg-loom-party', placeId: 'park', title: 'Chuyến xe số 9 lúc nửa đêm', scene: 'park-date-6', line: 4 },
@@ -37,3 +39,6 @@ export const CGS: readonly CgInfo[] = [
   { id: 'lily-cg-wedding', placeId: 'park', title: 'Lời thề ở quảng trường', scene: 'park-vows', line: 1 },
   { id: 'lily-cg-across-the-lake', placeId: 'park', title: 'Bơi qua hồ', scene: 'park-story-18', line: 5 },
 ];
+
+/** Every CG: the town's, then Westbay's (data/city/cg.ts). */
+export const CGS: readonly CgInfo[] = [...TOWN_CGS, ...CITY_CGS];
