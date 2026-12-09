@@ -160,7 +160,7 @@ The long dated log (Thị trấn, Westbay, jobs, sync, i18n, practice keys, audi
 - Westbay's lines, the town's stories and the English interface (~13k meaning strings too) were written by models and read by nobody.
 - Every game number (xu, pay, prices, patience, friendship points, difficulty, timings) is an untuned guess; xu / level / hearts are a game score, never a measurement.
 - Voices: old content has shipped clips; Westbay's are optional inventory groups, mostly NOT generated (docs/audio.md "Westbay's voices"): a line without a clip plays the browser voice. The town's bench / radio scenes and Bay FM are browser voice only (not in the clip inventory; do not add).
-- To redo when the owner asks: the 210 Westbay clips of commit 82e1d234 (old splitter, may hold the wrong words): one session `--raw`, another `--cut-packs` (docs/audio.md "To redo").
+- The 210 clips of commit 82e1d234 (old splitter, may hold the wrong words) were taken out on 2026-12-09 and wait to be made again: one session `--raw`, another `--cut-packs` (docs/audio.md "To redo"); until then those lines (3 in the town) play the browser voice.
 - Speakable text was verified only against Windows SAPI (Microsoft David); neural voices were not re-measured.
 - Account sync: not tried live on a second machine, after a token refresh, or via the portable paste-code flow.
 - Not tested on real devices: AI audio unlock on iOS/Safari, IndexedDB on file://, YouTube auto-logging.

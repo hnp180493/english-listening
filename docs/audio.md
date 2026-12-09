@@ -175,7 +175,7 @@ into one clip per line. Westbay over-splits at `--bundle 20`; start at 5.
   reworded or ran into the next one passes when its length and pace look right, and can ship. Clips from the old
   splitter (before 2026-12-04, e.g. the 210 added by commit 82e1d234) are the most likely to hold such a cut.
 
-### To redo: the 210 clips of commit 82e1d234 (noted 2026-12-04, not done)
+### To redo: the 210 clips of commit 82e1d234 (noted 2026-12-04; steps 1–2 done 2026-12-09)
 
 Commit 82e1d234 (2026-12-03) shipped 210 mp3s cut by the old bundle splitter, which put a clause in the wrong line in
 about a third of packs: 122 city-dispatch callers, city-scenes (Rico 51, Kit 11, Jun 10 + 2, Hal 5, Gus 4, Dot 1),
@@ -192,6 +192,12 @@ owner asks:
    (add `--limit 10` on a free key; the 3 town clips are ordinary missing clips and come with it).
 4. Cutting session (no key): `node scripts/generate-audio.mjs --cut-packs --source all`; packs left in
    `.audio-gen/packs/left` come back in the next `--raw` run. Check every key of step 1 is back in the manifest.
+
+Done 2026-12-09 (owner: "làm hết đi"): none of the 210 had been replaced since, so all 210 mp3s left `public/audio`
+and the manifest. They were moved, not deleted, to `.audio-gen/suspect-82e1d234/` (gitignored), with the 190 WAVs the
+old run had kept for them in `.audio-gen/wav` (now in `suspect-82e1d234/wav`): a kept WAV is re-encoded without any
+request, so leaving them would have shipped the same wrong cuts again. Until steps 3–4 run, those lines play the
+browser voice (3 town lines among them, the only required clips missing).
 
 ### Kokoro clips for 25 Westbay people (2026-12)
 
