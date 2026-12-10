@@ -10,8 +10,9 @@ import SwapLabel from '../../../components/SwapLabel';
 import Segmented from '../../../components/Segmented';
 import SpokenSentence from '../../../components/SpokenSentence';
 import { useShortcuts } from '../../../components/useShortcuts';
-import { PENDING_LABEL } from '../../../components/pendingLabel';
+import { pendingWords } from '../../../components/pendingLabel';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_TITLE, CONNECTED_TITLE } from '../../../core/playback';
+import { useSpeechPendingKind } from '../../../core/tts';
 import type { FishCast } from '../../../core/town/fishing';
 import { finishCast, fishingStreak, startCast, useTownGame, type FishCastResult } from '../../../core/town/gameStore';
 import { clearTownCelebrations } from '../../../core/town/store';
@@ -138,6 +139,7 @@ export default function FishPanel({ onReward, sound }: ActivityPanelProps) {
   const [lostStreak, setLostStreak] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const voice = useFishVoice(cast?.item ?? null);
+  const pw = pendingWords(useSpeechPendingKind());
   const { play: voicePlay, stop: voiceStop } = voice;
   const rootRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -357,7 +359,7 @@ export default function FishPanel({ onReward, sound }: ActivityPanelProps) {
   let status = '';
   if (phase === 'idle') status = '';
   else if (phase === 'waiting') status = 'Chờ cá cắn câu…';
-  else if (phase === 'bite' || (phase === 'listening' && !shown)) status = speaking ? 'Cá đang nói…' : voice.pending ? 'Đang tạo giọng…' : tl`Cá ${tr(tierName).toLowerCase()} cắn câu!`;
+  else if (phase === 'bite' || (phase === 'listening' && !shown)) status = speaking ? 'Cá đang nói…' : voice.pending ? pw.status : tl`Cá ${tr(tierName).toLowerCase()} cắn câu!`;
   else if (phase === 'listening') status = speaking ? 'Cá đang nói lại…' : ask;
 
   const lowTime = clockOn && left <= 2500;
@@ -535,7 +537,7 @@ export default function FishPanel({ onReward, sound }: ActivityPanelProps) {
                       title={CONNECTED_TITLE}
                     >
                       <Icon icon={RotateCcw} size={15} />
-                      <SwapLabel show={voice.playing === 'main' ? (voice.pending ? 2 : 1) : 0} labels={['Nghe lại', 'Dừng', PENDING_LABEL]} />
+                      <SwapLabel show={voice.playing === 'main' ? (voice.pending ? 2 : 1) : 0} labels={['Nghe lại', 'Dừng', pw.label]} />
                     </button>
                     {voice.hasCareful && (
                       <button
@@ -547,7 +549,7 @@ export default function FishPanel({ onReward, sound }: ActivityPanelProps) {
                         title={tl`${CAREFUL_TITLE}, chậm: so với cách nói nhanh`}
                       >
                         <Icon icon={Turtle} size={15} />
-                        <SwapLabel show={voice.playing === 'careful' ? (voice.pending ? 2 : 1) : 0} labels={[CAREFUL_LABEL, 'Dừng', PENDING_LABEL]} />
+                        <SwapLabel show={voice.playing === 'careful' ? (voice.pending ? 2 : 1) : 0} labels={[CAREFUL_LABEL, 'Dừng', pw.label]} />
                       </button>
                     )}
                   </div>

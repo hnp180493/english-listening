@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { type AiSpeakResult, type ProviderSummary } from './ai';
 import { audioKey } from './audioKey';
-import { _resetAudioManifestForTests, CLIPS_RETRY_MS, loadAudioManifest, MANIFEST_RETRY_MS } from './audioManifest';
+import { _resetAudioManifestForTests, CLIPS_RETRY_MS, loadAudioManifest, MANIFEST_RETRY_MS, SLOW_DISABLE_AFTER } from './audioManifest';
 import { _setClipPlayerForTests, type ClipPlayer } from './audioPlayer';
 import { updateSettings, type VoiceEngine } from './settings';
 
@@ -36,6 +36,8 @@ const {
   stopSpeaking,
   STATIC_LOAD_TIMEOUT_MS,
   warmSpeech,
+  warmSpeechAll,
+  WARM_CONCURRENCY,
 } = await import('./tts');
 
 const GEMINI: ProviderSummary = {
@@ -432,13 +434,23 @@ describe('manifest or clips unavailable: shipped texts are never paid for', () =
     await vi.advanceTimersByTimeAsync(100);
     expect(getVoiceStatus().pending).toBe(false); // local files are instant: no flash
     await vi.advanceTimersByTimeAsync(300);
-    expect(getVoiceStatus()).toMatchObject({ pending: true, pendingOwner: owner });
+    // a shipped clip LOADS: nothing is generated, and the label says so ("Đang tải giọng…", not "Đang tạo")
+    expect(getVoiceStatus()).toMatchObject({ pending: true, pendingOwner: owner, pendingKind: 'load' });
     expect(isSpeakingOwner(owner)).toBe(true);
     release(MANIFEST);
     await vi.advanceTimersByTimeAsync(0);
-    expect(getVoiceStatus().pending).toBe(true); // handed to the clip, still loading
+    expect(getVoiceStatus()).toMatchObject({ pending: true, pendingKind: 'load' }); // handed to the clip, still loading
     urlPlays[0].onPlaying?.();
-    expect(getVoiceStatus().pending).toBe(false);
+    expect(getVoiceStatus()).toMatchObject({ pending: false, pendingKind: null });
+  });
+
+  it("the paid AI voice (voiceEngine 'ai', a text without a clip) waits under pendingKind 'make'", async () => {
+    setup({ provider: GEMINI });
+    await loadAudioManifest();
+    void speak('No clip was ever made for this.', { mode: 'connected' });
+    await flush();
+    expect(ai.speak).toHaveBeenCalledTimes(1);
+    expect(getVoiceStatus()).toMatchObject({ pending: true, pendingKind: 'make' });
   });
 
   it('stopping while the manifest loads clears the spinner', async () => {
@@ -499,14 +511,37 @@ describe('manifest or clips unavailable: shipped texts are never paid for', () =
     expect(getVoiceStatus().notice).toBeNull();
   });
 
-  it("'clips': load timeouts turn the clips off for a while (not the session) and say so once (red team K)", async () => {
+  it("'clips': one slow clip is not a broken one: it is not skipped, nothing is turned off, and it keeps loading (2026-12-10)", async () => {
     vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) })));
     const m = { clips: { [audioKey('connected', 'a b c.')]: 'x1.mp3', [audioKey('connected', 'd e f.')]: 'x2.mp3', [audioKey('connected', SAY)]: 'c1.mp3' } };
     setup({ manifest: m, engine: 'clips' as VoiceEngine });
     void speak('a b c.', { mode: 'connected' });
     await vi.advanceTimersByTimeAsync(STATIC_LOAD_TIMEOUT_MS + 10);
+    expect(synth.speak).toHaveBeenCalledTimes(1); // this playback: the browser voice
+    expect(fetch).toHaveBeenCalledWith('audio/x1.mp3'); // the file keeps loading into the cache
+    expect(getVoiceStatus().notice).toBeNull();
+    // the next lines still try their clips, the slow one too (by now it is in the cache)
     void speak('d e f.', { mode: 'connected' });
-    await vi.advanceTimersByTimeAsync(STATIC_LOAD_TIMEOUT_MS + 10);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(urlPlays.at(-1)?.url).toBe('audio/x2.mp3');
+    urlPlays.at(-1)?.onPlaying?.();
+    stopSpeaking();
+    void speak('a b c.', { mode: 'connected' });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(urlPlays.at(-1)?.url).toBe('audio/x1.mp3');
+  });
+
+  it("'clips': slow clips in a row with none playing (a stalled network) turn the clips off for a while and say so once (red team K)", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
+    const m = { clips: { [audioKey('connected', 'a b c.')]: 'x1.mp3', [audioKey('connected', 'd e f.')]: 'x2.mp3', [audioKey('connected', SAY)]: 'c1.mp3' } };
+    setup({ manifest: m, engine: 'clips' as VoiceEngine });
+    for (let i = 0; i < SLOW_DISABLE_AFTER; i++) {
+      expect(getVoiceStatus().notice).toBeNull();
+      void speak(i % 2 ? 'd e f.' : 'a b c.', { mode: 'connected' });
+      await vi.advanceTimersByTimeAsync(STATIC_LOAD_TIMEOUT_MS + 10);
+    }
     expect(getVoiceStatus().notice).toBe(CLIPS_NOTICE);
     const before = urlPlays.length;
     void speak(SAY, { mode: 'connected' });
@@ -564,16 +599,24 @@ describe('warmSpeech: the next line of a talk loads while this one plays', () =>
     expect(player.playUrl).not.toHaveBeenCalled();
   });
 
-  it('nothing for a text without a clip, the browser voice, or a manifest not known yet', async () => {
+  it('nothing for a text without a clip or with the browser voice; a manifest still loading is waited for', async () => {
     setup({ provider: GEMINI });
     let f = fetchMock();
-    warmSpeech(SAY, { mode: 'connected' }); // manifest still unknown
-    await loadAudioManifest();
     warmSpeech('Not shipped at all.', { mode: 'connected' });
     warmSpeech(SAY, { mode: 'careful' }); // another mode: another clip
     await flush();
     expect(f).not.toHaveBeenCalled();
     expect(ai.speak).not.toHaveBeenCalled();
+
+    let release!: (v: unknown) => void;
+    setup({ loader: () => new Promise((r) => (release = r)) });
+    f = fetchMock();
+    warmSpeech(SAY, { mode: 'connected' }); // manifest still loading
+    await flush();
+    expect(f).not.toHaveBeenCalled();
+    release(MANIFEST);
+    await flush();
+    expect(f.mock.calls).toEqual([['audio/c1.mp3']]);
 
     setup({ engine: 'browser' });
     await loadAudioManifest();
@@ -581,6 +624,24 @@ describe('warmSpeech: the next line of a talk loads while this one plays', () =>
     warmSpeech(SAY, { mode: 'connected' });
     await flush();
     expect(f).not.toHaveBeenCalled();
+  });
+
+  it('warmSpeechAll: every line of a talk when it opens, in order, WARM_CONCURRENCY at a time, each file once', async () => {
+    const lines = Array.from({ length: WARM_CONCURRENCY + 3 }, (_, i) => `Line number ${i}.`);
+    const m = { clips: Object.fromEntries(lines.map((t, i) => [audioKey('connected', t), `l${i}.mp3`])) };
+    setup({ manifest: m, engine: 'clips' as VoiceEngine });
+    await loadAudioManifest();
+    const done: (() => void)[] = [];
+    const f = vi.fn(() => new Promise((r) => done.push(() => r({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) }))));
+    vi.stubGlobal('fetch', f);
+    warmSpeechAll([...lines, lines[0], 'No clip for this one.'].map((text) => ({ text, mode: 'connected' as const })));
+    await flush();
+    expect(f.mock.calls.map((c) => (c as unknown[])[0])).toEqual(lines.slice(0, WARM_CONCURRENCY).map((_, i) => `audio/l${i}.mp3`));
+    for (let i = 0; i < 3; i++) done[i]();
+    await flush();
+    expect(f.mock.calls.map((c) => (c as unknown[])[0])).toEqual(lines.map((_, i) => `audio/l${i}.mp3`));
+    expect(ai.speak).not.toHaveBeenCalled();
+    expect(player.playUrl).not.toHaveBeenCalled();
   });
 
   it('a failed fetch is tried again the next time', async () => {

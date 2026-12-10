@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { LoaderCircle, Play, Square, VolumeX, type LucideIcon } from 'lucide-react';
 import type { SpeechMode } from '../core/playback';
-import { speak, stopSpeakingIfOwner, ttsSupported, useSpeechPending, type SpeakVoice } from '../core/tts';
+import { speak, stopSpeakingIfOwner, ttsSupported, useSpeechPending, useSpeechPendingKind, type SpeakVoice } from '../core/tts';
 import { Icon } from './Icon';
-import { PENDING_ARIA } from './pendingLabel';
+import { pendingWords } from './pendingLabel';
 import SwapLabel from './SwapLabel';
 
 export interface PlayButtonProps {
@@ -58,6 +58,7 @@ export default function PlayButton({
   const playGen = useRef(0);
   // AI voice: the clip is being generated (1–5 s). The button shows a spinner; a click still stops.
   const pending = useSpeechPending(owner);
+  const pw = pendingWords(useSpeechPendingKind());
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -102,8 +103,8 @@ export default function PlayButton({
       onClick={onClick}
       aria-pressed={playing}
       aria-busy={pending || undefined}
-      aria-label={pending ? PENDING_ARIA : playing ? undefined : ariaLabel}
-      title={pending ? PENDING_ARIA : title}
+      aria-label={pending ? pw.aria : playing ? undefined : ariaLabel}
+      title={pending ? pw.aria : title}
     >
       <span className="btn-icon-box" style={{ width: boxSize, height: boxSize }}>
         {pending ? (
@@ -118,7 +119,7 @@ export default function PlayButton({
       </span>
       {/* both labels in one cell: "Câu ví dụ" → "Dừng" must not resize the button and shift the row (owner, 2026-12-08).
           While the AI voice is generating, the spinner says so and the label stays "Dừng" (a click cancels; the title and
-          accessible name say "Đang tạo giọng AI"): a hidden "Đang tạo…" would widen every small button and fold the
+          accessible name say "Đang tải giọng" / "Đang tạo giọng AI"): a hidden "Đang tạo…" would widen every small button and fold the
           row on a phone. */}
       <SwapLabel show={pending || playing ? 1 : 0} labels={[label, 'Dừng']} />
     </button>
