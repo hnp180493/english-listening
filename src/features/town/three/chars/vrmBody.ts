@@ -35,7 +35,9 @@ import type { VrmExtra } from '../../../../data/townVrm';
 import { ageFace, beardMesh, scalpMesh } from './vrmAge';
 import { makeCurl, makeGrip } from './handGrip';
 import { avatarArmSwing, avatarCadence, avatarRunFist, avatarRunShare, avatarWalkReach, type ArmSwing } from './vrmGait';
-import { dressGarments, dressWedding, restRig, type Dressed, type WeddingRole } from './vrmGarments';
+import { dressGarments, restRig, type Dressed } from './vrmGarments';
+import { dressWedding } from './vrmWedding';
+import type { WeddingRole } from './wedding';
 import { loadClips, retarget, type ClipName, type ClipRig } from './vrmClips';
 import { getTownUi } from '../../townUi';
 import { MOOD_EYES_MOUTH, MOOD_VRM } from './feelFace';
@@ -553,7 +555,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     for (const m of g.materials) tinted.push({ m, color: m.color.clone(), shade: m.shadeColorFactor.clone() });
     return g;
   })();
-  // the wedding's gown or suit (./vrmGarments.ts dressWedding; ./wedding.ts), over the everyday clothes while it lasts
+  // the wedding's gown or suit (./vrmWedding.ts dressWedding; ./wedding.ts), over the everyday clothes while it lasts
   let weddingWear: { role: WeddingRole; d: Dressed } | null = null;
   const putWedding = (role: WeddingRole | null): void => {
     if ((weddingWear?.role ?? null) === role) return;
@@ -566,7 +568,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       weddingWear = null;
     }
     if (!role) return;
-    const d = dressWedding(role, vrm, holder, measures, rig0);
+    const d = dressWedding(role, vrm, holder, measures, rig0, ch.id);
     for (const m of d.materials) tinted.push({ m, color: m.color.clone(), shade: m.shadeColorFactor.clone() });
     weddingWear = { role, d };
     ch.setNight(night);
@@ -1028,7 +1030,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     curlL?.set(Math.max(pairW * (pair?.hands[0] ?? 0), avatarRunFist(run, walk, anim.armsBusy[0])));
     if (!gripped) curlR?.set(Math.max(pairW * (pair?.hands[1] ?? 0), avatarRunFist(run, walk, anim.armsBusy[1])));
     garments.update();
-    weddingWear?.d.update();
+    weddingWear?.d.update(dt);
     vrm.update(dt);
   };
   ch.umbrella = () => (umbrellaOn ? umbrellaAt : null);
