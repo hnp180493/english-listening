@@ -11,7 +11,7 @@ const romanceClinic: Record<string, string> = {
   'Chiều nắng ở vườn cây ăn quả, Kim xách một cái giỏ to.': 'A sunny afternoon in the orchard. Kim is carrying a big basket.',
   'Bông hướng dương ở giữa': 'The sunflower in the middle',
   'Sáng sớm trước cửa phòng khám, luống hướng dương đã nở vàng rực.': 'Early morning in front of the clinic. The sunflower bed is in full yellow bloom.',
-  'Quảng trường rực hoa hướng dương, cả những bệnh nhân cũ của Kim cũng đến dự.': 'The plaza is bright with sunflowers. Even Kim’s old patients have come.',
+  'Quảng trường rực hoa hướng dương, cả những bệnh nhân cũ của Kim cũng đến dự. Sau lời thề: chiếu ảnh cưới — hướng dương, mạch đập, vườn táo và buổi chạy sáng.': 'The plaza is bright with sunflowers. Even Kim’s old patients have come. After the vows: a wedding slideshow — sunflowers, a pulse check, the orchard, and the morning run.',
   'Uống nước đi': 'Drink some water',
   'Kim đặt một chai nước to tướng trước mặt bạn.': 'Kim puts a huge bottle of water in front of you.',
   'Sáu giờ rồi': 'It’s six o’clock',

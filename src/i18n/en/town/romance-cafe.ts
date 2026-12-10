@@ -12,7 +12,7 @@ const romanceCafe: Record<string, string> = {
   'Chiếc bánh chanh hơi xẹp': 'A slightly flat lemon cake',
   'Quán đóng cửa, bạn mượn bếp của Emma một tối, trên bàn là chiếc bánh chanh hơi xẹp.': 'The café is closed. You have borrowed Emma’s kitchen for the evening, and on the table is a slightly flat lemon cake.',
   'Lời thề ở quảng trường': 'Vows on the plaza',
-  'Quảng trường giăng đèn, Leo đứng làm chủ hôn, cả thị trấn ngồi kín ghế.': 'The plaza is strung with lights. Leo leads the ceremony, and the whole town fills the chairs.',
+  'Quảng trường giăng đèn, Leo đứng làm chủ hôn, cả thị trấn ngồi kín ghế. Sau lời thề: chiếu ảnh cưới — quán, bánh chanh, chợ phiên và cầu câu.': 'The plaza is strung with lights. Leo leads the ceremony, and the whole town fills the chairs. After the vows: a wedding slideshow — the café, lemon cake, the market, and the pier.',
   'Ly nước buổi sáng': 'A morning drink',
   'Sáng sớm, Emma đặt một cái cốc bốc khói lên bàn.': 'Early in the morning, Emma puts a steaming mug on the table.',
   'Tối thứ Sáu, quán đông khách, bạn đeo tạp dề chạy bàn giúp vợ.': 'Friday night, and the café is busy. You put on an apron and wait tables to help your wife.',

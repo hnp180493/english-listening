@@ -31,7 +31,7 @@ describe('the CG registry (data/cg.ts)', () => {
     for (const sc of scenes) for (const l of sc.lines) if (l.cg) expect(ids.has(l.cg), `${sc.id}: ${l.cg}`).toBe(true);
   });
 
-  it("Westbay's routes: each CG is marked on one line of its scene, shown there with that person only", () => {
+  it("Westbay's routes: each CG is marked on one line of its scene (or listed in a wedding cinema reel)", () => {
     const city = CGS.filter((c) => CITY_SUITORS.some((s) => s.placeId === c.placeId));
     expect(new Set(city.map((c) => c.placeId))).toEqual(new Set(['amira', 'claire', 'priya', 'tess']));
     for (const c of city) {
@@ -39,7 +39,12 @@ describe('the CG registry (data/cg.ts)', () => {
       expect(suitorOf(c.placeId)?.courtedBy, c.id).toBe('male');
       const scene = sceneOfCg(c)!;
       const at = scene.lines.findIndex((l) => l.cg === c.id);
-      expect(at, c.id).toBeGreaterThanOrEqual(0);
+      if (at < 0) {
+        // wedding-day cinema slides (like Lily/Zoe/Emma): after the vows, not on a dialogue line
+        expect(scene.cinema?.includes(c.id), c.id).toBe(true);
+        expect((scene.cinema?.length ?? 0), c.id).toBeGreaterThan(1);
+        continue;
+      }
       expect(scene.lines.filter((l) => l.cg === c.id), c.id).toHaveLength(1);
       expect(cgOfLine(c.placeId, scene, at)?.id, c.id).toBe(c.id);
       expect(cgOfLine('park', scene, at), c.id).toBeNull();
