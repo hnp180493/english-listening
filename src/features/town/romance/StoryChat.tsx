@@ -9,7 +9,7 @@
 // scene without those plays exactly as before.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Armchair, Check, DoorOpen, FastForward, Gift, Hand, Laugh, MessageCircleOff, Turtle, Volume2, type LucideIcon } from 'lucide-react';
+import { Armchair, Check, DoorOpen, Eye, FastForward, Gift, Hand, Laugh, MessageCircleOff, Turtle, Volume2, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import ListenPair from '../../../components/ListenPair';
 import SpokenSentence from '../../../components/SpokenSentence';
@@ -22,7 +22,7 @@ import { CONNECTED_SLOW_TITLE } from '../../../core/playback';
 import { romancePlayback, romanceVoice, type SceneCast } from '../../../core/town/romanceAudio';
 import { fillLine } from '../../../core/town/romance';
 import type { ChatAct, ChatLine, ChatOption, RomanceScene } from '../../../core/town/romanceTypes';
-import { isBranching, scenePath, type PathItem, type PickMade, type SceneMemory, type ScenePicks } from '../../../core/town/romanceBranch';
+import { faceLines, isBranching, scenePath, type PathItem, type PickMade, type SceneMemory, type ScenePicks } from '../../../core/town/romanceBranch';
 import { lineFace, type FaceMood } from '../../../core/town/faceMood';
 import { lineOutfit, linePose, type Outfit, type Pose } from '../../../core/town/outfit';
 import { tl, tr } from '../../../i18n';
@@ -76,12 +76,14 @@ const NO_MEMORY: SceneMemory = { flags: new Set() };
 export default function StoryChat({ scene, them, you, kid = '', cast, memory = NO_MEMORY, autoplay = true, replay = false, seen, onDone, onPick, onFace, onOutfit, onPose }: StoryChatProps) {
   const [count, setCount] = useState(1);
   const [picks, setPicks] = useState<ScenePicks>({});
+  // the branch points whose key line's English was shown before the pick ("Hiện chữ"): this play only, never stored
+  const [read, setRead] = useState<ReadonlySet<string>>(() => new Set());
   const [cinemaDone, setCinemaDone] = useState(!(scene.cinema && scene.cinema.length > 0));
   const footRef = useRef<HTMLButtonElement>(null);
   const endRef = useRef<HTMLLIElement>(null);
   const branching = useMemo(() => isBranching(scene), [scene]);
   // the way through: the lines, each pick and its stretch in place, up to the choice asked now (or the end)
-  const path = useMemo(() => scenePath(scene, picks, memory), [scene, picks, memory]);
+  const path = useMemo(() => scenePath(scene, picks, memory, read), [scene, picks, memory, read]);
   const all = path.items;
   const shown = all.slice(0, count);
   const asking = !!path.ask && count >= all.length;
@@ -90,8 +92,7 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
   const finished = linesDone && cinemaDone;
   const firstPick = scene.choice ? (path.items.find((s) => s.kind === 'pick' && s.option && scene.choice!.options.includes(s.option))?.option ?? null) : null;
   const face = lineFace(
-    // (a mood on the child's or the learner's line is theirs, not on this face)
-    shown.map((s) => ({ who: s.line.who, mood: s.line.who === 'them' || s.line.who === 'narr' ? s.line.mood : undefined, kind: s.kind })),
+    faceLines(shown),
     shown.length - 1,
     (l) => l.who === 'them',
     (l) => l.kind === 'pick',
@@ -202,7 +203,22 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
               ) : (
                 <>
                   <span className="town-chat-who">{name(line.who)}</span>
-                  {line.en && (
+                  {line.en && s.textHidden ? (
+                    // a key line before its choice: only heard (▶, slow and still connected), its words on request
+                    <p className="town-chat-en is-hidden">
+                      <span className="town-chat-ear">Nghe rồi chọn</span>
+                      <button type="button" className="btn btn-ghost btn-sm btn-icon town-chat-play" onClick={() => say(line)} aria-label="Nghe câu này" title="Nghe câu này">
+                        <Icon icon={Volume2} size={15} />
+                      </button>
+                      <button type="button" className="btn btn-ghost btn-sm btn-icon town-chat-play" onClick={() => say(line, true)} aria-label={CONNECTED_SLOW_TITLE} title={CONNECTED_SLOW_TITLE}>
+                        <Icon icon={Turtle} size={15} />
+                      </button>
+                      <button type="button" className="btn btn-ghost btn-sm town-chat-reveal" onClick={() => path.ask && setRead((r) => new Set([...r, path.ask!.key]))}>
+                        <Icon icon={Eye} size={15} />
+                        Hiện chữ
+                      </button>
+                    </p>
+                  ) : line.en && (
                     <p className="town-chat-en" lang="en">
                       {s.kind === 'pick' && s.option ? actIcon(s.option) : null}
                       {fill(line.en)}

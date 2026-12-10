@@ -332,6 +332,20 @@
   font-style: italic;
   font-size: var(--fs-xs);
 }
+/* a key line before its choice: heard only, its English shown on request ("Hiện chữ") */
+.town-chat-en.is-hidden {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.town-chat-ear {
+  color: var(--text-muted);
+  font-style: italic;
+  font-weight: 400;
+  font-size: var(--fs-sm);
+}
+.town-chat-reveal {
+  color: var(--text-muted);
+}
 /* "Zoe vừa nói gì?": after a key line was misheard, folded */
 .town-chat-learn {
   max-width: 100%;

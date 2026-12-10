@@ -157,6 +157,8 @@ const people: Record<string, string> = {
   'Tua tới lựa chọn': 'Skip to the choice',
   'Tua tới cuối cảnh': 'Skip to the end',
   'Nghe lại câu của {}': 'Hear {0}\'s line again',
+  'Nghe rồi chọn': 'Listen, then choose',
+  'Hiện chữ': 'Show text',
 };
 
 export default people;

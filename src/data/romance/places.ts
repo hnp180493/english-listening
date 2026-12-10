@@ -78,6 +78,8 @@ export const SCENE_SPOTS: Readonly<Record<string, SceneSpot>> = {
   'cinema-proposal-later': place('cinema'),
   'cinema-mend-1': place('cinema'),
   'cinema-mend-2': place('cinema'),
+  // a second courtship after the crisis's break-up (Suitor.again)
+  'cinema-again-1': place('cinema'),
   'cinema-story-3': district('station'),
   'cinema-story-6': district('park'),
   'cinema-story-7': district('plaza'),

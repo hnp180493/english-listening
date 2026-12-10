@@ -322,6 +322,20 @@ describe("Lily's route: more dates, married life's story, memories (data/romance
     expect(romanceStatus(life, 'park', T + 22 * DAY)).toBe('Đang hẹn hò · 1/1 buổi hẹn');
   });
 
+  it('a second courtship of Zoe after she ended it at the crisis: her own date (Suitor.again), not the first date again', () => {
+    let life = withStep(man(), 'cinema', 'dating', T);
+    life = withChoice(life, 'cinema-date-8:again', 'cinema-date-8-c2', T + 3 * DAY).life;
+    life = withEvent(life, { kind: 'broke-up', who: 'cinema', at: T + 4 * DAY });
+    life = withEvent(life, { kind: 'dating', who: 'cinema', at: T + 20 * DAY });
+    const step = romanceSteps(life, 'cinema', facts(10, 0, 1), T + 21 * DAY)[0];
+    expect(step).toMatchObject({ kind: 'date', label: 'Hẹn hò lần 1', records: 'date1' });
+    expect(step.scene?.id).toBe('cinema-again-1');
+    // she did not walk out: the first date, as before
+    let plain = withEvent(withStep(man(), 'cinema', 'dating', T), { kind: 'broke-up', who: 'cinema', at: T + 4 * DAY });
+    plain = withEvent(plain, { kind: 'dating', who: 'cinema', at: T + 20 * DAY });
+    expect(romanceSteps(plain, 'cinema', facts(10, 0, 1), T + 21 * DAY)[0].scene?.id).toBe('cinema-date-1');
+  });
+
   it("married: the day's talk tells the story in order, then the usual rotation; the child's chapters wait for a child", () => {
     let life = married();
     const told: string[] = [];

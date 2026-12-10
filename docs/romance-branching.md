@@ -14,7 +14,11 @@ thiết kế và những gì chưa làm.
 
 1. **Tình cảm** chỉ hiện qua nét mặt cô ấy và một nhịp tim nhỏ. Không có thanh điểm trong Sổ tay. (Ban đầu có tổng điểm
    khi xong cảnh; bỏ theo quyết định 6.)
-2. **Câu chìa khóa** chỉ giấu nghĩa tiếng Việt, không bao giờ giấu chữ tiếng Anh.
+2. **Câu chìa khóa giấu cả chữ tiếng Anh lẫn nghĩa tới khi chọn** (owner, 2026-12-10, đảo quyết định ban đầu "chỉ giấu
+   nghĩa": ai đọc được tiếng Anh thì giải mọi lựa chọn mà không cần nghe; buổi bù 1 các lựa chọn còn ghi "Fifteen?" /
+   "Fifty minutes?"). Khi đang chờ chọn: tên người nói, ▶ và rùa (vẫn nối âm); một nút nhỏ "Hiện chữ" cho hiện chữ (nghĩa
+   vẫn giấu). Chọn sau khi đã hiện chữ thì không tính là nghe ra (`PickMade.read`, không có `heard: true`); điểm vẫn như
+   lựa chọn cho, không phạt thêm, không ghi gì vào dữ liệu đồng bộ.
 3. **Chia tay** ở đoạn khủng hoảng giữ đúng như thiết kế: hai lần chọn lạnh lùng liền nhau VÀ tỉ lệ bond < 40 %, với đường
    quay lại đã có.
 4. **Pilot** đúng cỡ thiết kế: buổi hẹn 4, 7, 8 của Zoe, cảnh cầu hôn với `endings`, và 2 `mends`.
@@ -67,17 +71,23 @@ Lựa chọn đúng phải là lựa chọn của người **nghe ra** câu cô 
    Việt hay nghe nhầm**: can / can't, I'd have / I'll, haven't / I've, fifteen / fifty, wanna / won't. Không còn dạng
    "Đừng X. Hãy Y." (bản đầu: buổi 4, 7, 8 đều thế, và cái bẫy luôn là câu an ủi sáo rỗng, chơi hai cảnh là đoán ra mẹo
    "đừng chọn câu ngọt"; bản rà lại 2026-12-10 bỏ). Hiện tại: *"And I can't act in front of people."* (buổi 4),
-   *"A year ago, I'd have said no to Iris. I'd have run."* (buổi 7), *"That email to Iris? I haven't sent it."*
-   (buổi 8), *"We've got fifteen minutes before my shift."* (buổi bù 1), *"I wanna cut the last ten seconds."* (buổi
-   bù 2).
-2. **Nghĩa tiếng Việt của câu đó bị giấu tới khi chọn.** Chỗ nghĩa là một dòng mờ 13px "Nghĩa hiện sau khi bạn chọn".
-   Câu tiếng Anh vẫn hiện, kèm ▶ nghe lại và nút rùa "nghe chậm (vẫn nối âm)". Phím tắt chung (`useShortcuts`): nghe lại /
-   nghe chậm phát đúng câu chìa khóa khi đang hỏi.
-3. **Lựa chọn sai là lựa chọn hợp với câu nghe nhầm**, không phải "câu ngọt". Lựa chọn hợp câu chìa khóa (`heard:
-   true`) được điểm cao; lựa chọn đúng cho bản nghe nhầm ("Good! Then the part's already yours.", "Don't say no to her",
-   "Then write to her again", "Fifty minutes?", "Good. Keep them.") bị trừ nhẹ (−5). Câu đúng đổi kiểu theo cảnh: có
-   cảnh là câu an ủi (buổi 7), có cảnh là câu đùa, có cảnh là việc làm, để không mẹo nào thay được việc nghe. Câu hỏi
-   tiếng Việt và các lựa chọn tự chúng không lộ đáp án (không có câu hỏi kiểu "Zoe đã hủy hẹn. Bạn làm gì?").
+   *"A year ago, I'd have said no to Iris. I'd have hidden in the ticket booth."* (buổi 7), *"Iris? I haven't called her
+   yet."* (buổi 8), *"We've only got fifteen minutes before my shift."* (buổi bù 1), *"I wanna cut the last ten
+   seconds."* (buổi bù 2), *"Not tonight. I can't look at it again."* (chương 9 sau cưới).
+2. **Câu đó chỉ được nghe tới khi chọn** (quyết định 2): chữ tiếng Anh thay bằng dòng mờ "Nghe rồi chọn", kèm ▶ nghe lại,
+   nút rùa "Nghe chậm (vẫn nối âm)" (`slow: true`, như chép chính tả) và nút "Hiện chữ"; không có phần giải mã hay nút "Rõ
+   từng từ". Nghĩa là một dòng mờ 13px "Nghĩa hiện sau khi bạn chọn", kể cả khi đã hiện chữ. Phím tắt chung
+   (`useShortcuts`): nghe lại / nghe chậm phát đúng câu chìa khóa khi đang hỏi. Chọn xong thì chữ, nghĩa và (nếu nghe sai)
+   "Zoe vừa nói gì?" hiện như cũ.
+3. **Lựa chọn sai là lựa chọn hợp với câu nghe nhầm**, không phải "câu ngọt" hay câu lạnh lùng: cái bẫy **ấm áp y như câu
+   đúng**, chỉ sai ở điều nghe nhầm ("Then let's invite everyone to watch you rehearse.", "Then don't say no this time.
+   I'll be right next to you.", "Then call her back tomorrow… I'll come with you.", "Fifty minutes?", "Good. Keep
+   them."), bị trừ nhẹ (−5); bản rà B+ (2026-12-10) bỏ các bẫy đẩy ép hay lạnh, vì "chọn câu tử tế" thắng mà không cần
+   nghe. Số lựa chọn đúng và sai cân nhau (buổi 4, 7, 8: hai đúng, hai sai). Câu đúng đổi kiểu theo cảnh: có cảnh là câu
+   an ủi (buổi 7), có cảnh là câu đùa, có cảnh là việc làm, để không mẹo nào thay được việc nghe. Câu hỏi tiếng Việt và
+   các lựa chọn tự chúng không lộ đáp án (không có câu hỏi kiểu "Zoe đã hủy hẹn. Bạn làm gì?", cũng không "cô ấy cắn môi,
+   nhìn đi chỗ khác"); nét mặt cũng không: lúc đang hỏi, chân dung giữ nét mặt trước đó, nét mặt của câu chìa khóa chỉ hiện
+   sau khi chọn (`faceLines`).
 4. **Nghe sai thì rẽ nhẹ, không phải bức tường**:
    - cô ấy phản ứng thật, rồi **nói lại ý đó chậm và rõ** (câu `careful: true`, phát `mode: 'careful'`, chỉ có sau một
      lựa chọn nên hợp luật Playback);
@@ -134,7 +144,10 @@ Bỏ về ở buổi 8 mà bond chưa thấp thì không chia tay: cô ấy nh�
   thay cho "Oh my gosh"). Nghe sai cả hai thì 3 ngày sau buổi bù thứ hai vẫn mở: chậm hơn, không bao giờ khóa. Lúc chờ,
   Sổ tay ghi "Zoe cần thêm n ngày".
 - Sau chia tay: máy có sẵn: 7 ngày (`COURT_AGAIN_DAYS`), "Nói chuyện lại" (`drama/cinema.ts`), tỏ tình lại, một buổi hẹn
-  trước khi cầu hôn.
+  trước khi cầu hôn. Buổi hẹn đó là của riêng tuyến nếu tuyến có (`Suitor.again`: cảnh đầu tiên mở theo `if` / `unless`
+  của cảnh, `courtAgainDate`), không thì buổi hẹn 1 như cũ (mọi tuyến khác). Zoe: `cinema-again-1` "một vé suất cuối"
+  khi đã bỏ về ở buổi 8 (`zoe-walked-out`) và chưa nghe buổi 9: cô ấy kể đã quay cảnh cuối một mình, buổi công chiếu đã
+  diễn ra; thay cho buổi 1 nghe lại ("I talked to Max until three").
 - Không thêm CourtStep nào. Mọi thứ mới là event `scene` (kind đã có).
 
 ## 4. Dạng dữ liệu
@@ -203,7 +216,10 @@ giống hệt; `romanceSteps` giống hệt trên mọi tuyến trừ Zoe; chỉ
     DoorOpen), hành động im lặng không có dòng tiếng Anh;
   - cảnh rẽ nhánh: lựa chọn đã bấm hiện lên, rồi đoạn đáp từng câu; cảnh cũ vẫn hiện lựa chọn + cả câu đáp một lần như
     trước;
-  - câu chìa khóa: nghĩa giấu, nút rùa, phím tắt chung trỏ vào nó; sau khi nghe sai: "Zoe vừa nói gì?" (đóng sẵn);
+  - câu chìa khóa khi đang hỏi: chữ tiếng Anh và nghĩa đều giấu (`PathItem.textHidden`, `hidden`), chỉ có tên người nói,
+    ▶, rùa (vẫn nối âm) và nút nhỏ "Hiện chữ" (state của lần chơi này, `scenePath(…, read)`: chọn sau đó là `read`, không
+    `heard`); phím tắt chung trỏ vào nó; chân dung giữ nét mặt trước đó (`faceLines`: câu đang giấu không mang nét mặt
+    nào); chọn xong hiện hết; sau khi nghe sai: "Zoe vừa nói gì?" (đóng sẵn);
   - CG theo câu, kể cả câu trong đoạn đáp (`cg`);
   - ở cảnh rẽ nhánh, khung lựa chọn **nằm trong dòng chảy**, không ghim ở đáy khung (cảnh cũ vẫn ghim như trước): trên
     điện thoại khung Sổ tay chỉ cao khoảng 370px, bốn lựa chọn cao khoảng 480px, ghim thì không cuộn tới được câu hỏi và
@@ -237,28 +253,47 @@ giống hệt; `romanceSteps` giống hệt trên mọi tuyến trừ Zoe; chỉ
   7-e/f/f2/g, 8-d, mend-1-d/e/e1/e2/f, mend-2-d/e/e1/e2). Lựa chọn đã lưu với id cũ không còn trong nội dung thì bị bỏ
   qua (`routeBond`, `setFlags`, `heardRight`), không lỗi.
 - **Buổi 4** (`cinema-date-4`, can't / can): câu chìa khóa 5 "And I can't act in front of people." Đúng: d "Then we
-  start small. Just you, me and my phone." (+20), e đùa "Practice on me. I fall asleep in movies anyway." (+15); không
-  lựa chọn nào nhắc tới "people", để không đoán được bằng cách tìm câu lạc loài. Nghe nhầm thành "can": f "Good! Then the
-  part's already yours." (−5) → cô ấy nói lại rõ → `again` (f1 +10, f2 −5); g "Great. Then we shoot it this weekend."
-  (−5). d, e, f1 đặt `zoe-audience-of-one`
-  (buổi 10 nhắc: "Remember when my whole audience was you?").
-- **Buổi 7** (`cinema-date-7`, I'd have / I'll): câu chìa khóa 7 "A year ago, I'd have said no to Iris. I'd have run."
-  Đúng: e câu an ủi "But you didn't run. You're still here. So am I." (+20), g đùa "You'd have run from me too. Admit it."
-  (+10; nghĩa tiếng Việt không nhắc "một năm trước"). Nghe nhầm thành "I'll say no": f "Don't say no to her…" (−5) → cơ hội thứ hai (b1, f2); d "If you want to run,
-  let's go home." (−10) → cô ấy gọi lại → d1 quay lại / d2 về hẳn (`rejoin: 'end'`, cờ `zoe-left-alone`). Các đường còn
-  lại đặt `zoe-stayed` (buổi 8 và kết đẹp nhắc lại).
-- **Buổi 8** (`cinema-date-8`, khủng hoảng, haven't / I've): câu 3 (`if: 'zoe-stayed'`) và 4 (`if: 'zoe-left-alone'`,
-  `unless: 'zoe-stayed'`) nhớ buổi 7; lời dẫn chỉ nói có một thư "Em ốm" cho Iris, không nói đã gửi hay chưa; câu chìa khóa 6 "That email to Iris? I
-  haven't sent it." a "Then don't send it… I'll hold the lights." (+25) và b "Then it's not too late. You're allowed to want this…" (+20, không nhắc "gửi") đúng;
-  nghe nhầm thành đã gửi: d "Then write to her again." (−5) → nói lại rõ → c1 "Then delete it… I'll hold the lights."
-  (+12) / c2 bỏ về (−10, `ends: 'part'`, cờ `zoe-walked-out`). a và c1 đặt `zoe-lights`: lời động viên và câu "quay lại
-  cảnh cuối" không lặp sau đó. Buổi 9 nhớ cả hai (`zoe-lights`; `zoe-walked-out`: "Again… try number eleven." rồi "But you
-  came back. You brought the light."), b được nhắc trong lời thề.
+  start small. Just you, me and my phone." (+20), e đùa "Practice on me. I fall asleep in movies anyway." (+15). Nghe
+  nhầm thành "can", ấm như câu đúng: f "Then let's invite everyone to watch you rehearse." (−5) → cô ấy nói lại rõ →
+  `again` (f1 +10, f2 −5); g "Then you're ready. I'll ask Tom to start on a poster." (−5). d, e, f1 đặt
+  `zoe-audience-of-one` (buổi 10 nhắc: "Remember when my whole audience was you?").
+- **Buổi 7** (`cinema-date-7`, I'd have / I'll): trước câu chìa khóa, một điều mới: năm lớp năm cô được vai chính trong
+  vở kịch của trường, đứng đơ ra, bạn thân Ruby nói thoại thay (gốc của "can't act" ở buổi 4; buổi 8 nhắc, buổi 10 trả:
+  "I said every line. Nobody had to say them for me."). Câu chìa khóa 7 "A year ago, I'd have said no to Iris. I'd have
+  hidden in the ticket booth." (chữ của cô là "trốn", không phải "chạy" như Lily). Đúng: e "But you didn't hide. You're
+  still here. So am I." (+20), g đùa "You'd have hidden from me too. Admit it." (+10). Nghe nhầm thành "I'll say no", ấm
+  như câu đúng: f "Then don't say no this time. I'll be right next to you." (−5) → cơ hội thứ hai (b1, f2); d "Then let's
+  get you home. No big decisions tonight." (−5) → cô ấy gọi lại → d1 quay lại / d2 về hẳn (`rejoin: 'end'`, cờ
+  `zoe-left-alone`). Các đường còn lại đặt `zoe-stayed` (buổi 8 và kết đẹp nhắc lại). Câu cuối của cảnh, đường nào cũng
+  nghe (trừ d2): "Thank you for not saying it's gonna be okay. Stay till the lights go out?" (sau f2: "Stay anyway.
+  Till the lights go out.").
+- **Buổi 8** (`cinema-date-8`, khủng hoảng, haven't / I've): khủng hoảng của riêng cô, không phải của Lily (không vali,
+  không lá thư "phòng khi cần"): cô xem lại cảnh cuối và thấy mình đứng đơ như hồi vở kịch, xóa bản dựng, điện thoại mở
+  sẵn số Iris để hủy. Câu 3 (`if: 'zoe-stayed'`) và 4 (`if: 'zoe-left-alone'`, `unless: 'zoe-stayed'`) nhớ buổi 7; câu
+  chìa khóa 6 "Iris? I haven't called her yet." Đúng: a "Then don't call… I'll hold the lights." (+25), b "Then nothing's
+  lost yet. You're allowed to want this…" (+20). Nghe nhầm thành đã gọi, ấm như câu đúng: d "Then call her back tomorrow.
+  Tell her you're better. I'll come with you." (−5) → nói lại rõ → c1 "Then don't call… I'll hold the lights." (+12) / c2
+  bỏ về (−10, `ends: 'part'`, cờ `zoe-walked-out`); e "Then it's done. Come here. We'll fix it with her in the morning."
+  (−5). a và c1 đặt `zoe-lights`. Cô lấy máy quay ở quầy vé rạp. Buổi 9: "You said all night" chỉ sau a (`if:
+  'cinema-date-8-a'`), sau c2: "Again… try number eleven." rồi "But you came back. At one in the morning. With coffee.";
+  b được nhắc trong lời thề. Mỗi buổi 4–8 kể một điều mới (mẹ dặn "đừng có khoe", hai trăm tấm áp phích, Max dạy cô dựng
+  phim, vở kịch lớp năm, đứng đơ trong cảnh cuối), không lặp một nỗi bất an.
+- **Mô-típ** (đèn, hàng ghế, khán giả): chỉ ở các nhịp chính (lời hứa cầm đèn ở buổi 8, công chiếu ở buổi 10, cầu hôn, lời
+  thề) và mỗi mô-típ một lần trong đời sống sau cưới (đèn: chương 8, tên trên credit; hàng ghế: chương 14; khán giả:
+  chương 17). Chỗ khác nói bằng đồ vật, nơi chốn, cử chỉ (cuống vé, cà phê lúc hai giờ sáng, pin máy quay, nắm tay).
+  "Hai giờ sáng" còn ở buổi 9 và một câu thường ngày; nhạc đồng quê hai lần (buổi 3, buổi 9); "I chose you" hai lần
+  (buổi 2, chương 11).
+- **Sau cưới** (`story`, 18 chương): mỗi chương một chuyện nhỏ cụ thể (máy chiếu giữa đống thùng, ba ổ cứng không đôi tất,
+  vòi nước rỉ, con vịt và bó hoa cúc, chiếc ô lộn ngược, danh sách đi chợ và chậu cây Gus, cuống vé đầu tiên trong ví),
+  có lời dẫn, dài 4–7 câu, không còn nhịp "sợ rồi can đảm" lặp lại. Bốn chương có lựa chọn: 5 (ngày không máy quay), 13
+  (Westbay gọi), 15 (danh sách đi chợ), và 9 (lễ hội từ chối) có câu chìa khóa: "Not tonight. I can't look at it
+  again." (can't / can; đúng: cất lá thư, hoặc im lặng úp nó xuống; nghe nhầm: đọc cùng nhau, đọc câu tệ nhất).
 - **Cầu hôn**: `endings.good` (`cinema-proposal-good`, 9 câu, nhắc `zoe-stayed`), `endings.later`
   (`cinema-proposal-later`, 9 câu: có câu nối từ phim tới nhẫn, và một câu nhớ lại: `zoe-left-alone` hoặc "em nói một
   đằng, anh nghe một nẻo"); cảnh cầu hôn thường, khi đã từng "chưa", đổi bốn câu trước chiếc nhẫn (cô ấy đã xem phim rồi).
+  Lời dựng cảnh (hiện ở đầu cảnh) của cả ba bản giống nhau, không kể trước phim có gì hay có nhẫn.
 - **Buổi bù**: `cinema-mend-1` "Đi dạo ra cầu câu" (fifteen / fifty: "We've got fifteen minutes before my shift. Walk me to
-  the pier?"), `cinema-mend-2` "Suất chiếu sớm cho một người" (wanna / won't: "I wanna cut the last ten seconds.", viết sẵn "wanna" để clip và giọng trình duyệt đều nói rút gọn;
+  the pier?"), `cinema-mend-2` "Suất chiếu nhỏ cho một người", chiều muộn như buổi bù 1 hẹn (wanna / won't: "I wanna cut the last ten seconds.", viết sẵn "wanna" để clip và giọng trình duyệt đều nói rút gọn;
   nghĩa tiếng Việt không còn kể trước đoạn nào).
 
 ## 9. Kế hoạch

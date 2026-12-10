@@ -148,6 +148,11 @@ export interface Suitor {
    */
   moreDates?: readonly RomanceScene[];
   /**
+   * A second courtship of the same person (optional, Zoe's): its one date is the first of these whose scene-level `if` /
+   * `unless` opens (say, after the crisis's break-up), in place of the first date again; none open, the first date.
+   */
+  again?: readonly RomanceScene[];
+  /**
    * Married life as a story (optional, Lily's): the day's talk tells the next chapter not heard yet, in order, and the
    * rotating `daily` only once every chapter that can be told is heard. Ids `<placeId>-story-<n>`.
    */
@@ -222,7 +227,7 @@ export function flagsSetIn(scene: RomanceScene): Set<string> {
 /** Every text scene of a suitor, in play order (the clip inventory, the admin page, the tests). */
 export function suitorScenes(s: Suitor): RomanceScene[] {
   const endings = s.endings ? [...(s.endings.good ? [s.endings.good] : []), s.endings.later, ...(s.mends ?? [])] : (s.mends ?? []);
-  return [s.confess, ...s.dates, ...(s.moreDates ?? []), s.proposal, ...endings, s.vows, ...s.daily, ...(s.story ?? []), ...(s.baby ? [s.baby] : [])];
+  return [s.confess, ...s.dates, ...(s.moreDates ?? []), ...(s.again ?? []), s.proposal, ...endings, s.vows, ...s.daily, ...(s.story ?? []), ...(s.baby ? [s.baby] : [])];
 }
 
 /** Children: what a child says at each age (data/romance/kids.ts). The child's name is `{kid}`. */

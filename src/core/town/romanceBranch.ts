@@ -36,6 +36,11 @@ export interface PathItem {
   at?: number;
   /** A key line asked about now: its meaning stays hidden until the choice is made. */
   hidden?: boolean;
+  /**
+   * A key line asked about now and not revealed (`scenePath` read): its English stays hidden too, it is only heard
+   * (owner, 2026-12-10: reading it solved every key choice without listening).
+   */
+  textHidden?: boolean;
   /** A key line (before its choice, or after it): it has the slow ▶ too. */
   keyLine?: boolean;
   /** The learner's pick: the option. */
@@ -59,7 +64,10 @@ export interface PickMade {
   key: string;
   id: string;
   points: number;
+  /** Set only when the pick was made by ear: a pick after the English was revealed (`read`) is never heard: true. */
   heard?: boolean;
+  /** Picked after "Hiện chữ" showed the key line's English: read, not heard (a play's own state, never stored). */
+  read?: true;
   ends?: 'part';
 }
 
@@ -70,6 +78,17 @@ export interface ScenePath {
   /** Stopped early by an option (`rejoin: 'end'`, a break-up). */
   ended: boolean;
   picks: PickMade[];
+}
+
+/**
+ * What the portrait reads from the lines shown (./faceMood lineFace): a mood on the child's or the learner's line is
+ * theirs, not on this face; a key line asked about now gives none until the pick (as narration: the face it had before
+ * stays), or its mood would give the answer away.
+ */
+export function faceLines(items: readonly PathItem[]): { who: ChatLine['who']; mood?: ChatLine['mood']; kind: PathItem['kind'] }[] {
+  return items.map((s) =>
+    s.hidden ? { who: 'narr', kind: s.kind } : { who: s.line.who, mood: s.line.who === 'them' || s.line.who === 'narr' ? s.line.mood : undefined, kind: s.kind },
+  );
 }
 
 /** The key a branch point's pick is kept under: the scene's first choice under the scene id (as before). */
@@ -101,9 +120,10 @@ export function isBranching(scene: RomanceScene): boolean {
 /**
  * The way through a scene (already filtered by ./romanceTypes remembered) after the picks made so far: its lines,
  * each pick and its reply in place, up to the next branch point not picked yet (or to the end). A line naming a flag a
- * choice of this scene sets is said by what was picked here before it, never by what an earlier play kept.
+ * choice of this scene sets is said by what was picked here before it, never by what an earlier play kept. `read`: the
+ * branch points whose key line's English the learner chose to show before picking.
  */
-export function scenePath(scene: RomanceScene, picks: ScenePicks, memory: SceneMemory = { flags: new Set() }): ScenePath {
+export function scenePath(scene: RomanceScene, picks: ScenePicks, memory: SceneMemory = { flags: new Set() }, read: ReadonlySet<string> = new Set()): ScenePath {
   const own = flagsSetIn(scene);
   // flags: the route's (without what this scene sets: an earlier play of it), then each pick as it is made
   const flags = new Set([...memory.flags].filter((f) => !own.has(f)));
@@ -123,13 +143,20 @@ export function scenePath(scene: RomanceScene, picks: ScenePicks, memory: SceneM
     const o = c.options.find((x) => x.id === picks[key]);
     for (const it of items) if (hearKeys.includes(it.key)) it.keyLine = true;
     if (!o) {
-      for (const it of items) if (hearKeys.includes(it.key)) it.hidden = true;
+      for (const it of items) {
+        if (!hearKeys.includes(it.key)) continue;
+        it.hidden = true;
+        if (!read.has(key)) it.textHidden = true;
+      }
       ask = { key, choice: c, depth, hear: linesOf(hearKeys) };
       return 'ask';
     }
     flags.add(o.id);
     for (const f of o.sets ?? []) flags.add(f);
-    made.push({ key, id: o.id, points: o.points, ...(o.heard !== undefined ? { heard: o.heard } : {}), ...(o.ends ? { ends: o.ends } : {}) });
+    // read before picking: the points stay as the option gives them, but a right pick does not count as heard
+    const wasRead = !!c.hear && read.has(key);
+    const heard = o.heard === true && wasRead ? undefined : o.heard;
+    made.push({ key, id: o.id, points: o.points, ...(heard !== undefined ? { heard } : {}), ...(wasRead ? { read: true as const } : {}), ...(o.ends ? { ends: o.ends } : {}) });
     const pick: PathItem = { line: { who: 'you', en: o.en, vi: o.vi }, key: `p:${key}`, kind: 'pick', option: o };
     if (c.hear && o.heard === false) pick.missed = linesOf(hearKeys);
     items.push(pick);

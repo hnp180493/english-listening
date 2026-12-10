@@ -272,7 +272,12 @@ function heardIn(u: Union): { ids: Set<string>; last: number; at: Map<string, nu
  * suitor's more (a later date with a scene-level `if` / `unless` only when its flag says so).
  */
 function courtDates(suitor: Suitor, again: boolean, flags: ReadonlySet<string> = new Set()): readonly RomanceScene[] {
-  return again ? suitor.dates.slice(0, 1) : [...suitor.dates, ...(suitor.moreDates ?? []).filter((d) => sceneOpen(d, flags))];
+  return again ? [courtAgainDate(suitor, flags)] : [...suitor.dates, ...(suitor.moreDates ?? []).filter((d) => sceneOpen(d, flags))];
+}
+
+/** The one date of a second courtship of the same person: the suitor's own for it that opens (Suitor.again), else the first date. */
+export function courtAgainDate(suitor: Suitor, flags: ReadonlySet<string>): RomanceScene {
+  return (suitor.again ?? []).find((d) => sceneOpen(d, flags)) ?? suitor.dates[0];
 }
 
 /** Days after a "not yet" (or after the last make-up date, when none was heard right) before the ring may be offered again. */
@@ -380,7 +385,7 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
       const n = datesDone(c);
       if (n < datesNeeded) {
         const step = (['date1', 'date2', 'date3'] as const)[n];
-        return [{ kind: 'date', placeId, scene: suitor.dates[n], label: tl`Hẹn hò lần ${n + 1}`, ready: !steppedToday && !cold, need: coldNeed ?? (steppedToday ? tomorrow : null), records: step }, breakUp];
+        return [{ kind: 'date', placeId, scene: again ? courtAgainDate(suitor, flags) : suitor.dates[n], label: tl`Hẹn hò lần ${n + 1}`, ready: !steppedToday && !cold, need: coldNeed ?? (steppedToday ? tomorrow : null), records: step }, breakUp];
       }
       // a longer courtship: the suitor's more dates, in order, one a day (written down as heard)
       const more = courtDates(suitor, again, flags).slice(3);

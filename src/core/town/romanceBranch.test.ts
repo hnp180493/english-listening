@@ -9,9 +9,9 @@ import { SUITOR as ZOE } from '../../data/romance/cinema';
 import { SUITOR as LILY } from '../../data/romance/park';
 import { cgOfLine, playedLines, routeScenes } from './cg';
 import { emptyTownLife, mergeTownLife, relationsOf, withChoice, withEvent, withProfile, withStep, type TownLife } from './life';
-import { endingEvent, romanceSteps, sceneMemory } from './romance';
+import { courtAgainDate, endingEvent, romanceSteps, sceneMemory } from './romance';
 import { remembered, suitorScenes, type ChatLine, type ChatOption, type RomanceScene, type Suitor } from './romanceTypes';
-import { allChoices, BOND_LOW_FLAG, everyLine, heardRight, isBranching, proposalEnding, routeBond, routeFlags, scenePath, scenePaths, trunkChoices, type SceneMemory } from './romanceBranch';
+import { allChoices, BOND_LOW_FLAG, everyLine, faceLines, heardRight, isBranching, proposalEnding, routeBond, routeFlags, scenePath, scenePaths, trunkChoices, type SceneMemory } from './romanceBranch';
 
 // ───────────────────────── the scene player as it was (frozen, 2026-12-10) ─────────────────────────
 
@@ -115,7 +115,7 @@ describe('the content rules of a branching scene', () => {
 
   it('the pilot is Zoe: dates 4, 7, 8 branch, the proposal has endings, two make-up dates', () => {
     expect(routes.map((s) => s.placeId)).toEqual(['cinema']);
-    expect(branching.map((b) => b.scene.id)).toEqual(['cinema-date-4', 'cinema-date-7', 'cinema-date-8', 'cinema-mend-1', 'cinema-mend-2']);
+    expect(branching.map((b) => b.scene.id)).toEqual(['cinema-date-4', 'cinema-date-7', 'cinema-date-8', 'cinema-mend-1', 'cinema-mend-2', 'cinema-story-9']);
     expect(ZOE.endings?.good?.id).toBe('cinema-proposal-good');
     expect(ZOE.endings?.later.id).toBe('cinema-proposal-later');
     expect(ZOE.mends?.map((m) => m.id)).toEqual(['cinema-mend-1', 'cinema-mend-2']);
@@ -213,13 +213,32 @@ describe('scenePath (Zoe, date 7)', () => {
     expect(asked.ask?.key).toBe('cinema-date-7');
     expect(asked.items.at(-1)?.hidden).toBe(true);
     expect(asked.items.at(-1)?.keyLine).toBe(true);
-    expect(asked.ask?.hear.map((l) => l.en)).toEqual(["A year ago, I'd have said no to Iris. I'd have run."]);
+    expect(asked.ask?.hear.map((l) => l.en)).toEqual(["A year ago, I'd have said no to Iris. I'd have hidden in the ticket booth."]);
     const sat = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-e' });
     expect(sat.ask).toBeNull();
     expect(sat.items.some((it) => it.hidden)).toBe(false);
     expect(sat.items.find((it) => it.kind === 'pick')?.missed).toBeUndefined();
     expect(sat.picks).toEqual([{ key: 'cinema-date-7', id: 'cinema-date-7-e', points: 20, heard: true }]);
-    expect(sat.items.at(-1)?.line.en).toBe('Premiere is in two days. I might throw up on the popcorn.');
+    expect(sat.items.at(-1)?.line.en).toBe("Thank you for not saying it's gonna be okay. Stay till the lights go out?");
+  });
+
+  it("the key line is only heard while its choice waits: its English too, unless shown on request; a pick after that is read, not heard", () => {
+    const asked = scenePath(DATE7, {});
+    expect(asked.items.at(-1)).toMatchObject({ hidden: true, textHidden: true, keyLine: true });
+    const read = new Set(['cinema-date-7']);
+    const shown = scenePath(DATE7, {}, undefined, read);
+    expect(shown.items.at(-1)?.hidden).toBe(true);
+    expect(shown.items.at(-1)?.textHidden).toBeUndefined();
+    // after the pick everything shows, as before
+    const right = { 'cinema-date-7': 'cinema-date-7-e' };
+    expect(scenePath(DATE7, right).items.some((it) => it.hidden || it.textHidden)).toBe(false);
+    expect(scenePath(DATE7, right).picks).toEqual([{ key: 'cinema-date-7', id: 'cinema-date-7-e', points: 20, heard: true }]);
+    // read first: the same points, no heard
+    expect(scenePath(DATE7, right, undefined, read).picks).toEqual([{ key: 'cinema-date-7', id: 'cinema-date-7-e', points: 20, read: true }]);
+    // a wrong pick stays wrong (and still has its "what did she say?")
+    const wrong = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-f' }, undefined, read);
+    expect(wrong.picks[0]).toMatchObject({ heard: false, read: true, points: -5 });
+    expect(wrong.items.find((it) => it.kind === 'pick')?.missed?.length).toBe(1);
   });
 
   it('misheard: she says it again clearly, a second chance inside, then back to the lines', () => {
@@ -232,7 +251,10 @@ describe('scenePath (Zoe, date 7)', () => {
     expect(fixed.ask).toBeNull();
     expect(fixed.ended).toBe(false);
     expect(fixed.picks.map((p) => p.points)).toEqual([-5, 10]);
-    expect(fixed.items.at(-1)?.line.en).toContain('Premiere');
+    expect(fixed.items.at(-1)?.line.en).toContain("Thank you for not saying it's gonna be okay");
+    // pushed again (f2): she asks him to stay anyway, without the thank-you
+    const pushed = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-f', 'cinema-date-7:again': 'cinema-date-7-f2' });
+    expect(pushed.items.at(-1)?.line.en).toBe('Stay anyway. Till the lights go out.');
   });
 
   it('leaving twice ends the scene early', () => {
@@ -240,7 +262,7 @@ describe('scenePath (Zoe, date 7)', () => {
     expect(left.ended).toBe(true);
     expect(left.ask).toBeNull();
     expect(left.items.at(-1)?.line.who).toBe('narr');
-    expect(left.items.some((it) => it.line.en?.includes('Premiere'))).toBe(false);
+    expect(left.items.some((it) => it.line.en?.includes('lights go out'))).toBe(false);
   });
 
   it("a line naming this scene's own choice follows the pick made, not an earlier play (date 8)", () => {
@@ -255,15 +277,17 @@ describe('scenePath (Zoe, date 7)', () => {
     expect(fixed).not.toContain(pep);
     expect(fixed.filter((l) => l.includes('shoot the last scene again'))).toEqual([]);
     // date 7 remembered: he stayed
-    expect(shown({ 'cinema-date-8': 'cinema-date-8-b' })).toContain('The other night you stayed till the lights went out. Please stay now.');
+    expect(shown({ 'cinema-date-8': 'cinema-date-8-b' })).toContain('The other night you sat with me in the empty cinema. Please stay now.');
   });
 
   it('the dates after the crisis remember it: the lights, or walking out and coming back (date 9)', () => {
     const date9 = ZOE.moreDates!.find((d) => d.id === 'cinema-date-9')!;
     const first = (flags: string[]) => remembered(date9, new Set(flags)).lines[0].en;
-    expect(first(['zoe-lights'])).toContain("You said you'd hold the lights");
+    expect(first(['zoe-lights', 'cinema-date-8-a'])).toContain('You said all night');
+    // the second chance's "I'll hold the lights" (8-c1) never said "all night"
+    expect(first(['zoe-lights', 'cinema-date-8-c1'])).toContain('Your arms are shaking');
     const back = remembered(date9, new Set(['zoe-walked-out'])).lines.map((l) => l.en ?? '');
-    expect(back.slice(0, 2)).toEqual(['Again. Last scene, try number eleven. Your arms are shaking. So are mine.', 'But you came back. You brought the light.']);
+    expect(back.slice(0, 2)).toEqual(['Again. Last scene, try number eleven. Your arms are shaking. So are mine.', 'But you came back. At one in the morning. With coffee.']);
     expect(first([])).toContain('Your arms are shaking');
   });
 
@@ -278,7 +302,7 @@ describe('scenePath (Zoe, date 7)', () => {
     const choices = { 'cinema-date-7': { o: 'cinema-date-7-f' }, 'cinema-date-7:again': { o: 'cinema-date-7-b1' } };
     const lines = playedLines(DATE7, 'cinema-date-7-f', choices).map((l) => l.en ?? l.vi);
     expect(lines).toContain("Sorry. I'm here.");
-    expect(lines.at(-1)).toContain('Premiere');
+    expect(lines.at(-1)).toContain('lights go out');
   });
 });
 
@@ -409,5 +433,39 @@ describe('the actions and the learner', () => {
     const rel = relationsOf(life, T + 2 * DAY);
     expect(rel.active).toEqual([]);
     expect(rel.unions[0].ended).toMatchObject({ how: 'broke-up', by: 'them' });
+  });
+});
+
+describe('the portrait while a key line waits (faceLines)', () => {
+  it("holds the face it had: the hidden key line's own mood shows only after the pick", async () => {
+    const { lineFace } = await import('./faceMood');
+    const DATE4 = ZOE.moreDates!.find((d) => d.id === 'cinema-date-4')!;
+    const face = (items: ReturnType<typeof scenePath>['items']) => {
+      const lines = faceLines(items);
+      return lineFace(lines, lines.length - 1, (l) => l.who === 'them', (l) => l.kind === 'pick');
+    };
+    const asked = scenePath(DATE4, {}, { flags: new Set(), hasEx: false });
+    const key = asked.items.at(-1)!;
+    expect(key.hidden).toBe(true);
+    expect(key.line.mood).toBe('serious');
+    // the line before it (her wish to play the part) still sets the face
+    expect(face(asked.items)).toBe(asked.items.at(-2)!.line.mood);
+    expect(face(asked.items)).not.toBe('serious');
+    // picked: the line is shown, its mood with it
+    const picked = scenePath(DATE4, { 'cinema-date-4': 'cinema-date-4-d' }, { flags: new Set(), hasEx: false });
+    const lines = faceLines(picked.items);
+    expect(lines[asked.items.length - 1].mood).toBe('serious');
+  });
+});
+
+describe("a second courtship after Zoe's crisis (Suitor.again)", () => {
+  it('her own date after walking out, before date 9 was heard; else the first date, as before', async () => {
+
+    expect(courtAgainDate(ZOE, new Set(['zoe-walked-out'])).id).toBe('cinema-again-1');
+    expect(courtAgainDate(ZOE, new Set(['zoe-walked-out', 'cinema-date-9'])).id).toBe('cinema-date-1');
+    expect(courtAgainDate(ZOE, new Set()).id).toBe('cinema-date-1');
+    // a route without its own: the first date
+    const other = SUITORS.find((s) => s.placeId !== 'cinema' && !s.again)!;
+    expect(courtAgainDate(other, new Set(['zoe-walked-out'])).id).toBe(other.dates[0].id);
   });
 });

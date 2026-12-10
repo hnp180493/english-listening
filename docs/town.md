@@ -2455,7 +2455,8 @@ nobody can leave her), a crisis near the end of the route, a confession that lan
 after-story. Three optional `Suitor` fields carry it, every other suitor unchanged:
 
 - `moreDates`: dates 4–10 after the three, one a day in order, all before the proposal (a second courtship of the same
-  person still needs one date). Each is written down as a `scene` event in the book (`town-life`, `o` = the scene id,
+  person still needs one date: the suitor's own `again` date when one opens, Zoe's after walking out at her crisis,
+  else the first date again). Each is written down as a `scene` event in the book (`town-life`, `o` = the scene id,
   per union), so no new court step is stored; "Đang hẹn hò · n/10 buổi hẹn" counts them.
 - `story`: 26 chapters of married life. The day's talk tells the next chapter not heard yet (also a `scene` event),
   before the rotating `daily` (12 for her); married life's own steps (a meeting set, the birthday told, a cool day)
