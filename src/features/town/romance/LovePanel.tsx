@@ -10,15 +10,17 @@ import { Icon } from '../../../components/Icon';
 import { daysOld, kidAge, kidsOf, partnerOf, type Kid } from '../../../core/town/life';
 import { custodyToday } from '../../../core/town/drama';
 import { finishDrama, finishRomanceStep, townRomanceSteps, useTownLife } from '../../../core/town/lifeStore';
-import { BOUQUET, CONFESS_HEARTS, loveListOpen, loveOpensOn, marriedLife, PROPOSE_HEARTS, RING, romanceStatus, type RomanceStep, type RomanceWhere } from '../../../core/town/romance';
-import type { ChatOption } from '../../../core/town/romanceTypes';
+import { BOUQUET, CONFESS_HEARTS, loveListOpen, loveOpensOn, marriedLife, PROPOSE_HEARTS, RING, romanceStatus, sceneMemory, type RomanceStep, type RomanceWhere } from '../../../core/town/romance';
+import { remembered, suitorScenes, type ChatOption, type RomanceScene } from '../../../core/town/romanceTypes';
+import { isBranching } from '../../../core/town/romanceBranch';
+import { ADMIN } from '../../../core/admin';
 import { useTownProgress } from '../../../core/town/store';
 import { friendHearts, giftInHand } from '../../../core/town/friendship';
 import { isBuilt } from '../../../core/town/economy';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { navigate } from '../../../core/nav';
 import { saturdayGuest } from '../../../core/town/westbayVisit';
-import { suitorsFor } from '../../../data/romance';
+import { suitorOf, suitorsFor } from '../../../data/romance';
 import { dramaPackOf, DIVORCE_FEE } from '../../../data/romance/drama';
 import { townPlace } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
@@ -26,10 +28,10 @@ import { Hearts, Portrait, type PortraitMood } from '../art';
 import { stepOutfit, stepPose, type Outfit, type Pose } from '../../../core/town/outfit';
 import { playSfx } from '../sfx';
 import type { ActivityPanelProps } from '../activities/types';
-import StoryChat from './StoryChat';
+import StoryChat, { type SceneDone } from './StoryChat';
 import DramaFlow from './DramaFlow';
 import './romance.css';
-import { asIs, tl, tr } from '../../../i18n';
+import { tl, tr } from '../../../i18n';
 
 const AGE_LABEL = { baby: 'Em bé', toddler: 'Mới biết đi', child: 'Đi học' } as const;
 
@@ -50,63 +52,10 @@ function pickedMood(kind: RomanceStep['kind'], points: number): PortraitMood {
   return kind === 'confess' || kind === 'proposal' || kind === 'wedding' ? 'moved' : 'love';
 }
 
-/** What the note says when a step is done (the day's talk, a meeting kept, a quarrel made up…). */
-function doneLabel(kind: RomanceStep['kind'], who: string, ok: boolean, baby: string): string {
-  switch (kind) {
-    case 'confess':
-      return tl`${who} đã nhận lời!`;
-    case 'date':
-      return 'Một buổi hẹn thật vui';
-    case 'proposal':
-      return tl`${who} đã đồng ý!`;
-    case 'wedding':
-      return 'Chúc mừng đám cưới!';
-    case 'daily':
-    case 'promise':
-    case 'tell':
-    case 'cool':
-      return tl`Thêm một ngày bên ${who}`;
-    case 'kid':
-      return 'Một lúc vui với con';
-    case 'baby':
-      return tl`Chào mừng bé ${asIs(baby)}!`;
-    case 'meet':
-      return ok ? 'Đúng hẹn' : tl`${who} đã đợi ở chỗ khác`;
-    case 'quarrel':
-      return ok ? tl`Đã làm lành với ${who}` : tl`${who} vẫn còn giận`;
-    case 'cold':
-      return ok ? tl`Đã hiểu vì sao ${who} giận` : tl`${who} vẫn chưa nói hết`;
-    case 'apology':
-      return ok ? tl`${who} đã nhận lời xin lỗi` : tl`${who} nhận lời xin lỗi, nhưng chưa trọn`;
-    case 'birthday':
-      return tl`Sinh nhật vui vẻ, ${who}!`;
-    case 'separation':
-      return tl`${who} sẽ ở riêng một thời gian`;
-    case 'mediation':
-      return ok ? tl`${who} về nhà rồi` : tl`${who} sẽ nộp đơn ly dị`;
-    case 'consider':
-      return ok ? 'Đã rút đơn ly dị' : 'Mọi chuyện cứ thế đi tiếp';
-    case 'parting':
-      return 'Chia tay cho tử tế';
-    case 'reconcile':
-      return ok ? tl`${who} đồng ý thử lại` : tl`${who} chưa sẵn sàng`;
-    case 'break-up':
-      return tl`Đã chia tay ${who}`;
-    case 'confront':
-      return ok ? 'Mọi người đã nghe bạn nói thật' : 'Mọi người bỏ về, vẫn còn giận';
-    case 'anniv-tell':
-      return 'Đã ghi ngày kỷ niệm vào sổ';
-    case 'anniversary':
-      return tl`Một ngày kỷ niệm thật đẹp với ${who}`;
-    case 'anniv-forgot':
-      return ok ? tl`${who} bớt buồn rồi` : tl`${who} vẫn còn buồn`;
-  }
-}
-
 /** The map the panel is open on: the town's activity, or beside somebody in Westbay (docs/marriage-plan.md §7). */
 export type LovePanelProps = ActivityPanelProps & { where?: RomanceWhere };
 
-export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onSceneEnd, where = 'town' }: LovePanelProps) {
+export default function LovePanel({ focus, onOpen, sound, onScene, onSceneEnd, where = 'town' }: LovePanelProps) {
   const life = useTownLife();
   // re-read the steps when hearts or gifts in hand move
   const progress = useTownProgress();
@@ -126,6 +75,13 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
   const [lineWear, setLineWear] = useState<Outfit | null>(null);
   // which way they face: what the lines name, else what the step calls for (stepPose: face to face)
   const [linePoseNow, setLinePose] = useState<Pose | null>(null);
+  // a branching scene (docs/romance-branching.md §6): the heart beside their name as a choice lands, up or down
+  const [pulse, setPulse] = useState<{ up: boolean; n: number } | null>(null);
+  // the admin sandbox (core/admin): a scene played again to try its branches, recorded nowhere
+  const [replay, setReplay] = useState<{ placeId: string; scene: RomanceScene } | null>(null);
+  const [replayed, setReplayed] = useState<{ placeId: string; scene: RomanceScene } | null>(null);
+  // options picked in an earlier play (the real one, or a replay this time): shown quieter on a replay, as a VN marks them
+  const [replaySeen, setReplaySeen] = useState<ReadonlySet<string>>(() => new Set());
   // the time the steps are read at: of opening the panel, moved on as each scene ends (its event is written after the
   // panel opened, and the book is read up to the moment asked: core/town/life relationsOf; a frozen time kept showing
   // the step just played)
@@ -147,23 +103,34 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
   const nameOf = (id: string) => townPlace(id)?.resident ?? cityPerson(id)?.name ?? '';
   // somebody of the other map is not on this stage: nothing to stage (a phone call from the town, a child's play)
   const onMap = (id: string) => (where === 'city' ? !townPlace(id) : !!townPlace(id) || saturdayGuest(life, now) === id);
-  const ended = (s: RomanceStep, ok: boolean, points: number, babyName = '') => {
+  // a scene ends with no note, no score and no verdict (owner, 2026-12-10: "đừng có ghi chú gì, cứ để người chơi tự cảm
+  // nhận"): the scene said how it went; the book's next step shows where things stand
+  const ended = (s: RomanceStep, ok: boolean) => {
     if (staged.current) {
-      onSceneEnd?.({ placeId: staged.current, celebrate: ok && (s.kind === 'confess' || s.kind === 'proposal' || s.kind === 'wedding' || s.kind === 'baby') });
+      // (a "not yet" at a proposal, docs/romance-branching.md §3: no yes to celebrate)
+      onSceneEnd?.({ placeId: staged.current, celebrate: ok && (s.kind === 'confess' || (s.kind === 'proposal' && !!s.records) || s.kind === 'wedding' || s.kind === 'baby') });
       staged.current = null;
     }
     setNow(Date.now());
-    const label = doneLabel(s.kind, nameOf(s.placeId), ok, babyName);
-    setNote(points > 0 ? tl`${label} Thân với ${nameOf(s.placeId)} +${points}.` : label);
+    setNote(null);
     playSfx('task', sound);
-    onReward({ label });
   };
-  const begin = (s: RomanceStep) => {
+  const begin = (s: RomanceStep, replayScene?: RomanceScene) => {
+    if (replayScene) {
+      setReplay({ placeId: s.placeId, scene: replayScene });
+      setSceneMood(null);
+      setLineMood(null);
+      setLineWear(null);
+      setLinePose(null);
+      setPulse(null);
+      setNote(null);
+      return;
+    }
     if (s.kind === 'break-up') {
       // a breakup is a decision, not a scene: asked once
       if (!window.confirm(tr('Chia tay thật à? Một tuần sau mới tỏ tình được với người khác.'))) return;
       const r = finishDrama(s, { ok: true, hits: [], notes: {} });
-      if (r.ok) ended(s, true, 0);
+      if (r.ok) ended(s, true);
       return;
     }
     setPlaying(s);
@@ -171,6 +138,8 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
     setLineMood(null);
     setLineWear(null);
     setLinePose(null);
+    setPulse(null);
+    setReplayed(null);
     // the group scene (M5, QA NEW-H4): all of them come round the player, the first one of this map beside them, the
     // rest standing with them (the stage leaves out whoever is not in this world: a Westbay person in the town)
     if (s.kind === 'confront' && s.group) {
@@ -212,7 +181,7 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
           <span className="town-love-face">
             <Portrait placeId={s.placeId as PlaceId} name={nameOf(s.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? openingMood(s.kind)} world outfit={lineWear ?? stepOutfit(s.kind)} pose={linePoseNow ?? stepPose(s.kind)} />
           </span>
-          <h3 className="town-love-title">{drama.title}</h3>
+          <h3 className="town-love-title">{s.label}</h3>
         </div>
         <DramaFlow
           scene={drama}
@@ -233,7 +202,52 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
               return;
             }
             setSceneMood(result.ok ? 'happy' : 'pout');
-            ended(s, result.ok, r.points);
+            ended(s, result.ok);
+          }}
+        />
+      </div>
+    );
+  }
+
+  // the admin's replay of a scene: played as the route stands now, nothing recorded
+  if (replay && !playing) {
+    const mem = sceneMemory(life, replay.placeId, now);
+    const scene = remembered(replay.scene, mem.flags, mem);
+    return (
+      <div className="town-love">
+        <div className="town-love-head is-scene">
+          <span className="town-love-face">
+            <Portrait placeId={replay.placeId as PlaceId} name={nameOf(replay.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? 'happy'} world outfit={lineWear ?? undefined} pose={linePoseNow ?? undefined} />
+          </span>
+          <h3 className="town-love-title">
+            {scene.title}
+            {pulse && <HeartPulse key={pulse.n} up={pulse.up} />}
+          </h3>
+        </div>
+        <StoryChat
+          key={replay.scene.id}
+          onPick={(o) => {
+            setSceneMood(pickedMood('date', o.points));
+            setPulse((p) => ({ up: o.points > 0, n: (p?.n ?? 0) + 1 }));
+          }}
+          onFace={setLineMood}
+          onOutfit={setLineWear}
+          onPose={setLinePose}
+          scene={scene}
+          memory={mem}
+          replay
+          seen={new Set([...Object.values(life.choices).map((c) => c.o), ...replaySeen])}
+          them={nameOf(replay.placeId)}
+          you={you}
+          cast={{ placeId: replay.placeId }}
+          autoplay={sound}
+          onDone={(_c, d) => {
+            const total = d.picks.reduce((n, p) => n + p.points, 0);
+            setReplaySeen((s) => new Set([...s, ...d.picks.map((p) => p.id)]));
+            setReplayed(replay);
+            setReplay(null);
+            setPulse(null);
+            setNote(tl`Chơi thử xong, không ghi gì. Các lựa chọn: ${total > 0 ? '+' + total : String(total)}.`);
           }}
         />
       </div>
@@ -242,10 +256,12 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
 
   // a courtship step being played
   if (playing && playing.scene && (playing.kind !== 'baby' || baby)) {
-    const done = (choice: ChatOption | null) => {
-      const r = finishRomanceStep(playing, choice ? { id: choice.id, points: choice.points } : null, playing.kind === 'baby' ? (baby ?? undefined) : undefined);
+    const branching = isBranching(playing.scene);
+    const done = (choice: ChatOption | null, d: SceneDone) => {
+      const r = finishRomanceStep(playing, d.picks.length ? d.picks : choice ? { id: choice.id, points: choice.points } : null, playing.kind === 'baby' ? (baby ?? undefined) : undefined);
       setPlaying(null);
       setBaby(null);
+      setPulse(null);
       if (!r.ok) {
         if (staged.current) {
           onSceneEnd?.({ placeId: staged.current, celebrate: false });
@@ -254,7 +270,8 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
         setNote('Chưa ghi được bước này, thử lại sau nhé.');
         return;
       }
-      ended(playing, true, r.points, baby?.name ?? '');
+      if (ADMIN && playing.scene) setReplayed({ placeId: playing.placeId, scene: rawScene(playing.placeId, playing.scene) });
+      ended(playing, true);
     };
     return (
       <div className="town-love">
@@ -262,10 +279,17 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
           <span className="town-love-face">
             <Portrait placeId={playing.placeId as PlaceId} name={nameOf(playing.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? openingMood(playing.kind)} world outfit={lineWear ?? stepOutfit(playing.kind)} pose={linePoseNow ?? stepPose(playing.kind)} />
           </span>
-          <h3 className="town-love-title">{playing.scene.title}</h3>
+          <h3 className="town-love-title">
+            {playing.label}
+            {branching && pulse && <HeartPulse key={pulse.n} up={pulse.up} />}
+          </h3>
         </div>
         <StoryChat
-          onPick={(o) => setSceneMood(pickedMood(playing.kind, o.points))}
+          onPick={(o) => {
+            setSceneMood(pickedMood(playing.kind, o.points));
+            if (branching) setPulse((p) => ({ up: o.points > 0, n: (p?.n ?? 0) + 1 }));
+          }}
+          memory={playing.memory}
           onFace={setLineMood}
           onOutfit={setLineWear}
           onPose={setLinePose}
@@ -397,6 +421,12 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
         <p className="town-build-hint" role="status">
           {note ?? ''}
         </p>
+        {ADMIN && replayed?.placeId === open && (
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => begin({ ...REPLAY_STEP, placeId: open }, replayed.scene)}>
+            Chơi lại cảnh này
+          </button>
+        )}
+        {ADMIN && <AdminReplay placeId={open} onPlay={(scene) => begin({ ...REPLAY_STEP, placeId: open }, scene)} />}
       </div>
     );
   }
@@ -433,6 +463,47 @@ export default function LovePanel({ focus, onOpen, onReward, sound, onScene, onS
         Đổi nhân vật
       </button>
     </div>
+  );
+}
+
+/** A stand-in step for the admin's replay (begin with a scene: nothing of it is recorded). */
+const REPLAY_STEP: RomanceStep = { kind: 'date', placeId: '', scene: null, label: '', ready: true, need: null };
+
+/** The scene as written in the route (a step's scene is already filtered by what was remembered). */
+function rawScene(placeId: string, scene: RomanceScene): RomanceScene {
+  const s = suitorOf(placeId);
+  return (s ? suitorScenes(s).find((x) => x.id === scene.id) : undefined) ?? scene;
+}
+
+/** The heart beside their name as a choice lands (docs/romance-branching.md §6). */
+function HeartPulse({ up }: { up: boolean }) {
+  return (
+    <span className={'town-love-pulse ' + (up ? 'is-up' : 'is-down')} aria-hidden="true">
+      <Icon icon={Heart} size={16} />
+    </span>
+  );
+}
+
+/** The admin sandbox (core/admin): every scene of the route with a choice, to play again without recording anything. */
+function AdminReplay({ placeId, onPlay }: { placeId: string; onPlay: (scene: RomanceScene) => void }) {
+  const suitor = suitorOf(placeId);
+  if (!suitor) return null;
+  const scenes = suitorScenes(suitor).filter((s) => s.choice || s.choices?.length);
+  const list = [...scenes.filter(isBranching), ...scenes.filter((s) => !isBranching(s))];
+  return (
+    <details className="town-love-admin">
+      <summary>Admin: chơi lại một cảnh (không ghi điểm)</summary>
+      <ul>
+        {list.map((s) => (
+          <li key={s.id}>
+            <span>{s.title}</span>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => onPlay(s)}>
+              Chơi lại
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

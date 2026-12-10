@@ -302,3 +302,135 @@
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
+
+/* a branching scene (docs/romance-branching.md §6): an action picked, told like narration on the learner's side */
+.town-chat-act {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-style: italic;
+}
+.town-chat-line.is-act {
+  background: transparent;
+  border: 1px solid var(--accent-soft);
+}
+.town-chat-line.is-act .town-chat-act {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.town-reply-en {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.town-reply.is-act .town-chat-act {
+  color: var(--text);
+}
+/* a key line: its meaning waits for the choice */
+.town-chat-vi.is-hidden {
+  font-style: italic;
+  font-size: var(--fs-xs);
+}
+/* "Zoe vừa nói gì?": after a key line was misheard, folded */
+.town-chat-learn {
+  max-width: 100%;
+}
+.town-chat-learn .how {
+  margin: 0;
+}
+.town-chat-learn-line {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.town-chat-learn-line p {
+  margin: 0;
+}
+/* the heart beside their name as a choice lands: up (warm) or down (faded); no motion when reduced */
+.town-love-pulse {
+  display: inline-flex;
+  margin-left: var(--space-1);
+  vertical-align: middle;
+  animation: town-love-pulse 1s ease-out both;
+}
+.town-love-pulse.is-up {
+  color: var(--accent);
+}
+.town-love-pulse.is-up svg {
+  fill: currentColor;
+}
+.town-love-pulse.is-down {
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+@keyframes town-love-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(1.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .town-love-pulse {
+    animation: none;
+  }
+}
+/* the admin's replay (core/admin): every scene of the route, played without recording */
+.town-love-admin {
+  display: grid;
+  gap: var(--space-2);
+}
+.town-love-admin ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.town-love-admin li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+/* an option picked in an earlier play (the admin's replay): quieter, with a small mark */
+.town-reply.is-seen {
+  background: transparent;
+}
+.town-reply.is-seen .town-reply-en,
+.town-reply.is-seen .town-chat-act {
+  color: var(--text-muted);
+}
+.town-reply-seen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+/* the choice's question, with the key line's ▶ / slow beside it */
+.town-chat-q-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.town-chat-q-play {
+  display: inline-flex;
+  flex: none;
+}
+/* a branching scene's choice (up to four options, a question with ▶): in the flow, not pinned to the sheet's foot, so
+   all of it can be scrolled to on a phone's short sheet */
+.town-chat.is-branching > .town-chat-choice {
+  position: static;
+}

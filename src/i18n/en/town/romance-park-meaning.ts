@@ -50,6 +50,7 @@ const romanceParkMeaning: Record<string, string> = {
   'Giờ em có anh. Em hứa sẽ dũng cảm, vì hai đứa mình.': 'Now I have you. I promise to be courageous, for the two of us.',
   'Lily, anh hứa sẽ ngồi bên em những ngày khó khăn, và dắt Pip những hôm trời mưa.': 'Lily, I promise to stay beside you on tough days, and to take Pip out when it pours.',
   'Pip sủa đúng lúc Leo tuyên bố hai người là vợ chồng.': 'Pip barks at exactly the moment Leo pronounces the two of you married.',
+  'Max hạ máy quay. Đèn rạp nhỏ trên quảng trường sáng lên — chiếu ảnh ngày cưới.': 'Max lowers the camera. A small cinema light on the square comes on — the wedding photos begin.',
   'Đến Pip cũng đồng ý. Em yêu anh.': 'Even Pip agrees. I love you.',
   'Đến lượt anh dắt Pip. Trời đang mưa đấy.': 'It\'s your turn to take Pip out. It\'s pouring.',
   'Mưa hay nắng cũng đi, đúng không?': 'Whatever the weather, right?',

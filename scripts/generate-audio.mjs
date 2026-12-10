@@ -305,10 +305,10 @@ export function packBundles(clips, size, maxChars = BUNDLE_MAX_CHARS, solo = nul
 
 /**
  * Voices whose clips come before everything else (voice + accent, as the inventory carries them): a speaker whose voice
- * changed, so every line of theirs plays the browser voice until remade. Lily, 2026-12-06 (owner: "sửa lại ưu tiên
- * generate giọng của lily"). Remove an entry once that voice has no clip missing.
+ * changed, or whose route is being burned first. Zoe, 2026-12-09 (owner: "generate bundle thì ưu tiên zoe") —
+ * CAST_VOICES.cinema Zephyr, no accent. Remove an entry once that voice has no clip missing.
  */
-export const FIRST_VOICES = [{ voice: 'Achernar', accent: 'sweet, soft voice of a young woman' }]
+export const FIRST_VOICES = [{ voice: 'Zephyr' }]
 
 /** Westbay's optional groups in the order a learner meets them (the town and the app come before all of them). */
 export const PLAY_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-radio', 'city-romance']

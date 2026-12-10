@@ -2436,6 +2436,17 @@ the proposal, the vows and 8 daily exchanges. They were written against each res
 baby, Ben's dad's counter, Daniel's novel…). `data/romance/kids.ts` holds 6 baby, 10 toddler and 12 child scenes. The
 contract is in `core/town/romanceTypes.ts`; tests are in `core/town/romance.test.ts`.
 
+**Branching dates (2026-12-10, Zoe only).** A scene may branch: actions beside spoken options, a key line whose meaning
+stays hidden until the learner picks, a second chance after a misheard pick, a route bond that picks the proposal's ending
+("not yet" with make-up dates, a break-up only in the crisis). Engine `core/town/romanceBranch.ts` (`scenePath`), pilot
+`data/romance/cinema.ts`, admin replay in Sổ tay. Every scene without the new fields plays exactly as before (tested,
+Lily first). Design, decisions and what was built: docs/romance-branching.md.
+
+**No spoilers, no notes (owner, 2026-12-10, every route).** While a courtship or married-life scene plays, its header is
+the Sổ tay step's neutral name ("Hẹn hò lần 8", "Cầu hôn"), never the scene's title (titles like "xóa phim" told the story
+ahead); titles stay for Kỷ niệm and the admin's replay list. A scene ends with no note, score, verdict or toast: the
+player reads how it went from the scene and the faces ("cứ để người chơi tự cảm nhận").
+
 **Lily's route (2026-12-06).** The owner will mostly court and marry Lily ("395 ít thế, thêm cốt truyện đi, ngọt ngào
 vào"; then "cốt truyện phải có ý nghĩa như mấy game otome/dating sim", "gal game"), so hers is written as a dating-sim
 heroine's route (`data/romance/park.ts`, its header has the outline): a wound revealed slowly (her mom left the summer

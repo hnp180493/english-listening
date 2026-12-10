@@ -822,6 +822,8 @@ const page: Record<string, string> = {
   'Những khoảnh khắc lớn bạn đã đi qua. Chạm vào tranh để xem lớn và nghe lại.': 'The big moments you have been through. Tap a picture to see it larger and hear the scene again.',
   'Mỗi khoảnh khắc lớn khi hẹn hò sẽ thành một bức tranh ở đây.': 'Every big moment of a romance becomes a picture here.',
   '{} / {} kỷ niệm': '{0} / {1} {1|memory|memories}',
+  'Kết đẹp': 'Happy ending',
+  'Kết bình thường': 'Ordinary ending',
 };
 
 export default page;

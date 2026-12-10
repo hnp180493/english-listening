@@ -382,6 +382,8 @@ const romancePark: Record<string, string> = {
   'Anh từng mua vé xe vì em. Em vẫn giữ tấm vé đấy.': 'You once bought a ticket just for my sake. I\'ve still got it, you know.',
   'Pip chạy vòng quanh hai người, sủa vang cả mặt hồ.': 'Pip runs circles around the two of you, barking across the whole lake.',
   'Quảng trường buổi sáng, Pip đeo nơ trắng, ngồi ngay ngắn cạnh cô dâu. Bà ngồi hàng ghế đầu, ôm một hũ mật ong.': 'Morning in the square. Pip wears a white bow and sits neatly beside the bride. Grandma is in the front row, clutching a jar of honey.',
+  'Quảng trường buổi sáng, hoa hướng dương và cờ giấy. Pip đeo nơ trắng. Bà ngồi hàng ghế đầu, ôm hũ mật ong. Sau lời thề, cả thị trấn xem chiếu ảnh cưới.': 'Morning in the square, sunflowers and paper flags. Pip wears a white bow. Grandma is in the front row with a jar of honey. After the vows, the whole town watches the wedding photos.',
+  'Quảng trường buổi sáng, hoa hướng dương và cờ giấy. Pip đeo nơ trắng. Bà ngồi hàng ghế đầu, ôm hũ mật ong. Sau lời thề: chiếu ảnh cưới — cả buổi lễ lẫn bộ chụp ngoài thiên nhiên.': 'Morning in the square, sunflowers and paper flags. Pip wears a white bow. Grandma is in the front row with a jar of honey. After the vows: the wedding photos — the ceremony and the outdoor nature shoot.',
   'Em cứ tưởng mình là người ta dễ bỏ đi. Anh đã ở lại.': 'I used to think I was someone people could easily walk away from. You stayed.',
   'Nên em hứa cũng sẽ ở lại. Cả những ngày dễ dàng lẫn những ngày khó khăn.': 'So I promise to stay as well. Through the smooth days and the rough ones alike.',
   'Và anh hứa sẽ dạy em bơi. Bao lâu cũng được.': 'And I promise to teach you to swim. However many years that takes.',

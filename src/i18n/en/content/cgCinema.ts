@@ -1,0 +1,38 @@
+// English for the 'content/cgCinema' area (docs/i18n.md). Keys are the Vietnamese strings exactly as written in the code;
+// a key with {} is a tl template: its English uses {0}, {1}… and {0|one|many} for a plural.
+const cgCinema: Record<string, string> = {
+  'Bảng đèn rạp sáng vàng-hồng. Tên hai người chưa kịp gắn — chỉ có chữ NOW SHOWING, và Zoe cười như sắp khóc.': 'The marquee glows yellow-pink. Their names are not up yet — only NOW SHOWING, and Zoe smiles like she might cry.',
+  'Lối đi giữa hàng ghế nhung đỏ. Váy trắng, tóc hồng, bó hoa cúc. Max ngồi hàng cuối đã bấm quay.': 'Down the aisle between red velvet seats. White dress, pink hair, a bunch of daisies. Max in the back row already rolling.',
+  'Bỏng ngô đổ đầy thùng. Ai cũng cười. Đám cưới này có mùi bơ ngọt hơn hoa.': 'Popcorn fills every tub. Everyone is laughing. This wedding smells more like butter than flowers.',
+  'Trước màn hình lớn tối đen, Zoe nắm tay anh: “Em hứa yêu anh, kể cả khi anh nói chuyện lúc đang chiếu phim.”': 'Before the big black screen, Zoe takes your hand: “I promise to love you, even when you talk during the movie.”',
+  'Đèn sân khấu hẹp. Chiếc nhẫn lóe một đường vàng trên nền teal lạnh của rạp.': 'A narrow stage light. The ring flashes a gold line against the cinema’s cold teal.',
+  'Nụ hôn trước màn bạc. Máy chiếu chưa tắt hẳn — một vệt sáng chạy ngang tóc hồng.': 'A kiss before the silver screen. The projector is not fully off — a stripe of light crosses her pink hair.',
+  'Max giơ máy quay, giơ ngón cái. Anh ấy không khóc. Máy thì có thể có.': 'Max lifts the camera and a thumbs-up. He is not crying. The lens might be.',
+  'Sảnh rạp đêm cưới: đèn neon, áp phích cũ, Zoe kéo anh chạy qua đám đông còn vỗ tay.': 'Wedding-night lobby: neon, old posters, Zoe pulling you through a crowd still clapping.',
+  'Ngoài phố, biển đèn hồng phản trên váy. Hai người đứng như poster phim tình cảm.': 'Outside, pink neon reflects on the dress. The two of you stand like a romance-film poster.',
+  'Một cuộn phim thật trên tay Zoe — bên trong không có nhựa, chỉ có lời hứa viết nguệch.': 'A real film reel in Zoe’s hands — no stock inside, only a scribbled promise.',
+  'Ban công trên lầu rạp. Phố nhỏ bên dưới. Em tựa vai anh, nghe tiếng máy chiếu vọng lên.': 'The balcony above the cinema. A small street below. She leans on your shoulder, hearing the projector hum.',
+  'Trên màn hình: credit giả — hai tên, rồi chữ “to be continued”. Cả rạp cười.': 'On the screen: fake credits — two names, then “to be continued”. The whole house laughs.',
+  'Mưa trước bảng đèn. Zoe đưa một nửa áo khoác denim cũ — không phải váy cưới, vẫn đẹp.': 'Rain under the marquee. Zoe offers half of an old denim jacket — not a wedding dress, still beautiful.',
+  'Cầu câu đêm cưới. Chỗ Max từng mang chân máy. Hôm nay chỉ còn gió và hai người.': 'The pier on wedding night. Where Max once brought a tripod. Tonight only wind and the two of you.',
+  'Buồng máy chiếu. Ánh sáng trắng cắt bóng. Zoe thì thầm: “Anh cầm đèn rồi. Em chỉ cần đứng trong khung.”': 'The projection booth. White light cuts the dark. Zoe whispers: “You’re holding the lights. I only need to stand in frame.”',
+  'Nhảy chậm giữa lối đi. Không sân khấu. Chỉ có ghế nhung và một bài nhạc từ loa cũ.': 'A slow dance in the aisle. No stage. Only velvet seats and a song from an old speaker.',
+  'Ly soda ngọt chạm nhau. “Cut. Take này giữ.”': 'Sweet soda glasses touch. “Cut. Keep this take.”',
+  'Nóc rạp. Sao thật, không phải hiệu ứng. Em chỉ tay: “Credit trên trời.”': 'The cinema roof. Real stars, not an effect. She points: “Credits in the sky.”',
+  'Về nhà sau credit. Máy chiếu mini còn ấm. Em tắt nó — một số cảnh chỉ để sống.': 'Home after the credits. The mini projector is still warm. She switches it off — some scenes are only for living.',
+  'Ảnh đứng cuối phim: hai người, hoa cúc, bảng đèn. Không phải poster. Là thật.': 'A still at the end of the film: two people, daisies, the marquee. Not a poster. Real.',
+  'Hồ chiều cưới. Zoe ngồi mép cầu gỗ, nhìn nước — không nhìn máy, không nhìn đám đông.': 'The lake at wedding dusk. Zoe sits on the pier edge, watching the water — not the camera, not the crowd.',
+  'Cánh đồng hoa. Váy trắng chạy giữa gió; không phải poster, là take ngoài trời.': 'A field of flowers. The white dress runs through the wind; not a poster — an outdoor take.',
+  'Đồng cỏ. Em xoay một vòng, voan bay — credit chưa cần chữ.': 'A meadow. She spins once, veil flying — credits that need no text yet.',
+  'Lối rừng sáng. Zoe nắm tay anh phía trước, đi khỏi khung — máy chỉ kịp lưng và búi tóc hồng.': 'A sunlit forest path. Zoe holds your hand ahead, leaving the frame — the camera only catches her back and pink bun.',
+  'Đồi nhìn thị trấn. Em ngồi ôm gối, nhìn mái nhà nhỏ như một shot establishing.': 'The hill above town. She sits hugging her knees, watching small roofs like an establishing shot.',
+  'Cầu gỗ trên suối. Em nhìn xuống nước, cười — Max không có ở đây. Chỉ gió.': 'A wooden bridge over the stream. She looks down at the water and smiles — Max is not here. Only wind.',
+  'Quảng trường lên đèn. Zoe ngồi bên đài phun, tay chạm nước, quên mất máy quay.': 'The plaza at night. Zoe sits by the fountain, touching the water, forgetting the camera.',
+  'Vườn cây. Em với tay hái quả — váy cưới vẫn sạch, cười như cut vui.': 'The orchard. She reaches for fruit — wedding dress still clean, smiling like a happy cut.',
+  'Hoàng hôn. Hai bóng lưng trên đường về; tóc anh nâu đen, tóc em hồng trong nắng cuối.': 'Sunset. Two backs on the road home; his hair dark brown, hers pink in the last light.',
+  'Đèn lồng công viên. Zoe nằm ngửa trên thảm, nhìn ánh đèn như credit chậm.': 'Lanterns in the park. Zoe lies on a blanket, watching the lights like slow credits.',
+  'Đài phun nước. Hai người ngồi nghiêng, đầu em dựa vai anh — im như một cảnh không lời thoại.': 'The fountain. The two sit in profile, her head on your shoulder — quiet as a scene with no dialogue.',
+  'Lối cây dài. Em nhảy qua vũng nước, cười — take hành động ngắn nhất ngày cưới.': 'A long tree path. She jumps a puddle and laughs — the shortest action take of the wedding day.',
+};
+
+export default cgCinema;

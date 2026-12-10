@@ -53,9 +53,18 @@ describe('the CG registry (data/cg.ts)', () => {
     expect(cgRouteName('nobody')).toBe('');
   });
 
-  it('a scene has at most one CG per resident', () => {
-    const keys = CGS.map((c) => `${c.placeId}/${c.scene}`);
-    expect(new Set(keys).size).toBe(keys.length);
+  it('a scene has at most one CG per resident, unless it is a wedding cinema reel', () => {
+    const byKey = new Map<string, typeof CGS>();
+    for (const c of CGS) {
+      const k = `${c.placeId}/${c.scene}`;
+      byKey.set(k, [...(byKey.get(k) ?? []), c] as unknown as typeof CGS);
+    }
+    for (const [k, list] of byKey) {
+      if (list.length <= 1) continue;
+      const scene = sceneOfCg(list[0]);
+      expect(scene?.cinema?.length, k).toBeGreaterThan(1);
+      for (const c of list) expect(scene!.cinema, c.id).toContain(c.id);
+    }
   });
 
   it('finds the CG of a scene played with somebody, and only with them', () => {

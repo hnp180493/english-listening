@@ -258,9 +258,107 @@ button.town-mem-card:focus-visible .town-mem-pic {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
+/* ── wedding cinema reel (RomanceScene.cinema) ── */
+.town-cg-cinema {
+  position: absolute;
+  inset: 0;
+  z-index: 380;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  outline: none;
+}
+.town-cg-cinema.is-page {
+  position: fixed;
+}
+.town-cg-cinema-scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, #0a0a0c 92%, transparent);
+}
+.town-cg-cinema-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: min(100%, 720px);
+}
+.town-cg-cinema-label {
+  margin: 0;
+  color: color-mix(in srgb, #fff 55%, transparent);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.town-cg-cinema-frame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: #111;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, #fff 12%, transparent),
+    var(--shadow-lg);
+  animation: town-cg-cinema-in 500ms var(--ease) both;
+}
+.town-cg-cinema-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+}
+.town-cg-cinema-blank {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: color-mix(in srgb, #fff 40%, transparent);
+  font-size: var(--fs-sm);
+}
+.town-cg-cinema-title {
+  margin: var(--space-1) 0 0;
+  color: #fff;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  text-align: center;
+}
+.town-cg-cinema-story {
+  margin: 0;
+  max-width: 36em;
+  color: color-mix(in srgb, #fff 78%, transparent);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+.town-cg-cinema-count {
+  margin: 0;
+  color: color-mix(in srgb, #fff 45%, transparent);
+  font-size: var(--fs-xs);
+}
+.town-cg-cinema-foot {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.town-cg-cinema-foot .btn {
+  color: color-mix(in srgb, #fff 80%, transparent);
+}
+@keyframes town-cg-cinema-in {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .town-cg-scene,
-  .town-cgv {
+  .town-cgv,
+  .town-cg-cinema-frame {
     animation: none;
   }
 }

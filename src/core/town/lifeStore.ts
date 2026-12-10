@@ -12,6 +12,7 @@ import { dramaPackOf } from '../../data/romance/drama';
 import { suitorOf } from '../../data/romance';
 import { addGiftCount, townDay } from './progress';
 import { BOUQUET, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
+import { BOND_LOW_FLAG, type PickMade } from './romanceBranch';
 import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownCelebration } from './store';
 import { isBuilt } from './economy';
 import { saturdayGuest } from './westbayVisit';
@@ -121,14 +122,17 @@ export interface RomanceDone {
   celebrations: TownCelebration[];
   /** A baby was born: their id. */
   kidId?: string;
+  /** The crisis ended it: they broke up with the learner (docs/romance-branching.md §3). */
+  parted?: boolean;
 }
 
 /**
- * A step was played through: record it, pay its friendship points (and the choice's, the first time), use up the
- * bouquet or the ring. `choice`: the option picked in the scene. `baby`: the name and boy / girl of a new child.
- * Refused (ok false) when the step is not ready any more (another tab did it, a new day).
+ * A step was played through: record it, pay its friendship points (and each choice's, the first time), use up the
+ * bouquet or the ring. `choice`: the option picked in the scene, or (a branching scene, ./romanceBranch) every pick
+ * made, each under its branch point's key. `baby`: the name and boy / girl of a new child. Refused (ok false) when the
+ * step is not ready any more (another tab did it, a new day).
  */
-export function finishRomanceStep(step: RomanceStep, choice: { id: string; points: number } | null, baby?: { name: string; gender: Kid['gender'] }, now: number = Date.now()): RomanceDone {
+export function finishRomanceStep(step: RomanceStep, choice: { id: string; points: number } | readonly Omit<PickMade, 'heard'>[] | null, baby?: { name: string; gender: Kid['gender'] }, now: number = Date.now()): RomanceDone {
   const fresh = townRomanceSteps(step.placeId, now, step.where).find((s) => s.kind === step.kind && s.kidId === step.kidId && s.heard === step.heard);
   if (!fresh?.ready) return { ok: false, points: 0, celebrations: [] };
   let life = loadTownLife();
@@ -150,17 +154,23 @@ export function finishRomanceStep(step: RomanceStep, choice: { id: string; point
     life = made.life;
     kidId = made.id;
   }
-  if (choice && step.scene) {
-    const c = withChoice(life, step.scene.id, choice.id, now);
+  const picks = !choice || !step.scene ? [] : 'id' in choice ? [{ key: step.scene.id, ...choice }] : choice;
+  // the crisis's second cold choice while the bond is low: they end it (a break-up by them, after the scene)
+  const parted = picks.some((p) => p.ends === 'part') && !!fresh.memory?.flags.has(BOND_LOW_FLAG);
+  if (parted) points = 0;
+  for (const p of picks) {
+    const c = withChoice(life, p.key, p.id, now);
     life = c.life;
-    if (c.first) points += choice.points;
+    if (c.first) points += p.points;
   }
+  if (parted) life = withEvent(life, { kind: 'broke-up', who: step.placeId, at: now + 1, o: 'them' });
   if (step.kind === 'confess') progress = addGiftCount(progress, 'given', BOUQUET, device);
-  if (step.kind === 'proposal') progress = addGiftCount(progress, 'given', RING, device);
+  // a "not yet" (docs/romance-branching.md §3) gives the ring back: only a yes uses it up
+  if (step.kind === 'proposal' && step.records === 'engaged') progress = addGiftCount(progress, 'given', RING, device);
   const w = addFriendPoints(progress, step.placeId, points, device);
   const saved = writeLife(life);
   const t = commitTown(w.progress, now);
-  return { ok: saved && t.saved, points: w.points, celebrations: t.celebrations, kidId };
+  return { ok: saved && t.saved, points: w.points, celebrations: t.celebrations, kidId, ...(parted ? { parted } : {}) };
 }
 
 // ───────────────────────── married life (docs/marriage-plan.md) ─────────────────────────

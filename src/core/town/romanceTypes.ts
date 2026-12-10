@@ -20,10 +20,26 @@ export interface ChatLine {
   en?: string;
   /** Vietnamese: the meaning of `en`, or the narration itself. */
   vi: string;
-  /** A memory: the line is said only when this option (a ChatOption id of an earlier scene) was chosen… */
+  /**
+   * A memory: the line is said only when this flag is set: a ChatOption id chosen, a name an option `sets`, a 'scene'
+   * event of the route (an ending), or BOND_LOW_FLAG (docs/romance-branching.md §3). A flag set by an option of the SAME
+   * scene works at once: the lines after that choice follow it (./romanceBranch scenePath)…
+   */
   if?: string;
-  /** …or only when it was not. */
+  /** …or only when it is not set. */
   unless?: string;
+  /**
+   * She says it again, slowly and clearly, after the learner misheard a key line: played in careful mode ("Rõ từng từ",
+   * its own `careful` clip). Only in an option's reply, after the choice (docs/romance-branching.md §2.4).
+   */
+  careful?: boolean;
+  /**
+   * Town memory (docs/marriage-plan.md M2): only when the learner already has an ex (`exesOf` — any past union,
+   * not the person being courted now). Pair with `unlessEx` so one of the two always plays.
+   */
+  ifEx?: boolean;
+  /** Only when the learner has never had an ex yet. */
+  unlessEx?: boolean;
   /** The speaker's face while this line is shown: a face of core/town/faceMood.ts (docs/portrait-prompts.md). */
   mood?: FaceMood;
   /**
@@ -37,24 +53,53 @@ export interface ChatLine {
   cg?: string;
 }
 
-/** A choice inside a scene: what the learner's character answers. */
+/**
+ * A choice inside a scene (a branch point, docs/romance-branching.md §4): what the learner's character answers or does.
+ * Its pick is kept in town-life `choices` under the scene id (the first branch point, no `id`) or `<sceneId>:<id>`.
+ */
 export interface ChatChoice {
-  /** Index in `lines` after which the choice is asked. */
+  /** Index in `lines` after which the choice is asked (in an option's `then`: index in that option's `reply`). */
   after: number;
   /** Vietnamese question shown over the options ("Bạn trả lời sao?"). */
   q: string;
   options: readonly ChatOption[];
+  /** The branch point's id in the scene ('b', 'again'…): every branch point but the scene's first has one. */
+  id?: string;
+  /**
+   * Key lines (indices in `lines`; in a `then`, in the parent option's `reply`): their Vietnamese meaning is hidden
+   * until the choice is made, so the right option is the one of a learner who HEARD them (docs/romance-branching.md §2).
+   */
+  hear?: readonly number[];
 }
+
+/** An action instead of words (no English: narration, so no clip): its icon in the scene. */
+export type ChatAct = 'touch' | 'quiet' | 'joke' | 'gift' | 'stay' | 'leave';
 
 export interface ChatOption {
   id: string;
-  /** The English the learner's character says. */
-  en: string;
+  /** The English the learner's character says; absent for a silent action (`act`). */
+  en?: string;
+  /** The meaning of `en`, or (an action) what the learner's character does ("Ngồi xuống cạnh Zoe"). */
   vi: string;
   /** Friendship points: a warm answer +10…+20, a clumsy one 0…−10. */
   points: number;
-  /** Their answer to this option (1–2 lines), played before the scene goes on. */
+  /** Their answer to this option (1–2 lines; in a branching scene up to 4), played before the scene goes on. */
   reply: readonly ChatLine[];
+  /** An action (its icon); with `en` it is something done while saying it. */
+  act?: ChatAct;
+  /** At a choice with key lines (`hear`): true = fits what was said, false = goes against it (a nice-sounding trap). */
+  heard?: boolean;
+  /** One choice inside this option's reply (after reply line `then.after`): one level only, never nested deeper. */
+  then?: ChatChoice;
+  /** 'end': the scene stops after this option's reply (the learner left); otherwise it goes back to the lines. */
+  rejoin?: 'end';
+  /** Named flags this option sets besides its own id (ChatLine.if / unless, RomanceScene.if / unless). */
+  sets?: readonly string[];
+  /**
+   * The crisis only (an option of a `then`): picked while the route's bond is low (BOND_LOW_FLAG), she ends it: a
+   * break-up by them, and the scene stops here. Otherwise the scene stops here too, the two still together.
+   */
+  ends?: 'part';
 }
 
 /** A text scene (a confession, a date, the proposal, a day of married life…). */
@@ -67,8 +112,19 @@ export interface RomanceScene {
   scene: string;
   /** 5 to 9 lines. */
   lines: readonly ChatLine[];
-  /** At most one choice per scene. */
+  /** The scene's first choice (most scenes have at most this one). */
   choice?: ChatChoice;
+  /** More branch points on the lines, each with an `id` (two at most in a scene, `choice` counted). */
+  choices?: readonly ChatChoice[];
+  /** A later date that is played only when this flag is set (Suitor.moreDates)… */
+  if?: string;
+  /** …or only when it is not (two versions of one date). */
+  unless?: string;
+  /**
+   * Wedding-day photo reel (docs/portraits/cg.md): CG ids shown as a short cinema slideshow after the lines,
+   * then kept in "Kỷ niệm". Same scene may list several CGs; the dialogue's own `cg:` (if any) stays separate.
+   */
+  cinema?: readonly string[];
 }
 
 /** Everything one courtable resident says along the way (data/romance/<placeId>.ts). */
@@ -98,6 +154,14 @@ export interface Suitor {
   story?: readonly StoryChapter[];
   /** Their own scene for the arrival of the first child of the two (the 'baby' step); may say `{kid}`. */
   baby?: RomanceScene;
+  /**
+   * Endings by the route's bond (docs/romance-branching.md §3, the pilot: Zoe's): the proposal as it goes when the
+   * bond is high (`good`, else `proposal`), and their gentle "not yet" when it is low (`later`). A route without it:
+   * the proposal is always a yes, as before.
+   */
+  endings?: { good?: RomanceScene; later: RomanceScene };
+  /** After a "not yet": dates to make up, one a day, each with a key line; one heard right opens the proposal again. */
+  mends?: readonly RomanceScene[];
 }
 
 /** A chapter of married life's story (Suitor.story). */
@@ -109,22 +173,56 @@ export interface StoryChapter extends RomanceScene {
   kid?: 'none' | 'some';
 }
 
+/** Extra town facts when filtering remembered lines (`ifEx` / `unlessEx`). */
+export type RememberedLife = { hasEx?: boolean };
+
 /**
- * The scene as it is played after the choices already made (`chosen`: option ids): lines with `if` / `unless` kept or
- * left out, the choice moved to the same line it followed.
+ * The scene as it is played after the choices already made (`chosen`: option ids) and town facts (`hasEx`): lines with
+ * `if` / `unless` / `ifEx` / `unlessEx` kept or left out, the choice moved to the same line it followed.
  */
-export function remembered(scene: RomanceScene, chosen: ReadonlySet<string>): RomanceScene {
-  if (!scene.lines.some((l) => l.if || l.unless)) return scene;
-  const keep = (l: ChatLine) => (!l.if || chosen.has(l.if)) && (!l.unless || !chosen.has(l.unless));
+export function remembered(scene: RomanceScene, chosen: ReadonlySet<string>, life: RememberedLife = {}): RomanceScene {
+  const hasEx = !!life.hasEx;
+  if (!scene.lines.some((l) => l.if || l.unless || l.ifEx || l.unlessEx)) return scene;
+  // a flag this scene's own choices set is not known yet: its lines stay, ./romanceBranch scenePath decides as it plays
+  const own = flagsSetIn(scene);
+  const keep = (l: ChatLine) =>
+    (!l.if || own.has(l.if) || chosen.has(l.if)) &&
+    (!l.unless || own.has(l.unless) || !chosen.has(l.unless)) &&
+    (!l.ifEx || hasEx) &&
+    (!l.unlessEx || !hasEx);
   const lines = scene.lines.filter(keep);
-  if (!scene.choice) return { ...scene, lines };
-  const after = scene.lines.slice(0, scene.choice.after + 1).filter(keep).length - 1;
-  return { ...scene, lines, choice: { ...scene.choice, after: Math.max(0, after) } };
+  // every reference to a line by its index follows it (the choices' `after` and `hear`)
+  const kept = (n: number) => scene.lines.slice(0, n).filter(keep).length;
+  const move = (c: ChatChoice): ChatChoice => {
+    const out: ChatChoice = { ...c, after: Math.max(0, kept(c.after + 1) - 1) };
+    if (c.hear) out.hear = c.hear.filter((i) => scene.lines[i] && keep(scene.lines[i])).map(kept);
+    return out;
+  };
+  const out: RomanceScene = { ...scene, lines };
+  if (scene.choice) out.choice = move(scene.choice);
+  if (scene.choices) out.choices = scene.choices.map(move);
+  return out;
+}
+
+/** Every flag a choice of this scene sets: its options' ids and `sets`, the options of a choice inside one too. */
+export function flagsSetIn(scene: RomanceScene): Set<string> {
+  const out = new Set<string>();
+  const add = (c: ChatChoice | undefined) => {
+    for (const o of c?.options ?? []) {
+      out.add(o.id);
+      for (const f of o.sets ?? []) out.add(f);
+      add(o.then);
+    }
+  };
+  add(scene.choice);
+  for (const c of scene.choices ?? []) add(c);
+  return out;
 }
 
 /** Every text scene of a suitor, in play order (the clip inventory, the admin page, the tests). */
 export function suitorScenes(s: Suitor): RomanceScene[] {
-  return [s.confess, ...s.dates, ...(s.moreDates ?? []), s.proposal, s.vows, ...s.daily, ...(s.story ?? []), ...(s.baby ? [s.baby] : [])];
+  const endings = s.endings ? [...(s.endings.good ? [s.endings.good] : []), s.endings.later, ...(s.mends ?? [])] : (s.mends ?? []);
+  return [s.confess, ...s.dates, ...(s.moreDates ?? []), s.proposal, ...endings, s.vows, ...s.daily, ...(s.story ?? []), ...(s.baby ? [s.baby] : [])];
 }
 
 /** Children: what a child says at each age (data/romance/kids.ts). The child's name is `{kid}`. */

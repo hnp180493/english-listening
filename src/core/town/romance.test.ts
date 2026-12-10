@@ -7,6 +7,7 @@ import { promiseWhen, type MeetWhen } from './drama';
 import { DRAMA_PACKS } from '../../data/romance/drama';
 import { townDay } from './progress';
 import { remembered, suitorScenes, type RomanceScene } from './romanceTypes';
+import { isBranching, routeFlags } from './romanceBranch';
 import { SUITOR as LILY } from '../../data/romance/park';
 
 const T = new Date(2026, 10, 22, 10).getTime();
@@ -14,6 +15,24 @@ const DAY = 86400000;
 const man = (life = emptyTownLife()) => withProfile(life, { gender: 'male', name: 'Phước', skin: '#f6d3b8', hair: 'short', hairColor: '#3b2a22' }, T);
 const woman = () => withProfile(emptyTownLife(), { gender: 'female', name: 'Lan', skin: '#f6d3b8', hair: 'long', hairColor: '#3b2a22' }, T);
 const facts = (hearts: number, bouquets = 0, rings = 0) => ({ hearts, bouquets, rings });
+
+describe('remembered ifEx / unlessEx (any past ex)', () => {
+  it('keeps ifEx only when hasEx, and unlessEx only when not', () => {
+    const scene = {
+      id: 'x',
+      title: 't',
+      scene: 's',
+      lines: [
+        { who: 'them' as const, en: 'A', vi: 'A', ifEx: true },
+        { who: 'them' as const, en: 'B', vi: 'B', unlessEx: true },
+        { who: 'them' as const, en: 'C', vi: 'C' },
+      ],
+    };
+    expect(remembered(scene, new Set(), { hasEx: true }).lines.map((l) => l.en)).toEqual(['A', 'C']);
+    expect(remembered(scene, new Set(), { hasEx: false }).lines.map((l) => l.en)).toEqual(['B', 'C']);
+    expect(remembered(scene, new Set(), {}).lines.map((l) => l.en)).toEqual(['B', 'C']);
+  });
+});
 
 describe('who courts whom (owner, 2026-11-22: by the character chosen)', () => {
   it('a man courts the six women (Zoe too, owner 2026-11-24), a woman the five men; Max and Grace are nobody\'s', () => {
@@ -86,7 +105,8 @@ describe('the scenes (data/romance)', () => {
         daily: s.daily.includes(scene),
         // a scene that may name the child: the spouse's own baby scene, a chapter told once there is one
         kid: scene === s.baby || (s.story ?? []).some((c) => c === scene && c.kid === 'some'),
-        options: new Set(suitorScenes(s).flatMap((x) => x.choice?.options.map((o) => o.id) ?? [])),
+        // (and on a branching route, every flag it sets: core/town/romanceBranch routeFlags)
+        options: new Set([...suitorScenes(s).flatMap((x) => x.choice?.options.map((o) => o.id) ?? []), ...routeFlags(s)]),
       })),
     ),
     ...[...KID_LINES.baby, ...KID_LINES.toddler, ...KID_LINES.child].map((scene) => ({ scene, daily: false, kid: true, options: new Set<string>() })),
@@ -94,10 +114,13 @@ describe('the scenes (data/romance)', () => {
   const check = (scene: RomanceScene, min: number, max: number, options: ReadonlySet<string> = new Set()) => {
     // a line that remembers a choice names one of this suitor's options; the scene is the right length either way
     for (const l of scene.lines) for (const o of [l.if, l.unless]) if (o) expect(options.has(o), `${scene.id}: ${o}`).toBe(true);
-    for (const shown of [remembered(scene, new Set()), remembered(scene, options)]) {
-      expect(shown.lines.length, scene.id).toBeGreaterThanOrEqual(min);
-      expect(shown.lines.length, scene.id).toBeLessThanOrEqual(max);
-      if (shown.choice) expect(shown.choice.after, scene.id).toBeLessThan(shown.lines.length);
+    // a branching scene's length is counted along each way through it (./romanceBranch.test.ts)
+    for (const life of isBranching(scene) ? [] : ([{}, { hasEx: true }, { hasEx: false }] as const)) {
+      for (const shown of [remembered(scene, new Set(), life), remembered(scene, options, life)]) {
+        expect(shown.lines.length, scene.id).toBeGreaterThanOrEqual(min);
+        expect(shown.lines.length, scene.id).toBeLessThanOrEqual(max);
+        if (shown.choice) expect(shown.choice.after, scene.id).toBeLessThan(shown.lines.length);
+      }
     }
     expect(scene.title.trim(), scene.id).not.toBe('');
     expect(scene.scene.trim(), scene.id).not.toBe('');

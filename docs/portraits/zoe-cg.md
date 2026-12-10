@@ -11,8 +11,10 @@ giống game nào.
 ## Xem kỹ trước khi tải về
 
 - **tranh nằm ngang 16:9**, không chữ, không khung, không logo;
-- Zoe đúng như tờ chân dung của cô (`docs/portraits/zoe.md`): tóc hồng tươi búi cao trên đỉnh đầu, vài lọn rủ, mắt hổ phách, da nâu ấm, khoảng 25 tuổi; thường mặc áo vàng với áo khoác bò nhỏ. Max (hai tranh có anh) đúng như `docs/portraits/max.md`: tóc vàng cát dựng rối, tàn nhang, mắt xanh lá, áo phông xám than.
-- **không thấy mặt nhân vật của bạn**: chỉ một bàn tay, tay áo, bờ vai hoặc tấm lưng ở mép tranh;
+- **búi tóc cao phải trọn trong khung**: chừa khoảng trống phía trên (nhân vật đứng nửa dưới khung, wide shot). Close-up mặt dễ cắt đỉnh búi — từ chối ảnh đó, gen lại.
+- Zoe đúng như tờ chân dung của cô (`docs/portraits/zoe.md`): tóc hồng tươi búi cao trên đỉnh đầu, vài lọn rủ, mắt hổ phách, da ấm sáng vừa (không nâu đậm, không trắng sứ), khoảng 25 tuổi; thường mặc áo vàng với áo khoác bò nhỏ. Max (hai tranh có anh) đúng như `docs/portraits/max.md`: tóc vàng cát dựng rối, tàn nhang, mắt xanh lá, áo phông xám than.
+- **nhân vật của bạn**: ưu tiên chỉ tay / tay áo / vai. Nếu lộ tóc thì **luôn nâu đậm / đen ngắn** — không bao giờ vàng (vàng = Max). Đừng để AI đổi màu tóc giữa các tấm.
+- **đừng rập khuôn**: tránh lặp “nhìn qua vai + Zoe nhìn thẳng camera / OTS”. Đổi tư thế: nghiêng profile, ngồi, chạy, quay lưng, nhảy múa, chỉ tay, nhìn phong cảnh…
 - người trong tranh là người lớn, cảnh ấm áp, lành mạnh.
 
 ## Khung của Zoe (mọi tranh của cô)
@@ -39,10 +41,10 @@ sandy-blond hair, green eyes, a charcoal-grey T-shirt.
 | Mã | Tên trong album | Cảnh | Hiện ở câu |
 |---|---|---|---|
 | `zoe-cg-daisies` | Hoa cúc ở sảnh rạp | `cinema-confess` | 5 |
-| `zoe-cg-cold-coffee` | Cốc cà phê nguội | `cinema-date-1` | 5 |
-| `zoe-cg-max-on-pier` | Max ở cầu câu | `cinema-date-2` | 4 |
-| `zoe-cg-midnight-screening` | Suất chiếu nửa đêm | `cinema-date-3` | 3 |
-| `zoe-cg-short-film` | Cái kết hay nhất | `cinema-proposal` | 6 |
+| `zoe-cg-cold-coffee` | Cốc cà phê nguội | `cinema-date-1` | 4 |
+| `zoe-cg-max-on-pier` | Max ở cầu câu | `cinema-date-2` | 5 |
+| `zoe-cg-midnight-screening` | Suất chiếu nửa đêm | `cinema-date-3` | 4 |
+| `zoe-cg-short-film` | Cái kết hay nhất | `cinema-proposal` | 8 |
 | `zoe-cg-wedding` | Máy quay vẫn chạy | `cinema-vows` | 2 |
 
 "Hiện ở câu" đếm từ 1 (trong `src/data/cg.ts` là `line`, đếm từ 0); câu đó mang dấu `cg: '<mã>'` trong cảnh.
@@ -122,7 +124,7 @@ The viewer's shoulder at the edge of the picture. Wide shot, tense and quiet.
 
 ### `zoe-cg-midnight-screening`: Suất chiếu nửa đêm
 
-Hẹn hò lần ba, nửa đêm rạp vắng, Zoe chiếu bộ phim cũ cô xem cả trăm lần hồi nhỏ cho riêng hai người: "Hồi đó phim là những người bạn duy nhất của em."
+Hẹn hò lần ba, nửa đêm rạp vắng, Zoe chiếu bộ phim cũ cô xem cả trăm lần hồi nhỏ cho riêng hai người: "Hồi đi học em nhút nhát lắm. Mấy người trên màn hình này là bạn duy nhất của em."
 
 ```
 Draw an original illustration in the style of a modern anime visual novel event CG.
@@ -146,7 +148,7 @@ front, the screen's light flooding the dark room.
 
 ### `zoe-cg-short-film`: Cái kết hay nhất
 
-Cầu hôn bằng một phim ngắn bạn tự quay (cầu câu, quầy vé, ghế đá), chiếu trên màn hình lớn; đèn bật sáng. "Trời ơi. Đó là cái kết hay nhất em từng xem." (Tranh không vẽ chữ trên màn hình.)
+Cầu hôn bằng một phim ngắn bạn tự quay (cầu câu, quầy vé, ghế đá — cảnh nào cũng có Zoe), chiếu trên màn hình lớn; cảnh cuối là chiếc nhẫn trên ghế hàng đầu, đèn bật sáng. "Trời ơi. Đó là cái kết hay nhất em từng xem." (Tranh không vẽ chữ trên màn hình.)
 
 ```
 Draw an original illustration in the style of a modern anime visual novel event CG.

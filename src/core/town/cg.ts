@@ -10,6 +10,7 @@ import { townPlace } from '../../data/town';
 import { cityPerson } from './cityPeople';
 import type { CourtStep, TownLife } from './life';
 import type { ChatLine, RomanceScene } from './romanceTypes';
+import { allChoices, branchKey, isBranching, scenePath } from './romanceBranch';
 import type { TownCg } from './cgSeen';
 
 export { CG_VERSION, emptyTownCg, mergeTownCg, parseTownCg, withCgSeen, type TownCg } from './cgSeen';
@@ -42,7 +43,9 @@ export function routeScenes(placeId: string): RomanceScene[] {
   const s = suitorOf(placeId);
   if (!s) return [];
   const isScene = (v: unknown): v is RomanceScene => !!v && typeof v === 'object' && typeof (v as RomanceScene).id === 'string' && Array.isArray((v as RomanceScene).lines);
-  return Object.values(s).flatMap((v: unknown) => (isScene(v) ? [v] : Array.isArray(v) ? v.filter(isScene) : []));
+  // (a group of scenes, like the endings { good, later }, one level down)
+  const group = (v: unknown): RomanceScene[] => (v && typeof v === 'object' && !Array.isArray(v) ? Object.values(v).filter(isScene) : []);
+  return Object.values(s).flatMap((v: unknown) => (isScene(v) ? [v] : Array.isArray(v) ? v.filter(isScene) : group(v)));
 }
 
 /** The scene a CG belongs to: one of its resident's route scenes (courtship, after-story, married days), or a child's. */
@@ -91,9 +94,16 @@ export function cgOpen(cg: CgInfo, seen: TownCg, life: TownLife, all = false): b
 
 /**
  * The lines of a scene as they were played: the learner's answer and the reply at the choice (`picked`: the option id
- * the book kept), the rest as written.
+ * the book kept), the rest as written. A branching scene (./romanceBranch) follows every pick the book kept
+ * (`choices`), up to a choice never made.
  */
-export function playedLines(scene: RomanceScene, picked: string | null): ChatLine[] {
+export function playedLines(scene: RomanceScene, picked: string | null, choices: Readonly<Record<string, { o: string }>> = {}): ChatLine[] {
+  if (isBranching(scene)) {
+    const picks: Record<string, string> = {};
+    for (const { key } of allChoices(scene)) if (choices[key]) picks[key] = choices[key].o;
+    if (picked && scene.choice) picks[branchKey(scene, scene.choice)] = picked;
+    return scenePath(scene, picks).items.map((it) => it.line);
+  }
   const out: ChatLine[] = [];
   const at = scene.choice ? Math.min(scene.choice.after, scene.lines.length - 1) : -1;
   const option = picked ? scene.choice?.options.find((o) => o.id === picked) : undefined;

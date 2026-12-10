@@ -3,6 +3,7 @@
 import { mergeDictionaries } from '../merge';
 import benchmark from './content/benchmark';
 import cg from './content/cg';
+import cgCinema from './content/cgCinema';
 import chunks from './content/chunks';
 import courseIndex from './content/course-index';
 import courseIrregular from './content/course-irregular';
@@ -14,4 +15,4 @@ import realClips from './content/realClips';
 import rideShouts from './content/rideShouts';
 import sentences from './content/sentences';
 
-export default mergeDictionaries({ benchmark, cg, chunks, courseIndex, courseIrregular, courseLoanwords, courseSpelling, lessons, pairs, realClips, rideShouts, sentences });
+export default mergeDictionaries({ benchmark, cg, cgCinema, chunks, courseIndex, courseIrregular, courseLoanwords, courseSpelling, lessons, pairs, realClips, rideShouts, sentences });

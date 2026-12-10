@@ -1,22 +1,40 @@
 // A scene of "Hẹn hò, cưới, con" (docs/town.md §15): the lines one at a time, each English line with its Vietnamese
 // meaning, said as it appears in the speaker's own Gemini voice (owner, 2026-11-22: "mỗi người nên một giọng vì đây là
 // game mà, vẫn xài gemini đi"; core/town/romanceAudio): the shipped clip when there is one, else the browser voice of
-// that sex (never a paid request). ▶ says it again. At most one choice, then "Xong".
+// that sex (never a paid request). ▶ says it again. A choice, then "Xong".
+//
+// A branching scene (docs/romance-branching.md; the way through it is core/town/romanceBranch scenePath): up to two
+// choices on the lines, options that are words or actions, each with its own short stretch (and at most one choice
+// inside), key lines whose meaning shows only once the learner has chosen, a stretch that ends the scene early. A
+// scene without those plays exactly as before.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Volume2 } from 'lucide-react';
+import { Armchair, Check, DoorOpen, FastForward, Gift, Hand, Laugh, MessageCircleOff, Turtle, Volume2, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
+import ListenPair from '../../../components/ListenPair';
+import SpokenSentence from '../../../components/SpokenSentence';
+import { useShortcuts } from '../../../components/useShortcuts';
 import { speak, stopSpeaking } from '../../../core/tts';
 import { hasShippedClip, peekAudioManifest } from '../../../core/audioManifest';
 import { audioKey } from '../../../core/audioKey';
-import { romancePlayback, type SceneCast } from '../../../core/town/romanceAudio';
+import { decode } from '../../../core/decoder';
+import { CONNECTED_SLOW_TITLE } from '../../../core/playback';
+import { romancePlayback, romanceVoice, type SceneCast } from '../../../core/town/romanceAudio';
 import { fillLine } from '../../../core/town/romance';
-import type { ChatLine, ChatOption, RomanceScene } from '../../../core/town/romanceTypes';
+import type { ChatAct, ChatLine, ChatOption, RomanceScene } from '../../../core/town/romanceTypes';
+import { isBranching, scenePath, type PathItem, type PickMade, type SceneMemory, type ScenePicks } from '../../../core/town/romanceBranch';
 import { lineFace, type FaceMood } from '../../../core/town/faceMood';
 import { lineOutfit, linePose, type Outfit, type Pose } from '../../../core/town/outfit';
-import { tr } from '../../../i18n';
+import { tl, tr } from '../../../i18n';
 import { cgOfLine } from '../../../core/town/cg';
 import CgInScene from '../cg/CgInScene';
+import CgCinema from '../cg/CgCinema';
+
+/** What a scene came to: every pick (each under its branch point's key) and whether an option ended it early. */
+export interface SceneDone {
+  picks: PickMade[];
+  ended: boolean;
+}
 
 export interface StoryChatProps {
   scene: RomanceScene;
@@ -26,10 +44,16 @@ export interface StoryChatProps {
   kid?: string;
   /** Who is in it, for the voices: the one courted / the spouse, and the child's sex. */
   cast: SceneCast;
+  /** What the scene remembers (the route's flags, an ex): lines that name a flag set by this scene's own choices. */
+  memory?: SceneMemory;
   /** Say each line as it appears (the page's sound setting); ▶ always says it. */
   autoplay?: boolean;
-  /** Played through: the option picked, if the scene had a choice. */
-  onDone: (choice: ChatOption | null) => void;
+  /** The admin's replay (docs/romance-branching.md §11): a button skips to the next choice past lines already read. */
+  replay?: boolean;
+  /** Option ids picked in an earlier play: shown quieter, with a mark (a replay only). */
+  seen?: ReadonlySet<string>;
+  /** Played through: the option picked at the scene's first choice (if any), and every pick made. */
+  onDone: (choice: ChatOption | null, done: SceneDone) => void;
   /** An option was picked (before their reply shows): the page can change their face. */
   onPick?: (choice: ChatOption) => void;
   /**
@@ -44,40 +68,33 @@ export interface StoryChatProps {
   onPose?: (pose: Pose | null) => void;
 }
 
-interface Shown {
-  line: ChatLine;
-  key: string;
-}
+/** An action's icon (docs/romance-branching.md §6). */
+const ACT_ICON: Readonly<Record<ChatAct, LucideIcon>> = { touch: Hand, quiet: MessageCircleOff, joke: Laugh, gift: Gift, stay: Armchair, leave: DoorOpen };
 
-export default function StoryChat({ scene, them, you, kid = '', cast, autoplay = true, onDone, onPick, onFace, onOutfit, onPose }: StoryChatProps) {
+const NO_MEMORY: SceneMemory = { flags: new Set() };
+
+export default function StoryChat({ scene, them, you, kid = '', cast, memory = NO_MEMORY, autoplay = true, replay = false, seen, onDone, onPick, onFace, onOutfit, onPose }: StoryChatProps) {
   const [count, setCount] = useState(1);
-  const [picked, setPicked] = useState<ChatOption | null>(null);
+  const [picks, setPicks] = useState<ScenePicks>({});
+  const [cinemaDone, setCinemaDone] = useState(!(scene.cinema && scene.cinema.length > 0));
   const footRef = useRef<HTMLButtonElement>(null);
   const endRef = useRef<HTMLLIElement>(null);
-  const choiceAt = scene.choice ? Math.min(scene.choice.after, scene.lines.length - 1) : -1;
-  // the lines shown: the scene's up to the choice, the answer and the reply, then the rest
-  const all = useMemo<Shown[]>(() => {
-    const out: Shown[] = [];
-    scene.lines.forEach((line, i) => {
-      out.push({ line, key: `l${i}` });
-      if (i === choiceAt && picked) {
-        out.push({ line: { who: 'you', en: picked.en, vi: picked.vi }, key: 'pick' });
-        picked.reply.forEach((r, j) => out.push({ line: r, key: `r${j}` }));
-      }
-    });
-    return out;
-  }, [scene, choiceAt, picked]);
-  // stop at the choice until it is made
-  const gate = choiceAt >= 0 && !picked ? all.findIndex((s) => s.key === `l${choiceAt}`) + 1 : all.length;
-  const shown = all.slice(0, Math.min(count, gate));
-  const asking = choiceAt >= 0 && !picked && shown.length >= gate;
-  const finished = !asking && shown.length >= all.length;
+  const branching = useMemo(() => isBranching(scene), [scene]);
+  // the way through: the lines, each pick and its stretch in place, up to the choice asked now (or the end)
+  const path = useMemo(() => scenePath(scene, picks, memory), [scene, picks, memory]);
+  const all = path.items;
+  const shown = all.slice(0, count);
+  const asking = !!path.ask && count >= all.length;
+  const linesDone = !path.ask && count >= all.length;
+  const showCinema = linesDone && !cinemaDone && !!scene.cinema?.length;
+  const finished = linesDone && cinemaDone;
+  const firstPick = scene.choice ? (path.items.find((s) => s.kind === 'pick' && s.option && scene.choice!.options.includes(s.option))?.option ?? null) : null;
   const face = lineFace(
     // (a mood on the child's or the learner's line is theirs, not on this face)
-    shown.map((s) => ({ who: s.line.who, mood: s.line.who === 'them' || s.line.who === 'narr' ? s.line.mood : undefined, key: s.key })),
+    shown.map((s) => ({ who: s.line.who, mood: s.line.who === 'them' || s.line.who === 'narr' ? s.line.mood : undefined, kind: s.kind })),
     shown.length - 1,
     (l) => l.who === 'them',
-    (l) => l.key === 'pick',
+    (l) => l.kind === 'pick',
   );
   useEffect(() => {
     onFace?.(face);
@@ -97,18 +114,28 @@ export default function StoryChat({ scene, them, you, kid = '', cast, autoplay =
     onPose?.(faced);
   }, [faced, onPose]);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [shown.length, asking]);
+    const el = endRef.current;
+    if (!el) return;
+    // a branching choice flows under the lines (it can be taller than a phone's sheet): as it opens, the line to hear
+    // goes to the top, just under the sticky portrait, with the question and the first options below it
+    if (asking && branching) {
+      const head = el.closest('.town-love')?.querySelector<HTMLElement>('.town-love-head.is-scene');
+      el.style.scrollMarginTop = `${(head?.offsetHeight ?? 0) + 8}px`;
+      el.scrollIntoView({ block: 'start' });
+    } else el.scrollIntoView({ block: 'nearest' });
+  }, [shown.length, asking, branching]);
   useEffect(() => {
     footRef.current?.focus({ preventScroll: true });
   }, [finished]);
-  const say = (line: ChatLine) => {
+  const say = (line: ChatLine, slow = false) => {
     const p = line.en ? romancePlayback(line, cast, fillLine(line.en, you, kid)) : null;
     if (!p) return;
+    // said again slowly and clearly after a key line was misheard: careful mode, its own clip
+    const mode = line.careful ? 'careful' : p.mode;
     // the shipped clip (a called-out name left out of it); without one, the browser voice reads the line as shown
     const m = peekAudioManifest();
-    const clip = p.clip && m && hasShippedClip(m, audioKey(p.mode, p.clip, p.voice)) ? p.clip : null;
-    void speak(clip ?? p.fallback, { mode: p.mode, voice: p.voice, browserOnly: true });
+    const clip = p.clip && m && hasShippedClip(m, audioKey(mode, p.clip, p.voice)) ? p.clip : null;
+    void speak(clip ?? p.fallback, { mode, voice: p.voice, browserOnly: true, ...(slow ? { slow: true } : {}) });
   };
   // each new line is said as it appears (narration is not)
   const lastKey = shown.length ? shown[shown.length - 1].key : '';
@@ -119,71 +146,165 @@ export default function StoryChat({ scene, them, you, kid = '', cast, autoplay =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastKey, autoplay]);
   useEffect(() => () => stopSpeaking(), []);
+  // the shared practice keys: again / slowly, the key line while its choice is asked, else the last line said
+  const target = (): ChatLine | null => {
+    const hear = asking ? path.ask?.hear.filter((l) => l.en) : null;
+    if (hear?.length) return hear[hear.length - 1];
+    for (let i = shown.length - 1; i >= 0; i--) if (shown[i].line.en && shown[i].line.who !== 'you') return shown[i].line;
+    return null;
+  };
+  useShortcuts({
+    replay: () => {
+      const t = target();
+      if (!t) return false;
+      say(t);
+    },
+    slow: () => {
+      const t = target();
+      if (!t) return false;
+      say(t, true);
+    },
+  });
+  const keyLine = asking ? (path.ask?.hear.filter((l) => l.en).at(-1) ?? null) : null;
+  const pick = (o: ChatOption) => {
+    if (!path.ask) return;
+    setPicks((p) => ({ ...p, [path.ask!.key]: o.id }));
+    // a scene as before: the answer and its whole reply at once; a branching one: the answer, then line by line
+    setCount(all.length + 1 + (branching ? 0 : o.reply.length));
+    onPick?.(o);
+  };
   const name = (who: ChatLine['who']) => (who === 'them' ? them : who === 'you' ? you : who === 'kid' ? kid || 'Bé' : '');
   const fill = (t: string) => fillLine(t, you, kid);
   // a Vietnamese line is translated before the names go in (its English keeps {name} / {kid})
   const fillVi = (t: string) => fillLine(tr(t), you, kid);
-  // an event CG (data/cg.ts) above its line once that line comes (a scene line's key is `l<index>`)
-  const cgAt = (key: string) => (key[0] === 'l' ? cgOfLine(cast.placeId, scene, Number(key.slice(1))) : null);
+  // an event CG (data/cg.ts) above its line once that line comes: a scene line's by its index, a reply line's by its mark
+  const cgAt = (s: PathItem) => (s.kind === 'line' && s.at !== undefined ? cgOfLine(cast.placeId, scene, s.at) : s.line.cg ? cgOfLine(cast.placeId, { ...scene, lines: [s.line] }, 0) : null);
+  const voice = romanceVoice('them', cast);
+  const actIcon = (o: ChatOption) => (o.act ? <Icon icon={ACT_ICON[o.act]} size={15} /> : null);
   return (
-    <div className="town-chat">
+    <div className={'town-chat' + (branching ? ' is-branching' : '')}>
       <p className="town-ep-scene">{fillVi(scene.scene)}</p>
       <ol className="town-chat-lines" aria-live="polite">
-        {shown.map(({ line, key }, i) => [
-          cgAt(key) ? <CgInScene key="cg" cg={cgAt(key)!} /> : null,
-          <li key={key} ref={i === shown.length - 1 ? endRef : undefined} className={'town-chat-line is-' + line.who}>
-            {line.who === 'narr' ? (
-              <p className="town-chat-narr">{fillVi(line.vi)}</p>
-            ) : (
-              <>
-                <span className="town-chat-who">{name(line.who)}</span>
-                {line.en && (
-                  <p className="town-chat-en" lang="en">
-                    {fill(line.en)}
-                    <button type="button" className="btn btn-ghost btn-sm btn-icon town-chat-play" onClick={() => say(line)} aria-label="Nghe câu này" title="Nghe câu này">
-                      <Icon icon={Volume2} size={15} />
-                    </button>
-                  </p>
-                )}
-                <p className="town-chat-vi">{fillVi(line.vi)}</p>
-              </>
-            )}
-          </li>,
-        ])}
+        {shown.map((s, i) => {
+          const { line, key } = s;
+          const cg = cgAt(s);
+          const act = s.kind === 'pick' && s.option && !s.option.en;
+          return [
+            cg ? <CgInScene key={key + ':cg'} cg={cg} /> : null,
+            <li key={key} ref={i === shown.length - 1 ? endRef : undefined} className={'town-chat-line is-' + line.who + (act ? ' is-act' : '') + (s.keyLine ? ' is-key' : '')}>
+              {line.who === 'narr' ? (
+                <p className="town-chat-narr">{fillVi(line.vi)}</p>
+              ) : act ? (
+                <p className="town-chat-act">
+                  {actIcon(s.option!)}
+                  <span>{fillVi(line.vi)}</span>
+                </p>
+              ) : (
+                <>
+                  <span className="town-chat-who">{name(line.who)}</span>
+                  {line.en && (
+                    <p className="town-chat-en" lang="en">
+                      {s.kind === 'pick' && s.option ? actIcon(s.option) : null}
+                      {fill(line.en)}
+                      <button type="button" className="btn btn-ghost btn-sm btn-icon town-chat-play" onClick={() => say(line)} aria-label="Nghe câu này" title="Nghe câu này">
+                        <Icon icon={Volume2} size={15} />
+                      </button>
+                      {s.keyLine && (
+                        <button type="button" className="btn btn-ghost btn-sm btn-icon town-chat-play" onClick={() => say(line, true)} aria-label={CONNECTED_SLOW_TITLE} title={CONNECTED_SLOW_TITLE}>
+                          <Icon icon={Turtle} size={15} />
+                        </button>
+                      )}
+                    </p>
+                  )}
+                  {s.hidden ? <p className="town-chat-vi is-hidden">Nghĩa hiện sau khi bạn chọn</p> : <p className="town-chat-vi">{fillVi(line.vi)}</p>}
+                </>
+              )}
+            </li>,
+            s.missed && s.missed.length > 0 ? (
+              <li key={key + ':learn'} className="town-chat-learn">
+                <details className="how">
+                  <summary>{tl`${them} vừa nói gì?`}</summary>
+                  {s.missed
+                    .filter((l) => l.en)
+                    .map((l, j) => {
+                      const en = fill(l.en!);
+                      return (
+                        <div key={j} className="town-chat-learn-line">
+                          <p lang="en">{en}</p>
+                          <p className="town-chat-vi">{fillVi(l.vi)}</p>
+                          <SpokenSentence result={decode(en)} compact />
+                          <ListenPair text={en} voice={voice} browserOnly />
+                        </div>
+                      );
+                    })}
+                </details>
+              </li>
+            ) : null,
+          ];
+        })}
       </ol>
-      {asking && scene.choice ? (
-        <div className="town-chat-choice" role="group" aria-label={scene.choice.q}>
-          <p className="town-chat-q">{scene.choice.q}</p>
+      {asking && path.ask ? (
+        <div className="town-chat-choice" role="group" aria-label={path.ask.choice.q}>
+          <div className="town-chat-q-row">
+            <p className="town-chat-q">{fillVi(path.ask.choice.q)}</p>
+            {/* the key line, at hand while choosing (the options may cover it in a short sheet) */}
+            {keyLine && (
+              <span className="town-chat-q-play">
+                <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => say(keyLine)} aria-label={tl`Nghe lại câu của ${them}`} title={tl`Nghe lại câu của ${them}`}>
+                  <Icon icon={Volume2} size={15} />
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => say(keyLine, true)} aria-label={CONNECTED_SLOW_TITLE} title={CONNECTED_SLOW_TITLE}>
+                  <Icon icon={Turtle} size={15} />
+                </button>
+              </span>
+            )}
+          </div>
           <div className="town-reply-list">
-            {scene.choice.options.map((o, i) => (
-              <button
-                key={o.id}
-                type="button"
-                className="town-reply"
-                onClick={() => {
-                  setPicked(o);
-                  setCount((n) => n + 1 + o.reply.length);
-                  onPick?.(o);
-                }}
-              >
+            {path.ask.choice.options.map((o, i) => (
+              <button key={o.id} type="button" className={'town-reply' + (o.en ? '' : ' is-act') + (seen?.has(o.id) ? ' is-seen' : '')} onClick={() => pick(o)}>
                 <span className="town-reply-key" aria-hidden="true">
                   {i + 1}
                 </span>
                 <span className="town-reply-text">
-                  <span lang="en">{fill(o.en)}</span>
-                  <span className="town-chat-vi">{fillVi(o.vi)}</span>
+                  {o.en ? (
+                    <>
+                      <span lang="en" className="town-reply-en">
+                        {actIcon(o)}
+                        {fill(o.en)}
+                      </span>
+                      <span className="town-chat-vi">{fillVi(o.vi)}</span>
+                    </>
+                  ) : (
+                    <span className="town-chat-act">
+                      {actIcon(o)}
+                      <span>{fillVi(o.vi)}</span>
+                    </span>
+                  )}
+                  {seen?.has(o.id) && (
+                    <span className="town-reply-seen">
+                      <Icon icon={Check} size={13} />
+                      <span>Đã chọn lần trước</span>
+                    </span>
+                  )}
                 </span>
               </button>
             ))}
           </div>
         </div>
-      ) : (
+      ) : showCinema ? null : (
         <div className="town-talk-foot">
-          <button ref={footRef} type="button" className="btn btn-primary" onClick={() => (finished ? onDone(picked) : setCount((n) => n + 1))} aria-keyshortcuts="Enter">
+          <button ref={footRef} type="button" className="btn btn-primary" onClick={() => (finished ? onDone(firstPick, { picks: path.picks, ended: path.ended }) : setCount((n) => n + 1))} aria-keyshortcuts="Enter">
             {finished ? 'Xong' : 'Tiếp'}
           </button>
+          {replay && !linesDone && count < all.length - 1 && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCount(all.length)}>
+              <Icon icon={FastForward} size={15} />
+              {path.ask ? 'Tua tới lựa chọn' : 'Tua tới cuối cảnh'}
+            </button>
+          )}
         </div>
       )}
+      {showCinema && scene.cinema && <CgCinema ids={scene.cinema} sound={autoplay} onDone={() => setCinemaDone(true)} />}
     </div>
   );
 }

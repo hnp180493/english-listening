@@ -78,6 +78,7 @@ import type { CafeOrder } from './town/cafeTypes';
 import { streetPlan } from './town/streetTalk';
 import type { StreetTalk } from './town/streetTalkTypes';
 import { suitorScenes, type ChatLine, type KidLines, type RomanceScene, type Suitor } from './town/romanceTypes';
+import { everyLine } from './town/romanceBranch';
 import { CITY_CLIP_GROUPS, westbayClipLines, type CityClipGroup, type WestbayClipLine } from './town/westbayLines';
 
 /** Where a clip is played from (first use wins when several share one clip). */
@@ -573,15 +574,12 @@ function addCafe(c: Collector, orders: readonly CafeOrder[]): void {
 
 function addRomance(c: Collector, { suitors, kids, kidTopics = [] }: NonNullable<InventoryContent['romance']>): void {
   const sayScene = (scene: RomanceScene, cast: SceneCast) => {
-    const lines: { line: ChatLine; ref: string }[] = scene.lines.map((line, i) => ({ line, ref: `${scene.id}#${i}` }));
-    for (const o of scene.choice?.options ?? []) {
-      lines.push({ line: { who: 'you', en: o.en, vi: o.vi }, ref: o.id });
-      o.reply.forEach((line, i) => lines.push({ line, ref: `${o.id}#${i}` }));
-    }
-    for (const { line, ref } of lines) {
+    // every branch of a branching scene too (core/town/romanceBranch everyLine); a line said again clearly after a
+    // misheard key line is a careful clip (StoryChat plays it in careful mode)
+    for (const { line, ref } of everyLine(scene)) {
       const voice = romanceVoice(line.who, cast);
       const text = line.en ? romanceAudioText(line.en) : null;
-      if (voice && text) c.add('town', ref, 'main', 'connected', text, false, voice);
+      if (voice && text) c.add('town', ref, line.careful ? 'careful' : 'main', line.careful ? 'careful' : 'connected', text, false, voice);
     }
   };
   for (const s of suitors) {

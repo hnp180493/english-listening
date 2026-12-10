@@ -145,6 +145,18 @@ const people: Record<string, string> = {
   'Một ngày kỷ niệm thật đẹp với {}': 'A lovely anniversary with {0}',
   '{} bớt buồn rồi': '{0} is less sad now',
   '{} vẫn còn buồn': '{0} is still sad',
+  '{} muốn chờ thêm một chút': '{0} wants to wait a little longer',
+  '{} {} hơi chạnh lòng (−{}).': '{0} {1} feels a little hurt (−{2}).',
+  'Chơi thử xong, không ghi gì. Các lựa chọn: {}.': 'Test run over, nothing saved. Your choices: {0}.',
+  '{} đã chia tay bạn. Một tuần sau có thể nói chuyện lại.': '{0} broke up with you. You can talk again in a week.',
+  'Chơi lại cảnh này': 'Replay this scene',
+  'Admin: chơi lại một cảnh (không ghi điểm)': 'Admin: replay a scene (no points saved)',
+  'Nghĩa hiện sau khi bạn chọn': 'The meaning shows after you choose',
+  'Lựa chọn này có thể thay đổi chuyện của hai người.': 'This choice could change things between you two.',
+  'Đã chọn lần trước': 'Picked last time',
+  'Tua tới lựa chọn': 'Skip to the choice',
+  'Tua tới cuối cảnh': 'Skip to the end',
+  'Nghe lại câu của {}': 'Hear {0}\'s line again',
 };
 
 export default people;

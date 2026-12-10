@@ -11,6 +11,10 @@ trong sổ thì kỷ niệm của nó tự mở).
 
 > **Đã gắn vào cảnh (2026-12-06):** tuyến mới của Lily đã gộp, và cả mười câu đã được đánh dấu bằng `cg: '<mã>'`
 > trong `src/data/romance/park.ts`. Dấu đó đi theo câu, nên câu "nhớ lựa chọn" bị ẩn cũng không làm lệch chỗ tranh hiện.
+>
+> **Chiếu ảnh cưới (2026-12-09):** `park-vows` có `cinema: […]` — sau lời thề, app chiếu mười ảnh ngày cưới
+> (`lily-cg-wed-*` + `lily-cg-wedding`) kiểu rạp nhỏ / Stardew memory reel (`features/town/cg/CgCinema.tsx`).
+> Cùng một cảnh được phép nhiều CG khi chúng nằm trong `cinema`.
 
 ## Cách làm (giống chân dung)
 

@@ -108,7 +108,7 @@ function MemoryLines({ cg, life }: { cg: CgInfo; life: TownLife }) {
     .filter((k) => k.union?.startsWith(`u-${cg.placeId}-`))
     .sort((a, b) => a.born - b.born)[0];
   const cast: SceneCast = { placeId: cg.placeId, kid: kid?.gender };
-  const lines = playedLines(scene, life.choices[scene.id]?.o ?? null);
+  const lines = playedLines(scene, life.choices[scene.id]?.o ?? null, life.choices);
   const mark = scene.lines[cgLineIndex(cg, scene)];
   const fillVi = (t: string) => fillLine(tr(t), you, kid?.name ?? '');
   const say = (line: ChatLine) => {

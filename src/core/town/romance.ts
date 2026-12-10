@@ -21,6 +21,7 @@ import { anniversaryDayScene, anniversaryForgotScene, anniversaryLabel, annivers
 import { KID_TOPIC_SCENES } from '../../data/romance/kidTopics';
 import { confrontScene } from './confront';
 import { remembered, type RomanceScene, type StoryChapter, type Suitor } from './romanceTypes';
+import { BOND_LOW_FLAG, BOND_PART, heardRight, proposalEnding, routeBond, sceneOpen, setFlags, type SceneMemory } from './romanceBranch';
 import type { DramaCause, DramaScene } from './dramaTypes';
 import { asIs, getLang, tl, tr } from '../../i18n';
 
@@ -106,6 +107,8 @@ export interface RomanceStep {
   away?: RomanceWhere;
   /** A date after the three or a chapter of married life's story (Suitor.moreDates / story): its id, written down as heard when done. */
   heard?: string;
+  /** What the scene remembers (docs/romance-branching.md §3): the route's flags and whether there is an ex. */
+  memory?: SceneMemory;
 }
 
 /** The map the learner is on: the town or Westbay (docs/marriage-plan.md §7 "Sống ở đâu"). */
@@ -222,10 +225,11 @@ export function marriedLife(life: TownLife, now: number) {
  */
 export function romanceSteps(life: TownLife, placeId: string, facts: RomanceFacts, now: number): RomanceStep[] {
   const where = facts.where ?? 'town';
-  // a line that remembers an earlier choice (ChatLine.if / unless) is kept or left out here
-  const chosen = new Set(Object.values(life.choices).map((c) => c.o));
-  const steps = stepsOf(life, placeId, facts, now)
-    .map((s) => (s.scene ? { ...s, scene: remembered(s.scene, chosen) } : s))
+  // a line that remembers an earlier choice or a flag (ChatLine.if / unless) or an ex (ifEx / unlessEx) is kept or left
+  // out here; a flag the scene's own choices set waits for them (./romanceBranch scenePath)
+  const memory = sceneMemory(life, placeId, now);
+  const steps = stepsOf(life, placeId, facts, now, memory.flags)
+    .map((s) => (s.scene ? { ...s, scene: remembered(s.scene, memory.flags, memory), memory } : s))
     .map((s) => (townPlace(placeId) ? placed(s, facts) : s))
     .map((s) => mapped(s, where, now, !!facts.present));
   // the place noted for today's meeting (./drama marriedNow), for staging it there
@@ -233,21 +237,81 @@ export function romanceSteps(life: TownLife, placeId: string, facts: RomanceFact
   return steps.map((s) => staged(s, where, noted, facts));
 }
 
+/**
+ * What a scene of this route remembers (docs/romance-branching.md §3), worked out from what is stored already: every
+ * option ever chosen, the flags those options set, the route's 'scene' events (a later date, an ending), and on a route
+ * with endings BOND_LOW_FLAG while its bond is low; and whether the learner has an ex.
+ */
+export function sceneMemory(life: TownLife, placeId: string, now: number): SceneMemory & { flags: Set<string> } {
+  const flags = new Set(Object.values(life.choices).map((c) => c.o));
+  const suitor = suitorOf(placeId);
+  if (suitor) {
+    for (const f of setFlags(life.choices, suitor)) flags.add(f);
+    for (const e of Object.values(life.events)) if (e.kind === 'scene' && e.who === placeId && e.o) flags.add(e.o);
+    if (suitor.endings && routeBond(life.choices, suitor).share < BOND_PART) flags.add(BOND_LOW_FLAG);
+  }
+  return { flags, hasEx: exesOf(life, now).length > 0 };
+}
+
 /** The scenes of a longer courtship and of married life's story heard in this union ('scene' events), in order. */
-function heardIn(u: Union): { ids: Set<string>; last: number } {
+function heardIn(u: Union): { ids: Set<string>; last: number; at: Map<string, number> } {
   const ids = new Set<string>();
+  const at = new Map<string, number>();
   let last = 0;
   for (const e of u.log) {
     if (e.kind !== 'scene' || !e.o) continue;
     ids.add(e.o);
+    if (!at.has(e.o)) at.set(e.o, e.at);
     last = Math.max(last, e.at);
   }
-  return { ids, last };
+  return { ids, last, at };
 }
 
-/** The dates a courtship asks for before the proposal: one for a second courtship of the same person, else three and the suitor's more. */
-function courtDates(suitor: Suitor, again: boolean): readonly RomanceScene[] {
-  return again ? suitor.dates.slice(0, 1) : [...suitor.dates, ...(suitor.moreDates ?? [])];
+/**
+ * The dates a courtship asks for before the proposal: one for a second courtship of the same person, else three and the
+ * suitor's more (a later date with a scene-level `if` / `unless` only when its flag says so).
+ */
+function courtDates(suitor: Suitor, again: boolean, flags: ReadonlySet<string> = new Set()): readonly RomanceScene[] {
+  return again ? suitor.dates.slice(0, 1) : [...suitor.dates, ...(suitor.moreDates ?? []).filter((d) => sceneOpen(d, flags))];
+}
+
+/** Days after a "not yet" (or after the last make-up date, when none was heard right) before the ring may be offered again. */
+export const PROPOSE_AGAIN_DAYS = 3;
+
+/** The ending's ids, as 'scene' events (docs/romance-branching.md §3). */
+export const endingEvent = (placeId: string, ending: 'good' | 'normal') => `${placeId}-end-${ending}`;
+
+/**
+ * The proposal on a route with endings (docs/romance-branching.md §3): by the route's bond, the good one, the usual
+ * one, or the gentle "not yet"; after a "not yet", the make-up dates (one a day; one heard right is enough), then the
+ * usual proposal (a yes) PROPOSE_AGAIN_DAYS after the "not yet", or after the last make-up date when none was heard
+ * right. Never closed for good.
+ */
+function proposalOf(suitor: Suitor, life: TownLife, heard: ReturnType<typeof heardIn>, today: string): { scene: RomanceScene; heard: string; records: boolean; mend?: RomanceScene; wait?: number } {
+  const endings = suitor.endings!;
+  const laterAt = heard.at.get(endings.later.id);
+  const normal = { scene: suitor.proposal, heard: endingEvent(suitor.placeId, 'normal'), records: true };
+  if (laterAt === undefined) {
+    const end = proposalEnding(routeBond(life.choices, suitor).share);
+    if (end === 'later') return { scene: endings.later, heard: endings.later.id, records: false };
+    if (end === 'good') return { scene: endings.good ?? suitor.proposal, heard: endingEvent(suitor.placeId, 'good'), records: true };
+    return normal;
+  }
+  const mends = suitor.mends ?? [];
+  const right = mends.some((m) => heard.ids.has(m.id) && heardRight(life.choices, m));
+  if (!right) {
+    const next = mends.find((m) => !heard.ids.has(m.id));
+    if (next) return { ...normal, mend: next };
+  }
+  const from = right ? laterAt : Math.max(laterAt, ...mends.map((m) => heard.at.get(m.id) ?? 0));
+  const days = dayDiff(townDay(from), today);
+  return days < PROPOSE_AGAIN_DAYS ? { ...normal, wait: PROPOSE_AGAIN_DAYS - days } : normal;
+}
+
+/** Whole days from one town day ('yyyy-mm-dd') to another. */
+function dayDiff(from: string, to: string): number {
+  const d = (s: string) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
+  return Math.round((d(to) - d(from)) / 86400000);
 }
 
 /**
@@ -267,7 +331,7 @@ export function nextChapter(story: readonly StoryChapter[] | undefined, heard: R
 /** The children of this union (a child of version 1 has no union: the first one's). */
 const kidsOfUnion = (life: TownLife, u: Union): { id: string; kid: Kid }[] => kidsOf(life).filter(({ kid }) => !kid.union || kid.union === u.id);
 
-function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: number): RomanceStep[] {
+function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: number, flags: ReadonlySet<string>): RomanceStep[] {
   const profile = life.profile;
   const suitor = suitorOf(placeId);
   const name = townPlace(placeId)?.resident ?? cityPerson(placeId)?.name ?? '';
@@ -319,15 +383,25 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
         return [{ kind: 'date', placeId, scene: suitor.dates[n], label: tl`Hẹn hò lần ${n + 1}`, ready: !steppedToday && !cold, need: coldNeed ?? (steppedToday ? tomorrow : null), records: step }, breakUp];
       }
       // a longer courtship: the suitor's more dates, in order, one a day (written down as heard)
-      const more = courtDates(suitor, again).slice(3);
+      const more = courtDates(suitor, again, flags).slice(3);
       const k = more.findIndex((d) => !heard.ids.has(d.id));
       if (k >= 0) {
         return [{ kind: 'date', placeId, scene: more[k], label: tl`Hẹn hò lần ${4 + k}`, ready: !steppedToday && !cold, need: coldNeed ?? (steppedToday ? tomorrow : null), heard: more[k].id }, breakUp];
       }
       // nobody is ever engaged while still seeing somebody else
       const others = rel.active.length > 1;
-      const ready = !steppedToday && !cold && !others && facts.hearts >= PROPOSE_HEARTS && facts.rings > 0;
-      const need = coldNeed ?? (others ? 'Chia tay những người kia trước đã' : null) ?? (steppedToday ? tomorrow : facts.hearts < PROPOSE_HEARTS ? tl`Cần ${PROPOSE_HEARTS} tim (đang ${facts.hearts})` : facts.rings === 0 ? 'Cần một chiếc nhẫn (Tiệm quà)' : null);
+      // a route with endings (docs/romance-branching.md §3): after a "not yet", the make-up dates and a wait first
+      const ending = suitor.endings ? proposalOf(suitor, life, heard, today) : null;
+      if (ending?.mend) {
+        return [{ kind: 'date', placeId, scene: ending.mend, label: tl`Hẹn hò với ${name}`, ready: !steppedToday && !cold, need: coldNeed ?? (steppedToday ? tomorrow : null), heard: ending.mend.id }, breakUp];
+      }
+      const waiting = ending?.wait ? tl`${name} cần thêm ${ending.wait} ngày` : null;
+      const ready = !steppedToday && !cold && !others && !waiting && facts.hearts >= PROPOSE_HEARTS && facts.rings > 0;
+      const need = coldNeed ?? (others ? 'Chia tay những người kia trước đã' : null) ?? waiting ?? (steppedToday ? tomorrow : facts.hearts < PROPOSE_HEARTS ? tl`Cần ${PROPOSE_HEARTS} tim (đang ${facts.hearts})` : facts.rings === 0 ? 'Cần một chiếc nhẫn (Tiệm quà)' : null);
+      if (ending) {
+        // "not yet": nothing recorded but the scene (the ring goes back to the learner)
+        return [{ kind: 'proposal', placeId, scene: ending.scene, label: 'Cầu hôn', ready, need, ...(ending.records ? { records: 'engaged' as const } : {}), heard: ending.heard }, breakUp];
+      }
       return [{ kind: 'proposal', placeId, scene: suitor.proposal, label: 'Cầu hôn', ready, need, records: 'engaged' }, breakUp];
     }
     return [{ kind: 'wedding', placeId, scene: suitor.vows, label: 'Đám cưới', ready: !steppedToday, need: steppedToday ? 'Đám cưới vào ngày mai' : null, records: 'married' }, breakUp];
@@ -450,7 +524,7 @@ export function romanceStatus(life: TownLife, placeId: string, now: number = Dat
   if (u.stage === 'engaged') return 'Đã đính hôn';
   const again = rel.unions.some((x) => x.who === placeId && x !== u);
   const suitor = suitorOf(placeId);
-  const dates = suitor ? courtDates(suitor, again) : [];
+  const dates = suitor ? courtDates(suitor, again, sceneMemory(life, placeId, now).flags) : [];
   const heard = heardIn(u).ids;
   const done = Math.min(datesDone(u.steps), again ? 1 : 3) + dates.slice(3).filter((d) => heard.has(d.id)).length;
   return tl`Đang hẹn hò · ${done}/${dates.length || (again ? 1 : 3)} buổi hẹn`;

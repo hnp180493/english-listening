@@ -240,6 +240,7 @@ const rules: Record<string, string> = {
   'Ngày kỷ niệm': 'Anniversary',
   '{} có vẻ buồn': '{0} seems sad',
   'Sau ngày kỷ niệm. Người ấy vẫn nói chuyện với bạn, nhưng giọng khác hẳn.': 'After the anniversary. They still talk to you, but in a very different tone.',
+  '{} cần thêm {} ngày': '{0} needs {1} more days',
 };
 
 export default rules;

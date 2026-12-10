@@ -1,0 +1,303 @@
+# Cốt truyện rẽ nhánh cho hẹn hò
+
+Owner (2026-12-10): "làm cốt truyện phong phú hơn … kiểu như erogame có lựa chọn các actions mỗi action dẫn đến cốt
+truyện khác nhau có thể tăng tình cảm hoặc giảm". Lành mạnh: chỉ tình cảm, không có nội dung tình dục. **Làm thử trên
+tuyến Zoe (`data/romance/cinema.ts`). Tuyến Lily (`park.ts`) giữ nguyên, không đụng vào** ("lily đang ổn đừng đụng
+vào"). Các tuyến còn lại chơi y như trước.
+
+**Trạng thái (2026-12-10): đã làm giai đoạn 1 (engine), 2 (pilot Zoe) và 3 (nút admin "chơi lại cảnh này"). Chưa commit,
+chưa có clip mới nào, chưa ai chơi bằng tay, chưa nghe tiếng.** Bản thiết kế gốc nằm ở nhánh
+`claude/romance-branch-design-0941b4`. Tài liệu này là bản đã sửa cho khớp với cái đã làm. §10 ghi những chỗ làm khác
+thiết kế và những gì chưa làm.
+
+## Quyết định (owner qua session chính, 2026-12-10)
+
+1. **Tình cảm** chỉ hiện qua nét mặt cô ấy và một nhịp tim nhỏ. Không có thanh điểm trong Sổ tay. (Ban đầu có tổng điểm
+   khi xong cảnh; bỏ theo quyết định 6.)
+2. **Câu chìa khóa** chỉ giấu nghĩa tiếng Việt, không bao giờ giấu chữ tiếng Anh.
+3. **Chia tay** ở đoạn khủng hoảng giữ đúng như thiết kế: hai lần chọn lạnh lùng liền nhau VÀ tỉ lệ bond < 40 %, với đường
+   quay lại đã có.
+4. **Pilot** đúng cỡ thiết kế: buổi hẹn 4, 7, 8 của Zoe, cảnh cầu hôn với `endings`, và 2 `mends`.
+5. **Chơi lại trong "Kỷ niệm" cho mọi người: KHÔNG làm bây giờ.** Chỉ có nút chơi lại cho admin, không ghi điểm nào.
+6. **Không lộ cốt truyện, không ghi chú** (owner, 2026-12-10, sau khi thấy tên cảnh "Hẹn hò lần tám: xóa phim" ngay đầu
+   cảnh: "sao lại spoil cốt truyện vậy … sửa mọi tuyến đi, đừng có spoil gì hết, cũng đừng có ghi chú gì, cứ để người chơi
+   tự cảm nhận họ tự tiếp là hẹn hò hay không"). Cho **mọi tuyến**, không chỉ Zoe:
+   - đầu cảnh đang chơi chỉ hiện tên bước trung tính của Sổ tay ("Hẹn hò lần 8", "Cầu hôn", "Trò chuyện với Emma"…), không
+     bao giờ hiện tên cảnh (`scene.title`, `drama.title`). Tên cảnh chỉ còn ở Kỷ niệm (sau khi đã chơi) và trong danh sách
+     chơi lại của admin;
+   - xong cảnh không có ghi chú, không điểm, không nhận xét (bỏ "Thân với … +n", "hơi chạnh lòng", "Một buổi hẹn thật
+     vui", "… vẫn còn giận", "… đã chia tay bạn…", "… muốn chờ thêm một chút", cả toast của trang);
+   - không có dòng báo trước ở lựa chọn khủng hoảng; Kỷ niệm không ghi "Kết đẹp" / "Kết bình thường".
+   Còn lại: nét mặt, nhịp tim nhỏ, pháo hoa ở các mốc lớn, và các dòng chờ của Sổ tay ("cần thêm n ngày").
+
+## 0. Trước khi rẽ nhánh
+
+- Một cảnh (`RomanceScene`) gồm 5–9 câu, đúng **một** lựa chọn (`ChatChoice`): 2–3 câu trả lời, mỗi câu có `points` và
+  1–2 câu `reply`. Sau đó cảnh chạy tiếp y nguyên, chọn gì cũng vậy.
+- Trí nhớ: một câu có thể có `if` / `unless` (id của một lựa chọn ở cảnh **trước**) hoặc `ifEx` / `unlessEx` (người
+  chơi đã có người cũ chưa). Lọc một lần trước khi chơi (`romanceTypes.remembered`).
+- Lưu (`town-life`, synced): `choices[sceneId] = { o, at }`, lựa chọn đầu tiên thắng, điểm chỉ cộng một lần. Điểm thân
+  thiết (tim) nằm trong `town-progress`. Buổi hẹn 4+ và các chương truyện được ghi thành event `scene`.
+- Mọi lựa chọn chỉ cần **đọc** là chọn được, vì câu nào cũng hiện nghĩa tiếng Việt ngay.
+
+Mọi cảnh không dùng trường mới vẫn chơi đúng như thế (§4, "Tương thích").
+
+## 1. Người chơi thấy gì
+
+- Một cảnh có **tối đa 2 điểm rẽ** trên thân (pilot dùng 1) cộng **một tầng con**. Mỗi điểm rẽ có 2–4 lựa chọn, trộn hai
+  loại:
+  - **lời nói**: một câu tiếng Anh bạn nói (như trước);
+  - **hành động**: một việc bạn làm, nhãn tiếng Việt in nghiêng với icon nhỏ (*Ngồi xuống cạnh Zoe, không nói gì*,
+    *Quay lại, ngồi xuống cạnh cô*, *Cầm áo khoác, bảo mai gặp lại, rồi ra về*). Hành động im lặng không có câu tiếng
+    Anh nên không tốn clip nào. Hành động có lời (`act` + `en`) thì đọc câu đó như lời nói.
+- **Mỗi lựa chọn mở ra một đoạn riêng**: các câu đáp hiện **từng câu một** (bấm Tiếp), có thể có một lựa chọn con. Xong
+  đoạn đó thì quay về thân cảnh, hoặc cảnh dừng sớm (`rejoin: 'end'`, ví dụ bạn bỏ về).
+- Tình cảm lên xuống theo lựa chọn (−10 … +25). Lúc chơi chỉ thấy qua **nét mặt** cô ấy và một **nhịp tim** nhỏ cạnh
+  tên. Không có con số hay ghi chú nào, kể cả khi xong cảnh (quyết định 6).
+- **Trí nhớ qua các buổi hẹn**: lựa chọn hôm nay đổi câu thoại các buổi sau (buổi 8 nhớ buổi 7), và có thể mở hoặc đóng
+  hẳn một cảnh (`if` / `unless` cấp cảnh).
+- **Các kết**: đẹp, bình thường, "chưa" (cô ấy dịu dàng từ chối lời cầu hôn), và chia tay ở đoạn khủng hoảng. Luôn có
+  đường quay lại.
+
+## 2. Bắt nó phục vụ việc NGHE
+
+Lựa chọn đúng phải là lựa chọn của người **nghe ra** câu cô ấy vừa nói, không phải người đoán câu nào nghe ngọt nhất.
+
+1. **Câu chìa khóa** (`hear`): ngay trước điểm rẽ, cô ấy nói một câu nối âm tự nhiên chứa ý quyết định, thường là một
+   điều cô ấy **không** muốn: *"And don't tell me I'm gonna be amazing. Tell me something true."* (buổi 4), *"Don't tell
+   me it's gonna be okay. Just sit with me till the lights go out."* (buổi 7), *"And don't just agree with me. Not
+   tonight."* (buổi 8).
+2. **Nghĩa tiếng Việt của câu đó bị giấu tới khi chọn.** Chỗ nghĩa là một dòng mờ 13px "Nghĩa hiện sau khi bạn chọn".
+   Câu tiếng Anh vẫn hiện, kèm ▶ nghe lại và nút rùa "nghe chậm (vẫn nối âm)". Phím tắt chung (`useShortcuts`): nghe lại /
+   nghe chậm phát đúng câu chìa khóa khi đang hỏi.
+3. **Câu "nghe ngọt" là cái bẫy.** Lựa chọn hợp câu chìa khóa (`heard: true`) được điểm cao. Lựa chọn nghe tử tế nhưng
+   ngược điều cô ấy vừa nói ("You're gonna be amazing", "It's gonna be okay", "I'll call Iris for you") bị trừ nhẹ (−5).
+4. **Nghe sai thì rẽ nhẹ, không phải bức tường**:
+   - cô ấy phản ứng thật, rồi **nói lại ý đó chậm và rõ** (câu `careful: true`, phát `mode: 'careful'`, chỉ có sau một
+     lựa chọn nên hợp luật Playback);
+   - liền đó là **cơ hội thứ hai** (lựa chọn con): chọn đúng được khoảng một nửa điểm, cảnh về thân như thường;
+   - sai thêm lần nữa thì cảnh vẫn đi tiếp, đoạn sau lạnh hơn, và sau này cô ấy nhớ.
+5. **Học sau khi chọn**: nghĩa câu chìa khóa hiện ra. Nếu đã nghe sai, có một `<details className="how">` đóng sẵn "Zoe vừa
+   nói gì?" chứa `SpokenSentence` (chỗ nối âm) và `ListenPair` (nối âm / Rõ từng từ, `browserOnly`).
+6. **Chưa làm**: đếm câu chìa khóa vào "Trong game: nghe 1 lần là đúng" (`town-ear`). Để sau.
+
+Tim và điểm tình cảm vẫn là điểm game, không phải thước đo khả năng nghe (docs/town.md §12).
+
+## 3. Trí nhớ, bond, các kết
+
+### Cờ (flags): không lưu thêm gì
+
+- Một lựa chọn có thể đặt thêm cờ có tên (`sets: ['zoe-stayed']`) ngoài id của chính nó.
+- Tập cờ được **tính lại** từ dữ liệu đã có (`romance.ts sceneMemory`): id các lựa chọn đã chọn, `sets` của chúng (từ nội
+  dung), id các event `scene` của tuyến (buổi bù, kết…), và cờ `bond-low` khi tỉ lệ bond < 40 % trên tuyến có `endings`.
+  Không có key mới, không có merger mới.
+- `if` / `unless` của một câu nhận cả id lựa chọn lẫn tên cờ. **Trong cùng cảnh** chúng theo lựa chọn vừa bấm: `remembered`
+  để lại mọi câu nhắc tới cờ mà chính cảnh này đặt (`flagsSetIn`), và `scenePath` xét những câu đó theo lựa chọn đang có
+  (cờ tuyến trừ cờ của chính cảnh). Chơi lại một cảnh không bị lần chơi trước làm sai.
+- **Mở / đóng cả một cảnh**: một buổi trong `moreDates` có thể có `if` / `unless` ở cấp cảnh (`sceneOpen`). Thiếu cờ thì
+  cảnh bị bỏ qua và không tính là buổi còn thiếu. Pilot chưa dùng, có test.
+
+### Bond của tuyến: tính ra, không lưu
+
+- `bond = Σ points của các lựa chọn đã chọn`, `max = Σ điểm cao nhất của từng điểm rẽ ĐÃ GẶP` (kể cả lựa chọn con trên
+  đường đã đi), `tỉ lệ = bond / max` (`romanceBranch.routeBond`).
+- Chỉ tính trên điểm rẽ đã gặp, nên người đang giữa tuyến không bị thiệt.
+- Ngưỡng (đoán, chỉnh sau khi owner chơi): `BOND_GOOD` **≥ 0,7 là kết đẹp**, `BOND_PART` **≥ 0,4 là bình thường**, dưới
+  đó là "chưa".
+- **Chỉ tuyến có `endings`** (Zoe) mới xét kết. Tuyến khác: cầu hôn luôn được đồng ý như cũ, không có cờ `bond-low`,
+  không có đường chia tay mới.
+- Điểm vẫn cộng vào tim như trước (`addFriendPoints`, một lần cho mỗi điểm rẽ).
+
+### Các kết
+
+| Kết | Khi nào | Chuyện gì xảy ra | Lưu |
+|---|---|---|---|
+| **Đẹp** | cầu hôn, tỉ lệ ≥ 70 % | cảnh `endings.good` (`cinema-proposal-good`): phim ngắn có cô trong mọi cảnh, Max đứng dậy vỗ tay | `engaged` + event `scene` o=`cinema-end-good` |
+| **Bình thường** | 40–70 % | cảnh cầu hôn như trước, cô ấy đồng ý | `engaged` + `cinema-end-normal` |
+| **"Chưa"** | dưới 40 % | `endings.later`: "Em yêu anh… cho em thêm chút thời gian nhé?"; nhẫn được trả lại | KHÔNG ghi `engaged`; event `scene` o=`cinema-proposal-later`; nhẫn không bị trừ |
+| **Chia tay** | buổi 8: chọn bẫy "chiều theo" (`cinema-date-8-c`), rồi ở cơ hội thứ hai chọn bỏ về (`cinema-date-8-c2`, `ends: 'part'`), VÀ tỉ lệ < 40 % | cô ấy kết thúc; điểm buổi đó thành 0 | event `broke-up` o=`them` (đã có) |
+
+Bỏ về ở buổi 8 mà bond chưa thấp thì không chia tay: cô ấy nhắn "Khi nào anh chịu cãi lại em thì quay về" (`unless:
+'bond-low'` trong đoạn đáp).
+
+**Đường quay lại** (không ai bị khóa vĩnh viễn):
+
+- Sau "chưa": **buổi hẹn bù** (`mends`, `cinema-mend-1` và `cinema-mend-2`), mỗi ngày một, mỗi buổi có một câu chìa khóa.
+  Nghe đúng **một** buổi (lựa chọn `heard: true`) là `PROPOSE_AGAIN_DAYS` = 3 ngày sau lần "chưa" cầu hôn lại được (buổi bù
+  còn lại bị bỏ qua), và lần này cô ấy đồng ý (kết bình thường; câu "You asked me again. I said I'd be braver. I am."
+  thay cho "Oh my gosh"). Nghe sai cả hai thì 3 ngày sau buổi bù thứ hai vẫn mở: chậm hơn, không bao giờ khóa. Lúc chờ,
+  Sổ tay ghi "Zoe cần thêm n ngày".
+- Sau chia tay: máy có sẵn: 7 ngày (`COURT_AGAIN_DAYS`), "Nói chuyện lại" (`drama/cinema.ts`), tỏ tình lại, một buổi hẹn
+  trước khi cầu hôn.
+- Không thêm CourtStep nào. Mọi thứ mới là event `scene` (kind đã có).
+
+## 4. Dạng dữ liệu
+
+Mọi trường mới đều **tùy chọn** (`core/town/romanceTypes.ts`):
+
+- `ChatLine.careful`: phát dòng này ở chế độ rõ từng từ (chỉ sau một lựa chọn).
+- `ChatChoice.id` (điểm rẽ thứ hai / lựa chọn con; không có = điểm rẽ đầu, lưu dưới id cảnh như cũ), `ChatChoice.hear`
+  (chỉ số các câu phải nghe).
+- `ChatAct = 'touch' | 'quiet' | 'joke' | 'gift' | 'stay' | 'leave'`.
+- `ChatOption`: `en` thành tùy chọn (hành động im lặng), `act`, `heard`, `then` (lựa chọn con sau câu đáp thứ `after`),
+  `rejoin: 'end'`, `sets`, `ends: 'part'`.
+- `RomanceScene`: `choices` (điểm rẽ thêm trên thân), `if` / `unless` cấp cảnh.
+- `Suitor`: `endings?: { good?: RomanceScene; later: RomanceScene }`, `mends?: readonly RomanceScene[]`.
+
+Engine thuần (`core/town/romanceBranch.ts`, có test):
+
+- `scenePath(scene, picks, memory)`: từ các lựa chọn đã bấm trong cảnh, trả về các câu đang hiện (thân + đoạn rẽ, câu nào
+  giấu nghĩa, câu chìa khóa, câu nghe sai), điểm rẽ đang chờ (`ask`) hoặc hết cảnh (`ended`), và các lựa chọn đã chọn
+  (`picks`: `{ key, id, points, heard, ends }`). StoryChat chỉ vẽ cái nó trả về. Khóa điểm rẽ (`branchKey`) là id cảnh cho
+  điểm rẽ đầu, `<sceneId>:<choiceId>` cho các điểm khác.
+- `remembered(scene, flags, { hasEx })`: như cũ, nhưng đánh lại mọi chỉ số (`after`, `hear`, `choices[]`) và giữ các câu
+  dựa vào cờ của chính cảnh.
+- `routeBond`, `proposalEnding`, `heardRight`, `setFlags`, `sceneOpen`, `everyLine` (mọi câu của mọi nhánh, cho clip và
+  CG), `routeFlags`.
+- `finishRomanceStep(step, picks, …)` (lifeStore) nhận **danh sách** lựa chọn; mỗi điểm rẽ ghi `withChoice` một lần và trả
+  điểm một lần. Cách gọi cũ (một lựa chọn) vẫn chạy.
+- `cg.playedLines(scene, picked, choices)`: album CG theo đúng đường đã chơi; `audioInventory` dùng `everyLine` và thêm câu
+  `careful` với khóa clip `careful`.
+
+**Tương thích (test bắt buộc)**: `romanceBranch.test.ts` giữ một bản chép cứng của trình chơi cũ và so với `scenePath` trên
+mọi cảnh không dùng trường mới của mọi tuyến (Lily là ca chính): cùng câu, cùng thứ tự, cùng nét mặt và CG, với mọi lựa
+chọn và mọi bộ trí nhớ (hơn 1000 tổ hợp). Thêm một lần chụp trước / sau khi đổi engine (script tạm, đã xóa): 1250 tổ hợp
+giống hệt; `romanceSteps` giống hệt trên mọi tuyến trừ Zoe; chỉ `cinema-date-8` khác (cố ý).
+
+**Luật nội dung** (test chặn, `romanceBranch.test.ts`):
+
+- thân ≤ 9 câu hiện ra trên mọi đường; tối đa 2 điểm rẽ trên thân + 1 tầng con; cả cảnh ≤ 26 câu có tiếng (cộng mọi
+  nhánh);
+- điểm rẽ có `hear` phải có ít nhất một lựa chọn `heard: true` và một `heard: false`; câu chìa khóa là câu cô ấy nói, có
+  tiếng; câu `careful` chỉ nằm sau một lựa chọn;
+- mọi cờ dùng trong `if` / `unless` phải được đặt ở đâu đó trên tuyến; mọi đường (với mọi trí nhớ) đều tới được cuối cảnh;
+  id không trùng; `ends: 'part'` chỉ ở lựa chọn con;
+- chỉ Zoe có cảnh rẽ nhánh, `endings` và `mends`.
+
+## 5. Lưu và đồng bộ
+
+**Không có key mới.**
+
+| Cái gì | Ở đâu | Merger |
+|---|---|---|
+| điểm rẽ đầu của cảnh | `town-life.choices[sceneId]` (như cũ) | `mergeTownLife`: hợp, lựa chọn sớm hơn thắng |
+| điểm rẽ khác / lựa chọn con | `town-life.choices['<sceneId>:<choiceId>']` (`isId` đã cho phép `:`) | như trên (có test, cả hai chiều) |
+| "chưa", buổi bù, kết | `town-life.events` kind `scene`, `o` = id cảnh / `cinema-end-good` / `cinema-end-normal` | hợp |
+| điểm tình cảm | `town-progress` qua `addFriendPoints` | như cũ |
+
+- Bản build cũ đọc dữ liệu mới vẫn ổn: khóa `a:b` và event `scene` lạ được giữ, chỉ không dùng. Hai máy khác bản build có
+  thể thấy một cảnh "phẳng", không mất dữ liệu.
+- Người đang có tiến độ: id cũ giữ nguyên nghĩa; ai đã đính hôn / cưới Zoe thì không bị xét kết lại. Không migration,
+  không bump `LIFE_VERSION`.
+
+## 6. Giao diện
+
+- **StoryChat** (`features/town/romance/StoryChat.tsx`):
+  - lựa chọn lời nói như trước; hành động in nghiêng với icon lucide (Hand, MessageCircleOff, Laugh, Gift, Armchair,
+    DoorOpen), hành động im lặng không có dòng tiếng Anh;
+  - cảnh rẽ nhánh: lựa chọn đã bấm hiện lên, rồi đoạn đáp từng câu; cảnh cũ vẫn hiện lựa chọn + cả câu đáp một lần như
+    trước;
+  - câu chìa khóa: nghĩa giấu, nút rùa, phím tắt chung trỏ vào nó; sau khi nghe sai: "Zoe vừa nói gì?" (đóng sẵn);
+  - CG theo câu, kể cả câu trong đoạn đáp (`cg`);
+  - ở cảnh rẽ nhánh, khung lựa chọn **nằm trong dòng chảy**, không ghim ở đáy khung (cảnh cũ vẫn ghim như trước): trên
+    điện thoại khung Sổ tay chỉ cao khoảng 370px, bốn lựa chọn cao khoảng 480px, ghim thì không cuộn tới được câu hỏi và
+    lựa chọn 1. Khi hỏi, câu chìa khóa được cuộn lên ngay dưới chân dung, câu hỏi và các lựa chọn ở dưới; cạnh câu hỏi có
+    ▶ / rùa phát lại câu chìa khóa.
+- **Tên cảnh**: đầu cảnh đang chơi là tên bước của Sổ tay (`RomanceStep.label`), không phải `scene.title` (quyết định 6,
+  mọi tuyến).
+- **Tình cảm**: không số, không ghi chú, cả giữa lẫn sau cảnh. Nét mặt đổi theo lựa chọn; nhịp tim nhỏ cạnh tên khoảng 1
+  giây (lên: `--accent`, xuống: nhạt), tắt khi `prefers-reduced-motion`, chỉ ở cảnh rẽ nhánh. "Chưa" ở cầu hôn không có
+  pháo hoa.
+- **Kỷ niệm**: không ghi kết nào; tranh và câu thoại của cảnh là đủ.
+- **Admin** (sandbox `#/duyet-k7q2m9x4`): trong Sổ tay của người đang hẹn hò, mục đóng "Admin: chơi lại một cảnh (không ghi
+  điểm)" liệt kê mọi cảnh của tuyến (cả kết và buổi bù) với nút "Chơi lại"; xong cảnh, ghi chú "Chơi thử xong, không ghi
+  gì. Các lựa chọn: …" và nút "Chơi lại cảnh này". Chơi lại không ghi lựa chọn, điểm hay event nào.
+- Đúng một `.btn-primary` (Tiếp / Xong), chữ ≥ 13px, chỉ token màu. Mọi chuỗi mới có tiếng Anh (`i18n-scan`, bundle `town`;
+  nghĩa của câu Zoe trong `town/romance-cinema-meaning.ts`).
+
+## 7. Chi phí (clip)
+
+- Pilot thêm **75 câu tiếng Anh mới có tiếng** (so với bản Zoe trước khi rẽ nhánh): buổi 4: 14, buổi 7: 15, buổi 8: 9, cầu
+  hôn: 1, kết đẹp: 1, "chưa": 3, buổi bù 1: 17, buổi bù 2: 15. Trong đó 6 câu `careful` dùng khóa clip `careful`.
+- **Chưa làm clip nào.** Câu chưa có clip đọc bằng giọng trình duyệt như luật hiện giờ; không bao giờ có request trả phí.
+- Key free: khoảng 28 clip dùng được một ngày (`--bundle`), tức khoảng 3 ngày key cho pilot. Nên làm câu chìa khóa và câu
+  `careful` trước.
+- Giữ chi phí thấp: chỉ cảnh chính rẽ nhánh; hành động im lặng không tốn clip; đoạn rẽ ngắn; trần 26 câu một cảnh.
+
+## 8. Pilot Zoe (`data/romance/cinema.ts`)
+
+- **Buổi 4** (`cinema-date-4`): câu chìa khóa 5 "And don't tell me I'm gonna be amazing. Tell me something true." Đúng:
+  a (thật lòng, +20), b (đùa, +15). Bẫy: c "You're gonna be amazing. I just know it." (−5) → cô ấy nói lại rõ → cơ hội thứ
+  hai `again` (c1 +10, c2 −5).
+- **Buổi 7** (`cinema-date-7`): như ví dụ trong thiết kế. Câu chìa khóa 7. a ngồi im (+20), b bẫy "it's gonna be okay" →
+  cơ hội thứ hai, c đùa (+10), d bỏ về → cô ấy gọi lại → d1 quay lại / d2 về hẳn (`rejoin: 'end'`, cờ `zoe-left-alone`).
+  Các đường còn lại đặt `zoe-stayed`.
+- **Buổi 8** (`cinema-date-8`, khủng hoảng): bỏ câu "Zoe. Why?"; câu 3 (`if: 'zoe-stayed'`) và 4 (`if: 'zoe-left-alone'`,
+  `unless: 'zoe-stayed'`) nhớ buổi 7; câu chìa khóa 6 "And don't just agree with me. Not tonight." a (+25), b (+20) đúng;
+  c "I'll call Iris for you" (−5, bẫy) → nói lại rõ → c1 cãi lại (+12) / c2 bỏ về (−10, `ends: 'part'`).
+- **Cầu hôn**: `endings.good` (`cinema-proposal-good`, 9 câu), `endings.later` (`cinema-proposal-later`, 7 câu); cảnh cầu
+  hôn thường có câu riêng khi đã từng "chưa".
+- **Buổi bù**: `cinema-mend-1` "Đi dạo không điện thoại" (chìa khóa "Let's just walk to the pier and back. And put your
+  phone away, okay?"), `cinema-mend-2` "Suất chiếu sớm cho một người" (chìa khóa "If you liked it, don't just say it was
+  nice. Tell me which part got you.").
+
+## 9. Kế hoạch
+
+| Giai đoạn | Việc | Trạng thái |
+|---|---|---|
+| 1. Engine | kiểu dữ liệu, `scenePath`, bond, kết + buổi bù trong `romanceSteps`, `finishRomanceStep` nhiều lựa chọn, StoryChat, luật nội dung + test, i18n | xong (chưa commit) |
+| 2. Pilot Zoe | buổi 4, 7, 8, cầu hôn + `endings` + 2 `mends` | xong, chưa có clip |
+| 3. Owner chơi | sandbox admin, nút "chơi lại cảnh này" | nút xong; owner chưa chơi |
+| 4. Các tuyến khác | chỉ khi owner OK pilot; Lily chỉ khi owner bảo | chưa |
+
+**Rủi ro**: chi phí clip; nội dung do model viết, chưa ai đọc (câu chìa khóa phải thật sự quyết định); số đường đi tăng
+(test duyệt mọi đường); bị trừ điểm có thể thấy như bị phạt (điểm âm nhỏ, luôn có cơ hội thứ hai); máy build cũ thấy cảnh
+"phẳng".
+
+## 10. Khác thiết kế, và chưa làm
+
+- `sceneFlags(life, suitor)` thành `sceneMemory(life, placeId, now)` (trả cả `hasEx`), gắn vào từng bước (`step.memory`).
+- Cờ trong cùng cảnh theo lựa chọn vừa bấm (không theo lần chơi trước), xem §3.
+- Chia tay: điều kiện "hai lần liền" là bẫy ở điểm rẽ rồi `ends: 'part'` ở lựa chọn con ngay sau, cộng `bond-low`; lựa chọn
+  bỏ về luôn có ở buổi 8 (không chỉ khi có `zoe-left-alone`), nhưng chỉ chia tay khi bond thấp.
+- Kết đẹp là một cảnh riêng thay cho cảnh cầu hôn; album "Kỷ niệm" vẫn hiện các câu của cảnh cầu hôn thường (chưa có CG
+  riêng cho kết đẹp).
+- Test merger cho khóa `a:b` nằm trong `romanceBranch.test.ts` (không thêm vào `syncMerge.props.test`).
+- **Chưa làm**: đếm câu chìa khóa vào `town-ear`; hơi ấm +5 cho hôn nhân sau kết đẹp (`drama.warmthOf`); khoảnh khắc riêng ở
+  đám cưới; chơi lại trong "Kỷ niệm" cho mọi người (quyết định 5); clip.
+- **Chưa kiểm**: tiếng (chưa nghe câu nào), điện thoại thật, chạm.
+
+## 11. Học từ visual novel phổ biến
+
+Owner (2026-12-10, qua session chính): "nhớ tham khảo mấy erogame phổ biến, nó là best practice". Chỉ lấy **cách làm**
+của các dating sim / visual novel lành mạnh, không chép truyện, nhân vật, tên, hình hay câu chữ nào.
+
+**Đã dùng**
+
+- **Tim nhỏ thay cho con số** (kiểu social link của Persona, tim của Mystic Messenger): câu trả lời tốt nhất cho nhiều điểm
+  hơn, phản hồi lúc chơi là nhịp tim nhỏ cạnh tên (lên sáng, xuống nhạt) và nét mặt; con số chỉ hiện một lần khi xong cảnh.
+- **Ngưỡng tình cảm ẩn** (kiểu Tokimeki Memorial): bond không hiện ở đâu cả; nó chỉ quyết định kết lúc cầu hôn (≥ 0,7 đẹp,
+  ≥ 0,4 bình thường, dưới đó "chưa") và cờ `bond-low` ở đoạn khủng hoảng. **Sự kiện mở theo cờ**: câu thoại theo cờ
+  (`zoe-stayed`, `zoe-left-alone`), buổi bù mở theo event, `if` / `unless` cấp cảnh có sẵn cho buổi hẹn sau.
+- **Tuyến chung rồi rẽ, rẽ rồi nhập lại** (common route → character route): mọi nhánh quay về thân cảnh (`rejoin`), chỉ
+  một chỗ rẽ cứng (bỏ về ở buổi 7, chia tay ở buổi 8). Giữ nội dung và clip vừa túi tiền.
+- **Thói quen Ren'Py người chơi quen**:
+  - **lịch sử câu (backlog)**: cảnh là một khung chat, mọi câu đã qua vẫn nằm đó để cuộn lại, có ▶ nghe lại từng câu;
+  - **lựa chọn đã chọn hiện mờ hơn** khi chơi lại (admin): khung trong suốt, chữ mờ, dấu ✓ "Đã chọn lần trước" (từ
+    `town-life.choices` và các lần chơi lại trong phiên);
+  - **tua qua câu đã đọc** khi chơi lại: nút "Tua tới lựa chọn" / "Tua tới cuối cảnh" (chỉ ở chế độ chơi lại; nút chính vẫn
+    là Tiếp);
+  - **không có lựa chọn tính giờ**: người học cần nghe lại, nghe chậm bao nhiêu cũng được;
+- **Các kết**: đẹp / bình thường / "chưa"; không có huy hiệu "kết xấu" nào; "chưa" và chia tay luôn có đường quay lại.
+- **Tên chương chỉ hiện sau** (như tên tập phim hiện lúc hết tập): tên cảnh chỉ còn ở Kỷ niệm.
+
+**Bỏ qua, và vì sao**
+
+- **Lựa chọn tính giờ** (kiểu Telltale): phạt người nghe chậm, ngược mục tiêu học.
+- **Thanh tình cảm / điểm hiện số** (quyết định 1): biến cảnh thành trò tối ưu điểm, người học sẽ đọc thay vì nghe.
+- **Lưu / tải nhiều ô (save slots)** để thử mọi nhánh: lựa chọn đầu tiên là lựa chọn được tính (`town-life` đồng bộ, lựa
+  chọn sớm hơn thắng). Thử nhánh khác chỉ ở chế độ chơi lại của admin, không ghi gì (quyết định 5).
+- **Báo trước "điểm không quay lại"** (đã làm, rồi bỏ): owner không muốn ghi chú nào, để người chơi tự cảm nhận (quyết
+  định 6). Cũng vì lý do đó bỏ ghi kết trong Kỷ niệm và tổng điểm cuối cảnh.
+- **Tua câu chưa đọc / tự chạy (auto-mode)**: cảnh là bài nghe, câu tự đọc khi hiện ra; chỉ cho tua khi chơi lại.
+- **Nhiều tuyến cùng lúc, ghen tuông, kết xấu nặng nề**: ngoài phạm vi lành mạnh và quá tốn clip.
