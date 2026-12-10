@@ -1962,10 +1962,16 @@ panels (`three/loot3d.ts`: the egg shop's reveal, the wardrobe's tiles and its l
   first with title and date, are folded in a closed "Đã đạt (n)". Dự án: each
   project with its bar, what it adds to the town and where, its title. Cá: species caught per tier and in all, and a
   pointer to Chơi → Câu cá (the fish panel owns the album itself).
-- **Celebrations** (`album/Celebrations.tsx`, shown by TownPage): the oldest entry of `useTownCelebrations()` as a
-  banner under the HUD counters, confetti over the player and a sound, for 3.6–7 s (longer for more words) or until
-  closed, then `clearTownCelebrations([key])` and the next. An achievement names its title, a project what it adds to
-  the town and where, an egg why it came and that it opens in Tiệm trứng.
+- **Celebrations** (`album/Celebrations.tsx`, shown by TownPage and CityPage): the oldest entry of
+  `useTownCelebrations()` as a card under the HUD counters, confetti over the player and a sound. An achievement names
+  its title, a project what it adds to the town and where, an egg why it came and that it opens in Tiệm trứng. Since
+  2026-12-10 (owner: "sao mấy cái tour guide ẩn đi nhanh vậy? tao còn chưa đọc nó là cái gì"): the FIRST card of each
+  kind on a browser (egg, achievement, project, friend: `townUi.taught`) teaches where to go, so it stays until it is
+  closed or acted on, with a soft button to go there in the town ("Tới Tiệm trứng", "Mở Tủ đồ", "Mở Sổ tay"); later
+  ones leave after a reading time from their length (`features/town/readingTime.ts`: 7–16 s), held while hovered or
+  focused. The queue waits (nothing is lost) while an activity panel is open, and on a phone during a talk; cards come
+  one at a time, and the "Mới mở" card of §10b waits while a celebration is up. The page's passing toast
+  (`TownToast.tsx`, town and Westbay) uses the same reading time and hold, and counts only while it is on screen.
 
 Checked in headless Edge only (1600×900, 390×844, 375×812, light and dark; seeded towns: rich, poor, a celebration
 queue): no horizontal scroll in the panels. Nobody has watched a hatching, heard its sounds or judged the pets and hats
@@ -1997,7 +2003,7 @@ already stored and synced (no new synced key). Rules pure in `core/town/playMenu
 | Giao hàng cho Emma | Emma's episode 1 heard through (`cafe-1`) | her orders come after it |
 | Tiệm trứng | the first egg (earned or bought) | |
 | Câu cá, Tiệm quà | the second day in town, or 3 episodes heard through | a heavy first day is not held back |
-| Tủ đồ | a hat, outfit or pet owned | |
+| Tủ đồ | a hat, outfit or pet owned, or a title from an achievement or project | an achievement's card says "wear the title in Tủ đồ" |
 | Nông trại | the third day, with cards in Ôn tập | |
 | Sưu tầm | the first achievement | |
 | Vụ án ở thị trấn | the fourth day | |
@@ -2022,7 +2028,7 @@ whatever the schedule says.
   build sheet, the map, the gift sheet, the affection wheel or Leo's welcome, nor while the player stands beside
   somebody or something; the main button (on a phone the one to the suggested person, up nearly all the time) waits
   while the card is up: one primary on screen. The others wait for the next visit,
-  in the table's order.
+  in the table's order. The minimap steps aside while it is up (on a phone it sat on the card).
 - **The dot.** A tile opened lately carries a dot until it is first opened, and "Chơi" itself carries one while any
   does. Opening it any way (the menu, the card, another panel's button, a link, its spot in the world) clears it.
 - **No dead ends.** Every way in that is the natural one still opens a tile not yet in the menu, and then it stays

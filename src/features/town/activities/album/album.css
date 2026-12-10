@@ -208,6 +208,10 @@
 .town-album-cheer-more {
   font-size: var(--fs-xs);
 }
+.town-album-cheer-go {
+  justify-self: start;
+  margin-top: var(--space-1);
+}
 .town-album-cheer-close {
   flex: none;
 }

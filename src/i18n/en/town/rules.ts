@@ -267,6 +267,7 @@ const rules: Record<string, string> = {
   'Tranh những khoảnh khắc lớn khi hẹn hò, xem lại lúc nào cũng được.': 'Pictures of the big moments while dating, to look back on anytime.',
   'Mở khi bạn có đủ {} xu mua nhà, hoặc bấm vào biển bán nhà trong xóm nhà.': 'Opens once you have {0} xu for a house, or tap the For sale sign in the neighborhood.',
   'Bạn đã đủ {} xu mua căn nhà đang bán trong xóm nhà: có nhà thì sắm đồ, mời khách, ở cùng gia đình.': 'You have the {0} xu for the house for sale in the neighborhood: with a home you can furnish it, invite guests and live with your family.',
+  'Mở khi bạn có món đồ hoặc danh hiệu đầu tiên.': 'Opens when you have your first item or title.',
 };
 
 export default rules;

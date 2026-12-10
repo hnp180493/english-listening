@@ -41,9 +41,14 @@ export interface TownUi {
    * tiles with a dot, the tour cards waiting. Per browser on purpose: a second machine takes in silently what is open.
    */
   menu: MenuMemory;
+  /**
+   * The celebrations whose first card was closed or acted on here ('egg', 'achievement', 'project', 'friend'): the
+   * first of a kind teaches where to go and stays until then; later ones pass after a reading time (album/Celebrations).
+   */
+  taught: string[];
 }
 
-export const DEFAULT_TOWN_UI: TownUi = { sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: EMPTY_MENU };
+export const DEFAULT_TOWN_UI: TownUi = { sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: EMPTY_MENU, taught: [] };
 
 const HI_ID = /^[a-z][a-z0-9-]{0,59}$/;
 
@@ -67,11 +72,14 @@ function parseSaid(raw: unknown): TownUi['said'] {
   return out;
 }
 
+const TAUGHT = new Set(['egg', 'achievement', 'project', 'friend']);
+const parseTaught = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Set(raw.filter((x): x is string => typeof x === 'string' && TAUGHT.has(x)))].sort() : []);
+
 /** Anything stored → a well-formed value (unknown fields dropped, wrong types back to the default). */
 export function parseTownUi(raw: unknown): TownUi {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_TOWN_UI, hi: {}, said: {}, menu: parseMenuMemory(null) };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_TOWN_UI, hi: {}, said: {}, menu: parseMenuMemory(null), taught: [] };
   const r = raw as Record<string, unknown>;
-  return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true, cityVoice: r.cityVoice === 'browser' ? 'browser' : 'gemini', menu: parseMenuMemory(r.menu) };
+  return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true, cityVoice: r.cityVoice === 'browser' ? 'browser' : 'gemini', menu: parseMenuMemory(r.menu), taught: parseTaught(r.taught) };
 }
 
 /**
