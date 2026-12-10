@@ -10,7 +10,7 @@ import { carAngle, type TrafficCar } from '../../../../core/town/traffic';
 import { lightAt, type Light, type RoadNet } from '../../../../core/town/streets';
 import { getTownUi } from '../../townUi';
 import { createCharacter, passerLook, type Character3DPlus } from '../characters';
-import { dressWhenNear, standInWhileBare, undressNow } from '../chars/vrmPeople';
+import { dressWhenNear, parkAvatar, standInWhileBare, undressNow } from '../chars/vrmPeople';
 import { assignDrivers } from './driverSeats';
 import { Merge, shapes } from './merge';
 import type { StageExtraCtx } from './stageExtra';
@@ -21,10 +21,12 @@ const MAX_CARS = 16;
 const POST_OUT = 0.22;
 const POST_H = 1.6;
 /**
- * How much further a traffic driver must be than a walker to keep an avatar slot (dressWhenNear d2 × this²): residents
- * win the budget; cars still dress when they are clearly next to the player.
+ * How far a traffic driver counts, against a walker (dressWhenNear d2 × this²). Below 1: a car comes into view fast,
+ * so its driver is dressed further out than a walker, before the car is seen; the drivers have a budget of their own
+ * (chars/vrmPeople.ts setAvatarBudget), the nearest keep it. (The 1.7 of before left every car past about ten tiles
+ * with the old body at the wheel: docs/town.md §39.)
  */
-const DRIVER_FAR = 1.7;
+const DRIVER_FAR = 0.6;
 
 /** The colour of a bulb lit, and dim. */
 const LIT: Readonly<Record<Light, string>> = { red: '#ff3b30', amber: '#ffb31a', green: '#2fe07a' };
@@ -193,11 +195,11 @@ export class TrafficLayer {
     ch.update(dt, 0);
   }
 
-  /** Hide a driver that is not in a car this frame (and free their avatar slot). */
+  /** Hide a driver that is not in a car this frame (their avatar kept for the next drive, first to go if needed). */
   private parkDriver(ch: Character3DPlus): void {
     ch.root.visible = false;
     ch.ride = null;
-    undressNow(ch);
+    parkAvatar(ch);
   }
 
   /** Draw the cars where they are, each with a townsperson at the wheel. */

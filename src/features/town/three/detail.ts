@@ -16,13 +16,20 @@ export interface PeopleLod {
   farEvery: number;
   /** Hair and clothes swing on their spring bones (the nearest `fullMotion` only, at any level). */
   springs: boolean;
+  /**
+   * How many wear their avatar at once (chars/vrmPeople.ts setAvatarBudget): walkers, and the cars' drivers. With the
+   * anime look somebody past the budget is not drawn (never the old body beside the avatars), so a busy street shows
+   * fewer people on a lower level. Only the level sets it: the slow-frame steps never take people away in view.
+   */
+  avatars: number;
+  drivers: number;
 }
 
 const LOD: Readonly<Record<GfxLevel, PeopleLod>> = {
-  low: { shadowPeople: 0, fullMotion: 3, farEvery: 3, springs: false },
-  medium: { shadowPeople: 8, fullMotion: 6, farEvery: 2, springs: true },
-  high: { shadowPeople: 99, fullMotion: 12, farEvery: 2, springs: true },
-  ultra: { shadowPeople: 99, fullMotion: 99, farEvery: 1, springs: true },
+  low: { shadowPeople: 0, fullMotion: 3, farEvery: 3, springs: false, avatars: 16, drivers: 4 },
+  medium: { shadowPeople: 8, fullMotion: 6, farEvery: 2, springs: true, avatars: 22, drivers: 8 },
+  high: { shadowPeople: 99, fullMotion: 12, farEvery: 2, springs: true, avatars: 28, drivers: 12 },
+  ultra: { shadowPeople: 99, fullMotion: 99, farEvery: 1, springs: true, avatars: 36, drivers: 16 },
 };
 
 export function motionFor(level: GfxLevel): PeopleLod {

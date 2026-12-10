@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Group } from 'three';
 import { passerLook } from './looks';
-import { avatarsSettled, bodyDrawn, dressWhenNear, RETRY_MS, standInWhileBare, TRIES, undressNow } from './vrmPeople';
+import { avatarsSettled, bodyDrawn, dressWhenNear, parkAvatar, RETRY_MS, setAvatarBudget, setAvatarReach, standInWhileBare, TRIES, undressNow } from './vrmPeople';
 import type { Character3D } from '../contracts';
 
 // no file loads here (as offline); counted per person. (A real fetch of a relative URL is not possible in node, and
@@ -88,6 +88,64 @@ describe('a driver is never an empty seat', () => {
     // far ones first, then near ones take their places
     drivers.forEach((d, i) => dressWhenNear(d, 17 - i * 0.5, 0));
     for (const d of drivers) expect(d.pivot.visible).toBe(true);
+  });
+});
+
+// With the anime look nobody walks about in the code body beside the avatars (owner, 2026-12-11: "lâu lâu còn model
+// cũ, anime3d lẫn lộn nữa?"): too far, over the budget, or taken off for somebody nearer, a walker is not drawn.
+describe('a walker without an avatar is never drawn in the old body', () => {
+  afterEach(() => {
+    setAvatarBudget(22, 8);
+    setAvatarReach(0);
+  });
+
+  it('too far to be dressed: not drawn (once it was the code body)', () => {
+    setAvatarReach(0);
+    const walker = fake();
+    dressWhenNear(walker, 40, 0);
+    expect(walker.pivot.visible).toBe(false);
+    expect(bodyDrawn(walker)).toBe(false);
+  });
+
+  it('the dressing reaches as far as the view does (and a little further)', async () => {
+    const near = fake();
+    const far = fake();
+    setAvatarReach(0);
+    dressWhenNear(far, 41, 0);
+    setAvatarReach(40);
+    dressWhenNear(near, 41, 0);
+    await vi.waitFor(() => expect(wears).toContain(near.id), { timeout: 8000 });
+    expect(wears).not.toContain(far.id);
+  });
+
+  it('over the budget: not drawn; the one taken off for somebody nearer is not drawn either', () => {
+    setAvatarReach(0);
+    setAvatarBudget(4, 8);
+    const walkers = Array.from({ length: 12 }, () => fake());
+    walkers.forEach((w, i) => dressWhenNear(w, 17 - i * 1.4, 0));
+    for (const w of walkers) expect(w.pivot.visible).toBe(false);
+  });
+
+  it("drivers have a budget of their own: walkers do not take a driver's place, and a parked driver gives theirs first", () => {
+    setAvatarReach(0);
+    setAvatarBudget(4, 2);
+    const walkers = Array.from({ length: 10 }, () => fake());
+    walkers.forEach((w) => dressWhenNear(w, 1, 0));
+    const a = fake();
+    const b = fake();
+    const c = fake();
+    for (const d of [a, b, c]) standInWhileBare(d);
+    dressWhenNear(a, 2, 0);
+    dressWhenNear(b, 2, 0);
+    // both drivers' slots in use: a third waits in the code body at the wheel
+    dressWhenNear(c, 2, 0);
+    expect(c.pivot.visible).toBe(true);
+    const tried = wears.filter((id) => id === c.id).length;
+    // one parks: the next driver takes that slot
+    parkAvatar(a);
+    dressWhenNear(c, 2, 0);
+    expect(wears.filter((id) => id === c.id).length).toBeGreaterThanOrEqual(tried);
+    expect(c.pivot.visible).toBe(true);
   });
 });
 

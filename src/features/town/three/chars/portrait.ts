@@ -78,6 +78,10 @@ export function renderPortrait(id: CharacterId, size: number, mood: Mood = 'neut
   if (getTownUi().people === 'anime') {
     const a = avatarPortrait(id, size, mood, opts);
     if (a) return a;
+    // a portrait on screen whose avatar is on its way: nothing yet (art.tsx draws again when it is here), never the
+    // code-built face first and the avatar's after (owner, 2026-12-11: "lâu lâu còn model cũ, anime3d lẫn lộn nữa?").
+    // The code face only when the avatar cannot be drawn at all.
+    if (opts.ask && canDraw3d() && !failed.has(personKey(id, opts))) return canvasOf(size, size);
   }
   return codePortrait(id, size, mood, opts);
 }

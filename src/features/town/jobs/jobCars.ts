@@ -15,8 +15,8 @@ import { rideScaleOf, seatPlace, vehicleGeometry } from '../three/scene/vehicles
 /** How far up the street a car starts (tiles) and how long it takes to pull in (s). */
 const ARRIVE_FROM = 8;
 const ARRIVE_S = 2.5;
-/** Same avatar-budget penalty as traffic drivers (three/scene/traffic.ts). */
-const DRIVER_FAR = 1.7;
+/** As traffic drivers count (three/scene/traffic.ts: dressed further out than a walker, on their own budget). */
+const DRIVER_FAR = 0.6;
 /** Parked cars face west along the street. */
 const HEADING = Math.PI;
 

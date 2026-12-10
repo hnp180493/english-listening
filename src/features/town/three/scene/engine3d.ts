@@ -29,7 +29,7 @@ import { paletteFor, type TownPalette } from '../../engine/palette';
 import { Particles } from '../../engine/particles';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
-import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarWarmUp } from '../chars/vrmPeople';
+import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarWarmUp } from '../chars/vrmPeople';
 import { motionFor, type PeopleLod } from '../detail';
 import { weddingRoles } from '../chars/wedding';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
@@ -549,6 +549,7 @@ export class TownEngine3D {
       this.stats.shadows = this.gfx.shadows;
       this.town.setGfx(this.gfx);
       this.motion = motionFor(this.gfx.level);
+      setAvatarBudget(this.motion.avatars, this.motion.drivers);
       this.gfxOff = subscribeGfx(() => this.setGraphics());
       setAvatarWarmUp((avatar) => this.warmAvatar(avatar));
       this.sim = new TownSim(world, Math.random, startAt ?? lastPlayerTile.get(world.rows), { life: true });
@@ -2799,6 +2800,8 @@ export class TownEngine3D {
     const next = flagsFor(resolveGfx(getGfxChoice(), readDevice()));
     this.gfx = next;
     this.town.setGfx(next);
+    const lod = motionFor(next.level);
+    setAvatarBudget(lod.avatars, lod.drivers);
     this.prCap = next.pixelRatioMax;
     this.quality = -1;
     this.setQuality(0);
@@ -3202,6 +3205,8 @@ export class TownEngine3D {
       p.last.x = a.x;
       p.last.y = a.y;
       p.ch.root.position.set(a.x, this.town.lift(a.x, a.y), a.y);
+      // (dressed a little before they walk into view: chars/vrmPeople.ts setAvatarReach; never the player, dressed below)
+      if (a.kind !== 'player') dressWhenNear(p.ch, a.x - this.target.x, a.y - this.target.z);
       return;
     }
     p.last.x = a.x;
@@ -3945,6 +3950,8 @@ export class TownEngine3D {
     this.town.update(this.t, this.target, Math.max(e.across, e.deep) * 1.25, this.still);
     // how far from the camera's target somebody is still drawn and animated (next frame's place): what shows, a margin
     this.reach = Math.max(e.across, e.deep) * 1.4 + 3;
+    // (avatars go on a little further out than people are drawn: on before they walk into view)
+    setAvatarReach(this.reach);
     this.drawSky();
     this.renderer.render(this.town.scene, this.camera);
     this.drawOverlay();
