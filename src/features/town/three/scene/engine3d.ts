@@ -30,7 +30,7 @@ import { Particles } from '../../engine/particles';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
 import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarWarmUp } from '../chars/vrmPeople';
-import { DETAIL_SPECS, readDeviceHints, tierFor, type DetailSpec, type DetailTier } from '../detail';
+import { motionFor, type PeopleLod } from '../detail';
 import { weddingRoles } from '../chars/wedding';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
 import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_SPEC, liftHeight, liftTurn, pairGap, specOf, tossHeight, type ActSpec } from '../../affection/pairStage';
@@ -57,6 +57,7 @@ import { pick3, stickyTile, type Hit3, type PickBox, type PickPerson, type Ray }
 import { lightRig } from './palette3d';
 import { SEAT_TOP } from './props3d';
 import { TownScene, type Built } from './world3d';
+import { flagsFor, getGfxChoice, pixelRatioFor, readDevice, resolveGfx, subscribeGfx, type GfxFlags } from '../../../../core/town/graphics';
 import { doorwayOf, outsideSpots, outsideTalkStep, sameSetting, type Doorway, type OutsideSpots, type TalkSetting } from '../../engine/staging';
 import { buildInterior, isInteriorId, type InteriorId, type RoomSet } from '../interiors/rooms';
 import { homeRoomKey, placeHome } from '../interiors/recipes/myhome';
@@ -75,6 +76,12 @@ const EMPTY_STATE: StageState = { built: [], decorations: [], lit: {}, marker: {
 const lastPlayerTile = new WeakMap<readonly string[], Tile>();
 
 const ZOOM_W = 6;
+/** Cinema: the tilt range (a view from high over the city), the nearest the camera comes, and the seconds of quiet before it turns by itself. */
+const CINEMA_PITCH = 0.72;
+const CINEMA_PITCH_MIN = 0.28;
+const CINEMA_PITCH_MAX = 1.35;
+const CINEMA_DIST_MIN = 7;
+const CINEMA_IDLE = 5;
 /**
  * A special shot the learner asked for (a conversation, a new building, the overview) and the way back from it: a
  * glide with a spring of GLIDE_W, softer still further than FAR_TILES (down to FAR_W), so a long way is a glide of
@@ -281,16 +288,7 @@ export interface Stats3D {
   cpuMs: number;
   shadows: boolean;
   ready: boolean;
-  /** The detail drawn now (../detail.ts; 'coarse': the lightest tier at fewer pixels than the screen has). */
-  tier: DetailStep;
-  /** Chosen in Cài đặt ("Tự động": false, the tier may step down and back up). */
-  fixed: boolean;
 }
-
-/** The steps the drawing goes down by, from full detail (../detail.ts tiers, then 'low' at fewer pixels). */
-export type DetailStep = DetailTier | 'coarse';
-const LADDER: readonly DetailStep[] = ['high', 'medium', 'low', 'coarse'];
-const detailOf = (step: DetailStep): DetailSpec => DETAIL_SPECS[step === 'coarse' ? 'low' : step];
 
 /** A room's exposure by night amount (its own lamps light it: a touch brighter at night, as the rooms were made for). */
 // a room's exposure: the town's by day (DAY_RIG 0.9), so a face or a shirt is the same colour inside and out
@@ -425,6 +423,8 @@ export class TownEngine3D {
   private guideNext = 0;
   private full = false;
   private overview = false;
+  /** Cinema: a free camera high over the whole city (the learner's own pan, turn, tilt and zoom); null when off. */
+  private cinema: { at: P3; dist: number; pitch: number; touched: number } | null = null;
   private speaking: string | null = null;
   /** An episode's neighbour is in the room (setVisitorIn). */
   private visitorIn = true;
@@ -482,20 +482,23 @@ export class TownEngine3D {
   private readonly activitySpots: readonly [ActivitySpotId, { stand: Tile }][];
   private slowFor = 0;
   private fastFor = 0;
-  /** Where on LADDER the drawing is (setDetail); the tier picked in Cài đặt holds it there, "Tự động" moves it. */
-  private level = 0;
-  private autoDetail = true;
-  /** The detail's motion now: how many of the nearest move every frame, the others every `farEvery` frames, springs. */
-  private motion: DetailSpec = DETAIL_SPECS.high;
+  /** How many steps lighter than full the drawing is (setQuality). */
+  private quality = 0;
+  /** "Đồ họa" (core/town/graphics.ts): what this level turns on; the slow-frame steps below lighten from it. */
+  private gfx: GfxFlags = flagsFor('high');
+  private gfxOff: (() => void) | null = null;
+  /** The people's share of the level (../detail.ts motionFor): how many of the nearest move every frame, the others
+   * every `farEvery` frames, spring bones, how many cast a shadow. */
+  private motion: PeopleLod = motionFor('high');
   /** Beyond this squared distance from the view's middle (tiles²) somebody moves on the lighter schedule (syncPeople). */
   private fullD2 = Infinity;
-  /** Beyond this one somebody casts no shadow (the detail's shadowPeople). */
+  /** Beyond this one somebody casts no shadow (motion.shadowPeople). */
   private shadowD2 = Infinity;
   /** Scratch for syncPeople's ranking (no array made per frame). */
   private d2s = new Float64Array(64);
   /** Frame times are not counted before this (engine seconds): see quiet(). */
   private quietUntil = WARM_SECONDS;
-  private stats: Stats3D = { fps: 0, frameMs: 0, calls: 0, triangles: 0, pixelRatio: 1, cpuMs: 0, shadows: true, ready: false, tier: 'high', fixed: false };
+  private stats: Stats3D = { fps: 0, frameMs: 0, calls: 0, triangles: 0, pixelRatio: 1, cpuMs: 0, shadows: true, ready: false };
   private fpsAcc = { n: 0, sum: 0, at: 0 };
   /** The talk being staged, the room shown instead of the town (null: the town), the rooms made so far. */
   private staged: Staged | null = null;
@@ -528,24 +531,25 @@ export class TownEngine3D {
     this.cb = cb;
     this.world = world;
     this.activitySpots = Object.entries(world.activities ?? {}) as [ActivitySpotId, { stand: Tile }][];
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.gfx = flagsFor(resolveGfx(getGfxChoice(), readDevice()));
+    this.renderer = new WebGLRenderer({ canvas, antialias: this.gfx.antialias, alpha: true, powerPreference: 'high-performance' });
     // anything failing from here on would leave this context behind (a browser keeps only a few): free it, then fail
     try {
       this.renderer.setClearColor(0x000000, 0);
       this.renderer.outputColorSpace = SRGBColorSpace;
       this.renderer.toneMapping = ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1;
-      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.enabled = this.gfx.shadows;
       this.renderer.shadowMap.type = PCFShadowMap;
-      this.prCap = Math.min(2, window.devicePixelRatio || 1);
+      this.prCap = this.gfx.pixelRatioMax;
       this.camera = new PerspectiveCamera(FOV, 1, 0.5, 300);
       // no fog: the island ends in the sky canvas behind it (a fog switched on or off later would rebuild every shader)
       this.town = new TownScene(world);
-      // "Chi tiết đồ hoạ" (Cài đặt → Hiển thị, this browser): set before any shader is compiled (shadows on or off
-      // change every one of them); "Tự động" starts from the device's hints (../detail.ts autoTier)
-      const pick = getTownUi().detail;
-      this.autoDetail = pick === 'auto';
-      this.setDetail(LADDER.indexOf(tierFor(pick, readDeviceHints(this.renderer.getContext()))), true);
+      this.town.setShadows(this.gfx.shadows, this.gfx.shadowSize);
+      this.stats.shadows = this.gfx.shadows;
+      this.town.setGfx(this.gfx);
+      this.motion = motionFor(this.gfx.level);
+      this.gfxOff = subscribeGfx(() => this.setGraphics());
       setAvatarWarmUp((avatar) => this.warmAvatar(avatar));
       this.sim = new TownSim(world, Math.random, startAt ?? lastPlayerTile.get(world.rows), { life: true });
       const ring = new RingGeometry(0.34, 0.44, 32);
@@ -728,7 +732,7 @@ export class TownEngine3D {
     const changed = w !== this.viewW || h !== this.viewH;
     this.viewW = w;
     this.viewH = h;
-    this.dpr = Math.min(this.prCap, window.devicePixelRatio || 1);
+    this.dpr = Math.min(this.prCap, Math.max(this.gfx.pixelRatioMin, window.devicePixelRatio || 1));
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
     this.overlay.width = Math.round(w * this.dpr);
@@ -939,6 +943,8 @@ export class TownEngine3D {
 
   stop(): void {
     this.running = false;
+    this.gfxOff?.();
+    this.gfxOff = null;
     if (this.warmHandle) {
       const w = window as Window & { cancelIdleCallback?: (id: number) => void };
       if (w.cancelIdleCallback) w.cancelIdleCallback(this.warmHandle);
@@ -2001,6 +2007,36 @@ export class TownEngine3D {
     this.overview = on;
   }
 
+  /** Cinema on or off (owner, 2026-12-10: "chế độ cinema để xem toàn cảnh từ trên cao, tự do zoom"): the camera glides up. */
+  setCinema(on: boolean): void {
+    if (!on) {
+      this.cinema = null;
+      return;
+    }
+    if (this.cinema) return;
+    const S = this.world.size;
+    this.cinema = { at: { x: this.target.x, y: 0, z: this.target.z }, dist: S * 1.0, pitch: CINEMA_PITCH, touched: this.t };
+  }
+
+  /** Cinema: a drag pans over the ground (`turn`: a right / middle button, or a modifier: turn and tilt instead). */
+  cinemaDrag(dx: number, dy: number, turn: boolean): void {
+    const c = this.cinema;
+    if (!c) return;
+    c.touched = this.t;
+    if (turn) {
+      this.yawGoal = yawAfter(this.yawGoal, dx);
+      c.pitch = Math.min(CINEMA_PITCH_MAX, Math.max(CINEMA_PITCH_MIN, c.pitch + dy * 0.004));
+      return;
+    }
+    const k = c.dist * 0.0017;
+    const S = this.world.size;
+    // the map follows the pointer: right on the ground is (sin yaw, -cos yaw), away from the camera (−cos yaw, −sin yaw)
+    const sy = Math.sin(this.yaw);
+    const cy = Math.cos(this.yaw);
+    c.at.x = Math.min(S, Math.max(0, c.at.x - sy * dx * k - cy * dy * k));
+    c.at.z = Math.min(S, Math.max(0, c.at.z + cy * dx * k - sy * dy * k));
+  }
+
   // ───────────────────────── shows ─────────────────────────
 
   /** Somebody to hang a picture on: in the room, or in the town. */
@@ -2288,6 +2324,15 @@ export class TownEngine3D {
 
   /** The wheel or a pinch: the learner's own zoom (clamped). */
   zoomBy(change: { wheel?: number; pinch?: number }): void {
+    const c = this.cinema;
+    if (c) {
+      c.touched = this.t;
+      const S = this.world.size;
+      if (change.wheel) c.dist *= Math.exp(change.wheel * 0.0016);
+      if (change.pinch && change.pinch > 0) c.dist /= change.pinch;
+      c.dist = Math.min(S * 1.5, Math.max(CINEMA_DIST_MIN, c.dist));
+      return;
+    }
     this.zoomUser = zoomAfter(this.zoomUser, change);
   }
 
@@ -2323,7 +2368,7 @@ export class TownEngine3D {
   }
 
   key(code: string, down: boolean): boolean {
-    if (this.paused || !this.ready || (down && this.busy())) return false;
+    if (this.paused || !this.ready || (down && this.busy()) || this.cinema) return false;
     // Shift held: the player runs (a calm walk otherwise); never claims the key
     if (code === 'ShiftLeft' || code === 'ShiftRight') {
       this.sim.setRun(down);
@@ -2610,7 +2655,7 @@ export class TownEngine3D {
   /** Nothing of the camera is moving and nothing flies over the town. */
   private settled(): boolean {
     const v = Math.abs(this.targetV.x) + Math.abs(this.targetV.z) + Math.abs(this.distV) + Math.abs(this.pitchV) + Math.abs(this.yawV);
-    return v < 0.02 && this.particles.list.length === 0 && this.emotes.length === 0 && this.floats.length === 0 && !this.showcase && !this.fish && this.fade.k === 0 && this.fade.to === 0;
+    return v < 0.02 && this.particles.list.length === 0 && this.emotes.length === 0 && this.floats.length === 0 && !this.showcase && !this.cinema && !this.fish && this.fade.k === 0 && this.fade.to === 0;
   }
 
   /** The dip to dark: down, the moment at the dark (its work done, held a little), back up. */
@@ -2676,52 +2721,48 @@ export class TownEngine3D {
     this.stats.frameMs = (a.sum / a.n) * 1000;
     a.n = 0;
     a.sum = 0;
-    // (a tier picked in Cài đặt is held: the learner chose it)
-    if (!this.autoDetail) return;
     this.slowFor = this.stats.frameMs > 24 ? this.slowFor + 1 : 0;
     this.fastFor = this.stats.frameMs < 18 ? this.fastFor + 1 : 0;
     if (this.slowFor >= 2) {
       this.slowFor = 0;
       this.fastFor = 0;
-      this.setDetail(this.level + 1);
-    } else if (this.fastFor >= 8 && this.level > 0 && this.canRaise()) {
+      this.setQuality(this.quality + 1);
+    } else if (this.fastFor >= 8 && this.quality > 0 && this.canRaise()) {
       this.fastFor = 0;
-      this.setDetail(this.level - 1);
+      this.setQuality(this.quality - 1);
     }
+  }
+
+  /** The lighter steps this device has, in order (a screen of one pixel ratio has no first step). */
+  private steps(): readonly ('sharp' | 'shadow-small' | 'shadow-off' | 'coarse')[] {
+    const full = pixelRatioFor(this.gfx, window.devicePixelRatio);
+    if (!this.gfx.shadows) return full > 1.01 ? ['sharp', 'coarse'] : ['coarse'];
+    return full > 1.01 ? ['sharp', 'shadow-small', 'shadow-off', 'coarse'] : ['shadow-small', 'shadow-off', 'coarse'];
   }
 
   /**
    * Going back up never turns shadows on again (that rebuilds every shader: a freeze, the very thing this avoids);
-   * the pixel ratio, the size of the shadows and the avatars do come back.
+   * the pixel ratio and the size of the shadows do come back.
    */
   private canRaise(): boolean {
-    return detailOf(LADDER[this.level]).shadows !== 'off' || detailOf(LADDER[this.level - 1]).shadows === 'off';
+    return this.steps()[this.quality - 1] !== 'shadow-off';
   }
 
   /**
-   * Draw at step `q` of LADDER (../detail.ts): the pixel ratio, the shadows (none, small, large), how many people wear
-   * their avatar and how many of them move every frame. `first`: in the constructor, before anything is compiled.
+   * Draw `q` steps lighter than full: a sharp screen first drawn at a lower pixel ratio, then smaller shadows, then
+   * none, then fewer pixels than the screen has.
    */
-  private setDetail(q: number, first = false): void {
-    const k = Math.max(0, Math.min(LADDER.length - 1, q < 0 ? 0 : q));
-    if (k === this.level && !first) return;
-    this.level = k;
-    const step = LADDER[k];
-    const spec = detailOf(step);
-    this.motion = spec;
-    this.stats.tier = step;
-    this.stats.fixed = !this.autoDetail;
-    const full = Math.min(2, window.devicePixelRatio || 1);
-    this.prCap = step === 'coarse' ? Math.min(full, 0.75) : Math.min(full, spec.pixelRatio);
-    const size = spec.shadows === 'low' ? 1024 : 2048;
-    if (first) {
-      const on = spec.shadows !== 'off';
-      this.renderer.shadowMap.enabled = on;
-      this.town.setShadows(on, size);
-      this.stats.shadows = on;
-      return;
-    }
-    if (spec.shadows === 'off') {
+  private setQuality(q: number): void {
+    const steps = this.steps();
+    const k = Math.max(0, Math.min(steps.length, q));
+    if (k === this.quality) return;
+    this.quality = k;
+    const on = (step: (typeof steps)[number]) => steps.indexOf(step) >= 0 && steps.indexOf(step) < k;
+    const full = pixelRatioFor(this.gfx, window.devicePixelRatio);
+    this.prCap = on('coarse') ? 0.75 : on('sharp') ? Math.max(1, full - 0.5) : full;
+    // slow without shadows: the people lighten too (fewer posed every frame, no spring bones)
+    this.motion = motionFor(on('shadow-off') || on('coarse') ? 'low' : this.gfx.level);
+    if (on('shadow-off')) {
       if (this.stats.shadows) {
         // without shadows every shader is a different one: they are compiled in the background (the town goes on
         // drawing with its small shadows meanwhile) and the shadows go once they are ready, never in a frozen frame
@@ -2744,9 +2785,49 @@ export class TownEngine3D {
         };
         compiled.then(done, done);
       }
-    } else if (this.stats.shadows) this.town.setShadows(true, size);
+    } else if (this.stats.shadows) this.town.setShadows(true, on('shadow-small') ? this.gfx.shadowSize / 2 : this.gfx.shadowSize);
     this.resize(this.viewW, this.viewH);
     this.quiet(1);
+  }
+
+  /**
+   * "Đồ họa" changed (core/town/graphics.ts: the town's own settings pill or Cài đặt): the pixel ratio, the shadows'
+   * size, the grade, the trees and the sea take it at once; shadows going on or off are compiled in the background
+   * first (never a frozen frame). Edge smoothing is fixed when the stage starts: it takes the new level at the next visit.
+   */
+  setGraphics(): void {
+    const next = flagsFor(resolveGfx(getGfxChoice(), readDevice()));
+    this.gfx = next;
+    this.town.setGfx(next);
+    this.prCap = next.pixelRatioMax;
+    this.quality = -1;
+    this.setQuality(0);
+    this.flipShadows(next.shadows);
+  }
+
+  private flipShadows(to: boolean): void {
+    if (this.stats.shadows === to) return;
+    const r = this.renderer;
+    const apply = (on: boolean) => {
+      this.town.setShadows(on, on ? this.gfx.shadowSize : 1024);
+      r.shadowMap.enabled = on;
+    };
+    // the shaders of the other state are compiled while the town goes on drawing in this one, then it switches
+    apply(to);
+    let compiled: Promise<unknown>;
+    try {
+      compiled = r.compileAsync(this.town.scene, this.camera);
+    } catch {
+      compiled = Promise.resolve();
+    }
+    apply(!to);
+    const done = () => {
+      if (this.running && this.stats.shadows !== to) {
+        apply(to);
+        this.stats.shadows = to;
+      }
+    };
+    compiled.then(done, done);
   }
 
   private applyNight(): void {
@@ -2787,6 +2868,8 @@ export class TownEngine3D {
    * the way there and back is a glide (GLIDE_W, softer over a long way).
    */
   private aim(dt: number, snap: boolean): void {
+    // cinema, left alone a few seconds: the view turns slowly on its own
+    if (this.cinema && !snap && dt > 0 && this.t - this.cinema.touched > CINEMA_IDLE) this.yawGoal -= dt * 0.035;
     const goal = this.goal();
     const far = Math.hypot(goal.at.x - this.target.x, goal.at.z - this.target.z);
     if (goal.mode !== this.camMode) {
@@ -2858,6 +2941,7 @@ export class TownEngine3D {
     const aspect = this.freeAspect();
     const rest = this.restDist();
     const S = this.world.size;
+    if (this.cinema) return { mode: 'cinema', at: { ...this.cinema.at }, dist: this.cinema.dist, pitch: this.cinema.pitch };
     if (this.overview && !this.focus) {
       const c = { x: S / 2, y: 0, z: S / 2 };
       const pts = [

@@ -863,6 +863,8 @@
   pointer-events: none;
 }
 .town-toast-box {
+  /* held while the pointer is on it (TownToast) */
+  pointer-events: auto;
   padding: 10px var(--space-4);
   border-radius: var(--radius-full);
   background: var(--surface);
@@ -2035,4 +2037,18 @@
   .town-sky {
     display: none;
   }
+}
+
+/* Cinema: only the picture and the way out; the camera is the learner's (engine3d setCinema) */
+.town-stage.is-cinema > :not(canvas):not(.town-cinema-exit) {
+  display: none !important;
+}
+.town-cinema-exit {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 30;
+}
+.town-stage.is-cinema .town-stage-canvas {
+  cursor: grab;
 }

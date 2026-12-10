@@ -14,9 +14,13 @@ import {
   parseAudioManifest,
   peekAudioManifest,
   preloadAudioManifest,
+  MANIFEST_REFRESH_MS,
   reportClipFailure,
+  reportClipSlow,
   reportClipSuccess,
+  SLOW_DISABLE_AFTER,
   STATIC_DISABLE_AFTER,
+  type LoadNote,
 } from './audioManifest';
 
 afterEach(() => {
@@ -227,6 +231,54 @@ describe('loading', () => {
   });
 });
 
+describe("the service worker's cached copy (the network stalled) is asked for again", () => {
+  it('a stale copy is used at once and replaced by the newer one MANIFEST_REFRESH_MS later', async () => {
+    vi.useFakeTimers();
+    try {
+      let n = 0;
+      const loader = vi.fn(async (note: LoadNote) => {
+        n++;
+        if (n === 1) {
+          note.stale();
+          return { clips: { old: 'old.mp3' } };
+        }
+        return { clips: { old: 'old.mp3', added: 'added.mp3' } };
+      });
+      _resetAudioManifestForTests(loader);
+      const first = await loadAudioManifest();
+      expect(first?.has('added')).toBe(false);
+      await vi.advanceTimersByTimeAsync(MANIFEST_REFRESH_MS + 10);
+      expect(loader).toHaveBeenCalledTimes(2);
+      expect(peekAudioManifest()?.get('added')).toBe('added.mp3');
+      // a fresh copy is not asked for again
+      await vi.advanceTimersByTimeAsync(MANIFEST_REFRESH_MS * 3);
+      expect(loader).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a refresh that fails keeps the copy in use; a network that stays stalled is not asked forever', async () => {
+    vi.useFakeTimers();
+    try {
+      let n = 0;
+      const loader = vi.fn(async (note: LoadNote) => {
+        n++;
+        if (n === 2) throw new TypeError('Failed to fetch');
+        note.stale();
+        return { clips: { k: 'k.mp3' } };
+      });
+      _resetAudioManifestForTests(loader);
+      await loadAudioManifest();
+      for (let i = 0; i < 6; i++) await vi.advanceTimersByTimeAsync(MANIFEST_REFRESH_MS + 10);
+      expect(peekAudioManifest()?.get('k')).toBe('k.mp3');
+      expect(loader.mock.calls.length).toBeLessThanOrEqual(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('failure memory', () => {
   const m = new Map([
     ['a', 'a.mp3'],
@@ -243,6 +295,28 @@ describe('failure memory', () => {
     expect(clipsDisabled()).toBe(STATIC_DISABLE_AFTER <= 1);
     expect(clipFileFor(m, 'c')).toBe('c.mp3');
     expect(clipFileFor(m, 'zzz')).toBeNull();
+  });
+
+  it('a slow clip is not a failed one: that file is not skipped, and only SLOW_DISABLE_AFTER in a row turn clips off', () => {
+    let t = 5_000_000;
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => t);
+    try {
+      for (let i = 0; i < SLOW_DISABLE_AFTER - 1; i++) expect(reportClipSlow()).toBe(false);
+      expect(clipsDisabled()).toBe(false);
+      expect(clipFileFor(m, 'a')).toBe('a.mp3');
+      // a clip played between: the run starts over
+      reportClipSuccess();
+      for (let i = 0; i < SLOW_DISABLE_AFTER - 1; i++) expect(reportClipSlow()).toBe(false);
+      expect(clipsDisabled()).toBe(false);
+      // a stalled network: every playback would wait in vain
+      expect(reportClipSlow()).toBe(true);
+      expect(clipsDisabled()).toBe(true);
+      t += CLIPS_RETRY_MS + 1;
+      expect(clipsDisabled()).toBe(false);
+      expect(reportClipSlow()).toBe(false); // the run was used up: one more slow clip is just that
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('failures in a row (missing folder) turn clips off for CLIPS_RETRY_MS, then they are tried again', () => {

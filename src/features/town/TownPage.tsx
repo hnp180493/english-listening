@@ -1,4 +1,5 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import TownToast from './TownToast';
 import { blockingOpen, isTypingTarget } from './stageKeys';
 import { CircleHelp, Ear, Footprints, Gift, Hammer, Heart, HeartHandshake, MessageCircle, Sparkles, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
@@ -34,7 +35,7 @@ import { scenesHeard, townToday } from '../../core/town/worldStore';
 import { episodeSetting, episodeVisitor, quickChatSetting } from '../../data/townStories';
 import { useTownFarm, useTownGame } from '../../core/town/gameStore';
 import { fieldLook, FARM_LOOK_SLOTS, type CropStage } from '../../core/town/farm';
-import type { TownCelebration } from '../../core/town/store';
+import { useTownCelebrations, type TownCelebration } from '../../core/town/store';
 import ActivityHost from './ActivityHost';
 import Celebrations from './activities/album/Celebrations';
 import { ACTIVITIES, hasSpot, type ActivityId } from './activities/types';
@@ -129,7 +130,6 @@ type Talk =
   /** "Chuyện ở thị trấn": an episode (or its re-listen) waits at the place. */
   | { kind: 'episode'; key: number; place: TownPlace; start: Extract<TownEpisodeStart, { ok: true }> };
 
-const TOAST_MS = 4200;
 /**
  * A conversation's panel comes up this long after the camera starts gliding to the two (ms): its first render is the
  * heaviest moment of the page, and then it never lands in the same frame as the camera's first step.
@@ -340,6 +340,7 @@ export default function TownPage() {
   // an episode's neighbour who drops in is in the room (Episode.tsx: from their first line of each pass)
   const [visitorIn, setVisitorIn] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
   const soundRef = useRef(ui.sound);
   useEffect(() => {
     soundRef.current = ui.sound;
@@ -1149,11 +1150,6 @@ export default function TownPage() {
     [overview.places, sfx, later],
   );
 
-  useEffect(() => {
-    if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), TOAST_MS);
-    return () => window.clearTimeout(id);
-  }, [toast]);
 
   // ───────────────────────── today in the town (docs/town.md §19) ─────────────────────────
 
@@ -1239,6 +1235,16 @@ export default function TownPage() {
   const showWelcome = townReady && !flat && !ui.welcomed && !hasPlayed && !talk && !build && !activity && !map;
   const stageBox = useCallback(() => stage.current?.box() ?? null, []);
   const fullStage = useFullStage(stageBox);
+  // cinema: the panels go, the camera is free high over the city (Esc or the button brings them back)
+  const [cinema, setCinema] = useState(false);
+  useEffect(() => {
+    if (!cinema) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCinema(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cinema]);
   // a phone: a conversation makes the stage as tall as the screen between its bars (town.css .is-talking) and brings
   // it up under the top bar, so the room or the two in town get a real strip above the panel, not a sliver
   const talkShownKey = shownTalk?.key ?? null;
@@ -1281,7 +1287,12 @@ export default function TownPage() {
   // screen: on a phone that is the button to the one suggested, up nearly all the time)
   const [tourNow, setTourNow] = useState<PlayTile | null>(null);
   const tourDone = useRef(false);
-  const tourFree = townReady && !talk && !build && !activity && !map && !gifting && !showWelcome && !deliveryEnded && !wheelOpen;
+  // on a phone every line of text above the town costs a row of the town
+  const [narrow] = useState(narrowStage);
+  // (cards come one at a time: the tour waits while a celebration's card is up)
+  const cheerPaused = !townReady || !!shownActivity || (narrow && !!shownTalk);
+  const cheerUp = useTownCelebrations().length > 0 && !cheerPaused;
+  const tourFree = townReady && !talk && !build && !activity && !map && !gifting && !showWelcome && !deliveryEnded && !wheelOpen && !cheerUp;
   const tourNext = playMenu.tour;
   const besideSomething = !!near;
   useEffect(() => {
@@ -1299,8 +1310,6 @@ export default function TownPage() {
   const greet = useGreeting(near, greetFree, useCallback((id: PlaceId) => stage.current?.act(id, 'wave'), []));
   const greetSpeaking = greet.greeting && greet.sounding ? greet.greeting.placeId : null;
   const insets = useStageInsets(stageBox, `${shownTalk?.key ?? '-'}|${shownBuild ? 'b' : shownActivity ? 'a' + shownActivity : '-'}|${fullStage.full ? 'f' : '-'}|${showPrompt ? 'p' : '-'}|${showWelcome ? 'w' : shownTour ? 't' : '-'}|${shownGift ?? '-'}|${townReady ? 'r' : '-'}|${flat ? 'flat' : '3d'}`);
-  // on a phone every line of text above the town costs a row of the town
-  const [narrow] = useState(narrowStage);
   const talkView = talk ? overview.places.find((p) => p.place.id === talk.place.id) : undefined;
   // met in the street: what you see of them there, and what they say before you part (docs/town.md §14)
   const streetKey = shownTalk?.kind === 'quick' && shownTalk.street ? shownTalk.key : null;
@@ -1367,6 +1376,7 @@ export default function TownPage() {
         hint={!talk && lead ? (lead.place.id as PlaceId) : null}
         guide={!talk && !build && !activity ? questTarget : null}
         full={fullStage.full}
+        cinema={cinema}
         paused={stageHeld({ ready: townReady, talk: !!talk && arrived === talk.key, map: !!map, panel: shownActivity ? { listen: shownActivity === 'listen', focus: listenAt } : null })}
         lotLabels={lotLabels}
         startAt={startAt}
@@ -1438,6 +1448,7 @@ export default function TownPage() {
           mapRef={mapBtnRef}
           full={fullStage.full}
           onFull={fullStage.toggle}
+          onCinema={flat ? undefined : () => setCinema(true)}
           today={day}
           onEvent={(id) => {
             if (townReady && !talk) openEvent(id);
@@ -1452,6 +1463,12 @@ export default function TownPage() {
               : undefined
           }
         />
+        {cinema && (
+          <button type="button" className="town-pill town-hud-btn town-cinema-exit" onClick={() => setCinema(false)} aria-keyshortcuts="Escape" title="Esc">
+            <Icon icon={X} size={17} />
+            <span className="town-hud-label">Thoát cinema</span>
+          </button>
+        )}
 
         {showWelcome && (
           <div className="town-welcome" role="note">
@@ -1519,7 +1536,8 @@ export default function TownPage() {
         {wheelOpen && <AffectionWheel stage={stage} people={affPeople} life={life} gender={profile?.gender ?? null} onToast={setToast} onClose={closeWheel} />}
 
         {/* on a phone a cheer would cover the two who talk (the panel leaves only a strip): it waits for the talk to end */}
-        <Celebrations paused={!townReady || (narrow && !!shownTalk)} onShow={onCelebrate} />
+        {/* the card waits while a panel is open (it is not lost); the first card of a kind offers to go where it says */}
+        <Celebrations paused={cheerPaused} onShow={onCelebrate} onOpen={talk ? undefined : goActivity} />
         {carried && !talk && !shownActivity && (
           <Suspense fallback={null}>
             <DeliveryChip onOpen={(id) => openActivity(id, 'hud')} />
@@ -1527,11 +1545,11 @@ export default function TownPage() {
         )}
 
         <p className="town-toast" role="status">
-          {toast && !talk ? <span className="town-toast-box">{toast}</span> : null}
+          {toast && !talk ? <TownToast text={toast} onDone={clearToast} /> : null}
         </p>
 
         {shownBuild && <BuildSheet overview={overview} wanted={shownBuild.wanted} onBuy={onBuy} onClose={closeBuild} />}
-        {!flat && townReady && !map && !showWelcome && <MiniMap stage={stage} state={state} hint={suggested ? suggested.place.id : null} theme={theme} onOpen={() => openMap('stage')} />}
+        {!flat && townReady && !map && !showWelcome && !shownTour && <MiniMap stage={stage} state={state} hint={suggested ? suggested.place.id : null} theme={theme} onOpen={() => openMap('stage')} />}
         {map && <Suspense fallback={null}><TownMap stage={stage} start={mapStart} places={overview.places} state={state} hint={suggested ? (suggested.place.id as PlaceId) : null} theme={theme} leaving={map === 'leaving'} onClose={closeMap} onTravel={travel} onJournal={(id) => {
               closeMap();
               setJournalFor(id);

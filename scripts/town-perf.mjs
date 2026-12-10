@@ -7,7 +7,7 @@
  *   node scripts/town-perf.mjs --build --label after   builds dist-probe/ again first (after a change)
  *   … --only town | --only city                        one of the two walks
  *   … --secs 60                                        how long each walk lasts after the town shows
- *   … --tier low|medium|high|auto                      "Chi tiết đồ hoạ" set before the page loads (default: as stored, auto)
+ *   … --tier low|medium|high|ultra|auto                "Đồ họa" (core/town/graphics.ts) set before the page loads (default: as stored, auto)
  *   … --w 960 --h 600                                  the window
  *   … --src <checkout> --dist <abs folder>             build and walk another checkout (the "before" of a change)
  *   … --adaptive                                       let the engine step its detail down during the walk (held by
@@ -136,7 +136,7 @@ const PROBE = `(() => {
   if (!e || P.frames) return false;
   P.frames = [];
   P.programs = [];
-  // the detail held where it is now (the engine before 2026-12-10: setQuality; after: setDetail)
+  // the detail held where it is now: the slow-frame step down off (setQuality; setDetail in a build of 5c737a03)
   if (!${ADAPTIVE}) for (const k of ['setQuality', 'setDetail']) if (typeof e[k] === 'function') e[k] = () => {};
   P.step = 'start';
   const r = e.renderer;
@@ -270,10 +270,10 @@ async function walk(kind) {
     // (the service worker's precache is its own target, not these requests; the page's own fetches skip it)
     await send('Network.setBypassServiceWorker', { bypass: true });
     await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
-    // the admin sandbox (everything open, everybody about) and the detail tier, set on the app's origin first
+    // the admin sandbox (everything open, everybody about) and "Đồ họa", set on the app's origin first
     await send('Page.navigate', { url: base + '#/' });
     await sleep(2500);
-    const tierJs = TIER ? `const k = 'nghe-noi-am-admin:town-ui'; const v = JSON.parse(localStorage.getItem(k) || '{}'); v.detail = ${JSON.stringify(TIER)}; localStorage.setItem(k, JSON.stringify(v));` : '';
+    const tierJs = TIER ? `for (const p of ['nghe-noi-am:', 'nghe-noi-am-admin:']) localStorage.setItem(p + 'graphics', ${JSON.stringify(JSON.stringify(TIER))});` : '';
     await run(`localStorage.setItem('nghe-noi-am-device:admin', '1'); ${tierJs} true`);
     await send('Page.addScriptToEvaluateOnNewDocument', { source: INIT });
     const hash = kind === 'city' ? '#/town?at=city&r=soft' : '#/town?r=soft';

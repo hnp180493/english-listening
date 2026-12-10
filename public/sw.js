@@ -6,12 +6,17 @@
  *   own cache, on first play only (never precached: there are hundreds), at most AUDIO_MAX_ENTRIES, the least
  *   recently played dropped first (a clip served from the cache moves to the end). That cache survives deploys,
  *   but its name comes from the manifest's generatedAt (else styleVersion / version): clips regenerated under the
- *   same key (re-encoded, remade) are fetched again after the new manifest is seen, and the older clip cache is
- *   dropped. A Range request (Safari asks for media in ranges and refuses a plain 200 from a service worker) gets
- *   a 206 cut from the whole stored file.
+ *   same key (re-encoded, remade) are fetched again after the new manifest is seen. The clips whose manifest entry
+ *   did not change (same file, duration, voice, engine) are carried into the new cache, and the older clip cache is
+ *   dropped (2026-12-10: every audio push emptied the cache, and GitHub Pages took up to 15 s for a clip its edge
+ *   had not cached: the town sat on its loading label and fell back to the browser voice). Requests for one clip
+ *   while it is on its way share one network fetch (the app fetches the next lines ahead while the <audio> element
+ *   asks for the line it plays). A Range request (Safari asks for media in ranges and refuses a plain 200 from a
+ *   service worker) gets a 206 cut from the whole stored file.
  *   /audio/manifest.json: network-first with a short timeout (AUDIO_MANIFEST_NETWORK_TIMEOUT_MS: a stalled network
- *   answers from the cache instead of hanging; the network copy still lands in the cache), kept in its own small
- *   cache (not the per-deploy cache), so an offline session after an update still finds the clips it stored.
+ *   answers from the cache instead of hanging, marked with AUDIO_MANIFEST_STALE_HEADER so the app asks again later;
+ *   the network copy still lands in the cache), kept in its own small cache (not the per-deploy cache), so an
+ *   offline session after an update still finds the clips it stored.
  * - Other same-origin GETs (icons, manifest): network-first with cache fallback.
  * - Cross-origin requests (YouTube, fonts, speech services…) are never touched or cached.
  *
@@ -42,7 +47,7 @@
 // @build-manifest-start (replaced at build time — keep these markers)
 const BUILD = { id: '', assets: [], lazy: [] };
 // @build-manifest-end
-const VERSION = 'v1.8.0';
+const VERSION = 'v1.9.0';
 const CACHE_PREFIX = 'nghe-noi-am-';
 const CACHE = CACHE_PREFIX + VERSION + (BUILD.id ? '-' + BUILD.id : '');
 /** The manifest (and the name of the clip cache it maps to). */
@@ -57,6 +62,8 @@ const LEGACY_AUDIO_CACHE = CACHE_PREFIX + 'audio-v1';
 const AUDIO_MAX_ENTRIES = 400;
 /** The manifest is asked from the network first; past this, a cached copy answers (the fetch keeps going into the cache). */
 const AUDIO_MANIFEST_NETWORK_TIMEOUT_MS = 3000;
+/** Header on a manifest answered from the cache (src/core/audioManifest.ts MANIFEST_STALE_HEADER: the app asks again). */
+const AUDIO_MANIFEST_STALE_HEADER = 'X-NNA-Manifest';
 /** A clip played again within this time is not moved again (Safari asks for one clip in several ranges). */
 const AUDIO_TOUCH_MIN_MS = 60_000;
 const AUDIO_FILE_RE = /\.(?:mp3|m4a|aac|ogg|opus|wav)$/i;
@@ -287,8 +294,47 @@ async function currentAudioCache() {
   return caches.open(audioCacheName);
 }
 
-/** A manifest came from the network: switch to its clip cache and drop the clip caches of older manifests. */
-async function adoptManifest(res) {
+/**
+ * file name → what says the clip is the same one (file, duration, voice, engine) for a manifest's clips. Its `src` (the
+ * first place that plays it) is left out: it moves when content is added, the clip does not.
+ */
+function clipSignatures(manifest) {
+  const out = new Map();
+  const clips = manifest && typeof manifest === 'object' ? manifest.clips : null;
+  if (!clips || typeof clips !== 'object' || Array.isArray(clips)) return out;
+  for (const entry of Object.values(clips)) {
+    const e = typeof entry === 'string' ? { f: entry } : entry && typeof entry === 'object' ? entry : null;
+    const f = e && typeof e.f === 'string' ? e.f : null;
+    if (!f) continue;
+    out.set(f, JSON.stringify([f, e.d ?? null, e.v ?? null, e.eng ?? null]));
+  }
+  return out;
+}
+
+/** The clips of `from` whose manifest entry is the same in `next` as in `prev` are copied into `to`, oldest first. */
+async function carryClips(fromName, toName, prev, next) {
+  if (!(await caches.keys()).includes(fromName)) return;
+  const before = clipSignatures(prev);
+  const after = clipSignatures(next);
+  if (!before.size || !after.size) return;
+  const from = await caches.open(fromName);
+  const to = await caches.open(toName);
+  for (const r of await from.keys()) {
+    const path = new URL(r.url).pathname;
+    if (!AUDIO_FILE_RE.test(path)) continue;
+    const f = path.slice(path.lastIndexOf('/') + 1);
+    const sig = before.get(f);
+    if (!sig || sig !== after.get(f)) continue;
+    const res = await from.match(r.url);
+    if (res) await to.put(r.url, res);
+  }
+}
+
+/**
+ * A manifest came from the network: switch to its clip cache, carry over the clips that did not change since `prev`
+ * (the manifest cached before it, a Response; null when none), and drop the clip caches of older manifests.
+ */
+async function adoptManifest(res, prev = null) {
   let json = null;
   try {
     json = await res.json();
@@ -297,6 +343,17 @@ async function adoptManifest(res) {
   }
   const name = audioCacheNameFor(json);
   const meta = await caches.open(AUDIO_META_CACHE);
+  const stored = await meta.match(AUDIO_TAG_URL);
+  const was = audioCacheName ?? (stored ? (await stored.text()).trim() : '');
+  if (was && was !== name && was.startsWith(AUDIO_CLIPS_PREFIX) && prev) {
+    let prevJson = null;
+    try {
+      prevJson = await prev.json();
+    } catch {
+      prevJson = null;
+    }
+    await carryClips(was, name, prevJson, json).catch(() => undefined);
+  }
   await meta.put(AUDIO_TAG_URL, new Response(name, { headers: { 'Content-Type': 'text/plain' } }));
   audioCacheName = name;
   const keys = await caches.keys();
@@ -392,29 +449,46 @@ async function rangeAware(request, full) {
   });
 }
 
+/** url → the network fetch of a clip on its way (its Response is never read itself: each answer is a clone). */
+const audioInflight = new Map();
+
+/**
+ * One network fetch of a clip, shared by every request for it until it is stored: resolves with the Response as soon
+ * as it arrives; `stored` settles once a 200 is in the cache (or it was not stored).
+ */
+function fetchClipOnce(url, cache) {
+  let flight = audioInflight.get(url);
+  if (flight) return flight;
+  const res = fetch(url, { credentials: 'same-origin' });
+  const stored = res
+    .then((r) => (r.ok && r.status === 200 && r.type === 'basic' ? cache.put(url, r.clone()).then(() => trimAudio(cache)) : undefined))
+    .catch(() => undefined)
+    .finally(() => {
+      if (audioInflight.get(url) === flight) audioInflight.delete(url);
+    });
+  flight = { res, stored };
+  audioInflight.set(url, flight);
+  return flight;
+}
+
 /**
  * A shipped clip: from the audio cache, else fetched whole (no Range header: a 206 cannot be cached) and stored
- * for next time. Either way a Range request gets a 206 cut from the whole file (rangeAware).
+ * for next time; a fetch already on its way is joined. Either way a Range request gets a 206 cut from the whole
+ * file (rangeAware).
  */
 async function audioCacheFirst(event) {
+  const url = event.request.url;
   const cache = await currentAudioCache();
-  const cached = await cache.match(event.request.url);
+  const cached = await cache.match(url);
   if (cached) {
-    event.waitUntil(touchAudio(cache, event.request.url, cached.clone()).catch(() => undefined));
+    event.waitUntil(touchAudio(cache, url, cached.clone()).catch(() => undefined));
     return rangeAware(event.request, cached);
   }
-  const res = await fetch(event.request.url, { credentials: 'same-origin' });
-  if (res.ok && res.status === 200 && res.type === 'basic') {
-    const copy = res.clone();
-    event.waitUntil(
-      cache
-        .put(event.request.url, copy)
-        .then(() => trimAudio(cache))
-        .catch(() => undefined),
-    );
-    return rangeAware(event.request, res);
-  }
-  return res;
+  const flight = fetchClipOnce(url, cache);
+  event.waitUntil(flight.stored);
+  const net = await flight.res;
+  if (net.ok && net.status === 200 && net.type === 'basic') return rangeAware(event.request, net.clone());
+  return net.clone();
 }
 
 /**
@@ -431,8 +505,9 @@ async function audioManifestNetworkFirst(event) {
       const forCache = res.clone();
       const forTag = res.clone();
       storing = (async () => {
+        const prev = await meta.match(AUDIO_MANIFEST_URL);
         await meta.put(AUDIO_MANIFEST_URL, forCache);
-        await adoptManifest(forTag);
+        await adoptManifest(forTag, prev || null);
       })().catch(() => undefined);
     }
     return res;
@@ -440,6 +515,12 @@ async function audioManifestNetworkFirst(event) {
   event.waitUntil(network.then(() => storing, () => undefined));
   const cached = await meta.match(AUDIO_MANIFEST_URL);
   if (!cached) return network;
+  // the cached copy, marked: it may predate clips added since, so the app asks again once the network copy is in
+  const stale = () => {
+    const headers = new Headers(cached.headers);
+    headers.set(AUDIO_MANIFEST_STALE_HEADER, 'cached');
+    return new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers });
+  };
   return new Promise((resolve) => {
     let settled = false;
     const answer = (res) => {
@@ -448,11 +529,11 @@ async function audioManifestNetworkFirst(event) {
       clearTimeout(timer);
       resolve(res);
     };
-    const timer = setTimeout(() => answer(cached), AUDIO_MANIFEST_NETWORK_TIMEOUT_MS);
+    const timer = setTimeout(() => answer(stale()), AUDIO_MANIFEST_NETWORK_TIMEOUT_MS);
     network.then(
       // a server error gets the cached copy; a 404 / 410 (no clips any more) is passed on as it is
-      (res) => answer(res.ok || res.status === 404 || res.status === 410 ? res : cached),
-      () => answer(cached),
+      (res) => answer(res.ok || res.status === 404 || res.status === 410 ? res : stale()),
+      () => answer(stale()),
     );
   });
 }

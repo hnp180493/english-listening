@@ -1962,10 +1962,16 @@ panels (`three/loot3d.ts`: the egg shop's reveal, the wardrobe's tiles and its l
   first with title and date, are folded in a closed "Đã đạt (n)". Dự án: each
   project with its bar, what it adds to the town and where, its title. Cá: species caught per tier and in all, and a
   pointer to Chơi → Câu cá (the fish panel owns the album itself).
-- **Celebrations** (`album/Celebrations.tsx`, shown by TownPage): the oldest entry of `useTownCelebrations()` as a
-  banner under the HUD counters, confetti over the player and a sound, for 3.6–7 s (longer for more words) or until
-  closed, then `clearTownCelebrations([key])` and the next. An achievement names its title, a project what it adds to
-  the town and where, an egg why it came and that it opens in Tiệm trứng.
+- **Celebrations** (`album/Celebrations.tsx`, shown by TownPage and CityPage): the oldest entry of
+  `useTownCelebrations()` as a card under the HUD counters, confetti over the player and a sound. An achievement names
+  its title, a project what it adds to the town and where, an egg why it came and that it opens in Tiệm trứng. Since
+  2026-12-10 (owner: "sao mấy cái tour guide ẩn đi nhanh vậy? tao còn chưa đọc nó là cái gì"): the FIRST card of each
+  kind on a browser (egg, achievement, project, friend: `townUi.taught`) teaches where to go, so it stays until it is
+  closed or acted on, with a soft button to go there in the town ("Tới Tiệm trứng", "Mở Tủ đồ", "Mở Sổ tay"); later
+  ones leave after a reading time from their length (`features/town/readingTime.ts`: 7–16 s), held while hovered or
+  focused. The queue waits (nothing is lost) while an activity panel is open, and on a phone during a talk; cards come
+  one at a time, and the "Mới mở" card of §10b waits while a celebration is up. The page's passing toast
+  (`TownToast.tsx`, town and Westbay) uses the same reading time and hold, and counts only while it is on screen.
 
 Checked in headless Edge only (1600×900, 390×844, 375×812, light and dark; seeded towns: rich, poor, a celebration
 queue): no horizontal scroll in the panels. Nobody has watched a hatching, heard its sounds or judged the pets and hats
@@ -1997,7 +2003,7 @@ already stored and synced (no new synced key). Rules pure in `core/town/playMenu
 | Giao hàng cho Emma | Emma's episode 1 heard through (`cafe-1`) | her orders come after it |
 | Tiệm trứng | the first egg (earned or bought) | |
 | Câu cá, Tiệm quà | the second day in town, or 3 episodes heard through | a heavy first day is not held back |
-| Tủ đồ | a hat, outfit or pet owned | |
+| Tủ đồ | a hat, outfit or pet owned, or a title from an achievement or project | an achievement's card says "wear the title in Tủ đồ" |
 | Nông trại | the third day, with cards in Ôn tập | |
 | Sưu tầm | the first achievement | |
 | Vụ án ở thị trấn | the fourth day | |
@@ -2022,7 +2028,7 @@ whatever the schedule says.
   build sheet, the map, the gift sheet, the affection wheel or Leo's welcome, nor while the player stands beside
   somebody or something; the main button (on a phone the one to the suggested person, up nearly all the time) waits
   while the card is up: one primary on screen. The others wait for the next visit,
-  in the table's order.
+  in the table's order. The minimap steps aside while it is up (on a phone it sat on the card).
 - **The dot.** A tile opened lately carries a dot until it is first opened, and "Chơi" itself carries one while any
   does. Opening it any way (the menu, the card, another panel's button, a link, its spot in the world) clears it.
 - **No dead ends.** Every way in that is the natural one still opens a tile not yet in the menu, and then it stays
@@ -4772,9 +4778,9 @@ Owner: "clear data game … để tao chơi lại, nhớ clear game chứ đừn
 - A full "Xóa dữ liệu" or a restore after a game reset makes that game reset void (`gameResetAt` needs it newer than
   `all`).
 
-## 38. Hitches, the perf walk and "Chi tiết đồ hoạ" (2026-12-10)
+## 38. Hitches, the perf walk and the people's share of "Đồ họa" (2026-12-10)
 
-Owner: the town "lâu lâu lag", and afkcity.com has a detail setting. This was measured first, then fixed, then tiered.
+Owner: the town "lâu lâu lag". This was measured first, then fixed, then tied to "Đồ họa".
 
 **The walk** (`scripts/town-perf.mjs`; `node scripts/town-perf.mjs --build --label <name>`, about 5 minutes):
 - **The build.** It builds the app with `VITE_TOWN_PROBE=1` into `dist-probe/`. That flag opens `window.__town3d` and
@@ -4798,7 +4804,7 @@ Owner: the town "lâu lâu lag", and afkcity.com has a detail setting. This was 
   - every file fetched during the walk.
 - **Options:**
   - `--alloc` replaces tracing with a heap sampling profile (the two hang if run together);
-  - `--tier low|medium|high` holds one detail. By default the walk holds the detail so that runs compare;
+  - `--tier low|medium|high|ultra` sets "Đồ họa" before the page loads. By default the walk holds the detail so that runs compare;
     `--adaptive` lets Tự động move during the walk;
   - `--src <checkout> --dist <folder>` measures another checkout (the "before" below).
 - **Output.** `.perf/<label>-<walk>.json` and a printed summary.
@@ -4865,7 +4871,7 @@ An earlier "after" run of the same code (before the warm-up left the download qu
 - **Some of the town's own materials under a room's lights.** They compile when the room is first drawn, once the
   1.5 s cap has passed.
 
-**Each tier on the same walk** (detail held; Vừa and Thấp measured before the warm-up left the download queue):
+**Each tier on the same walk** (the first tier, see below; detail held; Vừa and Thấp measured before the warm-up left the download queue):
 
 | walk, tier | CPU frame avg (ms) | frames over 250 ms /min | programs mid-walk (in frames >100 ms) | draw calls avg | triangles avg |
 |---|---|---|---|---|---|
@@ -4883,33 +4889,27 @@ programs, for people who start casting as they come near. The walks also went di
 more of the city (1.8 M triangles). Pictures at each tier (town-shot on the software renderer, 960×600, the square
 at night): Cao shows sharp shadows, Vừa softer ones, Thấp none. The people and buildings are otherwise the same.
 
-**"Chi tiết đồ hoạ"** (Cài đặt → Hiển thị; `three/detail.ts`). It is stored in `townUi.detail`: device-local, never
-synced, and kept by "Chơi lại thị trấn".
+**The people's share of "Đồ họa".** The tier built first (commit 5c737a03, "Chi tiết đồ hoạ") was dropped when main
+gained "Đồ họa" (`core/town/graphics.ts`, 076261c0), which is the one graphics setting. Its levels already set the
+pixel ratio, the shadows and their size, edge smoothing, the grade, the trees and the sea. What this section adds hangs
+on the same levels (`three/detail.ts motionFor`):
 
-| | pixel ratio | shadows | people casting | posed every frame | others posed every | spring bones |
-|---|---|---|---|---|---|---|
-| Cao | ≤ 2 | 2048 | all | 12 nearest | 2nd frame | on |
-| Vừa | ≤ 1.5 | 1024 | 8 nearest | 6 nearest | 2nd frame | on |
-| Thấp | 1 | off | — | 3 nearest | 3rd frame | off |
+| | people casting a shadow | posed every frame | others posed every | spring bones |
+|---|---|---|---|---|
+| Thấp | — (no shadows) | 3 nearest | 3rd frame | off |
+| Vừa | 8 nearest | 6 nearest | 2nd frame | on |
+| Cao | all | 12 nearest | 2nd frame | on |
+| Rất cao | all | all | every frame | on |
 
-On every tier, these are posed every frame: the learner, whoever they talk to, whoever is speaking, and anyone shown
-in a panel.
+- **Always posed every frame, at every level:** the learner, whoever they talk to, whoever is speaking, and anyone shown
+  in a panel.
+- **Slow frames:** when the engine's step down (`setQuality`) reaches "no shadows", the people take Thấp's share too.
+- **Not tied to the level:** the fog and the draw distance. The town's fog already hides its edge, and in a town this
+  small a shorter draw distance would make buildings pop in.
+- **Not tied to the level either:** how many people wear an avatar, as measured above.
 
-**The start.** Tự động picks from the device (`autoTier`):
-- a phone → Vừa (Thấp if it is a small one);
-- ≤ 4 cores or ≤ 4 GB → Thấp;
-- a known strong graphics card → Cao;
-- Intel UHD/HD, Mali, Adreno or software rendering → Vừa;
-- otherwise ≥ 8 cores → Cao, else Vừa.
+The per-tier numbers above come from that first tier (Thấp had no shadows, Vừa 1024, Cao 2048). They were measured on
+Westbay before its AFK City towers.
 
-**After the start, the frames decide** (engine3d `measure`):
-- after 2 s of slow frames, Tự động steps down one tier. Below Thấp there is one last step, with a pixel ratio of 0.75;
-- after 8 s of fast frames, it steps back up. It never steps from a tier without shadows back to one with them,
-  because turning shadows on recompiles every lit program;
-- a tier the learner picks is held.
-
-**Fog and draw distance** are not tied to the tier. The town's fog already hides its edge, and in a town this small a
-shorter draw distance would make buildings pop in.
-
-**Not measured:** what the tier does on a real GPU, and so how smooth it is on a real laptop or phone. Everything here
-ran on the software renderer; only the CPU side and the draw calls are measured numbers.
+**Not measured:** what a level does on a real GPU, and so how smooth the town is on a real laptop or phone. Everything
+here ran on the software renderer; only the CPU side and the draw calls are measured numbers.

@@ -128,9 +128,11 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
   mesh(base.build(), { cast: false, receive: true });
 
   // ── grass, paths and plaza tops, per chunk ──
-  const gDeep = col(C.grassDeep);
-  const gLight = col(C.grassLight);
-  const gMid = col(C.grass);
+  // Westbay's ground is a city's: a calmer, deeper green than the town's meadow (owner, 2026-12-10: AFK City's parks)
+  const cityGround = world.roads === 'asphalt';
+  const gDeep = col(cityGround ? '#5c8447' : C.grassDeep);
+  const gLight = col(cityGround ? '#86ad63' : C.grassLight);
+  const gMid = col(cityGround ? '#6f9b53' : C.grass);
   const sand = col(C.sand);
   const sandDeep = col(C.sandDeep);
   const pathC = col(C.path);

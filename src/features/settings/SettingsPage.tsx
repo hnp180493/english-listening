@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type CSSProperties } from 'react';
 import { anyVrm } from '../../data/townVrm';
 import { freshGameTownUi, setTownUi, useTownUi } from '../town/townUi';
-import type { DetailPick } from '../town/three/detail';
+import { GFX_LABEL, GFX_OPTIONS, gfxSummary, useAutoLevel, useGfxChoice } from '../town/graphicsUi';
+import { setGfxChoice } from '../../core/town/graphics';
 import { hasGameData, resetGame } from '../../core/town/gameReset';
 import {
   Check,
@@ -277,19 +278,13 @@ const PEOPLE_OPTIONS: { value: 'anime' | 'classic'; label: string }[] = [
   { value: 'classic', label: 'Kiểu cũ' },
 ];
 
-/** "Chi tiết đồ hoạ" of the 3D town (features/town/three/detail.ts, townUi `detail`, this browser only). */
-const DETAIL_OPTIONS: { value: DetailPick; label: string }[] = [
-  { value: 'auto', label: 'Tự động' },
-  { value: 'low', label: 'Thấp' },
-  { value: 'medium', label: 'Vừa' },
-  { value: 'high', label: 'Cao' },
-];
-
 function DisplaySection() {
   const settings = useSettings();
   const uid = useId();
   const theme = sanitizeTheme(settings.theme);
   const townUi = useTownUi();
+  const gfx = useGfxChoice();
+  const autoLevel = useAutoLevel();
   return (
     <section className="card set-section" aria-labelledby={`${uid}-h`}>
       <SectionHead id={`${uid}-h`} title="Hiển thị" sub="Ngôn ngữ, giao diện sáng/tối và phiên âm." />
@@ -321,6 +316,15 @@ function DisplaySection() {
         />
       </div>
 
+      <div className="set-row set-gfx-row">
+        <span className="set-row-text">
+          <span className="set-label">Đồ họa của Thị trấn</span>
+          <span className="set-hint">{gfx === 'auto' ? tl`Tự động: máy này được xếp ở mức ${GFX_LABEL[autoLevel]}, và tự hạ khi hình giật.` : gfxSummary(gfx)}</span>
+          <span className="set-hint">Chỉ lưu trên máy này. Đổi xong, mở lại Thị trấn là thấy.</span>
+        </span>
+        <Segmented ariaLabel="Đồ họa của Thị trấn" value={gfx} onChange={setGfxChoice} options={GFX_OPTIONS} />
+      </div>
+
       {anyVrm() && (
         <div className="set-row">
           <span className="set-row-text">
@@ -330,14 +334,6 @@ function DisplaySection() {
           <Segmented ariaLabel="Nhân vật trong thị trấn" value={townUi.people} onChange={(people) => setTownUi({ people })} options={PEOPLE_OPTIONS} />
         </div>
       )}
-
-      <div className="set-row">
-        <span className="set-row-text">
-          <span className="set-label">Chi tiết đồ hoạ</span>
-          <span className="set-hint">Thị trấn 3D giật thì chọn Thấp. Tự động chọn theo máy và tự hạ khi hình chậm. Chỉ lưu trên máy này.</span>
-        </span>
-        <Segmented ariaLabel="Chi tiết đồ hoạ" value={townUi.detail} onChange={(detail) => setTownUi({ detail })} options={DETAIL_OPTIONS} />
-      </div>
       <label className="set-row set-switch-row" htmlFor={`${uid}-ipa`}>
         <span className="set-row-text">
           <span className="set-label">Hiện phiên âm IPA</span>

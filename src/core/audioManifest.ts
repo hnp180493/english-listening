@@ -16,6 +16,11 @@
 // then assumes any text may have a clip and never pays for it (browser voice); it is asked for again after
 // MANIFEST_RETRY_MS. A clip file that fails to load is skipped for CLIPS_RETRY_MS, and after STATIC_DISABLE_AFTER
 // failures in a row (folder missing, network down) every clip is skipped for CLIPS_RETRY_MS, then tried again.
+// A clip that is only SLOW (tts.ts gave up waiting for it) is not a failure: GitHub Pages answers a clip its edge has
+// not cached yet in 0.5–15 s (measured 2026-12-10, after a day of deploys), and that file is still on its way into the
+// cache. Only SLOW_DISABLE_AFTER slow clips in a row, with none playing between, skip every clip for a while.
+// The service worker answers the manifest from its cached copy when the network stalls (public/sw.js) and says so in
+// MANIFEST_STALE_HEADER: that copy may predate today's clips, so it is asked for again after MANIFEST_REFRESH_MS.
 
 /** Id of the inline JSON element of the portable build (scripts/portableAudio.mjs uses the same id). */
 export const AUDIO_MANIFEST_ELEMENT_ID = 'nna-audio-manifest';
@@ -34,6 +39,14 @@ export const MANIFEST_RETRY_MS = 30_000;
 export const STATIC_DISABLE_AFTER = 2;
 /** A clip file that failed, or every clip after STATIC_DISABLE_AFTER failures in a row, is tried again after this long. */
 export const CLIPS_RETRY_MS = 2 * 60_000;
+/** Clips that were too slow to start, in a row with none playing between, before every clip is skipped for CLIPS_RETRY_MS. */
+export const SLOW_DISABLE_AFTER = 3;
+/** Header the service worker adds when it answers the manifest from its cached copy (public/sw.js, same name). */
+export const MANIFEST_STALE_HEADER = 'X-NNA-Manifest';
+/** A manifest the service worker answered from its cache is asked for again after this long (its network copy has landed). */
+export const MANIFEST_REFRESH_MS = 20_000;
+/** At most this many such refreshes per session (a network that stays stalled keeps the cached copy). */
+const MANIFEST_REFRESHES_MAX = 3;
 
 /** key → file name (inside AUDIO_DIR). */
 export type AudioManifest = ReadonlyMap<string, string>;
@@ -124,7 +137,11 @@ export function clipUrl(file: string): string {
 
 // ───────────────────────────────────────────── loading (once per session)
 
-type Loader = () => Promise<unknown>;
+/** What a loader may tell about the copy it returns: `stale()` = an older cached copy (the network stalled). */
+export interface LoadNote {
+  stale: () => void;
+}
+type Loader = (note: LoadNote) => Promise<unknown>;
 
 let manifest: AudioManifest | null = null;
 let loading: Promise<AudioManifest | null> | null = null;
@@ -134,8 +151,11 @@ let loaderOverride: Loader | null = null;
 /** file → time until which it is skipped. */
 const failedFiles = new Map<string, number>();
 let failuresInRow = 0;
+let slowInRow = 0;
 /** Every clip is skipped until this time (0 = clips on). */
 let disabledUntil = 0;
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+let refreshes = 0;
 
 /** The manifest inlined into the page (portable build), or undefined when there is none. */
 function inlineManifest(): unknown {
@@ -153,7 +173,7 @@ function inlineManifest(): unknown {
  * Inline element, else fetch. Resolves with null when there is no manifest to be had (remembered); throws on a
  * passing failure (network, timeout, server error), which is retried later.
  */
-async function defaultLoader(): Promise<unknown> {
+async function defaultLoader(note: LoadNote): Promise<unknown> {
   const inline = inlineManifest();
   if (inline !== undefined) return inline;
   if (typeof location !== 'undefined' && location.protocol === 'file:') return null; // file:// cannot fetch
@@ -163,6 +183,7 @@ async function defaultLoader(): Promise<unknown> {
     const res = await fetch(AUDIO_MANIFEST_URL, { signal: ctrl?.signal, cache: 'no-cache' });
     if (res.status === 404 || res.status === 410) return null;
     if (!res.ok) throw new Error(`manifest HTTP ${res.status}`);
+    if (res.headers?.get?.(MANIFEST_STALE_HEADER)) note.stale();
     try {
       return (await res.json()) as unknown;
     } catch (e) {
@@ -209,9 +230,11 @@ export function loadAudioManifest(): Promise<AudioManifest | null> {
   loading ??= (async () => {
     await undefined; // a loader that throws at once still lands in the catch below after `loading` is set
     try {
-      const parsed = parseAudioManifest(await (loaderOverride ?? defaultLoader)());
+      let stale = false;
+      const parsed = parseAudioManifest(await (loaderOverride ?? defaultLoader)({ stale: () => (stale = true) }));
       manifest = parsed;
       retryAt = 0;
+      if (stale) refreshLater();
       return parsed;
     } catch {
       retryAt = Date.now() + MANIFEST_RETRY_MS;
@@ -221,6 +244,29 @@ export function loadAudioManifest(): Promise<AudioManifest | null> {
     }
   })();
   return loading;
+}
+
+/**
+ * The manifest in use is the service worker's cached copy (the network stalled): ask again in a while and use the
+ * newer copy when it comes, so clips added since that copy was stored are found this session too. Quiet: a failure
+ * keeps the copy in use.
+ */
+function refreshLater(): void {
+  if (refreshTimer !== undefined || refreshes >= MANIFEST_REFRESHES_MAX) return;
+  refreshes++;
+  refreshTimer = setTimeout(() => {
+    refreshTimer = undefined;
+    void (async () => {
+      try {
+        let stale = false;
+        const parsed = parseAudioManifest(await (loaderOverride ?? defaultLoader)({ stale: () => (stale = true) }));
+        if (parsed.size > 0 || !manifest?.size) manifest = parsed;
+        if (stale) refreshLater();
+      } catch {
+        // a passing failure: the copy in use stays
+      }
+    })();
+  }, MANIFEST_REFRESH_MS);
 }
 
 /** Starts loading the manifest early (app start), so the first playback rarely waits for it. Never throws. */
@@ -266,9 +312,26 @@ export function reportClipFailure(file: string): boolean {
   return false;
 }
 
+/**
+ * A clip did not start within tts.ts's wait (slow network, a file the server's edge has not cached yet): NOT a failure
+ * of that file, which is still on its way into the cache and is not skipped. SLOW_DISABLE_AFTER in a row with none
+ * playing between (a stalled network: every playback would wait in vain) skip every clip for CLIPS_RETRY_MS. Returns
+ * true when this one turned the clips off.
+ */
+export function reportClipSlow(): boolean {
+  slowInRow++;
+  if (slowInRow >= SLOW_DISABLE_AFTER && !clipsDisabled()) {
+    disabledUntil = Date.now() + CLIPS_RETRY_MS;
+    slowInRow = 0;
+    return true;
+  }
+  return false;
+}
+
 /** A clip played: the folder is there, a later single failure is just that file. */
 export function reportClipSuccess(): void {
   failuresInRow = 0;
+  slowInRow = 0;
 }
 
 /** True while every shipped clip is skipped after failures in a row (for CLIPS_RETRY_MS, then they are tried again). */
@@ -284,5 +347,9 @@ export function _resetAudioManifestForTests(loader: Loader | null = null): void 
   loaderOverride = loader;
   failedFiles.clear();
   failuresInRow = 0;
+  slowInRow = 0;
   disabledUntil = 0;
+  clearTimeout(refreshTimer);
+  refreshTimer = undefined;
+  refreshes = 0;
 }

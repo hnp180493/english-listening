@@ -16,6 +16,7 @@ import { treeGeometry } from './nature';
 import { WATER_LEVEL } from './terrain';
 import { benchLookAt, lampLookAt } from '../../../../data/townFurniture';
 import { benchPiece, lampPiece } from './streetFurniture';
+import { buildTowerChunk, TOWER_MIN, type TowerSpec } from './towers';
 
 /** One thing to put in the town: merged geometries at a spot, and how it is shown. */
 export interface Piece {
@@ -50,7 +51,7 @@ interface Parts {
   sway: Merge;
 }
 
-const parts = (): Parts => ({ body: new Merge(), bulbs: new Merge(), glass: new Merge(), water: new Merge(), sway: new Merge() });
+const parts = (): Parts => ({ body: new Merge(), bulbs: new Merge(), glass: new Merge({ seed: true }), water: new Merge(), sway: new Merge() });
 
 function piece(pop: string, index: number, at: { x: number; z: number }, p: Parts, height: number, half = 0.4, ry = 0): Piece {
   return { pop, index, x: at.x, z: at.z, ry, body: p.body.build(), bulbs: p.bulbs.build(), glass: p.glass.build(), water: p.water.build(), sway: p.sway.build(), height, hx: half, hz: half };
@@ -848,10 +849,11 @@ function jetty(p: Parts, len: number, dir: 'x' | 'y'): void {
 
 /** The city's blocks (data/cityWorld.ts): wall, trim and roof colours by look. */
 const BLOCK_LOOKS: readonly { wall: ColorRepresentation; base: ColorRepresentation; roof: ColorRepresentation }[] = [
-  { wall: C.cream, base: C.stoneDark, roof: C.coral },
-  { wall: C.sky, base: C.navy, roof: C.stoneDark },
-  { wall: C.peach, base: C.woodDark, roof: C.teal },
-  { wall: C.lilac, base: C.plum, roof: C.stoneDark },
+  // (a city's own colours, not the town's pastels: sand stone, blue-grey, brick, pale concrete; dark roofs)
+  { wall: '#d6c9b2', base: '#6b6258', roof: '#7d6f66' },
+  { wall: '#b4c1c9', base: '#4a5563', roof: '#6c747d' },
+  { wall: '#c89b82', base: '#5a4a44', roof: '#7a5d52' },
+  { wall: '#dcdad2', base: '#58606a', roof: '#808890' },
 ];
 /** A storey of a block is this high; its ground floor a little higher. */
 const STOREY = 0.78;
@@ -938,6 +940,8 @@ export function buildScenery(world: TownWorld): Piece[] {
   const out: Piece[] = [];
   const more = new Map<string, { s: WorldScenery; index: number }[]>();
   const blocks = new Map<string, { i: number; x0: number; y0: number; w: number; d: number; h: number; v: number }[]>();
+  // the tall blocks (TOWER_MIN storeys and up) are drawn as towers (towers.ts), one model per chunk of them
+  const towers = new Map<string, TowerSpec[]>();
   (world.scenery ?? []).forEach((s, i) => {
     const p = parts();
     const m = p.body;
@@ -1063,6 +1067,12 @@ export function buildScenery(world: TownWorld): Piece[] {
         const w = Math.max(...s.tiles.map((t) => t.x)) - x0 + 1;
         const d = Math.max(...s.tiles.map((t) => t.y)) - y0 + 1;
         const key = `${Math.floor((x0 + w / 2) / BLOCK_CHUNK)},${Math.floor((y0 + d / 2) / BLOCK_CHUNK)}`;
+        if (Math.max(1, s.h ?? 3) >= TOWER_MIN) {
+          const tl = towers.get(key) ?? [];
+          tl.push({ x0, y0, w, d, h: s.h ?? 3, v: s.v ?? 0, seed: i });
+          towers.set(key, tl);
+          return;
+        }
         const list = blocks.get(key) ?? [];
         list.push({ i, x0, y0, w, d, h: Math.max(1, s.h ?? 3), v: s.v ?? 0 });
         blocks.set(key, list);
@@ -1112,6 +1122,10 @@ export function buildScenery(world: TownWorld): Piece[] {
     }
     p.body.base = p.glass.base = p.bulbs.base = null;
     out.push({ ...piece('', list[0].i, { x: cx, z: cz }, p, top), hx: (bx1 - bx0) / 2 - BLOCK_INSET, hz: (by1 - by0) / 2 - BLOCK_INSET });
+  }
+  for (const list of towers.values()) {
+    const t = buildTowerChunk(list);
+    out.push({ pop: '', index: list[0].seed, x: t.x, z: t.z, ry: 0, body: t.body, bulbs: t.bulbs, height: t.top, hx: t.hx - BLOCK_INSET, hz: t.hz - BLOCK_INSET });
   }
   // the kinds made elsewhere (when their maker is registered: nothing drawn, and nothing in the town, otherwise)
   for (const [kind, list] of more) {

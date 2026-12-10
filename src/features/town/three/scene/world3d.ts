@@ -19,10 +19,13 @@ import { buildCrops, buildDecorations, buildProject, buildProps, buildScenery, t
 import { buildStreetFurniture } from './streetFurniture';
 import { buildTerrain, type Terrain } from './terrain';
 import { buildBackdrop, type Backdrop } from './backdrop';
+import { makeSearchlights, type Searchlights } from './searchlights';
 import type { CloudLight } from './clouds';
 import { NOON_SUN, stepSun, type Vec3 } from '../../../../core/town/sunPath';
 import { srgb01 } from './skyLook';
 import { glintLook } from './seaLook';
+import { gradeNow } from './gradeLook';
+import type { GfxFlags } from '../../../../core/town/graphics';
 
 /** Real point lights kept at the lamps nearest the camera's target (a fixed number: no shader rebuilds). */
 export const LAMP_LIGHTS = 6;
@@ -32,7 +35,14 @@ export const LAMP_LIGHTS = 6;
  */
 const SUN_DIR = NOON_SUN;
 /** The sun at dawn and dusk, and the light under cloud (setWeather). */
-const SKY_GOLD = new Color('#ffb070');
+const SKY_GOLD = new Color('#ff9a58');
+const SKY_GOLD_TOWN = new Color('#ffb070');
+/** The least haze in Westbay's air, by day (0 … 1). */
+const CITY_HAZE = 0.3;
+const NO_GRADE = { sat: 1, contrast: 1, hi: { x: 0, y: 0, z: 0 }, lo: { x: 0, y: 0, z: 0 } };
+/** The light from all round at dusk: a rose-lilac sky above, a warm earth below. */
+const DUSK_SKY = new Color('#d9a8c8');
+const DUSK_GROUND = new Color('#9a6a50');
 const SKY_GREY = new Color('#aab4c4');
 
 /** A light's own right and up axes on the ground's plane (three's lookAt from the light to its target, up = +y). */
@@ -163,6 +173,13 @@ export class TownScene {
   private glowTex: CanvasTexture | null;
   private night = 0;
   private castShadows = true;
+  /** "Đồ họa" (core/town/graphics.ts): the colour grade, the sea landmarks and the share of trees drawn. */
+  private gfxGrade = true;
+  private gfxSea = true;
+  private lightsFan: Searchlights | null = null;
+  private gfxTrees = 1;
+  /** Westbay (asphalt streets): the city's own light and grade. */
+  private readonly city: boolean;
   /** The light's direction as the shadows are drawn now (moved in small steps: setSun) and its strength (sunAt). */
   private basis = NOON_BASIS;
   private sunStrength = 1;
@@ -183,7 +200,9 @@ export class TownScene {
 
   constructor(world: TownWorld) {
     this.world = world;
+    this.city = world.roads === 'asphalt';
     this.mats = makeMaterials();
+    this.mats.shared.winVar.value = this.city ? 1 : 0;
     this.scene.name = 'town';
     this.scene.add(this.staticGroup, this.dynamicGroup);
     this.terrain = buildTerrain(world, this.mats);
@@ -266,6 +285,12 @@ export class TownScene {
   makeBackdrop(): Group | null {
     if (this.backdrop || !this.world.coast) return null;
     this.backdrop = buildBackdrop(this.world, this.mats);
+    if (this.city) {
+      const s = this.world.size;
+      this.lightsFan = makeSearchlights(s * 0.4, s * 0.1);
+      this.backdrop.group.add(this.lightsFan.group);
+    }
+    this.applySea();
     if (this.cloudLight) this.backdrop.clouds.setSky(this.cloudLight);
     return this.backdrop.group;
   }
@@ -354,6 +379,7 @@ export class TownScene {
     }
     if (lotTrees.length > 0) {
       this.lotTrees = buildTrees(lotTrees, this.mats, this.castShadows, this.lift);
+      this.lotTrees.setShare?.(this.gfxTrees);
       this.dynamicGroup.add(this.lotTrees.group);
     }
     const sg = stones.build();
@@ -489,6 +515,24 @@ export class TownScene {
     this.built = [];
   }
 
+  /** "Đồ họa" (core/town/graphics.ts): the colour grade, how many trees are drawn, the things out at sea. */
+  setGfx(f: GfxFlags): void {
+    this.gfxGrade = f.grade;
+    this.gfxSea = f.seaLandmarks;
+    this.gfxTrees = f.treeShare;
+    this.trees.setShare?.(f.treeShare);
+    this.lotTrees?.setShare?.(f.treeShare);
+    this.applySea();
+    // the grade is in the uniforms set by setWeather: set them again now
+    this.setWeather(this.cloudNow, this.glowNow);
+  }
+
+  private applySea(): void {
+    const m = this.backdrop?.group.getObjectByName('sea-landmarks');
+    if (m) m.visible = this.gfxSea;
+    if (this.lightsFan && !this.gfxSea) this.lightsFan.group.visible = false;
+  }
+
   /** Shadows off on a weak device (the sun still lights). */
   setShadows(on: boolean, size = 2048): void {
     this.castShadows = on;
@@ -508,10 +552,11 @@ export class TownScene {
     const rig = lightRig(k);
     this.hemi.color.set(rig.hemiSky);
     this.hemi.groundColor.set(rig.hemiGround);
-    this.hemi.intensity = rig.hemi;
+    // (Westbay: less light from all round and a stronger sun, so the towers have a lit side and a dark side)
+    this.hemi.intensity = rig.hemi * (this.city ? 0.82 : 1);
     this.sun.color.set(rig.sunColor);
-    this.sunBase = rig.sun;
-    this.sun.intensity = rig.sun * this.sunStrength;
+    this.sunBase = rig.sun * (this.city ? 1.1 : 1);
+    this.sun.intensity = this.sunBase * this.sunStrength;
     this.mats.setNight(k);
     // the lamps' lights, the halos and the fireflies stay in the scene day and night, only their strength changes:
     // switching a light or an object on or off would rebuild every shader (a freeze of a second or more)
@@ -538,13 +583,21 @@ export class TownScene {
     this.paintGlint();
     const rig = lightRig(this.night);
     const day = 1 - this.night;
-    this.sun.color.set(rig.sunColor).lerp(SKY_GOLD, Math.min(1, glow) * 0.8).lerp(SKY_GREY, cloud * 0.6);
-    this.sunBase = rig.sun * (1 - 0.62 * cloud * (0.4 + 0.6 * day)) * (1 - 0.18 * glow);
+    // (Westbay's own look: a deeper gold at dusk, a rose-lilac fill and the colour grade; the town keeps its old light)
+    this.sun.color.set(rig.sunColor).lerp(this.city ? SKY_GOLD : SKY_GOLD_TOWN, Math.min(1, glow) * (this.city ? 0.85 : 0.8)).lerp(SKY_GREY, cloud * 0.6);
+    this.sunBase = rig.sun * (this.city ? 1.1 : 1) * (1 - 0.62 * cloud * (0.4 + 0.6 * day)) * (1 - 0.18 * glow);
     this.sun.intensity = this.sunBase * this.sunStrength;
     // under a grey sky shadows go soft and faint
     this.sun.shadow.intensity = 1 - 0.55 * cloud;
-    this.hemi.color.set(rig.hemiSky).lerp(SKY_GOLD, glow * 0.25).lerp(SKY_GREY, cloud * 0.5);
-    this.hemi.intensity = rig.hemi * (1 - 0.12 * cloud);
+    this.hemi.color.set(rig.hemiSky).lerp(this.city ? DUSK_SKY : SKY_GOLD_TOWN, glow * (this.city ? 0.45 : 0.25)).lerp(SKY_GREY, cloud * 0.5);
+    if (this.city) this.hemi.groundColor.set(rig.hemiGround).lerp(DUSK_GROUND, glow * 0.5);
+    // the colour grade of the hour (gradeLook.ts), in the shaders of everything that takes the mist
+    const gr = this.city && this.gfxGrade ? gradeNow(this.night, glow, cloud) : NO_GRADE;
+    const w = this.mats.shared.weather;
+    w.grade.value.set(gr.sat, gr.contrast);
+    w.gradeHi.value.set(gr.hi.x, gr.hi.y, gr.hi.z);
+    w.gradeLo.value.set(gr.lo.x, gr.lo.y, gr.lo.z);
+    this.hemi.intensity = rig.hemi * (this.city ? 0.82 : 1) * (1 - 0.12 * cloud);
   }
 
   /**
@@ -605,7 +658,8 @@ export class TownScene {
   setAir(a: { wet: number; haze: number; mist: string; sky: string; shade: number; wind: number }): void {
     const w = this.mats.shared.weather;
     w.wet.value = a.wet;
-    w.haze.value = a.haze;
+    // (Westbay's air is never quite clear: a far-off haze gives the towers their depth even at noon)
+    w.haze.value = this.city ? Math.max(a.haze, CITY_HAZE + 0.3 * this.glowNow) : a.haze;
     const [r, g, b] = srgb01(a.mist);
     w.fogColour.value.set(r, g, b);
     w.skyRefl.value.set(a.sky).multiplyScalar(0.55);
@@ -618,6 +672,7 @@ export class TownScene {
    * crawl), the real lamp lights move to the lamps nearest it, balloons bob.
    */
   update(t: number, at: { x: number; z: number }, reach: number, still: boolean): void {
+    if (this.lightsFan && this.gfxSea) this.lightsFan.update(this.night, t);
     const r = Math.max(6, reach);
     const cam = this.sun.shadow.camera;
     // snapped in the light's own view (its right and up axes), not along the ground's x and z: the sun is slanted, so
@@ -649,7 +704,7 @@ export class TownScene {
     // the mist is measured from what the camera looks at; cloud shadows drift with the wind (not with reduced motion)
     const w = this.mats.shared.weather;
     w.focus.value.set(at.x, this.lift(at.x, at.z), at.z);
-    w.fogRange.value.set(1.5 + r * 0.06, 3 + r * 0.8);
+    w.fogRange.value.set(1.5 + r * 0.06, 3 + r * (this.city ? 0.55 : 0.8));
     if (!still && this.driftT >= 0 && w.cloud.value.z > 0) {
       const dt = Math.min(0.25, Math.max(0, t - this.driftT));
       const speed = 0.5 + 1.6 * this.wind;

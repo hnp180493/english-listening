@@ -26,6 +26,11 @@ export interface WeatherUniforms {
   focus: IUniform<Vector3>;
   /** Cloud shadows: x, y = how far the clouds have drifted (world x, z), z = how dark (0 = none), w = their scale. */
   cloud: IUniform<Vector4>;
+  /** The colour grade (gradeLook.ts): x = saturation, y = contrast. */
+  grade: IUniform<Vector2>;
+  /** The tint added to the light parts and to the dark parts (display colour). */
+  gradeHi: IUniform<Vector3>;
+  gradeLo: IUniform<Vector3>;
 }
 
 export function makeWeatherUniforms(): WeatherUniforms {
@@ -37,6 +42,9 @@ export function makeWeatherUniforms(): WeatherUniforms {
     fogRange: { value: new Vector2(3, 40) },
     focus: { value: new Vector3() },
     cloud: { value: new Vector4(0, 0, 0, 0.045) },
+    grade: { value: new Vector2(1, 1) },
+    gradeHi: { value: new Vector3() },
+    gradeLo: { value: new Vector3() },
   };
 }
 
@@ -57,6 +65,9 @@ uniform vec3 uFogColour;
 uniform vec2 uFogRange;
 uniform vec3 uFocus;
 uniform vec4 uCloud;
+uniform vec2 uGrade;
+uniform vec3 uGradeHi;
+uniform vec3 uGradeLo;
 varying vec3 vWxW;
 float wxHash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -103,6 +114,16 @@ if (uCloud.z > 0.001) {
   reflectedLight.directSpecular *= wxS;
 }`;
 
+// The grade (gradeLook.ts): on the finished colour, before the mist, so what fades into the horizon fades to its true colour.
+const GRADE = /* glsl */ `
+{
+  float wxL = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  vec3 wxC = mix(vec3(wxL), gl_FragColor.rgb, uGrade.x);
+  wxC = (wxC - 0.5) * uGrade.y + 0.5;
+  wxC += mix(uGradeLo, uGradeHi, smoothstep(0.12, 0.8, wxL));
+  gl_FragColor.rgb = clamp(wxC, 0.0, 1.0);
+}`;
+
 const MIST = /* glsl */ `
 if (uHaze > 0.001) {
   // the distance beyond what the camera looks at: the player and what is round them are never in it
@@ -122,6 +143,9 @@ export function addWeather(shader: WebGLProgramParametersWithUniforms, w: Weathe
   shader.uniforms.uFogRange = w.fogRange;
   shader.uniforms.uFocus = w.focus;
   shader.uniforms.uCloud = w.cloud;
+  shader.uniforms.uGrade = w.grade;
+  shader.uniforms.uGradeHi = w.gradeHi;
+  shader.uniforms.uGradeLo = w.gradeLo;
   shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWxW;').replace(
     '#include <fog_vertex>',
     `#include <fog_vertex>
@@ -136,6 +160,6 @@ export function addWeather(shader: WebGLProgramParametersWithUniforms, w: Weathe
   let f = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON);
   if (parts.wet) f = f.replace('#include <lights_physical_fragment>', WET + '\n#include <lights_physical_fragment>');
   if (parts.shade) f = f.replace('#include <aomap_fragment>', SHADE + '\n#include <aomap_fragment>');
-  if (parts.mist) f = f.replace('#include <fog_fragment>', '#include <fog_fragment>\n' + MIST);
+  if (parts.mist) f = f.replace('#include <fog_fragment>', '#include <fog_fragment>\n' + GRADE + '\n' + MIST);
   shader.fragmentShader = f;
 }

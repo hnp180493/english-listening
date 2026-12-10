@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import TownSettingsButton from './TownSettingsButton';
-import { Check, Flame, Hammer, ListChecks, Map as MapIcon, Maximize2, Minimize2, Sparkles } from 'lucide-react';
+import { Check, Flame, Hammer, ListChecks, Map as MapIcon, Maximize2, Minimize2, Sparkles, Video } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import Popover from '../../components/Popover';
 import { prefersReducedMotion } from '../../core/motion';
@@ -52,6 +52,8 @@ export interface TownHudProps {
   /** The stage fills the whole screen. */
   full: boolean;
   onFull: () => void;
+  /** Cinema: a free camera high over the city (none on the flat list). */
+  onCinema?: () => void;
   /** "Bản đồ": the whole town (features/town/map); left out where there is no world to map (flat). */
   onMap?: () => void;
   mapOpen?: boolean;
@@ -90,7 +92,7 @@ export interface TownDay {
 }
 
 /** What floats over the town: the title with its bar on the left; xu, streak, tasks, build and sound on the right. */
-export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story, hidden, fresh, waiting = 0 }: TownHudProps) {
+export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onCinema, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story, hidden, fresh, waiting = 0 }: TownHudProps) {
   const { level, balance, streak, tasks } = overview;
   const shown = useCountTo(balance);
   const moving = shown !== balance;
@@ -276,6 +278,11 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
           )}
           {/* the game's settings in one place, the sound among them (owner, 2026-11-30) */}
           <TownSettingsButton />
+          {onCinema && (
+            <button type="button" className="town-pill town-hud-btn town-hud-icon" onClick={onCinema} aria-label="Cinema: xem toàn cảnh" title="Cinema: xem toàn cảnh từ trên cao">
+              <Icon icon={Video} size={17} />
+            </button>
+          )}
           <button
             type="button"
             className="town-pill town-hud-btn town-hud-icon"

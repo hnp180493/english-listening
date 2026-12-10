@@ -41,7 +41,7 @@ export interface PlayFacts {
   emmaFirst: boolean;
   /** An egg earned or bought. */
   egg: boolean;
-  /** A hat, an outfit or a pet owned, or something worn once. */
+  /** Something to wear: a hat, an outfit or a pet owned, a title from an achievement or a project, or something worn once. */
   wear: boolean;
   /** Cards in Ôn tập (the farm's crops). */
   cards: number;
@@ -109,7 +109,7 @@ export const PLAY_RULES: readonly PlayRule[] = [
   {
     id: 'wardrobe',
     open: (f) => f.wear,
-    when: () => 'Mở khi bạn có món đồ đầu tiên (ấp từ trứng).',
+    when: () => 'Mở khi bạn có món đồ hoặc danh hiệu đầu tiên.',
     tour: () => 'Mặc đồ, đội mũ, dắt thú cưng bạn đã có. Tủ đồ ở nhà trọ trong xóm nhà.',
   },
   {
@@ -193,7 +193,8 @@ export function playFacts({ progress: p, cafe, cases, cg, life, cards, balance, 
     episodes,
     emmaFirst: (p.episodes['cafe-1']?.stage ?? 0) >= 1,
     egg: p.eggs.grants.length > 0 || Object.values(p.eggs.bought).some((n) => n > 0) || owned,
-    wear: owned || p.look.at > 0,
+    // (an achievement's card says "Đội danh hiệu trong Tủ đồ": the wardrobe is open by then)
+    wear: owned || p.look.at > 0 || Object.keys(p.unlocks).length > 0,
     cards,
     achievement: ACHIEVEMENTS.some((a) => isUnlocked(p, a.id)),
     hearts: Math.max(0, ...Object.values(allHearts(p))),

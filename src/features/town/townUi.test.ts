@@ -33,17 +33,17 @@ describe('town-ui (this browser only)', () => {
 
   it('sound and greetings are on and the welcome not yet seen by default', async () => {
     const ui = await fresh();
-    expect(ui.getTownUi()).toEqual({ sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, detail: 'auto' });
-    expect(DEFAULT_TOWN_UI).toEqual({ sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, detail: 'auto' });
+    expect(ui.getTownUi()).toEqual({ sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [] });
+    expect(DEFAULT_TOWN_UI).toEqual({ sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [] });
   });
 
   it('a change is stored and survives a reload; the other field is kept', async () => {
     const ui = await fresh();
     ui.setTownUi({ sound: false });
-    expect(JSON.parse(map.get(KEY)!)).toEqual({ sound: false, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, detail: 'auto' });
+    expect(JSON.parse(map.get(KEY)!)).toEqual({ sound: false, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [] });
     ui.setTownUi({ welcomed: true });
     const again = await fresh();
-    expect(again.getTownUi()).toEqual({ sound: false, welcomed: true, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, detail: 'auto' });
+    expect(again.getTownUi()).toEqual({ sound: false, welcomed: true, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [] });
   });
 
   it('reads junk as the defaults', () => {
@@ -55,8 +55,6 @@ describe('town-ui (this browser only)', () => {
     expect(parseTownUi({ motion: 'clips' }).motion).toBe('code');
     expect(parseTownUi({ motion: 'fast' }).motion).toBe('code');
     expect(parseTownUi({ people: 'robots' }).people).toBe('anime');
-    expect(parseTownUi({ detail: 'medium' }).detail).toBe('medium');
-    expect(parseTownUi({ detail: 'ultra' }).detail).toBe('auto');
     expect(parseTownUi({ ride: 'garage-vespa' }).ride).toBe('garage-vespa');
     expect(parseTownUi({ ride: 'Bad Id!' }).ride).toBe('');
     expect(parseTownUi({ cityVoice: 'browser' }).cityVoice).toBe('browser');
@@ -65,8 +63,9 @@ describe('town-ui (this browser only)', () => {
     expect(parseTownUi({ sound: false }).homeHint).toBe(false);
     expect(parseTownUi({ homeHint: true }).homeHint).toBe(true);
     expect(parseTownUi({ homeHint: 'yes' }).homeHint).toBe(false);
-    expect(parseTownUi({ sound: false, welcomed: true, more: 1 })).toEqual({ sound: false, welcomed: true, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, detail: 'auto' });
-    expect(parseTownUi({ greet: false, hi: { cafe: { id: 'cafe-hi-02', at: 5 }, 'Bad Id': { id: 'x', at: 1 }, home: { id: 'home-hi-01', at: -1 } } })).toEqual({ sound: true, welcomed: false, greet: false, hi: { cafe: { id: 'cafe-hi-02', at: 5 } }, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, detail: 'auto' });
+    expect(parseTownUi({ taught: ['egg', 'nope', 3, 'egg', 'achievement'] }).taught).toEqual(['achievement', 'egg']);
+    expect(parseTownUi({ sound: false, welcomed: true, more: 1 })).toEqual({ sound: false, welcomed: true, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [] });
+    expect(parseTownUi({ greet: false, hi: { cafe: { id: 'cafe-hi-02', at: 5 }, 'Bad Id': { id: 'x', at: 1 }, home: { id: 'home-hi-01', at: -1 } } })).toEqual({ sound: true, welcomed: false, greet: false, hi: { cafe: { id: 'cafe-hi-02', at: 5 } }, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [] });
   });
 
   it('keeps the choice for the session when storage refuses the write', async () => {
@@ -122,8 +121,8 @@ describe('sound effects', () => {
 
 describe('freshGameTownUi ("Chơi lại thị trấn từ đầu")', () => {
   it('keeps the learner choices and drops the game memory', () => {
-    const played = { sound: false, welcomed: true, greet: false, hi: { cafe: { id: 'g1', at: 5 } }, said: { g1: 2 }, people: 'classic', motion: 'code', ride: 'bike', homeHint: true, cityVoice: 'browser', menu: { known: ['town'], fresh: ['farm'], tours: ['farm'] }, detail: 'low' };
-    expect(freshGameTownUi(played)).toEqual({ ...parseTownUi(null), sound: false, greet: false, people: 'classic', cityVoice: 'browser', detail: 'low' });
+    const played = { sound: false, welcomed: true, greet: false, hi: { cafe: { id: 'g1', at: 5 } }, said: { g1: 2 }, people: 'classic', motion: 'code', ride: 'bike', homeHint: true, cityVoice: 'browser', menu: { known: ['town'], fresh: ['farm'], tours: ['farm'] } };
+    expect(freshGameTownUi(played)).toEqual({ ...parseTownUi(null), sound: false, greet: false, people: 'classic', cityVoice: 'browser' });
     expect(freshGameTownUi(null)).toEqual(parseTownUi(null));
   });
 });

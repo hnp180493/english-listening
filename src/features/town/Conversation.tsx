@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Gift, LoaderCircle, Play, RotateCcw, Sparkles, Square, Turtle, VolumeX, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import { PENDING_ARIA, PENDING_LABEL } from '../../components/pendingLabel';
+import { pendingWords } from '../../components/pendingLabel';
 import SwapLabel from '../../components/SwapLabel';
 import SpokenSentence from '../../components/SpokenSentence';
 import type { ListenTally } from '../../core/dictation/listens';
@@ -32,7 +32,7 @@ import { CAST_VOICES } from '../../core/town/voices';
 import { PLAYER_FEMALE } from '../../core/town/romanceAudio';
 import { lineOutfit, linePose } from '../../core/town/outfit';
 import { useTownLife } from '../../core/town/lifeStore';
-import { speak } from '../../core/tts';
+import { speak, useSpeechPendingKind, warmSpeechAll } from '../../core/tts';
 import { useShortcuts } from '../../components/useShortcuts';
 import { tl, tr } from '../../i18n';
 
@@ -100,6 +100,17 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
     onGiven?.(r, view);
   };
   const turn = turns[index];
+  // every line's shipped clip starts loading when the talk opens (GitHub Pages may take seconds for one its edge has
+  // not cached): each line then starts at once when its turn comes
+  useEffect(() => {
+    warmSpeechAll(
+      turns.map((t) => ({
+        text: dictationAudio(t.line).connected,
+        mode: 'connected' as const,
+        voice: t.line.sentenceId ? quickChatVoice(place.id, t.line) : (CAST_VOICES[place.id] ?? null),
+      })),
+    );
+  }, [turns, place.id]);
   // the line's own face (its `mood`, docs/portrait-prompts.md) until it is answered; then the answer's
   const shownMood: PortraitMood = giftMood ?? (done ? endMood(results.filter((r) => r.outcome !== 'wrong').length, results.length) : mood !== 'neutral' ? mood : (turn?.line.mood ?? 'neutral'));
   const placeId = place.id as PlaceId;
@@ -247,6 +258,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
     voice,
   );
   const { canSpeak, playing, pending, play, stop } = player;
+  const pendingKind = useSpeechPendingKind();
 
   // the resident speaks by themselves once the camera is there; in a street talk the learner's own line comes first
   const before = turn.before;
@@ -400,11 +412,11 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
         disabled={!canSpeak}
         aria-pressed={on}
         aria-busy={(pending && on) || undefined}
-        aria-label={pending && on ? PENDING_ARIA : undefined}
+        aria-label={pending && on ? pendingWords(pendingKind).aria : undefined}
         title={title}
       >
         <span className="town-btn-icon">{on ? stopIcon : <Icon icon={icon} size={15} fill={icon === Play ? 'currentColor' : 'none'} strokeWidth={icon === Play ? 1.5 : 2} />}</span>
-        <SwapLabel className="town-btn-label" show={on ? (pending ? 2 : 1) : 0} labels={alt ? [label, 'Dừng', PENDING_LABEL, alt] : [label, 'Dừng', PENDING_LABEL]} />
+        <SwapLabel className="town-btn-label" show={on ? (pending ? 2 : 1) : 0} labels={alt ? [label, 'Dừng', pendingWords(pendingKind).label, alt] : [label, 'Dừng', pendingWords(pendingKind).label]} />
       </button>
     );
   };
@@ -419,7 +431,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
         ? 'Bạn đang nói…'
         : tl`${resident} đang nói…`
       : pending
-        ? 'Đang tạo giọng…'
+        ? pendingWords(pendingKind).status
         : heard
           ? isYou
             ? 'Bạn vừa nói xong.'
@@ -482,7 +494,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
                 title={tl`${CAREFUL_TITLE}, chậm: so với cách nói nhanh ở trên`}
               >
                 <span className="town-btn-icon">{playing === 'careful' ? stopIcon : <Icon icon={Turtle} size={15} />}</span>
-                <SwapLabel className="town-btn-label" show={playing === 'careful' ? (pending ? 2 : 1) : 0} labels={[CAREFUL_LABEL, 'Dừng', PENDING_LABEL]} />
+                <SwapLabel className="town-btn-label" show={playing === 'careful' ? (pending ? 2 : 1) : 0} labels={[CAREFUL_LABEL, 'Dừng', pendingWords(pendingKind).label]} />
                 </button>
               )}
             </div>

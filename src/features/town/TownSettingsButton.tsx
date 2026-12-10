@@ -12,6 +12,8 @@ import { manifestClipsFrom, peekAudioManifest } from '../../core/audioManifest';
 import { navigate } from '../../core/nav';
 import { useSettings } from '../../core/settings';
 import { setTownUi, useTownUi } from './townUi';
+import { GFX_LABEL, GFX_OPTIONS, gfxSummary, useAutoLevel, useGfxChoice } from './graphicsUi';
+import { setGfxChoice } from '../../core/town/graphics';
 import { asIs, getLang, tl } from '../../i18n';
 import './townSettings.css';
 
@@ -19,6 +21,8 @@ const num = (n: number) => asIs(n.toLocaleString(getLang() === 'en' ? 'en-US' : 
 
 export default function TownSettingsButton({ city = false }: { city?: boolean }) {
   const ui = useTownUi();
+  const gfx = useGfxChoice();
+  const autoLevel = useAutoLevel();
   const settings = useSettings();
   // Westbay: how many of the city's lines have a clip, counted when the popover opens
   const [counts, setCounts] = useState<{ made: number; total: number } | null>(null);
@@ -55,6 +59,16 @@ export default function TownSettingsButton({ city = false }: { city?: boolean })
               </span>
             </label>
           )}
+          <fieldset className="town-set-group">
+            <legend className="town-set-legend">Đồ họa</legend>
+            {GFX_OPTIONS.map((o) => (
+              <label key={o.value} className={'town-set-row' + (gfx === o.value ? ' is-on' : '')}>
+                <input type="radio" name="town-set-gfx" value={o.value} checked={gfx === o.value} onChange={() => setGfxChoice(o.value)} />
+                <span>{o.value === 'auto' ? tl`${GFX_LABEL.auto} (máy này: ${GFX_LABEL[autoLevel]})` : o.label}</span>
+              </label>
+            ))}
+            <p className="town-set-sub">{gfx === 'auto' ? 'Tự hạ khi hình giật. Khử răng cưa đổi khi vào lại thị trấn.' : gfxSummary(gfx)}</p>
+          </fieldset>
           {city && (
             <fieldset className="town-set-group">
               <legend className="town-set-legend">Giọng người Westbay</legend>

@@ -69,6 +69,7 @@ export default function TownStage3D({
   guide = null,
   full = false,
   overview = false,
+  cinema = false,
   lotLabels,
   startAt,
   startSpot,
@@ -101,6 +102,7 @@ export default function TownStage3D({
     state,
     paused,
     overview,
+    cinema,
     lotLabels,
     inset: { right: insetRight, bottom: insetBottom },
     speaking,
@@ -169,6 +171,7 @@ export default function TownStage3D({
         l.startSpot = null;
         e.setPaused(l.paused);
         e.setOverview(l.overview);
+        e.setCinema(l.cinema);
         e.setLotLabels(l.lotLabels ?? {});
         e.setInset(l.inset.right, l.inset.bottom);
         e.setSpeaking(l.speaking);
@@ -238,6 +241,14 @@ export default function TownStage3D({
           const p = local(ev);
           if (ev.pointerType === 'touch') {
             touches.set(ev.pointerId, p);
+            if (latest.current.cinema) {
+              // (cinema: a finger pans the view, two pinch; nothing walks)
+              if (touches.size === 2) {
+                const [a, b] = [...touches.values()];
+                pinch = Math.hypot(a.x - b.x, a.y - b.y);
+              }
+              return;
+            }
             if (touches.size === 1) {
               press = { id: ev.pointerId, x: p.x, y: p.y, at: ev.timeStamp, moved: false, holding: false };
               window.clearTimeout(pressTimer);
@@ -254,7 +265,7 @@ export default function TownStage3D({
           }
           // left / middle / right: drag to turn (left only turns after DRAG_PX so a click still walks)
           if (ev.button === 0 || ev.button === 1 || ev.button === 2) {
-            const ready = ev.button !== 0;
+            const ready = ev.button !== 0 || latest.current.cinema;
             drag = { x: p.x, y: p.y, turned: 0, button: ev.button, turning: ready };
             if (ready) {
               e.pointerLeave();
@@ -267,7 +278,20 @@ export default function TownStage3D({
           const p = local(ev);
           if (ev.pointerType === 'touch') {
             if (!touches.has(ev.pointerId)) return;
+            const was = touches.get(ev.pointerId)!;
             touches.set(ev.pointerId, p);
+            if (latest.current.cinema) {
+              if (touches.size === 1) e.cinemaDrag(p.x - was.x, p.y - was.y, false);
+              else if (touches.size === 2 && pinch > 0) {
+                const [a, b] = [...touches.values()];
+                const d = Math.hypot(a.x - b.x, a.y - b.y);
+                if (d > 0) {
+                  e.zoomBy({ pinch: d / pinch });
+                  pinch = d;
+                }
+              }
+              return;
+            }
             if (press && press.id === ev.pointerId) {
               if (press.holding) {
                 press.x = p.x;
@@ -294,7 +318,9 @@ export default function TownStage3D({
           }
           if (drag) {
             const dx = p.x - drag.x;
+            const dy = p.y - drag.y;
             drag.x = p.x;
+            drag.y = p.y;
             drag.turned += Math.abs(dx);
             if (!drag.turning && drag.turned > DRAG_PX) {
               drag.turning = true;
@@ -302,7 +328,10 @@ export default function TownStage3D({
               canvas.setPointerCapture?.(ev.pointerId);
               swallowClick = true;
             }
-            if (drag.turning) e.turnBy(dx);
+            if (drag.turning) {
+              if (latest.current.cinema) e.cinemaDrag(dx, dy, drag.button !== 0 || ev.shiftKey);
+              else e.turnBy(dx);
+            }
             return;
           }
           if (ev.pointerType === 'mouse') e.pointerMove(p.x, p.y);
@@ -335,7 +364,7 @@ export default function TownStage3D({
         };
         const onLeave = () => e.pointerLeave();
         const onClick = (ev: MouseEvent) => {
-          if (swallowClick || holdSwallow) return;
+          if (swallowClick || holdSwallow || latest.current.cinema) return;
           const p = local(ev);
           // arranging the learner's house: a thing of the room clicked (home/HomePanel.tsx)
           if (homeClick.current?.(p.x, p.y)) return;
@@ -344,7 +373,7 @@ export default function TownStage3D({
         const onWheel = (ev: WheelEvent) => {
           // the wheel scrolls the page past the town, unless the town is the page (full screen), Ctrl / ⌘ is held, or the
           // town has the keyboard (a click or Tab put it there)
-          if (!latest.current.full && !ev.ctrlKey && !ev.metaKey && document.activeElement !== canvas) return;
+          if (!latest.current.full && !latest.current.cinema && !ev.ctrlKey && !ev.metaKey && document.activeElement !== canvas) return;
           ev.preventDefault();
           const k = ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 400 : 1;
           e.zoomBy({ wheel: Math.max(-200, Math.min(200, ev.deltaY * k)) });
@@ -438,6 +467,10 @@ export default function TownStage3D({
     latest.current.overview = overview;
     engineRef.current?.setOverview(overview);
   }, [overview]);
+  useEffect(() => {
+    latest.current.cinema = cinema;
+    engineRef.current?.setCinema(cinema);
+  }, [cinema]);
 
   useEffect(() => {
     latest.current.lotLabels = lotLabels;
@@ -589,7 +622,7 @@ export default function TownStage3D({
   return (
     <div
       ref={boxRef}
-      className={'town-stage' + (flat ? ' is-flat' : '') + (className ? ' ' + className : '')}
+      className={'town-stage' + (flat ? ' is-flat' : '') + (cinema ? ' is-cinema' : '') + (className ? ' ' + className : '')}
       role={flat ? 'region' : undefined}
       aria-label={flat ? (label ?? 'Thị trấn') : undefined}
     >

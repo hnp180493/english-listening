@@ -1,0 +1,192 @@
+// Westbay's towers (owner, 2026-12-10: AFK City's skyline, "tháp cao, nhiều kiểu"): the tall blocks of the city's far
+// edges drawn as a few plain boxes (a podium, a shaft with setbacks, a lit crown, an aerial), 80 triangles a tower.
+// The windows are not geometry: the vertices carry what the facade shader needs (materials.ts addFacade: the floor
+// height, the width of a bay, how much of a bay is glass, the style; and how far along its face a vertex is), and the
+// shader draws a grid of windows per face, each lit or dark at night by a number of its own. So a 28-storey tower
+// costs what a chest of drawers does.
+//
+// Pure geometry: no three.js scene here, tested in towers.test.ts.
+
+import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
+import { hash2 } from './coords';
+import { Merge, shapes } from './merge';
+import { addShape, FLOOR, SHAPES, STYLE, type Look } from './towerShapes';
+
+export { FLOOR, STYLE };
+
+/** One tower to build: its tiles' rectangle, storeys, look (0 stone, 1 blue glass, 2 brick, 3 bronze glass) and a seed. */
+export interface TowerSpec {
+  x0: number;
+  y0: number;
+  w: number;
+  d: number;
+  h: number;
+  v: number;
+  seed: number;
+}
+
+/** From this many storeys a city block is drawn as a tower (props3d.ts buildScenery). */
+export const TOWER_MIN = 10;
+
+const LOOKS: readonly Look[] = [
+  { wall: '#cfc2a4', crown: '#a89e8c', fill: 0.5, style: STYLE.punched, bay: 0.62 },
+  { wall: '#5f7b8d', crown: '#6f8290', fill: 0.9, style: STYLE.curtain, bay: 0.5 },
+  { wall: '#b57d66', crown: '#9a7365', fill: 0.46, style: STYLE.punched, bay: 0.66 },
+  { wall: '#826354', crown: '#8a7266', fill: 0.88, style: STYLE.curtain, bay: 0.5 },
+];
+
+const c = new Color();
+
+/** Plain boxes with a facade: the raw buffers (positions, normals, colours, the facade's two attributes). */
+export class Facades {
+  readonly pos: number[] = [];
+  readonly nrm: number[] = [];
+  readonly col: number[] = [];
+  readonly fac: number[] = [];
+  readonly fu: number[] = [];
+
+  get triangles(): number {
+    return this.pos.length / 9;
+  }
+
+  private face(a: readonly number[], b: readonly number[], top: number, n: readonly number[], len: number, col: Color, fac: readonly number[]): void {
+    // a → b the bottom edge (u runs 0 … len along it), `top` the height of the top edge; wound to face along n
+    const D = [a[0], top, a[2]];
+    const E = [b[0], top, b[2]];
+    const ux = b[0] - a[0];
+    const uz = b[2] - a[2];
+    const wy = top - a[1];
+    // (B − A) × (E − A) = (u, 0, u) × (u, wy, u): its dot with n says which way round the triangle faces
+    const crossX = -uz * wy;
+    const crossY = uz * ux - ux * uz;
+    const crossZ = ux * wy;
+    const flip = crossX * n[0] + crossY * n[1] + crossZ * n[2] < 0;
+    const tris: [readonly number[], number][] = flip
+      ? [[a, 0], [E, len], [b, len], [a, 0], [D, 0], [E, len]]
+      : [[a, 0], [b, len], [E, len], [a, 0], [E, len], [D, 0]];
+    for (const [p, u] of tris) {
+      this.pos.push(p[0], p[1], p[2]);
+      this.nrm.push(n[0], n[1], n[2]);
+      this.col.push(col.r, col.g, col.b);
+      this.fac.push(fac[0], fac[1], fac[2], fac[3]);
+      this.fu.push(u, len);
+    }
+  }
+
+  /**
+   * A box from (x0, y0, z0) to (x1, y1, z1): four walls with a facade (`facade`: its floor height, bay width, glass
+   * fraction, style and seed; null = a plain box), and a roof with none.
+   */
+  box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, wall: string, roof: string, facade: { style: number; seed: number; fill: number; bay: number; floorH?: number } | null): void {
+    const w = c.set(wall).clone();
+    const r = c.set(roof).clone();
+    const fac = facade ? [facade.floorH ?? FLOOR, facade.bay, facade.fill, facade.style + Math.min(0.99, Math.max(0, facade.seed))] : [0, 0, 0, 0];
+    // +x, -x, +z, -z (each wall's u runs along its own length; a plain box has no facade, so u is not read)
+    this.face([x1, y0, z0], [x1, y0, z1], y1, [1, 0, 0], z1 - z0, w, fac);
+    this.face([x0, y0, z1], [x0, y0, z0], y1, [-1, 0, 0], z1 - z0, w, fac);
+    this.face([x1, y0, z1], [x0, y0, z1], y1, [0, 0, 1], x1 - x0, w, fac);
+    this.face([x0, y0, z0], [x1, y0, z0], y1, [0, 0, -1], x1 - x0, w, fac);
+    // the roof: flat, no windows (aFacade 0)
+    const t = [
+      [x0, y1, z0], [x0, y1, z1], [x1, y1, z1],
+      [x0, y1, z0], [x1, y1, z1], [x1, y1, z0],
+    ];
+    for (const q of t) {
+      this.pos.push(q[0], q[1], q[2]);
+      this.nrm.push(0, 1, 0);
+      this.col.push(r.r, r.g, r.b);
+      this.fac.push(0, 0, 0, 0);
+      this.fu.push(0, 0);
+    }
+  }
+
+  /** A plain box (no facade): machinery on a roof, a cap. */
+  solid(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, colour: string): void {
+    this.box(x0, y0, z0, x1, y1, z1, colour, colour, null);
+  }
+
+  build(): BufferGeometry | null {
+    if (this.pos.length === 0) return null;
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new Float32BufferAttribute(this.nrm, 3));
+    g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
+    g.setAttribute('aFacade', new Float32BufferAttribute(this.fac, 4));
+    g.setAttribute('aFaceU', new Float32BufferAttribute(this.fu, 2));
+    g.computeBoundingSphere();
+    g.computeBoundingBox();
+    return g;
+  }
+}
+
+/** A tower's walls stand this far in from the edge of its tiles (the colliders' BLOCK_INSET, core/town/colliders.ts). */
+const INSET = 0.12;
+
+/**
+ * One tower, its middle at (`cx`, `cz`) in the geometry's own coordinates (the caller moves the tiles' rectangle there).
+ * Returns its top. `fx` takes the boxes; `lights` the glowing things (a crown's ring, an aerial's beacon).
+ */
+export function addTower(fx: Facades, lights: Merge, t: TowerSpec, cx: number, cz: number): number {
+  const vv = Math.max(0, Math.round(t.v));
+  const look = LOOKS[vv % LOOKS.length];
+  // the silhouette: 0 the stepped box, 1 … SHAPES − 1 the landmarks of towerShapes.ts (v = look + 4 × silhouette)
+  const silhouette = Math.floor(vv / LOOKS.length) % SHAPES;
+  const h = Math.max(TOWER_MIN, Math.round(t.h));
+  const hw = t.w / 2 - INSET;
+  const hd = t.d / 2 - INSET;
+  const shape = Math.floor(hash2(t.seed, 3, 17) * 3);
+  const podium = h >= 14 ? 3 : 2;
+  const crown = 2;
+  const shaftFloors = h - podium - crown;
+  // the podium: the whole footprint, shop fronts
+  fx.box(cx - hw, 0, cz - hd, cx + hw, podium * FLOOR, cz + hd, '#7f776a', '#5f5a52', { style: STYLE.shops, seed: hash2(t.seed, 1, 17), fill: 0.78, bay: 0.7 });
+  if (silhouette > 0 && h >= 14) return addShape(silhouette, { fx, lights, look, cx, cz, hw, hd, h, podium, seed: t.seed });
+  // the shaft: one block, or stepped back twice (a "cake") on a big enough footprint
+  const room = Math.min(hw, hd);
+  const steps = h >= 18 && room >= 1.2 && shape !== 0 ? 3 : 1;
+  let y = podium;
+  let inset = 0.28;
+  const parts = steps === 3 ? [0.5, 0.3, 0.2] : [1];
+  let topInset = inset;
+  parts.forEach((share, k) => {
+    const floors = k === parts.length - 1 ? shaftFloors - (y - podium) : Math.max(2, Math.round(shaftFloors * share));
+    const ix = Math.min(hw - 0.35, inset);
+    const iz = Math.min(hd - 0.35, inset);
+    fx.box(cx - hw + ix, y * FLOOR, cz - hd + iz, cx + hw - ix, (y + floors) * FLOOR, cz + hd - iz, look.wall, look.crown, { style: look.style, seed: hash2(t.seed, 2 + k, 17), fill: look.fill, bay: look.bay });
+    topInset = Math.max(ix, iz);
+    y += floors;
+    inset += 0.36;
+  });
+  // the crown: two storeys, lit at night, a darker cap on it
+  const ci = Math.min(Math.min(hw, hd) - 0.3, topInset + 0.2);
+  fx.box(cx - hw + ci, y * FLOOR, cz - hd + ci, cx + hw - ci, (y + crown) * FLOOR, cz + hd - ci, look.crown, look.crown, { style: STYLE.crown, seed: hash2(t.seed, 9, 17), fill: 0.74, bay: 0.46 });
+  const top = (y + crown) * FLOOR;
+  fx.solid(cx - hw + ci - 0.05, top, cz - hd + ci - 0.05, cx + hw - ci + 0.05, top + 0.07, cz + hd - ci + 0.05, '#9a9ea6');
+  // a band of light just under the cap, all the way round
+  lights.add(shapes.box(hw * 2 - ci * 2 + 0.1, 0.05, hd * 2 - ci * 2 + 0.1, 0.012, 1), '#ffd9a0', { x: cx, y: top - 0.03, z: cz }, { ao: false });
+  // on the roof: machinery, and on the tall ones an aerial with a beacon
+  const mw = Math.max(0.3, (hw - ci) * 0.7);
+  const md = Math.max(0.3, (hd - ci) * 0.6);
+  fx.solid(cx - mw * 0.5, top + 0.07, cz - md * 0.2, cx + mw * 0.5, top + 0.37, cz + md * 0.5, '#80858c');
+  if (h >= 16) {
+    const ah = 1.2 + h * 0.07;
+    fx.solid(cx - 0.03, top + 0.37, cz - 0.03, cx + 0.03, top + 0.37 + ah, cz + 0.03, '#b9bdc4');
+    lights.add(shapes.sphere(0.07, 8, 6), '#ff6a5a', { x: cx, y: top + 0.4 + ah, z: cz }, { ao: false });
+  }
+  return top + (h >= 16 ? 0.4 + 1.2 + h * 0.07 : 0.4);
+}
+
+/** Towers grouped for the scene: one model for a chunk of them, built round the chunk's middle. */
+export function buildTowerChunk(list: readonly TowerSpec[]): { body: BufferGeometry | null; bulbs: BufferGeometry | null; x: number; z: number; hx: number; hz: number; top: number } {
+  const bx0 = Math.min(...list.map((t) => t.x0));
+  const by0 = Math.min(...list.map((t) => t.y0));
+  const bx1 = Math.max(...list.map((t) => t.x0 + t.w));
+  const by1 = Math.max(...list.map((t) => t.y0 + t.d));
+  const cx = (bx0 + bx1) / 2;
+  const cz = (by0 + by1) / 2;
+  const fx = new Facades();
+  const lights = new Merge();
+  let top = 0;
+  for (const t of list) top = Math.max(top, addTower(fx, lights, t, t.x0 + t.w / 2 - cx, t.y0 + t.d / 2 - cz));
+  return { body: fx.build(), bulbs: lights.build(), x: cx, z: cz, hx: (bx1 - bx0) / 2, hz: (by1 - by0) / 2, top };
+}

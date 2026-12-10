@@ -17,6 +17,7 @@ import { C } from './palette3d';
 import { POND_BED, WATER_LEVEL } from './terrain';
 import { seaDepthOf } from './seaDepth';
 import { depthCode } from './seaLook';
+import { buildSeaLandmarks } from './seaLandmarks';
 import { buildSeaLife } from './seaLife';
 
 /** How far the sea is drawn in fine cells round the island (tiles); beyond, four wide planes run on to SEA_FAR. */
@@ -259,6 +260,11 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
   // a little life on it: buoys, two sailing boats, the lighthouse's beam at night (seaLife.ts)
   const life = buildSeaLife(world, mats, depth);
   group.add(life.group);
+  // Westbay's sea landmarks: an island with a statue, container ships, wind turbines (seaLandmarks.ts)
+  if (world.roads === 'asphalt') {
+    const lm = add(buildSeaLandmarks(S), mats.std);
+    if (lm) lm.name = 'sea-landmarks';
+  }
 
   // ── the roads out: each street that reaches a far edge runs on through its cutting, over the range and away ──
   if (shape.roads) {
