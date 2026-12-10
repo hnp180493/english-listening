@@ -199,7 +199,7 @@ old run had kept for them in `.audio-gen/wav` (now in `suspect-82e1d234/wav`): a
 request, so leaving them would have shipped the same wrong cuts again. Until steps 3–4 run, those lines play the
 browser voice (3 town lines among them, the only required clips missing).
 
-### Kokoro clips for 25 Westbay people (2026-12)
+### Kokoro clips for 44 Westbay people (2026-12)
 
 2,470 clips of 25 Westbay people whose Gemini voice another person of the cast also has were made with **Kokoro**
 (a free TTS run locally, `kokoro-v1.0` int8 ONNX, one English Kokoro voice per person) by
@@ -217,6 +217,26 @@ to name the voice "Kokoro (có sẵn)" instead of "Gemini · X (có sẵn)". Nob
 Achernar, like Lily, who is set apart by that). The new note changes every key of hers, so `npm run audio:generate`
 makes all her lines in Gemini; her Kokoro mp3s stay on disk, unused (never delete them). People whose story is heavily
 rewritten move from Kokoro to Gemini the same way.
+
+**20 more moved to Kokoro (2026-12-10).** The owner: "chuyển sang kokoro hết đi, mấy thằng này không quan trọng mà tốn
+tài nguyên quá": every Westbay person on Gemini whose story was not heavily rewritten. They are Marcus, Rico, Kit, Jun,
+Gus, Bridget, Delaney, Odile, Whitlock, Hal, Bo, Vane, Crane, Dot, Ashby, Lyle, the council officer, Penrose, Hale and
+Jas. Rico is the main story's partner, but only 101 of his 599 Gemini clips existed, so he moved too. 2,635 clips were
+made (`--who <ids>`). Their 799 Gemini mp3s were moved, not deleted, to `.assets-try/gemini-archive/2026-12-10/<person>/`
+in the main checkout, with their old manifest entries in `manifest-entries.json`, so nobody is half Gemini and half
+Kokoro. Their `CITY_VOICES` notes did not change, so the keys are the same.
+- There are only 28 English Kokoro voices (`am_santa` skipped), so most of the 20 share a voice with somebody they
+  never speak with in a scene, job, event, drama, ride, the radio or the dispatch radio. The map's `sharesWith` row
+  says so, and the script refuses any other reuse. Only `am_fenrir` (Rico), `am_adam` (Kit) and `af_alloy` (Odile)
+  are theirs alone.
+- Still on Gemini: Priya, Kemp, Shona, Tess, Claire (their stories are being rewritten, or central), and the generic
+  voices (callers, the tannoy, bus no. 9, the scanner, riders, drivers, the dispatcher).
+- Amira is still Kokoro in the map, but her route is being rewritten.
+- About 60 newer lines of earlier Kokoro people (Hana, Mei, Gianna, Vivian, Amira, Jonah, Okafor, Nora…) have no clip
+  yet; the run skipped them.
+- Nobody has listened to the new voices.
+
+From a worktree, pass `--assets <main checkout>/.assets-try` (a worktree has no `.assets-try`).
 
 ## Inventory (`src/core/audioInventory.ts`)
 
