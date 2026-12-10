@@ -223,6 +223,12 @@ her note became "bright, quick mid-high voice … with a soft Northern English a
 her keys change; `npm run audio:generate` makes her lines in Gemini, about 190 of hers and 29 of the people in her
 scenes. Her Kokoro mp3s stay on disk, unused (never delete them).
 
+**Claire's note changed too (2026-12-10).** Her route was rewritten (docs/romance-branching.md §14). She stays on
+Gemini Erinome, which the station tannoy and the taxi desk also use, and her note now gives her a delivery and an
+accent of her own ("low, unhurried, dry … with a light British accent … a small pause before the one word she presses
+on"). The new note changes every key of hers (her jobs and scenes too), so her old clips stay on disk unused (never
+delete them) and `npm run audio:generate` makes her lines again.
+
 ## Inventory (`src/core/audioInventory.ts`)
 
 `buildAudioInventory()` lists every clip the built-in content can request: `{ key, text, mode, style, source, ref,
