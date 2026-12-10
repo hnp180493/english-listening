@@ -55,12 +55,11 @@ import { deliverySeconds } from '../../core/town/delivery';
 import { loadTownLife, markSeenToday, townRomanceSteps, useTownLife } from '../../core/town/lifeStore';
 import { saturdayGuest, visitPlace, westbaySpouse } from '../../core/town/westbayVisit';
 import { atHome, isFamily, kidsOut, ownsHome, roomCast, roomFollow, type RoomCast } from '../../core/town/home';
-import { balance } from '../../core/town/economy';
 import { gameHour } from '../../core/town/sky';
 import { HOME_BUILT, HOME_FOR_SALE, HOME_ROOM_ID, HOME_SITE, HOME_THING, type HomeFurnish } from '../../data/townHomeSite';
 import { loadTownHome } from '../../core/town/homeLookStore';
 import { arrange } from './home/homeArrange';
-import { HOME_COST, HOME_ID } from '../../data/townHome';
+import { HOME_ID } from '../../data/townHome';
 import type { HomeHooks } from './home/HomePanel';
 // Westbay's looks (the Saturday spouse is drawn in theirs): registered with the town's cast on import
 import './city/cityLooks';
@@ -99,9 +98,10 @@ import { followed, townQuests } from './quests';
 import './town.css';
 import { useAiStatus } from '../../core/ai';
 import { chatPeople } from '../chat/access';
+import { isPlayTile, type PlayTile } from '../../core/town/playMenu';
+import PlayTour from './PlayTour';
+import { notePlayUsed, usePlayMenu } from './playMenuUi';
 import { tl, tr } from '../../i18n';
-
-const CHAT_HIDDEN: readonly ActivityId[] = ['chat'];
 
 /** The card of an order in hand (docs/town.md §18): its own chunk, loaded when an order is first taken. */
 const DeliveryChip = lazy(() => import('./DeliveryChip'));
@@ -356,13 +356,7 @@ export default function TownPage() {
   // the learner's house ("Nhà riêng", core/town/home): its lot for sale, or the house, as one of the projects drawn
   const homeOwned = ownsHome(progressNow.bought);
   const extraDecor = useMemo(() => [...game.decorations, homeOwned ? HOME_BUILT : HOME_FOR_SALE], [game.decorations, homeOwned]);
-  // the first time there are xu enough for the house, a word about it (once on this browser, never again)
-  const homeAffordable = !homeOwned && balance(progressNow) >= HOME_COST;
-  useEffect(() => {
-    if (!homeAffordable || getTownUi().homeHint) return;
-    setTownUi({ homeHint: true });
-    setToast(tl`Bạn đã đủ ${HOME_COST} xu để mua căn nhà đang bán trong xóm nhà. Bấm vào biển bán nhà, hoặc mở "Nhà của bạn" trong menu.`);
-  }, [homeAffordable]);
+  // (the first time there are xu enough for the house, "Nhà của bạn" opens in "Chơi" with its card: core/town/playMenu)
   const look = useMemo(() => ({ hat, outfit, pet }), [hat, outfit, pet]);
   // the learner's own character (docs/town.md §15): the player's model, room and portrait use it. Set while rendering
   // (it only changes a module's look, idempotent): the stage, a child, applies its state before this page's effects.
@@ -395,6 +389,20 @@ export default function TownPage() {
   const body = useSyncExternalStore(subscribePlayerLook, playerLookKey);
   // the farm field in the world shows the learner's review cards (the same field the farm's panel reads)
   const farmField = useTownFarm().field;
+  // the "Chơi" menu opening bit by bit (core/town/playMenu, docs/town.md §10b): its tiles, dots and the card waiting
+  const playMenu = usePlayMenu(farmField.ripe + farmField.wilting + farmField.growing + farmField.seedlings + farmField.resting, minute);
+  // a link to an activity still to open (?activity=…) does not open it: one line says when it opens
+  const [lockedLink] = useState(() => (params.activity ? playMenu.lockedLine(params.activity as ActivityId) : null));
+  useEffect(() => {
+    if (!lockedLink) return;
+    setActivity(null);
+    setToast(lockedLink);
+    try {
+      window.history.replaceState(window.history.state, '', hrefFor('town'));
+    } catch {
+      // history unavailable: the line is said again on a reload
+    }
+  }, [lockedLink]);
   const farmKey = fieldLook(farmField, FARM_LOOK_SLOTS).slots.join(',');
   const farm = useMemo(() => farmKey.split(',') as CropStage[], [farmKey]);
   // the children old enough to walk follow the player (docs/town.md §15): the player's skin, the other parent's hair.
@@ -461,9 +469,12 @@ export default function TownPage() {
   // (read again whenever the café's days or the order in hand change)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const deliveriesLeft = useMemo(() => deliveriesLeftNow(), [cafeDay, carried]);
+  // (Emma's orders and the cases make no quest before they are open in "Chơi")
+  const deliveryOn = playMenu.shown.includes('delivery');
+  const caseOn = playMenu.shown.includes('case');
   const jobs = useMemo(
-    () => ({ cafe: cafeXuLeft(cafeDay, townDay(Date.now())) > 0, carrying, deliveries: deliveriesLeft, caseToday }),
-    [cafeDay, carrying, deliveriesLeft, caseToday],
+    () => ({ cafe: cafeXuLeft(cafeDay, townDay(Date.now())) > 0, carrying, deliveries: deliveryOn ? deliveriesLeft : 0, caseToday: caseOn ? caseToday : null }),
+    [cafeDay, carrying, deliveriesLeft, caseToday, deliveryOn, caseOn],
   );
   const quests = useMemo(() => townQuests(overview.places, suggested?.place.id ?? null, townStory, jobs), [overview.places, suggested, townStory, jobs]);
   // an order of Emma's in hand with its clock running is THE quest (its card counts down; who it is for stays the puzzle)
@@ -1205,6 +1216,10 @@ export default function TownPage() {
   });
   const shownBuild = townReady && !talk ? build : null;
   const shownActivity = townReady && !talk && !build ? activity : null;
+  // whatever the way in (the menu, its card, another panel, a link, its spot in the world): no dot, no card, open for good
+  useEffect(() => {
+    if (shownActivity) notePlayUsed(shownActivity);
+  }, [shownActivity]);
   // the vehicle's radio (scenes/rideRadio.ts): its panel stays at the side while the learner drives on; off the vehicle,
   // the radio goes off with it
   const radioOnTheMove = shownActivity === 'listen' && listensOnTheMove(listenAt);
@@ -1245,7 +1260,7 @@ export default function TownPage() {
   const nearResident = near?.kind === 'resident' ? near.placeId : null;
   const canGiftNear = useCanGift(nearResident);
   // beside somebody this character can court (or the spouse): "Hẹn hò" opens their page (docs/town.md §15)
-  const canLoveNear = !!nearResident && !!profile && townRomanceSteps(nearResident).length > 0;
+  const canLoveNear = playMenu.shown.includes('love') && !!nearResident && !!profile && townRomanceSteps(nearResident).length > 0;
   // "Thân mật" (./affection): beside the partner, or with a child walking along: a wheel of hugs and kisses (F)
   const partnerIds = profile ? relationsOf(life, minute).active.map((u) => u.who) : [];
   const partnerNear = usePartnerNear(stage, partnerIds, townReady && !flat && !talk);
@@ -1259,11 +1274,29 @@ export default function TownPage() {
     stage.current?.focus();
   }, []);
   useAffectionKey(canAffect, toggleWheel);
+  // what has just opened in "Chơi" (PlayTour): one card a visit, in free play only, a moment after things settle, not
+  // while the player stands beside somebody or something; the main button waits while it is up (one main button on the
+  // screen: on a phone that is the button to the one suggested, up nearly all the time)
+  const [tourNow, setTourNow] = useState<PlayTile | null>(null);
+  const tourDone = useRef(false);
+  const tourFree = townReady && !talk && !build && !activity && !map && !gifting && !showWelcome && !deliveryEnded && !wheelOpen;
+  const tourNext = playMenu.tour;
+  const besideSomething = !!near;
+  useEffect(() => {
+    if (!tourFree || tourDone.current || !tourNext || besideSomething) return;
+    const t = window.setTimeout(() => {
+      tourDone.current = true;
+      setTourNow(tourNext);
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [tourFree, tourNext, besideSomething]);
+  const shownTour = tourFree && tourNow && tourNow === tourNext ? tourNow : null;
+  const menuHidden = useMemo(() => ACTIVITIES.filter((a) => (a.id === 'chat' ? chatHidden : isPlayTile(a.id) && !playMenu.shown.includes(a.id))).map((a) => a.id), [chatHidden, playMenu.shown]);
   // a resident greets the player who stops beside them, in free play only (friends/useGreeting)
   const greetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && ui.greet && ui.sound;
   const greet = useGreeting(near, greetFree, useCallback((id: PlaceId) => stage.current?.act(id, 'wave'), []));
   const greetSpeaking = greet.greeting && greet.sounding ? greet.greeting.placeId : null;
-  const insets = useStageInsets(stageBox, `${shownTalk?.key ?? '-'}|${shownBuild ? 'b' : shownActivity ? 'a' + shownActivity : '-'}|${fullStage.full ? 'f' : '-'}|${showPrompt ? 'p' : '-'}|${showWelcome ? 'w' : '-'}|${shownGift ?? '-'}|${townReady ? 'r' : '-'}|${flat ? 'flat' : '3d'}`);
+  const insets = useStageInsets(stageBox, `${shownTalk?.key ?? '-'}|${shownBuild ? 'b' : shownActivity ? 'a' + shownActivity : '-'}|${fullStage.full ? 'f' : '-'}|${showPrompt ? 'p' : '-'}|${showWelcome ? 'w' : shownTour ? 't' : '-'}|${shownGift ?? '-'}|${townReady ? 'r' : '-'}|${flat ? 'flat' : '3d'}`);
   // on a phone every line of text above the town costs a row of the town
   const [narrow] = useState(narrowStage);
   const talkView = talk ? overview.places.find((p) => p.place.id === talk.place.id) : undefined;
@@ -1393,7 +1426,9 @@ export default function TownPage() {
             if (townReady && !talk) goActivity(id);
           }}
           playOpen={shownActivity}
-          hidden={chatHidden ? CHAT_HIDDEN : undefined}
+          hidden={menuHidden}
+          fresh={playMenu.fresh}
+          waiting={playMenu.waiting}
           xuRef={xuRef}
           buildRef={buildBtnRef}
           onMap={flat ? undefined : () => (map ? closeMap() : openMap('hud'))}
@@ -1429,7 +1464,21 @@ export default function TownPage() {
           </div>
         )}
 
-        {((showPrompt && prompt) || canAffect) && !wheelOpen && (
+        {shownTour && (
+          <PlayTour
+            id={shownTour}
+            onTry={() => {
+              setTourNow(null);
+              goActivity(shownTour);
+            }}
+            onLater={() => {
+              setTourNow(null);
+              stage.current?.focus();
+            }}
+          />
+        )}
+
+        {((showPrompt && prompt) || canAffect) && !wheelOpen && !shownTour && (
           <div className="town-prompt">
             {showPrompt && prompt && (
               <button type="button" className="btn btn-primary btn-lg" onClick={runPrompt} aria-keyshortcuts="E">

@@ -1968,6 +1968,59 @@ in motion.
 - Not seen by a person yet: the egg shop, the wardrobe and the album exist (above) but were only looked at as
   screenshots, so none of the numbers above (times, odds, caps, prices) was tried in play.
 
+### 10b. "Chơi" opens bit by bit (2026-12-10)
+
+Owner: "mới vào có một đống thứ này mày không thấy hơi ngột à? không mở khoá theo thời gian dạng đến một thời điểm nào
+đó thì tour cho người chơi biết". A new player saw all fourteen tiles at once, Kỷ niệm with no picture and Gara with no
+xu among them. Now the menu starts with three and each other tile opens at its natural moment, read from what is
+already stored and synced (no new synced key). Rules pure in `core/town/playMenu.ts` (tested); the page's hook
+`features/town/playMenuUi.ts usePlayMenu`; the card `features/town/PlayTour.tsx`.
+
+| Tile | Opens when | |
+|---|---|---|
+| Phụ quầy cà phê, Sổ tay, Nhân vật | from the start | |
+| Giao hàng cho Emma | Emma's episode 1 heard through (`cafe-1`) | her orders come after it |
+| Tiệm trứng | the first egg (earned or bought) | |
+| Câu cá, Tiệm quà | the second day in town, or 3 episodes heard through | a heavy first day is not held back |
+| Tủ đồ | a hat, outfit or pet owned | |
+| Nông trại | the third day, with cards in Ôn tập | |
+| Sưu tầm | the first achievement | |
+| Vụ án ở thị trấn | the fourth day | |
+| Gara | a ride owned, or the third day with xu for the cheapest (60) | the brief's "owns a car" would be circular: cars are bought in it |
+| Hẹn hò & gia đình | 3 hearts with somebody (`LOVE_MENU_HEARTS`) | a confession still needs 8 |
+| Kỷ niệm | a CG seen, or a romance begun (its pictures count, `cg.ts cgSeenInBook`) | |
+| Nhà của bạn | the house owned, or 600 xu for it | the for-sale sign in the world opens it always |
+| Nhắn tin | unchanged: an AI key and somebody close enough (`features/chat/access`) | |
+
+"Days" are the days a line was heard (`progress.days`, synced) with today counted. An activity with data of the
+player's own (a fish caught, a gift bought, a case chapter, a café shift, a farm day, a delivery, a courtship) is open
+whatever the schedule says.
+
+- **Nothing closes again, and nobody loses access.** This browser remembers what it has seen open (`townUi.menu.known`,
+  device-local); the menu shows what is open now OR known. The FIRST look of a browser (`known` null: an existing
+  player on this build, a second machine) takes in silently everything the data opens: no dots, no cards. The owner's
+  town (many days, episodes, eggs, hearts, 600+ xu) opens everything but Kỷ niệm (no romance yet), tested.
+- **The admin sandbox** shows every tile (`menuShown(…, ADMIN)`), with no card.
+- **The card.** When a tile opens, one calm card where Leo's welcome sits: the tile's icon, "Mới mở: <tên>", one
+  line on what it is and where, "Thử ngay" (the one primary: walks there and opens it) and "Để sau" (no card again;
+  the dot stays). At most ONE card a visit (a page load), 1.5 s after free play settles; never in a talk, a panel, the
+  build sheet, the map, the gift sheet, the affection wheel or Leo's welcome, nor while the player stands beside
+  somebody or something; the main button (on a phone the one to the suggested person, up nearly all the time) waits
+  while the card is up: one primary on screen. The others wait for the next visit,
+  in the table's order.
+- **The dot.** A tile opened lately carries a dot until it is first opened, and "Chơi" itself carries one while any
+  does. Opening it any way (the menu, the card, another panel's button, a link, its spot in the world) clears it.
+- **No dead ends.** Every way in that is the natural one still opens a tile not yet in the menu, and then it stays
+  there: its spot in the world (pier, field, kiosk, inn, board), the for-sale sign, the gift picker's "Tới Tiệm quà",
+  the café's and the case's buttons, the delivery card, Sổ tay's "Nhắn tin". A link `?activity=<id>` to a tile still
+  to open does not open it: one line says when it opens (`lockedLine`: "Câu cá chưa mở. Mở từ ngày thứ hai…").
+  The quests of Emma's orders and of the cases wait until those tiles are open; the "Hẹn hò" button beside a resident
+  waits for Hẹn hò & gia đình. The menu's foot says "Còn vài thứ nữa sẽ mở dần khi bạn chơi." while any are to come;
+  a group with nothing open yet is left out.
+- **Not checked:** nobody has played a new town from day one through this schedule; the days and thresholds are
+  guesses like every number of the game. The card and the menu were seen at 375 px in the built app (pictures in the
+  session's scratchpad), not on a phone.
+
 ## 11. Bản đồ: the map of the whole town (2026-11-21)
 
 The owner asked to see the whole town at once ("thêm bản đồ vào đi tao muốn xem toàn diện map"). Code in
@@ -4513,8 +4566,9 @@ its room in 3D are the subsection the 3D side adds below.
   plan.md §19); nobody while living apart or after a divorce; the children unless it is the other parent's day. The
   wedding anniversary is kept at home when there is one (`RomanceFacts.homeOwned`: the stage takes the two into the
   house). Without a house everything is as before; the house locks nothing.
-- **Found:** "Nhà bán" / "Nhà của bạn" on the big map, and on the minimap a little house (never a dot) in a rose nothing else there uses (`map/mapArtData.ts homeMarkColors`): pale with a rose outline while for sale, filled rose with a white rim once bought, then kept on the rim when further than the minimap shows; upright like the minimap (pictures `.assets-try/previews/home-minimap-*.png`: for sale and bought at night, bought by day); the first time the learner has 600 xu, one toast says so (once a
-  browser, `townUi.homeHint`). Admin: a fresh sandbox owns the house and every thing.
+- **Found:** "Nhà bán" / "Nhà của bạn" on the big map, and on the minimap a little house (never a dot) in a rose nothing else there uses (`map/mapArtData.ts homeMarkColors`): pale with a rose outline while for sale, filled rose with a white rim once bought, then kept on the rim when further than the minimap shows; upright like the minimap (pictures `.assets-try/previews/home-minimap-*.png`: for sale and bought at night, bought by day); the first time the learner has 600 xu, "Nhà của bạn" opens in
+  "Chơi" with its "Mới mở" card (§10b; until 2026-12-10 a toast said it once a browser, `townUi.homeHint`, a field now
+  only kept so an old value still parses). Admin: a fresh sandbox owns the house and every thing.
 - **Economy** (`core/town/economyModel.ts HOME_SINK`): modelled as the last thing bought, so every earlier property holds;
   the house is 6.6 days of the 20-minute learner's earnings, the house and everything in it 17. A learner who buys it as
   soon as the town has what it needs gets the hideout later (31 days after the town's needs instead of 7–16, measured).

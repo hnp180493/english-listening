@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import TownSettingsButton from './TownSettingsButton';
-import { BookOpen, CarFront, House, MessageCircle, Coffee, Ear, Search, Package, Check, Heart, Images, UserRound, Egg, Fish, Gift, Flame, Hammer, ListChecks, Map as MapIcon, Maximize2, Minimize2, Shirt, Sprout, Sparkles, Trophy } from 'lucide-react';
+import { Check, Flame, Hammer, ListChecks, Map as MapIcon, Maximize2, Minimize2, Sparkles } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import Popover from '../../components/Popover';
 import { prefersReducedMotion } from '../../core/motion';
 import type { TownOverview } from '../../core/town/overview';
 import { ACTIVITIES, type ActivityId } from './activities/types';
+import { ACTIVITY_ICONS } from './activities/icons';
 import './scenes/today.css';
 import { Coin } from './art';
 import SkyChip from './SkyChip';
 
-/** The icon of each activity in the "Chơi" menu. */
-const ACTIVITY_ICONS: Readonly<Record<ActivityId, typeof Fish>> = { fish: Fish, farm: Sprout, eggs: Egg, wardrobe: Shirt, album: Trophy, gifts: Gift, journal: BookOpen, love: Heart, character: UserRound, cafe: Coffee, case: Search, delivery: Package, listen: Ear, season: BookOpen, garage: CarFront, home: House, memories: Images, chat: MessageCircle };
 /** The two groups of the "Chơi" menu, in order. */
 const PLAY_GROUPS = [{ id: 'game' }, { id: 'life' }] as const;
 import { levelLabel, taskCount, xu } from './shellModel';
@@ -57,8 +56,15 @@ export interface TownHudProps {
   onMap?: () => void;
   mapOpen?: boolean;
   mapRef?: Ref<HTMLButtonElement>;
-  /** Activities left out of "Chơi" for now ("Nhắn tin" without an AI key or anybody close enough). */
+  /**
+   * Activities left out of "Chơi" for now: the ones still to open (core/town/playMenu, docs/town.md §10b), "Nhắn tin"
+   * without an AI key or anybody close enough.
+   */
   hidden?: readonly ActivityId[];
+  /** Activities opened lately and never tried: a dot on the tile (and on "Chơi"). */
+  fresh?: readonly ActivityId[];
+  /** How many are still to open (a quiet line at the foot of the menu). */
+  waiting?: number;
   /** The xu counter (coins fly to it). */
   xuRef?: Ref<HTMLSpanElement>;
   buildRef?: Ref<HTMLButtonElement>;
@@ -84,11 +90,12 @@ export interface TownDay {
 }
 
 /** What floats over the town: the title with its bar on the left; xu, streak, tasks, build and sound on the right. */
-export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story, hidden }: TownHudProps) {
+export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story, hidden, fresh, waiting = 0 }: TownHudProps) {
   const { level, balance, streak, tasks } = overview;
   const shown = useCountTo(balance);
   const moving = shown !== balance;
   const tasksDone = tasks.filter((t) => t.reached).length;
+  const anyFresh = !!fresh?.some((id) => !hidden?.includes(id));
   return (
     <div className="town-hud">
       {/* a new learner sees the title alone: no empty bar before the first point */}
@@ -126,15 +133,18 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
               <>
                 <Icon icon={Sparkles} size={17} />
                 <span className="town-hud-label">Chơi</span>
+                {anyFresh && !playOpen && <span className="town-hud-dot" aria-hidden="true" />}
               </>
             }
-            triggerLabel="Chơi: trò chơi nghe, đồ đạc và người quen"
+            triggerLabel={anyFresh ? 'Chơi: có thứ mới mở' : 'Chơi: trò chơi nghe, đồ đạc và người quen'}
             title="Chơi gì bây giờ?"
           >
-            {(close) =>
-              // a grid of tiles in two groups, not twelve rows with a blurb each (owner, 2026-11-25: the list ran off the
-              // stage); the blurb stays as the tile's tooltip and its accessible description
-              PLAY_GROUPS.map((g) => (
+            {(close) => (
+              <>
+              {/* a grid of tiles in two groups, not twelve rows with a blurb each (owner, 2026-11-25: the list ran off the
+                  stage); the blurb stays as the tile's tooltip and its accessible description. A group with nothing open
+                  yet is left out. */}
+              {PLAY_GROUPS.filter((g) => ACTIVITIES.some((a) => a.group === g.id && !hidden?.includes(a.id))).map((g) => (
                 <section key={g.id} className="town-play-group" aria-labelledby={`town-play-${g.id}`}>
                   <h3 id={`town-play-${g.id}`} className="town-play-head">
                     {g.id === 'game' ? 'Trò chơi nghe' : 'Đồ đạc & người quen'}
@@ -156,16 +166,19 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
                             <Icon icon={ACTIVITY_ICONS[a.id]} size={18} />
                           </span>
                           <span className="town-play-name">{a.name}</span>
+                          {fresh?.includes(a.id) && <span className="town-play-new" aria-hidden="true" />}
                           <span id={`town-play-d-${a.id}`} className="sr-only">
-                            {a.blurb}
+                            {fresh?.includes(a.id) ? tl`Mới mở. ${a.blurb}` : a.blurb}
                           </span>
                         </button>
                       </li>
                     ))}
                   </ul>
                 </section>
-              ))
-            }
+              ))}
+              {waiting > 0 && <p className="town-play-more">Còn vài thứ nữa sẽ mở dần khi bạn chơi.</p>}
+              </>
+            )}
           </Popover>
           <Popover
             className="town-tasks"
