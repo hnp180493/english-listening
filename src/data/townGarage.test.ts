@@ -5,6 +5,7 @@ import { TOWN_DECORATIONS, TOWN_PLACES } from './town';
 import { GARAGE, garageVehicle } from './townGarage';
 import { ownedVehicles, pickedVehicle } from '../features/town/garagePick';
 import { RIDES } from '../features/town/three/scene/vehicles3d';
+import { PLAYER_RUN } from '../features/town/engine/sim';
 
 const rich = (xu: number, bought: string[] = []) => ({ ...emptyTownProgress(), earned: { 'd-aaaa0001': xu }, bought });
 
@@ -24,6 +25,15 @@ describe('the garage', () => {
       expect(GARAGE[i].speed).toBeGreaterThan(GARAGE[i - 1].speed);
     }
     for (const g of GARAGE) expect(g.speed).toBeGreaterThanOrEqual(RIDES[g.kind].speed);
+  });
+
+  it('riding is clearly faster than running (owner, 2026-12-10: "không khác chạy bộ là mấy"); the dearest the fastest', () => {
+    const run = PLAYER_RUN;
+    expect(RIDES.bike.speed / run).toBeGreaterThanOrEqual(1.9);
+    for (const k of ['scooter', 'horse'] as const) expect(RIDES[k].speed / run, k).toBeGreaterThanOrEqual(2.5);
+    for (const k of ['car', 'motorbike', 'sportscar'] as const) expect(RIDES[k].speed / run, k).toBeGreaterThanOrEqual(3);
+    const fastest = Math.max(...Object.values(RIDES).map((r) => r.speed), ...GARAGE.map((g) => g.speed));
+    expect(GARAGE.at(-1)!.speed).toBe(fastest);
   });
 
   it('bought with xu like a decoration, kept through a reload, once', () => {

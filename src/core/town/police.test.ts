@@ -3,10 +3,12 @@
 // given back by a merge.
 import { describe, expect, it } from 'vitest';
 import { balance, spentTotal } from './economy';
-import { CATCH_TIME, fineFor, heatAfterLost, heatAfterOffence, LOSE_AFTER, PATROL_AT, patrolStart, policeStep, sameLook, sees, SIGHT, startSearch, type Look, type Seen } from './police';
+import { CATCH_TIME, fineFor, heatAfterLost, heatAfterOffence, LOSE_AFTER, PATROL_AT, PATROL_SPEED, patrolStart, policeStep, sameLook, sees, SIGHT, startSearch, type Look, type Seen } from './police';
 import { addEarned, addFine, emptyTownProgress, finesTotal, mergeTownProgress, parseTownProgress } from './progress';
 import { lookPhrase, officerScene, outfitColour, scanLines, vehicleColour, type ScanFacts } from './scanner';
 import { COMPASS } from './streets';
+import { GARAGE } from '../../data/townGarage';
+import { RIDES } from '../../features/town/three/scene/vehicles3d';
 
 const scooter: Look = { on: 'scooter', colour: 'pink', outfit: 'green' };
 const me = (x: number, y: number, look: Look = scooter): Seen => ({ x, y, look, road: 'Market Street', heading: 'east', near: 'the Lumen' });
@@ -31,6 +33,47 @@ describe('police: a search', () => {
       if (!caught) expect(Math.hypot(s.patrol.x, s.patrol.y)).toBeGreaterThan(1.0);
     }
     expect(caught).toBe(true);
+  });
+
+  it('a chase at the ride speeds: a bike, a scooter or a horse is caught; a car pulls out of sight', () => {
+    // the learner rides away east along a straight road at `v`, the patrol starting 6 tiles behind, 60 frames a second
+    const chase = (v: number, look: Look) => {
+      let s = startSearch(me(6, 0, look), 'red', null, { x: 0, y: 0 }, 12);
+      let x = 6;
+      const dt = 1 / 60;
+      for (let i = 0; i < 60 * 40; i++) {
+        x += v * dt;
+        const r = policeStep(s, dt, me(x, 0, look), straight);
+        if (r.events.includes('caught')) return 'caught';
+        if (r.events.includes('lost') || !r.search) return 'lost';
+        s = r.search;
+      }
+      return Math.hypot(x - s.patrol.x, s.patrol.y) > SIGHT ? 'away' : 'held';
+    };
+    for (const [kind, v] of Object.entries({ bike: RIDES.bike.speed, scooter: RIDES.scooter.speed, horse: RIDES.horse.speed })) {
+      expect(chase(v, { ...scooter, on: kind as Look['on'] }), kind).toBe('caught');
+    }
+    for (const g of GARAGE.filter((x) => x.kind === 'scooter' || x.kind === 'horse')) expect(chase(g.speed, { ...scooter, on: g.kind }), g.id).toBe('caught');
+    expect(PATROL_SPEED).toBeLessThan(Math.min(RIDES.car.speed, ...GARAGE.filter((x) => x.kind === 'car' || x.kind === 'motorbike' || x.kind === 'sportscar').map((x) => x.speed)));
+    // a car keeps going: out of sight within the 40 s (then LOSE_AFTER unseen loses the search)
+    expect(chase(RIDES.car.speed, { ...scooter, on: 'car' })).not.toBe('caught');
+  });
+
+  it('while seeing, the way is found again along the roads every 1.5 tiles the learner goes; between, its end follows them', () => {
+    let calls = 0;
+    const roads = (_a: { x: number; y: number }, b: { x: number; y: number }) => {
+      calls++;
+      return [{ x: 0, y: 5 }, b];
+    };
+    let s = startSearch(me(0, 0), 'red', null, { x: 0, y: 7 }, 12);
+    s = policeStep(s, 0.05, me(1, 0), roads).search!;
+    expect(calls).toBe(1);
+    s = policeStep(s, 0.05, me(2, 0), roads).search!;
+    // 1 tile on: the same way, its end where they are now
+    expect(calls).toBe(1);
+    expect(s.patrol.route.at(-1)).toEqual({ x: 2, y: 0 });
+    s = policeStep(s, 0.05, me(2.6, 0), roads).search!;
+    expect(calls).toBe(2);
   });
 
   it('out of sight long enough: lost; a changed look counts as out of sight even near', () => {

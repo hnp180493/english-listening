@@ -480,27 +480,34 @@ out); the farm's horse and Westbay's two hire scooters have nobody. Three ways o
 tested; `rideStore.ts` the writes; every number a guess): **borrow** for nothing, a friend's (2 hearts in the town,
 met in Westbay = one of their scenes heard); **rent** for `RIDE_RENT_XU` 5 xu a ride, never below zero (the button
 greyed with the reason; paid like a fine: town-progress `fines`, so no new key and nothing in the capped `bought`);
-**take it** ("Lấy luôn", a small button beside a rent): nothing paid; a keeper out within `KEEPER_SEES` 8 tiles shouts
+**take it** ("Lấy luôn", a small button beside a rent, only on a vehicle somebody keeps): nothing paid; a keeper out within `KEEPER_SEES` 8 tiles shouts
 ONE line (`data/rideShouts.ts`; heard first, then a bubble with its words, decoded, and its meaning; never scored),
 and in the town that costs 10 friendship once a day per keeper and they lend it no more that day (`ride-took-<keeper>`
 in the daily set `heard`); unseen in the town nobody knows; in Westbay +3 heat seen, +1 unseen (the scanner is not
 told: its offences are red / car / thing). The town's three shouts are clips in the keeper's Gemini voice (inventory
 `rideShouts`, connected only, NOT generated yet: the browser's voice until `npm run audio:generate`); Rico's and Pete's
-the browser's. The corner button shows ONE main action ("Mượn xe của Sam" / "Thuê · 5 xu"), E does it, a tap walks
+the browser's. A vehicle nobody keeps (Westbay's hire scooters, the farm's horse, hired out by the farm) is locked to
+its dock: a rent only, no "Lấy luôn" (owner, 2026-12-10, "sửa lỗ hổng xe máy cho thuê đi": unseen and unkept, taking
+it cost nothing ever, so renting was pointless; `RideTerms.take`). The corner button shows ONE main action ("Mượn xe của Sam" / "Thuê · 5 xu"), E does it, a tap walks
 there and does it (never "take"); the stage asks a gate before every way onto a parked vehicle (`engine3d.setRideGate`,
 set by `RideButton`; `toggleRide(true)` passes it for a take). The garage's own vehicles and the admin sandbox are
 free as before; got off, any vehicle stays where it stands ("Trả xe"). A tap on one walks there and gets on (`rideAt`, a finger's reach round its middle); within `RIDE_REACH` 2 tiles,
 E or the button (`RideButton`) puts the player on its seat (the seated
 pose at the seat's height); the keys, a held finger and a click walk drive it at its pace (`RIDES` in
-`three/scene/vehicles3d.ts`: bike 3.6, horse 4.4, scooter 4.6, car 5.6 tiles/s against 1.6 walking; `sim.setRideSpeed`).
+`three/scene/vehicles3d.ts`: bike 5.6, horse 7.2, scooter 7.8, car 9.8 tiles/s against 1.6 walking and 2.8 running;
+`sim.setRideSpeed`; raised 2026-12-10 from 3.6 / 4.4 / 4.6 / 5.6, owner: "xe chạy chậm quá, không khác chạy bộ là mấy").
+The move is sub-stepped every 0.1 tile and a frame is at most 0.05 s, so nothing goes through a wall at any pace. While
+riding, the camera's follow stiffens with the pace (`cameraRig.rideStiffness`, up to `RIDE_W_MAX` 30): the rider stays
+within about 0.4 tile of the middle, and a hard stop settles back by less than 0.02 tile. The way to the quest drawn on
+the maps drops the points the rider has already passed (`engine/guideWay.ts`; it is found again only twice a second).
 E or "Trả xe" leaves it where it stands, the player beside it; a talk, a meeting or fishing gets off first. The
 models are built in code (a convertible, so whoever drives is seen); nothing blocks a walk round a parked one. Checked
 in headless Edge only (on, a drive, off; bike, horse, car); nobody has ridden one by hand.
 
 **Gara: vehicles of your own** (2026-11-26, owner: "phải có mua đứt luôn chứ, tiền càng nhiều thì đồ càng xịn"):
 activity `garage` ("Gara", group life, `activities/GaragePanel.tsx`) sells six vehicles for xu (`data/townGarage.ts`):
-a racing bike 60 xu (4.4 tiles/s), a vintage Vespa 150 (5.2), a white horse 250 (5.6), a big motorbike 400 (6.6), a
-red convertible 600 (6.8), a supercar 1000 (8.2): every dearer one faster, the cheapest faster than the borrowed one
+a racing bike 60 xu (6.4 tiles/s), a vintage Vespa 150 (8.4), a white horse 250 (8.8), a big motorbike 400 (9.6), a
+red convertible 600 (10.4), a supercar 1000 (12; all raised 2026-12-10 from 4.4 … 8.2): every dearer one faster, the cheapest faster than the borrowed one
 of its kind (`data/townGarage.test.ts`). A purchase goes into `town-progress` `bought` like a decoration
 (`economy.ts townItem` kind 'vehicle'; synced as a union, never un-bought). One is picked per browser (`townUi.ride`,
 '' = the dearest owned; `features/town/garagePick.ts`); with nothing to borrow in reach the corner button says "Gọi
@@ -3590,7 +3597,8 @@ in code again.
   forward with a mane, a long head with a muzzle, ears, eyes and reins, four legs of two parts with hooves, a tail, a
   blanket and a saddle; four coats by `v`; 12 draw calls a horse, the geometry made once a coat. `poseHorse` by the
   ground speed: standing (breathing, the tail swishing, a front hoof stamped every 7 s), a walk (four beats, from 0.15
-  tiles/s), a trot (diagonals, from 1.4), a canter (three beats, the back rocking, from 3.2; the ridden pace is 4.4);
+  tiles/s), a trot (diagonals, from 1.4), a canter (three beats, the back rocking, from 3.2), a gallop (four beats, a 3-tile stride, from 5.6; the ridden
+  paces are 7.2 and 8.8 since 2026-12-10);
   the body rises and falls, the head nods, the tail lifts; reduced motion stands square and still. The engine makes
   every vehicle through `vehicles3d.ts vehicleMesh` and poses it each frame (`poseRide`); the rider's seat rises with the
   back (`rideLift`). An avatar sits on the saddle (`RIDES.horse.seatSlim` 0.72; the round code body keeps 0.62).
@@ -4186,6 +4194,48 @@ The script moves the player by `placePlayer` steps, not by keys; once it brushed
 the way, and both offences were counted and said truly ("a newspaper box was knocked over near the paper kiosk"). Nobody has heard a bulletin, driven through a junction with real
 keys, watched the traffic move, or tried it on a phone or a real GPU. The numbers (ten cars, the cycle, the heat, the
 sight, the fines) are guesses.
+
+### A tumble and the hospital (2026-12-10)
+
+The owner's "a light accident leads to Westbay Hospital as a listening scene". Westbay stays non-violent: no blood,
+no game over, nobody else hurt; a fall off the ride, a bruise or a cut, and a doctor who tells you what to do.
+
+**The trigger** (`core/town/accident.ts`, pure, tested; `accidentStore.ts`). Only the two offences the streets already
+count while riding (`streetsWorld.ts`): touching a car, or knocking over a thing (a bin, a news box), with the ride's
+smoothed speed at or above `ACCIDENT_SPEED` 7 tiles/s (so never on a bike at 5.6; a scooter, horse, car, motorbike or
+sports car going flat out). Then a roll: one in three (`TUMBLE_CHANCE`), and at most once a game day. Never while a
+scene, a sheet, the map, a police stop or a taxi ride is up, or a visit is already owed (`features/town/streets/tumble.ts`,
+the page's `tumbleFree` gate). Walls are not a trigger: the sim brakes before a blocked tile, so nothing "hits" one.
+**The town has no accidents**: it has no traffic to hit, and Kim's clinic belongs to the town's stories.
+
+**The beat and the quest.** The learner is set down off the ride; a passer-by's two lines on the street
+(`TumblePanel.tsx`, browser voice, connected, with their meanings after) and one button, "Tới bệnh viện", which picks the
+quest "Tới bệnh viện Westbay" (`quests.ts hospitalQuest`, target Dr Osei). The quest stays on the list until the visit is
+done; while it is owed, talking to Osei opens the visit at any hour instead of his episodes.
+
+**The visit** (`data/city/hospital.ts`, scenes `cy-hospital-<id>`, played by `HospitalPanel.tsx` through the usual
+SceneFlow: sound first, then the questions, then the words). Osei says what is wrong and what to do; Nell explains the
+medicine (how much, how often, when). Four variants, the day picks one:
+- **wrist** (sprain): rest it three days; one tablet three times a day with food; come back if the fingers go numb or cold.
+- **knee** (graze): clean it every morning; no running for a week; cream, a thin layer twice a day.
+- **head** (a bump, no concussion): someone checks on you for 24 hours; two tablets every six hours if needed; come back
+  if you feel sick or very sleepy.
+- **hand** (cut): three stitches; keep them dry five days; the cream once a day before bed.
+Three questions each, on those numbers and times.
+
+**The fee.** At the desk: 10 xu (`HOSPITAL_FEE`), never more than the balance (`visitBill`: with 4 xu it costs 4, with
+none it is free), paid through `addFine` like a police fine; plus 2 xu per right answer (`HOSPITAL_XU`).
+
+**Storage.** No new key: the day's `heard` list of town-progress, `hurt-<variant>` when the tumble happens and
+`hospital-seen` when the visit is done (so the visit is owed for the rest of that day only; the next day starts clean).
+
+**Voices.** Osei and Nell keep their voices; their 34 lines (42 with the learner's 8) are in the clip inventory's
+`city-scenes` group (`westbayLines.ts`), not generated: the browser voice until clips are made. The passer-by's 8 lines
+(two per variant) are browser voice only.
+
+**Seen / not seen.** Tests over the rule, the store, the quest and the content (`accident.test.ts`, `hospital.test.ts`,
+`quests.test.ts`, `city.test.ts`). Not seen on a screen, not played with real keys, not heard. The numbers (7 tiles/s,
+one in three, 10 xu) are guesses.
 
 ## 30. The dispatch office grows: upgrades and the manager's word (2026-11-27)
 

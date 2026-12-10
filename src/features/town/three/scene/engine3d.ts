@@ -6,6 +6,7 @@
 import { ACESFilmicToneMapping, BufferGeometry, Color, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, RingGeometry, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Object3D } from 'three';
 import { prefersReducedMotion } from '../../../../core/motion';
 import { collidersIn, findPath, nearestWalkable, onLand, walkable } from '../../../../core/town/map';
+import { wayFromHere } from '../../engine/guideWay';
 import { WATER_LEVEL } from './terrain';
 import { lootItem } from '../../../../data/townGame';
 import { TOWN_WORLD, type ActivitySpotId, type PlaceId, type Tile, type TownWorld } from '../../../../data/townWorld';
@@ -48,7 +49,7 @@ import { getTownUi } from '../../townUi';
 /** The longest the loading card waits for avatars (ms). */
 const AVATAR_WAIT_MS = 9000;
 import type { CharAction, Character3D, Pet3D } from '../contracts';
-import { cameraPosition, fullPullBack, fitDistance, followLead, followStiffness, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_RUN, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, yawAfter, zoomAfter } from './cameraRig';
+import { cameraPosition, rideStiffness, fullPullBack, fitDistance, followLead, followStiffness, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_RUN, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, yawAfter, zoomAfter } from './cameraRig';
 import { angleDiff, headingOf, octantHeading, towardViewer, type P3 } from './coords';
 import { WARP_FAR } from '../../map/mapCard';
 import { pick3, stickyTile, type Hit3, type PickBox, type PickPerson, type Ray } from './pick3d';
@@ -478,8 +479,11 @@ export class TownEngine3D {
   private readonly castAt = new Vector3();
   /** The dip to dark: how dark now (0…1), where it is going, held dark for a moment, what runs at the dark. */
   private fade = new DipFade(FADE_OUT, FADE_IN, FADE_HOLD);
-  /** The follow's spring now (stiffer on a narrow stage: cameraRig followStiffness). */
+  /** The follow's spring now (stiffer on a narrow stage: cameraRig followStiffness; and riding: rideStiffness). */
   private followW = FOLLOW_W;
+  /** The follow's spring on foot for this stage's width, and the pace of the vehicle ridden (null: on foot). */
+  private followBase = FOLLOW_W;
+  private ridePace: number | null = null;
   /** The town's exposure now (day / night light rig); a room has its own (roomExposure). */
   private townExposure = 1;
   /** The name on the player's tag. */
@@ -701,7 +705,8 @@ export class TownEngine3D {
       this.skyAt = -1;
     }
     this.camera.aspect = w / h;
-    this.followW = followStiffness(w);
+    this.followBase = followStiffness(w);
+    this.followW = rideStiffness(this.followBase, this.ridePace);
     this.applyInset(changed);
     if (changed) this.aim(0, true);
     if (this.running && this.booted) this.render();
@@ -1770,7 +1775,10 @@ export class TownEngine3D {
     const off = this.seatOffset(r.kind, r.heading);
     this.sim.placePlayer({ x: r.x + off.x, y: r.y + off.y }, r.heading);
     this.riding = i;
-    this.sim.setRideSpeed(r.speed ?? spec.speed);
+    this.ridePace = r.speed ?? spec.speed;
+    this.sim.setRideSpeed(this.ridePace);
+    // (the camera firms up to the rider's spring: aim)
+    this.followW = rideStiffness(this.followBase, this.ridePace);
     return true;
   }
 
@@ -1780,6 +1788,8 @@ export class TownEngine3D {
     const r = this.rides[this.riding];
     this.riding = -1;
     this.sim.setRideSpeed(null);
+    this.ridePace = null;
+    this.followW = this.followBase;
     const p = this.sim.player;
     for (const side of [1, -1]) {
       const off = 0.55 * this.rideScale() * side;
@@ -1840,7 +1850,8 @@ export class TownEngine3D {
   guideWayNow(): { x: number; y: number }[] | null {
     if (!this.guide || this.guideWay.length < 2 || (this.guideLen ?? 0) < 1.6) return null;
     const p = this.sim.player;
-    return [{ x: p.x, y: p.y }, ...this.guideWay.slice(1)];
+    // (found up to half a second ago: a rider is several tiles on, past the way's first points)
+    return wayFromHere({ x: p.x, y: p.y }, this.guideWay);
   }
 
   /** Where the quest followed is now: a resident where they stand, a place at its door, a spot, a tile. */

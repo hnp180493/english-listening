@@ -146,6 +146,14 @@ export function followed(quests: readonly Quest[], picked: string | null): Quest
   return (picked ? quests.find((q) => q.id === picked) : undefined) ?? quests[0] ?? null;
 }
 
+/** The quest's id while a visit to the hospital is owed after a tumble (core/town/accident.ts). */
+export const HOSPITAL_QUEST_ID = 'hospital';
+
+/** After a tumble in Westbay: the hospital, where Dr Osei waits (he is played to as any scene of his: CityPage). */
+export function hospitalQuest(): Quest {
+  return { id: HOSPITAL_QUEST_ID, tag: tr('Bệnh viện'), title: tr('Tới bệnh viện Westbay'), step: tr('Bác sĩ Osei đợi bạn ở phòng cấp cứu'), target: { kind: 'resident', id: 'osei' as PlaceId } };
+}
+
 /**
  * "Chạy taxi cho Rico" (core/town/taxi.ts) as quests: a passenger in the car (where to, once heard right: the card
  * counts down to the ride's clock) first of all; else the job, last, for whoever has met Rico.

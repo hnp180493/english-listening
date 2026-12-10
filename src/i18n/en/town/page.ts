@@ -762,7 +762,7 @@ const page: Record<string, string> = {
   'Hôm nay {} không cho bạn mượn nữa': '{0} won\'t lend it to you again today',
   'Xe cho thuê': 'For hire',
   'Lấy luôn xe của {}, không trả tiền': 'Just take {0}\'s, without paying',
-  'Lấy luôn, không trả tiền': 'Just take it, without paying',
+  'Ngựa cho thuê': 'Horse for hire',
   'Lấy luôn': 'Just take it',
   '{} · thuê {} xu (E)': '{0} · rent for {1} xu (E)',
   'Thuê · {} xu': 'Rent · {0} xu',
@@ -830,6 +830,14 @@ const page: Record<string, string> = {
   'Chơi: có thứ mới mở': 'Play: something new is open',
   'Mới mở. {}': 'New. {0}',
   'Còn vài thứ nữa sẽ mở dần khi bạn chơi.': 'A few more things open as you play.',
+  'Tới bệnh viện Westbay': 'Go to Westbay Hospital',
+  'Bác sĩ Osei đợi bạn ở phòng cấp cứu': 'Dr Osei is waiting for you in the emergency room',
+  'Ngã xe': 'A fall',
+  'Bạn bị ngã xe': 'You fell off',
+  'Chỉ trầy xước nhẹ. Một người qua đường chạy lại hỏi han.': 'Just a few light scrapes. A passer-by runs over to check on you.',
+  'Người qua đường': 'Passer-by',
+  'Lên bệnh viện Westbay cho bác sĩ Osei xem. Không có gì nghiêm trọng.': 'Go up to Westbay Hospital and let Dr Osei take a look. It\'s nothing serious.',
+  'Tới bệnh viện': 'Go to the hospital',
 };
 
 export default page;

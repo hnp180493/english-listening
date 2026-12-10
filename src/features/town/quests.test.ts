@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CityScene, CitySeason } from '../../core/town/cityTypes';
 import type { PlaceView } from '../../core/town/overview';
 import type { ShiftDef } from '../../core/town/shiftTypes';
-import { cityQuests, followed, taxiQuest, townQuests } from './quests';
+import { cityQuests, followed, HOSPITAL_QUEST_ID, hospitalQuest, taxiQuest, townQuests } from './quests';
 
 const view = (id: string, resident: string, episode: { order: number; title: string; mode?: string } | null, built = true): PlaceView =>
   ({ place: { id, resident, name: `nhà ${resident}` }, built, episode }) as unknown as PlaceView;
@@ -73,4 +73,12 @@ describe("Rico's taxi as a quest", () => {
     expect(taxiQuest({ to: 'osei', name: 'Bệnh viện Westbay' })).toMatchObject({ id: 'taxi:ride', title: 'Chở khách tới Bệnh viện Westbay', target: { kind: 'resident', id: 'osei' } });
     expect(taxiQuest(null)).toMatchObject({ id: 'taxi:fare', title: 'Chạy taxi cho Rico', target: null });
   });
+
+  it('after a tumble: the hospital, at Dr Osei, followed first when it heads the list', () => {
+    const q = hospitalQuest();
+    expect(q).toMatchObject({ id: HOSPITAL_QUEST_ID, target: { kind: 'resident', id: 'osei' } });
+    expect(followed([q, ...taxiQuestList()], null)).toBe(q);
+  });
 });
+
+const taxiQuestList = () => [taxiQuest(null)];

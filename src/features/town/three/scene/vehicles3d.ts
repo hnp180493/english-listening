@@ -23,7 +23,12 @@ export function rideScaleOf(): number {
 }
 
 export interface RideSpec {
-  /** The player's pace riding it (tiles/s; on foot 1.6, running 2.8: sim.ts PLAYER_SPEED / PLAYER_RUN). */
+  /**
+   * The player's pace riding it (tiles/s; on foot 1.6, running 2.8: sim.ts PLAYER_SPEED / PLAYER_RUN). Clearly faster
+   * than a run (owner, 2026-12-10: "xe chạy chậm quá, không khác chạy bộ là mấy"): a bike 2×, a scooter or the horse
+   * 2.5–3×, a car 3.5×; the garage's own faster still (data/townGarage.ts). The move is sub-stepped every 0.1 tile
+   * (sim.ts moveCircle) and a frame is at most 0.05 s, so nothing goes through a wall at any of these.
+   */
   speed: number;
   /** The seat's height (tile edges): the seated pose's hips there. */
   seat: number;
@@ -53,15 +58,15 @@ export interface RideSpec {
 }
 
 export const RIDES: Readonly<Record<VehicleKind, RideSpec>> = {
-  bike: { speed: 3.6, seat: 0.4, seatAt: -0.1, name: 'xe đạp công cộng' },
+  bike: { speed: 5.6, seat: 0.4, seatAt: -0.1, name: 'xe đạp công cộng' },
   // (an avatar a little forward on the seat: from where it sat, its straight arms stopped short of the grips)
-  scooter: { speed: 4.6, seat: 0.36, seatAt: -0.12, seatBack: -0.06, name: 'xe máy cho thuê' },
-  car: { speed: 5.6, seat: 0.22, seatAt: -0.12, side: -0.13, seatSlim: 0.35, seatBack: 0.04, name: 'xe của hãng taxi Rico' },
+  scooter: { speed: 7.8, seat: 0.36, seatAt: -0.12, seatBack: -0.06, name: 'xe máy cho thuê' },
+  car: { speed: 9.8, seat: 0.22, seatAt: -0.12, side: -0.13, seatSlim: 0.35, seatBack: 0.04, name: 'xe của hãng taxi Rico' },
   // (an avatar sits ON the jointed horse's saddle, horse3d.ts: its top is 0.72 up; the round code body keeps 0.62)
-  horse: { speed: 4.4, seat: 0.62, seatAt: 0, seatSlim: 0.72, name: 'ngựa của nông trại' },
+  horse: { speed: 7.2, seat: 0.62, seatAt: 0, seatSlim: 0.72, name: 'ngựa của nông trại' },
   // only bought (data/townGarage.ts): never parked for borrowing
-  motorbike: { speed: 6.6, seat: 0.42, seatAt: -0.1, seatBack: -0.05, name: 'mô tô' },
-  sportscar: { speed: 8.2, seat: 0.18, seatAt: -0.12, side: -0.14, seatSlim: 0.285, seatBack: 0.04, name: 'siêu xe' },
+  motorbike: { speed: 9.6, seat: 0.42, seatAt: -0.1, seatBack: -0.05, name: 'mô tô' },
+  sportscar: { speed: 12, seat: 0.18, seatAt: -0.12, side: -0.14, seatSlim: 0.285, seatBack: 0.04, name: 'siêu xe' },
 };
 
 /**

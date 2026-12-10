@@ -165,6 +165,9 @@ const GAITS = [
   { from: 0.15, stride: 0.55, at: { lh: 0, lf: 0.25, rh: 0.5, rf: 0.75 }, stance: 0.62, swing: 0.32, knee: 0.9, bob: 0.012, beats: 2, nod: 0.07 },
   { from: 1.4, stride: 0.95, at: { lf: 0, rh: 0, rf: 0.5, lh: 0.5 }, stance: 0.45, swing: 0.42, knee: 1.2, bob: 0.028, beats: 2, nod: 0.05 },
   { from: 3.2, stride: 1.5, at: { lh: 0, rh: 0.28, lf: 0.28, rf: 0.55 }, stance: 0.38, swing: 0.55, knee: 1.3, bob: 0.04, beats: 1, nod: 0.16 },
+  // a gallop (four beats, hind pair then front pair, a long stride): the ridden paces since 2026-12-10 (the farm's 7.2,
+  // the white horse's 8.8) take it at 2.4–2.9 strides a second, where the canter's short stride would spin the legs
+  { from: 5.6, stride: 3, at: { lh: 0, rh: 0.12, lf: 0.5, rf: 0.62 }, stance: 0.3, swing: 0.7, knee: 1.45, bob: 0.05, beats: 1, nod: 0.2 },
 ] as const;
 
 const smooth = (x: number): number => x * x * (3 - 2 * x);

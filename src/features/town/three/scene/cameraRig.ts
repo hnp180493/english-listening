@@ -138,6 +138,25 @@ export function followStiffness(viewW: number): number {
   return viewW < NARROW_STAGE ? FOLLOW_W_NARROW : FOLLOW_W;
 }
 
+/** A runner's pace (tiles/s, sim.ts PLAYER_RUN): the follow is tuned to keep them near the middle. */
+export const RUN_PACE = 2.8;
+
+/**
+ * The stiffest follow for a rider. Past it, a hard stop overshoots: the lead's pace is smoothed (engine3d PACE_SMOOTH,
+ * 40/s), so it falls back more slowly than a stiffer spring follows. At 30, a stop from the fastest ride (12 tiles/s)
+ * settles back less than 0.02 tile (about 3 px on a laptop's stage).
+ */
+export const RIDE_W_MAX = 30;
+
+/**
+ * The follow's spring for a rider at `pace` tiles/s (null: on foot): stiffer in step with the pace, up to RIDE_W_MAX,
+ * so a rider stays about as near the middle as a runner (the steady lag, v (2/w − 0.8/w), grows with v and shrinks
+ * with w: at 12 tiles/s about 0.38 tile against a run's 0.3). Exact at any stiffness (anim.ts springStep).
+ */
+export function rideStiffness(w: number, pace: number | null): number {
+  return pace !== null && pace > RUN_PACE ? Math.max(w, Math.min(RIDE_W_MAX, (w * pace) / RUN_PACE)) : w;
+}
+
 /** The lead ahead of a walker for a follow of spring `w` (seconds): short of carrying the camera past a stop. */
 export function followLead(w: number): number {
   return w === FOLLOW_W ? FOLLOW_LEAD : 0.8 / w;

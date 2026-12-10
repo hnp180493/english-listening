@@ -2,7 +2,7 @@
 // owner, 2026-11-26: "có xe ngựa cho chạy nhanh hơn chẳng hạn… xe/ngựa hoặc nhiều thứ khác"). E does the same on a
 // keyboard. Each parked vehicle has a keeper (core/town/rideTerms.ts; owner, 2026-11-29: "mấy cái xe này vẫn cho trộm
 // thoải mái hả?"): a friend's is lent, anybody else's is rented (the one main action), and "Lấy luôn", a small button
-// beside it, takes it without asking: the keeper, if they see it, shouts one line (heard first, then shown decoded
+// beside it (never for a hire vehicle nobody keeps: locked to its dock, a rent only), takes it without asking: the keeper, if they see it, shouts one line (heard first, then shown decoded
 // with its meaning in a bubble). With a vehicle of the learner's own (the garage, data/townGarage.ts) and nothing to
 // borrow in reach: "Gọi …" brings it ("phải có mua đứt luôn chứ"); on it or beside it: "Lên …" / "Xuống xe". Read
 // from the stage a few times a second; shown only when there is something to do.
@@ -165,15 +165,18 @@ export default function RideButton({ stage, city = false }: { stage: RefObject<T
         </>
       );
     }
-    const why = terms.why === 'xu' ? tl`Cần ${RIDE_RENT_XU} xu` : terms.why === 'took' ? tl`Hôm nay ${name} không cho bạn mượn nữa` : name ? tl`Xe của ${name}` : 'Xe cho thuê';
+    const why = terms.why === 'xu' ? tl`Cần ${RIDE_RENT_XU} xu` : terms.why === 'took' ? tl`Hôm nay ${name} không cho bạn mượn nữa` : name ? tl`Xe của ${name}` : kind === 'horse' ? 'Ngựa cho thuê' : 'Xe cho thuê';
+    // (nobody keeps it: a hire vehicle, locked to its dock; only the rent)
     return (
       <>
         {bubble}
         <div className="town-ride town-ride-pair">
-          <button type="button" className="town-pill town-hud-btn town-ride-take" onClick={take} title={name ? tl`Lấy luôn xe của ${name}, không trả tiền` : 'Lấy luôn, không trả tiền'}>
-            <Icon icon={Hand} size={15} />
-            <span>Lấy luôn</span>
-          </button>
+          {terms.take && (
+            <button type="button" className="town-pill town-hud-btn town-ride-take" onClick={take} title={tl`Lấy luôn xe của ${name}, không trả tiền`}>
+              <Icon icon={Hand} size={15} />
+              <span>Lấy luôn</span>
+            </button>
+          )}
           <button type="button" className="town-pill town-hud-btn town-ride-rent" onClick={() => stage.current?.toggleRide()} disabled={!terms.can} aria-keyshortcuts="E" title={tl`${why} · thuê ${RIDE_RENT_XU} xu (E)`}>
             <Icon icon={ICONS[kind]} size={17} />
             <span>{tl`Thuê · ${RIDE_RENT_XU} xu`}</span>
