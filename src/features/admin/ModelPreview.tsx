@@ -302,6 +302,9 @@ async function drawWedding(cells: readonly (HTMLCanvasElement | null)[], who: re
         if (t <= 0.25 && t + dt > 0.25) ch.setWedding(who[k].role);
         ch.update(dt, speed);
       });
+    // (not mid-blink: a picture taken as the lids came down made a bride look half asleep)
+    const blinking = () => chars.some((ch) => ch.animator.face.eyes === 'half' || ch.animator.face.eyes === 'closed');
+    for (let n = 0; !walk && n < 60 && blinking(); n++) chars.forEach((ch) => ch.update(1 / 60, 0));
     const st = charStudio();
     chars.forEach((ch, k) => {
       if (!ch.wedding) ch.setWedding(who[k].role);
@@ -465,7 +468,10 @@ const OTHERS: Record<string, CharacterLook> = {
   kid1: passerLook(5, true),
   kid2: passerLook(12, true),
 };
-const CAST_IDS: readonly string[] = [...VRM_IDS, ...Object.keys(OTHERS)];
+/** `…?cast=cinema,park` shows only those, larger (to look at one face closely). */
+const CAST_ONLY = typeof window !== 'undefined' ? (/cast=([\w,-]+)/.exec(window.location.hash)?.[1] ?? '').split(',').filter(Boolean) : [];
+const CAST_IDS: readonly string[] = [...VRM_IDS, ...Object.keys(OTHERS)].filter((id) => CAST_ONLY.length === 0 || CAST_ONLY.includes(id));
+const CAST_K = CAST_ONLY.length > 0 ? 2.6 : 1;
 
 /** `…?cast` in the address: every resident in the avatar baked for them (public/vrm), body and face. */
 const SHOW_CAST = typeof window !== 'undefined' && window.location.hash.includes('cast');
@@ -613,8 +619,8 @@ export default function ModelPreview() {
         for (let i = 0; SHOW_CAST && i < CAST_IDS.length && !live.gone; i++) {
           const body = cast.current[i * 2];
           const face = cast.current[i * 2 + 1];
-          if (body) await drawResident(CAST_IDS[i], body, 150, 250, false);
-          if (face) await drawResident(CAST_IDS[i], face, 170, 170, true);
+          if (body) await drawResident(CAST_IDS[i], body, 150 * CAST_K, 250 * CAST_K, false);
+          if (face) await drawResident(CAST_IDS[i], face, 170 * CAST_K, 170 * CAST_K, true);
         }
         for (let i = 0; SHOW_ELDERS && i < ELDERS.length && !live.gone; i++) {
           const [before, after, front, body] = [0, 1, 2, 3].map((k) => elders.current[i * 4 + k]);
@@ -661,8 +667,8 @@ export default function ModelPreview() {
           {CAST_IDS.map((id, i) => (
             <li key={id} className="adm-model">
               <div className="adm-look-pair">
-                <canvas ref={(el) => void (cast.current[i * 2] = el)} className="adm-pic" style={{ width: 150, height: 250 }} />
-                <canvas ref={(el) => void (cast.current[i * 2 + 1] = el)} className="adm-pic" style={{ width: 170, height: 170 }} />
+                <canvas ref={(el) => void (cast.current[i * 2] = el)} className="adm-pic" style={{ width: 150 * CAST_K, height: 250 * CAST_K }} />
+                <canvas ref={(el) => void (cast.current[i * 2 + 1] = el)} className="adm-pic" style={{ width: 170 * CAST_K, height: 170 * CAST_K }} />
               </div>
               <span className="adm-scene">{townPlace(id)?.resident ?? id}</span>
             </li>

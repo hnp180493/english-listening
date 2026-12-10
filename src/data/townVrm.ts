@@ -36,6 +36,11 @@ export interface VrmFace {
   beardColor?: string;
   /** Stubble drawn on the skin as well (a moustache over a shadow of a beard: Gus). */
   stubble?: boolean;
+  /**
+   * A lively face at rest: a small smile and the eyes a little wider (Zoe; owner, 2026-12-10: "nhìn như chán đời sắp
+   * chết", her portrait's "excited sparkle"). A line's own face goes over it.
+   */
+  bright?: boolean;
 }
 
 export interface VrmPerson {
@@ -63,7 +68,7 @@ const PEOPLE: Readonly<Record<string, VrmPerson>> = {
   station: { extras: ['peaked:#27365a'] },
   clinic: {},
   // (Zoe: her hair up in a bun on top, as in her portrait; the bake cut away what hung down: scripts/vrm-recipes.json "up")
-  cinema: { extras: ['updo'] },
+  cinema: { extras: ['updo'], face: { bright: true } },
   phone: {},
   park: { extras: ['flowers'] },
   board: { extras: ['shades-up'] },

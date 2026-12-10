@@ -940,6 +940,11 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       // a face of a line (./feelFace.ts): its preset mix in place of the eyes' and the mouth's own; the blinking and a
       // talking mouth (softer: the presets move the mouth too) go on over it
       const feel = anim.feel ? MOOD_VRM[anim.feel] : null;
+      // a lively face at rest (VrmFace.bright): a small smile, the eyes a little wider, under a blink or a talking mouth
+      if (!feel && face?.bright) {
+        goal.relaxed = Math.max(goal.relaxed, 0.3 * (1 - goal.blink));
+        goal.surprised = Math.max(goal.surprised, 0.15 * (1 - goal.blink));
+      }
       if (feel) {
         // (the eyes the code body would show for it, or a blink / a sip on top: only the latter closes these)
         const blinking = anim.face.eyes !== MOOD_EYES_MOUTH[anim.feel!].eyes ? EYES[anim.face.eyes].blink * (1 - feel.happy) : 0;
