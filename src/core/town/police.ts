@@ -24,8 +24,13 @@ export const CATCH_TIME = 1.2;
 export const LOSE_AFTER = 25;
 /** Dispatch says where they were last seen about this often (s). */
 export const BULLETIN_EVERY = 16;
-/** The patrol's pace (tiles/s): faster than the traffic, slower than a borrowed car (5.6). */
-export const PATROL_SPEED = 4.4;
+/**
+ * The patrol's pace (tiles/s): faster than the traffic (3.2), a bike (5.6), a scooter (7.8, the Vespa 8.4) and a horse
+ * (7.2, the white horse 8.8), so those are caught once seen; slower than a car (Rico's 9.8, the garage's motorbike 9.6
+ * and up), which gets away only by keeping out of sight for LOSE_AFTER (it opens the gap to SIGHT in a few seconds).
+ * Rescaled 2026-12-10 with the ride speeds (three/scene/vehicles3d.ts RIDES, data/townGarage.ts); was 4.4.
+ */
+export const PATROL_SPEED = 9;
 /** Without a search, the heat cools by one this often (s). */
 export const COOL_EVERY = 40;
 
@@ -62,7 +67,8 @@ export interface Search {
   thing: string | null;
   /** The last the police knew. */
   last: Seen;
-  patrol: Pt & { route: Pt[]; heading: number };
+  /** `aim`: where the way was last found to (the learner then). */
+  patrol: Pt & { route: Pt[]; heading: number; aim?: Pt };
   /** Seconds out of the patrol's sight (or not matching the description). */
   unseen: number;
   /** Seconds within catching distance. */
@@ -96,12 +102,21 @@ export function policeStep(s0: Search, dt: number, me: Seen, route: (a: Pt, b: P
   if (seeing) {
     if (s.unseen >= 4) events.push('spotted');
     s.unseen = 0;
-    // the target moved on: a new way there
-    if (Math.hypot(me.x - s.last.x, me.y - s.last.y) > 1.5 || s.patrol.route.length === 0) s.patrol.route = [...route(s.patrol, me)];
+    // the target moved on (1.5 tiles from where the way was found to): a new way there, along the roads; between, the
+    // way's end follows them (else a rider nearly as fast is chased to a point behind them, and the patrol never gets
+    // within CATCH_DIST: a scooter held at 1.8 tiles for good, 2026-12-10)
+    const aim = s.patrol.aim ?? s.last;
+    if (Math.hypot(me.x - aim.x, me.y - aim.y) > 1.5 || s.patrol.route.length === 0) {
+      s.patrol.route = [...route(s.patrol, me)];
+      s.patrol.aim = { x: me.x, y: me.y };
+    } else s.patrol.route[s.patrol.route.length - 1] = { x: me.x, y: me.y };
     s.last = me;
   } else {
     s.unseen += dt;
-    if (s.patrol.route.length === 0 && Math.hypot(s.last.x - s.patrol.x, s.last.y - s.patrol.y) > 1) s.patrol.route = [...route(s.patrol, s.last)];
+    if (s.patrol.route.length === 0 && Math.hypot(s.last.x - s.patrol.x, s.last.y - s.patrol.y) > 1) {
+      s.patrol.route = [...route(s.patrol, s.last)];
+      s.patrol.aim = { x: s.last.x, y: s.last.y };
+    }
   }
   if (s.unseen >= LOSE_AFTER) return { search: null, events: [...events, 'lost'] };
   // the patrol drives on, but never onto the learner (it pulls up beside them)

@@ -3536,7 +3536,8 @@ in code again.
   forward with a mane, a long head with a muzzle, ears, eyes and reins, four legs of two parts with hooves, a tail, a
   blanket and a saddle; four coats by `v`; 12 draw calls a horse, the geometry made once a coat. `poseHorse` by the
   ground speed: standing (breathing, the tail swishing, a front hoof stamped every 7 s), a walk (four beats, from 0.15
-  tiles/s), a trot (diagonals, from 1.4), a canter (three beats, the back rocking, from 3.2; the ridden pace is 4.4);
+  tiles/s), a trot (diagonals, from 1.4), a canter (three beats, the back rocking, from 3.2), a gallop (four beats, a 3-tile stride, from 5.6; the ridden
+  paces are 7.2 and 8.8 since 2026-12-10);
   the body rises and falls, the head nods, the tail lifts; reduced motion stands square and still. The engine makes
   every vehicle through `vehicles3d.ts vehicleMesh` and poses it each frame (`poseRide`); the rider's seat rises with the
   back (`rideLift`). An avatar sits on the saddle (`RIDES.horse.seatSlim` 0.72; the round code body keeps 0.62).

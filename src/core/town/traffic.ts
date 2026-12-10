@@ -29,7 +29,7 @@ export interface Pt {
   y: number;
 }
 
-/** Cruising pace (tiles/s): under a borrowed car's 5.6, so the learner can pass. */
+/** Cruising pace (tiles/s): under every ride (the slowest, a bike, 5.6), so the learner can pass. */
 export const TRAFFIC_SPEED = 3.2;
 const ACCEL = 4;
 const BRAKE = 9;
