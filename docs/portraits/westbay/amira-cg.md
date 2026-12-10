@@ -43,20 +43,24 @@ Her everyday clothes: a teal dress with a bright orange scarf.
 
 | Mã | Tên trong album | Cảnh | Hiện ở câu |
 |---|---|---|---|
-| `amira-cg-nine-flowers` | Chín bông hoa và một em | `amira-confess` | 6 |
-| `amira-cg-meeting-nora` | Ra mắt Nora | `amira-date-1` | 5 |
-| `amira-cg-saffron-lantern` | Chiếc đèn lồng màu nghệ tây | `amira-date-2` | 7 |
-| `amira-cg-counting-boats` | Bảy chiếc thuyền và một anh | `amira-date-3` | 5 |
-| `amira-cg-two-rings` | Hai bàn tay, hai chiếc nhẫn | `amira-proposal` | 5 |
-| `amira-cg-wedding` | Đếm khách bên vịnh | `amira-vows` | 3 |
+| `amira-cg-nine-flowers` | Chín bông hoa và một em | `amira-confess` | 7 |
+| `amira-cg-meeting-nora` | Ra mắt Nora | `amira-date-1` | 4 |
+| `amira-cg-saffron-lantern` | Chiếc đèn lồng màu nghệ tây | `amira-date-2` | 6 |
+| `amira-cg-counting-boats` | Bảy chiếc thuyền và một anh | `amira-date-3` | 7 |
+| `amira-cg-two-rings` | Hai bàn tay, hai chiếc nhẫn | `amira-proposal` (và kết `amira-proposal-good`) | 8 (5) |
+| `amira-cg-wedding` | Chỉ có ý chính | `amira-vows` | 2 |
 | `amira-cg-home` | Mùi của nhà | `amira-daily-8` | 3 |
+
+Tuyến được viết lại ngày 2026-12-10: bốn tranh đổi khoảnh khắc (tỏ tình, đếm thuyền, cầu hôn, đám cưới). Tranh nào
+đã vẽ theo khung cũ thì vẽ lại theo khung mới bên dưới.
 
 "Hiện ở câu" đếm từ 1 trong `lines` của cảnh (`src/data/city/romance/amira.ts`); câu đó mang
 `cg: '<mã>'`, nên tranh hiện đúng câu đó dù lời thoại có đổi chỗ. Danh sách: `src/data/city/cg.ts`.
 
 ### `amira-cg-nine-flowers`: Chín bông hoa và một em
 
-Chợ vãn khách, bạn đưa bó hoa; Amira đếm từng bông rồi đồng ý. Hal ở sạp cá bên cạnh cười toe.
+Cả buổi chiều, mỗi người khách lại đưa Amira một bông hoa; bông thứ chín là của bạn, và cả chín bông đều là của bạn.
+Amira đếm rồi đồng ý, nói to cho Nora ở cuối dãy nghe thấy. Hal (người đưa bông thứ tám) cười toe ở sạp cá.
 
 ```
 Draw an original illustration in the style of a modern anime visual novel event CG.
@@ -71,10 +75,12 @@ dark eyes with long lashes, a knowing, warm smile. Keep her face and hair exactl
 Her everyday clothes: a teal dress with a bright orange scarf.
 
 The moment: an old covered market street at the end of the day, warm late light. Her spice stall: open sacks of
-turmeric, paprika and cardamom in neat rows, brass scoops, strings of dried chillies. Amira holds a bouquet of nine
-flowers the viewer has just given her and counts them on the fingers of her other hand, laughing, cheeks flushed,
-saying yes. At the next stall a big grey-bearded fishmonger in a blue-striped apron pretends to arrange his fish,
-grinning. The viewer's hand at the edge of the picture, just letting go of the bouquet. Medium shot across the stall.
+turmeric, paprika and cardamom in neat rows, brass scoops, strings of dried chillies. Eight single flowers of
+different kinds stand in an empty spice jar on the counter, one by one as customers brought them; the viewer's hand at
+the edge of the picture holds out the ninth. Amira, laughing, cheeks flushed, calls out yes towards the end of the
+row. At the next stall a big grey-bearded fishmonger in a blue-striped apron grins. Far down the row, small and out of
+focus, a florist with curly dark hair in a leaf-green apron stands in her shop door with her arms folded. Medium shot
+across the stall.
 ```
 
 ### `amira-cg-meeting-nora`: Ra mắt Nora
@@ -102,7 +108,8 @@ Seen from the viewer's place in front of the counter.
 
 ### `amira-cg-saffron-lantern`: Chiếc đèn lồng màu nghệ tây
 
-Chợ đêm bên cảng: năm nào Amira cũng định mua một chiếc đèn lồng của Sol rồi lại thôi; năm nay bạn mua tặng cô chiếc màu nghệ tây.
+Chợ đêm bên cảng: Amira đếm mọi thứ, mười hai đô là cả một bao thì là, nên chẳng bao giờ mua đèn lồng. Sol thắp
+chiếc màu nghệ tây, đặt vào tay cô: "đừng mua, cầm thử một phút thôi".
 
 ```
 Draw an original illustration in the style of a modern anime visual novel event CG.
@@ -119,12 +126,13 @@ Her everyday clothes: a teal dress with a bright orange scarf.
 The moment: a night market by the harbour, strings of paper lanterns in every colour. Amira holds a glowing
 saffron-yellow paper lantern in both hands, its warm light on her face, surprised and touched, a shy smile. Behind the
 stall Sol, a lantern maker in his thirties with long dark hair, a purple headband and a lantern-orange shirt, smiles
-out of focus. The viewer's hand still holds the lantern's string at the edge of the picture.
+out of focus, his hands just letting go of the lantern. The viewer's shoulder at the edge of the picture.
 ```
 
 ### `amira-cg-counting-boats`: Bảy chiếc thuyền và một anh
 
-Chiều muộn trên bờ kè phố biển: như ngày đầu mẹ dắt cô tới Westbay, Amira đếm thuyền: "bảy chiếc, và một anh".
+Chiều muộn ở bậc thang bến phà, nơi năm mười một tuổi Amira đếm mười bốn chiếc thuyền cho hết sợ. Tối nay cô đếm
+lại: "bảy chiếc, một hoàng hôn, và một anh".
 
 ```
 Draw an original illustration in the style of a modern anime visual novel event CG.
@@ -138,15 +146,18 @@ Amira: an elegant, sharp-witted spice seller in her early thirties. Warm brown s
 dark eyes with long lashes, a knowing, warm smile. Keep her face and hair exactly like this in every picture.
 Her everyday clothes: a teal dress with a bright orange scarf.
 
-The moment: late afternoon on the seafront promenade of a harbour city, the two sitting side by side on the sea
-wall, the bay golden, seven small boats on the water. Amira points at the boats one by one, counting on her fingers,
+The moment: late afternoon at the old stone ferry steps of a harbour city, the two sitting side by side on the wet
+sea wall at the top of the steps, legs over the water, a small ferry tied up below, the bay golden, seven small boats
+on the water. Amira points at the boats one by one, counting on her fingers,
 then turns to the viewer with a teasing, tender smile, the wind in her long hair and orange scarf. Seen from beside
 her, the viewer's shoulder at the edge of the picture.
 ```
 
 ### `amira-cg-two-rings`: Hai bàn tay, hai chiếc nhẫn
 
-Chợ vãn, Amira nhắm mắt chìa tay; mở mắt ra là chiếc nhẫn: "nhẫn của mẹ em ở tay này, nhẫn của anh sẽ ở tay kia".
+Bậc thang bến phà lúc chạng vạng: không vòng vo, bạn hỏi thẳng, đặt hộp nhẫn vào lòng bàn tay trái của cô. "Nhẫn
+của mẹ em ở tay này, nhẫn của anh sẽ ở tay kia." (Ở kết có hậu, mẹ cô, Nora bế bé Maya và Hal xách cá bước ra từ sau
+quầy vé; tranh vẫn chỉ vẽ hai người.)
 
 ```
 Draw an original illustration in the style of a modern anime visual novel event CG.
@@ -160,16 +171,16 @@ Amira: an elegant, sharp-witted spice seller in her early thirties. Warm brown s
 dark eyes with long lashes, a knowing, warm smile. Keep her face and hair exactly like this in every picture.
 Her everyday clothes: a teal dress with a bright orange scarf.
 
-The moment: her spice stall at closing time, the sacks tied up, the market almost empty, soft dusk light. Amira has
-just opened her eyes: a small open ring box lies in her left palm, and on her right hand she wears her mother's ring,
-small, gold, with a green stone. She holds both hands up side by side, laughing with happy tears. At the next stall
-the big bearded fishmonger has dropped a whole mackerel in surprise. Close-medium shot, the viewer's hand at the edge
-of the picture.
+The moment: the old stone ferry steps at dusk, the last ferry tied up, the bay violet and gold, a little wooden
+ticket hut at the top of the steps. A small open ring box lies in Amira's left palm, and on her right hand she wears
+her mother's ring, small, gold, with a green stone. She holds both hands up side by side, laughing with happy tears.
+Close-medium shot, the viewer's hand at the edge of the picture, just letting go of the box.
 ```
 
-### `amira-cg-wedding`: Đếm khách bên vịnh
+### `amira-cg-wedding`: Chỉ có ý chính
 
-Đám cưới trên phố biển: Amira đếm khách, hai mươi ba người, mẹ cô đếm hai lần vì bà cứ đi tới đi lui.
+Đám cưới trên phố biển, Jonah chơi bài hát mưa đủ cả đoạn hai dưới trời không mây. Người kể chuyện vòng vo nhất phố
+Chợ nói câu ngắn nhất đời mình: "Hôm nay không kể chuyện. Chỉ có ý chính thôi. Em yêu anh."
 
 ```
 Draw an original illustration in the style of a modern anime visual novel event CG.
@@ -184,9 +195,11 @@ dark eyes with long lashes, a knowing, warm smile. Keep her face and hair exactl
 Her everyday clothes: a teal dress with a bright orange scarf.
 
 The moment: a wedding on the seafront promenade in the afternoon, the bay behind, simple garlands on the railings,
-guests standing round out of focus. Amira in a simple, elegant white wedding dress with a thin bright orange scarf,
-a small gold ring with a green stone on her hand, counts the guests on her fingers with a radiant smile. In the front
-row a florist with curly dark hair holds a baby girl and wipes her eyes. Medium shot over the viewer's shoulder.
+a clear blue sky, guests standing round out of focus. Amira in a simple, elegant white wedding dress with a thin bright
+orange scarf, a small gold ring with a green stone on her hand, faces the viewer and takes both the viewer's hands,
+saying three plain words with a calm, radiant smile, her eyes wet. Behind her, out of focus, a young busker with a
+guitar plays. In the front row an older woman in a dark headscarf sits upright and proud, and beside her a florist with
+curly dark hair holds a baby girl and wipes her eyes. Medium shot over the viewer's shoulder.
 ```
 
 ### `amira-cg-home`: Mùi của nhà

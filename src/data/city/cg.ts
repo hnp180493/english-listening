@@ -12,7 +12,7 @@ export const CITY_CGS: readonly CgInfo[] = [
   { id: 'amira-cg-saffron-lantern', placeId: 'amira', title: 'Chiếc đèn lồng màu nghệ tây', scene: 'amira-date-2' },
   { id: 'amira-cg-counting-boats', placeId: 'amira', title: 'Bảy chiếc thuyền và một anh', scene: 'amira-date-3' },
   { id: 'amira-cg-two-rings', placeId: 'amira', title: 'Hai bàn tay, hai chiếc nhẫn', scene: 'amira-proposal' },
-  { id: 'amira-cg-wedding', placeId: 'amira', title: 'Đếm khách bên vịnh', scene: 'amira-vows' },
+  { id: 'amira-cg-wedding', placeId: 'amira', title: 'Chỉ có ý chính', scene: 'amira-vows' },
   { id: 'amira-cg-home', placeId: 'amira', title: 'Mùi của nhà', scene: 'amira-daily-8' },
   // Claire (Harbour Press, the bookshop)
   { id: 'claire-cg-upside-down', placeId: 'claire', title: 'Cuốn sách cầm ngược', scene: 'claire-confess' },

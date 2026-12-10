@@ -94,8 +94,18 @@ export const CITY_SCENE_SPOTS: Readonly<Record<string, CitySceneSpot>> = {
   'amira-confess': place('amira'),
   'amira-date-1': place('nora'),
   'amira-date-2': place('sol'),
-  'amira-date-3': district('w-bay'),
-  'amira-proposal': place('amira'),
+  'amira-date-3': place('odile'),
+  'amira-date-4': place('gianna'),
+  'amira-date-5': district('w-market'),
+  'amira-date-6': place('jonah'),
+  'amira-date-7': place('amira'),
+  'amira-date-8': district('w-market'),
+  'amira-again-1': place('amira'),
+  'amira-proposal': place('odile'),
+  'amira-proposal-good': place('odile'),
+  'amira-proposal-later': place('odile'),
+  'amira-mend-1': place('gianna'),
+  'amira-mend-2': place('odile'),
 };
 
 /** Where a Westbay courtship scene happens (null: their daily talk, nowhere to go). Vows are on the promenade. */

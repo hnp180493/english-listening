@@ -303,7 +303,7 @@ giống hệt; `romanceSteps` giống hệt trên mọi tuyến trừ Zoe; chỉ
 | 1. Engine | kiểu dữ liệu, `scenePath`, bond, kết + buổi bù trong `romanceSteps`, `finishRomanceStep` nhiều lựa chọn, StoryChat, luật nội dung + test, i18n | xong (chưa commit) |
 | 2. Pilot Zoe | buổi 4, 7, 8, cầu hôn + `endings` + 2 `mends` | xong, chưa có clip |
 | 3. Owner chơi | sandbox admin, nút "chơi lại cảnh này" | nút xong; owner chưa chơi |
-| 4. Các tuyến khác | chỉ khi owner OK pilot; Lily chỉ khi owner bảo | Priya (Westbay) xong, §12; chưa ai đọc |
+| 4. Các tuyến khác | chỉ khi owner OK pilot; Lily chỉ khi owner bảo | Priya (Westbay) xong, §12; Amira xong, §13; chưa ai đọc |
 
 **Rủi ro**: chi phí clip; nội dung do model viết, chưa ai đọc (câu chìa khóa phải thật sự quyết định); số đường đi tăng
 (test duyệt mọi đường); bị trừ điểm có thể thấy như bị phạt (điểm âm nhỏ, luôn có cơ hội thứ hai); máy build cũ thấy cảnh
@@ -415,3 +415,61 @@ khóa dựa vào số, giờ, haven't / I've, wanna / won't (không dùng can / 
   mặt trên chân dung, câu của người Westbay vào danh sách clip Westbay theo giọng họ; cuộc gọi từ thị trấn thay cho cảnh trong ngày nay không đánh dấu chương sau cưới là đã nghe (chương chờ
   ngày gặp mặt); danh sách câu Westbay (`westbayLines`) đi mọi nhánh qua `everyLine`, bỏ câu nói lại rõ (không clip).
 
+## 13. Tuyến thứ ba: Amira (Westbay, `data/city/romance/amira.ts`)
+
+Viết lại theo chuẩn Zoe / Priya, gọn hơn Priya (session chính, 2026-12-10). Westbay chưa có clip: câu chìa khóa dựa vào
+số, giờ, haven't / I've, won't, tên (không dùng can / can't). Gói drama (PACK) giữ nguyên, chỉ sửa `it is for you` thành
+`it's for you` (qo-8).
+
+- **Vết thương**: năm mười một tuổi tới Westbay không biết tiếng Anh; con số là những chữ duy nhất cô có. Ngày đầu mẹ
+  dắt xuống bậc thang bến phà, cô đếm mười bốn chiếc thuyền cho hết sợ; ngày đầu đi học mất một chiếc găng, không biết
+  hỏi, "walked home with one cold hand". Vì thế cô đếm mọi thứ, và kể chuyện vòng vo: ý chính luôn nằm ở cuối câu chuyện.
+  Gieo ở buổi 3 (bậc thang) và buổi 7 (chiếc găng), trả ở buổi 8 (mẹ cũng đếm thuyền, "so I wouldn't see her cry"), cầu
+  hôn "Không vòng vo" và lời thề ("No story today. Just the point. I love you.").
+- **Đường đi**: tỏ tình (cả buổi chiều mỗi khách đưa một bông; Hal đưa bông thứ tám; bông thứ chín của bạn, "Nine
+  flowers. And one of you. That's ten."; Nora nghe từ cuối dãy) → 1 tiệm hoa của Nora, Theo nói đúng một chữ → 2 đèn lồng
+  của Sol ("Twelve dollars is a whole sack of cumin"; có lựa chọn: mua tặng / chia sáu đô / để dành tiền mua nghệ tây,
+  `amira-date-2-c` → chương 1) → 3 bậc thang bến phà, **rẽ nhánh** (fourteen / forty) → 4 quán Gianna, **rẽ nhánh**
+  (haven't / I've; bẫy kể chuyện vòng vo: "You've had everybody's cooking. You haven't had Mum's." là lời mời ăn trưa
+  Chủ nhật, Gianna giục "Cara, the point") → 5 bữa trưa Chủ nhật của mẹ (bát súp đỏ; chiếc nhẫn lỏng, của bà ngoại, mẹ
+  đeo cho hôm mở sạp) → 6 bài hát mưa của Jonah (Amira thả nắm xu vào mũ: gieo chuyện nhẫn) → 7 **khủng hoảng, rẽ nhánh**
+  (won't) → 8 Chủ nhật, không vòng vo.
+- **Khủng hoảng** (buổi 7, của riêng cô; không phải vali của Lily, bản dựng của Zoe hay ghế của Priya): sáng thứ Bảy
+  sạp kéo bạt, bao nào cũng đổ ra; nhẫn của mẹ mất. Câu chìa khóa "And I won't tell Mum. Not until it's back on my
+  hand." Đúng: a "Then we don't tell her. We find it. Where were you last night?" (+25), b chui vào bạt ngồi nhặt thì là
+  (+20). Nghe thành muốn nói, ấm như câu đúng: c "Then let's tell her now. I'll come with you. She'll understand." (−5) →
+  cô nói lại rõ → c1 (+12) / c2 bỏ đi (−10, `ends: 'part'` khi bond thấp, cờ `amira-left-at-gate`); d "Then ring her now.
+  Here, use my phone." (−5). Thân cảnh: Jonah "Small, gold, a green stone? It came in during the rain song."
+- **Cờ**: `amira-fourteen` (buổi 3) → buổi 8, buổi bù 2 (Odile), chương 9; `amira-heard-point` (buổi 4) → buổi 5, lời
+  thề; `amira-searched` (buổi 7) → buổi 8; `amira-left-at-gate` → buổi hẹn lại `amira-again-1`, kết "chưa";
+  `amira-date-8-a` (xin mẹ dạy một câu) → cầu hôn (bạn nói câu của mẹ: "She told me it was about soup."); `amira-date-2-c`
+  → chương 1; `amira-date-5-b` (xin công thức súp) → chương 4; `amira-mend-1-d` → câu cuối buổi bù 1.
+- **Cầu hôn** "Không vòng vo" (bậc thang bến phà lúc chạng vạng, Odile đi lên dốc không ngoái lại): thường;
+  `amira-proposal-good` (mẹ, Nora bế Maya và Hal xách cá thắt nơ bước ra từ sau quầy vé; mẹ đếm "One. Two." bằng tiếng
+  Anh: "That's two yeses"); `amira-proposal-later` ("Ask me again. I'll say it straight. You listen to the end."). Buổi
+  bù: `amira-mend-1` (sixteen / sixty: "Carry sixteen jars to Gianna's with me."), `amira-mend-2` (ten to / ten past: "It
+  goes at ten to eight. Odile never waits, not even for me.").
+- **Sau cưới**: 9 chương (nhãn hũ hai thứ chữ, mẹ tới chơi dời cả tủ lạnh, thùng đá mới của Hal, sách công thức "Mum's
+  Handful" ở Harbour Press, sinh nhật một tuổi của Maya có câu chìa khóa Leo / Theo, cô bé mười một tuổi mới tới, Tess và
+  Priya ở sạp, bé nhà mình đếm nghệ tây hết ngón tay, một năm sau mẹ đếm thuyền bằng tiếng Anh). Mặt khi nói theo tờ chân
+  dung (`docs/portraits/westbay/amira.md`).
+- **Không tránh mẫu cũ**: không giấu hoa sau lưng, không dạo phố biển buổi ba, không người thân trên xe số 9 ở đám cưới,
+  lời thề không mở bằng đếm.
+- **Mối nối** (cho `docs/westbay-web.md`):
+  - Hal ↔ Amira: đưa bông thứ tám (tỏ tình), đứng ngoài bạt "since six" (buổi 7), gửi mẹ một con cá thu kèm cả câu chuyện
+    (buổi 8), "face like a wet cod" (hẹn lại), cá thắt nơ (kết đẹp, lời thề), thùng đá mới (chương 3).
+  - Nora ↔ Amira: bạn từ năm mười một tuổi (buổi 1), nghe lời đồng ý từ cuối dãy, bế Maya ở kết đẹp, khóc trước tiên ở
+    đám cưới, tìm chỗ ngồi cho cô bé mới tới (chương 6); Theo nói một chữ (buổi 1), kẹt ca phà (chương 5).
+  - Sol (buổi 2, đèn lồng treo ở nhà mới, chương 1); Mei bán há cảo bên cạnh (buổi 2, chỉ được kể); Captain Odile (buổi 3,
+    cầu hôn, buổi bù 2 "Fourteen boats out tonight, Amira. I counted them for you." theo `amira-fourteen`).
+  - Gianna ↔ Amira: la giá nghệ tây mỗi thứ Ba, giục "the point" (buổi 4), buổi bù 1.
+  - Jonah ↔ Amira: bài hát mưa, đoạn hai "next time" (buổi 6), nhẫn rơi vào mũ (buổi 7), chơi đủ đoạn hai ở đám cưới.
+  - Mẹ Amira (chỉ được kể, Amira dịch): buổi 5, 8, kết đẹp, lời thề (nói chào mừng bằng tiếng Anh, tập cả tháng), chương
+    2, 4, 9.
+  - Claire ↔ Amira (Harbour Press in sách công thức, chương 4); Leo (`as: 'square'`) ↔ Nora / Amira (chương 5: "It was a
+    seed stall"); Tess ↔ Priya ↔ Amira (chương 7: Priya không bao giờ uống hết cà phê, "fourteen grams for Hana's cake").
+- **Giọng**: Gemini Callirrhoe như Dana và người đi xe buýt, phân biệt bằng cách nói và giọng (kể nhanh, chậm và trầm
+  xuống ở ý chính, rõ từng con số, giọng Levant nhẹ dưới giọng London; `cityVoices.ts`, docs/audio.md); bỏ Kokoro từ
+  2026-12-10.
+- **Còn ngỏ**: việc phụ của Jonah (`sideJonah`) cũng kể chuyện nhẫn rơi vào mũ; người chơi làm cả hai sẽ gặp chuyện đó
+  hai lần (cờ của tuyến không đọc được trạng thái việc làm).
