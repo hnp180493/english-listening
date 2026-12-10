@@ -239,6 +239,29 @@ them again (it only makes missing clips). Their manifest entries carry `eng: 'ko
 `generate-audio.mjs` keeps when it rebuilds the manifest (`keepEngine`) and the app reads (`audioManifest.clipEngine`)
 to name the voice "Kokoro (có sẵn)" instead of "Gemini · X (có sẵn)". Nobody has listened to them all.
 
+**Priya moved to Gemini (2026-12-10).** Her route was rewritten (docs/romance-branching.md §12), so her voice note in
+`CITY_VOICES` became a delivery and an accent of her own ("brisk, clear mid-low … with a light British accent"; Gemini
+Achernar, like Lily, who is set apart by that). The new note changes every key of hers, so `npm run audio:generate`
+makes all her lines in Gemini; her Kokoro mp3s stay on disk, unused (never delete them). People whose story is heavily
+rewritten move from Kokoro to Gemini the same way.
+
+**Tess moved to Gemini (2026-12-10).** Her route was rewritten (docs/romance-branching.md §13) and she is sunny now, so
+her note became "bright, quick mid-high voice … with a soft Northern English accent" (Gemini Pulcherrima, kept). All
+her keys change; `npm run audio:generate` makes her lines in Gemini, about 190 of hers and 29 of the people in her
+scenes. Her Kokoro mp3s stay on disk, unused (never delete them).
+
+**Claire's note changed too (2026-12-10).** Her route was rewritten (docs/romance-branching.md §14). She stays on
+Gemini Erinome, which the station tannoy and the taxi desk also use, and her note now gives her a delivery and an
+accent of her own ("low, unhurried, dry … with a light British accent … a small pause before the one word she presses
+on"). The new note changes every key of hers (her jobs and scenes too), so her old clips stay on disk unused (never
+delete them) and `npm run audio:generate` makes her lines again.
+
+**Amira moved to Gemini (2026-12-10).** Her route was rewritten (docs/romance-branching.md §15), so her note became
+"warm, mid-pitched voice of a spice seller in her early thirties, lilting and quick through a long story, slowing and
+dropping lower on the point at the end, crisp on every number, with a light Levantine lilt under an easy London accent"
+(Gemini Callirrhoe, like Dana and the bus rider, set apart by that). Her keys all changed, so `npm run audio:generate`
+makes her lines in Gemini; her Kokoro mp3s stay on disk, unused (never delete them). The Kokoro map file is unchanged.
+
 ## Inventory (`src/core/audioInventory.ts`)
 
 `buildAudioInventory()` lists every clip the built-in content can request: `{ key, text, mode, style, source, ref,

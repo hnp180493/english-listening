@@ -30,7 +30,7 @@ const LINES = [
   // ── beat 1: the chair ──
   { id: id('d01'), who: 'rico', text: 'This is Mrs Delaney, from the Trust. She wants to see a real business.', vi: 'Đây là bà Delaney, bên Ban quản lý cảng. Bà muốn xem một hãng làm ăn thật.' },
   { id: id('d02'), who: 'delaney', text: "I'll just watch, if that's alright. Pretend I'm not here.", vi: 'Tôi chỉ ngồi xem thôi, nếu không phiền. Cứ coi như tôi không có ở đây.' },
-  { id: id('d03'), who: 'rico', text: "I'm out driving. Phone two is yours. Code names only, yeah?", vi: 'Tôi ra chạy xe. Máy số hai là của bạn. Chỉ dùng mật mã thôi nhé?' },
+  { id: id('d03'), who: 'rico', text: "I'm out driving till half nine. Phone two is yours, partner. Code names only.", vi: 'Tôi ra chạy xe tới chín rưỡi. Máy số hai là của bạn, cộng sự. Chỉ dùng mật mã thôi.' },
   { id: id('d04'), who: 'tess', text: 'Coffee for the inspector. Milk, no sugar. I asked Gus.', vi: 'Cà phê cho thanh tra. Sữa, không đường. Em hỏi Gus rồi.' },
   // ── call one: Grace ──
   { id: id('g01'), who: 'home', text: "Hello, love, it's Grace. I'm at the hospital, it's my Wednesday.", vi: 'Chào cháu, Grace đây. Bà đang ở bệnh viện, thứ Tư của bà mà.' },

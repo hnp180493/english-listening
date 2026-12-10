@@ -87,20 +87,49 @@ describe('the jobs', () => {
     const act3 = CITY_JOBS.filter((j) => j.id.startsWith('job-') && ['job-forged', 'job-twomarcus', 'job-samcall', 'job-tomcall', 'job-live'].includes(j.id));
     for (const j of act3) expect(j.lines.some((l) => l.as), j.id).toBe(true);
     const live = byId.get('job-live')!;
-    expect(live.steps.filter((s) => s.kind === 'flag').map((s) => (s.kind === 'flag' ? s.set : ''))).toEqual(['end-best', 'end-middle', 'end-worst']);
-    for (const j of ['job-twomarcus', 'job-live']) expect(byId.get(j)!.steps.some((s) => s.kind === 'pick' && Object.keys(s.why ?? {}).length === 2), j).toBe(true);
+    expect(live.steps.filter((s) => s.kind === 'flag').map((s) => (s.kind === 'flag' ? s.set : ''))).toEqual(['end-best', 'end-middle', 'end-worst', 'tess-paid']);
+    expect(byId.get('job-twomarcus')!.steps.some((s) => s.kind === 'pick' && Object.keys(s.why ?? {}).length === 2)).toBe(true);
+    // the finale is not another "detail heard, official rules" (gta-story-3 §4.6): no pick, no spot; Kemp is there
+    expect(live.steps.some((s) => s.kind === 'pick' || s.kind === 'spot')).toBe(false);
+    expect(live.lines.some((l) => l.who === 'kemp')).toBe(true);
+    // the row at night is watched by Bayline's guard car, not the police (gta-story-2 §3): every job's patrol is Kemp's
+    const patrols = CITY_JOBS.flatMap((j) => j.steps.filter((s) => s.kind === 'patrol').map((s) => [j.id, s.kind === 'patrol' ? s.by : undefined] as const));
+    expect(patrols.map(([j]) => j).sort()).toEqual(['job-crossed', 'job-crossed', 'job-dumplings', 'job-night']);
+    for (const [j, by] of patrols) expect(by, j).toBe('bayline');
   });
-  it("job 6's three endings: exactly one flag for every number kept and every heat; heat 6+ drops best to middle, never lower", () => {
+  it('the acts in story order: Act I waits for the end of Part 2, every later job chains back to it, each act after the one before', () => {
+    const byId = new Map(CITY_JOBS.map((j) => [j.id, j]));
+    // gta-story.md §3: Act I opens once the main story's second part was heard through (the gatehouse is its last scene)
+    expect(byId.get('job-m2')!.opens).toContain('cs-bigdeal-6');
+    // every job of the story and of the side chains reaches job 1 by its chain, so none can be started before Part 2 ends
+    const root = (j: JobDoc): string => (j.after ? root(byId.get(j.after)!) : j.id);
+    for (const j of CITY_JOBS) if (!j.side) expect(root(j), j.id).toBe('job-m2');
+    // each act opens on the last job of the act before
+    expect(byId.get('job-sale')!.after).toBe('job-hearing');
+    expect(byId.get('job-forged')!.after).toBe('job-warehouse');
+    // the only job outside the chain is the M0 sample, and it is a side job
+    expect(CITY_JOBS.filter((j) => j.side).map((j) => j.id)).toEqual(['job-ferry']);
+  });
+  it("job 6's three endings: exactly one flag for Shona kept or not and every number kept; a loss stays lost after a replay", () => {
     const live = CITY_JOBS.find((j) => j.id === 'job-live')!;
     const flags = live.steps.filter((s): s is Extract<Step, { kind: 'flag' }> => s.kind === 'flag');
-    const refs = ['job-forged:kept-tess', 'job-twomarcus:kept-marcus', 'job-samcall:asked-dog', 'job-splice:knows-plan', 'job-tomcall:kept-tom'];
-    const expected = (n: number, heat: number) => (n >= 4 ? (heat >= 6 ? 'end-middle' : 'end-best') : n >= 2 ? 'end-middle' : 'end-worst');
-    for (let n = 0; n <= 5; n++)
-      for (const heat of [0, 5, 6, 10]) {
-        const kept = new Set(refs.slice(0, n));
-        const state: CondState = { note: () => ({ value: undefined, right: false, early: false, late: false }), flags: new Set(), hits: new Set(), past: (r) => kept.has(r), heat };
-        expect(flags.filter((f) => evalCond(f.if!, state)).map((f) => f.set), `${n} kept, heat ${heat}`).toEqual([expected(n, heat)]);
-      }
+    // each of Act III's five: the flag its right choice leaves, and the consequence its wrong choice leaves
+    const five = [
+      ['job-forged:kept-tess', 'job-forged:hit:fooled'],
+      ['job-twomarcus:kept-marcus', 'job-twomarcus:hit:silent'],
+      ['job-samcall:asked-dog', 'job-samcall:hit:gave'],
+      ['job-splice:knows-plan', 'job-splice:hit:cut'],
+      ['job-tomcall:kept-tom', 'job-tomcall:hit:letter'],
+    ] as const;
+    const expected = (n: number, shona: boolean) => (shona ? (n >= 3 ? 'end-best' : 'end-middle') : n >= 3 ? 'end-middle' : 'end-worst');
+    for (let kept = 0; kept <= 5; kept++)
+      for (let replayed = 0; replayed + kept <= 5; replayed++)
+        for (const shona of [true, false]) {
+          // the first `kept` chosen right; the next `replayed` lost once, then chosen right on a replay (both left behind)
+          const past = new Set<string>([...five.slice(0, kept + replayed).map(([k]) => k), ...five.slice(kept, kept + replayed).map(([, h]) => h)]);
+          const state: CondState = { note: () => ({ value: undefined, right: false, early: false, late: false }), flags: new Set(), hits: new Set(shona ? [] : ['train']), past: (r) => past.has(r), heat: 0 };
+          expect(flags.filter((f) => evalCond(f.if!, state)).map((f) => f.set), `${kept} kept, ${replayed} replayed, Shona ${shona}`).toEqual([expected(kept, shona)]);
+        }
   });
 });
 

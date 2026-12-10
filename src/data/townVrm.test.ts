@@ -58,7 +58,7 @@ describe('who has which VRoid avatar', () => {
     // his white coat: the top turns white
     expect(osei.tint?.top).toBe(COAT_WHITE);
     // white hair on a young face stays young
-    expect(vrmFor('iris', { ...look('bob'), hair: { style: 'bob', color: '#e6e6ea' } }, '/').face).toBeUndefined();
+    expect(vrmFor('priya', { ...look('bob'), hair: { style: 'bob', color: '#e6e6ea' } }, '/').face).toBeUndefined();
     // every listed face says something, or is empty on purpose (a young face)
     for (const [id, f] of Object.entries(FACES)) if (f.beard && f.beard !== 'stubble') expect(f.beardColor, id).toMatch(/^#[0-9a-f]{6}$/);
   });

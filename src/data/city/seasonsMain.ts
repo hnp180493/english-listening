@@ -5,7 +5,7 @@
 // down, being late only starts the clock again).
 //
 // The plot: a briefcase left in Rico's taxi holds Mr Crane's phone and a folder on the old market. Jun opens the
-// phone: a fake "Heritage Fund" taking five hundred pounds from every stall, and a bought inspector due on Friday to
+// phone: a fake "Heritage Fund" taking five hundred dollars from every stall, and a bought inspector due on Friday to
 // declare the market unsafe so it can be bought cheap. Crane leans on Gianna; Frank (Ben's dad) has already paid;
 // Marcus puts it on air; on Friday the whole street is there, Rico brings the real council, and Frank tells Ben
 // himself, for once. Canon kept: Rico's aunt and his way with words (ct-rico-*), Jun's Wednesday class on phone
@@ -73,7 +73,7 @@ export const CITY_SEASON_MAIN: CitySeason = {
         { who: 'jun', text: "There. Oh, this is interesting. Look at these messages.", vi: "Xong. Ồ, cái này hay đây. Nhìn mấy tin nhắn này xem." },
         { who: 'you', text: "Who's he been texting, Jun?", vi: "Ông ta nhắn tin cho ai vậy, anh Jun?" },
         { who: 'jun', text: "He's texting every stall on Market Street. The Heritage Fund.", vi: "Hắn nhắn cho từng sạp trên phố Chợ. Quỹ Bảo tồn." },
-        { who: 'jun', text: "Pay five hundred pounds now, and we'll save your market.", vi: "Trả năm trăm bảng ngay, và chúng tôi sẽ cứu khu chợ của bạn." },
+        { who: 'jun', text: "Pay five hundred dollars now, and we'll save your market.", vi: "Trả năm trăm đô ngay, và chúng tôi sẽ cứu khu chợ của bạn." },
         { who: 'rico', text: "Save it from what? Nobody's touching the market.", vi: "Cứu khỏi cái gì? Có ai đụng tới khu chợ đâu." },
         { who: 'jun', text: "Wait. Here's another chat. Somebody called Hale.", vi: "Khoan. Có một cuộc trò chuyện khác. Một người tên Hale." },
         { who: 'jun', text: "Friday morning, declare the building unsafe. Cash as agreed.", vi: "Sáng thứ Sáu, tuyên bố tòa nhà không an toàn. Tiền như đã thỏa thuận." },
@@ -86,7 +86,7 @@ export const CITY_SEASON_MAIN: CitySeason = {
       ],
       questions: [
         { q: 'Jun tìm thấy gì trong chiếc điện thoại?', options: ['Ảnh chụp lại khu chợ cũ từ nhiều năm trước', 'Tin nhắn của một vụ lừa nhắm vào khu chợ', 'Số điện thoại của dì Rosa ở thị trấn'], answer: 1 },
-        { q: 'Quỹ Bảo tồn đòi mỗi sạp bao nhiêu tiền?', options: ['Năm trăm bảng', 'Năm mươi bảng', 'Một nghìn bảng'], answer: 0 },
+        { q: 'Quỹ Bảo tồn đòi mỗi sạp bao nhiêu tiền?', options: ['Năm trăm đô', 'Năm mươi đô', 'Một nghìn đô'], answer: 0 },
         { q: 'Vì sao Jun muốn sao lại tin nhắn trước khi trả máy?', options: ['Để dạy trong lớp thứ Tư', 'Để gửi cho dì của Rico', 'Để giữ làm bằng chứng'], answer: 2 },
       ],
     },
@@ -132,7 +132,7 @@ export const CITY_SEASON_MAIN: CitySeason = {
       at: 'shop',
       where: 'town',
       n: 4,
-      title: 'Năm trăm bảng của bố',
+      title: 'Năm trăm đô của bố',
       scene: 'Cửa hàng của Ben ở thị trấn, sáng thứ Năm. Ben cầm điện thoại, mặt tái đi; Sam đứng cạnh quầy.',
       level: 2,
       lines: [
@@ -141,7 +141,7 @@ export const CITY_SEASON_MAIN: CitySeason = {
         { who: 'shop', text: "Dad just rang. He paid that Heritage Fund yesterday.", vi: "Bố tôi vừa gọi. Hôm qua ông đã nộp tiền cho cái Quỹ Bảo tồn đó." },
         { who: 'you', text: "Oh no. Sam, did you know about this fund?", vi: "Trời ơi. Sam, anh có biết vụ cái quỹ này không?" },
         { who: 'station', text: "Rico texted me about that fund. Three words. It's a scam.", vi: "Rico nhắn tôi về cái quỹ đó. Ba chữ thôi. Lừa đảo đấy." },
-        { who: 'shop', text: "Five hundred pounds. From the stall money he's saved since spring.", vi: "Năm trăm bảng. Từ tiền bán sạp ông dành dụm từ mùa xuân." },
+        { who: 'shop', text: "Five hundred dollars. From the stall money he's saved since spring.", vi: "Năm trăm đô. Từ tiền bán sạp ông dành dụm từ mùa xuân." },
         { who: 'shop', text: "He didn't even ask me first. He never tells me anything.", vi: "Ông còn chẳng hỏi tôi trước. Chuyện gì ông cũng giấu tôi." },
         { who: 'station', text: "He's not the only one. Half the market paid, Rico says.", vi: "Không chỉ mình ông ấy. Rico bảo nửa khu chợ đã nộp." },
         { who: 'shop', text: "Then we warn the other half. Today, before Friday.", vi: "Thế thì ta báo cho nửa còn lại. Ngay hôm nay, trước thứ Sáu." },

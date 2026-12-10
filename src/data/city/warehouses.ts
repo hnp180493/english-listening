@@ -54,7 +54,7 @@ export const W15_DOORS = {
 /** Where a boat lies at the water gate (its middle, tiles): on the water beside the slipway. */
 export const W15_MOORING = { x: W15.x - 1.55, y: W15.y + 1.5 };
 
-/** Where the far end of the row is (the false "warehouse fifty" sends people here): in front of twenty-two. */
+/** Where the far end of the row is (a "fifty" noted for "fifteen" sends people here): in front of twenty-two. */
 export const ROW_FAR_END: Tile = { x: QUAY_LANE_X, y: warehouse(LAST_WAREHOUSE)!.y };
 
 /** The row as the world's scenery (`v` = the number: three/scene/props3d.ts buildScenery hands them to the model). */

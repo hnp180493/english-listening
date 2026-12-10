@@ -19,7 +19,7 @@ import { hasShippedClip, peekAudioManifest } from '../../../core/audioManifest';
 import { audioKey } from '../../../core/audioKey';
 import { decode } from '../../../core/decoder';
 import { CONNECTED_SLOW_TITLE } from '../../../core/playback';
-import { romancePlayback, romanceVoice, type SceneCast } from '../../../core/town/romanceAudio';
+import { otherName, romancePlayback, romanceVoice, type SceneCast } from '../../../core/town/romanceAudio';
 import { fillLine } from '../../../core/town/romance';
 import type { ChatAct, ChatLine, ChatOption, RomanceScene } from '../../../core/town/romanceTypes';
 import { faceLines, isBranching, scenePath, type PathItem, type PickMade, type SceneMemory, type ScenePicks } from '../../../core/town/romanceBranch';
@@ -174,7 +174,7 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
     setCount(all.length + 1 + (branching ? 0 : o.reply.length));
     onPick?.(o);
   };
-  const name = (who: ChatLine['who']) => (who === 'them' ? them : who === 'you' ? you : who === 'kid' ? kid || 'Bé' : '');
+  const name = (line: ChatLine) => (line.who === 'them' ? them : line.who === 'you' ? you : line.who === 'kid' ? kid || 'Bé' : line.who === 'other' ? otherName(line.as) : '');
   const fill = (t: string) => fillLine(t, you, kid);
   // a Vietnamese line is translated before the names go in (its English keeps {name} / {kid})
   const fillVi = (t: string) => fillLine(tr(t), you, kid);
@@ -202,7 +202,7 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
                 </p>
               ) : (
                 <>
-                  <span className="town-chat-who">{name(line.who)}</span>
+                  <span className="town-chat-who">{name(line)}</span>
                   {line.en && s.textHidden ? (
                     // a key line before its choice: only heard (▶, slow and still connected), its words on request
                     <p className="town-chat-en is-hidden">

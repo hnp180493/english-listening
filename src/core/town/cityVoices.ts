@@ -34,7 +34,8 @@ export const CITY_VOICES: Readonly<Record<string, CastVoice>> = {
   rico: m('Sadachbia', 'quick, chatty, cheerful voice of a taxi driver in his thirties'),
   okafor: f('Vindemiatrix', 'calm, exact voice of an older woman who knows every timetable'),
   pete: m('Achird', 'easy, friendly voice of a middle-aged man'),
-  tess: f('Pulcherrima', 'dry, brisk voice of a young woman who wastes no words'),
+  // her route rewritten (2026-12-10): sunny, as her portrait and her chats are, so a delivery and an accent of her own
+  tess: f('Pulcherrima', 'bright, quick mid-high voice of a young coffee-cart owner, smiling as she talks, brisk on numbers and warmer and slower on names, with a soft Northern English accent'),
   // ── the old market
   nora: f('Aoede', 'bright, warm voice of a florist in her thirties'),
   theo: m('Iapetus', 'quiet, slow voice of a man of few words'),
@@ -42,17 +43,21 @@ export const CITY_VOICES: Readonly<Record<string, CastVoice>> = {
   poppy: f('Laomedeia', 'cheerful, busy voice of a young baker'),
   gianna: f('Despina', 'warm, generous voice of a restaurant owner in her fifties, with a light Italian accent'),
   hal: m('Algenib', 'loud, gravelly voice of a fishmonger'),
-  amira: f('Callirrhoe', 'lively, quick-witted voice of a market trader in her thirties'),
+  // Dana's and the bus rider's Gemini voice too: the delivery and the accent set her apart (owner's rule, 2026-12-10,
+  // her route rewritten)
+  amira: f('Callirrhoe', 'warm, mid-pitched voice of a spice seller in her early thirties, lilting and quick through a long story, slowing and dropping lower on the point at the end, crisp on every number, with a light Levantine lilt under an easy London accent'),
   jonah: m('Puck', 'easy-going, musical voice of a young busker'),
   // ── arts street
   iris: f('Achernar', 'soft, thoughtful voice of a woman in her forties'),
   wren: f('Leda', 'youthful, shy voice of a young woman'),
-  claire: f('Erinome', 'clear, precise voice of a book editor in her thirties'),
+  // Gemini Erinome like the tannoy and the taxi desk: the delivery and the accent set her apart (2026-12-10, her route rewritten)
+  claire: f('Erinome', 'low, unhurried, dry voice of a book editor in her mid-thirties, with a light British accent, warm under the wit, a small pause before the one word she presses on'),
   kit: m('Zubenelgenubi', 'relaxed, casual voice of a radio technician in his twenties'),
   bo: m('Fenrir', 'big, excitable voice of a karaoke bar owner'),
   dana: f('Callirrhoe', 'easy-going voice of a young woman'),
   // ── the office district
-  priya: f('Achernar', 'brisk, organised voice of an operations manager in her thirties'),
+  // Lily's Gemini voice too: the delivery and the accent set her apart (owner, 2026-12-10, her route rewritten)
+  priya: f('Achernar', 'brisk, clear mid-low voice of an operations manager in her thirties, crisp on the stressed word, warmer and slower when she drops the office tone, with a light British accent'),
   vivian: f('Vindemiatrix', 'cool, exacting voice of a creative director in her fifties'),
   whitlock: m('Orus', 'firm, formal voice of a company director in his sixties'),
   hana: f('Laomedeia', 'gentle, attentive voice of a young receptionist'),
@@ -83,9 +88,11 @@ export const CITY_VOICES: Readonly<Record<string, CastVoice>> = {
   hale: m('Orus', 'firm, official voice of an inspector'),
   officer: f('Sulafat', 'polite, official voice of a council officer'),
   vane: f('Vindemiatrix', 'cool, quiet voice of a woman on the phone'),
-  kemp: m('Algieba', 'smooth, controlled voice of a businessman in his fifties'),
+  // Kemp and Shona: their story was rewritten (2026-12-10, the finale); a light accent and a delivery of their own, so
+  // Shona stops sounding like Lily, Priya, Iris and Nell on Achernar (owner's decision, relayed 2026-12-10)
+  kemp: m('Algieba', 'smooth, low, unhurried voice of a businessman in his fifties, warm on top and cool underneath, leaning gently on the last word, with a light southern English accent'),
   delaney: f('Zephyr', 'bright, firm voice of an older letting officer'),
-  shona: f('Achernar', 'careful, quiet voice of a personal assistant'),
+  shona: f('Achernar', 'careful, quiet, low voice of a personal assistant, even and measured, softening at the end of a sentence, with a light Scottish accent'),
   driver: m('Umbriel', 'flat, bored voice of a taxi driver'),
   baydesk: f('Erinome', 'clipped voice of a taxi dispatcher on the radio'),
   ashby: m('Charon', 'polished, businesslike voice of a company man'),

@@ -8,9 +8,11 @@ import { LONE_APOSTROPHE, SAPI_MISREAD } from '../../../core/decoder/sapiMisread
 import { judgeTyped } from '../../../core/town/typing';
 import { CAST_VOICES } from '../../../core/town/voices';
 import { cityPerson } from '../../../core/town/cityPeople';
+import { townPlace } from '../../town';
 import { CITY_PLACES, CITY_WORLD } from '../../cityWorld';
 import type { DramaBlock, DramaPack, DramaScene } from '../../../core/town/dramaTypes';
-import type { RomanceScene, Suitor } from '../../../core/town/romanceTypes';
+import { suitorScenes, type RomanceScene, type Suitor } from '../../../core/town/romanceTypes';
+import { allChoices, everyLine } from '../../../core/town/romanceBranch';
 import { CITY_DRAMA_PACKS, CITY_PHONE_DAILY, CITY_SCENE_SPOTS, CITY_SUITORS, CITY_WEDDING_SPOT } from './index';
 
 interface PersonFile {
@@ -146,23 +148,48 @@ function checkDrama(s: DramaScene, prefix: string) {
   for (const l of s.lines) expect(used.has(l.id), `${s.id}: ${l.id} is never said`).toBe(true);
 }
 
+/**
+ * How many lines a scene plays on its longest way: the lines every memory hears, and for each flag its lines told when
+ * it is set or those told when it is not, whichever are more (a longer courtship remembers earlier dates).
+ */
+function playedLength(scene: RomanceScene): number {
+  const plain = scene.lines.filter((l) => !l.if && !l.unless).length;
+  const flags = new Set(scene.lines.flatMap((l) => [l.if, l.unless]).filter((x): x is string => !!x));
+  let n = plain;
+  for (const f of flags) n += Math.max(scene.lines.filter((l) => l.if === f).length, scene.lines.filter((l) => l.unless === f).length);
+  return n;
+}
+
+/** Her faces: the one sheet of nine every Westbay person has (docs/portraits/westbay/<id>.md). */
+const BASE_MOODS = new Set(['neutral', 'happy', 'sad', 'love', 'surprised', 'moved', 'pout', 'thinking', 'worried']);
+
 function checkText(scene: RomanceScene, min: number, max: number) {
-  expect(scene.lines.length, scene.id).toBeGreaterThanOrEqual(min);
-  expect(scene.lines.length, scene.id).toBeLessThanOrEqual(max);
+  expect(playedLength(scene), scene.id).toBeGreaterThanOrEqual(min);
+  expect(playedLength(scene), scene.id).toBeLessThanOrEqual(max);
   expect(scene.title.trim(), scene.id).not.toBe('');
   expect(scene.scene.trim(), scene.id).not.toBe('');
-  const lines = [...scene.lines, ...(scene.choice?.options.flatMap((o) => [{ who: 'you' as const, en: o.en, vi: o.vi }, ...o.reply]) ?? [])];
+  // every branch too: an option said aloud, its reply, a second chance's (an option without words is an action)
+  const lines = everyLine(scene).map((x) => x.line);
+  for (const { choice } of allChoices(scene)) for (const o of choice.options) if (!o.en) expect(o.act, o.id).toBeTruthy();
   for (const l of lines) {
+    if (l.mood) expect(BASE_MOODS.has(l.mood), `${scene.id}: ${l.mood} is not on the sheet of nine`).toBe(true);
+    // somebody else who is there: a town resident or a Westbay person, never the one courted, always speaking, no face
+    if (l.who === 'other') {
+      expect(!!l.as && (!!townPlace(l.as)?.resident || !!cityPerson(l.as)), `${scene.id}: who is ${l.as}?`).toBe(true);
+      expect(l.as, scene.id).not.toBe(scene.id.split('-')[0]);
+      expect(l.en, `${scene.id}: ${l.as} speaks`).toBeTruthy();
+      expect(l.mood, `${scene.id}: ${l.as} has no face here`).toBeUndefined();
+    } else expect(l.as, scene.id).toBeUndefined();
     expect(l.vi.trim(), scene.id).not.toBe('');
     expect(l.vi.includes('/'), `${scene.id}: one form of address`).toBe(false);
     if (l.who === 'narr') expect(l.en, scene.id).toBeUndefined();
     else checkEnglish(l.en ?? '', `${scene.id}: ${l.en}`);
     expect(JSON.stringify(l), scene.id).not.toContain('{kid}');
   }
-  if (scene.choice) {
-    expect(scene.choice.after, scene.id).toBeLessThan(scene.lines.length);
-    expect(scene.choice.options.length, scene.id).toBeGreaterThanOrEqual(2);
-    for (const o of scene.choice.options) {
+  if (scene.choice) expect(scene.choice.after, scene.id).toBeLessThan(scene.lines.length);
+  for (const { choice } of allChoices(scene)) {
+    expect(choice.options.length, scene.id).toBeGreaterThanOrEqual(2);
+    for (const o of choice.options) {
       expect(o.id.startsWith(scene.id + '-'), o.id).toBe(true);
       expect(o.reply.length, o.id).toBeGreaterThanOrEqual(1);
       expect(Math.abs(o.points), o.id).toBeLessThanOrEqual(30);
@@ -182,7 +209,8 @@ describe.each(files)('Westbay suitor %s', (who, { SUITOR: s, PACK: pack, PHONE: 
     expect(CITY_PHONE_DAILY[who]).toBe(phone);
     const places = new Set<string>(CITY_PLACES.map((p) => p.id));
     const districts = new Set<string>((CITY_WORLD.districts ?? []).map((d) => d.id));
-    for (const scene of [s.confess, ...s.dates, s.proposal]) {
+    const endings = s.endings ? [...(s.endings.good ? [s.endings.good] : []), s.endings.later] : [];
+    for (const scene of [s.confess, ...s.dates, ...(s.moreDates ?? []), ...(s.again ?? []), s.proposal, ...endings, ...(s.mends ?? [])]) {
       const spot = CITY_SCENE_SPOTS[scene.id];
       expect(spot, scene.id).toBeDefined();
       expect(spot.kind === 'place' ? places.has(spot.id) : districts.has(spot.id), scene.id).toBe(true);
@@ -200,8 +228,16 @@ describe.each(files)('Westbay suitor %s', (who, { SUITOR: s, PACK: pack, PHONE: 
     expect(s.daily.length).toBeGreaterThanOrEqual(8);
     expect(phone.length).toBeGreaterThanOrEqual(4);
     expect(s.dates.some((d) => !!d.choice), `${who}: a date with a choice`).toBe(true);
-    for (const scene of [s.confess, ...s.dates, s.proposal, s.vows]) checkText(scene, 5, 9);
+    const endings = s.endings ? [...(s.endings.good ? [s.endings.good] : []), s.endings.later] : [];
+    for (const scene of [s.confess, ...s.dates, ...(s.moreDates ?? []), ...(s.again ?? []), s.proposal, ...endings, ...(s.mends ?? []), s.vows]) checkText(scene, 5, 9);
     for (const scene of [...s.daily, ...phone]) checkText(scene, 3, 5);
+    // married life as a story (Suitor.story): chapters in order, short, the child unnamed in a Westbay voice
+    expect((s.story ?? []).map((d) => d.id)).toEqual((s.story ?? []).map((_, i) => `${who}-story-${i + 1}`));
+    for (const scene of s.story ?? []) checkText(scene, 3, 7);
+    // a longer courtship: its dates numbered on from the three, a return date after a break-up named as such
+    expect((s.moreDates ?? []).map((d) => d.id)).toEqual((s.moreDates ?? []).map((_, i) => `${who}-date-${i + 4}`));
+    for (const d of s.again ?? []) expect(/^[a-z]+-again-[0-9]+$/.test(d.id) && d.id.startsWith(`${who}-again-`), d.id).toBe(true);
+    for (const m of s.mends ?? []) expect(/^[a-z]+-mend-[0-9]+$/.test(m.id) && m.id.startsWith(`${who}-mend-`), m.id).toBe(true);
   });
 
   it('the drama pack keeps the contract, in browser voices only', () => {
@@ -248,7 +284,7 @@ describe.each(files)('Westbay suitor %s', (who, { SUITOR: s, PACK: pack, PHONE: 
 describe('Westbay suitors together', () => {
   it('every person file is listed, no scene or line id twice, birthdays apart', () => {
     expect(CITY_SUITORS.map((s) => s.placeId).sort()).toEqual(files.map(([w]) => w).sort());
-    const scenes = CITY_SUITORS.flatMap((s) => [s.confess, ...s.dates, s.proposal, s.vows, ...s.daily, ...(CITY_PHONE_DAILY[s.placeId] ?? [])].map((x) => x.id));
+    const scenes = CITY_SUITORS.flatMap((s) => [...suitorScenes(s), ...(CITY_PHONE_DAILY[s.placeId] ?? [])].map((x) => x.id));
     expect(new Set(scenes).size).toBe(scenes.length);
     const lines = CITY_DRAMA_PACKS.flatMap((p) => [
       ...[...p.promises, ...p.kept, ...Object.values(p.arcs).flatMap((a) => [a.quarrel, a.cold, a.apology]), p.birthday.tell, p.birthday.day, ...p.cool, p.separation, p.mediation, ...p.consider, p.parting, p.ex.reconcile].flatMap((s) => s.lines),

@@ -228,7 +228,7 @@ export const CITY_SEASONS_B: readonly CitySeason[] = [
           { who: 'wren', text: 'So which audience got it right?', vi: 'Vậy khán giả nào mới đúng?' },
           { who: 'cinema', text: "Both, I think. That's the scary part.", vi: 'Cả hai, chắc vậy. Thế mới đáng sợ.' },
           { who: 'phone', text: "Go on, then. Everyone asked tonight. What's the next one?", vi: 'Nói đi. Tối nay ai cũng hỏi. Phim tiếp theo là gì?' },
-          { who: 'cinema', text: "Real people talking. Fay at the wheel, maybe. Grace's hands.", vi: 'Người thật nói chuyện. Có thể là Fay ở vòng đu quay. Đôi tay bà Grace.' },
+          { who: 'cinema', text: 'The comic girl again, grown up. This time she walks out of the page.', vi: 'Lại là cô bé truyện tranh, giờ đã lớn. Lần này cô ấy bước ra khỏi trang giấy.' },
           { who: 'cinema', text: "But that's a year of weekends. And I've got no money left.", vi: 'Nhưng thế là cả năm trời cuối tuần. Mà tôi hết sạch tiền rồi.' },
           { who: 'wren', text: "Or a girl in a ticket booth? I've got forty-two metres of her.", vi: 'Hay là một cô gái ở quầy bán vé? Em có bốn mươi hai mét giấy về cô ấy rồi.' },
           { who: 'cinema', text: "Send me ten pages when it's got an ending. Not before.", vi: 'Khi nào có đoạn kết thì gửi chị mười trang. Chưa có thì thôi.' },

@@ -2,7 +2,8 @@
 // week of nights. On the first, Tom rings the show (he hates the phone; he rings anyway) and mentions a man in a
 // Coastline jacket on the no. 9. Kit knows who: Mr Ashby, coming to see Kemp. The learner meets his train at the
 // station, follows Shona and him to Gianna's, and hears Kemp tell Shona that the boxes go out by the water door on
-// Thursday night, the night of Marcus's last show, "nobody watches a harbour while they listen".
+// Thursday night, the night of Marcus's last show, "nobody watches a harbour while they listen", and that the Friday
+// van Mei heard of at the door ("Hộp há cảo") was a decoy: there is no van. One timeline (docs/gta-story-2.md §3).
 //
 // As written, against the bible (docs/gta-story-2.md §11 "As written"):
 //   - Mr Ashby has no body in the world yet, so he is described, met by Shona and talked about; the pair overheard at
@@ -51,9 +52,11 @@ const LINES = [
   { id: id('i01'), who: 'gianna', text: 'Table eight for you, right beside table nine. Eat your pasta and say nothing.', vi: 'Cháu ngồi bàn tám, ngay cạnh bàn chín. Ăn mì đi và đừng nói gì.' },
   { id: id('i02'), who: 'gianna', text: "Table five? That's across the room. Sit, eat, and move closer when I bring bread.", vi: 'Bàn năm á? Bên kia phòng cơ. Ngồi ăn đi, lúc tôi mang bánh mì ra thì xích lại gần.' },
   { id: id('i03'), who: 'gianna', text: 'Nineteen? I only have twelve tables. Sit by nine, and eat.', vi: 'Mười chín á? Quán tôi chỉ có mười hai bàn. Ngồi cạnh bàn chín mà ăn.' },
-  { id: id('h01'), who: 'kemp', text: "He's gone to wash his hands. Again. Quick. The papers for the thirteenth?", vi: 'Ông ta đi rửa tay. Lại nữa. Nhanh. Giấy tờ cho ngày mười ba sao rồi?' },
+  { id: id('h01'), who: 'kemp', text: "He's gone to wash his hands. Again. Quick. The papers for the thirtieth?", vi: 'Ông ta đi rửa tay. Lại nữa. Nhanh. Giấy tờ cho ngày ba mươi sao rồi?' },
   { id: id('h02'), who: 'shona', text: 'Signed and ready. He only has to bring a pen.', vi: 'Ký sẵn rồi. Ông ta chỉ cần mang bút.' },
   { id: id('h03'), who: 'kemp', text: 'And the boxes go out on Thursday night, by the water door.', vi: 'Còn mấy cái thùng thì chở ra đêm thứ Năm, qua cửa nước.' },
+  { id: id('h03b'), who: 'shona', text: 'And the van on Friday? Mrs Mei heard every word.', vi: 'Còn xe tải sáng thứ Sáu? Bà Mei nghe hết từng chữ rồi.' },
+  { id: id('h03c'), who: 'kemp', text: 'She was meant to. There is no van. Rico can wait for it.', vi: 'Để bà ta nghe mà. Làm gì có xe tải nào. Cứ để Rico chờ.' },
   { id: id('h04'), who: 'shona', text: "Thursday's Marcus's last show. Everyone in Westbay will be listening to him.", vi: 'Thứ Năm là buổi cuối của Marcus. Cả Westbay sẽ ngồi nghe anh ta.' },
   { id: id('h05'), who: 'kemp', text: 'Good. Let them listen. Nobody watches a harbour while they listen.', vi: 'Tốt. Cứ để họ nghe. Chẳng ai canh cảng trong lúc đang nghe đài.' },
   { id: id('h06'), who: 'shona', text: "He's coming back. Smile, Duncan.", vi: 'Ông ta quay lại kìa. Cười lên, Duncan.' },
@@ -163,7 +166,7 @@ export const JOB_FAREWELL: JobDoc = {
       kind: 'overhear',
       at: 'gianna',
       who: ['kemp', 'shona'],
-      lines: ['h01', 'h02', 'h03', 'h04', 'h05', 'h06'].map(id),
+      lines: ['h01', 'h02', 'h03', 'h03b', 'h03c', 'h04', 'h05', 'h06'].map(id),
       passes: 1,
       from: { if: { note: 'table', is: 'wrong' }, index: 1 },
     },

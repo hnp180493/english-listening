@@ -11,7 +11,7 @@ with a thin white margin around the outside. No text, no numbers, no labels, no 
 Every panel shows the same character with an identical face, hairstyle, outfit and plain solid background color,
 drawn at the same size and from the same distance: a bust shot from the mid-chest up, the face centered,
 body turned slightly to the left (three-quarter view). The whole head always fits inside the panel with clear
-empty space above it: the whole silver bob fully visible in all nine panels, never cut off or touching
+empty space above it: the whole long dark plait fully visible in all nine panels, never cut off or touching
 the panel's top edge. Hands, when shown, stay inside the panel too.
 Soft cel shading with gentle painted gradients, clean thin line art, detailed glossy anime eyes with highlights,
 soft warm lighting with a subtle rim light, cozy pastel colors, attractive and friendly.
@@ -34,15 +34,15 @@ Panels, left to right, top to bottom:
 9. Worried: nervous and unsure, eyebrows tilted up, a small awkward smile, a drop of sweat on the temple,
    one hand scratching the back of her head.
 
-Character: Iris, a blunt, brilliant cinema programmer in her forties who says exactly what she thinks of every film. Pale skin,
-a sleek silver bob, black-framed glasses, cool grey eyes, a sharp, faintly amused look. Black turtleneck with a plum
-skirt. Background: soft plum.
+Character: Iris, a blunt, brilliant cinema programmer in her forties who says exactly what she thinks of every film. Warm
+brown skin, long dark hair in a plait worn high, dark eyes, a confident smile. Saffron-yellow blazer over a white
+collared blouse. Background: soft marigold.
 ```
 
 **Xem kỹ trước khi tải về:**
 
 - đủ 9 ô, có đường kẻ trắng giữa các ô (app cắt theo đường kẻ đó);
-- cả 9 ô thấy trọn đỉnh đầu, không ô nào bị cắt mất tóc bob bạch kim ở mép trên;
+- cả 9 ô thấy trọn đỉnh đầu, không ô nào bị cắt mất bím tóc dài ở mép trên;
 - cùng một người, cùng áo, cùng màu nền, cùng cỡ ở cả 9 ô;
 - đúng thứ tự: bình thường, cười, buồn / ngại, bất ngờ, cảm động / dỗi, suy nghĩ, lo lắng.
 

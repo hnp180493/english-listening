@@ -1,8 +1,8 @@
 // The pirate station, 91.5 (docs/gta-story-3.md §7 item 6, docs/town.md §25): when the channel is on, which segment it
 // plays, and the rules a forgery breaks. Pure.
 //
-// The channel is on while Act III is: from "Tin nhắn không phải của Rico" (`job-forged`) done until "Phát sóng trực
-// tiếp" (`job-live`) done; after it the channel is silent and says why by the ending the live broadcast left
+// The channel is on while Act III is: from "Tin nhắn không phải của Rico" (`job-forged`) done until "Chuyến tàu cuối"
+// (`job-live`, once "Phát sóng trực tiếp") done; after it the channel is silent and says why by the ending the finale left
 // (`job-live:end-best` / `end-middle` / `end-worst`). The admin sandbox has it on. Nothing is stored: it reads the
 // synced `town-jobs`, and a segment heard is a radio scene of the day (`fm-pirate-<n>` in the day's `heard`, paid in the
 // radio's own daily allowance: core/town/world.ts scenePay, so no new source of xu).

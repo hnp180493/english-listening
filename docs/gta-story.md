@@ -53,6 +53,12 @@ Quy ước trong file:
     hồi này là cái tai, nói trung thực: từ "nghe sót" thành "biết mình sót chỗ nào và hỏi lại". Không câu nào hứa
     nghe như người bản xứ.
   - Cuối hồi: tên người chơi được ghi cạnh tên Rico trên hợp đồng thuê trạm gác ("Rico and partner"). Đó là "được tin".
+  - **Một mong muốn của riêng người chơi xuyên ba hồi (thêm 2026-12-10): tám trăm đô của Tess.** Ở phi vụ 7 người chơi có thể
+    hứa trả lại cho Tess tám trăm tiền mở quán cô bỏ vào tiền cọc trạm gác (cờ `job-tess:promised-tess`). Cuối Hồi I, khi
+    trạm gác về tay hãng, Tess: "You promised me eight hundred, partner. I've written it on the wall." (`hearing.ts e7`). Hồi
+    II, Kemp đem đúng số tiền đó ra mặc cả ("Work for me, and she has it by Friday", `job-sale k04t`). Hồi III, trong xe ra ga,
+    Kemp đưa phong bì tám trăm; nhận thì Tess không bao giờ lấy tiền đó, từ chối và giữ được hãng thì Rico trả đủ
+    (docs/gta-story-3.md §6). Lựa chọn nào cũng được nhớ bằng cờ, và hiện ra muộn hơn, ở hồi sau.
 - **Gia đình (nếu có):** không phi vụ nào cần nhắc tới. Đề xuất tùy chọn ở phi vụ 8: một cuộc gọi từ nhà ("có kịp
   chuyến 10:15 không?"), hai câu, nói bằng giọng Gemini của người bạn đời. Giá: 2 câu × 11 giọng có thể cưới = 22 clip
   (cách các cuộc đi chơi ở Westbay đã làm, `docs/town.md` §21). Người chơi chưa cưới thì bỏ qua cảnh đó.
@@ -983,7 +989,8 @@ ngày) cho tới khi kinh tế được làm lại (plan §6).
    nghĩ khác về kho mười lăm thì sửa câu cuối của phi vụ 8.
 5. **Tiền tệ không thống nhất trong canon.** Phần 1 dùng bảng Anh (Crane đòi "five hundred pounds"), còn bà Mei, Fay,
    Sol dùng đô la ("Six for five dollars", "Three dollars", "twelve dollars"). Trong hồi này tao tránh gọi tên đơn vị
-   ("eight hundred", "not a penny less"). Nên chốt một loại.
+   ("eight hundred", "not a penny less"). Nên chốt một loại. *Chốt 2026-12-10:* đô la; câu của Crane ở phần 1 đã đổi
+   ("five hundred dollars", `seasonsMain.ts`), một câu của Ben ở đó là clip [TT] phải tạo lại.
 6. **Bay Street** chỉ được nhắc trong canon (§6, ngày chạy marathon), không có trên bản đồ. Phi vụ 6 dùng nó vì cặp
    "Bay Street / Bay Road" là cặp dễ nghe nhầm thật. Cần gán tên đó cho đoạn đường bờ biển (promenade).
 7. **Chương trình đêm của Marcus sống nhờ tiền tài trợ.** Canon chỉ có "head office is sending a new desk"
@@ -1074,7 +1081,11 @@ cùng kiểu phi vụ 1 (`machine2.ts`, chép từ mục 6). Mỗi file có danh
    dưỡng (bước pickup không chở ai đi); thư của Gianna là bài "hai người nói chồng nhau": bà đọc thư xen lời quát bếp,
    rồi hỏi bạn bà vừa viết gì ("never once been late" / "paid" / "said no").
 4. **Phi vụ 8:** chi tiết bẫy là một con số (mười bốn viên ngói; nhầm thành bốn mươi hay bốn), không phải "góc phía
-   bắc": cặp "-teen / -ty" mới là thứ tai nghe nhầm thật. Chưa có nút "Đó!", nên người chơi tới bên Rico và gõ lại mấy
+   bắc": cặp "-teen / -ty" mới là thứ tai nghe nhầm thật. *Sửa 2026-12-10:* Kemp lỡ đọc con số đó có lý do: con số chỉ được
+   nói trên bộ đàm cổng cảng, và Shona đã chép nó từ **sổ ghi đêm** của máy quét Bayline vào bảng chi phí ("It was in the night
+   log, Duncan. I thought it was the roof."). Kemp nói trước rằng chi phí là việc của Shona, hắn đọc y như cô viết (`k04b`).
+   Bà Delaney: "A night log of our gate radio? Mr Kemp, your bid is withdrawn." Đây là lần đầu máy quét của Bayline lộ ra;
+   Hồi II và III kéo tiếp sợi đó. Chưa có nút "Đó!", nên người chơi tới bên Rico và gõ lại mấy
    chữ làm Kemp lộ (bước password ngay sau đoạn nghe). Kemp tự đọc thư của hắn (bà Delaney bảo mỗi bên đọc to), vì câu
    nghe lén phải có người đứng nói trong thế giới. Câu hỏi của bà Delaney là cặp "calls / cars" (giọng Anh, "cars"
    không có r, "calls" có l tối gần như nuốt mất). Hồ sơ của hãng đọc từ chính những gì phi vụ trước để lại (điều kiện

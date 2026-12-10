@@ -1,13 +1,14 @@
 // Act II, job 2b: "Đường dây chéo" ("Crossed line", docs/gta-story-2.md §4 job 2b; Jun's chain, after "Đường truyền
 // ngoài trời"). The cordless phone in Kemp's office at warehouse fifteen is an old one, on open air. Tonight Kemp rings
 // Mr Ashby of Coastline Radio. Jun leaves a voice message: where to sit, when. The learner sits in a car on Quay Street
-// while a patrol goes by, and hears the call through the hiss: the floor price and the day the board meets.
+// while Bayline's guard car goes by, and hears the call through the hiss: the floor price and the day the board meets.
 //
 // As built, against the bible:
 //   - Jun's briefing is a VOICE MESSAGE on the phone (notebook `via: 'voicemail'`); the car on Quay Street is warehouse
 //     fifteen's back door ('w15-back'); the wrong places are Pier Road (Gus's hut) and the ferry quay, where Jun rings;
-//   - the patrol is a real one (step `patrol`: a car drives Quay Street while the scanner talks); being seen is a
-//     consequence. With Gus along he watches for a second pass and says when to put the lights off;
+//   - the guard car is a real one (step `patrol`, `by: 'bayline'`: Kemp's own car, no lamps, its channel talking; not
+//     the police since 2026-12-10); being seen is a consequence. With Gus along he watches for a second pass and says
+//     when to put the lights off;
 //   - the call is heard through the hiss (its lines `broken`) and noted; with Max along it is his coin recorder's tape,
 //     heard back at the hideout (Jun's stall when the learner has none: notebook `via: 'tape'`), as often as wanted;
 //   - Mei's chain first (`past: 'job-second'`): Jun knows what to listen for (Kemp "keeps every word"), one line more;
@@ -41,39 +42,39 @@ const LINES = [
   { id: id('b02'), who: 'jun', text: "That's the ferry quay. Quay Street, I said. Like a key.", vi: 'Đó là bến phà. Tôi nói phố Quay mà. Đọc như "key".' },
   { id: id('b04'), who: 'jun', text: "You're early. Sit tight, and try to look bored.", vi: 'Bạn tới sớm. Ngồi yên, làm như đang chán.' },
   { id: id('b03'), who: 'jun', text: "You're late. He's been on the phone a minute already.", vi: 'Bạn tới muộn. Hắn nói điện thoại được một phút rồi.' },
-  // ── beat 2: the patrol on Quay Street ──
-  { id: id('s01'), who: 'scanner-desk', text: 'Unit twelve, a slow pass down Quay Street, please. Reports of a parked car.', vi: 'Xe mười hai, chạy chậm qua Quay Street. Có báo có xe đỗ.' },
-  { id: id('s02'), who: 'scanner-unit', text: 'Unit twelve. On Quay Street now, heading west.', vi: 'Xe mười hai. Đang ở Quay Street, đi về hướng tây.' },
-  { id: id('s03'), who: 'scanner-unit', text: 'Unit twelve. One car, lights off. Moving on.', vi: 'Xe mười hai. Một xe, tắt đèn. Đi tiếp.' },
+  // ── beat 2: Bayline's guard car on Quay Street ──
+  { id: id('s01'), who: 'driver', text: "Guard car, to the desk. Slow pass down Quay Street. Somebody's parked there.", vi: 'Xe gác gọi tổng đài. Chạy chậm qua Quay Street. Có ai đó đỗ xe ở đấy.' },
+  { id: id('s02'), who: 'driver', text: 'On Quay Street now, heading west.', vi: 'Đang ở Quay Street, đi về hướng tây.' },
+  { id: id('s03'), who: 'driver', text: "One car, lights off. I'll write the number down.", vi: 'Một xe, tắt đèn. Tôi ghi biển số lại.' },
   { id: id('s04'), who: 'jun', text: 'They saw you. Fine. Just a car. Sit very still now.', vi: 'Họ thấy bạn rồi. Không sao. Chỉ là một chiếc xe. Giờ ngồi im.' },
-  { id: id('s05'), who: 'scanner-unit', text: 'Unit twelve. Clear of Quay Street, heading for Bay Road.', vi: 'Xe mười hai. Ra khỏi Quay Street, về phía Bay Road.' },
-  { id: id('g01'), who: 'gus', text: "Gus here. Patrol's coming round again. Lights off, now.", vi: 'Gus đây. Xe tuần tra vòng lại. Tắt đèn, ngay.' },
+  { id: id('s05'), who: 'driver', text: 'Guard car. Clear of Quay Street. Back to the yard.', vi: 'Xe gác đây. Ra khỏi Quay Street rồi. Về bãi.' },
+  { id: id('g01'), who: 'gus', text: "Gus here. Bayline's guard car is coming round again. Lights off, now.", vi: 'Gus đây. Xe gác của Bayline vòng lại. Tắt đèn, ngay.' },
   { id: id('g02'), who: 'gus', text: "Gone past. You're a shadow, mate. Well done.", vi: 'Đi qua rồi. Bạn là cái bóng. Giỏi lắm.' },
   // ── beat 3: the call through the hiss ──
   { id: id('c01'), who: 'kemp', text: 'Mr Ashby. Duncan Kemp. Thank you for... taking my call.', vi: 'Ông Ashby. Duncan Kemp đây. Cảm ơn ông đã... nghe máy.', broken: true },
   { id: id('c02'), who: 'ashby', text: 'Mr Kemp. The board... wants it done. Quietly.', vi: 'Ông Kemp. Hội đồng... muốn xong việc. Lặng lẽ.', broken: true },
   { id: id('c03'), who: 'ashby', text: 'Anything over... forty thousand... and it is yours.', vi: 'Bất cứ giá nào trên... bốn mươi nghìn... là của ông.', broken: true },
-  { id: id('c04'), who: 'kemp', text: 'And the board meets... on the thirteenth?', vi: 'Và hội đồng họp... vào ngày mười ba?', broken: true },
-  { id: id('c05'), who: 'ashby', text: 'The thirteenth. Bring... a pen.', vi: 'Ngày mười ba. Mang theo... một cây bút.', broken: true },
+  { id: id('c04'), who: 'kemp', text: 'And the board meets... on the thirtieth?', vi: 'Và hội đồng họp... vào ngày ba mươi?', broken: true },
+  { id: id('c05'), who: 'ashby', text: 'The thirtieth. Bring... a pen.', vi: 'Ngày ba mươi. Mang theo... một cây bút.', broken: true },
   { id: id('c06'), who: 'kemp', text: "I always do, Mr Ashby. I'll bring... two.", vi: 'Lúc nào tôi cũng mang, ông Ashby. Tôi mang... hai cây.', broken: true },
   { id: id('c07'), who: 'kemp', text: 'My bid stands... at forty-one. Goodnight... Mr Ashby.', vi: 'Giá của tôi giữ... ở bốn mươi mốt. Chúc ngủ ngon... ông Ashby.', broken: true },
   // ── with Max: the tape ──
   { id: id('m01'), who: 'phone', text: "Recorder was under his window, mate. Got the lot, hiss and all.", vi: 'Máy ghi âm nằm dưới cửa sổ hắn. Thu được hết, cả tiếng rè.' },
   { id: id('m02'), who: 'phone', text: "Here's the tape. Rewind as much as you like. It's counted, mind.", vi: 'Đây là cuộn băng. Tua bao nhiêu cũng được. Mà có đếm đấy.' },
-  { id: id('m03'), who: 'phone', text: "Forty grand and the thirteenth. That's what I heard, anyway.", vi: 'Bốn mươi nghìn và ngày mười ba. Tôi nghe vậy, dù sao.' },
+  { id: id('m03'), who: 'phone', text: "Forty grand and the thirtieth. That's what I heard, anyway.", vi: 'Bốn mươi nghìn và ngày ba mươi. Tôi nghe vậy, dù sao.' },
   { id: id('m04'), who: 'phone', text: "That's a different number to mine, mate. Play it once more.", vi: 'Số đó khác số tôi nghe. Mở lại lần nữa đi.' },
   { id: id('m05'), who: 'phone', text: "Battery's done. Forty for a battery, I told you.", vi: 'Hết pin rồi. Bốn mươi một cục pin, tôi bảo rồi mà.' },
   // ── beat 4 ──
   { id: id('d01'), who: 'claire', text: 'Fourteen thousand? I rang Mr Ashby to check. He sounded surprised.', vi: 'Mười bốn nghìn? Tôi gọi ông Ashby hỏi lại. Ông ấy nghe có vẻ ngạc nhiên.' },
   { id: id('d02'), who: 'claire', text: "Forty thousand. I've got the figure. Now we need the money.", vi: 'Bốn mươi nghìn. Tôi có con số rồi. Giờ cần tiền.' },
-  { id: id('d03'), who: 'delaney', text: 'The board meets on the thirteenth? I had the thirtieth. I will move it.', vi: 'Hội đồng họp ngày mười ba à? Tôi ghi ngày ba mươi. Tôi sẽ dời lại.' },
-  { id: id('d04'), who: 'delaney', text: 'The thirteenth. My inspection will be the night before. Noted.', vi: 'Ngày mười ba. Buổi kiểm tra của tôi sẽ vào đêm trước. Đã ghi.' },
+  { id: id('d03'), who: 'delaney', text: 'The board meets on the thirtieth? I had the thirteenth. I will move it.', vi: 'Hội đồng họp ngày ba mươi à? Tôi ghi ngày mười ba. Tôi sẽ dời lại.' },
+  { id: id('d04'), who: 'delaney', text: 'The thirtieth. My inspection will be the night before. Noted.', vi: 'Ngày ba mươi. Buổi kiểm tra của tôi sẽ vào đêm trước. Đã ghi.' },
   { id: id('e1'), who: 'jun', text: 'The figure and the day. Off his own phone. Only this once.', vi: 'Con số và ngày họp. Từ chính điện thoại của hắn. Chỉ lần này thôi.' },
   { id: id('e2'), who: 'jun', text: 'We heard enough. Not everything. Enough.', vi: 'Mình nghe đủ. Không phải mọi thứ. Đủ.' },
   { id: id('e3'), who: 'jun', text: "A bad night on the scanner. We'll make do with what we've got.", vi: 'Một đêm tệ với máy quét. Có gì dùng nấy.' },
   { id: id('e4'), who: 'jun', text: "Mei won't like how we got it. I don't either.", vi: 'Bà Mei sẽ không thích cách mình có được nó. Tôi cũng vậy.' },
   { id: id('n1'), who: 'kit', text: "Coastline Radio confirms Bay FM's board meets later this month.", vi: 'Coastline Radio xác nhận hội đồng của Bay FM họp cuối tháng này.' },
-  { id: id('n2'), who: 'kit', text: 'A patrol on Quay Street last night found one parked car, and nobody in it.', vi: 'Một xe tuần tra trên Quay Street tối qua thấy một xe đỗ, không có ai.' },
+  { id: id('n2'), who: 'kit', text: "Bayline's guard car is on Quay Street every night now. Nobody asked the Trust.", vi: 'Giờ đêm nào xe gác của Bayline cũng ở Quay Street. Chẳng ai hỏi Ban quản lý cảng.' },
 ];
 
 const BRIEF: NoteEntry[] = [
@@ -107,10 +108,10 @@ const CALL = (suffix: string): NoteEntry[] => [
     key: `date${suffix}`,
     label: 'Ngày họp hội đồng',
     line: id('c04'),
-    answer: '13',
+    answer: '30',
     options: [
-      { value: '13', label: 'Ngày mười ba' },
       { value: '30', label: 'Ngày ba mươi' },
+      { value: '13', label: 'Ngày mười ba' },
       { value: '3', label: 'Ngày mùng ba' },
     ],
   },
@@ -140,9 +141,9 @@ export const JOB_CROSSED: JobDoc = {
     late: { name: 'Ghi giờ muộn (hoặc tới muộn): lỡ đầu cuộc gọi', rejoin: 'Bạn vẫn nghe được con số.' },
     early: { name: 'Ghi giờ sớm: ngồi chờ lâu trong xe, dễ bị để ý', rejoin: 'Cuộc gọi tới đúng giờ; bạn vẫn ở đó.' },
     where: { name: 'Ngồi nhầm chỗ: Jun phải gọi chỉ lại', rejoin: 'Bạn tới sau kho, kịp cuộc gọi.' },
-    seen: { name: 'Xe tuần tra để ý chiếc xe đỗ', rejoin: 'Họ đi tiếp; bạn ngồi im hơn.' },
+    seen: { name: 'Xe gác của Bayline để ý chiếc xe đỗ', rejoin: 'Họ đi tiếp; bạn ngồi im hơn.' },
     floor: { name: 'Ghi sai giá sàn: Claire phải gọi ông Ashby hỏi lại, lộ ý', rejoin: 'Claire có đúng con số, muộn một ngày.' },
-    date: { name: 'Ghi sai ngày họp: bà Delaney xếp lịch muộn rồi phải dời', rejoin: 'Buổi kiểm tra vẫn kịp trước ngày họp.' },
+    date: { name: 'Ghi sai ngày họp: bà Delaney xếp lịch nhầm ngày rồi phải dời', rejoin: 'Buổi kiểm tra vẫn kịp trước ngày họp.' },
   },
   crew: {
     roles: [
@@ -158,10 +159,10 @@ export const JOB_CROSSED: JobDoc = {
     { kind: 'phone', lines: [id('b02')], if: WHERE('ferry') },
     { kind: 'goto', place: 'w15-back', label: 'Ngồi trong xe trên Quay Street, sau kho mười lăm', deadline: { consequence: 'late', lines: [id('b03')] } },
     { kind: 'phone', lines: [id('b04')], if: { note: 'time', is: 'early' } },
-    // beat 2: a patrol drives Quay Street while the learner waits
-    { kind: 'patrol', street: 'Quay Street', seconds: 16, lines: [{ line: id('s01') }, { line: id('s02'), at: 4 }, { line: id('s03'), at: 10 }, { line: id('s05'), at: 14 }], seen: { consequence: 'seen', lines: [id('s04')] } },
-    { kind: 'scanner', lines: [id('g01')], if: { crew: 'gus' } },
-    { kind: 'patrol', street: 'Quay Street', seconds: 12, lines: [{ line: id('s02') }], seen: { consequence: 'seen' }, if: { crew: 'gus' } },
+    // beat 2: Bayline's guard car drives Quay Street while the learner waits
+    { kind: 'patrol', by: 'bayline', street: 'Quay Street', seconds: 16, lines: [{ line: id('s01') }, { line: id('s02'), at: 4 }, { line: id('s03'), at: 10 }, { line: id('s05'), at: 14 }], seen: { consequence: 'seen', lines: [id('s04')] } },
+    { kind: 'radio', lines: [id('g01')], if: { crew: 'gus' } },
+    { kind: 'patrol', by: 'bayline', street: 'Quay Street', seconds: 12, lines: [{ line: id('s02') }], seen: { consequence: 'seen' }, if: { crew: 'gus' } },
     { kind: 'phone', lines: [id('g02')], if: { crew: 'gus' } },
     // beat 3: the call (late: its start is missed); with Max, his tape at the hideout
     { kind: 'notebook', via: 'radio', call: [{ line: id('c01'), if: { not: { hit: 'late' } } }, id('c02'), id('c03'), id('c04'), id('c05'), id('c06'), id('c07')], entries: CALL(''), if: { not: MAX } },

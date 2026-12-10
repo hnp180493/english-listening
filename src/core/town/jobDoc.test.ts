@@ -208,6 +208,18 @@ describe("Act II's engine pieces", () => {
     const p = wellFormed(bad, W);
     for (const m of ['patrol without a length: Nowhere Lane', 'no street Nowhere Lane', 'patrol line not on the scanner: s2', 'leave while outside', 'enter without a leave', 'threads with fewer than two tracks', 'thread a: key line not on it: l3', 'thread a: key lines without a consequence', 'pick out of range: tape', 'spot line not said in it: l3', 'no place mars']) expect(p).toContain(m);
   });
+
+  it("Bayline's guard car talks on its own channel, never in the police scanner's voices", () => {
+    const W = { ...WORLD, speaker: (w: string) => WORLD.speaker(w) || w === 'scanner-desk' || w === 'driver', street: (n: string) => n === 'Quay Street' };
+    const guard = (line: string): JobDoc => ({
+      ...GOOD,
+      lines: [...GOOD.lines, L('s1', 'scanner-desk'), L('d1', 'driver')],
+      consequences: { ...GOOD.consequences, seen: { name: 'S', rejoin: 'r' } },
+      steps: [...GOOD.steps, { kind: 'scene', lines: [line === 's1' ? 'd1' : 's1'] }, { kind: 'patrol', by: 'bayline', street: 'Quay Street', seconds: 10, lines: [{ line }], seen: { consequence: 'seen' } }],
+    });
+    expect(wellFormed(guard('d1'), W)).toEqual([]);
+    expect(wellFormed(guard('s1'), W)).toContain("a Bayline patrol's line on the police scanner: s1");
+  });
 });
 
 describe("Act III's engine pieces", () => {
@@ -222,6 +234,27 @@ describe("Act III's engine pieces", () => {
     expect(evalCond({ grade: 'job-warehouse', min: 'broken' }, s)).toBe(true);
     expect(evalCond({ grade: 'job-live', min: 'broken' }, s)).toBe(false);
     expect(crewTri({ heat: { min: 6 } }, null)).toBe(2);
+  });
+
+  it('reads who the learner is courting or married to (Cond partner)', () => {
+    const dating = { ...state({}), partner: { who: 'tess', stage: 'dating' as const } };
+    const married = { ...state({}), partner: { who: 'tess', stage: 'married' as const } };
+    const apart = { ...state({}), partner: { who: 'tess', stage: 'separated' as const } };
+    expect(evalCond({ partner: 'tess' }, dating)).toBe(true);
+    expect(evalCond({ partner: 'tess', married: true }, dating)).toBe(false);
+    expect(evalCond({ partner: 'tess', married: true }, married)).toBe(true);
+    expect(evalCond({ partner: 'tess', married: true }, apart)).toBe(true);
+    expect(evalCond({ partner: 'rico' }, married)).toBe(false);
+    expect(evalCond({ partner: 'tess' }, state({}))).toBe(false);
+    expect(evalCond({ not: { partner: 'tess' } }, { ...state({}), partner: null })).toBe(true);
+    expect(crewTri({ partner: 'tess' }, null)).toBe(2);
+  });
+
+  it('reads a Westbay scene heard (Cond heard: a shared city event attended)', () => {
+    const s = { ...state({}), heard: (id: string) => id === 'cs-storm-1' };
+    expect(evalCond({ heard: 'cs-storm-1' }, s)).toBe(true);
+    expect(evalCond({ heard: 'cs-opening-1' }, s)).toBe(false);
+    expect(evalCond({ heard: 'cs-storm-1' }, state({}))).toBe(false);
   });
 
   it('checks a flag step, why a clip is wrong, who really says a line, the new conditions', () => {

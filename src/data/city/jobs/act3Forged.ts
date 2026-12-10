@@ -20,7 +20,7 @@ const LINES = [
   // ── beat 1: Tess's cart ──
   { id: id('a01'), who: 'tess', text: 'Rico left me a message at six. Listen to it. Then tell me.', vi: 'Rico để lại tin nhắn cho tôi lúc sáu giờ. Nghe đi. Rồi nói tôi biết.' },
   { id: id('a02'), who: 'tess', text: "After warehouse fifteen, I don't trust a voice on a phone.", vi: 'Sau vụ kho mười lăm, tôi không tin giọng nào qua điện thoại nữa.' },
-  { id: id('a02b'), who: 'tess', text: 'A fake Gus nearly sent Mrs Delaney to warehouse fifty. Remember?', vi: 'Một ông Gus giả suýt đưa bà Delaney tới kho năm mươi. Nhớ không?' },
+  { id: id('a02b'), who: 'tess', text: 'A fake Gus nearly sent Mrs Delaney to warehouse twenty-six. Remember?', vi: 'Một ông Gus giả suýt đưa bà Delaney tới kho hai mươi sáu. Nhớ không?' },
   // ── the message (the forgery) ──
   { id: id('v01'), who: 'rico', as: 'lyle', text: "Tess, it's me. No time, I'm driving. Listen.", vi: 'Tess, tôi đây. Không có thời gian, tôi đang lái. Nghe này.' },
   { id: id('v02'), who: 'rico', as: 'lyle', text: 'A man from the Harbour Trust needs our books. And the gatehouse key.', vi: 'Một người của Ban quản lý cảng cần sổ sách của mình. Và chìa khóa trạm gác.' },

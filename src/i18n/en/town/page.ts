@@ -838,6 +838,9 @@ const page: Record<string, string> = {
   'Người qua đường': 'Passer-by',
   'Lên bệnh viện Westbay cho bác sĩ Osei xem. Không có gì nghiêm trọng.': 'Go up to Westbay Hospital and let Dr Osei take a look. It\'s nothing serious.',
   'Tới bệnh viện': 'Go to the hospital',
+  'Nghe kênh đêm của Bayline': 'Listen to Bayline\'s night channel',
+  'Xe gác của Bayline trên {}': 'Bayline\'s guard car on {0}',
+  'Nghe kênh của Bayline. Đừng để người của Kemp thấy bạn.': 'Listen to Bayline\'s channel. Don\'t let Kemp\'s people see you.',
 };
 
 export default page;

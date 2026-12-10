@@ -132,6 +132,15 @@ export function pastFlag(state: TownJobs, ref: string): boolean {
   return !!rec && rec.flags.includes(ref.slice(i + 1));
 }
 
+/**
+ * A job's scenes heard (`opens`: Act I's first job waits for the end of the main story's second part, `cs-bigdeal-6`),
+ * or the job already done: a gate the story gained later never shuts a job the learner has played, and the jobs after
+ * it open by `after`, so a learner who started Act I early goes on where they were.
+ */
+export function jobScenesOpen(job: { id: string; opens: readonly string[] }, heard: (scene: string) => boolean, state: TownJobs): boolean {
+  return job.opens.every(heard) || jobDone(state, job.id);
+}
+
 /** What the story offers: a job is open when the one before it in the chain (`after`) is done; the sandbox opens all. */
 export function jobUnlocked(job: { after?: string; afterAll?: readonly string[] }, state: TownJobs, all = false): boolean {
   return all || ((!job.after || jobDone(state, job.after)) && (job.afterAll ?? []).every((id) => jobDone(state, id)));

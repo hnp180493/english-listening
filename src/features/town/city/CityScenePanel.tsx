@@ -4,7 +4,9 @@
 // people in the browser's voice, a town resident in their own) and writes down what was heard.
 
 import { useCallback, useMemo, useState } from 'react';
-import { CITY_AGAIN_XU, CITY_OUTING_BOND, CITY_TIE_BOND, CITY_XU, outingFor, sceneNow, sceneOpen } from '../../../core/town/city';
+import { CITY_AGAIN_XU, CITY_OUTING_BOND, CITY_TIE_BOND, CITY_XU, linesLived, outingFor, sceneNow, sceneOpen } from '../../../core/town/city';
+import { courtStage, partnerOf } from '../../../core/town/life';
+import { storyMark } from './storyMarks';
 import { cityLinePlayback, type OutingCast } from '../../../core/town/cityAudio';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { finishCityScene, finishOuting, loadTownCity } from '../../../core/town/cityStore';
@@ -47,12 +49,17 @@ function openOwners(): Set<string> {
 export default function CityScenePanel({ scene: written, again, sound, onReward, onSpeaking, onClose, outing, kicker }: CityScenePanelProps) {
   const [before] = useState(openOwners);
   const partnerId = outing?.partner.id;
-  // an outing: the host's lines as said to this partner (a father to his son, Tess to her teacher: city.ts outingFor)
-  const scene = useMemo(() => outingFor(written, partnerId), [written, partnerId]);
+  const life = useTownLife();
+  // the host's lines as said to the learner's partner (a father to his son, Tess to her teacher: city.ts outingFor):
+  // on an outing the one along, in any other scene whoever the learner is courting or married to (a shared city
+  // event, data/city/gatherings.ts); and the lines the story has earned (if / unless: ./storyMarks.ts)
+  const lovedOne = partnerId ?? partnerOf(life);
+  const married = ['married', 'separated'].includes(courtStage(life));
+  const scene = useMemo(() => linesLived(outingFor(written, lovedOne, married), storyMark), [written, lovedOne, married]);
   const partnerSex = outing?.partner.gender;
   const kidSex = outing?.kid ? (outing.kid.gender === 'male' ? 'boy' : 'girl') : undefined;
   // the learner's own lines (sceneTypes YOU): their character's name and sex
-  const me = useTownLife().profile;
+  const me = life.profile;
   const you = me?.gender;
   const myName = me?.name;
   const playback = useCallback(

@@ -11,11 +11,16 @@ export type PlayerGender = 'male' | 'female';
 
 /**
  * One line of a text scene. 'them': the one courted (or the spouse); 'you': the learner's character; 'kid': a child of
- * the two; 'narr': narration (Vietnamese only, no `en`). `{name}` in a line is the learner's character's name,
- * `{kid}` the child's name.
+ * the two; 'other': somebody else who is there (`as`); 'narr': narration (Vietnamese only, no `en`). `{name}` in a
+ * line is the learner's character's name, `{kid}` the child's name.
  */
 export interface ChatLine {
-  who: 'them' | 'you' | 'kid' | 'narr';
+  who: 'them' | 'you' | 'kid' | 'narr' | 'other';
+  /**
+   * Who 'other' is (docs/romance-branching.md §12): a town resident's place id (Sarah: 'office') or a Westbay person's
+   * id ('hana'), said with their own name and voice. Their lines never change the portrait's face.
+   */
+  as?: string;
   /** The English said (absent for narration). Short, everyday, B1 at most. */
   en?: string;
   /** Vietnamese: the meaning of `en`, or the narration itself. */

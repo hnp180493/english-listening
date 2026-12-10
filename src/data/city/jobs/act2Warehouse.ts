@@ -2,7 +2,9 @@
 // chains). Mrs Delaney has one hour of a lawful safety inspection of warehouse fifteen (Bayline leases it from the
 // Harbour Trust): nothing leaves but what she writes in her report. Inside, among reels with their labels taken off,
 // the learner has to find the talkback reel by ear and the line where the floor price is said, while Shona works the
-// door and the radio fills with a boat, a police report and, at last, a false call to "warehouse fifty".
+// door and the radio fills with a boat, a police report and, at last, a false call to "warehouse twenty-six" (the row
+// stops at twenty-two). Among Vane's old papers Mrs Delaney finds Bayline's receipt for the night log of the taxi
+// channel: how Vane knew Rico's map (cs-bigdeal-4), and the first proof that Bayline sells what its scanners hear.
 //
 // As built, against the bible:
 //   - it opens once job 1 and all four b-jobs are done (`after` + `afterAll`); Mrs Delaney briefs the learner at the
@@ -45,15 +47,15 @@ const LINES = [
   { id: id('a03'), who: 'delaney', text: 'We have an hour, not a minute more. Nothing leaves unless I write it.', vi: 'Mình có một tiếng, không hơn một phút. Không gì được mang ra trừ khi tôi ghi.' },
   { id: id('a04'), who: 'delaney', text: "The tapes we want are in box M, under the stairs.", vi: 'Băng mình cần nằm trong thùng M, dưới cầu thang.' },
   { id: id('a05'), who: 'delaney', text: 'Last time I caught it myself. This time, you catch it.', vi: 'Lần trước tôi tự bắt được. Lần này, bạn bắt nhé.' },
-  { id: id('a01r'), who: 'delaney', text: 'Fifteen. One, five. Not fifty, not fourteen.', vi: 'Mười lăm. Một, năm. Không phải năm mươi, không phải mười bốn.' },
+  { id: id('a01r'), who: 'delaney', text: 'Fifteen. One, five. Not fourteen, the one after it.', vi: 'Mười lăm. Một, năm. Không phải mười bốn, cái kế sau nó.' },
   { id: id('a03r'), who: 'delaney', text: 'One hour. I will be watching the clock. So will you.', vi: 'Một tiếng. Tôi sẽ canh đồng hồ. Bạn cũng vậy.' },
   { id: id('a04r'), who: 'delaney', text: 'M. As in Marcus. Under the stairs.', vi: 'M. Như Marcus. Dưới cầu thang.' },
   { id: id('a06'), who: 'delaney', text: 'I do not repeat myself as a rule. Tonight I made three exceptions.', vi: 'Tôi vốn không nhắc lại. Tối nay tôi phá lệ ba lần rồi.' },
   // ── beat 2: on the way ──
   { id: id('r01'), who: 'marcus', text: "Good evening, Westbay. Last night of nights. Let's make it a long one.", vi: 'Chào buổi tối, Westbay. Đêm cuối của chương trình đêm. Làm nó dài một chút.' },
-  { id: id('r02'), who: 'rico', text: "I'm on Quay Street, engine running. Just in case.", vi: 'Tôi ở Quay Street, nổ máy sẵn. Phòng khi cần.' },
-  { id: id('x01'), who: 'phone', text: "Recorder's still under that lid, mate. I'll listen in from the hideout.", vi: 'Máy ghi âm vẫn nằm dưới cái nắp đó. Tôi nghe từ chỗ ẩn.' },
-  { id: id('b50'), who: 'gus', text: 'There is no fifty. There never was. Twenty-two is the end.', vi: 'Làm gì có kho năm mươi. Chưa bao giờ có. Hai mươi hai là hết.' },
+  { id: id('r02'), who: 'rico', text: "I'm on Quay Street, engine running, partner. Just in case.", vi: 'Tôi ở Quay Street, nổ máy sẵn, cộng sự. Phòng khi cần.' },
+  { id: id('x01'), who: 'phone', text: "Mei still sends my coin in with his dumplings. I'll listen from the hideout.", vi: 'Bà Mei vẫn gửi đồng xu của tôi theo há cảo cho hắn. Tôi nghe từ chỗ ẩn.' },
+  { id: id('b50'), who: 'gus', text: "You're at twenty-two, the end of the row. Fifteen's back by Quay Street.", vi: 'Bạn đang ở kho hai mươi hai, cuối dãy rồi. Kho mười lăm ở phía sau, cạnh Quay Street.' },
   { id: id('b14'), who: 'gus', text: "That's fourteen. Fifteen's the black door, one along.", vi: 'Đó là kho mười bốn. Kho mười lăm là cửa đen, kế bên.' },
   { id: id('b-late'), who: 'delaney', text: "I have gone in without you. Come in quietly, and quickly.", vi: 'Tôi vào trước rồi. Vào nhẹ thôi, và nhanh lên.' },
   // ── beat 3: inside, three threads ──
@@ -93,17 +95,19 @@ const LINES = [
   { id: id('l03'), who: 'kit', text: "Understood. And now, back to the music.", vi: 'Rõ. Và giờ, trở lại với âm nhạc.' },
   { id: id('l04'), who: 'delaney', text: 'There. Forty thousand, off air, on his own tape. I have it in writing.', vi: 'Đó. Bốn mươi nghìn, ngoài sóng, trên băng của chính hắn. Tôi đã ghi lại.' },
   // ── the false call ──
-  { id: id('f01'), who: 'driver', text: "Mrs Delaney? It's Gus. You're needed at warehouse fifty, right now.", vi: 'Bà Delaney à? Gus đây. Bà cần tới kho năm mươi ngay.' },
-  { id: id('f02'), who: 'delaney', text: 'Warehouse fifty, Gus says. Urgent. Should I go?', vi: 'Kho năm mươi, Gus nói vậy. Gấp. Tôi có nên đi không?' },
-  { id: id('f02a'), who: 'player', text: "There's no warehouse fifty. The row stops at twenty-two. It's a trap.", vi: 'Không có kho năm mươi. Dãy kho hết ở hai mươi hai. Bẫy đấy.' },
+  { id: id('f01'), who: 'driver', text: "Mrs Delaney? It's Gus. You're needed at warehouse twenty-six, right now.", vi: 'Bà Delaney à? Gus đây. Bà cần tới kho hai mươi sáu ngay.' },
+  { id: id('f02'), who: 'delaney', text: 'Warehouse twenty-six, Gus says. Urgent. Should I go?', vi: 'Kho hai mươi sáu, Gus nói vậy. Gấp. Tôi có nên đi không?' },
+  { id: id('f02a'), who: 'player', text: "There's no twenty-six. The row stops at twenty-two. It's a trap.", vi: 'Không có kho hai mươi sáu. Dãy kho hết ở hai mươi hai. Bẫy đấy.' },
   { id: id('f02b'), who: 'player', text: "Go on, Mrs Delaney. I'll keep watch in here.", vi: 'Bà đi đi, bà Delaney. Tôi canh ở trong này.' },
   { id: id('f02c'), who: 'player', text: "Let me ring Gus back first. That didn't sound like him.", vi: 'Để tôi gọi lại cho Gus đã. Nghe không giống giọng ông ấy.' },
-  { id: id('f03'), who: 'delaney', text: 'No fifty. Of course. I knew that. I wanted you to know it too.', vi: 'Không có kho năm mươi. Tất nhiên. Tôi biết. Tôi muốn bạn cũng biết.' },
+  { id: id('f03'), who: 'delaney', text: 'No twenty-six. Of course. I knew that. I wanted you to know it too.', vi: 'Không có kho hai mươi sáu. Tất nhiên. Tôi biết. Tôi muốn bạn cũng biết.' },
   { id: id('f04'), who: 'delaney', text: "I'll be back in five minutes. Do not let anybody in.", vi: 'Năm phút nữa tôi quay lại. Đừng cho ai vào.' },
   { id: id('f05'), who: 'gus', text: "Wasn't me, Mrs Delaney. I've been on the radio all night.", vi: 'Không phải tôi đâu, bà Delaney. Cả tối tôi ngồi bộ đàm.' },
   { id: id('h01'), who: 'delaney', text: 'That is the hour. I am calling it myself, since nobody watched the clock.', vi: 'Hết một tiếng. Tôi tự gọi hết giờ, vì chẳng ai canh đồng hồ.' },
   // ── beat 4 ──
   { id: id('e01'), who: 'delaney', text: "Seal box M. And Vane's old papers. That is where the papers are.", vi: 'Niêm phong thùng M. Cả giấy tờ cũ của Vane. Giấy tờ ở đó đấy.' },
+  { id: id('e01b'), who: 'delaney', text: "And a Bayline receipt in her papers. The taxi channel's night log, sold to Mrs Vane.", vi: 'Và trong giấy tờ của bà ta có một hóa đơn của Bayline. Sổ ghi đêm kênh taxi, bán cho bà Vane.' },
+  { id: id('e01c'), who: 'rico', text: "So that's how Vane knew my map. I'd told Tess on the radio.", vi: 'Hóa ra bà Vane biết tấm bản đồ của tôi là vì thế. Tôi đã kể với Tess qua bộ đàm.' },
   { id: id('e02'), who: 'kemp', text: 'Keep the tape, Mrs Delaney. I have the rest.', vi: 'Cứ giữ cuộn băng đi, bà Delaney. Phần còn lại tôi có.' },
   { id: id('e03'), who: 'marcus', text: 'This is Bay FM. Your station, Westbay. Yours, as of tonight.', vi: 'Đây là Bay FM. Đài của bạn, Westbay. Của bạn, kể từ tối nay.' },
   { id: id('e05'), who: 'delaney', text: 'He will complain about me. He is allowed to. It was worth it.', vi: 'Hắn sẽ khiếu nại tôi. Hắn có quyền. Đáng mà.' },
@@ -172,7 +176,7 @@ export const JOB_WAREHOUSE: JobDoc = {
     { id: 'box', label: 'Thùng cần tìm', line: id('a04'), consequence: 'box' },
     { id: 'reel', label: 'Cuộn talkback', line: id('q01'), consequence: 'reel', byAction: true },
     { id: 'line', label: 'Câu "forty thousand"', line: id('l02'), consequence: 'line', byAction: true },
-    { id: 'call', label: 'Cuộc gọi "kho năm mươi"', line: id('f01'), consequence: 'trap', byAction: true },
+    { id: 'call', label: 'Cuộc gọi "kho hai mươi sáu"', line: id('f01'), consequence: 'trap', byAction: true },
   ],
   consequences: {
     fifty: { name: 'Ghi sai số kho: đi nhầm về cuối dãy (hoặc kho bên cạnh), mất mười phút của một giờ', rejoin: 'Gus gọi chỉ; bạn tới cửa đen kho mười lăm.' },
@@ -244,7 +248,7 @@ export const JOB_WAREHOUSE: JobDoc = {
       who: 'delaney',
       ask: [id('f01'), id('f02')],
       options: [
-        { label: 'Không có kho năm mươi: bẫy', say: id('f02a'), reply: [id('f03')] },
+        { label: 'Không có kho hai mươi sáu: bẫy', say: id('f02a'), reply: [id('f03')] },
         { label: 'Bà cứ đi, tôi canh ở đây', say: id('f02b'), reply: [id('f04')] },
         { label: 'Gọi lại Gus hỏi đã', say: id('f02c'), reply: [id('f05'), id('f03')] },
       ],
@@ -254,9 +258,9 @@ export const JOB_WAREHOUSE: JobDoc = {
     { kind: 'leave' },
   ],
   ending: {
-    clean: [id('e01'), id('e02'), id('e03'), { line: id('e07'), if: MAX_ON }],
-    messy: [id('e01'), id('e02'), id('e05'), { line: id('e07'), if: MAX_ON }],
-    broken: [id('e02'), id('e05'), id('e06')],
+    clean: [id('e01'), id('e01b'), id('e01c'), id('e02'), id('e03'), { line: id('e07'), if: MAX_ON }],
+    messy: [id('e01'), id('e01b'), id('e01c'), id('e02'), id('e05'), { line: id('e07'), if: MAX_ON }],
+    broken: [id('e01b'), id('e01c'), id('e02'), id('e05'), id('e06')],
   },
   news: { clean: [id('n1'), id('n2'), id('n3')], messy: [id('n1'), id('n2'), id('n3')], broken: [id('n1'), id('n3')] },
 };

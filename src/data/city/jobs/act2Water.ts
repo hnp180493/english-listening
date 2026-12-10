@@ -46,6 +46,7 @@ const LINES = [
   { id: id('b01'), who: 'odile', text: "You're watching berth five. That's a crab boat. Nine, I said.", vi: 'Bạn đang canh bến năm. Đó là thuyền bắt cua. Tôi nói chín mà.' },
   { id: id('b02'), who: 'gus', text: 'Launch is yours. Round the point to fifteen, nice and quiet.', vi: 'Xuồng là của bạn. Vòng qua mũi đất tới kho mười lăm, nhẹ nhàng thôi.' },
   { id: id('b04'), who: 'odile', text: 'Keep her nose on the lights of fifteen. Gently on the throttle.', vi: 'Giữ mũi xuồng hướng về đèn kho mười lăm. Nhẹ tay ga thôi.' },
+  { id: id('w01'), who: 'odile', text: 'You lit my pier the night of the storm. Tonight the launch is yours.', vi: 'Hôm bão bạn soi sáng cầu tàu cho tôi. Đêm nay xuồng là của bạn.' },
   { id: id('b05'), who: 'gus', text: "Water door's shut. But the slipway's wet. They've used it.", vi: 'Cửa nước đóng. Nhưng đường trượt còn ướt. Họ đã dùng nó.' },
   { id: id('b03'), who: 'gus', text: "You're at the water door. Now get to my hut. The pier's talking.", vi: 'Bạn tới cửa nước rồi. Giờ về chòi tôi. Ở cầu tàu đang có người nói chuyện.' },
   // ── beat 3: the pier ──
@@ -137,7 +138,8 @@ export const JOB_WATER: JobDoc = {
     { kind: 'phone', lines: [id('b01')], if: { note: 'boat', is: 'wrong' } },
     { kind: 'radio', lines: [id('o01')], if: { crew: 'odile' } },
     { kind: 'spot', lines: ['h01', 'h02', 'h03', 'h05', 'h04'].map(id), at: id('h03'), early: 'engine', late: 'engine', never: 'engine', fact: 'engine', via: 'radio', if: { crew: 'theo' } },
-    { kind: 'radio', lines: [id('b02'), id('b04')] },
+    // the storm remembered (data/city/gatherings.ts cs-storm-2: Rico's four cars lit Odile's pier)
+    { kind: 'radio', lines: [id('b02'), { line: id('w01'), if: { heard: 'cs-storm-2' } }, id('b04')] },
     { kind: 'boat', from: 'jetty', to: 'w15-water', aboard: true },
     { kind: 'radio', lines: [id('b05'), id('b03')] },
     // beat 3: the pier by Gus's hut (late: the start is missed)

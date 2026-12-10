@@ -23,6 +23,8 @@ const LINES = [
   { id: id('a02'), who: 'kit', text: 'He says some of the pledges went into his own account. Listeners keep ringing.', vi: 'Hắn nói một phần tiền góp đã vào tài khoản riêng của anh ấy. Thính giả gọi tới liên tục.' },
   { id: id('a03'), who: 'kit', text: "Remember my kettle test? Somebody's been through our old tapes with scissors.", vi: 'Nhớ câu thử "ấm nước" của tôi không? Có người đã lục băng cũ của mình bằng kéo.' },
   { id: id('a04'), who: 'marcus', text: 'Jun is looking for where it comes from. He will ring you.', vi: 'Jun đang tìm xem nó phát từ đâu. Anh ấy sẽ gọi cho bạn.' },
+  { id: id('a05'), who: 'marcus', text: 'Claire read two thousand names in my studio. She knows how I really sound.', vi: 'Claire đã đọc hai nghìn cái tên trong phòng thu của tôi. Chị ấy biết giọng thật của tôi.' },
+  { id: id('a06'), who: 'marcus', text: 'Your Claire is checking every word I said this year. Tell her thank you.', vi: 'Claire của bạn đang soát từng chữ tôi nói năm nay. Cảm ơn chị ấy giùm tôi.' },
   // ── Jun's briefing, on the car's radio ──
   { id: id('j01'), who: 'jun', text: "Jun here. Found your other Marcus. He's on ninety-one point five.", vi: 'Jun đây. Tìm ra ông Marcus kia rồi. Hắn ở chín mốt phẩy năm.' },
   { id: id('j02'), who: 'jun', text: "Loudest by Hal's fish stall. Park there and turn her up.", vi: 'Rõ nhất ở cạnh sạp cá của Hal. Đỗ ở đó rồi vặn to lên.' },
@@ -40,13 +42,13 @@ const LINES = [
   { id: id('f02'), who: 'marcus', as: 'splice', text: 'Some of your pledges went into my own account. I am sorry.', vi: 'Một phần tiền các bạn góp đã vào tài khoản riêng của tôi. Tôi xin lỗi.' },
   { id: id('f03'), who: 'marcus', as: 'splice', text: "And the last number nine tonight leaves at ten. Don't miss it.", vi: 'Và chuyến số chín cuối tối nay chạy lúc mười giờ. Đừng lỡ nhé.' },
   { id: id('f04'), who: 'marcus', as: 'splice', text: 'Goodnight, Westbay. Sleep well.', vi: 'Chúc ngủ ngon, Westbay. Ngủ ngon nhé.' },
-  { id: id('k01'), who: 'kit', text: "The last nine at ten? That's the old timetable. That tape is years old.", vi: 'Chuyến chín cuối lúc mười giờ á? Đó là lịch cũ. Cuộn băng đó cũ mấy năm rồi.' },
+  { id: id('k01'), who: 'kit', text: "The last nine at ten? That's the old timetable. That tape is years old.", vi: 'Chuyến số 9 cuối cùng lúc mười giờ á? Đó là lịch cũ. Cuộn băng đó cũ mấy năm rồi.' },
   // ── beat 3: Kit's three bits of Marcus ──
   { id: id('k02'), who: 'kit', text: 'Three bits of Marcus. Only one was recorded tonight. Which?', vi: 'Ba đoạn Marcus. Chỉ một đoạn được thu tối nay. Đoạn nào?' },
   { id: id('k03'), who: 'kit', text: 'Listen to how he says hello. Marcus never says it any other way.', vi: 'Nghe cách anh ấy chào. Marcus chưa bao giờ chào kiểu khác.' },
-  { id: id('c1'), who: 'marcus', as: 'splice', text: "Evening, Westbay. The last nine home goes at ten o'clock.", vi: 'Chào buổi tối, Westbay. Chuyến chín cuối về chạy lúc mười giờ.' },
-  { id: id('c2'), who: 'marcus', text: 'Evening, Westbay. The last nine home goes at ten fifteen.', vi: 'Chào buổi tối, Westbay. Chuyến chín cuối về chạy lúc mười giờ mười lăm.' },
-  { id: id('c3'), who: 'marcus', as: 'lyle', text: 'Evening, everybody. The last nine home goes at ten fifteen, mate.', vi: 'Chào buổi tối mọi người. Chuyến chín cuối về chạy lúc mười giờ mười lăm, bạn ơi.' },
+  { id: id('c1'), who: 'marcus', as: 'splice', text: "Evening, Westbay. The last nine home goes at ten o'clock.", vi: 'Chào buổi tối, Westbay. Chuyến số 9 cuối cùng về thị trấn chạy lúc mười giờ.' },
+  { id: id('c2'), who: 'marcus', text: 'Evening, Westbay. The last nine home goes at ten fifteen.', vi: 'Chào buổi tối, Westbay. Chuyến số 9 cuối cùng về thị trấn chạy lúc mười giờ mười lăm.' },
+  { id: id('c3'), who: 'marcus', as: 'lyle', text: 'Evening, everybody. The last nine home goes at ten fifteen, mate.', vi: 'Chào buổi tối mọi người. Chuyến số 9 cuối cùng về thị trấn chạy lúc mười giờ mười lăm, bạn ơi.' },
   { id: id('k04a'), who: 'kit', text: "Not that one. Ten o'clock is an old timetable. That one's cut from an old tape.", vi: 'Không phải đoạn đó. Mười giờ là lịch cũ. Đoạn đó cắt từ băng cũ.' },
   { id: id('k04b'), who: 'kit', text: 'Not that one. Marcus never says mate, or everybody. Somebody is doing him.', vi: 'Không phải đoạn đó. Marcus không bao giờ nói "mate", hay "everybody". Có người đang nhại anh ấy.' },
   // ── what Marcus does ──
@@ -125,7 +127,7 @@ export const JOB_TWOMARCUS: JobDoc = {
   },
   steps: [
     { kind: 'goto', place: 'marcus', label: 'Tới gặp Marcus' },
-    { kind: 'scene', at: 'marcus', who: ['marcus', 'kit'], lines: [id('a01'), id('a02'), { line: id('a03'), if: { past: 'job-link' } }, id('a04')] },
+    { kind: 'scene', at: 'marcus', who: ['marcus', 'kit'], lines: [id('a01'), id('a02'), { line: id('a03'), if: { past: 'job-link' } }, id('a04'), { line: id('a05'), if: { heard: 'cs-onair-1' } }, { line: id('a06'), if: { partner: 'claire' } }] },
     {
       kind: 'notebook',
       via: 'radio',

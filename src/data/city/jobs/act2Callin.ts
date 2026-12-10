@@ -73,6 +73,8 @@ const LINES = [
   // ── beat 4 ──
   { id: id('z01'), who: 'marcus', text: "That's the hour. Thank you, Westbay. You've no idea what that meant.", vi: 'Hết giờ rồi. Cảm ơn Westbay. Các bạn không biết điều đó có ý nghĩa thế nào đâu.' },
   { id: id('z02'), who: 'kit', text: "Not forty thousand yet. But it's a start, and it's ours.", vi: 'Chưa được bốn mươi nghìn. Nhưng là khởi đầu, và là của mình.' },
+  { id: id('z03'), who: 'kit', text: 'Amira took the phone off Nora. She says thank you, from both of them.', vi: 'Amira giật điện thoại khỏi tay Nora. Cô ấy nói cảm ơn, thay cả hai người.' },
+  { id: id('z04'), who: 'marcus', text: "Nora's sixty came with a note. For the cars on the pier in the storm.", vi: 'Sáu mươi của Nora kèm một mẩu giấy. Gửi mấy chiếc xe trên cầu tàu hôm bão.' },
   // the last word, by grade
   { id: id('e1'), who: 'marcus', text: 'Every name, every number. You should be doing my job.', vi: 'Từng cái tên, từng con số. Bạn nên làm việc của tôi mới phải.' },
   { id: id('e2'), who: 'marcus', text: "A couple of mix-ups. Live radio. It happens to me every night.", vi: 'Vài chỗ nhầm. Phát trực tiếp mà. Tối nào tôi cũng gặp.' },
@@ -234,7 +236,8 @@ export const JOB_CALLIN: JobDoc = {
       if: { not: { crew: 'claire' } },
     },
     // beat 4
-    { kind: 'scene', at: 'kit', who: ['marcus', 'kit'], lines: [id('z01'), id('z02')] },
+    // Nora and Amira, and the storm remembered (docs/westbay-web.md §6)
+    { kind: 'scene', at: 'kit', who: ['marcus', 'kit'], lines: [id('z01'), id('z02'), { line: id('z03'), if: { partner: 'amira' } }, { line: id('z04'), if: { heard: 'cs-storm-2' } }] },
   ],
   ending: { clean: [id('e1')], messy: [id('e2')], broken: [id('e3')] },
   news: { clean: [id('f1')], messy: [id('f2')], broken: [id('f2')] },

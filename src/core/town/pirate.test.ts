@@ -121,7 +121,7 @@ describe('the pirate station: when it plays', () => {
   const t0 = Date.UTC(2026, 10, 27, 10);
   const done = (...ids: string[]) => ids.reduce((s, id, i) => recordJob(s, id, 'clean', id === 'job-live' ? ['end-middle'] : [], t0 + i), emptyTownJobs());
 
-  it('off before Act III, on from "Tin nhắn không phải của Rico" to "Phát sóng trực tiếp", then silent with its ending; on in the sandbox', () => {
+  it('off before Act III, on from "Tin nhắn không phải của Rico" to "Chuyến tàu cuối", then silent with its ending; on in the sandbox', () => {
     expect(pirateState(emptyTownJobs())).toBe('off');
     expect(pirateState(done('job-warehouse'))).toBe('off');
     expect(pirateState(done('job-forged'))).toBe('on');

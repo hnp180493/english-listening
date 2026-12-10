@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyTownJobs, grantClueTo, hasClue, jobDone, jobUnlocked, mergeTownJobs, parseTownJobs, pastFlag, recordJob } from './jobProgress';
+import { emptyTownJobs, grantClueTo, hasClue, jobDone, jobScenesOpen, jobUnlocked, mergeTownJobs, parseTownJobs, pastFlag, recordJob } from './jobProgress';
 
 const T0 = 1_800_000_000_000;
 
@@ -22,6 +22,19 @@ describe('what the jobs remember', () => {
     expect(jobUnlocked({ after: 'job-half5' }, s)).toBe(false);
     expect(jobUnlocked({ after: 'job-half5' }, s, true)).toBe(true);
     expect(jobDone(s, 'job-m2')).toBe(true);
+  });
+
+  it('opens a job when its scenes were heard, and never shuts one already done (a gate added later)', () => {
+    const m2 = { id: 'job-m2', opens: ['ct-rico-1', 'cs-bigdeal-6'] };
+    const heardRico = (id: string) => id === 'ct-rico-1';
+    const heardAll = (id: string) => ['ct-rico-1', 'cs-bigdeal-6'].includes(id);
+    // a new learner: Act I waits for the end of the main story's second part
+    expect(jobScenesOpen(m2, heardRico, emptyTownJobs())).toBe(false);
+    expect(jobScenesOpen(m2, heardAll, emptyTownJobs())).toBe(true);
+    // a learner who played job 1 before the gate keeps it, and the chain after it opens by `after`
+    const early = recordJob(emptyTownJobs(), 'job-m2', 'messy', [], T0);
+    expect(jobScenesOpen(m2, heardRico, early)).toBe(true);
+    expect(jobScenesOpen({ id: 'job-half5', opens: ['ct-rico-1'] }, heardRico, early) && jobUnlocked({ after: 'job-m2' }, early)).toBe(true);
   });
 
   it('reads a flag an earlier job left', () => {

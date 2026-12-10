@@ -53,6 +53,8 @@ export const OUTING_ROLES = ['partner', 'kid'] as const;
 export interface PartnerVariant {
   /** The partner it is for: a town place id ('shop' = Ben) or a Westbay partner's id ('rico'). */
   partner: string;
+  /** Only once married to them (separated too); a variant without it is for courting, and for married when no married one. */
+  married?: true;
   /** Somebody else says it instead (Marcus cannot be on the air while he sits at the table). Left out: the line's own. */
   who?: string;
   text: string;
@@ -63,6 +65,14 @@ export interface PartnerVariant {
 /** A line of a city scene; an outing's may vary by who the partner is. */
 export interface CityLine extends SceneLine {
   withPartner?: readonly PartnerVariant[];
+  /**
+   * Said only when this mark of the story holds (`if`) or does not (`unless`): '<job id>' a job done, '<job id>:<flag>'
+   * a flag a job left (core/town/jobProgress pastFlag), 'heard:<scene id>' a Westbay scene heard, 'partner:<id>' the
+   * learner courts or married them, 'married:<id>' married to them (separated too) (city.ts linesLived;
+   * docs/westbay-web.md). A line for somebody who is not in the scene otherwise (the learner's partner come along). A question never rests on such a line: the scene must be answerable with or without it.
+   */
+  if?: string;
+  unless?: string;
 }
 
 export interface CityScene {
@@ -112,6 +122,17 @@ export interface CitySeason {
   needs: readonly string[];
   /** The main story: the next chapter opens as soon as the one before is heard (not a chapter a real day). */
   free?: boolean;
+  /**
+   * Main-story jobs that must be done before the season is even shown (city.ts seasonsOpen): a shared city event that
+   * follows a beat of the story (docs/westbay-web.md §5). Left out: no wait.
+   */
+  afterJobs?: readonly string[];
+  /**
+   * A shared city event (data/city/gatherings.ts, docs/westbay-web.md §5): two chapters in the city, heard back to back
+   * (`free`), several people of the city talking to each other; whoever the learner courts or married speaks to them
+   * differently (`withPartner`). Left out: a long story of six chapters.
+   */
+  gathering?: true;
   chapters: readonly CityScene[];
 }
 

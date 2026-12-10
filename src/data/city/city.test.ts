@@ -20,6 +20,7 @@ import { outingFor } from '../../core/town/city';
 import { SUITORS } from '../romance';
 import { CITY_SUITORS } from './romance';
 import { HOSPITAL_SCENES } from './hospital';
+import { CITY_JOBS } from './jobs';
 
 const TOWN_IDS = new Set<string>(TOWN_PLACES.map((p) => p.id));
 const MAINS = CITY_PEOPLE.filter((p) => p.tier === 'main');
@@ -59,7 +60,7 @@ function overlap(a: string[], b: string[]): number {
 const ALLOWED = new Set([
   ...TOWN_PLACES.map((p) => p.resident.toLowerCase()),
   ...CITY_PEOPLE.flatMap((p) => p.name.toLowerCase().split(' ')),
-  ...'marcus bay fm westbay chip maya dot rosa crane hale ward vane colin freshway lumen harbour press sunflower corner twin ovens gianna bo latte pizza pasta email radio karaoke taxi sandwich espresso cappuccino tiramisu risotto bus guitar piano jazz rock pop film video online wifi app'.split(' '),
+  ...'marcus bay fm westbay chip maya dot rosa crane hale ward vane delaney kemp colin freshway lumen harbour press sunflower corner twin ovens gianna bo latte pizza pasta email radio karaoke taxi sandwich espresso cappuccino tiramisu risotto bus guitar piano jazz rock pop film video online wifi app'.split(' '),
 ]);
 const ENGLISH = new Set('the you and is are it of on at my we he she they this that what yes ok okay hi hey bye but not with for'.split(' '));
 const VIET_SYLLABLE = /^(ngh|ng|nh|ch|gh|gi|kh|ph|th|tr|qu|[bcdghklmnpqrstvx])?[aeiouy]{1,3}(ch|ng|nh|[cmnpt])?$/;
@@ -91,8 +92,8 @@ interface AnyScene {
 const asAny = (s: ListenScene): AnyScene => ({ id: s.id, title: s.title, scene: s.scene, level: s.level, lines: s.lines, questions: s.detail ? [s.gist, s.detail] : [s.gist] });
 const all: AnyScene[] = [...CITY_SCENES, ...CITY_OUTINGS, ...CITY_CHAPTERS, ...CITY_OVERHEARD.map(asAny), ...CITY_EVENT_SCENES.map(asAny), ...RIDE_SCENES.map(asAny), ...HOSPITAL_SCENES];
 /** An outing's lines said to a partner the host knows (cityTypes PartnerVariant): checked like every other line. */
-const partnerLines = CITY_OUTINGS.flatMap((s) =>
-  s.lines.flatMap((l, i) => (l.withPartner ?? []).map((v) => ({ id: `${s.id}#${i + 1}@${v.partner}`, line: { who: v.who ?? l.who, text: v.text, vi: v.vi, ...(v.say ? { say: v.say } : {}) } as SceneLine }))),
+const partnerLines = [...CITY_OUTINGS, ...CITY_CHAPTERS].flatMap((s) =>
+  s.lines.flatMap((l, i) => (l.withPartner ?? []).map((v) => ({ id: `${s.id}#${i + 1}@${v.partner}${v.married ? '-m' : ''}`, line: { who: v.who ?? l.who, text: v.text, vi: v.vi, ...(v.say ? { say: v.say } : {}) } as SceneLine }))),
 );
 const lines = [...all.flatMap((s) => s.lines.map((l, i) => ({ id: `${s.id}#${i + 1}`, line: l }))), ...partnerLines];
 
@@ -199,7 +200,7 @@ describe('Westbay: shape', () => {
         if (vs.length === 0) return;
         const id = `${s.id}#${i + 1}`;
         expect((OUTING_ROLES as readonly string[]).includes(l.who), `${id}: only a host's line varies`).toBe(false);
-        expect(new Set(vs.map((v) => v.partner)).size, `${id}: one variant a partner`).toBe(vs.length);
+        expect(new Set(vs.map((v) => `${v.partner}${v.married ? '-m' : ''}`)).size, `${id}: one variant a partner (and one once married)`).toBe(vs.length);
         for (const v of vs) {
           expect(partners.has(v.partner), `${id}: ${v.partner} can be a partner`).toBe(true);
           expect(v.partner, `${id}: the host is never the partner along`).not.toBe(s.at);
@@ -257,11 +258,13 @@ describe('Westbay: shape', () => {
     // (the main story's second part opens from the last chapter of its first: a chapter's id)
     const ids = new Set([...CITY_SCENES, ...CITY_CHAPTERS].map((s) => s.id));
     // six long stories and the main story in two parts ('deal', 'bigdeal', free: data/city/seasonsMain.ts, seasonsMain2.ts)
-    expect(CITY_SEASONS.length).toBe(8);
-    expect(new Set(CITY_SEASONS.map((s) => s.id)).size).toBe(8);
-    expect(CITY_SEASONS.filter((s) => s.free).map((s) => s.id)).toEqual(['deal', 'bigdeal']);
+    // and three shared city events (data/city/gatherings.ts), checked below
+    expect(CITY_SEASONS.length).toBe(11);
+    expect(new Set(CITY_SEASONS.map((s) => s.id)).size).toBe(11);
+    expect(CITY_SEASONS.filter((s) => s.free && !s.gathering).map((s) => s.id)).toEqual(['deal', 'bigdeal']);
+    expect(CITY_SEASONS.filter((s) => s.gathering).map((s) => s.id)).toEqual(['storm', 'onair', 'gatehouse']);
     expect(CITY_SEASONS.find((s) => s.id === 'bigdeal')!.needs).toEqual(['cs-deal-6']);
-    for (const season of CITY_SEASONS) {
+    for (const season of CITY_SEASONS.filter((s) => !s.gathering)) {
       expect(season.id, season.id).toMatch(/^[a-z]{2,12}$/);
       expect(season.chapters.length, season.id).toBe(6);
       expect(season.needs.length, season.id).toBeGreaterThanOrEqual(1);
@@ -284,6 +287,55 @@ describe('Westbay: shape', () => {
         expect(who.has(ch.at), `${ch.id}: ${ch.at} speaks`).toBe(true);
         expect(ch.questions.length, ch.id).toBe(3);
         if (ch.rush !== undefined) expect(season.free && ch.rush >= 35 && ch.rush <= 60, `${ch.id}: rush`).toBe(true);
+      });
+    }
+  });
+
+  it('shared city events: two chapters in the city, back to back, after a beat of the main story; people talk to each other; no question rests on a line that may not be said', () => {
+    const jobs = new Set(CITY_JOBS.map((j) => j.id));
+    const scenes = new Set([...CITY_SCENES, ...CITY_CHAPTERS].map((s) => s.id));
+    const partners = new Set([...SUITORS, ...CITY_SUITORS].map((s) => s.placeId));
+    for (const season of CITY_SEASONS.filter((s) => s.gathering)) {
+      expect(season.id, season.id).toMatch(/^[a-z]{2,12}$/);
+      expect(season.free, season.id).toBe(true);
+      expect(season.needs, season.id).toEqual([]);
+      expect(season.afterJobs?.length ?? 0, season.id).toBeGreaterThanOrEqual(1);
+      for (const j of season.afterJobs ?? []) expect(jobs.has(j), `${season.id} after ${j}`).toBe(true);
+      expect(VIET_MARK.test(season.title) && VIET_MARK.test(season.blurb), season.id).toBe(true);
+      expect(season.chapters.length, season.id).toBe(2);
+      season.chapters.forEach((ch, i) => {
+        expect(ch.id, ch.id).toBe(`cs-${season.id}-${i + 1}`);
+        expect(ch.kind, ch.id).toBe('chapter');
+        expect(ch.n, ch.id).toBe(i + 1);
+        expect(ch.where, ch.id).toBeUndefined();
+        expect(!!cityPerson(ch.at), `${ch.id}: in the city at ${ch.at}`).toBe(true);
+        // as heard: the lines with no mark, and with every mark true; a question never rests on a marked line
+        const plain = ch.lines.filter((l) => !l.if && !l.unless);
+        expect(cast({ lines: plain }).length, ch.id).toBeGreaterThanOrEqual(9);
+        expect(cast(ch).length, ch.id).toBeLessThanOrEqual(18);
+        const who = new Set(cast(ch).map((l) => l.who));
+        // several people of the city, talking to each other: three or four of them, the host among them
+        expect(who.size, ch.id).toBeGreaterThanOrEqual(3);
+        expect(who.size, ch.id).toBeLessThanOrEqual(4);
+        expect(who.has(ch.at), `${ch.id}: ${ch.at} speaks`).toBe(true);
+        expect(ch.questions.length, ch.id).toBe(3);
+        for (const l of ch.lines) {
+          for (const mark of [l.if, l.unless].filter((m): m is string => !!m)) {
+            if (mark.startsWith('heard:')) expect(scenes.has(mark.slice(6)), `${ch.id}: ${mark}`).toBe(true);
+            else if (/^(partner|married):/.test(mark)) expect(partners.has(mark.split(':')[1]), `${ch.id}: ${mark}`).toBe(true);
+            else expect(jobs.has(mark.split(':')[0]), `${ch.id}: ${mark}`).toBe(true);
+          }
+          expect(l.who === YOU && (l.if || l.unless), `${ch.id}: the learner's own line is always said`).toBeFalsy();
+          for (const v of l.withPartner ?? []) {
+            expect(partners.has(v.partner), `${ch.id}: ${v.partner} can be a partner`).toBe(true);
+            // the partner's own line, or a line about them, and only somebody who is there
+            expect(v.partner === (v.who ?? l.who) || who.has(v.partner), `${ch.id}: ${v.partner} is there`).toBe(true);
+            expect(v.text, ch.id).not.toBe(l.text);
+            expect(englishWords(v.vi), `${ch.id}: ${v.vi}`).toEqual([]);
+          }
+        }
+        // the scene ends the same way whatever the story did
+        expect(ch.lines[ch.lines.length - 1].if ?? ch.lines[ch.lines.length - 1].unless, `${ch.id}: the last line is always said`).toBeUndefined();
       });
     }
   });

@@ -9,8 +9,9 @@
 // has a call not heard lately (core/town/radio.ts callNow).
 //
 // The adverts are read by Marcus inside a generated bulletin, one an edition. They are made from the real places of
-// Westbay and the town (docs/city.md §1–3) and say true things about them. Three of them say something a job could
-// use (RADIO_CLUE_ADS, stable ids): exported for the job engine's `clue:<id>`, NOT wired from here.
+// Westbay and the town (docs/city.md §1–3) and say true things about them. One of them says something a job uses
+// (RADIO_CLUE_ADS, stable ids): exported for the job engine's `clue:<id>`, NOT wired from here. Bo's big room and the
+// big wheel's last ride were clues once and no job read them (cut 2026-12-10): plain adverts now.
 //
 // Content rules as every scene's (data/scenes/scenes.test.ts, radioCalls.test.ts): 3–16 words a line, plain ASCII,
 // SAPI-safe, numbers and times as words, a Vietnamese meaning each.
@@ -192,10 +193,8 @@ export const RADIO_ADS: readonly RadioAd[] = [
     ],
   },
   {
-    // a clue: who is in Bo's big room, and when, every Thursday
     id: 'ad-bo',
     place: 'bo',
-    clue: true,
     lines: [
       { text: "At Bo's karaoke, the big room is booked from nine every Thursday.", vi: 'Quán karaoke của Bo: phòng lớn có người đặt từ chín giờ mỗi tối thứ Năm.' },
       { text: 'The small room is free, and so are the crisps.', vi: 'Phòng nhỏ còn trống, và bim bim miễn phí.' },
@@ -212,10 +211,8 @@ export const RADIO_ADS: readonly RadioAd[] = [
     ],
   },
   {
-    // a clue: the big wheel's last ride, so when the harbour goes quiet
     id: 'ad-wheel',
     place: 'fay',
-    clue: true,
     lines: [
       { text: 'The big wheel on the harbour turns until ten tonight.', vi: 'Vòng đu quay ở bến cảng chạy tới mười giờ tối nay.' },
       { text: 'The last ride goes at quarter to, so ask Fay for a ticket.', vi: 'Chuyến cuối lúc mười giờ kém mười lăm, nên hỏi Fay mua vé nhé.' },
@@ -257,8 +254,7 @@ export const RADIO_ADS: readonly RadioAd[] = [
 
 /**
  * The adverts that say something a job could use, for the job engine's `clue:<id>` (another module wires them; this one
- * never does): Bo's big room booked from nine on Thursdays, Twin Ovens' back door from five, the big wheel's last ride
- * at quarter to ten. Their ids are stable; their facts must stay as written.
+ * never does): Twin Ovens' back door from five ("Phòng ghép băng"). Its id is stable; its fact must stay as written.
  */
 export const RADIO_CLUE_ADS: readonly string[] = RADIO_ADS.filter((a) => a.clue).map((a) => a.id);
 

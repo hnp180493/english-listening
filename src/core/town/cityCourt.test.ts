@@ -3,7 +3,10 @@ import { CITY_COURT_POINTS, courtedIn, courtShare } from './cityCourt';
 import { addFriendPoints, friendHearts, giveGift, tasteOf } from './friendship';
 import { addGiftCount, emptyTownProgress } from './progress';
 import { romanceSteps } from './romance';
-import { romanceVoice } from './romanceAudio';
+import { otherName, romanceVoice } from './romanceAudio';
+import { cityVoice } from './cityVoices';
+import { westbayClipLines } from './westbayLines';
+import { CAST_VOICES } from './voices';
 import { cityLinePlayback } from './cityAudio';
 import { dramaClipLines } from './dramaAudio';
 import { emptyTownLife, withProfile, withStep } from './life';
@@ -81,7 +84,20 @@ describe('where a step with a Westbay person is played', () => {
     expect(CITY_PHONE_DAILY.tess).toContain(call!.scene);
     const here = romanceSteps(life, 'tess', { ...facts, where: 'city' }, T + 6 * DAY).find((s) => s.kind === 'daily');
     expect(here?.phone).toBeUndefined();
-    expect(CITY_SUITORS.find((s) => s.placeId === 'tess')!.daily).toContain(here!.scene);
+    // her route has a story now (docs/romance-branching.md §13): in Westbay the first chapter comes before the days
+    expect(here).toMatchObject({ heard: 'tess-story-1', scene: { id: 'tess-story-1' } });
+    expect(CITY_SUITORS.find((s) => s.placeId === 'tess')!.story).toContain(here!.scene);
+  });
+
+  it('married to one with a story (Priya): in Westbay the chapter is told and written down; the call from the town never marks it heard', () => {
+    let life = withProfile(emptyTownLife(), { gender: 'male', name: 'Phước', skin: '#f6d3b8', hair: 'short', hairColor: '#3b2a22' }, T);
+    for (const [i, s] of (['dating', 'date1', 'date2', 'date3', 'engaged', 'married'] as const).entries()) life = withStep(life, 'priya', s, T + i * DAY);
+    const here = romanceSteps(life, 'priya', { ...facts, where: 'city' }, T + 7 * DAY).find((s) => s.kind === 'daily');
+    expect(here).toMatchObject({ heard: 'priya-story-1', scene: { id: 'priya-story-1' } });
+    const call = romanceSteps(life, 'priya', facts, T + 7 * DAY).find((s) => s.kind === 'daily');
+    expect(call).toMatchObject({ phone: true, label: 'Gọi điện cho Priya' });
+    expect(call!.heard).toBeUndefined();
+    expect(CITY_PHONE_DAILY.priya).toContain(call!.scene);
   });
 });
 
@@ -89,6 +105,18 @@ describe('Westbay people speak in the browser voice: nothing of theirs is a clip
   it('in a courtship scene: their own sex, never the player’s Puck', () => {
     expect(romanceVoice('them', { placeId: 'tess' })).toEqual({ voice: 'scene-them', gender: 'female' });
     expect(romanceVoice('them', { placeId: 'rico' })).toEqual({ voice: 'scene-them', gender: 'male' });
+  });
+
+  it('somebody else in a courtship scene (other): their own name and voice, a town resident in theirs', () => {
+    expect(otherName('office')).toBe('Sarah');
+    expect(otherName('hana')).toBe('Hana');
+    expect(romanceVoice('other', { placeId: 'priya' }, 'hana')).toEqual({ voice: 'scene-hana', gender: 'female' });
+    expect(romanceVoice('other', { placeId: 'priya' }, 'office')).toEqual(CAST_VOICES.office);
+    expect(romanceVoice('other', { placeId: 'priya' })).toBeNull();
+    // a Westbay person's line there is one of Westbay's optional clips, in their voice; a town resident's is not
+    const lines = westbayClipLines().filter((l) => l.group === 'city-romance' && l.ref.startsWith('priya-date-8#'));
+    expect(lines.some((l) => l.voice === cityVoice('hana'))).toBe(true);
+    expect(lines.some((l) => l.voice === CAST_VOICES.office)).toBe(false);
   });
 
   it('an outing with a Westbay partner: browser only, their sex', () => {

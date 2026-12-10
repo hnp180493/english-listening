@@ -39,6 +39,9 @@
 //      a police car drives one street now (features/town/streets/jobPolice.ts jobPatrol) while the scanner says the
 //      lines (speakers 'scanner-desk' / 'scanner-unit'); seen → the consequence and / or the flag. Nobody is fined.
 //      Step `scanner` { lines }: lines said on the police scanner, no car.
+//      Added later (2026-12-10, docs/gta-story-2.md §3 "who watches the row"): patrol `by: 'bayline'`, Bayline's own
+//      guard car (no lamps): its lines are Bayline's people on their night channel (any speaker but the police
+//      scanner's), said on the car's radio strip as it drives, never on the scanner pill.
 //   5  step `enter` { door?: 'front' | 'back' | 'water', host?, visitor?, more? }: walk to that door of warehouse
 //      fifteen and go in through the dark with those people (features/town/city/warehouse.ts); the steps after it are
 //      inside; step `leave` comes out at the same door. Places may also be the job SPOTS of data/city/jobs/spots.ts
@@ -61,6 +64,11 @@
 //   4  Cond `{ grade: '<job id>', min: 'clean' | 'messy' | 'broken' }`: that job's best grade (town-jobs) is at least min.
 //   5  step `flag` { set, if? }: sets a flag of the run when its condition holds, says nothing (kept in town-jobs like
 //      every flag: `job-live:end-best`).
+// Added 2026-12-10 (docs/westbay-web.md: the people of the main story are the ones the learner courts and marries):
+//      Cond `{ partner: '<id>', married?: true }`: the learner is courting that person now, or married to them (a
+//      town place id or a Westbay person's id: core/town/life.ts partnerOf / courtStage; separated counts as married).
+//      Cond `{ heard: '<scene id>' }`: a Westbay scene heard to its end (town-city: a shared city event attended,
+//      data/city/gatherings.ts).
 //   8  `pick.why`: per wrong clip, a line that says why it was wrong (a tape cut together is not an imitation).
 //      thread `cover` (a Cond, e.g. `{ crew: 'tess' }`): somebody else keeps that thread; when it holds as the step
 //      begins, its key lines going by unheard are no consequence (two keys at once can be caught only with a crew).
@@ -85,6 +93,8 @@ export type Cond =
   | { count: readonly Cond[]; min?: number; max?: number }
   | { heat: { min?: number; max?: number } }
   | { grade: string; min: JobGrade }
+  | { partner: string; married?: true }
+  | { heard: string }
   | { not: Cond }
   | { all: readonly Cond[] }
   | { any: readonly Cond[] };
@@ -241,6 +251,8 @@ export type Step =
       seconds: number;
       lines?: readonly { line: string; at?: number }[];
       seen?: { consequence?: string; flag?: string; lines?: readonly Said[] };
+      /** Whose car: the police (the default: lamps, the scanner) or Bayline's guard car (no lamps, its night channel). */
+      by?: 'police' | 'bayline';
       if?: Cond;
     }
   | { kind: 'scanner'; lines: readonly Said[]; if?: Cond }
@@ -342,6 +354,10 @@ export interface CondState {
   heat?: number;
   /** An earlier job's best grade (null: not done). */
   grade?: (jobId: string) => JobGrade | null;
+  /** Who the learner is courting or married to now, and how far it has gone (null or left out: nobody). */
+  partner?: { who: string; stage: 'dating' | 'engaged' | 'married' | 'separated' } | null;
+  /** A Westbay scene heard to its end (core/town/city.ts heard). */
+  heard?: (sceneId: string) => boolean;
 }
 
 const GRADE_ORDER: Readonly<Record<JobGrade, number>> = { broken: 0, messy: 1, clean: 2 };
@@ -367,6 +383,12 @@ export function evalCond(c: Cond | undefined, s: CondState): boolean {
   if ('grade' in c) {
     const g = s.grade?.(c.grade) ?? null;
     return g !== null && GRADE_ORDER[g] >= GRADE_ORDER[c.min];
+  }
+  if ('heard' in c) return !!s.heard?.(c.heard);
+  if ('partner' in c) {
+    const p = s.partner;
+    if (!p || p.who !== c.partner) return false;
+    return !c.married || p.stage === 'married' || p.stage === 'separated';
   }
   const n = s.note(c.note);
   if ('value' in c) return n.value === c.value;
@@ -587,7 +609,13 @@ export function wellFormed(doc: JobDoc, w: WorldCheck): string[] {
     if (s.kind === 'patrol') {
       if (!(s.seconds > 0)) out.push(`patrol without a length: ${s.street}`);
       if (w.street && !w.street(s.street)) out.push(`no street ${s.street}`);
-      for (const l of s.lines ?? []) if (!['scanner-desk', 'scanner-unit'].includes(doc.lines.find((x) => x.id === l.line)?.who ?? '')) out.push(`patrol line not on the scanner: ${l.line}`);
+      // the police talk on the scanner; Bayline's guard car on its own channel, never in the police's voices
+      const police = s.by !== 'bayline';
+      for (const l of s.lines ?? []) {
+        const onScanner = ['scanner-desk', 'scanner-unit'].includes(doc.lines.find((x) => x.id === l.line)?.who ?? '');
+        if (police && !onScanner) out.push(`patrol line not on the scanner: ${l.line}`);
+        if (!police && onScanner) out.push(`a Bayline patrol's line on the police scanner: ${l.line}`);
+      }
     }
     if (s.kind === 'threads') {
       if (s.tracks.length < 2) out.push('threads with fewer than two tracks');

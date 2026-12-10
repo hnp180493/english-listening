@@ -201,6 +201,9 @@ const scenes: Record<string, string> = {
   'Chín mốt phẩy năm im từ sau buổi phát sóng. Giá của thính giả vẫn giữ, tạm thời; không ai biết đài lậu có quay lại không.': 'Ninety-one point five has been silent since the broadcast. The listeners\' bid stands, for now; nobody knows if the pirate station will come back.',
   'Chín mốt phẩy năm im rồi: Kemp không cần nó nữa. Việc bán đài vẫn treo, thêm một tháng.': 'Ninety-one point five is silent: Kemp doesn\'t need it any more. The sale is still on hold, for another month.',
   'Chín mốt phẩy năm im từ sau buổi phát sóng.': 'Ninety-one point five has been silent since the broadcast.',
+  'Chín mốt phẩy năm chỉ còn tiếng rè. Shona đã ở lại và kể hết, và căn phòng trên Twin Ovens bỏ trống.': 'Ninety-one point five is only hiss now. Shona stayed and told everything, and the room above Twin Ovens stands empty.',
+  'Chín mốt phẩy năm im từ sau buổi phát sóng. Trạm gác được giữ, tạm thời; không ai biết đài lậu có quay lại không.': 'Ninety-one point five has been silent since the broadcast. The gatehouse is kept, for now; nobody knows if the pirate station will be back.',
+  'Chín mốt phẩy năm im rồi: Kemp không cần nó nữa. Shona đã lên chuyến tàu cuối, và trạm gác bị đình chỉ.': 'Ninety-one point five has gone quiet: Kemp doesn\'t need it any more. Shona caught the last train, and the gatehouse lease is suspended.',
 };
 
 export default scenes;

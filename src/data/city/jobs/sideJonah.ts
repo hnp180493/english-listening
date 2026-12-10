@@ -40,6 +40,8 @@ const LINES_1 = [
   { id: a('q03b'), who: 'jonah', text: "This one's gold, though. I'll ask her myself, after this song.", vi: 'Nhưng cái này bằng vàng mà. Hát xong bài này tôi tự hỏi cô ấy.' },
   { id: a('k01'), who: 'amira', text: "My mum's ring. Thank you. I'll have it made smaller tomorrow.", vi: 'Nhẫn của mẹ em. Cảm ơn nhiều. Mai em đi thu nhỏ nó lại.' },
   { id: a('k02'), who: 'amira', text: 'Jonah found me in the end. My mum would have been so cross.', vi: 'Cuối cùng Jonah cũng tìm ra em. Mẹ em mà biết chắc giận lắm.' },
+  // the learner courts Amira: her route's crisis is this ring (data/city/romance/amira.ts date 7, "I won't tell Mum")
+  { id: a('k03'), who: 'amira', text: "Don't tell my mum. Not until it fits. Promise me.", vi: 'Đừng kể với mẹ em. Khi nào nó vừa tay đã. Hứa với em đi.' },
   { id: a('z1'), who: 'jonah', text: "Right ring, right person, and I didn't miss a chord. Thanks.", vi: 'Đúng nhẫn, đúng người, mà tôi chẳng lỡ một hợp âm nào. Cảm ơn nhé.' },
   { id: a('z2'), who: 'jonah', text: 'It got home. That is all a ring wants.', vi: 'Nó đã về với chủ. Nhẫn chỉ muốn thế thôi.' },
   { id: a('z3'), who: 'jonah', text: 'Markets are loud. Next time get closer, but not too close.', vi: 'Chợ ồn lắm. Lần sau lại gần hơn, nhưng đừng gần quá.' },
@@ -133,6 +135,7 @@ export const JOB_JONAH_1: JobDoc = {
       lines: [
         { line: a('k01'), if: { not: { any: [{ hit: 'ring' }, { hit: 'noticed' }, { note: 'song', is: 'wrong' }] } } },
         { line: a('k02'), if: { any: [{ hit: 'ring' }, { hit: 'noticed' }, { note: 'song', is: 'wrong' }] } },
+        { line: a('k03'), if: { partner: 'amira' } },
       ],
     },
   ],
