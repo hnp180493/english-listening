@@ -1,0 +1,167 @@
+// "Đồ họa" of the 3D town and Westbay (owner, 2026-12-10: "cho thêm setting đồ hoạ đi, máy yếu chạy được thì đồ hoạ như
+// cức à?"): so a strong machine is never held back to what a weak one can draw. Five choices: Tự động (the default: a
+// level from the device, then the engine's own step down on slow frames) and Thấp / Vừa / Cao / Rất cao (the ceiling
+// and the starting point; the slow-frame step down still works under it). Each level is a handful of real switches
+// (flagsFor): the pixel ratio (Rất cao draws more pixels than the screen has), the shadows and their size, edge
+// smoothing, the colour grade, how many trees and cars, the things out at sea.
+//
+// Pure and tested (graphics.test.ts). Stored per browser (KEYS.graphics, device-local: each machine has its own GPU,
+// so it is never synced nor in a backup).
+
+import { KEYS, loadJSON, onAppWrite, saveJSON } from '../storage';
+
+export const GFX_CHOICES = ['auto', 'low', 'medium', 'high', 'ultra'] as const;
+export type GfxChoice = (typeof GFX_CHOICES)[number];
+export type GfxLevel = Exclude<GfxChoice, 'auto'>;
+export const GFX_LEVELS: readonly GfxLevel[] = ['low', 'medium', 'high', 'ultra'];
+
+/** What a level turns on (every field is read by the engine or the scene; none is decoration). */
+export interface GfxFlags {
+  level: GfxLevel;
+  /** The least / most pixels per CSS pixel the town is drawn at (the least above 1 draws more than the screen has). */
+  pixelRatioMin: number;
+  pixelRatioMax: number;
+  shadows: boolean;
+  /** The sun's shadow map, a side in pixels. */
+  shadowSize: number;
+  /** Edge smoothing of the canvas (fixed when the stage starts). */
+  antialias: boolean;
+  /** The colour grade by the hour (gold at dusk, cool at night). */
+  grade: boolean;
+  /** The share of the trees drawn (0 … 1). */
+  treeShare: number;
+  /** Westbay's sea landmarks: the island, the ships, the turbines. */
+  seaLandmarks: boolean;
+}
+
+const FLAGS: Record<GfxLevel, GfxFlags> = {
+  low: { level: 'low', pixelRatioMin: 0.75, pixelRatioMax: 1, shadows: false, shadowSize: 1024, antialias: false, grade: false, treeShare: 0.5, seaLandmarks: false },
+  medium: { level: 'medium', pixelRatioMin: 1, pixelRatioMax: 1.5, shadows: true, shadowSize: 1024, antialias: true, grade: true, treeShare: 0.8, seaLandmarks: true },
+  high: { level: 'high', pixelRatioMin: 1, pixelRatioMax: 2, shadows: true, shadowSize: 2048, antialias: true, grade: true, treeShare: 1, seaLandmarks: true },
+  ultra: { level: 'ultra', pixelRatioMin: 1.5, pixelRatioMax: 2.5, shadows: true, shadowSize: 4096, antialias: true, grade: true, treeShare: 1, seaLandmarks: true },
+};
+
+export function flagsFor(level: GfxLevel): GfxFlags {
+  return { ...FLAGS[level] };
+}
+
+/** The pixel ratio a screen of `dpr` is drawn at on this level. */
+export function pixelRatioFor(f: GfxFlags, dpr: number): number {
+  const d = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
+  return Math.max(f.pixelRatioMin, Math.min(f.pixelRatioMax, d));
+}
+
+/** Anything stored → a choice (unknown or wrong type → 'auto'). */
+export function parseGfx(raw: unknown): GfxChoice {
+  return typeof raw === 'string' && (GFX_CHOICES as readonly string[]).includes(raw) ? (raw as GfxChoice) : 'auto';
+}
+
+/** What the browser tells about the device (all of it may be missing). */
+export interface DeviceInfo {
+  /** The GPU's name as WebGL reports it (WEBGL_debug_renderer_info), '' when hidden. */
+  gpu: string;
+  dpr: number;
+  /** navigator.deviceMemory (GB, capped at 8 by browsers), null when not reported. */
+  memoryGb: number | null;
+  cores: number | null;
+  phone: boolean;
+}
+
+const LEVEL_ORDER: Record<GfxLevel, number> = { low: 0, medium: 1, high: 2, ultra: 3 };
+const atMost = (a: GfxLevel, b: GfxLevel): GfxLevel => (LEVEL_ORDER[a] <= LEVEL_ORDER[b] ? a : b);
+
+/** A level from the GPU's name alone, or null when it says nothing. */
+export function levelFromGpu(gpu: string): GfxLevel | null {
+  const g = gpu.toLowerCase().replace(/\((r|tm)\)/g, '');
+  if (!g) return null;
+  if (/swiftshader|llvmpipe|software|microsoft basic|softpipe/.test(g)) return 'low';
+  if (/apple m\d/.test(g)) return /\bm[2-9]\b|max|pro|ultra/.test(g) ? 'ultra' : 'high';
+  if (/apple (gpu|a\d)/.test(g)) return 'medium';
+  if (/geforce (rtx|gtx 1[06]|gtx 9[0-9]0)|rtx|radeon rx (5[5-9]|[6-9])\d{2}|radeon pro|arc a[5-7]/.test(g)) return 'ultra';
+  if (/geforce (gtx|mx)|radeon (rx|r[579])|quadro|arc|iris xe|iris pro|vega/.test(g)) return 'high';
+  if (/adreno \(?tm\)? ?[78]\d\d/.test(g) || /immortalis|mali-g(7|9)\d/.test(g)) return 'medium';
+  if (/intel.*(uhd|hd graphics|iris)|mali|adreno|powervr|videocore/.test(g)) return /iris xe|uhd graphics (7|8|9)\d\d/.test(g) ? 'medium' : 'low';
+  return null;
+}
+
+/**
+ * The level "Tự động" starts at on this device. A phone never starts above Vừa (heat, battery); little memory or few
+ * cores hold it down; an unknown GPU on a roomy machine is trusted to Cao, otherwise Vừa. The engine still steps down
+ * from here when frames are slow, and back up when they are easy.
+ */
+export function levelForDevice(d: DeviceInfo): GfxLevel {
+  let level: GfxLevel = levelFromGpu(d.gpu) ?? (!d.phone && (d.cores ?? 4) >= 8 && (d.memoryGb ?? 4) >= 8 ? 'high' : 'medium');
+  if (d.phone) level = atMost(level, 'medium');
+  if (d.memoryGb !== null && d.memoryGb <= 2) level = atMost(level, 'low');
+  else if (d.memoryGb !== null && d.memoryGb <= 4) level = atMost(level, 'medium');
+  if (d.cores !== null && d.cores <= 2) level = atMost(level, 'low');
+  else if (d.cores !== null && d.cores <= 4) level = atMost(level, 'high');
+  // a screen of three or more device pixels per CSS pixel has a lot to draw
+  if (d.dpr >= 3) level = atMost(level, 'high');
+  return level;
+}
+
+/** The level a choice means on this device. */
+export function resolveGfx(choice: GfxChoice, d: DeviceInfo): GfxLevel {
+  return choice === 'auto' ? levelForDevice(d) : choice;
+}
+
+/** Reads the device from the browser (the GPU name through a throwaway WebGL context; '' where it is hidden). */
+export function readDevice(): DeviceInfo {
+  const nav = typeof navigator === 'undefined' ? null : (navigator as Navigator & { deviceMemory?: number });
+  let gpu = '';
+  try {
+    const c = document.createElement('canvas');
+    const gl = (c.getContext('webgl2') ?? c.getContext('webgl')) as WebGLRenderingContext | null;
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+    if (gl && ext) gpu = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? '');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch {
+    gpu = '';
+  }
+  const ua = nav?.userAgent ?? '';
+  return {
+    gpu,
+    dpr: typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1,
+    memoryGb: typeof nav?.deviceMemory === 'number' ? nav.deviceMemory : null,
+    cores: typeof nav?.hardwareConcurrency === 'number' ? nav.hardwareConcurrency : null,
+    phone: /android|iphone|ipad|ipod|mobile/i.test(ua) || (typeof window !== 'undefined' && 'ontouchstart' in window && Math.min(window.screen?.width ?? 1024, window.screen?.height ?? 1024) < 600),
+  };
+}
+
+// ── the stored choice (this browser only) ──
+
+let cache: GfxChoice | null = null;
+const listeners = new Set<() => void>();
+
+export function getGfxChoice(): GfxChoice {
+  if (cache === null) cache = parseGfx(loadJSON<unknown>(KEYS.graphics, 'auto'));
+  return cache;
+}
+
+export function setGfxChoice(choice: GfxChoice): void {
+  cache = parseGfx(choice);
+  // a blocked storage keeps the choice for this session (the cache)
+  saveJSON(KEYS.graphics, cache);
+  for (const fn of [...listeners]) fn();
+}
+
+let hooked = false;
+export function subscribeGfx(fn: () => void): () => void {
+  if (!hooked) {
+    hooked = true;
+    // "Xóa dữ liệu" removes the key outside setGfxChoice
+    onAppWrite((key) => {
+      if (key !== '*') return;
+      cache = null;
+      for (const l of [...listeners]) l();
+    });
+  }
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+/** For tests. */
+export function _resetGfx(): void {
+  cache = null;
+}

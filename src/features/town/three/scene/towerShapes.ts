@@ -1,0 +1,360 @@
+// Westbay's towers, one silhouette each (owner, 2026-12-10: "toà nhà cứ style trùng nhau, không mang tính biểu tượng",
+// next to pictures of AFK City: a gherkin with a lattice, a twisted stack, a stepped art-deco spire, a pair of curved
+// sails, twin towers with a bridge, a tapering mast, a tower with a halo). The shapes of well known skylines, drawn here
+// from nothing but rings: a "loft" stands a ring of points at each height and skins the space between them, so a
+// bulging, leaning or twisting tower is a few hundred triangles; the windows are still the facade shader's (materials.ts
+// addFacade), not geometry.
+//
+// Pure geometry, tested in towers.test.ts.
+
+import { Color } from 'three';
+import { shapes, type Merge } from './merge';
+import type { Facades } from './towers';
+
+/** A storey of a tower is this high (the shader's floor grid; every height here is a whole number of them). */
+export const FLOOR = 0.62;
+/** The facade styles the shader knows (materials.ts FACADE): the whole part of aFacade.w. */
+export const STYLE = { punched: 0, curtain: 1, crown: 2, shops: 3, diagrid: 4 } as const;
+
+/** How many silhouettes there are (the `v` of a tower is look + 4 × silhouette: cityWorld.ts). */
+export const SHAPES = 8;
+
+export interface Look {
+  wall: string;
+  crown: string;
+  fill: number;
+  style: number;
+  bay: number;
+}
+
+export interface FacadeSpec {
+  style: number;
+  seed: number;
+  fill: number;
+  bay: number;
+}
+
+/** A closed outline, as (x, z) points in order. */
+export type Ring = readonly (readonly [number, number])[];
+
+export const circle = (n: number, cx: number, cz: number, r: number, rot = 0): Ring =>
+  Array.from({ length: n }, (_, i) => [cx + Math.cos(rot + (i / n) * Math.PI * 2) * r, cz + Math.sin(rot + (i / n) * Math.PI * 2) * r] as const);
+
+export const rect = (cx: number, cz: number, hw: number, hd: number, rot = 0): Ring => {
+  const co = Math.cos(rot);
+  const si = Math.sin(rot);
+  return ([[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]] as const).map(([x, z]) => [cx + x * co - z * si, cz + x * si + z * co] as const);
+};
+
+const col = new Color();
+
+type V3 = [number, number, number];
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (a: V3): V3 => {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+
+const area = (r: Ring): number => {
+  let a = 0;
+  for (let i = 0; i < r.length; i++) {
+    const p = r[i];
+    const q = r[(i + 1) % r.length];
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  return a;
+};
+
+/**
+ * Skin a stack of rings (every ring the same number of points, `ys[j]` the height of ring j) with a facade, and close
+ * the top with a roof when `roof` is given. `smooth`: the normals blend round the curve (a gherkin); otherwise each
+ * quad is flat (a twisted block).
+ */
+export function loft(fx: Facades, ys: readonly number[], rings: readonly Ring[], wall: string, roof: string | null, f: FacadeSpec, smooth: boolean): void {
+  const k = ys.length;
+  const n = rings[0].length;
+  if (k < 2 || n < 3) return;
+  let L = 0;
+  for (const r of rings) {
+    let p = 0;
+    for (let i = 0; i < n; i++) p += Math.hypot(r[(i + 1) % n][0] - r[i][0], r[(i + 1) % n][1] - r[i][1]);
+    L = Math.max(L, p);
+  }
+  const ccw = area(rings[0]) > 0;
+  const w = col.set(wall).clone();
+  const fac = [FLOOR, f.bay, f.fill, f.style + Math.min(0.99, Math.max(0, f.seed))];
+  const P = (j: number, i: number): V3 => {
+    const q = rings[j][((i % n) + n) % n];
+    return [q[0], ys[j], q[1]];
+  };
+  // which way is out, from the way round the outline goes
+  const outward = (tu: V3): V3 => (ccw ? [tu[2], 0, -tu[0]] : [-tu[2], 0, tu[0]]);
+  const faceN = (nn: V3, tu: V3): V3 => (dot(nn, outward(tu)) < 0 ? [-nn[0], -nn[1], -nn[2]] : nn);
+  const vertexN = (j: number, i: number): V3 => {
+    const tu = sub(P(j, i + 1), P(j, i - 1));
+    const tv = sub(P(Math.min(k - 1, j + 1), i), P(Math.max(0, j - 1), i));
+    return faceN(unit(cross(tu, tv)), tu);
+  };
+  const push = (p: V3, nn: V3, u: number) => {
+    fx.pos.push(p[0], p[1], p[2]);
+    fx.nrm.push(nn[0], nn[1], nn[2]);
+    fx.col.push(w.r, w.g, w.b);
+    fx.fac.push(fac[0], fac[1], fac[2], fac[3]);
+    fx.fu.push(u, L);
+  };
+  for (let j = 0; j < k - 1; j++) {
+    for (let i = 0; i < n; i++) {
+      const A = P(j, i);
+      const B = P(j, i + 1);
+      const C = P(j + 1, i + 1);
+      const D = P(j + 1, i);
+      const flat = faceN(unit(cross(sub(B, A), sub(D, A))), sub(B, A));
+      const nA = smooth ? vertexN(j, i) : flat;
+      const nB = smooth ? vertexN(j, i + 1) : flat;
+      const nC = smooth ? vertexN(j + 1, i + 1) : flat;
+      const nD = smooth ? vertexN(j + 1, i) : flat;
+      const uA = (i / n) * L;
+      const uB = ((i + 1) / n) * L;
+      // the triangle (A, B, C) is wound to face the way `flat` points, or swapped
+      const front = dot(cross(sub(B, A), sub(C, A)), flat) > 0;
+      const tris: [V3, V3, number][][] = front
+        ? [[[A, nA, uA], [B, nB, uB], [C, nC, uB]], [[A, nA, uA], [C, nC, uB], [D, nD, uA]]]
+        : [[[A, nA, uA], [C, nC, uB], [B, nB, uB]], [[A, nA, uA], [D, nD, uA], [C, nC, uB]]];
+      for (const t of tris) for (const [p, nn, u] of t) push(p, nn, u);
+    }
+  }
+  if (roof) {
+    const r = col.set(roof).clone();
+    let cx = 0;
+    let cz = 0;
+    for (const q of rings[k - 1]) {
+      cx += q[0];
+      cz += q[1];
+    }
+    cx /= n;
+    cz /= n;
+    const y = ys[k - 1];
+    for (let i = 0; i < n; i++) {
+      const a = rings[k - 1][i];
+      const b = rings[k - 1][(i + 1) % n];
+      const up = (a[1] - cz) * (b[0] - cx) - (a[0] - cx) * (b[1] - cz) > 0;
+      const pts: [number, number][] = up ? [[cx, cz], [a[0], a[1]], [b[0], b[1]]] : [[cx, cz], [b[0], b[1]], [a[0], a[1]]];
+      for (const [x, z] of pts) {
+        fx.pos.push(x, y, z);
+        fx.nrm.push(0, 1, 0);
+        fx.col.push(r.r, r.g, r.b);
+        fx.fac.push(0, 0, 0, 0);
+        fx.fu.push(0, 0);
+      }
+    }
+  }
+}
+
+/** Everything a silhouette needs to know about the tower it builds. */
+export interface ShapeCtx {
+  fx: Facades;
+  lights: Merge;
+  look: Look;
+  /** the tower's middle, half sizes (the walls' edge), storeys in all, storeys of its podium (built by the caller) */
+  cx: number;
+  cz: number;
+  hw: number;
+  hd: number;
+  h: number;
+  podium: number;
+  seed: number;
+}
+
+const spec = (s: ShapeCtx, style: number, tag: number, fill = s.look.fill, bay = s.look.bay): FacadeSpec => ({ style, seed: (((s.seed * 7 + tag * 13) % 97) / 97) * 0.99, fill, bay });
+
+/** A lit crown for the top of a stack of rings: the last `floors` storeys of a loft, drawn in the crown style. */
+function crownTop(s: ShapeCtx, ys: number[], rings: Ring[], from: number, wall: string, smooth: boolean, tag: number): void {
+  loft(s.fx, ys.slice(from), rings.slice(from), wall, wall, spec(s, STYLE.crown, tag, 0.74, 0.46), smooth);
+}
+
+/** A beacon on a mast: a thin box and a red light. Returns the top of it. */
+function mast(s: ShapeCtx, y: number, len: number, x = s.cx, z = s.cz): number {
+  s.fx.solid(x - 0.03, y, z - 0.03, x + 0.03, y + len, z + 0.03, '#b9bdc4');
+  s.lights.add(shapes.sphere(0.07, 8, 6), '#ff6a5a', { x, y: y + len + 0.03, z }, { ao: false });
+  return y + len + 0.1;
+}
+
+/** Heights of m + 1 rings from y0 up `floors` storeys. */
+const heights = (y0: number, floors: number, m: number): number[] => Array.from({ length: m + 1 }, (_, i) => y0 + (floors * FLOOR * i) / m);
+
+/** The "gherkin": a glass egg on a lattice, widest about two fifths up, ending in a lit point. */
+function gherkin(s: ShapeCtx): number {
+  const R = Math.min(s.hw, s.hd) * 0.94;
+  const floors = s.h - s.podium;
+  const m = Math.max(8, Math.round(floors / 1.6));
+  const ys = heights(s.podium * FLOOR, floors, m);
+  const prof = (t: number) => (t <= 0.38 ? 0.62 + 0.38 * Math.sqrt(Math.max(0, 1 - ((0.38 - t) / 0.38) ** 2)) : Math.max(0.05, Math.sqrt(Math.max(0, 1 - ((t - 0.38) / 0.62) ** 2))));
+  const rings = ys.map((_, i) => circle(16, s.cx, s.cz, R * prof(i / m)));
+  const cut = Math.max(1, Math.min(m - 1, Math.round(m * (1 - 3 / floors))));
+  loft(s.fx, ys.slice(0, cut + 1), rings.slice(0, cut + 1), '#7fa0b4', null, spec(s, STYLE.diagrid, 1, 0.82, 0.5), true);
+  crownTop(s, ys, rings, cut, '#e6b87a', true, 2);
+  const top = ys[m];
+  return mast(s, top, 0.5);
+}
+
+/** A block whose floors turn, one over the next, and narrow a little as they go. */
+function twist(s: ShapeCtx): number {
+  const floors = s.h - s.podium - 2;
+  const m = Math.max(6, Math.round(floors / 1.5));
+  const y0 = s.podium * FLOOR;
+  const ys = heights(y0, floors + 2, m + 2);
+  const dir = s.seed % 2 === 0 ? 1 : -1;
+  const turn = 1.35 * dir;
+  const rings = ys.map((_, i) => {
+    const t = Math.min(1, i / (m + 2));
+    const k = 0.9 - 0.3 * t;
+    return rect(s.cx, s.cz, s.hw * k, s.hd * k, turn * t);
+  });
+  loft(s.fx, ys.slice(0, m + 1), rings.slice(0, m + 1), s.look.wall, null, spec(s, STYLE.curtain, 3, 0.9, 0.5), false);
+  crownTop(s, ys, rings, m, s.look.crown, false, 4);
+  return mast(s, ys[m + 2] + 0.05, 0.9);
+}
+
+/** Stepped back four times, a lit crown, a pyramid and a long spire: the shape of the 1930s. */
+function deco(s: ShapeCtx): number {
+  const floors = s.h - s.podium - 2;
+  const share = [0.42, 0.24, 0.2, 0.14];
+  const size = [0.94, 0.76, 0.58, 0.4];
+  let y = s.podium;
+  share.forEach((sh, k) => {
+    const fl = k === share.length - 1 ? floors - (y - s.podium) : Math.max(2, Math.round(floors * sh));
+    const ix = s.hw * size[k];
+    const iz = s.hd * size[k];
+    s.fx.box(s.cx - ix, y * FLOOR, s.cz - iz, s.cx + ix, (y + fl) * FLOOR, s.cz + iz, s.look.wall, s.look.crown, { style: STYLE.punched, seed: spec(s, 0, 5 + k).seed, fill: 0.46, bay: 0.6 });
+    // a ledge where it steps back
+    s.fx.solid(s.cx - ix - 0.05, (y + fl) * FLOOR - 0.04, s.cz - iz - 0.05, s.cx + ix + 0.05, (y + fl) * FLOOR + 0.03, s.cz + iz + 0.05, '#b9ad94');
+    y += fl;
+  });
+  const ci = 0.3;
+  const cw = s.hw * ci;
+  const cd = s.hd * ci;
+  s.fx.box(s.cx - cw, y * FLOOR, s.cz - cd, s.cx + cw, (y + 2) * FLOOR, s.cz + cd, s.look.crown, s.look.crown, { style: STYLE.crown, seed: spec(s, 0, 9).seed, fill: 0.74, bay: 0.4 });
+  const top = (y + 2) * FLOOR;
+  loft(s.fx, [top, top + 0.9], [rect(s.cx, s.cz, cw, cd), rect(s.cx, s.cz, cw * 0.18, cd * 0.18)], '#9aa3ad', '#9aa3ad', { style: 0, seed: 0, fill: 0, bay: 0.5 }, false);
+  return mast(s, top + 0.9, 1.4);
+}
+
+/** A crescent in section that leans and thins to a point: a sail. */
+function sail(s: ShapeCtx): number {
+  const R = Math.min(s.hw, s.hd) * 1.05;
+  const floors = s.h - s.podium;
+  const m = Math.max(8, Math.round(floors / 1.6));
+  const ys = heights(s.podium * FLOOR, floors, m);
+  const A = 1.25;
+  const e = 0.7 * R;
+  const rho = Math.hypot(R * Math.cos(A) + e, R * Math.sin(A));
+  const b0 = Math.atan2(R * Math.sin(A), R * Math.cos(A) + e);
+  const rot = (s.seed % 4) * (Math.PI / 2) + 0.4;
+  const section = (sc: number, lean: number): Ring => {
+    const pts: [number, number][] = [];
+    for (let i = 0; i <= 6; i++) {
+      const a = -A + (2 * A * i) / 6;
+      pts.push([R * Math.cos(a), R * Math.sin(a)]);
+    }
+    for (let i = 0; i <= 6; i++) {
+      const b = b0 - (2 * b0 * i) / 6;
+      pts.push([-e + rho * Math.cos(b), rho * Math.sin(b)]);
+    }
+    const co = Math.cos(rot);
+    const si = Math.sin(rot);
+    return pts.map(([x, z]) => {
+      const px = (x - R * 0.25) * sc + lean;
+      const pz = z * sc;
+      return [s.cx + px * co - pz * si, s.cz + px * si + pz * co] as const;
+    });
+  };
+  // (consecutive duplicate points at the tips are harmless: a quad with no width)
+  const rings = ys.map((_, i) => {
+    const t = i / m;
+    return section(1 - 0.84 * t ** 1.5, -R * 0.2 * t);
+  });
+  const cut = Math.max(1, m - 1);
+  loft(s.fx, ys.slice(0, cut + 1), rings.slice(0, cut + 1), '#b6c9d6', null, spec(s, STYLE.curtain, 6, 0.9, 0.5), true);
+  loft(s.fx, ys.slice(cut), rings.slice(cut), '#d8c49a', '#d8c49a', spec(s, STYLE.crown, 7, 0.74, 0.46), true);
+  return ys[m] + 0.2;
+}
+
+/** Two towers and a glass bridge between them, high up. */
+function twin(s: ShapeCtx): number {
+  const alongX = s.hw >= s.hd;
+  const long = alongX ? s.hw : s.hd;
+  const short = alongX ? s.hd : s.hw;
+  const tw = long * 0.38;
+  const gap = long - tw;
+  const heightsOf = [s.h, Math.max(s.podium + 6, s.h - 3)];
+  let top = 0;
+  heightsOf.forEach((hf, k) => {
+    const sgn = k === 0 ? -1 : 1;
+    const cx = s.cx + (alongX ? sgn * gap : 0);
+    const cz = s.cz + (alongX ? 0 : sgn * gap);
+    const ex = alongX ? tw : short * 0.9;
+    const ez = alongX ? short * 0.9 : tw;
+    const sp = spec(s, s.look.style, 10 + k);
+    s.fx.box(cx - ex, s.podium * FLOOR, cz - ez, cx + ex, (hf - 2) * FLOOR, cz + ez, s.look.wall, s.look.crown, { style: sp.style, seed: sp.seed, fill: s.look.fill, bay: s.look.bay });
+    s.fx.box(cx - ex * 0.8, (hf - 2) * FLOOR, cz - ez * 0.8, cx + ex * 0.8, hf * FLOOR, cz + ez * 0.8, s.look.crown, s.look.crown, { style: STYLE.crown, seed: spec(s, 0, 12 + k).seed, fill: 0.74, bay: 0.4 });
+    s.fx.solid(cx - ex * 0.8 - 0.04, hf * FLOOR, cz - ez * 0.8 - 0.04, cx + ex * 0.8 + 0.04, hf * FLOOR + 0.06, cz + ez * 0.8 + 0.04, '#9a9ea6');
+    top = Math.max(top, mast(s, hf * FLOOR + 0.06, k === 0 ? 1.5 : 0.8, cx, cz));
+  });
+  // the bridge, three storeys, two thirds of the way up the lower one
+  const by = Math.round(heightsOf[1] * 0.66);
+  const b0 = gap - tw;
+  const b1 = gap + tw;
+  const bx0 = alongX ? s.cx - b1 : s.cx - short * 0.55;
+  const bx1 = alongX ? s.cx + b1 : s.cx + short * 0.55;
+  const bz0 = alongX ? s.cz - short * 0.55 : s.cz - b1;
+  const bz1 = alongX ? s.cz + short * 0.55 : s.cz + b1;
+  void b0;
+  s.fx.box(bx0, by * FLOOR, bz0, bx1, (by + 3) * FLOOR, bz1, '#6f8392', '#6f8392', { style: STYLE.curtain, seed: spec(s, 0, 14).seed, fill: 0.9, bay: 0.5 });
+  return top;
+}
+
+/** A square shaft that tapers, a sloping roof and a tall mast. */
+function faceted(s: ShapeCtx): number {
+  const floors = s.h - s.podium - 3;
+  const m = Math.max(4, Math.round(floors / 3));
+  const y0 = s.podium * FLOOR;
+  const ys = heights(y0, floors, m);
+  const rings = ys.map((_, i) => {
+    const k = 0.92 - 0.3 * (i / m);
+    return rect(s.cx, s.cz, s.hw * k, s.hd * k);
+  });
+  loft(s.fx, ys, rings, s.look.wall, null, spec(s, STYLE.curtain, 15, 0.92, 0.5), false);
+  const k1 = 0.62;
+  const top1 = ys[m];
+  const crown = [top1, top1 + 3 * FLOOR];
+  loft(s.fx, crown, [rect(s.cx, s.cz, s.hw * k1, s.hd * k1), rect(s.cx, s.cz, s.hw * k1 * 0.86, s.hd * k1 * 0.86)], s.look.crown, null, spec(s, STYLE.crown, 16, 0.74, 0.46), false);
+  const roofY = crown[1];
+  loft(s.fx, [roofY, roofY + 1.3], [rect(s.cx, s.cz, s.hw * k1 * 0.86, s.hd * k1 * 0.86), rect(s.cx, s.cz, 0.05, 0.05)], '#aab3bd', '#aab3bd', { style: 0, seed: 0, fill: 0, bay: 0.5 }, false);
+  return mast(s, roofY + 1.3, 2.4);
+}
+
+/** A round shaft with a glowing disc round its head, and a point on that. */
+function halo(s: ShapeCtx): number {
+  const R = Math.min(s.hw, s.hd);
+  const floors = s.h - s.podium - 4;
+  const m = Math.max(3, Math.round(floors / 3));
+  const y0 = s.podium * FLOOR;
+  const ys = heights(y0, floors, m);
+  loft(s.fx, ys, ys.map(() => circle(14, s.cx, s.cz, R * 0.55)), s.look.wall, null, spec(s, STYLE.curtain, 17, 0.9, 0.5), true);
+  const y1 = ys[m];
+  const disc = [y1, y1 + 0.18, y1 + 1.3, y1 + 1.8];
+  const radius = [R * 0.55, R * 0.98, R * 0.98, R * 0.55];
+  loft(s.fx, disc, radius.map((r) => circle(14, s.cx, s.cz, r)), s.look.crown, s.look.crown, spec(s, STYLE.crown, 18, 0.74, 0.4), false);
+  loft(s.fx, [y1 + 1.8, y1 + 3.2], [circle(14, s.cx, s.cz, R * 0.4), circle(14, s.cx, s.cz, 0.04)], '#b7c2cc', '#b7c2cc', { style: 0, seed: 0, fill: 0, bay: 0.5 }, true);
+  s.lights.add(shapes.box(R * 1.96, 0.05, R * 1.96, 0.012, 1), '#ffd9a0', { x: s.cx, y: y1 + 0.1, z: s.cz }, { ao: false });
+  return mast(s, y1 + 3.2, 1.0);
+}
+
+const BUILDERS: readonly ((s: ShapeCtx) => number)[] = [gherkin, twist, deco, sail, twin, faceted, halo];
+
+/** A silhouette (1 … SHAPES − 1) on top of its podium; returns the top. Shape 0 is the plain stepped box (towers.ts). */
+export function addShape(shape: number, s: ShapeCtx): number {
+  return BUILDERS[(shape - 1) % BUILDERS.length](s);
+}

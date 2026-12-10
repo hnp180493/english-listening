@@ -32,12 +32,20 @@ export function treeGeometry(kind: TreeSpot['kind']): BufferGeometry {
   } else {
     const crown = kind === 'blossom' ? C.blossom : C.leafDeep;
     const top = kind === 'blossom' ? '#ffd9e6' : C.leaf;
-    m.add(shapes.cyl(0.07, 0.1, 0.62, 8), C.trunk, { y: 0.31 });
-    m.add(shapes.cyl(0.035, 0.05, 0.3, 6), C.trunk, { x: 0.1, y: 0.62, rz: -0.6 });
-    m.add(shapes.sphere(0.44, 11, 8), crown, { y: 0.95 }, { top });
-    m.add(shapes.sphere(0.3, 10, 7), crown, { x: 0.28, y: 0.82, z: 0.1 }, { top });
-    m.add(shapes.sphere(0.28, 10, 7), crown, { x: -0.22, y: 0.8, z: 0.2 }, { top });
-    m.add(shapes.sphere(0.26, 10, 7), crown, { x: 0.05, y: 1.22, z: -0.08 }, { top });
+    // (owner, 2026-12-10, next to AFK City's: a slim trunk and a crown of many clumps, each a shade of its own)
+    m.add(shapes.cyl(0.055, 0.1, 0.74, 8), C.trunk, { y: 0.37 });
+    m.add(shapes.cyl(0.03, 0.045, 0.34, 6), C.trunk, { x: 0.11, y: 0.72, rz: -0.65 });
+    m.add(shapes.cyl(0.028, 0.04, 0.3, 6), C.trunk, { x: -0.1, y: 0.78, rz: 0.6 });
+    const lobes: [number, number, number, number, number][] = [
+      [0, 1.02, 0, 0.4, 0],
+      [0.3, 0.9, 0.1, 0.3, -0.05],
+      [-0.27, 0.93, 0.17, 0.3, 0.04],
+      [0.04, 1.38, -0.05, 0.3, 0.08],
+      [-0.14, 1.12, -0.3, 0.27, -0.04],
+      [0.2, 1.2, 0.24, 0.25, 0.06],
+      [-0.05, 0.76, 0.22, 0.23, -0.1],
+    ];
+    for (const [x, y, z, r, sh] of lobes) m.add(shapes.sphere(r, 8, 6), crown, { x, y, z }, { top, shade: sh });
     if (kind === 'blossom') {
       // a few white flowers in the crown
       for (let i = 0; i < 7; i++) {
@@ -122,6 +130,8 @@ function flowerGeometry(): BufferGeometry {
 export interface Nature {
   group: Group;
   dispose: () => void;
+  /** Draw only this share (0 … 1) of the trees ("Đồ họa": a lighter level draws fewer); the rest of each cell's list is skipped. */
+  setShare?: (share: number) => void;
 }
 
 const o = new Object3D();
@@ -156,8 +166,11 @@ export function buildTrees(spots: readonly TreeSpot[], mats: Materials, castShad
     if (all.length === 0) continue;
     const geo = treeGeometry(kind);
     geos.push(geo);
-    for (const list of byCell(all)) {
+    for (const cell of byCell(all)) {
+      // (by their own random number: the first few of a cell are a scatter of it, not one corner)
+      const list = [...cell].sort((a, b) => a.seed - b.seed);
       const inst = new InstancedMesh(geo, mats.sway, list.length);
+      inst.userData.full = list.length;
       list.forEach((s, i) => {
         o.position.set(s.x, lift(s.x, s.z), s.z);
         o.rotation.set(0, s.seed * Math.PI * 2, 0);
@@ -180,6 +193,14 @@ export function buildTrees(spots: readonly TreeSpot[], mats: Materials, castShad
     dispose: () => {
       for (const g of geos) g.dispose();
       group.children.forEach((c) => (c as InstancedMesh).dispose());
+    },
+    setShare: (share) => {
+      const k = Math.max(0, Math.min(1, share));
+      for (const c of group.children) {
+        const m = c as InstancedMesh;
+        const full = typeof m.userData.full === 'number' ? m.userData.full : m.count;
+        m.count = Math.ceil(full * k);
+      }
     },
   };
 }

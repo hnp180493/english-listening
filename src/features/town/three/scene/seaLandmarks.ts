@@ -1,0 +1,94 @@
+// Westbay's sea (owner, 2026-12-10, next to AFK City's: "landmark, vui chơi, cảng biển"): things out on the water that
+// say "a big city on a coast" from far off: an island with a green lady holding up a torch, a container ship, a line
+// of wind turbines. Plain merged shapes, standing far enough out that nobody walks into them, so no colliders.
+//
+// Pure geometry (one Merge), tested in seaLandmarks.test.ts.
+
+import type { BufferGeometry } from 'three';
+import { BoxGeometry } from 'three';
+import { Merge, placeMatrix, shapes } from './merge';
+import { WATER_LEVEL } from './terrain';
+
+const SEA = WATER_LEVEL;
+
+/** A plain box (12 triangles): a rounded one is dozens, and a ship carries a hundred containers. */
+const cube = (w: number, h: number, d: number, _r?: number) => shapes.custom(`q${w},${h},${d}`, () => new BoxGeometry(w, h, d), true);
+
+/** The island and its statue, centred on the origin, standing on the sea floor. About 4.6 tall. */
+function island(m: Merge): void {
+  m.add(shapes.cyl(2.3, 2.6, 0.6, 20), '#8d8a7e', { y: SEA - 0.15 }, { ao: false });
+  m.add(shapes.cyl(2.05, 2.1, 0.12, 20), '#6f9b53', { y: SEA + 0.17 }, { ao: false });
+  // a ring of small trees and paths are too small to read from here: a lawn and the star-shaped fort under the pedestal
+  for (let k = 0; k < 11; k++) {
+    const a = (k / 11) * Math.PI * 2;
+    m.add(shapes.sphere(0.2, 6, 4), k % 2 ? '#4f7c3f' : '#5f8c48', { x: Math.cos(a) * 1.65, y: SEA + 0.3, z: Math.sin(a) * 1.65, s: [1, 0.9, 1] }, { ao: false });
+  }
+  m.add(shapes.cyl(1.2, 1.35, 0.3, 11), '#8a8f94', { y: SEA + 0.35 });
+  m.add(shapes.cyl(0.8, 1.0, 0.3, 11), '#989da2', { y: SEA + 0.62 });
+  // the pedestal
+  m.add(cube(0.9, 0.9, 0.9, 0.03), '#a7a59c', { y: SEA + 1.2 });
+  m.add(cube(0.7, 0.55, 0.7, 0.03), '#b9b7ad', { y: SEA + 1.92 });
+  m.add(cube(0.82, 0.08, 0.82, 0.02), '#8f8d85', { y: SEA + 2.2 });
+  // the figure: a robe that narrows, a shoulder, a head with a crown of spikes, an arm up with a torch, a tablet
+  const verd = '#5fa092';
+  const verdDeep = '#4a8578';
+  m.add(shapes.cone(0.34, 1.35, 10), verd, { y: SEA + 2.9 }, { ao: false, shade: -0.04 });
+  m.add(shapes.sphere(0.2, 8, 6), verd, { y: SEA + 3.6, s: [1.2, 0.8, 0.9] }, { ao: false });
+  m.add(shapes.sphere(0.14, 8, 6), verd, { y: SEA + 3.85 }, { ao: false, shade: 0.04 });
+  for (let k = 0; k < 7; k++) {
+    const a = -1.1 + (k / 6) * 2.2 + Math.PI / 2;
+    m.add(shapes.cone(0.025, 0.2, 4), verdDeep, { x: Math.cos(a) * 0.14, y: SEA + 4.0 + Math.sin(a) * 0.06, z: Math.sin(a) * 0.14, rz: -Math.cos(a) * 0.7, rx: Math.sin(a) * 0.7 }, { ao: false });
+  }
+  m.add(shapes.cyl(0.05, 0.07, 0.95, 6), verd, { x: 0.2, y: SEA + 4.05, rz: -0.18 }, { ao: false });
+  m.add(shapes.cyl(0.07, 0.05, 0.22, 6), '#c9a24a', { x: 0.28, y: SEA + 4.6 }, { ao: false });
+  m.add(shapes.sphere(0.12, 8, 6), '#ffd98a', { x: 0.29, y: SEA + 4.78 }, { ao: false });
+  m.add(cube(0.1, 0.32, 0.22, 0.01), verdDeep, { x: -0.27, y: SEA + 3.3, rz: 0.2 }, { ao: false });
+}
+
+/** A container ship, bow towards +x, its middle at the origin: a hull, a bridge aft, stacks of boxes in many colours. About 3.4 long. */
+function ship(m: Merge): void {
+  const L = 4.6;
+  m.add(cube(L, 0.36, 1.0, 0.1), '#2b3340', { y: SEA + 0.05 }, { ao: false });
+  m.add(cube(L * 0.9, 0.12, 0.96, 0.03), '#a23b32', { y: SEA - 0.12 }, { ao: false });
+  m.add(shapes.cone(0.5, 0.8, 4), '#2b3340', { x: L / 2 + 0.2, y: SEA + 0.05, rz: -Math.PI / 2, ry: Math.PI / 4, s: [0.65, 1, 1] }, { ao: false });
+  m.add(cube(0.5, 0.2, 0.96, 0.03), '#d8d4c8', { x: -L * 0.38, y: SEA + 0.33 }, { ao: false });
+  m.add(cube(0.5, 0.7, 0.8, 0.03), '#e9e6dc', { x: -L * 0.38, y: SEA + 0.75 }, { ao: false });
+  m.add(cube(0.2, 0.3, 0.7, 0.02), '#3b4a5a', { x: -L * 0.38, y: SEA + 1.2 }, { ao: false });
+  const colours = ['#c6483d', '#2f6fb3', '#e0a93a', '#3f8f5a', '#d8d4c8', '#7a4a9a'];
+  for (let k = 0; k < 9; k++) {
+    for (let z = 0; z < 3; z++) {
+      const tall = 1 + ((k * 5 + z * 3) % 3);
+      for (let t = 0; t < tall; t++) {
+        m.add(cube(0.34, 0.2, 0.28, 0.01), colours[(k * 2 + z + t * 3) % colours.length], { x: -L * 0.2 + k * 0.38, y: SEA + 0.34 + t * 0.2, z: (z - 1) * 0.3 }, { ao: false });
+      }
+    }
+  }
+}
+
+/** One wind turbine: a white tower and a nacelle, three blades, a foot in the sea. About 3.2 tall. */
+function turbine(m: Merge, x: number, z: number, turn: number): void {
+  m.add(shapes.cyl(0.12, 0.2, 0.5, 8), '#d4d8dc', { x, y: SEA + 0.1, z }, { ao: false });
+  m.add(shapes.cyl(0.05, 0.1, 2.6, 8), '#eef0f2', { x, y: SEA + 1.55, z }, { ao: false });
+  m.add(cube(0.16, 0.14, 0.34, 0.03), '#eef0f2', { x, y: SEA + 2.9, z }, { ao: false });
+  for (let b = 0; b < 3; b++) {
+    const a = turn + (b * Math.PI * 2) / 3;
+    m.add(cube(0.035, 1.05, 0.02, 0.005), '#f4f6f8', { x: x - Math.sin(a) * 0.55, y: SEA + 2.9 + Math.cos(a) * 0.55, z: z - 0.2, rz: a }, { ao: false });
+  }
+}
+
+/** Everything out at sea for a world of `size` tiles: east of it. Returns null where there is nothing to draw. */
+export function buildSeaLandmarks(size: number): BufferGeometry | null {
+  const m = new Merge();
+  const S = size;
+  // the island with the statue, off the east shore
+  const place = (build: (mm: Merge) => void, x: number, z: number, ry = 0, s = 1) => {
+    m.base = placeMatrix({ x, z, ry, s });
+    build(m);
+    m.base = null;
+  };
+  place(island, S + 16, S * 0.34, 0, 1.8);
+  place(ship, S + 10, S * 0.64, 0.2, 1.7);
+  place(ship, S + 24, S * 0.82, -0.1, 1.7);
+  for (let k = 0; k < 5; k++) place((mm) => turbine(mm, 0, 0, k * 0.5), S + 26 + (k % 2) * 4, S * 0.08 + k * S * 0.05, 0, 1.6);
+  return m.build();
+}

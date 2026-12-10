@@ -16,7 +16,7 @@ export interface Kit {
 }
 
 export function newKit(W: number, D: number): Kit {
-  return { body: new Merge(), glass: new Merge(), bulbs: new Merge(), W, D };
+  return { body: new Merge(), glass: new Merge({ seed: true }), bulbs: new Merge(), W, D };
 }
 
 export type Face = 'front' | 'back' | 'left' | 'right';

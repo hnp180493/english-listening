@@ -248,24 +248,25 @@ const block = (x: number, y: number, w: number, d: number, h: number, v: number)
 
 const RAW_SCENERY: readonly WorldScenery[] = [
   // the skyline along the north edge, behind Market Street
-  block(17, 3, 4, 4, 5, 0),
-  block(23, 1, 5, 5, 7, 1),
-  block(30, 2, 4, 4, 4, 2),
-  block(35, 1, 5, 5, 6, 3),
+  // (owner, 2026-12-10: the far edges rise into towers, 10 storeys and up: three/scene/towers.ts)
+  block(17, 3, 4, 4, 20, 17),
+  block(23, 1, 5, 5, 30, 5),
+  block(30, 2, 4, 4, 24, 12),
+  block(35, 1, 5, 5, 26, 11),
   block(22, 7, 2, 3, 3, 2),
   block(31, 7, 1, 3, 2, 0),
   block(37, 8, 4, 3, 3, 1),
   // the west edge, round the station
-  block(0, 0, 3, 5, 6, 3),
-  block(0, 6, 2, 5, 4, 0),
-  block(0, 13, 3, 5, 5, 1),
-  block(5, 0, 4, 2, 4, 2),
-  block(10, 0, 3, 4, 5, 0),
+  block(0, 0, 3, 5, 22, 25),
+  block(0, 6, 2, 5, 10, 0),
+  block(0, 13, 3, 5, 18, 31),
+  block(5, 0, 4, 2, 11, 2),
+  block(10, 0, 3, 4, 20, 22),
   // the office district's towers, behind the head office and the studio
-  block(45, 1, 4, 5, 8, 1),
-  block(50, 0, 3, 3, 6, 3),
-  block(56, 1, 5, 6, 9, 0),
-  block(62, 1, 4, 7, 7, 2),
+  block(45, 1, 4, 5, 26, 14),
+  block(50, 0, 3, 3, 20, 27),
+  block(56, 1, 5, 6, 34, 9),
+  block(62, 1, 4, 7, 24, 16),
   // the taxi waits at the rank
   { kind: 'taxi', tiles: [T(20, 23), T(21, 23)], dir: 'x' },
   // the seafront: umbrellas on the sand, a jetty and boats on the bay
@@ -481,7 +482,32 @@ const STRETCHED = stretchWorld(RAW_WORLD, CITY_CUTS_X, CITY_CUTS_Y);
  * bare grass, one tile clear of every street, square, house, door, seat, prop and spot people use (a walk is never
  * shut off), two or three storeys (a tall one south of a street would hide it), one tile apart. Deterministic.
  */
-function fillers(w: TownWorld, reserved: readonly Tile[] = []): WorldScenery[] {
+/** A deterministic 0 … 1 for a tile (no randomness at load: the same city every time). */
+function tileHash(x: number, y: number, seed: number): number {
+  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1274126177)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Smooth noise over tiles (a value noise on a grid of `cell` tiles): where the city's parks lie. */
+function tileNoise(x: number, y: number, cell: number, seed: number): number {
+  const gx = x / cell;
+  const gy = y / cell;
+  const x0 = Math.floor(gx);
+  const y0 = Math.floor(gy);
+  const fx = gx - x0;
+  const fy = gy - y0;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const a = tileHash(x0, y0, seed) * (1 - sx) + tileHash(x0 + 1, y0, seed) * sx;
+  const b = tileHash(x0, y0 + 1, seed) * (1 - sx) + tileHash(x0 + 1, y0 + 1, seed) * sx;
+  return a * (1 - sy) + b * sy;
+}
+
+/** The open ground the city keeps as parks (owner, 2026-12-10: AFK City's parks full of trees): no flats here, trees instead. */
+const isPark = (x: number, y: number): boolean => tileNoise(x, y, 9, 11) > 0.6;
+
+function fillers(w: TownWorld, reserved: readonly Tile[] = []): { blocks: WorldScenery[]; trees: [number, number, string][] } {
   const S = w.size;
   const used = new Set<number>();
   const key = (x: number, y: number) => y * S + x;
@@ -526,7 +552,7 @@ function fillers(w: TownWorld, reserved: readonly Tile[] = []): WorldScenery[] {
     for (let x = 1; x < S - 1; x++) {
       // the biggest of a few sizes that fits here
       const size = ([[4, 3], [3, 3], [3, 2], [2, 2]] as const).find(([bw, bd]) => {
-        for (let j = 0; j < bd; j++) for (let i = 0; i < bw; i++) if (!open(x + i, y + j)) return false;
+        for (let j = 0; j < bd; j++) for (let i = 0; i < bw; i++) if (!open(x + i, y + j) || isPark(x + i, y + j)) return false;
         return true;
       });
       if (!size) continue;
@@ -537,26 +563,48 @@ function fillers(w: TownWorld, reserved: readonly Tile[] = []): WorldScenery[] {
       for (let j = -1; j <= bd; j++) for (let i = -1; i <= bw; i++) used.add(key(x + i, y + j));
     }
   }
-  return out;
+  // the parks: trees on the open ground left (the same test as for a block, so no walk is ever shut off), most of them
+  // round, some pines, a few trees to the tile, the denser the deeper in the park
+  const trees: [number, number, string][] = [];
+  for (let y = 1; y < S - 1; y++) {
+    for (let x = 1; x < S - 1; x++) {
+      if (!open(x, y) || !isPark(x, y)) continue;
+      const depth = tileNoise(x, y, 9, 11);
+      if (tileHash(x, y, 5) > 0.3 + (depth - 0.6) * 1.5) continue;
+      trees.push([x, y, tileHash(x, y, 6) < 0.72 ? 'T' : 't']);
+    }
+  }
+  return { blocks: out, trees };
 }
 
 /** The harbour's warehouses on the bay (data/city/warehouses.ts, docs/town.md §32), in the stretched map's coordinates. */
 const WITH_WAREHOUSES: TownWorld = { ...STRETCHED, scenery: [...(STRETCHED.scenery ?? []), ...warehouseScenery()] };
 
-export const CITY_WORLD: TownWorld = {
-  ...WITH_WAREHOUSES,
-  // (the quay lane in front of the warehouses stays open ground)
-  scenery: [...(WITH_WAREHOUSES.scenery ?? []), ...fillers(WITH_WAREHOUSES, quayLane())],
+// (what is put in later, the street furniture and the vehicles, keeps its tiles clear of the parks' trees too)
+const CITY_VEHICLES: NonNullable<TownWorld['vehicles']> = [
   // to ride (the stretched map's own coordinates): a car at the taxi rank and one on the harbour, scooters on Market
   // Street and Arts Street, a bike by the station (data/vehicles.test.ts: open ground, clear of what people use)
-  vehicles: [
-    // Rico's taxi firm's cars, two hire scooters (nobody keeps them), the bike left at the station that Pete lends out
-    { kind: 'car', at: T(30, 31), heading: 0, keeper: 'rico' },
-    { kind: 'car', at: T(69, 80), heading: 0, keeper: 'rico' },
-    { kind: 'scooter', at: T(47, 19), heading: 0 },
-    { kind: 'scooter', at: T(34, 50), heading: 0 },
-    { kind: 'bike', at: T(18, 32), heading: Math.PI / 2, keeper: 'pete' },
-  ],
+  // Rico's taxi firm's cars, two hire scooters (nobody keeps them), the bike left at the station that Pete lends out
+  { kind: 'car', at: T(30, 31), heading: 0, keeper: 'rico' },
+  { kind: 'car', at: T(69, 80), heading: 0, keeper: 'rico' },
+  { kind: 'scooter', at: T(47, 19), heading: 0 },
+  { kind: 'scooter', at: T(34, 50), heading: 0 },
+  { kind: 'bike', at: T(18, 32), heading: Math.PI / 2, keeper: 'pete' },
+];
+const FILL = fillers(WITH_WAREHOUSES, [...quayLane(), ...CITY_FURNITURE.map((f) => T(Math.floor(f.x), Math.floor(f.y))), ...CITY_VEHICLES.map((v) => T(Math.floor(v.at.x), Math.floor(v.at.y)))]);
+/** The map's rows with the parks' trees planted. */
+const PLANTED_ROWS: readonly string[] = (() => {
+  const g = WITH_WAREHOUSES.rows.map((r) => r.split(''));
+  for (const [x, y, ch] of FILL.trees) if (g[y][x] === '.') g[y][x] = ch;
+  return g.map((r) => r.join(''));
+})();
+
+export const CITY_WORLD: TownWorld = {
+  ...WITH_WAREHOUSES,
+  rows: PLANTED_ROWS,
+  // (the quay lane in front of the warehouses stays open ground)
+  scenery: [...(WITH_WAREHOUSES.scenery ?? []), ...FILL.blocks],
+  vehicles: CITY_VEHICLES,
   // bins, post boxes, crates, hydrants… (data/townFurniture.ts, in the stretched map's coordinates)
   furniture: CITY_FURNITURE,
 };

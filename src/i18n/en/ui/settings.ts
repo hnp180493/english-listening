@@ -280,6 +280,9 @@ const settings: Record<string, string> = {
   'Giữ nguyên toàn bộ tiến trình học: thẻ Ôn tập (cả thẻ lấy từ thị trấn và từ tin nhắn), lỗi viết đã ghi, bài học, chép chính tả, kiểm tra, nhật ký nghe, Báo cáo và cài đặt.': 'All your learning progress stays: Review cards (including those from the town and from texts), saved writing mistakes, lessons, dictation, checkups, listening log, Progress report and settings.',
   'Đang đăng nhập tài khoản: các máy khác cũng chơi lại từ đầu.': 'You\'re signed in: your other devices restart the town too.',
   'Chơi lại từ đầu': 'Restart from scratch',
+  'Đồ họa của Thị trấn': 'Town graphics',
+  'Tự động: máy này được xếp ở mức {}, và tự hạ khi hình giật.': 'Auto: this device is rated {0}, and it steps down when the picture stutters.',
+  'Chỉ lưu trên máy này. Đổi xong, mở lại Thị trấn là thấy.': 'Saved on this device only. After a change, reopen the town to see it.',
 };
 
 export default settings;

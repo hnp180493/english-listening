@@ -41,6 +41,8 @@ export interface Shared {
   glint: IUniform<Vector4>;
   /** The glitter's colour: warm white at noon, gold at dawn and dusk, silver from the moon. */
   glintColour: IUniform<Color>;
+  /** 1 in Westbay: at night only some windows are lit, each its own warm or cool white (the glass's own number, Merge seed); 0 in the town: all alike. */
+  winVar: IUniform<number>;
 }
 
 /** The water's colour at the shoreline and out in the middle (terrain.ts paints between them; the shader reads it back). */
@@ -113,6 +115,109 @@ function addHoles(shader: WebGLProgramParametersWithUniforms, shared: Shared): v
         }
       }`,
     );
+}
+
+/**
+ * Westbay's windows at night: each has its own number (aSeed, from where it stands), so a block is a pattern of lit and
+ * dark windows, more of them lit as the night deepens, each lit one warm or cool white and a little brighter or dimmer.
+ * A glass with no number (aSeed 0, or the town: winVar 0) glows as it always did.
+ */
+function addWindows(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
+  shader.uniforms.uNight = shared.night;
+  shader.uniforms.uWinVar = shared.winVar;
+  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSeed;\nvarying float vSeed;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeed = aSeed;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uNight;\nuniform float uWinVar;\nvarying float vSeed;')
+    .replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      if (vSeed > 0.0 && uWinVar > 0.5) {
+        float wsA = fract(vSeed * 91.7);
+        float wsB = fract(vSeed * 313.3 + 0.37);
+        float wsOn = step(wsA, mix(0.12, 0.66, uNight));
+        vec3 wsTint = mix(vec3(1.0, 0.8, 0.5), vec3(0.8, 0.9, 1.0), smoothstep(0.62, 0.9, wsB));
+        totalEmissiveRadiance *= wsOn * wsTint * (0.65 + 0.7 * wsB) * 1.15;
+      }`,
+    );
+}
+
+/**
+ * The facades of Westbay's towers (towers.ts): a grid of windows per face from three numbers a vertex carries (aFacade:
+ * floor height, bay width, glass fraction, style + seed; aFaceU: how far along its face the vertex is, and how long the
+ * face is). Geometry without them (aFacade 0: everything else the material draws) is untouched. By day the glass takes
+ * the wall's colour and the sky's, some panes have blinds; at night windows are lit or dark each by a number of its own,
+ * the crown always lit. No texture, no extra draw call: this is the standard material's own shader.
+ */
+function addFacade(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
+  shader.uniforms.uNightF = shared.night;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec4 aFacade;\nattribute vec2 aFaceU;\nvarying vec4 vFacade;\nvarying vec2 vFaceU;\nvarying vec3 vWn;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFacade = aFacade;\nvFaceU = aFaceU;\nvWn = normalize(mat3(modelMatrix) * normal);');
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+uniform float uNightF;
+varying vec4 vFacade;
+varying vec2 vFaceU;
+varying vec3 vWn;
+float fcWin = 0.0;
+vec3 fcEmit = vec3(0.0);
+float fcHash(vec2 p) {
+  p = fract(p * vec2(443.897, 441.423));
+  p += dot(p, p.yx + 19.19);
+  return fract((p.x + p.y) * p.x);
+}`,
+    )
+    .replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      if (vFacade.x > 0.0 && vFaceU.y > 0.0) {
+        float fcStyle = floor(vFacade.w + 0.001);
+        float fcSeed = fract(vFacade.w);
+        float fcNb = max(1.0, floor(vFaceU.y / vFacade.y + 0.5));
+        vec2 fcCell = vec2(vFaceU.x / vFaceU.y * fcNb, vWxW.y / vFacade.x);
+        vec2 fcId = floor(fcCell);
+        vec2 fcF = fract(fcCell);
+        vec2 fcD = fwidth(fcCell);
+        float fcAa = clamp(max(fcD.x, fcD.y) * 0.8, 0.012, 0.4);
+        float fcMx = (1.0 - vFacade.z) * 0.5;
+        bool fcCurtain = (fcStyle > 0.5 && fcStyle < 1.5) || fcStyle > 3.5;
+        float fcLo = fcCurtain ? 0.08 : 0.2;
+        float fcHi = fcCurtain ? 0.93 : 0.82;
+        float fcIn = smoothstep(fcMx - fcAa, fcMx + fcAa, fcF.x) * (1.0 - smoothstep(1.0 - fcMx - fcAa, 1.0 - fcMx + fcAa, fcF.x)) * smoothstep(fcLo - fcAa, fcLo + fcAa, fcF.y) * (1.0 - smoothstep(fcHi - fcAa, fcHi + fcAa, fcF.y));
+        // (far off a window is smaller than a pixel: the pattern gives way to its average)
+        if (fcStyle > 3.5) {
+          // a lattice of slanted frames over glass (diamonds two bays wide and two storeys high)
+          vec2 fcG = vec2(fcCell.x * 0.5, fcCell.y * 0.5);
+          vec2 fcL = vec2(fract(fcG.x + fcG.y), fract(fcG.x - fcG.y));
+          float fcLn = min(min(fcL.x, 1.0 - fcL.x), min(fcL.y, 1.0 - fcL.y));
+          float fcW = 0.06 + fcAa * 0.5;
+          fcIn = smoothstep(fcW - fcAa * 0.5, fcW + fcAa * 0.5, fcLn);
+          fcId = vec2(floor(fcG.x + fcG.y), floor(fcG.x - fcG.y));
+        }
+        float fcFar = smoothstep(0.16, 0.5, max(fcD.x, fcD.y));
+        fcWin = mix(fcIn, vFacade.z * (fcHi - fcLo), fcFar);
+        vec2 fcK = fcId + vec2(fcSeed * 53.0, fcSeed * 29.0 + floor(atan(vWn.z, vWn.x) * 1.27 + 0.5) * 11.0);
+        float fcH1 = fcHash(fcK);
+        float fcH2 = fcHash(fcK + 17.3);
+        float fcH3 = fcHash(fcK + 71.9);
+        vec3 fcWall = diffuseColor.rgb;
+        vec3 fcGlass = fcCurtain
+          ? fcWall * 0.28 + vec3(0.015, 0.03, 0.045) + uSkyRefl * (0.55 + 0.5 * fcH1)
+          : fcWall * 0.22 + vec3(0.012, 0.022, 0.034) + uSkyRefl * 0.35;
+        if (fcStyle < 1.5) fcGlass = mix(fcGlass, fcWall * 0.9, 0.55 * mix(step(0.86, fcH2), 0.14, fcFar));
+        diffuseColor.rgb = mix(fcWall * (0.8 + 0.2 * smoothstep(0.0, 1.5, vWxW.y)), fcGlass, fcWin);
+        // at night: which windows are lit (more as it deepens; a crown and the shop fronts more than the floors between)
+        float fcProb = fcStyle > 3.5 ? mix(0.3, 0.85, uNightF) : fcStyle > 2.5 ? mix(0.3, 0.92, uNightF) : fcStyle > 1.5 ? mix(0.55, 0.98, uNightF) : mix(0.05, 0.6, uNightF);
+        // (far off, no single window is told apart: the share lit stands for them, so there is no speckle)
+        float fcLit = mix(step(fcH2, fcProb), fcProb, fcFar) * fcWin;
+        vec3 fcCol = fcStyle > 1.5 && fcStyle < 2.5 ? vec3(1.0, 0.66, 0.34) : mix(vec3(1.0, 0.74, 0.4), vec3(0.8, 0.9, 1.0), smoothstep(0.7, 0.93, fcH3));
+        fcEmit = fcLit * fcCol * mix(0.7 + 0.6 * fcH1, 1.0, fcFar) * (fcStyle > 1.5 && fcStyle < 2.5 ? 0.62 : 0.4);
+      }`,
+    )
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, fcWin);')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fcEmit * smoothstep(0.08, 0.55, uNightF);');
 }
 
 /** Add the wind to a material's vertex shader: higher vertices move more, each instance at its own moment. */
@@ -207,17 +312,19 @@ function addWater(shader: WebGLProgramParametersWithUniforms, shared: Shared): v
 }
 
 export function makeMaterials(): Materials {
-  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, weather: makeWeatherUniforms(), moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) } };
+  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, weather: makeWeatherUniforms(), moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 } };
   const std = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
   std.onBeforeCompile = (s) => {
     addHoles(s, shared);
     addWeather(s, shared.weather, { wet: true, shade: true, mist: true });
+    addFacade(s, shared);
   };
   std.customProgramCacheKey = () => 'town-std';
   const hot = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, emissive: '#fff4dc', emissiveIntensity: 0.14 });
   hot.onBeforeCompile = (s) => {
     addHoles(s, shared);
     addWeather(s, shared.weather, { wet: true, shade: true, mist: true });
+    addFacade(s, shared);
   };
   hot.customProgramCacheKey = () => 'town-hot';
   const faded = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false });
@@ -234,6 +341,8 @@ export function makeMaterials(): Materials {
     const hit = glassList.find((e) => e.glow === g);
     if (hit) return hit.mat;
     const mat = new MeshStandardMaterial({ color: C.glass, roughness: 0.25, metalness: 0.05 });
+    mat.onBeforeCompile = (s) => addWindows(s, shared);
+    mat.customProgramCacheKey = () => 'town-glass';
     glassList.push({ mat, glow: g });
     paintGlass(mat, g);
     return mat;

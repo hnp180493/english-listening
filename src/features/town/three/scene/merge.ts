@@ -43,6 +43,7 @@ function shape(key: string, make: () => BufferGeometry, flat = false): BufferGeo
 }
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
+const fract = (x: number) => x - Math.floor(x);
 
 export const shapes = {
   /** A box with rounded edges, centred on the origin. */
@@ -90,8 +91,15 @@ export class Merge {
   private pos: number[] = [];
   private norm: number[] = [];
   private col: number[] = [];
+  /** A number per window (0 … 1) for the glass: which are lit at night (materials.ts). Only a Merge made with `seed`. */
+  private sd: number[] = [];
+  private readonly seeded: boolean;
   /** Applied to every piece added (a house is built at its origin, then placed in the town). */
   base: Matrix4 | null = null;
+
+  constructor(opts: { seed?: boolean } = {}) {
+    this.seeded = !!opts.seed;
+  }
 
   get vertexCount(): number {
     return this.pos.length / 3;
@@ -110,6 +118,8 @@ export class Merge {
       if (paint.shade) shadeColor(colB, paint.shade);
     }
     const ao = paint.ao !== false;
+    // (one number for the whole piece, from where it stands: a window is one piece; never 0, which means "no number")
+    const seed = this.seeded ? 0.02 + 0.98 * fract(Math.sin(m.elements[12] * 12.9898 + m.elements[13] * 78.233 + m.elements[14] * 37.719) * 43758.5453) : 0;
     const P = geo.getAttribute('position');
     const N = geo.getAttribute('normal');
     for (let i = 0; i < P.count; i++) {
@@ -121,6 +131,7 @@ export class Merge {
       // a soft shade where things meet the ground
       const k = ao ? 0.78 + 0.22 * Math.min(1, Math.max(0, v.y / 0.45)) : 1;
       this.col.push(c.r * k, c.g * k, c.b * k);
+      if (this.seeded) this.sd.push(seed);
     }
     return this;
   }
@@ -238,6 +249,7 @@ export class Merge {
     g.setAttribute('position', new Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new Float32BufferAttribute(this.norm, 3));
     g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
+    if (this.seeded && this.sd.length === this.pos.length / 3) g.setAttribute('aSeed', new Float32BufferAttribute(this.sd, 1));
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;

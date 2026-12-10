@@ -841,6 +841,15 @@ const page: Record<string, string> = {
   'Nghe kênh đêm của Bayline': 'Listen to Bayline\'s night channel',
   'Xe gác của Bayline trên {}': 'Bayline\'s guard car on {0}',
   'Nghe kênh của Bayline. Đừng để người của Kemp thấy bạn.': 'Listen to Bayline\'s channel. Don\'t let Kemp\'s people see you.',
+  'Thấp': 'Low',
+  'Rất cao': 'Ultra',
+  'Không đổ bóng, ít cây, ảnh vừa với màn hình. Nhẹ nhất, cho máy yếu và điện thoại.': 'No shadows, fewer trees, drawn at the screen\'s own size. Lightest: for weak machines and phones.',
+  'Đổ bóng nhỏ, bớt cây, màu theo giờ. Cân bằng cho laptop thường.': 'Small shadows, fewer trees, colour by the hour. A balance for an ordinary laptop.',
+  'Bóng sắc, đủ cây, màu theo giờ, cảnh biển. Mặc định cho máy khỏe.': 'Sharp shadows, all the trees, colour by the hour, the sea scenes. The default for a strong machine.',
+  'Vẽ nhiều điểm ảnh hơn màn hình, bóng rất sắc, đủ mọi thứ. Cho máy mạnh.': 'Draws more pixels than the screen has, very sharp shadows, everything on. For a powerful machine.',
+  'Đồ họa': 'Graphics',
+  '{} (máy này: {})': '{0} (this device: {1})',
+  'Tự hạ khi hình giật. Khử răng cưa đổi khi vào lại thị trấn.': 'Steps down when the picture stutters. Edge smoothing changes when you re-enter the town.',
 };
 
 export default page;

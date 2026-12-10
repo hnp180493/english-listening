@@ -56,6 +56,7 @@ import { pick3, stickyTile, type Hit3, type PickBox, type PickPerson, type Ray }
 import { lightRig } from './palette3d';
 import { SEAT_TOP } from './props3d';
 import { TownScene, type Built } from './world3d';
+import { flagsFor, getGfxChoice, pixelRatioFor, readDevice, resolveGfx, subscribeGfx, type GfxFlags } from '../../../../core/town/graphics';
 import { doorwayOf, outsideSpots, outsideTalkStep, sameSetting, type Doorway, type OutsideSpots, type TalkSetting } from '../../engine/staging';
 import { buildInterior, isInteriorId, type InteriorId, type RoomSet } from '../interiors/rooms';
 import { homeRoomKey, placeHome } from '../interiors/recipes/myhome';
@@ -464,6 +465,9 @@ export class TownEngine3D {
   private fastFor = 0;
   /** How many steps lighter than full the drawing is (setQuality). */
   private quality = 0;
+  /** "Đồ họa" (core/town/graphics.ts): what this level turns on; the slow-frame steps below lighten from it. */
+  private gfx: GfxFlags = flagsFor('high');
+  private gfxOff: (() => void) | null = null;
   /** Frame times are not counted before this (engine seconds): see quiet(). */
   private quietUntil = WARM_SECONDS;
   private stats: Stats3D = { fps: 0, frameMs: 0, calls: 0, triangles: 0, pixelRatio: 1, cpuMs: 0, shadows: true, ready: false };
@@ -499,19 +503,24 @@ export class TownEngine3D {
     this.cb = cb;
     this.world = world;
     this.activitySpots = Object.entries(world.activities ?? {}) as [ActivitySpotId, { stand: Tile }][];
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.gfx = flagsFor(resolveGfx(getGfxChoice(), readDevice()));
+    this.renderer = new WebGLRenderer({ canvas, antialias: this.gfx.antialias, alpha: true, powerPreference: 'high-performance' });
     // anything failing from here on would leave this context behind (a browser keeps only a few): free it, then fail
     try {
       this.renderer.setClearColor(0x000000, 0);
       this.renderer.outputColorSpace = SRGBColorSpace;
       this.renderer.toneMapping = ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1;
-      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.enabled = this.gfx.shadows;
       this.renderer.shadowMap.type = PCFShadowMap;
-      this.prCap = Math.min(2, window.devicePixelRatio || 1);
+      this.prCap = this.gfx.pixelRatioMax;
       this.camera = new PerspectiveCamera(FOV, 1, 0.5, 300);
       // no fog: the island ends in the sky canvas behind it (a fog switched on or off later would rebuild every shader)
       this.town = new TownScene(world);
+      this.town.setShadows(this.gfx.shadows, this.gfx.shadowSize);
+      this.stats.shadows = this.gfx.shadows;
+      this.town.setGfx(this.gfx);
+      this.gfxOff = subscribeGfx(() => this.setGraphics());
       this.sim = new TownSim(world, Math.random, startAt ?? lastPlayerTile.get(world.rows), { life: true });
       const ring = new RingGeometry(0.34, 0.44, 32);
       ring.rotateX(-Math.PI / 2);
@@ -693,7 +702,7 @@ export class TownEngine3D {
     const changed = w !== this.viewW || h !== this.viewH;
     this.viewW = w;
     this.viewH = h;
-    this.dpr = Math.min(this.prCap, window.devicePixelRatio || 1);
+    this.dpr = Math.min(this.prCap, Math.max(this.gfx.pixelRatioMin, window.devicePixelRatio || 1));
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(w, h, false);
     this.overlay.width = Math.round(w * this.dpr);
@@ -904,6 +913,8 @@ export class TownEngine3D {
 
   stop(): void {
     this.running = false;
+    this.gfxOff?.();
+    this.gfxOff = null;
     if (this.warmHandle) {
       const w = window as Window & { cancelIdleCallback?: (id: number) => void };
       if (w.cancelIdleCallback) w.cancelIdleCallback(this.warmHandle);
@@ -2615,7 +2626,8 @@ export class TownEngine3D {
 
   /** The lighter steps this device has, in order (a screen of one pixel ratio has no first step). */
   private steps(): readonly ('sharp' | 'shadow-small' | 'shadow-off' | 'coarse')[] {
-    const full = Math.min(2, window.devicePixelRatio || 1);
+    const full = pixelRatioFor(this.gfx, window.devicePixelRatio);
+    if (!this.gfx.shadows) return full > 1.01 ? ['sharp', 'coarse'] : ['coarse'];
     return full > 1.01 ? ['sharp', 'shadow-small', 'shadow-off', 'coarse'] : ['shadow-small', 'shadow-off', 'coarse'];
   }
 
@@ -2637,7 +2649,7 @@ export class TownEngine3D {
     if (k === this.quality) return;
     this.quality = k;
     const on = (step: (typeof steps)[number]) => steps.indexOf(step) >= 0 && steps.indexOf(step) < k;
-    const full = Math.min(2, window.devicePixelRatio || 1);
+    const full = pixelRatioFor(this.gfx, window.devicePixelRatio);
     this.prCap = on('coarse') ? 0.75 : on('sharp') ? Math.max(1, full - 0.5) : full;
     if (on('shadow-off')) {
       if (this.stats.shadows) {
@@ -2662,9 +2674,49 @@ export class TownEngine3D {
         };
         compiled.then(done, done);
       }
-    } else if (this.stats.shadows) this.town.setShadows(true, on('shadow-small') ? 1024 : 2048);
+    } else if (this.stats.shadows) this.town.setShadows(true, on('shadow-small') ? this.gfx.shadowSize / 2 : this.gfx.shadowSize);
     this.resize(this.viewW, this.viewH);
     this.quiet(1);
+  }
+
+  /**
+   * "Đồ họa" changed (core/town/graphics.ts: the town's own settings pill or Cài đặt): the pixel ratio, the shadows'
+   * size, the grade, the trees and the sea take it at once; shadows going on or off are compiled in the background
+   * first (never a frozen frame). Edge smoothing is fixed when the stage starts: it takes the new level at the next visit.
+   */
+  setGraphics(): void {
+    const next = flagsFor(resolveGfx(getGfxChoice(), readDevice()));
+    this.gfx = next;
+    this.town.setGfx(next);
+    this.prCap = next.pixelRatioMax;
+    this.quality = -1;
+    this.setQuality(0);
+    this.flipShadows(next.shadows);
+  }
+
+  private flipShadows(to: boolean): void {
+    if (this.stats.shadows === to) return;
+    const r = this.renderer;
+    const apply = (on: boolean) => {
+      this.town.setShadows(on, on ? this.gfx.shadowSize : 1024);
+      r.shadowMap.enabled = on;
+    };
+    // the shaders of the other state are compiled while the town goes on drawing in this one, then it switches
+    apply(to);
+    let compiled: Promise<unknown>;
+    try {
+      compiled = r.compileAsync(this.town.scene, this.camera);
+    } catch {
+      compiled = Promise.resolve();
+    }
+    apply(!to);
+    const done = () => {
+      if (this.running && this.stats.shadows !== to) {
+        apply(to);
+        this.stats.shadows = to;
+      }
+    };
+    compiled.then(done, done);
   }
 
   private applyNight(): void {

@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type CSSProperties } from 'react';
 import { anyVrm } from '../../data/townVrm';
 import { freshGameTownUi, setTownUi, useTownUi } from '../town/townUi';
+import { GFX_LABEL, GFX_OPTIONS, gfxSummary, useAutoLevel, useGfxChoice } from '../town/graphicsUi';
+import { setGfxChoice } from '../../core/town/graphics';
 import { hasGameData, resetGame } from '../../core/town/gameReset';
 import {
   Check,
@@ -281,6 +283,8 @@ function DisplaySection() {
   const uid = useId();
   const theme = sanitizeTheme(settings.theme);
   const townUi = useTownUi();
+  const gfx = useGfxChoice();
+  const autoLevel = useAutoLevel();
   return (
     <section className="card set-section" aria-labelledby={`${uid}-h`}>
       <SectionHead id={`${uid}-h`} title="Hiển thị" sub="Ngôn ngữ, giao diện sáng/tối và phiên âm." />
@@ -310,6 +314,15 @@ function DisplaySection() {
             ),
           }))}
         />
+      </div>
+
+      <div className="set-row set-gfx-row">
+        <span className="set-row-text">
+          <span className="set-label">Đồ họa của Thị trấn</span>
+          <span className="set-hint">{gfx === 'auto' ? tl`Tự động: máy này được xếp ở mức ${GFX_LABEL[autoLevel]}, và tự hạ khi hình giật.` : gfxSummary(gfx)}</span>
+          <span className="set-hint">Chỉ lưu trên máy này. Đổi xong, mở lại Thị trấn là thấy.</span>
+        </span>
+        <Segmented ariaLabel="Đồ họa của Thị trấn" value={gfx} onChange={setGfxChoice} options={GFX_OPTIONS} />
       </div>
 
       {anyVrm() && (
