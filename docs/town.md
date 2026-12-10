@@ -2754,8 +2754,8 @@ groom, a man the groom; the courtship rules always pair the two that way). Nothi
   2.2 times larger.
 
 Looked at in pictures only (software renderer, `scripts/town-shot.mjs`): the admin sheet before and after, and a wedding
-on the plaza. Known: Zoe's avatar has a pink bob and a darker skin than her portrait's high bun and light skin (the
-avatar, not the clothes); the skin cover is one flat colour of the skin, a shade off where the avatar's skin is
+on the plaza. Known: Zoe's avatar has a pink bob, not her portrait's high space bun (her skin, baked tan-brown, was re-baked
+to the portrait's light beige on 2026-12-10: `scripts/vrm-recipes.json` cinema, VRM_VERSION 7); the skin cover is one flat colour of the skin, a shade off where the avatar's skin is
 painted with gradients; a trailing foot can show a dark gap at the ankle above the shoe in a stride; the skin check is per avatar, so an avatar whose skin is cut away under its clothes keeps them
 and the clothes are built over them (none of today's suitors); the lace is painted at one scale, so it reads as a fine
 texture from the town's camera and as small flowers up close; the veil is draped once at rest, so a head turned far
