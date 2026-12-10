@@ -4134,6 +4134,48 @@ the way, and both offences were counted and said truly ("a newspaper box was kno
 keys, watched the traffic move, or tried it on a phone or a real GPU. The numbers (ten cars, the cycle, the heat, the
 sight, the fines) are guesses.
 
+### A tumble and the hospital (2026-12-10)
+
+The owner's "a light accident leads to Westbay Hospital as a listening scene". Westbay stays non-violent: no blood,
+no game over, nobody else hurt; a fall off the ride, a bruise or a cut, and a doctor who tells you what to do.
+
+**The trigger** (`core/town/accident.ts`, pure, tested; `accidentStore.ts`). Only the two offences the streets already
+count while riding (`streetsWorld.ts`): touching a car, or knocking over a thing (a bin, a news box), with the ride's
+smoothed speed at or above `ACCIDENT_SPEED` 7 tiles/s (so never on a bike at 5.6; a scooter, horse, car, motorbike or
+sports car going flat out). Then a roll: one in three (`TUMBLE_CHANCE`), and at most once a game day. Never while a
+scene, a sheet, the map, a police stop or a taxi ride is up, or a visit is already owed (`features/town/streets/tumble.ts`,
+the page's `tumbleFree` gate). Walls are not a trigger: the sim brakes before a blocked tile, so nothing "hits" one.
+**The town has no accidents**: it has no traffic to hit, and Kim's clinic belongs to the town's stories.
+
+**The beat and the quest.** The learner is set down off the ride; a passer-by's two lines on the street
+(`TumblePanel.tsx`, browser voice, connected, with their meanings after) and one button, "Tới bệnh viện", which picks the
+quest "Tới bệnh viện Westbay" (`quests.ts hospitalQuest`, target Dr Osei). The quest stays on the list until the visit is
+done; while it is owed, talking to Osei opens the visit at any hour instead of his episodes.
+
+**The visit** (`data/city/hospital.ts`, scenes `cy-hospital-<id>`, played by `HospitalPanel.tsx` through the usual
+SceneFlow: sound first, then the questions, then the words). Osei says what is wrong and what to do; Nell explains the
+medicine (how much, how often, when). Four variants, the day picks one:
+- **wrist** (sprain): rest it three days; one tablet three times a day with food; come back if the fingers go numb or cold.
+- **knee** (graze): clean it every morning; no running for a week; cream, a thin layer twice a day.
+- **head** (a bump, no concussion): someone checks on you for 24 hours; two tablets every six hours if needed; come back
+  if you feel sick or very sleepy.
+- **hand** (cut): three stitches; keep them dry five days; the cream once a day before bed.
+Three questions each, on those numbers and times.
+
+**The fee.** At the desk: 10 xu (`HOSPITAL_FEE`), never more than the balance (`visitBill`: with 4 xu it costs 4, with
+none it is free), paid through `addFine` like a police fine; plus 2 xu per right answer (`HOSPITAL_XU`).
+
+**Storage.** No new key: the day's `heard` list of town-progress, `hurt-<variant>` when the tumble happens and
+`hospital-seen` when the visit is done (so the visit is owed for the rest of that day only; the next day starts clean).
+
+**Voices.** Osei and Nell keep their voices; their 34 lines (42 with the learner's 8) are in the clip inventory's
+`city-scenes` group (`westbayLines.ts`), not generated: the browser voice until clips are made. The passer-by's 8 lines
+(two per variant) are browser voice only.
+
+**Seen / not seen.** Tests over the rule, the store, the quest and the content (`accident.test.ts`, `hospital.test.ts`,
+`quests.test.ts`, `city.test.ts`). Not seen on a screen, not played with real keys, not heard. The numbers (7 tiles/s,
+one in three, 10 xu) are guesses.
+
 ## 30. The dispatch office grows: upgrades and the manager's word (2026-11-27)
 
 `docs/gta-plan.md` §4.4 and §6: a sink that does not run out quickly, and the firm's takings coming in through a spoken

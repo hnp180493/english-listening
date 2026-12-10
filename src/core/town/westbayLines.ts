@@ -3,8 +3,8 @@
 // (core/audioInventory) and the count in the city's voice setting read this one list, and each player sends exactly
 // this text (connected) in this voice, so a clip made is the clip that plays:
 //  - city-scenes: the city's talks, episodes, visits, long stories, outings (a Westbay partner's lines too), festivals
-//    and get-togethers, the city's overheard talks, the rides on bus no. 9 (features/town/city/CityScenePanel,
-//    CityEventPanel, scenes/ListenPanel);
+//    and get-togethers, the city's overheard talks, the rides on bus no. 9, the hospital after a tumble
+//    (features/town/city/CityScenePanel, HospitalPanel, CityEventPanel, scenes/ListenPanel);
 //  - city-jobs: the jobs' lines (features/town/jobs/jobAudio sayJobLine), the job caller's phone lines;
 //  - city-dispatch: the callers of phone two, Rico's drivers on the radio (features/town/dispatch/dispatchVoice);
 //  - city-shifts: the work shifts' requests and the taxi's fares (city/ShiftPanel, city/TaxiPanel);
@@ -18,6 +18,7 @@
 
 import { CITY_CHAPTERS, CITY_OUTINGS, CITY_SCENES } from '../../data/city';
 import { CITY_EVENT_SCENES } from '../../data/city/events';
+import { HOSPITAL_SCENES } from '../../data/city/hospital';
 import { CITY_OVERHEARD } from '../../data/city/overheard';
 import { CITY_JOBS } from '../../data/city/jobs';
 import { PHONE_LINES } from '../../data/city/phoneLines';
@@ -84,7 +85,7 @@ function walk(decoded: boolean): WestbayClipLine[] {
     lines.forEach((line, i) => add(group, `${id}-${i + 1}`, cityLineText(line, level), cityVoice(line.who)));
 
   // ── city-scenes (the outings' partner: each Westbay partner in their own voice)
-  for (const s of [...CITY_SCENES, ...CITY_CHAPTERS, ...CITY_OUTINGS, ...CITY_EVENT_SCENES, ...CITY_OVERHEARD, ...RIDE_SCENES]) sceneLines('city-scenes', s.id, s.level, s.lines);
+  for (const s of [...CITY_SCENES, ...CITY_CHAPTERS, ...CITY_OUTINGS, ...CITY_EVENT_SCENES, ...CITY_OVERHEARD, ...RIDE_SCENES, ...HOSPITAL_SCENES]) sceneLines('city-scenes', s.id, s.level, s.lines);
   const partners = CITY_SUITORS.map((s) => s.placeId);
   for (const s of CITY_OUTINGS) s.lines.forEach((line, i) => line.who === 'partner' && partners.forEach((p) => add('city-scenes', `${s.id}-${i + 1}`, cityLineText(line, s.level), cityVoice(p))));
   // a host's line said differently to a partner they know (cityTypes PartnerVariant, city.ts outingFor)

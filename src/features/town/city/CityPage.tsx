@@ -60,7 +60,7 @@ import SkyChip from '../SkyChip';
 import { eventToday } from './cityEvents';
 import QuestTracker from '../QuestTracker';
 import RideButton from '../RideButton';
-import { cityQuests, followed, taxiQuest, type Quest } from '../quests';
+import { cityQuests, followed, HOSPITAL_QUEST_ID, hospitalQuest, taxiQuest, type Quest } from '../quests';
 import { arriveTaxi, dropTaxi, useTaxiRide } from '../../../core/town/taxiStore';
 import { TAXI_ARRIVE } from '../../../core/town/taxi';
 import { taxiPlaceName } from './taxiPlace';
@@ -74,6 +74,10 @@ import { useStreetsLayer } from '../streets/useStreetsLayer';
 import { useStreets } from '../streets/streetsStore';
 import Scanner from '../streets/Scanner';
 import StopPanel from '../streets/StopPanel';
+import TumblePanel from '../streets/TumblePanel';
+import { clearTumble, setTumbleFree, useTumble } from '../streets/tumble';
+import { visitOwed } from '../../../core/town/accidentStore';
+import { hospitalVisit } from '../../../data/city/hospital';
 import { withJobCast } from '../jobs/jobCast';
 import { spotToRestore, useSpotSaver } from '../townSpot';
 import type { JobDoc } from '../../../core/town/jobDoc';
@@ -118,6 +122,7 @@ const DispatchOffice = lazy(() => import('../dispatch/DispatchOffice'));
 const AssetsPanel = lazy(() => import('../assets/AssetsPanel'));
 /** The full map (M, or the minimap): the town's, on Westbay's world. */
 const TownMap = lazy(() => import('../map/TownMap'));
+const HospitalPanel = lazy(() => import('./HospitalPanel'));
 
 const TOWN_IDS: ReadonlySet<string> = new Set(TOWN_PLACES.map((p) => p.id));
 const TOAST_MS = 4200;
@@ -126,7 +131,7 @@ const TOAST_MS = 4200;
 const nameOf = (id: string): string => cityPerson(id)?.name ?? townPlace(id)?.resident ?? '';
 
 type Sheet =
-  | { kind: 'scene'; key: number; at: string; scene: CityScene; again: boolean; outing?: boolean; kicker?: string }
+  | { kind: 'scene'; key: number; at: string; scene: CityScene; again: boolean; outing?: boolean; kicker?: string; hospital?: string }
   | { kind: 'thing'; key: number; id: ActivitySpotId }
   | { kind: 'people'; key: number }
   | { kind: 'today'; key: number }
@@ -280,6 +285,21 @@ export default function CityPage() {
   const startScene = useCallback(
     (id: string) => {
       if (sheet) return;
+      // after a tumble (core/town/accident.ts): Dr Osei sees the learner first, the hospital never shut
+      const owed = id === 'osei' ? visitOwed() : null;
+      const visit = owed ? hospitalVisit(owed) : undefined;
+      if (visit) {
+        const key = ++keys.current;
+        setWelcome(false);
+        setSheet({ kind: 'scene', key, at: id, scene: visit.scene, again: false, hospital: visit.id });
+        const nell = [...(here('nell') ? ['nell'] : [])] as PlaceId[];
+        const staged = stage.current?.talkAt(id as PlaceId, { kind: 'outside', at: id as PlaceId }, {}, () => {
+          stage.current?.joinTalk(id as PlaceId, nell);
+          setArrived(key);
+        });
+        if (!staged) setArrived(key);
+        return;
+      }
       // a place shut by the game's clock (data/city/hours.ts): nobody is about; say when it opens
       const opens = ADMIN ? null : opensAt(id, skyNow().hour);
       if (opens !== null) {
@@ -567,7 +587,9 @@ export default function CityPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [officeOpen, allQuests, hideoutOwned, heat, progress, gameHourNow]);
   // (a card to somebody whose place is shut says when it opens: ./hoursQuest.ts)
-  const questList = useMemo(() => [...job.quests, ...withHours(withOffice, gameHourNow, ADMIN)], [job.quests, withOffice, gameHourNow]);
+  // after a tumble the hospital is the quest at the top (core/town/accident.ts) until Dr Osei saw the learner
+  const owedVisit = useMemo(() => visitOwed(progress), [progress]);
+  const questList = useMemo(() => [...job.quests, ...(owedVisit ? [hospitalQuest()] : []), ...withHours(withOffice, gameHourNow, ADMIN)], [job.quests, owedVisit, withOffice, gameHourNow]);
   const quest = job.active ? job.quests[0] : riding ? allQuests[0] : followed(questList, questPick);
   // a main story chapter to get to in time (data/city/seasonsMain.ts `rush`): the clock starts when it is taken on
   const [rush, setRush] = useState<{ id: string; until: number } | null>(null);
@@ -656,6 +678,24 @@ export default function CityPage() {
   // while a job or a scene decides where people are
   const busyRef = useRef(false);
   busyRef.current = job.active || (!!sheet && !radioOnTheMove);
+  // a tumble after a hard crash (../streets/tumble.ts): only while nothing else holds the learner (no job, no panel
+  // but the vehicle's radio, no map, no stop, no passenger in the taxi, no visit still owed)
+  const tumbleFree = useRef(false);
+  tumbleFree.current = !busyRef.current && !map && !streetStop && !ridingTo && !owedVisit && !flat;
+  useEffect(() => {
+    setTumbleFree(() => tumbleFree.current);
+    return () => {
+      setTumbleFree(null);
+      clearTumble();
+    };
+  }, []);
+  const tumble = useTumble();
+  const tumbleVisit = tumble ? hospitalVisit(tumble.variant) : undefined;
+  // off the vehicle at once (it stays where it fell), the radio off with it
+  useEffect(() => {
+    if (!tumble) return;
+    if (stage.current?.rideState().riding) stage.current.toggleRide();
+  }, [tumble]);
   useEffect(() => {
     if (!ready || flat) return;
     return stage.current?.addExtra((ctx) => makeHoursLayer(ctx, () => busyRef.current)) ?? undefined;
@@ -987,6 +1027,17 @@ export default function CityPage() {
         {!flat && job.node}
         {!flat && ready && !map && !welcome && !streetStop && <Scanner muted={!!sheet || job.sheet} />}
         {streetStop && !sheet && <StopPanel key={streetStop.id} stop={streetStop} />}
+        {tumble && tumbleVisit && !streetStop && !sheet && (
+          <TumblePanel
+            key={tumble.key}
+            visit={tumbleVisit}
+            onGo={() => {
+              clearTumble();
+              setQuestPick(HOSPITAL_QUEST_ID);
+              stage.current?.focus();
+            }}
+          />
+        )}
 
         <p className="town-toast" role="status">
           {toast && !sheet ? <span className="town-toast-box">{toast}</span> : null}
@@ -995,6 +1046,9 @@ export default function CityPage() {
         {sceneUp && (
           <CitySheet title={`${nameOf(sceneUp.at)} · ${cityPerson(sceneUp.at)?.role ?? 'lên Westbay'}`} onClose={closeSheet} talk>
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
+              {sceneUp.hospital && hospitalVisit(sceneUp.hospital) ? (
+                <HospitalPanel key={sceneUp.key} visit={hospitalVisit(sceneUp.hospital)!} sound={ui.sound} onReward={onReward} onSpeaking={setSpeaking} onClose={closeSheet} />
+              ) : (
               <CityScenePanel key={sceneUp.key} scene={sceneUp.scene} again={sceneUp.again} sound={ui.sound} onReward={onReward}
                 onSpeaking={setSpeaking}
                 onClose={closeSheet}
@@ -1008,6 +1062,7 @@ export default function CityPage() {
                     : undefined
                 }
               />
+              )}
             </Suspense>
           </CitySheet>
         )}

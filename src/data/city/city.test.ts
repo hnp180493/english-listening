@@ -19,6 +19,7 @@ import { OUTING_ROLES } from '../../core/town/cityTypes';
 import { outingFor } from '../../core/town/city';
 import { SUITORS } from '../romance';
 import { CITY_SUITORS } from './romance';
+import { HOSPITAL_SCENES } from './hospital';
 
 const TOWN_IDS = new Set<string>(TOWN_PLACES.map((p) => p.id));
 const MAINS = CITY_PEOPLE.filter((p) => p.tier === 'main');
@@ -88,7 +89,7 @@ interface AnyScene {
   questions: readonly SceneQuestion[];
 }
 const asAny = (s: ListenScene): AnyScene => ({ id: s.id, title: s.title, scene: s.scene, level: s.level, lines: s.lines, questions: s.detail ? [s.gist, s.detail] : [s.gist] });
-const all: AnyScene[] = [...CITY_SCENES, ...CITY_OUTINGS, ...CITY_CHAPTERS, ...CITY_OVERHEARD.map(asAny), ...CITY_EVENT_SCENES.map(asAny), ...RIDE_SCENES.map(asAny)];
+const all: AnyScene[] = [...CITY_SCENES, ...CITY_OUTINGS, ...CITY_CHAPTERS, ...CITY_OVERHEARD.map(asAny), ...CITY_EVENT_SCENES.map(asAny), ...RIDE_SCENES.map(asAny), ...HOSPITAL_SCENES];
 /** An outing's lines said to a partner the host knows (cityTypes PartnerVariant): checked like every other line. */
 const partnerLines = CITY_OUTINGS.flatMap((s) =>
   s.lines.flatMap((l, i) => (l.withPartner ?? []).map((v) => ({ id: `${s.id}#${i + 1}@${v.partner}`, line: { who: v.who ?? l.who, text: v.text, vi: v.vi, ...(v.say ? { say: v.say } : {}) } as SceneLine }))),
@@ -312,7 +313,7 @@ describe('Westbay: shape', () => {
   it('everybody who speaks is known; the learner speaks only in a talk they began, short lines, never the last word', () => {
     // a talk the learner began: an episode, a short talk, a visit, a chapter of a long story (never overheard, an
     // outing, a get-together or the bus)
-    const talks = new Set([...CITY_SCENES, ...CITY_CHAPTERS].map((s) => s.id));
+    const talks = new Set([...CITY_SCENES, ...CITY_CHAPTERS, ...HOSPITAL_SCENES].map((s) => s.id));
     for (const { id, line } of lines) {
       if (line.who === YOU) {
         expect(talks.has(id.split('#')[0]), `${id}: the learner speaks only in an episode, a talk, a visit or a chapter`).toBe(true);
@@ -321,7 +322,7 @@ describe('Westbay: shape', () => {
         expect(n, `${id}: ${line.text}`).toBeLessThanOrEqual(12);
       } else expect(knownSpeaker(line.who), `${id}: ${line.who}`).toBe(true);
     }
-    for (const s of [...CITY_SCENES, ...CITY_CHAPTERS]) {
+    for (const s of [...CITY_SCENES, ...CITY_CHAPTERS, ...HOSPITAL_SCENES]) {
       if (s.lines.length > 0) expect(s.lines[s.lines.length - 1].who, `${s.id}: somebody answers the learner`).not.toBe(YOU);
       // a talk the learner began is a talk WITH them (owner, 2026-11-27: "tao chủ động nói chuyện, sao thành ra lại là
       // nghe lén rồi?"): two lines of theirs at least, three in an episode or a chapter
@@ -469,6 +470,7 @@ describe('Westbay: Vietnamese and questions', () => {
       ['events', CITY_EVENT_SCENES.map(asAny)],
       ['overheard', CITY_OVERHEARD.map(asAny)],
       ['rides', RIDE_SCENES.map(asAny)],
+      ['hospital', [...HOSPITAL_SCENES]],
     ];
     for (const [name, list] of groups) {
       const qs = list.flatMap((s) => s.questions);

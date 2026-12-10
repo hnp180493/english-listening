@@ -824,6 +824,14 @@ const page: Record<string, string> = {
   '{} / {} kỷ niệm': '{0} / {1} {1|memory|memories}',
   'Kết đẹp': 'Happy ending',
   'Kết bình thường': 'Ordinary ending',
+  'Tới bệnh viện Westbay': 'Go to Westbay Hospital',
+  'Bác sĩ Osei đợi bạn ở phòng cấp cứu': 'Dr Osei is waiting for you in the emergency room',
+  'Ngã xe': 'A fall',
+  'Bạn bị ngã xe': 'You fell off',
+  'Chỉ trầy xước nhẹ. Một người qua đường chạy lại hỏi han.': 'Just a few light scrapes. A passer-by runs over to check on you.',
+  'Người qua đường': 'Passer-by',
+  'Lên bệnh viện Westbay cho bác sĩ Osei xem. Không có gì nghiêm trọng.': 'Go up to Westbay Hospital and let Dr Osei take a look. It\'s nothing serious.',
+  'Tới bệnh viện': 'Go to the hospital',
 };
 
 export default page;

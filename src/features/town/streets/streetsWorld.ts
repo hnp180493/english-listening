@@ -1,7 +1,7 @@
 // Westbay's streets at play (docs/town.md §28; docs/gta-plan.md M2): one controller driven by the 3D stage each frame
 // (engine3d addExtra). It moves the traffic (core/town/traffic.ts), tells the sim what stands in the player's way
 // (the cars, the patrol, the posts of the lights), notices an offence while the learner rides (a red light run, a car
-// or a thing of the street hit), raises the heat (the jobs' heat: ../jobs/heatStore.ts), runs a search when the heat
+// or a thing of the street hit; hard enough, now and then a tumble: ./tumble.ts), raises the heat (the jobs' heat: ../jobs/heatStore.ts), runs a search when the heat
 // is high (core/town/police.ts) and says what the police know on the scanner (core/town/scanner.ts → ./streetsStore).
 // Everything lives in memory: a reload forgets it (nothing stored, nothing synced; a fine is paid through town-progress).
 
@@ -29,6 +29,7 @@ import { trafficPace } from '../../../core/town/skyRules';
 import { wetSoon } from '../../../core/town/skyNow';
 import { releaseTrafficSource, setTrafficSource, type TrafficSnapshot } from '../../../core/town/radioTraffic';
 import { freshPace, hitting, paceReset, paceStep, type Pace } from './pace';
+import { reportCrash } from './tumble';
 
 /** How many cars drive Westbay (a guess: enough to meet some, few enough for the frame). */
 export const TRAFFIC_CARS = 10;
@@ -241,12 +242,17 @@ export class StreetsWorld implements StageExtra {
         for (const c of this.cars)
           if (carCircles(c).some((q) => Math.hypot(q.x - p.x, q.y - p.y) < CAR_BODY_GAP + 0.12) && this.once(`car:${c.id}`)) {
             this.offence('car');
+            // hit hard enough, now and then a tumble and a visit to the hospital (./tumble.ts)
+            reportCrash(riding, this.pace.speed);
             break;
           }
         ;(CITY_WORLD.furniture ?? []).forEach((f, i) => {
           const s = FURNITURE_SIZE[f.kind];
           const r = 'r' in s ? s.r : Math.max(s.x1 - s.x0, s.z1 - s.z0) / 2;
-          if (Math.hypot(f.x - p.x, f.y - p.y) < r + 0.42 && this.once(`thing:${i}`)) this.offence('thing', f.kind);
+          if (Math.hypot(f.x - p.x, f.y - p.y) < r + 0.42 && this.once(`thing:${i}`)) {
+            this.offence('thing', f.kind);
+            reportCrash(riding, this.pace.speed);
+          }
         });
       }
     }
