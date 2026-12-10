@@ -14,7 +14,7 @@ Chưa vẽ tranh nào thì cảnh vẫn chơi y như cũ. Đây là nhân vật 
 ## Xem kỹ trước khi tải về
 
 - **tranh nằm ngang 16:9**, không chữ, không khung, không logo;
-- Priya đúng như tờ chân dung của cô (`docs/portraits/westbay/priya.md`): da nâu ấm, tóc đen dài tết bím buộc cao, mắt đen, nụ cười tự tin, ngoài ba mươi; blazer vàng nghệ, sơ mi trắng có cổ; ba cái điện thoại xanh lá, đen, đỏ;
+- Priya đúng như tờ chân dung của cô (`docs/portraits/westbay/priya.md`): da sáng, tóc bob bạch kim gọn, kính gọng đen, mắt xám, ánh nhìn sắc và hơi buồn cười, ngoài ba mươi; áo cổ lọ đen, váy tím mận (đổi với Iris 2026-12-10); ba cái điện thoại xanh lá, đen, đỏ;
 - màn hình điện thoại tối hoặc trơn, không chữ; tờ "chương trình họp" chỉ là nét mờ;
 - người phụ (Hana, Gianna, bà Mei) theo tờ chân dung của họ trong cùng thư mục; Sarah theo `docs/portraits/sarah.md`;
 - **không thấy mặt nhân vật của bạn** (người chơi tự chọn tóc, da: tranh không đoán được). Chỉ thấy một bàn tay, tay
@@ -34,9 +34,9 @@ soft warm cinematic lighting, cozy pastel colors, a gentle depth of field. Whole
 The viewer's own character is never shown in the face: at most a hand, a sleeve, a shoulder or their back at the
 edge of the picture, as if the viewer is standing there.
 
-Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Warm brown
-skin, long dark hair in a plait worn high, dark eyes, a confident smile. Keep her face and hair exactly like this in
-every picture. Her everyday clothes: a saffron-yellow blazer over a white collared blouse. She carries three mobile
+Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Pale
+skin, a sleek silver bob, black-framed glasses, cool grey eyes, a sharp, faintly amused look. Keep her face and hair exactly like this in
+every picture. Her everyday clothes: a black turtleneck with a plum skirt. She carries three mobile
 phones: a green one, a black one and a red one.
 ```
 
@@ -68,9 +68,9 @@ soft warm cinematic lighting, cozy pastel colors, a gentle depth of field. Whole
 The viewer's own character is never shown in the face: at most a hand, a sleeve, a shoulder or their back at the
 edge of the picture, as if the viewer is standing there.
 
-Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Warm brown
-skin, long dark hair in a plait worn high, dark eyes, a confident smile. Keep her face and hair exactly like this in
-every picture. Her everyday clothes: a saffron-yellow blazer over a white collared blouse. She carries three mobile
+Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Pale
+skin, a sleek silver bob, black-framed glasses, cool grey eyes, a sharp, faintly amused look. Keep her face and hair exactly like this in
+every picture. Her everyday clothes: a black turtleneck with a plum skirt. She carries three mobile
 phones: a green one, a black one and a red one.
 
 The moment: seven in the evening outside a glass office building at the end of a market street, warm streetlights
@@ -91,9 +91,9 @@ soft warm cinematic lighting, cozy pastel colors, a gentle depth of field. Whole
 The viewer's own character is never shown in the face: at most a hand, a sleeve, a shoulder or their back at the
 edge of the picture, as if the viewer is standing there.
 
-Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Warm brown
-skin, long dark hair in a plait worn high, dark eyes, a confident smile. Keep her face and hair exactly like this in
-every picture. Her everyday clothes: a saffron-yellow blazer over a white collared blouse. She carries three mobile
+Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Pale
+skin, a sleek silver bob, black-framed glasses, cool grey eyes, a sharp, faintly amused look. Keep her face and hair exactly like this in
+every picture. Her everyday clothes: a black turtleneck with a plum skirt. She carries three mobile
 phones: a green one, a black one and a red one.
 
 The moment: a warm little Italian trattoria in the evening, checked tablecloths, candles. On the table a wicker
@@ -115,15 +115,15 @@ soft warm cinematic lighting, cozy pastel colors, a gentle depth of field. Whole
 The viewer's own character is never shown in the face: at most a hand, a sleeve, a shoulder or their back at the
 edge of the picture, as if the viewer is standing there.
 
-Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Warm brown
-skin, long dark hair in a plait worn high, dark eyes, a confident smile. Keep her face and hair exactly like this in
-every picture. Her everyday clothes: a saffron-yellow blazer over a white collared blouse. She carries three mobile
+Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Pale
+skin, a sleek silver bob, black-framed glasses, cool grey eyes, a sharp, faintly amused look. Keep her face and hair exactly like this in
+every picture. Her everyday clothes: a black turtleneck with a plum skirt. She carries three mobile
 phones: a green one, a black one and a red one.
 
 The moment: inside a Ferris wheel cabin near the top on a Sunday afternoon, the harbour and the city spread out
 below. Priya sits beside the viewer with a determinedly relaxed, slightly strained smile, gripping the viewer's hand
 tightly on the bench between them; the green phone lies face down on her knee, buzzing (small motion lines). Bright
-sky, wind in her plait. Seen from the viewer's seat.
+sky, wind in her silver hair. Seen from the viewer's seat.
 ```
 
 ### `priya-cg-borrowed-job`: Chuyện chưa từng nói ra
@@ -138,9 +138,9 @@ soft warm cinematic lighting, cozy pastel colors, a gentle depth of field. Whole
 The viewer's own character is never shown in the face: at most a hand, a sleeve, a shoulder or their back at the
 edge of the picture, as if the viewer is standing there.
 
-Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Warm brown
-skin, long dark hair in a plait worn high, dark eyes, a confident smile. Keep her face and hair exactly like this in
-every picture. Her everyday clothes: a saffron-yellow blazer over a white collared blouse. She carries three mobile
+Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Pale
+skin, a sleek silver bob, black-framed glasses, cool grey eyes, a sharp, faintly amused look. Keep her face and hair exactly like this in
+every picture. Her everyday clothes: a black turtleneck with a plum skirt. She carries three mobile
 phones: a green one, a black one and a red one.
 
 The moment: a night market by the harbour on a Saturday, steam rising from bamboo dumpling steamers, red lanterns
@@ -161,9 +161,9 @@ soft warm cinematic lighting, cozy pastel colors, a gentle depth of field. Whole
 The viewer's own character is never shown in the face: at most a hand, a sleeve, a shoulder or their back at the
 edge of the picture, as if the viewer is standing there.
 
-Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Warm brown
-skin, long dark hair in a plait worn high, dark eyes, a confident smile. Keep her face and hair exactly like this in
-every picture. Her everyday clothes: a saffron-yellow blazer over a white collared blouse. She carries three mobile
+Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Pale
+skin, a sleek silver bob, black-framed glasses, cool grey eyes, a sharp, faintly amused look. Keep her face and hair exactly like this in
+every picture. Her everyday clothes: a black turtleneck with a plum skirt. She carries three mobile
 phones: a green one, a black one and a red one.
 
 The moment: Monday morning on the pavement in front of the glass office building, people with coffee cups passing
@@ -185,13 +185,13 @@ soft warm cinematic lighting, cozy pastel colors, a gentle depth of field. Whole
 The viewer's own character is never shown in the face: at most a hand, a sleeve, a shoulder or their back at the
 edge of the picture, as if the viewer is standing there.
 
-Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Warm brown
-skin, long dark hair in a plait worn high, dark eyes, a confident smile. Keep her face and hair exactly like this in
-every picture. Her everyday clothes: a saffron-yellow blazer over a white collared blouse. She carries three mobile
+Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Pale
+skin, a sleek silver bob, black-framed glasses, cool grey eyes, a sharp, faintly amused look. Keep her face and hair exactly like this in
+every picture. Her everyday clothes: a black turtleneck with a plum skirt. She carries three mobile
 phones: a green one, a black one and a red one.
 
 The moment: a wedding on the seafront promenade on a breezy morning, colleagues and market people along the sea
-wall. Priya in a simple white wedding dress, a saffron-yellow flower in her plait, both hands empty for once, looks
+wall. Priya in a simple white wedding dress, a small plum-coloured flower in her silver hair, both hands empty for once, looks
 straight at the viewer with a soft, moved smile, saying her vow. Beside her the young receptionist with the black bun
 holds three phones (green, black, red) with great seriousness. In the front row a woman with a sleek red bob and a
 navy blazer, among the guests, has a stapler tied with a red bow on her lap, about to clap; beside the front row an
@@ -211,9 +211,9 @@ soft warm cinematic lighting, cozy pastel colors, a gentle depth of field. Whole
 The viewer's own character is never shown in the face: at most a hand, a sleeve, a shoulder or their back at the
 edge of the picture, as if the viewer is standing there.
 
-Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Warm brown
-skin, long dark hair in a plait worn high, dark eyes, a confident smile. Keep her face and hair exactly like this in
-every picture. Her everyday clothes: a saffron-yellow blazer over a white collared blouse. She carries three mobile
+Priya: a driven, warm operations manager in her early thirties, always in a hurry and always on time. Pale
+skin, a sleek silver bob, black-framed glasses, cool grey eyes, a sharp, faintly amused look. Keep her face and hair exactly like this in
+every picture. Her everyday clothes: a black turtleneck with a plum skirt. She carries three mobile
 phones: a green one, a black one and a red one.
 
 The moment: her office desk in the morning, neat piles of papers, three half-finished cups of coffee. Three phones

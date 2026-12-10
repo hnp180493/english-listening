@@ -91,7 +91,7 @@ export const CITY_GATHERINGS: readonly CitySeason[] = [
             vi: 'Xe hai đây. Đèn bật hết cỡ. Đừng bắt tôi lùi xe lần nữa.',
             withPartner: [
               { partner: 'tess', text: 'Car two here. You came out in this? Stay where I can see you.', vi: 'Xe hai đây. Anh ra đây giữa trời này à? Đứng chỗ em nhìn thấy.' },
-              { partner: 'tess', married: true, text: 'Car two here. Husband, stay where I can see you.', vi: 'Xe hai đây. Ông xã, đứng chỗ em nhìn thấy nhé.' },
+              { partner: 'tess', married: true, text: "Husband! Stay where I can see you. I've got the torch.", vi: 'Ông xã! Đứng chỗ em nhìn thấy nhé. Em cầm đèn pin đây.' },
             ],
           },
           { who: 'rico', text: "Tess, your eight hundred paid for this office. I won't forget it.", vi: 'Tess, tám trăm của cô đã trả cho cái văn phòng này. Tôi không quên đâu.' },
@@ -320,9 +320,32 @@ export const CITY_GATHERINGS: readonly CitySeason[] = [
           { who: 'you', text: 'Tess, you missed the party! Where were you?', vi: 'Tess, cô bỏ lỡ bữa tiệc rồi! Cô ở đâu vậy?' },
           { who: 'tess', text: 'At Twin Ovens till two. Cake number twelve.', vi: 'Ở tiệm Twin Ovens tới hai giờ sáng. Cái bánh thứ mười hai.' },
           { who: 'poppy', text: 'Eleven lemon cakes failed in my kitchen. Number twelve is perfect.', vi: 'Mười một cái bánh chanh hỏng trong bếp nhà tôi. Cái thứ mười hai thì hoàn hảo.' },
-          { who: 'tess', text: 'And I signed for a shop on the seafront. Four walls, one window.', vi: 'Và tôi đã ký thuê một cửa hàng ở bờ biển. Bốn bức tường, một ô cửa sổ.', if: 'job-live:tess-paid' },
-          { who: 'rico', text: 'Paid for with eight hundred dollars that came back. Every cent.', vi: 'Trả bằng tám trăm đô đã quay về. Đủ từng xu.', if: 'job-live:tess-paid' },
-          { who: 'tess', text: 'The cart stays for now. The seafront can wait.', vi: 'Tạm thời vẫn là xe đẩy. Bờ biển đợi được.', unless: 'job-live:tess-paid' },
+          // the learner's Tess pays for her shop from her car-two jar (her route, data/city/romance/tess.ts dates 5 and 8):
+          // the eight hundred goes in the jar, and once married the shop is open
+          {
+            who: 'tess',
+            text: 'And I signed for a shop on the seafront. Four walls, one window.',
+            vi: 'Và tôi đã ký thuê một cửa hàng ở bờ biển. Bốn bức tường, một ô cửa sổ.',
+            if: 'job-live:tess-paid',
+            withPartner: [
+              { partner: 'tess', text: "And it's going in my jar, with the car two money.", vi: 'Và nó vào cái lọ của em, cùng tiền lái xe số hai.' },
+              { partner: 'tess', married: true, text: "It's going in our shop's till. The first eight hundred.", vi: 'Nó vào két cửa hàng của mình. Tám trăm đầu tiên.' },
+            ],
+          },
+          {
+            who: 'rico',
+            text: 'Paid for with eight hundred dollars that came back. Every cent.',
+            vi: 'Trả bằng tám trăm đô đã quay về. Đủ từng xu.',
+            if: 'job-live:tess-paid',
+            withPartner: [{ partner: 'tess', text: 'Eight hundred dollars that came back. Every cent.', vi: 'Tám trăm đô đã quay về. Đủ từng xu.' }],
+          },
+          {
+            who: 'tess',
+            text: 'The cart stays for now. The seafront can wait.',
+            vi: 'Tạm thời vẫn là xe đẩy. Bờ biển đợi được.',
+            unless: 'job-live:tess-paid',
+            withPartner: [{ partner: 'tess', married: true, text: "The cart stays, in the corner of the shop. It's not going anywhere.", vi: 'Xe đẩy ở lại, trong góc cửa hàng. Nó chẳng đi đâu cả.' }],
+          },
           { who: 'rico', text: "I still owe her eight hundred. She's never once asked.", vi: 'Tôi vẫn nợ cô ấy tám trăm. Cô ấy chưa đòi lần nào.', unless: 'job-live:tess-paid' },
           { who: 'tess', text: 'And no more envelopes from Kemp, partner. Not ever.', vi: 'Và đừng nhận phong bì của Kemp nữa, cộng sự. Không bao giờ.', if: 'job-live:took-envelope' },
           { who: 'delaney', text: 'Milk, no sugar, please. Gus told you, I suppose.', vi: 'Sữa, không đường nhé. Chắc Gus đã nói với cô.' },

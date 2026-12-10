@@ -426,7 +426,7 @@ gọi người ta là "love"; không còn những câu cụt lủn khô khan. G�
   túi tạp dề, và tám trăm đô "tiền để đi" mà cô góp vào tiền cọc hãng taxi của Rico mà không biết vì sao. Cô thuộc món
   của mọi người; chẳng ai hỏi món của cô (sô-cô-la nóng). Gieo ở tỏ tình và các buổi 1–3, trả ở buổi 8 ("I gave my
   leaving money to Rico, and I never left"), cầu hôn và lời thề.
-- **Giấc mơ và tiền** (hai điểm review cũ chưa trả): tiền cửa hàng là một năm tiết kiệm từ ca lái xe số hai; buổi 5 cô
+- **Giấc mơ và tiền** (hai điểm review cũ chưa trả): tiền cửa hàng là tiền để dành từ ca lái xe số hai, từ hồi văn phòng Rico mở (canon: "for her café savings"); buổi 5 cô
   ký hợp đồng thuê cửa hàng ở bờ biển, buổi 8 khai trương. Tám trăm đô không cần lấy lại: cô hiểu ra mình đã đem "tiền
   để đi" cho đi, và đã ở lại. Engine tình yêu không đọc được cờ của truyện chính (`job-live:tess-paid`), nên tuyến tự
   đứng được; với `gatehouse-2` ("cái xe ở lại đã") chỉ lệch nhẹ: xe vẫn ở, nhưng vào đứng trong góc cửa hàng.
@@ -486,11 +486,11 @@ nguyên.
 
 - **Vết thương**: năm mười bốn tuổi cô trả lại truyện đầu tay mười một trang của Daniel (chín tuổi) đỏ lòm mực đỏ; từ
   đó nó không cho cô xem một trang nào, nên cô chỉ dùng bút chì ("A pencil rubs out") và khoanh chữ thay vì gạch. Gieo
-  ở buổi 3, trả ở buổi 8 (Daniel giữ mười một trang đó ba mươi năm), cầu hôn ("Yes. In pen."), lời thề và chương 9
+  ở buổi 3, trả ở buổi 8 (Daniel giữ mười một trang đó hai mươi năm), cầu hôn ("Yes. In pen."), lời thề và chương 9
   (Daniel đóng khung nó).
 - **Đường đi**: tỏ tình (cuốn sách cầm ngược; không hoa, không giấu gì sau lưng) → 1 thẻ thư viện hai mươi năm của
   Daniel, ông Finch phạt chín mươi đô → 2 rạp Lumen, Iris chê cái áo, Claire "biên tập" phim trong bóng tối → 3 ô ghế
-  số ba quán Bo, **rẽ nhánh** (hasn't: "He hasn't shown me a page since. Not one."; nghe thành "has": mừng là anh ấy
+  số ba quán Bo, **rẽ nhánh** (hasn't: "He hasn't handed me a page since. Not one.": chương một nó để trên quầy rồi đi, `ct-claire-2`; nghe thành "has": mừng là anh ấy
   tha thứ / lại tin cô) → 4 ba cái ô của Pete, mưa ở xe cà phê của Tess (không rẽ nhánh) → 5 mười một giờ Chủ nhật, điện
   thoại của tiệm: sách xong rồi, thứ Năm đọc trang cuối ở câu lạc bộ, **rẽ nhánh** (won't / wanna: "Thursday. He wants
   me there. I won't go."; nghe nhầm: mua hai vé xe số 9, gọi lại báo đồng ý) → 6 trà mật ong ở phòng giáo sư Adeyemi:

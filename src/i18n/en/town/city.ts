@@ -3082,6 +3082,23 @@ const city: Record<string, string> = {
   'Mẹ đếm tới mười hai. Rồi mẹ bảo, đủ thuyền rồi, đi ăn thôi.': 'She got to twelve. Then she said, that\'s enough boats, let\'s eat.',
   'Còn em? Hôm nay em có sợ gì không?': 'What about you? Is anything scaring you today?',
   'Chỉ sợ hết nghệ tây. Với sợ mẹ lái xe.': 'Only running out of saffron. And Mum\'s driving.',
+  'Ông xã! Đứng chỗ em nhìn thấy nhé. Em cầm đèn pin đây.': 'Husband! Stay where I can see you. I\'ve got the torch.',
+  'Và nó vào cái lọ của em, cùng tiền lái xe số hai.': 'And it\'s going in my jar, with the car two money.',
+  'Nó vào két cửa hàng của mình. Tám trăm đầu tiên.': 'It\'s going in our shop\'s till. The first eight hundred.',
+  'Tám trăm đô đã quay về. Đủ từng xu.': 'Eight hundred dollars that came back. Every cent.',
+  'Xe đẩy ở lại, trong góc cửa hàng. Nó chẳng đi đâu cả.': 'The cart stays, in the corner of the shop. It\'s not going anywhere.',
+  'Đừng kể với mẹ em. Khi nào nó vừa tay đã. Hứa với em đi.': 'Don\'t tell my mum. Not until it fits. Promise me.',
+  'Từ đó tới giờ nó chưa tự tay đưa em trang nào. Không một trang.': 'He hasn\'t handed me a page since. Not one.',
+  'Hai mươi năm. Anh là người đầu tiên em kể.': 'Twenty years. You\'re the first person I\'ve told.',
+  'Tha thứ á? Nó có tự tay đưa em trang nào đâu.': 'Forgave me? He hasn\'t handed me a single page.',
+  'Nó chưa tự tay đưa em trang nào. Từ năm nó chín tuổi.': 'He hasn\'t handed me a page. Not since he was nine.',
+  'Tin em á? Nó chưa tự tay đưa em trang nào. Không một trang.': 'Trusts me? He hasn\'t handed me one page. Not one.',
+  'Em đã nghĩ về chuyện đó hai mươi năm rồi.': 'I\'ve thought about it for twenty years.',
+  'Em không đợi được. Em mang cho chị cái này. Em giữ nó hai mươi năm rồi.': 'I couldn\'t wait. I brought you this. I\'ve kept it twenty years.',
+  'Hai mươi năm dùng bút chì. Rồi anh mang tới cho em một trang viết bút mực.': 'Twenty years of pencil. And you bring me a page in pen.',
+  'Mới bốn dòng thì chưa. Dấu phẩy chờ hai mươi năm cũng được.': 'Not at four lines. Commas can wait twenty years.',
+  'Tám trăm em đưa Rico ấy? Em gọi là tiền mở quán. Thật ra là tiền để ra đi.': 'The eight hundred I gave Rico? I called it cafe money. It was my leaving money.',
+  'Từ hồi văn phòng Rico mở, tối nào lái xe số hai em cũng để dành. Từng đô một, trong một cái lọ.': 'Every evening of car two since Rico\'s office opened. Every dollar, in a jar.',
 };
 
 export default city;

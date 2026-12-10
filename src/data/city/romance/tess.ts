@@ -161,7 +161,8 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'Mum and I moved nine times before I was sixteen. New town, new smile.', vi: 'Hồi nhỏ em với mẹ chuyển nhà chín lần trước khi em mười sáu tuổi. Thị trấn mới, nụ cười mới.', mood: 'sad' },
         { who: 'them', en: "And Westbay's been eighteen months. That's the longest I've stayed anywhere.", vi: 'Còn Westbay mới được mười tám tháng. Đó là lâu nhất em từng ở một nơi.', mood: 'thinking' },
         { who: 'them', en: 'I still keep the bus fare in my apron. Four dollars twenty. Just in case.', vi: 'Em vẫn giữ tiền vé xe trong túi tạp dề. Bốn đô hai mươi. Phòng khi cần.', mood: 'sad' },
-        { who: 'them', en: 'I used to keep eight hundred too. My leaving money. Then Rico needed a deposit.', vi: 'Trước em còn giữ cả tám trăm đô. Tiền để ra đi. Rồi Rico cần tiền đặt cọc.', mood: 'sad' },
+        // the main story (data/city/jobs/tess.ts s05) has her call it "the cafe money": she did, and here she says what it was
+        { who: 'them', en: 'The eight hundred I gave Rico? I called it cafe money. It was my leaving money.', vi: 'Tám trăm em đưa Rico ấy? Em gọi là tiền mở quán. Thật ra là tiền để ra đi.', mood: 'sad' },
         { who: 'them', en: "I gave it to him without thinking. I still don't know why.", vi: 'Em đưa anh ấy mà không nghĩ ngợi gì. Tới giờ em vẫn không hiểu vì sao.', mood: 'thinking' },
         { who: 'other', as: 'okafor', en: "The last train's gone, Tess. You'll have to stay. Goodnight, both of you.", vi: 'Chuyến tàu cuối đi rồi, Tess. Cô đành phải ở lại thôi. Chúc hai người ngủ ngon.' },
       ],
@@ -285,7 +286,7 @@ export const SUITOR: Suitor = {
       // past; `tess-on-time`: he was there when she signed (date 7 remembers it)
       lines: [
         { who: 'them', en: 'There it is. Four walls, one window, and the whole bay in it.', vi: 'Nó đây. Bốn bức tường, một ô cửa sổ, và cả cái vịnh trong đó.', mood: 'happy', cg: 'tess-cg-four-walls' },
-        { who: 'them', en: "I've saved every evening of car two for a year. Every dollar, in a jar.", vi: 'Em để dành tiền lái xe số hai mọi buổi tối suốt một năm. Từng đô một, trong một cái lọ.', mood: 'happy' },
+        { who: 'them', en: "Every evening of car two since Rico's office opened. Every dollar, in a jar.", vi: 'Từ hồi văn phòng Rico mở, tối nào lái xe số hai em cũng để dành. Từng đô một, trong một cái lọ.', mood: 'happy' },
         { who: 'them', en: "The agent's meeting me here at a quarter to nine tomorrow.", vi: 'Người môi giới hẹn gặp em ở đây lúc chín giờ kém mười lăm sáng mai.', mood: 'thinking' },
         { who: 'them', en: "Will you come? I'd rather not sign it on my own.", vi: 'Anh tới nhé? Em không muốn ký một mình.', mood: 'worried' },
         { who: 'narr', vi: 'Tám giờ rưỡi sáng hôm sau, bạn tới trước cửa hàng. Tess đã đứng đó, tay cầm cây bút.', if: 'tess-on-time' },

@@ -86,7 +86,19 @@ chính và ba sự kiện chung (§5) là chỗ các cụm gặp nhau.
 | Pete | Okafor | đồng nghiệp | con cá vàng tên "Timetable"; Pete trông quầy khi bà đi xe số 9 | |
 | Okafor | Rico | đối thủ thương mến | bà bảo anh "đậu xe như cướp biển", không chịu đi taxi của anh nhưng giới thiệu cho mọi người | `gatehouse-1`: chuyến taxi đầu tiên sau 22 năm |
 | Tess | Rico | bạn, nợ | khách quen nhất của Tess; cô lái xe hai buổi tối; 800 đô tiền mở quán nằm trong tiền cọc văn phòng | xem §4 |
-| Tess | Poppy | giúp đỡ | (tuyến Tess) Poppy cho mượn bếp làm bánh chanh | `gatehouse-2`: cái bánh thứ mười hai làm ở Twin Ovens |
+| Tess | Poppy | giúp đỡ | (tuyến Tess) Poppy cho mượn bếp làm bánh chanh | `gatehouse-2`: cái bánh thứ mười hai làm ở Twin Ovens; tuyến Tess buổi 2, vỗ tay lúc cầu hôn |
+| Tess | Okafor | khách quen | bảng giờ tàu (buổi 3); đóng ô cửa đi uống ly đầu ngày khai trương; vé vào sân ga cho mẹ Tess; "a punctual proposal"; ngồi cạnh mẹ Tess ở lễ cưới | tuyến Tess |
+| Tess | Pete | khách đầu tiên | chở về buổi 4; 6:05 mỗi sáng; vẽ trái tim trên ô kính; hàng đầu lễ cưới với ô | tuyến Tess |
+| Tess | Fay | khách | Rico đặt cabin số bảy cho buổi hẹn đầu | tuyến Tess buổi 1 |
+| Tess | Claire | khách, bạn | sách nấu ăn cũ (buổi 6); sửa chính tả bảng giá đầu tiên (chương 7); mưa ở xe cà phê (tuyến Claire buổi 4) | hai tuyến |
+| Tess | Priya, Hana | khách | mười hai ly cà phê cho Meridian sáng thứ Hai 9:25; ly thứ một trăm Priya uống hết | tuyến Tess buổi 6, chương 3; tuyến Priya chương 13 |
+| Tess | Amira | khách | bạch đậu khấu thứ Ba; "fourteen grams for Hana's cake" | tuyến Tess chương 6; tuyến Amira chương 7 |
+| Claire | Pete | khách | Pete giữ ô của cô; ba cái ô, cái thứ tư ở lễ cưới | tuyến Claire |
+| Claire | Finch | khách | thẻ thư viện hai mươi năm của Daniel, phạt chín mươi đô | tuyến Claire buổi 1 |
+| Claire | Amira | nhà in | Harbour Press in "Mum's Handful"; nhãn gia vị (saffron hai chữ F) | tuyến Amira chương 4; tuyến Claire chương 6 |
+| Amira | Odile | khách quen | bậc thang bến phà; "Fourteen boats out tonight, Amira. I counted them for you." | tuyến Amira buổi 3, cầu hôn, buổi bù 2 |
+| Amira | Jonah | khách | thả xu vào mũ ở bài hát mưa; nhẫn rơi vào mũ | tuyến Amira buổi 6, 7; `job-jonah1` |
+| Amira | Leo (thị trấn) | | góc của Amira từng là sạp hạt giống mẹ Leo sai đi mua | tuyến Amira chương 5 |
 | Tess | Delaney | khách | cà phê sữa, không đường (Tess hỏi Gus) | `gatehouse-2` |
 | Gianna | Kemp, Ashby | bí mật | Kemp ăn tối với Ashby ở bàn chín trước vụ bán đài | |
 | Hana | Whitlock | đồng nghiệp | | |
@@ -238,17 +250,38 @@ Trong truyện chính / sự kiện: `storm-2` (đứng cạnh anh, "vợ anh, t
 tôi"), `job-live` `a08`/`a09`. Rico luôn nói "partner" với người học khi không yêu: biến thể bỏ chữ đó.
 
 ### 7.2 Tess (người học là nam)
-Người quanh tuyến: Rico (người hòa giải, phát biểu đám cưới), Pete (khách đầu tiên 6:05), Poppy + Dot (bánh thứ mười
-hai), Fay, Emma (kể). Truyện chính / sự kiện: `storm-2` (hai câu), `gatehouse-2` ("cà phê em mời, ông xã"), `job-live`
-`a10`/`a11`. Nợ 800 đô (§4) là sợi dây giữa tuyến này và truyện chính.
+Viết lại 2026-12-10 (6148dae1, docs/romance-branching.md §13), tươi tắn như tin nhắn của cô. Vết thương: chín lần chuyển
+nhà trước mười sáu tuổi, mọi thứ luôn sẵn để đi; khủng hoảng: đêm trước khai trương cô chất lại xe cà phê về quảng trường
+nhà ga ("I won't be there"). Người nói trong cảnh của cô: Rico (bộ đàm, sơn tường, bài phát biểu), Pete (chở về buổi 4,
+khách đầu tiên 6:05 mỗi ngày), bà Okafor (bảng giờ tàu, "a punctual proposal"), Poppy (lò Twin Ovens), Fay (cabin bảy),
+Claire (sách nấu ăn, bảng giá), Priya + Hana (mười hai ly cà phê, ly thứ một trăm), Amira (bạch đậu khấu thứ Ba), Emma
+(gọi ngày khai trương), Gus (micro), mẹ (kể). Cờ: `tess-eighteen`, `tess-on-time`, `tess-unpacked`, `tess-left-the-cart`,
+`tess-date-8`, `tess-proposal-good` / `-later`, `tess-mend-1/2`, `tess-again-1`. Truyện chính / sự kiện: `storm-2`,
+`gatehouse-2` (cửa hàng, theo `partner:tess`: 800 vào cái lọ / két cửa hàng), `job-live` `a10`/`a11`. Tám trăm đô (§4):
+truyện chính gọi là "tiền mở quán", tuyến gọi là "tiền để đi"; buổi 3 cô nói cả hai ("I called it café money. It was my
+leaving money"). Tiền cửa hàng: cái lọ tiền lái xe số hai từ khi văn phòng Rico mở.
 
 ### 7.3 Amira (người học là nam)
-Nora là người giữ quá khứ của cô và người hòa giải; Hal sạp bên; Gianna, Poppy + Dot, Sol, Odile. Truyện chính / sự kiện:
-`storm-1` (đèn pin), `job-callin` `z03`, `job-live` `e07`.
+Viết lại 2026-12-10 (53ce0749, docs/romance-branching.md §15). Vết thương: tới Westbay năm mười một tuổi, chưa biết tiếng
+Anh, con số là chữ duy nhất cô có (đếm mười bốn chiếc thuyền ở bậc thang bến phà; chiếc găng mất ngày đầu đi học); kể
+chuyện vòng vo, ý chính ở cuối. Khủng hoảng: nhẫn của mẹ mất ở sạp ("I won't tell Mum"), Jonah tìm thấy trong mũ. Người
+quanh tuyến: Nora (bạn từ năm mười một, bế Maya ở kết đẹp), Theo, Hal (bông thứ tám, con cá thắt nơ, thùng đá), Sol,
+Mei (kể), Odile (bậc thang, "Fourteen boats out tonight"), Gianna ("Cara, the point"), Jonah (bài hát mưa, đoạn hai ở
+đám cưới), mẹ (kể, Amira dịch), Claire (sách công thức "Mum's Handful"), Leo (sạp hạt giống cũ), Tess, Priya. Cờ:
+`amira-fourteen`, `amira-heard-point`, `amira-searched`, `amira-left-at-gate`, `amira-date-8-a`, `amira-date-2-c`,
+`amira-date-5-b`, `amira-mend-1-d`, `amira-proposal-good` / `-later`. Truyện chính / sự kiện: `storm-1` (đèn pin),
+`job-callin` `z03`, `job-live` `e07`, `job-jonah1` `k03` ("Don't tell my mum. Not until it fits.", `partner:amira`).
 
 ### 7.4 Claire (người học là nam)
-Daniel (em trai, chỉ được kể), Prof Adeyemi (hòa giải, làm chủ hôn), Kit, Mr Finch, Iris. Truyện chính / sự kiện:
-`onair-1` (đọc tên anh thật chậm / sau cùng), `job-twomarcus` `a06`.
+Viết lại 2026-12-10 (a567ccc8, docs/romance-branching.md §14). Vết thương: năm mười bốn tuổi trả truyện đầu tay mười một
+trang của Daniel (chín tuổi) đỏ lòm mực đỏ; hai mươi năm nay nó không tự tay đưa cô trang nào, nên cô chỉ dùng bút chì.
+Khủng hoảng: sáu mươi trang nhận xét cho cả cuốn sách, định đưa giáo sư Adeyemi sau lưng Daniel. Người nói trong cảnh
+của cô: Daniel (`as: 'school'`, điện thoại tiệm, cửa xe số 9, lời thề, Chủ nhật), Adeyemi (trà mật ong, chủ hôn), Mr
+Finch (thẻ thư viện hai mươi năm), Iris (chê cái áo), Bo (ô ghế số ba), Pete (ba cái ô, cái thứ tư ở lễ cưới), Tess,
+Gianna, Kit ("Put me down in pen"), Priya (cuộc dạo thứ 101), Amira (nhãn gia vị). Cờ: `claire-told-pen`, `claire-ears`,
+`claire-cut-notes`, `claire-left-notes`, `claire-shelved`, `claire-proposal-good` / `-later`. Khớp mùa `manuscript`:
+trang chín mươi, "cắt cơn mưa", bốn mươi cuốn / chín người lạ. Truyện chính / sự kiện: `onair-1` (đọc tên anh thật chậm
+/ sau cùng), `job-twomarcus` `a06`.
 
 ### 7.5 Jonah (người học là nữ)
 Gianna (cửa sổ, hòa giải), Bo, Dana, Mia (kể). Sự kiện: `onair-2` (một bài cho em; Gianna nói tới em), `job-live` `e06`.
@@ -292,14 +325,39 @@ Kit (hòa giải), Tom (kể; mang lá thư không tem tới đám cưới), Sol
 1. **Đường dây riêng của Marcus**: tuyến Marcus nói số ba; docs/city.md và câu Kit trong `job-splice` (`t03`, do phiên này
    viết) nói số hai. Giờ: số ba là của Marcus, số hai của phòng thu, số mười hai là đường dự phòng (Act III).
 
-2. **Ai kê hai cái bàn sát nhau**: mùa `offer` (chương 6) và tuyến Priya (buổi 11): Hana kê rồi giả vờ không biết;
+2. **Claire: "nó chưa cho em xem một trang nào"** (tuyến Claire buổi 3, câu chìa khóa) mà `ct-claire-2` / `ct-claire-3`
+   cho Daniel để chương một trên quầy và Claire đọc trong một đêm. Giờ câu là "He hasn't handed me a page since": nó để
+   lại trên quầy rồi đi, không tự tay đưa. Câu chìa khóa vẫn là hasn't / has.
+3. **Tuổi Claire**: "ba mươi năm" từ năm cô mười bốn thì cô bốn mươi tư, trong khi tờ chân dung và giọng nói giữa ba
+   mươi. Giờ là "hai mươi năm" (số tròn: Daniel đầu ba mươi như tờ chân dung của
+   anh, Claire hơn năm tuổi; khớp thẻ thư viện hai mươi năm của Mr Finch).
+4. **Tám trăm đô của Tess**: truyện chính (`job-tess` s05) "It's the cafe money", tuyến Tess "my leaving money". Buổi 3
+   giờ nói cả hai: "I called it cafe money. It was my leaving money." Tiền cửa hàng "một năm lái xe số hai" trước khi
+   văn phòng Rico đủ một năm: giờ là "since Rico's office opened" (canon: Tess lái xe hai để dành tiền mở quán).
+5. **Cửa hàng của Tess trong `gatehouse-2`**: ký thuê bằng tám trăm đô trả lại, trong khi tuyến Tess ký bằng cái lọ (buổi
+   5) và đã mở cửa hàng khi cưới. Giờ với `partner:tess` 800 đô vào cái lọ (đang yêu) / két cửa hàng (đã cưới), câu "xe
+   đẩy ở lại" thành "trong góc cửa hàng" khi đã cưới. `storm-2` lúc đã cưới không còn "xe hai" (sau cưới cô trả chìa
+   khóa xe số hai).
+6. **Ngoại hình Iris / Priya sau khi đổi** (93c1c24b): các prompt CG của Priya (`docs/portraits/westbay/priya-cg.md`)
+   vẫn tả bím tóc và blazer vàng nghệ; giờ tả tóc bob bạch kim, kính gọng đen, áo cổ lọ đen, váy tím mận. Chưa có ảnh CG
+   nào của Priya. Không câu thoại nào tả ngoại hình hai người.
+
+7. **Ai kê hai cái bàn sát nhau**: mùa `offer` (chương 6) và tuyến Priya (buổi 11): Hana kê rồi giả vờ không biết;
    chuỗi Hana (`sideHana` c-h01) để Priya tự nói "I'll put two desks together". Giờ Priya nói "Hana, leave the desks
    alone."
 
-3. **Phim tiếp theo của Zoe**: mùa `film` chương 6 cho Zoe nói "Real people talking. Fay at the wheel, maybe. Grace's
+8. **Phim tiếp theo của Zoe**: mùa `film` chương 6 cho Zoe nói "Real people talking. Fay at the wheel, maybe. Grace's
    hands."; tuyến Zoe (buổi 4) có phim thứ hai là cô bé truyện tranh lớn lên bước ra khỏi trang. Giờ chương 6 nói đúng
    ý đó ("The comic girl again, grown up. This time she walks out of the page."), hợp cả khi người học nghe mùa `film`
    trước hay sau buổi 4.
+
+Đã xem, không vênh (Tess, Claire, Amira): Rico, văn phòng ở trạm gác cũ cạnh chòi Gus, xe số hai; Adeyemi (trà mật ong,
+"a chapter is finished when somebody else has read it"); Daniel gọi Claire mỗi Chủ nhật, viết ở ô ghế số ba quán Bo,
+trang chín mươi, Harbour Press in sách; Nora và Amira học chung từ năm mười một (cô Long); nhẫn của mẹ Amira (vàng, nhỏ,
+đá xanh lá); Leo và sạp hạt giống; ly thứ một trăm của Priya. Ba khủng hoảng (xe cà phê chất lại, sáu mươi trang nhận
+xét, nhẫn mất) và ba lời cầu hôn (sô-cô-la nóng lúc sáu giờ kém mười, trang viết bút mực, bậc thang bến phà) khác nhau
+và khác của Lily, Zoe, Priya. Các câu `partner:` / biến thể đã có cho Tess (`storm-2`, `gatehouse-2`, `job-live`),
+Claire (`onair-1`, `job-twomarcus`) và Amira (`storm-1`, `job-callin`, `job-live`) vẫn khớp tuyến mới.
 
 Đã xem, không vênh (Iris ↔ Zoe): ai là ai (Iris chọn phim cho Lumen, nói thật, Zoe gọi "chị"), lần gặp đầu (`ct-iris-2`),
 các lần cắt (hai mươi giây Iris bảo, Zoe cắt hai mươi sáu; rồi tự cắt thêm hai mươi), Iris viết thư chứ không gọi (nên
@@ -312,24 +370,35 @@ năm chưa lên đu quay, phòng mười bốn là cái kho, họp thứ Hai ch�
 trong chương 13 sau cưới của Priya vẫn đúng cả khi Tess đã thuê cửa hàng (`gatehouse-2`): xe đẩy chưa bỏ.
 
 Còn để ngỏ (chủ app quyết):
-1. **Tuyến Zoe buổi 7 (`data/romance/cinema.ts`, không sửa ở phiên này)**: "Iris from the Lumen is coming to the premiere.
+1. **Nhẫn của Amira kể hai lần**: `job-jonah1` (việc phụ của Jonah) và khủng hoảng buổi 7 của tuyến Amira là cùng một
+   chuyện (nhẫn vàng đá xanh rơi vào mũ ở bài hát mưa). Việc làm không ẩn được theo người yêu, tuyến không đọc được việc
+   làm; người làm cả hai gặp nó hai lần. Giờ việc phụ có thêm câu Amira khi người học đang yêu cô (`k03`). Muốn hết hẳn thì
+   đổi món đồ trong `job-jonah1`.
+2. **Tess trong truyện chính vẫn khô** ("Don't get used to it", sổ sách "dryly" ở docs/city.md §15), còn tuyến mới tươi
+   tắn như tin nhắn của cô. Chưa viết lại các câu của Tess trong việc làm.
+3. **"Love"**: thói quen của Amira trong canon; tuyến Tess cũng ghi cô gọi người ta là "love". Trong câu thoại thì Tess
+   chỉ gọi chồng như thế, nên chưa đụng nhau; đừng cho Tess gọi người khác là "love".
+4. **Người đứng xem lời cầu hôn**: Priya (Hana sau ô kính), Tess (Pete, bà Okafor, Poppy ngoài ô kính), Amira (mẹ, Nora,
+   Hal sau quầy vé) cùng một kiểu "có người chứng kiến rồi vỗ tay" ở kết đẹp.
+5. **Tuyến Zoe buổi 7 (`data/romance/cinema.ts`, không sửa ở phiên này)**: "Iris from the Lumen is coming to the premiere.
    The real Lumen. In Westbay." và "Now I get a poster, a premiere and Westbay?" nghe như Lumen và Westbay còn mới với
    Zoe, trong khi mùa `film` (nếu đã nghe) cho phim đầu của cô chiếu ở Lumen trước 204 người. Đề nghị: "Iris from the
    Lumen is coming down for the premiere. Iris. To our little cinema." / "Iris bên rạp Lumen sẽ xuống dự buổi công chiếu.
    Iris đấy. Xuống tận rạp nhỏ của mình." và "... Now I get a poster, a premiere and Iris?" / "... Giờ em có áp phích,
    buổi công chiếu, rồi cả Iris?". Đúng cả khi chưa nghe mùa `film`.
-2. **Max trong mùa `film`** ấm với người học ("mate", chương 1) và ngồi cạnh Zoe ở Lumen mỗi thứ Sáu (`shorts`); trong
+6. **Max trong mùa `film`** ấm với người học ("mate", chương 1) và ngồi cạnh Zoe ở Lumen mỗi thứ Sáu (`shorts`); trong
    tuyến Zoe, Max là người bị bỏ, lạnh với người học, tốt với riêng Zoe, rồi nguôi dần. Luật docs/city.md §2 ("her friend
    Max") giữ cho thành phố không nói hai người là một cặp; giọng của Max với người học khi người học đang yêu Zoe thì chưa
    có biến thể.
-3. Lồng đèn Sol bán cho Leo: hai trăm cái một năm (C:413, `ct-sol-1`) hay sáu mươi (C:462).
-4. Daniel: học trò Adeyemi "mười lăm năm trước" nhưng Finch giữ thẻ "hai mươi năm"; tiểu thuyết "mười hai năm".
-5. Marcus "cuối hai mươi" (chân dung) mà "hai mươi năm trên sóng" (tuyến Marcus) và băng lưu trữ hai mươi năm.
-6. Hai người họ Hale: thầy của Vivian (C:437) và thanh tra bị mua chuộc (truyện chính).
-7. Tuổi Rico: "cuối hai mươi" (chân dung) và "giọng tài xế ngoài ba mươi" (cityVoices); hơn Sam bốn tuổi.
-8. Colin: "regional manager" (chân dung, giọng) và "area manager" (C:62, 310).
-9. Bảng sự kiện trong C:392-405 thiếu Kit và Claire trong `filmweek`.
-10. Kit nói "Tess says hello" (tuyến Kit) dù canon không có mối Kit ↔ Tess.
+7. Lồng đèn Sol bán cho Leo: hai trăm cái một năm (C:413, `ct-sol-1`) hay sáu mươi (C:462).
+8. Daniel: học trò Adeyemi "mười lăm năm trước" (lúc hai mươi tuổi, tức nay ba mươi lăm) mà tờ chân dung nói đầu ba mươi
+   và tuyến Claire cho "hai mươi năm" từ năm Daniel chín tuổi; Finch giữ thẻ "hai mươi năm"; tiểu thuyết "mười hai năm".
+9. Marcus "cuối hai mươi" (chân dung) mà "hai mươi năm trên sóng" (tuyến Marcus) và băng lưu trữ hai mươi năm.
+10. Hai người họ Hale: thầy của Vivian (C:437) và thanh tra bị mua chuộc (truyện chính).
+11. Tuổi Rico: "cuối hai mươi" (chân dung) và "giọng tài xế ngoài ba mươi" (cityVoices); hơn Sam bốn tuổi.
+12. Colin: "regional manager" (chân dung, giọng) và "area manager" (C:62, 310).
+13. Bảng sự kiện trong C:392-405 thiếu Kit và Claire trong `filmweek`.
+14. Kit nói "Tess says hello" (tuyến Kit) dù canon không có mối Kit ↔ Tess.
 
 ## 10. Khoảng trống (chưa làm)
 

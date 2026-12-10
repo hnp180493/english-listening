@@ -182,6 +182,9 @@ const webBuild: UserConfig['build'] = {
           { name: 'city-jobs-2', test: /src[/\\]data[/\\]city[/\\]jobs[/\\]act2/, priority: 1 },
           { name: 'city-jobs-3', test: /src[/\\]data[/\\]city[/\\]jobs[/\\](act3|side)/, priority: 1 },
           { name: 'city-jobs', test: /src[/\\]data[/\\]city[/\\](jobs|dispatch)[/\\]/ },
+          // Westbay's eight routes (2026-12-10: Tess, Claire and Amira rewritten took the shared chunk they sat in over 500 kB)
+          { name: 'city-romance', test: /src[/\\]data[/\\]city[/\\]romance[/\\]/, priority: 1 },
+          { name: 'city-romance-2', test: /src[/\\]data[/\\]city[/\\]romance[/\\](tess|claire|priya|amira)\.ts$/, priority: 2 },
           // three.js, all but its glTF loader (that is the VRoid people's alone): its core stays here, not with the loader
           { name: 'three', test: /node_modules[/\\]three[/\\](?!examples[/\\]jsm[/\\]loaders[/\\]GLTFLoader)/, priority: 3 },
           // the VRoid people (features/town/three/chars/vrmBody.ts: three-vrm and the glTF loader), loaded only when a

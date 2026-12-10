@@ -9,17 +9,18 @@
 // umbrella page; she went alone to Professor Adeyemi to ask whether to print Daniel's book.
 //
 // Her wound (planted at Bo's on date 3, paid off at the bus door on date 8, the proposal and the vows): at fourteen she
-// gave her nine-year-old brother's first story back covered in red pen, and he has not shown her a page since; so she
+// gave her nine-year-old brother's first story back covered in red pen, and he has not handed her a page since (the
+// first chapter he left on her counter, ct-claire-2, and went; the book he sent up on the no. 9); so she
 // uses a pencil ("a pencil rubs out") and circles words instead of crossing them out. Her crisis is her own (date 7):
 // Daniel's whole book came up "only for you"; she has written sixty pages of notes on it, the red pen all over again,
 // and means to give everything to Professor Adeyemi at nine the next morning, behind Daniel's back, and let him tell
 // Daniel. The key line turns on sixty / sixteen. Heard right, the editor cuts her own notes, sixty pages to one. On
 // date 8 she gets on the no. 9 to take that page down herself, and Daniel gets off it with the eleven red pages he
-// kept for thirty years. The proposal pays it off: a page written in pen, and her yes in pen, her first since fourteen.
+// kept for twenty years. The proposal pays it off: a page written in pen, and her yes in pen, her first since fourteen.
 //
 // The route (docs/romance-branching.md §14): confess (the book upside down, "I'm circling think") → 1 Mr Finch, the
 // twenty-year library card / 2 the Lumen, editing the film in the dark / 3 booth three at Bo's: the red pen, KEY
-// hasn't ("He hasn't shown me a page since") / 4 Pete's three umbrellas, rain at Tess's cart / 5 Sunday eleven
+// hasn't ("He hasn't handed me a page since") / 4 Pete's three umbrellas, rain at Tess's cart / 5 Sunday eleven
 // o'clock, the shop phone: Daniel's book is finished, the club on Thursday, KEY won't / wanna ("I won't go") / 6
 // Professor Adeyemi's tea: "a chapter is finished when somebody else has read it", a second reader / 7 CRISIS, KEY
 // sixty / sixteen / 8 the bus door: two envelopes → the proposal (good / usual / "not yet"), two make-up dates
@@ -154,7 +155,7 @@ export const SUITOR: Suitor = {
       title: 'Hẹn hò lần ba: ô ghế số ba',
       scene: 'Chiều thứ Năm, quán karaoke của Bo chưa mở cửa. Bo đang lau ly sau quầy; Claire dẫn bạn tới ô ghế số ba trong góc.',
       // branching (docs/romance-branching.md §14): her wound, told for the first time; the key line (7) turns on
-      // "hasn't": her brother has not shown her a page since. Heard as "he has", glad he forgave her or trusts her again
+      // "hasn't": her brother has not handed her a page since (he leaves them on the counter, ct-claire-2). Heard as "he has", glad he forgave her or trusts her again
       // is the miss, as warm as the right answers. `claire-told-pen`: the learner knew the red pen (the good ending, vows)
       lines: [
         { who: 'other', as: 'bo', en: "Booth three, Claire? That's your brother's. Wednesdays, before we open.", vi: 'Ô số ba hả Claire? Chỗ của em trai cô đấy. Chiều thứ Tư nào cũng ngồi, trước giờ mở cửa.' },
@@ -164,7 +165,7 @@ export const SUITOR: Suitor = {
         { who: 'you', en: 'You read forty books a year. Why never his?', vi: 'Năm nào em cũng đọc bốn mươi cuốn sách. Sao chưa bao giờ đọc của thầy ấy?' },
         { who: 'them', en: 'When he was nine, he gave me his first story. Eleven pages.', vi: 'Hồi nó chín tuổi, nó đưa em đọc truyện đầu tiên của nó. Mười một trang.', mood: 'thinking' },
         { who: 'them', en: 'I was fourteen and very clever. I gave it back covered in red pen.', vi: 'Em mười bốn tuổi, giỏi giang lắm. Em trả lại nó, trang nào cũng đỏ lòm mực đỏ.', mood: 'sad' },
-        { who: 'them', en: "He hasn't shown me a page since. Not one.", vi: 'Từ đó tới giờ nó chưa cho em xem một trang nào. Không một trang.', mood: 'sad' },
+        { who: 'them', en: "He hasn't handed me a page since. Not one.", vi: 'Từ đó tới giờ nó chưa tự tay đưa em trang nào. Không một trang.', mood: 'sad' },
         { who: 'them', en: 'So I use a pencil. A pencil rubs out.', vi: 'Nên em dùng bút chì. Bút chì thì tẩy được.', mood: 'thinking' },
       ],
       choice: {
@@ -179,7 +180,7 @@ export const SUITOR: Suitor = {
             points: 20,
             heard: true,
             sets: ['claire-told-pen'],
-            reply: [{ who: 'them', en: "Thirty years. You're the first person I've told.", vi: 'Ba mươi năm. Anh là người đầu tiên em kể.', mood: 'moved' }],
+            reply: [{ who: 'them', en: "Twenty years. You're the first person I've told.", vi: 'Hai mươi năm. Anh là người đầu tiên em kể.', mood: 'moved' }],
           },
           {
             id: 'claire-date-3-e',
@@ -197,8 +198,8 @@ export const SUITOR: Suitor = {
             points: -5,
             heard: false,
             reply: [
-              { who: 'them', en: "Forgave me? He hasn't shown me a single page.", vi: 'Tha thứ á? Nó có cho em xem trang nào đâu.', mood: 'pout' },
-              { who: 'them', en: "He hasn't shown me a page. Not since he was nine.", vi: 'Nó chưa cho em xem một trang nào. Từ năm nó chín tuổi.', mood: 'sad', careful: true },
+              { who: 'them', en: "Forgave me? He hasn't handed me a single page.", vi: 'Tha thứ á? Nó có tự tay đưa em trang nào đâu.', mood: 'pout' },
+              { who: 'them', en: "He hasn't handed me a page. Not since he was nine.", vi: 'Nó chưa tự tay đưa em trang nào. Từ năm nó chín tuổi.', mood: 'sad', careful: true },
             ],
             then: {
               id: 'again',
@@ -229,7 +230,7 @@ export const SUITOR: Suitor = {
             vi: 'Tốt. Vậy là sau chừng ấy chuyện, thầy ấy lại tin em rồi.',
             points: -5,
             heard: false,
-            reply: [{ who: 'them', en: "Trusts me? He hasn't shown me one page. Not one.", vi: 'Tin em á? Nó chưa cho em xem một trang nào. Không một trang.', mood: 'pout' }],
+            reply: [{ who: 'them', en: "Trusts me? He hasn't handed me one page. Not one.", vi: 'Tin em á? Nó chưa tự tay đưa em trang nào. Không một trang.', mood: 'pout' }],
           },
         ],
       },
@@ -350,7 +351,7 @@ export const SUITOR: Suitor = {
                   en: "He'll be hurt, Claire. Think about it.",
                   vi: 'Thầy ấy sẽ buồn đấy, Claire. Em nghĩ lại đi.',
                   points: -5,
-                  reply: [{ who: 'them', en: "I've thought about it for thirty years.", vi: 'Em đã nghĩ về chuyện đó ba mươi năm rồi.', mood: 'sad' }],
+                  reply: [{ who: 'them', en: "I've thought about it for twenty years.", vi: 'Em đã nghĩ về chuyện đó hai mươi năm rồi.', mood: 'sad' }],
                 },
               ],
             },
@@ -525,7 +526,7 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Xe số 9 vào bến, cửa mở. Người bước xuống đầu tiên là Daniel, ôm một phong bì nâu đã cũ.' },
         { who: 'other', as: 'school', en: "Claire? You're getting on the nine? You never come down.", vi: 'Chị? Chị định lên xe số 9 à? Chị có bao giờ xuống đâu.' },
         { who: 'them', en: "And you're getting off it. On a Sunday. With no honey.", vi: 'Còn em thì đang xuống xe. Vào Chủ nhật. Mà không mang mật ong.', mood: 'surprised' },
-        { who: 'other', as: 'school', en: "I couldn't wait. I brought you this. I've kept it thirty years.", vi: 'Em không đợi được. Em mang cho chị cái này. Em giữ nó ba mươi năm rồi.' },
+        { who: 'other', as: 'school', en: "I couldn't wait. I brought you this. I've kept it twenty years.", vi: 'Em không đợi được. Em mang cho chị cái này. Em giữ nó hai mươi năm rồi.' },
         { who: 'narr', vi: 'Trong phong bì là mười một trang giấy kẻ ô, chữ trẻ con, kín mực đỏ đã phai. Claire đứng yên.' },
         { who: 'other', as: 'school', en: 'Cut the rain, keep page ninety, the rest is good. That is all?', vi: 'Cắt bớt cơn mưa, giữ trang chín mươi, phần còn lại hay. Chỉ có vậy thôi à?' },
         { who: 'them', en: "That's all. I'm circling good.", vi: 'Chỉ vậy thôi. Chị khoanh chữ hay.', mood: 'moved' },
@@ -640,7 +641,7 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Dưới trang giấy, gài bằng một chiếc kẹp, là một chiếc nhẫn.' },
         { who: 'them', en: "I've read it twice. There's nothing to cut.", vi: 'Em đọc hai lần rồi. Chẳng có chữ nào để cắt.', mood: 'moved', cg: 'claire-cg-clean-page' },
         { who: 'them', en: 'You were the first I told about the red pen. Now this.', vi: 'Anh là người đầu tiên em kể chuyện cây bút đỏ. Giờ thì thế này.', mood: 'moved', if: 'claire-told-pen' },
-        { who: 'them', en: 'Thirty years of pencil. And you bring me a page in pen.', vi: 'Ba mươi năm dùng bút chì. Rồi anh mang tới cho em một trang viết bút mực.', mood: 'moved', unless: 'claire-told-pen' },
+        { who: 'them', en: 'Twenty years of pencil. And you bring me a page in pen.', vi: 'Hai mươi năm dùng bút chì. Rồi anh mang tới cho em một trang viết bút mực.', mood: 'moved', unless: 'claire-told-pen' },
         { who: 'narr', vi: 'Claire cầm cây bút mực của bạn, viết một chữ thật to vào cuối trang. Rồi cô ra mở cửa tiệm, dù đã quá giờ đóng.' },
         { who: 'them', en: 'Yes. In pen. Now open the door. I want the whole street to know.', vi: 'Đồng ý. Bằng bút mực. Giờ mở cửa ra. Em muốn cả con phố biết.', mood: 'happy' },
         { who: 'other', as: 'kit', en: 'Claire? The sign says closed. Oh. Oh! Congratulations!', vi: 'Chị Claire? Biển ghi đóng cửa mà. Ồ. Ồ! Chúc mừng!' },
@@ -1136,7 +1137,7 @@ export const SUITOR: Suitor = {
             en: 'Tell the truth. Commas and all.',
             vi: 'Nói thật đi. Cả dấu phẩy.',
             points: 5,
-            reply: [{ who: 'them', en: 'Not at four lines. Commas can wait thirty years.', vi: 'Mới bốn dòng thì chưa. Dấu phẩy chờ ba mươi năm cũng được.', mood: 'thinking' }],
+            reply: [{ who: 'them', en: 'Not at four lines. Commas can wait twenty years.', vi: 'Mới bốn dòng thì chưa. Dấu phẩy chờ hai mươi năm cũng được.', mood: 'thinking' }],
           },
         ],
       },
