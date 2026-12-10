@@ -25,7 +25,11 @@ import { CAST_VOICES } from './voices';
 import { anonVoice, CITY_VOICES, cityVoice, westbaySpeakVoice } from './cityVoices';
 import { westbayClipLines, westbayLineCount } from './westbayLines';
 import { dramaSpeaker } from './dramaAudio';
+import { suitorScenes } from './romanceTypes';
+import { everyLine } from './romanceBranch';
 
+/** Westbay people heard apart by their delivery and accent though their Gemini voice is somebody else's (owner, 2026-12-10). */
+const BY_DELIVERY = new Set(['priya']);
 const IGNORE = new Set(['you', 'player', 'partner', 'kid', 'sam-fake', 'tom-fake']);
 const voiceOf = (who: string): string | null => (Object.hasOwn(CAST_VOICES, who) ? CAST_VOICES[who].voice : (cityVoice(who)?.voice ?? null));
 
@@ -39,6 +43,8 @@ function units(): [string, string[]][] {
   for (const p of DRAMA_PACKS) for (const sc of packScenes(p)) add(sc.id, sc.lines.map((l) => l.speaker ?? dramaSpeaker(l.who, sc, p.who)));
   add(REGISTRY_FILE.id, REGISTRY_FILE.lines.map((l) => l.speaker ?? dramaSpeaker(l.who, REGISTRY_FILE, 'penrose')));
   // the ones a learner may date at once (M5's group scene): all of one sex, town and Westbay together
+  // a Westbay courtship scene: the one courted and whoever else speaks in it ('other')
+  for (const s of CITY_SUITORS) for (const sc of suitorScenes(s)) add(sc.id, [s.placeId, ...everyLine(sc).flatMap(({ line }) => (line.who === 'other' && line.as ? [line.as] : []))]);
   for (const g of ['male', 'female'] as const) add(`date-${g}`, [...SUITORS, ...CITY_SUITORS].filter((s) => s.courtedBy === g).map((s) => s.placeId));
   return out;
 }
@@ -100,9 +106,11 @@ describe("Westbay's voices", () => {
 
   it('nobody shares a voice with somebody they speak with (Westbay with Westbay, Westbay with the town), nor two who can be dated at once', () => {
     // a Westbay person whose every line ships as a Kokoro clip (docs/audio.md "Kokoro clips") is heard in a Kokoro voice
-    // of their own, not in the Gemini voice their key still names: Priya is Kokoro af_alloy, Lily (town) Gemini Achernar
+    // of their own, not in the Gemini voice their key still names; one whose note gives a delivery and an accent of their
+    // own is heard apart from the others in that voice (owner, 2026-12-10: Priya, Gemini Achernar like Lily, brisk and
+    // mid-low with a light British accent)
     const kokoro = kokoroPeople();
-    const heard = (who: string) => (kokoro.has(who) ? `kokoro:${who}` : voiceOf(who));
+    const heard = (who: string) => (kokoro.has(who) ? `kokoro:${who}` : BY_DELIVERY.has(who) ? `${voiceOf(who)}:${who}` : voiceOf(who));
     const clash: string[] = [];
     for (const [id, whos] of units()) {
       for (const a of whos)
@@ -112,7 +120,9 @@ describe("Westbay's voices", () => {
           if (va && va === heard(b)) clash.push(`${id}: ${a} / ${b} (${va})`);
         }
     }
-    expect(kokoro.has('priya')).toBe(true);
+    expect(kokoro.has('priya'), 'Priya moved to Gemini').toBe(false);
+    expect(CITY_VOICES.priya).toMatchObject({ voice: 'Achernar', gender: 'female' });
+    expect(CITY_VOICES.priya.accent).toMatch(/mid-low.*light British accent$/);
     expect(clash).toEqual([]);
   });
 

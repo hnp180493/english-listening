@@ -44,16 +44,17 @@ phones: a green one, a black one and a red one.
 
 | Mã | Tên trong album | Cảnh | Hiện ở câu |
 |---|---|---|---|
-| `priya-cg-hung-up` | Cúp máy ông Whitlock | `priya-confess` | 4 |
+| `priya-cg-hung-up` | Cúp máy ông Whitlock | `priya-confess` | 5 |
 | `priya-cg-phone-basket` | Cái giỏ điện thoại | `priya-date-1` | 5 |
 | `priya-cg-ferris-wheel` | Mười hai phút trên đu quay | `priya-date-2` | 7 |
-| `priya-cg-borrowed-job` | Chuyện chưa từng nói ra | `priya-date-3` | 7 |
-| `priya-cg-pavement` | Cầu hôn trên vỉa hè | `priya-proposal` | 5 |
-| `priya-cg-wedding` | Chương trình chỉ một dòng | `priya-vows` | 2 |
+| `priya-cg-borrowed-job` | Chuyện chưa từng nói ra | `priya-date-3` | 6 |
+| `priya-cg-pavement` | Cầu hôn trên vỉa hè | `priya-proposal` (cả `priya-proposal-good`) | 8 (6) |
+| `priya-cg-wedding` | Người hỏi em đầu tiên | `priya-vows` | 4 |
 | `priya-cg-red-phone` | Cái điện thoại màu đỏ | `priya-daily-3` | 3 |
 
 "Hiện ở câu" đếm từ 1 trong `lines` của cảnh (`src/data/city/romance/priya.ts`); câu đó mang
-`cg: '<mã>'`, nên tranh hiện đúng câu đó dù lời thoại có đổi chỗ. Danh sách: `src/data/city/cg.ts`.
+`cg: '<mã>'`, nên tranh hiện đúng câu đó dù lời thoại có đổi chỗ (cảnh có câu đổi theo trí nhớ, như lời cầu hôn
+sau một lần "chưa", vẫn hiện ở câu mang mã). Danh sách: `src/data/city/cg.ts`.
 
 ### `priya-cg-hung-up`: Cúp máy ông Whitlock
 
@@ -172,9 +173,9 @@ receptionist with a neat black bun and a small headset has jumped up from her de
 viewer's hand holds up a small open ring box at the edge of the picture.
 ```
 
-### `priya-cg-wedding`: Chương trình chỉ một dòng
+### `priya-cg-wedding`: Người hỏi em đầu tiên
 
-Đám cưới trên phố biển: Priya đọc "chương trình họp" chỉ một dòng; Hana giữ ba cái điện thoại, Sarah ngồi hàng đầu với cái dập ghim thắt nơ đỏ.
+Đám cưới trên phố biển: "Hôm nay em lấy một người đã hỏi em đầu tiên." Hana giữ ba cái điện thoại, Sarah ngồi hàng đầu với cái dập ghim thắt nơ đỏ trên đùi, sắp vỗ tay trước tiên.
 
 ```
 Draw an original illustration in the style of a modern anime visual novel event CG.
@@ -190,10 +191,12 @@ every picture. Her everyday clothes: a saffron-yellow blazer over a white collar
 phones: a green one, a black one and a red one.
 
 The moment: a wedding on the seafront promenade on a breezy morning, colleagues and market people along the sea
-wall. Priya in a simple white wedding dress, a saffron-yellow flower in her plait, holds up a single small sheet of
-paper (no legible words) like an agenda, laughing. Beside her the young receptionist with the black bun holds three
-phones (green, black, red) with great seriousness. In the front row a woman with a sleek red bob and a navy blazer
-holds a stapler tied with a red bow and claps. Medium shot over the viewer's shoulder.
+wall. Priya in a simple white wedding dress, a saffron-yellow flower in her plait, both hands empty for once, looks
+straight at the viewer with a soft, moved smile, saying her vow. Beside her the young receptionist with the black bun
+holds three phones (green, black, red) with great seriousness. In the front row a woman with a sleek red bob and a
+navy blazer, among the guests, has a stapler tied with a red bow on her lap, about to clap; beside the front row an
+older woman with Priya's dark eyes holds a neatly typed order of service (no legible words). Medium shot
+over the viewer's shoulder.
 ```
 
 ### `priya-cg-red-phone`: Cái điện thoại màu đỏ

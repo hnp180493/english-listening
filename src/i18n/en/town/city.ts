@@ -2263,7 +2263,6 @@ const city: Record<string, string> = {
   'Mười hai phút trên đu quay': 'Twelve minutes on the wheel',
   'Chuyện chưa từng nói ra': 'Something never said out loud',
   'Cầu hôn trên vỉa hè': 'A proposal on the pavement',
-  'Chương trình chỉ một dòng': 'An agenda of one line',
   'Cái điện thoại màu đỏ': 'The red phone',
   'Hoa thay cho ly cà phê': 'Flowers instead of coffee',
   'Cabin số bảy': 'Cabin seven',
@@ -2272,6 +2271,7 @@ const city: Record<string, string> = {
   'Chiếc nhẫn trên nắp ly': 'A ring on the cup lid',
   'Cà phê miễn phí bên vịnh': 'Free coffee by the bay',
   'Chìa khóa xe số hai': 'The keys to car two',
+  'Người hỏi em đầu tiên': 'The one who asked me first',
 };
 
 export default city;

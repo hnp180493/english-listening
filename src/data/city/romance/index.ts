@@ -41,7 +41,7 @@ const district = (id: string): CitySceneSpot => ({ kind: 'district', id });
 /** Every Westbay wedding is on the seafront promenade (the bay's district), Westbay's people round it. */
 export const CITY_WEDDING_SPOT: CitySceneSpot = district('w-bay');
 
-/** Where each confession, date and proposal happens in Westbay (the stage takes the two there, like data/romance/places). */
+/** Where each confession, date (a longer courtship's too, a return date and a make-up date) and proposal happens in Westbay (the stage takes the two there, like data/romance/places). */
 export const CITY_SCENE_SPOTS: Readonly<Record<string, CitySceneSpot>> = {
   'rico-confess': place('rico'),
   'rico-date-1': place('tess'),
@@ -77,7 +77,20 @@ export const CITY_SCENE_SPOTS: Readonly<Record<string, CitySceneSpot>> = {
   'priya-date-1': place('gianna'),
   'priya-date-2': place('fay'),
   'priya-date-3': place('mei'),
+  'priya-date-4': place('finch'),
+  'priya-date-5': place('priya'),
+  'priya-date-6': place('bo'),
+  'priya-date-7': place('priya'),
+  'priya-date-8': place('hana'),
+  'priya-date-9': place('hana'),
+  'priya-date-10': place('odile'),
+  'priya-date-11': place('hana'),
+  'priya-again-1': place('hana'),
   'priya-proposal': place('priya'),
+  'priya-proposal-good': place('priya'),
+  'priya-proposal-later': place('priya'),
+  'priya-mend-1': place('hana'),
+  'priya-mend-2': place('mei'),
   'amira-confess': place('amira'),
   'amira-date-1': place('nora'),
   'amira-date-2': place('sol'),

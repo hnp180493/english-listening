@@ -28,7 +28,7 @@ export const CITY_CGS: readonly CgInfo[] = [
   { id: 'priya-cg-ferris-wheel', placeId: 'priya', title: 'Mười hai phút trên đu quay', scene: 'priya-date-2' },
   { id: 'priya-cg-borrowed-job', placeId: 'priya', title: 'Chuyện chưa từng nói ra', scene: 'priya-date-3' },
   { id: 'priya-cg-pavement', placeId: 'priya', title: 'Cầu hôn trên vỉa hè', scene: 'priya-proposal' },
-  { id: 'priya-cg-wedding', placeId: 'priya', title: 'Chương trình chỉ một dòng', scene: 'priya-vows' },
+  { id: 'priya-cg-wedding', placeId: 'priya', title: 'Người hỏi em đầu tiên', scene: 'priya-vows' },
   { id: 'priya-cg-red-phone', placeId: 'priya', title: 'Cái điện thoại màu đỏ', scene: 'priya-daily-3' },
   // Tess (the coffee cart)
   { id: 'tess-cg-flowers', placeId: 'tess', title: 'Hoa thay cho ly cà phê', scene: 'tess-confess' },

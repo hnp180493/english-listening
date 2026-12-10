@@ -132,8 +132,10 @@ function mapped(step: RomanceStep, where: RomanceWhere, now: number, present = f
   if (westbay && present) return { ...step, where, spot: null };
   if (westbay) {
     if (step.kind === 'daily') {
+      // the call replaces the day's scene: a chapter of married life's story (`heard`) waits for an in-person day
       const call = rotate(CITY_PHONE_DAILY[step.placeId] ?? [], dayIndex(now));
-      return { ...step, where, spot: null, phone: true, scene: call ?? step.scene, label: tl`Gọi điện cho ${name}` };
+      const { heard: _chapter, ...rest } = step;
+      return call ? { ...rest, where, spot: null, phone: true, scene: call, label: tl`Gọi điện cho ${name}` } : { ...step, where, spot: null, phone: true, label: tl`Gọi điện cho ${name}` };
     }
     if (BY_PHONE.has(step.kind)) return { ...step, where, spot: null };
     return { ...step, where, spot: null, away: 'city', ready: false, need: step.ready ? tl`Gặp ${name} ở Westbay` : step.need };

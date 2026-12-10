@@ -34,6 +34,7 @@ import { cityLineText as lineText } from './cityAudio';
 import { callerVoice, cityVoice, customerVoice } from './cityVoices';
 import { allDramaLines, DRAMA_LEVEL } from './dramaAudio';
 import { romanceAudioText as romanceClip } from './romanceAudio';
+import { everyLine } from './romanceBranch';
 import { suitorScenes, type RomanceScene } from './romanceTypes';
 import type { SceneLine } from './sceneTypes';
 import type { CastVoice } from './voices';
@@ -113,10 +114,15 @@ function walk(decoded: boolean): WestbayClipLine[] {
   for (const fare of TAXI_FARES) add('city-shifts', fare.id, cityLineText(fare, fare.level), customerVoice(fare));
 
   // ── city-romance: the Westbay partner's lines ('them') in courtship, the day's talk and calls, a child's scene
+  // every branch of a branching scene too (./romanceBranch everyLine: a second chance's lines, every choice of a
+  // scene); a line said again clearly after a misheard key line is played careful in the browser voice, no clip
   const romance = (scene: RomanceScene, who: string) => {
-    const lines = scene.lines.map((line, i) => ({ line, ref: `${scene.id}#${i}` }));
-    for (const o of scene.choice?.options ?? []) o.reply.forEach((line, i) => lines.push({ line, ref: `${o.id}#${i}` }));
-    for (const { line, ref } of lines) if (line.who === 'them' && line.en) add('city-romance', ref, romanceAudioText(line.en), cityVoice(who));
+    for (const { line, ref } of everyLine(scene)) {
+      if (!line.en || line.careful) continue;
+      // somebody else of Westbay in the scene ('other'): in their own voice (a town resident there has no clip)
+      if (line.who === 'them') add('city-romance', ref, romanceAudioText(line.en), cityVoice(who));
+      else if (line.who === 'other' && line.as) add('city-romance', ref, romanceAudioText(line.en), cityVoice(line.as));
+    }
   };
   for (const s of CITY_SUITORS) {
     for (const scene of [...suitorScenes(s), ...(CITY_PHONE_DAILY[s.placeId] ?? [])]) romance(scene, s.placeId);

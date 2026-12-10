@@ -303,7 +303,7 @@ giống hệt; `romanceSteps` giống hệt trên mọi tuyến trừ Zoe; chỉ
 | 1. Engine | kiểu dữ liệu, `scenePath`, bond, kết + buổi bù trong `romanceSteps`, `finishRomanceStep` nhiều lựa chọn, StoryChat, luật nội dung + test, i18n | xong (chưa commit) |
 | 2. Pilot Zoe | buổi 4, 7, 8, cầu hôn + `endings` + 2 `mends` | xong, chưa có clip |
 | 3. Owner chơi | sandbox admin, nút "chơi lại cảnh này" | nút xong; owner chưa chơi |
-| 4. Các tuyến khác | chỉ khi owner OK pilot; Lily chỉ khi owner bảo | chưa |
+| 4. Các tuyến khác | chỉ khi owner OK pilot; Lily chỉ khi owner bảo | Priya (Westbay) xong, §12; chưa ai đọc |
 
 **Rủi ro**: chi phí clip; nội dung do model viết, chưa ai đọc (câu chìa khóa phải thật sự quyết định); số đường đi tăng
 (test duyệt mọi đường); bị trừ điểm có thể thấy như bị phạt (điểm âm nhỏ, luôn có cơ hội thứ hai); máy build cũ thấy cảnh
@@ -356,3 +356,62 @@ của các dating sim / visual novel lành mạnh, không chép truyện, nhân 
   định 6). Cũng vì lý do đó bỏ ghi kết trong Kỷ niệm và tổng điểm cuối cảnh.
 - **Tua câu chưa đọc / tự chạy (auto-mode)**: cảnh là bài nghe, câu tự đọc khi hiện ra; chỉ cho tua khi chơi lại.
 - **Nhiều tuyến cùng lúc, ghen tuông, kết xấu nặng nề**: ngoài phạm vi lành mạnh và quá tốn clip.
+
+## 12. Tuyến thứ hai: Priya (Westbay, `data/city/romance/priya.ts`)
+
+Viết lại theo chuẩn Zoe (session chính, 2026-12-10). Westbay chưa có clip: mọi câu là giọng trình duyệt, nên câu chìa
+khóa dựa vào số, giờ, haven't / I've, wanna / won't (không dùng can / can't). Gói drama (PACK) giữ nguyên.
+
+- **Vết thương**: cô nhận công việc Sarah đã từ chối bốn năm trước, "some days it feels borrowed"; vì thế cô ồn ào,
+  không bao giờ nói mình thấy sao, làm xong mọi báo cáo nhưng không xong việc gì cho riêng mình. Gieo ở buổi 3, trả ở
+  buổi 9 (mặt sau lá thư mời cũ, nét chữ Sarah: "Hỏi Priya…"), cầu hôn ("Not because someone else said no. You're my
+  first choice") và lời thề ("Today I'm marrying somebody who asked me first").
+- **Đường đi**: tỏ tình (Hana ghi hai phút vào lịch; hoa đưa thẳng, không giấu sau lưng) → 1 giỏ điện thoại quán Gianna
+  → 2 đu quay của Fay → 3 sạp bà Mei, **rẽ nhánh** (haven't / I've: "Four years, and I haven't told her that. Not
+  once."; nghe nhầm thành đã kể: hỏi Sarah nói gì, hoặc mừng là Sarah biết) → 4 cuốn sách thư viện trễ mười một tuần
+  (không lựa chọn) → 5 họp thứ Hai chín phút rồi phòng mười bốn, **rẽ nhánh** (fourteen / forty) → 6 karaoke quán Bo:
+  "If I'm loud, nobody asks if I'm any good", ông Whitlock mở chức mới → 7 trưa thứ Bảy ở bàn làm việc, bảy bản nháp,
+  "everyone sees who should have had my job" → 8 **khủng hoảng, rẽ nhánh** (wanna / won't) → 9 tập hồ sơ cũ của Hana
+  → 10 chuyến phà Chủ nhật, ly cà phê đầu tiên uống hết trong bốn năm, "I love you. That's not an action item." → 11
+  thứ Ba đầu tiên Sarah lên làm (hai cái bàn kê sát, cái dập ghim ở giữa)
+- **Khủng hoảng** (buổi 8, của riêng cô, từ chuyện `offer` của docs/city.md, không phải vali của Lily hay bản dựng bị
+  xóa của Zoe): bốn giờ năm chiều thứ Sáu, ngồi ở bậc thang dưới cùng của sảnh, ngoài thư mời Sarah cô đã gõ sẵn
+  "Bàn giao công việc" của chính mình, định mời Sarah nhận luôn ghế của cô lúc bốn giờ mười. Câu chìa khóa 6 "Four
+  years of it. And I wanna keep it." Đúng: a "Then keep it. Give Sarah the new post. Not your job." (+25), b im lặng
+  gấp tờ Bàn giao (+20). Nghe thành "won't", ấm như câu đúng: c "Then it's brave. I'll stand right here while you tell
+  her." (−5) → cô nói lại rõ → c1 (+12) / c2 bỏ đi (−10, `ends: 'part'` khi bond thấp, cờ `priya-left-at-four`); d
+  "Then let Hana read it to her." (−5).
+- **Cờ**: `priya-first-told` (buổi 3) → buổi 8, kết đẹp; `priya-cupboard` (buổi 5) → chương 14; `priya-kept-job` (buổi
+  8) → buổi 8 cuộc gọi, buổi 9 máy hủy giấy; `priya-left-at-four` → buổi 9, kết "chưa", buổi hẹn lại `priya-again-1`;
+  `priya-date-9-a` (hỏi câu trả lời thật) → lời thề.
+- **Cầu hôn** "Hỏi cho đàng hoàng" (vỉa hè 9:25 trước họp, Hana sau ô kính): thường, `priya-proposal-good` (cả vòng họp
+  vỗ tay, buổi họp trễ lần đầu sau bốn năm), `priya-proposal-later` ("Ask me again. I'll be listening."). Buổi bù:
+  `priya-mend-1` (want / won't: "And I want the phones off tonight. All three."), `priya-mend-2` (seventeen / seventy).
+- **Sau cưới**: 14 chương (ba điện thoại một ổ cắm, thứ Bảy không có họp tám giờ, Hana ghi "Về nhà" bằng bút mực, lần
+  đầu giận bằng lời thường vì sữa, nửa tiếng của Sarah có câu chìa khóa thirty / thirteen, cái dập ghim thứ hai, bát
+  súp, sách trả sớm hai ngày, tiệc sinh nhật Hana, câu trả lời thật, ngày nghỉ phép, điện thoại đỏ đồ chơi, ly cà phê
+  thứ một trăm, một năm sau Hana điều hành buổi họp). Mặt khi nói theo tờ chín mặt (`docs/portraits/westbay/priya.md`).
+- **Không phải tuyến kín hai người** (owner, 2026-12-10): người xung quanh nói trong cảnh của cô (`who: 'other'`, `as`:
+  id cư dân thị trấn như `office` = Sarah, hoặc người Westbay), nói với cô, với người chơi và với nhau. Các mối nối:
+  - Hana ↔ Priya: giữ lịch, bấm giờ từng phút (tỏ tình "One minute forty", buổi 8 "Line two rings at ten past", buổi
+    11, tiệc sinh nhật "Item eleven is a bit early"); giữ lá thư cũ bốn năm (buổi 9); một năm sau điều hành buổi họp.
+  - Hana ↔ Sarah: thuộc giờ gọi của Sarah (buổi 8); kê hai cái bàn sát nhau rồi giả vờ nghe điện thoại (buổi 11).
+  - Sarah ↔ Priya: Sarah trên đường dây số hai lúc bốn giờ mười (buổi 8, câu khác theo `priya-kept-job`); hai cái bàn
+    (buổi 11): a / b ấm lên, c (`priya-date-11-c`, để hai người bàn công việc) giữ hai người khách sáo: lời thề Sarah
+    ngồi hàng cuối, chương 5 "it took her a while"; đường nào Sarah cũng vỗ tay trước và trao cái dập ghim.
+  - Vivian ↔ Priya (bạn cũ) và Vivian ↔ người chơi: buổi 7 "So this is the lunch man", chưa chịu; a / b chịu dần, c
+    (`priya-date-7-c`) "still deciding" tới lời thề "I've decided. You'll do." (người không ưng rồi xuôi).
+  - Mr Whitlock ↔ Priya: cảm ơn mọi người sau họp chín phút, biết phòng mười bốn là cái kho (buổi 5, khi không tìm thấy
+    cô), "The meeting can wait five minutes" lúc cầu hôn; Vivian chê ông gọi thị trấn của Sarah là Old Bridge (7-c).
+  - Gianna (buổi 1: bốn năm ba cái điện thoại, tối nay không cái nào), Fay (buổi 2), Mei (buổi 3 "your young man", buổi
+    bù 2), Mr Finch (buổi 4, "sorry, sorry"), Bo (buổi 6), Captain Odile (buổi 10, chuyến 11.012), Amira ở sạp gia vị
+    (buổi bù 1 "He must be special"), Claire ở Harbour Press (chương 8: cuộc dạo thứ 101 do Priya viết), Tess ở xe cà
+    phê (chương 13: ly thứ một trăm).
+  - Gia đình: bố đã đi hết một trăm cuộc dạo (buổi 4), mẹ gọi quầy Hana hai lần (buổi 10), mẹ soạn chương trình kỳ nghỉ
+    (chương 11: "Now you know where I get it from") và chương trình lễ cưới (lời thề). Chỉ được kể (không có giọng).
+- **Giọng**: Gemini Achernar như Lily, phân biệt bằng cách nói và giọng Anh nhẹ (`cityVoices.ts`, docs/audio.md); bỏ
+  Kokoro từ 2026-12-10.
+- **Engine**: dòng `who: 'other'` (`as`): tên và giọng của người đó (`romanceAudio otherName / romanceVoice`), không đổi
+  mặt trên chân dung, câu của người Westbay vào danh sách clip Westbay theo giọng họ; cuộc gọi từ thị trấn thay cho cảnh trong ngày nay không đánh dấu chương sau cưới là đã nghe (chương chờ
+  ngày gặp mặt); danh sách câu Westbay (`westbayLines`) đi mọi nhánh qua `everyLine`, bỏ câu nói lại rõ (không clip).
+

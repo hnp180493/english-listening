@@ -6,13 +6,17 @@
 // - 'them': the one courted / the spouse, in their own voice (./voices CAST_VOICES);
 // - 'you': the learner's character, a man's voice (Puck) or a woman's (PLAYER_FEMALE), by who they court;
 // - 'kid': a child, a boy's or a girl's voice styled as a small child;
+// - 'other': somebody else in the scene (`as`): a town resident in their own voice, a Westbay person in a browser voice
+//   of their sex (their Gemini clip once made);
 // - narration is not spoken.
 // A name the learner chose ({name}, {kid}) cannot be in a shipped clip: a name called out at the start or the end of a
 // line is left out of the audio (the text still shows it); a line that needs a name in the middle has no clip and the
 // browser voice reads it.
 
 import { cityVoice, westbaySpeakVoice } from './cityVoices';
+import { cityPerson } from './cityPeople';
 import { suitorOf } from '../../data/romance';
+import { townPlace } from '../../data/town';
 import type { SpeechMode } from '../playback';
 import type { ChatLine, PlayerGender } from './romanceTypes';
 import { CAST_VOICES, KID_VOICES, type CastVoice } from './voices';
@@ -33,9 +37,21 @@ export function playerGenderWith(placeId: string): PlayerGender {
   return suitorOf(placeId)?.courtedBy ?? 'male';
 }
 
-/** The voice of whoever says `who` in a scene with `cast`; null for narration. */
-export function romanceVoice(who: ChatLine['who'], cast: SceneCast): CastVoice | null {
+/** The name shown over a line of somebody else in the scene ('other', `as`): the town resident's or the Westbay person's. */
+export function otherName(as: string | undefined): string {
+  if (!as) return '';
+  return townPlace(as)?.resident ?? cityPerson(as)?.name ?? '';
+}
+
+/** The voice of whoever says `who` in a scene with `cast` (`as`: who 'other' is); null for narration. */
+export function romanceVoice(who: ChatLine['who'], cast: SceneCast, as?: string): CastVoice | null {
   if (who === 'narr') return null;
+  if (who === 'other') {
+    if (!as) return null;
+    if (Object.hasOwn(CAST_VOICES, as)) return CAST_VOICES[as];
+    const p = cityPerson(as);
+    return p ? { voice: `scene-${as}`, gender: p.gender } : null;
+  }
   // a Westbay person (docs/marriage-plan.md §7): a browser voice of their sex (the opposite of whoever courts them),
   // never the player's Puck; romancePlayback swaps in their Gemini clip once it is made (./cityVoices)
   if (who === 'them') return Object.hasOwn(CAST_VOICES, cast.placeId) ? CAST_VOICES[cast.placeId] : { voice: 'scene-them', gender: playerGenderWith(cast.placeId) === 'male' ? 'female' : 'male' };
@@ -72,13 +88,14 @@ export interface RomancePlayback {
 }
 
 /** The playback of `line` in a scene with `cast` (`filled`: the line's English with the names filled in). */
-export function romancePlayback(line: Pick<ChatLine, 'who' | 'en'>, cast: SceneCast, filled: string): RomancePlayback | null {
-  const voice = romanceVoice(line.who, cast);
+export function romancePlayback(line: Pick<ChatLine, 'who' | 'en' | 'as'>, cast: SceneCast, filled: string): RomancePlayback | null {
+  const voice = romanceVoice(line.who, cast, line.as);
   if (!voice || !line.en) return null;
   const clip = romanceAudioText(line.en);
   // a Westbay partner: their Gemini voice when this line's clip is made (./westbayLines city-romance), else the browser
   // voice of their sex as before (owner, 2026-11-30)
-  const westbay = line.who === 'them' && !Object.hasOwn(CAST_VOICES, cast.placeId) ? cityVoice(cast.placeId) : null;
+  const westbay =
+    line.who === 'them' && !Object.hasOwn(CAST_VOICES, cast.placeId) ? cityVoice(cast.placeId) : line.who === 'other' && line.as && !Object.hasOwn(CAST_VOICES, line.as) ? cityVoice(line.as) : null;
   if (westbay) return { clip, fallback: filled, mode: 'connected', voice: clip ? (westbaySpeakVoice(westbay, clip, voice) as CastVoice) : voice };
   return { clip, fallback: filled, mode: 'connected', voice };
 }
