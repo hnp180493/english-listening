@@ -29,7 +29,8 @@ import { paletteFor, type TownPalette } from '../../engine/palette';
 import { Particles } from '../../engine/particles';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
-import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear } from '../chars/vrmPeople';
+import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarWarmUp } from '../chars/vrmPeople';
+import { DETAIL_SPECS, readDeviceHints, tierFor, type DetailSpec, type DetailTier } from '../detail';
 import { weddingRoles } from '../chars/wedding';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
 import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_SPEC, liftHeight, liftTurn, pairGap, specOf, tossHeight, type ActSpec } from '../../affection/pairStage';
@@ -62,6 +63,7 @@ import { homeRoomKey, placeHome } from '../interiors/recipes/myhome';
 import { RoomStage } from './roomStage';
 import { FishShow, pierWalk, type FishPhase } from './fishShow';
 import { tl, tr } from '../../../../i18n';
+import { TOWN_PROBE } from '../probe';
 
 export type { ActKind, BurstKind, Near, SafeInsets, StageTarget } from '../../engine/stage';
 
@@ -232,6 +234,15 @@ interface Person {
   pendingUntil: number;
   /** Footfalls of the gait seen so far (a runner puffs dust at each new one). */
   falls?: number;
+  /**
+   * Far from the middle of the view the body is posed every few frames, not every one (the detail's farEvery): the time
+   * not posed yet (s), and which of those frames is this one's (spread so they do not all fall on the same frame).
+   */
+  lag?: number;
+  slot?: number;
+  /** Casts a shadow (the detail's shadowPeople nearest do), and when that was last put on its meshes (engine s). */
+  cast?: boolean;
+  castAt?: number;
 }
 
 /** Walking starts above this pace and ends below WALK_OFF held for WALK_OFF_TIME (tiles/s, s). */
@@ -270,7 +281,16 @@ export interface Stats3D {
   cpuMs: number;
   shadows: boolean;
   ready: boolean;
+  /** The detail drawn now (../detail.ts; 'coarse': the lightest tier at fewer pixels than the screen has). */
+  tier: DetailStep;
+  /** Chosen in Cài đặt ("Tự động": false, the tier may step down and back up). */
+  fixed: boolean;
 }
+
+/** The steps the drawing goes down by, from full detail (../detail.ts tiers, then 'low' at fewer pixels). */
+export type DetailStep = DetailTier | 'coarse';
+const LADDER: readonly DetailStep[] = ['high', 'medium', 'low', 'coarse'];
+const detailOf = (step: DetailStep): DetailSpec => DETAIL_SPECS[step === 'coarse' ? 'low' : step];
 
 /** A room's exposure by night amount (its own lamps light it: a touch brighter at night, as the rooms were made for). */
 // a room's exposure: the town's by day (DAY_RIG 0.9), so a face or a shirt is the same colour inside and out
@@ -462,11 +482,20 @@ export class TownEngine3D {
   private readonly activitySpots: readonly [ActivitySpotId, { stand: Tile }][];
   private slowFor = 0;
   private fastFor = 0;
-  /** How many steps lighter than full the drawing is (setQuality). */
-  private quality = 0;
+  /** Where on LADDER the drawing is (setDetail); the tier picked in Cài đặt holds it there, "Tự động" moves it. */
+  private level = 0;
+  private autoDetail = true;
+  /** The detail's motion now: how many of the nearest move every frame, the others every `farEvery` frames, springs. */
+  private motion: DetailSpec = DETAIL_SPECS.high;
+  /** Beyond this squared distance from the view's middle (tiles²) somebody moves on the lighter schedule (syncPeople). */
+  private fullD2 = Infinity;
+  /** Beyond this one somebody casts no shadow (the detail's shadowPeople). */
+  private shadowD2 = Infinity;
+  /** Scratch for syncPeople's ranking (no array made per frame). */
+  private d2s = new Float64Array(64);
   /** Frame times are not counted before this (engine seconds): see quiet(). */
   private quietUntil = WARM_SECONDS;
-  private stats: Stats3D = { fps: 0, frameMs: 0, calls: 0, triangles: 0, pixelRatio: 1, cpuMs: 0, shadows: true, ready: false };
+  private stats: Stats3D = { fps: 0, frameMs: 0, calls: 0, triangles: 0, pixelRatio: 1, cpuMs: 0, shadows: true, ready: false, tier: 'high', fixed: false };
   private fpsAcc = { n: 0, sum: 0, at: 0 };
   /** The talk being staged, the room shown instead of the town (null: the town), the rooms made so far. */
   private staged: Staged | null = null;
@@ -512,6 +541,12 @@ export class TownEngine3D {
       this.camera = new PerspectiveCamera(FOV, 1, 0.5, 300);
       // no fog: the island ends in the sky canvas behind it (a fog switched on or off later would rebuild every shader)
       this.town = new TownScene(world);
+      // "Chi tiết đồ hoạ" (Cài đặt → Hiển thị, this browser): set before any shader is compiled (shadows on or off
+      // change every one of them); "Tự động" starts from the device's hints (../detail.ts autoTier)
+      const pick = getTownUi().detail;
+      this.autoDetail = pick === 'auto';
+      this.setDetail(LADDER.indexOf(tierFor(pick, readDeviceHints(this.renderer.getContext()))), true);
+      setAvatarWarmUp((avatar) => this.warmAvatar(avatar));
       this.sim = new TownSim(world, Math.random, startAt ?? lastPlayerTile.get(world.rows), { life: true });
       const ring = new RingGeometry(0.34, 0.44, 32);
       ring.rotateX(-Math.PI / 2);
@@ -541,7 +576,7 @@ export class TownEngine3D {
     }
     const p = this.sim.player;
     this.target = { x: p.x, y: 0, z: p.y };
-    if (import.meta.env.DEV) (window as unknown as { __town3d?: TownEngine3D }).__town3d = this;
+    if (TOWN_PROBE) (window as unknown as { __town3d?: TownEngine3D }).__town3d = this;
   }
 
   /**
@@ -955,7 +990,8 @@ export class TownEngine3D {
     this.renderer.dispose();
     // free the context at once (a browser keeps only a few): the next visit makes a new one (a lost one is gone already)
     if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss();
-    if (import.meta.env.DEV) {
+    setAvatarWarmUp(null);
+    if (TOWN_PROBE) {
       const w = window as unknown as { __town3d?: TownEngine3D };
       if (w.__town3d === this) delete w.__town3d;
     }
@@ -1474,6 +1510,9 @@ export class TownEngine3D {
     const room = this.makeRoom(s);
     if (this.room && this.room !== room) this.room.dispose();
     this.room = room;
+    // its shaders (a room's lights make programs of their own) compiled in the background while the stage stays dark,
+    // the room not drawn till then (render): its first frame never waits on the graphics driver (docs/town.md §38)
+    this.warmRoom(room);
     s.phase = 'room';
     if (s.doorway) this.sim.goInside(s.placeId, s.doorway.door, 600);
     s.hid = false;
@@ -1484,6 +1523,42 @@ export class TownEngine3D {
     const run = s.ready;
     s.ready = null;
     run?.();
+  }
+
+  /** The room being compiled (enterRoom) is not drawn while the stage is dark. */
+  private roomWarming: RoomStage | null = null;
+
+  private warmRoom(room: RoomStage): void {
+    let ready: Promise<unknown>;
+    try {
+      ready = this.renderer.compileAsync(room.scene, room.camera);
+    } catch {
+      return;
+    }
+    this.roomWarming = room;
+    const done = () => {
+      if (this.roomWarming === room) this.roomWarming = null;
+    };
+    ready.then(done, done);
+    this.fade.waitFor(ready, 1.5);
+  }
+
+  /**
+   * An avatar just put on (chars/vrmPeople.ts setAvatarWarmUp): its programs compiled for the scene it stands in (the
+   * town's, a room's), in the background; at most 2 s (the person is not drawn meanwhile).
+   */
+  private warmAvatar(avatar: Object3D): Promise<void> {
+    let scene: Object3D = avatar;
+    while (scene.parent) scene = scene.parent;
+    if (!(scene as Scene).isScene || !this.running) return Promise.resolve();
+    const cam = this.room && scene === this.room.scene ? this.room.camera : this.camera;
+    let ready: Promise<unknown>;
+    try {
+      ready = this.renderer.compileAsync(avatar, cam, scene as Scene);
+    } catch {
+      return Promise.resolve();
+    }
+    return Promise.race([ready.then(() => undefined, () => undefined), new Promise<void>((r) => window.setTimeout(r, 2000))]);
   }
 
   /** Out of the room at the dark: the player outside its door facing the street, the camera on them again. */
@@ -2601,45 +2676,52 @@ export class TownEngine3D {
     this.stats.frameMs = (a.sum / a.n) * 1000;
     a.n = 0;
     a.sum = 0;
+    // (a tier picked in Cài đặt is held: the learner chose it)
+    if (!this.autoDetail) return;
     this.slowFor = this.stats.frameMs > 24 ? this.slowFor + 1 : 0;
     this.fastFor = this.stats.frameMs < 18 ? this.fastFor + 1 : 0;
     if (this.slowFor >= 2) {
       this.slowFor = 0;
       this.fastFor = 0;
-      this.setQuality(this.quality + 1);
-    } else if (this.fastFor >= 8 && this.quality > 0 && this.canRaise()) {
+      this.setDetail(this.level + 1);
+    } else if (this.fastFor >= 8 && this.level > 0 && this.canRaise()) {
       this.fastFor = 0;
-      this.setQuality(this.quality - 1);
+      this.setDetail(this.level - 1);
     }
-  }
-
-  /** The lighter steps this device has, in order (a screen of one pixel ratio has no first step). */
-  private steps(): readonly ('sharp' | 'shadow-small' | 'shadow-off' | 'coarse')[] {
-    const full = Math.min(2, window.devicePixelRatio || 1);
-    return full > 1.01 ? ['sharp', 'shadow-small', 'shadow-off', 'coarse'] : ['shadow-small', 'shadow-off', 'coarse'];
   }
 
   /**
    * Going back up never turns shadows on again (that rebuilds every shader: a freeze, the very thing this avoids);
-   * the pixel ratio and the size of the shadows do come back.
+   * the pixel ratio, the size of the shadows and the avatars do come back.
    */
   private canRaise(): boolean {
-    return this.steps()[this.quality - 1] !== 'shadow-off';
+    return detailOf(LADDER[this.level]).shadows !== 'off' || detailOf(LADDER[this.level - 1]).shadows === 'off';
   }
 
   /**
-   * Draw `q` steps lighter than full: a sharp screen first drawn at a lower pixel ratio, then smaller shadows, then
-   * none, then fewer pixels than the screen has.
+   * Draw at step `q` of LADDER (../detail.ts): the pixel ratio, the shadows (none, small, large), how many people wear
+   * their avatar and how many of them move every frame. `first`: in the constructor, before anything is compiled.
    */
-  private setQuality(q: number): void {
-    const steps = this.steps();
-    const k = Math.max(0, Math.min(steps.length, q));
-    if (k === this.quality) return;
-    this.quality = k;
-    const on = (step: (typeof steps)[number]) => steps.indexOf(step) >= 0 && steps.indexOf(step) < k;
+  private setDetail(q: number, first = false): void {
+    const k = Math.max(0, Math.min(LADDER.length - 1, q < 0 ? 0 : q));
+    if (k === this.level && !first) return;
+    this.level = k;
+    const step = LADDER[k];
+    const spec = detailOf(step);
+    this.motion = spec;
+    this.stats.tier = step;
+    this.stats.fixed = !this.autoDetail;
     const full = Math.min(2, window.devicePixelRatio || 1);
-    this.prCap = on('coarse') ? 0.75 : on('sharp') ? Math.max(1, full - 0.5) : full;
-    if (on('shadow-off')) {
+    this.prCap = step === 'coarse' ? Math.min(full, 0.75) : Math.min(full, spec.pixelRatio);
+    const size = spec.shadows === 'low' ? 1024 : 2048;
+    if (first) {
+      const on = spec.shadows !== 'off';
+      this.renderer.shadowMap.enabled = on;
+      this.town.setShadows(on, size);
+      this.stats.shadows = on;
+      return;
+    }
+    if (spec.shadows === 'off') {
       if (this.stats.shadows) {
         // without shadows every shader is a different one: they are compiled in the background (the town goes on
         // drawing with its small shadows meanwhile) and the shadows go once they are ready, never in a frozen frame
@@ -2662,7 +2744,7 @@ export class TownEngine3D {
         };
         compiled.then(done, done);
       }
-    } else if (this.stats.shadows) this.town.setShadows(true, on('shadow-small') ? 1024 : 2048);
+    } else if (this.stats.shadows) this.town.setShadows(true, size);
     this.resize(this.viewW, this.viewH);
     this.quiet(1);
   }
@@ -3153,9 +3235,65 @@ export class TownEngine3D {
     }
     // a resident fishing: the line runs out to the float on the water in front (never hanging onto the ground)
     if (a.kind === 'resident') (p.ch as Character3DPlus).castLine?.(want === 'fish' ? this.castOver(a) : null);
-    p.ch.update(this.still ? 0 : dt, this.still ? 0 : pace);
+    // the nearest move every frame; the others are posed every few frames with the time since (../detail.ts): their
+    // body still glides every frame (root above), only the limbs step less often, and their hair holds still
+    const ex = p.rx - this.target.x;
+    const ez = p.rz - this.target.z;
+    const full = this.still || a.kind === 'player' || !!pd || id === this.focus || id === this.speaking || ex * ex + ez * ez <= this.fullD2;
+    (p.ch as Partial<Character3DPlus>).springs = full && this.motion.springs;
+    this.castFor(p, a.kind === 'player' || ex * ex + ez * ez <= this.shadowD2);
+    if (full) {
+      p.ch.update(this.still ? 0 : dt + (p.lag ?? 0), this.still ? 0 : pace);
+      p.lag = 0;
+    } else {
+      p.lag = (p.lag ?? 0) + dt;
+      p.slot ??= this.people.size;
+      if ((this.frames + p.slot) % this.motion.farEvery === 0) {
+        p.ch.update(p.lag, pace);
+        p.lag = 0;
+      }
+    }
     this.footPuff(p);
     void id;
+  }
+
+  /**
+   * Somebody far casts no shadow on a lighter tier (the shadow pass draws every caster again: an avatar is about 23
+   * draws). Put on their meshes when it changes, and again each second while off (an avatar worn meanwhile casts).
+   */
+  private castFor(p: Person, cast: boolean): void {
+    if (p.cast === undefined && cast) return;
+    if (p.cast === cast && (cast || this.t < (p.castAt ?? 0))) return;
+    p.cast = cast;
+    p.castAt = this.t + 1;
+    p.ch.root.traverse((o) => {
+      if ((o as Mesh).isMesh) o.castShadow = cast;
+    });
+  }
+
+  /**
+   * Who moves every frame: the `fullMotion` nearest the middle of the view (their squared distance the bound, fullD2);
+   * the rest on the lighter schedule (place). Ranked without making an array per frame.
+   */
+  private rankPeople(): void {
+    const tx = this.target.x;
+    const tz = this.target.z;
+    let n = 0;
+    const add = (x: number, z: number) => {
+      if (n >= this.d2s.length) {
+        const g = new Float64Array(this.d2s.length * 2);
+        g.set(this.d2s);
+        this.d2s = g;
+      }
+      this.d2s[n++] = (x - tx) * (x - tx) + (z - tz) * (z - tz);
+    };
+    for (const r of this.sim.residents.values()) if (!r.hidden) add(r.x, r.y);
+    for (const f of this.sim.folk) if (!f.hidden) add(f.x, f.y);
+    const d = this.d2s.subarray(0, n).sort();
+    // (a little past the k-th: the one on the edge is not posed now every frame, now not, as the two move)
+    const bound = (k: number) => (n <= k ? Infinity : k <= 0 ? -1 : d[k - 1] * 1.05 + 0.5);
+    this.fullD2 = bound(this.motion.fullMotion);
+    this.shadowD2 = bound(this.motion.shadowPeople);
   }
 
   /** A little puff of dust under a runner's foot as it lands (not under reduced motion). */
@@ -3195,6 +3333,7 @@ export class TownEngine3D {
       this.talkWith = this.focus;
       this.talkSince = this.t;
     }
+    this.rankPeople();
     const seen = new Set<string>();
     for (const r of this.sim.residents.values()) {
       seen.add(r.id);
@@ -3681,9 +3820,10 @@ export class TownEngine3D {
 
   private render(): void {
     if (this.room) {
-      // a talk in a room: its own scene, lights, exposure and shot
+      // a talk in a room: its own scene, lights, exposure and shot (not while its shaders are still being compiled
+      // and the stage is dark: warmRoom)
       this.renderer.toneMappingExposure = roomExposure(this.night);
-      this.renderer.render(this.room.scene, this.room.camera);
+      if (this.roomWarming !== this.room || this.fade.k < 1) this.renderer.render(this.room.scene, this.room.camera);
       this.drawOverlay();
       return;
     }

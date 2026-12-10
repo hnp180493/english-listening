@@ -40,6 +40,9 @@ function same(a: MapSnapshot | null, b: MapSnapshot): boolean {
  * is drawn here only).
  */
 /** `world`: the map the stage shows (the town by default; Westbay). Without `onOpen` it is a picture, not a button (the city has no full map). */
+/** The minimap is drawn at most this often (ms) while what it shows moves: about 15 times a second. */
+const MINI_EVERY_MS = 66;
+
 export default function MiniMap({ stage, state, hint, theme, onOpen, world = TOWN_WORLD }: { stage: RefObject<TownStageHandle | null>; state: StageState; hint: string | null; theme: TownTheme; onOpen?: () => void; world?: TownWorld }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const built = state.built;
@@ -69,15 +72,19 @@ export default function MiniMap({ stage, state, hint, theme, onOpen, world = TOW
     const c = canvasRef.current;
     const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
-    const loop = { id: 0, last: null as MapSnapshot | null };
-    const tick = () => {
+    const loop = { id: 0, last: null as MapSnapshot | null, at: -Infinity };
+    const tick = (now: number) => {
       loop.id = requestAnimationFrame(tick);
       // not on the screen (a phone, a talk, a panel: display none): nothing to draw
       if (c.offsetParent === null) return;
+      // the whole map is drawn again for each change: while the player walks, MINI_EVERY_MS apart (a walk changed it
+      // every frame, and its redraw was the town's largest maker of garbage after the avatars: docs/town.md §38)
+      if (!dirty.current && now - loop.at < MINI_EVERY_MS) return;
       const s = stage.current?.mapSnapshot();
       if (!s || s.away) return;
       if (!dirty.current && same(loop.last, s)) return;
       loop.last = s;
+      loop.at = now;
       dirty.current = false;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const px = Math.round(MINI_PX * dpr);

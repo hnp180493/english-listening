@@ -16,6 +16,7 @@ import { getTownUi } from '../../townUi';
 import type { Character3D } from '../contracts';
 import type { Character3DPlus } from './person';
 import type { Worn } from './vrmBody';
+import type { Object3D } from 'three';
 
 /** Tiles from the middle of the view within which somebody gets their avatar (past what the usual view shows). */
 const NEAR = 18;
@@ -57,6 +58,17 @@ function held(ch: Character3D, now = performance.now()): boolean {
 const standIn = new WeakSet<Character3D>();
 const waiting: (() => Promise<void>)[] = [];
 let running = 0;
+
+/**
+ * Set by the engine (scene/engine3d.ts): an avatar's shaders compiled for the scene it stands in, in the background,
+ * before it is first drawn. Its first draw would otherwise compile them on the spot, the main thread waiting on the
+ * graphics driver (a hitch of tens to hundreds of ms when somebody walks into view, more in a room, whose lights make
+ * other programs: docs/town.md §38). Never rejects; resolves at the latest after a short wait.
+ */
+let warmUp: ((avatar: Object3D) => Promise<void>) | null = null;
+export function setAvatarWarmUp(fn: ((avatar: Object3D) => Promise<void>) | null): void {
+  warmUp = fn;
+}
 
 function pump(): void {
   while (running < AT_ONCE && waiting.length > 0) {
@@ -130,6 +142,25 @@ function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
       } else {
         const { wearVrm } = await import('./vrmBody');
         e.worn = await wearVrm(ch as Character3DPlus, who.url, grow === 1 ? who : { ...who, tall: (who.tall ?? 1) * grow }, () => e.gone);
+      }
+      // its shaders made before it is drawn (hidden meanwhile: a stand-in's code body shows instead). Not in the queue's
+      // slot: a slow driver's compile must not hold up the next person's download.
+      const avatar = e.worn && !e.gone ? (ch.root.getObjectByName('vrm') ?? ch.root.getObjectByName('quat')) : undefined;
+      if (avatar && warmUp) {
+        const worn = e.worn;
+        e.worn = null;
+        avatar.visible = false;
+        const stand = standIn.has(ch) || e.shown ? body : undefined;
+        if (stand) stand.visible = true;
+        const on = (): void => {
+          e.worn = worn;
+          // (taken off again while it was warming: whoever did it already showed the code body)
+          if (e.gone) return takeOff(e);
+          avatar.visible = true;
+          if (stand) stand.visible = false;
+        };
+        void warmUp(avatar).then(on, on);
+        return;
       }
       // (taken off again while its file was coming)
       if (e.gone) takeOff(e);

@@ -280,6 +280,12 @@ const settings: Record<string, string> = {
   'Giữ nguyên toàn bộ tiến trình học: thẻ Ôn tập (cả thẻ lấy từ thị trấn và từ tin nhắn), lỗi viết đã ghi, bài học, chép chính tả, kiểm tra, nhật ký nghe, Báo cáo và cài đặt.': 'All your learning progress stays: Review cards (including those from the town and from texts), saved writing mistakes, lessons, dictation, checkups, listening log, Progress report and settings.',
   'Đang đăng nhập tài khoản: các máy khác cũng chơi lại từ đầu.': 'You\'re signed in: your other devices restart the town too.',
   'Chơi lại từ đầu': 'Restart from scratch',
+  'Tự động': 'Automatic',
+  'Thấp': 'Low',
+  // (no Vietnamese letter in it, so the scan and the coverage test do not see it)
+  'Cao': 'High',
+  'Chi tiết đồ hoạ': 'Graphics detail',
+  'Thị trấn 3D giật thì chọn Thấp. Tự động chọn theo máy và tự hạ khi hình chậm. Chỉ lưu trên máy này.': 'If the 3D town stutters, choose Low. Automatic picks for this machine and steps down when frames are slow. Saved on this device only.',
 };
 
 export default settings;

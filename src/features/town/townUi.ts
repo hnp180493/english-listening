@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from 'react';
 import { KEYS, loadJSON, onAppWrite, saveJSON } from '../../core/storage';
 import { EMPTY_MENU, parseMenuMemory, type MenuMemory } from '../../core/town/playMenuMemory';
+import { parseDetailPick, type DetailPick } from './three/detail';
 
 export interface TownUi {
   sound: boolean;
@@ -41,9 +42,14 @@ export interface TownUi {
    * tiles with a dot, the tour cards waiting. Per browser on purpose: a second machine takes in silently what is open.
    */
   menu: MenuMemory;
+  /**
+   * "Chi tiết đồ hoạ" (Cài đặt → Hiển thị, ./three/detail.ts): how much the 3D town draws on this machine; 'auto' picks
+   * from the device and steps down while frames stay slow. Per browser: a phone and a desktop want different ones.
+   */
+  detail: DetailPick;
 }
 
-export const DEFAULT_TOWN_UI: TownUi = { sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: EMPTY_MENU };
+export const DEFAULT_TOWN_UI: TownUi = { sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: EMPTY_MENU, detail: 'auto' };
 
 const HI_ID = /^[a-z][a-z0-9-]{0,59}$/;
 
@@ -71,17 +77,17 @@ function parseSaid(raw: unknown): TownUi['said'] {
 export function parseTownUi(raw: unknown): TownUi {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_TOWN_UI, hi: {}, said: {}, menu: parseMenuMemory(null) };
   const r = raw as Record<string, unknown>;
-  return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true, cityVoice: r.cityVoice === 'browser' ? 'browser' : 'gemini', menu: parseMenuMemory(r.menu) };
+  return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true, cityVoice: r.cityVoice === 'browser' ? 'browser' : 'gemini', menu: parseMenuMemory(r.menu), detail: parseDetailPick(r.detail) };
 }
 
 /**
  * "Chơi lại thị trấn từ đầu" (core/town/gameReset.ts): the stored value with the game's memory dropped (the welcome,
  * the greetings said, the garage's ride, the "đủ xu mua nhà" hint, the Play menu's unlocks and tour) and the learner's
- * choices kept (sound, greetings on/off, avatars, Westbay's voices).
+ * choices kept (sound, greetings on/off, avatars, Westbay's voices, the detail of the drawing).
  */
 export function freshGameTownUi(raw: unknown): TownUi {
   const ui = parseTownUi(raw);
-  return { ...parseTownUi(null), sound: ui.sound, greet: ui.greet, people: ui.people, motion: ui.motion, cityVoice: ui.cityVoice };
+  return { ...parseTownUi(null), sound: ui.sound, greet: ui.greet, people: ui.people, motion: ui.motion, cityVoice: ui.cityVoice, detail: ui.detail };
 }
 
 let cache: TownUi | null = null;

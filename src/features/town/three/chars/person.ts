@@ -63,6 +63,11 @@ export interface Character3DPlus extends Character3D {
    */
   setWedding(role: WeddingRole | null): void;
   readonly wedding: WeddingRole | null;
+  /**
+   * An avatar's hair and clothes swing on their spring bones (chars/vrmBody.ts); false: they hold as they are (somebody
+   * far from the middle of the view, or a light detail tier: ../detail.ts). Unset = they swing.
+   */
+  springs?: boolean;
 }
 
 const _v = new Vector3();

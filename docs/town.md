@@ -4771,3 +4771,145 @@ Owner: "clear data game … để tao chơi lại, nhớ clear game chứ đừn
   and never done in dictation can now count as a first listen in dictation.
 - A full "Xóa dữ liệu" or a restore after a game reset makes that game reset void (`gameResetAt` needs it newer than
   `all`).
+
+## 38. Hitches, the perf walk and "Chi tiết đồ hoạ" (2026-12-10)
+
+Owner: the town "lâu lâu lag", and afkcity.com has a detail setting. This was measured first, then fixed, then tiered.
+
+**The walk** (`scripts/town-perf.mjs`; `node scripts/town-perf.mjs --build --label <name>`, about 5 minutes):
+- **The build.** It builds the app with `VITE_TOWN_PROBE=1` into `dist-probe/`. That flag opens `window.__town3d` and
+  `?r=soft` in a built app, as they are in dev; a normal build has neither.
+- **The run.** It serves the build with `vite preview` and opens headless Edge over CDP, with admin on. Then it walks
+  60 s through the town and 60 s through Westbay:
+  - idle;
+  - walking to a far resident;
+  - the arrow keys, turning and running;
+  - a talk panel opened and closed;
+  - a room entered and left;
+  - a ride mounted, ridden and left;
+  - a second far walk.
+- **What it records:**
+  - the CPU time of each frame's parts: sim, people, town update, render submission, overlay, sky;
+  - long tasks, and the long-animation-frame scripts behind each;
+  - GC events (CDP tracing) and how fast the heap grows;
+  - `renderer.info`: draw calls and triangles;
+  - every program compiled after the town showed, with the material and object it was made for;
+  - React commits per second;
+  - every file fetched during the walk.
+- **Options:**
+  - `--alloc` replaces tracing with a heap sampling profile (the two hang if run together);
+  - `--tier low|medium|high` holds one detail. By default the walk holds the detail so that runs compare;
+    `--adaptive` lets Tự động move during the walk;
+  - `--src <checkout> --dist <folder>` measures another checkout (the "before" below).
+- **Output.** `.perf/<label>-<walk>.json` and a printed summary.
+
+**Limits.** This machine has no graphics card. Everything runs on the Basic Render Driver (WARP) at 5–8 frames a
+second, so nearly every frame is a long task and GPU time means nothing. Read the CPU parts, compiles, GC, allocation,
+draw calls and frames over 250 ms instead. Other sessions were loading the machine during the runs. The walk picks its
+targets from where people happen to be, so two runs differ, Westbay most.
+
+**What caused the hitches.** These come from the walk on the code before this section, in the town and in Westbay.
+- **Shaders compiled in the middle of a frame** (the main cause):
+  - 74 programs were compiled during the town walk, 59 of them inside frames over 100 ms;
+  - entering a room compiled 15 programs in one 1.86 s frame: MToon and the town's materials under the room's lights;
+  - mounting a ride compiled 12 in a 2.65 s frame;
+  - every avatar dressed near the learner compiled its own.
+- **Avatars being dressed.** A "people" frame took 80–125 ms whenever one was dressed. One town walk fetched 22 VRM
+  files.
+- **Garbage.** GC ran 60–83 times a minute, 8–18 of those runs over 5 ms. In the heap sample of a 15 s walk, about 60%
+  of what was allocated came from `SkinnedMesh.computeBoundingSphere` / `computeBoundingBox`. three CPU-skins every
+  vertex of a skinned mesh whose bounds are unset, and it did so once for each avatar dressed. `Box3.setFromObject` then
+  measured each dress again. Next came the minimap, which redrew its canvas on every frame: about 26 MB in 15 s.
+- **Not causes:**
+  - React made about 2 commits a second (about 54 components each) in every run;
+  - the sim took about 2 ms a frame;
+  - the code-built portraits and rooms (`buildBody`, `buildInterior`) are small;
+  - a 500 ms `new AudioContext` for the first sound came from headless Edge.
+
+**Fixes:**
+- **Rooms.** `enterRoom` compiles the room's programs in the background (`compileAsync` with
+  KHR_parallel_shader_compile, which Edge has). The fade stays dark until they are ready, for at most 1.5 s
+  (`DipFade.waitFor`); the wait does not count towards the stuck reset. While the screen is fully dark and the room is
+  still compiling, the room is not drawn.
+- **Avatars.** `vrmPeople` compiles a newly worn avatar's programs before showing it (`setAvatarWarmUp` →
+  `engine3d.warmAvatar`). The compile runs through `compileAsync` against the scene the avatar stands in, room or town,
+  and waits 2 s at most. The stand-in body stays visible until then.
+- **Bounds.** `vrmBody` gives each skinned mesh a rest-pose bounding sphere: a copy of its geometry's sphere, with the
+  radius ×1.5 to allow for posing. The rest box is cached per file, kid build and head size (`restBox`). Neither one
+  runs the CPU skinning any more.
+- **Minimap.** It redraws at most every 66 ms unless something changed (`MINI_EVERY_MS`).
+- **Far people move less often.**
+  - The nearest people are posed every frame. The others are posed every 2nd or 3rd frame, with the time they missed.
+  - Far people's spring bones are held, and reset when they come near.
+  - Only the nearest people cast shadows.
+  - How many count as nearest comes from the tier.
+- **Avatar counts stay as they were.** The tier does not lower them (`vrmPeople` NEAR / MAX). A measured case: Westbay
+  with 14 avatars instead of 22 went from 227 to 388 draw calls, because the code-built bodies that replace them cost
+  more to draw.
+
+**Before → after.** Same walk, full detail on both (`--tier high`).
+
+| walk | CPU frame avg / p95 / max (ms) | frames over 250 ms /min | programs mid-walk (in frames >100 ms) | GC /min (>5 ms) | draw calls avg | React /s |
+|---|---|---|---|---|---|---|
+| town before | 38.9 / 87 / 1989 | 14.9 | 74 (59) | 83 (18) | 156 | 1.8 |
+| town after | 31.5 / 78 / 630 | 6.9 | 40 (19) | 65 (21) | 187 | 1.9 |
+| Westbay before | 60.0 / 130 / 867 | 11.8 | 21 (5) | 61 (8) | 369 | 2.3 |
+| Westbay after | 39.2 / 86 / 785 | 6.6 | 17 (4) | 39 (8) | 238 | 1.8 |
+
+An earlier "after" run of the same code (before the warm-up left the download queue) gave Westbay a 1880 ms frame, 5 shadow programs on the arrow keys: the walks differ. "Programs mid-walk" also counts the programs now compiled in the background, in frames of 2–5 ms.
+
+**What is left:**
+- **Shadow-pass depth programs.** In Westbay, most of the compiles still landing in slow frames are the shadow map's
+  depth programs. One is needed the first time a kind of body, ride or object casts a shadow, and three's `compile` /
+  `compileAsync` never make them. Westbay's worst frame (1880 ms) was 5 of these, on the arrow keys.
+- **Some of the town's own materials under a room's lights.** They compile when the room is first drawn, once the
+  1.5 s cap has passed.
+
+**Each tier on the same walk** (detail held; Vừa and Thấp measured before the warm-up left the download queue):
+
+| walk, tier | CPU frame avg (ms) | frames over 250 ms /min | programs mid-walk (in frames >100 ms) | draw calls avg | triangles avg |
+|---|---|---|---|---|---|
+| town Cao | 31.5 | 6.9 | 40 (19) | 187 | 667k |
+| town Vừa | 27.0 | 10.9 | 41 (20) | 196 | 699k |
+| town Thấp | 26.7 | 5.0 | 26 (1) | 98 | 423k |
+| Westbay Cao | 39.2 | 6.6 | 17 (4) | 238 | 1572k |
+| Westbay Vừa | 59.0 | 10.7 | 11 (10) | 391 | 1833k |
+| Westbay Thấp | 37.9 | 6.8 | 14 (1) | 167 | 898k |
+
+Thấp halves the draw calls and nearly ends the compiles in slow frames: without shadows there are no depth programs to
+make. Vừa measured no better than Cao here. Its pixel-ratio cap does nothing on this 1× headless screen, and its
+smaller shadow map costs the GPU, which this machine does not have. Its slow-frame compiles are again shadow depth
+programs, for people who start casting as they come near. The walks also went different ways: Westbay Vừa passed
+more of the city (1.8 M triangles). Pictures at each tier (town-shot on the software renderer, 960×600, the square
+at night): Cao shows sharp shadows, Vừa softer ones, Thấp none. The people and buildings are otherwise the same.
+
+**"Chi tiết đồ hoạ"** (Cài đặt → Hiển thị; `three/detail.ts`). It is stored in `townUi.detail`: device-local, never
+synced, and kept by "Chơi lại thị trấn".
+
+| | pixel ratio | shadows | people casting | posed every frame | others posed every | spring bones |
+|---|---|---|---|---|---|---|
+| Cao | ≤ 2 | 2048 | all | 12 nearest | 2nd frame | on |
+| Vừa | ≤ 1.5 | 1024 | 8 nearest | 6 nearest | 2nd frame | on |
+| Thấp | 1 | off | — | 3 nearest | 3rd frame | off |
+
+On every tier, these are posed every frame: the learner, whoever they talk to, whoever is speaking, and anyone shown
+in a panel.
+
+**The start.** Tự động picks from the device (`autoTier`):
+- a phone → Vừa (Thấp if it is a small one);
+- ≤ 4 cores or ≤ 4 GB → Thấp;
+- a known strong graphics card → Cao;
+- Intel UHD/HD, Mali, Adreno or software rendering → Vừa;
+- otherwise ≥ 8 cores → Cao, else Vừa.
+
+**After the start, the frames decide** (engine3d `measure`):
+- after 2 s of slow frames, Tự động steps down one tier. Below Thấp there is one last step, with a pixel ratio of 0.75;
+- after 8 s of fast frames, it steps back up. It never steps from a tier without shadows back to one with them,
+  because turning shadows on recompiles every lit program;
+- a tier the learner picks is held.
+
+**Fog and draw distance** are not tied to the tier. The town's fog already hides its edge, and in a town this small a
+shorter draw distance would make buildings pop in.
+
+**Not measured:** what the tier does on a real GPU, and so how smooth it is on a real laptop or phone. Everything here
+ran on the software renderer; only the CPU side and the draw calls are measured numbers.

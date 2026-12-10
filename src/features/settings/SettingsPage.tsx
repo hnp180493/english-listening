@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type CSSProperties } from 'react';
 import { anyVrm } from '../../data/townVrm';
 import { freshGameTownUi, setTownUi, useTownUi } from '../town/townUi';
+import type { DetailPick } from '../town/three/detail';
 import { hasGameData, resetGame } from '../../core/town/gameReset';
 import {
   Check,
@@ -276,6 +277,14 @@ const PEOPLE_OPTIONS: { value: 'anime' | 'classic'; label: string }[] = [
   { value: 'classic', label: 'Kiểu cũ' },
 ];
 
+/** "Chi tiết đồ hoạ" of the 3D town (features/town/three/detail.ts, townUi `detail`, this browser only). */
+const DETAIL_OPTIONS: { value: DetailPick; label: string }[] = [
+  { value: 'auto', label: 'Tự động' },
+  { value: 'low', label: 'Thấp' },
+  { value: 'medium', label: 'Vừa' },
+  { value: 'high', label: 'Cao' },
+];
+
 function DisplaySection() {
   const settings = useSettings();
   const uid = useId();
@@ -321,6 +330,14 @@ function DisplaySection() {
           <Segmented ariaLabel="Nhân vật trong thị trấn" value={townUi.people} onChange={(people) => setTownUi({ people })} options={PEOPLE_OPTIONS} />
         </div>
       )}
+
+      <div className="set-row">
+        <span className="set-row-text">
+          <span className="set-label">Chi tiết đồ hoạ</span>
+          <span className="set-hint">Thị trấn 3D giật thì chọn Thấp. Tự động chọn theo máy và tự hạ khi hình chậm. Chỉ lưu trên máy này.</span>
+        </span>
+        <Segmented ariaLabel="Chi tiết đồ hoạ" value={townUi.detail} onChange={(detail) => setTownUi({ detail })} options={DETAIL_OPTIONS} />
+      </div>
       <label className="set-row set-switch-row" htmlFor={`${uid}-ipa`}>
         <span className="set-row-text">
           <span className="set-label">Hiện phiên âm IPA</span>
