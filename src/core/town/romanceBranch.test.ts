@@ -8,6 +8,7 @@ import { KID_TOPIC_SCENES } from '../../data/romance/kidTopics';
 import { SUITOR as ZOE } from '../../data/romance/cinema';
 import { SUITOR as LILY } from '../../data/romance/park';
 import { SUITOR as PRIYA } from '../../data/city/romance/priya';
+import { SUITOR as TESS } from '../../data/city/romance/tess';
 import { cgOfLine, playedLines, routeScenes } from './cg';
 import { emptyTownLife, mergeTownLife, relationsOf, withChoice, withEvent, withProfile, withStep, type TownLife } from './life';
 import { courtAgainDate, endingEvent, romanceSteps, sceneMemory } from './romance';
@@ -88,10 +89,10 @@ describe('every scene without the new fields plays exactly as before (Lily first
     expect(played).toBeGreaterThan(1000);
   });
 
-  it("Lily's route has no branching scene, and only Zoe's and Priya's routes have endings or make-up dates", () => {
+  it("Lily's route has no branching scene, and only Zoe's, Priya's and Tess's routes have endings or make-up dates", () => {
     expect(suitorScenes(LILY).filter(isBranching)).toEqual([]);
     for (const s of [...SUITORS, ...CITY_SUITORS]) {
-      if (s.placeId === 'cinema' || s.placeId === 'priya') continue;
+      if (s.placeId === 'cinema' || s.placeId === 'priya' || s.placeId === 'tess') continue;
       expect(s.endings, s.placeId).toBeUndefined();
       expect(s.mends, s.placeId).toBeUndefined();
       expect(suitorScenes(s).filter(isBranching).map((x) => x.id), s.placeId).toEqual([]);
@@ -114,10 +115,11 @@ describe('the content rules of a branching scene', () => {
   const routes = [...SUITORS, ...CITY_SUITORS].filter((s) => suitorScenes(s).some(isBranching));
   const branching = routes.flatMap((s) => suitorScenes(s).filter(isBranching).map((scene) => ({ suitor: s, scene })));
 
-  it('the pilot is Zoe (dates 4, 7, 8), then Priya in Westbay (dates 3, 5, 8): endings, two make-up dates each', () => {
-    expect(routes.map((s) => s.placeId)).toEqual(['cinema', 'priya']);
+  it('the pilot is Zoe (dates 4, 7, 8), then Priya (dates 3, 5, 8) and Tess (dates 3, 5, 7) in Westbay: endings, two make-up dates each', () => {
+    expect(routes.map((s) => s.placeId)).toEqual(['cinema', 'tess', 'priya']);
     expect(branching.map((b) => b.scene.id)).toEqual([
       'cinema-date-4', 'cinema-date-7', 'cinema-date-8', 'cinema-mend-1', 'cinema-mend-2', 'cinema-story-9',
+      'tess-date-3', 'tess-date-5', 'tess-date-7', 'tess-mend-1', 'tess-mend-2',
       'priya-date-3', 'priya-date-5', 'priya-date-8', 'priya-mend-1', 'priya-mend-2', 'priya-story-5',
     ]);
     expect(ZOE.endings?.good?.id).toBe('cinema-proposal-good');
@@ -126,6 +128,9 @@ describe('the content rules of a branching scene', () => {
     expect(PRIYA.endings?.good?.id).toBe('priya-proposal-good');
     expect(PRIYA.endings?.later.id).toBe('priya-proposal-later');
     expect(PRIYA.mends?.map((m) => m.id)).toEqual(['priya-mend-1', 'priya-mend-2']);
+    expect(TESS.endings?.good?.id).toBe('tess-proposal-good');
+    expect(TESS.endings?.later.id).toBe('tess-proposal-later');
+    expect(TESS.mends?.map((m) => m.id)).toEqual(['tess-mend-1', 'tess-mend-2']);
   });
 
   it('at most two choices on the lines and one level inside an option; ids that never collide', () => {

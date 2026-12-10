@@ -85,10 +85,15 @@ describe('Tess of Westbay, from 0 hearts to a second wedding', () => {
     expect(store.finishRomanceStep(confess, null, undefined, now).ok).toBe(true);
     expect(life.courtStage(store.loadTownLife(), now + 1)).toBe('dating');
 
-    // ── three dates, a day each, then a ring at 10 hearts, the wedding on the seafront the next day ──
-    for (const n of [1, 2, 3]) {
+    // ── her dates, a day each (eight since her route was rewritten, docs/romance-branching.md §13), then a ring at 10
+    // hearts, the wedding on the seafront the next day ──
+    for (let n = 1; ; n++) {
       at(now + DAY);
-      const date = step('date')!;
+      const date = step('date');
+      if (!date) {
+        expect(n - 1).toBe(8);
+        break;
+      }
       expect(date.label).toBe(`Hẹn hò lần ${n}`);
       expect(store.finishRomanceStep(date, null, undefined, now).ok).toBe(true);
     }

@@ -2738,6 +2738,9 @@ const city: Record<string, string> = {
   'Chúc ngủ ngon cả Meridian nữa. Priya bảo cả ba cái điện thoại của cô ấy đều tắt rồi.': 'Goodnight to Meridian too. Priya says all three of her phones are off.',
   'Tin nhắn của ông Whitlock, và Sarah sẽ lên. Hana, đừng có đụng vào mấy cái bàn.': 'Mr Whitlock\'s message, and Sarah is coming up. Hana, leave the desks alone.',
   'Lại là cô bé truyện tranh, giờ đã lớn. Lần này cô ấy bước ra khỏi trang giấy.': 'The comic girl again, grown up. This time she walks out of the page.',
+  'Bông hướng dương thứ ba mươi': 'The thirtieth sunflower',
+  'Bánh chanh trong bếp Twin Ovens': 'Lemon cake in the Twin Ovens kitchen',
+  'Chiếc nhẫn trên ly sô-cô-la': 'The ring on the hot chocolate',
 };
 
 export default city;
