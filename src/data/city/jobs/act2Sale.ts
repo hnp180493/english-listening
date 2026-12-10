@@ -10,7 +10,9 @@
 //     'quarter'), with a deadline on the walk there;
 //   - "who is buying" has Coastline (the seller) as its look-alike, not "Bay FM's own lot": two "-line" firms;
 //   - the meeting ends with Rico asking who does what (an answer by intent: the job of Jun), the listening by speaker.
-// Kemp's offer changes with what job 1 of Act I left (`past: 'job-m2:kemp-asks-again'`, `'job-m2:kemp-knows-unpaid'`).
+// Kemp's offer changes with what job 1 of Act I left (`past: 'job-m2:kemp-asks-again'`, `'job-m2:kemp-knows-unpaid'`) and
+// with the learner's promise to Tess (`job-tess:promised-tess`: he names her eight hundred); the answer is kept as a flag
+// (`told-kemp`, `refused-kemp`, `asked-terms`) that Kemp brings up again in the car of the finale (act3Live.ts).
 // Nobody of the town speaks: no clips.
 
 import type { NoteEntry } from '../../../core/town/job';
@@ -54,11 +56,14 @@ const LINES = [
   { id: id('k02'), who: 'kemp', text: "Third time, partner. I did say I'd ask again. Bayline still pays on Fridays.", vi: 'Lần thứ ba nhé, cộng sự. Tôi có nói sẽ hỏi lại. Bayline vẫn trả lương thứ Sáu.' },
   { id: id('k03'), who: 'kemp', text: 'My offer stands, by the way. Bayline still pays on Fridays.', vi: 'Mà lời mời của tôi vẫn còn đó. Bayline vẫn trả lương thứ Sáu.' },
   { id: id('k04'), who: 'kemp', text: "Has Rico paid you yet? I'd have paid you twice by now.", vi: 'Rico trả công bạn chưa? Tôi thì đã trả bạn hai lần rồi.' },
+  { id: id('k04t'), who: 'kemp', text: "And Tess's eight hundred? Work for me, and she has it by Friday.", vi: 'Còn tám trăm của Tess? Làm cho tôi, thứ Sáu cô ấy có đủ.' },
   { id: id('k05a'), who: 'player', text: 'No, thank you, Mr Kemp. Enjoy your evening.', vi: 'Không, cảm ơn ông Kemp. Chúc ông buổi tối vui vẻ.' },
   { id: id('k05b'), who: 'player', text: 'Stay away from Bay FM, Mr Kemp.', vi: 'Tránh xa Bay FM ra, ông Kemp.' },
   { id: id('k05c'), who: 'player', text: 'Only if you buy six pork dumplings first.', vi: 'Chỉ khi ông mua sáu cái nhân thịt trước đã.' },
   { id: id('k06a'), who: 'kemp', text: 'Polite to the end. I do like you. Goodnight.', vi: 'Lịch sự tới cùng. Tôi quý bạn thật đấy. Chúc ngủ ngon.' },
   { id: id('k06b'), who: 'kemp', text: "Away from it? I'm about to own it. Goodnight, all.", vi: 'Tránh xa nó á? Tôi sắp làm chủ nó rồi. Chúc mọi người ngủ ngon.' },
+  { id: id('k05d'), who: 'player', text: 'What exactly would I do for it, Mr Kemp?', vi: 'Chính xác thì tôi phải làm gì cho số tiền đó, ông Kemp?' },
+  { id: id('k06d'), who: 'kemp', text: "Listen, mostly. You're good at it. Think it over.", vi: 'Chủ yếu là nghe. Bạn giỏi khoản đó mà. Cứ nghĩ đi.' },
   { id: id('k06c'), who: 'mei', text: 'Six pork for Mr Kemp. That will be five dollars, please.', vi: 'Sáu cái nhân thịt cho ông Kemp. Năm đô nhé.' },
   // Rico checks who does what
   { id: id('q01'), who: 'rico', text: "Partner, I lost track. Who's doing the talkback link?", vi: 'Cộng sự, tôi rối rồi. Ai lo cái đường talkback?' },
@@ -75,7 +80,7 @@ const LINES = [
   { id: id('e1'), who: 'rico', text: 'Everybody in the right place, on time, and everybody knows their job.', vi: 'Ai cũng đúng chỗ, đúng giờ, và ai cũng biết việc của mình.' },
   { id: id('e2'), who: 'rico', text: "We nearly lost the gatehouse to him. We're not losing the radio.", vi: 'Mình suýt mất trạm gác vào tay hắn. Cái đài thì đừng hòng.' },
   { id: id('e3'), who: 'rico', text: 'A bit of a mess tonight. But the crew is a crew again.', vi: 'Tối nay hơi lộn xộn. Nhưng băng lại là một băng rồi.' },
-  { id: id('e4'), who: 'rico', text: "Tomorrow we listen properly. All of us. Starting with me.", vi: 'Mai mình nghe cho đàng hoàng. Tất cả. Bắt đầu từ tôi.' },
+  { id: id('e4'), who: 'rico', text: "Tomorrow, half nine, we listen properly. All of us. Starting with me.", vi: 'Mai, chín rưỡi, mình nghe cho đàng hoàng. Tất cả. Bắt đầu từ tôi.' },
   // Bay FM, by how it ended
   { id: id('f1'), who: 'kit', text: "Bay FM is for sale. We're still here tonight, and so are you.", vi: 'Bay FM đang được rao bán. Tối nay chúng tôi vẫn ở đây, và các bạn cũng vậy.' },
   { id: id('f2'), who: 'kit', text: 'Rumours of a meeting at the night market tonight. About us, we hear.', vi: 'Có tin đồn về một cuộc họp ở chợ đêm tối nay. Nghe nói là về chúng tôi.' },
@@ -173,6 +178,8 @@ export const JOB_SALE: JobDoc = {
         { line: id('k02'), if: { past: 'job-m2:kemp-asks-again' } },
         { line: id('k03'), if: { not: { past: 'job-m2:kemp-asks-again' } } },
         { line: id('k04'), if: { past: 'job-m2:kemp-knows-unpaid' } },
+        // the learner's own stake (gta-story.md §3): Kemp knows what Tess put in, and prices it
+        { line: id('k04t'), if: { past: 'job-tess:promised-tess' } },
       ],
     },
     {
@@ -180,9 +187,11 @@ export const JOB_SALE: JobDoc = {
       who: 'kemp',
       ask: [],
       options: [
-        { label: 'Từ chối lịch sự', say: id('k05a'), reply: [id('k06a')] },
+        { label: 'Từ chối lịch sự', say: id('k05a'), reply: [id('k06a')], flag: 'refused-kemp' },
         { label: 'Bảo hắn tránh xa Bay FM', say: id('k05b'), reply: [id('k06b')], flag: 'told-kemp' },
         { label: 'Đùa: mua há cảo đã', say: id('k05c'), reply: [id('k06c')] },
+        // remembered by Kemp in the car of the finale (act3Live.ts d00)
+        { label: 'Hỏi điều kiện của hắn', say: id('k05d'), reply: [id('k06d')], flag: 'asked-terms' },
       ],
     },
     // who does what: the meeting heard by who said it

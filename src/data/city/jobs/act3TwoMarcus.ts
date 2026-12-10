@@ -40,13 +40,13 @@ const LINES = [
   { id: id('f02'), who: 'marcus', as: 'splice', text: 'Some of your pledges went into my own account. I am sorry.', vi: 'Một phần tiền các bạn góp đã vào tài khoản riêng của tôi. Tôi xin lỗi.' },
   { id: id('f03'), who: 'marcus', as: 'splice', text: "And the last number nine tonight leaves at ten. Don't miss it.", vi: 'Và chuyến số chín cuối tối nay chạy lúc mười giờ. Đừng lỡ nhé.' },
   { id: id('f04'), who: 'marcus', as: 'splice', text: 'Goodnight, Westbay. Sleep well.', vi: 'Chúc ngủ ngon, Westbay. Ngủ ngon nhé.' },
-  { id: id('k01'), who: 'kit', text: "The last nine at ten? That's the old timetable. That tape is years old.", vi: 'Chuyến chín cuối lúc mười giờ á? Đó là lịch cũ. Cuộn băng đó cũ mấy năm rồi.' },
+  { id: id('k01'), who: 'kit', text: "The last nine at ten? That's the old timetable. That tape is years old.", vi: 'Chuyến số 9 cuối cùng lúc mười giờ á? Đó là lịch cũ. Cuộn băng đó cũ mấy năm rồi.' },
   // ── beat 3: Kit's three bits of Marcus ──
   { id: id('k02'), who: 'kit', text: 'Three bits of Marcus. Only one was recorded tonight. Which?', vi: 'Ba đoạn Marcus. Chỉ một đoạn được thu tối nay. Đoạn nào?' },
   { id: id('k03'), who: 'kit', text: 'Listen to how he says hello. Marcus never says it any other way.', vi: 'Nghe cách anh ấy chào. Marcus chưa bao giờ chào kiểu khác.' },
-  { id: id('c1'), who: 'marcus', as: 'splice', text: "Evening, Westbay. The last nine home goes at ten o'clock.", vi: 'Chào buổi tối, Westbay. Chuyến chín cuối về chạy lúc mười giờ.' },
-  { id: id('c2'), who: 'marcus', text: 'Evening, Westbay. The last nine home goes at ten fifteen.', vi: 'Chào buổi tối, Westbay. Chuyến chín cuối về chạy lúc mười giờ mười lăm.' },
-  { id: id('c3'), who: 'marcus', as: 'lyle', text: 'Evening, everybody. The last nine home goes at ten fifteen, mate.', vi: 'Chào buổi tối mọi người. Chuyến chín cuối về chạy lúc mười giờ mười lăm, bạn ơi.' },
+  { id: id('c1'), who: 'marcus', as: 'splice', text: "Evening, Westbay. The last nine home goes at ten o'clock.", vi: 'Chào buổi tối, Westbay. Chuyến số 9 cuối cùng về thị trấn chạy lúc mười giờ.' },
+  { id: id('c2'), who: 'marcus', text: 'Evening, Westbay. The last nine home goes at ten fifteen.', vi: 'Chào buổi tối, Westbay. Chuyến số 9 cuối cùng về thị trấn chạy lúc mười giờ mười lăm.' },
+  { id: id('c3'), who: 'marcus', as: 'lyle', text: 'Evening, everybody. The last nine home goes at ten fifteen, mate.', vi: 'Chào buổi tối mọi người. Chuyến số 9 cuối cùng về thị trấn chạy lúc mười giờ mười lăm, bạn ơi.' },
   { id: id('k04a'), who: 'kit', text: "Not that one. Ten o'clock is an old timetable. That one's cut from an old tape.", vi: 'Không phải đoạn đó. Mười giờ là lịch cũ. Đoạn đó cắt từ băng cũ.' },
   { id: id('k04b'), who: 'kit', text: 'Not that one. Marcus never says mate, or everybody. Somebody is doing him.', vi: 'Không phải đoạn đó. Marcus không bao giờ nói "mate", hay "everybody". Có người đang nhại anh ấy.' },
   // ── what Marcus does ──

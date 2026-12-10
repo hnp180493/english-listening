@@ -254,8 +254,8 @@ export const PIRATE_SEGMENTS: readonly PirateSegment[] = [
 
 /** What the learner is told when the channel is silent after the live broadcast (by its ending, docs/gta-story-3.md §6). */
 export const PIRATE_SILENT: Readonly<Record<'best' | 'middle' | 'worst' | 'none', string>> = {
-  best: 'Chín mốt phẩy năm chỉ còn tiếng rè. Coastline đã rút giá của Kemp, và căn phòng trên Twin Ovens bỏ trống.',
-  middle: 'Chín mốt phẩy năm im từ sau buổi phát sóng. Giá của thính giả vẫn giữ, tạm thời; không ai biết đài lậu có quay lại không.',
-  worst: 'Chín mốt phẩy năm im rồi: Kemp không cần nó nữa. Việc bán đài vẫn treo, thêm một tháng.',
+  best: 'Chín mốt phẩy năm chỉ còn tiếng rè. Shona đã ở lại và kể hết, và căn phòng trên Twin Ovens bỏ trống.',
+  middle: 'Chín mốt phẩy năm im từ sau buổi phát sóng. Trạm gác được giữ, tạm thời; không ai biết đài lậu có quay lại không.',
+  worst: 'Chín mốt phẩy năm im rồi: Kemp không cần nó nữa. Shona đã lên chuyến tàu cuối, và trạm gác bị đình chỉ.',
   none: 'Chín mốt phẩy năm im từ sau buổi phát sóng.',
 };

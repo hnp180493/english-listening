@@ -11,6 +11,37 @@ Quy ước như Hồi I: lời thoại tiếng Anh trong ngoặc kép, nghĩa ti
 **[TT]** là câu của người thị trấn (một clip Gemini một câu, chỉ bản nối âm, chủ dự án tạo); mọi câu khác là giọng
 trình duyệt. Người chơi không bao giờ được gọi bằng từ chỉ giới tính.
 
+### Sửa 2026-12-10 (truyện chính, sau khi đọc lại cả ba hồi)
+
+Những chỗ dưới đây đã đổi trong code; phần còn lại của tài liệu là bản thiết kế gốc và giữ nguyên (code là chuẩn).
+
+- **Một dòng thời gian.** "Thứ Sáu, sáu rưỡi sáng, xe dọn kho ở cửa sau" giờ là **mồi của Kemp**: hắn nói to ở sạp Mei
+  ("Do tell everyone, Mrs Mei. You will anyway."), và ở "Tuần cuối" Shona hỏi "the van on Friday?", Kemp: "She was meant to.
+  There is no van." Cái thật là **đêm thứ Năm, cửa nước**, Shona nói với tay gác (`g02`/`g03`). Hết mâu thuẫn "thứ Sáu cửa sau"
+  với "thứ Năm cửa nước".
+- **Đồng xu của Mei** nằm **trong một cái há cảo thứ bảy** (cái "dư"), không dưới nắp: sau vụ Vane ai cũng kiểm nắp. Bằng
+  chứng ngay trong băng: Kemp "Check the lid, Shona", Shona "Nothing. Six pork and a spare." (`t00`/`t00b`).
+- **Ngày họp hội đồng là ngày ba mươi** (the thirtieth; trước là ngày mười ba), ở "Hộp há cảo", "Đường dây chéo" và "Tuần
+  cuối": "mười ba" bị dùng quá nhiều trong cả truyện (kênh mười ba, đường dây mười ba).
+- **Bẫy kho: "warehouse twenty-six"** (trước là "fifty"). Hàng kho chỉ tới hai mươi hai (`b50` của Gus), nên ai nghe ra
+  "twenty-six" là biết bẫy. Cặp fifteen / fifty giờ chỉ còn hai chỗ nói ra trong truyện chính (phần 2 của truyện Westbay), để
+  nó còn sức nặng; Kho 15 vẫn kiểm "Fifteen. One, five. Not fourteen" khi ghi số kho.
+- **Vane biết tấm bản đồ của Rico bằng cách nào:** trong giấy tờ của Vane ở Kho 15 có **biên lai của Bayline**: sổ ghi đêm của
+  kênh taxi, bán cho bà Vane (`e01b`), Rico: "So that's how Vane knew my map. I'd told Tess on the radio." (`e01c`). Hồi III,
+  Shona nói nốt: máy quét của Bayline ghi mọi bộ đàm ở Westbay.
+- **Xe tuần tra cảnh sát → xe gác của Bayline.** Ở "Ca đêm", "Đường dây chéo" và "Hộp há cảo", chiếc xe trên Quay Street là xe
+  của chính Kemp (bước `patrol` với `by: 'bayline'`: không đèn hiệu, lời của tổng đài Bayline và tài xế trên kênh đêm, không
+  trên bộ đàm cảnh sát). Bị thấy nghĩa là Kemp biết, không phải bị phạt. Cảnh sát chỉ còn ở Kho 15 (Shona báo đột nhập).
+- **Kemp ra giá với người chơi** ở "Bán đài": nếu ở Hồi I người chơi đã hứa trả Tess tám trăm (`job-tess:promised-tess`), Kemp
+  đem số tiền đó ra (`k04t`). Thêm lựa chọn thứ tư "Hỏi điều kiện của hắn" (cờ `asked-terms`); từ chối thì cờ `refused-kemp`.
+  Hồi III, trong xe, Kemp nhắc lại.
+- **Kemp lỡ lời ở "Hồi đáp" có lý do:** con số trong thư dự thầu là con số Gus chỉ nói trên bộ đàm cổng cảng; Shona thú nhận
+  "It was in the night log, Duncan. I thought it was the roof." (`s01`), Kemp "Shona. Not another word." Bà Delaney: "A night
+  log of our gate radio?". Trước đó Kemp nói rõ chi phí là việc của Shona, hắn chỉ đọc (`k04b`).
+- **"Half nine" và "partner"** được gài nhiều hơn ở Hồi I–II (Rico nói ở `job-m2`, `job-delaney`, `job-chip`, `job-link`,
+  `job-warehouse`, `job-sale`), để ở Hồi III "nine thirty" của Lyle nghe ra là lạ.
+- **Tiền là đô la**, không phải bảng (Westbay ở Mỹ).
+
 ---
 
 ## 1. Hồi I để mọi người ở đâu
@@ -133,9 +164,9 @@ Thứ tự đổi ba điều (đọc bằng `past`):
 - **Giá:** (1) Kemp khiếu nại bà Delaney dùng quyền của Ban cho việc riêng: bà bị đình chỉ, băng mất người bạn ở Ban quản lý
   cảng. (2) Kemp không cần cuộn băng đó: "Keep the tape. I have the rest." Hai mươi năm giọng nói của thành phố vẫn ở chỗ
   hắn. Đó là cửa vào Hồi III (băng ghi âm giả nhại giọng Rico, Marcus: `docs/gta-plan.md` §5).
-- **Mười lăm hay năm mươi:** ở Kho 15, một cuộc gọi giả giọng ai đó bảo bà Delaney ra "warehouse fifty" gấp. Bến cảng chỉ
-  có tới kho hai mươi hai (`cs-bigdeal-4`): ai nghe ra "fifty" thì biết là bẫy. Cái bẫy fifteen / fifty gài từ phần 2 trả
-  ở đây, lần này người chơi là người bắt được.
+- **Kho không có thật:** ở Kho 15, một cuộc gọi giả giọng ai đó bảo bà Delaney ra "warehouse twenty-six" gấp (bản gốc:
+  "fifty"; đổi 2026-12-10). Bến cảng chỉ có tới kho hai mươi hai (`cs-bigdeal-4`): ai nghe ra "twenty-six" thì biết là bẫy.
+  Lần này người chơi là người bắt được.
 
 ---
 

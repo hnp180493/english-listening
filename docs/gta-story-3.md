@@ -115,6 +115,10 @@ Băng ghép dùng chữ thật của chính người đó, nên không phạm th
 Rico bảo Tess đem sổ sách và chìa khóa trạm gác cho người lạ; Marcus thừa nhận giữ tiền góp; Sam đòi mã bộ đàm của hãng; Tom
 nói những lá thư là Marcus tự viết. Không cuộn nào thật.
 
+*Sửa 2026-12-10:* kỳ xét lại của Coastline không còn là đích của hồi. Việc bán Bay FM cho thính giả được ký trong bản tin của
+phi vụ 6; cái Kemp nhắm bây giờ là **Ban quản lý cảng** (ai giữ hợp đồng thuê trạm gác, và có để máy quét của Bayline chạy tiếp
+không) và cái người chơi giữ là **trạm gác và tám trăm đô của Tess**. Băng giả vẫn là băng giả; chỉ người nghe đổi.
+
 - **Hợp pháp trên giấy:** một cuộn băng gửi tới hội đồng xét lại không phạm luật nào; nếu nó giả thì người gửi có thể bảo là
   "nhận được từ người lạ". Hắn không đứng tên cuộn nào: tất cả đi qua một tần số không người nhận (đài lậu) và qua những
   cuộc gọi mạo danh.
@@ -136,12 +140,12 @@ nói những lá thư là Marcus tự viết. Không cuộn nào thật.
 | 3 | **Sam không gọi điện** (`job-samcall`) | Rico | "Sam" gọi máy số hai xin mã bộ đàm | câu hỏi chỉ Sam thật trả lời được (cách của Mei); giọng: clip của Sam thật [TT] | mã của hãng (`code-safe`) |
 | 4 | **Phòng ghép băng** (`job-splice`) | Jun | tìm chỗ làm băng | nghe lén Shona và Lyle tập; ghi giờ, đoạn, tần số sẽ phát trong buổi trực tiếp | kế hoạch (`knows-plan`) |
 | 5 | **Tom gọi lên đài** (`job-tomcall`) | Marcus | "Tom" gọi vào chương trình nói thư là giả | thói quen của Tom; giọng: clip của Tom thật [TT] | Tom (`kept-tom`) |
-| 6 | **Phát sóng trực tiếp** (`job-live`) | Marcus | Lyle gọi vào "là Rico"; đài lậu phát chèn | ba mạch cùng lúc; "Đó!"; chọn đúng đoạn; người chơi nói một câu trên sóng | (kết cục, mục 6) |
+| 6 | **Chuyến tàu cuối** (`job-live`, tới 2026-12-10 là "Phát sóng trực tiếp") | Marcus | Kemp tự lên sóng với hai cuộn băng | ai còn được giữ thì đáp lại trên sóng; rồi chở chính Kemp ra ga, và một câu để giữ Shona ở lại | (kết cục, mục 6) |
 
 **Thứ tự.** Phi vụ 1 mở sau `job-warehouse`. Phi vụ 2–5 làm theo thứ tự nào cũng được sau phi vụ 1. Phi vụ 6 mở khi xong cả
 năm (`afterAll`).
 
-**Cái bẫy cũ trả lần cuối.** Hồi II: giọng giả gọi "kho năm mươi". Hồi III: cả hồi là giọng giả, và lần này người chơi không
+**Cái bẫy cũ trả lần cuối.** Hồi II: giọng giả gọi "kho hai mươi sáu". Hồi III: cả hồi là giọng giả, và lần này người chơi không
 chỉ bắt được một cuộc gọi mà dạy cả thành phố cách bắt.
 
 ---
@@ -229,17 +233,18 @@ Người đi cùng: **Mei** (`ct-mei-2`).
    everything twice. And say partner") và Tom ("Tom says um. Tom says sorry"); ★ "When Marcus says **lines are open**,
    you ring in."
 3. **Gõ lại hiệu lệnh** cho Jun (password: "lines are open").
-4. **Máy không dây của Shona** trên máy quét của Jun (notebook `via: 'radio'`): Lyle gọi vào **đường dây mười ba** (13 / 30 /
-   3), buổi xét lại vào **thứ Sáu** (thứ Sáu / Chủ nhật / thứ Hai), "Lovely … Goodnight, Shona" (Kemp).
+4. **Máy không dây của Shona** trên máy quét của Jun (notebook `via: 'radio'`): Lyle gọi vào **đường dây mười hai** (12 / 20 /
+   2; tới 2026-12-10 là mười ba, đổi để "mười ba" không còn rải khắp ba hồi), Kemp lên chương trình của Marcus vào **thứ Sáu**
+   (thứ Sáu / Chủ nhật / thứ Hai: Kemp xin mười phút trực tiếp), "Lovely … Goodnight, Shona" (Kemp).
 5. Kit, theo mục đã ghi. **Ý định**: "Để mở, cho Westbay nghe hắn" hoặc "Để mở và ghi âm" (đúng, `knows-plan`); "Cắt
    đường dây" (sai: hắn sẽ gọi đường khác).
 
 | Mục | Hệ quả | Nối lại |
 |---|---|---|
 | hiệu lệnh | không nói lại được | Jun tự nói với Kit |
-| đường dây | ghi sai số | Kit chỉ đường dự phòng, số mười ba |
+| đường dây | ghi sai số | Kit chỉ đường dự phòng, số mười hai |
 | ngày | ghi sai | Kit chỉ bảng: thứ Sáu |
-| cắt dây | sẽ không biết cuộc nào là hắn | Jun bảo nối lại; đèn đỏ cho đường mười ba |
+| cắt dây | sẽ không biết cuộc nào là hắn | Jun bảo nối lại; đèn đỏ cho đường mười hai |
 
 Người đi cùng: **Max** (4 tim, đi xe): máy ghi âm dưới bậu cửa sổ [TT].
 
@@ -268,34 +273,49 @@ bằng cửa sau, Poppy cho đứng cạnh bao bột, nghe buổi tập ba lư�
 
 Người đi cùng: **Kit** (`ct-kit-2`), nhắc nghe tiếng "um".
 
-### 4.6 Phát sóng trực tiếp (`job-live`, sau `job-forged` và cả bốn phi vụ kia, Marcus mời) — `act3Live.ts`, 50 câu, 2 câu [TT]
+### 4.6 Chuyến tàu cuối (`job-live`, sau `job-forged` và cả bốn phi vụ kia, Marcus mời) — `act3Live.ts`, 98 câu, 0 câu [TT]
 
-1. Phòng thu, thứ Sáu. Nếu `job-splice:knows-plan`: "Line thirteen has a red light on it." Không: "Every line is open
-   tonight. We will have to listen to all of them."
-2. **Thứ tự chương trình** (notebook `via: 'scene'`): Tom gọi **quarter past** (past / to / half), Rico thật ngồi **trong
-   phòng thu** (phòng thu / sân khấu / ngoài đường).
-3. **Ba mạch cùng lúc** (threads): *Trên sóng* (Claire đọc sổ, Tom [TT], Marcus "lines are open"), *Bàn đường dây* (Kit; có
-   Tess thì Tess nói to; khóa: "Line thirteen is ringing"), *Ngoài đường* (Jun trong xe; có Max thì Max [TT]; khóa:
-   "Ninety-one point five just came on").
-4. **"Đó!"**: Lyle làm Rico, đã học "partner" và "nói hai lần", nhưng ★ "I'll hand the keys in at **nine thirty**" (Shona
-   không biết chữ này; người chơi đã bắt nó ở phi vụ 1).
-5. **Ba Rico không chữ**: Lyle ("nine thirty"), Rico thật ("Half nine … Ask Tess"), băng cũ ("Rico on thirteen": hãng đã
-   sang kênh mười bốn ở phi vụ 3).
-6. **Micro** (ý định, người chơi nói một câu trên sóng): "Đừng nghe giọng, nghe chữ" hoặc "Phát cạnh nhau, để thành phố tự
-   nghe" (đúng, `words`); "Kemp làm hết, bắt hắn đi" (sai: Ashby "Can you prove that, on air? Then please do not say it.").
-7. **Phán quyết** của Ashby qua điện thoại: mục 6.
+Viết lại 2026-12-10 (id giữ nguyên). Bản cũ là "ba mạch cùng lúc, 'Đó!', chọn đúng đoạn, Ashby của Coastline phán": cùng một
+khuôn với cao trào Hồi I và II (nghe ra chi tiết → một quan chức rút giá), Kemp vắng mặt, và cái mất là một lá phiếu hội đồng.
+Bản mới: Kemp có mặt từ đầu tới cuối, cao trào là **thuyết phục một con người**, và cái mất là của chính hãng.
+
+1. **Phòng thu, thứ Sáu.** Kemp xin mười phút trên chương trình của Marcus (đã nghe ở phi vụ 4). Kit: "Line twelve has a red
+   light on it" nếu `knows-plan`, không thì "Every line's open tonight". Tess / Rico nói cái được ăn thua: **trạm gác** (hợp
+   đồng thuê của Ban quản lý cảng) và **tám trăm đô tiền mở quán của Tess**.
+2. **Kemp lên sóng** với hai cuộn: Lyle làm Rico ("Sorry, partner") và băng ghép Marcus ("brought to you by Bayline").
+3. **Ai còn được giữ thì đáp lại**, mỗi người một câu (`r1`–`r5`); ai đã mất thì câu `…x` nói vì sao họ im: Tess ("half nine,
+   and he says everything twice"), Marcus (băng cũ mười năm trước), Rico (Sam không bao giờ gọi điện), Kit (đường mười hai đỏ),
+   Marcus (Tom tự gọi lên tuần trước).
+4. **Câu hỏi.** Marcus: "So who made these tapes, Duncan?" Kemp nói thật: hắn chưa làm cuộn nào; chúng ra từ phòng Shona, chữ
+   của cô, và tối nay cô rời Westbay. Marcus: như bà Vane đổ hết lên Crane.
+5. **Máy số hai reo, như đêm đầu Hồi I** (notebook `via: 'phone'`): Kemp đặt xe của Rico. Đón ở **cửa sau phòng thu** (cửa sau /
+   sân khấu ngoài bến / sạp Mei), đi **Ga trung tâm** (ga / bến phà / chợ). Jun đã ở ga (notebook): Shona mặc áo **xanh lá**
+   (xanh lá / xám / xanh dương), đứng ở **quầy vé của bà Okafor** (quầy vé / bến taxi / xe cà phê).
+6. **Đón Kemp** (pickup giữa Claire và Kit), rồi **chuyến xe**: Kemp ngồi ghế sau. Nếu ở Hồi II người chơi đã hỏi điều kiện của
+   hắn (`job-sale:asked-terms`) hắn nhắc lại; nếu đã bảo hắn tránh xa Bay FM thì câu khác. Hắn đưa **phong bì tám trăm** nếu
+   người chơi chạy chậm. **Ý định**: từ chối, đi đường nhanh (đúng) / hỏi thẳng vì sao Shona phải đi (đúng) / nhận phong bì, đi
+   đường vòng (sai: hệ quả `envelope`, cờ `took-envelope`; tới ga thì bà Okafor nói máy in vé của bà "chậm lắm").
+7. **Ở ga**: tìm Shona giữa Hana, Dev và Kemp theo áo và chỗ đã ghi. **Một câu** (ý định): "Vane put Crane on a train, one way.
+   He's doing the same to you." (đúng) / "What do you want, Shona? Not what he wants." (đúng) / "You made those tapes. You
+   should answer for them." (sai: hệ quả `train`, cô lên tàu).
+8. **Giữ được Shona** (`shona-told`): cô gọi Marcus, lên sóng kể hết: cô viết kịch bản, Kemp trả tiền diễn viên, hóa đơn trong
+   va li; **máy quét của Bayline ghi mọi bộ đàm ở Westbay và Kemp bán cái nghe được; bà Vane mua tấm bản đồ của Rico từ hắn**
+   (khép mạch "Vane biết bản đồ bằng cách nào", Hồi II). Kemp ở sân ga: "Nobody's behind me, if you were wondering. I'm the one
+   who listens." (khép mạch "có ai đứng sau họ"), rồi đi bộ về. **Không giữ được**: Shona "I'm too tired to be brave", bà
+   Okafor in vé chậm hết mức, Kemp "Lovely night for a train".
 
 | Mục | Hệ quả | Nối lại |
 |---|---|---|
-| giờ Tom | lỡ mấy chữ đầu của Tom | Kit giữ lại cuộc gọi |
-| chỗ Rico | tìm anh ở ngoài | Rico gọi: ở trong phòng thu |
-| đường mười ba (mạch) | Rico giả lên sóng trước khi Kit kịp ghi | Marcus vẫn giữ hắn trên sóng |
-| đài lậu (mạch) | nửa bến cảng nghe nó trước | Max và Jun vẫn thu được |
-| "Đó!" | chưa chỉ ra "nine thirty" | Marcus tự nhắc lại cho thành phố |
-| Rico | chọn nhầm | Rico thật: "kênh mười ba là băng cũ" |
-| micro | buộc tội không bằng chứng | Marcus làm cách chậm: hai cuộn cạnh nhau |
+| chỗ đón | chờ nhầm chỗ | Kemp gọi chỉ lại: cửa sau phòng thu |
+| nơi tới | chở nhầm chỗ | Kemp đi bộ trước, bạn theo tới ga |
+| màu áo | đi ngang qua cô | Shona tự lên tiếng |
+| chỗ đứng | tìm nhầm đầu ga | Jun gọi: quầy vé của bà Okafor |
+| hỏi vì sao | (đúng) | |
+| phong bì | nhận tiền của Kemp | máy in vé "chậm" của bà Okafor giữ Shona lại |
+| Shona | không giữ được | Kemp đi bộ về; những gì Hồi III giữ được vẫn còn |
 
-Người đi cùng: **Tess** (`ct-tess-2`, đứng ở cửa phòng thu) hoặc **Max** (4 tim, trong xe với Jun).
+Không còn người đi cùng, mạch song song, "Đó!" hay chọn đoạn (`jobs.test.ts` kiểm: không `pick`, không `spot`, có câu của
+Kemp). Ashby và kỳ xét lại của Coastline không còn ở đây: việc bán Bay FM cho thính giả đã ký, Kit đọc trong bản tin (`n3`).
 
 ---
 
@@ -313,41 +333,43 @@ job-warehouse ─▶ job-forged ─┬─▶ job-twomarcus ─┐
 | `job-forged:kept-tess` | không để Tess đi (hai lựa chọn đúng) | `job-live`: đếm |
 | `job-twomarcus:kept-marcus` | khuyên Marcus phát cả hai | `job-live`: đếm |
 | `job-samcall:code-safe` hoặc `job-samcall:asked-dog` | mã của hãng không lọt | `job-live`: đếm |
-| `job-splice:knows-plan` | để đường mười ba mở | `job-live`: đếm, và câu mở "red light" |
+| `job-splice:knows-plan` | để đường mười hai mở | `job-live`: đếm, và câu mở "red light" |
 | `job-tomcall:kept-tom` | Tom tự nói | `job-live`: đếm |
-| `job-live:words` | câu trên sóng đúng | (để dành cho hồi sau) |
+| `job-tess:promised-tess` (Hồi I) | hứa trả Tess tám trăm | Hồi I: Tess viết lên tường; Hồi II: Kemp đem ra mặc cả (`job-sale`); `job-live`: tiền trả được hay không |
+| `job-sale:asked-terms` / `job-sale:refused-kemp` (Hồi II) | hỏi điều kiện của Kemp / từ chối hắn | `job-live`: câu mở của Kemp trong xe |
+| `job-live:took-envelope` | nhận phong bì của Kemp | Tess không nhận tiền đó, mãi mãi (`m03`) |
+| `job-live:shona-told` | giữ được Shona | (để dành cho hồi sau) |
+| `job-live:end-best` / `end-middle` / `end-worst` | kết cục | đài lậu 91.5 (`core/town/pirate.ts`) |
 | từ Hồi I–II: `job-warehouse:hit:trap`, `job-link`, `job-three`, `job-farewell` | | câu riêng ở phi vụ 1, 2, 3, 5 |
 
 Cờ trong `town-jobs` là **hợp của mọi lượt chơi** (`core/town/jobProgress.ts`: chơi lại chỉ thêm cờ, không bao giờ bỏ; một
-hệ quả đã dính thì dính mãi). Nên mỗi điều kiện "giữ được" là một CỜ, không bao giờ là "không dính hệ quả": người chơi lại
-phi vụ 1–5 trước buổi phát sóng (nút "Chơi lại") và chọn đúng là **cứu được người đã mất**. Chủ ý, không phải lỗi.
+hệ quả đã dính thì dính mãi). **Từ 2026-12-10 mất là mất hẳn**: mỗi điều kiện "giữ được" là cờ của lựa chọn đúng VÀ không có
+hệ quả của lựa chọn sai trong bất kỳ lượt nào (`keptFor` trong `act3Live.ts`: `fooled`, `silent`, `gave`, `cut`, `letter`).
+Chơi lại phi vụ 1–5 vẫn được (nghe lại, thử cách khác), nhưng **không cứu được người đã mất**. Bản trước cố ý cho chơi lại để
+cứu; bỏ vì nó làm lựa chọn đầu tiên thành vô nghĩa.
 
 ---
 
 ## 6. Kết: buổi phát sóng trực tiếp và ba kết cục
 
-Ba kết cục là **câu có điều kiện**, không phải mã mới: `Cond count` trên năm điều kiện `ACT3_KEPT` (`act3Live.ts`).
+Ba kết cục là **câu có điều kiện**, không phải mã mới: Shona có được giữ không (chính lượt này), và `Cond count` trên năm
+điều kiện `ACT3_KEPT` (`act3Live.ts`), mỗi điều kiện mất là mất hẳn (mục 5).
 
-| Đếm được | Kết cục | Ashby nói | Thêm |
-|---|---|---|---|
-| **4–5** | Thành phố nghe ra | "Coastline has heard enough. The listeners' bid stands. Mr Kemp's is withdrawn." | Bà Delaney: "The Trust has asked me back. Noted, with thanks." Kemp: "Lovely show, Marcus. Truly. Goodnight." |
-| **2–3** | Tạm giữ | "The listeners' bid stands, for now. We will listen again next year." | |
-| **0–1** | Không ai biết ai nói dối | "Coastline cannot tell who is lying tonight. The sale is paused another month." | Rico: "Half the city heard nine thirty and believed it. Next time, partner." |
+| Shona | Giữ được (trên 5) | Kết cục | Trên sóng | Cờ |
+|---|---|---|---|---|
+| ở lại | 3–5 | Thành phố nghe ra | Marcus: Ban quản lý cảng tắt máy quét của Bayline tối nay. Bà Delaney: "The Trust has asked me back. The gatehouse stays with Rico and partner." | `end-best` |
+| ở lại | 0–2 | Tạm giữ | Marcus: "Shona told the truth tonight. Half of Westbay still believes the tapes." Kit: trạm gác được giữ tạm, mùa xuân xét lại | `end-middle` |
+| đi | 3–5 | Tạm giữ | Marcus: "Westbay heard those tapes for what they are. But Shona's gone, and Kemp's still listening." Kit: như trên | `end-middle` |
+| đi | 0–2 | Không ai tin ai | Kit: Ban quản lý cảng đình chỉ hợp đồng trạm gác, Rico và cộng sự có một tuần. Rico: "They're painting over our door tomorrow." | `end-worst` |
 
-Lời kết của Rico và Marcus theo **hạng của chính buổi phát sóng** (sạch / lộn xộn / hỏng), chồng lên kết cục ở trên. Không
-có kết cục nào có bạo lực, bắt bớ hay súng; Kemp không bị bắt, cái hắn mất là giá thầu và lòng tin. Không câu nào nói
-người chơi đã "nghe như người bản xứ": câu cuối của Marcus là "Listen to the words. That's all we ask."
+**Tiền của Tess** (cái người chơi muốn từ Hồi I, gta-story.md §3): trả được (`m01`, `m02` "I'm framing the envelope") khi đã
+hứa ở Hồi I, đã giữ Tess ở phi vụ 1, không phải kết cục tệ nhất, và chưa từng nhận phong bì của Kemp. Nhận phong bì: Tess "Not my
+cafe, not like that." (`m03`).
 
-**Dữ liệu kết cục đọc:**
-
-- Có sẵn: `town-jobs` → cờ của từng phi vụ (`past: '<job>:<flag>'`), hệ quả đã dính (`past: '<job>:hit:<id>'`), người đi
-  cùng (`past: '<job>:crew:<who>'`), phi vụ đã xong (`past: '<job>'`).
-- **Chưa đọc được** (mục 7): **heat** (chỉ ở trong bộ nhớ), **hạng** của một phi vụ trước (lưu `best` trong `town-jobs`
-  nhưng `Cond` không có cách hỏi), **niềm tin của băng** (số lần một người đã đi cùng qua cả ba hồi).
-
-Đề xuất khi có ba thứ đó: heat ≥ 6 lúc bắt đầu buổi phát sóng → xe tuần tra đậu ngoài phòng thu, Ashby thêm "And I am told the
-police are outside your studio, Marcus." (kết cục tụt một bậc, không bao giờ dưới "Tạm giữ" nếu đếm được 4–5); băng đã đi cùng
-≥ 3 lần trong Hồi III → một câu của người đó trong lời kết.
+Lời kết của Rico và Marcus theo **hạng của chính phi vụ** (sạch / lộn xộn / hỏng), chồng lên kết cục ở trên; Kit thêm một câu
+nếu kho mười lăm ở Hồi II sạch (`grade`). Không kết cục nào có bạo lực, bắt bớ hay súng; Kemp không bị bắt, cái hắn mất là máy
+quét và lòng tin. Không câu nào nói người chơi đã "nghe như người bản xứ": câu cuối của Marcus là "Listen to the words. That's
+all we ask." Đài lậu im sau đó và nói vì sao theo kết cục (`PIRATE_SILENT`, `data/scenes/pirate.ts`).
 
 ---
 
@@ -393,10 +415,10 @@ gì. Không mục nào bắt buộc trước khi chủ dự án chơi thử.
 | 3 `job-samcall` | 42 | 6 (Sam) | `sam-fake` |
 | 4 `job-splice` | 48 | 2 (Max) | Lyle |
 | 5 `job-tomcall` | 45 | 12 (Tom) | `tom-fake` |
-| 6 `job-live` | 50 | 2 (Tom 1, Max 1) | Lyle |
-| **Cộng** | **267** | **22 clip, khoảng 900 ký tự** | |
+| 6 `job-live` | 98 (viết lại 2026-12-10; bản cũ 50) | 0 | Lyle |
+| **Cộng** | **315** | **20 clip** | |
 
-Hai mươi hai clip nằm trong kho `cityJobs` tự động (chỉ bản nối âm, giọng của từng người); chưa tạo. Tới khi chủ dự án chạy
+Hai mươi clip nằm trong kho `cityJobs` tự động (chỉ bản nối âm, giọng của từng người); chưa tạo. Tới khi chủ dự án chạy
 `npm run audio:generate`, Sam, Tom và Max nói bằng giọng trình duyệt: chữ vẫn phân biệt được thật / giả (mục 2.4–2.5), giọng
 thì chưa.
 
@@ -412,7 +434,7 @@ thì chưa.
 
 1. **Kemp đánh trả bằng băng giả** có hợp không, hay quá "thám tử"? *Nháp đã chọn:* giữ. Nó biến đúng kỹ năng của app (nghe
    ra một chữ) thành cốt truyện, và cấm hẳn đường thắng bằng bạo lực.
-2. **Người chơi nói một câu trên sóng** ở phi vụ 6: giữ dù `PLAYER_VOICE` chưa quyết? **Đã duyệt 2026-11-27: giữ, giọng bật.** *Nháp:* giữ; khi tắt giọng, câu chỉ hiện
+2. **Người chơi nói một câu** ở phi vụ 6 (từ 2026-12-10: với Shona ở ga, không phải trên sóng): giữ dù `PLAYER_VOICE` chưa quyết? **Đã duyệt 2026-11-27: giữ, giọng bật.** *Nháp:* giữ; khi tắt giọng, câu chỉ hiện
    ra (như mọi ý định khác).
 3. **Bà Delaney được mời lại** trong kết cục tốt nhất? *Nháp:* có. Hồi II để bà bị đình chỉ vì người chơi; trả lại cho bà là
    phần thưởng đúng của việc nghe kỹ.
@@ -422,6 +444,6 @@ thì chưa.
    goes at ten fifteen" trên Bay FM (`radio.ts:329`) đã gợi.
 6. **Nhân vật mới chỉ có một**: Lyle Penn. Kemp, Shona, Ashby, bà Delaney dùng lại. *Nháp:* đủ.
 
-**Chưa ai đọc, nghe hay chơi** 267 câu này. Câu và nghĩa tiếng Việt do mô hình (Opus) viết; 164 chuỗi giao diện tiếng Anh do
+**Chưa ai đọc, nghe hay chơi** 315 câu này (phi vụ 6 viết lại 2026-12-10, cũng chưa ai đọc). Câu và nghĩa tiếng Việt do mô hình (Opus) viết; 164 chuỗi giao diện tiếng Anh do
 cùng phiên viết. Mọi phi vụ chỉ qua kiểm tra nội dung (`wellFormed`, câu 3–16 từ, an toàn cho SAPI, không chép câu cũ, mỗi
 lựa chọn người đi cùng tự chơi trọn); chưa chạy bằng script trong trình duyệt như Hồi II.

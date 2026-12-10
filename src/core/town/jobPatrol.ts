@@ -25,6 +25,8 @@ export interface JobPatrolSpec {
   to?: PatrolEnd;
   /** How long the drive takes (s). */
   seconds: number;
+  /** Whose car (drawing only): the police (lamps) or Bayline's guard car (no lamps). Default: the police. */
+  by?: 'police' | 'bayline';
 }
 
 export interface PatrolPath {

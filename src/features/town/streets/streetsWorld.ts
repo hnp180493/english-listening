@@ -172,7 +172,7 @@ export class StreetsWorld implements StageExtra {
   }
 
   /** A job's patrol (./jobPolice.ts): it drives even while the learner is in a room, where it never sees them. */
-  private jobRun: { run: JobPatrolRun; lines: readonly JobScanLine[]; said: number } | null = null;
+  private jobRun: { run: JobPatrolRun; lines: readonly JobScanLine[]; said: number; guard: boolean } | null = null;
 
   private stepJobPatrol(dt: number): Pt | null {
     if (!this.jobRun) {
@@ -183,7 +183,7 @@ export class StreetsWorld implements StageExtra {
         settleJobPatrol(false);
         return null;
       }
-      this.jobRun = { run: startJobPatrol(path, take.spec.seconds), lines: take.spec.lines ?? [], said: 0 };
+      this.jobRun = { run: startJobPatrol(path, take.spec.seconds), lines: take.spec.lines ?? [], said: 0, guard: take.spec.by === 'bayline' };
       streets.setJobPatrol(true);
     }
     const p = this.ctx.sim.player;
@@ -204,6 +204,7 @@ export class StreetsWorld implements StageExtra {
   update(dt: number, night = 0): void {
     const jobAt = this.stepJobPatrol(dt);
     const jobHeading = this.jobRun ? this.jobRun.run.path.heading : 0;
+    const jobGuard = !!this.jobRun?.guard;
     if (this.ctx.inRoom()) {
       this.layer.setVisible(false);
       // (a dip into a room or "Đến ngay": the next open-world frame must not treat the jump as a red-light run, nor as
@@ -276,7 +277,7 @@ export class StreetsWorld implements StageExtra {
     // draw (each car a townsperson at the wheel)
     this.layer.setCars(this.cars, dt, night);
     const sNow = streets.search();
-    this.layer.setPatrol(jobAt ? { ...jobAt, heading: jobHeading } : sNow ? sNow.patrol : null, dt, night);
+    this.layer.setPatrol(jobAt ? { ...jobAt, heading: jobHeading, guard: jobGuard } : sNow ? sNow.patrol : null, dt, night);
     this.layer.setLights(now);
   }
 

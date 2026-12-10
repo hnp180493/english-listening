@@ -233,8 +233,8 @@ export class TrafficLayer {
     for (let i = 0; i < this.drivers.length; i++) if (!seen.has(i)) this.parkDriver(this.drivers[i]);
   }
 
-  /** The patrol car (null: no search), its lamps taking turns, an officer in the seat. */
-  setPatrol(p: { x: number; y: number; heading: number } | null, dt: number, night: number): void {
+  /** The patrol car (null: no search), its lamps taking turns, an officer in the seat; `guard`: Bayline's guard car, the same car with no lamps. */
+  setPatrol(p: { x: number; y: number; heading: number; guard?: boolean } | null, dt: number, night: number): void {
     this.patrol.visible = !!p && !this.ctx.inRoom();
     if (!p) {
       this.parkDriver(this.patrolDriver);
@@ -244,8 +244,8 @@ export class TrafficLayer {
     this.patrol.position.set(p.x, this.ctx.lift(p.x, p.y), p.y);
     this.patrol.rotation.y = -p.heading;
     const on = Math.floor(this.t * 4) % 2 === 0;
-    this.lamps[0].visible = on;
-    this.lamps[1].visible = !on;
+    this.lamps[0].visible = !p.guard && on;
+    this.lamps[1].visible = !p.guard && !on;
     this.putDriver(this.patrolDriver, p.x, p.y, p.heading, dt, night);
   }
 

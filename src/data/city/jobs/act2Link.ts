@@ -25,7 +25,7 @@ const CORNER = (v: string) => ({ note: 'corner', value: v });
 
 const LINES = [
   // ── beat 1: Jun's stall ──
-  { id: id('a00'), who: 'rico', text: "Jun's got a theory about the talkback. He won't stop saying it.", vi: 'Jun có một giả thuyết về đường talkback. Cậu ấy nói mãi không thôi.' },
+  { id: id('a00'), who: 'rico', text: "Jun's got a theory about the talkback, partner. He's said it since half nine.", vi: 'Jun có một giả thuyết về đường talkback, cộng sự ạ. Cậu ấy nói từ chín rưỡi tới giờ.' },
   { id: id('a01'), who: 'jun', text: "It's not a theory. It's a radio. Radios don't keep secrets.", vi: 'Đó không phải giả thuyết. Đó là cái đài. Đài thì không giữ bí mật.' },
   { id: id('a02'), who: 'jun', text: 'The talkback runs from the Bay FM stage to the studio, on open air.', vi: 'Đường talkback chạy từ sân khấu Bay FM về phòng thu, trên sóng hở.' },
   { id: id('a03'), who: 'jun', text: "Stand at the corner of Quay Street and East Road. That's where it's loudest.", vi: 'Đứng ở góc Quay Street và East Road. Chỗ đó nghe to nhất.' },

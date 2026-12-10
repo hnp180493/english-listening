@@ -824,6 +824,9 @@ const page: Record<string, string> = {
   '{} / {} kỷ niệm': '{0} / {1} {1|memory|memories}',
   'Kết đẹp': 'Happy ending',
   'Kết bình thường': 'Ordinary ending',
+  'Nghe kênh đêm của Bayline': 'Listen to Bayline\'s night channel',
+  'Xe gác của Bayline trên {}': 'Bayline\'s guard car on {0}',
+  'Nghe kênh của Bayline. Đừng để người của Kemp thấy bạn.': 'Listen to Bayline\'s channel. Don\'t let Kemp\'s people see you.',
 };
 
 export default page;

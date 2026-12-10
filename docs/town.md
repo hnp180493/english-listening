@@ -3777,9 +3777,9 @@ one of the dispatch office's four manners through their speaker key (`caller-cle
 repeats its own words). The ladder: three clear and unhurried calls, three hurried, three mumbling or on a bad line;
 `radio.ts callNow` offers the lowest rung that still has a call not heard lately. Paid as a radio segment, inside the
 radio's three a day. Each generated bulletin reads one advert before its sign-off (`RADIO_ADS`, nine, for real places
-of Westbay and the town, true of them); three say something a job could use (`RADIO_CLUE_ADS`: `ad-bo`, Bo's big room
-booked from nine on Thursdays; `ad-twin-ovens`, the bakery's back door from five; `ad-wheel`, the big wheel's last
-ride at quarter to ten), exported with stable ids for the job engine's `clue:<id>`; wired the same day (below).
+of Westbay and the town, true of them); one says something a job uses (`RADIO_CLUE_ADS`: `ad-twin-ovens`, the bakery's back door
+from five), exported with a stable id for the job engine's `clue:<id>`; wired the same day (below). Bo's big room and
+the big wheel's last ride were clues too until 2026-12-10, when they were cut because no job read them.
 Checked by `radioCalls.test.ts` (the scene rules, the ladder, the manners, the places, the clue ids, an advert in every
 bulletin); nobody has heard a caller.
 
@@ -3808,9 +3808,9 @@ bulletin); nobody has heard a caller.
   advert, a note for the phone); a bulletin that read one gives it once heard through (`Bulletin.clues`, granted by
   `radioStore.radioHeard`), shown in the phone's clues. **Used**: `ad-twin-ovens` in "Phòng ghép băng"
   (`data/city/jobs/act3Splice.ts`): the learner who heard it goes in by Twin Ovens' back door (Poppy: "The back door,
-  like Marcus says? Come in.") and hears the rehearsal three times instead of two. **Earned but used by no job yet**:
-  `ad-bo`, `ad-wheel` (`CLUES_NOT_USED_YET`; `clues.test.ts` fails when one is used and still listed, or a clue is
-  unused and not listed).
+  like Marcus says? Come in.") and hears the rehearsal three times instead of two. `CLUES_NOT_USED_YET` is empty since
+  2026-12-10 (`ad-bo`, `ad-wheel` cut; one earned before stays in town-jobs and is not shown: `clueById` finds nothing);
+  `clues.test.ts` fails when a clue is used and still listed, or unused and not listed.
 - *The sponsor*: once the learner has bought the sponsorship (`core/town/assetsStore.ts sponsorLine`, the dispatch
   session's), its words are read after the advert's lead, a line a sentence (`BulletinInput.sponsor`).
 
@@ -4107,7 +4107,10 @@ of the fine; another: the full fine. 30–120 xu by heat, never more than 40 % o
 `sayOnScanner(lines)` (`features/town/streets/jobPolice.ts`; rules `core/town/jobPatrol.ts`, tested) let a job send a
 patrol car down one named street (its ends by compass or by a crossing street) while the scanner says the job's own
 lines, and learn `{ seen }`: in sight (8 tiles) longer than 0.8 s, never while indoors. It stops and fines nobody; the
-heat and the ordinary search wait while it drives. Dev hook `window.__jobPolice`.
+heat and the ordinary search wait while it drives. Dev hook `window.__jobPolice`. Since 2026-12-10 a job's `patrol` step
+may be `by: 'bayline'`: Bayline's guard car, the same car with no lamps (`traffic.ts setPatrol` `guard`), its lines said by
+Bayline's people on the job strip at their seconds (never on the scanner pill, and never in the scanner's voices:
+`wellFormed` checks). Act II's three patrols use it.
 
 **Engine hooks** (a few lines): `engine3d.addExtra` (something driven each frame: `three/scene/stageExtra.ts`), the
 stage handle's `addExtra`, `rideLook()` (the vehicle ridden and its colour), `TownSim.extraBodies`.

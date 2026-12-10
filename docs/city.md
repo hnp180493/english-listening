@@ -615,29 +615,33 @@ All ten jobs of Act II are built (`data/city/jobs/act2*.ts`: 1, 3a, 3b, 5a, 5b b
 §11; 2a, 2b, 4a, 4b and 10 by the engine session, docs/gta-plan.md §18): what they say is canon now, if the owner keeps it.
 
 - **Coastline Radio** owns Bay FM ("head office", `ct-kit-2`) and is selling it; **Mr Ashby** handles the sale; the floor is
-  forty thousand; the board meets on the thirteenth. Duncan Kemp has bid. The off-air **talkback link** between the Bay FM
+  forty thousand; the board meets on the thirtieth (the thirteenth until 2026-12-10). Duncan Kemp has bid. The off-air **talkback link** between the Bay FM
   stage on the harbour and the studio is on open air.
 - **Warehouse fifteen** is Bayline's harbour store, leased from the Harbour Trust: Bayline's archive of what its scanners
   heard (boxes by letter; box M under the stairs holds Bay FM's talkback), and a few boxes of Vane's old papers. A Bayline
   driver watches it at night, ten till two. The front door is painted black; the movers use the back door; a water door
   opens on the jetty.
-- Kemp has six pork dumplings from Mei's stall every night at nine.
+- Kemp has six pork dumplings from Mei's stall every night at nine, and one spare. Since Vane, everybody checks under the
+  lid, so Max's coin recorder goes inside a seventh dumpling.
 - (Built.) **Shona** has worked for Kemp eight years ("since his very first car"); she told Mei he "keeps every word" and
   that he eats prawn (he eats pork: her lie). She came in on the eight forty from the city with Mr Ashby (green Coastline
   jacket, grey hair). Marcus was given one last week of nights; on its first, **Tom rang the show** (his first call on
   air) to thank him for every letter. Ashby dined with Kemp at **Gianna's, table nine**; the boxes go out **Thursday night
-  by the water door**, during Marcus's last show. The movers are booked for **Friday, half six in the morning, at the back
-  door**. One daytime hour of pledges: Frank thirty, Gianna a hundred and eighty, Hal twenty ("twelve, no, twenty"), Nora
+  by the water door**, during Marcus's last show. "Friday, half six in the morning, at the back door" is **Kemp's decoy**, said
+  aloud at Mei's stall for the harbour to repeat ("There is no van", he tells Shona in Marcus's last week); the real move is
+  Thursday night by the water door. One daytime hour of pledges: Frank thirty, Gianna a hundred and eighty, Hal twenty ("twelve, no, twenty"), Nora
   and Theo sixty; Harbour Press (Claire) holds the money. A caller "Mr Pryce" (Bayline's) asked only for the price.
 - (Built, 2a / 2b / 4a / 4b / 10.) The talkback link is on **eighteen point two**, loudest at the corner of Quay Street and
   East Road; Kit tests it with "Testing, one, two, the kettle's on." Kemp's office phone in warehouse fifteen is an old
-  cordless on open air; Kemp told Mr Ashby his bid "stands at forty-one". Unit twelve patrols Quay Street at night. Gus counts
+  cordless on open air; Kemp told Mr Ashby his bid "stands at forty-one". **Bayline's own guard car** (no lamps, on Bayline's night channel) drives Quay Street at night: being
+  seen means Kemp knows (not the police, since 2026-12-10). Gus counts
   every boat in the harbour; the **Kittiwake**, new at berth nine, comes round to fifteen's water door at night with its
   lights off, steered by **Shona's cousin** (not a sailor); the boxes were to go out by water on Thursday night, during
   Marcus's last show. Captain Odile lent the learner the ferry's launch; Theo knows every engine on the bay by ear. Inside
   warehouse fifteen the reels had their labels taken off; the talkback reel (box M, under the stairs) has Mr Ashby saying,
   off air, "the board will take anything over forty thousand". A false call in Gus's name sent Mrs Delaney to "warehouse
-  fifty" (the row stops at twenty-two). Coastline paused Kemp's bid; the listeners' bid stands and **Bay FM is the
+  twenty-six" (the row stops at twenty-two; "fifty" until 2026-12-10). In Vane's papers was a **Bayline receipt**: the taxi
+  channel's night log, sold to Mrs Vane. That is how Vane knew Rico's map: he had told Tess on the radio. Coastline paused Kemp's bid; the listeners' bid stands and **Bay FM is the
   listeners'**; the night show is back; **Mrs Delaney was suspended** after Kemp complained; Kemp: "Keep the tape. I have
   the rest." Vane's old papers were sealed.
 
@@ -670,14 +674,21 @@ Six jobs (`data/city/jobs/act3*.ts`: `job-forged`, `job-twomarcus`, `job-samcall
   everything twice, never that.
 - **The firm's new code** (after "Sam" rang phone two for it): channel **fourteen**; the station is **"Biscuit"** (Chip's
   favourite; Sam picked it). "Grace's" is still the hospital. Sam's dog Chip was the test: the impostor said "Buddy".
-- **Bay FM has fourteen phone lines**; line three is Marcus's own, **line thirteen** the spare nobody rang for years. The
+- **Bay FM has fourteen phone lines**; line two is Marcus's own, **line twelve** the spare nobody rang for years (line
+  thirteen until 2026-12-10). The
   signal for Lyle to ring in was Marcus's "lines are open".
 - **Tom came up to Westbay** on the twelve forty on a Sunday to answer the fake himself, and met the learner by Nora's
   flower shop (not the fish: he gets sick). He rang the show again, "the real one", ums and all.
-- **The review was live on Bay FM on a Friday**, Mr Ashby listening from Coastline's head office; Claire read the books on
-  air ("Not one dollar has moved"). The outcome depends on what the learner kept (docs/gta-story-3.md §6): at best Kemp's bid
-  is withdrawn and **Mrs Delaney is asked back** by the Trust; in the middle the listeners' bid stands "for now"; at worst the
-  sale is paused another month. Kemp is never arrested.
+- **The last train** (`job-live`, rewritten 2026-12-10; docs/gta-story-3.md §4.6, §6). Coastline sold Bay FM to its
+  listeners, signed in pen. On a Friday Kemp asked for ten minutes on Marcus's show and played his tapes; whoever the learner
+  kept answered on air. Asked who made them, he said, truly, that he never made a tape: they came from Shona's room, and she
+  was leaving on the last train. He booked Rico's car to Central Station to see her off, and offered Tess's eight hundred in
+  an envelope on the way. Mrs Okafor's ticket machine "ran slow". Kept, Shona told Marcus everything on air: she wrote the
+  scripts, Kemp paid the actor, and **Bayline's scanners log every radio in Westbay** (Vane bought Rico's map from Kemp).
+  Kemp: "Nobody's behind me. I'm the one who listens." The stake is the firm's own: the Harbour Trust's gatehouse lease and
+  Tess's cafe money. At best the Trust switches the scanners off and **Mrs Delaney is asked back**; in the middle the
+  gatehouse is kept "for now"; at worst its lease is suspended. Kemp is never arrested. What the learner lost in Act III is
+  lost for good: a replay cannot bring it back.
 
 ## 22. What the learner's assets added (now canon, if the owner keeps them)
 
@@ -732,10 +743,9 @@ dispatch office (`data/city/dispatch/managerWords.ts`), Theo's and Amira's asset
 "three dollars thirty a jar", shown `$3.30`), their meanings and the answers ("240 đô"). The xu of the game is a game
 score, not money.
 
-**Still in pounds, on purpose for now:** one long story of Westbay, Crane's protection racket (`data/city/seasonsMain.ts`):
-Jun's line "Pay five hundred pounds now, and we'll save your market." (browser voice) and **Ben's line "Five hundred
-pounds. From the stall money he's saved since spring." (a town resident: a shipped Gemini clip)**, with the answers of its
-question ("Năm trăm bảng / Năm mươi bảng / Một nghìn bảng") and the chapter's title "Năm trăm bảng của bố". Ben's clip may not change without the owner regenerating
-it, and Jun alone in dollars would make the two disagree in one story. Proposed: change both lines and the three answers
-to dollars together, then regenerate Ben's clip (connected only: 1 clip, about 60 characters).
+**Crane's protection racket** (`data/city/seasonsMain.ts`) was the last story in pounds; moved to dollars on 2026-12-10:
+Jun's line "Pay five hundred dollars now, and we'll save your market.", **Ben's line "Five hundred dollars. From the stall
+money he's saved since spring."** (a town resident: its old clip no longer matches, so it plays the browser voice until the
+owner makes the new one, connected only, 1 clip of about 60 characters), the three answers ("Năm trăm đô / Năm mươi đô / Một
+nghìn đô") and the chapter's title "Năm trăm đô của bố".
 

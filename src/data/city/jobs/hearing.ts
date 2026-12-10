@@ -2,8 +2,8 @@
 // the old gatehouse. The night before, Gus told the Trust's gate radio a number nobody else knows (the roof needs
 // fourteen tiles); Kemp reads his bid aloud first, and one sentence of it carries that number. The learner has to hear
 // it and say it, word for word, to Rico. Kemp's bid is struck out under the Trust's own rule; the gatehouse goes to
-// "Rico and partner". On the stairs Kemp says he bought warehouse fifteen that morning (Act II's hook; Rico hears
-// "fifty" again, as in cs-bigdeal-4). Bayline pulls its money from Bay FM: Marcus's night show ends, and Gus sits in his
+// "Rico and partner". On the stairs Kemp says he bought warehouse fifteen that morning (Act II's hook: Crane's
+// warehouse, where Vane kept her papers in cs-bigdeal-4). Bayline pulls its money from Bay FM: Marcus's night show ends, and Gus sits in his
 // hut with a quiet radio.
 //
 // As written, against the outline (docs/gta-story.md §8 "As written"):
@@ -17,6 +17,10 @@
 //     late references, job 6's witness.
 // Canon: Rico misheard "fifteen" as "fifty" (cs-bigdeal-4); warehouse fifteen was never visited (cs-bigdeal-2, -4);
 // Gus's twelve-hour nights with Bay FM (ct-gus-1); Rico's drivers Tess and Theo (docs/city.md §15).
+// Why Kemp reads the trap aloud (docs/gta-story.md §3): the costs are Shona's, copied from Bayline's night log of the
+// harbour radios; he reads them as written, and Shona gives the log away. The first sight of Bayline's scanner, which
+// explains, in Act II, how Vane knew Rico's map and how Kemp knows everything. On the stairs no "fifty" any more:
+// the fifteen / fifty pair belongs to Part 2 (cs-bigdeal-4) alone.
 
 import type { JobLine, NoteEntry } from '../../../core/town/job';
 import type { JobDoc } from '../../../core/town/jobDoc';
@@ -67,6 +71,7 @@ const LINES: readonly JobLine[] = [
   { id: id('k02'), who: 'kemp', text: 'We would use it as a small office for our harbour drivers.', vi: 'Chúng tôi sẽ dùng nó làm một văn phòng nhỏ cho tài xế ở cảng.' },
   { id: id('k03'), who: 'kemp', text: 'Bayline has served Westbay for ten years, with very few complaints.', vi: 'Bayline đã phục vụ Westbay mười năm, rất ít bị phàn nàn.' },
   { id: id('k04'), who: 'kemp', text: 'We have visited the building, and we like it very much indeed.', vi: 'Chúng tôi đã tới xem tòa nhà, và rất ưng ý.' },
+  { id: id('k04b'), who: 'kemp', text: "The costs are Shona's work. I'll read them as she wrote them.", vi: 'Phần chi phí là Shona làm. Tôi đọc y như cô ấy viết.' },
   { id: id('k05'), who: 'kemp', text: 'We have, of course, allowed for the fourteen tiles the roof needs.', vi: 'Tất nhiên, chúng tôi đã tính cả mười bốn viên ngói mà mái nhà cần thay.' },
   { id: id('k06'), who: 'kemp', text: 'We will pay the rent a year ahead, if the Trust prefers.', vi: 'Chúng tôi sẽ trả trước tiền thuê một năm, nếu Ban muốn.' },
   { id: id('k07'), who: 'kemp', text: 'Thank you for your time. Yours sincerely, Duncan Kemp.', vi: 'Cảm ơn quý vị đã dành thời gian. Trân trọng, Duncan Kemp.' },
@@ -81,15 +86,17 @@ const LINES: readonly JobLine[] = [
   { id: id('v01b'), who: 'delaney', text: 'One moment. Fourteen tiles? Our surveyor never counted any tiles.', vi: 'Khoan đã. Mười bốn viên ngói? Người khảo sát của chúng tôi chưa hề đếm viên ngói nào.' },
   { id: id('v02'), who: 'delaney', text: 'Gus said that number once, on our gate radio. As a test.', vi: 'Gus nói con số đó đúng một lần, trên bộ đàm cổng cảng. Để thử.' },
   { id: id('v03'), who: 'kemp', text: 'Common knowledge, surely. Harbours are full of talk.', vi: 'Chuyện ai chẳng biết. Ở cảng thì người ta nói đủ thứ.' },
-  { id: id('v04'), who: 'delaney', text: 'Nobody else ever heard it. Mr Kemp, your bid is withdrawn.', vi: 'Không ai khác từng nghe nó. Ông Kemp, hồ sơ của ông bị rút.' },
+  { id: id('s01'), who: 'shona', text: 'It was in the night log, Duncan. I thought it was the roof.', vi: 'Nó có trong sổ ghi đêm, Duncan. Tôi tưởng đó là chuyện mái nhà thật.' },
+  { id: id('s02'), who: 'kemp', text: 'Shona. Not another word.', vi: 'Shona. Không nói thêm chữ nào nữa.' },
+  { id: id('v04'), who: 'delaney', text: 'A night log of our gate radio? Mr Kemp, your bid is withdrawn.', vi: 'Một cuốn sổ ghi lại bộ đàm cổng cảng của chúng tôi? Ông Kemp, hồ sơ của ông bị rút.' },
   { id: id('v05'), who: 'kemp', text: 'Then I withdraw it gracefully. I always do.', vi: 'Vậy tôi xin rút một cách đàng hoàng. Tôi lúc nào cũng thế.' },
   { id: id('v06'), who: 'delaney', text: 'The gatehouse goes to Rico, and partner. Your name is on it too.', vi: 'Trạm gác thuộc về Rico, và cộng sự. Tên bạn cũng có trên đó.' },
   { id: id('v07'), who: 'rico', text: 'And partner. Could you say that bit again, please?', vi: 'Và cộng sự. Bà nói lại đoạn đó được không ạ?' },
   // on the stairs
   { id: id('w01'), who: 'kemp', text: 'Enjoy the gatehouse. I bought warehouse fifteen this morning.', vi: 'Tận hưởng cái trạm gác nhé. Sáng nay tôi đã mua kho số mười lăm.' },
   { id: id('w02'), who: 'kemp', text: 'Quiet tender. Nobody else came. Good day, everyone.', vi: 'Đấu thầu lặng lẽ. Chẳng ai khác tới. Chào mọi người.' },
-  { id: id('w03'), who: 'rico', text: 'Fifty? Did he just say fifty?', vi: 'Năm mươi? Hắn vừa nói năm mươi à?' },
-  { id: id('w04'), who: 'tess', text: 'Fifteen, Rico. One, five. Not again, please.', vi: 'Mười lăm, Rico. Một, năm. Làm ơn đừng nữa.' },
+  { id: id('w03'), who: 'rico', text: "Crane's warehouse? The one where Vane kept her papers?", vi: 'Kho của Crane? Cái kho bà Vane cất giấy tờ á?' },
+  { id: id('w04'), who: 'tess', text: "Nobody's been inside it since Vane. And now it's his.", vi: 'Từ hồi bà Vane tới giờ chưa ai vào đó. Giờ nó là của hắn.' },
   // the night show ends
   { id: id('m01'), who: 'marcus', text: "This is Marcus, and I'm afraid this is the last night show, for now.", vi: 'Marcus đây, và e là đây là chương trình đêm cuối cùng, ít ra là lúc này.' },
   { id: id('m02'), who: 'marcus', text: "Our sponsor has left us. I won't say who. You can guess.", vi: 'Nhà tài trợ đã rời bỏ chúng tôi. Tôi sẽ không nói là ai. Các bạn đoán được mà.' },
@@ -102,6 +109,7 @@ const LINES: readonly JobLine[] = [
   { id: id('e2'), who: 'rico', text: "Rico and partner. I'm having that painted on the door.", vi: 'Rico và cộng sự. Tôi sẽ cho sơn câu đó lên cửa.' },
   { id: id('e3'), who: 'rico', text: "We won. Not pretty, but we won, and it's ours.", vi: 'Mình thắng. Không đẹp, nhưng thắng, và nó là của mình.' },
   { id: id('e4'), who: 'tess', text: 'And you two owe me eight hundred and a lot of coffee.', vi: 'Còn hai người nợ tôi tám trăm và cả đống cà phê.' },
+  { id: id('e7'), who: 'tess', text: "You promised me eight hundred, partner. I've written it on the wall.", vi: 'Bạn đã hứa trả tôi tám trăm, cộng sự ạ. Tôi viết lên tường rồi đấy.' },
   { id: id('e5'), who: 'rico', text: 'Delaney caught it, not us. But the gatehouse is ours all the same.', vi: 'Bà Delaney bắt được, không phải mình. Nhưng trạm gác vẫn là của mình.' },
   { id: id('e6'), who: 'rico', text: "Next time we catch him ourselves. There'll be a next time.", vi: 'Lần sau mình tự bắt hắn. Sẽ có lần sau.' },
   // the news, by how it ended
@@ -147,6 +155,8 @@ const NOTEBOOK: NoteEntry[] = [
 ];
 
 const ROOM = (v: string) => ({ note: 'room', value: v });
+/** The player's own stake through Acts I–III: Tess's café money went into the deposit, and they promised it back. */
+const PROMISED = { past: 'job-tess:promised-tess' } as const;
 
 export const JOB_HEARING: JobDoc = {
   id: 'job-hearing',
@@ -224,7 +234,7 @@ export const JOB_HEARING: JobDoc = {
       kind: 'overhear',
       at: 'jun',
       who: ['kemp', 'rico'],
-      lines: ['k01', 'k02', 'k03', 'k04', 'k05', 'k06', 'k07'].map(id),
+      lines: ['k01', 'k02', 'k03', 'k04', 'k04b', 'k05', 'k06', 'k07'].map(id),
       passes: 1,
       word: id('k05'),
       from: { if: { note: 'order', is: 'wrong' }, index: 3 },
@@ -234,8 +244,8 @@ export const JOB_HEARING: JobDoc = {
     {
       kind: 'scene',
       at: 'jun',
-      who: ['delaney', 'rico', 'tess', 'kemp'],
-      lines: [{ line: id('v01'), if: { not: { hit: 'missedIt' } } }, { line: id('v01b'), if: { hit: 'missedIt' } }, { line: id('v02'), if: { hit: 'missedIt' } }, 'v03', 'v04', 'v05', 'v06', 'v07'].map((x) => (typeof x === 'string' ? id(x) : x)),
+      who: ['delaney', 'rico', 'tess', 'kemp', 'shona'],
+      lines: [{ line: id('v01'), if: { not: { hit: 'missedIt' } } }, { line: id('v01b'), if: { hit: 'missedIt' } }, { line: id('v02'), if: { hit: 'missedIt' } }, 'v03', 's01', 's02', 'v04', 'v05', 'v06', 'v07'].map((x) => (typeof x === 'string' ? id(x) : x)),
     },
     { kind: 'scene', at: 'jun', who: ['delaney', 'rico', 'tess', 'kemp'], lines: ['w01', 'w02', 'w03', 'w04'].map(id) },
     // beat 4: the night show's last song; Gus's hut
@@ -244,9 +254,9 @@ export const JOB_HEARING: JobDoc = {
     { kind: 'scene', at: 'gus', who: ['gus', 'rico'], lines: ['z01', 'z02', 'z03'].map(id) },
   ],
   ending: {
-    clean: [id('e1'), id('e2')],
+    clean: [id('e1'), id('e2'), { line: id('e7'), if: PROMISED }],
     messy: [id('e3'), id('e4')],
-    broken: [id('e5'), id('e6')],
+    broken: [id('e5'), id('e6'), { line: id('e7'), if: PROMISED }],
   },
   news: {
     clean: [id('f1')],

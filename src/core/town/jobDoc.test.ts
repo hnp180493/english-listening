@@ -208,6 +208,18 @@ describe("Act II's engine pieces", () => {
     const p = wellFormed(bad, W);
     for (const m of ['patrol without a length: Nowhere Lane', 'no street Nowhere Lane', 'patrol line not on the scanner: s2', 'leave while outside', 'enter without a leave', 'threads with fewer than two tracks', 'thread a: key line not on it: l3', 'thread a: key lines without a consequence', 'pick out of range: tape', 'spot line not said in it: l3', 'no place mars']) expect(p).toContain(m);
   });
+
+  it("Bayline's guard car talks on its own channel, never in the police scanner's voices", () => {
+    const W = { ...WORLD, speaker: (w: string) => WORLD.speaker(w) || w === 'scanner-desk' || w === 'driver', street: (n: string) => n === 'Quay Street' };
+    const guard = (line: string): JobDoc => ({
+      ...GOOD,
+      lines: [...GOOD.lines, L('s1', 'scanner-desk'), L('d1', 'driver')],
+      consequences: { ...GOOD.consequences, seen: { name: 'S', rejoin: 'r' } },
+      steps: [...GOOD.steps, { kind: 'scene', lines: [line === 's1' ? 'd1' : 's1'] }, { kind: 'patrol', by: 'bayline', street: 'Quay Street', seconds: 10, lines: [{ line }], seen: { consequence: 'seen' } }],
+    });
+    expect(wellFormed(guard('d1'), W)).toEqual([]);
+    expect(wellFormed(guard('s1'), W)).toContain("a Bayline patrol's line on the police scanner: s1");
+  });
 });
 
 describe("Act III's engine pieces", () => {

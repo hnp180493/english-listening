@@ -37,7 +37,7 @@ const LINES = [
   // ── the letter ──
   { id: id('l01'), who: 'marcus', text: "His letter came this morning. I'll read it as he wrote it.", vi: 'Thư anh ấy tới sáng nay. Tôi đọc đúng như anh ấy viết.' },
   { id: id('l02'), who: 'marcus', text: "Dear Marcus. I'm coming up on Sunday, on the twelve forty bus.", vi: 'Marcus thân mến. Chủ nhật tôi lên, đi chuyến xe mười hai giờ bốn mươi.' },
-  { id: id('l03'), who: 'marcus', text: 'Meet me by the flower shop. Not the fish, I get sick.', vi: 'Gặp tôi ở cạnh tiệm hoa. Đừng chỗ bán cá, tôi bị say.' },
+  { id: id('l03'), who: 'marcus', text: 'Meet me by the flower shop. Not the fish, I get sick.', vi: 'Gặp tôi ở cạnh tiệm hoa. Đừng ở sạp cá, ngửi mùi cá là tôi buồn nôn.' },
   { id: id('l04'), who: 'marcus', text: "That's Tom. A whole page to say twelve forty and flowers.", vi: 'Tom đấy. Cả một trang chỉ để nói mười hai giờ bốn mươi và hoa.' },
   { id: id('l02r'), who: 'marcus', text: 'Twelve forty. Four, oh. The bus after lunch.', vi: 'Mười hai giờ bốn mươi. Bốn, không. Chuyến sau bữa trưa.' },
   { id: id('l03r'), who: 'marcus', text: 'The flower shop. Nora has the sunflowers.', vi: 'Tiệm hoa. Chỗ Nora có hoa hướng dương.' },

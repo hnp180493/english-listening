@@ -52,7 +52,7 @@ const LINES = [
   { id: id('b03'), who: 'rico', text: "They're nurses. Be nice, they've had a long day.", vi: 'Họ là y tá. Lịch sự nhé, họ làm cả ngày mệt rồi.' },
   { id: id('b02r'), who: 'rico', text: "Two. Two of them. At Chip, going to Grace's.", vi: 'Hai. Hai người. Ở "Chip", đi "Grace\'s".' },
   { id: id('b03r'), who: 'rico', text: 'Nurses. Two of them, off a long shift.', vi: 'Y tá. Hai người, vừa xong ca dài.' },
-  { id: id('b04'), who: 'rico', text: "I'm driving, mate. Listen this time, yeah?", vi: 'Tôi đang lái xe đấy. Lần này nghe kỹ nhé?' },
+  { id: id('b04'), who: 'rico', text: "I'm driving, partner. Listen this time, yeah?", vi: 'Tôi đang lái xe đấy, cộng sự. Lần này nghe kỹ nhé?' },
   // ── the pickup ──
   { id: id('w-ferry'), who: 'odile', text: "Chip? I've got nobody called Chip on my ship.", vi: 'Chip á? Trên tàu tôi chẳng có ai tên Chip.' },
   { id: id('w-jun'), who: 'jun', text: "Chip means the station, not my stall. I only fix the chips.", vi: '"Chip" là ga, không phải sạp của tôi. Tôi chỉ sửa chip thôi.' },

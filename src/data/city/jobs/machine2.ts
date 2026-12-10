@@ -32,7 +32,7 @@ const LINES: readonly JobLine[] = [
   { id: id('03'), who: 'rico', text: "It's a gatehouse. And it's ours. Well. Gus says it's ours.", vi: 'Là trạm gác. Và là của mình. À thì. Gus bảo là của mình.' },
   { id: id('04'), who: 'rico', text: "That's phone two! Phone two's ringing! Tess, can you...", vi: 'Máy số hai kìa! Máy số hai đổ chuông! Tess, em nghe giùm…' },
   { id: id('05'), who: 'tess', text: "I said I'd bring the coffee, Rico. I never said I'd answer it.", vi: 'Em bảo em mang cà phê thôi, anh Rico. Em có bảo em nghe máy đâu.' },
-  { id: id('06'), who: 'rico', text: "Then it's yours. Go on. Write everything down, yeah? Everything.", vi: 'Thế thì máy của bạn. Nghe đi. Ghi hết lại nhé? Hết luôn.' },
+  { id: id('06'), who: 'rico', text: "Then it's yours, partner. Write everything down, yeah? I'm back by half nine.", vi: 'Thế thì máy của bạn, cộng sự. Ghi hết lại nhé? Chín rưỡi tôi về.' },
   { id: id('07'), who: 'kemp', text: "Hi there, is that Rico's? The new lot, down at the harbour gate?", vi: 'Chào, phải chỗ của Rico không? Chỗ mới mở dưới cổng cảng ấy?' },
   { id: id('08'), who: 'player', text: "Yes, Rico's. Hello.", vi: 'Vâng, hãng của Rico đây. Xin chào.' },
   { id: id('09'), who: 'kemp', text: 'Lovely. I need a car tonight. Just me, no bags.', vi: 'Tốt quá. Tối nay tôi cần một xe. Mình tôi thôi, không hành lý.' },

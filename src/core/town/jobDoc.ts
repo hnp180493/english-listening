@@ -39,6 +39,9 @@
 //      a police car drives one street now (features/town/streets/jobPolice.ts jobPatrol) while the scanner says the
 //      lines (speakers 'scanner-desk' / 'scanner-unit'); seen → the consequence and / or the flag. Nobody is fined.
 //      Step `scanner` { lines }: lines said on the police scanner, no car.
+//      Added later (2026-12-10, docs/gta-story-2.md §3 "who watches the row"): patrol `by: 'bayline'`, Bayline's own
+//      guard car (no lamps): its lines are Bayline's people on their night channel (any speaker but the police
+//      scanner's), said on the car's radio strip as it drives, never on the scanner pill.
 //   5  step `enter` { door?: 'front' | 'back' | 'water', host?, visitor?, more? }: walk to that door of warehouse
 //      fifteen and go in through the dark with those people (features/town/city/warehouse.ts); the steps after it are
 //      inside; step `leave` comes out at the same door. Places may also be the job SPOTS of data/city/jobs/spots.ts
@@ -241,6 +244,8 @@ export type Step =
       seconds: number;
       lines?: readonly { line: string; at?: number }[];
       seen?: { consequence?: string; flag?: string; lines?: readonly Said[] };
+      /** Whose car: the police (the default: lamps, the scanner) or Bayline's guard car (no lamps, its night channel). */
+      by?: 'police' | 'bayline';
       if?: Cond;
     }
   | { kind: 'scanner'; lines: readonly Said[]; if?: Cond }
@@ -587,7 +592,13 @@ export function wellFormed(doc: JobDoc, w: WorldCheck): string[] {
     if (s.kind === 'patrol') {
       if (!(s.seconds > 0)) out.push(`patrol without a length: ${s.street}`);
       if (w.street && !w.street(s.street)) out.push(`no street ${s.street}`);
-      for (const l of s.lines ?? []) if (!['scanner-desk', 'scanner-unit'].includes(doc.lines.find((x) => x.id === l.line)?.who ?? '')) out.push(`patrol line not on the scanner: ${l.line}`);
+      // the police talk on the scanner; Bayline's guard car on its own channel, never in the police's voices
+      const police = s.by !== 'bayline';
+      for (const l of s.lines ?? []) {
+        const onScanner = ['scanner-desk', 'scanner-unit'].includes(doc.lines.find((x) => x.id === l.line)?.who ?? '');
+        if (police && !onScanner) out.push(`patrol line not on the scanner: ${l.line}`);
+        if (!police && onScanner) out.push(`a Bayline patrol's line on the police scanner: ${l.line}`);
+      }
     }
     if (s.kind === 'threads') {
       if (s.tracks.length < 2) out.push('threads with fewer than two tracks');

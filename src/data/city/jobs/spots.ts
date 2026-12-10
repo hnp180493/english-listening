@@ -1,5 +1,5 @@
 // Places a job goes to that are not a person's place (core/town/jobDoc.ts header §5, §9): warehouse fifteen's three
-// doors, the far end of the warehouse row (where the false "warehouse fifty" sends people), the hideout's door, the end
+// doors, the far end of the warehouse row (where a "fifty" noted for "fifteen" sends people), the hideout's door, the end
 // of the seafront jetty (where a boat sets off). A step's place may be one of these ids as well as a place of
 // data/cityWorld.ts; the engine walks to the tile and checks the learner is near it.
 

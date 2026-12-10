@@ -134,6 +134,8 @@ interface Ui {
   /** The place the card guides to (null: none: the learner has spoken directions to follow, or nothing to walk to). */
   target?: string | null;
   label?: string;
+  /** A patrol that is Bayline's guard car, not the police. */
+  guard?: boolean;
   deadline?: number | null;
   entries?: readonly NoteEntry[];
   /** People who can be asked now (the one button beside them). */
@@ -813,6 +815,29 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
           return;
         }
         case 'patrol': {
+          if (st.by === 'bayline') {
+            // Bayline's guard car (no lamps) drives one street; its night channel is heard on the strip, each line at
+            // its second, never on the police scanner (jobDoc.ts header §4)
+            show({ kind: 'patrol', label: st.street, guard: true });
+            const t0 = Date.now();
+            const talk = async () => {
+              for (const l of st.lines ?? []) {
+                const wait = (l.at ?? 0) * 1000 - (Date.now() - t0);
+                if (wait > 0) await new Promise((r) => window.setTimeout(r, wait));
+                if (!alive(tok)) return;
+                await say([l.line], 'player');
+              }
+            };
+            const [{ seen }] = await Promise.all([jobPatrol({ street: st.street, ...(st.from ? { from: st.from } : {}), ...(st.to ? { to: st.to } : {}), seconds: st.seconds, by: 'bayline' }), talk()]);
+            if (!alive(tok)) return;
+            if (seen && st.seen) {
+              if (st.seen.consequence) hit(st.seen.consequence);
+              if (st.seen.flag) flag(st.seen.flag);
+              show({ kind: 'phone' });
+              await say(now(st.seen.lines), 'player');
+            }
+            return;
+          }
           // a police car drives one street now; the scanner says the job's lines (features/town/streets/jobPolice.ts)
           show({ kind: 'patrol', label: st.street });
           const scan: JobScanLine[] = (st.lines ?? []).map((l) => {
@@ -1227,7 +1252,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
         case 'crew':
           return tr('Chọn người đi cùng');
         case 'patrol':
-          return tr('Nghe bộ đàm cảnh sát');
+          return ui.guard ? tr('Nghe kênh đêm của Bayline') : tr('Nghe bộ đàm cảnh sát');
         case 'threads':
           return tr('Mấy chuyện cùng lúc: chọn nghe chuyện nào');
         case 'pick':
@@ -1348,8 +1373,8 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
               <Icon icon={Siren} size={20} />
             </span>
             <p className="town-welcome-text">
-              <span className="town-welcome-name">{ui.label ? tl`Xe tuần tra trên ${ui.label}` : 'Bộ đàm cảnh sát'}</span>
-              {ui.label ? 'Nghe bộ đàm. Đừng đứng giữa đường khi xe tới.' : 'Nghe bộ đàm cảnh sát.'}
+              <span className="town-welcome-name">{ui.guard ? tl`Xe gác của Bayline trên ${ui.label ?? ''}` : ui.label ? tl`Xe tuần tra trên ${ui.label}` : 'Bộ đàm cảnh sát'}</span>
+              {ui.guard ? 'Nghe kênh của Bayline. Đừng để người của Kemp thấy bạn.' : ui.label ? 'Nghe bộ đàm. Đừng đứng giữa đường khi xe tới.' : 'Nghe bộ đàm cảnh sát.'}
             </p>
           </div>
         );

@@ -91,7 +91,7 @@ describe('Bay FM: adverts', () => {
   });
 
   it('three adverts are clues, by stable ids (the job engine names them as clue:<id>)', () => {
-    expect([...RADIO_CLUE_ADS].sort()).toEqual(['ad-bo', 'ad-twin-ovens', 'ad-wheel']);
+    expect([...RADIO_CLUE_ADS].sort()).toEqual(['ad-twin-ovens']);
   });
 
   it('a bulletin reads one advert, before the sign-off', () => {
