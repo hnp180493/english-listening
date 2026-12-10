@@ -344,10 +344,20 @@ export function packBundles(clips, size, maxChars = BUNDLE_MAX_CHARS, solo = nul
 
 /**
  * Voices whose clips come before everything else (voice + accent, as the inventory carries them): a speaker whose voice
- * changed, or whose route is being burned first. Zoe, 2026-12-09 (owner: "generate bundle thì ưu tiên zoe") —
- * CAST_VOICES.cinema Zephyr, no accent. Remove an entry once that voice has no clip missing.
+ * changed, or whose route is being burned first, in this order (an earlier entry's clips before a later one's):
+ * - Zoe, 2026-12-09 (owner: "generate bundle thì ưu tiên zoe"): CAST_VOICES.cinema Zephyr, no accent;
+ * - Priya, 2026-12-10 (owner: "Ưu tiên Priya", right after Zoe): CITY_VOICES.priya, Achernar with her own note. The
+ *   note is matched whole, so Lily, Shona, Iris, Nell… (Achernar with other notes) are not pulled forward.
+ * Remove an entry once that voice has no clip missing.
  */
-export const FIRST_VOICES = [{ voice: 'Zephyr' }]
+export const FIRST_VOICES = [
+  { voice: 'Zephyr' },
+  {
+    voice: 'Achernar',
+    accent:
+      'brisk, clear mid-low voice of an operations manager in her thirties, crisp on the stressed word, warmer and slower when she drops the office tone, with a light British accent',
+  },
+]
 
 /** Westbay's optional groups in the order a learner meets them (the town and the app come before all of them). */
 export const PLAY_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-radio', 'city-romance']
@@ -360,7 +370,11 @@ export const PLAY_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-s
  * playback before the careful and smaller parts, then the inventory's own order (the jobs are listed in story order).
  */
 export function playOrder(clips, optional, firstVoices = FIRST_VOICES) {
-  const first = (c) => (firstVoices.some((v) => v.voice === c.voice && (v.accent ?? '') === (c.accent ?? '')) ? 0 : 1)
+  // rank by place in FIRST_VOICES (Zoe 0, Priya 1 …), everyone else after them
+  const first = (c) => {
+    const i = firstVoices.findIndex((v) => v.voice === c.voice && (v.accent ?? '') === (c.accent ?? ''))
+    return i < 0 ? firstVoices.length : i
+  }
   const groupRank = (c) => {
     const groups = optionalGroupsOf(c, optional)
     if (!groups.length) return 0
@@ -728,6 +742,19 @@ export async function run(argv, env = process.env) {
     }
     await log(`Còn tạo theo nguồn: ${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(', ') || 'không có'}`)
     await log(`Còn tạo theo giọng: ${Object.entries(byVoice).map(([k, v]) => `${k} ${v.clips} clip/${v.chars} ký tự`).join(', ') || 'không có'}`)
+    // the order the lines would be asked for: each FIRST_VOICES entry's place, then the first lines
+    const isVoice = (v, c) => v.voice === c.voice && (v.accent ?? '') === (c.accent ?? '')
+    for (const v of FIRST_VOICES) {
+      const at = missing.flatMap((c, i) => (isVoice(v, c) ? [i + 1] : []))
+      const groups = {}
+      for (const i of at) groups[missing[i - 1].source] = (groups[missing[i - 1].source] ?? 0) + 1
+      await log(
+        `Ưu tiên ${v.voice}${v.accent ? ` (${v.accent.slice(0, 40)}…)` : ''}: ${at.length} câu` +
+          (at.length ? ` (#${at[0]}–#${at.at(-1)}; ${Object.entries(groups).map(([k, n]) => `${k} ${n}`).join(', ')})` : ''),
+      )
+    }
+    await log(`Thứ tự tạo, ${Math.min(10, missing.length)} câu đầu:`)
+    for (const [i, c] of missing.slice(0, 10).entries()) await log(`  ${i + 1}. ${c.voice ?? voiceName} ${c.source} ${c.ref ?? ''} "${c.text}"`)
     // With --who, report the filtered set (otherwise the group table still lists everybody else's missing clips).
     for (const line of optionalReport(opts.who?.length ? missing : absent, optional, opts.source, opts.rpm)) await log(line)
     return 0
