@@ -19,6 +19,7 @@ import { buildCrops, buildDecorations, buildProject, buildProps, buildScenery, t
 import { buildStreetFurniture } from './streetFurniture';
 import { buildTerrain, type Terrain } from './terrain';
 import { buildBackdrop, type Backdrop } from './backdrop';
+import { makeSearchlights, type Searchlights } from './searchlights';
 import type { CloudLight } from './clouds';
 import { NOON_SUN, stepSun, type Vec3 } from '../../../../core/town/sunPath';
 import { srgb01 } from './skyLook';
@@ -175,6 +176,7 @@ export class TownScene {
   /** "Đồ họa" (core/town/graphics.ts): the colour grade, the sea landmarks and the share of trees drawn. */
   private gfxGrade = true;
   private gfxSea = true;
+  private lightsFan: Searchlights | null = null;
   private gfxTrees = 1;
   /** Westbay (asphalt streets): the city's own light and grade. */
   private readonly city: boolean;
@@ -283,6 +285,11 @@ export class TownScene {
   makeBackdrop(): Group | null {
     if (this.backdrop || !this.world.coast) return null;
     this.backdrop = buildBackdrop(this.world, this.mats);
+    if (this.city) {
+      const s = this.world.size;
+      this.lightsFan = makeSearchlights(s * 0.4, s * 0.1);
+      this.backdrop.group.add(this.lightsFan.group);
+    }
     this.applySea();
     if (this.cloudLight) this.backdrop.clouds.setSky(this.cloudLight);
     return this.backdrop.group;
@@ -523,6 +530,7 @@ export class TownScene {
   private applySea(): void {
     const m = this.backdrop?.group.getObjectByName('sea-landmarks');
     if (m) m.visible = this.gfxSea;
+    if (this.lightsFan && !this.gfxSea) this.lightsFan.group.visible = false;
   }
 
   /** Shadows off on a weak device (the sun still lights). */
@@ -664,6 +672,7 @@ export class TownScene {
    * crawl), the real lamp lights move to the lamps nearest it, balloons bob.
    */
   update(t: number, at: { x: number; z: number }, reach: number, still: boolean): void {
+    if (this.lightsFan && this.gfxSea) this.lightsFan.update(this.night, t);
     const r = Math.max(6, reach);
     const cam = this.sun.shadow.camera;
     // snapped in the light's own view (its right and up axes), not along the ground's x and z: the sun is slanted, so

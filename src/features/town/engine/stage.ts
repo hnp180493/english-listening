@@ -281,6 +281,8 @@ export interface TownStageProps {
   lotLabels?: Readonly<Record<string, string>>;
   /** Show the whole town at once instead of following the player. */
   overview?: boolean;
+  /** Cinema: a free camera high over the whole city (the learner pans, turns, tilts and zooms); the page hides its panels. */
+  cinema?: boolean;
   /** Where the player stands when the stage opens (default: where they were this session, else the plaza). */
   startAt?: Tile;
   /**

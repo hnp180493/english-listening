@@ -263,10 +263,10 @@ const RAW_SCENERY: readonly WorldScenery[] = [
   block(5, 0, 4, 2, 11, 2),
   block(10, 0, 3, 4, 20, 22),
   // the office district's towers, behind the head office and the studio
-  block(45, 1, 4, 5, 26, 14),
-  block(50, 0, 3, 3, 20, 27),
+  block(45, 1, 4, 5, 30, 40),
+  block(50, 0, 3, 3, 24, 32),
   block(56, 1, 5, 6, 34, 9),
-  block(62, 1, 4, 7, 24, 16),
+  block(62, 1, 4, 7, 28, 36),
   // the taxi waits at the rank
   { kind: 'taxi', tiles: [T(20, 23), T(21, 23)], dir: 'x' },
   // the seafront: umbrellas on the sand, a jetty and boats on the bay
@@ -557,7 +557,16 @@ function fillers(w: TownWorld, reserved: readonly Tile[] = []): { blocks: WorldS
       });
       if (!size) continue;
       const [bw, bd] = size;
-      out.push(block(x, y, bw, bd, 2 + (n % 2), n % 4));
+      // (owner, 2026-12-10: AFK City's downtown is a crowd of towers: the north and west edges rise into landmarks, the
+      // ring inside them into mid-rise, only the heart of the city stays low)
+      const r1 = tileHash(x, y, 21);
+      const r2 = tileHash(x, y, 22);
+      if (y < 16 || x < 14) {
+        const h = 14 + Math.floor(r1 * 21);
+        out.push(block(x, y, bw, bd, h, (n % 4) + 4 * (h >= 18 ? 1 + Math.floor(r2 * 9) : 0)));
+      } else if (y < 33 || x < 26) {
+        out.push(block(x, y, bw, bd, 5 + Math.floor(r1 * 9), (n + Math.floor(r2 * 4)) % 4));
+      } else out.push(block(x, y, bw, bd, 2 + (n % 2), n % 4));
       n++;
       // one tile clear round it for the next
       for (let j = -1; j <= bd; j++) for (let i = -1; i <= bw; i++) used.add(key(x + i, y + j));

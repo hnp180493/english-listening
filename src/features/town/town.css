@@ -2038,3 +2038,17 @@
     display: none;
   }
 }
+
+/* Cinema: only the picture and the way out; the camera is the learner's (engine3d setCinema) */
+.town-stage.is-cinema > :not(canvas):not(.town-cinema-exit) {
+  display: none !important;
+}
+.town-cinema-exit {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 30;
+}
+.town-stage.is-cinema .town-stage-canvas {
+  cursor: grab;
+}

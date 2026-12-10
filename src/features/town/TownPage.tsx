@@ -1235,6 +1235,16 @@ export default function TownPage() {
   const showWelcome = townReady && !flat && !ui.welcomed && !hasPlayed && !talk && !build && !activity && !map;
   const stageBox = useCallback(() => stage.current?.box() ?? null, []);
   const fullStage = useFullStage(stageBox);
+  // cinema: the panels go, the camera is free high over the city (Esc or the button brings them back)
+  const [cinema, setCinema] = useState(false);
+  useEffect(() => {
+    if (!cinema) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCinema(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cinema]);
   // a phone: a conversation makes the stage as tall as the screen between its bars (town.css .is-talking) and brings
   // it up under the top bar, so the room or the two in town get a real strip above the panel, not a sliver
   const talkShownKey = shownTalk?.key ?? null;
@@ -1366,6 +1376,7 @@ export default function TownPage() {
         hint={!talk && lead ? (lead.place.id as PlaceId) : null}
         guide={!talk && !build && !activity ? questTarget : null}
         full={fullStage.full}
+        cinema={cinema}
         paused={stageHeld({ ready: townReady, talk: !!talk && arrived === talk.key, map: !!map, panel: shownActivity ? { listen: shownActivity === 'listen', focus: listenAt } : null })}
         lotLabels={lotLabels}
         startAt={startAt}
@@ -1437,6 +1448,7 @@ export default function TownPage() {
           mapRef={mapBtnRef}
           full={fullStage.full}
           onFull={fullStage.toggle}
+          onCinema={flat ? undefined : () => setCinema(true)}
           today={day}
           onEvent={(id) => {
             if (townReady && !talk) openEvent(id);
@@ -1451,6 +1463,12 @@ export default function TownPage() {
               : undefined
           }
         />
+        {cinema && (
+          <button type="button" className="town-pill town-hud-btn town-cinema-exit" onClick={() => setCinema(false)} aria-keyshortcuts="Escape" title="Esc">
+            <Icon icon={X} size={17} />
+            <span className="town-hud-label">Thoát cinema</span>
+          </button>
+        )}
 
         {showWelcome && (
           <div className="town-welcome" role="note">

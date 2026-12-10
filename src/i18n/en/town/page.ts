@@ -850,6 +850,9 @@ const page: Record<string, string> = {
   'Đồ họa': 'Graphics',
   '{} (máy này: {})': '{0} (this device: {1})',
   'Tự hạ khi hình giật. Khử răng cưa đổi khi vào lại thị trấn.': 'Steps down when the picture stutters. Edge smoothing changes when you re-enter the town.',
+  'Cinema: xem toàn cảnh': 'Cinema: view the whole city',
+  'Cinema: xem toàn cảnh từ trên cao': 'Cinema: view the whole city from high above',
+  'Thoát cinema': 'Exit cinema',
 };
 
 export default page;

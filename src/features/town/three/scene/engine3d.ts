@@ -74,6 +74,12 @@ const EMPTY_STATE: StageState = { built: [], decorations: [], lit: {}, marker: {
 const lastPlayerTile = new WeakMap<readonly string[], Tile>();
 
 const ZOOM_W = 6;
+/** Cinema: the tilt range (a view from high over the city), the nearest the camera comes, and the seconds of quiet before it turns by itself. */
+const CINEMA_PITCH = 0.72;
+const CINEMA_PITCH_MIN = 0.28;
+const CINEMA_PITCH_MAX = 1.35;
+const CINEMA_DIST_MIN = 7;
+const CINEMA_IDLE = 5;
 /**
  * A special shot the learner asked for (a conversation, a new building, the overview) and the way back from it: a
  * glide with a spring of GLIDE_W, softer still further than FAR_TILES (down to FAR_W), so a long way is a glide of
@@ -406,6 +412,8 @@ export class TownEngine3D {
   private guideNext = 0;
   private full = false;
   private overview = false;
+  /** Cinema: a free camera high over the whole city (the learner's own pan, turn, tilt and zoom); null when off. */
+  private cinema: { at: P3; dist: number; pitch: number; touched: number } | null = null;
   private speaking: string | null = null;
   /** An episode's neighbour is in the room (setVisitorIn). */
   private visitorIn = true;
@@ -1937,6 +1945,36 @@ export class TownEngine3D {
     this.overview = on;
   }
 
+  /** Cinema on or off (owner, 2026-12-10: "chế độ cinema để xem toàn cảnh từ trên cao, tự do zoom"): the camera glides up. */
+  setCinema(on: boolean): void {
+    if (!on) {
+      this.cinema = null;
+      return;
+    }
+    if (this.cinema) return;
+    const S = this.world.size;
+    this.cinema = { at: { x: this.target.x, y: 0, z: this.target.z }, dist: S * 1.0, pitch: CINEMA_PITCH, touched: this.t };
+  }
+
+  /** Cinema: a drag pans over the ground (`turn`: a right / middle button, or a modifier: turn and tilt instead). */
+  cinemaDrag(dx: number, dy: number, turn: boolean): void {
+    const c = this.cinema;
+    if (!c) return;
+    c.touched = this.t;
+    if (turn) {
+      this.yawGoal = yawAfter(this.yawGoal, dx);
+      c.pitch = Math.min(CINEMA_PITCH_MAX, Math.max(CINEMA_PITCH_MIN, c.pitch + dy * 0.004));
+      return;
+    }
+    const k = c.dist * 0.0017;
+    const S = this.world.size;
+    // the map follows the pointer: right on the ground is (sin yaw, -cos yaw), away from the camera (−cos yaw, −sin yaw)
+    const sy = Math.sin(this.yaw);
+    const cy = Math.cos(this.yaw);
+    c.at.x = Math.min(S, Math.max(0, c.at.x - sy * dx * k - cy * dy * k));
+    c.at.z = Math.min(S, Math.max(0, c.at.z + cy * dx * k - sy * dy * k));
+  }
+
   // ───────────────────────── shows ─────────────────────────
 
   /** Somebody to hang a picture on: in the room, or in the town. */
@@ -2224,6 +2262,15 @@ export class TownEngine3D {
 
   /** The wheel or a pinch: the learner's own zoom (clamped). */
   zoomBy(change: { wheel?: number; pinch?: number }): void {
+    const c = this.cinema;
+    if (c) {
+      c.touched = this.t;
+      const S = this.world.size;
+      if (change.wheel) c.dist *= Math.exp(change.wheel * 0.0016);
+      if (change.pinch && change.pinch > 0) c.dist /= change.pinch;
+      c.dist = Math.min(S * 1.5, Math.max(CINEMA_DIST_MIN, c.dist));
+      return;
+    }
     this.zoomUser = zoomAfter(this.zoomUser, change);
   }
 
@@ -2259,7 +2306,7 @@ export class TownEngine3D {
   }
 
   key(code: string, down: boolean): boolean {
-    if (this.paused || !this.ready || (down && this.busy())) return false;
+    if (this.paused || !this.ready || (down && this.busy()) || this.cinema) return false;
     // Shift held: the player runs (a calm walk otherwise); never claims the key
     if (code === 'ShiftLeft' || code === 'ShiftRight') {
       this.sim.setRun(down);
@@ -2546,7 +2593,7 @@ export class TownEngine3D {
   /** Nothing of the camera is moving and nothing flies over the town. */
   private settled(): boolean {
     const v = Math.abs(this.targetV.x) + Math.abs(this.targetV.z) + Math.abs(this.distV) + Math.abs(this.pitchV) + Math.abs(this.yawV);
-    return v < 0.02 && this.particles.list.length === 0 && this.emotes.length === 0 && this.floats.length === 0 && !this.showcase && !this.fish && this.fade.k === 0 && this.fade.to === 0;
+    return v < 0.02 && this.particles.list.length === 0 && this.emotes.length === 0 && this.floats.length === 0 && !this.showcase && !this.cinema && !this.fish && this.fade.k === 0 && this.fade.to === 0;
   }
 
   /** The dip to dark: down, the moment at the dark (its work done, held a little), back up. */
@@ -2757,6 +2804,8 @@ export class TownEngine3D {
    * the way there and back is a glide (GLIDE_W, softer over a long way).
    */
   private aim(dt: number, snap: boolean): void {
+    // cinema, left alone a few seconds: the view turns slowly on its own
+    if (this.cinema && !snap && dt > 0 && this.t - this.cinema.touched > CINEMA_IDLE) this.yawGoal -= dt * 0.035;
     const goal = this.goal();
     const far = Math.hypot(goal.at.x - this.target.x, goal.at.z - this.target.z);
     if (goal.mode !== this.camMode) {
@@ -2828,6 +2877,7 @@ export class TownEngine3D {
     const aspect = this.freeAspect();
     const rest = this.restDist();
     const S = this.world.size;
+    if (this.cinema) return { mode: 'cinema', at: { ...this.cinema.at }, dist: this.cinema.dist, pitch: this.cinema.pitch };
     if (this.overview && !this.focus) {
       const c = { x: S / 2, y: 0, z: S / 2 };
       const pts = [

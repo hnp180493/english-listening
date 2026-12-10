@@ -17,7 +17,7 @@ export const FLOOR = 0.62;
 export const STYLE = { punched: 0, curtain: 1, crown: 2, shops: 3, diagrid: 4 } as const;
 
 /** How many silhouettes there are (the `v` of a tower is look + 4 × silhouette: cityWorld.ts). */
-export const SHAPES = 8;
+export const SHAPES = 11;
 
 export interface Look {
   wall: string;
@@ -352,7 +352,109 @@ function halo(s: ShapeCtx): number {
   return mast(s, y1 + 3.2, 1.0);
 }
 
-const BUILDERS: readonly ((s: ShapeCtx) => number)[] = [gherkin, twist, deco, sail, twin, faceted, halo];
+/** A slender stone shaft with a lit belfry, four pinnacles and a steep green spire: the neo-gothic tower. */
+function gothic(s: ShapeCtx): number {
+  const floors = Math.max(6, s.h - s.podium - 6);
+  const y0 = s.podium * FLOOR;
+  const top = (s.podium + floors) * FLOOR;
+  const k = 0.8;
+  const ex = s.hw * k;
+  const ez = s.hd * k;
+  s.fx.box(s.cx - ex, y0, s.cz - ez, s.cx + ex, top, s.cz + ez, '#d8cdb4', '#b9ad94', { style: STYLE.punched, seed: spec(s, 0, 20).seed, fill: 0.38, bay: 0.62 });
+  // a ledge, then the belfry: narrower, three storeys, lit
+  s.fx.solid(s.cx - ex - 0.06, top - 0.05, s.cz - ez - 0.06, s.cx + ex + 0.06, top + 0.06, s.cz + ez + 0.06, '#b9ad94');
+  const bk = 0.72;
+  const bx = ex * bk;
+  const bz = ez * bk;
+  const bTop = top + 3 * FLOOR;
+  s.fx.box(s.cx - bx, top + 0.06, s.cz - bz, s.cx + bx, bTop, s.cz + bz, '#e0d5bd', '#e0d5bd', { style: STYLE.crown, seed: spec(s, 0, 21).seed, fill: 0.7, bay: 0.5 });
+  // four pinnacles at the shaft's corners
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+    const px = s.cx + sx * (ex - 0.1);
+    const pz = s.cz + sz * (ez - 0.1);
+    loft(s.fx, [top - 0.1, top + 0.9], [rect(px, pz, 0.1, 0.1), rect(px, pz, 0.012, 0.012)], '#cfc4aa', '#cfc4aa', { style: 0, seed: 0, fill: 0, bay: 0.5 }, false);
+  }
+  // the spire: green copper, as tall as the belfry's width asks for
+  const spire = Math.min(4.2, 1.4 + (s.h - s.podium) * 0.09);
+  loft(s.fx, [bTop, bTop + spire * 0.8, bTop + spire], [rect(s.cx, s.cz, bx * 1.04, bz * 1.04), rect(s.cx, s.cz, bx * 0.34, bz * 0.34), rect(s.cx, s.cz, 0.02, 0.02)], '#5f8f84', '#5f8f84', { style: 0, seed: 0, fill: 0, bay: 0.5 }, false);
+  return mast(s, bTop + spire, 0.7);
+}
+
+/** Two glass towers joined by a sky bridge, the taller one carrying a round helipad with its lit ring. */
+function helitwin(s: ShapeCtx): number {
+  const alongX = s.hw >= s.hd;
+  const long = alongX ? s.hw : s.hd;
+  const short = alongX ? s.hd : s.hw;
+  const tw = long * 0.4;
+  const gap = long - tw;
+  let top = 0;
+  [s.h, Math.max(s.podium + 6, s.h - 4)].forEach((hf, k) => {
+    const sgn = k === 0 ? -1 : 1;
+    const cx = s.cx + (alongX ? sgn * gap : 0);
+    const cz = s.cz + (alongX ? 0 : sgn * gap);
+    const ex = alongX ? tw : short * 0.9;
+    const ez = alongX ? short * 0.9 : tw;
+    const sp = spec(s, STYLE.curtain, 22 + k, 0.9, 0.5);
+    s.fx.box(cx - ex, s.podium * FLOOR, cz - ez, cx + ex, hf * FLOOR, cz + ez, '#7e97a8', '#6c7a86', { style: sp.style, seed: sp.seed, fill: sp.fill, bay: sp.bay });
+    s.fx.solid(cx - ex - 0.04, hf * FLOOR, cz - ez - 0.04, cx + ex + 0.04, hf * FLOOR + 0.06, cz + ez + 0.04, '#9a9ea6');
+    if (k === 0) {
+      // the helipad: a dark disc on the roof, a ring of lights and an H
+      const y = hf * FLOOR + 0.06;
+      const r = Math.min(ex, ez) * 0.9;
+      loft(s.fx, [y, y + 0.12], [circle(14, cx, cz, r), circle(14, cx, cz, r)], '#3d424a', '#4a5059', { style: 0, seed: 0, fill: 0, bay: 0.5 }, false);
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        s.lights.add(shapes.sphere(0.05, 6, 4), '#ffcf7a', { x: cx + Math.cos(a) * r * 0.94, y: y + 0.15, z: cz + Math.sin(a) * r * 0.94 }, { ao: false });
+      }
+      const hb = r * 0.4;
+      for (const dx of [-hb, hb]) s.lights.add(shapes.box(0.07, 0.02, hb * 2.2, 0.005, 1), '#f4f4ee', { x: cx + dx, y: y + 0.13, z: cz }, { ao: false });
+      s.lights.add(shapes.box(hb * 2, 0.02, 0.07, 0.005, 1), '#f4f4ee', { x: cx, y: y + 0.13, z: cz }, { ao: false });
+      top = Math.max(top, y + 0.2);
+    } else {
+      top = Math.max(top, mast(s, hf * FLOOR + 0.06, 1.1, cx, cz));
+    }
+  });
+  const by = Math.round((s.h - 4) * 0.7);
+  const b1 = gap + tw;
+  s.fx.box(alongX ? s.cx - b1 : s.cx - short * 0.5, by * FLOOR, alongX ? s.cz - short * 0.5 : s.cz - b1, alongX ? s.cx + b1 : s.cx + short * 0.5, (by + 2) * FLOOR, alongX ? s.cz + short * 0.5 : s.cz + b1, '#6f8392', '#6f8392', { style: STYLE.curtain, seed: spec(s, 0, 24).seed, fill: 0.9, bay: 0.5 });
+  return top;
+}
+
+/** Round copper drums stacked off-centre, a green planter on every ledge, a pale slab behind and a yellow crane beside. */
+function terrace(s: ShapeCtx): number {
+  const R = Math.min(s.hw, s.hd) * 0.82;
+  const tiers = 5;
+  const floors = s.h - s.podium - 1;
+  const each = Math.max(2, Math.floor(floors / tiers));
+  let y = s.podium * FLOOR;
+  let topY = y;
+  for (let k = 0; k < tiers; k++) {
+    const fl = k === tiers - 1 ? floors - each * (tiers - 1) : each;
+    const x = s.cx + (k % 2 === 0 ? -1 : 1) * s.hw * 0.1;
+    const r = R * (1 - 0.07 * k);
+    const y1 = y + fl * FLOOR;
+    loft(s.fx, [y, y1], [circle(18, x, s.cz, r), circle(18, x, s.cz, r)], '#c58b64', '#bdb59f', spec(s, STYLE.curtain, 26 + k, 0.8, 0.5), true);
+    // the ledge and its planter
+    loft(s.fx, [y1, y1 + 0.1], [circle(18, x, s.cz, r + 0.14), circle(18, x, s.cz, r + 0.1)], '#5f8f4a', '#6aa354', { style: 0, seed: 0, fill: 0, bay: 0.5 }, false);
+    y = y1 + 0.1;
+    topY = y;
+  }
+  // the slab behind
+  const sz0 = s.cz - s.hd * 0.96;
+  const sz1 = s.cz - s.hd * 0.55;
+  s.fx.box(s.cx - s.hw * 0.3, s.podium * FLOOR, sz0, s.cx + s.hw * 0.3, (s.h + 3) * FLOOR, sz1, '#b9a79a', '#aa9a8d', { style: STYLE.punched, seed: spec(s, 0, 31).seed, fill: 0.5, bay: 0.6 });
+  // a tower crane, yellow, on the corner
+  const cx = s.cx + s.hw * 0.62;
+  const cz = s.cz + s.hd * 0.62;
+  const ct = topY + 1.4;
+  s.fx.solid(cx - 0.05, 0, cz - 0.05, cx + 0.05, ct, cz + 0.05, '#f2c230');
+  s.fx.solid(cx - 1.3, ct, cz - 0.03, cx + 0.2, ct + 0.06, cz + 0.03, '#f2c230');
+  s.fx.solid(cx - 0.04, ct + 0.06, cz - 0.04, cx + 0.04, ct + 0.35, cz + 0.04, '#f2c230');
+  s.fx.solid(cx + 0.05, ct - 0.12, cz - 0.07, cx + 0.28, ct, cz + 0.07, '#7a7f88');
+  return Math.max(mast(s, (s.h + 3) * FLOOR, 0.9, s.cx, sz0 + 0.2), ct + 0.35);
+}
+
+const BUILDERS: readonly ((s: ShapeCtx) => number)[] = [gherkin, twist, deco, sail, twin, faceted, halo, gothic, helitwin, terrace];
 
 /** A silhouette (1 … SHAPES − 1) on top of its podium; returns the top. Shape 0 is the plain stepped box (towers.ts). */
 export function addShape(shape: number, s: ShapeCtx): number {
