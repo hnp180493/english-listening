@@ -9,10 +9,12 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
-import { createLimiter, encodeMp3, importApp, loadAppModules, msPerCharOk, parseWav, partitionRegionsByDuration, redact, resolveBaseUrl, scanMp3, splitBundleSpeech, splitOnLongSilence, tmpNameFor, trimSilence, writeJsonAtomic } from './audio-lib.mjs'
+import { attachBreaths, createLimiter, encodeMp3, findBreaths, importApp, loadAppModules, msPerCharOk, parseWav, partitionRegionsByDuration, planBundleSplit, redact, resolveBaseUrl, scanMp3, splitBundleSpeech, splitOnLongSilence, tmpNameFor, trimSilence, writeJsonAtomic } from './audio-lib.mjs'
 import {
   BUNDLE_SEP,
+  BUNDLE_STYLE_EXTRA,
   batchState,
+  bundleLineProblems,
   bundleRequest,
   refusedKeys,
   checkBundleCuts,
@@ -622,6 +624,81 @@ describe('audio-lib', () => {
     assert.match(short.why, /1 đoạn nói, cần 2/)
   })
 
+  test('a breath or a sigh in the quiet between pack lines goes to its line and never makes a cut', () => {
+    const tone = (sec, amp = 8000) => new Int16Array(Math.round(sec * SR)).fill(amp)
+    const quiet = (sec) => new Int16Array(Math.round(sec * SR))
+    const cat = (...xs) => {
+      const all = new Int16Array(xs.reduce((n, x) => n + x.length, 0))
+      let at = 0
+      for (const x of xs) {
+        all.set(x, at)
+        at += x.length
+      }
+      return all
+    }
+    const texts = ['alpha line here ok', "Yeah, I'm fine. Just a long day.", 'echo final sentence']
+    // ~2 s between lines, as the pack prompt asks; line 2 starts with a soft breath and ends with a sigh, each with
+    // a quiet stretch of its own on both sides (the old cutter saw two more "lines" and four candidate gaps)
+    const pcm = cat(tone(1.0), quiet(1.3), tone(0.4, 600), quiet(0.3), tone(1.7), quiet(0.3), tone(0.5, 500), quiet(1.2), tone(1.05))
+    const plan = planBundleSplit(pcm, SR, texts)
+    assert.ok(plan.bounds, plan.why)
+    assert.equal(plan.bounds.length, 3)
+    const s = (sec) => Math.round(sec * SR)
+    assert.deepEqual(plan.bounds[0], [0, s(1.0)])
+    assert.deepEqual(plan.bounds[1], [s(2.3), s(5.5)], 'the breath before line 2 and the sigh after it are its own')
+    assert.deepEqual(plan.bounds[2], [s(6.7), pcm.length])
+    assert.deepEqual(plan.lines.map((l) => l.breathMs), [0, 1500, 0])
+    // the cut clips pass the pace check: the breath is not counted as words
+    const parts = splitBundleSpeech(pcm, SR, texts, { padMs: 120 })
+    assert.equal(parts.length, 3)
+    assert.deepEqual(bundleLineProblems(texts.map((text) => ({ text })), parts, SR), [null, null, null])
+  })
+
+  test('breath detection never turns an uncertain pack into a cut: a soft line or a two-way pack is still refused', () => {
+    const tone = (sec, amp = 8000) => new Int16Array(Math.round(sec * SR)).fill(amp)
+    const quiet = (sec) => new Int16Array(Math.round(sec * SR))
+    const cat = (...xs) => {
+      const all = new Int16Array(xs.reduce((n, x) => n + x.length, 0))
+      let at = 0
+      for (const x of xs) {
+        all.set(x, at)
+        at += x.length
+      }
+      return all
+    }
+    // a whole line said as softly as a breath is taken for one: a line short, the pack is refused (halt), not mis-cut
+    const soft = splitBundleSpeech(cat(tone(1.2), quiet(0.8), tone(0.3, 600), quiet(0.8), tone(1.2)), SR, ['one two three', 'ok', 'four five six'])
+    assert.equal(soft.length, 0)
+    assert.match(soft.why, /2 đoạn nói, cần 3/)
+    // the mirror-image pack stays refused with a breath in one of its quiets
+    const twoWay = cat(tone(0.8), quiet(0.3), tone(0.3, 500), quiet(0.3), tone(0.8), quiet(0.6), tone(0.8))
+    const parts = splitBundleSpeech(twoWay, SR, ['one two three four five', 'six seven eight nine ten'], { padMs: 120 })
+    assert.equal(parts.length, 0)
+    assert.match(parts.why, /hai cách/)
+  })
+
+  test('findBreaths and attachBreaths (pure)', () => {
+    const env = (...runs) => Float64Array.from(runs.flatMap(([db, n]) => Array(n).fill(db)))
+    const opts = { minGap: 25, maxFrames: 90, belowDb: 18 }
+    // breath (30..50); a word; a soft sound too long for a breath; a soft sound with a short dip inside (one breath)
+    const e = env([-90, 30], [-35, 20], [-90, 30], [-12, 50], [-90, 30], [-36, 100], [-90, 30], [-35, 10], [-90, 5], [-35, 10], [-90, 30])
+    assert.deepEqual(findBreaths(e, -45, -12, opts), [[30, 50], [290, 315]])
+    const lines = [[10, 20], [50, 60]]
+    assert.deepEqual(attachBreaths(lines, [[2, 5]]), [[2, 20], [50, 60]], 'before the first line: its own')
+    assert.deepEqual(attachBreaths(lines, [[22, 25]]), [[10, 25], [50, 60]], 'nearer the line before: a sigh after it')
+    assert.deepEqual(attachBreaths(lines, [[44, 47]]), [[10, 20], [44, 60]], 'nearer the next line: a breath before it')
+    assert.deepEqual(attachBreaths(lines, [[34, 36]]), [[10, 20], [34, 60]], 'halfway: the next line')
+    assert.deepEqual(attachBreaths(lines, [[62, 64]]), [[10, 20], [50, 64]], 'after the last line: its own')
+    assert.deepEqual(attachBreaths(lines, [[12, 14]]), lines, 'inside a line: nothing moves')
+    assert.deepEqual(lines, [[10, 20], [50, 60]], 'the input is not changed')
+  })
+
+  test('the pack prompt keeps silence between lines but welcomes breaths and sighs inside them', () => {
+    assert.match(BUNDLE_STYLE_EXTRA, /two full seconds/)
+    assert.match(BUNDLE_STYLE_EXTRA, /sigh/)
+    assert.doesNotMatch(BUNDLE_STYLE_EXTRA, /no breath/i)
+  })
+
   test('splitOnLongSilence finds tones separated by ≥700 ms quiet', () => {
     const tone = (n) => {
       const a = new Int16Array(n)
@@ -1111,6 +1188,50 @@ test('--bundle --limit caps every TTS request, the halves of a refused pack incl
   const man = await readManifest(out)
   assert.ok(!man.clips[clips[0].key] && !man.clips[clips[1].key])
   assert.ok(man.clips[clips[2].key] && man.clips[clips[3].key])
+})
+
+test('--keys: parse rules', () => {
+  const o = parseArgs(['--keys', 'abc1,abc1,xyz'])
+  assert.deepEqual(o.keys, ['abc1', 'xyz'])
+  assert.equal(o.mode, 'sequential', 'never the Batch API')
+  assert.throws(() => parseArgs(['--keys', 'abc', '--bundle', '5']), /--bundle/)
+  assert.throws(() => parseArgs(['--keys', 'abc', '--cut-packs']), /--cut-packs/)
+  assert.throws(() => parseArgs(['--keys', 'abc', '--who', 'lily']), /--who/)
+  assert.throws(() => parseArgs(['--keys', 'Bad.mp3']), /không phải key/)
+})
+
+test('--keys: remakes the chosen clip alone; the old file is moved aside, never deleted, and moved back on failure', async () => {
+  const texts = [...textsFor('Keys clip', 3), 'SHORTCLIP keys broken']
+  const { path, clips, out, work } = await connectedInv('keys', texts)
+  const good = clips.slice(0, 3)
+  assert.equal(await run(args(path, out, work, ['--mode', 'sequential']), env()), 3, 'the broken one fails')
+  const k = good[1].key
+  const oldBytes = await readFile(join(out, `${k}.mp3`))
+  // no key / unknown key: refused before anything moves
+  await assert.rejects(run(args(path, out, work, ['--keys', k]), {}), /GEMINI_API_KEY/)
+  await assert.rejects(run(args(path, out, work, ['--keys', 'zzzzzz']), env()), /không có trong inventory/)
+  assert.ok(existsSync(join(out, `${k}.mp3`)))
+  assert.ok(!existsSync(join(work, 'replaced')))
+
+  const before1 = genCalls()
+  assert.equal(await run(args(path, out, work, ['--keys', k]), env()), 0)
+  assert.equal(genCalls() - before1, 1, 'one request, that clip only')
+  const part = mock.m.calls.filter((c) => c.path.endsWith(':generateContent')).at(-1).body.contents[0].parts[0]
+  assert.equal(part.text, good[1].text)
+  assert.doesNotMatch(part.speechMetadata.style, /two full seconds/, 'alone, no pack rule')
+  const moved = await readdir(join(work, 'replaced'))
+  assert.deepEqual(moved.map((f) => f.replace(/\..*\./, '.')).sort(), [`${k}.mp3`, `${k}.wav`])
+  assert.deepEqual(await readFile(join(work, 'replaced', moved.find((f) => f.endsWith('.mp3')))), oldBytes)
+  assert.ok(scanMp3(new Uint8Array(await readFile(join(out, `${k}.mp3`)))).ok)
+  assert.deepEqual(Object.keys((await readManifest(out)).clips).sort(), good.map((c) => c.key).sort())
+
+  // a clip whose remake fails: its old file comes back, in place and in the manifest (exit 3 as for any failed clip)
+  const broken = clips[3].key
+  await writeFile(join(out, `${broken}.mp3`), oldBytes)
+  assert.equal(await run(args(path, out, work, ['--keys', broken]), env()), 3)
+  assert.deepEqual(await readFile(join(out, `${broken}.mp3`)), oldBytes)
+  assert.ok((await readManifest(out)).clips[broken])
+  assert.equal((await readdir(join(work, 'replaced'))).filter((f) => f.startsWith(broken)).length, 0)
 })
 
 test('manifest generatedAt changes only when the clips do (the service worker names its cache after it)', async () => {

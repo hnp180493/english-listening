@@ -148,6 +148,16 @@ into one clip per line. Westbay over-splits at `--bundle 20`; start at 5.
   boundary forbidden; when the runner-up scores within 1.2 × the winner (`BUNDLE_SPLIT_MARGIN`) the reply could be cut
   two ways and the split is **refused**, never guessed. A cut faster than 40 ms a character
   (`BUNDLE_MIN_MS_PER_CHAR`, faster than any shipped clip) or outside 35–150 ms a character refuses the whole pack.
+- **Breaths and sighs** (owner 2026-12-10, "mắc gì xoá, đang sinh động"): the pack prompt (`BUNDLE_STYLE_EXTRA`) asks for
+  two seconds with no words between lines but no longer forbids breath noise; a line is acted as it would be alone,
+  with a breath or a sigh where its feeling calls for one. From 2026-12-03 it asked for "no breath noise", and Lily's
+  "Yeah, I'm fine. Just a long day, I guess." lost the sigh its solo clip had. The prompt is not part of any clip key:
+  only clips made from now on change. The splitter (`findBreaths` / `attachBreaths`) takes a short soft sound alone
+  in a quiet (at most 900 ms, peaking 18 dB or more under the pack's loud end) as a breath: it is never a line and
+  never splits the quiet round it into two candidate breaks, and it goes to the nearer line (a breath before a line
+  is that line's, a sigh after it too; halfway, the next line's). It is not counted in the line's pace
+  (`plan.lines[i].breathMs`). A whole line said as softly as a breath is taken for one: the pack then has a line too
+  few and is refused, never cut wrong.
 - **A refused or unsure pack writes nothing**: a pack of 4 or more lines is asked for once more as two halves (shorter
   packs, usually clearer quiets); a half that is refused, or a smaller pack, is left for the next run, where its lines
   are packed with others. No stop, no clip of a doubtful cut. `--no-halt-on-pack-fail` makes them one by one at once.
@@ -174,6 +184,23 @@ into one clip per line. Westbay over-splits at `--bundle 20`; start at 5.
 - **"Checked" means pace and length, never the words.** Nothing listens to what was said: a line Gemini skipped,
   reworded or ran into the next one passes when its length and pace look right, and can ship. Clips from the old
   splitter (before 2026-12-04, e.g. the 210 added by commit 82e1d234) are the most likely to hold such a cut.
+
+### Remaking chosen clips (`--keys k1,k2`)
+
+`--keys` asks again for exactly these clips (keys of the inventory: the admin `?who=` page and `<key>.mp3` show them),
+each alone in its own request with the style of a clip made alone (no pack rule), always sequential. Before any
+request, each key's `public/audio/<key>.mp3` and kept `.audio-gen/wav/<key>.wav` are **moved** (renamed, never deleted)
+to `.audio-gen/replaced/<key>.<time>.mp3|.wav`; when a key gets no new clip (a failed request, a quota stop, Ctrl+C)
+its old files move back and it counts as failed (exit 3). Without a key, with an unknown key or a refused base URL,
+nothing moves. Not with `--bundle` / `--raw` / `--cut-packs` / `--only` / `--part` / `--who` / `--source`. One
+request per key: on a free key that is one of the day's ~10. To go back to an old take, copy it from
+`.audio-gen/replaced/` over `public/audio/<key>.mp3` and run `npm run audio:generate` with no key (it rebuilds the
+manifest from the files).
+
+```
+set GEMINI_API_KEY=<your key>
+npm run audio:generate -- --keys 19o0yrmtrkuhu
+```
 
 ### To redo: the 210 clips of commit 82e1d234 (noted 2026-12-04; steps 1–2 done 2026-12-09)
 
@@ -298,6 +325,7 @@ shipped clips are therefore requested exactly like the app's live AI voice.
 | `--raw` | | with `--bundle`: only speak, keep each reply whole in `<work>/packs` |
 | `--cut-packs` | | no key: cut the packs a `--raw` run saved (`packs/done`, `packs/left`) |
 | `--solo-after N` | 2 | with `--bundle`: a line refused N times in `packs/left` is asked for alone (0 = never) |
+| `--keys k1,k2` | | remake exactly these clips, each alone; the old files move to `<work>/replaced/` ("Remaking chosen clips" above) |
 
 Exit codes: 0 done, 1 error (no key, key refused, model missing), 2 daily quota reached (run again tomorrow, the
 clips made so far are kept), 3 some clips failed (or, with `--bundle`, lines still missing), 4 batch jobs still

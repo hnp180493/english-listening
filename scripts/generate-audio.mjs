@@ -36,6 +36,10 @@
  *   --solo-after N      with --bundle (default 2, 0 = off): a line whose pack was refused N times (packs/left) is asked
  *                       for alone, one request, no pause rule: a line with full stops inside ("Right. Of course.") is
  *                       refused in every pack, its own pauses look like the gaps between lines (owner 2026-12-09).
+ *   --keys k1,k2        remake exactly these clips (inventory keys), each alone in its own request: the current
+ *                       <out>/<key>.mp3 and <work>/wav/<key>.wav move to <work>/replaced/<key>.<time>.* first (renamed,
+ *                       never deleted) and move back when no new clip comes. Not with --bundle / --raw / --cut-packs /
+ *                       --only / --part / --who / --source. Always one request per clip (sequential, never the Batch API).
  *   --concurrency 2 · --batch-size 50 · --poll 30 (seconds) · --kbps 40 · --no-trim · --no-fallback ·
  *   --no-keep-wav · --skip-browser-only · --prune · --model <id> · --out <dir> · --work <dir> · --inventory <file.json>
  *
@@ -95,14 +99,19 @@ export const BUNDLE_MAX_CHARS = 2800
 /**
  * Appended to the clip's style so the model leaves long gaps the splitter can find, without rushing each line
  * (owner 2026-12-03: a first live pack spoke ~2× faster than the same lines generated one-by-one; a soft reminder
- * still left sentence 1 at ~0.5× the solo clip — spell the rule out hard).
+ * still left sentence 1 at ~0.5× the solo clip — spell the rule out hard). Breaths and sighs are welcome again (owner
+ * 2026-12-10, "mắc gì xoá, đang sinh động": Lily's "Yeah, I'm fine. Just a long day, I guess." lost the sigh its solo
+ * clip had when the 2026-12-03 rule asked for "no breath noise"); the splitter gives a breath to its line
+ * (audio-lib findBreaths / attachBreaths). Not part of any clip key: it changes only clips made from now on.
  */
 export const BUNDLE_STYLE_EXTRA =
   'CRITICAL pace rule: speak EACH sentence at the exact same speed and duration you would use if that sentence were ' +
   'the ONLY line in this request. Never speed up, never compress, never hurry to finish the list. Prefer a hair ' +
   'slower than rushing. The long silence between sentences does NOT mean the sentences themselves should be short. ' +
-  'Between sentences only: pause for two full seconds of complete silence (no breath noise, no filler). Speak each ' +
-  'sentence exactly once. Do not add numbers, labels, or commentary.'
+  'Between sentences: pause for two full seconds, with no words and no filler sounds. Each sentence itself is acted ' +
+  'exactly as it would be if it were said alone, breathing included: where its feeling calls for it, a natural ' +
+  'breath or a sigh before or inside the sentence is welcome (a tired or sad line may start with a soft sigh). Speak ' +
+  'each sentence exactly once. Do not add numbers, labels, or commentary.'
 
 /** Most useful clips first, so --limit (or a run cut short) covers the main buttons before segments. */
 const PART_ORDER = ['main', 'careful', 'plain', 'annotation', 'step', 'segment', 'chunk']
@@ -136,6 +145,8 @@ export function parseArgs(argv) {
     mode: 'batch',
     limit: Infinity,
     only: null,
+    /** Remake exactly these clips, each alone (the current file moved aside, never deleted). */
+    keys: null,
     part: null,
     dryRun: false,
     rpm: 10,
@@ -178,6 +189,7 @@ export function parseArgs(argv) {
       case '--sequential': o.mode = 'sequential'; break
       case '--limit': o.limit = Number(val(++i, a)); break
       case '--only': o.only = list(val(++i, a)); break
+      case '--keys': o.keys = list(val(++i, a)); break
       case '--source': case '--with': o.source = list(val(++i, a)); break
       case '--who': o.who = list(val(++i, a)).map((x) => x.toLowerCase()); break
       case '--part': o.part = list(val(++i, a)); break
@@ -220,6 +232,15 @@ export function parseArgs(argv) {
   if (!(Number.isInteger(o.soloAfter) && o.soloAfter >= 0)) throw new Error('--solo-after phải là số nguyên ≥ 0 (0 = tắt)')
   if (o.raw && !(o.bundle >= 2)) throw new Error('--raw chỉ đi với --bundle N (N ≥ 2)')
   if (o.raw && o.cutPacks) throw new Error('--raw (chỉ tạo) và --cut-packs (chỉ cắt) là hai lần chạy riêng')
+  if (o.keys) {
+    if (!o.keys.length) throw new Error('--keys cần ít nhất một key')
+    for (const k of o.keys) if (!/^[0-9a-z]{1,16}$/.test(k)) throw new Error(`--keys: "${k}" không phải key của clip`)
+    if (o.bundle || o.raw || o.cutPacks) throw new Error('--keys làm lại từng clip một mình: không đi với --bundle / --raw / --cut-packs')
+    if (o.only || o.part || o.who || o.source) throw new Error('--keys chọn đúng các clip đó: không đi với --only / --part / --who / --source')
+    o.keys = [...new Set(o.keys)]
+    // one request per clip, answered at once: a batch job left pending would find the old file back in place
+    o.mode = 'sequential'
+  }
   // a raw run cuts nothing, so it has nothing to halt on or fall back from
   if (o.raw) {
     o.haltOnPackFail = false
@@ -469,6 +490,11 @@ export async function run(argv, env = process.env) {
   }
   const wanted = [...all.values()].filter((c) => opts.includeBrowserOnly || !c.browserOnly)
 
+  if (opts.keys) {
+    const unknown = opts.keys.filter((k) => !all.has(k))
+    if (unknown.length) throw new Error(`--keys: không có trong inventory: ${unknown.join(', ')}`)
+  }
+
   // what is already there (valid MP3 named <key>.mp3); the manifest is rebuilt from the files
   if (!opts.dryRun) {
     await mkdir(opts.out, { recursive: true })
@@ -479,6 +505,24 @@ export async function run(argv, env = process.env) {
   const manifestPath = join(opts.out, 'manifest.json')
   const old = await readJson(manifestPath, null)
   const oldClips = old && typeof old.clips === 'object' && old.clips ? old.clips : {}
+  // --keys: each chosen clip's file (and its kept WAV) moves to <work>/replaced/ first, renamed, never deleted, so the
+  // run sees it missing and asks for it alone; a key that gets no new clip has its files moved back (restoreReplaced)
+  const replaced = await moveReplaced(opts, apiKey, oldClips, log, env, g.baseUrl)
+  /** --keys asked for again but not remade (their old file is back): still counted as failed in the exit code */
+  const notRemade = new Set()
+  const restoreReplaced = async () => {
+    for (const [k, r] of replaced) {
+      if (clips[k]) continue
+      notRemade.add(k)
+      for (const m of r.moved) await rename(m.to, m.from).catch(() => undefined)
+      // listed again the way the scan below lists a file it finds (the old manifest may not have had it)
+      const f = `${k}.mp3`
+      const scan = r.moved.some((m) => m.from.endsWith(f)) ? scanMp3(new Uint8Array(await readFile(join(opts.out, f)).catch(() => new Uint8Array()))) : null
+      if (scan?.ok) clips[k] = keepEngine(manifestEntry(all.get(k), f, Number.isFinite(r.entry?.d) ? r.entry.d : scan.durationMs), r.entry)
+      await log(`--keys: ${k} không có clip mới, trả file cũ về chỗ.`)
+    }
+    replaced.clear()
+  }
   const files = new Set((await readdir(opts.out).catch(() => [])).filter((f) => f.endsWith('.mp3')))
   const clips = {}
   let presentBytes = 0
@@ -522,6 +566,7 @@ export async function run(argv, env = process.env) {
     missing = filterMissingByWho(missing, opts.who, CITY_VOICES, app.key.normalizeAccent)
     await log(`--who ${opts.who.join(',')}: ${missing.length} clip còn thiếu của họ`)
   }
+  if (opts.keys) missing = opts.keys.map((k) => all.get(k))
   // lines in a pack still waiting to be cut (<work>/packs, from a --raw run) are not asked for again
   const packsDir = join(opts.work, 'packs')
   if (opts.raw) {
@@ -754,6 +799,7 @@ export async function run(argv, env = process.env) {
     await log(`Mã hóa lại ${n} clip từ WAV đã giữ (không gọi API).`)
   }
   if (missing.length === 0) {
+    await restoreReplaced()
     await writeManifest()
     await log('Không còn clip nào cần tạo.')
     return 0
@@ -1302,6 +1348,7 @@ export async function run(argv, env = process.env) {
     if (stopping) process.exit(130)
     stopping = true
     void (async () => {
+      await restoreReplaced().catch(() => undefined)
       await writeManifest().catch(() => undefined)
       await writeJsonAtomic(failedPath, failed).catch(() => undefined)
       await log('Dừng (Ctrl+C). Manifest đã lưu; chạy lại để tiếp tục.')
@@ -1355,10 +1402,11 @@ export async function run(argv, env = process.env) {
     }
   } finally {
     process.off('SIGINT', onSigint)
+    await restoreReplaced()
     await writeManifest()
     await writeJsonAtomic(failedPath, failed)
   }
-  const nFailed = missing.filter((c) => !clips[c.key]).length
+  const nFailed = missing.filter((c) => !clips[c.key] || notRemade.has(c.key)).length
   const total = Object.values(clips).length
   await log(
     `Xong: tạo ${made} clip; manifest có ${total}/${wanted.length}; lỗi ${nFailed}. ` +
@@ -1489,15 +1537,45 @@ export function checkBundleCuts(clips, parts, sampleRate) {
   return bundleLineProblems(clips, parts, sampleRate).find(Boolean) ?? null
 }
 
-/** Per line of a confidently split pack: why that one cut cannot be kept (pace / length), or null. */
+/**
+ * Per line of a confidently split pack: why that one cut cannot be kept (pace / length), or null. A breath or sigh the
+ * splitter gave the line (`parts.plan.lines[i].breathMs`) is not words: it does not count in the line's pace, so a sigh
+ * neither makes a line "too slow" nor hides a rushed one.
+ */
 export function bundleLineProblems(clips, parts, sampleRate) {
   return clips.map((clip, i) => {
-    const ms = Math.round((parts[i].length / sampleRate) * 1000)
+    const ms = Math.round((parts[i].length / sampleRate) * 1000) - (parts.plan?.lines?.[i]?.breathMs ?? 0)
     if (!msPerCharOk(ms, clip.text)) return `câu ${i + 1} ${ms} ms / ${clip.text.length} ký tự (ngoài 35–150 ms/ký tự)`
     const minMs = Math.round(BUNDLE_MIN_MS_PER_CHAR * clip.text.length)
     if (ms < minMs) return `câu ${i + 1} quá nhanh (${ms} ms < ${minMs} ms, nhanh hơn clip đã ship)`
     return null
   })
+}
+
+/**
+ * --keys (not a dry run): moves each chosen clip's .mp3 (and its kept WAV, which would otherwise be re-encoded instead of
+ * asked for) to <work>/replaced/<key>.<time>.mp3|.wav: renamed, never deleted (owner: old clips are kept, a voice may
+ * be rolled back). Checked first: the key and base URL, so a run that cannot ask for anything moves nothing.
+ * Returns key → { moved: [{ from, to }], entry: the old manifest entry }.
+ */
+async function moveReplaced(opts, apiKey, oldClips, log, env, officialBaseUrl) {
+  const out = new Map()
+  if (!opts.keys || opts.dryRun) return out
+  if (!apiKey) throw new Error('--keys: thiếu GEMINI_API_KEY, không dời file nào.')
+  resolveBaseUrl(env.GEMINI_BASE_URL, officialBaseUrl)
+  const dir = join(opts.work, 'replaced')
+  await mkdir(dir, { recursive: true })
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  for (const k of opts.keys) {
+    const moved = []
+    for (const [from, ext] of [[join(opts.out, `${k}.mp3`), 'mp3'], [join(opts.work, 'wav', `${k}.wav`), 'wav']]) {
+      const to = join(dir, `${k}.${stamp}.${ext}`)
+      if (await rename(from, to).then(() => true, () => false)) moved.push({ from, to })
+    }
+    out.set(k, { moved, entry: oldClips[k] ?? null })
+    await log(`--keys: ${k} ${moved.length ? `dời ${moved.map((m) => m.to).join(', ')}` : 'chưa có file, tạo mới'}; tạo lại một mình.`)
+  }
+  return out
 }
 
 // ───────────────────────────────────────────── responses

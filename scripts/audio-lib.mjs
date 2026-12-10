@@ -203,7 +203,7 @@ export function planBundleSplit(
   samples,
   sampleRate,
   texts,
-  { minGapMs = 250, frameMs = 10, margin = BUNDLE_SPLIT_MARGIN, A = 4, B = 2, D = 1, paceLo = 0.55, paceHi = 1.8, edge = 300, reachMs = 300 } = {},
+  { minGapMs = 250, frameMs = 10, margin = BUNDLE_SPLIT_MARGIN, A = 4, B = 2, D = 1, paceLo = 0.55, paceHi = 1.8, edge = 300, reachMs = 300, breathMs = BREATH_MAX_MS, breathDb = BREATH_BELOW_DB } = {},
 ) {
   const k = texts?.length ?? 0
   const none = (why) => ({ bounds: null, why, cost: null, runnerUp: null, margin: null, lines: [] })
@@ -219,30 +219,44 @@ export function planBundleSplit(
   }
   // quiet = 33 dB under the loud end of this reply (never above −35 dBFS): follows the take's own level
   const sorted = Float64Array.from(env).sort()
-  const thr = Math.min(-35, sorted[Math.floor(sorted.length * 0.95)] - 33)
-  let f0 = 0
-  while (f0 < frames && env[f0] < thr) f0++
-  let f1 = frames
-  while (f1 > f0 && env[f1 - 1] < thr) f1--
-  if (f0 >= f1) return none('không có tiếng')
+  const loudRef = sorted[Math.floor(sorted.length * 0.95)]
+  const thr = Math.min(-35, loudRef - 33)
   const minGap = Math.max(1, Math.round(minGapMs / frameMs))
+  // a breath or a sigh alone in a quiet stretch (owner 2026-12-10, "mắc gì xoá, đang sinh động"): not speech for the
+  // cut, so it is never a line nor splits the quiet round it into two candidate boundaries; toBounds gives it to the
+  // nearer line (a breath before a line belongs to that line)
+  const breaths = findBreaths(env, thr, loudRef, { minGap, maxFrames: Math.round(breathMs / frameMs), belowDb: breathDb })
+  const isBreath = new Uint8Array(frames)
+  for (const [a, b] of breaths) isBreath.fill(1, a, b)
+  const loud = (f) => env[f] >= thr && !isBreath[f]
+  let f0 = 0
+  while (f0 < frames && !loud(f0)) f0++
+  let f1 = frames
+  while (f1 > f0 && !loud(f1 - 1)) f1--
+  if (f0 >= f1) return none('không có tiếng')
   /** quiet stretches inside the speech: [first quiet frame, first loud frame after it) */
   const gaps = []
   for (let f = f0; f < f1; ) {
-    if (env[f] >= thr) {
+    if (loud(f)) {
       f++
       continue
     }
     let g = f
-    while (g < f1 && env[g] < thr) g++
+    while (g < f1 && !loud(g)) g++
     if (g - f >= minGap) gaps.push([f, g])
     f = g
   }
   const chars = texts.map((t) => Math.max(1, String(t ?? '').length))
   const lineStats = (bounds) =>
-    bounds.map(([a, b], i) => ({ ms: Math.round(((b - a) / sampleRate) * 1000), msPerChar: Math.round(((b - a) / sampleRate) * 1000 / chars[i]) }))
+    bounds.map(([a, b], i) => ({
+      ms: Math.round(((b - a) / sampleRate) * 1000),
+      msPerChar: Math.round(((b - a) / sampleRate) * 1000 / chars[i]),
+      // the breath (and the quiet up to the words) this line was given: not words, so not counted in its pace
+      breathMs: (bounds.breathFrames?.[i] ?? 0) * frameMs,
+    }))
   if (k === 1) {
-    const bounds = [[f0 * hop, f1 * hop]]
+    const [[a, b]] = attachBreaths([[f0, f1]], breaths)
+    const bounds = Object.assign([[a * hop, b * hop]], { breathFrames: [f0 - a + (b - f1)] })
     return { bounds, cost: 0, runnerUp: null, margin: null, lines: lineStats(bounds) }
   }
   if (gaps.length < k - 1) return none(`chỉ nghe ra ${gaps.length + 1} đoạn nói, cần ${k}`)
@@ -250,7 +264,7 @@ export function planBundleSplit(
   const longest = Math.max(...lens)
   // pace on VOICED time only (loud frames): a line's own pauses ("Anyway. Night.") vary far more than its words do
   const voiced = new Int32Array(frames + 1)
-  for (let f = 0; f < frames; f++) voiced[f + 1] = voiced[f] + (env[f] >= thr ? 1 : 0)
+  for (let f = 0; f < frames; f++) voiced[f + 1] = voiced[f] + (loud(f) ? 1 : 0)
   const totalChars = chars.reduce((s, x) => s + x, 0)
   const pace = Math.max(1, voiced[f1] - voiced[f0]) / totalChars // the pack's voiced frames per character
   // a pause inside a line belongs at its punctuation: more quiet stretches than marks inside it = a stolen clause
@@ -304,13 +318,16 @@ export function planBundleSplit(
   // quiet line is kept; never more than `reachMs` past the envelope's edge nor past the middle of the gap
   const reach = Math.round((reachMs / 1000) * sampleRate)
   const toBounds = (chosen) => {
-    const out = []
+    const fb = []
     let start = f0
     for (const g of chosen) {
-      out.push([start * hop, gaps[g][0] * hop])
+      fb.push([start, gaps[g][0]])
       start = gaps[g][1]
     }
-    out.push([start * hop, f1 * hop])
+    fb.push([start, f1])
+    const withBreaths = attachBreaths(fb, breaths)
+    const out = withBreaths.map(([a, b]) => [a * hop, b * hop])
+    out.breathFrames = withBreaths.map(([a, b], i) => fb[i][0] - a + (b - fb[i][1]))
     for (let i = 0; i < out.length; i++) {
       const lo = i > 0 ? Math.ceil((out[i - 1][1] + out[i][0]) / 2) : 0
       const hi = i < out.length - 1 ? Math.floor((out[i][1] + out[i + 1][0]) / 2) : samples.length
@@ -348,6 +365,65 @@ export function planBundleSplit(
     }
   }
   return plan
+}
+
+/** A breath or a sigh is at most this long (ms) … */
+export const BREATH_MAX_MS = 900
+/** … and peaks at least this far (dB) under the loud end of the take (its 95th percentile frame): words never do. */
+export const BREATH_BELOW_DB = 18
+
+/**
+ * Breaths and sighs on a loudness envelope (dBFS frames): each sound with at least `minGap` frames of quiet (< `thr`)
+ * on both sides (dips shorter than that belong to the sound), at most `maxFrames` long and peaking `belowDb` or more
+ * under `loudRef`. Returns their [first, end) frames in order. A soft word said alone would pass too: the cut then
+ * misses a line and the pack is refused, never cut wrong.
+ */
+export function findBreaths(env, thr, loudRef, { minGap, maxFrames, belowDb }) {
+  const out = []
+  const n = env.length
+  for (let f = 0; f < n; ) {
+    if (env[f] < thr) {
+      f++
+      continue
+    }
+    const a = f
+    let b = f
+    let peak = -Infinity
+    let g = f
+    while (g < n) {
+      if (env[g] >= thr) {
+        peak = Math.max(peak, env[g])
+        b = ++g
+        continue
+      }
+      let h = g
+      while (h < n && env[h] < thr) h++
+      if (h - g >= minGap || h >= n) break
+      g = h
+    }
+    if (b - a <= maxFrames && peak < loudRef - belowDb) out.push([a, b])
+    f = b
+  }
+  return out
+}
+
+/**
+ * Lines' [first, end) frames of words with each breath outside them given to the nearer line: to the next line when the
+ * quiet after the breath is no longer than the quiet before it (a breath taken before speaking), else to the line
+ * before (a sigh after it); one before the first line goes to it, one after the last to the last. New arrays.
+ */
+export function attachBreaths(lines, breaths) {
+  const out = lines.map(([a, b]) => [a, b])
+  if (!out.length) return out
+  for (const [a, b] of breaths) {
+    if (out.some(([s, e]) => a >= s && b <= e)) continue
+    const i = out.findIndex(([s]) => s >= b)
+    if (i === -1) out[out.length - 1][1] = Math.max(out[out.length - 1][1], b)
+    else if (i === 0) out[0][0] = Math.min(out[0][0], a)
+    else if (out[i][0] - b <= a - out[i - 1][1]) out[i][0] = Math.min(out[i][0], a)
+    else out[i - 1][1] = Math.max(out[i - 1][1], b)
+  }
+  return out
 }
 
 /** Apply edge pad between neighbouring speech regions (same rule as splitOnLongSilence). */
