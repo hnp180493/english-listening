@@ -244,7 +244,8 @@ export interface WorldVehicle {
   heading: number;
   /**
    * Who keeps it (a town resident's place id, a Westbay person's id): lent free to a friend, else rented or taken
-   * (core/town/rideTerms.ts, data/rideShouts.ts). Left out: nobody (the farm's horse, the hire scooters).
+   * (core/town/rideTerms.ts, data/rideShouts.ts). Left out: nobody (the farm's horse, the hire scooters): a rent only,
+   * never taken free.
    */
   keeper?: string;
 }

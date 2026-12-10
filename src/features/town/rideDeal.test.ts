@@ -9,7 +9,7 @@ let heat = 0;
 vi.mock('../../core/town/rideStore', () => ({
   noteTake: (k: string | null, c: boolean, s: boolean) => noteTake(k, c, s),
   payRent: () => true,
-  rideTermsNow: () => ({ main: 'rent', can: true, why: null }),
+  rideTermsNow: () => ({ main: 'rent', can: true, why: null, take: true }),
 }));
 vi.mock('./jobs/heatStore', () => ({
   getHeat: () => heat,

@@ -762,7 +762,7 @@ const page: Record<string, string> = {
   'Hôm nay {} không cho bạn mượn nữa': '{0} won\'t lend it to you again today',
   'Xe cho thuê': 'For hire',
   'Lấy luôn xe của {}, không trả tiền': 'Just take {0}\'s, without paying',
-  'Lấy luôn, không trả tiền': 'Just take it, without paying',
+  'Ngựa cho thuê': 'Horse for hire',
   'Lấy luôn': 'Just take it',
   '{} · thuê {} xu (E)': '{0} · rent for {1} xu (E)',
   'Thuê · {} xu': 'Rent · {0} xu',

@@ -45,7 +45,7 @@ describe('renting, taking', () => {
     expect(ride.rideTermsNow('station', false, NOW)).toMatchObject({ main: 'rent', can: true });
     expect(ride.payRent(NOW)).toBe(true);
     expect(economy.balance(store.loadTownProgress())).toBe(2);
-    expect(ride.rideTermsNow('station', false, NOW)).toEqual({ main: 'rent', can: false, why: 'xu' });
+    expect(ride.rideTermsNow('station', false, NOW)).toEqual({ main: 'rent', can: false, why: 'xu', take: true });
     expect(ride.payRent(NOW)).toBe(false);
     expect(economy.balance(store.loadTownProgress())).toBe(2);
   });

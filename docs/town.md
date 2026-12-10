@@ -480,13 +480,15 @@ out); the farm's horse and Westbay's two hire scooters have nobody. Three ways o
 tested; `rideStore.ts` the writes; every number a guess): **borrow** for nothing, a friend's (2 hearts in the town,
 met in Westbay = one of their scenes heard); **rent** for `RIDE_RENT_XU` 5 xu a ride, never below zero (the button
 greyed with the reason; paid like a fine: town-progress `fines`, so no new key and nothing in the capped `bought`);
-**take it** ("Lấy luôn", a small button beside a rent): nothing paid; a keeper out within `KEEPER_SEES` 8 tiles shouts
+**take it** ("Lấy luôn", a small button beside a rent, only on a vehicle somebody keeps): nothing paid; a keeper out within `KEEPER_SEES` 8 tiles shouts
 ONE line (`data/rideShouts.ts`; heard first, then a bubble with its words, decoded, and its meaning; never scored),
 and in the town that costs 10 friendship once a day per keeper and they lend it no more that day (`ride-took-<keeper>`
 in the daily set `heard`); unseen in the town nobody knows; in Westbay +3 heat seen, +1 unseen (the scanner is not
 told: its offences are red / car / thing). The town's three shouts are clips in the keeper's Gemini voice (inventory
 `rideShouts`, connected only, NOT generated yet: the browser's voice until `npm run audio:generate`); Rico's and Pete's
-the browser's. The corner button shows ONE main action ("Mượn xe của Sam" / "Thuê · 5 xu"), E does it, a tap walks
+the browser's. A vehicle nobody keeps (Westbay's hire scooters, the farm's horse, hired out by the farm) is locked to
+its dock: a rent only, no "Lấy luôn" (owner, 2026-12-10, "sửa lỗ hổng xe máy cho thuê đi": unseen and unkept, taking
+it cost nothing ever, so renting was pointless; `RideTerms.take`). The corner button shows ONE main action ("Mượn xe của Sam" / "Thuê · 5 xu"), E does it, a tap walks
 there and does it (never "take"); the stage asks a gate before every way onto a parked vehicle (`engine3d.setRideGate`,
 set by `RideButton`; `toggleRide(true)` passes it for a take). The garage's own vehicles and the admin sandbox are
 free as before; got off, any vehicle stays where it stands ("Trả xe"). A tap on one walks there and gets on (`rideAt`, a finger's reach round its middle); within `RIDE_REACH` 2 tiles,

@@ -18,16 +18,23 @@ describe('borrow, rent or take', () => {
   });
 
   it('anybody else rents it, and only with the xu for it (never below zero)', () => {
-    expect(rideTerms(town({ balance: RIDE_RENT_XU }))).toEqual({ main: 'rent', can: true, why: null });
-    expect(rideTerms(town({ balance: RIDE_RENT_XU - 1 }))).toEqual({ main: 'rent', can: false, why: 'xu' });
+    expect(rideTerms(town({ balance: RIDE_RENT_XU }))).toEqual({ main: 'rent', can: true, why: null, take: true });
+    expect(rideTerms(town({ balance: RIDE_RENT_XU - 1 }))).toEqual({ main: 'rent', can: false, why: 'xu', take: true });
   });
 
-  it('nobody keeps it: always a rent, whatever the hearts', () => {
-    expect(rideTerms(town({ keeper: null, hearts: 10, met: true })).main).toBe('rent');
+  it('nobody keeps it (hire scooters, the farm’s horse): locked to its dock, a rent only, never taken free', () => {
+    expect(rideTerms(town({ keeper: null, hearts: 10, met: true }))).toEqual({ main: 'rent', can: true, why: null, take: false });
+    expect(rideTerms(town({ keeper: null, city: true, met: true }))).toEqual({ main: 'rent', can: true, why: null, take: false });
+    // too few xu: still no way round the rent, and the reason given
+    expect(rideTerms(town({ keeper: null, balance: RIDE_RENT_XU - 1 }))).toEqual({ main: 'rent', can: false, why: 'xu', take: false });
+    // every keeper-less vehicle of both maps is one of these
+    for (const v of [...(TOWN_WORLD.vehicles ?? []), ...(CITY_WORLD.vehicles ?? [])]) {
+      expect(rideTerms(town({ keeper: v.keeper ?? null, hearts: 0, met: false })).take, v.kind).toBe(!!v.keeper);
+    }
   });
 
   it('a friend whose vehicle was taken today rents it like anybody (and is told why)', () => {
-    expect(rideTerms(town({ hearts: 5, tookToday: true }))).toEqual({ main: 'rent', can: true, why: 'took' });
+    expect(rideTerms(town({ hearts: 5, tookToday: true }))).toEqual({ main: 'rent', can: true, why: 'took', take: true });
   });
 
   it('the admin sandbox borrows everything', () => {
