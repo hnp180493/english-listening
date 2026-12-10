@@ -10,7 +10,7 @@
 import TownToast from '../TownToast';
 import { blockingOpen, isTypingTarget } from '../stageKeys';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, Minimize2, Users, X } from 'lucide-react';
+import { BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, Minimize2, Users, Video, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import PageHeader from '../../../components/PageHeader';
 import ShortcutsHelp from '../../../components/ShortcutsHelp';
@@ -762,6 +762,16 @@ export default function CityPage() {
   useWakeLock(ready || flat);
   const stageBox = useCallback(() => stage.current?.box() ?? null, []);
   const full = useFullStage(stageBox);
+  // cinema: the panels go, the camera is free high over the city (Esc or the button brings them back)
+  const [cinema, setCinema] = useState(false);
+  useEffect(() => {
+    if (!cinema) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCinema(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cinema]);
   const insets = useStageInsets(stageBox, `${shownSheet?.key ?? '-'}|${sceneUp ? 's' : '-'}|${full.full ? 'f' : '-'}|${prompt ? 'p' : '-'}|${welcome ? 'w' : '-'}`);
   const [narrow] = useState(narrowStage);
   const showPrompt = (ready || flat) && !sheet && !map && !!prompt && !streetStop;
@@ -824,6 +834,7 @@ export default function CityPage() {
         hint={!sheet && suggested ? (suggested.at as PlaceId) : null}
         guide={!sheet ? (quest?.target ?? null) : null}
         full={full.full}
+        cinema={cinema}
         paused={stageHeld({ ready, talk: job.sheet, map: !!map, other: !!streetStop, panel: sheet ? { listen: sheet.kind === 'thing', focus: sheet.kind === 'thing' ? sheet.id : null } : null })}
         className={[sceneUp ? 'is-talking' : shownSheet ? 'is-building' : '', full.full ? 'is-full' : ''].filter(Boolean).join(' ') || undefined}
         label={flat ? 'Westbay' : 'Thành phố Westbay nhìn từ trên cao. Dùng danh sách nút ngay sau đây để tới gặp từng người.'}
@@ -936,6 +947,11 @@ export default function CityPage() {
                 <span className="town-hud-label">Người quen</span>
               </button>
               <TownSettingsButton city />
+              {!flat && (
+                <button type="button" className="town-pill town-hud-btn town-hud-icon" onClick={() => setCinema(true)} aria-label="Cinema: xem toàn cảnh" title="Cinema: xem toàn cảnh từ trên cao">
+                  <Icon icon={Video} size={17} />
+                </button>
+              )}
               <button
                 type="button"
                 className="town-pill town-hud-btn town-hud-icon"
@@ -949,6 +965,12 @@ export default function CityPage() {
           </div>
         </div>
 
+        {cinema && (
+          <button type="button" className="town-pill town-hud-btn town-cinema-exit" onClick={() => setCinema(false)} aria-keyshortcuts="Escape" title="Esc">
+            <Icon icon={X} size={17} />
+            <span className="town-hud-label">Thoát cinema</span>
+          </button>
+        )}
         {/* the minimap, as in the town (a picture only: the city has no full map) */}
         {!flat && ready && !sheet && !welcome && !map && <MiniMap stage={stage} state={state} hint={suggested ? suggested.at : null} theme={theme} world={world} onOpen={openMap} />}
         {map && (

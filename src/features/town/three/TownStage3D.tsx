@@ -341,6 +341,7 @@ export default function TownStage3D({
             touches.delete(ev.pointerId);
             if (press && press.id === ev.pointerId) endHold(ev.type === 'pointerup' && !press.moved && ev.timeStamp - press.at < TAP_MS);
             if (touches.size < 2) pinch = 0;
+            if (latest.current.cinema) e.cinemaRelease();
             // the gesture is over: a click it causes still lands in this task, the next tap walks
             if (touches.size === 0 && swallowClick) {
               window.clearTimeout(swallowTimer);
@@ -351,6 +352,7 @@ export default function TownStage3D({
             return;
           }
           if (drag) {
+            if (latest.current.cinema) e.cinemaRelease();
             if (drag.turning) {
               window.clearTimeout(swallowTimer);
               swallowClick = true;

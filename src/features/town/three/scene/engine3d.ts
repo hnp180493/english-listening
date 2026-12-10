@@ -80,6 +80,8 @@ const CINEMA_PITCH_MIN = 0.28;
 const CINEMA_PITCH_MAX = 1.35;
 const CINEMA_DIST_MIN = 7;
 const CINEMA_IDLE = 5;
+/** Cinema: how tightly the view follows the learner's drag once the glide in is over (higher: closer to the pointer). */
+const CINEMA_W = 13;
 /**
  * A special shot the learner asked for (a conversation, a new building, the overview) and the way back from it: a
  * glide with a spring of GLIDE_W, softer still further than FAR_TILES (down to FAR_W), so a long way is a glide of
@@ -413,7 +415,7 @@ export class TownEngine3D {
   private full = false;
   private overview = false;
   /** Cinema: a free camera high over the whole city (the learner's own pan, turn, tilt and zoom); null when off. */
-  private cinema: { at: P3; dist: number; pitch: number; touched: number } | null = null;
+  private cinema: { at: P3; dist: number; pitch: number; touched: number; vx: number; vz: number; held: boolean } | null = null;
   private speaking: string | null = null;
   /** An episode's neighbour is in the room (setVisitorIn). */
   private visitorIn = true;
@@ -1953,26 +1955,45 @@ export class TownEngine3D {
     }
     if (this.cinema) return;
     const S = this.world.size;
-    this.cinema = { at: { x: this.target.x, y: 0, z: this.target.z }, dist: S * 1.0, pitch: CINEMA_PITCH, touched: this.t };
+    this.cinema = { at: { x: this.target.x, y: 0, z: this.target.z }, dist: S * 1.25, pitch: CINEMA_PITCH, touched: this.t, vx: 0, vz: 0, held: false };
+  }
+
+  /** Cinema: the pointer is let go: the view glides on from the speed it had (a pointer held still stops it). */
+  cinemaRelease(): void {
+    const c = this.cinema;
+    if (!c) return;
+    if (this.t - c.touched > 0.08) c.vx = c.vz = 0;
+    c.held = false;
   }
 
   /** Cinema: a drag pans over the ground (`turn`: a right / middle button, or a modifier: turn and tilt instead). */
   cinemaDrag(dx: number, dy: number, turn: boolean): void {
     const c = this.cinema;
     if (!c) return;
+    const since = Math.min(0.1, Math.max(0.008, this.t - c.touched));
     c.touched = this.t;
+    c.held = true;
     if (turn) {
-      this.yawGoal = yawAfter(this.yawGoal, dx);
+      this.yawGoal = yawAfter(this.yawGoal, dx * 0.35);
       c.pitch = Math.min(CINEMA_PITCH_MAX, Math.max(CINEMA_PITCH_MIN, c.pitch + dy * 0.004));
       return;
     }
-    const k = c.dist * 0.0017;
+    // the ground follows the pointer one to one: a pixel is as many tiles as the picture is wide at this distance;
+    // a drag up or down is longer on the ground the flatter the view
+    const kx = (2 * Math.tan((FOV * Math.PI) / 360) * c.dist) / Math.max(300, this.viewH);
+    const ky = kx / Math.max(0.35, Math.sin(c.pitch));
     const S = this.world.size;
     // the map follows the pointer: right on the ground is (sin yaw, -cos yaw), away from the camera (−cos yaw, −sin yaw)
     const sy = Math.sin(this.yaw);
     const cy = Math.cos(this.yaw);
-    c.at.x = Math.min(S, Math.max(0, c.at.x - sy * dx * k - cy * dy * k));
-    c.at.z = Math.min(S, Math.max(0, c.at.z + cy * dx * k - sy * dy * k));
+    const mx = -sy * dx * kx - cy * dy * ky;
+    const mz = cy * dx * kx - sy * dy * ky;
+    c.at.x = Math.min(S * 1.8, Math.max(-S * 0.8, c.at.x + mx));
+    c.at.z = Math.min(S * 1.8, Math.max(-S * 0.8, c.at.z + mz));
+    // what it moves per second, for the glide on after the pointer is let go
+    const cap = c.dist * 1.2;
+    c.vx = Math.max(-cap, Math.min(cap, c.vx * 0.5 + (mx / since) * 0.5));
+    c.vz = Math.max(-cap, Math.min(cap, c.vz * 0.5 + (mz / since) * 0.5));
   }
 
   // ───────────────────────── shows ─────────────────────────
@@ -2510,7 +2531,7 @@ export class TownEngine3D {
       this.rain = new Rain();
       this.town.scene.add(this.rain.mesh);
     }
-    this.rain?.update(this.still ? 0 : this.t, this.target, this.sky.mix.rain, this.sky.mix.wind, this.night);
+    this.rain?.update(this.still ? 0 : this.t, this.target, this.sky.mix.rain, this.sky.mix.wind, this.night, this.dist / 30);
     this.particles.update(dt);
     // puffs kicked up on the ground stay there when the camera moves
     for (const q of this.particles.list) {
@@ -2805,7 +2826,19 @@ export class TownEngine3D {
    */
   private aim(dt: number, snap: boolean): void {
     // cinema, left alone a few seconds: the view turns slowly on its own
-    if (this.cinema && !snap && dt > 0 && this.t - this.cinema.touched > CINEMA_IDLE) this.yawGoal -= dt * 0.035;
+    if (this.cinema && !snap && dt > 0) {
+      const c = this.cinema;
+      const S = this.world.size;
+      if (this.t - c.touched > CINEMA_IDLE) this.yawGoal -= dt * 0.035;
+      // after a drag the view glides on and slows (a flick keeps going a moment)
+      if (!c.held && Math.abs(c.vx) + Math.abs(c.vz) > 0.05) {
+        c.at.x = Math.min(S * 1.8, Math.max(-S * 0.8, c.at.x + c.vx * dt));
+        c.at.z = Math.min(S * 1.8, Math.max(-S * 0.8, c.at.z + c.vz * dt));
+        const f = Math.exp(-dt * 3.2);
+        c.vx *= f;
+        c.vz *= f;
+      }
+    }
     const goal = this.goal();
     const far = Math.hypot(goal.at.x - this.target.x, goal.at.z - this.target.z);
     if (goal.mode !== this.camMode) {
@@ -2816,6 +2849,7 @@ export class TownEngine3D {
       // back on the player: the glide firms up into the follow
       this.camW = Math.min(this.followW, this.camW + (this.followW * Math.max(0, dt)) / FIRM_SECONDS);
     } else if (goal.mode === 'follow') this.camW = this.followW;
+    else if (goal.mode === 'cinema') this.camW = Math.min(CINEMA_W, this.camW + Math.max(0, dt) * 8);
     if (snap || dt <= 0) {
       this.target = { ...goal.at };
       this.targetV = { x: 0, z: 0 };

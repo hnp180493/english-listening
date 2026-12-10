@@ -4,25 +4,30 @@
 
 import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, LineSegments, ShaderMaterial, Sphere, Vector3 } from 'three';
 
-const COUNT = 2600;
+const COUNT = 6000;
+/** The shower the town always had: this many of the streaks at the usual view (2600 of COUNT), more as the camera pulls back. */
+const USUAL = 2600 / COUNT;
 
 const VERT = /* glsl */ `
 uniform float uTime;
 uniform vec3 uCenter;
 uniform float uAmount;
 uniform vec2 uWind;
+uniform float uScale;
+uniform float uDensity;
 attribute vec3 aSeed;
 attribute float aEnd;
 varying float vFade;
-const vec3 BOX = vec3(30.0, 13.0, 30.0);
 void main() {
+  // (the box grows with the camera's distance, so a view from high over the city is under rain as well)
+  vec3 BOX = vec3(30.0, 13.0, 30.0) * uScale;
   // fewer streaks in a light rain
-  float on = step(fract(aSeed.x * 7.31 + aSeed.z * 3.17), uAmount);
-  float speed = 13.0 + aSeed.y * 6.0;
+  float on = step(fract(aSeed.x * 7.31 + aSeed.z * 3.17), uAmount * uDensity);
+  float speed = (13.0 + aSeed.y * 6.0) * uScale;
   float y = mod(aSeed.y * BOX.y - uTime * speed, BOX.y);
   // wrapped round the middle of the view: the box follows the camera without a streak ever jumping
   vec2 xz = mod(vec2(aSeed.x, aSeed.z) * BOX.xz - uCenter.xz, BOX.xz) - BOX.xz * 0.5 + uCenter.xz;
-  vec3 p = vec3(xz.x, y + aEnd * (0.45 + aSeed.x * 0.3), xz.y);
+  vec3 p = vec3(xz.x, y + aEnd * (0.45 + aSeed.x * 0.3) * uScale, xz.y);
   // the wind slants a streak and pushes the higher drops along
   p.xz += uWind * (p.y * 0.11);
   vFade = on * (1.0 - smoothstep(BOX.y * 0.75, BOX.y, y));
@@ -77,6 +82,8 @@ export class Rain {
         uCenter: { value: new Vector3() },
         uAmount: { value: 0 },
         uWind: { value: new Vector3() },
+        uScale: { value: 1 },
+        uDensity: { value: USUAL },
         uColor: { value: new Color('#cfe2f5') },
         uAlpha: { value: 0.3 },
       },
@@ -88,7 +95,7 @@ export class Rain {
   }
 
   /** Each frame: the time, the middle of the view, how hard it rains (0 … 1), the wind (0 … 1) and the night. */
-  update(t: number, at: { x: number; z: number }, amount: number, wind: number, night: number): void {
+  update(t: number, at: { x: number; z: number }, amount: number, wind: number, night: number, far = 1): void {
     const on = amount > 0.02;
     if (this.mesh.visible !== on) this.mesh.visible = on;
     if (!on) return;
@@ -96,9 +103,13 @@ export class Rain {
     u.uTime.value = t;
     (u.uCenter.value as Vector3).set(at.x, 0, at.z);
     u.uAmount.value = Math.min(1, amount);
+    const scale = Math.min(6, Math.max(1, far));
+    u.uScale.value = scale;
+    // the usual shower close in, a thick one from high up (a streak is a pixel wide however far away)
+    u.uDensity.value = USUAL + (1 - USUAL) * Math.min(1, (scale - 1) / 2);
     (u.uWind.value as Vector3).set(0.55 * wind + 0.12, -0.3 * wind, 0);
     // dimmer at night (streaks are added on top of the picture)
-    u.uAlpha.value = 0.34 - 0.16 * night;
+    u.uAlpha.value = (0.34 - 0.16 * night) * (1 + 0.5 * Math.min(1, (scale - 1) / 2));
   }
 
   dispose(): void {
