@@ -88,7 +88,7 @@ function walk(decoded: boolean): WestbayClipLine[] {
   const partners = CITY_SUITORS.map((s) => s.placeId);
   for (const s of CITY_OUTINGS) s.lines.forEach((line, i) => line.who === 'partner' && partners.forEach((p) => add('city-scenes', `${s.id}-${i + 1}`, cityLineText(line, s.level), cityVoice(p))));
   // a host's line said differently to a partner they know (cityTypes PartnerVariant, city.ts outingFor)
-  for (const s of CITY_OUTINGS) s.lines.forEach((line, i) => line.withPartner?.forEach((v) => add('city-scenes', `${s.id}-${i + 1}-${v.partner}`, cityLineText(v, s.level), cityVoice(v.who ?? line.who))));
+  for (const s of [...CITY_OUTINGS, ...CITY_CHAPTERS]) s.lines.forEach((line, i) => line.withPartner?.forEach((v) => add('city-scenes', `${s.id}-${i + 1}-${v.partner}${v.married ? '-m' : ''}`, cityLineText(v, s.level), cityVoice(v.who ?? line.who))));
 
   // ── city-jobs (a line with the game's time in it is made at run time: not here)
   for (const job of CITY_JOBS) for (const line of job.lines) if (!line.text.includes('{time}')) add('city-jobs', line.id, cityLineText(line, job.level), cityVoice(line.who));

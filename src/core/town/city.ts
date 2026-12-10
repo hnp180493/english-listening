@@ -194,14 +194,34 @@ export function outingToday(outings: readonly CityScene[], host: string, family:
  * An outing as it is said with this partner: each line with a variant for them (cityTypes PartnerVariant) said that
  * way, the others as written. The same scene (id, questions) whoever the partner is; no partner: as written.
  */
-export function outingFor(scene: CityScene, partner: string | null | undefined): CityScene {
+export function outingFor(scene: CityScene, partner: string | null | undefined, married = false): CityScene {
   if (!partner || !scene.lines.some((l) => l.withPartner?.some((v) => v.partner === partner))) return scene;
   const lines = scene.lines.map(({ withPartner, ...line }) => {
-    const v = withPartner?.find((x) => x.partner === partner);
+    const theirs = withPartner?.filter((x) => x.partner === partner) ?? [];
+    // married: the married variant if there is one, else the courting one; courting: never the married one
+    const v = (married ? theirs.find((x) => x.married) : undefined) ?? theirs.find((x) => !x.married);
     if (!v) return line;
     return { who: v.who ?? line.who, text: v.text, vi: v.vi, ...(v.say ? { say: v.say } : {}) };
   });
   return { ...scene, lines };
+}
+
+/**
+ * A scene as the story has gone for this learner: a line with `if` said only when that mark holds, one with `unless`
+ * only when it does not (cityTypes CityLine; `has` reads town-jobs and the scenes heard). The same scene (id,
+ * questions) either way.
+ */
+export function linesLived(scene: CityScene, has: (mark: string) => boolean): CityScene {
+  if (!scene.lines.some((l) => l.if || l.unless)) return scene;
+  const lines = scene.lines.filter((l) => (!l.if || has(l.if)) && (!l.unless || !has(l.unless)));
+  return { ...scene, lines };
+}
+
+/** The seasons there are to show: one that waits for main-story jobs (`afterJobs`) only once they are done. */
+export function seasonsOpen(seasons: readonly CitySeason[], jobDone: (id: string) => boolean): CitySeason[] {
+  // (the admin sandbox, core/admin.ts: nothing waits)
+  if (ADMIN) return [...seasons];
+  return seasons.filter((s) => (s.afterJobs ?? []).every(jobDone));
 }
 
 /**

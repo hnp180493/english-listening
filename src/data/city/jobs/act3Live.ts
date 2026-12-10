@@ -20,7 +20,7 @@
 // Uses only steps the engine has: goto, scene, notebook via phone, pickup, ride with a talk, intent, phone, radio, flag.
 
 import type { NoteEntry } from '../../../core/town/job';
-import type { Cond, JobDoc } from '../../../core/town/jobDoc';
+import type { Cond, JobDoc, Said } from '../../../core/town/jobDoc';
 import { JOB_FAME } from '../../../core/town/fame';
 
 const id = (key: string) => `job-live-${key}`;
@@ -50,6 +50,11 @@ const TRUSTED: Cond = { grade: 'job-warehouse', min: 'clean' };
 const PROMISED: Cond = { past: 'job-tess:promised-tess' };
 const TOOK: Cond = { any: [{ flag: 'took-envelope' }, { past: 'job-live:took-envelope' }] };
 const PAID: Cond = { all: [PROMISED, KEPT_TESS, { not: WORST }, { not: TOOK }] };
+// the learner's partner, not in the studio tonight, remembered at the end of the show (docs/westbay-web.md §6)
+const PARTNERS_END = [
+  { line: id('e06'), if: { partner: 'jonah' } },
+  { line: id('e07'), if: { partner: 'amira' } },
+] satisfies Said[];
 
 const LINES = [
   // ── beat 1: the studio, Friday ──
@@ -58,6 +63,12 @@ const LINES = [
   { id: id('a03'), who: 'kit', text: "Every line's open tonight. We'll have to listen to all of them.", vi: 'Tối nay đường nào cũng mở. Mình sẽ phải nghe hết.' },
   { id: id('a04'), who: 'tess', text: 'If the Trust believes his tapes, the gatehouse goes. And my eight hundred with it.', vi: 'Nếu Ban quản lý cảng tin băng của hắn thì mất trạm gác. Mất luôn tám trăm của tôi.' },
   { id: id('a05'), who: 'rico', text: "If the Trust believes his tapes, we lose the gatehouse. And Tess's cafe money.", vi: 'Nếu Ban quản lý cảng tin băng của hắn, mình mất trạm gác. Mất cả tiền mở quán của Tess.' },
+  { id: id('a06'), who: 'marcus', text: "Sit by me tonight. Whatever he plays, I won't be on my own.", vi: 'Tối nay ngồi cạnh anh nhé. Hắn phát gì thì anh cũng không một mình.' },
+  { id: id('a07'), who: 'kit', text: 'Stay by the desk with me. If he cuts in, I cut him off.', vi: 'Đứng cạnh bàn với anh. Hắn chen vào là anh cắt tiếng hắn.' },
+  { id: id('a08'), who: 'rico', text: 'Stay close tonight. If Kemp looks at you, he looks at me.', vi: 'Tối nay đứng gần anh. Kemp nhìn em là nhìn anh.' },
+  { id: id('a09'), who: 'rico', text: 'Kemp is about to meet my wife. Stay by phone two, love.', vi: 'Kemp sắp gặp vợ anh rồi. Em đứng cạnh điện thoại số hai nhé.' },
+  { id: id('a10'), who: 'tess', text: "I'm here for you, not for Kemp's ten minutes.", vi: 'Em tới vì anh, không phải vì mười phút của Kemp.' },
+  { id: id('a11'), who: 'tess', text: 'Husband, eyes on me. Not on Kemp.', vi: 'Ông xã, nhìn em đây. Đừng nhìn Kemp.' },
   // ── beat 2: Kemp on air ──
   { id: id('k01'), who: 'kemp', text: 'Good evening, Westbay. Two tapes. You can decide for yourselves what you hear.', vi: 'Chào buổi tối, Westbay. Hai cuộn băng. Các bạn tự quyết mình nghe thấy gì.' },
   { id: id('k02'), who: 'rico', as: 'lyle', text: "It's Rico. The listeners' money bought my new taxi. Sorry, partner.", vi: 'Rico đây. Tiền thính giả góp đã mua chiếc taxi mới của tôi. Xin lỗi, cộng sự.' },
@@ -161,6 +172,8 @@ const LINES = [
   { id: id('e03'), who: 'rico', text: 'Not pretty, but we got there. Westbay heard it.', vi: 'Không đẹp, nhưng xong. Westbay nghe ra rồi.' },
   { id: id('e04'), who: 'rico', text: "Half the city believed those tapes. Next time, partner, we're quicker.", vi: 'Nửa thành phố tin mấy cuộn băng đó. Lần sau, cộng sự, mình nhanh hơn.' },
   { id: id('e05'), who: 'kit', text: 'You found the reel in fifteen. I trusted your ears again tonight.', vi: 'Bạn tìm ra cuộn băng ở kho mười lăm. Tối nay tôi lại tin tai bạn.' },
+  { id: id('e06'), who: 'marcus', text: 'Jonah plays us out tonight. Half a song, for the one he loves.', vi: 'Tối nay Jonah chơi nhạc kết chương trình. Nửa bài hát, cho người anh ấy yêu.' },
+  { id: id('e07'), who: 'marcus', text: "Amira's spice stall shut early tonight. She's listening at Nora's.", vi: 'Tối nay sạp gia vị của Amira đóng sớm. Cô ấy đang nghe đài ở nhà Nora.' },
   { id: id('n1'), who: 'marcus', text: "A word to Westbay. A voice can be borrowed. A habit can't.", vi: 'Một lời với Westbay. Giọng thì mượn được. Thói quen thì không.' },
   { id: id('n3'), who: 'kit', text: 'Coastline has sold Bay FM to its listeners. Signed this morning, in pen.', vi: 'Coastline đã bán Bay FM cho thính giả. Ký sáng nay, bằng bút mực.' },
 ];
@@ -253,9 +266,20 @@ export const JOB_LIVE: JobDoc = {
       kind: 'scene',
       at: 'kit',
       who: ['marcus', 'kit', 'rico'],
-      lines: [id('a01'), { line: id('a02'), if: KEPT_PLAN }, { line: id('a03'), if: { not: KEPT_PLAN } }, { line: id('a05'), if: { not: { all: [PROMISED, KEPT_TESS] } } }],
+      lines: [
+        id('a01'),
+        { line: id('a02'), if: KEPT_PLAN },
+        { line: id('a03'), if: { not: KEPT_PLAN } },
+        { line: id('a05'), if: { not: { all: [PROMISED, KEPT_TESS] } } },
+        // whoever the learner courts or married, here tonight (docs/westbay-web.md §6)
+        { line: id('a06'), if: { partner: 'marcus' } },
+        { line: id('a07'), if: { partner: 'kit' } },
+        { line: id('a08'), if: { all: [{ partner: 'rico' }, { not: { partner: 'rico', married: true } }] } },
+        { line: id('a09'), if: { partner: 'rico', married: true } },
+      ],
     },
     { kind: 'scene', at: 'kit', who: ['tess'], lines: [id('a04')], if: { all: [PROMISED, KEPT_TESS] } },
+    { kind: 'scene', at: 'kit', who: ['tess'], lines: [{ line: id('a10'), if: { not: { partner: 'tess', married: true } } }, { line: id('a11'), if: { partner: 'tess', married: true } }], if: { partner: 'tess' } },
     // beat 2: Kemp on air, and whoever Act III kept answers him
     { kind: 'scene', at: 'kit', who: ['marcus', 'kemp', 'kit', 'rico'], lines: ['k01', 'k02', 'k03', 'k04'].map(id) },
     { kind: 'scene', at: 'kit', who: ['tess'], lines: [id('r1')], if: KEPT_TESS },
@@ -369,11 +393,13 @@ export const JOB_LIVE: JobDoc = {
     { kind: 'flag', set: 'end-best', if: BEST },
     { kind: 'flag', set: 'end-middle', if: MIDDLE },
     { kind: 'flag', set: 'end-worst', if: WORST },
+    // Tess's eight hundred came back (a shared city event remembers it: data/city/gatherings.ts cs-gatehouse-2)
+    { kind: 'flag', set: 'tess-paid', if: PAID },
   ],
   ending: {
-    clean: [{ line: id('m01'), if: PAID }, { line: id('m02'), if: PAID }, { line: id('m03'), if: { all: [TOOK, KEPT_TESS] } }, { line: id('e01'), if: { not: WORST } }, { line: id('e04'), if: WORST }, { line: id('e05'), if: TRUSTED }, id('e02')],
-    messy: [{ line: id('m01'), if: PAID }, { line: id('m02'), if: PAID }, { line: id('m03'), if: { all: [TOOK, KEPT_TESS] } }, { line: id('e03'), if: { not: WORST } }, { line: id('e04'), if: WORST }, { line: id('e05'), if: TRUSTED }, id('e02')],
-    broken: [{ line: id('m01'), if: PAID }, { line: id('m02'), if: PAID }, { line: id('m03'), if: { all: [TOOK, KEPT_TESS] } }, { line: id('e03'), if: { not: WORST } }, { line: id('e04'), if: WORST }, id('e02')],
+    clean: [{ line: id('m01'), if: PAID }, { line: id('m02'), if: PAID }, { line: id('m03'), if: { all: [TOOK, KEPT_TESS] } }, { line: id('e01'), if: { not: WORST } }, { line: id('e04'), if: WORST }, { line: id('e05'), if: TRUSTED }, ...PARTNERS_END, id('e02')],
+    messy: [{ line: id('m01'), if: PAID }, { line: id('m02'), if: PAID }, { line: id('m03'), if: { all: [TOOK, KEPT_TESS] } }, { line: id('e03'), if: { not: WORST } }, { line: id('e04'), if: WORST }, { line: id('e05'), if: TRUSTED }, ...PARTNERS_END, id('e02')],
+    broken: [{ line: id('m01'), if: PAID }, { line: id('m02'), if: PAID }, { line: id('m03'), if: { all: [TOOK, KEPT_TESS] } }, { line: id('e03'), if: { not: WORST } }, { line: id('e04'), if: WORST }, ...PARTNERS_END, id('e02')],
   },
   news: { clean: [id('n3'), id('n1')], messy: [id('n3'), id('n1')], broken: [id('n3')] },
 };

@@ -83,9 +83,11 @@ export const CITY_VOICES: Readonly<Record<string, CastVoice>> = {
   hale: m('Orus', 'firm, official voice of an inspector'),
   officer: f('Sulafat', 'polite, official voice of a council officer'),
   vane: f('Vindemiatrix', 'cool, quiet voice of a woman on the phone'),
-  kemp: m('Algieba', 'smooth, controlled voice of a businessman in his fifties'),
+  // Kemp and Shona: their story was rewritten (2026-12-10, the finale); a light accent and a delivery of their own, so
+  // Shona stops sounding like Lily, Priya, Iris and Nell on Achernar (owner's decision, relayed 2026-12-10)
+  kemp: m('Algieba', 'smooth, low, unhurried voice of a businessman in his fifties, warm on top and cool underneath, leaning gently on the last word, with a light southern English accent'),
   delaney: f('Zephyr', 'bright, firm voice of an older letting officer'),
-  shona: f('Achernar', 'careful, quiet voice of a personal assistant'),
+  shona: f('Achernar', 'careful, quiet, low voice of a personal assistant, even and measured, softening at the end of a sentence, with a light Scottish accent'),
   driver: m('Umbriel', 'flat, bored voice of a taxi driver'),
   baydesk: f('Erinome', 'clipped voice of a taxi dispatcher on the radio'),
   ashby: m('Charon', 'polished, businesslike voice of a company man'),

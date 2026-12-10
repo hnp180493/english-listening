@@ -203,6 +203,8 @@ const webBuild: UserConfig['build'] = {
           // the courtship and married life's titles, settings and labels (town/romance-<who>.ts, docs/marriage-plan.md)
           { name: 'en-town-drama', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]romance-[a-z]+\.ts/, priority: 1 },
           { name: 'en-town-talk', test: /src[/\\]i18n[/\\]en[/\\]town[/\\](?!arc-|romance-)[a-z-]+-meaning/, priority: 1 },
+          // Westbay's own interface and scenes (town/city.ts): the town bundle went over 500 kB with the shared city events
+          { name: 'en-town-city', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]city\.ts/, priority: 1 },
           { name: 'en-city-jobs', test: /src[/\\]i18n[/\\]en[/\\]city[/\\]jobs/, priority: 1 },
           { name: 'en-city-seasons', test: /src[/\\]i18n[/\\]en[/\\]city[/\\]seasons/, priority: 1 },
           { name: 'en-city-talks', test: /src[/\\]i18n[/\\]en[/\\]city[/\\]talks/, priority: 1 },

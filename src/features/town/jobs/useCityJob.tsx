@@ -45,6 +45,9 @@ import {
 import { evalCond, gradeHits, saidNow, type CondState, type CrewRole, type IntentStep, type JobDoc, type Said, type Step, type Track } from '../../../core/town/jobDoc';
 import { enrolJobMisses, payJob } from '../../../core/town/jobStore';
 import { hasClue, jobDone, jobUnlocked, pastFlag } from '../../../core/town/jobProgress';
+import { courtStage, partnerOf } from '../../../core/town/life';
+import { loadTownLife } from '../../../core/town/lifeStore';
+import { loadTownCity } from '../../../core/town/cityStore';
 import { recordJobEar } from '../ear/gameEarFacts';
 import { payDeposit, returnDeposit } from '../../../core/town/assetsStore';
 import { needsStep, useJobNeeds } from './jobNeeds';
@@ -157,6 +160,14 @@ interface Ui {
 }
 
 const CANCEL = Symbol('cancel');
+
+/** Who the learner is courting or married to now (Cond `partner`, jobDoc.ts), or null. */
+function partnerNow(): { who: string; stage: 'dating' | 'engaged' | 'married' | 'separated' } | null {
+  const life = loadTownLife();
+  const who = partnerOf(life);
+  const stage = courtStage(life);
+  return who && stage !== 'single' ? { who, stage } : null;
+}
 
 const doorOf = (id: string): { x: number; y: number } | null => {
   const spot = JOB_SPOTS[id];
@@ -396,6 +407,8 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
       clue: (id) => hasClue(loadTownJobs(), id),
       heat: getHeat(),
       grade: (id) => loadTownJobs().done[id]?.best ?? null,
+      partner: partnerNow(),
+      heard: (id) => Object.hasOwn(loadTownCity().heard, id),
     };
   }, []);
   const now = useCallback((list: readonly Said[] | undefined) => saidNow(list ?? [], condState()), [condState]);

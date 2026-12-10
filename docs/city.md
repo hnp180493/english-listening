@@ -674,7 +674,7 @@ Six jobs (`data/city/jobs/act3*.ts`: `job-forged`, `job-twomarcus`, `job-samcall
   everything twice, never that.
 - **The firm's new code** (after "Sam" rang phone two for it): channel **fourteen**; the station is **"Biscuit"** (Chip's
   favourite; Sam picked it). "Grace's" is still the hospital. Sam's dog Chip was the test: the impostor said "Buddy".
-- **Bay FM has fourteen phone lines**; line two is Marcus's own, **line twelve** the spare nobody rang for years (line
+- **Bay FM has fourteen phone lines**; line three is Marcus's own (his route: "Ring line three"), line two the studio's, **line twelve** the spare nobody rang for years (line
   thirteen until 2026-12-10). The
   signal for Lyle to ring in was Marcus's "lines are open".
 - **Tom came up to Westbay** on the twelve forty on a Sunday to answer the fake himself, and met the learner by Nora's
@@ -749,3 +749,23 @@ money he's saved since spring."** (a town resident: its old clip no longer match
 owner makes the new one, connected only, 1 clip of about 60 characters), the three answers ("Năm trăm đô / Năm mươi đô / Một
 nghìn đô") and the chapter's title "Năm trăm đô của bố".
 
+
+## 25. What the shared city events added (2026-12-10: canon, if the owner keeps it)
+
+Three nights when several people of the city meet (`data/city/gatherings.ts`; the web of who knows whom, and when each
+pair changes: docs/westbay-web.md). Each is two chapters in the city, shown once a beat of the main story is done.
+
+- **The storm** (after Act I): the night ferry stuck off the pier with engine two coughing, Theo on board fixing it. Nora
+  waited in Gus's hut; Amira came with her ("she sat by me at school when I had no English"; Maya asleep at Poppy's). The
+  pier lights were out; Rico's four cars lit the pier with their headlights. Odile said forty minutes and took
+  thirty-eight. Theo came off first, waving a spanner.
+- **Bay FM's first night as the listeners' station** (after Act II): **two thousand one hundred** listeners chipped in;
+  Claire read every name on air (the learner's on page nine, between Hal and Hana: ten dollars). Jonah played half of his
+  unfinished song on the harbour stage ("a band, twelve gigs, nine in a garage"). **Tom rang line three**, the first time
+  he ever rang instead of writing, listening on Sam's bus.
+- **The party at the gatehouse** (after Act III): Mrs Okafor's **first ride in Rico's taxi** in twenty-two years; Mei
+  brought pork dumplings, "not prawn". The morning after, at Tess's cart: Tess's **twelfth lemon cake** came out right at
+  Twin Ovens (Poppy's kitchen; eleven failed); its first slice goes down to Emma on the no. 9. If her eight hundred came
+  back (`job-live:tess-paid`) she signed for a **shop on the seafront, four walls, one window**; if not, the cart stays.
+  Dot keeps her flour in the back room Shona rented. Mrs Delaney takes milk, no sugar; she is back at her desk only after
+  the best ending.

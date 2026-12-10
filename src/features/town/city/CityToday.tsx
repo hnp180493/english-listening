@@ -54,7 +54,7 @@ export default function CityToday({ city, now, events, seasons, guests, onEvent,
           <section key={s.season.id} className="city-today-row">
             <div className="city-today-text">
               <p className="city-today-name">{tl`${s.season.title} · chương ${ch.n}/${s.season.chapters.length}`}</p>
-              <p className="city-today-blurb">{s.kind === 'tomorrow' ? 'Chương kế mở vào ngày mai.' : inTown ? tl`Chương này diễn ra dưới thị trấn, chỗ ${nameOf(ch.at)}.` : tl`Chương này ở chỗ ${nameOf(ch.at)}.`}</p>
+              <p className="city-today-blurb">{s.kind === 'tomorrow' ? 'Chương kế mở vào ngày mai.' : s.season.gathering ? tl`${s.season.blurb} Chỗ ${nameOf(ch.at)}.` : inTown ? tl`Chương này diễn ra dưới thị trấn, chỗ ${nameOf(ch.at)}.` : tl`Chương này ở chỗ ${nameOf(ch.at)}.`}</p>
             </div>
             {s.kind === 'open' && (
               <button type="button" className="btn btn-soft btn-sm" onClick={() => (inTown ? onTown(ch) : onChapter(ch))}>

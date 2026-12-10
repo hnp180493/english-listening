@@ -87,7 +87,7 @@ describe('the jobs', () => {
     const act3 = CITY_JOBS.filter((j) => j.id.startsWith('job-') && ['job-forged', 'job-twomarcus', 'job-samcall', 'job-tomcall', 'job-live'].includes(j.id));
     for (const j of act3) expect(j.lines.some((l) => l.as), j.id).toBe(true);
     const live = byId.get('job-live')!;
-    expect(live.steps.filter((s) => s.kind === 'flag').map((s) => (s.kind === 'flag' ? s.set : ''))).toEqual(['end-best', 'end-middle', 'end-worst']);
+    expect(live.steps.filter((s) => s.kind === 'flag').map((s) => (s.kind === 'flag' ? s.set : ''))).toEqual(['end-best', 'end-middle', 'end-worst', 'tess-paid']);
     expect(byId.get('job-twomarcus')!.steps.some((s) => s.kind === 'pick' && Object.keys(s.why ?? {}).length === 2)).toBe(true);
     // the finale is not another "detail heard, official rules" (gta-story-3 §4.6): no pick, no spot; Kemp is there
     expect(live.steps.some((s) => s.kind === 'pick' || s.kind === 'spot')).toBe(false);

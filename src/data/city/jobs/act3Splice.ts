@@ -56,7 +56,7 @@ const LINES = [
   // ── beat 4: Kit ──
   { id: id('t01'), who: 'kit', text: "Line twelve? That's the spare. Nobody's rung it in years.", vi: 'Đường dây mười hai à? Đó là đường dự phòng. Mấy năm nay chẳng ai gọi vào.' },
   { id: id('t02'), who: 'kit', text: 'Line twenty? We only have fourteen. You mean twelve, the spare.', vi: 'Đường dây hai mươi à? Mình chỉ có mười bốn đường. Ý bạn là mười hai, đường dự phòng.' },
-  { id: id('t03'), who: 'kit', text: "Line two is Marcus's own. He'd know. You mean twelve, the spare.", vi: 'Đường hai là của riêng Marcus. Anh ấy biết ngay. Ý bạn là mười hai, đường dự phòng.' },
+  { id: id('t03'), who: 'kit', text: "Line two is the studio's own. Engineers only. You mean twelve, the spare.", vi: 'Đường hai là của phòng thu. Chỉ kỹ thuật viên dùng. Ý bạn là mười hai, đường dự phòng.' },
   { id: id('t04'), who: 'kit', text: "Friday. Kemp's asked for ten minutes on Marcus's show. Of course he has.", vi: 'Thứ Sáu. Kemp xin mười phút trên chương trình của Marcus. Dĩ nhiên rồi.' },
   { id: id('t05'), who: 'kit', text: "Sunday? Marcus is off on Sundays. It's Friday, it's on the board.", vi: 'Chủ nhật á? Chủ nhật Marcus nghỉ. Thứ Sáu, ghi trên bảng rồi.' },
   { id: id('t06'), who: 'kit', text: "Monday? He wants it done before the sale's signed. He's on Friday.", vi: 'Thứ Hai á? Hắn muốn xong trước khi ký bán đài. Hắn lên sóng thứ Sáu.' },

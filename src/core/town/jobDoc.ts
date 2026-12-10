@@ -64,6 +64,11 @@
 //   4  Cond `{ grade: '<job id>', min: 'clean' | 'messy' | 'broken' }`: that job's best grade (town-jobs) is at least min.
 //   5  step `flag` { set, if? }: sets a flag of the run when its condition holds, says nothing (kept in town-jobs like
 //      every flag: `job-live:end-best`).
+// Added 2026-12-10 (docs/westbay-web.md: the people of the main story are the ones the learner courts and marries):
+//      Cond `{ partner: '<id>', married?: true }`: the learner is courting that person now, or married to them (a
+//      town place id or a Westbay person's id: core/town/life.ts partnerOf / courtStage; separated counts as married).
+//      Cond `{ heard: '<scene id>' }`: a Westbay scene heard to its end (town-city: a shared city event attended,
+//      data/city/gatherings.ts).
 //   8  `pick.why`: per wrong clip, a line that says why it was wrong (a tape cut together is not an imitation).
 //      thread `cover` (a Cond, e.g. `{ crew: 'tess' }`): somebody else keeps that thread; when it holds as the step
 //      begins, its key lines going by unheard are no consequence (two keys at once can be caught only with a crew).
@@ -88,6 +93,8 @@ export type Cond =
   | { count: readonly Cond[]; min?: number; max?: number }
   | { heat: { min?: number; max?: number } }
   | { grade: string; min: JobGrade }
+  | { partner: string; married?: true }
+  | { heard: string }
   | { not: Cond }
   | { all: readonly Cond[] }
   | { any: readonly Cond[] };
@@ -347,6 +354,10 @@ export interface CondState {
   heat?: number;
   /** An earlier job's best grade (null: not done). */
   grade?: (jobId: string) => JobGrade | null;
+  /** Who the learner is courting or married to now, and how far it has gone (null or left out: nobody). */
+  partner?: { who: string; stage: 'dating' | 'engaged' | 'married' | 'separated' } | null;
+  /** A Westbay scene heard to its end (core/town/city.ts heard). */
+  heard?: (sceneId: string) => boolean;
 }
 
 const GRADE_ORDER: Readonly<Record<JobGrade, number>> = { broken: 0, messy: 1, clean: 2 };
@@ -372,6 +383,12 @@ export function evalCond(c: Cond | undefined, s: CondState): boolean {
   if ('grade' in c) {
     const g = s.grade?.(c.grade) ?? null;
     return g !== null && GRADE_ORDER[g] >= GRADE_ORDER[c.min];
+  }
+  if ('heard' in c) return !!s.heard?.(c.heard);
+  if ('partner' in c) {
+    const p = s.partner;
+    if (!p || p.who !== c.partner) return false;
+    return !c.married || p.stage === 'married' || p.stage === 'separated';
   }
   const n = s.note(c.note);
   if ('value' in c) return n.value === c.value;

@@ -23,6 +23,8 @@ const LINES = [
   { id: id('a02'), who: 'kit', text: 'He says some of the pledges went into his own account. Listeners keep ringing.', vi: 'Hắn nói một phần tiền góp đã vào tài khoản riêng của anh ấy. Thính giả gọi tới liên tục.' },
   { id: id('a03'), who: 'kit', text: "Remember my kettle test? Somebody's been through our old tapes with scissors.", vi: 'Nhớ câu thử "ấm nước" của tôi không? Có người đã lục băng cũ của mình bằng kéo.' },
   { id: id('a04'), who: 'marcus', text: 'Jun is looking for where it comes from. He will ring you.', vi: 'Jun đang tìm xem nó phát từ đâu. Anh ấy sẽ gọi cho bạn.' },
+  { id: id('a05'), who: 'marcus', text: 'Claire read two thousand names in my studio. She knows how I really sound.', vi: 'Claire đã đọc hai nghìn cái tên trong phòng thu của tôi. Chị ấy biết giọng thật của tôi.' },
+  { id: id('a06'), who: 'marcus', text: 'Your Claire is checking every word I said this year. Tell her thank you.', vi: 'Claire của bạn đang soát từng chữ tôi nói năm nay. Cảm ơn chị ấy giùm tôi.' },
   // ── Jun's briefing, on the car's radio ──
   { id: id('j01'), who: 'jun', text: "Jun here. Found your other Marcus. He's on ninety-one point five.", vi: 'Jun đây. Tìm ra ông Marcus kia rồi. Hắn ở chín mốt phẩy năm.' },
   { id: id('j02'), who: 'jun', text: "Loudest by Hal's fish stall. Park there and turn her up.", vi: 'Rõ nhất ở cạnh sạp cá của Hal. Đỗ ở đó rồi vặn to lên.' },
@@ -125,7 +127,7 @@ export const JOB_TWOMARCUS: JobDoc = {
   },
   steps: [
     { kind: 'goto', place: 'marcus', label: 'Tới gặp Marcus' },
-    { kind: 'scene', at: 'marcus', who: ['marcus', 'kit'], lines: [id('a01'), id('a02'), { line: id('a03'), if: { past: 'job-link' } }, id('a04')] },
+    { kind: 'scene', at: 'marcus', who: ['marcus', 'kit'], lines: [id('a01'), id('a02'), { line: id('a03'), if: { past: 'job-link' } }, id('a04'), { line: id('a05'), if: { heard: 'cs-onair-1' } }, { line: id('a06'), if: { partner: 'claire' } }] },
     {
       kind: 'notebook',
       via: 'radio',

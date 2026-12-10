@@ -236,6 +236,27 @@ describe("Act III's engine pieces", () => {
     expect(crewTri({ heat: { min: 6 } }, null)).toBe(2);
   });
 
+  it('reads who the learner is courting or married to (Cond partner)', () => {
+    const dating = { ...state({}), partner: { who: 'tess', stage: 'dating' as const } };
+    const married = { ...state({}), partner: { who: 'tess', stage: 'married' as const } };
+    const apart = { ...state({}), partner: { who: 'tess', stage: 'separated' as const } };
+    expect(evalCond({ partner: 'tess' }, dating)).toBe(true);
+    expect(evalCond({ partner: 'tess', married: true }, dating)).toBe(false);
+    expect(evalCond({ partner: 'tess', married: true }, married)).toBe(true);
+    expect(evalCond({ partner: 'tess', married: true }, apart)).toBe(true);
+    expect(evalCond({ partner: 'rico' }, married)).toBe(false);
+    expect(evalCond({ partner: 'tess' }, state({}))).toBe(false);
+    expect(evalCond({ not: { partner: 'tess' } }, { ...state({}), partner: null })).toBe(true);
+    expect(crewTri({ partner: 'tess' }, null)).toBe(2);
+  });
+
+  it('reads a Westbay scene heard (Cond heard: a shared city event attended)', () => {
+    const s = { ...state({}), heard: (id: string) => id === 'cs-storm-1' };
+    expect(evalCond({ heard: 'cs-storm-1' }, s)).toBe(true);
+    expect(evalCond({ heard: 'cs-opening-1' }, s)).toBe(false);
+    expect(evalCond({ heard: 'cs-storm-1' }, state({}))).toBe(false);
+  });
+
   it('checks a flag step, why a clip is wrong, who really says a line, the new conditions', () => {
     const good: JobDoc = {
       ...GOOD,

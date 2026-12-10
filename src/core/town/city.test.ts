@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CITY_AGAIN_XU, CITY_RELISTEN_DAYS, CITY_VISITS, CITY_XU, cityDay, cityEventsOn, emptyTownCity, hearScene, mergeTownCity, nextToMeet, outingFor, outingToday, parseTownCity, relistenAt, sceneNow, sceneOpen, sceneOwner, scenesWith, seasonNow, chaptersToday, visitorsNow, type TownCity } from './city';
+import { CITY_AGAIN_XU, CITY_RELISTEN_DAYS, CITY_VISITS, CITY_XU, cityDay, cityEventsOn, emptyTownCity, hearScene, linesLived, mergeTownCity, nextToMeet, outingFor, outingToday, parseTownCity, relistenAt, sceneNow, sceneOpen, sceneOwner, scenesWith, seasonNow, seasonsOpen, chaptersToday, visitorsNow, type TownCity } from './city';
 import type { CityEvent, CityScene, CitySeason } from './cityTypes';
 
 const DAY = 86_400_000;
@@ -176,6 +176,38 @@ describe('city: outings, coming up together, the long stories, the week', () => 
     expect(outingFor(s, 'rico').lines[0].who).toBe('kit');
   });
 
+  it('a married partner hears the married variant when there is one, else the courting one', () => {
+    const base = outing('cs-x-1', 'gianna', 1, 'date');
+    const s: CityScene = {
+      ...base,
+      lines: [{ who: 'gianna', text: 'Hello!', vi: 'Chào!', withPartner: [{ partner: 'jonah', text: 'Jonah, sit.', vi: 'Jonah, ngồi.' }, { partner: 'jonah', married: true, text: 'The married ones!', vi: 'Đôi vợ chồng!' }, { partner: 'rico', text: 'Rico!', vi: 'Rico!' }] }],
+    };
+    expect(outingFor(s, 'jonah').lines[0].text).toBe('Jonah, sit.');
+    expect(outingFor(s, 'jonah', true).lines[0].text).toBe('The married ones!');
+    // no married variant: the courting one stands
+    expect(outingFor(s, 'rico', true).lines[0].text).toBe('Rico!');
+    expect(outingFor(s, 'kit', true)).toBe(s);
+  });
+
+  it('a line with if / unless is kept only when the story has (or has not) earned it', () => {
+    const base = outing('cs-y-1', 'rico', 1, 'date');
+    const s: CityScene = {
+      ...base,
+      lines: [
+        { who: 'rico', text: 'One.', vi: 'Một.' },
+        { who: 'tess', text: 'Paid back.', vi: 'Trả rồi.', if: 'job-live:repaid' },
+        { who: 'tess', text: 'Still owed.', vi: 'Còn nợ.', unless: 'job-live:repaid' },
+        { who: 'gus', text: 'You came in the storm.', vi: 'Bạn tới hôm bão.', if: 'heard:cs-storm-1' },
+      ],
+    };
+    const has = (marks: string[]) => (m: string) => marks.includes(m);
+    expect(linesLived(s, has([])).lines.map((l) => l.text)).toEqual(['One.', 'Still owed.']);
+    expect(linesLived(s, has(['job-live:repaid', 'heard:cs-storm-1'])).lines.map((l) => l.text)).toEqual(['One.', 'Paid back.', 'You came in the storm.']);
+    // nothing conditional: the very same object
+    const plain = { ...base, lines: [s.lines[0]] };
+    expect(linesLived(plain, has([]))).toBe(plain);
+  });
+
   it("a resident's second visit is theirs only when they came up with the learner", () => {
     const list = [...SCENES, scene('cv-shop-2', 'shop', 2, 'visit', ['shop', 'frank'], ['cv-shop-1'])];
     expect(scenesWith(list, new Set()).some((s) => s.id === 'cv-shop-2')).toBe(false);
@@ -185,6 +217,13 @@ describe('city: outings, coming up together, the long stories, the week', () => 
 
   const chapter = (id: string, at: string, n: number, town = false): CityScene => ({ ...scene(id, at, n, 'episode', [at, 'square']), kind: 'chapter', ...(town ? { where: 'town' as const } : {}) });
   const SEASON: CitySeason = { id: 'home', title: 'Về hay ở', blurb: 'Chuyện của Leo và Nora.', needs: ['ct-nora-2'], chapters: [chapter('cs-home-1', 'square', 1, true), chapter('cs-home-2', 'nora', 2), chapter('cs-home-3', 'square', 3, true)] };
+
+  it('a story gated on main-story jobs shows only once they are all done', () => {
+    const gated: CitySeason = { ...SEASON, id: 'storm', afterJobs: ['job-a', 'job-b'] };
+    expect(seasonsOpen([SEASON, gated], () => false).map((s) => s.id)).toEqual(['home']);
+    expect(seasonsOpen([SEASON, gated], (id) => id === 'job-a').map((s) => s.id)).toEqual(['home']);
+    expect(seasonsOpen([SEASON, gated], () => true).map((s) => s.id)).toEqual(['home', 'storm']);
+  });
 
   it('a long story waits for what it grows out of, then gives one chapter a real day', () => {
     let city = emptyTownCity();

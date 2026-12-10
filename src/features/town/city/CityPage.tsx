@@ -15,7 +15,7 @@ import PageHeader from '../../../components/PageHeader';
 import ShortcutsHelp from '../../../components/ShortcutsHelp';
 import { ADMIN } from '../../../core/admin';
 import { navigate, parseHash } from '../../../core/nav';
-import { chaptersToday, CITY_INVITE_HEARTS, cityEventsOn, nextToMeet, outingToday, sceneNow, sceneOwner, scenesWith, visitorsNow, type SceneNow } from '../../../core/town/city';
+import { chaptersToday, CITY_INVITE_HEARTS, cityEventsOn, nextToMeet, outingToday, sceneNow, sceneOwner, scenesWith, visitorsNow, seasonsOpen, type SceneNow } from '../../../core/town/city';
 import { CITY_PEOPLE, cityPerson } from '../../../core/town/cityPeople';
 import { arriveInCity, loadTownCity, useTownCity } from '../../../core/town/cityStore';
 import type { CityEvent, CityScene } from '../../../core/town/cityTypes';
@@ -77,8 +77,8 @@ import StopPanel from '../streets/StopPanel';
 import { withJobCast } from '../jobs/jobCast';
 import { spotToRestore, useSpotSaver } from '../townSpot';
 import type { JobDoc } from '../../../core/town/jobDoc';
-import { jobScenesOpen } from '../../../core/town/jobProgress';
-import { useTownJobs } from '../../../core/town/jobsStore';
+import { jobDone, jobScenesOpen } from '../../../core/town/jobProgress';
+import { loadTownJobs, useTownJobs } from '../../../core/town/jobsStore';
 import { CITY_JOBS } from '../../../data/city/jobs';
 import './cityLooks';
 import './cityPlaces3d';
@@ -152,6 +152,9 @@ function talkPrompt(id: string, now: SceneNow): string {
   return tl`Nghe lại chuyện của ${name}`;
 }
 
+/** The story seasons to show: a shared city event only once the jobs it follows are done (city.ts seasonsOpen). */
+const shownSeasons = () => seasonsOpen(CITY_SEASONS, (id) => jobDone(loadTownJobs(), id));
+
 export default function CityPage() {
   const theme = useTownTheme();
   const ui = useTownUi();
@@ -199,9 +202,11 @@ export default function CityPage() {
   const came = useMemo(() => new Set(cameKey ? cameKey.split(',') : []), [cameKey]);
   const scenes = useMemo(() => scenesWith(CITY_SCENES, came), [came]);
   // today's chapters of the long stories (docs/town.md §21): those played in the city, by whose place they are at
-  const chapters = useMemo(() => chaptersToday(CITY_SEASONS, city, now), [city, now]);
+  // (a shared city event shows once its beat of the main story is done: city.ts seasonsOpen, data/city/gatherings.ts)
+  const jobsNow = useTownJobs();
+  const chapters = useMemo(() => chaptersToday(seasonsOpen(CITY_SEASONS, (id) => jobDone(jobsNow, id)), city, now), [city, now, jobsNow]);
   const chapterAt = useCallback((id: string) => chapters.find((c) => c.chapter.where !== 'town' && c.chapter.at === id) ?? null, [chapters]);
-  const [visitors, setVisitors] = useState<string[]>(() => visitorsNow([...scenes, ...chaptersToday(CITY_SEASONS, loadTownCity(), now).map((c) => c.chapter).filter((c) => c.where !== 'town')], loadTownCity(), today.weekday, TOWN_IDS));
+  const [visitors, setVisitors] = useState<string[]>(() => visitorsNow([...scenes, ...chaptersToday(shownSeasons(), loadTownCity(), now).map((c) => c.chapter).filter((c) => c.where !== 'town')], loadTownCity(), today.weekday, TOWN_IDS));
   const guests = useMemo(() => [...new Set([...visitors, ...came])].sort(), [visitors, came]);
   const guestKey = guests.join(',');
   // (the same object for the same guests: the stage is made again only when somebody new has come)
@@ -273,7 +278,7 @@ export default function CityPage() {
     setSpeaking(null);
     // a scene heard may have opened a story that needs somebody of the town up here
     setVisitors((old) => {
-      const next = visitorsNow([...scenes, ...chaptersToday(CITY_SEASONS, loadTownCity(), Date.now()).map((c) => c.chapter).filter((c) => c.where !== 'town')], loadTownCity(), today.weekday, TOWN_IDS);
+      const next = visitorsNow([...scenes, ...chaptersToday(shownSeasons(), loadTownCity(), Date.now()).map((c) => c.chapter).filter((c) => c.where !== 'town')], loadTownCity(), today.weekday, TOWN_IDS);
       return next.join(',') === old.join(',') ? old : next;
     });
     stage.current?.focus();
@@ -289,7 +294,7 @@ export default function CityPage() {
         return;
       }
       // today's chapter of a long story at this person's place comes before anything else they have
-      const ch = chaptersToday(CITY_SEASONS, loadTownCity(), Date.now()).find((c) => c.chapter.where !== 'town' && c.chapter.at === id);
+      const ch = chaptersToday(shownSeasons(), loadTownCity(), Date.now()).find((c) => c.chapter.where !== 'town' && c.chapter.at === id);
       const s: SceneNow | null = ch ? { kind: 'new', scene: ch.chapter } : sceneNow(scenes, id, loadTownCity(), Date.now());
       if (!s) return;
       if (s.kind === 'locked') {
@@ -1095,7 +1100,7 @@ export default function CityPage() {
                 city={city}
                 now={now}
                 events={eventsToday}
-                seasons={CITY_SEASONS}
+                seasons={shownSeasons()}
                 guests={guests}
                 onEvent={(ev) => {
                   closeSheet();
