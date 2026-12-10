@@ -31,11 +31,11 @@ export const CITY_CGS: readonly CgInfo[] = [
   { id: 'priya-cg-wedding', placeId: 'priya', title: 'Người hỏi em đầu tiên', scene: 'priya-vows' },
   { id: 'priya-cg-red-phone', placeId: 'priya', title: 'Cái điện thoại màu đỏ', scene: 'priya-daily-3' },
   // Tess (the coffee cart)
-  { id: 'tess-cg-flowers', placeId: 'tess', title: 'Hoa thay cho ly cà phê', scene: 'tess-confess' },
+  { id: 'tess-cg-flowers', placeId: 'tess', title: 'Bông hướng dương thứ ba mươi', scene: 'tess-confess' },
   { id: 'tess-cg-cabin-seven', placeId: 'tess', title: 'Cabin số bảy', scene: 'tess-date-1' },
-  { id: 'tess-cg-lemon-cake', placeId: 'tess', title: 'Chiếc bánh chanh thứ mười hai', scene: 'tess-date-2' },
-  { id: 'tess-cg-four-walls', placeId: 'tess', title: 'Bốn bức tường nhìn ra vịnh', scene: 'tess-date-3' },
-  { id: 'tess-cg-burnt-milk', placeId: 'tess', title: 'Chiếc nhẫn trên nắp ly', scene: 'tess-proposal' },
+  { id: 'tess-cg-lemon-cake', placeId: 'tess', title: 'Bánh chanh trong bếp Twin Ovens', scene: 'tess-date-2' },
+  { id: 'tess-cg-four-walls', placeId: 'tess', title: 'Bốn bức tường nhìn ra vịnh', scene: 'tess-date-5' },
+  { id: 'tess-cg-burnt-milk', placeId: 'tess', title: 'Chiếc nhẫn trên ly sô-cô-la', scene: 'tess-proposal' },
   { id: 'tess-cg-wedding', placeId: 'tess', title: 'Cà phê miễn phí bên vịnh', scene: 'tess-vows' },
   { id: 'tess-cg-car-two', placeId: 'tess', title: 'Chìa khóa xe số hai', scene: 'tess-daily-7' },
 ];

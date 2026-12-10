@@ -34,7 +34,8 @@ export const CITY_VOICES: Readonly<Record<string, CastVoice>> = {
   rico: m('Sadachbia', 'quick, chatty, cheerful voice of a taxi driver in his thirties'),
   okafor: f('Vindemiatrix', 'calm, exact voice of an older woman who knows every timetable'),
   pete: m('Achird', 'easy, friendly voice of a middle-aged man'),
-  tess: f('Pulcherrima', 'dry, brisk voice of a young woman who wastes no words'),
+  // her route rewritten (2026-12-10): sunny, as her portrait and her chats are, so a delivery and an accent of her own
+  tess: f('Pulcherrima', 'bright, quick mid-high voice of a young coffee-cart owner, smiling as she talks, brisk on numbers and warmer and slower on names, with a soft Northern English accent'),
   // ── the old market
   nora: f('Aoede', 'bright, warm voice of a florist in her thirties'),
   theo: m('Iapetus', 'quiet, slow voice of a man of few words'),

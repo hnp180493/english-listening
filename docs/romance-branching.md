@@ -415,3 +415,65 @@ khóa dựa vào số, giờ, haven't / I've, wanna / won't (không dùng can / 
   mặt trên chân dung, câu của người Westbay vào danh sách clip Westbay theo giọng họ; cuộc gọi từ thị trấn thay cho cảnh trong ngày nay không đánh dấu chương sau cưới là đã nghe (chương chờ
   ngày gặp mặt); danh sách câu Westbay (`westbayLines`) đi mọi nhánh qua `everyLine`, bỏ câu nói lại rõ (không clip).
 
+## 13. Tuyến Westbay: Tess (`data/city/romance/tess.ts`)
+
+Viết lại theo chuẩn Zoe (session phụ, 2026-12-10), gọn hơn Priya. Chọn một tính cách: **tươi tắn**, như tờ chân dung
+và tin nhắn của cô (`docs/portraits/westbay/tess.md`, `chats.ts ct-tess-*`): nói chuyện với mọi người, đếm mọi thứ,
+gọi người ta là "love"; không còn những câu cụt lủn khô khan. Gói drama (PACK) giữ nguyên, vẫn là Tess khô cũ.
+
+- **Vết thương**: hai mẹ con chuyển nhà chín lần trước khi cô mười sáu tuổi, nên mọi thứ của cô luôn sẵn sàng để đi:
+  xe cà phê có bánh, cái khuôn bánh đã qua chín căn bếp mà chưa bao giờ được dỡ ra, bốn đô hai mươi tiền vé xe trong
+  túi tạp dề, và tám trăm đô "tiền để đi" mà cô góp vào tiền cọc hãng taxi của Rico mà không biết vì sao. Cô thuộc món
+  của mọi người; chẳng ai hỏi món của cô (sô-cô-la nóng). Gieo ở tỏ tình và các buổi 1–3, trả ở buổi 8 ("I gave my
+  leaving money to Rico, and I never left"), cầu hôn và lời thề.
+- **Giấc mơ và tiền** (hai điểm review cũ chưa trả): tiền cửa hàng là một năm tiết kiệm từ ca lái xe số hai; buổi 5 cô
+  ký hợp đồng thuê cửa hàng ở bờ biển, buổi 8 khai trương. Tám trăm đô không cần lấy lại: cô hiểu ra mình đã đem "tiền
+  để đi" cho đi, và đã ở lại. Engine tình yêu không đọc được cờ của truyện chính (`job-live:tess-paid`), nên tuyến tự
+  đứng được; với `gatehouse-2` ("cái xe ở lại đã") chỉ lệch nhẹ: xe vẫn ở, nhưng vào đứng trong góc cửa hàng.
+- **Đường đi**: tỏ tình (suốt một tháng sáng nào cũng cắm một bông hướng dương của Nora vào bình trên xe; bông thứ ba
+  mươi, "What do you drink, Tess?") → 1 cabin số bảy ở vòng đu quay của Fay (Rico đặt giùm), sô-cô-la nóng từ máy
+  trong ga, nút số bốn mươi hai → 2 bếp Twin Ovens buổi tối (Poppy cho mượn lò), cái khuôn bánh của chín căn bếp →
+  3 bảng giờ tàu của bà Okafor, **rẽ nhánh** (eighteen / eighty: "And Westbay's been eighteen months. That's the
+  longest I've stayed anywhere."), gieo tiền vé xe và tám trăm đô → 4 một đêm trên xe số hai, Rico trên bộ đàm, chở
+  Pete về → 5 cửa hàng trống, **rẽ nhánh** (giờ: "The agent's meeting me here at a quarter to nine tomorrow.", a
+  quarter to / a quarter past) → 6 sơn tường vàng hoa anh thảo: Rico sơn, Claire mang sách nấu ăn cũ, mười hai ly cà
+  phê của Priya; xe vẫn đỗ ngoài vỉa hè, chưa dỡ → 7 **khủng hoảng, rẽ nhánh** (won't / wanna) → 8 khai trương, Pete
+  tới lúc sáu giờ năm, bà Okafor đóng ô cửa đi uống ly đầu, Emma gọi từ thị trấn.
+- **Khủng hoảng** (buổi 7, của riêng cô, không phải vali của Lily hay bản dựng bị xóa của Zoe): mười một giờ đêm Chủ
+  nhật, trước sáng khai trương, cô đã chất lại đồ lên xe cà phê và đẩy về chỗ cũ ở quảng trường nhà ga. Câu chìa khóa
+  (câu 4) "Tomorrow's the first morning in the shop. I won't be there." Đúng: a "Won't? Then tell me what scares you.
+  I'm not going anywhere." (+25), b im lặng lấy cái khuôn bánh ra, mở nắp, đặt lên quầy (+20), cả hai đặt
+  `tess-unpacked` (nửa đêm hai người đẩy xe bốn trăm bước xuống bờ biển). Nghe thành "wanna", ấm như câu đúng: c "Then
+  I'll be there at six, Tess. Your first customer." (−5) → cô nói lại rõ ("I won't. I'm not opening it.") → c1 (+12) /
+  c2 bảo cô ngủ một giấc rồi về (−10, cờ `tess-left-the-cart`, `ends: 'part'` khi bond thấp); d "Then let's tell Rico.
+  He'll bring the whole station at six." (−5, Rico trên bộ đàm).
+- **Cờ**: `tess-eighteen` (buổi 3) → kết đẹp, lời thề ("You asked to see month nineteen"); `tess-on-time` (buổi 5) →
+  buổi 7; `tess-unpacked` (buổi 7) → buổi 8; `tess-left-the-cart` (buổi 7) → buổi 8 (cô tự đẩy xe xuống lúc năm giờ
+  năm mươi), kết "chưa", buổi hẹn lại `tess-again-1` (tiếng chuông cửa mới); `tess-date-8`.
+- **Cầu hôn** "Sô-cô-la nóng lúc sáu giờ kém mười": anh đứng sau quầy của cô (chìa khóa riêng cô đưa tuần trước), pha
+  món của cô, sữa cháy; nhẫn buộc trên nắp bằng dây buộc hộp bánh; "Unpack here, with me"; cô thả bốn đô hai mươi tiền
+  vé xe vào hũ tiền boa; ngoài ô kính Pete, bà Okafor, Poppy vỗ tay. Kết: thường, `tess-proposal-good` (bà Okafor: "a
+  punctual proposal"), `tess-proposal-later` ("Ask me again. I'm not going anywhere."). Buổi bù: `tess-mend-1` (wanna /
+  won't: "I wanna show her the shop. And you.", mẹ tới chuyến bốn giờ bốn mươi, vé vào sân ga đầu tiên sau mười tám
+  tháng), `tess-mend-2` (sixteen / sixty: "Sixteen people came back for a second cup. Sixteen.").
+- **Lời thề** (bờ kè, mười giờ sáng sau ca sáng; không mở bằng đếm dòng, không người thân trên xe số 9): mẹ đã tới từ
+  tuần trước và chưa đi, ngồi cạnh bà Okafor; "I've said yes to everyone's order for years. Today I'm saying yes for
+  me."; "I promise to stay. No bus fare, no packed car."; Rico đòi đọc bài ba trang, Gus giữ micro; cà phê miễn phí tới
+  một giờ, Pete được trước.
+- **Sau cưới**: 10 chương có lời kể (một thùng đồ: đồ của cô vừa một thùng, cái khuôn bánh lên kệ quay chỗ móp vào
+  tường; mẹ ở lại ba đêm, có lựa chọn; ly thứ một trăm của Priya, Hana gọi; bốn mươi lần "em ổn", có lựa chọn, Chủ nhật
+  đóng cửa; trả chìa khóa xe số hai, Rico viết "Cảm ơn" vào sổ; bạch đậu khấu thứ Ba của Amira; bảng giá đầu tiên,
+  Claire sửa chính tả; trái tim Pete vẽ trên ô kính; vạch bút chì trên khung cửa, `kid: 'some'`, có lựa chọn; một năm,
+  sáu giờ năm, Pete). 8 cảnh trong ngày, 4 cuộc gọi. Mặt khi nói theo tờ chín mặt.
+- **Mối nối** (để ghi vào `docs/westbay-web.md`, session chính ghi): Tess ↔ Fay (Rico đặt cabin số bảy, buổi 1); Tess
+  ↔ Poppy (lò sau giờ đóng cửa, buổi 2; vỗ tay lúc cầu hôn); Tess ↔ bà Okafor (bảng giờ tàu buổi 3, đóng ô cửa ngày
+  khai trương buổi 8, vé vào sân ga buổi bù 1, "punctual proposal", ngồi cạnh mẹ Tess ở lễ cưới); Tess ↔ Pete (chở về
+  buổi 4, khách đầu tiên lúc sáu giờ năm buổi 8 và mỗi ngày, vỗ tay lúc cầu hôn, hàng đầu lễ cưới với ô, trái tim trên
+  ô kính, một năm); Tess ↔ Rico (bộ đàm buổi 4 và 7-d, sơn tường buổi 6, bài phát biểu, xe số hai, sổ "Cảm ơn"); Rico ↔
+  Gus (cái micro ở lễ cưới; văn phòng ở trạm gác cũ cạnh chòi Gus); Tess ↔ Claire (sách nấu ăn buổi 6, bảng giá chương
+  7); Tess ↔ Priya ↔ Hana (mười hai ly cà phê buổi 6; ly thứ một trăm chương 3, khớp chương 13 của Priya); Tess ↔ Amira
+  (bạch đậu khấu thứ Ba, chương 6); Tess ↔ Emma (gọi điện ngày khai trương; giọng thị trấn `cafe`); Tess ↔ mẹ (chỉ
+  được kể: chín lần chuyển nhà, buổi bù 1, chương 2, lời thề, cảnh trong ngày 5).
+- **Giọng**: Gemini Pulcherrima (giữ), cách nói và giọng riêng: "bright, quick mid-high … with a soft Northern English
+  accent" (`cityVoices.ts`, docs/audio.md); bỏ Kokoro từ 2026-12-10. Khoảng 220 câu Westbay mới có clip (190 của Tess,
+  29 của người quanh cô), 1 câu của Emma (clip thị trấn), 5 câu nói lại rõ (không clip).

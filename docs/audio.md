@@ -218,6 +218,11 @@ Achernar, like Lily, who is set apart by that). The new note changes every key o
 makes all her lines in Gemini; her Kokoro mp3s stay on disk, unused (never delete them). People whose story is heavily
 rewritten move from Kokoro to Gemini the same way.
 
+**Tess moved to Gemini (2026-12-10).** Her route was rewritten (docs/romance-branching.md §13) and she is sunny now, so
+her note became "bright, quick mid-high voice … with a soft Northern English accent" (Gemini Pulcherrima, kept). All
+her keys change; `npm run audio:generate` makes her lines in Gemini, about 190 of hers and 29 of the people in her
+scenes. Her Kokoro mp3s stay on disk, unused (never delete them).
+
 ## Inventory (`src/core/audioInventory.ts`)
 
 `buildAudioInventory()` lists every clip the built-in content can request: `{ key, text, mode, style, source, ref,

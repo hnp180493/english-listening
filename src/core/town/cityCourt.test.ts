@@ -84,7 +84,9 @@ describe('where a step with a Westbay person is played', () => {
     expect(CITY_PHONE_DAILY.tess).toContain(call!.scene);
     const here = romanceSteps(life, 'tess', { ...facts, where: 'city' }, T + 6 * DAY).find((s) => s.kind === 'daily');
     expect(here?.phone).toBeUndefined();
-    expect(CITY_SUITORS.find((s) => s.placeId === 'tess')!.daily).toContain(here!.scene);
+    // her route has a story now (docs/romance-branching.md §13): in Westbay the first chapter comes before the days
+    expect(here).toMatchObject({ heard: 'tess-story-1', scene: { id: 'tess-story-1' } });
+    expect(CITY_SUITORS.find((s) => s.placeId === 'tess')!.story).toContain(here!.scene);
   });
 
   it('married to one with a story (Priya): in Westbay the chapter is told and written down; the call from the town never marks it heard', () => {
