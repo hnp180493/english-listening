@@ -181,9 +181,70 @@ into one clip per line. Westbay over-splits at `--bundle 20`; start at 5.
   and `--cut-packs` trims it with the same checks. Why (2026-12-09): lines with full stops inside ("Right. Of course.
   That's what I thought.") were refused in every pack, their own pauses looking like the gaps between lines; of 98
   lines left, 20 had been refused 3–5 times, each new pack a request lost. On that day 38 lines went alone.
-- **"Checked" means pace and length, never the words.** Nothing listens to what was said: a line Gemini skipped,
+- **"Checked" means pace and length, never the words**, for a pack the silence splitter cuts: a line Gemini skipped,
   reworded or ran into the next one passes when its length and pace look right, and can ship. Clips from the old
-  splitter (before 2026-12-04, e.g. the 210 added by commit 82e1d234) are the most likely to hold such a cut.
+  splitter (before 2026-12-04, e.g. the 210 added by commit 82e1d234) are the most likely to hold such a cut. Only a
+  pack cut by the Whisper rescue (below) has had its words checked.
+
+### Whisper rescue (`--cut-packs`, 2026-12-10)
+
+A pack the silence splitter refuses (two cuts nearly as good, a line off the pack's pace, a cut too fast or slow for
+its words) was a request lost: 140 of 1,024 packs (~14 %) from 2026-12-04 to 12-10, mostly lines with dramatic pauses
+inside ("Read it? Again? Not tonight.") as long as the gaps between lines. Now `--cut-packs` hands such a pack to a
+local speech recognizer, which tells where each line's words end. The owner approved it: "Làm đi".
+
+- **What runs**: [faster-whisper](https://github.com/SYSTRAN/faster-whisper), English model `small.en`
+  (`WHISPER_MODEL`; ~3.9 s a pack of ~16 s on this laptop's CPU, `base.en` ~1.3 s), CPU, int8, through
+  `scripts/whisper_words_worker.py` (WAV in, words with times out; the model
+  loads once per run for all packs). No key, no network after the model's one download from Hugging Face into
+  `.assets-try/whisper-models` (outside git; `WHISPER_MODELS_DIR` to move it, `WHISPER_PYTHON` for another Python).
+- **Install once** (the Python Kokoro uses): `python -m pip install faster-whisper`. Its own audio decoder breaks on
+  PyAV 19, so the worker reads the WAV with `soundfile` (already there for Kokoro). Without faster-whisper a cut run
+  says so and leaves those packs in `packs/left` as before.
+- **The silence splitter stays first.** A pack it cuts is cut exactly as before (the refactor keeps every cut
+  identical); Whisper only ever sees what it refused.
+- **Alignment** (`scripts/whisper-align.mjs alignWordsToLines`): Whisper's words and the pack's lines are reduced to
+  letters (numbers spelt out, "$5" five dollars, "3.4" three point four, "Dr." doctor, apostrophes and punctuation gone) and aligned letter by letter, so a
+  speakable spelling ("I dohn use them", "nodda rescue", "Jusst not forty-two") meets the plain English Whisper
+  writes ("don't", "not a", "just not 42"). Words Whisper invents in the trailing quiet ("Thanks for watching.")
+  are left out. Accepted only when every line's letters match at least 0.75 (`WHISPER_LINE_SIM`), no word of four
+  letters or more of a line went unheard (a short respelling, "yuh", "kin", "Nah", often shares one letter with
+  what Whisper writes), the last 8 letters before each break and the first 8 after it match at
+  least 0.6 (`WHISPER_EDGE_SIM`), and no heard word spans two lines.
+- **The cut** (`audio-lib.mjs planBundleSplitFromWords`): each break goes on the longest quiet (≥ 60 ms) between the
+  end of the line's next-to-last word and the start of the next line's second word (± 200 ms), that ends after the
+  line's last word starts and begins before the next line's first word ends. Not from the edge words alone: Whisper
+  can stretch a word over the quiet (base.en: "and" at 11.68–13.38 s) or place it 0.3 s early, and then only a short
+  dip inside a word is left. A second quiet there at least 0.6 as long is a guess: refused. The cut then goes through the same edge and breath handling as a silence cut (`bundleAnalysis`),
+  and the same per-line checks (`bundleLineProblems`: 35–150 ms a character, not faster than the shipped clips).
+- **Words that do not match are listed, never cut**: a line under 0.75, or a word Whisper did not hear, may be a line
+  Gemini read wrong (or Whisper misheard it). The run logs it (`[Whisper nghe khác chữ]`) and the pack's `.json` in
+  `packs/left` keeps it as `heardOff`, for the owner to listen to.
+- **Records**: a pack Whisper cut has `cutBy: "Whisper, khớp ≥ …"` in its `.json` in `packs/done`, and `leftWhy`, the
+  reason the silence splitter gave.
+- **Run it** (no key needed, ~12 minutes for the 140 left packs; `--source all` so the Westbay lines in the packs are in the inventory): new packs, as
+  before, `node scripts/generate-audio.mjs --cut-packs --source all` (Whisper on by default; `--no-whisper` = the
+  silence splitter alone, `--whisper-model base.en` = the faster, less exact model). The packs already left:
+  `node scripts/generate-audio.mjs --cut-packs --from-left --source all` (rescued packs move to `packs/done`, the
+  rest stay in `packs/left` with the new reason). `--dry-run` with either says what would be cut and writes and
+  moves nothing.
+- **Measured** (2026-12-10, read-only copies of the real packs, `small.en`):
+  - **Packs the silence splitter cut** (52 of `packs/done`, every 17th): Whisper cuts 49 at exactly the same quiets
+    (0 ms apart), refuses 3 (Whisper misheard a respelt line, or a word: "Up yuh come" heard "I've become"), and cuts
+    none differently. Its own word times put every one of 128 breaks inside or within 150 ms of the accepted quiet.
+    The refactor of `planBundleSplit` cuts all 52 exactly as before.
+  - **The 140 packs left**: 99 rescued, 41 still left: 18 by the pace checks after a sure Whisper cut (a line faster
+    than the shipped clips, or outside 35–150 ms a character), 14 with two quiets alike at a break, 9 by the words
+    (a weak break, a word unheard, a line heard otherwise). Of the 99, 85 are the silence splitter's own best guess,
+    14 a different cut. `base.en` cuts the 89 packs both rescue identically.
+  - **Each rescued clip heard alone** (408 clips written out, transcribed by `base.en`, a second ear): 382 hold
+    exactly their line. None of the other 26 holds a word of the line before or after it: Whisper invented words
+    in the quiet ("Okay. I want to approve this."), repeated the last word, or misheard one ("drawer" as "door");
+    two were checked by their times, the word is inside the clip.
+  - **Words that did not match in left packs** (4 packs with `small.en`, 12 with `base.en`): e.g. "Could we see a
+    menu" heard "Can we see a menu", "I said the pier" heard "the pure", "Out of sight." heard "I'll just",
+    "the whole town" heard "the hotel". Some are Gemini's, some Whisper's: listen before remaking.
+  - Nobody has listened to a rescued clip yet.
 
 ### Remaking chosen clips (`--keys k1,k2`)
 
@@ -366,7 +427,10 @@ shipped clips are therefore requested exactly like the app's live AI voice.
 | `--bundle N` | off | N lines (≥ 2) of one voice and style in one request, cut into clips (sequential only; "Bundles" above) |
 | `--no-halt-on-pack-fail` | | with `--bundle`: a pack that fails makes its lines one by one instead of stopping / waiting |
 | `--raw` | | with `--bundle`: only speak, keep each reply whole in `<work>/packs` |
-| `--cut-packs` | | no key: cut the packs a `--raw` run saved (`packs/done`, `packs/left`) |
+| `--cut-packs` | | no key: cut the packs a `--raw` run saved (`packs/done`, `packs/left`); a pack the silence splitter refuses goes to Whisper ("Whisper rescue") |
+| `--from-left` | | with `--cut-packs`: cut the packs in `packs/left` again |
+| `--no-whisper` / `--whisper-model M` | on / `small.en` | with `--cut-packs`: no Whisper rescue / another faster-whisper model |
+| `--dry-run` with `--cut-packs` | | say what would be cut; write and move nothing |
 | `--solo-after N` | 2 | with `--bundle`: a line refused N times in `packs/left` is asked for alone (0 = never) |
 | `--keys k1,k2` | | remake exactly these clips, each alone; the old files move to `<work>/replaced/` ("Remaking chosen clips" above) |
 

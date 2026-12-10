@@ -8,6 +8,8 @@ import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Mp3Encoder } from '@breezystack/lamejs'
+import { spawn } from 'node:child_process'
+import { alignWordsToLines } from './whisper-align.mjs'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /** Where clips and manifest.json go (served as /audio/ by Vite, copied next to the portable HTML). */
@@ -203,57 +205,14 @@ export function planBundleSplit(
   samples,
   sampleRate,
   texts,
-  { minGapMs = 250, frameMs = 10, margin = BUNDLE_SPLIT_MARGIN, A = 4, B = 2, D = 1, paceLo = 0.55, paceHi = 1.8, edge = 300, reachMs = 300, breathMs = BREATH_MAX_MS, breathDb = BREATH_BELOW_DB } = {},
+  { margin = BUNDLE_SPLIT_MARGIN, A = 4, B = 2, D = 1, paceLo = 0.55, paceHi = 1.8, ...rest } = {},
 ) {
   const k = texts?.length ?? 0
   const none = (why) => ({ bounds: null, why, cost: null, runnerUp: null, margin: null, lines: [] })
   if (k < 1) return none('không có câu nào')
-  const hop = Math.max(1, Math.round((frameMs / 1000) * sampleRate))
-  const frames = Math.floor(samples.length / hop)
-  if (frames < 2) return none('không có tiếng')
-  const env = new Float64Array(frames)
-  for (let f = 0; f < frames; f++) {
-    let q = 0
-    for (let j = f * hop; j < (f + 1) * hop; j++) q += samples[j] * samples[j]
-    env[f] = 20 * Math.log10(Math.sqrt(q / hop) / 32768 + 1e-9)
-  }
-  // quiet = 33 dB under the loud end of this reply (never above −35 dBFS): follows the take's own level
-  const sorted = Float64Array.from(env).sort()
-  const loudRef = sorted[Math.floor(sorted.length * 0.95)]
-  const thr = Math.min(-35, loudRef - 33)
-  const minGap = Math.max(1, Math.round(minGapMs / frameMs))
-  // a breath or a sigh alone in a quiet stretch (owner 2026-12-10, "mắc gì xoá, đang sinh động"): not speech for the
-  // cut, so it is never a line nor splits the quiet round it into two candidate boundaries; toBounds gives it to the
-  // nearer line (a breath before a line belongs to that line)
-  const breaths = findBreaths(env, thr, loudRef, { minGap, maxFrames: Math.round(breathMs / frameMs), belowDb: breathDb })
-  const isBreath = new Uint8Array(frames)
-  for (const [a, b] of breaths) isBreath.fill(1, a, b)
-  const loud = (f) => env[f] >= thr && !isBreath[f]
-  let f0 = 0
-  while (f0 < frames && !loud(f0)) f0++
-  let f1 = frames
-  while (f1 > f0 && !loud(f1 - 1)) f1--
-  if (f0 >= f1) return none('không có tiếng')
-  /** quiet stretches inside the speech: [first quiet frame, first loud frame after it) */
-  const gaps = []
-  for (let f = f0; f < f1; ) {
-    if (loud(f)) {
-      f++
-      continue
-    }
-    let g = f
-    while (g < f1 && !loud(g)) g++
-    if (g - f >= minGap) gaps.push([f, g])
-    f = g
-  }
-  const chars = texts.map((t) => Math.max(1, String(t ?? '').length))
-  const lineStats = (bounds) =>
-    bounds.map(([a, b], i) => ({
-      ms: Math.round(((b - a) / sampleRate) * 1000),
-      msPerChar: Math.round(((b - a) / sampleRate) * 1000 / chars[i]),
-      // the breath (and the quiet up to the words) this line was given: not words, so not counted in its pace
-      breathMs: (bounds.breathFrames?.[i] ?? 0) * frameMs,
-    }))
+  const an = bundleAnalysis(samples, sampleRate, texts, rest)
+  if (!an) return none('không có tiếng')
+  const { hop, frames, loud, f0, f1, gaps, breaths, chars, lineStats } = an
   if (k === 1) {
     const [[a, b]] = attachBreaths([[f0, f1]], breaths)
     const bounds = Object.assign([[a * hop, b * hop]], { breathFrames: [f0 - a + (b - f1)] })
@@ -314,30 +273,7 @@ export function planBundleSplit(
     if (alt && (!second || alt.cost < second.cost)) second = alt
   }
   const runnerUp = second ? second.cost : Infinity
-  // edges like trimSilence's (first / last sample at or over `edge`), so a soft last consonant under the envelope's
-  // quiet line is kept; never more than `reachMs` past the envelope's edge nor past the middle of the gap
-  const reach = Math.round((reachMs / 1000) * sampleRate)
-  const toBounds = (chosen) => {
-    const fb = []
-    let start = f0
-    for (const g of chosen) {
-      fb.push([start, gaps[g][0]])
-      start = gaps[g][1]
-    }
-    fb.push([start, f1])
-    const withBreaths = attachBreaths(fb, breaths)
-    const out = withBreaths.map(([a, b]) => [a * hop, b * hop])
-    out.breathFrames = withBreaths.map(([a, b], i) => fb[i][0] - a + (b - fb[i][1]))
-    for (let i = 0; i < out.length; i++) {
-      const lo = i > 0 ? Math.ceil((out[i - 1][1] + out[i][0]) / 2) : 0
-      const hi = i < out.length - 1 ? Math.floor((out[i][1] + out[i + 1][0]) / 2) : samples.length
-      let [a, b] = out[i]
-      for (let j = Math.max(lo, a - reach); j < a; j++) if (Math.abs(samples[j]) >= edge) { a = j; break }
-      for (let j = Math.min(hi, b + reach) - 1; j >= b; j--) if (Math.abs(samples[j]) >= edge) { b = j + 1; break }
-      out[i] = [a, b]
-    }
-    return out
-  }
+  const toBounds = (chosen) => an.toBounds(chosen.map((g) => gaps[g]))
   const bounds = toBounds(win.chosen)
   const gotMargin = runnerUp - win.cost
   const plan = {
@@ -365,6 +301,212 @@ export function planBundleSplit(
     }
   }
   return plan
+}
+
+/**
+ * The loudness analysis planBundleSplit and planBundleSplitFromWords share: a 10 ms envelope, its quiet line, the
+ * breaths, the speech's first and last loud frame, every quiet stretch of `minGapMs` or more inside the speech
+ * (`gaps`, [first quiet frame, first loud frame after it)), and `toBounds(cuts)`: the lines' samples when they break at
+ * these quiet stretches, with the breaths given to their lines and the edges widened like trimSilence's. Null when
+ * there is no speech.
+ */
+export function bundleAnalysis(samples, sampleRate, texts, { minGapMs = 250, frameMs = 10, edge = 300, reachMs = 300, breathMs = BREATH_MAX_MS, breathDb = BREATH_BELOW_DB } = {}) {
+  const hop = Math.max(1, Math.round((frameMs / 1000) * sampleRate))
+  const frames = Math.floor(samples.length / hop)
+  if (frames < 2) return null
+  const env = new Float64Array(frames)
+  for (let f = 0; f < frames; f++) {
+    let q = 0
+    for (let j = f * hop; j < (f + 1) * hop; j++) q += samples[j] * samples[j]
+    env[f] = 20 * Math.log10(Math.sqrt(q / hop) / 32768 + 1e-9)
+  }
+  // quiet = 33 dB under the loud end of this reply (never above −35 dBFS): follows the take's own level
+  const sorted = Float64Array.from(env).sort()
+  const loudRef = sorted[Math.floor(sorted.length * 0.95)]
+  const thr = Math.min(-35, loudRef - 33)
+  const minGap = Math.max(1, Math.round(minGapMs / frameMs))
+  // a breath or a sigh alone in a quiet stretch (owner 2026-12-10, "mắc gì xoá, đang sinh động"): not speech for the
+  // cut, so it is never a line nor splits the quiet round it into two candidate boundaries; toBounds gives it to the
+  // nearer line (a breath before a line belongs to that line)
+  const breaths = findBreaths(env, thr, loudRef, { minGap, maxFrames: Math.round(breathMs / frameMs), belowDb: breathDb })
+  const isBreath = new Uint8Array(frames)
+  for (const [a, b] of breaths) isBreath.fill(1, a, b)
+  const loud = (f) => env[f] >= thr && !isBreath[f]
+  let f0 = 0
+  while (f0 < frames && !loud(f0)) f0++
+  let f1 = frames
+  while (f1 > f0 && !loud(f1 - 1)) f1--
+  if (f0 >= f1) return null
+  /** quiet stretches inside the speech: [first quiet frame, first loud frame after it) */
+  const gaps = []
+  for (let f = f0; f < f1; ) {
+    if (loud(f)) {
+      f++
+      continue
+    }
+    let g = f
+    while (g < f1 && !loud(g)) g++
+    if (g - f >= minGap) gaps.push([f, g])
+    f = g
+  }
+  const chars = texts.map((t) => Math.max(1, String(t ?? '').length))
+  const lineStats = (bounds) =>
+    bounds.map(([a, b], i) => ({
+      ms: Math.round(((b - a) / sampleRate) * 1000),
+      msPerChar: Math.round(((b - a) / sampleRate) * 1000 / chars[i]),
+      // the breath (and the quiet up to the words) this line was given: not words, so not counted in its pace
+      breathMs: (bounds.breathFrames?.[i] ?? 0) * frameMs,
+    }))
+  // edges like trimSilence's (first / last sample at or over `edge`), so a soft last consonant under the envelope's
+  // quiet line is kept; never more than `reachMs` past the envelope's edge nor past the middle of the gap
+  const reach = Math.round((reachMs / 1000) * sampleRate)
+  /** [first, end) samples of each line when the lines break at these quiet stretches ([first, end) frames each) */
+  const toBounds = (cuts) => {
+    const fb = []
+    let start = f0
+    for (const [a, b] of cuts) {
+      fb.push([start, a])
+      start = b
+    }
+    fb.push([start, f1])
+    const withBreaths = attachBreaths(fb, breaths)
+    const out = withBreaths.map(([a, b]) => [a * hop, b * hop])
+    out.breathFrames = withBreaths.map(([a, b], i) => fb[i][0] - a + (b - fb[i][1]))
+    for (let i = 0; i < out.length; i++) {
+      const lo = i > 0 ? Math.ceil((out[i - 1][1] + out[i][0]) / 2) : 0
+      const hi = i < out.length - 1 ? Math.floor((out[i][1] + out[i + 1][0]) / 2) : samples.length
+      let [a, b] = out[i]
+      for (let j = Math.max(lo, a - reach); j < a; j++) if (Math.abs(samples[j]) >= edge) { a = j; break }
+      for (let j = Math.min(hi, b + reach) - 1; j >= b; j--) if (Math.abs(samples[j]) >= edge) { b = j + 1; break }
+      out[i] = [a, b]
+    }
+    return out
+  }
+  return { hop, frames, frameMs, env, thr, loudRef, minGap, loud, f0, f1, gaps, breaths, chars, lineStats, toBounds }
+}
+
+/**
+ * The Whisper tie-break (docs/audio.md "Whisper rescue"): a pack the silence splitter refuses is cut where a local
+ * Whisper heard one line end and the next begin. `words`: [{ w, s, e, p }] from scripts/whisper_words_worker.py.
+ * The words are aligned to the lines (whisper-align.mjs alignWordsToLines; refused unless every line and every break
+ * matches well); each break is then snapped to the longest quiet (≥ `minQuietMs`) between the end of the line's
+ * next-to-last word and the start of the next line's second word (± `snapMs`) that ends after the line's last word
+ * starts and begins before the next line's first word ends. A second quiet there at least `rivalShare` as long is a
+ * guess: refused. The cut then goes through bundleAnalysis's
+ * toBounds (breaths, edges), as a silence cut does. Not a pace check: the caller's per-line checks still run.
+ * Returns { bounds | null, why?, lines, whisper: the alignment }.
+ */
+export function planBundleSplitFromWords(samples, sampleRate, texts, words, { snapMs = 200, minQuietMs = 60, rivalShare = 0.6, ...rest } = {}) {
+  const k = texts?.length ?? 0
+  const none = (why, whisper = null) => ({ bounds: null, why, lines: [], whisper })
+  if (k < 1) return none('không có câu nào')
+  const an = bundleAnalysis(samples, sampleRate, texts, rest)
+  if (!an) return none('không có tiếng')
+  const al = alignWordsToLines(texts, words ?? [])
+  if (!al.ok) return none(`Whisper: ${al.why}`, al)
+  const { frameMs, loud, f0, f1 } = an
+  const toFrame = (sec) => Math.round((sec * 1000) / frameMs)
+  const minQuiet = Math.max(1, Math.round(minQuietMs / frameMs))
+  const runs = []
+  for (let f = f0; f < f1; ) {
+    if (loud(f)) {
+      f++
+      continue
+    }
+    let g = f
+    while (g < f1 && !loud(g)) g++
+    if (g - f >= minQuiet) runs.push([f, g])
+    f = g
+  }
+  const cuts = []
+  for (let i = 0; i < k - 1; i++) {
+    const { first: aFirst, last: aLast } = al.lines[i]
+    const { first: bFirst, last: bLast } = al.lines[i + 1]
+    const lastWord = words[aLast]
+    const firstWord = words[bFirst]
+    // the reach of the break: from the end of the line's next-to-last word to the start of the next line's second
+    // word (± snapMs), never before the previous break. Not from the edge words alone: Whisper can stretch one of them
+    // over the quiet ("and" at 11.68–13.38 s) or place it 0.3 s early, and then only a short dip inside a word is left.
+    const snap = toFrame(snapMs / 1000)
+    const lo = Math.max(toFrame(aLast > aFirst ? words[aLast - 1].e : lastWord.s) - snap, cuts.length ? cuts[cuts.length - 1][1] : f0)
+    const hi = toFrame(bLast > bFirst ? words[bFirst + 1].s : firstWord.e) + snap
+    // and the quiet must end after the line's last word starts and begin before the next line's first word ends: a
+    // pause inside the line, before its last word ("Again? … Not tonight."), is not the break
+    const near = runs
+      .filter(([a, b]) => a >= lo && b <= hi && b > toFrame(lastWord.s) && a < toFrame(firstWord.e))
+      .sort((x, y) => y[1] - y[0] - (x[1] - x[0]))
+    if (!near.length) return none(`Whisper: không có chỗ lặng nào ở chỗ ngắt sau câu ${i + 1} (${al.breaks[i].end.toFixed(2)}–${al.breaks[i].start.toFixed(2)} s)`, al)
+    if (near.length > 1 && near[1][1] - near[1][0] >= rivalShare * (near[0][1] - near[0][0])) {
+      return none(`Whisper: hai chỗ lặng gần ngang nhau ở chỗ ngắt sau câu ${i + 1}, không đoán`, al)
+    }
+    cuts.push(near[0])
+  }
+  const bounds = an.toBounds(cuts)
+  return { bounds, lines: an.lineStats(bounds), whisper: al, cuts }
+}
+
+/** splitBundleSpeech with the Whisper tie-break (planBundleSplitFromWords): clips, or [] with `.why`. */
+export function splitBundleSpeechFromWords(samples, sampleRate, texts, words, { padMs = 0, ...opts } = {}) {
+  const plan = planBundleSplitFromWords(samples, sampleRate, texts, words, opts)
+  if (!plan.bounds) return Object.assign([], { why: plan.why, plan })
+  return Object.assign(padRegions(samples, sampleRate, plan.bounds, padMs), { plan })
+}
+
+/**
+ * The Whisper model the rescue uses (faster-whisper name; docs/audio.md "Whisper rescue"). small.en over base.en
+ * (2026-12-10, 192 real packs): its word times are closer (base.en once stretched a word over a 1.2 s quiet), it
+ * rescues more and flags fewer lines falsely; ~3.9 s a pack against ~1.3 s on this CPU.
+ */
+export const WHISPER_MODEL = 'small.en'
+/** Where the model is downloaded once and kept (outside git). */
+export const WHISPER_MODELS_DIR = join(ROOT, '.assets-try', 'whisper-models')
+
+/**
+ * Words with times for each WAV, from a local Whisper (scripts/whisper_words_worker.py: faster-whisper, CPU, int8; the
+ * model loads once for all). `jobs`: [{ id, wav }]. Resolves to Map id → [{ w, s, e, p }] (a file Whisper could not
+ * read is missing from it); rejects when Python or faster-whisper is not there. `onRow(row)` sees each result as it
+ * comes. Python from WHISPER_PYTHON (default `python`), the models from WHISPER_MODELS_DIR.
+ */
+export async function whisperWords(jobs, { model = WHISPER_MODEL, modelsDir = process.env.WHISPER_MODELS_DIR || WHISPER_MODELS_DIR, python = process.env.WHISPER_PYTHON || 'python', jobsFile, onRow } = {}) {
+  const out = new Map()
+  if (!jobs.length) return out
+  const file = jobsFile ?? join(modelsDir, `jobs-${process.pid}-${Date.now()}.json`)
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(file, JSON.stringify(jobs))
+  const args = ['-I', join(ROOT, 'scripts', 'whisper_words_worker.py'), '--jobs', file, '--model', model, '--models-dir', modelsDir]
+  try {
+    await new Promise((res, rej) => {
+      const child = spawn(python, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, HF_HUB_DISABLE_SYMLINKS_WARNING: '1' } })
+      let buf = ''
+      let err = ''
+      child.stdout.setEncoding('utf8')
+      child.stdout.on('data', (d) => {
+        buf += d
+        let nl
+        while ((nl = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, nl).trim()
+          buf = buf.slice(nl + 1)
+          if (!line) continue
+          let row
+          try {
+            row = JSON.parse(line)
+          } catch {
+            continue
+          }
+          if (row.ok) out.set(row.id, row.words)
+          onRow?.(row)
+        }
+      })
+      child.stderr.on('data', (d) => (err = (err + d).slice(-4000)))
+      child.on('error', (e) => rej(new Error(`không chạy được ${python}: ${e.message}`)))
+      child.on('close', (code) =>
+        code === 0 ? res() : rej(new Error(`Whisper dừng (mã ${code}). Cài: python -m pip install faster-whisper\n${err.trim().split('\n').slice(-3).join('\n')}`)),
+      )
+    })
+  } finally {
+    if (!jobsFile) await unlink(file).catch(() => undefined)
+  }
+  return out
 }
 
 /** A breath or a sigh is at most this long (ms) … */
