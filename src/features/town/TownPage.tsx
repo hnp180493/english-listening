@@ -71,6 +71,7 @@ import type { StageKid } from './engine/sim';
 import { disposeHats } from './three/chars/hats';
 import { disposeSharedMaterials } from './three/chars/materials';
 import { disposePortraits } from './three/chars/portrait';
+import { disposeLootAvatar } from './three/chars/lootAvatar';
 import { disposeProps } from './three/chars/props';
 import { disposeOffscreen } from './three/offscreen';
 import { disposeThumbs } from './three/thumbs';
@@ -147,6 +148,7 @@ function releaseTownGraphics(): void {
   window.setTimeout(() => {
     if (townPages > 0) return;
     disposePortraits();
+    disposeLootAvatar();
     disposeThumbs();
     disposeOffscreen();
     disposeSharedMaterials();

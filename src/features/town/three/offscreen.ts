@@ -100,18 +100,31 @@ const _s = new Vector3();
  * Aim the studio's camera at `obj` (or several things together) from a yaw (radians, from +X towards +Z: π/2 looks from the front, +Z) and a pitch
  * (radians down), as close as fits its bounding box in `fill` of the view. The object is not moved.
  */
-export function frame(st: Studio, obj: Object3D | readonly Object3D[], o: { yaw?: number; pitch?: number; fill?: number; aspect?: number; lift?: number } = {}): void {
-  const yaw = o.yaw ?? Math.PI / 2 - 0.62;
-  const pitch = o.pitch ?? 0.5;
-  const aspect = o.aspect ?? 1;
+export function frame(st: Studio, obj: Object3D | readonly Object3D[], o: FrameOptions = {}): void {
   _box.makeEmpty();
   for (const one of Array.isArray(obj) ? obj : [obj]) {
     one.updateMatrixWorld(true);
     _box.expandByObject(one, true);
   }
-  if (_box.isEmpty()) return;
-  _box.getCenter(_c);
-  _box.getSize(_s);
+  frameBox(st, _box, o);
+}
+
+export interface FrameOptions {
+  yaw?: number;
+  pitch?: number;
+  fill?: number;
+  aspect?: number;
+  lift?: number;
+}
+
+/** `frame` for a box already measured (an avatar is measured by its bones: a skinned mesh's box is its bind pose's). */
+export function frameBox(st: Studio, box: Box3, o: FrameOptions = {}): void {
+  const yaw = o.yaw ?? Math.PI / 2 - 0.62;
+  const pitch = o.pitch ?? 0.5;
+  const aspect = o.aspect ?? 1;
+  if (box.isEmpty()) return;
+  box.getCenter(_c);
+  box.getSize(_s);
   _c.y += (o.lift ?? 0) * _s.y;
   const cam = st.camera;
   cam.aspect = aspect;
@@ -122,7 +135,7 @@ export function frame(st: Studio, obj: Object3D | readonly Object3D[], o: { yaw?
   const up = new Vector3().crossVectors(right, dir).negate().normalize();
   let need = 0;
   for (let i = 0; i < 8; i++) {
-    const p = new Vector3(i & 1 ? _box.max.x : _box.min.x, i & 2 ? _box.max.y : _box.min.y, i & 4 ? _box.max.z : _box.min.z).sub(_c);
+    const p = new Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(_c);
     const depth = p.dot(dir);
     need = Math.max(need, Math.abs(p.dot(up)) / half + depth, Math.abs(p.dot(right)) / (half * aspect) + depth);
   }

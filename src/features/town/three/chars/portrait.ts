@@ -199,7 +199,7 @@ function want(id: CharacterId, who: string, size: number, opts: PortraitOptions)
     if (ep !== epoch) return;
     let person: Character3DPlus | null = null;
     try {
-      person = await dress(id, opts, () => ep !== epoch);
+      person = await dressAvatar(id, opts, () => ep !== epoch);
     } catch (err) {
       console.warn('[town] avatar portrait not drawn, the usual one stays:', id, err);
     }
@@ -241,9 +241,12 @@ async function pump(): Promise<void> {
   }
 }
 
-/** A person dressed in their avatar, standing for a portrait (null when they are no longer wanted). */
-async function dress(id: CharacterId, opts: PortraitOptions, gone: () => boolean): Promise<Character3DPlus | null> {
-  const person = createPerson(id, undefined, { mood: 'neutral', studio: true });
+/**
+ * A person dressed in their avatar, standing for a picture, its shaders compiled (null when they are no longer
+ * wanted). Also the wardrobe's and the egg shop's pictures of the learner (./lootAvatar.ts), smiling there.
+ */
+export async function dressAvatar(id: CharacterId, opts: PortraitOptions, gone: () => boolean, mood: 'neutral' | 'happy' = 'neutral'): Promise<Character3DPlus | null> {
+  const person = createPerson(id, undefined, { mood, studio: true });
   if (opts.hat) person.setHat(opts.hat);
   if (opts.outfit) person.setOutfit(opts.outfit);
   person.setHeading(Math.PI / 2 + 0.3, true);

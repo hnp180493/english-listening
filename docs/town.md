@@ -1939,6 +1939,14 @@ panels (`three/loot3d.ts`: the egg shop's reveal, the wardrobe's tiles and its l
   Titles: every title available, the egg titles not owned as locked rows, and how many more come from achievements,
   projects and levels. Pictures: `eggs/LootPicture.tsx` (a pet whole, a hat on the player's head, the player in an
   outfit, a title as a ribbon icon; still pictures cached, the reveal alive; also used by the egg shop's reveal).
+  With the people look 'anime' (owner, 2026-12-10: "sao đang là anime3d mà hiện model cũ?") the learner in these
+  pictures is their VRoid avatar, as in the town: ONE avatar (`three/chars/lootAvatar.ts`, read through
+  `portrait.ts dressAvatar`, smiling) held while a picture of them is on screen and freed 45 s after the last (or on
+  leaving the town); each picture puts its own hat (`putHat`) and outfit on it just before it draws. An outfit reads
+  as the colour of the avatar's top (the learner's avatar is a tintable base: `vrmBody setOutfit`), exactly as it is
+  worn in the town. Until the avatar is there a picture is a quiet block (`is-waiting`), never the code body; a file
+  that does not load gives the code body back for the visit. The pets beside it are sized as in the town (`petScale`).
+  The classic look is as before.
 - **Sưu tầm** (`AlbumPanel.tsx`, `album/`): calls `checkTownUnlocks()` when it opens. Thành tích (folded on
   2026-11-23, the owner found 34 rows "scroll dài quá"): one row per chain (`albumChains`: the achievements of one
   metric, 10 → 50 → 150 → 300 câu, the eight "Bậc thầy" side by side; 13 rows), showing the step to work on (the
@@ -3345,7 +3353,7 @@ in code again.
     avatars on, `characters.ts createPet` draws them at `petScale` (a dog, a fox, a panda 0.58: just over the knee; a
     cat and the small ones 0.5), the speed handed to their legs divided by it so the feet keep their step; in a room
     with the room's people (`ROOM_GROW`). The classic people keep them as built; the wardrobe's and the egg's pictures
-    (beside the code body) too. Where the pet walks behind the player and the town cat's body in the sim are as before.
+    follow the look (beside the avatar since 2026-12-10, §10 Tủ đồ). Where the pet walks behind the player and the town cat's body in the sim are as before.
     Pictures `pet-after*.png` against `gait-jog-1400.png`.
   - The body "sat on the ground" in those pictures was not the new rhythm: it came from motion reduced (above), and
     every picture from `scripts/town-shot.mjs` is taken that way (the headless browser asks for reduced motion), so
