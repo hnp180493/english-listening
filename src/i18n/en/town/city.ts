@@ -2263,7 +2263,6 @@ const city: Record<string, string> = {
   'Mười hai phút trên đu quay': 'Twelve minutes on the wheel',
   'Chuyện chưa từng nói ra': 'Something never said out loud',
   'Cầu hôn trên vỉa hè': 'A proposal on the pavement',
-  'Chương trình chỉ một dòng': 'An agenda of one line',
   'Cái điện thoại màu đỏ': 'The red phone',
   'Hoa thay cho ly cà phê': 'Flowers instead of coffee',
   'Cabin số bảy': 'Cabin seven',
@@ -2732,6 +2731,12 @@ const city: Record<string, string> = {
   'Claire đã đọc hai nghìn cái tên trong phòng thu của tôi. Chị ấy biết giọng thật của tôi.': 'Claire read two thousand names in my studio. She knows how I really sound.',
   'Claire của bạn đang soát từng chữ tôi nói năm nay. Cảm ơn chị ấy giùm tôi.': 'Your Claire is checking every word I said this year. Tell her thank you.',
   '{} Chỗ {}.': '{0} At {1}.',
+  'Người hỏi em đầu tiên': 'The one who asked me first',
+  'Cả ba cái điện thoại đều tắt. Hana cho em nghỉ tối nay, ghi bằng bút mực.': 'All three phones are off. Hana gave me the evening, in pen.',
+  'Ba điện thoại tắt hết. Tên chồng em ở trang chín, em ở lại nghe cho bằng được.': 'Three phones off. My husband\'s on page nine, and I\'m staying to hear it.',
+  'Priya, cô đọc giùm mấy cái tên bên công ty cô nhé. Không ai đọc nhanh bằng cô.': 'Priya, you read the Meridian names. Nobody says them faster.',
+  'Chúc ngủ ngon cả Meridian nữa. Priya bảo cả ba cái điện thoại của cô ấy đều tắt rồi.': 'Goodnight to Meridian too. Priya says all three of her phones are off.',
+  'Tin nhắn của ông Whitlock, và Sarah sẽ lên. Hana, đừng có đụng vào mấy cái bàn.': 'Mr Whitlock\'s message, and Sarah is coming up. Hana, leave the desks alone.',
 };
 
 export default city;

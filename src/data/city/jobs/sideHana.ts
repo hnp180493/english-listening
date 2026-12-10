@@ -236,7 +236,7 @@ const LINES_3 = [
   { id: c('p02'), who: 'hana', text: 'Mate. Twice. That is Colin, and he got the town right.', vi: 'Mate. Hai lần. Đó là Colin, và anh ta gọi đúng tên.' },
   { id: c('p03'), who: 'hana', text: 'That is Dev. He says the town office, like everybody does.', vi: 'Đó là Dev. Cậu ấy nói văn phòng thị trấn, như mọi người.' },
   // the Monday meeting on the pavement
-  { id: c('h01'), who: 'priya', text: "Mr Whitlock's message, and Sarah is coming up. I'll put two desks together.", vi: 'Tin nhắn của ông Whitlock, và Sarah sẽ lên. Tôi sẽ kê hai cái bàn sát nhau.' },
+  { id: c('h01'), who: 'priya', text: "Mr Whitlock's message, and Sarah is coming up. Hana, leave the desks alone.", vi: 'Tin nhắn của ông Whitlock, và Sarah sẽ lên. Hana, đừng có đụng vào mấy cái bàn.' },
   { id: c('h02'), who: 'priya', text: 'You gave me the wrong message. I nearly missed that Sarah was coming.', vi: 'Bạn đưa nhầm tin nhắn. Suýt nữa tôi không biết Sarah sẽ lên.' },
   { id: c('h03'), who: 'priya', text: 'Half ten? We started at half nine. We always start at half nine.', vi: 'Mười rưỡi á? Bọn tôi bắt đầu lúc chín rưỡi. Lúc nào cũng chín rưỡi.' },
   { id: c('h04'), who: 'whitlock', text: 'Old Bridge. Is that wrong? It is wrong, isn\'t it. Eight years.', vi: 'Cầu Cũ. Sai à? Sai rồi phải không. Tám năm rồi.' },

@@ -54,6 +54,7 @@ const PAID: Cond = { all: [PROMISED, KEPT_TESS, { not: WORST }, { not: TOOK }] }
 const PARTNERS_END = [
   { line: id('e06'), if: { partner: 'jonah' } },
   { line: id('e07'), if: { partner: 'amira' } },
+  { line: id('e08'), if: { partner: 'priya' } },
 ] satisfies Said[];
 
 const LINES = [
@@ -174,6 +175,7 @@ const LINES = [
   { id: id('e05'), who: 'kit', text: 'You found the reel in fifteen. I trusted your ears again tonight.', vi: 'Bạn tìm ra cuộn băng ở kho mười lăm. Tối nay tôi lại tin tai bạn.' },
   { id: id('e06'), who: 'marcus', text: 'Jonah plays us out tonight. Half a song, for the one he loves.', vi: 'Tối nay Jonah chơi nhạc kết chương trình. Nửa bài hát, cho người anh ấy yêu.' },
   { id: id('e07'), who: 'marcus', text: "Amira's spice stall shut early tonight. She's listening at Nora's.", vi: 'Tối nay sạp gia vị của Amira đóng sớm. Cô ấy đang nghe đài ở nhà Nora.' },
+  { id: id('e08'), who: 'marcus', text: 'Goodnight to Meridian too. Priya says all three of her phones are off.', vi: 'Chúc ngủ ngon cả Meridian nữa. Priya bảo cả ba cái điện thoại của cô ấy đều tắt rồi.' },
   { id: id('n1'), who: 'marcus', text: "A word to Westbay. A voice can be borrowed. A habit can't.", vi: 'Một lời với Westbay. Giọng thì mượn được. Thói quen thì không.' },
   { id: id('n3'), who: 'kit', text: 'Coastline has sold Bay FM to its listeners. Signed this morning, in pen.', vi: 'Coastline đã bán Bay FM cho thính giả. Ký sáng nay, bằng bút mực.' },
 ];

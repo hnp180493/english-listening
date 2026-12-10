@@ -212,6 +212,12 @@ them again (it only makes missing clips). Their manifest entries carry `eng: 'ko
 `generate-audio.mjs` keeps when it rebuilds the manifest (`keepEngine`) and the app reads (`audioManifest.clipEngine`)
 to name the voice "Kokoro (có sẵn)" instead of "Gemini · X (có sẵn)". Nobody has listened to them all.
 
+**Priya moved to Gemini (2026-12-10).** Her route was rewritten (docs/romance-branching.md §12), so her voice note in
+`CITY_VOICES` became a delivery and an accent of her own ("brisk, clear mid-low … with a light British accent"; Gemini
+Achernar, like Lily, who is set apart by that). The new note changes every key of hers, so `npm run audio:generate`
+makes all her lines in Gemini; her Kokoro mp3s stay on disk, unused (never delete them). People whose story is heavily
+rewritten move from Kokoro to Gemini the same way.
+
 ## Inventory (`src/core/audioInventory.ts`)
 
 `buildAudioInventory()` lists every clip the built-in content can request: `{ key, text, mode, style, source, ref,

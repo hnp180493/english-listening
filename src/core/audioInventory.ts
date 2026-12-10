@@ -577,7 +577,7 @@ function addRomance(c: Collector, { suitors, kids, kidTopics = [] }: NonNullable
     // every branch of a branching scene too (core/town/romanceBranch everyLine); a line said again clearly after a
     // misheard key line is a careful clip (StoryChat plays it in careful mode)
     for (const { line, ref } of everyLine(scene)) {
-      const voice = romanceVoice(line.who, cast);
+      const voice = romanceVoice(line.who, cast, line.as);
       const text = line.en ? romanceAudioText(line.en) : null;
       if (voice && text) c.add('town', ref, line.careful ? 'careful' : 'main', line.careful ? 'careful' : 'connected', text, false, voice);
     }

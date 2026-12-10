@@ -52,7 +52,8 @@ export const CITY_VOICES: Readonly<Record<string, CastVoice>> = {
   bo: m('Fenrir', 'big, excitable voice of a karaoke bar owner'),
   dana: f('Callirrhoe', 'easy-going voice of a young woman'),
   // ── the office district
-  priya: f('Achernar', 'brisk, organised voice of an operations manager in her thirties'),
+  // Lily's Gemini voice too: the delivery and the accent set her apart (owner, 2026-12-10, her route rewritten)
+  priya: f('Achernar', 'brisk, clear mid-low voice of an operations manager in her thirties, crisp on the stressed word, warmer and slower when she drops the office tone, with a light British accent'),
   vivian: f('Vindemiatrix', 'cool, exacting voice of a creative director in her fifties'),
   whitlock: m('Orus', 'firm, formal voice of a company director in his sixties'),
   hana: f('Laomedeia', 'gentle, attentive voice of a young receptionist'),

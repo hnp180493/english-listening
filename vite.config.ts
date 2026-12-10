@@ -200,6 +200,8 @@ const webBuild: UserConfig['build'] = {
           // the meanings of the English lines (docs/i18n.md §4): too big for one chunk, split by kind; the city's load with Westbay
           { name: 'en-town-arcs', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]arc-[a-z]+-meaning/, priority: 1 },
           { name: 'en-town-romance', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]romance-[a-z]+-meaning/, priority: 1 },
+          // Westbay's eight routes (Priya's rewrite took the town's and the city's routes together over 500 kB)
+          { name: 'en-city-romance', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]romance-(amira|claire|jonah|kit|marcus|priya|rico|tess)-meaning/, priority: 2 },
           // the courtship and married life's titles, settings and labels (town/romance-<who>.ts, docs/marriage-plan.md)
           { name: 'en-town-drama', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]romance-[a-z]+\.ts/, priority: 1 },
           { name: 'en-town-talk', test: /src[/\\]i18n[/\\]en[/\\]town[/\\](?!arc-|romance-)[a-z-]+-meaning/, priority: 1 },

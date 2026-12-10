@@ -58,9 +58,15 @@ chính và ba sự kiện chung (§5) là chỗ các cụm gặp nhau.
 | Marcus | Gus | bạn qua radio | Gus nghe Bay FM cả đêm; Marcus vẫy tay về phía chòi thứ Bảy | |
 | Gus | Odile | bạn | "Gus kể hết cho Odile" | `storm-1`: Gus giữ radio với Odile |
 | Gus | Rico | bạn | Gus mời Rico dùng trạm gác cũ; mật khẩu "out of order" | `gatehouse-1` |
-| Priya | Hana | đồng nghiệp | Hana giữ lịch và bí mật của Priya | |
-| Priya | Whitlock | sếp | điện thoại xanh; danh sách 37 lần Whitlock gọi sai tên thị trấn | |
-| Priya | Vivian | bạn cũ | ăn trưa cùng; Priya biết chuyện thầy Hale | |
+| Priya | Hana | đồng nghiệp | Hana giữ lịch và bí mật của Priya, bấm giờ từng phút; giữ lá thư cũ có nét chữ Sarah bốn năm | tuyến Priya buổi 9 (tập hồ sơ cũ); một năm sau cưới Hana điều hành buổi họp |
+| Priya | Whitlock | sếp | điện thoại xanh; danh sách 37 lần Whitlock gọi sai tên thị trấn; biết phòng mười bốn là cái kho | tuyến Priya buổi 6 (mở chức mới), cầu hôn "The meeting can wait five minutes" |
+| Priya | Vivian | bạn cũ | ăn trưa cùng; Priya biết chuyện thầy Hale | tuyến Priya buổi 7: Vivian chưa ưng người học; `priya-date-7-c` giữ "còn cân nhắc" tới lời thề |
+| Priya | Gianna | khách | giỏ điện thoại tới món tráng miệng; bốn năm ăn ở bàn cửa sổ | tuyến Priya buổi 1 |
+| Priya | Fay, Mei, Finch, Bo, Odile | khách quen | Fay bán vé chín năm chưa lên đu quay; Mei "your young man"; sách thư viện trễ mười một tuần; nốt sai to nhất phố Nghệ thuật; chuyến phà 11.012 | tuyến Priya buổi 2, 3, 4, 6, 10 |
+| Priya | Amira | khách | "Priya, no phones? On a weekday? He must be special." | tuyến Priya buổi bù 1 |
+| Priya | Claire | tác giả/biên tập | Claire muốn cuộc dạo thứ 101 cho cuốn "A Hundred Walks Around the Bay" (sách bố Priya đã đi hết), do Priya viết | sau cưới chương 8; `onair-1` Claire nhờ Priya đọc tên bên Meridian |
+| Priya | Tess | khách | Tess tặng ly cà phê thứ một trăm Priya uống hết | sau cưới chương 13 |
+| Hana | Sarah (thị trấn) | đồng nghiệp xa | thuộc giờ gọi của Sarah (bốn giờ mười thứ Sáu); kê hai cái bàn sát nhau rồi giả vờ nghe điện thoại | `offer` chương 6, tuyến Priya buổi 11 |
 | Vivian | Dev | khách | Dev sửa máy in của Loom | |
 | Dev | Whitlock, Colin, Hana | khách | sửa máy | |
 | Colin | Frank | quá khứ | Colin xếp kệ cho Frank năm 15 tuổi; Frank bảo đánh giày, tới giờ vẫn đánh | |
@@ -141,6 +147,18 @@ Mỗi dòng: cặp, rồi các nhịp làm nó đổi, theo thứ tự người 
   được mời lại. → `gatehouse-1` (Rico báo bà tới) và `gatehouse-2` (về lại bàn làm việc / "mùa xuân hãy hỏi tôi").
 - **Poppy ↔ Shona.** Act III: phòng sau tiệm cho Shona thuê làm đài lậu. → `gatehouse-2`: Dot để bột trong đó.
 - **Gus ↔ người học.** `storm` → `gatehouse-1`: Gus nhớ "bốn chiếc xe trên cầu tàu của tôi" (nếu đã dự `storm-2`).
+- **Priya ↔ Sarah (công việc Sarah đã từ chối).** Canon: chung bàn năm đầu, bốn năm chưa nói chuyện đó (`ct-priya-*`,
+  sự kiện thứ Hai). → mùa truyện `offer`: lá thư mời (bản nháp thứ bảy), Sarah gọi lúc bốn giờ mười thứ Sáu, câu trả lời
+  "lối thứ ba" (hai ngày một tuần ở Westbay), hai cái bàn kê sát. → tuyến Priya: buổi 3 (`priya-first-told`: cô chưa
+  từng nói với Sarah), buổi 8 khủng hoảng (tờ "Bàn giao" của chính cô; `priya-kept-job` / `priya-left-at-four`), Sarah
+  trên đường dây số hai nói khác theo `priya-kept-job`; buổi 11 hai cái bàn: `priya-date-11-c` giữ hai người khách sáo
+  (lời thề Sarah ngồi hàng cuối, chương 5 "it took her a while"), đường nào Sarah cũng vỗ tay trước và trao cái dập ghim.
+- **Priya ↔ Vivian ↔ người học.** Buổi 7 "So this is the lunch man" → a / b ưng dần, c (`priya-date-7-c`) còn cân nhắc
+  tới lời thề "I've decided. You'll do."
+- **Priya ↔ Hana.** Hana bấm giờ (tỏ tình "One minute forty"), giữ lá thư cũ (buổi 9), ghi "Về nhà" bằng bút mực sau
+  cưới, một năm sau điều hành buổi họp. Trong `onair-1` Priya nói Hana cho cô nghỉ tối nay "in pen".
+- **Priya ↔ gia đình.** Bố đã đi hết một trăm cuộc dạo quanh vịnh (buổi 4), mẹ gọi quầy Hana hai lần (buổi 10), mẹ soạn
+  chương trình kỳ nghỉ và lễ cưới. Chỉ được kể, không có giọng.
 
 ## 5. Ba sự kiện chung
 
@@ -159,7 +177,9 @@ bằng `heard:<id cảnh>` / Cond `{ heard }`. Trong admin sandbox cả ba mở 
 Người yêu / vợ chồng (`withPartner`, `married`): nếu người học đang hẹn hò hoặc đã cưới một người có mặt, câu của người đó
 đổi: Amira (`storm-1`, đèn pin), Rico (`storm-2` mở đầu, `gatehouse-1` nâng ly), Tess (`storm-2`, `gatehouse-2`), Marcus
 (`onair-1`, `onair-2` "vợ tôi ngồi hàng đầu"), Kit (`onair-1`, trang chín), Claire (`onair-1`), Jonah (`onair-2`, và Gianna nói
-về "người yêu / vợ cậu"). Priya không có mặt trong ba sự kiện (phiên khác giữ tuyến Priya, xem §7.6).
+về "người yêu / vợ cậu"), Priya (`onair-1`: cô đi cùng người học, tắt cả ba điện thoại, Claire nhờ cô đọc tên bên
+Meridian; câu khác khi đã cưới). Priya không phải người của cảnh nên câu của cô là câu có điều kiện `partner:priya` /
+`married:priya`, không phải biến thể.
 
 Không câu hỏi nào dựa vào một câu có điều kiện hay câu của người yêu: test `shared city events` trong
 `src/data/city/city.test.ts` kiểm tra hình dạng; người viết phải giữ ý này khi thêm câu.
@@ -176,7 +196,8 @@ Các câu mới trong phi vụ (`src/data/city/jobs/`), đều là `Said` có đ
 | `job-twomarcus` (Act III) | `a05` Marcus: Claire biết giọng thật của tôi | `{ heard: 'cs-onair-1' }` | Marcus ↔ Claire |
 | `job-twomarcus` | `a06` Marcus: "Your Claire is checking every word…" | `{ partner: 'claire' }` | Marcus ↔ Claire ↔ người học |
 | `job-live` (Act III) | `a06` Marcus / `a07` Kit / `a08`–`a09` Rico / `a10`–`a11` Tess: lời riêng cho người học | `{ partner: … }`, `married` | người yêu trong phòng thu |
-| `job-live` | `e06` Jonah chơi nhạc kết; `e07` Amira nghe đài ở nhà Nora | `{ partner: 'jonah' / 'amira' }` | |
+| `job-live` | `e06` Jonah chơi nhạc kết; `e07` Amira nghe đài ở nhà Nora; `e08` Priya tắt cả ba điện thoại | `{ partner: 'jonah' / 'amira' / 'priya' }` | |
+| `job-hana3` (chuỗi Hana) | `c-h01` Priya: "Hana, leave the desks alone." (trước: "I'll put two desks together") | | Priya ↔ Hana ↔ Sarah |
 | `job-live` | cờ mới `tess-paid` (Tess được trả 800) | `PAID` | Rico ↔ Tess, đọc ở `gatehouse-2` |
 
 Đã có từ trước và vẫn là xương sống: Rico ↔ Tess ↔ Kemp (`job-tess`, `job-live`), Kit ↔ Marcus (cả Act III), Mei ↔ Kemp ↔
@@ -212,9 +233,15 @@ Daniel (em trai, chỉ được kể), Prof Adeyemi (hòa giải, làm chủ hô
 Gianna (cửa sổ, hòa giải), Bo, Dana, Mia (kể). Sự kiện: `onair-2` (một bài cho em; Gianna nói tới em), `job-live` `e06`.
 
 ### 7.6 Priya (người học là nam)
-**Phiên khác đang viết lại tuyến Priya; phiên chính sẽ gộp các mối của cô vào đây.** Canon hiện có: Hana (giữ ba cái điện
-thoại, hòa giải), Sarah (chung bàn năm đầu, cái dập ghim buộc nơ đỏ), Mr Whitlock, Gianna (giỏ điện thoại), Vivian (bạn
-cũ). Chưa có câu nào cho Priya trong ba sự kiện hay truyện chính; nếu thêm thì dùng `{ partner: 'priya' }`.
+Viết lại 2026-12-10 (commit 8943b375, chi tiết docs/romance-branching.md §12). Vết thương: cô nhận công việc Sarah đã
+từ chối bốn năm trước ("some days it feels borrowed"). Khủng hoảng của riêng cô, từ mùa truyện `offer`: chiều thứ Sáu
+bốn giờ năm, ngoài thư mời Sarah cô đã gõ sẵn tờ "Bàn giao" công việc của chính mình. Người nói trong cảnh của cô
+(`who: 'other'`, `as`): Hana (hòa giải, giữ ba cái điện thoại ở đám cưới), Sarah (`as: 'office'`), Vivian, Mr Whitlock,
+Gianna, Fay, Mei, Mr Finch, Bo, Captain Odile, Amira, Claire và Tess (kể), bố mẹ (kể). Các mối và cờ ở §2b và §4.
+Cờ của tuyến: `priya-first-told`, `priya-cupboard`, `priya-kept-job`, `priya-left-at-four`, `priya-date-7-c`,
+`priya-date-11-c`, `priya-date-9-a`, `priya-proposal-good` / `priya-proposal-later`. Truyện chính / sự kiện:
+`onair-1` (Priya và Claire, `partner:priya` / `married:priya`), `job-live` `e08`. Giọng: Gemini Achernar như Lily,
+Shona, Iris, Nell; tách bằng cách nói và giọng Anh nhẹ (cityVoices.ts).
 
 ### 7.7 Kit (người học là nữ)
 Marcus (hòa giải, làm lễ cưới trên sóng), Claire (sách rẻ), Mei (há cảo), Tom (kể). Sự kiện: `onair-1` (trang chín, cạnh tên
@@ -226,8 +253,9 @@ Kit (hòa giải), Tom (kể; mang lá thư không tem tới đám cưới), Sol
 
 ## 8. Cách viết thêm
 
-- **Câu trong cảnh Westbay** (`CityLine`): `if: '<job>'` (xong phi vụ), `if: '<job>:<cờ>'`, `if: 'heard:<id cảnh>'`;
-  `unless:` ngược lại. Đọc ở `features/town/city/storyMarks.ts`, lọc ở `city.ts linesLived`. Câu của người học không
+- **Câu trong cảnh Westbay** (`CityLine`): `if: '<job>'` (xong phi vụ), `if: '<job>:<cờ>'`, `if: 'heard:<id cảnh>'`,
+  `if: 'partner:<id>'` (đang yêu hoặc đã cưới người đó), `if: 'married:<id>'` (đã cưới, kể cả ly thân: giống Cond
+  `partner` của phi vụ); `unless:` ngược lại. Người yêu không có trong cảnh thì dùng câu `partner:` chứ không dùng biến thể. Đọc ở `features/town/city/storyMarks.ts`, lọc ở `city.ts linesLived`. Câu của người học không
   bao giờ có điều kiện; câu cuối cùng luôn được nói; câu hỏi không dựa vào câu có điều kiện.
 - **Lời người yêu**: `withPartner: [{ partner, text, vi }, { partner, married: true, text, vi }]`; không có bản `married`
   thì vợ chồng nghe bản đang yêu. Mỗi biến thể là một clip riêng trong kho (`westbayLines.ts`, ref
@@ -243,15 +271,24 @@ Kit (hòa giải), Tom (kể; mang lá thư không tem tới đám cưới), Sol
 1. **Đường dây riêng của Marcus**: tuyến Marcus nói số ba; docs/city.md và câu Kit trong `job-splice` (`t03`, do phiên này
    viết) nói số hai. Giờ: số ba là của Marcus, số hai của phòng thu, số mười hai là đường dự phòng (Act III).
 
+2. **Ai kê hai cái bàn sát nhau**: mùa `offer` (chương 6) và tuyến Priya (buổi 11): Hana kê rồi giả vờ không biết;
+   chuỗi Hana (`sideHana` c-h01) để Priya tự nói "I'll put two desks together". Giờ Priya nói "Hana, leave the desks
+   alone."
+
+Đã xem, không vênh: khủng hoảng của Priya (Sarah gọi đường dây số hai lúc bốn giờ mười thứ Sáu, bản nháp thứ bảy, lời mời
+ba ngày một tuần, câu trả lời hai ngày) khớp mùa `offer` và docs/city.md §12; số chuyến phà 11.012 của Odile, Fay chín
+năm chưa lên đu quay, phòng mười bốn là cái kho, họp thứ Hai chín rưỡi trên vỉa hè đều khớp canon. Tess "ở xe cà phê"
+trong chương 13 sau cưới của Priya vẫn đúng cả khi Tess đã thuê cửa hàng (`gatehouse-2`): xe đẩy chưa bỏ.
+
 Còn để ngỏ (chủ app quyết):
-2. Lồng đèn Sol bán cho Leo: hai trăm cái một năm (C:413, `ct-sol-1`) hay sáu mươi (C:462).
-3. Daniel: học trò Adeyemi "mười lăm năm trước" nhưng Finch giữ thẻ "hai mươi năm"; tiểu thuyết "mười hai năm".
-4. Marcus "cuối hai mươi" (chân dung) mà "hai mươi năm trên sóng" (tuyến Marcus) và băng lưu trữ hai mươi năm.
-5. Hai người họ Hale: thầy của Vivian (C:437) và thanh tra bị mua chuộc (truyện chính).
-6. Tuổi Rico: "cuối hai mươi" (chân dung) và "giọng tài xế ngoài ba mươi" (cityVoices); hơn Sam bốn tuổi.
-7. Colin: "regional manager" (chân dung, giọng) và "area manager" (C:62, 310).
-8. Bảng sự kiện trong C:392-405 thiếu Kit và Claire trong `filmweek`.
-9. Kit nói "Tess says hello" (tuyến Kit) dù canon không có mối Kit ↔ Tess.
+3. Lồng đèn Sol bán cho Leo: hai trăm cái một năm (C:413, `ct-sol-1`) hay sáu mươi (C:462).
+4. Daniel: học trò Adeyemi "mười lăm năm trước" nhưng Finch giữ thẻ "hai mươi năm"; tiểu thuyết "mười hai năm".
+5. Marcus "cuối hai mươi" (chân dung) mà "hai mươi năm trên sóng" (tuyến Marcus) và băng lưu trữ hai mươi năm.
+6. Hai người họ Hale: thầy của Vivian (C:437) và thanh tra bị mua chuộc (truyện chính).
+7. Tuổi Rico: "cuối hai mươi" (chân dung) và "giọng tài xế ngoài ba mươi" (cityVoices); hơn Sam bốn tuổi.
+8. Colin: "regional manager" (chân dung, giọng) và "area manager" (C:62, 310).
+9. Bảng sự kiện trong C:392-405 thiếu Kit và Claire trong `filmweek`.
+10. Kit nói "Tess says hello" (tuyến Kit) dù canon không có mối Kit ↔ Tess.
 
 ## 10. Khoảng trống (chưa làm)
 

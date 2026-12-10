@@ -67,8 +67,9 @@ export interface CityLine extends SceneLine {
   withPartner?: readonly PartnerVariant[];
   /**
    * Said only when this mark of the story holds (`if`) or does not (`unless`): '<job id>' a job done, '<job id>:<flag>'
-   * a flag a job left (core/town/jobProgress pastFlag), 'heard:<scene id>' a Westbay scene heard (city.ts linesLived;
-   * docs/westbay-web.md). A question never rests on such a line: the scene must be answerable with or without it.
+   * a flag a job left (core/town/jobProgress pastFlag), 'heard:<scene id>' a Westbay scene heard, 'partner:<id>' the
+   * learner courts or married them, 'married:<id>' married to them (separated too) (city.ts linesLived;
+   * docs/westbay-web.md). A line for somebody who is not in the scene otherwise (the learner's partner come along). A question never rests on such a line: the scene must be answerable with or without it.
    */
   if?: string;
   unless?: string;

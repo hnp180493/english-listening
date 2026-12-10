@@ -177,6 +177,10 @@ export const CITY_GATHERINGS: readonly CitySeason[] = [
               { partner: 'claire', married: true, text: "I'll read yours last, so the whole city remembers it.", vi: 'Em sẽ đọc tên anh sau cùng, để cả thành phố nhớ.' },
             ],
           },
+          // the learner's Priya came along (her route: data/city/romance/priya.ts; Claire knows her from the walks book)
+          { who: 'priya', text: 'All three phones are off. Hana gave me the evening, in pen.', vi: 'Cả ba cái điện thoại đều tắt. Hana cho em nghỉ tối nay, ghi bằng bút mực.', if: 'partner:priya', unless: 'married:priya' },
+          { who: 'priya', text: "Three phones off. My husband's on page nine, and I'm staying to hear it.", vi: 'Ba điện thoại tắt hết. Tên chồng em ở trang chín, em ở lại nghe cho bằng được.', if: 'married:priya' },
+          { who: 'claire', text: 'Priya, you read the Meridian names. Nobody says them faster.', vi: 'Priya, cô đọc giùm mấy cái tên bên công ty cô nhé. Không ai đọc nhanh bằng cô.', if: 'partner:priya' },
           { who: 'marcus', text: 'And a word for Rico. His four cars lit the pier in the storm.', vi: 'Và một lời cho Rico. Bốn chiếc xe của cậu ấy đã soi sáng cầu tàu hôm bão.', if: 'heard:cs-storm-2' },
           { who: 'marcus', text: 'Kit, the stage at the harbour. Is Jonah there yet?', vi: 'Kit, sân khấu ở bến cảng. Jonah tới chưa?' },
           { who: 'kit', text: "Gianna's feeding him. He'll play when he's had seconds.", vi: 'Gianna đang cho anh ấy ăn. Ăn thêm bát nữa anh ấy mới chơi.' },

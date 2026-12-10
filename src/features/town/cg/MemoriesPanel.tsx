@@ -15,7 +15,7 @@ import { useTownCg } from '../../../core/town/cgStore';
 import type { TownLife } from '../../../core/town/life';
 import { useTownLife } from '../../../core/town/lifeStore';
 import { fillLine } from '../../../core/town/romance';
-import { romancePlayback, type SceneCast } from '../../../core/town/romanceAudio';
+import { otherName, romancePlayback, type SceneCast } from '../../../core/town/romanceAudio';
 import type { ChatLine } from '../../../core/town/romanceTypes';
 import type { CgInfo } from '../../../data/cg';
 import { suitorOf } from '../../../data/romance';
@@ -118,7 +118,7 @@ function MemoryLines({ cg, life }: { cg: CgInfo; life: TownLife }) {
     const clip = p.clip && m && hasShippedClip(m, audioKey(p.mode, p.clip, p.voice)) ? p.clip : null;
     void speak(clip ?? p.fallback, { mode: p.mode, voice: p.voice, browserOnly: true });
   };
-  const name = (who: ChatLine['who']) => (who === 'them' ? them : who === 'you' ? you : who === 'kid' ? kid?.name || tr('Bé') : '');
+  const name = (line: ChatLine) => (line.who === 'them' ? them : line.who === 'you' ? you : line.who === 'kid' ? kid?.name || tr('Bé') : line.who === 'other' ? otherName(line.as) : '');
   return (
     <>
       <p className="town-mem-scene">{fillVi(scene.scene)}</p>
@@ -129,7 +129,7 @@ function MemoryLines({ cg, life }: { cg: CgInfo; life: TownLife }) {
               <p className="town-chat-narr">{fillVi(line.vi)}</p>
             ) : (
               <>
-                <span className="town-chat-who">{name(line.who)}</span>
+                <span className="town-chat-who">{name(line)}</span>
                 {line.en && (
                   <p className="town-chat-en" lang="en">
                     {fillLine(line.en, you, kid?.name ?? '')}

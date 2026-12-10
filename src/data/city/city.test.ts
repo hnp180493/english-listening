@@ -321,6 +321,7 @@ describe('Westbay: shape', () => {
         for (const l of ch.lines) {
           for (const mark of [l.if, l.unless].filter((m): m is string => !!m)) {
             if (mark.startsWith('heard:')) expect(scenes.has(mark.slice(6)), `${ch.id}: ${mark}`).toBe(true);
+            else if (/^(partner|married):/.test(mark)) expect(partners.has(mark.split(':')[1]), `${ch.id}: ${mark}`).toBe(true);
             else expect(jobs.has(mark.split(':')[0]), `${ch.id}: ${mark}`).toBe(true);
           }
           expect(l.who === YOU && (l.if || l.unless), `${ch.id}: the learner's own line is always said`).toBeFalsy();
