@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSettings } from '../../core/settings';
-import { speak, stopSpeakingIfOwner, ttsSupported, useSpeechPending, warmSpeech } from '../../core/tts';
+import { speak, stopSpeakingIfOwner, ttsSupported, useSpeechPending, warmSpeech, warmSpeechAll } from '../../core/tts';
 import { playbackFor } from '../dictation/usePlayer';
 import { passGap, type StoryItem } from './episodeModel';
 
@@ -22,7 +22,7 @@ export interface StoryPass {
   index: number;
   /** A line playing on its own, and how ('normal' or 'careful'). */
   single: { index: number; mode: 'normal' | 'careful' } | null;
-  /** AI voice: a clip is being made. */
+  /** Waiting for sound: a shipped clip still loading, or (AI voice) a clip being made. */
   pending: boolean;
   /** Something is sounding right now (not waiting for a clip, not in a pause between turns). */
   sounding: boolean;
@@ -48,6 +48,17 @@ export function useStoryPass(items: readonly StoryItem[]): StoryPass {
   useEffect(() => {
     rateRef.current = settings.rate;
   }, [settings.rate]);
+
+  // every line's shipped clip starts loading when the exchange opens, before the learner presses "Nghe": GitHub Pages
+  // takes up to 15 s for a clip its edge has not cached (2026-12-10), too long to wait for at each line's turn
+  useEffect(() => {
+    warmSpeechAll(
+      items.map((item) => {
+        const p = playbackFor('normal', item.audio, rateRef.current);
+        return { text: p.text, mode: p.mode, voice: item.voice };
+      }),
+    );
+  }, [items]);
 
   const reset = useCallback(() => {
     setPlaying(false);

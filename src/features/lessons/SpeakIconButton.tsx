@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { LoaderCircle, Square, Turtle, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import { PENDING_ARIA } from '../../components/pendingLabel';
+import { pendingWords } from '../../components/pendingLabel';
 import type { SpeechMode } from '../../core/playback';
-import { speak, stopSpeakingIfOwner, ttsSupported, useSpeechPending } from '../../core/tts';
+import { speak, stopSpeakingIfOwner, ttsSupported, useSpeechPending, useSpeechPendingKind } from '../../core/tts';
 
 export interface SpeakIconButtonProps {
   text: string;
@@ -38,7 +38,8 @@ export default function SpeakIconButton({
   const alive = useRef(true);
   // Ownership token: unmount / "stop" only cut speech this button started (same contract as PlayButton).
   const [owner] = useState<object>(() => ({}));
-  const pending = useSpeechPending(owner); // AI voice being generated
+  const pending = useSpeechPending(owner); // its clip loading, or the AI voice generating
+  const pw = pendingWords(useSpeechPendingKind());
   const playGen = useRef(0);
   useEffect(() => {
     alive.current = true;
@@ -70,8 +71,8 @@ export default function SpeakIconButton({
       onClick={() => void onClick()}
       aria-pressed={playing}
       aria-busy={pending || undefined}
-      aria-label={pending ? PENDING_ARIA : label}
-      title={pending ? PENDING_ARIA : playing ? 'Dừng' : label}
+      aria-label={pending ? pw.aria : label}
+      title={pending ? pw.aria : playing ? 'Dừng' : label}
     >
       {pending ? (
         <Icon icon={LoaderCircle} size={sm ? 13 : 15} className="icon-spin" />

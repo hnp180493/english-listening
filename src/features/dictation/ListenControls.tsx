@@ -1,7 +1,8 @@
 import { AudioLines, LoaderCircle, Play, Square, Turtle, VolumeX } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import SwapLabel from '../../components/SwapLabel';
-import { PENDING_ARIA, PENDING_LABEL } from '../../components/pendingLabel';
+import { pendingWords } from '../../components/pendingLabel';
+import { useSpeechPendingKind } from '../../core/tts';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_TITLE, CONNECTED_SLOW_TITLE, CONNECTED_TITLE } from '../../core/playback';
 import type { Player } from './usePlayer';
 import { useShortcutAria } from '../../components/useShortcuts';
@@ -16,6 +17,7 @@ const ICON = 17;
  */
 export default function ListenControls({ player, emphasis = false }: { player: Player; emphasis?: boolean }) {
   const { canSpeak, playing, pending, plays, chunkPos, chunkCount, play } = player;
+  const pw = pendingWords(useSpeechPendingKind());
   const keyReplay = useShortcutAria('replay');
   const keySlow = useShortcutAria('slow');
   const keyChunks = useShortcutAria('chunks');
@@ -36,12 +38,12 @@ export default function ListenControls({ player, emphasis = false }: { player: P
           disabled={!canSpeak}
           aria-pressed={playing === 'normal'}
           aria-busy={(pending && playing === 'normal') || undefined}
-          aria-label={pending && playing === 'normal' ? PENDING_ARIA : undefined}
+          aria-label={pending && playing === 'normal' ? pw.aria : undefined}
           aria-keyshortcuts={keyReplay}
           title={CONNECTED_TITLE}
         >
           {playing === 'normal' ? stopIcon : <Icon icon={Play} size={ICON} fill="currentColor" strokeWidth={1.5} />}
-          <span className="dict-play-label-main">{playing === 'normal' ? (pending ? PENDING_LABEL : 'Dừng') : plays > 0 ? 'Nghe lại' : 'Nghe'}</span>
+          <span className="dict-play-label-main">{playing === 'normal' ? (pending ? pw.label : 'Dừng') : plays > 0 ? 'Nghe lại' : 'Nghe'}</span>
         </button>
         <button
           type="button"
@@ -51,11 +53,11 @@ export default function ListenControls({ player, emphasis = false }: { player: P
           disabled={!canSpeak}
           aria-pressed={playing === 'slow'}
           aria-busy={(pending && playing === 'slow') || undefined}
-          aria-label={pending && playing === 'slow' ? PENDING_ARIA : undefined}
+          aria-label={pending && playing === 'slow' ? pw.aria : undefined}
           title={CONNECTED_SLOW_TITLE}
         >
           {playing === 'slow' ? stopIcon : <Icon icon={Turtle} size={ICON} />}
-          <span className="dict-play-label">{playing === 'slow' ? (pending ? PENDING_LABEL : 'Dừng') : 'Chậm'}</span>
+          <span className="dict-play-label">{playing === 'slow' ? (pending ? pw.label : 'Dừng') : 'Chậm'}</span>
         </button>
         <button
           type="button"
@@ -65,11 +67,11 @@ export default function ListenControls({ player, emphasis = false }: { player: P
           disabled={!canSpeak}
           aria-pressed={playing === 'chunks'}
           aria-busy={(pending && playing === 'chunks') || undefined}
-          aria-label={pending && playing === 'chunks' ? PENDING_ARIA : undefined}
+          aria-label={pending && playing === 'chunks' ? pw.aria : undefined}
           title="Đọc từng cụm âm, có ngắt nghỉ (giọng trình duyệt)"
         >
           {playing === 'chunks' ? stopIcon : <Icon icon={AudioLines} size={ICON} />}
-          <span className="dict-play-label">{playing === 'chunks' ? (pending ? PENDING_LABEL : 'Dừng') : 'Từng cụm'}</span>
+          <span className="dict-play-label">{playing === 'chunks' ? (pending ? pw.label : 'Dừng') : 'Từng cụm'}</span>
         </button>
       </div>
       {/* Always keep the row's height: showing "Cụm 1/3" only while playing used to shove the answer box down. */}
@@ -103,6 +105,7 @@ export default function ListenControls({ player, emphasis = false }: { player: P
  */
 export function CarefulListen({ player }: { player: Player }) {
   const { canSpeak, playing, pending, play } = player;
+  const pw = pendingWords(useSpeechPendingKind());
   const keyCareful = useShortcutAria('careful');
   if (!canSpeak) return null;
   const on = playing === 'careful';
@@ -127,7 +130,7 @@ export function CarefulListen({ player }: { player: Player }) {
         ) : (
           <Icon icon={Turtle} size={15} />
         )}
-        <SwapLabel show={on ? (pending ? 2 : 1) : 0} labels={[CAREFUL_LABEL, 'Dừng', PENDING_LABEL]} />
+        <SwapLabel show={on ? (pending ? 2 : 1) : 0} labels={[CAREFUL_LABEL, 'Dừng', pw.label]} />
       </button>
       <span className="dict-small">để so với cách nói nhanh</span>
     </div>

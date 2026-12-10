@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { ArrowRight, Check, LoaderCircle, Play, TriangleAlert, VolumeX } from 'lucide-react';
-import { PENDING_LABEL } from '../../components/pendingLabel';
+import { pendingWords } from '../../components/pendingLabel';
 import { Icon } from '../../components/Icon';
 import SwapLabel from '../../components/SwapLabel';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { MAX_PLAYS } from '../../core/benchmark';
 import { sayOf } from '../../core/playback';
-import { prefetchSpeech } from '../../core/tts';
+import { prefetchSpeech, useSpeechPendingKind } from '../../core/tts';
 import type { BenchmarkForm } from '../../data/benchmarkTypes';
 import {
   advance,
@@ -59,6 +59,7 @@ export default function CheckupTest({
 }) {
   const item = currentItem(state, form);
   const audio = useCheckupAudio(onVoice);
+  const pendingKind = useSpeechPendingKind();
   const { stop } = audio;
   const [nudgeFor, setNudgeFor] = useState<string | null>(null); // the item the empty-answer nudge is for
   const [confirmQuit, setConfirmQuit] = useState(false);
@@ -245,7 +246,7 @@ export default function CheckupTest({
           {/* sized for the longest label it can show: the count, "Đang phát…" and "Đang tạo…" never resize it */}
           <SwapLabel
             show={isPlaying ? (audio.pending ? 2 : 1) : 0}
-            labels={[playLabel(used, false), playLabel(used, true), PENDING_LABEL, playLabel(1, false), playLabel(MAX_PLAYS, false)]}
+            labels={[playLabel(used, false), playLabel(used, true), pendingWords(pendingKind).label, playLabel(1, false), playLabel(MAX_PLAYS, false)]}
           />
         </button>
         <span className="ck-listen-note">
