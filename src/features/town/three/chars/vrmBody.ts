@@ -7,8 +7,9 @@
 // A VRM has no animations. Nothing is retargeted from files: the code-built body's own Animator (./anim.ts) keeps
 // running on the hidden body and its pose is copied onto the VRM's humanoid bones every frame, so every action the
 // game already has (walk, run, sit, talk, wave, yes / no, cheer, the head following who speaks) carries over, and so
-// do the engine's place, turn and name tag. What does NOT carry over yet: things held in the hand (cup, watering
-// can, rod, book), hats and outfit colours.
+// do the engine's place, turn and name tag. Things held in the hand (cup, watering can, rod, book) are the avatar's
+// own, the wardrobe's hats sit on its head (putHat), and an outfit's colour goes on the top of a tintable avatar (the
+// learner's is one: setOutfit below).
 //
 // The two rigs differ in three ways the copy has to bridge:
 //  - the arms: the code body rests with its arms down, a VRM in a T. An upper arm takes the pose after a quarter turn
