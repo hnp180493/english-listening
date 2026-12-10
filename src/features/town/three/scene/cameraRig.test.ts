@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { springStep } from '../../engine/spring';
-import { basisOf, fullPullBack, cameraPosition, clampToIsland, EDGE_HOLD, fitDistance, FOLLOW_LEAD, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_DEAD, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, YAW_PER_PX, yawAfter, ZOOM_MAX, ZOOM_MIN, zoomAfter, followStiffness, followLead, FOLLOW_W_NARROW } from './cameraRig';
+import { basisOf, fullPullBack, cameraPosition, clampToIsland, EDGE_HOLD, fitDistance, FOLLOW_LEAD, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_DEAD, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, YAW_PER_PX, yawAfter, ZOOM_MAX, ZOOM_MIN, zoomAfter, followStiffness, followLead, FOLLOW_W_NARROW, rideStiffness, RIDE_W_MAX } from './cameraRig';
 import type { P3 } from './coords';
 
 const dot = (a: P3, b: P3) => a.x * b.x + a.y * b.y + a.z * b.z;
@@ -205,6 +205,39 @@ describe('a narrow stage follows more stiffly', () => {
     // steady lag behind a runner of a critically damped follow with a lead: v (2/w − lead)
     const lag = (w: number) => 2.8 * (2 / w - followLead(w));
     expect(lag(FOLLOW_W_NARROW)).toBeLessThan(lag(FOLLOW_W) * 0.66);
+  });
+
+  it('a rider is followed about as closely as a runner, and a stop at full pace hardly overshoots', () => {
+    expect(rideStiffness(FOLLOW_W, null)).toBe(FOLLOW_W);
+    expect(rideStiffness(FOLLOW_W, 2)).toBe(FOLLOW_W);
+    expect(rideStiffness(FOLLOW_W, 12)).toBe(RIDE_W_MAX);
+    for (const w of [FOLLOW_W, FOLLOW_W_NARROW]) {
+      const run = 2.8 * (2 / w - followLead(w));
+      // the fastest ride (12 tiles/s), up to pace in 0.09 s and stopped in 0.07 s, 60 frames a second
+      const v = 12;
+      const rw = rideStiffness(w, v);
+      let p = 0;
+      let pv = 0;
+      let c = 0;
+      let cv = 0;
+      let ps = 0;
+      let most = 0;
+      let past = 0;
+      const dt = 1 / 60;
+      for (let t = 0; t < 3; t += dt) {
+        const want = t < 1.5 ? v : 0;
+        pv = pv < want ? Math.min(want, pv + (v / 0.09) * dt) : Math.max(want, pv - (v / 0.07) * dt);
+        p += pv * dt;
+        ps += (pv - ps) * (1 - Math.exp(-40 * dt));
+        [c, cv] = springStep(c, cv, p + ps * followLead(rw), rw, dt);
+        if (t > 1) most = Math.max(most, Math.abs(p - c));
+        if (t > 1.5) past = Math.max(past, c - p);
+      }
+      // within 0.4 tile of the middle (a run: 0.3 on a laptop), where on foot it would be 1.2
+      expect(most).toBeLessThan(Math.max(run, 0.4));
+      // a stop settles back less than 0.02 tile (a tile is about 160 px on a laptop's stage, 95 on a phone's)
+      expect(past).toBeLessThan(0.02);
+    }
   });
 });
 

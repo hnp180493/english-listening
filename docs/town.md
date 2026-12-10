@@ -494,15 +494,20 @@ set by `RideButton`; `toggleRide(true)` passes it for a take). The garage's own 
 free as before; got off, any vehicle stays where it stands ("Trả xe"). A tap on one walks there and gets on (`rideAt`, a finger's reach round its middle); within `RIDE_REACH` 2 tiles,
 E or the button (`RideButton`) puts the player on its seat (the seated
 pose at the seat's height); the keys, a held finger and a click walk drive it at its pace (`RIDES` in
-`three/scene/vehicles3d.ts`: bike 3.6, horse 4.4, scooter 4.6, car 5.6 tiles/s against 1.6 walking; `sim.setRideSpeed`).
+`three/scene/vehicles3d.ts`: bike 5.6, horse 7.2, scooter 7.8, car 9.8 tiles/s against 1.6 walking and 2.8 running;
+`sim.setRideSpeed`; raised 2026-12-10 from 3.6 / 4.4 / 4.6 / 5.6, owner: "xe chạy chậm quá, không khác chạy bộ là mấy").
+The move is sub-stepped every 0.1 tile and a frame is at most 0.05 s, so nothing goes through a wall at any pace. While
+riding, the camera's follow stiffens with the pace (`cameraRig.rideStiffness`, up to `RIDE_W_MAX` 30): the rider stays
+within about 0.4 tile of the middle, and a hard stop settles back by less than 0.02 tile. The way to the quest drawn on
+the maps drops the points the rider has already passed (`engine/guideWay.ts`; it is found again only twice a second).
 E or "Trả xe" leaves it where it stands, the player beside it; a talk, a meeting or fishing gets off first. The
 models are built in code (a convertible, so whoever drives is seen); nothing blocks a walk round a parked one. Checked
 in headless Edge only (on, a drive, off; bike, horse, car); nobody has ridden one by hand.
 
 **Gara: vehicles of your own** (2026-11-26, owner: "phải có mua đứt luôn chứ, tiền càng nhiều thì đồ càng xịn"):
 activity `garage` ("Gara", group life, `activities/GaragePanel.tsx`) sells six vehicles for xu (`data/townGarage.ts`):
-a racing bike 60 xu (4.4 tiles/s), a vintage Vespa 150 (5.2), a white horse 250 (5.6), a big motorbike 400 (6.6), a
-red convertible 600 (6.8), a supercar 1000 (8.2): every dearer one faster, the cheapest faster than the borrowed one
+a racing bike 60 xu (6.4 tiles/s), a vintage Vespa 150 (8.4), a white horse 250 (8.8), a big motorbike 400 (9.6), a
+red convertible 600 (10.4), a supercar 1000 (12; all raised 2026-12-10 from 4.4 … 8.2): every dearer one faster, the cheapest faster than the borrowed one
 of its kind (`data/townGarage.test.ts`). A purchase goes into `town-progress` `bought` like a decoration
 (`economy.ts townItem` kind 'vehicle'; synced as a union, never un-bought). One is picked per browser (`townUi.ride`,
 '' = the dearest owned; `features/town/garagePick.ts`); with nothing to borrow in reach the corner button says "Gọi
