@@ -71,14 +71,19 @@ export interface RomancePlayback {
   voice: CastVoice;
 }
 
-/** The playback of `line` in a scene with `cast` (`filled`: the line's English with the names filled in). */
-export function romancePlayback(line: Pick<ChatLine, 'who' | 'en'>, cast: SceneCast, filled: string): RomancePlayback | null {
+/**
+ * The playback of `line` in a scene with `cast` (`filled`: the line's English with the names filled in). A line said
+ * again slowly and clearly after a misheard key line (`careful`) is its careful clip: the scene and Kỷ niệm both play it
+ * from here, so a replay finds the same clip as the first hearing (Kỷ niệm once played it as connected: no such clip).
+ */
+export function romancePlayback(line: Pick<ChatLine, 'who' | 'en' | 'careful'>, cast: SceneCast, filled: string): RomancePlayback | null {
   const voice = romanceVoice(line.who, cast);
   if (!voice || !line.en) return null;
   const clip = romanceAudioText(line.en);
+  const mode: SpeechMode = line.careful ? 'careful' : 'connected';
   // a Westbay partner: their Gemini voice when this line's clip is made (./westbayLines city-romance), else the browser
   // voice of their sex as before (owner, 2026-11-30)
   const westbay = line.who === 'them' && !Object.hasOwn(CAST_VOICES, cast.placeId) ? cityVoice(cast.placeId) : null;
-  if (westbay) return { clip, fallback: filled, mode: 'connected', voice: clip ? (westbaySpeakVoice(westbay, clip, voice) as CastVoice) : voice };
-  return { clip, fallback: filled, mode: 'connected', voice };
+  if (westbay) return { clip, fallback: filled, mode, voice: clip ? (westbaySpeakVoice(westbay, clip, voice) as CastVoice) : voice };
+  return { clip, fallback: filled, mode, voice };
 }

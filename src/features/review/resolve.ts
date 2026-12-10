@@ -17,6 +17,7 @@ import { allDispatchRefs, DISPATCH_CALLER, DISPATCH_TITLE, dispatchCallByRef, di
 import { provideTalkIds } from '../../core/review/catalog';
 import { invalidateReview } from '../../core/review/api';
 import { jobVoice, revealedName } from '../../core/town/jobVoice';
+import { voiceOf } from '../../core/town/voices';
 import type { SpeakVoice } from '../../core/tts';
 import type { DictionaryName } from '../../i18n/load';
 import type { Chunk, Sentence } from '../../core/types';
@@ -82,6 +83,14 @@ export function mediaSentence(id: CardId, item: Pick<MediaItem, 'title'>, text: 
     topic: item.title,
     focus: detectedPhenomena(text),
   };
+}
+
+/**
+ * Who says a talk card in Ôn tập (items/DictItem): a Westbay job's, drama's or dispatch call's speaker (`job`), else the
+ * town speaker's own voice, so the card plays the same shipped clip as the town did (core/town/replayKeys.test.ts).
+ */
+export function talkVoice(item: Pick<Extract<Resolved, { kind: 'talk' }>, 'job' | 'who' | 'placeId'>): SpeakVoice {
+  return item.job ?? voiceOf(item.who, item.placeId);
 }
 
 /** A line of a town episode served as a dictation: its text, authored connected spelling and meaning. */

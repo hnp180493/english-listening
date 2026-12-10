@@ -9,11 +9,10 @@ import { hrefFor } from '../../../core/nav';
 import { dictationErrors, gradeDictation, recordReview } from '../../../core/review';
 import { recordAttempt } from '../../../core/stats';
 import { KEYS, saveJSON } from '../../../core/storage';
-import { voiceOf } from '../../../core/town/voices';
 import { tl } from '../../../i18n';
 import Exercise, { type CheckedInfo } from '../../dictation/Exercise';
 import { loadProgressOr } from '../../dictation/pageModel';
-import type { Resolved } from '../resolve';
+import { talkVoice, type Resolved } from '../resolve';
 import type { ItemBaseProps } from './types';
 
 type DictLike = Extract<Resolved, { kind: 'dict' | 'media' | 'talk' }>;
@@ -32,7 +31,7 @@ export default function DictItem({ item, graded, onGraded, onNext, onRetry, onSk
   const [retried] = useState(graded);
   // a town line is said by its own speaker (the same voice, so the same shipped clip, as in the town)
   // (a line of a Westbay job: its speaker in the browser's voice, never a clip or the paid voice)
-  const [voice] = useState(() => (item.kind === 'talk' ? (item.job ?? voiceOf(item.who, item.placeId)) : null));
+  const [voice] = useState(() => (item.kind === 'talk' ? talkVoice(item) : null));
 
   const onChecked = (info: CheckedInfo) => {
     if (graded || doneRef.current) return; // a retry is practice only

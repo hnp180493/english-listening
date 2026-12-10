@@ -3,6 +3,8 @@
 
 import { useMemo, useState } from 'react';
 import ListenPair from '../../../components/ListenPair';
+import { dictationRate } from '../../../core/playback';
+import { useSettings } from '../../../core/settings';
 import { safeDecode } from '../../dictation/decodeCache';
 import type { TapeLine } from './tape';
 import './hideout.css';
@@ -10,12 +12,15 @@ import './hideout.css';
 export default function TapeItem({ line }: { line: TapeLine }) {
   const [heard, setHeard] = useState(false);
   const decoded = useMemo(() => safeDecode(line.text), [line.text]);
+  // the speed the town said it at (level 1 a little slower), as Ôn tập plays the same card
+  const { rate } = useSettings();
+  const lineRate = line.level !== undefined ? dictationRate(rate, line.level) : undefined;
   return (
     <li className="hid-line">
       <p className="hid-who">
         {line.speaker} · {line.where}
       </p>
-      <ListenPair text={line.text} decoded={decoded} say={line.say} voice={line.voice} browserOnly={line.browserOnly} onPlay={() => setHeard(true)} />
+      <ListenPair text={line.text} decoded={decoded} say={line.say} rate={lineRate} voice={line.voice} browserOnly={line.browserOnly} onPlay={() => setHeard(true)} />
       {heard ? (
         <>
           <p className="hid-text" lang="en">
