@@ -74,13 +74,13 @@ describe('a branching date through the store', () => {
     expect(step).toMatchObject({ ready: true, heard: 'cinema-date-8' });
     expect(step.memory?.flags.has(BOND_LOW_FLAG)).toBe(true);
     const picks = [
-      { key: 'cinema-date-8', id: 'cinema-date-8-c', points: -5 },
+      { key: 'cinema-date-8', id: 'cinema-date-8-d', points: -5 },
       { key: 'cinema-date-8:again', id: 'cinema-date-8-c2', points: -10, ends: 'part' as const },
     ];
     const r = store.finishRomanceStep(step, picks, undefined, now);
     expect(r).toMatchObject({ ok: true, parted: true });
     const life = store.loadTownLife();
-    expect(life.choices['cinema-date-8']?.o).toBe('cinema-date-8-c');
+    expect(life.choices['cinema-date-8']?.o).toBe('cinema-date-8-d');
     expect(life.choices['cinema-date-8:again']?.o).toBe('cinema-date-8-c2');
     const rel = relationsOf(life, now + 10);
     expect(rel.active).toEqual([]);
@@ -96,7 +96,7 @@ describe('a branching date through the store', () => {
     const store = await import('./lifeStore');
     const step = store.townRomanceSteps('cinema', now).find((s) => s.kind === 'date')!;
     const picks = [
-      { key: 'cinema-date-8', id: 'cinema-date-8-c', points: -5 },
+      { key: 'cinema-date-8', id: 'cinema-date-8-d', points: -5 },
       { key: 'cinema-date-8:again', id: 'cinema-date-8-c1', points: 12 },
     ];
     const r = store.finishRomanceStep(step, picks, undefined, now);

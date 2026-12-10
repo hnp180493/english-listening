@@ -108,9 +108,9 @@ const TOWN_CGS: readonly CgInfo[] = [
   { id: 'zoe-cg-unsent', placeId: 'cinema', title: 'Tin nhắn chưa gửi', scene: 'cinema-date-6', line: 1 },
   { id: 'zoe-cg-empty-seats', placeId: 'cinema', title: 'Ghế trống sau giờ đóng', scene: 'cinema-date-7', line: 0 },
   { id: 'zoe-cg-deleted', placeId: 'cinema', title: 'Xóa timeline', scene: 'cinema-date-8', line: 1 },
-  { id: 'zoe-cg-backup', placeId: 'cinema', title: 'Bản sao của Max', scene: 'cinema-date-9', line: 3 },
-  { id: 'zoe-cg-premiere', placeId: 'cinema', title: 'Bước vào khung hình', scene: 'cinema-date-10', line: 7 },
-  { id: 'zoe-cg-short-film', placeId: 'cinema', title: 'Cái kết hay nhất', scene: 'cinema-proposal', line: 7 },
+  { id: 'zoe-cg-backup', placeId: 'cinema', title: 'Bản sao của Max', scene: 'cinema-date-9', line: 4 },
+  { id: 'zoe-cg-premiere', placeId: 'cinema', title: 'Bước vào khung hình', scene: 'cinema-date-10', line: 8 },
+  { id: 'zoe-cg-short-film', placeId: 'cinema', title: 'Cái kết hay nhất', scene: 'cinema-proposal', line: 11 },
   // wedding cinema reel first so cgOfScene keeps vows CG
   { id: 'zoe-cg-wedding', placeId: 'cinema', title: 'Máy quay vẫn chạy', scene: 'cinema-vows', line: 1 },
   { id: 'zoe-cg-wed-marquee', placeId: 'cinema', title: 'Bảng đèn marquee', scene: 'cinema-vows', line: 1 },

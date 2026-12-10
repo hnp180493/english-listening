@@ -213,22 +213,22 @@ describe('scenePath (Zoe, date 7)', () => {
     expect(asked.ask?.key).toBe('cinema-date-7');
     expect(asked.items.at(-1)?.hidden).toBe(true);
     expect(asked.items.at(-1)?.keyLine).toBe(true);
-    expect(asked.ask?.hear.map((l) => l.en)).toEqual(["Don't tell me it's gonna be okay. Just sit with me till the lights go out."]);
-    const sat = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-a' });
+    expect(asked.ask?.hear.map((l) => l.en)).toEqual(["A year ago, I'd have said no to Iris. I'd have run."]);
+    const sat = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-e' });
     expect(sat.ask).toBeNull();
     expect(sat.items.some((it) => it.hidden)).toBe(false);
     expect(sat.items.find((it) => it.kind === 'pick')?.missed).toBeUndefined();
-    expect(sat.picks).toEqual([{ key: 'cinema-date-7', id: 'cinema-date-7-a', points: 20, heard: true }]);
+    expect(sat.picks).toEqual([{ key: 'cinema-date-7', id: 'cinema-date-7-e', points: 20, heard: true }]);
     expect(sat.items.at(-1)?.line.en).toBe('Premiere is in two days. I might throw up on the popcorn.');
   });
 
   it('misheard: she says it again clearly, a second chance inside, then back to the lines', () => {
-    const missed = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-b' });
+    const missed = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-f' });
     expect(missed.ask?.key).toBe('cinema-date-7:again');
     expect(missed.ask?.depth).toBe(1);
-    expect(missed.items.find((it) => it.kind === 'pick')?.missed?.[0]?.en).toContain('sit with me');
+    expect(missed.items.find((it) => it.kind === 'pick')?.missed?.[0]?.en).toContain("I'd have said no");
     expect(missed.items.at(-1)?.line.careful).toBe(true);
-    const fixed = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-b', 'cinema-date-7:again': 'cinema-date-7-b1' });
+    const fixed = scenePath(DATE7, { 'cinema-date-7': 'cinema-date-7-f', 'cinema-date-7:again': 'cinema-date-7-b1' });
     expect(fixed.ask).toBeNull();
     expect(fixed.ended).toBe(false);
     expect(fixed.picks.map((p) => p.points)).toEqual([-5, 10]);
@@ -244,17 +244,39 @@ describe('scenePath (Zoe, date 7)', () => {
   });
 
   it("a line naming this scene's own choice follows the pick made, not an earlier play (date 8)", () => {
-    const flags = { flags: new Set(['cinema-date-8-a', 'zoe-stayed']) };
-    const shown = (pick: string) => scenePath(remembered(DATE8, flags.flags), { 'cinema-date-8': pick }, flags).items.map((it) => it.line.en ?? '');
-    expect(shown('cinema-date-8-a')).toContain("Okay. The rest is only rough clips on the camera. I'll show it anyway.");
-    expect(shown('cinema-date-8-b')).toContain("You've watched other people be brave your whole life. Let them watch you this time.");
-    // date 7 remembered: she stayed
-    expect(shown('cinema-date-8-b')).toContain("You sat with me till the lights went out. Please don't go now.");
+    const flags = { flags: new Set(['cinema-date-8-a', 'zoe-lights', 'zoe-stayed']) };
+    const shown = (picks: Record<string, string>) => scenePath(remembered(DATE8, flags.flags), picks, flags).items.map((it) => it.line.en ?? '');
+    const pep = "You've watched other people be brave your whole life. Let them watch you this time.";
+    expect(shown({ 'cinema-date-8': 'cinema-date-8-a' })).toContain("Okay. The rest is only rough clips on the camera. I'll show it anyway.");
+    expect(shown({ 'cinema-date-8': 'cinema-date-8-a' })).not.toContain(pep);
+    expect(shown({ 'cinema-date-8': 'cinema-date-8-b' })).toContain(pep);
+    // misheard, then "I'll hold the lights": no pep talk and no second plan to reshoot after it
+    const fixed = shown({ 'cinema-date-8': 'cinema-date-8-d', 'cinema-date-8:again': 'cinema-date-8-c1' });
+    expect(fixed).not.toContain(pep);
+    expect(fixed.filter((l) => l.includes('shoot the last scene again'))).toEqual([]);
+    // date 7 remembered: he stayed
+    expect(shown({ 'cinema-date-8': 'cinema-date-8-b' })).toContain('The other night you stayed till the lights went out. Please stay now.');
+  });
+
+  it('the dates after the crisis remember it: the lights, or walking out and coming back (date 9)', () => {
+    const date9 = ZOE.moreDates!.find((d) => d.id === 'cinema-date-9')!;
+    const first = (flags: string[]) => remembered(date9, new Set(flags)).lines[0].en;
+    expect(first(['zoe-lights'])).toContain("You said you'd hold the lights");
+    const back = remembered(date9, new Set(['zoe-walked-out'])).lines.map((l) => l.en ?? '');
+    expect(back.slice(0, 2)).toEqual(['Again. Last scene, try number eleven. Your arms are shaking. So are mine.', 'But you came back. You brought the light.']);
+    expect(first([])).toContain('Your arms are shaking');
+  });
+
+  it('asked again after a "not yet", she has already seen the film', () => {
+    const asked = (flags: string[]) => remembered(ZOE.proposal, new Set(flags)).lines.map((l) => l.en ?? l.vi);
+    expect(asked([])).toContain("Wait. I'm in every shot. When did you film all this?");
+    expect(asked(['cinema-proposal-later'])).not.toContain("Wait. I'm in every shot. When did you film all this?");
+    expect(asked(['cinema-proposal-later'])).toContain("You added the pier. I didn't even see you film that.");
   });
 
   it('the album shows the way it was played', () => {
-    const choices = { 'cinema-date-7': { o: 'cinema-date-7-b' }, 'cinema-date-7:again': { o: 'cinema-date-7-b1' } };
-    const lines = playedLines(DATE7, 'cinema-date-7-b', choices).map((l) => l.en ?? l.vi);
+    const choices = { 'cinema-date-7': { o: 'cinema-date-7-f' }, 'cinema-date-7:again': { o: 'cinema-date-7-b1' } };
+    const lines = playedLines(DATE7, 'cinema-date-7-f', choices).map((l) => l.en ?? l.vi);
     expect(lines).toContain("Sorry. I'm here.");
     expect(lines.at(-1)).toContain('Premiere');
   });
@@ -294,7 +316,7 @@ const proposal = (life: TownLife, at: number) => romanceSteps(life, 'cinema', fa
 
 describe('the route bond and the proposal (Zoe)', () => {
   it('counts only the branch points met, over the best each could give', () => {
-    const one = { 'cinema-date-7': { o: 'cinema-date-7-b' }, 'cinema-date-7:again': { o: 'cinema-date-7-b1' } };
+    const one = { 'cinema-date-7': { o: 'cinema-date-7-f' }, 'cinema-date-7:again': { o: 'cinema-date-7-b1' } };
     expect(routeBond(one, ZOE)).toEqual({ bond: 5, max: 30, share: 5 / 30 });
     expect(routeBond({}, ZOE).share).toBe(1);
     expect(proposalEnding(0.7)).toBe('good');
@@ -335,7 +357,7 @@ describe('the route bond and the proposal (Zoe)', () => {
     const mend = proposal(life, d0 + DAY);
     expect(mend).toMatchObject({ kind: 'date', ready: true, heard: 'cinema-mend-1', scene: { id: 'cinema-mend-1' } });
     life = withEvent(life, { kind: 'scene', who: 'cinema', at: d0 + DAY, o: 'cinema-mend-1' });
-    life = withChoice(life, 'cinema-mend-1', 'cinema-mend-1-a', d0 + DAY).life;
+    life = withChoice(life, 'cinema-mend-1', 'cinema-mend-1-d', d0 + DAY).life;
     expect(heardRight(life.choices, ZOE.mends![0])).toBe(true);
     expect(proposal(life, d0 + 2 * DAY)).toMatchObject({ kind: 'proposal', ready: false, need: 'Zoe cần thêm 1 ngày' });
     const again = proposal(life, d0 + 3 * DAY);
@@ -348,9 +370,9 @@ describe('the route bond and the proposal (Zoe)', () => {
   it('both make-up dates misheard: slower, never closed', () => {
     const { life: l0, at: d0 } = courted(9);
     let life = withEvent(l0, { kind: 'scene', who: 'cinema', at: d0, o: 'cinema-proposal-later' });
-    life = withChoice(withEvent(life, { kind: 'scene', who: 'cinema', at: d0 + DAY, o: 'cinema-mend-1' }), 'cinema-mend-1', 'cinema-mend-1-b', d0 + DAY).life;
+    life = withChoice(withEvent(life, { kind: 'scene', who: 'cinema', at: d0 + DAY, o: 'cinema-mend-1' }), 'cinema-mend-1', 'cinema-mend-1-e', d0 + DAY).life;
     expect(proposal(life, d0 + 2 * DAY)).toMatchObject({ kind: 'date', heard: 'cinema-mend-2' });
-    life = withChoice(withEvent(life, { kind: 'scene', who: 'cinema', at: d0 + 2 * DAY, o: 'cinema-mend-2' }), 'cinema-mend-2', 'cinema-mend-2-b', d0 + 2 * DAY).life;
+    life = withChoice(withEvent(life, { kind: 'scene', who: 'cinema', at: d0 + 2 * DAY, o: 'cinema-mend-2' }), 'cinema-mend-2', 'cinema-mend-2-e', d0 + 2 * DAY).life;
     expect(proposal(life, d0 + 3 * DAY)).toMatchObject({ kind: 'proposal', ready: false });
     expect(proposal(life, d0 + 4 * DAY)).toMatchObject({ kind: 'proposal', ready: false });
     expect(proposal(life, d0 + 5 * DAY)).toMatchObject({ kind: 'proposal', ready: true, records: 'engaged' });
@@ -367,8 +389,8 @@ describe('the route bond and the proposal (Zoe)', () => {
 
   it("the picks' keys merge like any other choice (synced town-life: the earlier wins, either order)", () => {
     const a = withChoice(man(), 'cinema-date-7:again', 'cinema-date-7-b1', T + 2).life;
-    const b = withChoice(man(), 'cinema-date-7:again', 'cinema-date-7-b2', T + 1).life;
-    expect(mergeTownLife(a, b).choices['cinema-date-7:again']).toEqual({ o: 'cinema-date-7-b2', at: T + 1 });
+    const b = withChoice(man(), 'cinema-date-7:again', 'cinema-date-7-f2', T + 1).life;
+    expect(mergeTownLife(a, b).choices['cinema-date-7:again']).toEqual({ o: 'cinema-date-7-f2', at: T + 1 });
     expect(mergeTownLife(b, a)).toEqual(mergeTownLife(a, b));
     expect(mergeTownLife(a, a)).toEqual(a);
   });
@@ -377,7 +399,7 @@ describe('the route bond and the proposal (Zoe)', () => {
 describe('the actions and the learner', () => {
   it('an action has no English and no clip; its option is told as what the learner does', () => {
     const acts: ChatOption[] = allChoices(DATE7).flatMap((c) => c.choice.options).filter((o) => !o.en);
-    expect(acts.map((o) => o.id)).toEqual(['cinema-date-7-a', 'cinema-date-7-d1', 'cinema-date-7-d2']);
+    expect(acts.map((o) => o.id)).toEqual(['cinema-date-7-d1', 'cinema-date-7-d2']);
     for (const o of acts) expect(everyLine(DATE7).some((x) => x.ref === o.id)).toBe(false);
   });
 
