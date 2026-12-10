@@ -83,6 +83,8 @@ Tim đã chạm trần 10 trước khi cầu hôn, nên không dùng tim để p
   `tỉ lệ = bond / max`.
 - Chỉ tính trên những điểm rẽ đã gặp, nên người chơi đang đi giữa tuyến (đã chơi vài cảnh kiểu cũ) không bị thiệt.
 - Ngưỡng (đoán, sẽ chỉnh sau khi owner chơi): **≥ 70 % là kết đẹp, ≥ 40 % là bình thường, dưới đó là "chưa"**.
+- **Kết chỉ áp dụng cho tuyến có `endings`** (pilot: Zoe). Tuyến không có trường đó (Lily và mọi tuyến khác) thì cầu hôn
+  luôn được đồng ý như hôm nay, bond không được tính tới, và không có đường chia tay mới nào.
 - Điểm vẫn cộng vào tim như bây giờ (`addFriendPoints`, một lần cho mỗi điểm rẽ). Bond chỉ là cách nhìn khác trên cùng
   những lựa chọn đó.
 
@@ -111,6 +113,10 @@ Tim đã chạm trần 10 trước khi cầu hôn, nên không dùng tim để p
 ## 4. Dạng dữ liệu
 
 Mọi trường mới đều **tùy chọn**. Cảnh không dùng chúng thì chơi y hệt bây giờ, nên Lily và 19 tuyến kia không đổi gì.
+**Cam kết có test**: với mọi cảnh của mọi tuyến không dùng trường mới (Lily là ca chính), `scenePath` cho ra đúng các
+câu theo đúng thứ tự mà StoryChat hiện giờ hiện ra, với mọi lựa chọn và mọi bộ `if` / `unless` / `ifEx`. `romanceSteps`
+cho ra đúng các bước như hôm nay (snapshot trước và sau khi đổi engine). Không file nội dung nào ngoài `cinema.ts` bị sửa
+trong pilot.
 
 ```ts
 // core/town/romanceTypes.ts (đề xuất)
