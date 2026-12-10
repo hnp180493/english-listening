@@ -250,7 +250,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'Let me tell you about a man at my stall this week.', vi: 'Để em kể anh nghe về một người đàn ông ghé sạp em tuần này.', mood: 'thinking' },
         { who: 'them', en: "He's had Gianna's pasta, Mei's dumplings and Poppy's bears. The whole market feeds him.", vi: 'Anh ta đã ăn mì của Gianna, há cảo của bà Mei, bánh gấu của Poppy. Cả cái chợ nuôi anh ta.', mood: 'happy' },
         { who: 'other', as: 'gianna', en: 'Cara, the point. Get to the point before it gets cold.', vi: 'Cưng à, ý chính. Nói vào ý chính trước khi mì nguội.' },
-        { who: 'them', en: "So I said to him. You've had everybody's cooking. You haven't had Mum's.", vi: 'Thế là em bảo anh ta. Anh ăn món của cả chợ rồi. Còn món của mẹ em thì chưa.', mood: 'pout' },
+        { who: 'them', en: "So I said to him. You've had everybody's cooking. You haven't had Mum's.", vi: 'Thế là em bảo anh ta. Anh ăn món của cả chợ rồi. Còn món của mẹ em thì chưa.', mood: 'pout', cg: 'amira-cg-gianna-point' },
         { who: 'other', as: 'gianna', en: 'Every Tuesday a story. The point is always at the end.', vi: 'Thứ Ba nào cũng một câu chuyện. Ý chính lúc nào cũng nằm ở cuối.' },
         { who: 'them', en: "Mum will ask a hundred questions. I'll translate the nice ones.", vi: 'Mẹ sẽ hỏi cả trăm câu. Em chỉ dịch mấy câu dễ nghe thôi.', mood: 'happy' },
         { who: 'narr', vi: 'Gianna đặt thêm một đĩa tiramisu giữa bàn, không tính tiền. Như mọi thứ Ba.' },
@@ -333,7 +333,7 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Mẹ Amira nói một tràng dài bằng tiếng của bà, tay chỉ vào bạn, rồi vào chín cái đĩa.' },
         { who: 'them', en: 'Mum says welcome. And other things. Mostly welcome.', vi: 'Mẹ bảo chào mừng anh. Và mấy chuyện khác. Chủ yếu là chào mừng.', mood: 'pout' },
         { who: 'narr', vi: 'Mẹ cô đặt trước mặt bạn một bát súp đỏ au, rồi ngồi xuống, khoanh tay chờ.' },
-        { who: 'them', en: "That's the hot one. She's testing you. Everybody fails.", vi: 'Món cay nhất đấy. Mẹ đang thử anh. Ai cũng trượt.', mood: 'worried' },
+        { who: 'them', en: "That's the hot one. She's testing you. Everybody fails.", vi: 'Món cay nhất đấy. Mẹ đang thử anh. Ai cũng trượt.', mood: 'worried', cg: 'amira-cg-sunday-soup' },
         { who: 'narr', vi: 'Rửa bát xong, mẹ Amira cầm tay con gái, xoay xoay chiếc nhẫn vàng đá xanh trên ngón tay cô, nói gì đó.' },
         { who: 'them', en: "Mum says the ring's loose. She says it every Sunday.", vi: 'Mẹ bảo cái nhẫn lỏng. Chủ nhật nào mẹ cũng nói thế.', mood: 'thinking' },
         { who: 'them', en: 'It was her mum\'s. She put it on my hand the day I opened the stall.', vi: 'Nó là nhẫn của bà ngoại em. Mẹ đeo nó vào tay em hôm em mở sạp.', mood: 'moved' },
@@ -376,7 +376,7 @@ export const SUITOR: Suitor = {
       lines: [
         { who: 'other', as: 'jonah', en: "This one's slow. It's about the rain. Seems fair tonight.", vi: 'Bài này chậm. Về cơn mưa. Tối nay hát là hợp.' },
         { who: 'them', en: 'Jonah plays this one every time it rains. I know all the words.', vi: 'Trời mưa là Jonah hát bài này. Em thuộc hết lời.', mood: 'happy' },
-        { who: 'narr', vi: 'Amira đứng sát vào bạn dưới mái hiên, hát theo khe khẽ, sai lời ở câu thứ hai.' },
+        { who: 'narr', vi: 'Amira đứng sát vào bạn dưới mái hiên, hát theo khe khẽ, sai lời ở câu thứ hai.', cg: 'amira-cg-rain-song' },
         { who: 'them', en: "I don't know all the words. I know the first four.", vi: 'Em không thuộc hết đâu. Em thuộc bốn câu đầu.', mood: 'pout' },
         { who: 'narr', vi: 'Hết bài, Amira lục túi lấy một nắm xu, thả vào mũ Jonah, rồi vẩy vẩy bàn tay cho khô.' },
         { who: 'other', as: 'jonah', en: "Thanks, Amira. Second verse next time. I'm still writing it.", vi: 'Cảm ơn Amira. Lần sau có đoạn hai. Tôi vẫn đang viết.' },
@@ -424,7 +424,7 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'hal', en: "She's been under there since six. Not one word to me.", vi: 'Cô ấy chui dưới đó từ sáu giờ. Không nói với tôi câu nào.' },
         { who: 'them', en: 'When I was eleven, I lost a glove on my first day of school.', vi: 'Hồi em mười một tuổi, ngày đầu đi học em làm mất một chiếc găng tay.', mood: 'sad' },
         { who: 'them', en: "I didn't have the English to ask. So I walked home with one cold hand.", vi: 'Em không biết tiếng Anh để hỏi. Thế là em đi bộ về nhà, một bàn tay lạnh cóng.', mood: 'sad' },
-        { who: 'narr', vi: 'Amira chìa bàn tay ra. Ngón tay trống trơn, chỉ còn một vệt da nhạt màu nơi chiếc nhẫn từng nằm.' },
+        { who: 'narr', vi: 'Amira chìa bàn tay ra. Ngón tay trống trơn, chỉ còn một vệt da nhạt màu nơi chiếc nhẫn từng nằm.', cg: 'amira-cg-empty-finger' },
         { who: 'them', en: "Mum's ring. It's gone. I've looked in every sack. Twice.", vi: 'Nhẫn của mẹ. Mất rồi. Em lục từng bao. Hai lần.', mood: 'worried' },
         { who: 'them', en: "And I won't tell Mum. Not until it's back on my hand.", vi: 'Và em sẽ không nói với mẹ. Chừng nào nó chưa về lại tay em.', mood: 'sad' },
         { who: 'narr', vi: 'Trưa, Jonah hát ở góc chợ như mọi ngày. Bạn kéo Amira tới, len qua đám đông.' },
@@ -515,7 +515,7 @@ export const SUITOR: Suitor = {
       // her wound paid off: she tells her mum straight, and her mum counted the boats too. Date 3 (`amira-fourteen`) and
       // date 7 (`amira-searched`) remembered; `amira-date-8-a`: her mum taught him a sentence (the proposal)
       lines: [
-        { who: 'them', en: "I'm telling Mum. All of it. No story first.", vi: 'Em sẽ kể với mẹ. Hết. Không kể vòng vo trước.', mood: 'worried' },
+        { who: 'them', en: "I'm telling Mum. All of it. No story first.", vi: 'Em sẽ kể với mẹ. Hết. Không kể vòng vo trước.', mood: 'worried', cg: 'amira-cg-no-story' },
         { who: 'narr', vi: 'Amira nói bằng tiếng của mẹ, chậm và thẳng: chiếc nhẫn, cái mũ của Jonah, một sáng thứ Bảy lục tung sạp. Mẹ cô nghe hết, không ngắt lời.' },
         { who: 'them', en: 'She knew. Hal sent her a mackerel and the whole story.', vi: 'Mẹ biết rồi. Hal gửi mẹ một con cá thu, kèm nguyên câu chuyện.', mood: 'pout' },
         { who: 'narr', vi: 'Rồi mẹ cô nói một tràng dài. Amira nghe, rồi im rất lâu.' },
@@ -815,6 +815,22 @@ export const SUITOR: Suitor = {
     id: 'amira-vows',
     title: 'Lời hứa ở phố biển',
     scene: 'Phố biển lúc chiều. Mẹ Amira ngồi hàng đầu, cạnh Nora bế bé Maya và Theo; Gianna, Hal, Poppy, Jonah và Sol đứng quanh.',
+    // wedding-day cinema: spice / orange scarf / ferry / market language
+    cinema: [
+      'amira-cg-wed-stall',
+      'amira-cg-wed-scarf',
+      'amira-cg-wedding',
+      'amira-cg-wed-rings',
+      'amira-cg-wed-kiss',
+      'amira-cg-wed-mum',
+      'amira-cg-wed-nora',
+      'amira-cg-wed-hal',
+      'amira-cg-wed-jonah',
+      'amira-cg-wed-toast',
+      'amira-cg-wed-dance',
+      'amira-cg-wed-lantern',
+      'amira-cg-wed-sunset',
+    ],
     lines: [
       { who: 'narr', vi: 'Jonah chơi bài hát mưa, lần này đủ cả đoạn hai. Trên trời không một gợn mây.' },
       { who: 'them', en: 'No story today. Just the point. I love you.', vi: 'Hôm nay không kể chuyện. Chỉ có ý chính thôi. Em yêu anh.', mood: 'love', cg: 'amira-cg-wedding' },

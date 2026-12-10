@@ -11,7 +11,7 @@ const romanceOffice: Record<string, string> = {
   'Cuối tuần, hai người ra cánh đồng phía bắc thị trấn hái dâu.': 'At the weekend, the two of you go out to the fields north of town to pick strawberries.',
   'Cuộc họp một trang chiếu': 'A one-slide meeting',
   'Bạn hẹn Sarah vào phòng họp lúc bảy giờ tối, máy chiếu đã bật sẵn.': 'You have asked Sarah to meet you in the meeting room at seven in the evening. The projector is already on.',
-  'Quảng trường buổi chiều, Sarah cầm một cuốn sổ nhỏ, bìa thắt nơ trắng.': 'The plaza in the afternoon. Sarah holds a small notebook tied with a white ribbon.',
+  'Quảng trường buổi chiều, Sarah cầm một cuốn sổ nhỏ, bìa thắt nơ trắng. Sau lời thề: chiếu ảnh cưới — sổ, vịt, dâu và phòng họp.': 'The plaza in the afternoon. Sarah holds a small notebook tied with a white ribbon. After the vows: a wedding slideshow — the notebook, ducks, strawberries, and the meeting room.',
   'Chìa khóa đâu rồi': 'Where are the keys?',
   'Bảy giờ sáng, Sarah chạy khắp nhà, áo khoác mới mặc một tay.': 'Seven in the morning. Sarah runs around the house with only one arm in her coat.',
   'Mùi mì cay': 'The smell of spicy noodles',

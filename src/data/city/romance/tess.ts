@@ -159,7 +159,7 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'okafor', en: 'Good evening, Tess. Reading my board again? She never buys a ticket, you know.', vi: 'Chào cô Tess. Lại đọc bảng giờ tàu của tôi à? Cô ấy chẳng bao giờ mua vé đâu, cậu biết không.' },
         { who: 'them', en: "I read it every night. Where I'd go, if I went.", vi: 'Đêm nào em cũng đọc. Em sẽ đi đâu, nếu em đi.', mood: 'thinking' },
         { who: 'them', en: 'Mum and I moved nine times before I was sixteen. New town, new smile.', vi: 'Hồi nhỏ em với mẹ chuyển nhà chín lần trước khi em mười sáu tuổi. Thị trấn mới, nụ cười mới.', mood: 'sad' },
-        { who: 'them', en: "And Westbay's been eighteen months. That's the longest I've stayed anywhere.", vi: 'Còn Westbay mới được mười tám tháng. Đó là lâu nhất em từng ở một nơi.', mood: 'thinking' },
+        { who: 'them', en: "And Westbay's been eighteen months. That's the longest I've stayed anywhere.", vi: 'Còn Westbay mới được mười tám tháng. Đó là lâu nhất em từng ở một nơi.', mood: 'thinking', cg: 'tess-cg-timetable' },
         { who: 'them', en: 'I still keep the bus fare in my apron. Four dollars twenty. Just in case.', vi: 'Em vẫn giữ tiền vé xe trong túi tạp dề. Bốn đô hai mươi. Phòng khi cần.', mood: 'sad' },
         // the main story (data/city/jobs/tess.ts s05) has her call it "the cafe money": she did, and here she says what it was
         { who: 'them', en: 'The eight hundred I gave Rico? I called it cafe money. It was my leaving money.', vi: 'Tám trăm em đưa Rico ấy? Em gọi là tiền mở quán. Thật ra là tiền để ra đi.', mood: 'sad' },
@@ -248,7 +248,7 @@ export const SUITOR: Suitor = {
         { who: 'you', en: 'And who knows yours?', vi: 'Còn ai biết của em?' },
         { who: 'them', en: "You do. Hot chocolate. That's the whole list so far.", vi: 'Anh đấy. Sô-cô-la nóng. Tới giờ danh sách chỉ có thế.', mood: 'love' },
         { who: 'other', as: 'rico', en: "Car two, a fare at the Lumen. Unless you're busy being in love.", vi: 'Xe hai, có khách ở rạp Lumen. Trừ khi hai người đang bận yêu nhau.' },
-        { who: 'narr', vi: 'Tess với tay tắt bộ đàm, mặt đỏ tới mang tai, rồi vẫn lái tới rạp Lumen.' },
+        { who: 'narr', vi: 'Tess với tay tắt bộ đàm, mặt đỏ tới mang tai, rồi vẫn lái tới rạp Lumen.', cg: 'tess-cg-car-radio' },
       ],
       choice: {
         after: 6,
@@ -376,7 +376,7 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Điện thoại của Tess reo. Là Priya ở Meridian, nói nhanh như mọi khi; Tess ghi lên mu bàn tay.' },
         { who: 'them', en: 'Twelve flat whites for Meridian, Monday at twenty-five past nine. My first big order.', vi: 'Mười hai ly cà phê sữa cho Meridian, chín giờ hai mươi lăm sáng thứ Hai. Đơn lớn đầu tiên của em.', mood: 'surprised' },
         { who: 'narr', vi: 'Chiều tối, mọi người về hết. Tess đứng giữa cửa hàng, nhìn ra chiếc xe cà phê ngoài vỉa hè.' },
-        { who: 'them', en: "Everyone's so sure. Rico, Claire, Priya. Everybody except me.", vi: 'Ai cũng chắc chắn ghê. Rico, Claire, Priya. Ai cũng chắc, trừ em.', mood: 'worried' },
+        { who: 'them', en: "Everyone's so sure. Rico, Claire, Priya. Everybody except me.", vi: 'Ai cũng chắc chắn ghê. Rico, Claire, Priya. Ai cũng chắc, trừ em.', mood: 'worried', cg: 'tess-cg-primrose' },
         { who: 'them', en: "I haven't even brought the tin in. It's still in the cart.", vi: 'Em còn chưa mang cái khuôn bánh vào. Nó vẫn nằm trong xe.', mood: 'thinking' },
       ],
       choice: {
@@ -421,7 +421,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'You held my hand when I signed. I keep thinking about that.', vi: 'Lúc em ký, anh nắm tay em. Em cứ nghĩ mãi về chuyện đó.', mood: 'sad', if: 'tess-on-time' },
         { who: 'them', en: 'I signed it on my own. Maybe that was a sign.', vi: 'Em ký một mình. Có khi đó là một điềm báo.', mood: 'sad', unless: 'tess-on-time' },
         { who: 'them', en: 'Mum always said, keep the car packed, love. Just in case.', vi: 'Mẹ em lúc nào cũng dặn: luôn để xe chất sẵn đồ nhé con. Phòng khi cần.', mood: 'sad' },
-        { who: 'them', en: "Tomorrow's the first morning in the shop. I won't be there.", vi: 'Mai là buổi sáng đầu tiên của cửa hàng. Em sẽ không có mặt ở đó.', mood: 'sad' },
+        { who: 'them', en: "Tomorrow's the first morning in the shop. I won't be there.", vi: 'Mai là buổi sáng đầu tiên của cửa hàng. Em sẽ không có mặt ở đó.', mood: 'sad', cg: 'tess-cg-packed-cart' },
         { who: 'narr', vi: 'Nửa đêm, hai người đẩy xe cà phê bốn trăm bước xuống bờ biển, dỡ từng món vào cửa hàng. Cái khuôn bánh lên kệ đầu tiên.', if: 'tess-unpacked' },
         { who: 'them', en: "The tin's on a shelf. The first shelf it's ever had.", vi: 'Cái khuôn bánh nằm trên kệ rồi. Cái kệ đầu tiên nó từng có.', mood: 'moved', if: 'tess-unpacked' },
         { who: 'narr', vi: 'Tess ngồi lại một mình trên bậc xe, chùm chìa khóa trong tay.', unless: 'tess-unpacked' },
@@ -522,7 +522,7 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'okafor', en: 'I shut my window for ten minutes. The first time in twenty-two years.', vi: 'Tôi đóng ô cửa bán vé mười phút. Lần đầu tiên trong hai mươi hai năm.' },
         { who: 'other', as: 'cafe', en: "Tess? It's Emma. Sam told me. Four walls! Now listen to your milk.", vi: 'Tess à? Emma đây. Sam kể chị nghe rồi. Bốn bức tường nhé! Giờ thì nghe sữa của em đi.' },
         { who: 'them', en: 'I gave my leaving money to Rico, and I never left. I never even noticed.', vi: 'Em đưa tiền để ra đi cho Rico, rồi em chẳng đi đâu cả. Em còn không hề nhận ra.', mood: 'moved' },
-        { who: 'them', en: "Hot chocolate, in my own shop. The first one I've made for me.", vi: 'Sô-cô-la nóng, trong cửa hàng của chính em. Ly đầu tiên em pha cho mình.', mood: 'happy' },
+        { who: 'them', en: "Hot chocolate, in my own shop. The first one I've made for me.", vi: 'Sô-cô-la nóng, trong cửa hàng của chính em. Ly đầu tiên em pha cho mình.', mood: 'happy', cg: 'tess-cg-first-cup' },
       ],
       choice: {
         after: 7,
@@ -817,6 +817,23 @@ export const SUITOR: Suitor = {
     id: 'tess-vows',
     title: 'Lời thề bên bờ kè',
     scene: 'Mười giờ sáng trên phố biển, ngay sau ca sáng. Cửa hàng treo tấm biển Rico viết tay: "Đóng cửa tới trưa, chủ quán đi cưới". Pete đứng hàng đầu, cầm ô dù trời nắng.',
+    // wedding-day cinema: coffee cart / sunflower / seafront shop language
+    cinema: [
+      'tess-cg-wed-cart',
+      'tess-cg-wed-shop',
+      'tess-cg-wedding',
+      'tess-cg-wed-rings',
+      'tess-cg-wed-kiss',
+      'tess-cg-wed-rico',
+      'tess-cg-wed-pete',
+      'tess-cg-wed-toast',
+      'tess-cg-wed-dance',
+      'tess-cg-wed-cake',
+      'tess-cg-wed-bay',
+      'tess-cg-wed-mum',
+      'tess-cg-wed-sunset',
+      'tess-cg-wed-home',
+    ],
     lines: [
       { who: 'narr', vi: 'Mẹ Tess ngồi cạnh bà Okafor. Bà tới từ tuần trước và vẫn chưa đi: lần đầu tiên bà ở một chỗ quá ba ngày. Gus đứng cạnh Rico, giữ chặt cái micro.' },
       { who: 'them', en: "I've said yes to everyone's order for years. Today I'm saying yes for me.", vi: 'Bao năm nay em nói vâng với món của mọi người. Hôm nay em nói vâng cho chính em.', mood: 'love', cg: 'tess-cg-wedding' },
