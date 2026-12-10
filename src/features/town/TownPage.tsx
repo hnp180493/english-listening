@@ -156,14 +156,14 @@ function releaseTownGraphics(): void {
 }
 
 /**
- * Begin a conversation at a place (core/town/store): the episode that waits there (a due re-listen, else the next
- * episode to hear), else the quick chat: five lines with their meanings, and for each line whether the learner had
+ * Begin a conversation at a place (core/town/store): the next episode that waits there (`relisten`: the re-listen
+ * that is due, asked for in Sổ tay), else the quick chat: five lines with their meanings, and for each line whether the learner had
  * answered it before. `quick`: the quick chat whatever waits; `street`: a quick chat where the two met in the street
  * (docs/town.md §14: an episode is told where it belongs, so it waits). Null for an empty lot or an unknown place.
  */
-function beginTalk(placeId: string, key: number, quick = false, street = false): Talk | null {
+function beginTalk(placeId: string, key: number, quick = false, street = false, relisten = false): Talk | null {
   if (!quick && !street) {
-    const e = startTownEpisode(placeId);
+    const e = startTownEpisode(placeId, Date.now(), relisten);
     if (e.ok) return { kind: 'episode', key, place: e.place, start: e };
   }
   const progress = loadTownProgress();
@@ -491,7 +491,7 @@ export default function TownPage() {
    * episode starts and both walk to where it belongs (owner 2026-12-01: quest NPC stays at that door; never street).
    * 'street' keeps a chat in the street ("Nói chuyện tiếp"); 'place' goes to where the talk belongs.
    */
-  const startTalk = useCallback((placeId: string, quick = false, how: 'place' | 'person' | 'street' = 'place') => {
+  const startTalk = useCallback((placeId: string, quick = false, how: 'place' | 'person' | 'street' = 'place', relisten = false) => {
     // carrying an order for Emma (docs/town.md §18): whoever is walked up to is offered it, instead of a talk
     if (getCarrying()?.state === 'carrying') {
       const give = () => void handDelivery(placeId);
@@ -509,7 +509,7 @@ export default function TownPage() {
     // waiting episode = main story: never a street chat (NPC is kept at the door; talkAt walks them there if needed)
     const street =
       how === 'street' || (how === 'person' && !waiting && metOutside(stage.current, overviewRef.current.places, placeId));
-    const next = beginTalk(placeId, talkCount.current, quick, street);
+    const next = beginTalk(placeId, talkCount.current, quick, street, relisten);
     if (!next) {
       // an unknown place, or one with nothing to say: just walk up to them
       stage.current?.walkTo(placeId as PlaceId);
@@ -1497,9 +1497,9 @@ export default function TownPage() {
             onFish={onFish}
             floating={radioOnTheMove}
             focus={shownActivity === 'listen' ? listenAt : shownActivity === 'season' ? (listenAt?.replace(/^season:/, '') ?? null) : journalFor}
-            onTalk={(id) => {
+            onTalk={(id, opts) => {
               closeActivity();
-              goTalk(id);
+              goTalk(id, false, 'place', !!opts?.relisten);
             }}
             onOpen={(id, f) => {
               if (f) setJournalFor(f);

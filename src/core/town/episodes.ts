@@ -125,22 +125,27 @@ export interface NextEpisode {
 }
 
 /**
- * What a conversation at `placeId` should be now: a re-listen that is due (the one due longest first), else the
- * next episode not finished yet (if it is open: isEpisodeUnlocked), else null (the quick five-line chat). A place
- * not built yet has its episode 1 and its re-listens like any other: its resident lodges at the boarding house.
+ * What a conversation at `placeId` should be now: the next episode not finished yet (if it is open:
+ * isEpisodeUnlocked), else null (the quick five-line chat). A due re-listen is never the story's next step (owner,
+ * 2026-12-10: "bỏ nghe lại thành mạch truyện chính đi … để vào mạch truyện chính làm mất hứng thú"): it waits in the
+ * resident's page of Sổ tay (dueRelisten), started only when the learner asks for it. A place not built yet has its
+ * episode 1 like any other: its resident lodges at the boarding house.
  */
-export function nextEpisode(progress: TownProgress, placeId: string, now: number): NextEpisode | null {
-  const list = storiesOfPlace(placeId);
+export function nextEpisode(progress: TownProgress, placeId: string, _now: number): NextEpisode | null {
+  const open = storiesOfPlace(placeId).find((episode) => !isEpisodeFinished(episodeProgress(progress, episode.id)));
+  return open && isEpisodeUnlocked(progress, open) ? { episode: open, mode: 'new' } : null;
+}
+
+/** The re-listen of `placeId` that is due now (the one due longest first), or null: practice the learner opens. */
+export function dueRelisten(progress: TownProgress, placeId: string, now: number): NextEpisode | null {
   let due: { episode: StoryEpisode; day: string } | null = null;
-  for (const episode of list) {
+  for (const episode of storiesOfPlace(placeId)) {
     const e = episodeProgress(progress, episode.id);
     if (!isEpisodeDue(e, now)) continue;
     const day = episodeDueDay(e)!;
     if (!due || day < due.day) due = { episode, day };
   }
-  if (due) return { episode: due.episode, mode: 'relisten' };
-  const open = list.find((episode) => !isEpisodeFinished(episodeProgress(progress, episode.id)));
-  return open && isEpisodeUnlocked(progress, open) ? { episode: open, mode: 'new' } : null;
+  return due ? { episode: due.episode, mode: 'relisten' } : null;
 }
 
 // ───────────────────────── who says it ─────────────────────────

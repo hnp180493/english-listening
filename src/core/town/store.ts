@@ -25,7 +25,7 @@ import { KEYS, loadJSON, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage
 import { fixDayTasks, type TaskPayout } from './daily';
 import { applyAnswer, applyConversation, balance, buy, townLevel, type BuyRefusal, type TownItem, type TownLevel } from './economy';
 import { townOverview, type TownOverview } from './overview';
-import { applyEpisodeFinish, applyEpisodeGist, daysUntilRelisten, episodeDueDay, gistChoices, nextEpisode, speakerName, storyChoices, type EpisodeMode } from './episodes';
+import { applyEpisodeFinish, applyEpisodeGist, daysUntilRelisten, dueRelisten, episodeDueDay, gistChoices, nextEpisode, speakerName, storyChoices, type EpisodeMode } from './episodes';
 import { choiceOf, emptyTownProgress, episodeProgress, knowsFact, lineProgress, mergeTownProgress, parseTownProgress, townDay, type LineBest, type TownProgress } from './progress';
 import {
   allHearts,
@@ -758,16 +758,17 @@ function episodeTypedBase(episode: StoryEpisode, progress: TownProgress, mode: E
 }
 
 /**
- * Begin what a conversation at `placeId` is now when an episode waits there (./episodes nextEpisode): a due
- * re-listen first, else the next episode to hear, with the meanings of every line and the order of the gist's
- * options already drawn. `{ ok: false, reason: 'none' }`: nothing waits, the shell runs the quick chat. Starting
- * again drops a run left in the middle (its answered lines are already saved).
+ * Begin what a conversation at `placeId` is now when an episode waits there (./episodes nextEpisode): the next
+ * episode to hear, or with `relisten` the re-listen that is due (./episodes dueRelisten, opened from Sổ tay), with
+ * the meanings of every line and the order of the gist's options already drawn. `{ ok: false, reason: 'none' }`:
+ * nothing waits, the shell runs the quick chat. Starting again drops a run left in the middle (its answered lines
+ * are already saved).
  */
-export function startTownEpisode(placeId: string, now: number = Date.now()): TownEpisodeStart {
+export function startTownEpisode(placeId: string, now: number = Date.now(), relisten = false): TownEpisodeStart {
   const place = townPlace(placeId);
   if (!place) return { ok: false, reason: 'unknown' };
   const progress = loadTownProgress();
-  const next = nextEpisode(progress, placeId, now);
+  const next = relisten ? dueRelisten(progress, placeId, now) : nextEpisode(progress, placeId, now);
   if (!next) return { ok: false, reason: 'none' };
   const { episode, mode } = next;
   const e = episodeProgress(progress, episode.id);

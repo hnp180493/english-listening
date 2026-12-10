@@ -82,6 +82,7 @@ const {
   isEpisodeUnlocked,
   needsHome,
   nextEpisode,
+  dueRelisten,
   RELISTEN_DAYS,
   speakerName,
   speakerOnStage,
@@ -144,19 +145,22 @@ describe('which episode a conversation is', () => {
     expect(isEpisodeUnlocked(p, { id: 'nope-1', placeId: 'cafe' })).toBe(false);
   });
 
-  it('the next episode to hear, a due re-listen before it, nothing once all is heard and nothing is due', () => {
+  it('the next episode to hear; a due re-listen never takes its place (it waits in Sổ tay: dueRelisten)', () => {
     const p0 = emptyTownProgress();
     expect(nextEpisode(p0, 'cafe', NOW)).toEqual({ episode: CAFE1, mode: 'new' });
     const p1 = finished(p0);
     // the same day: episode 2 (episode 1 comes back tomorrow)
     expect(nextEpisode(p1, 'cafe', NOW)).toEqual({ episode: CAFE2, mode: 'new' });
-    // tomorrow: the re-listen of episode 1 first
-    expect(nextEpisode(p1, 'cafe', at(1))).toEqual({ episode: CAFE1, mode: 'relisten' });
+    // tomorrow: episode 1 is due again, but the story goes on with episode 2; the re-listen is practice on the side
+    expect(nextEpisode(p1, 'cafe', at(1))).toEqual({ episode: CAFE2, mode: 'new' });
+    expect(dueRelisten(p1, 'cafe', at(1))).toEqual({ episode: CAFE1, mode: 'relisten' });
+    expect(dueRelisten(p1, 'cafe', NOW)).toBeNull();
     const p2 = finished(p1, 'cafe-2', NOW);
     expect(nextEpisode(p2, 'cafe', NOW)).toBeNull();
-    // both due: the one due longest first
+    // both due: nothing new to hear, and the re-listen due longest comes first
     const p3 = finished(finished(p0, 'cafe-1', at(-3)), 'cafe-2', at(-1));
-    expect(nextEpisode(p3, 'cafe', NOW)).toEqual({ episode: CAFE1, mode: 'relisten' });
+    expect(nextEpisode(p3, 'cafe', NOW)).toBeNull();
+    expect(dueRelisten(p3, 'cafe', NOW)).toEqual({ episode: CAFE1, mode: 'relisten' });
   });
 
   it('a lodger (place not built) has episode 1 like anybody; a place without stories has none', () => {
@@ -181,8 +185,9 @@ describe('which episode a conversation is', () => {
     // the same day: no re-listen due, episode 2 waits for the house, so the quick chat
     expect(nextEpisode(p1, 'shop', NOW)).toBeNull();
     expect(episodeWaitingForHome(p1, 'shop')).toBe(SHOP2);
-    // a re-listen of episode 1 still comes on its day
-    expect(nextEpisode(p1, 'shop', at(1))).toEqual({ episode: SHOP1, mode: 'relisten' });
+    // a re-listen of episode 1 is due on its day, on the side
+    expect(nextEpisode(p1, 'shop', at(1))).toBeNull();
+    expect(dueRelisten(p1, 'shop', at(1))).toEqual({ episode: SHOP1, mode: 'relisten' });
 
     const built = addBought(p1, 'shop');
     expect(isEpisodeUnlocked(built, SHOP2)).toBe(true);

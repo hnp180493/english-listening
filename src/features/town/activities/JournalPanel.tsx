@@ -4,9 +4,10 @@
 // the HUD's "Chơi", and at a resident from their hearts (a conversation's header, the map card).
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Footprints, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Footprints, Headphones, MessageCircle } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { useTownOverview, useTownProgress } from '../../../core/town/store';
+import { dueRelisten } from '../../../core/town/episodes';
 import { useAiStatus } from '../../../core/ai';
 import { useTownLife } from '../../../core/town/lifeStore';
 import { canChatWith } from '../../chat/access';
@@ -29,6 +30,8 @@ export default function JournalPanel({ focus, onTalk, onOpen }: ActivityPanelPro
 function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
   const overview = useTownOverview();
   const ui = useTownUi();
+  const progress = useTownProgress();
+  const [now] = useState(() => Date.now());
   // the closest friends first, then the town's order
   const rows = [...overview.places].sort((a, b) => b.friend.points - a.friend.points);
   return (
@@ -43,6 +46,7 @@ function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
                 <span className="town-journal-sub">
                   {p.friend.points > 0 ? `${heartsText(p.friend.hearts)} · ${tr(p.friend.title)}` : 'Chưa quen'}
                   {p.friendEpisode ? tl` · Tập ${p.friendEpisode.order} cần ${p.friendEpisode.hearts ?? p.friend.hearts} tim` : ''}
+                  {dueRelisten(progress, p.place.id, now) ? ` · ${tr('Có tập nghe lại')}` : ''}
                 </span>
               </span>
               {p.friend.hearts > 0 && (
@@ -67,7 +71,7 @@ function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
-function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; onBack: () => void; onTalk?: (placeId: string) => void; onChat?: (placeId: string) => void }) {
+function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; onBack: () => void; onTalk?: (placeId: string, opts?: { relisten?: boolean }) => void; onChat?: (placeId: string) => void }) {
   const progress = useTownProgress();
   const life = useTownLife();
   const aiOn = useAiStatus().configured;
@@ -80,7 +84,7 @@ function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; on
     backRef.current?.focus({ preventScroll: true });
   }, [placeId]);
   const nothing = j.about.length === 0 && j.remembers.length === 0 && j.gifts.length === 0 && j.choices.length === 0;
-  const canGo = j.next.status === 'ready' || j.next.status === 'relisten';
+  const canGo = j.next.status === 'ready';
   return (
     <div className="town-journal">
       <button ref={backRef} type="button" className="btn btn-ghost btn-sm town-journal-back" onClick={onBack}>
@@ -114,6 +118,17 @@ function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; on
           </button>
         )}
       </section>
+
+      {j.relisten && onTalk && (
+        <section className="town-journal-sec" aria-label="Nghe lại">
+          <h4 className="town-build-h">Nghe lại</h4>
+          <p className="town-journal-text">{tl`Đến hạn nghe lại Tập ${j.relisten.order}: ${j.relisten.title}. Nghe lại đúng hẹn để nhớ lâu, không bắt buộc.`}</p>
+          <button type="button" className="btn btn-soft btn-sm" onClick={() => onTalk(placeId, { relisten: true })}>
+            <Icon icon={Headphones} size={15} />
+            {tl`Nghe lại Tập ${j.relisten.order}`}
+          </button>
+        </section>
+      )}
 
       {j.about.length > 0 && (
         <section className="town-journal-sec">

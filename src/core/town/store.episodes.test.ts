@@ -153,10 +153,13 @@ describe('an episode', () => {
     // the gist right on the very first listen earned an egg (core/town/eggs)
     expect(t.eggs.grants).toEqual(['gist:cafe-1']);
 
-    // the same day the place offers episode 2; the next day the re-listen of episode 1 comes first
+    // the same day the place offers episode 2; the next day still episode 2 (the story goes on), and the re-listen of
+    // episode 1 only when asked for (Sổ tay)
     const next = town.startTownEpisode('cafe', NOW + 120_000);
     expect(next.ok && [next.episode.id, next.mode]).toEqual(['cafe-2', 'new']);
-    const back = town.startTownEpisode('cafe', TOMORROW);
+    const story = town.startTownEpisode('cafe', TOMORROW);
+    expect(story.ok && [story.episode.id, story.mode]).toEqual(['cafe-2', 'new']);
+    const back = town.startTownEpisode('cafe', TOMORROW, true);
     if (!back.ok) throw new Error('no re-listen');
     expect([back.episode.id, back.mode, back.firstListen]).toEqual(['cafe-1', 'relisten', false]);
     expect(back.met).toEqual([true, true, true]);
@@ -168,7 +171,7 @@ describe('an episode', () => {
       JSON.stringify({ version: 3, lines: {}, earned: { [DEVICE]: 10 }, bought: [], daily: {}, days: [], episodes: { 'cafe-1': { stage: 1, at: NOW - 86_400_000, okAt: NOW - 86_400_000, firstGist: 1, bestLines: 3 } } }),
     );
     let town = await fresh();
-    let s = town.startTownEpisode('cafe', NOW);
+    let s = town.startTownEpisode('cafe', NOW, true);
     expect(s.ok && s.mode).toBe('relisten');
     const miss = town.recordEpisodeGist(false, 1, NOW)!;
     // a re-listen heard through counts for the daily episode task of 2026-11-13 (8 xu), right or not
@@ -176,7 +179,7 @@ describe('an episode', () => {
     expect(town.finishTownEpisode(NOW)).toBe(miss.result);
 
     town = await fresh();
-    s = town.startTownEpisode('cafe', TOMORROW);
+    s = town.startTownEpisode('cafe', TOMORROW, true);
     expect(s.ok && s.mode).toBe('relisten');
     const ok = town.recordEpisodeGist(true, 1, TOMORROW)!;
     expect(ok.reward).toBe(3);

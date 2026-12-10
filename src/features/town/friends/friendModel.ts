@@ -1,7 +1,7 @@
 // "Thân thiết" in the game shell (docs/town.md §12): the words around the friendship score, how a resident takes a
 // gift, and one resident's page of the Sổ tay (journal). Pure, so it can be tested.
 
-import { episodeWaitingForFriend, isEpisodeFinished, needsHome, nextEpisode } from '../../../core/town/episodes';
+import { dueRelisten, episodeWaitingForFriend, isEpisodeFinished, needsHome, nextEpisode } from '../../../core/town/episodes';
 import { isBuilt } from '../../../core/town/economy';
 import { chosenOption, friendView, MAX_HEARTS, type FriendView, type GiftTaste } from '../../../core/town/friendship';
 import { episodeProgress, knowsFact, type TownProgress } from '../../../core/town/progress';
@@ -87,7 +87,7 @@ export function giftReaction(taste: GiftTaste, resident: string, romantic = fals
 
 // ───────────────────────── the Sổ tay ─────────────────────────
 
-export type NextStatus = 'ready' | 'relisten' | 'hearts' | 'home' | 'done' | 'none';
+export type NextStatus = 'ready' | 'hearts' | 'home' | 'done' | 'none';
 
 export interface JournalNext {
   status: NextStatus;
@@ -114,19 +114,21 @@ export interface ResidentJournal {
   /** Gifts they love / like / dislike, learned from what they said (facts with a gift). */
   gifts: { taste: 'loves' | 'likes' | 'dislikes'; gift: TownGift }[];
   next: JournalNext;
+  /** A re-listen that is due (practice, opened here only, never the story's next step), or null. */
+  relisten: { order: number; title: string } | null;
   choices: JournalChoice[];
+}
+
+function relistenOf(progress: TownProgress, placeId: string, now: number): { order: number; title: string } | null {
+  const due = dueRelisten(progress, placeId, now);
+  return due ? { order: due.episode.order, title: due.episode.title } : null;
 }
 
 function journalNext(progress: TownProgress, placeId: string, now: number, resident: string, hearts: number): JournalNext {
   const list = storiesOfPlace(placeId);
   if (list.length === 0) return { status: 'none', order: null, title: null, text: tl`${resident} chưa có chuyện để kể.` };
-  const due = nextEpisode(progress, placeId, now);
-  if (due) {
-    const e = due.episode;
-    return due.mode === 'relisten'
-      ? { status: 'relisten', order: e.order, title: e.title, text: tl`Đến hạn nghe lại Tập ${e.order}: ${e.title}` }
-      : { status: 'ready', order: e.order, title: e.title, text: tl`Sẵn sàng nghe Tập ${e.order}: ${e.title}` };
-  }
+  const next = nextEpisode(progress, placeId, now);
+  if (next) return { status: 'ready', order: next.episode.order, title: next.episode.title, text: tl`Sẵn sàng nghe Tập ${next.episode.order}: ${next.episode.title}` };
   const open = list.find((e) => !isEpisodeFinished(episodeProgress(progress, e.id)));
   if (!open) return { status: 'done', order: null, title: null, text: tl`Đã nghe hết ${list.length} tập chuyện của ${resident}.` };
   const wait = episodeWaitingForFriend(progress, placeId);
@@ -165,6 +167,7 @@ export function residentJournal(progress: TownProgress, placeId: string, now: nu
     remembers: facts.filter((f) => f.id.startsWith('you:')),
     gifts,
     next: journalNext(progress, placeId, now, resident, friend.hearts),
+    relisten: relistenOf(progress, placeId, now),
     choices,
   };
 }

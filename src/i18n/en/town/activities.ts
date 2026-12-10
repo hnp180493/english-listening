@@ -375,6 +375,9 @@ const activities: Record<string, string> = {
   'Nhắn tin': 'Texting',
   'cà tím': 'eggplants',
   'Nhắn tin tiếng Anh với người trong thị trấn để luyện viết (cần key AI).': 'Text the town\'s people in English to practise writing (needs an AI key).',
+  'Có tập nghe lại': 'Re-listen due',
+  'Đến hạn nghe lại Tập {}: {}. Nghe lại đúng hẹn để nhớ lâu, không bắt buộc.': 'Episode {0}: {1} is due for a re-listen. Re-listening on time helps it stick. Optional.',
+  'Nghe lại Tập {}': 'Re-listen episode {0}',
 };
 
 export default activities;

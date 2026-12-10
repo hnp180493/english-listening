@@ -58,8 +58,8 @@ export interface ActivityPanelProps {
   sound: boolean;
   /** The Sổ tay: the resident whose page opens first (a place id), null for the list. */
   focus?: string | null;
-  /** Walk to a resident and talk (the Sổ tay's "Tới gặp"). */
-  onTalk?: (placeId: string) => void;
+  /** Walk to a resident and talk (the Sổ tay's "Tới gặp"); `relisten`: the re-listen that is due (its "Nghe lại"). */
+  onTalk?: (placeId: string, opts?: { relisten?: boolean }) => void;
   /** Open another activity's panel instead (the gift picker's "Tới Tiệm quà"); `focus`: the resident it opens on. */
   onOpen?: (id: ActivityId, focus?: string) => void;
   /**

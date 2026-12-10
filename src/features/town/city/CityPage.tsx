@@ -219,7 +219,6 @@ export default function CityPage() {
       const s = sceneNow(scenes, id, city, now);
       if (chapterAt(id)) marker[id] = 'story';
       else if (s?.kind === 'new') marker[id] = s.scene.kind === 'episode' ? 'story' : 'new';
-      else if (s?.kind === 'again') marker[id] = 'relisten';
       const own = scenes.filter((x) => x.at === id);
       lit[id] = own.length ? own.filter((x) => Object.hasOwn(city.heard, x.id)).length / own.length : 0;
     }
@@ -512,7 +511,8 @@ export default function CityPage() {
         chapters,
         open: [...CITY_PLACE_IDS, ...guests].flatMap((id) => {
           const s = sceneNow(scenes, id, city, now);
-          return s && (s.kind === 'new' || s.kind === 'again') ? [{ at: id, scene: s.scene, again: s.kind === 'again' }] : [];
+          // a scene due again is practice, not a quest (owner, 2026-12-10): it plays only when the learner walks up
+          return s?.kind === 'new' ? [{ at: id, scene: s.scene, again: false }] : [];
         }),
         events: eventsToday,
         shifts: CITY_SHIFTS.filter((s) => shiftAt(s.at)),
