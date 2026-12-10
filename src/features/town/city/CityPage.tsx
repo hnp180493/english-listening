@@ -7,6 +7,7 @@
 // The page is small on purpose: the stage, one button for what is beside the player, a sheet for what is heard, and
 // "Người quen" (who has been met, who waits). No build panel, no shop, no map: the city adds no menu.
 
+import TownToast from '../TownToast';
 import { blockingOpen, isTypingTarget } from '../stageKeys';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, Minimize2, Users, X } from 'lucide-react';
@@ -127,7 +128,6 @@ const TownMap = lazy(() => import('../map/TownMap'));
 const HospitalPanel = lazy(() => import('./HospitalPanel'));
 
 const TOWN_IDS: ReadonlySet<string> = new Set(TOWN_PLACES.map((p) => p.id));
-const TOAST_MS = 4200;
 
 /** Somebody's name: of the city, or a town resident up here. */
 const nameOf = (id: string): string => cityPerson(id)?.name ?? townPlace(id)?.resident ?? '';
@@ -183,6 +183,7 @@ export default function CityPage() {
   const [arrived, setArrived] = useState<number | null>(null);
   const [speaking, setSpeaking] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
   const keys = useRef(0);
   const [now] = useState(() => Date.now());
   const today = useMemo(() => townToday(now), [now]);
@@ -239,11 +240,6 @@ export default function CityPage() {
 
   // ── sound, toast ──
   const sfx = useCallback((name: Parameters<typeof playSfx>[0]) => playSfx(name, ui.sound), [ui.sound]);
-  useEffect(() => {
-    if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), TOAST_MS);
-    return () => window.clearTimeout(id);
-  }, [toast]);
   const xuRef = useRef<HTMLSpanElement>(null);
   const onReward = useCallback(
     (r: { label: string; xu?: number }) => {
@@ -1049,7 +1045,7 @@ export default function CityPage() {
         )}
 
         <p className="town-toast" role="status">
-          {toast && !sheet ? <span className="town-toast-box">{toast}</span> : null}
+          {toast && !sheet ? <TownToast text={toast} onDone={clearToast} /> : null}
         </p>
 
         {sceneUp && (

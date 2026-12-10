@@ -378,6 +378,8 @@ const activities: Record<string, string> = {
   'Có tập nghe lại': 'Re-listen due',
   'Đến hạn nghe lại Tập {}: {}. Nghe lại đúng hẹn để nhớ lâu, không bắt buộc.': 'Episode {0}: {1} is due for a re-listen. Re-listening on time helps it stick. Optional.',
   'Nghe lại Tập {}': 'Re-listen episode {0}',
+  'Tới Tiệm trứng': 'Go to the Egg shop',
+  'Mở Tủ đồ': 'Open the Wardrobe',
 };
 
 export default activities;
