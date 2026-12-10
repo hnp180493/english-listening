@@ -131,8 +131,8 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
   const say = (line: ChatLine, slow = false) => {
     const p = line.en ? romancePlayback(line, cast, fillLine(line.en, you, kid)) : null;
     if (!p) return;
-    // said again slowly and clearly after a key line was misheard: careful mode, its own clip
-    const mode = line.careful ? 'careful' : p.mode;
+    // (a line said again slowly and clearly after a misheard key line: careful mode, its own clip: p.mode)
+    const mode = p.mode;
     // the shipped clip (a called-out name left out of it); without one, the browser voice reads the line as shown
     const m = peekAudioManifest();
     const clip = p.clip && m && hasShippedClip(m, audioKey(mode, p.clip, p.voice)) ? p.clip : null;

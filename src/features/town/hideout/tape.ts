@@ -28,6 +28,11 @@ export interface TapeLine {
   voice: SpeakVoice | null;
   /** The voice is a Westbay person's: the browser's, never a paid clip (as Ôn tập plays it). */
   browserOnly: boolean;
+  /**
+   * The speech level the town said it at (an episode's, a quick chat's or street talk's line): the tape plays it at the
+   * same speed (dictationRate: level 1 a little slower), as the town and Ôn tập do. Absent: the learner's rate.
+   */
+  level?: number;
   added: number;
   due: number;
 }
@@ -55,11 +60,11 @@ export function tapeLine(card: TapeCard): TapeLine | null {
   const found = storyLineById(card.ref);
   if (found && found.line.text.trim()) {
     const { line, episode } = found;
-    return { ref: card.ref, text: line.text, vi: line.vi, ...(line.say ? { say: line.say } : {}), speaker: speakerName(line.who, episode.placeId), where: episode.title, voice: voiceOf(line.who, episode.placeId), browserOnly: false, added: card.added, due: card.due };
+    return { ref: card.ref, text: line.text, vi: line.vi, ...(line.say ? { say: line.say } : {}), speaker: speakerName(line.who, episode.placeId), where: episode.title, voice: voiceOf(line.who, episode.placeId), browserOnly: false, level: episode.level, added: card.added, due: card.due };
   }
   // a resident's line of a quick chat or a street talk: their own voice
   const chat = chatLineById(card.ref);
-  if (chat) return { ref: card.ref, text: chat.line.text, vi: chat.line.vi, ...(chat.line.say ? { say: chat.line.say } : {}), speaker: speakerName('them', chat.placeId), where: chat.title, voice: voiceOf('them', chat.placeId), browserOnly: false, added: card.added, due: card.due };
+  if (chat) return { ref: card.ref, text: chat.line.text, vi: chat.line.vi, ...(chat.line.say ? { say: chat.line.say } : {}), speaker: speakerName('them', chat.placeId), where: chat.title, voice: voiceOf('them', chat.placeId), browserOnly: false, level: chat.line.level, added: card.added, due: card.due };
   return null;
 }
 
