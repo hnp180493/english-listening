@@ -5,6 +5,7 @@ import { clearAllData, restoreBackup, validateBackup, type StorageLike } from '.
 import { updateCustom, type CustomSentence } from '../dictation/custom';
 import { STORAGE_PREFIX } from '../storage';
 import { recordKeyReset, recordTombstone } from '../syncMarkers';
+import { applyGameResetHere, resetGame } from '../town/gameReset';
 import { emptyCloudMeta, parseCloudMeta, planCycle, runCloudCycle, valueHash, type CloudContext, type CloudMeta } from './cloudSync';
 import { CloudError, type Change, type CloudStore, type Row, type WriteResult } from './remote';
 
@@ -417,6 +418,42 @@ describe('deletes and resets stick', () => {
     await B.sync();
     expect(B.get('stats')).toBeNull();
     expect(B.get('lessons-progress')).toEqual(lessons(['l1']));
+  });
+
+  it('"Chơi lại thị trấn từ đầu" clears the game on every machine and the account, never the learning', async () => {
+    const { A, B, tick, clock, table } = setup();
+    const ui = (raw: unknown) => ({ sound: (raw as { sound?: boolean } | null)?.sound ?? true });
+    A.write('town-progress', { version: 6, earned: { a: 500 } });
+    A.write('town-life', { partner: 'lily' });
+    A.write('chat-memory', { people: { lily: 'likes tea' } });
+    A.write('writing-notes', { notes: ['n1'] });
+    A.write('review-cards', { 'talk:x': { due: 1 } });
+    A.write('town-ear', { version: 1, met: { 'dc-1': 5 }, devices: {} });
+    await A.sync();
+    tick();
+    await B.sync();
+    B.write('town-cg', { seen: ['cg1'] }); // B played a little more, not synced yet
+    B.write('town-spot', { x: 1 }); // device-local
+    B.write('town-ui', { sound: false, menu: { known: ['town'] } });
+    tick();
+    A.act((s) => resetGame(s, ui, clock.t));
+    await A.sync();
+    tick();
+    await B.sync();
+    tick();
+    await A.sync();
+    for (const m of [A, B]) {
+      for (const k of ['town-progress', 'town-life', 'chat-memory', 'town-cg']) expect(m.get(k)).toBeNull();
+      expect(m.get('writing-notes')).toEqual({ notes: ['n1'] });
+      expect(m.get('review-cards')).toEqual({ 'talk:x': { due: 1 } });
+      expect(m.get('town-ear')).toEqual({ version: 1, met: { 'dc-1': 5 }, devices: {} });
+    }
+    expect(table.keys()).not.toContain('town-progress');
+    expect(table.keys()).not.toContain('town-cg');
+    // B's own device-local game keys go at its next start
+    expect(B.act((s) => applyGameResetHere(s, ui))).toBe(true);
+    expect(B.get('town-spot')).toBeNull();
+    expect(B.get('town-ui')).toEqual({ sound: false });
   });
 });
 

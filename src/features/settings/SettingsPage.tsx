@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type CSSProperties } from 'react';
 import { anyVrm } from '../../data/townVrm';
-import { setTownUi, useTownUi } from '../town/townUi';
+import { freshGameTownUi, setTownUi, useTownUi } from '../town/townUi';
+import { hasGameData, resetGame } from '../../core/town/gameReset';
 import {
   Check,
   Download,
+  Gamepad2,
   Lightbulb,
   Monitor,
   Moon,
@@ -463,6 +465,7 @@ function DataSection() {
   const [pending, setPending] = useState<Pending>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmHistory, setConfirmHistory] = useState(false);
+  const [confirmGame, setConfirmGame] = useState(false);
   const [status, setStatus] = useState<Status>(null);
   const stats = useLiveStats();
   const hasHistory = Array.isArray(stats.attempts) && stats.attempts.length > 0;
@@ -547,6 +550,21 @@ function DataSection() {
       setStatus({ kind: 'ok', text: 'Đã xóa lịch sử luyện tập.' });
     } catch {
       setStatus({ kind: 'error', text: 'Không xóa được lịch sử luyện tập. Hãy thử lại.' });
+    }
+  };
+
+  /** "Chơi lại thị trấn từ đầu": the town and Westbay only (core/town/gameReset.ts); learning stays. */
+  const onResetGame = () => {
+    if (!storage) return;
+    setBusy(true);
+    try {
+      resetGame(storage, freshGameTownUi);
+      setConfirmGame(false);
+      setStatus({ kind: 'ok', text: 'Đã xóa phần chơi ở thị trấn. Đang tải lại…' });
+      void syncThenReload(500);
+    } catch {
+      setBusy(false);
+      setStatus({ kind: 'error', text: 'Không xóa được phần chơi ở thị trấn. Hãy thử lại.' });
     }
   };
 
@@ -647,6 +665,7 @@ function DataSection() {
             onClick={() => {
               setPending(null);
               setConfirmClear(false);
+              setConfirmGame(false);
               setConfirmHistory(true);
             }}
             disabled={!storage || busy || !hasHistory}
@@ -676,6 +695,58 @@ function DataSection() {
           </div>
         )}
 
+        <div className="set-action">
+          <div>
+            <div className="set-label">Chơi lại thị trấn từ đầu</div>
+            <p className="set-hint">Xóa phần chơi ở thị trấn và Westbay. Thẻ ôn và tiến độ học được giữ.</p>
+          </div>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setPending(null);
+              setConfirmClear(false);
+              setConfirmHistory(false);
+              setConfirmGame(true);
+            }}
+            disabled={!storage || busy || !hasGameData(storage)}
+          >
+            <Icon icon={Gamepad2} size={16} />
+            Chơi lại…
+          </button>
+        </div>
+
+        {confirmGame && (
+          <div className="set-confirm" role="alertdialog" aria-labelledby={`${uid}-game-h`} aria-describedby={`${uid}-game-d`}>
+            <div id={`${uid}-game-h`} className="set-confirm-title">
+              Chơi lại thị trấn từ đầu?
+            </div>
+            <div id={`${uid}-game-d`} className="set-confirm-body">
+              <p className="set-hint">
+                Mất toàn bộ phần chơi ở thị trấn và Westbay: xu, đồ đã mua, nhà, cấp độ, tình bạn, tập truyện,
+                vụ án, phi vụ, ca làm, nhân vật của bạn, hẹn hò, hôn nhân, con cái, album kỷ niệm và tin nhắn với cư dân (họ
+                sẽ quên bạn).
+              </p>
+              <p className="set-hint">
+                Giữ nguyên toàn bộ tiến trình học: thẻ Ôn tập (cả thẻ lấy từ thị trấn và từ tin nhắn), lỗi viết đã
+                ghi, bài học, chép chính tả, kiểm tra, nhật ký nghe, Báo cáo và cài đặt.
+              </p>
+              <p className="set-hint">
+                Thao tác này không thể hoàn tác.
+                {cloudOn && ' Đang đăng nhập tài khoản: các máy khác cũng chơi lại từ đầu.'}
+              </p>
+            </div>
+            <div className="row">
+              <button type="button" className="btn btn-danger" onClick={onResetGame} disabled={busy}>
+                Chơi lại từ đầu
+              </button>
+              <button type="button" className="btn" onClick={() => setConfirmGame(false)} disabled={busy} autoFocus>
+                Hủy
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="set-action set-action--danger">
           <div>
             <div className="set-label">Xóa toàn bộ dữ liệu</div>
@@ -687,6 +758,7 @@ function DataSection() {
             onClick={() => {
               setPending(null);
               setConfirmHistory(false);
+              setConfirmGame(false);
               setConfirmClear(true);
             }}
             disabled={!storage || busy}

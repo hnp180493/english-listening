@@ -7,6 +7,7 @@
 import { ASSET_IDS, ASSETS, asset, assetPay, assetReport, ownedAssets, reportDue, reportId, SPONSOR_LINE, type AssetId, type AssetReport } from './assets';
 import { depositBack, depositId, fameOf, JOB_DEPOSITS, needsMissing, type Fame, type JobNeeds, type NeedsMissing } from './fame';
 import { loadGameEar } from './gameEarStore';
+import { gameResetAtNow, metSince } from './gameReset';
 import type { JobGrade } from './job';
 import { jobDone } from './jobProgress';
 import { loadTownJobs } from './jobsStore';
@@ -77,7 +78,7 @@ export function sponsorLine(): { text: string; vi: string } | null {
 /** The learner's fame now (./fame.ts), counted from what is kept. Never throws (0 when nothing can be read). */
 export function fameNow(): Fame {
   try {
-    return fameOf({ jobs: loadTownJobs(), met: Object.keys(loadGameEar().met), bought: loadTownProgress().bought, assetIds: ASSET_IDS, upgradeIds: UPGRADE_IDS });
+    return fameOf({ jobs: loadTownJobs(), met: metSince(loadGameEar().met, gameResetAtNow()), bought: loadTownProgress().bought, assetIds: ASSET_IDS, upgradeIds: UPGRADE_IDS });
   } catch {
     return { total: 0, jobs: 0, calls: 0, assets: 0 };
   }

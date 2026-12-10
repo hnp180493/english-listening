@@ -4748,3 +4748,26 @@ Owner: "cho TỰ TRANG TRÍ: tự xếp đồ trong phòng và đổi màu tư�
   the admin cells; the room in the town at 1400 × 900 with the table picked over the sofa (red plate, the reason, the
   plan); the panel at 375 px in Vietnamese and the walls in English (no horizontal scroll). Not tried by hand: a real
   mouse or touch on the plan and in the room, the keys in the town, a phone.
+
+## 37. Chơi lại thị trấn từ đầu (2026-12-10)
+
+Owner: "clear data game … để tao chơi lại, nhớ clear game chứ đừng clear tiến trình học đấy". Cài đặt → Dữ liệu →
+"Chơi lại thị trấn từ đầu" (`core/town/gameReset.ts`, the button's confirm says what goes and what stays):
+
+- **Cleared, with a reset marker per key** (account sync pushes the empty game; other machines drop their older copy,
+  `mergeData` `dropPreReset`): town-progress, town-cases, town-cafe, town-city, town-shifts, town-jobs, town-home,
+  town-hideout, town-life, town-cg, chat-threads, chat-memory. Fish, farm, eggs, wardrobe, garage, achievements,
+  friendship and the episodes all live inside town-progress; courtship and marriage inside town-life.
+- **Cleared on this browser** (device-local): game-clock, town-spot, town-heat, town-phone, and in town-ui only the
+  game's memory (Play-menu unlocks and tour, welcome, greetings said, ride, house hint): sound, greetings on/off,
+  avatars and voices stay. Another machine clears its own once at its next start after it has the marker
+  (`applyGameResetHere` in `main.tsx`, device-local `game-reset-seen`).
+- **Kept**: review-cards (talk / job / dispatch / `write:` cards), writing-notes, stats, history, listening log,
+  lessons, checkups, dictation, settings, AI config, and **town-ear** (Báo cáo's "Nghe trong game": a measurement; its
+  `met` keeps a job or call heard before from counting as a first listen again). Fame counts only the calls met since
+  the last game reset (`metSince`), so it starts at 0 with the rest.
+- **Lost of learning**: town-progress `lines` also told Chép chính tả that a sentence was answered in the town before
+  (`metInTown`). The town stopped saying dictation sentences on 2026-12-05, so only sentences answered there before then
+  and never done in dictation can now count as a first listen in dictation.
+- A full "Xóa dữ liệu" or a restore after a game reset makes that game reset void (`gameResetAt` needs it newer than
+  `all`).

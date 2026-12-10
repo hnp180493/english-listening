@@ -97,7 +97,9 @@ kinds of errors, how many sentences come back in Ôn tập, and the hedge ("Vài
   the record is its own tombstone, the later dismissal wins a merge, a dismissed note stays dismissed. The newest
   `NOTES_MAX` (400). Clearing a chat keeps the notes.
 - "Xóa dữ liệu", a restore and the account's reset markers work on both keys as on every synced key (`mergeData`
-  `dropPreReset`); "Xóa lịch sử luyện tập" (stats only) leaves them.
+  `dropPreReset`); "Xóa lịch sử luyện tập" (stats only) leaves them. "Chơi lại thị trấn từ đầu" (Cài đặt → Dữ liệu,
+  `core/town/gameReset.ts`) clears `chat-threads` and `chat-memory` with a reset marker (the residents forget the
+  learner) and keeps `writing-notes` and the `write:` cards.
 
 ## 5. Learning from it
 
