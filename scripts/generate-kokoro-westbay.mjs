@@ -7,6 +7,8 @@
  *   node scripts/generate-kokoro-westbay.mjs --dry-run
  *   node scripts/generate-kokoro-westbay.mjs
  *   node scripts/generate-kokoro-westbay.mjs --limit 20
+ *   node scripts/generate-kokoro-westbay.mjs --who marcus,kit   (only these people's missing clips)
+ *   node scripts/generate-kokoro-westbay.mjs --assets ../../../.assets-try   (from a worktree: the main checkout's)
  *   node scripts/generate-kokoro-westbay.mjs --mark   (no speaking: marks `eng: 'kokoro'` on the manifest entries of
  *                                                     clips this script made, i.e. those with a WAV in its work folder)
  */
@@ -37,13 +39,19 @@ import { chooseMissing, clipWithVoice, manifestStamp } from './generate-audio.mj
 /** Manifest mark of a Kokoro clip (generate-audio.mjs keepEngine keeps it; the app names the voice "Kokoro"). */
 export const KOKORO_ENG = 'kokoro'
 
-const MAP_PATH = join(ROOT, '.assets-try/tts-trial/westbayUniqueVoices.json')
-const MODEL = join(ROOT, '.assets-try/tts-trial/kokoro-models/kokoro-v1.0.int8.onnx')
-const VOICES = join(ROOT, '.assets-try/tts-trial/kokoro-models/voices-v1.0.bin')
-const WORK = join(ROOT, '.assets-try/tts-trial/kokoro-work')
+// the map, the models and the work folder live outside git, in a checkout's .assets-try (a worktree has none:
+// --assets <main checkout>/.assets-try)
+let MAP_PATH, MODEL, VOICES, WORK
+function setAssets(dir) {
+  MAP_PATH = join(dir, 'tts-trial/westbayUniqueVoices.json')
+  MODEL = join(dir, 'tts-trial/kokoro-models/kokoro-v1.0.int8.onnx')
+  VOICES = join(dir, 'tts-trial/kokoro-models/voices-v1.0.bin')
+  WORK = join(dir, 'tts-trial/kokoro-work')
+}
+setAssets(join(ROOT, '.assets-try'))
 
 function parseArgs(argv) {
-  const o = { dryRun: false, mark: false, limit: Infinity, out: DEFAULT_OUT_DIR, kbps: DEFAULT_KBPS, batch: 250 }
+  const o = { dryRun: false, mark: false, limit: Infinity, out: DEFAULT_OUT_DIR, kbps: DEFAULT_KBPS, batch: 250, who: null }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--dry-run') o.dryRun = true
@@ -52,6 +60,8 @@ function parseArgs(argv) {
     else if (a === '--out') o.out = resolve(argv[++i])
     else if (a === '--kbps') o.kbps = Number(argv[++i])
     else if (a === '--batch') o.batch = Number(argv[++i])
+    else if (a === '--assets') setAssets(resolve(argv[++i]))
+    else if (a === '--who') o.who = new Set(argv[++i].split(',').map((x) => x.trim()).filter(Boolean))
     else throw new Error(`Unknown arg ${a}`)
   }
   return o
@@ -88,12 +98,19 @@ export async function main(argv = process.argv.slice(2)) {
   const people = mapDoc.people
   const kokoroPeople = Object.entries(people).filter(([, r]) => r.engine === 'kokoro')
   if (!kokoroPeople.length) throw new Error('no kokoro people in map')
+  for (const id of opts.who ?? []) if (people[id]?.engine !== 'kokoro') throw new Error(`--who ${id}: not a Kokoro person in the map`)
 
-  const seenK = new Map()
-  for (const [id, r] of kokoroPeople) {
-    if (seenK.has(r.voice)) throw new Error(`kokoro voice ${r.voice} used by ${seenK.get(r.voice)} and ${id}`)
-    seenK.set(r.voice, id)
-  }
+  // a Kokoro voice is one person's, unless the map says two people who never speak together share it (`sharesWith`
+  // on either row: picked against the scenes, jobs, events and radio, 2026-12-10)
+  const byVoice = new Map()
+  for (const [id, r] of kokoroPeople) byVoice.set(r.voice, [...(byVoice.get(r.voice) ?? []), id])
+  for (const [voice, ids] of byVoice)
+    for (const a of ids)
+      for (const b of ids) {
+        if (a >= b) continue
+        const ok = (people[a].sharesWith ?? []).includes(b) || (people[b].sharesWith ?? []).includes(a)
+        if (!ok) throw new Error(`kokoro voice ${voice} used by ${a} and ${b} (no sharesWith)`)
+      }
 
   const app = await loadAppModules()
   const { CITY_VOICES } = await importApp('/src/core/town/cityVoices.ts')
@@ -126,7 +143,7 @@ export async function main(argv = process.argv.slice(2)) {
   for (const c of westbayMissing) {
     if (!c.voice) continue
     const who = fpTo.get(voiceFp(c.voice, c.accent, app.key.normalizeAccent))
-    if (!who) continue
+    if (!who || (opts.who && !opts.who.has(who.id))) continue
     jobs.push({
       key: c.key,
       text: c.text,
@@ -150,7 +167,7 @@ export async function main(argv = process.argv.slice(2)) {
     return 0
   }
   if (!todo.length) {
-    console.log('Không còn clip thiếu cho 25 người Kokoro.')
+    console.log('Không còn clip thiếu cho người Kokoro.')
     return 0
   }
 
