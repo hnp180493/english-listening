@@ -424,6 +424,26 @@
   text-align: center;
   cursor: pointer;
 }
+.town-play-item {
+  position: relative;
+}
+/* opened lately, never tried (core/town/playMenu): a dot on the tile's icon until it is opened */
+.town-play-new {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 12px);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--surface);
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+.town-play-more {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
 .town-play-item:hover,
 .town-play-item.is-on {
   background: var(--surface-2);
@@ -800,6 +820,37 @@
 .town-welcome-name {
   display: block;
   font-weight: 600;
+}
+/* "Mới mở: …" (PlayTour): the welcome's card, the activity's icon instead of a face, two buttons */
+.town-tour-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.town-tour-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.town-tour-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.town-tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .town-toast {

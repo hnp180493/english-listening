@@ -824,6 +824,12 @@ const page: Record<string, string> = {
   '{} / {} kỷ niệm': '{0} / {1} {1|memory|memories}',
   'Kết đẹp': 'Happy ending',
   'Kết bình thường': 'Ordinary ending',
+  '{} chưa mở. {}': '{0} isn\'t open yet. {1}',
+  'Mới mở: {}': 'New: {0}',
+  'Thử ngay': 'Try it now',
+  'Chơi: có thứ mới mở': 'Play: something new is open',
+  'Mới mở. {}': 'New. {0}',
+  'Còn vài thứ nữa sẽ mở dần khi bạn chơi.': 'A few more things open as you play.',
 };
 
 export default page;
