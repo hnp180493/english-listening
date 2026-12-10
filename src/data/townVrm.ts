@@ -97,7 +97,7 @@ export interface VrmWear extends VrmPerson {
 
 /**
  * The faces of Westbay's people, read off their drawn portraits one by one (2026-11-27; public/portraits, the first face
- * of each sheet). An id listed here is taken as it stands (an empty entry: a young face, whatever the hair: Iris and
+ * of each sheet). An id listed here is taken as it stands (an empty entry: a young face, whatever the hair: Priya and
  * Vivian are white-haired and young); anybody else gets what their look says (`faceOf`).
  */
 export const FACES: Readonly<Record<string, VrmFace>> = {
@@ -123,8 +123,8 @@ export const FACES: Readonly<Record<string, VrmFace>> = {
   jonah: { beard: 'short', beardColor: '#7a5236' },
   theo: { beard: 'short', beardColor: '#6b4a33' },
   rico: { beard: 'short', beardColor: '#2a2222' },
-  // white hair on a young face
-  iris: {},
+  // white hair on a young face (Priya wears Iris's old silver bob since 2026-12-10)
+  priya: {},
   vivian: {},
 };
 
