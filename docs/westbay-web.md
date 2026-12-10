@@ -50,7 +50,10 @@ chính và ba sự kiện chung (§5) là chỗ các cụm gặp nhau.
 | Poppy | Nora | chủ nhà | căn hộ trên tiệm bánh (Nora giữ cho Leo, rồi cho hai cô giáo thuê) | |
 | Jonah | Gianna | người nuôi | chơi trước cửa sổ, được trả bằng mì; tám năm nghe nửa bài hát dở | `onair-2`: Gianna giục chơi; nếu bạn yêu/cưới Jonah, Gianna nói tới bạn |
 | Jonah | Bo, Dana | khách quen | tối thứ Năm ở quán Bo | |
-| Iris | Wren | sếp/nhân viên | Wren mê phim của Zoe hơn Iris chịu nhận | |
+| Iris | Wren | sếp/nhân viên | Wren mê phim của Zoe hơn Iris chịu nhận; Iris lén xem phim số 41 hai lần; khóc ở phút bảy, dọa "bán bỏng ngô tới Giáng sinh"; kịch bản trên cuộn vé: "mười trang khi có đoạn kết"; găng tay khi máy sưởi hỏng | `ct-iris-1`, `ct-iris-3`, `ct-wren-2`, chuyện nghe lỏm, `film` chương 3, 5 |
+| Iris | Max | khách | Max sửa máy chiếu (dây lỏng, bốn phút theo Wren); Iris: "bỏng ngô miễn phí. Một lần."; Zoe đoán Iris sẽ mời Max làm trước Giáng sinh | `ce-shorts-1` |
+| Iris | Fay | khách | Fay ngồi hàng một ghế bảy buổi chiếu ở Lumen, có tên ở phần cảm ơn ("Fay, who kept count"); Iris: "nói thầm cũng là nói, hàng đầu cũng vậy" | `film` chương 2, 5 |
+| Iris | Kim (thị trấn) | khách | Kim ngủ gật ở phút thứ hai mươi mỗi thứ Bảy | thăm Kim |
 | Wren | Fay | bạn | đêm quay cảnh cabin bảy | |
 | Claire | Kit | bạn, khách | Kit mua sách rẻ của Claire; cô đọc sách Daniel trong một đêm và kể cho Kit | `onair-1`: Kit đẩy Claire lên sóng |
 | Kit | Marcus | đồng nghiệp, bạn | Kit làm chương trình của Marcus, giữ bí mật hộp thư Tom | |
@@ -106,7 +109,7 @@ chính và ba sự kiện chung (§5) là chỗ các cụm gặp nhau.
 
 Rico ↔ Sam (anh em họ), Nora ↔ Leo (chị em; Leo làm lồng đèn cho Maya), Frank ↔ Ben (bố con), Claire ↔ Daniel (chị em),
 Tess ↔ Emma (Tess làm ở quán Emma năm 17 tuổi; bánh chanh), Gianna ↔ Emma (thẻ công thức của bà Emma), Gianna ↔ Sarah,
-Jonah ↔ Mia (ban nhạc cũ, mười hai buổi diễn, chín buổi trong ga ra nhà Mia), Iris ↔ Zoe (góp ý phim), Wren ↔ Zoe (fan),
+Jonah ↔ Mia (ban nhạc cũ, mười hai buổi diễn, chín buổi trong ga ra nhà Mia), Iris ↔ Zoe (góp ý phim; xuống thị trấn xem buổi công chiếu phim thứ hai, hòa giải khi hai người ly thân), Wren ↔ Zoe (fan),
 Fay ↔ Zoe (cabin bảy), Claire ↔ Zoe, Marcus ↔ Tom (bạn qua thư từ năm chín tuổi), Priya ↔ Sarah (chung bàn năm đầu;
 chưa bao giờ nói chuyện cái job), Vivian ↔ Lily (sếp), Dev ↔ Max (bạn chơi game sáu năm, chưa gặp), Jun ↔ Max (sếp cũ),
 Osei ↔ Kim (thầy; "làm bánh mì nướng đi"), Bridget ↔ Grace (Grace dạy cô ở London), Nell ↔ Kim (đơn thuốc), Adeyemi ↔
@@ -159,6 +162,24 @@ Mỗi dòng: cặp, rồi các nhịp làm nó đổi, theo thứ tự người 
   cưới, một năm sau điều hành buổi họp. Trong `onair-1` Priya nói Hana cho cô nghỉ tối nay "in pen".
 - **Priya ↔ gia đình.** Bố đã đi hết một trăm cuộc dạo quanh vịnh (buổi 4), mẹ gọi quầy Hana hai lần (buổi 10), mẹ soạn
   chương trình kỳ nghỉ và lễ cưới. Chỉ được kể, không có giọng.
+
+- **Iris ↔ Zoe (phim đầu ở Westbay, phim thứ hai ở thị trấn).** Phim đầu (cô bé sống trong truyện tranh, chính Zoe hồi
+  nhỏ): `ct-iris-1` Wren nhắc phim số 41, Iris chưa quyết → `ct-iris-2` gặp lần đầu ở sảnh Lumen: "câu dễ nghe hay câu
+  thật", cắt hai mươi giây cuối, chốt trưa thứ Hai → `ct-iris-3` được chọn, chín giờ tối thứ Sáu, Iris khóc ở phút bảy, tự
+  viết ba dòng (không gọi) → mùa `film`: Zoe tự cắt thêm hai mươi giây, "Now it's yours" (chương 3), 204 khán giả
+  (chương 5); một tuần sau ở thị trấn Zoe nói phim tiếp theo: cô bé truyện tranh lớn lên, bước ra khỏi trang (chương 6) →
+  `ce-shorts-2` Iris xin xem sổ đếm tiếng cười, giữ cho Zoe một ghế cuối. Phim thứ hai (tuyến Zoe, Zoe tự đóng cô bé):
+  buổi 4 bản phác → buổi 7 Iris sẽ xuống dự buổi công chiếu, thích thì chiếu ở Lumen → buổi 8 khủng hoảng: Zoe xóa bản
+  dựng, điện thoại mở sẵn số Iris, "Iris? I haven't called her yet" (câu khóa; nghe thành đã gọi là trượt) → buổi 9 "I
+  never called. She'll see it tomorrow" → buổi 10 Iris ngồi hàng ba, "Iris wants it at the Lumen". Sau cưới:
+  `cinema-story-3` buổi chiếu ở Lumen, `cinema-story-13` Iris mời Zoe lên làm phim hai tuần; khi ly thân Iris xuống bằng
+  xe số 9 làm người hòa giải (`cinema-mediation`: "Zoe says I'm the only one who tells her the truth", luật phòng số
+  hai). Cờ tuyến: `cinema-date-8-a` / `zoe-lights` (người học cầm đèn), `zoe-walked-out` (`cinema-again-1`: "Iris came.
+  You weren't there"), `zoe-stayed`, `zoe-audience-of-one`. Chưa câu Westbay nào đọc cờ tuyến Zoe; đi xem phim ở Lumen
+  với Zoe (`cx-wren-1`, `cx-wren-2`) có biến thể `cinema`, Iris nói với cô như với khách quen.
+- **Iris ↔ Wren.** `ct-iris-1` (đuổi ông thị trưởng, Wren khóc cả khi xem quảng cáo) → `ct-iris-3` (Wren ép Iris nhận đã
+  khóc) → `ct-wren-2` (kịch bản trên cuộn vé, "mười trang khi có đoạn kết") → `film` chương 6: Zoe nói lại đúng câu đó
+  với Wren, "Chị lên trên đó lâu quá rồi".
 
 ## 5. Ba sự kiện chung
 
@@ -275,12 +296,32 @@ Kit (hòa giải), Tom (kể; mang lá thư không tem tới đám cưới), Sol
    chuỗi Hana (`sideHana` c-h01) để Priya tự nói "I'll put two desks together". Giờ Priya nói "Hana, leave the desks
    alone."
 
+3. **Phim tiếp theo của Zoe**: mùa `film` chương 6 cho Zoe nói "Real people talking. Fay at the wheel, maybe. Grace's
+   hands."; tuyến Zoe (buổi 4) có phim thứ hai là cô bé truyện tranh lớn lên bước ra khỏi trang. Giờ chương 6 nói đúng
+   ý đó ("The comic girl again, grown up. This time she walks out of the page."), hợp cả khi người học nghe mùa `film`
+   trước hay sau buổi 4.
+
+Đã xem, không vênh (Iris ↔ Zoe): ai là ai (Iris chọn phim cho Lumen, nói thật, Zoe gọi "chị"), lần gặp đầu (`ct-iris-2`),
+các lần cắt (hai mươi giây Iris bảo, Zoe cắt hai mươi sáu; rồi tự cắt thêm hai mươi), Iris viết thư chứ không gọi (nên
+"chưa gọi cho chị ấy" ở buổi 8 là cuộc gọi hủy của Zoe, không đụng gì), xe số 9 (Wren và Iris đều xuống thị trấn bằng
+xe này), luật phòng số hai.
+
 Đã xem, không vênh: khủng hoảng của Priya (Sarah gọi đường dây số hai lúc bốn giờ mười thứ Sáu, bản nháp thứ bảy, lời mời
 ba ngày một tuần, câu trả lời hai ngày) khớp mùa `offer` và docs/city.md §12; số chuyến phà 11.012 của Odile, Fay chín
 năm chưa lên đu quay, phòng mười bốn là cái kho, họp thứ Hai chín rưỡi trên vỉa hè đều khớp canon. Tess "ở xe cà phê"
 trong chương 13 sau cưới của Priya vẫn đúng cả khi Tess đã thuê cửa hàng (`gatehouse-2`): xe đẩy chưa bỏ.
 
 Còn để ngỏ (chủ app quyết):
+1. **Tuyến Zoe buổi 7 (`data/romance/cinema.ts`, không sửa ở phiên này)**: "Iris from the Lumen is coming to the premiere.
+   The real Lumen. In Westbay." và "Now I get a poster, a premiere and Westbay?" nghe như Lumen và Westbay còn mới với
+   Zoe, trong khi mùa `film` (nếu đã nghe) cho phim đầu của cô chiếu ở Lumen trước 204 người. Đề nghị: "Iris from the
+   Lumen is coming down for the premiere. Iris. To our little cinema." / "Iris bên rạp Lumen sẽ xuống dự buổi công chiếu.
+   Iris đấy. Xuống tận rạp nhỏ của mình." và "... Now I get a poster, a premiere and Iris?" / "... Giờ em có áp phích,
+   buổi công chiếu, rồi cả Iris?". Đúng cả khi chưa nghe mùa `film`.
+2. **Max trong mùa `film`** ấm với người học ("mate", chương 1) và ngồi cạnh Zoe ở Lumen mỗi thứ Sáu (`shorts`); trong
+   tuyến Zoe, Max là người bị bỏ, lạnh với người học, tốt với riêng Zoe, rồi nguôi dần. Luật docs/city.md §2 ("her friend
+   Max") giữ cho thành phố không nói hai người là một cặp; giọng của Max với người học khi người học đang yêu Zoe thì chưa
+   có biến thể.
 3. Lồng đèn Sol bán cho Leo: hai trăm cái một năm (C:413, `ct-sol-1`) hay sáu mươi (C:462).
 4. Daniel: học trò Adeyemi "mười lăm năm trước" nhưng Finch giữ thẻ "hai mươi năm"; tiểu thuyết "mười hai năm".
 5. Marcus "cuối hai mươi" (chân dung) mà "hai mươi năm trên sóng" (tuyến Marcus) và băng lưu trữ hai mươi năm.

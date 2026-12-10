@@ -466,7 +466,8 @@ From the second visits, the outings, the later districts' episodes and talks. La
 - **Zoe's film** (the long story `film`): the sunset is the minute-seven scene, cabin seven, the eleventh turn; the
   credits thank "Fay, who kept count". Zoe cut twenty more seconds herself; that cut is the one shown. The Friday
   screening at the Lumen: 204 people. Sam got a late bus (11:30) for the town. A week later in the town: 46 people in
-  40 seats, Grace brought her own chair. Zoe does not know what she will make next. Max has not decided about Brisbane.
+  40 seats, Grace brought her own chair. Zoe's next film: the comic girl grown up walks out of the page (her
+  route's date 4, data/romance/cinema.ts, where she plays the girl herself); no money for it yet. Max has not decided about Brisbane.
 - **Kim teaches** on Thursdays at nine, room 204 of the hospital (twelve chairs, a squeaky board). In her first class
   she told the toast story and wrote her number on the board "for three in the morning". Dr Osei was making toast that
   night too. **Grace**: in 1979, after losing a young patient, she put her coat on to leave; an old man in bed eleven
