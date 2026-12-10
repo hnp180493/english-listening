@@ -35,8 +35,8 @@ export const CITY_LOOKS: Readonly<Record<string, CharacterLook>> = {
   // Jonah: long brown hair, a beard, a denim jacket, a red headband
   jonah: { skin: '#eac4a0', hair: hair('long', '#7a5236'), top: '#5f86b8', bottom: '#4a4038', shoes: '#8a5a44', extras: ['beard', 'headband:#d9534f'] },
   // ── Phố nghệ thuật ──
-  // Iris: a silver bob, glasses, all in black with a plum skirt; tall
-  iris: { skin: '#f6dccd', hair: hair('bob', '#d6d3da'), top: '#34303c', bottom: '#7a5a9c', shoes: '#26232a', extras: ['glasses', 'skirt', 'lashes'], scale: 1.03 },
+  // Iris: a long dark plait worn as a ponytail, a saffron blazer (swapped with Priya's look 2026-12-10, with the portraits)
+  iris: { skin: '#b9825c', hair: hair('ponytail', '#231c1c'), top: '#e9a23b', bottom: '#33384a', shoes: '#26232a', extras: ['collar', 'lashes'] },
   // Wren: spiky teal hair, a yellow tee, shorts
   wren: { skin: '#f1cba9', hair: hair('spiky', '#3fb0a6'), top: '#f4d36e', bottom: '#6f6a8f', shoes: '#f3efe6', extras: ['shorts', 'freckles', 'lashes'] },
   // Claire: Daniel's sister: his skin and glasses, a dark bun, a burgundy jumper with a collar
@@ -48,8 +48,8 @@ export const CITY_LOOKS: Readonly<Record<string, CharacterLook>> = {
   // Dana: a black bob, a mint office blazer with a collar
   dana: { skin: '#f1d0ad', hair: hair('bob', '#1f1b22'), top: '#8fcfb4', bottom: '#3b4258', shoes: '#2f2a33', extras: ['collar', 'skirt', 'lashes'] },
   // ── Khu văn phòng ──
-  // Priya: a long dark plait worn as a ponytail, a saffron blazer, always in a hurry
-  priya: { skin: '#b9825c', hair: hair('ponytail', '#231c1c'), top: '#e9a23b', bottom: '#33384a', shoes: '#26232a', extras: ['collar', 'lashes'] },
+  // Priya: a silver bob, glasses, all in black with a plum skirt; tall (swapped with Iris's look 2026-12-10)
+  priya: { skin: '#f6dccd', hair: hair('bob', '#d6d3da'), top: '#34303c', bottom: '#7a5a9c', shoes: '#26232a', extras: ['glasses', 'skirt', 'lashes'], scale: 1.03 },
   // Vivian: a sharp white bob, black glasses, a red coat-dress
   vivian: { skin: '#f3d9c8', hair: hair('bob', '#f1eee9'), top: '#b8323a', bottom: '#b8323a', shoes: '#26232a', extras: ['glasses', 'skirt', 'lashes'], scale: 1.02 },
   // Mr Whitlock: grey hair, a grey suit, a burgundy tie

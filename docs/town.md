@@ -3347,7 +3347,7 @@ in code again.
   'goatee' | 'short' | 'full', its colour, stubble }): Grace old; Ben a short dark beard; in Westbay Dr Osei,
   Professor Adeyemi (white goatees), Frank (a short grey beard), Hal (a full grey beard), Mei and Mrs Okafor old;
   Mr Finch, Mr Whitlock and Captain Odile older; Gus a moustache over stubble; Marcus, Jonah, Theo and Rico short
-  beards; Iris and Vivian listed with nothing (white hair, young faces). Anybody else by their look (`faceOf`): a
+  beards; Priya and Vivian listed with nothing (white hair, young faces). Anybody else by their look (`faceOf`): a
   'beard' extra is a short beard of the hair's colour, grey hair an older face, a child never. A look's 'coat' (Osei,
   Nell) turns a tintable base's top white.
   - `chars/vrmAge.ts ageFace`: lines drawn on a canvas copy of the face's skin texture, blurred a little and
