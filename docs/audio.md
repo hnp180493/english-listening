@@ -229,6 +229,12 @@ accent of her own ("low, unhurried, dry … with a light British accent … a sm
 on"). The new note changes every key of hers (her jobs and scenes too), so her old clips stay on disk unused (never
 delete them) and `npm run audio:generate` makes her lines again.
 
+**Amira moved to Gemini (2026-12-10).** Her route was rewritten (docs/romance-branching.md §15), so her note became
+"warm, mid-pitched voice of a spice seller in her early thirties, lilting and quick through a long story, slowing and
+dropping lower on the point at the end, crisp on every number, with a light Levantine lilt under an easy London accent"
+(Gemini Callirrhoe, like Dana and the bus rider, set apart by that). Her keys all changed, so `npm run audio:generate`
+makes her lines in Gemini; her Kokoro mp3s stay on disk, unused (never delete them). The Kokoro map file is unchanged.
+
 ## Inventory (`src/core/audioInventory.ts`)
 
 `buildAudioInventory()` lists every clip the built-in content can request: `{ key, text, mode, style, source, ref,

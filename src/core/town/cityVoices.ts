@@ -43,7 +43,9 @@ export const CITY_VOICES: Readonly<Record<string, CastVoice>> = {
   poppy: f('Laomedeia', 'cheerful, busy voice of a young baker'),
   gianna: f('Despina', 'warm, generous voice of a restaurant owner in her fifties, with a light Italian accent'),
   hal: m('Algenib', 'loud, gravelly voice of a fishmonger'),
-  amira: f('Callirrhoe', 'lively, quick-witted voice of a market trader in her thirties'),
+  // Dana's and the bus rider's Gemini voice too: the delivery and the accent set her apart (owner's rule, 2026-12-10,
+  // her route rewritten)
+  amira: f('Callirrhoe', 'warm, mid-pitched voice of a spice seller in her early thirties, lilting and quick through a long story, slowing and dropping lower on the point at the end, crisp on every number, with a light Levantine lilt under an easy London accent'),
   jonah: m('Puck', 'easy-going, musical voice of a young busker'),
   // ── arts street
   iris: f('Achernar', 'soft, thoughtful voice of a woman in her forties'),
