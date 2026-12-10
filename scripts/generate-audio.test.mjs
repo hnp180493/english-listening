@@ -857,10 +857,28 @@ test('play order: the town first, then Westbay group by group, episode 1 before 
   const packs = packBundles(playOrder([v('a1', 'A'), v('a2', 'A'), v('a3', 'A'), v('a4', 'A'), v('b1', 'B'), v('b2', 'B')], optional), 2)
   assert.deepEqual(packs.map((p) => p.map((x) => x.key).join('+')), ['a1+a2', 'b1+b2', 'a3+a4'])
   // a voice remade (FIRST_VOICES) comes before everything, even the town's episode 1
-  assert.deepEqual(FIRST_VOICES, [{ voice: 'Zephyr' }])
+  assert.deepEqual(FIRST_VOICES.map((v) => v.voice), ['Zephyr', 'Achernar'])
   const zoe = { ...c('zoe', undefined, 'cinema-3-01', 'main', 'Zephyr') }
   const first = playOrder([c('town1', undefined, 'cafe-1-01', 'main', 'Aoede'), zoe], optional)
   assert.deepEqual(first.map((x) => x.key), ['zoe', 'town1'])
+  // Priya (Achernar + her own note) right after Zoe, even her romance lines before the town; Lily and Shona
+  // (Achernar, other notes) keep their usual place
+  const achernar = (key, source, ref, accent) => ({ ...c(key, source, ref, 'main', 'Achernar'), accent })
+  const priya = achernar('priya', 'city-romance', 'priya-confess#0', FIRST_VOICES[1].accent)
+  const lily = achernar('lily', undefined, 'park-1-02', 'sweet, soft voice of a young woman')
+  const shona = achernar('shona', 'city-scenes', 'ct-shona-1-1', 'careful, quiet, low voice of a personal assistant')
+  const ranked = playOrder([shona, lily, priya, c('town1', undefined, 'cafe-1-01', 'main', 'Aoede'), zoe], optional)
+  assert.deepEqual(ranked.map((x) => x.key), ['zoe', 'priya', 'lily', 'town1', 'shona'])
+})
+
+test("FIRST_VOICES' Priya is her CITY_VOICES voice and note, exactly as the inventory carries it", async () => {
+  const { CITY_VOICES } = await importApp('/src/core/town/cityVoices.ts')
+  const { normalizeAccent } = await importApp('/src/core/audioKey.ts')
+  assert.equal(FIRST_VOICES[1].voice, CITY_VOICES.priya.voice)
+  assert.equal(FIRST_VOICES[1].accent, normalizeAccent(CITY_VOICES.priya.accent))
+  // nobody else shares that voice and note
+  const same = Object.entries(CITY_VOICES).filter(([, v]) => v.voice === FIRST_VOICES[1].voice && normalizeAccent(v.accent) === FIRST_VOICES[1].accent)
+  assert.deepEqual(same.map(([k]) => k), ['priya'])
 })
 
 test('--bundle packs by voice+style; --limit caps packs; batch mode becomes sequential', () => {
