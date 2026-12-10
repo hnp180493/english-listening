@@ -184,7 +184,9 @@ export const JOB_MACHINE2: JobDoc = {
   blurb: 'Tối đầu tiên của hãng taxi của Rico ở trạm gác cũ. Máy số hai đổ chuông, và Tess không nghe máy giùm.',
   level: 2,
   order: 1,
-  opens: ['ct-rico-1'],
+  // Act I opens when the main story's second part is heard through (docs/gta-story.md §3): the gatehouse is Gus's offer
+  // in its last chapter, and Kemp's word on Vane would spoil it; every later job of the three acts follows by `after`
+  opens: ['ct-rico-1', 'cs-bigdeal-6'],
   from: 'rico',
   lines: LINES,
   facts: [

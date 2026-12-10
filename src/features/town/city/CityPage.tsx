@@ -77,6 +77,8 @@ import StopPanel from '../streets/StopPanel';
 import { withJobCast } from '../jobs/jobCast';
 import { spotToRestore, useSpotSaver } from '../townSpot';
 import type { JobDoc } from '../../../core/town/jobDoc';
+import { jobScenesOpen } from '../../../core/town/jobProgress';
+import { useTownJobs } from '../../../core/town/jobsStore';
 import { CITY_JOBS } from '../../../data/city/jobs';
 import './cityLooks';
 import './cityPlaces3d';
@@ -522,7 +524,9 @@ export default function CityPage() {
   );
   // a job ("phi vụ", ../jobs; docs/gta-plan.md M0): Rico rings once he has been met (at once in the admin sandbox); under
   // way, it is THE quest and it takes the one button and the clicks on people
-  const jobOpen = useCallback((d: JobDoc) => !flat && ready && (ADMIN || d.opens.every((s) => Object.hasOwn(city.heard, s))), [flat, ready, city]);
+  // (its scenes heard, or done before: core/town/jobProgress jobScenesOpen)
+  const townJobs = useTownJobs();
+  const jobOpen = useCallback((d: JobDoc) => !flat && ready && (ADMIN || jobScenesOpen(d, (s) => Object.hasOwn(city.heard, s), townJobs)), [flat, ready, city, townJobs]);
   // Westbay's streets (../streets, docs/town.md §28): traffic, lights, offences, the police and their scanner
   const streetStop = useStreets().stop;
   // the vehicle's radio (Bay FM, the pirate station: ../scenes/rideRadio.ts): its sheet stays at the side while the

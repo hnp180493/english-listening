@@ -90,6 +90,19 @@ describe('the jobs', () => {
     expect(live.steps.filter((s) => s.kind === 'flag').map((s) => (s.kind === 'flag' ? s.set : ''))).toEqual(['end-best', 'end-middle', 'end-worst']);
     for (const j of ['job-twomarcus', 'job-live']) expect(byId.get(j)!.steps.some((s) => s.kind === 'pick' && Object.keys(s.why ?? {}).length === 2), j).toBe(true);
   });
+  it('the acts in story order: Act I waits for the end of Part 2, every later job chains back to it, each act after the one before', () => {
+    const byId = new Map(CITY_JOBS.map((j) => [j.id, j]));
+    // gta-story.md §3: Act I opens once the main story's second part was heard through (the gatehouse is its last scene)
+    expect(byId.get('job-m2')!.opens).toContain('cs-bigdeal-6');
+    // every job of the story and of the side chains reaches job 1 by its chain, so none can be started before Part 2 ends
+    const root = (j: JobDoc): string => (j.after ? root(byId.get(j.after)!) : j.id);
+    for (const j of CITY_JOBS) if (!j.side) expect(root(j), j.id).toBe('job-m2');
+    // each act opens on the last job of the act before
+    expect(byId.get('job-sale')!.after).toBe('job-hearing');
+    expect(byId.get('job-forged')!.after).toBe('job-warehouse');
+    // the only job outside the chain is the M0 sample, and it is a side job
+    expect(CITY_JOBS.filter((j) => j.side).map((j) => j.id)).toEqual(['job-ferry']);
+  });
   it("job 6's three endings: exactly one flag for every number kept and every heat; heat 6+ drops best to middle, never lower", () => {
     const live = CITY_JOBS.find((j) => j.id === 'job-live')!;
     const flags = live.steps.filter((s): s is Extract<Step, { kind: 'flag' }> => s.kind === 'flag');
