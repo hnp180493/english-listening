@@ -72,7 +72,7 @@ const PEOPLE: Readonly<Record<string, VrmPerson>> = {
  * Goes up when the files are baked again: it is part of each file's address, so browsers and the service worker (its
  * cache of avatars is cache-first, public/sw.js) fetch the new ones.
  */
-export const VRM_VERSION = 6;
+export const VRM_VERSION = 7;
 
 /** Colours for a tintable base: its hair and clothes are baked white, its skin to BASE_SKIN. */
 export interface VrmTint {

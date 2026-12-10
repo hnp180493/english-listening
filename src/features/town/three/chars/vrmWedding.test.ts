@@ -1,7 +1,7 @@
 // The avatar's wedding clothes (./vrmWedding.ts): the shapes they are built from hold together, stay finite, keep
 // off the body and let a stride through; the weights of what swings are proper weights; each groom keeps his suit.
 import { describe, expect, it } from 'vitest';
-import { drapeVeil, folds, gownHemR, radialTable, SKIRT_DIRS, SKIRT_FALL, skirtKick, skirtPoint, skirtWeights, suitFor, tableCz, tableR, type SkirtSpec } from './vrmWedding';
+import { brideFor, drapeVeil, folds, gownHemR, radialTable, SKIRT_DIRS, SKIRT_FALL, skirtKick, skirtPoint, skirtWeights, suitFor, tableCz, tableR, type SkirtSpec } from './vrmWedding';
 
 /** Points on an elliptic cylinder (half-width `a` across, `c` front to back, its middle at z = `mid`). */
 function cylinder(a: number, c: number, mid: number, y0: number, y1: number): { x: number[]; y: number[]; z: number[] } {
@@ -88,6 +88,20 @@ describe("the gown's skirt", () => {
     expect(folds(0, 1.3)).toBeCloseTo(folds(Math.PI * 2, 1.3), 9);
   });
 
+  it('an A-line kept clear of the seat down to `hipTo` is never narrower below it (no ledge)', () => {
+    const aline: SkirtSpec = { ...spec, hemR: 0.82 * 0.25 + 1.6 * 0.035, bell: 1.25, train: 0.2, foldAmp: 0, hipTo: 0.6, hipR: () => 0.2 };
+    for (let a = 0; a < Math.PI * 2; a += 0.3) {
+      let last = 0;
+      for (let j = 1; j <= 40; j++) {
+        const p = skirtPoint(aline, a, (j / 40) * SKIRT_FALL);
+        const r = Math.hypot(p[0], p[2] - aline.cz);
+        if (p[1] < 0.93) expect(r).toBeGreaterThan(0.2);
+        expect(r).toBeGreaterThanOrEqual(last - 1e-9);
+        last = r;
+      }
+    }
+  });
+
   it('a short train behind, none in front', () => {
     const front = skirtPoint(spec, 0, 1);
     const back = skirtPoint(spec, Math.PI, 1);
@@ -157,5 +171,32 @@ describe("a groom's suit", () => {
       const s = suitFor(g);
       for (const c of [s.jacket, s.lapel, s.tieColor, s.vest ?? '#000000']) expect(c).toMatch(/^#[0-9a-f]{6}$/);
     }
+  });
+});
+
+describe("a bride's gown", () => {
+  it('Zoe and Lily wear what their drawn wedding portraits show', () => {
+    // Zoe (public/portraits/cinema-wedding*): off the shoulders, a long veil, a pearl band
+    expect(brideFor('cinema')).toMatchObject({ top: 'offShoulder', veil: true, tiara: true });
+    // Lily (park-wedding*): short lace sleeves, a necklace, no veil, no tiara, white flowers and a sunflower
+    const lily = brideFor('park');
+    expect(lily).toMatchObject({ sleeves: 'short', veil: false, tiara: false, necklace: true });
+    expect(lily.hair.map((h) => h.kind).sort()).toEqual(['flowers', 'sunflower']);
+  });
+
+  it('every bride has a whole style with proper colours, and anyone unknown wears the full gown', async () => {
+    const { SUITORS } = await import('../../../../data/romance');
+    const { CITY_SUITORS } = await import('../../../../data/city/romance');
+    const brides = ['player-f', 'nobody', ...[...SUITORS, ...CITY_SUITORS].filter((s) => s.courtedBy === 'male').map((s) => s.placeId)];
+    const hex = /^#[0-9a-f]{6}$/;
+    for (const id of brides) {
+      const st = brideFor(id);
+      expect(['yoke', 'offShoulder']).toContain(st.top);
+      expect(['ball', 'aline', 'short']).toContain(st.skirt);
+      for (const c of [st.gown, st.gownShade, st.sash ?? '#000000', st.scarf?.color ?? '#000000', ...st.hair.map((h) => h.color)]) expect(c, id).toMatch(hex);
+    }
+    expect(brideFor('nobody')).toEqual(brideFor('player-f'));
+    // not one gown for all
+    expect(new Set(brides.map((id) => JSON.stringify(brideFor(id)))).size).toBeGreaterThanOrEqual(8);
   });
 });

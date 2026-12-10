@@ -2692,9 +2692,35 @@ groom, a man the groom; the courtship rules always pair the two that way). Nothi
     deepening to the hem, a lace hem, a short train) under a sheer glittering tulle. The veil: sheer tulle with a lace
     border and a scalloped hem, from a comb at the back of the head, draped down over the hair and the back and the
     skirt (`drapeVeil`: behind whatever is there, long hair and twin tails included, never drifting forward), to
-    fingertip length, with a small pearl tiara over the crown.
-  - *The groom*: a tailored suit, its colours picked by the groom's id (`suitFor(id)`: black, navy with a grey waistcoat and a long
-    champagne tie, charcoal with a burgundy bow, midnight green, burgundy with black lapels, navy with a blue tie): a
+    fingertip length, with a small pearl tiara over the crown. That is the learner's gown; each bride has her own.
+  - *Each bride her own* (owner, 2026-12-10: "nó phải map với hình avatar của nhân vật"; `brideFor(id)`, `BRIDE_OF`):
+    the neckline (lace to the neck, scooped for a necklace, or off the shoulders with a lace band low round the arms),
+    the sleeves (long or short), the skirt (a ball gown with tulle, an A-line from the hips, or short over the knee),
+    a veil or not, a pearl tiara or not, the sash's colour or none, ivory or white, and what she wears in her hair (a
+    sunflower or a small flower over an ear, small flowers over the crown, a ribbon's bow at the back) or round her
+    neck (a necklace, a thin scarf, sheer or not). Only Zoe and Lily have a drawn wedding portrait
+    (`public/portraits/cinema-wedding*`, `park-wedding*`), and theirs copy it: Zoe off the shoulders in lace, a ball
+    gown, a long veil and a pearl band; Lily a simple A-line with a lace neckline and short lace sleeves, a necklace, no
+    veil, small white flowers and a sunflower in her band. Where the portrait and her wedding CG differ (Zoe's CG is
+    sleeveless, Lily's has a veil), the portrait wins: it is what shows beside her. The rest follow their CG's written
+    brief (`docs/portraits/*-cg.md`) and their everyday look: Emma a pink sash and a pink bow in her ponytail, Kim a
+    sunflower and a long veil, Mia off the shoulders with a sheer scarf and her twin tails free, Sarah a long veil and
+    a tiara, Tess a short dress (on her avatar an A-line: the skin under her trousers is cut away), Amira an orange
+    scarf, Claire ivory under a long veil, Priya a plum flower. Pictures side by side with the portraits:
+    `?wedding=cinema,park&big`.
+  - *What the avatar's own clothes leave*: they are put away while the gown is on (the skin under the torso and the
+    arms is whole on every bride and groom of 2026-12-10), but VRoid cuts the skin away under trousers and shoes and
+    paints an undershirt or straps on the skin of the chest and shoulders. So a bride wears white satin shoes copied
+    from her own (no hollow feet under the hem); a slimmer skirt keeps clear of the seat and the thighs down to the
+    middle of the thigh and of the hands at the sides, and falls from there without narrowing (`SkirtSpec.hipTo`);
+    lace gloves cover what her sleeves' cuffs covered; and where a neckline leaves the chest or the shoulders bare, a
+    copy of that skin in a copy of her skin's own material, every point of it at one point of her forearm's skin,
+    covers what is painted there.
+  - *The groom*: a tailored suit, chosen for who he is (`suitFor(id)`, `SUIT_OF`; none has a drawn wedding portrait):
+    the learner black tie, Leo navy with a grey waistcoat and a champagne tie, Ben charcoal with a burgundy bow, Daniel
+    a lighter grey three-piece and a navy tie, Sam navy and a light blue tie, Tom a midnight-blue dinner jacket with
+    black lapels, Jonah burgundy, Kit charcoal with a slate waistcoat, Marcus midnight green, Rico a tan suit and a
+    brown tie (anyone else one of six by his id): a
     jacket to below the seat, open in a V to its one button and cut away below it, lapels notched near the top, a
     white shirt with a standing collar, a waistcoat or not, a bow tie or a long tie, a white rose with two leaves on the
     left lapel and a pocket square; sleeves over white cuffs, trousers with a crease pressed down the front of each
@@ -2728,7 +2754,9 @@ groom, a man the groom; the courtship rules always pair the two that way). Nothi
   2.2 times larger.
 
 Looked at in pictures only (software renderer, `scripts/town-shot.mjs`): the admin sheet before and after, and a wedding
-on the plaza. Known: the skin check is per avatar, so an avatar whose skin is cut away under its clothes keeps them
+on the plaza. Known: Zoe's avatar has a pink bob and a darker skin than her portrait's high bun and light skin (the
+avatar, not the clothes); the skin cover is one flat colour of the skin, a shade off where the avatar's skin is
+painted with gradients; a trailing foot can show a dark gap at the ankle above the shoe in a stride; the skin check is per avatar, so an avatar whose skin is cut away under its clothes keeps them
 and the clothes are built over them (none of today's suitors); the lace is painted at one scale, so it reads as a fine
 texture from the town's camera and as small flowers up close; the veil is draped once at rest, so a head turned far
 lets it cut the hair a little; the springs were tuned on stills. Nobody has watched it move on a real screen, or a whole

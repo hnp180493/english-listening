@@ -11,7 +11,10 @@
 //     neck with long lace sleeves; a champagne sash with a bow at the back; a full skirt from the waist to the floor in
 //     soft vertical folds with a lace hem and a short train, and a sheer glittering tulle over it. A tulle veil, sheer
 //     with a lace border, from a comb at the back of the head down over the hair (long hair and twin tails included)
-//     and over the skirt, with a small pearl tiara over the crown. Sways when she walks, swings when she stops.
+//     and over the skirt, with a small pearl tiara over the crown. Sways when she walks, swings when she stops. That is
+//     the learner's; each bride has her own (brideFor: Zoe and Lily copy their drawn wedding portraits, the others
+//     their wedding picture's written brief): the neckline, the sleeves, the skirt's shape, the veil, what is in her
+//     hair or round her neck.
 //   - the groom: a tailored suit (each groom his own colour, by who he is): a jacket to below the seat, open in a V
 //     at the top with lapels and at the front below its one button, a white shirt with a collar, a waistcoat or not,
 //     a bow tie or a long tie, a boutonnière on the left lapel and a pocket square; sleeves over white cuffs, trousers
@@ -45,6 +48,7 @@ import {
   type Object3D,
   type Texture,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MToonMaterial, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
 import type { BodyMeasures, Dressed, RestRig } from './vrmGarments';
 import { folds, type WeddingRole } from './wedding';
@@ -231,6 +235,10 @@ export interface SkirtSpec {
   train: number;
   foldAmp: number;
   seed: number;
+  /** How fast it goes out below the waist: a ball gown 1.9 (the default), an A-line nearer 1. */
+  bell?: number;
+  /** How far down it keeps clear of the hips (`hipR`): a height; by default a little below `hipY`. */
+  hipTo?: number;
 }
 
 /** The share of the skirt's rows that falls to the hem; the rest is the train along the floor. */
@@ -241,11 +249,13 @@ export function skirtPoint(s: SkirtSpec, a: number, t: number): [number, number,
   const u = Math.min(1, t / SKIRT_FALL);
   const y = s.waistY + (s.hemY - s.waistY) * u;
   // a ball gown: out fast over the hips, then nearly straight down, a little flare at the hem
-  const bell = 1 - Math.pow(1 - u, 1.9);
+  const bell = 1 - Math.pow(1 - u, s.bell ?? 1.9);
   let r = s.waistR(a) + (s.hemR - s.waistR(a)) * bell;
   // (over the hips it never touches them)
   const hipT = (s.waistY - s.hipY) / Math.max(1e-6, s.waistY - s.hemY);
-  if (u > 0.02 && u <= hipT * 2.2) r = Math.max(r, s.hipR(a) + s.gap * Math.min(1, u / Math.max(1e-6, hipT)));
+  // (a skirt kept clear down to `hipTo` falls from there, never narrower below: no ledge where the clearance ends)
+  const until = s.hipTo !== undefined ? 1 : hipT * 2.2;
+  if (u > 0.02 && u <= until) r = Math.max(r, s.hipR(a) + s.gap * Math.min(1, u / Math.max(1e-6, hipT)));
   // folds that deepen towards the hem
   r += s.foldAmp * s.hemR * Math.pow(u, 1.15) * folds(a, s.seed);
   // the train: behind, the last rows run on along the floor
@@ -349,11 +359,117 @@ const SUITS: readonly SuitColours[] = [
   { jacket: '#27324f', lapel: '#1c2540', vest: '#27324f', tie: 'long', tieColor: '#8fa7c7' },
 ];
 
-/** The suit a groom wears: the same every wedding (by who he is), a different one from most other grooms. */
+/**
+ * The grooms' own suits, chosen for who they are (none has a drawn wedding portrait: docs/portraits). Anyone else
+ * gets one of SUITS by his id.
+ */
+const SUIT_OF: Readonly<Record<string, SuitColours>> = {
+  // the learner: the classic black tie
+  'player-m': { jacket: '#1d1e24', lapel: '#0f1014', vest: null, tie: 'bow', tieColor: '#121216' },
+  // Leo, who welcomes every newcomer: navy, a grey waistcoat, a warm champagne tie
+  square: { jacket: '#212b47', lapel: '#19213a', vest: '#b8bcc6', tie: 'long', tieColor: '#c9b48c' },
+  // Ben, the shopkeeper who jokes about everything: charcoal with a burgundy bow
+  shop: { jacket: '#2f3138', lapel: '#25272d', vest: '#2f3138', tie: 'bow', tieColor: '#6a2232' },
+  // Daniel, the gentle British teacher: a lighter grey three-piece, a navy tie
+  school: { jacket: '#5d626c', lapel: '#4e535c', vest: '#5d626c', tie: 'long', tieColor: '#24345e' },
+  // Sam, calm and reliable at the bus station: navy, a light blue tie
+  station: { jacket: '#27324f', lapel: '#1c2540', vest: '#27324f', tie: 'long', tieColor: '#8fa7c7' },
+  // Tom, cool and confident, who runs every event: a midnight-blue dinner jacket, black satin lapels, a black bow
+  board: { jacket: '#1a2238', lapel: '#0e0f13', vest: null, tie: 'bow', tieColor: '#111114' },
+  // Jonah, the street singer: burgundy with black lapels
+  jonah: { jacket: '#4a1f2c', lapel: '#141317', vest: null, tie: 'bow', tieColor: '#121216' },
+  // Kit, the quiet sound engineer: charcoal, a slate waistcoat, a dark tie
+  kit: { jacket: '#2b2d33', lapel: '#222429', vest: '#4a5260', tie: 'long', tieColor: '#1d2230' },
+  // Marcus, the radio voice: midnight green, black lapels, a black bow
+  marcus: { jacket: '#1f2c2a', lapel: '#101614', vest: null, tie: 'bow', tieColor: '#121216' },
+  // Rico, the talkative taxi driver: a tan suit and a brown tie
+  rico: { jacket: '#8a6d50', lapel: '#7a5f45', vest: null, tie: 'long', tieColor: '#5a3a22' },
+};
+
+/** The suit a groom wears: his own (SUIT_OF), or one of SUITS by his id, the same every wedding. */
 export function suitFor(who: string): SuitColours {
+  const own = SUIT_OF[who];
+  if (own) return own;
   let h = 2166136261;
   for (let i = 0; i < who.length; i++) h = Math.imul(h ^ who.charCodeAt(i), 16777619);
   return SUITS[(h >>> 0) % SUITS.length];
+}
+
+/** Something worn in the hair: a sunflower, a small flower, small flowers over the crown, a ribbon's bow. */
+export interface HairPiece {
+  kind: 'sunflower' | 'flower' | 'flowers' | 'bow';
+  color: string;
+  /** Over the left or the right ear, over the crown (flowers), or at the back (a ponytail's tie, a bun). */
+  at: 'left' | 'right' | 'crown' | 'back';
+}
+
+/** A bride's gown: what her portrait shows, or her own written brief (docs/portraits/*-cg.md, the wedding). */
+export interface BrideStyle {
+  /** Lace up to the neck (a yoke) with sleeves, or bare shoulders with a lace band low round the arms. */
+  top: 'yoke' | 'offShoulder';
+  sleeves: 'long' | 'short';
+  /** A ball gown to the floor, a slimmer A-line to the floor, or a short dress over the knee. */
+  skirt: 'ball' | 'aline' | 'short';
+  veil: boolean;
+  tiara: boolean;
+  gown: string;
+  gownShade: string;
+  /** The sash at the waist (and its bow behind), or none. */
+  sash: string | null;
+  hair: readonly HairPiece[];
+  /** A thin scarf round the neck: its colour, and whether it is sheer. */
+  scarf: { color: string; sheer: boolean } | null;
+  necklace: boolean;
+}
+
+const WHITE = ['#f7f5f2', '#b8a1a3'] as const;
+const IVORY = ['#f3ead9', '#b49f88'] as const;
+const BRIDE_BASE: BrideStyle = { top: 'yoke', sleeves: 'long', skirt: 'ball', veil: true, tiara: true, gown: WHITE[0], gownShade: WHITE[1], sash: '#eedfc4', hair: [], scarf: null, necklace: false };
+
+/**
+ * Each bride's gown. Zoe and Lily have a drawn wedding portrait (public/portraits/cinema-wedding*, park-wedding*):
+ * theirs copy it. The others follow their wedding picture's brief (docs/portraits/*-cg.md) and their everyday look.
+ */
+const BRIDE_OF: Readonly<Record<string, Partial<BrideStyle>>> = {
+  // the learner: the full gown (lace to the neck, long sleeves, a ball gown, a long veil, a pearl tiara)
+  'player-f': {},
+  // Emma (cafe): simple, a pink ribbon in her ponytail; short lace sleeves, an A-line, a pink sash, no veil
+  cafe: { sleeves: 'short', skirt: 'aline', veil: false, tiara: false, sash: '#f2b3c3', hair: [{ kind: 'bow', color: '#f08fab', at: 'back' }] },
+  // Zoe (cinema), her portrait: an off-shoulder lace gown, a long sheer veil behind the high bun, a pearl band
+  cinema: { top: 'offShoulder', skirt: 'ball', veil: true, tiara: true, sash: null },
+  // Kim (clinic): simple, a small sunflower in her hair; long sleeves, an A-line, a long veil
+  clinic: { skirt: 'aline', veil: true, tiara: false, sash: null, hair: [{ kind: 'sunflower', color: '#f4c21f', at: 'left' }] },
+  // Mia (friend), who always wears a scarf: a thin sheer scarf, bare shoulders, a ball gown; her twin tails free
+  friend: { top: 'offShoulder', skirt: 'ball', veil: false, tiara: false, sash: '#f3c9d6', scarf: { color: '#ffffff', sheer: true } },
+  // Sarah (office): elegant and simple; long sleeves, an A-line, a long veil and a pearl tiara, no sash
+  office: { skirt: 'aline', veil: true, tiara: true, sash: null },
+  // Lily (park), her portrait: a simple dress with a lace neckline and short lace sleeves, a necklace, no veil, no
+  // tiara; small white flowers and one sunflower added to her flower band
+  park: {
+    sleeves: 'short',
+    skirt: 'aline',
+    veil: false,
+    tiara: false,
+    sash: null,
+    necklace: true,
+    hair: [
+      { kind: 'flowers', color: '#ffffff', at: 'crown' },
+      { kind: 'sunflower', color: '#f4c21f', at: 'left' },
+    ],
+  },
+  // Tess (Westbay): a simple short dress, a sunflower in her ponytail
+  tess: { sleeves: 'short', skirt: 'short', veil: false, tiara: false, sash: null, hair: [{ kind: 'sunflower', color: '#f4c21f', at: 'back' }] },
+  // Amira: simple and elegant, a thin bright orange scarf
+  amira: { skirt: 'aline', veil: false, tiara: false, sash: null, scarf: { color: '#f2842a', sheer: false } },
+  // Claire: simple, elegant, ivory; her neat bun under a long veil
+  claire: { skirt: 'aline', veil: true, tiara: false, sash: null, gown: IVORY[0], gownShade: IVORY[1] },
+  // Priya: simple, a small plum-coloured flower in her silver hair
+  priya: { sleeves: 'short', skirt: 'aline', veil: false, tiara: false, sash: null, hair: [{ kind: 'flower', color: '#7e3567', at: 'right' }] },
+};
+
+/** The gown a bride wears (anyone not listed: the learner's). */
+export function brideFor(who: string): BrideStyle {
+  return { ...BRIDE_BASE, ...(BRIDE_OF[who] ?? {}) };
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -641,6 +757,8 @@ interface Scan {
   clothMeshes: SkinnedMesh[];
   /** Triangles of the body and its clothes (not of hair, face or eyes). */
   tris: Uint32Array;
+  /** Where each mesh's vertices start (a vertex `k` is `k - base` of the last mesh whose base is at most `k`). */
+  srcs: { mesh: SkinnedMesh; base: number }[];
 }
 
 const SOFT = /hair|face|eye/i;
@@ -682,7 +800,9 @@ function scanBody(vrm: VRM, frame: Object3D): Scan {
   const nm = new Matrix3();
   const toFrame = new Matrix4();
   let base = 0;
+  const srcs: { mesh: SkinnedMesh; base: number }[] = [];
   for (const m of meshes) {
+    srcs.push({ mesh: m, base });
     const g = m.geometry;
     const p = g.getAttribute('position');
     const nr = g.getAttribute('normal');
@@ -741,7 +861,7 @@ function scanBody(vrm: VRM, frame: Object3D): Scan {
     const l = Math.hypot(s[0], s[1], s[2]) || 1;
     nrm.set([s[0] / l, s[1] / l, s[2] / l], k * 3);
   }
-  return { n, pos, nrm, bone, w, dom, soft, cloth, clothMeshes, tris: new Uint32Array(tris) };
+  return { n, pos, nrm, bone, w, dom, soft, cloth, clothMeshes, tris: new Uint32Array(tris), srcs };
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -853,7 +973,7 @@ class Kit {
 }
 
 /** A toon material like the avatar's, with a shade colour of its own (warm for white, cool and deep for a dark suit). */
-function toon(color: string, shade: string, o: { map?: Texture | null; transparent?: boolean; rim?: number; toony?: number; shift?: number; emissive?: string } = {}): MToonMaterial {
+function toon(color: string, shade: string, o: { map?: Texture | null; transparent?: boolean; opacity?: number; rim?: number; toony?: number; shift?: number; emissive?: string } = {}): MToonMaterial {
   const m = new MToonMaterial({
     color: new Color(color),
     shadeColorFactor: new Color(shade),
@@ -868,6 +988,7 @@ function toon(color: string, shade: string, o: { map?: Texture | null; transpare
     side: DoubleSide,
     ...(o.map ? { map: o.map } : {}),
     transparent: !!o.transparent,
+    ...(o.opacity !== undefined ? { opacity: o.opacity } : {}),
     depthWrite: !o.transparent,
     alphaTest: o.transparent ? 0.02 : 0,
   });
@@ -1070,12 +1191,9 @@ class Push {
 /* Dressing                                                                                                           */
 /* ------------------------------------------------------------------------------------------------------------------ */
 
-const GOWN = '#f7f5f2';
-const GOWN_SHADE = '#b8a1a3';
 const LACE = '#f5f1ea';
 const LACE_SHADE = '#bba3a0';
 const SASH = '#eedfc4';
-const SASH_SHADE = '#c0a27c';
 const SHIRT = '#fbfbf8';
 const SHIRT_SHADE = '#c9ccd6';
 
@@ -1103,7 +1221,7 @@ function spineSkin(chain: readonly [number, number][], y: number, band: number):
   return chain.map(([b], k) => [b, w[k]] as [number, number]).filter((p) => p[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4);
 }
 
-/** Dress an avatar for the wedding: `who` (a place id) picks a groom's suit. */
+/** Dress an avatar for the wedding: `who` (a place id) picks a groom's suit or a bride's gown (suitFor, brideFor). */
 export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: BodyMeasures, rig: RestRig, who = ''): Dressed {
   const kit = new Kit(vrm, rig, frame);
   const updates: ((dt: number) => void)[] = [];
@@ -1122,6 +1240,7 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
   const chain = spineChain(kit);
   const band = T * 0.03;
   const hips = kit.h('hips');
+  let st = brideFor(who);
 
   /** The arms and the legs: how far along each a vertex is (0 at its upper joint, 1 at its lower). */
   const along = (k: number, from: Human, to: Human): number => {
@@ -1159,7 +1278,9 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
     ['rightUpperArm', 'rightLowerArm', 'rightUpperArm'],
     ['rightLowerArm', 'rightHand', 'rightLowerArm'],
   ];
-  if (role === 'groom')
+  // (a short dress shows the legs: only where the avatar has skin under its own trousers; else it reaches the floor)
+  if (st.skirt === 'short' && !['left', 'right'].every((sd) => skinAlong(`${sd}UpperLeg` as Human, `${sd}LowerLeg` as Human, `${sd}UpperLeg` as Human) && skinAlong(`${sd}LowerLeg` as Human, `${sd}Foot` as Human, `${sd}LowerLeg` as Human))) st = { ...st, skirt: 'aline' };
+  if (role === 'groom' || st.skirt === 'short')
     limbs.push(['leftUpperLeg', 'leftLowerLeg', 'leftUpperLeg'], ['leftLowerLeg', 'leftFoot', 'leftLowerLeg'], ['rightUpperLeg', 'rightLowerLeg', 'rightUpperLeg'], ['rightLowerLeg', 'rightFoot', 'rightLowerLeg']);
   const bare = scan.clothMeshes.length > 0 && skinTorso() && limbs.every(([f, t, d]) => skinAlong(f, t, d));
   const hidden = bare ? scan.clothMeshes.filter((m) => m.visible) : [];
@@ -1220,20 +1341,27 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
 
   if (role === 'bride') {
     const off = T * 0.006;
-    // —— the lace yoke and the long lace sleeves (under the bodice, up to the neck) ——
-    const yokeTop = b.neckY + T * 0.004;
+    const GOWN = st.gown;
+    const GOWN_SHADE = st.gownShade;
+    // —— the lace yoke and the lace sleeves (under the bodice, up to the neck; scooped in front when a necklace shows) ——
     const yokeLow = b.shoulderY - T * 0.11;
+    const scoop = st.necklace ? b.neckY + T * 0.004 - (b.shoulderY - T * 0.042) : 0;
+    const yokeTop = (a: number): number => b.neckY + T * 0.004 - scoop * Math.pow(Math.max(0, Math.cos(a)), 1.6);
     const laceMat = toon(LACE, LACE_SHADE, { map: tex?.lace, rim: 0.1 });
-    {
+    if (st.top === 'yoke') {
       const R = 12;
       const C = 41;
+      const yAt = (i: number, j: number): number => {
+        const t = yokeTop((i / (C - 1)) * TAU);
+        return t + ((yokeLow - t) * j) / (R - 1);
+      };
       const geo = gridGeometry(
         R,
         C,
         true,
-        (i, j) => ring(yokeTop + ((yokeLow - yokeTop) * j) / (R - 1), (i / (C - 1)) * TAU, off * 1.4),
+        (i, j) => ring(yAt(i, j), (i / (C - 1)) * TAU, off * 1.4),
         (i, j) => {
-          const p = ring(yokeTop + ((yokeLow - yokeTop) * j) / (R - 1), (i / (C - 1)) * TAU, 0);
+          const p = ring(yAt(i, j), (i / (C - 1)) * TAU, 0);
           return laceUv(p[0], p[1], p[2]);
         },
       );
@@ -1254,18 +1382,66 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
       kit.add(geo, skin, laceMat);
     }
     for (const side of ['left', 'right'] as const) {
+      const upperT = (k: number) => along(k, `${side}UpperArm`, `${side}LowerArm`);
+      const keep =
+        st.top === 'offShoulder'
+          ? (k: number) => body(k) && isDom(k, `${side}UpperArm`) && upperT(k) > 0.1 && upperT(k) < 0.4
+          : st.sleeves === 'short'
+            ? (k: number) => body(k) && (isDom(k, `${side}Shoulder`) || (isDom(k, `${side}UpperArm`) && upperT(k) < 0.5))
+            : (k: number) => body(k) && (isDom(k, `${side}UpperArm`, `${side}Shoulder`) || (isDom(k, `${side}LowerArm`) && along(k, `${side}LowerArm`, `${side}Hand`) < 1.0));
       const sleeve = copySurface(
         scan,
         kit,
-        (k) => body(k) && (isDom(k, `${side}UpperArm`, `${side}Shoulder`) || (isDom(k, `${side}LowerArm`) && along(k, `${side}LowerArm`, `${side}Hand`) < 1.0)),
+        keep,
         (k) => off * (isDom(k, `${side}LowerArm`) ? 0.9 + 0.6 * smooth(0.7, 1, along(k, `${side}LowerArm`, `${side}Hand`)) : isDom(k, `${side}Shoulder`) ? 1.25 : 1.1),
         laceUv,
       );
       if (sleeve) kit.add(sleeve.geo, sleeve.skin, laceMat);
     }
 
+    // her own skin over whatever is painted on it where the gown leaves it bare (VRoid paints an undershirt or straps
+    // on the skin of the chest and the shoulders): a copy of that skin, every point of it coloured from one point of
+    // the skin of her forearm, in a copy of her skin's own material (the same light and shade)
+    if (bare && (st.top === 'offShoulder' || st.necklace)) {
+      let best = -1;
+      for (let k = 0; k < scan.n; k++) {
+        // (the middle of the left forearm, on top: VRoid paints the neck in shadow)
+        if (scan.soft[k] || scan.cloth[k] || scan.dom[k] !== H('leftLowerArm')) continue;
+        const t = along(k, 'leftLowerArm', 'leftHand');
+        if (t < 0.35 || t > 0.65) continue;
+        if (best < 0 || scan.pos[k * 3 + 1] > scan.pos[best * 3 + 1]) best = k;
+      }
+      const src = best < 0 ? null : [...scan.srcs].reverse().find((x) => x.base <= best);
+      const skinMat = src?.mesh.material;
+      const uv = src?.mesh.geometry.getAttribute('uv');
+      if (src && uv && skinMat instanceof MToonMaterial) {
+        const u = uv.getX(best - src.base);
+        const v = uv.getY(best - src.base);
+        const chestSet = new Set(['chest', 'upperChest', 'leftShoulder', 'rightShoulder', 'neck'].map((n) => H(n as Human)));
+        const cz0 = tableCz(torso, b.shoulderY);
+        const keep =
+          st.top === 'offShoulder'
+            ? (k: number) =>
+                !scan.soft[k] &&
+                !scan.cloth[k] &&
+                scan.pos[k * 3 + 1] > b.shoulderY - T * 0.065 &&
+                scan.pos[k * 3 + 1] < b.neckY + T * 0.004 &&
+                (chestSet.has(scan.dom[k]) || (isDom(k, 'leftUpperArm') && along(k, 'leftUpperArm', 'leftLowerArm') < 0.14) || (isDom(k, 'rightUpperArm') && along(k, 'rightUpperArm', 'rightLowerArm') < 0.14))
+            : (k: number) => !scan.soft[k] && !scan.cloth[k] && chestSet.has(scan.dom[k]) && scan.pos[k * 3 + 1] > b.shoulderY - T * 0.07 && scan.pos[k * 3 + 1] < b.neckY + T * 0.004 && scan.pos[k * 3 + 2] > cz0;
+        const cover = copySurface(scan, kit, keep, () => T * 0.0009, () => [u, v]);
+        if (cover) kit.add(cover.geo, cover.skin, skinMat.clone() as MToonMaterial, false);
+      }
+    }
+
+    // short lace gloves where her own sleeves' cuffs covered the hands (put away with her clothes, the hand under them is
+    // hollow)
+    if (bare) {
+      const gloves = copySurface(scan, kit, (k) => scan.cloth[k] === 1 && isDom(k, 'leftHand', 'rightHand'), () => T * 0.0012, laceUv);
+      if (gloves) kit.add(gloves.geo, gloves.skin, laceMat);
+    }
+
     // —— the bodice: satin from the waist up to a sweetheart neckline ——
-    const bodiceMat = toon(GOWN, GOWN_SHADE, { map: tex?.bodice, rim: 0.14 });
+    const bodiceMat = st.top === 'offShoulder' ? toon(LACE, LACE_SHADE, { map: tex?.lace, rim: 0.12 }) : toon(GOWN, GOWN_SHADE, { map: tex?.bodice, rim: 0.14 });
     const bustY = b.shoulderY - T * 0.075;
     const bodiceLow = waistY - T * 0.012;
     {
@@ -1275,6 +1451,8 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
       const edge = (a: number): number => {
         const s = Math.sin(a);
         const c = Math.cos(a);
+        // (off the shoulders: straight across just over the bust, a little lower behind, meeting the arms' band)
+        if (st.top === 'offShoulder') return b.shoulderY - T * 0.048 - T * 0.008 * Math.max(0, -c) + T * 0.004 * s * s;
         if (c > 0) {
           const bump = Math.exp(-Math.pow((Math.abs(s) - 0.42) / 0.22, 2));
           return bustY - T * 0.022 + T * 0.022 * bump * c - T * 0.016 * Math.exp(-Math.pow(s / 0.09, 2)) * c - T * 0.01 * (1 - c);
@@ -1291,7 +1469,12 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
         C,
         true,
         (i, j) => ring(yAt(i, j), (i / (C - 1)) * TAU, off * 2.6),
-        (i, j) => [i / (C - 1), j / (R - 1)],
+        st.top === 'offShoulder'
+          ? (i, j) => {
+              const p = ring(yAt(i, j), (i / (C - 1)) * TAU, 0);
+              return laceUv(p[0], p[1], p[2]);
+            }
+          : (i, j) => [i / (C - 1), j / (R - 1)],
       );
       const pos = geo.getAttribute('position');
       kit.add(geo, Array.from({ length: pos.count }, (_, v) => spineSkin(chain, pos.getY(v), band)), bodiceMat);
@@ -1299,28 +1482,55 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
 
     // —— the skirt: a ball gown to the floor with a short train, in satin, and sheer glittering tulle over it ——
     const legLen = Math.max(0.01, b.legTop - ground);
-    const hemR = gownHemR(legLen, T);
+    const ball = gownHemR(legLen, T);
+    const shortHemY = b.kneeY + T * 0.03;
+    const hemR = st.skirt === 'ball' ? ball : st.skirt === 'aline' ? legLen * 0.25 + T * 0.035 : (b.legTop - shortHemY) * 0.5 + T * 0.05;
+    // (a narrower skirt swings further with the thigh, so its hem still clears the stride)
+    const kickGain = Math.min(1.8, Math.max(1, ball / hemR));
     const hipR = (a: number): number => {
       let m = 0;
       for (let y = b.legTop - T * 0.07; y <= waistY; y += T * 0.012) m = Math.max(m, tableR(torso, y, a));
       return m;
     };
     const cz = tableCz(torso, waistY);
+    // a slimmer skirt: the seat and the thighs further down, all round (the torso's table stops at the top of the legs)
+    const seatTo = b.legTop - T * 0.17;
+    const seatBins = (() => {
+      const N = 48;
+      const out = new Float32Array(N);
+      const legSet = new Set(['hips', 'leftUpperLeg', 'rightUpperLeg'].map((n) => H(n as Human)));
+      for (let k = 0; k < scan.n; k++) {
+        if (!body(k) || !legSet.has(scan.dom[k])) continue;
+        const y = scan.pos[k * 3 + 1];
+        if (y < seatTo || y > waistY) continue;
+        const x = scan.pos[k * 3];
+        const z = scan.pos[k * 3 + 2] - cz;
+        const bin = Math.floor(((Math.atan2(x, z) + TAU) % TAU) / (TAU / N)) % N;
+        out[bin] = Math.max(out[bin], Math.hypot(x, z));
+      }
+      // (each bin the most of it and its neighbours: a bin nothing fell in is not a dent)
+      return Array.from(out, (_, i) => Math.max(out[(i + N - 1) % N], out[i], out[(i + 1) % N]));
+    })();
+    /** How far from the skirt's middle the seat and the thighs reach at angle `a`, down to `seatTo`. */
+    const seatR = (a: number): number => seatBins[Math.floor(((a + TAU) % TAU) / (TAU / seatBins.length)) % seatBins.length];
     const spec: SkirtSpec = {
       waistY,
-      hemY: ground + T * 0.004,
+      hemY: st.skirt === 'short' ? shortHemY : ground + T * 0.004,
       cz,
       waistR: (a) => tableR(torso, waistY, a) + off * 1.6,
-      hipR,
+      // (a slimmer skirt keeps clear of the hands where they hang at the sides, too)
+      hipR: st.skirt === 'ball' ? hipR : (a) => Math.max(hipR(a), seatR(a) + off, b.shoulderHalf * 1.3 * Math.pow(Math.abs(Math.sin(a)), 1.5)),
+      ...(st.skirt === 'ball' ? {} : { hipTo: seatTo }),
       hipY: b.legTop,
       gap: off * 2.5,
       hemR,
-      train: 0.45,
-      foldAmp: 0.1,
+      train: st.skirt === 'ball' ? 0.45 : st.skirt === 'aline' ? 0.2 : 0,
+      foldAmp: st.skirt === 'ball' ? 0.1 : 0.075,
       seed: 1.3,
+      bell: st.skirt === 'ball' ? 1.9 : st.skirt === 'aline' ? 1.25 : 1.35,
     };
     const root = kit.bone(hips, new Vector3(0, waistY, cz));
-    const kneeAt = b.kneeY + T * 0.02;
+    const kneeAt = st.skirt === 'short' ? waistY + (shortHemY - waistY) * 0.55 : b.kneeY + T * 0.02;
     const upper = SKIRT_DIRS.map(() => kit.bone(root, new Vector3(0, waistY, cz)));
     const lower = SKIRT_DIRS.map((_, k) => kit.bone(upper[k], new Vector3(0, kneeAt, cz)));
     const boneOf = [root, ...upper, ...lower];
@@ -1343,11 +1553,21 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
       kit.add(geo, skin, mat);
     };
     skirt(spec, 1, 0, [1, 1], toon(GOWN, GOWN_SHADE, { map: tex?.satin, rim: 0.16, toony: 0.55 }));
-    skirt({ ...spec, foldAmp: 0.06, seed: 4.1, train: 0.38, waistR: (a) => spec.waistR(a) + off * 0.6 }, 1.035, 0.02, [10, 7], toon('#ffffff', '#e8dbd3', { map: tex?.tulle, transparent: true, rim: 0.25 }), 73, 26);
+    // (the tulle over it: a ball gown's)
+    if (st.skirt === 'ball') skirt({ ...spec, foldAmp: 0.06, seed: 4.1, train: 0.38, waistR: (a) => spec.waistR(a) + off * 0.6 }, 1.035, 0.02, [10, 7], toon('#ffffff', '#e8dbd3', { map: tex?.tulle, transparent: true, rim: 0.25 }), 73, 26);
+    // a short dress: white satin shoes over bare feet (the avatar's own shoes are put away with its clothes)
+    // white satin shoes over her own (put away with her clothes: under them the feet are hollow), or over bare feet
+    {
+      const foot = (k: number) => isDom(k, 'leftFoot', 'rightFoot', 'leftToes', 'rightToes') && !scan.soft[k];
+      let shod = false;
+      for (let k = 0; k < scan.n && !shod; k++) shod = foot(k) && scan.cloth[k] === 1;
+      const shoes = copySurface(scan, kit, (k) => foot(k) && (shod ? scan.cloth[k] === 1 : true), () => T * 0.0025, (x, y, z) => [x + z, y]);
+      if (shoes) kit.add(shoes.geo, shoes.skin, toon(GOWN, GOWN_SHADE, { rim: 0.2 }));
+    }
 
     // —— the sash at the waist and its bow at the back, with two tails over the skirt ——
-    const sashMat = toon(SASH, SASH_SHADE, { rim: 0.18 });
-    {
+    const sashMat = toon(st.sash ?? SASH, darker(st.sash ?? SASH, 0.78, -0.01), { rim: 0.18 });
+    if (st.sash) {
       const top = waistY + T * 0.014;
       const low = waistY - T * 0.008;
       const C = 41;
@@ -1425,7 +1645,7 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       yaw += dy * Math.min(1, dt * 5);
       yawLag = Math.max(-0.35, Math.min(0.35, -dy * 0.8));
-      const front = skirtKick(most);
+      const front = skirtKick(most).map((x) => x * kickGain) as [number, number];
       const back = skirtKick(-least * 0.84);
       const side = 0.08 * Math.abs(a0 - a1);
       const kicks: [number, number][] = [front, [side * 0.55, side * 0.45], back, [side * 0.55, side * 0.45]];
@@ -1435,33 +1655,50 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
       }
     });
 
-    // —— the veil: sheer tulle with a lace border, from a comb at the back of the head over the hair, down the back ——
-    {
-      const headI = kit.h('head');
-      const chestI = kit.h('upperChest');
-      // the head and the hair (and the rest, but not the arms), as a grid of back-most points
-      const top = (() => {
-        let m = -Infinity;
-        for (let k = 0; k < scan.n; k++) if (scan.pos[k * 3 + 1] > m) m = scan.pos[k * 3 + 1];
-        return m;
-      })();
-      // the head with its hair (a twin tail out at the side does not count: the 85th percentile of how far out)
+    // —— the head: its top, its width, its front and back (for the veil, the tiara and what is worn in the hair) ——
+    const headI = kit.h('head');
+    const chestI = kit.h('upperChest');
+    const head = (() => {
+      let top = -Infinity;
+      for (let k = 0; k < scan.n; k++) if (scan.pos[k * 3 + 1] > top) top = scan.pos[k * 3 + 1];
       const halves: number[] = [];
-      let headFront = -Infinity;
-      let headBack = Infinity;
+      let front = -Infinity;
+      let back = Infinity;
       for (let k = 0; k < scan.n; k++) {
         const y = scan.pos[k * 3 + 1];
         if (y < b.neckY + T * 0.04 || scan.dom[k] !== H('head')) continue;
         halves.push(Math.abs(scan.pos[k * 3]));
-        headFront = Math.max(headFront, scan.pos[k * 3 + 2]);
-        headBack = Math.min(headBack, scan.pos[k * 3 + 2]);
+        front = Math.max(front, scan.pos[k * 3 + 2]);
+        back = Math.min(back, scan.pos[k * 3 + 2]);
       }
       halves.sort((p, q) => p - q);
-      const headHalf = Math.min(Math.max(halves[Math.floor(0.85 * (halves.length - 1))] ?? 0, T * 0.05), T * 0.075);
-      if (!Number.isFinite(headFront)) {
-        headFront = T * 0.06;
-        headBack = -T * 0.06;
+      if (!Number.isFinite(front)) {
+        front = T * 0.06;
+        back = -T * 0.06;
       }
+      return { top, front, back, half: Math.min(Math.max(halves[Math.floor(0.85 * (halves.length - 1))] ?? 0, T * 0.05), T * 0.075) };
+    })();
+    const combY = head.top - (head.top - b.neckY) * 0.28;
+    // the tiara's line over the crown (a little ahead of the comb), and how high the hair is there
+    const zT = head.back + (head.front - head.back) * 0.42;
+    const topAt = (x: number): number => {
+      let m = -Infinity;
+      for (let k = 0; k < scan.n; k++) {
+        if (Math.abs(scan.pos[k * 3] - x) > T * 0.008 || Math.abs(scan.pos[k * 3 + 2] - zT) > T * 0.012) continue;
+        m = Math.max(m, scan.pos[k * 3 + 1]);
+      }
+      return Number.isFinite(m) ? m : head.top;
+    };
+    const crown = [-0.85, -0.55, -0.25, 0, 0.25, 0.55, 0.85].map((u) => {
+      const x = u * head.half * 0.9;
+      return new Vector3(x, Math.max(topAt(x), combY) + T * 0.003, zT);
+    });
+
+    // —— the veil: sheer tulle with a lace border, from a comb at the back of the head over the hair, down the back ——
+    if (st.veil) {
+      // the head and the hair (and the rest, but not the arms), as a grid of back-most points
+      // (the head with its hair: a twin tail out at the side does not count, the 85th percentile of how far out)
+      const { top, front: headFront, back: headBack, half: headHalf } = head;
       const armSet = new Set(['leftUpperArm', 'leftLowerArm', 'leftHand', 'rightUpperArm', 'rightLowerArm', 'rightHand'].map((n) => H(n as Human)));
       const GX = 72;
       const GY = 90;
@@ -1504,7 +1741,6 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
         if (s !== null) m = Math.min(m, s);
         return Number.isFinite(m) ? m : null;
       };
-      const combY = top - (top - b.neckY) * 0.28;
       const R = 30;
       const C = 21;
       const bottomY = Math.max(ground + T * 0.2, b.kneeY + (b.legTop - b.kneeY) * 0.15);
@@ -1563,20 +1799,10 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
         const air = 0.035 * Math.sin(time * 1.3) + 0.02 * Math.sin(time * 2.7 + 1);
         kit.nodes[veilBone].quaternion.setFromAxisAngle(axBack, Math.max(0, -vs.x) + 0.02).multiply(qb.setFromAxisAngle(axSide, vs.z + air));
       });
-      // the tiara: a band of pearls over the crown, a little ahead of the comb, and a stone in the middle
-      const zT = headBack + (headFront - headBack) * 0.42;
-      const topAt = (x: number): number => {
-        let m = -Infinity;
-        for (let k = 0; k < scan.n; k++) {
-          if (Math.abs(scan.pos[k * 3] - x) > T * 0.008 || Math.abs(scan.pos[k * 3 + 2] - zT) > T * 0.012) continue;
-          m = Math.max(m, scan.pos[k * 3 + 1]);
-        }
-        return Number.isFinite(m) ? m : top;
-      };
-      const pts = [-0.85, -0.55, -0.25, 0, 0.25, 0.55, 0.85].map((u) => {
-        const x = u * headHalf * 0.9;
-        return new Vector3(x, Math.max(topAt(x), combY) + T * 0.003, zT);
-      });
+    }
+    // the tiara: a band of pearls over the crown, a little ahead of the comb, and a stone in the middle
+    if (st.tiara) {
+      const pts = crown;
       const pearl = toon('#f7f2e8', '#cbbfae', { rim: 0.35, emissive: '#1a1712' });
       const tiara = new TubeGeometry(new CatmullRomCurve3(pts), 24, T * 0.0022, 6, false);
       kit.add(tiara, Array.from({ length: tiara.getAttribute('position').count }, () => [[headI, 1]] as Skin), pearl);
@@ -1585,6 +1811,158 @@ export function dressWedding(role: WeddingRole, vrm: VRM, frame: Object3D, b: Bo
         const g = new SphereGeometry(r, 10, 8);
         g.translate(pts[k].x, pts[k].y + (k === 3 ? T * 0.006 : r * 0.8), pts[k].z);
         kit.add(g, Array.from({ length: g.getAttribute('position').count }, () => [[headI, 1]] as Skin), k === 3 ? toon('#e2f0ff', '#9fb6cf', { rim: 0.5, emissive: '#2a3340' }) : pearl);
+      }
+    }
+
+    // —— what she wears in her hair (merged by colour, on the head) ——
+    const bits = new Map<string, BufferGeometry[]>();
+    const put = (geo: BufferGeometry, color: string, at: Vector3, out: Vector3): void => {
+      geo.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), out.clone().normalize()));
+      geo.translate(at.x, at.y, at.z);
+      const list = bits.get(color) ?? [];
+      list.push(geo);
+      bits.set(color, list);
+    };
+    /** A flower facing `out`: `petals` round a heart, cupped a little. */
+    const flower = (petals: number, r: number, color: string, heart: string, at: Vector3, out: Vector3): void => {
+      const n = petals * 8;
+      const pos: number[] = [0, 0, r * 0.05];
+      for (let i = 0; i <= n; i++) {
+        const a = (i / n) * TAU;
+        const rr = r * (0.45 + 0.55 * Math.pow(Math.abs(Math.cos((petals * a) / 2)), 0.7));
+        pos.push(Math.cos(a) * rr, Math.sin(a) * rr, -((rr * rr) / r) * 0.25);
+      }
+      const idx: number[] = [];
+      for (let i = 1; i <= n; i++) idx.push(0, i, i + 1);
+      const g = new BufferGeometry();
+      g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      put(g, color, at, out);
+      const c = new SphereGeometry(r * (petals > 8 ? 0.45 : 0.3), 10, 6);
+      c.scale(1, 1, 0.45);
+      c.translate(0, 0, r * 0.05);
+      put(c, heart, at, out);
+    };
+    /** A ribbon's bow facing `out`: two loops either side of a knot. */
+    const bow = (size: number, color: string, at: Vector3, out: Vector3): void => {
+      for (const sd of [-1, 1]) {
+        const g = new SphereGeometry(1, 12, 8);
+        const p = g.getAttribute('position');
+        for (let v = 0; v < p.count; v++) {
+          const x = p.getX(v);
+          const pinch = 0.35 + 0.65 * Math.abs(x);
+          p.setXYZ(v, (x * 0.5 + 0.5) * sd * size, p.getY(v) * size * 0.45 * pinch, p.getZ(v) * size * 0.25);
+        }
+        g.rotateZ(sd * 0.2);
+        g.computeVertexNormals();
+        put(g, color, at, out);
+      }
+      const k = new SphereGeometry(size * 0.24, 10, 6);
+      k.scale(1, 1.1, 0.7);
+      put(k, color, at, out);
+      // two short tails hanging from the knot
+      for (const sd of [-1, 1]) {
+        const g = new SphereGeometry(1, 8, 6);
+        g.scale(size * 0.12, size * 0.55, size * 0.05);
+        g.rotateZ(sd * 0.35);
+        g.translate(sd * size * 0.2, -size * 0.55, -size * 0.02);
+        put(g, color, at, out);
+      }
+    };
+    const headMid = new Vector3(0, b.neckY + (head.top - b.neckY) * 0.5, (head.front + head.back) / 2);
+    /** Over an ear: the hair's outside at eye height, a little behind the middle of the head. */
+    const sideAt = (sd: number): [Vector3, Vector3] => {
+      const yt = b.neckY + (head.top - b.neckY) * 0.62;
+      const zt = head.back + (head.front - head.back) * 0.4;
+      let m = -Infinity;
+      for (let k = 0; k < scan.n; k++) {
+        if (Math.abs(scan.pos[k * 3 + 1] - yt) > T * 0.015 || Math.abs(scan.pos[k * 3 + 2] - zt) > T * 0.02) continue;
+        m = Math.max(m, scan.pos[k * 3] * sd);
+      }
+      // (a twin tail out at the side is not the head)
+      m = Math.min(Number.isFinite(m) ? m : head.half, head.half * 1.3);
+      return [new Vector3(sd * (m + T * 0.002), yt, zt), new Vector3(sd, 0.3, 0.3)];
+    };
+    /** At the back of the head, where a high ponytail or a bun is tied. */
+    const backAt = (): [Vector3, Vector3] => {
+      const yb = head.top - (head.top - b.neckY) * 0.32;
+      let m = Infinity;
+      for (let k = 0; k < scan.n; k++) {
+        if (Math.abs(scan.pos[k * 3]) > head.half * 0.5 || Math.abs(scan.pos[k * 3 + 1] - yb) > T * 0.015 || scan.dom[k] !== H('head')) continue;
+        m = Math.min(m, scan.pos[k * 3 + 2]);
+      }
+      m = Math.max(Number.isFinite(m) ? m : head.back, head.back - T * 0.03);
+      return [new Vector3(0, yb, m - T * 0.003), new Vector3(0, 0.3, -1)];
+    };
+    for (const piece of st.hair) {
+      const [at, out] = piece.at === 'back' ? backAt() : piece.at === 'crown' ? [crown[3], new Vector3(0, 1, 0.4)] : sideAt(piece.at === 'left' ? 1 : -1);
+      if (piece.kind === 'bow') bow(T * 0.04, piece.color, at, out);
+      else if (piece.kind === 'sunflower') flower(14, T * 0.022, piece.color, '#5b3a1c', at, out);
+      else if (piece.kind === 'flower') flower(5, T * 0.016, piece.color, '#f2d27a', at, out);
+      else
+        // small flowers along the band over the crown, and between
+        for (let k = 0; k < crown.length; k++)
+          for (const t of k < crown.length - 1 ? [0, 0.5] : [0]) {
+            const q = crown[k].clone().lerp(crown[Math.min(crown.length - 1, k + 1)], t);
+            flower(5, T * 0.0085, piece.color, '#f2d27a', q, q.clone().sub(headMid).setZ((q.z - headMid.z) * 0.6 + T * 0.02));
+          }
+    }
+    for (const [color, list] of bits) {
+      const merged = mergeGeometries(list);
+      for (const g of list) g.dispose();
+      if (merged) kit.add(merged, Array.from({ length: merged.getAttribute('position').count }, () => [[headI, 1]] as Skin), toon(color, darker(color, 0.72, -0.01), { rim: 0.25 }));
+    }
+
+    // —— a necklace on the skin of a scooped neckline, a pendant in front ——
+    if (st.necklace) {
+      const pts: Vector3[] = [];
+      for (let i = 0; i < 40; i++) {
+        const a = (i / 40) * TAU;
+        const y = b.neckY - T * 0.006 - T * 0.03 * Math.pow(Math.max(0, Math.cos(a)), 2);
+        pts.push(new Vector3(...ring(y, a, off * 0.9 + T * 0.0016)));
+      }
+      const g = new TubeGeometry(new CatmullRomCurve3(pts, true), 80, T * 0.0012, 5, true);
+      const silver = toon('#eef0f2', '#9aa3ad', { rim: 0.5, emissive: '#15171a' });
+      const p = g.getAttribute('position');
+      kit.add(g, Array.from({ length: p.count }, (_, v) => spineSkin(chain, p.getY(v), band)), silver);
+      const drop = new SphereGeometry(T * 0.0035, 10, 8);
+      drop.scale(0.8, 1.2, 0.6);
+      const f = ring(b.neckY - T * 0.042, 0, off * 0.9 + T * 0.004);
+      drop.translate(f[0], f[1], f[2]);
+      kit.add(drop, Array.from({ length: drop.getAttribute('position').count }, () => spineSkin(chain, f[1], band)), silver);
+    }
+
+    // —— a thin scarf round the neck, two ends hanging down the front on one side ——
+    if (st.scarf) {
+      const mat = toon(st.scarf.color, darker(st.scarf.color, 0.75, -0.01), st.scarf.sheer ? { transparent: true, opacity: 0.6, rim: 0.3 } : { rim: 0.2 });
+      const top = b.neckY + T * 0.012;
+      const low = b.neckY - T * 0.014;
+      const C = 41;
+      const geo = gridGeometry(4, C, true, (i, j) => ring(top + ((low - top) * j) / 3, (i / (C - 1)) * TAU, off * 1.5 + T * 0.006 * Math.sin((j / 3) * Math.PI)), (i, j) => [i / (C - 1), j / 3]);
+      const pos = geo.getAttribute('position');
+      kit.add(geo, Array.from({ length: pos.count }, (_, v) => spineSkin(chain, pos.getY(v), band)), mat, !st.scarf.sheer);
+      for (const [a0, len] of [
+        [0.38, 0.16],
+        [0.22, 0.13],
+      ] as const) {
+        const R = 10;
+        const y0 = b.neckY - T * 0.005;
+        const y1 = b.neckY - T * len;
+        const tail = gridGeometry(
+          R,
+          3,
+          false,
+          (i, j) => {
+            const y = y0 + ((y1 - y0) * j) / (R - 1);
+            const a = a0 + (i - 1) * 0.08 - 0.05 * (j / (R - 1));
+            return ring(y, a, off * 4.2 + T * 0.003);
+          },
+          (i, j) => [i / 2, j / (R - 1)],
+        );
+        const tp = tail.getAttribute('position');
+        kit.add(tail, Array.from({ length: tp.count }, (_, v) => spineSkin(chain, tp.getY(v), band)), mat, !st.scarf.sheer);
       }
     }
   } else {
