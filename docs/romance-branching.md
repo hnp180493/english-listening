@@ -415,3 +415,48 @@ khóa dựa vào số, giờ, haven't / I've, wanna / won't (không dùng can / 
   mặt trên chân dung, câu của người Westbay vào danh sách clip Westbay theo giọng họ; cuộc gọi từ thị trấn thay cho cảnh trong ngày nay không đánh dấu chương sau cưới là đã nghe (chương chờ
   ngày gặp mặt); danh sách câu Westbay (`westbayLines`) đi mọi nhánh qua `everyLine`, bỏ câu nói lại rõ (không clip).
 
+## 13. Tuyến thứ ba: Claire (Westbay, `data/city/romance/claire.ts`)
+
+Viết lại theo chuẩn Zoe / Priya nhưng gọn hơn Priya (session phụ, 2026-12-10): tám buổi hẹn, ba buổi rẽ nhánh, chín
+chương sau cưới. Câu chìa khóa dựa vào số, haven't / has, wanna / won't (không dùng can / can't). Gói drama (PACK) giữ
+nguyên.
+
+- **Vết thương**: năm mười bốn tuổi cô trả lại truyện đầu tay mười một trang của Daniel (chín tuổi) đỏ lòm mực đỏ; từ
+  đó nó không cho cô xem một trang nào, nên cô chỉ dùng bút chì ("A pencil rubs out") và khoanh chữ thay vì gạch. Gieo
+  ở buổi 3, trả ở buổi 8 (Daniel giữ mười một trang đó ba mươi năm), cầu hôn ("Yes. In pen."), lời thề và chương 9
+  (Daniel đóng khung nó).
+- **Đường đi**: tỏ tình (cuốn sách cầm ngược; không hoa, không giấu gì sau lưng) → 1 thẻ thư viện hai mươi năm của
+  Daniel, ông Finch phạt chín mươi đô → 2 rạp Lumen, Iris chê cái áo, Claire "biên tập" phim trong bóng tối → 3 ô ghế
+  số ba quán Bo, **rẽ nhánh** (hasn't: "He hasn't shown me a page since. Not one."; nghe thành "has": mừng là anh ấy
+  tha thứ / lại tin cô) → 4 ba cái ô của Pete, mưa ở xe cà phê của Tess (không rẽ nhánh) → 5 mười một giờ Chủ nhật, điện
+  thoại của tiệm: sách xong rồi, thứ Năm đọc trang cuối ở câu lạc bộ, **rẽ nhánh** (won't / wanna: "Thursday. He wants
+  me there. I won't go."; nghe nhầm: mua hai vé xe số 9, gọi lại báo đồng ý) → 6 trà mật ong ở phòng giáo sư Adeyemi:
+  "A chapter is finished when somebody else has read it", "a second reader" → 7 **khủng hoảng, rẽ nhánh** (sixty /
+  sixteen) → 8 bến xe số 9, hai phong bì ở cửa xe ("Cut the rain, keep page ninety, the rest is good").
+- **Khủng hoảng** (buổi 7, của riêng cô): cả cuốn sách gửi lên "chỉ cho mình em"; cô đã viết sáu mươi trang nhận xét,
+  "the red pen all over again", và định chín giờ sáng mai đưa hết cho giáo sư Adeyemi để ông nói với Daniel, sau lưng
+  nó. Câu chìa khóa 4 "Sixty pages of notes. It's the red pen all over again." Đúng: d "Sixty? Then you're the editor.
+  Cut your own notes." (+25), e im lặng đặt xấp giấy và cây bút chì vào tay cô (+20). Nghe thành "sixteen", ấm như câu
+  đúng: f "Only sixteen pages? That is kind… Send them." (−5) → cô nói lại rõ → f1 (+12) / f2 bỏ về, để Adeyemi lo (−10,
+  `ends: 'part'` khi bond thấp, cờ `claire-left-notes`); g "Sixteen? I'll help. Read me the worst one first." (−5).
+  Daniel gọi tối thứ Sáu: cắt được thì "Give me till Sunday. One page, from me", không thì cô nói dối "Not yet".
+- **Cờ**: `claire-told-pen` (buổi 3) → kết đẹp, lời thề; `claire-ears` (buổi 5: người chơi đi nghe thay cô) → buổi 5,
+  6; `claire-cut-notes` (buổi 7) → buổi 7, 8; `claire-left-notes` → buổi 8, kết "chưa", buổi hẹn lại `claire-again-1`
+  (Kit, cuốn sách hai đô); `claire-shelved` (buổi bù 1).
+- **Cầu hôn** "Trang giấy không phải sửa" (trang viết bút mực, "There's nothing to cut", cô viết "Yes" bằng bút mực,
+  lần đầu từ năm mười bốn tuổi; tự gọi cho Daniel): thường, `claire-proposal-good` (mở cửa tiệm quá giờ, Kit chúc
+  mừng), `claire-proposal-later` ("Not no. Not yet. Ask me again. I'll leave the pen out."). Buổi bù: `claire-mend-1`
+  (nineteen / ninety: mười chín thùng sách tối thứ Sáu), `claire-mend-2` (wanna / won't ở quán Gianna: "I wanna read
+  you something. I wrote it. Me, for once.").
+- **Lời thề**: không mở bằng số dòng, không người nhà đi xe số 9; Adeyemi chủ hôn ("say them slowly"), Pete mang cái ô
+  thứ tư, Daniel ngồi hàng đầu ghi chép ("I'm not crying. I'm taking notes."), bánh cưới giữa kệ truyện trinh thám.
+- **Sau cưới** (9 chương): bốn mươi mốt thùng dán nhãn bút mực, "anh rể" (Daniel hỏi người chơi trước), sách của Daniel
+  bán bốn mươi cuốn / chín người lạ (cái ô người khách bỏ quên), cuộc dạo thứ 101 của Priya, Kit và chương trình của
+  Marcus ("Put me down in pen"), nhãn gia vị của Amira (saffron hai chữ F), truyện bốn dòng của con (`kid: 'some'`: một
+  vòng tròn, "Viết tiếp"), mười giờ năm mươi chín cô tự gọi cho Daniel, một năm sau mười một trang đỏ trong khung kính.
+- **Không phải tuyến kín hai người**: Daniel (`as: 'school'`: buổi 5, 7, 8, lời thề, chương 2, 8), giáo sư Adeyemi
+  (buổi 6, lời thề; không nhận sách sau lưng Daniel: buổi 8, hẹn lại), ông Finch (buổi 1), Iris (buổi 2), Bo (buổi 3,
+  tờ khăn giấy), Pete (buổi 4, lời thề), Tess (buổi 4, 8), Gianna (buổi bù 2), Kit (kết đẹp, hẹn lại, chương 5), Priya
+  (chương 4), Amira (chương 6, có nhắc Nora, Hal). Nhà xuất bản: không thêm người mới (Harbour Press là của cô).
+- **Giọng**: vẫn Gemini Erinome (như loa ga và tổng đài taxi), phân biệt bằng cách nói và giọng Anh nhẹ: "low,
+  unhurried, dry … a small pause before the one word she presses on" (`cityVoices.ts`, docs/audio.md).

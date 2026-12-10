@@ -1,6 +1,6 @@
 # Tranh sự kiện (CG) của Claire (Westbay)
 
-Những khoảnh khắc lớn trên đường tình với Claire, biên tập viên của Harbour Press, chủ hiệu sách trên phố Nghệ thuật, chị gái thầy Daniel: tỏ tình, ba buổi hẹn, cầu hôn,
+Những khoảnh khắc lớn trên đường tình với Claire, biên tập viên của Harbour Press, chủ hiệu sách trên phố Nghệ thuật, chị gái thầy Daniel: tỏ tình, bốn buổi hẹn, cầu hôn,
 đám cưới và một ngày sau cưới. Cách làm, album **Kỷ niệm** và lệnh `npm run cg` y như tranh của Lily
 (`docs/portraits/cg.md`):
 
@@ -46,10 +46,10 @@ hand.
 |---|---|---|---|
 | `claire-cg-upside-down` | Cuốn sách cầm ngược | `claire-confess` | 7 |
 | `claire-cg-library-fine` | Món nợ hai mươi năm | `claire-date-1` | 5 |
-| `claire-cg-cinema` | Nắm tay trong rạp tối | `claire-date-2` | 7 |
-| `claire-cg-rain` | Trú mưa dưới mái hiên | `claire-date-3` | 5 |
-| `claire-cg-clean-page` | Trang giấy để nguyên | `claire-proposal` | 5 |
-| `claire-cg-wedding` | Lời thề ba dòng | `claire-vows` | 2 |
+| `claire-cg-cinema` | Nắm tay trong rạp tối | `claire-date-2` | 8 |
+| `claire-cg-rain` | Ba cái ô dưới mái hiên | `claire-date-4` | 6 |
+| `claire-cg-clean-page` | Trang giấy để nguyên | `claire-proposal` | 6 |
+| `claire-cg-wedding` | Nói thật chậm | `claire-vows` | 3 |
 | `claire-cg-closing-hour` | Ngồi với sách trong bóng tối | `claire-daily-8` | 3 |
 
 "Hiện ở câu" đếm từ 1 trong `lines` của cảnh (`src/data/city/romance/claire.ts`); câu đó mang
@@ -57,7 +57,7 @@ hand.
 
 ### `claire-cg-upside-down`: Cuốn sách cầm ngược
 
-Hiệu sách lúc sắp đóng cửa, bạn vừa tỏ tình lần thứ hai, bỏ chữ "nghĩ là": Claire đặt cây bút chì xuống quầy, lần đầu tiên không biết nói gì.
+Hiệu sách lúc sắp đóng cửa, bạn cầm ngược cuốn sách cả tiếng rồi tỏ tình lần thứ hai, bỏ chữ "nghĩ là": Claire đặt cây bút chì xuống quầy, lần đầu tiên không biết nói gì.
 
 ```
 Draw an original illustration in the style of a modern anime visual novel event CG.
@@ -73,8 +73,8 @@ in every picture. Her everyday clothes: a burgundy jumper over a white shirt col
 hand.
 
 The moment: a cosy independent bookshop at closing time, evening, warm lamps, tall wooden shelves. Claire stands
-behind the counter, her pencil just laid down beside a stack of proofs, holding the bouquet the viewer has given her,
-lips parted, speechless for once, a slow blush. On the counter by the viewer's hand lies the book the viewer was
+behind the counter, her pencil just laid down beside a stack of proofs, her hands empty on the counter,
+lips parted, speechless for once, a slow blush. No flowers anywhere. On the counter by the viewer's hand lies the book the viewer was
 holding upside down for an hour (a plain cover). Medium shot from across the counter.
 ```
 
@@ -124,9 +124,9 @@ with a sheepish, wry smile. The viewer's hand at the edge of the picture, about 
 seat, blue screen glow and warm shadows.
 ```
 
-### `claire-cg-rain`: Trú mưa dưới mái hiên
+### `claire-cg-rain`: Ba cái ô dưới mái hiên
 
-Mưa bất chợt trên phố biển, Claire không bao giờ mang ô: hai người ướt sũng, nép dưới mái hiên một quầy kem đã đóng.
+Ga trung tâm, sáng thứ Bảy: Claire vừa lấy lại ba cái ô ở phòng đồ thất lạc của Pete thì mưa đổ xuống; hai người ướt sũng, nép dưới mái hiên cạnh xe cà phê của Tess, ba cái ô vẫn gập dưới nách cô.
 
 ```
 Draw an original illustration in the style of a modern anime visual novel event CG.
@@ -141,10 +141,11 @@ round dark-framed glasses, warm dark-brown eyes, a calm, wry smile. Keep her fac
 in every picture. Her everyday clothes: a burgundy jumper over a white shirt collar; a pencil is never far from her
 hand.
 
-The moment: a sudden shower on the seafront promenade, late afternoon, the bay grey and silver. Claire, soaked, no
-umbrella, her glasses beaded with rain and a few strands loose from her bun, stands under the striped awning of a
-closed ice-cream kiosk, laughing, looking up at the viewer. Rain streaks in the foreground, the viewer's wet shoulder
-at the edge of the picture.
+The moment: a sudden downpour outside a busy old railway station on a Saturday morning, grey light, wet paving.
+Claire, soaked, her glasses beaded with rain and a few strands loose from her bun, stands under the station's iron
+awning beside a small coffee cart with steam rising from it, three closed umbrellas (black, green, red) tucked under
+her arm, laughing at the absurdity of it and looking up at the viewer. Rain streaks in the foreground, the viewer's
+wet shoulder at the edge of the picture.
 ```
 
 ### `claire-cg-clean-page`: Trang giấy để nguyên
@@ -170,9 +171,9 @@ pencil in the other hand. She looks up from the page at the viewer with shining 
 Close-medium shot across the desk.
 ```
 
-### `claire-cg-wedding`: Lời thề ba dòng
+### `claire-cg-wedding`: Nói thật chậm
 
-Đám cưới trên phố biển giăng đèn, giáo sư Adeyemi làm chủ hôn: Claire đọc lời thề đã "cắt" còn ba dòng; Daniel đứng sau chị, mắt đỏ hoe.
+Đám cưới trên phố biển chiều gió nhẹ, giáo sư Adeyemi làm chủ hôn và dặn "nói thật chậm": Claire nói lời thề của mình; Daniel ngồi hàng đầu, sổ tay mở sẵn, mắt đỏ hoe.
 
 ```
 Draw an original illustration in the style of a modern anime visual novel event CG.
@@ -187,12 +188,12 @@ round dark-framed glasses, warm dark-brown eyes, a calm, wry smile. Keep her fac
 in every picture. Her everyday clothes: a burgundy jumper over a white shirt collar; a pencil is never far from her
 hand.
 
-The moment: an evening wedding on the seafront promenade, strings of lights along the railings, the bay deep blue.
-Claire in a simple, elegant ivory wedding dress, glasses on, reads from a small card (no legible words), smiling
-wryly at the viewer. Professor Adeyemi, an old man with deep brown skin, bald, a short white beard, round glasses,
+The moment: an afternoon wedding on the seafront promenade, a light breeze, the bay bright and blue.
+Claire in a simple, elegant ivory wedding dress, glasses on, no card and no notes, speaking her vow slowly and
+looking straight at the viewer with a moved, wry smile. Professor Adeyemi, an old man with deep brown skin, bald, a short white beard, round glasses,
 a mustard tweed jacket and a purple bow tie, officiates, beaming. Her younger brother, a man with deep brown skin,
-round dark-framed glasses and a slightly crumpled suit, a jar of honey in his hands, stands close behind her, teary,
-out of focus. Medium shot over the viewer's shoulder.
+round dark-framed glasses and a slightly crumpled suit, sits in the front row with a small notebook open on his knee,
+pen in hand, teary, out of focus. Medium shot over the viewer's shoulder.
 ```
 
 ### `claire-cg-closing-hour`: Ngồi với sách trong bóng tối

@@ -2254,9 +2254,7 @@ const city: Record<string, string> = {
   'Đếm khách bên vịnh': 'Counting the guests by the bay',
   'Món nợ hai mươi năm': 'A twenty-year-old fine',
   'Nắm tay trong rạp tối': 'Holding hands in the dark cinema',
-  'Trú mưa dưới mái hiên': 'Sheltering from the rain',
   'Trang giấy để nguyên': 'A page left clean',
-  'Lời thề ba dòng': 'Vows in three lines',
   'Ngồi với sách trong bóng tối': 'Sitting with the books in the dark',
   'Cúp máy ông Whitlock': 'Hanging up on Mr Whitlock',
   'Cái giỏ điện thoại': 'The basket of phones',
@@ -2737,6 +2735,8 @@ const city: Record<string, string> = {
   'Priya, cô đọc giùm mấy cái tên bên công ty cô nhé. Không ai đọc nhanh bằng cô.': 'Priya, you read the Meridian names. Nobody says them faster.',
   'Chúc ngủ ngon cả Meridian nữa. Priya bảo cả ba cái điện thoại của cô ấy đều tắt rồi.': 'Goodnight to Meridian too. Priya says all three of her phones are off.',
   'Tin nhắn của ông Whitlock, và Sarah sẽ lên. Hana, đừng có đụng vào mấy cái bàn.': 'Mr Whitlock\'s message, and Sarah is coming up. Hana, leave the desks alone.',
+  'Ba cái ô dưới mái hiên': 'Three umbrellas under the awning',
+  'Nói thật chậm': 'Say it slowly',
 };
 
 export default city;

@@ -47,7 +47,8 @@ export const CITY_VOICES: Readonly<Record<string, CastVoice>> = {
   // ── arts street
   iris: f('Achernar', 'soft, thoughtful voice of a woman in her forties'),
   wren: f('Leda', 'youthful, shy voice of a young woman'),
-  claire: f('Erinome', 'clear, precise voice of a book editor in her thirties'),
+  // Gemini Erinome like the tannoy and the taxi desk: the delivery and the accent set her apart (2026-12-10, her route rewritten)
+  claire: f('Erinome', 'low, unhurried, dry voice of a book editor in her mid-thirties, with a light British accent, warm under the wit, a small pause before the one word she presses on'),
   kit: m('Zubenelgenubi', 'relaxed, casual voice of a radio technician in his twenties'),
   bo: m('Fenrir', 'big, excitable voice of a karaoke bar owner'),
   dana: f('Callirrhoe', 'easy-going voice of a young woman'),

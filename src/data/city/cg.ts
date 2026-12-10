@@ -18,9 +18,9 @@ export const CITY_CGS: readonly CgInfo[] = [
   { id: 'claire-cg-upside-down', placeId: 'claire', title: 'Cuốn sách cầm ngược', scene: 'claire-confess' },
   { id: 'claire-cg-library-fine', placeId: 'claire', title: 'Món nợ hai mươi năm', scene: 'claire-date-1' },
   { id: 'claire-cg-cinema', placeId: 'claire', title: 'Nắm tay trong rạp tối', scene: 'claire-date-2' },
-  { id: 'claire-cg-rain', placeId: 'claire', title: 'Trú mưa dưới mái hiên', scene: 'claire-date-3' },
+  { id: 'claire-cg-rain', placeId: 'claire', title: 'Ba cái ô dưới mái hiên', scene: 'claire-date-4' },
   { id: 'claire-cg-clean-page', placeId: 'claire', title: 'Trang giấy để nguyên', scene: 'claire-proposal' },
-  { id: 'claire-cg-wedding', placeId: 'claire', title: 'Lời thề ba dòng', scene: 'claire-vows' },
+  { id: 'claire-cg-wedding', placeId: 'claire', title: 'Nói thật chậm', scene: 'claire-vows' },
   { id: 'claire-cg-closing-hour', placeId: 'claire', title: 'Ngồi với sách trong bóng tối', scene: 'claire-daily-8' },
   // Priya (Meridian's head office)
   { id: 'priya-cg-hung-up', placeId: 'priya', title: 'Cúp máy ông Whitlock', scene: 'priya-confess' },
