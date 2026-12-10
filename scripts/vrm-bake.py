@@ -900,6 +900,90 @@ def edit_rest(gltf, binary, moves, notes):
     return binary
 
 
+def hair_up(gltf, binary, how, notes):
+    """
+    Hair worn up (recipe "up": {"back": m, "front": m, "tuck": share}; owner, 2026-12-10, of Zoe: "model của mày cũng
+    không xinh nữa"; her portrait has her hair in a high bun with loose strands round the face). Heights in metres
+    from the chin (the face mesh's lowest point; negative = under it). The locks in front of the ears are cut below
+    `front` (what is left frames the face). The back is tucked, not cut (a cut left a ragged bowl and the dark of the
+    cap under it): every point of it below `back` is drawn up (its depth below kept at `tuck` of what it was) and in
+    towards the nape, and held by the head bone alone, so it lies smooth against the head like hair pinned up. The bun
+    itself is drawn in the town (data/townVrm.ts 'updo'), in the hair's own material. Returns the new BIN.
+    """
+    at, _ = _node_world(gltf)
+    head = next(i for i, n in enumerate(gltf["nodes"]) if n.get("name") == "J_Bip_C_Head")
+    hw = at(head)
+    face = gltf["accessors"][gltf["meshes"][gltf["nodes"][0]["mesh"]]["primitives"][0]["attributes"]["POSITION"]]
+    chin = face["min"][1]
+    # (the model faces -z: a lock is in front when it hangs ahead of the ears)
+    front_z = hw[2] - 0.035
+    yb = chin + how.get("back", 0.0)
+    yf = chin + how.get("front", 0.0)
+    tuck = how.get("tuck", 0.2)
+    hair_node = next(n for n in gltf["nodes"] if n.get("name") == "Hair001")
+    joints = gltf["skins"][hair_node["skin"]]["joints"]
+    hj = joints.index(head)
+    # the skull's back at the nape: the furthest-back point of the face mesh's box, a little in
+    back_z = face["max"][2]
+    dropped = tucked = 0
+    for prim in gltf["meshes"][hair_node["mesh"]]["primitives"]:
+        attrs = prim["attributes"]
+        pos, _ = _acc_array(gltf, binary, attrs["POSITION"])
+        idx, _ = _acc_array(gltf, binary, prim["indices"])
+        jn, nj = _acc_array(gltf, binary, attrs["JOINTS_0"]) if "JOINTS_0" in attrs else (None, 4)
+        wt, nw = _acc_array(gltf, binary, attrs["WEIGHTS_0"]) if "WEIGHTS_0" in attrs else (None, 4)
+        out = []
+        for t in range(0, len(idx), 3):
+            a, b, c = idx[t], idx[t + 1], idx[t + 2]
+            cy = (pos[3 * a + 1] + pos[3 * b + 1] + pos[3 * c + 1]) / 3
+            cz = (pos[3 * a + 2] + pos[3 * b + 2] + pos[3 * c + 2]) / 3
+            if cz < front_z and cy < yf:
+                dropped += 1
+                continue
+            out.extend((a, b, c))
+        moved = False
+        n = len(pos) // 3
+        for v in range(n):
+            x, y, z = pos[3 * v:3 * v + 3]
+            if z < front_z or y >= yb:
+                continue
+            d = yb - y
+            k = min(1.0, d / 0.06)
+            pos[3 * v + 1] = yb - d * tuck
+            # in towards the head's middle line, and the back no further out than the skull's back (+ a little)
+            pos[3 * v] = hw[0] + (x - hw[0]) * (1 - 0.35 * k)
+            zmax = back_z + 0.035
+            if z > zmax:
+                pos[3 * v + 2] = z + (zmax - z) * k
+            if jn is not None:
+                jn[v * nj:(v + 1) * nj] = [hj] + [0] * (nj - 1)
+                wt[v * nw:(v + 1) * nw] = [1.0] + [0.0] * (nw - 1)
+            tucked += 1
+            moved = True
+        if moved:
+            for key, vals, comp in (("POSITION", pos, 5126), ("JOINTS_0", jn, None), ("WEIGHTS_0", wt, None)):
+                if vals is None:
+                    continue
+                a0 = gltf["accessors"][attrs[key]]
+                cc = comp or a0["componentType"]
+                binary, view = _append(gltf, binary, _pack(vals, cc, a0["type"]))
+                acc = {"bufferView": view, "componentType": cc, "count": a0["count"], "type": a0["type"]}
+                if a0.get("normalized"):
+                    acc["normalized"] = True
+                if key == "POSITION":
+                    acc["min"] = [min(vals[c::3]) for c in range(3)]
+                    acc["max"] = [max(vals[c::3]) for c in range(3)]
+                gltf["accessors"].append(acc)
+                attrs[key] = len(gltf["accessors"]) - 1
+        if not out:
+            out = [0, 0, 0]
+        binary, view = _append(gltf, binary, _pack(out, 5125, "SCALAR"))
+        gltf["accessors"].append({"bufferView": view, "componentType": 5125, "count": len(out), "type": "SCALAR"})
+        prim["indices"] = len(gltf["accessors"]) - 1
+    notes.append(f"up: {dropped} front triangles cut, {tucked} back points tucked (chin {chin:.3f}, skull back z {back_z:.3f})")
+    return binary
+
+
 def move_tail(gltf, binary, how, notes):
     """
     A ponytail higher and longer (recipe "tail": {"up": m, "center": share, "back": m, "stretch": factor}): the hair
@@ -1018,6 +1102,8 @@ def bake(rid, recipe):
         binary = apply_hair(gltf, binary, recipe["hair_from"], notes, keep_front=bool(recipe.get("keep_fringe")))
     if recipe.get("tail"):
         binary = move_tail(gltf, binary, recipe["tail"], notes)
+    if recipe.get("up"):
+        binary = hair_up(gltf, binary, recipe["up"], notes)
     if recipe.get("slacks"):
         binary = apply_slacks(gltf, binary, recipe, notes)
     if recipe.get("rest"):

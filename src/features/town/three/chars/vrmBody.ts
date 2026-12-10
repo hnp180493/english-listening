@@ -33,6 +33,7 @@ import type { Character3DPlus } from './person';
 import { BASE_SKIN, type VrmWear } from '../../../../data/townVrm';
 import type { VrmExtra } from '../../../../data/townVrm';
 import { ageFace, beardMesh, scalpMesh } from './vrmAge';
+import { updoMesh } from './vrmHair';
 import { makeCurl, makeGrip } from './handGrip';
 import { avatarArmSwing, avatarCadence, avatarRunFist, avatarRunShare, avatarWalkReach, type ArmSwing } from './vrmGait';
 import { dressGarments, restRig, type Dressed } from './vrmGarments';
@@ -583,7 +584,18 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     // what is worn is placed and sized as measured)
     if (headK !== 1) headFrame.scale.setScalar(1 / headK);
     head.add(headFrame);
-    for (const e of opts.extras ?? []) worn.push(...wear(headFrame, e, mid, gap, box.max.y - headAt.y, faceFront(vrm.scene, headAt)));
+    for (const e of opts.extras ?? []) {
+      if (e !== 'updo') worn.push(...wear(headFrame, e, mid, gap, box.max.y - headAt.y, faceFront(vrm.scene, headAt)));
+      else {
+        // hair up in a bun on top, in the hair's own material (./vrmHair.ts)
+        const b = updoMesh(vrm.scene, headFrame, mid, gap, box.max.y - headAt.y);
+        if (b) {
+          worn.push(b);
+          const m = b.material as Tinted['m'];
+          tinted.push({ m, color: m.color?.isColor ? m.color.clone() : null, shade: m.shadeColorFactor?.isColor ? m.shadeColorFactor.clone() : null });
+        }
+      }
+    }
     // a bald head: the crown closed in skin (the face mesh is open where the hair was)
     if (opts.bald) {
       const sc = scalpMesh(vrm.scene, headFrame, opts.tint?.skin ?? '#e8b892', mid.y);

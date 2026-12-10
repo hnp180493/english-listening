@@ -2754,8 +2754,7 @@ groom, a man the groom; the courtship rules always pair the two that way). Nothi
   2.2 times larger.
 
 Looked at in pictures only (software renderer, `scripts/town-shot.mjs`): the admin sheet before and after, and a wedding
-on the plaza. Known: Zoe's avatar has a pink bob, not her portrait's high space bun (her skin, baked tan-brown, was re-baked
-to the portrait's light beige on 2026-12-10: `scripts/vrm-recipes.json` cinema, VRM_VERSION 7); the skin cover is one flat colour of the skin, a shade off where the avatar's skin is
+on the plaza. Known: Zoe's hair is the sample's with its back tucked up and a bun drawn on top, close to her portrait's but with the sample's straight fringe, not her portrait's swept parting (her skin, baked tan-brown, was re-baked to the portrait's light beige on 2026-12-10: `scripts/vrm-recipes.json` cinema, VRM_VERSION 8); the skin cover is one flat colour of the skin, a shade off where the avatar's skin is
 painted with gradients; a trailing foot can show a dark gap at the ankle above the shoe in a stride; the skin check is per avatar, so an avatar whose skin is cut away under its clothes keeps them
 and the clothes are built over them (none of today's suitors); the lace is painted at one scale, so it reads as a fine
 texture from the town's camera and as small flowers up close; the veil is draped once at rest, so a head turned far
@@ -3561,7 +3560,7 @@ in code again.
   | Emma (café) | brown ponytail with a bow, pink blouse, mint apron | Vivi: green dirndl, bob | A + Victoria's ponytail (brown), pink cardigan, mint skirt as the apron, grey trousers |
   | Sarah (office) | red bob, navy blazer, white shirt | Shibu: school vest, bow, skirt, socks | A + Darkness_Shibu's red bob, navy cardigan, white blouse, navy trousers |
   | Mia | black twin tails, lavender tee | HairSample_Female: frilly dress | A + its twin tails (the cat ears are part of that hair and stay), lavender cardigan, jeans |
-  | Zoe (cinema) | pink hair up, denim vest, yellow top | B: gyaru outfit, long tails | A + Vivi's hair (pink, the buns), denim cardigan, yellow blouse, jeans |
+  | Zoe (cinema) | pink hair up, denim vest, yellow top | B: gyaru outfit, long tails | A + Shino's hair worn up (pink; since 2026-12-10, owner: "model của mày cũng không xinh nữa": the locks in front of the ears kept to the jaw to frame the face, the back tucked up against the nape by the bake, recipe `up`, `hair_up`; a coiled bun on top drawn in the hair's own material, `'updo'`, chars/vrmHair.ts), her portrait's light-beige skin (`#f2c4a0`; it was baked tan-brown, `#b9805a`), denim cardigan, yellow blouse, jeans |
   | Lily | long peach hair, flower crown, mint top | Shino: school uniform, socks | A + Shino's long hair, mint cardigan, cream blouse and trousers (crown in code as before) |
   | Grace | grey bun, glasses, pink cardigan, white blouse | A: short skirt, black tights | A, plum trousers, cream blouse, lidded eyes (above) |
   | Ben (shop) | cream shirt, green apron, beard | C: green jacket | Sakurada: green vest over a cream shirt, green tie; beard in code |
