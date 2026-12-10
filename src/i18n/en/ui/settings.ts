@@ -270,6 +270,16 @@ const settings: Record<string, string> = {
   'Hoạt hình dựng sẵn cho đi, chạy, đứng, ngồi; tự tính là chuyển động cũ. Chỉ lưu trên máy này, mở lại Thị trấn là thấy.': 'Ready-made animation for walking, running, standing and sitting; computed is the old motion. Saved on this device only; reopen the Town to see it.',
   'Giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện, nhắn tin với người trong thị trấn và nhận xét tiến bộ.': 'Natural voice, explanations of what you misheard, practice sentences, texting the town\'s people and progress feedback.',
   'Tùy chọn: giọng đọc tự nhiên, giải thích vì sao nghe sai, tạo câu luyện, nhắn tin với người trong thị trấn và nhận xét tiến bộ.': 'Optional: natural voice, explanations of what you misheard, practice sentences, texting the town\'s people and progress feedback.',
+  'Đã xóa phần chơi ở thị trấn. Đang tải lại…': 'Town game data cleared. Reloading…',
+  'Không xóa được phần chơi ở thị trấn. Hãy thử lại.': 'Couldn\'t clear the town game data. Please try again.',
+  'Chơi lại thị trấn từ đầu': 'Restart the town from scratch',
+  'Xóa phần chơi ở thị trấn và Westbay. Thẻ ôn và tiến độ học được giữ.': 'Clears your game in the town and Westbay. Review cards and learning progress are kept.',
+  'Chơi lại…': 'Restart…',
+  'Chơi lại thị trấn từ đầu?': 'Restart the town from scratch?',
+  'Mất toàn bộ phần chơi ở thị trấn và Westbay: xu, đồ đã mua, nhà, cấp độ, tình bạn, tập truyện, vụ án, phi vụ, ca làm, nhân vật của bạn, hẹn hò, hôn nhân, con cái, album kỷ niệm và tin nhắn với cư dân (họ sẽ quên bạn).': 'You lose your whole game in the town and Westbay: xu, things you bought, your house, level, friendships, episodes, cases, jobs, shifts, your character, dating, marriage, children, the memories album and your texts with the residents (they will forget you).',
+  'Giữ nguyên toàn bộ tiến trình học: thẻ Ôn tập (cả thẻ lấy từ thị trấn và từ tin nhắn), lỗi viết đã ghi, bài học, chép chính tả, kiểm tra, nhật ký nghe, Báo cáo và cài đặt.': 'All your learning progress stays: Review cards (including those from the town and from texts), saved writing mistakes, lessons, dictation, checkups, listening log, Progress report and settings.',
+  'Đang đăng nhập tài khoản: các máy khác cũng chơi lại từ đầu.': 'You\'re signed in: your other devices restart the town too.',
+  'Chơi lại từ đầu': 'Restart from scratch',
 };
 
 export default settings;

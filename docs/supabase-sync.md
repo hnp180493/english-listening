@@ -60,7 +60,7 @@ This browser keeps, per key, the `rev` and a hash of the value it last synced (i
    deleted here too;
 3. merges with **`mergeData` from `core/syncMerge.ts`**: the same mergers, reset markers and tombstones as the
    backup and the old folder sync. The reset marker always keeps this browser's own value in the local side, so "Xóa dữ liệu", a restore or
-   "Xóa lịch sử" made elsewhere drops this browser's older data instead of merging it back (tested). Remote values are sanitised like a backup import (settings through `sanitizeSettingsJSON`, broken
+   "Xóa lịch sử" or "Chơi lại thị trấn từ đầu" made elsewhere drops this browser's older data instead of merging it back (tested). Remote values are sanitised like a backup import (settings through `sanitizeSettingsJSON`, broken
    JSON or device-local keys ignored and never deleted);
 4. applies the result here (before the first render, or at a quiet moment followed by a reload; otherwise it writes
    nothing and waits, status 'remote-newer'), then writes the differences with compare-and-swap. On a

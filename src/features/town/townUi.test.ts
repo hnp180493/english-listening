@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEVICE_LOCAL_KEYS, isDeviceLocalKey, KEYS, STORAGE_PREFIX } from '../../core/storage';
 import { SFX, sfxSeconds, type SfxName } from './sfx';
-import { DEFAULT_TOWN_UI, parseTownUi } from './townUi';
+import { DEFAULT_TOWN_UI, freshGameTownUi, parseTownUi } from './townUi';
 
 const KEY = STORAGE_PREFIX + KEYS.townUi;
 let map: Map<string, string>;
@@ -115,5 +115,13 @@ describe('sound effects', () => {
     expect(() => sfx.setRainSound(1, true)).not.toThrow();
     expect(() => sfx.playThunder(true)).not.toThrow();
     expect(() => sfx.holdWeatherSound(false)).not.toThrow();
+  });
+});
+
+describe('freshGameTownUi ("Chơi lại thị trấn từ đầu")', () => {
+  it('keeps the learner choices and drops the game memory', () => {
+    const played = { sound: false, welcomed: true, greet: false, hi: { cafe: { id: 'g1', at: 5 } }, said: { g1: 2 }, people: 'classic', motion: 'code', ride: 'bike', homeHint: true, cityVoice: 'browser', menu: { known: ['town'], fresh: ['farm'], tours: ['farm'] } };
+    expect(freshGameTownUi(played)).toEqual({ ...parseTownUi(null), sound: false, greet: false, people: 'classic', cityVoice: 'browser' });
+    expect(freshGameTownUi(null)).toEqual(parseTownUi(null));
   });
 });

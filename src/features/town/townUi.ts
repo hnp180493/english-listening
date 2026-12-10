@@ -74,6 +74,16 @@ export function parseTownUi(raw: unknown): TownUi {
   return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true, cityVoice: r.cityVoice === 'browser' ? 'browser' : 'gemini', menu: parseMenuMemory(r.menu) };
 }
 
+/**
+ * "Chơi lại thị trấn từ đầu" (core/town/gameReset.ts): the stored value with the game's memory dropped (the welcome,
+ * the greetings said, the garage's ride, the "đủ xu mua nhà" hint, the Play menu's unlocks and tour) and the learner's
+ * choices kept (sound, greetings on/off, avatars, Westbay's voices).
+ */
+export function freshGameTownUi(raw: unknown): TownUi {
+  const ui = parseTownUi(raw);
+  return { ...parseTownUi(null), sound: ui.sound, greet: ui.greet, people: ui.people, motion: ui.motion, cityVoice: ui.cityVoice };
+}
+
 let cache: TownUi | null = null;
 const listeners = new Set<() => void>();
 

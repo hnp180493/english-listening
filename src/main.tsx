@@ -8,6 +8,8 @@ import { ADMIN } from './core/admin';
 import { reloadReview } from './core/review/api';
 import { getSettings, reloadSettings } from './core/settings';
 import { reloadStats } from './core/stats';
+import { applyGameResetHere } from './core/town/gameReset';
+import { freshGameTownUi } from './features/town/townUi';
 import { applyTheme } from './core/theme';
 import { i18nMisses } from './i18n';
 import { applyLang } from './i18n/load';
@@ -48,6 +50,9 @@ async function boot() {
     } catch {
       // the sandbox starts empty
     }
+  // "Chơi lại thị trấn từ đầu" made on another machine: this browser's own game bits (clock, spot, heat, phone, the
+  // Play menu's memory) start over too, once (core/town/gameReset.ts).
+  safely('game-reset', () => applyGameResetHere(window.localStorage, freshGameTownUi));
   // Settings/stats were read at import time; pick up whatever the sync wrote.
   safely('settings', reloadSettings);
   safely('stats', reloadStats);

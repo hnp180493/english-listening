@@ -8,6 +8,7 @@ import { ASSET_IDS } from '../../../core/town/assets';
 import { balance } from '../../../core/town/economy';
 import { fameOf, needsMissing, type Fame, type NeedsMissing } from '../../../core/town/fame';
 import { useGameEar } from '../../../core/town/gameEarStore';
+import { gameResetAtNow, metSince } from '../../../core/town/gameReset';
 import { jobDone } from '../../../core/town/jobProgress';
 import { useTownJobs } from '../../../core/town/jobsStore';
 import { OFFICE_UPGRADES } from '../../../core/town/office';
@@ -40,7 +41,7 @@ export function useJobNeeds(open: readonly JobDoc[], admin: boolean): JobNeedsNo
   const progress = useTownProgress();
   const ear = useGameEar();
   return useMemo(() => {
-    const fame = fameOf({ jobs, met: Object.keys(ear.met), bought: progress.bought, assetIds: ASSET_IDS, upgradeIds: UPGRADE_IDS });
+    const fame = fameOf({ jobs, met: metSince(ear.met, gameResetAtNow()), bought: progress.bought, assetIds: ASSET_IDS, upgradeIds: UPGRADE_IDS });
     const missing = new Map<string, NeedsMissing>();
     const waiting: WaitingJob[] = [];
     for (const d of open) {
