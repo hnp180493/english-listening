@@ -140,8 +140,3 @@ export function celebrationView(c: TownCelebration): CelebrationView {
   return { kind: c.kind, title: c.label, lines };
 }
 
-/** How long one celebration stays on screen (ms): longer when it says more. */
-export function celebrationMs(v: CelebrationView): number {
-  const chars = v.title.length + v.lines.join(' ').length;
-  return Math.min(7000, Math.max(3600, 1800 + chars * 40));
-}

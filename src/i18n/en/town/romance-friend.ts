@@ -11,7 +11,7 @@ const romanceFriend: Record<string, string> = {
   'Sáng sớm ở trạm xe buýt, Mia cầm tờ giấy viết bài phát biểu, xe của Sam vẫn chưa tới.': 'Early morning at the bus stop. Mia holds the paper with her speech on it. Sam’s bus hasn’t come yet.',
   'Chiếc khăn thứ ba mươi mốt': 'The thirty-first scarf',
   'Tối thứ Sáu, lại là đêm xem phim ở nhà Mia, lần này bạn mang theo một hộp quà nhỏ.': 'Friday night: movie night at Mia’s again. This time you bring a small gift box.',
-  'Quảng trường giăng đèn dây, Mia mặc váy cưới, quàng thêm một chiếc khăn mỏng.': 'The plaza is strung with lights. Mia wears a wedding dress with a thin scarf around her neck.',
+  'Quảng trường giăng đèn dây, Mia mặc váy cưới, quàng thêm một chiếc khăn mỏng. Sau lời thề: chiếu ảnh cưới — khăn, đồi gió, trạm xe và chị gọi hình.': 'The plaza is strung with lights. Mia wears a wedding dress with a thin scarf around her neck. After the vows: a wedding slideshow — scarves, the windy hill, the bus stop, and sister on a video call.',
   'Cái cây còn sống': 'The plant is still alive',
   'Mia đứng bên bậu cửa sổ, chỉ vào một chậu cây nhỏ.': 'Mia stands by the windowsill, pointing at a small potted plant.',
   'Tối nay xem gì': 'What to watch tonight',

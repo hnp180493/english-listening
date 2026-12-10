@@ -55,6 +55,7 @@ import {
   manifestUnavailable,
   peekAudioManifest,
   reportClipFailure,
+  reportClipSlow,
   reportClipSuccess,
   type AudioManifest,
   type ClipEngine,
@@ -325,10 +326,15 @@ export function currentVoiceEngine(): 'browser' | 'ai' {
 // ───────────────────────────────────────────── voice status store (pending + last error)
 
 export interface VoiceStatus {
-  /** An AI clip is being generated for the playback in flight (1–5 s): show a spinner / aria-busy. */
+  /**
+   * The playback in flight has not started sounding yet: a shipped clip (or the manifest) still loading, or an AI clip
+   * being generated (1–5 s). Show a spinner / aria-busy, worded by pendingKind.
+   */
   pending: boolean;
   /** `owner` of that pending playback (SpeakOptions.owner), or null. */
   pendingOwner: object | null;
+  /** What the pending playback waits for: 'load' = a shipped clip (nothing is made), 'make' = the AI voice generating. */
+  pendingKind: PendingKind | null;
   /** Message of the last AI voice failure (cleared after the next AI playback works). */
   error: string | null;
   /** One-time notice to show, until dismissVoiceNotice(): "Giọng AI lỗi, đang dùng giọng trình duyệt: …". */
@@ -337,7 +343,10 @@ export interface VoiceStatus {
   noticeId: number;
 }
 
-let vstate: VoiceStatus = { pending: false, pendingOwner: null, error: null, notice: null, noticeId: 0 };
+/** What a pending playback waits for (VoiceStatus.pendingKind). */
+export type PendingKind = 'load' | 'make';
+
+let vstate: VoiceStatus = { pending: false, pendingOwner: null, pendingKind: null, error: null, notice: null, noticeId: 0 };
 let pendingId: number | null = null;
 const vlisteners = new Set<() => void>();
 /** Failures already shown as a notice this session (by error code, or message for non-AI errors): each kind shows once. */
@@ -348,6 +357,7 @@ function setVoiceState(patch: Partial<VoiceStatus>): void {
   if (
     next.pending === vstate.pending &&
     next.pendingOwner === vstate.pendingOwner &&
+    next.pendingKind === vstate.pendingKind &&
     next.error === vstate.error &&
     next.notice === vstate.notice &&
     next.noticeId === vstate.noticeId
@@ -395,15 +405,15 @@ function clearClipsNotice(): void {
   if (vstate.notice === CLIPS_NOTICE) setVoiceState({ notice: null });
 }
 
-function setPending(id: number, owner: object | null): void {
+function setPending(id: number, owner: object | null, kind: PendingKind): void {
   pendingId = id;
-  setVoiceState({ pending: true, pendingOwner: owner });
+  setVoiceState({ pending: true, pendingOwner: owner, pendingKind: kind });
 }
 
 function clearPending(id: number): void {
   if (pendingId !== id) return;
   pendingId = null;
-  setVoiceState({ pending: false, pendingOwner: null });
+  setVoiceState({ pending: false, pendingOwner: null, pendingKind: null });
 }
 
 function errorMessage(e: unknown): string {
@@ -689,8 +699,12 @@ function primeSpeech(): void {
 
 // ───────────────────────────────────────────── shipped clips (public/audio)
 
-/** A shipped clip that has not started sounding after this long is given up (slow or stuck network). */
-export const STATIC_LOAD_TIMEOUT_MS = 8000;
+/**
+ * A shipped clip that has not started sounding after this long is given up for this playback (the browser voice says
+ * it). GitHub Pages answers a clip its edge has not cached in 0.5–15 s (measured 2026-12-10), so this is generous: the
+ * learner chose the Gemini voice and waits for it under "Đang tải giọng…" rather than hear the browser voice.
+ */
+export const STATIC_LOAD_TIMEOUT_MS = 12_000;
 /** The spinner shows only when a shipped clip takes longer than this to start (local files are instant). */
 const STATIC_PENDING_DELAY_MS = 250;
 
@@ -760,7 +774,7 @@ function speakAfterManifest(text: string, opts: SpeakOptions, resolve: () => voi
   };
   current = entry;
   spinner = setTimeout(() => {
-    if (!done) setPending(id, owner);
+    if (!done) setPending(id, owner, 'load');
   }, STATIC_PENDING_DELAY_MS);
   const go = (m: AudioManifest | null) => {
     if (done || current !== entry) return; // stopped or replaced meanwhile
@@ -823,26 +837,30 @@ function speakStatic(
   };
   current = entry;
   // after a wait for the manifest that already showed the spinner, it stays on (no flicker)
-  if (pendingNow) setPending(id, owner);
+  if (pendingNow) setPending(id, owner, 'load');
   else
     spinner = setTimeout(() => {
-      if (!done && !sounding) setPending(id, owner);
+      if (!done && !sounding) setPending(id, owner, 'load');
     }, STATIC_PENDING_DELAY_MS);
 
   // Generated with the same styles as the AI voice, so the same rates apply (a careful clip is slow already).
   const rate = clampClipRate(slowRate(opts.rate, getSettings().rate, { mode: opts.mode, slow: opts.slow, engine: 'ai' }));
-  const fallBack = (e: unknown) => {
+  const fallBack = (e: unknown, slow = false) => {
     if (!finish()) return;
     // A clip that is still loading (timeout) must not start later on top of the fallback voice.
     player.stop();
     const blocked = e instanceof Error && e.name === 'NotAllowedError'; // autoplay policy: not the file's fault
     // A shipped text is never sent to the paid AI voice because its file did not load: the browser voice plays.
-    if (!blocked && reportClipFailure(file)) noticeClipsUnavailable();
+    // Slow is not broken: the file keeps loading into the cache (warmed), so its next playback starts at once.
+    if (slow) {
+      warmFile(file);
+      if (reportClipSlow()) noticeClipsUnavailable();
+    } else if (!blocked && reportClipFailure(file)) noticeClipsUnavailable();
     if (!speechSynthesisSupported()) return resolve();
     speakBrowser(text, opts, resolve, id);
   };
   deadline = setTimeout(() => {
-    if (!sounding) fallBack(new Error('timeout'));
+    if (!sounding) fallBack(new Error('timeout'), true);
   }, STATIC_LOAD_TIMEOUT_MS);
 
   player
@@ -945,7 +963,7 @@ function speakAi(ai: ProviderSummary, text: string, opts: SpeakOptions, resolve:
     },
   };
   current = entry;
-  setPending(id, owner);
+  setPending(id, owner, 'make');
 
   const rate = clampClipRate(slowRate(opts.rate, getSettings().rate, { mode: opts.mode, slow: opts.slow, engine: 'ai' }));
   const fallBack = (e: unknown) => {
@@ -1017,38 +1035,100 @@ export function stopSpeakingIfOwner(owner: object): boolean {
   return true;
 }
 
-// ───────────────────────────────────────────── the next line's shipped clip
+// ───────────────────────────────────────────── the next lines' shipped clips
 
-/** Shipped clip files fetched (or being fetched) ahead this session. */
+/** Shipped clip files fetched (or being fetched, or queued) ahead this session. */
 const warmedClips = new Set<string>();
 const WARMED_MAX = 300;
+/** Clip files waiting for a free fetch slot: the latest request first, each in the order it will be heard. */
+const warmQueue: string[] = [];
+let warmRunning = 0;
+/** At most this many clip files are fetched ahead at once (the 3D town's own files load meanwhile). */
+export const WARM_CONCURRENCY = 4;
 
 /**
- * Fetches the shipped clip of what the learner hears next (the next line of a talk) while the line before it plays, so
- * it starts right after instead of loading in the pause between two speakers (owner, 2026-12-07: "switch qua lại khá
- * chậm khoảng từ 0.7-1.5s"). Free and quiet: only a file the manifest lists (the service worker / HTTP cache keeps it
- * for the <audio> element), never an AI request; nothing with the browser voice, an unknown manifest or from file://
- * (a file on disk loads at once). Takes the same text, mode and voice as the speak() that will play it.
+ * Fetches shipped clip files into the cache (the service worker's, else the HTTP cache), skipping those on their way.
+ * They go ahead of what is still queued (what the learner opened last is heard first).
  */
-export function warmSpeech(text: string, opts: Pick<SpeakOptions, 'mode' | 'voice'> = {}): void {
-  try {
-    if (!staticEligible() || clipsDisabled() || typeof fetch === 'undefined') return;
-    if (typeof location !== 'undefined' && location.protocol === 'file:') return;
-    const m = peekAudioManifest();
-    const t = text.trim();
-    if (!m || !m.size || !t) return;
-    const key = audioKey(clipMode(opts.mode), t, opts.voice);
-    if (!hasShippedClip(m, key)) return;
-    const file = clipFileFor(m, key);
-    if (!file || warmedClips.has(file)) return;
+function warmFiles(files: readonly string[]): void {
+  if (typeof fetch === 'undefined') return;
+  if (typeof location !== 'undefined' && location.protocol === 'file:') return;
+  const fresh: string[] = [];
+  for (const file of files) {
+    if (warmedClips.has(file) || fresh.includes(file)) continue;
     if (warmedClips.size >= WARMED_MAX) warmedClips.clear();
     warmedClips.add(file);
-    void fetch(clipUrl(file))
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-      .catch(() => warmedClips.delete(file));
-  } catch {
-    // optional: the line still plays, only a little later
+    fresh.push(file);
   }
+  if (!fresh.length) return;
+  warmQueue.unshift(...fresh);
+  pumpWarm();
+}
+
+function warmFile(file: string): void {
+  warmFiles([file]);
+}
+
+function pumpWarm(): void {
+  while (warmRunning < WARM_CONCURRENCY && warmQueue.length) {
+    const file = warmQueue.shift() as string;
+    warmRunning++;
+    let fetched: Promise<Response>;
+    try {
+      fetched = fetch(clipUrl(file));
+    } catch (e) {
+      fetched = Promise.reject(e);
+    }
+    void fetched
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .catch(() => warmedClips.delete(file))
+      .finally(() => {
+        warmRunning--;
+        pumpWarm();
+      });
+  }
+}
+
+/** One line to warm: the same text, mode and voice as the speak() that will play it. */
+export type WarmLine = { text: string } & Pick<SpeakOptions, 'mode' | 'voice'>;
+
+/**
+ * Fetches the shipped clips of what the learner hears next, so each starts at once instead of loading when its turn
+ * comes (owner, 2026-12-07: "switch qua lại khá chậm khoảng từ 0.7-1.5s"; 2026-12-10: a whole episode sat on the
+ * loading label and fell back to the browser voice, GitHub Pages taking up to 15 s for a clip its edge had not cached).
+ * A talk warms every line when it opens; WARM_CONCURRENCY at a time, in order, ahead of older requests still queued. Free and quiet: only files the manifest
+ * lists, never an AI request; nothing with the browser voice or from file:// (a file on disk loads at once). A manifest
+ * still loading is waited for.
+ */
+export function warmSpeechAll(lines: readonly WarmLine[]): void {
+  try {
+    if (!lines.length || !staticEligible() || clipsDisabled() || typeof fetch === 'undefined') return;
+    if (typeof location !== 'undefined' && location.protocol === 'file:') return;
+    const run = (m: AudioManifest | null) => {
+      if (!m || !m.size) return;
+      const files: string[] = [];
+      for (const l of lines) {
+        const t = l.text.trim();
+        if (!t) continue;
+        const key = audioKey(clipMode(l.mode), t, l.voice);
+        if (!hasShippedClip(m, key)) continue;
+        const file = clipFileFor(m, key);
+        if (file) files.push(file);
+      }
+      warmFiles(files);
+    };
+    const m = peekAudioManifest();
+    if (m) return run(m);
+    if (manifestUnavailable()) return;
+    void loadAudioManifest().then(run, () => undefined);
+  } catch {
+    // optional: the lines still play, only a little later
+  }
+}
+
+/** warmSpeechAll for one line (the next line of a talk, while this one plays). */
+export function warmSpeech(text: string, opts: Pick<SpeakOptions, 'mode' | 'voice'> = {}): void {
+  warmSpeechAll([{ text, mode: opts.mode, voice: opts.voice }]);
 }
 
 // ───────────────────────────────────────────── prefetch
@@ -1202,10 +1282,15 @@ export function useVoiceStatus(): VoiceStatus {
   return useSyncExternalStore(subscribeVoiceStatus, getVoiceStatus, getVoiceStatus);
 }
 
-/** True while an AI clip is being generated for a playback started with `{ owner }` (any owner when omitted). */
+/** True while a playback started with `{ owner }` (any owner when omitted) waits for its clip (loading or generating). */
 export function useSpeechPending(owner?: object): boolean {
   const s = useVoiceStatus();
   return s.pending && (owner === undefined || s.pendingOwner === owner);
+}
+
+/** What the pending playback waits for ('load' when nothing is pending: the wording rests on the shipped clips). */
+export function useSpeechPendingKind(): PendingKind {
+  return useVoiceStatus().pendingKind ?? 'load';
 }
 
 /** currentVoiceLabel(), re-rendered when settings, the AI config or the browser's voices change. */
@@ -1233,6 +1318,8 @@ export function _resetTtsForTests(): void {
   pendingId = null;
   textBlocks.clear();
   warmedClips.clear();
+  warmQueue.length = 0;
+  warmRunning = 0;
   textFailStreak = 0;
   manifestWaitedOut = false;
   speechPrimed = false;
@@ -1242,5 +1329,5 @@ export function _resetTtsForTests(): void {
   prefetchQueue.length = 0;
   prefetchKnown.clear();
   prefetchRunning = 0;
-  vstate = { pending: false, pendingOwner: null, error: null, notice: null, noticeId: 0 };
+  vstate = { pending: false, pendingOwner: null, pendingKind: null, error: null, notice: null, noticeId: 0 };
 }

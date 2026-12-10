@@ -566,7 +566,7 @@ const romancePriyaMeaning: Record<string, string> = {
   'Để sau. Ừ. Không mất đâu. Giấy trắng mực đen mà.': 'Later. Okay. They won\'t go anywhere. They\'re written down.',
   'Bảy mươi lý do á? Vậy anh cần thêm há cảo.': 'Seventy reasons? Then I\'m going to need more dumplings.',
   'Bảy mươi á? Em làm việc gọn lắm. Mười bảy. Toàn cái hay.': 'Seventy? I\'m efficient. Seventeen. All good ones.',
-  'Phố biển Westbay, gió nhẹ từ vịnh. Đồng nghiệp ở Meridian và người quen ở chợ đứng kín bờ kè. Sơ đồ chỗ ngồi do Sarah vẽ trong một cuốn sổ của cô.': 'The Westbay seafront, a light breeze off the bay. Meridian colleagues and market friends line the sea wall. Sarah drew the seating plan in one of her notebooks.',
+  'Phố biển Westbay, gió nhẹ từ vịnh. Đồng nghiệp ở Meridian và người quen ở chợ đứng kín bờ kè. Sơ đồ chỗ ngồi do Sarah vẽ trong một cuốn sổ của cô. Sau lời thề: chiếu ảnh cưới — điện thoại, dập ghim, đu quay và phòng mười bốn.': 'The Westbay seafront, a light breeze off the bay. Meridian colleagues and market friends line the sea wall. Sarah drew the seating plan in one of her notebooks. After the vows: a wedding slideshow — phones, the stapler, the Ferris wheel, and room fourteen.',
   'Bốn năm trước, em nhận một công việc người khác đã từ chối.': 'Four years ago I took a job that someone else had turned down.',
   'Hôm nay em lấy một người đã hỏi em đầu tiên.': 'Today I\'m marrying someone who asked me first.',
   'Anh hỏi em thấy sao, rồi chờ câu trả lời thật. Em hứa sẽ luôn nói câu thật.': 'You asked how I was and waited for the honest answer. I promise to always give it.',

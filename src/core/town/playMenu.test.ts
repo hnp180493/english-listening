@@ -69,6 +69,8 @@ describe('the schedule (PLAY_RULES)', () => {
     expect(openFor({ progress: egg })).toContain('eggs');
     expect(openFor({ progress: egg })).not.toContain('wardrobe');
     expect(openFor({ progress: { ...egg, owned: { 'hat-straw': 1 } } })).toContain('wardrobe');
+    // an achievement's title is something to wear (its card sends the learner to the wardrobe)
+    expect(openFor({ progress: { ...emptyTownProgress(), unlocks: { [ACHIEVEMENTS[0].id]: NOW } } })).toContain('wardrobe');
   });
 
   it('the farm on the third day, only with cards in Ôn tập', () => {

@@ -863,6 +863,8 @@
   pointer-events: none;
 }
 .town-toast-box {
+  /* held while the pointer is on it (TownToast) */
+  pointer-events: auto;
   padding: 10px var(--space-4);
   border-radius: var(--radius-full);
   background: var(--surface);

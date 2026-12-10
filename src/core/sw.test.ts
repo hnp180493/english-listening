@@ -200,6 +200,7 @@ describe('service worker: shipped clips', () => {
     expect(answered).toBeUndefined(); // network first
     await vi.advanceTimersByTimeAsync(200);
     expect(answered).toBeDefined();
+    expect(answered!.headers.get('X-NNA-Manifest')).toBe('cached'); // the app asks again later
     expect(JSON.parse(await answered!.text()).generatedAt).toBe('old');
     stalled!(manifestResponse({ generatedAt: 'new', clips: {} }));
     await vi.advanceTimersByTimeAsync(0);
@@ -243,6 +244,54 @@ describe('service worker: shipped clips', () => {
     expect(clipStores().map(([k]) => k)).toEqual([CLIPS_PREFIX + '20261108T100000000Z']);
     // the worker restarts (memory lost): it still knows the current clip cache
     expect(await (await stores.get(META)!.match(SCOPE + 'audio/__clip-cache-name'))!.text()).toBe(CLIPS_PREFIX + '20261108T100000000Z');
+  });
+
+  it('a new manifest keeps the clips whose entry did not change; a remade clip (new duration) is fetched again', async () => {
+    let manifest: unknown = { generatedAt: 'g1', clips: { k1: { f: 'a.mp3', d: 1000, src: 'town', v: 'Puck' }, k2: { f: 'b.mp3', d: 2000 }, k3: 'c.mp3' } };
+    const fetched: string[] = [];
+    const { dispatch, clipStores } = await loadSw(async (url) => {
+      if (url.endsWith('manifest.json')) return manifestResponse(manifest);
+      fetched.push(url.slice(url.lastIndexOf('/') + 1));
+      return basic(clipResponse());
+    });
+    await dispatch(MANIFEST_URL);
+    for (const f of ['a.mp3', 'b.mp3', 'c.mp3', 'gone.mp3']) await dispatch(SCOPE + 'audio/' + f);
+    expect(fetched).toEqual(['a.mp3', 'b.mp3', 'c.mp3', 'gone.mp3']);
+    // a push: b was remade (new duration), a moved to another first source (same clip), gone left the manifest
+    manifest = { generatedAt: 'g2', clips: { k1: { f: 'a.mp3', d: 1000, src: 'city', v: 'Puck' }, k2: { f: 'b.mp3', d: 2100 }, k3: 'c.mp3' } };
+    await dispatch(MANIFEST_URL);
+    expect(clipStores().map(([k]) => k)).toEqual([CLIPS_PREFIX + 'g2']);
+    expect([...clipStores()[0][1].map.keys()]).toEqual([SCOPE + 'audio/a.mp3', SCOPE + 'audio/c.mp3']);
+    fetched.length = 0;
+    for (const f of ['a.mp3', 'b.mp3', 'c.mp3']) expect((await dispatch(SCOPE + 'audio/' + f))!.status).toBe(200);
+    expect(fetched).toEqual(['b.mp3']);
+  });
+
+  it('two requests for a clip on its way share one network fetch (the next lines fetched ahead, then played)', async () => {
+    let fetches = 0;
+    let arrive!: () => void;
+    const { dispatch } = await loadSw(
+      (url) =>
+        new Promise<Response>((r) => {
+          fetches++;
+          arrive = () => r(basic(clipResponse()));
+          void url;
+        }),
+    );
+    const url = SCOPE + 'audio/slow.mp3';
+    const warm = dispatch(url);
+    const play = dispatch(url, { range: 'bytes=0-' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fetches).toBe(1);
+    arrive();
+    const [a, b] = await Promise.all([warm, play]);
+    expect(a!.status).toBe(200);
+    expect((await a!.arrayBuffer()).byteLength).toBe(1000);
+    expect(b!.status).toBe(206);
+    expect(new Uint8Array(await b!.arrayBuffer()).length).toBe(1000);
+    // stored: the next request is the cache's
+    expect((await dispatch(url))!.status).toBe(200);
+    expect(fetches).toBe(1);
   });
 
   it('audioCacheNameFor: generatedAt, else styleVersion / version, sanitized', async () => {
@@ -349,13 +398,13 @@ describe('service worker: build assets', () => {
     await b.install();
     await b.activate();
     const names = () => [...shared.keys()].filter((k) => /-b[ABC]$/.test(k));
-    expect(names().sort()).toEqual(['nghe-noi-am-v1.8.0-bA', 'nghe-noi-am-v1.8.0-bB']);
+    expect(names().sort()).toEqual(['nghe-noi-am-v1.9.0-bA', 'nghe-noi-am-v1.9.0-bB']);
     // the old tab's lazy chunk: the server has it no more, the kept cache answers
     const res = await b.dispatch(`${SCOPE}assets/review-A.js`);
     expect(res?.status).toBe(200);
     const c = await loadSw(gone, { id: 'bC', assets: ['assets/review-C.js'] }, shared);
     await c.install();
     await c.activate();
-    expect(names().sort()).toEqual(['nghe-noi-am-v1.8.0-bB', 'nghe-noi-am-v1.8.0-bC']);
+    expect(names().sort()).toEqual(['nghe-noi-am-v1.9.0-bB', 'nghe-noi-am-v1.9.0-bC']);
   });
 });

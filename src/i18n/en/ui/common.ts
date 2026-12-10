@@ -90,7 +90,9 @@ const common: Record<string, string> = {
   '(không bắt buộc)': '(optional)',
   'Đang mở…': 'Opening…',
   'Đang tạo…': 'Generating…',
-  'Đang tạo giọng…': 'Preparing the voice…',
+  'Đang tạo giọng…': 'Generating the voice…',
+  'Đang tải giọng…': 'Loading the voice…',
+  'Đang tải giọng, bấm để hủy': 'Loading the voice, click to cancel',
   // answers
   'Đúng': 'Correct',
   'đúng': 'correct',

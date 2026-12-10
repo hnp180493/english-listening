@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TOWN_PROJECTS } from '../../../../data/townGame';
 import type { TownCelebration } from '../../../../core/town/store';
 import { lockedTitleCount } from '../wardrobe/wardrobeModel';
-import { albumChains, albumOrder, celebrationMs, celebrationView, DECORATION_NAME, DECORATION_WHERE, progressText } from './albumModel';
+import { albumChains, albumOrder, celebrationView, DECORATION_NAME, DECORATION_WHERE, progressText } from './albumModel';
 
 describe('album words', () => {
   it('names what every project adds and where', () => {
@@ -57,8 +57,6 @@ describe('album words', () => {
     expect(v.title).toBe(c.label);
     expect(v.lines[0]).toBe(c.detail);
     expect(v.lines.join(' ')).toMatch(/đèn hoa sen/);
-    expect(celebrationMs(v)).toBeGreaterThanOrEqual(3600);
-    expect(celebrationMs(v)).toBeLessThanOrEqual(7000);
     const egg = celebrationView({ key: 'egg:farm:2026-11-19', kind: 'egg', id: 'farm:2026-11-19', label: 'Được tặng một quả trứng', detail: 'Thu hoạch sạch nông trại' });
     expect(egg.lines.join(' ')).toMatch(/Tiệm trứng/);
   });
