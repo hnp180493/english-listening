@@ -183,7 +183,8 @@ const textsFor = (prefix, n) => Array.from({ length: n }, (_, i) => `${prefix} $
 function args(inv, out, work, extra = []) {
   return ['--inventory', inv, '--out', out, '--work', work, '--rpm', '6000', '--concurrency', '3', '--poll', '0.05', ...extra]
 }
-const env = () => ({ GEMINI_API_KEY: FAKE_KEY, GEMINI_BASE_URL: mock.base })
+// no Whisper in these runs (a Python that does not exist): a pack the silence splitter refuses stays left, as without it
+const env = () => ({ GEMINI_API_KEY: FAKE_KEY, GEMINI_BASE_URL: mock.base, WHISPER_PYTHON: 'no-such-python-for-tests' })
 
 async function readManifest(out) {
   return JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
@@ -1001,6 +1002,8 @@ test('--bundle --raw only speaks (packs wait in <work>/packs); --cut-packs cuts 
   assert.ok(!man.clips[clips[2].key] && !man.clips[clips[3].key], 'the unsure pack writes nothing')
   assert.equal((await readdir(join(work, 'packs', 'done'))).filter((f) => f.endsWith('.json')).length, 1)
   assert.equal((await readdir(join(work, 'packs', 'left'))).filter((f) => f.endsWith('.json')).length, 1)
+  // the silence splitter refused it, so Whisper was asked; with no Python to run it the pack stays left as before
+  assert.match(await readFile(join(work, 'generate.log'), 'utf8'), /Không chạy được Whisper, các gói này để lại như cũ/)
   // its lines are missing again for the next raw run
   const next = genCalls()
   await run(args(path, out, work, ['--mode', 'sequential', '--bundle', '2', '--raw', '--concurrency', '1']), env())
@@ -1168,6 +1171,14 @@ test('--cut-packs: a pack refused at its second cut keeps nothing and goes to pa
   const left = (await readdir(join(work, 'packs', 'left'))).filter((f) => f.endsWith('.json'))
   assert.equal(left.length, 1)
   assert.match(JSON.parse(await readFile(join(work, 'packs', 'left', left[0]), 'utf8')).why, /câu 2/)
+})
+
+test('--cut-packs: the Whisper flags', async () => {
+  assert.equal(parseArgs(['--cut-packs']).whisper, true, 'on by default')
+  assert.equal(parseArgs(['--cut-packs', '--no-whisper']).whisper, false)
+  assert.equal(parseArgs(['--cut-packs', '--whisper-model', 'small.en']).whisperModel, 'small.en')
+  assert.equal(parseArgs(['--cut-packs', '--from-left']).fromLeft, true)
+  assert.throws(() => parseArgs(['--from-left']), /--cut-packs/)
 })
 
 test('--bundle --limit caps every TTS request, the halves of a refused pack included', async () => {
