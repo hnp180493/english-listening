@@ -712,6 +712,20 @@ function SummaryView({ run, snap, more, onMore }: { run: Run; snap: ReviewSnapsh
     headingRef.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }, []);
+  // Enter presses the main button (focus sits on the heading for screen readers, so Enter would do nothing).
+  // A focused button or link keeps its own Enter; a held key does not repeat into the next session.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest('button, a, input, textarea, select, [contenteditable="true"]')) return;
+      e.preventDefault();
+      if (more > 0) onMore();
+      else window.location.hash = backLink().href.replace(/^#/, '');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [more, onMore]);
 
   const kinds = KIND_ORDER.filter((k) => sum.byKind[k]);
   const result =
