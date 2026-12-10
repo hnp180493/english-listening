@@ -115,7 +115,6 @@ const cg: Record<string, string> = {
   'Đồi gió váy cưới': 'The windy hill in a wedding dress',
   'Trạm xe lời thề': 'Vows at the bus stop',
   'Đèn lồng và khăn': 'Lanterns and a scarf',
-  'Hoàng hôn ra về': 'Heading home at sunset',
   'Về nhà với hộp khăn': 'Home with a scarf box',
   'Lần đầu không nhìn đồng hồ': 'For once, no clock',
   'Cuốn sổ toàn vịt': 'A notebook full of ducks',
