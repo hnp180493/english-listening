@@ -866,6 +866,9 @@ const page: Record<string, string> = {
   'Xem dạng danh sách': 'Show the list view',
   'Để vậy': 'Keep it',
   'Trò chuyện, nghe chuyện, xây nhà và các trò chơi vẫn dùng như thường: chọn một người dưới đây, hoặc dùng các nút ở góc trên.': 'Talking, listening to stories, building and the games all work as usual: pick someone below, or use the buttons in the top corner.',
+  'Tốc độ thời gian (admin)': 'Time speed (admin)',
+  'Tốc độ thời gian': 'Time speed',
+  'Chỉ đồng hồ trò chơi và những gì đọc nó chạy nhanh (trời, đèn, giờ sinh hoạt, hạn gọi lại). Hội thoại, âm thanh, đếm ngược theo giây thật, đi lại không đổi. Tải lại trang là về 1×.': 'Only the game clock and what reads it run faster (sky, lights, daily routines, call-back deadlines). Talks, audio, countdowns in real seconds and movement are unchanged. Reloading goes back to 1×.',
 };
 
 export default page;
