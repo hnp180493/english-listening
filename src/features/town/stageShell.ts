@@ -61,12 +61,52 @@ function lockEsc(on: boolean): void {
   }
 }
 
+/** Which map remembers full-screen for this tab session (town and Westbay must not share one choice). */
+export type FullStagePlace = 'town' | 'city';
+
 /**
- * Full screen was chosen: kept for this session only (a visit of another page and back keeps it, a reload does not).
- * Null until the learner chooses: a phone starts in full screen (owner, 2026-11-24, on a OnePlus: "giao diện điện
- * thoại của game thị trấn lỏ vậy, có cách nào bật full màn hình không?"), a computer does not.
+ * Full screen was chosen per place: kept for this session only (another page and back keeps it, a reload does not).
+ * Null until the learner chooses. Town: a phone starts full (owner, 2026-11-24); a computer does not. City
+ * (Westbay): defaults on until they turn it off once this session — then that off is kept for later visits.
+ *
+ * Entering full on open only turns on the CSS overlay (`is-full`). The browser Fullscreen API still needs a tap
+ * (desktop keeps the address bar until then; phones ask on the first pointerup, as below).
  */
-let fullChosen: boolean | null = null;
+const fullChosen: Record<FullStagePlace, boolean | null> = { town: null, city: null };
+
+/** Default when this place has no choice yet this session. */
+function fullDefault(_place: FullStagePlace, defaultOn?: boolean): boolean {
+  if (defaultOn != null) return defaultOn;
+  return phoneScreen();
+}
+
+export type UseFullStageOpts = {
+  /** Which map's session choice to read/write. Default `town`. */
+  place?: FullStagePlace;
+  /** First visit this session when unset: Westbay passes true. */
+  defaultOn?: boolean;
+};
+
+/** Whether full should be on when entering this place (session choice, else default). */
+export function resolveFullOnEntry(place: FullStagePlace, defaultOn?: boolean): boolean {
+  return fullChosen[place] ?? fullDefault(place, defaultOn);
+}
+
+/** Remember the learner's full-screen choice for this place until reload. */
+export function rememberFullChosen(place: FullStagePlace, on: boolean): void {
+  fullChosen[place] = on;
+}
+
+/** Test helper: clear both places' session choices (a reload of the page does the same). */
+export function resetFullChosenForTests(): void {
+  fullChosen.town = null;
+  fullChosen.city = null;
+}
+
+/** Test helper: read the session choice for a place. */
+export function peekFullChosenForTests(place: FullStagePlace): boolean | null {
+  return fullChosen[place];
+}
 
 /**
  * "Toàn màn hình": the stage covers the whole window. The Fullscreen API when the browser has it for an element
@@ -77,13 +117,15 @@ let fullChosen: boolean | null = null;
  * still leaves, the browser says so); a computer's browser without it (Firefox, Safari) gets the overlay only
  * (realFullScreenOk), so Esc never leaves there either.
  */
-export function useFullStage(box: () => HTMLElement | null): { full: boolean; toggle: () => void } {
-  const [full, setFull] = useState(() => fullChosen ?? phoneScreen());
+export function useFullStage(box: () => HTMLElement | null, opts?: UseFullStageOpts): { full: boolean; toggle: () => void } {
+  const place = opts?.place ?? 'town';
+  const defaultOn = opts?.defaultOn;
+  const [full, setFull] = useState(() => resolveFullOnEntry(place, defaultOn));
   const viaApi = useRef(false);
 
   const set = useCallback(
     (on: boolean) => {
-      fullChosen = on;
+      rememberFullChosen(place, on);
       setFull(on);
       const el = box();
       if (on) {
@@ -103,9 +145,9 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
         document.exitFullscreen().catch(() => undefined);
       }
     },
-    [box],
+    [box, place],
   );
-  const toggle = useCallback(() => set(!(fullChosen ?? phoneScreen())), [set]);
+  const toggle = useCallback(() => set(!(fullChosen[place] ?? fullDefault(place, defaultOn))), [set, place, defaultOn]);
 
   // a phone in the overlay: its first tap on the town also asks the browser for real full screen (its own bars and the
   // phone's status bar go too); a browser only allows that from a tap, so it cannot happen when the page opens
@@ -133,13 +175,13 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
       lockEsc(false);
       if (viaApi.current) {
         viaApi.current = false;
-        fullChosen = false;
+        rememberFullChosen(place, false);
         setFull(false);
       }
     };
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
-  }, []);
+  }, [place]);
 
   // F11 leaves full screen (Esc never does: it closes a talk or a panel, the game's own keys handle it)
   useEffect(() => {
@@ -205,6 +247,8 @@ export function useStageInsets(box: () => HTMLElement | null, key: string): { sa
       // the counters along the top count in a conversation too: the two people's heads must stay below them
       const level = stage.querySelector('.town-level')?.getBoundingClientRect();
       if (level && level.height > 0) next.top = Math.round(level.bottom - sr.top + 6);
+      const status = stage.querySelector('.city-status')?.getBoundingClientRect();
+      if (status && status.height > 0) next.top = Math.max(next.top, Math.round(status.bottom - sr.top + 6));
       const coins = stage.querySelector('.town-hud-counts')?.getBoundingClientRect();
       if (coins && coins.height > 0) next.top = Math.max(next.top, Math.round(coins.bottom - sr.top + 6));
       const btns = stage.querySelector('.town-hud-btns')?.getBoundingClientRect();
