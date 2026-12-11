@@ -40,7 +40,8 @@ export interface RangeShape {
 
 /** How far a city's flat ground runs out from the island's far sides (tiles), and where the hills at its horizon start to rise. */
 export const CITY_REACH = 112;
-export const CITY_HILLS_FROM = 22;
+// farther out so cinema doesn't feel boxed in a valley (owner 2026-12-11 vs AFK coastal plain)
+export const CITY_HILLS_FROM = 38;
 /** Where a city's mountains give way to the sea again, and where the road out stops (tiles from the far sides). */
 export const CITY_SEA_FROM = 92;
 export const CITY_ROAD_END = 88;
@@ -81,8 +82,9 @@ function cityGround(x: number, z: number, d: number, u: number, size: number, sh
   const end = x < 0 && z < 0 ? 1 : 1 - smooth((x < 0 ? city.west : city.north) - 2, (x < 0 ? city.west : city.north) + 10, x < 0 ? z : x);
   // (owner, 2026-12-11, "xây làm đéo gì một đống nhà vô hồn? đéo tới đc đây thì thà làm núi/biển": past a thin fringe of the
   // city nobody can walk to there are mountains, pine-clad, then the sea; no more towers out to the haze)
-  const rise = smooth(CITY_HILLS_FROM, CITY_HILLS_FROM + 24, d);
-  let h = EDGE_LIFT + rise * (3.5 + ridged(x * 0.05, z * 0.05, 41) * 13) * end * (1 - 0.7 * smooth(CITY_SEA_FROM - 24, CITY_SEA_FROM, d));
+  const rise = smooth(CITY_HILLS_FROM, CITY_HILLS_FROM + 28, d);
+  // low horizon hills — not a pine wall swallowing the skyline
+  let h = EDGE_LIFT + rise * (2.2 + ridged(x * 0.045, z * 0.045, 41) * 8) * end * (1 - 0.7 * smooth(CITY_SEA_FROM - 24, CITY_SEA_FROM, d));
   h -= smooth(CITY_SEA_FROM, CITY_REACH - 4, d) * 3;
   // the coast at the near ends: the ground runs down into the sea
   h -= (1 - end) * smooth(2, 12, d) * 0.6;

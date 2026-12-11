@@ -29,6 +29,11 @@ describe('streetRects', () => {
     expect(rects.filter((r) => r.kind === 'white').length).toBeGreaterThan(10);
     expect(rects.filter((r) => r.kind === 'yellow').length).toBeGreaterThan(4);
   });
+  it('puts manholes on asphalt and dashed centre dashes away from junctions', () => {
+    expect(rects.some((r) => r.kind === 'manhole')).toBe(true);
+    const dashes = rects.filter((r) => r.kind === 'white' && Math.abs(r.x1 - r.x0) < 0.5 && Math.abs(r.z1 - r.z0) < 0.12);
+    expect(dashes.length + rects.filter((r) => r.kind === 'white' && Math.abs(r.z1 - r.z0) < 0.5 && Math.abs(r.x1 - r.x0) < 0.12).length).toBeGreaterThan(0);
+  });
   it('draws nothing for a map with no street', () => {
     expect(streetRects(S, () => 'land')).toEqual([]);
   });

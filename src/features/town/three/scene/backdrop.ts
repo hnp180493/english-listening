@@ -10,7 +10,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Material } from 'three';
 import type { TownWorld } from '../../../../data/townWorld';
 import { hash2, valueNoise } from './coords';
-import { CITY_REACH, CITY_ROAD_END, CUT_BANK, EDGE_LIFT, FALLS_OUT, FALLS_TOP, FALLS_Z, mountainHeight, RANGE_DEPTH, ROAD_CLIMB, smooth, TOWN_RANGE } from './range';
+import { CITY_HILLS_FROM, CITY_REACH, CITY_ROAD_END, CUT_BANK, EDGE_LIFT, FALLS_OUT, FALLS_TOP, FALLS_Z, mountainHeight, RANGE_DEPTH, ROAD_CLIMB, smooth, TOWN_RANGE } from './range';
 import { farLawn } from './farCity';
 import { buildFarCity, type FarCity } from './farCity3d';
 import { buildLandmarks, type Landmarks } from './landmarks3d';
@@ -206,16 +206,16 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
     const deep = new Color(C.pineDeep);
     const light = new Color(C.pine);
     let n = 0;
-    // (a city's mountains are far wider than the town's range: more pines, out over the whole of them)
-    const cap = shape.city ? 1500 : 420;
-    for (let i = 0; i < (shape.city ? 9000 : 2600) && n < cap; i++) {
+    // city pines only on the far horizon hills (CITY_HILLS_FROM), not a pine wall on the fringe
+    const cap = shape.city ? 900 : 420;
+    for (let i = 0; i < (shape.city ? 7000 : 2600) && n < cap; i++) {
       const along = hash2(i, 1, 71) * (S + 12) - 4;
-      const out = shape.city ? 22 + hash2(i, 2, 71) ** 1.2 * 66 : 0.8 + hash2(i, 2, 71) ** 1.4 * 13;
+      const out = shape.city ? CITY_HILLS_FROM + 2 + hash2(i, 2, 71) ** 1.15 * 48 : 0.8 + hash2(i, 2, 71) ** 1.4 * 13;
       const west = hash2(i, 3, 71) < 0.5;
       const x = west ? -out : along;
       const z = west ? along : -out;
       const h = heightAt(x, z);
-      if (h < 0.3 || h > (shape.city ? 9 : 6.2) || slopeAt(x, z) > 1.5) continue;
+      if (h < 0.3 || h > (shape.city ? 11 : 6.2) || slopeAt(x, z) > 1.5) continue;
       // not in the falls' ravine, not on a road
       if (shape.falls && west && Math.abs(z - FALLS_Z) < 2.4) continue;
       if (onCut(x, z)) continue;
@@ -248,8 +248,9 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
   // ── the sea: a floor that gets deeper away from the island and the water over it, out to the edge of the view ──
   const F = SEA_REACH;
   const bed = new Color(C.sand).lerp(new Color(C.earth), 0.25);
-  const deepBed = new Color('#3c7f9c');
-  const farBed = new Color('#2f6e93');
+  // day beds; at night the sea shader + grade darken — keep these less turquoise so dusk hands off cleanly to AFK navy
+  const deepBed = new Color('#2a6a7a');
+  const farBed = new Color('#1e5470');
   const outFrom = (x: number, z: number) => Math.max(0, -x, -z, x - S, z - S);
   const seaSkip = (cx: number, cz: number) => cx > 0 && cz > 0 && cx < S && cz < S;
   add(

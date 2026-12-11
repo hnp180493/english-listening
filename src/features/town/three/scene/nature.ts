@@ -174,12 +174,17 @@ export function buildTrees(spots: readonly TreeSpot[], mats: Materials, castShad
       list.forEach((s, i) => {
         o.position.set(s.x, lift(s.x, s.z), s.z);
         o.rotation.set(0, s.seed * Math.PI * 2, 0);
-        o.scale.setScalar(s.scale);
+        // AFK park read: taller/shorter mix, slight non-uniform scale (owner 2026-12-11 "nhìn mà ham")
+        const tall = 0.75 + s.seed * 0.55;
+        const fat = 0.85 + ((s.seed * 7) % 1) * 0.35;
+        o.scale.set(s.scale * fat, s.scale * tall, s.scale * fat);
         o.updateMatrix();
         inst.setMatrixAt(i, o.matrix);
         const c = new Color('#ffffff');
-        shadeColor(c, -s.seed * 0.18);
-        if (kind === 'round') c.lerp(new Color(s.seed > 0.6 ? '#e8ffd0' : '#d8f0ff'), 0.25);
+        shadeColor(c, -s.seed * 0.22);
+        if (kind === 'round') c.lerp(new Color(s.seed > 0.55 ? '#c8e878' : s.seed > 0.3 ? '#e8ffd0' : '#9ecf6a'), 0.35);
+        else if (kind === 'pine') c.lerp(new Color(s.seed > 0.5 ? '#2d5a38' : '#1e4a2e'), 0.2);
+        else if (kind === 'palm') c.lerp(new Color(s.seed > 0.5 ? '#6a9a3a' : '#4a7a28'), 0.15);
         inst.setColorAt(i, c);
       });
       inst.castShadow = castShadow;

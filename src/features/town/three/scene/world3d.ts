@@ -41,9 +41,9 @@ const SUN_DIR = NOON_SUN;
 const SKY_GOLD = new Color('#ff9a58');
 const SKY_GOLD_TOWN = new Color('#ffb070');
 /** The least haze in Westbay's air, by day (0 … 1). */
-const CITY_HAZE = 0.42;
-const NIGHT_BLUE = new Color('#6f84b8');
-const NIGHT_BLUE_GROUND = new Color('#3a4560');
+const CITY_HAZE = 0.16;
+const NIGHT_BLUE = new Color('#4a5a78');
+const NIGHT_BLUE_GROUND = new Color('#2a3348');
 const NO_GRADE = { sat: 1, contrast: 1, hi: { x: 0, y: 0, z: 0 }, lo: { x: 0, y: 0, z: 0 } };
 /** The light from all round at dusk: a rose-lilac sky above, a warm earth below. */
 const DUSK_SKY = new Color('#d9a8c8');
@@ -594,6 +594,8 @@ export class TownScene {
     this.sun.color.set(rig.sunColor);
     this.sunBase = rig.sun * (this.city ? 1.1 : 1);
     this.sun.intensity = this.sunBase * this.sunStrength;
+    // night: kill sun shadows — weak moon/sun maps crawl as "đèn giật" on walls (owner 2026-12-11)
+    if (this.castShadows) this.sun.castShadow = k < 0.55;
     this.mats.setNight(k);
     // the lamps' lights, the halos and the fireflies stay in the scene day and night, only their strength changes:
     // switching a light or an object on or off would rebuild every shader (a freeze of a second or more)
@@ -624,16 +626,15 @@ export class TownScene {
     const day = 1 - this.night;
     // (Westbay's own look: a deeper gold at dusk, a rose-lilac fill and the colour grade; the town keeps its old light)
     this.sun.color.set(rig.sunColor).lerp(this.city ? SKY_GOLD : SKY_GOLD_TOWN, Math.min(1, glow) * (this.city ? 0.85 : 0.8)).lerp(SKY_GREY, cloud * 0.6);
-    this.sunBase = rig.sun * (this.city ? 1.1 : 1) * (1 - 0.62 * cloud * (0.4 + 0.6 * day)) * (1 - 0.18 * glow);
+    // city day: hotter sun / clearer air so cinema doesn't read as a muddy diorama (owner 2026-12-11 "xấu vãi")
+    this.sunBase = rig.sun * (this.city ? 1.45 : 1) * (1 - 0.62 * cloud * (0.4 + 0.6 * day)) * (1 - 0.18 * glow);
     this.sun.intensity = this.sunBase * this.sunStrength;
-    // under a grey sky shadows go soft and faint
-    this.sun.shadow.intensity = 1 - 0.55 * cloud;
+    this.sun.shadow.intensity = 1 - 0.45 * cloud;
     this.hemi.color.set(rig.hemiSky).lerp(this.city ? DUSK_SKY : SKY_GOLD_TOWN, glow * (this.city ? 0.45 : 0.25)).lerp(SKY_GREY, cloud * 0.5);
     if (this.city) this.hemi.groundColor.set(rig.hemiGround).lerp(DUSK_GROUND, glow * 0.5);
-    // (Westbay's night is blue-grey, not lilac: AFK City's dark navy city)
     if (this.city) {
-      this.hemi.color.lerp(NIGHT_BLUE, 0.7 * this.night);
-      this.hemi.groundColor.lerp(NIGHT_BLUE_GROUND, 0.7 * this.night);
+      this.hemi.color.lerp(NIGHT_BLUE, 0.55 * this.night);
+      this.hemi.groundColor.lerp(NIGHT_BLUE_GROUND, 0.55 * this.night);
     }
     // the colour grade of the hour (gradeLook.ts), in the shaders of everything that takes the mist
     const gr = this.city && this.gfxGrade ? gradeNow(this.night, glow, cloud) : NO_GRADE;
@@ -641,7 +642,7 @@ export class TownScene {
     w.grade.value.set(gr.sat, gr.contrast);
     w.gradeHi.value.set(gr.hi.x, gr.hi.y, gr.hi.z);
     w.gradeLo.value.set(gr.lo.x, gr.lo.y, gr.lo.z);
-    this.hemi.intensity = rig.hemi * (this.city ? 0.82 : 1) * (1 - 0.12 * cloud);
+    this.hemi.intensity = rig.hemi * (this.city ? (day > 0.5 ? 1.05 : 0.88) : 1) * (1 - 0.12 * cloud);
   }
 
   /**
@@ -702,17 +703,18 @@ export class TownScene {
   setAir(a: { wet: number; haze: number; mist: string; sky: string; shade: number; wind: number }): void {
     const w = this.mats.shared.weather;
     w.wet.value = a.wet;
-    // (Westbay's air is never quite clear: a far-off haze gives the towers their depth even at noon)
-    w.haze.value = this.city ? Math.max(a.haze, CITY_HAZE + 0.3 * this.glowNow + 0.22 * this.night) : a.haze;
+    // (Westbay's air is never quite clear: a far-off haze gives the towers their depth; at night thicker so the
+    // skyline softens like AFK — sparkle dies in the haze before it hits the eye)
+    w.haze.value = this.city ? Math.max(a.haze, CITY_HAZE + 0.3 * this.glowNow + 0.38 * this.night) : a.haze;
     const [r0, g0, b0] = srgb01(a.mist);
-    // (Westbay by day: a warm sandy haze that eats the contrast with the distance, round 4; at night the far air takes the
-    // glow of the city under it, a warm violet, not the plain navy of the sky)
+    // day: warm sandy haze (round 4). night: deep navy with a hair of warm city light — NOT the old violet
+    // (0.14, 0.19, 0.33) that made cinema shots look purple next to AFK's navy (owner refs 2026-12-11)
     const wd = this.city ? 0.5 * (1 - this.night) : 0;
     const r = r0 + (0.93 - r0) * wd;
     const g = g0 + (0.8 - g0) * wd;
     const b = b0 + (0.64 - b0) * wd;
-    const gl = this.city ? 0.55 * this.night : 0;
-    w.fogColour.value.set(r + (0.14 - r) * gl, g + (0.19 - g) * gl, b + (0.33 - b) * gl);
+    const gl = this.city ? 0.72 * this.night : 0;
+    w.fogColour.value.set(r + (0.05 - r) * gl + 0.025 * gl, g + (0.07 - g) * gl + 0.018 * gl, b + (0.12 - b) * gl);
     w.skyRefl.value.set(a.sky).multiplyScalar(0.55);
     w.cloud.value.z = a.shade;
     this.wind = a.wind;
@@ -755,7 +757,9 @@ export class TownScene {
     // the mist is measured from what the camera looks at; cloud shadows drift with the wind (not with reduced motion)
     const w = this.mats.shared.weather;
     w.focus.value.set(at.x, this.lift(at.x, at.z), at.z);
-    w.fogRange.value.set(1.5 + r * 0.06, 3 + r * (this.city ? 0.42 : 0.8));
+    // night cinema: mist fills sooner so far towers become warm mass in navy air (AFK depth)
+    const far = this.city ? (this.night > 0.4 ? 0.32 : 0.42) : 0.8;
+    w.fogRange.value.set(1.5 + r * 0.06, 3 + r * far);
     if (!still && this.driftT >= 0 && w.cloud.value.z > 0) {
       const dt = Math.min(0.25, Math.max(0, t - this.driftT));
       const speed = 0.5 + 1.6 * this.wind;

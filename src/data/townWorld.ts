@@ -243,6 +243,11 @@ export interface WorldVehicle {
   at: Tile;
   heading: number;
   /**
+   * Look index for cars (colour + silhouette in vehicles3d.ts). Left out: the engine falls back to the park order,
+   * which made every Westbay kerb car read the same (owner 2026-12-11).
+   */
+  v?: number;
+  /**
    * Who keeps it (a town resident's place id, a Westbay person's id): lent free to a friend, else rented or taken
    * (core/town/rideTerms.ts, data/rideShouts.ts). Left out: nobody (the farm's horse, the hire scooters): a rent only,
    * never taken free.

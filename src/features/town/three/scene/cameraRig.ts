@@ -19,7 +19,8 @@ export const PERSON_HEIGHT = 0.75;
  * five times their resting height, close enough to see a face (owner, 2026-12-06: 0.3 was "vẫn hơi xa").
  */
 export const ZOOM_MIN = 0.2;
-export const ZOOM_MAX = 1.9;
+/** Street follow: how far the wheel may pull back (city needs AFK-like skyline room; owner 2026-12-11). */
+export const ZOOM_MAX = 3.4;
 /** Radians the camera turns for a drag of one CSS px (the right or middle button, or two fingers): about 1,050 px all the way round. */
 export const YAW_PER_PX = 0.006;
 

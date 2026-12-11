@@ -52,7 +52,7 @@ class ParkedLayer implements StageExtra {
   }
 
   private geo(look: number): BufferGeometry | null {
-    const v = ((look % 3) + 3) % 3;
+    const v = ((look % 8) + 8) % 8;
     if (!this.geos.has(v)) {
       const g = vehicleGeometry('car', v);
       if (!g) return null;

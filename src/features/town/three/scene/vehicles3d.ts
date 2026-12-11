@@ -93,7 +93,8 @@ const BODY: Readonly<Record<VehicleKind, readonly string[]>> = {
   // the fourth of each: the garage's own finish (data/townGarage.ts `v: 3`)
   bike: [C.red, C.teal, C.mustard, '#24262d'],
   scooter: [C.mint, C.coral, C.sky, '#efe2c4'],
-  car: [C.coral, C.sky, C.mustard, '#d2302c'],
+  // AFK street cars (owner 2026-12-11 "nhìn như xe thật"): white / black / red / blue / silver…
+  car: ['#e8e4dc', '#1a1c22', '#c8302c', '#2a4a7a', '#8a909a', '#d4a020', '#2a6b5a', '#5a3a28', '#3d5a8a', '#c45c2a', '#f0f2f5', '#2e3238'],
   horse: ['#8a5a3c', '#5b3a29', '#c8a070', '#efebe4'],
   motorbike: ['#c8302c'],
   sportscar: ['#f2b21e'],
@@ -147,29 +148,174 @@ function scooter(m: Merge, c: string): void {
   m.add(shapes.box(0.06, 0.04, 0.12, 0.015, 1), C.red, { x: -0.34, y: 0.3, z: 0 }, { ao: false });
 }
 
-function car(m: Merge, c: string): void {
-  for (const x of [-0.4, 0.4]) for (const z of [-0.29, 0.29]) {
-    m.add(shapes.cyl(0.12, 0.12, 0.08, 14), TYRE, { x, y: 0.12, z, rx: Math.PI / 2 });
-    m.add(shapes.cyl(0.055, 0.055, 0.085, 10), CHROME, { x, y: 0.12, z, rx: Math.PI / 2 }, { ao: false });
+const GLASS_TINT = '#1a2838';
+
+/** AFK-ish wheel: tyre + chrome rim + 5 spokes (owner 2026-12-11 "nhìn như xe thật"). */
+function carWheels(m: Merge, track = 0.3, ax = 0.4, r = 0.125): void {
+  for (const x of [-ax, ax]) for (const z of [-track, track]) {
+    m.add(shapes.cyl(r, r, 0.09, 16), TYRE, { x, y: r, z, rx: Math.PI / 2 });
+    m.add(shapes.cyl(r * 0.62, r * 0.62, 0.04, 14), CHROME, { x, y: r, z, rx: Math.PI / 2 }, { ao: false });
+    m.add(shapes.cyl(r * 0.22, r * 0.22, 0.095, 10), '#4a4e58', { x, y: r, z, rx: Math.PI / 2 }, { ao: false });
+    for (let i = 0; i < 5; i++) {
+      const a = (i * Math.PI * 2) / 5;
+      m.add(shapes.box(r * 0.55, 0.018, 0.02, 0.006, 1), CHROME, { x, y: r, z, rx: Math.PI / 2, rz: a }, { ao: false });
+    }
   }
-  // the body, a little rounded; open on top (a convertible: whoever drives is seen)
-  m.add(shapes.box(1.18, 0.2, 0.62, 0.08, 3), c, { x: 0, y: 0.24, z: 0 });
-  m.add(shapes.box(0.36, 0.1, 0.6, 0.06, 2), c, { x: 0.38, y: 0.37, z: 0 });
-  m.add(shapes.box(0.3, 0.12, 0.6, 0.06, 2), c, { x: -0.4, y: 0.37, z: 0 });
-  for (const z of [-0.29, 0.29]) m.add(shapes.box(0.46, 0.1, 0.05, 0.025, 1), c, { x: -0.02, y: 0.37, z });
-  // the windscreen, the seats, the wheel
-  m.add(shapes.box(0.03, 0.16, 0.54, 0.015, 1), C.glass, { x: 0.2, y: 0.49, z: 0, rz: 0.35 }, { ao: false });
+}
+
+function carLights(m: Merge, nose = 0.59, tail = -0.59, track = 0.24, y = 0.28): void {
+  for (const z of [-track, track]) {
+    m.add(shapes.sphere(0.05, 10, 8), C.cream, { x: nose, y, z, s: [0.45, 0.9, 1] }, { ao: false });
+    m.add(shapes.box(0.035, 0.06, 0.1, 0.012, 1), C.red, { x: tail, y, z }, { ao: false });
+  }
+}
+
+function carBumpers(m: Merge, nose: number, tail: number, w: number, y = 0.16): void {
+  m.add(shapes.box(0.05, 0.07, w, 0.02, 1), '#2a2c34', { x: nose, y, z: 0 }, { ao: false });
+  m.add(shapes.box(0.05, 0.07, w, 0.02, 1), '#2a2c34', { x: tail, y, z: 0 }, { ao: false });
+}
+
+/** Open convertible — no roof, seats visible. */
+function carConvertible(m: Merge, c: string): void {
+  carWheels(m, 0.29, 0.4, 0.12);
+  m.add(shapes.box(1.2, 0.2, 0.64, 0.08, 3), c, { x: 0, y: 0.24, z: 0 });
+  m.add(shapes.box(0.38, 0.1, 0.62, 0.06, 2), c, { x: 0.4, y: 0.37, z: 0 });
+  m.add(shapes.box(0.32, 0.12, 0.62, 0.06, 2), c, { x: -0.42, y: 0.37, z: 0 });
+  for (const z of [-0.3, 0.3]) m.add(shapes.box(0.48, 0.1, 0.05, 0.025, 1), c, { x: -0.02, y: 0.37, z });
+  m.add(shapes.box(0.03, 0.16, 0.56, 0.015, 1), GLASS_TINT, { x: 0.22, y: 0.49, z: 0, rz: 0.35 }, { ao: false });
   for (const z of [-0.13, 0.13]) {
     m.add(shapes.box(0.16, 0.06, 0.2, 0.025, 1), C.cream, { x: -0.14, y: 0.33, z });
     m.add(shapes.box(0.05, 0.16, 0.2, 0.025, 1), C.cream, { x: -0.23, y: 0.4, z, rz: 0.15 });
   }
   m.add(shapes.torus(0.06, 0.012, 14), TYRE, { x: 0.08, y: 0.45, z: -0.13, ry: Math.PI / 2, rz: 0.5 });
-  // lights and bumpers
-  for (const z of [-0.22, 0.22]) {
-    m.add(shapes.sphere(0.045, 10, 8), C.cream, { x: 0.59, y: 0.27, z, s: [0.5, 1, 1] }, { ao: false });
-    m.add(shapes.box(0.03, 0.05, 0.08, 0.012, 1), C.red, { x: -0.59, y: 0.28, z }, { ao: false });
+  carLights(m);
+  carBumpers(m, 0.62, -0.62, 0.62);
+}
+
+/** Classic 3-box sedan. */
+function carSedan(m: Merge, c: string): void {
+  carWheels(m, 0.3, 0.44, 0.115);
+  m.add(shapes.box(1.35, 0.22, 0.66, 0.07, 3), c, { x: 0, y: 0.24, z: 0 });
+  m.add(shapes.box(0.44, 0.12, 0.64, 0.05, 2), c, { x: 0.44, y: 0.38, z: 0 });
+  m.add(shapes.box(0.38, 0.14, 0.64, 0.05, 2), c, { x: -0.46, y: 0.4, z: 0 });
+  m.add(shapes.box(0.58, 0.3, 0.6, 0.06, 2), c, { x: -0.02, y: 0.54, z: 0 });
+  m.add(shapes.box(0.52, 0.035, 0.56, 0.015, 1), '#1e2028', { x: -0.02, y: 0.7, z: 0 }, { ao: false });
+  m.add(shapes.box(0.04, 0.24, 0.54, 0.02, 1), GLASS_TINT, { x: 0.28, y: 0.54, z: 0, rz: 0.22 }, { ao: false });
+  m.add(shapes.box(0.04, 0.22, 0.54, 0.02, 1), GLASS_TINT, { x: -0.32, y: 0.54, z: 0, rz: -0.18 }, { ao: false });
+  for (const z of [-0.31, 0.31]) m.add(shapes.box(0.5, 0.2, 0.035, 0.012, 1), GLASS_TINT, { x: -0.02, y: 0.54, z }, { ao: false });
+  carLights(m, 0.68, -0.68, 0.26);
+  carBumpers(m, 0.7, -0.7, 0.64);
+}
+
+/** AFK wagon/SUV: tall cabin, tinted glass, roof rails (owner shot 2026-12-11). */
+function carSuv(m: Merge, c: string): void {
+  carWheels(m, 0.33, 0.4, 0.135);
+  m.add(shapes.box(1.22, 0.3, 0.74, 0.08, 3), c, { x: 0, y: 0.32, z: 0 });
+  m.add(shapes.box(0.95, 0.48, 0.7, 0.07, 2), c, { x: -0.04, y: 0.68, z: 0 });
+  m.add(shapes.box(0.88, 0.04, 0.66, 0.015, 1), '#1a1c22', { x: -0.04, y: 0.94, z: 0 }, { ao: false });
+  // roof rails (AFK white/black SUVs)
+  for (const z of [-0.24, 0.24]) {
+    m.add(shapes.box(0.78, 0.03, 0.035, 0.01, 1), '#1a1c22', { x: -0.04, y: 0.99, z }, { ao: false });
+    m.add(shapes.box(0.04, 0.04, 0.04, 0.01, 1), '#1a1c22', { x: 0.28, y: 0.97, z }, { ao: false });
+    m.add(shapes.box(0.04, 0.04, 0.04, 0.01, 1), '#1a1c22', { x: -0.36, y: 0.97, z }, { ao: false });
   }
-  for (const x of [-0.6, 0.6]) m.add(shapes.box(0.04, 0.05, 0.6, 0.02, 1), CHROME, { x, y: 0.16, z: 0 }, { ao: false });
+  m.add(shapes.box(0.04, 0.36, 0.64, 0.02, 1), GLASS_TINT, { x: 0.42, y: 0.68, z: 0, rz: 0.12 }, { ao: false });
+  m.add(shapes.box(0.04, 0.34, 0.64, 0.02, 1), GLASS_TINT, { x: -0.5, y: 0.68, z: 0 }, { ao: false });
+  for (const z of [-0.36, 0.36]) m.add(shapes.box(0.78, 0.32, 0.035, 0.012, 1), GLASS_TINT, { x: -0.04, y: 0.68, z }, { ao: false });
+  // door crease
+  m.add(shapes.box(0.02, 0.28, 0.72, 0.008, 1), '#101218', { x: 0.08, y: 0.5, z: 0 }, { ao: false });
+  carLights(m, 0.62, -0.62, 0.28, 0.3);
+  carBumpers(m, 0.64, -0.64, 0.72, 0.18);
+}
+
+/** Boxy delivery van. */
+function carVan(m: Merge, c: string): void {
+  carWheels(m, 0.34, 0.38, 0.13);
+  m.add(shapes.box(1.4, 0.34, 0.76, 0.08, 3), c, { x: 0, y: 0.34, z: 0 });
+  m.add(shapes.box(0.98, 0.78, 0.74, 0.06, 2), c, { x: -0.14, y: 0.84, z: 0 });
+  m.add(shapes.box(0.92, 0.04, 0.7, 0.015, 1), '#1a1c22', { x: -0.14, y: 1.24, z: 0 }, { ao: false });
+  m.add(shapes.box(0.4, 0.4, 0.72, 0.05, 2), c, { x: 0.5, y: 0.6, z: 0 });
+  m.add(shapes.box(0.04, 0.3, 0.66, 0.02, 1), GLASS_TINT, { x: 0.7, y: 0.64, z: 0, rz: 0.1 }, { ao: false });
+  for (const z of [-0.37, 0.37]) m.add(shapes.box(0.3, 0.28, 0.035, 0.012, 1), GLASS_TINT, { x: 0.5, y: 0.62, z }, { ao: false });
+  m.add(shapes.box(0.03, 0.6, 0.72, 0.01, 1), '#101218', { x: -0.62, y: 0.8, z: 0 }, { ao: false });
+  carLights(m, 0.72, -0.72, 0.3, 0.32);
+  carBumpers(m, 0.74, -0.74, 0.74, 0.18);
+}
+
+/** Short city hatch. */
+function carHatch(m: Merge, c: string): void {
+  carWheels(m, 0.28, 0.32, 0.11);
+  m.add(shapes.box(0.95, 0.22, 0.62, 0.07, 3), c, { x: 0, y: 0.24, z: 0 });
+  m.add(shapes.box(0.72, 0.36, 0.58, 0.06, 2), c, { x: -0.02, y: 0.5, z: 0 });
+  m.add(shapes.box(0.28, 0.1, 0.6, 0.04, 2), c, { x: 0.38, y: 0.36, z: 0 });
+  m.add(shapes.box(0.04, 0.28, 0.52, 0.02, 1), GLASS_TINT, { x: 0.32, y: 0.52, z: 0, rz: 0.35 }, { ao: false });
+  m.add(shapes.box(0.04, 0.3, 0.52, 0.02, 1), GLASS_TINT, { x: -0.36, y: 0.52, z: 0, rz: -0.4 }, { ao: false });
+  for (const z of [-0.3, 0.3]) m.add(shapes.box(0.55, 0.24, 0.03, 0.01, 1), GLASS_TINT, { x: -0.02, y: 0.52, z }, { ao: false });
+  carLights(m, 0.48, -0.48, 0.22, 0.26);
+  carBumpers(m, 0.5, -0.5, 0.6);
+}
+
+/** Pickup: open bed behind the cab. */
+function carPickup(m: Merge, c: string): void {
+  carWheels(m, 0.32, 0.42, 0.13);
+  m.add(shapes.box(1.4, 0.26, 0.7, 0.08, 3), c, { x: 0, y: 0.28, z: 0 });
+  // cab
+  m.add(shapes.box(0.5, 0.42, 0.68, 0.06, 2), c, { x: 0.35, y: 0.58, z: 0 });
+  m.add(shapes.box(0.44, 0.035, 0.64, 0.015, 1), '#1a1c22', { x: 0.35, y: 0.8, z: 0 }, { ao: false });
+  m.add(shapes.box(0.04, 0.32, 0.62, 0.02, 1), GLASS_TINT, { x: 0.58, y: 0.58, z: 0, rz: 0.1 }, { ao: false });
+  for (const z of [-0.34, 0.34]) m.add(shapes.box(0.38, 0.28, 0.03, 0.01, 1), GLASS_TINT, { x: 0.35, y: 0.58, z }, { ao: false });
+  // open bed walls
+  m.add(shapes.box(0.72, 0.04, 0.66, 0.015, 1), c, { x: -0.35, y: 0.42, z: 0 });
+  for (const z of [-0.32, 0.32]) m.add(shapes.box(0.7, 0.18, 0.04, 0.015, 1), c, { x: -0.35, y: 0.5, z });
+  m.add(shapes.box(0.04, 0.18, 0.66, 0.015, 1), c, { x: -0.7, y: 0.5, z: 0 });
+  carLights(m, 0.72, -0.72, 0.28, 0.28);
+  carBumpers(m, 0.74, -0.74, 0.68, 0.16);
+}
+
+/** Long estate / wagon. */
+function carWagon(m: Merge, c: string): void {
+  carWheels(m, 0.3, 0.48, 0.12);
+  m.add(shapes.box(1.5, 0.24, 0.66, 0.07, 3), c, { x: 0, y: 0.26, z: 0 });
+  m.add(shapes.box(1.05, 0.36, 0.62, 0.06, 2), c, { x: -0.08, y: 0.54, z: 0 });
+  m.add(shapes.box(0.35, 0.12, 0.64, 0.05, 2), c, { x: 0.55, y: 0.38, z: 0 });
+  m.add(shapes.box(0.98, 0.035, 0.58, 0.015, 1), '#1a1c22', { x: -0.08, y: 0.74, z: 0 }, { ao: false });
+  for (const z of [-0.24, 0.24]) m.add(shapes.box(0.85, 0.025, 0.03, 0.01, 1), '#1a1c22', { x: -0.08, y: 0.78, z }, { ao: false });
+  m.add(shapes.box(0.04, 0.28, 0.56, 0.02, 1), GLASS_TINT, { x: 0.42, y: 0.54, z: 0, rz: 0.2 }, { ao: false });
+  m.add(shapes.box(0.04, 0.3, 0.56, 0.02, 1), GLASS_TINT, { x: -0.58, y: 0.54, z: 0 }, { ao: false });
+  for (const z of [-0.32, 0.32]) m.add(shapes.box(0.9, 0.26, 0.03, 0.01, 1), GLASS_TINT, { x: -0.08, y: 0.54, z }, { ao: false });
+  carLights(m, 0.76, -0.76, 0.26);
+  carBumpers(m, 0.78, -0.78, 0.64);
+}
+
+/** Low sports coupe. */
+function carCoupe(m: Merge, c: string): void {
+  carWheels(m, 0.32, 0.4, 0.12);
+  m.add(shapes.box(1.3, 0.16, 0.7, 0.07, 3), c, { x: 0, y: 0.2, z: 0 });
+  m.add(shapes.box(0.5, 0.1, 0.68, 0.05, 2), c, { x: 0.38, y: 0.3, z: 0, rz: -0.15 });
+  m.add(shapes.box(0.55, 0.22, 0.64, 0.05, 2), c, { x: -0.1, y: 0.4, z: 0 });
+  m.add(shapes.box(0.4, 0.14, 0.68, 0.05, 2), c, { x: -0.48, y: 0.32, z: 0 });
+  m.add(shapes.box(0.48, 0.03, 0.6, 0.012, 1), '#1a1c22', { x: -0.1, y: 0.52, z: 0 }, { ao: false });
+  m.add(shapes.box(0.04, 0.16, 0.58, 0.015, 1), GLASS_TINT, { x: 0.16, y: 0.42, z: 0, rz: 0.45 }, { ao: false });
+  m.add(shapes.box(0.04, 0.14, 0.58, 0.015, 1), GLASS_TINT, { x: -0.36, y: 0.42, z: 0, rz: -0.35 }, { ao: false });
+  for (const z of [-0.33, 0.33]) m.add(shapes.box(0.42, 0.12, 0.03, 0.01, 1), GLASS_TINT, { x: -0.1, y: 0.42, z }, { ao: false });
+  carLights(m, 0.66, -0.66, 0.28, 0.24);
+  carBumpers(m, 0.68, -0.68, 0.68, 0.14);
+}
+
+/** How many car silhouettes `v` cycles through (colour is independent). */
+export const CAR_STYLES = 8;
+
+/** `v`: colour from BODY.car, silhouette from CAR_STYLES — must look different at a glance (owner 2026-12-11). */
+function car(m: Merge, c: string, v: number): void {
+  const style = ((v % CAR_STYLES) + CAR_STYLES) % CAR_STYLES;
+  if (style === 0) carConvertible(m, c);
+  else if (style === 1) carSedan(m, c);
+  else if (style === 2) carSuv(m, c);
+  else if (style === 3) carVan(m, c);
+  else if (style === 4) carHatch(m, c);
+  else if (style === 5) carPickup(m, c);
+  else if (style === 6) carWagon(m, c);
+  else carCoupe(m, c);
 }
 
 function horse(m: Merge, c: string): void {
@@ -251,7 +397,7 @@ export function vehicleGeometry(kind: VehicleKind, v: number): BufferGeometry | 
   const c = colours[((v % colours.length) + colours.length) % colours.length];
   if (kind === 'bike') bike(m, c);
   else if (kind === 'scooter') scooter(m, c);
-  else if (kind === 'car') car(m, c);
+  else if (kind === 'car') car(m, c, v);
   else if (kind === 'motorbike') motorbike(m, c);
   else if (kind === 'sportscar') sportscar(m, c);
   else horse(m, c);

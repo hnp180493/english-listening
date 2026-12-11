@@ -28,12 +28,12 @@ export interface TowerSpec {
 /** From this many storeys a city block is drawn as a tower (props3d.ts buildScenery). */
 export const TOWER_MIN = 10;
 
+// AFK skyline palette (owner shot 2026-12-11): silver glass, blue glass, copper curtain, one stone punched
 const LOOKS: readonly Look[] = [
-  // (round 4, 2026-12-11: one cohesive warm palette like AFK City's, low saturation: sand, dark glass, brick, bronze)
-  { wall: '#d4c4a3', crown: '#9d9283', fill: 0.5, style: STYLE.punched, bay: 0.62 },
-  { wall: '#56626b', crown: '#6c7378', fill: 0.9, style: STYLE.curtain, bay: 0.5 },
-  { wall: '#a67b62', crown: '#8c6f5f', fill: 0.46, style: STYLE.punched, bay: 0.66 },
-  { wall: '#7d6a58', crown: '#7f7367', fill: 0.88, style: STYLE.curtain, bay: 0.5 },
+  { wall: '#b8c4d0', crown: '#9aa8b4', fill: 0.93, style: STYLE.curtain, bay: 0.46 },
+  { wall: '#3e4e5c', crown: '#5a6a78', fill: 0.95, style: STYLE.curtain, bay: 0.44 },
+  { wall: '#8c5640', crown: '#a86848', fill: 0.92, style: STYLE.curtain, bay: 0.46 },
+  { wall: '#d6cbb4', crown: '#9d9283', fill: 0.52, style: STYLE.punched, bay: 0.6 },
 ];
 
 const c = new Color();
@@ -174,42 +174,71 @@ export function addTower(fx: Facades, lights: Merge, t: TowerSpec, cx: number, c
   const podium = h >= 14 ? 3 : 2;
   const crown = 2;
   const shaftFloors = h - podium - crown;
-  // the podium: the whole footprint, shop fronts
-  fx.box(cx - hw, 0, cz - hd, cx + hw, podium * FLOOR, cz + hd, '#7f776a', '#5f5a52', { style: STYLE.shops, seed: hash2(t.seed, 1, 17), fill: 0.78, bay: 0.7 });
+  // podium: glass towers keep a matching base (dark shop box under a glass egg = "bullet floating")
+  const podWall = look.style === STYLE.curtain ? look.wall : '#7f776a';
+  const podRoof = look.style === STYLE.curtain ? look.crown : '#5f5a52';
+  fx.box(cx - hw, 0, cz - hd, cx + hw, podium * FLOOR, cz + hd, podWall, podRoof, { style: STYLE.shops, seed: hash2(t.seed, 1, 17), fill: 0.78, bay: 0.7 });
   if (silhouette > 0 && h >= 14) return addShape(silhouette, { fx, lights, look, cx, cz, hw, hd, h, podium, seed: t.seed });
-  // the shaft: one block, or stepped back twice (a "cake") on a big enough footprint
+  // shaft: AFK-style staggered slabs (setback + lateral offset), not one flat box
   const room = Math.min(hw, hd);
-  const steps = h >= 18 && room >= 1.2 && shape !== 0 ? 3 : 1;
+  const steps = h >= 16 && room >= 1.05 && shape !== 0 ? 3 : h >= 14 && room >= 1.0 ? 2 : 1;
   let y = podium;
-  let inset = 0.28;
-  const parts = steps === 3 ? [0.5, 0.3, 0.2] : [1];
+  let inset = 0.22;
+  const parts = steps === 3 ? [0.48, 0.32, 0.2] : steps === 2 ? [0.62, 0.38] : [1];
+  const stagger = hash2(t.seed, 4, 17) < 0.5 ? 1 : -1;
   let topInset = inset;
+  let lastCx = cx;
+  let lastCz = cz;
   parts.forEach((share, k) => {
     const floors = k === parts.length - 1 ? shaftFloors - (y - podium) : Math.max(2, Math.round(shaftFloors * share));
     const ix = Math.min(hw - 0.35, inset);
     const iz = Math.min(hd - 0.35, inset);
-    fx.box(cx - hw + ix, y * FLOOR, cz - hd + iz, cx + hw - ix, (y + floors) * FLOOR, cz + hd - iz, look.wall, look.crown, { style: look.style, seed: hash2(t.seed, 2 + k, 17), fill: look.fill, bay: look.bay });
+    // copper AFK tower: each tier slides a hair so the silhouette reads as stacked slabs
+    const ox = steps > 1 ? stagger * k * Math.min(0.28, room * 0.12) : 0;
+    const oz = steps > 1 ? (k % 2 === 0 ? 1 : -1) * Math.min(0.18, room * 0.08) : 0;
+    lastCx = cx + ox;
+    lastCz = cz + oz;
+    fx.box(lastCx - hw + ix, y * FLOOR, lastCz - hd + iz, lastCx + hw - ix, (y + floors) * FLOOR, lastCz + hd - iz, look.wall, look.crown, { style: look.style, seed: hash2(t.seed, 2 + k, 17), fill: look.fill, bay: look.bay });
+    // ledge at each setback (reads when zoomed — AFK roofs have depth)
+    if (k > 0) {
+      const ly = y * FLOOR;
+      fx.solid(lastCx - hw + ix - 0.06, ly - 0.05, lastCz - hd + iz - 0.06, lastCx + hw - ix + 0.06, ly + 0.04, lastCz + hd - iz + 0.06, look.crown);
+    }
     topInset = Math.max(ix, iz);
     y += floors;
-    inset += 0.36;
+    inset += 0.32;
   });
-  // the crown: two storeys, lit at night, a darker cap on it
-  const ci = Math.min(Math.min(hw, hd) - 0.3, topInset + 0.2);
-  fx.box(cx - hw + ci, y * FLOOR, cz - hd + ci, cx + hw - ci, (y + crown) * FLOOR, cz + hd - ci, look.crown, look.crown, { style: STYLE.crown, seed: hash2(t.seed, 9, 17), fill: 0.74, bay: 0.46 });
+  const ci = Math.min(Math.min(hw, hd) - 0.3, topInset + 0.18);
+  fx.box(lastCx - hw + ci, y * FLOOR, lastCz - hd + ci, lastCx + hw - ci, (y + crown) * FLOOR, lastCz + hd - ci, look.crown, look.crown, { style: STYLE.crown, seed: hash2(t.seed, 9, 17), fill: 0.78, bay: 0.44 });
   const top = (y + crown) * FLOOR;
-  fx.solid(cx - hw + ci - 0.05, top, cz - hd + ci - 0.05, cx + hw - ci + 0.05, top + 0.07, cz + hd - ci + 0.05, '#9a9ea6');
-  // a band of light just under the cap, all the way round
-  lights.add(shapes.box(hw * 2 - ci * 2 + 0.1, 0.05, hd * 2 - ci * 2 + 0.1, 0.012, 1), '#ffd9a0', { x: cx, y: top - 0.03, z: cz }, { ao: false });
-  // on the roof: machinery, and on the tall ones an aerial with a beacon
-  const mw = Math.max(0.3, (hw - ci) * 0.7);
-  const md = Math.max(0.3, (hd - ci) * 0.6);
-  fx.solid(cx - mw * 0.5, top + 0.07, cz - md * 0.2, cx + mw * 0.5, top + 0.37, cz + md * 0.5, '#80858c');
-  if (h >= 16) {
-    const ah = 1.2 + h * 0.07;
-    fx.solid(cx - 0.03, top + 0.37, cz - 0.03, cx + 0.03, top + 0.37 + ah, cz + 0.03, '#b9bdc4');
-    lights.add(shapes.sphere(0.07, 8, 6), '#ff6a5a', { x: cx, y: top + 0.4 + ah, z: cz }, { ao: false });
+  fx.solid(lastCx - hw + ci - 0.05, top, lastCz - hd + ci - 0.05, lastCx + hw - ci + 0.05, top + 0.07, lastCz + hd - ci + 0.05, '#9a9ea6');
+  lights.add(shapes.box(hw * 2 - ci * 2 + 0.1, 0.05, hd * 2 - ci * 2 + 0.1, 0.012, 1), '#ffd9a0', { x: lastCx, y: top - 0.03, z: lastCz }, { ao: false });
+  // roof plant + helipad on tall ones (AFK cluster roofs)
+  const mw = Math.max(0.45, (hw - ci) * 0.7);
+  const md = Math.max(0.4, (hd - ci) * 0.6);
+  if (h >= 18) {
+    const pad = Math.max(0.35, Math.min(0.7, Math.min(hw, hd) - ci - 0.05));
+    fx.solid(lastCx - pad, top + 0.07, lastCz - pad, lastCx + pad, top + 0.1, lastCz + pad, '#2f8a3e');
+    fx.solid(lastCx - pad * 0.55, top + 0.1, lastCz - pad * 0.12, lastCx - pad * 0.32, top + 0.12, lastCz + pad * 0.12, '#eef5ee');
+    fx.solid(lastCx + pad * 0.32, top + 0.1, lastCz - pad * 0.12, lastCx + pad * 0.55, top + 0.12, lastCz + pad * 0.12, '#eef5ee');
+    fx.solid(lastCx - pad * 0.55, top + 0.1, lastCz - pad * 0.08, lastCx + pad * 0.55, top + 0.12, lastCz + pad * 0.08, '#eef5ee');
+  } else {
+    fx.solid(lastCx - mw * 0.5, top + 0.07, lastCz - md * 0.25, lastCx + mw * 0.5, top + 0.55, lastCz + md * 0.55, '#80858c');
+    fx.solid(lastCx - mw * 0.22, top + 0.55, lastCz - md * 0.05, lastCx + mw * 0.05, top + 0.78, lastCz + md * 0.35, '#9aa3ab');
   }
-  return top + (h >= 16 ? 0.4 + 1.2 + h * 0.07 : 0.4);
+  if (h >= 16) {
+    const ah = 1.4 + h * 0.07;
+    const ax = lastCx + (h >= 18 ? padShift(hw, ci) : 0);
+    const az = lastCz + (h >= 18 ? padShift(hd, ci) : 0);
+    fx.solid(ax - 0.045, top + 0.1, az - 0.045, ax + 0.045, top + 0.1 + ah, az + 0.045, '#b9bdc4');
+    lights.add(shapes.sphere(0.1, 8, 6), '#ff6a5a', { x: ax, y: top + 0.15 + ah, z: az }, { ao: false });
+    return top + 0.15 + ah;
+  }
+  return top + 0.85;
+}
+
+function padShift(half: number, ci: number): number {
+  return Math.max(0.35, half - ci - 0.25);
 }
 
 /** Towers grouped for the scene: one model for a chunk of them, built round the chunk's middle. */

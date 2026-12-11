@@ -50,7 +50,7 @@ import { getTownUi } from '../../townUi';
 /** The longest the loading card waits for avatars (ms). */
 const AVATAR_WAIT_MS = 9000;
 import type { CharAction, Character3D, Pet3D } from '../contracts';
-import { CITY_CINEMA_FOV, CITY_CINEMA_VIEW } from './cinemaView';
+import { CITY_CINEMA_DIST_MAX, CITY_CINEMA_DIST_MIN, CITY_CINEMA_FOV, CITY_CINEMA_VIEW, cityCinemaFov, cityCinemaPitchDelta } from './cinemaView';
 import { cameraPosition, rideStiffness, fullPullBack, fitDistance, followLead, followStiffness, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_RUN, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, yawAfter, zoomAfter } from './cameraRig';
 import { angleDiff, headingOf, octantHeading, towardViewer, type P3 } from './coords';
 import { WARP_FAR } from '../../map/mapCard';
@@ -71,9 +71,9 @@ export type { ActKind, BurstKind, Near, SafeInsets, StageTarget } from '../../en
 
 const DAY_PAL = paletteFor('day');
 const NIGHT_PAL = paletteFor('night');
-// Westbay's skies (round 4, 2026-12-11, next to AFK City's: a pale warm day sky, a dark blue-grey night, not violet)
-const CITY_DAY_PAL = { ...DAY_PAL, skyTop: '#a3c8e0', skyBottom: '#f0d9b8' };
-const CITY_NIGHT_PAL = { ...NIGHT_PAL, skyTop: '#0a1129', skyBottom: '#1b2850' };
+// Westbay's skies vs AFK (2026-12-11): pale warm day; night is deep navy almost black — not purple horizon
+const CITY_DAY_PAL = { ...DAY_PAL, skyTop: '#7eb8e8', skyBottom: '#f5e0c0' };
+const CITY_NIGHT_PAL = { ...NIGHT_PAL, skyTop: '#05040f', skyBottom: '#14102a' };
 const EMPTY_STATE: StageState = { built: [], decorations: [], lit: {}, marker: {}, theme: 'day' };
 /** Kept for the session: coming back puts the player where they were. */
 /** (by the map's rows: the city with other guests is another world object, the same map) */
@@ -89,8 +89,9 @@ const CINEMA_IDLE = 5;
 /** Westbay's cinema opening (three/scene/cinemaView.ts keeps these as numbers a test can read) and how far its idle sway turns (radians). */
 const CITY_CINEMA = CITY_CINEMA_VIEW;
 const CITY_SWAY = 0.5;
-/** Radius (tiles) of Westbay's cutaway tunnel from the street camera to the player (materials.ts Shared.tunnel). */
-const CITY_CUTAWAY_R = 3.2;
+/** Radius (tiles) of Westbay's cutaway tunnel from the street camera to the player (materials.ts Shared.tunnel).
+ *  Was 3.2 — ate whole façades into dither at night (owner 2026-12-11 "đèn giật giật"). */
+const CITY_CUTAWAY_R = 2.2;
 /** Cinema: how tightly the view follows the learner's drag once the glide in is over (higher: closer to the pointer). */
 const CINEMA_W = 13;
 /**
@@ -284,7 +285,7 @@ const UP_Y = new Vector3(0, 1, 0);
 const SLIDE_TIME = 0.45;
 
 /** How near a parked vehicle the player gets on it (tiles from its middle): the button shows, E works, a tap gets on. */
-const RIDE_REACH = 2;
+const RIDE_REACH = 2.8;
 /** Those talking aside nearer than this (tiles) to the player are framed with them (goal). */
 const ASIDE_FRAME = 4.5;
 
@@ -543,7 +544,8 @@ export class TownEngine3D {
     this.world = world;
     this.activitySpots = Object.entries(world.activities ?? {}) as [ActivitySpotId, { stand: Tile }][];
     this.gfx = flagsFor(resolveGfx(getGfxChoice(), readDevice()));
-    this.renderer = new WebGLRenderer({ canvas, antialias: this.gfx.antialias, alpha: true, powerPreference: 'high-performance' });
+    // logarithmic depth: tall Westbay towers + close zoom used to z-fight / shimmer on overlapping faces
+    this.renderer = new WebGLRenderer({ canvas, antialias: this.gfx.antialias, alpha: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
     // anything failing from here on would leave this context behind (a browser keeps only a few): free it, then fail
     try {
       this.renderer.setClearColor(0x000000, 0);
@@ -609,6 +611,8 @@ export class TownEngine3D {
     }
     this.skyT = -1;
     this.skyDirty = true;
+    // snap night so a headless shot at noon is not stuck mid-dawn lerp
+    if (this.skyForce) this.night = this.skyForce.night;
     // (what reads the sky as a rule sees the held one too: core/town/skyNow.ts holdSky)
     holdSky(this.skyForce ? { sky: this.skyForce, wet: this.wetForce ?? 0 } : null);
   }
@@ -1899,12 +1903,14 @@ export class TownEngine3D {
     if (!this.ridesMade && this.ready) {
       this.ridesMade = true;
       (this.world.vehicles ?? []).forEach((v, i) => {
-        const mesh = vehicleMesh(v.kind, i, this.town.mats.std);
+        // own look index (colour + silhouette); never fall back to park order alone — that made every kerb car twin
+        const look = v.v ?? i * 7 + 3;
+        const mesh = vehicleMesh(v.kind, look, this.town.mats.std);
         if (!mesh) return;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         this.town.scene.add(mesh);
-        this.rides.push({ kind: v.kind, x: v.at.x + 0.5, y: v.at.y + 0.5, heading: v.heading, mesh, v: i, parked: true, ...(v.keeper ? { keeper: v.keeper } : {}) });
+        this.rides.push({ kind: v.kind, x: v.at.x + 0.5, y: v.at.y + 0.5, heading: v.heading, mesh, v: look, parked: true, ...(v.keeper ? { keeper: v.keeper } : {}) });
       });
     }
     const me = this.people.get('player');
@@ -2364,9 +2370,17 @@ export class TownEngine3D {
     if (c) {
       c.touched = this.t;
       const S = this.world.size;
-      if (change.wheel) c.dist *= Math.exp(change.wheel * 0.0016);
+      const city = this.world.roads === 'asphalt';
+      const before = c.dist;
+      // city: snappier wheel so near↔far feels like AFK (owner 2026-12-11 "zoom thế nào cũng được")
+      if (change.wheel) c.dist *= Math.exp(change.wheel * (city ? 0.0024 : 0.0016));
       if (change.pinch && change.pinch > 0) c.dist /= change.pinch;
-      c.dist = Math.min(S * 1.5, Math.max(CINEMA_DIST_MIN, c.dist));
+      const min = city ? S * CITY_CINEMA_DIST_MIN : CINEMA_DIST_MIN;
+      const max = city ? S * CITY_CINEMA_DIST_MAX : S * 1.5;
+      c.dist = Math.min(max, Math.max(min, c.dist));
+      if (city) {
+        c.pitch = Math.min(CINEMA_PITCH_MAX, Math.max(CINEMA_PITCH_MIN, c.pitch + cityCinemaPitchDelta((c.dist - before) / S)));
+      }
       return;
     }
     this.zoomUser = zoomAfter(this.zoomUser, change);
@@ -2891,10 +2905,11 @@ export class TownEngine3D {
     this.town.setWeather(this.sky.mix.cloud, this.sky.glow * (1 - this.night * 0.5));
     this.skyDirty = false;
     const rig = lightRig(this.night);
-    // (a grey day is a little darker; a flash of lightning multiplies this)
-    this.baseExposure = rig.exposure * (1 - 0.14 * this.sky.mix.cloud * (1 - this.night));
+    // Westbay day a touch hotter so soft-renderer / cinema still reads sunny (owner 2026-12-11)
+    const cityDayBoost = this.world.roads === 'asphalt' && this.night < 0.4 ? 1.18 : 1;
+    this.baseExposure = rig.exposure * cityDayBoost * (1 - 0.14 * this.sky.mix.cloud * (1 - this.night));
     this.townExposure = this.baseExposure * (1 + 1.5 * this.flash);
-    this.renderer.toneMappingExposure = this.room ? roomExposure(this.night) : rig.exposure;
+    this.renderer.toneMappingExposure = this.room ? roomExposure(this.night) : this.baseExposure;
     for (const p of this.people.values()) p.ch.setNight(this.night);
     this.room?.setNight(this.night);
     this.pal = paletteFor(this.night > 0.5 ? 'night' : 'day');
@@ -3011,10 +3026,16 @@ export class TownEngine3D {
     const pos = cameraPosition(this.target, this.yaw, this.pitch, this.dist);
     this.camera.position.set(pos.x, pos.y, pos.z);
     this.camera.lookAt(this.target.x, this.target.y, this.target.z);
-    this.camera.near = Math.max(0.3, this.dist * 0.3);
-    this.camera.far = this.dist * 3 + this.world.size * 2;
+    // never scale near with dist — cinema far zoom made near ≈ 0.3×dist (100+ tiles) and sliced the city
+    // ("zoom cứ dính tường", owner 2026-12-11). Logarithmic depth keeps precision with a small near.
+    this.camera.near = 0.35;
+    this.camera.far = Math.max(this.dist * 5 + this.world.size * 4, 400);
     this.camera.setViewOffset(this.viewW, this.viewH, -this.shift.x, -this.shift.y, this.viewW, this.viewH);
-    this.camera.fov = this.cinema && this.world.roads === 'asphalt' ? CITY_CINEMA_FOV : FOV;
+    if (this.cinema && this.world.roads === 'asphalt') {
+      this.camera.fov = cityCinemaFov(this.cinema.dist / this.world.size);
+    } else {
+      this.camera.fov = this.cinema ? CITY_CINEMA_FOV : FOV;
+    }
     this.camera.updateProjectionMatrix();
   }
 
@@ -4044,8 +4065,9 @@ export class TownEngine3D {
     const ky = H / Math.max(1, this.viewH);
     const floors = this.town.mats.shared.holeFloor.value;
     const tunnels = this.town.mats.shared.tunnel.value;
-    // (Westbay's cutaway only with the camera behind the player in the street: not in the cinema, not in a room)
-    const cut = this.world.roads === 'asphalt' && !this.room && !this.cinema && (this.camMode === 'follow' || this.camMode === 'talk');
+    // Cutaway OFF in Westbay: tunnel discard made night walls/lights crawl as the player walked
+    // (owner 2026-12-11 "tường/đèn màu khác … lấp loé"). Person holes stay for talks only.
+    const cut = false;
     this.town.mats.shared.holes.value.forEach((h, i) => {
       // (on a vehicle the player is IN what stands in front of them: no hole is cut in their own car)
       const a: Actor | null | undefined = i === 0 ? (this.riding >= 0 ? null : this.sim.player) : r;
@@ -4066,7 +4088,9 @@ export class TownEngine3D {
       const c = this.project(mid.x, mid.y, mid.z);
       this.v.set(mid.x, mid.y, mid.z).applyMatrix4(this.camera.matrixWorldInverse);
       const tall = Math.max(20, Math.abs(feet.y - top.y));
-      h.set(c.x * kx, H - c.y * ky, tall * 0.72 * ky, this.v.z);
+      // night street: no person-hole dither either — same crawl on nearby walls (owner 2026-12-11)
+      const holeOn = this.night < 0.35 || i === 1;
+      h.set(c.x * kx, H - c.y * ky, holeOn ? tall * 0.72 * ky : 0, this.v.z);
       tunnels[i].set(mid.x, mid.y, mid.z, cut ? CITY_CUTAWAY_R : 0);
     });
     // in a conversation the strings of lights over the plaza step back, and so does any small thing bought for the

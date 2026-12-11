@@ -2,15 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { gradeNow } from './gradeLook';
 
 describe('the colour grade by the hour', () => {
-  it('is a gentle grade by day, warmer and richer at dusk, cooler and bluer at night', () => {
+  it('is a gentle grade by day, warmer and richer at dusk, warm amber lights on deep blacks at night (AFK)', () => {
     const day = gradeNow(0, 0, 0);
     const dusk = gradeNow(0.5, 1, 0);
     const night = gradeNow(1, 0, 0);
-    expect(day.sat).toBeLessThan(1);
+    expect(day.sat).toBeLessThanOrEqual(1);
     expect(dusk.sat).toBeGreaterThan(day.sat);
     expect(dusk.hi.x).toBeGreaterThan(dusk.hi.z);
-    expect(night.hi.z).toBeGreaterThan(night.hi.x);
-    expect(night.lo.z).toBeGreaterThan(0);
+    // dusk lows lean violet (AFK evening shade)
+    expect(dusk.lo.z).toBeGreaterThan(dusk.lo.y);
+    // night: warm highlights (amber windows)
+    expect(night.hi.x).toBeGreaterThan(night.hi.z);
+    expect(night.lo.x).toBeLessThan(0);
   });
 
   it('greys and weakens under cloud, and never leaves a sane range', () => {

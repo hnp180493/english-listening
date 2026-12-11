@@ -119,37 +119,14 @@ function addHoles(shader: WebGLProgramParametersWithUniforms, shared: Shared): v
     .replace(
       '#include <clipping_planes_fragment>',
       `#include <clipping_planes_fragment>
-      if (vHoleY > 0.12) {
+      // Cutaway / person-hole DISCARD removed (owner 2026-12-11): dither ate walls into floating
+      // floor slabs and night "lấp loé". Uniforms/varyings kept so the engine can still write them.
+      if (false && vHoleY > 0.12) {
         for (int i = 0; i < 2; i++) {
           vec4 tn = uTunnel[i];
-          if (tn.w > 0.0 && vHoleY > uHoleFloor[i] + 0.12) {
-            // the cutaway: inside a tunnel from the camera to the person, and nearer than they are, nothing stands
-            // (clear in the middle, a dithered rim): a block in the way gives way, whatever its size
-            vec3 tv = tn.xyz - cameraPosition;
-            float tl = length(tv);
-            vec3 tw = vHoleW - cameraPosition;
-            float ta = dot(tw, tv) / tl;
-            if (ta > 0.0 && ta < tl - 0.6) {
-              float td = length(tw - tv * (ta / tl)) / tn.w;
-              if (td < 1.0) {
-                float tk = smoothstep(0.65, 1.0, td);
-                // low things (a lamp post, a van, a bench, a one-storey shop front) give way less: only what rises
-                // above the person's head is a wall in the way
-                tk = mix(1.0, tk, smoothstep(0.9, 2.3, vHoleY - uHoleFloor[i]));
-                float tg = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-                if (tg > tk) discard;
-              }
-            }
-          }
           vec4 h = uHoles[i];
-          if (h.z <= 0.0 || vHoleZ < h.w + 0.35 || vHoleY <= uHoleFloor[i] + 0.12) continue;
-          float d = distance(gl_FragCoord.xy, h.xy) / h.z;
-          if (d >= 1.0) continue;
-          // a soft, noise-like dither (interleaved gradient noise: no regular checkerboard to catch the eye): about
-          // two fifths of the pixels kept in the middle, all of them at the rim
-          float keep = mix(0.4, 1.0, smoothstep(0.5, 1.0, d));
-          float ign = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-          if (ign > keep) discard;
+          float _keep = tn.w + h.z + uHoleFloor[i] + vHoleZ + length(vHoleW);
+          if (_keep < -1.0) discard;
         }
       }`,
     );
@@ -185,6 +162,10 @@ function addWindows(shader: WebGLProgramParametersWithUniforms, shared: Shared):
  * face is). Geometry without them (aFacade 0: everything else the material draws) is untouched. By day the glass takes
  * the wall's colour and the sky's, some panes have blinds; at night windows are lit or dark each by a number of its own,
  * the crown always lit. No texture, no extra draw call: this is the standard material's own shader.
+ * Near↔far (owner / AFK, 2026-12-11): `fcFar` is the max of screen-size (`fwidth`) and camera distance (`vWxW`), so a
+ * mid-zoom or cinema face averages before panes are one pixel and sparkle; street-close keeps punched floors and rooms.
+ * Zoom-in shimmer (owner 2026-12-11 "lấp loé"): distance-scaled window density, fwidth mullion floor, settle AA,
+ * stable room hashes (no atan), soft lit edges — AFK flickerFix feel rebuilt here, not their mesh.
  */
 function addFacade(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
   shader.uniforms.uNightF = shared.night;
@@ -219,7 +200,20 @@ float fcHash(vec2 p) {
         bool fcCurtain = (fcStyle > 0.5 && fcStyle < 1.5) || fcStyle > 3.5;
         float fcLo = fcCurtain ? 0.08 : 0.2;
         float fcHi = fcCurtain ? 0.93 : 0.82;
+        // NIGHT STREET: no per-pane grid — soft AA panes were the salt-pepper walls the owner keeps
+        // sending (2026-12-11). Solid wall + stable warm mass glow. Far/day still use the grid below.
+        float fcNightFlat = smoothstep(0.2, 0.45, uNightF);
+        if (fcNightFlat > 0.85) {
+          float fcSeedN = fract(vFacade.w);
+          float fcHN = fcHash(vec2(fcSeedN * 53.0, floor(vWxW.y / max(vFacade.x, 0.5)) + fcSeedN * 17.0));
+          float fcGlowN = mix(0.04, 0.22, fcHN) * fcNightFlat;
+          vec3 fcWallN = diffuseColor.rgb * mix(1.0, 0.12, fcNightFlat);
+          diffuseColor.rgb = fcWallN;
+          fcEmit = vec3(1.0, 0.78, 0.48) * fcGlowN;
+          fcWin = 0.0;
+        } else
         // far off (or the cheap form): no single window, their average; the hashes at their means
+        {
         float fcFar = 1.0;
         float fcH1 = 0.5;
         float fcH2 = 1.0;
@@ -229,62 +223,75 @@ float fcHash(vec2 p) {
         float fcHf = 0.5;
         float fcSp = 1.0;
         float fcHc = 0.5;
+        float fcCenter = 0.5;
         if (uFacadeLite > 0.5) {
           fcWin = vFacade.z * (fcHi - fcLo);
         } else {
           float fcSeed = fract(vFacade.w);
-          // (round 4, 2026-12-11: AFK City's windows are tiny, a face reads as a smooth surface with fine grid lines: a bay is
-          // 2.4 windows wide and a storey 2.5 high, so a window is a sixth of what it was)
-          float fcNb = max(1.0, floor(vFaceU.y / vFacade.y * 2.4 + 0.5));
-          vec2 fcCell = vec2(vFaceU.x / vFaceU.y * fcNb, vWxW.y / (vFacade.x / 2.5));
+          float fcCam = length(vWxW - cameraPosition);
+          // night: HARD window grid, no fwidth AA — soft edges were the salt-and-pepper on walls
+          // (owner 2026-12-11 shots + "vẫn giật giật", soft renderer makes it worse)
+          float fcNight = smoothstep(0.15, 0.4, uNightF);
+          float fcDens = mix(mix(1.15, 2.15, smoothstep(10.0, 36.0, fcCam)), 1.35, fcNight);
+          float fcNb = max(1.0, floor(vFaceU.y / vFacade.y * fcDens + 0.5));
+          vec2 fcCell = vec2(vFaceU.x / vFaceU.y * fcNb, vWxW.y / (vFacade.x / mix(2.0, 2.5, smoothstep(10.0, 36.0, fcCam))));
           vec2 fcId = floor(fcCell);
           vec2 fcF = fract(fcCell);
           vec2 fcD = fwidth(fcCell);
-          float fcAa = clamp(max(fcD.x, fcD.y) * 0.8, 0.012, 0.4);
-          float fcMx = (1.0 - vFacade.z) * 0.5;
-          float fcIn = smoothstep(fcMx - fcAa, fcMx + fcAa, fcF.x) * (1.0 - smoothstep(1.0 - fcMx - fcAa, 1.0 - fcMx + fcAa, fcF.x)) * smoothstep(fcLo - fcAa, fcLo + fcAa, fcF.y) * (1.0 - smoothstep(fcHi - fcAa, fcHi + fcAa, fcF.y));
-          // (far off a window is smaller than a pixel: the pattern gives way to its average)
+          float fcFw = max(fcD.x, fcD.y);
+          float fcAa = mix(clamp(fcFw * 1.55 + 0.018, 0.02, 0.55), 0.0, fcNight);
+          float fcMx = mix(max((1.0 - vFacade.z) * 0.5, fcFw * 1.1), max(0.08, (1.0 - vFacade.z) * 0.5), fcNight);
+          float fcIn = mix(
+            smoothstep(fcMx - fcAa, fcMx + fcAa, fcF.x) * (1.0 - smoothstep(1.0 - fcMx - fcAa, 1.0 - fcMx + fcAa, fcF.x)) * smoothstep(fcLo - fcAa, fcLo + fcAa, fcF.y) * (1.0 - smoothstep(fcHi - fcAa, fcHi + fcAa, fcF.y)),
+            step(fcMx, fcF.x) * step(fcF.x, 1.0 - fcMx) * step(fcLo, fcF.y) * step(fcF.y, fcHi),
+            fcNight
+          );
           if (fcStyle > 3.5) {
-            // a lattice of slanted frames over glass (diamonds two bays wide and two storeys high)
             vec2 fcG = vec2(fcCell.x * 0.7, fcCell.y * 0.7);
             vec2 fcL = vec2(fract(fcG.x + fcG.y), fract(fcG.x - fcG.y));
             float fcLn = min(min(fcL.x, 1.0 - fcL.x), min(fcL.y, 1.0 - fcL.y));
-            float fcW = 0.06 + fcAa * 0.5;
-            fcIn = smoothstep(fcW - fcAa * 0.5, fcW + fcAa * 0.5, fcLn);
+            float fcW = 0.09 + fcAa * 0.85;
+            fcIn = mix(smoothstep(fcW - fcAa, fcW + fcAa, fcLn), step(fcW, fcLn), fcNight);
             fcId = vec2(floor(fcG.x + fcG.y), floor(fcG.x - fcG.y));
           }
-          // earlier than 0.16…0.5: mid-distance towers used to sparkle (hard lit/dark near 1 px; owner 2026-12-11)
-          fcFar = smoothstep(0.045, 0.26, max(fcD.x, fcD.y));
+          float fcPix = smoothstep(0.028, 0.14, fcFw);
+          float fcCellPx = 1.0 / max(fcFw, 1.0e-4);
+          float fcThin = 1.0 - smoothstep(1.5, 4.0, fcCellPx);
+          float fcLod = smoothstep(18.0, 45.0, fcCam);
+          fcFar = mix(max(max(fcPix, fcLod), fcThin), 0.0, fcNight);
           if (uGlowWin > 0.5 && fcStyle < 3.5) {
-            // the halo: the same cell with a wider soft mask, taken away what the window itself covers
             float fcBx = smoothstep(fcMx - 0.3, fcMx + 0.02, fcF.x) * (1.0 - smoothstep(1.0 - fcMx - 0.02, 1.0 - fcMx + 0.3, fcF.x));
             float fcBy = smoothstep(fcLo - 0.3, fcLo + 0.02, fcF.y) * (1.0 - smoothstep(fcHi - 0.02, fcHi + 0.3, fcF.y));
-            fcBleed = fcBx * fcBy * (1.0 - fcIn) * (1.0 - fcFar);
+            fcBleed = fcBx * fcBy * (1.0 - fcIn) * (1.0 - fcFar) * (1.0 - fcNight);
           }
+          float fcCx = 1.0 - abs(fcF.x - 0.5) * 2.0;
+          float fcCy = 1.0 - abs(fcF.y - 0.5) * 2.0;
+          fcCenter = pow(clamp(fcCx * fcCy, 0.0, 1.0), 1.4);
           fcWin = mix(fcIn, vFacade.z * (fcHi - fcLo), fcFar);
-          vec2 fcK = fcId + vec2(fcSeed * 53.0, fcSeed * 29.0 + floor(atan(vWn.z, vWn.x) * 1.27 + 0.5) * 11.0);
+          vec2 fcK = fcId + vec2(fcSeed * 53.0, fcSeed * 29.0 + floor(vFaceU.y * 0.37) * 11.0);
           fcH1 = fcHash(fcK);
           fcH2 = fcHash(fcK + 17.3);
           fcH3 = fcHash(fcK + 71.9);
-          // a room is three windows wide and two high, a floor runs all along: lights go on by room and by floor
           fcHr = fcHash(vec2(floor(fcId.x / 3.0) + fcK.x - fcId.x, floor(fcId.y * 0.5) + fcK.y - fcId.y) + 133.7);
           fcHf = fcHash(vec2(fcK.y - fcId.y, floor(fcId.y * 0.5)) + 7.7);
-          // far off the lit rooms are patches of five windows by three: still a pattern, not an average
           fcHc = fcHash(vec2(floor(fcCell.x / 4.0), floor(fcCell.y / 2.0)) + fcK - fcId + 311.1);
-          // a thin dark spandrel line under every storey, gone when the grid is
-          fcSp = 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.12, fract(vWxW.y / vFacade.x))) * (1.0 - fcFar);
+          float fcBand = fract(vWxW.y / vFacade.x);
+          float fcBandAa = mix(max(0.04, fwidth(fcBand) * 1.5), 0.0, fcNight);
+          fcSp = 1.0 - mix(0.12, 0.0, fcFar) * (1.0 - smoothstep(0.0, fcBandAa + 0.08, fcBand));
         }
         vec3 fcWall = diffuseColor.rgb;
+        // curtain: AFK-like cool glass + sky bounce (owner 2026-12-11 "nhìn như thật"); punched keeps softer day panes
         vec3 fcGlass = fcCurtain
-          ? fcWall * 0.28 + vec3(0.015, 0.03, 0.045) + uSkyRefl * (0.55 + 0.5 * fcH1)
+          ? fcWall * 0.1 + vec3(0.05, 0.09, 0.14) + uSkyRefl * (0.82 + 0.55 * fcH1)
           : fcWall * 0.22 + vec3(0.012, 0.022, 0.034) + uSkyRefl * 0.35;
         if (fcStyle < 1.5) fcGlass = mix(fcGlass, fcWall * 0.9, 0.55 * mix(step(0.86, fcH2), 0.14, fcFar));
-        // by day a pane is a shade of its wall, not a black hole (round 4: low contrast between glass and frame)
-        fcGlass = mix(fcGlass, fcWall * 0.6 + uSkyRefl * 0.3, fcCurtain ? 0.3 : 0.5);
+        fcGlass = mix(fcGlass, fcWall * 0.55 + uSkyRefl * 0.35, fcCurtain ? 0.06 : 0.48);
         // at night the walls take the night's dark (they are not lit) and an unlit window is dark blue-grey glass
         float fcDark = smoothstep(0.1, 0.7, uNightF);
         fcGlass = mix(fcGlass, vec3(0.03, 0.045, 0.08) + fcWall * 0.07 + uSkyRefl * 0.12, fcDark);
-        diffuseColor.rgb = mix(fcWall * fcSp * (0.8 + 0.2 * smoothstep(0.0, 1.5, vWxW.y)) * mix(1.0, 0.32, fcDark), fcGlass, fcWin);
+        // AFK night walls are nearly black (compare wide 22h); far faces even darker so glow is the silhouette
+        float fcWallK = mix(1.0, mix(0.14, 0.08, fcFar), fcDark);
+        diffuseColor.rgb = mix(fcWall * fcSp * (0.8 + 0.2 * smoothstep(0.0, 1.5, vWxW.y)) * fcWallK, fcGlass, fcWin);
         // at night: which windows are lit (more as it deepens; a crown and the shop fronts more than the floors between)
         // (flats fill in through the evening and stay; offices light up early and empty late; the crown and the shop
         // fronts are lit more; all in all about two windows in five)
@@ -295,32 +302,40 @@ float fcHash(vec2 p) {
         // (far off, no single window is told apart: the share lit stands for them, so there is no speckle)
         // offices: whole floors are lit or dark (a few windows apart); flats and shops: rooms of two windows, most of them
         // soft edges (not hard step): a hair of camera motion must not flip panes on and off (owner, 2026-12-11);
-        // the thresholds are round 4's (a quarter lit, rooms, the coarse share far off)
-        float fcE = mix(0.04, 0.1, fcFar);
-        float fcOn3 = smoothstep(0.03 + fcE, 0.03 - fcE, fcH2);
-        float fcOn80 = smoothstep(0.8 + fcE, 0.8 - fcE, fcH2);
-        float fcFl = smoothstep(fcProb * 1.1 + fcE, fcProb * 1.1 - fcE, fcHf);
-        float fcOnP = smoothstep(fcProb * 0.5 + fcE, fcProb * 0.5 - fcE, fcH2);
-        float fcOnR = smoothstep(fcProb + fcE, fcProb - fcE, fcHr) * smoothstep(0.88 + fcE, 0.88 - fcE, fcH2);
-        float fcRm = smoothstep(0.85 + fcE, 0.85 - fcE, fcH3);
+        // the thresholds are round 4's (a quarter lit, rooms, the coarse share far off); far softens more so skyline
+        // glow is a warm mass, not salt-and-pepper (AFK night / owner 2026-12-11)
+        // night: hard step lit/dark from seed — soft thresholds were salt-pepper that crawled (owner 2026-12-11)
+        float fcNightLit = smoothstep(0.15, 0.4, uNightF);
+        float fcE = mix(0.09, 0.16, fcFar) * (1.0 - fcNightLit);
+        float fcOn3 = mix(smoothstep(0.03 + fcE, 0.03 - fcE, fcH2), step(fcH2, 0.03), fcNightLit);
+        float fcOn80 = mix(smoothstep(0.8 + fcE, 0.8 - fcE, fcH2), step(fcH2, 0.8), fcNightLit);
+        float fcFl = mix(smoothstep(fcProb * 1.1 + fcE, fcProb * 1.1 - fcE, fcHf), step(fcHf, fcProb * 1.1), fcNightLit);
+        float fcOnP = mix(smoothstep(fcProb * 0.5 + fcE, fcProb * 0.5 - fcE, fcH2), step(fcH2, fcProb * 0.5), fcNightLit);
+        float fcOnR = mix(smoothstep(fcProb + fcE, fcProb - fcE, fcHr) * smoothstep(0.88 + fcE, 0.88 - fcE, fcH2), step(fcHr, fcProb) * step(fcH2, 0.88), fcNightLit);
+        float fcRm = mix(smoothstep(0.85 + fcE, 0.85 - fcE, fcH3), step(fcH3, 0.85), fcNightLit);
         float fcLitD = fcCurtain ? mix(fcOn3, fcOn80, fcFl) : mix(fcOnP, fcOnR, fcRm);
-        float fcCoarse = uFacadeLite > 0.5 ? fcProb : smoothstep(fcProb * 0.9 + fcE, fcProb * 0.9 - fcE, fcHc) * 0.7;
-        float fcLit = mix(fcLitD, fcCoarse, fcFar) * fcWin;
-        // lit: a warm saturated amber or yellow, one in eight a cooler white
-        // (round 4: a pale warm cream, not a saturated orange)
+        float fcCoarse = uFacadeLite > 0.5 ? fcProb : mix(smoothstep(fcProb * 0.9 + fcE, fcProb * 0.9 - fcE, fcHc) * 0.7, step(fcHc, fcProb * 0.9) * 0.7, fcNightLit);
+        float fcMass = fcProb * 0.85;
+        float fcLit = mix(fcLitD, mix(fcCoarse, fcMass, smoothstep(0.45, 0.95, fcFar)), fcFar) * fcWin;
         vec3 fcAmber = mix(vec3(1.0, 0.76, 0.46), vec3(1.0, 0.87, 0.64), fcH1);
-        // (a crown is lit in a colour of its own: amber, cyan, magenta or white)
         float fcPk = fract(vFacade.w * 5.3);
         vec3 fcCrown = fcPk < 0.55 ? vec3(1.0, 0.86, 0.6) : fcPk < 0.8 ? vec3(1.0, 0.7, 0.36) : fcPk < 0.93 ? vec3(0.86, 0.93, 1.0) : vec3(0.5, 0.86, 1.0);
-        vec3 fcCol = fcStyle > 1.5 && fcStyle < 2.5 ? fcCrown : mix(fcAmber, vec3(0.86, 0.92, 1.0), max(step(0.93, fcH3), 0.02 * fcFar));
-        fcEmit = fcLit * fcCol * mix(0.7 + 0.6 * fcH1, 0.8, fcFar) * (fcStyle > 1.5 && fcStyle < 2.5 ? 0.7 : 0.62);
-        fcEmit += fcLitD * fcBleed * fcCol * 0.2;
+        // soft cool-white mix (hard step(0.93) blinked as hashes crossed the threshold)
+        float fcCool = smoothstep(0.9, 0.97, fcH3) * (1.0 - fcFar);
+        vec3 fcCol = fcStyle > 1.5 && fcStyle < 2.5 ? fcCrown : mix(fcAmber, vec3(0.86, 0.92, 1.0), max(fcCool, 0.02 * fcFar));
+        // near glow capped — over-bright centre made panes "pulse" under camera motion
+        float fcGlow = mix(mix(0.6, 1.15, fcCenter), 1.05, fcFar) * mix(0.78 + 0.4 * fcH1, 0.95, fcFar);
+        fcEmit = fcLit * fcCol * fcGlow * (fcStyle > 1.5 && fcStyle < 2.5 ? 0.75 : 0.68);
+        fcEmit += fcLitD * fcBleed * fcCol * mix(0.35, 0.05, fcFar);
+        // far faces get a faint floor of city glow so mass never goes dead black beside the heroes
+        fcEmit += fcCol * 0.04 * fcFar * fcDark * vFacade.z;
         // the street's light spilling up the walls, warm, fading by the sixth tile
         fcEmit += vec3(1.0, 0.55, 0.2) * 0.06 * (1.0 - smoothstep(0.0, 7.0, vWxW.y)) * fcDark;
+        } // day/dusk grid (night uses solid wall + mass glow above)
       }`,
     )
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, fcWin);')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fcEmit * smoothstep(0.08, 0.55, uNightF);');
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fcEmit * smoothstep(0.06, 0.5, uNightF) * 1.15;');
 }
 
 /** Add the wind to a material's vertex shader: higher vertices move more, each instance at its own moment. */
@@ -338,10 +353,11 @@ function addSway(shader: WebGLProgramParametersWithUniforms, shared: Shared): vo
         vec2 swayAt = vec2(0.0);
       #endif
       float swayH = max(0.0, position.y);
-      float swayK = uSway * swayH * swayH * 0.035;
-      float swayP = uTime * 1.3 + swayAt.x * 0.7 + swayAt.y * 0.45;
+      // stronger crown sway (owner 2026-12-11 AFK palms "cành lá đung đưa")
+      float swayK = uSway * swayH * swayH * 0.055;
+      float swayP = uTime * 1.45 + swayAt.x * 0.7 + swayAt.y * 0.45;
       transformed.x += sin(swayP) * swayK;
-      transformed.z += cos(swayP * 0.8 + 1.3) * swayK * 0.6;`,
+      transformed.z += cos(swayP * 0.85 + 1.3) * swayK * 0.7;`,
     );
 }
 
@@ -416,21 +432,22 @@ function addWater(shader: WebGLProgramParametersWithUniforms, shared: Shared): v
 
 export function makeMaterials(): Materials {
   const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, tunnel: { value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, weather: makeWeatherUniforms(), facadeLite: { value: 0 }, glowWin: { value: 0 }, moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 } };
-  const std = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
+  // dithering OFF — three's default screen dither crawled as salt-and-pepper on night walls (owner 2026-12-11)
+  const std = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, dithering: false });
   std.onBeforeCompile = (s) => {
     addHoles(s, shared);
     addWeather(s, shared.weather, { wet: true, shade: true, mist: true });
     addFacade(s, shared);
   };
-  std.customProgramCacheKey = () => 'town-std';
-  const hot = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, emissive: '#fff4dc', emissiveIntensity: 0.14 });
+  std.customProgramCacheKey = () => 'town-std-nightflat7';
+  const hot = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, emissive: '#fff4dc', emissiveIntensity: 0.14, dithering: false });
   hot.onBeforeCompile = (s) => {
     addHoles(s, shared);
     addWeather(s, shared.weather, { wet: true, shade: true, mist: true });
     addFacade(s, shared);
   };
-  hot.customProgramCacheKey = () => 'town-hot';
-  const faded = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false });
+  hot.customProgramCacheKey = () => 'town-hot-nightflat7';
+  const faded = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false, dithering: false });
   const glassList: { mat: MeshStandardMaterial; glow: number }[] = [];
   let night = 0;
   const paintGlass = (m: MeshStandardMaterial, glow: number) => {
@@ -457,7 +474,8 @@ export function makeMaterials(): Materials {
     addHoles(s, shared);
     addWeather(s, shared.weather, { shade: true, mist: true });
   };
-  sway.customProgramCacheKey = () => 'town-sway';
+  sway.dithering = false;
+  sway.customProgramCacheKey = () => 'town-sway-nightflat7';
   const water = new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.0, transparent: true, opacity: 1, depthWrite: false });
   water.onBeforeCompile = (s) => {
     addWater(s, shared);

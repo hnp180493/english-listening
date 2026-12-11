@@ -6,7 +6,7 @@
 import { BoxGeometry, Group, Mesh, type BufferGeometry } from 'three';
 import type { Materials } from './materials';
 import { Merge, shapes } from './merge';
-import { HEROES, type Arena, type Bridge, type Needle, type Pillar } from './landmarks';
+import { HEROES, type Arena, type Bridge, type Needle, type Pillar, type Twist } from './landmarks';
 import { Facades } from './towers';
 import { STYLE } from './towerShapes';
 
@@ -28,7 +28,8 @@ function needle(p: Parts, n: Needle): void {
   let y0 = G - 0.2;
   n.tiers.forEach((t, i) => {
     const last = i === n.tiers.length - 1;
-    fx.box(n.x - t.half, y0, n.z - t.half, n.x + t.half, t.top, n.z + t.half, i === 0 ? '#9aa6b2' : '#6d8fb0', '#d9dde2', { style: last ? STYLE.crown : i === 0 ? STYLE.shops : STYLE.curtain, seed: 0.13 + i * 0.21, fill: 0.86, bay: 0.5 });
+    // AFK shard read: cool silver/blue glass curtain, dense panes (owner 2026-12-11 "nhìn như thật")
+    fx.box(n.x - t.half, y0, n.z - t.half, n.x + t.half, t.top, n.z + t.half, i === 0 ? '#a8b4c0' : '#5a7288', '#d9dde2', { style: last ? STYLE.crown : i === 0 ? STYLE.shops : STYLE.curtain, seed: 0.13 + i * 0.21, fill: last ? 0.8 : 0.94, bay: 0.44 });
     // a lit band round the top of each tier, a cap of steel over it
     const e = t.half + 0.06;
     lit.add(cube(e * 2, 0.22, e * 2), GLOW, { x: n.x, y: t.top - 0.12, z: n.z }, { ao: false });
@@ -65,34 +66,60 @@ function arena(p: Parts, a: Arena): void {
   // the lit ring round the wall's top, and at night a glow in the dome
   lit.add(shapes.torus(a.r + 0.05, 0.3, 36), GLOW_COOL, { ...at(G + 6.15), rx: Math.PI / 2, s: [1, sq, 1] }, { ao: false });
   lit.add(shapes.dome(a.r - 3, 20, 8), GLOW_COOL, { ...at(G + 8.35), s: [1, 0.12, sq] }, { ao: false });
-  // four floodlight masts
+  // four floodlight pylons — thick enough to read at cinema (0.14×17 was "tăm que"; owner 2026-12-11)
   for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
     const mx = a.x + sx * (a.r * 0.78);
     const mz = a.z + sz * (a.r * sq * 0.9);
-    body.add(shapes.cyl(0.14, 0.24, 17, 6), '#b9bec4', { x: mx, y: G + 8.5, z: mz }, { ao: false });
-    body.add(cube(2.2, 0.9, 0.3), '#6b727b', { x: mx, y: G + 17.3, z: mz, ry: Math.atan2(sz, sx) }, { ao: false });
-    lit.add(cube(2.0, 0.7, 0.12), '#fff2c8', { x: mx - sx * 0.1, y: G + 17.3, z: mz - sz * 0.1, ry: Math.atan2(sz, sx) }, { ao: false });
+    body.add(shapes.cyl(0.42, 0.55, 9.5, 8), '#b9bec4', { x: mx, y: G + 5.2, z: mz }, { ao: false });
+    body.add(cube(2.8, 1.1, 0.55), '#6b727b', { x: mx, y: G + 10.2, z: mz, ry: Math.atan2(sz, sx) }, { ao: false });
+    lit.add(cube(2.4, 0.85, 0.22), '#fff2c8', { x: mx - sx * 0.12, y: G + 10.2, z: mz - sz * 0.12, ry: Math.atan2(sz, sx) }, { ao: false });
   }
+}
+
+/** A turning shaft you can name from the cinema (AFK twist read): floors rotate and thin, cyan edge band at night. */
+function twist(p: Parts, t: Twist): void {
+  const { fx, body, lit } = p;
+  const steps = 14;
+  const y0 = G;
+  const h = t.top - y0;
+  for (let i = 0; i < steps; i++) {
+    const a0 = y0 + (h * i) / steps;
+    const a1 = y0 + (h * (i + 1)) / steps;
+    const k = 1 - 0.35 * (i / (steps - 1));
+    const hw = t.half * k;
+    const hd = t.half * k * 0.92;
+    const ry = t.turn * (i / (steps - 1));
+    const c = Math.cos(ry);
+    const s = Math.sin(ry);
+    // four corners of the rotated footprint, then a AABB that still reads as a turn when stacked
+    const xs = [c * hw - s * hd, c * hw + s * hd, -c * hw + s * hd, -c * hw - s * hd].map((x) => t.x + x);
+    const zs = [s * hw + c * hd, s * hw - c * hd, -s * hw - c * hd, -s * hw + c * hd].map((z) => t.z + z);
+    const x0 = Math.min(...xs);
+    const x1 = Math.max(...xs);
+    const z0 = Math.min(...zs);
+    const z1 = Math.max(...zs);
+    fx.box(x0, a0, z0, x1, a1, z1, '#6a7f96', '#d9dde2', { style: i === steps - 1 ? STYLE.crown : STYLE.curtain, seed: 0.41 + i * 0.07, fill: 0.88, bay: 0.48 });
+    // cyan edge fin (AFK neon strip on the twist)
+    lit.add(cube(0.18, a1 - a0, 0.18), GLOW_COOL, { x: t.x + c * (hw + 0.12), y: (a0 + a1) / 2, z: t.z + s * (hw + 0.12) }, { ao: false });
+  }
+  body.add(cube(t.half * 1.3, 0.4, t.half * 1.3), '#cfd5dc', { x: t.x, y: t.top + 0.2, z: t.z }, { ao: false });
+  lit.add(shapes.sphere(0.28, 8, 6), '#ff6a55', { x: t.x, y: t.top + 0.55, z: t.z }, { ao: false });
 }
 
 function pillar(p: Parts, t: Pillar): void {
   const { body, lit } = p;
-  // three splayed legs into a hub, the shaft, the pod of three decks, a rod above it and the aerial
-  for (let k = 0; k < 3; k++) {
-    const a = (k / 3) * Math.PI * 2 + 0.3;
-    body.add(cube(0.9, 12, 0.9), '#e6e2d8', { x: t.x + Math.cos(a) * 1.7, y: G + 5.6, z: t.z + Math.sin(a) * 1.7, rz: -Math.cos(a) * 0.17, rx: Math.sin(a) * 0.17 }, { ao: false });
-  }
-  body.add(shapes.cyl(1.7, 2.4, 1.2, 12), '#d4cfc3', { x: t.x, y: G + 0.6, z: t.z }, { ao: false });
-  body.add(shapes.cyl(0.85, 1.35, t.pod - 12, 12), '#ece8de', { x: t.x, y: G + 12 + (t.pod - 12) / 2 - 0.3, z: t.z }, { ao: false });
-  // the pod: underside cone, a window deck, a red band, a roof deck, a cap
-  body.add(shapes.cone(3.4, 1.6, 16), '#c9c4b8', { x: t.x, y: t.pod - 0.8, z: t.z, rx: Math.PI }, { ao: false });
-  body.add(shapes.cyl(3.5, 3.5, 1.5, 16), '#3c4a5c', { x: t.x, y: t.pod + 0.75, z: t.z }, { ao: false });
-  body.add(shapes.cyl(3.7, 3.7, 0.7, 16), '#c9453b', { x: t.x, y: t.pod + 1.8, z: t.z }, { ao: false });
-  body.add(shapes.cyl(3.0, 3.5, 0.9, 16), '#d8d3c7', { x: t.x, y: t.pod + 2.5, z: t.z }, { ao: false });
-  lit.add(shapes.cyl(3.53, 3.53, 0.7, 16), GLOW, { x: t.x, y: t.pod + 0.8, z: t.z }, { ao: false });
-  body.add(shapes.cyl(0.4, 0.8, 7, 8), '#ece8de', { x: t.x, y: t.pod + 6.4, z: t.z }, { ao: false });
-  body.add(shapes.cyl(0.05, 0.3, t.top - t.pod - 9.8, 6), '#cfd5dc', { x: t.x, y: t.pod + 9.9 + (t.top - t.pod - 9.8) / 2, z: t.z }, { ao: false });
-  lit.add(shapes.sphere(0.3, 8, 6), '#ff6a55', { x: t.x, y: t.top + 0.1, z: t.z }, { ao: false });
+  // observation stump, not a CN matchstick — fat shaft + wide pod (owner 2026-12-11: "nhà tăm que")
+  body.add(shapes.cyl(5.5, 7.0, 3.2, 14), '#d4cfc3', { x: t.x, y: G + 1.5, z: t.z }, { ao: false });
+  body.add(shapes.cyl(4.2, 5.0, 12, 14), '#e6e2d8', { x: t.x, y: G + 9.5, z: t.z }, { ao: false });
+  body.add(shapes.cyl(3.6, 4.2, t.pod - 18, 14), '#ece8de', { x: t.x, y: G + 18 + (t.pod - 18) / 2 - 0.2, z: t.z }, { ao: false });
+  body.add(shapes.cone(5.5, 2.4, 16), '#c9c4b8', { x: t.x, y: t.pod - 1.0, z: t.z, rx: Math.PI }, { ao: false });
+  body.add(shapes.cyl(5.6, 5.6, 2.2, 16), '#3c4a5c', { x: t.x, y: t.pod + 1.1, z: t.z }, { ao: false });
+  body.add(shapes.cyl(5.9, 5.9, 1.0, 16), '#c9453b', { x: t.x, y: t.pod + 2.5, z: t.z }, { ao: false });
+  body.add(shapes.cyl(4.6, 5.4, 1.2, 16), '#d8d3c7', { x: t.x, y: t.pod + 3.4, z: t.z }, { ao: false });
+  lit.add(shapes.cyl(5.62, 5.62, 1.0, 16), GLOW, { x: t.x, y: t.pod + 1.15, z: t.z }, { ao: false });
+  body.add(shapes.cyl(1.8, 2.4, 5.5, 10), '#ece8de', { x: t.x, y: t.pod + 6.2, z: t.z }, { ao: false });
+  body.add(shapes.cyl(0.55, 1.0, Math.max(2, t.top - t.pod - 8), 8), '#cfd5dc', { x: t.x, y: t.pod + 8.5 + Math.max(2, t.top - t.pod - 8) / 2, z: t.z }, { ao: false });
+  lit.add(shapes.sphere(0.7, 8, 6), '#ff6a55', { x: t.x, y: t.top + 0.2, z: t.z }, { ao: false });
 }
 
 /** The deck's height at z: on the sand at the promenade, rising to its height over the bay by the first pylon. */
@@ -163,6 +190,7 @@ export function buildLandmarks(mats: Materials): Landmarks {
   for (const h of HEROES) {
     if (h.kind === 'needle') needle(parts, h);
     else if (h.kind === 'arena') arena(parts, h);
+    else if (h.kind === 'twist') twist(parts, h);
     else if (h.kind === 'pillar') pillar(parts, h);
     else bridge(parts, h);
   }

@@ -31,8 +31,8 @@ import { releaseTrafficSource, setTrafficSource, type TrafficSnapshot } from '..
 import { freshPace, hitting, paceReset, paceStep, type Pace } from './pace';
 import { reportCrash } from './tumble';
 
-/** How many cars drive Westbay (a guess: enough to meet some, few enough for the frame). */
-export const TRAFFIC_CARS = 16;
+/** How many cars drive Westbay (AFK-feel night life; capped by TrafficLayer MAX_CARS). */
+export const TRAFFIC_CARS = 24;
 /** A walker's gap from a post of the lights (tiles, centre to centre). */
 const POST_GAP = 0.3;
 /** The same offence at the same thing is counted again only after this long (s). */

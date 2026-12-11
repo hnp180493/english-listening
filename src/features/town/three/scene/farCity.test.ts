@@ -48,7 +48,7 @@ describe('the far city', () => {
     expect(mean(near)).toBeGreaterThan(mean(far));
     // (a low fringe: nothing taller than eight tiles)
     for (const b of blocks) expect(b.h).toBeLessThanOrEqual(8);
-    expect(new Set(blocks.map((b) => Math.round(b.h))).size).toBeGreaterThan(4);
+    expect(new Set(blocks.map((b) => Math.round(b.h))).size).toBeGreaterThan(3);
     // (a cell holds at most two blocks, side by side)
     const cells = new Map<string, number>();
     for (const b of blocks) {

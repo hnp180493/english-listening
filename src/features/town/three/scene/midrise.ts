@@ -30,8 +30,11 @@ export interface Joined {
   s: boolean;
 }
 
-/** A block's walls stand this far in from the edge of its tiles where nothing touches (core/town/colliders.ts BLOCK_INSET − 0.04). */
-export const WALL_INSET = 0.12;
+/**
+ * A block's walls stand this far in from the edge of its tiles (core/town/colliders.ts BLOCK_INSET).
+ * 0.12 vanished at cinema; 0.32 leaves a clear dark slit between neighbours (owner 2026-12-11: "nhà dính chùm").
+ */
+export const WALL_INSET = 0.32;
 /** The shop floor is a little higher than the floors above it. */
 export const SHOP_FLOOR = 0.8;
 /**
@@ -50,13 +53,14 @@ interface Look {
   bay: number;
 }
 
-// a city's own colours, not the town's pastels: sand stone, blue-grey, brick, pale concrete
+// AFK-ish variety: sand / cream / brick + glass curtain + pale modern (owner 2026-12-11 "xấu" = one muddy brown)
 const LOOKS: readonly Look[] = [
-  // (round 4: sand, warm grey, brick, cream with dark roofs: AFK City's palette, low saturation)
-  { wall: '#d4c4a3', shop: '#8d8272', band: '#b8a888', roof: '#5f5851', style: STYLE.punched, fill: 0.5, bay: 0.6 },
-  { wall: '#aba296', shop: '#7d756b', band: '#948b7e', roof: '#5a5a5c', style: STYLE.punched, fill: 0.62, bay: 0.55 },
-  { wall: '#a67b62', shop: '#7c5a4b', band: '#8f6a55', roof: '#5c4b44', style: STYLE.punched, fill: 0.46, bay: 0.66 },
-  { wall: '#e0d4ba', shop: '#857b6b', band: '#c4b8a0', roof: '#66605a', style: STYLE.punched, fill: 0.56, bay: 0.6 },
+  { wall: '#d8cbb0', shop: '#8d8272', band: '#c4b79a', roof: '#5a5550', style: STYLE.punched, fill: 0.52, bay: 0.58 },
+  { wall: '#b0b8c2', shop: '#6a727c', band: '#8a949e', roof: '#4a5058', style: STYLE.curtain, fill: 0.88, bay: 0.48 },
+  { wall: '#b07a5e', shop: '#7c5a4b', band: '#9a6a55', roof: '#5c4b44', style: STYLE.punched, fill: 0.48, bay: 0.64 },
+  { wall: '#e8e2d4', shop: '#857b6b', band: '#d0c8b4', roof: '#5e5a56', style: STYLE.punched, fill: 0.58, bay: 0.58 },
+  { wall: '#6a7888', shop: '#4a5460', band: '#7a8898', roof: '#3a424c', style: STYLE.curtain, fill: 0.9, bay: 0.46 },
+  { wall: '#cfc8bc', shop: '#7a7468', band: '#b8b0a4', roof: '#55524e', style: STYLE.punched, fill: 0.55, bay: 0.6 },
 ];
 
 const tint = new Color();
@@ -85,68 +89,109 @@ export function addBlock(fx: Facades, b: BlockSpec, cx: number, cz: number, join
   const style = h >= GLASS_FROM ? look.style : STYLE.punched;
   const fill = style === STYLE.punched && look.style === STYLE.curtain ? 0.58 : look.fill;
   const bay = style === STYLE.punched && look.style === STYLE.curtain ? 0.62 : look.bay;
-  // the shop floor, then the floors above
+  // shop + shaft (taller mid-rise steps the top floors in — massing, not one extruded box)
   fx.box(x0, 0, z0, x1, SHOP_FLOOR, z1, look.shop, look.shop, { style: STYLE.shops, seed: rnd(2), fill: 0.74, bay: 0.72, floorH: SHOP_FLOOR });
+  const stepIn = h >= 5 && Math.min(b.w, b.d) >= 3 ? 0.12 : 0;
+  const midTop = SHOP_FLOOR + Math.max(1, h - 1 - (stepIn > 0 ? 2 : 0)) * FLOOR;
   const top = SHOP_FLOOR + (h - 1) * FLOOR;
-  fx.box(x0, SHOP_FLOOR, z0, x1, top, z1, wall, look.roof, { style, seed: rnd(3), fill, bay });
-  // a band between the shops and the floors, a cornice under the roof: they catch the light and break the wall
-  const cw = 0.025;
-  fx.solid(x0 - cw, SHOP_FLOOR - 0.04, z0 - cw, x1 + cw, SHOP_FLOOR + 0.02, z1 + cw, look.band);
-  // cornice ends just under the roof (not on it: coplanar tops z-fight)
-  if (h >= 4) fx.solid(x0 - cw, top - 0.06, z0 - cw, x1 + cw, top - ROOF_EPS, z1 + cw, look.band);
-  // the roof: a parapet all round, then what stands on it (parapet sits above the roof plane)
-  const pt = 0.05;
-  const ph = 0.09;
+  fx.box(x0, SHOP_FLOOR, z0, x1, midTop, z1, wall, look.roof, { style, seed: rnd(3), fill, bay });
+  if (stepIn > 0) fx.box(x0 + stepIn, midTop, z0 + stepIn, x1 - stepIn, top, z1 - stepIn, shade(wall, -0.03), look.roof, { style, seed: rnd(4), fill, bay: bay * 0.95 });
+  // shop awning + belt + roof cornice — stick out only on open sides (stay in the tile)
+  const cw = 0.04;
+  const awn = 0.07;
+  const ox0 = joined.w ? x0 : x0 - awn;
+  const ox1 = joined.e ? x1 : x1 + awn;
+  const oz0 = joined.n ? z0 : z0 - awn;
+  const oz1 = joined.s ? z1 : z1 + awn;
+  fx.solid(ox0, SHOP_FLOOR - 0.12, oz0, ox1, SHOP_FLOOR - 0.05, oz1, shade(look.band, -0.08));
+  const bx0 = joined.w ? x0 : x0 - cw;
+  const bx1 = joined.e ? x1 : x1 + cw;
+  const bz0 = joined.n ? z0 : z0 - cw;
+  const bz1 = joined.s ? z1 : z1 + cw;
+  fx.solid(bx0, SHOP_FLOOR - 0.05, bz0, bx1, SHOP_FLOOR + 0.035, bz1, look.band);
+  if (h >= 4) fx.solid(bx0, top - 0.08, bz0, bx1, top - ROOF_EPS, bz1, look.band);
+  // floor ledges every two storeys (readable when zoomed in — owner 2026-12-11 "chi tiết")
+  for (let fl = 2; fl < h - 1; fl += 2) {
+    const y = SHOP_FLOOR + (fl - 1) * FLOOR;
+    if (y >= midTop - 0.05) break;
+    fx.solid(bx0, y - 0.03, bz0, bx1, y + 0.015, bz1, shade(look.band, -0.04));
+  }
+  // corner pilasters (skip postage-stamp lots)
+  if (b.w >= 2 && b.d >= 2) {
+    const pil = 0.055;
+    const pCol = shade(wall, -0.1);
+    for (const [px0, pz0, px1, pz1] of [
+      [x0, z0, x0 + pil, z0 + pil],
+      [x1 - pil, z0, x1, z0 + pil],
+      [x0, z1 - pil, x0 + pil, z1],
+      [x1 - pil, z1 - pil, x1, z1],
+    ] as const) fx.solid(px0, 0, pz0, px1, midTop, pz1, pCol);
+  }
+  // parapet (taller / thicker so it reads at street zoom)
+  const pt = 0.08;
+  const ph = 0.16;
   const para = shade(look.band, -0.05);
   const deck = top + ROOF_EPS;
-  fx.solid(x0, deck, z0, x1, deck + ph, z0 + pt, para);
-  fx.solid(x0, deck, z1 - pt, x1, deck + ph, z1, para);
-  fx.solid(x0, deck, z0 + pt, x0 + pt, deck + ph, z1 - pt, para);
-  fx.solid(x1 - pt, deck, z0 + pt, x1, deck + ph, z1 - pt, para);
-  // clutter sits on the same deck as the parapet (above the box roof, so nothing shares the roof plane)
+  const rx0 = x0 + stepIn;
+  const rx1 = x1 - stepIn;
+  const rz0 = z0 + stepIn;
+  const rz1 = z1 - stepIn;
+  fx.solid(rx0, deck, rz0, rx1, deck + ph, rz0 + pt, para);
+  fx.solid(rx0, deck, rz1 - pt, rx1, deck + ph, rz1, para);
+  fx.solid(rx0, deck, rz0 + pt, rx0 + pt, deck + ph, rz1 - pt, para);
+  fx.solid(rx1 - pt, deck, rz0 + pt, rx1, deck + ph, rz1 - pt, para);
   const roofY = deck;
-  const ix0 = x0 + 0.25;
-  const ix1 = x1 - 0.25;
-  const iz0 = z0 + 0.25;
-  const iz1 = z1 - 0.25;
+  const ix0 = rx0 + 0.2;
+  const ix1 = rx1 - 0.2;
+  const iz0 = rz0 + 0.2;
+  const iz1 = rz1 - 0.2;
   let high = deck + ph;
-  if (ix1 - ix0 < 0.3 || iz1 - iz0 < 0.3) return high;
+  if (ix1 - ix0 < 0.35 || iz1 - iz0 < 0.35) return high;
   const at = (k: number, lo: number, hi: number) => lo + (hi - lo) * rnd(k);
-  // the stair hut: a plain box with a darker lid
-  if (rnd(10) < 0.6) {
-    const hw = Math.min(0.26, (ix1 - ix0) * 0.3);
-    const hd = Math.min(0.2, (iz1 - iz0) * 0.3);
+  // stair hut — big enough to read when zoomed (was invisible dust)
+  if (rnd(10) < 0.75) {
+    const hw = Math.min(0.42, (ix1 - ix0) * 0.38);
+    const hd = Math.min(0.34, (iz1 - iz0) * 0.38);
     const px = at(11, ix0 + hw, ix1 - hw);
     const pz = at(12, iz0 + hd, iz1 - hd);
-    fx.solid(px - hw, roofY, pz - hd, px + hw, roofY + 0.3, pz + hd, shade(wall, -0.06));
-    fx.solid(px - hw - 0.02, roofY + 0.3, pz - hd - 0.02, px + hw + 0.02, roofY + 0.34, pz + hd + 0.02, look.roof);
-    high = Math.max(high, roofY + 0.34);
+    fx.solid(px - hw, roofY, pz - hd, px + hw, roofY + 0.48, pz + hd, shade(wall, -0.06));
+    fx.solid(px - hw - 0.03, roofY + 0.48, pz - hd - 0.03, px + hw + 0.03, roofY + 0.55, pz + hd + 0.03, look.roof);
+    high = Math.max(high, roofY + 0.55);
   }
-  // air-conditioning boxes: more of them on a bigger roof
-  const acs = Math.min(5, 1 + Math.floor((ix1 - ix0) * (iz1 - iz0) * 0.5 + rnd(13) * 2));
+  // HVAC — chunky (AFK rooftop clutter)
+  const acs = Math.min(4, 1 + Math.floor((ix1 - ix0) * (iz1 - iz0) * 0.35 + rnd(13) * 1.5));
   for (let i = 0; i < acs; i++) {
-    const aw = 0.1 + rnd(20 + i) * 0.06;
-    const ad = 0.07 + rnd(30 + i) * 0.04;
+    const aw = 0.16 + rnd(20 + i) * 0.1;
+    const ad = 0.12 + rnd(30 + i) * 0.08;
+    const ah = 0.18 + rnd(60 + i) * 0.1;
     const px = at(40 + i, ix0 + aw, ix1 - aw);
     const pz = at(50 + i, iz0 + ad, iz1 - ad);
-    fx.solid(px - aw, roofY, pz - ad, px + aw, roofY + 0.1 + rnd(60 + i) * 0.04, pz + ad, i % 2 ? '#aeb4ba' : '#c5c9cd');
+    fx.solid(px - aw, roofY, pz - ad, px + aw, roofY + ah, pz + ad, i % 2 ? '#9aa3ab' : '#b8c0c6');
   }
-  // a water tank on legs
-  if (h >= 3 && rnd(14) < 0.4) {
-    const px = at(15, ix0 + 0.2, ix1 - 0.2);
-    const pz = at(16, iz0 + 0.2, iz1 - 0.2);
-    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) fx.solid(px + sx * 0.11 - 0.015, roofY, pz + sz * 0.11 - 0.015, px + sx * 0.11 + 0.015, roofY + 0.14, pz + sz * 0.11 + 0.015, '#5c5a58');
-    fx.prism(px, roofY + 0.14, pz, 0.17, 0.26, 8, rnd(17) < 0.5 ? '#8c6e50' : '#9aa5ae');
-    fx.prism(px, roofY + 0.4, pz, 0.06, 0.05, 6, '#5c5a58');
-    high = Math.max(high, roofY + 0.45);
+  // water tank (box, not prism — fewer tris, still reads)
+  if (h >= 3 && rnd(14) < 0.55 && ix1 - ix0 > 0.6 && iz1 - iz0 > 0.6) {
+    const px = at(15, ix0 + 0.28, ix1 - 0.28);
+    const pz = at(16, iz0 + 0.28, iz1 - 0.28);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) fx.solid(px + sx * 0.16 - 0.02, roofY, pz + sz * 0.16 - 0.02, px + sx * 0.16 + 0.02, roofY + 0.22, pz + sz * 0.16 + 0.02, '#5c5a58');
+    fx.solid(px - 0.22, roofY + 0.22, pz - 0.22, px + 0.22, roofY + 0.58, pz + 0.22, rnd(17) < 0.5 ? '#8c6e50' : '#9aa5ae');
+    fx.solid(px - 0.06, roofY + 0.58, pz - 0.06, px + 0.06, roofY + 0.68, pz + 0.06, '#5c5a58');
+    high = Math.max(high, roofY + 0.68);
   }
-  // an aerial on the taller ones
-  if (h >= 7 && rnd(18) < 0.4) {
+  // flue / chimney
+  if (h >= 4 && rnd(22) < 0.5) {
+    const px = at(23, ix0 + 0.12, ix1 - 0.12);
+    const pz = at(24, iz0 + 0.12, iz1 - 0.12);
+    fx.solid(px - 0.07, roofY, pz - 0.07, px + 0.07, roofY + 0.55, pz + 0.07, '#7a6a5c');
+    fx.solid(px - 0.09, roofY + 0.55, pz - 0.09, px + 0.09, roofY + 0.62, pz + 0.09, '#5c5048');
+    high = Math.max(high, roofY + 0.62);
+  }
+  // aerial
+  if (h >= 6 && rnd(18) < 0.55) {
     const px = at(19, ix0 + 0.1, ix1 - 0.1);
     const pz = at(21, iz0 + 0.1, iz1 - 0.1);
-    fx.solid(px - 0.012, roofY, pz - 0.012, px + 0.012, roofY + 0.7, pz + 0.012, '#b9bdc4');
-    fx.solid(px - 0.1, roofY + 0.5, pz - 0.008, px + 0.1, roofY + 0.52, pz + 0.008, '#b9bdc4');
-    high = Math.max(high, roofY + 0.7);
+    fx.solid(px - 0.018, roofY, pz - 0.018, px + 0.018, roofY + 1.05, pz + 0.018, '#b9bdc4');
+    fx.solid(px - 0.16, roofY + 0.72, pz - 0.012, px + 0.16, roofY + 0.76, pz + 0.012, '#b9bdc4');
+    high = Math.max(high, roofY + 1.05);
   }
   return high;
 }

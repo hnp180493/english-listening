@@ -17,7 +17,7 @@ export const FLOOR = 0.62;
 export const STYLE = { punched: 0, curtain: 1, crown: 2, shops: 3, diagrid: 4 } as const;
 
 /** How many silhouettes there are (the `v` of a tower is look + 4 × silhouette: cityWorld.ts). */
-export const SHAPES = 11;
+export const SHAPES = 12;
 
 export interface Look {
   wall: string;
@@ -186,17 +186,37 @@ const heights = (y0: number, floors: number, m: number): number[] => Array.from(
 
 /** The "gherkin": a glass egg on a lattice, widest about two fifths up, ending in a lit point. */
 function gherkin(s: ShapeCtx): number {
-  const R = Math.min(s.hw, s.hd) * 0.94;
+  const R = Math.min(s.hw, s.hd) * 0.96;
   const floors = s.h - s.podium;
   const m = Math.max(8, Math.round(floors / 1.6));
-  const ys = heights(s.podium * FLOOR, floors, m);
-  const prof = (t: number) => (t <= 0.38 ? 0.62 + 0.38 * Math.sqrt(Math.max(0, 1 - ((0.38 - t) / 0.38) ** 2)) : Math.max(0.05, Math.sqrt(Math.max(0, 1 - ((t - 0.38) / 0.62) ** 2))));
+  const y0 = s.podium * FLOOR;
+  const ys = heights(y0, floors, m);
+  // fat foot on the podium (was 0.62 → floated like a bullet on a dark box; owner 2026-12-11)
+  const prof = (t: number) => (t <= 0.38 ? 0.88 + 0.12 * Math.sqrt(Math.max(0, 1 - ((0.38 - t) / 0.38) ** 2)) : Math.max(0.06, Math.sqrt(Math.max(0, 1 - ((t - 0.38) / 0.62) ** 2))));
   const rings = ys.map((_, i) => circle(16, s.cx, s.cz, R * prof(i / m)));
   const cut = Math.max(1, Math.min(m - 1, Math.round(m * (1 - 3 / floors))));
-  loft(s.fx, ys.slice(0, cut + 1), rings.slice(0, cut + 1), '#6f7d86', null, spec(s, STYLE.diagrid, 1, 0.82, 0.5), true);
-  crownTop(s, ys, rings, cut, '#e6b87a', true, 2);
+  // dark glass + diagrid (AFK night gherkin the owner envied 2026-12-11)
+  const glass = s.look.style === STYLE.curtain ? s.look.wall : '#3a4a58';
+  loft(s.fx, ys.slice(0, cut + 1), rings.slice(0, cut + 1), glass, null, spec(s, STYLE.diagrid, 1, 0.92, 0.46), true);
+  crownTop(s, ys, rings, cut, '#e8c878', true, 2);
+  // spiral amber bands (the AFK "nhìn mà ham" glow ribbons)
+  const H = floors * FLOOR;
+  for (let b = 0; b < 4; b++) {
+    const tMid = 0.18 + (b / 4) * 0.62;
+    for (let i = 0; i < 14; i++) {
+      const u = i / 14;
+      const t = tMid + (u - 0.5) * 0.1;
+      const a = b * 1.1 + u * Math.PI * 2 + tMid * 4.2 + s.seed;
+      const r = R * prof(Math.min(0.98, Math.max(0.02, t))) * 1.03;
+      const y = y0 + H * t;
+      s.lights.add(shapes.box(0.1, 0.42, 0.07, 0.02, 1), '#ffb84a', { x: s.cx + Math.cos(a) * r, y, z: s.cz + Math.sin(a) * r, ry: -a }, { ao: false });
+    }
+  }
   const top = ys[m];
-  return mast(s, top, 0.5);
+  // gold tip beacon
+  s.fx.solid(s.cx - 0.12, top - 0.05, s.cz - 0.12, s.cx + 0.12, top + 0.55, s.cz + 0.12, '#f0d080');
+  s.lights.add(shapes.sphere(0.18, 10, 8), '#ffe08a', { x: s.cx, y: top + 0.7, z: s.cz }, { ao: false });
+  return mast(s, top + 0.75, 0.4);
 }
 
 /** A block whose floors turn, one over the next, and narrow a little as they go. */
@@ -315,24 +335,31 @@ function twin(s: ShapeCtx): number {
   return top;
 }
 
-/** A square shaft that tapers, a sloping roof and a tall mast. */
+/** The Shard: steep glass pyramid, cool curtain, white tip glow (owner AFK shot 2026-12-11 "nhìn mà ham"). */
 function faceted(s: ShapeCtx): number {
-  const floors = s.h - s.podium - 3;
-  const m = Math.max(4, Math.round(floors / 3));
+  const floors = s.h - s.podium - 2;
+  const m = Math.max(8, Math.round(floors / 1.8));
   const y0 = s.podium * FLOOR;
   const ys = heights(y0, floors, m);
+  // taper hard to a point — not a polite cake
   const rings = ys.map((_, i) => {
-    const k = 0.92 - 0.3 * (i / m);
+    const t = i / m;
+    const k = Math.max(0.08, 0.98 - 0.9 * t * t);
     return rect(s.cx, s.cz, s.hw * k, s.hd * k);
   });
-  loft(s.fx, ys, rings, s.look.wall, null, spec(s, STYLE.curtain, 15, 0.92, 0.5), false);
-  const k1 = 0.62;
-  const top1 = ys[m];
-  const crown = [top1, top1 + 3 * FLOOR];
-  loft(s.fx, crown, [rect(s.cx, s.cz, s.hw * k1, s.hd * k1), rect(s.cx, s.cz, s.hw * k1 * 0.86, s.hd * k1 * 0.86)], s.look.crown, null, spec(s, STYLE.crown, 16, 0.74, 0.46), false);
-  const roofY = crown[1];
-  loft(s.fx, [roofY, roofY + 1.3], [rect(s.cx, s.cz, s.hw * k1 * 0.86, s.hd * k1 * 0.86), rect(s.cx, s.cz, 0.05, 0.05)], '#aab3bd', '#aab3bd', { style: 0, seed: 0, fill: 0, bay: 0.5 }, false);
-  return mast(s, roofY + 1.3, 2.4);
+  const glass = s.look.style === STYLE.curtain ? s.look.wall : '#4a5a68';
+  loft(s.fx, ys, rings, glass, null, spec(s, STYLE.curtain, 15, 0.94, 0.44), false);
+  const tip = ys[m];
+  // cracked / slit face: thin dark recess up the +x face
+  const slitH = floors * FLOOR * 0.55;
+  s.fx.solid(s.cx + s.hw * 0.35, y0 + floors * FLOOR * 0.2, s.cz - 0.04, s.cx + s.hw * 0.42, y0 + floors * FLOOR * 0.2 + slitH, s.cz + 0.04, '#1a222c');
+  // pink-warm upper glass band (AFK shard glow)
+  const mid = y0 + floors * FLOOR * 0.62;
+  s.lights.add(shapes.box(s.hw * 0.55, floors * FLOOR * 0.22, s.hd * 0.55, 0.02, 1), '#ff8aa8', { x: s.cx, y: mid, z: s.cz }, { ao: false });
+  // white jagged tip
+  loft(s.fx, [tip, tip + 1.8, tip + 2.6], [rect(s.cx, s.cz, s.hw * 0.12, s.hd * 0.12), rect(s.cx, s.cz, 0.08, 0.08), rect(s.cx, s.cz, 0.02, 0.02)], '#e8eef4', '#ffffff', { style: 0, seed: 0, fill: 0, bay: 0.5 }, false);
+  s.lights.add(shapes.sphere(0.22, 10, 8), '#f4f8ff', { x: s.cx, y: tip + 2.7, z: s.cz }, { ao: false });
+  return tip + 2.9;
 }
 
 /** A round shaft with a glowing disc round its head, and a point on that. */
@@ -454,7 +481,38 @@ function terrace(s: ShapeCtx): number {
   return Math.max(mast(s, (s.h + 3) * FLOOR, 0.9, s.cx, sz0 + 0.2), ct + 0.35);
 }
 
-const BUILDERS: readonly ((s: ShapeCtx) => number)[] = [gherkin, twist, deco, sail, twin, faceted, halo, gothic, helitwin, terrace];
+/** Flatiron wedge: triangular plan, stepped crown (AFK beach tower the owner envied 2026-12-11). */
+function flatiron(s: ShapeCtx): number {
+  const floors = s.h - s.podium - 2;
+  const tip = s.seed % 2 === 0 ? 1 : -1;
+  // plan: wide rear, pointed nose toward +x or −x
+  const ringAt = (_k: number, yShare: number): Ring => {
+    const narrow = 1 - 0.55 * yShare;
+    const hw = s.hw * (0.95 - 0.12 * yShare);
+    const hd = s.hd * narrow * 0.95;
+    const nose = tip * hw * (0.15 + 0.55 * (1 - narrow));
+    return [
+      [s.cx - hw, s.cz - hd],
+      [s.cx + hw * 0.35 + nose, s.cz],
+      [s.cx - hw, s.cz + hd],
+    ] as const;
+  };
+  const m = Math.max(6, Math.round(floors / 2));
+  const y0 = s.podium * FLOOR;
+  const ys = heights(y0, floors, m);
+  const rings = ys.map((_, i) => ringAt(i, i / m));
+  loft(s.fx, ys, rings, s.look.wall, null, spec(s, STYLE.punched, 40, Math.min(0.55, s.look.fill + 0.08), 0.58), false);
+  const top = ys[m];
+  const crown = [top, top + 2 * FLOOR];
+  loft(s.fx, crown, [ringAt(m, 0.92), ringAt(m, 1)], s.look.crown, s.look.crown, spec(s, STYLE.crown, 41, 0.7, 0.45), false);
+  // gold/cream arches on the crown (AFK ornamental band)
+  const band = top + 2 * FLOOR;
+  s.fx.solid(s.cx - s.hw * 0.7, band - 0.08, s.cz - s.hd * 0.35, s.cx + s.hw * 0.2, band + 0.12, s.cz + s.hd * 0.35, '#d4b56a');
+  s.lights.add(shapes.box(s.hw * 1.2, 0.05, s.hd * 0.5, 0.01, 1), '#ffd9a0', { x: s.cx - s.hw * 0.15, y: band + 0.1, z: s.cz }, { ao: false });
+  return mast(s, band + 0.15, 1.1);
+}
+
+const BUILDERS: readonly ((s: ShapeCtx) => number)[] = [gherkin, twist, deco, sail, twin, faceted, halo, gothic, helitwin, terrace, flatiron];
 
 /** A silhouette (1 … SHAPES − 1) on top of its podium; returns the top. Shape 0 is the plain stepped box (towers.ts). */
 export function addShape(shape: number, s: ShapeCtx): number {

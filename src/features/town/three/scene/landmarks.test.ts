@@ -8,13 +8,16 @@ import { buildLandmarks, deckHeight } from './landmarks3d';
 describe("Westbay's hero buildings", () => {
   const S = CITY_WORLD.size;
   const shape = CITY_WORLD.range!;
-  it('are four, of four kinds', () => {
+  it('are four kinds (no Twist — it was stuck to the Arena)', () => {
     expect(HEROES.map((h) => h.kind).sort()).toEqual(['arena', 'bridge', 'needle', 'pillar']);
+    expect(HEROES.some((h) => h.kind === 'twist')).toBe(false);
   });
   it('the Needle and the Pillar stand at least twice as tall as the tallest tower the city had; the Arena is a footprint bigger than any block; the bridge is long', () => {
     for (const h of HEROES) if (h.kind === 'needle' || h.kind === 'pillar') expect(heroTop(h), h.kind).toBeGreaterThanOrEqual(2 * TALLEST_TOWER);
     const arena = HEROES.find((h) => h.kind === 'arena') as Arena;
     expect(Math.PI * arena.r * arena.r * arena.squash).toBeGreaterThan(8 * 20);
+    const needle = HEROES.find((h) => h.kind === 'needle');
+    if (needle?.kind === 'needle') expect(needle.tiers[needle.tiers.length - 1].half).toBeGreaterThanOrEqual(2);
     const bridge = HEROES.find((h) => h.kind === 'bridge') as Bridge;
     expect(bridge.z1 - bridge.z0).toBeGreaterThan(60);
   });

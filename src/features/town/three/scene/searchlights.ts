@@ -21,9 +21,10 @@ export function beamGeometry(): BufferGeometry {
   const col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
     const k = 1 - pos.getY(i) / LENGTH;
-    col[i * 3] = 0.7 * k;
-    col[i * 3 + 1] = 0.78 * k;
-    col[i * 3 + 2] = 0.95 * k;
+    // near-white shafts with a warm tip (AFK evening searchlights)
+    col[i * 3] = 0.98 * k;
+    col[i * 3 + 1] = 0.94 * k;
+    col[i * 3 + 2] = 0.88 * k;
   }
   g.setAttribute('color', new BufferAttribute(col, 3));
   return g;
@@ -51,12 +52,13 @@ export function makeSearchlights(x: number, z: number): Searchlights {
       const on = night > 0.45;
       group.visible = on;
       if (!on) return;
-      mat.opacity = Math.min(1, (night - 0.45) * 2.5) * 0.55;
+      // AFK evening skyline: tall near-white shafts (owner shot 2026-12-11) — readable, not a soft whisper
+      mat.opacity = Math.min(1, (night - 0.45) * 2.5) * 0.42;
       beams.forEach((m, i) => {
         const p = m.parent!;
-        const a = (i / BEAMS) * Math.PI * 2 + t * 0.12;
-        // a fan that breathes in and out: each beam leans away from the middle, a different amount
-        const lean = 0.28 + 0.2 * Math.sin(t * 0.35 + i * 1.7);
+        const a = (i / BEAMS) * Math.PI * 2 + t * 0.08;
+        // mostly upright, a little fan (AFK beams go straight up)
+        const lean = 0.08 + 0.1 * Math.sin(t * 0.28 + i * 1.7);
         p.rotation.set(Math.sin(a) * lean, 0, -Math.cos(a) * lean);
       });
     },

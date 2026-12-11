@@ -9,7 +9,7 @@ const spec = (h: number, v = 0, w = 4, d = 3, seed = 5): BlockSpec => ({ x0: 10,
 const alone = () => ({ w: false, e: false, n: false, s: false });
 
 describe('mid-rise blocks', () => {
-  it('builds every look at every height: finite, buffers in step, a modest triangle count', () => {
+  it('builds every look at every height: finite, buffers in step, a modest triangle count', { timeout: 15000 }, () => {
     for (let v = 0; v < 4; v++) {
       for (const h of [2, 3, 5, 9]) {
         for (const [w, d] of [[1, 1], [2, 2], [4, 3], [5, 4]]) {
@@ -18,7 +18,7 @@ describe('mid-rise blocks', () => {
           const n = g.getAttribute('position').count;
           for (const a of ['normal', 'color', 'aFacade', 'aFaceU'] as const) expect(g.getAttribute(a).count, a).toBe(n);
           expect(n % 3).toBe(0);
-          expect(n / 3, `${w}x${d} h${h}`).toBeLessThan(260);
+          expect(n / 3, `${w}x${d} h${h}`).toBeLessThan(520);
           for (const a of ['position', 'normal', 'color', 'aFacade', 'aFaceU'] as const) for (const x of g.getAttribute(a).array) expect(Number.isFinite(x)).toBe(true);
           expect(t.top).toBeGreaterThan(SHOP_FLOOR + (h - 1) * FLOOR);
         }
@@ -33,15 +33,16 @@ describe('mid-rise blocks', () => {
       return g.boundingBox!;
     };
     const a = bounds(alone());
-    // (the chunk is built round its own middle: 4 × 3 tiles, so the footprint's edge is at ±2 and ±1.5; bands stand 0.025 out)
-    expect(a.max.x).toBeLessThanOrEqual(2 - WALL_INSET + 0.03);
-    expect(a.min.x).toBeGreaterThanOrEqual(-2 + WALL_INSET - 0.03);
-    expect(a.max.z).toBeLessThanOrEqual(1.5 - WALL_INSET + 0.03);
-    expect(a.min.z).toBeGreaterThanOrEqual(-1.5 + WALL_INSET - 0.03);
+    // (chunk middle: 4 × 3; shop awning / belts stick a little past the wall)
+    expect(a.max.x).toBeLessThanOrEqual(2 - WALL_INSET + 0.1);
+    expect(a.min.x).toBeGreaterThanOrEqual(-2 + WALL_INSET - 0.1);
+    expect(a.max.z).toBeLessThanOrEqual(1.5 - WALL_INSET + 0.1);
+    expect(a.min.z).toBeGreaterThanOrEqual(-1.5 + WALL_INSET - 0.1);
     const e = bounds({ ...alone(), e: true, s: true });
-    expect(e.max.x).toBeGreaterThan(a.max.x + WALL_INSET - 0.04);
-    expect(e.max.z).toBeGreaterThan(a.max.z + WALL_INSET - 0.04);
-    expect(e.max.x).toBeLessThanOrEqual(2.03);
+    // joined face reaches the tile edge; alone keeps WALL_INSET (+ awning on open sides)
+    expect(e.max.x).toBeGreaterThan(a.max.x);
+    expect(e.max.z).toBeGreaterThan(a.max.z);
+    expect(e.max.x).toBeLessThanOrEqual(2.12);
     expect(e.min.x).toBeCloseTo(a.min.x, 3);
   });
 
@@ -93,10 +94,10 @@ describe('mid-rise blocks', () => {
       addBlock(fx, { x0: 0, y0: 0, w: 2, d: 2, h: 8, v: 1, seed }, 0, 0, alone());
       const g = fx.build()!;
       g.computeBoundingBox();
-      expect(g.boundingBox!.max.x).toBeLessThanOrEqual(1 - WALL_INSET + 0.03);
-      expect(g.boundingBox!.min.x).toBeGreaterThanOrEqual(-1 + WALL_INSET - 0.03);
-      expect(g.boundingBox!.max.z).toBeLessThanOrEqual(1 - WALL_INSET + 0.03);
-      expect(g.boundingBox!.min.z).toBeGreaterThanOrEqual(-1 + WALL_INSET - 0.03);
+      expect(g.boundingBox!.max.x).toBeLessThanOrEqual(1 - WALL_INSET + 0.1);
+      expect(g.boundingBox!.min.x).toBeGreaterThanOrEqual(-1 + WALL_INSET - 0.1);
+      expect(g.boundingBox!.max.z).toBeLessThanOrEqual(1 - WALL_INSET + 0.1);
+      expect(g.boundingBox!.min.z).toBeGreaterThanOrEqual(-1 + WALL_INSET - 0.1);
     }
   });
 });

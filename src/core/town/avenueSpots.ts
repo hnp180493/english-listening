@@ -21,7 +21,7 @@ export const AVENUE_LAMP_H = 1.42;
 export interface AvenueTree {
   x: number;
   z: number;
-  kind: 'round' | 'blossom';
+  kind: 'round' | 'blossom' | 'pine';
   scale: number;
   seed: number;
 }
@@ -100,7 +100,8 @@ export function avenueSpots(world: TownWorld): AvenueSpots {
         if (j % TREE_EVERY === (side === 0 ? 0 : 1)) {
           const h = hash2(i, av.at, 77 + side);
           const jitter = (hash2(i, av.at, 78 + side) - 0.5) * 0.3;
-          out.trees.push({ x: x ? along + jitter : across, z: x ? across : along + jitter, kind: h < 0.85 ? 'round' : 'blossom', scale: (h < 0.85 ? 0.5 : 0.4) + hash2(i, av.at, 79) * 0.1, seed: hash2(n++, av.at, 80) });
+          const kind: AvenueTree['kind'] = h < 0.55 ? 'round' : h < 0.82 ? 'blossom' : 'pine';
+          out.trees.push({ x: x ? along + jitter : across, z: x ? across : along + jitter, kind, scale: (kind === 'pine' ? 0.55 : kind === 'round' ? 0.5 : 0.42) + hash2(i, av.at, 79) * 0.12, seed: hash2(n++, av.at, 80) });
         }
         if (j % LAMP_EVERY === (side === 0 ? 1 : 5)) {
           const px = x ? along : across;

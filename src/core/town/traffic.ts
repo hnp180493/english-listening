@@ -105,7 +105,8 @@ export function seedTraffic(net: RoadNet, n: number, seed: number): TrafficCar[]
     const p = s.axis === 'x' ? { x: t, y: lane } : { x: lane, y: t };
     // not in a junction, not on top of another
     if (junctionAt(net, p.x, p.y) || out.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < CAR_LEN * 2.5)) continue;
-    out.push({ id: out.length, ...p, dir, street: s.id, speed: TRAFFIC_SPEED * 0.6, v: Math.floor(rnd() * 3), next: null, turning: null });
+    // 8 silhouettes (vehicles3d CAR_STYLES) — was *3 so every traffic car looked twin (owner 2026-12-11)
+    out.push({ id: out.length, ...p, dir, street: s.id, speed: TRAFFIC_SPEED * 0.6, v: Math.floor(rnd() * 8), next: null, turning: null });
   }
   return out;
 }

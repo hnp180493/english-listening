@@ -104,7 +104,11 @@ function buildRows(): string[] {
   ] as [number, number][]) trees.push([x, y, 'T']);
   for (const [x, y] of [[20, 29], [26, 31], [36, 29], [5, 11], [10, 8], [64, 30], [50, 44], [61, 44]] as [number, number][]) trees.push([x, y, 't']);
   for (const [x, y, ch] of trees) if (g[y][x] === '.') g[y][x] = ch;
-  for (const [x, y] of [[6, 42], [13, 43], [19, 42], [26, 43], [33, 42], [37, 56], [36, 64], [44, 69], [56, 68], [69, 20], [68, 40], [69, 58]] as [number, number][]) if (g[y][x] === ':') g[y][x] = 'p';
+  // palms on sand only (AFK beach belt — never overwrite a building tile '.')
+  for (const [x, y] of [
+    [6, 42], [13, 43], [19, 42], [26, 43], [33, 42], [37, 56], [36, 64], [44, 69], [56, 68], [69, 20], [68, 40], [69, 58],
+    [8, 44], [16, 44], [24, 44], [30, 43], [38, 44], [42, 45], [48, 44], [54, 45], [60, 44], [64, 45],
+  ] as [number, number][]) if (g[y]?.[x] === ':') g[y][x] = 'p';
   return g.map((r) => r.join(''));
 }
 
@@ -252,24 +256,25 @@ const RAW_SCENERY: readonly WorldScenery[] = [
   // (owner, 2026-12-10: the far edges rise into towers, 10 storeys and up: three/scene/towers.ts)
   // (owner, 2026-12-11, "nhà cao tầng nhiều nhìn rối quá": a FEW towers as symbols, spaced out like a planned city; the
   // rest of these stay mid-rise, 8 storeys or less)
+  // silhouette towers spaced; north edge under Arena stays low (owner: dính nhà tròn)
   block(17, 3, 4, 4, 9, 17),
-  block(23, 1, 5, 5, 30, 5),
+  block(23, 1, 5, 5, 28, 5), // gherkin blue glass
   block(30, 2, 4, 4, 8, 12),
-  block(35, 1, 5, 5, 10, 11),
+  block(35, 1, 5, 5, 8, 11), // low under Arena
   block(22, 7, 2, 3, 3, 2),
   block(31, 7, 1, 3, 2, 0),
   block(37, 8, 4, 3, 3, 1),
-  // the west edge, round the station
-  block(0, 0, 3, 5, 24, 25),
-  block(0, 6, 2, 5, 7, 0),
-  block(0, 13, 3, 5, 9, 31),
+  // west skyline — same footprints (stretch-safe), glass looks + taller heroes
+  block(0, 0, 3, 5, 24, 14), // copper twist (look 2 + sil 3)
+  block(0, 6, 2, 5, 7, 1),
+  block(0, 13, 3, 5, 20, 9), // blue glass deco — keep ≤3-wide raw (stretch)
   block(5, 0, 4, 2, 6, 2),
-  block(10, 0, 3, 4, 9, 22),
-  // the office district's towers, behind the head office and the studio
-  block(45, 1, 4, 5, 30, 40),
-  block(50, 0, 3, 3, 8, 32),
-  block(56, 1, 5, 6, 34, 9),
-  block(62, 1, 4, 7, 9, 36),
+  block(10, 0, 3, 4, 22, 47), // flatiron (look 3 + sil 11) — AFK beach wedge
+  // office district: tall ones east / south of Arena, not glued to it
+  block(45, 1, 4, 5, 12, 8),
+  block(50, 0, 3, 3, 12, 6), // mid under east gherkin (spacing ≥10 from towers)
+  block(56, 1, 5, 6, 30, 4), // gherkin silver (not a twin of the blue one)
+  block(62, 1, 4, 7, 14, 18), // sail glass mid (keep ≥10 from east gherkin)
   // the taxi waits at the rank
   { kind: 'taxi', tiles: [T(20, 23), T(21, 23)], dir: 'x' },
   // the seafront: umbrellas on the sand, a jetty and boats on the bay
@@ -515,9 +520,9 @@ export function storeyCap(distToStreet: number): number {
   return distToStreet >= 14 ? 99 : 3 + Math.floor((distToStreet - 1) * 1.5);
 }
 
-/** The footprints a block may have, big ones first (width × depth in tiles). */
+/** The footprints a block may have, big ones first. Min 3×3 — 2-wide rows read as "nhà tăm que" / glued carpet from cinema (owner 2026-12-11). */
 const FOOTPRINTS: readonly (readonly [number, number])[] = [
-  [5, 4], [4, 4], [4, 3], [5, 3], [3, 4], [3, 3], [4, 2], [3, 2], [2, 3], [2, 2], [2, 1], [1, 2], [1, 1],
+  [5, 4], [4, 4], [4, 3], [5, 3], [3, 4], [3, 3], [5, 5], [4, 5],
 ];
 
 /**
@@ -718,15 +723,18 @@ function fillers(w: TownWorld, keepOpen: FillerKeep): { blocks: WorldScenery[]; 
   const towerSites: [number, number][] = [];
   for (const sc of w.scenery ?? []) if (sc.kind === 'block' && (sc.h ?? 0) >= 18) towerSites.push([sc.tiles[0].x, sc.tiles[0].y]);
   const gapOk = (x0: number, y0: number, bw: number, bd: number): boolean => {
-    // a lane of open ground round every building: nothing built edge to edge (a street's own edge counts as the lane)
-    for (let j = -1; j <= bd; j++) for (let i = -1; i <= bw; i++) if ((i < 0 || j < 0 || i >= bw || j >= bd) && inside(x0 + i, y0 + j) && building[key(x0 + i, y0 + j)]) return false;
+    // two tiles of open ground round every filler — one-tile lanes vanished at cinema ("nhà dính chùm", owner 2026-12-11)
+    for (let j = -2; j <= bd + 1; j++) for (let i = -2; i <= bw + 1; i++) {
+      if (i >= 0 && j >= 0 && i < bw && j < bd) continue;
+      if (inside(x0 + i, y0 + j) && building[key(x0 + i, y0 + j)]) return false;
+    }
     return true;
   };
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
       if (!bare(x, y) || park[key(x, y)]) continue;
-      // a plan, not a crowd: a share of the lots stays open (a square, a lawn, a car park), more where the city is low
-      if (tileHash(x, y, 41) < (y < 16 || x < 14 ? 0.3 : y < 33 || x < 26 ? 0.4 : 0.5)) continue;
+      // skip: leave park/lawn breathing room, but not half the island empty (owner 2026-12-11 "xấu" = brown voids)
+      if (tileHash(x, y, 41) < (y < 16 || x < 14 ? 0.16 : y < 33 || x < 26 ? 0.26 : 0.36)) continue;
       // one of the bigger footprints at random first (the city is not all one size), then whatever still fits
       const first = Math.floor(tileHash(x, y, 31) * 7);
       const order = [...FOOTPRINTS.slice(first), ...FOOTPRINTS.slice(0, first)];
@@ -747,26 +755,25 @@ function fillers(w: TownWorld, keepOpen: FillerKeep): { blocks: WorldScenery[]; 
       let h: number;
       let v: number;
       if (y < 16 || x < 14) {
-        // the downtown ring: mid-rise, and a rare landmark (one tower, a silhouette of its own: towerShapes.ts) no nearer
-        // than 12 tiles to another
-        const spaced = towerSites.every(([tx, ty]) => Math.max(Math.abs(tx - x), Math.abs(ty - y)) >= 12);
-        if (spaced && bw * bd >= 6 && r2 < 0.3) {
-          h = 20 + Math.floor(r1 * 14);
-          v = 4 + Math.floor(r3 * 9);
+        // downtown: more mid-rise + a few silhouette towers (AFK core; still spaced, lane between blocks)
+        const spaced = towerSites.every(([tx, ty]) => Math.max(Math.abs(tx - x), Math.abs(ty - y)) >= 11);
+        // towers need a real footprint (≥ 3×3): skinny tall = "nhà tăm que"
+        if (spaced && bw * bd >= 9 && r2 < 0.32 && towerSites.length < 8) {
+          h = 18 + Math.floor(r1 * 14);
+          // bias glass curtain looks (0–2) + landmark silhouette (v = look + 4×sil)
+          v = Math.floor(r3 * 3) + 4 * (1 + Math.floor(r1 * 7));
           towerSites.push([x, y]);
         } else {
-          // (round 4: a low city with ONE business district, the north-east, of mid-rises; AFK City is mostly 2–6 storeys)
-          h = x >= 40 && y < 16 ? 9 + Math.floor(r1 * 7) : 3 + Math.floor(r1 * 3);
+          h = x >= 32 && y < 18 ? 7 + Math.floor(r1 * 6) : 3 + Math.floor(r1 * 4);
           v = n % 4;
         }
       } else if (y < 33 || x < 26) {
-        // (the inner ring: mid-rise too, and a landmark now and then, 14 tiles from any other)
-        if (r2 < 0.18 && bw * bd >= 9 && towerSites.every(([tx, ty]) => Math.max(Math.abs(tx - x), Math.abs(ty - y)) >= 14)) {
-          h = 18 + Math.floor(r1 * 10);
-          v = 4 + Math.floor(r3 * 9);
+        if (r2 < 0.18 && bw * bd >= 9 && towerSites.every(([tx, ty]) => Math.max(Math.abs(tx - x), Math.abs(ty - y)) >= 12) && towerSites.length < 8) {
+          h = 16 + Math.floor(r1 * 10);
+          v = Math.floor(r3 * 3) + 4 * (1 + Math.floor(r1 * 7));
           towerSites.push([x, y]);
         } else {
-          h = 2 + Math.floor(r1 * 4);
+          h = 3 + Math.floor(r1 * 4);
           v = (n + Math.floor(r2 * 4)) % 4;
         }
       } else {
@@ -774,6 +781,8 @@ function fillers(w: TownWorld, keepOpen: FillerKeep): { blocks: WorldScenery[]; 
         v = n % 4;
       }
       h = Math.max(2, Math.min(h, storeyCap(near)));
+      // mid-rise only: squat massing (towers keep their height; they already need ≥ 3×3)
+      if (h < 16) h = Math.min(h, Math.max(bw, bd) * 2.2);
       out.push(block(x, y, bw, bd, h, v));
       for (let j = 0; j < bd; j++) for (let i = 0; i < bw; i++) building[key(x + i, y + j)] = 1;
       n++;
@@ -795,7 +804,8 @@ function fillers(w: TownWorld, keepOpen: FillerKeep): { blocks: WorldScenery[]; 
     for (let x = 1; x < S - 1; x++) {
       if (!bare(x, y) || park[key(x, y)] || lotTaken.has(key(x, y))) continue;
       const side = nearStreet(x, y);
-      if (!side || tileHash(x, y, 51) > 0.4) continue;
+      // fewer deco parked cars — they look stealable but aren't (owner 2026-12-11 "sao không trộm xe được?")
+      if (!side || tileHash(x, y, 51) > 0.22) continue;
       // two tiles along the street
       const [x2, y2] = side === 'x' ? [x + 1, y] : [x, y + 1];
       if (!bare(x2, y2) || park[key(x2, y2)] || lotTaken.has(key(x2, y2)) || nearStreet(x2, y2) !== side) continue;
@@ -811,20 +821,31 @@ function fillers(w: TownWorld, keepOpen: FillerKeep): { blocks: WorldScenery[]; 
   }
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
-      if (!bare(x, y) || park[key(x, y)] || tileHash(x, y, 61) > 0.5) continue;
+      if (!bare(x, y) || park[key(x, y)] || tileHash(x, y, 61) > 0.7) continue;
       if (!safe(x, y, 1, 1, obstacle)) continue;
       obstacle[key(x, y)] = 1;
-      trees.push([x, y, tileHash(x, y, 62) < 0.8 ? 'T' : 't']);
+      trees.push([x, y, tileHash(x, y, 62) < 0.65 ? 'T' : 't']);
     }
   }
+  // parks: denser rim canopy (AFK lush — owner 2026-12-11), lawn still open in the middle
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
       if (!bare(x, y) || !park[key(x, y)]) continue;
-      const depth = tileNoise(x, y, 9, 11);
-      if (tileHash(x, y, 5) > 0.3 + (depth - 0.6) * 1.5) continue;
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= S || ny >= S || park[key(nx, ny)]) n++;
+        }
+      }
+      const edge = n < 8;
+      if (tileHash(x, y, 5) > (edge ? 0.88 : 0.1)) continue;
       if (!safe(x, y, 1, 1, obstacle)) continue;
       obstacle[key(x, y)] = 1;
-      trees.push([x, y, tileHash(x, y, 6) < 0.72 ? 'T' : 't']);
+      const k = tileHash(x, y, 6);
+      trees.push([x, y, edge ? (k < 0.7 ? 'T' : 't') : k < 0.45 ? 'T' : 't']);
     }
   }
   return { blocks: [...out, ...lots], trees };
@@ -835,13 +856,18 @@ const WITH_WAREHOUSES: TownWorld = { ...STRETCHED, scenery: [...(STRETCHED.scene
 
 // (what is put in later, the street furniture and the vehicles, keeps its tiles clear of the parks' trees too)
 const CITY_VEHICLES: NonNullable<TownWorld['vehicles']> = [
-  // to ride (the stretched map's own coordinates): a car at the taxi rank and one on the harbour, scooters on Market
-  // Street and Arts Street, a bike by the station (data/vehicles.test.ts: open ground, clear of what people use)
-  // Rico's taxi firm's cars, two hire scooters (nobody keeps them), the bike left at the station that Pete lends out
-  { kind: 'car', at: T(30, 31), heading: 0, keeper: 'rico' },
-  { kind: 'car', at: T(69, 80), heading: 0, keeper: 'rico' },
+  // stretched coords (data/vehicles.test.ts). Owner 2026-12-11: "sao không trộm xe được?" — only these are rideable;
+  // scenery `parked` lots are deco. Keepers → mượn/thuê + "Lấy luôn"; no keeper → hire dock (rent only).
+  // distinct looks (vehicles3d CAR_STYLES): sedan / SUV / van / pickup… — owner 2026-12-11 "xe nào cũng giống"
+  { kind: 'car', at: T(30, 31), heading: 0, keeper: 'rico', v: 1 },
+  { kind: 'car', at: T(69, 80), heading: 0, keeper: 'rico', v: 3 },
+  { kind: 'car', at: T(22, 42), heading: Math.PI / 2, keeper: 'sol', v: 2 },
+  { kind: 'car', at: T(52, 42), heading: 0, keeper: 'jun', v: 5 },
+  { kind: 'car', at: T(12, 38), heading: Math.PI, keeper: 'gus', v: 6 },
+  { kind: 'car', at: T(40, 28), heading: 0, keeper: 'frank', v: 4 },
   { kind: 'scooter', at: T(47, 19), heading: 0 },
   { kind: 'scooter', at: T(34, 50), heading: 0 },
+  { kind: 'scooter', at: T(28, 40), heading: Math.PI / 2 },
   { kind: 'bike', at: T(18, 32), heading: Math.PI / 2, keeper: 'pete' },
 ];
 const HIDEOUT_TILES = area(HIDEOUT_LOT.x, HIDEOUT_LOT.y, HIDEOUT_LOT.w, HIDEOUT_LOT.d);
@@ -881,14 +907,33 @@ const CITY_RANGE = {
   city: { north: landReach(PLANTED_ROWS[0].split('')), west: landReach(PLANTED_ROWS.map((r) => r[0])) },
 };
 
+// Parked kerb lots → real rideable cars (same model was deco-only: owner 2026-12-11 stood next to one, "sao không trộm")
+const LOT_KEEPERS = ['sol', 'jun', 'gus', 'frank', 'mei', 'rico', 'nora', 'hal', 'kit', 'dana', 'colin', 'dev', 'fay', 'odile'] as const;
+const LOT_VEHICLES: NonNullable<TownWorld['vehicles']> = FILL.blocks
+  .filter((s): s is WorldScenery & { kind: 'parked' } => s.kind === 'parked' && !!s.tiles[0])
+  .map((s, i) => {
+    const a = s.tiles[0];
+    const b = s.tiles[1] ?? a;
+    // spread silhouettes + colours across the kerb (s.v was 0…5 only → twin cars)
+    const look = ((s.v ?? 0) + i * 3 + Math.floor(a.x * 1.7 + a.y * 2.3)) % 96;
+    return {
+      kind: 'car' as const,
+      at: T(Math.min(a.x, b.x), Math.min(a.y, b.y)),
+      heading: s.dir === 'y' ? Math.PI / 2 : 0,
+      keeper: LOT_KEEPERS[i % LOT_KEEPERS.length],
+      v: look,
+    };
+  });
+const FILL_SCENERY = FILL.blocks.filter((s) => s.kind !== 'parked');
+
 export const CITY_WORLD: TownWorld = {
   ...WITH_WAREHOUSES,
   range: CITY_RANGE,
   avenues: CITY_AVENUES,
   rows: PLANTED_ROWS,
-  // (the quay lane in front of the warehouses stays open ground)
-  scenery: [...(WITH_WAREHOUSES.scenery ?? []), ...FILL.blocks],
-  vehicles: CITY_VEHICLES,
+  // (the quay lane in front of the warehouses stays open ground; no deco parked — those are vehicles now)
+  scenery: [...(WITH_WAREHOUSES.scenery ?? []), ...FILL_SCENERY],
+  vehicles: [...CITY_VEHICLES, ...LOT_VEHICLES],
   // bins, post boxes, crates, hydrants… (data/townFurniture.ts, in the stretched map's coordinates)
   furniture: CITY_FURNITURE,
 };

@@ -8,14 +8,14 @@
 import type { TownWorld } from '../../../../data/townWorld';
 import { hash2 } from './coords';
 import { heroKeep } from './landmarks';
-import { CITY_HILLS_FROM, mountainHeight, smooth } from './range';
+import { mountainHeight, smooth } from './range';
 
 /** How far out the far city goes (tiles from the island's far sides): a thin fringe of low houses, then the mountains. */
 export const FAR_FRINGE = 28;
 
 /** A cell's side, the street between cells (tiles) and the gap between the island's edge and the first cell. */
 export const CELL = 6;
-export const STREET = 1.7;
+export const STREET = 2.2;
 export const EDGE_GAP = 2;
 
 export interface FarBlock {
@@ -34,14 +34,14 @@ export interface FarBlock {
 
 /** A tall building's chance, by the distance (tiles): the centre of the far city is not a wall of identical boxes. */
 function heightAt(d: number, r1: number, r2: number): number {
-  // (2026-12-11, "nhà cao tầng nhiều nhìn rối quá": low and even, the far city a quiet backdrop; a rare tall one)
-  const near = 5 - 2.5 * smooth(0, CITY_HILLS_FROM, d);
-  const spike = r2 < 0.04 ? 1.6 : 1;
-  return Math.max(2.4, Math.min(8, near * (0.5 + 0.9 * r1) * spike));
+  // taper across the fringe (not CITY_HILLS_FROM — that moved out for a coastal plain, and flattened the skyline)
+  const near = 5.6 - 3.0 * smooth(2, FAR_FRINGE - 2, d);
+  const spike = r2 < 0.08 ? 1.55 : r2 < 0.22 ? 1.2 : 1;
+  return Math.max(2.2, Math.min(8, near * (0.45 + 1.05 * r1) * spike));
 }
 
-/** A cell (by its corner, a multiple of CELL) that stays open ground: a park, not a block (a third of them). */
-export const farCellOpen = (cx: number, cz: number): boolean => hash2(cx, cz, 311) < 0.32;
+/** A cell (by its corner, a multiple of CELL) that stays open ground: a park, not a block. */
+export const farCellOpen = (cx: number, cz: number): boolean => hash2(cx, cz, 311) < 0.34;
 
 /** How green the far ground is at a point (0 … 1): the middle of an open cell, fading to the street round it. */
 export function farLawn(x: number, z: number): number {
@@ -92,23 +92,31 @@ export function farCityBlocks(world: TownWorld): FarBlock[] {
       const r1 = hash2(cx, cz, 302);
       const r2 = hash2(cx, cz, 303);
       const v = Math.floor(hash2(cx, cz, 304) * 4);
-      // a cell: whole, or two halves along x or z (their street is the cell's own)
       const a = { x0: cx + STREET / 2, z0: cz + STREET / 2, x1: x1 - STREET / 2, z1: z1 - STREET / 2 };
       const split = hash2(cx, cz, 305);
       const parts: { x0: number; z0: number; x1: number; z1: number }[] = [];
-      if (split < 0.45) parts.push(a);
-      else if (split < 0.72) {
-        const m = (a.x0 + a.x1) / 2 + (hash2(cx, cz, 306) - 0.5) * 1.2;
-        parts.push({ ...a, x1: m }, { ...a, x0: m });
+      // only split when both halves stay chunky (thin halves = "nhà tăm que")
+      if (split < 0.55) parts.push(a);
+      else if (split < 0.78) {
+        const m = (a.x0 + a.x1) / 2;
+        if (m - a.x0 >= 1.6 && a.x1 - m >= 1.6) parts.push({ ...a, x1: m - 0.35 }, { ...a, x0: m + 0.35 });
+        else parts.push(a);
       } else {
-        const m = (a.z0 + a.z1) / 2 + (hash2(cx, cz, 307) - 0.5) * 1.2;
-        parts.push({ ...a, z1: m }, { ...a, z0: m });
+        const m = (a.z0 + a.z1) / 2;
+        if (m - a.z0 >= 1.6 && a.z1 - m >= 1.6) parts.push({ ...a, z1: m - 0.35 }, { ...a, z0: m + 0.35 });
+        else parts.push(a);
       }
       parts.forEach((p, i) => {
         if (onRoad(p.x0, p.z0, p.x1, p.z1)) return;
         const rr1 = i === 0 ? r1 : hash2(cx, cz, 308);
         const rr2 = i === 0 ? r2 : hash2(cx, cz, 309);
-        out.push({ ...p, h: heightAt(d, rr1, rr2), v: i === 0 ? v : (v + 1) % 4, seed: hash2(cx + i, cz, 310), d });
+        let h = heightAt(d, rr1, rr2);
+        // split halves stay squat; whole cells keep the normal skyline
+        if (parts.length > 1) {
+          const span = Math.min(p.x1 - p.x0, p.z1 - p.z0);
+          h = Math.min(h, Math.max(2.4, span * 1.25));
+        }
+        out.push({ ...p, h, v: i === 0 ? v : (v + 1) % 4, seed: hash2(cx + i, cz, 310), d });
       });
     }
   }

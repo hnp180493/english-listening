@@ -68,7 +68,9 @@ export function treesOf(world: Pick<TownWorld, 'rows'>): TreeAt[] {
       const ch = row[x];
       if (ch !== 'T' && ch !== 't' && ch !== 'p') continue;
       const h = hash2(x, y, 3);
-      out.push({ x: x + 0.5 + (hash2(x, y, 4) - 0.5) * 0.24, y: y + 0.5 + (hash2(x, y, 5) - 0.5) * 0.24, kind: ch === 'T' ? 'round' : ch === 'p' ? 'palm' : 'pine', scale: 0.85 + h * 0.35, seed: h });
+      // T: round or blossom (AFK variety); t: pine; p: palm
+      const kind: TreeKind3 = ch === 'p' ? 'palm' : ch === 't' ? 'pine' : h < 0.28 ? 'blossom' : 'round';
+      out.push({ x: x + 0.5 + (hash2(x, y, 4) - 0.5) * 0.24, y: y + 0.5 + (hash2(x, y, 5) - 0.5) * 0.24, kind, scale: 0.85 + h * 0.35, seed: h });
     }
   });
   return out;

@@ -20,10 +20,12 @@ const mixV = (a: Vec3, b: Vec3, t: number): Vec3 => v(a.x + (b.x - a.x) * t, a.y
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
-// (round 4, 2026-12-11: AFK City by day is soft: lower contrast, warm highlights, lifted blacks, low saturation)
-const DAY: Grade = { sat: 0.8, contrast: 0.97, hi: v(0.022, 0.012, -0.012), lo: v(0.012, 0.008, 0.018) };
-const DUSK: Grade = { sat: 1.04, contrast: 1.12, hi: v(0.065, 0.024, -0.034), lo: v(0.024, -0.01, 0.046) };
-const NIGHT: Grade = { sat: 0.9, contrast: 1.08, hi: v(0.01, 0.012, 0.026), lo: v(-0.01, -0.004, 0.036) };
+// day: keep grass/sea colour (sat 0.8 washed Westbay into muddy olive — owner 2026-12-11 "xấu vãi")
+const DAY: Grade = { sat: 0.98, contrast: 1.02, hi: v(0.012, 0.01, -0.006), lo: v(0.004, 0.01, 0.012) };
+// AFK evening (owner 2026-12-11 night skyline shot): orange lights, violet shade, richer sat
+const DUSK: Grade = { sat: 1.14, contrast: 1.16, hi: v(0.09, 0.028, -0.045), lo: v(0.035, -0.018, 0.075) };
+// deep night: amber windows on near-black; a hair of violet in the lows (AFK moon sky), not a purple wash
+const NIGHT: Grade = { sat: 0.88, contrast: 1.16, hi: v(0.055, 0.03, -0.018), lo: v(-0.022, -0.028, 0.02) };
 
 /** The grade for the night amount (0 day … 1 night), the gold of dawn and dusk (0 … 1) and how overcast it is (0 … 1). */
 export function gradeNow(night: number, glow: number, cloud: number): Grade {

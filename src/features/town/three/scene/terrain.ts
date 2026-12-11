@@ -131,9 +131,10 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
   // ── grass, paths and plaza tops, per chunk ──
   // Westbay's ground is a city's: a calmer, deeper green than the town's meadow (owner, 2026-12-10: AFK City's parks)
   const cityGround = world.roads === 'asphalt';
-  const gDeep = col(cityGround ? '#5c8447' : C.grassDeep);
-  const gLight = col(cityGround ? '#86ad63' : C.grassLight);
-  const gMid = col(cityGround ? '#6f9b53' : C.grass);
+  // Westbay grass closer to AFK's saturated park green (owner 2026-12-11: muddy olive read as "xấu")
+  const gDeep = col(cityGround ? '#3f8a38' : C.grassDeep);
+  const gLight = col(cityGround ? '#7ec45a' : C.grassLight);
+  const gMid = col(cityGround ? '#58a844' : C.grass);
   const sand = col(C.sand);
   const sandDeep = col(C.sandDeep);
   const pathC = col(C.path);
@@ -183,7 +184,8 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
   // Westbay's streets are asphalt with road markings (TownWorld.roads; owner, 2026-11-26: "đồ hoạ … giờ hơi đơn điệu"):
   // the town keeps its cobbled lanes
   const asphalt = world.roads === 'asphalt';
-  const asphaltBase = col('#5d6170');
+  // cooler blue-grey asphalt (warm slate + soft renderer read as dirty mud)
+  const asphaltBase = col('#6a7080');
   // Westbay: the ground a block of flats or offices stands on is pavement, not lawn (its walls stand a little in from the tile's edge)
   const paved = new Set<number>();
   if (asphalt) for (const sc of world.scenery ?? []) if (sc.kind === 'block' || sc.kind === 'warehouse') for (const t of sc.tiles) paved.add(t.y * S + t.x);
@@ -304,7 +306,7 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
       if (g === 'path') return 'road';
       return g === 'grass' && !nearShore(x, y) ? 'land' : 'other';
     };
-    const colours = { sidewalk: col('#cbc3b4'), gutter: col('#43454f'), yellow: col('#f2c45a'), white: col('#f1eee4') };
+    const colours = { sidewalk: col('#cbc3b4'), gutter: col('#43454f'), yellow: col('#f2c45a'), white: col('#f1eee4'), manhole: col('#3a3c44') };
     const paint = new Merge();
     for (const r of streetRects(S, kindOf)) {
       if (nearShore(Math.floor((r.x0 + r.x1) / 2), Math.floor((r.z0 + r.z1) / 2))) continue;

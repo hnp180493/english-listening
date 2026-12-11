@@ -51,6 +51,8 @@ export class TrafficLayer {
   private seats = new Map<number, number>();
   private readonly posts: Mesh | null;
   private readonly bulbs: InstancedMesh | null;
+  /** Warm headlights at night (AFK street life): two tiny bulbs a car, only when night is up. */
+  private readonly headlights: InstancedMesh;
   private readonly heads: Head[] = [];
   private readonly patrol: Group;
   private readonly patrolDriver: Character3DPlus;
@@ -73,7 +75,8 @@ export class TrafficLayer {
     this.ctx = ctx;
     this.net = net;
     this.scale = scale;
-    for (let v = 0; v < 3; v++) {
+    // one pool per silhouette so traffic is not three twin boxes (owner 2026-12-11)
+    for (let v = 0; v < 8; v++) {
       const geo = vehicleGeometry('car', v);
       if (!geo) continue;
       this.geos.push(geo);
@@ -128,6 +131,12 @@ export class TrafficLayer {
       });
       this.group.add(this.bulbs);
     } else this.bulbs = null;
+    const headGeo = new SphereGeometry(0.05, 6, 4);
+    this.geos.push(headGeo);
+    this.headlights = new InstancedMesh(headGeo, new MeshBasicMaterial({ color: '#ffe6b0', toneMapped: false }), MAX_CARS * 2);
+    this.headlights.count = 0;
+    this.headlights.frustumCulled = false;
+    this.group.add(this.headlights);
     // a pool of townspeople for the traffic (grown when more cars drive than it has: addDriver)
     for (let i = 0; i < MAX_CARS; i++) this.addDriver();
     // the patrol car: a blue car with a bar of lamps on its windscreen, and an officer in the seat
@@ -213,6 +222,8 @@ export class TrafficLayer {
       this.seats,
     );
     const seen = new Set<number>();
+    let heads = 0;
+    const lit = night > 0.25;
     for (const c of drawn) {
       const k = c.v % this.cars.length;
       const mesh = this.cars[k];
@@ -223,6 +234,17 @@ export class TrafficLayer {
       this.s.setScalar(this.scale);
       this.m.compose(this.v, this.q, this.s);
       mesh.setMatrixAt(counts[k]++, this.m);
+      if (lit) {
+        const fx = Math.cos(heading);
+        const fy = Math.sin(heading);
+        const g = this.ctx.lift(c.x, c.y) + 0.38 * this.scale;
+        for (const side of [-1, 1]) {
+          const px = c.x + fx * 0.55 * this.scale + (-fy) * side * 0.22 * this.scale;
+          const py = c.y + fy * 0.55 * this.scale + fx * side * 0.22 * this.scale;
+          this.m.makeTranslation(px, g, py);
+          this.headlights.setMatrixAt(heads++, this.m);
+        }
+      }
       const di = this.seats.get(c.id)!;
       while (this.drivers.length <= di) this.addDriver();
       seen.add(di);
@@ -232,6 +254,8 @@ export class TrafficLayer {
       mesh.count = counts[k];
       mesh.instanceMatrix.needsUpdate = true;
     });
+    this.headlights.count = heads;
+    this.headlights.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < this.drivers.length; i++) if (!seen.has(i)) this.parkDriver(this.drivers[i]);
   }
 
@@ -281,6 +305,7 @@ export class TrafficLayer {
     this.posts?.geometry.dispose();
     for (const c of this.cars) c.dispose();
     this.bulbs?.dispose();
+    this.headlights.dispose();
     for (const d of this.drivers) d.dispose();
     this.patrolDriver.dispose();
   }
@@ -288,7 +313,7 @@ export class TrafficLayer {
   /** Draw calls this layer adds (for the report): the car meshes, each driver (~2), the posts, the bulbs, the patrol. */
   drawCalls(): number {
     const driving = this.drivers.filter((d) => d.root.visible).length + (this.patrolDriver.root.visible ? 1 : 0);
-    return this.cars.filter((c) => c.count > 0).length + driving * 2 + (this.posts ? 1 : 0) + (this.bulbs ? 1 : 0) + (this.patrol.visible ? 2 : 0);
+    return this.cars.filter((c) => c.count > 0).length + driving * 2 + (this.posts ? 1 : 0) + (this.bulbs ? 1 : 0) + (this.headlights.count > 0 ? 1 : 0) + (this.patrol.visible ? 2 : 0);
   }
 
   /** The posts' feet, for the sim (a walker goes round them). */

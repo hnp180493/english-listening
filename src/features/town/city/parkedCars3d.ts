@@ -13,8 +13,8 @@ import { vehicleGeometry } from '../three/scene/vehicles3d';
 
 /** A chunk's side (tiles). */
 const CHUNK = 24;
-/** How many of the car's colours there are. */
-const LOOKS = 3;
+/** Colours × silhouettes (vehicles3d CAR_STYLES × BODY.car); spread so kerb cars are not twins. */
+const LOOKS = 96;
 
 function parked(items: { s: WorldScenery; index: number }[]): Piece[] {
   const groups = new Map<string, { s: WorldScenery; index: number; x: number; z: number }[]>();
@@ -38,7 +38,7 @@ function parked(items: { s: WorldScenery; index: number }[]): Piece[] {
     const oz = (z0 + z1) / 2;
     const geos = [];
     for (const c of list) {
-      const geo = vehicleGeometry('car', (c.s.v ?? 0) % LOOKS);
+      const geo = vehicleGeometry('car', ((c.s.v ?? 0) + Math.floor(c.x * 3 + c.z * 5)) % LOOKS);
       if (!geo) continue;
       const turn = c.s.dir === 'y' ? -Math.PI / 2 : 0;
       const flip = hash2(Math.floor(c.x), Math.floor(c.z), 91) < 0.5 ? 0 : Math.PI;

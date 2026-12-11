@@ -1055,13 +1055,8 @@ export function buildScenery(world: TownWorld): Piece[] {
   });
   // the low and mid-rise blocks, one model per chunk (Westbay has over six hundred: one each was hundreds of meshes for
   // three.js to walk through every frame); drawn with the facade shader like the towers (midrise.ts)
-  const joinedOf = (b: BlockSpec): Joined => {
-    const side = (x: number, y: number, along: 'x' | 'y', len: number) => {
-      for (let k = 0; k < len; k++) if (blockTiles.has(along === 'x' ? `${x + k},${y}` : `${x},${y + k}`)) return true;
-      return false;
-    };
-    return { w: side(b.x0 - 1, b.y0, 'y', b.d), e: side(b.x0 + b.w, b.y0, 'y', b.d), n: side(b.x0, b.y0 - 1, 'x', b.w), s: side(b.x0, b.y0 + b.d, 'x', b.w) };
-  };
+  // never merge walls into neighbours — joined faces read as one glued carpet from cinema (owner 2026-12-11: "nhà dính chùm")
+  const joinedOf = (_b: BlockSpec): Joined => ({ w: false, e: false, n: false, s: false });
   for (const list of blocks.values()) {
     const t = buildBlockChunk(list, joinedOf);
     out.push({ pop: '', index: list[0].seed, x: t.x, z: t.z, ry: 0, body: t.body, height: t.top, hx: t.hx - BLOCK_INSET, hz: t.hz - BLOCK_INSET });
