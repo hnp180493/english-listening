@@ -137,6 +137,8 @@ const page: Record<string, string> = {
   'Thu nhỏ (−)': 'Zoom out (−)',
   'Về chỗ bạn đứng': 'Back to where you are',
   'Bỏ chọn (Esc)': 'Clear the choice (Esc)',
+  'Tốc biến': 'Teleport',
+  'Tốc biến (admin): đứng ngay chỗ đó': 'Teleport (admin): stand right there',
   'Đi tới': 'Walk there',
   'Đến ngay': 'Go now',
   'Nghe lại chuyện với {}': 'Hear the story again with {0}',
