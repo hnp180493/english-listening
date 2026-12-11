@@ -1,9 +1,8 @@
 // Ôn tập item: a "Cụm từ" card, graded by the learner with the drill's own buttons (drill store, manual SM-2).
-// After the grade the card gives way to a short result with "Tiếp", so the "Gặp lại …" line above can be read.
+// The grade moves straight on to the next item: the card already showed the answer, and a result screen with only
+// "Bạn tự chấm" and "Tiếp" cost a click for nothing (owner, 2026-12-11: "đã làm xong rồi còn hiện cái này thêm chi").
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, CircleCheck, CircleX } from 'lucide-react';
-import { Icon } from '../../../components/Icon';
+import { useMemo, useRef } from 'react';
 import { recordChunkReview } from '../../../core/review';
 import { useSettings } from '../../../core/settings';
 import type { Grade } from '../../../core/srs';
@@ -11,7 +10,6 @@ import { recordAttempt } from '../../../core/stats';
 import { buildChoices, cardKind, choiceSeed } from '../../drill/choice';
 import DrillCard from '../../drill/DrillCard';
 import { gradeOutcome } from '../../drill/focus';
-import { GRADE_LABEL } from '../../drill/labels';
 import { ALL_CHUNKS, type Resolved } from '../resolve';
 import type { ItemBaseProps } from './types';
 
@@ -23,7 +21,6 @@ export default function ChunkItem({ item, state, graded, onGraded, onNext }: Chu
   const { chunk } = item;
   const settings = useSettings();
   const doneRef = useRef(false);
-  const [picked, setPicked] = useState<Grade | null>(null);
   const kind = cardKind(chunk, state);
   const options = useMemo(() => (kind === 'choose' ? buildChoices(chunk, ALL_CHUNKS, choiceSeed(chunk, state)) : null), [chunk, kind, state]);
 
@@ -49,10 +46,8 @@ export default function ChunkItem({ item, state, graded, onGraded, onNext }: Chu
       }
       onGraded({ grade: g, correct, current: res.state });
     }
-    setPicked(g);
+    onNext();
   };
-
-  if (picked) return <ChunkResult written={chunk.written} spoken={chunk.spoken} grade={picked} onNext={onNext} />;
 
   return (
     <DrillCard
@@ -64,40 +59,5 @@ export default function ChunkItem({ item, state, graded, onGraded, onNext }: Chu
       autoPlay
       onGrade={onGrade}
     />
-  );
-}
-
-interface ChunkResultProps {
-  written: string;
-  spoken: string;
-  grade: Grade;
-  onNext: () => void;
-}
-
-/** The learner's own grade and "Tiếp"; the page shows when the chunk comes back. */
-function ChunkResult({ written, spoken, grade, onNext }: ChunkResultProps) {
-  const nextRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    nextRef.current?.focus({ preventScroll: true });
-  }, []);
-  const ok = grade !== 'again';
-  return (
-    <section className="card stack rev-verdict">
-      <div className={'callout ' + (ok ? 'callout-ok' : 'callout-bad')} role="status">
-        <Icon icon={ok ? CircleCheck : CircleX} size={20} />
-        <div>
-          <p className="rev-verdict-title" lang="en">
-            {written === spoken ? written : `${written} → ${spoken}`}
-          </p>
-          <p className="rev-verdict-detail">Bạn tự chấm: {GRADE_LABEL[grade]}</p>
-        </div>
-      </div>
-      <div className="rev-verdict-actions">
-        <button ref={nextRef} type="button" className="btn btn-primary btn-lg" onClick={onNext}>
-          Tiếp
-          <Icon icon={ArrowRight} size={17} />
-        </button>
-      </div>
-    </section>
   );
 }
