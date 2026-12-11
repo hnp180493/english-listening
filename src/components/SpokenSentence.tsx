@@ -1,10 +1,10 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Annotation, DecodeResult, SpokenSegment } from '../core/types';
 import { PHENOMENON_INFO } from '../core/phenomena';
-import { segmentPlayback } from '../core/playback';
+import { segmentPlayback, segmentTapPlayback } from '../core/playback';
 import { useSettings } from '../core/settings';
 import { speak, stopSpeakingIfOwner, useSpeechPending } from '../core/tts';
-import { LoaderCircle, Play } from 'lucide-react';
+import { LoaderCircle, Play, X } from 'lucide-react';
 import { Icon } from './Icon';
 import './SpokenSentence.css';
 import { tl, tr } from '../i18n';
@@ -14,6 +14,11 @@ export interface SpokenSentenceProps {
   compact?: boolean; // smaller, no legend; used inside dictation feedback
   activeAnnotationId?: string | null;
   onAnnotationClick?: (annotationId: string) => void;
+  /**
+   * A tap on a coloured block says it AND opens its explanation; a second tap says it again (it never hides the card).
+   * With this, a small ✕ after the sentence and a tap on plain space elsewhere close the explanation.
+   */
+  onAnnotationClose?: () => void;
   /** Optional: show a small ▶ on each block that speaks how the block sounds (its speakable form, connected style). */
   playable?: boolean;
   /**
@@ -49,6 +54,7 @@ export default function SpokenSentence({
   compact = false,
   activeAnnotationId = null,
   onAnnotationClick,
+  onAnnotationClose,
   playable = false,
   tapToHear = !playable,
 }: SpokenSentenceProps) {
@@ -72,6 +78,22 @@ export default function SpokenSentence({
     },
     [owner],
   );
+  // tap on plain space elsewhere closes the open explanation (taps on controls, links and the sentence itself do not)
+  const open = !!activeAnnotationId && !!onAnnotationClose;
+  const closeRef = useRef(onAnnotationClose);
+  useEffect(() => {
+    closeRef.current = onAnnotationClose;
+  });
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (!t || t.closest('.ss, button, a, input, textarea, select, summary, [role="dialog"], [data-popover]')) return;
+      closeRef.current?.();
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [open]);
   if (result.tokens.length === 0) return null;
 
   const byId = new Map<string, Annotation>();
@@ -130,15 +152,17 @@ export default function SpokenSentence({
           'ss-block' + (changed ? ' is-changed' : ' is-plain') + (changed && seg.spoken.trim() === seg.written.trim() ? ' is-same' : '') + (isActive ? ' is-active' : '');
         const clickable = changed && !!onAnnotationClick;
         const said = tapToHear ? segmentPlayback(seg) : null;
+        // an explaining block never goes silent: a weak word alone (shown reduced) is said with its neighbour
+        const saidOnTap = tapToHear ? (said ?? (clickable ? segmentTapPlayback(segments, i) : null)) : null;
 
         const onClick = () => {
           if (!onAnnotationClick || anns.length === 0) return;
-          // Several annotations: step through them on repeated clicks. On the last one (or a single
-          // one) report the active id again, so toggle-style consumers can deselect.
+          // Several annotations: step through them on repeated clicks; on the last one (or a single one) the same id
+          // again: the explanation stays and the block is said again (closing is the ✕ / a tap elsewhere).
           const cur = anns.findIndex((a) => a.id === activeAnnotationId);
           const next = cur === -1 ? anns[0] : anns[Math.min(cur + 1, anns.length - 1)];
           onAnnotationClick(next.id);
-          if (said !== null) hear(i, said);
+          if (saidOnTap !== null) hear(i, saidOnTap);
         };
 
         return (
@@ -146,7 +170,7 @@ export default function SpokenSentence({
             {clickable ? (
               <button
                 type="button"
-                className={blockCls + (said !== null ? ' is-tap' : '') + (saying === i ? ' is-playing' : '')}
+                className={blockCls + (saidOnTap !== null ? ' is-tap' : '') + (saying === i ? ' is-playing' : '')}
                 onClick={onClick}
                 aria-label={ariaLabel}
                 aria-pressed={isActive}
@@ -195,6 +219,11 @@ export default function SpokenSentence({
           </span>
         );
       })}
+      {open && (
+        <button type="button" className="ss-close" onClick={onAnnotationClose} aria-label="Đóng giải thích" title="Đóng giải thích">
+          <Icon icon={X} size={13} />
+        </button>
+      )}
     </div>
   );
 }

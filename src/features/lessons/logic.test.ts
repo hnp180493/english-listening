@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LessonProgress } from '../../core/lessons';
-import type { ListenChooseItem, ListenTypeItem, SpotItem, WhichRuleItem } from '../../data/lessons';
+import type { ListenChooseItem, ListenTypeItem, QuizItem, SpotItem, WhichRuleItem } from '../../data/lessons';
 import {
   letterGroups,
   letterIndices,
@@ -38,6 +38,7 @@ import {
   speechText,
   spotAnswerIndices,
   spotOptions,
+  stripAroundGap,
   spokenHint,
 } from './logic';
 
@@ -478,5 +479,30 @@ describe('a gap typed as it sounds was heard right (connected speech)', () => {
 
   it('never in the spelling courses: there the written word is the lesson', () => {
     expect(checkAnswer(better, { kind: 'text', value: 'bedder' }, 'spelling').correct).toBe(false);
+  });
+});
+
+describe('a gap answered with the visible words too', () => {
+  const item: QuizItem = { type: 'listen-type', text: 'Could you [fill it in] ?', explain: '' };
+  const ok = (v: string) => checkAnswer(item, { kind: 'text', value: v }).correct;
+  it('exact gap', () => expect(ok('fill it in')).toBe(true));
+  it('full sentence, case and punctuation aside', () => {
+    expect(ok('could you fill it in')).toBe(true);
+    expect(ok('Could you fill it in?')).toBe(true);
+  });
+  it('before only', () => expect(ok('Could you fill it in')).toBe(true));
+  it('after only', () => {
+    const it2: QuizItem = { type: 'listen-type', text: 'Could you [fill it in] please.', explain: '' };
+    expect(checkAnswer(it2, { kind: 'text', value: 'fill it in please' }).correct).toBe(true);
+    expect(checkAnswer(it2, { kind: 'text', value: 'Could you fill it in please.' }).correct).toBe(true);
+  });
+  it('a wrong word inside a full sentence stays wrong', () => {
+    expect(ok('could you fill in it')).toBe(false);
+    expect(ok('could you fill it out')).toBe(false);
+  });
+  it('only the visible words is not an answer', () => expect(ok('could you')).toBe(false));
+  it('stripAroundGap keeps the outcome typed text', () => {
+    expect(stripAroundGap({ before: 'Could you', after: '?' }, 'Could you fill it in')).toBe('fill it in');
+    expect(checkAnswer(item, { kind: 'text', value: 'could you fill it in' }).typed).toBe('could you fill it in');
   });
 });

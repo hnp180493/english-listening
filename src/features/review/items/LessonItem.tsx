@@ -1,6 +1,6 @@
 // Ôn tập item: a lesson, reviewed as 4 of its quiz questions (listening first, rotating between reviews).
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { hrefFor } from '../../../core/nav';
@@ -33,11 +33,8 @@ export default function LessonItem({ item, state, graded, onGraded, onNext }: Le
   const sub = useMemo(() => ({ ...lesson, quiz: idx.map((i) => lesson.quiz[i]) }), [lesson, idx]);
   const [done, setDone] = useState<{ correct: number; total: number } | null>(null);
   const gradedRef = useRef(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
-  }, []);
+  // No focus on the heading here: that effect ran after the quiz's own and took the focus off the answer box
+  // (a typed question could not be answered straight away). The quiz focuses what the learner needs next.
 
   const onFinish = (outcomes: QuizOutcome[]) => {
     if (done) return;
@@ -74,7 +71,7 @@ export default function LessonItem({ item, state, graded, onGraded, onNext }: Le
 
   return (
     <div className="stack rev-lesson">
-      <h2 ref={headingRef} tabIndex={-1} className="rev-lesson-title">
+      <h2 className="rev-lesson-title">
         Ôn bài {lesson.order}
         {lesson.course !== 'connected' && ` (${tr(courseTitle(lesson.course))})`} · {lesson.title}
       </h2>

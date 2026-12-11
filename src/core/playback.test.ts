@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ReactElement } from 'react';
 import ListenPair, { RealVoiceLink } from '../components/ListenPair';
-import { CONNECTED_SLOW_RATE as DICT_SLOW } from './playback';
+import { CONNECTED_SLOW_RATE as DICT_SLOW, segmentPlayback, segmentTapPlayback } from './playback';
 import {
   AI_CAREFUL_RATE,
   annotationSpeech,
@@ -208,5 +208,27 @@ describe('contradicting ▶ buttons are hidden', async () => {
     const r = decode('Put it on the table.');
     const the = r.annotations.find((a) => a.original.toLowerCase() === 'the');
     if (the) expect(annotationPlayback(the, r.segments)).toBeNull();
+  });
+});
+
+describe('segmentTapPlayback', () => {
+  const segs = [
+    { written: "when's", spoken: "wen's", speak: undefined },
+    { written: 'the', spoken: 'thə' },
+    { written: 'next', spoken: 'nex' },
+    { written: 'one', spoken: 'wun' },
+  ];
+  it('says a normal block as segmentPlayback does', () => {
+    expect(segmentTapPlayback(segs, 2)).toBe(segmentPlayback(segs[2]));
+  });
+  it('never says a lone weak word as written: it takes the next block', () => {
+    expect(segmentPlayback(segs[1])).toBeNull();
+    expect(segmentTapPlayback(segs, 1)).toBe('the next');
+  });
+  it('takes the previous block when there is no next', () => {
+    expect(segmentTapPlayback([{ written: 'give', spoken: 'giv' }, { written: 'the', spoken: 'thə' }], 1)).toBe('give the');
+  });
+  it('says nothing for a lone weak word with no neighbour', () => {
+    expect(segmentTapPlayback([{ written: 'the', spoken: 'thə' }], 0)).toBeNull();
   });
 });

@@ -252,3 +252,23 @@ button.ss-block.is-tap:focus-visible {
     font-size: 15px;
   }
 }
+
+/* closes the open explanation (the block taps no longer toggle it) */
+.ss-close {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.ss-close:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}

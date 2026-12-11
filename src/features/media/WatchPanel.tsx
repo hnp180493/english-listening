@@ -89,7 +89,8 @@ export default function WatchPanel({ text, decoded, showSubs, done, onToggleDone
               <SpokenSentence
                 result={decoded}
                 activeAnnotationId={activeAnn}
-                onAnnotationClick={(id) => setActiveAnn((cur) => (cur === id ? null : id))}
+                onAnnotationClick={setActiveAnn}
+                  onAnnotationClose={() => setActiveAnn(null)}
               />
               {active ? (
                 <div className="media-rule">

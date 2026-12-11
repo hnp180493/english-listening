@@ -314,7 +314,8 @@ export default function DictationPanel({ text, decoded, bestScore, isLast, onChe
                 result={decoded}
                 compact
                 activeAnnotationId={activeAnn}
-                onAnnotationClick={(id) => setActiveAnn((cur) => (cur === id ? null : id))}
+                onAnnotationClick={setActiveAnn}
+                  onAnnotationClose={() => setActiveAnn(null)}
               />
               {active && (
                 <div className="media-rule">

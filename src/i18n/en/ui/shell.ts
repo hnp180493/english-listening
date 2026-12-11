@@ -41,6 +41,7 @@ const shell: Record<string, string> = {
   'Phím tắt': 'Keyboard shortcuts',
   'Phím tắt (?)': 'Keyboard shortcuts (?)',
   'Câu khi nói tự nhiên': 'The sentence as it’s naturally spoken',
+  'Đóng giải thích': 'Close the explanation',
   'đọc là {}': 'sounds like {0}',
   'Có dữ liệu mới trong tài khoản.': 'There’s new data in your account.',
   'Tải lại để cập nhật. Những gì bạn vừa luyện trên máy này được gộp vào, không bị mất.': 'Reload to update. What you just practised on this device is merged in, not lost.',
