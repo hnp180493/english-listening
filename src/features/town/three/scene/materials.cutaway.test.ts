@@ -30,20 +30,24 @@ describe("Westbay's cutaway and night windows (the shader, as text)", () => {
     expect(sh.fragmentShader).toContain('fcAmber');
     expect(sh.fragmentShader).toContain('fcOff');
   });
-  it('facades average by screen size and by distance to the camera (near keeps floors; far is soft mass)', () => {
-    expect(sh.fragmentShader).toContain('fcLod');
-    expect(sh.fragmentShader).toContain('fcPix');
-    expect(sh.fragmentShader).toMatch(/smoothstep\(18\.0,\s*45\.0,\s*fcCam\)/);
-    expect(sh.fragmentShader).toContain('fcThin');
-    expect(sh.fragmentShader).toContain('fcCenter');
-    expect(sh.fragmentShader).toContain('fcMass');
-    expect(sh.fragmentShader).toMatch(/smoothstep\(1\.5,\s*4\.0,\s*fcCellPx\)/);
-    // zoom-in anti-sparkle (owner 2026-12-11 "lấp loé")
-    expect(sh.fragmentShader).toContain('fcDens');
-    expect(sh.fragmentShader).toContain('fcCool');
-    expect(sh.fragmentShader).not.toContain('atan(vWn');
-    // night: solid wall + mass glow, no pane grid (owner 2026-12-11 salt-pepper)
-    expect(sh.fragmentShader).toContain('fcNightFlat');
+  it('facades: the grid is fixed on the wall and filtered over the pixel, the glass a mirror of the sky (owner 2026-12-11 "lập loè", AFK glass)', () => {
+    const f = sh.fragmentShader;
+    // the window grid never depends on the camera's distance (it slid and re-counted windows as the walker moved)
+    expect(f).not.toContain('fcCam');
+    expect(f).not.toContain('fcDens');
+    expect(f).not.toContain('fcNightFlat');
+    // windows and slabs averaged over the pixel's footprint; a window's own numbers fade to their means by screen size
+    expect(f).toContain('float fcBox(float x, float a, float b, float w)');
+    expect(f).toMatch(/fcWin = fcBox\(fcCell\.x/);
+    expect(f).toMatch(/float fcFar = .*smoothstep\(0\.1, 0\.25, fcFw\)/);
+    expect(f).toContain('fcCenter');
+    expect(f).toContain('fcCool');
+    expect(f).not.toContain('atan(vWn');
+    // lit or dark: a step on a number fixed to each window, never a soft threshold that crawls
+    expect(f).toContain('step(fcH2, 0.03)');
+    // the glass mirrors the sky by the angle it is seen at
+    expect(f).toContain('reflect(-fcV, fcN)');
+    expect(f).toContain('fcFr');
     expect(mats.std.dithering).toBe(false);
   });
 });

@@ -28,6 +28,7 @@ import { NOON_SUN, stepSun, type Vec3 } from '../../../../core/town/sunPath';
 import { srgb01 } from './skyLook';
 import { glintLook } from './seaLook';
 import { gradeNow } from './gradeLook';
+import { emptySlots, LAMP_FADE_S, stepLampSlots, type LampSlot } from './lampSlots';
 import type { GfxFlags } from '../../../../core/town/graphics';
 
 /** Real point lights kept at the lamps nearest the camera's target (a fixed number: no shader rebuilds). */
@@ -172,6 +173,10 @@ export class TownScene {
   readonly activities = new Map<ActivitySpotId, { box: Aabb; top: number; at: { x: number; z: number } }>();
   private lampList: Lamp[] = [];
   private lightsAt = -1;
+  /** The lamp lights' lamps and how far faded in (lampSlots.ts), the lamps nearest now, the last fade step's time. */
+  private readonly lampSlots: LampSlot[] = emptySlots(LAMP_LIGHTS);
+  private lampNear: Lamp[] = [];
+  private lampT = -1;
   private halos: Points;
   private haloGeo = new BufferGeometry();
   private fireflies: Points;
@@ -603,7 +608,10 @@ export class TownScene {
     (this.fireflies.material as PointsMaterial).opacity = Math.max(0, (k - 0.5) * 2);
     if (this.pools) (this.pools.material as MeshBasicMaterial).opacity = 0.5 * rig.lamps;
     if (this.heroHalos) (this.heroHalos.material as PointsMaterial).opacity = 0.7 * rig.lamps;
-    this.warm.intensity = 1.1 * rig.lamps;
+    // the warm light round the walker: the town's small houses only. In Westbay it lit each tower's wall as the walker
+    // passed and let it go behind them (owner, 2026-12-11: "nhân vật đi qua là nó lập loè thay đổi màu sắc"); the
+    // pools under its avenue lamps light the street there.
+    this.warm.intensity = this.city ? 0 : 1.1 * rig.lamps;
     if (rig.lamps <= 0) for (const l of this.lights) l.intensity = 0;
     else this.lightsAt = -1;
   }
@@ -768,18 +776,25 @@ export class TownScene {
     }
     this.backdrop?.clouds.tick(Math.min(0.25, Math.max(0, t - this.driftT)), this.wind, still);
     this.driftT = t;
-    if (this.night > 0.05 && (this.lightsAt < 0 || t - this.lightsAt > 0.3)) {
-      this.lightsAt = t;
-      const near = nearestLamps(this.lampList, at.x, at.z, LAMP_LIGHTS);
+    if (this.night > 0.05) {
+      // which lamps are nearest: looked up every 0.3 s; the lights fade towards them every frame (lampSlots.ts: a
+      // light moved at full strength was the walls flickering as the walker passed, owner 2026-12-11)
+      if (this.lightsAt < 0 || t - this.lightsAt > 0.3) {
+        this.lampNear = nearestLamps(this.lampList, at.x, at.z, LAMP_LIGHTS);
+        this.lightsAt = t;
+      }
+      const dt = this.lampT < 0 ? LAMP_FADE_S : Math.min(0.25, Math.max(0, t - this.lampT));
+      this.lampT = t;
+      stepLampSlots(this.lampSlots, this.lampNear, dt);
       const rig = lightRig(this.night);
       this.lights.forEach((l, i) => {
-        const lamp = near[i];
-        if (!lamp) {
+        const s = this.lampSlots[i];
+        if (!s?.lamp || s.k <= 0) {
           l.intensity = 0;
           return;
         }
-        l.position.set(lamp.x, lamp.y - 0.05, lamp.z);
-        l.intensity = 3.6 * lamp.k * rig.lamps;
+        l.position.set(s.lamp.x, s.lamp.y - 0.05, s.lamp.z);
+        l.intensity = 3.6 * s.lamp.k * rig.lamps * s.k;
       });
     }
     if (!still) {
