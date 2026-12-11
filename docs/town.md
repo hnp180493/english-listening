@@ -888,18 +888,7 @@ everything outside the stage (nav, page header, "Thị trấn này để làm g�
 was outside. The overlay keeps its HUD, prompt, panels and toast clear of a phone's notch, status bar and home
 indicator (`env(safe-area-inset-*)`). The choice is kept for the session only.
 
-**Westbay immersive HUD (2026-12-11).** Westbay (`useFullStage(…, { place: 'city', defaultOn: true })`) opens
-full this session until the learner turns it off; town and city keep separate session choices
-(`fullChosen` per place in `stageShell.ts`). Entering full only turns on the CSS overlay — the browser address bar
-stays until a gesture allows the Fullscreen API (not a bug). The HUD is world-first: a center status pill on a wide
-stage; on a phone the weekday folds into the xu row (English short form, e.g. `Wed`) so it never covers
-`QuestTracker`. The right icon column is exactly three buttons — Menu, Cinema, Thu nhỏ — via `GameHudChrome`
-(Hôm nay / Người quen / Cài đặt live in Menu; the unfinished-today dot is on Menu). Menu Popover must not use
-`sheetToBody` while full (`inertOutside` would show a dead sheet). Esc closes Menu → sheet/talk → cinema, never
-full. Bottom-right keeps Ride / minimap / prompt; no new FAB cluster there.
-
 **Loading.** The town is made behind the loading card in short slices, one per frame (2026-11-21, after a playtest
-
 measured a 1.9 s long task on the first visit and 0.9 s on a reload): the island and its nature in the frame after the
 stage mounts, what is built in the next (`TownStage3D`), then the people a few a frame, then every shader compiled
 in the background (`compileAsync`: the driver's parallel compile, nothing waits on a program's link), then each

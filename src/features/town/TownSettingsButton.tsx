@@ -3,9 +3,8 @@
 // browser remembers for the game (townUi, device-local): the game's sound effects, the residents' greetings (in the
 // town), and in Westbay the voice of the city's people (core/town/cityVoices: the Gemini clips where the owner has
 // made them, or the browser's voice always; with how many lines have a clip). A link to the app's own Cài đặt.
-// The panel body is also embedded in Westbay's Menu (GameHudChrome) so the icon column stays three buttons.
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Settings as SettingsIcon } from 'lucide-react';
 import Popover from '../../components/Popover';
 import { Icon } from '../../components/Icon';
@@ -21,86 +20,14 @@ import './townSettings.css';
 
 const num = (n: number) => asIs(n.toLocaleString(getLang() === 'en' ? 'en-US' : 'vi-VN'));
 
-/** Settings body shared by the HUD popover and Westbay's Menu. */
-export function TownSettingsPanel({ city = false, close }: { city?: boolean; close: () => void }) {
+export default function TownSettingsButton({ city = false }: { city?: boolean }) {
   const ui = useTownUi();
   const gfx = useGfxChoice();
   const autoLevel = useAutoLevel();
   const settings = useSettings();
+  // Westbay: how many of the city's lines have a clip, counted when the popover opens
   const [counts, setCounts] = useState<{ made: number; total: number } | null>(null);
   const browserOnly = settings.voiceEngine === 'browser';
-  useEffect(() => {
-    if (!city || counts) return;
-    let cancelled = false;
-    void import('../../core/town/westbayLines').then(({ CITY_CLIP_GROUPS, westbayLineCount }) => {
-      if (cancelled) return;
-      const m = peekAudioManifest();
-      setCounts({ made: m ? manifestClipsFrom(m, CITY_CLIP_GROUPS) : 0, total: westbayLineCount() });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [city, counts]);
-  return (
-    <div className="town-set-pop">
-      <label className="town-set-row">
-        <input type="checkbox" checked={ui.sound} onChange={(e) => setTownUi({ sound: e.target.checked })} />
-        <span>Âm thanh trò chơi</span>
-      </label>
-      {!city && (
-        <label className="town-set-row">
-          <input type="checkbox" checked={ui.greet} onChange={(e) => setTownUi({ greet: e.target.checked })} />
-          <span>
-            Lời chào của cư dân
-            <span className="town-set-sub">Lại gần ai đó, họ chào bạn một câu (cần bật âm thanh trò chơi).</span>
-          </span>
-        </label>
-      )}
-      <fieldset className="town-set-group">
-        <legend className="town-set-legend">Đồ họa</legend>
-        {GFX_OPTIONS.map((o) => (
-          <label key={o.value} className={'town-set-row' + (gfx === o.value ? ' is-on' : '')}>
-            <input type="radio" name="town-set-gfx" value={o.value} checked={gfx === o.value} onChange={() => setGfxChoice(o.value)} />
-            <span>{o.value === 'auto' ? tl`${GFX_LABEL.auto} (máy này: ${GFX_LABEL[autoLevel]})` : o.label}</span>
-          </label>
-        ))}
-        <p className="town-set-sub">{gfx === 'auto' ? 'Tự hạ khi hình giật. Khử răng cưa đổi khi vào lại thị trấn.' : gfxSummary(gfx)}</p>
-        <SoftSwitch variant="pop" />
-      </fieldset>
-      {city && (
-        <fieldset className="town-set-group">
-          <legend className="town-set-legend">Giọng người Westbay</legend>
-          {(['gemini', 'browser'] as const).map((v) => (
-            <label key={v} className={'town-set-row' + (ui.cityVoice === v ? ' is-on' : '')}>
-              <input type="radio" name="town-set-city-voice" value={v} checked={ui.cityVoice === v} onChange={() => setTownUi({ cityVoice: v })} disabled={browserOnly} />
-              <span>{v === 'gemini' ? 'Giọng Gemini (câu nào có clip)' : 'Giọng trình duyệt'}</span>
-            </label>
-          ))}
-          {browserOnly ? (
-            <p className="town-set-sub">Cài đặt đang chọn giọng trình duyệt cho cả ứng dụng, nên ở đây cũng vậy.</p>
-          ) : counts ? (
-            <p className="town-set-sub">
-              {tl`${num(counts.made)} / ${num(counts.total)} câu có clip.`} Câu chưa có clip thì nghe giọng trình duyệt.
-            </p>
-          ) : null}
-        </fieldset>
-      )}
-      <p className="town-set-sub">Chỉ trên trình duyệt này. Không bao giờ gọi giọng AI trả phí.</p>
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm town-set-more"
-        onClick={() => {
-          close();
-          navigate('settings');
-        }}
-      >
-        Cài đặt khác
-      </button>
-    </div>
-  );
-}
-
-export default function TownSettingsButton({ city = false }: { city?: boolean }) {
   return (
     <Popover
       className="town-set"
@@ -109,8 +36,72 @@ export default function TownSettingsButton({ city = false }: { city?: boolean })
       triggerTitle="Cài đặt"
       trigger={<Icon icon={SettingsIcon} size={17} />}
       title="Cài đặt"
+      onOpenChange={(open) => {
+        if (!open || !city || counts) return;
+        // (the list of the city's lines loads only here: it reads every job, scene and drama of Westbay)
+        void import('../../core/town/westbayLines').then(({ CITY_CLIP_GROUPS, westbayLineCount }) => {
+          const m = peekAudioManifest();
+          setCounts({ made: m ? manifestClipsFrom(m, CITY_CLIP_GROUPS) : 0, total: westbayLineCount() });
+        });
+      }}
     >
-      {(close) => <TownSettingsPanel city={city} close={close} />}
+      {(close) => (
+        <div className="town-set-pop">
+          <label className="town-set-row">
+            <input type="checkbox" checked={ui.sound} onChange={(e) => setTownUi({ sound: e.target.checked })} />
+            <span>Âm thanh trò chơi</span>
+          </label>
+          {!city && (
+            <label className="town-set-row">
+              <input type="checkbox" checked={ui.greet} onChange={(e) => setTownUi({ greet: e.target.checked })} />
+              <span>
+                Lời chào của cư dân
+                <span className="town-set-sub">Lại gần ai đó, họ chào bạn một câu (cần bật âm thanh trò chơi).</span>
+              </span>
+            </label>
+          )}
+          <fieldset className="town-set-group">
+            <legend className="town-set-legend">Đồ họa</legend>
+            {GFX_OPTIONS.map((o) => (
+              <label key={o.value} className={'town-set-row' + (gfx === o.value ? ' is-on' : '')}>
+                <input type="radio" name="town-set-gfx" value={o.value} checked={gfx === o.value} onChange={() => setGfxChoice(o.value)} />
+                <span>{o.value === 'auto' ? tl`${GFX_LABEL.auto} (máy này: ${GFX_LABEL[autoLevel]})` : o.label}</span>
+              </label>
+            ))}
+            <p className="town-set-sub">{gfx === 'auto' ? 'Tự hạ khi hình giật. Khử răng cưa đổi khi vào lại thị trấn.' : gfxSummary(gfx)}</p>
+            <SoftSwitch variant="pop" />
+          </fieldset>
+          {city && (
+            <fieldset className="town-set-group">
+              <legend className="town-set-legend">Giọng người Westbay</legend>
+              {(['gemini', 'browser'] as const).map((v) => (
+                <label key={v} className={'town-set-row' + (ui.cityVoice === v ? ' is-on' : '')}>
+                  <input type="radio" name="town-set-city-voice" value={v} checked={ui.cityVoice === v} onChange={() => setTownUi({ cityVoice: v })} disabled={browserOnly} />
+                  <span>{v === 'gemini' ? 'Giọng Gemini (câu nào có clip)' : 'Giọng trình duyệt'}</span>
+                </label>
+              ))}
+              {browserOnly ? (
+                <p className="town-set-sub">Cài đặt đang chọn giọng trình duyệt cho cả ứng dụng, nên ở đây cũng vậy.</p>
+              ) : counts ? (
+                <p className="town-set-sub">
+                  {tl`${num(counts.made)} / ${num(counts.total)} câu có clip.`} Câu chưa có clip thì nghe giọng trình duyệt.
+                </p>
+              ) : null}
+            </fieldset>
+          )}
+          <p className="town-set-sub">Chỉ trên trình duyệt này. Không bao giờ gọi giọng AI trả phí.</p>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm town-set-more"
+            onClick={() => {
+              close();
+              navigate('settings');
+            }}
+          >
+            Cài đặt khác
+          </button>
+        </div>
+      )}
     </Popover>
   );
 }

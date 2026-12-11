@@ -10,7 +10,7 @@
 import TownToast from '../TownToast';
 import { blockingOpen, isTypingTarget } from '../stageKeys';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Briefcase, BusFront, CircleHelp, Ear, FileText, Footprints, Gift, Heart, MessageCircle, X } from 'lucide-react';
+import { BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, Minimize2, Users, Video, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import PageHeader from '../../../components/PageHeader';
 import ShortcutsHelp from '../../../components/ShortcutsHelp';
@@ -39,6 +39,7 @@ import { prefersReducedMotion } from '../../../core/motion';
 import { TOWN_PLACES, townPlace } from '../../../data/town';
 import { thingKind, type ActivitySpotId, type PlaceId } from '../../../data/townWorld';
 import { getLang, tl, tr } from '../../../i18n';
+import { Coin } from '../art';
 import type { Marker, Near, StageState, TownStageHandle } from '../engine/stage';
 import { usePanelKeys } from '../panelKeys';
 import { usePlayerOnStage } from '../playerStage';
@@ -58,7 +59,6 @@ import { SoftOffer } from '../softStage';
 import { softCheckFor, useStageMode } from '../softMode';
 import { useTownUi } from '../townUi';
 import SkyChip from '../SkyChip';
-import GameHudChrome, { CityHudCounts, CityStatusPill } from '../GameHudChrome';
 import { eventToday } from './cityEvents';
 import QuestTracker from '../QuestTracker';
 import RideButton from '../RideButton';
@@ -104,6 +104,7 @@ import { hourLabel, opensAt } from '../../../data/city/hours';
 import { makeHoursLayer } from './hours3d';
 import { skyNow } from '../../../core/town/skyNow';
 import { useGameHour, withHours } from './hoursQuest';
+import TownSettingsButton from '../TownSettingsButton';
 import '../town.css';
 import './city.css';
 
@@ -763,25 +764,18 @@ export default function CityPage() {
   // screen stays on the whole time Westbay is open (walking, quiet — same as other games)
   useWakeLock(ready || flat);
   const stageBox = useCallback(() => stage.current?.box() ?? null, []);
-  // Westbay: full-bleed by default this session until they turn it off (overlay only until a tap / Fullscreen API)
-  const full = useFullStage(stageBox, { place: 'city', defaultOn: true });
+  const full = useFullStage(stageBox);
   // cinema: the panels go, the camera is free high over the city (Esc or the button brings them back)
   const [cinema, setCinema] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     if (!cinema) return;
     const onKey = (e: KeyboardEvent) => {
-      // Menu / popover / sheet first — do not close cinema in the same Esc
-      if (e.key !== 'Escape' || e.defaultPrevented || e.repeat) return;
-      if (menuOpen) return;
-      if (e.target instanceof Element && e.target.closest('[data-popover], .popover-panel')) return;
-      if (sheet) return;
-      setCinema(false);
+      if (e.key === 'Escape') setCinema(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cinema, menuOpen, sheet]);
-  const insets = useStageInsets(stageBox, `${shownSheet?.key ?? '-'}|${sceneUp ? 's' : '-'}|${full.full ? 'f' : '-'}|${prompt ? 'p' : '-'}|${welcome ? 'w' : '-'}|${menuOpen ? 'm' : '-'}`);
+  }, [cinema]);
+  const insets = useStageInsets(stageBox, `${shownSheet?.key ?? '-'}|${sceneUp ? 's' : '-'}|${full.full ? 'f' : '-'}|${prompt ? 'p' : '-'}|${welcome ? 'w' : '-'}`);
   const [narrow] = useState(narrowStage);
   const showPrompt = (ready || flat) && !sheet && !map && !!prompt && !streetStop;
 
@@ -794,11 +788,7 @@ export default function CityPage() {
   const sheetThing = useRef<ActivitySpotId | null>(null);
   sheetThing.current = sheet?.kind === 'thing' ? sheet.id : null;
 
-  const lang = getLang() === 'en' ? 'en-US' : 'vi-VN';
-  const weekday = new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(now);
-  // phone status row: English long names push the xu pill off the stage
-  const weekdayShort = new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(now);
-  const todayDot = eventsToday.some((e) => !e.done) || chapters.length > 0;
+  const weekday = new Intl.DateTimeFormat(getLang() === 'en' ? 'en-US' : 'vi-VN', { weekday: 'long' }).format(now);
 
   return (
     <div className="stack-lg page-browse town-page">
@@ -927,26 +917,67 @@ export default function CityPage() {
         {!flat && ready && !sheet && !welcome && !map && <QuestTracker quests={questList} current={quest} stage={stage} onPick={goQuest} deadline={job.active ? job.deadline : riding ? (taxiRide?.until ?? null) : rush && rush.id === quest?.id ? rush.until : null} />}
         {!flat && ready && !sheet && !welcome && !map && <RideButton stage={stage} city />}
         {!flat && ready && !sheet && !welcome && !map && <CarRadio stage={stage} onOpen={() => openThing(CAR_RADIO as ActivitySpotId)} onPirate={openPirate} pirateOn={pirateOn} />}
-        <div className="town-hud city-hud">
-          <CityStatusPill weekday={weekday} />
+        <div className="town-hud">
+          <div className="town-level is-new" role="img" aria-label={tl`Westbay, ${weekday}`}>
+            <span className="town-level-title">
+              Westbay · <span className="city-day">{weekday}</span>
+            </span>
+          </div>
           <div className="town-hud-end">
-            <CityHudCounts weekday={weekday} weekdayShort={weekdayShort} balance={balance(progress)} xuRef={xuRef} soundChip={<SkyChip sound={ui.sound} />} />
-            <GameHudChrome
-              city
-              todayDot={todayDot}
-              todayOpen={shownSheet?.kind === 'today'}
-              peopleOpen={shownSheet?.kind === 'people'}
-              onToday={() => (sheet?.kind === 'today' ? closeSheet() : !sheet && setSheet({ kind: 'today', key: ++keys.current }))}
-              onPeople={() => (sheet?.kind === 'people' ? closeSheet() : !sheet && setSheet({ kind: 'people', key: ++keys.current }))}
-              cinema={cinema}
-              onCinema={flat ? undefined : () => setCinema(true)}
-              onCinemaExit={() => setCinema(false)}
-              full={full.full}
-              onFull={full.toggle}
-              onMenuOpenChange={setMenuOpen}
-            />
+            <div className="town-hud-counts">
+              <SkyChip sound={ui.sound} />
+              <span ref={xuRef} className="town-pill town-xu" role="img" aria-label={tl`Bạn có ${balance(progress)} xu`}>
+                <Coin size={18} />
+                <span className="tabular" aria-hidden="true">
+                  {balance(progress)}
+                </span>
+              </span>
+            </div>
+            <div className="town-hud-btns">
+              <button
+                type="button"
+                className={'town-pill town-hud-btn' + (shownSheet?.kind === 'today' ? ' is-on' : '')}
+                onClick={() => (sheet?.kind === 'today' ? closeSheet() : !sheet && setSheet({ kind: 'today', key: ++keys.current }))}
+                aria-expanded={shownSheet?.kind === 'today'}
+              >
+                <Icon icon={CalendarDays} size={17} />
+                <span className="town-hud-label">Hôm nay</span>
+                {(eventsToday.some((e) => !e.done) || chapters.length > 0) && <span className="town-hud-dot" aria-hidden="true" />}
+              </button>
+              <button
+                type="button"
+                className={'town-pill town-hud-btn' + (shownSheet?.kind === 'people' ? ' is-on' : '')}
+                onClick={() => (sheet?.kind === 'people' ? closeSheet() : !sheet && setSheet({ kind: 'people', key: ++keys.current }))}
+                aria-expanded={shownSheet?.kind === 'people'}
+              >
+                <Icon icon={Users} size={17} />
+                <span className="town-hud-label">Người quen</span>
+              </button>
+              <TownSettingsButton city />
+              {!flat && (
+                <button type="button" className="town-pill town-hud-btn town-hud-icon" onClick={() => setCinema(true)} aria-label="Cinema: xem toàn cảnh" title="Cinema: xem toàn cảnh từ trên cao">
+                  <Icon icon={Video} size={17} />
+                </button>
+              )}
+              <button
+                type="button"
+                className="town-pill town-hud-btn town-hud-icon"
+                onClick={full.toggle}
+                aria-label={full.full ? (getLang() === 'en' ? 'Exit full screen' : 'Thu nhỏ') : 'Toàn màn hình'}
+                title={full.full ? 'Thu nhỏ (F11)' : 'Toàn màn hình'}
+              >
+                <Icon icon={full.full ? Minimize2 : Maximize2} size={17} />
+              </button>
+            </div>
           </div>
         </div>
+
+        {cinema && (
+          <button type="button" className="town-pill town-hud-btn town-cinema-exit" onClick={() => setCinema(false)} aria-keyshortcuts="Escape" title="Esc">
+            <Icon icon={X} size={17} />
+            <span className="town-hud-label">Thoát cinema</span>
+          </button>
+        )}
         {/* the minimap, as in the town (a picture only: the city has no full map) */}
         {!flat && ready && !sheet && !welcome && !map && <MiniMap stage={stage} state={state} hint={suggested ? suggested.at : null} theme={theme} world={world} onOpen={openMap} />}
         {map && (
