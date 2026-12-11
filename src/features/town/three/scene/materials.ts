@@ -28,6 +28,12 @@ export interface Shared {
   /** Wet ground, cloud shadows and mist (weather3d.ts). */
   weather: WeatherUniforms;
   /**
+   * 1: Westbay's towers drawn in the facade's cheap form, each face its windows' average shade and share lit, as they
+   * look from afar (core/town/graphics.ts facadeLite, the software level); 0: each window drawn. A number, not a
+   * define: switching it compiles nothing.
+   */
+  facadeLite: IUniform<number>;
+  /**
    * The moon on the water (docs/town.md §24 "Clouds and the moon"): xyz = towards the moon (core/town/sunPath.ts
    * sunAt at night: where the night's light and shadows come from), w = how bright its glints are now (0 by day,
    * under thick cloud and at the hand-overs). The camera never looks up at the sky, so this is where the moon is
@@ -150,6 +156,7 @@ function addWindows(shader: WebGLProgramParametersWithUniforms, shared: Shared):
  */
 function addFacade(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
   shader.uniforms.uNightF = shared.night;
+  shader.uniforms.uFacadeLite = shared.facadeLite;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nattribute vec4 aFacade;\nattribute vec2 aFaceU;\nvarying vec4 vFacade;\nvarying vec2 vFaceU;\nvarying vec3 vWn;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFacade = aFacade;\nvFaceU = aFaceU;\nvWn = normalize(mat3(modelMatrix) * normal);');
@@ -158,6 +165,7 @@ function addFacade(shader: WebGLProgramParametersWithUniforms, shared: Shared): 
       '#include <common>',
       `#include <common>
 uniform float uNightF;
+uniform float uFacadeLite;
 varying vec4 vFacade;
 varying vec2 vFaceU;
 varying vec3 vWn;
@@ -174,34 +182,43 @@ float fcHash(vec2 p) {
       `#include <color_fragment>
       if (vFacade.x > 0.0 && vFaceU.y > 0.0) {
         float fcStyle = floor(vFacade.w + 0.001);
-        float fcSeed = fract(vFacade.w);
-        float fcNb = max(1.0, floor(vFaceU.y / vFacade.y + 0.5));
-        vec2 fcCell = vec2(vFaceU.x / vFaceU.y * fcNb, vWxW.y / vFacade.x);
-        vec2 fcId = floor(fcCell);
-        vec2 fcF = fract(fcCell);
-        vec2 fcD = fwidth(fcCell);
-        float fcAa = clamp(max(fcD.x, fcD.y) * 0.8, 0.012, 0.4);
-        float fcMx = (1.0 - vFacade.z) * 0.5;
         bool fcCurtain = (fcStyle > 0.5 && fcStyle < 1.5) || fcStyle > 3.5;
         float fcLo = fcCurtain ? 0.08 : 0.2;
         float fcHi = fcCurtain ? 0.93 : 0.82;
-        float fcIn = smoothstep(fcMx - fcAa, fcMx + fcAa, fcF.x) * (1.0 - smoothstep(1.0 - fcMx - fcAa, 1.0 - fcMx + fcAa, fcF.x)) * smoothstep(fcLo - fcAa, fcLo + fcAa, fcF.y) * (1.0 - smoothstep(fcHi - fcAa, fcHi + fcAa, fcF.y));
-        // (far off a window is smaller than a pixel: the pattern gives way to its average)
-        if (fcStyle > 3.5) {
-          // a lattice of slanted frames over glass (diamonds two bays wide and two storeys high)
-          vec2 fcG = vec2(fcCell.x * 0.5, fcCell.y * 0.5);
-          vec2 fcL = vec2(fract(fcG.x + fcG.y), fract(fcG.x - fcG.y));
-          float fcLn = min(min(fcL.x, 1.0 - fcL.x), min(fcL.y, 1.0 - fcL.y));
-          float fcW = 0.06 + fcAa * 0.5;
-          fcIn = smoothstep(fcW - fcAa * 0.5, fcW + fcAa * 0.5, fcLn);
-          fcId = vec2(floor(fcG.x + fcG.y), floor(fcG.x - fcG.y));
+        // far off (or the cheap form): no single window, their average; the hashes at their means
+        float fcFar = 1.0;
+        float fcH1 = 0.5;
+        float fcH2 = 1.0;
+        float fcH3 = 0.0;
+        if (uFacadeLite > 0.5) {
+          fcWin = vFacade.z * (fcHi - fcLo);
+        } else {
+          float fcSeed = fract(vFacade.w);
+          float fcNb = max(1.0, floor(vFaceU.y / vFacade.y + 0.5));
+          vec2 fcCell = vec2(vFaceU.x / vFaceU.y * fcNb, vWxW.y / vFacade.x);
+          vec2 fcId = floor(fcCell);
+          vec2 fcF = fract(fcCell);
+          vec2 fcD = fwidth(fcCell);
+          float fcAa = clamp(max(fcD.x, fcD.y) * 0.8, 0.012, 0.4);
+          float fcMx = (1.0 - vFacade.z) * 0.5;
+          float fcIn = smoothstep(fcMx - fcAa, fcMx + fcAa, fcF.x) * (1.0 - smoothstep(1.0 - fcMx - fcAa, 1.0 - fcMx + fcAa, fcF.x)) * smoothstep(fcLo - fcAa, fcLo + fcAa, fcF.y) * (1.0 - smoothstep(fcHi - fcAa, fcHi + fcAa, fcF.y));
+          // (far off a window is smaller than a pixel: the pattern gives way to its average)
+          if (fcStyle > 3.5) {
+            // a lattice of slanted frames over glass (diamonds two bays wide and two storeys high)
+            vec2 fcG = vec2(fcCell.x * 0.5, fcCell.y * 0.5);
+            vec2 fcL = vec2(fract(fcG.x + fcG.y), fract(fcG.x - fcG.y));
+            float fcLn = min(min(fcL.x, 1.0 - fcL.x), min(fcL.y, 1.0 - fcL.y));
+            float fcW = 0.06 + fcAa * 0.5;
+            fcIn = smoothstep(fcW - fcAa * 0.5, fcW + fcAa * 0.5, fcLn);
+            fcId = vec2(floor(fcG.x + fcG.y), floor(fcG.x - fcG.y));
+          }
+          fcFar = smoothstep(0.16, 0.5, max(fcD.x, fcD.y));
+          fcWin = mix(fcIn, vFacade.z * (fcHi - fcLo), fcFar);
+          vec2 fcK = fcId + vec2(fcSeed * 53.0, fcSeed * 29.0 + floor(atan(vWn.z, vWn.x) * 1.27 + 0.5) * 11.0);
+          fcH1 = fcHash(fcK);
+          fcH2 = fcHash(fcK + 17.3);
+          fcH3 = fcHash(fcK + 71.9);
         }
-        float fcFar = smoothstep(0.16, 0.5, max(fcD.x, fcD.y));
-        fcWin = mix(fcIn, vFacade.z * (fcHi - fcLo), fcFar);
-        vec2 fcK = fcId + vec2(fcSeed * 53.0, fcSeed * 29.0 + floor(atan(vWn.z, vWn.x) * 1.27 + 0.5) * 11.0);
-        float fcH1 = fcHash(fcK);
-        float fcH2 = fcHash(fcK + 17.3);
-        float fcH3 = fcHash(fcK + 71.9);
         vec3 fcWall = diffuseColor.rgb;
         vec3 fcGlass = fcCurtain
           ? fcWall * 0.28 + vec3(0.015, 0.03, 0.045) + uSkyRefl * (0.55 + 0.5 * fcH1)
@@ -312,7 +329,7 @@ function addWater(shader: WebGLProgramParametersWithUniforms, shared: Shared): v
 }
 
 export function makeMaterials(): Materials {
-  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, weather: makeWeatherUniforms(), moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 } };
+  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, weather: makeWeatherUniforms(), facadeLite: { value: 0 }, moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 } };
   const std = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
   std.onBeforeCompile = (s) => {
     addHoles(s, shared);

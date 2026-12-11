@@ -520,6 +520,7 @@ export class TownScene {
     this.gfxGrade = f.grade;
     this.gfxSea = f.seaLandmarks;
     this.gfxTrees = f.treeShare;
+    this.mats.shared.facadeLite.value = f.facadeLite ? 1 : 0;
     this.trees.setShare?.(f.treeShare);
     this.lotTrees?.setShare?.(f.treeShare);
     this.applySea();

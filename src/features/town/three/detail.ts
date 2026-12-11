@@ -26,6 +26,9 @@ export interface PeopleLod {
 }
 
 const LOD: Readonly<Record<GfxLevel, PeopleLod>> = {
+  // the software renderer (graphics.ts 'min'): a small crowd, the two nearest posed every frame, the rest every fourth
+  // (their faces and gaze with them: vrmBody updates expressions and lookAt in the same call), no swinging hair
+  min: { shadowPeople: 0, fullMotion: 2, farEvery: 4, springs: false, avatars: 8, drivers: 2 },
   low: { shadowPeople: 0, fullMotion: 3, farEvery: 3, springs: false, avatars: 16, drivers: 4 },
   medium: { shadowPeople: 8, fullMotion: 6, farEvery: 2, springs: true, avatars: 22, drivers: 8 },
   high: { shadowPeople: 99, fullMotion: 12, farEvery: 2, springs: true, avatars: 28, drivers: 12 },
@@ -34,4 +37,9 @@ const LOD: Readonly<Record<GfxLevel, PeopleLod>> = {
 
 export function motionFor(level: GfxLevel): PeopleLod {
   return LOD[level];
+}
+
+/** The lighter of two levels' people (a slow-frame step never makes the software level's people heavier). */
+export function lighterMotion(a: GfxLevel, b: GfxLevel): PeopleLod {
+  return LOD[a].avatars <= LOD[b].avatars ? LOD[a] : LOD[b];
 }

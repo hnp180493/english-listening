@@ -903,9 +903,10 @@ activity asked for by a link (`?talk=`, `?build=`, `?activity=`) opens only once
 (`TownStageProps.onReady`). There is nothing to download: three.js is one script of the town page (below,
 "Performance and size").
 
-**Without 3D** (`TownStage3D` with `flat`, `three/webgl.ts`). The 3D town needs WebGL 2 on a real graphics card: a software
-renderer (SwiftShader, llvmpipe, Microsoft Basic Render) draws it at a frame or two a second, and some browsers or
-locked-down machines have no WebGL at all. There the page keeps everything that does not need the world instead of a
+**Without 3D** (`TownStage3D` with `flat`, `three/webgl.ts`). The 3D town needs WebGL 2. With a real graphics card it is
+drawn as always. With WebGL 2 only through a software renderer (SwiftShader, llvmpipe, Microsoft Basic Render: the CPU
+draws) the page starts as the list and offers "Vẫn thử vẽ 3D" (§40); some browsers or locked-down machines have no WebGL
+at all, and there the list is all there is. There the page keeps everything that does not need the world instead of a
 second, flat renderer: a calm note in the stage ("Máy này chưa vẽ được thị trấn 3D" and why, and that talking,
 episodes, building and the games all work) and the residents as a list (portrait, name, where they live, the episode
 waiting; the suggested one first). A row opens the conversation or episode at once (nothing walks: `walkTo` says there
@@ -5041,3 +5042,42 @@ every character the scene draws:
 
 Not seen: motion (a person walking into view while their file is still loading on a slow line shows up late, not in
 the old body), a real GPU, a phone.
+
+## 40. The 3D town on a machine without a graphics card (2026-12-11)
+
+Owner: his work machine has only "Microsoft Basic Render Driver" (WARP, the CPU draws; edge://gpu: WebGL "Software only"),
+and afkcity.com plays there: "làm đi". Until now `webglAvailable()` refused such a machine on purpose.
+
+**Opt in, not refuse** (`core/town/soft3d.ts`, `features/town/softMode.ts` / `softStage.tsx`, `three/webgl.ts`).
+- `webglSupport()` is `'gpu'` (a context that is not software, even with `failIfMajorPerformanceCaveat`), `'software'`
+  (WebGL 2 only through WARP / SwiftShader / llvmpipe, by the renderer's name, `isSoftwareGpu`) or `'none'`.
+- `stageModeFor(support, optedIn)`: gpu → the stage as always; none → the list as always; software → the list with one
+  offer, "Vẫn thử vẽ 3D", until it is chosen, then the stage. Tested (`soft3d.test.ts`).
+- The choice is device-local (`KEYS.soft3d`, never synced nor in a backup; "Xóa dữ liệu" clears it). Ways back to the list:
+  Cài đặt → Hiển thị ("Vẽ 3D bằng CPU", under "Đồ họa", only on such a machine), the stage's settings popover
+  ("Quay lại dạng danh sách"), and the notice below.
+- Dev / probe builds: `?r=soft` still draws on a software renderer as if chosen; `?r=flat` forces the list (dev).
+
+**A software level: `min` ("Tối thiểu")** in `core/town/graphics.ts`. Not a sixth choice (no second setting): "Tự động" on a
+software renderer resolves to it whatever the cores and memory say (`levelForDevice`); a level chosen by hand is kept.
+It sits below Thấp rather than making Thấp lighter: Thấp is right for a weak integrated GPU, and the CPU draws ~4× less
+per pixel at half the resolution, so the two need different numbers.
+- render scale 0.5 (the browser scales it up), no shadows, no AA, no grade, 30% of the trees, no sea landmarks;
+- `frameCap` 30: `engine3d.ts frame` skips a screen frame when the last one was under 1/30 s ago;
+- people (`three/detail.ts`): 8 avatars and 2 drivers, the 2 nearest posed every frame, the rest every 4th (their
+  expressions and gaze are in the same update, so they are throttled with it), no spring bones, no shadows;
+- Westbay's towers: `facadeLite` (a `Shared.facadeLite` uniform in `materials.ts addFacade`: each face its windows'
+  average shade and share lit, as the far form already does; a uniform, so switching it compiles nothing);
+- the slow-frame steps do nothing below it (`steps()` is empty at pixel ratio 0.5).
+
+**Honest feedback** (`softStage.tsx SoftFpsCheck`, mounted by `TownStage3D softCheck` only when a software renderer draws).
+2 s after the stage shows, the engine's frames are counted for 10 s (not while the tab is hidden). The result is kept per
+place (`soft3d.fps.town / city`, the last run, with the level), logged (`console.info "[town] software renderer: …"`),
+and under 12 fps one quiet notice appears with "Xem dạng danh sách" and a close. Nothing switches by itself.
+
+**Measured** (`node scripts/town-fps.mjs --label <x>`: headless Edge, ANGLE on Direct3D 11, which here reports "Microsoft
+Basic Render Driver (0x0000008C)": the owner's adapter, not SwiftShader; 1280×720; 8 s settle, 12 s counted; the engine
+left as it plays). Frames a second at the spot, before → after: town square 15.2 → 25.0, busy market street 14.4 → 26.6,
+Westbay's office downtown 10.4 → 14.3. The town showed after 15 s / Westbay after 54 s before; 10 s / 19 s after
+(fewer people and trees to make). Numbers of a CPU renderer in a headless window: a real office laptop with other work
+running will differ; motion and sound were not felt by anyone.

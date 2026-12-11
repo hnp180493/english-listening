@@ -77,7 +77,8 @@ import { disposeProps } from './three/chars/props';
 import { disposeOffscreen } from './three/offscreen';
 import { disposeThumbs } from './three/thumbs';
 import TownStage3D from './three/TownStage3D';
-import { wantsFlat, webglAvailable } from './three/webgl';
+import { SoftOffer } from './softStage';
+import { softCheckFor, useStageMode } from './softMode';
 import { lotLabel, lotLabelsOf, stageStateOf, suggestedPlace, talkLabel, talkPrompt, typedMeasureText, xu, type Verdict } from './shellModel';
 import { holdWeatherSound, playSfx, warmSfx } from './sfx';
 import { useWakeLock } from './useWakeLock';
@@ -214,15 +215,18 @@ function talkVisitor(t: Talk): PlaceId | null {
  * The page without the world (this browser cannot draw the 3D town): a calm note and the residents as a list, so
  * conversations, episodes and (from the HUD) the activities and the build panel all still work.
  */
-function FlatTown({ places, suggested, onTalk }: { places: readonly TownPlaceView[]; suggested: string | null; onTalk: (placeId: string) => void }) {
+function FlatTown({ places, suggested, offer, onTalk }: { places: readonly TownPlaceView[]; suggested: string | null; offer: boolean; onTalk: (placeId: string) => void }) {
   const list = [...places].sort((a, b) => (a.place.id === suggested ? -1 : b.place.id === suggested ? 1 : 0));
   return (
     <div className="town-flat">
       <div className="town-flat-note" role="note">
         <p className="town-flat-title">Máy này chưa vẽ được thị trấn 3D</p>
         <p className="town-flat-text">
-          Trình duyệt chưa bật tăng tốc đồ họa (WebGL 2) nên không hiện được thị trấn. Trò chuyện, nghe chuyện, xây nhà và các trò chơi vẫn dùng như thường: chọn một người dưới đây, hoặc dùng các nút ở góc trên.
+          {offer
+            ? 'Trò chuyện, nghe chuyện, xây nhà và các trò chơi vẫn dùng như thường: chọn một người dưới đây, hoặc dùng các nút ở góc trên.'
+            : 'Trình duyệt chưa bật tăng tốc đồ họa (WebGL 2) nên không hiện được thị trấn. Trò chuyện, nghe chuyện, xây nhà và các trò chơi vẫn dùng như thường: chọn một người dưới đây, hoặc dùng các nút ở góc trên.'}
         </p>
+        {offer && <SoftOffer />}
       </div>
       <ul className="town-flat-list" aria-label="Người dân">
         {list.map((p) => (
@@ -265,8 +269,10 @@ export default function TownPage() {
   const stage = useRef<TownStageHandle>(null);
   const xuRef = useRef<HTMLSpanElement>(null);
   const buildBtnRef = useRef<HTMLButtonElement>(null);
-  // the 3D town, or (no WebGL 2 on a real graphics card, or it failed) the page without the world
-  const [flat, setFlat] = useState(() => wantsFlat() || !webglAvailable());
+  // the 3D town, or (no WebGL 2, only a software renderer not chosen, or it failed) the page without the world
+  const stageMode = useStageMode();
+  const [failed, setFailed] = useState(false);
+  const flat = failed || stageMode !== 'stage';
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
     townPages += 1;
@@ -282,7 +288,7 @@ export default function TownPage() {
     setStartSpot(null);
   }, []);
   useSpotSaver(stage, 'town', !flat);
-  const onStageFail = useCallback(() => setFlat(true), []);
+  const onStageFail = useCallback(() => setFailed(true), []);
 
   // #/town?talk=<placeId> opens straight into a conversation; #/town?build=<placeId | 1> opens the build panel
   const [params] = useState(() => parseHash(window.location.hash).params);
@@ -1367,6 +1373,7 @@ export default function TownPage() {
       />
 
       <TownStage3D
+        softCheck={softCheckFor(stageMode, 'town')}
         world={townWorld}
         flat={flat}
         ref={stage}
@@ -1395,7 +1402,7 @@ export default function TownPage() {
         label={flat ? 'Thị trấn' : 'Thị trấn nhìn từ trên cao. Dùng danh sách nút ngay sau đây để tới gặp từng người hoặc xây từng nơi.'}
       >
         {flat ? (
-          !talk && !build && !activity && <FlatTown places={overview.places} suggested={suggested?.place.id ?? null} onTalk={goTalk} />
+          !talk && !build && !activity && <FlatTown places={overview.places} suggested={suggested?.place.id ?? null} offer={stageMode === 'offer' && !failed} onTalk={goTalk} />
         ) : (
           <ul className="town-actions" aria-label="Việc làm được trong thị trấn">
             {overview.places.map((p) => (

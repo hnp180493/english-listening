@@ -55,7 +55,8 @@ import { holdWeatherSound, playSfx } from '../sfx';
 import { useWakeLock } from '../useWakeLock';
 import { narrowStage, useFullStage, useStageInsets, useTownTheme } from '../stageShell';
 import TownStage3D from '../three/TownStage3D';
-import { wantsFlat, webglAvailable } from '../three/webgl';
+import { SoftOffer } from '../softStage';
+import { softCheckFor, useStageMode } from '../softMode';
 import { useTownUi } from '../townUi';
 import SkyChip from '../SkyChip';
 import { eventToday } from './cityEvents';
@@ -171,7 +172,9 @@ export default function CityPage() {
   const life = useTownLife();
   const player = usePlayerOnStage();
   const stage = useRef<TownStageHandle>(null);
-  const [flat, setFlat] = useState(() => wantsFlat() || !webglAvailable());
+  const stageMode = useStageMode();
+  const [failed, setFailed] = useState(false);
+  const flat = failed || stageMode !== 'stage';
   const [ready, setReady] = useState(false);
   // the street spot remembered on this browser (townSpot.ts): a reload in Westbay comes back to it; ?with= (a friend on
   // the bus) arrives at the terminal
@@ -809,6 +812,7 @@ export default function CityPage() {
       />
 
       <TownStage3D
+        softCheck={softCheckFor(stageMode, 'city')}
         // (made anew when somebody of the town comes up: a fresh canvas for a fresh world; the player stays where they were)
         key={guestKey}
         flat={flat}
@@ -827,7 +831,7 @@ export default function CityPage() {
           setStartSpot(null);
         }}
         startSpot={startSpot}
-        onFail={() => setFlat(true)}
+        onFail={() => setFailed(true)}
         speaking={job.speaking ?? speaking}
         inset={insets.panel}
         safe={insets.safe}
@@ -843,7 +847,10 @@ export default function CityPage() {
         {flat ? (
           !sheet && (
             <div className="town-flat city-flat">
-              <p className="town-flat-note">Trình duyệt này không vẽ được thành phố 3D. Bạn vẫn nghe được chuyện của từng người:</p>
+              <div className="town-flat-note">
+                <p>Trình duyệt này không vẽ được thành phố 3D. Bạn vẫn nghe được chuyện của từng người:</p>
+                {stageMode === 'offer' && !failed && <SoftOffer city />}
+              </div>
               <ul className="city-flat-list">
                 {[...CITY_PEOPLE.map((p) => p.id), ...guests].map((id) => {
                   const s = sceneNow(scenes, id, city, now);

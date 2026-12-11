@@ -853,6 +853,19 @@ const page: Record<string, string> = {
   'Cinema: xem toàn cảnh': 'Cinema: view the whole city',
   'Cinema: xem toàn cảnh từ trên cao': 'Cinema: view the whole city from high above',
   'Thoát cinema': 'Exit cinema',
+  'Tối thiểu': 'Minimal',
+  'Một nửa độ phân giải, không bóng, ít cây, ít người, 30 hình/giây. Cho máy không có card đồ họa.': 'Half the resolution, no shadows, fewer trees, fewer people, 30 frames a second. For a machine with no graphics card.',
+  'Quay lại dạng danh sách': 'Back to the list view',
+  'Vẽ 3D bằng CPU': 'Draw 3D on the CPU',
+  'Máy này không có card đồ họa, nên thị trấn mặc định hiện dạng danh sách. Bật thì thử vẽ 3D ở mức nhẹ nhất; chậm quá thì tắt. Chỉ lưu trên máy này.': 'This machine has no graphics card, so the town shows as a list by default. Turn it on to try 3D at the lightest level; turn it off if it is too slow. Saved on this machine only.',
+  'Vẽ 3D': '3D',
+  'Máy này không có card đồ họa: trình duyệt vẽ 3D bằng CPU nên thành phố sẽ chậm, có khi giật. Muốn thì cứ thử, đồ họa tự xuống mức nhẹ nhất.': 'This machine has no graphics card: the browser draws 3D on the CPU, so the city will be slow and may stutter. You can still try it; the graphics drop to the lightest level by themselves.',
+  'Máy này không có card đồ họa: trình duyệt vẽ 3D bằng CPU nên thị trấn sẽ chậm, có khi giật. Muốn thì cứ thử, đồ họa tự xuống mức nhẹ nhất.': 'This machine has no graphics card: the browser draws 3D on the CPU, so the town will be slow and may stutter. You can still try it; the graphics drop to the lightest level by themselves.',
+  'Vẫn thử vẽ 3D': 'Try 3D anyway',
+  'Máy này vẽ 3D chậm: khoảng {} khung hình/giây. Dạng danh sách nhẹ hơn mà vẫn đủ mọi việc.': 'This machine draws 3D slowly: about {0} frames a second. The list view is lighter and still does everything.',
+  'Xem dạng danh sách': 'Show the list view',
+  'Để vậy': 'Keep it',
+  'Trò chuyện, nghe chuyện, xây nhà và các trò chơi vẫn dùng như thường: chọn một người dưới đây, hoặc dùng các nút ở góc trên.': 'Talking, listening to stories, building and the games all work as usual: pick someone below, or use the buttons in the top corner.',
 };
 
 export default page;

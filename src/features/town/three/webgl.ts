@@ -1,23 +1,31 @@
-// Can this browser draw the 3D town? WebGL 2 on a real graphics card. Checked once per session; without it the town
-// page shows its residents and activities without the world (TownStage3D `flat`).
+// Can this browser draw the 3D town? WebGL 2 on a real graphics card ('gpu'), WebGL 2 only through a software renderer
+// ('software': WARP / "Microsoft Basic Render Driver", SwiftShader, llvmpipe; the CPU draws, so the page offers the
+// world instead of showing it: core/town/soft3d.ts), or none. Checked once per session.
 
+import { isSoftwareGpu } from '../../../core/town/graphics';
+import type { WebglSupport } from '../../../core/town/soft3d';
 import { TOWN_PROBE } from './probe';
 
-let known: boolean | null = null;
+let known: WebglSupport | null = null;
 
-export function webglAvailable(): boolean {
+function tryContext(caveat: boolean): { ok: boolean; name: string } {
+  const c = document.createElement('canvas');
+  const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: caveat });
+  const info = gl?.getExtension('WEBGL_debug_renderer_info');
+  const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+  (gl?.getExtension('WEBGL_lose_context') as { loseContext?: () => void } | null)?.loseContext?.();
+  return { ok: !!gl, name };
+}
+
+export function webglSupport(): WebglSupport {
   if (known !== null) return known;
   try {
-    const c = document.createElement('canvas');
-    // a software renderer (SwiftShader, llvmpipe) draws the town at a frame or two a second: no world is better there
-    const soft = wantsSoft();
-    const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: !soft });
-    const info = gl?.getExtension('WEBGL_debug_renderer_info');
-    const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
-    known = !!gl && (soft || !/swiftshader|llvmpipe|software|microsoft basic render/i.test(name));
-    (gl?.getExtension('WEBGL_lose_context') as { loseContext?: () => void } | null)?.loseContext?.();
+    // a real graphics card: the browser gives a context even when it is asked to refuse a slow one
+    const hw = tryContext(true);
+    if (hw.ok && !isSoftwareGpu(hw.name)) known = 'gpu';
+    else known = hw.ok || tryContext(false).ok ? 'software' : 'none';
   } catch {
-    known = false;
+    known = 'none';
   }
   return known;
 }

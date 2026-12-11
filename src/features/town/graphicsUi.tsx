@@ -10,8 +10,9 @@ export function useGfxChoice(): GfxChoice {
 }
 
 /** The labels, in Vietnamese (the elements translate them in English mode). */
-export const GFX_LABEL: Record<GfxChoice, string> = {
+export const GFX_LABEL: Record<GfxChoice | 'min', string> = {
   auto: 'Tự động',
+  min: 'Tối thiểu',
   low: 'Thấp',
   medium: 'Vừa',
   high: 'Cao',
@@ -28,6 +29,7 @@ export function useAutoLevel(): GfxLevel {
 /** What a level changes, in one short line (Vietnamese; the element translates it). */
 export function gfxSummary(level: GfxLevel): string {
   const f = flagsFor(level);
+  if (level === 'min') return 'Một nửa độ phân giải, không bóng, ít cây, ít người, 30 hình/giây. Cho máy không có card đồ họa.';
   if (!f.shadows) return 'Không đổ bóng, ít cây, ảnh vừa với màn hình. Nhẹ nhất, cho máy yếu và điện thoại.';
   if (level === 'medium') return 'Đổ bóng nhỏ, bớt cây, màu theo giờ. Cân bằng cho laptop thường.';
   if (level === 'high') return 'Bóng sắc, đủ cây, màu theo giờ, cảnh biển. Mặc định cho máy khỏe.';
