@@ -35,3 +35,7 @@ portraits-src/
 
 # agent working files (models, VRoid samples, probes): never commit
 .assets-try/
+
+# town-perf probe build and its reports (scripts/town-perf.mjs)
+dist-probe/
+.perf/

@@ -87,6 +87,40 @@ function clipRigFor(src: GLTF, key: string, scene: Object3D, proxy: Object3D, pe
   }
 }
 
+/**
+ * An avatar's box at rest, by its file and build (`boxKey`): measured once. Box3.setFromObject skins every vertex of
+ * every skinned mesh on the main thread (three's SkinnedMesh.computeBoundingBox), tens of milliseconds an avatar, and
+ * people are dressed again and again as they come near (vrmPeople MAX): the top allocation of a walk (docs/town.md §38).
+ */
+const boxes = new Map<string, Box3>();
+function restBox(scene: Object3D, key: string): Box3 {
+  let b = boxes.get(key);
+  if (!b) {
+    b = new Box3().setFromObject(scene);
+    boxes.set(key, b);
+  }
+  return b.clone();
+}
+
+/**
+ * Each skinned mesh's sphere from its geometry at rest (with room for a pose). Three would otherwise skin every vertex
+ * to find it the first time the mesh is drawn (SkinnedMesh.computeBoundingSphere, for sorting: avatars are never
+ * frustum-culled here), on the main thread, at the moment the avatar appears.
+ */
+function restSpheres(scene: Object3D): void {
+  scene.traverse((o) => {
+    const m = o as SkinnedMesh;
+    if (!m.isSkinnedMesh || m.boundingSphere) return;
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    const g = m.geometry.boundingSphere;
+    if (!g) return;
+    // (at rest the skinned positions are the geometry's own)
+    const sphere = g.clone();
+    sphere.radius *= 1.5;
+    m.boundingSphere = sphere;
+  });
+}
+
 /** The share of the code body's leg swing a VRM takes (its legs are about three times as long for the same pace). */
 const STRIDE = 0.62;
 
@@ -197,7 +231,7 @@ export function kidOf(scale: number | undefined): keyof typeof KID_BUILD | null 
  * Give a grown-up sample a child's build (KID_BUILD), the feet back on the ground. Returns the head's own scale (its
  * world scale against the sample's).
  */
-function kidBuild(vrm: VRM, b: KidBuild): number {
+function kidBuild(vrm: VRM, b: KidBuild, key: string): number {
   const h = vrm.humanoid;
   // the limbs fuller and the trunk rounder (a uniform scale keeps a grown-up's slim limbs, only shorter): done to the
   // body's own vertices, at its rest, round each bone's line
@@ -205,7 +239,7 @@ function kidBuild(vrm: VRM, b: KidBuild): number {
   const both = (name: VRMHumanBoneName): Object3D[] => [h.getRawBoneNode(name), h.getNormalizedBoneNode(name)].filter((n): n is Object3D => !!n);
   const set = (name: VRMHumanBoneName, k: number): void => both(name).forEach((n) => n.scale.setScalar(k));
   vrm.scene.updateMatrixWorld(true);
-  const before = new Box3().setFromObject(vrm.scene);
+  const before = restBox(vrm.scene, key + '|before');
   const legTop = h.getNormalizedBoneNode('leftUpperLeg')?.getWorldPosition(new Vector3()).y ?? before.min.y;
   const chest: VRMHumanBoneName = h.getRawBoneNode('upperChest') ? 'upperChest' : 'chest';
   set(chest, b.chest);
@@ -431,11 +465,14 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   const head = bone('head');
   // a child: a child's build on the grown-up sample (KID_BUILD), before anything is measured
   const kidKind = kidOf(ch.look.scale);
-  const headK = kidKind ? kidBuild(vrm, KID_BUILD[kidKind]) : 1;
+  // (the box at rest is the same for every avatar of this file and build: measured once, restBox)
+  const boxKey = `${url}|${kidKind ?? ''}|${opts.head ?? 1}`;
+  const headK = kidKind ? kidBuild(vrm, KID_BUILD[kidKind], boxKey) : 1;
+  restSpheres(vrm.scene);
 
   // sizes, in the VRM's own units (before the holder's scale)
   vrm.scene.updateMatrixWorld(true);
-  const box = new Box3().setFromObject(vrm.scene);
+  const box = restBox(vrm.scene, boxKey);
   const tall = Math.max(0.01, box.max.y - box.min.y);
   const yOf = (name: VRMHumanBoneName): number => bone(name)?.getWorldPosition(_v).y ?? 0;
   const hipsRest = hips ? hips.position.clone() : new Vector3();
@@ -689,6 +726,8 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   let runNow = 0;
   /** The bike's cranks (radians). */
   let pedal = 0;
+  /** The spring bones were held last frame (ch.springs false). */
+  let springsHeld = false;
   const before = { update: ch.update, headTop: ch.headTop, setNight: ch.setNight, setOutfit: ch.setOutfit, dispose: ch.dispose, setHat: ch.setHat, castLine: ch.castLine, umbrella: ch.umbrella, setWedding: ch.setWedding };
   const update = ch.update.bind(ch);
   ch.update = (dt: number, speed: number) => {
@@ -1029,7 +1068,20 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     if (!gripped) curlR?.set(Math.max(pairW * (pair?.hands[1] ?? 0), avatarRunFist(run, walk, anim.armsBusy[1])));
     garments.update();
     weddingWear?.d.update();
-    vrm.update(dt);
+    if (ch.springs === false) {
+      // (far away, or a light detail tier: everything but the spring bones; they settle from rest when they swing again,
+      // never from where the body has walked to meanwhile)
+      vrm.humanoid.update();
+      vrm.lookAt?.update(dt);
+      vrm.expressionManager?.update();
+      vrm.nodeConstraintManager?.update();
+      vrm.materials?.forEach((m) => (m as { update?: (d: number) => void }).update?.(dt));
+      springsHeld = true;
+    } else {
+      if (springsHeld) vrm.springBoneManager?.reset();
+      springsHeld = false;
+      vrm.update(dt);
+    }
   };
   ch.umbrella = () => (umbrellaOn ? umbrellaAt : null);
 

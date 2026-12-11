@@ -1,7 +1,13 @@
 // The light half of the VRoid people (./vrmBody.ts is the heavy one, loaded only when needed): who is shown as an
 // avatar right now, and the lazy hand-over. Everybody has an avatar (data/townVrm.ts `vrmFor`), but a city full of
-// them is too much to draw, so at most MAX wear theirs at once: the nearest to the middle of the view
-// (`dressWhenNear`, asked every frame by the engine for everybody), the far ones go back to the body built in code.
+// them is too much to draw, so a budget wear theirs at once (by "Đồ họa": setAvatarBudget): the nearest to the middle of
+// the view (`dressWhenNear`, asked every frame by the engine for everybody, as far out as the view reaches plus a margin,
+// so an avatar is on before its person walks into view).
+//
+// With the 'anime' look nobody walks about in the body built in code (owner, 2026-12-11: "lâu lâu còn model cũ, anime3d
+// lẫn lộn nữa?"): somebody without an avatar (too far, over the budget, taken off for somebody nearer) is not drawn at
+// all. Only a car's driver keeps the code body at the wheel when their own budget is spent (never an empty seat), and
+// so does somebody whose avatar failed (a failed own file is tried again as a tintable base: data/townVrm.ts vrmBaseFor).
 //
 // Nobody is seen in the code-built body first and then changed (owner, 2026-11-26: "mới vào sao vẫn còn model cũ vầy
 // đợi 1 lúc nó mới thành model kia, mày làm UX tệ quá"): somebody whose avatar is on its way is not drawn until it
@@ -10,17 +16,32 @@
 // later (a network that dropped for a moment: QA 2026-11-29, NEW-M5), at most `TRIES` times in all; meanwhile, and
 // while a retry loads, that person stays in the code body (somebody once seen never vanishes for a retry).
 
-import { vrmFor } from '../../../../data/townVrm';
+import { vrmBaseFor, vrmFor } from '../../../../data/townVrm';
 import { quatFor } from '../../../../data/townQuat';
 import { getTownUi } from '../../townUi';
 import type { Character3D } from '../contracts';
 import type { Character3DPlus } from './person';
 import type { Worn } from './vrmBody';
+import type { Object3D } from 'three';
 
-/** Tiles from the middle of the view within which somebody gets their avatar (past what the usual view shows). */
+/** Tiles from the middle of the view within which somebody gets their avatar, at the least (setAvatarReach widens it). */
 const NEAR = 18;
-/** How many avatars are worn at once (about 25,000 triangles and 23 draw calls each, twice with their shadows). */
-const MAX = 22;
+/** How many avatars are worn at once (about 25,000 triangles and 23 draw calls each, twice with their shadows); the
+ * cars' drivers have a budget of their own. Set by "Đồ họa" (setAvatarBudget, ../detail.ts). */
+let near = NEAR;
+let maxWalk = 22;
+let maxDrive = 8;
+
+/** The avatar budget of the level drawn (walkers, and drivers at the wheel). */
+export function setAvatarBudget(walkers: number, drivers: number): void {
+  maxWalk = Math.max(4, walkers);
+  maxDrive = Math.max(0, drivers);
+}
+
+/** How far from the view's middle people are drawn (tiles): avatars go on a little further out than that. */
+export function setAvatarReach(reach: number): void {
+  near = Math.max(NEAR, Number.isFinite(reach) ? reach + 3 : NEAR);
+}
 /** How many files are read at once. */
 const AT_ONCE = 3;
 /** How many times one person's avatar is tried before they keep the code body for the session. */
@@ -37,6 +58,8 @@ interface Entry {
   gone: boolean;
   /** The code body shows while the file comes (a retry: this person was already seen in it). */
   shown: boolean;
+  /** A car's driver (standInWhileBare): counted in the drivers' budget. */
+  drive: boolean;
 }
 
 const people = new Map<Character3D, Entry>();
@@ -58,6 +81,17 @@ const standIn = new WeakSet<Character3D>();
 const waiting: (() => Promise<void>)[] = [];
 let running = 0;
 
+/**
+ * Set by the engine (scene/engine3d.ts): an avatar's shaders compiled for the scene it stands in, in the background,
+ * before it is first drawn. Its first draw would otherwise compile them on the spot, the main thread waiting on the
+ * graphics driver (a hitch of tens to hundreds of ms when somebody walks into view, more in a room, whose lights make
+ * other programs: docs/town.md §38). Never rejects; resolves at the latest after a short wait.
+ */
+let warmUp: ((avatar: Object3D) => Promise<void>) | null = null;
+export function setAvatarWarmUp(fn: ((avatar: Object3D) => Promise<void>) | null): void {
+  warmUp = fn;
+}
+
 function pump(): void {
   while (running < AT_ONCE && waiting.length > 0) {
     const job = waiting.shift();
@@ -70,7 +104,12 @@ function pump(): void {
   }
 }
 
-const bodyOf = (ch: Character3D) => ch.root.getObjectByName('pivot');
+/** The body built in code (looked up once per character: bare asks every frame). */
+const bodies = new WeakMap<Character3D, Object3D | undefined>();
+const bodyOf = (ch: Character3D): Object3D | undefined => {
+  if (!bodies.has(ch)) bodies.set(ch, ch.root.getObjectByName('pivot'));
+  return bodies.get(ch);
+};
 
 /** Characters whose `dispose` already tells this module they left (wrapped once, whatever dresses and undresses follow). */
 const watched = new WeakSet<Character3D>();
@@ -105,7 +144,9 @@ function takeOff(e: Entry): void {
  * vehicle in the VRoid body's poses (QA 2026-11-28, BUG-05: grey hair made the learner a Quaternius body without them,
  * hands off the wheel); grey hair still picks the VRoid's older body. The portraits ask the same (./portrait.ts).
  */
-export function avatarOf(id: Character3D['id'], look: NonNullable<Character3DPlus['look']>): { who: ReturnType<typeof vrmFor>; quat: ReturnType<typeof quatFor> } {
+export function avatarOf(id: Character3D['id'], look: NonNullable<Character3DPlus['look']>, retry = false): { who: ReturnType<typeof vrmFor>; quat: ReturnType<typeof quatFor> } {
+  // (a retry after a failed file: the tintable base, a file every base person shares, never the Quaternius body)
+  if (retry) return { who: vrmBaseFor(id, look, import.meta.env.BASE_URL), quat: null };
   const who = vrmFor(id, look, import.meta.env.BASE_URL);
   return { who, quat: id === 'player' ? null : quatFor(id, look, who.face, who.tall) };
 }
@@ -113,8 +154,8 @@ export function avatarOf(id: Character3D['id'], look: NonNullable<Character3DPlu
 function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
   const plus = ch as Partial<Character3DPlus>;
   if (!plus.animator || !plus.look) return;
-  const { who, quat } = avatarOf(ch.id, plus.look);
-  const e: Entry = { worn: null, d2, keep, gone: false, shown: failed.has(ch) };
+  const { who, quat } = avatarOf(ch.id, plus.look, failed.has(ch));
+  const e: Entry = { worn: null, d2, keep, gone: false, shown: failed.has(ch), drive: standIn.has(ch) };
   people.set(ch, e);
   // not drawn until the avatar is there (a stand-in is: a driver in the code body meanwhile; and so is somebody whose
   // first try failed: they were seen in the code body, so it stays until the retry is worn)
@@ -130,6 +171,25 @@ function start(ch: Character3D, d2: number, keep: boolean, grow = 1): void {
       } else {
         const { wearVrm } = await import('./vrmBody');
         e.worn = await wearVrm(ch as Character3DPlus, who.url, grow === 1 ? who : { ...who, tall: (who.tall ?? 1) * grow }, () => e.gone);
+      }
+      // its shaders made before it is drawn (hidden meanwhile: a stand-in's code body shows instead). Not in the queue's
+      // slot: a slow driver's compile must not hold up the next person's download.
+      const avatar = e.worn && !e.gone ? (ch.root.getObjectByName('vrm') ?? ch.root.getObjectByName('quat')) : undefined;
+      if (avatar && warmUp) {
+        const worn = e.worn;
+        e.worn = null;
+        avatar.visible = false;
+        const stand = standIn.has(ch) || e.shown ? body : undefined;
+        if (stand) stand.visible = true;
+        const on = (): void => {
+          e.worn = worn;
+          // (taken off again while it was warming: whoever did it already showed the code body)
+          if (e.gone) return takeOff(e);
+          avatar.visible = true;
+          if (stand) stand.visible = false;
+        };
+        void warmUp(avatar).then(on, on);
+        return;
       }
       // (taken off again while its file was coming)
       if (e.gone) takeOff(e);
@@ -157,7 +217,8 @@ export function dressInVrm(ch: Character3D, grow = 1): void {
 
 /**
  * The same for somebody out in the world, once they are within sight of the middle of the view (dx, dz in tiles):
- * with MAX worn already, the farthest gives theirs up when this one is clearly nearer. Cheap to call every frame.
+ * with the budget worn already, the farthest gives theirs up when this one is clearly nearer. Cheap to call every frame.
+ * With the 'anime' look somebody it does not dress is not drawn (bare).
  */
 export function dressWhenNear(ch: Character3D, dx: number, dz: number): void {
   const d2 = dx * dx + dz * dz;
@@ -166,27 +227,54 @@ export function dressWhenNear(ch: Character3D, dx: number, dz: number): void {
     mine.d2 = d2;
     return;
   }
-  if (d2 > NEAR * NEAR || held(ch) || getTownUi().people !== 'anime') return;
-  if (people.size >= MAX) {
-    let far: Character3D | null = null;
-    let farD = d2 * 1.6 + 4;
-    for (const [other, e] of people) {
-      if (!e.keep && e.d2 > farD) {
-        far = other;
-        farD = e.d2;
-      }
-    }
-    if (!far) return;
-    const e = people.get(far);
-    if (e) {
-      e.gone = true;
-      takeOff(e);
-      const body = bodyOf(far);
-      if (body) body.visible = true;
-      people.delete(far);
-    }
+  if (getTownUi().people !== 'anime') return;
+  if (d2 > near * near || held(ch) || !roomFor(ch, d2)) {
+    bare(ch);
+    return;
   }
   start(ch, d2, false);
+}
+
+/**
+ * Without an avatar now, with the 'anime' look: not drawn. Never the body built in code beside the avatars, except a
+ * driver at the wheel (their budget spent: never an empty seat) and somebody whose avatar failed (seen in it, they
+ * never vanish for a retry).
+ */
+function bare(ch: Character3D): void {
+  const body = bodyOf(ch);
+  if (body) body.visible = standIn.has(ch) || failed.has(ch);
+}
+
+/** A slot in `ch`'s budget (walkers or drivers): free, or made by taking the farthest one's off (they go bare). */
+function roomFor(ch: Character3D, d2: number): boolean {
+  const drive = standIn.has(ch);
+  let n = 0;
+  for (const e of people.values()) if (e.drive === drive) n++;
+  if (n < (drive ? maxDrive : maxWalk)) return true;
+  let far: Character3D | null = null;
+  let farD = d2 * 1.6 + 4;
+  for (const [other, e] of people) {
+    if (!e.keep && e.drive === drive && e.d2 > farD) {
+      far = other;
+      farD = e.d2;
+    }
+  }
+  const e = far ? people.get(far) : undefined;
+  if (!far || !e) return false;
+  e.gone = true;
+  takeOff(e);
+  people.delete(far);
+  bare(far);
+  return true;
+}
+
+/**
+ * A driver out of their car (the root hidden by the caller): their avatar kept for the next drive, first to give it up
+ * when a nearer driver needs the slot. (Taking it off at every park dressed the same drivers again and again.)
+ */
+export function parkAvatar(ch: Character3D): void {
+  const e = people.get(ch);
+  if (e) e.d2 = Infinity;
 }
 
 /**

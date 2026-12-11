@@ -29,7 +29,8 @@ import { paletteFor, type TownPalette } from '../../engine/palette';
 import { Particles } from '../../engine/particles';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
-import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear } from '../chars/vrmPeople';
+import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarWarmUp } from '../chars/vrmPeople';
+import { motionFor, type PeopleLod } from '../detail';
 import { weddingRoles } from '../chars/wedding';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
 import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_SPEC, liftHeight, liftTurn, pairGap, specOf, tossHeight, type ActSpec } from '../../affection/pairStage';
@@ -63,6 +64,7 @@ import { homeRoomKey, placeHome } from '../interiors/recipes/myhome';
 import { RoomStage } from './roomStage';
 import { FishShow, pierWalk, type FishPhase } from './fishShow';
 import { tl, tr } from '../../../../i18n';
+import { TOWN_PROBE } from '../probe';
 
 export type { ActKind, BurstKind, Near, SafeInsets, StageTarget } from '../../engine/stage';
 
@@ -241,6 +243,15 @@ interface Person {
   pendingUntil: number;
   /** Footfalls of the gait seen so far (a runner puffs dust at each new one). */
   falls?: number;
+  /**
+   * Far from the middle of the view the body is posed every few frames, not every one (the detail's farEvery): the time
+   * not posed yet (s), and which of those frames is this one's (spread so they do not all fall on the same frame).
+   */
+  lag?: number;
+  slot?: number;
+  /** Casts a shadow (the detail's shadowPeople nearest do), and when that was last put on its meshes (engine s). */
+  cast?: boolean;
+  castAt?: number;
 }
 
 /** Walking starts above this pace and ends below WALK_OFF held for WALK_OFF_TIME (tiles/s, s). */
@@ -478,6 +489,15 @@ export class TownEngine3D {
   /** "Đồ họa" (core/town/graphics.ts): what this level turns on; the slow-frame steps below lighten from it. */
   private gfx: GfxFlags = flagsFor('high');
   private gfxOff: (() => void) | null = null;
+  /** The people's share of the level (../detail.ts motionFor): how many of the nearest move every frame, the others
+   * every `farEvery` frames, spring bones, how many cast a shadow. */
+  private motion: PeopleLod = motionFor('high');
+  /** Beyond this squared distance from the view's middle (tiles²) somebody moves on the lighter schedule (syncPeople). */
+  private fullD2 = Infinity;
+  /** Beyond this one somebody casts no shadow (motion.shadowPeople). */
+  private shadowD2 = Infinity;
+  /** Scratch for syncPeople's ranking (no array made per frame). */
+  private d2s = new Float64Array(64);
   /** Frame times are not counted before this (engine seconds): see quiet(). */
   private quietUntil = WARM_SECONDS;
   private stats: Stats3D = { fps: 0, frameMs: 0, calls: 0, triangles: 0, pixelRatio: 1, cpuMs: 0, shadows: true, ready: false };
@@ -530,7 +550,10 @@ export class TownEngine3D {
       this.town.setShadows(this.gfx.shadows, this.gfx.shadowSize);
       this.stats.shadows = this.gfx.shadows;
       this.town.setGfx(this.gfx);
+      this.motion = motionFor(this.gfx.level);
+      setAvatarBudget(this.motion.avatars, this.motion.drivers);
       this.gfxOff = subscribeGfx(() => this.setGraphics());
+      setAvatarWarmUp((avatar) => this.warmAvatar(avatar));
       this.sim = new TownSim(world, Math.random, startAt ?? lastPlayerTile.get(world.rows), { life: true });
       const ring = new RingGeometry(0.34, 0.44, 32);
       ring.rotateX(-Math.PI / 2);
@@ -560,7 +583,7 @@ export class TownEngine3D {
     }
     const p = this.sim.player;
     this.target = { x: p.x, y: 0, z: p.y };
-    if (import.meta.env.DEV) (window as unknown as { __town3d?: TownEngine3D }).__town3d = this;
+    if (TOWN_PROBE) (window as unknown as { __town3d?: TownEngine3D }).__town3d = this;
   }
 
   /**
@@ -976,7 +999,8 @@ export class TownEngine3D {
     this.renderer.dispose();
     // free the context at once (a browser keeps only a few): the next visit makes a new one (a lost one is gone already)
     if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss();
-    if (import.meta.env.DEV) {
+    setAvatarWarmUp(null);
+    if (TOWN_PROBE) {
       const w = window as unknown as { __town3d?: TownEngine3D };
       if (w.__town3d === this) delete w.__town3d;
     }
@@ -1495,6 +1519,9 @@ export class TownEngine3D {
     const room = this.makeRoom(s);
     if (this.room && this.room !== room) this.room.dispose();
     this.room = room;
+    // its shaders (a room's lights make programs of their own) compiled in the background while the stage stays dark,
+    // the room not drawn till then (render): its first frame never waits on the graphics driver (docs/town.md §38)
+    this.warmRoom(room);
     s.phase = 'room';
     if (s.doorway) this.sim.goInside(s.placeId, s.doorway.door, 600);
     s.hid = false;
@@ -1505,6 +1532,42 @@ export class TownEngine3D {
     const run = s.ready;
     s.ready = null;
     run?.();
+  }
+
+  /** The room being compiled (enterRoom) is not drawn while the stage is dark. */
+  private roomWarming: RoomStage | null = null;
+
+  private warmRoom(room: RoomStage): void {
+    let ready: Promise<unknown>;
+    try {
+      ready = this.renderer.compileAsync(room.scene, room.camera);
+    } catch {
+      return;
+    }
+    this.roomWarming = room;
+    const done = () => {
+      if (this.roomWarming === room) this.roomWarming = null;
+    };
+    ready.then(done, done);
+    this.fade.waitFor(ready, 1.5);
+  }
+
+  /**
+   * An avatar just put on (chars/vrmPeople.ts setAvatarWarmUp): its programs compiled for the scene it stands in (the
+   * town's, a room's), in the background; at most 2 s (the person is not drawn meanwhile).
+   */
+  private warmAvatar(avatar: Object3D): Promise<void> {
+    let scene: Object3D = avatar;
+    while (scene.parent) scene = scene.parent;
+    if (!(scene as Scene).isScene || !this.running) return Promise.resolve();
+    const cam = this.room && scene === this.room.scene ? this.room.camera : this.camera;
+    let ready: Promise<unknown>;
+    try {
+      ready = this.renderer.compileAsync(avatar, cam, scene as Scene);
+    } catch {
+      return Promise.resolve();
+    }
+    return Promise.race([ready.then(() => undefined, () => undefined), new Promise<void>((r) => window.setTimeout(r, 2000))]);
   }
 
   /** Out of the room at the dark: the player outside its door facing the street, the camera on them again. */
@@ -2719,6 +2782,8 @@ export class TownEngine3D {
     const on = (step: (typeof steps)[number]) => steps.indexOf(step) >= 0 && steps.indexOf(step) < k;
     const full = pixelRatioFor(this.gfx, window.devicePixelRatio);
     this.prCap = on('coarse') ? 0.75 : on('sharp') ? Math.max(1, full - 0.5) : full;
+    // slow without shadows: the people lighten too (fewer posed every frame, no spring bones)
+    this.motion = motionFor(on('shadow-off') || on('coarse') ? 'low' : this.gfx.level);
     if (on('shadow-off')) {
       if (this.stats.shadows) {
         // without shadows every shader is a different one: they are compiled in the background (the town goes on
@@ -2756,6 +2821,8 @@ export class TownEngine3D {
     const next = flagsFor(resolveGfx(getGfxChoice(), readDevice()));
     this.gfx = next;
     this.town.setGfx(next);
+    const lod = motionFor(next.level);
+    setAvatarBudget(lod.avatars, lod.drivers);
     this.prCap = next.pixelRatioMax;
     this.quality = -1;
     this.setQuality(0);
@@ -3172,6 +3239,8 @@ export class TownEngine3D {
       p.last.x = a.x;
       p.last.y = a.y;
       p.ch.root.position.set(a.x, this.town.lift(a.x, a.y), a.y);
+      // (dressed a little before they walk into view: chars/vrmPeople.ts setAvatarReach; never the player, dressed below)
+      if (a.kind !== 'player') dressWhenNear(p.ch, a.x - this.target.x, a.y - this.target.z);
       return;
     }
     p.last.x = a.x;
@@ -3289,9 +3358,65 @@ export class TownEngine3D {
     }
     // a resident fishing: the line runs out to the float on the water in front (never hanging onto the ground)
     if (a.kind === 'resident') (p.ch as Character3DPlus).castLine?.(want === 'fish' ? this.castOver(a) : null);
-    p.ch.update(this.still ? 0 : dt, this.still ? 0 : pace);
+    // the nearest move every frame; the others are posed every few frames with the time since (../detail.ts): their
+    // body still glides every frame (root above), only the limbs step less often, and their hair holds still
+    const ex = p.rx - this.target.x;
+    const ez = p.rz - this.target.z;
+    const full = this.still || a.kind === 'player' || !!pd || id === this.focus || id === this.speaking || ex * ex + ez * ez <= this.fullD2;
+    (p.ch as Partial<Character3DPlus>).springs = full && this.motion.springs;
+    this.castFor(p, a.kind === 'player' || ex * ex + ez * ez <= this.shadowD2);
+    if (full) {
+      p.ch.update(this.still ? 0 : dt + (p.lag ?? 0), this.still ? 0 : pace);
+      p.lag = 0;
+    } else {
+      p.lag = (p.lag ?? 0) + dt;
+      p.slot ??= this.people.size;
+      if ((this.frames + p.slot) % this.motion.farEvery === 0) {
+        p.ch.update(p.lag, pace);
+        p.lag = 0;
+      }
+    }
     this.footPuff(p);
     void id;
+  }
+
+  /**
+   * Somebody far casts no shadow on a lighter tier (the shadow pass draws every caster again: an avatar is about 23
+   * draws). Put on their meshes when it changes, and again each second while off (an avatar worn meanwhile casts).
+   */
+  private castFor(p: Person, cast: boolean): void {
+    if (p.cast === undefined && cast) return;
+    if (p.cast === cast && (cast || this.t < (p.castAt ?? 0))) return;
+    p.cast = cast;
+    p.castAt = this.t + 1;
+    p.ch.root.traverse((o) => {
+      if ((o as Mesh).isMesh) o.castShadow = cast;
+    });
+  }
+
+  /**
+   * Who moves every frame: the `fullMotion` nearest the middle of the view (their squared distance the bound, fullD2);
+   * the rest on the lighter schedule (place). Ranked without making an array per frame.
+   */
+  private rankPeople(): void {
+    const tx = this.target.x;
+    const tz = this.target.z;
+    let n = 0;
+    const add = (x: number, z: number) => {
+      if (n >= this.d2s.length) {
+        const g = new Float64Array(this.d2s.length * 2);
+        g.set(this.d2s);
+        this.d2s = g;
+      }
+      this.d2s[n++] = (x - tx) * (x - tx) + (z - tz) * (z - tz);
+    };
+    for (const r of this.sim.residents.values()) if (!r.hidden) add(r.x, r.y);
+    for (const f of this.sim.folk) if (!f.hidden) add(f.x, f.y);
+    const d = this.d2s.subarray(0, n).sort();
+    // (a little past the k-th: the one on the edge is not posed now every frame, now not, as the two move)
+    const bound = (k: number) => (n <= k ? Infinity : k <= 0 ? -1 : d[k - 1] * 1.05 + 0.5);
+    this.fullD2 = bound(this.motion.fullMotion);
+    this.shadowD2 = bound(this.motion.shadowPeople);
   }
 
   /** A little puff of dust under a runner's foot as it lands (not under reduced motion). */
@@ -3331,6 +3456,7 @@ export class TownEngine3D {
       this.talkWith = this.focus;
       this.talkSince = this.t;
     }
+    this.rankPeople();
     const seen = new Set<string>();
     for (const r of this.sim.residents.values()) {
       seen.add(r.id);
@@ -3817,9 +3943,10 @@ export class TownEngine3D {
 
   private render(): void {
     if (this.room) {
-      // a talk in a room: its own scene, lights, exposure and shot
+      // a talk in a room: its own scene, lights, exposure and shot (not while its shaders are still being compiled
+      // and the stage is dark: warmRoom)
       this.renderer.toneMappingExposure = roomExposure(this.night);
-      this.renderer.render(this.room.scene, this.room.camera);
+      if (this.roomWarming !== this.room || this.fade.k < 1) this.renderer.render(this.room.scene, this.room.camera);
       this.drawOverlay();
       return;
     }
@@ -3857,6 +3984,8 @@ export class TownEngine3D {
     this.town.update(this.t, this.target, Math.max(e.across, e.deep) * 1.25, this.still);
     // how far from the camera's target somebody is still drawn and animated (next frame's place): what shows, a margin
     this.reach = Math.max(e.across, e.deep) * 1.4 + 3;
+    // (avatars go on a little further out than people are drawn: on before they walk into view)
+    setAvatarReach(this.reach);
     this.drawSky();
     this.renderer.render(this.town.scene, this.camera);
     this.drawOverlay();

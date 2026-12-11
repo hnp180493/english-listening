@@ -1,0 +1,37 @@
+// The people's share of "Đồ họa" (core/town/graphics.ts, the one graphics setting): how many residents move every frame,
+// how many cast a shadow, whether hair and clothes swing. The engine takes it from the level (engine3d.ts setQuality:
+// slow frames without shadows lighten the people to Thấp's share too). Pure (docs/town.md §38).
+
+import type { GfxLevel } from '../../../core/town/graphics';
+
+export interface PeopleLod {
+  /**
+   * How many people, the nearest the middle of the view, cast a shadow (the others none: the shadow pass draws every
+   * caster again). Not how many wear their avatar: somebody without one falls back to the body built in code, which
+   * costs more draw calls than the avatar (measured: Westbay 227 → 388 calls a frame with 14 avatars instead of 22).
+   */
+  shadowPeople: number;
+  /** How many of the people drawn, the nearest, move every frame; the others every `farEvery` frames (their time kept). */
+  fullMotion: number;
+  farEvery: number;
+  /** Hair and clothes swing on their spring bones (the nearest `fullMotion` only, at any level). */
+  springs: boolean;
+  /**
+   * How many wear their avatar at once (chars/vrmPeople.ts setAvatarBudget): walkers, and the cars' drivers. With the
+   * anime look somebody past the budget is not drawn (never the old body beside the avatars), so a busy street shows
+   * fewer people on a lower level. Only the level sets it: the slow-frame steps never take people away in view.
+   */
+  avatars: number;
+  drivers: number;
+}
+
+const LOD: Readonly<Record<GfxLevel, PeopleLod>> = {
+  low: { shadowPeople: 0, fullMotion: 3, farEvery: 3, springs: false, avatars: 16, drivers: 4 },
+  medium: { shadowPeople: 8, fullMotion: 6, farEvery: 2, springs: true, avatars: 22, drivers: 8 },
+  high: { shadowPeople: 99, fullMotion: 12, farEvery: 2, springs: true, avatars: 28, drivers: 12 },
+  ultra: { shadowPeople: 99, fullMotion: 99, farEvery: 1, springs: true, avatars: 36, drivers: 16 },
+};
+
+export function motionFor(level: GfxLevel): PeopleLod {
+  return LOD[level];
+}

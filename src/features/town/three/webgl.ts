@@ -1,6 +1,8 @@
 // Can this browser draw the 3D town? WebGL 2 on a real graphics card. Checked once per session; without it the town
 // page shows its residents and activities without the world (TownStage3D `flat`).
 
+import { TOWN_PROBE } from './probe';
+
 let known: boolean | null = null;
 
 export function webglAvailable(): boolean {
@@ -26,7 +28,7 @@ export function webglAvailable(): boolean {
  * (Until 2026-11-25 an agent could not see the town it changed at all, and shipped walls nobody could see.)
  */
 export function wantsSoft(hash: string = typeof window !== 'undefined' ? window.location.hash : ''): boolean {
-  if (!import.meta.env.DEV) return false;
+  if (!TOWN_PROBE) return false;
   const q = hash.indexOf('?');
   return q >= 0 && new URLSearchParams(hash.slice(q + 1)).get('r') === 'soft';
 }

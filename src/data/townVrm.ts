@@ -244,8 +244,14 @@ export function vrmOf(id: string, base: string): VrmWear | null {
 
 /** The avatar of anybody: their own file (a resident of the town), else a tintable base in their look's colours. */
 export function vrmFor(id: string, look: LookLike, base: string): VrmWear {
-  const own = vrmOf(id, base);
-  if (own) return own;
+  return vrmOf(id, base) ?? vrmBaseFor(id, look, base);
+}
+
+/**
+ * The tintable base in somebody's look's colours, even for a resident with a file of their own: what is tried when
+ * that file did not load (chars/vrmPeople.ts), so nobody falls back to the body built in code for a missing file.
+ */
+export function vrmBaseFor(id: string, look: LookLike, base: string): VrmWear {
   const face = faceOf(id, look);
   const pick = baseFor(id, look, !!face?.age);
   const kid = (look.scale ?? 1) < 0.9;
