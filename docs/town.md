@@ -2689,35 +2689,93 @@ groom, a man the groom; the courtship rules always pair the two that way). Nothi
 - **When**: `engine3d.crowd(except)` is called only by a wedding (TownPage on the plaza, CityPage on Westbay's seafront)
   and dresses the player and `except[0]` (`dressForWedding`); `endTalk` and `dropStaging` (any new staged talk) take
   the clothes off (`undressWedding`). No change in TownPage or CityPage.
-- **On an avatar** (`chars/vrmGarments.ts dressWedding`, the same way as Kim's coat and the aprons: measured on the
-  body, hung on bones): the bride a long white gown to the ground (an A-line, its hem wide enough for a stride, toes and
-  heel, and straight down its sides so a straight leg never shows halfway), a top round the body, long sleeves, a sash
-  at the waist, a veil from the crown down the back (above the neck it turns with the head, below it drapes over the
-  back, not round a ponytail); the groom a dark suit (a top in two pieces, chest and spine, so a bend opens no crack;
-  tails to below the seat swinging with the thighs; a band over the waist seam; sleeves; trousers), a white shirt
-  front, a bow tie and a white flower on the left lapel. The everyday pieces (coat, aprons) are put away meanwhile.
-  The clothes go on while the avatar moves, so every piece is measured and hung by the rest pose read when the avatar
-  was put on (`restRig`), not by the pose of the moment. A torso is a rounded box: the bands are superellipses
-  (`band(…, n)`), since an ellipse through the widest and deepest points left the corners outside and the shirt
-  showed at every half-turned view. Sleeves and trousers are measured along the bone (`limbRadius`, an arm only
-  outward of the shoulder joint). An avatar that arrives during the wedding puts them on at once (`putWedding` at wear).
+- **On an avatar** (`chars/vrmWedding.ts dressWedding`; rebuilt 2026-12-10 after the owner's "xấu dã man vậy?" at
+  the admin sheet: a stiff white cone, a white sack for a veil, a flat black suit, all flat-lit). Everything is
+  **skinned to the avatar's own bones**, never hung rigid on one bone:
+  - *Fit.* The body is read once at rest (`scanBody`: every vertex of its skinned meshes in the holder's frame, its
+    four bones as humanoid names, normals welded across uv seams). When the skin under the avatar's own clothes is
+    whole wherever the wedding's will be (torso, arms, and a groom's legs: checked by bins along each bone), its own
+    clothes (materials named `…CLOTH`) are **hidden while the wedding's are on** and everything is built on the skin,
+    so a suit over a hoodie is no longer a suit the shape of a hoodie; otherwise they stay and the clothes are built
+    over them. Shown again when the clothes come off. The torso is measured ring by ring (`radialTable`: the convex
+    hull of each slice's angular bins, so cloth bridges a hollow) and a bodice or a jacket is that table pushed out,
+    weighted along the spine (`spineSkin`). Sleeves, trousers and shoes are copies of the avatar's own arm, leg and
+    foot triangles pushed out along their normals with the body's own weights (`copySurface`): they bend at the
+    elbow and the knee exactly as the body does.
+  - *The bride*: a ball gown. A satin bodice to a sweetheart neckline (seams, lacing at the back and a pearl trim,
+    painted), over a lace yoke to the neck and long lace sleeves; a champagne sash with a bow and two tails at the
+    back; a full skirt to the floor (`skirtPoint`: out fast over the hips then nearly straight, soft vertical folds
+    deepening to the hem, a lace hem, a short train) under a sheer glittering tulle. The veil: sheer tulle with a lace
+    border and a scalloped hem, from a comb at the back of the head, draped down over the hair and the back and the
+    skirt (`drapeVeil`: behind whatever is there, long hair and twin tails included, never drifting forward), to
+    fingertip length, with a small pearl tiara over the crown. That is the learner's gown; each bride has her own.
+  - *Each bride her own* (owner, 2026-12-10: "nó phải map với hình avatar của nhân vật"; `brideFor(id)`, `BRIDE_OF`):
+    the neckline (lace to the neck, scooped for a necklace, or off the shoulders with a lace band low round the arms),
+    the sleeves (long or short), the skirt (a ball gown with tulle, an A-line from the hips, or short over the knee),
+    a veil or not, a pearl tiara or not, the sash's colour or none, ivory or white, and what she wears in her hair (a
+    sunflower or a small flower over an ear, small flowers over the crown, a ribbon's bow at the back) or round her
+    neck (a necklace, a thin scarf, sheer or not). Only Zoe and Lily have a drawn wedding portrait
+    (`public/portraits/cinema-wedding*`, `park-wedding*`), and theirs copy it: Zoe off the shoulders in lace, a ball
+    gown, a long veil and a pearl band; Lily a simple A-line with a lace neckline and short lace sleeves, a necklace, no
+    veil, small white flowers and a sunflower in her band. Where the portrait and her wedding CG differ (Zoe's CG is
+    sleeveless, Lily's has a veil), the portrait wins: it is what shows beside her. The rest follow their CG's written
+    brief (`docs/portraits/*-cg.md`) and their everyday look: Emma a pink sash and a pink bow in her ponytail, Kim a
+    sunflower and a long veil, Mia off the shoulders with a sheer scarf and her twin tails free, Sarah a long veil and
+    a tiara, Tess a short dress (on her avatar an A-line: the skin under her trousers is cut away), Amira an orange
+    scarf, Claire ivory under a long veil, Priya a plum flower. Pictures side by side with the portraits:
+    `?wedding=cinema,park&big`.
+  - *What the avatar's own clothes leave*: they are put away while the gown is on (the skin under the torso and the
+    arms is whole on every bride and groom of 2026-12-10), but VRoid cuts the skin away under trousers and shoes and
+    paints an undershirt or straps on the skin of the chest and shoulders. So a bride wears white satin shoes copied
+    from her own (no hollow feet under the hem); a slimmer skirt keeps clear of the seat and the thighs down to the
+    middle of the thigh and of the hands at the sides, and falls from there without narrowing (`SkirtSpec.hipTo`);
+    lace gloves cover what her sleeves' cuffs covered; and where a neckline leaves the chest or the shoulders bare, a
+    copy of that skin in a copy of her skin's own material, every point of it at one point of her forearm's skin,
+    covers what is painted there.
+  - *The groom*: a tailored suit, chosen for who he is (`suitFor(id)`, `SUIT_OF`; none has a drawn wedding portrait):
+    the learner black tie, Leo navy with a grey waistcoat and a champagne tie, Ben charcoal with a burgundy bow, Daniel
+    a lighter grey three-piece and a navy tie, Sam navy and a light blue tie, Tom a midnight-blue dinner jacket with
+    black lapels, Jonah burgundy, Kit charcoal with a slate waistcoat, Marcus midnight green, Rico a tan suit and a
+    brown tie (anyone else one of six by his id): a
+    jacket to below the seat, open in a V to its one button and cut away below it, lapels notched near the top, a
+    white shirt with a standing collar, a waistcoat or not, a bow tie or a long tie, a white rose with two leaves on the
+    left lapel and a pocket square; sleeves over white cuffs, trousers with a crease pressed down the front of each
+    leg, black shoes. The jacket's skirt follows the thighs a little.
+  - *Motion*: the skirt has nine bones of its own under the hips (one at the waist, an upper and a lower for front,
+    left, back and right). Each frame the waist's spring (`Spring`, pushed by the hips' own acceleration: the sway of
+    a walk, a stop, a start) turns the whole skirt, the front and the back are swung by the thighs (`skirtKick`: the
+    hem stays ahead of the toes, so the hem can be a ball gown's and not a tent), and the lower skirt comes round late
+    in a turn. The veil has one bone under the chest with its own spring and a breath of air. No geometry is touched
+    after it is built; only those ten bones turn.
+  - *Shading*: MToon like the avatar's, with a warm rosy shade for the white (so the folds read) and a deep cool one
+    for the suits, a little rim light; lace, seams, glitter and the veil's border are painted once on small canvases
+    shared by everyone (`getTextures`; none in a test). About 16 k triangles in 21 meshes for a bride, 10 k in
+    30 for a groom (Emma and the learner, counted in the town), one skeleton per person, nothing rebuilt per frame.
+  - Everything is measured by the rest pose read when the avatar was put on (`restRig`, now with the shoulders and
+    toes), never the pose of the moment, so the clothes go on mid-stride. An avatar that arrives during the wedding
+    puts them on at once (`putWedding` at wear).
 - **Classic look and a code body** (`person.ts setWedding`, `wedding.ts classicWeddingPieces`): the top and trousers in
   the role's colours (bride white, groom dark), and what a look wears over the top (a coat and its sleeves, an apron,
-  dungarees, a tie, a scarf: slot `over` in `body.ts`) painted the same; the bride a bell skirt to the ground and a veil
+  dungarees, a tie, a scarf: slot `over` in `body.ts`) painted the same; the bride a ball-gown skirt to the ground in
+  soft folds (2026-12-10; the same `folds` as the avatar's) and a veil
   round the back of the head (never so far forward that it hides the face side on) with a band over the crown; the
-  groom a shirt front, a bow tie and a flower. A character whose avatar is still loading carries the role on its code
+  groom a shirt front, lapels, a bow tie and a flower. A character whose avatar is still loading carries the role on its code
   body, so nothing breaks while it loads.
 - **Quaternius bodies** have no wedding clothes (`quatBody.ts` was not touched): the learner never wears one and every
   person who can be married is young (VRoid), so none is at a wedding.
-- **Admin sheet** `#/duyet-k7q2m9x4?wedding`: the learner of each sex, Emma, Leo, Kim (coat put away), Tess and Rico
-  (Westbay's tinted bases), the classic man and Emma; standing, two phases of a walk, the back; half turned and side on.
+- **Admin sheet** `#/duyet-k7q2m9x4?wedding`: everybody who can marry, the brides then the grooms (the learner of each
+  sex, every suitor of the town and of Westbay, read from `data/romance` and `data/city/romance`), then the two code
+  bodies, then four couples side by side; each from the front, three-quarters, the back and mid-stride side on (the
+  springs have run, so the sway shows in the still). `?wedding=cafe,square` shows only those; `&big` draws each picture
+  2.2 times larger.
 
-Looked at in pictures only (software renderer, `.assets-try/previews/qa-wedding-*.png`): the admin sheet, a wedding on
-the plaza (a male learner and Emma, a female learner and Leo; day and dusk; 1600×900 and 390×844), one on the seafront
-with Tess (day and night), and both back in everyday clothes after `endTalk`. Known: where an avatar's own sleeve is
-bulkier than the tube (a hoodie's cuffs, a cardigan at a bent elbow) a little of it shows at the wrist and the elbow; a
-hoodie's hood shows over the jacket's collar; a stride's back heel can touch the gown's hem. Nobody has watched it
-move on a real screen, or a whole wedding scene played from the love panel.
+Looked at in pictures only (software renderer, `scripts/town-shot.mjs`): the admin sheet before and after, and a wedding
+on the plaza. Known: Zoe's hair is the sample's with its back tucked up and a bun drawn on top, close to her portrait's but with the sample's straight fringe, not her portrait's swept parting (her skin, baked tan-brown, was re-baked to the portrait's light beige on 2026-12-10: `scripts/vrm-recipes.json` cinema, VRM_VERSION 8); the skin cover is one flat colour of the skin, a shade off where the avatar's skin is
+painted with gradients; a trailing foot can show a dark gap at the ankle above the shoe in a stride; the skin check is per avatar, so an avatar whose skin is cut away under its clothes keeps them
+and the clothes are built over them (none of today's suitors); the lace is painted at one scale, so it reads as a fine
+texture from the town's camera and as small flowers up close; the veil is draped once at rest, so a head turned far
+lets it cut the hair a little; the springs were tuned on stills. Nobody has watched it move on a real screen, or a whole
+wedding scene played from the love panel.
 
 ## 16. Phụ quầy cà phê: the short game to come back for (2026-11-24)
 
@@ -3518,7 +3576,7 @@ in code again.
   | Emma (café) | brown ponytail with a bow, pink blouse, mint apron | Vivi: green dirndl, bob | A + Victoria's ponytail (brown), pink cardigan, mint skirt as the apron, grey trousers |
   | Sarah (office) | red bob, navy blazer, white shirt | Shibu: school vest, bow, skirt, socks | A + Darkness_Shibu's red bob, navy cardigan, white blouse, navy trousers |
   | Mia | black twin tails, lavender tee | HairSample_Female: frilly dress | A + its twin tails (the cat ears are part of that hair and stay), lavender cardigan, jeans |
-  | Zoe (cinema) | pink hair up, denim vest, yellow top | B: gyaru outfit, long tails | A + Vivi's hair (pink, the buns), denim cardigan, yellow blouse, jeans |
+  | Zoe (cinema) | pink hair up, denim vest, yellow top | B: gyaru outfit, long tails | A + Shino's hair worn up (pink; since 2026-12-10, owner: "model của mày cũng không xinh nữa": the locks in front of the ears kept to the jaw to frame the face, the back tucked up against the nape by the bake, recipe `up`, `hair_up`; a coiled bun on top drawn in the hair's own material, `'updo'`, chars/vrmHair.ts), her portrait's light-beige skin (`#f2c4a0`; it was baked tan-brown, `#b9805a`), deeper amber eyes (`#a0581c`: the lighter amber melted into the skin and from the town's distance the eyes read as slits), a small smile at rest (`VrmFace.bright`: "nhìn như chán đời sắp chết"; a line's own face goes over it), denim cardigan, yellow blouse, jeans |
   | Lily | long peach hair, flower crown, mint top | Shino: school uniform, socks | A + Shino's long hair, mint cardigan, cream blouse and trousers (crown in code as before) |
   | Grace | grey bun, glasses, pink cardigan, white blouse | A: short skirt, black tights | A, plum trousers, cream blouse, lidded eyes (above) |
   | Ben (shop) | cream shirt, green apron, beard | C: green jacket | Sakurada: green vest over a cream shirt, green tie; beard in code |

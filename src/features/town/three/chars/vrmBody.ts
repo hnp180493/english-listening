@@ -33,9 +33,12 @@ import type { Character3DPlus } from './person';
 import { BASE_SKIN, type VrmWear } from '../../../../data/townVrm';
 import type { VrmExtra } from '../../../../data/townVrm';
 import { ageFace, beardMesh, scalpMesh } from './vrmAge';
+import { updoMesh } from './vrmHair';
 import { makeCurl, makeGrip } from './handGrip';
 import { avatarArmSwing, avatarCadence, avatarRunFist, avatarRunShare, avatarWalkReach, type ArmSwing } from './vrmGait';
-import { dressGarments, dressWedding, restRig, type Dressed, type WeddingRole } from './vrmGarments';
+import { dressGarments, restRig, type Dressed } from './vrmGarments';
+import { dressWedding } from './vrmWedding';
+import type { WeddingRole } from './wedding';
 import { loadClips, retarget, type ClipName, type ClipRig } from './vrmClips';
 import { getTownUi } from '../../townUi';
 import { MOOD_EYES_MOUTH, MOOD_VRM } from './feelFace';
@@ -590,7 +593,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     for (const m of g.materials) tinted.push({ m, color: m.color.clone(), shade: m.shadeColorFactor.clone() });
     return g;
   })();
-  // the wedding's gown or suit (./vrmGarments.ts dressWedding; ./wedding.ts), over the everyday clothes while it lasts
+  // the wedding's gown or suit (./vrmWedding.ts dressWedding; ./wedding.ts), over the everyday clothes while it lasts
   let weddingWear: { role: WeddingRole; d: Dressed } | null = null;
   const putWedding = (role: WeddingRole | null): void => {
     if ((weddingWear?.role ?? null) === role) return;
@@ -603,7 +606,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       weddingWear = null;
     }
     if (!role) return;
-    const d = dressWedding(role, vrm, holder, measures, rig0);
+    const d = dressWedding(role, vrm, holder, measures, rig0, ch.id);
     for (const m of d.materials) tinted.push({ m, color: m.color.clone(), shade: m.shadeColorFactor.clone() });
     weddingWear = { role, d };
     ch.setNight(night);
@@ -618,7 +621,18 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     // what is worn is placed and sized as measured)
     if (headK !== 1) headFrame.scale.setScalar(1 / headK);
     head.add(headFrame);
-    for (const e of opts.extras ?? []) worn.push(...wear(headFrame, e, mid, gap, box.max.y - headAt.y, faceFront(vrm.scene, headAt)));
+    for (const e of opts.extras ?? []) {
+      if (e !== 'updo') worn.push(...wear(headFrame, e, mid, gap, box.max.y - headAt.y, faceFront(vrm.scene, headAt)));
+      else {
+        // hair up in a bun on top, in the hair's own material (./vrmHair.ts)
+        const b = updoMesh(vrm.scene, headFrame, mid, gap, box.max.y - headAt.y);
+        if (b) {
+          worn.push(b);
+          const m = b.material as Tinted['m'];
+          tinted.push({ m, color: m.color?.isColor ? m.color.clone() : null, shade: m.shadeColorFactor?.isColor ? m.shadeColorFactor.clone() : null });
+        }
+      }
+    }
     // a bald head: the crown closed in skin (the face mesh is open where the hair was)
     if (opts.bald) {
       const sc = scalpMesh(vrm.scene, headFrame, opts.tint?.skin ?? '#e8b892', mid.y);
@@ -965,6 +979,11 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       // a face of a line (./feelFace.ts): its preset mix in place of the eyes' and the mouth's own; the blinking and a
       // talking mouth (softer: the presets move the mouth too) go on over it
       const feel = anim.feel ? MOOD_VRM[anim.feel] : null;
+      // a lively face at rest (VrmFace.bright): a small smile, the eyes a little wider, under a blink or a talking mouth
+      if (!feel && face?.bright) {
+        goal.relaxed = Math.max(goal.relaxed, 0.3 * (1 - goal.blink));
+        goal.surprised = Math.max(goal.surprised, 0.15 * (1 - goal.blink));
+      }
       if (feel) {
         // (the eyes the code body would show for it, or a blink / a sip on top: only the latter closes these)
         const blinking = anim.face.eyes !== MOOD_EYES_MOUTH[anim.feel!].eyes ? EYES[anim.face.eyes].blink * (1 - feel.happy) : 0;
@@ -1067,7 +1086,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     curlL?.set(Math.max(pairW * (pair?.hands[0] ?? 0), avatarRunFist(run, walk, anim.armsBusy[0])));
     if (!gripped) curlR?.set(Math.max(pairW * (pair?.hands[1] ?? 0), avatarRunFist(run, walk, anim.armsBusy[1])));
     garments.update();
-    weddingWear?.d.update();
+    weddingWear?.d.update(dt);
     if (ch.springs === false) {
       // (far away, or a light detail tier: everything but the spring bones; they settle from rest when they swing again,
       // never from where the body has walked to meanwhile)

@@ -52,7 +52,13 @@ describe('who has which VRoid avatar', () => {
     expect(vrmOf('home', '/')?.face).toEqual({ age: 'old' });
     expect(vrmOf('shop', '/')?.face?.beard).toBe('short');
     // the young residents have a young face
-    for (const id of VRM_IDS.filter((x) => x !== 'home' && x !== 'shop')) expect(vrmOf(id, '/')?.face, id).toBeUndefined();
+    for (const id of VRM_IDS.filter((x) => x !== 'home' && x !== 'shop')) {
+      const f = vrmOf(id, '/')?.face;
+      expect(f?.age, id).toBeUndefined();
+      expect(f?.beard, id).toBeUndefined();
+    }
+    // (Zoe: a lively face at rest, her portrait's sparkle)
+    expect(vrmOf('cinema', '/')?.face).toEqual({ bright: true });
     const osei = vrmFor('osei', look('short', ['coat', 'stethoscope', 'beard']), '/');
     expect(osei.face).toEqual({ age: 'old', beard: 'goatee', beardColor: '#dedcd6' });
     // his white coat: the top turns white

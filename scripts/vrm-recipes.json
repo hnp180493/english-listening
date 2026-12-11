@@ -8,7 +8,7 @@
   "school": {"base": "Sakurada_Fumiriya", "hair": "#16110f", "skin": "#7a4a30", "eyes": "#5a3a22", "clothes": {"Tops": ["#d9aa3f", "#f2f0ea"], "Bottoms": "#5e5148", "AccessoryNeck": "#7b2f3f"}},
   "station": {"base": "Sakurada_Fumiriya", "hair": "#1d1714", "skin": "#c98f66", "eyes": "#4f86c6", "clothes": {"Tops": "#2f4a7a", "Bottoms": "#27365a", "AccessoryNeck": "#d6a740"}},
   "clinic": {"base": "AvatarSample_A", "hair": "#17151c", "skin": "#f6dccb", "eyes": "#4a5a8f", "hair_from": "Victoria_Rubin", "slacks": true, "blouse": "#9fc6e8", "clothes": {"Slacks": "#8fb8dc", "Tops": "#f4f6f8", "Bottoms": "#f4f6f8"}, "keep_fringe": true, "tail": {"up": 0.07, "center": 0.7, "back": 0.02, "stretch": 1.35}},
-  "cinema": {"base": "AvatarSample_A", "hair": "#f4a3c4", "skin": "#b9805a", "eyes": "#b5763a", "hair_from": "Vivi", "slacks": true, "blouse": "#f2cf63", "clothes": {"Slacks": "#4f6a9a", "Tops": "#6f8fc0", "Bottoms": "#4f6a9a"}},
+  "cinema": {"base": "AvatarSample_A", "hair": "#f4a3c4", "skin": "#f2c4a0", "eyes": "#a0581c", "hair_from": "Sendagaya_Shino", "up": {"back": 0.06, "front": -0.06, "tuck": 0.25}, "slacks": true, "blouse": "#f2cf63", "clothes": {"Slacks": "#4f6a9a", "Tops": "#6f8fc0", "Bottoms": "#4f6a9a"}},
   "phone": {"base": "AvatarSample_C", "hair": "#d2a557", "skin": "#f1c9a5", "eyes": "#5f9e6e", "clothes": {"Tops": "#3d4450", "Bottoms": "#c8b48a"}},
   "park": {"base": "AvatarSample_A", "hair": "#e9a37c", "skin": "#f8ddd0", "eyes": "#5b9bd0", "hair_from": "Sendagaya_Shino", "slacks": true, "blouse": "#f1e6c8", "clothes": {"Slacks": "#e9dcc0", "Tops": "#b9dcae", "Bottoms": "#e9dcc0"}},
   "board": {"base": "HairSample_Male", "hair": "#16130f", "skin": "#7a4b2f", "eyes": "#c98a2b", "clothes": {"Tops": "#d6453c", "Bottoms": "#3f475c"}},
