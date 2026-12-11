@@ -16,7 +16,7 @@ import { Merge, shapes } from './merge';
 import type { StageExtraCtx } from './stageExtra';
 import { rideScaleOf, seatPlace, vehicleGeometry } from './vehicles3d';
 
-const MAX_CARS = 16;
+const MAX_CARS = 24;
 /** Where a post stands from its box's corner (tiles, out onto the pavement), its height and its head's. */
 const POST_OUT = 0.22;
 const POST_H = 1.6;

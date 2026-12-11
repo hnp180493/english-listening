@@ -227,12 +227,16 @@ float fcHash(vec2 p) {
         float fcBleed = 0.0;
         float fcHr = 0.5;
         float fcHf = 0.5;
+        float fcSp = 1.0;
+        float fcHc = 0.5;
         if (uFacadeLite > 0.5) {
           fcWin = vFacade.z * (fcHi - fcLo);
         } else {
           float fcSeed = fract(vFacade.w);
-          float fcNb = max(1.0, floor(vFaceU.y / vFacade.y + 0.5));
-          vec2 fcCell = vec2(vFaceU.x / vFaceU.y * fcNb, vWxW.y / vFacade.x);
+          // (round 4, 2026-12-11: AFK City's windows are tiny, a face reads as a smooth surface with fine grid lines: a bay is
+          // 2.4 windows wide and a storey 2.5 high, so a window is a sixth of what it was)
+          float fcNb = max(1.0, floor(vFaceU.y / vFacade.y * 2.4 + 0.5));
+          vec2 fcCell = vec2(vFaceU.x / vFaceU.y * fcNb, vWxW.y / (vFacade.x / 2.5));
           vec2 fcId = floor(fcCell);
           vec2 fcF = fract(fcCell);
           vec2 fcD = fwidth(fcCell);
@@ -242,7 +246,7 @@ float fcHash(vec2 p) {
           // (far off a window is smaller than a pixel: the pattern gives way to its average)
           if (fcStyle > 3.5) {
             // a lattice of slanted frames over glass (diamonds two bays wide and two storeys high)
-            vec2 fcG = vec2(fcCell.x * 0.5, fcCell.y * 0.5);
+            vec2 fcG = vec2(fcCell.x * 0.7, fcCell.y * 0.7);
             vec2 fcL = vec2(fract(fcG.x + fcG.y), fract(fcG.x - fcG.y));
             float fcLn = min(min(fcL.x, 1.0 - fcL.x), min(fcL.y, 1.0 - fcL.y));
             float fcW = 0.06 + fcAa * 0.5;
@@ -261,38 +265,48 @@ float fcHash(vec2 p) {
           fcH1 = fcHash(fcK);
           fcH2 = fcHash(fcK + 17.3);
           fcH3 = fcHash(fcK + 71.9);
-          // a room is two windows wide and a floor runs all along: lights go on by room and by floor, not window by window
-          fcHr = fcHash(vec2(floor(fcId.x * 0.5) + fcK.x - fcId.x, fcK.y) + 133.7);
-          fcHf = fcHash(vec2(fcK.y - fcId.y, fcId.y) + 7.7);
+          // a room is three windows wide and two high, a floor runs all along: lights go on by room and by floor
+          fcHr = fcHash(vec2(floor(fcId.x / 3.0) + fcK.x - fcId.x, floor(fcId.y * 0.5) + fcK.y - fcId.y) + 133.7);
+          fcHf = fcHash(vec2(fcK.y - fcId.y, floor(fcId.y * 0.5)) + 7.7);
+          // far off the lit rooms are patches of five windows by three: still a pattern, not an average
+          fcHc = fcHash(vec2(floor(fcCell.x / 4.0), floor(fcCell.y / 2.0)) + fcK - fcId + 311.1);
+          // a thin dark spandrel line under every storey, gone when the grid is
+          fcSp = 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.12, fract(vWxW.y / vFacade.x))) * (1.0 - fcFar);
         }
         vec3 fcWall = diffuseColor.rgb;
         vec3 fcGlass = fcCurtain
           ? fcWall * 0.28 + vec3(0.015, 0.03, 0.045) + uSkyRefl * (0.55 + 0.5 * fcH1)
           : fcWall * 0.22 + vec3(0.012, 0.022, 0.034) + uSkyRefl * 0.35;
         if (fcStyle < 1.5) fcGlass = mix(fcGlass, fcWall * 0.9, 0.55 * mix(step(0.86, fcH2), 0.14, fcFar));
+        // by day a pane is a shade of its wall, not a black hole (round 4: low contrast between glass and frame)
+        fcGlass = mix(fcGlass, fcWall * 0.6 + uSkyRefl * 0.3, fcCurtain ? 0.3 : 0.5);
         // at night the walls take the night's dark (they are not lit) and an unlit window is dark blue-grey glass
         float fcDark = smoothstep(0.1, 0.7, uNightF);
         fcGlass = mix(fcGlass, vec3(0.03, 0.045, 0.08) + fcWall * 0.07 + uSkyRefl * 0.12, fcDark);
-        diffuseColor.rgb = mix(fcWall * (0.8 + 0.2 * smoothstep(0.0, 1.5, vWxW.y)) * mix(1.0, 0.72, fcDark), fcGlass, fcWin);
+        diffuseColor.rgb = mix(fcWall * fcSp * (0.8 + 0.2 * smoothstep(0.0, 1.5, vWxW.y)) * mix(1.0, 0.32, fcDark), fcGlass, fcWin);
         // at night: which windows are lit (more as it deepens; a crown and the shop fronts more than the floors between)
         // (flats fill in through the evening and stay; offices light up early and empty late; the crown and the shop
         // fronts are lit more; all in all about two windows in five)
-        float fcOff = 0.55 * smoothstep(0.0, 0.45, uNightF) * (1.0 - 0.35 * smoothstep(0.6, 1.0, uNightF));
-        float fcProb = fcStyle > 3.5 ? fcOff * 0.9 : fcStyle > 2.5 ? mix(0.3, 0.68, uNightF) : fcStyle > 1.5 ? mix(0.4, 0.78, uNightF) : fcCurtain ? fcOff : mix(0.1, 0.52, smoothstep(0.0, 0.7, uNightF));
+        // (round 4: AFK City at night is a dark city with sparse lights, about a quarter of the windows, more low down and early)
+        float fcLow = 1.0 + 0.7 * (1.0 - smoothstep(0.0, 7.0, vWxW.y));
+        float fcOff = 0.3 * smoothstep(0.0, 0.45, uNightF) * (1.0 - 0.45 * smoothstep(0.6, 1.0, uNightF)) * fcLow;
+        float fcProb = fcStyle > 3.5 ? fcOff * 0.9 : fcStyle > 2.5 ? mix(0.2, 0.5, uNightF) : fcStyle > 1.5 ? mix(0.35, 0.7, uNightF) : fcCurtain ? fcOff : mix(0.04, 0.17, smoothstep(0.0, 0.7, uNightF)) * fcLow;
         // (far off, no single window is told apart: the share lit stands for them, so there is no speckle)
         // offices: whole floors are lit or dark (a few windows apart); flats and shops: rooms of two windows, most of them
-        float fcLitD = fcCurtain ? mix(step(fcH2, 0.05), step(fcH2, 0.82), step(fcHf, fcProb * 1.15)) : mix(step(fcH2, fcProb), step(fcHr, fcProb), step(fcH3, 0.72));
-        float fcLit = mix(fcLitD, fcProb, fcFar) * fcWin;
+        float fcLitD = fcCurtain ? mix(step(fcH2, 0.03), step(fcH2, 0.8), step(fcHf, fcProb * 1.1)) : mix(step(fcH2, fcProb * 0.5), step(fcHr, fcProb) * step(fcH2, 0.88), step(fcH3, 0.85));
+        float fcCoarse = uFacadeLite > 0.5 ? fcProb : step(fcHc, fcProb * 0.9) * 0.7;
+        float fcLit = mix(fcLitD, fcCoarse, fcFar) * fcWin;
         // lit: a warm saturated amber or yellow, one in eight a cooler white
-        vec3 fcAmber = mix(vec3(1.0, 0.34, 0.03), vec3(1.0, 0.56, 0.1), fcH1);
+        // (round 4: a pale warm cream, not a saturated orange)
+        vec3 fcAmber = mix(vec3(1.0, 0.76, 0.46), vec3(1.0, 0.87, 0.64), fcH1);
         // (a crown is lit in a colour of its own: amber, cyan, magenta or white)
         float fcPk = fract(vFacade.w * 5.3);
-        vec3 fcCrown = fcPk < 0.45 ? vec3(1.0, 0.5, 0.12) : fcPk < 0.68 ? vec3(0.2, 0.8, 1.0) : fcPk < 0.86 ? vec3(1.0, 0.25, 0.62) : vec3(1.0, 0.93, 0.8);
-        vec3 fcCol = fcStyle > 1.5 && fcStyle < 2.5 ? fcCrown : mix(fcAmber, vec3(0.82, 0.9, 1.0), max(step(0.875, fcH3), 0.03 * fcFar));
-        fcEmit = fcLit * fcCol * mix(0.7 + 0.6 * fcH1, 1.0, fcFar) * (fcStyle > 1.5 && fcStyle < 2.5 ? 0.7 : 0.62);
+        vec3 fcCrown = fcPk < 0.55 ? vec3(1.0, 0.86, 0.6) : fcPk < 0.8 ? vec3(1.0, 0.7, 0.36) : fcPk < 0.93 ? vec3(0.86, 0.93, 1.0) : vec3(0.5, 0.86, 1.0);
+        vec3 fcCol = fcStyle > 1.5 && fcStyle < 2.5 ? fcCrown : mix(fcAmber, vec3(0.86, 0.92, 1.0), max(step(0.93, fcH3), 0.02 * fcFar));
+        fcEmit = fcLit * fcCol * mix(0.7 + 0.6 * fcH1, 0.8, fcFar) * (fcStyle > 1.5 && fcStyle < 2.5 ? 0.7 : 0.62);
         fcEmit += fcLitD * fcBleed * fcCol * 0.2;
         // the street's light spilling up the walls, warm, fading by the sixth tile
-        fcEmit += vec3(1.0, 0.5, 0.16) * 0.1 * (1.0 - smoothstep(0.0, 7.0, vWxW.y)) * fcDark;
+        fcEmit += vec3(1.0, 0.55, 0.2) * 0.06 * (1.0 - smoothstep(0.0, 7.0, vWxW.y)) * fcDark;
       }`,
     )
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, fcWin);')

@@ -50,7 +50,7 @@ import { getTownUi } from '../../townUi';
 /** The longest the loading card waits for avatars (ms). */
 const AVATAR_WAIT_MS = 9000;
 import type { CharAction, Character3D, Pet3D } from '../contracts';
-import { CITY_CINEMA_VIEW } from './cinemaView';
+import { CITY_CINEMA_FOV, CITY_CINEMA_VIEW } from './cinemaView';
 import { cameraPosition, rideStiffness, fullPullBack, fitDistance, followLead, followStiffness, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_RUN, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, yawAfter, zoomAfter } from './cameraRig';
 import { angleDiff, headingOf, octantHeading, towardViewer, type P3 } from './coords';
 import { WARP_FAR } from '../../map/mapCard';
@@ -71,6 +71,9 @@ export type { ActKind, BurstKind, Near, SafeInsets, StageTarget } from '../../en
 
 const DAY_PAL = paletteFor('day');
 const NIGHT_PAL = paletteFor('night');
+// Westbay's skies (round 4, 2026-12-11, next to AFK City's: a pale warm day sky, a dark blue-grey night, not violet)
+const CITY_DAY_PAL = { ...DAY_PAL, skyTop: '#a3c8e0', skyBottom: '#f0d9b8' };
+const CITY_NIGHT_PAL = { ...NIGHT_PAL, skyTop: '#0a1129', skyBottom: '#1b2850' };
 const EMPTY_STATE: StageState = { built: [], decorations: [], lit: {}, marker: {}, theme: 'day' };
 /** Kept for the session: coming back puts the player where they were. */
 /** (by the map's rows: the city with other guests is another world object, the same map) */
@@ -2054,7 +2057,7 @@ export class TownEngine3D {
     }
     // the ground follows the pointer one to one: a pixel is as many tiles as the picture is wide at this distance;
     // a drag up or down is longer on the ground the flatter the view
-    const kx = (2 * Math.tan((FOV * Math.PI) / 360) * c.dist) / Math.max(300, this.viewH);
+    const kx = (2 * Math.tan((this.camera.fov * Math.PI) / 360) * c.dist) / Math.max(300, this.viewH);
     const ky = kx / Math.max(0.35, Math.sin(c.pitch));
     const S = this.world.size;
     // the map follows the pointer: right on the ground is (sin yaw, -cos yaw), away from the camera (−cos yaw, −sin yaw)
@@ -2595,7 +2598,8 @@ export class TownEngine3D {
     // the air and the ground: mist, wet ground, cloud shadows, the sky's colours (skyLook.ts)
     if (this.airDue || this.night !== nightWas) {
       this.airDue = false;
-      const a = airNow(this.sky, this.night, this.wet, DAY_PAL, NIGHT_PAL);
+      const city = this.world.roads === 'asphalt';
+      const a = airNow(this.sky, this.night, this.wet, city ? CITY_DAY_PAL : DAY_PAL, city ? CITY_NIGHT_PAL : NIGHT_PAL);
       this.skyPals = a.pals;
       this.town.setAir(a.air);
       // the clouds the camera can see (scene/clouds.ts): as many and as grey as the sky, lit by its hour
@@ -3010,6 +3014,7 @@ export class TownEngine3D {
     this.camera.near = Math.max(0.3, this.dist * 0.3);
     this.camera.far = this.dist * 3 + this.world.size * 2;
     this.camera.setViewOffset(this.viewW, this.viewH, -this.shift.x, -this.shift.y, this.viewW, this.viewH);
+    this.camera.fov = this.cinema && this.world.roads === 'asphalt' ? CITY_CINEMA_FOV : FOV;
     this.camera.updateProjectionMatrix();
   }
 

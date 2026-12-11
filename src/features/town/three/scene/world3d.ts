@@ -41,7 +41,9 @@ const SUN_DIR = NOON_SUN;
 const SKY_GOLD = new Color('#ff9a58');
 const SKY_GOLD_TOWN = new Color('#ffb070');
 /** The least haze in Westbay's air, by day (0 … 1). */
-const CITY_HAZE = 0.3;
+const CITY_HAZE = 0.42;
+const NIGHT_BLUE = new Color('#6f84b8');
+const NIGHT_BLUE_GROUND = new Color('#3a4560');
 const NO_GRADE = { sat: 1, contrast: 1, hi: { x: 0, y: 0, z: 0 }, lo: { x: 0, y: 0, z: 0 } };
 /** The light from all round at dusk: a rose-lilac sky above, a warm earth below. */
 const DUSK_SKY = new Color('#d9a8c8');
@@ -628,6 +630,11 @@ export class TownScene {
     this.sun.shadow.intensity = 1 - 0.55 * cloud;
     this.hemi.color.set(rig.hemiSky).lerp(this.city ? DUSK_SKY : SKY_GOLD_TOWN, glow * (this.city ? 0.45 : 0.25)).lerp(SKY_GREY, cloud * 0.5);
     if (this.city) this.hemi.groundColor.set(rig.hemiGround).lerp(DUSK_GROUND, glow * 0.5);
+    // (Westbay's night is blue-grey, not lilac: AFK City's dark navy city)
+    if (this.city) {
+      this.hemi.color.lerp(NIGHT_BLUE, 0.7 * this.night);
+      this.hemi.groundColor.lerp(NIGHT_BLUE_GROUND, 0.7 * this.night);
+    }
     // the colour grade of the hour (gradeLook.ts), in the shaders of everything that takes the mist
     const gr = this.city && this.gfxGrade ? gradeNow(this.night, glow, cloud) : NO_GRADE;
     const w = this.mats.shared.weather;
@@ -697,10 +704,15 @@ export class TownScene {
     w.wet.value = a.wet;
     // (Westbay's air is never quite clear: a far-off haze gives the towers their depth even at noon)
     w.haze.value = this.city ? Math.max(a.haze, CITY_HAZE + 0.3 * this.glowNow + 0.22 * this.night) : a.haze;
-    const [r, g, b] = srgb01(a.mist);
-    // (Westbay at night: the far air takes the glow of the city under it, a warm violet, not the plain navy of the sky)
+    const [r0, g0, b0] = srgb01(a.mist);
+    // (Westbay by day: a warm sandy haze that eats the contrast with the distance, round 4; at night the far air takes the
+    // glow of the city under it, a warm violet, not the plain navy of the sky)
+    const wd = this.city ? 0.5 * (1 - this.night) : 0;
+    const r = r0 + (0.93 - r0) * wd;
+    const g = g0 + (0.8 - g0) * wd;
+    const b = b0 + (0.64 - b0) * wd;
     const gl = this.city ? 0.55 * this.night : 0;
-    w.fogColour.value.set(r + (0.34 - r) * gl, g + (0.17 - g) * gl, b + (0.36 - b) * gl);
+    w.fogColour.value.set(r + (0.14 - r) * gl, g + (0.19 - g) * gl, b + (0.33 - b) * gl);
     w.skyRefl.value.set(a.sky).multiplyScalar(0.55);
     w.cloud.value.z = a.shade;
     this.wind = a.wind;
@@ -743,7 +755,7 @@ export class TownScene {
     // the mist is measured from what the camera looks at; cloud shadows drift with the wind (not with reduced motion)
     const w = this.mats.shared.weather;
     w.focus.value.set(at.x, this.lift(at.x, at.z), at.z);
-    w.fogRange.value.set(1.5 + r * 0.06, 3 + r * (this.city ? 0.55 : 0.8));
+    w.fogRange.value.set(1.5 + r * 0.06, 3 + r * (this.city ? 0.42 : 0.8));
     if (!still && this.driftT >= 0 && w.cloud.value.z > 0) {
       const dt = Math.min(0.25, Math.max(0, t - this.driftT));
       const speed = 0.5 + 1.6 * this.wind;

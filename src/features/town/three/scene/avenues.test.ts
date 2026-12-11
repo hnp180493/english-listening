@@ -10,7 +10,7 @@ describe('avenueSpots', () => {
   const S = CITY_WORLD.size;
   const row = (x: number, y: number) => CITY_WORLD.rows[Math.floor(y)]?.[Math.floor(x)];
   it('has avenues, and the small town has none', () => {
-    expect(CITY_AVENUES.length).toBe(4);
+    expect(CITY_AVENUES.length).toBe(8);
     expect(avenueSpots(TOWN_WORLD)).toEqual({ trees: [], lamps: [] });
   });
   it('plants a good few trees and lamps along them', () => {

@@ -419,6 +419,7 @@ export function sceneryColliders(world: Pick<TownWorld, 'scenery'>): Collider[] 
         // a warehouse of Westbay's harbour (data/city/warehouses.ts): its walls, WAREHOUSE_INSET in from its tiles
         out.push(box(b.x0 + WAREHOUSE_INSET, b.y0 + WAREHOUSE_INSET, b.x1 - WAREHOUSE_INSET, b.y1 - WAREHOUSE_INSET, what));
         break;
+      case 'parked':
       case 'taxi':
         // a parked car, 0.8 wide, along its tiles (props3d.ts taxi)
         if (s.dir === 'y') out.push(box(cx - 0.4, b.y0 + 0.12, cx + 0.4, b.y1 - 0.12, what));

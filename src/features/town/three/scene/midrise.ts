@@ -47,10 +47,11 @@ interface Look {
 
 // a city's own colours, not the town's pastels: sand stone, blue-grey, brick, pale concrete
 const LOOKS: readonly Look[] = [
-  { wall: '#d6c9b2', shop: '#8a7f70', band: '#b3a78f', roof: '#7d6f66', style: STYLE.punched, fill: 0.5, bay: 0.6 },
-  { wall: '#b4c1c9', shop: '#6f7a86', band: '#8c9aa6', roof: '#6c747d', style: STYLE.curtain, fill: 0.86, bay: 0.5 },
-  { wall: '#c89b82', shop: '#86645a', band: '#a77a64', roof: '#7a5d52', style: STYLE.punched, fill: 0.46, bay: 0.66 },
-  { wall: '#dcdad2', shop: '#7b828b', band: '#b9bcc0', roof: '#808890', style: STYLE.punched, fill: 0.56, bay: 0.6 },
+  // (round 4: sand, warm grey, brick, cream with dark roofs: AFK City's palette, low saturation)
+  { wall: '#d4c4a3', shop: '#8d8272', band: '#b8a888', roof: '#5f5851', style: STYLE.punched, fill: 0.5, bay: 0.6 },
+  { wall: '#aba296', shop: '#7d756b', band: '#948b7e', roof: '#5a5a5c', style: STYLE.punched, fill: 0.62, bay: 0.55 },
+  { wall: '#a67b62', shop: '#7c5a4b', band: '#8f6a55', roof: '#5c4b44', style: STYLE.punched, fill: 0.46, bay: 0.66 },
+  { wall: '#e0d4ba', shop: '#857b6b', band: '#c4b8a0', roof: '#66605a', style: STYLE.punched, fill: 0.56, bay: 0.6 },
 ];
 
 const tint = new Color();

@@ -40,7 +40,10 @@ export interface RangeShape {
 
 /** How far a city's flat ground runs out from the island's far sides (tiles), and where the hills at its horizon start to rise. */
 export const CITY_REACH = 112;
-export const CITY_HILLS_FROM = 82;
+export const CITY_HILLS_FROM = 22;
+/** Where a city's mountains give way to the sea again, and where the road out stops (tiles from the far sides). */
+export const CITY_SEA_FROM = 92;
+export const CITY_ROAD_END = 88;
 
 /** The town's: the passes the farm lane (north, x 53) and the shore walk (west, z 32) leave the map by, and the falls. */
 export const TOWN_RANGE: RangeShape = { north: [53.5], west: [32.5], falls: true, roads: false };
@@ -76,7 +79,11 @@ function cityGround(x: number, z: number, d: number, u: number, size: number, sh
   const city = shape.city!;
   // (the corner, past both sides, has no end: the far city goes on round it)
   const end = x < 0 && z < 0 ? 1 : 1 - smooth((x < 0 ? city.west : city.north) - 2, (x < 0 ? city.west : city.north) + 10, x < 0 ? z : x);
-  let h = EDGE_LIFT + smooth(CITY_HILLS_FROM, CITY_REACH - 4, d) * (2.2 + ridged(x * 0.05, z * 0.05, 41) * 7.5) * end;
+  // (owner, 2026-12-11, "xây làm đéo gì một đống nhà vô hồn? đéo tới đc đây thì thà làm núi/biển": past a thin fringe of the
+  // city nobody can walk to there are mountains, pine-clad, then the sea; no more towers out to the haze)
+  const rise = smooth(CITY_HILLS_FROM, CITY_HILLS_FROM + 24, d);
+  let h = EDGE_LIFT + rise * (3.5 + ridged(x * 0.05, z * 0.05, 41) * 13) * end * (1 - 0.7 * smooth(CITY_SEA_FROM - 24, CITY_SEA_FROM, d));
+  h -= smooth(CITY_SEA_FROM, CITY_REACH - 4, d) * 3;
   // the coast at the near ends: the ground runs down into the sea
   h -= (1 - end) * smooth(2, 12, d) * 0.6;
   if (shape.roads) {

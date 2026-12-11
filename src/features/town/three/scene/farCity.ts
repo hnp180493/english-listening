@@ -8,7 +8,10 @@
 import type { TownWorld } from '../../../../data/townWorld';
 import { hash2 } from './coords';
 import { heroKeep } from './landmarks';
-import { CITY_HILLS_FROM, CITY_REACH, mountainHeight, smooth } from './range';
+import { CITY_HILLS_FROM, mountainHeight, smooth } from './range';
+
+/** How far out the far city goes (tiles from the island's far sides): a thin fringe of low houses, then the mountains. */
+export const FAR_FRINGE = 28;
 
 /** A cell's side, the street between cells (tiles) and the gap between the island's edge and the first cell. */
 export const CELL = 6;
@@ -31,9 +34,22 @@ export interface FarBlock {
 
 /** A tall building's chance, by the distance (tiles): the centre of the far city is not a wall of identical boxes. */
 function heightAt(d: number, r1: number, r2: number): number {
-  const near = 14 - 11 * smooth(0, CITY_HILLS_FROM, d);
-  const spike = r2 < 0.07 ? 1.9 : r2 < 0.2 ? 1.35 : 1;
-  return Math.max(2.4, Math.min(30, near * (0.45 + 1.1 * r1) * spike));
+  // (2026-12-11, "nhà cao tầng nhiều nhìn rối quá": low and even, the far city a quiet backdrop; a rare tall one)
+  const near = 5 - 2.5 * smooth(0, CITY_HILLS_FROM, d);
+  const spike = r2 < 0.04 ? 1.6 : 1;
+  return Math.max(2.4, Math.min(8, near * (0.5 + 0.9 * r1) * spike));
+}
+
+/** A cell (by its corner, a multiple of CELL) that stays open ground: a park, not a block (a third of them). */
+export const farCellOpen = (cx: number, cz: number): boolean => hash2(cx, cz, 311) < 0.32;
+
+/** How green the far ground is at a point (0 … 1): the middle of an open cell, fading to the street round it. */
+export function farLawn(x: number, z: number): number {
+  const cx = Math.floor(x / CELL) * CELL;
+  const cz = Math.floor(z / CELL) * CELL;
+  if (!farCellOpen(cx, cz)) return 0;
+  const edge = Math.min(x - cx, cx + CELL - x, z - cz, cz + CELL - z);
+  return smooth(STREET / 2 + 0.1, STREET / 2 + 1.4, edge);
 }
 
 const cache = new WeakMap<TownWorld, FarBlock[]>();
@@ -53,7 +69,7 @@ export function farCityBlocks(world: TownWorld): FarBlock[] {
   const onRoad = (x0: number, z0: number, x1: number, z1: number): boolean =>
     keep.some((k) => x1 > k.x0 && x0 < k.x1 && z1 > k.z0 && z0 < k.z1) ||
     roads.some((r) => (r.axis === 'x' ? z0 < 0 && x1 > r.at - 1.7 && x0 < r.at + 1.7 : x0 < 0 && z1 > r.at - 1.7 && z0 < r.at + 1.7));
-  const lo = -Math.ceil((CITY_REACH - 4) / CELL) * CELL;
+  const lo = -Math.ceil((FAR_FRINGE + CELL) / CELL) * CELL;
   const hi = Math.ceil((S + 2) / CELL) * CELL;
   for (let cz = lo; cz < hi; cz += CELL) {
     for (let cx = lo; cx < hi; cx += CELL) {
@@ -69,8 +85,10 @@ export function farCityBlocks(world: TownWorld): FarBlock[] {
       if (west && !north && (mz < 0 || mz > shape.city.west - CELL / 2)) continue;
       if (north && !west && (mx < 0 || mx > shape.city.north - CELL / 2)) continue;
       const d = Math.max(-mx, -mz);
-      if (d > CITY_REACH - 8) continue;
+      if (d > FAR_FRINGE) continue;
       if ([[cx, cz], [x1, cz], [cx, z1], [x1, z1], [mx, mz]].some(([px, pz]) => mountainHeight(px, pz, S, shape) > 0.45)) continue;
+      // (a third of the cells stay open: fields and parkland between the districts)
+      if (farCellOpen(cx, cz)) continue;
       const r1 = hash2(cx, cz, 302);
       const r2 = hash2(cx, cz, 303);
       const v = Math.floor(hash2(cx, cz, 304) * 4);

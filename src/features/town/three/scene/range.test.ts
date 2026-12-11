@@ -22,7 +22,7 @@ describe('the mountains', () => {
     expect(mountainHeight(53.5, -12, 84)).toBeLessThan(mountainHeight(40, -12, 84));
   });
 
-  it("the city's far sides are no valley wall: level ground out past the far city, low hills only at the horizon, the sea beyond the land's ends", () => {
+  it("the city's far sides: level ground under the fringe of the far city, then mountains, then the sea (and the sea beyond the land's ends)", () => {
     const shape = CITY_WORLD.range!;
     const S = CITY_WORLD.size;
     expect(shape.city).toBeDefined();
@@ -30,10 +30,12 @@ describe('the mountains', () => {
     for (let along = 0; along < shape.city!.north; along += 3) for (let d = 1; d < CITY_HILLS_FROM; d += 3) worst = Math.max(worst, mountainHeight(along, -d, S, shape));
     for (let along = 0; along < shape.city!.west; along += 3) for (let d = 1; d < CITY_HILLS_FROM; d += 3) worst = Math.max(worst, mountainHeight(-d, along, S, shape));
     expect(worst).toBeLessThan(0.5);
-    // the hills: they do rise at the horizon, but stay low (the town's range reached 17)
-    let hill = 0;
-    for (let along = 0; along < shape.city!.north; along += 2) hill = Math.max(hill, mountainHeight(along, -(CITY_REACH - 6), S, shape));
-    expect(hill).toBeLessThan(12);
+    // the mountains: they rise behind the fringe (the town's range reached 17), and the ground is back under the sea at the far end
+    let peak = 0;
+    for (let along = 0; along < shape.city!.north; along += 2) for (let d = CITY_HILLS_FROM; d < CITY_REACH; d += 3) peak = Math.max(peak, mountainHeight(along, -d, S, shape));
+    expect(peak).toBeGreaterThan(8);
+    expect(peak).toBeLessThan(18);
+    expect(mountainHeight(S / 2, -(CITY_REACH - 5), S, shape)).toBeLessThan(0);
     // past the island's land the ground runs down into the sea
     expect(mountainHeight(-20, shape.city!.west + 14, S, shape)).toBeLessThan(0);
   });
@@ -53,10 +55,8 @@ describe('the mountains', () => {
         for (const off of [-1, 0, 1]) expect(h(d, off), `${name} ${d} out, ${off} across`).toBeLessThanOrEqual(EDGE_LIFT + d * ROAD_CLIMB + 1e-9);
         high = Math.max(high, h(d, CUT_FLOOR + 9), h(d, -CUT_FLOOR - 9));
       }
-      // (the city's far ground is flat, the far city stands on it: no cutting, no wall)
-      if (shape.city) expect(high, `${name}: no mountain wall beside the road`).toBeLessThan(0.5);
-      // and it is a cutting: the range stands high beside it
-      else expect(high, `${name}: mountains beside the road`).toBeGreaterThan(3);
+      // and it is a cutting: the mountains stand high beside it (the city's rise from its fringe out, so lower within this depth)
+      expect(high, `${name}: mountains beside the road`).toBeGreaterThan(shape.city ? 1.5 : 3);
     };
     for (const at of shape.west) check((d, off) => mountainHeight(-d, at + off, S, shape), `west pass ${at}`);
     for (const at of shape.north) check((d, off) => mountainHeight(at + off, -d, S, shape), `north pass ${at}`);

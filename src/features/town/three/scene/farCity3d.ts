@@ -14,10 +14,10 @@ const CHUNK = 32;
 const BASE = 0.02;
 
 const WALLS = [
-  ['#c8c2b4', '#9d978a'],
-  ['#a9b6c6', '#7f8a98'],
-  ['#b88c76', '#8a6a5a'],
-  ['#a3a19d', '#7a7976'],
+  ['#d0c0a0', '#8d8174'],
+  ['#b9a589', '#7e7366'],
+  ['#c2ad8b', '#7a6e60'],
+  ['#aba296', '#77726b'],
 ] as const;
 
 export interface FarCity {
@@ -48,7 +48,7 @@ export function buildFarCity(world: TownWorld, mats: Materials): FarCity {
     for (const b of list) {
       const [wall, roof] = WALLS[b.v % WALLS.length];
       const tall = b.h >= 9;
-      fx.box(b.x0, BASE, b.z0, b.x1, BASE + b.h, b.z1, tall && b.v % 2 === 1 ? '#8fa3b8' : wall, roof, { style: tall && b.v % 2 === 1 ? 1 : 0, seed: b.seed, fill: 0.5 + 0.25 * b.seed, bay: 0.5 + 0.3 * b.seed });
+      fx.box(b.x0, BASE, b.z0, b.x1, BASE + b.h, b.z1, tall && b.v % 2 === 1 ? '#6f7b83' : wall, roof, { style: tall && b.v % 2 === 1 ? 1 : 0, seed: b.seed, fill: 0.5 + 0.25 * b.seed, bay: 0.5 + 0.3 * b.seed });
     }
     const g = fx.build();
     if (!g) continue;

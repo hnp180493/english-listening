@@ -304,7 +304,7 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
       if (g === 'path') return 'road';
       return g === 'grass' && !nearShore(x, y) ? 'land' : 'other';
     };
-    const colours = { sidewalk: col('#a9a9a4'), gutter: col('#43454f'), yellow: col('#f2c45a'), white: col('#f1eee4') };
+    const colours = { sidewalk: col('#cbc3b4'), gutter: col('#43454f'), yellow: col('#f2c45a'), white: col('#f1eee4') };
     const paint = new Merge();
     for (const r of streetRects(S, kindOf)) {
       if (nearShore(Math.floor((r.x0 + r.x1) / 2), Math.floor((r.z0 + r.z1) / 2))) continue;
