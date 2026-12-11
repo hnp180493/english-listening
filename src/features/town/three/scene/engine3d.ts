@@ -30,7 +30,7 @@ import { Particles } from '../../engine/particles';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
 import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarWarmUp } from '../chars/vrmPeople';
-import { motionFor, type PeopleLod } from '../detail';
+import { lighterMotion, motionFor, type PeopleLod } from '../detail';
 import { weddingRoles } from '../chars/wedding';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
 import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_SPEC, liftHeight, liftTurn, pairGap, specOf, tossHeight, type ActSpec } from '../../affection/pairStage';
@@ -2521,6 +2521,12 @@ export class TownEngine3D {
       if (this.visible) this.raf = requestAnimationFrame(this.frame);
       return;
     }
+    // the software level (graphics.ts frameCap): every other screen frame is skipped, the CPU draws half as often
+    const cap = this.gfx.frameCap;
+    if (cap > 0 && this.last && now - this.last < 1000 / cap - 4) {
+      if (this.visible) this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
     const began = performance.now();
     const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 0;
     const realDt = this.last ? (now - this.last) / 1000 : 0;
@@ -2674,6 +2680,16 @@ export class TownEngine3D {
     if (this.visible) this.raf = requestAnimationFrame(this.frame);
   };
 
+  /** Frames drawn since the stage started (TownStage3D's first-seconds fps check on a software renderer). */
+  frameCount(): number {
+    return this.frames;
+  }
+
+  /** The level drawn now ("Đồ họa" resolved on this device). */
+  gfxLevel(): GfxFlags['level'] {
+    return this.gfx.level;
+  }
+
   /** Nothing of the camera is moving and nothing flies over the town. */
   private settled(): boolean {
     const v = Math.abs(this.targetV.x) + Math.abs(this.targetV.z) + Math.abs(this.distV) + Math.abs(this.pitchV) + Math.abs(this.yawV);
@@ -2758,7 +2774,8 @@ export class TownEngine3D {
   /** The lighter steps this device has, in order (a screen of one pixel ratio has no first step). */
   private steps(): readonly ('sharp' | 'shadow-small' | 'shadow-off' | 'coarse')[] {
     const full = pixelRatioFor(this.gfx, window.devicePixelRatio);
-    if (!this.gfx.shadows) return full > 1.01 ? ['sharp', 'coarse'] : ['coarse'];
+    // (the software level is drawn coarser than 'coarse' already: nothing left to step down)
+    if (!this.gfx.shadows) return full > 1.01 ? ['sharp', 'coarse'] : full > 0.76 ? ['coarse'] : [];
     return full > 1.01 ? ['sharp', 'shadow-small', 'shadow-off', 'coarse'] : ['shadow-small', 'shadow-off', 'coarse'];
   }
 
@@ -2781,9 +2798,9 @@ export class TownEngine3D {
     this.quality = k;
     const on = (step: (typeof steps)[number]) => steps.indexOf(step) >= 0 && steps.indexOf(step) < k;
     const full = pixelRatioFor(this.gfx, window.devicePixelRatio);
-    this.prCap = on('coarse') ? 0.75 : on('sharp') ? Math.max(1, full - 0.5) : full;
+    this.prCap = on('coarse') ? Math.min(0.75, full) : on('sharp') ? Math.max(1, full - 0.5) : full;
     // slow without shadows: the people lighten too (fewer posed every frame, no spring bones)
-    this.motion = motionFor(on('shadow-off') || on('coarse') ? 'low' : this.gfx.level);
+    this.motion = on('shadow-off') || on('coarse') ? lighterMotion('low', this.gfx.level) : motionFor(this.gfx.level);
     if (on('shadow-off')) {
       if (this.stats.shadows) {
         // without shadows every shader is a different one: they are compiled in the background (the town goes on

@@ -1,12 +1,14 @@
 import { LoaderCircle } from 'lucide-react';
 import { blockingOpen, isTypingTarget, sidePanelOpen, stageTakesKey } from '../stageKeys';
-import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { TOWN_WORLD, type PlaceId } from '../../../data/townWorld';
 import type { MapResident, MapSnapshot, Marker, SafeInsets, TownStageHandle, TownStageProps, TravelTarget } from '../engine/stage';
 import { warpSpot } from '../map/mapGeo';
 import type { TalkSetting } from '../engine/staging';
 import { talkIsFar, TownEngine3D } from './scene/engine3d';
+import { SoftFpsCheck } from '../softStage';
+import type { SoftPlace } from '../../../core/town/soft3d';
 
 
 /** What the map reads from the engine (engine/stage.ts MapSnapshot). */
@@ -39,6 +41,11 @@ export interface TownStage3DProps extends TownStageProps {
    * open panel (a child) stays mounted when the world goes away.
    */
   flat?: boolean;
+  /**
+   * Drawn by a software renderer, chosen on the list page ("Vẫn thử vẽ 3D", core/town/soft3d.ts): the frames a second
+   * of the first seconds are written down for this place, with a notice suggesting the list when very low.
+   */
+  softCheck?: SoftPlace | null;
 }
 
 /**
@@ -49,6 +56,7 @@ export interface TownStage3DProps extends TownStageProps {
  */
 export default function TownStage3D({
   flat = false,
+  softCheck = null,
   world = TOWN_WORLD,
   state,
   onTalk,
@@ -88,6 +96,7 @@ export default function TownStage3D({
   /** While the learner arranges the house: a click on the stage goes here first (stage.ts onHomeClick). */
   const homeClick = useRef<((x: number, y: number) => boolean) | null>(null);
   const [ready, setReady] = useState(false);
+  const getEngine = useCallback(() => engineRef.current, []);
   /** Made again after a lost graphics context came back. */
   const [generation, setGeneration] = useState(0);
   const cbRef = useRef({ onTalk, onLot, onNear, onIdleAct, onActivity, onTalkCancel, onFarWalk, onReady, onFail });
@@ -633,6 +642,7 @@ export default function TownStage3D({
           <canvas ref={skyRef} style={LAYER} aria-hidden="true" />
           <canvas key={generation} ref={canvasRef} className="town-stage-canvas" style={{ position: 'relative' }} role="img" aria-label={label ?? 'Thị trấn'} tabIndex={0} />
           <canvas ref={overlayRef} style={LAYER} aria-hidden="true" />
+          {softCheck && <SoftFpsCheck place={softCheck} ready={ready} engine={getEngine} />}
           {!ready && (
             <div className="town-loading" role="status">
               <p className="town-loading-text">

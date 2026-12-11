@@ -3,6 +3,7 @@ import { anyVrm } from '../../data/townVrm';
 import { freshGameTownUi, setTownUi, useTownUi } from '../town/townUi';
 import { GFX_LABEL, GFX_OPTIONS, gfxSummary, useAutoLevel, useGfxChoice } from '../town/graphicsUi';
 import { setGfxChoice } from '../../core/town/graphics';
+import { SoftSwitch } from '../town/softStage';
 import { hasGameData, resetGame } from '../../core/town/gameReset';
 import {
   Check,
@@ -324,6 +325,7 @@ function DisplaySection() {
         </span>
         <Segmented ariaLabel="Đồ họa của Thị trấn" value={gfx} onChange={setGfxChoice} options={GFX_OPTIONS} />
       </div>
+      <SoftSwitch variant="settings" />
 
       {anyVrm() && (
         <div className="set-row">

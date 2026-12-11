@@ -12,8 +12,12 @@ import { KEYS, loadJSON, onAppWrite, saveJSON } from '../storage';
 
 export const GFX_CHOICES = ['auto', 'low', 'medium', 'high', 'ultra'] as const;
 export type GfxChoice = (typeof GFX_CHOICES)[number];
-export type GfxLevel = Exclude<GfxChoice, 'auto'>;
-export const GFX_LEVELS: readonly GfxLevel[] = ['low', 'medium', 'high', 'ultra'];
+/**
+ * The levels drawn. 'min' ("Tối thiểu") is not a choice: "Tự động" lands there on a software renderer (no graphics
+ * card: WARP / "Microsoft Basic Render", SwiftShader, llvmpipe), where the CPU draws every pixel (owner, 2026-12-11).
+ */
+export type GfxLevel = 'min' | Exclude<GfxChoice, 'auto'>;
+export const GFX_LEVELS: readonly GfxLevel[] = ['min', 'low', 'medium', 'high', 'ultra'];
 
 /** What a level turns on (every field is read by the engine or the scene; none is decoration). */
 export interface GfxFlags {
@@ -32,13 +36,19 @@ export interface GfxFlags {
   treeShare: number;
   /** Westbay's sea landmarks: the island, the ships, the turbines. */
   seaLandmarks: boolean;
+  /** At most this many frames a second (0: as many as the screen shows). */
+  frameCap: number;
+  /** Westbay's towers: each window drawn (false) or only their average shade and glow (true, the cheap form). */
+  facadeLite: boolean;
 }
 
 const FLAGS: Record<GfxLevel, GfxFlags> = {
-  low: { level: 'low', pixelRatioMin: 0.75, pixelRatioMax: 1, shadows: false, shadowSize: 1024, antialias: false, grade: false, treeShare: 0.5, seaLandmarks: false },
-  medium: { level: 'medium', pixelRatioMin: 1, pixelRatioMax: 1.5, shadows: true, shadowSize: 1024, antialias: true, grade: true, treeShare: 0.8, seaLandmarks: true },
-  high: { level: 'high', pixelRatioMin: 1, pixelRatioMax: 2, shadows: true, shadowSize: 2048, antialias: true, grade: true, treeShare: 1, seaLandmarks: true },
-  ultra: { level: 'ultra', pixelRatioMin: 1.5, pixelRatioMax: 2.5, shadows: true, shadowSize: 4096, antialias: true, grade: true, treeShare: 1, seaLandmarks: true },
+  // the CPU draws every pixel: half the pixels each way (a quarter of the work, scaled up by the browser), 30 frames at most
+  min: { level: 'min', pixelRatioMin: 0.5, pixelRatioMax: 0.5, shadows: false, shadowSize: 1024, antialias: false, grade: false, treeShare: 0.3, seaLandmarks: false, frameCap: 30, facadeLite: true },
+  low: { level: 'low', pixelRatioMin: 0.75, pixelRatioMax: 1, shadows: false, shadowSize: 1024, antialias: false, grade: false, treeShare: 0.5, seaLandmarks: false, frameCap: 0, facadeLite: false },
+  medium: { level: 'medium', pixelRatioMin: 1, pixelRatioMax: 1.5, shadows: true, shadowSize: 1024, antialias: true, grade: true, treeShare: 0.8, seaLandmarks: true, frameCap: 0, facadeLite: false },
+  high: { level: 'high', pixelRatioMin: 1, pixelRatioMax: 2, shadows: true, shadowSize: 2048, antialias: true, grade: true, treeShare: 1, seaLandmarks: true, frameCap: 0, facadeLite: false },
+  ultra: { level: 'ultra', pixelRatioMin: 1.5, pixelRatioMax: 2.5, shadows: true, shadowSize: 4096, antialias: true, grade: true, treeShare: 1, seaLandmarks: true, frameCap: 0, facadeLite: false },
 };
 
 export function flagsFor(level: GfxLevel): GfxFlags {
@@ -67,14 +77,19 @@ export interface DeviceInfo {
   phone: boolean;
 }
 
-const LEVEL_ORDER: Record<GfxLevel, number> = { low: 0, medium: 1, high: 2, ultra: 3 };
+const LEVEL_ORDER: Record<GfxLevel, number> = { min: -1, low: 0, medium: 1, high: 2, ultra: 3 };
 const atMost = (a: GfxLevel, b: GfxLevel): GfxLevel => (LEVEL_ORDER[a] <= LEVEL_ORDER[b] ? a : b);
+
+/** The GPU's name says the CPU draws (WARP / "Microsoft Basic Render Driver", SwiftShader, llvmpipe, softpipe). */
+export function isSoftwareGpu(gpu: string): boolean {
+  return /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(gpu);
+}
 
 /** A level from the GPU's name alone, or null when it says nothing. */
 export function levelFromGpu(gpu: string): GfxLevel | null {
   const g = gpu.toLowerCase().replace(/\((r|tm)\)/g, '');
   if (!g) return null;
-  if (/swiftshader|llvmpipe|software|microsoft basic|softpipe/.test(g)) return 'low';
+  if (isSoftwareGpu(g)) return 'min';
   if (/apple m\d/.test(g)) return /\bm[2-9]\b|max|pro|ultra/.test(g) ? 'ultra' : 'high';
   if (/apple (gpu|a\d)/.test(g)) return 'medium';
   if (/geforce (rtx|gtx 1[06]|gtx 9[0-9]0)|rtx|radeon rx (5[5-9]|[6-9])\d{2}|radeon pro|arc a[5-7]/.test(g)) return 'ultra';
@@ -98,6 +113,8 @@ export function levelForDevice(d: DeviceInfo): GfxLevel {
   else if (d.cores !== null && d.cores <= 4) level = atMost(level, 'high');
   // a screen of three or more device pixels per CSS pixel has a lot to draw
   if (d.dpr >= 3) level = atMost(level, 'high');
+  // the CPU draws: nothing above the software level, whatever the rest says
+  if (isSoftwareGpu(d.gpu)) level = 'min';
   return level;
 }
 

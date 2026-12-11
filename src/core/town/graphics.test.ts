@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_TEST_DEVICE, device } from './graphicsTestDevice';
-import { GFX_CHOICES, GFX_LEVELS, _resetGfx, flagsFor, getGfxChoice, levelForDevice, levelFromGpu, parseGfx, pixelRatioFor, resolveGfx, setGfxChoice } from './graphics';
+import { GFX_CHOICES, GFX_LEVELS, _resetGfx, flagsFor, isSoftwareGpu, getGfxChoice, levelForDevice, levelFromGpu, parseGfx, pixelRatioFor, resolveGfx, setGfxChoice } from './graphics';
 import { DEVICE_LOCAL_KEYS, KEYS } from '../storage';
 
 describe('the stored choice', () => {
@@ -70,7 +70,8 @@ describe('what each level turns on', () => {
 describe('Tự động: a level from the device', () => {
   it('knows a few GPUs by name', () => {
     expect(levelFromGpu('')).toBeNull();
-    expect(levelFromGpu('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)')).toBe('low');
+    expect(levelFromGpu('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)')).toBe('min');
+    expect(levelFromGpu('ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe('min');
     expect(levelFromGpu('ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe('ultra');
     expect(levelFromGpu('ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)')).toBe('ultra');
     expect(levelFromGpu('ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)')).toBe('high');
@@ -109,5 +110,41 @@ describe('Tự động: a level from the device', () => {
     expect(resolveGfx('auto', weak)).toBe('low');
     expect(resolveGfx('ultra', weak)).toBe('ultra');
     expect(resolveGfx('low', DEFAULT_TEST_DEVICE)).toBe('low');
+  });
+});
+
+describe('the software level: Tự động on a machine where the CPU draws', () => {
+  const WARP = 'ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+
+  it('recognises the renderers that are the CPU', () => {
+    expect(isSoftwareGpu(WARP)).toBe(true);
+    expect(isSoftwareGpu('SwiftShader Device (Subzero)')).toBe(true);
+    expect(isSoftwareGpu('llvmpipe (LLVM 15.0.7, 256 bits)')).toBe(true);
+    expect(isSoftwareGpu('ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe(false);
+    expect(isSoftwareGpu('')).toBe(false);
+  });
+
+  it('is where Tự động lands, whatever the cores and memory say', () => {
+    expect(resolveGfx('auto', device({ gpu: WARP, cores: 16, memoryGb: 8 }))).toBe('min');
+    expect(resolveGfx('auto', device({ gpu: WARP, phone: true }))).toBe('min');
+  });
+
+  it('is never a choice of its own: a chosen level is kept, even on the CPU', () => {
+    expect(GFX_CHOICES).not.toContain('min');
+    expect(resolveGfx('medium', device({ gpu: WARP }))).toBe('medium');
+  });
+
+  it('is lighter than Thấp in every lever: a quarter of the pixels, no shadows, AA or grade, fewer trees, a frame cap', () => {
+    const min = flagsFor('min');
+    const low = flagsFor('low');
+    expect(min.pixelRatioMax).toBeLessThanOrEqual(0.5);
+    expect(min.pixelRatioMax).toBeLessThan(low.pixelRatioMin);
+    expect(min.shadows || min.antialias || min.grade || min.seaLandmarks).toBe(false);
+    expect(min.treeShare).toBeLessThan(low.treeShare);
+    expect(min.frameCap).toBe(30);
+    expect(min.facadeLite).toBe(true);
+    // the others have neither a cap nor the cheap facade
+    for (const l of ['low', 'medium', 'high', 'ultra'] as const) expect(flagsFor(l).frameCap).toBe(0);
+    for (const l of ['low', 'medium', 'high', 'ultra'] as const) expect(flagsFor(l).facadeLite).toBe(false);
   });
 });
