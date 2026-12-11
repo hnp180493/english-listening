@@ -105,6 +105,41 @@ export class Facades {
     this.box(x0, y0, z0, x1, y1, z1, colour, colour, null);
   }
 
+  /** One flat-coloured triangle (no facade), wound to face along n whichever way round its corners were given. */
+  tri(a: readonly number[], b: readonly number[], d: readonly number[], n: readonly number[], col: Color): void {
+    const ux = b[0] - a[0];
+    const uy = b[1] - a[1];
+    const uz = b[2] - a[2];
+    const vx = d[0] - a[0];
+    const vy = d[1] - a[1];
+    const vz = d[2] - a[2];
+    const flip = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2] < 0;
+    for (const q of flip ? [a, d, b] : [a, b, d]) {
+      this.pos.push(q[0], q[1], q[2]);
+      this.nrm.push(n[0], n[1], n[2]);
+      this.col.push(col.r, col.g, col.b);
+      this.fac.push(0, 0, 0, 0);
+      this.fu.push(0, 0);
+    }
+  }
+
+  /** An upright prism of `sides` flat sides (a water tank, a flue): its axis at (cx, cz), from y0 up `h`, radius r, a flat top. */
+  prism(cx: number, y0: number, cz: number, r: number, h: number, sides: number, colour: string): void {
+    const col = c.set(colour).clone();
+    const y1 = y0 + h;
+    for (let i = 0; i < sides; i++) {
+      const a0 = (i / sides) * Math.PI * 2;
+      const a1 = ((i + 1) / sides) * Math.PI * 2;
+      const p0 = [cx + Math.cos(a0) * r, cz + Math.sin(a0) * r];
+      const p1 = [cx + Math.cos(a1) * r, cz + Math.sin(a1) * r];
+      const m = (a0 + a1) / 2;
+      const n = [Math.cos(m), 0, Math.sin(m)];
+      this.tri([p0[0], y0, p0[1]], [p1[0], y0, p1[1]], [p1[0], y1, p1[1]], n, col);
+      this.tri([p0[0], y0, p0[1]], [p1[0], y1, p1[1]], [p0[0], y1, p0[1]], n, col);
+      this.tri([cx, y1, cz], [p0[0], y1, p0[1]], [p1[0], y1, p1[1]], [0, 1, 0], col);
+    }
+  }
+
   build(): BufferGeometry | null {
     if (this.pos.length === 0) return null;
     const g = new BufferGeometry();

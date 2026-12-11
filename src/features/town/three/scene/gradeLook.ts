@@ -22,7 +22,7 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 const DAY: Grade = { sat: 0.9, contrast: 1.06, hi: v(0.01, 0.006, -0.008), lo: v(-0.008, 0, 0.016) };
 const DUSK: Grade = { sat: 1.04, contrast: 1.12, hi: v(0.065, 0.024, -0.034), lo: v(0.024, -0.01, 0.046) };
-const NIGHT: Grade = { sat: 0.84, contrast: 1.08, hi: v(-0.006, 0.01, 0.034), lo: v(-0.014, -0.004, 0.04) };
+const NIGHT: Grade = { sat: 0.9, contrast: 1.08, hi: v(0.01, 0.012, 0.026), lo: v(-0.01, -0.004, 0.036) };
 
 /** The grade for the night amount (0 day … 1 night), the gold of dawn and dusk (0 … 1) and how overcast it is (0 … 1). */
 export function gradeNow(night: number, glow: number, cloud: number): Grade {

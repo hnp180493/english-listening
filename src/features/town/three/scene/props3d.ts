@@ -10,13 +10,14 @@ import { hash2, middleOf } from './coords';
 import { LAMP_ARM, LAMP_HEIGHT, lampArm } from './layout';
 import { Merge, shapes, type Place } from './merge';
 import { C } from './palette3d';
-import { flatRoof, gableRoof, onFace, pyramid, rel, walls, windowOn, type Kit } from './kit';
+import { gableRoof, onFace, pyramid, rel, walls, windowOn, type Kit } from './kit';
 import { BLOCK_INSET, SCENERY_SIZE } from '../../../../core/town/colliders';
 import { treeGeometry } from './nature';
 import { WATER_LEVEL } from './terrain';
 import { benchLookAt, lampLookAt } from '../../../../data/townFurniture';
 import { benchPiece, lampPiece } from './streetFurniture';
 import { buildTowerChunk, TOWER_MIN, type TowerSpec } from './towers';
+import { buildBlockChunk, type BlockSpec, type Joined } from './midrise';
 
 /** One thing to put in the town: merged geometries at a spot, and how it is shown. */
 export interface Piece {
@@ -847,62 +848,6 @@ function jetty(p: Parts, len: number, dir: 'x' | 'y'): void {
   m.add(shapes.torus(0.07, 0.016, 10), C.stoneDark, { x: len / 2 - 0.55, y: top + 0.015, z: -0.2, rx: Math.PI / 2 }, { ao: false });
 }
 
-/** The city's blocks (data/cityWorld.ts): wall, trim and roof colours by look. */
-const BLOCK_LOOKS: readonly { wall: ColorRepresentation; base: ColorRepresentation; roof: ColorRepresentation }[] = [
-  // (a city's own colours, not the town's pastels: sand stone, blue-grey, brick, pale concrete; dark roofs)
-  { wall: '#d6c9b2', base: '#6b6258', roof: '#7d6f66' },
-  { wall: '#b4c1c9', base: '#4a5563', roof: '#6c747d' },
-  { wall: '#c89b82', base: '#5a4a44', roof: '#7a5d52' },
-  { wall: '#dcdad2', base: '#58606a', roof: '#808890' },
-];
-/** A storey of a block is this high; its ground floor a little higher. */
-const STOREY = 0.78;
-
-/**
- * A block of flats or offices of the city's skyline: `h` storeys on `w` × `d` tiles, rows of windows on the two
- * faces the viewer sees (the +y face is the kit's front, the +x face its right), a shop front at the foot, a flat
- * roof with a water tank or a roof hut. Returns its top.
- */
-function cityBlock(p: Parts, w: number, d: number, h: number, v: number, seed: number): number {
-  const look = BLOCK_LOOKS[((v % BLOCK_LOOKS.length) + BLOCK_LOOKS.length) % BLOCK_LOOKS.length];
-  const k: Kit = { body: p.body, glass: p.glass, bulbs: p.bulbs, W: w - BLOCK_INSET * 2, D: d - BLOCK_INSET * 2 };
-  const ground = 0.95;
-  const H = ground + (h - 1) * STOREY;
-  walls(k, H, look.wall, { plinth: look.base });
-  for (const face of ['front', 'right'] as const) {
-    const span = face === 'front' ? k.W : k.D;
-    // the ground floor: a band over wide shop windows
-    const f = onFace(k, face, 0, 0, 0.012);
-    p.body.add(shapes.box(span - 0.04, 0.1, 0.03, 0.02, 1), look.base, rel(f, 0, ground - 0.02, 0.01), { ao: false });
-    const n = Math.max(1, Math.round(span / 1.3));
-    for (let c = 0; c < n; c++) {
-      const u = -span / 2 + (span * (c + 0.5)) / n;
-      windowOn(k, face, u, 0.5, { w: Math.min(0.8, span / n - 0.3), h: 0.5, frame: look.base });
-    }
-    // the floors above: a window every 0.85 or so
-    const m = Math.max(1, Math.round(span / 0.85));
-    for (let s = 1; s < h; s++) {
-      for (let c = 0; c < m; c++) {
-        const u = -span / 2 + (span * (c + 0.5)) / m;
-        windowOn(k, face, u, ground + (s - 1) * STOREY + 0.42, { w: 0.3, h: 0.36 });
-      }
-    }
-  }
-  const top = flatRoof(k, H, look.roof, { ledge: C.trim });
-  // something on the roof: a water tank, or a little roof hut
-  const rx = (hash2(seed, 7, 5) - 0.5) * (k.W - 1);
-  const rz = (hash2(seed, 9, 5) - 0.5) * (k.D - 1);
-  if (hash2(seed, 3, 5) > 0.5) {
-    p.body.add(shapes.cyl(0.22, 0.22, 0.34, 12), C.woodLight, { x: rx, y: top + 0.3, z: rz }, { ao: false });
-    p.body.add(shapes.cone(0.26, 0.16, 12), look.roof, { x: rx, y: top + 0.55, z: rz }, { ao: false });
-    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) p.body.add(shapes.box(0.03, 0.16, 0.03), C.metal, { x: rx + sx * 0.14, y: top + 0.08, z: rz + sz * 0.14 }, { ao: false });
-    return top + 0.65;
-  }
-  p.body.add(shapes.box(0.6, 0.4, 0.5, 0.03, 1), look.wall, { x: rx, y: top + 0.2, z: rz });
-  p.body.add(shapes.box(0.68, 0.06, 0.58, 0.02, 1), look.roof, { x: rx, y: top + 0.42, z: rz }, { ao: false });
-  return top + 0.45;
-}
-
 /** A parked taxi, `len` long along x or y: yellow, a dark band, the sign on its roof (lit). */
 function taxi(p: Parts, len: number, along: 'x' | 'y'): void {
   // built along local X, turned for a run along y
@@ -939,7 +884,10 @@ export function registerScenery(kind: string, make: (items: { s: WorldScenery; i
 export function buildScenery(world: TownWorld): Piece[] {
   const out: Piece[] = [];
   const more = new Map<string, { s: WorldScenery; index: number }[]>();
-  const blocks = new Map<string, { i: number; x0: number; y0: number; w: number; d: number; h: number; v: number }[]>();
+  const blocks = new Map<string, BlockSpec[]>();
+  // every tile a block of the city stands on (a block touching another goes out to its tiles' edge: midrise.ts Joined)
+  const blockTiles = new Set<string>();
+  for (const s of world.scenery ?? []) if (s.kind === 'block') for (const t of s.tiles) blockTiles.add(`${t.x},${t.y}`);
   // the tall blocks (TOWER_MIN storeys and up) are drawn as towers (towers.ts), one model per chunk of them
   const towers = new Map<string, TowerSpec[]>();
   (world.scenery ?? []).forEach((s, i) => {
@@ -1074,7 +1022,7 @@ export function buildScenery(world: TownWorld): Piece[] {
           return;
         }
         const list = blocks.get(key) ?? [];
-        list.push({ i, x0, y0, w, d, h: Math.max(1, s.h ?? 3), v: s.v ?? 0 });
+        list.push({ x0, y0, w, d, h: Math.max(1, s.h ?? 3), v: s.v ?? 0, seed: i });
         blocks.set(key, list);
         return;
       }
@@ -1104,24 +1052,18 @@ export function buildScenery(world: TownWorld): Piece[] {
         return;
     }
   });
-  // the blocks of flats, one model per chunk (Westbay has over a hundred: one each was hundreds of meshes for three.js
-  // to walk through every frame)
+  // the low and mid-rise blocks, one model per chunk (Westbay has over six hundred: one each was hundreds of meshes for
+  // three.js to walk through every frame); drawn with the facade shader like the towers (midrise.ts)
+  const joinedOf = (b: BlockSpec): Joined => {
+    const side = (x: number, y: number, along: 'x' | 'y', len: number) => {
+      for (let k = 0; k < len; k++) if (blockTiles.has(along === 'x' ? `${x + k},${y}` : `${x},${y + k}`)) return true;
+      return false;
+    };
+    return { w: side(b.x0 - 1, b.y0, 'y', b.d), e: side(b.x0 + b.w, b.y0, 'y', b.d), n: side(b.x0, b.y0 - 1, 'x', b.w), s: side(b.x0, b.y0 + b.d, 'x', b.w) };
+  };
   for (const list of blocks.values()) {
-    const p = parts();
-    const bx0 = Math.min(...list.map((b) => b.x0));
-    const by0 = Math.min(...list.map((b) => b.y0));
-    const bx1 = Math.max(...list.map((b) => b.x0 + b.w));
-    const by1 = Math.max(...list.map((b) => b.y0 + b.d));
-    const cx = (bx0 + bx1) / 2;
-    const cz = (by0 + by1) / 2;
-    let top = 0;
-    for (const b of list) {
-      const m = new Matrix4().makeTranslation(b.x0 + b.w / 2 - cx, 0, b.y0 + b.d / 2 - cz);
-      p.body.base = p.glass.base = p.bulbs.base = m;
-      top = Math.max(top, cityBlock(p, b.w, b.d, b.h, b.v, b.i));
-    }
-    p.body.base = p.glass.base = p.bulbs.base = null;
-    out.push({ ...piece('', list[0].i, { x: cx, z: cz }, p, top), hx: (bx1 - bx0) / 2 - BLOCK_INSET, hz: (by1 - by0) / 2 - BLOCK_INSET });
+    const t = buildBlockChunk(list, joinedOf);
+    out.push({ pop: '', index: list[0].seed, x: t.x, z: t.z, ry: 0, body: t.body, height: t.top, hx: t.hx - BLOCK_INSET, hz: t.hz - BLOCK_INSET });
   }
   for (const list of towers.values()) {
     const t = buildTowerChunk(list);

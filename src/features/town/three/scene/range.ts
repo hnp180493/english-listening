@@ -29,7 +29,18 @@ export interface RangeShape {
   west: readonly number[];
   falls: boolean;
   roads: boolean;
+  /**
+   * A city's far sides (Westbay; owner, 2026-12-11: "bị núi bao quanh như thung lũng"): flat ground the far city stands on
+   * (farCity.ts) out to CITY_REACH, with only low hills at the horizon, and level roads on through the passes. `north` and
+   * `west` say how far along each side the island's land runs (x along the north side, z along the west): the ground
+   * past it runs down into the sea.
+   */
+  city?: { north: number; west: number };
 }
+
+/** How far a city's flat ground runs out from the island's far sides (tiles), and where the hills at its horizon start to rise. */
+export const CITY_REACH = 112;
+export const CITY_HILLS_FROM = 82;
 
 /** The town's: the passes the farm lane (north, x 53) and the shore walk (west, z 32) leave the map by, and the falls. */
 export const TOWN_RANGE: RangeShape = { north: [53.5], west: [32.5], falls: true, roads: false };
@@ -60,6 +71,25 @@ function ridged(x: number, z: number, seed: number): number {
   return sum;
 }
 
+/** A city's far ground: level (the far city stands on it), low hills at the horizon, down into the sea past the near ends, a level road through each pass. */
+function cityGround(x: number, z: number, d: number, u: number, size: number, shape: RangeShape): number {
+  const city = shape.city!;
+  // (the corner, past both sides, has no end: the far city goes on round it)
+  const end = x < 0 && z < 0 ? 1 : 1 - smooth((x < 0 ? city.west : city.north) - 2, (x < 0 ? city.west : city.north) + 10, x < 0 ? z : x);
+  let h = EDGE_LIFT + smooth(CITY_HILLS_FROM, CITY_REACH - 4, d) * (2.2 + ridged(x * 0.05, z * 0.05, 41) * 7.5) * end;
+  // the coast at the near ends: the ground runs down into the sea
+  h -= (1 - end) * smooth(2, 12, d) * 0.6;
+  if (shape.roads) {
+    const cut = (along: number, at: number) => {
+      const k = 1 - smooth(CUT_FLOOR, CUT_BANK, Math.abs(along - at));
+      if (k > 0) h = h * (1 - k) + Math.min(h, EDGE_LIFT) * k;
+    };
+    if (z < 0 && x >= 0) for (const at of shape.north) cut(x, at);
+    if (x < 0 && z >= 0) for (const at of shape.west) cut(z, at);
+  }
+  return d < 4 && u >= -1 && u <= size ? Math.max(h, EDGE_LIFT * (1 - smooth(2, 4, d))) : h;
+}
+
 /**
  * The mountains' height (tile edges) at a point of the grid outside the island: 0 at the island's far edges, up
  * through foothills to peaks of about 9 to 17 some 10 to 22 tiles out, down into the sea beyond; lower towards the
@@ -69,6 +99,7 @@ export function mountainHeight(x: number, z: number, size: number, shape: RangeS
   if (x >= 0 && z >= 0) return 0;
   const d = Math.max(-x, -z);
   const u = x < 0 && z < 0 ? Math.min(-x, -z) : x < 0 ? z : x;
+  if (shape.city) return cityGround(x, z, d, u, size, shape);
   // the range: up over the first 11 tiles, high till 22, down into the sea by 31
   const rise = smooth(0.6, 11, d);
   const fall = 1 - smooth(21, RANGE_DEPTH - 1, d);

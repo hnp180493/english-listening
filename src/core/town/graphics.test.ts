@@ -35,6 +35,8 @@ describe('what each level turns on', () => {
       expect(f[i].pixelRatioMin).toBeGreaterThanOrEqual(f[i - 1].pixelRatioMin);
       expect(f[i].shadowSize).toBeGreaterThanOrEqual(f[i - 1].shadowSize);
       expect(f[i].treeShare).toBeGreaterThanOrEqual(f[i - 1].treeShare);
+      expect(f[i].farCityReach).toBeGreaterThanOrEqual(f[i - 1].farCityReach);
+      expect(Number(f[i].nightGlow)).toBeGreaterThanOrEqual(Number(f[i - 1].nightGlow));
       expect(Number(f[i].shadows)).toBeGreaterThanOrEqual(Number(f[i - 1].shadows));
       expect(Number(f[i].grade)).toBeGreaterThanOrEqual(Number(f[i - 1].grade));
       expect(Number(f[i].antialias)).toBeGreaterThanOrEqual(Number(f[i - 1].antialias));
@@ -141,6 +143,7 @@ describe('the software level: Tự động on a machine where the CPU draws', ()
     expect(min.pixelRatioMax).toBeLessThan(low.pixelRatioMin);
     expect(min.shadows || min.antialias || min.grade || min.seaLandmarks).toBe(false);
     expect(min.treeShare).toBeLessThan(low.treeShare);
+    expect(min.farCityReach).toBeLessThan(low.farCityReach);
     expect(min.frameCap).toBe(30);
     expect(min.facadeLite).toBe(true);
     // the others have neither a cap nor the cheap facade

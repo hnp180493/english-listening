@@ -6,6 +6,7 @@ import { lotNature, lotOf, treesOf } from '../../../../core/town/colliders';
 import type { DecorationId, PlaceId, Tile, TownWorld, WorldPlace } from '../../../../data/townWorld';
 import { lampLookAt, type LampLook } from '../../../../data/townFurniture';
 import type { StageState } from '../../engine/sim';
+import { avenueSpots } from '../../../../core/town/avenueSpots';
 import { hash2, middleOf } from './coords';
 
 export type LotState = 'built' | 'site' | 'nature';
@@ -155,6 +156,8 @@ export function lamps(world: TownWorld, state: Pick<StageState, 'built' | 'decor
     else if (p.kind === 'market' || p.kind === 'kiosk') out.push({ x: at.x, y: 1.2, z: at.y, k: 0.55 });
     else if (p.kind === 'inn') out.push({ x: at.x + 0.2, y: 1.0, z: at.y + 1.3, k: 0.5 });
   }
+  // the avenues' street lamps burn every night, built or bought or not (avenues.ts)
+  for (const l of avenueSpots(world).lamps) out.push({ ...l.light, k: 0.8 });
   return out;
 }
 

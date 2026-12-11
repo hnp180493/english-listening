@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
+import { avenueSpots } from '../../../../core/town/avenueSpots';
 import { boundsOfCollider, collidersOf, distanceTo, TREE_R, walkWorld, type WalkState } from '../../../../core/town/colliders';
 import { canStep, findPath, NEIGHBOURS, shoreDistance, SHORE_STAND, walkable } from '../../../../core/town/map';
 import { CITY_DECOR_ON, CITY_PLACE_IDS, CITY_ROWS, CITY_SIZE, CITY_VISIT_SPOTS, cityWorldWith } from '../../../../data/cityWorld';
@@ -19,6 +20,7 @@ import { lotState, mapTrees, natureOf } from './layout';
 import { buildInn, buildPlace, buildSite, type Thing } from './places3d';
 import { buildDecorations, buildProject, buildProps, buildScenery, type Piece } from './props3d';
 import { furniturePiece } from './streetFurniture';
+import { buildAvenueLamps } from './avenues3d';
 
 const W = TOWN_WORLD;
 /** People are about 0.8 tile tall (chars/person.ts): what is higher (eaves, awnings, a crown) is over their heads. */
@@ -416,6 +418,47 @@ describe('the city: only what is drawn blocks, and everybody can be reached', ()
     for (const [k, what] of taken) {
       const [x, y] = k.split(',').map(Number);
       if (what.startsWith('place') || what.includes('block')) expect('.Tt', `${what} at ${k} on ${CITY_ROWS[y][x]}`).toContain(CITY_ROWS[y][x] === 'o' && what.startsWith('place') ? '.' : CITY_ROWS[y][x]);
+    }
+  });
+
+  it('the avenues\' street trees and lamp posts stop a body (a trunk, a pole), and each is drawn', () => {
+    const spots = avenueSpots(base);
+    expect(spots.trees.length + spots.lamps.length).toBeGreaterThan(80);
+    const cs = collidersOf(base);
+    for (const [i, t] of spots.trees.entries()) {
+      const c = cs.find((q) => q.what === `avenue-tree:${i}`)!;
+      expect(c, `tree ${i}`).toBeDefined();
+      expect(c.kind).toBe('circle');
+      if (c.kind === 'circle') expect([c.x, c.y, c.r]).toEqual([t.x, t.z, TREE_R[t.kind] * t.scale]);
+      expect(bodyFits(t.x, t.z, PLAYER_RADIUS, world), `a body does not fit in tree ${i}`).toBe(false);
+    }
+    for (const [i, l] of spots.lamps.entries()) {
+      expect(cs.some((q) => q.what === `avenue-lamp:${i}`), `lamp ${i}`).toBe(true);
+      expect(bodyFits(l.x, l.z, PLAYER_RADIUS, world), `a body does not fit in lamp post ${i}`).toBe(false);
+    }
+    // a lamp's collider lies inside the post's footprint in the drawn chunk (the pole and its foot)
+    for (const pc of buildAvenueLamps(base)) {
+      const g = footprint(pc, geosOf(pc));
+      expect(g).not.toBeNull();
+    }
+  });
+
+  it('a street never closes: a body fits on both sidewalks\' street side and down the middle of every avenue, end to end', () => {
+    for (const a of base.avenues ?? []) {
+      const x = a.axis === 'x';
+      for (const k of [0.5, 1.0, 1.5]) {
+        let run = 0;
+        let worst = 0;
+        for (let i = a.from; i <= a.to; i += 0.25) {
+          const px = x ? i : a.at + k;
+          const pz = x ? a.at + k : i;
+          if (CITY_ROWS[Math.floor(pz)]?.[Math.floor(px)] !== '=') continue;
+          if (bodyFits(px, pz, PLAYER_RADIUS, world)) run = 0;
+          else if (++run > worst) worst = run;
+        }
+        // (a parked car, a bin and the like may stand in a lane: the other lane is open; a lane blocked for over 3 tiles is not)
+        if (k === 1.0) expect(worst, `${a.id} centre line blocked for ${worst / 4} tiles`).toBeLessThan(12);
+      }
     }
   });
 

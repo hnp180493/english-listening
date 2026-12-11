@@ -50,6 +50,7 @@ import { getTownUi } from '../../townUi';
 /** The longest the loading card waits for avatars (ms). */
 const AVATAR_WAIT_MS = 9000;
 import type { CharAction, Character3D, Pet3D } from '../contracts';
+import { CITY_CINEMA_VIEW } from './cinemaView';
 import { cameraPosition, rideStiffness, fullPullBack, fitDistance, followLead, followStiffness, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_RUN, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, yawAfter, zoomAfter } from './cameraRig';
 import { angleDiff, headingOf, octantHeading, towardViewer, type P3 } from './coords';
 import { WARP_FAR } from '../../map/mapCard';
@@ -82,6 +83,11 @@ const CINEMA_PITCH_MIN = 0.28;
 const CINEMA_PITCH_MAX = 1.35;
 const CINEMA_DIST_MIN = 7;
 const CINEMA_IDLE = 5;
+/** Westbay's cinema opening (three/scene/cinemaView.ts keeps these as numbers a test can read) and how far its idle sway turns (radians). */
+const CITY_CINEMA = CITY_CINEMA_VIEW;
+const CITY_SWAY = 0.5;
+/** Radius (tiles) of Westbay's cutaway tunnel from the street camera to the player (materials.ts Shared.tunnel). */
+const CITY_CUTAWAY_R = 3.2;
 /** Cinema: how tightly the view follows the learner's drag once the glide in is over (higher: closer to the pointer). */
 const CINEMA_W = 13;
 /**
@@ -426,7 +432,7 @@ export class TownEngine3D {
   private full = false;
   private overview = false;
   /** Cinema: a free camera high over the whole city (the learner's own pan, turn, tilt and zoom); null when off. */
-  private cinema: { at: P3; dist: number; pitch: number; touched: number; vx: number; vz: number; held: boolean } | null = null;
+  private cinema: { at: P3; dist: number; pitch: number; touched: number; vx: number; vz: number; held: boolean; idleAt: number; yaw0: number } | null = null;
   private speaking: string | null = null;
   /** An episode's neighbour is in the room (setVisitorIn). */
   private visitorIn = true;
@@ -2018,7 +2024,12 @@ export class TownEngine3D {
     }
     if (this.cinema) return;
     const S = this.world.size;
-    this.cinema = { at: { x: this.target.x, y: 0, z: this.target.z }, dist: S * 1.25, pitch: CINEMA_PITCH, touched: this.t, vx: 0, vz: 0, held: false };
+    // (Westbay opens from the south-east over the island at its north-west: the skyline and the far city behind it in
+    // the picture; the town's opens over where the player stands)
+    const city = this.world.roads === 'asphalt';
+    this.cinema = city
+      ? { at: { x: S * CITY_CINEMA.x, y: CITY_CINEMA.y, z: S * CITY_CINEMA.z }, dist: S * CITY_CINEMA.dist, pitch: CITY_CINEMA.pitch, touched: this.t, vx: 0, vz: 0, held: false, idleAt: -1, yaw0: this.yawGoal }
+      : { at: { x: this.target.x, y: 0, z: this.target.z }, dist: S * 1.25, pitch: CINEMA_PITCH, touched: this.t, vx: 0, vz: 0, held: false, idleAt: -1, yaw0: this.yawGoal };
   }
 
   /** Cinema: the pointer is let go: the view glides on from the speed it had (a pointer held still stops it). */
@@ -2913,7 +2924,18 @@ export class TownEngine3D {
     if (this.cinema && !snap && dt > 0) {
       const c = this.cinema;
       const S = this.world.size;
-      if (this.t - c.touched > CINEMA_IDLE) this.yawGoal -= dt * 0.035;
+      if (this.t - c.touched > CINEMA_IDLE) {
+        if (this.world.roads !== 'asphalt') this.yawGoal -= dt * 0.035;
+        else {
+          // Westbay's idle turn is a slow sway over the skyline, not a full circle (a view from the north-west has the
+          // far city behind the camera): back and forth about where the view was left
+          if (c.idleAt < 0) {
+            c.idleAt = this.t;
+            c.yaw0 = this.yawGoal;
+          }
+          this.yawGoal = c.yaw0 + CITY_SWAY * Math.sin((this.t - c.idleAt) * 0.07);
+        }
+      } else c.idleAt = -1;
       // after a drag the view glides on and slows (a flick keeps going a moment)
       if (!c.held && Math.abs(c.vx) + Math.abs(c.vz) > 0.05) {
         c.at.x = Math.min(S * 1.8, Math.max(-S * 0.8, c.at.x + c.vx * dt));
@@ -4016,12 +4038,16 @@ export class TownEngine3D {
     const kx = W / Math.max(1, this.viewW);
     const ky = H / Math.max(1, this.viewH);
     const floors = this.town.mats.shared.holeFloor.value;
+    const tunnels = this.town.mats.shared.tunnel.value;
+    // (Westbay's cutaway only with the camera behind the player in the street: not in the cinema, not in a room)
+    const cut = this.world.roads === 'asphalt' && !this.room && !this.cinema && (this.camMode === 'follow' || this.camMode === 'talk');
     this.town.mats.shared.holes.value.forEach((h, i) => {
       // (on a vehicle the player is IN what stands in front of them: no hole is cut in their own car)
       const a: Actor | null | undefined = i === 0 ? (this.riding >= 0 ? null : this.sim.player) : r;
       if (!a) {
         h.set(0, 0, 0, 0);
         floors[i] = 0;
+        tunnels[i].set(0, 0, 0, 0);
         return;
       }
       const id = i === 0 ? 'player' : a.id;
@@ -4036,6 +4062,7 @@ export class TownEngine3D {
       this.v.set(mid.x, mid.y, mid.z).applyMatrix4(this.camera.matrixWorldInverse);
       const tall = Math.max(20, Math.abs(feet.y - top.y));
       h.set(c.x * kx, H - c.y * ky, tall * 0.72 * ky, this.v.z);
+      tunnels[i].set(mid.x, mid.y, mid.z, cut ? CITY_CUTAWAY_R : 0);
     });
     // in a conversation the strings of lights over the plaza step back, and so does any small thing bought for the
     // town (balloons, a stall, a lamp) that stands between the camera and the two
