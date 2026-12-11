@@ -25,6 +25,14 @@ export interface Shared {
    * đứng trên đồi mà?").
    */
   holeFloor: IUniform<number[]>;
+  /**
+   * Westbay's cutaway (owner, 2026-12-11: a block between the street camera and the player filled half the view):
+   * xyz = where the person is (world, about the middle of them), w = the radius in tiles of a tunnel from the camera to
+   * them (0 = none: the town, the cinema, a room). Whatever lies inside it and nearer the camera than they are is
+   * drawn dithered out, so a block, a tower or a place in the way gives way smoothly as they walk (the screen-space
+   * hole above stays: it is what the town uses). It reads world positions, so merged chunks and instances work.
+   */
+  tunnel: IUniform<Vector4[]>;
   /** Wet ground, cloud shadows and mist (weather3d.ts). */
   weather: WeatherUniforms;
   /**
@@ -33,6 +41,8 @@ export interface Shared {
    * define: switching it compiles nothing.
    */
   facadeLite: IUniform<number>;
+  /** 1: a soft halo round every lit window at night, a cheap bloom ("Đồ họa" nightGlow, Vừa and up); 0: none. */
+  glowWin: IUniform<number>;
   /**
    * The moon on the water (docs/town.md §24 "Clouds and the moon"): xyz = towards the moon (core/town/sunPath.ts
    * sunAt at night: where the night's light and shadows come from), w = how bright its glints are now (0 by day,
@@ -90,25 +100,47 @@ const GLOW = new Color(C.glow);
 function addHoles(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
   shader.uniforms.uHoles = shared.holes;
   shader.uniforms.uHoleFloor = shared.holeFloor;
+  shader.uniforms.uTunnel = shared.tunnel;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying float vHoleZ;\nvarying float vHoleY;')
+    .replace('#include <common>', '#include <common>\nvarying float vHoleZ;\nvarying float vHoleY;\nvarying vec3 vHoleW;')
     .replace(
       '#include <project_vertex>',
       `#include <project_vertex>
       vHoleZ = mvPosition.z;
       #ifdef USE_INSTANCING
-        vHoleY = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y;
+        vHoleW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
       #else
-        vHoleY = (modelMatrix * vec4(transformed, 1.0)).y;
-      #endif`,
+        vHoleW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      #endif
+      vHoleY = vHoleW.y;`,
     );
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform vec4 uHoles[2];\nuniform float uHoleFloor[2];\nvarying float vHoleZ;\nvarying float vHoleY;')
+    .replace('#include <common>', '#include <common>\nuniform vec4 uHoles[2];\nuniform float uHoleFloor[2];\nuniform vec4 uTunnel[2];\nvarying float vHoleZ;\nvarying float vHoleY;\nvarying vec3 vHoleW;')
     .replace(
       '#include <clipping_planes_fragment>',
       `#include <clipping_planes_fragment>
       if (vHoleY > 0.12) {
         for (int i = 0; i < 2; i++) {
+          vec4 tn = uTunnel[i];
+          if (tn.w > 0.0 && vHoleY > uHoleFloor[i] + 0.12) {
+            // the cutaway: inside a tunnel from the camera to the person, and nearer than they are, nothing stands
+            // (clear in the middle, a dithered rim): a block in the way gives way, whatever its size
+            vec3 tv = tn.xyz - cameraPosition;
+            float tl = length(tv);
+            vec3 tw = vHoleW - cameraPosition;
+            float ta = dot(tw, tv) / tl;
+            if (ta > 0.0 && ta < tl - 0.6) {
+              float td = length(tw - tv * (ta / tl)) / tn.w;
+              if (td < 1.0) {
+                float tk = smoothstep(0.65, 1.0, td);
+                // low things (a lamp post, a van, a bench, a one-storey shop front) give way less: only what rises
+                // above the person's head is a wall in the way
+                tk = mix(1.0, tk, smoothstep(0.9, 2.3, vHoleY - uHoleFloor[i]));
+                float tg = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+                if (tg > tk) discard;
+              }
+            }
+          }
           vec4 h = uHoles[i];
           if (h.z <= 0.0 || vHoleZ < h.w + 0.35 || vHoleY <= uHoleFloor[i] + 0.12) continue;
           float d = distance(gl_FragCoord.xy, h.xy) / h.z;
@@ -157,6 +189,7 @@ function addWindows(shader: WebGLProgramParametersWithUniforms, shared: Shared):
 function addFacade(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
   shader.uniforms.uNightF = shared.night;
   shader.uniforms.uFacadeLite = shared.facadeLite;
+  shader.uniforms.uGlowWin = shared.glowWin;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nattribute vec4 aFacade;\nattribute vec2 aFaceU;\nvarying vec4 vFacade;\nvarying vec2 vFaceU;\nvarying vec3 vWn;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFacade = aFacade;\nvFaceU = aFaceU;\nvWn = normalize(mat3(modelMatrix) * normal);');
@@ -166,6 +199,7 @@ function addFacade(shader: WebGLProgramParametersWithUniforms, shared: Shared): 
       `#include <common>
 uniform float uNightF;
 uniform float uFacadeLite;
+uniform float uGlowWin;
 varying vec4 vFacade;
 varying vec2 vFaceU;
 varying vec3 vWn;
@@ -190,6 +224,9 @@ float fcHash(vec2 p) {
         float fcH1 = 0.5;
         float fcH2 = 1.0;
         float fcH3 = 0.0;
+        float fcBleed = 0.0;
+        float fcHr = 0.5;
+        float fcHf = 0.5;
         if (uFacadeLite > 0.5) {
           fcWin = vFacade.z * (fcHi - fcLo);
         } else {
@@ -213,24 +250,49 @@ float fcHash(vec2 p) {
             fcId = vec2(floor(fcG.x + fcG.y), floor(fcG.x - fcG.y));
           }
           fcFar = smoothstep(0.16, 0.5, max(fcD.x, fcD.y));
+          if (uGlowWin > 0.5 && fcStyle < 3.5) {
+            // the halo: the same cell with a wider soft mask, taken away what the window itself covers
+            float fcBx = smoothstep(fcMx - 0.3, fcMx + 0.02, fcF.x) * (1.0 - smoothstep(1.0 - fcMx - 0.02, 1.0 - fcMx + 0.3, fcF.x));
+            float fcBy = smoothstep(fcLo - 0.3, fcLo + 0.02, fcF.y) * (1.0 - smoothstep(fcHi - 0.02, fcHi + 0.3, fcF.y));
+            fcBleed = fcBx * fcBy * (1.0 - fcIn) * (1.0 - fcFar);
+          }
           fcWin = mix(fcIn, vFacade.z * (fcHi - fcLo), fcFar);
           vec2 fcK = fcId + vec2(fcSeed * 53.0, fcSeed * 29.0 + floor(atan(vWn.z, vWn.x) * 1.27 + 0.5) * 11.0);
           fcH1 = fcHash(fcK);
           fcH2 = fcHash(fcK + 17.3);
           fcH3 = fcHash(fcK + 71.9);
+          // a room is two windows wide and a floor runs all along: lights go on by room and by floor, not window by window
+          fcHr = fcHash(vec2(floor(fcId.x * 0.5) + fcK.x - fcId.x, fcK.y) + 133.7);
+          fcHf = fcHash(vec2(fcK.y - fcId.y, fcId.y) + 7.7);
         }
         vec3 fcWall = diffuseColor.rgb;
         vec3 fcGlass = fcCurtain
           ? fcWall * 0.28 + vec3(0.015, 0.03, 0.045) + uSkyRefl * (0.55 + 0.5 * fcH1)
           : fcWall * 0.22 + vec3(0.012, 0.022, 0.034) + uSkyRefl * 0.35;
         if (fcStyle < 1.5) fcGlass = mix(fcGlass, fcWall * 0.9, 0.55 * mix(step(0.86, fcH2), 0.14, fcFar));
-        diffuseColor.rgb = mix(fcWall * (0.8 + 0.2 * smoothstep(0.0, 1.5, vWxW.y)), fcGlass, fcWin);
+        // at night the walls take the night's dark (they are not lit) and an unlit window is dark blue-grey glass
+        float fcDark = smoothstep(0.1, 0.7, uNightF);
+        fcGlass = mix(fcGlass, vec3(0.03, 0.045, 0.08) + fcWall * 0.07 + uSkyRefl * 0.12, fcDark);
+        diffuseColor.rgb = mix(fcWall * (0.8 + 0.2 * smoothstep(0.0, 1.5, vWxW.y)) * mix(1.0, 0.72, fcDark), fcGlass, fcWin);
         // at night: which windows are lit (more as it deepens; a crown and the shop fronts more than the floors between)
-        float fcProb = fcStyle > 3.5 ? mix(0.3, 0.85, uNightF) : fcStyle > 2.5 ? mix(0.3, 0.92, uNightF) : fcStyle > 1.5 ? mix(0.55, 0.98, uNightF) : mix(0.05, 0.6, uNightF);
+        // (flats fill in through the evening and stay; offices light up early and empty late; the crown and the shop
+        // fronts are lit more; all in all about two windows in five)
+        float fcOff = 0.55 * smoothstep(0.0, 0.45, uNightF) * (1.0 - 0.35 * smoothstep(0.6, 1.0, uNightF));
+        float fcProb = fcStyle > 3.5 ? fcOff * 0.9 : fcStyle > 2.5 ? mix(0.3, 0.68, uNightF) : fcStyle > 1.5 ? mix(0.4, 0.78, uNightF) : fcCurtain ? fcOff : mix(0.1, 0.52, smoothstep(0.0, 0.7, uNightF));
         // (far off, no single window is told apart: the share lit stands for them, so there is no speckle)
-        float fcLit = mix(step(fcH2, fcProb), fcProb, fcFar) * fcWin;
-        vec3 fcCol = fcStyle > 1.5 && fcStyle < 2.5 ? vec3(1.0, 0.66, 0.34) : mix(vec3(1.0, 0.74, 0.4), vec3(0.8, 0.9, 1.0), smoothstep(0.7, 0.93, fcH3));
-        fcEmit = fcLit * fcCol * mix(0.7 + 0.6 * fcH1, 1.0, fcFar) * (fcStyle > 1.5 && fcStyle < 2.5 ? 0.62 : 0.4);
+        // offices: whole floors are lit or dark (a few windows apart); flats and shops: rooms of two windows, most of them
+        float fcLitD = fcCurtain ? mix(step(fcH2, 0.05), step(fcH2, 0.82), step(fcHf, fcProb * 1.15)) : mix(step(fcH2, fcProb), step(fcHr, fcProb), step(fcH3, 0.72));
+        float fcLit = mix(fcLitD, fcProb, fcFar) * fcWin;
+        // lit: a warm saturated amber or yellow, one in eight a cooler white
+        vec3 fcAmber = mix(vec3(1.0, 0.34, 0.03), vec3(1.0, 0.56, 0.1), fcH1);
+        // (a crown is lit in a colour of its own: amber, cyan, magenta or white)
+        float fcPk = fract(vFacade.w * 5.3);
+        vec3 fcCrown = fcPk < 0.45 ? vec3(1.0, 0.5, 0.12) : fcPk < 0.68 ? vec3(0.2, 0.8, 1.0) : fcPk < 0.86 ? vec3(1.0, 0.25, 0.62) : vec3(1.0, 0.93, 0.8);
+        vec3 fcCol = fcStyle > 1.5 && fcStyle < 2.5 ? fcCrown : mix(fcAmber, vec3(0.82, 0.9, 1.0), max(step(0.875, fcH3), 0.03 * fcFar));
+        fcEmit = fcLit * fcCol * mix(0.7 + 0.6 * fcH1, 1.0, fcFar) * (fcStyle > 1.5 && fcStyle < 2.5 ? 0.7 : 0.62);
+        fcEmit += fcLitD * fcBleed * fcCol * 0.2;
+        // the street's light spilling up the walls, warm, fading by the sixth tile
+        fcEmit += vec3(1.0, 0.5, 0.16) * 0.1 * (1.0 - smoothstep(0.0, 7.0, vWxW.y)) * fcDark;
       }`,
     )
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, fcWin);')
@@ -329,7 +391,7 @@ function addWater(shader: WebGLProgramParametersWithUniforms, shared: Shared): v
 }
 
 export function makeMaterials(): Materials {
-  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, weather: makeWeatherUniforms(), facadeLite: { value: 0 }, moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 } };
+  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, tunnel: { value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, weather: makeWeatherUniforms(), facadeLite: { value: 0 }, glowWin: { value: 0 }, moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 } };
   const std = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
   std.onBeforeCompile = (s) => {
     addHoles(s, shared);

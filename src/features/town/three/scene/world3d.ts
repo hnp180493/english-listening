@@ -3,7 +3,7 @@
 // night (a soft sun with shadows that follow the camera, a sky-and-ground fill, a few real lamp lights at night near
 // the camera, glowing halos and fireflies). Characters are added by the engine.
 
-import { BufferGeometry, CanvasTexture, DirectionalLight, Float32BufferAttribute, Group, HemisphereLight, Mesh, Object3D, PointLight, Points, PointsMaterial, AdditiveBlending, Scene, type Material, Color } from 'three';
+import { BufferGeometry, CanvasTexture, DirectionalLight, Float32BufferAttribute, Group, HemisphereLight, Mesh, MeshBasicMaterial, Object3D, PointLight, Points, PointsMaterial, AdditiveBlending, Scene, type Material, Color } from 'three';
 import { BUS_THING, groundHeight, type ActivitySpotId, type PlaceId, type TownWorld } from '../../../../data/townWorld';
 import { extraDecorSpots } from '../../engine/extraDecor';
 import type { StageState } from '../../engine/sim';
@@ -17,6 +17,9 @@ import type { Aabb } from './pick3d';
 import { buildInn, buildPlace, buildSite, type Thing } from './places3d';
 import { buildCrops, buildDecorations, buildProject, buildProps, buildScenery, type Piece } from './props3d';
 import { buildStreetFurniture } from './streetFurniture';
+import { buildAvenueLamps, buildLampPools } from './avenues3d';
+import { heroLights } from './landmarks';
+import { avenueSpots } from '../../../../core/town/avenueSpots';
 import { buildTerrain, type Terrain } from './terrain';
 import { buildBackdrop, type Backdrop } from './backdrop';
 import { makeSearchlights, type Searchlights } from './searchlights';
@@ -176,6 +179,10 @@ export class TownScene {
   /** "Đồ họa" (core/town/graphics.ts): the colour grade, the sea landmarks and the share of trees drawn. */
   private gfxGrade = true;
   private gfxSea = true;
+  private gfxFar = 96;
+  /** Westbay's night glow: a pool of light under every avenue lamp, soft halos on the hero buildings' lights. */
+  private pools: Mesh | null = null;
+  private heroHalos: Points | null = null;
   private lightsFan: Searchlights | null = null;
   private gfxTrees = 1;
   /** Westbay (asphalt streets): the city's own light and grade. */
@@ -207,7 +214,7 @@ export class TownScene {
     this.scene.add(this.staticGroup, this.dynamicGroup);
     this.terrain = buildTerrain(world, this.mats);
     this.staticGroup.add(this.terrain.group);
-    this.trees = buildTrees(mapTrees(world), this.mats, true, this.lift);
+    this.trees = buildTrees([...mapTrees(world), ...avenueSpots(world).trees], this.mats, true, this.lift);
     this.staticGroup.add(this.trees.group);
     this.tuftLayer = buildTufts(tufts(world), this.mats, this.lift);
     this.staticGroup.add(this.tuftLayer.group);
@@ -240,7 +247,27 @@ export class TownScene {
     this.scene.add(this.halos);
     this.fireflies = this.makeFireflies();
     this.scene.add(this.fireflies);
+    if (this.city) this.makeNightGlow();
     this.setNight(0);
+  }
+
+  private makeNightGlow(): void {
+    const pg = buildLampPools(this.world);
+    if (pg) {
+      this.pools = new Mesh(pg, new MeshBasicMaterial({ color: '#ffb867', map: this.glowTex, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending }));
+      this.pools.frustumCulled = false;
+      this.pools.renderOrder = 1;
+      this.pools.name = 'lamp-pools';
+      this.staticGroup.add(this.pools);
+    }
+    const lights = heroLights();
+    const pos = lights.flatMap((l) => [l.x, l.y, l.z]);
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    this.heroHalos = new Points(g, new PointsMaterial({ color: '#ffd9a0', size: 5, map: this.glowTex, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, sizeAttenuation: true }));
+    this.heroHalos.frustumCulled = false;
+    this.heroHalos.name = 'hero-halos';
+    this.scene.add(this.heroHalos);
   }
 
   private makeFireflies(): Points {
@@ -417,6 +444,8 @@ export class TownScene {
     for (const pc of this.reuse('scenery', () => buildScenery(world)) as Piece[]) add(pc, '', 0);
     // the street furniture: bins, bike racks, post boxes, crates… merged by chunks (streetFurniture.ts)
     for (const pc of this.reuse('furniture', () => buildStreetFurniture(world)) as Piece[]) add(pc, '', 0);
+    // Westbay's avenue lamps (avenues.ts): rows along the main streets, merged by chunks
+    for (const pc of this.reuse('avenue-lamps', () => buildAvenueLamps(world)) as Piece[]) add(pc, '', 0);
     this.activities.clear();
     for (const [id, spot] of Object.entries(world.activities ?? {}) as [ActivitySpotId, NonNullable<TownWorld['activities']>[ActivitySpotId]][]) {
       // the bus is a thing only while it stands there (with the bus station)
@@ -519,6 +548,10 @@ export class TownScene {
   setGfx(f: GfxFlags): void {
     this.gfxGrade = f.grade;
     this.gfxSea = f.seaLandmarks;
+    this.gfxFar = f.farCityReach;
+    this.mats.shared.glowWin.value = f.nightGlow ? 1 : 0;
+    if (this.pools) this.pools.visible = f.nightGlow;
+    if (this.heroHalos) this.heroHalos.visible = f.nightGlow;
     this.gfxTrees = f.treeShare;
     this.mats.shared.facadeLite.value = f.facadeLite ? 1 : 0;
     this.trees.setShare?.(f.treeShare);
@@ -532,6 +565,7 @@ export class TownScene {
     const m = this.backdrop?.group.getObjectByName('sea-landmarks');
     if (m) m.visible = this.gfxSea;
     if (this.lightsFan && !this.gfxSea) this.lightsFan.group.visible = false;
+    this.backdrop?.farCity?.setReach(this.gfxFar);
   }
 
   /** Shadows off on a weak device (the sun still lights). */
@@ -563,6 +597,8 @@ export class TownScene {
     // switching a light or an object on or off would rebuild every shader (a freeze of a second or more)
     (this.halos.material as PointsMaterial).opacity = 0.75 * rig.lamps;
     (this.fireflies.material as PointsMaterial).opacity = Math.max(0, (k - 0.5) * 2);
+    if (this.pools) (this.pools.material as MeshBasicMaterial).opacity = 0.5 * rig.lamps;
+    if (this.heroHalos) (this.heroHalos.material as PointsMaterial).opacity = 0.7 * rig.lamps;
     this.warm.intensity = 1.1 * rig.lamps;
     if (rig.lamps <= 0) for (const l of this.lights) l.intensity = 0;
     else this.lightsAt = -1;
@@ -660,9 +696,11 @@ export class TownScene {
     const w = this.mats.shared.weather;
     w.wet.value = a.wet;
     // (Westbay's air is never quite clear: a far-off haze gives the towers their depth even at noon)
-    w.haze.value = this.city ? Math.max(a.haze, CITY_HAZE + 0.3 * this.glowNow) : a.haze;
+    w.haze.value = this.city ? Math.max(a.haze, CITY_HAZE + 0.3 * this.glowNow + 0.22 * this.night) : a.haze;
     const [r, g, b] = srgb01(a.mist);
-    w.fogColour.value.set(r, g, b);
+    // (Westbay at night: the far air takes the glow of the city under it, a warm violet, not the plain navy of the sky)
+    const gl = this.city ? 0.55 * this.night : 0;
+    w.fogColour.value.set(r + (0.34 - r) * gl, g + (0.17 - g) * gl, b + (0.36 - b) * gl);
     w.skyRefl.value.set(a.sky).multiplyScalar(0.55);
     w.cloud.value.z = a.shade;
     this.wind = a.wind;
@@ -771,6 +809,10 @@ export class TownScene {
     this.tuftLayer.dispose();
     this.haloGeo.dispose();
     (this.halos.material as Material).dispose();
+    this.pools?.geometry.dispose();
+    (this.pools?.material as Material | undefined)?.dispose();
+    this.heroHalos?.geometry.dispose();
+    (this.heroHalos?.material as Material | undefined)?.dispose();
     this.fireflies.geometry.dispose();
     (this.fireflies.material as Material).dispose();
     this.glowTex?.dispose();

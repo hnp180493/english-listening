@@ -2,7 +2,7 @@
 // (the city, data/cityWorld.ts: "đường đâu mà xe bus chạy", owner 2026-11-25) has a level way right through it.
 import { describe, expect, it } from 'vitest';
 import { CITY_WORLD } from '../../../../data/cityWorld';
-import { CUT_FLOOR, EDGE_LIFT, FALLS_Z, mountainHeight, RANGE_DEPTH, ROAD_CLIMB, TOWN_RANGE } from './range';
+import { CITY_HILLS_FROM, CITY_REACH, CUT_FLOOR, EDGE_LIFT, FALLS_Z, mountainHeight, RANGE_DEPTH, ROAD_CLIMB, TOWN_RANGE } from './range';
 
 describe('the mountains', () => {
   it('never lie in the island\'s plane at its edge (the flicker of 2026-11-26)', () => {
@@ -22,6 +22,22 @@ describe('the mountains', () => {
     expect(mountainHeight(53.5, -12, 84)).toBeLessThan(mountainHeight(40, -12, 84));
   });
 
+  it("the city's far sides are no valley wall: level ground out past the far city, low hills only at the horizon, the sea beyond the land's ends", () => {
+    const shape = CITY_WORLD.range!;
+    const S = CITY_WORLD.size;
+    expect(shape.city).toBeDefined();
+    let worst = 0;
+    for (let along = 0; along < shape.city!.north; along += 3) for (let d = 1; d < CITY_HILLS_FROM; d += 3) worst = Math.max(worst, mountainHeight(along, -d, S, shape));
+    for (let along = 0; along < shape.city!.west; along += 3) for (let d = 1; d < CITY_HILLS_FROM; d += 3) worst = Math.max(worst, mountainHeight(-d, along, S, shape));
+    expect(worst).toBeLessThan(0.5);
+    // the hills: they do rise at the horizon, but stay low (the town's range reached 17)
+    let hill = 0;
+    for (let along = 0; along < shape.city!.north; along += 2) hill = Math.max(hill, mountainHeight(along, -(CITY_REACH - 6), S, shape));
+    expect(hill).toBeLessThan(12);
+    // past the island's land the ground runs down into the sea
+    expect(mountainHeight(-20, shape.city!.west + 14, S, shape)).toBeLessThan(0);
+  });
+
   it('every street of the city that reaches a far edge runs on through the range on a gentle, level floor', () => {
     const shape = CITY_WORLD.range!;
     const S = CITY_WORLD.size;
@@ -37,8 +53,10 @@ describe('the mountains', () => {
         for (const off of [-1, 0, 1]) expect(h(d, off), `${name} ${d} out, ${off} across`).toBeLessThanOrEqual(EDGE_LIFT + d * ROAD_CLIMB + 1e-9);
         high = Math.max(high, h(d, CUT_FLOOR + 9), h(d, -CUT_FLOOR - 9));
       }
+      // (the city's far ground is flat, the far city stands on it: no cutting, no wall)
+      if (shape.city) expect(high, `${name}: no mountain wall beside the road`).toBeLessThan(0.5);
       // and it is a cutting: the range stands high beside it
-      expect(high, `${name}: mountains beside the road`).toBeGreaterThan(3);
+      else expect(high, `${name}: mountains beside the road`).toBeGreaterThan(3);
     };
     for (const at of shape.west) check((d, off) => mountainHeight(-d, at + off, S, shape), `west pass ${at}`);
     for (const at of shape.north) check((d, off) => mountainHeight(at + off, -d, S, shape), `north pass ${at}`);

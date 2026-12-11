@@ -34,6 +34,10 @@ export interface GfxFlags {
   grade: boolean;
   /** The share of the trees drawn (0 … 1). */
   treeShare: number;
+  /** How far out the far city (Westbay's blocks past the map's north and west sides) is drawn, in tiles from the map's edge. */
+  farCityReach: number;
+  /** A glow at night: a halo round every lit window, a pool of light under every avenue lamp, halos on the hero buildings' lights (Vừa and up). */
+  nightGlow: boolean;
   /** Westbay's sea landmarks: the island, the ships, the turbines. */
   seaLandmarks: boolean;
   /** At most this many frames a second (0: as many as the screen shows). */
@@ -44,11 +48,11 @@ export interface GfxFlags {
 
 const FLAGS: Record<GfxLevel, GfxFlags> = {
   // the CPU draws every pixel: half the pixels each way (a quarter of the work, scaled up by the browser), 30 frames at most
-  min: { level: 'min', pixelRatioMin: 0.5, pixelRatioMax: 0.5, shadows: false, shadowSize: 1024, antialias: false, grade: false, treeShare: 0.3, seaLandmarks: false, frameCap: 30, facadeLite: true },
-  low: { level: 'low', pixelRatioMin: 0.75, pixelRatioMax: 1, shadows: false, shadowSize: 1024, antialias: false, grade: false, treeShare: 0.5, seaLandmarks: false, frameCap: 0, facadeLite: false },
-  medium: { level: 'medium', pixelRatioMin: 1, pixelRatioMax: 1.5, shadows: true, shadowSize: 1024, antialias: true, grade: true, treeShare: 0.8, seaLandmarks: true, frameCap: 0, facadeLite: false },
-  high: { level: 'high', pixelRatioMin: 1, pixelRatioMax: 2, shadows: true, shadowSize: 2048, antialias: true, grade: true, treeShare: 1, seaLandmarks: true, frameCap: 0, facadeLite: false },
-  ultra: { level: 'ultra', pixelRatioMin: 1.5, pixelRatioMax: 2.5, shadows: true, shadowSize: 4096, antialias: true, grade: true, treeShare: 1, seaLandmarks: true, frameCap: 0, facadeLite: false },
+  min: { level: 'min', pixelRatioMin: 0.5, pixelRatioMax: 0.5, shadows: false, shadowSize: 1024, antialias: false, grade: false, treeShare: 0.3, farCityReach: 16, nightGlow: false, seaLandmarks: false, frameCap: 30, facadeLite: true },
+  low: { level: 'low', pixelRatioMin: 0.75, pixelRatioMax: 1, shadows: false, shadowSize: 1024, antialias: false, grade: false, treeShare: 0.5, farCityReach: 38, nightGlow: false, seaLandmarks: false, frameCap: 0, facadeLite: false },
+  medium: { level: 'medium', pixelRatioMin: 1, pixelRatioMax: 1.5, shadows: true, shadowSize: 1024, antialias: true, grade: true, treeShare: 0.8, farCityReach: 64, nightGlow: true, seaLandmarks: true, frameCap: 0, facadeLite: false },
+  high: { level: 'high', pixelRatioMin: 1, pixelRatioMax: 2, shadows: true, shadowSize: 2048, antialias: true, grade: true, treeShare: 1, farCityReach: 96, nightGlow: true, seaLandmarks: true, frameCap: 0, facadeLite: false },
+  ultra: { level: 'ultra', pixelRatioMin: 1.5, pixelRatioMax: 2.5, shadows: true, shadowSize: 4096, antialias: true, grade: true, treeShare: 1, farCityReach: 120, nightGlow: true, seaLandmarks: true, frameCap: 0, facadeLite: false },
 };
 
 export function flagsFor(level: GfxLevel): GfxFlags {

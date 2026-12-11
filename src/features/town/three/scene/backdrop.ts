@@ -10,7 +10,9 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Material } from 'three';
 import type { TownWorld } from '../../../../data/townWorld';
 import { hash2, valueNoise } from './coords';
-import { CUT_BANK, EDGE_LIFT, FALLS_OUT, FALLS_TOP, FALLS_Z, mountainHeight, RANGE_DEPTH, ROAD_CLIMB, smooth, TOWN_RANGE } from './range';
+import { CITY_REACH, CUT_BANK, EDGE_LIFT, FALLS_OUT, FALLS_TOP, FALLS_Z, mountainHeight, RANGE_DEPTH, ROAD_CLIMB, smooth, TOWN_RANGE } from './range';
+import { buildFarCity, type FarCity } from './farCity3d';
+import { buildLandmarks, type Landmarks } from './landmarks3d';
 import { buildClouds, type Clouds } from './clouds';
 import type { Materials } from './materials';
 import { C } from './palette3d';
@@ -32,6 +34,8 @@ export interface Backdrop {
   heightAt: (x: number, z: number) => number;
   /** Low cloud on the range and banks over the far corners' sea (clouds.ts): what of the sky the camera ever sees. */
   clouds: Clouds;
+  /** The far city's reach (tiles out from the island's far sides) at this graphics level; null when the world has none. */
+  farCity: FarCity | null;
   dispose: () => void;
 }
 
@@ -168,7 +172,25 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
   };
   const paint = (x: number, z: number, h: number, out: Color) => colourAt(h, slopeAt(x, z), x, z, out);
   const inIsland = (cx: number, cz: number) => cx >= 0 && cz >= 0;
-  add(gridGeometry(-R, -R, S + 8, S + 8, 0.75, heightAt, paint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.std);
+  // (a city's far ground is flat but for the hills at its horizon: cells of two tiles out to CITY_REACH, the far city on it)
+  if (shape.city) {
+    const A = -CITY_REACH;
+    const axis = Array.from({ length: Math.round((S + 8 - A) / 2) + 1 }, (_, i) => A + i * 2);
+    const asphalt = new Color('#565a66');
+    const paving = new Color('#7b7e88');
+    const cityPaint = (x: number, z: number, h: number, out: Color): Color => {
+      const n = valueNoise(x * 0.5, z * 0.5, 53);
+      const d = Math.max(-x, -z);
+      out.copy(asphalt).lerp(paving, (1 - smooth(1, 3, d)) * 0.8 + n * 0.12);
+      return h > 0.3 ? out.lerp(colourAt(h, slopeAt(x, z), x, z, new Color()), smooth(0.3, 1.8, h)) : out;
+    };
+    add(axisGeometry(axis, axis, heightAt, cityPaint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.std);
+  } else add(gridGeometry(-R, -R, S + 8, S + 8, 0.75, heightAt, paint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.std);
+  const farCity = shape.city ? buildFarCity(world, mats) : null;
+  if (farCity) group.add(farCity.group);
+  // (and the hero buildings: the Needle, the Arena, the Pillar and the bridge over the bay: landmarks.ts)
+  const landmarks: Landmarks | null = shape.city ? buildLandmarks(mats) : null;
+  if (landmarks) group.add(landmarks.group);
 
   // pines on the lower slopes (one merged mesh: a few hundred cones, never walked among)
   {
@@ -270,14 +292,15 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
   if (shape.roads) {
     const pos: number[] = [];
     const cols: number[] = [];
-    const road = new Color('#cdb996');
-    const edge = new Color('#b9a582');
+    const road = new Color(shape.city ? '#6a6e7c' : '#cdb996');
+    const edge = new Color(shape.city ? '#80849a' : '#b9a582');
     const HALF = 1;
     const STEP = 0.75;
     const strip = (at: number, west: boolean) => {
-      for (let d = 0; d < R - 2; d += STEP) {
-        const y0 = EDGE_LIFT + d * ROAD_CLIMB + 0.02;
-        const y1 = EDGE_LIFT + (d + STEP) * ROAD_CLIMB + 0.02;
+      const climb = shape.city ? 0 : ROAD_CLIMB;
+      for (let d = 0; d < (shape.city ? CITY_REACH - 6 : R - 2); d += STEP) {
+        const y0 = EDGE_LIFT + d * climb + 0.02;
+        const y1 = EDGE_LIFT + (d + STEP) * climb + 0.02;
         // (x, z) of the four corners: out along −x (west) or −z (north)
         const q = west
           ? [
@@ -395,7 +418,10 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
     group,
     heightAt,
     clouds,
+    farCity,
     dispose: () => {
+      farCity?.dispose();
+      landmarks?.dispose();
       for (const g of geos) g.dispose();
       for (const m of own) m.dispose();
       life.dispose();

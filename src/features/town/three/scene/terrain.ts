@@ -10,6 +10,7 @@ import type { Materials } from './materials';
 import { Merge, shadeColor, shapes } from './merge';
 import { C } from './palette3d';
 import { seaDepthOf } from './seaDepth';
+import { streetRects, type TileKind } from './streetPaint';
 import { depthCode } from './seaLook';
 
 /** Paving slabs per tile side on the plaza, pebbles per tile side on a path. */
@@ -183,6 +184,10 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
   // the town keeps its cobbled lanes
   const asphalt = world.roads === 'asphalt';
   const asphaltBase = col('#5d6170');
+  // Westbay: the ground a block of flats or offices stands on is pavement, not lawn (its walls stand a little in from the tile's edge)
+  const paved = new Set<number>();
+  if (asphalt) for (const sc of world.scenery ?? []) if (sc.kind === 'block' || sc.kind === 'warehouse') for (const t of sc.tiles) paved.add(t.y * S + t.x);
+  const pavement = col('#8d8f94');
   const P = world.plaza;
   for (let cz = 0; cz < S; cz += CHUNK) {
     for (let cx = 0; cx < S; cx += CHUNK) {
@@ -194,7 +199,11 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
           // beside the pond: drawn with the shore below
           if (nearShore(x, y) && g !== 'plaza') continue;
           const onHill = hilly(x, y);
-          if (g === 'grass' || g === 'sand') {
+          if (g === 'grass' && paved.has(y * S + x)) {
+            const c = pavement.clone();
+            shadeColor(c, (hash2(x, y, 52) - 0.5) * 0.07);
+            m.quadUp(x, y, x + 1, y + 1, 0.003, c);
+          } else if (g === 'grass' || g === 'sand') {
             // two by two cells a tile (four by four on the hill): the colour varies inside a tile too
             const n = onHill ? 4 : 2;
             for (let sy = 0; sy < n; sy++) {
@@ -287,34 +296,19 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
     group.add(inst);
   }
 
-  // ── road markings on asphalt: a dashed line down the middle of every two-lane street, zebra crossings by the
-  // junctions (a tile of a street that runs both ways is a junction) ──
+  // ── Westbay's street paint (streetPaint.ts): sidewalks and gutters along the land, a double yellow line and white
+  // lane edges down every two-lane street, a zebra on the approach to every junction ──
   if (asphalt) {
-    const isRoad = (x: number, y: number) => x >= 0 && y >= 0 && x < S && y < S && ground(x, y) === 'path';
-    // a two-lane street along x: this row and the next are road, the rows outside them are not
-    const alongX = (x: number, y: number) => isRoad(x, y) && isRoad(x, y + 1) && !isRoad(x, y - 1) && !isRoad(x, y + 2);
-    const alongY = (x: number, y: number) => isRoad(x, y) && isRoad(x + 1, y) && !isRoad(x - 1, y) && !isRoad(x + 2, y);
-    const junction = (x: number, y: number) => isRoad(x, y) && (isRoad(x, y - 1) || isRoad(x, y + 1)) && (isRoad(x - 1, y) || isRoad(x + 1, y)) && !alongX(x, y) && !alongX(x, y - 1) && !alongY(x, y) && !alongY(x - 1, y);
+    const kindOf = (x: number, y: number): TileKind => {
+      const g = ground(x, y);
+      if (g === 'path') return 'road';
+      return g === 'grass' && !nearShore(x, y) ? 'land' : 'other';
+    };
+    const colours = { sidewalk: col('#a9a9a4'), gutter: col('#43454f'), yellow: col('#f2c45a'), white: col('#f1eee4') };
     const paint = new Merge();
-    const white = '#f1eee4';
-    const yellow = '#f2c45a';
-    for (let y = 0; y < S; y++) {
-      for (let x = 0; x < S; x++) {
-        if (nearShore(x, y)) continue;
-        if (alongX(x, y)) {
-          const nearJ = junction(x - 1, y) || junction(x + 1, y) || junction(x - 1, y + 1) || junction(x + 1, y + 1);
-          if (nearJ) {
-            // the zebra: stripes along the street, across both lanes
-            for (let k = 0; k < 6; k++) paint.add(slab(), white, { x: x + 0.5, y: 0.009, z: y + 0.2 + k * 0.32, s: [0.7, 0.01, 0.16] }, { ao: false });
-          } else if (x % 2 === 0) paint.add(slab(), yellow, { x: x + 0.5, y: 0.009, z: y + 1, s: [0.62, 0.01, 0.07] }, { ao: false });
-        }
-        if (alongY(x, y)) {
-          const nearJ = junction(x, y - 1) || junction(x, y + 1) || junction(x + 1, y - 1) || junction(x + 1, y + 1);
-          if (nearJ) {
-            for (let k = 0; k < 6; k++) paint.add(slab(), white, { x: x + 0.2 + k * 0.32, y: 0.009, z: y + 0.5, s: [0.16, 0.01, 0.7] }, { ao: false });
-          } else if (y % 2 === 0) paint.add(slab(), yellow, { x: x + 1, y: 0.009, z: y + 0.5, s: [0.07, 0.01, 0.62] }, { ao: false });
-        }
-      }
+    for (const r of streetRects(S, kindOf)) {
+      if (nearShore(Math.floor((r.x0 + r.x1) / 2), Math.floor((r.z0 + r.z1) / 2))) continue;
+      paint.quadUp(r.x0, r.z0, r.x1, r.z1, r.y, colours[r.kind]);
     }
     mesh(paint.build());
   }

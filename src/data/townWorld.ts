@@ -266,6 +266,18 @@ export interface WorldDistrict {
   arrive: Tile;
 }
 
+/**
+ * A main street that gets a row of trees and lamps along its sidewalks (three/scene/avenues.ts): it runs along `axis`
+ * (the tiles' x or y), its two rows (columns) of road start at `at`, from tile `from` to `to` along it.
+ */
+export interface Avenue {
+  id: string;
+  axis: 'x' | 'y';
+  at: number;
+  from: number;
+  to: number;
+}
+
 export interface TownWorld {
   size: number;
   /** One string per row, one character per tile: '.' grass, '=' path, 'o' plaza, '~' water, ':' sand, 'T' / 't' a tree on grass, 'p' a palm on sand, 'F' the fountain on the plaza. */
@@ -294,9 +306,11 @@ export interface TownWorld {
    * How the mountains behind the far sides are cut (three/scene/range.ts RangeShape; a world with a coast): its passes,
    * the falls, roads running on through the passes. Left out = the town's (TOWN_RANGE).
    */
-  range?: { north: readonly number[]; west: readonly number[]; falls: boolean; roads: boolean };
+  range?: { north: readonly number[]; west: readonly number[]; falls: boolean; roads: boolean; city?: { north: number; west: number } };
   /** What the streets ('=') are: cobbled lanes (the town, left out) or asphalt with road markings (Westbay). */
   roads?: 'cobble' | 'asphalt';
+  /** The main streets with street trees and lamp rows (Westbay). Left out = none. */
+  avenues?: readonly Avenue[];
   /** Bikes, scooters, cars and horses parked about, to ride (features/town/three/scene/vehicles3d.ts). Left out = none. */
   vehicles?: readonly WorldVehicle[];
   /** Bins, bike racks, post boxes, crates, pots, hydrants, newspaper boxes, picnic tables (data/townFurniture.ts). Left out = none. */
