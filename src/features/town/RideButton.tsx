@@ -64,7 +64,7 @@ export default function RideButton({ stage, city = false }: { stage: RefObject<T
     };
     read();
     const id = window.setInterval(read, 250);
-    // (the gate is left in place when this button goes: it is hidden during a talk, the welcome card or the build
+    // (the gate is left in place when this button goes: it is hidden during a talk, a card at the bottom or the build
     // panel, and E must still go through the same terms then; it reads the terms when asked, never stale. A stage
     // given no gate at all gets nobody onto a parked vehicle: engine3d.ts mount)
     return () => window.clearInterval(id);
