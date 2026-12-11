@@ -1297,13 +1297,23 @@ export default function TownPage() {
   const besideSomething = !!near;
   useEffect(() => {
     if (!tourFree || tourDone.current || !tourNext || besideSomething) return;
-    const t = window.setTimeout(() => {
+    // (nor beside a vehicle or on one: on a phone the ride's buttons sit in the card's row, and they wait while it is
+    // up; 1.5 s of calm first)
+    let calm = 0;
+    const t = window.setInterval(() => {
+      const ride = stage.current?.rideState();
+      calm = ride?.near || ride?.riding ? 0 : calm + 1;
+      if (calm < 3) return;
+      window.clearInterval(t);
       tourDone.current = true;
       setTourNow(tourNext);
-    }, 1500);
-    return () => window.clearTimeout(t);
+    }, 500);
+    return () => window.clearInterval(t);
   }, [tourFree, tourNext, besideSomething]);
   const shownTour = tourFree && tourNow && tourNow === tourNext ? tourNow : null;
+  // a card at the bottom (Leo's welcome, a tour, how a delivery ended): the ride's buttons, its radio and a keeper's
+  // shout wait (they would sit on the card's buttons on a phone); nothing at the bottom ever covers a card
+  const bottomCard = showWelcome || !!shownTour || deliveryEnded;
   const menuHidden = useMemo(() => ACTIVITIES.filter((a) => (a.id === 'chat' ? chatHidden : isPlayTile(a.id) && !playMenu.shown.includes(a.id))).map((a) => a.id), [chatHidden, playMenu.shown]);
   // a resident greets the player who stops beside them, in free play only (friends/useGreeting)
   const greetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && ui.greet && ui.sound;
@@ -1403,32 +1413,40 @@ export default function TownPage() {
           </ul>
         )}
 
-        {!flat && townReady && !talk && !build && !activity && !map && !showWelcome && (
-          <QuestTracker
-            quests={quests}
-            current={quest}
-            stage={stage}
-            deadline={quest?.id === 'job:carry' && carried?.state === 'carrying' ? carried.until : null}
-            onPick={(q) => {
-              setQuestPick(q.id);
-              // the day's games: to Emma's door first when it is somewhere to go, then the game's panel
-              const game = q.id === 'job:cafe' ? 'cafe' : q.id === 'job:delivery' || q.id === 'job:carry' ? 'delivery' : q.id === 'job:case' ? 'case' : null;
-              if (game) {
-                if (!q.target || !stage.current?.travelTo(q.target, 'walk', () => openActivity(game, 'hud'))) openActivity(game, 'hud');
-                return;
-              }
-              if (q.id.startsWith('season:') && townStory && q.target?.kind === 'resident') {
-                const id = townStory.id;
-                void stage.current?.walkTo(q.target.id, () => openStory(id));
-              } else if (q.target?.kind === 'resident') {
-                // walk only: talk when you are beside them (no "Đến ngay" / auto-open from afar)
-                void stage.current?.walkTo(q.target.id);
-              }
-            }}
-          />
-        )}
-        {!flat && townReady && !talk && !build && !activity && !map && !showWelcome && <RideButton stage={stage} />}
-        {!flat && townReady && !talk && !build && !activity && !map && !showWelcome && <CarRadio stage={stage} onOpen={() => { setListenAt(CAR_RADIO); openActivity('listen', 'hud'); }} />}
+        {/* the quest followed and the order carried: one column under the HUD's top row, never on each other */}
+        <div className="town-topleft">
+          {!flat && townReady && !talk && !build && !activity && !map && !showWelcome && (
+            <QuestTracker
+              quests={quests}
+              current={quest}
+              stage={stage}
+              deadline={quest?.id === 'job:carry' && carried?.state === 'carrying' ? carried.until : null}
+              onPick={(q) => {
+                setQuestPick(q.id);
+                // the day's games: to Emma's door first when it is somewhere to go, then the game's panel
+                const game = q.id === 'job:cafe' ? 'cafe' : q.id === 'job:delivery' || q.id === 'job:carry' ? 'delivery' : q.id === 'job:case' ? 'case' : null;
+                if (game) {
+                  if (!q.target || !stage.current?.travelTo(q.target, 'walk', () => openActivity(game, 'hud'))) openActivity(game, 'hud');
+                  return;
+                }
+                if (q.id.startsWith('season:') && townStory && q.target?.kind === 'resident') {
+                  const id = townStory.id;
+                  void stage.current?.walkTo(q.target.id, () => openStory(id));
+                } else if (q.target?.kind === 'resident') {
+                  // walk only: talk when you are beside them (no "Đến ngay" / auto-open from afar)
+                  void stage.current?.walkTo(q.target.id);
+                }
+              }}
+            />
+          )}
+          {carried && carried.state === 'carrying' && !talk && !shownActivity && (
+            <Suspense fallback={null}>
+              <DeliveryChip onOpen={(id) => openActivity(id, 'hud')} />
+            </Suspense>
+          )}
+        </div>
+        {!flat && townReady && !talk && !build && !activity && !map && !bottomCard && <RideButton stage={stage} />}
+        {!flat && townReady && !talk && !build && !activity && !map && !bottomCard && <CarRadio stage={stage} onOpen={() => { setListenAt(CAR_RADIO); openActivity('listen', 'hud'); }} />}
         <TownHud
           overview={overview}
           sound={ui.sound}
@@ -1538,14 +1556,15 @@ export default function TownPage() {
         {/* on a phone a cheer would cover the two who talk (the panel leaves only a strip): it waits for the talk to end */}
         {/* the card waits while a panel is open (it is not lost); the first card of a kind offers to go where it says */}
         <Celebrations paused={cheerPaused} onShow={onCelebrate} onOpen={talk ? undefined : goActivity} />
-        {carried && !talk && !shownActivity && (
+        {/* how it ended: a card at the bottom (the chip on its way sits in the column at the top) */}
+        {carried && carried.state !== 'carrying' && !talk && !shownActivity && (
           <Suspense fallback={null}>
             <DeliveryChip onOpen={(id) => openActivity(id, 'hud')} />
           </Suspense>
         )}
 
         <p className="town-toast" role="status">
-          {toast && !talk ? <TownToast text={toast} onDone={clearToast} /> : null}
+          {toast && !talk && !cheerUp ? <TownToast text={toast} onDone={clearToast} /> : null}
         </p>
 
         {shownBuild && <BuildSheet overview={overview} wanted={shownBuild.wanted} onBuy={onBuy} onClose={closeBuild} />}

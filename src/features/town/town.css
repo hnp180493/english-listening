@@ -137,6 +137,35 @@
 }
 
 /* the quest followed (QuestTracker): under the level, the list of every quest drops from it */
+/* the quest followed (QuestTracker) and the order carried (DeliveryChip): one column under the HUD's top row, the
+   chip below the quest, so neither ever covers the other (Westbay's QuestTracker stands alone: .town-quest below) */
+.town-topleft {
+  position: absolute;
+  top: calc(var(--town-hud-pad) + var(--town-hud-row) + var(--town-hud-pad));
+  left: var(--town-hud-pad);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: min(340px, calc(100% - 2 * var(--town-hud-pad) - 56px));
+  pointer-events: none;
+}
+.town-topleft > * {
+  pointer-events: auto;
+}
+.town-topleft > .town-quest,
+.town-topleft > .town-dl-chip {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+}
+.town-topleft > .town-dl-chip {
+  width: auto;
+}
+.town-stage.is-full .town-topleft > .town-quest {
+  margin: 0;
+}
 .town-quest {
   position: absolute;
   top: calc(var(--town-hud-pad) + var(--town-hud-row) + var(--town-hud-pad));
@@ -276,10 +305,19 @@
   background: var(--accent-soft);
   color: var(--accent);
 }
-/* a narrow stage: above the main button's row (both are wide there) */
-@media (max-width: 640px) {
+/* a narrow stage: above the main button's row (both are wide there; a phone's main button runs to two lines), level
+   with the minimap on the other side (map.css); a card in that row (welcome, tour) makes it wait (TownPage bottomCard) */
+@media (max-width: 720px) {
   .town-ride {
-    bottom: calc(var(--space-3) + 58px);
+    bottom: calc(var(--space-3) + 64px);
+    /* clear of the minimap (96px at var(--space-2)): a long label ends in "…", a pair wraps upward (rideButton.css) */
+    max-width: calc(100% - var(--space-2) - 96px - var(--space-2) - var(--space-3));
+  }
+  .town-pill.town-ride > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
@@ -856,6 +894,8 @@
 .town-toast {
   position: absolute;
   inset: 68px 0 auto 0;
+  /* over the quest and the order carried (a phone puts them in one row), under a celebration's card (it waits for it) */
+  z-index: 5;
   display: flex;
   justify-content: center;
   margin: 0;
@@ -1957,6 +1997,7 @@
 .town-stage.is-full .town-hud,
 .town-stage.is-full .town-toast,
 .town-stage.is-full .town-quest,
+.town-stage.is-full .town-topleft,
 .town-stage.is-full .town-actions {
   /* same safe-area shift as the HUD — without this the quest sat at a fixed top and overlapped the header (2026-12-04) */
   margin: var(--town-safe-t) var(--town-safe-r) 0 var(--town-safe-l);

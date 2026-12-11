@@ -2026,9 +2026,19 @@ whatever the schedule says.
   line on what it is and where, "Thử ngay" (the one primary: walks there and opens it) and "Để sau" (no card again;
   the dot stays). At most ONE card a visit (a page load), 1.5 s after free play settles; never in a talk, a panel, the
   build sheet, the map, the gift sheet, the affection wheel or Leo's welcome, nor while the player stands beside
-  somebody or something; the main button (on a phone the one to the suggested person, up nearly all the time) waits
+  somebody or something, beside a vehicle or on one (1.5 s of calm, read from `rideState()`); the main button (on a phone the one to the suggested person, up nearly all the time) waits
   while the card is up: one primary on screen. The others wait for the next visit,
   in the table's order. The minimap steps aside while it is up (on a phone it sat on the card).
+- **Nothing covers a card (2026-12-11).** On the owner's phone (390 px, English) "Just take it" / "Rent · 5 xu" sat on
+  the lower half of "New: Deliveries for Emma" and hid its buttons. The rules now: a card at the bottom (Leo's welcome,
+  a tour card, how a delivery ended: TownPage `bottomCard`) makes the ride's buttons, the vehicle's radio and a keeper's
+  shout wait; on a stage ≤ 720 px the ride row stands level with the minimap above the main button (two lines of a
+  phone's main button fit under it), never wider than the room beside the minimap: a long label ends in "…" and the
+  pair "Lấy luôn" / "Thuê" wraps upward. At the top, the quest followed and the order carried share one column
+  (`.town-topleft`: the chip under the quest; it sat on the quest card before), the passing toast sits above both (on
+  a phone it was drawn under the quest card) and waits while a celebration's card is up. Seen at 375 × 812 (EN light,
+  VI dark) on the software renderer: tour card beside a hire bike with no ride buttons, then "Later" and the pair
+  wrapped clear of the minimap; the chip under the quest card. The toast's layering was not caught on a picture.
 - **The dot.** A tile opened lately carries a dot until it is first opened, and "Chơi" itself carries one while any
   does. Opening it any way (the menu, the card, another panel's button, a link, its spot in the world) clears it.
 - **No dead ends.** Every way in that is the natural one still opens a tile not yet in the menu, and then it stays

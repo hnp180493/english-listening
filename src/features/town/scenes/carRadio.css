@@ -21,8 +21,8 @@
   color: var(--text-muted);
 }
 /* a narrow stage: the ride button sits above the main button's row, this one above it */
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .town-carradio {
-    bottom: calc(var(--space-3) + 58px + 48px);
+    bottom: calc(var(--space-3) + 64px + 48px);
   }
 }
