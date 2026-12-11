@@ -9,7 +9,7 @@ import { collidersIn, findPath, nearestWalkable, onLand, walkable } from '../../
 import { wayFromHere } from '../../engine/guideWay';
 import { WATER_LEVEL } from './terrain';
 import { lootItem } from '../../../../data/townGame';
-import { TOWN_WORLD, type ActivitySpotId, type PlaceId, type Tile, type TownWorld } from '../../../../data/townWorld';
+import { SEA_FISH_THING, TOWN_WORLD, type ActivitySpotId, type PlaceId, type Tile, type TownWorld } from '../../../../data/townWorld';
 import { ACTIVITIES } from '../../activities/types';
 import { thingName } from '../../scenes/things';
 import { cameraDt, springStep } from '../../engine/spring';
@@ -63,7 +63,7 @@ import { doorwayOf, outsideSpots, outsideTalkStep, sameSetting, type Doorway, ty
 import { buildInterior, isInteriorId, type InteriorId, type RoomSet } from '../interiors/rooms';
 import { homeRoomKey, placeHome } from '../interiors/recipes/myhome';
 import { RoomStage } from './roomStage';
-import { FishShow, pierWalk, type FishPhase } from './fishShow';
+import { FishShow, nearHarbourFish, pierWalk, type FishPhase } from './fishShow';
 import { tl, tr } from '../../../../i18n';
 import { TOWN_PROBE } from '../probe';
 
@@ -1817,7 +1817,7 @@ export class TownEngine3D {
       i = this.rides.length - 1;
     }
     const r = this.rides[i];
-    const off = this.seatOffset(kind, heading);
+    const off = this.seatOffset(kind, heading, v);
     r.x = p.x - off.x;
     r.y = p.y - off.y;
     r.heading = heading;
@@ -1833,16 +1833,16 @@ export class TownEngine3D {
 
   /**
    * From a vehicle's middle to where its rider is (world tiles), the vehicle heading `heading`: along it to the seat,
-   * and for an avatar in a car sideways to the driver's seat (vehicles3d.ts seatPlace).
+   * and for an avatar in a car sideways to the driver's seat (vehicles3d.ts seatPlace; `v` = car style).
    */
-  private seatOffset(kind: VehicleKind, heading: number): { x: number; y: number } {
-    const s = seatPlace(kind, heading);
+  private seatOffset(kind: VehicleKind, heading: number, v = 0): { x: number; y: number } {
+    const s = seatPlace(kind, heading, v);
     return { x: s.x, y: s.y };
   }
 
   /** How high the rider's seat is (tiles): the cushion's top for an avatar in a car, else where the round body sits. */
-  private seatHeight(kind: VehicleKind): number {
-    return seatPlace(kind, 0).h;
+  private seatHeight(kind: VehicleKind, v = 0): number {
+    return seatPlace(kind, 0, v).h;
   }
 
   /**
@@ -1869,7 +1869,7 @@ export class TownEngine3D {
     const spec = RIDES[r.kind];
     this.cancelWalk();
     // onto its seat, facing the way it faces
-    const off = this.seatOffset(r.kind, r.heading);
+    const off = this.seatOffset(r.kind, r.heading, r.v ?? 0);
     this.sim.placePlayer({ x: r.x + off.x, y: r.y + off.y }, r.heading);
     this.riding = i;
     this.ridePace = r.speed ?? spec.speed;
@@ -1920,7 +1920,7 @@ export class TownEngine3D {
       if (i === this.riding && me) {
         // the seat under the player, the vehicle the way the body faces; a horse's back rises and falls at a trot
         r.heading = me.heading;
-        const off = this.seatOffset(r.kind, r.heading);
+        const off = this.seatOffset(r.kind, r.heading, r.v ?? 0);
         r.x = me.rx - off.x;
         r.y = me.rz - off.y;
         r.mesh.position.set(r.x, this.town.lift(r.x, r.y), r.y);
@@ -3155,8 +3155,12 @@ export class TownEngine3D {
   private nearNow(still: boolean): Near {
     const p = this.sim.player;
     if (still && (p.moving || p.v > 0.05)) return null;
+    // harbour jetty: Câu cá on the quay OR anywhere on the planks (stand-only reach hid the button mid-pier)
+    if (this.town.activities.has(SEA_FISH_THING) && nearHarbourFish(this.world, p.x, p.y)) {
+      return { kind: 'activity', id: SEA_FISH_THING };
+    }
     // (a thing that is not there now, the bus before its station, is no spot: town.activities has what stands)
-    const act = this.activitySpots.find(([id, a]) => this.town.activities.has(id) && Math.hypot(a.stand.x + 0.5 - p.x, a.stand.y + 0.5 - p.y) < SPOT_REACH);
+    const act = this.activitySpots.find(([id, a]) => id !== SEA_FISH_THING && this.town.activities.has(id) && Math.hypot(a.stand.x + 0.5 - p.x, a.stand.y + 0.5 - p.y) < SPOT_REACH);
     if (act) return { kind: 'activity', id: act[0] };
     let near: Near = null;
     let best = TALK_REACH;
@@ -3329,7 +3333,10 @@ export class TownEngine3D {
       tz += Math.sin(h) * SEAT_FORWARD;
       (p.ch as Character3DPlus).setSeatHeight?.(SEAT_TOP);
     }
-    if (a.kind === 'player' && this.riding >= 0) (p.ch as Character3DPlus).setSeatHeight?.(this.seatHeight(this.rides[this.riding].kind) + rideLift(this.rides[this.riding].mesh) * this.rideScale());
+    if (a.kind === 'player' && this.riding >= 0) {
+      const ride = this.rides[this.riding];
+      (p.ch as Character3DPlus).setSeatHeight?.(this.seatHeight(ride.kind, ride.v ?? 0) + rideLift(ride.mesh) * this.rideScale());
+    }
     // (what is ridden: an avatar poses for a bike, a horse, a car each in its way: chars/vrmBody.ts)
     if (a.kind === 'player') (p.ch as Partial<Character3DPlus>).ride = this.riding >= 0 ? this.rides[this.riding].kind : null;
     const gap = Math.hypot(tx - p.rx, tz - p.rz);
@@ -3901,9 +3908,10 @@ export class TownEngine3D {
     u.end();
   }
 
-  /** Raining hard enough to put an umbrella up (a shower, a storm; not a drizzle as the sky clears). */
+  /** Raining hard enough to put an umbrella up (aligned with visible rain streaks; not a clearing drizzle). */
   private get wetOut(): boolean {
-    return this.sky.mix.rain > 0.3;
+    // was 0.3: umbrellas stayed up while night streaks were too faint to see (owner 2026-12-12)
+    return this.sky.mix.rain > 0.45;
   }
 
   private updateKids(dt: number): void {
@@ -4391,9 +4399,11 @@ export class TownEngine3D {
       return;
     }
     if (!this.fish) {
-      const way = pierWalk(this.world);
       const p = this.sim.player;
-      if (!way || this.room || Math.hypot(p.x - way.from.x, p.y - way.from.y) > 1.6) return;
+      const way = pierWalk(this.world, p);
+      // quay stand or already out on the planks (harbour tip can be ~4 tiles from the stand)
+      const nearWay = way ? Math.min(Math.hypot(p.x - way.from.x, p.y - way.from.y), Math.hypot(p.x - way.to.x, p.y - way.to.y)) : Infinity;
+      if (!way || this.room || nearWay > 5) return;
       this.fish = new FishShow(way, this.town.mats.std);
       this.town.scene.add(this.fish.group);
       this.quiet();

@@ -14,7 +14,7 @@ import { dressWhenNear, parkAvatar, standInWhileBare, undressNow } from '../char
 import { assignDrivers } from './driverSeats';
 import { Merge, shapes } from './merge';
 import type { StageExtraCtx } from './stageExtra';
-import { rideScaleOf, seatPlace, vehicleGeometry } from './vehicles3d';
+import { policeVehicleGeometry, rideScaleOf, seatPlace, vehicleGeometry } from './vehicles3d';
 
 const MAX_CARS = 24;
 /** Where a post stands from its box's corner (tiles, out onto the pavement), its height and its head's. */
@@ -139,20 +139,21 @@ export class TrafficLayer {
     this.group.add(this.headlights);
     // a pool of townspeople for the traffic (grown when more cars drive than it has: addDriver)
     for (let i = 0; i < MAX_CARS; i++) this.addDriver();
-    // the patrol car: a blue car with a bar of lamps on its windscreen, and an officer in the seat
+    // the patrol car: white + navy stripe + roof lightbar (policeVehicleGeometry), officer in the seat
     this.patrol = new Group();
-    const pgeo = vehicleGeometry('car', 1);
+    const pgeo = policeVehicleGeometry();
     if (pgeo) {
       this.geos.push(pgeo);
       const body = new Mesh(pgeo, ctx.mats.std);
       body.castShadow = true;
       this.patrol.add(body);
     }
-    const lampGeo = shapes.box(0.12, 0.05, 0.16, 0.02, 1);
+    const lampGeo = shapes.box(0.1, 0.07, 0.2, 0.02, 1);
     const blue = new Mesh(lampGeo, new MeshBasicMaterial({ color: '#2f6dff', toneMapped: false }));
     const red = new Mesh(lampGeo, new MeshBasicMaterial({ color: '#ff3040', toneMapped: false }));
-    blue.position.set(0.12, 0.62, -0.1);
-    red.position.set(0.12, 0.62, 0.1);
+    // on the roof bar (vehicles3d policeVehicleGeometry bar at y≈0.78)
+    blue.position.set(-0.02, 0.86, -0.12);
+    red.position.set(-0.02, 0.86, 0.12);
     this.lamps = [blue, red];
     this.patrol.add(blue, red);
     this.patrol.scale.setScalar(scale);
@@ -182,9 +183,9 @@ export class TrafficLayer {
     this.drivers.push(ch);
   }
 
-  /** Seat a driver in a car at (x, y) facing `heading` (ride='car': wheel reach + RIDE_GROW like the player). */
-  private putDriver(ch: Character3DPlus, x: number, y: number, heading: number, dt: number, night: number): void {
-    const seat = seatPlace('car', heading);
+  /** Seat a driver in a car at (x, y) facing `heading` (`v`: car style — pickup cab vs bed). */
+  private putDriver(ch: Character3DPlus, x: number, y: number, heading: number, dt: number, night: number, v = 0): void {
+    const seat = seatPlace('car', heading, v);
     const px = x + seat.x;
     const py = y + seat.y;
     const g = this.ctx.lift(px, py);
@@ -248,7 +249,7 @@ export class TrafficLayer {
       const di = this.seats.get(c.id)!;
       while (this.drivers.length <= di) this.addDriver();
       seen.add(di);
-      this.putDriver(this.drivers[di], c.x, c.y, heading, dt, night);
+      this.putDriver(this.drivers[di], c.x, c.y, heading, dt, night, c.v);
     }
     this.cars.forEach((mesh, k) => {
       mesh.count = counts[k];

@@ -28,7 +28,7 @@ import {
 import type { TownPlace } from '../../core/town/types';
 import type { PlaceView as TownPlaceView } from '../../core/town/overview';
 import type { FriendView } from '../../core/town/friendship';
-import { BUS_THING, PLACE_IDS, TOWN_WORLD, WORLD_ACTIVITIES, type ActivitySpotId, type PlaceId } from '../../data/townWorld';
+import { BUS_THING, PLACE_IDS, SEA_FISH_THING, TOWN_WORLD, WORLD_ACTIVITIES, type ActivitySpotId, type PlaceId } from '../../data/townWorld';
 import { thingPrompt } from './scenes/things';
 import { WEATHER_NAME } from '../../core/town/world';
 import { scenesHeard, townToday } from '../../core/town/worldStore';
@@ -37,6 +37,7 @@ import { useTownFarm, useTownGame } from '../../core/town/gameStore';
 import { fieldLook, FARM_LOOK_SLOTS, type CropStage } from '../../core/town/farm';
 import { useTownCelebrations, type TownCelebration } from '../../core/town/store';
 import ActivityHost from './ActivityHost';
+import { preloadFishPanel } from './activities/registry';
 import Celebrations from './activities/album/Celebrations';
 import { ACTIVITIES, hasSpot, type ActivityId } from './activities/types';
 import { Portrait } from './art';
@@ -803,6 +804,7 @@ export default function TownPage() {
 
   const openActivity = useCallback((id: ActivityId, from: 'hud' | 'stage' = 'stage') => {
     activityFrom.current = from;
+    if (id === 'fish') preloadFishPanel();
     setTownUi({ welcomed: true });
     setBuild(null);
     setGifting(null);
@@ -925,6 +927,8 @@ export default function TownPage() {
     (id: ActivitySpotId) => {
       // the house's lot, its board, the house itself (data/townHomeSite.ts HOME_THING): "Nhà của bạn"
       if (id === HOME_THING) openActivity('home');
+      // harbour jetty: same Câu cá panel as the lake pier (data/townWorld SEA_FISH_THING)
+      else if (id === SEA_FISH_THING) openActivity('fish');
       else if (id.startsWith('thing:')) {
         setListenAt(id);
         openActivity('listen');
@@ -1177,13 +1181,21 @@ export default function TownPage() {
   // beside somebody with no episode: street chat label; an episode waiting keeps "Tập N" (they stand at that door)
   const nearShown = nearPlace && nearStreet && !nearPlace.episode ? { ...nearPlace, episode: null } : nearPlace;
   const nearActivity = near?.kind === 'activity' ? ACTIVITIES.find((a) => a.id === near.id) : undefined;
+  // harbour jetty shares the fish panel (SEA_FISH_THING), not a listen bench
+  const nearSeaFish = near?.kind === 'activity' && near.id === SEA_FISH_THING;
+  // warm the fish chunk while the prompt is up so "Đang mở…" is not waiting on a cold import
+  useEffect(() => {
+    if (nearSeaFish || nearActivity?.id === 'fish') preloadFishPanel();
+  }, [nearSeaFish, nearActivity?.id]);
   // a bench, the radio (data/townWorld WORLD_THINGS): "Ngồi xuống nghe", "Nghe radio"
-  const nearThing = near?.kind === 'activity' ? thingPrompt(near.id) : null;
+  const nearThing = near?.kind === 'activity' && !nearSeaFish ? thingPrompt(near.id) : null;
   // phone: keep "Tới gặp …" so the stage walks there (hard to steer by thumb); desktop: walk yourself (owner 2026-12-01)
   const phonePrompt = narrowStage();
   const prompt: { icon: typeof Hammer; text: string; build: boolean; id: string; activity?: ActivityId; person?: boolean; spot?: ActivitySpotId } | null = nearActivity
     ? { icon: Sparkles, text: nearActivity.name, build: false, id: nearActivity.id, activity: nearActivity.id }
-    : nearThing && near?.kind === 'activity'
+    : nearSeaFish
+      ? { icon: Sparkles, text: 'Câu cá', build: false, id: SEA_FISH_THING, activity: 'fish' }
+      : nearThing && near?.kind === 'activity'
       ? { icon: Ear, text: nearThing, build: false, id: near.id, spot: near.id }
       : near?.kind === 'resident' && near.placeId === visitor
         ? { icon: Heart, text: tl`Gặp ${cityPerson(visitor)?.name ?? ''}`, build: false, id: visitor, activity: 'love' as ActivityId }

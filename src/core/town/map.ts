@@ -57,6 +57,77 @@ const GRIDS = new WeakMap<TownWorld, Grid>();
 /** Ground a body may stand on (whatever stands there): grass, path, plaza, a tree's or the fountain's ground. */
 const GROUND = new Set(['.', '=', 'o', 'T', 't', 'F', ':', 'p']);
 
+/**
+ * Half-width of a jetty's walkable strip (props3d jetty deck ~0.9 wide). Was 0.42: keyboard drift of a few
+ * centimetres left the strip, shoreStop treated it as water and the body stuck mid-pier (owner 2026-12-12
+ * "vẫn đéo đc" standing halfway to the lamp).
+ */
+const DECK_HALF_W = 0.55;
+/** How far off the planks (sideways) before we give up and treat it as open water. */
+const DECK_SNAP_W = 0.95;
+
+/**
+ * Plank decks over water (scenery jetty): walkable even though the tiles under them are '~'.
+ * `at` is the SHORE end; the planks run `len` tiles along +x / +y — same as props3d.ts and drawMap.ts.
+ * Owner 2026-12-12: treating `at` as the centre made walkable cover only the first half of the mesh
+ * ("vẫn đéo đc" stuck mid-pier with the lamp still ahead).
+ */
+export function deckTiles(world: TownWorld): ReadonlySet<string> {
+  const out = new Set<string>();
+  for (const s of world.scenery ?? []) {
+    if (s.kind !== 'jetty' || !s.at) continue;
+    const len = s.len ?? 7;
+    const halfW = DECK_HALF_W;
+    const alongY = s.dir === 'y';
+    const x0 = alongY ? s.at.x - halfW : s.at.x;
+    const x1 = alongY ? s.at.x + halfW : s.at.x + len;
+    const y0 = alongY ? s.at.y : s.at.y - halfW;
+    const y1 = alongY ? s.at.y + len : s.at.y + halfW;
+    for (let y = Math.floor(y0); y <= Math.floor(y1 - 1e-6); y++) {
+      for (let x = Math.floor(x0); x <= Math.floor(x1 - 1e-6); x++) {
+        // only tiles whose centre still sits on the planks
+        if (x >= 0 && y >= 0 && x < world.size && y < world.size && onDeck(world, x + 0.5, y + 0.5)) out.add(`${x},${y}`);
+      }
+    }
+  }
+  return out;
+}
+
+/** True when (x, y) sits on a jetty's planks (continuous, not only tile centres). */
+export function onDeck(world: TownWorld, x: number, y: number): boolean {
+  for (const s of world.scenery ?? []) {
+    if (s.kind !== 'jetty' || !s.at) continue;
+    const len = s.len ?? 7;
+    const halfW = DECK_HALF_W;
+    const alongY = s.dir === 'y';
+    if (alongY) {
+      if (y >= s.at.y && y <= s.at.y + len && Math.abs(x - s.at.x) <= halfW) return true;
+    } else if (x >= s.at.x && x <= s.at.x + len && Math.abs(y - s.at.y) <= halfW) return true;
+  }
+  return false;
+}
+
+/**
+ * Body drifted off the plank strip but still beside the jetty: pull back onto the deck centreline.
+ * Null when far from every jetty (real open water / shore).
+ */
+export function deckSnap(world: TownWorld, x: number, y: number): { x: number; y: number } | null {
+  for (const s of world.scenery ?? []) {
+    if (s.kind !== 'jetty' || !s.at) continue;
+    const len = s.len ?? 7;
+    const alongY = s.dir === 'y';
+    if (alongY) {
+      if (y < s.at.y || y > s.at.y + len || Math.abs(x - s.at.x) > DECK_SNAP_W) continue;
+      if (Math.abs(x - s.at.x) <= DECK_HALF_W) return null;
+      return { x: s.at.x, y: Math.min(s.at.y + len, Math.max(s.at.y, y)) };
+    }
+    if (x < s.at.x || x > s.at.x + len || Math.abs(y - s.at.y) > DECK_SNAP_W) continue;
+    if (Math.abs(y - s.at.y) <= DECK_HALF_W) return null;
+    return { x: Math.min(s.at.x + len, Math.max(s.at.x, x)), y: s.at.y };
+  }
+  return null;
+}
+
 function gridOf(world: TownWorld): Grid {
   const cached = GRIDS.get(world);
   if (cached) return cached;
@@ -68,6 +139,12 @@ function gridOf(world: TownWorld): Grid {
       const ch = world.rows[y]?.[x];
       ground[y * size + x] = ch !== undefined && GROUND.has(ch) ? 1 : 0;
     }
+  }
+  // jetty planks over '~': open for pathfinding and not a water solid box
+  for (const key of deckTiles(world)) {
+    const [xs, ys] = key.split(',');
+    const i = Number(ys) * size + Number(xs);
+    ground[i] = 1;
   }
   open.set(ground);
   const colliders = world.walk?.colliders ?? collidersOf(world);
@@ -222,17 +299,23 @@ export function shoreDistance(world: TownWorld, x: number, y: number): number {
 
 /**
  * A body's middle may be at (x, y) as far as the water goes: on the drawn land, SHORE_STAND or more from the
- * waterline. True for a world without water.
+ * waterline, or on a jetty's planks over the sea. True for a world without water.
  */
 export function onLand(world: TownWorld, x: number, y: number): boolean {
+  if (onDeck(world, x, y)) return true;
   return shoreDistance(world, x, y) >= SHORE_STAND - 1e-4;
 }
 
 /**
  * Where a body's middle goes so that it stands on the drawn land (SHORE_STAND from the waterline): straight away
- * from the water. Null when it stands there already, or out in deep water (no edge near to be pushed to).
+ * from the water. Null when it stands there already, out in deep water, or on a jetty's planks (owner 2026-12-12:
+ * shoreStop kept shoving the player off the first pier boards — "có ra đc đéo đâu").
  */
 export function shoreStop(world: TownWorld, x: number, y: number): { x: number; y: number } | null {
+  if (onDeck(world, x, y)) return null;
+  // drifted off the planks sideways: snap back onto the deck, do not shove toward the quay
+  const onto = deckSnap(world, x, y);
+  if (onto) return onto;
   const s = shoreDistance(world, x, y);
   if (s >= SHORE_STAND - 1e-4 || s <= -1) return null;
   const h = 0.04;

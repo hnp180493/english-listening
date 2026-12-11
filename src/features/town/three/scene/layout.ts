@@ -90,7 +90,8 @@ export function tufts(world: TownWorld, density = 1): Tuft[] {
       if (row[x] !== '.' || busy.has(`${x},${y}`)) continue;
       const n = Math.floor(per + hash2(x, y, 21));
       for (let i = 0; i < n; i++) {
-        const flower = hash2(x, y, 30 + i) < 0.28;
+        // a few more wildflowers so the lanes read less bare (owner 2026-12-11, thị trấn)
+        const flower = hash2(x, y, 30 + i) < 0.36;
         out.push({
           x: x + 0.12 + hash2(x, y, 40 + i) * 0.76,
           z: y + 0.12 + hash2(x, y, 50 + i) * 0.76,

@@ -833,7 +833,7 @@ sand, walkable like grass), then the sea ('~' tiles at the map's edge). Its part
   island's west edge (a coast road out into the mountains' foot) east to the cape; beach huts in the dunes, umbrellas
   with loungers on the sand, benches looking out to sea, a lantern and a signpost where the footpath comes down.
 - **Bến cảng** (x 72..83): the main road goes on east past the old bus stop to a little quay (x 78..80, y 50..54) with a
-  fish stall and two lanterns, and a wooden jetty (seen only) out over the sea with boats bobbing round it; a coast lane
+  fish stall and two lanterns, and a wooden jetty out over the sea (walkable planks + Câu cá, 2026-12-12) with boats bobbing round it; a coast lane
   (x 74) joins it to the promenade, a lane from the east lane's bend (y 30) to the east beach.
 - **Mũi hải đăng** (the near corner): a rocky cape on a low knoll with the lighthouse (its lamp lit at night), a bench,
   a few rocks.

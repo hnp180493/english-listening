@@ -30,6 +30,8 @@ import { wetSoon } from '../../../core/town/skyNow';
 import { releaseTrafficSource, setTrafficSource, type TrafficSnapshot } from '../../../core/town/radioTraffic';
 import { freshPace, hitting, paceReset, paceStep, type Pace } from './pace';
 import { reportCrash } from './tumble';
+import { patrolWantsSiren, setSirenSound } from '../sfx';
+import { getTownUi } from '../townUi';
 
 /** How many cars drive Westbay (AFK-feel night life; capped by TrafficLayer MAX_CARS). */
 export const TRAFFIC_CARS = 24;
@@ -211,6 +213,8 @@ export class StreetsWorld implements StageExtra {
       // (a dip into a room or "Đến ngay": the next open-world frame must not treat the jump as a red-light run, nor as
       // a ride at speed: the window is shut too, QA 2026-11-29 NEW-M7)
       this.pace = paceReset(this.pace, this.ctx.sim.placed);
+      // indoors: cut the siren (update returns before the chase wiring below)
+      setSirenSound(false, getTownUi().sound);
       return;
     }
     this.layer.setVisible(true);
@@ -283,6 +287,8 @@ export class StreetsWorld implements StageExtra {
     // draw (each car a townsperson at the wheel)
     this.layer.setCars(this.cars, dt, night);
     const sNow = streets.search();
+    // job guard cars stay silent; a real search gets the siren (owner 2026-12-12 "đéo có còi hú")
+    setSirenSound(patrolWantsSiren(!!sNow, !!jobAt), getTownUi().sound);
     this.layer.setPatrol(jobAt ? { ...jobAt, heading: jobHeading, guard: jobGuard } : sNow ? sNow.patrol : null, dt, night);
     this.layer.setLights(now);
   }
@@ -300,6 +306,7 @@ export class StreetsWorld implements StageExtra {
   }
 
   dispose(): void {
+    setSirenSound(false, false);
     // the page left during a job's patrol: it is over, and nobody was seen
     if (this.jobRun) {
       this.jobRun = null;

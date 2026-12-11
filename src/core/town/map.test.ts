@@ -6,6 +6,7 @@ import {
   onLand,
   solidsNear,
   shoreDistance,
+  shoreStop,
   waterEdge,
   findPath,
   inBounds,
@@ -21,6 +22,7 @@ import {
   tileOfPlaceDoor,
   walkable,
 } from './map';
+// deckTiles / onDeck covered via walkable + onLand on the harbour jetty below
 
 const P = (x: number, y: number) => ({ x, y });
 
@@ -243,5 +245,26 @@ describe('somebody fishing stands at the water (owner, 2026-11-26: "câu cá tr�
   });
   it('no water ahead: no edge', () => {
     expect(waterEdge(world, 40.5, 30.5, { x: 1, y: 0 })).toBeNull();
+  });
+});
+
+describe('harbour jetty deck (owner 2026-12-12: walk out onto the bridge)', () => {
+  it('planks over the sea are walkable and onLand', () => {
+    expect(walkable(P(81, 52), TOWN_WORLD)).toBe(true);
+    expect(walkable(P(82, 52), TOWN_WORLD)).toBe(true);
+    expect(walkable(P(83, 52), TOWN_WORLD)).toBe(true);
+    expect(onLand(TOWN_WORLD, 83.1, 52.5)).toBe(true);
+  });
+
+  it('finds a path from the quay out along the jetty', () => {
+    const path = findPath(P(79, 52), P(83, 52), TOWN_WORLD);
+    expect(path.length).toBeGreaterThan(0);
+    expect(path[path.length - 1]).toEqual(P(83, 52));
+  });
+
+  it('shoreStop does not shove the player off the first planks', () => {
+    // sand just inland of the waterline, and the first planks over '~'
+    expect(shoreStop(TOWN_WORLD, 81.5, 52.5)).toBeNull();
+    expect(shoreStop(TOWN_WORLD, 82.2, 52.5)).toBeNull();
   });
 });

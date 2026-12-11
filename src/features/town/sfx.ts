@@ -146,13 +146,19 @@ export function playSfx(name: SfxName, enabled: boolean): void {
 
 /** Cut whatever is still ringing (a line is about to be spoken). */
 export function stopSfx(): void {
-  if (!ctx || !master) return;
   try {
-    const old = master;
-    master = null;
-    old.gain.cancelScheduledValues(ctx.currentTime);
-    old.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
-    window.setTimeout(() => old.disconnect(), 200);
+    if (ctx && master) {
+      const old = master;
+      master = null;
+      old.gain.cancelScheduledValues(ctx.currentTime);
+      old.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+      window.setTimeout(() => old.disconnect(), 200);
+    }
+    // rain + siren sit on their own bus: drop them now (do not re-apply — utterance id is often still null here)
+    if (ctx) {
+      if (sirenGain) sirenGain.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+      if (rainGain) rainGain.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+    }
   } catch {
     // nothing to stop
   }
@@ -190,6 +196,7 @@ export function holdWeatherSound(held: boolean): void {
   if (weatherHeld === held) return;
   weatherHeld = held;
   applyRainSound();
+  applySirenSound();
 }
 
 /**
@@ -233,6 +240,85 @@ function applyRainSound(): void {
     rainGain.gain.setTargetAtTime(want * 0.05, ac.currentTime, want > 0 ? 0.6 : 0.12);
   } catch {
     // decoration: never break the game
+  }
+}
+
+// ───────────────────────── police siren (Westbay chase) ─────────────────────────
+
+let sirenWant = false;
+let sirenEnabled = false;
+let sirenOsc: OscillatorNode | null = null;
+let sirenGain: GainNode | null = null;
+let sirenLfo: OscillatorNode | null = null;
+
+/**
+ * Pure: a real Westbay search (not a job / Bayline guard car) wants the looping siren.
+ * streetsWorld: `setSirenSound(patrolWantsSiren(!!search, !!jobAt), ui.sound)`.
+ */
+export function patrolWantsSiren(searchActive: boolean, jobPatrol: boolean): boolean {
+  return searchActive && !jobPatrol;
+}
+
+/**
+ * Pure: whether that siren should be audible right now (effects on, no talk hold, no English in flight).
+ */
+export function sirenShouldPlay(chase: boolean, soundOn: boolean, talkHeld: boolean, speaking: boolean): boolean {
+  return chase && soundOn && !talkHeld && !speaking;
+}
+
+/**
+ * Looping hi-lo siren while a Westbay patrol is searching/chasing (streetsWorld). Off when effects are off, a talk
+ * holds the weather, or English is being spoken. Procedural Web Audio only (no files). Owner 2026-12-12: "đéo có còi hú".
+ */
+export function setSirenSound(on: boolean, enabled: boolean): void {
+  sirenWant = on;
+  sirenEnabled = enabled;
+  applySirenSound();
+}
+
+function applySirenSound(): void {
+  try {
+    const want = sirenShouldPlay(sirenWant, sirenEnabled, weatherHeld, currentUtteranceId() !== null);
+    if (!want) {
+      if (sirenGain) {
+        const ac = audio();
+        if (ac) sirenGain.gain.setTargetAtTime(0, ac.currentTime, 0.08);
+      }
+      return;
+    }
+    const ac = audio();
+    if (!ac) return;
+    // same wake as playSfx: chase can start before any one-shot has resumed the context
+    if (ac.state === 'suspended') void ac.resume().catch(() => {});
+    if (ac.state !== 'running') return;
+    if (!sirenOsc) {
+      sirenOsc = ac.createOscillator();
+      sirenOsc.type = 'square';
+      sirenGain = ac.createGain();
+      sirenGain.gain.value = 0;
+      // square LFO ≈ discrete hi↔lo (~0.85 Hz), mid 760 ± 220 → ~540 / 980 Hz
+      sirenLfo = ac.createOscillator();
+      sirenLfo.type = 'square';
+      sirenLfo.frequency.value = 0.85;
+      const lfoGain = ac.createGain();
+      lfoGain.gain.value = 220;
+      sirenOsc.frequency.value = 760;
+      sirenLfo.connect(lfoGain);
+      lfoGain.connect(sirenOsc.frequency);
+      const thin = ac.createBiquadFilter();
+      thin.type = 'bandpass';
+      thin.frequency.value = 780;
+      thin.Q.value = 0.55;
+      sirenOsc.connect(thin);
+      thin.connect(sirenGain);
+      // own bus (under voice): stopSfx mutes via applySirenSound, not the one-shot master
+      sirenGain.connect(ac.destination);
+      sirenOsc.start();
+      sirenLfo.start();
+    }
+    sirenGain!.gain.setTargetAtTime(0.07, ac.currentTime, 0.15);
+  } catch {
+    // decoration
   }
 }
 

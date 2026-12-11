@@ -108,8 +108,9 @@ export class Rain {
     // the usual shower close in, a thick one from high up (a streak is a pixel wide however far away)
     u.uDensity.value = USUAL + (1 - USUAL) * Math.min(1, (scale - 1) / 2);
     (u.uWind.value as Vector3).set(0.55 * wind + 0.12, -0.3 * wind, 0);
-    // dimmer at night (streaks are added on top of the picture)
-    u.uAlpha.value = (0.34 - 0.16 * night) * (1 + 0.5 * Math.min(1, (scale - 1) / 2));
+    // night used to crush alpha to ~0.18 — HUD said raining / umbrellas up but streaks were invisible
+    // (owner 2026-12-12 "trời đéo có mưa mà mang ô? … đéo thấy mưa nữa")
+    u.uAlpha.value = (0.42 - 0.08 * night) * (1 + 0.5 * Math.min(1, (scale - 1) / 2));
   }
 
   dispose(): void {

@@ -25,6 +25,12 @@ export const RIDE_SHOUTS: readonly RideShout[] = [
   { keeper: 'school', id: 'ride-shout-school', text: "Excuse me! That's actually my bike.", vi: 'Xin lỗi! Cái xe đó là của tôi đấy.' },
   // Sam, the scooter at the bus station
   { keeper: 'station', id: 'ride-shout-station', text: 'Oi! My scooter! Bring it back!', vi: 'Này! Xe của tôi! Mang trả đây!' },
+  // Emma, the hatch by the plaza
+  { keeper: 'cafe', id: 'ride-shout-cafe', text: "Hey! That's my car!", vi: 'Này! Xe của tôi đấy!' },
+  // Ben, the sedan on the market street
+  { keeper: 'shop', id: 'ride-shout-shop', text: 'Oi! Get off my car!', vi: 'Này! Xuống xe tôi!' },
+  // Zoe, the motorbike by the cinema
+  { keeper: 'cinema', id: 'ride-shout-cinema', text: 'Hey! My bike, thanks!', vi: 'Này! Xe máy của tôi!' },
   // Rico, the cars of his taxi firm
   { keeper: 'rico', id: 'ride-shout-rico', text: 'Oi! Get out of my cab!', vi: 'Này! Ra khỏi xe taxi của tôi!', city: true },
   // Pete, the bike left by the station that he lends out

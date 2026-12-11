@@ -76,7 +76,7 @@ describe('the keepers and their shouts', () => {
   it('every keeper is a real person of their map and has exactly one short shout; Westbay’s in the browser voice', () => {
     const keepers = [...(TOWN_WORLD.vehicles ?? []), ...(CITY_WORLD.vehicles ?? [])].map((v) => v.keeper).filter((k): k is string => !!k);
     expect(new Set(keepers)).toEqual(
-      new Set(['square', 'school', 'station', 'rico', 'pete', 'sol', 'jun', 'gus', 'frank', 'mei', 'nora', 'hal', 'kit', 'dana', 'colin', 'dev', 'fay', 'odile']),
+      new Set(['square', 'school', 'station', 'cafe', 'shop', 'cinema', 'rico', 'pete', 'sol', 'jun', 'gus', 'frank', 'mei', 'nora', 'hal', 'kit', 'dana', 'colin', 'dev', 'fay', 'odile']),
     );
     for (const v of TOWN_WORLD.vehicles ?? []) if (v.keeper) expect(townPlace(v.keeper), v.keeper).toBeTruthy();
     for (const v of CITY_WORLD.vehicles ?? []) if (v.keeper) expect(cityPerson(v.keeper), v.keeper).toBeTruthy();

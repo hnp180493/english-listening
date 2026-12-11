@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { DECORATION_IDS, PLACE_IDS, SEA_FISH_THING, TOWN_WORLD } from '../../../../data/townWorld';
+import { findPath, onDeck, onLand, shoreStop, walkable } from '../../../../core/town/map';
+import { BODY_RADIUS } from '../../../../core/town/colliders';
+import { bodyFits, TownSim } from '../../engine/sim';
+
+/** Last on-map deck tile (shore 81.5 + len 6 hangs past map; pathfinding tip = tile 83). */
+const TIP = { x: 83, y: 52 };
+const MID = { x: 82, y: 52 };
+const QUAY = { x: 79, y: 52 };
+
+describe('harbour pier: walk out for real (owner 2026-12-12)', () => {
+  it('path + continuous steps reach the tip without shoreStop shoving back', () => {
+    const path = findPath(QUAY, TIP, TOWN_WORLD);
+    expect(path.length).toBeGreaterThan(0);
+    expect(path[path.length - 1]).toEqual(TIP);
+
+    let x = QUAY.x + 0.5;
+    let y = QUAY.y + 0.5;
+    const goal = { x: TIP.x + 0.5, y: TIP.y + 0.5 };
+    for (let i = 0; i < 100; i++) {
+      const dx = goal.x - x;
+      const dy = goal.y - y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.08) break;
+      const step = Math.min(0.12, dist);
+      const nx = x + (dx / dist) * step;
+      const ny = y + (dy / dist) * step;
+      expect(shoreStop(TOWN_WORLD, nx, ny), `shoreStop at ${nx},${ny}`).toBeNull();
+      expect(onDeck(TOWN_WORLD, nx, ny) || onLand(TOWN_WORLD, nx, ny)).toBe(true);
+      expect(bodyFits(nx, ny, BODY_RADIUS, TOWN_WORLD), `bodyFits ${nx},${ny}`).toBe(true);
+      x = nx;
+      y = ny;
+    }
+    expect(Math.hypot(x - goal.x, y - goal.y)).toBeLessThan(0.15);
+  });
+
+  it('sideways drift mid-pier snaps onto the deck instead of sticking in the water', () => {
+    const stop = shoreStop(TOWN_WORLD, 82.5, 53.2);
+    expect(stop).toEqual({ x: 82.5, y: 52.5 });
+    expect(onDeck(TOWN_WORLD, 82.5, 52.5)).toBe(true);
+    expect(walkable(TIP, TOWN_WORLD)).toBe(true);
+  });
+
+  it('Câu cá hitbox is only the quay — tip clicks stay walkable tiles, not the fish activity', () => {
+    const spot = TOWN_WORLD.activities?.[SEA_FISH_THING];
+    expect(spot?.box).toBeTruthy();
+    const b = spot!.box!;
+    const tipCx = TIP.x + 0.5;
+    const tipCy = TIP.y + 0.5;
+    const inside =
+      tipCx >= b.x - b.w / 2 && tipCx <= b.x + b.w / 2 && tipCy >= b.y - b.d / 2 && tipCy <= b.y + b.d / 2;
+    expect(inside, 'tip must not be inside SEA_FISH box').toBe(false);
+    expect(walkable(TIP, TOWN_WORLD)).toBe(true);
+  });
+
+  it('TownSim.walkToTile from mid-pier reaches the tip tile', () => {
+    const sim = new TownSim(TOWN_WORLD, () => 0.5, MID, { life: false });
+    sim.setState({ built: [...PLACE_IDS], decorations: [...DECORATION_IDS] });
+    sim.placePlayer({ x: MID.x + 0.5, y: MID.y + 0.5 }, 0);
+    expect(sim.walkToTile(TIP)).toBe(true);
+    for (let i = 0; i < 600; i++) {
+      sim.update(1 / 30);
+      if (sim.player.tile.x === TIP.x && sim.player.tile.y === TIP.y) break;
+      if (sim.walkLeft() === null) break;
+    }
+    expect(sim.player.tile).toEqual(TIP);
+    expect(sim.player.x).toBeGreaterThan(83);
+    expect(onDeck(TOWN_WORLD, sim.player.x, sim.player.y) || walkable(sim.player.tile, TOWN_WORLD)).toBe(true);
+  });
+});

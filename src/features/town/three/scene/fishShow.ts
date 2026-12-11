@@ -4,9 +4,13 @@
 // panel's own phases (FishPanel → ActivityHost → TownStageHandle.fishing → engine3d), never by itself.
 
 import { Group, Mesh, MeshBasicMaterial, RingGeometry, type BufferGeometry, type Material } from 'three';
-import type { TownWorld } from '../../../../data/townWorld';
+import { onDeck } from '../../../../core/town/map';
+import { SEA_FISH_THING, type TownWorld } from '../../../../data/townWorld';
 import { Merge, shapes } from './merge';
 import { WATER_LEVEL } from './terrain';
+
+/** Same reach as engine3d SPOT_REACH: beside the quay stand. */
+const QUAY_REACH = 0.8;
 
 /** The panel's phases (activities/fish/PondScene.tsx PondPhase). */
 export type FishPhase = 'idle' | 'waiting' | 'bite' | 'listening' | 'caught' | 'escaped';
@@ -36,24 +40,68 @@ export interface FishPose {
   line: { x: number; y: number; z: number } | null;
 }
 
-/** Where on the pier: from the activity's spot out to the end over the water, and the float a little further out. */
-export function pierWalk(world: TownWorld): { from: { x: number; y: number }; to: { x: number; y: number }; float: { x: number; y: number }; heading: number } | null {
+export type PierWay = { from: { x: number; y: number }; to: { x: number; y: number }; float: { x: number; y: number }; heading: number };
+
+/** Lake pier (prop `pier`): planks run shore → water along −x. */
+function lakePierWay(world: TownWorld): PierWay | null {
   const spot = world.activities?.fish;
   const pier = world.props.find((p) => p.kind === 'pier');
   if (!spot || !pier?.at) return null;
   const from = { x: spot.stand.x + 0.5, y: spot.stand.y + 0.5 };
-  // the planks run from the shore along −x (props3d.ts 'pier'); the end is a step short of the last post
   const to = { x: pier.at.x - 0.78, y: pier.at.y };
   const heading = Math.atan2(spot.look.y - from.y, spot.look.x - from.x);
   const float = { x: to.x + Math.cos(heading) * 1.15, y: to.y + Math.sin(heading) * 1.15 + 0.08 };
   return { from, to, float, heading };
 }
 
+/** Harbour jetty (scenery `jetty`): planks run quay → sea along +x (props3d.ts). */
+function harbourJettyWay(world: TownWorld): PierWay | null {
+  const spot = world.activities?.['thing:sea-fish'];
+  const jetty = world.scenery?.find((s) => s.kind === 'jetty' && s.at);
+  if (!spot || !jetty?.at) return null;
+  const len = jetty.len ?? 7;
+  const from = { x: spot.stand.x + 0.5, y: spot.stand.y + 0.5 };
+  // `at` is the shore end; tip is at + len along +x (same as props3d). Harbour len may hang past
+  // the map into the coast sea — walk/fish at the lamp end, do not clamp to size.
+  const tip = jetty.at.x + len - 0.45;
+  const to = { x: tip, y: jetty.at.y };
+  const heading = 0;
+  const float = { x: to.x + 1.15, y: to.y + 0.08 };
+  return { from, to, float, heading };
+}
+
+/**
+ * Where on a pier: lake or harbour. With `near` (player tiles), picks the closer quay; without, the lake (Chơi → Câu cá).
+ * Owner 2026-12-12: "không cho ra đây câu cá à?" at the harbour jetty.
+ */
+export function pierWalk(world: TownWorld, near?: { x: number; y: number }): PierWay | null {
+  const lake = lakePierWay(world);
+  const sea = harbourJettyWay(world);
+  if (!near) return lake ?? sea;
+  if (lake && sea) {
+    const dLake = Math.hypot(near.x - lake.from.x, near.y - lake.from.y);
+    const dSea = Math.hypot(near.x - sea.from.x, near.y - sea.from.y);
+    return dSea < dLake ? sea : lake;
+  }
+  return lake ?? sea;
+}
+
+/**
+ * Show the harbour "Câu cá" prompt: at the quay stand, or anywhere on the jetty planks.
+ * Owner 2026-12-12: stand-only SPOT_REACH hid the button once you stepped onto the bridge ("đéo có button câu cá").
+ */
+export function nearHarbourFish(world: TownWorld, x: number, y: number): boolean {
+  const spot = world.activities?.[SEA_FISH_THING];
+  if (!spot) return false;
+  if (Math.hypot(spot.stand.x + 0.5 - x, spot.stand.y + 0.5 - y) < QUAY_REACH) return true;
+  return onDeck(world, x, y);
+}
+
 export class FishShow {
   readonly group = new Group();
   private readonly geos: BufferGeometry[] = [];
   private readonly mats: Material[] = [];
-  private readonly way: NonNullable<ReturnType<typeof pierWalk>>;
+  private readonly way: PierWay;
   private phase: FishPhase = 'idle';
   private tier: string | null = null;
   private k = 0;
@@ -66,7 +114,7 @@ export class FishShow {
   private fishFrom = 0;
   private readonly std: Material;
 
-  constructor(way: NonNullable<ReturnType<typeof pierWalk>>, std: Material) {
+  constructor(way: PierWay, std: Material) {
     this.way = way;
     this.std = std;
     this.group.name = 'fishing';

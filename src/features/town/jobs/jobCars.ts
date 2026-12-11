@@ -73,8 +73,8 @@ class ParkedLayer implements StageExtra {
     return ch;
   }
 
-  private seatDriver(ch: Character3DPlus, x: number, y: number, dt: number, night: number): void {
-    const seat = seatPlace('car', HEADING);
+  private seatDriver(ch: Character3DPlus, x: number, y: number, dt: number, night: number, v = 0): void {
+    const seat = seatPlace('car', HEADING, v);
     const px = x + seat.x;
     const py = y + seat.y;
     ch.root.visible = true;
@@ -131,7 +131,7 @@ class ParkedLayer implements StageExtra {
       car.mesh.position.set(x, this.ctx.lift(x, spot.y), spot.y);
       // driving west along the street, towards the spot
       car.mesh.rotation.y = -HEADING;
-      this.seatDriver(car.driver, x, spot.y, dt, night);
+      this.seatDriver(car.driver, x, spot.y, dt, night, c.look);
     }
   }
 
