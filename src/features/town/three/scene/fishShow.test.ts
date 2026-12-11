@@ -11,9 +11,9 @@ describe('pierWalk (lake + harbour)', () => {
   });
 
   it('picks the harbour jetty when the player stands on the quay', () => {
-    const w = pierWalk(TOWN_WORLD, { x: 79.5, y: 52.5 });
+    const w = pierWalk(TOWN_WORLD, { x: 78.5, y: 52.5 });
     expect(w).toBeTruthy();
-    expect(w!.from.x).toBeCloseTo(79.5, 5);
+    expect(w!.from.x).toBeCloseTo(78.5, 5);
     expect(w!.to.x).toBeGreaterThan(w!.from.x);
     // tip may hang past the map into the coast sea (mesh + onDeck)
     expect(w!.to.x).toBeGreaterThan(TOWN_WORLD.size - 1);
@@ -26,10 +26,10 @@ describe('pierWalk (lake + harbour)', () => {
   });
 
   it('Câu cá prompt: quay stand or anywhere on the harbour planks', () => {
-    expect(nearHarbourFish(TOWN_WORLD, 79.5, 52.5)).toBe(true);
+    expect(nearHarbourFish(TOWN_WORLD, 78.5, 52.5)).toBe(true);
     expect(nearHarbourFish(TOWN_WORLD, 81.5, 52.5)).toBe(true);
     expect(nearHarbourFish(TOWN_WORLD, 83.2, 52.5)).toBe(true);
-    expect(nearHarbourFish(TOWN_WORLD, 87, 52.5)).toBe(true);
+    expect(nearHarbourFish(TOWN_WORLD, 84.5, 52.5)).toBe(true);
     expect(nearHarbourFish(TOWN_WORLD, 40, 40)).toBe(false);
   });
 });

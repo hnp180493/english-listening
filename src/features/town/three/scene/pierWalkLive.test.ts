@@ -4,10 +4,10 @@ import { findPath, onDeck, onLand, shoreStop, walkable } from '../../../../core/
 import { BODY_RADIUS } from '../../../../core/town/colliders';
 import { bodyFits, TownSim } from '../../engine/sim';
 
-/** Last on-map deck tile (shore 81.5 + len 6 hangs past map; pathfinding tip = tile 83). */
+/** Last on-map deck tile (shore 79 + len 6 hangs past map; pathfinding tip = tile 83). */
 const TIP = { x: 83, y: 52 };
-const MID = { x: 82, y: 52 };
-const QUAY = { x: 79, y: 52 };
+const MID = { x: 81, y: 52 };
+const QUAY = { x: 78, y: 52 };
 
 describe('harbour pier: walk out for real (owner 2026-12-12)', () => {
   it('path + continuous steps reach the tip without shoreStop shoving back', () => {
@@ -36,9 +36,9 @@ describe('harbour pier: walk out for real (owner 2026-12-12)', () => {
   });
 
   it('sideways drift mid-pier snaps onto the deck instead of sticking in the water', () => {
-    const stop = shoreStop(TOWN_WORLD, 82.5, 53.2);
-    expect(stop).toEqual({ x: 82.5, y: 52.5 });
-    expect(onDeck(TOWN_WORLD, 82.5, 52.5)).toBe(true);
+    const stop = shoreStop(TOWN_WORLD, 81.5, 53.2);
+    expect(stop).toEqual({ x: 81.5, y: 52.5 });
+    expect(onDeck(TOWN_WORLD, 81.5, 52.5)).toBe(true);
     expect(walkable(TIP, TOWN_WORLD)).toBe(true);
   });
 

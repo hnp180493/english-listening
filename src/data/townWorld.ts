@@ -409,11 +409,11 @@ export const WORLD_ROWS: readonly string[] = [
   /* y=47 */ '....~~~~~~~~...=......===...........====...====..===............==....TT.T...:::::~~',
   /* y=48 */ 't....~~~~~~....=T....==................=====......===......T.....=....Tt...T.:::::~~',
   /* y=49 */ 't..............=T...==.......T....T.........t......===.......Tt..=....tt...T.:::::~~',
-  /* y=50 */ 'tt...t.........=T..==t......T...............TT......====....Tt...=.....t....p:===:~~',
-  /* y=51 */ 'ttT............=.===tTT..T.....t........T....t........===........=...........:===:~~',
-  /* y=52 */ 'tt.............===.tTT.......Tt.....TTT......T.........==========================:~~',
-  /* y=53 */ 'Tt...........t.=....ttt..T....T....T...Tt.......TT.....====...............=.T:===:~~',
-  /* y=54 */ 'TtT....t...T...=....T..........t.......T.T...t.....T..t...=...........Tt..=..:===:~~',
+  /* y=50 */ 'tt...t.........=T..==t......T...............TT......====....Tt...=.....t....p:===~~~',
+  /* y=51 */ 'ttT............=.===tTT..T.....t........T....t........===........=...........:=~~~~~',
+  /* y=52 */ 'tt.............===.tTT.......Tt.....TTT......T.........========================~~~~~',
+  /* y=53 */ 'Tt...........t.=....ttt..T....T....T...Tt.......TT.....====...............=.T:=~~~~~',
+  /* y=54 */ 'TtT....t...T...=....T..........t.......T.T...t.....T..t...=...........Tt..=..:===~~~',
   /* y=55 */ 'Tt.......T.....=..T...ttT............t.t....T....T......T.=Tt..........t..=.p::::~~~',
   /* y=56 */ 'T.......tTT....=..TT..........T.T...............t........==.T.........tt..=T:::::~~~',
   /* y=57 */ 'T.t....ttttt...==.tT...........T.T.........T.............=............ttTT=.:::::~~~',
@@ -661,10 +661,9 @@ export const WORLD_SCENERY: readonly WorldScenery[] = [
   { kind: 'rock', tiles: [T(76, 6)] },
   { kind: 'rock', tiles: [T(9, 80)] },
   // harbour jetty: `at` = shore end (props3d / drawMap); planks run +x by `len`.
-  // Owner 2026-12-12: at 78.5 sat on the quay path ("xây cầu ở đất liền"); y=52 is `=`…80, `:` 81,
-  // `~` 82…. Shore at 81.5 (last sand tile centre → waterline at 82) so the step onto the deck is
-  // continuous; almost all planks over `~`. len hangs past the map into the coast sea for length.
-  { kind: 'jetty', tiles: [], at: { x: 81.5, y: 52.5 }, dir: 'x', len: 6 },
+  // Owner 2026-12-12: at 78.5 sat on the quay ("xây cầu ở đất liền"). Harbour notch: y=52 water
+  // from tile 79 (`=`…78, `~` 79…83), shore at 79, len over water (hangs a little past the map).
+  { kind: 'jetty', tiles: [], at: { x: 79, y: 52.5 }, dir: 'x', len: 6 },
   { kind: 'boat', tiles: [], at: { x: 82.8, y: 50.4 }, dir: 'x' },
   { kind: 'boat', tiles: [], at: { x: 82.2, y: 54.8 }, dir: 'y' },
   { kind: 'boat', tiles: [], at: { x: 30.5, y: 82.6 }, dir: 'x' },
@@ -712,7 +711,7 @@ export const WORLD_THINGS: Readonly<Record<ThingId, ActivitySpot>> = (() => {
   out['thing:radio'] = { stand: T(41, 29), look: { x: 41.5, y: 28.5 }, box: { x: 41.5, y: 28.5, w: 0.9, d: 0.9, h: 1.0 } };
   // harbour jetty: Câu cá prompt only on the quay — a box over the whole pier stole every click and
   // walkToActivity'd back to the stand (owner 2026-12-12 "lại đéo ra tiếp đc")
-  out[SEA_FISH_THING] = { stand: T(79, 52), look: { x: 87.05, y: 52.5 }, box: { x: 79.5, y: 52.5, w: 1.4, d: 1.2, h: 0.45 } };
+  out[SEA_FISH_THING] = { stand: T(78, 52), look: { x: 84.5, y: 52.5 }, box: { x: 78.5, y: 52.5, w: 1.4, d: 1.2, h: 0.45 } };
   // bus no. 9 to Westbay (data/cityWorld.ts), in its lay-by: there once the bus station is built (BUS_THING)
   out[BUS_THING] = { stand: T(56, 52), look: { x: 57, y: 53.5 }, box: { x: 57, y: 53.5, w: 1.9, d: 0.8, h: 1.3 } };
   // the learner's own house (data/townHomeSite.ts): the FOR SALE lot, later the house; stood at before its door
@@ -849,7 +848,7 @@ export const WORLD_LIFE: WorldLife = {
     { at: T(13, 39), oct: NW },
     { at: T(13, 44), oct: NW },
     // where the jetty leaves the harbour's quay, looking out to sea
-    { at: T(81, 52), oct: SE },
+    { at: T(78, 52), oct: SE },
   ],
   read: [{ at: T(48, 21), oct: NE }],
   shop: [
@@ -862,7 +861,7 @@ export const WORLD_LIFE: WorldLife = {
   jog: [T(37, 30), T(40, 31), T(41, 33), T(40, 36), T(37, 37), T(34, 36), T(33, 33), T(35, 30)],
   // the ways in and out: the harbour (by boat), the farm lane north and the lake's shore walk west into the mountains'
   // passes, the coast road west along the beach
-  ends: [T(81, 52), T(53, 0), T(0, 32), T(0, 74)],
+  ends: [T(78, 52), T(53, 0), T(0, 32), T(0, 74)],
   via: [T(43, 22), T(29, 43), T(40, 48), T(50, 31), T(24, 34), T(30, 29), T(47, 45), T(28, 23), T(55, 24), T(25, 19), T(52, 50), T(50, 6), T(14, 15), T(11, 11), T(15, 40), T(6, 32), T(40, 59), T(27, 66), T(65, 30), T(62, 25), T(65, 52), T(27, 74), T(50, 74), T(74, 62), T(79, 52), T(77, 77), T(72, 30)],
   inn: { door: T(20, 45), yard: [T(19, 45), T(21, 45), T(22, 46), T(18, 44), T(22, 43), T(18, 43), T(19, 46), T(21, 46)] },
 };
