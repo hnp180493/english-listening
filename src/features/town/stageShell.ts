@@ -69,6 +69,32 @@ function lockEsc(on: boolean): void {
 let fullChosen: boolean | null = null;
 
 /**
+ * Ask the browser for real full screen on `el` when Esc can be kept (or on a phone). Overlay-only callers skip this.
+ * Returns whether a request was started (the promise may still refuse without a user gesture).
+ */
+function askRealFull(el: HTMLElement, viaApi: { current: boolean }): boolean {
+  if (!realFullScreenOk(typeof keyboardOf()?.lock === 'function', phoneScreen())) return false;
+  if (typeof el.requestFullscreen !== 'function' || !document.fullscreenEnabled || document.fullscreenElement) return false;
+  viaApi.current = true;
+  el.requestFullscreen()
+    .then(() => lockEsc(true))
+    .catch(() => {
+      // refused (no user gesture, a policy): the overlay alone does the job
+      viaApi.current = false;
+    });
+  return true;
+}
+
+/**
+ * Whether a `fullscreenchange` that left full screen should clear the session choice.
+ * False when the stage was torn down (town ↔ city, or leave #/town): the next stage restores from `fullChosen`.
+ * True when the stage is still on screen (browser Esc / UI left full screen on purpose).
+ */
+export function clearFullOnBrowserExit(el: HTMLElement | null | undefined): boolean {
+  return !!el?.isConnected;
+}
+
+/**
  * "Toàn màn hình": the stage covers the whole window. The Fullscreen API when the browser has it for an element
  * (it also hides the browser's bars), and in any case a fixed overlay through CSS (`is-full`), which is all an
  * iPhone gets. Esc is the game's (owner, 2026-11-26: "esc là để tắt các action, còn muốn tắt full màn hình thì nhấn
@@ -76,6 +102,10 @@ let fullChosen: boolean | null = null;
  * real full screen on Esc by itself, so Esc is held for the page with the Keyboard Lock API (Chrome, Edge: holding Esc
  * still leaves, the browser says so); a computer's browser without it (Firefox, Safari) gets the overlay only
  * (realFullScreenOk), so Esc never leaves there either.
+ *
+ * Town ↔ Westbay remounts the stage (TownPage / CityPage). The browser drops full screen when that element goes away;
+ * the session choice stays, the new stage puts the overlay back and asks for real full screen again (may need a tap
+ * if the gesture from the bus ride has expired).
  */
 export function useFullStage(box: () => HTMLElement | null): { full: boolean; toggle: () => void } {
   const [full, setFull] = useState(() => fullChosen ?? phoneScreen());
@@ -87,16 +117,7 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
       setFull(on);
       const el = box();
       if (on) {
-        const real = realFullScreenOk(typeof keyboardOf()?.lock === 'function', phoneScreen());
-        if (real && el && typeof el.requestFullscreen === 'function' && document.fullscreenEnabled && !document.fullscreenElement) {
-          viaApi.current = true;
-          el.requestFullscreen()
-            .then(() => lockEsc(true))
-            .catch(() => {
-              // refused (no user gesture, a policy): the overlay alone does the job
-              viaApi.current = false;
-            });
-        }
+        if (el) askRealFull(el, viaApi);
       } else if (document.fullscreenElement) {
         viaApi.current = false;
         lockEsc(false);
@@ -107,6 +128,23 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
   );
   const toggle = useCallback(() => set(!(fullChosen ?? phoneScreen())), [set]);
 
+  // restore after a remount (bus to Westbay / back): preference stayed, stage element is new
+  useEffect(() => {
+    if (!full) return;
+    const state = { n: 0, id: 0 };
+    const tick = () => {
+      const el = box();
+      if (el) {
+        askRealFull(el, viaApi);
+        return;
+      }
+      if (++state.n > 60) return;
+      state.id = requestAnimationFrame(tick);
+    };
+    state.id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(state.id);
+  }, [full, box]);
+
   // a phone in the overlay: its first tap on the town also asks the browser for real full screen (its own bars and the
   // phone's status bar go too); a browser only allows that from a tap, so it cannot happen when the page opens
   useEffect(() => {
@@ -115,31 +153,27 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
     if (!el || typeof el.requestFullscreen !== 'function' || !document.fullscreenEnabled) return;
     const onTap = () => {
       if (document.fullscreenElement) return;
-      viaApi.current = true;
-      el.requestFullscreen()
-        .then(() => lockEsc(true))
-        .catch(() => {
-          viaApi.current = false;
-        });
+      askRealFull(el, viaApi);
     };
     el.addEventListener('pointerup', onTap, { once: true });
     return () => el.removeEventListener('pointerup', onTap);
   }, [full, box]);
 
-  // the browser left full screen by itself (its own Esc, a gesture): the overlay goes too
+  // the browser left full screen by itself (its own Esc, a gesture): the overlay goes too — unless the stage was
+  // torn down under us (town ↔ city): keep fullChosen so the next page restores
   useEffect(() => {
     const onChange = () => {
       if (document.fullscreenElement) return;
       lockEsc(false);
-      if (viaApi.current) {
-        viaApi.current = false;
-        fullChosen = false;
-        setFull(false);
-      }
+      if (!viaApi.current) return;
+      viaApi.current = false;
+      if (!clearFullOnBrowserExit(box())) return;
+      fullChosen = false;
+      setFull(false);
     };
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
-  }, []);
+  }, [box]);
 
   // F11 leaves full screen (Esc never does: it closes a talk or a panel, the game's own keys handle it)
   useEffect(() => {
@@ -168,10 +202,12 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
     return undo;
   }, [full, box]);
 
-  // leaving the page leaves full screen (the overlay is gone with the stage)
+  // leaving the page: unlock Esc. Do not force-exit or clear the choice while the learner still wants full screen —
+  // the browser drops it when the element goes away; CityPage / TownPage restores from fullChosen.
   useEffect(
     () => () => {
       lockEsc(false);
+      if (fullChosen) return;
       if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
     },
     [],

@@ -2,7 +2,7 @@
 // same every time, inside their tiles, walls out to the edge only where another block touches, and a roof with things on it.
 
 import { describe, expect, it } from 'vitest';
-import { addBlock, buildBlockChunk, SHOP_FLOOR, WALL_INSET, type BlockSpec } from './midrise';
+import { addBlock, buildBlockChunk, ROOF_EPS, SHOP_FLOOR, WALL_INSET, type BlockSpec } from './midrise';
 import { Facades, FLOOR } from './towers';
 
 const spec = (h: number, v = 0, w = 4, d = 3, seed = 5): BlockSpec => ({ x0: 10, y0: 20, w, d, h, v, seed });
@@ -63,6 +63,28 @@ describe('mid-rise blocks', () => {
       // (a block of the same size without clutter would be 10 + 10 + bands + parapet: clutter adds boxes)
       expect(plain.triangles).toBeGreaterThan(70);
     }
+  });
+
+  // Owner, 2026-12-11: roofs flickered — cornice / box roof / parapet bottoms shared one Y.
+  it('keeps cornice, box roof and parapet on separate heights', () => {
+    const h = 5;
+    const roofY = SHOP_FLOOR + (h - 1) * FLOOR;
+    const fx = new Facades();
+    addBlock(fx, { x0: 0, y0: 0, w: 4, d: 3, h, v: 0, seed: 7 }, 0, 0, alone());
+    const geom = fx.build()!;
+    const p = geom.getAttribute('position').array;
+    const n = geom.getAttribute('normal').array;
+    let corniceTop = -Infinity;
+    let deckMin = Infinity;
+    for (let i = 0; i < p.length; i += 3) {
+      const y = p[i + 1];
+      const ny = n[i + 1];
+      // upward faces near the roof: below the box roof → cornice; above → deck / clutter lids
+      if (ny > 0.9 && y < roofY - ROOF_EPS * 0.2 && y > roofY - 0.08) corniceTop = Math.max(corniceTop, y);
+      if (ny > 0.9 && y > roofY + ROOF_EPS * 0.5) deckMin = Math.min(deckMin, y);
+    }
+    expect(corniceTop).toBeLessThan(roofY - ROOF_EPS * 0.5);
+    expect(deckMin).toBeGreaterThan(roofY + ROOF_EPS * 0.5);
   });
 
   it('keeps the roof clutter on the roof: nothing past the walls, whatever the seed', () => {

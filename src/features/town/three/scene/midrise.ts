@@ -34,6 +34,11 @@ export interface Joined {
 export const WALL_INSET = 0.12;
 /** The shop floor is a little higher than the floors above it. */
 export const SHOP_FLOOR = 0.8;
+/**
+ * Lift between the box's roof and what sits on it (parapet, clutter). Without it the cornice's top, the roof and the
+ * parapet's bottom share one plane and z-fight (owner, 2026-12-11: "mái nhà cứ nhấp nháy").
+ */
+export const ROOF_EPS = 0.01;
 
 interface Look {
   wall: string;
@@ -86,21 +91,24 @@ export function addBlock(fx: Facades, b: BlockSpec, cx: number, cz: number, join
   // a band between the shops and the floors, a cornice under the roof: they catch the light and break the wall
   const cw = 0.025;
   fx.solid(x0 - cw, SHOP_FLOOR - 0.04, z0 - cw, x1 + cw, SHOP_FLOOR + 0.02, z1 + cw, look.band);
-  if (h >= 4) fx.solid(x0 - cw, top - 0.06, z0 - cw, x1 + cw, top, z1 + cw, look.band);
-  // the roof: a parapet all round, then what stands on it
+  // cornice ends just under the roof (not on it: coplanar tops z-fight)
+  if (h >= 4) fx.solid(x0 - cw, top - 0.06, z0 - cw, x1 + cw, top - ROOF_EPS, z1 + cw, look.band);
+  // the roof: a parapet all round, then what stands on it (parapet sits above the roof plane)
   const pt = 0.05;
   const ph = 0.09;
   const para = shade(look.band, -0.05);
-  fx.solid(x0, top, z0, x1, top + ph, z0 + pt, para);
-  fx.solid(x0, top, z1 - pt, x1, top + ph, z1, para);
-  fx.solid(x0, top, z0 + pt, x0 + pt, top + ph, z1 - pt, para);
-  fx.solid(x1 - pt, top, z0 + pt, x1, top + ph, z1 - pt, para);
-  const roofY = top + 0.004;
+  const deck = top + ROOF_EPS;
+  fx.solid(x0, deck, z0, x1, deck + ph, z0 + pt, para);
+  fx.solid(x0, deck, z1 - pt, x1, deck + ph, z1, para);
+  fx.solid(x0, deck, z0 + pt, x0 + pt, deck + ph, z1 - pt, para);
+  fx.solid(x1 - pt, deck, z0 + pt, x1, deck + ph, z1 - pt, para);
+  // clutter sits on the same deck as the parapet (above the box roof, so nothing shares the roof plane)
+  const roofY = deck;
   const ix0 = x0 + 0.25;
   const ix1 = x1 - 0.25;
   const iz0 = z0 + 0.25;
   const iz1 = z1 - 0.25;
-  let high = top + ph;
+  let high = deck + ph;
   if (ix1 - ix0 < 0.3 || iz1 - iz0 < 0.3) return high;
   const at = (k: number, lo: number, hi: number) => lo + (hi - lo) * rnd(k);
   // the stair hut: a plain box with a darker lid

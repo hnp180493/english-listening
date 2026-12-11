@@ -249,7 +249,8 @@ float fcHash(vec2 p) {
             fcIn = smoothstep(fcW - fcAa * 0.5, fcW + fcAa * 0.5, fcLn);
             fcId = vec2(floor(fcG.x + fcG.y), floor(fcG.x - fcG.y));
           }
-          fcFar = smoothstep(0.16, 0.5, max(fcD.x, fcD.y));
+          // earlier than 0.16…0.5: mid-distance towers used to sparkle (hard lit/dark near 1 px; owner 2026-12-11)
+          fcFar = smoothstep(0.045, 0.26, max(fcD.x, fcD.y));
           if (uGlowWin > 0.5 && fcStyle < 3.5) {
             // the halo: the same cell with a wider soft mask, taken away what the window itself covers
             float fcBx = smoothstep(fcMx - 0.3, fcMx + 0.02, fcF.x) * (1.0 - smoothstep(1.0 - fcMx - 0.02, 1.0 - fcMx + 0.3, fcF.x));
@@ -281,7 +282,15 @@ float fcHash(vec2 p) {
         float fcProb = fcStyle > 3.5 ? fcOff * 0.9 : fcStyle > 2.5 ? mix(0.3, 0.68, uNightF) : fcStyle > 1.5 ? mix(0.4, 0.78, uNightF) : fcCurtain ? fcOff : mix(0.1, 0.52, smoothstep(0.0, 0.7, uNightF));
         // (far off, no single window is told apart: the share lit stands for them, so there is no speckle)
         // offices: whole floors are lit or dark (a few windows apart); flats and shops: rooms of two windows, most of them
-        float fcLitD = fcCurtain ? mix(step(fcH2, 0.05), step(fcH2, 0.82), step(fcHf, fcProb * 1.15)) : mix(step(fcH2, fcProb), step(fcHr, fcProb), step(fcH3, 0.72));
+        // soft edges (not hard step): a hair of camera motion must not flip panes on and off
+        float fcE = mix(0.04, 0.1, fcFar);
+        float fcOn2 = smoothstep(0.05 + fcE, 0.05 - fcE, fcH2);
+        float fcOn82 = smoothstep(0.82 + fcE, 0.82 - fcE, fcH2);
+        float fcOnP = smoothstep(fcProb + fcE, fcProb - fcE, fcH2);
+        float fcOnR = smoothstep(fcProb + fcE, fcProb - fcE, fcHr);
+        float fcFl = smoothstep(fcProb * 1.15 + fcE, fcProb * 1.15 - fcE, fcHf);
+        float fcRm = smoothstep(0.72 + fcE, 0.72 - fcE, fcH3);
+        float fcLitD = fcCurtain ? mix(fcOn2, fcOn82, fcFl) : mix(fcOnP, fcOnR, fcRm);
         float fcLit = mix(fcLitD, fcProb, fcFar) * fcWin;
         // lit: a warm saturated amber or yellow, one in eight a cooler white
         vec3 fcAmber = mix(vec3(1.0, 0.34, 0.03), vec3(1.0, 0.56, 0.1), fcH1);
