@@ -216,6 +216,11 @@ float fcBox(float x, float a, float b, float w) {
         float fcLo = fcCurtain ? 0.11 : 0.2;
         float fcHi = fcCurtain ? 0.9 : 0.82;
         float fcSeed = fract(vFacade.w);
+        // the numbers a window is picked by, as whole numbers: seed and face length come in interpolated, a hair different
+        // at every pixel, and the hash turned that hair into a different window at every pixel, salt and pepper that
+        // changed with each step of the camera (owner 2026-12-12: walls still flickered on zoom and walking)
+        float fcSeedI = floor(fcSeed * 97.0 + 0.5);
+        float fcLenI = floor(vFaceU.y * 4.0 + 0.5);
         // a curtain wall's frames are thick enough to read as a grid from afar (AFK City's towers), light by day
         float fcMx = fcCurtain ? max(0.1, (1.0 - vFacade.z) * 0.5) : max(0.05, (1.0 - vFacade.z) * 0.5);
         float fcNb = max(1.0, floor(vFaceU.y / vFacade.y * (fcCurtain ? 1.6 : 1.25) + 0.5));
@@ -244,7 +249,7 @@ float fcBox(float x, float a, float b, float w) {
         // a window under about eight pixels starts to merge into its neighbours, under four it is their average (lit or
         // dark one by one, two-pixel windows were salt and pepper at night)
         float fcFar = uFacadeLite > 0.5 ? 1.0 : smoothstep(0.1, 0.25, fcFw);
-        vec2 fcK = fcId + vec2(fcSeed * 53.0, fcSeed * 29.0 + floor(vFaceU.y * 0.37) * 11.0);
+        vec2 fcK = fcId + vec2(fcSeedI * 7.0, fcSeedI * 13.0 + fcLenI * 5.0);
         float fcH1 = fcHash(fcK);
         float fcH2 = fcHash(fcK + 17.3);
         float fcH3 = fcHash(fcK + 71.9);
@@ -288,7 +293,7 @@ float fcBox(float x, float a, float b, float w) {
         float fcLitD = fcCurtain ? mix(fcOn3, fcOn80, fcFl) : mix(fcOnP, fcOnR, fcRm);
         float fcLit = mix(fcLitD, fcProb * 0.85, fcFar) * fcWin;
         vec3 fcAmber = mix(vec3(1.0, 0.76, 0.46), vec3(1.0, 0.87, 0.64), mix(fcH1, 0.5, fcFar));
-        float fcPk = fract(vFacade.w * 5.3);
+        float fcPk = fract((fcStyle + fcSeedI / 97.0) * 5.3);
         vec3 fcCrown = fcPk < 0.55 ? vec3(1.0, 0.86, 0.6) : fcPk < 0.8 ? vec3(1.0, 0.7, 0.36) : fcPk < 0.93 ? vec3(0.86, 0.93, 1.0) : vec3(0.5, 0.86, 1.0);
         float fcCool = step(0.93, fcH3) * (1.0 - fcFar);
         vec3 fcCol = fcCrownStyle ? fcCrown : mix(fcAmber, vec3(0.86, 0.92, 1.0), fcCool);

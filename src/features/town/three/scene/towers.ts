@@ -9,6 +9,7 @@
 
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { hash2 } from './coords';
+import { unflush } from './flushFaces';
 import { Merge, shapes } from './merge';
 import { addShape, FLOOR, SHAPES, STYLE, type Look } from './towerShapes';
 
@@ -143,8 +144,12 @@ export class Facades {
 
   build(): BufferGeometry | null {
     if (this.pos.length === 0) return null;
+    // faces built flush on one another (a ledge on a tier, a body on its podium) lifted a hair apart: flush, they
+    // flickered between each other as the camera moved (flushFaces.ts)
+    const pos = Float32Array.from(this.pos);
+    unflush(pos);
     const g = new BufferGeometry();
-    g.setAttribute('position', new Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('position', new Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new Float32BufferAttribute(this.nrm, 3));
     g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
     g.setAttribute('aFacade', new Float32BufferAttribute(this.fac, 4));

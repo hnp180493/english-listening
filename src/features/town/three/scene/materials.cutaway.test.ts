@@ -45,6 +45,9 @@ describe("Westbay's cutaway and night windows (the shader, as text)", () => {
     expect(f).not.toContain('atan(vWn');
     // lit or dark: a step on a number fixed to each window, never a soft threshold that crawls
     expect(f).toContain('step(fcH2, 0.03)');
+    // a window is picked by whole numbers: interpolated seeds made the hash differ pixel by pixel (owner 2026-12-12 salt and pepper)
+    expect(f).toContain('floor(fcSeed * 97.0 + 0.5)');
+    expect(f).toMatch(/vec2 fcK = fcId \+ vec2\(fcSeedI/);
     // the glass mirrors the sky by the angle it is seen at
     expect(f).toContain('reflect(-fcV, fcN)');
     expect(f).toContain('fcFr');

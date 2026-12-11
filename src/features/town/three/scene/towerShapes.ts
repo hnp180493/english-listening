@@ -7,7 +7,7 @@
 //
 // Pure geometry, tested in towers.test.ts.
 
-import { Color } from 'three';
+import { Color, ShapeUtils, Vector2 } from 'three';
 import { shapes, type Merge } from './merge';
 import type { Facades } from './towers';
 
@@ -127,20 +127,17 @@ export function loft(fx: Facades, ys: readonly number[], rings: readonly Ring[],
   }
   if (roof) {
     const r = col.set(roof).clone();
-    let cx = 0;
-    let cz = 0;
-    for (const q of rings[k - 1]) {
-      cx += q[0];
-      cz += q[1];
-    }
-    cx /= n;
-    cz /= n;
+    // ear-clipped, not a fan from the middle: a sail's or a flatiron's top is not convex, and a fan's triangles there lay
+    // over one another and flickered (owner 2026-12-12, "nhiều chỗ vẫn giật")
+    const ring = rings[k - 1];
     const y = ys[k - 1];
-    for (let i = 0; i < n; i++) {
-      const a = rings[k - 1][i];
-      const b = rings[k - 1][(i + 1) % n];
-      const up = (a[1] - cz) * (b[0] - cx) - (a[0] - cx) * (b[1] - cz) > 0;
-      const pts: [number, number][] = up ? [[cx, cz], [a[0], a[1]], [b[0], b[1]]] : [[cx, cz], [b[0], b[1]], [a[0], a[1]]];
+    for (const [i0, i1, i2] of ShapeUtils.triangulateShape(ring.map((q) => new Vector2(q[0], q[1])), [])) {
+      const a = ring[i0];
+      const b = ring[i1];
+      const c = ring[i2];
+      // wound to face up (+y): (b − a) × (c − a) has a positive y
+      const up = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) > 0;
+      const pts: [number, number][] = up ? [[a[0], a[1]], [b[0], b[1]], [c[0], c[1]]] : [[a[0], a[1]], [c[0], c[1]], [b[0], b[1]]];
       for (const [x, z] of pts) {
         fx.pos.push(x, y, z);
         fx.nrm.push(0, 1, 0);

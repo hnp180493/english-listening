@@ -101,3 +101,30 @@ describe('mid-rise blocks', () => {
     }
   });
 });
+
+describe('no two faces of a block in one plane (owner 2026-12-12, "mép nhà nó vẫn giật")', () => {
+  it('nothing lies flush on a windowed wall: the pilasters stand proud of it', () => {
+    const fx = new Facades();
+    addBlock(fx, { x0: 0, y0: 0, w: 4, d: 3, h: 6, v: 2, seed: 11 }, 0, 0, { w: false, e: false, n: false, s: false });
+    // the planes of the windowed walls (facade triangles, vertical): normal axis + its coordinate
+    const planes = new Map<string, [number, number][]>();
+    const tris = fx.pos.length / 9;
+    const vert = (t: number) => Math.abs(fx.nrm[t * 9 + 1]) < 0.5;
+    const plane = (t: number) => {
+      const ax = Math.abs(fx.nrm[t * 9]) > 0.5 ? 0 : 2;
+      return `${ax}:${Math.sign(ax === 0 ? fx.nrm[t * 9] : fx.nrm[t * 9 + 2])}:${fx.pos[t * 9 + ax].toFixed(4)}`;
+    };
+    const ys = (t: number): [number, number] => {
+      const y = [fx.pos[t * 9 + 1], fx.pos[t * 9 + 4], fx.pos[t * 9 + 7]];
+      return [Math.min(...y), Math.max(...y)];
+    };
+    for (let t = 0; t < tris; t++) if (vert(t) && fx.fac[t * 12] > 0) planes.set(plane(t), [...(planes.get(plane(t)) ?? []), ys(t)]);
+    expect(planes.size).toBeGreaterThan(0);
+    for (let t = 0; t < tris; t++) {
+      if (!vert(t) || fx.fac[t * 12] !== 0) continue;
+      const [lo, hi] = ys(t);
+      const walls = planes.get(plane(t)) ?? [];
+      expect(walls.some(([a, b]) => lo < b - 1e-4 && hi > a + 1e-4), `a plain face in ${plane(t)} at ${lo.toFixed(2)}…${hi.toFixed(2)}`).toBe(false);
+    }
+  });
+});

@@ -37,6 +37,8 @@ export interface Joined {
 export const WALL_INSET = 0.32;
 /** The shop floor is a little higher than the floors above it. */
 export const SHOP_FLOOR = 0.8;
+/** How far a corner pilaster stands out of the walls it joins (never flush: flush faces flicker). */
+export const PILASTER_PROUD = 0.012;
 /**
  * Lift between the box's roof and what sits on it (parapet, clutter). Without it the cornice's top, the roof and the
  * parapet's bottom share one plane and z-fight (owner, 2026-12-11: "mái nhà cứ nhấp nháy").
@@ -119,12 +121,15 @@ export function addBlock(fx: Facades, b: BlockSpec, cx: number, cz: number, join
   // corner pilasters (skip postage-stamp lots)
   if (b.w >= 2 && b.d >= 2) {
     const pil = 0.055;
+    // each stands a little proud of both walls: flush, its faces lay in the walls' planes and the two fought over every
+    // pixel of the corner, an edge that sparkled as the camera moved (owner 2026-12-12, "mép nhà nó vẫn giật")
+    const out = PILASTER_PROUD;
     const pCol = shade(wall, -0.1);
     for (const [px0, pz0, px1, pz1] of [
-      [x0, z0, x0 + pil, z0 + pil],
-      [x1 - pil, z0, x1, z0 + pil],
-      [x0, z1 - pil, x0 + pil, z1],
-      [x1 - pil, z1 - pil, x1, z1],
+      [x0 - out, z0 - out, x0 + pil, z0 + pil],
+      [x1 - pil, z0 - out, x1 + out, z0 + pil],
+      [x0 - out, z1 - pil, x0 + pil, z1 + out],
+      [x1 - pil, z1 - pil, x1 + out, z1 + out],
     ] as const) fx.solid(px0, 0, pz0, px1, midTop, pz1, pCol);
   }
   // parapet (taller / thicker so it reads at street zoom)
