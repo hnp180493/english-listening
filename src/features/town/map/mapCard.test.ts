@@ -3,7 +3,7 @@ import { townOverview, type PlaceView } from '../../../core/town/overview';
 import { emptyTownProgress } from '../../../core/town/progress';
 import { worldPlace } from '../../../data/townWorld';
 import type { MapResident } from '../engine/stage';
-import { badgeLegend, cardFor, mainMode, mapBadges, sameTarget, waitingAt, WARP_FAR, whereIs } from './mapCard';
+import { badgeLegend, cardFor, cardModes, mainMode, mapBadges, sameTarget, waitingAt, WARP_FAR, whereIs } from './mapCard';
 
 const NOW = new Date(2026, 10, 21, 12).getTime();
 const DEVICE = 'd-test0001';
@@ -104,4 +104,9 @@ describe('the badges on the map', () => {
     expect(badgeLegend({ home: 'relisten' }, 'home')).toEqual([{ marker: 'relisten', text: 'Nên gặp tiếp: đến hạn nghe lại' }]);
     expect(badgeLegend({}, null)).toEqual([]);
   });
+});
+
+describe('cardModes (Tốc biến is admin only)', () => {
+  it('real play: walking only', () => expect(cardModes(false)).toEqual(['walk']));
+  it('admin: the warp too', () => expect(cardModes(true)).toContain('warp'));
 });
