@@ -15,6 +15,7 @@ import { setTownUi, useTownUi } from './townUi';
 import { GFX_LABEL, GFX_OPTIONS, gfxSummary, useAutoLevel, useGfxChoice } from './graphicsUi';
 import { setGfxChoice } from '../../core/town/graphics';
 import { SoftSwitch } from './softStage';
+import AdminTimeScale from './AdminTimeScale';
 import { asIs, getLang, tl } from '../../i18n';
 import './townSettings.css';
 
@@ -71,6 +72,7 @@ export default function TownSettingsButton({ city = false }: { city?: boolean })
             <p className="town-set-sub">{gfx === 'auto' ? 'Tự hạ khi hình giật. Khử răng cưa đổi khi vào lại thị trấn.' : gfxSummary(gfx)}</p>
             <SoftSwitch variant="pop" />
           </fieldset>
+          <AdminTimeScale />
           {city && (
             <fieldset className="town-set-group">
               <legend className="town-set-legend">Giọng người Westbay</legend>

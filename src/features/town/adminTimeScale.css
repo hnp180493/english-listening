@@ -1,0 +1,28 @@
+/* AdminTimeScale.tsx: the admin's game-clock speed slider, inside the settings popover. */
+.ats-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ats-clock {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ats-mult {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.ats-range {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+.ats-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}

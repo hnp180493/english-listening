@@ -14,6 +14,7 @@
 // Stored per browser (KEYS.gameClock, device-local: never synced, never in a backup). The rule "once a real hour" is a
 // guess against abuse.
 
+import { ADMIN } from '../admin';
 import { KEYS, loadJSON, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { clockMinutes, GAME_DAY_MS, GAME_HOUR_MS, GAME_MINUTE_MS, glowOf, nightOf } from './clockMath';
 
@@ -132,9 +133,62 @@ function current(): Shift | null {
 /** This browser's shift (null: the shared clock). */
 export const currentShift = (): Shift | null => current();
 
+// ───────────────────────── admin: the clock's speed ─────────────────────────
+// Admin mode only (owner, 2026-12-11: a slider to speed the game's time up to watch the day and night look). One
+// multiplier on how fast the game's clock runs, applied here, the one gate: sky, light, night windows, street lights,
+// the people's day parts, Westbay's opening hours, the phone's call-back deadlines and the jobs' appointments (all
+// read gameNow) move with it. What does NOT: anything on the real time (Date.now: talks, audio, a job's or call's
+// countdown in real seconds, walking, animation, physics), the weather (real stretches) and what is counted per real
+// day. Held in memory only (never stored, never synced), so a reload, or admin off (which reloads), is back to 1×.
+// Real play: `setTimeScale` does nothing outside admin mode.
+
+/** The speeds the slider offers (0 = paused). */
+export const TIME_SCALES: readonly number[] = [0, 1, 2, 5, 10, 30, 60, 120];
+
+interface Scale {
+  mult: number;
+  /** The real time the multiplier was set at. */
+  at: number;
+  /** Game ms added on top of the shown time at `at` (what earlier speeds gained or lost). */
+  extra: number;
+}
+let scale: Scale = { mult: 1, at: 0, extra: 0 };
+const scaleListeners = new Set<() => void>();
+
+/** Game ms gained (or lost, when paused) over the shown time at a real time. */
+function extraAt(real: number, s: Scale): number {
+  return s.mult === 1 ? s.extra : s.extra + (real - s.at) * (s.mult - 1);
+}
+
+/** The multiplier now (1 = normal, 0 = paused). */
+export const timeScale = (): number => scale.mult;
+
+/**
+ * Set the clock's speed from `real` on, without a jump in the time shown. Refused (false) outside admin mode;
+ * `allowed` is for tests only.
+ */
+export function setTimeScale(mult: number, real: number = Date.now(), allowed: boolean = ADMIN): boolean {
+  if (!allowed || !Number.isFinite(mult) || mult < 0 || mult > 1000) return false;
+  if (mult === scale.mult) return true;
+  scale = { mult, at: real, extra: extraAt(real, scale) };
+  scaleListeners.forEach((fn) => fn());
+  return true;
+}
+
+/** Subscribe to the speed changing. */
+export function onTimeScale(fn: () => void): () => void {
+  scaleListeners.add(fn);
+  return () => scaleListeners.delete(fn);
+}
+
+/** Tests only: back to 1×. */
+export function resetTimeScaleForTests(): void {
+  scale = { mult: 1, at: 0, extra: 0 };
+}
+
 /** THE game's time now (or at a real time), as this machine's clock shows it. */
 export function gameNow(real: number = Date.now()): number {
-  return shownAt(real, current());
+  return shownAt(real, current()) + extraAt(real, scale);
 }
 
 /** Sleep now until the evening or the morning; null when a sleep is not allowed yet. */
