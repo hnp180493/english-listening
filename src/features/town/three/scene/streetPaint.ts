@@ -23,7 +23,7 @@ export interface PaintRect {
 }
 
 /** A sidewalk's width, its gutter's, and where a lane's outer line is (from the tile's edge, to its middle). */
-export const SIDEWALK = 0.2;
+export const SIDEWALK = 0.3;
 export const GUTTER = 0.035;
 export const EDGE_LINE = 0.31;
 /** How high each lies over the ground. A walker's shoe is about 0.025 and stands at 0 (terrain.ts PAVING_TOP): the sidewalk is a lip, not a step. */

@@ -5105,3 +5105,24 @@ Not seen by a person; pictures only (software renderer, `scripts/town-shot.mjs`)
 
 - **Cutaway** (`materials.ts addHoles`, `Shared.tunnel`, `engine3d.ts fadeInFront`, `CITY_CUTAWAY_R` 3.2): with denser blocks a building between the street camera and the player filled half the view. In Westbay's follow / talk camera (not the cinema, a room or the small town) every fragment of the merged chunks and instances that lies inside a 3.2-tile tunnel from the camera to the player (and to the resident in a talk) and nearer than they are is dithered out: clear in the middle, a dithered rim. It reads world positions (`vHoleW`), so it needs no per-building material and no extra draw call, and it moves smoothly as the player walks. Low things (under about 1–2 tiles above the person's ground: lamp posts, vans, benches) give way less. The old screen-space hole stays (it is what the town uses). Pictures: `before-*` / `after-*` in the session notes.
 - **Night windows** (`materials.ts addFacade`): walls and unlit glass take the night's dark (`fcDark`), lit windows are about 35–55 % (flats fill in through the evening to about half, offices light up early and empty late to about a third, crowns and shop fronts more), warm saturated amber / yellow with one in eight a cooler white; the far city and the heroes use the same shader. The `nightGlow` halo comes only from lit windows.
+
+### 41d. Planned, not packed; mountains behind (2026-12-11)
+
+Owner: "nhà cao tầng nhiều nhìn rối quá … thưa ra, đừng sát nhau, biết quy hoạch không", "xe cộ cảnh vật thì lại không sửa", and of the far city nobody can reach: "thà làm núi/biển nhìn còn đẹp hơn".
+
+- **Fillers (data/cityWorld.ts)**: a lot stays open with a chance of 30 / 40 / 50 % by zone (downtown ring, inner ring, heart); a lane of open ground round every block (`gapOk`); heights 5–9 / 3–7 / 2–4 storeys. Towers (18+) are landmarks: the hand-placed four plus a rare filler one, never within 12 (inner ring 14) tiles of another; the other hand-placed blocks are mid-rise. Open ground gets small trees (half of it), and about 25 lots by the streets get a parked car (scenery kind `parked`, two tiles, one merged mesh per 24-tile square: features/town/city/parkedCars3d.ts; its collider is the taxi's).
+- **Street life**: trees and lamps on eight avenues (the four main ones and Station Road, Bay Road, East Road, Quay Street); traffic 10 → 16 cars (`TRAFFIC_CARS`; each has a driver, so each costs about a person).
+- **Far sides (range.ts, farCity.ts, backdrop.ts)**: the far city is a fringe only, `FAR_FRINGE` 28 tiles, low (≤ 12 tiles high), a third of its cells left as lawn; behind it meadow, then pine-clad mountains (peaks to ~17, `CITY_HILLS_FROM` 22) and the sea again from `CITY_SEA_FROM` 92. The bus road runs through them to `CITY_ROAD_END` 88. More pines for the city's mountains (1500).
+- Not seen by a person; software renderer only.
+
+### 41e. Round 4: next to AFK City's pictures (2026-12-11)
+
+Judged against `westbay-ref/afk-*.jpg` (compare-*.png beside them).
+
+- **Facades** (materials.ts addFacade): windows 2.4 per bay and 2.5 rows per storey (a sixth of the old area), glass nearer the wall's colour by day, a thin spandrel line under each storey, the grid fading to a smooth tint with distance (fcFar), far off the night lights are patches (4 × 2 windows) rather than an average.
+- **Palette**: six warm walls (sand, tan, brick, warm grey, cream, dark glass) in towers.ts, midrise.ts, farCity3d.ts and the supertalls' colours in towerShapes.ts; dark warm roofs.
+- **Night**: a quarter of the windows lit, in rooms of three by two and floors, more low down; pale warm cream (crown bands cream / amber, a rare cool one); walls much darker (0.32); the sky and the air blue-grey (CITY_NIGHT_PAL, NIGHT_BLUE in world3d.ts), not lilac.
+- **Day air**: gradeLook DAY lower contrast and saturation, warm highlights; sandy haze, denser (CITY_HAZE 0.42, fog ends at 0.42 r); a paler sky (CITY_DAY_PAL).
+- **Heights**: mostly 2–6 storeys, one business district north-east (9–15), the landmarks as before; far fringe 8 tiles at most.
+- **Camera**: the cinema is a 21° lens (CITY_CINEMA_FOV) from further back, over the city's middle.
+- **Streets**: sidewalks 0.3 wide (was 0.2), paler.

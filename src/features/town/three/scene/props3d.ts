@@ -1026,6 +1026,7 @@ export function buildScenery(world: TownWorld): Piece[] {
         blocks.set(key, list);
         return;
       }
+      case 'parked':
       case 'warehouse': {
         const list = more.get(s.kind) ?? [];
         list.push({ s, index: i });

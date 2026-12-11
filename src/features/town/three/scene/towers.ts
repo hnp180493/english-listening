@@ -29,10 +29,11 @@ export interface TowerSpec {
 export const TOWER_MIN = 10;
 
 const LOOKS: readonly Look[] = [
-  { wall: '#cfc2a4', crown: '#a89e8c', fill: 0.5, style: STYLE.punched, bay: 0.62 },
-  { wall: '#5f7b8d', crown: '#6f8290', fill: 0.9, style: STYLE.curtain, bay: 0.5 },
-  { wall: '#b57d66', crown: '#9a7365', fill: 0.46, style: STYLE.punched, bay: 0.66 },
-  { wall: '#826354', crown: '#8a7266', fill: 0.88, style: STYLE.curtain, bay: 0.5 },
+  // (round 4, 2026-12-11: one cohesive warm palette like AFK City's, low saturation: sand, dark glass, brick, bronze)
+  { wall: '#d4c4a3', crown: '#9d9283', fill: 0.5, style: STYLE.punched, bay: 0.62 },
+  { wall: '#56626b', crown: '#6c7378', fill: 0.9, style: STYLE.curtain, bay: 0.5 },
+  { wall: '#a67b62', crown: '#8c6f5f', fill: 0.46, style: STYLE.punched, bay: 0.66 },
+  { wall: '#7d6a58', crown: '#7f7367', fill: 0.88, style: STYLE.curtain, bay: 0.5 },
 ];
 
 const c = new Color();

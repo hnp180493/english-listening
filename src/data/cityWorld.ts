@@ -250,24 +250,26 @@ const block = (x: number, y: number, w: number, d: number, h: number, v: number)
 const RAW_SCENERY: readonly WorldScenery[] = [
   // the skyline along the north edge, behind Market Street
   // (owner, 2026-12-10: the far edges rise into towers, 10 storeys and up: three/scene/towers.ts)
-  block(17, 3, 4, 4, 20, 17),
+  // (owner, 2026-12-11, "nhà cao tầng nhiều nhìn rối quá": a FEW towers as symbols, spaced out like a planned city; the
+  // rest of these stay mid-rise, 8 storeys or less)
+  block(17, 3, 4, 4, 9, 17),
   block(23, 1, 5, 5, 30, 5),
-  block(30, 2, 4, 4, 24, 12),
-  block(35, 1, 5, 5, 26, 11),
+  block(30, 2, 4, 4, 8, 12),
+  block(35, 1, 5, 5, 10, 11),
   block(22, 7, 2, 3, 3, 2),
   block(31, 7, 1, 3, 2, 0),
   block(37, 8, 4, 3, 3, 1),
   // the west edge, round the station
-  block(0, 0, 3, 5, 22, 25),
-  block(0, 6, 2, 5, 10, 0),
-  block(0, 13, 3, 5, 18, 31),
-  block(5, 0, 4, 2, 11, 2),
-  block(10, 0, 3, 4, 20, 22),
+  block(0, 0, 3, 5, 24, 25),
+  block(0, 6, 2, 5, 7, 0),
+  block(0, 13, 3, 5, 9, 31),
+  block(5, 0, 4, 2, 6, 2),
+  block(10, 0, 3, 4, 9, 22),
   // the office district's towers, behind the head office and the studio
   block(45, 1, 4, 5, 30, 40),
-  block(50, 0, 3, 3, 24, 32),
+  block(50, 0, 3, 3, 8, 32),
   block(56, 1, 5, 6, 34, 9),
-  block(62, 1, 4, 7, 28, 36),
+  block(62, 1, 4, 7, 9, 36),
   // the taxi waits at the rank
   { kind: 'taxi', tiles: [T(20, 23), T(21, 23)], dir: 'x' },
   // the seafront: umbrellas on the sand, a jetty and boats on the bay
@@ -712,15 +714,25 @@ function fillers(w: TownWorld, keepOpen: FillerKeep): { blocks: WorldScenery[]; 
   };
   const out: WorldScenery[] = [];
   let n = 0;
+  // the towers already standing (hand-placed, 18 storeys and up): a new landmark keeps its distance from every one
+  const towerSites: [number, number][] = [];
+  for (const sc of w.scenery ?? []) if (sc.kind === 'block' && (sc.h ?? 0) >= 18) towerSites.push([sc.tiles[0].x, sc.tiles[0].y]);
+  const gapOk = (x0: number, y0: number, bw: number, bd: number): boolean => {
+    // a lane of open ground round every building: nothing built edge to edge (a street's own edge counts as the lane)
+    for (let j = -1; j <= bd; j++) for (let i = -1; i <= bw; i++) if ((i < 0 || j < 0 || i >= bw || j >= bd) && inside(x0 + i, y0 + j) && building[key(x0 + i, y0 + j)]) return false;
+    return true;
+  };
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
       if (!bare(x, y) || park[key(x, y)]) continue;
+      // a plan, not a crowd: a share of the lots stays open (a square, a lawn, a car park), more where the city is low
+      if (tileHash(x, y, 41) < (y < 16 || x < 14 ? 0.3 : y < 33 || x < 26 ? 0.4 : 0.5)) continue;
       // one of the bigger footprints at random first (the city is not all one size), then whatever still fits
       const first = Math.floor(tileHash(x, y, 31) * 7);
       const order = [...FOOTPRINTS.slice(first), ...FOOTPRINTS.slice(0, first)];
       const size = order.find(([bw, bd]) => {
         for (let j = 0; j < bd; j++) for (let i = 0; i < bw; i++) if (!bare(x + i, y + j) || park[key(x + i, y + j)]) return false;
-        return safe(x, y, bw, bd, building);
+        return gapOk(x, y, bw, bd) && safe(x, y, bw, bd, building);
       });
       if (!size) continue;
       const [bw, bd] = size;
@@ -735,12 +747,28 @@ function fillers(w: TownWorld, keepOpen: FillerKeep): { blocks: WorldScenery[]; 
       let h: number;
       let v: number;
       if (y < 16 || x < 14) {
-        h = 14 + Math.floor(r1 * 21);
-        // (a minority of the towers are landmarks with a silhouette of their own: towerShapes.ts)
-        v = (n % 4) + 4 * (h >= 18 && r2 < 0.3 ? 1 + Math.floor(r3 * 9) : 0);
+        // the downtown ring: mid-rise, and a rare landmark (one tower, a silhouette of its own: towerShapes.ts) no nearer
+        // than 12 tiles to another
+        const spaced = towerSites.every(([tx, ty]) => Math.max(Math.abs(tx - x), Math.abs(ty - y)) >= 12);
+        if (spaced && bw * bd >= 6 && r2 < 0.3) {
+          h = 20 + Math.floor(r1 * 14);
+          v = 4 + Math.floor(r3 * 9);
+          towerSites.push([x, y]);
+        } else {
+          // (round 4: a low city with ONE business district, the north-east, of mid-rises; AFK City is mostly 2–6 storeys)
+          h = x >= 40 && y < 16 ? 9 + Math.floor(r1 * 7) : 3 + Math.floor(r1 * 3);
+          v = n % 4;
+        }
       } else if (y < 33 || x < 26) {
-        h = 5 + Math.floor(r1 * 9);
-        v = (n + Math.floor(r2 * 4)) % 4;
+        // (the inner ring: mid-rise too, and a landmark now and then, 14 tiles from any other)
+        if (r2 < 0.18 && bw * bd >= 9 && towerSites.every(([tx, ty]) => Math.max(Math.abs(tx - x), Math.abs(ty - y)) >= 14)) {
+          h = 18 + Math.floor(r1 * 10);
+          v = 4 + Math.floor(r3 * 9);
+          towerSites.push([x, y]);
+        } else {
+          h = 2 + Math.floor(r1 * 4);
+          v = (n + Math.floor(r2 * 4)) % 4;
+        }
       } else {
         h = 2 + (n % 3);
         v = n % 4;
@@ -754,6 +782,41 @@ function fillers(w: TownWorld, keepOpen: FillerKeep): { blocks: WorldScenery[]; 
   // the parks: trees on the open ground left (a tree is a wall to a walker too: the same test), most of them round,
   // some pines, a few trees to the tile, the denser the deeper in the park
   const trees: [number, number, string][] = [];
+  // the open lots: a car park by the street here and there (two cars in a row, 3 tiles from the next), the rest of the
+  // open ground planted with small trees, thicker the nearer a building (a green lane round every block)
+  const lots: WorldScenery[] = [];
+  const nearStreet = (x: number, y: number): 'x' | 'y' | null => {
+    if (isStreet(w.rows[y]?.[x - 1] ?? ' ') || isStreet(w.rows[y]?.[x + 1] ?? ' ')) return 'y';
+    if (isStreet(w.rows[y - 1]?.[x] ?? ' ') || isStreet(w.rows[y + 1]?.[x] ?? ' ')) return 'x';
+    return null;
+  };
+  const lotTaken = new Set<number>();
+  for (let y = 1; y < S - 1; y++) {
+    for (let x = 1; x < S - 1; x++) {
+      if (!bare(x, y) || park[key(x, y)] || lotTaken.has(key(x, y))) continue;
+      const side = nearStreet(x, y);
+      if (!side || tileHash(x, y, 51) > 0.4) continue;
+      // two tiles along the street
+      const [x2, y2] = side === 'x' ? [x + 1, y] : [x, y + 1];
+      if (!bare(x2, y2) || park[key(x2, y2)] || lotTaken.has(key(x2, y2)) || nearStreet(x2, y2) !== side) continue;
+      let apart = true;
+      for (let j = -3; j <= 3 && apart; j++) for (let i = -3; i <= 3; i++) if (lotTaken.has(key(Math.max(0, Math.min(S - 1, x + i)), Math.max(0, Math.min(S - 1, y + j))))) apart = false;
+      if (!apart || !safe(x, y, side === 'x' ? 2 : 1, side === 'x' ? 1 : 2, obstacle)) continue;
+      lotTaken.add(key(x, y));
+      lotTaken.add(key(x2, y2));
+      building[key(x, y)] = 1;
+      building[key(x2, y2)] = 1;
+      lots.push({ kind: 'parked', tiles: [T(x, y), T(x2, y2)], dir: side, v: Math.floor(tileHash(x, y, 52) * 6) });
+    }
+  }
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      if (!bare(x, y) || park[key(x, y)] || tileHash(x, y, 61) > 0.5) continue;
+      if (!safe(x, y, 1, 1, obstacle)) continue;
+      obstacle[key(x, y)] = 1;
+      trees.push([x, y, tileHash(x, y, 62) < 0.8 ? 'T' : 't']);
+    }
+  }
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
       if (!bare(x, y) || !park[key(x, y)]) continue;
@@ -764,7 +827,7 @@ function fillers(w: TownWorld, keepOpen: FillerKeep): { blocks: WorldScenery[]; 
       trees.push([x, y, tileHash(x, y, 6) < 0.72 ? 'T' : 't']);
     }
   }
-  return { blocks: out, trees };
+  return { blocks: [...out, ...lots], trees };
 }
 
 /** The harbour's warehouses on the bay (data/city/warehouses.ts, docs/town.md §32), in the stretched map's coordinates. */
@@ -796,6 +859,11 @@ export const CITY_AVENUES: readonly Avenue[] = [
   { id: 'market-street', axis: 'x', at: mapY(12), from: mapX(14), to: mapX(67) },
   { id: 'arts-street', axis: 'x', at: mapY(36), from: mapX(14), to: mapX(67) },
   { id: 'college-road', axis: 'y', at: mapX(54), from: 0, to: mapY(67) },
+  // (2026-12-11, "cảnh vật xe cộ thì lại không sửa": the other car streets get their trees and lamps too)
+  { id: 'station-road', axis: 'y', at: mapX(14), from: 0, to: mapY(41) },
+  { id: 'bay-road', axis: 'y', at: mapX(42), from: 0, to: mapY(67) },
+  { id: 'east-road', axis: 'y', at: mapX(66), from: mapY(12), to: mapY(67) },
+  { id: 'quay-street', axis: 'x', at: mapY(54), from: mapX(38), to: mapX(67) },
 ];
 
 /** How far along each far side (x along the north edge, y down the west edge) the land runs before sand and sea: the far city and its ground stop there (three/scene/range.ts city). */

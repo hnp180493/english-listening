@@ -193,7 +193,7 @@ function gherkin(s: ShapeCtx): number {
   const prof = (t: number) => (t <= 0.38 ? 0.62 + 0.38 * Math.sqrt(Math.max(0, 1 - ((0.38 - t) / 0.38) ** 2)) : Math.max(0.05, Math.sqrt(Math.max(0, 1 - ((t - 0.38) / 0.62) ** 2))));
   const rings = ys.map((_, i) => circle(16, s.cx, s.cz, R * prof(i / m)));
   const cut = Math.max(1, Math.min(m - 1, Math.round(m * (1 - 3 / floors))));
-  loft(s.fx, ys.slice(0, cut + 1), rings.slice(0, cut + 1), '#7fa0b4', null, spec(s, STYLE.diagrid, 1, 0.82, 0.5), true);
+  loft(s.fx, ys.slice(0, cut + 1), rings.slice(0, cut + 1), '#6f7d86', null, spec(s, STYLE.diagrid, 1, 0.82, 0.5), true);
   crownTop(s, ys, rings, cut, '#e6b87a', true, 2);
   const top = ys[m];
   return mast(s, top, 0.5);
@@ -276,7 +276,7 @@ function sail(s: ShapeCtx): number {
     return section(1 - 0.84 * t ** 1.5, -R * 0.2 * t);
   });
   const cut = Math.max(1, m - 1);
-  loft(s.fx, ys.slice(0, cut + 1), rings.slice(0, cut + 1), '#b6c9d6', null, spec(s, STYLE.curtain, 6, 0.9, 0.5), true);
+  loft(s.fx, ys.slice(0, cut + 1), rings.slice(0, cut + 1), '#8f9aa0', null, spec(s, STYLE.curtain, 6, 0.9, 0.5), true);
   loft(s.fx, ys.slice(cut), rings.slice(cut), '#d8c49a', '#d8c49a', spec(s, STYLE.crown, 7, 0.74, 0.46), true);
   return ys[m] + 0.2;
 }
@@ -311,7 +311,7 @@ function twin(s: ShapeCtx): number {
   const bz0 = alongX ? s.cz - short * 0.55 : s.cz - b1;
   const bz1 = alongX ? s.cz + short * 0.55 : s.cz + b1;
   void b0;
-  s.fx.box(bx0, by * FLOOR, bz0, bx1, (by + 3) * FLOOR, bz1, '#6f8392', '#6f8392', { style: STYLE.curtain, seed: spec(s, 0, 14).seed, fill: 0.9, bay: 0.5 });
+  s.fx.box(bx0, by * FLOOR, bz0, bx1, (by + 3) * FLOOR, bz1, '#5f6d75', '#5f6d75', { style: STYLE.curtain, seed: spec(s, 0, 14).seed, fill: 0.9, bay: 0.5 });
   return top;
 }
 
@@ -376,7 +376,7 @@ function gothic(s: ShapeCtx): number {
   }
   // the spire: green copper, as tall as the belfry's width asks for
   const spire = Math.min(4.2, 1.4 + (s.h - s.podium) * 0.09);
-  loft(s.fx, [bTop, bTop + spire * 0.8, bTop + spire], [rect(s.cx, s.cz, bx * 1.04, bz * 1.04), rect(s.cx, s.cz, bx * 0.34, bz * 0.34), rect(s.cx, s.cz, 0.02, 0.02)], '#5f8f84', '#5f8f84', { style: 0, seed: 0, fill: 0, bay: 0.5 }, false);
+  loft(s.fx, [bTop, bTop + spire * 0.8, bTop + spire], [rect(s.cx, s.cz, bx * 1.04, bz * 1.04), rect(s.cx, s.cz, bx * 0.34, bz * 0.34), rect(s.cx, s.cz, 0.02, 0.02)], '#7a8f86', '#7a8f86', { style: 0, seed: 0, fill: 0, bay: 0.5 }, false);
   return mast(s, bTop + spire, 0.7);
 }
 
@@ -395,7 +395,7 @@ function helitwin(s: ShapeCtx): number {
     const ex = alongX ? tw : short * 0.9;
     const ez = alongX ? short * 0.9 : tw;
     const sp = spec(s, STYLE.curtain, 22 + k, 0.9, 0.5);
-    s.fx.box(cx - ex, s.podium * FLOOR, cz - ez, cx + ex, hf * FLOOR, cz + ez, '#7e97a8', '#6c7a86', { style: sp.style, seed: sp.seed, fill: sp.fill, bay: sp.bay });
+    s.fx.box(cx - ex, s.podium * FLOOR, cz - ez, cx + ex, hf * FLOOR, cz + ez, '#707e86', '#626e76', { style: sp.style, seed: sp.seed, fill: sp.fill, bay: sp.bay });
     s.fx.solid(cx - ex - 0.04, hf * FLOOR, cz - ez - 0.04, cx + ex + 0.04, hf * FLOOR + 0.06, cz + ez + 0.04, '#9a9ea6');
     if (k === 0) {
       // the helipad: a dark disc on the roof, a ring of lights and an H
@@ -416,7 +416,7 @@ function helitwin(s: ShapeCtx): number {
   });
   const by = Math.round((s.h - 4) * 0.7);
   const b1 = gap + tw;
-  s.fx.box(alongX ? s.cx - b1 : s.cx - short * 0.5, by * FLOOR, alongX ? s.cz - short * 0.5 : s.cz - b1, alongX ? s.cx + b1 : s.cx + short * 0.5, (by + 2) * FLOOR, alongX ? s.cz + short * 0.5 : s.cz + b1, '#6f8392', '#6f8392', { style: STYLE.curtain, seed: spec(s, 0, 24).seed, fill: 0.9, bay: 0.5 });
+  s.fx.box(alongX ? s.cx - b1 : s.cx - short * 0.5, by * FLOOR, alongX ? s.cz - short * 0.5 : s.cz - b1, alongX ? s.cx + b1 : s.cx + short * 0.5, (by + 2) * FLOOR, alongX ? s.cz + short * 0.5 : s.cz + b1, '#5f6d75', '#5f6d75', { style: STYLE.curtain, seed: spec(s, 0, 24).seed, fill: 0.9, bay: 0.5 });
   return top;
 }
 

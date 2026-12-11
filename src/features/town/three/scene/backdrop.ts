@@ -10,7 +10,8 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Material } from 'three';
 import type { TownWorld } from '../../../../data/townWorld';
 import { hash2, valueNoise } from './coords';
-import { CITY_REACH, CUT_BANK, EDGE_LIFT, FALLS_OUT, FALLS_TOP, FALLS_Z, mountainHeight, RANGE_DEPTH, ROAD_CLIMB, smooth, TOWN_RANGE } from './range';
+import { CITY_REACH, CITY_ROAD_END, CUT_BANK, EDGE_LIFT, FALLS_OUT, FALLS_TOP, FALLS_Z, mountainHeight, RANGE_DEPTH, ROAD_CLIMB, smooth, TOWN_RANGE } from './range';
+import { farLawn } from './farCity';
 import { buildFarCity, type FarCity } from './farCity3d';
 import { buildLandmarks, type Landmarks } from './landmarks3d';
 import { buildClouds, type Clouds } from './clouds';
@@ -178,10 +179,16 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
     const axis = Array.from({ length: Math.round((S + 8 - A) / 2) + 1 }, (_, i) => A + i * 2);
     const asphalt = new Color('#565a66');
     const paving = new Color('#7b7e88');
+    const parkGreen = new Color();
+    const parkLight = new Color();
     const cityPaint = (x: number, z: number, h: number, out: Color): Color => {
       const n = valueNoise(x * 0.5, z * 0.5, 53);
       const d = Math.max(-x, -z);
       out.copy(asphalt).lerp(paving, (1 - smooth(1, 3, d)) * 0.8 + n * 0.12);
+      // (the open cells of the far city are parks: lawn, a little lighter and darker as the near ground's)
+      // (and past the fringe of low houses it is all meadow: the mountains stand on grass, not on a car park)
+      const lawn = Math.max(farLawn(x, z) * smooth(2, 5, d), smooth(4, 15, d) * 0.92);
+      if (lawn > 0) out.lerp(parkGreen.set('#6f9b53').lerp(parkLight.set('#86ad63'), n * 0.9), lawn);
       return h > 0.3 ? out.lerp(colourAt(h, slopeAt(x, z), x, z, new Color()), smooth(0.3, 1.8, h)) : out;
     };
     add(axisGeometry(axis, axis, heightAt, cityPaint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.std);
@@ -199,14 +206,16 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
     const deep = new Color(C.pineDeep);
     const light = new Color(C.pine);
     let n = 0;
-    for (let i = 0; i < 2600 && n < 420; i++) {
+    // (a city's mountains are far wider than the town's range: more pines, out over the whole of them)
+    const cap = shape.city ? 1500 : 420;
+    for (let i = 0; i < (shape.city ? 9000 : 2600) && n < cap; i++) {
       const along = hash2(i, 1, 71) * (S + 12) - 4;
-      const out = 0.8 + hash2(i, 2, 71) ** 1.4 * 13;
+      const out = shape.city ? 22 + hash2(i, 2, 71) ** 1.2 * 66 : 0.8 + hash2(i, 2, 71) ** 1.4 * 13;
       const west = hash2(i, 3, 71) < 0.5;
       const x = west ? -out : along;
       const z = west ? along : -out;
       const h = heightAt(x, z);
-      if (h < 0.3 || h > 6.2 || slopeAt(x, z) > 1.5) continue;
+      if (h < 0.3 || h > (shape.city ? 9 : 6.2) || slopeAt(x, z) > 1.5) continue;
       // not in the falls' ravine, not on a road
       if (shape.falls && west && Math.abs(z - FALLS_Z) < 2.4) continue;
       if (onCut(x, z)) continue;
@@ -298,7 +307,7 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
     const STEP = 0.75;
     const strip = (at: number, west: boolean) => {
       const climb = shape.city ? 0 : ROAD_CLIMB;
-      for (let d = 0; d < (shape.city ? CITY_REACH - 6 : R - 2); d += STEP) {
+      for (let d = 0; d < (shape.city ? CITY_ROAD_END : R - 2); d += STEP) {
         const y0 = EDGE_LIFT + d * climb + 0.02;
         const y1 = EDGE_LIFT + (d + STEP) * climb + 0.02;
         // (x, z) of the four corners: out along −x (west) or −z (north)

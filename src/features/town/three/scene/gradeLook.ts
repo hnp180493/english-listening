@@ -20,7 +20,8 @@ const mixV = (a: Vec3, b: Vec3, t: number): Vec3 => v(a.x + (b.x - a.x) * t, a.y
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
-const DAY: Grade = { sat: 0.9, contrast: 1.06, hi: v(0.01, 0.006, -0.008), lo: v(-0.008, 0, 0.016) };
+// (round 4, 2026-12-11: AFK City by day is soft: lower contrast, warm highlights, lifted blacks, low saturation)
+const DAY: Grade = { sat: 0.8, contrast: 0.97, hi: v(0.022, 0.012, -0.012), lo: v(0.012, 0.008, 0.018) };
 const DUSK: Grade = { sat: 1.04, contrast: 1.12, hi: v(0.065, 0.024, -0.034), lo: v(0.024, -0.01, 0.046) };
 const NIGHT: Grade = { sat: 0.9, contrast: 1.08, hi: v(0.01, 0.012, 0.026), lo: v(-0.01, -0.004, 0.036) };
 

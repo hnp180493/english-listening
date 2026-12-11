@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { CITY_WORLD } from '../../../../data/cityWorld';
 import { TOWN_WORLD } from '../../../../data/townWorld';
-import { CELL, EDGE_GAP, farCityBlocks } from './farCity';
-import { CITY_REACH, mountainHeight } from './range';
+import { CELL, EDGE_GAP, FAR_FRINGE, farCityBlocks } from './farCity';
+import { mountainHeight } from './range';
 
 describe('the far city', () => {
   const blocks = farCityBlocks(CITY_WORLD);
   const S = CITY_WORLD.size;
   it('is there for the city and not for the town (no city range)', () => {
-    expect(blocks.length).toBeGreaterThan(600);
-    expect(blocks.length).toBeLessThan(4000);
+    expect(blocks.length).toBeGreaterThan(25);
+    expect(blocks.length).toBeLessThan(400);
     expect(farCityBlocks(TOWN_WORLD)).toEqual([]);
   });
   it('stands outside the playable map, on its north and west sides only', () => {
@@ -34,19 +34,21 @@ describe('the far city', () => {
       const mx = (b.x0 + b.x1) / 2;
       const mz = (b.z0 + b.z1) / 2;
       for (const [px, pz] of [[b.x0, b.z0], [b.x1, b.z0], [b.x0, b.z1], [b.x1, b.z1], [mx, mz]]) expect(mountainHeight(px, pz, S, shape), 'ground').toBeLessThan(0.6);
-      expect(b.d).toBeLessThanOrEqual(CITY_REACH);
+      expect(b.d).toBeLessThanOrEqual(FAR_FRINGE);
       if (mz > 0 && mx < 0) expect(mz).toBeLessThanOrEqual(shape.city!.west);
       if (mx > 0 && mz < 0) expect(mx).toBeLessThanOrEqual(shape.city!.north);
     }
   });
   it('is varied and tapers: taller near the island than far out, no two blocks on each other', () => {
-    const near = blocks.filter((b) => b.d < 24);
-    const far = blocks.filter((b) => b.d > 70);
+    const near = blocks.filter((b) => b.d < 12);
+    const far = blocks.filter((b) => b.d >= 18);
     const mean = (l: typeof blocks) => l.reduce((a, b) => a + b.h, 0) / Math.max(1, l.length);
-    expect(near.length).toBeGreaterThan(30);
-    expect(far.length).toBeGreaterThan(30);
-    expect(mean(near)).toBeGreaterThan(mean(far) * 1.4);
-    expect(new Set(blocks.map((b) => Math.round(b.h))).size).toBeGreaterThan(8);
+    expect(near.length).toBeGreaterThan(10);
+    expect(far.length).toBeGreaterThan(5);
+    expect(mean(near)).toBeGreaterThan(mean(far));
+    // (a low fringe: nothing taller than eight tiles)
+    for (const b of blocks) expect(b.h).toBeLessThanOrEqual(8);
+    expect(new Set(blocks.map((b) => Math.round(b.h))).size).toBeGreaterThan(4);
     // (a cell holds at most two blocks, side by side)
     const cells = new Map<string, number>();
     for (const b of blocks) {

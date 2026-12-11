@@ -1,5 +1,6 @@
-// Westbay packed with city (data/cityWorld.ts fillers; owner, 2026-12-11: "thưa, nhỏ"): blocks edge to edge along the
-// streets, none on anything gameplay uses, and everybody still reachable from the bus.
+// Westbay planned, not packed (data/cityWorld.ts fillers; owner, 2026-12-11: "nhà cao tầng nhiều nhìn rối quá … thưa ra
+// đừng có sát nhau biết quy hoạch không"): a lane of open ground between blocks, only a few towers, spaced out as
+// landmarks, none on anything gameplay uses, and everybody still reachable from the bus.
 
 import { describe, expect, it } from 'vitest';
 import { CITY_WORLD, storeyCap } from './cityWorld';
@@ -7,9 +8,9 @@ import { CITY_WORLD, storeyCap } from './cityWorld';
 const S = CITY_WORLD.size;
 const blocks = (CITY_WORLD.scenery ?? []).filter((s) => s.kind === 'block');
 
-describe('Westbay is packed', () => {
-  it('has a crowd of blocks, most of the bare ground is built on', () => {
-    expect(blocks.length).toBeGreaterThan(250);
+describe('Westbay is planned', () => {
+  it('has many blocks, but a good share of the bare ground stays open (squares, lawns, car parks)', () => {
+    expect(blocks.length).toBeGreaterThan(200);
     let land = 0;
     let built = 0;
     const taken = new Set<string>();
@@ -24,10 +25,11 @@ describe('Westbay is packed', () => {
       }
     }
     // (the parks stay green: trees on them)
-    expect(built / land).toBeGreaterThan(0.55);
+    expect(built / land).toBeGreaterThan(0.3);
+    expect(built / land).toBeLessThan(0.55);
   });
 
-  it('puts blocks edge to edge: most blocks touch another block or a street', () => {
+  it('leaves a lane between blocks: hardly any block stands edge to edge with another', () => {
     const taken = new Set<string>();
     for (const b of blocks) for (const t of b.tiles) taken.add(`${t.x},${t.y}`);
     let touching = 0;
@@ -39,11 +41,12 @@ describe('Westbay is packed', () => {
       const y0 = Math.min(...ys);
       const y1 = Math.max(...ys);
       let hit = false;
-      for (let x = x0; x <= x1 && !hit; x++) for (const y of [y0 - 1, y1 + 1]) if (taken.has(`${x},${y}`) || CITY_WORLD.rows[y]?.[x] === '=') hit = true;
-      for (let y = y0; y <= y1 && !hit; y++) for (const x of [x0 - 1, x1 + 1]) if (taken.has(`${x},${y}`) || CITY_WORLD.rows[y]?.[x] === '=') hit = true;
+      for (let x = x0; x <= x1 && !hit; x++) for (const y of [y0 - 1, y1 + 1]) if (taken.has(`${x},${y}`)) hit = true;
+      for (let y = y0; y <= y1 && !hit; y++) for (const x of [x0 - 1, x1 + 1]) if (taken.has(`${x},${y}`)) hit = true;
       if (hit) touching++;
     }
-    expect(touching / blocks.length).toBeGreaterThan(0.9);
+    // (the hand-placed blocks of the first city touch one another; the planned ones never do)
+    expect(touching / blocks.length).toBeLessThan(0.25);
   });
 
   it('never builds on a street, a square, the sea, a tree or a place, and no two blocks share a tile', () => {
@@ -70,11 +73,37 @@ describe('Westbay is packed', () => {
     for (let d = 2; d < 14; d++) expect(storeyCap(d)).toBeGreaterThanOrEqual(storeyCap(d - 1));
   });
 
-  it('keeps the skyline: towers at the north and west edges, low blocks in the heart', () => {
+  it('keeps a few towers as landmarks, a good way from one another, and low blocks in the heart', () => {
     const towers = blocks.filter((b) => (b.h ?? 0) >= 18);
-    expect(towers.length).toBeGreaterThan(15);
+    expect(towers.length).toBeGreaterThanOrEqual(4);
+    expect(towers.length).toBeLessThanOrEqual(10);
+    // (the first two stand 11 tiles apart on the north edge)
+    for (let i = 0; i < towers.length; i++) for (let j = i + 1; j < towers.length; j++) {
+      const a = towers[i].tiles[0];
+      const b = towers[j].tiles[0];
+      expect(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)), `towers ${i} and ${j}`).toBeGreaterThanOrEqual(10);
+    }
     const heart = blocks.filter((b) => b.tiles[0].y >= 33 && b.tiles[0].x >= 26);
-    expect(heart.length).toBeGreaterThan(40);
+    expect(heart.length).toBeGreaterThan(20);
     for (const b of heart.slice(16)) expect(b.h ?? 0).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('Westbay has cars at the kerb', () => {
+  it('parks cars on open lots: on bare ground, never on a block, a tree or a street', () => {
+    const lots = (CITY_WORLD.scenery ?? []).filter((s) => s.kind === 'parked');
+    expect(lots.length).toBeGreaterThan(15);
+    const taken = new Set<string>();
+    for (const b of blocks) for (const t of b.tiles) taken.add(`${t.x},${t.y}`);
+    const seen = new Set<string>();
+    for (const l of lots) {
+      expect(l.tiles.length).toBe(2);
+      for (const t of l.tiles) {
+        const k = `${t.x},${t.y}`;
+        expect(taken.has(k) || seen.has(k), `lot at ${k}`).toBe(false);
+        seen.add(k);
+        expect(CITY_WORLD.rows[t.y][t.x], `lot at ${k}`).toBe('.');
+      }
+    }
   });
 });
