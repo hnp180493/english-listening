@@ -1317,12 +1317,18 @@
     background var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease);
 }
-.town-reply:hover:not(:disabled) {
+.town-reply:not(.is-done):hover:not(:disabled) {
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 .town-reply:disabled {
   cursor: default;
+}
+/* answered: no longer a button, its words can be selected and copied */
+.town-reply.is-done {
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
 }
 /* nothing has sounded yet: there is nothing to answer */
 .town-replies:not(.is-locked) .town-reply:disabled {

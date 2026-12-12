@@ -927,6 +927,15 @@ export default function TownPage() {
   const openSpot = useCallback(
     (id: ActivitySpotId) => {
       // the house's lot, its board, the house itself (data/townHomeSite.ts HOME_THING): "Nhà của bạn"
+      // carrying an order for somebody who lodges at the boarding house (their own house not built yet): the inn is
+      // their door, so a click there hands it over, not the wardrobe (owner, 2026-12-12: "delivery người trong nhà
+      // trọ mà tao nhấn vào thì nó là wardrobe?")
+      const carrying = getCarrying();
+      const to = carrying?.state === 'carrying' ? carrying.order.to : null;
+      if (id === 'wardrobe' && to && overviewRef.current.places.some((p) => p.place.id === to && !p.built)) {
+        startTalk(to, false, 'person');
+        return;
+      }
       if (id === HOME_THING) openActivity('home');
       // harbour jetty: same Câu cá panel as the lake pier (data/townWorld SEA_FISH_THING)
       else if (id === SEA_FISH_THING) openActivity('fish');
@@ -935,7 +944,7 @@ export default function TownPage() {
         openActivity('listen');
       } else openActivity(id as ActivityId);
     },
-    [openActivity],
+    [openActivity, startTalk],
   );
   // who may be asked along on the no. 9: friends from CITY_INVITE_HEARTS hearts (the partner comes along anyway)
   const partnerNow = partnerOf(life);

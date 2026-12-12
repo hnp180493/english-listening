@@ -776,6 +776,27 @@ describe('TownSim', () => {
     for (const r of sim.residents.values()) expect(gap(r.tile, r.place.spot), r.id).toBeLessThanOrEqual(3);
   });
 
+  it('during a conversation one standing inside a speaker steps out to a free tile, and stays there', () => {
+    const sim = new TownSim(TOWN_WORLD, seeded(4));
+    sim.setState({ built: WORLD_PLACES.map((p) => p.id), decorations: [] });
+    sim.walkToResident('clinic');
+    run(sim, 20);
+    sim.engage('clinic');
+    run(sim, 8);
+    const kim = sim.residents.get('clinic')!;
+    const other = [...sim.residents.values()].find((r) => r !== kim && !r.hidden)!;
+    // put somebody right inside Kim
+    other.x = kim.x + 0.1;
+    other.y = kim.y + 0.05;
+    other.tile = { x: Math.floor(other.x), y: Math.floor(other.y) };
+    other.path = [];
+    run(sim, 6);
+    expect(Math.hypot(other.x - kim.x, other.y - kim.y)).toBeGreaterThan(0.8);
+    const at = { x: other.x, y: other.y };
+    run(sim, 10);
+    expect(Math.hypot(other.x - at.x, other.y - at.y)).toBeLessThan(0.05);
+  });
+
   it('during a conversation passers-by stay, and nobody new walks in', () => {
     let minutes = 12 * 60;
     const sim = new TownSim(TOWN_WORLD, seeded(4), TOWN_WORLD.start, { life: true, clock: () => minutes });

@@ -612,14 +612,27 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
             const right = !!result && i === choices.answer;
             const wrong = !!result && i === picked && i !== choices.answer;
             const cls = right ? ' is-right' : wrong ? ' is-wrong' : result ? ' is-idle' : '';
-            return (
-              <button key={i} type="button" className={'town-reply' + cls} onClick={() => pick(i)} disabled={!heard || !!result} aria-keyshortcuts={String(i + 1)}>
+            const inner = (
+              <>
                 <span className="town-reply-key" aria-hidden="true">
                   {right ? <Icon icon={Check} size={14} strokeWidth={3} /> : wrong ? <Icon icon={X} size={14} strokeWidth={3} /> : i + 1}
                 </span>
                 <span className="town-reply-text">{vi}</span>
                 {right && <span className="sr-only"> (đáp án đúng)</span>}
                 {wrong && <span className="sr-only"> (bạn chọn, chưa đúng)</span>}
+              </>
+            );
+            // answered: plain text, so the lines can be selected and copied (a button's words cannot: owner,
+            // 2026-12-12 "chỗ này select text để copy không được à?")
+            if (result)
+              return (
+                <div key={i} className={'town-reply is-done' + cls}>
+                  {inner}
+                </div>
+              );
+            return (
+              <button key={i} type="button" className={'town-reply' + cls} onClick={() => pick(i)} disabled={!heard} aria-keyshortcuts={String(i + 1)}>
+                {inner}
               </button>
             );
           })}

@@ -440,6 +440,8 @@ const SPACE = 0.5;
  * talking are not too close. (0.55 with the old body.)
  */
 const TOO_CLOSE = 0.4;
+/** Closer than this to one of a talk's two speakers is standing inside them (sim.unstack). */
+const OVERLAP = 0.55;
 /** While the town has just opened (sim seconds), a new suggested resident further than HINT_HOME_FAR tiles is put by their door. */
 const HINT_HOME_UNTIL = 1;
 const HINT_HOME_FAR = 7;
@@ -3541,6 +3543,38 @@ export class TownSim {
   }
 
   /** Standing (not `a`, the player aside): somebody else stands nearer than TOO_CLOSE. */
+  /** A resident standing in one of the talk's two (closer than OVERLAP): a step to the nearest free tile around. */
+  private unstack(r: Resident): void {
+    if (r.seat || r.stepping) return;
+    const other = this.talking ? this.residents.get(this.talking) : null;
+    const pair = [this.player, other].filter((a): a is Actor => !!a);
+    if (!pair.some((a) => Math.hypot(a.x - r.x, a.y - r.y) < OVERLAP)) return;
+    let best: Tile | null = null;
+    let bestD = Infinity;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const t = { x: r.tile.x + dx, y: r.tile.y + dy };
+        const c = centre(t);
+        if (!bodyFits(c.x, c.y, BODY_RADIUS, this.world)) continue;
+        // clear of both speakers and of everybody else
+        if (pair.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 0.9)) continue;
+        if ([...this.othersOf(r)].some((o) => Math.hypot(o.x - c.x, o.y - c.y) < 0.6)) continue;
+        const d = Math.hypot(c.x - r.x, c.y - r.y);
+        if (d < bestD) {
+          bestD = d;
+          best = t;
+        }
+      }
+    if (best) {
+      r.path = [best];
+      this.unstacking.add(r.place.id);
+    }
+  }
+
+  /** Residents taking unstack's one step (a talk's "no walking away" lets that step through). */
+  private readonly unstacking = new Set<string>();
+
   private tooClose(a: Actor): boolean {
     for (const o of this.othersOf(a)) {
       if (o === this.player || o.v > 0.05) continue;
@@ -3556,9 +3590,10 @@ export class TownSim {
       this.lifeInside(r, dt);
       return;
     }
+    if (r.path.length === 0) this.unstacking.delete(r.place.id);
     if (r.path.length > 0) {
       // a talk: a walk that takes them away from the pair stops here, so they do not leave and come back into view
-      if (this.talking && this.talking !== r.place.id && this.walksAway(r)) {
+      if (this.talking && this.talking !== r.place.id && !this.unstacking.has(r.place.id) && this.walksAway(r)) {
         this.giveUp(r);
         standTick(r, dt, this.time);
         return;
@@ -3575,6 +3610,9 @@ export class TownSim {
     if (this.talking && this.talking !== r.place.id) {
       // stay where they are: a talk does not send the people beside it off (owner, 2026-12-12)
       if (r.wanderIn > 0 && r.wanderIn < 1) r.wanderIn = Math.max(0, r.wanderIn - dt);
+      // …but one standing INSIDE a speaker steps to the next free tile (owner, 2026-12-12: "sao thằng da đen này nhảy
+      // vào người người khác?")
+      this.unstack(r);
       return;
     }
     // a staying guest who is away (TownSim.setAway): nowhere in town, nothing to do

@@ -50,13 +50,18 @@ export function dispatchKey(e: KeyLike & { defaultPrevented?: boolean }, regs: r
   if (target.sheet && !strong(e)) return null;
   const action = actionOf(e, prefs);
   if (!action) return null;
-  const order = [...regs].sort((a, b) => b.priority - a.priority || b.id - a.id);
+  // in a sheet: a registration rooted in that sheet first, then those with no root (a panel's own keys that never
+  // gave one: the café counter, a gift's reaction… owner, 2026-12-12 "lại không xài được phím tắt?"); one rooted in
+  // another part of the page never
+  const sheet = target.sheet;
+  const inSheet = (r: Registration): number => (sheet && r.root?.() && sheet.contains(r.root() as Element) ? 1 : 0);
+  const order = [...regs].sort((a, b) => inSheet(b) - inSheet(a) || b.priority - a.priority || b.id - a.id);
   for (const r of order) {
     const fn = r.handlers()[action];
     if (!fn) continue;
-    if (target.sheet) {
+    if (sheet) {
       const root = r.root?.() ?? null;
-      if (!root || !target.sheet.contains(root)) continue;
+      if (root && !sheet.contains(root)) continue;
     }
     // a plain key (the fixed Esc, a free F key) in a text field belongs to that field unless it is the page's own
     if (!strong(e) && target.field && !target.inside(r.root?.() ?? null)) continue;

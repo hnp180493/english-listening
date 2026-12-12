@@ -184,6 +184,17 @@ describe('shortcuts: dispatch', () => {
     expect(calls).toEqual(['replay']);
   });
 
+  it("in a sheet, a panel's keys with no root work too (the café counter), after the sheet's own rooted ones", () => {
+    const sheet = { contains: (el: Element) => el === root } as unknown as Element;
+    const calls: string[] = [];
+    const cafe = reg({ replay: () => void calls.push('cafe') });
+    const inside: TargetInfo = { ...outside, sheet };
+    expect(dispatchKey(key('Space', { ctrlKey: true }), [cafe], inside, DEFAULT_PREFS)).toBe('replay');
+    const own = reg({ replay: () => void calls.push('own') }, { root: () => root });
+    expect(dispatchKey(key('Space', { ctrlKey: true }), [own, cafe], inside, DEFAULT_PREFS)).toBe('replay');
+    expect(calls).toEqual(['cafe', 'own']);
+  });
+
   it('asks the higher priority first, then the newest, and passes a key on when a handler returns false', () => {
     const calls: string[] = [];
     const player = reg({ replay: () => void calls.push('player'), skip: () => void calls.push('player-skip') });
