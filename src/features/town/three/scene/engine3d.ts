@@ -29,7 +29,7 @@ import { paletteFor, type TownPalette } from '../../engine/palette';
 import { Particles } from '../../engine/particles';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
-import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarWarmUp } from '../chars/vrmPeople';
+import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarView, setAvatarWarmUp } from '../chars/vrmPeople';
 import { lighterMotion, motionFor, type PeopleLod } from '../detail';
 import { weddingRoles } from '../chars/wedding';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
@@ -520,6 +520,9 @@ export class TownEngine3D {
   private fpsAcc = { n: 0, sum: 0, at: 0 };
   /** The talk being staged, the room shown instead of the town (null: the town), the rooms made so far. */
   private staged: Staged | null = null;
+  /** Which staged talk the avatar wait belongs to, and when that wait ends (wall ms). */
+  private dressFor: Staged | null = null;
+  private dressBy = 0;
   private room: RoomStage | null = null;
   private readonly rooms = new Map<string, RoomSet>();
   /** The fishing panel is open: the player out on the pier with the rod (fishShow.ts). */
@@ -1127,7 +1130,7 @@ export class TownEngine3D {
       if (this.staged !== s || s.phase !== 'go') return;
       this.sim.engage(s.placeId);
       this.sim.bringOver(s.placeId);
-      this.talkOutside(s);
+      if (s.arrivedAt < 0) s.arrivedAt = this.t;
     };
     if (now || !this.sim.walkToResident(s.placeId, there)) there();
   }
@@ -1645,6 +1648,47 @@ export class TownEngine3D {
     run?.();
   }
 
+  /**
+   * People the talk camera is about to frame. Dressed while the player is still walking there, so the panel does not
+   * open on an empty street and then have them pop in once their files arrive (owner, 2026-12-12: after the answer
+   * they appeared like ghosts).
+   */
+  private dressAround(x: number, y: number): void {
+    const lim = Math.max(18, this.reach + 3);
+    const one = (a: Actor) => {
+      if ((a as Resident).hidden) return;
+      if (Math.hypot(a.x - x, a.y - y) > lim) return;
+      const p = this.personFor(a);
+      if (p && a.kind !== 'player') dressWhenNear(p.ch, a.x - x, a.y - y);
+    };
+    for (const r of this.sim.residents.values()) one(r);
+    for (const f of this.sim.folk) one(f);
+  }
+
+  /** Nobody in the talk's view is still waiting for the avatar they will be seen in. */
+  private crowdDrawn(x: number, y: number): boolean {
+    const lim = Math.max(18, this.reach + 3);
+    const ok = (a: Actor) => {
+      if ((a as Resident).hidden) return true;
+      if (Math.hypot(a.x - x, a.y - y) > lim) return true;
+      const p = this.people.get(a.id);
+      if (!p) return false;
+      return !avatarPending(p.ch);
+    };
+    for (const r of this.sim.residents.values()) if (!ok(r)) return false;
+    for (const f of this.sim.folk) if (!f.hidden && !ok(f)) return false;
+    return true;
+  }
+
+  /** Wall time, not the stage clock: a hidden tab's clock barely moves, and the panel must still open. */
+  private dressWaited(s: Staged): boolean {
+    if (this.dressFor !== s) {
+      this.dressFor = s;
+      this.dressBy = performance.now() + 4000;
+    }
+    return performance.now() >= this.dressBy;
+  }
+
   /** Each frame while a talk is walked to: in the room once the player is at its door; outside once both are there. */
   private updateStaging(): void {
     const s = this.staged;
@@ -1658,6 +1702,8 @@ export class TownEngine3D {
       }
     }
     if (s.arrivedAt < 0) return;
+    const hold = s.spots?.resident ?? this.sim.residents.get(s.placeId);
+    if (hold) this.dressAround(hold.x, hold.y);
     if (s.doorway) {
       s.phase = 'enter';
       this.dip(() => {
@@ -1671,7 +1717,12 @@ export class TownEngine3D {
       });
       return;
     }
-    const sp = s.spots!;
+    if (!s.spots) {
+      if (hold && !this.crowdDrawn(hold.x, hold.y) && !this.dressWaited(s)) return;
+      this.talkOutside(s);
+      return;
+    }
+    const sp = s.spots;
     const r = this.sim.residents.get(s.placeId);
     if (!r) {
       this.dropStaging();
@@ -1679,6 +1730,8 @@ export class TownEngine3D {
     }
     const there = !r.hidden && r.path.length === 0 && Math.hypot(r.x - sp.resident.x, r.y - sp.resident.y) < 0.2;
     if (there) {
+      // the camera stays on the walk until the people in that view are dressed; then the panel, not a pop mid-question
+      if (hold && !this.crowdDrawn(hold.x, hold.y) && !this.dressWaited(s)) return;
       this.talkOutside(s);
       return;
     }
@@ -4138,6 +4191,7 @@ export class TownEngine3D {
     this.reach = Math.max(e.across, e.deep) * 1.4 + 3;
     // (avatars go on a little further out than people are drawn: on before they walk into view)
     setAvatarReach(this.reach);
+    setAvatarView(this.reach);
     this.drawSky();
     this.renderer.render(this.town.scene, this.camera);
     this.drawOverlay();

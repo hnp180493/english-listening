@@ -172,6 +172,18 @@ describe('shortcuts: dispatch', () => {
     expect(dispatchKey({ ...key('Space', { ctrlKey: true }), defaultPrevented: true }, [r], outside, DEFAULT_PREFS)).toBeNull();
   });
 
+  it('Ctrl+Space replays inside the sheet that owns the practice keys; Esc stays the sheet\'s', () => {
+    const sheet = { contains: (el: Element) => el === root } as unknown as Element;
+    const calls: string[] = [];
+    const r = reg({ replay: () => void calls.push('replay') }, { root: () => root });
+    const inside: TargetInfo = { ...outside, sheet };
+    expect(dispatchKey(key('Space', { ctrlKey: true }), [r], inside, DEFAULT_PREFS)).toBe('replay');
+    expect(dispatchKey(key('Escape'), [r], inside, DEFAULT_PREFS)).toBeNull();
+    const other = reg({ replay: () => void calls.push('other') }, { root: () => ({}) as Element });
+    expect(dispatchKey(key('Space', { ctrlKey: true }), [other], inside, DEFAULT_PREFS)).toBeNull();
+    expect(calls).toEqual(['replay']);
+  });
+
   it('asks the higher priority first, then the newest, and passes a key on when a handler returns false', () => {
     const calls: string[] = [];
     const player = reg({ replay: () => void calls.push('player'), skip: () => void calls.push('player-skip') });

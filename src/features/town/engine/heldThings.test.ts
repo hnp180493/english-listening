@@ -7,9 +7,13 @@ import { HELD_ACTIVITIES, OCTANTS, SPOT_SLACK, TownSim } from './sim';
 // Something in the hands (a rod, a watering can, a book) only right where it is done (owner, 2026-11-28: "sao con
 // emma này cầm cần câu đi linh tinh vậy, bug à?": Emma held her rod out on the paving by a lamp, the float on the stones).
 
-/** Water within 1.5 tiles of a point (shoreDistance stops counting at 1, so the drawn land is probed). */
+/** Water within 1.5 tiles of a point (shoreDistance stops counting at 1, so the drawn land is probed). The harbour jetty is planks over the sea: onLand is true there, and the line of the quay stand goes onto those boards. */
 function nearWater(x: number, y: number): boolean {
-  for (let k = 0.3; k <= 1.5; k += 0.15) for (let a = 0; a < 16; a++) if (!onLand(TOWN_WORLD, x + Math.cos((a / 16) * Math.PI * 2) * k, y + Math.sin((a / 16) * Math.PI * 2) * k)) return true;
+  for (let k = 0.3; k <= 1.5; k += 0.15) for (let a = 0; a < 16; a++) {
+    const px = x + Math.cos((a / 16) * Math.PI * 2) * k;
+    const py = y + Math.sin((a / 16) * Math.PI * 2) * k;
+    if (!onLand(TOWN_WORLD, px, py) || onDeck(TOWN_WORLD, px, py)) return true;
+  }
   return false;
 }
 

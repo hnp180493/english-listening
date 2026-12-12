@@ -29,6 +29,8 @@ const NEAR = 18;
 /** How many avatars are worn at once (about 25,000 triangles and 23 draw calls each, twice with their shadows); the
  * cars' drivers have a budget of their own. Set by "Đồ họa" (setAvatarBudget, ../detail.ts). */
 let near = NEAR;
+/** Tiles from the view's middle that are on the stage. Somebody inside this keeps the avatar they already wear. */
+let viewReach = Infinity;
 let maxWalk = 22;
 let maxDrive = 8;
 
@@ -41,6 +43,11 @@ export function setAvatarBudget(walkers: number, drivers: number): void {
 /** How far from the view's middle people are drawn (tiles): avatars go on a little further out than that. */
 export function setAvatarReach(reach: number): void {
   near = Math.max(NEAR, Number.isFinite(reach) ? reach + 3 : NEAR);
+}
+
+/** How far the stage draws people. An avatar already on inside this is not taken off for somebody nearer. */
+export function setAvatarView(reach: number): void {
+  viewReach = Number.isFinite(reach) && reach > 0 ? reach : Infinity;
 }
 /** How many files are read at once. */
 const AT_ONCE = 3;
@@ -233,6 +240,11 @@ export function dressWhenNear(ch: Character3D, dx: number, dz: number): void {
     return;
   }
   start(ch, d2, false);
+  // somebody already on the stage goes to the front: their file is what the talk is waiting on
+  if (d2 <= viewReach * viewReach && waiting.length > 1) {
+    const job = waiting.pop();
+    if (job) waiting.unshift(job);
+  }
 }
 
 /**
@@ -254,7 +266,8 @@ function roomFor(ch: Character3D, d2: number): boolean {
   let far: Character3D | null = null;
   let farD = d2 * 1.6 + 4;
   for (const [other, e] of people) {
-    if (!e.keep && e.drive === drive && e.d2 > farD) {
+    // on the stage already: taking theirs off is the person vanishing, then popping back when a slot frees
+    if (!e.keep && e.drive === drive && e.d2 > viewReach * viewReach && e.d2 > farD) {
       far = other;
       farD = e.d2;
     }
@@ -306,6 +319,12 @@ export function standInWhileBare(ch: Character3D): void {
 export function avatarsSettled(): boolean {
   for (const [ch, e] of people) if (!e.worn && !e.gone && !e.shown && !standIn.has(ch)) return false;
   return true;
+}
+
+/** Their avatar was asked for and is not on yet. A person left bare (too far, over the budget) is not pending. */
+export function avatarPending(ch: Character3D): boolean {
+  const e = people.get(ch);
+  return !!e && !e.worn && !e.gone;
 }
 
 /**

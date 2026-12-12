@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Group } from 'three';
 import { passerLook } from './looks';
-import { avatarsSettled, bodyDrawn, dressWhenNear, parkAvatar, RETRY_MS, setAvatarBudget, setAvatarReach, standInWhileBare, TRIES, undressNow } from './vrmPeople';
+import { avatarsSettled, bodyDrawn, dressWhenNear, parkAvatar, RETRY_MS, setAvatarBudget, setAvatarReach, setAvatarView, standInWhileBare, TRIES, undressNow } from './vrmPeople';
 import type { Character3D } from '../contracts';
 
 // no file loads here (as offline); counted per person. (A real fetch of a relative URL is not possible in node, and
@@ -97,6 +97,7 @@ describe('a walker without an avatar is never drawn in the old body', () => {
   afterEach(() => {
     setAvatarBudget(22, 8);
     setAvatarReach(0);
+    setAvatarView(0);
   });
 
   it('too far to be dressed: not drawn (once it was the code body)', () => {
@@ -116,6 +117,24 @@ describe('a walker without an avatar is never drawn in the old body', () => {
     dressWhenNear(near, 41, 0);
     await vi.waitFor(() => expect(wears).toContain(near.id), { timeout: 8000 });
     expect(wears).not.toContain(far.id);
+  });
+
+  it('somebody already on the stage keeps their avatar when a nearer person wants a slot', async () => {
+    setAvatarReach(0);
+    setAvatarView(8);
+    setAvatarBudget(4, 8);
+    const onStage = fake();
+    dressable.add(onStage.id);
+    dressWhenNear(onStage, 3, 0);
+    await vi.waitFor(() => expect(bodyDrawn(onStage)).toBe(true), { timeout: 8000 });
+    const nearer = Array.from({ length: 4 }, () => fake());
+    nearer.forEach((w, i) => {
+      dressable.add(w.id);
+      dressWhenNear(w, 1 + i * 0.2, 0);
+    });
+    expect(bodyDrawn(onStage)).toBe(true);
+    for (const w of nearer) undressNow(w);
+    undressNow(onStage);
   });
 
   it('over the budget: not drawn; the one taken off for somebody nearer is not drawn either', () => {

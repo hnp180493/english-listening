@@ -227,6 +227,11 @@ function baseFor(id: string, look: LookLike, elder = false): { base: string; bal
     if (woman) return { base: 'f-elder', bald: false };
     return { base: has('tie') || has('collar') || has('coat') ? 'm-elder-shirt' : 'm-elder-jacket', bald: style === 'bald' };
   }
+  // The learner's clothes are the wardrobe's, not the hair's. A man's three bases are a jacket, a hoodie and a
+  // shirt: picking the base from the hair swapped the garment when the hairstyle changed (owner, 2026-12-12).
+  // One shirt for every style; bald only hides the hair. A woman's bases are one cardigan, so her hair can still
+  // pick the base.
+  if (id === 'player' && !woman) return { base: 'm-shirt', bald: style === 'bald' };
   if (woman) {
     // (the hair nearest the portrait: curls and a bun take the fluffy hair with buns, short spiky hair the bob)
     const base = style === 'long' ? 'f-long' : style === 'ponytail' || style === 'pigtails' ? 'f-tail' : style === 'bob' || style === 'spiky' || style === 'short' ? 'f-bob' : style === 'bun' || style === 'curly' ? 'f-buns' : WOMEN[hash(id) % WOMEN.length];

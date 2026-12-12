@@ -1372,9 +1372,11 @@ spot; 1.4, then 1.05 before 2026-12-05). The town dims a
 little around them (less at night). Whatever stands between the camera and either of them (a wall, a tree) is drawn
 dithered round them (`Shared.holes`), and a small thing bought for the town (balloons, a stall, a lamp) standing in
 front of the pair goes see-through, like the strings of lights over the plaza. While it lasts nobody else strolls;
-a resident within two tiles of either walks off and comes back afterwards (`keepClear`; never the resident the main
-button suggests), and passers-by go round the pair (their paths cost more within two tiles of it, a stop of their route
-there is skipped, one standing there walks on). The player never walks up to
+the people already beside the pair stay where they are (owner, 2026-12-12: a talk used to send them off, and they
+came back into view when the answer landed). A walk that would take somebody away from the pair stops where they
+stand. Passers-by do not set off and nobody new walks in while the talk is open. The panel waits, up to 4 s, until
+the people in that view have the body they are seen in: an avatar still loading is not drawn, and used to pop in
+once the question was up. Somebody already on the stage keeps their avatar when the budget is full. The player never walks up to
 stand where somebody else stands, and stands where the two do not hide each other on the screen: side by side first,
 then two tiles off a little up or down the screen (`TALK_SPOTS`, `talkSpotCost`: a plain walk up to somebody, `walkTo`). The panel comes in. On a stage at least 900 px wide (a
 container query on the stage, so full screen counts) it docks to the right like the build panel, as tall as what it
@@ -2564,7 +2566,9 @@ hints only.
 - The character's name shows over the player's head (`StageState.playerName`, "Bạn" without a character).
 - "Nhân vật" (activity `character`) is the creator, with a live portrait. "Lưu" rebuilds the player in the town:
   `three/chars/looks setPlayerLook`, `StageState.body`, `engine3d.setState` drops the old model. The gender cannot
-  change while you have a partner.
+  change while you have a partner. The portrait wears the wardrobe's hat and outfit colour. A man's anime body stays
+  the shirt for every hairstyle: the hair used to pick a hoodie or a jacket, so changing the hair changed the clothes
+  (`data/townVrm.ts`). A woman's bases are one cardigan, so her hair still picks the base.
 - "Hẹn hò & gia đình" (activity `love`) shows:
   - the candidates with their hearts;
   - a candidate's page with the next step or why it waits;

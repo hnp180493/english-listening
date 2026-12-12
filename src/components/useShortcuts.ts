@@ -21,8 +21,14 @@ export interface Registration {
 
 /** Where a key press came from, as far as the dispatcher cares. */
 export interface TargetInfo {
-  /** Inside a popover, a dialog or an area marked `data-no-shortcuts` (the key recorder): never handled. */
+  /** Inside a popover or an area marked `data-no-shortcuts` (the key recorder): never handled. */
   excluded: boolean;
+  /**
+   * The sheet the keyboard is in (`role="dialog"`). A plain key there is the sheet's own (Esc closes it). A Ctrl
+   * combo still reaches the practice registration whose root is inside that sheet: the fishing panel is a dialog,
+   * and its focus starts on the sheet, so Ctrl+Space never replayed (owner, 2026-12-12).
+   */
+  sheet?: Element | null;
   /** A text field, select or editable element. */
   field: boolean;
   /** Is the target inside this element? */
@@ -40,12 +46,18 @@ function strong(e: KeyLike): boolean {
  */
 export function dispatchKey(e: KeyLike & { defaultPrevented?: boolean }, regs: readonly Registration[], target: TargetInfo, prefs = getShortcutPrefs()): ShortcutAction | null {
   if (e.defaultPrevented || target.excluded) return null;
+  // Esc and the other plain keys stay the sheet's. Ctrl+Space is not a plain key.
+  if (target.sheet && !strong(e)) return null;
   const action = actionOf(e, prefs);
   if (!action) return null;
   const order = [...regs].sort((a, b) => b.priority - a.priority || b.id - a.id);
   for (const r of order) {
     const fn = r.handlers()[action];
     if (!fn) continue;
+    if (target.sheet) {
+      const root = r.root?.() ?? null;
+      if (!root || !target.sheet.contains(root)) continue;
+    }
     // a plain key (the fixed Esc, a free F key) in a text field belongs to that field unless it is the page's own
     if (!strong(e) && target.field && !target.inside(r.root?.() ?? null)) continue;
     if (fn() !== false) return action;
@@ -57,8 +69,9 @@ function targetInfo(t: EventTarget | null): TargetInfo {
   const el = t instanceof Element ? t : null;
   const field =
     !!el && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el instanceof HTMLElement && el.isContentEditable));
-  const excluded = !!el?.closest('[data-popover], [role="dialog"], [role="alertdialog"], [data-no-shortcuts], .app-settings, .dict-mgr');
-  return { excluded, field, inside: (root) => !!el && !!root && root.contains(el) };
+  const excluded = !!el?.closest('[data-popover], [data-no-shortcuts], .app-settings, .dict-mgr');
+  const sheet = el?.closest('[role="dialog"], [role="alertdialog"]') ?? null;
+  return { excluded, sheet, field, inside: (root) => !!el && !!root && root.contains(el) };
 }
 
 let nextId = 1;
@@ -74,7 +87,8 @@ function onKeyDown(e: KeyboardEvent) {
  * on a quiz item with nothing to replay used to press the focused "Câu tiếp" (owner, 2026-12-06: "xài phím tắt
  * không được nữa"). Not inside a popover / dialog, and never a plain key (Esc, a free F key go on as usual).
  */
-export function swallowUnused(e: KeyLike & { defaultPrevented?: boolean }, target: Pick<TargetInfo, 'excluded'>, prefs = getShortcutPrefs()): boolean {
+export function swallowUnused(e: KeyLike & { defaultPrevented?: boolean }, target: Pick<TargetInfo, 'excluded' | 'sheet'>, prefs = getShortcutPrefs()): boolean {
+  // a sheet that did not take the combo still must not press its focused button
   return !e.defaultPrevented && !target.excluded && strong(e) && actionOf(e, prefs) !== null;
 }
 

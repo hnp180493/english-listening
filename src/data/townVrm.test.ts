@@ -22,6 +22,13 @@ describe('who has which VRoid avatar', () => {
 
   it('anybody else: a tintable base picked by the look, in the look’s colours', () => {
     expect(vrmFor('player', look('long'), '/').url).toContain('base-f-long');
+    // a man's hair does not change his clothes: short and spiky stay the same shirt
+    expect(vrmFor('player', look('short'), '/').url).toContain('base-m-shirt');
+    expect(vrmFor('player', look('spiky'), '/').url).toBe(vrmFor('player', look('short'), '/').url);
+    expect(vrmFor('player', look('curly'), '/').url).toContain('base-m-shirt');
+    const playerBald = vrmFor('player', look('bald'), '/');
+    expect(playerBald.url).toContain('base-m-shirt');
+    expect(playerBald.bald).toBe(true);
     expect(vrmFor('p1', look('ponytail'), '/').url).toContain('base-f-tail');
     expect(vrmFor('p2', look('short', ['lashes']), '/').url).toMatch(/base-f-/);
     expect(vrmFor('p3', look('spiky'), '/').url).toContain('base-m-hoodie');
