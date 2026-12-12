@@ -99,7 +99,14 @@ export default function DeliveryChip({ onOpen }: { onOpen: (id: ActivityId) => v
         </div>
       )}
       <div className="town-dl-said">
-        <p className="town-dl-sub">Emma đã nói</p>
+        <p className="town-dl-sub">
+          Emma đã nói
+          {/* Emma's own order, heard again (the card's "Nghe lại" plays the thanks, not this) */}
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => void sayDelivery(c.order)}>
+            <Icon icon={RotateCcw} size={14} />
+            Nghe lại
+          </button>
+        </p>
         {decoded && decoded.tokens.length > 0 ? (
           <SpokenSentence result={decoded} compact />
         ) : (
