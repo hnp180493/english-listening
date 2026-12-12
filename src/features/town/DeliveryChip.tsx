@@ -110,6 +110,29 @@ export default function DeliveryChip({ onOpen }: { onOpen: (id: ActivityId) => v
         <p className="town-dl-vi">{c.order.vi}</p>
       </div>
       <div className="town-talk-foot">
+        {done && (
+          <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={dropDelivery} aria-label="Đóng" title="Đóng">
+            <Icon icon={X} size={16} />
+          </button>
+        )}
+        {done && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => {
+              noteDeliveryPlay();
+              if (thanks) {
+                const p = storyLinePlayback(thanks, { placeId: to }, 'connected');
+                void speak(p.text, { mode: p.mode, voice: p.voice, browserOnly: true });
+              } else {
+                void sayDelivery(c.order);
+              }
+            }}
+          >
+            <Icon icon={RotateCcw} size={15} />
+            Nghe lại
+          </button>
+        )}
         {open.kind === 'open' && (
           <button
             type="button"

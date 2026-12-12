@@ -21,7 +21,7 @@ import './townSettings.css';
 
 const num = (n: number) => asIs(n.toLocaleString(getLang() === 'en' ? 'en-US' : 'vi-VN'));
 
-export default function TownSettingsButton({ city = false }: { city?: boolean }) {
+export default function TownSettingsButton({ city = false, onCinema }: { city?: boolean; onCinema?: () => void }) {
   const ui = useTownUi();
   const gfx = useGfxChoice();
   const autoLevel = useAutoLevel();
@@ -90,6 +90,18 @@ export default function TownSettingsButton({ city = false }: { city?: boolean })
                 </p>
               ) : null}
             </fieldset>
+          )}
+          {onCinema && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm town-set-more"
+              onClick={() => {
+                close();
+                onCinema();
+              }}
+            >
+              Cinema: xem toàn cảnh
+            </button>
           )}
           <p className="town-set-sub">Chỉ trên trình duyệt này. Không bao giờ gọi giọng AI trả phí.</p>
           <button

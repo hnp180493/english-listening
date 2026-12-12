@@ -436,7 +436,8 @@ export default function LovePanel({ focus, onOpen, sound, onScene, onSceneEnd, w
     <div className="town-love">
       <p className="town-build-hint">Thân đủ 8 tim và có một bó hoa thì tỏ tình được. Hẹn hò 3 buổi, đủ 10 tim và có nhẫn thì cầu hôn.</p>
       <ul className="town-love-cards" aria-label="Người bạn có thể hẹn hò">
-        {suitors.filter((s) => where === 'town' || !townPlace(s.placeId)).map((s) => {
+        {/* Westbay's people show only once the learner can reach Westbay (the bus station is built, the way the "Lên Westbay" button goes), or from inside the city */}
+        {suitors.filter((s) => where === 'city' || townPlace(s.placeId) || isBuilt(progress, 'station')).map((s) => {
           const name = nameOf(s.placeId);
           if (!name) return null;
           const hearts = friendHearts(progress, s.placeId);
