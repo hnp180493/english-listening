@@ -4,9 +4,9 @@
 
 import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, LineSegments, ShaderMaterial, Sphere, Vector3 } from 'three';
 
-const COUNT = 6000;
-/** The shower the town always had: this many of the streaks at the usual view (2600 of COUNT), more as the camera pulls back. */
-const USUAL = 2600 / COUNT;
+const COUNT = 14000;
+/** The shower the town always had (2600 streaks over a 30-tile box, now 4600 over 40 for the same thickness), more as the camera pulls back. */
+const USUAL = 4600 / COUNT;
 
 // (the renderer has a logarithmic depth buffer since the Westbay flicker fix, ecf59665: a shader of our own must
 // write its depth the same way, or every streak fails the depth test and the rain is gone: owner, 2026-12-12 "trời
@@ -25,7 +25,7 @@ attribute float aEnd;
 varying float vFade;
 void main() {
   // (the box grows with the camera's distance, so a view from high over the city is under rain as well)
-  vec3 BOX = vec3(30.0, 13.0, 30.0) * uScale;
+  vec3 BOX = vec3(40.0, 13.0, 40.0) * uScale;
   // fewer streaks in a light rain
   float on = step(fract(aSeed.x * 7.31 + aSeed.z * 3.17), uAmount * uDensity);
   float speed = (13.0 + aSeed.y * 6.0) * uScale;
@@ -35,7 +35,10 @@ void main() {
   vec3 p = vec3(xz.x, y + aEnd * (0.45 + aSeed.x * 0.3) * uScale, xz.y);
   // the wind slants a streak and pushes the higher drops along
   p.xz += uWind * (p.y * 0.11);
-  vFade = on * (1.0 - smoothstep(BOX.y * 0.75, BOX.y, y));
+  // fading out towards the box's sides as well, so its edge never shows as a patch of rain moving with the view
+  vec2 off = abs(xz - uCenter.xz) / (BOX.xz * 0.5);
+  float side = 1.0 - smoothstep(0.7, 1.0, max(off.x, off.y));
+  vFade = on * side * (1.0 - smoothstep(BOX.y * 0.75, BOX.y, y));
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   #include <logdepthbuf_vertex>
 }`;
@@ -111,14 +114,16 @@ export class Rain {
     u.uTime.value = t;
     (u.uCenter.value as Vector3).set(at.x, 0, at.z);
     u.uAmount.value = Math.min(1, amount);
-    const scale = Math.min(6, Math.max(1, far));
+    // (the box grows with the camera's distance all the way out: Westbay's cinema goes ~20× the usual view, and a box
+    // held at 6× left a patch of rain sliding with the view, owner 2026-12-12 "cinema mưa bị di chuyển?")
+    const scale = Math.min(26, Math.max(1, far));
     u.uScale.value = scale;
     // the usual shower close in, a thick one from high up (a streak is a pixel wide however far away)
-    u.uDensity.value = USUAL + (1 - USUAL) * Math.min(1, (scale - 1) / 2);
+    u.uDensity.value = USUAL + (1 - USUAL) * Math.min(1, (scale - 1) / 4);
     (u.uWind.value as Vector3).set(0.55 * wind + 0.12, -0.3 * wind, 0);
     // night used to crush alpha to ~0.18 — HUD said raining / umbrellas up but streaks were invisible
     // (owner 2026-12-12 "trời đéo có mưa mà mang ô? … đéo thấy mưa nữa")
-    u.uAlpha.value = (0.42 - 0.08 * night) * (1 + 0.5 * Math.min(1, (scale - 1) / 2));
+    u.uAlpha.value = (0.42 - 0.08 * night) * (1 + 0.15 * Math.min(1, (scale - 1) / 2));
   }
 
   dispose(): void {
