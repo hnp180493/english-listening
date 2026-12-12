@@ -6,7 +6,7 @@
 import { answerMood } from '../friends/friendModel';
 import { enterGoesOn } from '../talkKeys';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Check, MessageCircle, Play, Radio, RotateCcw, Turtle, Volume2, X } from 'lucide-react';
+import { ArrowRight, Check, Play, Radio, RotateCcw, Turtle, Volume2, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import SpokenSentence from '../../../components/SpokenSentence';
 import { CAREFUL_LABEL } from '../../../core/playback';
@@ -16,6 +16,7 @@ import { Coin, SoundBars } from '../art';
 import type { PortraitMood } from '../portraitSheet';
 import { safeDecode } from '../../dictation/decodeCache';
 import { playSfx } from '../sfx';
+import SayMic from './SayMic';
 import { useShortcuts } from '../../../components/useShortcuts';
 import { tl } from '../../../i18n';
 import { lineFace } from '../../../core/town/faceMood';
@@ -239,6 +240,7 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDon
     setSpeaking(null);
     setStep((s) => (s === 'playing' ? 'asking' : s));
   }, [scene, say, warm]);
+  const goOn = useCallback(() => said.current?.(), []);
   const stop = useCallback(() => {
     token.current += 1;
     stopSpeaking();
@@ -294,8 +296,12 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDon
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (yourTurn !== null && e.key === 'Enter' && enterGoesOn(e.target)) {
+        // the turn's main button (the microphone, "Nói xong" while it listens, or going on): a focused button there is its own
+        if (e.target instanceof HTMLElement && e.target.closest('.town-say')) return;
         e.preventDefault();
-        said.current?.();
+        const main = document.querySelector<HTMLButtonElement>('.town-say .btn-primary');
+        if (main) main.click();
+        else said.current?.();
         return;
       }
       if (step === 'asking' && !answered && ['1', '2', '3'].includes(e.key)) {
@@ -422,7 +428,7 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDon
       {faces}
       {yourTurn !== null ? (
         <div className="town-ls-you" role="group" aria-label="Lượt bạn nói">
-          <span className="town-ls-you-who">{nameOf(YOU)}</span>
+          <span className="town-ls-you-who">Tới lượt bạn: nói to câu này</span>
           <p className="town-ls-you-en" lang="en">
             {scene.lines[yourTurn].text}
           </p>
@@ -436,20 +442,15 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDon
           {step === 'playing' ? (spoken === YOU ? 'Bạn đang nói…' : 'Đang nói… chỉ nghe thôi, chưa có chữ.') : 'Nghe hết một lượt rồi trả lời. Chưa có chữ để nhìn.'}
         </p>
       )}
-      <div className="town-talk-foot">
-        {yourTurn !== null ? (
-          <>
-            <button type="button" className="btn btn-ghost" onClick={stop}>
-              Trả lời luôn
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => said.current?.()} autoFocus aria-keyshortcuts="Enter">
-              <Icon icon={MessageCircle} size={16} />
-              Nói câu này
-            </button>
-          </>
-        ) : step === 'playing' ? (
+      {yourTurn !== null ? (
+        <div className="town-say">
+          <SayMic key={yourTurn} line={scene.lines[yourTurn].text} onSaid={goOn} onStop={stop} />
+        </div>
+      ) : (
+        <div className="town-talk-foot">
+        {step === 'playing' ? (
           <button type="button" className="btn btn-ghost" onClick={stop}>
-            Trả lời luôn
+            Dừng, vào câu hỏi
           </button>
         ) : (
           <>
@@ -460,7 +461,8 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDon
             </button>
           </>
         )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

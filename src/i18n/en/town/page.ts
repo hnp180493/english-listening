@@ -258,7 +258,7 @@ const page: Record<string, string> = {
   '{} và {} đang nói chuyện ngay gần đó.': '{0} and {1} are talking right nearby.',
   'Đang nói… chỉ nghe thôi, chưa có chữ.': 'Speaking… just listen, no words yet.',
   'Nghe hết một lượt rồi trả lời. Chưa có chữ để nhìn.': 'Listen to the end, then answer. No words to look at yet.',
-  'Trả lời luôn': 'Answer now',
+  'Dừng, vào câu hỏi': 'Stop, go to questions',
   'Ghế: ngồi nghe': 'Bench: sit and listen',
   'Ngồi xuống nghe': 'Sit down and listen',
   'Ngồi nghe': 'Sit and listen',
@@ -565,7 +565,7 @@ const page: Record<string, string> = {
   'Đã gửi {}.': 'Sent {0}.',
   'Lái xe hay đi bộ đều được. Thẻ nhiệm vụ chỉ đường.': 'Drive or walk, either works. The quest card shows the way.',
   'Lượt bạn nói': 'Your turn to speak',
-  'Nói câu này': 'Say it',
+  'Nói xong, nghe tiếp': 'Done, keep listening',
   'Tới nói mật khẩu với {}': 'Go and say the password to {0}',
   'Tới gần rồi bấm nút.': 'Walk up close, then press the button.',
   'Vượt đèn đỏ': 'Ran a red light',
@@ -871,6 +871,13 @@ const page: Record<string, string> = {
   'Tốc độ thời gian (admin)': 'Time speed (admin)',
   'Tốc độ thời gian': 'Time speed',
   'Chỉ đồng hồ trò chơi và những gì đọc nó chạy nhanh (trời, đèn, giờ sinh hoạt, hạn gọi lại). Hội thoại, âm thanh, đếm ngược theo giây thật, đi lại không đổi. Tải lại trang là về 1×.': 'Only the game clock and what reads it run faster (sky, lights, daily routines, call-back deadlines). Talks, audio, countdowns in real seconds and movement are unchanged. Reloading goes back to 1×.',
+  'Máy này không nhận dạng giọng nói được. Đọc to câu trên rồi bấm “Nói xong, nghe tiếp”.': 'This browser can’t recognise speech. Read the line above aloud, then press “Done, keep listening”.',
+  'Đang nghe… nói câu trên đi.': 'Listening… say the line above.',
+  'Chưa khớp lắm, nói lại hoặc nghe tiếp.': 'Not quite a match. Say it again, or keep listening.',
+  'Máy chưa nghe được gì. Nói to, rõ hơn rồi thử lại.': 'Nothing was heard. Speak louder and clearer, then try again.',
+  'Nói xong': 'Done',
+  'Nói vào micro': 'Say it into the mic',
+  'Tới lượt bạn: nói to câu này': 'Your turn: say this line aloud',
 };
 
 export default page;
