@@ -409,11 +409,11 @@ export const WORLD_ROWS: readonly string[] = [
   /* y=47 */ '....~~~~~~~~...=......===...........====...====..===............==....TT.T...:::::~~',
   /* y=48 */ 't....~~~~~~....=T....==................=====......===......T.....=....Tt...T.:::::~~',
   /* y=49 */ 't..............=T...==.......T....T.........t......===.......Tt..=....tt...T.:::::~~',
-  /* y=50 */ 'tt...t.........=T..==t......T...............TT......====....Tt...=.....t....p:===~~~',
-  /* y=51 */ 'ttT............=.===tTT..T.....t........T....t........===........=...........:=~~~~~',
+  /* y=50 */ 'tt...t.........=T..==t......T...............TT......====....Tt...=.....t....p:===:~~',
+  /* y=51 */ 'ttT............=.===tTT..T.....t........T....t........===........=...........:===:~~',
   /* y=52 */ 'tt.............===.tTT.......Tt.....TTT......T.........========================~~~~~',
-  /* y=53 */ 'Tt...........t.=....ttt..T....T....T...Tt.......TT.....====...............=.T:=~~~~~',
-  /* y=54 */ 'TtT....t...T...=....T..........t.......T.T...t.....T..t...=...........Tt..=..:===~~~',
+  /* y=53 */ 'Tt...........t.=....ttt..T....T....T...Tt.......TT.....====...............=.T:===:~~',
+  /* y=54 */ 'TtT....t...T...=....T..........t.......T.T...t.....T..t...=...........Tt..=..:===:~~',
   /* y=55 */ 'Tt.......T.....=..T...ttT............t.t....T....T......T.=Tt..........t..=.p::::~~~',
   /* y=56 */ 'T.......tTT....=..TT..........T.T...............t........==.T.........tt..=T:::::~~~',
   /* y=57 */ 'T.t....ttttt...==.tT...........T.T.........T.............=............ttTT=.:::::~~~',
@@ -711,7 +711,7 @@ export const WORLD_THINGS: Readonly<Record<ThingId, ActivitySpot>> = (() => {
   out['thing:radio'] = { stand: T(41, 29), look: { x: 41.5, y: 28.5 }, box: { x: 41.5, y: 28.5, w: 0.9, d: 0.9, h: 1.0 } };
   // harbour jetty: Câu cá prompt only on the quay — a box over the whole pier stole every click and
   // walkToActivity'd back to the stand (owner 2026-12-12 "lại đéo ra tiếp đc")
-  out[SEA_FISH_THING] = { stand: T(78, 52), look: { x: 84.5, y: 52.5 }, box: { x: 78.5, y: 52.5, w: 1.4, d: 1.2, h: 0.45 } };
+  out[SEA_FISH_THING] = { stand: T(78, 52), look: { x: 79.4, y: 52.5 }, box: { x: 78.5, y: 52.5, w: 1.4, d: 1.2, h: 0.45 } };
   // bus no. 9 to Westbay (data/cityWorld.ts), in its lay-by: there once the bus station is built (BUS_THING)
   out[BUS_THING] = { stand: T(56, 52), look: { x: 57, y: 53.5 }, box: { x: 57, y: 53.5, w: 1.9, d: 0.8, h: 1.3 } };
   // the learner's own house (data/townHomeSite.ts): the FOR SALE lot, later the house; stood at before its door

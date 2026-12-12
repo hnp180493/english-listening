@@ -380,6 +380,7 @@ const activities: Record<string, string> = {
   'Nghe lại Tập {}': 'Re-listen episode {0}',
   'Tới Tiệm trứng': 'Go to the Egg shop',
   'Mở Tủ đồ': 'Open the Wardrobe',
+  'Không mở được panel (mạng hoặc HMR kẹt). Đóng rồi mở lại, hoặc hard reload.': 'Couldn’t open this panel (network or a stuck reload). Close it and open it again, or hard-reload.',
 };
 
 export default activities;

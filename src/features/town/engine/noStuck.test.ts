@@ -3,7 +3,7 @@
 // (1,788 of 8,086 tries), a boulder every time, and 140 spots in the woods let a body in and not out.
 import { describe, expect, it } from 'vitest';
 import { BODY_RADIUS, distanceTo, treesOf, TREE_R, walkWorld } from '../../../core/town/colliders';
-import { shoreDistance, shoreOf, SHORE_STAND } from '../../../core/town/map';
+import { onDeck, shoreDistance, shoreOf, SHORE_STAND } from '../../../core/town/map';
 import { DECORATION_IDS, PLACE_IDS, TOWN_WORLD, type Collider, type TownWorld } from '../../../data/townWorld';
 import { bodyFits, moveCircle, TownSim, wayAlong } from './sim';
 
@@ -145,7 +145,7 @@ describe('a held key never leaves the player stuck in the open (docs/town.md §7
         if (s >= SHORE_STAND + 0.04 && clear(x, y)) {
           bank++;
           if (!bodyFits(x, y, R, world)) walled.push(`${x.toFixed(1)},${y.toFixed(1)} (${s.toFixed(2)} from the water)`);
-        } else if (s <= SHORE_STAND - 0.04 && bodyFits(x, y, R, world)) wetFeet.push(`${x.toFixed(1)},${y.toFixed(1)} (${s.toFixed(2)})`);
+        } else if (s <= SHORE_STAND - 0.04 && bodyFits(x, y, R, world) && !onDeck(world, x, y)) wetFeet.push(`${x.toFixed(1)},${y.toFixed(1)} (${s.toFixed(2)})`);
       }
     }
     expect(bank).toBeGreaterThan(5000);

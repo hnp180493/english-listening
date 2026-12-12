@@ -112,6 +112,9 @@ export function onDeck(world: TownWorld, x: number, y: number): boolean {
  * Null when far from every jetty (real open water / shore).
  */
 export function deckSnap(world: TownWorld, x: number, y: number): { x: number; y: number } | null {
+  // only pull a body that has left the drawn land: snapping on the quay beside a pier trapped Westbay walks
+  // (owner deploy 2026-12-12: shoreWalk 37,60 → 41,60 stalled on the bay jetty at 40,60)
+  if (shoreDistance(world, x, y) >= SHORE_STAND - 1e-4) return null;
   for (const s of world.scenery ?? []) {
     if (s.kind !== 'jetty' || !s.at) continue;
     const len = s.len ?? 7;

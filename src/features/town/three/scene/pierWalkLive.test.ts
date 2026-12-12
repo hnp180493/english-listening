@@ -35,9 +35,10 @@ describe('harbour pier: walk out for real (owner 2026-12-12)', () => {
     expect(Math.hypot(x - goal.x, y - goal.y)).toBeLessThan(0.15);
   });
 
-  it('sideways drift mid-pier snaps onto the deck instead of sticking in the water', () => {
-    const stop = shoreStop(TOWN_WORLD, 81.5, 53.2);
-    expect(stop).toEqual({ x: 81.5, y: 52.5 });
+  it('sideways off the planks is the quay sand, not a water trap', () => {
+    // y=52 is the harbour channel; y=53 is quay. A step off the deck is land, so shoreStop need not snap.
+    expect(onLand(TOWN_WORLD, 81.5, 53.2)).toBe(true);
+    expect(shoreStop(TOWN_WORLD, 81.5, 53.2)).toBeNull();
     expect(onDeck(TOWN_WORLD, 81.5, 52.5)).toBe(true);
     expect(walkable(TIP, TOWN_WORLD)).toBe(true);
   });

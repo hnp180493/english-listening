@@ -46,3 +46,6 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          # default 10 min; run #221 died on "Timeout reached" while Pages was still publishing
+          timeout: 1200000
