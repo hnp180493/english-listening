@@ -5,7 +5,7 @@
 
 import { ACESFilmicToneMapping, BufferGeometry, Color, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, RingGeometry, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Object3D } from 'three';
 import { prefersReducedMotion } from '../../../../core/motion';
-import { collidersIn, findPath, nearestWalkable, onLand, walkable } from '../../../../core/town/map';
+import { collidersIn, findPath, nearestWalkable, onDeck, onLand, walkable } from '../../../../core/town/map';
 import { wayFromHere } from '../../engine/guideWay';
 import { WATER_LEVEL } from './terrain';
 import { lootItem } from '../../../../data/townGame';
@@ -63,7 +63,7 @@ import { doorwayOf, outsideSpots, outsideTalkStep, sameSetting, type Doorway, ty
 import { buildInterior, isInteriorId, type InteriorId, type RoomSet } from '../interiors/rooms';
 import { homeRoomKey, placeHome } from '../interiors/recipes/myhome';
 import { RoomStage } from './roomStage';
-import { FishShow, nearHarbourFish, pierWalk, type FishPhase } from './fishShow';
+import { FishShow, nearHarbourFish, pierWalk, standForFish, type FishPhase } from './fishShow';
 import { tl, tr } from '../../../../i18n';
 import { TOWN_PROBE } from '../probe';
 
@@ -2284,7 +2284,7 @@ export class TownEngine3D {
       else if (!v.built && v.site && this.sim.isSite(v.id)) boxes.push({ hit: { kind: 'place', placeId: v.id, built: false }, box: v.box });
     }
     for (const [id, a] of this.town.activities) boxes.push({ hit: { kind: 'activity', id }, box: a.box });
-    return pick3(this.rayAt(x, y), people, boxes, this.world.size, (t) => walkable(t, this.sim.world), this.town.lift);
+    return pick3(this.rayAt(x, y), people, boxes, this.world.size, (t) => walkable(t, this.sim.world), this.town.lift, (gx, gz) => onDeck(this.world, gx, gz));
   }
 
   /** The mouse moved over the canvas (CSS px): what is under it now. */
@@ -2359,6 +2359,9 @@ export class TownEngine3D {
     } else if (hit.kind === 'place') {
       const id = hit.placeId;
       this.sim.walkToDoor(id, () => this.cb.onLot?.(id));
+    } else if (hit.at && onDeck(this.world, hit.at.x, hit.at.z)) {
+      // harbour planks hang past the last on-map tile: walk to the exact point, not tile 83's centre
+      this.sim.walkToTile(hit.tile, undefined, { x: hit.at.x, y: hit.at.z });
     } else {
       this.sim.walkToTile(hit.tile);
     }
@@ -4404,7 +4407,8 @@ export class TownEngine3D {
       // quay stand or already out on the planks (harbour tip can be ~4 tiles from the stand)
       const nearWay = way ? Math.min(Math.hypot(p.x - way.from.x, p.y - way.from.y), Math.hypot(p.x - way.to.x, p.y - way.to.y)) : Infinity;
       if (!way || this.room || nearWay > 5) return;
-      this.fish = new FishShow(way, this.town.mats.std);
+      const start = standForFish(this.world, way, p);
+      this.fish = new FishShow(start.way, this.town.mats.std, start.k);
       this.town.scene.add(this.fish.group);
       this.quiet();
     }

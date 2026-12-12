@@ -97,6 +97,34 @@ export function nearHarbourFish(world: TownWorld, x: number, y: number): boolean
   return onDeck(world, x, y);
 }
 
+/** Already out on the planks: fish where they stand (owner 2026-12-12: "không câu ngay tại chỗ"). */
+export function alreadyOnPier(world: TownWorld, way: PierWay, x: number, y: number): boolean {
+  if (onDeck(world, x, y)) return true;
+  const dx = way.to.x - way.from.x;
+  const dy = way.to.y - way.from.y;
+  const len2 = dx * dx + dy * dy;
+  if (len2 < 1e-8) return false;
+  const t = ((x - way.from.x) * dx + (y - way.from.y) * dy) / len2;
+  if (t < 0.12 || t > 1.2) return false;
+  const px = way.from.x + dx * Math.min(1, t);
+  const py = way.from.y + dy * Math.min(1, t);
+  return Math.hypot(x - px, y - py) < 0.7;
+}
+
+/** The pier walk for this opening: out to the tip from the quay, or stay and fish at `at`. */
+export function standForFish(world: TownWorld, way: PierWay, at?: { x: number; y: number }): { way: PierWay; k: number } {
+  if (!at || !alreadyOnPier(world, way, at.x, at.y)) return { way, k: 0 };
+  const to = { x: at.x, y: at.y };
+  return {
+    way: {
+      ...way,
+      to,
+      float: { x: to.x + Math.cos(way.heading) * 1.15, y: to.y + Math.sin(way.heading) * 1.15 + 0.08 },
+    },
+    k: 1,
+  };
+}
+
 export class FishShow {
   readonly group = new Group();
   private readonly geos: BufferGeometry[] = [];
@@ -114,8 +142,9 @@ export class FishShow {
   private fishFrom = 0;
   private readonly std: Material;
 
-  constructor(way: PierWay, std: Material) {
+  constructor(way: PierWay, std: Material, k0 = 0) {
     this.way = way;
+    this.k = k0;
     this.std = std;
     this.group.name = 'fishing';
     // the float: red over white

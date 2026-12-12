@@ -191,6 +191,8 @@ export function solidsNear(world: TownWorld, x0: number, y0: number, x1: number,
       const inMap = tx >= 0 && ty >= 0 && tx < size && ty < size;
       const i = ty * size + tx;
       if (!inMap || g.ground[i] === 0) {
+        // harbour jetty hangs past the map: those planks are a floor, not the world's wall
+        if (!inMap && onDeck(world, tx + 0.5, ty + 0.5)) continue;
         const k = inMap ? i : -1 - ((ty + 64) * 4096 + (tx + 64));
         let b = g.tileBoxes.get(k);
         if (!b) {

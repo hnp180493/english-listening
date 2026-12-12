@@ -29,6 +29,7 @@ import type { TownPlace } from '../../core/town/types';
 import type { PlaceView as TownPlaceView } from '../../core/town/overview';
 import type { FriendView } from '../../core/town/friendship';
 import { BUS_THING, PLACE_IDS, SEA_FISH_THING, TOWN_WORLD, WORLD_ACTIVITIES, type ActivitySpotId, type PlaceId } from '../../data/townWorld';
+import { onDeck } from '../../core/town/map';
 import { thingPrompt } from './scenes/things';
 import { WEATHER_NAME } from '../../core/town/world';
 import { scenesHeard, townToday } from '../../core/town/worldStore';
@@ -999,6 +1000,20 @@ export default function TownPage() {
   const goActivity = useCallback(
     (id: ActivityId) => {
       setJournalFor(null);
+      // đã đứng chỗ câu (bến hồ, cầu cảng, ván cầu): mở bảng tại chỗ, không kéo đi chỗ khác
+      if (id === 'fish') {
+        const me = stage.current?.mapSnapshot()?.player;
+        if (me) {
+          const sea = TOWN_WORLD.activities?.[SEA_FISH_THING];
+          const lake = TOWN_WORLD.activities?.fish;
+          const atSea = onDeck(TOWN_WORLD, me.x, me.y) || (sea != null && Math.hypot(sea.stand.x + 0.5 - me.x, sea.stand.y + 0.5 - me.y) < 0.8);
+          const atLake = lake != null && Math.hypot(lake.stand.x + 0.5 - me.x, lake.stand.y + 0.5 - me.y) < 0.8;
+          if (atSea || atLake) {
+            openActivity('fish', 'hud');
+            return;
+          }
+        }
+      }
       // the gift shop and the Sổ tay have no spot in the world: they open where the player is
       if (!hasSpot(id) || !stage.current?.walkToActivity(id, () => openActivity(id, 'hud'))) openActivity(id, 'hud');
     },

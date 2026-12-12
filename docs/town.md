@@ -976,8 +976,8 @@ engine and off in the older sim tests):
 **Activities in the world** (2026-11-21). The HUD's menu and the map send the player to an activity's spot through
 the dark when it is further than `WARP_FAR` (the far talks' rule; the farm and the egg kiosk were 11 s walks), and
 the panel opens on arrival. Fishing is seen in the world (`scene/fishShow.ts`, driven by the panel's phases through
-`activities/stageLink.ts` → `TownStageHandle.fishing`): the player walks out to the end of the pier and faces the
-water with the rod; a cast puts a float on the water with the line running to it, a bite makes it jerk under with
+`activities/stageLink.ts` → `TownStageHandle.fishing`): from the quay the player walks out to the end of the pier and faces the
+water with the rod; already out on the planks they fish where they stand (owner 2026-12-12: the panel used to yank them back to the quay and walk the pier again). A cast puts a float on the water with the line running to it, a bite makes it jerk under with
 rings of ripples, a catch pulls a fish in its tier's colours out of the water up to the player (who cheers), an escape
 leaves a splash; closing the panel walks them back. The farm field draws the learner's review cards
 (`core/town/farm.ts fieldLook`, the same field the panel reads, `StageState.farm`): seedlings, leafy growing plants,

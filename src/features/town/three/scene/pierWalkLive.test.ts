@@ -55,6 +55,31 @@ describe('harbour pier: walk out for real (owner 2026-12-12)', () => {
     expect(walkable(TIP, TOWN_WORLD)).toBe(true);
   });
 
+  it('keys reach the visual tip past the map edge (lamp ~84.85)', () => {
+    expect(bodyFits(84.4, 52.5, BODY_RADIUS, TOWN_WORLD)).toBe(true);
+    expect(onDeck(TOWN_WORLD, 84.4, 52.5)).toBe(true);
+    const sim = new TownSim(TOWN_WORLD, () => 0.5, QUAY, { life: false });
+    sim.setState({ built: [...PLACE_IDS], decorations: [...DECORATION_IDS] });
+    sim.placePlayer({ x: 78.5, y: 52.5 }, 0);
+    sim.steer({ x: 1, y: 0 });
+    for (let i = 0; i < 400; i++) sim.update(1 / 30);
+    sim.steer(null);
+    expect(sim.player.x).toBeGreaterThan(84.3);
+    expect(onDeck(TOWN_WORLD, sim.player.x, sim.player.y)).toBe(true);
+  });
+
+  it('click on the tip past the map walks to that point', () => {
+    const sim = new TownSim(TOWN_WORLD, () => 0.5, MID, { life: false });
+    sim.setState({ built: [...PLACE_IDS], decorations: [...DECORATION_IDS] });
+    sim.placePlayer({ x: MID.x + 0.5, y: MID.y + 0.5 }, 0);
+    expect(sim.walkToTile(TIP, undefined, { x: 84.5, y: 52.5 })).toBe(true);
+    for (let i = 0; i < 800; i++) {
+      sim.update(1 / 30);
+      if (sim.walkLeft() === null) break;
+    }
+    expect(sim.player.x).toBeGreaterThan(84.2);
+  });
+
   it('TownSim.walkToTile from mid-pier reaches the tip tile', () => {
     const sim = new TownSim(TOWN_WORLD, () => 0.5, MID, { life: false });
     sim.setState({ built: [...PLACE_IDS], decorations: [...DECORATION_IDS] });

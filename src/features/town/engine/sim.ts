@@ -14,7 +14,7 @@
 
 import { BODY_RADIUS, distanceTo, inside as isInside, pushOut, walkWorld, type WalkState } from '../../../core/town/colliders';
 import type { CropStage } from '../../../core/town/farm';
-import { canStep, findPath, lineFits, nearestWalkable, NEIGHBOURS, onLand, sameTile, shoreStop, solidsNear, STEP_STRAIGHT, walkable, WATER, waterEdge } from '../../../core/town/map';
+import { canStep, findPath, lineFits, nearestWalkable, NEIGHBOURS, onDeck, onLand, sameTile, shoreStop, solidsNear, STEP_STRAIGHT, walkable, WATER, waterEdge } from '../../../core/town/map';
 import { TOWN_WORLD, type ActivitySpot, type Collider, type ActivitySpotId, type PlaceId, type Seat, type Tile, type TownWorld, type WorldPlace } from '../../../data/townWorld';
 import { extraDecorSpots } from './extraDecor';
 import { HIDEOUT_HALF, HIDEOUT_HOME, HIDEOUT_LET } from '../../../data/city/hideout';
@@ -653,7 +653,9 @@ const AIM: Pt2 = { x: 0, y: 0 };
 
 /** A point of the tile grid is on a walkable tile. */
 function openAt(x: number, y: number, world: TownWorld): boolean {
-  return walkable({ x: Math.floor(x), y: Math.floor(y) }, world);
+  if (walkable({ x: Math.floor(x), y: Math.floor(y) }, world)) return true;
+  // planks that hang past the last map tile (harbour jetty tip)
+  return onDeck(world, x, y);
 }
 
 /**
@@ -2021,8 +2023,8 @@ export class TownSim {
 
   // ───────────────────────── the player ─────────────────────────
 
-  /** Walk to a tile (or to the nearest walkable one; somebody standing there: the nearest free tile by them). */
-  walkToTile(tile: Tile, then?: () => void): boolean {
+  /** Walk to a tile (or to the nearest walkable one; somebody standing there: the nearest free tile by them). `at`: exact point on the pier past the last tile. */
+  walkToTile(tile: Tile, then?: () => void, at?: Pt2): boolean {
     let target = nearestWalkable(tile, this.world, this.player.tile);
     if (!target) return false;
     if (this.occupied(target, this.player)) {
@@ -2042,7 +2044,8 @@ export class TownSim {
       if (best) target = best;
     }
     this.release();
-    return this.send(target, { kind: 'tile', tile: target }, then);
+    const deck = at && onDeck(this.world, at.x, at.y) && bodyFits(at.x, at.y, BODY_RADIUS, this.world) ? at : undefined;
+    return this.send(target, { kind: 'tile', tile: target }, then, deck);
   }
 
   /**
