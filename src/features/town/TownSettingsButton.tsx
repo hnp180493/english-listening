@@ -94,7 +94,7 @@ export default function TownSettingsButton({ city = false, onCinema }: { city?: 
           {onCinema && (
             <button
               type="button"
-              className="btn btn-ghost btn-sm town-set-more"
+              className="btn btn-soft btn-sm town-set-more"
               onClick={() => {
                 close();
                 onCinema();
@@ -106,7 +106,7 @@ export default function TownSettingsButton({ city = false, onCinema }: { city?: 
           <p className="town-set-sub">Chỉ trên trình duyệt này. Không bao giờ gọi giọng AI trả phí.</p>
           <button
             type="button"
-            className="btn btn-ghost btn-sm town-set-more"
+            className="btn btn-soft btn-sm town-set-more"
             onClick={() => {
               close();
               navigate('settings');
