@@ -17,7 +17,10 @@ import { hash2 } from './coords';
 const RANGE_PUFFS = 30;
 const SEA_PUFFS = 16;
 
+// (log depth, as the renderer: see rain.ts)
 const VERT = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
 uniform float uAmount;
 uniform float uLow;
 uniform float uDrift;
@@ -48,9 +51,11 @@ void main() {
   vFar = length(wp.xyz - cameraPosition);
   gl_Position = projectionMatrix * viewMatrix * wp;
   if (s < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  #include <logdepthbuf_vertex>
 }`;
 
 const FRAG = /* glsl */ `
+#include <logdepthbuf_pars_fragment>
 uniform vec3 uTop;
 uniform vec3 uBottom;
 uniform vec3 uMist;
@@ -58,6 +63,7 @@ uniform float uHaze;
 varying float vUp;
 varying float vFar;
 void main() {
+  #include <logdepthbuf_fragment>
   vec3 col = mix(uBottom, uTop, smoothstep(0.15, 0.95, vUp));
   // far off they fade into the air, as everything else does
   col = mix(col, uMist, clamp(uHaze * 0.6 + smoothstep(60.0, 220.0, vFar) * 0.35, 0.0, 0.85));

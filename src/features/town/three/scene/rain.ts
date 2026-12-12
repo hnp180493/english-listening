@@ -8,7 +8,12 @@ const COUNT = 6000;
 /** The shower the town always had: this many of the streaks at the usual view (2600 of COUNT), more as the camera pulls back. */
 const USUAL = 2600 / COUNT;
 
+// (the renderer has a logarithmic depth buffer since the Westbay flicker fix, ecf59665: a shader of our own must
+// write its depth the same way, or every streak fails the depth test and the rain is gone: owner, 2026-12-12 "trời
+// không mưa mà mang ô? … không thấy mưa nữa")
 const VERT = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
 uniform float uTime;
 uniform vec3 uCenter;
 uniform float uAmount;
@@ -32,13 +37,16 @@ void main() {
   p.xz += uWind * (p.y * 0.11);
   vFade = on * (1.0 - smoothstep(BOX.y * 0.75, BOX.y, y));
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  #include <logdepthbuf_vertex>
 }`;
 
 const FRAG = /* glsl */ `
+#include <logdepthbuf_pars_fragment>
 uniform vec3 uColor;
 uniform float uAlpha;
 varying float vFade;
 void main() {
+  #include <logdepthbuf_fragment>
   if (vFade < 0.01) discard;
   gl_FragColor = vec4(uColor, uAlpha * vFade);
 }`;
