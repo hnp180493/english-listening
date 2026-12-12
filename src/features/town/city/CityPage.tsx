@@ -77,8 +77,11 @@ import { useStreets } from '../streets/streetsStore';
 import Scanner from '../streets/Scanner';
 import StopPanel from '../streets/StopPanel';
 import TumblePanel from '../streets/TumblePanel';
+import LaneShout from '../streets/LaneShout';
+import FightPanel from '../streets/FightPanel';
 import { clearTumble, setTumbleFree, useTumble } from '../streets/tumble';
-import { visitOwed } from '../../../core/town/accidentStore';
+import { boardAmbulance, clearAmbulanceAsk, useAmbulanceAsk } from '../streets/ambulanceRide';
+import { healNow, visitOwed } from '../../../core/town/accidentStore';
 import { hospitalVisit } from '../../../data/city/hospital';
 import { withJobCast } from '../jobs/jobCast';
 import { spotToRestore, useSpotSaver } from '../townSpot';
@@ -597,7 +600,8 @@ export default function CityPage() {
   // (a card to somebody whose place is shut says when it opens: ./hoursQuest.ts)
   // after a tumble the hospital is the quest at the top (core/town/accident.ts) until Dr Osei saw the learner
   const owedVisit = useMemo(() => visitOwed(progress), [progress]);
-  const questList = useMemo(() => [...job.quests, ...(owedVisit ? [hospitalQuest()] : []), ...withHours(withOffice, gameHourNow, ADMIN)], [job.quests, owedVisit, withOffice, gameHourNow]);
+  const ambAsk = useAmbulanceAsk();
+  const questList = useMemo(() => [...job.quests, ...(owedVisit ? [hospitalQuest(ambAsk === 'board')] : []), ...withHours(withOffice, gameHourNow, ADMIN)], [job.quests, owedVisit, ambAsk, withOffice, gameHourNow]);
   const quest = job.active ? job.quests[0] : riding ? allQuests[0] : followed(questList, questPick);
   // a main story chapter to get to in time (data/city/seasonsMain.ts `rush`): the clock starts when it is taken on
   const [rush, setRush] = useState<{ id: string; until: number } | null>(null);
@@ -684,12 +688,21 @@ export default function CityPage() {
   useEffect(() => () => dropTaxi(), []);
   // opening hours (data/city/hours.ts): a shut place's person goes inside and a CLOSED board stands at its door; not
   // while a job or a scene decides where people are
+  // admin (the sandbox): healed at once, the street beat closed and the ambulance sent back to its bay (it followed the
+  // learner about when only the visit was dropped: owner, 2026-12-12 "xe cứu thương nó cứ đi sau tao?")
+  const adminHeal = useCallback(() => {
+    healNow();
+    clearTumble();
+    clearAmbulanceAsk();
+    stage.current?.focus();
+  }, [stage]);
   const busyRef = useRef(false);
   busyRef.current = job.active || (!!sheet && !radioOnTheMove);
-  // a tumble after a hard crash (../streets/tumble.ts): only while nothing else holds the learner (no job, no panel
-  // but the vehicle's radio, no map, no stop, no passenger in the taxi, no visit still owed)
+  // a tumble after a hard crash (../streets/tumble.ts): only while nothing else holds the learner (no panel but the
+  // vehicle's radio, no map, no stop, no passenger in the taxi, no visit still owed). A job no longer spares the
+  // learner (owner, 2026-12-12: "lái xe xong tông người ta không bị thương nữa?"): crash on a job, hurt all the same.
   const tumbleFree = useRef(false);
-  tumbleFree.current = !busyRef.current && !map && !streetStop && !ridingTo && !owedVisit && !flat;
+  tumbleFree.current = !(!!sheet && !radioOnTheMove) && !map && !streetStop && !ridingTo && !owedVisit && !flat;
   useEffect(() => {
     setTumbleFree(() => tumbleFree.current);
     return () => {
@@ -704,6 +717,13 @@ export default function CityPage() {
     if (!tumble) return;
     if (stage.current?.rideState().riding) stage.current.toggleRide();
   }, [tumble]);
+  // the ambulance let them off at the hospital door: Dr Osei sees them
+  useEffect(() => {
+    if (ambAsk !== 'arrived') return;
+    clearAmbulanceAsk();
+    startScene('osei');
+  }, [ambAsk, startScene]);
+  useEffect(() => () => clearAmbulanceAsk(), []);
   useEffect(() => {
     if (!ready || flat) return;
     return stage.current?.addExtra((ctx) => makeHoursLayer(ctx, () => busyRef.current)) ?? undefined;
@@ -915,7 +935,7 @@ export default function CityPage() {
         )}
 
         {!flat && ready && !sheet && !welcome && !map && <QuestTracker quests={questList} current={quest} stage={stage} onPick={goQuest} deadline={job.active ? job.deadline : riding ? (taxiRide?.until ?? null) : rush && rush.id === quest?.id ? rush.until : null} />}
-        {!flat && ready && !sheet && !welcome && !map && <RideButton stage={stage} city />}
+        {!flat && ready && !sheet && !welcome && !map && <RideButton stage={stage} city hurt={!!owedVisit} onHeal={ADMIN ? adminHeal : undefined} />}
         {!flat && ready && !sheet && !welcome && !map && <CarRadio stage={stage} onOpen={() => openThing(CAR_RADIO as ActivitySpotId)} onPirate={openPirate} pirateOn={pirateOn} />}
         <div className="town-hud">
           <div className="town-level is-new" role="img" aria-label={tl`Westbay, ${weekday}`}>
@@ -1061,15 +1081,19 @@ export default function CityPage() {
         {!flat && job.node}
         {!flat && ready && !map && !welcome && !streetStop && <Scanner muted={!!sheet || job.sheet} />}
         {streetStop && !sheet && <StopPanel key={streetStop.id} stop={streetStop} />}
+        {!flat && ready && !sheet && !streetStop && <LaneShout playerGender={life.profile?.gender === 'female' ? 'female' : 'male'} />}
+        {!flat && ready && !sheet && !streetStop && !map && !welcome && <FightPanel />}
         {tumble && tumbleVisit && !streetStop && !sheet && (
           <TumblePanel
             key={tumble.key}
             visit={tumbleVisit}
             onGo={() => {
               clearTumble();
+              boardAmbulance();
               setQuestPick(HOSPITAL_QUEST_ID);
               stage.current?.focus();
             }}
+            onHeal={ADMIN ? adminHeal : undefined}
           />
         )}
 

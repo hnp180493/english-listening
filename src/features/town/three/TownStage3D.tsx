@@ -607,6 +607,7 @@ export default function TownStage3D({
       rideState: () => (flatRef.current || !engineRef.current ? { near: null, riding: null, own: null } : engineRef.current.rideState()),
       toggleRide: (force) => (!flatRef.current && engineRef.current ? engineRef.current.toggleRide(force) : false),
       setRideGate: (gate) => engineRef.current?.setRideGate(gate),
+      setRideLock: (why) => engineRef.current?.setRideLock(why),
       summonRide: (id, kind, v, speed) => (!flatRef.current && engineRef.current ? engineRef.current.summonRide(id, kind, v, speed) : false),
       travelTo: (target, mode, then) => {
         const e = flatRef.current ? null : engineRef.current;

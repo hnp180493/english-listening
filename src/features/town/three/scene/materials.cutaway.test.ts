@@ -54,3 +54,21 @@ describe("Westbay's cutaway and night windows (the shader, as text)", () => {
     expect(mats.std.dithering).toBe(false);
   });
 });
+
+describe('the lit windows’ halo never draws a line at a cell edge', () => {
+  // fcInt / fcBox of the facade shader, in JS: a pixel-wide average of [a, b] in each unit cell
+  const fract = (x: number) => x - Math.floor(x);
+  const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+  const fcInt = (x: number, a: number, b: number) => Math.floor(x) * (b - a) + clamp(fract(x), a, b) - a;
+  const fcBox = (x: number, a: number, b: number, w: number) => (fcInt(x + 0.5 * w, a, b) - fcInt(x - 0.5 * w, a, b)) / w;
+  it('a part past [0, 1] spikes at the edge (the white lines, owner 2026-12-12); kept inside it stays a share', () => {
+    const w = 0.01;
+    expect(fcBox(3, -0.13, 1.13, w)).toBeGreaterThan(10);
+    for (let x = 0; x < 4; x += 0.0007) expect(fcBox(x, 0, 1, w)).toBeLessThanOrEqual(1 + 1e-9);
+  });
+  it('the shader clamps the halo’s part of the cell', () => {
+    const src = compile(makeMaterials().std as never).fragmentShader;
+    expect(src).toContain('max(0.0, fcMx - 0.18), min(1.0, 1.0 - fcMx + 0.18)');
+    expect(src).toContain('max(0.0, fcLo - 0.18), min(1.0, fcHi + 0.18)');
+  });
+});

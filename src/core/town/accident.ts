@@ -6,25 +6,40 @@
 // looks at it and gives his advice, Nell explains the medicine, a small fee is paid at the desk. Listening is the point
 // (data/city/hospital.ts: the variants and their questions).
 //
-// Rare enough not to nag: only riding at ACCIDENT_SPEED or more (a bike never: 5.6), one roll in TUMBLE_CHANCE, at most
-// once a real day, never while a visit is still owed. The town has none: it has no traffic to crash into, and Kim's
-// clinic is for the town's own stories. Stored in the day's `heard` set of town-progress (`hurt-<variant>`, then
-// HEALED_ID), like the other once-a-day rules: no new key, synced as the set is, gone with the day (it healed).
+// Only riding at ACCIDENT_SPEED or more (a bike never: 5.6), and never while a visit is still owed: hurt, the learner
+// cannot ride until the hospital saw them (CityPage). A hard crash is always the tumble (owner, 2026-12-12: a loud
+// crash that sent nobody to the hospital), and not only once a day any more: after the visit the next hard crash is one
+// again (owner, 2026-12-12: "tào lao vậy?"). The town has none: it has no traffic to crash into, and Kim's clinic is
+// for the town's own stories. Stored in the day's `heard` set of town-progress (`hurt-<variant>`, then HEALED_ID; a
+// later tumble `hurt-<n>-<variant>`, its visit `hospital-seen-<n>`), like the once-a-day rules: no new key, synced as
+// the set is, gone with the day.
 // Pure: ./accidentStore.ts reads and writes; features/town/streets the trigger; the numbers are guesses.
 
 /** Riding at least this fast (tiles/s) when it happens: a scooter (7.8), a horse (7.2), a car; a bike (5.6) never. */
 export const ACCIDENT_SPEED = 7;
-/** One crash in this many is a tumble. */
-export const TUMBLE_CHANCE = 1 / 3;
+/** A hard crash that day is the tumble. Kept so the roll still reads the same way (a roll is in [0, 1)). */
+export const TUMBLE_CHANCE = 1;
 /** The hospital's fee (xu): small, and never more than the learner has. */
 export const HOSPITAL_FEE = 10;
 /** Xu for each question on the advice answered right. */
 export const HOSPITAL_XU = 2;
 
-/** The day's note that the learner took a tumble (the variant they got). */
-export const hurtId = (variant: string): string => `hurt-${variant}`;
-/** The day's note that the hospital saw them. */
+/**
+ * The day's note that the learner took a tumble (the variant they got). The first of the day is `hurt-<variant>`, a later
+ * one `hurt-<n>-<variant>` (owner, 2026-12-12: once a day was "tào lao"; a set keeps one of each id, so they are counted).
+ */
+export const hurtId = (variant: string, nth = 1): string => (nth <= 1 ? `hurt-${variant}` : `hurt-${nth}-${variant}`);
+/** The day's note that the hospital saw them: `hospital-seen` for the first visit, `hospital-seen-<n>` for a later one. */
 export const HEALED_ID = 'hospital-seen';
+export const healedId = (nth = 1): string => (nth <= 1 ? HEALED_ID : `${HEALED_ID}-${nth}`);
+
+const isHurt = (id: string): boolean => id.startsWith('hurt-');
+const isHealed = (id: string): boolean => id === HEALED_ID || id.startsWith(`${HEALED_ID}-`);
+
+/** Tumbles taken today, and visits made. */
+export function tumbleCounts(today: readonly string[]): { hurt: number; healed: number } {
+  return { hurt: today.filter(isHurt).length, healed: today.filter(isHealed).length };
+}
 
 /** A crash hard enough to fall off: a car or a thing of the street hit while riding at ACCIDENT_SPEED or more. */
 export function hardCrash(c: { riding: boolean; speed: number }): boolean {
@@ -42,24 +57,33 @@ export interface TumbleIn {
   roll: number;
 }
 
-/** Whether this crash is today's tumble. */
+/** Whether this crash is a tumble: a hard one, nothing else holding the learner, no visit still owed. */
 export function tumbles(i: TumbleIn): boolean {
   if (!i.hard || i.busy) return false;
-  if (i.today.some((id) => id.startsWith('hurt-'))) return false;
+  if (owedVisit(i.today)) return false;
   return i.roll < TUMBLE_CHANCE;
 }
 
 /** The visit owed today: the variant of today's tumble, until the hospital saw them; null = none. */
 export function owedVisit(today: readonly string[]): string | null {
-  if (today.includes(HEALED_ID)) return null;
-  const hurt = today.find((id) => id.startsWith('hurt-'));
-  return hurt ? hurt.slice('hurt-'.length) : null;
+  const { hurt, healed } = tumbleCounts(today);
+  if (hurt <= healed) return null;
+  // the latest tumble: hurt-<hurt>-<variant> (or hurt-<variant> for the first)
+  const want = `hurt-${hurt}-`;
+  const last = hurt > 1 ? today.find((id) => id.startsWith(want)) : today.find((id) => isHurt(id) && !/^hurt-\d+-/.test(id));
+  if (last) return hurt > 1 ? last.slice(want.length) : last.slice('hurt-'.length);
+  const any = today.find(isHurt)!;
+  return any.replace(/^hurt-(\d+-)?/, '');
 }
 
-/** Which of `variants` today's tumble is: one a day in turn (two days running never the same), by the day's date. */
-export function variantFor(day: string, variants: readonly string[]): string {
+/**
+ * Which of `variants` a tumble is: the first of the day one a day in turn (two days running never the same), by the
+ * day's date; a later one that day the next in turn.
+ */
+export function variantFor(day: string, variants: readonly string[], nth = 1): string {
   const n = Math.floor(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
-  const i = Number.isFinite(n) ? ((n % variants.length) + variants.length) % variants.length : 0;
+  const k = (Number.isFinite(n) ? n : 0) + Math.max(0, nth - 1);
+  const i = ((k % variants.length) + variants.length) % variants.length;
   return variants[i];
 }
 

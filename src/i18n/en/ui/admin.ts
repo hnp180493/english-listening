@@ -162,6 +162,7 @@ const admin: Record<string, string> = {
   'Người chơi (nữ)': 'Player (female)',
   'Westbay: cảnh và đi chơi': 'Westbay: scenes and outings',
   'Westbay: việc làm': 'Westbay: jobs',
+  'Westbay: bộ đàm': 'Westbay: scanner',
   'Westbay: tổng đài': 'Westbay: dispatch',
   'Westbay: ca làm': 'Westbay: shifts',
   'Westbay: tình cảm': 'Westbay: romance',

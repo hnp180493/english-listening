@@ -6,7 +6,7 @@
 // (features/town/streets/streetsWorld.ts).
 
 import { Color, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry } from 'three';
-import { carAngle, type TrafficCar } from '../../../../core/town/traffic';
+import { carAngle, isSportsCar, SPORTS_COLOURS, SPORTS_V, type TrafficCar } from '../../../../core/town/traffic';
 import { lightAt, type Light, type RoadNet } from '../../../../core/town/streets';
 import { getTownUi } from '../../townUi';
 import { createCharacter, passerLook, type Character3DPlus } from '../characters';
@@ -14,9 +14,20 @@ import { dressWhenNear, parkAvatar, standInWhileBare, undressNow } from '../char
 import { assignDrivers } from './driverSeats';
 import { Merge, shapes } from './merge';
 import type { StageExtraCtx } from './stageExtra';
-import { policeVehicleGeometry, rideScaleOf, seatPlace, vehicleGeometry } from './vehicles3d';
+import { ambulanceVehicleGeometry, policeVehicleGeometry, rideScaleOf, seatPlace, vehicleGeometry } from './vehicles3d';
 
 const MAX_CARS = 24;
+
+/** A driver out on foot (streets/fight.ts): where, facing, walking or swinging; `noCar`: the car is the learner's now. */
+export interface WalkerNow {
+  carId: number;
+  x: number;
+  y: number;
+  heading: number;
+  punch: boolean;
+  walking: boolean;
+  noCar?: boolean;
+}
 /** Where a post stands from its box's corner (tiles, out onto the pavement), its height and its head's. */
 const POST_OUT = 0.22;
 const POST_H = 1.6;
@@ -57,6 +68,11 @@ export class TrafficLayer {
   private readonly patrol: Group;
   private readonly patrolDriver: Character3DPlus;
   private readonly lamps: [Mesh, Mesh];
+  private readonly ambulance: Group;
+  private readonly ambulanceDriver: Character3DPlus;
+  private readonly ambLamps: [Mesh, Mesh];
+  /** Drivers whose punch has been started this rage: once, as the punch begins (a one-shot started again every frame never got past its first few frames). */
+  private readonly punching = new WeakSet<Character3DPlus>();
   private lastPhase = '';
   private t = 0;
   private readonly m = new Matrix4();
@@ -76,8 +92,9 @@ export class TrafficLayer {
     this.net = net;
     this.scale = scale;
     // one pool per silhouette so traffic is not three twin boxes (owner 2026-12-11)
-    for (let v = 0; v < 8; v++) {
-      const geo = vehicleGeometry('car', v);
+    // (then one pool per supercar colour: core/town/traffic.ts SPORTS_V)
+    for (let v = 0; v < SPORTS_V + SPORTS_COLOURS; v++) {
+      const geo = v < SPORTS_V ? vehicleGeometry('car', v) : vehicleGeometry('sportscar', v - SPORTS_V);
       if (!geo) continue;
       this.geos.push(geo);
       const mesh = new InstancedMesh(geo, ctx.mats.std, MAX_CARS);
@@ -151,9 +168,9 @@ export class TrafficLayer {
     const lampGeo = shapes.box(0.1, 0.07, 0.2, 0.02, 1);
     const blue = new Mesh(lampGeo, new MeshBasicMaterial({ color: '#2f6dff', toneMapped: false }));
     const red = new Mesh(lampGeo, new MeshBasicMaterial({ color: '#ff3040', toneMapped: false }));
-    // on the roof bar (vehicles3d policeVehicleGeometry bar at y≈0.78)
-    blue.position.set(-0.02, 0.86, -0.12);
-    red.position.set(-0.02, 0.86, 0.12);
+    // on the roof bar (vehicles3d policeVehicleGeometry bar at y≈0.85)
+    blue.position.set(-0.05, 0.93, -0.11);
+    red.position.set(-0.05, 0.93, 0.11);
     this.lamps = [blue, red];
     this.patrol.add(blue, red);
     this.patrol.scale.setScalar(scale);
@@ -166,6 +183,31 @@ export class TrafficLayer {
     this.patrolDriver.root.visible = false;
     standInWhileBare(this.patrolDriver);
     ctx.scene.add(this.patrolDriver.root);
+    // the hospital ambulance: parked at the bay, or out after a tumble
+    this.ambulance = new Group();
+    const ageo = ambulanceVehicleGeometry();
+    if (ageo) {
+      this.geos.push(ageo);
+      const body = new Mesh(ageo, ctx.mats.std);
+      body.castShadow = true;
+      this.ambulance.add(body);
+    }
+    const ambRed = new Mesh(lampGeo, new MeshBasicMaterial({ color: '#ff3040', toneMapped: false }));
+    const ambWhite = new Mesh(lampGeo, new MeshBasicMaterial({ color: '#f4f7ff', toneMapped: false }));
+    ambRed.position.set(-0.02, 0.96, -0.1);
+    ambWhite.position.set(-0.02, 0.96, 0.1);
+    this.ambLamps = [ambRed, ambWhite];
+    this.ambulance.add(ambRed, ambWhite);
+    this.ambulance.scale.setScalar(scale);
+    this.ambulance.visible = false;
+    this.group.add(this.ambulance);
+    this.ambulanceDriver = createCharacter('traffic-ambulance', passerLook(43)) as Character3DPlus;
+    this.ambulanceDriver.ride = 'car';
+    this.ambulanceDriver.setAction('sit');
+    this.ambulanceDriver.update(1, 0);
+    this.ambulanceDriver.root.visible = false;
+    standInWhileBare(this.ambulanceDriver);
+    ctx.scene.add(this.ambulanceDriver.root);
     ctx.scene.add(this.group);
   }
 
@@ -184,8 +226,15 @@ export class TrafficLayer {
   }
 
   /** Seat a driver in a car at (x, y) facing `heading` (`v`: car style — pickup cab vs bed). */
+  /** The instanced pool a traffic car is drawn in: its silhouette, or its supercar colour. */
+  private poolOf(v: number): number {
+    const k = isSportsCar(v) ? SPORTS_V + ((v - SPORTS_V) % SPORTS_COLOURS) : v % SPORTS_V;
+    return Math.min(k, this.cars.length - 1);
+  }
+
   private putDriver(ch: Character3DPlus, x: number, y: number, heading: number, dt: number, night: number, v = 0): void {
-    const seat = seatPlace('car', heading, v);
+    const kind = isSportsCar(v) ? 'sportscar' : 'car';
+    const seat = seatPlace(kind, heading, v);
     const px = x + seat.x;
     const py = y + seat.y;
     const g = this.ctx.lift(px, py);
@@ -193,7 +242,7 @@ export class TrafficLayer {
     ch.root.position.set(px, g, py);
     ch.setHeading(heading, true);
     ch.setSeatHeight(seat.h);
-    ch.ride = 'car';
+    ch.ride = kind;
     ch.setAction('sit');
     ch.setNight(night);
     const anime = getTownUi().people === 'anime';
@@ -205,6 +254,29 @@ export class TrafficLayer {
     ch.update(dt, 0);
   }
 
+  /** The driver out of the car: on foot, walking to the learner, then the punches. */
+  private putWalker(ch: Character3DPlus, rage: WalkerNow, dt: number, night: number): void {
+    const g = this.ctx.lift(rage.x, rage.y);
+    ch.root.visible = true;
+    ch.root.position.set(rage.x, g, rage.y);
+    ch.setHeading(rage.heading, false);
+    ch.setSeatHeight(0);
+    ch.ride = null;
+    ch.setAction(rage.walking ? 'walk' : 'idle');
+    if (!rage.punch) this.punching.delete(ch);
+    else if (!this.punching.has(ch)) {
+      this.punching.add(ch);
+      ch.setAction('punch');
+    }
+    ch.setNight(night);
+    const anime = getTownUi().people === 'anime';
+    if (anime) {
+      const p = this.ctx.sim.player;
+      dressWhenNear(ch, (rage.x - p.x) * DRIVER_FAR, (rage.y - p.y) * DRIVER_FAR);
+    } else undressNow(ch);
+    ch.update(dt, rage.walking ? 2.3 : 0);
+  }
+
   /** Hide a driver that is not in a car this frame (their avatar kept for the next drive, first to go if needed). */
   private parkDriver(ch: Character3DPlus): void {
     ch.root.visible = false;
@@ -212,11 +284,14 @@ export class TrafficLayer {
     parkAvatar(ch);
   }
 
-  /** Draw the cars where they are, each with a townsperson at the wheel. */
-  setCars(cars: readonly TrafficCar[], dt: number, night: number): void {
+  /**
+   * Draw the cars where they are, each with a townsperson at the wheel. `rage`: the driver of that car is out on foot
+   * (a street fight); `noCar`: and the car itself is the learner's now (taken), so it is not drawn here.
+   */
+  setCars(cars: readonly TrafficCar[], dt: number, night: number, rage: WalkerNow | null = null): void {
     const counts = this.cars.map(() => 0);
     // (the cars drawn this frame, each with its own driver: ./driverSeats.ts)
-    const drawn = cars.filter((c) => counts[c.v % this.cars.length]++ < MAX_CARS);
+    const drawn = cars.filter((c) => counts[this.poolOf(c.v)]++ < MAX_CARS);
     counts.fill(0);
     this.seats = assignDrivers(
       drawn.map((c) => c.id),
@@ -226,9 +301,16 @@ export class TrafficLayer {
     let heads = 0;
     const lit = night > 0.25;
     for (const c of drawn) {
-      const k = c.v % this.cars.length;
+      const k = this.poolOf(c.v);
       const mesh = this.cars[k];
       const heading = carAngle(c.dir);
+      if (rage && rage.carId === c.id && rage.noCar) {
+        const di = this.seats.get(c.id)!;
+        while (this.drivers.length <= di) this.addDriver();
+        seen.add(di);
+        this.putWalker(this.drivers[di], rage, dt, night);
+        continue;
+      }
       this.e.set(0, -heading, 0);
       this.q.setFromEuler(this.e);
       this.v.set(c.x, this.ctx.lift(c.x, c.y), c.y);
@@ -249,7 +331,8 @@ export class TrafficLayer {
       const di = this.seats.get(c.id)!;
       while (this.drivers.length <= di) this.addDriver();
       seen.add(di);
-      this.putDriver(this.drivers[di], c.x, c.y, heading, dt, night, c.v);
+      if (rage && rage.carId === c.id) this.putWalker(this.drivers[di], rage, dt, night);
+      else this.putDriver(this.drivers[di], c.x, c.y, heading, dt, night, c.v);
     }
     this.cars.forEach((mesh, k) => {
       mesh.count = counts[k];
@@ -276,6 +359,21 @@ export class TrafficLayer {
     this.putDriver(this.patrolDriver, p.x, p.y, p.heading, dt, night);
   }
 
+  /** The ambulance. `flash`: lights on while it is coming or carrying. Null hides it. */
+  setAmbulance(p: { x: number; y: number; heading: number; flash: boolean } | null, dt: number, night: number): void {
+    this.ambulance.visible = !!p && !this.ctx.inRoom();
+    if (!p) {
+      this.parkDriver(this.ambulanceDriver);
+      return;
+    }
+    this.ambulance.position.set(p.x, this.ctx.lift(p.x, p.y), p.y);
+    this.ambulance.rotation.y = -p.heading;
+    const on = p.flash && Math.floor(this.t * 5) % 2 === 0;
+    this.ambLamps[0].visible = on;
+    this.ambLamps[1].visible = p.flash && !on;
+    this.putDriver(this.ambulanceDriver, p.x, p.y, p.heading, dt, night);
+  }
+
   /** The lights as the clock has them (the bulbs are written only when a phase changes). */
   setLights(nowMs: number): void {
     if (!this.bulbs) return;
@@ -297,6 +395,7 @@ export class TrafficLayer {
     if (!on) {
       for (const d of this.drivers) this.parkDriver(d);
       this.parkDriver(this.patrolDriver);
+      this.parkDriver(this.ambulanceDriver);
     }
   }
 
@@ -309,12 +408,13 @@ export class TrafficLayer {
     this.headlights.dispose();
     for (const d of this.drivers) d.dispose();
     this.patrolDriver.dispose();
+    this.ambulanceDriver.dispose();
   }
 
   /** Draw calls this layer adds (for the report): the car meshes, each driver (~2), the posts, the bulbs, the patrol. */
   drawCalls(): number {
-    const driving = this.drivers.filter((d) => d.root.visible).length + (this.patrolDriver.root.visible ? 1 : 0);
-    return this.cars.filter((c) => c.count > 0).length + driving * 2 + (this.posts ? 1 : 0) + (this.bulbs ? 1 : 0) + (this.headlights.count > 0 ? 1 : 0) + (this.patrol.visible ? 2 : 0);
+    const driving = this.drivers.filter((d) => d.root.visible).length + (this.patrolDriver.root.visible ? 1 : 0) + (this.ambulanceDriver.root.visible ? 1 : 0);
+    return this.cars.filter((c) => c.count > 0).length + driving * 2 + (this.posts ? 1 : 0) + (this.bulbs ? 1 : 0) + (this.headlights.count > 0 ? 1 : 0) + (this.patrol.visible ? 2 : 0) + (this.ambulance.visible ? 2 : 0);
   }
 
   /** The posts' feet, for the sim (a walker goes round them). */

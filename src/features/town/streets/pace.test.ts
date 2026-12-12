@@ -2,7 +2,7 @@
 // ("Đến ngay", a room's door, a job placing the learner) left the window open, so landing beside a car or a bench while
 // riding counted as hitting it.
 import { describe, expect, it } from 'vitest';
-import { freshPace, HIT_SPEED, HIT_WINDOW, hitting, paceReset, paceStep, type Pace, type Pt } from './pace';
+import { crashSpeed, freshPace, HIT_SPEED, HIT_WINDOW, hitting, paceReset, paceStep, wallSlam, type Pace, type Pt } from './pace';
 
 const DT = 1 / 30;
 
@@ -69,5 +69,26 @@ describe('riding at speed opens the window; a jump shuts it', () => {
     s.t += DT;
     s.pace = paceStep(s.pace, s.at, s.t, DT, 0);
     expect(hitting(s.pace, s.t)).toBe(false);
+  });
+
+  it('a hard stop keeps the peak while the window is open, so the crash is still judged fast', () => {
+    const s = { pace: freshPace(), t: 0, at: { x: 0, y: 0 } };
+    ride(s, 9, 1, 0);
+    expect(s.pace.peak).toBeGreaterThan(8);
+    // one frame that barely moves: the smoothed speed falls, the peak does not
+    s.t += DT;
+    s.at = { x: s.at.x + 0.01, y: s.at.y };
+    s.pace = paceStep(s.pace, s.at, s.t, DT, 0);
+    expect(s.pace.speed).toBeLessThan(9);
+    expect(crashSpeed(s.pace, s.t)).toBeGreaterThan(8);
+  });
+
+  it('a wall slam is a hard stop against a solid ahead; letting go of the keys on open road is not', () => {
+    const prev = { x: 10, y: 10 };
+    const at = { x: 10.02, y: 10 };
+    expect(wallSlam(prev, at, 0, 9, DT, () => true)).toBe(true);
+    expect(wallSlam(prev, at, 0, 9, DT, () => false)).toBe(false);
+    expect(wallSlam(prev, { x: 10.3, y: 10 }, 0, 9, DT, () => true)).toBe(false);
+    expect(wallSlam(prev, at, 0, 5, DT, () => true)).toBe(false);
   });
 });

@@ -181,7 +181,9 @@ const webBuild: UserConfig['build'] = {
           // act (all of them together are over 500 kB)
           { name: 'city-jobs-2', test: /src[/\\]data[/\\]city[/\\]jobs[/\\]act2/, priority: 1 },
           { name: 'city-jobs-3', test: /src[/\\]data[/\\]city[/\\]jobs[/\\](act3|side)/, priority: 1 },
-          { name: 'city-jobs', test: /src[/\\]data[/\\]city[/\\](jobs|dispatch)[/\\]/ },
+          // places.ts stays out: the scanner's clip list imports it, and that list must not import the jobs chunk
+          // (city-jobs already imports the scanner chunk; the two importing each other failed smoke, 2026-12-12)
+          { name: 'city-jobs', test: /src[/\\]data[/\\]city[/\\](jobs[/\\]|dispatch[/\\](?!places\.ts$))/ },
           // Westbay's eight routes (2026-12-10: Tess, Claire and Amira rewritten took the shared chunk they sat in over 500 kB)
           { name: 'city-romance', test: /src[/\\]data[/\\]city[/\\]romance[/\\]/, priority: 1 },
           { name: 'city-romance-2', test: /src[/\\]data[/\\]city[/\\]romance[/\\](tess|claire|priya|amira)\.ts$/, priority: 2 },

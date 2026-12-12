@@ -916,12 +916,14 @@ const LOT_VEHICLES: NonNullable<TownWorld['vehicles']> = FILL.blocks
     const b = s.tiles[1] ?? a;
     // spread silhouettes + colours across the kerb (s.v was 0…5 only → twin cars)
     const look = ((s.v ?? 0) + i * 3 + Math.floor(a.x * 1.7 + a.y * 2.3)) % 96;
+    // one kerb car in six is a supercar, in one of its colours (owner, 2026-12-12: "toàn mấy xe nhìn chán òm")
+    const sporty = i % 6 === 4;
     return {
-      kind: 'car' as const,
+      kind: sporty ? ('sportscar' as const) : ('car' as const),
       at: T(Math.min(a.x, b.x), Math.min(a.y, b.y)),
       heading: s.dir === 'y' ? Math.PI / 2 : 0,
       keeper: LOT_KEEPERS[i % LOT_KEEPERS.length],
-      v: look,
+      v: sporty ? 1 + (Math.floor(i / 6) % 6) : look,
     };
   });
 const FILL_SCENERY = FILL.blocks.filter((s) => s.kind !== 'parked');

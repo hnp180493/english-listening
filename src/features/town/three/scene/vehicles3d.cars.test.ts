@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAR_SEAT_AT, CAR_STYLES, carSeatAt, policeVehicleGeometry, seatPlace, vehicleGeometry } from './vehicles3d';
+import { ambulanceVehicleGeometry, CAR_SEAT_AT, CAR_STYLES, carSeatAt, policeVehicleGeometry, seatPlace, vehicleGeometry } from './vehicles3d';
 
 describe('car silhouettes (owner 2026-12-11: xe nào cũng giống)', () => {
   it('builds eight different body styles without throwing', () => {
@@ -38,6 +38,13 @@ describe('car silhouettes (owner 2026-12-11: xe nào cũng giống)', () => {
 
   it('police car mesh builds (not a civilian coral sedan)', () => {
     const g = policeVehicleGeometry();
+    expect(g).toBeTruthy();
+    expect(g!.attributes.position.count).toBeGreaterThan(100);
+    g!.dispose();
+  });
+
+  it('ambulance mesh builds', () => {
+    const g = ambulanceVehicleGeometry();
     expect(g).toBeTruthy();
     expect(g!.attributes.position.count).toBeGreaterThan(100);
     g!.dispose();

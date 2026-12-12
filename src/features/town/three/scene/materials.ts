@@ -244,7 +244,9 @@ float fcBox(float x, float a, float b, float w) {
           fcFw = max(fcRw.x, fcRw.y);
         } else {
           fcWin = fcBox(fcCell.x, fcMx, 1.0 - fcMx, fcW.x) * fcBox(fcCell.y, fcLo, fcHi, fcW.y);
-          if (uGlowWin > 0.5) fcHalo = max(0.0, fcBox(fcCell.x, fcMx - 0.18, 1.0 - fcMx + 0.18, fcW.x) * fcBox(fcCell.y, fcLo - 0.18, fcHi + 0.18, fcW.y) - fcWin);
+          // (the halo's part of the cell kept inside [0, 1]: fcInt is only continuous there; past it, it jumped at every
+          // cell edge and a pixel across one was a thin white line down the lit shop windows, owner 2026-12-12)
+          if (uGlowWin > 0.5) fcHalo = max(0.0, fcBox(fcCell.x, max(0.0, fcMx - 0.18), min(1.0, 1.0 - fcMx + 0.18), fcW.x) * fcBox(fcCell.y, max(0.0, fcLo - 0.18), min(1.0, fcHi + 0.18), fcW.y) - fcWin);
         }
         // a window under about eight pixels starts to merge into its neighbours, under four it is their average (lit or
         // dark one by one, two-pixel windows were salt and pepper at night)

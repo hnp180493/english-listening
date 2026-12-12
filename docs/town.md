@@ -880,9 +880,9 @@ iPhone gets. The HUD, the conversation, the build panel and the popover of "Vi�
 so they work there. Esc never leaves (owner, 2026-11-26: "esc là để tắt các action, còn muốn tắt full màn hình thì
 nhấn f11"): it closes a talk or a panel only; F11 or the button leaves. In the browser's real full screen Esc is held
 for the page with the Keyboard Lock API (`navigator.keyboard.lock(['Escape'])`, Chrome and Edge; holding Esc still
-leaves, as the browser says); Firefox and Safari have no such API and still leave on Esc. Checked in headless Edge
+leaves, as the browser says). If the lock is missing or refused, real full screen is dropped at once and the overlay stays, so Esc cannot shrink the town (owner, 2026-12-12: "sao bấm esc lại bị thu nhỏ"). The browser leaving real full screen no longer clears the overlay; F11 and the button do. The next tap asks for real full screen again. Checked in headless Edge
 with the overlay only (it refuses the real full screen): Esc closed the people sheet and stayed, F11 left. The real
-full screen with the lock was not tried; focus stays on the button. While full screen is on,
+full screen with the lock was not tried. Clicking the button used to leave the keyboard on it, so Space pressed it again and left full screen (owner, 2026-12-12); the keyboard now goes to the canvas, unless a field or an open panel has it. While full screen is on,
 everything outside the stage (nav, page header, "Thị trấn này để làm gì?", the skip link) is `inert`
 (`inertOutside.ts`, tested), so Tab and a screen reader's cursor stay in the town; focus moves to the canvas when it
 was outside. The overlay keeps its HUD, prompt, panels and toast clear of a phone's notch, status bar and home
@@ -4208,7 +4208,7 @@ a walker (bodies of the sim, `TownSim.extraBodies`).
 **Traffic** (`core/town/traffic.ts`, pure, tested; ten cars). Each keeps to its lane, picks a way out at a junction (never
 back unless there is nothing else), turns where its new lane crosses, turns round at a dead end, stops before the box on
 red (and on amber unless already close), keeps its distance from the car ahead, and stops for anybody in its lane: the
-player, the residents, the patrol. The rule that keeps moving things from trapping the player: a car never brings its
+player, the residents, the patrol. A car the learner is holding in the lane shouts after a moment, then a harder line (`data/city/blockShouts.ts`, browser voice, heard first, then the words and the meaning; not scored). Held about seven seconds, the driver gets out, walks up and punches; the learner is shoved back, and the driver gets in again (`streets/roadRage.ts`). The rule that keeps moving things from trapping the player: a car never brings its
 middle within `BODY_GAP` (1.1 tiles) of a body ahead, and `blockersFor` never gives the sim a car's circle or the patrol
 when the player already stands inside it, so they can always walk off (a ten-minute test round a walker standing in the
 road and at three junctions). Drawn as three instanced meshes (one a colour), each with a real townsperson at the wheel
@@ -4227,8 +4227,9 @@ Without a search it cools by one every 40 s.
 **Police** (`core/town/police.ts`, pure, tested). From heat 3 a patrol car (unit seven, twelve, fifteen or twenty) sets
 off from a lit junction 16–34 tiles away and drives the streets (`dispatchRoads.ts`) to where the learner was last KNOWN.
 It sees them within 8 tiles if they still look as described (`sameLook`: on foot or on what, its colour, the colour of
-their top). Seen: the last sighting is now. Within 1.7 tiles for 1.2 s: stopped. Out of sight 25 s: lost, the heat drops
-under 3. Getting off or onto something else, or another top, makes them nobody the patrol is looking for.
+their top), or if it had eyes on them a moment ago. Getting off, changing vehicle or changing top only hides you after
+the patrol has already lost sight: doing it while the car is looking at you does not drop the chase (owner 2026-12-12).
+Seen: the last sighting is now. Within 1.7 tiles for 1.2 s: stopped. Out of sight 25 s: lost, the heat drops under 3.
 `coolDownAt(placeId)` (`features/town/streets/streetsStore.ts`) calls a search off and clears the heat: for the hideout.
 
 **The scanner** (`core/town/scanner.ts`, words in `data/city/streets/scannerLines.ts`). Bulletins made from the facts:
@@ -4236,8 +4237,11 @@ under 3. Getting off or onto something else, or another top, makes them nobody t
 way."; every 16 s while searching, the last sighting ("Unit seven, last seen on Bay Road, heading north" / "…near the
 ferry"); "I have them" on being seen again; "Nobody on a pink scooter round here now" when the look changed. A test
 builds bulletins for every look, heading, road or none, and offence, and checks each names exactly the road, heading,
-place, vehicle, colour and top it was made from. Voices: Dispatch (a woman), the unit and the officer (men), all the
-browser's, never a clip. The pill "Bộ đàm" (`Scanner.tsx`) sits under the heat pill while a search is on or a bulletin is
+place, vehicle, colour and top it was made from. Voices: Dispatch (`scanner-desk`, Leda), the unit (`scanner-unit`,
+Puck) and the officer at the stop (`scanner-officer`, Fenrir). Every line those templates can fill is in the optional
+clip group `city-scanner` (`scannerClips.ts`). A line whose clip is made plays it (Gemini, or Kokoro when the manifest
+says so); a line without a clip stays the browser's voice, never the paid AI voice. None of those clips are made yet.
+A storm that cuts the call sign stays the browser's. The pill "Bộ đàm" (`Scanner.tsx`) sits under the heat pill while a search is on or a bulletin is
 fresh; a bulletin is said once as it comes; opened, it has "Nghe lại" / "Nghe chậm" (the shared practice keys) and,
 folded, the words with their meaning. Generated lines: no review cards, listening time not logged.
 
@@ -4281,15 +4285,27 @@ no game over, nobody else hurt; a fall off the ride, a bruise or a cut, and a do
 **The trigger** (`core/town/accident.ts`, pure, tested; `accidentStore.ts`). Only the two offences the streets already
 count while riding (`streetsWorld.ts`): touching a car, or knocking over a thing (a bin, a news box), with the ride's
 smoothed speed at or above `ACCIDENT_SPEED` 7 tiles/s (so never on a bike at 5.6; a scooter, horse, car, motorbike or
-sports car going flat out). Then a roll: one in three (`TUMBLE_CHANCE`), and at most once a game day. Never while a
+sports car going flat out). The speed judged is the peak while the hit window is open (`pace.ts crashSpeed`): the hit
+brakes the ride, and the speed read after the stop is already low. A hard stop against a wall is a crash too
+(`wallSlam`): the sim brakes before the wall, so the body barely moves and a solid sits just ahead. Letting the keys go
+also stops at once, but on open road nothing solid is ahead, so that is not a crash. A hard crash is always today's
+tumble (`TUMBLE_CHANCE` 1; it was one in three until 2026-12-12). Not once a day any more (owner, 2026-12-12:
+"tào lao vậy?"): after the visit the next hard crash is a tumble again (`hurt-<n>-<variant>`, its visit
+`hospital-seen-<n>`). While a visit is owed the learner cannot ride at all (`RideButton hurt`, engine `setRideLock`:
+"Đang bị thương"; owner: "vậy bị thương không được đi xe chứ?"). Never while a
 scene, a sheet, the map, a police stop or a taxi ride is up, or a visit is already owed (`features/town/streets/tumble.ts`,
-the page's `tumbleFree` gate). Walls are not a trigger: the sim brakes before a blocked tile, so nothing "hits" one.
+the page's `tumbleFree` gate).
 **The town has no accidents**: it has no traffic to hit, and Kim's clinic belongs to the town's stories.
 
 **The beat and the quest.** The learner is set down off the ride; a passer-by's two lines on the street
-(`TumblePanel.tsx`, browser voice, connected, with their meanings after) and one button, "Tới bệnh viện", which picks the
-quest "Tới bệnh viện Westbay" (`quests.ts hospitalQuest`, target Dr Osei). The quest stays on the list until the visit is
-done; while it is owed, talking to Osei opens the visit at any hour instead of his episodes.
+(`TumblePanel.tsx`, browser voice, connected, with their meanings after). While that beat is up, the ambulance parked
+at the hospital bay drives to the crash (`streets/ambulance.ts`). One button, "Tới bệnh viện", which picks the
+quest "Tới bệnh viện Westbay" (`quests.ts hospitalQuest`, target Dr Osei) and, once the ambulance is beside them,
+carries them to the door. On the ride the walker is not drawn: the body was standing through the van's side. The van is solid while it waits, and if it pulls up on the learner they step to the side. The lights flash and the siren sounds on the way. The police siren is a yelp: the pitch
+slides up and back down, about twice a second. The ambulance keeps a slower hi-lo, the two-tone. A spoken line ducks
+the siren and does not cut it; a talk that holds the weather sound cuts it. At the door the visit opens. The quest stays
+on the list until the visit is done; while it is owed, talking to Osei opens the visit at any hour instead of his
+episodes. A reload drops the ride; the visit is still owed, and they walk.
 
 **The visit** (`data/city/hospital.ts`, scenes `cy-hospital-<id>`, played by `HospitalPanel.tsx` through the usual
 SceneFlow: sound first, then the questions, then the words). Osei says what is wrong and what to do; Nell explains the
@@ -4312,7 +4328,7 @@ none it is free), paid through `addFine` like a police fine; plus 2 xu per right
 (two per variant) are browser voice only.
 
 **Seen / not seen.** Tests over the rule, the store, the quest and the content (`accident.test.ts`, `hospital.test.ts`,
-`quests.test.ts`, `city.test.ts`). Not seen on a screen, not played with real keys, not heard. The numbers (7 tiles/s,
+`quests.test.ts`, `city.test.ts`, `ambulance.test.ts`). Not seen on a screen, not played with real keys, not heard. The numbers (7 tiles/s,
 one in three, 10 xu) are guesses.
 
 ## 30. The dispatch office grows: upgrades and the manager's word (2026-11-27)

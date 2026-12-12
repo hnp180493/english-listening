@@ -72,13 +72,24 @@ let fullChosen: boolean | null = null;
  * Ask the browser for real full screen on `el` when Esc can be kept (or on a phone). Overlay-only callers skip this.
  * Returns whether a request was started (the promise may still refuse without a user gesture).
  */
+/** A request for real full screen is on its way: never two at once (the toggle and the restore after it both ask). */
+let asking = false;
+
 function askRealFull(el: HTMLElement, viaApi: { current: boolean }): boolean {
   if (!realFullScreenOk(typeof keyboardOf()?.lock === 'function', phoneScreen())) return false;
-  if (typeof el.requestFullscreen !== 'function' || !document.fullscreenEnabled || document.fullscreenElement) return false;
+  if (asking || typeof el.requestFullscreen !== 'function' || !document.fullscreenEnabled || document.fullscreenElement) return false;
   viaApi.current = true;
+  asking = true;
   el.requestFullscreen()
-    .then(() => lockEsc(true))
+    .then(() => {
+      asking = false;
+      // keep Esc for the game where the browser lets us. If the lock is refused, real full screen STAYS (owner,
+      // 2026-12-12: "sao full màn hình mà không thật sự full màn hình?"): Esc then only takes the browser's bars
+      // away, the overlay stays (clearFullOnBrowserExit), and the next tap on the town asks again.
+      lockEsc(true);
+    })
     .catch(() => {
+      asking = false;
       // refused (no user gesture, a policy): the overlay alone does the job
       viaApi.current = false;
     });
@@ -87,11 +98,49 @@ function askRealFull(el: HTMLElement, viaApi: { current: boolean }): boolean {
 
 /**
  * Whether a `fullscreenchange` that left full screen should clear the session choice.
- * False when the stage was torn down (town ↔ city, or leave #/town): the next stage restores from `fullChosen`.
- * True when the stage is still on screen (browser Esc / UI left full screen on purpose).
+ * Never: Esc is the game's, and the browser leaving its real full screen must not shrink the overlay
+ * (owner, 2026-11-26 and 2026-12-12). F11 and the HUD button clear it. A torn-down stage (town ↔ city)
+ * also keeps the choice, so the next stage restores.
  */
-export function clearFullOnBrowserExit(el: HTMLElement | null | undefined): boolean {
-  return !!el?.isConnected;
+export function clearFullOnBrowserExit(_el?: HTMLElement | null): boolean {
+  return false;
+}
+
+/**
+ * After "Toàn màn hình" (or leaving it) the keyboard should be the town's. The button that was clicked sits inside
+ * the stage, so it kept the focus: Space then pressed it again and left full screen (owner, 2026-12-12). A field
+ * or an open panel keeps the keyboard; a HUD button does not.
+ */
+export function townTakesKeys(active: { inside: boolean; canvas: boolean; field: boolean; panel: boolean; hud: boolean } | null): boolean {
+  if (!active || !active.inside) return true;
+  if (active.canvas || active.field || active.panel) return false;
+  return active.hud;
+}
+
+function focusBits(active: Element | null, stage: HTMLElement) {
+  if (!(active instanceof HTMLElement) || !stage.contains(active)) return null;
+  const tag = active.tagName;
+  return {
+    inside: true,
+    canvas: tag === 'CANVAS',
+    field: active.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT',
+    // (an open popover too: the settings, the people; taking the keys from it closed it)
+    panel: !!active.closest('.town-talk, .town-build, [role="dialog"]:not([data-floating]), [data-popover] [role="dialog"]'),
+    hud: !!active.closest('.town-hud-btns'),
+  };
+}
+
+/** A tap on the town's own canvas (the ground, the people), not on the HUD, a panel or a popover. */
+export function tapOnTown(target: EventTarget | null): boolean {
+  return !!target && (target as { tagName?: string }).tagName === 'CANVAS';
+}
+
+function giveTownTheKeys(el: HTMLElement | null): void {
+  if (!el || typeof document === 'undefined') return;
+  // the first canvas is the sky, which cannot take the keyboard; the town's own canvas can
+  const canvas = el.querySelector<HTMLElement>('canvas.town-stage-canvas');
+  if (!canvas || !townTakesKeys(focusBits(document.activeElement, el))) return;
+  canvas.focus({ preventScroll: true });
 }
 
 /**
@@ -123,6 +172,8 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
         lockEsc(false);
         document.exitFullscreen().catch(() => undefined);
       }
+      // the click left the keyboard on the button; Space must walk / act, not press it again
+      giveTownTheKeys(el);
     },
     [box],
   );
@@ -159,21 +210,39 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
     return () => el.removeEventListener('pointerup', onTap);
   }, [full, box]);
 
-  // the browser left full screen by itself (its own Esc, a gesture): the overlay goes too — unless the stage was
-  // torn down under us (town ↔ city): keep fullChosen so the next page restores
+  // the browser left its real full screen (Esc got through, or the lock was not ready): the overlay stays.
+  // Esc closes a talk or a panel; F11 and the HUD button are what leave (owner, 2026-11-26, again 2026-12-12).
   useEffect(() => {
     const onChange = () => {
-      if (document.fullscreenElement) return;
+      if (document.fullscreenElement) {
+        lockEsc(true);
+        // the browser can put the keyboard back on the button that asked for full screen
+        giveTownTheKeys(box());
+        return;
+      }
       lockEsc(false);
-      if (!viaApi.current) return;
       viaApi.current = false;
-      if (!clearFullOnBrowserExit(box())) return;
-      fullChosen = false;
-      setFull(false);
     };
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, [box]);
+
+  // real full screen dropped but the overlay is still on: the next tap ON THE TOWN ITSELF asks again (a tap is the
+  // gesture it needs). Never a tap on a button or a panel: asking there resized the whole screen under the click, the
+  // keyboard went back to the canvas and the popover it opened shut again; it looked like a reload (owner, 2026-12-12:
+  // "không bấm được button setting? bấm xong nó cứ reload trang")
+  useEffect(() => {
+    if (!full) return;
+    const el = box();
+    if (!el) return;
+    const onTap = (e: PointerEvent) => {
+      if (document.fullscreenElement || !(fullChosen ?? false)) return;
+      if (!tapOnTown(e.target)) return;
+      askRealFull(el, viaApi);
+    };
+    el.addEventListener('pointerup', onTap);
+    return () => el.removeEventListener('pointerup', onTap);
+  }, [full, box]);
 
   // F11 leaves full screen (Esc never does: it closes a talk or a panel, the game's own keys handle it)
   useEffect(() => {
@@ -198,7 +267,7 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
     const el = box();
     if (!el) return;
     const undo = inertOutside(el, document.body);
-    if (!el.contains(document.activeElement)) el.querySelector<HTMLElement>('canvas')?.focus({ preventScroll: true });
+    giveTownTheKeys(el);
     return undo;
   }, [full, box]);
 

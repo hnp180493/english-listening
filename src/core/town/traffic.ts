@@ -16,7 +16,7 @@ export interface TrafficCar {
   street: string;
   /** Tiles a second now. */
   speed: number;
-  /** Which colour (the vehicle models' index). */
+  /** Which model: 0 … 7 a car's silhouette (vehicles3d CAR_STYLES), SPORTS_V and up a supercar in colour v − SPORTS_V. */
   v: number;
   /** The way out of the junction ahead, once chosen (null: not chosen yet). */
   next: Compass | null;
@@ -90,7 +90,28 @@ export function clearAhead(c: TrafficCar, cars: readonly TrafficCar[], bodies: r
   return best;
 }
 
+/**
+ * This car is stopped because `body` is in its lane ahead. A red light or a car in front is not this: with the body
+ * taken away the road ahead is still open.
+ */
+export function heldByBody(c: TrafficCar, cars: readonly TrafficCar[], body: Pt, net?: RoadNet, others: readonly Pt[] = []): boolean {
+  if (c.speed > 0.25) return false;
+  const withBody = clearAhead(c, cars, [body, ...others], net);
+  if (withBody > 0.08) return false;
+  // (`others`: what else stands there, the ambulance: a car it holds is not the learner's doing)
+  return clearAhead(c, cars, others, net) > withBody + 0.3;
+}
+
 /** Cars on the car streets at the start: spread along them, in their lanes, by `seed`. */
+/** A traffic car's `v` from here is a supercar (owner, 2026-12-12: "không có siêu xe nào à?"), its colour v − SPORTS_V. */
+export const SPORTS_V = 8;
+/** Supercar colours (vehicles3d BODY.sportscar). */
+export const SPORTS_COLOURS = 7;
+/** About one car in this many on Westbay's streets is a supercar. */
+export const SPORTS_EVERY = 5;
+
+export const isSportsCar = (v: number): boolean => v >= SPORTS_V;
+
 export function seedTraffic(net: RoadNet, n: number, seed: number): TrafficCar[] {
   let r = Math.abs(Math.floor(seed)) % 2147483647 || 7;
   const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647;
@@ -106,7 +127,11 @@ export function seedTraffic(net: RoadNet, n: number, seed: number): TrafficCar[]
     // not in a junction, not on top of another
     if (junctionAt(net, p.x, p.y) || out.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < CAR_LEN * 2.5)) continue;
     // 8 silhouettes (vehicles3d CAR_STYLES) — was *3 so every traffic car looked twin (owner 2026-12-11)
-    out.push({ id: out.length, ...p, dir, street: s.id, speed: TRAFFIC_SPEED * 0.6, v: Math.floor(rnd() * 8), next: null, turning: null });
+    const id = out.length;
+    const style = Math.floor(rnd() * 8);
+    // (by the id, so the random sequence, and the cars' places, stay what they were)
+    const v = id % SPORTS_EVERY === 2 ? SPORTS_V + (Math.floor(id / SPORTS_EVERY) % SPORTS_COLOURS) : style;
+    out.push({ id, ...p, dir, street: s.id, speed: TRAFFIC_SPEED * 0.6, v, next: null, turning: null });
   }
   return out;
 }

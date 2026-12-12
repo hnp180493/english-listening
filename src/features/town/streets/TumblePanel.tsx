@@ -14,7 +14,9 @@ import { SoundBars } from '../art';
 import { usePanelKeys } from '../panelKeys';
 import './streets.css';
 
-export default function TumblePanel({ visit, onGo }: { visit: HospitalVisit; onGo: () => void }) {
+export default function TumblePanel({ visit, onGo, onHeal }: { visit: HospitalVisit; onGo: () => void; onHeal?: () => void }) {
+  // a street fight lost (./fight.ts), not a fall
+  const fought = visit.id === 'fight';
   const [owner] = useState<object>(() => ({}));
   const [sounding, setSounding] = useState(true);
   const boxRef = useRef<HTMLElement>(null);
@@ -56,11 +58,11 @@ export default function TumblePanel({ visit, onGo }: { visit: HospitalVisit; onG
     <aside ref={boxRef} className="town-build town-activity-sheet str-stop" role="dialog" aria-label="Ngã xe" tabIndex={-1}>
       <header className="town-build-head">
         <h2 className="town-build-title">
-          <Icon icon={Bandage} size={18} /> Bạn bị ngã xe
+          <Icon icon={Bandage} size={18} /> {fought ? 'Bạn bị đánh gục' : 'Bạn bị ngã xe'}
         </h2>
       </header>
       <div className="town-build-body town-activity-body">
-        <p className="town-build-hint">Chỉ trầy xước nhẹ. Một người qua đường chạy lại hỏi han.</p>
+        <p className="town-build-hint">{fought ? 'Một bên mắt sưng húp. Một người qua đường chạy lại hỏi han.' : 'Chỉ trầy xước nhẹ. Một người qua đường chạy lại hỏi han.'}</p>
         <button type="button" className="btn btn-ghost btn-sm str-stop-again" onClick={() => replay(false)}>
           <Icon icon={Volume2} size={15} />
           Nghe lại
@@ -78,8 +80,21 @@ export default function TumblePanel({ visit, onGo }: { visit: HospitalVisit; onG
             ))}
           </ol>
         )}
-        <p className="town-build-hint">Lên bệnh viện Westbay cho bác sĩ Osei xem. Không có gì nghiêm trọng.</p>
+        <p className="town-build-hint">Xe cứu thương đưa bạn lên bệnh viện Westbay cho bác sĩ Osei xem. Không có gì nghiêm trọng.</p>
         <div className="town-talk-foot">
+          {onHeal && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                run.current++;
+                stopSpeakingIfOwner(owner);
+                onHeal();
+              }}
+            >
+              Chữa ngay (admin)
+            </button>
+          )}
           <button type="button" className="btn btn-primary" onClick={go}>
             Tới bệnh viện
           </button>

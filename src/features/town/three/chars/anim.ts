@@ -142,7 +142,7 @@ export function wander(t: number, seed: number): number {
 // ───────────────────────── actions ─────────────────────────
 
 export const LOOP_ACTIONS = ['idle', 'walk', 'run', 'sit', 'talk', 'drink', 'water', 'fish', 'read'] as const;
-export const ONE_SHOTS = ['wave', 'yes', 'no', 'cheer'] as const;
+export const ONE_SHOTS = ['wave', 'yes', 'no', 'cheer', 'punch'] as const;
 export type Activity = 'sit' | 'talk' | 'drink' | 'water' | 'fish' | 'read';
 export const ACTIVITIES: readonly Activity[] = ['sit', 'talk', 'drink', 'water', 'fish', 'read'];
 type OneShot = (typeof ONE_SHOTS)[number];
@@ -165,6 +165,7 @@ export const ACTION_SECONDS: Readonly<Record<CharAction, number>> = {
   yes: 0.95,
   no: 1.1,
   cheer: 1.35,
+  punch: 0.7,
 };
 
 /** How fast a one-shot comes in and goes out (s). */
@@ -920,6 +921,7 @@ export class Animator {
           if (s.left) waveL = Math.max(waveL, k);
           else waveR = Math.max(waveR, k);
         } else if (s.action === 'cheer') both = Math.max(both, k);
+        else if (s.action === 'punch') waveR = Math.max(waveR, k);
       }
       const talk = smoothstep(0, 1, w.talk);
       this.armsBusy[0] = clamp(Math.max(waveL, both, talk, smoothstep(0, 1, w.read), smoothstep(0, 1, w.fish), p[C.holdL]), 0, 1);
@@ -1462,4 +1464,22 @@ const cheerPose: ShotPose = (p, t, _dur, a) => {
   }
 };
 
-export const SHOT_POSES: Readonly<Record<OneShot, ShotPose>> = { wave: wavePose, yes: yesPose, no: noPose, cheer: cheerPose };
+const punchPose: ShotPose = (p, t, dur) => {
+  // a boxer's straight right (owner, 2026-12-12: the old one "nhìn như xô người chứ không phải đấm"): both fists come
+  // up to the chin, the right one snaps out fast at shoulder height and comes straight back, the shoulders turn into it
+  const guard = smoothstep(0, 0.1, t) * (1 - smoothstep(dur - 0.18, dur, t));
+  const out = smoothstep(0.12, 0.2, t) * (1 - smoothstep(0.3, 0.44, t));
+  setRot(p, J.shL, lerp(p[J.shL * 3], -1.05, guard), 0, lerp(p[J.shL * 3 + 2], 0.3, guard));
+  setRot(p, J.elL, lerp(p[J.elL * 3], -2.0, guard), 0, 0);
+  const rx = lerp(-1.05, -1.6, out);
+  const rz = lerp(-0.3, 0.08, out);
+  const re = lerp(-2.0, -0.04, out);
+  setRot(p, J.shR, lerp(p[J.shR * 3], rx, guard), 0, lerp(p[J.shR * 3 + 2], rz, guard));
+  setRot(p, J.elR, lerp(p[J.elR * 3], re, guard), 0, 0);
+  p[J.spine * 3 + 1] += 0.3 * out;
+  p[J.hips * 3 + 1] += 0.1 * out;
+  p[J.spine * 3] += 0.06 * guard + 0.1 * out;
+  p[J.head * 3] += 0.06 * guard;
+};
+
+export const SHOT_POSES: Readonly<Record<OneShot, ShotPose>> = { wave: wavePose, yes: yesPose, no: noPose, cheer: cheerPose, punch: punchPose };

@@ -4,7 +4,7 @@
 
 import { currentUtteranceId } from '../../core/tts';
 
-export type SfxName = 'coin' | 'right' | 'first' | 'wrong' | 'build' | 'pop' | 'level' | 'task';
+export type SfxName = 'coin' | 'right' | 'first' | 'wrong' | 'build' | 'pop' | 'level' | 'task' | 'punch' | 'hurt';
 
 /** One tone: when it starts (seconds from now), its pitch, how long it rings and how loud (0..1 of the master). */
 export interface Tone {
@@ -67,6 +67,16 @@ export const SFX: Readonly<Record<SfxName, readonly Tone[]>> = {
     { at: 0, hz: G5, dur: 0.12, vol: 0.5 },
     { at: 0.12, hz: C6, dur: 0.12, vol: 0.5 },
     { at: 0.24, hz: E6, dur: 0.3, vol: 0.45 },
+  ],
+  // a street fight (streets/fight.ts): the learner's punch landing, a thud; one landing on the learner, lower and longer
+  punch: [
+    { at: 0, hz: 220, to: 90, dur: 0.09, vol: 0.7, wave: 'triangle' },
+    { at: 0.01, hz: 140, to: 85, dur: 0.12, vol: 0.6, wave: 'square' },
+  ],
+  hurt: [
+    { at: 0, hz: 170, to: 82, dur: 0.16, vol: 0.7, wave: 'triangle' },
+    { at: 0.02, hz: 120, to: 82, dur: 0.2, vol: 0.55, wave: 'square' },
+    { at: 0.14, hz: 300, to: 180, dur: 0.16, vol: 0.35 },
   ],
 };
 
@@ -249,7 +259,11 @@ let sirenWant = false;
 let sirenEnabled = false;
 let sirenOsc: OscillatorNode | null = null;
 let sirenGain: GainNode | null = null;
-let sirenLfo: OscillatorNode | null = null;
+let sirenFilter: BiquadFilterNode | null = null;
+/** police yelp, or the slower ambulance two-tone. */
+let sirenKind: 'police' | 'ambulance' = 'police';
+/** When the current sweep ends (audio clock). */
+let sweepUntil = 0;
 
 /**
  * Pure: a real Westbay search (not a job / Bayline guard car) wants the looping siren.
@@ -260,63 +274,96 @@ export function patrolWantsSiren(searchActive: boolean, jobPatrol: boolean): boo
 }
 
 /**
- * Pure: whether that siren should be audible right now (effects on, no talk hold, no English in flight).
+ * Pure: whether that siren should be sounding right now (effects on, no talk hold).
+ * A spoken line ducks it (sirenLevel) and does not cut it: the scanner talks through a chase, and cutting the
+ * siren for every line left the chase silent (owner 2026-12-12).
  */
 export function sirenShouldPlay(chase: boolean, soundOn: boolean, talkHeld: boolean, speaking: boolean): boolean {
-  return chase && soundOn && !talkHeld && !speaking;
+  void speaking;
+  return chase && soundOn && !talkHeld;
+}
+
+/** Loud while nobody is speaking; under a line, so the English stays in front. */
+export function sirenLevel(speaking: boolean): number {
+  return speaking ? 0.028 : 0.11;
 }
 
 /**
- * Looping hi-lo siren while a Westbay patrol is searching/chasing (streetsWorld). Off when effects are off, a talk
- * holds the weather, or English is being spoken. Procedural Web Audio only (no files). Owner 2026-12-12: "đéo có còi hú".
+ * Siren while a Westbay patrol is chasing, or while the ambulance is out (streetsWorld). Off when effects are off
+ * or a talk holds the weather. Under a spoken line it ducks. Procedural Web Audio only (no files).
+ * Police: a yelp, the pitch sliding up and back down about twice a second. The old sound snapped between two
+ * pitches, which is the hi-lo of an ambulance, not a police car (owner 2026-12-12).
+ * Ambulance: that slower hi-lo, so the two are not the same sound.
  */
-export function setSirenSound(on: boolean, enabled: boolean): void {
+export function setSirenSound(on: boolean, enabled: boolean, kind: 'police' | 'ambulance' = 'police'): void {
   sirenWant = on;
   sirenEnabled = enabled;
+  if (on) sirenKind = kind;
   applySirenSound();
+}
+
+/** One sweep. Police yelp: ~0.38 s, 680 → 1550 → 680. Ambulance hi-lo: hold 520, then 980, about 1.1 s. */
+function sweep(ac: AudioContext, kind: 'police' | 'ambulance'): void {
+  const osc = sirenOsc;
+  const filter = sirenFilter;
+  if (!osc || !filter) return;
+  const now = ac.currentTime;
+  osc.frequency.cancelScheduledValues(now);
+  if (kind === 'police') {
+    osc.type = 'sawtooth';
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2400, now);
+    osc.frequency.setValueAtTime(680, now);
+    osc.frequency.exponentialRampToValueAtTime(1550, now + 0.16);
+    osc.frequency.exponentialRampToValueAtTime(680, now + 0.38);
+    sweepUntil = now + 0.38;
+  } else {
+    osc.type = 'square';
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(780, now);
+    osc.frequency.setValueAtTime(540, now);
+    osc.frequency.setValueAtTime(540, now + 0.48);
+    osc.frequency.setValueAtTime(980, now + 0.5);
+    osc.frequency.setValueAtTime(980, now + 1.05);
+    sweepUntil = now + 1.08;
+  }
 }
 
 function applySirenSound(): void {
   try {
-    const want = sirenShouldPlay(sirenWant, sirenEnabled, weatherHeld, currentUtteranceId() !== null);
+    const speaking = currentUtteranceId() !== null;
+    const want = sirenShouldPlay(sirenWant, sirenEnabled, weatherHeld, speaking);
     if (!want) {
       if (sirenGain) {
         const ac = audio();
         if (ac) sirenGain.gain.setTargetAtTime(0, ac.currentTime, 0.08);
       }
+      sweepUntil = 0;
       return;
     }
     const ac = audio();
     if (!ac) return;
-    // same wake as playSfx: chase can start before any one-shot has resumed the context
-    if (ac.state === 'suspended') void ac.resume().catch(() => {});
+    // resume is async, and a chase starts from the frame loop, not from a click: try again once it is running
+    if (ac.state === 'suspended') {
+      void ac.resume().then(() => applySirenSound()).catch(() => {});
+      return;
+    }
     if (ac.state !== 'running') return;
     if (!sirenOsc) {
       sirenOsc = ac.createOscillator();
-      sirenOsc.type = 'square';
       sirenGain = ac.createGain();
       sirenGain.gain.value = 0;
-      // square LFO ≈ discrete hi↔lo (~0.85 Hz), mid 760 ± 220 → ~540 / 980 Hz
-      sirenLfo = ac.createOscillator();
-      sirenLfo.type = 'square';
-      sirenLfo.frequency.value = 0.85;
-      const lfoGain = ac.createGain();
-      lfoGain.gain.value = 220;
-      sirenOsc.frequency.value = 760;
-      sirenLfo.connect(lfoGain);
-      lfoGain.connect(sirenOsc.frequency);
-      const thin = ac.createBiquadFilter();
-      thin.type = 'bandpass';
-      thin.frequency.value = 780;
-      thin.Q.value = 0.55;
-      sirenOsc.connect(thin);
-      thin.connect(sirenGain);
-      // own bus (under voice): stopSfx mutes via applySirenSound, not the one-shot master
+      sirenFilter = ac.createBiquadFilter();
+      sirenFilter.Q.value = 0.7;
+      sirenOsc.connect(sirenFilter);
+      sirenFilter.connect(sirenGain);
+      // own bus: stopSfx ducks it, the next frame brings it back
       sirenGain.connect(ac.destination);
       sirenOsc.start();
-      sirenLfo.start();
+      sweepUntil = 0;
     }
-    sirenGain!.gain.setTargetAtTime(0.07, ac.currentTime, 0.15);
+    if (ac.currentTime >= sweepUntil - 0.02) sweep(ac, sirenKind);
+    sirenGain!.gain.setTargetAtTime(sirenLevel(speaking), ac.currentTime, 0.08);
   } catch {
     // decoration
   }

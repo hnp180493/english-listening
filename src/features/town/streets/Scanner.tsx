@@ -15,7 +15,7 @@ import './streets.css';
 
 /** A bulletin stays on the pill this long after it was said (ms). */
 const SHOW_FOR = 90_000;
-const OFFENCE_NAME: Readonly<Record<Offence, string>> = { red: 'Vượt đèn đỏ', car: 'Tông vào xe khác', thing: 'Tông đổ đồ trên phố' };
+const OFFENCE_NAME: Readonly<Record<Offence, string>> = { red: 'Vượt đèn đỏ', car: 'Tông vào xe khác', thing: 'Tông đổ đồ trên phố', jack: 'Cướp xe', fight: 'Đánh nhau ngoài đường' };
 
 export default function Scanner({ muted }: { /** A panel is over the stage: a bulletin waits to be heard. */ muted: boolean }) {
   const { search, bulletin, offence, jobPatrol } = useStreets();

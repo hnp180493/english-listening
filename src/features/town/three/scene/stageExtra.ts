@@ -16,10 +16,20 @@ export interface StageExtraCtx {
   rideLook: () => { kind: VehicleKind; v: number } | null;
   /** The player is in a room (the world is not drawn). */
   inRoom: () => boolean;
+  /** Hide the walker while they are inside the ambulance (the ride draws the van, not a body through its side). */
+  hidePlayer?: (on: boolean) => void;
+  /** The player throws a punch (a street fight: streets/fight.ts); nothing while riding. */
+  playerPunch?: () => void;
+  /** Shake the view (a punch landed): 0..1, fading by itself. */
+  jolt?: (k: number) => void;
+  /** Put the learner in a car taken from the traffic (that look, there, facing that way). False: not now. */
+  takeCar?: (kind: VehicleKind, v: number, at: { x: number; y: number }, heading: number) => boolean;
 }
 
 export interface StageExtra {
   /** Each frame of the open world: seconds gone by, and how dark it is (0 day … 1 night). */
   update: (dt: number, night: number) => void;
   dispose: () => void;
+  /** E pressed with nothing of the town in reach: true if this took it (a car to take). */
+  use?: () => boolean;
 }

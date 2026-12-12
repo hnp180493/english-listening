@@ -44,7 +44,7 @@ const VEHICLE_COLOUR: Readonly<Record<VehicleKind, readonly string[]>> = {
   car: ['pink', 'blue', 'yellow', 'red'],
   horse: ['brown', 'brown', 'brown', 'white'],
   motorbike: ['red'],
-  sportscar: ['yellow'],
+  sportscar: ['yellow', 'red', 'green', 'orange', 'white', 'blue', 'purple'],
 };
 export function vehicleColour(kind: VehicleKind, v: number): string {
   const list = VEHICLE_COLOUR[kind];

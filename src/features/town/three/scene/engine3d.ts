@@ -413,14 +413,18 @@ export class TownEngine3D {
   private focus: PlaceId | null = null;
   private hint: PlaceId | null = null;
   /** What can be ridden (TownWorld.vehicles): where each is parked (or, the one ridden, drawn now), its model. */
-  private rides: { kind: VehicleKind; x: number; y: number; heading: number; mesh: Mesh; own?: string; speed?: number; v?: number; parked?: boolean; keeper?: string }[] = [];
+  private rides: { kind: VehicleKind; x: number; y: number; heading: number; mesh: Mesh; own?: string; speed?: number; v?: number; parked?: boolean; keeper?: string; taken?: boolean }[] = [];
   /**
    * Asked before getting on a vehicle parked about (not the learner's own): borrow, or pay the rent; false = not
    * now (core/town/rideTerms.ts, features/town/rideDeal.ts). None set: on as before.
    */
   private rideGate: ((p: ParkedRide) => boolean) | null = null;
+  /** Why no vehicle may be got on now (hurt after a tumble: owner, 2026-12-12), said over the learner; null = free. */
+  private rideLock: string | null = null;
   /** What other modules drive each frame in the open world (Westbay's traffic: features/town/streets). */
   private extras = new Set<StageExtra>();
+  /** The camera shaken by a punch (streets/fight.ts): how hard, fading. */
+  private joltK = 0;
   private ridesMade = false;
   /** Two flocks over the view by day (birds.ts). */
   private birds: Birds | null = null;
@@ -428,6 +432,8 @@ export class TownEngine3D {
   private umbrellas: Umbrellas | null = null;
   /** The one the player rides (an index of `rides`), -1 = on foot. */
   private riding = -1;
+  /** The walker is inside the ambulance: the van is drawn, the body is not (streetsWorld). */
+  private playerAboard = false;
   /** The quest followed (setGuide), its way (tile-grid points, found twice a second) and how long that is (tiles). */
   private guide: TravelTarget | null = null;
   private guideWay: { x: number; y: number }[] = [];
@@ -1748,6 +1754,30 @@ export class TownEngine3D {
     return best;
   }
 
+  /**
+   * A car taken from Westbay's traffic (streets/fight.ts, a carjack won): one ride of that look where it stood, kept
+   * like a car parked about that nobody keeps, and the learner put in its seat. The one taken before goes if it is not
+   * ridden (one at a time).
+   */
+  private takeCar(kind: VehicleKind, v: number, at: { x: number; y: number }, heading: number): boolean {
+    if (this.paused || !this.ready || !this.ridesMade) return false;
+    const old = this.rides.findIndex((r) => r.taken);
+    if (old >= 0 && old !== this.riding) {
+      const r = this.rides[old];
+      this.town.scene.remove(r.mesh);
+      r.mesh.geometry.dispose();
+      this.rides.splice(old, 1);
+      if (this.riding > old) this.riding -= 1;
+    }
+    const mesh = vehicleMesh(kind, v, this.town.mats.std);
+    if (!mesh) return false;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.town.scene.add(mesh);
+    this.rides.push({ kind, x: at.x, y: at.y, heading, mesh, v, taken: true });
+    return this.mount(this.rides.length - 1, true);
+  }
+
   /** The vehicle ridden and which of its colours (the models' index), for how the police describe the learner. */
   rideLook(): { kind: VehicleKind; v: number } | null {
     const r = this.riding >= 0 ? this.rides[this.riding] : null;
@@ -1756,7 +1786,25 @@ export class TownEngine3D {
 
   /** Add something driven each frame (its `update`), until the returned function is called (it is disposed then). */
   addExtra(make: (ctx: StageExtraCtx) => StageExtra): () => void {
-    const x = make({ scene: this.town.scene, lift: (x, y) => this.town.lift(x, y), mats: this.town.mats, sim: this.sim, rideLook: () => this.rideLook(), inRoom: () => !!this.room });
+    const x = make({
+      scene: this.town.scene,
+      lift: (x, y) => this.town.lift(x, y),
+      mats: this.town.mats,
+      sim: this.sim,
+      rideLook: () => this.rideLook(),
+      inRoom: () => !!this.room,
+      hidePlayer: (on) => {
+        this.playerAboard = on;
+      },
+      playerPunch: () => {
+        const me = this.people.get('player');
+        if (me && this.riding < 0) this.startShot(me, 'punch');
+      },
+      jolt: (k) => {
+        if (!this.still) this.joltK = Math.max(this.joltK, k);
+      },
+      takeCar: (kind, v, at, heading) => this.takeCar(kind, v, at, heading),
+    });
     this.extras.add(x);
     return () => {
       if (this.extras.delete(x)) x.dispose();
@@ -1788,12 +1836,21 @@ export class TownEngine3D {
     this.rideGate = gate;
   }
 
+  /** No vehicle at all while set (the text is said over the learner when they try); null lifts it. */
+  setRideLock(why: string | null): void {
+    this.rideLock = why;
+  }
+
   /**
    * The learner's own vehicle (data/townGarage.ts, owner 2026-11-26: "phải có mua đứt luôn chứ") brought to where they
    * stand and ridden: one at a time (another one called puts the first away). False = not now (a talk, a dip, a room).
    */
   summonRide(id: string, kind: VehicleKind, v: number, speed: number): boolean {
     if (this.paused || !this.ready || !this.ridesMade || this.busy()) return false;
+    if (this.rideLock && this.riding < 0) {
+      this.float('player', this.rideLock);
+      return false;
+    }
     if (this.riding >= 0 && this.rides[this.riding].own === id) return true;
     this.dismount();
     this.cancelWalk();
@@ -1861,6 +1918,11 @@ export class TownEngine3D {
 
   private mount(i: number, force = false): boolean {
     const r = this.rides[i];
+    if (!r) return false;
+    if (this.rideLock) {
+      this.float('player', this.rideLock);
+      return false;
+    }
     // a vehicle parked about: borrowed or rented first (none for the learner's own); with no gate set (the page has not
     // given one yet), a parked one stays where it is: never on for nothing
     if (!force && r.parked && !(this.rideGate?.(this.parkedOf(r)) ?? false)) return false;
@@ -2452,6 +2514,8 @@ export class TownEngine3D {
           this.mount(this.nearRide());
           return true;
         }
+        // nothing of the town's own here: something an extra offers (a driving car to take: streets/streetsWorld.ts)
+        if (!n) for (const x of this.extras) if (x.use?.()) return true;
         if (n && n.kind !== 'resident') this.cancelWalk();
         if (!n) this.cb.onIdleAct?.();
         else if (n.kind === 'activity') this.cb.onActivity?.(n.id);
@@ -3027,6 +3091,14 @@ export class TownEngine3D {
       if (Math.abs(this.shift.x - this.shiftGoal.x) + Math.abs(this.shift.y - this.shiftGoal.y) < 0.01) this.shift = { ...this.shiftGoal };
     }
     const pos = cameraPosition(this.target, this.yaw, this.pitch, this.dist);
+    if (this.joltK > 0.002) {
+      // a punch landed: the view shakes a moment (fading in about a third of a second)
+      const k = this.joltK * 0.22;
+      pos.x += Math.sin(this.t * 61) * k;
+      pos.y += Math.sin(this.t * 47 + 1.3) * k * 0.7;
+      pos.z += Math.cos(this.t * 53) * k;
+      this.joltK = Math.max(0, this.joltK - dt * 3);
+    } else this.joltK = 0;
     this.camera.position.set(pos.x, pos.y, pos.z);
     this.camera.lookAt(this.target.x, this.target.y, this.target.z);
     // never scale near with dist — cinema far zoom made near ≈ 0.3×dist (100+ tiles) and sliced the city
@@ -3543,7 +3615,7 @@ export class TownEngine3D {
       this.place(f.id, f, dt, !f.hidden);
     }
     seen.add('player');
-    this.place('player', this.sim.player, dt, true);
+    this.place('player', this.sim.player, dt, !this.playerAboard);
     // the cat
     const cat = this.sim.cat;
     if (cat) {

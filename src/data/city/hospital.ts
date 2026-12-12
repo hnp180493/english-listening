@@ -1,6 +1,6 @@
 // A tumble in Westbay and the visit to its hospital (core/town/accident.ts; docs/town.md §28 "A tumble and the
-// hospital"). Westbay stays non-violent: a scrape, a sprain, a bump, a small cut; nothing worse, no blood named, and
-// everybody kind about it. Four variants, so it never repeats word for word:
+// hospital"). A scrape, a sprain, a bump, a small cut, a black eye from a street fight (owner, 2026-12-12); nothing
+// worse, no blood named, and everybody kind about it. Four crash variants, so it never repeats word for word, and the fight:
 //   - `street`: the beat on the street, a passer-by (nobody met; the browser's voice, like the scanner: no clip);
 //   - `scene`: at the hospital's emergency desk, Dr Osei looks at it and says what to do, then Nell from the pharmacy
 //     explains the medicine the way her shift does (how much, how often, when: data/city/shifts/pharmacy.ts). Their
@@ -17,7 +17,7 @@ export interface StreetLine {
 
 export interface HospitalVisit {
   /** The variant: `hurt-<id>` is the day's note (core/town/accident.ts). */
-  id: 'wrist' | 'knee' | 'head' | 'hand';
+  id: 'wrist' | 'knee' | 'head' | 'hand' | 'fight';
   /** The passer-by's two lines on the street, and whether a man or a woman says them. */
   street: { gender: 'male' | 'female'; lines: readonly [StreetLine, StreetLine] };
   scene: CityScene;
@@ -172,9 +172,48 @@ export const HOSPITAL_VISITS: readonly HospitalVisit[] = [
       ],
     },
   },
+  {
+    // a street fight lost (features/town/streets/fight.ts; owner, 2026-12-12: "đấm nhau tới mức đi bệnh viện luôn")
+    id: 'fight',
+    street: {
+      gender: 'male',
+      lines: [
+        { text: 'Whoa, that was some punch! Can you stand up?', vi: 'Trời, cú đấm ghê thật! Bạn đứng dậy được không?' },
+        { text: "Your eye's swelling up. Get it looked at, mate.", vi: 'Mắt bạn sưng lên rồi kìa. Đi khám đi, ông bạn.' },
+      ],
+    },
+    scene: {
+      id: 'cy-hospital-fight',
+      kind: 'chat',
+      at: 'osei',
+      n: 5,
+      title: 'Một con mắt bầm',
+      scene: 'Phòng cấp cứu của bệnh viện Westbay. Bạn ngồi trên giường bệnh, một bên mắt sưng húp.',
+      level: 2,
+      lines: [
+        { who: 'osei', text: 'A fight in the street? Let me have a look at that eye.', vi: 'Đánh nhau ngoài đường à? Cho tôi xem con mắt nào.' },
+        { who: 'you', text: 'A driver got out of his car. I was in the road.', vi: 'Một ông tài xế xuống xe. Tôi chỉ đứng giữa đường thôi.' },
+        { who: 'osei', text: 'Well, that will do it. Can you see my hand? How many fingers?', vi: 'Thế là đủ chuyện rồi. Bạn thấy tay tôi không? Mấy ngón?' },
+        { who: 'you', text: 'Three. It just hurts when I blink.', vi: 'Ba. Chỉ đau khi tôi chớp mắt.' },
+        { who: 'osei', text: "Good. It's a black eye, nothing broken. Your ribs are only bruised.", vi: 'Tốt. Chỉ bầm mắt, không gãy gì. Xương sườn cũng chỉ bị bầm thôi.' },
+        { who: 'osei', text: 'Hold something cold on it, twenty minutes every two hours, today.', vi: 'Hôm nay chườm lạnh lên đó, hai mươi phút, cứ hai tiếng một lần.' },
+        { who: 'osei', text: 'If your sight goes blurry, or you see double, come straight back.', vi: 'Nếu nhìn bị mờ, hoặc thấy hai hình, thì quay lại ngay.' },
+        { who: 'nell', text: 'For the pain. Two tablets, every four to six hours.', vi: 'Thuốc giảm đau đây. Hai viên, cứ bốn đến sáu tiếng một lần.' },
+        { who: 'nell', text: 'No more than eight in a day. And take them with water.', vi: 'Không quá tám viên một ngày. Và uống với nước.' },
+        { who: 'nell', text: 'And next time, maybe just step out of the road.', vi: 'Còn lần sau thì chắc cứ tránh ra khỏi lòng đường là được.' },
+      ],
+      questions: [
+        { q: 'Bác sĩ Osei dặn chườm lạnh thế nào?', options: ['Mười phút, mỗi tiếng một lần', 'Hai mươi phút, cứ hai tiếng một lần', 'Một lần trước khi ngủ'], answer: 1 },
+        { q: 'Một ngày được uống tối đa mấy viên giảm đau?', options: ['Bốn viên', 'Sáu viên', 'Tám viên'], answer: 2 },
+        { q: 'Khi nào phải quay lại bệnh viện ngay?', options: ['Khi nhìn mờ hay thấy hai hình', 'Khi mắt còn hơi sưng', 'Khi xương sườn còn đau'], answer: 0 },
+      ],
+    },
+  },
 ];
 
 export const HOSPITAL_SCENES: readonly CityScene[] = HOSPITAL_VISITS.map((v) => v.scene);
-export const HOSPITAL_VARIANTS: readonly string[] = HOSPITAL_VISITS.map((v) => v.id);
+/** The crash variants, one a day in turn (core/town/accident.ts variantFor); a lost fight is always FIGHT_VARIANT. */
+export const FIGHT_VARIANT = 'fight';
+export const HOSPITAL_VARIANTS: readonly string[] = HOSPITAL_VISITS.map((v) => v.id).filter((id) => id !== FIGHT_VARIANT);
 
 export const hospitalVisit = (id: string): HospitalVisit | undefined => HOSPITAL_VISITS.find((v) => v.id === id);

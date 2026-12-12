@@ -73,7 +73,7 @@ describe('people', () => {
   it('every action runs on a passer-by and a child without NaN', () => {
     for (const child of [false, true]) {
       const c = createPerson('folk', passerLook(5, child));
-      for (const a of ['idle', 'walk', 'run', 'sit', 'wave', 'yes', 'no', 'talk', 'drink', 'water', 'fish', 'read', 'cheer'] as const) {
+      for (const a of ['idle', 'walk', 'run', 'sit', 'wave', 'yes', 'no', 'talk', 'drink', 'water', 'fish', 'read', 'cheer', 'punch'] as const) {
         c.setAction(a);
         for (let i = 0; i < 40; i++) c.update(1 / 30, a === 'walk' ? 1 : a === 'run' ? 2.5 : 0);
         const p = c.headTop(new Vector3());

@@ -8,7 +8,7 @@
 // from the stage a few times a second; shown only when there is something to do.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Bike, Car, CarFront, CircleArrowDown, Hand, X, type LucideIcon } from 'lucide-react';
+import { Bike, Car, CarFront, CircleArrowDown, Hand, HeartPulse, X, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { cityPerson } from '../../core/town/cityPeople';
 import { useTownCity } from '../../core/town/cityStore';
@@ -43,9 +43,16 @@ function spokenOf(text: string): string | null {
   return spoken && plain(spoken) !== plain(text) ? spoken : null;
 }
 
+/** Said over the learner, and the button's title, while hurt. */
+const HURT_LOCK = 'Đang bị thương: khám ở bệnh viện xong mới đi xe được.';
+
 const keeperName = (id: string | null): string => (id ? (townPlace(id)?.resident ?? cityPerson(id)?.name ?? '') : '');
 
-export default function RideButton({ stage, city = false }: { stage: RefObject<TownStageHandle | null>; city?: boolean }) {
+/**
+ * `hurt`: a visit to the hospital is owed after a tumble (Westbay, core/town/accident.ts): no vehicle at all until then
+ * (owner, 2026-12-12: "vậy bị thương không được đi xe chứ?"). The stage refuses every way on; the button says why.
+ */
+export default function RideButton({ stage, city = false, hurt = false, onHeal }: { stage: RefObject<TownStageHandle | null>; city?: boolean; hurt?: boolean; onHeal?: () => void }) {
   const [state, setState] = useState<RideState>(NONE);
   const progress = useTownProgress();
   // (the terms are read when drawn: a heart won, a scene heard in Westbay or xu earned draw it again)
@@ -59,6 +66,7 @@ export default function RideButton({ stage, city = false }: { stage: RefObject<T
       const h = stage.current;
       // (set again each time: the stage's engine may come after this button)
       h?.setRideGate?.(gate);
+      h?.setRideLock?.(hurt ? tr(HURT_LOCK) : null);
       const s = h?.rideState() ?? NONE;
       setState((o) => (o.near === s.near && o.riding === s.riding && o.own === s.own && o.parked?.keeper === s.parked?.keeper && o.parked?.sees === s.parked?.sees ? o : s));
     };
@@ -68,7 +76,7 @@ export default function RideButton({ stage, city = false }: { stage: RefObject<T
     // panel, and E must still go through the same terms then; it reads the terms when asked, never stale. A stage
     // given no gate at all gets nobody onto a parked vehicle: engine3d.ts mount)
     return () => window.clearInterval(id);
-  }, [stage, gate]);
+  }, [stage, gate, hurt]);
 
   // the keeper's shout: heard first (sound bars), then its words, decoded, and what it means
   const voice = useSaidLine();
@@ -123,6 +131,30 @@ export default function RideButton({ stage, city = false }: { stage: RefObject<T
   );
 
   const kind = state.riding ?? state.near;
+  // admin (the sandbox): hurt, one tap heals at once, no hospital (owner, 2026-12-12)
+  if (hurt && !state.riding && onHeal) {
+    return (
+      <>
+        {bubble}
+        <button type="button" className="town-pill town-hud-btn town-ride" onClick={onHeal} title="Chế độ admin: khỏi ngay, không cần tới bệnh viện">
+          <Icon icon={HeartPulse} size={17} />
+          <span>Chữa ngay (admin)</span>
+        </button>
+      </>
+    );
+  }
+  // hurt: whatever is in reach, no getting on (getting off is still allowed: the tumble already put them off)
+  if (hurt && !state.riding && (kind || mine)) {
+    return (
+      <>
+        {bubble}
+        <button type="button" className="town-pill town-hud-btn town-ride" disabled title={tr(HURT_LOCK)}>
+          <Icon icon={HeartPulse} size={17} />
+          <span>Đang bị thương</span>
+        </button>
+      </>
+    );
+  }
   if (!kind) {
     if (!mine) return bubble || null;
     const call = () => {

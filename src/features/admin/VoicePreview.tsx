@@ -59,6 +59,7 @@ const SOURCE_NAMES: Partial<Record<ClipSource, string>> = {
   'city-dispatch': 'Westbay: tổng đài',
   'city-shifts': 'Westbay: ca làm',
   'city-radio': 'Westbay: radio',
+  'city-scanner': 'Westbay: bộ đàm',
   'city-romance': 'Westbay: tình cảm',
 };
 

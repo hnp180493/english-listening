@@ -2,8 +2,8 @@
 // from the real state of a search, so every bulletin is true of what the police know. `{unit}` the patrol's number,
 // `{look}` how the learner looks ("on a red scooter"), `{who}` "Rider" / "Driver" / "Suspect", `{top}` the colour of
 // their top, `{road}` a street's name, `{heading}` north / south / east / west, `{near}` a place's spoken name, `{thing}`
-// what was knocked over. Two new voices, only heard: Dispatch (a woman) and the unit (a man): the browser's voice,
-// never a clip (docs/city.md §5, §17). The Vietnamese meaning fills the same holes with Vietnamese words.
+// what was knocked over. Voices: Dispatch, the unit, the officer at the stop. A line whose clip is made plays it
+// (city-scanner); without a clip, the browser's voice. The Vietnamese meaning fills the same holes with Vietnamese words.
 
 export interface ScanTemplate {
   text: string;
@@ -56,16 +56,20 @@ export const THING_WORD: Readonly<Record<string, { en: string; vi: string }>> = 
 };
 
 /** Dispatch, as a search starts: what happened, where. */
-export const START_WHAT: Readonly<Record<'red' | 'car' | 'thing', ScanTemplate>> = {
+export const START_WHAT: Readonly<Record<'red' | 'car' | 'thing' | 'jack' | 'fight', ScanTemplate>> = {
   red: { text: 'All units, a red light was run on {road}.', vi: 'Tất cả các xe, có người vượt đèn đỏ trên {road}.' },
   car: { text: 'All units, a collision with a car on {road}.', vi: 'Tất cả các xe, có va chạm với một ô tô trên {road}.' },
   thing: { text: 'All units, a {thing} was knocked over on {road}.', vi: 'Tất cả các xe, có người tông đổ một {thing} trên {road}.' },
+  jack: { text: 'All units, a car was taken from its driver on {road}.', vi: 'Tất cả các xe, có người cướp xe của tài xế trên {road}.' },
+  fight: { text: 'All units, a fight in the street on {road}.', vi: 'Tất cả các xe, có đánh nhau ngoài đường trên {road}.' },
 };
 /** …and when it happened off the streets: near a place. */
-export const START_WHAT_NEAR: Readonly<Record<'red' | 'car' | 'thing', ScanTemplate>> = {
+export const START_WHAT_NEAR: Readonly<Record<'red' | 'car' | 'thing' | 'jack' | 'fight', ScanTemplate>> = {
   red: { text: 'All units, a red light was run near {near}.', vi: 'Tất cả các xe, có người vượt đèn đỏ gần {near}.' },
   car: { text: 'All units, a collision with a car near {near}.', vi: 'Tất cả các xe, có va chạm với một ô tô gần {near}.' },
   thing: { text: 'All units, a {thing} was knocked over near {near}.', vi: 'Tất cả các xe, có người tông đổ một {thing} gần {near}.' },
+  jack: { text: 'All units, a car was taken from its driver near {near}.', vi: 'Tất cả các xe, có người cướp xe của tài xế gần {near}.' },
+  fight: { text: 'All units, a fight in the street near {near}.', vi: 'Tất cả các xe, có đánh nhau ngoài đường gần {near}.' },
 };
 
 /** The description (a vehicle and a heading, a vehicle, on foot), then the top when there is one. */
@@ -101,10 +105,12 @@ export const LOST: readonly ScanTemplate[] = [
 export const LOST_LOOK: ScanTemplate = { text: 'Unit {unit}. Nobody {look} round here now.', vi: 'Xe {unit}. Quanh đây giờ không còn ai {look} cả.' };
 
 /** The officer, at the stop. */
-export const OFFICER_OPEN: Readonly<Record<'red' | 'car' | 'thing', ScanTemplate>> = {
+export const OFFICER_OPEN: Readonly<Record<'red' | 'car' | 'thing' | 'jack' | 'fight', ScanTemplate>> = {
   red: { text: 'Evening. You went through a red light back there.', vi: 'Chào. Lúc nãy bạn vượt đèn đỏ.' },
   car: { text: 'Evening. You ran into a car back there.', vi: 'Chào. Lúc nãy bạn tông vào một chiếc ô tô.' },
   thing: { text: 'Evening. You knocked over a {thing} back there.', vi: 'Chào. Lúc nãy bạn tông đổ một {thing}.' },
+  jack: { text: 'Evening. You took a car from its driver back there.', vi: 'Chào. Lúc nãy bạn cướp xe của một tài xế.' },
+  fight: { text: 'Evening. You were in a fight back there.', vi: 'Chào. Lúc nãy bạn đánh nhau ngoài đường.' },
 };
 
 /** The officer's question, and which answer (by intent) answers it. */
