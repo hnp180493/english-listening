@@ -46,10 +46,10 @@ export const JACK_EVERY = 1.7;
 /** The driver's hearts at the start of this fight. */
 export const foeHpOf = (jack: boolean): number => (jack ? JACK_FOE_HP : FOE_HP);
 /** The driver throws a punch from this near (tiles), lands it if the learner is still this near at the hit. */
-export const FOE_REACH = 0.72;
-export const FOE_LAND = 0.98;
-/** The learner's punch reaches this far. */
-export const MY_REACH = 1.0;
+export const FOE_REACH = 0.5;
+export const FOE_LAND = 0.8;
+/** The learner's punch reaches this far: past a knock-back (FOE_REACH + SHOVE_ME), so a punch thrown right after taking one lands (owner, 2026-12-12: "tao có đấm lại đc đâu"). */
+export const MY_REACH = 1.2;
 /** The driver's punches: wind up, land, recover; one about every FOE_EVERY seconds. */
 export const SWING_AT = 0.3;
 export const SWING_LEN = 0.62;

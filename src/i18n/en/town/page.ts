@@ -887,13 +887,14 @@ const page: Record<string, string> = {
   'Đánh nhau': 'Fight',
   'Đấm (F)': 'Punch (F)',
   'Đấm': 'Punch',
-  'Lôi tài xế ra, đánh thắng thì xe là của bạn (E)': 'Pull the driver out; win the fight and the car is yours (E)',
+  'Lôi tài xế ra rồi lên xe (E)': 'Pull the driver out and get in (E)',
   'Cướp xe': 'Take the car',
   'Đánh nhau ngoài đường': 'Fighting in the street',
   'Bạn bị đánh gục': 'You were knocked down',
   'Một bên mắt sưng húp. Một người qua đường chạy lại hỏi han.': 'One eye is swollen shut. A passer-by runs over to check on you.',
   'Chế độ admin: khỏi ngay, không cần tới bệnh viện': 'Admin mode: healed at once, no hospital needed',
   'Chữa ngay (admin)': 'Heal now (admin)',
+  'Người đi đường': 'Passer-by',
 };
 
 export default page;

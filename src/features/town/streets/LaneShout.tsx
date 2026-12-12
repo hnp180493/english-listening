@@ -55,7 +55,7 @@ export default function LaneShout({ playerGender = 'male' }: { playerGender?: 'f
   return (
     <div className="town-ride-shout" role="status" aria-live="polite">
       <div className="town-ride-shout-head">
-        <span className="town-ride-shout-who">{line.who === 'you' ? 'Bạn' : 'Tài xế'}</span>
+        <span className="town-ride-shout-who">{line.who === 'you' ? 'Bạn' : line.who === 'them' ? 'Người đi đường' : 'Tài xế'}</span>
         <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => clearBlockShout()} aria-label="Đóng">
           <Icon icon={X} size={14} />
         </button>

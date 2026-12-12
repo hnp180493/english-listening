@@ -11,7 +11,7 @@ import type { Group, Object3D, Vector3 } from 'three';
 export type CharacterId = 'player' | string;
 
 /** What a character is doing; the controller blends between actions (no pops). */
-export type CharAction = 'idle' | 'walk' | 'run' | 'sit' | 'wave' | 'yes' | 'no' | 'talk' | 'drink' | 'water' | 'fish' | 'read' | 'cheer' | 'punch';
+export type CharAction = 'idle' | 'walk' | 'run' | 'sit' | 'wave' | 'yes' | 'no' | 'talk' | 'drink' | 'water' | 'fish' | 'read' | 'cheer' | 'punch' | 'hit';
 
 export interface HairSpec {
   style: 'short' | 'bob' | 'long' | 'bun' | 'ponytail' | 'curly' | 'bald' | 'spiky' | 'pigtails';

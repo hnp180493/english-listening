@@ -60,7 +60,7 @@ export default function FightPanel() {
   if (!jackable) return null;
   return (
     <div className="str-fight">
-      <button type="button" className="town-pill town-hud-btn str-jack" onClick={() => askJack()} aria-keyshortcuts="E" title="Lôi tài xế ra, đánh thắng thì xe là của bạn (E)">
+      <button type="button" className="town-pill town-hud-btn str-jack" onClick={() => askJack()} aria-keyshortcuts="E" title="Lôi tài xế ra rồi lên xe (E)">
         <Icon icon={Car} size={16} />
         Cướp xe
       </button>

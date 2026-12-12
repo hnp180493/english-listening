@@ -7,8 +7,9 @@ export interface BlockShout {
   id: string;
   text: string;
   vi: string;
-  /** Said by the learner (a street fight's answer back: brawlLines.ts); else by the driver. */
-  who?: 'you';
+  /** Said by the learner (a street fight's answer back: brawlLines.ts), by a passer-by (a driver's fight with somebody
+   * standing in the road); else by the driver. */
+  who?: 'you' | 'them';
 }
 
 /** The first shout: angry, not a polite ask. */

@@ -131,6 +131,6 @@ describe('what is shouted in a fight', () => {
 
   it("the learner's answers back are marked as the learner's", () => {
     for (const l of YOU_SAY) expect(l.who).toBe('you');
-    for (const l of BRAWL_LINES.filter((x) => !YOU_SAY.includes(x))) expect(l.who).toBeUndefined();
+    for (const l of BRAWL_LINES.filter((x) => !YOU_SAY.includes(x))) expect(l.who).not.toBe('you');
   });
 });

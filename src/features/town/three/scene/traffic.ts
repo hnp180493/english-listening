@@ -27,6 +27,8 @@ export interface WalkerNow {
   punch: boolean;
   walking: boolean;
   noCar?: boolean;
+  /** Taking a punch now. */
+  hit?: boolean;
 }
 /** Where a post stands from its box's corner (tiles, out onto the pavement), its height and its head's. */
 const POST_OUT = 0.22;
@@ -73,6 +75,8 @@ export class TrafficLayer {
   private readonly ambLamps: [Mesh, Mesh];
   /** Drivers whose punch has been started this rage: once, as the punch begins (a one-shot started again every frame never got past its first few frames). */
   private readonly punching = new WeakSet<Character3DPlus>();
+  /** Drivers taking a punch: the flinch started once, like the punch. */
+  private readonly hitting = new WeakSet<Character3DPlus>();
   private lastPhase = '';
   private t = 0;
   private readonly m = new Matrix4();
@@ -267,6 +271,11 @@ export class TrafficLayer {
     else if (!this.punching.has(ch)) {
       this.punching.add(ch);
       ch.setAction('punch');
+    }
+    if (!rage.hit) this.hitting.delete(ch);
+    else if (!this.hitting.has(ch)) {
+      this.hitting.add(ch);
+      ch.setAction('hit');
     }
     ch.setNight(night);
     const anime = getTownUi().people === 'anime';

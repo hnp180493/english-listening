@@ -20,6 +20,8 @@ export interface StageExtraCtx {
   hidePlayer?: (on: boolean) => void;
   /** The player throws a punch (a street fight: streets/fight.ts); nothing while riding. */
   playerPunch?: () => void;
+  /** Somebody of the town (or 'player', on foot) throws a punch or takes one (the street fights). */
+  personShot?: (id: string, act: 'punch' | 'hit') => void;
   /** Shake the view (a punch landed): 0..1, fading by itself. */
   jolt?: (k: number) => void;
   /** Put the learner in a car taken from the traffic (that look, there, facing that way). False: not now. */

@@ -1800,6 +1800,10 @@ export class TownEngine3D {
         const me = this.people.get('player');
         if (me && this.riding < 0) this.startShot(me, 'punch');
       },
+      personShot: (id, act) => {
+        const p = id === 'player' && this.riding >= 0 ? null : this.people.get(id);
+        if (p) this.startShot(p, act);
+      },
       jolt: (k) => {
         if (!this.still) this.joltK = Math.max(this.joltK, k);
       },
