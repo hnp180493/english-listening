@@ -98,7 +98,12 @@ export async function main(argv = process.argv.slice(2)) {
   const people = mapDoc.people
   const kokoroPeople = Object.entries(people).filter(([, r]) => r.engine === 'kokoro')
   if (!kokoroPeople.length) throw new Error('no kokoro people in map')
-  for (const id of opts.who ?? []) if (people[id]?.engine !== 'kokoro') throw new Error(`--who ${id}: not a Kokoro person in the map`)
+  const fingerprints = Array.isArray(mapDoc.fingerprints) ? mapDoc.fingerprints : []
+  const fpIds = new Set(fingerprints.map((r) => r.id))
+  for (const id of opts.who ?? []) {
+    if (people[id]?.engine === 'kokoro' || fpIds.has(id)) continue
+    throw new Error(`--who ${id}: not a Kokoro person or fingerprint in the map`)
+  }
 
   // a Kokoro voice is one person's, unless the map says two people who never speak together share it (`sharesWith`
   // on either row: picked against the scenes, jobs, events and radio, 2026-12-10)
@@ -122,6 +127,13 @@ export async function main(argv = process.argv.slice(2)) {
     const fp = voiceFp(cv.voice, cv.accent, app.key.normalizeAccent)
     if (fpTo.has(fp)) throw new Error(`voice+accent collision: ${fpTo.get(fp).id} vs ${id}`)
     fpTo.set(fp, { id, kokoro: row.voice })
+  }
+  // anonymous customers / dispatch callers: no CITY_VOICES id, keyed by the Gemini voice + manner note the clip already uses
+  for (const row of fingerprints) {
+    if (!row?.id || !row.voice || !row.kokoro) throw new Error(`fingerprint row thiếu id/voice/kokoro`)
+    const fp = voiceFp(row.voice, row.accent, app.key.normalizeAccent)
+    if (fpTo.has(fp)) throw new Error(`voice+accent collision: ${fpTo.get(fp).id} vs ${row.id}`)
+    fpTo.set(fp, { id: row.id, kokoro: row.kokoro })
   }
 
   const inv = app.inventory.buildAudioInventory()
@@ -159,8 +171,9 @@ export async function main(argv = process.argv.slice(2)) {
 
   const chars = todo.reduce((n, j) => n + j.text.length, 0)
   console.log(`Kokoro Westbay: ${kokoroPeople.length} người · thiếu ${jobs.length} clip · chạy ${todo.length} · ${chars} ký tự`)
+  const kokoroOf = (id) => people[id]?.voice ?? fingerprints.find((r) => r.id === id)?.kokoro ?? '?'
   for (const [id, n] of Object.entries(byPerson).sort((a, b) => b[1] - a[1])) {
-    console.log(`  ${id.padEnd(12)} ${String(n).padStart(5)}  → ${people[id].voice}`)
+    console.log(`  ${id.padEnd(28)} ${String(n).padStart(5)}  → ${kokoroOf(id)}`)
   }
   if (opts.dryRun) {
     console.log('(dry-run, không ghi file)')
