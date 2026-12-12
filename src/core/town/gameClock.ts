@@ -26,6 +26,12 @@ export interface Shift {
   until: number;
   /** The real time of the last sleep (one a real hour). */
   slept: number;
+  /**
+   * Whole game days this machine's clock has moved on by sleeps (a sleep that wakes on a later game day). Kept on
+   * after the clock rejoins: the HUD's "Ngày n" is 1 + days. Counts only sleeps, never the real time (the rewards and
+   * the daily tasks still count the real day).
+   */
+  days: number;
 }
 
 /** A sleep is allowed once in this long (real ms: one real hour). A guess. */
@@ -80,15 +86,26 @@ export function rejoinAt(from: number, offset: number): number {
 
 /**
  * The shift after sleeping now until `to` (the next 18:00 or 06:00 of the clock as it shows now; on top of a shift
- * still running). The offset is kept within a game day (a whole day more is the same clock).
+ * still running). With `nextDay`, the morning is the 06:00 of the NEXT game day, so the sleep always crosses midnight.
+ * The offset is kept within a game day (a whole day more is the same clock); the midnights a sleep crosses are
+ * counted in `days`.
  */
-export function sleepShift(real: number, to: SleepTo, prev: Shift | null): Shift {
+export function sleepShift(real: number, to: SleepTo, prev: Shift | null, nextDay = false): Shift {
   const before = offsetAt(real, prev);
-  const shown = clockMinutes(real + before);
-  const wake = WAKE_HOUR[to] * 60;
-  const ahead = (((wake - shown) % 1440) + 1440) % 1440;
-  const offset = (((before + ahead * GAME_MINUTE_MS) % GAME_DAY_MS) + GAME_DAY_MS) % GAME_DAY_MS;
-  return { offset, until: offset === 0 ? real : rejoinAt(real, offset), slept: real };
+  const shownMs = real + before;
+  const day0 = Math.floor(shownMs / GAME_DAY_MS);
+  let wakeAt = day0 * GAME_DAY_MS + WAKE_HOUR[to] * GAME_HOUR_MS;
+  if (nextDay) wakeAt += GAME_DAY_MS;
+  else if (wakeAt < shownMs) wakeAt += GAME_DAY_MS;
+  const ahead = wakeAt - shownMs;
+  const offset = (((before + ahead) % GAME_DAY_MS) + GAME_DAY_MS) % GAME_DAY_MS;
+  const crossed = Math.floor((shownMs + ahead) / GAME_DAY_MS) - day0;
+  return { offset, until: offset === 0 ? real : rejoinAt(real, offset), slept: real, days: (prev?.days ?? 0) + crossed };
+}
+
+/** The game's day number on this machine: day 1 until a sleep has crossed a midnight, then one more per day. */
+export function gameDayNumber(shift: Shift | null = currentShift()): number {
+  return 1 + (shift?.days ?? 0);
 }
 
 /** A stored value, cleaned (anything broken counts as no shift). */
@@ -98,7 +115,10 @@ export function parseShift(raw: unknown): Shift | null {
   const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
   if (!ok(r.offset) || !ok(r.until) || !ok(r.slept)) return null;
   if (r.offset < 0 || r.offset >= GAME_DAY_MS) return null;
-  return { offset: r.offset, until: r.until, slept: r.slept };
+  // stored before the day count existed: no midnight crossed yet
+  const days = r.days === undefined ? 0 : r.days;
+  if (!ok(days) || days < 0 || !Number.isInteger(days)) return null;
+  return { offset: r.offset, until: r.until, slept: r.slept, days };
 }
 
 // ───────────────────────── this browser's shift ─────────────────────────
@@ -191,11 +211,14 @@ export function gameNow(real: number = Date.now()): number {
   return shownAt(real, current()) + extraAt(real, scale);
 }
 
-/** Sleep now until the evening or the morning; null when a sleep is not allowed yet. */
-export function sleepUntil(to: SleepTo, real: number = Date.now()): Shift | null {
+/**
+ * Sleep now until the evening or the morning (`nextDay`: the morning of the next game day); null when a sleep is not
+ * allowed yet.
+ */
+export function sleepUntil(to: SleepTo, real: number = Date.now(), nextDay = false): Shift | null {
   const prev = current();
   if (!canSleep(prev, real)) return null;
-  const next = sleepShift(real, to, prev);
+  const next = sleepShift(real, to, prev, nextDay);
   cached = next;
   saveJSON(KEYS.gameClock, next);
   listeners.forEach((fn) => fn());

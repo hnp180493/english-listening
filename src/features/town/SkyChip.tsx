@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Cloud, CloudLightning, CloudRain, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { clockLabel, SKY_NAME, strikeIn, type Sky } from '../../core/town/sky';
+import { gameDayNumber } from '../../core/town/gameClock';
 import { skyNow, wetSoon } from '../../core/town/skyNow';
 import { rulesNow, type SkyRule } from '../../core/town/skyRules';
 import { tl, tr } from '../../i18n';
@@ -46,6 +47,9 @@ export default function SkyChip({ sound }: { sound: boolean }) {
   const night = sky.night > 0.5;
   const icon = sky.sky === 'clear' && night ? Moon : ICONS[sky.sky];
   const label = clockLabel(now);
+  // the game's day (core/town/gameClock.ts gameDayNumber): one more each time a sleep crosses a midnight, kept here
+  const day = gameDayNumber();
+  const dayLabel = tl`Ngày ${day} · ${label}`;
   const name = tr(SKY_NAME[sky.sky]);
   // what the weather does to the game now (none on a dry day): a word or two after the hour
   const rules = rulesNow(sky.mix, wetSoon(now));
@@ -54,7 +58,7 @@ export default function SkyChip({ sound }: { sound: boolean }) {
   return (
     <span className="town-pill town-sky" role="img" aria-label={words ? tl`Giờ trong thị trấn ${label}, ${name}. ${words}` : tl`Giờ trong thị trấn ${label}, ${name}`} title={tl`Giờ trong thị trấn ${label}, ${name}. Một ngày ở đây dài 48 phút.` + (says ? ` ${says}` : '')}>
       <Icon icon={icon} size={15} />
-      <span className="town-sky-time">{label}</span>
+      <span className="town-sky-time">{dayLabel}</span>
       {words && <span className="town-sky-rule">{words}</span>}
     </span>
   );

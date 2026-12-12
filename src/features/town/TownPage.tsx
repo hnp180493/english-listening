@@ -88,7 +88,7 @@ import TownHud from './TownHud';
 import GiftSheet from './friends/GiftSheet';
 import GreetBubble from './friends/GreetBubble';
 import { lockText, pointsText, type GiftReactionView } from './friends/friendModel';
-import { useCanGift } from './friends/useCanGift';
+import { useGiftState } from './friends/useCanGift';
 import { useGreeting } from './friends/useGreeting';
 import { getTownUi, setTownUi, useTownUi } from './townUi';
 import { spotToRestore, useSpotSaver } from './townSpot';
@@ -1308,7 +1308,8 @@ export default function TownPage() {
   const showPrompt = townReady && !talk && !build && !activity && !map && !gifting && !!prompt && !deliveryEnded;
   // "Tặng quà" beside the main button, standing next to a resident with a gift in hand (one a day each)
   const nearResident = near?.kind === 'resident' ? near.placeId : null;
-  const canGiftNear = useCanGift(nearResident);
+  const giftState = useGiftState(nearResident);
+  const canGiftNear = giftState === 'ready';
   // beside somebody this character can court (or the spouse): "Hẹn hò" opens their page (docs/town.md §15)
   const canLoveNear = playMenu.shown.includes('love') && !!nearResident && !!profile && townRomanceSteps(nearResident).length > 0;
   // "Thân mật" (./affection): beside the partner, or with a child walking along: a wheel of hugs and kisses (F)
@@ -1585,6 +1586,12 @@ export default function TownPage() {
                 <Icon icon={Gift} size={18} />
                 <span className="town-prompt-gift-label">Tặng quà</span>
               </button>
+            )}
+            {showPrompt && prompt && nearResident && giftState === 'none' && near?.kind === 'resident' && prompt.id === nearResident && (
+              <span className="town-prompt-gift-hint" role="note">
+                <Icon icon={Gift} size={16} />
+                <span>Chưa có quà. Mua ở cửa hàng quà</span>
+              </span>
             )}
             {canAffect && (
               <button type="button" className="btn btn-lg town-prompt-gift aff-open" onClick={toggleWheel} aria-keyshortcuts="F" aria-label="Thân mật">
