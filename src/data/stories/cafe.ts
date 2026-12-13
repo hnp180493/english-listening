@@ -64,7 +64,7 @@ export const ARC: ResidentArc = {
       scene: 'Bạn bước vào quán, Emma đang nghe điện thoại, ra hiệu bảo bạn chờ một chút.',
       level: 2,
       setting: { kind: 'inside', room: 'cafe' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       learn: ['cafe:birthday', 'cafe:loves-novel', 'cafe:likes-chocolate'],
       lines: [
         { id: 'cafe-4-01', who: 'them', text: "Hi, yes, I'd like to book a table, please.", vi: 'A lô, vâng, tôi muốn đặt bàn ạ.' },

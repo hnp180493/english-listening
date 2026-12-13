@@ -62,7 +62,7 @@ export const ARC: ResidentArc = {
       scene: 'Mưa suốt mấy ngày, bà Grace cầm ô đứng chờ bạn trước cửa nhà.',
       level: 2,
       setting: { kind: 'outside', at: 'home' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       learn: ['home:sunday-roast'],
       lines: [
         { id: 'home-4-01', who: 'them', text: "Dreadful weather, isn't it? Three days of rain now.", vi: 'Thời tiết tệ thật nhỉ? Mưa ba ngày liền rồi.' },

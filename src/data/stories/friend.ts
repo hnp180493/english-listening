@@ -62,7 +62,7 @@ export const ARC: ResidentArc = {
       scene: 'Sáng thứ Bảy, quảng trường bày đầy sạp quần áo, Mia kéo bạn đi xem.',
       level: 2,
       setting: { kind: 'outside', at: 'square' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       learn: ['friend:birthday-party', 'friend:loves-scarves', 'friend:kills-plants'],
       lines: [
         { id: 'friend-4-01', who: 'them', text: 'Okay, I need an outfit for my birthday party.', vi: 'Rồi, mình cần một bộ đồ cho tiệc sinh nhật.' },

@@ -53,7 +53,7 @@ export const ARC: ResidentArc = {
       scene: 'Văn phòng đã về hết, chỉ còn Sarah ngồi chờ bạn bên bàn họp.',
       level: 2,
       setting: { kind: 'inside', room: 'office' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       learn: ['office:loves-notebooks'],
       lines: [
         {

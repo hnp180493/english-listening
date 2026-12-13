@@ -61,7 +61,7 @@ export const ARC: ResidentArc = {
       scene: 'Mười giờ sáng Chủ nhật, Leo đã đứng chờ sẵn cạnh đài phun nước.',
       level: 2,
       setting: { kind: 'outside', at: 'square' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       learn: ['square:from-city', 'square:loves-sunflowers', 'square:board-games'],
       lines: [
         {

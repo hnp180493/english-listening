@@ -14,6 +14,7 @@ import { homeSetting, settingWord } from './streetModel';
 import { TOWN_PLACES } from '../../data/town';
 import { episodeWaitingForFriend, episodeWaitingForHome } from '../../core/town/episodes';
 import type { TownProgress } from '../../core/town/progress';
+import { friendHearts } from '../../core/town/friendship';
 
 export interface Quest {
   /** Stable while it is the same thing to do (the followed one is kept by it). */
@@ -98,20 +99,24 @@ export function townQuests(
  * episode waits for it, or friendship (hearts or facts) for one whose episode waits for that. Null when nothing waits.
  */
 export function waitingQuest(progress: TownProgress): Quest | null {
+  // every resident who waits, the one nearest to opening (a house is the nearest; then the fewest hearts to go)
+  const options: { gap: number; quest: Quest }[] = [];
   for (const p of TOWN_PLACES) {
     const who = p.resident;
     const id = p.id as PlaceId;
     if (episodeWaitingForHome(progress, p.id)) {
-      return { id: `hint:home:${p.id}`, tag: tr('Gợi ý'), title: tl`Xây nhà cho ${who} để mở tập tiếp`, step: tr('Mở Xây và chọn chỗ dựng nhà'), target: { kind: 'resident', id } };
+      options.push({ gap: 0, quest: { id: `hint:home:${p.id}`, tag: tr('Gợi ý'), title: tl`Xây nhà cho ${who} để mở tập tiếp`, step: tr('Mở Xây và chọn chỗ dựng nhà'), target: { kind: 'resident', id } } });
     }
     const w = episodeWaitingForFriend(progress, p.id);
     if (w) {
       const hearts = w.needs.hearts;
       const step = hearts !== null ? tl`Trò chuyện thêm với ${who} để đủ ${hearts} tim` : tr('Trò chuyện thêm để biết thêm về họ');
-      return { id: `hint:friend:${p.id}`, tag: tr('Gợi ý'), title: tl`Tập tiếp của ${who} còn chờ`, step, target: { kind: 'resident', id } };
+      const gap = hearts !== null ? Math.max(1, hearts - friendHearts(progress, p.id)) : 1;
+      options.push({ gap, quest: { id: `hint:friend:${p.id}`, tag: tr('Gợi ý'), title: tl`Tập tiếp của ${who} còn chờ`, step, target: { kind: 'resident', id } } });
     }
   }
-  return null;
+  options.sort((a, b) => a.gap - b.gap);
+  return options[0]?.quest ?? null;
 }
 
 export interface CityQuestInput {

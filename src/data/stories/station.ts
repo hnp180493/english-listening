@@ -52,7 +52,7 @@ export const ARC: ResidentArc = {
       scene: 'Bạn ghé quầy vé trong bến xe, tay cầm giấy đặt vé máy bay.',
       level: 2,
       setting: { kind: 'inside', room: 'station' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       learn: ['station:loves-scarves', 'station:dislikes-novels'],
       lines: [
         { id: 'station-4-01', who: 'you', text: 'Hi, Sam. I need to get to the airport on Saturday.', vi: 'Chào Sam. Thứ Bảy tôi cần ra sân bay.' },

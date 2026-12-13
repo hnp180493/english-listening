@@ -54,7 +54,7 @@ export const ARC: ResidentArc = {
       scene: 'Bạn khập khiễng bước vào phòng khám, một tay vịn tường.',
       level: 2,
       setting: { kind: 'inside', room: 'clinic' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       lines: [
         { id: 'clinic-4-01', who: 'you', text: 'Kim, I think I twisted my ankle on the stairs.', vi: 'Kim ơi, hình như tôi bị trẹo cổ chân lúc xuống cầu thang.' },
         { id: 'clinic-4-02', who: 'them', text: 'Ouch. Sit down and let me take a look.', vi: 'Ối. Ngồi xuống đi, để tôi xem.' },

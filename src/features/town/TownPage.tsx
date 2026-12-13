@@ -1331,6 +1331,8 @@ export default function TownPage() {
   const nearResident = near?.kind === 'resident' ? near.placeId : null;
   const giftState = useGiftState(nearResident);
   const canGiftNear = giftState === 'ready';
+  // a gift in hand beside a resident: offered on its own (the prompt may be for something else right here)
+  const giftNearOk = townReady && !talk && !build && !activity && !map && !gifting && !!nearResident && canGiftNear && near?.kind === 'resident';
   // beside somebody this character can court (or the spouse): "Hẹn hò" opens their page (docs/town.md §15)
   const canLoveNear = playMenu.shown.includes('love') && !!nearResident && !!profile && townRomanceSteps(nearResident).length > 0;
   // "Thân mật" (./affection): beside the partner, or with a child walking along: a wheel of hugs and kisses (F)
@@ -1580,7 +1582,7 @@ export default function TownPage() {
           />
         )}
 
-        {((showPrompt && prompt) || canAffect) && !wheelOpen && !shownTour && (
+        {((showPrompt && prompt) || canAffect || giftNearOk) && !wheelOpen && !shownTour && (
           <div className="town-prompt">
             {showPrompt && prompt && (
               <button type="button" className="btn btn-primary btn-lg" onClick={runPrompt} aria-keyshortcuts="E">
@@ -1602,7 +1604,7 @@ export default function TownPage() {
                 <span className="town-prompt-gift-label">{isFamily(life, nearResident, minute) ? 'Gia đình' : 'Hẹn hò'}</span>
               </button>
             )}
-            {showPrompt && prompt && nearResident && canGiftNear && near?.kind === 'resident' && prompt.id === nearResident && (
+            {giftNearOk && (
               <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => setGifting(nearResident)} aria-label={tl`Tặng quà cho ${overview.places.find((p) => p.place.id === nearResident)?.place.resident ?? ''}`}>
                 <Icon icon={Gift} size={18} />
                 <span className="town-prompt-gift-label">Tặng quà</span>
