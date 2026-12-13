@@ -441,7 +441,8 @@ export default function TownPage() {
       return { id, skin: profile.skin, hair: i % 2 === 0 ? other : profile.hairColor, toddler: age === 't' };
     });
   }, [kidsKey, profile]);
-  const state = useMemo(() => ({ ...stageStateOf(overview, theme), look, extraDecor, farm, body, playerName: profile?.name, kids }), [overview, theme, look, extraDecor, farm, body, profile?.name, kids]);
+  const deliveringTo = carried?.state === 'carrying' ? carried.order.to : null;
+  const state = useMemo(() => ({ ...stageStateOf(overview, theme, deliveringTo), look, extraDecor, farm, body, playerName: profile?.name, kids }), [overview, theme, deliveringTo, look, extraDecor, farm, body, profile?.name, kids]);
   const lotLabels = useMemo(() => lotLabelsOf(overview), [overview]);
   const suggested = useMemo(() => suggestedPlace(overview.places), [overview.places]);
   // today's chapter of a long story of Westbay that is played here in the town (docs/town.md §21): the stories are the

@@ -513,11 +513,11 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
             )}
             <p className="town-cafe-said-vi">Món đúng: {trayText(verdict.order.items)}</p>
             <div className="town-cafe-missed-btns">
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void sayOrder(verdict.order)}>
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(verdict.order)}>
                 <Icon icon={Volume2} size={15} />
                 Nghe lại
               </button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void sayOrder(verdict.order, true)}>
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(verdict.order, true)}>
                 <Icon icon={Turtle} size={15} />
                 {CAREFUL_LABEL}
               </button>
@@ -600,11 +600,11 @@ function MissedOrder({ order }: { order: CafeOrder }) {
       )}
       <p className="town-cafe-said-vi">{order.vi}</p>
       <div className="town-cafe-missed-btns">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void sayOrder(order)}>
+        <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(order)}>
           <Icon icon={Volume2} size={15} />
           Nghe
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void sayOrder(order, true)}>
+        <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(order, true)}>
           <Icon icon={Turtle} size={15} />
           {CAREFUL_LABEL}
         </button>

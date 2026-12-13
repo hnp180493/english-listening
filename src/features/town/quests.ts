@@ -21,6 +21,8 @@ export interface Quest {
   title: string;
   /** Where, or the step: one line. */
   step: string;
+  /** A re-listen that has come due: the tracker shows a dot for it (no pop-up, no story beat). */
+  due?: boolean;
   /** Where the stage guides to; null = nothing to walk to (it happens elsewhere). */
   target: TravelTarget | null;
   /** Seconds to get there in (a main story chapter: the card counts down; late only starts the clock again). */
@@ -82,6 +84,7 @@ export function townQuests(
       step: tl`Tới chỗ ${who} ở ${where}`,
       target: { kind: 'resident', id: p.place.id as PlaceId },
       rank: (p.place.id === suggested ? 0 : relisten ? 1 : 2) * 100 + e.order,
+      ...(relisten ? { due: true } : {}),
     });
   }
   return out.sort((a, b) => a.rank - b.rank).map(({ rank: _rank, ...q }) => q);

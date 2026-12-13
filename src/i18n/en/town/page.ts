@@ -333,7 +333,7 @@ const page: Record<string, string> = {
   'Lên ngựa': 'Mount',
   'Lên xe': 'Get on',
   'Giờ trong thị trấn {}, {}': 'Town time {0}, {1}',
-  'Giờ trong thị trấn {}, {}. Một ngày ở đây dài 48 phút.': 'Town time {0}, {1}. A day here lasts 48 minutes.',
+  'Giờ trong thị trấn {}, {}. Một ngày ở đây dài 14 phút 20 giây.': 'Town time {0}, {1}. A day here lasts 14 minutes 20 seconds.',
   '· giao kịp giờ': '· delivered in time',
   'Chở khách tới {}': 'Take the passenger to {0}',
   'Tới cửa là khách xuống': 'Get to the door and they get out',

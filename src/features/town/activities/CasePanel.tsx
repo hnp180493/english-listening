@@ -47,6 +47,8 @@ export default function CasePanel({ onReward, sound, onClose, onOpen }: Activity
   /** How often the hinted witness had been heard at the last wrong answer (their face is worried until heard again). */
   const [missedAt, setMissedAt] = useState<number | null>(null);
   const [result, setResult] = useState<(ChapterResult & { stars: Stars }) | null>(null);
+  /** The earlier chapter of this case being heard again (null: none). */
+  const [replaying, setReplaying] = useState<number | null>(null);
   const token = useRef(0);
   useEffect(
     () => () => {
@@ -102,7 +104,49 @@ export default function CasePanel({ onReward, sound, onClose, onOpen }: Activity
     [at, chapter, result, wrong, plays, sound, onReward],
   );
 
+  /** Hear a solved earlier chapter again, every witness's lines in order (a second press stops it). Nothing is scored. */
+  const replayChapter = useCallback(
+    async (k: number) => {
+      if (at.kind === 'finished') return;
+      const mine = ++token.current;
+      stopSpeaking();
+      if (replaying === k) {
+        setReplaying(null);
+        return;
+      }
+      setReplaying(k);
+      for (const t of at.case.chapters[k].testimonies) {
+        for (const line of t.lines) {
+          if (token.current !== mine) return;
+          await sayLine(t.placeId, line, at.case.level);
+        }
+      }
+      if (token.current === mine) setReplaying(null);
+    },
+    [at, replaying],
+  );
+
   const clues = useMemo(() => (at.kind === 'finished' ? [] : cluesOf(at.case, stored)), [at, stored]);
+  // the chapters of this case solved before the one shown (the same case: one chapter a day, hear them again any time)
+  const solvedBefore = at.kind === 'finished' ? [] : at.case.chapters.map((_, k) => k).filter((k) => k < at.chapter && !!stored.done[at.case.id]?.[String(k)]);
+  const earlier = solvedBefore.length > 0 && at.kind !== 'finished' && (
+    <details className="how town-case-earlier">
+      <summary>Các kỳ đã giải · {solvedBefore.length}</summary>
+      <ul className="town-case-earlier-list">
+        {solvedBefore.map((k) => (
+          <li key={k} className="town-case-earlier-row">
+            <span>
+              Kỳ {k + 1}: {at.case.chapters[k].title}
+            </span>
+            <button type="button" className="btn btn-soft btn-sm" onClick={() => void replayChapter(k)}>
+              <Icon icon={replaying === k ? Volume2 : RotateCcw} size={15} />
+              {replaying === k ? 'Dừng' : 'Nghe lại'}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
   const notebook = clues.length > 0 && (
     <details className="how town-case-notes">
       <summary>Sổ điều tra · {clues.length} manh mối</summary>
@@ -138,7 +182,8 @@ export default function CasePanel({ onReward, sound, onClose, onOpen }: Activity
         <p className="town-case-kicker">{at.case.title}</p>
         <h3 className="town-case-title">Kỳ {at.chapter + 1} mở vào ngày mai</h3>
         <p className="town-build-hint">Mỗi ngày một kỳ. Hôm nay bạn đã nghe xong lời khai; mai các nhân chứng mới nói tiếp.</p>
-        {notebook}
+        {earlier}
+      {notebook}
       </div>
     );
   }
@@ -228,6 +273,7 @@ export default function CasePanel({ onReward, sound, onClose, onOpen }: Activity
       ) : (
         <p className="town-build-hint">Nghe đủ ba người rồi câu hỏi mới hiện. Nghe một lần mà bắt được chi tiết thì được 3 sao.</p>
       )}
+      {earlier}
       {notebook}
       {at.chapter === 0 && clues.length === 0 && plays.every((n) => n === 0) && <p className="town-build-hint">Mỗi ngày một kỳ, mỗi vụ năm kỳ. Giải xong kỳ hôm nay thì mai nghe tiếp.</p>}
       {/* a chapter solved elsewhere meanwhile (another tab): move on */}
@@ -254,11 +300,11 @@ function SaidLine({ placeId, line, level }: { placeId: string; line: CaseLine; l
       )}
       <p className="town-case-vi">{line.vi}</p>
       <div className="town-case-line-btns">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void sayLine(placeId, line, level)}>
+        <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayLine(placeId, line, level)}>
           <Icon icon={Volume2} size={15} />
           Nghe
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void sayLine(placeId, line, level, true)}>
+        <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayLine(placeId, line, level, true)}>
           <Icon icon={Turtle} size={15} />
           {CAREFUL_LABEL}
         </button>

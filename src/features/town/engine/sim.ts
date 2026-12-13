@@ -37,7 +37,8 @@ export interface PlayerLook {
   pet?: string;
 }
 
-export type Marker = 'new' | 'repeat' | 'heart' | 'story' | 'relisten';
+/** 'delivery': the lodger whose order the learner carries stands out on the plaza until it is handed over (docs/town.md §18). */
+export type Marker = 'new' | 'repeat' | 'heart' | 'story' | 'relisten' | 'delivery';
 
 /** Everything the stage is told from outside: plain data the game shell computes. */
 /** A child of the learner's character who walks behind them (docs/town.md §15). */
@@ -1795,7 +1796,7 @@ export class TownSim {
       this.begin(r, 'home', true);
     }
     // a waiting episode: keep them at the door where it is told (owner 2026-12-01: not street talk out on a path)
-    if (r && this.storyWaiting(r.place.id)) this.keepAtStoryDoor(r);
+    if (r && (this.storyWaiting(r.place.id) || this.markers[r.place.id] === 'delivery')) this.keepAtStoryDoor(r);
   }
 
   /** An episode or re-listen waits: they must be found where that talk happens, not halfway across town. */
@@ -1852,6 +1853,13 @@ export class TownSim {
     for (const r of waiting) {
       if (out.has(r.place.id) || r.lodger) continue;
       take(r.place.id, r.place.door);
+    }
+    // a lodger with an order in hand stands out on the plaza, not in the boarding house (owner 2026-12-13)
+    const plaza = this.world.plaza;
+    const outside = [...this.residents.values()].filter((r) => r.lodger && this.markers[r.place.id] === 'delivery').sort((a, b) => a.index - b.index);
+    for (const r of outside) {
+      const free = WAIT_SPREAD.map(([dx, dy]) => ({ x: Math.floor(plaza.x) + dx, y: Math.floor(plaza.y) + dy })).find((t) => !used.has(key(t)) && walkable(t, this.world));
+      if (free) take(r.place.id, free);
     }
     const stands = this.innStands();
     for (const r of waiting) {

@@ -372,3 +372,19 @@ describe('stored (version 5)', () => {
     expect(p).toMatchObject({ version: 6, friends: {}, facts: {}, choices: {}, gifts: { bought: {}, given: {} } });
   });
 });
+
+describe('a gift is one per game day', () => {
+  it('blocked on the same game day, allowed again when the game day passes (not the real day)', () => {
+    const DAY = 14 * 60 * 1000 + 20 * 1000;
+    const rich = addEarned(emptyTownProgress(), LAPTOP, 50);
+    const bought = buyGift(addEarned(rich, LAPTOP, 0), 'lemon-cake', LAPTOP);
+    if (!bought.ok) throw new Error(bought.reason);
+    const p = buyGift(bought.progress, 'lemon-cake', LAPTOP);
+    if (!p.ok) throw new Error(p.reason);
+    const first = giveGift(p.progress, 'cafe', 'lemon-cake', NOW, LAPTOP);
+    if (!first.ok) throw new Error(first.reason);
+    expect(giveGift(first.progress, 'cafe', 'lemon-cake', NOW + 1000, LAPTOP)).toMatchObject({ ok: false, reason: 'today' });
+    // the next game day, the same real day (a short clock step): allowed
+    expect(giftedToday(first.progress, 'cafe', NOW + DAY)).toBe(false);
+  });
+});

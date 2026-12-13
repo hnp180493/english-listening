@@ -45,6 +45,8 @@ export default function QuestTracker({ quests, current, stage, onPick, deadline 
     };
   }, [hasTarget, current?.id, stage]);
   if (!current) return null;
+  // a re-listen has come due: a dot on the card, so the learner remembers it (no pop-up, not in the story)
+  const due = quests.some((q) => q.due);
   const shownFar = hasTarget ? far : null;
   return (
     <div className={'town-quest' + (open ? ' is-open' : '')}>
@@ -52,6 +54,7 @@ export default function QuestTracker({ quests, current, stage, onPick, deadline 
         <span className="town-quest-icon" aria-hidden="true">
           <Icon icon={Navigation} size={15} />
         </span>
+        {due && <span className="town-quest-dot" aria-hidden="true" />}
         <span className="town-quest-text">
           <span className="town-quest-title">{current.title}</span>
           {left !== null ? (

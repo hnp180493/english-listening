@@ -199,6 +199,20 @@
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+.town-quest-card {
+  position: relative;
+}
+/* a re-listen is due (QuestTracker): a small dot on the card's icon */
+.town-quest-dot {
+  position: absolute;
+  top: 4px;
+  left: 24px;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface);
+}
 .town-quest-icon {
   display: grid;
   flex: none;

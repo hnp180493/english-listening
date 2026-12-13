@@ -214,6 +214,8 @@ export function resetTimeScaleForTests(): void {
 interface Hold {
   /** Real ms held by talks that have ended. */
   total: number;
+  /** The game's day index (game days since the epoch) that is day 1 on this machine (null: not yet set). */
+  dayBase: number | null;
   /** The real time the open talk began (null: no talk open). */
   since: number | null;
 }
@@ -225,7 +227,8 @@ function currentHold(): Hold {
     const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     const total = typeof r.total === 'number' && Number.isFinite(r.total) && r.total >= 0 ? r.total : 0;
     // a talk still open when the page went away is ended there (the stored start is not trusted: see pagehide)
-    hold = { total, since: null };
+    const dayBase = typeof r.dayBase === 'number' && Number.isInteger(r.dayBase) ? r.dayBase : null;
+    hold = { total, dayBase, since: null };
   }
   return hold;
 }
@@ -259,7 +262,22 @@ export function releaseGameClock(real: number = Date.now()): void {
 
 /** Tests only: no hold, nothing stored. */
 export function resetHoldForTests(): void {
-  hold = { total: 0, since: null };
+  hold = { total: 0, dayBase: null, since: null };
+}
+
+/**
+ * The game's day number now, counted by the clock's midnights: day 1 is the day this machine first shows the game's
+ * clock (a sleep that crosses midnight adds one, as the clock does). Counts from `gameDayNumber`'s sleep days too, so an
+ * older save keeps its days.
+ */
+export function gameDay(real: number = Date.now()): number {
+  const h = currentHold();
+  const now = gameNow(real);
+  if (h.dayBase === null) {
+    h.dayBase = Math.floor(now / GAME_DAY_MS) - gameDayNumber(current() ?? null) + 1;
+    saveHold();
+  }
+  return 1 + Math.floor(now / GAME_DAY_MS) - h.dayBase;
 }
 
 /** THE game's time now (or at a real time), as this machine's clock shows it. */

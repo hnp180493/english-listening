@@ -45,6 +45,15 @@ function understood(placeId: string, count: number, best: 1 | 2 = 2): TownProgre
 }
 
 describe('what the stage is told', () => {
+  it('a lodger the learner carries an order to is marked to come out to the plaza; a built house is not', () => {
+    const o = view(progress());
+    const lodger = o.places.find((p) => !p.built)!.place.id;
+    expect(stageStateOf(o, 'night', lodger).marker[lodger]).toBe('delivery');
+    expect(stageStateOf(o, 'night', null).marker[lodger]).not.toBe('delivery');
+    const built = o.places.find((p) => p.built)!.place.id;
+    expect(stageStateOf(o, 'night', built).marker[built]).not.toBe('delivery');
+  });
+
   it('a new town: three places stand, nothing is lit, only the next three lots show their price', () => {
     const o = view(progress());
     const s = stageStateOf(o, 'night');
