@@ -130,6 +130,20 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
     </div>
   );
 
+  // G: call your own vehicle (or horse) to where you stand, when you are not on one yet; the button does the same
+  useEffect(() => {
+    if (!mine || state.riding) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'g' && e.key !== 'G') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (stage.current?.summonRide(mine.id, mine.kind, mine.v, mine.speed)) setState({ ...NONE, riding: mine.kind, own: mine.id });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mine, state.riding, stage]);
+
   const kind = state.riding ?? state.near;
   // admin (the sandbox): hurt, one tap heals at once, no hospital (owner, 2026-12-12)
   if (hurt && !state.riding && onHeal) {
@@ -163,7 +177,7 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
     return (
       <>
         {bubble}
-        <button type="button" className="town-pill town-hud-btn town-ride" onClick={call} title={tl`Gọi ${tr(mine.name)} tới chỗ bạn`}>
+        <button type="button" className="town-pill town-hud-btn town-ride" onClick={call} aria-keyshortcuts="G" title={tl`Gọi ${tr(mine.name)} tới chỗ bạn (G)`}>
           <Icon icon={ICONS[mine.kind]} size={17} />
           <span>{mine.kind === 'horse' ? 'Gọi ngựa' : 'Gọi xe'}</span>
         </button>
