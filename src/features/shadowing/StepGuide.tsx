@@ -25,10 +25,12 @@ interface StepGuideProps {
   interruptKey: number; // bump to stop the guide (e.g. when recording starts)
   disabled?: boolean;
   onFinished?: () => void;
+  /** Nghe trước, ẩn chữ: show only the phrase number, never its words or respelling. */
+  blind?: boolean;
 }
 
 /** "Từng cụm": the model says one short phrase, then waits while the learner repeats it. */
-export default function StepGuide({ result, interruptKey, disabled, onFinished }: StepGuideProps) {
+export default function StepGuide({ result, interruptKey, disabled, onFinished, blind = false }: StepGuideProps) {
   const steps = useMemo(() => buildSteps(result), [result]);
   const [run, setRun] = useState<RunState | null>(null);
   const [finished, setFinished] = useState(false);
@@ -168,8 +170,8 @@ export default function StepGuide({ result, interruptKey, disabled, onFinished }
                 title="Nghe riêng cụm này"
                 disabled={disabled || !ttsSupported()}
               >
-                <span className="shadow-stepchip-text">{s.text}</span>
-                {differs(s.spoken, s.text) && <span className="respell shadow-stepchip-spoken">{s.spoken}</span>}
+                <span className="shadow-stepchip-text">{blind ? tl`Cụm ${i + 1}` : s.text}</span>
+                {!blind && differs(s.spoken, s.text) &&<span className="respell shadow-stepchip-spoken">{s.spoken}</span>}
               </button>
             </li>
           );
@@ -180,15 +182,15 @@ export default function StepGuide({ result, interruptKey, disabled, onFinished }
         {run?.phase === 'listen' && (
           <p className="shadow-steps-msg">
             <span className="shadow-dot is-listen" aria-hidden="true" />
-            Nghe: <b>{current ? current.text : 'cả câu'}</b>
+            Nghe: <b>{current ? (blind ? tl`Cụm ${run.index + 1}` : current.text) : tl`cả câu`}</b>
           </p>
         )}
         {run?.phase === 'repeat' && (
           <div className="shadow-steps-msg is-repeat">
             <p>
               <span className="shadow-dot is-you" aria-hidden="true" />
-              Đến lượt bạn — nhắc lại: <b>{current ? current.text : 'cả câu'}</b>
-              {current && current.spoken && (
+              Đến lượt bạn — nhắc lại: <b>{current ? (blind ? tl`Cụm ${run.index + 1}` : current.text) : tl`cả câu`}</b>
+              {!blind && current && current.spoken && (
                 <span className="muted">
                   {' '}
                   (<span className="respell">{current.spoken}</span>)

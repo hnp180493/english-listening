@@ -177,6 +177,8 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
   // Model then learner ("So sánh A-B").
   const abToken = useRef(0);
   const [abPlaying, setAbPlaying] = useState(false);
+  /** Nghe trước, ẩn chữ: the written text stays hidden until the learner shows it (this visit only). */
+  const [blind, setBlind] = useState(false);
   const stopAB = useCallback(() => {
     abToken.current++;
     setAbPlaying(false);
@@ -324,19 +326,30 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
             </span>
             Nghe mẫu và quan sát
           </h2>
-          {nextId && (
+          <div className="row shadow-head-actions">
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              onClick={goNext}
-              disabled={busy}
-              aria-keyshortcuts="N"
-              title="Câu tiếp (N)"
+              onClick={() => setBlind((b) => !b)}
+              aria-pressed={blind}
+              title={blind ? 'Hiện chữ' : 'Ẩn chữ: nghe trước, chữ hiện khi bạn bấm'}
             >
-              Câu tiếp
-              <Icon icon={ArrowRight} size={15} />
+              {blind ? 'Hiện chữ' : 'Ẩn chữ'}
             </button>
-          )}
+            {nextId && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={goNext}
+                disabled={busy}
+                aria-keyshortcuts="N"
+                title="Câu tiếp (N)"
+              >
+                Câu tiếp
+                <Icon icon={ArrowRight} size={15} />
+              </button>
+            )}
+          </div>
         </div>
 
         {phTypes.length > 0 && (
@@ -345,7 +358,11 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
           </div>
         )}
 
-        {source.chunk && (
+        {blind && (
+          <p className="muted shadow-vi">Nghe trước, chữ sẽ hiện khi bạn bấm “Hiện chữ”.</p>
+        )}
+
+        {!blind && source.chunk && (
           <p className="shadow-chunk">
             <span lang="en">{source.chunk.written}</span>
             <span className="respell-sep" aria-hidden="true">
@@ -358,12 +375,14 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
           </p>
         )}
 
-        <p className="shadow-text" lang="en">
-          {source.text}
-        </p>
-        {source.vi && <p className="muted shadow-vi">{source.vi}</p>}
+        {!blind && (
+          <p className="shadow-text" lang="en">
+            {source.text}
+          </p>
+        )}
+        {!blind && source.vi && <p className="muted shadow-vi">{source.vi}</p>}
 
-        {result.tokens.length > 0 && (
+        {!blind && result.tokens.length > 0 && (
           <div className="panel shadow-spoken">
             <SpokenSentence
               result={result}
@@ -374,7 +393,7 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
           </div>
         )}
 
-        {activeAnnotation ? (
+        {blind ? null : activeAnnotation ? (
           <div className="panel shadow-annbox" aria-live="polite">
             <p className="shadow-annbox-head">
               <PhTag p={activeAnnotation.type} />
@@ -435,7 +454,7 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
       </section>
 
       {/* 2 — phrase by phrase */}
-      <StepGuide result={result} interruptKey={interruptKey} disabled={busy} />
+      <StepGuide result={result} interruptKey={interruptKey} disabled={busy} blind={blind} />
 
       {/* 3 — record */}
       <section className="card shadow-rec" aria-labelledby="shadow-rec-title">
