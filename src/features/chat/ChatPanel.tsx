@@ -39,7 +39,7 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
   }, [open]);
   if (!status.configured) {
     return (
-      <div className="chat-setup">
+      <div className="chat-setup callout callout-warn" role="alert">
         <p className="chat-setup-line">Nhắn tin bằng tiếng Anh với người trong thị trấn cần key AI của bạn trong Cài đặt → Trợ lý AI.</p>
         <a className="btn btn-primary" href={hrefFor('settings', { section: 'ai' })}>
           Mở Cài đặt AI

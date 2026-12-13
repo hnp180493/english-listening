@@ -4,7 +4,6 @@ import { Check, Flame, Hammer, ListChecks, Map as MapIcon, Maximize2, Minimize2,
 import { Icon } from '../../components/Icon';
 import Popover from '../../components/Popover';
 import { prefersReducedMotion } from '../../core/motion';
-import { navigate } from '../../core/nav';
 import type { TownOverview } from '../../core/town/overview';
 import { ACTIVITIES, type ActivityId } from './activities/types';
 import { ACTIVITY_ICONS } from './activities/icons';
@@ -68,8 +67,6 @@ export interface TownHudProps {
   fresh?: readonly ActivityId[];
   /** How many are still to open (a quiet line at the foot of the menu). */
   waiting?: number;
-  /** Nhắn tin is open for somebody close enough, but there is no AI key yet: say so, with a way to set it. */
-  chatNeedsKey?: boolean;
   /** The xu counter (coins fly to it). */
   xuRef?: Ref<HTMLSpanElement>;
   buildRef?: Ref<HTMLButtonElement>;
@@ -95,7 +92,7 @@ export interface TownDay {
 }
 
 /** What floats over the town: the title with its bar on the left; xu, streak, tasks, build and sound on the right. */
-export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onCinema, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story, hidden, fresh, waiting = 0, chatNeedsKey = false }: TownHudProps) {
+export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onCinema, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story, hidden, fresh, waiting = 0 }: TownHudProps) {
   const { level, balance, streak, tasks } = overview;
   const shown = useCountTo(balance);
   const moving = shown !== balance;
@@ -182,14 +179,6 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
                 </section>
               ))}
               {waiting > 0 && <p className="town-play-more">Còn vài thứ nữa sẽ mở dần khi bạn chơi.</p>}
-              {chatNeedsKey && (
-                <p className="town-play-more">
-                  Nhắn tin đã mở với người thân thiết. Cài key AI để dùng:{' '}
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('settings', { section: 'ai' })}>
-                    Mở Trợ lý AI
-                  </button>
-                </p>
-              )}
               </>
             )}
           </Popover>

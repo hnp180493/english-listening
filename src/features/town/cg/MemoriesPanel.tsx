@@ -37,6 +37,36 @@ export default function MemoriesPanel(_props: ActivityPanelProps) {
   const routes = [...cgRoutes()].filter(([placeId]) => !gender || suitorOf(placeId)?.courtedBy === gender);
   const anyOpen = routes.some(([, cgs]) => cgs.some((c) => cgOpen(c, seen, life, ADMIN)));
   if (!routes.length) return <p className="town-build-hint">Chưa có kỷ niệm nào cho những người bạn có thể hẹn hò.</p>;
+  const card = (c: CgInfo) => {
+    const src = cgSrc(c.id);
+    return (
+      <li key={c.id}>
+        {cgOpen(c, seen, life, ADMIN) ? (
+          <button type="button" className="town-mem-card" onClick={() => setOpen(c)}>
+            <span className="town-mem-pic">
+              {src ? (
+                <img src={src} alt="" loading="lazy" decoding="async" />
+              ) : (
+                <span className="town-mem-none">
+                  <Icon icon={ImageOff} size={18} />
+                  Chưa có tranh
+                </span>
+              )}
+            </span>
+            <span className="town-mem-title">{c.title}</span>
+          </button>
+        ) : (
+          <div className="town-mem-card is-locked">
+            <span className="town-mem-pic">
+              {src && <img src={src} alt="" loading="lazy" decoding="async" />}
+              <Icon icon={Lock} size={18} />
+            </span>
+            <span className="town-mem-title">Chưa mở</span>
+          </div>
+        )}
+      </li>
+    );
+  };
   return (
     <div className="town-mem">
       <p className="town-build-hint">{anyOpen ? 'Những khoảnh khắc lớn bạn đã đi qua. Chạm vào tranh để xem lớn và nghe lại.' : 'Mỗi khoảnh khắc lớn khi hẹn hò sẽ thành một bức tranh ở đây.'}</p>
@@ -52,38 +82,13 @@ export default function MemoriesPanel(_props: ActivityPanelProps) {
               <h3 className="town-mem-name">{name}</h3>
               {n > 0 && <span className="town-mem-count">{tl`${n} / ${cgs.length} kỷ niệm`}</span>}
             </div>
-            <ul className="town-mem-grid">
-              {cgs.map((c) => {
-                const src = cgSrc(c.id);
-                return (
-                  <li key={c.id}>
-                    {cgOpen(c, seen, life, ADMIN) ? (
-                      <button type="button" className="town-mem-card" onClick={() => setOpen(c)}>
-                        <span className="town-mem-pic">
-                          {src ? (
-                            <img src={src} alt="" loading="lazy" decoding="async" />
-                          ) : (
-                            <span className="town-mem-none">
-                              <Icon icon={ImageOff} size={18} />
-                              Chưa có tranh
-                            </span>
-                          )}
-                        </span>
-                        <span className="town-mem-title">{c.title}</span>
-                      </button>
-                    ) : (
-                      <div className="town-mem-card is-locked">
-                        <span className="town-mem-pic">
-                          {src && <img src={src} alt="" loading="lazy" decoding="async" />}
-                          <Icon icon={Lock} size={18} />
-                        </span>
-                        <span className="town-mem-title">Chưa mở</span>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <ul className="town-mem-grid">{cgs.filter((c) => cgOpen(c, seen, life, ADMIN)).map(card)}</ul>
+            {cgs.length > n && (
+              <details className="town-mem-more">
+                <summary className="town-mem-more-head">{tl`Còn ${cgs.length - n} kỷ niệm chưa mở`}</summary>
+                <ul className="town-mem-grid">{cgs.filter((c) => !cgOpen(c, seen, life, ADMIN)).map(card)}</ul>
+              </details>
+            )}
           </section>
         );
       })}

@@ -102,7 +102,6 @@ import { CAR_RADIO } from './scenes/things';
 import { listensOnTheMove, stageHeld, useRadioOffWhenParked } from './scenes/rideRadio';
 import { followed, townQuests, waitingQuest } from './quests';
 import './town.css';
-import { useAiStatus } from '../../core/ai';
 import { chatPeople } from '../chat/access';
 import { isPlayTile, type PlayTile } from '../../core/town/playMenu';
 import PlayTour from './PlayTour';
@@ -388,11 +387,10 @@ export default function TownPage() {
   useEffect(() => markSeenToday(), []);
   // the clock of the page's day-bound things, re-read every minute (the Saturday's guest, the children's ages)
   const [minute, setMinute] = useState(() => Date.now());
-  // "Nhắn tin" (docs/chat.md) only once it can be used: an AI key, and somebody close enough (features/chat/access)
-  const aiOn = useAiStatus().configured;
+  // "Nhắn tin" (docs/chat.md) is listed once somebody is close enough (features/chat/access); without an AI key it
+  // opens a setup warning (ChatPanel), so the key is never hidden behind the menu
   const chatPeopleNow = chatPeople(progressNow, life, minute).length > 0;
-  const chatHidden = !aiOn || !chatPeopleNow;
-  const chatNeedsKey = !aiOn && chatPeopleNow;
+  const chatHidden = !chatPeopleNow;
   useEffect(() => {
     const id = window.setInterval(() => setMinute(Date.now()), 60_000);
     return () => window.clearInterval(id);
@@ -1529,7 +1527,6 @@ export default function TownPage() {
           hidden={menuHidden}
           fresh={playMenu.fresh}
           waiting={playMenu.waiting}
-          chatNeedsKey={chatNeedsKey}
           xuRef={xuRef}
           buildRef={buildBtnRef}
           onMap={flat ? undefined : () => (map ? closeMap() : openMap('hud'))}
