@@ -73,6 +73,9 @@ export default function FeedbackView({ fb }: { fb: ShadowFeedback }) {
             {tl`Máy nhận ra ${fb.matched}/${fb.total} từ`}
             {fb.extra.length > 0 && tl`, thêm ${fb.extra.length} từ không có trong câu`}.
           </p>
+          {fb.repeats && fb.repeats.length > 1 && (
+            <p className="muted shadow-fb-count">{tl`Mỗi lần đọc: ${fb.repeats.map((p) => `${p}%`).join(', ')}`}</p>
+          )}
         </div>
       </div>
 

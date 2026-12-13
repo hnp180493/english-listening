@@ -22,9 +22,11 @@ import PhTag from '../../components/PhTag';
 import PlayButton from '../../components/PlayButton';
 import SpokenSentence from '../../components/SpokenSentence';
 import { useShortcuts } from '../../components/useShortcuts';
+import { bindingsOf, comboText, DEFAULT_SHORTCUTS, useShortcutPrefs } from '../../core/shortcuts';
 import { decode } from '../../core/decoder';
 import { hrefFor, navigate } from '../../core/nav';
 import { useSettings } from '../../core/settings';
+import { KEYS, loadJSON, saveJSON } from '../../core/storage';
 import { secureContextOk } from '../../core/speech';
 import { recordAttempt } from '../../core/stats';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_RATE, CAREFUL_TITLE, CONNECTED_SLOW_TITLE, connectedText, sayOf, naturalRate } from '../../core/playback';
@@ -178,7 +180,10 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
   const abToken = useRef(0);
   const [abPlaying, setAbPlaying] = useState(false);
   /** Nghe trước, ẩn chữ: the written text stays hidden until the learner shows it (this visit only). */
-  const [blind, setBlind] = useState(false);
+  const [blind, setBlind] = useState<boolean>(() => loadJSON<boolean>(KEYS.shadowBlind, false) === true);
+  useEffect(() => {
+    saveJSON(KEYS.shadowBlind, blind);
+  }, [blind]);
   const stopAB = useCallback(() => {
     abToken.current++;
     setAbPlaying(false);
@@ -246,6 +251,10 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
     clip.stop();
     void speak(model, { rate, mode: 'connected', slow });
   };
+  // The shared keys (core/shortcuts.ts): Ctrl+Space replay, Ctrl+Shift+Space slow, as on every practice page.
+  const shared = bindingsOf(useShortcutPrefs());
+  const replayKey = comboText(shared.replay ?? DEFAULT_SHORTCUTS.replay);
+  const slowKey = comboText(shared.slow ?? DEFAULT_SHORTCUTS.slow);
   useShortcuts({
     replay: () => playModel(naturalRate(), false),
     slow: () => playModel(0.8, true),
@@ -259,24 +268,19 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
     skip: () => (nextId && !busy ? goNext() : false),
   });
 
-  // Keyboard shortcuts: M record/stop, R/L listen 1.0× (R = "nghe lại" as in the other modules), S slow 0.8×, N next.
+  // Keyboard shortcuts: R record / stop (say it again), Enter next sentence. Replay and slow use the shared keys (useShortcuts).
   // Keys pressed inside the nav (incl. the modal drawer) or any dialog, or already handled, are not ours.
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
   const onKey = (e: KeyboardEvent) => {
     if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
     if (e.target instanceof Element && e.target.closest('nav, [data-popover], [role="dialog"], [role="alertdialog"]')) return;
     const k = e.key.toLowerCase();
-    if (k === 'm') {
+    if (k === 'r') {
       e.preventDefault();
       onMic();
-    } else if (k === 'r' || k === 'l' || k === 's') {
-      if (busy) return;
-      e.preventDefault();
-      setInterruptKey((x) => x + 1);
-      stopAB();
-      clip.stop();
-      void speak(model, { rate: k === 's' ? 0.8 : 1, mode: 'connected', slow: k === 's' });
-    } else if (k === 'n' && nextId && !busy) {
+    } else if (e.key === 'Enter' && nextId && !busy) {
+      // Enter on a focused button or link keeps its own action; only the bare page takes Enter as "next".
+      if (e.target instanceof Element && e.target.closest('button, a, input, select, textarea, [role="button"]')) return;
       e.preventDefault();
       goNext();
     } else if (k === 'escape' && busy) {
@@ -310,8 +314,8 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
         : rec.phase === 'stopping'
           ? 'Đang xử lý…'
           : outcome
-            ? 'Bấm để nói lại'
-            : 'Bấm để bắt đầu nói';
+            ? 'Bấm để nói lại (R)'
+            : 'Bấm để bắt đầu nói (R)';
 
   const showResult = !!outcome || noInput;
 
@@ -342,8 +346,8 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
                 className="btn btn-ghost btn-sm"
                 onClick={goNext}
                 disabled={busy}
-                aria-keyshortcuts="N"
-                title="Câu tiếp (N)"
+                aria-keyshortcuts="Enter"
+                title="Câu tiếp (Enter)"
               >
                 Câu tiếp
                 <Icon icon={ArrowRight} size={15} />
@@ -423,7 +427,7 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
             mode="connected"
             label="Nghe 1.0×"
             variant="soft"
-            title="Nghe mẫu, nói nhanh như ngoài đời (R)"
+            title={`${tr('Nghe mẫu, nói nhanh như ngoài đời')} (${replayKey})`}
             onPlay={() => setInterruptKey((k) => k + 1)}
           />
           <PlayButton
@@ -432,7 +436,7 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
             slow
             mode="connected"
             label="Nghe chậm 0.8×"
-            title={`${tr(CONNECTED_SLOW_TITLE)} (S)`}
+            title={`${tr(CONNECTED_SLOW_TITLE)} (${slowKey})`}
             onPlay={() => setInterruptKey((k) => k + 1)}
           />
           <PlayButton
@@ -506,8 +510,8 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
               disabled={rec.phase === 'stopping'}
               aria-label={rec.phase === 'recording' ? 'Dừng ghi âm' : rec.phase === 'starting' ? 'Hủy mở micro' : 'Bắt đầu ghi âm'}
               aria-describedby="shadow-mic-label"
-              aria-keyshortcuts="M"
-              title="Ghi âm (M)"
+              aria-keyshortcuts="R"
+              title="Ghi âm (R)"
             >
               <span className="shadow-mic-ring" aria-hidden="true" />
               {rec.phase === 'recording' ? (
@@ -701,8 +705,8 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
               </button>
             )}
             {nextId && (
-              <button type="button" className="btn btn-primary" onClick={goNext} disabled={busy}>
-                Câu tiếp theo
+              <button type="button" className="btn btn-primary" onClick={goNext} disabled={busy} aria-keyshortcuts="Enter" title="Câu tiếp (Enter)">
+                Câu tiếp theo (Enter)
                 <Icon icon={ArrowRight} size={16} />
               </button>
             )}

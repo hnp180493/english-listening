@@ -26,14 +26,53 @@ export interface ShadowFeedback {
   classified: ClassifyResult;
   missedAnnotations: Annotation[]; // connected-speech spots where words were missed, in sentence order
   otherMisses: string[]; // missed words that sit outside any connected-speech spot
+  /** Set when the take held the sentence several times: each repeat's percentage, in order. */
+  repeats?: number[];
 }
 
 const HAS_WORD = /[\p{L}\p{N}]/u;
+
+const norm = (w: string | undefined) => (w ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+/**
+ * Cut a transcript that holds the sentence several times in one take ("Did you eat yet? Did you eat yet?…") into
+ * one word list per repeat: a new repeat starts where the target's first two words come back, once the current
+ * one is long enough to be a whole sentence. One repeat (or none to cut at) returns the whole list.
+ */
+export function splitRepeats(targetRaw: string[], answerRaw: string[]): string[][] {
+  const words = targetRaw.filter((w) => HAS_WORD.test(w));
+  if (words.length < 2) return [answerRaw];
+  const head0 = norm(words[0]);
+  const head1 = norm(words[1]);
+  const minLen = Math.max(2, Math.floor(words.length * 0.6));
+  const out: string[][] = [];
+  let cur: string[] = [];
+  for (let i = 0; i < answerRaw.length; i++) {
+    if (cur.length >= minLen && norm(answerRaw[i]) === head0 && norm(answerRaw[i + 1]) === head1) {
+      out.push(cur);
+      cur = [];
+    }
+    cur.push(answerRaw[i]);
+  }
+  if (cur.length > 0) out.push(cur);
+  return out.length > 0 ? out : [answerRaw];
+}
 
 /** Score a recognised transcript against the decoded target sentence. */
 export function evaluateShadow(result: DecodeResult, transcript: string): ShadowFeedback {
   const targetRaw = result.tokens.map((t) => t.raw);
   const answerRaw = splitWords(transcript);
+  const parts = splitRepeats(targetRaw, answerRaw);
+  if (parts.length <= 1) return evaluateOne(result, transcript, answerRaw);
+  // Several repeats in one take: each is scored on its own; the main view shows the best one.
+  const evals = parts.map((p) => evaluateOne(result, transcript, p));
+  const best = evals.reduce((a, b) => (b.score > a.score ? b : a));
+  const mean = evals.reduce((s, e) => s + e.score, 0) / evals.length;
+  return { ...best, heard: transcript.trim(), score: mean, percent: Math.round(mean * 100), repeats: evals.map((e) => e.percent) };
+}
+
+function evaluateOne(result: DecodeResult, transcript: string, answerRaw: string[]): ShadowFeedback {
+  const targetRaw = result.tokens.map((t) => t.raw);
   const al = align(targetRaw, answerRaw);
   const classified = classify(result, al.ops, answerRaw, targetRaw);
 

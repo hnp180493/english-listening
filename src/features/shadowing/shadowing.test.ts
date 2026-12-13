@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decode } from '../../core/decoder';
 import type { Chunk, DecodeResult, Sentence } from '../../core/types';
-import { evaluateShadow, scoreVerdict, seenPhenomena } from './feedback';
+import { evaluateShadow, scoreVerdict, seenPhenomena, splitRepeats } from './feedback';
 import {
   cleanCustomText,
   customSource,
@@ -165,6 +165,27 @@ describe('sources', () => {
     expect(suggestSentence(SENTS, h)?.id).toBe('s3');
     h.s3 = { attempts: [{ at: 1, score: 0.8 }], total: 1, best: 0.8 };
     expect(suggestSentence(SENTS, h)?.id).toBe('s2');
+  });
+});
+
+describe('splitRepeats', () => {
+  it('cuts a take that holds the sentence several times', () => {
+    const t = ['Did', 'you', 'eat', 'yet?'];
+    const a = 'Did you eat yet? Did you eat yet? Did you eat yet?'.split(' ');
+    expect(splitRepeats(t, a)).toHaveLength(3);
+  });
+  it('keeps a single take whole', () => {
+    const t = ['Did', 'you', 'eat', 'yet?'];
+    expect(splitRepeats(t, ['did', 'you', 'eat', 'yet'])).toHaveLength(1);
+  });
+});
+
+describe('evaluateShadow repeats', () => {
+  it('scores each repeat and reports them', () => {
+    const r = decode('Did you eat yet?');
+    const f = evaluateShadow(r, 'did you eat yet did you eat yet');
+    expect(f.repeats).toEqual([100, 100]);
+    expect(f.percent).toBe(100);
   });
 });
 

@@ -122,6 +122,7 @@ export const KEYS = {
   townPhone: 'town-phone', // Westbay: the phone's missed calls, voice messages and offers gone till the next game day (core/town/jobSaves.ts)
   graphics: 'graphics', // "Đồ họa" of the town and Westbay on this browser: auto | low | medium | high | ultra (core/town/graphics.ts)
   soft3d: 'soft-3d', // the 3D town on a machine without a graphics card: "Vẫn thử vẽ 3D" chosen, the fps measured (core/town/soft3d.ts)
+  shadowBlind: 'shadow-blind', // Shadowing on this browser: "Ẩn chữ" left on, so the next visit starts with the text hidden
   gameResetSeen: 'game-reset-seen', // "Chơi lại thị trấn từ đầu": the game reset this browser's device-local game keys were cleared for (core/town/gameReset.ts)
 } as const;
 
@@ -131,6 +132,7 @@ export const KEYS = {
  * liệu" (clearAll) still removes them.
  */
 export const DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set<string>([
+  KEYS.shadowBlind,
   KEYS.listeningTimer,
   KEYS.listeningPending,
   KEYS.checkupDraft,
