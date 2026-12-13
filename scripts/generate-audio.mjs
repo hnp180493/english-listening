@@ -360,7 +360,7 @@ export const FIRST_VOICES = [
 ]
 
 /** Westbay's optional groups in the order a learner meets them (the town and the app come before all of them). */
-export const PLAY_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-radio', 'city-romance']
+export const PLAY_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-radio', 'city-romance', 'city-scanner']
 
 /**
  * Owner, 2026-12-05: "generate bundle nhớ ưu tiên theo thứ tự chơi, thị trấn trước rồi mới đến thành phố". Sorts

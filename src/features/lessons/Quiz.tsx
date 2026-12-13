@@ -512,6 +512,23 @@ function TypeItemView({
   const [nudge, setNudge] = useState(false);
   const gap = parseGap(item.text);
   const slots = gap ? splitWords(gap.gap).length : 1;
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Focus the box whenever a typed item appears (the item is remounted per question). Not `autoFocus`: it fires
+  // once, during the commit, and a parent's effect (or the previous "Tiếp" button leaving) could take it away.
+  useEffect(() => {
+    if (outcome) return;
+    inputRef.current?.focus({ preventScroll: true });
+    // a second try after the paint: a page-level focus move (route change, heading) may land after the first
+    const t = window.setTimeout(() => {
+      if (!outcome && document.activeElement !== inputRef.current) {
+        const a = document.activeElement;
+        if (!a || a === document.body || a.tagName === 'H2' || a.tagName === 'H1') inputRef.current?.focus({ preventScroll: true });
+      }
+    }, 120);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -548,7 +565,7 @@ function TypeItemView({
             setNudge(false);
           }}
           disabled={!!outcome}
-          autoFocus
+          ref={inputRef}
           autoComplete="off"
           autoCapitalize="off"
           autoCorrect="off"

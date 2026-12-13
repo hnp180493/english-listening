@@ -5,11 +5,11 @@
 
 import { ACESFilmicToneMapping, BufferGeometry, Color, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, RingGeometry, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Object3D } from 'three';
 import { prefersReducedMotion } from '../../../../core/motion';
-import { collidersIn, findPath, nearestWalkable, onLand, walkable } from '../../../../core/town/map';
+import { collidersIn, findPath, nearestWalkable, onDeck, onLand, walkable } from '../../../../core/town/map';
 import { wayFromHere } from '../../engine/guideWay';
 import { WATER_LEVEL } from './terrain';
 import { lootItem } from '../../../../data/townGame';
-import { TOWN_WORLD, type ActivitySpotId, type PlaceId, type Tile, type TownWorld } from '../../../../data/townWorld';
+import { SEA_FISH_THING, TOWN_WORLD, type ActivitySpotId, type PlaceId, type Tile, type TownWorld } from '../../../../data/townWorld';
 import { ACTIVITIES } from '../../activities/types';
 import { thingName } from '../../scenes/things';
 import { cameraDt, springStep } from '../../engine/spring';
@@ -29,7 +29,8 @@ import { paletteFor, type TownPalette } from '../../engine/palette';
 import { Particles } from '../../engine/particles';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
-import { avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear } from '../chars/vrmPeople';
+import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarView, setAvatarWarmUp } from '../chars/vrmPeople';
+import { lighterMotion, motionFor, type PeopleLod } from '../detail';
 import { weddingRoles } from '../chars/wedding';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
 import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_SPEC, liftHeight, liftTurn, pairGap, specOf, tossHeight, type ActSpec } from '../../affection/pairStage';
@@ -49,6 +50,7 @@ import { getTownUi } from '../../townUi';
 /** The longest the loading card waits for avatars (ms). */
 const AVATAR_WAIT_MS = 9000;
 import type { CharAction, Character3D, Pet3D } from '../contracts';
+import { CITY_CINEMA_DIST_MAX, CITY_CINEMA_DIST_MIN, CITY_CINEMA_FOV, CITY_CINEMA_VIEW, cityCinemaFov, cityCinemaPitchDelta } from './cinemaView';
 import { cameraPosition, rideStiffness, fullPullBack, fitDistance, followLead, followStiffness, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_RUN, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, yawAfter, zoomAfter } from './cameraRig';
 import { angleDiff, headingOf, octantHeading, towardViewer, type P3 } from './coords';
 import { WARP_FAR } from '../../map/mapCard';
@@ -61,13 +63,17 @@ import { doorwayOf, outsideSpots, outsideTalkStep, sameSetting, type Doorway, ty
 import { buildInterior, isInteriorId, type InteriorId, type RoomSet } from '../interiors/rooms';
 import { homeRoomKey, placeHome } from '../interiors/recipes/myhome';
 import { RoomStage } from './roomStage';
-import { FishShow, pierWalk, type FishPhase } from './fishShow';
+import { FishShow, nearHarbourFish, pierWalk, standForFish, type FishPhase } from './fishShow';
 import { tl, tr } from '../../../../i18n';
+import { TOWN_PROBE } from '../probe';
 
 export type { ActKind, BurstKind, Near, SafeInsets, StageTarget } from '../../engine/stage';
 
 const DAY_PAL = paletteFor('day');
 const NIGHT_PAL = paletteFor('night');
+// Westbay's skies vs AFK (2026-12-11): pale warm day; night is deep navy almost black — not purple horizon
+const CITY_DAY_PAL = { ...DAY_PAL, skyTop: '#7eb8e8', skyBottom: '#f5e0c0' };
+const CITY_NIGHT_PAL = { ...NIGHT_PAL, skyTop: '#05040f', skyBottom: '#14102a' };
 const EMPTY_STATE: StageState = { built: [], decorations: [], lit: {}, marker: {}, theme: 'day' };
 /** Kept for the session: coming back puts the player where they were. */
 /** (by the map's rows: the city with other guests is another world object, the same map) */
@@ -80,6 +86,12 @@ const CINEMA_PITCH_MIN = 0.28;
 const CINEMA_PITCH_MAX = 1.35;
 const CINEMA_DIST_MIN = 7;
 const CINEMA_IDLE = 5;
+/** Westbay's cinema opening (three/scene/cinemaView.ts keeps these as numbers a test can read) and how far its idle sway turns (radians). */
+const CITY_CINEMA = CITY_CINEMA_VIEW;
+const CITY_SWAY = 0.5;
+/** Radius (tiles) of Westbay's cutaway tunnel from the street camera to the player (materials.ts Shared.tunnel).
+ *  Was 3.2 — ate whole façades into dither at night (owner 2026-12-11 "đèn giật giật"). */
+const CITY_CUTAWAY_R = 2.2;
 /** Cinema: how tightly the view follows the learner's drag once the glide in is over (higher: closer to the pointer). */
 const CINEMA_W = 13;
 /**
@@ -241,6 +253,15 @@ interface Person {
   pendingUntil: number;
   /** Footfalls of the gait seen so far (a runner puffs dust at each new one). */
   falls?: number;
+  /**
+   * Far from the middle of the view the body is posed every few frames, not every one (the detail's farEvery): the time
+   * not posed yet (s), and which of those frames is this one's (spread so they do not all fall on the same frame).
+   */
+  lag?: number;
+  slot?: number;
+  /** Casts a shadow (the detail's shadowPeople nearest do), and when that was last put on its meshes (engine s). */
+  cast?: boolean;
+  castAt?: number;
 }
 
 /** Walking starts above this pace and ends below WALK_OFF held for WALK_OFF_TIME (tiles/s, s). */
@@ -264,7 +285,7 @@ const UP_Y = new Vector3(0, 1, 0);
 const SLIDE_TIME = 0.45;
 
 /** How near a parked vehicle the player gets on it (tiles from its middle): the button shows, E works, a tap gets on. */
-const RIDE_REACH = 2;
+const RIDE_REACH = 2.8;
 /** Those talking aside nearer than this (tiles) to the player are framed with them (goal). */
 const ASIDE_FRAME = 4.5;
 
@@ -392,14 +413,18 @@ export class TownEngine3D {
   private focus: PlaceId | null = null;
   private hint: PlaceId | null = null;
   /** What can be ridden (TownWorld.vehicles): where each is parked (or, the one ridden, drawn now), its model. */
-  private rides: { kind: VehicleKind; x: number; y: number; heading: number; mesh: Mesh; own?: string; speed?: number; v?: number; parked?: boolean; keeper?: string }[] = [];
+  private rides: { kind: VehicleKind; x: number; y: number; heading: number; mesh: Mesh; own?: string; speed?: number; v?: number; parked?: boolean; keeper?: string; taken?: boolean }[] = [];
   /**
    * Asked before getting on a vehicle parked about (not the learner's own): borrow, or pay the rent; false = not
    * now (core/town/rideTerms.ts, features/town/rideDeal.ts). None set: on as before.
    */
   private rideGate: ((p: ParkedRide) => boolean) | null = null;
+  /** Why no vehicle may be got on now (hurt after a tumble: owner, 2026-12-12), said over the learner; null = free. */
+  private rideLock: string | null = null;
   /** What other modules drive each frame in the open world (Westbay's traffic: features/town/streets). */
   private extras = new Set<StageExtra>();
+  /** The camera shaken by a punch (streets/fight.ts): how hard, fading. */
+  private joltK = 0;
   private ridesMade = false;
   /** Two flocks over the view by day (birds.ts). */
   private birds: Birds | null = null;
@@ -407,6 +432,8 @@ export class TownEngine3D {
   private umbrellas: Umbrellas | null = null;
   /** The one the player rides (an index of `rides`), -1 = on foot. */
   private riding = -1;
+  /** The walker is inside the ambulance: the van is drawn, the body is not (streetsWorld). */
+  private playerAboard = false;
   /** The quest followed (setGuide), its way (tile-grid points, found twice a second) and how long that is (tiles). */
   private guide: TravelTarget | null = null;
   private guideWay: { x: number; y: number }[] = [];
@@ -415,7 +442,7 @@ export class TownEngine3D {
   private full = false;
   private overview = false;
   /** Cinema: a free camera high over the whole city (the learner's own pan, turn, tilt and zoom); null when off. */
-  private cinema: { at: P3; dist: number; pitch: number; touched: number; vx: number; vz: number; held: boolean } | null = null;
+  private cinema: { at: P3; dist: number; pitch: number; touched: number; vx: number; vz: number; held: boolean; idleAt: number; yaw0: number } | null = null;
   private speaking: string | null = null;
   /** An episode's neighbour is in the room (setVisitorIn). */
   private visitorIn = true;
@@ -478,12 +505,24 @@ export class TownEngine3D {
   /** "Đồ họa" (core/town/graphics.ts): what this level turns on; the slow-frame steps below lighten from it. */
   private gfx: GfxFlags = flagsFor('high');
   private gfxOff: (() => void) | null = null;
+  /** The people's share of the level (../detail.ts motionFor): how many of the nearest move every frame, the others
+   * every `farEvery` frames, spring bones, how many cast a shadow. */
+  private motion: PeopleLod = motionFor('high');
+  /** Beyond this squared distance from the view's middle (tiles²) somebody moves on the lighter schedule (syncPeople). */
+  private fullD2 = Infinity;
+  /** Beyond this one somebody casts no shadow (motion.shadowPeople). */
+  private shadowD2 = Infinity;
+  /** Scratch for syncPeople's ranking (no array made per frame). */
+  private d2s = new Float64Array(64);
   /** Frame times are not counted before this (engine seconds): see quiet(). */
   private quietUntil = WARM_SECONDS;
   private stats: Stats3D = { fps: 0, frameMs: 0, calls: 0, triangles: 0, pixelRatio: 1, cpuMs: 0, shadows: true, ready: false };
   private fpsAcc = { n: 0, sum: 0, at: 0 };
   /** The talk being staged, the room shown instead of the town (null: the town), the rooms made so far. */
   private staged: Staged | null = null;
+  /** Which staged talk the avatar wait belongs to, and when that wait ends (wall ms). */
+  private dressFor: Staged | null = null;
+  private dressBy = 0;
   private room: RoomStage | null = null;
   private readonly rooms = new Map<string, RoomSet>();
   /** The fishing panel is open: the player out on the pier with the rod (fishShow.ts). */
@@ -514,7 +553,8 @@ export class TownEngine3D {
     this.world = world;
     this.activitySpots = Object.entries(world.activities ?? {}) as [ActivitySpotId, { stand: Tile }][];
     this.gfx = flagsFor(resolveGfx(getGfxChoice(), readDevice()));
-    this.renderer = new WebGLRenderer({ canvas, antialias: this.gfx.antialias, alpha: true, powerPreference: 'high-performance' });
+    // logarithmic depth: tall Westbay towers + close zoom used to z-fight / shimmer on overlapping faces
+    this.renderer = new WebGLRenderer({ canvas, antialias: this.gfx.antialias, alpha: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
     // anything failing from here on would leave this context behind (a browser keeps only a few): free it, then fail
     try {
       this.renderer.setClearColor(0x000000, 0);
@@ -530,7 +570,10 @@ export class TownEngine3D {
       this.town.setShadows(this.gfx.shadows, this.gfx.shadowSize);
       this.stats.shadows = this.gfx.shadows;
       this.town.setGfx(this.gfx);
+      this.motion = motionFor(this.gfx.level);
+      setAvatarBudget(this.motion.avatars, this.motion.drivers);
       this.gfxOff = subscribeGfx(() => this.setGraphics());
+      setAvatarWarmUp((avatar) => this.warmAvatar(avatar));
       this.sim = new TownSim(world, Math.random, startAt ?? lastPlayerTile.get(world.rows), { life: true });
       const ring = new RingGeometry(0.34, 0.44, 32);
       ring.rotateX(-Math.PI / 2);
@@ -560,7 +603,7 @@ export class TownEngine3D {
     }
     const p = this.sim.player;
     this.target = { x: p.x, y: 0, z: p.y };
-    if (import.meta.env.DEV) (window as unknown as { __town3d?: TownEngine3D }).__town3d = this;
+    if (TOWN_PROBE) (window as unknown as { __town3d?: TownEngine3D }).__town3d = this;
   }
 
   /**
@@ -577,6 +620,8 @@ export class TownEngine3D {
     }
     this.skyT = -1;
     this.skyDirty = true;
+    // snap night so a headless shot at noon is not stuck mid-dawn lerp
+    if (this.skyForce) this.night = this.skyForce.night;
     // (what reads the sky as a rule sees the held one too: core/town/skyNow.ts holdSky)
     holdSky(this.skyForce ? { sky: this.skyForce, wet: this.wetForce ?? 0 } : null);
   }
@@ -976,7 +1021,8 @@ export class TownEngine3D {
     this.renderer.dispose();
     // free the context at once (a browser keeps only a few): the next visit makes a new one (a lost one is gone already)
     if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss();
-    if (import.meta.env.DEV) {
+    setAvatarWarmUp(null);
+    if (TOWN_PROBE) {
       const w = window as unknown as { __town3d?: TownEngine3D };
       if (w.__town3d === this) delete w.__town3d;
     }
@@ -1084,7 +1130,7 @@ export class TownEngine3D {
       if (this.staged !== s || s.phase !== 'go') return;
       this.sim.engage(s.placeId);
       this.sim.bringOver(s.placeId);
-      this.talkOutside(s);
+      if (s.arrivedAt < 0) s.arrivedAt = this.t;
     };
     if (now || !this.sim.walkToResident(s.placeId, there)) there();
   }
@@ -1495,6 +1541,9 @@ export class TownEngine3D {
     const room = this.makeRoom(s);
     if (this.room && this.room !== room) this.room.dispose();
     this.room = room;
+    // its shaders (a room's lights make programs of their own) compiled in the background while the stage stays dark,
+    // the room not drawn till then (render): its first frame never waits on the graphics driver (docs/town.md §38)
+    this.warmRoom(room);
     s.phase = 'room';
     if (s.doorway) this.sim.goInside(s.placeId, s.doorway.door, 600);
     s.hid = false;
@@ -1505,6 +1554,42 @@ export class TownEngine3D {
     const run = s.ready;
     s.ready = null;
     run?.();
+  }
+
+  /** The room being compiled (enterRoom) is not drawn while the stage is dark. */
+  private roomWarming: RoomStage | null = null;
+
+  private warmRoom(room: RoomStage): void {
+    let ready: Promise<unknown>;
+    try {
+      ready = this.renderer.compileAsync(room.scene, room.camera);
+    } catch {
+      return;
+    }
+    this.roomWarming = room;
+    const done = () => {
+      if (this.roomWarming === room) this.roomWarming = null;
+    };
+    ready.then(done, done);
+    this.fade.waitFor(ready, 1.5);
+  }
+
+  /**
+   * An avatar just put on (chars/vrmPeople.ts setAvatarWarmUp): its programs compiled for the scene it stands in (the
+   * town's, a room's), in the background; at most 2 s (the person is not drawn meanwhile).
+   */
+  private warmAvatar(avatar: Object3D): Promise<void> {
+    let scene: Object3D = avatar;
+    while (scene.parent) scene = scene.parent;
+    if (!(scene as Scene).isScene || !this.running) return Promise.resolve();
+    const cam = this.room && scene === this.room.scene ? this.room.camera : this.camera;
+    let ready: Promise<unknown>;
+    try {
+      ready = this.renderer.compileAsync(avatar, cam, scene as Scene);
+    } catch {
+      return Promise.resolve();
+    }
+    return Promise.race([ready.then(() => undefined, () => undefined), new Promise<void>((r) => window.setTimeout(r, 2000))]);
   }
 
   /** Out of the room at the dark: the player outside its door facing the street, the camera on them again. */
@@ -1563,6 +1648,47 @@ export class TownEngine3D {
     run?.();
   }
 
+  /**
+   * People the talk camera is about to frame. Dressed while the player is still walking there, so the panel does not
+   * open on an empty street and then have them pop in once their files arrive (owner, 2026-12-12: after the answer
+   * they appeared like ghosts).
+   */
+  private dressAround(x: number, y: number): void {
+    const lim = Math.max(18, this.reach + 3);
+    const one = (a: Actor) => {
+      if ((a as Resident).hidden) return;
+      if (Math.hypot(a.x - x, a.y - y) > lim) return;
+      const p = this.personFor(a);
+      if (p && a.kind !== 'player') dressWhenNear(p.ch, a.x - x, a.y - y);
+    };
+    for (const r of this.sim.residents.values()) one(r);
+    for (const f of this.sim.folk) one(f);
+  }
+
+  /** Nobody in the talk's view is still waiting for the avatar they will be seen in. */
+  private crowdDrawn(x: number, y: number): boolean {
+    const lim = Math.max(18, this.reach + 3);
+    const ok = (a: Actor) => {
+      if ((a as Resident).hidden) return true;
+      if (Math.hypot(a.x - x, a.y - y) > lim) return true;
+      const p = this.people.get(a.id);
+      if (!p) return false;
+      return !avatarPending(p.ch);
+    };
+    for (const r of this.sim.residents.values()) if (!ok(r)) return false;
+    for (const f of this.sim.folk) if (!f.hidden && !ok(f)) return false;
+    return true;
+  }
+
+  /** Wall time, not the stage clock: a hidden tab's clock barely moves, and the panel must still open. */
+  private dressWaited(s: Staged): boolean {
+    if (this.dressFor !== s) {
+      this.dressFor = s;
+      this.dressBy = performance.now() + 4000;
+    }
+    return performance.now() >= this.dressBy;
+  }
+
   /** Each frame while a talk is walked to: in the room once the player is at its door; outside once both are there. */
   private updateStaging(): void {
     const s = this.staged;
@@ -1576,6 +1702,8 @@ export class TownEngine3D {
       }
     }
     if (s.arrivedAt < 0) return;
+    const hold = s.spots?.resident ?? this.sim.residents.get(s.placeId);
+    if (hold) this.dressAround(hold.x, hold.y);
     if (s.doorway) {
       s.phase = 'enter';
       this.dip(() => {
@@ -1589,7 +1717,12 @@ export class TownEngine3D {
       });
       return;
     }
-    const sp = s.spots!;
+    if (!s.spots) {
+      if (hold && !this.crowdDrawn(hold.x, hold.y) && !this.dressWaited(s)) return;
+      this.talkOutside(s);
+      return;
+    }
+    const sp = s.spots;
     const r = this.sim.residents.get(s.placeId);
     if (!r) {
       this.dropStaging();
@@ -1597,6 +1730,8 @@ export class TownEngine3D {
     }
     const there = !r.hidden && r.path.length === 0 && Math.hypot(r.x - sp.resident.x, r.y - sp.resident.y) < 0.2;
     if (there) {
+      // the camera stays on the walk until the people in that view are dressed; then the panel, not a pop mid-question
+      if (hold && !this.crowdDrawn(hold.x, hold.y) && !this.dressWaited(s)) return;
       this.talkOutside(s);
       return;
     }
@@ -1672,6 +1807,30 @@ export class TownEngine3D {
     return best;
   }
 
+  /**
+   * A car taken from Westbay's traffic (streets/fight.ts, a carjack won): one ride of that look where it stood, kept
+   * like a car parked about that nobody keeps, and the learner put in its seat. The one taken before goes if it is not
+   * ridden (one at a time).
+   */
+  private takeCar(kind: VehicleKind, v: number, at: { x: number; y: number }, heading: number): boolean {
+    if (this.paused || !this.ready || !this.ridesMade) return false;
+    const old = this.rides.findIndex((r) => r.taken);
+    if (old >= 0 && old !== this.riding) {
+      const r = this.rides[old];
+      this.town.scene.remove(r.mesh);
+      r.mesh.geometry.dispose();
+      this.rides.splice(old, 1);
+      if (this.riding > old) this.riding -= 1;
+    }
+    const mesh = vehicleMesh(kind, v, this.town.mats.std);
+    if (!mesh) return false;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.town.scene.add(mesh);
+    this.rides.push({ kind, x: at.x, y: at.y, heading, mesh, v, taken: true });
+    return this.mount(this.rides.length - 1, true);
+  }
+
   /** The vehicle ridden and which of its colours (the models' index), for how the police describe the learner. */
   rideLook(): { kind: VehicleKind; v: number } | null {
     const r = this.riding >= 0 ? this.rides[this.riding] : null;
@@ -1680,7 +1839,29 @@ export class TownEngine3D {
 
   /** Add something driven each frame (its `update`), until the returned function is called (it is disposed then). */
   addExtra(make: (ctx: StageExtraCtx) => StageExtra): () => void {
-    const x = make({ scene: this.town.scene, lift: (x, y) => this.town.lift(x, y), mats: this.town.mats, sim: this.sim, rideLook: () => this.rideLook(), inRoom: () => !!this.room });
+    const x = make({
+      scene: this.town.scene,
+      lift: (x, y) => this.town.lift(x, y),
+      mats: this.town.mats,
+      sim: this.sim,
+      rideLook: () => this.rideLook(),
+      inRoom: () => !!this.room,
+      hidePlayer: (on) => {
+        this.playerAboard = on;
+      },
+      playerPunch: () => {
+        const me = this.people.get('player');
+        if (me && this.riding < 0) this.startShot(me, 'punch');
+      },
+      personShot: (id, act) => {
+        const p = id === 'player' && this.riding >= 0 ? null : this.people.get(id);
+        if (p) this.startShot(p, act);
+      },
+      jolt: (k) => {
+        if (!this.still) this.joltK = Math.max(this.joltK, k);
+      },
+      takeCar: (kind, v, at, heading) => this.takeCar(kind, v, at, heading),
+    });
     this.extras.add(x);
     return () => {
       if (this.extras.delete(x)) x.dispose();
@@ -1712,12 +1893,21 @@ export class TownEngine3D {
     this.rideGate = gate;
   }
 
+  /** No vehicle at all while set (the text is said over the learner when they try); null lifts it. */
+  setRideLock(why: string | null): void {
+    this.rideLock = why;
+  }
+
   /**
    * The learner's own vehicle (data/townGarage.ts, owner 2026-11-26: "phải có mua đứt luôn chứ") brought to where they
    * stand and ridden: one at a time (another one called puts the first away). False = not now (a talk, a dip, a room).
    */
   summonRide(id: string, kind: VehicleKind, v: number, speed: number): boolean {
     if (this.paused || !this.ready || !this.ridesMade || this.busy()) return false;
+    if (this.rideLock && this.riding < 0) {
+      this.float('player', this.rideLock);
+      return false;
+    }
     if (this.riding >= 0 && this.rides[this.riding].own === id) return true;
     this.dismount();
     this.cancelWalk();
@@ -1741,7 +1931,7 @@ export class TownEngine3D {
       i = this.rides.length - 1;
     }
     const r = this.rides[i];
-    const off = this.seatOffset(kind, heading);
+    const off = this.seatOffset(kind, heading, v);
     r.x = p.x - off.x;
     r.y = p.y - off.y;
     r.heading = heading;
@@ -1757,16 +1947,16 @@ export class TownEngine3D {
 
   /**
    * From a vehicle's middle to where its rider is (world tiles), the vehicle heading `heading`: along it to the seat,
-   * and for an avatar in a car sideways to the driver's seat (vehicles3d.ts seatPlace).
+   * and for an avatar in a car sideways to the driver's seat (vehicles3d.ts seatPlace; `v` = car style).
    */
-  private seatOffset(kind: VehicleKind, heading: number): { x: number; y: number } {
-    const s = seatPlace(kind, heading);
+  private seatOffset(kind: VehicleKind, heading: number, v = 0): { x: number; y: number } {
+    const s = seatPlace(kind, heading, v);
     return { x: s.x, y: s.y };
   }
 
   /** How high the rider's seat is (tiles): the cushion's top for an avatar in a car, else where the round body sits. */
-  private seatHeight(kind: VehicleKind): number {
-    return seatPlace(kind, 0).h;
+  private seatHeight(kind: VehicleKind, v = 0): number {
+    return seatPlace(kind, 0, v).h;
   }
 
   /**
@@ -1785,6 +1975,11 @@ export class TownEngine3D {
 
   private mount(i: number, force = false): boolean {
     const r = this.rides[i];
+    if (!r) return false;
+    if (this.rideLock) {
+      this.float('player', this.rideLock);
+      return false;
+    }
     // a vehicle parked about: borrowed or rented first (none for the learner's own); with no gate set (the page has not
     // given one yet), a parked one stays where it is: never on for nothing
     if (!force && r.parked && !(this.rideGate?.(this.parkedOf(r)) ?? false)) return false;
@@ -1793,7 +1988,7 @@ export class TownEngine3D {
     const spec = RIDES[r.kind];
     this.cancelWalk();
     // onto its seat, facing the way it faces
-    const off = this.seatOffset(r.kind, r.heading);
+    const off = this.seatOffset(r.kind, r.heading, r.v ?? 0);
     this.sim.placePlayer({ x: r.x + off.x, y: r.y + off.y }, r.heading);
     this.riding = i;
     this.ridePace = r.speed ?? spec.speed;
@@ -1827,12 +2022,14 @@ export class TownEngine3D {
     if (!this.ridesMade && this.ready) {
       this.ridesMade = true;
       (this.world.vehicles ?? []).forEach((v, i) => {
-        const mesh = vehicleMesh(v.kind, i, this.town.mats.std);
+        // own look index (colour + silhouette); never fall back to park order alone — that made every kerb car twin
+        const look = v.v ?? i * 7 + 3;
+        const mesh = vehicleMesh(v.kind, look, this.town.mats.std);
         if (!mesh) return;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         this.town.scene.add(mesh);
-        this.rides.push({ kind: v.kind, x: v.at.x + 0.5, y: v.at.y + 0.5, heading: v.heading, mesh, v: i, parked: true, ...(v.keeper ? { keeper: v.keeper } : {}) });
+        this.rides.push({ kind: v.kind, x: v.at.x + 0.5, y: v.at.y + 0.5, heading: v.heading, mesh, v: look, parked: true, ...(v.keeper ? { keeper: v.keeper } : {}) });
       });
     }
     const me = this.people.get('player');
@@ -1842,7 +2039,7 @@ export class TownEngine3D {
       if (i === this.riding && me) {
         // the seat under the player, the vehicle the way the body faces; a horse's back rises and falls at a trot
         r.heading = me.heading;
-        const off = this.seatOffset(r.kind, r.heading);
+        const off = this.seatOffset(r.kind, r.heading, r.v ?? 0);
         r.x = me.rx - off.x;
         r.y = me.rz - off.y;
         r.mesh.position.set(r.x, this.town.lift(r.x, r.y), r.y);
@@ -1955,7 +2152,12 @@ export class TownEngine3D {
     }
     if (this.cinema) return;
     const S = this.world.size;
-    this.cinema = { at: { x: this.target.x, y: 0, z: this.target.z }, dist: S * 1.25, pitch: CINEMA_PITCH, touched: this.t, vx: 0, vz: 0, held: false };
+    // (Westbay opens from the south-east over the island at its north-west: the skyline and the far city behind it in
+    // the picture; the town's opens over where the player stands)
+    const city = this.world.roads === 'asphalt';
+    this.cinema = city
+      ? { at: { x: S * CITY_CINEMA.x, y: CITY_CINEMA.y, z: S * CITY_CINEMA.z }, dist: S * CITY_CINEMA.dist, pitch: CITY_CINEMA.pitch, touched: this.t, vx: 0, vz: 0, held: false, idleAt: -1, yaw0: this.yawGoal }
+      : { at: { x: this.target.x, y: 0, z: this.target.z }, dist: S * 1.25, pitch: CINEMA_PITCH, touched: this.t, vx: 0, vz: 0, held: false, idleAt: -1, yaw0: this.yawGoal };
   }
 
   /** Cinema: the pointer is let go: the view glides on from the speed it had (a pointer held still stops it). */
@@ -1980,7 +2182,7 @@ export class TownEngine3D {
     }
     // the ground follows the pointer one to one: a pixel is as many tiles as the picture is wide at this distance;
     // a drag up or down is longer on the ground the flatter the view
-    const kx = (2 * Math.tan((FOV * Math.PI) / 360) * c.dist) / Math.max(300, this.viewH);
+    const kx = (2 * Math.tan((this.camera.fov * Math.PI) / 360) * c.dist) / Math.max(300, this.viewH);
     const ky = kx / Math.max(0.35, Math.sin(c.pitch));
     const S = this.world.size;
     // the map follows the pointer: right on the ground is (sin yaw, -cos yaw), away from the camera (−cos yaw, −sin yaw)
@@ -2201,7 +2403,7 @@ export class TownEngine3D {
       else if (!v.built && v.site && this.sim.isSite(v.id)) boxes.push({ hit: { kind: 'place', placeId: v.id, built: false }, box: v.box });
     }
     for (const [id, a] of this.town.activities) boxes.push({ hit: { kind: 'activity', id }, box: a.box });
-    return pick3(this.rayAt(x, y), people, boxes, this.world.size, (t) => walkable(t, this.sim.world), this.town.lift);
+    return pick3(this.rayAt(x, y), people, boxes, this.world.size, (t) => walkable(t, this.sim.world), this.town.lift, (gx, gz) => onDeck(this.world, gx, gz));
   }
 
   /** The mouse moved over the canvas (CSS px): what is under it now. */
@@ -2276,6 +2478,9 @@ export class TownEngine3D {
     } else if (hit.kind === 'place') {
       const id = hit.placeId;
       this.sim.walkToDoor(id, () => this.cb.onLot?.(id));
+    } else if (hit.at && onDeck(this.world, hit.at.x, hit.at.z)) {
+      // harbour planks hang past the last on-map tile: walk to the exact point, not tile 83's centre
+      this.sim.walkToTile(hit.tile, undefined, { x: hit.at.x, y: hit.at.z });
     } else {
       this.sim.walkToTile(hit.tile);
     }
@@ -2287,9 +2492,17 @@ export class TownEngine3D {
     if (c) {
       c.touched = this.t;
       const S = this.world.size;
-      if (change.wheel) c.dist *= Math.exp(change.wheel * 0.0016);
+      const city = this.world.roads === 'asphalt';
+      const before = c.dist;
+      // city: snappier wheel so near↔far feels like AFK (owner 2026-12-11 "zoom thế nào cũng được")
+      if (change.wheel) c.dist *= Math.exp(change.wheel * (city ? 0.0024 : 0.0016));
       if (change.pinch && change.pinch > 0) c.dist /= change.pinch;
-      c.dist = Math.min(S * 1.5, Math.max(CINEMA_DIST_MIN, c.dist));
+      const min = city ? S * CITY_CINEMA_DIST_MIN : CINEMA_DIST_MIN;
+      const max = city ? S * CITY_CINEMA_DIST_MAX : S * 1.5;
+      c.dist = Math.min(max, Math.max(min, c.dist));
+      if (city) {
+        c.pitch = Math.min(CINEMA_PITCH_MAX, Math.max(CINEMA_PITCH_MIN, c.pitch + cityCinemaPitchDelta((c.dist - before) / S)));
+      }
       return;
     }
     this.zoomUser = zoomAfter(this.zoomUser, change);
@@ -2358,6 +2571,8 @@ export class TownEngine3D {
           this.mount(this.nearRide());
           return true;
         }
+        // nothing of the town's own here: something an extra offers (a driving car to take: streets/streetsWorld.ts)
+        if (!n) for (const x of this.extras) if (x.use?.()) return true;
         if (n && n.kind !== 'resident') this.cancelWalk();
         if (!n) this.cb.onIdleAct?.();
         else if (n.kind === 'activity') this.cb.onActivity?.(n.id);
@@ -2458,6 +2673,12 @@ export class TownEngine3D {
       if (this.visible) this.raf = requestAnimationFrame(this.frame);
       return;
     }
+    // the software level (graphics.ts frameCap): every other screen frame is skipped, the CPU draws half as often
+    const cap = this.gfx.frameCap;
+    if (cap > 0 && this.last && now - this.last < 1000 / cap - 4) {
+      if (this.visible) this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
     const began = performance.now();
     const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 0;
     const realDt = this.last ? (now - this.last) / 1000 : 0;
@@ -2515,7 +2736,8 @@ export class TownEngine3D {
     // the air and the ground: mist, wet ground, cloud shadows, the sky's colours (skyLook.ts)
     if (this.airDue || this.night !== nightWas) {
       this.airDue = false;
-      const a = airNow(this.sky, this.night, this.wet, DAY_PAL, NIGHT_PAL);
+      const city = this.world.roads === 'asphalt';
+      const a = airNow(this.sky, this.night, this.wet, city ? CITY_DAY_PAL : DAY_PAL, city ? CITY_NIGHT_PAL : NIGHT_PAL);
       this.skyPals = a.pals;
       this.town.setAir(a.air);
       // the clouds the camera can see (scene/clouds.ts): as many and as grey as the sky, lit by its hour
@@ -2611,6 +2833,16 @@ export class TownEngine3D {
     if (this.visible) this.raf = requestAnimationFrame(this.frame);
   };
 
+  /** Frames drawn since the stage started (TownStage3D's first-seconds fps check on a software renderer). */
+  frameCount(): number {
+    return this.frames;
+  }
+
+  /** The level drawn now ("Đồ họa" resolved on this device). */
+  gfxLevel(): GfxFlags['level'] {
+    return this.gfx.level;
+  }
+
   /** Nothing of the camera is moving and nothing flies over the town. */
   private settled(): boolean {
     const v = Math.abs(this.targetV.x) + Math.abs(this.targetV.z) + Math.abs(this.distV) + Math.abs(this.pitchV) + Math.abs(this.yawV);
@@ -2695,7 +2927,8 @@ export class TownEngine3D {
   /** The lighter steps this device has, in order (a screen of one pixel ratio has no first step). */
   private steps(): readonly ('sharp' | 'shadow-small' | 'shadow-off' | 'coarse')[] {
     const full = pixelRatioFor(this.gfx, window.devicePixelRatio);
-    if (!this.gfx.shadows) return full > 1.01 ? ['sharp', 'coarse'] : ['coarse'];
+    // (the software level is drawn coarser than 'coarse' already: nothing left to step down)
+    if (!this.gfx.shadows) return full > 1.01 ? ['sharp', 'coarse'] : full > 0.76 ? ['coarse'] : [];
     return full > 1.01 ? ['sharp', 'shadow-small', 'shadow-off', 'coarse'] : ['shadow-small', 'shadow-off', 'coarse'];
   }
 
@@ -2718,7 +2951,9 @@ export class TownEngine3D {
     this.quality = k;
     const on = (step: (typeof steps)[number]) => steps.indexOf(step) >= 0 && steps.indexOf(step) < k;
     const full = pixelRatioFor(this.gfx, window.devicePixelRatio);
-    this.prCap = on('coarse') ? 0.75 : on('sharp') ? Math.max(1, full - 0.5) : full;
+    this.prCap = on('coarse') ? Math.min(0.75, full) : on('sharp') ? Math.max(1, full - 0.5) : full;
+    // slow without shadows: the people lighten too (fewer posed every frame, no spring bones)
+    this.motion = on('shadow-off') || on('coarse') ? lighterMotion('low', this.gfx.level) : motionFor(this.gfx.level);
     if (on('shadow-off')) {
       if (this.stats.shadows) {
         // without shadows every shader is a different one: they are compiled in the background (the town goes on
@@ -2756,6 +2991,8 @@ export class TownEngine3D {
     const next = flagsFor(resolveGfx(getGfxChoice(), readDevice()));
     this.gfx = next;
     this.town.setGfx(next);
+    const lod = motionFor(next.level);
+    setAvatarBudget(lod.avatars, lod.drivers);
     this.prCap = next.pixelRatioMax;
     this.quality = -1;
     this.setQuality(0);
@@ -2792,10 +3029,11 @@ export class TownEngine3D {
     this.town.setWeather(this.sky.mix.cloud, this.sky.glow * (1 - this.night * 0.5));
     this.skyDirty = false;
     const rig = lightRig(this.night);
-    // (a grey day is a little darker; a flash of lightning multiplies this)
-    this.baseExposure = rig.exposure * (1 - 0.14 * this.sky.mix.cloud * (1 - this.night));
+    // Westbay day a touch hotter so soft-renderer / cinema still reads sunny (owner 2026-12-11)
+    const cityDayBoost = this.world.roads === 'asphalt' && this.night < 0.4 ? 1.18 : 1;
+    this.baseExposure = rig.exposure * cityDayBoost * (1 - 0.14 * this.sky.mix.cloud * (1 - this.night));
     this.townExposure = this.baseExposure * (1 + 1.5 * this.flash);
-    this.renderer.toneMappingExposure = this.room ? roomExposure(this.night) : rig.exposure;
+    this.renderer.toneMappingExposure = this.room ? roomExposure(this.night) : this.baseExposure;
     for (const p of this.people.values()) p.ch.setNight(this.night);
     this.room?.setNight(this.night);
     this.pal = paletteFor(this.night > 0.5 ? 'night' : 'day');
@@ -2829,7 +3067,18 @@ export class TownEngine3D {
     if (this.cinema && !snap && dt > 0) {
       const c = this.cinema;
       const S = this.world.size;
-      if (this.t - c.touched > CINEMA_IDLE) this.yawGoal -= dt * 0.035;
+      if (this.t - c.touched > CINEMA_IDLE) {
+        if (this.world.roads !== 'asphalt') this.yawGoal -= dt * 0.035;
+        else {
+          // Westbay's idle turn is a slow sway over the skyline, not a full circle (a view from the north-west has the
+          // far city behind the camera): back and forth about where the view was left
+          if (c.idleAt < 0) {
+            c.idleAt = this.t;
+            c.yaw0 = this.yawGoal;
+          }
+          this.yawGoal = c.yaw0 + CITY_SWAY * Math.sin((this.t - c.idleAt) * 0.07);
+        }
+      } else c.idleAt = -1;
       // after a drag the view glides on and slows (a flick keeps going a moment)
       if (!c.held && Math.abs(c.vx) + Math.abs(c.vz) > 0.05) {
         c.at.x = Math.min(S * 1.8, Math.max(-S * 0.8, c.at.x + c.vx * dt));
@@ -2899,11 +3148,26 @@ export class TownEngine3D {
       if (Math.abs(this.shift.x - this.shiftGoal.x) + Math.abs(this.shift.y - this.shiftGoal.y) < 0.01) this.shift = { ...this.shiftGoal };
     }
     const pos = cameraPosition(this.target, this.yaw, this.pitch, this.dist);
+    if (this.joltK > 0.002) {
+      // a punch landed: the view shakes a moment (fading in about a third of a second)
+      const k = this.joltK * 0.22;
+      pos.x += Math.sin(this.t * 61) * k;
+      pos.y += Math.sin(this.t * 47 + 1.3) * k * 0.7;
+      pos.z += Math.cos(this.t * 53) * k;
+      this.joltK = Math.max(0, this.joltK - dt * 3);
+    } else this.joltK = 0;
     this.camera.position.set(pos.x, pos.y, pos.z);
     this.camera.lookAt(this.target.x, this.target.y, this.target.z);
-    this.camera.near = Math.max(0.3, this.dist * 0.3);
-    this.camera.far = this.dist * 3 + this.world.size * 2;
+    // never scale near with dist — cinema far zoom made near ≈ 0.3×dist (100+ tiles) and sliced the city
+    // ("zoom cứ dính tường", owner 2026-12-11). Logarithmic depth keeps precision with a small near.
+    this.camera.near = 0.35;
+    this.camera.far = Math.max(this.dist * 5 + this.world.size * 4, 400);
     this.camera.setViewOffset(this.viewW, this.viewH, -this.shift.x, -this.shift.y, this.viewW, this.viewH);
+    if (this.cinema && this.world.roads === 'asphalt') {
+      this.camera.fov = cityCinemaFov(this.cinema.dist / this.world.size);
+    } else {
+      this.camera.fov = this.cinema ? CITY_CINEMA_FOV : FOV;
+    }
     this.camera.updateProjectionMatrix();
   }
 
@@ -3023,8 +3287,12 @@ export class TownEngine3D {
   private nearNow(still: boolean): Near {
     const p = this.sim.player;
     if (still && (p.moving || p.v > 0.05)) return null;
+    // harbour jetty: Câu cá on the quay OR anywhere on the planks (stand-only reach hid the button mid-pier)
+    if (this.town.activities.has(SEA_FISH_THING) && nearHarbourFish(this.world, p.x, p.y)) {
+      return { kind: 'activity', id: SEA_FISH_THING };
+    }
     // (a thing that is not there now, the bus before its station, is no spot: town.activities has what stands)
-    const act = this.activitySpots.find(([id, a]) => this.town.activities.has(id) && Math.hypot(a.stand.x + 0.5 - p.x, a.stand.y + 0.5 - p.y) < SPOT_REACH);
+    const act = this.activitySpots.find(([id, a]) => id !== SEA_FISH_THING && this.town.activities.has(id) && Math.hypot(a.stand.x + 0.5 - p.x, a.stand.y + 0.5 - p.y) < SPOT_REACH);
     if (act) return { kind: 'activity', id: act[0] };
     let near: Near = null;
     let best = TALK_REACH;
@@ -3172,6 +3440,8 @@ export class TownEngine3D {
       p.last.x = a.x;
       p.last.y = a.y;
       p.ch.root.position.set(a.x, this.town.lift(a.x, a.y), a.y);
+      // (dressed a little before they walk into view: chars/vrmPeople.ts setAvatarReach; never the player, dressed below)
+      if (a.kind !== 'player') dressWhenNear(p.ch, a.x - this.target.x, a.y - this.target.z);
       return;
     }
     p.last.x = a.x;
@@ -3195,7 +3465,10 @@ export class TownEngine3D {
       tz += Math.sin(h) * SEAT_FORWARD;
       (p.ch as Character3DPlus).setSeatHeight?.(SEAT_TOP);
     }
-    if (a.kind === 'player' && this.riding >= 0) (p.ch as Character3DPlus).setSeatHeight?.(this.seatHeight(this.rides[this.riding].kind) + rideLift(this.rides[this.riding].mesh) * this.rideScale());
+    if (a.kind === 'player' && this.riding >= 0) {
+      const ride = this.rides[this.riding];
+      (p.ch as Character3DPlus).setSeatHeight?.(this.seatHeight(ride.kind, ride.v ?? 0) + rideLift(ride.mesh) * this.rideScale());
+    }
     // (what is ridden: an avatar poses for a bike, a horse, a car each in its way: chars/vrmBody.ts)
     if (a.kind === 'player') (p.ch as Partial<Character3DPlus>).ride = this.riding >= 0 ? this.rides[this.riding].kind : null;
     const gap = Math.hypot(tx - p.rx, tz - p.rz);
@@ -3289,9 +3562,65 @@ export class TownEngine3D {
     }
     // a resident fishing: the line runs out to the float on the water in front (never hanging onto the ground)
     if (a.kind === 'resident') (p.ch as Character3DPlus).castLine?.(want === 'fish' ? this.castOver(a) : null);
-    p.ch.update(this.still ? 0 : dt, this.still ? 0 : pace);
+    // the nearest move every frame; the others are posed every few frames with the time since (../detail.ts): their
+    // body still glides every frame (root above), only the limbs step less often, and their hair holds still
+    const ex = p.rx - this.target.x;
+    const ez = p.rz - this.target.z;
+    const full = this.still || a.kind === 'player' || !!pd || id === this.focus || id === this.speaking || ex * ex + ez * ez <= this.fullD2;
+    (p.ch as Partial<Character3DPlus>).springs = full && this.motion.springs;
+    this.castFor(p, a.kind === 'player' || ex * ex + ez * ez <= this.shadowD2);
+    if (full) {
+      p.ch.update(this.still ? 0 : dt + (p.lag ?? 0), this.still ? 0 : pace);
+      p.lag = 0;
+    } else {
+      p.lag = (p.lag ?? 0) + dt;
+      p.slot ??= this.people.size;
+      if ((this.frames + p.slot) % this.motion.farEvery === 0) {
+        p.ch.update(p.lag, pace);
+        p.lag = 0;
+      }
+    }
     this.footPuff(p);
     void id;
+  }
+
+  /**
+   * Somebody far casts no shadow on a lighter tier (the shadow pass draws every caster again: an avatar is about 23
+   * draws). Put on their meshes when it changes, and again each second while off (an avatar worn meanwhile casts).
+   */
+  private castFor(p: Person, cast: boolean): void {
+    if (p.cast === undefined && cast) return;
+    if (p.cast === cast && (cast || this.t < (p.castAt ?? 0))) return;
+    p.cast = cast;
+    p.castAt = this.t + 1;
+    p.ch.root.traverse((o) => {
+      if ((o as Mesh).isMesh) o.castShadow = cast;
+    });
+  }
+
+  /**
+   * Who moves every frame: the `fullMotion` nearest the middle of the view (their squared distance the bound, fullD2);
+   * the rest on the lighter schedule (place). Ranked without making an array per frame.
+   */
+  private rankPeople(): void {
+    const tx = this.target.x;
+    const tz = this.target.z;
+    let n = 0;
+    const add = (x: number, z: number) => {
+      if (n >= this.d2s.length) {
+        const g = new Float64Array(this.d2s.length * 2);
+        g.set(this.d2s);
+        this.d2s = g;
+      }
+      this.d2s[n++] = (x - tx) * (x - tx) + (z - tz) * (z - tz);
+    };
+    for (const r of this.sim.residents.values()) if (!r.hidden) add(r.x, r.y);
+    for (const f of this.sim.folk) if (!f.hidden) add(f.x, f.y);
+    const d = this.d2s.subarray(0, n).sort();
+    // (a little past the k-th: the one on the edge is not posed now every frame, now not, as the two move)
+    const bound = (k: number) => (n <= k ? Infinity : k <= 0 ? -1 : d[k - 1] * 1.05 + 0.5);
+    this.fullD2 = bound(this.motion.fullMotion);
+    this.shadowD2 = bound(this.motion.shadowPeople);
   }
 
   /** A little puff of dust under a runner's foot as it lands (not under reduced motion). */
@@ -3331,6 +3660,7 @@ export class TownEngine3D {
       this.talkWith = this.focus;
       this.talkSince = this.t;
     }
+    this.rankPeople();
     const seen = new Set<string>();
     for (const r of this.sim.residents.values()) {
       seen.add(r.id);
@@ -3342,7 +3672,7 @@ export class TownEngine3D {
       this.place(f.id, f, dt, !f.hidden);
     }
     seen.add('player');
-    this.place('player', this.sim.player, dt, true);
+    this.place('player', this.sim.player, dt, !this.playerAboard);
     // the cat
     const cat = this.sim.cat;
     if (cat) {
@@ -3710,9 +4040,10 @@ export class TownEngine3D {
     u.end();
   }
 
-  /** Raining hard enough to put an umbrella up (a shower, a storm; not a drizzle as the sky clears). */
+  /** Raining hard enough to put an umbrella up (aligned with visible rain streaks; not a clearing drizzle). */
   private get wetOut(): boolean {
-    return this.sky.mix.rain > 0.3;
+    // was 0.3: umbrellas stayed up while night streaks were too faint to see (owner 2026-12-12)
+    return this.sky.mix.rain > 0.45;
   }
 
   private updateKids(dt: number): void {
@@ -3817,9 +4148,10 @@ export class TownEngine3D {
 
   private render(): void {
     if (this.room) {
-      // a talk in a room: its own scene, lights, exposure and shot
+      // a talk in a room: its own scene, lights, exposure and shot (not while its shaders are still being compiled
+      // and the stage is dark: warmRoom)
       this.renderer.toneMappingExposure = roomExposure(this.night);
-      this.renderer.render(this.room.scene, this.room.camera);
+      if (this.roomWarming !== this.room || this.fade.k < 1) this.renderer.render(this.room.scene, this.room.camera);
       this.drawOverlay();
       return;
     }
@@ -3857,6 +4189,9 @@ export class TownEngine3D {
     this.town.update(this.t, this.target, Math.max(e.across, e.deep) * 1.25, this.still);
     // how far from the camera's target somebody is still drawn and animated (next frame's place): what shows, a margin
     this.reach = Math.max(e.across, e.deep) * 1.4 + 3;
+    // (avatars go on a little further out than people are drawn: on before they walk into view)
+    setAvatarReach(this.reach);
+    setAvatarView(this.reach);
     this.drawSky();
     this.renderer.render(this.town.scene, this.camera);
     this.drawOverlay();
@@ -3870,12 +4205,17 @@ export class TownEngine3D {
     const kx = W / Math.max(1, this.viewW);
     const ky = H / Math.max(1, this.viewH);
     const floors = this.town.mats.shared.holeFloor.value;
+    const tunnels = this.town.mats.shared.tunnel.value;
+    // Cutaway OFF in Westbay: tunnel discard made night walls/lights crawl as the player walked
+    // (owner 2026-12-11 "tường/đèn màu khác … lấp loé"). Person holes stay for talks only.
+    const cut = false;
     this.town.mats.shared.holes.value.forEach((h, i) => {
       // (on a vehicle the player is IN what stands in front of them: no hole is cut in their own car)
       const a: Actor | null | undefined = i === 0 ? (this.riding >= 0 ? null : this.sim.player) : r;
       if (!a) {
         h.set(0, 0, 0, 0);
         floors[i] = 0;
+        tunnels[i].set(0, 0, 0, 0);
         return;
       }
       const id = i === 0 ? 'player' : a.id;
@@ -3889,7 +4229,10 @@ export class TownEngine3D {
       const c = this.project(mid.x, mid.y, mid.z);
       this.v.set(mid.x, mid.y, mid.z).applyMatrix4(this.camera.matrixWorldInverse);
       const tall = Math.max(20, Math.abs(feet.y - top.y));
-      h.set(c.x * kx, H - c.y * ky, tall * 0.72 * ky, this.v.z);
+      // night street: no person-hole dither either — same crawl on nearby walls (owner 2026-12-11)
+      const holeOn = this.night < 0.35 || i === 1;
+      h.set(c.x * kx, H - c.y * ky, holeOn ? tall * 0.72 * ky : 0, this.v.z);
+      tunnels[i].set(mid.x, mid.y, mid.z, cut ? CITY_CUTAWAY_R : 0);
     });
     // in a conversation the strings of lights over the plaza step back, and so does any small thing bought for the
     // town (balloons, a stall, a lamp) that stands between the camera and the two
@@ -4189,10 +4532,13 @@ export class TownEngine3D {
       return;
     }
     if (!this.fish) {
-      const way = pierWalk(this.world);
       const p = this.sim.player;
-      if (!way || this.room || Math.hypot(p.x - way.from.x, p.y - way.from.y) > 1.6) return;
-      this.fish = new FishShow(way, this.town.mats.std);
+      const way = pierWalk(this.world, p);
+      // quay stand or already out on the planks (harbour tip can be ~4 tiles from the stand)
+      const nearWay = way ? Math.min(Math.hypot(p.x - way.from.x, p.y - way.from.y), Math.hypot(p.x - way.to.x, p.y - way.to.y)) : Infinity;
+      if (!way || this.room || nearWay > 5) return;
+      const start = standForFish(this.world, way, p);
+      this.fish = new FishShow(start.way, this.town.mats.std, start.k);
       this.town.scene.add(this.fish.group);
       this.quiet();
     }

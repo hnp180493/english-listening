@@ -27,8 +27,9 @@ export interface Air {
   rain: number;
 }
 
-const DAWN_TOP = '#8f9bd8';
-const DAWN_LOW = '#ffab8f';
+// AFK dusk/night (owner shots 2026-12-11): magenta–purple vault, coral–amber horizon — not the old pale blue dawn
+const DAWN_TOP = '#6b4a9e';
+const DAWN_LOW = '#ff7a6e';
 const GREY_TOP = { day: '#9aa5b3', night: '#22263a' };
 const GREY_LOW = { day: '#c5cbd2', night: '#34344a' };
 const RAIN_TOP = { day: '#7d8794', night: '#1a1d2c' };
@@ -46,20 +47,23 @@ export function tintSky<P extends SkyColours>(pal: P, which: 'day' | 'night', ai
   const cloud = Math.max(0, Math.min(1, air.cloud));
   const rain = Math.max(0, Math.min(1, air.rain));
   const glow = Math.max(0, Math.min(1, air.glow)) * (1 - 0.6 * cloud);
-  let top = mixHex(pal.skyTop, DAWN_TOP, glow * 0.45);
-  let low = mixHex(pal.skyBottom, DAWN_LOW, glow * 0.75);
+  // night twilight needs MORE magenta wash (AFK evening sky); day dawn stays a touch softer
+  const gTop = which === 'night' ? 0.72 : 0.5;
+  const gLow = which === 'night' ? 0.95 : 0.78;
+  let top = mixHex(pal.skyTop, DAWN_TOP, glow * gTop);
+  let low = mixHex(pal.skyBottom, DAWN_LOW, glow * gLow);
   top = mixHex(top, GREY_TOP[which], cloud * 0.85);
   low = mixHex(low, GREY_LOW[which], cloud * 0.8);
   top = mixHex(top, RAIN_TOP[which], rain * 0.7);
   low = mixHex(low, RAIN_LOW[which], rain * 0.7);
-  // the shapes in the sky: thicker and greyer under cloud, pink in the glow
+  // the shapes in the sky: thicker and greyer under cloud, magenta–pink in the glow (night dusk too)
   const [r, g, b, a] = rgba(pal.cloud);
   const grey = which === 'day' ? [205, 210, 218] : [70, 74, 96];
   const k = cloud * 0.8;
-  const pink = which === 'day' ? glow * 0.5 : 0;
+  const pink = which === 'day' ? glow * 0.55 : glow * 0.45;
   const cr = Math.round((r + (grey[0] - r) * k) * (1 - pink) + 255 * pink);
-  const cg = Math.round((g + (grey[1] - g) * k) * (1 - pink) + 196 * pink);
-  const cb = Math.round((b + (grey[2] - b) * k) * (1 - pink) + 186 * pink);
+  const cg = Math.round((g + (grey[1] - g) * k) * (1 - pink) + 170 * pink);
+  const cb = Math.round((b + (grey[2] - b) * k) * (1 - pink) + 210 * pink);
   const ca = Math.min(0.95, a + (0.9 - a) * k);
   // stars only through a clear sky
   const [sr, sg, sb, sa] = rgba(pal.star);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { onLand, waterEdge } from '../../../core/town/map';
+import { onDeck, onLand, shoreDistance, SHORE_STAND, waterEdge } from '../../../core/town/map';
 import { CITY_WORLD } from '../../../data/cityWorld';
 import { DECORATION_IDS, PLACE_IDS, TOWN_WORLD, type PlaceId } from '../../../data/townWorld';
 import { HELD_ACTIVITIES, OCTANTS, SPOT_SLACK, TownSim } from './sim';
@@ -7,9 +7,13 @@ import { HELD_ACTIVITIES, OCTANTS, SPOT_SLACK, TownSim } from './sim';
 // Something in the hands (a rod, a watering can, a book) only right where it is done (owner, 2026-11-28: "sao con
 // emma này cầm cần câu đi linh tinh vậy, bug à?": Emma held her rod out on the paving by a lamp, the float on the stones).
 
-/** Water within 1.5 tiles of a point (shoreDistance stops counting at 1, so the drawn land is probed). */
+/** Water within 1.5 tiles of a point (shoreDistance stops counting at 1, so the drawn land is probed). The harbour jetty is planks over the sea: onLand is true there, and the line of the quay stand goes onto those boards. */
 function nearWater(x: number, y: number): boolean {
-  for (let k = 0.3; k <= 1.5; k += 0.15) for (let a = 0; a < 16; a++) if (!onLand(TOWN_WORLD, x + Math.cos((a / 16) * Math.PI * 2) * k, y + Math.sin((a / 16) * Math.PI * 2) * k)) return true;
+  for (let k = 0.3; k <= 1.5; k += 0.15) for (let a = 0; a < 16; a++) {
+    const px = x + Math.cos((a / 16) * Math.PI * 2) * k;
+    const py = y + Math.sin((a / 16) * Math.PI * 2) * k;
+    if (!onLand(TOWN_WORLD, px, py) || onDeck(TOWN_WORLD, px, py)) return true;
+  }
   return false;
 }
 
@@ -32,7 +36,11 @@ describe('the fishing spots', () => {
       // and out past the edge it is water
       const u = OCTANTS[s.oct];
       const l = Math.hypot(u.x, u.y);
-      expect(onLand(world, e!.x + (u.x / l) * 1.6, e!.y + (u.y / l) * 1.6), `${s.at.x},${s.at.y}`).toBe(false);
+      const wx = e!.x + (u.x / l) * 1.6;
+      const wy = e!.y + (u.y / l) * 1.6;
+      // drawn water, or the harbour planks over it (onLand is true on a jetty: map.ts onDeck)
+      expect(shoreDistance(world, wx, wy) < SHORE_STAND || onDeck(world, wx, wy), `${s.at.x},${s.at.y}`).toBe(true);
+      expect(onLand(world, wx, wy) && !onDeck(world, wx, wy), `${s.at.x},${s.at.y}`).toBe(false);
     }
   });
 });

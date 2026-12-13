@@ -116,6 +116,7 @@ export const SCENE_VOICES: Readonly<Record<string, SceneVoice>> = {
   ashby: { name: 'Ông Ashby · Coastline', gender: 'male' },
   'scanner-desk': { name: 'Bộ đàm cảnh sát', gender: 'female' },
   'scanner-unit': { name: 'Bộ đàm cảnh sát', gender: 'male' },
+  'scanner-officer': { name: 'Cảnh sát', gender: 'male' },
   // the fourth car of Rico's office (core/town/office.ts)
   jas: { name: 'Jas', gender: 'female' },
   // Bay FM's call-in show (data/scenes/radioCalls.ts): listeners nobody has met, each in a manner

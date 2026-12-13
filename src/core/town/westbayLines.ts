@@ -12,7 +12,9 @@
 //    Westbay person in a town resident's drama, the group scene, the anniversary, the registry office;
 //  - city-radio: Bay FM's written segments, its call-in show and the pirate station 91.5 (scenes/ListenPanel), in the
 //    town's café too.
-// Never here: what the game makes from its state (Bay FM's bulletins, the traffic, the scanner, an asset's report, a
+//  - city-scanner: every line the police scanner and the officer at a stop can say, filled from the search
+//    (./scannerClips.ts). A line whose clip is made plays that clip; until then the browser's voice, as before.
+// Never here: what the game makes from its state (Bay FM's bulletins, the traffic, an asset's report, a
 // line with a {time}, a {place} or a number filled in), the learner's own lines, the careful "Rõ từng từ" version
 // (those stay the browser's), and a town resident's line (their clips are the town's: core/audioInventory).
 
@@ -32,6 +34,7 @@ import { RADIO_SCENES } from '../../data/scenes/radio';
 import { RADIO_CALLS } from '../../data/scenes/radioCalls';
 import { PIRATE_SEGMENTS } from '../../data/scenes/pirate';
 import { cityLineText as lineText } from './cityAudio';
+import { scannerClipLines } from './scannerClips';
 import { callerVoice, cityVoice, customerVoice } from './cityVoices';
 import { allDramaLines, DRAMA_LEVEL } from './dramaAudio';
 import { romanceAudioText as romanceClip } from './romanceAudio';
@@ -41,7 +44,7 @@ import type { SceneLine } from './sceneTypes';
 import type { CastVoice } from './voices';
 
 /** The groups Westbay's clips are made in, one at a time (scripts/generate-audio.mjs --source). */
-export const CITY_CLIP_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-romance', 'city-radio'] as const;
+export const CITY_CLIP_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-romance', 'city-radio', 'city-scanner'] as const;
 export type CityClipGroup = (typeof CITY_CLIP_GROUPS)[number];
 
 export interface WestbayClipLine {
@@ -134,6 +137,9 @@ function walk(decoded: boolean): WestbayClipLine[] {
 
   // ── city-radio
   for (const s of [...RADIO_SCENES, ...RADIO_CALLS, ...PIRATE_SEGMENTS]) sceneLines('city-radio', s.id, s.level, s.lines);
+
+  // ── city-scanner (already the connected text the player sends)
+  for (const l of scannerClipLines()) add('city-scanner', l.ref, l.text, l.voice);
 
   return out;
 }

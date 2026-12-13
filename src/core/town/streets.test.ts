@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { CITY_ROWS } from '../../data/cityWorld';
 import { compassOf, exitsOf, junctionAt, laneOf, LIGHT_CYCLE, lightAt, lightFor, ranRed, streetAt, westbayNet, type Junction } from './streets';
-import { BODY_GAP, blockersFor, carCircles, CAR_LEN, clearAhead, seedTraffic, stepTraffic, TRAFFIC_SPEED, type TrafficCar } from './traffic';
+import { BODY_GAP, blockersFor, carCircles, CAR_LEN, clearAhead, heldByBody, seedTraffic, stepTraffic, TRAFFIC_SPEED, type TrafficCar } from './traffic';
 
 const net = westbayNet();
 const paved = (x: number, y: number) => ['=', 'o'].includes(CITY_ROWS[y]?.[x] ?? '');
@@ -184,5 +184,12 @@ describe('traffic', () => {
     expect(cs.length).toBe(3);
     expect(cs[0].x).toBeLessThan(10);
     expect(cs[2].x).toBeGreaterThan(10);
+  });
+
+  it('a car stopped by a body in its lane is held by that body, not by an empty road', () => {
+    const car: TrafficCar = { id: 1, x: 10, y: 10, dir: 'east', street: 's', speed: 0, v: 0, next: null, turning: null };
+    expect(heldByBody(car, [car], { x: 10 + BODY_GAP - 0.05, y: 10 })).toBe(true);
+    expect(heldByBody(car, [car], { x: 10, y: 12.5 })).toBe(false);
+    expect(heldByBody({ ...car, speed: 2 }, [car], { x: 11, y: 10 })).toBe(false);
   });
 });

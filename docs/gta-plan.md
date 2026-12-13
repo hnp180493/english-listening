@@ -377,7 +377,7 @@ nằm trong bộ nhớ; tiền phạt đi qua `town-progress` như một khoản
   vàng, dừng trước người và xe; không bao giờ lái đầu xe vào người. Đèn là hàm thuần của đồng hồ thật (chu kỳ 26 giây).
 - **Vi phạm khi đang lái / cưỡi**: vượt đèn đỏ (+3 độ nóng), tông xe (+2), tông đổ đồ trên phố (+1). Đèn vàng không tính.
 - **Cảnh sát** (`core/town/police.ts`): từ độ nóng 3 có một xe tuần tra đi tìm theo đường, theo những gì đã được TẢ.
-  Thoát: ra khỏi tầm nhìn 25 giây, hoặc không còn giống lời tả (xuống xe, đổi xe, đổi áo), hoặc một chỗ hạ nhiệt
+  Thoát: ra khỏi tầm nhìn 25 giây, hoặc đổi lời tả khi xe tuần đã mất dấu (xuống xe / đổi xe / đổi áo lúc nó đang nhìn thì vẫn bị dí), hoặc một chỗ hạ nhiệt
   (`coolDownAt(placeId)` cho chỗ ẩn). Bị bắt: dừng lại, cảnh sát hỏi một câu, trả lời bằng ý; trả lời đúng câu được hỏi
   thì phạt 3/4; phạt 30–120 xu theo độ nóng, không bao giờ quá số xu đang có; độ nóng về 0; không có thua.
 - **Bộ đàm** (`core/town/scanner.ts`, lời ở `data/city/streets/scannerLines.ts`): bản tin sinh từ trạng thái thật (xe gì,

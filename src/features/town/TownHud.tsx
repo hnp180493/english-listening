@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import TownSettingsButton from './TownSettingsButton';
-import { Check, Flame, Hammer, ListChecks, Map as MapIcon, Maximize2, Minimize2, Sparkles, Video } from 'lucide-react';
+import { Check, Flame, Hammer, ListChecks, Map as MapIcon, Maximize2, Minimize2, Sparkles } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import Popover from '../../components/Popover';
 import { prefersReducedMotion } from '../../core/motion';
@@ -277,12 +277,8 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
             </button>
           )}
           {/* the game's settings in one place, the sound among them (owner, 2026-11-30) */}
-          <TownSettingsButton />
-          {onCinema && (
-            <button type="button" className="town-pill town-hud-btn town-hud-icon" onClick={onCinema} aria-label="Cinema: xem toàn cảnh" title="Cinema: xem toàn cảnh từ trên cao">
-              <Icon icon={Video} size={17} />
-            </button>
-          )}
+          {/* Cinema moved into this menu (owner, 2026-12-13: the top row ran off the edge; put the extras under the parent) */}
+          <TownSettingsButton onCinema={onCinema} />
           <button
             type="button"
             className="town-pill town-hud-btn town-hud-icon"

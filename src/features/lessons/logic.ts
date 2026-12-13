@@ -258,6 +258,27 @@ export function exactSpelling(course: string | undefined): boolean {
 }
 
 /**
+ * A learner who types the WHOLE sentence ("could you fill it in") for a gap that shows the words around it
+ * ("Could you ____ ____ ____ ?") meant the gap: drop a leading match of `before` and a trailing match of `after`
+ * (word by word, case and punctuation ignored; each side on its own). Nothing is dropped unless the words match,
+ * and nothing is left when only the visible words were typed.
+ */
+export function stripAroundGap(gap: Pick<Gap, 'before' | 'after'>, typed: string): string {
+  const words = (s: string) =>
+    splitWords((s ?? '').replace(APOS, "'"))
+      .map((w) => cleanWord(w).toLowerCase())
+      .filter(Boolean);
+  let got = words(typed);
+  const before = words(gap.before);
+  const after = words(gap.after);
+  if (before.length && got.length > before.length && before.every((w, i) => got[i] === w)) got = got.slice(before.length);
+  if (after.length && got.length > after.length && after.every((w, i) => got[got.length - after.length + i] === w)) {
+    got = got.slice(0, got.length - after.length);
+  }
+  return got.join(' ');
+}
+
+/**
  * Check one response. Wrong-kind responses (text for a choice item…) are simply incorrect. `course` is the
  * lesson's course: it decides whether a typed answer may have a small typo (see exactSpelling).
  */
@@ -267,9 +288,15 @@ export function checkAnswer(item: QuizItem, response: QuizResponse, course?: str
     const typed = response.kind === 'text' ? response.value : '';
     const gap = parseGap(item.text);
     const exact = exactSpelling(course);
-    const r = gap ? checkTyped(gap.gap, typed, exact) : { correct: false, typo: false };
+    let r = gap ? checkTyped(gap.gap, typed, exact) : { correct: false, typo: false };
+    // the whole sentence typed, visible words included: judge what is left of the gap
+    const inner = gap && !r.correct ? stripAroundGap(gap, typed) : typed;
+    if (gap && !r.correct && inner !== typed) {
+      const r2 = checkTyped(gap.gap, inner, exact);
+      if (r2.correct) r = r2;
+    }
     // connected speech: the gap typed as it SOUNDS ("bedder" for Better, "gonna" for going to) was heard right
-    if (!r.correct && !exact && typedAsHeard(item.text, typed)) return { correct: true, typo: false, heardAs: true, expected, chosen: -1, typed };
+    if (!r.correct && !exact && (typedAsHeard(item.text, typed) || typedAsHeard(item.text, inner))) return { correct: true, typo: false, heardAs: true, expected, chosen: -1, typed };
     return { correct: r.correct, typo: r.typo, expected, chosen: -1, typed };
   }
   if (item.type === 'silent-letter') {

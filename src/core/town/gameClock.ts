@@ -14,6 +14,7 @@
 // Stored per browser (KEYS.gameClock, device-local: never synced, never in a backup). The rule "once a real hour" is a
 // guess against abuse.
 
+import { ADMIN } from '../admin';
 import { KEYS, loadJSON, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { clockMinutes, GAME_DAY_MS, GAME_HOUR_MS, GAME_MINUTE_MS, glowOf, nightOf } from './clockMath';
 
@@ -25,6 +26,12 @@ export interface Shift {
   until: number;
   /** The real time of the last sleep (one a real hour). */
   slept: number;
+  /**
+   * Whole game days this machine's clock has moved on by sleeps (a sleep that wakes on a later game day). Kept on
+   * after the clock rejoins: the HUD's "Ngày n" is 1 + days. Counts only sleeps, never the real time (the rewards and
+   * the daily tasks still count the real day).
+   */
+  days: number;
 }
 
 /** A sleep is allowed once in this long (real ms: one real hour). A guess. */
@@ -79,15 +86,26 @@ export function rejoinAt(from: number, offset: number): number {
 
 /**
  * The shift after sleeping now until `to` (the next 18:00 or 06:00 of the clock as it shows now; on top of a shift
- * still running). The offset is kept within a game day (a whole day more is the same clock).
+ * still running). With `nextDay`, the morning is the 06:00 of the NEXT game day, so the sleep always crosses midnight.
+ * The offset is kept within a game day (a whole day more is the same clock); the midnights a sleep crosses are
+ * counted in `days`.
  */
-export function sleepShift(real: number, to: SleepTo, prev: Shift | null): Shift {
+export function sleepShift(real: number, to: SleepTo, prev: Shift | null, nextDay = false): Shift {
   const before = offsetAt(real, prev);
-  const shown = clockMinutes(real + before);
-  const wake = WAKE_HOUR[to] * 60;
-  const ahead = (((wake - shown) % 1440) + 1440) % 1440;
-  const offset = (((before + ahead * GAME_MINUTE_MS) % GAME_DAY_MS) + GAME_DAY_MS) % GAME_DAY_MS;
-  return { offset, until: offset === 0 ? real : rejoinAt(real, offset), slept: real };
+  const shownMs = real + before;
+  const day0 = Math.floor(shownMs / GAME_DAY_MS);
+  let wakeAt = day0 * GAME_DAY_MS + WAKE_HOUR[to] * GAME_HOUR_MS;
+  if (nextDay) wakeAt += GAME_DAY_MS;
+  else if (wakeAt < shownMs) wakeAt += GAME_DAY_MS;
+  const ahead = wakeAt - shownMs;
+  const offset = (((before + ahead) % GAME_DAY_MS) + GAME_DAY_MS) % GAME_DAY_MS;
+  const crossed = Math.floor((shownMs + ahead) / GAME_DAY_MS) - day0;
+  return { offset, until: offset === 0 ? real : rejoinAt(real, offset), slept: real, days: (prev?.days ?? 0) + crossed };
+}
+
+/** The game's day number on this machine: day 1 until a sleep has crossed a midnight, then one more per day. */
+export function gameDayNumber(shift: Shift | null = currentShift()): number {
+  return 1 + (shift?.days ?? 0);
 }
 
 /** A stored value, cleaned (anything broken counts as no shift). */
@@ -97,7 +115,10 @@ export function parseShift(raw: unknown): Shift | null {
   const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
   if (!ok(r.offset) || !ok(r.until) || !ok(r.slept)) return null;
   if (r.offset < 0 || r.offset >= GAME_DAY_MS) return null;
-  return { offset: r.offset, until: r.until, slept: r.slept };
+  // stored before the day count existed: no midnight crossed yet
+  const days = r.days === undefined ? 0 : r.days;
+  if (!ok(days) || days < 0 || !Number.isInteger(days)) return null;
+  return { offset: r.offset, until: r.until, slept: r.slept, days };
 }
 
 // ───────────────────────── this browser's shift ─────────────────────────
@@ -132,16 +153,128 @@ function current(): Shift | null {
 /** This browser's shift (null: the shared clock). */
 export const currentShift = (): Shift | null => current();
 
-/** THE game's time now (or at a real time), as this machine's clock shows it. */
-export function gameNow(real: number = Date.now()): number {
-  return shownAt(real, current());
+// ───────────────────────── admin: the clock's speed ─────────────────────────
+// Admin mode only (owner, 2026-12-11: a slider to speed the game's time up to watch the day and night look). One
+// multiplier on how fast the game's clock runs, applied here, the one gate: sky, light, night windows, street lights,
+// the people's day parts, Westbay's opening hours, the phone's call-back deadlines and the jobs' appointments (all
+// read gameNow) move with it. What does NOT: anything on the real time (Date.now: talks, audio, a job's or call's
+// countdown in real seconds, walking, animation, physics), the weather (real stretches) and what is counted per real
+// day. Held in memory only (never stored, never synced), so a reload, or admin off (which reloads), is back to 1×.
+// Real play: `setTimeScale` does nothing outside admin mode.
+
+/** The speeds the slider offers (0 = paused). */
+export const TIME_SCALES: readonly number[] = [0, 1, 2, 5, 10, 30, 60, 120];
+
+interface Scale {
+  mult: number;
+  /** The real time the multiplier was set at. */
+  at: number;
+  /** Game ms added on top of the shown time at `at` (what earlier speeds gained or lost). */
+  extra: number;
+}
+let scale: Scale = { mult: 1, at: 0, extra: 0 };
+const scaleListeners = new Set<() => void>();
+
+/** Game ms gained (or lost, when paused) over the shown time at a real time. */
+function extraAt(real: number, s: Scale): number {
+  return s.mult === 1 ? s.extra : s.extra + (real - s.at) * (s.mult - 1);
 }
 
-/** Sleep now until the evening or the morning; null when a sleep is not allowed yet. */
-export function sleepUntil(to: SleepTo, real: number = Date.now()): Shift | null {
+/** The multiplier now (1 = normal, 0 = paused). */
+export const timeScale = (): number => scale.mult;
+
+/**
+ * Set the clock's speed from `real` on, without a jump in the time shown. Refused (false) outside admin mode;
+ * `allowed` is for tests only.
+ */
+export function setTimeScale(mult: number, real: number = Date.now(), allowed: boolean = ADMIN): boolean {
+  if (!allowed || !Number.isFinite(mult) || mult < 0 || mult > 1000) return false;
+  if (mult === scale.mult) return true;
+  scale = { mult, at: real, extra: extraAt(real, scale) };
+  scaleListeners.forEach((fn) => fn());
+  return true;
+}
+
+/** Subscribe to the speed changing. */
+export function onTimeScale(fn: () => void): () => void {
+  scaleListeners.add(fn);
+  return () => scaleListeners.delete(fn);
+}
+
+/** Tests only: back to 1×. */
+export function resetTimeScaleForTests(): void {
+  scale = { mult: 1, at: 0, extra: 0 };
+}
+
+// ───────────────────────── talks: the clock stands still ─────────────────────────
+// Owner (2026-12-13): a short talk must not run the game on to another day; while a conversation is open on this
+// browser the game's time stands still. `holdGameClock` starts it, `releaseGameClock` ends it; the held real time is
+// kept (total) so the clock comes back where it stopped and never skips. Device-local (KEYS.gameHold).
+
+interface Hold {
+  /** Real ms held by talks that have ended. */
+  total: number;
+  /** The real time the open talk began (null: no talk open). */
+  since: number | null;
+}
+let hold: Hold | null = null;
+
+function currentHold(): Hold {
+  if (hold === null) {
+    const raw = typeof window === 'undefined' ? null : loadJSON<unknown>(KEYS.gameHold, null);
+    const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const total = typeof r.total === 'number' && Number.isFinite(r.total) && r.total >= 0 ? r.total : 0;
+    // a talk still open when the page went away is ended there (the stored start is not trusted: see pagehide)
+    hold = { total, since: null };
+  }
+  return hold;
+}
+
+/** Real ms the clock has stood still for talks, up to a real time. */
+function heldAt(real: number): number {
+  const h = currentHold();
+  return h.total + (h.since !== null ? Math.max(0, real - h.since) : 0);
+}
+
+function saveHold(): void {
+  if (typeof window !== 'undefined') saveJSON(KEYS.gameHold, currentHold());
+}
+
+/** A conversation opened: the game's time stands still from now until `releaseGameClock`. */
+export function holdGameClock(real: number = Date.now()): void {
+  const h = currentHold();
+  if (h.since !== null) return;
+  h.since = real;
+  saveHold();
+}
+
+/** The conversation closed: the time it held is counted, and the clock goes on from where it stood. */
+export function releaseGameClock(real: number = Date.now()): void {
+  const h = currentHold();
+  if (h.since === null) return;
+  h.total += Math.max(0, real - h.since);
+  h.since = null;
+  saveHold();
+}
+
+/** Tests only: no hold, nothing stored. */
+export function resetHoldForTests(): void {
+  hold = { total: 0, since: null };
+}
+
+/** THE game's time now (or at a real time), as this machine's clock shows it. */
+export function gameNow(real: number = Date.now()): number {
+  return shownAt(real, current()) + extraAt(real, scale) - heldAt(real);
+}
+
+/**
+ * Sleep now until the evening or the morning (`nextDay`: the morning of the next game day); null when a sleep is not
+ * allowed yet.
+ */
+export function sleepUntil(to: SleepTo, real: number = Date.now(), nextDay = false): Shift | null {
   const prev = current();
   if (!canSleep(prev, real)) return null;
-  const next = sleepShift(real, to, prev);
+  const next = sleepShift(real, to, prev, nextDay);
   cached = next;
   saveJSON(KEYS.gameClock, next);
   listeners.forEach((fn) => fn());

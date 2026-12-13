@@ -1,10 +1,10 @@
 // A tumble in Westbay and the visit it leads to (./accident.ts the rules, ./accidentStore.ts the writes; docs/town.md
-// §28 "A tumble and the hospital"): only riding fast, at most once a day, never while busy; the visit owed until the
+// §28 "A tumble and the hospital"): only riding fast, never while busy or while a visit is owed; the visit owed until the
 // hospital saw the learner; a fee never above what they have.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KEYS, STORAGE_PREFIX } from '../storage';
 import { RIDES } from '../../features/town/three/scene/vehicles3d';
-import { ACCIDENT_SPEED, HEALED_ID, HOSPITAL_FEE, HOSPITAL_XU, hardCrash, hurtId, owedVisit, TUMBLE_CHANCE, tumbles, variantFor, visitBill } from './accident';
+import { ACCIDENT_SPEED, HEALED_ID, healedId, HOSPITAL_FEE, HOSPITAL_XU, hardCrash, hurtId, owedVisit, TUMBLE_CHANCE, tumbleCounts, tumbles, variantFor, visitBill } from './accident';
 
 const V = ['wrist', 'knee', 'head', 'hand'];
 
@@ -17,15 +17,18 @@ describe('the rules', () => {
     for (const k of ['scooter', 'horse', 'car'] as const) expect(RIDES[k].speed, k).toBeGreaterThanOrEqual(ACCIDENT_SPEED);
   });
 
-  it('a tumble: one roll in three, at most once a day, never while busy', () => {
+  it('a tumble: a hard crash, never while busy or while a visit is owed; again after the visit', () => {
     const free = { hard: true, today: [] as string[], busy: false };
-    expect(tumbles({ ...free, roll: TUMBLE_CHANCE - 0.01 })).toBe(true);
+    expect(tumbles({ ...free, roll: 0.99 })).toBe(true);
     expect(tumbles({ ...free, roll: TUMBLE_CHANCE })).toBe(false);
     expect(tumbles({ ...free, hard: false, roll: 0 })).toBe(false);
     expect(tumbles({ ...free, busy: true, roll: 0 })).toBe(false);
-    // already today (healed or not): no second one
+    // hurt and not seen yet: no second one
     expect(tumbles({ ...free, today: [hurtId('knee')], roll: 0 })).toBe(false);
-    expect(tumbles({ ...free, today: [hurtId('knee'), HEALED_ID], roll: 0 })).toBe(false);
+    // seen at the hospital: the next hard crash is a tumble again (owner, 2026-12-12: once a day was "tào lao")
+    expect(tumbles({ ...free, today: [hurtId('knee'), HEALED_ID], roll: 0 })).toBe(true);
+    expect(tumbles({ ...free, today: [hurtId('knee'), HEALED_ID, hurtId('head', 2)], roll: 0 })).toBe(false);
+    expect(tumbles({ ...free, today: [hurtId('knee'), HEALED_ID, hurtId('head', 2), healedId(2)], roll: 0 })).toBe(true);
     // a note of something else today changes nothing
     expect(tumbles({ ...free, today: ['ride-took-rico', 'cx-gianna-1'], roll: 0 })).toBe(true);
   });
@@ -34,6 +37,12 @@ describe('the rules', () => {
     expect(owedVisit([])).toBeNull();
     expect(owedVisit(['ct-rico-1', hurtId('head')])).toBe('head');
     expect(owedVisit([hurtId('head'), HEALED_ID])).toBeNull();
+    // a later tumble that day: its own variant owed, until its own visit
+    expect(owedVisit([hurtId('head'), HEALED_ID, hurtId('hand', 2)])).toBe('hand');
+    expect(owedVisit([hurtId('head'), HEALED_ID, hurtId('hand', 2), healedId(2)])).toBeNull();
+    expect(owedVisit([hurtId('head'), HEALED_ID, hurtId('hand', 2), healedId(2), hurtId('knee', 3)])).toBe('knee');
+    expect(tumbleCounts([hurtId('head'), HEALED_ID, hurtId('hand', 2), 'cx-1'])).toEqual({ hurt: 2, healed: 1 });
+    expect(healedId(1)).toBe(HEALED_ID);
   });
 
   it('a variant a day: two days running never the same, all four within four days', () => {
@@ -42,6 +51,8 @@ describe('the rules', () => {
     for (let i = 1; i < got.length; i++) expect(got[i]).not.toBe(got[i - 1]);
     expect(new Set(got.slice(0, 4))).toEqual(new Set(V));
     expect(V).toContain(variantFor('not a day', V));
+    // a second tumble the same day is the next one in turn
+    expect(variantFor('2026-12-12', V, 2)).not.toBe(variantFor('2026-12-12', V));
   });
 
   it('the bill: the fee never more than the balance; xu for each answer right', () => {
@@ -86,15 +97,15 @@ async function fresh() {
 }
 
 describe('the tumble and the visit, stored', () => {
-  it('a crash noted once a day; the visit owed, then paid: xu for the advice, the fee never below zero', async () => {
+  it('a crash noted; the visit owed, then paid: xu for the advice, the fee never below zero; then the next crash counts', async () => {
     const { acc, store, economy, progress } = await fresh();
     store.commitTown(progress.addEarned(store.loadTownProgress(), DEVICE, 30), NOW);
-    expect(acc.crashNow(V, { busy: false, roll: 0.9 }, NOW)).toBeNull();
     expect(acc.crashNow(V, { busy: true, roll: 0 }, NOW)).toBeNull();
-    const v = acc.crashNow(V, { busy: false, roll: 0 }, NOW);
+    // a hard crash is the day's tumble, whatever the roll
+    const v = acc.crashNow(V, { busy: false, roll: 0.9 }, NOW);
     expect(V).toContain(v);
     expect(acc.visitOwed(store.loadTownProgress(), NOW)).toBe(v);
-    // a second crash the same day: nothing
+    // a second crash while the visit is owed: nothing
     expect(acc.crashNow(V, { busy: false, roll: 0 }, NOW)).toBeNull();
     // the next day: nothing owed (it healed)
     expect(acc.visitOwed(store.loadTownProgress(), NOW + 86_400_000)).toBeNull();
@@ -104,6 +115,13 @@ describe('the tumble and the visit, stored', () => {
     expect(acc.visitOwed(store.loadTownProgress(), NOW)).toBeNull();
     // once only
     expect(acc.finishVisit(3, NOW)).toEqual({ fee: 0, xu: 0 });
+    // seen: the next hard crash that day is a tumble again, another variant, owed until its own visit
+    const v2 = acc.crashNow(V, { busy: false, roll: 0 }, NOW);
+    expect(V).toContain(v2);
+    expect(v2).not.toBe(v);
+    expect(acc.visitOwed(store.loadTownProgress(), NOW)).toBe(v2);
+    expect(acc.finishVisit(0, NOW).fee).toBe(HOSPITAL_FEE);
+    expect(acc.visitOwed(store.loadTownProgress(), NOW)).toBeNull();
   });
 
   it('with only a few xu, the fee is what is left', async () => {
@@ -128,7 +146,7 @@ describe('the tumble and the visit, stored', () => {
     expect(acc.visitOwed(store.loadTownProgress())).toBe(beat!.variant);
     tumble.clearTumble();
     expect(tumble.tumbleNow()).toBeNull();
-    // once a day
+    // not again while the visit is owed
     expect(tumble.reportCrash(true, 12, 0)).toBeNull();
     tumble.setTumbleFree(null);
   });

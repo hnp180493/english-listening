@@ -140,6 +140,12 @@ export type ThingKind = 'bench' | 'radio' | 'bus';
 /** Bus no. 9 between the town and Westbay: a thing to use at the bus (drawn, and so usable, once 'station' is built). */
 export const BUS_THING: ThingId = 'thing:bus';
 
+/**
+ * Harbour jetty fishing (owner 2026-12-12): same "Câu cá" panel as the lake pier; stand on the quay by the jetty.
+ * Not a listen-thing — TownPage openSpot routes it to activity `fish`.
+ */
+export const SEA_FISH_THING: ThingId = 'thing:sea-fish';
+
 /** A thing's kind from its id ('thing:bench-3' → 'bench'), or null for an activity's own spot. */
 export function thingKind(id: string): ThingKind | null {
   const m = /^thing:(bench|radio|bus)(?:-[0-9]+)?$/.exec(id);
@@ -209,12 +215,12 @@ export interface DecorSpot extends Tile {
  * a duck paddles on the lake). The coast (2026-11-24, docs/town.md §7 "The coast and the mountains"): 'lighthouse'
  * (on 2 × 2 tiles, about 4.5 tall, its lamp lit at night), 'hut' (a beach hut on 2 × 2 tiles, its door on the +y side),
  * 'umbrella' (a beach umbrella with a lounger, one tile), 'boulder' (a big rock on 2 × 2 tiles), and loose ones: 'boat'
- * (a rowing boat bobbing at `at` on the water, lying along `dir`), 'jetty' (a plank walk from `at` out over the
- * water `len` tiles along `dir`, towards +x or +y; seen only, not walked on). The city (data/cityWorld.ts, 2026-11-25):
+ * (a rowing boat bobbing at `at` on the water, lying along `dir`), 'jetty' (a plank walk from `at` (shore end) out
+ * over the water `len` tiles along `dir`, towards +x or +y; walkable via map.ts onDeck). The city (data/cityWorld.ts, 2026-11-25):
  * 'block' (a block of flats or offices on its tiles, `h` storeys, in look `v`), 'taxi' (a parked taxi on two tiles
  * along `dir`).
  */
-export type SceneryKind = 'hill' | 'barn' | 'well' | 'haybale' | 'fence' | 'hedge' | 'rock' | 'bush' | 'duck' | 'lighthouse' | 'hut' | 'umbrella' | 'boulder' | 'boat' | 'jetty' | 'block' | 'taxi' | 'warehouse';
+export type SceneryKind = 'hill' | 'barn' | 'well' | 'haybale' | 'fence' | 'hedge' | 'rock' | 'bush' | 'duck' | 'lighthouse' | 'hut' | 'umbrella' | 'boulder' | 'boat' | 'jetty' | 'block' | 'taxi' | 'parked' | 'warehouse';
 
 export interface WorldScenery {
   kind: SceneryKind;
@@ -243,6 +249,11 @@ export interface WorldVehicle {
   at: Tile;
   heading: number;
   /**
+   * Look index for cars (colour + silhouette in vehicles3d.ts). Left out: the engine falls back to the park order,
+   * which made every Westbay kerb car read the same (owner 2026-12-11).
+   */
+  v?: number;
+  /**
    * Who keeps it (a town resident's place id, a Westbay person's id): lent free to a friend, else rented or taken
    * (core/town/rideTerms.ts, data/rideShouts.ts). Left out: nobody (the farm's horse, the hire scooters): a rent only,
    * never taken free.
@@ -264,6 +275,18 @@ export interface WorldDistrict {
   d: number;
   /** Where a quick trip there puts the player (walkable, on a street). */
   arrive: Tile;
+}
+
+/**
+ * A main street that gets a row of trees and lamps along its sidewalks (three/scene/avenues.ts): it runs along `axis`
+ * (the tiles' x or y), its two rows (columns) of road start at `at`, from tile `from` to `to` along it.
+ */
+export interface Avenue {
+  id: string;
+  axis: 'x' | 'y';
+  at: number;
+  from: number;
+  to: number;
 }
 
 export interface TownWorld {
@@ -294,9 +317,11 @@ export interface TownWorld {
    * How the mountains behind the far sides are cut (three/scene/range.ts RangeShape; a world with a coast): its passes,
    * the falls, roads running on through the passes. Left out = the town's (TOWN_RANGE).
    */
-  range?: { north: readonly number[]; west: readonly number[]; falls: boolean; roads: boolean };
+  range?: { north: readonly number[]; west: readonly number[]; falls: boolean; roads: boolean; city?: { north: number; west: number } };
   /** What the streets ('=') are: cobbled lanes (the town, left out) or asphalt with road markings (Westbay). */
   roads?: 'cobble' | 'asphalt';
+  /** The main streets with street trees and lamp rows (Westbay). Left out = none. */
+  avenues?: readonly Avenue[];
   /** Bikes, scooters, cars and horses parked about, to ride (features/town/three/scene/vehicles3d.ts). Left out = none. */
   vehicles?: readonly WorldVehicle[];
   /** Bins, bike racks, post boxes, crates, pots, hydrants, newspaper boxes, picnic tables (data/townFurniture.ts). Left out = none. */
@@ -386,7 +411,7 @@ export const WORLD_ROWS: readonly string[] = [
   /* y=49 */ 't..............=T...==.......T....T.........t......===.......Tt..=....tt...T.:::::~~',
   /* y=50 */ 'tt...t.........=T..==t......T...............TT......====....Tt...=.....t....p:===:~~',
   /* y=51 */ 'ttT............=.===tTT..T.....t........T....t........===........=...........:===:~~',
-  /* y=52 */ 'tt.............===.tTT.......Tt.....TTT......T.........==========================:~~',
+  /* y=52 */ 'tt.............===.tTT.......Tt.....TTT......T.........========================~~~~~',
   /* y=53 */ 'Tt...........t.=....ttt..T....T....T...Tt.......TT.....====...............=.T:===:~~',
   /* y=54 */ 'TtT....t...T...=....T..........t.......T.T...t.....T..t...=...........Tt..=..:===:~~',
   /* y=55 */ 'Tt.......T.....=..T...ttT............t.t....T....T......T.=Tt..........t..=.p::::~~~',
@@ -635,10 +660,12 @@ export const WORLD_SCENERY: readonly WorldScenery[] = [
   { kind: 'rock', tiles: [T(77, 81)] },
   { kind: 'rock', tiles: [T(76, 6)] },
   { kind: 'rock', tiles: [T(9, 80)] },
-  // the harbour's jetty and boats on the sea
-  { kind: 'jetty', tiles: [], at: { x: 81.6, y: 52.5 }, dir: 'x', len: 7 },
-  { kind: 'boat', tiles: [], at: { x: 84.2, y: 50.4 }, dir: 'x' },
-  { kind: 'boat', tiles: [], at: { x: 83.4, y: 54.8 }, dir: 'y' },
+  // harbour jetty: `at` = shore end (props3d / drawMap); planks run +x by `len`.
+  // Owner 2026-12-12: at 78.5 sat on the quay ("xây cầu ở đất liền"). Harbour notch: y=52 water
+  // from tile 79 (`=`…78, `~` 79…83), shore at 79, len over water (hangs a little past the map).
+  { kind: 'jetty', tiles: [], at: { x: 79, y: 52.5 }, dir: 'x', len: 6 },
+  { kind: 'boat', tiles: [], at: { x: 82.8, y: 50.4 }, dir: 'x' },
+  { kind: 'boat', tiles: [], at: { x: 82.2, y: 54.8 }, dir: 'y' },
   { kind: 'boat', tiles: [], at: { x: 30.5, y: 82.6 }, dir: 'x' },
   { kind: 'boat', tiles: [], at: { x: 57.5, y: 83.2 }, dir: 'y' },
 ];
@@ -682,6 +709,9 @@ export const WORLD_THINGS: Readonly<Record<ThingId, ActivitySpot>> = (() => {
     out[`thing:bench-${n++}`] = { stand, look: { x: at.x + 0.5, y: at.y + 0.5 }, box: { x: at.x + 0.5, y: at.y + 0.5, w: 0.85, d: 0.85, h: 0.6 } };
   }
   out['thing:radio'] = { stand: T(41, 29), look: { x: 41.5, y: 28.5 }, box: { x: 41.5, y: 28.5, w: 0.9, d: 0.9, h: 1.0 } };
+  // harbour jetty: Câu cá prompt only on the quay — a box over the whole pier stole every click and
+  // walkToActivity'd back to the stand (owner 2026-12-12 "lại đéo ra tiếp đc")
+  out[SEA_FISH_THING] = { stand: T(78, 52), look: { x: 79.4, y: 52.5 }, box: { x: 78.5, y: 52.5, w: 1.4, d: 1.2, h: 0.45 } };
   // bus no. 9 to Westbay (data/cityWorld.ts), in its lay-by: there once the bus station is built (BUS_THING)
   out[BUS_THING] = { stand: T(56, 52), look: { x: 57, y: 53.5 }, box: { x: 57, y: 53.5, w: 1.9, d: 0.8, h: 1.3 } };
   // the learner's own house (data/townHomeSite.ts): the FOR SALE lot, later the house; stood at before its door
@@ -818,7 +848,7 @@ export const WORLD_LIFE: WorldLife = {
     { at: T(13, 39), oct: NW },
     { at: T(13, 44), oct: NW },
     // where the jetty leaves the harbour's quay, looking out to sea
-    { at: T(81, 52), oct: SE },
+    { at: T(78, 52), oct: SE },
   ],
   read: [{ at: T(48, 21), oct: NE }],
   shop: [
@@ -831,7 +861,7 @@ export const WORLD_LIFE: WorldLife = {
   jog: [T(37, 30), T(40, 31), T(41, 33), T(40, 36), T(37, 37), T(34, 36), T(33, 33), T(35, 30)],
   // the ways in and out: the harbour (by boat), the farm lane north and the lake's shore walk west into the mountains'
   // passes, the coast road west along the beach
-  ends: [T(80, 52), T(53, 0), T(0, 32), T(0, 74)],
+  ends: [T(78, 52), T(53, 0), T(0, 32), T(0, 74)],
   via: [T(43, 22), T(29, 43), T(40, 48), T(50, 31), T(24, 34), T(30, 29), T(47, 45), T(28, 23), T(55, 24), T(25, 19), T(52, 50), T(50, 6), T(14, 15), T(11, 11), T(15, 40), T(6, 32), T(40, 59), T(27, 66), T(65, 30), T(62, 25), T(65, 52), T(27, 74), T(50, 74), T(74, 62), T(79, 52), T(77, 77), T(72, 30)],
   inn: { door: T(20, 45), yard: [T(19, 45), T(21, 45), T(22, 46), T(18, 44), T(22, 43), T(18, 43), T(19, 46), T(21, 46)] },
 };
@@ -880,11 +910,17 @@ export const TOWN_WORLD: TownWorld = {
   scenery: WORLD_SCENERY,
   districts: WORLD_DISTRICTS,
   coast: true,
-  // a bike by the plaza (Leo's) and one by the school (Daniel's), a scooter at the station (Sam's), the farm's horse
+  // bikes, a scooter, two cars and a motorbike parked about; the farm's horse (nobody keeps it)
   vehicles: [
     { kind: 'bike', at: { x: 40, y: 37 }, heading: 0, keeper: 'square' },
     { kind: 'bike', at: { x: 41, y: 44 }, heading: Math.PI / 2, keeper: 'school' },
     { kind: 'scooter', at: { x: 52, y: 49 }, heading: 0, keeper: 'station' },
+    // Emma's mustard hatch by the plaza's west kerb
+    { kind: 'car', at: { x: 33, y: 37 }, heading: Math.PI / 2, keeper: 'cafe', v: 4 },
+    // Ben's coral sedan on the market street (was coal-black v:1)
+    { kind: 'car', at: { x: 40, y: 23 }, heading: Math.PI, keeper: 'shop', v: 1 },
+    // Zoe's motorbike by the cinema lane
+    { kind: 'motorbike', at: { x: 47, y: 44 }, heading: 0, keeper: 'cinema' },
     { kind: 'horse', at: { x: 54, y: 14 }, heading: Math.PI / 2 },
   ],
   plaza: { x: 37.5, y: 33.5, r: 4.6 },

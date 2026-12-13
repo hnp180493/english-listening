@@ -13,10 +13,10 @@ import { makeRoutes } from '../../../core/town/dispatchRoads';
 import { COOL_EVERY, heatAfterLost, heatAfterOffence, PATROL_AT, patrolStart, policeStep, sameLook, startSearch, UNITS, type Look, type Offence, type Search, type Seen } from '../../../core/town/police';
 import { outfitColour, scanLines, vehicleColour, type ScanFacts, type ScanKind } from '../../../core/town/scanner';
 import { compassOf, junctionAt, lightAt, ranRed, streetAt, westbayNet, type RoadNet } from '../../../core/town/streets';
-import { blockersFor, CAR_BODY_GAP, carCircles, seedTraffic, stepTraffic, type TrafficCar } from '../../../core/town/traffic';
+import { blockersFor, CAR_BODY_GAP, carAngle, carCircles, heldByBody, isSportsCar, seedTraffic, SPORTS_V, stepTraffic, type TrafficCar } from '../../../core/town/traffic';
 import { loadTownProgress } from '../../../core/town/store';
 import { lookView } from '../../../core/town/wardrobe';
-import type { Body } from '../engine/sim';
+import type { Body, Resident } from '../engine/sim';
 import { TrafficLayer } from '../three/scene/traffic';
 import type { StageExtra, StageExtraCtx } from '../three/scene/stageExtra';
 import { rideScaleOf } from '../three/scene/vehicles3d';
@@ -28,17 +28,48 @@ import { streets } from './streetsStore';
 import { trafficPace } from '../../../core/town/skyRules';
 import { wetSoon } from '../../../core/town/skyNow';
 import { releaseTrafficSource, setTrafficSource, type TrafficSnapshot } from '../../../core/town/radioTraffic';
-import { freshPace, hitting, paceReset, paceStep, type Pace } from './pace';
-import { reportCrash } from './tumble';
+import { crashSpeed, freshPace, hitting, paceReset, paceStep, wallSlam, type Pace } from './pace';
+import { bodyFits, PLAYER_RADIUS } from '../engine/sim';
+import { reportBeating, reportCrash, tumbleNow } from './tumble';
+import { ambulanceCircles, ambulanceStep, besideAmbulance, parkedAmbulance, type Ambulance } from './ambulance';
+import { ambulanceArrived, ambulanceAsk, clearAmbulanceAsk } from './ambulanceRide';
+import { BLOCK_OUT, blockShout, type BlockShout } from '../../../data/city/blockShouts';
+import { FOE_GIVES_CAR, FOE_GIVES_UP, FOE_HURT, FOE_LANDS, FOE_WINS, nth, STREET_BRAWL_TURNS, YOU_SAY } from '../../../data/city/brawlLines';
+import { RAGE_AFTER } from './roadRage';
+import { fightStep, startFight, type Fight } from './fight';
+import { brawlStep, startBrawl, type Brawl } from './streetBrawl';
+import { setFightView, setJackable, takeJack, takePunch } from './fightStore';
+import { clearBlockShout, sayBlockShout } from './laneHold';
+import { patrolWantsSiren, playSfx, setSirenSound } from '../sfx';
+import { getTownUi } from '../townUi';
 
-/** How many cars drive Westbay (a guess: enough to meet some, few enough for the frame). */
-export const TRAFFIC_CARS = 10;
+/** How many cars drive Westbay (AFK-feel night life; capped by TrafficLayer MAX_CARS). */
+export const TRAFFIC_CARS = 24;
 /** A walker's gap from a post of the lights (tiles, centre to centre). */
 const POST_GAP = 0.3;
 /** The same offence at the same thing is counted again only after this long (s). */
 const AGAIN_AFTER = 8;
 
 const placeNames = CITY_PLACES.filter((p) => dispatchPlace(p.id as string)).map((p) => ({ id: p.id as string, x: p.door.x + 0.5, y: p.door.y + 0.5 }));
+
+/** Seconds from a carjack to the driver's call reaching the police. */
+export const JACK_REPORT = 15;
+
+/**
+ * The bay the ambulance parks on: beside the hospital door, up against the building, out of the lane (owner,
+ * 2026-12-12: parked on the door's tile it stood in the lane, cars drove through it and Dr Osei stood in its bonnet).
+ */
+function hospitalBay(): { x: number; y: number } {
+  const door = CITY_PLACES.find((p) => (p.id as string) === 'osei')?.door;
+  // (the hospital stands right on the street, no pavement: the bay is the grass across the road, facing its door)
+  return door ? { x: door.x + 1, y: door.y + 2.55 } : { x: 80, y: 32.55 };
+}
+
+/** Where the learner stands when the ambulance lets them off: the door itself. */
+function hospitalDoor(): { x: number; y: number } {
+  const door = CITY_PLACES.find((p) => (p.id as string) === 'osei')?.door;
+  return door ? { x: door.x + 0.5, y: door.y + 0.5 } : { x: 60.5, y: 24.5 };
+}
 
 /** The place with a spoken name nearest a point (within 12 tiles). */
 function nearPlace(x: number, y: number): string | null {
@@ -62,6 +93,40 @@ export class StreetsWorld implements StageExtra {
   private readonly posts: Body[];
   /** The learner's speed and the "hit at speed" window (./pace.ts): started afresh after every jump. */
   private pace: Pace = freshPace();
+  /** The hospital ambulance: parked at the bay until a tumble calls it. */
+  private amb: Ambulance;
+  /** Seconds each car has been held by the learner in its lane. */
+  private readonly held = new Map<number, number>();
+  private readonly shouted = new Map<number, number>();
+  /** The line this car said last, so the next shout is a different one. */
+  private readonly lastLine = new Map<number, string>();
+  /** A street fight going on (./fight.ts): a driver held too long, or one whose car the learner goes for. */
+  private fight: Fight | null = null;
+  private fightCool = 0;
+  /** Seconds each resident has stood in a lane holding a car up (./clearTheLane). */
+  private npcHeld = new Map<string, number>();
+  /** A driver's fight with a passer-by, for the learner to watch (./streetBrawl.ts), and seconds to the next one by chance. */
+  private brawl: Brawl | null = null;
+  private brawlIn = 45;
+  /** Which lines the next street fight says (./brawlLine). */
+  private brawlN = 0;
+  /** Seconds left of the fighting driver taking the learner's punch. */
+  private foeHurt = 0;
+  /** A carjack the driver has yet to phone in: when, and how the learner was seen driving off. */
+  private jackReport: { at: number; seen: Seen } | null = null;
+  /** A car taken in a carjack won, out of the traffic, while its driver walks off (drawn without its car). */
+  private taken: TrafficCar | null = null;
+  /** A taken car's place in the traffic, given back once the learner is far from it (a fresh car, the same look). */
+  private giveBack: TrafficCar | null = null;
+  /** The learner landed a punch in this fight (the police hear of it). */
+  private landed = false;
+  /** When the last fight line was said, and which comes next. */
+  private lineAt = -9;
+  private lineN = 0;
+  private hurtKey = 0;
+  private landKey = 0;
+  /** A job's patrol is driving this frame (offences wait). */
+  private jobNow = false;
   private t = 0;
   private cool = 0;
   private look: Look = { on: 'foot', colour: null, outfit: null };
@@ -82,6 +147,7 @@ export class StreetsWorld implements StageExtra {
     this.cars = seedTraffic(this.net, TRAFFIC_CARS, Math.floor(Date.now() / 1000));
     this.layer = new TrafficLayer(ctx, this.net, rideScaleOf());
     this.posts = this.layer.postFeet().map((p) => ({ ...p, gap: POST_GAP }));
+    this.amb = parkedAmbulance(hospitalBay());
     streets.attach(this);
     setTrafficSource(this.source);
   }
@@ -134,11 +200,12 @@ export class StreetsWorld implements StageExtra {
   }
 
   /** An offence: the heat goes up, and over the line a patrol sets out (or the search starts again from here). */
-  offence(o: Offence, thing: string | null = null): void {
+  offence(o: Offence, thing: string | null = null, at: Seen | null = null): void {
     const heat = heatAfterOffence(getHeat(), o);
     setHeat(heat);
     streets.noteOffence(o);
-    const me = this.seen();
+    // (`at`: where they were seen, when the report comes in later than the offence: a carjack)
+    const me = at ?? this.seen();
     const search = streets.search();
     if (search) {
       const s: Search = { ...search, look: me.look, offence: o, thing, last: me, unseen: 0 };
@@ -159,6 +226,7 @@ export class StreetsWorld implements StageExtra {
 
   /** Somewhere to cool down (a hideout): the search is called off and the heat is gone. */
   coolDown(): void {
+    this.jackReport = null;
     const s = streets.search();
     if (s) this.say('lost', this.facts(s.last, s.offence, s.thing, s.unit));
     streets.setSearch(null);
@@ -211,11 +279,18 @@ export class StreetsWorld implements StageExtra {
       // (a dip into a room or "Đến ngay": the next open-world frame must not treat the jump as a red-light run, nor as
       // a ride at speed: the window is shut too, QA 2026-11-29 NEW-M7)
       this.pace = paceReset(this.pace, this.ctx.sim.placed);
+      // indoors: cut the siren (update returns before the chase wiring below)
+      setSirenSound(false, getTownUi().sound);
       return;
     }
     this.layer.setVisible(true);
     this.t += dt;
     this.lookIn -= dt;
+    if (this.jackReport && this.t >= this.jackReport.at) {
+      const r = this.jackReport;
+      this.jackReport = null;
+      this.offence('jack', null, r.seen);
+    }
     const now = Date.now();
     const p = this.ctx.sim.player;
     // a teleport / "Đến ngay" / leaving a room / a job placing the learner: skip offence checks this frame (prev → p
@@ -229,12 +304,40 @@ export class StreetsWorld implements StageExtra {
     // the traffic: it stops for the player, the residents and the patrol
     const patrolNow = jobAt ?? (search ? search.patrol : null);
     this.patrolSeen = patrolNow ? { x: patrolNow.x, y: patrolNow.y } : null;
-    const bodies = [{ x: p.x, y: p.y }, ...[...this.ctx.sim.residents.values()].map((r) => ({ x: r.x, y: r.y })), ...(patrolNow ? [patrolNow] : [])];
+    // (the ambulance too, parked or not: cars stop behind it instead of driving through it)
+    const ambBodies = ambulanceCircles(this.amb);
+    // (a car whose driver is out fighting a passer-by stays put: a body just ahead of it)
+    const brawlCar = this.brawl ? this.cars.find((c) => c.id === this.brawl?.carId) : null;
+    const pin = brawlCar ? [{ x: brawlCar.x + Math.cos(carAngle(brawlCar.dir)) * 1.0, y: brawlCar.y + Math.sin(carAngle(brawlCar.dir)) * 1.0 }] : [];
+    const bodies = [{ x: p.x, y: p.y }, ...[...this.ctx.sim.residents.values()].map((r) => ({ x: r.x, y: r.y })), ...(patrolNow ? [patrolNow] : []), ...ambBodies, ...pin];
     // (slower on wet roads: core/town/skyRules.ts trafficPace)
     this.cars = stepTraffic(this.cars, dt, { net: this.net, nowMs: now, bodies, rnd: this.rnd, pace: trafficPace(wetSoon(now)) });
+    this.jobNow = paused;
+    this.clearTheLane(dt);
+    this.stepBrawl(dt, p);
+    // (never while the learner still drives it: the same car twice)
+    if (this.giveBack && Math.hypot(this.giveBack.x - p.x, this.giveBack.y - p.y) > 18 && !this.drivesTaken(this.giveBack)) {
+      this.cars = [...this.cars, this.giveBack];
+      this.giveBack = null;
+    }
+    if (this.fight) {
+      const held = this.cars.find((c) => c.id === this.fight!.carId);
+      if (held) {
+        held.x = this.fight.car.x;
+        held.y = this.fight.car.y;
+        held.speed = 0;
+      }
+    }
     // what stands in the player's way: never anything they are already inside (a car turning across them, the patrol
     // pulling up), so nothing that moves can shut them in (core/town/traffic.ts blockersFor)
-    this.ctx.sim.extraBodies = blockersFor(p, this.cars, patrolNow, this.posts);
+    const solid = blockersFor(p, this.cars, patrolNow, this.posts);
+    // the ambulance is a body too, unless the learner is already inside it (the ride puts them there)
+    if (this.amb.phase !== 'parked') {
+      const circles = ambulanceCircles(this.amb).map((q) => ({ ...q, gap: CAR_BODY_GAP }));
+      if (!circles.some((b) => Math.hypot(b.x - p.x, b.y - p.y) < b.gap - 0.05)) solid.push(...circles);
+    }
+    this.ctx.sim.extraBodies = solid;
+    this.shoutIfBlocked(p, dt);
     // offences, riding: a red light; a car or a thing of the street hit at speed
     if (riding && prev && !paused) {
       const j = ranRed(this.net, prev, p, now);
@@ -243,8 +346,8 @@ export class StreetsWorld implements StageExtra {
         for (const c of this.cars)
           if (carCircles(c).some((q) => Math.hypot(q.x - p.x, q.y - p.y) < CAR_BODY_GAP + 0.12) && this.once(`car:${c.id}`)) {
             this.offence('car');
-            // hit hard enough, now and then a tumble and a visit to the hospital (./tumble.ts)
-            reportCrash(riding, this.pace.speed);
+            // hit hard enough: today's tumble and the hospital (./tumble.ts). The peak, because the hit brakes the ride.
+            reportCrash(riding, crashSpeed(this.pace, this.t));
             break;
           }
         ;(CITY_WORLD.furniture ?? []).forEach((f, i) => {
@@ -252,14 +355,23 @@ export class StreetsWorld implements StageExtra {
           const r = 'r' in s ? s.r : Math.max(s.x1 - s.x0, s.z1 - s.z0) / 2;
           if (Math.hypot(f.x - p.x, f.y - p.y) < r + 0.42 && this.once(`thing:${i}`)) {
             this.offence('thing', f.kind);
-            reportCrash(riding, this.pace.speed);
+            reportCrash(riding, crashSpeed(this.pace, this.t));
           }
         });
+      }
+      // a wall never "hits" (the sim brakes before it). A hard stop against one is still a crash.
+      if (riding && prev && this.pace.peak >= 7) {
+        const yaw = this.ctx.sim.player.yaw ?? 0;
+        const world = this.ctx.sim.world;
+        if (wallSlam(prev, p, yaw, this.pace.peak, dt, (x, y) => !bodyFits(x, y, PLAYER_RADIUS, world)) && this.once('wall')) {
+          reportCrash(true, this.pace.peak);
+        }
       }
     }
     this.pace = { ...this.pace, prev: { x: p.x, y: p.y } };
     // the search
-    const s = paused ? null : streets.search();
+    const carrying = this.amb.phase === 'carrying';
+    const s = paused || carrying ? null : streets.search();
     if (s && !this.frozen) {
       const me = this.seen();
       const r = policeStep(s, dt, me, (a, b) => this.route(a, b));
@@ -281,10 +393,340 @@ export class StreetsWorld implements StageExtra {
     this.cool = cooled.cool;
     if (cooled.heat !== getHeat()) setHeat(cooled.heat);
     // draw (each car a townsperson at the wheel)
-    this.layer.setCars(this.cars, dt, night);
+    const f = this.fight;
+    const b = this.brawl;
+    this.foeHurt = Math.max(0, this.foeHurt - dt);
+    const walker = f
+      ? { carId: f.carId, x: f.x, y: f.y, heading: f.heading, punch: f.swing >= 0, hit: this.foeHurt > 0, walking: f.phase === 'walk' || f.phase === 'back', noCar: this.taken?.id === f.carId }
+      : b
+        ? { carId: b.carId, x: b.x, y: b.y, heading: b.heading, punch: b.punch > 0, hit: b.hurt > 0, walking: b.phase === 'out' || b.phase === 'back' }
+        : null;
+    this.layer.setCars(this.taken ? [...this.cars, this.taken] : this.cars, dt, night, walker);
     const sNow = streets.search();
+    // job guard cars stay silent; a real search gets the siren (owner 2026-12-12 "đéo có còi hú")
+    this.stepAmbulance(dt);
+    const ambOut = this.amb.phase === 'coming' || this.amb.phase === 'carrying';
+    const police = patrolWantsSiren(!!sNow, !!jobAt);
+    // a chase keeps the police yelp; the ambulance alone gets its own slower hi-lo
+    setSirenSound(police || ambOut, getTownUi().sound, police ? 'police' : 'ambulance');
     this.layer.setPatrol(jobAt ? { ...jobAt, heading: jobHeading, guard: jobGuard } : sNow ? sNow.patrol : null, dt, night);
+    this.layer.setAmbulance({ x: this.amb.x, y: this.amb.y, heading: this.amb.heading, flash: ambOut || this.amb.phase === 'waiting' }, dt, night);
     this.layer.setLights(now);
+  }
+
+  /** Called, waiting, or carrying the learner to the hospital door. Indoors it waits where it is. */
+  private stepAmbulance(dt: number): void {
+    if (this.ctx.inRoom()) return;
+    const p = this.ctx.sim.player;
+    const ask = ambulanceAsk();
+    // the visit still owed is a walk (or the ride just ended): the ambulance stays at the bay unless it was called
+    const crash = (!!tumbleNow() || ask === 'board') && ask !== 'arrived' ? { x: p.x, y: p.y } : null;
+    const before = this.amb.phase;
+    const step = ambulanceStep(this.amb, this.frozen ? 0 : dt, crash, hospitalBay(), ask === 'board', (a, b) => this.route(a, b));
+    this.amb = step.amb;
+    if (this.amb.phase === 'carrying') {
+      this.ctx.sim.steer(null);
+      this.ctx.sim.placePlayer({ x: this.amb.x, y: this.amb.y }, this.amb.heading);
+      this.ctx.hidePlayer?.(true);
+    } else this.ctx.hidePlayer?.(false);
+    // pulled up on the learner: they step to the side, not into the flank
+    if (before !== 'waiting' && this.amb.phase === 'waiting') {
+      const beside = besideAmbulance(p, this.amb);
+      if (beside) this.ctx.sim.placePlayer(beside, p.yaw ?? this.amb.heading);
+    }
+    if (step.arrived) {
+      const door = hospitalDoor();
+      this.ctx.hidePlayer?.(false);
+      this.ctx.sim.placePlayer(door, Math.PI / 2);
+      ambulanceArrived();
+    } else if (before === 'carrying' && this.amb.phase !== 'carrying' && ask === 'board') {
+      this.ctx.hidePlayer?.(false);
+      ambulanceArrived();
+    }
+  }
+
+  /**
+   * Somebody of the town standing in a car's lane and holding it up steps off onto the kerb after a moment (owner,
+   * 2026-12-12: "sao mấy thằng npc chặn đường người khác không bị đấm?": a resident stood in the lane and the cars
+   * waited behind them for ever, while the learner gets shouted at and pulled out). Only one standing still, not one
+   * crossing, talking to the learner, seated or inside.
+   */
+  private clearTheLane(dt: number): void {
+    const live = new Set<string>();
+    for (const r of this.ctx.sim.residents.values()) {
+      if (r.hidden || r.engaged || r.seat || r.path.length > 0) continue;
+      const body = { x: r.x, y: r.y };
+      if (!this.cars.some((c) => heldByBody(c, this.cars, body, this.net))) continue;
+      live.add(r.id);
+      const t = (this.npcHeld.get(r.id) ?? 0) + dt;
+      this.npcHeld.set(r.id, t);
+      if (t < 1.2) continue;
+      // the driver gets out to settle it, when the learner is near enough to see
+      if (!this.brawl && !this.fight && Math.hypot(r.x - this.ctx.sim.player.x, r.y - this.ctx.sim.player.y) < 16) {
+        const c = this.cars.find((c) => heldByBody(c, this.cars, body, this.net));
+        if (c) {
+          this.beginBrawl(c, r.id);
+          this.npcHeld.delete(r.id);
+          continue;
+        }
+      }
+      this.stepAside(r);
+      this.npcHeld.delete(r.id);
+    }
+    for (const id of [...this.npcHeld.keys()]) if (!live.has(id)) this.npcHeld.delete(id);
+  }
+
+  /** A resident off the car lane they stand in, to the nearer kerb (else the other one). */
+  private stepAside(r: Resident): void {
+    {
+      const s = streetAt(this.net, r.x, r.y);
+      if (!s) return;
+      const tx = Math.floor(r.x);
+      const ty = Math.floor(r.y);
+      // the nearer kerb, else the other one
+      const sides =
+        s.axis === 'x'
+          ? (ty === s.at ? [s.at - 1, s.at + 2] : [s.at + 2, s.at - 1]).map((y) => ({ x: tx, y }))
+          : (tx === s.at ? [s.at - 1, s.at + 2] : [s.at + 2, s.at - 1]).map((x) => ({ x, y: ty }));
+      const to = sides.find((q) => bodyFits(q.x + 0.5, q.y + 0.5, PLAYER_RADIUS, this.ctx.sim.world));
+      if (!to) return;
+      r.path = [to];
+    }
+  }
+
+  /** The learner is driving this car taken from the traffic (its look). */
+  private drivesTaken(c: TrafficCar): boolean {
+    const r = this.ctx.rideLook();
+    if (!r) return false;
+    return isSportsCar(c.v) ? r.kind === 'sportscar' && r.v === c.v - SPORTS_V : r.kind === 'car' && r.v === c.v;
+  }
+
+  private beginBrawl(c: TrafficCar, rid: string): void {
+    this.brawlN += 1 + Math.floor(this.rnd() * 3);
+    this.brawl = startBrawl(c.id, rid, { x: c.x, y: c.y }, carAngle(c.dir));
+    this.brawlLine(0);
+  }
+
+  /** A line of the passer-by's fight, heard only by a learner near enough, never over the learner's own. */
+  private brawlLine(i: number): void {
+    const b = this.brawl;
+    if (!b || this.fight) return;
+    if (Math.hypot(b.x - this.ctx.sim.player.x, b.y - this.ctx.sim.player.y) > 12) return;
+    // each fight its own lines: the turn's n-th, n going round by fight, set a little apart per turn
+    const l = nth(STREET_BRAWL_TURNS[i], this.brawlN + i * 3);
+    clearBlockShout();
+    const h = [...b.rid].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+    sayBlockShout(l, l.who === 'them' ? { voice: `scene-npc-${b.rid}`, gender: h % 2 ? 'female' : 'male' } : { voice: `scene-driver-${b.carId}`, gender: b.carId % 2 ? 'female' : 'male' });
+  }
+
+  /** The fight between a driver and a passer-by; now and then, one by chance near the learner. */
+  private stepBrawl(dt: number, p: Pt): void {
+    if (!this.brawl) {
+      this.brawlIn -= dt;
+      if (this.brawlIn > 0 || this.fight || this.frozen || this.ctx.inRoom()) return;
+      this.brawlIn = 60 + this.rnd() * 60;
+      // somebody walking by a car stopped in the traffic, near the learner
+      for (const c of this.cars) {
+        if (c.speed > 0.2 || Math.hypot(c.x - p.x, c.y - p.y) > 12) continue;
+        const r = [...this.ctx.sim.residents.values()].find((r) => !r.hidden && !r.engaged && !r.seat && Math.hypot(r.x - c.x, r.y - c.y) < 2.6);
+        if (r) {
+          this.beginBrawl(c, r.id);
+          break;
+        }
+      }
+      return;
+    }
+    const r = this.ctx.sim.residents.get(this.brawl.rid as never);
+    const them = r && !r.hidden ? { x: r.x, y: r.y } : null;
+    if (r && (this.brawl.phase === 'out' || this.brawl.phase === 'fight')) {
+      // held there, turned to the driver
+      r.path = [];
+      const a = Math.atan2(this.brawl.y - r.y, this.brawl.x - r.x);
+      r.want = (((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8);
+    }
+    const s = brawlStep(this.brawl, this.frozen ? 0 : dt, them);
+    const b = s.brawl;
+    this.brawl = b;
+    const near = Math.hypot(b.x - p.x, b.y - p.y) < 12;
+    const sound = getTownUi().sound;
+    for (const e of s.events) {
+      if (e === 'squareUp') this.brawlLine(1);
+      else if (e === 'driverPunch') {
+        if (near) playSfx('punch', sound);
+        this.ctx.personShot?.(b.rid, 'hit');
+        if (b.swings === 1) this.brawlLine(2);
+      } else if (e === 'theirPunch') {
+        this.ctx.personShot?.(b.rid, 'punch');
+        if (near) playSfx('punch', sound);
+        if (b.swings === 2) this.brawlLine(3);
+      } else if (e === 'over') {
+        if (them) this.brawlLine(4);
+        if (r) this.stepAside(r);
+      } else if (e === 'done') this.brawl = null;
+    }
+  }
+
+  /** A car stopped by the learner shouts once, then a harder line. Held long enough, the driver gets out to fight. */
+  private shoutIfBlocked(p: Pt, dt: number): void {
+    if (this.fightCool > 0) this.fightCool -= dt;
+    if (takeJack()) this.use();
+    if (this.fight) {
+      setJackable(false);
+      this.stepFight(p, dt);
+      return;
+    }
+    setJackable(!!this.jackTarget(p));
+    if (this.frozen || this.amb.phase === 'carrying' || tumbleNow()) {
+      this.held.clear();
+      return;
+    }
+    const live = new Set<number>();
+    for (const c of this.cars) {
+      // held by the ambulance as well: not the learner's doing, no shout and no fight
+      if (!heldByBody(c, this.cars, p, this.net, ambulanceCircles(this.amb))) continue;
+      live.add(c.id);
+      const t = (this.held.get(c.id) ?? 0) + dt;
+      this.held.set(c.id, t);
+      const said = this.shouted.get(c.id) ?? 0;
+      if (t >= 0.7 && said < 1) {
+        const line = blockShout(c.id, this.lastLine.get(c.id) ?? null);
+        this.lastLine.set(c.id, line.id);
+        this.shouted.set(c.id, 1);
+        sayBlockShout(line);
+      } else if (t >= 3.6 && said < 2) {
+        const line = blockShout(c.id + 3, this.lastLine.get(c.id) ?? null);
+        this.lastLine.set(c.id, line.id);
+        this.shouted.set(c.id, 2);
+        clearBlockShout();
+        sayBlockShout(line);
+      }
+      // (only at a learner on foot: one sitting in a car is shouted at, not pulled out)
+      if (t >= RAGE_AFTER && this.fightCool <= 0 && !this.ctx.rideLook()) {
+        this.startFight(c, false);
+        this.line(BLOCK_OUT, true);
+        return;
+      }
+    }
+    for (const id of [...this.held.keys()]) if (!live.has(id)) {
+      this.held.delete(id);
+      this.shouted.delete(id);
+    }
+  }
+
+  private startFight(c: TrafficCar, jack: boolean): void {
+    this.fight = startFight(c.id, { x: c.x, y: c.y }, carAngle(c.dir), jack);
+    this.landed = false;
+    this.held.clear();
+    this.shouted.clear();
+  }
+
+  /** A fight line (./laneHold.ts, said by ./LaneShout.tsx in the driver's own voice); not over the last one too soon. */
+  private line(l: BlockShout, must = false): void {
+    if (!must && this.t - this.lineAt < 2.4) return;
+    this.lineAt = this.t;
+    clearBlockShout();
+    const c = this.fight?.carId ?? 0;
+    sayBlockShout(l, l.who === 'you' ? null : { voice: `scene-driver-${c}`, gender: c % 2 ? 'female' : 'male' });
+  }
+
+  /** The driving car the learner could take (E, "Cướp xe"): on foot, beside its flank, nothing else going on. */
+  private jackTarget(p: Pt): TrafficCar | null {
+    if (this.fight || this.frozen || this.jobNow || this.ctx.rideLook() || this.ctx.inRoom() || tumbleNow() || this.amb.phase === 'carrying' || this.fightCool > 0) return null;
+    let best: TrafficCar | null = null;
+    let bd = CAR_BODY_GAP + 0.8;
+    for (const c of this.cars) {
+      const d = Math.min(...carCircles(c).map((q) => Math.hypot(q.x - p.x, q.y - p.y)));
+      if (d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  /** E with nothing of the town in reach: go for the driving car beside the learner (the driver gets out to fight). */
+  use(): boolean {
+    // pulled out and the learner is in at once (owner, 2026-12-12: "thằng chủ xe xuống rồi thì phải có chỗ cho tao lên
+    // xe chứ nó cứ dí đấm tao?"): the driver lands on the road, shouts and walks off; no fight for the seat
+    const c = this.jackTarget(this.ctx.sim.player);
+    if (!c) return false;
+    this.startFight(c, true);
+    const f = this.fight;
+    if (!f) return false;
+    f.foeHp = 0;
+    f.phase = 'back';
+    this.takeCar(f);
+    if (!this.taken) {
+      this.fight = null;
+      return false;
+    }
+    this.line(FOE_GIVES_CAR, true);
+    // the driver phones it in: the police hear of it JACK_REPORT seconds later, of where the car was taken (owner,
+    // 2026-12-12: "cướp xe sao cảnh sát tới ngay vậy còn chưa nóng đít")
+    this.jackReport = { at: this.t + JACK_REPORT, seen: { ...this.seen(), look: this.lookNow() } };
+    setJackable(false);
+    setFightView(null);
+    return true;
+  }
+
+  /** One frame of the fight: the punches, the knocks, the lines, and how it ends. */
+  private stepFight(p: Pt, dt: number): void {
+    const f0 = this.fight;
+    if (!f0) return;
+    const onFoot = !this.ctx.rideLook();
+    const punch = takePunch() && onFoot && f0.phase === 'brawl';
+    if (punch) this.ctx.playerPunch?.();
+    const step = fightStep(f0, this.frozen ? 0 : dt, p, punch, (x, y) => bodyFits(x, y, PLAYER_RADIUS, this.ctx.sim.world));
+    const f = step.fight;
+    this.fight = f;
+    const sound = getTownUi().sound;
+    for (const e of step.events) {
+      if (e === 'meHit') {
+        this.ctx.personShot?.('player', 'hit');
+        this.hurtKey += 1;
+        this.ctx.jolt?.(1);
+        playSfx('hurt', sound);
+        if (step.shove) this.ctx.sim.placePlayer(step.shove, Math.atan2(p.y - step.shove.y, p.x - step.shove.x));
+        if (f.meHp > 0) this.line(nth(FOE_LANDS, this.lineN++));
+      } else if (e === 'foeHit') {
+        this.foeHurt = 0.6;
+        this.landKey += 1;
+        this.landed = true;
+        this.ctx.jolt?.(0.4);
+        playSfx('punch', sound);
+        if (f.foeHp > 0) this.line(this.lineN % 2 ? nth(YOU_SAY, this.lineN++) : nth(FOE_HURT, this.lineN++));
+      } else if (e === 'won') {
+        this.line(f.jack ? FOE_GIVES_CAR : FOE_GIVES_UP, true);
+        if (f.jack) {
+          this.takeCar(f);
+          if (this.taken) this.offence('jack');
+        }
+        else if (!this.jobNow) this.offence('fight');
+      } else if (e === 'lost') {
+        this.line(FOE_WINS, true);
+        if (this.landed && !f.jack && !this.jobNow) this.offence('fight');
+        reportBeating();
+      }
+    }
+    if (f.phase === 'done') {
+      this.fight = null;
+      this.fightCool = 10;
+      if (this.taken) this.giveBack = { ...this.taken, speed: 0 };
+      this.taken = null;
+      setFightView(null);
+      return;
+    }
+    setFightView(f.phase === 'walk' || f.phase === 'brawl' ? { meHp: f.meHp, foeHp: f.foeHp, jack: f.jack, hurtKey: this.hurtKey, landKey: this.landKey } : null);
+  }
+
+  /** A carjack won: the car leaves the traffic and the learner is put in it (the engine's ride of the same look). */
+  private takeCar(f: Fight): void {
+    const c = this.cars.find((x) => x.id === f.carId);
+    if (!c) return;
+    const sports = isSportsCar(c.v);
+    if (!this.ctx.takeCar?.(sports ? 'sportscar' : 'car', sports ? c.v - SPORTS_V : c.v, { x: c.x, y: c.y }, carAngle(c.dir))) return;
+    this.cars = this.cars.filter((x) => x.id !== c.id);
+    this.taken = c;
   }
 
   /** For the headless checks: the lights of a junction now. */
@@ -296,10 +738,16 @@ export class StreetsWorld implements StageExtra {
   /** For the headless checks (window.__streets in dev). */
   debug() {
     const p = this.ctx.sim.player;
-    return { cars: this.cars.map((c) => ({ x: +c.x.toFixed(2), y: +c.y.toFixed(2), dir: c.dir, speed: +c.speed.toFixed(2) })), player: { x: p.x, y: p.y }, inJunction: junctionAt(this.net, p.x, p.y)?.id ?? null, drawCalls: this.layer.drawCalls(), heat: getHeat(), search: streets.search(), bulletin: streets.lastBulletin(), stop: streets.stopNow() };
+    return { cars: this.cars.map((c) => ({ x: +c.x.toFixed(2), y: +c.y.toFixed(2), dir: c.dir, speed: +c.speed.toFixed(2) })), player: { x: p.x, y: p.y }, inJunction: junctionAt(this.net, p.x, p.y)?.id ?? null, drawCalls: this.layer.drawCalls(), heat: getHeat(), search: streets.search(), bulletin: streets.lastBulletin(), stop: streets.stopNow(), ambulance: { x: +this.amb.x.toFixed(2), y: +this.amb.y.toFixed(2), phase: this.amb.phase }, fight: this.fight ? { phase: this.fight.phase, x: +this.fight.x.toFixed(2), y: +this.fight.y.toFixed(2), meHp: this.fight.meHp, foeHp: this.fight.foeHp, jack: this.fight.jack, carId: this.fight.carId } : null, taken: this.taken?.id ?? null };
   }
 
   dispose(): void {
+    setSirenSound(false, false);
+    clearAmbulanceAsk();
+    clearBlockShout();
+    setFightView(null);
+    setJackable(false);
+    this.ctx.hidePlayer?.(false);
     // the page left during a job's patrol: it is over, and nobody was seen
     if (this.jobRun) {
       this.jobRun = null;

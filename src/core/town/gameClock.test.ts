@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { canSleep, gameNow, MIN_SHIFT_MS, offsetAt, rejoinAt, setShiftForTests, shownAt, sleepFor, sleepShift, sleepWait, SLEEP_EVERY_MS, type Shift } from './gameClock';
+import { canSleep, gameDayNumber, gameNow, MIN_SHIFT_MS, offsetAt, parseShift, rejoinAt, setShiftForTests, shownAt, sleepFor, sleepShift, sleepWait, SLEEP_EVERY_MS, type Shift } from './gameClock';
 import { clockMinutes, GAME_DAY_MS, GAME_HOUR_MS, GAME_MINUTE_MS, glowOf, nightOf } from './clockMath';
 import { gameHour, skyAt } from './sky';
 import { forecastAt } from './radio';
@@ -137,5 +137,46 @@ describe('what the clock moves, and what it never does', () => {
       }
       if (fc.stays !== null) expect(fc.stays).toBeLessThan(s.until + GAME_HOUR_MS);
     }
+  });
+});
+
+describe('sleeping through to the next game day, and the day count', () => {
+  it('"tới sáng mai" wakes at 06:00 of the next game day from any hour, and counts the midnight', () => {
+    for (const h of [10, 22, 2]) {
+      const real = at(h);
+      const s = sleepShift(real, 'morning', null, true);
+      expect(s.days).toBe(1);
+      expect(shownHour(real, s)).toBeCloseTo(6, 5);
+    }
+  });
+
+  it('a sleep to the morning from the evening crosses midnight, one from the small hours does not', () => {
+    const late = sleepShift(at(22), 'morning', null);
+    expect(late.days).toBe(1);
+    expect(shownHour(at(22), late)).toBeCloseTo(6, 5);
+    const early = sleepShift(at(2), 'morning', null);
+    expect(early.days).toBe(0);
+    expect(shownHour(at(2), early)).toBeCloseTo(6, 5);
+  });
+
+  it('a sleep to the evening never crosses midnight', () => {
+    expect(sleepShift(at(10), 'evening', null).days).toBe(0);
+  });
+
+  it('the days add up over sleeps; the day number is 1 + days', () => {
+    const first = sleepShift(at(10), 'morning', null, true);
+    const second = sleepShift(at(10, 9001), 'morning', first, true);
+    expect(second.days).toBe(2);
+    expect(gameDayNumber(null)).toBe(1);
+    expect(gameDayNumber(first)).toBe(2);
+    expect(gameDayNumber(second)).toBe(3);
+  });
+
+  it('a stored shift from before the day count reads as day 1; a broken count is no shift', () => {
+    const old = { offset: 60_000, until: at(10) + 1, slept: at(10) };
+    expect(parseShift(old)?.days).toBe(0);
+    expect(parseShift({ ...old, days: 1.5 })).toBeNull();
+    expect(parseShift({ ...old, days: -1 })).toBeNull();
+    expect(parseShift({ ...old, days: 2 })?.days).toBe(2);
   });
 });

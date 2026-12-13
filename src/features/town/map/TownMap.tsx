@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { HOME_BUILT, HOME_SITE } from '../../../data/townHomeSite';
-import { LocateFixed, Minus, Plus, X } from 'lucide-react';
+import { LocateFixed, Minus, Plus, X, Zap } from 'lucide-react';
+import { ADMIN } from '../../../core/admin';
 import { Icon } from '../../../components/Icon';
 import type { PlaceView } from '../../../core/town/overview';
 import { TOWN_WORLD, type PlaceId, type TownWorld } from '../../../data/townWorld';
@@ -9,7 +10,7 @@ import { Portrait } from '../art';
 import { paletteFor, type TownTheme } from '../engine/palette';
 import type { MapSnapshot, StageState, TownStageHandle, TravelMode, TravelTarget } from '../engine/stage';
 import { drawMap, mapScene } from './drawMap';
-import { badgeLegend, cardFor, mapBadges, residentLabel, sameTarget } from './mapCard';
+import { badgeLegend, cardFor, cardModes, mapBadges, residentLabel, sameTarget } from './mapCard';
 import { PLACE_ART } from './mapGeo';
 import { hitMap, hitShapes } from './mapHit';
 import { placeLabels, type LabelCandidate, type Rect } from './mapLabels';
@@ -429,9 +430,9 @@ export default function TownMap({ stage, start, places: placeViews, world = TOWN
 
 
   const places = placeViews;
-  const travel = () => {
+  const travel = (mode: TravelMode = 'walk') => {
     if (!picked || leaving) return;
-    onTravel(picked, 'walk');
+    onTravel(picked, mode);
   };
 
   return (
@@ -587,7 +588,13 @@ export default function TownMap({ stage, start, places: placeViews, world = TOWN
             </button>
           </div>
           <div className="town-map-card-actions">
-            <button type="button" className="btn btn-sm btn-primary" onClick={travel}>
+            {cardModes(ADMIN).includes('warp') && (
+              <button type="button" className="btn btn-sm town-map-tp" onClick={() => travel('warp')} title="Tốc biến (admin): đứng ngay chỗ đó">
+                <Icon icon={Zap} size={15} />
+                Tốc biến
+              </button>
+            )}
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => travel('walk')}>
               Đi tới
             </button>
           </div>

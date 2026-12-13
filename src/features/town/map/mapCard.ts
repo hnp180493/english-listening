@@ -106,6 +106,14 @@ export function mainMode(target: TravelTarget, player: Pt, residents: readonly M
   return Math.hypot(at.x - player.x, at.y - player.y) > WARP_FAR ? 'warp' : 'walk';
 }
 
+/**
+ * The card's buttons, in order: "Đi tới" (walk) for everybody; "Tốc biến" (an instant warp, the same arrival spot) only in
+ * the admin sandbox (core/admin.ts), where the owner tests and wants to be somewhere at once. Real play never gets it.
+ */
+export function cardModes(admin: boolean): ('walk' | 'warp')[] {
+  return admin ? ['warp', 'walk'] : ['walk'];
+}
+
 /** Two targets are the same thing. */
 export function sameTarget(a: TravelTarget | null, b: TravelTarget | null): boolean {
   if (!a || !b || a.kind !== b.kind) return false;

@@ -55,7 +55,8 @@ export interface RideTerms {
 }
 
 export function rideTerms(i: RideTermsIn): RideTerms {
-  if (i.admin) return { main: 'borrow', can: true, why: null, take: false };
+  // admin: free borrow AND "Lấy luôn" when somebody keeps it (owner sandbox still wants to try steal)
+  if (i.admin) return { main: 'borrow', can: true, why: null, take: i.keeper !== null };
   const friend = i.keeper !== null && (i.city ? i.met : i.hearts >= BORROW_HEARTS);
   if (friend && !i.tookToday) return { main: 'borrow', can: true, why: null, take: false };
   const can = i.balance >= RIDE_RENT_XU;

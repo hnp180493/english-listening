@@ -1,0 +1,81 @@
+/* The 3D town without a graphics card (softStage.tsx): the offer on the list page, the stage's one notice. */
+
+.soft-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+}
+.soft-offer-text {
+  flex: 1 1 260px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.soft-offer-btn {
+  flex: none;
+}
+
+/* under the HUD's top row, centred, one line of text and its button; never over the bottom's prompt */
+.soft-slow {
+  position: absolute;
+  top: calc(var(--town-hud-pad, 12px) * 2 + var(--town-hud-row, 46px) + 44px);
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: min(520px, calc(100% - 24px));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    var(--shadow-lg);
+  color: var(--text);
+  transform: translateX(-50%);
+}
+.soft-slow-text {
+  flex: 1 1 240px;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.soft-slow-btn {
+  flex: none;
+}
+.soft-slow-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.soft-slow-close:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* Westbay's list page: its note's line as it was before the offer joined it */
+.city-flat .town-flat-note > p {
+  margin: 0;
+}
+
+/* the settings popover: the way back to the list */
+.soft-back {
+  justify-self: start;
+  padding: var(--space-2) 0 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}

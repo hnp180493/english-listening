@@ -172,6 +172,29 @@ describe('shortcuts: dispatch', () => {
     expect(dispatchKey({ ...key('Space', { ctrlKey: true }), defaultPrevented: true }, [r], outside, DEFAULT_PREFS)).toBeNull();
   });
 
+  it('Ctrl+Space replays inside the sheet that owns the practice keys; Esc stays the sheet\'s', () => {
+    const sheet = { contains: (el: Element) => el === root } as unknown as Element;
+    const calls: string[] = [];
+    const r = reg({ replay: () => void calls.push('replay') }, { root: () => root });
+    const inside: TargetInfo = { ...outside, sheet };
+    expect(dispatchKey(key('Space', { ctrlKey: true }), [r], inside, DEFAULT_PREFS)).toBe('replay');
+    expect(dispatchKey(key('Escape'), [r], inside, DEFAULT_PREFS)).toBeNull();
+    const other = reg({ replay: () => void calls.push('other') }, { root: () => ({}) as Element });
+    expect(dispatchKey(key('Space', { ctrlKey: true }), [other], inside, DEFAULT_PREFS)).toBeNull();
+    expect(calls).toEqual(['replay']);
+  });
+
+  it("in a sheet, a panel's keys with no root work too (the café counter), after the sheet's own rooted ones", () => {
+    const sheet = { contains: (el: Element) => el === root } as unknown as Element;
+    const calls: string[] = [];
+    const cafe = reg({ replay: () => void calls.push('cafe') });
+    const inside: TargetInfo = { ...outside, sheet };
+    expect(dispatchKey(key('Space', { ctrlKey: true }), [cafe], inside, DEFAULT_PREFS)).toBe('replay');
+    const own = reg({ replay: () => void calls.push('own') }, { root: () => root });
+    expect(dispatchKey(key('Space', { ctrlKey: true }), [own, cafe], inside, DEFAULT_PREFS)).toBe('replay');
+    expect(calls).toEqual(['cafe', 'own']);
+  });
+
   it('asks the higher priority first, then the newest, and passes a key on when a handler returns false', () => {
     const calls: string[] = [];
     const player = reg({ replay: () => void calls.push('player'), skip: () => void calls.push('player-skip') });

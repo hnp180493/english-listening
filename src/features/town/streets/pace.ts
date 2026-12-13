@@ -17,6 +17,8 @@ export const HIT_SPEED = 1.8;
 export const HIT_WINDOW = 0.4;
 /** A frame's move longer than this (tiles) is a jump, not a ride. */
 export const JUMP = 2.5;
+/** Same as core/town/accident.ts ACCIDENT_SPEED: a wall hit slower than this is not a tumble. */
+const SLAM_SPEED = 7;
 
 export interface Pace {
   /** Where the learner was at the last frame (null: start afresh). */
@@ -25,14 +27,19 @@ export interface Pace {
   speed: number;
   /** Until when (the streets' own clock, s) touching something counts as hitting it. */
   fastUntil: number;
+  /**
+   * The fastest smoothed speed while the hit window is open. A wall stops the ride in one frame, so the speed read
+   * after the stop is already low; the crash is judged on this.
+   */
+  peak: number;
   /** The sim's count of placements at the last frame. */
   placed: number;
 }
 
-export const freshPace = (placed = 0): Pace => ({ prev: null, speed: 0, fastUntil: -1, placed });
+export const freshPace = (placed = 0): Pace => ({ prev: null, speed: 0, fastUntil: -1, peak: 0, placed });
 
 /** Nothing measured: after a jump, in a room. The window is shut. */
-export const paceReset = (s: Pace, placed = s.placed): Pace => ({ prev: null, speed: 0, fastUntil: -1, placed });
+export const paceReset = (s: Pace, placed = s.placed): Pace => ({ prev: null, speed: 0, fastUntil: -1, peak: 0, placed });
 
 /**
  * One frame at the streets' time `t` (s, after this frame's `dt`): the learner is at `at`, the sim has placed them
@@ -46,7 +53,26 @@ export function paceStep(s: Pace, at: Pt, t: number, dt: number, placed: number)
     const v = Math.hypot(at.x - s.prev.x, at.y - s.prev.y) / dt;
     speed += (v - speed) * Math.min(1, dt * 8);
   }
-  return { ...s, speed, fastUntil: speed > HIT_SPEED ? t + HIT_WINDOW : s.fastUntil };
+  const fastUntil = speed > HIT_SPEED ? t + HIT_WINDOW : s.fastUntil;
+  const peak = speed > HIT_SPEED ? Math.max(s.peak, speed) : t < fastUntil ? s.peak : 0;
+  return { ...s, speed, fastUntil, peak };
+}
+
+/** The speed a crash is judged on: the peak while the hit window is open, else the speed now. */
+export const crashSpeed = (s: Pace, t: number): number => (hitting(s, t) ? Math.max(s.speed, s.peak) : s.speed);
+
+/**
+ * A ride that stopped against something solid. Letting the keys go also stops at once, so the stop alone is not a
+ * crash: the body must be hard against a solid just ahead, on the way it was going.
+ */
+export function wallSlam(prev: Pt, at: Pt, heading: number, peak: number, dt: number, solidAhead: (x: number, y: number) => boolean): boolean {
+  if (peak < SLAM_SPEED || dt <= 0) return false;
+  const moved = Math.hypot(at.x - prev.x, at.y - prev.y);
+  if (moved >= peak * dt * 0.4) return false;
+  const dx = at.x - prev.x;
+  const dy = at.y - prev.y;
+  const h = moved > 0.02 ? Math.atan2(dy, dx) : heading;
+  return solidAhead(at.x + Math.cos(h) * 0.28, at.y + Math.sin(h) * 0.28);
 }
 
 /** Whether touching something now counts as hitting it. */

@@ -78,6 +78,10 @@ export function renderPortrait(id: CharacterId, size: number, mood: Mood = 'neut
   if (getTownUi().people === 'anime') {
     const a = avatarPortrait(id, size, mood, opts);
     if (a) return a;
+    // a portrait on screen whose avatar is on its way: nothing yet (art.tsx draws again when it is here), never the
+    // code-built face first and the avatar's after (owner, 2026-12-11: "lâu lâu còn model cũ, anime3d lẫn lộn nữa?").
+    // The code face only when the avatar cannot be drawn at all.
+    if (opts.ask && canDraw3d() && !failed.has(personKey(id, opts))) return canvasOf(size, size);
   }
   return codePortrait(id, size, mood, opts);
 }
@@ -261,6 +265,9 @@ export async function dressAvatar(id: CharacterId, opts: PortraitOptions, gone: 
     person.dispose();
     return null;
   }
+  // the avatar's own setOutfit is put on as it is worn: a colour set before that stayed on the hidden code body
+  if (opts.hat) person.setHat(opts.hat);
+  if (opts.outfit) person.setOutfit(opts.outfit);
   // (a Quaternius body's head is a smaller share of it, and an old one's is bowed: framed with more room above)
   person.root.userData.quatPortrait = !!quat;
   // its shaders compiled in the background before the first picture (out of every picture meanwhile)

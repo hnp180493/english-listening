@@ -175,10 +175,10 @@ export const CITY_FURNITURE: readonly WorldFurniture[] = [
   // Chợ cũ: crates by the stalls on the market square, bins at its edges, the post box across from Nora's, pots between
   // the shops on Market Street, hydrants along it
   f('crates', 40, 21, 'y', 0, -0.15),
-  f('crates', 47, 21, 'y', 0, -0.1),
+  f('crates', 45, 23, 'y', 0, -0.1),
   f('crates', 34, 24, 'y', 0, -0.1),
   f('bins', 33, 20, 'x'),
-  f('bins', 48, 22, 'x'),
+  f('bins', 50, 21, 'x'),
   f('postbox', 25, 17),
   f('pots', 37, 14, 'y', 0, -0.15),
   f('pots', 41, 14, 'y', 0, -0.15),

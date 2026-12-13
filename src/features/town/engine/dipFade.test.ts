@@ -43,4 +43,31 @@ describe('DipFade', () => {
     }
     expect(warned.length).toBeGreaterThan(0);
   });
+  it('stays dark while what the dark made gets ready, at most as long as asked', async () => {
+    const f = new DipFade();
+    let ready!: () => void;
+    f.dip(() => f.waitFor(new Promise<void>((r) => (ready = r)), 1));
+    run(f, 0.5);
+    expect(f.k).toBe(1);
+    run(f, 0.6);
+    // (still compiling: held dark past the usual hold)
+    expect(f.k).toBe(1);
+    ready();
+    await Promise.resolve();
+    run(f, 1);
+    expect(f.k).toBe(0);
+    // never longer than asked when it does not settle
+    const g = new DipFade();
+    g.dip(() => g.waitFor(new Promise<void>(() => {}), 1));
+    run(g, 0.5);
+    run(g, 0.8);
+    expect(g.k).toBe(1);
+    run(g, 1.2);
+    expect(g.k).toBe(0);
+    // outside a dip it does nothing
+    const h = new DipFade();
+    h.waitFor(new Promise<void>(() => {}), 1);
+    run(h, 0.1);
+    expect(h.k).toBe(0);
+  });
 });

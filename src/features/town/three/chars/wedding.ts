@@ -12,6 +12,11 @@ import { lathe, smoothProfile, sphere, torus } from './build';
 /** Who stands where at a wedding: the one in the gown and the one in the suit. */
 export type WeddingRole = 'bride' | 'groom';
 
+/** Soft vertical folds round a skirt: a sum of a few waves (whole numbers of them round, so it closes), in -1…1. */
+export function folds(theta: number, seed: number): number {
+  return 0.62 * Math.sin(8 * theta + seed) + 0.26 * Math.sin(13 * theta + seed * 2.3 + 1) + 0.12 * Math.sin(21 * theta + seed * 3.7 + 2);
+}
+
 /** Whether a look is a woman's (the learner's character: data of romance/CharacterPanel, chars/looks profileLook). */
 function aWoman(look: Pick<CharacterLook, 'extras'>): boolean {
   return (look.extras ?? []).some((e) => e === 'lashes' || e === 'dungarees' || e === 'skirt');
@@ -48,15 +53,37 @@ function paint(g: BufferGeometry, hex: string): BufferGeometry {
   return geo;
 }
 
-/** A lathe seen from both sides (the shared material draws one side): outside, then a darker inside. */
-function twoSided(profile: ReadonlyArray<readonly [number, number]>, hex: string, phiStart = 0, phiLength = Math.PI * 2, zScale = 1): BufferGeometry[] {
-  const out = paint(lathe(profile, 28, phiStart, phiLength), hex);
+/**
+ * A lathe seen from both sides (the shared material draws one side): outside, then a darker inside. `fold`: folds
+ * that deepen down from its top (a fraction of the radius), so a skirt is cloth and not a lampshade.
+ */
+function twoSided(profile: ReadonlyArray<readonly [number, number]>, hex: string, phiStart = 0, phiLength = Math.PI * 2, zScale = 1, fold = 0): BufferGeometry[] {
+  const seg = fold ? 64 : 28;
+  const shaped = (g: BufferGeometry): BufferGeometry => {
+    if (!fold) return g;
+    const p = g.getAttribute('position');
+    const ys = profile.map(([, y]) => y);
+    const top = Math.max(...ys);
+    const low = Math.min(...ys);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const z = p.getZ(i);
+      const t = (top - p.getY(i)) / Math.max(1e-6, top - low);
+      const k = 1 + fold * Math.pow(Math.max(0, t), 1.2) * folds(Math.atan2(x, z), 1.3);
+      p.setXYZ(i, x * k, p.getY(i), z * k);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  const out = paint(shaped(lathe(profile, seg, phiStart, phiLength)), hex);
   const inner = paint(
-    lathe(
-      [...profile].reverse().map(([r, y]) => [r * 0.97, y] as [number, number]),
-      28,
-      phiStart,
-      phiLength,
+    shaped(
+      lathe(
+        [...profile].reverse().map(([r, y]) => [r * 0.97, y] as [number, number]),
+        seg,
+        phiStart,
+        phiLength,
+      ),
     ),
     '#' + new Color(hex).multiplyScalar(0.78).getHexString(),
   );
@@ -101,19 +128,20 @@ export function classicWeddingPieces(role: WeddingRole): ClassicPiece[] {
   const out: ClassicPiece[] = [];
   if (role === 'bride') {
     // the gown's skirt from the waist to the ground, a bell wide enough that a stride stays inside it
+    // (a ball gown: out fast over the hips, then nearly straight down, in soft folds)
     const gown = smoothProfile(
       [
-        [0.25, 0.012],
-        [0.243, 0.06],
-        [0.222, 0.14],
-        [0.19, 0.23],
-        [0.155, 0.29],
-        [0.138, 0.33],
+        [0.262, 0.012],
+        [0.255, 0.05],
+        [0.238, 0.12],
+        [0.21, 0.2],
+        [0.172, 0.27],
+        [0.143, 0.32],
         [0.131, 0.348],
       ],
       3,
     ).map(([r, y]) => [r, y - hipsY] as [number, number]);
-    for (const g of twoSided(gown, '#f7f4ee', 0, Math.PI * 2, 0.9)) out.push({ bone: 'hips', geometry: g });
+    for (const g of twoSided(gown, '#f7f4ee', 0, Math.PI * 2, 0.9, 0.09)) out.push({ bone: 'hips', geometry: g });
     // the veil from the crown down the back, over the hair, round the back half of the head and shoulders
     const veil = smoothProfile(
       [
@@ -147,6 +175,26 @@ export function classicWeddingPieces(role: WeddingRole): ClassicPiece[] {
     shirt.setAttribute('position', new Float32BufferAttribute(pos, 3));
     shirt.computeVertexNormals();
     out.push({ bone: 'spine', geometry: paint(shirt, '#f4f4f1') });
+    // the lapels along both edges of the V, a satin a shade lighter than the jacket
+    for (const k of [-1, 1]) {
+      const lp: number[] = [];
+      for (let i = 0; i + 1 < rows.length; i++) {
+        const a = rows[i];
+        const c = rows[i + 1];
+        const wa = 0.026 * (1 - i / (rows.length - 1)) + 0.008;
+        const wc = 0.026 * (1 - (i + 1) / (rows.length - 1)) + 0.004;
+        const za = a.z + 0.003;
+        const zc = c.z + 0.003;
+        lp.push(k * a.w, a.y, za, k * c.w, c.y, zc, k * (a.w + wa), a.y, za, k * (a.w + wa), a.y, za, k * c.w, c.y, zc, k * (c.w + wc), c.y, zc);
+      }
+      // (both windings: the shared material draws one side, and the two lapels mirror each other)
+      const n = lp.length / 9;
+      for (let t = 0; t < n; t++) lp.push(...lp.slice(t * 9, t * 9 + 3), ...lp.slice(t * 9 + 6, t * 9 + 9), ...lp.slice(t * 9 + 3, t * 9 + 6));
+      const lapel = new BufferGeometry();
+      lapel.setAttribute('position', new Float32BufferAttribute(lp, 3));
+      lapel.computeVertexNormals();
+      out.push({ bone: 'spine', geometry: paint(lapel, '#3b4256') });
+    }
     const bowY = sp(0.502);
     const bowZ = torsoFront(0.502) + 0.016;
     for (const k of [-1, 1]) {

@@ -96,7 +96,9 @@ city's people always spoke in the browser's voice (owner, 2026-11-25); that rule
   phone two, the drivers' fixed radio lines), `city-shifts` (shift requests, taxi fares), `city-romance` (courtship
   and married life with a Westbay partner, Westbay people in any drama, the registry, the group scene, the
   anniversary), `city-radio` (Bay FM's written segments, the call-in show, the pirate station 91.5). Never: what the
-  game makes from its state (bulletins, traffic, scanner, asset reports, a `{time}` / `{place}` / number filled in),
+  game makes from its state (Bay FM bulletins, traffic, asset reports, a `{time}` / `{place}` / number filled in).
+  The scanner is the exception since 2026-12-12: group `city-scanner` lists every filled line the templates can say
+  (`scannerClips.ts`), so those clips can be made. Until they are, the scanner stays the browser's voice.
   the learner's own lines, the careful "Rõ từng từ" version.
 - **Optional**: `OPTIONAL_CLIP_SOURCES` / `isOptionalClip` (`audioInventory.ts`). An ordinary
   `npm run audio:generate` neither makes them nor counts them as missing; `--source <group>[,<group>]` (or `--with`)

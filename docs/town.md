@@ -833,7 +833,7 @@ sand, walkable like grass), then the sea ('~' tiles at the map's edge). Its part
   island's west edge (a coast road out into the mountains' foot) east to the cape; beach huts in the dunes, umbrellas
   with loungers on the sand, benches looking out to sea, a lantern and a signpost where the footpath comes down.
 - **Bến cảng** (x 72..83): the main road goes on east past the old bus stop to a little quay (x 78..80, y 50..54) with a
-  fish stall and two lanterns, and a wooden jetty (seen only) out over the sea with boats bobbing round it; a coast lane
+  fish stall and two lanterns, and a wooden jetty out over the sea (walkable planks + Câu cá, 2026-12-12) with boats bobbing round it; a coast lane
   (x 74) joins it to the promenade, a lane from the east lane's bend (y 30) to the east beach.
 - **Mũi hải đăng** (the near corner): a rocky cape on a low knoll with the lighthouse (its lamp lit at night), a bench,
   a few rocks.
@@ -880,9 +880,9 @@ iPhone gets. The HUD, the conversation, the build panel and the popover of "Vi�
 so they work there. Esc never leaves (owner, 2026-11-26: "esc là để tắt các action, còn muốn tắt full màn hình thì
 nhấn f11"): it closes a talk or a panel only; F11 or the button leaves. In the browser's real full screen Esc is held
 for the page with the Keyboard Lock API (`navigator.keyboard.lock(['Escape'])`, Chrome and Edge; holding Esc still
-leaves, as the browser says); Firefox and Safari have no such API and still leave on Esc. Checked in headless Edge
+leaves, as the browser says). If the lock is missing or refused, real full screen is dropped at once and the overlay stays, so Esc cannot shrink the town (owner, 2026-12-12: "sao bấm esc lại bị thu nhỏ"). The browser leaving real full screen no longer clears the overlay; F11 and the button do. The next tap asks for real full screen again. Checked in headless Edge
 with the overlay only (it refuses the real full screen): Esc closed the people sheet and stayed, F11 left. The real
-full screen with the lock was not tried; focus stays on the button. While full screen is on,
+full screen with the lock was not tried. Clicking the button used to leave the keyboard on it, so Space pressed it again and left full screen (owner, 2026-12-12); the keyboard now goes to the canvas, unless a field or an open panel has it. While full screen is on,
 everything outside the stage (nav, page header, "Thị trấn này để làm gì?", the skip link) is `inert`
 (`inertOutside.ts`, tested), so Tab and a screen reader's cursor stay in the town; focus moves to the canvas when it
 was outside. The overlay keeps its HUD, prompt, panels and toast clear of a phone's notch, status bar and home
@@ -903,9 +903,10 @@ activity asked for by a link (`?talk=`, `?build=`, `?activity=`) opens only once
 (`TownStageProps.onReady`). There is nothing to download: three.js is one script of the town page (below,
 "Performance and size").
 
-**Without 3D** (`TownStage3D` with `flat`, `three/webgl.ts`). The 3D town needs WebGL 2 on a real graphics card: a software
-renderer (SwiftShader, llvmpipe, Microsoft Basic Render) draws it at a frame or two a second, and some browsers or
-locked-down machines have no WebGL at all. There the page keeps everything that does not need the world instead of a
+**Without 3D** (`TownStage3D` with `flat`, `three/webgl.ts`). The 3D town needs WebGL 2. With a real graphics card it is
+drawn as always. With WebGL 2 only through a software renderer (SwiftShader, llvmpipe, Microsoft Basic Render: the CPU
+draws) the page starts as the list and offers "Vẫn thử vẽ 3D" (§40); some browsers or locked-down machines have no WebGL
+at all, and there the list is all there is. There the page keeps everything that does not need the world instead of a
 second, flat renderer: a calm note in the stage ("Máy này chưa vẽ được thị trấn 3D" and why, and that talking,
 episodes, building and the games all work) and the residents as a list (portrait, name, where they live, the episode
 waiting; the suggested one first). A row opens the conversation or episode at once (nothing walks: `walkTo` says there
@@ -975,8 +976,8 @@ engine and off in the older sim tests):
 **Activities in the world** (2026-11-21). The HUD's menu and the map send the player to an activity's spot through
 the dark when it is further than `WARP_FAR` (the far talks' rule; the farm and the egg kiosk were 11 s walks), and
 the panel opens on arrival. Fishing is seen in the world (`scene/fishShow.ts`, driven by the panel's phases through
-`activities/stageLink.ts` → `TownStageHandle.fishing`): the player walks out to the end of the pier and faces the
-water with the rod; a cast puts a float on the water with the line running to it, a bite makes it jerk under with
+`activities/stageLink.ts` → `TownStageHandle.fishing`): from the quay the player walks out to the end of the pier and faces the
+water with the rod; already out on the planks they fish where they stand (owner 2026-12-12: the panel used to yank them back to the quay and walk the pier again). A cast puts a float on the water with the line running to it, a bite makes it jerk under with
 rings of ripples, a catch pulls a fish in its tier's colours out of the water up to the player (who cheers), an escape
 leaves a splash; closing the panel walks them back. The farm field draws the learner's review cards
 (`core/town/farm.ts fieldLook`, the same field the panel reads, `StageState.farm`): seedlings, leafy growing plants,
@@ -1371,9 +1372,11 @@ spot; 1.4, then 1.05 before 2026-12-05). The town dims a
 little around them (less at night). Whatever stands between the camera and either of them (a wall, a tree) is drawn
 dithered round them (`Shared.holes`), and a small thing bought for the town (balloons, a stall, a lamp) standing in
 front of the pair goes see-through, like the strings of lights over the plaza. While it lasts nobody else strolls;
-a resident within two tiles of either walks off and comes back afterwards (`keepClear`; never the resident the main
-button suggests), and passers-by go round the pair (their paths cost more within two tiles of it, a stop of their route
-there is skipped, one standing there walks on). The player never walks up to
+the people already beside the pair stay where they are (owner, 2026-12-12: a talk used to send them off, and they
+came back into view when the answer landed). A walk that would take somebody away from the pair stops where they
+stand. Passers-by do not set off and nobody new walks in while the talk is open. The panel waits, up to 4 s, until
+the people in that view have the body they are seen in: an avatar still loading is not drawn, and used to pop in
+once the question was up. Somebody already on the stage keeps their avatar when the budget is full. The player never walks up to
 stand where somebody else stands, and stands where the two do not hide each other on the screen: side by side first,
 then two tiles off a little up or down the screen (`TALK_SPOTS`, `talkSpotCost`: a plain walk up to somebody, `walkTo`). The panel comes in. On a stage at least 900 px wide (a
 container query on the stage, so full screen counts) it docks to the right like the build panel, as tall as what it
@@ -2026,9 +2029,19 @@ whatever the schedule says.
   line on what it is and where, "Thử ngay" (the one primary: walks there and opens it) and "Để sau" (no card again;
   the dot stays). At most ONE card a visit (a page load), 1.5 s after free play settles; never in a talk, a panel, the
   build sheet, the map, the gift sheet, the affection wheel or Leo's welcome, nor while the player stands beside
-  somebody or something; the main button (on a phone the one to the suggested person, up nearly all the time) waits
+  somebody or something, beside a vehicle or on one (1.5 s of calm, read from `rideState()`); the main button (on a phone the one to the suggested person, up nearly all the time) waits
   while the card is up: one primary on screen. The others wait for the next visit,
   in the table's order. The minimap steps aside while it is up (on a phone it sat on the card).
+- **Nothing covers a card (2026-12-11).** On the owner's phone (390 px, English) "Just take it" / "Rent · 5 xu" sat on
+  the lower half of "New: Deliveries for Emma" and hid its buttons. The rules now: a card at the bottom (Leo's welcome,
+  a tour card, how a delivery ended: TownPage `bottomCard`) makes the ride's buttons, the vehicle's radio and a keeper's
+  shout wait; on a stage ≤ 720 px the ride row stands level with the minimap above the main button (two lines of a
+  phone's main button fit under it), never wider than the room beside the minimap: a long label ends in "…" and the
+  pair "Lấy luôn" / "Thuê" wraps upward. At the top, the quest followed and the order carried share one column
+  (`.town-topleft`: the chip under the quest; it sat on the quest card before), the passing toast sits above both (on
+  a phone it was drawn under the quest card) and waits while a celebration's card is up. Seen at 375 × 812 (EN light,
+  VI dark) on the software renderer: tour card beside a hire bike with no ride buttons, then "Later" and the pair
+  wrapped clear of the minimap; the chip under the quest card. The toast's layering was not caught on a picture.
 - **The dot.** A tile opened lately carries a dot until it is first opened, and "Chơi" itself carries one while any
   does. Opening it any way (the menu, the card, another panel's button, a link, its spot in the world) clears it.
 - **No dead ends.** Every way in that is the natural one still opens a tile not yet in the menu, and then it stays
@@ -2553,7 +2566,9 @@ hints only.
 - The character's name shows over the player's head (`StageState.playerName`, "Bạn" without a character).
 - "Nhân vật" (activity `character`) is the creator, with a live portrait. "Lưu" rebuilds the player in the town:
   `three/chars/looks setPlayerLook`, `StageState.body`, `engine3d.setState` drops the old model. The gender cannot
-  change while you have a partner.
+  change while you have a partner. The portrait wears the wardrobe's hat and outfit colour. A man's anime body stays
+  the shirt for every hairstyle: the hair used to pick a hoodie or a jacket, so changing the hair changed the clothes
+  (`data/townVrm.ts`). A woman's bases are one cardigan, so her hair still picks the base.
 - "Hẹn hò & gia đình" (activity `love`) shows:
   - the candidates with their hearts;
   - a candidate's page with the next step or why it waits;
@@ -2679,35 +2694,93 @@ groom, a man the groom; the courtship rules always pair the two that way). Nothi
 - **When**: `engine3d.crowd(except)` is called only by a wedding (TownPage on the plaza, CityPage on Westbay's seafront)
   and dresses the player and `except[0]` (`dressForWedding`); `endTalk` and `dropStaging` (any new staged talk) take
   the clothes off (`undressWedding`). No change in TownPage or CityPage.
-- **On an avatar** (`chars/vrmGarments.ts dressWedding`, the same way as Kim's coat and the aprons: measured on the
-  body, hung on bones): the bride a long white gown to the ground (an A-line, its hem wide enough for a stride, toes and
-  heel, and straight down its sides so a straight leg never shows halfway), a top round the body, long sleeves, a sash
-  at the waist, a veil from the crown down the back (above the neck it turns with the head, below it drapes over the
-  back, not round a ponytail); the groom a dark suit (a top in two pieces, chest and spine, so a bend opens no crack;
-  tails to below the seat swinging with the thighs; a band over the waist seam; sleeves; trousers), a white shirt
-  front, a bow tie and a white flower on the left lapel. The everyday pieces (coat, aprons) are put away meanwhile.
-  The clothes go on while the avatar moves, so every piece is measured and hung by the rest pose read when the avatar
-  was put on (`restRig`), not by the pose of the moment. A torso is a rounded box: the bands are superellipses
-  (`band(…, n)`), since an ellipse through the widest and deepest points left the corners outside and the shirt
-  showed at every half-turned view. Sleeves and trousers are measured along the bone (`limbRadius`, an arm only
-  outward of the shoulder joint). An avatar that arrives during the wedding puts them on at once (`putWedding` at wear).
+- **On an avatar** (`chars/vrmWedding.ts dressWedding`; rebuilt 2026-12-10 after the owner's "xấu dã man vậy?" at
+  the admin sheet: a stiff white cone, a white sack for a veil, a flat black suit, all flat-lit). Everything is
+  **skinned to the avatar's own bones**, never hung rigid on one bone:
+  - *Fit.* The body is read once at rest (`scanBody`: every vertex of its skinned meshes in the holder's frame, its
+    four bones as humanoid names, normals welded across uv seams). When the skin under the avatar's own clothes is
+    whole wherever the wedding's will be (torso, arms, and a groom's legs: checked by bins along each bone), its own
+    clothes (materials named `…CLOTH`) are **hidden while the wedding's are on** and everything is built on the skin,
+    so a suit over a hoodie is no longer a suit the shape of a hoodie; otherwise they stay and the clothes are built
+    over them. Shown again when the clothes come off. The torso is measured ring by ring (`radialTable`: the convex
+    hull of each slice's angular bins, so cloth bridges a hollow) and a bodice or a jacket is that table pushed out,
+    weighted along the spine (`spineSkin`). Sleeves, trousers and shoes are copies of the avatar's own arm, leg and
+    foot triangles pushed out along their normals with the body's own weights (`copySurface`): they bend at the
+    elbow and the knee exactly as the body does.
+  - *The bride*: a ball gown. A satin bodice to a sweetheart neckline (seams, lacing at the back and a pearl trim,
+    painted), over a lace yoke to the neck and long lace sleeves; a champagne sash with a bow and two tails at the
+    back; a full skirt to the floor (`skirtPoint`: out fast over the hips then nearly straight, soft vertical folds
+    deepening to the hem, a lace hem, a short train) under a sheer glittering tulle. The veil: sheer tulle with a lace
+    border and a scalloped hem, from a comb at the back of the head, draped down over the hair and the back and the
+    skirt (`drapeVeil`: behind whatever is there, long hair and twin tails included, never drifting forward), to
+    fingertip length, with a small pearl tiara over the crown. That is the learner's gown; each bride has her own.
+  - *Each bride her own* (owner, 2026-12-10: "nó phải map với hình avatar của nhân vật"; `brideFor(id)`, `BRIDE_OF`):
+    the neckline (lace to the neck, scooped for a necklace, or off the shoulders with a lace band low round the arms),
+    the sleeves (long or short), the skirt (a ball gown with tulle, an A-line from the hips, or short over the knee),
+    a veil or not, a pearl tiara or not, the sash's colour or none, ivory or white, and what she wears in her hair (a
+    sunflower or a small flower over an ear, small flowers over the crown, a ribbon's bow at the back) or round her
+    neck (a necklace, a thin scarf, sheer or not). Only Zoe and Lily have a drawn wedding portrait
+    (`public/portraits/cinema-wedding*`, `park-wedding*`), and theirs copy it: Zoe off the shoulders in lace, a ball
+    gown, a long veil and a pearl band; Lily a simple A-line with a lace neckline and short lace sleeves, a necklace, no
+    veil, small white flowers and a sunflower in her band. Where the portrait and her wedding CG differ (Zoe's CG is
+    sleeveless, Lily's has a veil), the portrait wins: it is what shows beside her. The rest follow their CG's written
+    brief (`docs/portraits/*-cg.md`) and their everyday look: Emma a pink sash and a pink bow in her ponytail, Kim a
+    sunflower and a long veil, Mia off the shoulders with a sheer scarf and her twin tails free, Sarah a long veil and
+    a tiara, Tess a short dress (on her avatar an A-line: the skin under her trousers is cut away), Amira an orange
+    scarf, Claire ivory under a long veil, Priya a plum flower. Pictures side by side with the portraits:
+    `?wedding=cinema,park&big`.
+  - *What the avatar's own clothes leave*: they are put away while the gown is on (the skin under the torso and the
+    arms is whole on every bride and groom of 2026-12-10), but VRoid cuts the skin away under trousers and shoes and
+    paints an undershirt or straps on the skin of the chest and shoulders. So a bride wears white satin shoes copied
+    from her own (no hollow feet under the hem); a slimmer skirt keeps clear of the seat and the thighs down to the
+    middle of the thigh and of the hands at the sides, and falls from there without narrowing (`SkirtSpec.hipTo`);
+    lace gloves cover what her sleeves' cuffs covered; and where a neckline leaves the chest or the shoulders bare, a
+    copy of that skin in a copy of her skin's own material, every point of it at one point of her forearm's skin,
+    covers what is painted there.
+  - *The groom*: a tailored suit, chosen for who he is (`suitFor(id)`, `SUIT_OF`; none has a drawn wedding portrait):
+    the learner black tie, Leo navy with a grey waistcoat and a champagne tie, Ben charcoal with a burgundy bow, Daniel
+    a lighter grey three-piece and a navy tie, Sam navy and a light blue tie, Tom a midnight-blue dinner jacket with
+    black lapels, Jonah burgundy, Kit charcoal with a slate waistcoat, Marcus midnight green, Rico a tan suit and a
+    brown tie (anyone else one of six by his id): a
+    jacket to below the seat, open in a V to its one button and cut away below it, lapels notched near the top, a
+    white shirt with a standing collar, a waistcoat or not, a bow tie or a long tie, a white rose with two leaves on the
+    left lapel and a pocket square; sleeves over white cuffs, trousers with a crease pressed down the front of each
+    leg, black shoes. The jacket's skirt follows the thighs a little.
+  - *Motion*: the skirt has nine bones of its own under the hips (one at the waist, an upper and a lower for front,
+    left, back and right). Each frame the waist's spring (`Spring`, pushed by the hips' own acceleration: the sway of
+    a walk, a stop, a start) turns the whole skirt, the front and the back are swung by the thighs (`skirtKick`: the
+    hem stays ahead of the toes, so the hem can be a ball gown's and not a tent), and the lower skirt comes round late
+    in a turn. The veil has one bone under the chest with its own spring and a breath of air. No geometry is touched
+    after it is built; only those ten bones turn.
+  - *Shading*: MToon like the avatar's, with a warm rosy shade for the white (so the folds read) and a deep cool one
+    for the suits, a little rim light; lace, seams, glitter and the veil's border are painted once on small canvases
+    shared by everyone (`getTextures`; none in a test). About 16 k triangles in 21 meshes for a bride, 10 k in
+    30 for a groom (Emma and the learner, counted in the town), one skeleton per person, nothing rebuilt per frame.
+  - Everything is measured by the rest pose read when the avatar was put on (`restRig`, now with the shoulders and
+    toes), never the pose of the moment, so the clothes go on mid-stride. An avatar that arrives during the wedding
+    puts them on at once (`putWedding` at wear).
 - **Classic look and a code body** (`person.ts setWedding`, `wedding.ts classicWeddingPieces`): the top and trousers in
   the role's colours (bride white, groom dark), and what a look wears over the top (a coat and its sleeves, an apron,
-  dungarees, a tie, a scarf: slot `over` in `body.ts`) painted the same; the bride a bell skirt to the ground and a veil
+  dungarees, a tie, a scarf: slot `over` in `body.ts`) painted the same; the bride a ball-gown skirt to the ground in
+  soft folds (2026-12-10; the same `folds` as the avatar's) and a veil
   round the back of the head (never so far forward that it hides the face side on) with a band over the crown; the
-  groom a shirt front, a bow tie and a flower. A character whose avatar is still loading carries the role on its code
+  groom a shirt front, lapels, a bow tie and a flower. A character whose avatar is still loading carries the role on its code
   body, so nothing breaks while it loads.
 - **Quaternius bodies** have no wedding clothes (`quatBody.ts` was not touched): the learner never wears one and every
   person who can be married is young (VRoid), so none is at a wedding.
-- **Admin sheet** `#/duyet-k7q2m9x4?wedding`: the learner of each sex, Emma, Leo, Kim (coat put away), Tess and Rico
-  (Westbay's tinted bases), the classic man and Emma; standing, two phases of a walk, the back; half turned and side on.
+- **Admin sheet** `#/duyet-k7q2m9x4?wedding`: everybody who can marry, the brides then the grooms (the learner of each
+  sex, every suitor of the town and of Westbay, read from `data/romance` and `data/city/romance`), then the two code
+  bodies, then four couples side by side; each from the front, three-quarters, the back and mid-stride side on (the
+  springs have run, so the sway shows in the still). `?wedding=cafe,square` shows only those; `&big` draws each picture
+  2.2 times larger.
 
-Looked at in pictures only (software renderer, `.assets-try/previews/qa-wedding-*.png`): the admin sheet, a wedding on
-the plaza (a male learner and Emma, a female learner and Leo; day and dusk; 1600×900 and 390×844), one on the seafront
-with Tess (day and night), and both back in everyday clothes after `endTalk`. Known: where an avatar's own sleeve is
-bulkier than the tube (a hoodie's cuffs, a cardigan at a bent elbow) a little of it shows at the wrist and the elbow; a
-hoodie's hood shows over the jacket's collar; a stride's back heel can touch the gown's hem. Nobody has watched it
-move on a real screen, or a whole wedding scene played from the love panel.
+Looked at in pictures only (software renderer, `scripts/town-shot.mjs`): the admin sheet before and after, and a wedding
+on the plaza. Known: Zoe's hair is the sample's with its back tucked up and a bun drawn on top, close to her portrait's but with the sample's straight fringe, not her portrait's swept parting (her skin, baked tan-brown, was re-baked to the portrait's light beige on 2026-12-10: `scripts/vrm-recipes.json` cinema, VRM_VERSION 8); the skin cover is one flat colour of the skin, a shade off where the avatar's skin is
+painted with gradients; a trailing foot can show a dark gap at the ankle above the shoe in a stride; the skin check is per avatar, so an avatar whose skin is cut away under its clothes keeps them
+and the clothes are built over them (none of today's suitors); the lace is painted at one scale, so it reads as a fine
+texture from the town's camera and as small flowers up close; the veil is draped once at rest, so a head turned far
+lets it cut the hair a little; the springs were tuned on stills. Nobody has watched it move on a real screen, or a whole
+wedding scene played from the love panel.
 
 ## 16. Phụ quầy cà phê: the short game to come back for (2026-11-24)
 
@@ -3508,7 +3581,7 @@ in code again.
   | Emma (café) | brown ponytail with a bow, pink blouse, mint apron | Vivi: green dirndl, bob | A + Victoria's ponytail (brown), pink cardigan, mint skirt as the apron, grey trousers |
   | Sarah (office) | red bob, navy blazer, white shirt | Shibu: school vest, bow, skirt, socks | A + Darkness_Shibu's red bob, navy cardigan, white blouse, navy trousers |
   | Mia | black twin tails, lavender tee | HairSample_Female: frilly dress | A + its twin tails (the cat ears are part of that hair and stay), lavender cardigan, jeans |
-  | Zoe (cinema) | pink hair up, denim vest, yellow top | B: gyaru outfit, long tails | A + Vivi's hair (pink, the buns), denim cardigan, yellow blouse, jeans |
+  | Zoe (cinema) | pink hair up, denim vest, yellow top | B: gyaru outfit, long tails | A + Shino's hair worn up (pink; since 2026-12-10, owner: "model của mày cũng không xinh nữa": the locks in front of the ears kept to the jaw to frame the face, the back tucked up against the nape by the bake, recipe `up`, `hair_up`; a coiled bun on top drawn in the hair's own material, `'updo'`, chars/vrmHair.ts), her portrait's light-beige skin (`#f2c4a0`; it was baked tan-brown, `#b9805a`), deeper amber eyes (`#a0581c`: the lighter amber melted into the skin and from the town's distance the eyes read as slits), a small smile at rest (`VrmFace.bright`: "nhìn như chán đời sắp chết"; a line's own face goes over it), denim cardigan, yellow blouse, jeans |
   | Lily | long peach hair, flower crown, mint top | Shino: school uniform, socks | A + Shino's long hair, mint cardigan, cream blouse and trousers (crown in code as before) |
   | Grace | grey bun, glasses, pink cardigan, white blouse | A: short skirt, black tights | A, plum trousers, cream blouse, lidded eyes (above) |
   | Ben (shop) | cream shirt, green apron, beard | C: green jacket | Sakurada: green vest over a cream shirt, green tie; beard in code |
@@ -4139,7 +4212,7 @@ a walker (bodies of the sim, `TownSim.extraBodies`).
 **Traffic** (`core/town/traffic.ts`, pure, tested; ten cars). Each keeps to its lane, picks a way out at a junction (never
 back unless there is nothing else), turns where its new lane crosses, turns round at a dead end, stops before the box on
 red (and on amber unless already close), keeps its distance from the car ahead, and stops for anybody in its lane: the
-player, the residents, the patrol. The rule that keeps moving things from trapping the player: a car never brings its
+player, the residents, the patrol. A car the learner is holding in the lane shouts after a moment, then a harder line (`data/city/blockShouts.ts`, browser voice, heard first, then the words and the meaning; not scored). Held about seven seconds, the driver gets out, walks up and punches; the learner is shoved back, and the driver gets in again (`streets/roadRage.ts`). The rule that keeps moving things from trapping the player: a car never brings its
 middle within `BODY_GAP` (1.1 tiles) of a body ahead, and `blockersFor` never gives the sim a car's circle or the patrol
 when the player already stands inside it, so they can always walk off (a ten-minute test round a walker standing in the
 road and at three junctions). Drawn as three instanced meshes (one a colour), each with a real townsperson at the wheel
@@ -4158,8 +4231,9 @@ Without a search it cools by one every 40 s.
 **Police** (`core/town/police.ts`, pure, tested). From heat 3 a patrol car (unit seven, twelve, fifteen or twenty) sets
 off from a lit junction 16–34 tiles away and drives the streets (`dispatchRoads.ts`) to where the learner was last KNOWN.
 It sees them within 8 tiles if they still look as described (`sameLook`: on foot or on what, its colour, the colour of
-their top). Seen: the last sighting is now. Within 1.7 tiles for 1.2 s: stopped. Out of sight 25 s: lost, the heat drops
-under 3. Getting off or onto something else, or another top, makes them nobody the patrol is looking for.
+their top), or if it had eyes on them a moment ago. Getting off, changing vehicle or changing top only hides you after
+the patrol has already lost sight: doing it while the car is looking at you does not drop the chase (owner 2026-12-12).
+Seen: the last sighting is now. Within 1.7 tiles for 1.2 s: stopped. Out of sight 25 s: lost, the heat drops under 3.
 `coolDownAt(placeId)` (`features/town/streets/streetsStore.ts`) calls a search off and clears the heat: for the hideout.
 
 **The scanner** (`core/town/scanner.ts`, words in `data/city/streets/scannerLines.ts`). Bulletins made from the facts:
@@ -4167,8 +4241,11 @@ under 3. Getting off or onto something else, or another top, makes them nobody t
 way."; every 16 s while searching, the last sighting ("Unit seven, last seen on Bay Road, heading north" / "…near the
 ferry"); "I have them" on being seen again; "Nobody on a pink scooter round here now" when the look changed. A test
 builds bulletins for every look, heading, road or none, and offence, and checks each names exactly the road, heading,
-place, vehicle, colour and top it was made from. Voices: Dispatch (a woman), the unit and the officer (men), all the
-browser's, never a clip. The pill "Bộ đàm" (`Scanner.tsx`) sits under the heat pill while a search is on or a bulletin is
+place, vehicle, colour and top it was made from. Voices: Dispatch (`scanner-desk`, Leda), the unit (`scanner-unit`,
+Puck) and the officer at the stop (`scanner-officer`, Fenrir). Every line those templates can fill is in the optional
+clip group `city-scanner` (`scannerClips.ts`). A line whose clip is made plays it (Gemini, or Kokoro when the manifest
+says so); a line without a clip stays the browser's voice, never the paid AI voice. None of those clips are made yet.
+A storm that cuts the call sign stays the browser's. The pill "Bộ đàm" (`Scanner.tsx`) sits under the heat pill while a search is on or a bulletin is
 fresh; a bulletin is said once as it comes; opened, it has "Nghe lại" / "Nghe chậm" (the shared practice keys) and,
 folded, the words with their meaning. Generated lines: no review cards, listening time not logged.
 
@@ -4212,15 +4289,27 @@ no game over, nobody else hurt; a fall off the ride, a bruise or a cut, and a do
 **The trigger** (`core/town/accident.ts`, pure, tested; `accidentStore.ts`). Only the two offences the streets already
 count while riding (`streetsWorld.ts`): touching a car, or knocking over a thing (a bin, a news box), with the ride's
 smoothed speed at or above `ACCIDENT_SPEED` 7 tiles/s (so never on a bike at 5.6; a scooter, horse, car, motorbike or
-sports car going flat out). Then a roll: one in three (`TUMBLE_CHANCE`), and at most once a game day. Never while a
+sports car going flat out). The speed judged is the peak while the hit window is open (`pace.ts crashSpeed`): the hit
+brakes the ride, and the speed read after the stop is already low. A hard stop against a wall is a crash too
+(`wallSlam`): the sim brakes before the wall, so the body barely moves and a solid sits just ahead. Letting the keys go
+also stops at once, but on open road nothing solid is ahead, so that is not a crash. A hard crash is always today's
+tumble (`TUMBLE_CHANCE` 1; it was one in three until 2026-12-12). Not once a day any more (owner, 2026-12-12:
+"tào lao vậy?"): after the visit the next hard crash is a tumble again (`hurt-<n>-<variant>`, its visit
+`hospital-seen-<n>`). While a visit is owed the learner cannot ride at all (`RideButton hurt`, engine `setRideLock`:
+"Đang bị thương"; owner: "vậy bị thương không được đi xe chứ?"). Never while a
 scene, a sheet, the map, a police stop or a taxi ride is up, or a visit is already owed (`features/town/streets/tumble.ts`,
-the page's `tumbleFree` gate). Walls are not a trigger: the sim brakes before a blocked tile, so nothing "hits" one.
+the page's `tumbleFree` gate).
 **The town has no accidents**: it has no traffic to hit, and Kim's clinic belongs to the town's stories.
 
 **The beat and the quest.** The learner is set down off the ride; a passer-by's two lines on the street
-(`TumblePanel.tsx`, browser voice, connected, with their meanings after) and one button, "Tới bệnh viện", which picks the
-quest "Tới bệnh viện Westbay" (`quests.ts hospitalQuest`, target Dr Osei). The quest stays on the list until the visit is
-done; while it is owed, talking to Osei opens the visit at any hour instead of his episodes.
+(`TumblePanel.tsx`, browser voice, connected, with their meanings after). While that beat is up, the ambulance parked
+at the hospital bay drives to the crash (`streets/ambulance.ts`). One button, "Tới bệnh viện", which picks the
+quest "Tới bệnh viện Westbay" (`quests.ts hospitalQuest`, target Dr Osei) and, once the ambulance is beside them,
+carries them to the door. On the ride the walker is not drawn: the body was standing through the van's side. The van is solid while it waits, and if it pulls up on the learner they step to the side. The lights flash and the siren sounds on the way. The police siren is a yelp: the pitch
+slides up and back down, about twice a second. The ambulance keeps a slower hi-lo, the two-tone. A spoken line ducks
+the siren and does not cut it; a talk that holds the weather sound cuts it. At the door the visit opens. The quest stays
+on the list until the visit is done; while it is owed, talking to Osei opens the visit at any hour instead of his
+episodes. A reload drops the ride; the visit is still owed, and they walk.
 
 **The visit** (`data/city/hospital.ts`, scenes `cy-hospital-<id>`, played by `HospitalPanel.tsx` through the usual
 SceneFlow: sound first, then the questions, then the words). Osei says what is wrong and what to do; Nell explains the
@@ -4243,7 +4332,7 @@ none it is free), paid through `addFine` like a police fine; plus 2 xu per right
 (two per variant) are browser voice only.
 
 **Seen / not seen.** Tests over the rule, the store, the quest and the content (`accident.test.ts`, `hospital.test.ts`,
-`quests.test.ts`, `city.test.ts`). Not seen on a screen, not played with real keys, not heard. The numbers (7 tiles/s,
+`quests.test.ts`, `city.test.ts`, `ambulance.test.ts`). Not seen on a screen, not played with real keys, not heard. The numbers (7 tiles/s,
 one in three, 10 xu) are guesses.
 
 ## 30. The dispatch office grows: upgrades and the manager's word (2026-11-27)
@@ -4777,3 +4866,283 @@ Owner: "clear data game … để tao chơi lại, nhớ clear game chứ đừn
   and never done in dictation can now count as a first listen in dictation.
 - A full "Xóa dữ liệu" or a restore after a game reset makes that game reset void (`gameResetAt` needs it newer than
   `all`).
+
+## 38. Hitches, the perf walk and the people's share of "Đồ họa" (2026-12-10)
+
+Owner: the town "lâu lâu lag". This was measured first, then fixed, then tied to "Đồ họa".
+
+**The walk** (`scripts/town-perf.mjs`; `node scripts/town-perf.mjs --build --label <name>`, about 5 minutes):
+- **The build.** It builds the app with `VITE_TOWN_PROBE=1` into `dist-probe/`. That flag opens `window.__town3d` and
+  `?r=soft` in a built app, as they are in dev; a normal build has neither.
+- **The run.** It serves the build with `vite preview` and opens headless Edge over CDP, with admin on. Then it walks
+  60 s through the town and 60 s through Westbay:
+  - idle;
+  - walking to a far resident;
+  - the arrow keys, turning and running;
+  - a talk panel opened and closed;
+  - a room entered and left;
+  - a ride mounted, ridden and left;
+  - a second far walk.
+- **What it records:**
+  - the CPU time of each frame's parts: sim, people, town update, render submission, overlay, sky;
+  - long tasks, and the long-animation-frame scripts behind each;
+  - GC events (CDP tracing) and how fast the heap grows;
+  - `renderer.info`: draw calls and triangles;
+  - every program compiled after the town showed, with the material and object it was made for;
+  - React commits per second;
+  - every file fetched during the walk.
+- **Options:**
+  - `--alloc` replaces tracing with a heap sampling profile (the two hang if run together);
+  - `--tier low|medium|high|ultra` sets "Đồ họa" before the page loads. By default the walk holds the detail so that runs compare;
+    `--adaptive` lets Tự động move during the walk;
+  - `--src <checkout> --dist <folder>` measures another checkout (the "before" below).
+- **Output.** `.perf/<label>-<walk>.json` and a printed summary.
+
+**Limits.** This machine has no graphics card. Everything runs on the Basic Render Driver (WARP) at 5–8 frames a
+second, so nearly every frame is a long task and GPU time means nothing. Read the CPU parts, compiles, GC, allocation,
+draw calls and frames over 250 ms instead. Other sessions were loading the machine during the runs. The walk picks its
+targets from where people happen to be, so two runs differ, Westbay most.
+
+**What caused the hitches.** These come from the walk on the code before this section, in the town and in Westbay.
+- **Shaders compiled in the middle of a frame** (the main cause):
+  - 74 programs were compiled during the town walk, 59 of them inside frames over 100 ms;
+  - entering a room compiled 15 programs in one 1.86 s frame: MToon and the town's materials under the room's lights;
+  - mounting a ride compiled 12 in a 2.65 s frame;
+  - every avatar dressed near the learner compiled its own.
+- **Avatars being dressed.** A "people" frame took 80–125 ms whenever one was dressed. One town walk fetched 22 VRM
+  files.
+- **Garbage.** GC ran 60–83 times a minute, 8–18 of those runs over 5 ms. In the heap sample of a 15 s walk, about 60%
+  of what was allocated came from `SkinnedMesh.computeBoundingSphere` / `computeBoundingBox`. three CPU-skins every
+  vertex of a skinned mesh whose bounds are unset, and it did so once for each avatar dressed. `Box3.setFromObject` then
+  measured each dress again. Next came the minimap, which redrew its canvas on every frame: about 26 MB in 15 s.
+- **Not causes:**
+  - React made about 2 commits a second (about 54 components each) in every run;
+  - the sim took about 2 ms a frame;
+  - the code-built portraits and rooms (`buildBody`, `buildInterior`) are small;
+  - a 500 ms `new AudioContext` for the first sound came from headless Edge.
+
+**Fixes:**
+- **Rooms.** `enterRoom` compiles the room's programs in the background (`compileAsync` with
+  KHR_parallel_shader_compile, which Edge has). The fade stays dark until they are ready, for at most 1.5 s
+  (`DipFade.waitFor`); the wait does not count towards the stuck reset. While the screen is fully dark and the room is
+  still compiling, the room is not drawn.
+- **Avatars.** `vrmPeople` compiles a newly worn avatar's programs before showing it (`setAvatarWarmUp` →
+  `engine3d.warmAvatar`). The compile runs through `compileAsync` against the scene the avatar stands in, room or town,
+  and waits 2 s at most. The stand-in body stays visible until then.
+- **Bounds.** `vrmBody` gives each skinned mesh a rest-pose bounding sphere: a copy of its geometry's sphere, with the
+  radius ×1.5 to allow for posing. The rest box is cached per file, kid build and head size (`restBox`). Neither one
+  runs the CPU skinning any more.
+- **Minimap.** It redraws at most every 66 ms unless something changed (`MINI_EVERY_MS`).
+- **Far people move less often.**
+  - The nearest people are posed every frame. The others are posed every 2nd or 3rd frame, with the time they missed.
+  - Far people's spring bones are held, and reset when they come near.
+  - Only the nearest people cast shadows.
+  - How many count as nearest comes from the tier.
+- **Avatar counts stay as they were.** The tier does not lower them (`vrmPeople` NEAR / MAX). A measured case: Westbay
+  with 14 avatars instead of 22 went from 227 to 388 draw calls, because the code-built bodies that replace them cost
+  more to draw.
+
+**Before → after.** Same walk, full detail on both (`--tier high`).
+
+| walk | CPU frame avg / p95 / max (ms) | frames over 250 ms /min | programs mid-walk (in frames >100 ms) | GC /min (>5 ms) | draw calls avg | React /s |
+|---|---|---|---|---|---|---|
+| town before | 38.9 / 87 / 1989 | 14.9 | 74 (59) | 83 (18) | 156 | 1.8 |
+| town after | 31.5 / 78 / 630 | 6.9 | 40 (19) | 65 (21) | 187 | 1.9 |
+| Westbay before | 60.0 / 130 / 867 | 11.8 | 21 (5) | 61 (8) | 369 | 2.3 |
+| Westbay after | 39.2 / 86 / 785 | 6.6 | 17 (4) | 39 (8) | 238 | 1.8 |
+
+An earlier "after" run of the same code (before the warm-up left the download queue) gave Westbay a 1880 ms frame, 5 shadow programs on the arrow keys: the walks differ. "Programs mid-walk" also counts the programs now compiled in the background, in frames of 2–5 ms.
+
+**On the new Westbay** (AFK City towers and grade, main d66f7047). The same walk at Cao ran on origin/main itself and on
+this branch after the merge; both ran alone on the machine.
+
+| walk | CPU frame avg / p95 / max (ms) | frames over 250 ms /min | programs mid-walk (in frames >100 ms) | GC /min (>5 ms) | draw calls avg |
+|---|---|---|---|---|---|
+| town, main | 32.5 / 68 / 1405 | 8.7 | 39 (24) | 82 (12) | 170 |
+| town, this branch | 36.2 / 73 / 636 | 11.8 | 41 (11) | 66 (15) | 196 |
+| Westbay, main | 49.6 / 99 / 754 | 7.9 | 19 (6) | 75 (16) | 320 |
+| Westbay, this branch | 39.7 / 68 / 664 | 5.9 | 19 (3) | 57 (7) | 314 |
+| town, this branch, Thấp | 22.7 / 52 / 449 | 3.0 | 27 (8) | 77 (15) | 93 |
+| Westbay, this branch, Thấp | 34.4 / 73 / 473 | 4.0 | 26 (7) | 94 (25) | 141 |
+
+**What these show:**
+- Compiles inside slow frames are halved, and the town's worst frame went from 1.4 s to 0.64 s.
+- On the town walk the count of frames over 250 ms did not improve this time (8.7 → 11.8). Two runs of one build
+  differ by about that much (see the first table), so read it as unchanged.
+
+**What is left:**
+- **Shadow-pass depth programs.** In Westbay, most of the compiles still landing in slow frames are the shadow map's
+  depth programs. One is needed the first time a kind of body, ride or object casts a shadow, and three's `compile` /
+  `compileAsync` never make them. Westbay's worst frame (1880 ms) was 5 of these, on the arrow keys.
+- **Some of the town's own materials under a room's lights.** They compile when the room is first drawn, once the
+  1.5 s cap has passed.
+
+**Each tier on the same walk** (the first tier, see below; detail held; Vừa and Thấp measured before the warm-up left the download queue):
+
+| walk, tier | CPU frame avg (ms) | frames over 250 ms /min | programs mid-walk (in frames >100 ms) | draw calls avg | triangles avg |
+|---|---|---|---|---|---|
+| town Cao | 31.5 | 6.9 | 40 (19) | 187 | 667k |
+| town Vừa | 27.0 | 10.9 | 41 (20) | 196 | 699k |
+| town Thấp | 26.7 | 5.0 | 26 (1) | 98 | 423k |
+| Westbay Cao | 39.2 | 6.6 | 17 (4) | 238 | 1572k |
+| Westbay Vừa | 59.0 | 10.7 | 11 (10) | 391 | 1833k |
+| Westbay Thấp | 37.9 | 6.8 | 14 (1) | 167 | 898k |
+
+Thấp halves the draw calls and nearly ends the compiles in slow frames: without shadows there are no depth programs to
+make. Vừa measured no better than Cao here. Its pixel-ratio cap does nothing on this 1× headless screen, and its
+smaller shadow map costs the GPU, which this machine does not have. Its slow-frame compiles are again shadow depth
+programs, for people who start casting as they come near. The walks also went different ways: Westbay Vừa passed
+more of the city (1.8 M triangles). Pictures at each tier (town-shot on the software renderer, 960×600, the square
+at night): Cao shows sharp shadows, Vừa softer ones, Thấp none. The people and buildings are otherwise the same.
+
+**The people's share of "Đồ họa".** The tier built first (commit 5c737a03, "Chi tiết đồ hoạ") was dropped when main
+gained "Đồ họa" (`core/town/graphics.ts`, 076261c0), which is the one graphics setting. Its levels already set the
+pixel ratio, the shadows and their size, edge smoothing, the grade, the trees and the sea. What this section adds hangs
+on the same levels (`three/detail.ts motionFor`):
+
+| | people casting a shadow | posed every frame | others posed every | spring bones |
+|---|---|---|---|---|
+| Thấp | — (no shadows) | 3 nearest | 3rd frame | off |
+| Vừa | 8 nearest | 6 nearest | 2nd frame | on |
+| Cao | all | 12 nearest | 2nd frame | on |
+| Rất cao | all | all | every frame | on |
+
+- **Always posed every frame, at every level:** the learner, whoever they talk to, whoever is speaking, and anyone shown
+  in a panel.
+- **Slow frames:** when the engine's step down (`setQuality`) reaches "no shadows", the people take Thấp's share too.
+- **Not tied to the level:** the fog and the draw distance. The town's fog already hides its edge, and in a town this
+  small a shorter draw distance would make buildings pop in.
+- **Not tied to the level either:** how many people wear an avatar, as measured above.
+
+The per-tier numbers above come from that first tier (Thấp had no shadows, Vừa 1024, Cao 2048). They were measured on
+Westbay before its AFK City towers.
+
+**Not measured:** what a level does on a real GPU, and so how smooth the town is on a real laptop or phone. Everything
+here ran on the software renderer; only the CPU side and the draw calls are measured numbers.
+
+## 39. No old body beside the avatars (2026-12-11)
+
+Owner: "lâu lâu còn model cũ, anime3d lẫn lộn nữa?" With Anime 3D chosen, some people were still drawn in the body
+built in code among the VRoid avatars. Every path that drew it:
+
+| case | before | now |
+|---|---|---|
+| Far from the view's middle (past 18 tiles) but still inside what is drawn: a wide or zoomed-out view, Westbay's cinema camera | drawn in the code body | `setAvatarReach`: avatars are put on as far out as people are drawn, plus 3 tiles. People just outside the view are dressed too, so they walk in already dressed (engine3d `place`, the off-screen branch). |
+| Over the avatar budget (22 at once) | code body | not drawn; the budget follows "Đồ họa": Thấp 16, Vừa 22, Cao 28, Rất cao 36 (`three/detail.ts`) |
+| Taken off for somebody nearer | code body | not drawn (`bare`) |
+| A car's driver past about 10 tiles (driver distances counted ×1.7 against the walkers' budget) | code body at the wheel | the drivers have a budget of their own (Thấp 4, Vừa 8, Cao 12, Rất cao 16), and count as nearer than they are (×0.6: a car comes into view fast), so a driver is dressed out to about 30 tiles, before their car is seen. A parked driver keeps their avatar for the next drive and is the first to give it up (`parkAvatar`; taking it off at every park dressed the same drivers again and again). Past the budget a driver still sits in the code body: never an empty car (QA BUG-01). |
+| A resident's own VRoid file failing | code body for good after 3 tries | the retries load the tintable base in their colours (`data/townVrm.ts vrmBaseFor`); the code body shows only while it waits for a retry, and for good only when no file loads at all (offline) |
+| A portrait on screen while its avatar's picture is made | the code-built face, then the avatar's | an empty picture, then the avatar's (`portrait.ts renderPortrait`); the code face only where no avatar can be drawn |
+
+Cases that were already right, checked again:
+- **Loading.** Somebody whose avatar is on its way is not drawn (§23), and the town's card waits for the first avatars.
+  Since §38 the avatar's shaders are also compiled before it shows.
+- **Rooms.** `roomStage` dresses its people with `dressInVrm` (kept), and they are not drawn until dressed.
+- **Kids.** They are VRoid again (`KIDS_IN_QUAT = false`, 2026-12-05).
+- **No mapped avatar.** Nobody is without one: `vrmFor` gives everyone a file, their own or a tinted base. That covers
+  Westbay's extras, passers-by, drivers and room extras.
+- **The wedding's code-built clothes.** `classicWeddingPieces` dresses only code bodies, which the anime look no longer
+  draws.
+
+**A style call left to the owner: the old on Quaternius bodies (§35).** They are a different kit next to the VRoids: a
+low-poly 3D look with simple faces and no anime eyes. They are not the old code body, but in a crowd they can read as
+"a different model". Two ways forward:
+- **(a)** Put them on the VRoid elder bases (`f-elder`, `m-elder-jacket`, `m-elder-shirt`: the grey-haired bases `vrmBaseFor` already picks)
+  with `ELDER_TALL`. That is one switch in `data/townQuat.ts`, like `KIDS_IN_QUAT`.
+- **(b)** Keep them as they are.
+
+Not changed here.
+
+**Seen.** town-shot pictures on the software renderer, at Cao, game time 13:20, of the busiest spot. Each count is
+every character the scene draws:
+- **The town square:** 6 avatars (1 Quaternius), no old body.
+- **Westbay, near:** 15 avatars (2 Quaternius), no walker in the old body.
+- **Westbay, zoomed out** (people drawn out to 19 tiles): 18 avatars (3 Quaternius), no walker in the old body.
+- **Drivers:** 5–6 drivers still sat in the old body, all 35–79 tiles from the middle of the view, out of sight.
+
+Not seen: motion (a person walking into view while their file is still loading on a slow line shows up late, not in
+the old body), a real GPU, a phone.
+
+## 40. The 3D town on a machine without a graphics card (2026-12-11)
+
+Owner: his work machine has only "Microsoft Basic Render Driver" (WARP, the CPU draws; edge://gpu: WebGL "Software only"),
+and afkcity.com plays there: "làm đi". Until now `webglAvailable()` refused such a machine on purpose.
+
+**Opt in, not refuse** (`core/town/soft3d.ts`, `features/town/softMode.ts` / `softStage.tsx`, `three/webgl.ts`).
+- `webglSupport()` is `'gpu'` (a context that is not software, even with `failIfMajorPerformanceCaveat`), `'software'`
+  (WebGL 2 only through WARP / SwiftShader / llvmpipe, by the renderer's name, `isSoftwareGpu`) or `'none'`.
+- `stageModeFor(support, optedIn)`: gpu → the stage as always; none → the list as always; software → the list with one
+  offer, "Vẫn thử vẽ 3D", until it is chosen, then the stage. Tested (`soft3d.test.ts`).
+- The choice is device-local (`KEYS.soft3d`, never synced nor in a backup; "Xóa dữ liệu" clears it). Ways back to the list:
+  Cài đặt → Hiển thị ("Vẽ 3D bằng CPU", under "Đồ họa", only on such a machine), the stage's settings popover
+  ("Quay lại dạng danh sách"), and the notice below.
+- Dev / probe builds: `?r=soft` still draws on a software renderer as if chosen; `?r=flat` forces the list (dev).
+
+**A software level: `min` ("Tối thiểu")** in `core/town/graphics.ts`. Not a sixth choice (no second setting): "Tự động" on a
+software renderer resolves to it whatever the cores and memory say (`levelForDevice`); a level chosen by hand is kept.
+It sits below Thấp rather than making Thấp lighter: Thấp is right for a weak integrated GPU, and the CPU draws ~4× less
+per pixel at half the resolution, so the two need different numbers.
+- render scale 0.5 (the browser scales it up), no shadows, no AA, no grade, 30% of the trees, no sea landmarks;
+- `frameCap` 30: `engine3d.ts frame` skips a screen frame when the last one was under 1/30 s ago;
+- people (`three/detail.ts`): 8 avatars and 2 drivers, the 2 nearest posed every frame, the rest every 4th (their
+  expressions and gaze are in the same update, so they are throttled with it), no spring bones, no shadows;
+- Westbay's towers: `facadeLite` (a `Shared.facadeLite` uniform in `materials.ts addFacade`: each face its windows'
+  average shade and share lit, as the far form already does; a uniform, so switching it compiles nothing);
+- the slow-frame steps do nothing below it (`steps()` is empty at pixel ratio 0.5).
+
+**Honest feedback** (`softStage.tsx SoftFpsCheck`, mounted by `TownStage3D softCheck` only when a software renderer draws).
+2 s after the stage shows, the engine's frames are counted for 10 s (not while the tab is hidden). The result is kept per
+place (`soft3d.fps.town / city`, the last run, with the level), logged (`console.info "[town] software renderer: …"`),
+and under 12 fps one quiet notice appears with "Xem dạng danh sách" and a close. Nothing switches by itself.
+
+**Measured** (`node scripts/town-fps.mjs --label <x>`: headless Edge, ANGLE on Direct3D 11, which here reports "Microsoft
+Basic Render Driver (0x0000008C)": the owner's adapter, not SwiftShader; 1280×720; 8 s settle, 12 s counted; the engine
+left as it plays). Frames a second at the spot, before → after: town square 15.2 → 25.0, busy market street 14.4 → 26.6,
+Westbay's office downtown 10.4 → 14.3. The town showed after 15 s / Westbay after 54 s before; 10 s / 19 s after
+(fewer people and trees to make). Numbers of a CPU renderer in a headless window: a real office laptop with other work
+running will differ; motion and sound were not felt by anyone.
+
+## 41. Westbay dense: no lawns, painted streets, a far city (2026-12-11)
+
+Owner, next to AFK City: Westbay looked sparse and small (big bare lawns, a wall of mountains round it like a valley town, flat dark streets, plain box blocks). Four changes, Westbay only (the town's map is unchanged):
+
+- **Density** (`data/cityWorld.ts fillers`): every free tile gets a block, packed edge to edge, footprints 1×1 … 5×4, no grass ring; ~630 blocks (130 before). Heights by zone (a low heart, a mid-rise ring, a skyline at the north / west edges) and capped near a street on the north / west so a block never hides the street behind it (`storeyCap`). Parks (`isPark`) keep their trees. The footprints never touch a place, a door, a spot, a furniture tile, the quay lane or the hideout lot, and a flood fill (`safe`) keeps every stand point reachable. Tests: `data/cityDensity.test.ts`, colliders "the city".
+- **Block model** (`three/scene/midrise.ts`, `towers.ts Facades.tri/prism`): a shop floor, punched or curtain floors, a band and cornice, a parapet, and roof clutter (stair hut, AC boxes, water tank on legs, aerial), merged by 12×12 chunks like the towers (`props3d.ts buildBlockChunk`). The ground under a block is pavement.
+- **Streets** (`three/scene/streetPaint.ts`, drawn by `terrain.ts`): a sidewalk and a dark gutter along every street edge that has land beside it (corners turned), a double yellow line and white lane edges down every two-lane street, a zebra on the approach to every junction. Flat quads at most 0.016 over the ground (a walker's shoe).
+- **Avenues** (`TownWorld.avenues`, `CITY_AVENUES`: Station Avenue, Market Street, Arts Street, College Road; `core/town/avenueSpots.ts`, `three/scene/avenues3d.ts`): a small street tree every 3 tiles (the two sides staggered; through the same `buildTrees`, so the "Đồ họa" tree share thins them) and a lamp every 6, alternating sides, arm over the street. None near a junction, a door or anything on the map. The lamps burn at night (`layout.ts lamps`). They block like a map tree (`core/town/colliders.ts avenueColliders`: `avenue-tree:i` round, `avenue-lamp:i` a 0.06 post; none on a way people walk, tested: no street closes, a way from the bus to everybody remains, keys stop only at something drawn). Their canopies are small (scale 0.4–0.6) so a follow camera at street level is not filled by one.
+- **The far city** (`RangeShape.city`, `range.ts cityGround`, `three/scene/farCity.ts`, `farCity3d.ts`): the mountain range of the city's north and west sides is now flat ground out to `CITY_REACH` 112 tiles with only low hills at the horizon, and a carpet of lit-window blocks (the towers' facade shader, merged by 32-tile chunks, ~700 blocks, ~7,000 triangles) on it, tall near the island and lower with the distance. The roads through the passes run on level (the bus road: `backdrop.ts`), no block stands across them. `GfxFlags.farCityReach` (Thấp-tối thiểu 16 … Rất cao 120 tiles) says how many chunks are shown.
+
+Not seen by a person; pictures only (software renderer, `scripts/town-shot.mjs`). Draw calls and triangles with `graphics: high` forced, cinema, hour 21 / 16.5: see the session notes.
+
+### 41b. Heroes, night glow, cinema opening (2026-12-11)
+
+- **Cinema opening** (`three/scene/cinemaView.ts`, `engine3d.ts setCinema`): Westbay's cinema opens from the south-east over the island's north-west part, higher and at the widest zoom (`dist` 1.5 × the map, tilt 0.42, aimed 26 tiles up), so the skyline, the heroes and the far city fill the picture; its idle turn is a slow sway about that view (not a full circle, which would turn the camera into the far city's back). The town's cinema is unchanged.
+- **Hero buildings** (`three/scene/landmarks.ts` the numbers, `landmarks3d.ts` the shapes, in the backdrop): the Needle (a stepped supertall, 66 tiles, at the north-west corner outside the map), the Arena (an oval stadium under a ribbed glass dome, floodlight masts, north side), the Pillar (a TV / observation tower, pod at 41, antenna 62, west side) and the Bay Bridge (a cable-stayed bridge from the promenade out over the bay to the south, two pylons, lamps; its deck is over water only). All seen only: outside the playable map or over water, no colliders; the far city leaves their ground clear (`heroKeep`). Three meshes (windowed / plain / lit), ~11k triangles. Tests: `landmarks.test.ts`.
+- **Night glow** (`GfxFlags.nightGlow`, Vừa and up): a soft halo round every lit window (`materials.ts addFacade`, `uGlowWin`: the same cell with a wider mask, a few ALU ops), a pool of light under each avenue lamp (`avenues3d.ts buildLampPools`, one additive mesh of quads), halos on the heroes' lights (`heroLights`), more lit windows on the low and mid-rise blocks and a warmer night grade (`gradeLook.ts NIGHT`).
+- **Perf** (software renderer, 1400×900, pixel ratio pinned to 1, shadows off): the heroes + glow cost about +3 draw calls and +11k triangles (inside the run-to-run noise of ±1%); what the new opening view costs is the wider scene it shows. In the cinema view about 25 people are drawn (~20 meshes and ~30k triangles each ≈ half the draw calls): the next saving is to draw fewer / simpler people when the camera is far.
+
+### 41c. Cutaway and a darker night (2026-12-11)
+
+- **Cutaway** (`materials.ts addHoles`, `Shared.tunnel`, `engine3d.ts fadeInFront`, `CITY_CUTAWAY_R` 3.2): with denser blocks a building between the street camera and the player filled half the view. In Westbay's follow / talk camera (not the cinema, a room or the small town) every fragment of the merged chunks and instances that lies inside a 3.2-tile tunnel from the camera to the player (and to the resident in a talk) and nearer than they are is dithered out: clear in the middle, a dithered rim. It reads world positions (`vHoleW`), so it needs no per-building material and no extra draw call, and it moves smoothly as the player walks. Low things (under about 1–2 tiles above the person's ground: lamp posts, vans, benches) give way less. The old screen-space hole stays (it is what the town uses). Pictures: `before-*` / `after-*` in the session notes.
+- **Night windows** (`materials.ts addFacade`): walls and unlit glass take the night's dark (`fcDark`), lit windows are about 35–55 % (flats fill in through the evening to about half, offices light up early and empty late to about a third, crowns and shop fronts more), warm saturated amber / yellow with one in eight a cooler white; the far city and the heroes use the same shader. The `nightGlow` halo comes only from lit windows.
+
+### 41d. Planned, not packed; mountains behind (2026-12-11)
+
+Owner: "nhà cao tầng nhiều nhìn rối quá … thưa ra, đừng sát nhau, biết quy hoạch không", "xe cộ cảnh vật thì lại không sửa", and of the far city nobody can reach: "thà làm núi/biển nhìn còn đẹp hơn".
+
+- **Fillers (data/cityWorld.ts)**: a lot stays open with a chance of 30 / 40 / 50 % by zone (downtown ring, inner ring, heart); a lane of open ground round every block (`gapOk`); heights 5–9 / 3–7 / 2–4 storeys. Towers (18+) are landmarks: the hand-placed four plus a rare filler one, never within 12 (inner ring 14) tiles of another; the other hand-placed blocks are mid-rise. Open ground gets small trees (half of it), and about 25 lots by the streets get a parked car (scenery kind `parked`, two tiles, one merged mesh per 24-tile square: features/town/city/parkedCars3d.ts; its collider is the taxi's).
+- **Street life**: trees and lamps on eight avenues (the four main ones and Station Road, Bay Road, East Road, Quay Street); traffic 10 → 16 cars (`TRAFFIC_CARS`; each has a driver, so each costs about a person).
+- **Far sides (range.ts, farCity.ts, backdrop.ts)**: the far city is a fringe only, `FAR_FRINGE` 28 tiles, low (≤ 12 tiles high), a third of its cells left as lawn; behind it meadow, then pine-clad mountains (peaks to ~17, `CITY_HILLS_FROM` 22) and the sea again from `CITY_SEA_FROM` 92. The bus road runs through them to `CITY_ROAD_END` 88. More pines for the city's mountains (1500).
+- Not seen by a person; software renderer only.
+
+### 41e. Round 4: next to AFK City's pictures (2026-12-11)
+
+Judged against `westbay-ref/afk-*.jpg` (compare-*.png beside them).
+
+- **Facades** (materials.ts addFacade): windows 2.4 per bay and 2.5 rows per storey (a sixth of the old area), glass nearer the wall's colour by day, a thin spandrel line under each storey, the grid fading to a smooth tint with distance (fcFar), far off the night lights are patches (4 × 2 windows) rather than an average.
+- **Palette**: six warm walls (sand, tan, brick, warm grey, cream, dark glass) in towers.ts, midrise.ts, farCity3d.ts and the supertalls' colours in towerShapes.ts; dark warm roofs.
+- **Night**: a quarter of the windows lit, in rooms of three by two and floors, more low down; pale warm cream (crown bands cream / amber, a rare cool one); walls much darker (0.32); the sky and the air blue-grey (CITY_NIGHT_PAL, NIGHT_BLUE in world3d.ts), not lilac.
+- **Day air**: gradeLook DAY lower contrast and saturation, warm highlights; sandy haze, denser (CITY_HAZE 0.42, fog ends at 0.42 r); a paler sky (CITY_DAY_PAL).
+- **Heights**: mostly 2–6 storeys, one business district north-east (9–15), the landmarks as before; far fringe 8 tiles at most.
+- **Camera**: the cinema is a 21° lens (CITY_CINEMA_FOV) from further back, over the city's middle.
+- **Streets**: sidewalks 0.3 wide (was 0.2), paler.

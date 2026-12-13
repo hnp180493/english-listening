@@ -150,8 +150,14 @@ export function followed(quests: readonly Quest[], picked: string | null): Quest
 export const HOSPITAL_QUEST_ID = 'hospital';
 
 /** After a tumble in Westbay: the hospital, where Dr Osei waits (he is played to as any scene of his: CityPage). */
-export function hospitalQuest(): Quest {
-  return { id: HOSPITAL_QUEST_ID, tag: tr('Bệnh viện'), title: tr('Tới bệnh viện Westbay'), step: tr('Bác sĩ Osei đợi bạn ở phòng cấp cứu'), target: { kind: 'resident', id: 'osei' as PlaceId } };
+export function hospitalQuest(riding = false): Quest {
+  return {
+    id: HOSPITAL_QUEST_ID,
+    tag: tr('Bệnh viện'),
+    title: tr('Tới bệnh viện Westbay'),
+    step: riding ? tr('Xe cứu thương chở bạn tới') : tr('Bác sĩ Osei đợi bạn ở phòng cấp cứu'),
+    target: { kind: 'resident', id: 'osei' as PlaceId },
+  };
 }
 
 /**

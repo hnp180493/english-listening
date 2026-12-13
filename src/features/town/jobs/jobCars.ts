@@ -15,8 +15,8 @@ import { rideScaleOf, seatPlace, vehicleGeometry } from '../three/scene/vehicles
 /** How far up the street a car starts (tiles) and how long it takes to pull in (s). */
 const ARRIVE_FROM = 8;
 const ARRIVE_S = 2.5;
-/** Same avatar-budget penalty as traffic drivers (three/scene/traffic.ts). */
-const DRIVER_FAR = 1.7;
+/** As traffic drivers count (three/scene/traffic.ts: dressed further out than a walker, on their own budget). */
+const DRIVER_FAR = 0.6;
 /** Parked cars face west along the street. */
 const HEADING = Math.PI;
 
@@ -52,7 +52,7 @@ class ParkedLayer implements StageExtra {
   }
 
   private geo(look: number): BufferGeometry | null {
-    const v = ((look % 3) + 3) % 3;
+    const v = ((look % 8) + 8) % 8;
     if (!this.geos.has(v)) {
       const g = vehicleGeometry('car', v);
       if (!g) return null;
@@ -73,8 +73,8 @@ class ParkedLayer implements StageExtra {
     return ch;
   }
 
-  private seatDriver(ch: Character3DPlus, x: number, y: number, dt: number, night: number): void {
-    const seat = seatPlace('car', HEADING);
+  private seatDriver(ch: Character3DPlus, x: number, y: number, dt: number, night: number, v = 0): void {
+    const seat = seatPlace('car', HEADING, v);
     const px = x + seat.x;
     const py = y + seat.y;
     ch.root.visible = true;
@@ -131,7 +131,7 @@ class ParkedLayer implements StageExtra {
       car.mesh.position.set(x, this.ctx.lift(x, spot.y), spot.y);
       // driving west along the street, towards the spot
       car.mesh.rotation.y = -HEADING;
-      this.seatDriver(car.driver, x, spot.y, dt, night);
+      this.seatDriver(car.driver, x, spot.y, dt, night, c.look);
     }
   }
 

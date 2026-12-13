@@ -45,6 +45,7 @@ const home: Record<string, string> = {
   'Các con đang ở nhà.': 'The children are at home.',
   'Nhà yên ắng.': 'The house is quiet.',
   'Ngủ tới tối / tới sáng': 'Sleep till evening / morning',
+  'Ngủ tới sáng mai': 'Sleep till tomorrow morning',
   'Ngồi với gia đình': 'Sit with your family',
   'Nhà bán': 'House for sale',
   'Bạn đã đủ {} xu để mua căn nhà đang bán trong xóm nhà. Bấm vào biển bán nhà, hoặc mở "Nhà của bạn" trong menu.': 'You have the {0} xu for the house for sale in the neighbourhood. Tap the FOR SALE board, or open "Your home" from the menu.',

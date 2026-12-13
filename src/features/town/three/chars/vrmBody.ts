@@ -33,9 +33,12 @@ import type { Character3DPlus } from './person';
 import { BASE_SKIN, type VrmWear } from '../../../../data/townVrm';
 import type { VrmExtra } from '../../../../data/townVrm';
 import { ageFace, beardMesh, scalpMesh } from './vrmAge';
+import { updoMesh } from './vrmHair';
 import { makeCurl, makeGrip } from './handGrip';
 import { avatarArmSwing, avatarCadence, avatarRunFist, avatarRunShare, avatarWalkReach, type ArmSwing } from './vrmGait';
-import { dressGarments, dressWedding, restRig, type Dressed, type WeddingRole } from './vrmGarments';
+import { dressGarments, restRig, type Dressed } from './vrmGarments';
+import { dressWedding } from './vrmWedding';
+import type { WeddingRole } from './wedding';
 import { loadClips, retarget, type ClipName, type ClipRig } from './vrmClips';
 import { getTownUi } from '../../townUi';
 import { MOOD_EYES_MOUTH, MOOD_VRM } from './feelFace';
@@ -85,6 +88,40 @@ function clipRigFor(src: GLTF, key: string, scene: Object3D, proxy: Object3D, pe
   } catch {
     return null;
   }
+}
+
+/**
+ * An avatar's box at rest, by its file and build (`boxKey`): measured once. Box3.setFromObject skins every vertex of
+ * every skinned mesh on the main thread (three's SkinnedMesh.computeBoundingBox), tens of milliseconds an avatar, and
+ * people are dressed again and again as they come near (vrmPeople MAX): the top allocation of a walk (docs/town.md §38).
+ */
+const boxes = new Map<string, Box3>();
+function restBox(scene: Object3D, key: string): Box3 {
+  let b = boxes.get(key);
+  if (!b) {
+    b = new Box3().setFromObject(scene);
+    boxes.set(key, b);
+  }
+  return b.clone();
+}
+
+/**
+ * Each skinned mesh's sphere from its geometry at rest (with room for a pose). Three would otherwise skin every vertex
+ * to find it the first time the mesh is drawn (SkinnedMesh.computeBoundingSphere, for sorting: avatars are never
+ * frustum-culled here), on the main thread, at the moment the avatar appears.
+ */
+function restSpheres(scene: Object3D): void {
+  scene.traverse((o) => {
+    const m = o as SkinnedMesh;
+    if (!m.isSkinnedMesh || m.boundingSphere) return;
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    const g = m.geometry.boundingSphere;
+    if (!g) return;
+    // (at rest the skinned positions are the geometry's own)
+    const sphere = g.clone();
+    sphere.radius *= 1.5;
+    m.boundingSphere = sphere;
+  });
 }
 
 /** The share of the code body's leg swing a VRM takes (its legs are about three times as long for the same pace). */
@@ -197,7 +234,7 @@ export function kidOf(scale: number | undefined): keyof typeof KID_BUILD | null 
  * Give a grown-up sample a child's build (KID_BUILD), the feet back on the ground. Returns the head's own scale (its
  * world scale against the sample's).
  */
-function kidBuild(vrm: VRM, b: KidBuild): number {
+function kidBuild(vrm: VRM, b: KidBuild, key: string): number {
   const h = vrm.humanoid;
   // the limbs fuller and the trunk rounder (a uniform scale keeps a grown-up's slim limbs, only shorter): done to the
   // body's own vertices, at its rest, round each bone's line
@@ -205,7 +242,7 @@ function kidBuild(vrm: VRM, b: KidBuild): number {
   const both = (name: VRMHumanBoneName): Object3D[] => [h.getRawBoneNode(name), h.getNormalizedBoneNode(name)].filter((n): n is Object3D => !!n);
   const set = (name: VRMHumanBoneName, k: number): void => both(name).forEach((n) => n.scale.setScalar(k));
   vrm.scene.updateMatrixWorld(true);
-  const before = new Box3().setFromObject(vrm.scene);
+  const before = restBox(vrm.scene, key + '|before');
   const legTop = h.getNormalizedBoneNode('leftUpperLeg')?.getWorldPosition(new Vector3()).y ?? before.min.y;
   const chest: VRMHumanBoneName = h.getRawBoneNode('upperChest') ? 'upperChest' : 'chest';
   set(chest, b.chest);
@@ -431,11 +468,14 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   const head = bone('head');
   // a child: a child's build on the grown-up sample (KID_BUILD), before anything is measured
   const kidKind = kidOf(ch.look.scale);
-  const headK = kidKind ? kidBuild(vrm, KID_BUILD[kidKind]) : 1;
+  // (the box at rest is the same for every avatar of this file and build: measured once, restBox)
+  const boxKey = `${url}|${kidKind ?? ''}|${opts.head ?? 1}`;
+  const headK = kidKind ? kidBuild(vrm, KID_BUILD[kidKind], boxKey) : 1;
+  restSpheres(vrm.scene);
 
   // sizes, in the VRM's own units (before the holder's scale)
   vrm.scene.updateMatrixWorld(true);
-  const box = new Box3().setFromObject(vrm.scene);
+  const box = restBox(vrm.scene, boxKey);
   const tall = Math.max(0.01, box.max.y - box.min.y);
   const yOf = (name: VRMHumanBoneName): number => bone(name)?.getWorldPosition(_v).y ?? 0;
   const hipsRest = hips ? hips.position.clone() : new Vector3();
@@ -553,7 +593,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     for (const m of g.materials) tinted.push({ m, color: m.color.clone(), shade: m.shadeColorFactor.clone() });
     return g;
   })();
-  // the wedding's gown or suit (./vrmGarments.ts dressWedding; ./wedding.ts), over the everyday clothes while it lasts
+  // the wedding's gown or suit (./vrmWedding.ts dressWedding; ./wedding.ts), over the everyday clothes while it lasts
   let weddingWear: { role: WeddingRole; d: Dressed } | null = null;
   const putWedding = (role: WeddingRole | null): void => {
     if ((weddingWear?.role ?? null) === role) return;
@@ -566,7 +606,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       weddingWear = null;
     }
     if (!role) return;
-    const d = dressWedding(role, vrm, holder, measures, rig0);
+    const d = dressWedding(role, vrm, holder, measures, rig0, ch.id);
     for (const m of d.materials) tinted.push({ m, color: m.color.clone(), shade: m.shadeColorFactor.clone() });
     weddingWear = { role, d };
     ch.setNight(night);
@@ -581,7 +621,18 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     // what is worn is placed and sized as measured)
     if (headK !== 1) headFrame.scale.setScalar(1 / headK);
     head.add(headFrame);
-    for (const e of opts.extras ?? []) worn.push(...wear(headFrame, e, mid, gap, box.max.y - headAt.y, faceFront(vrm.scene, headAt)));
+    for (const e of opts.extras ?? []) {
+      if (e !== 'updo') worn.push(...wear(headFrame, e, mid, gap, box.max.y - headAt.y, faceFront(vrm.scene, headAt)));
+      else {
+        // hair up in a bun on top, in the hair's own material (./vrmHair.ts)
+        const b = updoMesh(vrm.scene, headFrame, mid, gap, box.max.y - headAt.y);
+        if (b) {
+          worn.push(b);
+          const m = b.material as Tinted['m'];
+          tinted.push({ m, color: m.color?.isColor ? m.color.clone() : null, shade: m.shadeColorFactor?.isColor ? m.shadeColorFactor.clone() : null });
+        }
+      }
+    }
     // a bald head: the crown closed in skin (the face mesh is open where the hair was)
     if (opts.bald) {
       const sc = scalpMesh(vrm.scene, headFrame, opts.tint?.skin ?? '#e8b892', mid.y);
@@ -689,6 +740,8 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   let runNow = 0;
   /** The bike's cranks (radians). */
   let pedal = 0;
+  /** The spring bones were held last frame (ch.springs false). */
+  let springsHeld = false;
   const before = { update: ch.update, headTop: ch.headTop, setNight: ch.setNight, setOutfit: ch.setOutfit, dispose: ch.dispose, setHat: ch.setHat, castLine: ch.castLine, umbrella: ch.umbrella, setWedding: ch.setWedding };
   const update = ch.update.bind(ch);
   ch.update = (dt: number, speed: number) => {
@@ -926,6 +979,11 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       // a face of a line (./feelFace.ts): its preset mix in place of the eyes' and the mouth's own; the blinking and a
       // talking mouth (softer: the presets move the mouth too) go on over it
       const feel = anim.feel ? MOOD_VRM[anim.feel] : null;
+      // a lively face at rest (VrmFace.bright): a small smile, the eyes a little wider, under a blink or a talking mouth
+      if (!feel && face?.bright) {
+        goal.relaxed = Math.max(goal.relaxed, 0.3 * (1 - goal.blink));
+        goal.surprised = Math.max(goal.surprised, 0.15 * (1 - goal.blink));
+      }
       if (feel) {
         // (the eyes the code body would show for it, or a blink / a sip on top: only the latter closes these)
         const blinking = anim.face.eyes !== MOOD_EYES_MOUTH[anim.feel!].eyes ? EYES[anim.face.eyes].blink * (1 - feel.happy) : 0;
@@ -1028,8 +1086,21 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     curlL?.set(Math.max(pairW * (pair?.hands[0] ?? 0), avatarRunFist(run, walk, anim.armsBusy[0])));
     if (!gripped) curlR?.set(Math.max(pairW * (pair?.hands[1] ?? 0), avatarRunFist(run, walk, anim.armsBusy[1])));
     garments.update();
-    weddingWear?.d.update();
-    vrm.update(dt);
+    weddingWear?.d.update(dt);
+    if (ch.springs === false) {
+      // (far away, or a light detail tier: everything but the spring bones; they settle from rest when they swing again,
+      // never from where the body has walked to meanwhile)
+      vrm.humanoid.update();
+      vrm.lookAt?.update(dt);
+      vrm.expressionManager?.update();
+      vrm.nodeConstraintManager?.update();
+      vrm.materials?.forEach((m) => (m as { update?: (d: number) => void }).update?.(dt));
+      springsHeld = true;
+    } else {
+      if (springsHeld) vrm.springBoneManager?.reset();
+      springsHeld = false;
+      vrm.update(dt);
+    }
   };
   ch.umbrella = () => (umbrellaOn ? umbrellaAt : null);
 

@@ -4,6 +4,14 @@
   display: flex;
   align-items: center;
 }
+/* a phone: when the two do not fit beside the minimap, "Lấy luôn" goes above the rent, both on the right (the keeper's
+   shout sits higher still) */
+@media (max-width: 720px) {
+  .town-ride.town-ride-pair {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
 .town-pill.town-ride-take,
 .town-pill.town-ride-rent {
   width: auto;
@@ -49,8 +57,8 @@
   font-size: 13px;
   color: var(--accent);
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .town-ride-shout {
-    bottom: calc(var(--space-3) + 58px + 100px);
+    bottom: calc(var(--space-3) + 64px + 100px);
   }
 }

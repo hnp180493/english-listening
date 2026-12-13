@@ -220,7 +220,8 @@ function rangeCells(size: number, shape: RangeShape): NonNullable<MapScene['coas
       const h = mountainHeight(x + step / 2, y + step / 2, size, shape);
       heights.set(`${x},${y}`, h);
       if (h < 0) continue;
-      const c = h < 0.3 ? C.sand : h < 3.5 ? mixHex(C.grassDeep, C.pine, h / 3.5) : h < 8 ? mixHex(C.pine, C.pineDeep, (h - 3.5) / 4.5) : mixHex(C.pineDeep, C.stoneDark, Math.min(1, (h - 8) / 3));
+      // (a city's far ground is streets and blocks, not sand: a paved grey)
+      const c = shape.city && h < 0.6 ? '#6f7380' : h < 0.3 ? C.sand : h < 3.5 ? mixHex(C.grassDeep, C.pine, h / 3.5) : h < 8 ? mixHex(C.pine, C.pineDeep, (h - 3.5) / 4.5) : mixHex(C.pineDeep, C.stoneDark, Math.min(1, (h - 8) / 3));
       cells.push({ x, y, c });
     }
   }

@@ -1,21 +1,31 @@
-// Can this browser draw the 3D town? WebGL 2 on a real graphics card. Checked once per session; without it the town
-// page shows its residents and activities without the world (TownStage3D `flat`).
+// Can this browser draw the 3D town? WebGL 2 on a real graphics card ('gpu'), WebGL 2 only through a software renderer
+// ('software': WARP / "Microsoft Basic Render Driver", SwiftShader, llvmpipe; the CPU draws, so the page offers the
+// world instead of showing it: core/town/soft3d.ts), or none. Checked once per session.
 
-let known: boolean | null = null;
+import { isSoftwareGpu } from '../../../core/town/graphics';
+import type { WebglSupport } from '../../../core/town/soft3d';
+import { TOWN_PROBE } from './probe';
 
-export function webglAvailable(): boolean {
+let known: WebglSupport | null = null;
+
+function tryContext(caveat: boolean): { ok: boolean; name: string } {
+  const c = document.createElement('canvas');
+  const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: caveat });
+  const info = gl?.getExtension('WEBGL_debug_renderer_info');
+  const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+  (gl?.getExtension('WEBGL_lose_context') as { loseContext?: () => void } | null)?.loseContext?.();
+  return { ok: !!gl, name };
+}
+
+export function webglSupport(): WebglSupport {
   if (known !== null) return known;
   try {
-    const c = document.createElement('canvas');
-    // a software renderer (SwiftShader, llvmpipe) draws the town at a frame or two a second: no world is better there
-    const soft = wantsSoft();
-    const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: !soft });
-    const info = gl?.getExtension('WEBGL_debug_renderer_info');
-    const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
-    known = !!gl && (soft || !/swiftshader|llvmpipe|software|microsoft basic render/i.test(name));
-    (gl?.getExtension('WEBGL_lose_context') as { loseContext?: () => void } | null)?.loseContext?.();
+    // a real graphics card: the browser gives a context even when it is asked to refuse a slow one
+    const hw = tryContext(true);
+    if (hw.ok && !isSoftwareGpu(hw.name)) known = 'gpu';
+    else known = hw.ok || tryContext(false).ok ? 'software' : 'none';
   } catch {
-    known = false;
+    known = 'none';
   }
   return known;
 }
@@ -26,7 +36,7 @@ export function webglAvailable(): boolean {
  * (Until 2026-11-25 an agent could not see the town it changed at all, and shipped walls nobody could see.)
  */
 export function wantsSoft(hash: string = typeof window !== 'undefined' ? window.location.hash : ''): boolean {
-  if (!import.meta.env.DEV) return false;
+  if (!TOWN_PROBE) return false;
   const q = hash.indexOf('?');
   return q >= 0 && new URLSearchParams(hash.slice(q + 1)).get('r') === 'soft';
 }

@@ -8,6 +8,7 @@ import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { prefersReducedMotion } from '../../core/motion';
 import { hrefFor, navigate, parseHash } from '../../core/nav';
 import { CITY_INVITE_HEARTS } from '../../core/town/city';
+import { holdGameClock, releaseGameClock } from '../../core/town/gameClock';
 import { knowsFact, lineProgress, townDay, typedTotals } from '../../core/town/progress';
 import { cafeXuLeft } from '../../core/town/cafe';
 import { useTownCafe } from '../../core/town/cafeStore';
@@ -28,7 +29,8 @@ import {
 import type { TownPlace } from '../../core/town/types';
 import type { PlaceView as TownPlaceView } from '../../core/town/overview';
 import type { FriendView } from '../../core/town/friendship';
-import { BUS_THING, PLACE_IDS, TOWN_WORLD, WORLD_ACTIVITIES, type ActivitySpotId, type PlaceId } from '../../data/townWorld';
+import { BUS_THING, PLACE_IDS, SEA_FISH_THING, TOWN_WORLD, WORLD_ACTIVITIES, type ActivitySpotId, type PlaceId } from '../../data/townWorld';
+import { onDeck } from '../../core/town/map';
 import { thingPrompt } from './scenes/things';
 import { WEATHER_NAME } from '../../core/town/world';
 import { scenesHeard, townToday } from '../../core/town/worldStore';
@@ -37,6 +39,7 @@ import { useTownFarm, useTownGame } from '../../core/town/gameStore';
 import { fieldLook, FARM_LOOK_SLOTS, type CropStage } from '../../core/town/farm';
 import { useTownCelebrations, type TownCelebration } from '../../core/town/store';
 import ActivityHost from './ActivityHost';
+import { preloadFishPanel } from './activities/registry';
 import Celebrations from './activities/album/Celebrations';
 import { ACTIVITIES, hasSpot, type ActivityId } from './activities/types';
 import { Portrait } from './art';
@@ -77,7 +80,8 @@ import { disposeProps } from './three/chars/props';
 import { disposeOffscreen } from './three/offscreen';
 import { disposeThumbs } from './three/thumbs';
 import TownStage3D from './three/TownStage3D';
-import { wantsFlat, webglAvailable } from './three/webgl';
+import { SoftOffer } from './softStage';
+import { softCheckFor, useStageMode } from './softMode';
 import { lotLabel, lotLabelsOf, stageStateOf, suggestedPlace, talkLabel, talkPrompt, typedMeasureText, xu, type Verdict } from './shellModel';
 import { holdWeatherSound, playSfx, warmSfx } from './sfx';
 import { useWakeLock } from './useWakeLock';
@@ -85,7 +89,7 @@ import TownHud from './TownHud';
 import GiftSheet from './friends/GiftSheet';
 import GreetBubble from './friends/GreetBubble';
 import { lockText, pointsText, type GiftReactionView } from './friends/friendModel';
-import { useCanGift } from './friends/useCanGift';
+import { useGiftState } from './friends/useCanGift';
 import { useGreeting } from './friends/useGreeting';
 import { getTownUi, setTownUi, useTownUi } from './townUi';
 import { spotToRestore, useSpotSaver } from './townSpot';
@@ -214,15 +218,18 @@ function talkVisitor(t: Talk): PlaceId | null {
  * The page without the world (this browser cannot draw the 3D town): a calm note and the residents as a list, so
  * conversations, episodes and (from the HUD) the activities and the build panel all still work.
  */
-function FlatTown({ places, suggested, onTalk }: { places: readonly TownPlaceView[]; suggested: string | null; onTalk: (placeId: string) => void }) {
+function FlatTown({ places, suggested, offer, onTalk }: { places: readonly TownPlaceView[]; suggested: string | null; offer: boolean; onTalk: (placeId: string) => void }) {
   const list = [...places].sort((a, b) => (a.place.id === suggested ? -1 : b.place.id === suggested ? 1 : 0));
   return (
     <div className="town-flat">
       <div className="town-flat-note" role="note">
         <p className="town-flat-title">Máy này chưa vẽ được thị trấn 3D</p>
         <p className="town-flat-text">
-          Trình duyệt chưa bật tăng tốc đồ họa (WebGL 2) nên không hiện được thị trấn. Trò chuyện, nghe chuyện, xây nhà và các trò chơi vẫn dùng như thường: chọn một người dưới đây, hoặc dùng các nút ở góc trên.
+          {offer
+            ? 'Trò chuyện, nghe chuyện, xây nhà và các trò chơi vẫn dùng như thường: chọn một người dưới đây, hoặc dùng các nút ở góc trên.'
+            : 'Trình duyệt chưa bật tăng tốc đồ họa (WebGL 2) nên không hiện được thị trấn. Trò chuyện, nghe chuyện, xây nhà và các trò chơi vẫn dùng như thường: chọn một người dưới đây, hoặc dùng các nút ở góc trên.'}
         </p>
+        {offer && <SoftOffer />}
       </div>
       <ul className="town-flat-list" aria-label="Người dân">
         {list.map((p) => (
@@ -265,8 +272,10 @@ export default function TownPage() {
   const stage = useRef<TownStageHandle>(null);
   const xuRef = useRef<HTMLSpanElement>(null);
   const buildBtnRef = useRef<HTMLButtonElement>(null);
-  // the 3D town, or (no WebGL 2 on a real graphics card, or it failed) the page without the world
-  const [flat, setFlat] = useState(() => wantsFlat() || !webglAvailable());
+  // the 3D town, or (no WebGL 2, only a software renderer not chosen, or it failed) the page without the world
+  const stageMode = useStageMode();
+  const [failed, setFailed] = useState(false);
+  const flat = failed || stageMode !== 'stage';
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
     townPages += 1;
@@ -282,13 +291,24 @@ export default function TownPage() {
     setStartSpot(null);
   }, []);
   useSpotSaver(stage, 'town', !flat);
-  const onStageFail = useCallback(() => setFlat(true), []);
+  const onStageFail = useCallback(() => setFailed(true), []);
 
   // #/town?talk=<placeId> opens straight into a conversation; #/town?build=<placeId | 1> opens the build panel
   const [params] = useState(() => parseHash(window.location.hash).params);
   const [linked] = useState<PlaceId | null>(() => (isPlaceId(params.talk) && overview.places.some((p) => p.place.id === params.talk && p.built) ? params.talk : null));
   const talkCount = useRef(0);
   const [talk, setTalk] = useState<Talk | null>(() => (linked ? beginTalk(linked, 0) : null));
+  // a conversation holds the game's clock still (core/town/gameClock.ts): from its start to its end, and to the page's end
+  useEffect(() => {
+    if (!talk) return;
+    holdGameClock();
+    const end = () => releaseGameClock();
+    window.addEventListener('pagehide', end);
+    return () => {
+      window.removeEventListener('pagehide', end);
+      releaseGameClock();
+    };
+  }, [talk]);
   // a linked talk starts where it happens: the player stands at the room's door or at their spot outside
   const [startAt] = useState(() => {
     // back from Westbay: off the no. 9 at the bus station
@@ -797,6 +817,7 @@ export default function TownPage() {
 
   const openActivity = useCallback((id: ActivityId, from: 'hud' | 'stage' = 'stage') => {
     activityFrom.current = from;
+    if (id === 'fish') preloadFishPanel();
     setTownUi({ welcomed: true });
     setBuild(null);
     setGifting(null);
@@ -918,13 +939,24 @@ export default function TownPage() {
   const openSpot = useCallback(
     (id: ActivitySpotId) => {
       // the house's lot, its board, the house itself (data/townHomeSite.ts HOME_THING): "Nhà của bạn"
+      // carrying an order for somebody who lodges at the boarding house (their own house not built yet): the inn is
+      // their door, so a click there hands it over, not the wardrobe (owner, 2026-12-12: "delivery người trong nhà
+      // trọ mà tao nhấn vào thì nó là wardrobe?")
+      const carrying = getCarrying();
+      const to = carrying?.state === 'carrying' ? carrying.order.to : null;
+      if (id === 'wardrobe' && to && overviewRef.current.places.some((p) => p.place.id === to && !p.built)) {
+        startTalk(to, false, 'person');
+        return;
+      }
       if (id === HOME_THING) openActivity('home');
+      // harbour jetty: same Câu cá panel as the lake pier (data/townWorld SEA_FISH_THING)
+      else if (id === SEA_FISH_THING) openActivity('fish');
       else if (id.startsWith('thing:')) {
         setListenAt(id);
         openActivity('listen');
       } else openActivity(id as ActivityId);
     },
-    [openActivity],
+    [openActivity, startTalk],
   );
   // who may be asked along on the no. 9: friends from CITY_INVITE_HEARTS hearts (the partner comes along anyway)
   const partnerNow = partnerOf(life);
@@ -989,6 +1021,20 @@ export default function TownPage() {
   const goActivity = useCallback(
     (id: ActivityId) => {
       setJournalFor(null);
+      // đã đứng chỗ câu (bến hồ, cầu cảng, ván cầu): mở bảng tại chỗ, không kéo đi chỗ khác
+      if (id === 'fish') {
+        const me = stage.current?.mapSnapshot()?.player;
+        if (me) {
+          const sea = TOWN_WORLD.activities?.[SEA_FISH_THING];
+          const lake = TOWN_WORLD.activities?.fish;
+          const atSea = onDeck(TOWN_WORLD, me.x, me.y) || (sea != null && Math.hypot(sea.stand.x + 0.5 - me.x, sea.stand.y + 0.5 - me.y) < 0.8);
+          const atLake = lake != null && Math.hypot(lake.stand.x + 0.5 - me.x, lake.stand.y + 0.5 - me.y) < 0.8;
+          if (atSea || atLake) {
+            openActivity('fish', 'hud');
+            return;
+          }
+        }
+      }
       // the gift shop and the Sổ tay have no spot in the world: they open where the player is
       if (!hasSpot(id) || !stage.current?.walkToActivity(id, () => openActivity(id, 'hud'))) openActivity(id, 'hud');
     },
@@ -1171,13 +1217,21 @@ export default function TownPage() {
   // beside somebody with no episode: street chat label; an episode waiting keeps "Tập N" (they stand at that door)
   const nearShown = nearPlace && nearStreet && !nearPlace.episode ? { ...nearPlace, episode: null } : nearPlace;
   const nearActivity = near?.kind === 'activity' ? ACTIVITIES.find((a) => a.id === near.id) : undefined;
+  // harbour jetty shares the fish panel (SEA_FISH_THING), not a listen bench
+  const nearSeaFish = near?.kind === 'activity' && near.id === SEA_FISH_THING;
+  // warm the fish chunk while the prompt is up so "Đang mở…" is not waiting on a cold import
+  useEffect(() => {
+    if (nearSeaFish || nearActivity?.id === 'fish') preloadFishPanel();
+  }, [nearSeaFish, nearActivity?.id]);
   // a bench, the radio (data/townWorld WORLD_THINGS): "Ngồi xuống nghe", "Nghe radio"
-  const nearThing = near?.kind === 'activity' ? thingPrompt(near.id) : null;
+  const nearThing = near?.kind === 'activity' && !nearSeaFish ? thingPrompt(near.id) : null;
   // phone: keep "Tới gặp …" so the stage walks there (hard to steer by thumb); desktop: walk yourself (owner 2026-12-01)
   const phonePrompt = narrowStage();
   const prompt: { icon: typeof Hammer; text: string; build: boolean; id: string; activity?: ActivityId; person?: boolean; spot?: ActivitySpotId } | null = nearActivity
     ? { icon: Sparkles, text: nearActivity.name, build: false, id: nearActivity.id, activity: nearActivity.id }
-    : nearThing && near?.kind === 'activity'
+    : nearSeaFish
+      ? { icon: Sparkles, text: 'Câu cá', build: false, id: SEA_FISH_THING, activity: 'fish' }
+      : nearThing && near?.kind === 'activity'
       ? { icon: Ear, text: nearThing, build: false, id: near.id, spot: near.id }
       : near?.kind === 'resident' && near.placeId === visitor
         ? { icon: Heart, text: tl`Gặp ${cityPerson(visitor)?.name ?? ''}`, build: false, id: visitor, activity: 'love' as ActivityId }
@@ -1266,7 +1320,8 @@ export default function TownPage() {
   const showPrompt = townReady && !talk && !build && !activity && !map && !gifting && !!prompt && !deliveryEnded;
   // "Tặng quà" beside the main button, standing next to a resident with a gift in hand (one a day each)
   const nearResident = near?.kind === 'resident' ? near.placeId : null;
-  const canGiftNear = useCanGift(nearResident);
+  const giftState = useGiftState(nearResident);
+  const canGiftNear = giftState === 'ready';
   // beside somebody this character can court (or the spouse): "Hẹn hò" opens their page (docs/town.md §15)
   const canLoveNear = playMenu.shown.includes('love') && !!nearResident && !!profile && townRomanceSteps(nearResident).length > 0;
   // "Thân mật" (./affection): beside the partner, or with a child walking along: a wheel of hugs and kisses (F)
@@ -1297,13 +1352,23 @@ export default function TownPage() {
   const besideSomething = !!near;
   useEffect(() => {
     if (!tourFree || tourDone.current || !tourNext || besideSomething) return;
-    const t = window.setTimeout(() => {
+    // (nor beside a vehicle or on one: on a phone the ride's buttons sit in the card's row, and they wait while it is
+    // up; 1.5 s of calm first)
+    let calm = 0;
+    const t = window.setInterval(() => {
+      const ride = stage.current?.rideState();
+      calm = ride?.near || ride?.riding ? 0 : calm + 1;
+      if (calm < 3) return;
+      window.clearInterval(t);
       tourDone.current = true;
       setTourNow(tourNext);
-    }, 1500);
-    return () => window.clearTimeout(t);
+    }, 500);
+    return () => window.clearInterval(t);
   }, [tourFree, tourNext, besideSomething]);
   const shownTour = tourFree && tourNow && tourNow === tourNext ? tourNow : null;
+  // a card at the bottom (Leo's welcome, a tour, how a delivery ended): the ride's buttons, its radio and a keeper's
+  // shout wait (they would sit on the card's buttons on a phone); nothing at the bottom ever covers a card
+  const bottomCard = showWelcome || !!shownTour || deliveryEnded;
   const menuHidden = useMemo(() => ACTIVITIES.filter((a) => (a.id === 'chat' ? chatHidden : isPlayTile(a.id) && !playMenu.shown.includes(a.id))).map((a) => a.id), [chatHidden, playMenu.shown]);
   // a resident greets the player who stops beside them, in free play only (friends/useGreeting)
   const greetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && ui.greet && ui.sound;
@@ -1357,6 +1422,7 @@ export default function TownPage() {
       />
 
       <TownStage3D
+        softCheck={softCheckFor(stageMode, 'town')}
         world={townWorld}
         flat={flat}
         ref={stage}
@@ -1385,7 +1451,7 @@ export default function TownPage() {
         label={flat ? 'Thị trấn' : 'Thị trấn nhìn từ trên cao. Dùng danh sách nút ngay sau đây để tới gặp từng người hoặc xây từng nơi.'}
       >
         {flat ? (
-          !talk && !build && !activity && <FlatTown places={overview.places} suggested={suggested?.place.id ?? null} onTalk={goTalk} />
+          !talk && !build && !activity && <FlatTown places={overview.places} suggested={suggested?.place.id ?? null} offer={stageMode === 'offer' && !failed} onTalk={goTalk} />
         ) : (
           <ul className="town-actions" aria-label="Việc làm được trong thị trấn">
             {overview.places.map((p) => (
@@ -1403,32 +1469,40 @@ export default function TownPage() {
           </ul>
         )}
 
-        {!flat && townReady && !talk && !build && !activity && !map && !showWelcome && (
-          <QuestTracker
-            quests={quests}
-            current={quest}
-            stage={stage}
-            deadline={quest?.id === 'job:carry' && carried?.state === 'carrying' ? carried.until : null}
-            onPick={(q) => {
-              setQuestPick(q.id);
-              // the day's games: to Emma's door first when it is somewhere to go, then the game's panel
-              const game = q.id === 'job:cafe' ? 'cafe' : q.id === 'job:delivery' || q.id === 'job:carry' ? 'delivery' : q.id === 'job:case' ? 'case' : null;
-              if (game) {
-                if (!q.target || !stage.current?.travelTo(q.target, 'walk', () => openActivity(game, 'hud'))) openActivity(game, 'hud');
-                return;
-              }
-              if (q.id.startsWith('season:') && townStory && q.target?.kind === 'resident') {
-                const id = townStory.id;
-                void stage.current?.walkTo(q.target.id, () => openStory(id));
-              } else if (q.target?.kind === 'resident') {
-                // walk only: talk when you are beside them (no "Đến ngay" / auto-open from afar)
-                void stage.current?.walkTo(q.target.id);
-              }
-            }}
-          />
-        )}
-        {!flat && townReady && !talk && !build && !activity && !map && !showWelcome && <RideButton stage={stage} />}
-        {!flat && townReady && !talk && !build && !activity && !map && !showWelcome && <CarRadio stage={stage} onOpen={() => { setListenAt(CAR_RADIO); openActivity('listen', 'hud'); }} />}
+        {/* the quest followed and the order carried: one column under the HUD's top row, never on each other */}
+        <div className="town-topleft">
+          {!flat && townReady && !talk && !build && !activity && !map && !showWelcome && (
+            <QuestTracker
+              quests={quests}
+              current={quest}
+              stage={stage}
+              deadline={quest?.id === 'job:carry' && carried?.state === 'carrying' ? carried.until : null}
+              onPick={(q) => {
+                setQuestPick(q.id);
+                // the day's games: to Emma's door first when it is somewhere to go, then the game's panel
+                const game = q.id === 'job:cafe' ? 'cafe' : q.id === 'job:delivery' || q.id === 'job:carry' ? 'delivery' : q.id === 'job:case' ? 'case' : null;
+                if (game) {
+                  if (!q.target || !stage.current?.travelTo(q.target, 'walk', () => openActivity(game, 'hud'))) openActivity(game, 'hud');
+                  return;
+                }
+                if (q.id.startsWith('season:') && townStory && q.target?.kind === 'resident') {
+                  const id = townStory.id;
+                  void stage.current?.walkTo(q.target.id, () => openStory(id));
+                } else if (q.target?.kind === 'resident') {
+                  // walk only: talk when you are beside them (no "Đến ngay" / auto-open from afar)
+                  void stage.current?.walkTo(q.target.id);
+                }
+              }}
+            />
+          )}
+          {carried && carried.state === 'carrying' && !talk && !shownActivity && (
+            <Suspense fallback={null}>
+              <DeliveryChip onOpen={(id) => openActivity(id, 'hud')} />
+            </Suspense>
+          )}
+        </div>
+        {!flat && townReady && !talk && !build && !activity && !map && !bottomCard && <RideButton stage={stage} />}
+        {!flat && townReady && !talk && !build && !activity && !map && !bottomCard && <CarRadio stage={stage} onOpen={() => { setListenAt(CAR_RADIO); openActivity('listen', 'hud'); }} />}
         <TownHud
           overview={overview}
           sound={ui.sound}
@@ -1525,6 +1599,12 @@ export default function TownPage() {
                 <span className="town-prompt-gift-label">Tặng quà</span>
               </button>
             )}
+            {showPrompt && prompt && nearResident && giftState === 'none' && near?.kind === 'resident' && prompt.id === nearResident && (
+              <span className="town-prompt-gift-hint" role="note">
+                <Icon icon={Gift} size={16} />
+                <span>Chưa có quà. Mua ở cửa hàng quà</span>
+              </span>
+            )}
             {canAffect && (
               <button type="button" className="btn btn-lg town-prompt-gift aff-open" onClick={toggleWheel} aria-keyshortcuts="F" aria-label="Thân mật">
                 <Icon icon={HeartHandshake} size={18} />
@@ -1538,14 +1618,15 @@ export default function TownPage() {
         {/* on a phone a cheer would cover the two who talk (the panel leaves only a strip): it waits for the talk to end */}
         {/* the card waits while a panel is open (it is not lost); the first card of a kind offers to go where it says */}
         <Celebrations paused={cheerPaused} onShow={onCelebrate} onOpen={talk ? undefined : goActivity} />
-        {carried && !talk && !shownActivity && (
+        {/* how it ended: a card at the bottom (the chip on its way sits in the column at the top) */}
+        {carried && carried.state !== 'carrying' && !talk && !shownActivity && (
           <Suspense fallback={null}>
             <DeliveryChip onOpen={(id) => openActivity(id, 'hud')} />
           </Suspense>
         )}
 
         <p className="town-toast" role="status">
-          {toast && !talk ? <TownToast text={toast} onDone={clearToast} /> : null}
+          {toast && !talk && !cheerUp ? <TownToast text={toast} onDone={clearToast} /> : null}
         </p>
 
         {shownBuild && <BuildSheet overview={overview} wanted={shownBuild.wanted} onBuy={onBuy} onClose={closeBuild} />}

@@ -34,6 +34,26 @@ export function drawSky(ctx: CanvasRenderingContext2D, w: number, h: number, pal
     ctx.fill('nonzero');
   }
   if (pal.night) {
+    // AFK evening skyline: a readable moon (owner 2026-12-11) — painted before stars so it sits in the vault
+    const mx = w * 0.78;
+    const my = h * 0.16;
+    const mr = Math.min(w, h) * 0.055;
+    const halo = ctx.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 3.2);
+    halo.addColorStop(0, 'rgba(255,236,210,0.55)');
+    halo.addColorStop(0.35, 'rgba(255,210,180,0.18)');
+    halo.addColorStop(1, 'rgba(255,200,170,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(mx, my, mr * 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    const disc = ctx.createRadialGradient(mx - mr * 0.2, my - mr * 0.25, mr * 0.1, mx, my, mr);
+    disc.addColorStop(0, '#fff8ec');
+    disc.addColorStop(0.7, '#f0e0c8');
+    disc.addColorStop(1, '#e8d0b0');
+    ctx.fillStyle = disc;
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fill();
     for (let i = 0; i < 70; i++) {
       const x = hash(i, 1) * w;
       const y = hash(i, 2) * h;
@@ -45,9 +65,26 @@ export function drawSky(ctx: CanvasRenderingContext2D, w: number, h: number, pal
   }
   const grad = ctx.createLinearGradient(0, 0, 0, h);
   grad.addColorStop(0, pal.skyTop);
-  grad.addColorStop(1, pal.skyBottom);
+  // warm band near the horizon (AFK dusk/night city glow under the vault)
+  if (pal.night) {
+    grad.addColorStop(0.55, pal.skyTop);
+    grad.addColorStop(0.82, pal.skyBottom);
+    grad.addColorStop(1, mixWarmHorizon(pal.skyBottom));
+  } else {
+    grad.addColorStop(1, pal.skyBottom);
+  }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
+}
+
+/** Push the night horizon toward warm city amber without rewriting the palette. */
+function mixWarmHorizon(hex: string): string {
+  const p = parseInt(hex.slice(1), 16);
+  if (!Number.isFinite(p)) return hex;
+  const r = Math.min(255, ((p >> 16) & 255) + 40);
+  const g = Math.min(255, ((p >> 8) & 255) + 12);
+  const b = Math.max(0, (p & 255) - 10);
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
 /** Darker corners at night, so the lit middle of the town draws the eye. */

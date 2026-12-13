@@ -98,6 +98,7 @@ export const CITY_VOICES: Readonly<Record<string, CastVoice>> = {
   ashby: m('Charon', 'polished, businesslike voice of a company man'),
   'scanner-desk': f('Leda', 'flat, clipped voice of a police radio dispatcher'),
   'scanner-unit': m('Puck', 'flat, clipped voice of a police officer on the radio'),
+  'scanner-officer': m('Fenrir', 'firm, even voice of a police officer at a traffic stop'),
   jas: f('Laomedeia', 'upbeat voice of a young taxi driver'),
   'caller-clear-f': f('Zephyr', 'clear, unhurried voice of a radio caller'),
   'caller-clear-m': m('Fenrir', 'clear, unhurried voice of a radio caller'),

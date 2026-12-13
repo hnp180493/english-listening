@@ -10,7 +10,7 @@ import { HOSPITAL_VISITS, hospitalVisit } from './hospital';
 
 describe('the hospital after a tumble', () => {
   it('four variants, each with Dr Osei and Nell in their own voices, short lines, the advice asked about', () => {
-    expect(HOSPITAL_VISITS.map((v) => v.id)).toEqual(['wrist', 'knee', 'head', 'hand']);
+    expect(HOSPITAL_VISITS.map((v) => v.id)).toEqual(['wrist', 'knee', 'head', 'hand', 'fight']);
     expect(cityVoice('osei')).toBeTruthy();
     expect(cityVoice('nell')).toBeTruthy();
     for (const v of HOSPITAL_VISITS) {

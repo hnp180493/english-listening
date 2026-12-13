@@ -132,7 +132,8 @@ export function ExampleCard({ example, connected = true }: { example: LessonExam
         playable={segmentsMatchSay}
         tapToHear={false}
         activeAnnotationId={active}
-        onAnnotationClick={(id) => setActive((cur) => (cur === id ? null : id))}
+        onAnnotationClick={setActive}
+        onAnnotationClose={() => setActive(null)}
       />
       {example.note && example.note.trim() !== result.spokenText.trim() && (
         <p className="lessons-example-note">{example.note}</p>

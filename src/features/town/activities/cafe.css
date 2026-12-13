@@ -215,3 +215,15 @@
   gap: var(--space-2);
 }
 
+
+/* the orders served right: closed by default, opened to hear them again */
+.town-cafe-served {
+  margin-top: var(--space-3);
+}
+.town-cafe-served > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.town-cafe-served > summary::-webkit-details-marker {
+  display: none;
+}

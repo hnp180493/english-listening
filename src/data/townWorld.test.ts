@@ -348,12 +348,18 @@ describe('nothing overlaps', () => {
         const g = groundAt({ x: Math.floor(s.at!.x), y: Math.floor(s.at!.y) });
         expect(g === 'water' || (s.kind === 'boat' && g === null), `${s.kind} ${s.at!.x},${s.at!.y}`).toBe(true);
       } else if (s.kind === 'jetty') {
-        // from the shore out over the sea
+        // from the shore out over the sea (`at` = shore end; harbour mesh may hang past the map into the coast sea)
         expect(s.tiles).toHaveLength(0);
         expect(s.len).toBeGreaterThan(2);
         const d = s.dir === 'y' ? { x: 0, y: 1 } : { x: 1, y: 0 };
+        const len = s.len ?? 7;
         expect(walkable({ x: Math.floor(s.at!.x - d.x * 0.7), y: Math.floor(s.at!.y - d.y * 0.7) })).toBe(true);
-        expect(groundAt({ x: Math.floor(s.at!.x + d.x * 1.5), y: Math.floor(s.at!.y + d.y * 1.5) })).toBe('water');
+        // water under the planks shortly past the shore (harbour shore is sand, then '~' — not the quay path)
+        expect(groundAt({ x: Math.floor(s.at!.x + d.x * 0.7), y: Math.floor(s.at!.y + d.y * 0.7) })).toBe('water');
+        // and under the farthest on-map tip (len may extend past size)
+        const tipX = Math.min(s.at!.x + d.x * (len - 0.5), size - 0.55);
+        const tipY = Math.min(s.at!.y + d.y * (len - 0.5), size - 0.55);
+        expect(groundAt({ x: Math.floor(d.x ? tipX : s.at!.x), y: Math.floor(d.y ? tipY : s.at!.y) })).toBe('water');
       } else if (s.kind === 'hill') {
         expect(s.tiles).toHaveLength(0);
         // walkable, or the lighthouse stands on its top

@@ -24,7 +24,8 @@
 import { axisMap, stretchWorld, type Cut } from './stretchWorld';
 import { CITY_FURNITURE } from './townFurniture';
 import { quayLane, warehouseScenery } from './city/warehouses';
-import type { ActivitySpot, DecorationId, DecorSpot, PlaceId, Seat, ThingId, Tile, TownWorld, WorldDistrict, WorldLife, WorldPlace, WorldProp, WorldScenery } from './townWorld';
+import { HIDEOUT_LOT } from './city/hideout';
+import type { ActivitySpot, Avenue, DecorationId, DecorSpot, PlaceId, Seat, ThingId, Tile, TownWorld, WorldDistrict, WorldLife, WorldPlace, WorldProp, WorldScenery } from './townWorld';
 
 /** The map as first laid out (every coordinate below); RAW_WORLD is it stretched (CITY_CUTS_X / _Y). */
 const RAW_SIZE = 72;
@@ -103,7 +104,11 @@ function buildRows(): string[] {
   ] as [number, number][]) trees.push([x, y, 'T']);
   for (const [x, y] of [[20, 29], [26, 31], [36, 29], [5, 11], [10, 8], [64, 30], [50, 44], [61, 44]] as [number, number][]) trees.push([x, y, 't']);
   for (const [x, y, ch] of trees) if (g[y][x] === '.') g[y][x] = ch;
-  for (const [x, y] of [[6, 42], [13, 43], [19, 42], [26, 43], [33, 42], [37, 56], [36, 64], [44, 69], [56, 68], [69, 20], [68, 40], [69, 58]] as [number, number][]) if (g[y][x] === ':') g[y][x] = 'p';
+  // palms on sand only (AFK beach belt — never overwrite a building tile '.')
+  for (const [x, y] of [
+    [6, 42], [13, 43], [19, 42], [26, 43], [33, 42], [37, 56], [36, 64], [44, 69], [56, 68], [69, 20], [68, 40], [69, 58],
+    [8, 44], [16, 44], [24, 44], [30, 43], [38, 44], [42, 45], [48, 44], [54, 45], [60, 44], [64, 45],
+  ] as [number, number][]) if (g[y]?.[x] === ':') g[y][x] = 'p';
   return g.map((r) => r.join(''));
 }
 
@@ -249,24 +254,27 @@ const block = (x: number, y: number, w: number, d: number, h: number, v: number)
 const RAW_SCENERY: readonly WorldScenery[] = [
   // the skyline along the north edge, behind Market Street
   // (owner, 2026-12-10: the far edges rise into towers, 10 storeys and up: three/scene/towers.ts)
-  block(17, 3, 4, 4, 20, 17),
-  block(23, 1, 5, 5, 30, 5),
-  block(30, 2, 4, 4, 24, 12),
-  block(35, 1, 5, 5, 26, 11),
+  // (owner, 2026-12-11, "nhà cao tầng nhiều nhìn rối quá": a FEW towers as symbols, spaced out like a planned city; the
+  // rest of these stay mid-rise, 8 storeys or less)
+  // silhouette towers spaced; north edge under Arena stays low (owner: dính nhà tròn)
+  block(17, 3, 4, 4, 9, 17),
+  block(23, 1, 5, 5, 28, 5), // gherkin blue glass
+  block(30, 2, 4, 4, 8, 12),
+  block(35, 1, 5, 5, 8, 11), // low under Arena
   block(22, 7, 2, 3, 3, 2),
   block(31, 7, 1, 3, 2, 0),
   block(37, 8, 4, 3, 3, 1),
-  // the west edge, round the station
-  block(0, 0, 3, 5, 22, 25),
-  block(0, 6, 2, 5, 10, 0),
-  block(0, 13, 3, 5, 18, 31),
-  block(5, 0, 4, 2, 11, 2),
-  block(10, 0, 3, 4, 20, 22),
-  // the office district's towers, behind the head office and the studio
-  block(45, 1, 4, 5, 30, 40),
-  block(50, 0, 3, 3, 24, 32),
-  block(56, 1, 5, 6, 34, 9),
-  block(62, 1, 4, 7, 28, 36),
+  // west skyline — same footprints (stretch-safe), glass looks + taller heroes
+  block(0, 0, 3, 5, 24, 14), // copper twist (look 2 + sil 3)
+  block(0, 6, 2, 5, 7, 1),
+  block(0, 13, 3, 5, 20, 9), // blue glass deco — keep ≤3-wide raw (stretch)
+  block(5, 0, 4, 2, 6, 2),
+  block(10, 0, 3, 4, 22, 47), // flatiron (look 3 + sil 11) — AFK beach wedge
+  // office district: tall ones east / south of Arena, not glued to it
+  block(45, 1, 4, 5, 12, 8),
+  block(50, 0, 3, 3, 12, 6), // mid under east gherkin (spacing ≥10 from towers)
+  block(56, 1, 5, 6, 30, 4), // gherkin silver (not a twin of the blue one)
+  block(62, 1, 4, 7, 14, 18), // sail glass mid (keep ≥10 from east gherkin)
   // the taxi waits at the rank
   { kind: 'taxi', tiles: [T(20, 23), T(21, 23)], dir: 'x' },
   // the seafront: umbrellas on the sand, a jetty and boats on the bay
@@ -423,7 +431,7 @@ const RAW_WORLD: TownWorld = {
   // the roads out (owner, 2026-11-25: "bị bao quanh bởi núi và biển, đường đâu mà xe bus chạy"): Station Avenue runs on
   // west through a cutting in the range (the way to the town: the no. 9's road), Station Road, Bay Road and College
   // Road north
-  range: { north: [15, 43, 55], west: [25], falls: false, roads: true },
+  range: { north: [15, 43, 55], west: [25], falls: false, roads: true, city: { north: 0, west: 0 } },
   plaza: { x: 30.5, y: 17.5, r: 3.4 },
   // a city: asphalt streets with road markings (three/scene/terrain.ts)
   roads: 'asphalt',
@@ -477,11 +485,6 @@ const mapX = axisMap(CITY_CUTS_X);
 const mapY = axisMap(CITY_CUTS_Y);
 const STRETCHED = stretchWorld(RAW_WORLD, CITY_CUTS_X, CITY_CUTS_Y);
 
-/**
- * Low blocks of flats and shops on the open ground the stretch made, so it reads as a city and not as lawns: only on
- * bare grass, one tile clear of every street, square, house, door, seat, prop and spot people use (a walk is never
- * shut off), two or three storeys (a tall one south of a street would hide it), one tile apart. Deterministic.
- */
 /** A deterministic 0 … 1 for a tile (no randomness at load: the same city every time). */
 function tileHash(x: number, y: number, seed: number): number {
   let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1274126177)) | 0;
@@ -505,85 +508,347 @@ function tileNoise(x: number, y: number, cell: number, seed: number): number {
 }
 
 /** The open ground the city keeps as parks (owner, 2026-12-10: AFK City's parks full of trees): no flats here, trees instead. */
-const isPark = (x: number, y: number): boolean => tileNoise(x, y, 9, 11) > 0.6;
+const isPark = (x: number, y: number): boolean => tileNoise(x, y, 9, 11) > 0.72;
 
-function fillers(w: TownWorld, reserved: readonly Tile[] = []): { blocks: WorldScenery[]; trees: [number, number, string][] } {
+/**
+ * How many storeys a block may have by how close it stands to a street on its north or west side (owner, 2026-12-11:
+ * "thưa, nhỏ": the city packed block to block, but the viewer looks from the south-east: a tall block right on a
+ * street's south side, or east of a street running north–south, would hide that street). 1 tile off the street: 3
+ * storeys, then 1.5 more for every tile of depth, no limit from 14 tiles.
+ */
+export function storeyCap(distToStreet: number): number {
+  return distToStreet >= 14 ? 99 : 3 + Math.floor((distToStreet - 1) * 1.5);
+}
+
+/** The footprints a block may have, big ones first. Min 3×3 — 2-wide rows read as "nhà tăm que" / glued carpet from cinema (owner 2026-12-11). */
+const FOOTPRINTS: readonly (readonly [number, number])[] = [
+  [5, 4], [4, 4], [4, 3], [5, 3], [3, 4], [3, 3], [5, 5], [4, 5],
+];
+
+/**
+ * What the density pass keeps open: `hold` the tiles of things that stand (a bin, a quay's lane), `ring` the points
+ * where somebody stands (a door, a seat, a vehicle), which keep the tile round them open too.
+ */
+export interface FillerKeep {
+  hold: readonly Tile[];
+  ring: readonly Tile[];
+}
+
+/**
+ * Westbay packed with city (owner, 2026-12-10, next to AFK City, then 2026-12-11: "thưa, nhỏ"): every bare tile that
+ * nobody needs gets a block of flats, shops or offices, edge to edge along the streets with no grass between them (the
+ * old pass kept a tile of lawn round every block and round every street: a village between the towers). Kept open: the
+ * tiles things and people stand on (a place and its door and spot, a prop, a seat and its front, a walk's points), the
+ * parks (trees on them instead) and a walk everywhere: a block is put down only when everybody who stands somewhere
+ * can still be reached from the bus, checked on the grid as each block goes in. Deterministic.
+ */
+function fillers(w: TownWorld, keepOpen: FillerKeep): { blocks: WorldScenery[]; trees: [number, number, string][] } {
   const S = w.size;
-  const used = new Set<number>();
   const key = (x: number, y: number) => y * S + x;
-  const mark = (x: number, y: number) => {
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) used.add(key(x + i, y + j));
+  const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < S && y < S;
+  // keep: somebody or something stands here (no building on it); obstacle: nobody walks through it
+  const keep = new Uint8Array(S * S);
+  const obstacle = new Uint8Array(S * S);
+  const stand: Tile[] = [];
+  const hold = (x: number, y: number, solid = true) => {
+    if (!inside(x, y)) return;
+    keep[key(x, y)] = 1;
+    if (solid) obstacle[key(x, y)] = 1;
+  };
+  // the points somebody stands at: kept open with the tile round them, and they must stay reachable
+  const ring = (x: number, y: number) => {
+    stand.push(T(x, y));
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) hold(x + i, y + j, false);
   };
   for (const p of [...w.places, ...(w.guests ?? [])]) {
-    for (let y = p.y; y < p.y + Math.max(1, p.d); y++) for (let x = p.x; x < p.x + Math.max(1, p.w); x++) mark(x, y);
-    mark(p.door.x, p.door.y);
-    mark(p.spot.x, p.spot.y);
+    for (let y = p.y; y < p.y + Math.max(1, p.d); y++) for (let x = p.x; x < p.x + Math.max(1, p.w); x++) hold(x, y);
+    ring(p.door.x, p.door.y);
+    ring(p.spot.x, p.spot.y);
   }
   for (const v of Object.values(RAW_VISIT_SPOTS)) {
-    mark(mapX(v.spot.x), mapY(v.spot.y));
-    mark(mapX(v.door.x), mapY(v.door.y));
+    ring(mapX(v.spot.x), mapY(v.spot.y));
+    ring(mapX(v.door.x), mapY(v.door.y));
   }
-  for (const p of w.props) for (const t of p.tiles) mark(t.x, t.y);
-  for (const t of reserved) mark(t.x, t.y);
+  for (const p of w.props) for (const t of p.tiles) hold(t.x, t.y);
+  for (const t of keepOpen.hold) hold(t.x, t.y, false);
+  for (const t of keepOpen.ring) ring(t.x, t.y);
   for (const s of w.scenery ?? []) {
-    for (const t of s.tiles) mark(t.x, t.y);
-    if (s.at) mark(Math.floor(s.at.x), Math.floor(s.at.y));
+    for (const t of s.tiles) hold(t.x, t.y);
+    if (s.at) hold(Math.floor(s.at.x), Math.floor(s.at.y));
   }
-  for (const list of Object.values(w.decorations)) for (const d of list) mark(Math.floor(d.x), Math.floor(d.y));
-  for (const a of Object.values(w.activities ?? {})) mark(a.stand.x, a.stand.y);
+  for (const list of Object.values(w.decorations)) for (const d of list) hold(Math.floor(d.x), Math.floor(d.y), !!d.solid);
+  for (const a of Object.values(w.activities ?? {})) ring(a.stand.x, a.stand.y);
   const L = w.life;
   if (L) {
-    for (const s of L.seats) mark(s.from.x, s.from.y);
-    for (const c of L.chats) for (const t of c) mark(t.x, t.y);
-    for (const s of [...L.tend, ...L.fish, ...L.read, ...L.shop]) mark(s.at.x, s.at.y);
-    for (const t of [...L.jog, ...L.ends, ...L.via, L.inn.door, ...L.inn.yard]) mark(t.x, t.y);
+    for (const s of L.seats) ring(s.from.x, s.from.y);
+    for (const c of L.chats) for (const t of c) ring(t.x, t.y);
+    for (const s of [...L.tend, ...L.fish, ...L.read, ...L.shop]) ring(s.at.x, s.at.y);
+    for (const t of [...L.jog, ...L.ends, ...L.via, L.inn.door, ...L.inn.yard]) ring(t.x, t.y);
   }
-  for (const d of w.districts ?? []) mark(d.arrive.x, d.arrive.y);
-  mark(w.start.x, w.start.y);
-  // bare grass with grass all round it (a street, a square, sand or a tree next to it keeps it open)
-  const open = (x: number, y: number): boolean => {
-    if (x < 1 || y < 1 || x >= S - 1 || y >= S - 1 || used.has(key(x, y))) return false;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (w.rows[y + j][x + i] !== '.') return false;
-    return true;
+  for (const d of w.districts ?? []) ring(d.arrive.x, d.arrive.y);
+  ring(w.start.x, w.start.y);
+  // what is there already: water and trees are walls to a walker
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if ('~Tt'.includes(w.rows[y][x])) obstacle[key(x, y)] = 1;
+
+  const building = new Uint8Array(S * S);
+  const free = (x: number, y: number) => inside(x, y) && !obstacle[key(x, y)] && !building[key(x, y)];
+  // from the bus: how many of the standing points can be reached on the grid now
+  const reach = (into?: Uint8Array): number => {
+    const seen = into ?? new Uint8Array(S * S);
+    const q: number[] = [];
+    const s0 = key(w.start.x, w.start.y);
+    seen[s0] = 1;
+    q.push(s0);
+    for (let i = 0; i < q.length; i++) {
+      const c = q[i];
+      const x = c % S;
+      const y = (c - x) / S;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (!free(nx, ny) || seen[key(nx, ny)]) continue;
+        seen[key(nx, ny)] = 1;
+        q.push(key(nx, ny));
+      }
+    }
+    let n = 0;
+    for (const t of stand) if (seen[key(t.x, t.y)]) n++;
+    return n;
+  };
+  // (the tiles of the walkable ground the bus is on: a stretch of ground cut off from it already is nobody's concern)
+  const main = new Uint8Array(S * S);
+  const reachable = reach(main);
+  const stamp = new Int32Array(S * S);
+  let stampNow = 0;
+  const queue = new Int32Array(S * S);
+  const standAt = new Uint8Array(S * S);
+  for (const t of stand) standAt[key(t.x, t.y)] = 1;
+  /** A flood of at most `cap` tiles from some tiles: whether it touched every tile of `want`, ran out of ground, met somebody's standing point. */
+  const flood = (from: readonly number[], want: ReadonlySet<number>, cap: number): { joined: boolean; ended: boolean; meets: boolean } => {
+    stampNow++;
+    let qn = 0;
+    let meets = false;
+    let left = want.size;
+    for (const c of from) {
+      if (stamp[c] === stampNow) continue;
+      stamp[c] = stampNow;
+      queue[qn++] = c;
+      if (standAt[c]) meets = true;
+      if (want.has(c)) left--;
+    }
+    if (want.size > 0 && left <= 0) return { joined: true, ended: false, meets };
+    for (let h = 0; h < qn; h++) {
+      if (qn > cap) return { joined: false, ended: false, meets };
+      const c = queue[h];
+      const x = c % S;
+      const y = (c - x) / S;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (!free(nx, ny)) continue;
+        const k = key(nx, ny);
+        if (stamp[k] === stampNow) continue;
+        stamp[k] = stampNow;
+        queue[qn++] = k;
+        if (standAt[k]) meets = true;
+        if (want.has(k) && --left <= 0) return { joined: true, ended: false, meets };
+      }
+    }
+    return { joined: false, ended: true, meets };
+  };
+  /**
+   * Putting a rectangle down shuts nothing off. The walkable tiles round it fall into stretches (arcs); when a short
+   * flood from one joins them all without crossing the rectangle (it nearly always does) nothing is cut off. Else
+   * the ground it would shut in is looked at: a small pocket with nobody's standing point in it is no loss, anything
+   * else the whole grid decides.
+   */
+  const safe = (x0: number, y0: number, bw: number, bd: number, mark: Uint8Array): boolean => {
+    const cells: number[] = [];
+    for (let x = x0 - 1; x <= x0 + bw; x++) cells.push(inside(x, y0 - 1) ? key(x, y0 - 1) : -1);
+    for (let y = y0; y <= y0 + bd; y++) cells.push(inside(x0 + bw, y) ? key(x0 + bw, y) : -1);
+    for (let x = x0 + bw - 1; x >= x0 - 1; x--) cells.push(inside(x, y0 + bd) ? key(x, y0 + bd) : -1);
+    for (let y = y0 + bd - 1; y >= y0; y--) cells.push(inside(x0 - 1, y) ? key(x0 - 1, y) : -1);
+    const open = cells.map((c) => c >= 0 && main[c] === 1 && !obstacle[c] && !building[c]);
+    const arcOf: number[] = new Array(cells.length).fill(-1);
+    let arcs = 0;
+    for (let i = 0; i < cells.length; i++) {
+      if (!open[i]) continue;
+      const prev = (i + cells.length - 1) % cells.length;
+      arcOf[i] = open[prev] ? arcOf[prev] : arcs++;
+    }
+    // (a cyclic arc that starts before index 0 got a second number: it is the same stretch as the last one)
+    if (open[0] && open[cells.length - 1] && arcOf[0] !== arcOf[cells.length - 1]) {
+      const from = arcOf[0];
+      const to = arcOf[cells.length - 1];
+      for (let i = 0; i < cells.length; i++) if (arcOf[i] === from) arcOf[i] = to;
+      arcs--;
+    }
+    if (arcs <= 1) return true;
+    for (let j = 0; j < bd; j++) for (let i = 0; i < bw; i++) mark[key(x0 + i, y0 + j)] = 1;
+    const ids = [...new Set(arcOf.filter((a) => a >= 0))];
+    const cellsOf = (id: number) => cells.filter((_, i) => arcOf[i] === id);
+    const first = flood(cellsOf(ids[0]), new Set(cells.filter((_, i) => open[i] && arcOf[i] !== ids[0])), 700);
+    let ok = first.joined;
+    if (!ok) {
+      // each stretch's own ground: harmless when every one is a small pocket nobody stands in … but one (the rest hang off it)
+      let big = 0;
+      let harmless = true;
+      for (const id of ids) {
+        const f = flood(cellsOf(id), new Set(), 500);
+        if (!f.ended) big++;
+        else if (f.meets) harmless = false;
+      }
+      ok = (harmless && big <= 1) || reach() >= reachable;
+    }
+    for (let j = 0; j < bd; j++) for (let i = 0; i < bw; i++) mark[key(x0 + i, y0 + j)] = 0;
+    return ok;
+  };
+  const park = new Uint8Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) park[key(x, y)] = isPark(x, y) ? 1 : 0;
+  const bare = (x: number, y: number): boolean => inside(x, y) && w.rows[y][x] === '.' && !keep[key(x, y)] && !building[key(x, y)];
+  // how far to the street on the north (y − 1, y − 2 …) and on the west (x − 1 …): a street, a square, the sea, a beach
+  const isStreet = (ch: string) => ch === '=' || ch === 'o' || ch === '~' || ch === ':';
+  const toStreet = (x: number, y: number, dx: number, dy: number): number => {
+    for (let k = 1; k <= 14; k++) {
+      const nx = x + dx * k;
+      const ny = y + dy * k;
+      if (!inside(nx, ny)) return 99;
+      if (isStreet(w.rows[ny][nx])) return k;
+    }
+    return 99;
   };
   const out: WorldScenery[] = [];
   let n = 0;
-  for (let y = 1; y < S - 1; y++) {
-    for (let x = 1; x < S - 1; x++) {
-      // the biggest of a few sizes that fits here
-      const size = ([[4, 3], [3, 3], [3, 2], [2, 2]] as const).find(([bw, bd]) => {
-        for (let j = 0; j < bd; j++) for (let i = 0; i < bw; i++) if (!open(x + i, y + j) || isPark(x + i, y + j)) return false;
-        return true;
+  // the towers already standing (hand-placed, 18 storeys and up): a new landmark keeps its distance from every one
+  const towerSites: [number, number][] = [];
+  for (const sc of w.scenery ?? []) if (sc.kind === 'block' && (sc.h ?? 0) >= 18) towerSites.push([sc.tiles[0].x, sc.tiles[0].y]);
+  const gapOk = (x0: number, y0: number, bw: number, bd: number): boolean => {
+    // two tiles of open ground round every filler — one-tile lanes vanished at cinema ("nhà dính chùm", owner 2026-12-11)
+    for (let j = -2; j <= bd + 1; j++) for (let i = -2; i <= bw + 1; i++) {
+      if (i >= 0 && j >= 0 && i < bw && j < bd) continue;
+      if (inside(x0 + i, y0 + j) && building[key(x0 + i, y0 + j)]) return false;
+    }
+    return true;
+  };
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      if (!bare(x, y) || park[key(x, y)]) continue;
+      // skip: leave park/lawn breathing room, but not half the island empty (owner 2026-12-11 "xấu" = brown voids)
+      if (tileHash(x, y, 41) < (y < 16 || x < 14 ? 0.16 : y < 33 || x < 26 ? 0.26 : 0.36)) continue;
+      // one of the bigger footprints at random first (the city is not all one size), then whatever still fits
+      const first = Math.floor(tileHash(x, y, 31) * 7);
+      const order = [...FOOTPRINTS.slice(first), ...FOOTPRINTS.slice(0, first)];
+      const size = order.find(([bw, bd]) => {
+        for (let j = 0; j < bd; j++) for (let i = 0; i < bw; i++) if (!bare(x + i, y + j) || park[key(x + i, y + j)]) return false;
+        return gapOk(x, y, bw, bd) && safe(x, y, bw, bd, building);
       });
       if (!size) continue;
       const [bw, bd] = size;
       // (owner, 2026-12-10: AFK City's downtown is a crowd of towers: the north and west edges rise into landmarks, the
-      // ring inside them into mid-rise, only the heart of the city stays low)
+      // ring inside them into mid-rise, only the heart of the city stays low; and by the street's distance: storeyCap)
+      let near = 99;
+      for (let i = 0; i < bw; i++) near = Math.min(near, toStreet(x + i, y, 0, -1));
+      for (let j = 0; j < bd; j++) near = Math.min(near, toStreet(x, y + j, -1, 0));
       const r1 = tileHash(x, y, 21);
       const r2 = tileHash(x, y, 22);
+      const r3 = tileHash(x, y, 23);
+      let h: number;
+      let v: number;
       if (y < 16 || x < 14) {
-        const h = 14 + Math.floor(r1 * 21);
-        out.push(block(x, y, bw, bd, h, (n % 4) + 4 * (h >= 18 ? 1 + Math.floor(r2 * 9) : 0)));
+        // downtown: more mid-rise + a few silhouette towers (AFK core; still spaced, lane between blocks)
+        const spaced = towerSites.every(([tx, ty]) => Math.max(Math.abs(tx - x), Math.abs(ty - y)) >= 11);
+        // towers need a real footprint (≥ 3×3): skinny tall = "nhà tăm que"
+        if (spaced && bw * bd >= 9 && r2 < 0.32 && towerSites.length < 8) {
+          h = 18 + Math.floor(r1 * 14);
+          // bias glass curtain looks (0–2) + landmark silhouette (v = look + 4×sil)
+          v = Math.floor(r3 * 3) + 4 * (1 + Math.floor(r1 * 7));
+          towerSites.push([x, y]);
+        } else {
+          h = x >= 32 && y < 18 ? 7 + Math.floor(r1 * 6) : 3 + Math.floor(r1 * 4);
+          v = n % 4;
+        }
       } else if (y < 33 || x < 26) {
-        out.push(block(x, y, bw, bd, 5 + Math.floor(r1 * 9), (n + Math.floor(r2 * 4)) % 4));
-      } else out.push(block(x, y, bw, bd, 2 + (n % 2), n % 4));
+        if (r2 < 0.18 && bw * bd >= 9 && towerSites.every(([tx, ty]) => Math.max(Math.abs(tx - x), Math.abs(ty - y)) >= 12) && towerSites.length < 8) {
+          h = 16 + Math.floor(r1 * 10);
+          v = Math.floor(r3 * 3) + 4 * (1 + Math.floor(r1 * 7));
+          towerSites.push([x, y]);
+        } else {
+          h = 3 + Math.floor(r1 * 4);
+          v = (n + Math.floor(r2 * 4)) % 4;
+        }
+      } else {
+        h = 2 + (n % 3);
+        v = n % 4;
+      }
+      h = Math.max(2, Math.min(h, storeyCap(near)));
+      // mid-rise only: squat massing (towers keep their height; they already need ≥ 3×3)
+      if (h < 16) h = Math.min(h, Math.max(bw, bd) * 2.2);
+      out.push(block(x, y, bw, bd, h, v));
+      for (let j = 0; j < bd; j++) for (let i = 0; i < bw; i++) building[key(x + i, y + j)] = 1;
       n++;
-      // one tile clear round it for the next
-      for (let j = -1; j <= bd; j++) for (let i = -1; i <= bw; i++) used.add(key(x + i, y + j));
     }
   }
-  // the parks: trees on the open ground left (the same test as for a block, so no walk is ever shut off), most of them
-  // round, some pines, a few trees to the tile, the denser the deeper in the park
+  // the parks: trees on the open ground left (a tree is a wall to a walker too: the same test), most of them round,
+  // some pines, a few trees to the tile, the denser the deeper in the park
   const trees: [number, number, string][] = [];
+  // the open lots: a car park by the street here and there (two cars in a row, 3 tiles from the next), the rest of the
+  // open ground planted with small trees, thicker the nearer a building (a green lane round every block)
+  const lots: WorldScenery[] = [];
+  const nearStreet = (x: number, y: number): 'x' | 'y' | null => {
+    if (isStreet(w.rows[y]?.[x - 1] ?? ' ') || isStreet(w.rows[y]?.[x + 1] ?? ' ')) return 'y';
+    if (isStreet(w.rows[y - 1]?.[x] ?? ' ') || isStreet(w.rows[y + 1]?.[x] ?? ' ')) return 'x';
+    return null;
+  };
+  const lotTaken = new Set<number>();
   for (let y = 1; y < S - 1; y++) {
     for (let x = 1; x < S - 1; x++) {
-      if (!open(x, y) || !isPark(x, y)) continue;
-      const depth = tileNoise(x, y, 9, 11);
-      if (tileHash(x, y, 5) > 0.3 + (depth - 0.6) * 1.5) continue;
-      trees.push([x, y, tileHash(x, y, 6) < 0.72 ? 'T' : 't']);
+      if (!bare(x, y) || park[key(x, y)] || lotTaken.has(key(x, y))) continue;
+      const side = nearStreet(x, y);
+      // fewer deco parked cars — they look stealable but aren't (owner 2026-12-11 "sao không trộm xe được?")
+      if (!side || tileHash(x, y, 51) > 0.22) continue;
+      // two tiles along the street
+      const [x2, y2] = side === 'x' ? [x + 1, y] : [x, y + 1];
+      if (!bare(x2, y2) || park[key(x2, y2)] || lotTaken.has(key(x2, y2)) || nearStreet(x2, y2) !== side) continue;
+      let apart = true;
+      for (let j = -3; j <= 3 && apart; j++) for (let i = -3; i <= 3; i++) if (lotTaken.has(key(Math.max(0, Math.min(S - 1, x + i)), Math.max(0, Math.min(S - 1, y + j))))) apart = false;
+      if (!apart || !safe(x, y, side === 'x' ? 2 : 1, side === 'x' ? 1 : 2, obstacle)) continue;
+      lotTaken.add(key(x, y));
+      lotTaken.add(key(x2, y2));
+      building[key(x, y)] = 1;
+      building[key(x2, y2)] = 1;
+      lots.push({ kind: 'parked', tiles: [T(x, y), T(x2, y2)], dir: side, v: Math.floor(tileHash(x, y, 52) * 6) });
     }
   }
-  return { blocks: out, trees };
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      if (!bare(x, y) || park[key(x, y)] || tileHash(x, y, 61) > 0.7) continue;
+      if (!safe(x, y, 1, 1, obstacle)) continue;
+      obstacle[key(x, y)] = 1;
+      trees.push([x, y, tileHash(x, y, 62) < 0.65 ? 'T' : 't']);
+    }
+  }
+  // parks: denser rim canopy (AFK lush — owner 2026-12-11), lawn still open in the middle
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      if (!bare(x, y) || !park[key(x, y)]) continue;
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= S || ny >= S || park[key(nx, ny)]) n++;
+        }
+      }
+      const edge = n < 8;
+      if (tileHash(x, y, 5) > (edge ? 0.88 : 0.1)) continue;
+      if (!safe(x, y, 1, 1, obstacle)) continue;
+      obstacle[key(x, y)] = 1;
+      const k = tileHash(x, y, 6);
+      trees.push([x, y, edge ? (k < 0.7 ? 'T' : 't') : k < 0.45 ? 'T' : 't']);
+    }
+  }
+  return { blocks: [...out, ...lots], trees };
 }
 
 /** The harbour's warehouses on the bay (data/city/warehouses.ts, docs/town.md §32), in the stretched map's coordinates. */
@@ -591,16 +856,22 @@ const WITH_WAREHOUSES: TownWorld = { ...STRETCHED, scenery: [...(STRETCHED.scene
 
 // (what is put in later, the street furniture and the vehicles, keeps its tiles clear of the parks' trees too)
 const CITY_VEHICLES: NonNullable<TownWorld['vehicles']> = [
-  // to ride (the stretched map's own coordinates): a car at the taxi rank and one on the harbour, scooters on Market
-  // Street and Arts Street, a bike by the station (data/vehicles.test.ts: open ground, clear of what people use)
-  // Rico's taxi firm's cars, two hire scooters (nobody keeps them), the bike left at the station that Pete lends out
-  { kind: 'car', at: T(30, 31), heading: 0, keeper: 'rico' },
-  { kind: 'car', at: T(69, 80), heading: 0, keeper: 'rico' },
+  // stretched coords (data/vehicles.test.ts). Owner 2026-12-11: "sao không trộm xe được?" — only these are rideable;
+  // scenery `parked` lots are deco. Keepers → mượn/thuê + "Lấy luôn"; no keeper → hire dock (rent only).
+  // distinct looks (vehicles3d CAR_STYLES): sedan / SUV / van / pickup… — owner 2026-12-11 "xe nào cũng giống"
+  { kind: 'car', at: T(30, 31), heading: 0, keeper: 'rico', v: 1 },
+  { kind: 'car', at: T(69, 80), heading: 0, keeper: 'rico', v: 3 },
+  { kind: 'car', at: T(22, 42), heading: Math.PI / 2, keeper: 'sol', v: 2 },
+  { kind: 'car', at: T(52, 42), heading: 0, keeper: 'jun', v: 5 },
+  { kind: 'car', at: T(12, 38), heading: Math.PI, keeper: 'gus', v: 6 },
+  { kind: 'car', at: T(40, 28), heading: 0, keeper: 'frank', v: 4 },
   { kind: 'scooter', at: T(47, 19), heading: 0 },
   { kind: 'scooter', at: T(34, 50), heading: 0 },
+  { kind: 'scooter', at: T(28, 40), heading: Math.PI / 2 },
   { kind: 'bike', at: T(18, 32), heading: Math.PI / 2, keeper: 'pete' },
 ];
-const FILL = fillers(WITH_WAREHOUSES, [...quayLane(), ...CITY_FURNITURE.map((f) => T(Math.floor(f.x), Math.floor(f.y))), ...CITY_VEHICLES.map((v) => T(Math.floor(v.at.x), Math.floor(v.at.y)))]);
+const HIDEOUT_TILES = area(HIDEOUT_LOT.x, HIDEOUT_LOT.y, HIDEOUT_LOT.w, HIDEOUT_LOT.d);
+const FILL = fillers(WITH_WAREHOUSES, { hold: [...quayLane(), ...HIDEOUT_TILES, ...CITY_FURNITURE.map((f) => T(Math.floor(f.x), Math.floor(f.y)))], ring: CITY_VEHICLES.map((v) => T(Math.floor(v.at.x), Math.floor(v.at.y))) });
 /** The map's rows with the parks' trees planted. */
 const PLANTED_ROWS: readonly string[] = (() => {
   const g = WITH_WAREHOUSES.rows.map((r) => r.split(''));
@@ -608,12 +879,63 @@ const PLANTED_ROWS: readonly string[] = (() => {
   return g.map((r) => r.join(''));
 })();
 
+/** The four main streets that get street trees and lamp rows (owner's brief, 2026-12-11): Station Avenue, Market Street, Arts Street, College Road. */
+export const CITY_AVENUES: readonly Avenue[] = [
+  { id: 'station-avenue', axis: 'x', at: mapY(24), from: 0, to: mapX(67) },
+  { id: 'market-street', axis: 'x', at: mapY(12), from: mapX(14), to: mapX(67) },
+  { id: 'arts-street', axis: 'x', at: mapY(36), from: mapX(14), to: mapX(67) },
+  { id: 'college-road', axis: 'y', at: mapX(54), from: 0, to: mapY(67) },
+  // (2026-12-11, "cảnh vật xe cộ thì lại không sửa": the other car streets get their trees and lamps too)
+  { id: 'station-road', axis: 'y', at: mapX(14), from: 0, to: mapY(41) },
+  { id: 'bay-road', axis: 'y', at: mapX(42), from: 0, to: mapY(67) },
+  { id: 'east-road', axis: 'y', at: mapX(66), from: mapY(12), to: mapY(67) },
+  { id: 'quay-street', axis: 'x', at: mapY(54), from: mapX(38), to: mapX(67) },
+];
+
+/** How far along each far side (x along the north edge, y down the west edge) the land runs before sand and sea: the far city and its ground stop there (three/scene/range.ts city). */
+const landReach = (tiles: string[]): number => {
+  let end = 0;
+  tiles.forEach((c, i) => {
+    if (c !== '~' && c !== ':') end = i + 1;
+  });
+  return end;
+};
+const CITY_RANGE = {
+  ...RAW_WORLD.range!,
+  north: WITH_WAREHOUSES.range!.north,
+  west: WITH_WAREHOUSES.range!.west,
+  city: { north: landReach(PLANTED_ROWS[0].split('')), west: landReach(PLANTED_ROWS.map((r) => r[0])) },
+};
+
+// Parked kerb lots → real rideable cars (same model was deco-only: owner 2026-12-11 stood next to one, "sao không trộm")
+const LOT_KEEPERS = ['sol', 'jun', 'gus', 'frank', 'mei', 'rico', 'nora', 'hal', 'kit', 'dana', 'colin', 'dev', 'fay', 'odile'] as const;
+const LOT_VEHICLES: NonNullable<TownWorld['vehicles']> = FILL.blocks
+  .filter((s): s is WorldScenery & { kind: 'parked' } => s.kind === 'parked' && !!s.tiles[0])
+  .map((s, i) => {
+    const a = s.tiles[0];
+    const b = s.tiles[1] ?? a;
+    // spread silhouettes + colours across the kerb (s.v was 0…5 only → twin cars)
+    const look = ((s.v ?? 0) + i * 3 + Math.floor(a.x * 1.7 + a.y * 2.3)) % 96;
+    // one kerb car in six is a supercar, in one of its colours (owner, 2026-12-12: "toàn mấy xe nhìn chán òm")
+    const sporty = i % 6 === 4;
+    return {
+      kind: sporty ? ('sportscar' as const) : ('car' as const),
+      at: T(Math.min(a.x, b.x), Math.min(a.y, b.y)),
+      heading: s.dir === 'y' ? Math.PI / 2 : 0,
+      keeper: LOT_KEEPERS[i % LOT_KEEPERS.length],
+      v: sporty ? 1 + (Math.floor(i / 6) % 6) : look,
+    };
+  });
+const FILL_SCENERY = FILL.blocks.filter((s) => s.kind !== 'parked');
+
 export const CITY_WORLD: TownWorld = {
   ...WITH_WAREHOUSES,
+  range: CITY_RANGE,
+  avenues: CITY_AVENUES,
   rows: PLANTED_ROWS,
-  // (the quay lane in front of the warehouses stays open ground)
-  scenery: [...(WITH_WAREHOUSES.scenery ?? []), ...FILL.blocks],
-  vehicles: CITY_VEHICLES,
+  // (the quay lane in front of the warehouses stays open ground; no deco parked — those are vehicles now)
+  scenery: [...(WITH_WAREHOUSES.scenery ?? []), ...FILL_SCENERY],
+  vehicles: [...CITY_VEHICLES, ...LOT_VEHICLES],
   // bins, post boxes, crates, hydrants… (data/townFurniture.ts, in the stretched map's coordinates)
   furniture: CITY_FURNITURE,
 };

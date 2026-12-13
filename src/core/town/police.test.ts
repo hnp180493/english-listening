@@ -76,7 +76,7 @@ describe('police: a search', () => {
     expect(calls).toBe(2);
   });
 
-  it('out of sight long enough: lost; a changed look counts as out of sight even near', () => {
+  it('out of sight long enough: lost; getting off in front of the patrol does not hide you', () => {
     let s = startSearch(me(0, 0), 'car', null, { x: 60, y: 0 }, 7);
     const far = me(0, SIGHT + 20);
     let lost = false;
@@ -87,8 +87,25 @@ describe('police: a search', () => {
     }
     expect(lost).toBe(true);
     const near = startSearch(me(0, 0), 'car', null, { x: 2, y: 0 }, 7);
+    const onFoot = me(0, 0, { on: 'foot', colour: null, outfit: 'green' });
     expect(sees(near, me(0, 0))).toBe(true);
-    expect(sees(near, me(0, 0, { on: 'foot', colour: null, outfit: 'green' }))).toBe(false);
+    // still looking: hopping off does not drop the chase
+    expect(sees(near, onFoot)).toBe(true);
+    // already out of sight, then a new look: they do not recognise you even if you walk back
+    expect(sees({ ...near, unseen: 3 }, onFoot)).toBe(false);
+  });
+
+  it('getting off while the patrol is beside you: still caught', () => {
+    let s = startSearch(me(0, 0), 'red', null, { x: 4, y: 0 }, 12);
+    const onFoot = me(0, 0, { on: 'foot', colour: null, outfit: 'green' });
+    let caught = false;
+    for (let i = 0; i < 200 && !caught; i++) {
+      const r = policeStep(s, 0.1, onFoot, straight);
+      if (r.events.includes('caught')) caught = true;
+      else if (!r.search || r.events.includes('lost')) break;
+      else s = r.search;
+    }
+    expect(caught).toBe(true);
   });
 
   it('seen again after a while: "spotted"; dispatch speaks on a clock', () => {

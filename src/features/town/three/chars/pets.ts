@@ -424,10 +424,13 @@ export class PetBrain {
     switch (this.spec.gait) {
       case 'trot': {
         const a = 0.55 * m;
-        const s = Math.sin(ph);
-        set(P.fl, -a * s, 0, 0);
+        // a stride that is not a flat sine: it lingers at the front and back of each step (a second harmonic), and the
+        // front legs bend a little as they come forward, so the feet read as lifting and planting, not sliding on a rod
+        const s = Math.sin(ph) + 0.18 * Math.sin(2 * ph);
+        const bend = 0.12 * m * Math.max(0, Math.cos(ph));
+        set(P.fl, -a * s - bend, 0, 0);
         set(P.br, -a * s, 0, 0);
-        set(P.fr, a * s, 0, 0);
+        set(P.fr, a * s - bend, 0, 0);
         set(P.bl, a * s, 0, 0);
         // a bouncy trot: up off each pair of feet, the body rocking, the head nodding a beat after it
         lift = Math.pow(Math.abs(Math.cos(ph)), 1.5) * 0.026 * m;

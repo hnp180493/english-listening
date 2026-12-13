@@ -19,6 +19,9 @@ export class DipFade {
   hold = 0;
   private queue: (() => void)[] = [];
   private darkFor = 0;
+  /** Held dark, past `held`, while something made at the dark gets ready (waitFor), at most this long still (s). */
+  private waitLeft = 0;
+  private waits = 0;
 
   private readonly out: number;
   private readonly back: number;
@@ -38,6 +41,21 @@ export class DipFade {
     this.to = 1;
   }
 
+  /**
+   * Stay dark until `ready` settles (what the work at the dark made is being prepared: a room's shaders), at most
+   * `max` seconds (kept well under STUCK_SECONDS). Asked outside a dip it does nothing.
+   */
+  waitFor(ready: PromiseLike<unknown>, max = 1.5): void {
+    if (this.k <= 0 && this.to === 0) return;
+    this.waits++;
+    this.waitLeft = Math.max(this.waitLeft, Math.min(max, STUCK_SECONDS - 1));
+    const done = () => {
+      this.waits = Math.max(0, this.waits - 1);
+      if (this.waits === 0) this.waitLeft = 0;
+    };
+    ready.then(done, done);
+  }
+
   /** Work waiting for the dark. */
   get pending(): number {
     return this.queue.length;
@@ -55,6 +73,8 @@ export class DipFade {
       this.hold = 0;
       this.k = 0;
       this.darkFor = 0;
+      this.waits = 0;
+      this.waitLeft = 0;
       return;
     }
     if (this.to === 1) {
@@ -73,7 +93,8 @@ export class DipFade {
         }
       }
     } else if (this.k > 0) {
-      if (this.hold > 0) this.hold = Math.max(0, this.hold - s);
+      if (this.waits > 0 && this.waitLeft > 0) this.waitLeft = Math.max(0, this.waitLeft - s);
+      else if (this.hold > 0) this.hold = Math.max(0, this.hold - s);
       else this.k = Math.max(0, this.k - s / this.back);
     }
   }

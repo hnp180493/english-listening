@@ -285,7 +285,7 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
   const uses = homeUses(progress.bought);
   const items = homeItemsOwned(progress.bought);
   const someone = !!family.spouse || family.kids.length > 0;
-  type Act = { id: View | 'sleep'; icon: typeof Home; label: string; run: () => void; off?: boolean };
+  type Act = { id: View | 'sleep' | 'sleep-tomorrow'; icon: typeof Home; label: string; run: () => void; off?: boolean };
   const acts: Act[] = [];
   // the learner goes and stands by the thing used (the room's mark beside it)
   const by = (item: string, v: View) => () => {
@@ -306,6 +306,17 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
       run: () => {
         home?.stand?.('home-bed');
         sleeper.sleep();
+      },
+      off: sleeper.wait > 0 || sleeper.dip !== null,
+    });
+  if (uses.has('sleep'))
+    acts.push({
+      id: 'sleep-tomorrow',
+      icon: Sunrise,
+      label: 'Ngủ tới sáng mai',
+      run: () => {
+        home?.stand?.('home-bed');
+        sleeper.sleepTomorrow();
       },
       off: sleeper.wait > 0 || sleeper.dip !== null,
     });

@@ -164,6 +164,26 @@ export function segmentPlayback(seg: { written: string; spoken: string; speak?: 
   return contradictsShown(speech, seg.written, seg.spoken) ? null : speech;
 }
 
+/**
+ * What a tap on segment `i` says. Its own segmentPlayback; when that is null (a weak word alone: "thə"), the smallest
+ * honest chunk around it: the segment with the next one ("the next"), else with the previous one. Null only when no
+ * neighbour makes an honest chunk (a one-word sentence), then the tap just shows the explanation.
+ */
+export function segmentTapPlayback(
+  segments: readonly { written: string; spoken: string; speak?: string }[],
+  i: number,
+): string | null {
+  const seg = segments[i];
+  if (!seg) return null;
+  const own = segmentPlayback(seg);
+  if (own !== null) return own;
+  const next = segments[i + 1];
+  if (next) return `${segmentSpeech(seg)} ${segmentSpeech(next)}`.trim();
+  const prev = segments[i - 1];
+  if (prev) return `${segmentSpeech(prev)} ${segmentSpeech(seg)}`.trim();
+  return null;
+}
+
 /** annotationSpeech, or null when that ▶ would contradict the annotation shown (contradictsShown): hide the button. */
 export function annotationPlayback(
   a: { from: number; to: number; original: string; spoken: string; speak?: string },

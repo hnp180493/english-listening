@@ -25,7 +25,7 @@ import {
   stepsPerSecond,
 } from './anim';
 
-const ALL: CharAction[] = ['idle', 'walk', 'run', 'sit', 'wave', 'yes', 'no', 'talk', 'drink', 'water', 'fish', 'read', 'cheer'];
+const ALL: CharAction[] = ['idle', 'walk', 'run', 'sit', 'wave', 'yes', 'no', 'talk', 'drink', 'water', 'fish', 'read', 'cheer', 'punch'];
 const DT = 1 / 60;
 
 /**

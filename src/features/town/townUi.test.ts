@@ -117,6 +117,24 @@ describe('sound effects', () => {
     expect(() => sfx.playThunder(true)).not.toThrow();
     expect(() => sfx.holdWeatherSound(false)).not.toThrow();
   });
+
+  it('police siren: only a real search (not a job guard); a spoken line ducks it, sound-off and a talk cut it', async () => {
+    vi.resetModules();
+    const { patrolWantsSiren, sirenLevel, sirenShouldPlay, setSirenSound } = await import('./sfx');
+    expect(patrolWantsSiren(true, false)).toBe(true);
+    expect(patrolWantsSiren(true, true)).toBe(false);
+    expect(patrolWantsSiren(false, false)).toBe(false);
+    expect(sirenShouldPlay(true, true, false, false)).toBe(true);
+    expect(sirenShouldPlay(true, false, false, false)).toBe(false);
+    expect(sirenShouldPlay(true, true, true, false)).toBe(false);
+    // the scanner talks through a chase: the siren stays on, quieter
+    expect(sirenShouldPlay(true, true, false, true)).toBe(true);
+    expect(sirenLevel(true)).toBeLessThan(sirenLevel(false));
+    expect(sirenShouldPlay(false, true, false, false)).toBe(false);
+    expect(() => setSirenSound(true, true, 'police')).not.toThrow();
+    expect(() => setSirenSound(true, true, 'ambulance')).not.toThrow();
+    expect(() => setSirenSound(false, false)).not.toThrow();
+  });
 });
 
 describe('freshGameTownUi ("Chơi lại thị trấn từ đầu")', () => {

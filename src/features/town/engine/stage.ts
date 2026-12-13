@@ -212,6 +212,8 @@ export interface TownStageHandle {
   toggleRide: (force?: boolean) => boolean;
   /** Asked before getting on a vehicle parked about (borrow or rent; false = not now); null: nobody gets on one (unless forced). */
   setRideGate?: (gate: ((p: ParkedRide) => boolean) | null) => void;
+  /** No vehicle at all while set (hurt after a tumble); the text is said over the learner when they try. Null lifts it. */
+  setRideLock?: (why: string | null) => void;
   /** The learner's own vehicle (data/townGarage.ts) brought to them and ridden. False = not now. */
   summonRide: (id: string, kind: VehicleKind, v: number, speed: number) => boolean;
   /**

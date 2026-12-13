@@ -14,7 +14,10 @@ export interface GameSleep {
   wait: number;
   /** The dip to dark while it happens. */
   dip: 'in' | 'out' | null;
+  /** Sleep to the sleepFor hour (tonight's evening or this morning's wake). */
   sleep: () => void;
+  /** Sleep through to 06:00 of the next game day (always crosses midnight; the day counter goes up). */
+  sleepTomorrow: () => void;
   /** This machine's clock is ahead of the others' until about this hour (a label), or null. */
   ahead: string | null;
 }
@@ -29,11 +32,11 @@ export function useGameSleep(onSlept: (to: 'evening' | 'morning') => void): Game
     return () => window.clearInterval(id);
   }, []);
   const to = sleepFor(gameHour(now));
-  const sleep = () => {
+  const sleepTo = (nextDay: boolean) => {
     const run = () => {
-      if (!sleepUntil(to)) return;
+      if (!sleepUntil(nextDay ? 'morning' : to, Date.now(), nextDay)) return;
       setNow(Date.now());
-      onSlept(to);
+      onSlept(nextDay ? 'morning' : to);
     };
     if (prefersReducedMotion()) {
       run();
@@ -47,5 +50,5 @@ export function useGameSleep(onSlept: (to: 'evening' | 'morning') => void): Game
     }, 600);
   };
   const ahead = offsetAt(now, shift) > 0 && shift ? clockLabel(shift.until - 1) : null;
-  return { to, wait: sleepWait(shift, now), dip, sleep, ahead };
+  return { to, wait: sleepWait(shift, now), dip, sleep: () => sleepTo(false), sleepTomorrow: () => sleepTo(true), ahead };
 }

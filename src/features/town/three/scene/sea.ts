@@ -95,6 +95,10 @@ const COLOUR = /* glsl */ `
   float seaSurf = smoothstep(0.62, 0.96, sin(seaD * 4.6 + seaT * 1.2 + seaBrk * 2.4)) * (1.0 - smoothstep(0.25, 1.05, seaD)) * smoothstep(0.35, 0.65, seaBrk) * (1.0 - seaLake);
   float seaFoam = max(seaRim, seaSurf * 0.75) * mix(0.7, 1.0, seaNoise(seaP * 6.0 + seaT * 0.25));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.97, 1.0), seaFoam * 0.9);
+  // AFK night water is almost black navy (owner compare 2026-12-11) — day turquoise must die after dusk
+  float seaDark = smoothstep(0.12, 0.7, uNightSea);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.015, 0.03, 0.055), seaDark * 0.92);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.04, 0.05, 0.07), seaFoam * seaDark * 0.5);
   // clear at the shore (the sand, the fish), opaque out at sea
   diffuseColor.a = clamp(mix(mix(0.42, 0.34, seaLake), 0.97, smoothstep(0.0, mix(2.4, 1.8, seaLake), seaD)) + seaFoam * 0.55, 0.0, 1.0);
 `;
@@ -129,11 +133,12 @@ function addSea(shader: WebGLProgramParametersWithUniforms, shared: Shared): voi
   shader.uniforms.uSway = shared.sway;
   shader.uniforms.uGlint = shared.glint;
   shader.uniforms.uGlintCol = shared.glintColour;
+  shader.uniforms.uNightSea = shared.night;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vSeaW;')
     .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSeaW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\n' + COMMON)
+    .replace('#include <common>', '#include <common>\nuniform float uNightSea;\n' + COMMON)
     .replace('#include <color_fragment>', '#include <color_fragment>\n' + COLOUR)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + NORMAL)
     // (after the roughness map: foam is matte)

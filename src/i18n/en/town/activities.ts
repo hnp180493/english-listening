@@ -61,6 +61,7 @@ const activities: Record<string, string> = {
   'Emma quý bạn hơn: thân thiết +': 'Emma likes you more: friendship +',
   'Khách quý bạn hơn:': 'Customers who like you more:',
   'Nghe lại {} khách bạn giao chưa đúng': 'Listen again to the {0} {0|order|orders} you got wrong',
+  'Xem lại {} khách bạn giao đúng': 'Look back at the {0} {0|order|orders} you served right',
   'Emma nhờ giao': 'Emma asks you to deliver',
   'đơn': '{#|order|orders}',
   'Chơi lại': 'Play again',
@@ -380,6 +381,7 @@ const activities: Record<string, string> = {
   'Nghe lại Tập {}': 'Re-listen episode {0}',
   'Tới Tiệm trứng': 'Go to the Egg shop',
   'Mở Tủ đồ': 'Open the Wardrobe',
+  'Không mở được panel (mạng hoặc HMR kẹt). Đóng rồi mở lại, hoặc hard reload.': 'Couldn’t open this panel (network or a stuck reload). Close it and open it again, or hard-reload.',
 };
 
 export default activities;

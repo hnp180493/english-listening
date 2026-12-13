@@ -15,6 +15,7 @@ import { cityPerson } from '../../../core/town/cityPeople';
 import { SoundBars } from '../art';
 import { giftReaction, pointsText, type GiftReactionView } from './friendModel';
 import { useSaidLine } from './useSaidLine';
+import { useShortcuts } from '../../../components/useShortcuts';
 import './friends.css';
 import { tl } from '../../../i18n';
 
@@ -42,6 +43,19 @@ export default function GiftGive({ placeId, onGiven, onShop }: GiftGiveProps) {
   useEffect(() => {
     if (reaction) void play(reaction, placeId);
   }, [reaction, placeId, play]);
+  // the shared practice keys (nghe lại / nghe chậm) replay the reaction, as its button does (owner, 2026-12-12: "lại
+  // không xài được shortcut để nghe lại?")
+  useShortcuts(
+    {
+      replay: () => {
+        if (reaction) void play(reaction, placeId);
+      },
+      slow: () => {
+        if (reaction) void play(reaction, placeId);
+      },
+    },
+    { enabled: !!reaction && voice.canSpeak, priority: 1 },
+  );
 
   if (given) {
     const { r, view } = given;

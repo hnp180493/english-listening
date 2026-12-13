@@ -4,7 +4,8 @@
  * debugging protocol. Nothing is installed; a throwaway browser profile in the system's temp folder is deleted after.
  *
  * Made for the 3D town (docs/town.md §19 "Seeing the town"): an agent's own browser pane, and a remote session, have
- * no graphics card, so the town does not draw there. With `?r=soft` (dev builds only, three/webgl.ts wantsSoft) it
+ * no graphics card, so the town does not draw there. With `?r=soft` (dev builds and `VITE_TOWN_PROBE=1` builds only,
+ * three/webgl.ts wantsSoft; scripts/town-perf.mjs makes one in dist-probe/) it
  * draws on the software renderer, a frame or two a second: enough for a picture, useless for judging motion.
  *
  *   npm run dev                      (in another terminal)

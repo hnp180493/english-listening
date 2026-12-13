@@ -195,3 +195,47 @@
   margin: 0;
   font-weight: 600;
 }
+
+/* saying the line into the microphone (SayMic): what the browser heard, then whether it matched */
+.town-say {
+  display: grid;
+  gap: var(--space-2);
+}
+.town-say-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.town-say-status [lang='en'] {
+  color: var(--text);
+}
+.town-say-status.is-ok {
+  color: var(--ok);
+}
+.town-say-status.is-off {
+  color: var(--bad);
+}
+.town-say-hint {
+  color: var(--text-muted);
+}
+.town-say-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bad);
+  animation: town-say-pulse 1.1s ease-in-out infinite;
+}
+@keyframes town-say-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .town-say-dot {
+    animation: none;
+  }
+}

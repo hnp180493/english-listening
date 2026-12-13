@@ -4,7 +4,7 @@
 
 import { currentUtteranceId } from '../../core/tts';
 
-export type SfxName = 'coin' | 'right' | 'first' | 'wrong' | 'build' | 'pop' | 'level' | 'task';
+export type SfxName = 'coin' | 'right' | 'first' | 'wrong' | 'build' | 'pop' | 'level' | 'task' | 'punch' | 'hurt';
 
 /** One tone: when it starts (seconds from now), its pitch, how long it rings and how loud (0..1 of the master). */
 export interface Tone {
@@ -67,6 +67,16 @@ export const SFX: Readonly<Record<SfxName, readonly Tone[]>> = {
     { at: 0, hz: G5, dur: 0.12, vol: 0.5 },
     { at: 0.12, hz: C6, dur: 0.12, vol: 0.5 },
     { at: 0.24, hz: E6, dur: 0.3, vol: 0.45 },
+  ],
+  // a street fight (streets/fight.ts): the learner's punch landing, a thud; one landing on the learner, lower and longer
+  punch: [
+    { at: 0, hz: 220, to: 90, dur: 0.09, vol: 0.7, wave: 'triangle' },
+    { at: 0.01, hz: 140, to: 85, dur: 0.12, vol: 0.6, wave: 'square' },
+  ],
+  hurt: [
+    { at: 0, hz: 170, to: 82, dur: 0.16, vol: 0.7, wave: 'triangle' },
+    { at: 0.02, hz: 120, to: 82, dur: 0.2, vol: 0.55, wave: 'square' },
+    { at: 0.14, hz: 300, to: 180, dur: 0.16, vol: 0.35 },
   ],
 };
 
@@ -146,13 +156,19 @@ export function playSfx(name: SfxName, enabled: boolean): void {
 
 /** Cut whatever is still ringing (a line is about to be spoken). */
 export function stopSfx(): void {
-  if (!ctx || !master) return;
   try {
-    const old = master;
-    master = null;
-    old.gain.cancelScheduledValues(ctx.currentTime);
-    old.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
-    window.setTimeout(() => old.disconnect(), 200);
+    if (ctx && master) {
+      const old = master;
+      master = null;
+      old.gain.cancelScheduledValues(ctx.currentTime);
+      old.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+      window.setTimeout(() => old.disconnect(), 200);
+    }
+    // rain + siren sit on their own bus: drop them now (do not re-apply — utterance id is often still null here)
+    if (ctx) {
+      if (sirenGain) sirenGain.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+      if (rainGain) rainGain.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+    }
   } catch {
     // nothing to stop
   }
@@ -190,6 +206,7 @@ export function holdWeatherSound(held: boolean): void {
   if (weatherHeld === held) return;
   weatherHeld = held;
   applyRainSound();
+  applySirenSound();
 }
 
 /**
@@ -233,6 +250,122 @@ function applyRainSound(): void {
     rainGain.gain.setTargetAtTime(want * 0.05, ac.currentTime, want > 0 ? 0.6 : 0.12);
   } catch {
     // decoration: never break the game
+  }
+}
+
+// ───────────────────────── police siren (Westbay chase) ─────────────────────────
+
+let sirenWant = false;
+let sirenEnabled = false;
+let sirenOsc: OscillatorNode | null = null;
+let sirenGain: GainNode | null = null;
+let sirenFilter: BiquadFilterNode | null = null;
+/** police yelp, or the slower ambulance two-tone. */
+let sirenKind: 'police' | 'ambulance' = 'police';
+/** When the current sweep ends (audio clock). */
+let sweepUntil = 0;
+
+/**
+ * Pure: a real Westbay search (not a job / Bayline guard car) wants the looping siren.
+ * streetsWorld: `setSirenSound(patrolWantsSiren(!!search, !!jobAt), ui.sound)`.
+ */
+export function patrolWantsSiren(searchActive: boolean, jobPatrol: boolean): boolean {
+  return searchActive && !jobPatrol;
+}
+
+/**
+ * Pure: whether that siren should be sounding right now (effects on, no talk hold).
+ * A spoken line ducks it (sirenLevel) and does not cut it: the scanner talks through a chase, and cutting the
+ * siren for every line left the chase silent (owner 2026-12-12).
+ */
+export function sirenShouldPlay(chase: boolean, soundOn: boolean, talkHeld: boolean, speaking: boolean): boolean {
+  void speaking;
+  return chase && soundOn && !talkHeld;
+}
+
+/** Loud while nobody is speaking; under a line, so the English stays in front. */
+export function sirenLevel(speaking: boolean): number {
+  return speaking ? 0.028 : 0.11;
+}
+
+/**
+ * Siren while a Westbay patrol is chasing, or while the ambulance is out (streetsWorld). Off when effects are off
+ * or a talk holds the weather. Under a spoken line it ducks. Procedural Web Audio only (no files).
+ * Police: a yelp, the pitch sliding up and back down about twice a second. The old sound snapped between two
+ * pitches, which is the hi-lo of an ambulance, not a police car (owner 2026-12-12).
+ * Ambulance: that slower hi-lo, so the two are not the same sound.
+ */
+export function setSirenSound(on: boolean, enabled: boolean, kind: 'police' | 'ambulance' = 'police'): void {
+  sirenWant = on;
+  sirenEnabled = enabled;
+  if (on) sirenKind = kind;
+  applySirenSound();
+}
+
+/** One sweep. Police yelp: ~0.38 s, 680 → 1550 → 680. Ambulance hi-lo: hold 520, then 980, about 1.1 s. */
+function sweep(ac: AudioContext, kind: 'police' | 'ambulance'): void {
+  const osc = sirenOsc;
+  const filter = sirenFilter;
+  if (!osc || !filter) return;
+  const now = ac.currentTime;
+  osc.frequency.cancelScheduledValues(now);
+  if (kind === 'police') {
+    osc.type = 'sawtooth';
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2400, now);
+    osc.frequency.setValueAtTime(680, now);
+    osc.frequency.exponentialRampToValueAtTime(1550, now + 0.16);
+    osc.frequency.exponentialRampToValueAtTime(680, now + 0.38);
+    sweepUntil = now + 0.38;
+  } else {
+    osc.type = 'square';
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(780, now);
+    osc.frequency.setValueAtTime(540, now);
+    osc.frequency.setValueAtTime(540, now + 0.48);
+    osc.frequency.setValueAtTime(980, now + 0.5);
+    osc.frequency.setValueAtTime(980, now + 1.05);
+    sweepUntil = now + 1.08;
+  }
+}
+
+function applySirenSound(): void {
+  try {
+    const speaking = currentUtteranceId() !== null;
+    const want = sirenShouldPlay(sirenWant, sirenEnabled, weatherHeld, speaking);
+    if (!want) {
+      if (sirenGain) {
+        const ac = audio();
+        if (ac) sirenGain.gain.setTargetAtTime(0, ac.currentTime, 0.08);
+      }
+      sweepUntil = 0;
+      return;
+    }
+    const ac = audio();
+    if (!ac) return;
+    // resume is async, and a chase starts from the frame loop, not from a click: try again once it is running
+    if (ac.state === 'suspended') {
+      void ac.resume().then(() => applySirenSound()).catch(() => {});
+      return;
+    }
+    if (ac.state !== 'running') return;
+    if (!sirenOsc) {
+      sirenOsc = ac.createOscillator();
+      sirenGain = ac.createGain();
+      sirenGain.gain.value = 0;
+      sirenFilter = ac.createBiquadFilter();
+      sirenFilter.Q.value = 0.7;
+      sirenOsc.connect(sirenFilter);
+      sirenFilter.connect(sirenGain);
+      // own bus: stopSfx ducks it, the next frame brings it back
+      sirenGain.connect(ac.destination);
+      sirenOsc.start();
+      sweepUntil = 0;
+    }
+    if (ac.currentTime >= sweepUntil - 0.02) sweep(ac, sirenKind);
+    sirenGain!.gain.setTargetAtTime(sirenLevel(speaking), ac.currentTime, 0.08);
+  } catch {
+    // decoration
   }
 }
 

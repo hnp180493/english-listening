@@ -9,6 +9,8 @@
 // three/scene/colliders.test.ts checks that every solid thing the scene builds has a collider as big as it is, and
 // the other way round.
 
+import { avenueSpots } from './avenueSpots';
+import { hash2 } from './hash2';
 import type { Collider, Tile, TownWorld, WorldPlace, WorldProp } from '../../data/townWorld';
 import { benchLookAt, type BenchLook, type FurnitureKind } from '../../data/townFurniture';
 
@@ -43,13 +45,7 @@ export const BODY_RADIUS = 0.12;
 
 // ───────────────────────── shared with the 3D scene (one source, so the two never disagree) ─────────────────────────
 
-/** A stable pseudo-random number in [0, 1) for a pair of integers (and a seed): the same town every time. */
-export function hash2(a: number, b: number, seed = 0): number {
-  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(seed | 0, 2147483647)) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
+export { hash2 };
 
 export type TreeKind3 = 'round' | 'pine' | 'blossom' | 'bush' | 'palm';
 
@@ -72,7 +68,9 @@ export function treesOf(world: Pick<TownWorld, 'rows'>): TreeAt[] {
       const ch = row[x];
       if (ch !== 'T' && ch !== 't' && ch !== 'p') continue;
       const h = hash2(x, y, 3);
-      out.push({ x: x + 0.5 + (hash2(x, y, 4) - 0.5) * 0.24, y: y + 0.5 + (hash2(x, y, 5) - 0.5) * 0.24, kind: ch === 'T' ? 'round' : ch === 'p' ? 'palm' : 'pine', scale: 0.85 + h * 0.35, seed: h });
+      // T: round or blossom (AFK variety); t: pine; p: palm
+      const kind: TreeKind3 = ch === 'p' ? 'palm' : ch === 't' ? 'pine' : h < 0.28 ? 'blossom' : 'round';
+      out.push({ x: x + 0.5 + (hash2(x, y, 4) - 0.5) * 0.24, y: y + 0.5 + (hash2(x, y, 5) - 0.5) * 0.24, kind, scale: 0.85 + h * 0.35, seed: h });
     }
   });
   return out;
@@ -423,6 +421,7 @@ export function sceneryColliders(world: Pick<TownWorld, 'scenery'>): Collider[] 
         // a warehouse of Westbay's harbour (data/city/warehouses.ts): its walls, WAREHOUSE_INSET in from its tiles
         out.push(box(b.x0 + WAREHOUSE_INSET, b.y0 + WAREHOUSE_INSET, b.x1 - WAREHOUSE_INSET, b.y1 - WAREHOUSE_INSET, what));
         break;
+      case 'parked':
       case 'taxi':
         // a parked car, 0.8 wide, along its tiles (props3d.ts taxi)
         if (s.dir === 'y') out.push(box(cx - 0.4, b.y0 + 0.12, cx + 0.4, b.y1 - 0.12, what));
@@ -451,6 +450,15 @@ export function sceneryColliders(world: Pick<TownWorld, 'scenery'>): Collider[] 
 /** A city block's walls stand this far in from the edge of its tiles (three/scene/props3d.ts cityBlock). */
 export const BLOCK_INSET = 0.16;
 
+/** An avenue lamp's post stops a body this far round it. */
+export const AVENUE_POST_R = 0.06;
+
+/** The street trees and lamp posts of a city's avenues (avenueSpots.ts): each a small circle on the sidewalk's edge. */
+export function avenueColliders(world: TownWorld): Collider[] {
+  const spots = avenueSpots(world);
+  return [...spots.trees.map((t, i) => circle(t.x, t.z, TREE_R[t.kind] * t.scale, `avenue-tree:${i}`)), ...spots.lamps.map((l, i) => circle(l.x, l.z, AVENUE_POST_R, `avenue-lamp:${i}`))];
+}
+
 /** A harbour warehouse's walls stand this far in from the edge of its tiles (features/town/city/warehouses3d.ts). */
 export const WAREHOUSE_INSET = 0.1;
 
@@ -470,6 +478,7 @@ export function collidersOf(world: TownWorld, state: WalkState = NO_STATE, extra
   out.push(...decorationColliders(world, state.decorations));
   out.push(...sceneryColliders(world));
   out.push(...furnitureColliders(world));
+  out.push(...avenueColliders(world));
   out.push(...extra);
   return out;
 }

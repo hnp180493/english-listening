@@ -116,10 +116,12 @@ export const KEYS = {
   townUi: 'town-ui', // "Thị trấn" on this browser: sound effects on/off (default on), welcome bubble seen (features/town/townUi.ts)
   shortcuts: 'shortcuts', // the shared practice keys of this browser's keyboard (core/shortcuts.ts)
   gameClock: 'game-clock', // "Thị trấn": this browser's game clock moved on by a sleep in the hideout (core/town/gameClock.ts)
+  gameHold: 'game-hold', // "Thị trấn": time this browser's game clock stood still for talks (core/town/gameClock.ts holdGameClock)
   townSpot: 'town-spot', // "Thị trấn": where the player last stood in the street (town or Westbay) and the camera's turn and zoom (features/town/townSpot.ts)
   townHeat: 'town-heat', // Westbay: the heat of the jobs and the streets on this browser, cooled by the time away (core/town/jobSaves.ts)
   townPhone: 'town-phone', // Westbay: the phone's missed calls, voice messages and offers gone till the next game day (core/town/jobSaves.ts)
   graphics: 'graphics', // "Đồ họa" of the town and Westbay on this browser: auto | low | medium | high | ultra (core/town/graphics.ts)
+  soft3d: 'soft-3d', // the 3D town on a machine without a graphics card: "Vẫn thử vẽ 3D" chosen, the fps measured (core/town/soft3d.ts)
   gameResetSeen: 'game-reset-seen', // "Chơi lại thị trấn từ đầu": the game reset this browser's device-local game keys were cleared for (core/town/gameReset.ts)
 } as const;
 
@@ -138,11 +140,13 @@ export const DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set<string>([
   KEYS.townUi,
   KEYS.shortcuts,
   KEYS.gameClock,
+  KEYS.gameHold,
   KEYS.townSpot,
   KEYS.townHeat,
   KEYS.townPhone,
   KEYS.gameResetSeen,
   KEYS.graphics,
+  KEYS.soft3d,
 ]);
 
 /** True for a device-local key, given as a short key ('listening-timer') or a full storage key (with prefix). */

@@ -752,7 +752,7 @@ describe('TownSim', () => {
     }
   });
 
-  it('during a conversation the others keep two tiles clear of the pair and stop strolling; afterwards they go home', () => {
+  it('during a conversation the others stay where they are and stop strolling; afterwards they go home', () => {
     const sim = new TownSim(TOWN_WORLD, seeded(4));
     sim.setState({ built: WORLD_PLACES.map((p) => p.id), decorations: [] });
     // Kim at the clinic on the main road, Daniel's school next door
@@ -760,20 +760,62 @@ describe('TownSim', () => {
     run(sim, 20);
     sim.engage('clinic');
     const kim = sim.residents.get('clinic')!;
-    run(sim, 25);
     const gap = (a: Tile, b: Tile) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    // a walk that would take them away stops; a walk toward the pair finishes; then nobody sets off again
+    run(sim, 8);
     const still = new Map([...sim.residents.values()].map((r) => [r.id, { ...r.tile }]));
-    run(sim, 20);
+    run(sim, 25);
     for (const r of sim.residents.values()) {
       if (r === kim) continue;
       expect(r.moving, r.id).toBe(false);
       expect(r.tile, r.id).toEqual(still.get(r.id));
-      expect(Math.min(gap(r.tile, kim.tile), gap(r.tile, sim.player.tile)), r.id).toBeGreaterThan(2);
     }
     sim.engage(null);
     sim.walkToTile({ x: 23, y: 15 });
     run(sim, 60);
     for (const r of sim.residents.values()) expect(gap(r.tile, r.place.spot), r.id).toBeLessThanOrEqual(3);
+  });
+
+  it('during a conversation one standing inside a speaker steps out to a free tile, and stays there', () => {
+    const sim = new TownSim(TOWN_WORLD, seeded(4));
+    sim.setState({ built: WORLD_PLACES.map((p) => p.id), decorations: [] });
+    sim.walkToResident('clinic');
+    run(sim, 20);
+    sim.engage('clinic');
+    run(sim, 8);
+    const kim = sim.residents.get('clinic')!;
+    const other = [...sim.residents.values()].find((r) => r !== kim && !r.hidden)!;
+    // put somebody right inside Kim
+    other.x = kim.x + 0.1;
+    other.y = kim.y + 0.05;
+    other.tile = { x: Math.floor(other.x), y: Math.floor(other.y) };
+    other.path = [];
+    run(sim, 6);
+    expect(Math.hypot(other.x - kim.x, other.y - kim.y)).toBeGreaterThan(0.8);
+    const at = { x: other.x, y: other.y };
+    run(sim, 10);
+    expect(Math.hypot(other.x - at.x, other.y - at.y)).toBeLessThan(0.05);
+  });
+
+  it('during a conversation passers-by stay, and nobody new walks in', () => {
+    let minutes = 12 * 60;
+    const sim = new TownSim(TOWN_WORLD, seeded(4), TOWN_WORLD.start, { life: true, clock: () => minutes });
+    sim.setState({ built: WORLD_PLACES.map((p) => p.id), decorations: [] });
+    run(sim, 20);
+    sim.walkToResident('clinic');
+    run(sim, 20);
+    sim.engage('clinic');
+    // a walk already toward the pair finishes; then they stand
+    run(sim, 15);
+    const still = sim.folk.filter((f) => !f.hidden).map((f) => ({ id: f.id, x: f.x, y: f.y }));
+    const out = sim.folk.filter((f) => f.hidden).length;
+    run(sim, 20);
+    expect(sim.folk.filter((f) => f.hidden).length).toBe(out);
+    for (const was of still) {
+      const f = sim.folk.find((q) => q.id === was.id)!;
+      expect(f.hidden, was.id).toBe(false);
+      expect(Math.hypot(f.x - was.x, f.y - was.y), was.id).toBeLessThan(0.05);
+    }
   });
 
   it('the player walks at the ground speed it says', () => {

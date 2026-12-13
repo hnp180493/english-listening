@@ -14,7 +14,7 @@
 
 import { BODY_RADIUS, distanceTo, inside as isInside, pushOut, walkWorld, type WalkState } from '../../../core/town/colliders';
 import type { CropStage } from '../../../core/town/farm';
-import { canStep, findPath, lineFits, nearestWalkable, NEIGHBOURS, onLand, sameTile, shoreStop, solidsNear, STEP_STRAIGHT, walkable, WATER, waterEdge } from '../../../core/town/map';
+import { canStep, findPath, lineFits, nearestWalkable, NEIGHBOURS, onDeck, onLand, sameTile, shoreStop, solidsNear, STEP_STRAIGHT, walkable, WATER, waterEdge } from '../../../core/town/map';
 import { TOWN_WORLD, type ActivitySpot, type Collider, type ActivitySpotId, type PlaceId, type Seat, type Tile, type TownWorld, type WorldPlace } from '../../../data/townWorld';
 import { extraDecorSpots } from './extraDecor';
 import { HIDEOUT_HALF, HIDEOUT_HOME, HIDEOUT_LET } from '../../../data/city/hideout';
@@ -440,6 +440,8 @@ const SPACE = 0.5;
  * talking are not too close. (0.55 with the old body.)
  */
 const TOO_CLOSE = 0.4;
+/** Closer than this to one of a talk's two speakers is standing inside them (sim.unstack). */
+const OVERLAP = 0.55;
 /** While the town has just opened (sim seconds), a new suggested resident further than HINT_HOME_FAR tiles is put by their door. */
 const HINT_HOME_UNTIL = 1;
 const HINT_HOME_FAR = 7;
@@ -653,7 +655,9 @@ const AIM: Pt2 = { x: 0, y: 0 };
 
 /** A point of the tile grid is on a walkable tile. */
 function openAt(x: number, y: number, world: TownWorld): boolean {
-  return walkable({ x: Math.floor(x), y: Math.floor(y) }, world);
+  if (walkable({ x: Math.floor(x), y: Math.floor(y) }, world)) return true;
+  // planks that hang past the last map tile (harbour jetty tip)
+  return onDeck(world, x, y);
 }
 
 /**
@@ -2021,8 +2025,8 @@ export class TownSim {
 
   // ───────────────────────── the player ─────────────────────────
 
-  /** Walk to a tile (or to the nearest walkable one; somebody standing there: the nearest free tile by them). */
-  walkToTile(tile: Tile, then?: () => void): boolean {
+  /** Walk to a tile (or to the nearest walkable one; somebody standing there: the nearest free tile by them). `at`: exact point on the pier past the last tile. */
+  walkToTile(tile: Tile, then?: () => void, at?: Pt2): boolean {
     let target = nearestWalkable(tile, this.world, this.player.tile);
     if (!target) return false;
     if (this.occupied(target, this.player)) {
@@ -2042,7 +2046,8 @@ export class TownSim {
       if (best) target = best;
     }
     this.release();
-    return this.send(target, { kind: 'tile', tile: target }, then);
+    const deck = at && onDeck(this.world, at.x, at.y) && bodyFits(at.x, at.y, BODY_RADIUS, this.world) ? at : undefined;
+    return this.send(target, { kind: 'tile', tile: target }, then, deck);
   }
 
   /**
@@ -2218,8 +2223,8 @@ export class TownSim {
   }
 
   /**
-   * Hold a resident where they are (a conversation is open; null = it closed). While it lasts nobody else strolls,
-   * and whoever stands close to the two steps aside, so the pair is never crowded.
+   * Hold a resident where they are (a conversation is open; null = it closed). While it lasts nobody else strolls.
+   * The people already standing by the pair stay: a talk does not clear the square.
    */
   engage(id: PlaceId | null): void {
     this.release();
@@ -2414,8 +2419,8 @@ export class TownSim {
   // ───────────────────────── staging (engine/staging.ts) ─────────────────────────
 
   /**
-   * A talk is staged somewhere (docs/town.md §7 "Staging"): the resident is held for it (nobody else strolls near the
-   * two, whoever stands close steps aside) and, given `residentAt`, walks there at a brisk pace (HURRY_SPEED); the
+   * A talk is staged somewhere (docs/town.md §7 "Staging"): the resident is held for it (nobody else strolls) and,
+   * given `residentAt`, walks there at a brisk pace (HURRY_SPEED); the
    * player walks to `playerAt`, and `then` runs when they get there (at once when already there). Both points are
    * exact points of the grid, not tile centres. With `residentAt` null the resident stays where they are (a talk in a
    * room: a resident inside a house stays inside). False when the player cannot get there (nothing changes then).
@@ -3538,6 +3543,38 @@ export class TownSim {
   }
 
   /** Standing (not `a`, the player aside): somebody else stands nearer than TOO_CLOSE. */
+  /** A resident standing in one of the talk's two (closer than OVERLAP): a step to the nearest free tile around. */
+  private unstack(r: Resident): void {
+    if (r.seat || r.stepping) return;
+    const other = this.talking ? this.residents.get(this.talking) : null;
+    const pair = [this.player, other].filter((a): a is Actor => !!a);
+    if (!pair.some((a) => Math.hypot(a.x - r.x, a.y - r.y) < OVERLAP)) return;
+    let best: Tile | null = null;
+    let bestD = Infinity;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const t = { x: r.tile.x + dx, y: r.tile.y + dy };
+        const c = centre(t);
+        if (!bodyFits(c.x, c.y, BODY_RADIUS, this.world)) continue;
+        // clear of both speakers and of everybody else
+        if (pair.some((a) => Math.hypot(a.x - c.x, a.y - c.y) < 0.9)) continue;
+        if ([...this.othersOf(r)].some((o) => Math.hypot(o.x - c.x, o.y - c.y) < 0.6)) continue;
+        const d = Math.hypot(c.x - r.x, c.y - r.y);
+        if (d < bestD) {
+          bestD = d;
+          best = t;
+        }
+      }
+    if (best) {
+      r.path = [best];
+      this.unstacking.add(r.place.id);
+    }
+  }
+
+  /** Residents taking unstack's one step (a talk's "no walking away" lets that step through). */
+  private readonly unstacking = new Set<string>();
+
   private tooClose(a: Actor): boolean {
     for (const o of this.othersOf(a)) {
       if (o === this.player || o.v > 0.05) continue;
@@ -3553,7 +3590,14 @@ export class TownSim {
       this.lifeInside(r, dt);
       return;
     }
+    if (r.path.length === 0) this.unstacking.delete(r.place.id);
     if (r.path.length > 0) {
+      // a talk: a walk that takes them away from the pair stops here, so they do not leave and come back into view
+      if (this.talking && this.talking !== r.place.id && !this.unstacking.has(r.place.id) && this.walksAway(r)) {
+        this.giveUp(r);
+        standTick(r, dt, this.time);
+        return;
+      }
       // somebody in the way: slow to a stand and wait for them (a resident never walks through anybody)
       const cap = this.giveWay(r, dt);
       if (r.path.length > 0) this.step(r, dt, undefined, cap);
@@ -3564,8 +3608,11 @@ export class TownSim {
     standTick(r, dt, this.time);
     if (r.stepping) return;
     if (this.talking && this.talking !== r.place.id) {
+      // stay where they are: a talk does not send the people beside it off (owner, 2026-12-12)
       if (r.wanderIn > 0 && r.wanderIn < 1) r.wanderIn = Math.max(0, r.wanderIn - dt);
-      this.keepClear(r);
+      // …but one standing INSIDE a speaker steps to the next free tile (owner, 2026-12-12: "sao thằng da đen này nhảy
+      // vào người người khác?")
+      this.unstack(r);
       return;
     }
     // a staying guest who is away (TownSim.setAway): nowhere in town, nothing to do
@@ -3669,44 +3716,14 @@ export class TownSim {
     return d;
   }
 
-  /**
-   * A conversation is going on: a resident within two tiles of either speaker walks off to the nearest tile at
-   * least three away from both (home when that is far enough), then waits there facing the viewer.
-   */
-  private keepClear(r: Resident): void {
-    const other = this.talking ? this.residents.get(this.talking) : null;
-    // somebody seated stays on their bench (off the way); the one the main button suggests is not sent off either
-    if (!other || r.seat || r.place.id === this.hinted) return;
-    const pair = [this.player.path[this.player.path.length - 1] ?? this.player.tile, other.path[other.path.length - 1] ?? other.tile].map((t) => tileOf(centre(t)));
-    const gap = (t: Tile) => Math.min(...pair.map((p) => Math.max(Math.abs(p.x - t.x), Math.abs(p.y - t.y))));
-    if (gap(r.tile) > 2) return;
-    // nowhere to go last time: look again in a moment, not every frame
-    if (r.wanderIn > 0 && r.wanderIn < 1) return;
-    let best: Tile[] | null = null;
-    const home = r.home;
-    if (gap(home) >= 3) {
-      const back = findPath(r.tile, home, this.world);
-      if (back.length > 0) best = back;
-    }
-    if (!best) {
-      for (let dy = -4; dy <= 4; dy++) {
-        for (let dx = -4; dx <= 4; dx++) {
-          const c = { x: r.tile.x + dx, y: r.tile.y + dy };
-          if (gap(c) < 3 || !walkable(c, this.world)) continue;
-          if (this.world.places.some((q) => sameTile(q.door, c))) continue;
-          if (this.spaceAt(c, r) < SPACE) continue;
-          const path = findPath(r.tile, c, this.world);
-          if (path.length > 0 && (!best || path.length < best.length)) best = path;
-        }
-      }
-    }
-    if (best) {
-      if (r.doing) this.endDoing(r);
-      r.path = smoothPath(r.x, r.y, best, this.world, this.peopleExcept(r));
-      r.wanderIn = 3 + this.rng() * 4;
-    } else {
-      r.wanderIn = 0.9;
-    }
+  /** The walk's end is farther from the player than the walker is now: finishing it takes them out of the talk's view. */
+  private walksAway(a: Actor): boolean {
+    const end = a.path[a.path.length - 1];
+    if (!end) return false;
+    const p = this.player;
+    const now = Math.hypot(a.x - p.x, a.y - p.y);
+    const then = Math.hypot(end.x + 0.5 - p.x, end.y + 0.5 - p.y);
+    return then > now + 0.4;
   }
 
   /** Where the two in a conversation stand (or are walking to), null when nobody is talking. */
@@ -4319,6 +4336,8 @@ export class TownSim {
     let adults = this.folk.filter((f) => !f.hidden && !f.kid).length;
     for (const f of this.folk) {
       if (f.hidden) {
+        // nobody new walks in while a talk is open: they would pop into the frame once dressed
+        if (this.talking) continue;
         f.spawnIn -= dt;
         if (f.spawnIn > 0) continue;
         if (f.kid ? kidsOut(part) : adults < want) {
@@ -4328,6 +4347,11 @@ export class TownSim {
         continue;
       }
       if (f.path.length > 0) {
+        if (this.talking && this.walksAway(f)) {
+          this.giveUp(f);
+          standTick(f, dt, this.time);
+          continue;
+        }
         const cap = this.giveWay(f, dt);
         if (f.path.length > 0) this.step(f, dt, undefined, cap);
         if (f.path.length > 0) this.unbump(f);
@@ -4336,10 +4360,11 @@ export class TownSim {
       }
       standTick(f, dt, this.time);
       if (f.stepping) continue;
-      // standing by a conversation: on at once (round it)
+      // a talk holds the street: nobody sets off, and nobody at the street's end walks out of town
+      if (this.talking) continue;
+      // a stop of its route by the conversation is skipped (not the street's end it leaves by); one already standing
+      // there finishes the pause, it is not sent off (owner, 2026-12-12)
       const pair = this.pairTiles();
-      if (pair && pair.some((q) => Math.max(Math.abs(q.x - f.tile.x), Math.abs(q.y - f.tile.y)) <= 2)) f.pauseIn = Math.min(f.pauseIn, 0);
-      // a stop of its route by the conversation is skipped (not the street's end it leaves by)
       if (pair && f.route.length > 1 && pair.some((q) => Math.max(Math.abs(q.x - f.route[0].x), Math.abs(q.y - f.route[0].y)) <= 2)) f.route.shift();
       const next = f.route[0];
       if (!next) {

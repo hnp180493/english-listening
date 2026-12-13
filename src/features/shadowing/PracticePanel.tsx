@@ -368,7 +368,8 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
             <SpokenSentence
               result={result}
               activeAnnotationId={activeAnn}
-              onAnnotationClick={(id) => setActiveAnn((cur) => (cur === id ? null : id))}
+              onAnnotationClick={setActiveAnn}
+              onAnnotationClose={() => setActiveAnn(null)}
             />
           </div>
         )}

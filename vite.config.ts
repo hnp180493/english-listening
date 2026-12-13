@@ -181,7 +181,9 @@ const webBuild: UserConfig['build'] = {
           // act (all of them together are over 500 kB)
           { name: 'city-jobs-2', test: /src[/\\]data[/\\]city[/\\]jobs[/\\]act2/, priority: 1 },
           { name: 'city-jobs-3', test: /src[/\\]data[/\\]city[/\\]jobs[/\\](act3|side)/, priority: 1 },
-          { name: 'city-jobs', test: /src[/\\]data[/\\]city[/\\](jobs|dispatch)[/\\]/ },
+          // places.ts stays out: the scanner's clip list imports it, and that list must not import the jobs chunk
+          // (city-jobs already imports the scanner chunk; the two importing each other failed smoke, 2026-12-12)
+          { name: 'city-jobs', test: /src[/\\]data[/\\]city[/\\](jobs[/\\]|dispatch[/\\](?!places\.ts$))/ },
           // Westbay's eight routes (2026-12-10: Tess, Claire and Amira rewritten took the shared chunk they sat in over 500 kB)
           { name: 'city-romance', test: /src[/\\]data[/\\]city[/\\]romance[/\\]/, priority: 1 },
           { name: 'city-romance-2', test: /src[/\\]data[/\\]city[/\\]romance[/\\](tess|claire|priya|amira)\.ts$/, priority: 2 },
@@ -193,7 +195,7 @@ const webBuild: UserConfig['build'] = {
           // loader is in here (vrmClips, vrmGarments, and vrmBody's own helpers): one left in town-people made the two
           // chunks import each other, and the browser ran vrmBody before chars/anim.ts ("reading 'hips'" of undefined,
           // 2026-11-28; `npm run smoke` and scripts/chunk-cycles.mjs catch it now)
-          { name: 'vrm', test: /node_modules[/\\](@pixiv[/\\]three-vrm|three[/\\]examples[/\\]jsm[/\\]loaders[/\\]GLTFLoader)|src[/\\]features[/\\]town[/\\]three[/\\]chars[/\\](vrmBody|quatBody|vrmClips|vrmGarments|vrmAge|vrmGait|handGrip)\.ts/, priority: 2 },
+          { name: 'vrm', test: /node_modules[/\\](@pixiv[/\\]three-vrm|three[/\\]examples[/\\]jsm[/\\]loaders[/\\]GLTFLoader)|src[/\\]features[/\\]town[/\\]three[/\\]chars[/\\](vrmBody|quatBody|vrmClips|vrmGarments|vrmWedding|vrmAge|vrmHair|vrmGait|handGrip)\.ts/, priority: 2 },
           // the town's people (bodies, faces, hair, portraits; three/chars) and the offscreen studio their portraits are
           // drawn in (three/offscreen.ts: left out, it went to the thumbnails' chunk, which imports this one)
           { name: 'town-people', test: /src[/\\]features[/\\]town[/\\]three[/\\](chars[/\\]|offscreen\.ts)/, priority: 1 },        // the English dictionaries (src/i18n/en, docs/i18n.md): one chunk per bundle, loaded only in English mode

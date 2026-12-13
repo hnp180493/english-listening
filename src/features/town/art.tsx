@@ -7,6 +7,7 @@ import type { CharacterId } from './engine/sim';
 import { HUD_ART } from './engine/palette';
 import { portraitsVersion, renderPortrait, subscribePortraits } from './three/chars/portrait';
 import { useTownUi } from './townUi';
+import { useTownGame } from '../../core/town/gameStore';
 import { sheetCell, type PortraitMood } from './portraitSheet';
 import { canDraw3d } from './three/offscreen';
 import { smiles } from './three/chars/feelFace';
@@ -110,6 +111,10 @@ export function Portrait({
   // when the people's look changes or avatar portraits arrive
   const people = useTownUi().people;
   const avatars = useSyncExternalStore(subscribePortraits, portraitsVersion, portraitsVersion);
+  // the learner's portrait wears what the wardrobe has on, the same as the body in the town
+  const worn = useTownGame().look;
+  const wornHat = placeId === 'player' ? (worn.hat?.id ?? null) : null;
+  const wornOutfit = placeId === 'player' ? (worn.outfit?.color ?? null) : null;
   useLayoutEffect(() => {
     if (useDrawn) return;
     const c = ref.current;
@@ -118,8 +123,8 @@ export function Portrait({
     const px = Math.round(size * Math.min(3, window.devicePixelRatio || 1));
     if (c.width !== px) c.width = c.height = px;
     ctx.clearRect(0, 0, px, px);
-    ctx.drawImage(renderPortrait(placeId, px, mood, { ask: true }), 0, 0, px, px);
-  }, [placeId, size, mood, look, useDrawn, people, avatars]);
+    ctx.drawImage(renderPortrait(placeId, px, mood, { ask: true, hat: wornHat, outfit: wornOutfit }), 0, 0, px, px);
+  }, [placeId, size, mood, look, useDrawn, people, avatars, wornHat, wornOutfit]);
   // the conversation's face on the person in the world, while it lasts
   useEffect(() => (world && placeId !== 'player' ? setTalkFace(placeId, mood) : undefined), [world, placeId, mood]);
   const name = given ?? (placeId === 'player' ? 'Bạn' : (townPlace(placeId)?.resident ?? ''));

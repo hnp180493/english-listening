@@ -135,7 +135,7 @@ export const PERSON_PICK_RADIUS = 0.32;
  * The front-most thing on the ray: a resident first when the ray touches one (they stand in front of their place,
  * and small), then the nearest place or activity box, then the ground tile (walkable or not). Null off the map.
  */
-export function pick3(r: Ray, people: readonly PickPerson[], boxes: readonly PickBox[], size: number, walkable: (t: Tile) => boolean, lift?: (x: number, z: number) => number): Hit3 | null {
+export function pick3(r: Ray, people: readonly PickPerson[], boxes: readonly PickBox[], size: number, walkable: (t: Tile) => boolean, lift?: (x: number, z: number) => number, beyond?: (x: number, z: number) => boolean): Hit3 | null {
   let person: { t: number; id: PlaceId } | null = null;
   for (const p of people) {
     const t = rayCylinder(r, p.x, p.z, PERSON_PICK_RADIUS, 0, p.height + 0.12);
@@ -155,7 +155,12 @@ export function pick3(r: Ray, people: readonly PickPerson[], boxes: readonly Pic
   const gz = r.o.z + r.d.z * t;
   const x = Math.floor(gx);
   const y = Math.floor(gz);
-  if (x < 0 || y < 0 || x >= size || y >= size) return null;
+  if (x < 0 || y < 0 || x >= size || y >= size) {
+    // harbour jetty hangs past the map: a click on those planks is still a walk
+    if (!beyond?.(gx, gz)) return null;
+    const tile = { x: Math.max(0, Math.min(size - 1, x)), y: Math.max(0, Math.min(size - 1, y)) };
+    return { kind: 'tile', tile, walkable: true, at: { x: gx, z: gz } };
+  }
   const tile = { x, y };
   return { kind: 'tile', tile, walkable: walkable(tile), at: { x: gx, z: gz } };
 }

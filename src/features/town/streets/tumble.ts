@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from 'react';
 import { hardCrash } from '../../../core/town/accident';
 import { crashNow } from '../../../core/town/accidentStore';
-import { HOSPITAL_VARIANTS } from '../../../data/city/hospital';
+import { FIGHT_VARIANT, HOSPITAL_VARIANTS } from '../../../data/city/hospital';
 
 export interface TumbleBeat {
   key: number;
@@ -32,6 +32,19 @@ export function setTumbleFree(fn: (() => boolean) | null): void {
 export function reportCrash(riding: boolean, speed: number, roll: number = Math.random()): TumbleBeat | null {
   if (!free || beat || !hardCrash({ riding, speed })) return null;
   const variant = crashNow(HOSPITAL_VARIANTS, { busy: !free(), roll });
+  if (!variant) return null;
+  beat = { key: ++keys, variant };
+  emit();
+  return beat;
+}
+
+/**
+ * The learner was beaten in a street fight (./fight.ts): always the hospital (a black eye: data/city/hospital.ts
+ * FIGHT_VARIANT), unless a visit is owed already or something else holds the learner.
+ */
+export function reportBeating(): TumbleBeat | null {
+  if (!free || beat) return null;
+  const variant = crashNow([FIGHT_VARIANT], { busy: !free(), roll: 0 });
   if (!variant) return null;
   beat = { key: ++keys, variant };
   emit();

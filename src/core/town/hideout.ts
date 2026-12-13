@@ -8,7 +8,6 @@
 // time wins), the last rest (the later wins) and upgrades to come (each the earlier time). Ownership is the town's
 // `bought` list OR a buying time here, so a copy of either key alone is enough.
 
-import { GAME_DAY_MS } from './sky';
 import { HIDEOUT_ID, RELISTEN_PREFIXES } from '../../data/city/hideout';
 
 export const HIDEOUT_VERSION = 1;
@@ -68,21 +67,21 @@ export function markBought(state: TownHideout, now: number): TownHideout {
   return state.bought !== null ? state : { ...state, bought: now };
 }
 
-/** An hour of the game in real ms (two real minutes: ./sky.ts). */
-export const GAME_HOUR_MS = GAME_DAY_MS / 24;
+/**
+ * Rests come one per REST_COOLDOWN_MS of real time. It is fixed in real minutes (not a game hour, which now runs in
+ * under half a minute): the old game hour, two real minutes, so the rest stays as it was when a game day took 48 min.
+ */
+export const REST_COOLDOWN_MS = 2 * 60 * 1000;
 
-/** The hour of the game a real time falls in, counted from 1970 (rests are one per such hour). */
-export const gameHourIndex = (ms: number): number => Math.floor(ms / GAME_HOUR_MS);
-
-/** "Nằm nghỉ" can be taken now: owned, and no rest yet in this hour of the game. */
+/** "Nằm nghỉ" can be taken now: owned, and the last rest is at least REST_COOLDOWN_MS ago. */
 export function canRest(owned: boolean, state: TownHideout, now: number): boolean {
-  return owned && (state.rested === 0 || gameHourIndex(now) > gameHourIndex(state.rested));
+  return owned && (state.rested === 0 || now - state.rested >= REST_COOLDOWN_MS);
 }
 
 /** Real ms until the next rest is allowed (0 = now). */
 export function restWait(state: TownHideout, now: number): number {
-  if (state.rested === 0 || gameHourIndex(now) > gameHourIndex(state.rested)) return 0;
-  return (gameHourIndex(state.rested) + 1) * GAME_HOUR_MS - now;
+  if (state.rested === 0) return 0;
+  return Math.max(0, state.rested + REST_COOLDOWN_MS - now);
 }
 
 /** A rest taken now: the heat goes to zero (the page does that) and the time is written down. */

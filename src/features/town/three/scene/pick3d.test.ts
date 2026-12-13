@@ -81,6 +81,9 @@ describe('3D town picking', () => {
     expect(g?.kind === 'tile' && g.at?.x).toBeCloseTo(10.5, 6);
     expect(g?.kind === 'tile' && g.at?.z).toBeCloseTo(12.5, 6);
     expect(pick3(toward(cam, [-3, 0, 2]), [], [], 21, walk)).toBeNull();
+    const past = pick3(toward(cam, [21.4, 0, 10.5]), [], [], 21, walk, undefined, (x, z) => x >= 21 && z > 10 && z < 11);
+    expect(past).toMatchObject({ kind: 'tile', tile: { x: 20, y: 10 }, walkable: true });
+    expect(past?.kind === 'tile' && past.at?.x).toBeCloseTo(21.4, 5);
   });
 
   it('the hovered square keeps its tile until the point is clearly over the next one (no flicker on an edge)', () => {

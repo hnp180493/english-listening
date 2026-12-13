@@ -1,18 +1,19 @@
 // The police of Westbay, non-violent (docs/town.md §28, docs/gta-plan.md §4.1): an offence on the road raises the heat
 // (./heat.ts); above PATROL_AT a patrol car comes looking, along the roads, for what was DESCRIBED (on what, what
 // colour, what top), and the scanner says what the police know (./scanner.ts). Getting away: out of the patrol's sight
-// for LOSE_AFTER seconds, or no longer looking like the description (another vehicle, off it, another top: the patrol
-// does not know you), or a place to cool down (`coolDown`). Caught: stopped, a word with the officer, a fine; no game
+// for LOSE_AFTER seconds, or no longer looking like the description once the patrol has already lost sight (another
+// vehicle, off it, another top: the patrol does not know you), or a place to cool down (`coolDown`). A look change
+// while the car is looking at you does not hide you. Caught: stopped, a word with the officer, a fine; no game
 // over. Pure: the hook in features/town/streets drives it with the real positions.
 
 import type { VehicleKind } from '../../data/townWorld';
 import type { Compass } from './streets';
 import type { Pt } from './traffic';
 
-export type Offence = 'red' | 'car' | 'thing';
+export type Offence = 'red' | 'car' | 'thing' | 'jack' | 'fight';
 /** What an offence adds to the heat. */
 /** (A red light run brings a patrol by itself: the clearest offence, and the one the lights make fair to see.) */
-export const OFFENCE_HEAT: Readonly<Record<Offence, number>> = { red: 3, car: 2, thing: 1 };
+export const OFFENCE_HEAT: Readonly<Record<Offence, number>> = { red: 3, car: 2, thing: 1, jack: 4, fight: 3 };
 /** A patrol comes looking from this heat up. */
 export const PATROL_AT = 3;
 /** A patrol sees the learner this near (tiles). */
@@ -86,9 +87,15 @@ export function startSearch(me: Seen, offence: Offence, thing: string | null, fr
   return { unit, look: me.look, offence, thing, last: me, patrol: { x: from.x, y: from.y, route: [], heading: 0 }, unseen: 0, close: 0, bulletinIn: BULLETIN_EVERY };
 }
 
-/** The patrol sees the learner: near enough, and they still look as described. */
-export function sees(s: Pick<Search, 'patrol' | 'look'>, me: Seen): boolean {
-  return Math.hypot(me.x - s.patrol.x, me.y - s.patrol.y) <= SIGHT && sameLook(s.look, me.look);
+/**
+ * The patrol sees the learner: near enough, and they still look as described — or they had eyes on them a moment ago.
+ * Getting off, changing vehicle or changing top only hides you after the patrol has already lost sight. Doing it
+ * while the car is looking at you does not (owner 2026-12-12: "xuống xe là trốn được à?").
+ */
+export function sees(s: Pick<Search, 'patrol' | 'look' | 'unseen'>, me: Seen): boolean {
+  if (Math.hypot(me.x - s.patrol.x, me.y - s.patrol.y) > SIGHT) return false;
+  if (sameLook(s.look, me.look)) return true;
+  return s.unseen <= 0;
 }
 
 /**

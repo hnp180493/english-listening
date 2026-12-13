@@ -14,12 +14,14 @@ import { useSettings } from '../../core/settings';
 import { setTownUi, useTownUi } from './townUi';
 import { GFX_LABEL, GFX_OPTIONS, gfxSummary, useAutoLevel, useGfxChoice } from './graphicsUi';
 import { setGfxChoice } from '../../core/town/graphics';
+import { SoftSwitch } from './softStage';
+import AdminTimeScale from './AdminTimeScale';
 import { asIs, getLang, tl } from '../../i18n';
 import './townSettings.css';
 
 const num = (n: number) => asIs(n.toLocaleString(getLang() === 'en' ? 'en-US' : 'vi-VN'));
 
-export default function TownSettingsButton({ city = false }: { city?: boolean }) {
+export default function TownSettingsButton({ city = false, onCinema }: { city?: boolean; onCinema?: () => void }) {
   const ui = useTownUi();
   const gfx = useGfxChoice();
   const autoLevel = useAutoLevel();
@@ -68,7 +70,9 @@ export default function TownSettingsButton({ city = false }: { city?: boolean })
               </label>
             ))}
             <p className="town-set-sub">{gfx === 'auto' ? 'Tự hạ khi hình giật. Khử răng cưa đổi khi vào lại thị trấn.' : gfxSummary(gfx)}</p>
+            <SoftSwitch variant="pop" />
           </fieldset>
+          <AdminTimeScale />
           {city && (
             <fieldset className="town-set-group">
               <legend className="town-set-legend">Giọng người Westbay</legend>
@@ -87,10 +91,22 @@ export default function TownSettingsButton({ city = false }: { city?: boolean })
               ) : null}
             </fieldset>
           )}
+          {onCinema && (
+            <button
+              type="button"
+              className="btn btn-soft btn-sm town-set-more"
+              onClick={() => {
+                close();
+                onCinema();
+              }}
+            >
+              Cinema: xem toàn cảnh
+            </button>
+          )}
           <p className="town-set-sub">Chỉ trên trình duyệt này. Không bao giờ gọi giọng AI trả phí.</p>
           <button
             type="button"
-            className="btn btn-ghost btn-sm town-set-more"
+            className="btn btn-soft btn-sm town-set-more"
             onClick={() => {
               close();
               navigate('settings');

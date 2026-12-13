@@ -396,6 +396,8 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
   }, [playing, give, next]);
 
   const missed = useMemo(() => (result && shift ? shift.lines.filter((l) => l.outcome !== 'right').map((l) => CAFE_ORDERS.find((o) => o.id === l.orderId)).filter((o): o is CafeOrder => !!o) : []), [result, shift]);
+  // the orders served right: closed, so the learner can open them and hear them again
+  const served = useMemo(() => (result && shift ? shift.lines.filter((l) => l.outcome === 'right').map((l) => CAFE_ORDERS.find((o) => o.id === l.orderId)).filter((o): o is CafeOrder => !!o) : []), [result, shift]);
 
   // ── the result of a shift ──
   if (shift && result) {
@@ -419,6 +421,16 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
           {result.bond > 0 && <li>Emma quý bạn hơn: thân thiết +{result.bond}</li>}
           {result.friends.length > 0 && <li>Khách quý bạn hơn: {result.friends.map((id) => townPlace(id)?.resident).join(', ')}</li>}
         </ul>
+        {served.length > 0 && (
+          <details className="town-cafe-served">
+            <summary className="town-cafe-sub">{tl`Xem lại ${served.length} khách bạn giao đúng`}</summary>
+            <ul className="town-cafe-missed-list">
+              {served.map((o) => (
+                <MissedOrder key={o.id} order={o} />
+              ))}
+            </ul>
+          </details>
+        )}
         {missed.length > 0 && (
           <div className="town-cafe-missed">
             <h4 className="town-cafe-sub">{tl`Nghe lại ${missed.length} khách bạn giao chưa đúng`}</h4>

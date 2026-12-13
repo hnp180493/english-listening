@@ -150,8 +150,6 @@ interface Act {
   rain?: boolean;
   turn?: number;
   classic?: boolean;
-  /** Dressed for the wedding (`?wedding`, chars/wedding.ts), put on after a quarter of a second, mid-pose as in the town. */
-  wedding?: WeddingRole;
 }
 
 /** `…?gait` in the address: a stride and a turn of the pedals frame by frame, and each vehicle's seat. */
@@ -203,32 +201,149 @@ const STRIDE_ROWS: readonly { name: string; who: string; action: CharAction; spe
 const STRIDE_PHASES = 8;
 
 /**
- * `…?wedding` in the address: the wedding's clothes (chars/vrmGarments.ts dressWedding, chars/wedding.ts for the code
- * body) on the learner of either sex, residents who can be married (Emma, Leo, Kim with her coat put away), two of
- * Westbay (tinted bases) and the code bodies: standing, two phases of a walk at the everyday pace, and the back; each
- * half turned and side on.
+ * `…?wedding` in the address: the wedding's clothes (chars/vrmWedding.ts dressWedding, chars/wedding.ts for the code
+ * body) on everybody who can marry: the learner of either sex, every suitor of the town and of Westbay (the brides,
+ * then the grooms), the code bodies, then couples side by side. Each from the front, three-quarters, the back, and
+ * mid-stride side on (the springs of the skirt and the veil have run: the stride's sway shows in the still).
+ * `…?wedding=cafe,square` shows only those (and the couples they are in).
  */
 const WEDDING_SHEET = typeof window !== 'undefined' && window.location.hash.includes('wedding');
-const WEDDING_WHO: readonly { name: string; who: string; role: WeddingRole; classic?: boolean }[] = [
-  { name: 'Người chơi nam', who: 'player-m', role: 'groom' },
-  { name: 'Emma', who: 'cafe', role: 'bride' },
-  { name: 'Người chơi nữ', who: 'player-f', role: 'bride' },
-  { name: 'Leo', who: 'square', role: 'groom' },
-  { name: 'Kim', who: 'clinic', role: 'bride' },
-  { name: 'Tess', who: 'tess', role: 'bride' },
-  { name: 'Rico', who: 'rico', role: 'groom' },
-  { name: 'Kiểu cũ nam', who: 'player-m', role: 'groom', classic: true },
-  { name: 'Kiểu cũ Emma', who: 'cafe', role: 'bride', classic: true },
+const WEDDING_ONLY = typeof window !== 'undefined' ? (/wedding=([\w,-]+)/.exec(window.location.hash)?.[1] ?? '').split(',').filter(Boolean) : [];
+interface WedWho {
+  id: string;
+  name: string;
+  role: WeddingRole;
+  classic?: boolean;
+}
+/** The views of one person: the camera's angle round them (π/2: in front), and whether they walk. */
+const WEDDING_VIEWS: readonly { key: string; yaw: number; walk?: boolean }[] = [
+  { key: 'front', yaw: Math.PI / 2 },
+  { key: 'three-quarter', yaw: Math.PI / 2 - 0.7 },
+  { key: 'back', yaw: -Math.PI / 2 + 0.4 },
+  { key: 'walk', yaw: 0.15, walk: true },
 ];
-const WEDDING_DOING: readonly { name: string; action: CharAction; speed: number; phase?: number; turn?: number }[] = [
-  { name: 'đứng', action: 'idle', speed: 0 },
-  { name: 'đi 3/8', action: 'walk', speed: 1.6, phase: 2 / 8 },
-  { name: 'đi 7/8', action: 'walk', speed: 1.6, phase: 6 / 8 },
-  { name: 'sau lưng', action: 'idle', speed: 0, turn: Math.PI },
+const WEDDING_COUPLE_VIEWS: readonly { key: string; yaw: number; walk?: boolean }[] = [
+  { key: 'front', yaw: Math.PI / 2 },
+  { key: 'three-quarter', yaw: Math.PI / 2 - 0.6 },
+  { key: 'back', yaw: -Math.PI / 2 },
+  { key: 'walk', yaw: Math.PI / 2 - 0.9, walk: true },
 ];
 
+/** Everybody who can marry, brides first (data/romance, data/city/romance: a suitor courted by a man is a bride). */
+async function weddingPeople(): Promise<{ people: WedWho[]; couples: [WedWho, WedWho][] }> {
+  const { SUITORS } = await import('../../data/romance');
+  const { CITY_SUITORS } = await import('../../data/city/romance');
+  const { cityPerson } = await import('../../core/town/cityPeople');
+  const nameOf = (id: string) => townPlace(id)?.resident ?? cityPerson(id)?.name ?? id;
+  const suitors: WedWho[] = [...SUITORS, ...CITY_SUITORS].map((s) => ({ id: s.placeId, name: nameOf(s.placeId), role: s.courtedBy === 'male' ? 'bride' : 'groom' }));
+  const all: WedWho[] = [
+    { id: 'player-f', name: 'Người chơi nữ', role: 'bride' },
+    ...suitors.filter((w) => w.role === 'bride'),
+    { id: 'player-m', name: 'Người chơi nam', role: 'groom' },
+    ...suitors.filter((w) => w.role === 'groom'),
+    { id: 'player-m', name: 'Kiểu cũ nam', role: 'groom', classic: true },
+    { id: 'cafe', name: 'Kiểu cũ Emma', role: 'bride', classic: true },
+  ];
+  const by = (id: string) => all.find((w) => w.id === id && !w.classic);
+  const couples = (
+    [
+      ['player-m', 'cafe'],
+      ['square', 'player-f'],
+      ['player-m', 'tess'],
+      ['rico', 'player-f'],
+    ] as const
+  ).flatMap(([g, b]) => {
+    const groom = by(g);
+    const bride = by(b);
+    return groom && bride ? [[groom, bride] as [WedWho, WedWho]] : [];
+  });
+  const keep = (w: WedWho) => !WEDDING_ONLY.length || WEDDING_ONLY.includes(w.id);
+  return { people: all.filter(keep), couples: couples.filter(([g, b]) => keep(g) || keep(b)) };
+}
+
+/** One person or a couple in wedding clothes, drawn from each view (the same people for the views that stand). */
+async function drawWedding(cells: readonly (HTMLCanvasElement | null)[], who: readonly WedWho[], views: readonly { yaw: number; walk?: boolean }[], w: number, h: number): Promise<void> {
+  const make = async () => {
+    const chars = [];
+    for (const p of who) {
+      const ch = OTHERS[p.id] ? createPerson(p.id, OTHERS[p.id]) : createPerson(p.id);
+      const v = vrmFor(p.id, ch.look, import.meta.env.BASE_URL);
+      if (!p.classic) await wearVrm(ch, v.url, v);
+      chars.push(ch);
+    }
+    return chars;
+  };
+  for (const walk of [false, true]) {
+    const mine = views.map((v, i) => ({ ...v, i })).filter((v) => !!v.walk === walk && cells[v.i]);
+    if (!mine.length) continue;
+    const chars = await make();
+    // side by side, as near as the gown lets them (its hem is about a fifth of her height out): the groom on the
+    // bride's right (her left as seen), turned a little towards each other. The studio's units are the town's, so
+    // the spacing follows the height.
+    const h0 = Math.max(0.2, chars[0].headTop(at.set(0, 0, 0)).y);
+    const xs = chars.length > 1 ? [-0.21 * h0, 0.21 * h0] : [0];
+    chars.forEach((ch, k) => {
+      ch.setHeading(Math.PI / 2 + (chars.length > 1 && !walk ? (k === 0 ? 0.25 : -0.25) : 0), true);
+      ch.setAction(walk ? 'walk' : 'idle');
+    });
+    let seconds = 1;
+    const speed = walk ? 1.6 : 0;
+    if (walk) {
+      const top = chars[0].headTop(at.set(0, 0, 0)).y - chars[0].root.position.y;
+      const cadence = avatarCadence(speed, top);
+      const cycle = cadence > 0 ? 2 / cadence : 1;
+      seconds = Math.ceil(1.6 / cycle) * cycle + 0.3 * cycle;
+    }
+    const dt = walk ? 1 / 240 : 1 / 60;
+    for (let t = 0; t < seconds - 1e-9; t += dt)
+      chars.forEach((ch, k) => {
+        ch.root.position.x = xs[k];
+        ch.root.position.z += speed * dt;
+        if (t <= 0.25 && t + dt > 0.25) ch.setWedding(who[k].role);
+        ch.update(dt, speed);
+      });
+    // (not mid-blink: a picture taken as the lids came down made a bride look half asleep)
+    const blinking = () => chars.some((ch) => ch.animator.face.eyes === 'half' || ch.animator.face.eyes === 'closed');
+    for (let n = 0; !walk && n < 60 && blinking(); n++) chars.forEach((ch) => ch.update(1 / 60, 0));
+    const st = charStudio();
+    chars.forEach((ch, k) => {
+      if (!ch.wedding) ch.setWedding(who[k].role);
+      ch.root.position.set(xs[k], 0, 0);
+      st.scene.add(ch.root);
+      ch.root.updateMatrixWorld(true);
+    });
+    const tall = Math.max(...chars.map((ch) => Math.max(0.2, ch.headTop(at.set(0, 0, 0)).y))) * 1.1;
+    const cam = st.camera;
+    cam.aspect = w / h;
+    cam.fov = 24;
+    const span = Math.max(chars.length > 1 ? tall * 1.08 : tall, chars.length > 1 ? (tall * 1.1 * h) / w : 0);
+    const dist = (span * 0.5) / Math.tan((cam.fov * Math.PI) / 360) / 0.9;
+    const mid = tall * 0.47;
+    for (const v of mine) {
+      cam.position.set(Math.cos(v.yaw) * dist, mid + 0.06 * tall + dist * 0.05, Math.sin(v.yaw) * dist);
+      cam.near = 0.02;
+      cam.far = 30;
+      cam.lookAt(0, mid, 0);
+      cam.updateProjectionMatrix();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const out = canvasOf(w * dpr, h * dpr);
+      const ok = paint(st, out);
+      const c = cells[v.i];
+      const ctx = c?.getContext('2d');
+      if (!ok || !c || !ctx) continue;
+      c.width = out.width;
+      c.height = out.height;
+      ctx.drawImage(out, 0, 0);
+    }
+    for (const ch of chars) {
+      st.scene.remove(ch.root);
+      ch.dispose();
+    }
+  }
+}
+
 const ACTIONS: readonly Act[] = WEDDING_SHEET
-  ? WEDDING_WHO.flatMap((w) => WEDDING_DOING.map((d): Act => ({ name: `${w.name} ${d.name}`, action: d.action, speed: d.speed, seconds: 1, who: w.who, classic: w.classic, wedding: w.role, phase: d.phase, turn: d.turn })))
+  ? []
   : UMBRELLA_SHEET
   ? UMBRELLA_WHO.flatMap((w) =>
       UMBRELLA_DOING.flatMap((d) => UMBRELLA_TURNS.map((turn, k): Act => ({ name: `${w.name} ${d.name} ${k * 90}°`, action: d.action, speed: d.speed, seconds: d.seconds, who: w.who, classic: w.classic, rain: true, turn }))),
@@ -292,10 +407,8 @@ async function drawAction(c: HTMLCanvasElement, a: Act, w: number, h: number, si
   const dt = a.phase !== undefined ? 1 / 240 : 1 / 60;
   for (let t = 0; t < seconds - 1e-9; t += dt) {
     if (!a.ride) ch.root.position.z += a.speed * dt;
-    if (a.wedding && t <= 0.25 && t + dt > 0.25) ch.setWedding(a.wedding);
     ch.update(dt, a.speed);
   }
-  if (a.wedding && !ch.wedding) ch.setWedding(a.wedding);
   ch.root.position.set(0, 0, 0);
   const st = charStudio();
   st.scene.add(ch.root);
@@ -313,10 +426,10 @@ async function drawAction(c: HTMLCanvasElement, a: Act, w: number, h: number, si
   cam.aspect = w / h;
   cam.fov = 24;
   // (framed on the avatar's own height: a sheet of phases has to show the legs; the older sheets keep their frame)
-  const tall = a.phase !== undefined || a.wedding ? Math.max(0.2, ch.headTop(at.set(0, 0, 0)).y) * 1.12 : a.rain ? Math.max(0.2, ch.headTop(at.set(0, 0, 0)).y) * 1.45 : 1.7;
+  const tall = a.phase !== undefined ? Math.max(0.2, ch.headTop(at.set(0, 0, 0)).y) * 1.12 : a.rain ? Math.max(0.2, ch.headTop(at.set(0, 0, 0)).y) * 1.45 : 1.7;
   const dist = (tall * 0.5) / Math.tan((cam.fov * Math.PI) / 360) / 0.86;
   const yaw = side ? 0.12 : Math.PI / 2 - 0.5;
-  const mid = a.phase !== undefined || a.rain || a.wedding ? tall * 0.46 : 0.72;
+  const mid = a.phase !== undefined || a.rain ? tall * 0.46 : 0.72;
   cam.position.set(Math.cos(yaw) * dist, mid + 0.08 * tall + dist * 0.06, Math.sin(yaw) * dist);
   cam.near = 0.02;
   cam.far = 30;
@@ -355,7 +468,10 @@ const OTHERS: Record<string, CharacterLook> = {
   kid1: passerLook(5, true),
   kid2: passerLook(12, true),
 };
-const CAST_IDS: readonly string[] = [...VRM_IDS, ...Object.keys(OTHERS)];
+/** `…?cast=cinema,park` shows only those, larger (to look at one face closely). */
+const CAST_ONLY = typeof window !== 'undefined' ? (/cast=([\w,-]+)/.exec(window.location.hash)?.[1] ?? '').split(',').filter(Boolean) : [];
+const CAST_IDS: readonly string[] = [...VRM_IDS, ...Object.keys(OTHERS)].filter((id) => CAST_ONLY.length === 0 || CAST_ONLY.includes(id));
+const CAST_K = CAST_ONLY.length > 0 ? 2.6 : 1;
 
 /** `…?cast` in the address: every resident in the avatar baked for them (public/vrm), body and face. */
 const SHOW_CAST = typeof window !== 'undefined' && window.location.hash.includes('cast');
@@ -424,6 +540,11 @@ const SKIP_ROWS = typeof window !== 'undefined' && /acts|bases|cast|gait|worn|el
 
 const W = 190;
 const H = 300;
+/** The wedding sheet's pictures: one person, a couple (`…&big`: twice the size, to look closely). */
+const WED_K = typeof window !== 'undefined' && /[?&]big/.test(window.location.hash) ? 2.2 : 1;
+const WED_W = Math.round(200 * WED_K);
+const WED_CW = Math.round(280 * WED_K);
+const WED_H = Math.round(300 * WED_K);
 const F = 190;
 
 type Cell = HTMLCanvasElement | null;
@@ -436,7 +557,41 @@ export default function ModelPreview() {
   const cast = useRef<Cell[]>([]);
   const elders = useRef<Cell[]>([]);
   const garments = useRef<Cell[]>([]);
+  const wedCells = useRef<Cell[]>([]);
+  const [wed, setWed] = useState<{ people: WedWho[]; couples: [WedWho, WedWho][] } | null>(null);
   const [note, setNote] = useState('');
+  // the wedding sheet: who is on it (read from the romance data), then each drawn in turn
+  useEffect(() => {
+    if (!WEDDING_SHEET) return;
+    let gone = false;
+    void weddingPeople().then((w) => void (!gone && setWed(w)));
+    return () => {
+      gone = true;
+    };
+  }, []);
+  useEffect(() => {
+    if (!wed) return;
+    const live = { gone: false };
+    void (async () => {
+      try {
+        for (let i = 0; i < wed.people.length && !live.gone; i++) {
+          const n = WEDDING_VIEWS.length;
+          await drawWedding(wedCells.current.slice(i * n, i * n + n), [wed.people[i]], WEDDING_VIEWS, WED_W, WED_H);
+        }
+        const base = wed.people.length * WEDDING_VIEWS.length;
+        for (let i = 0; i < wed.couples.length && !live.gone; i++) {
+          const n = WEDDING_COUPLE_VIEWS.length;
+          await drawWedding(wedCells.current.slice(base + i * n, base + i * n + n), wed.couples[i], WEDDING_COUPLE_VIEWS, WED_CW, WED_H);
+        }
+        if (!live.gone) setNote('xong');
+      } catch (e) {
+        if (!live.gone) setNote(e instanceof Error ? e.message : String(e));
+      }
+    })();
+    return () => {
+      live.gone = true;
+    };
+  }, [wed]);
 
   useEffect(() => {
     const live = { gone: false };
@@ -464,8 +619,8 @@ export default function ModelPreview() {
         for (let i = 0; SHOW_CAST && i < CAST_IDS.length && !live.gone; i++) {
           const body = cast.current[i * 2];
           const face = cast.current[i * 2 + 1];
-          if (body) await drawResident(CAST_IDS[i], body, 150, 250, false);
-          if (face) await drawResident(CAST_IDS[i], face, 170, 170, true);
+          if (body) await drawResident(CAST_IDS[i], body, 150 * CAST_K, 250 * CAST_K, false);
+          if (face) await drawResident(CAST_IDS[i], face, 170 * CAST_K, 170 * CAST_K, true);
         }
         for (let i = 0; SHOW_ELDERS && i < ELDERS.length && !live.gone; i++) {
           const [before, after, front, body] = [0, 1, 2, 3].map((k) => elders.current[i * 4 + k]);
@@ -492,7 +647,7 @@ export default function ModelPreview() {
           if (front) await drawAction(front, ACTIONS[i], 150, 230, false);
           if (side) await drawAction(side, ACTIONS[i], 150, 230, true);
         }
-        if (!live.gone) setNote('xong');
+        if (!live.gone && !WEDDING_SHEET) setNote('xong');
       } catch (e) {
         if (!live.gone) setNote(e instanceof Error ? e.message : String(e));
       }
@@ -512,8 +667,8 @@ export default function ModelPreview() {
           {CAST_IDS.map((id, i) => (
             <li key={id} className="adm-model">
               <div className="adm-look-pair">
-                <canvas ref={(el) => void (cast.current[i * 2] = el)} className="adm-pic" style={{ width: 150, height: 250 }} />
-                <canvas ref={(el) => void (cast.current[i * 2 + 1] = el)} className="adm-pic" style={{ width: 170, height: 170 }} />
+                <canvas ref={(el) => void (cast.current[i * 2] = el)} className="adm-pic" style={{ width: 150 * CAST_K, height: 250 * CAST_K }} />
+                <canvas ref={(el) => void (cast.current[i * 2 + 1] = el)} className="adm-pic" style={{ width: 170 * CAST_K, height: 170 * CAST_K }} />
               </div>
               <span className="adm-scene">{townPlace(id)?.resident ?? id}</span>
             </li>
@@ -561,6 +716,44 @@ export default function ModelPreview() {
           ))}
         </ul>
       )}
+      {wed && (
+        <>
+          {(['bride', 'groom'] as const).map((role) => !wed.people.some((p) => p.role === role) ? null : (
+            <div key={role} className="stack-md">
+              <h3 className="adm-sub">{role === 'bride' ? 'Cô dâu: trước, 3/4, sau lưng, đang đi' : 'Chú rể: trước, 3/4, sau lưng, đang đi'}</h3>
+              <ul className="adm-faces">
+                {wed.people.map((p, i) =>
+                  p.role !== role ? null : (
+                    <li key={`${p.id}-${p.classic ? 'c' : 'v'}`} className="adm-model">
+                      <div className="adm-look-pair">
+                        {WEDDING_VIEWS.map((v, k) => (
+                          <canvas key={v.key} ref={(el) => void (wedCells.current[i * WEDDING_VIEWS.length + k] = el)} className="adm-pic" style={{ width: WED_W, height: WED_H }} />
+                        ))}
+                      </div>
+                      <span className="adm-scene">{p.name}</span>
+                    </li>
+                  ),
+                )}
+              </ul>
+            </div>
+          ))}
+          {wed.couples.length > 0 && <h3 className="adm-sub">Cặp đôi</h3>}
+          <ul className="adm-faces">
+            {wed.couples.map(([g, b], i) => (
+              <li key={`${g.id}-${b.id}`} className="adm-model">
+                <div className="adm-look-pair">
+                  {WEDDING_COUPLE_VIEWS.map((v, k) => (
+                    <canvas key={v.key} ref={(el) => void (wedCells.current[wed.people.length * WEDDING_VIEWS.length + i * WEDDING_COUPLE_VIEWS.length + k] = el)} className="adm-pic" style={{ width: WED_CW, height: WED_H }} />
+                  ))}
+                </div>
+                <span className="adm-scene">
+                  {g.name} · {b.name}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {SHOW_BASES && (
         <ul className="adm-faces">
           {BASES.map((name, i) => (
@@ -574,7 +767,7 @@ export default function ModelPreview() {
           ))}
         </ul>
       )}
-      <h3 className="adm-sub">Thân VRoid với động tác của game (nhìn chéo và nhìn ngang)</h3>
+      {!WEDDING_SHEET && <h3 className="adm-sub">Thân VRoid với động tác của game (nhìn chéo và nhìn ngang)</h3>}
       <ul className="adm-faces">
         {ACTIONS.map((x, i) => (
           <li key={x.name} className="adm-model">

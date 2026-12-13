@@ -306,7 +306,8 @@ export default function Exercise({
                   result={decoded}
                   compact
                   activeAnnotationId={activeAnn}
-                  onAnnotationClick={(id) => setActiveAnn((cur) => (cur === id ? null : id))}
+                  onAnnotationClick={setActiveAnn}
+                  onAnnotationClose={() => setActiveAnn(null)}
                 />
               </div>
               <CarefulListen player={player} />

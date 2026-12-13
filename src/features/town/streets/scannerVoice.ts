@@ -1,6 +1,7 @@
-// The voices of Westbay's police (core/town/scanner.ts): Dispatch, the patrol's unit, the officer at a stop. New
-// characters, only heard: the browser's voice (a name of their own, `scene-…`, so no clip is ever looked up or made:
-// docs/city.md §5, §17), connected as the decoder writes it, "Nghe chậm" slower and still connected. One at a time.
+// The voices of Westbay's police (core/town/scanner.ts): Dispatch, the patrol's unit, the officer at a stop.
+// A line whose clip is made plays that clip (Gemini, or Kokoro where the manifest says so); a line without one stays
+// the browser's voice, never the paid AI voice. Connected as the decoder writes it, "Nghe chậm" slower and still
+// connected. One at a time. A storm cuts the call sign: that line is said in pieces, in the browser's voice.
 
 import { getSettings } from '../../../core/settings';
 import type { ScanLine } from '../../../core/town/scanner';
@@ -8,6 +9,8 @@ import { speak, stopSpeaking, type SpeakOptions, type SpeakVoice } from '../../.
 import { dictationAudio } from '../../dictation/decodeCache';
 import { scannerStatic, staticPieces, stormStatic } from '../../../core/town/skyRules';
 import { skyNow } from '../../../core/town/skyNow';
+import { scannerClipVoice } from '../../../core/town/scannerClips';
+import { westbaySpeakVoice } from '../../../core/town/cityVoices';
 
 const VOICE: Readonly<Record<ScanLine['who'], SpeakVoice | null>> = {
   dispatch: { voice: 'scene-police-dispatch', gender: 'female' },
@@ -32,7 +35,9 @@ export async function sayScan(lines: readonly ScanLine[], slow = false): Promise
     if (cut !== l.text) await new Promise((r) => window.setTimeout(r, 700));
     if (g !== gen) continue;
     const text = dictationAudio({ text: staticPieces(cut).join(' '), level: 2 }).connected.trim();
-    const opts: SpeakOptions = { mode: 'connected', voice, browserOnly: true, volume: l.who === 'officer' ? 1 : 0.85, ...(slow ? { slow: true } : { rate: getSettings().rate || 1 }) };
+    // a clip cannot be quieter, and a broken line is said in pieces: those stay the browser's
+    const clipped = cut === l.text ? westbaySpeakVoice(scannerClipVoice(l.who), text, voice) : voice;
+    const opts: SpeakOptions = { mode: 'connected', voice: clipped, browserOnly: true, ...(slow ? { slow: true } : { rate: getSettings().rate || 1 }) };
     try {
       await speak(text, opts);
     } catch {

@@ -12,7 +12,7 @@ import { cityPerson } from '../core/town/cityPeople';
  * A thing built on an avatar's head, as the resident's drawn portrait has it: glasses, sunglasses (worn, or pushed up
  * into the hair), a crown of flowers, a cap or a uniform's peaked cap of a colour, a bun of the hair's colour.
  */
-export type VrmExtra = 'glasses' | 'sunglasses' | 'shades-up' | 'flowers' | `cap:#${string}` | `peaked:#${string}` | `bun:#${string}`;
+export type VrmExtra = 'glasses' | 'sunglasses' | 'shades-up' | 'flowers' | `cap:#${string}` | `peaked:#${string}` | `bun:#${string}` | 'updo';
 
 /**
  * How old a face is drawn (every VRoid sample has a young anime face: chars/vrmAge.ts draws age on a copy of its face
@@ -36,6 +36,11 @@ export interface VrmFace {
   beardColor?: string;
   /** Stubble drawn on the skin as well (a moustache over a shadow of a beard: Gus). */
   stubble?: boolean;
+  /**
+   * A lively face at rest: a small smile and the eyes a little wider (Zoe; owner, 2026-12-10: "nhìn như chán đời sắp
+   * chết", her portrait's "excited sparkle"). A line's own face goes over it.
+   */
+  bright?: boolean;
 }
 
 export interface VrmPerson {
@@ -62,7 +67,8 @@ const PEOPLE: Readonly<Record<string, VrmPerson>> = {
   school: { extras: ['glasses'] },
   station: { extras: ['peaked:#27365a'] },
   clinic: {},
-  cinema: {},
+  // (Zoe: her hair up in a bun on top, as in her portrait; the bake cut away what hung down: scripts/vrm-recipes.json "up")
+  cinema: { extras: ['updo'], face: { bright: true } },
   phone: {},
   park: { extras: ['flowers'] },
   board: { extras: ['shades-up'] },
@@ -72,7 +78,7 @@ const PEOPLE: Readonly<Record<string, VrmPerson>> = {
  * Goes up when the files are baked again: it is part of each file's address, so browsers and the service worker (its
  * cache of avatars is cache-first, public/sw.js) fetch the new ones.
  */
-export const VRM_VERSION = 6;
+export const VRM_VERSION = 8;
 
 /** Colours for a tintable base: its hair and clothes are baked white, its skin to BASE_SKIN. */
 export interface VrmTint {
@@ -221,6 +227,11 @@ function baseFor(id: string, look: LookLike, elder = false): { base: string; bal
     if (woman) return { base: 'f-elder', bald: false };
     return { base: has('tie') || has('collar') || has('coat') ? 'm-elder-shirt' : 'm-elder-jacket', bald: style === 'bald' };
   }
+  // The learner's clothes are the wardrobe's, not the hair's. A man's three bases are a jacket, a hoodie and a
+  // shirt: picking the base from the hair swapped the garment when the hairstyle changed (owner, 2026-12-12).
+  // One shirt for every style; bald only hides the hair. A woman's bases are one cardigan, so her hair can still
+  // pick the base.
+  if (id === 'player' && !woman) return { base: 'm-shirt', bald: style === 'bald' };
   if (woman) {
     // (the hair nearest the portrait: curls and a bun take the fluffy hair with buns, short spiky hair the bob)
     const base = style === 'long' ? 'f-long' : style === 'ponytail' || style === 'pigtails' ? 'f-tail' : style === 'bob' || style === 'spiky' || style === 'short' ? 'f-bob' : style === 'bun' || style === 'curly' ? 'f-buns' : WOMEN[hash(id) % WOMEN.length];
@@ -244,8 +255,14 @@ export function vrmOf(id: string, base: string): VrmWear | null {
 
 /** The avatar of anybody: their own file (a resident of the town), else a tintable base in their look's colours. */
 export function vrmFor(id: string, look: LookLike, base: string): VrmWear {
-  const own = vrmOf(id, base);
-  if (own) return own;
+  return vrmOf(id, base) ?? vrmBaseFor(id, look, base);
+}
+
+/**
+ * The tintable base in somebody's look's colours, even for a resident with a file of their own: what is tried when
+ * that file did not load (chars/vrmPeople.ts), so nobody falls back to the body built in code for a missing file.
+ */
+export function vrmBaseFor(id: string, look: LookLike, base: string): VrmWear {
   const face = faceOf(id, look);
   const pick = baseFor(id, look, !!face?.age);
   const kid = (look.scale ?? 1) < 0.9;
