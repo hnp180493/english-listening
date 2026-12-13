@@ -216,8 +216,10 @@ interface Hold {
   total: number;
   /** The game's day index (game days since the epoch) that is day 1 on this machine (null: not yet set). */
   dayBase: number | null;
-  /** The real time the open talk began (null: no talk open). */
+  /** The real time the open hold began (null: no hold open). */
   since: number | null;
+  /** The real time the page was closed while away from the town (null: not away when it closed). */
+  awayFrom: number | null;
 }
 let hold: Hold | null = null;
 
@@ -228,7 +230,8 @@ function currentHold(): Hold {
     const total = typeof r.total === 'number' && Number.isFinite(r.total) && r.total >= 0 ? r.total : 0;
     // a talk still open when the page went away is ended there (the stored start is not trusted: see pagehide)
     const dayBase = typeof r.dayBase === 'number' && Number.isInteger(r.dayBase) ? r.dayBase : null;
-    hold = { total, dayBase, since: null };
+    const awayFrom = typeof r.awayFrom === 'number' && Number.isFinite(r.awayFrom) ? r.awayFrom : null;
+    hold = { total, dayBase, since: null, awayFrom };
   }
   return hold;
 }
@@ -243,16 +246,26 @@ function saveHold(): void {
   if (typeof window !== 'undefined') saveJSON(KEYS.gameHold, currentHold());
 }
 
-/** A conversation opened: the game's time stands still from now until `releaseGameClock`. */
-export function holdGameClock(real: number = Date.now()): void {
+/** Why the clock stands still: a conversation, or the player is outside the town (the time is not theirs there). */
+export type HoldWhy = 'talk' | 'away';
+
+/** The reasons open on this page (in memory: a reload ends them, see `leaveAwayHold`). */
+const openHolds = new Set<HoldWhy>();
+
+/** A conversation opened, or the player went away from the town: the game's time stands still until released. */
+export function holdGameClock(real: number = Date.now(), why: HoldWhy = 'talk'): void {
+  if (openHolds.has(why)) return;
   const h = currentHold();
-  if (h.since !== null) return;
-  h.since = real;
-  saveHold();
+  if (openHolds.size === 0) {
+    h.since = real;
+    saveHold();
+  }
+  openHolds.add(why);
 }
 
-/** The conversation closed: the time it held is counted, and the clock goes on from where it stood. */
-export function releaseGameClock(real: number = Date.now()): void {
+/** The reason ended: when none is left, the time it held is counted and the clock goes on from where it stood. */
+export function releaseGameClock(real: number = Date.now(), why: HoldWhy = 'talk'): void {
+  if (!openHolds.delete(why) || openHolds.size > 0) return;
   const h = currentHold();
   if (h.since === null) return;
   h.total += Math.max(0, real - h.since);
@@ -260,9 +273,42 @@ export function releaseGameClock(real: number = Date.now()): void {
   saveHold();
 }
 
+/**
+ * The player is in the town (`inTown`) or away from it. Away holds the game's time; back in the town it goes on.
+ * Called on every page change.
+ */
+export function setTownHold(inTown: boolean, real: number = Date.now()): void {
+  if (inTown) releaseGameClock(real, 'away');
+  else holdGameClock(real, 'away');
+}
+
+/**
+ * The page is closing: the away hold is counted up to now, and the time until the page opens again is remembered,
+ * so the game's clock does not run while the app is shut.
+ */
+export function leaveAwayHold(real: number, away: boolean): void {
+  if (!away) return;
+  releaseGameClock(real, 'away');
+  const h = currentHold();
+  h.awayFrom = real;
+  saveHold();
+}
+
+/** The page opened: the time it was shut while away is held too; then the away hold starts again if still away. */
+export function resumeAwayHold(real: number, away: boolean): void {
+  const h = currentHold();
+  if (h.awayFrom !== null) {
+    h.total += Math.max(0, real - h.awayFrom);
+    h.awayFrom = null;
+    saveHold();
+  }
+  setTownHold(!away, real);
+}
+
 /** Tests only: no hold, nothing stored. */
 export function resetHoldForTests(): void {
-  hold = { total: 0, dayBase: null, since: null };
+  openHolds.clear();
+  hold = { total: 0, dayBase: null, since: null, awayFrom: null };
 }
 
 /**
