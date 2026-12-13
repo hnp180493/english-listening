@@ -194,6 +194,8 @@ export function cleanReply(raw: string): string {
   s = s.replace(/^```[a-z]*\s*/i, '').replace(/\s*```\s*$/, '');
   s = s.replace(/[\s*_`]+$/, '').replace(/^[\s*_]+(?=\S)/, (m) => (m.includes('*') || m.includes('_') ? '' : m));
   s = s.replace(/^(?:reply|message|text)\s*:\s*/i, '');
+  // the chat shows plain text: *emphasis* and **bold** from the model would show as asterisks
+  s = s.replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?;:]|$)/g, '$1$2');
   const q = /^"([^"]+)"$/.exec(s) ?? /^“([^”]+)”$/.exec(s);
   if (q) s = q[1];
   return s.trim();
