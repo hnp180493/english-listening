@@ -331,6 +331,7 @@ const page: Record<string, string> = {
   'xe của hãng taxi Rico': 'car from Rico\'s taxi firm',
   'ngựa của nông trại': 'farm\'s horse',
   'Gọi {} tới chỗ bạn': 'Call the {0} to where you are',
+  'Gọi {} tới chỗ bạn (G)': 'Call the {0} to where you are (G)',
   'Xuống xe': 'Get off',
   'Xuống xe (E)': 'Get off (E)',
   'Lên {} (E)': 'Ride {0} (E)',
