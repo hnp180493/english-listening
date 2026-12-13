@@ -133,7 +133,7 @@ describe('wetAt: the ground gets wet in the rain and dries slowly after', () => 
   it('never jumps: over a long run it changes little from one real second to the next', () => {
     const start = findRain() - 4 * HOUR;
     let prev = wetAt(start, 'cloudy');
-    for (let t = start; t < start + 18 * HOUR; t += 1000) {
+    for (let t = start; t < start + 18 * HOUR; t += GAME_DAY_MS / 2880) { // one old real second (1/2880 of a day)
       const w = wetAt(t, 'cloudy');
       expect(w).toBeGreaterThanOrEqual(0);
       expect(w).toBeLessThanOrEqual(1);
