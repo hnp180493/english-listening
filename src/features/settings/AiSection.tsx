@@ -40,7 +40,6 @@ import { getLang, tl, tr } from '../../i18n';
 /** Element id of the AI card (#/settings?section=ai scrolls here). */
 export const AI_SECTION_ID = 'set-ai';
 const VOICE_SAMPLE = "Hey, what're you gonna do this weekend? I've gotta get some rest.";
-const OTHER_MODEL = '__other__';
 
 /** Short names for messages ("key Gemini", "key OpenAI"…). */
 const SHORT: Record<ProviderKind, string> = {
@@ -244,7 +243,6 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
   const [showKey, setShowKey] = useState(false);
   const [baseUrl, setBaseUrl] = useState(existing?.baseUrl ?? (d.requiresBaseUrl ? d.baseUrl : ''));
   const [model, setModel] = useState(existing?.model || d.model);
-  const [otherModel, setOtherModel] = useState(false);
   const [models, setModels] = useState<ModelsState>({ status: 'idle', list: [] });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TestResult | null>(null);
@@ -294,7 +292,6 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
   };
 
   const choices = modelChoices(model, d.suggestedModels, models.list);
-  const inList = !otherModel && choices.includes(model.trim());
 
   const save = (p: ProviderConfig, r: TestResult | null) => {
     upsertProvider(p);
@@ -322,38 +319,23 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
       <label htmlFor={`${uid}-model`} className="field-label set-label">
         Model
       </label>
+      {/* one field: type any model name, or pick one of the models the provider lists (the suggestions) */}
+      <input
+        id={`${uid}-model`}
+        className="input"
+        value={model}
+        onChange={(e) => setModel(e.target.value)}
+        list={choices.length > 0 ? `${uid}-models` : undefined}
+        placeholder={kind === 'openai-compatible' ? 'Ví dụ: qwen3' : d.model}
+        autoComplete="off"
+        spellCheck={false}
+      />
       {choices.length > 0 && (
-        <select
-          id={`${uid}-model`}
-          className="select"
-          value={inList ? model.trim() : OTHER_MODEL}
-          onChange={(e) => {
-            if (e.target.value === OTHER_MODEL) setOtherModel(true);
-            else {
-              setOtherModel(false);
-              setModel(e.target.value);
-            }
-          }}
-        >
+        <datalist id={`${uid}-models`}>
           {choices.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
+            <option key={m} value={m} />
           ))}
-          <option value={OTHER_MODEL}>Khác (tự nhập)…</option>
-        </select>
-      )}
-      {(!inList || choices.length === 0) && (
-        <input
-          id={choices.length === 0 ? `${uid}-model` : undefined}
-          aria-label={choices.length > 0 ? 'Tên model' : undefined}
-          className="input"
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-          placeholder={kind === 'openai-compatible' ? 'Ví dụ: qwen3' : d.model}
-          autoComplete="off"
-          spellCheck={false}
-        />
+        </datalist>
       )}
       <p className="set-hint" aria-live="polite">
         {models.status === 'loading' ? (
