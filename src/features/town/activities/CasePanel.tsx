@@ -180,8 +180,8 @@ export default function CasePanel({ onReward, sound, onClose, onOpen }: Activity
     return (
       <div className="town-case">
         <p className="town-case-kicker">{at.case.title}</p>
-        <h3 className="town-case-title">Kỳ {at.chapter + 1} mở vào ngày mai</h3>
-        <p className="town-build-hint">Mỗi ngày một kỳ. Hôm nay bạn đã nghe xong lời khai; mai các nhân chứng mới nói tiếp.</p>
+        <h3 className="town-case-title">Kỳ {at.chapter + 1} mở lúc 0:00 ngày mai</h3>
+        <p className="town-build-hint">Mỗi ngày thật một kỳ, theo giờ thật chứ không theo đồng hồ trong game. Hôm nay bạn đã nghe xong lời khai; mai các nhân chứng mới nói tiếp.</p>
         {earlier}
       {notebook}
       </div>
@@ -217,7 +217,7 @@ export default function CasePanel({ onReward, sound, onClose, onOpen }: Activity
             </div>
           ))}
         </div>
-        {!last && <p className="town-build-hint">Kỳ sau mở vào ngày mai.</p>}
+        {!last && <p className="town-build-hint">Kỳ sau mở lúc 0:00 ngày mai.</p>}
         <div className="town-talk-foot">
           <button type="button" className="btn btn-ghost" onClick={() => onOpen?.('cafe')}>
             <Icon icon={Coffee} size={16} />

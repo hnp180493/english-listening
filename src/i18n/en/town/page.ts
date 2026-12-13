@@ -842,6 +842,8 @@ const page: Record<string, string> = {
   'Chơi: có thứ mới mở': 'Play: something new is open',
   'Mới mở. {}': 'New. {0}',
   'Còn vài thứ nữa sẽ mở dần khi bạn chơi.': 'A few more things open as you play.',
+  'Nhắn tin đã mở với người thân thiết. Cài key AI để dùng:': 'Texting is open with people you are close to. Add an AI key to use it:',
+  'Mở Trợ lý AI': 'Open AI assistant',
   'Tới bệnh viện Westbay': 'Go to Westbay Hospital',
   'Bác sĩ Osei đợi bạn ở phòng cấp cứu': 'Dr Osei is waiting for you in the emergency room',
   'Ngã xe': 'A fall',

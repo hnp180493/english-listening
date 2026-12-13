@@ -390,7 +390,9 @@ export default function TownPage() {
   const [minute, setMinute] = useState(() => Date.now());
   // "Nhắn tin" (docs/chat.md) only once it can be used: an AI key, and somebody close enough (features/chat/access)
   const aiOn = useAiStatus().configured;
-  const chatHidden = !aiOn || chatPeople(progressNow, life, minute).length === 0;
+  const chatPeopleNow = chatPeople(progressNow, life, minute).length > 0;
+  const chatHidden = !aiOn || !chatPeopleNow;
+  const chatNeedsKey = !aiOn && chatPeopleNow;
   useEffect(() => {
     const id = window.setInterval(() => setMinute(Date.now()), 60_000);
     return () => window.clearInterval(id);
@@ -1527,6 +1529,7 @@ export default function TownPage() {
           hidden={menuHidden}
           fresh={playMenu.fresh}
           waiting={playMenu.waiting}
+          chatNeedsKey={chatNeedsKey}
           xuRef={xuRef}
           buildRef={buildBtnRef}
           onMap={flat ? undefined : () => (map ? closeMap() : openMap('hud'))}
