@@ -3297,7 +3297,8 @@ export class TownEngine3D {
     let near: Near = null;
     let best = TALK_REACH;
     for (const r of this.sim.residents.values()) {
-      if (r.hidden || !this.inTown(r.place.id) || (r.lodger && !r.engaged)) continue;
+      // (a lodger out on the path counts too: Sam at the inn, 2026-12-13; a hidden one is not on the stage)
+      if (r.hidden || !this.inTown(r.place.id)) continue;
       const d = Math.hypot(p.x - r.x, p.y - r.y);
       if (d < best) {
         best = d;
