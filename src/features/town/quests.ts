@@ -11,6 +11,9 @@ import { tl, tr } from '../../i18n';
 import type { PlaceId } from '../../data/townWorld';
 import type { TravelTarget } from './engine/stage';
 import { homeSetting, settingWord } from './streetModel';
+import { TOWN_PLACES } from '../../data/town';
+import { episodeWaitingForFriend, episodeWaitingForHome } from '../../core/town/episodes';
+import type { TownProgress } from '../../core/town/progress';
 
 export interface Quest {
   /** Stable while it is the same thing to do (the followed one is kept by it). */
@@ -88,6 +91,27 @@ export function townQuests(
     });
   }
   return out.sort((a, b) => a.rank - b.rank).map(({ rank: _rank, ...q }) => q);
+}
+
+/**
+ * When no quest is open, the next step the learner can take to open a story: a house to build for a resident whose next
+ * episode waits for it, or friendship (hearts or facts) for one whose episode waits for that. Null when nothing waits.
+ */
+export function waitingQuest(progress: TownProgress): Quest | null {
+  for (const p of TOWN_PLACES) {
+    const who = p.resident;
+    const id = p.id as PlaceId;
+    if (episodeWaitingForHome(progress, p.id)) {
+      return { id: `hint:home:${p.id}`, tag: tr('Gợi ý'), title: tl`Xây nhà cho ${who} để mở tập tiếp`, step: tr('Mở Xây và chọn chỗ dựng nhà'), target: { kind: 'resident', id } };
+    }
+    const w = episodeWaitingForFriend(progress, p.id);
+    if (w) {
+      const hearts = w.needs.hearts;
+      const step = hearts !== null ? tl`Trò chuyện thêm với ${who} để đủ ${hearts} tim` : tr('Trò chuyện thêm để biết thêm về họ');
+      return { id: `hint:friend:${p.id}`, tag: tr('Gợi ý'), title: tl`Tập tiếp của ${who} còn chờ`, step, target: { kind: 'resident', id } };
+    }
+  }
+  return null;
 }
 
 export interface CityQuestInput {

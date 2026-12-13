@@ -100,7 +100,7 @@ import { affectionPeople, useAffectionKey, usePartnerNear } from './affection/af
 import CarRadio from './scenes/CarRadio';
 import { CAR_RADIO } from './scenes/things';
 import { listensOnTheMove, stageHeld, useRadioOffWhenParked } from './scenes/rideRadio';
-import { followed, townQuests } from './quests';
+import { followed, townQuests, waitingQuest } from './quests';
 import './town.css';
 import { useAiStatus } from '../../core/ai';
 import { chatPeople } from '../chat/access';
@@ -500,7 +500,15 @@ export default function TownPage() {
     () => ({ cafe: cafeXuLeft(cafeDay, townDay(Date.now())) > 0, carrying, deliveries: deliveryOn ? deliveriesLeft : 0, caseToday: caseOn ? caseToday : null }),
     [cafeDay, carrying, deliveriesLeft, caseToday, deliveryOn, caseOn],
   );
-  const quests = useMemo(() => townQuests(overview.places, suggested?.place.id ?? null, townStory, jobs), [overview.places, suggested, townStory, jobs]);
+  const quests = useMemo(() => {
+    const list = townQuests(overview.places, suggested?.place.id ?? null, townStory, jobs);
+    // nothing open: say what would open the next story (quests.ts waitingQuest), so the learner knows what to do
+    if (list.length === 0) {
+      const hint = waitingQuest(loadTownProgress());
+      if (hint) return [hint];
+    }
+    return list;
+  }, [overview.places, suggested, townStory, jobs]);
   // an order of Emma's in hand with its clock running is THE quest (its card counts down; who it is for stays the puzzle)
   const quest = carried?.state === 'carrying' && carried.until !== null ? (quests.find((q) => q.id === 'job:carry') ?? followed(quests, questPick)) : followed(quests, questPick);
   // the clock starts as the learner sets off: Emma's panel closed with the order in hand
