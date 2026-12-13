@@ -15,6 +15,7 @@ import {
   nextAvailable,
   statesByRef,
   summarize,
+  newSentencesPerDay,
 } from './queue';
 import { applyReview, suspendCardState } from './schedule';
 import { emptyReviewStore, withCard, withEnrolled, withReviewed } from './store';
@@ -370,7 +371,7 @@ describe('summarize', () => {
     const sum = summarize(many('dict', 2), s, 600, NOW);
     expect(sum).toMatchObject({
       heldBack: 0,
-      enrolLeft: NEW_ENROL_PER_DAY - 2,
+      enrolLeft: newSentencesPerDay(900) - 2, // (the extra 5 minutes carry extra new sentences)
       budgetSec: 900,
       dueToday: 2,
       minutesToday: 2,
@@ -659,5 +660,14 @@ describe('simulation', () => {
     expect(mean(held.slice(30))).toBeLessThanOrEqual(mean(held.slice(0, 30)) + 5);
     // the learner did get new material in
     expect(Object.keys(s.cards).length).toBeGreaterThan(100);
+  });
+});
+
+describe('new sentences a day', () => {
+  it('is NEW_ENROL_PER_DAY at the default 10 minutes and grows with a longer day', () => {
+    expect(newSentencesPerDay(600)).toBe(NEW_ENROL_PER_DAY);
+    expect(newSentencesPerDay(300)).toBe(NEW_ENROL_PER_DAY);
+    expect(newSentencesPerDay(900)).toBe(15);
+    expect(newSentencesPerDay(1200)).toBe(20);
   });
 });

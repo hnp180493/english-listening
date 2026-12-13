@@ -147,14 +147,16 @@ export function withEnrolled(store: ReviewStore, now: number): ReviewStore {
   return { ...s, daily: { ...s.daily, enrolled: s.daily.enrolled + 1 } };
 }
 
-/** A word card answered for the first time: one new item (NEW_ENROL_PER_DAY) and one new word (WORD_NEW_PER_DAY). */
+/**
+ * A word card answered for the first time: one new word (WORD_NEW_PER_DAY). It no longer spends the sentences'
+ * budget (NEW_ENROL_PER_DAY: owner, 2026-12-13, "tách ngân sách từ và câu"): `enrolled` counts sentences only.
+ */
 export function withNewWord(store: ReviewStore, now: number): ReviewStore {
   const s = rollReviewDaily(store, now);
   return {
     ...s,
     daily: {
       ...s.daily,
-      enrolled: s.daily.enrolled + 1,
       newWords: (s.daily.newWords ?? 0) + 1,
     },
   };

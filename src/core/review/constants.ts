@@ -17,7 +17,8 @@ export const MIN_SESSION_ITEMS = 5;
 export const MAX_SESSION_ITEMS = 30;
 /** "Ôn thêm 5 phút" raises today's budget by this (seconds). */
 export const EXTRA_STEP_SEC = 300;
-/** Budgeted (successful) new enrolments per local day. Tuned down from 15: the 60-day simulation in queue.test.ts
+/** Budgeted (successful) new SENTENCE enrolments per local day at the default 10 minutes (more with a longer day:
+ * queue.ts newSentencesPerDay; new words have their own allowance, WORD_NEW_PER_DAY). Tuned down from 15: the 60-day simulation in queue.test.ts
  * peaked at 55 held-back items with 15 (12: 35, drifting up); 10 keeps the backlog bounded. */
 export const NEW_ENROL_PER_DAY = 10;
 /** A pair set with this many first answers enrols even without a miss (budgeted). */
@@ -44,9 +45,9 @@ export const SEED_PER_DAY = 8;
 /** A reconcile run that creates at least this many cards raises the seed notice. */
 export const NOTICE_MIN = 5;
 /**
- * New word cards (never answered) admitted to Ôn tập per local day. They also count against NEW_ENROL_PER_DAY,
- * stop while anything is held back (back-pressure) and come last in the day's order, so they only use budget that
- * is left. words.test.ts simulates a 15-word lesson every 2 days: with 6 a day, words alone settle at about 35
+ * New word cards (never answered) admitted to Ôn tập per local day. Their own allowance, apart from the sentences'
+ * (NEW_ENROL_PER_DAY). They stop while anything is held back (back-pressure) and come last in the day's order, so
+ * they only use time that is left. words.test.ts simulates a 15-word lesson every 2 days: with 6 a day, words alone settle at about 35
  * reviews a day (≈ 9 min at 15 s); with 8 they fill the whole 10-minute budget by day 50, leaving nothing for
  * sentences.
  */

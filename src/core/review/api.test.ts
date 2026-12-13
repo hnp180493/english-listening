@@ -473,7 +473,7 @@ describe('review api', () => {
     expect(a).toMatchObject({ reason: 'graded', saved: true });
     expect(stored().daily).toMatchObject({
       newWords: 1,
-      enrolled: 1,
+      enrolled: 0, // (a new word does not spend the sentences' budget)
       ids: [wordIds[0]],
     });
     // a second answer of the same (now graded) word is not new
@@ -482,7 +482,7 @@ describe('review api', () => {
       enrol: true,
       now: t + 1000,
     });
-    expect(stored().daily).toMatchObject({ newWords: 1, enrolled: 1 });
+    expect(stored().daily).toMatchObject({ newWords: 1, enrolled: 0 });
     // "Không ôn mục này nữa"
     expect(api.suspendCard(wordIds[1], true, t + 2000)).toBe(true);
     expect(api.getReviewSnapshot(t + 3000).entries.some((e) => e.id === wordIds[1])).toBe(false);
