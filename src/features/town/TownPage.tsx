@@ -102,7 +102,6 @@ import { CAR_RADIO } from './scenes/things';
 import { listensOnTheMove, stageHeld, useRadioOffWhenParked } from './scenes/rideRadio';
 import { followed, townQuests, waitingQuest } from './quests';
 import './town.css';
-import { chatPeople } from '../chat/access';
 import { isPlayTile, type PlayTile } from '../../core/town/playMenu';
 import PlayTour from './PlayTour';
 import { notePlayUsed, usePlayMenu } from './playMenuUi';
@@ -387,10 +386,6 @@ export default function TownPage() {
   useEffect(() => markSeenToday(), []);
   // the clock of the page's day-bound things, re-read every minute (the Saturday's guest, the children's ages)
   const [minute, setMinute] = useState(() => Date.now());
-  // "Nhắn tin" (docs/chat.md) is listed once somebody is close enough (features/chat/access); without an AI key it
-  // opens a setup warning (ChatPanel), so the key is never hidden behind the menu
-  const chatPeopleNow = chatPeople(progressNow, life, minute).length > 0;
-  const chatHidden = !chatPeopleNow;
   useEffect(() => {
     const id = window.setInterval(() => setMinute(Date.now()), 60_000);
     return () => window.clearInterval(id);
@@ -1381,7 +1376,7 @@ export default function TownPage() {
   // a card at the bottom (Leo's welcome, a tour, how a delivery ended): the ride's buttons, its radio and a keeper's
   // shout wait (they would sit on the card's buttons on a phone); nothing at the bottom ever covers a card
   const bottomCard = showWelcome || !!shownTour || deliveryEnded;
-  const menuHidden = useMemo(() => ACTIVITIES.filter((a) => (a.id === 'chat' ? chatHidden : isPlayTile(a.id) && !playMenu.shown.includes(a.id))).map((a) => a.id), [chatHidden, playMenu.shown]);
+  const menuHidden = useMemo(() => ACTIVITIES.filter((a) => isPlayTile(a.id) && !playMenu.shown.includes(a.id)).map((a) => a.id), [playMenu.shown]);
   // a resident greets the player who stops beside them, in free play only (friends/useGreeting)
   const greetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && ui.greet && ui.sound;
   const greet = useGreeting(near, greetFree, useCallback((id: PlaceId) => stage.current?.act(id, 'wave'), []));

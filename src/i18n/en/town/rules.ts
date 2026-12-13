@@ -241,6 +241,8 @@ const rules: Record<string, string> = {
   '{} có vẻ buồn': '{0} seems sad',
   'Sau ngày kỷ niệm. Người ấy vẫn nói chuyện với bạn, nhưng giọng khác hẳn.': 'After the anniversary. They still talk to you, but in a very different tone.',
   '{} cần thêm {} ngày': '{0} needs {1} more days',
+  'Mở khi bạn đủ thân với một người trong thị trấn: 8 tim trở lên.': 'Opens once you are close to somebody in town: 8 hearts or more.',
+  'Bạn đã đủ thân để nhắn tin: nhắn tiếng Anh với người này để luyện viết. Cần key AI trong Trợ lý AI.': 'You are close enough to text: write English to this person to practise. You need an AI key in the AI assistant.',
   'Đứng quầy ở quán của Emma: nghe khách gọi món, đưa đúng món.': 'Work the counter at Emma\'s café: hear what customers order and hand over the right thing.',
   'Mỗi người dân một trang: thân tới đâu, bạn biết gì về họ.': 'A page for every resident: how close you are and what you know about them.',
   'Chọn nam hay nữ, tên, màu da và kiểu tóc của bạn.': 'Pick male or female, your name, skin tone and hairstyle.',

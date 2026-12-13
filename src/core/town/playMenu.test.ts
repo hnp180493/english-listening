@@ -39,14 +39,19 @@ const openFor = (p: Partial<PlayInput> = {}): PlayTile[] => playOpenNow(playFact
 const withEpisodes = (p: TownProgress, ids: string[]): TownProgress => ({ ...p, episodes: Object.fromEntries(ids.map((id) => [id, { stage: 1, at: NOW, okAt: NOW, firstGist: 2, bestLines: 3 }])) });
 
 describe('the schedule (PLAY_RULES)', () => {
-  it('every tile of the menu but "Nhắn tin" is ruled once, with a tour line and (past the first three) a when line', () => {
+  it('every tile of the menu is ruled once, with a tour line and (past the first three) a when line', () => {
     expect(new Set(PLAY_TILES).size).toBe(PLAY_TILES.length);
     expect(PLAY_RULES.map((r) => r.id)).toEqual([...PLAY_TILES]);
-    expect(PLAY_TILES).not.toContain('chat');
     for (const r of PLAY_RULES) {
       expect(r.tour().length, r.id).toBeGreaterThan(10);
       if (!['cafe', 'journal', 'character'].includes(r.id)) expect(r.when(), r.id).toMatch(/^Mở /);
     }
+  });
+
+  it('texting opens once somebody is 8 hearts close, and not before', () => {
+    const at = (points: number) => openFor({ progress: addFriendPoints(emptyTownProgress(), 'cafe', points, DEVICE, NOW).progress });
+    expect(at(700)).not.toContain('chat');
+    expect(at(800)).toContain('chat');
   });
 
   it('a new player sees the café counter, the Sổ tay and the character, nothing else', () => {
@@ -115,12 +120,12 @@ describe('the schedule (PLAY_RULES)', () => {
     expect(openFor({ progress: { ...p, daily: { [townDay(NOW)]: { [DEVICE]: { talks: 0, lines: 0, first: 0, met: [], paid: [], sent: ['shop'] } } } } })).toContain('delivery');
   });
 
-  it("the owner's case: many days, episodes, eggs, hearts and 600+ xu: everything but the memories is open", () => {
+  it("the owner's case: many days, episodes, eggs, hearts and 600+ xu: everything but the memories and texting is open", () => {
     let p: TownProgress = { ...withEpisodes(emptyTownProgress(), ['square-1', 'cafe-1', 'friend-1', 'cafe-2']), days: daysBack(20) };
     p = { ...p, eggs: { grants: ['gist:cafe-1'], bought: {}, hatched: { [DEVICE]: 1 }, rare: {} }, owned: { 'hat-straw': 1 }, unlocks: { [ACHIEVEMENTS[0].id]: NOW } };
     p = addFriendPoints(p, 'cafe', 420, DEVICE, NOW).progress;
     const open = openFor({ progress: p, cards: 40, balance: 640 });
-    expect(PLAY_TILES.filter((id) => !open.includes(id))).toEqual(['memories']);
+    expect(PLAY_TILES.filter((id) => !open.includes(id))).toEqual(['memories', 'chat']);
   });
 });
 

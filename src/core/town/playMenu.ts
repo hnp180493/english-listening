@@ -27,12 +27,15 @@ import type { TownCg } from './cgSeen';
 import { allHearts } from './friendship';
 import { ownsHome } from './home';
 import type { TownLife } from './life';
+import { chatPeople } from '../../features/chat/access';
 import { PLAY_TILES, type PlayTile } from './playMenuMemory';
 import { isUnlocked, townDay, type TownProgress } from './progress';
 
 export * from './playMenuMemory';
 
 export interface PlayFacts {
+  /** Somebody close enough to text (8 hearts, or the partner): features/chat/access. */
+  chat: boolean;
   /** Days in the town: the days a line was heard (synced), today counted. */
   days: number;
   /** Episodes heard through, anybody's. */
@@ -149,6 +152,12 @@ export const PLAY_RULES: readonly PlayRule[] = [
     tour: () => 'Tranh những khoảnh khắc lớn khi hẹn hò, xem lại lúc nào cũng được.',
   },
   {
+    id: 'chat',
+    open: (f) => f.chat,
+    when: () => 'Mở khi bạn đủ thân với một người trong thị trấn: 8 tim trở lên.',
+    tour: () => 'Bạn đã đủ thân để nhắn tin: nhắn tiếng Anh với người này để luyện viết. Cần key AI trong Trợ lý AI.',
+  },
+  {
     id: 'home',
     open: (f) => f.home || f.homeAffordable,
     when: () => tl`Mở khi bạn có đủ ${HOME_COST} xu mua nhà, hoặc bấm vào biển bán nhà trong xóm nhà.`,
@@ -198,6 +207,7 @@ export function playFacts({ progress: p, cafe, cases, cg, life, cards, balance, 
     cards,
     achievement: ACHIEVEMENTS.some((a) => isUnlocked(p, a.id)),
     hearts: Math.max(0, ...Object.values(allHearts(p))),
+    chat: chatPeople(p, life, now).length > 0,
     romance,
     // a romance step played before the album kept its pictures is a picture of it (core/town/cg cgSeenInBook)
     cg: some(cg.seen) || romance,
