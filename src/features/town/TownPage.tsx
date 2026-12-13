@@ -8,6 +8,7 @@ import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { prefersReducedMotion } from '../../core/motion';
 import { hrefFor, navigate, parseHash } from '../../core/nav';
 import { CITY_INVITE_HEARTS } from '../../core/town/city';
+import { holdGameClock, releaseGameClock } from '../../core/town/gameClock';
 import { knowsFact, lineProgress, townDay, typedTotals } from '../../core/town/progress';
 import { cafeXuLeft } from '../../core/town/cafe';
 import { useTownCafe } from '../../core/town/cafeStore';
@@ -297,6 +298,17 @@ export default function TownPage() {
   const [linked] = useState<PlaceId | null>(() => (isPlaceId(params.talk) && overview.places.some((p) => p.place.id === params.talk && p.built) ? params.talk : null));
   const talkCount = useRef(0);
   const [talk, setTalk] = useState<Talk | null>(() => (linked ? beginTalk(linked, 0) : null));
+  // a conversation holds the game's clock still (core/town/gameClock.ts): from its start to its end, and to the page's end
+  useEffect(() => {
+    if (!talk) return;
+    holdGameClock();
+    const end = () => releaseGameClock();
+    window.addEventListener('pagehide', end);
+    return () => {
+      window.removeEventListener('pagehide', end);
+      releaseGameClock();
+    };
+  }, [talk]);
   // a linked talk starts where it happens: the player stands at the room's door or at their spot outside
   const [startAt] = useState(() => {
     // back from Westbay: off the no. 9 at the bus station

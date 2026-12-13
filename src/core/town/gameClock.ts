@@ -206,9 +206,65 @@ export function resetTimeScaleForTests(): void {
   scale = { mult: 1, at: 0, extra: 0 };
 }
 
+// ───────────────────────── talks: the clock stands still ─────────────────────────
+// Owner (2026-12-13): a short talk must not run the game on to another day; while a conversation is open on this
+// browser the game's time stands still. `holdGameClock` starts it, `releaseGameClock` ends it; the held real time is
+// kept (total) so the clock comes back where it stopped and never skips. Device-local (KEYS.gameHold).
+
+interface Hold {
+  /** Real ms held by talks that have ended. */
+  total: number;
+  /** The real time the open talk began (null: no talk open). */
+  since: number | null;
+}
+let hold: Hold | null = null;
+
+function currentHold(): Hold {
+  if (hold === null) {
+    const raw = typeof window === 'undefined' ? null : loadJSON<unknown>(KEYS.gameHold, null);
+    const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const total = typeof r.total === 'number' && Number.isFinite(r.total) && r.total >= 0 ? r.total : 0;
+    // a talk still open when the page went away is ended there (the stored start is not trusted: see pagehide)
+    hold = { total, since: null };
+  }
+  return hold;
+}
+
+/** Real ms the clock has stood still for talks, up to a real time. */
+function heldAt(real: number): number {
+  const h = currentHold();
+  return h.total + (h.since !== null ? Math.max(0, real - h.since) : 0);
+}
+
+function saveHold(): void {
+  if (typeof window !== 'undefined') saveJSON(KEYS.gameHold, currentHold());
+}
+
+/** A conversation opened: the game's time stands still from now until `releaseGameClock`. */
+export function holdGameClock(real: number = Date.now()): void {
+  const h = currentHold();
+  if (h.since !== null) return;
+  h.since = real;
+  saveHold();
+}
+
+/** The conversation closed: the time it held is counted, and the clock goes on from where it stood. */
+export function releaseGameClock(real: number = Date.now()): void {
+  const h = currentHold();
+  if (h.since === null) return;
+  h.total += Math.max(0, real - h.since);
+  h.since = null;
+  saveHold();
+}
+
+/** Tests only: no hold, nothing stored. */
+export function resetHoldForTests(): void {
+  hold = { total: 0, since: null };
+}
+
 /** THE game's time now (or at a real time), as this machine's clock shows it. */
 export function gameNow(real: number = Date.now()): number {
-  return shownAt(real, current()) + extraAt(real, scale);
+  return shownAt(real, current()) + extraAt(real, scale) - heldAt(real);
 }
 
 /**
