@@ -9,6 +9,9 @@ import { prefersReducedMotion } from '../../core/motion';
 import { hrefFor, navigate, parseHash } from '../../core/nav';
 import { CITY_INVITE_HEARTS } from '../../core/town/city';
 import { dueRelisten } from '../../core/town/episodes';
+import { useAiStatus } from '../../core/ai';
+import { anyPing, useChatPings, usePartnerTextRunner } from '../chat/pings';
+import { chatName } from '../chat/context';
 import { holdGameClock, releaseGameClock } from '../../core/town/gameClock';
 import { knowsFact, lineProgress, townDay, typedTotals } from '../../core/town/progress';
 import { cafeXuLeft } from '../../core/town/cafe';
@@ -1385,6 +1388,25 @@ export default function TownPage() {
   // shout wait (they would sit on the card's buttons on a phone); nothing at the bottom ever covers a card
   const bottomCard = showWelcome || !!shownTour || deliveryEnded;
   const menuHidden = useMemo(() => ACTIVITIES.filter((a) => isPlayTile(a.id) && !playMenu.shown.includes(a.id)).map((a) => a.id), [playMenu.shown]);
+  // Nhắn tin's signs and the partner who texts first (docs/chat.md §10, §12): the text is written when it comes due while
+  // the learner is here (one request), a toast says so, and a dot stays on "Chơi" / Nhắn tin until it is read
+  const aiReady = useAiStatus().configured;
+  const chatOn = aiReady && playMenu.shown.includes('chat');
+  const chatPings = useChatPings(progressNow, life, chatOn);
+  usePartnerTextRunner(
+    progressNow,
+    life,
+    chatOn && townReady,
+    useCallback((who: string, text: string) => {
+      const first = text.length > 60 ? `${text.slice(0, 57).trimEnd()}…` : text;
+      setToast(tl`${chatName(who)} nhắn: “${first}” · Chơi → Nhắn tin`);
+    }, []),
+  );
+  const pinged = useMemo(() => {
+    if (!anyPing(chatPings)) return undefined;
+    const names = [...new Set([...chatPings.unread, ...chatPings.due])].map(chatName).filter(Boolean);
+    return { chat: tl`${names.join(', ')} nhắn cho bạn` };
+  }, [chatPings]);
   // a resident greets the player who stops beside them, in free play only (friends/useGreeting)
   const greetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && ui.greet && ui.sound;
   const greet = useGreeting(near, greetFree, useCallback((id: PlaceId) => stage.current?.act(id, 'wave'), []));
@@ -1533,6 +1555,7 @@ export default function TownPage() {
           playOpen={shownActivity}
           hidden={menuHidden}
           fresh={playMenu.fresh}
+          pinged={pinged}
           waiting={playMenu.waiting}
           xuRef={xuRef}
           buildRef={buildBtnRef}

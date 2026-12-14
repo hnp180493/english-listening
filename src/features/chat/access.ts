@@ -17,15 +17,27 @@ export function chatPartners(life: TownLife, now: number): string[] {
   return relationsOf(life, now).active.map((u) => u.who);
 }
 
-/** Whether `who` can be texted: the partner, or a resident with CHAT_UNLOCK_HEARTS hearts or more. */
+/**
+ * The people the learner was with and is no longer (a breakup, a divorce), not with again: they text now and then too
+ * (docs/chat.md §10, owner 2026-12-14), so they can be texted back.
+ */
+export function chatExes(life: TownLife, now: number): string[] {
+  const r = relationsOf(life, now);
+  const withNow = new Set(r.active.map((u) => u.who));
+  return [...new Set(r.unions.filter((u) => u.stage === 'over' && !withNow.has(u.who)).map((u) => u.who))];
+}
+
+/** Whether `who` can be texted: the partner, an ex, or a resident with CHAT_UNLOCK_HEARTS hearts or more. */
 export function canChatWith(who: string, progress: TownProgress, life: TownLife, now: number): boolean {
-  if (chatPartners(life, now).includes(who)) return true;
+  if (chatPartners(life, now).includes(who) || chatExes(life, now).includes(who)) return true;
   return TOWN_PLACES.some((p) => p.id === who) && friendView(progress, who).hearts >= CHAT_UNLOCK_HEARTS;
 }
 
 /** Everybody the learner can text now: the partner(s) first, then the close residents in the town's order. */
 export function chatPeople(progress: TownProgress, life: TownLife, now: number): string[] {
-  const out = chatPartners(life, now).filter((who) => TOWN_PLACES.some((p) => p.id === who) || !!cityPerson(who));
+  const known = (who: string) => TOWN_PLACES.some((p) => p.id === who) || !!cityPerson(who);
+  const out = chatPartners(life, now).filter(known);
+  for (const who of chatExes(life, now)) if (known(who) && !out.includes(who)) out.push(who);
   for (const p of TOWN_PLACES) if (!out.includes(p.id) && friendView(progress, p.id).hearts >= CHAT_UNLOCK_HEARTS) out.push(p.id);
   return out;
 }

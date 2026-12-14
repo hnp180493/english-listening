@@ -489,3 +489,17 @@
     animation: none;
   }
 }
+
+/* a thread with messages not opened yet (core/chat/pings): the name in bold, a dot at the end of the row */
+.chat-contact.is-unread .chat-contact-name,
+.chat-contact.is-unread .chat-contact-last {
+  color: var(--text);
+  font-weight: 600;
+}
+.chat-contact-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}

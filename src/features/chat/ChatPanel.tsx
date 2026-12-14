@@ -18,6 +18,7 @@ import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
 import type { ActivityPanelProps } from '../town/activities/types';
 import { chatName } from './context';
+import { unreadCount } from '../../core/chat/pings';
 import { sendDuePartnerTexts } from './partnerTexts';
 import { CHAT_UNLOCK_HEARTS, chatPartners, chatPeople } from './access';
 import ChatThread, { type ChatVisit } from './ChatThread';
@@ -98,9 +99,11 @@ function ContactList({ people, now, onOpen, partners }: { people: readonly strin
         const msgs = threadOf(threads, who).msgs;
         const last = msgs[msgs.length - 1];
         const name = chatName(who);
+        // messages not opened yet on this browser (core/chat/pings): a dot and the name in bold
+        const unread = unreadCount(threads, who, now);
         return (
           <li key={who}>
-            <button type="button" className="chat-contact" onClick={() => onOpen(who)}>
+            <button type="button" className={'chat-contact' + (unread > 0 ? ' is-unread' : '')} onClick={() => onOpen(who)} aria-label={unread > 0 ? tl`${name}: ${unread} tin chưa đọc` : undefined}>
               <Portrait placeId={who as PlaceId} name={name} size={40} mood={last?.from === 'them' ? last.mood : undefined} />
               <span className="chat-contact-text">
                 <span className="chat-contact-name">
@@ -116,6 +119,7 @@ function ContactList({ people, now, onOpen, partners }: { people: readonly strin
                 )}
               </span>
               {last && <span className="chat-contact-when meta">{shortWhen(last.at, now)}</span>}
+              {unread > 0 && <span className="chat-contact-dot" aria-hidden="true" />}
               <Icon icon={ChevronRight} size={16} className="chat-contact-go" />
             </button>
           </li>

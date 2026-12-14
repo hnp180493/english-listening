@@ -202,10 +202,16 @@ Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng
 
 The partner (dating, engaged or married: `chatPartners`) writes first now and then, every 1 to 4 GAME days picked at
 random (owner: "1–4 ngày game", a game day being 14 min 20 s of the town's clock, which stands still while the app is
-shut or the player is away from the town, and moves on with a sleep). Still one request per message and nothing in the
-background: when the learner opens Nhắn tin (`features/chat/partnerTexts.ts`, from `ChatPanel`), each partner whose
-time has come gets ONE message written by the AI (`core/chat/partnerText.ts writePartnerText`); the next time is set
-before the request, so opening the panel twice never pays twice, and a failed request waits for the next time.
+shut or the player is away from the town, and moves on with a sleep). Still one request per message. Written at first only when
+the learner opened Nhắn tin, the text then came from the learner's own move; the owner (same day): "bật chat thì lúc
+đó tao chủ động chat rồi vợ chat làm gì nữa". So it is written when it comes due while the learner is in the town with
+the page in front of them (`features/chat/pings.ts usePartnerTextRunner`, every 10 s, never with the page hidden), or
+when Nhắn tin opens and one is still due: ONE message by the AI (`core/chat/partnerText.ts writePartnerText`,
+`features/chat/partnerTexts.ts sendDuePartnerTexts`, one run at a time); the next time is set before the request, so
+nothing pays twice, and a failed request waits for the next time. A toast gives the first words ("Lily nhắn: “…” ·
+Chơi → Nhắn tin"), and the dots of §12 stay until it is read. **An ex** (a breakup or a divorce, not together again:
+`chatExes`) texts too, every 10 to 30 game days (owner: "lâu lâu vợ cũ/người yêu cũ cũng nhắn … khoảng 10-30
+ngày"), and can be texted back whatever the hearts.
 
 - **The schedule is this browser's** (`KEYS.chatPartnerNext`, device-local): a time of the game clock, and every machine
   keeps its own game clock (`gameClock.ts`: holds and sleeps per browser). Kept in the synced threads at first, it was
@@ -256,3 +262,14 @@ and "không chỉ gemini, chatgpt other provider nữa".
 
 Not checked with a real key: no picture was made by any provider; the request shapes are tested against the docs, not
 against the live APIs. Not seen on a phone.
+
+## 12. Signs: a message waiting (2026-12-14)
+
+Owner: "khi vợ chủ động nhắn cho tao thì có dấu hiệu gì để biết không?" (there was none). No AI call for any sign.
+
+- **Unread** (`core/chat/pings.ts`, `KEYS.chatSeen`, device-local): their messages after the thread was last open on
+  this browser (`markThreadSeen`, when `ChatThread` shows them); what was said before the signs began on a browser
+  never counts.
+- **Where:** a dot on "Chơi" and on the Nhắn tin tile, its title "Lily nhắn cho bạn" (`TownHud pinged`, from
+  `useChatPings`: the unread and the partners or exes whose text is due); in the contact list the name in bold and a
+  dot. A "… is typing" line was considered and left out (owner).

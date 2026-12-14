@@ -65,6 +65,8 @@ export interface TownHudProps {
   hidden?: readonly ActivityId[];
   /** Activities opened lately and never tried: a dot on the tile (and on "Chơi"). */
   fresh?: readonly ActivityId[];
+  /** Activities with something waiting (Nhắn tin: a message not read yet): a dot on the tile and on "Chơi", with what it is. */
+  pinged?: Partial<Record<ActivityId, string>>;
   /** How many are still to open (a quiet line at the foot of the menu). */
   waiting?: number;
   /** The xu counter (coins fly to it). */
@@ -92,12 +94,14 @@ export interface TownDay {
 }
 
 /** What floats over the town: the title with its bar on the left; xu, streak, tasks, build and sound on the right. */
-export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onCinema, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story, hidden, fresh, waiting = 0 }: TownHudProps) {
+export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onCinema, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story, hidden, fresh, pinged, waiting = 0 }: TownHudProps) {
   const { level, balance, streak, tasks } = overview;
   const shown = useCountTo(balance);
   const moving = shown !== balance;
   const tasksDone = tasks.filter((t) => t.reached).length;
   const anyFresh = !!fresh?.some((id) => !hidden?.includes(id));
+  const pingFor = (id: ActivityId) => (hidden?.includes(id) ? undefined : pinged?.[id]);
+  const anyPing = !!pinged && (Object.keys(pinged) as ActivityId[]).some((id) => !!pingFor(id));
   return (
     <div className="town-hud">
       {/* a new learner sees the title alone: no empty bar before the first point */}
@@ -135,10 +139,10 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
               <>
                 <Icon icon={Sparkles} size={17} />
                 <span className="town-hud-label">Chơi</span>
-                {anyFresh && !playOpen && <span className="town-hud-dot" aria-hidden="true" />}
+                {(anyFresh || anyPing) && !playOpen && <span className="town-hud-dot" aria-hidden="true" />}
               </>
             }
-            triggerLabel={anyFresh ? 'Chơi: có thứ mới mở' : 'Chơi: trò chơi nghe, đồ đạc và người quen'}
+            triggerLabel={anyPing ? 'Chơi: có tin nhắn mới' : anyFresh ? 'Chơi: có thứ mới mở' : 'Chơi: trò chơi nghe, đồ đạc và người quen'}
             title="Chơi gì bây giờ?"
           >
             {(close) => (
@@ -157,7 +161,7 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
                         <button
                           type="button"
                           className={'town-play-item' + (playOpen === a.id ? ' is-on' : '')}
-                          title={a.blurb}
+                          title={pingFor(a.id) ?? a.blurb}
                           aria-describedby={`town-play-d-${a.id}`}
                           onClick={() => {
                             close();
@@ -168,9 +172,9 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
                             <Icon icon={ACTIVITY_ICONS[a.id]} size={18} />
                           </span>
                           <span className="town-play-name">{a.name}</span>
-                          {fresh?.includes(a.id) && <span className="town-play-new" aria-hidden="true" />}
+                          {(fresh?.includes(a.id) || !!pingFor(a.id)) && <span className="town-play-new" aria-hidden="true" />}
                           <span id={`town-play-d-${a.id}`} className="sr-only">
-                            {fresh?.includes(a.id) ? tl`Mới mở. ${a.blurb}` : a.blurb}
+                            {pingFor(a.id) ? `${pingFor(a.id)}. ${a.blurb}` : fresh?.includes(a.id) ? tl`Mới mở. ${a.blurb}` : a.blurb}
                           </span>
                         </button>
                       </li>

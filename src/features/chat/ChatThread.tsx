@@ -23,6 +23,7 @@ import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
 import { buildChatContext, chatName } from './context';
 import ChatPhoto from './ChatPhoto';
+import { markThreadSeen } from '../../core/chat/pings';
 import { chatPhotosOn, takePhoto } from './takePhoto';
 import { canChatWith } from './access';
 import MemoryView from './MemoryView';
@@ -72,6 +73,11 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'nearest' });
   }, [msgs.length, pending]);
+  // open on the screen: everything said so far is read here (core/chat/pings: the dots of Chơi, Nhắn tin, the list)
+  useEffect(() => {
+    const last = msgs[msgs.length - 1];
+    if (last) markThreadSeen(who, last.at);
+  }, [msgs, who]);
   useEffect(() => {
     if (window.matchMedia?.('(pointer: fine)').matches) fieldRef.current?.focus({ preventScroll: true });
   }, []);

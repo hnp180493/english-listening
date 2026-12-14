@@ -910,6 +910,9 @@ const page: Record<string, string> = {
   'Tới chỗ {} để nghe lại': 'Go to {0} to listen again',
   'Luyện nghe lại · {} bài': 'Listen-again practice · {0} {0|episode|episodes}',
   'Không bắt buộc, nghe khi muốn ôn': 'Optional: listen when you want to review',
+  'Chơi: có tin nhắn mới': 'Play: a new message',
+  '{} nhắn: “{}” · Chơi → Nhắn tin': '{0}: “{1}” · Play → Texting',
+  '{} nhắn cho bạn': '{0} texted you',
 };
 
 export default page;

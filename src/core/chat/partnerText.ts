@@ -15,17 +15,23 @@ import { chatWindow, newMsgId, threadOf } from './threads';
 
 export const PARTNER_GAP_MIN_DAYS = 1;
 export const PARTNER_GAP_MAX_DAYS = 4;
+/** An ex texts far less often (owner 2026-12-14: "lâu lâu vợ cũ/người yêu cũ cũng nhắn … khoảng 10-30 ngày"). */
+export const EX_GAP_MIN_DAYS = 10;
+export const EX_GAP_MAX_DAYS = 30;
 
 /** When each partner texts first next: game time of this browser (gameNow), by person. */
 export type PartnerSchedule = Readonly<Record<string, number>>;
 
 /**
- * The next time this partner texts, in GAME time (gameNow): 1 to 4 game days after `gameMs`, each day equally likely.
+ * The next time this partner texts, in GAME time (gameNow): 1 to 4 game days after `gameMs` (an ex: 10 to 30), each day
+ * equally likely.
  * The game clock stands still while the app is shut, so the gap counts only the days the learner actually plays.
  */
-export function nextPartnerTextAt(gameMs: number, rnd: () => number = Math.random): number {
-  const span = PARTNER_GAP_MAX_DAYS - PARTNER_GAP_MIN_DAYS + 1;
-  const days = PARTNER_GAP_MIN_DAYS + Math.min(span - 1, Math.floor(rnd() * span));
+export function nextPartnerTextAt(gameMs: number, rnd: () => number = Math.random, ex = false): number {
+  const min = ex ? EX_GAP_MIN_DAYS : PARTNER_GAP_MIN_DAYS;
+  const max = ex ? EX_GAP_MAX_DAYS : PARTNER_GAP_MAX_DAYS;
+  const span = max - min + 1;
+  const days = min + Math.min(span - 1, Math.floor(rnd() * span));
   return gameMs + days * GAME_DAY_MS;
 }
 

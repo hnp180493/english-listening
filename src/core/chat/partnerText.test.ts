@@ -79,3 +79,12 @@ describe('the first text is not a reply', () => {
     expect(reply).toContain('If they say you got something wrong');
   });
 });
+
+describe('an ex texts too, far less often', () => {
+  it('10 to 30 game days', async () => {
+    const { nextPartnerTextAt, EX_GAP_MIN_DAYS, EX_GAP_MAX_DAYS } = await import('./partnerText');
+    expect([EX_GAP_MIN_DAYS, EX_GAP_MAX_DAYS]).toEqual([10, 30]);
+    expect(nextPartnerTextAt(NOW, () => 0, true)).toBe(NOW + 10 * DAY);
+    expect(nextPartnerTextAt(NOW, () => 0.999, true)).toBe(NOW + 30 * DAY);
+  });
+});
