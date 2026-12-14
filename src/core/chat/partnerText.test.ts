@@ -10,12 +10,12 @@ const msg = (at: number, from: 'me' | 'them', text: string): ChatMsg => ({ id: `
 const CTX: ChatContext = { who: 'lily', name: 'Lily', persona: 'A florist.', player: { name: 'Nam', gender: 'male' }, hearts: 9, relation: 'dating', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening' };
 
 describe('nextPartnerTextAt', () => {
-  it('is 0.75 to 2 days from now, any time between', () => {
-    expect(PARTNER_GAP_MIN_DAYS).toBe(0.75);
-    expect(PARTNER_GAP_MAX_DAYS).toBe(2);
-    expect(nextPartnerTextAt(NOW, () => 0)).toBe(NOW + Math.round(0.75 * DAY));
-    expect(nextPartnerTextAt(NOW, () => 1)).toBe(NOW + 2 * DAY);
-    expect(nextPartnerTextAt(NOW, () => 0.5)).toBe(NOW + Math.round(1.375 * DAY));
+  it('is 0.5 to 1.5 days from now, any time between', () => {
+    expect(PARTNER_GAP_MIN_DAYS).toBe(0.5);
+    expect(PARTNER_GAP_MAX_DAYS).toBe(1.5);
+    expect(nextPartnerTextAt(NOW, () => 0)).toBe(NOW + Math.round(0.5 * DAY));
+    expect(nextPartnerTextAt(NOW, () => 1)).toBe(NOW + Math.round(1.5 * DAY));
+    expect(nextPartnerTextAt(NOW, () => 0.5)).toBe(NOW + DAY);
   });
 });
 
@@ -90,13 +90,13 @@ describe('an ex texts too, far less often', () => {
 });
 
 describe('the first text comes a few minutes in', () => {
-  it('a partner who never wrote here: 2 to 5 minutes, and a far time of an earlier build is pulled in; later ones 0.75 to 2 days; an ex as before', async () => {
+  it('a partner who never wrote here: 2 to 5 minutes, and a far time of an earlier build is pulled in; later ones 0.5 to 1.5 days; an ex as before', async () => {
     const { partnerScheduleFix, FIRST_TEXT_MIN_MS, FIRST_TEXT_MAX_MS } = await import('./partnerText');
     expect(partnerScheduleFix({}, 'park', false, NOW, () => 0)).toBe(NOW + FIRST_TEXT_MIN_MS);
     expect(partnerScheduleFix({ park: NOW + 3 * DAY }, 'park', false, NOW, () => 0)).toBe(NOW + FIRST_TEXT_MIN_MS);
     expect(partnerScheduleFix({ park: NOW + FIRST_TEXT_MAX_MS }, 'park', false, NOW)).toBeNull();
     // once written here: the usual days, a set time left alone
-    expect(partnerScheduleFix({ 'park#wrote': 5 }, 'park', false, NOW, () => 0)).toBe(NOW + Math.round(0.75 * DAY));
+    expect(partnerScheduleFix({ 'park#wrote': 5 }, 'park', false, NOW, () => 0)).toBe(NOW + Math.round(0.5 * DAY));
     expect(partnerScheduleFix({ park: NOW + 3 * DAY, 'park#wrote': 5 }, 'park', false, NOW)).toBeNull();
     expect(partnerScheduleFix({}, 'cafe', true, NOW, () => 0)).toBe(NOW + 3 * DAY);
     expect(partnerScheduleFix({ cafe: NOW + 6 * DAY }, 'cafe', true, NOW)).toBeNull();

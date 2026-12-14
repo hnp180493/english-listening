@@ -8,6 +8,7 @@ import { Vector3 } from 'three';
 import { canvasOf, charStudio, paint } from '../town/three/offscreen';
 import { createPerson, type Character3DPlus } from '../town/three/chars/person';
 import { pairDrive, type PairAct } from '../town/three/chars/pairPose';
+import { armSize } from '../town/three/chars/armSize';
 import { passerLook, profileLook } from '../town/three/chars/looks';
 import { avatarOf } from '../town/three/chars/vrmPeople';
 import { carrySpot, DECLINE_SPEC, KID_SPECS, liftHeight, pairGap, PARTNER_SPECS, tossHeight, type ActSpec } from '../town/affection/pairStage';
@@ -121,8 +122,8 @@ async function drawAct(cs: readonly (HTMLCanvasElement | null)[], pair: Pair, ac
   const pitch = pair.kid ? Math.atan2(tallB * 0.95 - tall * 0.78, Math.max(0.1, gap)) : Math.atan2(tallB - tall, Math.max(0.08, gap) * 1.6);
   const kiss = pose === 'kiss';
   const hold = pose === 'hands' && !pair.classic;
-  A.animator.pair = pairDrive({ act: pose, role: 'a', k: spec.key, w: 1, side: spec.side ? sideA : kiss ? 1 : sideA, pitch, reach: hold ? { gap, me: tall, other: tallB } : undefined });
-  B.animator.pair = pairDrive({ act: pose, role: 'b', k: spec.key, w: 1, side: spec.side ? sideB : kiss ? -1 : sideB, pitch: -pitch, reach: hold ? { gap, me: tallB, other: tall } : undefined });
+  A.animator.pair = pairDrive({ act: pose, role: 'a', k: spec.key, w: 1, side: spec.side ? sideA : kiss ? 1 : sideA, pitch, reach: hold ? { gap, me: armSize(A.root, tall), other: armSize(B.root, tallB) } : undefined });
+  B.animator.pair = pairDrive({ act: pose, role: 'b', k: spec.key, w: 1, side: spec.side ? sideB : kiss ? -1 : sideB, pitch: -pitch, reach: hold ? { gap, me: armSize(B.root, tallB), other: armSize(A.root, tall) } : undefined });
   // lean: the other one leans on the learner (the learner a man: she leans on him)
   if (pose === 'lean') {
     A.animator.pair = pairDrive({ act: pose, role: 'b', k: spec.key, w: 1, side: sideA });
