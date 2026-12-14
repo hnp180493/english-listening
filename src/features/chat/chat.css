@@ -503,3 +503,21 @@
   border-radius: var(--radius-full);
   background: var(--accent);
 }
+
+/* An open chat fills the sheet: only the message list scrolls, so the chat's header and the
+   compose box stay in view (a sticky header inside the sheet's own scroller did not hold). */
+.town-activity-sheet:has(.chat-thread) > .town-build-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.town-activity-sheet:has(.chat-thread) .chat-thread {
+  flex: 1;
+  min-height: 0;
+}
+.town-activity-sheet:has(.chat-thread) .chat-log,
+.town-activity-sheet:has(.chat-thread) .chat-memory {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
