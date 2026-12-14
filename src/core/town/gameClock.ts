@@ -206,10 +206,12 @@ export function resetTimeScaleForTests(): void {
   scale = { mult: 1, at: 0, extra: 0 };
 }
 
-// ───────────────────────── talks: the clock stands still ─────────────────────────
-// Owner (2026-12-13): a short talk must not run the game on to another day; while a conversation is open on this
-// browser the game's time stands still. `holdGameClock` starts it, `releaseGameClock` ends it; the held real time is
-// kept (total) so the clock comes back where it stopped and never skips. Device-local (KEYS.gameHold).
+// ───────────────────────── talks: the clock runs at half speed ─────────────────────────
+// Owner (2026-12-13): a short talk must not run the game on to another day; while a conversation was open on this
+// browser the game's time stood still. Owner (2026-12-14): "lúc nghe thì thời gian trôi chậm lại một nửa": a talk now
+// holds back half of its real time (TALK_HELD), being away from the town still all of it. `holdGameClock` starts a
+// reason, `releaseGameClock` ends it; the held real time is kept (total) so the clock never skips. Device-local
+// (KEYS.gameHold).
 
 interface Hold {
   /** Real ms held by talks that have ended. */
@@ -218,6 +220,8 @@ interface Hold {
   dayBase: number | null;
   /** The real time the open hold began (null: no hold open). */
   since: number | null;
+  /** The share of real time the open hold holds back (1: still; TALK_HELD: half speed). In memory, like `since`. */
+  frac: number;
   /** The real time the page was closed while away from the town (null: not away when it closed). */
   awayFrom: number | null;
 }
@@ -231,15 +235,18 @@ function currentHold(): Hold {
     // a talk still open when the page went away is ended there (the stored start is not trusted: see pagehide)
     const dayBase = typeof r.dayBase === 'number' && Number.isInteger(r.dayBase) ? r.dayBase : null;
     const awayFrom = typeof r.awayFrom === 'number' && Number.isFinite(r.awayFrom) ? r.awayFrom : null;
-    hold = { total, dayBase, since: null, awayFrom };
+    hold = { total, dayBase, since: null, frac: 0, awayFrom };
   }
   return hold;
 }
 
+/** The share of real time a talk holds back: the game's time runs at half speed while one is open. */
+export const TALK_HELD = 0.5;
+
 /** Real ms the clock has stood still for talks, up to a real time. */
 function heldAt(real: number): number {
   const h = currentHold();
-  return h.total + (h.since !== null ? Math.max(0, real - h.since) : 0);
+  return h.total + (h.since !== null ? Math.round(Math.max(0, real - h.since) * h.frac) : 0);
 }
 
 function saveHold(): void {
@@ -252,25 +259,32 @@ export type HoldWhy = 'talk' | 'away';
 /** The reasons open on this page (in memory: a reload ends them, see `leaveAwayHold`). */
 const openHolds = new Set<HoldWhy>();
 
-/** A conversation opened, or the player went away from the town: the game's time stands still until released. */
-export function holdGameClock(real: number = Date.now(), why: HoldWhy = 'talk'): void {
-  if (openHolds.has(why)) return;
-  const h = currentHold();
-  if (openHolds.size === 0) {
-    h.since = real;
-    saveHold();
-  }
-  openHolds.add(why);
+/** The open reasons' share of real time held back: away (or the app shut) all of it, a talk alone half. */
+function heldShare(): number {
+  return openHolds.has('away') ? 1 : openHolds.has('talk') ? TALK_HELD : 0;
 }
 
-/** The reason ended: when none is left, the time it held is counted and the clock goes on from where it stood. */
-export function releaseGameClock(real: number = Date.now(), why: HoldWhy = 'talk'): void {
-  if (!openHolds.delete(why) || openHolds.size > 0) return;
+/** The reasons changed at `real`: the time held so far is counted at the old share, and a new stretch begins. */
+function restretch(real: number, change: () => void): void {
   const h = currentHold();
-  if (h.since === null) return;
-  h.total += Math.max(0, real - h.since);
-  h.since = null;
+  if (h.since !== null) h.total += Math.round(Math.max(0, real - h.since) * h.frac);
+  change();
+  const share = heldShare();
+  h.since = share > 0 ? real : null;
+  h.frac = share;
   saveHold();
+}
+
+/** A conversation opened (the time runs at half speed), or the player went away from the town (it stands still). */
+export function holdGameClock(real: number = Date.now(), why: HoldWhy = 'talk'): void {
+  if (openHolds.has(why)) return;
+  restretch(real, () => openHolds.add(why));
+}
+
+/** The reason ended: the time it held is counted and the clock goes on from where it stood. */
+export function releaseGameClock(real: number = Date.now(), why: HoldWhy = 'talk'): void {
+  if (!openHolds.has(why)) return;
+  restretch(real, () => openHolds.delete(why));
 }
 
 /**
@@ -308,7 +322,7 @@ export function resumeAwayHold(real: number, away: boolean): void {
 /** Tests only: no hold, nothing stored. */
 export function resetHoldForTests(): void {
   openHolds.clear();
-  hold = { total: 0, dayBase: null, since: null, awayFrom: null };
+  hold = { total: 0, dayBase: null, since: null, frac: 0, awayFrom: null };
 }
 
 /**

@@ -4526,6 +4526,10 @@ guess until somebody plays it.
      (`office.ts gameDayOf`, raw time: sleeping must not bring the next word sooner), Bay FM's paid edition id and the
      hideout's rest of the hour (real time: the jump back could otherwise lock it for hours). Tested.
    - Admin: `debugSky(hour, sky, wet)` still holds any hour for a picture, on top of all this.
+   - **Talks and being away** (`gameClock.ts holdGameClock / releaseGameClock`): away from the town (or with the app
+     shut) the game's time stands still; while a conversation or an episode is open it runs at HALF speed (`TALK_HELD`;
+     owner 2026-12-14: "lúc nghe thì thời gian trôi chậm lại một nửa"; it stood still from 2026-12-13). Tested in
+     `gameClockHold.test.ts`.
 6. **The HUD** (`SkyChip.tsx`): after the hour, the rules in force in a word or two ("Đường trơn", "Mưa át tiếng",
    "Radio rè"; `rulesNow`), what each does in the pill's title. No new pill. The pill is hidden under 560 px, so a phone
    does not show the words.

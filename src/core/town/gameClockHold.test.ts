@@ -38,6 +38,17 @@ describe('being away from the town holds the game clock still', () => {
     expect(gameNow(t0 + 3 * 60 * 1000)).toBe(before + 60 * 1000);
   });
 
+  it('a talk while away still stands still; back in the town with the talk open, half speed', () => {
+    const t0 = 1_000_000_000_000;
+    const before = gameNow(t0);
+    setTownHold(false, t0);
+    holdGameClock(t0, 'talk');
+    expect(gameNow(t0 + 60 * 1000)).toBe(before);
+    setTownHold(true, t0 + 60 * 1000);
+    expect(gameNow(t0 + 3 * 60 * 1000)).toBe(before + 60 * 1000);
+    releaseGameClock(t0 + 3 * 60 * 1000, 'talk');
+  });
+
   it('the time the app is shut while away is held too', () => {
     const t0 = 1_000_000_000_000;
     const before = gameNow(t0);
@@ -48,19 +59,20 @@ describe('being away from the town holds the game clock still', () => {
   });
 });
 
-describe('a talk holds the game clock still', () => {
+describe('a talk runs the game clock at half speed', () => {
   beforeEach(() => {
     setShiftForTests(null);
     resetHoldForTests();
   });
 
-  it('the shown time does not move while a talk is open, and goes on from where it stopped', () => {
+  it('the shown time moves half as fast while a talk is open, and at full speed after it, never skipping', () => {
     const t0 = 1_000_000_000_000;
     const before = gameNow(t0);
     holdGameClock(t0);
-    expect(gameNow(t0 + 5 * 60 * 1000)).toBe(before);
+    expect(gameNow(t0 + 5 * 60 * 1000)).toBe(before + 150 * 1000);
     releaseGameClock(t0 + 5 * 60 * 1000);
-    expect(gameNow(t0 + 6 * 60 * 1000)).toBe(before + 60 * 1000);
+    expect(gameNow(t0 + 5 * 60 * 1000)).toBe(before + 150 * 1000);
+    expect(gameNow(t0 + 6 * 60 * 1000)).toBe(before + 210 * 1000);
   });
 
   it('a second hold while open changes nothing, and a release with no hold is a no-op', () => {
@@ -70,15 +82,15 @@ describe('a talk holds the game clock still', () => {
     holdGameClock(t0);
     holdGameClock(t0 + 1000);
     releaseGameClock(t0 + 3000);
-    expect(gameNow(t0 + 3000)).toBe(before);
+    expect(gameNow(t0 + 3000)).toBe(before + 1500);
   });
 
-  it('the game day goes on by one each time the clock passes a midnight, and a talk does not add one', () => {
+  it('the game day goes on by one each time the clock passes a midnight; during a talk it takes twice as long', () => {
     const t0 = 1_000_000_000_000;
     const d = gameDay(t0);
     expect(gameDay(t0 + GAME_DAY_MS)).toBe(d + 1);
     holdGameClock(t0);
-    expect(gameDay(t0 + 2 * GAME_DAY_MS)).toBe(d);
+    expect(gameDay(t0 + 2 * GAME_DAY_MS)).toBe(d + 1);
     releaseGameClock(t0 + 2 * GAME_DAY_MS);
   });
 });

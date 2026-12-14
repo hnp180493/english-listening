@@ -300,7 +300,7 @@ export default function TownPage() {
   const [linked] = useState<PlaceId | null>(() => (isPlaceId(params.talk) && overview.places.some((p) => p.place.id === params.talk && p.built) ? params.talk : null));
   const talkCount = useRef(0);
   const [talk, setTalk] = useState<Talk | null>(() => (linked ? beginTalk(linked, 0) : null));
-  // a conversation holds the game's clock still (core/town/gameClock.ts): from its start to its end, and to the page's end
+  // a conversation slows the game's clock to half speed (core/town/gameClock.ts TALK_HELD): from its start to its end, and to the page's end
   useEffect(() => {
     if (!talk) return;
     holdGameClock();
