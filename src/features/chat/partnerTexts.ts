@@ -1,4 +1,4 @@
-// The partner texts first (docs/chat.md §10): when their time has come (0.75 to 2 GAME days, an ex 3 to 5, this browser's schedule), the
+// The partner texts first (docs/chat.md §10): when their time has come (0.5 to 1.5 GAME days, an ex 3 to 5, this browser's schedule), the
 // AI writes their message ONCE, while the learner is in the town with the page in front of them (usePartnerTextRunner,
 // TownPage: owner 2026-12-14, "bật chat thì lúc đó tao chủ động chat rồi vợ chat làm gì nữa": the text must come by
 // itself, the learner told of it, not written only when they open Nhắn tin), or when Nhắn tin opens and one is still

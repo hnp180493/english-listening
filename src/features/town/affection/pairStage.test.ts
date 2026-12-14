@@ -58,17 +58,31 @@ describe('the poses of two', () => {
 });
 
 describe('hands held and a kiss: the two meet (owner 2026-12-14, measured on the avatars\' bones)', () => {
-  it('the two near arms reach halfway, as far forward, the taller one\'s less far out', async () => {
+  it('the two near arms reach out alike to one point between them; the one who reaches lower bends the elbow', async () => {
     const { handHold } = await import('../three/chars/pairPose');
     const gap = PARTNER_SPECS.hands.gap;
-    const even = handHold(gap, 0.62, 0.62);
-    expect(even.x).toBe(handHold(gap, 0.66, 0.66).x);
-    expect(even.z).toBeGreaterThan(0.1);
-    expect(even.z).toBeLessThan(0.6);
-    const tall = handHold(gap, 0.66, 0.62);
-    const short = handHold(gap, 0.62, 0.66);
-    expect(tall.x).toBe(short.x);
-    expect(tall.z).toBeLessThan(short.z);
+    // measured on the avatars: the learner (short arm) and Lily (shorter, a longer arm)
+    const him = { up: 0.499, out: 0.045, len: 0.152 };
+    const her = { up: 0.476, out: 0.036, len: 0.18 };
+    const a = handHold(gap, him, her);
+    const b = handHold(gap, her, him);
+    expect(Math.abs(a.z - b.z)).toBeLessThan(0.2);
+    expect(a.z).toBeGreaterThan(0.2);
+    expect(b.el).toBeLessThan(a.el);
+    expect(b.el).toBeGreaterThanOrEqual(-1.3);
+  });
+
+  it('on the cheek she turns her face aside and he bends to it', async () => {
+    const { pairLayer } = await import('../three/chars/pairPose');
+    const { J } = await import('../three/chars/anim');
+    const pose = (role: 'a' | 'b', pitch: number) => {
+      const p = new Float32Array(CHANNELS);
+      pairLayer(p as never, { act: 'cheek', role, k: 0.5, w: 1, pitch }, 0);
+      return p;
+    };
+    expect(pose('b', 0.2)[J.head * 3 + 1]).toBeGreaterThan(0.6);
+    expect(pose('a', -0.2)[J.head * 3]).toBeGreaterThan(0.4);
+    expect(PARTNER_SPECS.cheek.gap).toBeLessThanOrEqual(0.13);
   });
 
   it('in a kiss the taller one bends the head down and the shorter one lifts the chin', async () => {

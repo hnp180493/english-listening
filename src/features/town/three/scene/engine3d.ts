@@ -33,6 +33,7 @@ import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, se
 import { lighterMotion, motionFor, type PeopleLod } from '../detail';
 import { weddingRoles } from '../chars/wedding';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
+import { armOfTall, armSize } from '../chars/armSize';
 import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_SPEC, liftHeight, liftTurn, pairGap, specOf, tossHeight, type ActSpec } from '../../affection/pairStage';
 import type { AffectionAct } from '../../../../core/town/affection';
 // (the learner's house, the lot for sale or built: its models registered as projects)
@@ -3863,9 +3864,11 @@ export class TownEngine3D {
       const spec = specOf('partner', 'hands');
       const w = actPhase(spec, this.t - this.handSince).w;
       // the avatars aim both hands at one point between them (pairPose handHold); the round code body keeps a fixed pose
-      const tallO = this.tallOf(this.people.get(hand)?.ch, tall);
-      const reachP = spread === 1 ? { gap: spec.gap, me: tall, other: tallO } : undefined;
-      const reachO = spread === 1 ? { gap: spec.gap, me: tallO, other: tall } : undefined;
+      const chO = this.people.get(hand)?.ch;
+      const armP = playerCh ? armSize(playerCh.root, tall) : armOfTall(tall);
+      const armO = chO ? armSize(chO.root, this.tallOf(chO, tall)) : armOfTall(tall);
+      const reachP = spread === 1 ? { gap: spec.gap, me: armP, other: armO } : undefined;
+      const reachO = spread === 1 ? { gap: spec.gap, me: armO, other: armP } : undefined;
       this.pairDraw.set('player', { drive: pairDrive({ act: 'hands', role: 'a', k: 0, w, side: -1, reach: reachP }) });
       this.pairDraw.set(hand, { drive: pairDrive({ act: 'hands', role: 'b', k: 0, w, side: 1, reach: reachO }) });
     }

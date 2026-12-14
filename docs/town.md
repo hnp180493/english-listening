@@ -2664,6 +2664,13 @@ forward, nearer the taller one (`pairPose handHold`, avatars; she no longer trai
 holds her at hand's reach exactly), and in a kiss the taller one bends the head down and the shorter lifts the chin
 (gap 0.11): the lips meet. Not seen moving, nor on a real screen.
 
+**Again 2026-12-15** (owner: "nhìn như lôi con nhà người ta đi?", "vẫn chưa hôn má được?"): the meeting point moved to the
+taller one left his arm hanging and hers stretched right across, as if he dragged her. Now each near arm is measured
+on its own bones (`chars/armSize.ts`: Lily's arm is a fifth longer than the learner's, though she is shorter), both
+arms reach out alike to one point a little in front, and the one who reaches lower bends the elbow; measured
+standing and walking, the shoulders level, the wrists within 0.02 tile. Cheek kiss: gap 0.17 → 0.12, she turns her
+face aside (yaw 0.85) and he bends to her cheek. Pictures only, software renderer.
+
 ### Nobody stands inside anybody; the cat at its size (2026-12-05)
 
 After the bodies were sized for the avatars (MIN_GAP 0.28) the owner sent two pictures: two residents overlapping on the

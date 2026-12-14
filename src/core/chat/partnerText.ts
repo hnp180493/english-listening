@@ -1,4 +1,4 @@
-// The partner texts first now and then (docs/chat.md "Người yêu tự nhắn"): every 0.75 to 2 GAME days, picked at random, the
+// The partner texts first now and then (docs/chat.md "Người yêu tự nhắn"): every 0.5 to 1.5 GAME days, picked at random, the
 // partner's own message is written by the AI ONCE, when the learner opens "Nhắn tin" (ChatPanel). Nothing runs in the
 // background: the due time is kept on this browser (KEYS.chatPartnerNext, device-local: it is a time of this browser's
 // game clock, which every machine keeps on its own), it is moved on before the request, so one due message is one
@@ -13,8 +13,8 @@ import { agoText, contextWithMemory } from './send';
 import { loadChatThreads } from './store';
 import { chatWindow, newMsgId, threadOf } from './threads';
 
-export const PARTNER_GAP_MIN_DAYS = 0.75;
-export const PARTNER_GAP_MAX_DAYS = 2;
+export const PARTNER_GAP_MIN_DAYS = 0.5;
+export const PARTNER_GAP_MAX_DAYS = 1.5;
 /** An ex texts far less often (owner 2026-12-14: "lâu lâu vợ cũ/người yêu cũ cũng nhắn … khoảng 10-30 ngày", then "4-7 ngày", then "3-5"). */
 export const EX_GAP_MIN_DAYS = 3;
 export const EX_GAP_MAX_DAYS = 5;
@@ -23,8 +23,8 @@ export const EX_GAP_MAX_DAYS = 5;
 export type PartnerSchedule = Readonly<Record<string, number>>;
 
 /**
- * The next time this partner texts, in GAME time (gameNow): 0.75 to 2 game days after `gameMs` (an ex: 3 to 5), any
- * time in between equally likely (owner 2026-12-14: "tin nhắn lâu qá, đổi lại 0.75-2 và 3-5").
+ * The next time this partner texts, in GAME time (gameNow): 0.5 to 1.5 game days after `gameMs` (an ex: 3 to 5), any
+ * time in between equally likely (owner 2026-12-14: "tin nhắn lâu qá, đổi lại 0.75-2 và 3-5", 2026-12-15: "tin nhắn giảm 0.5-1.5").
  * The game clock stands still while the app is shut, so the gap counts only the days the learner actually plays.
  */
 export function nextPartnerTextAt(gameMs: number, rnd: () => number = Math.random, ex = false): number {
@@ -35,7 +35,7 @@ export function nextPartnerTextAt(gameMs: number, rnd: () => number = Math.rando
 }
 
 /**
- * The partner's FIRST text on this browser comes a few minutes into the town, not 0.75 to 2 game days later (owner
+ * The partner's FIRST text on this browser comes a few minutes into the town, not 0.5 to 1.5 game days later (owner
  * 2026-12-14: "Cho tới sớm"; dating since the night before, nothing had come). Game ms run at the real pace in town.
  */
 export const FIRST_TEXT_MIN_MS = 2 * 60 * 1000;

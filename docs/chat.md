@@ -200,8 +200,8 @@ Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng
 
 ## 10. Người yêu tự nhắn: the partner texts first (2026-12-14)
 
-The partner (dating, engaged or married: `chatPartners`) writes first now and then, every 0.75 to 2 GAME days picked at
-random (owner: "1–4 ngày game", then "1-3 ngày", then "0.75-2", a game day being 14 min 20 s of the town's clock, which stands still while the app is
+The partner (dating, engaged or married: `chatPartners`) writes first now and then, every 0.5 to 1.5 GAME days picked at
+random (owner: "1–4 ngày game", then "1-3 ngày", then "0.75-2", then "0.5-1.5", a game day being 14 min 20 s of the town's clock, which stands still while the app is
 shut or the player is away from the town, and moves on with a sleep). Still one request per message. Written at first only when
 the learner opened Nhắn tin, the text then came from the learner's own move; the owner (same day): "bật chat thì lúc
 đó tao chủ động chat rồi vợ chat làm gì nữa". So it is written when it comes due while the learner is in the town with
@@ -212,7 +212,7 @@ nothing pays twice, and a failed request waits for the next time. A toast gives 
 Chơi → Nhắn tin"), and the dots of §12 stay until it is read. **An ex** (a breakup or a divorce, not together again:
 `chatExes`) texts too, every 3 to 5 game days (owner: "lâu lâu vợ cũ/người yêu cũ cũng nhắn … khoảng 10-30
 ngày", then "4-7 ngày", then "3-5"), and can be texted back whatever the hearts. **The first text** of a partner on a browser comes 2 to 5 minutes into the town (owner, same day:
-"Cho tới sớm": dating since the night before, nothing had come), the next ones 0.75 to 2 game days apart; a partner who
+"Cho tới sớm": dating since the night before, nothing had come), the next ones 0.5 to 1.5 game days apart; a partner who
 has not written yet whose time is further off (set by an earlier build) is pulled in (`partnerScheduleFix`; the mark
 `<who>#wrote` sits in the same device-local schedule).
 
