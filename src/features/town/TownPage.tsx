@@ -100,6 +100,7 @@ import { spotToRestore, useSpotSaver } from './townSpot';
 import QuestTracker from './QuestTracker';
 import RideButton from './RideButton';
 import { AffectionWheel } from './affection/AffectionWheel';
+import { AffectionSay, type AffectionSaySpeech } from './affection/AffectionSay';
 import { affectionPeople, useAffectionKey, usePartnerNear } from './affection/affectionModel';
 import CarRadio from './scenes/CarRadio';
 import { CAR_RADIO } from './scenes/things';
@@ -362,6 +363,8 @@ export default function TownPage() {
   // an episode's neighbour who drops in is in the room (Episode.tsx: from their first line of each pass)
   const [visitorIn, setVisitorIn] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  /** The line said after a "Thân mật" act (the bubble over the one who says it). */
+  const [affSay, setAffSay] = useState<AffectionSaySpeech | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
   const soundRef = useRef(ui.sound);
   useEffect(() => {
@@ -1655,7 +1658,8 @@ export default function TownPage() {
             )}
           </div>
         )}
-        {wheelOpen && <AffectionWheel stage={stage} people={affPeople} life={life} gender={profile?.gender ?? null} onToast={setToast} onClose={closeWheel} />}
+        {wheelOpen && <AffectionWheel stage={stage} people={affPeople} life={life} gender={profile?.gender ?? null} onToast={setToast} onSay={setAffSay} onClose={closeWheel} />}
+        {affSay && <AffectionSay key={affSay.key} stage={stage} say={affSay} onDone={() => setAffSay(null)} />}
 
         {/* on a phone a cheer would cover the two who talk (the panel leaves only a strip): it waits for the talk to end */}
         {/* the card waits while a panel is open (it is not lost); the first card of a kind offers to go where it says */}

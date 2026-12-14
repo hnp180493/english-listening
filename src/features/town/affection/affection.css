@@ -112,3 +112,38 @@
     display: none;
   }
 }
+
+/* The line a partner says after an act (./AffectionSay.tsx): a bubble over the speaker's head. */
+.aff-say {
+  position: absolute;
+  z-index: 7;
+  transform: translate(-50%, -100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-1) var(--space-2);
+  width: max-content;
+  max-width: 240px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+}
+.aff-say-en {
+  grid-column: 1;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.aff-say-vi {
+  grid-column: 1;
+  margin: 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.aff-say-again {
+  grid-column: 2;
+  grid-row: 1;
+}

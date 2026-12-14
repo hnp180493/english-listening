@@ -14,6 +14,8 @@ import { marriedLife } from '../../../core/town/romance';
 import { suitorOf } from '../../../data/romance';
 import { asIs, tl } from '../../../i18n';
 import type { AffectionPerson } from './affectionModel';
+import { affectionLine, kidVoice, partnerVoice } from '../../../core/town/affectionLines';
+import type { AffectionSaySpeech } from './AffectionSay';
 import type { TownStageHandle } from '../engine/stage';
 import './affection.css';
 
@@ -81,6 +83,8 @@ interface Props {
   /** The learner's character's sex (who leans on whose shoulder). */
   gender: 'male' | 'female' | null;
   onToast: (text: string) => void;
+  /** The line the one it is for says after an act that was taken (not a step back): shown and spoken by the town. */
+  onSay: (say: AffectionSaySpeech) => void;
   onClose: () => void;
 }
 
@@ -90,7 +94,7 @@ const RING = 96;
 const HALF = RING + 44;
 
 /** The wheel round the one it is for: acts in a ring, their name and a close button in the middle. */
-export function AffectionWheel({ stage, people, life, gender, onToast, onClose }: Props) {
+export function AffectionWheel({ stage, people, life, gender, onToast, onSay, onClose }: Props) {
   const [pick, setPick] = useState(0);
   const person = people[Math.min(pick, people.length - 1)];
   const box = useRef<HTMLDivElement>(null);
@@ -125,7 +129,12 @@ export function AffectionWheel({ stage, people, life, gender, onToast, onClose }
       const t = Date.now();
       if (w.kind === 'kid') {
         if (act === 'carry' && s.affectionNow?.().carrying === w.id) s.letGo?.();
-        else s.affection?.({ kind: 'kid', id: w.id, act });
+        else {
+          s.affection?.({ kind: 'kid', id: w.id, act });
+          const line = affectionLine(w, act, Math.random());
+          const sex = life.kids[w.id]?.gender;
+          if (line && sex) onSay({ key: t, en: line.en, vi: line.vi, voice: kidVoice(sex), targetId: 'player' });
+        }
         onClose();
         return;
       }
@@ -141,12 +150,15 @@ export function AffectionWheel({ stage, people, life, gender, onToast, onClose }
       const ok = s.affection?.({ kind: 'partner', id: w.who, act, declined: !!why, leanBy }) ?? false;
       if (ok && why) onToast(declineLine(why, person.name));
       else if (ok) {
+        const line = affectionLine(w, act, Math.random());
+        const voice = partnerVoice(w.who);
+        if (line && voice) onSay({ key: t, en: line.en, vi: line.vi, voice, targetId: w.who });
         const r = recordAffection(w.who, t);
         if (r.first && r.points > 0) onToast(tl`${person.name} vui hẳn lên (+${r.points} thân thiết hôm nay)`);
       }
       onClose();
     },
-    [stage, person, life, gender, onToast, onClose],
+    [stage, person, life, gender, onToast, onSay, onClose],
   );
 
   // Esc / F close it, 1–7 pick
