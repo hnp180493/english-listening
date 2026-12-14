@@ -8,7 +8,7 @@ import { aiStream, AiError } from '../ai';
 import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
-import { CHAT_MAX_TOKENS, chatMessages, chatSystem, sanitizeChatTurn, splitTurn, visibleReply, type ChatContext } from './prompt';
+import { CHAT_MAX_TOKENS, chatMessages, chatSystem, openingTexts, sanitizeChatTurn, splitTurn, visibleReply, type ChatContext } from './prompt';
 import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, rememberTurn } from './store';
 import { liveMemory, memoryOf, memoryRefs, parseMemoryOps } from './memory';
 import { chatWindow, MESSAGE_MAX, newMsgId, threadOf } from './threads';
@@ -30,6 +30,15 @@ export function agoText(at: number, now: number): string {
   if (d < 14) return `${d} days ago`;
   if (d < 60) return `${Math.round(d / 7)} weeks ago`;
   return `${Math.round(d / 30)} months ago`;
+}
+
+/** What they remember about the learner (./memory), added to the context: sent with every message and every text they write first. */
+export function contextWithMemory(ctx: ChatContext, now: number): ChatContext {
+  const mem = memoryOf(loadChatMemory(), ctx.who);
+  return {
+    ...ctx,
+    memory: { notes: liveMemory(mem).map((n, i) => ({ ref: `#${i + 1}`, kind: n.kind, text: n.text, ago: agoText(n.up, now) })), summary: mem.summary?.text ?? '' },
+  };
 }
 
 /** The model answered but nothing usable came back (Vietnamese, shown as the AI layer's errors are). */
@@ -58,16 +67,14 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const sentAt = clock();
   const window = chatWindow(threadOf(loadChatThreads(), ctx.who));
   // what they remember (./memory): sent with every message; the answer may add to it (no extra request)
-  const mem = memoryOf(loadChatMemory(), ctx.who);
-  const refs = memoryRefs(mem);
-  const withMemory: ChatContext = {
-    ...ctx,
-    memory: { notes: liveMemory(mem).map((n, i) => ({ ref: `#${i + 1}`, kind: n.kind, text: n.text, ago: agoText(n.up, sentAt) })), summary: mem.summary?.text ?? '' },
-  };
+  const refs = memoryRefs(memoryOf(loadChatMemory(), ctx.who));
+  // (the texts they sent before the learner's first message in the window: chatMessages leaves them out)
+  const opened = openingTexts(window);
+  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}) };
   // the reply shows as it is written; the review after the mark is read once the stream ends
   let shown = '';
   const res = await aiStream(
-    { system: chatSystem(withMemory), messages: chatMessages(window, text), maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.9, signal: opts.signal },
+    { system: chatSystem(withMemory), messages: chatMessages(window, text), maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.8, signal: opts.signal },
     (_piece, soFar) => {
       const v = visibleReply(soFar);
       if (v !== shown) {

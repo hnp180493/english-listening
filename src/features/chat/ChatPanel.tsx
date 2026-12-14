@@ -18,6 +18,7 @@ import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
 import type { ActivityPanelProps } from '../town/activities/types';
 import { chatName } from './context';
+import { sendDuePartnerTexts } from './partnerTexts';
 import { CHAT_UNLOCK_HEARTS, chatPartners, chatPeople } from './access';
 import ChatThread, { type ChatVisit } from './ChatThread';
 import './chat.css';
@@ -37,6 +38,11 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
   useEffect(() => {
     if (!open) homeRef.current?.closest('.town-build-body')?.scrollTo({ top: 0 });
   }, [open]);
+  // opening Nhắn tin is the learner's action: a partner's due text is written now (once), never in the background
+  useEffect(() => {
+    if (status.configured) void sendDuePartnerTexts(progress, life, Date.now());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening, with the values the panel opened with
+  }, [status.configured]);
   if (!status.configured) {
     return (
       <div className="chat-setup callout callout-warn" role="alert">

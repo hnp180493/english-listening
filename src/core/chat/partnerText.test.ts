@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { isDeviceLocalKey, KEYS } from '../storage';
+import { GAME_DAY_MS as DAY } from '../town/clockMath';
+import { FIRST_CUE, nextPartnerTextAt, partnerTextDue, PARTNER_GAP_MAX_DAYS, PARTNER_GAP_MIN_DAYS, withPartnerNext } from './partnerText';
+import { chatSystem, openingTexts, REVIEW_MARK, type ChatContext } from './prompt';
+import type { ChatMsg } from './types';
+
+const NOW = Date.UTC(2026, 11, 14, 12);
+const msg = (at: number, from: 'me' | 'them', text: string): ChatMsg => ({ id: `m${at}`, at, from, text });
+const CTX: ChatContext = { who: 'lily', name: 'Lily', persona: 'A florist.', player: { name: 'Nam', gender: 'male' }, hearts: 9, relation: 'dating', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening' };
+
+describe('nextPartnerTextAt', () => {
+  it('is 1 to 4 days from now, every day possible', () => {
+    expect(PARTNER_GAP_MIN_DAYS).toBe(1);
+    expect(PARTNER_GAP_MAX_DAYS).toBe(4);
+    expect(nextPartnerTextAt(NOW, () => 0)).toBe(NOW + 1 * DAY);
+    expect(nextPartnerTextAt(NOW, () => 0.99)).toBe(NOW + 4 * DAY);
+    expect(nextPartnerTextAt(NOW, () => 0.5)).toBe(NOW + 3 * DAY);
+  });
+});
+
+describe('the schedule', () => {
+  it('is due only once the time has come, and never when unset; 0 clears a time', () => {
+    const s = withPartnerNext({}, 'lily', NOW + DAY);
+    expect(partnerTextDue(s, 'lily', NOW)).toBe(false);
+    expect(partnerTextDue(s, 'lily', NOW + DAY)).toBe(true);
+    expect(partnerTextDue({}, 'lily', NOW + 9 * DAY)).toBe(false);
+    expect(withPartnerNext(s, 'lily', 0)).toEqual({});
+  });
+
+  it('stays on this browser: a time of its own game clock means nothing on another machine', () => {
+    expect(isDeviceLocalKey(KEYS.chatPartnerNext)).toBe(true);
+  });
+});
+
+describe('the prompt when they write first', () => {
+  const recent = [msg(NOW - 3, 'me', 'I have an exam on Friday'), msg(NOW - 2, 'them', 'Good luck!')];
+  const p = chatSystem(CTX, { since: 'yesterday', recent });
+
+  it('says the user turn is only a cue, gives the last messages and asks for a mood only', () => {
+    expect(p).toContain('YOU TEXT FIRST NOW');
+    expect(p).toContain('only a cue');
+    expect(p).toContain('since yesterday');
+    expect(p).toContain('Nam: I have an exam on Friday');
+    expect(p).toContain('You: Good luck!');
+    expect(p).toContain(REVIEW_MARK);
+    expect(p).toContain('"mood"');
+    // no review of a message the learner did not write, no memory to update
+    expect(p).not.toContain('THE REVIEW');
+    expect(p).not.toContain('THE MEMORY');
+    expect(FIRST_CUE).not.toMatch(/learner/i);
+  });
+
+  it('an answer still reviews the last message', () => {
+    const t = chatSystem(CTX);
+    expect(t).toContain('THE REVIEW');
+    expect(t).not.toContain('YOU TEXT FIRST NOW');
+  });
+});
+
+describe('texts sent before the learner wrote', () => {
+  it('are kept for the prompt (the conversation sent starts with the learner)', () => {
+    const w = [msg(1, 'them', 'Miss you'), msg(2, 'them', 'Busy day?'), msg(3, 'me', 'Yes!'), msg(4, 'them', 'Aw')];
+    expect(openingTexts(w)).toEqual(['Miss you', 'Busy day?']);
+    expect(chatSystem({ ...CTX, opened: openingTexts(w) })).toContain('you had texted them: "Miss you" "Busy day?"');
+    expect(openingTexts([msg(1, 'me', 'Hi')])).toEqual([]);
+  });
+});

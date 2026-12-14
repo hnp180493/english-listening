@@ -127,3 +127,14 @@ describe("Lily's persona by route stage", () => {
     expect(stageFacts(PERSONAS.park.stages, emptyTownProgress(), emptyTownLife(), 'park').every((t) => !t.includes('mom left'))).toBe(true);
   });
 });
+
+describe('whenLine', () => {
+  it('reads the part of the day from the town\'s game clock, the day of the week from the real one', async () => {
+    const { whenLine } = await import('./context');
+    const { GAME_HOUR_MS } = await import('../../core/town/clockMath');
+    const sat = new Date(2026, 11, 12, 9).getTime();
+    expect(whenLine(sat, 21 * GAME_HOUR_MS)).toBe('Saturday evening');
+    expect(whenLine(sat, 8 * GAME_HOUR_MS)).toBe('Saturday morning');
+    expect(whenLine(sat, 2 * GAME_HOUR_MS)).toBe('Saturday night');
+  });
+});

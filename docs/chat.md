@@ -197,3 +197,31 @@ Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng
   memory are lost for that turn; reasoning models (some OpenAI / OpenRouter ones) may spend tokens thinking and answer
   slower; Gemini sends a short reply in one or two pieces (the typewriter hides it), OpenAI and Claude in many; a model
   may write notes or the summary in a different style or language than asked.
+
+## 10. Người yêu tự nhắn: the partner texts first (2026-12-14)
+
+The partner (dating, engaged or married: `chatPartners`) writes first now and then, every 1 to 4 GAME days picked at
+random (owner: "1–4 ngày game", a game day being 14 min 20 s of the town's clock, which stands still while the app is
+shut or the player is away from the town, and moves on with a sleep). Still one request per message and nothing in the
+background: when the learner opens Nhắn tin (`features/chat/partnerTexts.ts`, from `ChatPanel`), each partner whose
+time has come gets ONE message written by the AI (`core/chat/partnerText.ts writePartnerText`); the next time is set
+before the request, so opening the panel twice never pays twice, and a failed request waits for the next time.
+
+- **The schedule is this browser's** (`KEYS.chatPartnerNext`, device-local): a time of the game clock, and every machine
+  keeps its own game clock (`gameClock.ts`: holds and sleeps per browser). Kept in the synced threads at first, it was
+  compared with another machine's clock and merged by the later time: on a second machine a partner wrote at once or
+  went quiet for days. Each machine now counts its own days; the messages themselves are synced as before.
+- **The prompt** is the persona's own (`chatSystem(ctx, first)`) with what they remember about the learner
+  (`contextWithMemory`, so "So how did the exam go?" can come from them), the last messages written into the prompt
+  (oldest first), and an end of its own: write one message of your own, a small thing from your day, a thought about
+  them or a light follow-up; never guilt them for being quiet, never repeat your last message. The user turn is only
+  `FIRST_CUE`, and the prompt says it is a cue, not the learner's words (sent as the learner's message, it was reviewed
+  as their English and could be answered as if they had said it). No review and no memory update come back, only a
+  mood after the mark, stored with the message.
+- **Texts sent before the learner wrote** (a fresh thread, or a window that starts with theirs) are left out of the
+  conversation sent to the model, which must start with the learner; their words go into the prompt instead
+  (`openingTexts`, `ChatContext.opened`), so the next answer knows what they said first.
+- **The time of day** the prompt gives (`whenLine`) is the town's part of the day (its game clock) with the real day of
+  the week: a partner does not say "good morning" to a town at night.
+
+Not checked with a real provider: the first-text prompt was tested for what it holds, not read back from a model.

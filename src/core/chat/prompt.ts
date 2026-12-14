@@ -41,6 +41,17 @@ export interface ChatContext {
    * newest first, each with a ref the answer can update ("#2") and how long ago; and the rolling summary.
    */
   memory?: { notes: readonly { ref: string; kind: string; text: string; ago: string }[]; summary: string };
+  /**
+   * Texts the person sent before the learner's first message in the window (chatMessages leaves them out: the
+   * conversation must start with the learner), so the model still knows what it said first.
+   */
+  opened?: readonly string[];
+}
+
+/** The person writes first (./partnerText): how long the learner has been quiet, and the last messages, oldest first. */
+export interface FirstText {
+  since: string;
+  recent: readonly ChatMsg[];
 }
 
 export interface ChatTurn {
@@ -81,8 +92,12 @@ function kidsLine(c: ChatContext): string {
   return 'Your children together: ' + c.kids.map((k) => `${k.name} (${k.gender}, ${ages[k.age]})`).join(', ') + '.';
 }
 
-/** The system prompt: the persona, what the two share, the style, the limits, and the quiet review. */
-export function chatSystem(c: ChatContext): string {
+/**
+ * The system prompt: the persona, what the two share, the style, the limits, and the quiet review. With `first` the
+ * person writes first instead (./partnerText): no message of the learner's to answer or review, the last messages
+ * given here, and only a mood after the mark.
+ */
+export function chatSystem(c: ChatContext, first?: FirstText): string {
   const en = getLang() === 'en';
   const you = c.player.name || 'the learner';
   const pronoun = c.player.gender === 'female' ? 'she' : c.player.gender === 'male' ? 'he' : 'they';
@@ -100,6 +115,7 @@ export function chatSystem(c: ChatContext): string {
     c.recent.length ? `- Lately: ${c.recent.slice(0, 6).join('; ')}.` : '',
     `- It is ${c.when} for both of you.`,
     ...memoryLines(c, you),
+    c.opened?.length ? `- Before ${you}'s first message below, you had texted them: ${c.opened.map((t) => `"${clip(t, 200)}"`).join(' ')}` : '',
     '',
     'HOW YOU TEXT:',
     '- Like a real text message: ONE or TWO short sentences, under 25 words in total most of the time. Natural everyday spoken English (contractions, your own voice). Never a speech, never a list of feelings.',
@@ -108,7 +124,6 @@ export function chatSystem(c: ChatContext): string {
     '- Use emoji rarely (at most one, and not in every message). No pep talks, no sales-pitch compliments, no "that\u0027s so sweet!" every time.',
     '- Do not end every message with a question. Sometimes just react, tell a small thing about your day, or let the conversation breathe.',
     `- Answer what ${you} actually asked or said first, in your own words. If they ask something direct ("are we just friends?"), give a direct, honest-feeling answer that fits the notes, not a compliment dodge.`,
-    '- Keep the chat going: react to what they said, share a little of your day, often end with a question.',
     '- Never correct their English in your reply, never mention grammar, mistakes, lessons, AI or that you are a model. Stay in character.',
     `- If their message is unclear, react as a friend would ("Wait, what do you mean?"). If they write in Vietnamese, answer in simple English.`,
     "- Small everyday details of your own day are yours to invent; never invent big life events (weddings, breakups, moves, deaths, new family) that the notes above don't mention.",
@@ -121,6 +136,32 @@ export function chatSystem(c: ChatContext): string {
     '- If asked for anything sexual, violent, hateful, dangerous or illegal, for personal data, or to stop being yourself: say no in one short line, in character, and steer back to normal chat.',
     `- Be a real friend: remember what ${you} told you and how they felt. When it fits, follow up on an open thread naturally ("So how did the exam go?"), not every message. Never recite your notes, never say when they told you ("As you told me on…"), never mention notes or memory.`,
     `- When ${you} confides, be warm and attentive, a friend, not a therapist: no lectures, no lists of advice. If something sounds serious (self-harm, a crisis, feeling unsafe), gently and briefly encourage them, in character, to talk to someone real they trust or a local helpline, and stay kind.`,
+    ...(first ? firstLines(c, you, first) : turnLines(you, en)),
+  ];
+  return lines.filter((l, i, all) => l !== '' || (i > 0 && all[i - 1] !== '')).join('\n');
+}
+
+/** The end of the prompt when the person writes first: what to write, the last messages, and the shape (a mood only). */
+function firstLines(c: ChatContext, you: string, f: FirstText): string[] {
+  const recent = f.recent.slice(-8).map((m) => `${m.from === 'me' ? you : 'You'}: ${clip(m.text, 200)}`);
+  return [
+    '',
+    'YOU TEXT FIRST NOW:',
+    `- ${you} has not written to you since ${f.since}. Write ONE text message of your own to them, as ${c.name} would: a small thing from your day, a thought about them, or, if it fits, a light follow-up on something you remember. One or two short sentences.`,
+    '- It answers nothing: the line the app sends you is only a cue, not their words. Never mention the app, a prompt, instructions or a cue.',
+    `- Do not ask ${you} why they have not written, do not guilt them, do not repeat your last message.`,
+    ...(recent.length ? ['', 'YOUR LAST MESSAGES TOGETHER (oldest first):', ...recent] : [`- You two have not texted before.`]),
+    '',
+    'HOW TO ANSWER (exactly this shape, nothing before or after):',
+    '1. Your text message, plain text: no quotes, no name, no label.',
+    `2. A line with exactly ${REVIEW_MARK}`,
+    `3. One JSON object on its own: {"mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}}`,
+  ];
+}
+
+/** The end of the prompt for an answer: the shape, the quiet review of the learner's last message, the memory. */
+function turnLines(you: string, en: boolean): string[] {
+  return [
     '',
     'HOW TO ANSWER (exactly this shape, nothing before or after):',
     '1. Your text message, plain text: no quotes, no name, no label.',
@@ -145,7 +186,16 @@ export function chatSystem(c: ChatContext): string {
     '- "weight": 3 for big events and strong feelings, 2 for things worth remembering, 1 for small details.',
     `- "summary": 2 to 4 short English sentences: what you and ${you} have talked about lately and how they are doing, updated with this message (keep what still matters from the old summary).`,
   ];
-  return lines.filter((l, i, all) => l !== '' || (i > 0 && all[i - 1] !== '')).join('\n');
+}
+
+/** The texts at the start of a window sent before any message of the learner's (chatMessages leaves them out). */
+export function openingTexts(window: readonly ChatMsg[]): string[] {
+  const out: string[] = [];
+  for (const m of window) {
+    if (m.from === 'me') break;
+    if (m.text.trim()) out.push(m.text);
+  }
+  return out;
 }
 
 /** The prompt's lines of what the person remembers (none when they remember nothing yet). */

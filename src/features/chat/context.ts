@@ -5,6 +5,8 @@
 
 import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
 import { cityPerson } from '../../core/town/cityPeople';
+import { clockMinutes } from '../../core/town/clockMath';
+import { gameNow } from '../../core/town/gameClock';
 import { friendView } from '../../core/town/friendship';
 import { kidAge, kidsOf, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
 import { episodeProgress, knowsFact, type TownProgress } from '../../core/town/progress';
@@ -108,10 +110,13 @@ function kidsWith(life: TownLife, who: string, now: number): ChatContext['kids']
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-/** "Saturday evening": the learner's local day and part of the day. */
-export function whenLine(now: number): string {
+/**
+ * "Saturday evening": the learner's local day of the week and the part of the day the TOWN is in (its game clock, the
+ * light the learner sees there: a partner does not say "good morning" to a town at night).
+ */
+export function whenLine(now: number, gameMs: number = gameNow(now)): string {
   const d = new Date(now);
-  const h = d.getHours();
+  const h = clockMinutes(gameMs) / 60;
   const part = h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 22 ? 'evening' : 'night';
   return `${DAYS[d.getDay()]} ${part}`;
 }
