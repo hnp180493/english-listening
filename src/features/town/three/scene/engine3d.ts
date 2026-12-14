@@ -3860,9 +3860,14 @@ export class TownEngine3D {
     const tall = this.tallOf(playerCh, 0.62);
     const hand = this.sim.handWith();
     if (hand) {
-      const w = actPhase(specOf('partner', 'hands'), this.t - this.handSince).w;
-      this.pairDraw.set('player', { drive: pairDrive({ act: 'hands', role: 'a', k: 0, w, side: -1 }) });
-      this.pairDraw.set(hand, { drive: pairDrive({ act: 'hands', role: 'b', k: 0, w, side: 1 }) });
+      const spec = specOf('partner', 'hands');
+      const w = actPhase(spec, this.t - this.handSince).w;
+      // the avatars aim both hands at one point between them (pairPose handHold); the round code body keeps a fixed pose
+      const tallO = this.tallOf(this.people.get(hand)?.ch, tall);
+      const reachP = spread === 1 ? { gap: spec.gap, me: tall, other: tallO } : undefined;
+      const reachO = spread === 1 ? { gap: spec.gap, me: tallO, other: tall } : undefined;
+      this.pairDraw.set('player', { drive: pairDrive({ act: 'hands', role: 'a', k: 0, w, side: -1, reach: reachP }) });
+      this.pairDraw.set(hand, { drive: pairDrive({ act: 'hands', role: 'b', k: 0, w, side: 1, reach: reachO }) });
     }
     if (this.carrying) {
       const c = this.carrying;

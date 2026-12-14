@@ -56,3 +56,30 @@ describe('the poses of two', () => {
     expect(an.face.eyes).toBe('closed');
   });
 });
+
+describe('hands held and a kiss: the two meet (owner 2026-12-14, measured on the avatars\' bones)', () => {
+  it('the two near arms reach halfway, as far forward, the taller one\'s less far out', async () => {
+    const { handHold } = await import('../three/chars/pairPose');
+    const gap = PARTNER_SPECS.hands.gap;
+    const even = handHold(gap, 0.62, 0.62);
+    expect(even.x).toBe(handHold(gap, 0.66, 0.66).x);
+    expect(even.z).toBeGreaterThan(0.1);
+    expect(even.z).toBeLessThan(0.6);
+    const tall = handHold(gap, 0.66, 0.62);
+    const short = handHold(gap, 0.62, 0.66);
+    expect(tall.x).toBe(short.x);
+    expect(tall.z).toBeLessThan(short.z);
+  });
+
+  it('in a kiss the taller one bends the head down and the shorter one lifts the chin', async () => {
+    const { pairLayer } = await import('../three/chars/pairPose');
+    const { J } = await import('../three/chars/anim');
+    const head = (pitch: number) => {
+      const p = new Float32Array(CHANNELS);
+      pairLayer(p as never, { act: 'kiss', role: 'a', k: 0.5, w: 1, side: 1, pitch }, 0);
+      return p[J.head * 3];
+    };
+    expect(head(-0.25)).toBeGreaterThan(0.4);
+    expect(head(0.25)).toBeLessThan(-0.4);
+  });
+});

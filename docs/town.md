@@ -2658,6 +2658,12 @@ walking along, a "Thân mật" button beside the main one (and the key F) opens 
   `#/duyet-k7q2m9x4?hug` (`?hug=0…4` one pair, larger). Seen only in pictures on the software renderer; nobody has
   watched an act move.
 
+**Fixed 2026-12-14** (owner: "vầy mà cũng là nắm tay à?", "nó có thật sự hun không vậy?"; measured on the bones and on side-on
+pictures, `…?hug=0&face` frames the heads): hands held aim both near arms at one point between the two, as far
+forward, nearer the taller one (`pairPose handHold`, avatars; she no longer trails behind at a walk: `glueHand`
+holds her at hand's reach exactly), and in a kiss the taller one bends the head down and the shorter lifts the chin
+(gap 0.11): the lips meet. Not seen moving, nor on a real screen.
+
 ### Nobody stands inside anybody; the cat at its size (2026-12-05)
 
 After the bodies were sized for the avatars (MIN_GAP 0.28) the owner sent two pictures: two residents overlapping on the

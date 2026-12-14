@@ -23,8 +23,8 @@ export interface ActSpec {
 export const PARTNER_SPECS: Readonly<Record<'hug' | 'cheek' | 'kiss' | 'hands' | 'lean' | 'lift' | 'five', ActSpec>> = {
   hug: { pose: 'hug', gap: 0.13, seconds: 2.6, key: 0.5 },
   cheek: { pose: 'cheek', gap: 0.17, seconds: 2.0, key: 0.5 },
-  kiss: { pose: 'kiss', gap: 0.12, seconds: 2.4, key: 0.5 },
-  hands: { pose: 'hands', gap: 0.22, seconds: 0, lasting: true, side: true, key: 0 },
+  kiss: { pose: 'kiss', gap: 0.11, seconds: 2.4, key: 0.5 },
+  hands: { pose: 'hands', gap: 0.2, seconds: 0, lasting: true, side: true, key: 0 },
   lean: { pose: 'lean', gap: 0.15, seconds: 3.0, side: true, key: 0.5 },
   lift: { pose: 'lift', gap: 0.11, seconds: 2.6, key: 0.5 },
   five: { pose: 'five', gap: 0.33, seconds: 1.4, key: 0.47 },

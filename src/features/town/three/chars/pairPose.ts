@@ -27,6 +27,30 @@ export interface PairPose {
   side?: 1 | -1;
   /** Up (+) or down (−) to the other one's face, radians (a tall one bends to a short one). */
   pitch?: number;
+  /**
+   * Hands held (an avatar's proportions): the two bodies' middles apart and both heights (tiles), so the two hands are
+   * aimed at one point between them (`handHold`). Without it, a fixed pose.
+   */
+  reach?: { gap: number; me: number; other: number };
+}
+
+/** An avatar's shoulder out from its middle and its arm (shoulder to hand), of its height: measured on the VRoid people. */
+const SHOULDER_OUT = 0.077;
+const ARM = 0.25;
+
+/**
+ * The near arm of one of two walking hand in hand: out just far enough for the hand to reach halfway between them,
+ * and as far forward as the other's, so the two hands meet and close on each other. Angles of the code body (see the
+ * top): the shoulder's x (forward), its z (out to the side, a positive amount), the elbow's x. Out further, or one hand
+ * more forward than the other, the hands went past each other: crossed, never held (owner 2026-12-14: "tay chéo nhau
+ * chứ có nắm đâu"; measured on the bones, a tenth of a tile apart). Two of different heights meet nearer the taller.
+ */
+export function handHold(gap: number, me: number, other: number): { x: number; z: number; el: number } {
+  // the meeting point moves toward the taller one: their arm hangs nearer straight down (the hand lower), the shorter
+  // one's reaches further out (the hand higher), so the two hands come to one height (measured: 0.05 tile apart)
+  const shift = clamp((other - me) * 1.5, -gap * 0.3, gap * 0.3);
+  const out = (gap / 2 + shift - SHOULDER_OUT * me) / (ARM * me);
+  return { x: -0.22, z: Math.asin(clamp(out, 0, 0.9)), el: -0.12 };
 }
 
 const set = (p: Pose, j: number, x: number, y: number, z: number): void => {
@@ -112,10 +136,15 @@ export function pairLayer(p: Pose, pp: PairPose, t: number): void {
       // the side (2026-12-05)
       if (a) embrace(p, 0.15, 1.2);
       else embrace(p, 0.9, 1.4);
-      add(p, J.spine, 0.12, 0, 0);
-      p[J.head * 3] = -pitch * 0.85;
+      // the taller one bends the head down to the other, the shorter one lifts the chin: turned only as far as the
+      // look up or down, her face lay on his collar and the lips never met (owner 2026-12-14: "nó có thật sự hun không")
+      {
+        const down = -pitch;
+        add(p, J.spine, 0.1 + Math.max(0, down) * 0.45, 0, 0);
+        p[J.head * 3] = clamp(down * 2.2 + (down >= 0 ? 0.18 : -0.2), -0.95, 0.95);
+      }
       p[J.head * 3 + 1] = 0;
-      p[J.head * 3 + 2] = (a ? 0.28 : -0.28) * s;
+      p[J.head * 3 + 2] = (a ? 0.3 : -0.3) * s;
       break;
     }
     case 'lean': {
@@ -180,13 +209,18 @@ export function pairLayer(p: Pose, pp: PairPose, t: number): void {
       break;
     }
     case 'hands': {
-      // side by side, hand in hand: the near arm a little out toward the other, the hand low (the walk keeps the rest)
-      if (s > 0) {
-        set(p, J.shL, -0.25, 0, 0.45);
-        set(p, J.elL, -0.12, 0, 0);
-      } else {
-        set(p, J.shR, -0.25, 0, -0.45);
-        set(p, J.elR, -0.12, 0, 0);
+      // side by side, hand in hand: the near arm down and a little out, both hands as far forward, meeting halfway between
+      // the two and closing on each other (pairHands). Out further, or one hand more forward, the hands went past each
+      // other, crossed, never held (owner 2026-12-14: "tay chéo nhau chứ có nắm đâu"). The walk keeps the rest
+      {
+        const h = pp.reach ? handHold(pp.reach.gap, pp.reach.me, pp.reach.other) : { x: -0.2, z: 0.32, el: -0.14 };
+        if (s > 0) {
+          set(p, J.shL, h.x, 0, h.z);
+          set(p, J.elL, h.el, 0, 0);
+        } else {
+          set(p, J.shR, h.x, 0, -h.z);
+          set(p, J.elR, h.el, 0, 0);
+        }
       }
       p[J.head * 3 + 1] += 0.12 * s;
       break;

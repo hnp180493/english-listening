@@ -2402,7 +2402,10 @@ export class TownSim {
         ty = r.y;
       }
     }
-    if (Math.hypot(tx - r.x, ty - r.y) > 3) {
+    // at hand's reach: held there exactly (eased, she trailed a tenth of a tile behind at a walk, half the gap, and his
+    // hand ended on her back: 2026-12-14); eased only over a jump (a wall in the way, a turn round)
+    const off = Math.hypot(tx - r.x, ty - r.y);
+    if (off > 3 || off < 0.35) {
       r.x = tx;
       r.y = ty;
     } else {
