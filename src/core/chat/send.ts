@@ -9,7 +9,7 @@ import { deviceId } from '../history';
 import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
-import { CHAT_MAX_TOKENS, chatMessages, chatSystem, openingTexts, sanitizeChatTurn, splitTurn, visibleReply, type ChatContext } from './prompt';
+import { CHAT_MAX_TOKENS, chatMessages, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, visibleReply, type ChatContext } from './prompt';
 import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, rememberTurn } from './store';
 import { liveMemory, memoryOf, memoryRefs, parseMemoryOps } from './memory';
 import { chatWindow, MESSAGE_MAX, newMsgId, threadOf } from './threads';
@@ -83,13 +83,19 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
         opts.onReply?.(v);
       }
     },
-    { retries: 0 },
+    // (a busy model that never starts answering moves to the lighter one after 20 s: core/ai busyFallback)
+    { retries: 0, timeoutMs: 20_000 },
   );
   if (opts.signal?.aborted) throw new AiError('aborted', 'Đã hủy.');
   const { reply, tail } = splitTurn(res.text);
   // a missing or broken review: the reply is kept, the review dropped quietly (never asked again)
   const turn = sanitizeChatTurn({ ...(tail ?? {}), reply }, text);
   if (!turn) throw new Error(CHAT_UNUSABLE);
+  // a photo described in the message instead of the JSON: the line becomes the photo (prompt.ts pullPhotoLine)
+  if (ctx.photos && !turn.photo) {
+    const pulled = pullPhotoLine(turn.reply);
+    if (pulled) Object.assign(turn, pulled);
+  }
   const at = Math.max(clock(), sentAt + 1);
   const me: ChatMsg = { id: newMsgId(sentAt), at: sentAt, from: 'me', text, ...(reviewMatters(text, turn.review) ? { review: turn.review } : {}) };
   // a photo with the reply (./photos): the message says so here; the caller makes the picture (one more request)

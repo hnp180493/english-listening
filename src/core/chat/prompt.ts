@@ -172,7 +172,8 @@ function photoLines(c: ChatContext, you: string): string[] {
     '',
     'PHOTOS (the "photo" part of the JSON):',
     `- If ${you} asks for a photo, a selfie or a picture of you, of where you are or of what you are doing, you may send one when it fits the moment: put in "photo" ONE short English line of what the picture shows (you, where, doing what, your face and clothes; e.g. "selfie at the flower shop counter, apron on, smiling, a bucket of tulips behind").`,
-    '- Your message goes with it naturally ("Here, just for you 😊"); never describe the picture in your message.',
+    '- That line goes ONLY in the JSON after the mark, as "photo": "...". Your message (before the mark) only goes with it naturally ("Here, just for you 😊"): never put the description in the message itself.',
+    '- If you said earlier in this chat that you could not send photos, that has changed: your phone works fine now.',
     `- At most one photo, and only when ${you} asked for one. Never a photo of ${you}, of other real people, or anything not PG. If you would rather not (busy, shy), say so and leave "photo" out.`,
   ];
 }
@@ -225,6 +226,20 @@ function memoryLines(c: ChatContext, you: string): string[] {
   for (const n of m.notes) out.push(`- ${n.ref} [${n.kind}] ${n.text} (${n.ago})`);
   if (m.summary) out.push(`Lately you two talked about: ${m.summary}`);
   return out;
+}
+
+/**
+ * A photo's description the model wrote into the message instead of the JSON (seen 2026-12-14 on gemini-3.5-flash-lite:
+ * "Okay then… 😊\n\nselfie of Lily sitting on the park bench…"): a line of its own that reads like one ("selfie of…",
+ * "photo: …", "[picture of …]") is taken out of the message and becomes the photo. Null when there is no such line.
+ */
+export function pullPhotoLine(reply: string): { reply: string; photo: string } | null {
+  const lines = reply.split(/\n+/);
+  const at = lines.findIndex((l) => /^\s*\[?\s*(?:(?:a\s+)?(?:selfie|photo|picture|pic)\s+(?:of|at|in|by|with)\b|(?:photo|picture|selfie)\s*:)/i.test(l));
+  if (at < 0) return null;
+  const photo = lines[at].replace(/^\s*\[?\s*(?:(?:photo|picture|selfie)\s*:\s*)?/i, '').replace(/\]\s*$/, '').trim();
+  const rest = lines.filter((_, i) => i !== at).join('\n').trim();
+  return photo && rest ? { reply: rest, photo } : null;
 }
 
 /** Where the message ends and the hidden review begins (the model is told to write it on a line of its own). */

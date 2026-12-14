@@ -906,6 +906,10 @@ const page: Record<string, string> = {
   'Chế độ admin: khỏi ngay, không cần tới bệnh viện': 'Admin mode: healed at once, no hospital needed',
   'Chữa ngay (admin)': 'Heal now (admin)',
   'Người đi đường': 'Passer-by',
+  'Nghe lại · {} · Tập {}: {}': 'Listen again · {0} · Episode {1}: {2}',
+  'Tới chỗ {} để nghe lại': 'Go to {0} to listen again',
+  'Luyện nghe lại · {} bài': 'Listen-again practice · {0} {0|episode|episodes}',
+  'Không bắt buộc, nghe khi muốn ôn': 'Optional: listen when you want to review',
 };
 
 export default page;

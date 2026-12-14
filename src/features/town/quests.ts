@@ -49,11 +49,22 @@ export interface TownJobs {
   caseToday: { title: string; n: number } | null;
 }
 
+/** A re-listen's quest: practice the learner may ignore (QuestTracker folds them into one row). */
+export const isPractice = (q: Pick<Quest, 'id'>): boolean => q.id.startsWith('relisten:');
+
+/** A re-listen that has come due (core/town/episodes dueRelisten): practice, never the story's next step. */
+export interface DueRelisten {
+  placeId: string;
+  order: number;
+  title: string;
+}
+
 export function townQuests(
   places: readonly PlaceView[],
   suggested: string | null,
   story: { id: string; at: string; title: string; n: number; main: boolean } | null = null,
   jobs: TownJobs | null = null,
+  relistens: readonly DueRelisten[] = [],
 ): Quest[] {
   const out: (Quest & { rank: number })[] = [];
   // the games of the day, after the suggested episode
@@ -89,6 +100,22 @@ export function townQuests(
       target: { kind: 'resident', id: p.place.id as PlaceId },
       rank: (p.place.id === suggested ? 0 : relisten ? 1 : 2) * 100 + e.order,
       ...(relisten ? { due: true } : {}),
+    });
+  }
+  // the re-listens that have come due: their own quests, after the stories and the day's games (owner 2026-12-10: never
+  // the story's next step; 2026-12-14: "sao không bao giờ hiện phần nghe lại ở nhiệm vụ vậy?"); picked, the player
+  // walks to the resident and the re-listen opens (TownPage)
+  for (const r of relistens) {
+    const who = places.find((p) => p.place.id === r.placeId)?.place.resident;
+    if (!who) continue;
+    out.push({
+      id: `relisten:${r.placeId}:${r.order}`,
+      tag: tr('Nghe lại'),
+      title: tl`Nghe lại · ${who} · Tập ${r.order}: ${r.title}`,
+      step: tl`Tới chỗ ${who} để nghe lại`,
+      target: { kind: 'resident', id: r.placeId as PlaceId },
+      due: true,
+      rank: 300 + r.order,
     });
   }
   return out.sort((a, b) => a.rank - b.rank).map(({ rank: _rank, ...q }) => q);

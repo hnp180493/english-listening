@@ -238,6 +238,18 @@ function clampRetries(n: number | undefined): number {
   return Math.max(0, Math.min(MAX_RETRIES, n ?? MAX_RETRIES));
 }
 
+/**
+ * The same provider on its lighter model (defaults.busyFallbackModel), when the chosen model is overloaded (a 5xx) or
+ * never started answering (a timeout before any text): one more try there, nothing was billed for the failed one.
+ * Null when there is none, or it is the model that failed.
+ */
+export function busyFallback(p: ProviderConfig, e: unknown): ProviderConfig | null {
+  if (!isAiError(e) || (e.code !== 'server' && e.code !== 'timeout')) return null;
+  const model = defaultsFor(p.kind).busyFallbackModel;
+  if (!model || model === p.model.trim()) return null;
+  return { ...p, model };
+}
+
 // ---- public API ----
 
 /** Free text (or raw JSON text when req.json is set; prefer aiJson for that). */
@@ -246,12 +258,22 @@ export async function aiText(req: TextRequest, opts: AiCallOptions = {}): Promis
   checkDailyCap();
   const adapter = getAdapter(p.kind);
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TEXT_TIMEOUT_MS;
-  try {
-    const result = await withRetry(
-      () => withTimeout((signal) => adapter.generateText(p, { ...req, signal }), timeoutMs, req.signal, p, p.model),
-      clampRetries(opts.retries),
+  const run = (prov: ProviderConfig, retries: number) =>
+    withRetry(
+      () => withTimeout((signal) => adapter.generateText(prov, { ...req, signal }), timeoutMs, req.signal, prov, prov.model),
+      retries,
       req.signal,
     );
+  try {
+    let result: TextResult;
+    try {
+      result = await run(p, clampRetries(opts.retries));
+    } catch (e) {
+      // a busy model: ONE try on the lighter one (busyFallback), no retries there
+      const fb = busyFallback(p, e);
+      if (!fb || req.signal?.aborted) throw e;
+      result = await run(fb, 0);
+    }
     recordAiUsage(p.id, { requests: 1, inputTokens: result.usage?.inputTokens ?? 0, outputTokens: result.usage?.outputTokens ?? 0 });
     return result;
   } catch (e) {
@@ -283,7 +305,7 @@ export async function aiStream(req: TextRequest, onDelta: (piece: string, soFar:
   const firstMs = opts.timeoutMs ?? DEFAULT_TEXT_TIMEOUT_MS;
   const ctx = { label: p.label || defaultsFor(p.kind).label, provider: p.kind, model: p.model };
   let soFar = '';
-  const attempt = async (): Promise<TextResult> => {
+  const attempt = async (prov: ProviderConfig = p): Promise<TextResult> => {
     if (req.signal?.aborted) throw makeError('aborted', ctx, { retryable: false });
     const ctrl = new AbortController();
     let rejectRace: (e: AiError) => void = () => {};
@@ -313,8 +335,8 @@ export async function aiStream(req: TextRequest, onDelta: (piece: string, soFar:
       }
     };
     const run = adapter.streamText
-      ? adapter.streamText(p, { ...req, signal: ctrl.signal }, piece)
-      : adapter.generateText(p, { ...req, signal: ctrl.signal }).then((r) => {
+      ? adapter.streamText(prov, { ...req, signal: ctrl.signal }, piece)
+      : adapter.generateText(prov, { ...req, signal: ctrl.signal }).then((r) => {
           piece(r.text);
           return r;
         });
@@ -335,7 +357,15 @@ export async function aiStream(req: TextRequest, onDelta: (piece: string, soFar:
     }
   };
   try {
-    const result = await withRetry(attempt, Math.max(0, Math.min(MAX_RETRIES, opts.retries ?? 0)), req.signal);
+    let result: TextResult;
+    try {
+      result = await withRetry(() => attempt(), Math.max(0, Math.min(MAX_RETRIES, opts.retries ?? 0)), req.signal);
+    } catch (e) {
+      // a busy model that never started answering: once more on the lighter one (busyFallback); never once text arrived
+      const fb = busyFallback(p, e);
+      if (!fb || soFar || req.signal?.aborted) throw e;
+      result = await attempt(fb);
+    }
     recordAiUsage(p.id, { requests: 1, inputTokens: result.usage?.inputTokens ?? 0, outputTokens: result.usage?.outputTokens ?? 0 });
     return result;
   } catch (e) {

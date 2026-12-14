@@ -8,6 +8,7 @@ import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { prefersReducedMotion } from '../../core/motion';
 import { hrefFor, navigate, parseHash } from '../../core/nav';
 import { CITY_INVITE_HEARTS } from '../../core/town/city';
+import { dueRelisten } from '../../core/town/episodes';
 import { holdGameClock, releaseGameClock } from '../../core/town/gameClock';
 import { knowsFact, lineProgress, townDay, typedTotals } from '../../core/town/progress';
 import { cafeXuLeft } from '../../core/town/cafe';
@@ -496,7 +497,14 @@ export default function TownPage() {
     [cafeDay, carrying, deliveriesLeft, caseToday, deliveryOn, caseOn],
   );
   const quests = useMemo(() => {
-    const list = townQuests(overview.places, suggested?.place.id ?? null, townStory, jobs);
+    // the re-listens that have come due (practice: their own quests, never the story's next step)
+    const progressNow = loadTownProgress();
+    const now = Date.now();
+    const relistens = overview.places.flatMap((p) => {
+      const due = dueRelisten(progressNow, p.place.id, now);
+      return due ? [{ placeId: p.place.id, order: due.episode.order, title: due.episode.title }] : [];
+    });
+    const list = townQuests(overview.places, suggested?.place.id ?? null, townStory, jobs, relistens);
     // nothing open: say what would open the next story (quests.ts waitingQuest), so the learner knows what to do
     if (list.length === 0) {
       const hint = waitingQuest(loadTownProgress());
@@ -1492,7 +1500,11 @@ export default function TownPage() {
                   if (!q.target || !stage.current?.travelTo(q.target, 'walk', () => openActivity(game, 'hud'))) openActivity(game, 'hud');
                   return;
                 }
-                if (q.id.startsWith('season:') && townStory && q.target?.kind === 'resident') {
+                if (q.id.startsWith('relisten:') && q.target?.kind === 'resident') {
+                  // a re-listen: to the resident, then that re-listen opens (talking to them would start the next episode)
+                  const id = q.target.id;
+                  if (!stage.current?.walkTo(id, () => goTalk(id, false, 'place', true))) goTalk(id, false, 'place', true);
+                } else if (q.id.startsWith('season:') && townStory && q.target?.kind === 'resident') {
                   const id = townStory.id;
                   void stage.current?.walkTo(q.target.id, () => openStory(id));
                 } else if (q.target?.kind === 'resident') {

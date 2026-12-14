@@ -18,6 +18,12 @@ export interface ProviderDefaults {
   /** Other models worth suggesting in a picker before listModels has run. */
   suggestedModels: readonly string[];
   suggestedTtsModels?: readonly string[];
+  /**
+   * A lighter text model tried once when the chosen one is overloaded (5xx) or never starts answering (timeout before
+   * any text): measured 2026-12-14, gemini-3.6-flash answered 503 "high demand" or hung past 40 s for minutes while
+   * gemini-3.5-flash-lite answered at once.
+   */
+  busyFallbackModel?: string;
   /** Picture model (Nhắn tin's photos), absent when the kind makes none. */
   imageModel?: string;
   suggestedImageModels?: readonly string[];
@@ -56,6 +62,7 @@ export const PROVIDER_DEFAULTS: Readonly<Record<ProviderKind, ProviderDefaults>>
     ttsVoice: 'Kore',
     voices: GEMINI_VOICES,
     suggestedModels: ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'],
+    busyFallbackModel: 'gemini-3.5-flash-lite',
     suggestedTtsModels: ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'],
     // pictures (Nhắn tin's photos; checked 2026-12-14, ai.google.dev image generation): Nano Banana 2; no free tier
     imageModel: 'gemini-3.1-flash-image-preview',
@@ -109,6 +116,7 @@ export const PROVIDER_DEFAULTS: Readonly<Record<ProviderKind, ProviderDefaults>>
     label: 'OpenRouter',
     baseUrl: 'https://openrouter.ai/api/v1',
     model: 'google/gemini-3.6-flash',
+    busyFallbackModel: 'google/gemini-3.5-flash-lite',
     suggestedModels: ['google/gemini-3.6-flash', 'google/gemini-3.5-flash-lite', 'anthropic/claude-haiku-5.5', 'openai/gpt-6-luna'],
     // pictures: chat completions with modalities ["image", "text"]
     imageModel: 'google/gemini-3.1-flash-image-preview',

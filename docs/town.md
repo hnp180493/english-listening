@@ -434,8 +434,11 @@ talk outside stands its two side by side on the screen only from the default vie
   them.
 
 **Quests to follow** (2026-11-26, owner: "có hướng dẫn làm nhiệm vụ như GTA 6 không?", then "minimap cũng cần highlight
-đoạn đường đi"): `quests.ts` turns what there is to do into quests (the town: every resident's next episode, a re-listen
-that is due first, the suggested one on top; Westbay: today's chapters of the long stories, the suggested scene, the
+đoạn đường đi"): `quests.ts` turns what there is to do into quests (the town: every resident's next episode, the suggested one on
+top, then the day's games, then every re-listen that has come due as a quest of its own, "Nghe lại": since 2026-12-10
+a re-listen is never the story's next step, and on 2026-12-14 the owner asked why it never showed here; picked, the
+player walks to the resident and THAT re-listen opens; practice the learner may ignore, so the list folds them into one
+row at its end, "Luyện nghe lại · n bài", opened only on a tap, and the card has no dot for them (owner, same day); Westbay: today's chapters of the long stories, the suggested scene, the
 week's get-togethers, everybody with a scene open, the shifts open; a city scene is never named by its title).
 `QuestTracker` shows the one followed under the level (what, where, how far: `metres`, a tile ≈ 2 m) and opens the
 list; a quest picked there is followed and walked to, and the main button goes to it. The stage (`StageProps.guide`,

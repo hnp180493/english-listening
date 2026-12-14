@@ -284,6 +284,22 @@
 .town-quest-row.is-on {
   background: var(--surface-2);
 }
+/* the re-listens (practice): one folded row at the end, then their rows set in a little when it is open */
+.town-quest-group {
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--hairline);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  color: var(--text-muted);
+}
+.town-quest-group .town-quest-title {
+  color: var(--text-muted);
+}
+.town-quest-group[aria-expanded='true'] .town-quest-more {
+  transform: rotate(180deg);
+}
+.town-quest-row.is-practice {
+  padding-left: var(--space-5);
+}
 .town-quest-tag {
   flex: none;
   min-width: 64px;

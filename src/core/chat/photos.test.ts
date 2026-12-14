@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isDeviceLocalKey, KEYS } from '../storage';
 import { photoPrompt } from '../../features/chat/takePhoto';
 import { countPhoto, photosLeftToday, PHOTOS_PER_DAY } from './photos';
-import { chatSystem, sanitizeChatTurn, type ChatContext } from './prompt';
+import { chatSystem, pullPhotoLine, sanitizeChatTurn, type ChatContext } from './prompt';
 import { parseMsg } from './threads';
 
 const CTX: ChatContext = { who: 'park', name: 'Lily', persona: 'A florist.', player: { name: 'Nam', gender: 'male' }, hearts: 9, relation: 'dating', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening' };
@@ -48,6 +48,15 @@ describe('the answer and the message', () => {
     expect(them?.photo).toEqual({ desc: 'a selfie', dev: 'dev-1' });
     expect(parseMsg({ id: 'abc-2', at: 5, from: 'me', text: 'x', photo: { desc: 'a', dev: 'd' } })?.photo).toBeUndefined();
     expect(parseMsg({ id: 'abc-3', at: 5, from: 'them', text: 'x', photo: { desc: '' } })?.photo).toBeUndefined();
+  });
+});
+
+describe('a photo written into the message', () => {
+  it('a line that reads like one becomes the photo; an ordinary message is left alone', () => {
+    expect(pullPhotoLine('Okay then, just this once. 😊\n\nselfie of Lily sitting on the park bench, smiling shyly')).toEqual({ reply: 'Okay then, just this once. 😊', photo: 'Lily sitting on the park bench, smiling shyly'.replace(/^/, 'selfie of ') });
+    expect(pullPhotoLine('Here you go!\n[Photo: me at the shop counter]')).toEqual({ reply: 'Here you go!', photo: 'me at the shop counter' });
+    expect(pullPhotoLine('I took a photo of the sunset yesterday!')).toBeNull();
+    expect(pullPhotoLine('selfie of me at work')).toBeNull();
   });
 });
 
