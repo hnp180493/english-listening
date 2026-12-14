@@ -46,9 +46,11 @@ export interface TownUi {
    * first of a kind teaches where to go and stays until then; later ones pass after a reading time (album/Celebrations).
    */
   taught: string[];
+  /** The quest list's re-listens row (QuestTracker) open: kept, so it is not folded again every time (owner 2026-12-14). */
+  practiceOpen: boolean;
 }
 
-export const DEFAULT_TOWN_UI: TownUi = { sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: EMPTY_MENU, taught: [] };
+export const DEFAULT_TOWN_UI: TownUi = { sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: EMPTY_MENU, taught: [], practiceOpen: false };
 
 const HI_ID = /^[a-z][a-z0-9-]{0,59}$/;
 
@@ -79,7 +81,7 @@ const parseTaught = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Se
 export function parseTownUi(raw: unknown): TownUi {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_TOWN_UI, hi: {}, said: {}, menu: parseMenuMemory(null), taught: [] };
   const r = raw as Record<string, unknown>;
-  return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true, cityVoice: r.cityVoice === 'browser' ? 'browser' : 'gemini', menu: parseMenuMemory(r.menu), taught: parseTaught(r.taught) };
+  return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true, cityVoice: r.cityVoice === 'browser' ? 'browser' : 'gemini', menu: parseMenuMemory(r.menu), taught: parseTaught(r.taught), practiceOpen: r.practiceOpen === true };
 }
 
 /**
@@ -89,7 +91,7 @@ export function parseTownUi(raw: unknown): TownUi {
  */
 export function freshGameTownUi(raw: unknown): TownUi {
   const ui = parseTownUi(raw);
-  return { ...parseTownUi(null), sound: ui.sound, greet: ui.greet, people: ui.people, motion: ui.motion, cityVoice: ui.cityVoice };
+  return { ...parseTownUi(null), sound: ui.sound, greet: ui.greet, people: ui.people, motion: ui.motion, cityVoice: ui.cityVoice, practiceOpen: ui.practiceOpen };
 }
 
 let cache: TownUi | null = null;

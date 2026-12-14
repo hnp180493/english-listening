@@ -10,6 +10,7 @@ import { Icon } from '../../components/Icon';
 import { metres } from './engine/draw/guide';
 import type { TownStageHandle } from './engine/stage';
 import { isPractice, type Quest } from './quests';
+import { getTownUi, setTownUi } from './townUi';
 import { tl } from '../../i18n';
 
 export interface QuestTrackerProps {
@@ -25,8 +26,14 @@ export interface QuestTrackerProps {
 
 export default function QuestTracker({ quests, current, stage, onPick, deadline = null }: QuestTrackerProps) {
   const [open, setOpen] = useState(false);
-  // the re-listens' row: folded until the learner opens it (kept while the town is open)
-  const [practiceOpen, setPracticeOpen] = useState(false);
+  // the re-listens' row: folded until the learner opens it, then kept open or shut on this browser (townUi)
+  const [practiceOpen, setPracticeOpenState] = useState(() => getTownUi().practiceOpen);
+  const setPracticeOpen = (f: (o: boolean) => boolean) =>
+    setPracticeOpenState((o) => {
+      const next = f(o);
+      setTownUi({ practiceOpen: next });
+      return next;
+    });
   const [far, setFar] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   // the countdown of a chapter to get to in time
