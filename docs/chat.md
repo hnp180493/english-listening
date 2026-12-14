@@ -200,8 +200,8 @@ Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng
 
 ## 10. Người yêu tự nhắn: the partner texts first (2026-12-14)
 
-The partner (dating, engaged or married: `chatPartners`) writes first now and then, every 1 to 4 GAME days picked at
-random (owner: "1–4 ngày game", a game day being 14 min 20 s of the town's clock, which stands still while the app is
+The partner (dating, engaged or married: `chatPartners`) writes first now and then, every 1 to 3 GAME days picked at
+random (owner: "1–4 ngày game", then "1-3 ngày", a game day being 14 min 20 s of the town's clock, which stands still while the app is
 shut or the player is away from the town, and moves on with a sleep). Still one request per message. Written at first only when
 the learner opened Nhắn tin, the text then came from the learner's own move; the owner (same day): "bật chat thì lúc
 đó tao chủ động chat rồi vợ chat làm gì nữa". So it is written when it comes due while the learner is in the town with
@@ -210,8 +210,11 @@ when Nhắn tin opens and one is still due: ONE message by the AI (`core/chat/pa
 `features/chat/partnerTexts.ts sendDuePartnerTexts`, one run at a time); the next time is set before the request, so
 nothing pays twice, and a failed request waits for the next time. A toast gives the first words ("Lily nhắn: “…” ·
 Chơi → Nhắn tin"), and the dots of §12 stay until it is read. **An ex** (a breakup or a divorce, not together again:
-`chatExes`) texts too, every 10 to 30 game days (owner: "lâu lâu vợ cũ/người yêu cũ cũng nhắn … khoảng 10-30
-ngày"), and can be texted back whatever the hearts.
+`chatExes`) texts too, every 4 to 7 game days (owner: "lâu lâu vợ cũ/người yêu cũ cũng nhắn … khoảng 10-30
+ngày", then "4-7 ngày"), and can be texted back whatever the hearts. **The first text** of a partner on a browser comes 2 to 5 minutes into the town (owner, same day:
+"Cho tới sớm": dating since the night before, nothing had come), the next ones 1 to 3 game days apart; a partner who
+has not written yet whose time is further off (set by an earlier build) is pulled in (`partnerScheduleFix`; the mark
+`<who>#wrote` sits in the same device-local schedule).
 
 - **The schedule is this browser's** (`KEYS.chatPartnerNext`, device-local): a time of the game clock, and every machine
   keeps its own game clock (`gameClock.ts`: holds and sleeps per browser). Kept in the synced threads at first, it was

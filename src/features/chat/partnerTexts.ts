@@ -1,11 +1,11 @@
-// The partner texts first (docs/chat.md §10): when their time has come (1 to 4 GAME days, this browser's schedule), the
+// The partner texts first (docs/chat.md §10): when their time has come (1 to 3 GAME days, an ex 4 to 7, this browser's schedule), the
 // AI writes their message ONCE, while the learner is in the town with the page in front of them (usePartnerTextRunner,
 // TownPage: owner 2026-12-14, "bật chat thì lúc đó tao chủ động chat rồi vợ chat làm gì nữa": the text must come by
 // itself, the learner told of it, not written only when they open Nhắn tin), or when Nhắn tin opens and one is still
 // due. One due message, one request: the next time is set before it; a failure waits for the next time.
 
 import { appendMessages } from '../../core/chat/store';
-import { loadPartnerSchedule, nextPartnerTextAt, partnerTextDue, setPartnerNext, writePartnerText } from '../../core/chat/partnerText';
+import { loadPartnerSchedule, markPartnerWrote, nextPartnerTextAt, partnerScheduleFix, partnerTextDue, setPartnerNext, writePartnerText } from '../../core/chat/partnerText';
 import type { ChatMsg } from '../../core/chat/types';
 import type { TownLife } from '../../core/town/life';
 import type { TownProgress } from '../../core/town/progress';
@@ -25,7 +25,7 @@ let running = false;
 export function partnerTextsDue(life: TownLife, now: number): boolean {
   const game = gameNow(now);
   const s = loadPartnerSchedule();
-  return texters(life, now).some(({ who }) => s[who] == null || partnerTextDue(s, who, game));
+  return texters(life, now).some(({ who, ex }) => partnerScheduleFix(s, who, ex, game) !== null || partnerTextDue(s, who, game));
 }
 
 /** Writes the due partner texts (one request each) and gives back what was written. Failures are quiet. */
@@ -37,8 +37,9 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
     const game = gameNow(now);
     for (const { who, ex } of texters(life, now)) {
       const s = loadPartnerSchedule();
-      if (s[who] == null) {
-        setPartnerNext(who, nextPartnerTextAt(game, Math.random, ex));
+      const fix = partnerScheduleFix(s, who, ex, game);
+      if (fix !== null) {
+        setPartnerNext(who, fix);
         continue;
       }
       if (!partnerTextDue(s, who, game)) continue;
@@ -49,6 +50,7 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
       try {
         const msg = await writePartnerText(ctx, { now: Date.now() });
         appendMessages(who, [msg]);
+        if (!ex) markPartnerWrote(who, msg.at);
         out.push({ who, msg });
       } catch {
         // quiet: the message is simply not there this time
