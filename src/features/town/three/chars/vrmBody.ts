@@ -1472,7 +1472,7 @@ function armTo(dy: number, dz: number, u: number, f: number, out: Leg): Leg {
  * width; read off its code on 2026-11-26), and how far the rider leans to them.
  */
 const BARS: Readonly<Record<string, { x: number; y: number; z: number; lean: number; max?: number }>> = {
-  bike: { x: 0.21, y: 0.47, z: 0.14, lean: 0.3 },
+  bike: { x: 0.17, y: 0.47, z: 0.16, lean: 0.3 },
   scooter: { x: 0.23, y: 0.49, z: 0.13, lean: 0.12 },
   motorbike: { x: 0.24, y: 0.56, z: 0.17, lean: 0.28 },
   // a car's steering wheel, in front of the driver's seat (z: half the wheel's width, from the seat's own middle); the
