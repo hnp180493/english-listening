@@ -221,7 +221,38 @@ before the request, so opening the panel twice never pays twice, and a failed re
 - **Texts sent before the learner wrote** (a fresh thread, or a window that starts with theirs) are left out of the
   conversation sent to the model, which must start with the learner; their words go into the prompt instead
   (`openingTexts`, `ChatContext.opened`), so the next answer knows what they said first.
-- **The time of day** the prompt gives (`whenLine`) is the town's part of the day (its game clock) with the real day of
-  the week: a partner does not say "good morning" to a town at night.
+- **The time of day** the prompt gives (`whenLine`) is only the town's part of the day (its game clock; the real
+  weekday would not match the game's days): a partner does not say "good morning" to a town at night. "Chơi lại thị trấn
+  từ đầu" clears this browser's schedule too (`GAME_DEVICE_KEYS`).
 
 Not checked with a real provider: the first-text prompt was tested for what it holds, not read back from a model.
+
+## 11. Ảnh: a person sends a photo when asked (2026-12-14)
+
+The owner: "ví dụ Lily nói đang ở chỗ làm việc, tao xin Lily chụp ảnh selfie thì nó chụp được và gửi cho tao không",
+and "không chỉ gemini, chatgpt other provider nữa".
+
+- **When:** only after the learner asks. The reply's JSON may carry `"photo"`: one English line of what the picture
+  shows (`prompt.ts photoLines`, offered only when `ChatContext.photos`: some configured provider makes pictures and
+  this browser has photos left today). Without them the person says lightly that they cannot send one now, never
+  pretends to. The first-text prompt (§10) offers none.
+- **One more request, from the same click:** after the reply is shown, `features/chat/takePhoto.ts` asks
+  `aiImage` (core/ai) once: the person's drawn portrait (`public/portraits`, facing the viewer when drawn so) as the
+  reference, so the face and the visual-novel style stay theirs (not a real photo, not the 3D people), the reply's
+  line as the scene, square, PG. Failed: "Thử lại" (the learner's click) asks again. At most `PHOTOS_PER_DAY` (5) a
+  day on a browser (`KEYS.chatPhotoDay`, device-local), counted before the request.
+- **Which provider** (`core/ai/client.ts aiImage`, `canMakeImages`): the one the learner chats with when it makes
+  pictures, else any configured one that does. Gemini (`generateContent`, `responseModalities` TEXT + IMAGE, default
+  `gemini-3.1-flash-image-preview`), OpenAI (`/v1/images/edits` with the reference as a data URL, JSON; without one
+  `/images/generations`; default `gpt-image-2.6-sunburst`, 1024 × 1024, quality low, webp), OpenRouter (chat
+  completions with `modalities: ["image", "text"]`, default `google/gemini-3.1-flash-image-preview`). Claude and a
+  local OpenAI-compatible server make none. Model names checked against the providers' docs on 2026-12-14; each can be
+  changed in Cài đặt → Trợ lý AI → Nâng cao → "Model ảnh". No provider has a free tier for pictures (Gemini's pricing
+  page: "Not available"): every photo is paid.
+- **Where it is kept:** the message says so (`ChatMsg.photo`: the line and the device id, synced like the rest of the
+  thread); the picture stays on the browser that made it (`core/chat/photos.ts`, IndexedDB `nghe-noi-am-photos`, the
+  newest `PHOTOS_KEPT` (120)): a few hundred kB each would fill localStorage and the account. Another machine shows
+  "Ảnh nằm ở máy đã nhận nó."; the same machine without it (site data cleared) offers "Thử lại".
+
+Not checked with a real key: no picture was made by any provider; the request shapes are tested against the docs, not
+against the live APIs. Not seen on a phone.

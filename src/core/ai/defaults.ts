@@ -18,6 +18,9 @@ export interface ProviderDefaults {
   /** Other models worth suggesting in a picker before listModels has run. */
   suggestedModels: readonly string[];
   suggestedTtsModels?: readonly string[];
+  /** Picture model (Nhắn tin's photos), absent when the kind makes none. */
+  imageModel?: string;
+  suggestedImageModels?: readonly string[];
   requiresKey: boolean;
   requiresBaseUrl: boolean;
   /** Vietnamese hint about the key format. */
@@ -54,6 +57,9 @@ export const PROVIDER_DEFAULTS: Readonly<Record<ProviderKind, ProviderDefaults>>
     voices: GEMINI_VOICES,
     suggestedModels: ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'],
     suggestedTtsModels: ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'],
+    // pictures (Nhắn tin's photos; checked 2026-12-14, ai.google.dev image generation): Nano Banana 2; no free tier
+    imageModel: 'gemini-3.1-flash-image-preview',
+    suggestedImageModels: ['gemini-3.1-flash-image-preview', 'gemini-3-pro-image-preview', 'gemini-2.5-flash-image'],
     requiresKey: true,
     requiresBaseUrl: false,
     keyHint: 'Key Gemini bắt đầu bằng "AIza" hoặc "AQ." (dạng key mới). Tạo trong Google AI Studio.',
@@ -75,6 +81,9 @@ export const PROVIDER_DEFAULTS: Readonly<Record<ProviderKind, ProviderDefaults>>
     // Luna stays the default: the cost-sensitive tier, plenty for chat and short JSON tasks.
     suggestedModels: ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.2-astra'],
     suggestedTtsModels: ['gpt-4o-mini-tts'],
+    // pictures: /v1/images/edits (checked 2026-12-14: the docs' default; gpt-image-1 shut down 2026-10-23)
+    imageModel: 'gpt-image-2.6-sunburst',
+    suggestedImageModels: ['gpt-image-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2'],
     requiresKey: true,
     requiresBaseUrl: false,
     keyHint: 'Key OpenAI bắt đầu bằng "sk-" (thường là "sk-proj-").',
@@ -101,6 +110,9 @@ export const PROVIDER_DEFAULTS: Readonly<Record<ProviderKind, ProviderDefaults>>
     baseUrl: 'https://openrouter.ai/api/v1',
     model: 'google/gemini-3.6-flash',
     suggestedModels: ['google/gemini-3.6-flash', 'google/gemini-3.5-flash-lite', 'anthropic/claude-haiku-5.5', 'openai/gpt-6-luna'],
+    // pictures: chat completions with modalities ["image", "text"]
+    imageModel: 'google/gemini-3.1-flash-image-preview',
+    suggestedImageModels: ['google/gemini-3.1-flash-image-preview', 'openai/gpt-image-2.6-sunburst'],
     requiresKey: true,
     requiresBaseUrl: false,
     keyHint: 'Key OpenRouter bắt đầu bằng "sk-or-v1-".',

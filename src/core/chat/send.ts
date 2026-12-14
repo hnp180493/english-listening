@@ -5,6 +5,7 @@
 // ever called from the learner's click on "Gửi": nothing here runs on a timer or in a loop.
 
 import { aiStream, AiError } from '../ai';
+import { deviceId } from '../history';
 import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
@@ -91,7 +92,9 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   if (!turn) throw new Error(CHAT_UNUSABLE);
   const at = Math.max(clock(), sentAt + 1);
   const me: ChatMsg = { id: newMsgId(sentAt), at: sentAt, from: 'me', text, ...(reviewMatters(text, turn.review) ? { review: turn.review } : {}) };
-  const them: ChatMsg = { id: newMsgId(at), at, from: 'them', text: turn.reply, mood: turn.mood };
+  // a photo with the reply (./photos): the message says so here; the caller makes the picture (one more request)
+  const photo = turn.photo && ctx.photos ? { desc: turn.photo, dev: deviceId() } : undefined;
+  const them: ChatMsg = { id: newMsgId(at), at, from: 'them', text: turn.reply, mood: turn.mood, ...(photo ? { photo } : {}) };
   appendMessages(ctx.who, [me, them]);
   // the notes and summary of this answer (a missing or broken part: nothing changes)
   if (tail) {

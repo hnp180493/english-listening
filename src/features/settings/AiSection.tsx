@@ -243,6 +243,8 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
   const [showKey, setShowKey] = useState(false);
   const [baseUrl, setBaseUrl] = useState(existing?.baseUrl ?? (d.requiresBaseUrl ? d.baseUrl : ''));
   const [model, setModel] = useState(existing?.model || d.model);
+  // the picture model (Nhắn tin's photos): empty = the kind's default
+  const [imageModel, setImageModel] = useState(existing?.imageModel ?? '');
   const [models, setModels] = useState<ModelsState>({ status: 'idle', list: [] });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TestResult | null>(null);
@@ -277,6 +279,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
       baseUrl: baseUrl.trim() || undefined,
       ttsModel: existing?.ttsModel,
       ttsVoice: existing?.ttsVoice,
+      imageModel: imageModel.trim() || undefined,
       enabled: true,
     });
 
@@ -355,6 +358,31 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
       </p>
     </div>
   );
+
+  // only for the kinds that make pictures (Gemini, OpenAI, OpenRouter)
+  const imageField = d.imageModel ? (
+    <div className="set-field">
+      <label htmlFor={`${uid}-img`} className="field-label set-label">
+        Model ảnh
+      </label>
+      <input
+        id={`${uid}-img`}
+        className="input"
+        value={imageModel}
+        onChange={(e) => setImageModel(e.target.value)}
+        list={`${uid}-imgs`}
+        placeholder={d.imageModel}
+        autoComplete="off"
+        spellCheck={false}
+      />
+      <datalist id={`${uid}-imgs`}>
+        {(d.suggestedImageModels ?? []).map((m) => (
+          <option key={m} value={m} />
+        ))}
+      </datalist>
+      <p className="set-hint">{tl`Ảnh người dân gửi trong Nhắn tin, tính phí theo từng ảnh. Để trống để dùng ${d.imageModel}.`}</p>
+    </div>
+  ) : null;
 
   const urlField = (
     <div className="set-field">
@@ -457,7 +485,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
       {advancedOnly && (
         <details
           className="set-privacy set-ai-adv"
-          open={existing ? existing.model !== d.model || !!existing.baseUrl : undefined}
+          open={existing ? existing.model !== d.model || !!existing.baseUrl || !!existing.imageModel : undefined}
           onToggle={(e) => {
             if ((e.currentTarget as HTMLDetailsElement).open && models.status === 'idle' && effectiveKey) void loadModels();
           }}
@@ -465,6 +493,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
           <summary>Nâng cao</summary>
           <div className="set-ai-adv-body">
             {modelField}
+            {imageField}
             {urlField}
           </div>
         </details>

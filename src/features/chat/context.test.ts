@@ -133,8 +133,8 @@ describe('whenLine', () => {
     const { whenLine } = await import('./context');
     const { GAME_HOUR_MS } = await import('../../core/town/clockMath');
     const sat = new Date(2026, 11, 12, 9).getTime();
-    expect(whenLine(sat, 21 * GAME_HOUR_MS)).toBe('Saturday evening');
-    expect(whenLine(sat, 8 * GAME_HOUR_MS)).toBe('Saturday morning');
-    expect(whenLine(sat, 2 * GAME_HOUR_MS)).toBe('Saturday night');
+    expect(whenLine(sat, 21 * GAME_HOUR_MS)).toBe('evening');
+    expect(whenLine(sat, 8 * GAME_HOUR_MS)).toBe('morning');
+    expect(whenLine(sat, 2 * GAME_HOUR_MS)).toBe('night');
   });
 });

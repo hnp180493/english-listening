@@ -45,6 +45,14 @@ export interface MessageReview {
   mistakes: ChatMistake[];
 }
 
+/** A photo a person sent: the picture is kept only on the browser that made it (core/chat/photos.ts). */
+export interface ChatPhoto {
+  /** What it shows, one English line (the model's own description). */
+  desc: string;
+  /** The device id (core/history deviceId) of the browser that made it. */
+  dev: string;
+}
+
 export interface ChatMsg {
   /** `<at base36>-<random>`: unique, never changed. */
   id: string;
@@ -55,6 +63,8 @@ export interface ChatMsg {
   mood?: ChatMood;
   /** The learner's message: what the AI noticed (absent = nothing worth a note). */
   review?: MessageReview;
+  /** Their reply came with a photo (./photos): what it shows, and the browser that made it (the picture stays there). */
+  photo?: ChatPhoto;
 }
 
 export interface ChatThread {

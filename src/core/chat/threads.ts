@@ -57,6 +57,11 @@ export function parseMsg(raw: unknown): ChatMsg | null {
   if (!id || !at || !text || (raw.from !== 'me' && raw.from !== 'them')) return null;
   const msg: ChatMsg = { id, at, from: raw.from, text };
   if (raw.from === 'them' && (CHAT_MOODS as readonly string[]).includes(raw.mood as string)) msg.mood = raw.mood as ChatMood;
+  if (raw.from === 'them' && isObj(raw.photo)) {
+    const desc = str(raw.photo.desc, 300);
+    const dev = str(raw.photo.dev, 64);
+    if (desc && dev) msg.photo = { desc, dev };
+  }
   if (raw.from === 'me') {
     const review = parseReview(raw.review);
     if (review) msg.review = review;

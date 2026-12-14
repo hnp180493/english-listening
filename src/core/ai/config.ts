@@ -98,6 +98,9 @@ export function sanitizeAiConfig(raw: unknown): AiConfig {
     if (ttsModel) cfg.ttsModel = ttsModel;
     const ttsVoice = str(p.ttsVoice, 100) || d.ttsVoice;
     if (ttsVoice) cfg.ttsVoice = ttsVoice;
+    // only a model the learner chose is kept: the kind's default follows defaults.ts
+    const imageModel = str(p.imageModel, 200);
+    if (imageModel) cfg.imageModel = imageModel;
     providers.push(cfg);
   }
   const out: AiConfig = { v: 1, providers };
@@ -216,6 +219,7 @@ export function createProviderConfig(kind: ProviderKind, patch: Partial<Omit<Pro
   if (ttsModel) p.ttsModel = ttsModel;
   const ttsVoice = patch.ttsVoice ?? d.ttsVoice;
   if (ttsVoice) p.ttsVoice = ttsVoice;
+  if (patch.imageModel) p.imageModel = patch.imageModel;
   return p;
 }
 

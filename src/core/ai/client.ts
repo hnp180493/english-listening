@@ -10,7 +10,7 @@ import { TIMEOUT_REASON } from './http';
 import { capabilitiesOf, getAdapter } from './registry';
 import { parseJsonLoose, toObjectRoot, validateJson } from './schema';
 import { createMemoryTtsCache, createTtsCache, ttsCacheKey, type CachedAudio, type TtsCache } from './ttsCache';
-import type { AiConfig, Capabilities, ChatMessage, JsonSchema, ModelInfo, ProviderConfig, TestResult, TextRequest, TextResult, TtsResult } from './types';
+import type { AiConfig, Capabilities, ChatMessage, JsonSchema, ModelInfo, ProviderConfig, TestResult, TextRequest, TextResult, TtsResult, ImageRequest, ImageResult } from './types';
 import { isOverDailyCap, recordAiUsage, subscribeAiUsage } from './usage';
 import { wavDurationSec } from './wav';
 import { tl, tr } from '../../i18n';
@@ -125,26 +125,30 @@ function abortedError(): AiError {
 
 // ---- provider resolution ----
 
-function isUsable(p: ProviderConfig, purpose: 'text' | 'tts'): boolean {
+type Purpose = 'text' | 'tts' | 'image';
+
+function isUsable(p: ProviderConfig, purpose: Purpose): boolean {
   if (!p.enabled) return false;
   if (defaultsFor(p.kind).requiresKey && !p.apiKey) return false;
   const caps = capabilitiesOf(p);
   if (purpose === 'text') return caps.text && !!p.model.trim();
+  if (purpose === 'image') return !!caps.image;
   return caps.tts;
 }
 
-function pickProvider(config: AiConfig, purpose: 'text' | 'tts', id?: string): ProviderConfig | null {
+function pickProvider(config: AiConfig, purpose: Purpose, id?: string): ProviderConfig | null {
   const usable = (p: ProviderConfig | undefined): p is ProviderConfig => !!p && isUsable(p, purpose);
   if (id) {
     const p = config.providers.find((x) => x.id === id);
     return usable(p) ? p : null;
   }
-  const preferred = config.providers.find((x) => x.id === (purpose === 'text' ? config.defaultTextProvider : config.defaultTtsProvider));
+  // pictures: the provider the learner chats with when it makes them, else any that does
+  const preferred = config.providers.find((x) => x.id === (purpose === 'tts' ? config.defaultTtsProvider : config.defaultTextProvider));
   if (usable(preferred)) return preferred;
   return config.providers.find((p) => usable(p)) ?? null;
 }
 
-function resolveProvider(purpose: 'text' | 'tts', id?: string): ProviderConfig {
+function resolveProvider(purpose: Purpose, id?: string): ProviderConfig {
   const config = loadAiConfig();
   const p = pickProvider(config, purpose, id);
   if (p) return p;
@@ -156,8 +160,13 @@ function resolveProvider(purpose: 'text' | 'tts', id?: string): ProviderConfig {
         ? 'chưa có API key'
         : purpose === 'tts'
           ? 'không hỗ trợ đọc thành giọng nói'
-          : 'chưa chọn model';
+          : purpose === 'image'
+            ? 'không tạo được ảnh'
+            : 'chưa chọn model';
     throw new AiError('no-provider', tl`Nhà cung cấp AI "${named.label}" ${why}. Kiểm tra trong Cài đặt → AI.`, { provider: named.kind, retryable: false });
+  }
+  if (purpose === 'image' && config.providers.some((x) => isUsable(x, 'text'))) {
+    throw new AiError('no-provider', tr('Chưa có nhà cung cấp AI nào tạo được ảnh (Gemini, OpenAI hoặc OpenRouter). Thêm trong Cài đặt → AI.'), { retryable: false });
   }
   if (purpose === 'tts' && config.providers.some((x) => isUsable(x, 'text'))) {
     throw new AiError('no-provider', tr('Chưa có nhà cung cấp AI nào hỗ trợ đọc thành giọng nói (ví dụ Gemini hoặc OpenAI). Thêm trong Cài đặt → AI.'), { retryable: false });
@@ -559,6 +568,33 @@ function summarize(p: ProviderConfig): ProviderSummary {
 }
 
 /** Snapshot for UI: is AI configured, which provider serves text / speech. Never contains keys (only masked). */
+/** A picture takes a while: the provider has this long to answer. */
+export const DEFAULT_IMAGE_TIMEOUT_MS = 90_000;
+
+/** Whether some configured provider can make pictures now (Nhắn tin offers photos only then). */
+export function canMakeImages(): boolean {
+  return !!pickProvider(loadAiConfig(), 'image');
+}
+
+/**
+ * One picture (Nhắn tin's photos: a person's selfie from their portrait). One request, no retry by default (a
+ * picture costs: never paid twice for one ask), the daily cap and usage as for text. Throws AiError.
+ */
+export async function aiImage(req: ImageRequest, opts: AiCallOptions & { signal?: AbortSignal } = {}): Promise<ImageResult & { providerId: string }> {
+  const p = resolveProvider('image', opts.provider);
+  const fn = getAdapter(p.kind).image;
+  if (!fn) throw new AiError('no-provider', tl`${p.label} không tạo được ảnh.`, { provider: p.kind, retryable: false });
+  checkDailyCap();
+  const model = p.imageModel || defaultsFor(p.kind).imageModel;
+  const res = await withRetry(
+    () => withTimeout((signal) => fn(p, { ...req, signal }), opts.timeoutMs ?? DEFAULT_IMAGE_TIMEOUT_MS, opts.signal, p, model),
+    clampRetries(opts.retries ?? 0),
+    opts.signal,
+  );
+  recordAiUsage(p.id, { requests: 1 });
+  return { ...res, providerId: p.id };
+}
+
 export function aiStatus(): AiStatus {
   const config = loadAiConfig();
   const text = pickProvider(config, 'text');

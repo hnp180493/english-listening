@@ -283,6 +283,8 @@ const settings: Record<string, string> = {
   'Đồ họa của Thị trấn': 'Town graphics',
   'Tự động: máy này được xếp ở mức {}, và tự hạ khi hình giật.': 'Auto: this device is rated {0}, and it steps down when the picture stutters.',
   'Chỉ lưu trên máy này. Đổi xong, mở lại Thị trấn là thấy.': 'Saved on this device only. After a change, reopen the town to see it.',
+  'Model ảnh': 'Picture model',
+  'Ảnh người dân gửi trong Nhắn tin, tính phí theo từng ảnh. Để trống để dùng {}.': 'Photos the residents send in Texting, charged per picture. Leave empty to use {0}.',
 };
 
 export default settings;

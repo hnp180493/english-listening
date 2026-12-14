@@ -123,6 +123,7 @@ export const KEYS = {
   graphics: 'graphics', // "Đồ họa" of the town and Westbay on this browser: auto | low | medium | high | ultra (core/town/graphics.ts)
   soft3d: 'soft-3d', // the 3D town on a machine without a graphics card: "Vẫn thử vẽ 3D" chosen, the fps measured (core/town/soft3d.ts)
   chatPartnerNext: 'chat-partner-next', // "Nhắn tin": when each partner texts first next on this browser, in this browser's game time (core/chat/partnerText.ts; device-local: the game clock is)
+  chatPhotoDay: 'chat-photo-day', // "Nhắn tin": how many photos this browser had made today (each a paid image request; core/chat/photos.ts)
   shadowBlind: 'shadow-blind', // Shadowing on this browser: "Ẩn chữ" left on, so the next visit starts with the text hidden
   gameResetSeen: 'game-reset-seen', // "Chơi lại thị trấn từ đầu": the game reset this browser's device-local game keys were cleared for (core/town/gameReset.ts)
 } as const;
@@ -151,6 +152,7 @@ export const DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set<string>([
   KEYS.graphics,
   KEYS.soft3d,
   KEYS.chatPartnerNext,
+  KEYS.chatPhotoDay,
 ]);
 
 /** True for a device-local key, given as a short key ('listening-timer') or a full storage key (with prefix). */

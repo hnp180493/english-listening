@@ -101,6 +101,13 @@ const ai: Record<string, string> = {
   'Ở nhà': 'At home',
   'Chỉ giữ được {} câu đạt yêu cầu.': 'Only {0} {0|sentence|sentences} passed the checks.',
   'luồng trả lời bị ngắt giữa chừng': 'the reply stream was cut off midway',
+  'không tạo được ảnh': 'cannot make pictures',
+  'Chưa có nhà cung cấp AI nào tạo được ảnh (Gemini, OpenAI hoặc OpenRouter). Thêm trong Cài đặt → AI.': 'No AI provider can make pictures yet (Gemini, OpenAI or OpenRouter). Add one in Settings → AI.',
+  '{} không tạo được ảnh.': '{0} cannot make pictures.',
+  'không có ảnh (finishReason={})': 'no picture (finishReason={0})',
+  'ảnh base64 hỏng': 'broken base64 picture',
+  'chưa chọn model ảnh': 'no picture model chosen',
+  'không có ảnh': 'no picture',
 };
 
 export default ai;

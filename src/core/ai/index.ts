@@ -19,6 +19,8 @@ export type {
   TokenUsage,
   TtsRequest,
   TtsResult,
+  ImageRequest,
+  ImageResult,
 } from './types';
 export { AiError, isAiError, redactSecrets } from './errors';
 export {
@@ -57,6 +59,9 @@ export {
   DEFAULT_TTS_TIMEOUT_MS,
   aiJson,
   aiSpeak,
+  aiImage,
+  canMakeImages,
+  DEFAULT_IMAGE_TIMEOUT_MS,
   aiStatus,
   aiStream,
   STREAM_IDLE_MS,

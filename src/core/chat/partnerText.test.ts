@@ -66,3 +66,16 @@ describe('texts sent before the learner wrote', () => {
     expect(openingTexts([msg(1, 'me', 'Hi')])).toEqual([]);
   });
 });
+
+describe('the first text is not a reply', () => {
+  it('the reply-only lines are gone from the prompt, and the reply lines stay when the learner wrote', () => {
+    const first = chatSystem(CTX, { since: 'yesterday', recent: [] });
+    expect(first).not.toContain('Answer what');
+    expect(first).not.toContain('If their message is unclear');
+    expect(first).not.toContain('If they say you got something wrong');
+    expect(first).not.toContain('first message below');
+    const reply = chatSystem(CTX);
+    expect(reply).toContain('Answer what');
+    expect(reply).toContain('If they say you got something wrong');
+  });
+});
