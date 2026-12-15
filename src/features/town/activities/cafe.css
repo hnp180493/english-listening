@@ -231,3 +231,32 @@
 .town-cafe-served > summary::-webkit-details-marker {
   display: none;
 }
+
+/* a regular, and what the customer says back (2026-12-15) */
+.town-cafe-regular {
+  margin-left: var(--space-2);
+  padding: 1px var(--space-2);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.town-cafe-react {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.town-cafe-react-vi {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.town-cafe-note {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.town-cafe-tile-name {
+  overflow-wrap: anywhere;
+}

@@ -3,8 +3,9 @@
 
 import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
-import { CAFE_BOND, CUSTOMER_BOND, emptyTownCafe, mergeTownCafe, parseTownCafe, recordShift, type Shift, type TownCafe } from './cafe';
-import { CAFE_ORDERS } from '../../data/townCafe';
+import { CAFE_BOND, CUSTOMER_BOND, emptyTownCafe, isRegular, menuItems, menuStage, mergeTownCafe, parseTownCafe, placeOfOrder, recordShift, type Shift, type TownCafe } from './cafe';
+import type { CafeItemId } from './cafeTypes';
+import { CAFE_ALL_ORDERS } from '../../data/townCafe';
 import { addFriendPoints } from './friendship';
 import { addEarned, dayHas, townDay, updateDaily } from './progress';
 import { commitTown, loadTownProgress, townDevice } from './store';
@@ -89,6 +90,10 @@ export interface ShiftResult {
   bond: number;
   /** Customers served right whose friendship grew with this shift (place ids; once a day each). */
   friends: string[];
+  /** Tiles this shift opened on the counter (the menu grows with the right trays). */
+  newItems: CafeItemId[];
+  /** Residents who became regulars with this shift (place ids). */
+  newRegulars: string[];
   saved: boolean;
 }
 
@@ -100,7 +105,12 @@ export function finishShift(shift: Shift, now: number = Date.now()): ShiftResult
   if (again) return again;
   const device = townDevice();
   const day = townDay(now);
-  const pay = recordShift(loadTownCafe(), shift, day, device, now);
+  const before = loadTownCafe();
+  const pay = recordShift(before, shift, day, device, now);
+  const had = new Set<string>(menuItems(menuStage(before)));
+  const newItems = menuItems(menuStage(pay.cafe)).filter((id) => !had.has(id));
+  const seen = new Set(shift.lines.map((l) => placeOfOrder(l.orderId)).filter((p): p is string => !!p));
+  const newRegulars = [...seen].filter((p) => isRegular(pay.cafe, p) && !isRegular(before, p));
   const saved = saveJSON(KEYS.townCafe, pay.cafe);
   session = saved ? null : pay.cafe;
   notify();
@@ -115,14 +125,14 @@ export function finishShift(shift: Shift, now: number = Date.now()): ShiftResult
   // whoever was served right gets a little closer, once a day each (the games feed the friendships, docs/town.md §18)
   const friends: string[] = [];
   for (const line of shift.lines) {
-    const who = line.outcome === 'right' ? CAFE_ORDERS.find((o) => o.id === line.orderId)?.placeId : undefined;
+    const who = line.outcome === 'right' ? CAFE_ALL_ORDERS.find((o) => o.id === line.orderId)?.placeId : undefined;
     if (!who || friends.includes(who) || dayHas(progress, day, 'served', who)) continue;
     const w = addFriendPoints(progress, who, CUSTOMER_BOND, device);
     progress = updateDaily(w.progress, day, device, (d) => ({ ...d, served: [...(d.served ?? []), who] }), false);
     friends.push(who);
   }
   const committed = progress !== loadTownProgress() ? commitTown(progress, now).saved : true;
-  const result: ShiftResult = { xu: pay.xu, capped: pay.xu < Math.floor(shift.score / 30), record: pay.record, bond, friends, saved: saved && committed };
+  const result: ShiftResult = { xu: pay.xu, capped: pay.xu < Math.floor(shift.score / 30), record: pay.record, bond, friends, newItems, newRegulars, saved: saved && committed };
   done.set(shift, result);
   return result;
 }

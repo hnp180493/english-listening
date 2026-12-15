@@ -437,7 +437,8 @@ describe('merger laws', () => {
       version: 1,
       best: pick<unknown>([null, { score: pick([120, 300, 300]), at: pick([T0, T0 + 1, T0 + 2]) }, { score: 'x' }]),
       skill: pick<unknown>([null, { v: pick([0, 2.5, 7]), at: pick([T0, T0 + 1, T0 + 2]) }, { v: 99, at: T0 }]),
-      orders: Object.fromEntries(['cf-shop-1', 'cf-park-10', 'Bad Id', '__proto__'].filter(() => maybe()).map((id) => [id, { n: ri(5), ok: ri(5) }])),
+      orders: Object.fromEntries(['cf-shop-1', 'cf-park-10', 'cf-shop-15', 'Bad Id', '__proto__'].filter(() => maybe()).map((id) => [id, { n: ri(5), ok: ri(5) }])),
+      visits: pick<unknown>([undefined, 'x', Object.fromEntries(['shop', 'park', 'Bad Id', '__proto__'].filter(() => maybe()).map((id) => [id, pick<unknown>([ri(6), 'x', -1])]))]),
       days: Object.fromEntries(
         townDays.slice(ri(10), 75).filter(() => maybe(0.2)).map((d) => [d, Object.fromEntries([...townDevices, 'NOT A DEVICE'].filter(() => maybe(0.5)).map((dev) => [dev, { runs: ri(3), xu: ri(24), best: ri(400), bond: ri(2) }]))]),
       ),

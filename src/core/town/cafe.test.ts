@@ -69,7 +69,7 @@ describe('difficulty that follows the learner (about 85% right)', () => {
     expect(skillAfter(5, true, true)).toBeCloseTo(5 + SKILL_UP, 6);
     expect(skillAfter(5, false, true)).toBeCloseTo(5 - SKILL_DOWN, 6);
     expect(skillAfter(0, false, false)).toBe(0);
-    expect(skillAfter(10, true, true)).toBe(10);
+    expect(skillAfter(10, true, true)).toBe(10.25); // no ceiling: smaller steps from ten
     // a replay earns half
     expect(skillAfter(3, true, false) - 3).toBeCloseTo(SKILL_UP / 2, 6);
   });
