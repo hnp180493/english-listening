@@ -196,12 +196,13 @@ Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng
   `reasoning: 'off'`, `temperature`, no provider JSON mode: the prompt alone defines the answer's shape). Where the
   system prompt goes, max-token field names, reasoning / thinking controls, a temperature a model rejects (resent
   without it before any output), finish reasons: the adapters' business (`core/ai/providers/*`).
-- 2026-12-15 (owner: "prompt có dùng chung không mà bug tùm lum vậy, cứ đổi model là bug"): the prompt IS one for every
-  provider; what differs is how well a model keeps the reply + `@@REVIEW@@` + JSON shape (Claude Haiku 5.5 answered bare
-  after a history of bare replies: no review, no dots). Two guards: the latest answer in the history is sent whole,
-  with its mark and JSON rebuilt from what was kept (`chatMessages`), and an answer that still comes without its JSON
-  has its review asked alone (`reviewAlone`: `aiJson` with `REVIEW_SCHEMA`, which every adapter enforces natively;
-  same rules as in the answer, `reviewRules`). One more request only then; a failure keeps the reply without dots.
+- 2026-12-15 (owner: "prompt có dùng chung không mà bug tùm lum vậy, cứ đổi model là bug", then "sao không giải
+  quyết trong 1 request"): the prompt was one for every provider, but the answer's shape (reply + `@@REVIEW@@` + JSON)
+  was kept by the prompt alone, and Claude Haiku 5.5 answered bare (no review, no dots, no mood). An answer is now ONE
+  JSON object in the provider's own JSON mode (`CHAT_SCHEMA`: reply, mood, review, memory, photo; every key required so
+  OpenAI strict mode holds the order), still one request: the reply comes first and streams as it is written
+  (`streamedReply` reads the half-written string). A free-text answer (a server that ignores JSON mode, older
+  answers) is still read the old way (`splitTurn`). The text a partner writes first keeps the old plain shape.
 - The end of a stream is one rule in every adapter: without its end signal (Gemini `finishReason`, OpenAI-style
   `finish_reason` or `[DONE]`, Anthropic `stop_reason` / `message_stop`) a stream is cut: a 'network' error
   (`STREAM_CUT_DETAIL`), nothing stored.

@@ -1,9 +1,9 @@
 // One turn of "Nhắn tin" (docs/chat.md): the prompt that makes the model answer IN CHARACTER and, in the same answer,
-// review the learner's last message quietly: the message first (streamed and shown as it comes), then REVIEW_MARK,
-// then the review as JSON. One request per message the learner sends: no repair round, no retry (./send.ts). Pure: no fetch, no React, no key. Prompts are English for the model; the learner-facing `why` is in
+// review the learner's last message quietly: ONE JSON object in the provider's JSON mode (CHAT_SCHEMA), its "reply" first
+// (streamed and shown as it comes), then the mood, the review and the memory. One request per message the learner sends: no repair round, no retry (./send.ts). Pure: no fetch, no React, no key. Prompts are English for the model; the learner-facing `why` is in
 // the interface language of the moment (read when the prompt is built, never when the module loads).
 
-import type { ChatMessage, JsonSchema } from '../ai';
+import type { ChatMessage, JsonObjectSchema } from '../ai';
 import { parseJsonLoose } from '../ai/schema';
 import { getLang } from '../../i18n';
 import { plain } from './notes';
@@ -67,7 +67,7 @@ export interface ChatTurn {
 }
 
 /** Output cap (no reasoning: a short reply and a short review). */
-export const CHAT_MAX_TOKENS = 1000;
+export const CHAT_MAX_TOKENS = 1500;
 const REPLY_MAX = 600;
 const MAX_MISTAKES = 5;
 const NOTE_MAX = 12;
@@ -196,7 +196,7 @@ function photoLines(c: ChatContext, you: string): string[] {
     '',
     'PHOTOS (the "photo" part of the JSON):',
     `- If ${you} asks for a photo, a selfie or a picture of you, of where you are or of what you are doing, you may send one when it fits the moment: put in "photo" ONE short English line of what the picture shows (you, where, doing what, your face and clothes; e.g. "selfie at the flower shop counter, apron on, smiling, a bucket of tulips behind").`,
-    '- That line goes ONLY in the JSON after the mark, as "photo": "...". Your message (before the mark) only goes with it naturally ("Here, just for you 😊"): never put the description in the message itself.',
+    '- That line goes ONLY in "photo". Your "reply" only goes with it naturally ("Here, just for you 😊"): never put the description in the message itself.',
     '- If you said earlier in this chat that you could not send photos, that has changed: your phone works fine now.',
     `- At most one photo, and only when ${you} asked for one. Never a photo of ${you}, of other real people, or anything not PG. If you would rather not (busy, shy), say so and leave "photo" out.`,
   ];
@@ -206,15 +206,11 @@ function photoLines(c: ChatContext, you: string): string[] {
 function turnLines(c: ChatContext, you: string, en: boolean): string[] {
   return [
     '',
-    'HOW TO ANSWER (exactly this shape, nothing before or after):',
-    '1. Your text message, plain text: no quotes, no name, no label.',
-    `2. A line with exactly ${REVIEW_MARK}`,
-    '3. One JSON object on its own, never shown to them:',
-    `   {"mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or omitted, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "..."}${c.photos ? ', "photo": "..." (only when you send a photo)' : ''}}`,
-    'EVERY answer has all three parts, even a short or upset one, and even though most earlier answers in the chat are shown without their part 2 and 3.',
+    'HOW TO ANSWER: ONE JSON object and nothing else, its keys in this order:',
+    `{"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only part they see), "mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "..."}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
     ...photoLines(c, you),
     '',
-    'THE REVIEW (the JSON after the mark; it never shows in your message):',
+    'THE REVIEW ("review"; it never shows in your message):',
     ...reviewRules(you, en),
     '',
     'THE MEMORY (the "memory" part of the JSON; never shown to them):',
@@ -225,7 +221,7 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
   ];
 }
 
-/** The rules of the quiet review of the learner's last message (in the answer, or alone: reviewSystem). */
+/** The rules of the quiet review of the learner's last message. */
 function reviewRules(you: string, en: boolean): string[] {
   return [
     `- Look only at ${you}'s LAST message. List up to ${MAX_MISTAKES} real mistakes, most important first.`,
@@ -238,45 +234,6 @@ function reviewRules(you: string, en: boolean): string[] {
     '- Do not invent mistakes. A short, correct message gets an empty list.',
     '- "mood": your face while you send your message.',
   ];
-}
-
-/** The schema of a review asked alone (the mood and review part of an answer's JSON). */
-export const REVIEW_SCHEMA: JsonSchema = {
-  type: 'object',
-  properties: {
-    mood: { type: 'string', enum: [...CHAT_MOODS] as string[] },
-    review: {
-      type: 'object',
-      properties: {
-        mistakes: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: { wrong: { type: 'string' }, right: { type: 'string' }, cat: { type: 'string', enum: [...MISTAKE_CATS] as string[] }, kind: { type: 'string', enum: ['error', 'style'] }, why: { type: 'string' } },
-            required: ['wrong', 'right', 'cat', 'kind', 'why'],
-          },
-        },
-        fixed: { type: 'string' },
-      },
-      required: ['mistakes', 'fixed'],
-    },
-  },
-  required: ['mood', 'review'],
-};
-
-/**
- * The prompt for a review asked alone: when an answer came without its JSON (models differ in how well they keep the
- * reply + mark + JSON shape), the learner's message is still reviewed, in one more request with a schema every provider
- * enforces, so the dots never depend on the model of the day.
- */
-export function reviewSystem(c: ChatContext): string {
-  const en = getLang() === 'en';
-  const you = c.player.name || 'the learner';
-  return [
-    `You check one text message that ${you}, a Vietnamese adult practising written English, sent to ${c.name} in a texting game. You also get ${c.name}'s reply, only to choose the mood. Answer with the JSON only.`,
-    '',
-    ...reviewRules(you, en),
-  ].join('\n');
 }
 
 /** The texts at the start of a window sent before any message of the learner's (chatMessages leaves them out). */
@@ -311,6 +268,90 @@ export function pullPhotoLine(reply: string): { reply: string; photo: string } |
   const photo = lines[at].replace(/^\s*\[?\s*(?:(?:photo|picture|selfie)\s*:\s*)?/i, '').replace(/\]\s*$/, '').trim();
   const rest = lines.filter((_, i) => i !== at).join('\n').trim();
   return photo && rest ? { reply: rest, photo } : null;
+}
+
+/**
+ * The shape of an answer, sent as the provider's JSON mode so EVERY model keeps it (one request: the reply streams first
+ * and shows as it comes, streamedReply). Every key is required ("" for no photo or a new note): OpenAI strict mode then
+ * holds the key order too. Before 2026-12-15 the answer was free text + REVIEW_MARK + JSON, kept by the prompt alone, and
+ * models that dropped the JSON (Claude Haiku 5.5) lost the review, the dots and the mood.
+ */
+export const CHAT_SCHEMA: JsonObjectSchema = {
+  type: 'object',
+  properties: {
+    reply: { type: 'string' },
+    mood: { type: 'string', enum: [...CHAT_MOODS] },
+    review: {
+      type: 'object',
+      properties: {
+        mistakes: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { wrong: { type: 'string' }, right: { type: 'string' }, cat: { type: 'string', enum: [...MISTAKE_CATS] }, kind: { type: 'string', enum: ['error', 'style'] }, why: { type: 'string' } },
+            required: ['wrong', 'right', 'cat', 'kind', 'why'],
+          },
+        },
+        fixed: { type: 'string' },
+      },
+      required: ['mistakes', 'fixed'],
+    },
+    memory: {
+      type: 'object',
+      properties: {
+        notes: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { ref: { type: 'string' }, kind: { type: 'string', enum: ['fact', 'feeling', 'thread'] }, text: { type: 'string' }, weight: { type: 'integer' } },
+            required: ['ref', 'kind', 'text', 'weight'],
+          },
+        },
+        summary: { type: 'string' },
+      },
+      required: ['notes', 'summary'],
+    },
+    photo: { type: 'string' },
+  },
+  required: ['reply', 'mood', 'review', 'memory', 'photo'],
+};
+
+/**
+ * The "reply" of a JSON answer as far as it has come (a stream so far), its escapes read; null when the text is not a JSON
+ * answer (an older free-text one, or a server that ignored the JSON mode: visibleReply reads those).
+ */
+export function jsonReplySoFar(soFar: string): string | null {
+  const t = soFar.replace(/^\s*```(?:json)?\s*/i, '');
+  if (!t.startsWith('{')) return null;
+  const key = /"reply"\s*:\s*"/.exec(t);
+  if (!key) return '';
+  let out = '';
+  for (let i = key.index + key[0].length; i < t.length; i++) {
+    const ch = t[i];
+    if (ch === '"') break;
+    if (ch !== '\\') {
+      out += ch;
+      continue;
+    }
+    const n = t[i + 1];
+    if (n === undefined) break;
+    if (n === 'u') {
+      const hex = t.slice(i + 2, i + 6);
+      if (!/^[0-9a-fA-F]{4}$/.test(hex)) break;
+      out += String.fromCharCode(parseInt(hex, 16));
+      i += 5;
+    } else {
+      out += ({ n: '\n', t: '\t', r: '', b: '', f: '' } as Record<string, string>)[n] ?? n;
+      i += 1;
+    }
+  }
+  return out;
+}
+
+/** What can be shown of a stream so far, whatever its shape. */
+export function streamedReply(soFar: string): string {
+  const j = jsonReplySoFar(soFar);
+  return j === null ? visibleReply(soFar) : cleanReply(j);
 }
 
 /** Where the message ends and the hidden review begins (the model is told to write it on a line of its own). */
@@ -361,6 +402,15 @@ export function cleanReply(raw: string): string {
  * message is kept, the review dropped, nothing asked again). The JSON may come fenced, with words before or after it.
  */
 export function splitTurn(text: string): { reply: string; tail: Record<string, unknown> | undefined } {
+  const j = jsonReplySoFar(text);
+  if (j !== null) {
+    const o = parseJsonLoose(text);
+    if (o && typeof o === 'object' && !Array.isArray(o) && typeof (o as { reply?: unknown }).reply === 'string') {
+      const { reply, ...tail } = o as Record<string, unknown>;
+      return { reply: cleanReply(reply as string), tail };
+    }
+    return { reply: cleanReply(j), tail: undefined };
+  }
   const reply = visibleReply(text);
   const at = text.indexOf(REVIEW_MARK);
   let rest = at >= 0 ? text.slice(at + REVIEW_MARK.length) : '';
@@ -394,27 +444,7 @@ export function chatMessages(window: readonly ChatMsg[], text: string): ChatMess
     if (last && last.role === m.role) last.content += '\n' + m.content;
     else out.push({ ...m });
   }
-  // the latest answer is shown whole, review and all, from what was kept of it: a history of bare replies taught a model
-  // (Claude Haiku, 2026-12-15) to answer bare too, and the review, the dots and the mood were lost
-  const prev = out[out.length - 2];
-  const tail = lastTurnTail(window);
-  if (prev?.role === 'assistant' && tail) prev.content += '\n' + REVIEW_MARK + '\n' + tail;
   return out;
-}
-
-/** The JSON part of the latest answer in the window (its mood, the review kept on the learner's message before it). */
-function lastTurnTail(window: readonly ChatMsg[]): string | null {
-  let j = window.length - 1;
-  while (j >= 0 && window[j].from !== 'them') j--;
-  if (j < 0 || j < window.length - 1) return null;
-  let i = j;
-  while (i > 0 && window[i - 1].from === 'them') i--;
-  const mine: ChatMsg[] = [];
-  for (let k = i - 1; k >= 0 && window[k].from === 'me'; k--) mine.unshift(window[k]);
-  if (!mine.length) return null;
-  const mistakes = mine.flatMap((m) => m.review?.mistakes ?? []).slice(0, MAX_MISTAKES);
-  const fixed = mine.map((m) => m.review?.fixed ?? m.text).join('\n');
-  return JSON.stringify({ mood: window[j].mood ?? 'neutral', review: { mistakes, fixed } });
 }
 
 /**

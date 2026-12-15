@@ -25,3 +25,19 @@ describe('the review fix of a message', () => {
     expect(turn?.review.fixed).toBe(text);
   });
 });
+
+describe('a JSON answer streamed', () => {
+  it('shows only the reply as it comes, escapes read, half an escape held back', async () => {
+    const { streamedReply, splitTurn } = await import('./prompt');
+    expect(streamedReply('{"re')).toBe('');
+    expect(streamedReply('{"reply": "Hi \\"you\\"')).toBe('Hi "you"');
+    expect(streamedReply('{"reply": "Line\\nTwo \\u00e9')).toBe('Line\nTwo é');
+    expect(streamedReply('{"reply": "Wait\\')).toBe('Wait');
+    expect(streamedReply('{"reply": "Done.", "mood": "happy"')).toBe('Done.');
+    expect(streamedReply('```json\n{"reply": "Fenced')).toBe('Fenced');
+    expect(streamedReply('Plain text\n@@REVIEW@@\n{"mood":"happy"}')).toBe('Plain text');
+    const t = splitTurn('{"reply": "Hi!", "mood": "pout", "review": {"mistakes": [], "fixed": "hey"}, "memory": {"notes": [], "summary": ""}, "photo": ""}');
+    expect(t.reply).toBe('Hi!');
+    expect(t.tail).toEqual({ mood: 'pout', review: { mistakes: [], fixed: 'hey' }, memory: { notes: [], summary: '' }, photo: '' });
+  });
+});

@@ -4,12 +4,12 @@
 // as a writing note and, when it holds a real error, made an Ôn tập card (at most WRITE_ENROL_PER_DAY a day). Only
 // ever called from the learner's click on "Gửi": nothing here runs on a timer or in a loop.
 
-import { aiJson, aiStream, AiError } from '../ai';
+import { aiStream, AiError } from '../ai';
 import { deviceId } from '../history';
 import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
-import { CHAT_MAX_TOKENS, chatMessages, chatSystem, openingTexts, pullPhotoLine, REVIEW_SCHEMA, reviewSystem, sanitizeChatTurn, splitTurn, visibleReply, type ChatContext } from './prompt';
+import { CHAT_MAX_TOKENS, CHAT_SCHEMA, chatMessages, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, streamedReply, type ChatContext } from './prompt';
 import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, rememberTurn } from './store';
 import { liveMemory, memoryOf, memoryRefs, parseMemoryOps } from './memory';
 import { chatWindow, MESSAGE_MAX, newMsgId, threadOf } from './threads';
@@ -70,27 +70,6 @@ function writeCardBirths(now: number): number[] {
   }
 }
 
-/** The review of `text` asked alone; undefined when it fails (the reply is kept, as before, with no dots). */
-export async function reviewAlone(ctx: ChatContext, text: string, reply: string, signal?: AbortSignal): Promise<Record<string, unknown> | undefined> {
-  try {
-    const r = await aiJson<Record<string, unknown>>(
-      {
-        system: reviewSystem(ctx),
-        messages: [{ role: 'user', content: `Their message: ${JSON.stringify(text)}\n${ctx.name}'s reply: ${JSON.stringify(reply)}` }],
-        json: { schema: REVIEW_SCHEMA, name: 'review' },
-        maxTokens: 800,
-        reasoning: 'off',
-        temperature: 0.2,
-        signal,
-      },
-      { retries: 0 },
-    );
-    return r && typeof r === 'object' ? r : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * Send `text` to the person of `ctx`. Throws an AiError (no key, quota, network…: its Vietnamese message is shown)
  * or an Error(CHAT_UNUSABLE). Nothing is stored unless the reply is usable.
@@ -110,9 +89,9 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   // the reply shows as it is written; the review after the mark is read once the stream ends
   let shown = '';
   const res = await aiStream(
-    { system: chatSystem(withMemory), messages: chatMessages(window, text), maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.8, signal: opts.signal },
+    { system: chatSystem(withMemory), messages: chatMessages(window, text), json: { schema: CHAT_SCHEMA, name: 'chat_turn' }, maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.8, signal: opts.signal },
     (_piece, soFar) => {
-      const v = visibleReply(soFar);
+      const v = streamedReply(soFar);
       if (v !== shown) {
         shown = v;
         opts.onReply?.(v);
@@ -122,10 +101,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
     { retries: 0, timeoutMs: 20_000 },
   );
   if (opts.signal?.aborted) throw new AiError('aborted', 'Đã hủy.');
-  const split = splitTurn(res.text);
-  const reply = split.reply;
-  // an answer without its review JSON: the review is asked alone (one more request, schema-checked by every provider)
-  const tail = split.tail ?? (reply ? await reviewAlone(ctx, text, reply, opts.signal) : undefined);
+  const { reply, tail } = splitTurn(res.text);
   // a missing or broken review: the reply is kept, the review dropped quietly (never asked again)
   const turn = sanitizeChatTurn({ ...(tail ?? {}), reply }, text);
   if (!turn) throw new Error(CHAT_UNUSABLE);

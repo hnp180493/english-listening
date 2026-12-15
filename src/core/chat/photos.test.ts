@@ -24,11 +24,11 @@ describe('the prompt', () => {
   it('offers a photo only when one can be made, and says how', () => {
     const on = chatSystem({ ...CTX, photos: true });
     expect(on).toContain('PHOTOS (the "photo" part of the JSON)');
-    expect(on).toContain('"photo": "..." (only when you send a photo)');
+    expect(on).toContain('"photo": "" or the picture you send');
     expect(on).toContain('only when Nam asked for one');
     const off = chatSystem(CTX);
     expect(off).toContain('you cannot send photos right now');
-    expect(off).not.toContain('"photo": "..."');
+    expect(off).not.toContain('or the picture you send');
   });
 
   it('the text first of all asks for no photo', () => {

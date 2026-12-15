@@ -46,10 +46,11 @@ describe('chat prompt', () => {
     expect(chatSystem(ctx({ relation: 'married', kids: [{ name: 'Mai', gender: 'girl', age: 'toddler' }] }))).toContain('Mai (girl, a toddler)');
   });
 
-  it('asks for the message first, then the mark, then the review as JSON', () => {
+  it('asks for one JSON object, the reply first, then the mood and the review', () => {
     const s = chatSystem(ctx());
-    expect(s).toContain(REVIEW_MARK);
-    expect(s.indexOf('Your text message')).toBeLessThan(s.indexOf(REVIEW_MARK));
+    expect(s).not.toContain(REVIEW_MARK);
+    expect(s).toContain('ONE JSON object');
+    expect(s.indexOf('{"reply"')).toBeLessThan(s.indexOf('"mood": one of'));
     expect(s).toContain('"mood"');
     expect(s).toContain('word-choice');
   });
@@ -59,26 +60,11 @@ describe('chat prompt', () => {
     const out = chatMessages([m('a-1', 'them', 'Hey!'), m('b-1', 'me', 'hi'), m('c-1', 'me', 'how r u'), m('d-1', 'them', 'Good!')], 'I go park');
     expect(out).toEqual([
       { role: 'user', content: 'hi\nhow r u' },
-      { role: 'assistant', content: 'Good!\n' + REVIEW_MARK + '\n{"mood":"neutral","review":{"mistakes":[],"fixed":"hi\\nhow r u"}}' },
+      { role: 'assistant', content: 'Good!' },
       { role: 'user', content: 'I go park' },
     ]);
   });
 
-  it('the latest answer carries its review and mood, the ones before it stay bare', () => {
-    const mistake = { wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Past.' } as const;
-    const w: ChatMsg[] = [
-      { id: 'a', at: 1, from: 'me', text: 'hello' },
-      { id: 'b', at: 2, from: 'them', text: 'Hi!', mood: 'happy' },
-      { id: 'c', at: 3, from: 'me', text: 'I go park', review: { fixed: 'I went to the park', mistakes: [mistake] } },
-      { id: 'd', at: 4, from: 'them', text: 'Nice.', mood: 'pout' },
-    ];
-    const out = chatMessages(w, 'ok');
-    expect(out[1].content).toBe('Hi!');
-    const [reply, mark, json] = out[3].content.split('\n');
-    expect(reply).toBe('Nice.');
-    expect(mark).toBe(REVIEW_MARK);
-    expect(JSON.parse(json)).toEqual({ mood: 'pout', review: { mistakes: [mistake], fixed: 'I went to the park' } });
-  });
 });
 
 describe('sanitizeChatTurn', () => {

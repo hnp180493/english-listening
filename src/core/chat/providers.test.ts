@@ -118,6 +118,25 @@ afterEach(() => {
 });
 
 describe('the same chat on every provider', () => {
+  it("the answer is one JSON in the provider's own JSON mode: one request, the reply streamed alone, the same stored turn", async () => {
+    const json = JSON.stringify({ reply: REPLY, ...TAIL, memory: { ...TAIL.memory, notes: TAIL.memory.notes.map((n) => ({ ref: '', ...n })) }, photo: '' });
+    const plainResult = (await turn('gemini', WHOLE)).outcome;
+    for (const kind of KINDS) {
+      stubStorage();
+      const { send } = await load(kind);
+      const calls = mockFetch(() => wire(kind, json));
+      const shown: string[] = [];
+      await send.sendChatMessage(ctx, TEXT, { onReply: (t) => shown.push(t) });
+      expect(calls, kind).toHaveLength(1);
+      for (const t of shown) expect(REPLY.startsWith(t), `${kind}: ${t}`).toBe(true);
+      expect(shown[shown.length - 1], kind).toBe(REPLY);
+      const b = calls[0].body as Record<string, unknown>;
+      const asked = kind === 'gemini' ? (b.generationConfig as Record<string, unknown>).responseJsonSchema : kind === 'anthropic' ? (b.output_config as Record<string, unknown>).format : b.response_format;
+      expect(asked, kind).toBeTruthy();
+      expect((await turn(kind, json)).outcome, kind).toEqual(plainResult);
+    }
+  });
+
   it('one request each, the same system prompt, the same stored turn (reply, mood, review, writing note, memory, summary)', async () => {
     const results = [];
     for (const kind of KINDS) results.push({ kind, ...(await turn(kind, WHOLE)) });
@@ -157,11 +176,11 @@ describe('the same chat on every provider', () => {
     }
   });
 
-  it('a broken review: the reply kept; the review asked alone once (here it fails too: no review, no memory), on every provider', async () => {
+  it('a broken review: the reply kept, no review, no memory, on every provider', async () => {
     const broken = `${REPLY}\n@@REVIEW@@\n{"mood": "happy", "review": {"mistakes": [{"wrong": "have ex`;
     for (const kind of KINDS) {
       const r = await turn(kind, broken);
-      expect(r.calls, kind).toHaveLength(2);
+      expect(r.calls, kind).toHaveLength(1);
       expect(r.outcome, kind).toEqual({ error: null, them: REPLY, mood: 'neutral', review: null, notes: [], memory: [], summary: null });
     }
   });
