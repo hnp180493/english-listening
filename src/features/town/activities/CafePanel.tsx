@@ -700,7 +700,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
                         return (
                           <li key={id}>
                             <button type="button" className={'town-cafe-tile' + (have ? ' is-on' : '')} onClick={() => put(id, true)} disabled={!!verdict} aria-label={`${tr(ITEM[id].name)}${have ? tl`, đang có ${have}` : ''}`}>
-                              <Icon icon={ITEM[id].icon} size={ITEM[id].big ? 26 : 20} />
+                              <Icon icon={ITEM[id].icon} size={ITEM[id].big ? 20 : 16} />
                               <span className="town-cafe-tile-name">{ITEM[id].name}</span>
                               {have > 0 && <span className="town-cafe-tile-n tabular">{have}</span>}
                             </button>

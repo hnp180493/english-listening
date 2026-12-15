@@ -116,11 +116,11 @@
 /* the counter: the tiles in groups (coffee, tea, other drinks, sweets, food, extras) */
 .town-cafe-groups {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 .town-cafe-group {
   display: grid;
-  gap: var(--space-1);
+  gap: 4px;
 }
 .town-cafe-group-name {
   margin: 0;
@@ -129,9 +129,10 @@
   font-weight: 600;
 }
 .town-cafe-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
+  /* chips that flow on (owner 2026-12-16: "trên mobile phải scroll lên xuống … mất hết thời gian"): the menu is about half as tall as a grid of tiles */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -140,12 +141,11 @@
   position: relative;
 }
 .town-cafe-tile {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  width: 100%;
-  min-height: 64px;
-  padding: var(--space-2) var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px 6px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -163,7 +163,7 @@
 }
 .town-cafe-tile-name {
   line-height: 1.2;
-  text-align: center;
+  white-space: nowrap;
 }
 .town-cafe-tile-n {
   position: absolute;
