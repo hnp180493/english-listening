@@ -2,7 +2,7 @@
 // stored unless the reply is usable, the review kept as a note and made an Ôn tập card within the daily cap. A fake
 // key and a mocked fetch: no real provider is ever called.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GEMINI_KEY, json, mockFetch, stubStorage } from '../ai/aiTestUtils';
+import { GEMINI_KEY, json, mockFetch, sequence, stubStorage } from '../ai/aiTestUtils';
 import type { ChatContext } from './prompt';
 
 const ctx: ChatContext = {
@@ -121,11 +121,29 @@ describe('sendChatMessage', () => {
     expect(store.loadChatThreads().threads).toEqual({});
   });
 
-  it('a broken review: the reply is kept, the review dropped quietly, one request', async () => {
+  it('an answer without its review (a bare reply, or broken JSON): the review is asked alone, once, and kept', async () => {
     const { send, store } = await load();
-    const calls = mockFetch(() => gemini('Haha, same! What are you up to?\n@@REVIEW@@\n{"mood": "happy", "review": {"mistakes": [{"wro'));
+    const review = { mood: 'pout', review: { fixed: 'I went to the park', mistakes: [{ wrong: 'go', right: 'went', cat: 'tense', kind: 'error', why: 'Quá khứ.' }] } };
+    const calls = mockFetch(
+      sequence(
+        gemini('Haha, same! What are you up to?'),
+        json(200, { candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(review) }] }, finishReason: 'STOP' }] }),
+      ),
+    );
     const r = await send.sendChatMessage(ctx, 'I go to park');
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
+    expect(calls[1].url).toContain('generateContent');
+    expect(r.them.text).toBe('Haha, same! What are you up to?');
+    expect(r.them.mood).toBe('pout');
+    expect(r.me.review?.fixed).toBe('I went to the park');
+    expect(store.loadChatThreads().threads.park.msgs).toHaveLength(2);
+  });
+
+  it('a review asked alone that fails too: the reply is kept, no review, two requests at most', async () => {
+    const { send, store } = await load();
+    const calls = mockFetch(sequence(gemini('Haha, same! What are you up to?\n@@REVIEW@@\n{"mood": "happy", "review": {"mistakes": [{"wro'), json(400, { error: { code: 400, message: 'bad', status: 'INVALID_ARGUMENT' } })));
+    const r = await send.sendChatMessage(ctx, 'I go to park');
+    expect(calls).toHaveLength(2);
     expect(r.them.text).toBe('Haha, same! What are you up to?');
     expect(r.me.review).toBeUndefined();
     expect(r.note).toBeNull();

@@ -64,6 +64,9 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
   const [showMemory, setShowMemory] = useState(false);
   const [visit, setVisit] = useState<ChatVisit>(() => ({ who, sent: 0, noted: 0, enrolled: 0, cats: {} }));
   const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+  /** How far the view sits above the newest message (px): kept when the panel changes size. */
+  const fromBottom = useRef(0);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const busy = !!pending && !pending.error;
   const lastMood = [...msgs].reverse().find((m) => m.from === 'them')?.mood ?? 'neutral';
@@ -73,6 +76,26 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'nearest' });
   }, [msgs.length, pending]);
+  // the panel resized (fullscreen, the window, the phone's keyboard, the memory page closed): the messages stay where
+  // they were against the newest one, as in a messaging app, instead of jumping
+  useEffect(() => {
+    const log = logRef.current;
+    if (!log) return;
+    const keep = () => {
+      if (log.clientHeight > 0) fromBottom.current = Math.max(0, log.scrollHeight - log.scrollTop - log.clientHeight);
+    };
+    const restore = () => {
+      if (log.clientHeight > 0) log.scrollTop = log.scrollHeight - log.clientHeight - fromBottom.current;
+    };
+    keep();
+    log.addEventListener('scroll', keep, { passive: true });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(restore);
+    ro?.observe(log);
+    return () => {
+      log.removeEventListener('scroll', keep);
+      ro?.disconnect();
+    };
+  }, []);
   // open on the screen: everything said so far is read here (core/chat/pings: the dots of Chơi, Nhắn tin, the list)
   useEffect(() => {
     const last = msgs[msgs.length - 1];
@@ -152,7 +175,7 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
       </header>
 
       {showMemory && <MemoryView who={who} name={name} />}
-      <div hidden={showMemory} className="chat-log" role="log" aria-live="polite" aria-busy={busy} aria-label={tl`Tin nhắn với ${name}`}>
+      <div ref={logRef} hidden={showMemory} className="chat-log" role="log" aria-live="polite" aria-busy={busy} aria-label={tl`Tin nhắn với ${name}`}>
         {msgs.length === 0 && !pending && (
           <div className="chat-empty">
             <Portrait placeId={who as PlaceId} name={name} size={72} />

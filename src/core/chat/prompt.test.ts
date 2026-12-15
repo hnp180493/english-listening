@@ -59,9 +59,25 @@ describe('chat prompt', () => {
     const out = chatMessages([m('a-1', 'them', 'Hey!'), m('b-1', 'me', 'hi'), m('c-1', 'me', 'how r u'), m('d-1', 'them', 'Good!')], 'I go park');
     expect(out).toEqual([
       { role: 'user', content: 'hi\nhow r u' },
-      { role: 'assistant', content: 'Good!' },
+      { role: 'assistant', content: 'Good!\n' + REVIEW_MARK + '\n{"mood":"neutral","review":{"mistakes":[],"fixed":"hi\\nhow r u"}}' },
       { role: 'user', content: 'I go park' },
     ]);
+  });
+
+  it('the latest answer carries its review and mood, the ones before it stay bare', () => {
+    const mistake = { wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Past.' } as const;
+    const w: ChatMsg[] = [
+      { id: 'a', at: 1, from: 'me', text: 'hello' },
+      { id: 'b', at: 2, from: 'them', text: 'Hi!', mood: 'happy' },
+      { id: 'c', at: 3, from: 'me', text: 'I go park', review: { fixed: 'I went to the park', mistakes: [mistake] } },
+      { id: 'd', at: 4, from: 'them', text: 'Nice.', mood: 'pout' },
+    ];
+    const out = chatMessages(w, 'ok');
+    expect(out[1].content).toBe('Hi!');
+    const [reply, mark, json] = out[3].content.split('\n');
+    expect(reply).toBe('Nice.');
+    expect(mark).toBe(REVIEW_MARK);
+    expect(JSON.parse(json)).toEqual({ mood: 'pout', review: { mistakes: [mistake], fixed: 'I went to the park' } });
   });
 });
 

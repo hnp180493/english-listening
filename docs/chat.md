@@ -196,6 +196,12 @@ Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng
   `reasoning: 'off'`, `temperature`, no provider JSON mode: the prompt alone defines the answer's shape). Where the
   system prompt goes, max-token field names, reasoning / thinking controls, a temperature a model rejects (resent
   without it before any output), finish reasons: the adapters' business (`core/ai/providers/*`).
+- 2026-12-15 (owner: "prompt có dùng chung không mà bug tùm lum vậy, cứ đổi model là bug"): the prompt IS one for every
+  provider; what differs is how well a model keeps the reply + `@@REVIEW@@` + JSON shape (Claude Haiku 5.5 answered bare
+  after a history of bare replies: no review, no dots). Two guards: the latest answer in the history is sent whole,
+  with its mark and JSON rebuilt from what was kept (`chatMessages`), and an answer that still comes without its JSON
+  has its review asked alone (`reviewAlone`: `aiJson` with `REVIEW_SCHEMA`, which every adapter enforces natively;
+  same rules as in the answer, `reviewRules`). One more request only then; a failure keeps the reply without dots.
 - The end of a stream is one rule in every adapter: without its end signal (Gemini `finishReason`, OpenAI-style
   `finish_reason` or `[DONE]`, Anthropic `stop_reason` / `message_stop`) a stream is cut: a 'network' error
   (`STREAM_CUT_DETAIL`), nothing stored.

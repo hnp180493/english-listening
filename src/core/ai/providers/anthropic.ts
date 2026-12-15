@@ -27,6 +27,12 @@ import { tl, tr } from '../../../i18n';
 
 export const ANTHROPIC_VERSION = '2026-10-21';
 const DEFAULT_MAX_TOKENS = 4096;
+/**
+ * Room added to max_tokens when thinking was asked off but the model cannot turn it off (Sonnet / Opus 5.5 answer 400 to
+ * thinking disabled): its thinking counts toward max_tokens, and a caller's budget is meant for the answer. Without it a
+ * chat reply ran out before its review (the texting dot never came with Claude, 2026-12-15).
+ */
+export const THINKING_ROOM = 3000;
 
 export type AnthropicJsonMode = 'format' | 'tool' | 'prompt';
 
@@ -89,7 +95,7 @@ const ALL_REASONING: AnthropicReasoningOpts = { thinking: true, effort: true };
 export function buildAnthropicBody(model: string, req: TextRequest, mode: AnthropicJsonMode, reasoning: AnthropicReasoningOpts = ALL_REASONING): Record<string, unknown> {
   const body: Record<string, unknown> = {
     model,
-    max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
+    max_tokens: (req.maxTokens ?? DEFAULT_MAX_TOKENS) + (req.reasoning === 'off' && !reasoning.thinking && req.maxTokens ? THINKING_ROOM : 0),
     messages: req.messages.map((m) => ({ role: m.role, content: m.content })),
   };
   let system = req.system ?? '';

@@ -157,11 +157,11 @@ describe('the same chat on every provider', () => {
     }
   });
 
-  it('a broken review: the reply kept, no review, no memory, on every provider', async () => {
+  it('a broken review: the reply kept; the review asked alone once (here it fails too: no review, no memory), on every provider', async () => {
     const broken = `${REPLY}\n@@REVIEW@@\n{"mood": "happy", "review": {"mistakes": [{"wrong": "have ex`;
     for (const kind of KINDS) {
       const r = await turn(kind, broken);
-      expect(r.calls, kind).toHaveLength(1);
+      expect(r.calls, kind).toHaveLength(2);
       expect(r.outcome, kind).toEqual({ error: null, them: REPLY, mood: 'neutral', review: null, notes: [], memory: [], summary: null });
     }
   });

@@ -3,7 +3,7 @@
 // then the review as JSON. One request per message the learner sends: no repair round, no retry (./send.ts). Pure: no fetch, no React, no key. Prompts are English for the model; the learner-facing `why` is in
 // the interface language of the moment (read when the prompt is built, never when the module loads).
 
-import type { ChatMessage } from '../ai';
+import type { ChatMessage, JsonSchema } from '../ai';
 import { parseJsonLoose } from '../ai/schema';
 import { getLang } from '../../i18n';
 import { plain } from './notes';
@@ -211,9 +211,23 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
     `2. A line with exactly ${REVIEW_MARK}`,
     '3. One JSON object on its own, never shown to them:',
     `   {"mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or omitted, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "..."}${c.photos ? ', "photo": "..." (only when you send a photo)' : ''}}`,
+    'EVERY answer has all three parts, even a short or upset one, and even though most earlier answers in the chat are shown without their part 2 and 3.',
     ...photoLines(c, you),
     '',
     'THE REVIEW (the JSON after the mark; it never shows in your message):',
+    ...reviewRules(you, en),
+    '',
+    'THE MEMORY (the "memory" part of the JSON; never shown to them):',
+    `- "notes": 0 to 2 things worth remembering about ${you}, ONLY from what they actually said in their messages; never guess, never note small talk. A fact ("sister Mai visits on weekends"), a feeling or what they are going through ("stressed, boss pushes hard"), or an open thread to ask about later ("IELTS exam Friday, ask how it went"). One short English line each, about them, not you.`,
+    '- To change a note you were shown (it is done, or no longer true), give its "ref" and the new text ("passed IELTS 6.5, happy"). Without a ref it is a new note. Most turns need no note: an empty list is fine.',
+    '- "weight": 3 for big events and strong feelings, 2 for things worth remembering, 1 for small details.',
+    `- "summary": 2 to 4 short English sentences: what you and ${you} have talked about lately and how they are doing, updated with this message (keep what still matters from the old summary).`,
+  ];
+}
+
+/** The rules of the quiet review of the learner's last message (in the answer, or alone: reviewSystem). */
+function reviewRules(you: string, en: boolean): string[] {
+  return [
     `- Look only at ${you}'s LAST message. List up to ${MAX_MISTAKES} real mistakes, most important first.`,
     '- "wrong": their exact words at that spot, copied from their message. "right": what to write there instead.',
     `- "cat": one of ${MISTAKE_CATS.join(', ')}.`,
@@ -223,13 +237,46 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
     '- "fixed": their whole message as a person would text it (never your own reply), keeping their meaning, tone and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes.',
     '- Do not invent mistakes. A short, correct message gets an empty list.',
     '- "mood": your face while you send your message.',
-    '',
-    'THE MEMORY (the "memory" part of the JSON; never shown to them):',
-    `- "notes": 0 to 2 things worth remembering about ${you}, ONLY from what they actually said in their messages; never guess, never note small talk. A fact ("sister Mai visits on weekends"), a feeling or what they are going through ("stressed, boss pushes hard"), or an open thread to ask about later ("IELTS exam Friday, ask how it went"). One short English line each, about them, not you.`,
-    '- To change a note you were shown (it is done, or no longer true), give its "ref" and the new text ("passed IELTS 6.5, happy"). Without a ref it is a new note. Most turns need no note: an empty list is fine.',
-    '- "weight": 3 for big events and strong feelings, 2 for things worth remembering, 1 for small details.',
-    `- "summary": 2 to 4 short English sentences: what you and ${you} have talked about lately and how they are doing, updated with this message (keep what still matters from the old summary).`,
   ];
+}
+
+/** The schema of a review asked alone (the mood and review part of an answer's JSON). */
+export const REVIEW_SCHEMA: JsonSchema = {
+  type: 'object',
+  properties: {
+    mood: { type: 'string', enum: [...CHAT_MOODS] as string[] },
+    review: {
+      type: 'object',
+      properties: {
+        mistakes: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { wrong: { type: 'string' }, right: { type: 'string' }, cat: { type: 'string', enum: [...MISTAKE_CATS] as string[] }, kind: { type: 'string', enum: ['error', 'style'] }, why: { type: 'string' } },
+            required: ['wrong', 'right', 'cat', 'kind', 'why'],
+          },
+        },
+        fixed: { type: 'string' },
+      },
+      required: ['mistakes', 'fixed'],
+    },
+  },
+  required: ['mood', 'review'],
+};
+
+/**
+ * The prompt for a review asked alone: when an answer came without its JSON (models differ in how well they keep the
+ * reply + mark + JSON shape), the learner's message is still reviewed, in one more request with a schema every provider
+ * enforces, so the dots never depend on the model of the day.
+ */
+export function reviewSystem(c: ChatContext): string {
+  const en = getLang() === 'en';
+  const you = c.player.name || 'the learner';
+  return [
+    `You check one text message that ${you}, a Vietnamese adult practising written English, sent to ${c.name} in a texting game. You also get ${c.name}'s reply, only to choose the mood. Answer with the JSON only.`,
+    '',
+    ...reviewRules(you, en),
+  ].join('\n');
 }
 
 /** The texts at the start of a window sent before any message of the learner's (chatMessages leaves them out). */
@@ -347,7 +394,27 @@ export function chatMessages(window: readonly ChatMsg[], text: string): ChatMess
     if (last && last.role === m.role) last.content += '\n' + m.content;
     else out.push({ ...m });
   }
+  // the latest answer is shown whole, review and all, from what was kept of it: a history of bare replies taught a model
+  // (Claude Haiku, 2026-12-15) to answer bare too, and the review, the dots and the mood were lost
+  const prev = out[out.length - 2];
+  const tail = lastTurnTail(window);
+  if (prev?.role === 'assistant' && tail) prev.content += '\n' + REVIEW_MARK + '\n' + tail;
   return out;
+}
+
+/** The JSON part of the latest answer in the window (its mood, the review kept on the learner's message before it). */
+function lastTurnTail(window: readonly ChatMsg[]): string | null {
+  let j = window.length - 1;
+  while (j >= 0 && window[j].from !== 'them') j--;
+  if (j < 0 || j < window.length - 1) return null;
+  let i = j;
+  while (i > 0 && window[i - 1].from === 'them') i--;
+  const mine: ChatMsg[] = [];
+  for (let k = i - 1; k >= 0 && window[k].from === 'me'; k--) mine.unshift(window[k]);
+  if (!mine.length) return null;
+  const mistakes = mine.flatMap((m) => m.review?.mistakes ?? []).slice(0, MAX_MISTAKES);
+  const fixed = mine.map((m) => m.review?.fixed ?? m.text).join('\n');
+  return JSON.stringify({ mood: window[j].mood ?? 'neutral', review: { mistakes, fixed } });
 }
 
 /**

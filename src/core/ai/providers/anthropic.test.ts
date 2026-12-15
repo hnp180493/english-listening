@@ -3,7 +3,7 @@ import { ANTHROPIC_KEY, json, mockFetch, sequence } from '../aiTestUtils';
 import { createProviderConfig } from '../config';
 import { AiError } from '../errors';
 import type { JsonSchema } from '../types';
-import { ANTHROPIC_VERSION, anthropicAdapter } from './anthropic';
+import { ANTHROPIC_VERSION, anthropicAdapter, THINKING_ROOM } from './anthropic';
 
 const cfg = createProviderConfig('anthropic', { id: 'a', apiKey: ANTHROPIC_KEY });
 const schema: JsonSchema = { type: 'object', properties: { words: { type: 'array', items: { type: 'string' }, minItems: 2 } }, required: ['words'] };
@@ -23,6 +23,27 @@ async function caught(p: Promise<unknown>): Promise<AiError> {
   }
   throw new Error('expected rejection');
 }
+
+describe('thinking that cannot be turned off', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks it off; when the model refuses, sends again without and with room for the thinking on top of the budget', async () => {
+    const calls = mockFetch(
+      sequence(
+        json(400, { type: 'error', error: { type: 'invalid_request_error', message: 'thinking.type: disabled is not supported for this model' } }),
+        message([{ type: 'text', text: 'Hi there' }]),
+      ),
+    );
+    const r = await anthropicAdapter.generateText(cfg, { messages: msgs, maxTokens: 1000, reasoning: 'off' });
+    expect(r.text).toBe('Hi there');
+    const first = calls[0].body as Record<string, unknown>;
+    const second = calls[1].body as Record<string, unknown>;
+    expect(first.thinking).toEqual({ type: 'disabled' });
+    expect(first.max_tokens).toBe(1000);
+    expect(second.thinking).toBeUndefined();
+    expect(second.max_tokens).toBe(1000 + THINKING_ROOM);
+  });
+});
 
 describe('anthropic messages', () => {
   afterEach(() => vi.unstubAllGlobals());
