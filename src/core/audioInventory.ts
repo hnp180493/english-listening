@@ -80,17 +80,18 @@ import { streetPlan } from './town/streetTalk';
 import type { StreetTalk } from './town/streetTalkTypes';
 import { suitorScenes, type ChatLine, type KidLines, type RomanceScene, type Suitor } from './town/romanceTypes';
 import { everyLine } from './town/romanceBranch';
+import { TOWN_SCENE_GROUP, townSceneClipLines, type TownSceneClipLine } from './town/townSceneLines';
 import { CITY_CLIP_GROUPS, westbayClipLines, type CityClipGroup, type WestbayClipLine } from './town/westbayLines';
 
 /** Where a clip is played from (first use wins when several share one clip). */
-export type ClipSource = 'dictation' | 'decoder' | 'lesson' | 'checkup' | 'chunk' | 'shadowing' | 'home' | 'guide' | 'pairs' | 'words' | 'settings' | 'town' | CityClipGroup;
+export type ClipSource = 'dictation' | 'decoder' | 'lesson' | 'checkup' | 'chunk' | 'shadowing' | 'home' | 'guide' | 'pairs' | 'words' | 'settings' | 'town' | typeof TOWN_SCENE_GROUP | CityClipGroup;
 
 /**
  * Westbay's groups (core/town/westbayLines.ts, owner 2026-11-30): made only when the owner asks for a group
  * (scripts/generate-audio.mjs --source city-jobs, or --source all). An ordinary run neither makes them nor counts them
  * as missing; a line without its clip plays the browser's voice.
  */
-export const OPTIONAL_CLIP_SOURCES: readonly ClipSource[] = CITY_CLIP_GROUPS;
+export const OPTIONAL_CLIP_SOURCES: readonly ClipSource[] = [TOWN_SCENE_GROUP, ...CITY_CLIP_GROUPS];
 
 /** A clip only Westbay's optional groups use (a clip a required source shares is required). */
 export function isOptionalClip(e: Pick<ClipEntry, 'source' | 'sources'>): boolean {
@@ -199,6 +200,8 @@ export interface InventoryContent {
   rideShouts?: readonly RideShout[];
   /** Westbay's fixed lines in their speakers' Gemini voices (core/town/westbayLines), in the optional groups. */
   westbay?: readonly WestbayClipLine[];
+  /** The town residents' lines in the overheard talks and evening events (core/town/townSceneLines), optional group town-scenes. */
+  townScenes?: readonly TownSceneClipLine[];
 }
 
 export function defaultInventoryContent(): InventoryContent {
@@ -231,6 +234,7 @@ export function defaultInventoryContent(): InventoryContent {
     lifeGreetings: LIFE_GREETINGS,
     rideShouts: RIDE_SHOUTS,
     westbay: westbayClipLines(),
+    townScenes: townSceneClipLines(),
   };
 }
 
@@ -660,10 +664,11 @@ export function buildAudioInventory(content: InventoryContent = defaultInventory
     const p = storyLinePlayback({ text: r.text, who: 'them' }, { placeId: r.keeper }, 'connected');
     c.add('town', r.id, 'main', p.mode, p.text, false, p.voice);
   }
-  // (the "cảnh nghe" of data/scenes are not here: they are heard for fun, in the browser's voice only: docs/town.md §19)
+  // (the residents' lines of the "cảnh nghe" are the optional group town-scenes, below)
   if (content.deliveries) addDeliveries(c, content.deliveries);
   // Westbay's own people, last: a clip a town source also has stays the town's (required)
   for (const w of content.westbay ?? []) c.add(w.group, w.ref, 'main', 'connected', w.text, false, w.voice);
+  for (const w of content.townScenes ?? []) c.add(w.group, w.ref, 'main', 'connected', w.text, false, w.voice);
   return c.result();
 }
 

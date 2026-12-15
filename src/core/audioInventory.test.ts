@@ -44,7 +44,7 @@ describe('audio inventory: shape', () => {
       expect(c.style).toBe(clipStyle(c.mode, c.accent));
       if (!c.accent) expect(c.style).toBe(styleForMode(c.mode));
       // a speaker of their own: the town's, or Westbay's optional groups (core/town/westbayLines, owner 2026-11-30)
-      if (c.voice) expect(c.source === 'town' || c.source.startsWith('city-')).toBe(true);
+      if (c.voice) expect(c.source === 'town' || c.source === 'town-scenes' || c.source.startsWith('city-')).toBe(true);
       expect(c.refs[0]).toBe(`${c.source}:${c.ref}`);
       expect(c.sources[0]).toBe(c.source);
     }

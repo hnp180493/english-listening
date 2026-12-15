@@ -118,8 +118,15 @@ city's people always spoke in the browser's voice (owner, 2026-11-25); that rule
   Gemini (câu nào có clip)" (default) / "Giọng trình duyệt", per browser (`townUi.cityVoice`, device-local), with how
   many of the city's lines have a clip ("0 / 6.500 câu có clip"; made = the manifest's `src`, total =
   `westbayLineCount`). Cài đặt's voiceEngine 'browser' wins over both.
-- **The town's "cảnh nghe"** (benches, the café's radio) keep their rule: the town residents in the browser's voice;
-  only the Westbay voices of Bay FM there follow the rule above.
+- **The town's "cảnh nghe"** (benches, the evening get-togethers; owner, 2026-12-15: "làm giọng gemini đi", reversing
+  the browser-voice-only rule of 2026-11-25): the town residents' lines of `OVERHEARD_SCENES` and `EVENT_SCENES` are the
+  optional group `town-scenes` (`src/core/town/townSceneLines.ts`, 300 clips, ~15.5k characters, ~21 min of sound,
+  13 voices). Each resident speaks in their own `CAST_VOICES` voice and accent note, as in their episodes (the same
+  clip key, so a line shared with an episode is one clip). `sceneLinePlayback` plays that clip when the manifest has it
+  (`townSpeakVoice`), else the browser voice, always `browserOnly`; Cài đặt's voiceEngine 'browser' wins. The careful
+  "Rõ từng từ" version, a heard-only speaker, the learner and Bay FM (Westbay's: `city-radio`) are unchanged. To make
+  them: `node scripts/generate-audio.mjs --source town-scenes --bundle 4 --raw` (sequential, one session; another cuts
+  with `--cut-packs`); `--dry-run --source town-scenes` first. Only the Westbay voices of Bay FM there follow the rule above.
 - **"Trong game: nghe 1 lần là đúng"** counts each fact in the row of the voice that really spoke it
   (`noteHeardVoice` from `SpeakOptions.onVoice`).
 
