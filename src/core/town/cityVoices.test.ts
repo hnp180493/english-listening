@@ -164,7 +164,7 @@ describe('the clip groups', () => {
     // the count the city's setting shows: one per text and voice, about the inventory's
     const optional = inv.clips.filter((c) => isOptionalClip(c) && (c.sources ?? [c.source]).some((x) => x.startsWith('city-'))).length;
     expect(Math.abs(westbayLineCount() - optional)).toBeLessThan(optional * 0.05);
-  });
+  }, 60_000);
 });
 
 describe('what plays', () => {

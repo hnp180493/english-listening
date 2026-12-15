@@ -34,7 +34,8 @@ describe('the town-scenes inventory group', () => {
     expect(inv.clips.filter((c) => c.source === 'town-scenes').every(isOptionalClip)).toBe(true);
     const first = lines[0];
     expect(mine.some((c) => c.key === audioKey('connected', first.text, first.voice))).toBe(true);
-  });
+    // (the whole inventory is built: seconds on a busy CI runner, where 5 s timed out on 2026-12-15)
+  }, 60_000);
 
   it('has no radio line (Bay FM is Westbay’s) and no Westbay speaker', () => {
     const radio = new Set(RADIO_SCENES.flatMap((s) => s.lines.map((l) => l.text)));
