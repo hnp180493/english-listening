@@ -11,6 +11,7 @@
  *   GEMINI_API_KEY=… npm run audio:generate                      batch API (default; half price, no per-minute limit)
  *   GEMINI_API_KEY=… npm run audio:generate -- --mode sequential  one request at a time, ≤ --rpm per minute
  *   npm run audio:generate -- --dry-run                           counts, estimated time and size; no key needed
+ *   … -- --source town-scenes   the town residents' lines in the overheard talks and evening events;
  *   … -- --source city-jobs[,city-dispatch]   also Westbay's optional groups (src/core/town/westbayLines.ts);
  *   … -- --source all                         every optional group. Without --source an ordinary run neither makes
  *                                             them nor counts them as missing (the browser's voice plays meanwhile);
@@ -360,7 +361,7 @@ export const FIRST_VOICES = [
 ]
 
 /** Westbay's optional groups in the order a learner meets them (the town and the app come before all of them). */
-export const PLAY_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-radio', 'city-romance', 'city-scanner']
+export const PLAY_GROUPS = ['town-scenes', 'city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-radio', 'city-romance', 'city-scanner']
 
 /**
  * Owner, 2026-12-05: "generate bundle nhớ ưu tiên theo thứ tự chơi, thị trấn trước rồi mới đến thành phố". Sorts

@@ -1,9 +1,11 @@
-// How a line of a "cảnh nghe" (./sceneTypes) is said: in the browser's voice, never a town resident's Gemini clip. The
-// owner, 2026-11-25: "mấy phần này nghe cho vui nên không cần xài giọng gemini, bỏ ra đi khỏi tốn token tạo giọng". So no
-// town resident's scene line is in the clip inventory, and none makes a paid request. Since 2026-11-30 a line said by
-// somebody of WESTBAY (Bay FM's Marcus and callers, the city's overheard talks, rides, festivals) plays its Gemini clip
-// when the owner has made it (./cityVoices, ./westbayLines groups city-scenes / city-radio), else this browser voice.
-// Each speaker still has a voice of their own among the browser's voices of their sex (tts.ts pickSpeakerVoice).
+// How a line of a "cảnh nghe" (./sceneTypes) is said. Owner, 2026-11-25: browser voice only for every resident ("bỏ ra đi
+// khỏi tốn token tạo giọng"); reversed 2026-12-15 ("làm giọng gemini đi"): a town resident's line plays their own
+// Gemini clip (./townSceneLines, optional group town-scenes, made when the owner runs `--source town-scenes`) when the
+// manifest has it, else the browser voice as before, never a paid request (browserOnly). Somebody of WESTBAY (Bay FM's
+// Marcus and callers, the city's overheard talks, rides, festivals) plays their clip the same way (./cityVoices,
+// ./westbayLines groups city-scenes / city-radio). Each speaker still has a browser voice of their own among the browser's
+// voices of their sex (tts.ts pickSpeakerVoice). The careful "Rõ từng từ" version and a heard-only speaker (SCENE_VOICES)
+// stay the browser's; Cài đặt's voiceEngine 'browser' wins.
 //
 // Connected by default (anything shown decoded must sound decoded: core/playback.ts); the careful version only after
 // the questions. A browser voice reads word by word and reduces little: these scenes are for following a talk, not
@@ -11,11 +13,26 @@
 
 import { dictationAudio } from '../../features/dictation/decodeCache';
 import { CAREFUL_RATE } from '../playback';
+import { audioKey } from '../audioKey';
+import { hasShippedClip, peekAudioManifest } from '../audioManifest';
 import { getSettings } from '../settings';
 import type { SpeakOptions, SpeakVoice } from '../tts';
 import { SCENE_VOICES, type SceneLine } from './sceneTypes';
 import { CAST_VOICES } from './voices';
 import { cityVoice, westbaySpeakVoice } from './cityVoices';
+
+/**
+ * The voice a TOWN resident's scene line is said in: their Gemini voice (./voices) when its clip of `text` (connected) is
+ * shipped and Cài đặt does not say "browser voice only"; else `fallback`. Like westbaySpeakVoice: while the manifest is
+ * not known yet the clip voice is passed on (the player waits for it, browserOnly keeps the paid voice out).
+ */
+export function townSpeakVoice(who: string, text: string, fallback: SpeakVoice | null): SpeakVoice | null {
+  const clip = who !== 'player' && Object.hasOwn(CAST_VOICES, who) ? CAST_VOICES[who] : null;
+  if (!clip || getSettings().voiceEngine === 'browser') return fallback;
+  const manifest = peekAudioManifest();
+  if (manifest && !hasShippedClip(manifest, audioKey('connected', text.trim(), clip))) return fallback;
+  return clip;
+}
 
 export interface SceneLinePlayback {
   text: string;
@@ -49,6 +66,10 @@ export function sceneLinePlayback(line: Pick<SceneLine, 'who' | 'text' | 'say'>,
   if (clip !== voice) {
     delete options.volume;
     options.voice = clip;
+  } else if (!manner) {
+    // a town resident (owner 2026-12-15): their own clip when made
+    const own = townSpeakVoice(line.who, text, voice);
+    if (own !== voice) options.voice = own;
   }
   return { text, options };
 }

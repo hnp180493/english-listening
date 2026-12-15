@@ -163,6 +163,7 @@ const admin: Record<string, string> = {
   'Westbay: cảnh và đi chơi': 'Westbay: scenes and outings',
   'Westbay: việc làm': 'Westbay: jobs',
   'Westbay: bộ đàm': 'Westbay: scanner',
+  'Thị trấn: cảnh nghe': 'Town: overheard scenes',
   'Westbay: tổng đài': 'Westbay: dispatch',
   'Westbay: ca làm': 'Westbay: shifts',
   'Westbay: tình cảm': 'Westbay: romance',

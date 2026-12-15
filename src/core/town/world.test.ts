@@ -157,7 +157,7 @@ describe('the things to use (data/townWorld WORLD_THINGS)', () => {
   });
 });
 
-describe('how a scene’s line is said: the browser’s voice, never a clip', () => {
+describe('how a scene’s line is said: the browser’s voice unless a clip is made (never a paid request)', () => {
   it('each speaker has a voice name of the scene’s own and their sex; nobody unknown', () => {
     expect(sceneVoice('cafe')).toEqual({ voice: 'scene-cafe', gender: 'female' });
     expect(sceneVoice('station')).toEqual({ voice: 'scene-station', gender: 'male' });
@@ -179,7 +179,7 @@ describe('how a scene’s line is said: the browser’s voice, never a clip', ()
   });
 
   it(
-    'no town resident’s scene line is in the clip inventory (the owner: heard for fun, no tokens spent on voices)',
+    'a town resident’s scene line is only in the OPTIONAL group town-scenes (owner 2026-12-15), never a required clip',
     () => {
       const said = new Set([...OVERHEARD_SCENES, ...RADIO_SCENES, ...EVENT_SCENES].flatMap((s) => s.lines.map((l) => sceneLinePlayback(l, s.level).text)));
       const clips = buildAudioInventory(defaultInventoryContent()).clips;
@@ -187,7 +187,8 @@ describe('how a scene’s line is said: the browser’s voice, never a clip', ()
       expect(clips.filter((c) => (c.voice ?? '').startsWith('scene-'))).toEqual([]);
       // (a scene line may share its words with a clip of another exercise; none is there BECAUSE of a scene). Bay FM's
       // Westbay voices are in the optional group city-radio since 2026-11-30 (core/town/westbayLines): made only on demand
-      expect(clips.filter((c) => c.refs.some((r) => !r.startsWith('city-') && /(^|:)(oh|fm|ev)-/.test(r))).length).toBe(0);
+      expect(clips.filter((c) => c.refs.some((r) => !r.startsWith('city-') && !r.startsWith('town-scenes:') && /(^|:)(oh|fm|ev)-/.test(r))).length).toBe(0);
+      expect(clips.filter((c) => c.refs.some((r) => r.startsWith('town-scenes:'))).every((c) => c.sources.every((x) => x === 'town-scenes' || x.startsWith('city-')))).toBe(true);
       expect(clips.filter((c) => c.refs.some((r) => /^city-radio:fm-/.test(r))).every((c) => c.sources.every((x) => x.startsWith('city-')))).toBe(true);
       expect(said.size).toBeGreaterThan(400);
     },

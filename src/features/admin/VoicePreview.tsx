@@ -54,6 +54,7 @@ function namedVoices(): Map<string, { name: string; slugs: string[]; voice: Cast
 
 const SOURCE_NAMES: Partial<Record<ClipSource, string>> = {
   town: 'Thị trấn',
+  'town-scenes': 'Thị trấn: cảnh nghe',
   'city-scenes': 'Westbay: cảnh và đi chơi',
   'city-jobs': 'Westbay: việc làm',
   'city-dispatch': 'Westbay: tổng đài',
