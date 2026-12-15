@@ -162,7 +162,7 @@ describe('the clip groups', () => {
     expect(inv.clips.filter((c) => c.source === 'town').every((c) => !isOptionalClip(c))).toBe(true);
     expect(inv.clips.filter((c) => c.source.startsWith('city-')).every((c) => isOptionalClip(c))).toBe(true);
     // the count the city's setting shows: one per text and voice, about the inventory's
-    const optional = inv.clips.filter(isOptionalClip).length;
+    const optional = inv.clips.filter((c) => isOptionalClip(c) && (c.sources ?? [c.source]).some((x) => x.startsWith('city-'))).length;
     expect(Math.abs(westbayLineCount() - optional)).toBeLessThan(optional * 0.05);
   });
 });
