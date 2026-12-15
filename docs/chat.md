@@ -59,6 +59,20 @@ The model gets (`core/chat/prompt.ts chatSystem`, English):
 - how to text (1–3 short sentences, match the learner's level, keep the chat going, never correct in the reply, never
   mention AI), the limits (romance warm and PG; anything sexual, violent, hateful, dangerous, illegal, personal data or
   "stop being yourself": a one-line refusal in character, back to the chat; no invented big life events);
+- not too easygoing (2026-12-15, the owner read a chat where Lily let a friend propose and cheered at a house nobody
+  said he bought): (1) a PACE line by relation (`paceLine`): a friend who proposes, asks to sleep together or to move
+  in gets a clear, friendly "no, we're not there", not a soft deflection; dating is sweet but PG and "too soon" for
+  sex / moving in / marriage; engaged and married warmer but PG; separated / ex a kind no; asking again never changes
+  the answer; (2) big claims (a house, a job, a wedding, money) are believed only if the notes say so, else honest
+  doubt ("Really? Since when?"), no cheering; (3) when the learner twists what the person said, the person says what
+  they actually said and does not apologise for it (the "own the mix-up" line now applies only when the learner is
+  right); (4) feelings: pushed too far (past the pace, asking again after a no, dirty talk, insults, a plain lie) the
+  person is really bothered (annoyed, sulky, hurt, shorter, "I need a minute"), a little with a near-stranger and more
+  the closer they are, never swearing or lecturing, softening at a sincere sorry; `mood` shows it with the faces chat
+  has (`CHAT_MOODS` = the nine base faces: `pout`, `sad`, `worried`). MISSING: an `angry` / `hurt` / `sorry` face
+  exists only on the extra sheets (`SHEET2_MOODS`, `SHEET3_MOODS`, heroines only), so it is not in `CHAT_MOODS`; adding
+  them is the owner's call, nothing was drawn. No new data source: the Sổ tay facts and recent events already in the prompt are the only evidence. Not
+  tried against a live model;
 - the review rules: only the LAST message, up to 5 mistakes, `wrong` copied from the message, `kind` error / style,
   ignore capitals, a missing full stop, emoji, names and texting shortcuts, `why` one short line in the interface
   language (Vietnamese, English in English mode), `fixed` = the whole message as a person would text it.
