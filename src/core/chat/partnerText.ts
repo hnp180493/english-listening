@@ -45,6 +45,16 @@ export function firstPartnerTextAt(gameMs: number, rnd: () => number = Math.rand
   return gameMs + FIRST_TEXT_MIN_MS + Math.floor(rnd() * (FIRST_TEXT_MAX_MS - FIRST_TEXT_MIN_MS));
 }
 
+/**
+ * The thread was busy a moment ago (real time): a text of the partner's own is not sent on top of a conversation that just
+ * happened, here or on another machine (owner 2026-12-15: "tao mở máy khác thấy nó nhắn qua ngay", right after a fight).
+ */
+export const THREAD_BUSY_MS = 30 * 60 * 1000;
+
+export function threadBusy(lastAt: number | undefined, now: number): boolean {
+  return typeof lastAt === 'number' && now - lastAt < THREAD_BUSY_MS;
+}
+
 /** The schedule's mark that this partner has written first on this browser (kept with the times, same key). */
 const wroteKey = (who: string) => `${who}#wrote`;
 
@@ -61,10 +71,11 @@ export function markPartnerWrote(who: string, at: number): void {
  * has never written here, 3 to 5 days for an ex); a partner who has never written whose time is further than the
  * first would be (set by an earlier build) → pulled in.
  */
-export function partnerScheduleFix(s: PartnerSchedule, who: string, ex: boolean, game: number, rnd: () => number = Math.random): number | null {
+export function partnerScheduleFix(s: PartnerSchedule, who: string, ex: boolean, game: number, rnd: () => number = Math.random, textedBefore = false): number | null {
   const at = s[who];
   if (ex) return at == null ? nextPartnerTextAt(game, rnd, true) : null;
-  if (partnerHasWritten(s, who)) return at == null ? nextPartnerTextAt(game, rnd) : null;
+  // (`textedBefore`: the synced thread already has their texts, from another machine: no quick first text on this one)
+  if (partnerHasWritten(s, who) || textedBefore) return at == null ? nextPartnerTextAt(game, rnd) : null;
   return at == null || at > game + FIRST_TEXT_MAX_MS ? firstPartnerTextAt(game, rnd) : null;
 }
 

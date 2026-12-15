@@ -102,3 +102,25 @@ describe('the first text comes a few minutes in', () => {
     expect(partnerScheduleFix({ cafe: NOW + 6 * DAY }, 'cafe', true, NOW)).toBeNull();
   });
 });
+
+describe('a second machine and a fresh fight', () => {
+  it('a thread that already has their texts gets the normal gap, not the quick first text', async () => {
+    const { partnerScheduleFix, FIRST_TEXT_MAX_MS } = await import('./partnerText');
+    const quick = partnerScheduleFix({}, 'lily', false, NOW, () => 0);
+    expect(quick).toBeLessThanOrEqual(NOW + FIRST_TEXT_MAX_MS);
+    expect(partnerScheduleFix({}, 'lily', false, NOW, () => 0, true)).toBe(NOW + Math.round(0.5 * DAY));
+  });
+
+  it('a thread spoken in a moment ago is busy; half an hour later it is not', async () => {
+    const { threadBusy, THREAD_BUSY_MS } = await import('./partnerText');
+    expect(threadBusy(undefined, NOW)).toBe(false);
+    expect(threadBusy(NOW - 60_000, NOW)).toBe(true);
+    expect(threadBusy(NOW - THREAD_BUSY_MS, NOW)).toBe(false);
+  });
+
+  it('the text first of all carries over where the two left things', () => {
+    const s = chatSystem(CTX, { since: 'earlier today', recent: [] });
+    expect(s).toMatch(/where you two left things/);
+    expect(s).toMatch(/do not write as if nothing happened/);
+  });
+});

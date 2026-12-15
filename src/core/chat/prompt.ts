@@ -178,6 +178,7 @@ function firstLines(c: ChatContext, you: string, f: FirstText): string[] {
     `- ${you} has not written to you since ${f.since}. Write ONE text message of your own to them, as ${c.name} would: a small thing from your day, a thought about them, or, if it fits, a light follow-up on something you remember. One or two short sentences.`,
     '- It answers nothing: the line the app sends you is only a cue, not their words. Never mention the app, a prompt, instructions or a cue.',
     `- Do not ask ${you} why they have not written, do not guilt them, do not repeat your last message.`,
+    `- Your text comes from where you two left things in your last messages below, and from how much time has passed since. Feelings from then carry over as they would for a real person: if it ended badly, you do not write as if nothing happened. Write what someone in your place would really send now, or a small everyday text only if that is honestly where you are.`,
     ...(recent.length ? ['', 'YOUR LAST MESSAGES TOGETHER (oldest first):', ...recent] : [`- You two have not texted before.`]),
     '',
     'HOW TO ANSWER (exactly this shape, nothing before or after):',

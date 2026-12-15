@@ -5,13 +5,21 @@
 // due. One due message, one request: the next time is set before it; a failure waits for the next time.
 
 import { appendMessages } from '../../core/chat/store';
-import { loadPartnerSchedule, markPartnerWrote, nextPartnerTextAt, partnerScheduleFix, partnerTextDue, setPartnerNext, writePartnerText } from '../../core/chat/partnerText';
+import { loadPartnerSchedule, markPartnerWrote, nextPartnerTextAt, partnerScheduleFix, partnerTextDue, setPartnerNext, threadBusy, writePartnerText } from '../../core/chat/partnerText';
+import { loadChatThreads } from '../../core/chat/store';
+import { threadOf } from '../../core/chat/threads';
 import type { ChatMsg } from '../../core/chat/types';
 import type { TownLife } from '../../core/town/life';
 import type { TownProgress } from '../../core/town/progress';
 import { gameNow } from '../../core/town/gameClock';
 import { buildChatContext } from './context';
 import { chatExes, chatPartners } from './access';
+
+/** The thread with `who` as it is now (synced from every machine): whether they ever texted, when anything was last said. */
+function threadState(who: string): { texted: boolean; lastAt: number | undefined } {
+  const msgs = threadOf(loadChatThreads(), who).msgs;
+  return { texted: msgs.some((m) => m.from === 'them'), lastAt: msgs[msgs.length - 1]?.at };
+}
 
 /** Who texts first: the partner(s), then the exes (far less often). */
 function texters(life: TownLife, now: number): { who: string; ex: boolean }[] {
@@ -25,7 +33,7 @@ let running = false;
 export function partnerTextsDue(life: TownLife, now: number): boolean {
   const game = gameNow(now);
   const s = loadPartnerSchedule();
-  return texters(life, now).some(({ who, ex }) => partnerScheduleFix(s, who, ex, game) !== null || partnerTextDue(s, who, game));
+  return texters(life, now).some(({ who, ex }) => partnerScheduleFix(s, who, ex, game, Math.random, threadState(who).texted) !== null || partnerTextDue(s, who, game));
 }
 
 /** Writes the due partner texts (one request each) and gives back what was written. Failures are quiet. */
@@ -37,7 +45,8 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
     const game = gameNow(now);
     for (const { who, ex } of texters(life, now)) {
       const s = loadPartnerSchedule();
-      const fix = partnerScheduleFix(s, who, ex, game);
+      const t = threadState(who);
+      const fix = partnerScheduleFix(s, who, ex, game, Math.random, t.texted);
       if (fix !== null) {
         setPartnerNext(who, fix);
         continue;
@@ -45,6 +54,8 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
       if (!partnerTextDue(s, who, game)) continue;
       // moved on first: one due message, one request, even if the page asks again at once
       setPartnerNext(who, nextPartnerTextAt(game, Math.random, ex));
+      // a conversation a moment ago (here or on another machine): this time passes without a text
+      if (threadBusy(t.lastAt, Date.now())) continue;
       const ctx = buildChatContext(who, progress, life, now);
       if (!ctx) continue;
       try {

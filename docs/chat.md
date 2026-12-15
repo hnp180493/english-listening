@@ -221,6 +221,12 @@ Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng
 
 ## 10. Người yêu tự nhắn: the partner texts first (2026-12-14)
 
+2026-12-15 (owner, after a fight: "sau khi cãi nhau ỏm tỏi thì nó nhắn tin như chưa có gì xảy ra à? … tao mở máy khác thấy nó
+nhắn qua ngay"): the prompt asks for no fixed kind of text any more; one general line says the text comes from where the
+two left things and how long ago, feelings carrying over as for a real person (no list of cases: "đừng hard code"). A
+thread that already has their texts (synced from another machine) gets the normal gap on a new browser, not the quick
+first text, and a due time passes without a text when anything was said in the last 30 real minutes (`threadBusy`).
+
 The partner (dating, engaged or married: `chatPartners`) writes first now and then, every 0.5 to 1.5 GAME days picked at
 random (owner: "1–4 ngày game", then "1-3 ngày", then "0.75-2", then "0.5-1.5", a game day being 14 min 20 s of the town's clock, which stands still while the app is
 shut or the player is away from the town, and moves on with a sleep). Still one request per message. Written at first only when
