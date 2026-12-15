@@ -138,3 +138,19 @@ describe('whenLine', () => {
     expect(whenLine(sat, 2 * GAME_HOUR_MS)).toBe('night');
   });
 });
+
+describe('the people around them (owner 2026-12-15: "AI nó không biết người trong thị trấn/thành phố")', () => {
+  it('knows the town and Westbay by name, not themself, and the learner\'s other relationships', async () => {
+    const { peopleAround } = await import('./context');
+    const people = peopleAround('park');
+    expect(people.some((p) => p.startsWith('Emma ('))).toBe(true);
+    expect(people.some((p) => p.startsWith('Rico ('))).toBe(true);
+    expect(people.some((p) => p.startsWith('Lily ('))).toBe(false);
+    // kept short: one line of names, places and jobs
+    expect(people.join(', ').length).toBeLessThan(2500);
+    const life = withStep(withStep(emptyTownLife(), 'park', 'dating', T0), 'cafe', 'dating', T0 + DAY);
+    const ctx = buildChatContext('park', emptyTownProgress(), life, NOW)!;
+    expect(ctx.ties).toEqual(['dating Emma']);
+    expect(ctx.people).toEqual(people);
+  });
+});

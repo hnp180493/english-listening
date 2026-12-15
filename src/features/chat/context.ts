@@ -4,7 +4,7 @@
 // happened between the two, and the time of day. Read from the stored town (progress, life) at send time.
 
 import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
-import { cityPerson } from '../../core/town/cityPeople';
+import { CITY_PEOPLE, cityPerson } from '../../core/town/cityPeople';
 import { clockMinutes } from '../../core/town/clockMath';
 import { gameNow } from '../../core/town/gameClock';
 import { friendView } from '../../core/town/friendship';
@@ -13,7 +13,7 @@ import { episodeProgress, knowsFact, type TownProgress } from '../../core/town/p
 import { isEpisodeFinished } from '../../core/town/episodes';
 import { residentArc } from '../../data/stories';
 import { suitorOf } from '../../data/romance';
-import { townPlace } from '../../data/town';
+import { TOWN_PLACES, townPlace } from '../../data/town';
 import { PERSONAS, type PersonaStage } from './personas';
 
 const DAY_MS = 86_400_000;
@@ -153,6 +153,22 @@ export function stageFacts(stages: readonly PersonaStage[] | undefined, progress
   return (stages ?? []).filter((s) => (!s.from || at(s.from)) && (!s.until || !at(s.until))).map((s) => s.text);
 }
 
+/** Everyone else in the town and Westbay, "Name (place or job)" (Vietnamese notes, as the persona's ties are). */
+export function peopleAround(who: string): string[] {
+  return [
+    ...TOWN_PLACES.filter((p) => p.id !== who && p.resident).map((p) => `${p.resident} (${p.name})`),
+    ...CITY_PEOPLE.filter((p) => p.id !== who).map((p) => `${p.name} (${p.role}, Westbay)`),
+  ];
+}
+
+/** The learner's relationships with people other than `who`, newest union per person ("dating Emma", "used to date Mia"). */
+export function tiesBesides(life: TownLife, who: string, now: number): string[] {
+  const last = new Map<string, Union>();
+  for (const u of relationsOf(life, now).unions) if (u.who !== who) last.set(u.who, u);
+  const words: Record<Union['stage'], string> = { dating: 'dating', engaged: 'engaged to', married: 'married to', separated: 'separated from', over: 'used to date' };
+  return [...last.values()].map((u) => `${words[u.stage]} ${chatName(u.who) || u.who}`);
+}
+
 /** Everything the model hears about `who` (null: nobody the learner can text). */
 export function buildChatContext(who: string, progress: TownProgress, life: TownLife, now: number): ChatContext | null {
   const name = chatName(who);
@@ -178,6 +194,8 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
     relation,
     kids: kidsWith(life, who, now),
     known: facts.filter((f) => !f.id.startsWith('you:')).map((f) => f.vi),
+    people: peopleAround(who),
+    ties: tiesBesides(life, who, now),
     remembers: facts.filter((f) => f.id.startsWith('you:')).map((f) => f.vi),
     recent: recentLines(union, now),
     when: whenLine(now),

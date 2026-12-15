@@ -30,6 +30,10 @@ export interface ChatContext {
   kids: readonly { name: string; gender: 'boy' | 'girl'; age: 'baby' | 'toddler' | 'child' }[];
   /** What the learner has learned about them in the stories (short notes, Vietnamese). */
   known: readonly string[];
+  /** The other people of the town and Westbay, "Name (place or job, Vietnamese)": who the person knows (owner 2026-12-15: "AI nó không biết người trong thị trấn/thành phố"). */
+  people?: readonly string[];
+  /** The learner's relationships with OTHER people, in a few English words ("dating Emma", "used to date Mia"). */
+  ties?: readonly string[];
   /** What they remember about the learner (short notes, Vietnamese). */
   remembers: readonly string[];
   /** Recent things between them (short English notes: "they went on their second date", "a quarrel, made up"). */
@@ -137,6 +141,8 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     c.known.length ? `- ${you} knows these things about you (notes in Vietnamese): ${c.known.slice(0, NOTE_MAX).join('; ')}.` : '',
     c.remembers.length ? `- You remember this about ${you} (notes in Vietnamese): ${c.remembers.slice(0, NOTE_MAX).join('; ')}.` : '',
     c.recent.length ? `- Lately: ${c.recent.slice(0, 6).join('; ')}.` : '',
+    c.ties?.length ? `- ${you}'s relationships with other people (true, you know about them): ${c.ties.join('; ')}.` : '',
+    c.people?.length ? `- The people around you in town and in Westbay, the city nearby (names and places or jobs, notes in Vietnamese): ${c.people.join(', ')}. You know who they are; a name that is not here is someone you do not know.` : '',
     `- It is ${c.when} for both of you.`,
     c.quiet ? `- ${c.quiet}` : '',
     ...memoryLines(c, you),
