@@ -116,11 +116,11 @@
 /* the counter: the tiles in groups (coffee, tea, other drinks, sweets, food, extras) */
 .town-cafe-groups {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 .town-cafe-group {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .town-cafe-group-name {
   margin: 0;
@@ -129,10 +129,9 @@
   font-weight: 600;
 }
 .town-cafe-grid {
-  /* chips that flow on (owner 2026-12-16: "trên mobile phải scroll lên xuống … mất hết thời gian"): the menu is about half as tall as a grid of tiles */
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -141,11 +140,12 @@
   position: relative;
 }
 .town-cafe-tile {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 6px 12px 6px 10px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-2) var(--space-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -154,16 +154,77 @@
   font-size: var(--fs-sm);
   cursor: pointer;
 }
+.town-cafe-tile-name {
+  line-height: 1.2;
+  text-align: center;
+}
+/* the group tabs: a phone only */
+.town-cafe-tabs {
+  display: none;
+}
+.town-cafe-tab {
+  position: relative;
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.town-cafe-tab.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.town-cafe-tab-n {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+/* a phone: one group at a time behind the tabs, bigger rows (owner 2026-12-16: "scroll lòi mắt"; "desktop thì như cũ") */
+@media (max-width: 720px) {
+  .town-cafe-groups {
+    gap: var(--space-2);
+  }
+  .town-cafe-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .town-cafe-group:not(.is-on),
+  .town-cafe-group-name {
+    display: none;
+  }
+  .town-cafe-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .town-cafe-tile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 6px 12px;
+    text-align: left;
+  }
+  .town-cafe-tile-name {
+    text-align: left;
+  }
+}
 .town-cafe-tile:hover:not(:disabled) {
   border-color: var(--accent);
 }
 .town-cafe-tile.is-on {
   border-color: var(--accent);
   background: var(--accent-soft);
-}
-.town-cafe-tile-name {
-  line-height: 1.2;
-  white-space: nowrap;
 }
 .town-cafe-tile-n {
   position: absolute;

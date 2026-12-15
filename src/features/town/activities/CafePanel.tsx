@@ -170,6 +170,14 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
   const [hurry, setHurry] = useState(false);
   /** The customer has a second line coming ("Actually, make that …"): the tray cannot be served before it. */
   const [more, setMore] = useState(false);
+  /**
+   * On a phone, the group of the menu on screen: one at a time, picked on a row of tabs (owner 2026-12-16: "vẫn quá bé,
+   * scroll lòi mắt": the whole menu, even as chips, was twice the panel; "desktop thì như cũ"). Back to the first with
+   * each new customer.
+   */
+  const [groupPick, setGroupPick] = useState<{ order: CafeOrder | null; at: number }>({ order: null, at: 0 });
+  const group = groupPick.order === order ? groupPick.at : 0;
+  const setGroup = (at: number) => setGroupPick({ order, at });
   const [today] = useState(() => townDay(Date.now()));
   // The game as the handlers and timers see it (the state above is its picture): written only in handlers.
   // The patience is a clock (core/town/cafe.ts PatienceClock, BUG-09): it runs once the order has been said, keeps
@@ -687,36 +695,50 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
           </div>
         ) : (
           <>
-            <div className="town-cafe-groups" role="group" aria-label="Quầy">
-              {MENU_GROUPS.map((g) => {
-                const open = g.items.filter((id) => menu.includes(id));
-                if (!open.length) return null;
-                return (
-                  <section key={g.name} className="town-cafe-group" aria-label={g.name}>
-                    <h4 className="town-cafe-group-name">{g.name}</h4>
-                    <ul className="town-cafe-grid">
-                      {open.map((id) => {
-                        const have = tray[id] ?? 0;
-                        return (
-                          <li key={id}>
-                            <button type="button" className={'town-cafe-tile' + (have ? ' is-on' : '')} onClick={() => put(id, true)} disabled={!!verdict} aria-label={`${tr(ITEM[id].name)}${have ? tl`, đang có ${have}` : ''}`}>
-                              <Icon icon={ITEM[id].icon} size={ITEM[id].big ? 20 : 16} />
-                              <span className="town-cafe-tile-name">{ITEM[id].name}</span>
-                              {have > 0 && <span className="town-cafe-tile-n tabular">{have}</span>}
-                            </button>
-                            {have > 0 && !verdict && (
-                              <button type="button" className="town-cafe-less" onClick={() => put(id, false)} aria-label={tl`Bớt một ${ITEM[id].name}`}>
-                                −
+            {(() => {
+              const groups = MENU_GROUPS.map((g) => ({ name: g.name, items: g.items.filter((id) => menu.includes(id)) })).filter((g) => g.items.length);
+              const at = Math.min(group, groups.length - 1);
+              return (
+                <div className="town-cafe-groups">
+                  {/* the tabs only on a phone (cafe.css): on a wide screen every group shows at once, as before */}
+                  <div className="town-cafe-tabs" role="group" aria-label="Quầy">
+                    {groups.map((g, k) => {
+                      const n = g.items.reduce((sum, id) => sum + (tray[id] ?? 0), 0);
+                      return (
+                        <button key={g.name} type="button" aria-pressed={k === at} className={'town-cafe-tab' + (k === at ? ' is-on' : '')} onClick={() => setGroup(k)}>
+                          {g.name}
+                          {n > 0 && <span className="town-cafe-tab-n tabular">{n}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {groups.map((g, k) => (
+                    <section key={g.name} className={'town-cafe-group' + (k === at ? ' is-on' : '')} aria-label={g.name}>
+                      <h4 className="town-cafe-group-name">{g.name}</h4>
+                      <ul className="town-cafe-grid">
+                        {g.items.map((id) => {
+                          const have = tray[id] ?? 0;
+                          return (
+                            <li key={id}>
+                              <button type="button" className={'town-cafe-tile' + (have ? ' is-on' : '')} onClick={() => put(id, true)} disabled={!!verdict} aria-label={`${tr(ITEM[id].name)}${have ? tl`, đang có ${have}` : ''}`}>
+                                <Icon icon={ITEM[id].icon} size={ITEM[id].big ? 26 : 20} />
+                                <span className="town-cafe-tile-name">{ITEM[id].name}</span>
+                                {have > 0 && <span className="town-cafe-tile-n tabular">{have}</span>}
                               </button>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                );
-              })}
-            </div>
+                              {have > 0 && !verdict && (
+                                <button type="button" className="town-cafe-less" onClick={() => put(id, false)} aria-label={tl`Bớt một ${ITEM[id].name}`}>
+                                  −
+                                </button>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              );
+            })()}
             <div className="town-talk-foot">
               <button type="button" className="btn btn-primary" onClick={give} disabled={!!verdict || more || basketSize(tray) === 0} aria-keyshortcuts="Enter">
                 {more ? 'Khách nói thêm…' : 'Giao'}
