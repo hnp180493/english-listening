@@ -14,7 +14,7 @@
 // - a daily reward that cannot be farmed: CAFE_XU_DAY xu a day over all browsers.
 
 import type { Level } from '../types';
-import { CAFE_ITEMS, type CafeBasket, type CafeItemId, type CafeOrder } from './cafeTypes';
+import { CAFE_ITEMS, CAFE_MENU_STAGES, CAFE_TIERS, orderTier, type CafeBasket, type CafeItemId, type CafeOrder, type CafeReaction, type CafeReactionKind, type CafeTier } from './cafeTypes';
 
 export const SHIFT_CUSTOMERS = 12;
 export const SHIFT_HEARTS = 3;
@@ -27,9 +27,21 @@ export const CAFE_BOND = 10;
 /** Friendship with a customer served right (once a day each). */
 export const CUSTOMER_BOND = 3;
 
-export const SKILL_MAX = 10;
+/** Right trays, over every shift, that open each next stage of the menu (cafeTypes CAFE_MENU_STAGES). */
+export const MENU_UNLOCK_RIGHT: readonly number[] = [0, 12, 36, 80];
+/** Visits (customers of a finished shift) after which a resident is a regular and orders in their own way. */
+export const REGULAR_VISITS = 4;
+
+/**
+ * The skill has no ceiling any more (2026-12-15), only a sanity cap for what is stored: it climbs in smaller and
+ * smaller steps (a full tier takes many shifts) and keeps the 85% rule at every step size.
+ */
+export const SKILL_CEIL = 100;
+/** The step at the start (skill under 10): up for a right tray, down for a miss. */
 export const SKILL_UP = 0.5;
 export const SKILL_DOWN = (SKILL_UP * 0.85) / 0.15;
+/** Skill where each tier starts to mix in (tier k + 1 comes in from TIER_FROM[k - 1]); from the last one tier 6 is the norm. */
+export const TIER_FROM: readonly number[] = [2, 5, 9, 14, 20, 28];
 
 // ───────────────────────── the tray ─────────────────────────
 
@@ -63,28 +75,70 @@ export function takeFromTray(tray: CafeBasket, id: CafeItemId): CafeBasket {
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** The skill after a customer: up a little for a right tray (half with a replay), down more for a miss. */
-export function skillAfter(skill: number, right: boolean, firstListen: boolean): number {
+/** The size of a step at this skill: 0.5 under 10, then halving at 10, 20 and 40 (a tier takes more and more shifts). */
+export function skillStep(skill: number): number {
   const s = Number.isFinite(skill) ? skill : 0;
-  return clamp(right ? s + (firstListen ? SKILL_UP : SKILL_UP / 2) : s - SKILL_DOWN, 0, SKILL_MAX);
+  return s < 10 ? SKILL_UP : s < 20 ? SKILL_UP / 2 : s < 40 ? SKILL_UP / 4 : SKILL_UP / 8;
 }
 
-/** The level of the next order at this skill (`roll` in [0, 1) mixes neighbouring levels). */
+/**
+ * The skill after a customer: up a little for a right tray (half with a replay), down more for a miss (0.85 / 0.15 of a
+ * step, so it rests where about 85% are right whatever the step).
+ */
+export function skillAfter(skill: number, right: boolean, firstListen: boolean): number {
+  const s = clamp(Number.isFinite(skill) ? skill : 0, 0, SKILL_CEIL);
+  const step = skillStep(s);
+  return clamp(right ? s + (firstListen ? step : step / 2) : s - (step * 0.85) / 0.15, 0, SKILL_CEIL);
+}
+
+/**
+ * The tier of the next order at this skill (`roll` in [0, 1) mixes the two tiers around it): 1 under skill 2, then the
+ * next tier comes in little by little until the skill reaches the next step of TIER_FROM; from the last one tier 6,
+ * one in five a tier 5. Above that the pace and the patience go on getting harder (orderPace, patienceMs).
+ */
+export function tierFor(skill: number, roll: number): CafeTier {
+  const s = clamp(Number.isFinite(skill) ? skill : 0, 0, SKILL_CEIL);
+  if (s < TIER_FROM[0]) return 1;
+  let i = 0;
+  while (i + 1 < TIER_FROM.length && s >= TIER_FROM[i + 1]) i += 1;
+  if (i === TIER_FROM.length - 1) return roll < 0.8 ? 6 : 5;
+  const f = (s - TIER_FROM[i]) / (TIER_FROM[i + 1] - TIER_FROM[i]);
+  return (roll < f ? i + 2 : i + 1) as CafeTier;
+}
+
+/** The points level (10 a level) of a tier: the tiers above 3 pay their extra in trayPoints. */
+export const levelOfTier = (tier: CafeTier): Level => Math.min(3, tier) as Level;
+
+/** The level of the next order at this skill (the points level of its tier). */
 export function levelFor(skill: number, roll: number): Level {
-  const s = clamp(skill, 0, SKILL_MAX);
-  if (s < 2) return 1;
-  if (s < 5) return roll < (s - 2) / 3 ? 2 : 1;
-  if (s < 8) return roll < (s - 5) / 3 ? 3 : 2;
-  return roll < 0.8 ? 3 : 2;
+  return levelOfTier(tierFor(skill, roll));
+}
+
+/**
+ * How fast the customer talks, a multiple of the learner's own rate (never slower, never over 1.2): tier 5 a little
+ * quicker, tier 6 quicker, and from skill 28 a touch more. The learner's rate setting still rules the base.
+ */
+export function orderPace(tier: CafeTier, skill: number): number {
+  const base = tier >= 6 ? 1.12 : tier >= 5 ? 1.06 : 1;
+  return Math.min(1.2, base + (tier >= 5 ? 0.02 * clamp((skill - 28) / 12, 0, 4) : 0));
+}
+
+/** Where the next shift starts: a little under where this one ended, and a little more after a rough one (never hopeless). */
+export function nextShiftSkill(s: Pick<Shift, 'skill' | 'lines'>): number {
+  const warm = s.skill < 10 ? 1 : 0.4 + 0.06 * s.skill;
+  const rough = s.lines.length >= 4 && s.lines.filter((l) => l.outcome === 'right').length <= 3 ? clamp(0.05 * s.skill, 0.5, 2) : 0;
+  return clamp(s.skill - warm - rough, 0, SKILL_CEIL);
 }
 
 /**
  * How long a customer waits (ms) once they have said their order: time to find the tiles and serve, shorter as the
  * skill rises (never under 6 s). The clock keeps running through a replay (PatienceClock).
  */
-export function patienceMs(order: Pick<CafeOrder, 'items' | 'level'>, skill: number): number {
-  const base = 8000 + 2200 * basketSize(order.items) + (order.level === 3 ? 2500 : 0);
-  const pace = 1 - 0.04 * clamp(skill, 0, SKILL_MAX);
+export function patienceMs(order: Pick<CafeOrder, 'items' | 'level' | 'then'>, skill: number): number {
+  const base = 8000 + 2200 * basketSize(order.items) + (order.level === 3 ? 2500 : 0) + (order.then ? 2500 : 0);
+  const s = clamp(Number.isFinite(skill) ? skill : 0, 0, SKILL_CEIL);
+  // 1 → 0.6 over the first ten, then on down to a half and no further
+  const pace = s <= 10 ? 1 - 0.04 * s : Math.max(0.5, 0.6 - 0.01 * (s - 10));
   return Math.max(6000, Math.round(base * pace));
 }
 
@@ -163,7 +217,7 @@ export interface Shift {
 }
 
 export function startShift(skill: number, seed: number): Shift {
-  return { seed: Math.floor(Math.abs(seed)) || 1, lines: [], hearts: SHIFT_HEARTS, combo: 0, bestCombo: 0, score: 0, skill: clamp(Number.isFinite(skill) ? skill : 0, 0, SKILL_MAX) };
+  return { seed: Math.floor(Math.abs(seed)) || 1, lines: [], hearts: SHIFT_HEARTS, combo: 0, bestCombo: 0, score: 0, skill: clamp(Number.isFinite(skill) ? skill : 0, 0, SKILL_CEIL) };
 }
 
 export function shiftOver(s: Shift): boolean {
@@ -176,12 +230,12 @@ export function comboMultiplier(combo: number): number {
 }
 
 /**
- * Points of a right tray: 10 a level, up to 10 more for speed (`left`: the share of the patience still left), 5 more
- * for hearing it once, times the combo.
+ * Points of a right tray: 10 a level, 6 for each tier above the third, up to 10 more for speed (`left`: the share of
+ * the patience still left), 5 more for hearing it once, times the combo.
  */
-export function trayPoints(level: Level, left: number, firstListen: boolean, combo: number): number {
+export function trayPoints(level: Level, left: number, firstListen: boolean, combo: number, tier: CafeTier = level): number {
   const speed = Math.round(10 * clamp(left, 0, 1));
-  return Math.round((10 * level + speed + (firstListen ? 5 : 0)) * comboMultiplier(combo));
+  return Math.round((10 * level + 6 * Math.max(0, tier - 3) + speed + (firstListen ? 5 : 0)) * comboMultiplier(combo));
 }
 
 /** The shift after one customer. `tray` null: the patience ran out. `plays`: times the order was played. */
@@ -189,7 +243,7 @@ export function serve(s: Shift, order: CafeOrder, tray: CafeBasket | null, plays
   if (shiftOver(s)) return s;
   const right = !!tray && trayRight(order, tray);
   const firstListen = right && plays <= 1;
-  const points = right ? trayPoints(order.level, left, firstListen, s.combo) : 0;
+  const points = right ? trayPoints(order.level, left, firstListen, s.combo, orderTier(order)) : 0;
   const combo = right ? s.combo + 1 : 0;
   return {
     ...s,
@@ -223,11 +277,13 @@ export function nextOrder(s: Shift, orders: readonly CafeOrder[], rightCount: (o
   const used = new Set(s.lines.map((l) => l.orderId));
   const last = orders.find((o) => o.id === s.lines[s.lines.length - 1]?.orderId)?.placeId;
   const rand = rng(s.seed + s.lines.length * 7919);
-  const want = levelFor(s.skill, rand());
+  const want = tierFor(s.skill, rand());
   const free = orders.filter((o) => !used.has(o.id));
   if (free.length === 0) return null;
-  for (const level of [want, want - 1, want + 1, want - 2, want + 2]) {
-    let pool = free.filter((o) => o.level === level);
+  // the wanted tier, else the nearest one that has an order left (the easier one first)
+  const byDistance = [...CAFE_TIERS].sort((a, b) => Math.abs(a - want) - Math.abs(b - want) || a - b);
+  for (const tier of byDistance) {
+    let pool = free.filter((o) => orderTier(o) === tier);
     if (pool.length === 0) continue;
     const others = pool.filter((o) => o.placeId !== last);
     if (others.length > 0) pool = others;
@@ -243,6 +299,73 @@ export function servedRight(s: Shift): number {
   return s.lines.filter((l) => l.outcome === 'right').length;
 }
 
+/** The hardest tier the learner served right in a shift (0: none). */
+export function hardestRight(s: Shift, orders: readonly CafeOrder[]): number {
+  let top = 0;
+  for (const l of s.lines) {
+    if (l.outcome !== 'right') continue;
+    const o = orders.find((x) => x.id === l.orderId);
+    if (o) top = Math.max(top, orderTier(o));
+  }
+  return top;
+}
+
+// ───────────────────────── the menu and the regulars ─────────────────────────
+
+/** Right trays over every shift (the sum is the same on every browser once merged: each order's count is a max). */
+export function rightTotal(cafe: TownCafe): number {
+  return Object.values(cafe.orders).reduce((n, o) => n + o.ok, 0);
+}
+
+/** The menu stage the learner has reached (0 … CAFE_MENU_STAGES.length - 1): from the right trays so far. */
+export function menuStage(cafe: TownCafe): number {
+  const right = rightTotal(cafe);
+  let stage = 0;
+  MENU_UNLOCK_RIGHT.forEach((n, i) => {
+    if (right >= n) stage = i;
+  });
+  return Math.min(stage, CAFE_MENU_STAGES.length - 1);
+}
+
+/** The tiles on the counter at a stage (in the menu's order). */
+export function menuItems(stage: number): CafeItemId[] {
+  return CAFE_MENU_STAGES.slice(0, Math.max(0, stage) + 1).flat();
+}
+
+/** Right trays still to give for the next menu stage (null: the whole menu is open). */
+export function rightToNextStage(cafe: TownCafe): number | null {
+  const stage = menuStage(cafe);
+  const at = MENU_UNLOCK_RIGHT[stage + 1];
+  return at === undefined || stage + 1 >= CAFE_MENU_STAGES.length ? null : Math.max(0, at - rightTotal(cafe));
+}
+
+/** How many times this resident has been at the counter (customers of finished shifts). */
+export const visitsOf = (cafe: TownCafe, placeId: string): number => cafe.visits[placeId] ?? 0;
+
+/** A regular: has been here at least REGULAR_VISITS times. */
+export const isRegular = (cafe: TownCafe, placeId: string): boolean => visitsOf(cafe, placeId) >= REGULAR_VISITS;
+
+/**
+ * The orders that can be asked for now: only what is on the menu (every item of it), and the regulars' own way of
+ * ordering only from a resident who is a regular. Always in the order of `orders`.
+ */
+export function availableOrders(orders: readonly CafeOrder[], cafe: TownCafe): CafeOrder[] {
+  const menu = new Set<string>(menuItems(menuStage(cafe)));
+  return orders.filter((o) => (!o.regular || isRegular(cafe, o.placeId)) && Object.keys(o.items).every((id) => menu.has(id)));
+}
+
+// ───────────────────────── what the customer says back ─────────────────────────
+
+/** The customer's answer to the tray, picked from the seed (the shift's seed and the customer's place in the shift): the same inputs, the same line; different customers and shifts vary. */
+export function pickReaction(reactions: readonly CafeReaction[], placeId: string, kind: CafeReactionKind, seed: number, n: number): CafeReaction | null {
+  const pool = reactions.filter((r) => r.placeId === placeId && r.kind === kind);
+  if (pool.length === 0) return null;
+  let h = 2166136261;
+  for (const ch of `${placeId}|${kind}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const roll = rng((seed ^ h) + n * 2654435761)();
+  return pool[Math.floor(roll * pool.length)];
+}
+
 // ───────────────────────── stored (version 1) ─────────────────────────
 //
 // - best: the best score of a shift and when (the higher; the earlier of equals);
@@ -250,7 +373,9 @@ export function servedRight(s: Shift): number {
 // - orders: per order, how often it was served and how often right (max of each: a hint for the picker, not a count
 //   that must add up over browsers);
 // - days: per local day and browser: shifts, xu paid, best score, bond (1: Emma's friendship of the day was paid);
-//   max per field; the newest CAFE_DAYS days are kept.
+//   max per field; the newest CAFE_DAYS days are kept;
+// - visits: per resident (place id), how many of their visits to the counter were in a finished shift (max): what makes
+//   a regular. Added 2026-12-15, no version bump: an older record parses with none.
 
 export const CAFE_VERSION = 1;
 export const CAFE_DAYS = 60;
@@ -267,16 +392,18 @@ export interface TownCafe {
   best: { score: number; at: number } | null;
   skill: { v: number; at: number } | null;
   orders: Record<string, { n: number; ok: number }>;
+  visits: Record<string, number>;
   days: Record<string, Record<string, CafeDay>>;
 }
 
 export function emptyTownCafe(): TownCafe {
-  return { version: CAFE_VERSION, best: null, skill: null, orders: {}, days: {} };
+  return { version: CAFE_VERSION, best: null, skill: null, orders: {}, visits: {}, days: {} };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const count = (v: unknown, max = 1e7): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0);
 const ORDER_ID = /^cf-[a-z]{2,12}-\d{1,3}$/;
+const PLACE_ID = /^[a-z]{2,12}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DEVICE = /^[a-z0-9-]{4,40}$/;
 
@@ -297,13 +424,19 @@ export function parseTownCafe(raw: unknown): TownCafe {
   if (!isObj(raw)) return out;
   if (isObj(raw.best) && count(raw.best.score) && count(raw.best.at, 1e15)) out.best = { score: count(raw.best.score), at: count(raw.best.at, 1e15) };
   if (isObj(raw.skill) && typeof raw.skill.v === 'number' && Number.isFinite(raw.skill.v) && count(raw.skill.at, 1e15)) {
-    out.skill = { v: Math.round(clamp(raw.skill.v, 0, SKILL_MAX) * 100) / 100, at: count(raw.skill.at, 1e15) };
+    out.skill = { v: Math.round(clamp(raw.skill.v, 0, SKILL_CEIL) * 100) / 100, at: count(raw.skill.at, 1e15) };
   }
   if (isObj(raw.orders)) {
     for (const [id, v] of Object.entries(raw.orders)) {
       if (!ORDER_ID.test(id) || !isObj(v)) continue;
       const n = count(v.n, 1e5);
       if (n) out.orders[id] = { n, ok: Math.min(n, count(v.ok, 1e5)) };
+    }
+  }
+  if (isObj(raw.visits)) {
+    for (const [who, v] of Object.entries(raw.visits)) {
+      const n = count(v, 1e5);
+      if (PLACE_ID.test(who) && n) out.visits[who] = n;
     }
   }
   if (isObj(raw.days)) {
@@ -321,6 +454,9 @@ export function parseTownCafe(raw: unknown): TownCafe {
   return out;
 }
 
+/** The resident an order belongs to: `cf-<place>-<n>`. */
+export const placeOfOrder = (orderId: string): string | null => (ORDER_ID.test(orderId) ? orderId.split('-')[1] : null);
+
 /** Idempotent, commutative and associative (core/syncMerge.props.test). */
 export function mergeTownCafe(x: TownCafe, y: TownCafe): TownCafe {
   const out = emptyTownCafe();
@@ -335,6 +471,7 @@ export function mergeTownCafe(x: TownCafe, y: TownCafe): TownCafe {
     const n = Math.max(a?.n ?? 0, b?.n ?? 0);
     out.orders[id] = { n, ok: Math.min(n, Math.max(a?.ok ?? 0, b?.ok ?? 0)) };
   }
+  for (const who of new Set([...Object.keys(x.visits), ...Object.keys(y.visits)])) out.visits[who] = Math.max(x.visits[who] ?? 0, y.visits[who] ?? 0);
   for (const day of new Set([...Object.keys(x.days), ...Object.keys(y.days)])) {
     const row: Record<string, CafeDay> = {};
     for (const device of new Set([...Object.keys(x.days[day] ?? {}), ...Object.keys(y.days[day] ?? {})])) {
@@ -408,12 +545,18 @@ export function recordShift(cafe: TownCafe, s: Shift, day: string, device: strin
     const o = orders[l.orderId] ?? { n: 0, ok: 0 };
     orders[l.orderId] = { n: o.n + 1, ok: o.ok + (l.outcome === 'right' ? 1 : 0) };
   }
+  const visits = { ...cafe.visits };
+  for (const l of s.lines) {
+    const who = placeOfOrder(l.orderId);
+    if (who) visits[who] = (visits[who] ?? 0) + 1;
+  }
   const next: TownCafe = {
     ...cafe,
     best: record ? { score: s.score, at: now } : cafe.best,
-    // the next shift starts a little under where this one ended (a warm-up, never from zero again)
-    skill: { v: Math.round(clamp(s.skill - 1, 0, SKILL_MAX) * 100) / 100, at: now },
+    // the next shift starts a little under where this one ended (a warm-up, never from zero again; a little more after a rough one)
+    skill: { v: Math.round(nextShiftSkill(s) * 100) / 100, at: now },
     orders,
+    visits,
     days: trimDays({ ...cafe.days, [day]: { ...(cafe.days[day] ?? {}), [device]: row } }),
   };
   return { cafe: next, xu, record, bond };

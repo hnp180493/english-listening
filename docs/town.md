@@ -2843,12 +2843,43 @@ shifts, xu paid, best and whether Emma's friendship was paid. Xu (score / 30, to
 with Emma (8 right trays in a shift, once a day) go to town-progress.
 
 **Voices**: each customer's own Gemini voice (`audioInventory addCafe`: the 120 orders, connected + careful, 240
-clips). The owner's rule, 2026-11-24: "nhân vật mới thì mới xài trình duyệt, nhân vật cũ luôn xài gemini": the old
+clips; since 2026-12-15 also the optional groups `cafe-reactions` 84 clips and `cafe-menu` 240, docs/audio.md). The owner's rule, 2026-11-24: "nhân vật mới thì mới xài trình duyệt, nhân vật cũ luôn xài gemini": the old
 cast always gets clips, only a NEW character speaks with the browser voice. Until the clips are generated the
 browser voice of the customer's sex plays; never a paid request (`browserOnly`).
 
+**Deepened 2026-12-15** (owner: "độ khó quá đơn giản… làm hướng 1 và 2 đi, làm đúng nhiều lần thì độ khó phải tăng lên"):
+
+- **Customers answer the tray** (`data/townCafe.ts CAFE_REACTIONS`, 84 lines: per resident 3 thanks, 3 "that's not what I
+  asked", 1 "too late", each in that resident's way of talking, English + Vietnamese meaning). `cafe.ts pickReaction`
+  picks one from the shift's seed and the customer's place in it (same inputs, same line). The line shows under the
+  verdict and is spoken in the resident's voice (`browserOnly`: the clip if it exists, else the browser voice, never
+  paid). After a right tray the next customer waits for the thanks at most 0.9 s past the usual 0.9 s; after a miss it
+  plays while the order's reveal (unchanged: text, meaning, right tray, "Nghe lại", "Rõ từng từ") waits for the learner.
+- **A menu that opens**: 12 tiles at the start, +4 at 12 right trays over all shifts (cappuccino, lemonade, croissant,
+  brownie), +4 at 36 (hot chocolate, smoothie, bagel, salad), +4 at 80 (large latte, large iced tea, extra shot, oat milk):
+  `cafe.ts MENU_UNLOCK_RIGHT`, `menuStage` (sum of the stored per-order `ok`, so it only grows on merge). `availableOrders`
+  keeps only orders whose every item is on the counter. The grid stays 3 columns (names wrap); the start screen says how
+  many right trays open the next stage, the result lists the new tiles.
+- **Regulars**: `town-cafe.visits` (per resident, the customers of finished shifts, right or not; merged by max). From
+  `REGULAR_VISITS` (4) a resident is a regular: a "Khách quen" tag, and their `regular` orders (two each: chatty, with a
+  "no …" or a second line) join their pool. No "the usual" / "same as last time": every order is spelled out (the test
+  reads each one again with a small interpreter and must come to `items`).
+- **120 + 96 orders**: `CAFE_ORDERS_MORE`, ids `cf-<place>-11…18` (tiers 2, 3, 4, 4, 5, 6, regular 3, regular 5), the
+  first 120 untouched (`CAFE_ORDERS`; `CAFE_ALL_ORDERS` is what the game uses).
+- **Difficulty with no ceiling**: six tiers (`CafeTier`; old levels 1–3 are tiers 1–3): 4 = three things or a long line
+  with a new item, 5 = a second line ("Actually, make that …", `CafeOrder.then`, said 1.3 s after the first while the
+  patience runs; Giao waits for it, +2.5 s patience), 6 = fast speech, reductions, up to four things. `tierFor(skill,
+  roll)`: tier 2 mixes in from skill 2, then 5, 9, 14, 20; from 28 it is 6 (one in five a 5). The step of the skill
+  halves at 10, 20 and 40 (a tier takes many shifts), a miss costs 0.85/0.15 of a step so it still rests near 85 %
+  right; there is only a sanity cap (`SKILL_CEIL` 100). Patience shortens to half of the order's time (never under 6 s),
+  tiers 5–6 are spoken up to 1.2× the learner's own rate (`orderPace`), harder tiers pay +6 per tier over the third.
+  It also goes DOWN: misses lower the skill, and a rough shift (3 right or fewer) lowers the next start more
+  (`nextShiftSkill`). The result says "Khó nhất bạn giao đúng: bậc N/6" and, in the start screen's closed "Độ khó của
+  quầy", that the tier is a game score to tune the difficulty, not a measure of real listening (docs/progress-report.md §6).
+
 Not done: customers walking up to the counter in 3D; a card in Ôn tập for a missed order (it only comes back inside
-the game); the daily tasks do not know the café.
+the game); the daily tasks do not know the café. Not tried by a person: the reactions' sound and timing, the second line
+of a correction, the 375px grid with 24 tiles, the felt pace of tiers 4–6 (every number is a guess).
 
 ## 17. Vụ án ở thị trấn: one chapter a day (2026-11-24)
 

@@ -360,7 +360,7 @@ export const FIRST_VOICES = [
 ]
 
 /** Westbay's optional groups in the order a learner meets them (the town and the app come before all of them). */
-export const PLAY_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-radio', 'city-romance', 'city-scanner']
+export const PLAY_GROUPS = ['cafe-reactions', 'cafe-menu', 'city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-radio', 'city-romance', 'city-scanner']
 
 /**
  * Owner, 2026-12-05: "generate bundle nhớ ưu tiên theo thứ tự chơi, thị trấn trước rồi mới đến thành phố". Sorts
@@ -467,7 +467,7 @@ export function filterMissingByWho(missing, who, cityVoices, normalizeAccent) {
 export function optionalReport(absent, optional, source, rpm = 10) {
   if (!optional.length) return []
   const asked = source?.includes('all') ? new Set(optional) : new Set(source ?? [])
-  const lines = ['Nhóm tự chọn của Westbay (chỉ tạo khi có --source <nhóm> hoặc --source all; chưa có clip thì giọng trình duyệt):']
+  const lines = ['Nhóm tự chọn (Westbay và quầy cà phê; chỉ tạo khi có --source <nhóm> hoặc --source all; chưa có clip thì giọng trình duyệt):']
   for (const g of optional) {
     const mine = absent.filter((c) => optionalGroupsOf(c, optional)[0] === g)
     const chars = mine.reduce((n, c) => n + c.text.length, 0)

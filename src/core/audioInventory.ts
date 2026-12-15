@@ -64,7 +64,7 @@ import { LIFE_GREETINGS } from '../data/gossip/greetings';
 import { RIDE_SHOUTS, type RideShout } from '../data/rideShouts';
 import type { LifeGreeting } from './town/gossip';
 import { STREET_TALKS } from '../data/streetTalks';
-import { CAFE_ORDERS } from '../data/townCafe';
+import { CAFE_ALL_ORDERS, CAFE_REACTIONS } from '../data/townCafe';
 import { TOWN_CASES } from '../data/cases';
 import { CITY_CHAPTERS, CITY_OUTINGS, CITY_SCENES } from '../data/city';
 import { CITY_JOBS } from '../data/city/jobs';
@@ -75,7 +75,7 @@ import { DELIVERIES } from '../data/townDeliveries';
 import type { DeliveryOrder } from './town/deliveryTypes';
 import { caseLineId } from './town/cases';
 import type { TownCase } from './town/caseTypes';
-import type { CafeOrder } from './town/cafeTypes';
+import { CAFE_CLIP_GROUPS, isBaseOrder, type CafeClipGroup, type CafeOrder, type CafeReaction } from './town/cafeTypes';
 import { streetPlan } from './town/streetTalk';
 import type { StreetTalk } from './town/streetTalkTypes';
 import { suitorScenes, type ChatLine, type KidLines, type RomanceScene, type Suitor } from './town/romanceTypes';
@@ -83,14 +83,14 @@ import { everyLine } from './town/romanceBranch';
 import { CITY_CLIP_GROUPS, westbayClipLines, type CityClipGroup, type WestbayClipLine } from './town/westbayLines';
 
 /** Where a clip is played from (first use wins when several share one clip). */
-export type ClipSource = 'dictation' | 'decoder' | 'lesson' | 'checkup' | 'chunk' | 'shadowing' | 'home' | 'guide' | 'pairs' | 'words' | 'settings' | 'town' | CityClipGroup;
+export type ClipSource = 'dictation' | 'decoder' | 'lesson' | 'checkup' | 'chunk' | 'shadowing' | 'home' | 'guide' | 'pairs' | 'words' | 'settings' | 'town' | CityClipGroup | CafeClipGroup;
 
 /**
  * Westbay's groups (core/town/westbayLines.ts, owner 2026-11-30): made only when the owner asks for a group
  * (scripts/generate-audio.mjs --source city-jobs, or --source all). An ordinary run neither makes them nor counts them
  * as missing; a line without its clip plays the browser's voice.
  */
-export const OPTIONAL_CLIP_SOURCES: readonly ClipSource[] = CITY_CLIP_GROUPS;
+export const OPTIONAL_CLIP_SOURCES: readonly ClipSource[] = [...CAFE_CLIP_GROUPS, ...CITY_CLIP_GROUPS];
 
 /** A clip only Westbay's optional groups use (a clip a required source shares is required). */
 export function isOptionalClip(e: Pick<ClipEntry, 'source' | 'sources'>): boolean {
@@ -181,8 +181,14 @@ export interface InventoryContent {
    * (`partners`, place ids), the child's in both children's voices; connected only.
    */
   cityOutings?: { scenes: readonly CityScene[]; partners: readonly string[] };
-  /** "Phụ quầy cà phê" (data/townCafe): every order in its customer's voice, connected + careful. */
+  /**
+   * "Phụ quầy cà phê" (data/townCafe): every order in its customer's voice, connected + careful. The first hundred and
+   * twenty (`cf-<place>-1…10`) are required clips; the later ones (group `cafe-menu`, with the second line of a
+   * correction too) are optional.
+   */
   cafeOrders?: readonly CafeOrder[];
+  /** What a customer says back after a tray (data/townCafe CAFE_REACTIONS): connected only, the optional group `cafe-reactions`. */
+  cafeReactions?: readonly CafeReaction[];
   /** "Hẹn hò, cưới, con": the courtship scenes and the children's (data/romance), each speaker in their own voice. */
   romance?: { suitors: readonly Suitor[]; kids: KidLines; kidTopics?: readonly RomanceScene[] };
   /**
@@ -219,7 +225,8 @@ export function defaultInventoryContent(): InventoryContent {
     quickChats: QUICK_CHATS,
     romance: { suitors: SUITORS, kids: KID_LINES, kidTopics: Object.values(KID_TOPIC_SCENES) },
     streetTalks: STREET_TALKS,
-    cafeOrders: CAFE_ORDERS,
+    cafeOrders: CAFE_ALL_ORDERS,
+    cafeReactions: CAFE_REACTIONS,
     cases: TOWN_CASES,
     // (and the chapters of the long stories; outings and get-togethers are in the browser's voice)
     cityScenes: [...CITY_SCENES, ...CITY_CHAPTERS],
@@ -567,12 +574,27 @@ function addCases(c: Collector, cases: readonly TownCase[]): void {
 function addCafe(c: Collector, orders: readonly CafeOrder[]): void {
   // CafePanel sayOrder(order, careful): dictationAudio(order) connected / careful in the customer's voice (the old cast
   // always speaks in its Gemini voice: owner, 2026-11-24)
+  // (the later orders are the optional group `cafe-menu`; a correction's second line is a clip of its own: `<id>#then`)
   for (const o of orders) {
     const voice = CAST_VOICES[o.placeId];
     if (!voice) continue;
+    const source = isBaseOrder(o.id) ? 'town' : 'cafe-menu';
     const a = dictationAudio(o);
-    c.add('town', o.id, 'main', 'connected', a.connected, false, voice);
-    c.add('town', o.id, 'careful', 'careful', a.careful, false, voice);
+    c.add(source, o.id, 'main', 'connected', a.connected, false, voice);
+    c.add(source, o.id, 'careful', 'careful', a.careful, false, voice);
+    if (o.then) {
+      const b = dictationAudio({ text: o.then.text, level: o.level });
+      c.add(source, `${o.id}#then`, 'main', 'connected', b.connected, false, voice);
+      c.add(source, `${o.id}#then`, 'careful', 'careful', b.careful, false, voice);
+    }
+  }
+}
+
+function addCafeReactions(c: Collector, reactions: readonly CafeReaction[]): void {
+  // CafePanel sayReaction(reaction): dictationAudio({ text, level: 1 }).connected in the customer's voice (browserOnly)
+  for (const r of reactions) {
+    const voice = CAST_VOICES[r.placeId];
+    if (voice) c.add('cafe-reactions', r.id, 'main', 'connected', dictationAudio({ text: r.text, level: 1 }).connected, false, voice);
   }
 }
 
@@ -644,6 +666,7 @@ export function buildAudioInventory(content: InventoryContent = defaultInventory
   if (content.romance) addRomance(c, content.romance);
   if (content.streetTalks) addStreetTalks(c, content.streetTalks);
   if (content.cafeOrders) addCafe(c, content.cafeOrders);
+  if (content.cafeReactions) addCafeReactions(c, content.cafeReactions);
   if (content.cases) addCases(c, content.cases);
   if (content.cityScenes) addCityScenes(c, content.cityScenes);
   if (content.cityJobs) addCityJobs(c, content.cityJobs);

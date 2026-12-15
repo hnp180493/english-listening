@@ -74,6 +74,29 @@ changes the keys of every line that character says: the old files drop out of th
 and new clips are made. The generator stops before any request when an inventory voice is not a Gemini prebuilt
 voice.
 
+## The café counter's optional groups (2026-12-15)
+
+The café deepening (docs/town.md §16) adds two optional groups, made only with `--source` like Westbay's (an ordinary
+run neither makes nor counts them; a line without its clip plays the resident's browser voice, never the paid one):
+
+| group | what | clips |
+|---|---|---|
+| `cafe-reactions` | what a customer says after a tray (`CAFE_REACTIONS`: per resident 3 thanks, 3 "not what I asked", 1 "too late"), connected only | 84 |
+| `cafe-menu` | the 96 later orders `cf-<place>-11…18` (connected + careful = 192) and the second line of the 24 with a correction (`cf-…#then`, connected + careful = 48) | 240 |
+
+All in the twelve residents' own voices. The first 120 orders (`cf-<place>-1…10`, 240 clips) stay required, as before.
+To make them (cmd; the key is the owner's, `KEY_CUA_MAY` is a placeholder; one request makes 4 clips, so about 84
+requests in all, spread over days on a free key; reactions first because the owner hears them every customer):
+
+```
+set GEMINI_API_KEY=KEY_CUA_MAY
+node scripts/generate-audio.mjs --dry-run --source cafe-reactions,cafe-menu
+node scripts/generate-audio.mjs --mode sequential --bundle 4 --raw --concurrency 1 --source cafe-reactions
+node scripts/generate-audio.mjs --mode sequential --bundle 4 --raw --concurrency 1 --source cafe-menu
+```
+
+then the cutting session (no key): `node scripts/generate-audio.mjs --cut-packs --source cafe-reactions,cafe-menu`.
+
 ## Westbay's voices: optional groups (since 2026-11-30)
 
 The owner, 2026-11-30: "làm bộ khung đi, sau này tao bổ sung clips sau, không có clips thì dùng giọng trình duyệt, có
