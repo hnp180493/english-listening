@@ -41,3 +41,11 @@ describe('a JSON answer streamed', () => {
     expect(t.tail).toEqual({ mood: 'pout', review: { mistakes: [], fixed: 'hey' }, memory: { notes: [], summary: '' }, photo: '' });
   });
 });
+
+describe('reading closely', () => {
+  it('asks to read every word of their message, what they call you included, not just the gist', async () => {
+    const { chatSystem } = await import('./prompt');
+    const s = chatSystem({ who: 'lily', name: 'Lily', persona: 'A florist.', player: { name: 'Nam', gender: 'male' }, hearts: 9, relation: 'dating', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening' });
+    expect(s).toMatch(/every word, not just the gist, including what they call you/);
+  });
+});
