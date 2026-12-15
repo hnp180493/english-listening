@@ -46,13 +46,18 @@ export function firstPartnerTextAt(gameMs: number, rnd: () => number = Math.rand
 }
 
 /**
- * The thread was busy a moment ago (real time): a text of the partner's own is not sent on top of a conversation that just
- * happened, here or on another machine (owner 2026-12-15: "tao mở máy khác thấy nó nhắn qua ngay", right after a fight).
+ * A text of the partner's own is not sent on top of a conversation that just happened, here or on another machine
+ * (owner 2026-12-15: "tao mở máy khác thấy nó nhắn qua ngay", right after a fight): the learner wrote in the last
+ * LEARNER_BUSY_MS, or the partner's last text (any machine) is newer than the shortest gap. Their own text is NOT a
+ * conversation: the first version counted any message for 30 minutes, longer than the 0.5–1.5 game-day gap (7–21 real
+ * minutes in town), so their own last text skipped nearly every next one ("giờ người yêu không chủ động nhắn tin nữa").
  */
-export const THREAD_BUSY_MS = 30 * 60 * 1000;
+export const LEARNER_BUSY_MS = 10 * 60 * 1000;
+/** The shortest gap in real ms while the game clock runs at the real pace (0.5 game day ≈ 7 min). */
+export const PARTNER_MIN_GAP_MS = Math.round(PARTNER_GAP_MIN_DAYS * GAME_DAY_MS);
 
-export function threadBusy(lastAt: number | undefined, now: number): boolean {
-  return typeof lastAt === 'number' && now - lastAt < THREAD_BUSY_MS;
+export function threadBusy(last: { me?: number; them?: number }, now: number): boolean {
+  return (typeof last.me === 'number' && now - last.me < LEARNER_BUSY_MS) || (typeof last.them === 'number' && now - last.them < PARTNER_MIN_GAP_MS);
 }
 
 /** The schedule's mark that this partner has written first on this browser (kept with the times, same key). */

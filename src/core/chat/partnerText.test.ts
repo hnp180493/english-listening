@@ -111,11 +111,16 @@ describe('a second machine and a fresh fight', () => {
     expect(partnerScheduleFix({}, 'lily', false, NOW, () => 0, true)).toBe(NOW + Math.round(0.5 * DAY));
   });
 
-  it('a thread spoken in a moment ago is busy; half an hour later it is not', async () => {
-    const { threadBusy, THREAD_BUSY_MS } = await import('./partnerText');
-    expect(threadBusy(undefined, NOW)).toBe(false);
-    expect(threadBusy(NOW - 60_000, NOW)).toBe(true);
-    expect(threadBusy(NOW - THREAD_BUSY_MS, NOW)).toBe(false);
+  it('busy only while the learner just wrote or their own text is newer than the shortest gap; their own text never blocks the next one', async () => {
+    const { threadBusy, LEARNER_BUSY_MS, PARTNER_MIN_GAP_MS, nextPartnerTextAt } = await import('./partnerText');
+    expect(threadBusy({}, NOW)).toBe(false);
+    expect(threadBusy({ me: NOW - 60_000 }, NOW)).toBe(true);
+    expect(threadBusy({ me: NOW - LEARNER_BUSY_MS }, NOW)).toBe(false);
+    expect(threadBusy({ them: NOW - 60_000 }, NOW)).toBe(true);
+    // their own text, then the next due time on the same machine (the game clock at the real pace): never busy
+    const sent = NOW;
+    for (const r of [0, 0.5, 1]) expect(threadBusy({ them: sent }, nextPartnerTextAt(sent, () => r))).toBe(false);
+    expect(PARTNER_MIN_GAP_MS).toBe(Math.round(0.5 * DAY));
   });
 
   it('the text first of all carries over where the two left things', () => {

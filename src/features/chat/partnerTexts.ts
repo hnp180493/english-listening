@@ -15,10 +15,11 @@ import { gameNow } from '../../core/town/gameClock';
 import { buildChatContext } from './context';
 import { chatExes, chatPartners } from './access';
 
-/** The thread with `who` as it is now (synced from every machine): whether they ever texted, when anything was last said. */
-function threadState(who: string): { texted: boolean; lastAt: number | undefined } {
+/** The thread with `who` as it is now (synced from every machine): whether they ever texted, when each side last wrote. */
+function threadState(who: string): { texted: boolean; last: { me?: number; them?: number } } {
   const msgs = threadOf(loadChatThreads(), who).msgs;
-  return { texted: msgs.some((m) => m.from === 'them'), lastAt: msgs[msgs.length - 1]?.at };
+  const lastOf = (from: 'me' | 'them') => [...msgs].reverse().find((m) => m.from === from)?.at;
+  return { texted: msgs.some((m) => m.from === 'them'), last: { me: lastOf('me'), them: lastOf('them') } };
 }
 
 /** Who texts first: the partner(s), then the exes (far less often). */
@@ -55,7 +56,7 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
       // moved on first: one due message, one request, even if the page asks again at once
       setPartnerNext(who, nextPartnerTextAt(game, Math.random, ex));
       // a conversation a moment ago (here or on another machine): this time passes without a text
-      if (threadBusy(t.lastAt, Date.now())) continue;
+      if (threadBusy(t.last, Date.now())) continue;
       const ctx = buildChatContext(who, progress, life, now);
       if (!ctx) continue;
       try {
