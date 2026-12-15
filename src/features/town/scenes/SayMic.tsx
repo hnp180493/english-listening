@@ -15,7 +15,7 @@ const OK_HOLD_MS = 900;
 
 type MicState = { k: 'idle' } | { k: 'listening'; heard: string } | { k: 'heard'; heard: string; ok: boolean } | { k: 'error'; message: string };
 
-export default function SayMic({ line, onSaid, onStop }: { line: string; onSaid: () => void; onStop: () => void }) {
+export default function SayMic({ line, onSaid, onStop }: { line: string; onSaid: () => void; onStop?: () => void }) {
   const [can] = useState(() => speechRecognitionSupported() && secureContextOk());
   const [st, setSt] = useState<MicState>({ k: 'idle' });
   const rec = useRef<Recognizer | null>(null);
@@ -82,7 +82,7 @@ export default function SayMic({ line, onSaid, onStop }: { line: string; onSaid:
     rec.current?.dispose();
     rec.current = null;
     if (timer.current) clearTimeout(timer.current);
-    onStop();
+    onStop?.();
   }, [onStop]);
 
   const status =
@@ -115,9 +115,11 @@ export default function SayMic({ line, onSaid, onStop }: { line: string; onSaid:
     <>
       {status}
       <div className="town-talk-foot">
-        <button type="button" className="btn btn-ghost" onClick={stop}>
-          Dừng, vào câu hỏi
-        </button>
+        {onStop && (
+          <button type="button" className="btn btn-ghost" onClick={stop}>
+            Dừng, vào câu hỏi
+          </button>
+        )}
         {can && st.k === 'listening' ? (
           <button type="button" className="btn btn-primary" onClick={done} autoFocus>
             <Icon icon={Square} size={14} />

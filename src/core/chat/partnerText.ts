@@ -126,7 +126,12 @@ export async function writePartnerText(ctx: ChatContext, opts: { signal?: AbortS
     temperature: 0.9,
     signal: opts.signal,
   });
-  const { reply, tail } = splitTurn(res.text);
+  return readPartnerText(res.text, now);
+}
+
+/** The model's answer as their text (they always text when it is due: owner 2026-12-15, "vẫn phải nhắn chứ"); nothing usable is an error. */
+export function readPartnerText(text: string, now: number): ChatMsg {
+  const { reply, tail } = splitTurn(text);
   if (!reply || reply === FIRST_CUE) throw new AiError('bad-response', 'Tin không dùng được.');
   const mood: ChatMood = (CHAT_MOODS as readonly string[]).includes(tail?.mood as string) ? (tail!.mood as ChatMood) : 'neutral';
   return { id: newMsgId(now), at: now, from: 'them', text: reply, mood };

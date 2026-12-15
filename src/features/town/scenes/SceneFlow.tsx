@@ -180,6 +180,9 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDon
   const [yourTurn, setYourTurn] = useState<number | null>(null);
   const said = useRef<(() => void) | null>(null);
   const heardOnce = useRef(false);
+  // "Dừng, vào câu hỏi" only once the scene was heard through (owner 2026-12-15: "mới nghe lần đầu mà sao có Stop, go to
+  // questions?"): the first time it plays to the end, the learner's own lines included
+  const [heard, setHeard] = useState(false);
   const [big] = useState(bigFace);
   const [plays, setPlays] = useState(0);
   const questions = scene.questions;
@@ -237,6 +240,7 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDon
     }
     if (token.current !== mine) return;
     heardOnce.current = true;
+    setHeard(true);
     setSpeaking(null);
     setStep((s) => (s === 'playing' ? 'asking' : s));
   }, [scene, say, warm]);
@@ -247,6 +251,7 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDon
     said.current?.();
     setYourTurn(null);
     heardOnce.current = true;
+    setHeard(true);
     setSpeaking(null);
     setStep((s) => (s === 'playing' ? 'asking' : s));
   }, []);
@@ -444,14 +449,16 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDon
       )}
       {yourTurn !== null ? (
         <div className="town-say">
-          <SayMic key={yourTurn} line={scene.lines[yourTurn].text} onSaid={goOn} onStop={stop} />
+          <SayMic key={yourTurn} line={scene.lines[yourTurn].text} onSaid={goOn} onStop={heard ? stop : undefined} />
         </div>
       ) : (
         <div className="town-talk-foot">
         {step === 'playing' ? (
-          <button type="button" className="btn btn-ghost" onClick={stop}>
-            Dừng, vào câu hỏi
-          </button>
+          heard && (
+            <button type="button" className="btn btn-ghost" onClick={stop}>
+              Dừng, vào câu hỏi
+            </button>
+          )
         ) : (
           <>
             {readyExtra}

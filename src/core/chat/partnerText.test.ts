@@ -127,5 +127,14 @@ describe('a second machine and a fresh fight', () => {
     const s = chatSystem(CTX, { since: 'earlier today', recent: [] });
     expect(s).toMatch(/where you two left things/);
     expect(s).toMatch(/do not write as if nothing happened/);
+    expect(s).not.toMatch(/stay quiet/);
+    expect(s).toMatch(/Never send again, in other words, a text you already sent/);
+  });
+
+  it('they always text: an empty message is an error, never a quiet choice', async () => {
+    const { readPartnerText } = await import('./partnerText');
+    expect(() => readPartnerText(`${REVIEW_MARK}\n{"mood": "sad"}`, NOW)).toThrow();
+    expect(readPartnerText(`Still thinking about it.\n${REVIEW_MARK}\n{"mood": "sad"}`, NOW)).toMatchObject({ text: 'Still thinking about it.', mood: 'sad', from: 'them' });
+    expect(() => readPartnerText('', NOW)).toThrow();
   });
 });

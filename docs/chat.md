@@ -230,6 +230,10 @@ last text (any machine) is newer than the shortest gap, 0.5 game day (`threadBus
 message for 30 minutes: longer than the gap, so the partner's own last text skipped nearly every next one; owner: "giờ
 người yêu không chủ động nhắn tin nữa".) A busy thread only delays the due text, never drops it: it comes once the
 conversation is a few minutes old (her replies count as conversation, so it never lands on a chat that just ended).
+Then (owner: "chủ động nhắn tin mà nội dung gì kỳ vậy"): no list of topics ("a small thing from your day" is gone);
+the text is what someone in their place would really send at that moment, and a text already sent is never sent again
+in other words. They always text when it is due (a quiet choice was tried and refused: "vẫn phải nhắn chứ, không thì sao
+tao biết bug hay không").
 
 The partner (dating, engaged or married: `chatPartners`) writes first now and then, every 0.5 to 1.5 GAME days picked at
 random (owner: "1–4 ngày game", then "1-3 ngày", then "0.75-2", then "0.5-1.5", a game day being 14 min 20 s of the town's clock, which stands still while the app is
