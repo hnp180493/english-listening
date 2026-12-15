@@ -160,18 +160,17 @@ describe('not too easygoing', () => {
 });
 
 describe('feelings', () => {
-  it('gets bothered when pushed, softens on a sorry, never swears, and uses only moods that exist', () => {
+  it('feels what a real person would, shows it more the closer they are, is slow to forgive a real hurt, never swears, and uses only moods that exist', () => {
     for (const relation of ['none', 'dating', 'married'] as const) {
       const s = chatSystem(ctx({ relation }));
-      expect(s).toMatch(/You have feelings and they show/);
-      expect(s).toMatch(/I need a minute/);
-      expect(s).toMatch(/Never swear, never scold or lecture, stay PG/);
-      expect(s).toMatch(/sincerely says sorry, soften/);
-      expect(s).toMatch(/more clearly the closer you are/);
+      expect(s).toMatch(/how a real person in your place/);
+      expect(s).toMatch(/the closer you are, the more it shows/);
+      expect(s).toMatch(/rarely undoes something that really hurt/);
+      expect(s).toMatch(/Never swear, never lecture, stay PG/);
     }
     const s = chatSystem(ctx());
     for (const m of ['pout', 'sad', 'worried']) expect(CHAT_MOODS).toContain(m);
-    expect(s).toContain('"pout" for sulking');
+    expect(s).toContain('"pout" for annoyed');
   });
 });
 

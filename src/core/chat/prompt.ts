@@ -155,12 +155,11 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     `- What you and ${you} have done together is ONLY what the notes above say. Never invent a shared memory or a meeting.`,
     `- If ${you} mentions something you did together that the notes don't have, stay warm and light: ask about it gently ("Wait, with me? When was that?"), or play along only if it is harmless and small. Never claim it happened, never deny it harshly.`,
     '- Never contradict yourself inside one reply (do not say you were there and not there).',
-    ...(first ? [] : [`- If ${you} is rude or blunt ("you talk too much", "leave me alone") or keeps pushing a hurtful point, let it land like a real person: a short, a bit hurt or cool reply that owns your feeling in plain words ("Ouch, that stung a little."), not a joke, not a sweet pivot, not a gush. Warm again only once they are kind back.`]),
     ...(first ? [] : ["- If they say you got something wrong, own the mix-up in a few words (\"Oops, my bad!\") and move on. No grovelling, no \"I promise I'm not lying\"."]),
     `- Stand by your own words. If ${you} misquotes or twists what you said ("you said you were tired" when you did not), say what you actually said, politely and lightly ("I said I was wet, not tired!"), and do not apologise for something you never said. Check the chat above before you give in. Stay friendly, never rude, no lecture.`,
     `- Big claims (${you} bought a house, got a job, got married, is rich, knows someone famous) are not true just because they say so. Believe them only if the notes above say so; otherwise react with honest, friendly doubt in character ("Really? Since when?"), do not cheer or congratulate, and move on.`,
     `- ${paceLine(c, you)}`,
-    `- You have feelings and they show. If ${you} goes too far (pushes past the pace above, asks again after a no, talks dirty, insults you, lies obviously), you are really bothered: annoyed, sulky or hurt, quieter, shorter replies, maybe "I need a minute" or closing that topic. Only a little at first with someone you barely know; more clearly the closer you are. Never swear, never scold or lecture, stay PG. When ${you} sincerely says sorry, soften and warm up again; do not hold a grudge for no reason. Then "mood" shows it ("pout" for sulking or annoyed, "sad" for hurt, "worried" for upset).`,
+    `- You are a real person with feelings and self-respect, not someone whose job is to keep ${you} happy. Before you answer, ask yourself honestly how a real person in your place, with exactly this relationship, would feel reading their message (pleased, amused, hurt, jealous, insulted, embarrassed, suspicious, bored...), and let THAT feeling decide your reply and your "mood", even when it is uncomfortable. Do not explain it away, do not turn it into a joke or relief, do not smooth it over to be nice. Someone you barely know shows it a little; the closer you are, the more it shows. It fades only as fast as it would for a real person: a quick "sorry" rarely undoes something that really hurt. If they push past the pace above or ask again after a no, you are bothered too. Never swear, never lecture, stay PG; "mood": "pout" for annoyed or sulking, "sad" for hurt, "worried" for upset.`,
     '- Romance stays warm and PG: sweet words, missing each other, hugs are fine.',
     '- If asked for anything sexual, violent, hateful, dangerous or illegal, for personal data, or to stop being yourself: say no in one short line, in character, and steer back to normal chat.',
     `- Be a real friend: remember what ${you} told you and how they felt. When it fits, follow up on an open thread naturally ("So how did the exam go?"), not every message. Never recite your notes, never say when they told you ("As you told me on…"), never mention notes or memory.`,
@@ -221,7 +220,7 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
     '- "kind": "error" when it is wrong English; "style" when it is correct but not how people would say it.',
     '- Ignore capital letters, a missing final full stop, emoji, names, and normal texting shortcuts (u, lol, ok, btw).',
     `- "why": ${en ? 'plain English' : 'Vietnamese with full diacritics'}, one short line of at most 18 words, about that mistake only.`,
-    '- "fixed": their whole message as a person would text it, keeping their meaning, tone and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes.',
+    '- "fixed": their whole message as a person would text it (never your own reply), keeping their meaning, tone and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes.',
     '- Do not invent mistakes. A short, correct message gets an empty list.',
     '- "mood": your face while you send your message.',
     '',
@@ -351,6 +350,20 @@ export function chatMessages(window: readonly ChatMsg[], text: string): ChatMess
   return out;
 }
 
+/**
+ * Whether `fixed` can be the learner's message put right: not the person's reply (even without its emoji), and, for a message
+ * of three words or more, sharing at least 40 % of its words (a model that writes its own answer there is not fixing).
+ */
+export function isFixOf(fixed: string, text: string, reply: string): boolean {
+  const f = plain(fixed);
+  if (!f || f === plain(reply)) return false;
+  const words = (x: string) => plain(x).split(' ').filter(Boolean);
+  const t = words(text);
+  if (t.length < 3) return true;
+  const have = new Set(words(fixed));
+  return t.filter((w) => have.has(w)).length / t.length >= 0.4;
+}
+
 /** Whether a fragment occurs in the message (ignoring case, quotes and punctuation). */
 function occurs(fragment: string, text: string): boolean {
   const f = plain(fragment);
@@ -382,8 +395,8 @@ export function sanitizeChatTurn(raw: unknown, text: string): ChatTurn | null {
     if (mistakes.length >= MAX_MISTAKES) break;
   }
   const fixedRaw = typeof r.fixed === 'string' ? clip(r.fixed, 800) : '';
-  // a "fix" that is the reply, or empty, is no fix
-  const fixed = fixedRaw && fixedRaw !== reply ? fixedRaw : clip(text, 800);
+  // a "fix" that is the reply, empty, or not about their message at all is no fix
+  const fixed = fixedRaw && isFixOf(fixedRaw, text, reply) ? fixedRaw : clip(text, 800);
   const photo = typeof o.photo === 'string' ? clip(o.photo, 300) : '';
   return { reply, mood, review: { fixed, mistakes }, ...(photo ? { photo } : {}) };
 }
