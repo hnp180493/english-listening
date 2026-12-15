@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setActiveLang as setLang } from '../../i18n/lang';
 import { chatMessages, chatSystem, REVIEW_MARK, sanitizeChatTurn, splitTurn, visibleReply, type ChatContext } from './prompt';
-import type { ChatMsg } from './types';
+import { CHAT_MOODS, type ChatMsg } from './types';
 
 const ctx = (over: Partial<ChatContext> = {}): ChatContext => ({
   who: 'park',
@@ -126,6 +126,52 @@ describe('shared memories', () => {
     expect(s).toMatch(/Never contradict yourself inside one reply/);
     expect(s).toMatch(/own the mix-up in a few words/);
     expect(s).toContain("No grovelling");
+  });
+});
+
+describe('not too easygoing', () => {
+  const rels = ['none', 'dating', 'engaged', 'married', 'separated', 'ex'] as const;
+  it('every relation carries the big-claims rule, the stand-by-your-words rule and a pace line', () => {
+    for (const relation of rels) {
+      const s = chatSystem(ctx({ relation }));
+      expect(s).toMatch(/Big claims/);
+      expect(s).toMatch(/Really\? Since when\?/);
+      expect(s).toMatch(/Stand by your own words/);
+      expect(s).toMatch(/do not apologise for something you never said/);
+      expect(s).toMatch(/PACE:/);
+      expect(s).toMatch(/Asking again does not change your answer/);
+      expect(s).toContain('PG');
+    }
+  });
+  it('the pace differs: a friend gets a clear no, dating is too soon, married is intimate but PG', () => {
+    const friend = chatSystem(ctx({ relation: 'none', hearts: 5 }));
+    const dating = chatSystem(ctx({ relation: 'dating' }));
+    const married = chatSystem(ctx({ relation: 'married' }));
+    expect(friend).toMatch(/NOT your partner/);
+    expect(friend).toMatch(/clear, friendly, in-character "no, we're not there"/);
+    expect(friend).toMatch(/never a soft maybe/i);
+    expect(dating).toMatch(/dating Nam, not engaged/);
+    expect(dating).toMatch(/too soon/);
+    expect(married).toMatch(/married to Nam/);
+    expect(married).toMatch(/no sexual detail/);
+    expect(new Set([friend.match(/PACE:[^\n]*/)![0], dating.match(/PACE:[^\n]*/)![0], married.match(/PACE:[^\n]*/)![0]]).size).toBe(3);
+    expect(chatSystem(ctx({ relation: 'engaged' }))).toMatch(/engaged to Nam/);
+  });
+});
+
+describe('feelings', () => {
+  it('gets bothered when pushed, softens on a sorry, never swears, and uses only moods that exist', () => {
+    for (const relation of ['none', 'dating', 'married'] as const) {
+      const s = chatSystem(ctx({ relation }));
+      expect(s).toMatch(/You have feelings and they show/);
+      expect(s).toMatch(/I need a minute/);
+      expect(s).toMatch(/Never swear, never scold or lecture, stay PG/);
+      expect(s).toMatch(/sincerely says sorry, soften/);
+      expect(s).toMatch(/more clearly the closer you are/);
+    }
+    const s = chatSystem(ctx());
+    for (const m of ['pout', 'sad', 'worried']) expect(CHAT_MOODS).toContain(m);
+    expect(s).toContain('"pout" for sulking');
   });
 });
 
