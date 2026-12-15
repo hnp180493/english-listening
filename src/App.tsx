@@ -12,7 +12,7 @@ import { ADMIN } from './core/admin';
 import VoiceNotice from './components/VoiceNotice';
 import { lazyPage } from './components/lazyPage';
 import { focusPageHeading, shouldFocusHeading } from './components/shellFocus';
-import { leaveAwayHold, resumeAwayHold, setTownHold } from './core/town/gameClock';
+import { beatGameClock, leaveAwayHold, resumeAwayHold, setTownHold } from './core/town/gameClock';
 // Home is the landing page: bundled eagerly. Every other page is its own chunk, loaded on first visit.
 import HomePage from './features/home/HomePage';
 import './App.layout.css';
@@ -144,10 +144,22 @@ export default function App() {
     resumeAwayHold(Date.now(), awayAtLoad.current);
   }, []);
   useEffect(() => {
-    setTownHold(!awayFromTown);
-    const end = () => leaveAwayHold(Date.now(), awayFromTown);
+    // in the town and in front: the clock runs. Away from the town, or the tab hidden: it stands still
+    const front = () => document.visibilityState !== 'hidden';
+    const sync = () => {
+      setTownHold(!awayFromTown && front());
+      if (front()) beatGameClock();
+    };
+    sync();
+    const end = () => leaveAwayHold(Date.now(), awayFromTown || !front());
+    const beat = window.setInterval(() => front() && beatGameClock(), 15 * 1000);
     window.addEventListener('pagehide', end);
-    return () => window.removeEventListener('pagehide', end);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      window.clearInterval(beat);
+      window.removeEventListener('pagehide', end);
+      document.removeEventListener('visibilitychange', sync);
+    };
   }, [awayFromTown]);
   const { theme, lang: wantedLang } = useSettings();
   // The language on screen: it follows the setting once its dictionaries are loaded (i18n/load.ts).

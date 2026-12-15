@@ -222,8 +222,10 @@ interface Hold {
   since: number | null;
   /** The share of real time the open hold holds back (1: still; TALK_HELD: half speed). In memory, like `since`. */
   frac: number;
-  /** The real time the page was closed while away from the town (null: not away when it closed). */
+  /** The real time the page was closed (null: it was not closed: still open, or it died without saying so). */
   awayFrom: number | null;
+  /** The last real time the page beat while open and in front (a crash, a sleeping laptop or a killed tab leave no close). */
+  seen: number | null;
 }
 let hold: Hold | null = null;
 
@@ -235,7 +237,8 @@ function currentHold(): Hold {
     // a talk still open when the page went away is ended there (the stored start is not trusted: see pagehide)
     const dayBase = typeof r.dayBase === 'number' && Number.isInteger(r.dayBase) ? r.dayBase : null;
     const awayFrom = typeof r.awayFrom === 'number' && Number.isFinite(r.awayFrom) ? r.awayFrom : null;
-    hold = { total, dayBase, since: null, frac: 0, awayFrom };
+    const seen = typeof r.seen === 'number' && Number.isFinite(r.seen) ? r.seen : null;
+    hold = { total, dayBase, since: null, frac: 0, awayFrom, seen };
   }
   return hold;
 }
@@ -297,32 +300,45 @@ export function setTownHold(inTown: boolean, real: number = Date.now()): void {
 }
 
 /**
- * The page is closing: the away hold is counted up to now, and the time until the page opens again is remembered,
- * so the game's clock does not run while the app is shut.
+ * The page is closing (from the town or from another page): the away hold is counted up to now, and the time until
+ * the page opens again is remembered, so the game's clock does not run while the app is shut.
  */
 export function leaveAwayHold(real: number, away: boolean): void {
-  if (!away) return;
-  releaseGameClock(real, 'away');
+  if (away) releaseGameClock(real, 'away');
   const h = currentHold();
   h.awayFrom = real;
+  h.seen = null;
   saveHold();
 }
 
-/** The page opened: the time it was shut while away is held too; then the away hold starts again if still away. */
+/** A page that stops beating for longer than this (real ms) without closing was shut or asleep: its silence is held. */
+export const SEEN_GAP_MS = 90 * 1000;
+
+/** The page is open and in front: it was seen now (a few times a minute). */
+export function beatGameClock(real: number = Date.now()): void {
+  const h = currentHold();
+  h.seen = real;
+  saveHold();
+}
+
+/**
+ * The page opened: the time it was shut is held, wherever it was left (a close says when; without a close, the page
+ * died, or the laptop slept: the silence since its last beat); then the away hold starts again if still away.
+ */
 export function resumeAwayHold(real: number, away: boolean): void {
   const h = currentHold();
-  if (h.awayFrom !== null) {
-    h.total += Math.max(0, real - h.awayFrom);
-    h.awayFrom = null;
-    saveHold();
-  }
+  const shutFrom = h.awayFrom ?? (h.seen !== null && real - h.seen > SEEN_GAP_MS ? h.seen : null);
+  if (shutFrom !== null) h.total += Math.max(0, real - shutFrom);
+  h.awayFrom = null;
+  h.seen = null;
+  saveHold();
   setTownHold(!away, real);
 }
 
 /** Tests only: no hold, nothing stored. */
 export function resetHoldForTests(): void {
   openHolds.clear();
-  hold = { total: 0, dayBase: null, since: null, frac: 0, awayFrom: null };
+  hold = { total: 0, dayBase: null, since: null, frac: 0, awayFrom: null, seen: null };
 }
 
 /**

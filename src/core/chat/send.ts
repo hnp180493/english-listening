@@ -33,6 +33,19 @@ export function agoText(at: number, now: number): string {
   return `${Math.round(d / 30)} months ago`;
 }
 
+/**
+ * A line for the model when the chat has been quiet for a while (null: not long). A game day is about 14 minutes of the
+ * learner's time in the town, so a few hours is weeks of the game: what was planned for "tonight" or "tomorrow" has
+ * come and gone, and the person must not ask whether it is still on.
+ */
+export function quietLine(lastAt: number | undefined, now: number): string | null {
+  if (!lastAt) return null;
+  const min = (now - lastAt) / 60_000;
+  if (min < 20) return null;
+  const span = min < 180 ? 'Some days of the game have passed' : min < 24 * 60 ? 'Many days, maybe weeks, of the game have passed' : 'A very long time, many weeks or months of the game, has passed';
+  return `${span} since your last messages to each other. Any plan you made earlier (tonight, tomorrow, this weekend, a date) is long past: never ask whether it is still on or whether they are still coming, and do not act as if it were just now. Say it has been a while, or talk about now.`;
+}
+
 /** What they remember about the learner (./memory), added to the context: sent with every message and every text they write first. */
 export function contextWithMemory(ctx: ChatContext, now: number): ChatContext {
   const mem = memoryOf(loadChatMemory(), ctx.who);
@@ -71,7 +84,8 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const refs = memoryRefs(memoryOf(loadChatMemory(), ctx.who));
   // (the texts they sent before the learner's first message in the window: chatMessages leaves them out)
   const opened = openingTexts(window);
-  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}) };
+  const quiet = quietLine(window[window.length - 1]?.at, sentAt);
+  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}) };
   // the reply shows as it is written; the review after the mark is read once the stream ends
   let shown = '';
   const res = await aiStream(

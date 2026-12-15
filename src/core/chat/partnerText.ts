@@ -9,7 +9,7 @@ import { KEYS, loadJSON, saveJSON } from '../storage';
 import { GAME_DAY_MS } from '../town/clockMath';
 import { CHAT_MOODS, type ChatMood, type ChatMsg } from './types';
 import { chatSystem, splitTurn, type ChatContext } from './prompt';
-import { agoText, contextWithMemory } from './send';
+import { agoText, contextWithMemory, quietLine } from './send';
 import { loadChatThreads } from './store';
 import { chatWindow, newMsgId, threadOf } from './threads';
 
@@ -102,7 +102,7 @@ export async function writePartnerText(ctx: ChatContext, opts: { signal?: AbortS
   const last = msgs[msgs.length - 1];
   const since = last ? (agoText(last.at, now) === 'today' ? 'earlier today' : agoText(last.at, now)) : 'you met';
   const res = await aiText({
-    system: chatSystem(contextWithMemory(ctx, now), { since, recent: msgs }),
+    system: chatSystem({ ...contextWithMemory(ctx, now), ...(quietLine(last?.at, now) ? { quiet: quietLine(last?.at, now)! } : {}) }, { since, recent: msgs }),
     messages: [{ role: 'user', content: FIRST_CUE }],
     maxTokens: 300,
     reasoning: 'off',

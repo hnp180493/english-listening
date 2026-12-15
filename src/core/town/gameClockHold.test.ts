@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GAME_DAY_MS } from './clockMath';
 import {
+  beatGameClock,
   gameDay,
   gameNow,
   holdGameClock,
@@ -56,6 +57,42 @@ describe('being away from the town holds the game clock still', () => {
     leaveAwayHold(t0 + 60 * 1000, true);
     resumeAwayHold(t0 + 60 * 60 * 1000, true);
     expect(gameNow(t0 + 60 * 60 * 1000)).toBe(before);
+  });
+});
+
+describe('the app shut or asleep in the town does not run the game on', () => {
+  beforeEach(() => {
+    setShiftForTests(null);
+    resetHoldForTests();
+  });
+
+  it('a page closed in the town holds the time it stays shut', () => {
+    const t0 = 1_000_000_000_000;
+    setTownHold(true, t0);
+    const closed = t0 + 5 * 60 * 1000;
+    const before = gameNow(closed);
+    leaveAwayHold(closed, false);
+    resumeAwayHold(closed + 10 * 60 * 60 * 1000, false);
+    expect(gameNow(closed + 10 * 60 * 60 * 1000)).toBe(before);
+    // and goes on from there
+    expect(gameNow(closed + 10 * 60 * 60 * 1000 + 60 * 1000)).toBe(before + 60 * 1000);
+  });
+
+  it('a page that died without closing (crash, sleep) holds the silence since its last beat', () => {
+    const t0 = 1_000_000_000_000;
+    setTownHold(true, t0);
+    beatGameClock(t0 + 60 * 1000);
+    const before = gameNow(t0 + 60 * 1000);
+    resumeAwayHold(t0 + 60 * 1000 + 3 * 60 * 60 * 1000, false);
+    expect(gameNow(t0 + 60 * 1000 + 3 * 60 * 60 * 1000)).toBe(before);
+  });
+
+  it('a short gap between beats is not held', () => {
+    const t0 = 1_000_000_000_000;
+    setTownHold(true, t0);
+    beatGameClock(t0);
+    resumeAwayHold(t0 + 30 * 1000, false);
+    expect(gameNow(t0 + 30 * 1000)).toBe(gameNow(t0) + 30 * 1000);
   });
 });
 

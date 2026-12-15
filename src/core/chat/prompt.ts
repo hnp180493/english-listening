@@ -36,6 +36,8 @@ export interface ChatContext {
   recent: readonly string[];
   /** The learner's local time, e.g. "Saturday evening". */
   when: string;
+  /** How long it has been since the last message in this chat, when it was a while (./send quietLine): earlier plans are past. */
+  quiet?: string;
   /**
    * What they remember about the learner from earlier chats (core/chat/memory): their notes, the most important and
    * newest first, each with a ref the answer can update ("#2") and how long ago; and the rolling summary.
@@ -136,6 +138,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     c.remembers.length ? `- You remember this about ${you} (notes in Vietnamese): ${c.remembers.slice(0, NOTE_MAX).join('; ')}.` : '',
     c.recent.length ? `- Lately: ${c.recent.slice(0, 6).join('; ')}.` : '',
     `- It is ${c.when} for both of you.`,
+    c.quiet ? `- ${c.quiet}` : '',
     ...memoryLines(c, you),
     c.opened?.length && !first ? `- Before ${you}'s first message below, you had texted them: ${c.opened.map((t) => `"${clip(t, 200)}"`).join(' ')}` : '',
     '',
