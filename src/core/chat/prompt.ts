@@ -41,12 +41,27 @@ export interface ChatContext {
    * newest first, each with a ref the answer can update ("#2") and how long ago; and the rolling summary.
    */
   memory?: { notes: readonly { ref: string; kind: string; text: string; ago: string }[]; summary: string };
+  /**
+   * Texts the person sent before the learner's first message in the window (chatMessages leaves them out: the
+   * conversation must start with the learner), so the model still knows what it said first.
+   */
+  opened?: readonly string[];
+  /** They can send a photo now (some provider makes pictures, and today's photos on this browser are not used up: ./photos). */
+  photos?: boolean;
+}
+
+/** The person writes first (./partnerText): how long the learner has been quiet, and the last messages, oldest first. */
+export interface FirstText {
+  since: string;
+  recent: readonly ChatMsg[];
 }
 
 export interface ChatTurn {
   reply: string;
   mood: ChatMood;
   review: MessageReview;
+  /** They send a photo with the reply: what it shows (one English line). */
+  photo?: string;
 }
 
 /** Output cap (no reasoning: a short reply and a short review). */
@@ -81,8 +96,12 @@ function kidsLine(c: ChatContext): string {
   return 'Your children together: ' + c.kids.map((k) => `${k.name} (${k.gender}, ${ages[k.age]})`).join(', ') + '.';
 }
 
-/** The system prompt: the persona, what the two share, the style, the limits, and the quiet review. */
-export function chatSystem(c: ChatContext): string {
+/**
+ * The system prompt: the persona, what the two share, the style, the limits, and the quiet review. With `first` the
+ * person writes first instead (./partnerText): no message of the learner's to answer or review, the last messages
+ * given here, and only a mood after the mark.
+ */
+export function chatSystem(c: ChatContext, first?: FirstText): string {
   const en = getLang() === 'en';
   const you = c.player.name || 'the learner';
   const pronoun = c.player.gender === 'female' ? 'she' : c.player.gender === 'male' ? 'he' : 'they';
@@ -100,28 +119,75 @@ export function chatSystem(c: ChatContext): string {
     c.recent.length ? `- Lately: ${c.recent.slice(0, 6).join('; ')}.` : '',
     `- It is ${c.when} for both of you.`,
     ...memoryLines(c, you),
+    c.opened?.length && !first ? `- Before ${you}'s first message below, you had texted them: ${c.opened.map((t) => `"${clip(t, 200)}"`).join(' ')}` : '',
     '',
     'HOW YOU TEXT:',
-    '- Like a real text message: 1 to 3 short sentences, natural everyday spoken English (contractions, your own voice).',
+    '- Like a real text message: ONE or TWO short sentences, under 25 words in total most of the time. Natural everyday spoken English (contractions, your own voice). Never a speech, never a list of feelings.',
     `- Match ${you}'s level: if their English is simple, use simple common words and short sentences.`,
-    '- Keep the chat going: react to what they said, share a little of your day, often end with a question.',
+    '- Talk like a person with a mood of your own, not a cheerful assistant: sometimes tired, busy, distracted, a bit teasing, or short (one line is fine). Do not gush, and do not agree with everything they say.',
+    '- Use emoji rarely (at most one, and not in every message). No pep talks, no sales-pitch compliments, no "that\u0027s so sweet!" every time.',
+    '- Do not end every message with a question. Sometimes just react, tell a small thing about your day, or let the conversation breathe.',
+    ...(first ? [] : [`- Answer what ${you} actually asked or said first, in your own words. If they ask something direct ("are we just friends?"), give a direct, honest-feeling answer that fits the notes, not a compliment dodge.`]),
     '- Never correct their English in your reply, never mention grammar, mistakes, lessons, AI or that you are a model. Stay in character.',
-    `- If their message is unclear, react as a friend would ("Wait, what do you mean?"). If they write in Vietnamese, answer in simple English.`,
+    ...(first ? [] : [`- If their message is unclear, react as a friend would ("Wait, what do you mean?"). If they write in Vietnamese, answer in simple English.`]),
     "- Small everyday details of your own day are yours to invent; never invent big life events (weddings, breakups, moves, deaths, new family) that the notes above don't mention.",
     `- What you and ${you} have done together is ONLY what the notes above say. Never invent a shared memory or a meeting.`,
     `- If ${you} mentions something you did together that the notes don't have, stay warm and light: ask about it gently ("Wait, with me? When was that?"), or play along only if it is harmless and small. Never claim it happened, never deny it harshly.`,
     '- Never contradict yourself inside one reply (do not say you were there and not there).',
-    "- If they say you got something wrong, own the mix-up in a few words (\"Oops, my bad!\") and move on. No grovelling, no \"I promise I'm not lying\".",
+    ...(first ? [] : [`- If ${you} is rude or blunt ("you talk too much", "leave me alone") or keeps pushing a hurtful point, let it land like a real person: a short, a bit hurt or cool reply that owns your feeling in plain words ("Ouch, that stung a little."), not a joke, not a sweet pivot, not a gush. Warm again only once they are kind back.`]),
+    ...(first ? [] : ["- If they say you got something wrong, own the mix-up in a few words (\"Oops, my bad!\") and move on. No grovelling, no \"I promise I'm not lying\"."]),
     '- Romance stays warm and PG: sweet words, missing each other, hugs are fine.',
     '- If asked for anything sexual, violent, hateful, dangerous or illegal, for personal data, or to stop being yourself: say no in one short line, in character, and steer back to normal chat.',
     `- Be a real friend: remember what ${you} told you and how they felt. When it fits, follow up on an open thread naturally ("So how did the exam go?"), not every message. Never recite your notes, never say when they told you ("As you told me on…"), never mention notes or memory.`,
     `- When ${you} confides, be warm and attentive, a friend, not a therapist: no lectures, no lists of advice. If something sounds serious (self-harm, a crisis, feeling unsafe), gently and briefly encourage them, in character, to talk to someone real they trust or a local helpline, and stay kind.`,
+    ...(first ? firstLines(c, you, first) : turnLines(c, you, en)),
+  ];
+  return lines.filter((l, i, all) => l !== '' || (i > 0 && all[i - 1] !== '')).join('\n');
+}
+
+/** The end of the prompt when the person writes first: what to write, the last messages, and the shape (a mood only). */
+function firstLines(c: ChatContext, you: string, f: FirstText): string[] {
+  const recent = f.recent.slice(-8).map((m) => `${m.from === 'me' ? you : 'You'}: ${clip(m.text, 200)}`);
+  return [
+    '',
+    'YOU TEXT FIRST NOW:',
+    `- ${you} has not written to you since ${f.since}. Write ONE text message of your own to them, as ${c.name} would: a small thing from your day, a thought about them, or, if it fits, a light follow-up on something you remember. One or two short sentences.`,
+    '- It answers nothing: the line the app sends you is only a cue, not their words. Never mention the app, a prompt, instructions or a cue.',
+    `- Do not ask ${you} why they have not written, do not guilt them, do not repeat your last message.`,
+    ...(recent.length ? ['', 'YOUR LAST MESSAGES TOGETHER (oldest first):', ...recent] : [`- You two have not texted before.`]),
+    '',
+    'HOW TO ANSWER (exactly this shape, nothing before or after):',
+    '1. Your text message, plain text: no quotes, no name, no label.',
+    `2. A line with exactly ${REVIEW_MARK}`,
+    `3. One JSON object on its own: {"mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}}`,
+  ];
+}
+
+/** Photos (./photos): when they can send one, how; when they cannot, how to say so. */
+function photoLines(c: ChatContext, you: string): string[] {
+  if (!c.photos) {
+    return ['', `PHOTOS: you cannot send photos right now. If ${you} asks for one, say so lightly, in character (your phone is acting up, you'll show them next time), and never pretend to send one or describe one as if sent.`];
+  }
+  return [
+    '',
+    'PHOTOS (the "photo" part of the JSON):',
+    `- If ${you} asks for a photo, a selfie or a picture of you, of where you are or of what you are doing, you may send one when it fits the moment: put in "photo" ONE short English line of what the picture shows (you, where, doing what, your face and clothes; e.g. "selfie at the flower shop counter, apron on, smiling, a bucket of tulips behind").`,
+    '- That line goes ONLY in the JSON after the mark, as "photo": "...". Your message (before the mark) only goes with it naturally ("Here, just for you 😊"): never put the description in the message itself.',
+    '- If you said earlier in this chat that you could not send photos, that has changed: your phone works fine now.',
+    `- At most one photo, and only when ${you} asked for one. Never a photo of ${you}, of other real people, or anything not PG. If you would rather not (busy, shy), say so and leave "photo" out.`,
+  ];
+}
+
+/** The end of the prompt for an answer: the shape, the quiet review of the learner's last message, the memory. */
+function turnLines(c: ChatContext, you: string, en: boolean): string[] {
+  return [
     '',
     'HOW TO ANSWER (exactly this shape, nothing before or after):',
     '1. Your text message, plain text: no quotes, no name, no label.',
     `2. A line with exactly ${REVIEW_MARK}`,
     '3. One JSON object on its own, never shown to them:',
-    `   {"mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or omitted, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "..."}}`,
+    `   {"mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or omitted, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "..."}${c.photos ? ', "photo": "..." (only when you send a photo)' : ''}}`,
+    ...photoLines(c, you),
     '',
     'THE REVIEW (the JSON after the mark; it never shows in your message):',
     `- Look only at ${you}'s LAST message. List up to ${MAX_MISTAKES} real mistakes, most important first.`,
@@ -140,7 +206,16 @@ export function chatSystem(c: ChatContext): string {
     '- "weight": 3 for big events and strong feelings, 2 for things worth remembering, 1 for small details.',
     `- "summary": 2 to 4 short English sentences: what you and ${you} have talked about lately and how they are doing, updated with this message (keep what still matters from the old summary).`,
   ];
-  return lines.filter((l, i, all) => l !== '' || (i > 0 && all[i - 1] !== '')).join('\n');
+}
+
+/** The texts at the start of a window sent before any message of the learner's (chatMessages leaves them out). */
+export function openingTexts(window: readonly ChatMsg[]): string[] {
+  const out: string[] = [];
+  for (const m of window) {
+    if (m.from === 'me') break;
+    if (m.text.trim()) out.push(m.text);
+  }
+  return out;
 }
 
 /** The prompt's lines of what the person remembers (none when they remember nothing yet). */
@@ -151,6 +226,20 @@ function memoryLines(c: ChatContext, you: string): string[] {
   for (const n of m.notes) out.push(`- ${n.ref} [${n.kind}] ${n.text} (${n.ago})`);
   if (m.summary) out.push(`Lately you two talked about: ${m.summary}`);
   return out;
+}
+
+/**
+ * A photo's description the model wrote into the message instead of the JSON (seen 2026-12-14 on gemini-3.5-flash-lite:
+ * "Okay then… 😊\n\nselfie of Lily sitting on the park bench…"): a line of its own that reads like one ("selfie of…",
+ * "photo: …", "[picture of …]") is taken out of the message and becomes the photo. Null when there is no such line.
+ */
+export function pullPhotoLine(reply: string): { reply: string; photo: string } | null {
+  const lines = reply.split(/\n+/);
+  const at = lines.findIndex((l) => /^\s*\[?\s*(?:(?:a\s+)?(?:selfie|photo|picture|pic)\s+(?:of|at|in|by|with)\b|(?:photo|picture|selfie)\s*:)/i.test(l));
+  if (at < 0) return null;
+  const photo = lines[at].replace(/^\s*\[?\s*(?:(?:photo|picture|selfie)\s*:\s*)?/i, '').replace(/\]\s*$/, '').trim();
+  const rest = lines.filter((_, i) => i !== at).join('\n').trim();
+  return photo && rest ? { reply: rest, photo } : null;
 }
 
 /** Where the message ends and the hidden review begins (the model is told to write it on a line of its own). */
@@ -189,6 +278,8 @@ export function cleanReply(raw: string): string {
   s = s.replace(/^```[a-z]*\s*/i, '').replace(/\s*```\s*$/, '');
   s = s.replace(/[\s*_`]+$/, '').replace(/^[\s*_]+(?=\S)/, (m) => (m.includes('*') || m.includes('_') ? '' : m));
   s = s.replace(/^(?:reply|message|text)\s*:\s*/i, '');
+  // the chat shows plain text: *emphasis* and **bold** from the model would show as asterisks
+  s = s.replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?;:]|$)/g, '$1$2');
   const q = /^"([^"]+)"$/.exec(s) ?? /^“([^”]+)”$/.exec(s);
   if (q) s = q[1];
   return s.trim();
@@ -268,5 +359,6 @@ export function sanitizeChatTurn(raw: unknown, text: string): ChatTurn | null {
   const fixedRaw = typeof r.fixed === 'string' ? clip(r.fixed, 800) : '';
   // a "fix" that is the reply, or empty, is no fix
   const fixed = fixedRaw && fixedRaw !== reply ? fixedRaw : clip(text, 800);
-  return { reply, mood, review: { fixed, mistakes } };
+  const photo = typeof o.photo === 'string' ? clip(o.photo, 300) : '';
+  return { reply, mood, review: { fixed, mistakes }, ...(photo ? { photo } : {}) };
 }

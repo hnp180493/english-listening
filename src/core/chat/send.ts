@@ -5,10 +5,11 @@
 // ever called from the learner's click on "Gửi": nothing here runs on a timer or in a loop.
 
 import { aiStream, AiError } from '../ai';
+import { deviceId } from '../history';
 import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
-import { CHAT_MAX_TOKENS, chatMessages, chatSystem, sanitizeChatTurn, splitTurn, visibleReply, type ChatContext } from './prompt';
+import { CHAT_MAX_TOKENS, chatMessages, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, visibleReply, type ChatContext } from './prompt';
 import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, rememberTurn } from './store';
 import { liveMemory, memoryOf, memoryRefs, parseMemoryOps } from './memory';
 import { chatWindow, MESSAGE_MAX, newMsgId, threadOf } from './threads';
@@ -30,6 +31,15 @@ export function agoText(at: number, now: number): string {
   if (d < 14) return `${d} days ago`;
   if (d < 60) return `${Math.round(d / 7)} weeks ago`;
   return `${Math.round(d / 30)} months ago`;
+}
+
+/** What they remember about the learner (./memory), added to the context: sent with every message and every text they write first. */
+export function contextWithMemory(ctx: ChatContext, now: number): ChatContext {
+  const mem = memoryOf(loadChatMemory(), ctx.who);
+  return {
+    ...ctx,
+    memory: { notes: liveMemory(mem).map((n, i) => ({ ref: `#${i + 1}`, kind: n.kind, text: n.text, ago: agoText(n.up, now) })), summary: mem.summary?.text ?? '' },
+  };
 }
 
 /** The model answered but nothing usable came back (Vietnamese, shown as the AI layer's errors are). */
@@ -58,16 +68,14 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const sentAt = clock();
   const window = chatWindow(threadOf(loadChatThreads(), ctx.who));
   // what they remember (./memory): sent with every message; the answer may add to it (no extra request)
-  const mem = memoryOf(loadChatMemory(), ctx.who);
-  const refs = memoryRefs(mem);
-  const withMemory: ChatContext = {
-    ...ctx,
-    memory: { notes: liveMemory(mem).map((n, i) => ({ ref: `#${i + 1}`, kind: n.kind, text: n.text, ago: agoText(n.up, sentAt) })), summary: mem.summary?.text ?? '' },
-  };
+  const refs = memoryRefs(memoryOf(loadChatMemory(), ctx.who));
+  // (the texts they sent before the learner's first message in the window: chatMessages leaves them out)
+  const opened = openingTexts(window);
+  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}) };
   // the reply shows as it is written; the review after the mark is read once the stream ends
   let shown = '';
   const res = await aiStream(
-    { system: chatSystem(withMemory), messages: chatMessages(window, text), maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.9, signal: opts.signal },
+    { system: chatSystem(withMemory), messages: chatMessages(window, text), maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.8, signal: opts.signal },
     (_piece, soFar) => {
       const v = visibleReply(soFar);
       if (v !== shown) {
@@ -75,16 +83,24 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
         opts.onReply?.(v);
       }
     },
-    { retries: 0 },
+    // (a busy model that never starts answering moves to the lighter one after 20 s: core/ai busyFallback)
+    { retries: 0, timeoutMs: 20_000 },
   );
   if (opts.signal?.aborted) throw new AiError('aborted', 'Đã hủy.');
   const { reply, tail } = splitTurn(res.text);
   // a missing or broken review: the reply is kept, the review dropped quietly (never asked again)
   const turn = sanitizeChatTurn({ ...(tail ?? {}), reply }, text);
   if (!turn) throw new Error(CHAT_UNUSABLE);
+  // a photo described in the message instead of the JSON: the line becomes the photo (prompt.ts pullPhotoLine)
+  if (ctx.photos && !turn.photo) {
+    const pulled = pullPhotoLine(turn.reply);
+    if (pulled) Object.assign(turn, pulled);
+  }
   const at = Math.max(clock(), sentAt + 1);
   const me: ChatMsg = { id: newMsgId(sentAt), at: sentAt, from: 'me', text, ...(reviewMatters(text, turn.review) ? { review: turn.review } : {}) };
-  const them: ChatMsg = { id: newMsgId(at), at, from: 'them', text: turn.reply, mood: turn.mood };
+  // a photo with the reply (./photos): the message says so here; the caller makes the picture (one more request)
+  const photo = turn.photo && ctx.photos ? { desc: turn.photo, dev: deviceId() } : undefined;
+  const them: ChatMsg = { id: newMsgId(at), at, from: 'them', text: turn.reply, mood: turn.mood, ...(photo ? { photo } : {}) };
   appendMessages(ctx.who, [me, them]);
   // the notes and summary of this answer (a missing or broken part: nothing changes)
   if (tail) {

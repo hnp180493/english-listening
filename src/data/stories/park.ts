@@ -64,7 +64,7 @@ export const ARC: ResidentArc = {
       scene: 'Một chú chó nhỏ lao về phía bạn, sợi dây dắt kéo theo Lily.',
       level: 2,
       setting: { kind: 'outside', at: 'square' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       learn: ['park:has-dog-pip', 'park:loves-dog-treats'],
       lines: [
         { id: 'park-4-01', who: 'them', text: 'Pip, no! Sorry, sorry. He gets really excited.', vi: 'Pip, không được! Xin lỗi, xin lỗi. Nó hay phấn khích lắm.' },

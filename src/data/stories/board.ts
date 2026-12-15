@@ -63,7 +63,7 @@ export const ARC: ResidentArc = {
       scene: 'Sáng sớm, Tom đứng ở bảng tin, tay cầm ổ bánh mì còn bốc khói.',
       level: 2,
       setting: { kind: 'outside', at: 'board' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       learn: ['board:loves-fresh-bread'],
       lines: [
         { id: 'board-4-01', who: 'them', text: "Morning! Want some? It's still warm from the oven.", vi: 'Chào buổi sáng! Ăn không? Vẫn còn ấm, mới ra lò.' },

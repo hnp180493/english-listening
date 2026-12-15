@@ -362,3 +362,15 @@ button.town-mem-card:focus-visible .town-mem-pic {
     animation: none;
   }
 }
+.town-mem-more {
+  margin-top: var(--space-3);
+}
+.town-mem-more-head {
+  cursor: pointer;
+  padding: var(--space-2) 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.town-mem-more[open] > .town-mem-more-head {
+  margin-bottom: var(--space-2);
+}

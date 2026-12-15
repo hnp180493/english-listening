@@ -5,6 +5,8 @@
 
 import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
 import { cityPerson } from '../../core/town/cityPeople';
+import { clockMinutes } from '../../core/town/clockMath';
+import { gameNow } from '../../core/town/gameClock';
 import { friendView } from '../../core/town/friendship';
 import { kidAge, kidsOf, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
 import { episodeProgress, knowsFact, type TownProgress } from '../../core/town/progress';
@@ -106,14 +108,13 @@ function kidsWith(life: TownLife, who: string, now: number): ChatContext['kids']
     .map(({ kid }) => ({ name: kid.name, gender: kid.gender, age: kidAge(kid.born, now) }));
 }
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-/** "Saturday evening": the learner's local day and part of the day. */
-export function whenLine(now: number): string {
-  const d = new Date(now);
-  const h = d.getHours();
-  const part = h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 22 ? 'evening' : 'night';
-  return `${DAYS[d.getDay()]} ${part}`;
+/**
+ * "evening": the part of the day the TOWN is in, from its game clock (the light the learner sees there: a partner does not
+ * say "good morning" to a town at night). Only the game clock: the weekday of the real calendar would not match the game.
+ */
+export function whenLine(_now: number, gameMs: number = gameNow(_now)): string {
+  const h = clockMinutes(gameMs) / 60;
+  return h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 22 ? 'evening' : 'night';
 }
 
 /** The court step the book records for a scene of `who`'s route (confession, the first dates, proposal, vows), if any. */

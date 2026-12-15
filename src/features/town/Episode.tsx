@@ -618,12 +618,17 @@ function EpisodeResult({ result, start, turns, place, pass, items, footRef, onLe
               Thân với {place.resident}: {pointsText(gained)} · {heartsText(heartsOf(result.friendAfter))}
             </li>
           )}
-          {result.learned.map((f) => (
-            <li key={f.id} className="town-learned">
+          {result.learned.length > 0 && (
+            <li className="town-learned">
               <Icon icon={Sparkles} size={14} />
-              Ghi vào Sổ tay: {f.vi}
+              Ghi vào Sổ tay
+              <ul>
+                {result.learned.map((f) => (
+                  <li key={f.id}>{f.vi}</li>
+                ))}
+              </ul>
             </li>
-          ))}
+          )}
         </ul>
       )}
       <p className="town-note">{nextListenText(place.resident, result.daysToNext)}</p>

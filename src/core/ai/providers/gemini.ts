@@ -16,9 +16,9 @@ import { effectiveBaseUrl, defaultsFor, DEFAULT_TTS_STYLE } from '../defaults';
 import { isAiError, makeError, STREAM_CUT_DETAIL, TRUNCATED_DETAIL, type AiError, labelInSentence } from '../errors';
 import { joinUrl, mapCommonStatus, parseRetryAfter, providerMessage, sendJson, sendStream, type CallContext } from '../http';
 import { parseJsonLoose } from '../schema';
-import type { AiAdapter, Capabilities, ModelInfo, ProviderConfig, TestResult, TextRequest, TextResult, TtsRequest, TtsResult } from '../types';
+import type { AiAdapter, Capabilities, ImageRequest, ImageResult, ModelInfo, ProviderConfig, TestResult, TextRequest, TextResult, TtsRequest, TtsResult } from '../types';
 import { audioBlobFromBase64 } from '../wav';
-import { testFailure } from './common';
+import { blobFromBase64, testFailure } from './common';
 import { tl, tr } from '../../../i18n';
 
 const SAFETY_FINISH = new Set(['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'RECITATION', 'IMAGE_SAFETY', 'IMAGE_PROHIBITED_CONTENT']);
@@ -349,6 +349,38 @@ async function tts(config: ProviderConfig, req: TtsRequest): Promise<TtsResult> 
   }
 }
 
+/** A picture request (Nano Banana): the prompt, then the reference pictures; a square picture back. */
+export function buildGeminiImageBody(req: ImageRequest): Record<string, unknown> {
+  return {
+    contents: [{ role: 'user', parts: [{ text: req.prompt }, ...(req.refs ?? []).map((r) => ({ inlineData: { mimeType: r.mime, data: r.data } }))] }],
+    generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: '1:1' } },
+  };
+}
+
+async function image(config: ProviderConfig, req: ImageRequest): Promise<ImageResult> {
+  const model = geminiModelId(config.imageModel || defaultsFor('gemini').imageModel || '');
+  const ctx = ctxOf(config, model);
+  const { body } = await sendJson({
+    url: url(config, `models/${encodeURIComponent(model)}:generateContent`),
+    headers: headers(config),
+    body: buildGeminiImageBody(req),
+    signal: req.signal,
+    ctx,
+    mapError: mapGeminiError,
+  });
+  const cand = firstCandidate((body ?? {}) as GeminiResponse, ctx);
+  const part = cand.content?.parts?.find((p) => p.inlineData?.data && /^image\//.test(p.inlineData.mimeType ?? ''));
+  if (!part?.inlineData?.data) {
+    throw makeError('bad-response', { ...ctx, provider: 'gemini', detail: tl`không có ảnh (finishReason=${cand.finishReason ?? '?'})` });
+  }
+  try {
+    const mime = part.inlineData.mimeType || 'image/png';
+    return { image: blobFromBase64(part.inlineData.data, mime), mime };
+  } catch {
+    throw makeError('bad-response', { ...ctx, provider: 'gemini', detail: 'ảnh base64 hỏng' });
+  }
+}
+
 async function listModels(config: ProviderConfig, signal?: AbortSignal): Promise<ModelInfo[]> {
   const ctx = ctxOf(config, config.model);
   const out: ModelInfo[] = [];
@@ -389,6 +421,7 @@ export const geminiAdapter: AiAdapter = {
   generateText,
   streamText,
   tts,
+  image,
   listModels,
   testConnection,
 };

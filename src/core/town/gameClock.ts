@@ -206,9 +206,143 @@ export function resetTimeScaleForTests(): void {
   scale = { mult: 1, at: 0, extra: 0 };
 }
 
+// ───────────────────────── talks: the clock runs at half speed ─────────────────────────
+// Owner (2026-12-13): a short talk must not run the game on to another day; while a conversation was open on this
+// browser the game's time stood still. Owner (2026-12-14): "lúc nghe thì thời gian trôi chậm lại một nửa": a talk now
+// holds back half of its real time (TALK_HELD), being away from the town still all of it. `holdGameClock` starts a
+// reason, `releaseGameClock` ends it; the held real time is kept (total) so the clock never skips. Device-local
+// (KEYS.gameHold).
+
+interface Hold {
+  /** Real ms held by talks that have ended. */
+  total: number;
+  /** The game's day index (game days since the epoch) that is day 1 on this machine (null: not yet set). */
+  dayBase: number | null;
+  /** The real time the open hold began (null: no hold open). */
+  since: number | null;
+  /** The share of real time the open hold holds back (1: still; TALK_HELD: half speed). In memory, like `since`. */
+  frac: number;
+  /** The real time the page was closed while away from the town (null: not away when it closed). */
+  awayFrom: number | null;
+}
+let hold: Hold | null = null;
+
+function currentHold(): Hold {
+  if (hold === null) {
+    const raw = typeof window === 'undefined' ? null : loadJSON<unknown>(KEYS.gameHold, null);
+    const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const total = typeof r.total === 'number' && Number.isFinite(r.total) && r.total >= 0 ? r.total : 0;
+    // a talk still open when the page went away is ended there (the stored start is not trusted: see pagehide)
+    const dayBase = typeof r.dayBase === 'number' && Number.isInteger(r.dayBase) ? r.dayBase : null;
+    const awayFrom = typeof r.awayFrom === 'number' && Number.isFinite(r.awayFrom) ? r.awayFrom : null;
+    hold = { total, dayBase, since: null, frac: 0, awayFrom };
+  }
+  return hold;
+}
+
+/** The share of real time a talk holds back: the game's time runs at half speed while one is open. */
+export const TALK_HELD = 0.5;
+
+/** Real ms the clock has stood still for talks, up to a real time. */
+function heldAt(real: number): number {
+  const h = currentHold();
+  return h.total + (h.since !== null ? Math.round(Math.max(0, real - h.since) * h.frac) : 0);
+}
+
+function saveHold(): void {
+  if (typeof window !== 'undefined') saveJSON(KEYS.gameHold, currentHold());
+}
+
+/** Why the clock stands still: a conversation, or the player is outside the town (the time is not theirs there). */
+export type HoldWhy = 'talk' | 'away';
+
+/** The reasons open on this page (in memory: a reload ends them, see `leaveAwayHold`). */
+const openHolds = new Set<HoldWhy>();
+
+/** The open reasons' share of real time held back: away (or the app shut) all of it, a talk alone half. */
+function heldShare(): number {
+  return openHolds.has('away') ? 1 : openHolds.has('talk') ? TALK_HELD : 0;
+}
+
+/** The reasons changed at `real`: the time held so far is counted at the old share, and a new stretch begins. */
+function restretch(real: number, change: () => void): void {
+  const h = currentHold();
+  if (h.since !== null) h.total += Math.round(Math.max(0, real - h.since) * h.frac);
+  change();
+  const share = heldShare();
+  h.since = share > 0 ? real : null;
+  h.frac = share;
+  saveHold();
+}
+
+/** A conversation opened (the time runs at half speed), or the player went away from the town (it stands still). */
+export function holdGameClock(real: number = Date.now(), why: HoldWhy = 'talk'): void {
+  if (openHolds.has(why)) return;
+  restretch(real, () => openHolds.add(why));
+}
+
+/** The reason ended: the time it held is counted and the clock goes on from where it stood. */
+export function releaseGameClock(real: number = Date.now(), why: HoldWhy = 'talk'): void {
+  if (!openHolds.has(why)) return;
+  restretch(real, () => openHolds.delete(why));
+}
+
+/**
+ * The player is in the town (`inTown`) or away from it. Away holds the game's time; back in the town it goes on.
+ * Called on every page change.
+ */
+export function setTownHold(inTown: boolean, real: number = Date.now()): void {
+  if (inTown) releaseGameClock(real, 'away');
+  else holdGameClock(real, 'away');
+}
+
+/**
+ * The page is closing: the away hold is counted up to now, and the time until the page opens again is remembered,
+ * so the game's clock does not run while the app is shut.
+ */
+export function leaveAwayHold(real: number, away: boolean): void {
+  if (!away) return;
+  releaseGameClock(real, 'away');
+  const h = currentHold();
+  h.awayFrom = real;
+  saveHold();
+}
+
+/** The page opened: the time it was shut while away is held too; then the away hold starts again if still away. */
+export function resumeAwayHold(real: number, away: boolean): void {
+  const h = currentHold();
+  if (h.awayFrom !== null) {
+    h.total += Math.max(0, real - h.awayFrom);
+    h.awayFrom = null;
+    saveHold();
+  }
+  setTownHold(!away, real);
+}
+
+/** Tests only: no hold, nothing stored. */
+export function resetHoldForTests(): void {
+  openHolds.clear();
+  hold = { total: 0, dayBase: null, since: null, frac: 0, awayFrom: null };
+}
+
+/**
+ * The game's day number now, counted by the clock's midnights: day 1 is the day this machine first shows the game's
+ * clock (a sleep that crosses midnight adds one, as the clock does). Counts from `gameDayNumber`'s sleep days too, so an
+ * older save keeps its days.
+ */
+export function gameDay(real: number = Date.now()): number {
+  const h = currentHold();
+  const now = gameNow(real);
+  if (h.dayBase === null) {
+    h.dayBase = Math.floor(now / GAME_DAY_MS) - gameDayNumber(current() ?? null) + 1;
+    saveHold();
+  }
+  return 1 + Math.floor(now / GAME_DAY_MS) - h.dayBase;
+}
+
 /** THE game's time now (or at a real time), as this machine's clock shows it. */
 export function gameNow(real: number = Date.now()): number {
-  return shownAt(real, current()) + extraAt(real, scale);
+  return shownAt(real, current()) + extraAt(real, scale) - heldAt(real);
 }
 
 /**

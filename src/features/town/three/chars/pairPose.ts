@@ -27,6 +27,40 @@ export interface PairPose {
   side?: 1 | -1;
   /** Up (+) or down (−) to the other one's face, radians (a tall one bends to a short one). */
   pitch?: number;
+  /**
+   * Hands held: the two bodies' middles apart and both near arms (tiles, `armSize`), so the two hands are aimed at one
+   * point between them (`handHold`). Without it, a fixed pose.
+   */
+  reach?: { gap: number; me: ArmSize; other: ArmSize };
+}
+
+/** A near arm, tiles: the shoulder's height over the feet, how far out from the middle, its length to the wrist. */
+export interface ArmSize {
+  up: number;
+  out: number;
+  len: number;
+}
+
+/**
+ * The near arm of one of two walking hand in hand, aimed at one point between them: a little in front, across the
+ * gap from shoulder to shoulder in the share of each one's arm, as low as both reach. The one who reaches lower bends
+ * the elbow (the forearm comes up to the other's hand); both arms out alike. Angles of the code body (see the top):
+ * the shoulder's x (forward), its z (out to the side, a positive amount), the elbow's x. With the meeting point moved
+ * to the taller one his arm hung straight down and hers was stretched right across to it, as if he were dragging her
+ * along (owner 2026-12-14: "nhìn như lôi con nhà người ta đi"); one fixed pose for both had the hands cross.
+ */
+export function handHold(gap: number, me: ArmSize, other: ArmSize): { x: number; z: number; el: number } {
+  const span = Math.max(0.01, gap - me.out - other.out);
+  const fwd = 0.28 * Math.min(me.len, other.len);
+  const lat = (span * me.len) / (me.len + other.len);
+  const latO = span - lat;
+  const lowest = (a: ArmSize, l: number) => a.up - Math.sqrt(Math.max(0.0001, (a.len * 0.97) ** 2 - l * l - fwd * fwd));
+  const meet = Math.max(lowest(me, lat), lowest(other, latO));
+  const drop = Math.max(0.01, me.up - meet);
+  const d = Math.hypot(lat, fwd, drop);
+  // two bones about equal: the elbow bends by e for the wrist to land at d (straight when d reaches the arm's length)
+  const e = Math.min(1.3, 2 * Math.acos(clamp(d / me.len, 0, 1)));
+  return { x: -(Math.atan2(fwd, drop) - e / 2), z: Math.atan2(lat, Math.hypot(drop, fwd)), el: -e };
 }
 
 const set = (p: Pose, j: number, x: number, y: number, z: number): void => {
@@ -87,22 +121,25 @@ export function pairLayer(p: Pose, pp: PairPose, t: number): void {
       break;
     }
     case 'cheek': {
+      // she turns her face aside, her cheek to him; he bends to it, the head down as far as he is taller. Facing
+      // straight, the heads a hand apart, his face never reached her (owner 2026-12-14: "vẫn chưa hôn má được?")
+      const down = -pitch;
       if (a) {
-        // leaning in, the head turned to the other one's cheek
         handsOn(p);
-        add(p, J.spine, 0.18, 0, 0);
-        p[J.head * 3] = -pitch * 0.8 + 0.05;
-        p[J.head * 3 + 1] = 0.38;
-        p[J.head * 3 + 2] = 0.15;
+        add(p, J.spine, 0.2 + Math.max(0, down) * 0.35, 0, 0);
+        p[J.head * 3] = clamp(down * 1.8 + 0.12, -0.9, 0.9);
+        p[J.head * 3 + 1] = 0.28;
+        p[J.head * 3 + 2] = 0.12;
       } else {
-        // turning the cheek a little, hands loose
-        set(p, J.shL, -0.25, 0, 0.2);
-        set(p, J.elL, -0.5, 0, 0);
-        set(p, J.shR, -0.25, 0, -0.2);
-        set(p, J.elR, -0.5, 0, 0);
-        p[J.head * 3] = -pitch * 0.4;
-        p[J.head * 3 + 1] = 0.3;
-        p[J.head * 3 + 2] = -0.18;
+        // hands loose and low at the front (out at the sides they stuck out past him), the chin a little up to him
+        set(p, J.shL, -0.3, 0, 0.06);
+        set(p, J.elL, -0.6, 0, 0);
+        set(p, J.shR, -0.3, 0, -0.06);
+        set(p, J.elR, -0.6, 0, 0);
+        add(p, J.spine, 0.05, 0, 0);
+        p[J.head * 3] = clamp(down * 0.8, -0.6, 0.6);
+        p[J.head * 3 + 1] = 0.85;
+        p[J.head * 3 + 2] = -0.12;
       }
       break;
     }
@@ -112,10 +149,15 @@ export function pairLayer(p: Pose, pp: PairPose, t: number): void {
       // the side (2026-12-05)
       if (a) embrace(p, 0.15, 1.2);
       else embrace(p, 0.9, 1.4);
-      add(p, J.spine, 0.12, 0, 0);
-      p[J.head * 3] = -pitch * 0.85;
+      // the taller one bends the head down to the other, the shorter one lifts the chin: turned only as far as the
+      // look up or down, her face lay on his collar and the lips never met (owner 2026-12-14: "nó có thật sự hun không")
+      {
+        const down = -pitch;
+        add(p, J.spine, 0.1 + Math.max(0, down) * 0.45, 0, 0);
+        p[J.head * 3] = clamp(down * 2.2 + (down >= 0 ? 0.18 : -0.2), -0.95, 0.95);
+      }
       p[J.head * 3 + 1] = 0;
-      p[J.head * 3 + 2] = (a ? 0.28 : -0.28) * s;
+      p[J.head * 3 + 2] = (a ? 0.3 : -0.3) * s;
       break;
     }
     case 'lean': {
@@ -180,13 +222,18 @@ export function pairLayer(p: Pose, pp: PairPose, t: number): void {
       break;
     }
     case 'hands': {
-      // side by side, hand in hand: the near arm a little out toward the other, the hand low (the walk keeps the rest)
-      if (s > 0) {
-        set(p, J.shL, -0.25, 0, 0.45);
-        set(p, J.elL, -0.12, 0, 0);
-      } else {
-        set(p, J.shR, -0.25, 0, -0.45);
-        set(p, J.elR, -0.12, 0, 0);
+      // side by side, hand in hand: the near arm down and a little out, both hands as far forward, meeting halfway between
+      // the two and closing on each other (pairHands). Out further, or one hand more forward, the hands went past each
+      // other, crossed, never held (owner 2026-12-14: "tay chéo nhau chứ có nắm đâu"). The walk keeps the rest
+      {
+        const h = pp.reach ? handHold(pp.reach.gap, pp.reach.me, pp.reach.other) : { x: -0.2, z: 0.32, el: -0.14 };
+        if (s > 0) {
+          set(p, J.shL, h.x, 0, h.z);
+          set(p, J.elL, h.el, 0, 0);
+        } else {
+          set(p, J.shR, h.x, 0, -h.z);
+          set(p, J.elR, h.el, 0, 0);
+        }
       }
       p[J.head * 3 + 1] += 0.12 * s;
       break;

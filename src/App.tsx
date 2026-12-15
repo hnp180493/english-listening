@@ -12,6 +12,7 @@ import { ADMIN } from './core/admin';
 import VoiceNotice from './components/VoiceNotice';
 import { lazyPage } from './components/lazyPage';
 import { focusPageHeading, shouldFocusHeading } from './components/shellFocus';
+import { leaveAwayHold, resumeAwayHold, setTownHold } from './core/town/gameClock';
 // Home is the landing page: bundled eagerly. Every other page is its own chunk, loaded on first visit.
 import HomePage from './features/home/HomePage';
 import './App.layout.css';
@@ -135,6 +136,19 @@ function PageReady({ id, onReady }: { id: RouteId; onReady: (id: RouteId) => voi
 
 export default function App() {
   const route = useRoute();
+  // The game's clock stands still while the player is outside the town (core/town/gameClock.ts). Closed time counts too.
+  const awayFromTown = route.id !== 'town';
+  const awayAtLoad = useRef(awayFromTown);
+  useEffect(() => {
+    // only on load: the page changes below keep the hold in step
+    resumeAwayHold(Date.now(), awayAtLoad.current);
+  }, []);
+  useEffect(() => {
+    setTownHold(!awayFromTown);
+    const end = () => leaveAwayHold(Date.now(), awayFromTown);
+    window.addEventListener('pagehide', end);
+    return () => window.removeEventListener('pagehide', end);
+  }, [awayFromTown]);
   const { theme, lang: wantedLang } = useSettings();
   // The language on screen: it follows the setting once its dictionaries are loaded (i18n/load.ts).
   const lang = useLang();

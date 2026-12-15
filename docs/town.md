@@ -434,8 +434,11 @@ talk outside stands its two side by side on the screen only from the default vie
   them.
 
 **Quests to follow** (2026-11-26, owner: "có hướng dẫn làm nhiệm vụ như GTA 6 không?", then "minimap cũng cần highlight
-đoạn đường đi"): `quests.ts` turns what there is to do into quests (the town: every resident's next episode, a re-listen
-that is due first, the suggested one on top; Westbay: today's chapters of the long stories, the suggested scene, the
+đoạn đường đi"): `quests.ts` turns what there is to do into quests (the town: every resident's next episode, the suggested one on
+top, then the day's games, then every re-listen that has come due as a quest of its own, "Nghe lại": since 2026-12-10
+a re-listen is never the story's next step, and on 2026-12-14 the owner asked why it never showed here; picked, the
+player walks to the resident and THAT re-listen opens; practice the learner may ignore, so the list folds them into one
+row at its end, "Luyện nghe lại · n bài", opened only on a tap, and the card has no dot for them (owner, same day); Westbay: today's chapters of the long stories, the suggested scene, the
 week's get-togethers, everybody with a scene open, the shifts open; a city scene is never named by its title).
 `QuestTracker` shows the one followed under the level (what, where, how far: `metres`, a tile ≈ 2 m) and opens the
 list; a quest picked there is followed and walked to, and the main button goes to it. The stage (`StageProps.guide`,
@@ -2655,6 +2658,19 @@ walking along, a "Thân mật" button beside the main one (and the key F) opens 
   `#/duyet-k7q2m9x4?hug` (`?hug=0…4` one pair, larger). Seen only in pictures on the software renderer; nobody has
   watched an act move.
 
+**Fixed 2026-12-14** (owner: "vầy mà cũng là nắm tay à?", "nó có thật sự hun không vậy?"; measured on the bones and on side-on
+pictures, `…?hug=0&face` frames the heads): hands held aim both near arms at one point between the two, as far
+forward, nearer the taller one (`pairPose handHold`, avatars; she no longer trails behind at a walk: `glueHand`
+holds her at hand's reach exactly), and in a kiss the taller one bends the head down and the shorter lifts the chin
+(gap 0.11): the lips meet. Not seen moving, nor on a real screen.
+
+**Again 2026-12-15** (owner: "nhìn như lôi con nhà người ta đi?", "vẫn chưa hôn má được?"): the meeting point moved to the
+taller one left his arm hanging and hers stretched right across, as if he dragged her. Now each near arm is measured
+on its own bones (`chars/armSize.ts`: Lily's arm is a fifth longer than the learner's, though she is shorter), both
+arms reach out alike to one point a little in front, and the one who reaches lower bends the elbow; measured
+standing and walking, the shoulders level, the wrists within 0.02 tile. Cheek kiss: gap 0.17 → 0.12, she turns her
+face aside (yaw 0.85) and he bends to her cheek. Pictures only, software renderer.
+
 ### Nobody stands inside anybody; the cat at its size (2026-12-05)
 
 After the bodies were sized for the avatars (MIN_GAP 0.28) the owner sent two pictures: two residents overlapping on the
@@ -4523,6 +4539,10 @@ guess until somebody plays it.
      (`office.ts gameDayOf`, raw time: sleeping must not bring the next word sooner), Bay FM's paid edition id and the
      hideout's rest of the hour (real time: the jump back could otherwise lock it for hours). Tested.
    - Admin: `debugSky(hour, sky, wet)` still holds any hour for a picture, on top of all this.
+   - **Talks and being away** (`gameClock.ts holdGameClock / releaseGameClock`): away from the town (or with the app
+     shut) the game's time stands still; while a conversation or an episode is open it runs at HALF speed (`TALK_HELD`;
+     owner 2026-12-14: "lúc nghe thì thời gian trôi chậm lại một nửa"; it stood still from 2026-12-13). Tested in
+     `gameClockHold.test.ts`.
 6. **The HUD** (`SkyChip.tsx`): after the hour, the rules in force in a word or two ("Đường trơn", "Mưa át tiếng",
    "Radio rè"; `rulesNow`), what each does in the pill's title. No new pill. The pill is hidden under 560 px, so a phone
    does not show the words.

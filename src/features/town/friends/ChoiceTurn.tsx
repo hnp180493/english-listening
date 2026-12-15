@@ -101,11 +101,16 @@ export default function ChoiceTurn({ turn, episode, last, lastLabel, onPick, onS
       {result && result.first && (result.points !== 0 || result.learned.length > 0) && (
         <div className="town-choice-after">
           {result.points !== 0 && <p className="town-bonus">{pointsText(result.points)}</p>}
-          {result.learned.map((f) => (
-            <p key={f.id} className="town-note">
-              <Icon icon={Sparkles} size={14} /> Ghi vào Sổ tay: {f.vi}
-            </p>
-          ))}
+          {result.learned.length > 0 && (
+            <div className="town-note">
+              <Icon icon={Sparkles} size={14} /> Ghi vào Sổ tay
+              <ul>
+                {result.learned.map((f) => (
+                  <li key={f.id}>{f.vi}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
       {option && (

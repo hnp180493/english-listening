@@ -56,3 +56,44 @@ describe('the poses of two', () => {
     expect(an.face.eyes).toBe('closed');
   });
 });
+
+describe('hands held and a kiss: the two meet (owner 2026-12-14, measured on the avatars\' bones)', () => {
+  it('the two near arms reach out alike to one point between them; the one who reaches lower bends the elbow', async () => {
+    const { handHold } = await import('../three/chars/pairPose');
+    const gap = PARTNER_SPECS.hands.gap;
+    // measured on the avatars: the learner (short arm) and Lily (shorter, a longer arm)
+    const him = { up: 0.499, out: 0.045, len: 0.152 };
+    const her = { up: 0.476, out: 0.036, len: 0.18 };
+    const a = handHold(gap, him, her);
+    const b = handHold(gap, her, him);
+    expect(Math.abs(a.z - b.z)).toBeLessThan(0.2);
+    expect(a.z).toBeGreaterThan(0.2);
+    expect(b.el).toBeLessThan(a.el);
+    expect(b.el).toBeGreaterThanOrEqual(-1.3);
+  });
+
+  it('on the cheek she turns her face aside and he bends to it', async () => {
+    const { pairLayer } = await import('../three/chars/pairPose');
+    const { J } = await import('../three/chars/anim');
+    const pose = (role: 'a' | 'b', pitch: number) => {
+      const p = new Float32Array(CHANNELS);
+      pairLayer(p as never, { act: 'cheek', role, k: 0.5, w: 1, pitch }, 0);
+      return p;
+    };
+    expect(pose('b', 0.2)[J.head * 3 + 1]).toBeGreaterThan(0.6);
+    expect(pose('a', -0.2)[J.head * 3]).toBeGreaterThan(0.4);
+    expect(PARTNER_SPECS.cheek.gap).toBeLessThanOrEqual(0.13);
+  });
+
+  it('in a kiss the taller one bends the head down and the shorter one lifts the chin', async () => {
+    const { pairLayer } = await import('../three/chars/pairPose');
+    const { J } = await import('../three/chars/anim');
+    const head = (pitch: number) => {
+      const p = new Float32Array(CHANNELS);
+      pairLayer(p as never, { act: 'kiss', role: 'a', k: 0.5, w: 1, side: 1, pitch }, 0);
+      return p[J.head * 3];
+    };
+    expect(head(-0.25)).toBeGreaterThan(0.4);
+    expect(head(0.25)).toBeLessThan(-0.4);
+  });
+});

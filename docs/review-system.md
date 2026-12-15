@@ -28,7 +28,7 @@ that were rejected or only partly accepted are listed in §12.
 | D6 | **Auto-graded kinds use `gradeAuto`** (§3.4), not `srs.grade`. `hard` always grows the interval, a lapse keeps 25% of the interval and comes back tomorrow, overdue recall gets credit. Drill chunks keep the manual `srs.grade`. | Auto-grades are noisier than a learner's own button. With `srs.grade`, `hard` traps cards (interval 1 → 1, learning → +10 min forever). |
 | D7 | Outside a due review, only a miss counts: a miss on a not-due card **pulls its due date in** to tomorrow at the latest (no lapse). The rule also applies to ctx `review` when the card is not due (another tab, a requeued item). Never-graded cards and retired lessons count as due. In practice context a learning step is never shorter than **1 hour**. | No cramming inflation, no double grading across surfaces, and one slip does not wipe a mature card. |
 | D8 | **Time budget.** Ôn tập serves at most `reviewMinutes` (setting 5/10/15/20, default 10) of fresh due items per day, estimated with `KIND_SECONDS`. "Ôn thêm" adds 5 min. Items touched today are exempt. A session is about 5 min (at least 5 items). The budget is applied when the queue is built; stored due dates are never rewritten. | Items differ about 6× in cost; the learner should be able to predict the effort. Rewriting due dates would fight sync merges. |
-| D9 | **New-card budget + back-pressure.** At most `NEW_ENROL_PER_DAY` = 10 (tuned from 15, §2) *successful* first answers enrol per day (failures always enrol; lessons are exempt). While anything is held back (`heldBack > 0`), no successful answer enrols, Home swaps new-learning lines for "Ôn trước, học mới sau" and the drill page's new-card quota drops to 0. | Without a budget about 30 new cards/day enter review and the backlog grows forever. |
+| D9 | **New-card budget + back-pressure.** At most `NEW_ENROL_PER_DAY` = 10 at the default 10 minutes (tuned from 15, §2; one more for each extra minute of the day: `newSentencesPerDay`, 2026-12-13) *successful* first answers of sentences enrol per day (new words have their own allowance) (failures always enrol; lessons are exempt). While anything is held back (`heldBack > 0`), no successful answer enrols, Home swaps new-learning lines for "Ôn trước, học mới sau" and the drill page's new-card quota drops to 0. | Without a budget about 30 new cards/day enter review and the backlog grows forever. |
 | D10 | Session order: short same-kind blocks of 3, tap kinds (pair, chunk, lesson) first, typing kinds (dict, media) after, consecutive items differ in phenomenon when possible. At most 2 lessons per session, 4 per day. The session starts with "Bắt đầu ôn". | The keyboard stays up during a typing block; the start button gives the gesture TTS autoplay needs. |
 | D11 | Review attempts are recorded in stats under the **original module** (`dictation`, `pairs`, `lesson`, `drill`, `media`). No new `ModuleId`. | `goals.cleanAttempts` drops unknown modules. Home reads today's review count from the review store. |
 | D12 | Dictation "Ôn câu sai" becomes **"Ôn đến hạn"** (due `dict` cards, level/focus filtered, not capped by the daily budget, with a muted note). Pairs "Ôn câu hay sai" becomes **"Luyện câu hay sai"**. | One notion of "ôn" = spaced review. |
@@ -196,7 +196,7 @@ account sync enumerate keys by prefix, so they carry it automatically. Only `syn
 | `KIND_ROUTE` | dict→'dictation', pair→'pairs', chunk→'drill', lesson→'lessons', media→'media', word→'lessons', talk→'town' | Icon/tint via `ROUTE_ICON`/`routeTint`. |
 | `KIND_SECONDS` | dict 40, media 40, pair 45, chunk 12, lesson 75, word 15, talk 40 | Time estimate per item. |
 | `BUDGETED_KINDS` | `['dict','pair','talk']` | Kinds whose successful enrolments count against `NEW_ENROL_PER_DAY` (media enrols only failures; lessons are exempt). |
-| `WORD_NEW_PER_DAY` | 6 | New word cards (never answered) admitted per local day (§13.3). They also count against `NEW_ENROL_PER_DAY`. |
+| `WORD_NEW_PER_DAY` | 6 | New word cards (never answered) admitted per local day (§13.3). Their own allowance: since 2026-12-13 they no longer count against `NEW_ENROL_PER_DAY` (`enrolled` counts sentences only). |
 
 `core/settings.ts` (CORE) gains `reviewMinutes: number` (default `DEFAULT_REVIEW_MINUTES`; any value not in
 `REVIEW_MINUTES_OPTIONS` reads as the default). `settings.ts` must import the constant from
@@ -1220,7 +1220,7 @@ is listening, so about half of a word's reviews are listening.
   `min(wordsWaiting, newWordsLeft) > 0` ("Còn N từ mới có thể bắt đầu hôm nay nếu bạn ôn thêm…").
 - Learn-ahead (a short session filled with learning steps due within 20 minutes) never takes a never-graded card: a
   new word seeded for tomorrow 00:00 is not served at 23:50.
-- `newWordsLeft(store, now) = max(0, min(WORD_NEW_PER_DAY − daily.newWords, NEW_ENROL_PER_DAY − daily.enrolled))`.
+- `newWordsLeft(store, now) = max(0, WORD_NEW_PER_DAY − daily.newWords)` (apart from the sentences' budget since 2026-12-13; words still wait while anything is held back).
   The first answer of a new word in Ôn tập calls `withNewWord` (`daily.enrolled + 1`, `daily.newWords + 1`), so new
   words share the new-item budget with dictation and pairs.
 - `KIND_SECONDS.word` = 15. The summary (nav badge, Home, Stats) counts words like any kind ("12 từ" in kind lines).

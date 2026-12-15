@@ -197,3 +197,82 @@ Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng
   memory are lost for that turn; reasoning models (some OpenAI / OpenRouter ones) may spend tokens thinking and answer
   slower; Gemini sends a short reply in one or two pieces (the typewriter hides it), OpenAI and Claude in many; a model
   may write notes or the summary in a different style or language than asked.
+
+## 10. Người yêu tự nhắn: the partner texts first (2026-12-14)
+
+The partner (dating, engaged or married: `chatPartners`) writes first now and then, every 0.5 to 1.5 GAME days picked at
+random (owner: "1–4 ngày game", then "1-3 ngày", then "0.75-2", then "0.5-1.5", a game day being 14 min 20 s of the town's clock, which stands still while the app is
+shut or the player is away from the town, and moves on with a sleep). Still one request per message. Written at first only when
+the learner opened Nhắn tin, the text then came from the learner's own move; the owner (same day): "bật chat thì lúc
+đó tao chủ động chat rồi vợ chat làm gì nữa". So it is written when it comes due while the learner is in the town with
+the page in front of them (`features/chat/pings.ts usePartnerTextRunner`, every 10 s, never with the page hidden), or
+when Nhắn tin opens and one is still due: ONE message by the AI (`core/chat/partnerText.ts writePartnerText`,
+`features/chat/partnerTexts.ts sendDuePartnerTexts`, one run at a time); the next time is set before the request, so
+nothing pays twice, and a failed request waits for the next time. A toast gives the first words ("Lily nhắn: “…” ·
+Chơi → Nhắn tin"), and the dots of §12 stay until it is read. **An ex** (a breakup or a divorce, not together again:
+`chatExes`) texts too, every 3 to 5 game days (owner: "lâu lâu vợ cũ/người yêu cũ cũng nhắn … khoảng 10-30
+ngày", then "4-7 ngày", then "3-5"), and can be texted back whatever the hearts. **The first text** of a partner on a browser comes 2 to 5 minutes into the town (owner, same day:
+"Cho tới sớm": dating since the night before, nothing had come), the next ones 0.5 to 1.5 game days apart; a partner who
+has not written yet whose time is further off (set by an earlier build) is pulled in (`partnerScheduleFix`; the mark
+`<who>#wrote` sits in the same device-local schedule).
+
+- **The schedule is this browser's** (`KEYS.chatPartnerNext`, device-local): a time of the game clock, and every machine
+  keeps its own game clock (`gameClock.ts`: holds and sleeps per browser). Kept in the synced threads at first, it was
+  compared with another machine's clock and merged by the later time: on a second machine a partner wrote at once or
+  went quiet for days. Each machine now counts its own days; the messages themselves are synced as before.
+- **The prompt** is the persona's own (`chatSystem(ctx, first)`) with what they remember about the learner
+  (`contextWithMemory`, so "So how did the exam go?" can come from them), the last messages written into the prompt
+  (oldest first), and an end of its own: write one message of your own, a small thing from your day, a thought about
+  them or a light follow-up; never guilt them for being quiet, never repeat your last message. The user turn is only
+  `FIRST_CUE`, and the prompt says it is a cue, not the learner's words (sent as the learner's message, it was reviewed
+  as their English and could be answered as if they had said it). No review and no memory update come back, only a
+  mood after the mark, stored with the message.
+- **Texts sent before the learner wrote** (a fresh thread, or a window that starts with theirs) are left out of the
+  conversation sent to the model, which must start with the learner; their words go into the prompt instead
+  (`openingTexts`, `ChatContext.opened`), so the next answer knows what they said first.
+- **The time of day** the prompt gives (`whenLine`) is only the town's part of the day (its game clock; the real
+  weekday would not match the game's days): a partner does not say "good morning" to a town at night. "Chơi lại thị trấn
+  từ đầu" clears this browser's schedule too (`GAME_DEVICE_KEYS`).
+
+Not checked with a real provider: the first-text prompt was tested for what it holds, not read back from a model.
+
+## 11. Ảnh: a person sends a photo when asked (2026-12-14)
+
+The owner: "ví dụ Lily nói đang ở chỗ làm việc, tao xin Lily chụp ảnh selfie thì nó chụp được và gửi cho tao không",
+and "không chỉ gemini, chatgpt other provider nữa".
+
+- **When:** only after the learner asks. The reply's JSON may carry `"photo"`: one English line of what the picture
+  shows (`prompt.ts photoLines`, offered only when `ChatContext.photos`: some configured provider makes pictures and
+  this browser has photos left today). Without them the person says lightly that they cannot send one now, never
+  pretends to. The first-text prompt (§10) offers none.
+- **One more request, from the same click:** after the reply is shown, `features/chat/takePhoto.ts` asks
+  `aiImage` (core/ai) once: the person's drawn portrait (`public/portraits`, facing the viewer when drawn so) as the
+  reference, so the face and the visual-novel style stay theirs (not a real photo, not the 3D people), the reply's
+  line as the scene, square, PG. Failed: "Thử lại" (the learner's click) asks again. At most `PHOTOS_PER_DAY` (5) a
+  day on a browser (`KEYS.chatPhotoDay`, device-local), counted before the request.
+- **Which provider** (`core/ai/client.ts aiImage`, `canMakeImages`): the one the learner chats with when it makes
+  pictures, else any configured one that does. Gemini (`generateContent`, `responseModalities` TEXT + IMAGE, default
+  `gemini-3.1-flash-image-preview`), OpenAI (`/v1/images/edits` with the reference as a data URL, JSON; without one
+  `/images/generations`; default `gpt-image-2.6-sunburst`, 1024 × 1024, quality low, webp), OpenRouter (chat
+  completions with `modalities: ["image", "text"]`, default `google/gemini-3.1-flash-image-preview`). Claude and a
+  local OpenAI-compatible server make none. Model names checked against the providers' docs on 2026-12-14; each can be
+  changed in Cài đặt → Trợ lý AI → Nâng cao → "Model ảnh". No provider has a free tier for pictures (Gemini's pricing
+  page: "Not available"): every photo is paid.
+- **Where it is kept:** the message says so (`ChatMsg.photo`: the line and the device id, synced like the rest of the
+  thread); the picture stays on the browser that made it (`core/chat/photos.ts`, IndexedDB `nghe-noi-am-photos`, the
+  newest `PHOTOS_KEPT` (120)): a few hundred kB each would fill localStorage and the account. Another machine shows
+  "Ảnh nằm ở máy đã nhận nó."; the same machine without it (site data cleared) offers "Thử lại".
+
+Not checked with a real key: no picture was made by any provider; the request shapes are tested against the docs, not
+against the live APIs. Not seen on a phone.
+
+## 12. Signs: a message waiting (2026-12-14)
+
+Owner: "khi vợ chủ động nhắn cho tao thì có dấu hiệu gì để biết không?" (there was none). No AI call for any sign.
+
+- **Unread** (`core/chat/pings.ts`, `KEYS.chatSeen`, device-local): their messages after the thread was last open on
+  this browser (`markThreadSeen`, when `ChatThread` shows them); what was said before the signs began on a browser
+  never counts.
+- **Where:** a dot on "Chơi" and on the Nhắn tin tile, its title "Lily nhắn cho bạn" (`TownHud pinged`, from
+  `useChatPings`: the unread and the partners or exes whose text is due); in the contact list the name in bold and a
+  dot. A "… is typing" line was considered and left out (owner).

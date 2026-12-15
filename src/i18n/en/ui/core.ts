@@ -224,6 +224,7 @@ const core: Record<string, string> = {
   'Đuôi -ed hay bị nuốt khi nói nhanh, nên dễ quên cả khi viết.': 'The -ed ending is often swallowed in fast speech, so it is easy to forget when you write too.',
   'Khóa chính tả nối chữ viết với âm.': 'The spelling course links letters to sounds.',
   'AI trả lời không dùng được. Hãy gửi lại.': 'The AI\'s answer could not be used. Send it again.',
+  'Tin không dùng được.': 'The message could not be used.',
   'Đã hủy.': 'Cancelled.',
 };
 

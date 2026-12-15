@@ -53,7 +53,7 @@ export const ARC: ResidentArc = {
       scene: 'Bạn ghé góc thư viện nhỏ của trường, thầy Daniel đang xếp sách.',
       level: 2,
       setting: { kind: 'inside', room: 'school' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       learn: ['school:loves-novels'],
       lines: [
         { id: 'school-4-01', who: 'them', text: 'Library voices, please. What are you looking for?', vi: 'Trong thư viện nói khẽ thôi nhé. Em tìm gì thế?' },

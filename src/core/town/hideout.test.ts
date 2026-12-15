@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canRest, dueOnTape, emptyTownHideout, GAME_HOUR_MS, isRelistenRef, markBought, markRested, mergeTownHideout, ownsHideout, parseTownHideout, restWait, tapeOf } from './hideout';
+import { canRest, dueOnTape, emptyTownHideout, REST_COOLDOWN_MS, isRelistenRef, markBought, markRested, mergeTownHideout, ownsHideout, parseTownHideout, restWait, tapeOf } from './hideout';
 import { HIDEOUT_COST, HIDEOUT_ID } from '../../data/city/hideout';
 import { buy, canBuy, owns, spentTotal } from './economy';
 import { addEarned, emptyTownProgress } from './progress';
@@ -55,19 +55,17 @@ describe('the hideout record: parsed safely, merged by laws', () => {
   });
 });
 
-describe('"Nằm nghỉ": once an hour of the game', () => {
-  it('needs the hideout, then one rest per game hour', () => {
+describe('"Nằm nghỉ": one rest per two real minutes', () => {
+  it('needs the hideout, then one rest per REST_COOLDOWN_MS', () => {
     const s0 = emptyTownHideout();
     expect(canRest(false, s0, T0)).toBe(false);
     expect(canRest(true, s0, T0)).toBe(true);
-    const hourStart = Math.floor(T0 / GAME_HOUR_MS) * GAME_HOUR_MS;
-    const s1 = markRested(s0, hourStart + 1000);
-    expect(canRest(true, s1, hourStart + 2000)).toBe(false);
-    expect(restWait(s1, hourStart + 2000)).toBe(GAME_HOUR_MS - 2000);
-    expect(canRest(true, s1, hourStart + GAME_HOUR_MS)).toBe(true);
-    expect(restWait(s1, hourStart + GAME_HOUR_MS)).toBe(0);
-    // an hour of the game is two real minutes
-    expect(GAME_HOUR_MS).toBe(120_000);
+    const s1 = markRested(s0, T0 + 1000);
+    expect(canRest(true, s1, T0 + 2000)).toBe(false);
+    expect(restWait(s1, T0 + 2000)).toBe(REST_COOLDOWN_MS - 1000);
+    expect(canRest(true, s1, T0 + 1000 + REST_COOLDOWN_MS)).toBe(true);
+    expect(restWait(s1, T0 + 1000 + REST_COOLDOWN_MS)).toBe(0);
+    expect(REST_COOLDOWN_MS).toBe(120_000);
   });
 });
 

@@ -23,6 +23,8 @@ import { isStrictCompatible, jsonInstruction, parseJsonLoose, sanitizeSchemaName
 import type {
   AiAdapter,
   Capabilities,
+  ImageRequest,
+  ImageResult,
   ModelInfo,
   ProviderConfig,
   ProviderKind,
@@ -32,7 +34,7 @@ import type {
   TtsRequest,
   TtsResult,
 } from '../types';
-import { asciiHeader, testFailure } from './common';
+import { asciiHeader, blobFromBase64, parseDataUrl, testFailure } from './common';
 import { tl, tr } from '../../../i18n';
 
 export type OpenAiLikeKind = Extract<ProviderKind, 'openai' | 'openrouter' | 'openai-compatible'>;
@@ -217,6 +219,40 @@ export function parseChatResponse(body: unknown, ctx: CallContext, model: string
     if (parsed !== undefined) result.json = parsed;
   }
   return result;
+}
+
+/**
+ * A picture request. OpenAI: /images/edits with the reference pictures as data URLs (JSON; checked 2026-12-14), or
+ * /images/generations with none; a square webp, low quality (a phone photo in a chat, the cheapest step). OpenRouter:
+ * chat completions asking for an image (modalities), the references as image parts.
+ */
+export function buildImageCall(kind: 'openai' | 'openrouter', model: string, req: ImageRequest): { path: string; body: Record<string, unknown> } {
+  const refs = req.refs ?? [];
+  if (kind === 'openai') {
+    const common = { model, prompt: req.prompt, size: '1024x1024', quality: 'low', output_format: 'webp', output_compression: 80, n: 1 };
+    return refs.length
+      ? { path: 'images/edits', body: { ...common, images: refs.map((r) => ({ image_url: `data:${r.mime};base64,${r.data}` })) } }
+      : { path: 'images/generations', body: common };
+  }
+  return {
+    path: 'chat/completions',
+    body: {
+      model,
+      modalities: ['image', 'text'],
+      messages: [{ role: 'user', content: [{ type: 'text', text: req.prompt }, ...refs.map((r) => ({ type: 'image_url', image_url: { url: `data:${r.mime};base64,${r.data}` } }))] }],
+    },
+  };
+}
+
+/** The picture in an answer: OpenAI's data[0].b64_json, OpenRouter's choices[0].message.images[0].image_url.url (a data URL). */
+export function imageOfResponse(kind: 'openai' | 'openrouter', body: unknown): { data: string; mime: string } | null {
+  const b = (body ?? {}) as { data?: { b64_json?: string }[]; output_format?: string; choices?: { message?: { images?: { image_url?: { url?: string } }[] } }[] };
+  if (kind === 'openai') {
+    const data = b.data?.[0]?.b64_json;
+    return data ? { data, mime: `image/${b.output_format || 'webp'}` } : null;
+  }
+  const u = b.choices?.[0]?.message?.images?.find((x) => x.image_url?.url)?.image_url?.url;
+  return u ? parseDataUrl(u) : null;
 }
 
 export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
@@ -430,6 +466,22 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
     }
   }
 
+  async function image(config: ProviderConfig, req: ImageRequest): Promise<ImageResult> {
+    const k = kind === 'openrouter' ? 'openrouter' : 'openai';
+    const model = (config.imageModel || defaultsFor(kind).imageModel || '').trim();
+    const ctx = ctxOf(kind, config, model);
+    if (!model) throw makeError('model', { ...ctx, provider: kind, detail: 'chưa chọn model ảnh' });
+    const call = buildImageCall(k, model, req);
+    const { body } = await sendJson({ url: joinUrl(base(config), call.path), headers: openAiHeaders(kind, config, true), body: call.body, signal: req.signal, ctx, mapError: mapOpenAiError, fetchFailCode });
+    const got = imageOfResponse(k, body);
+    if (!got) throw makeError('bad-response', { ...ctx, provider: kind, detail: 'không có ảnh' });
+    try {
+      return { image: blobFromBase64(got.data, got.mime), mime: got.mime };
+    } catch {
+      throw makeError('bad-response', { ...ctx, provider: kind, detail: 'ảnh base64 hỏng' });
+    }
+  }
+
   const adapter: AiAdapter = {
     kind,
     capabilities(config: ProviderConfig): Capabilities {
@@ -442,6 +494,8 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
     testConnection,
   };
   if (kind === 'openai') adapter.tts = tts;
+  // pictures: OpenAI and OpenRouter (a local OpenAI-compatible server makes none)
+  if (kind === 'openai' || kind === 'openrouter') adapter.image = image;
   return adapter;
 }
 

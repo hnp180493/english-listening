@@ -27,6 +27,12 @@ describe('the town as quests', () => {
     expect(none.find((x) => x.id === 'job:delivery')?.target).toEqual({ kind: 'place', id: 'cafe' });
   });
 
+  it('the re-listens that have come due: quests of their own, after the stories and the day\'s games', () => {
+    const q = townQuests(places, 'cafe', null, { cafe: true, carrying: false, deliveries: 0, caseToday: null }, [{ placeId: 'shop', order: 3, title: 'D' }]);
+    expect(q[q.length - 1]).toMatchObject({ id: 'relisten:shop:3', tag: 'Nghe lại', title: 'Nghe lại · Ben · Tập 3: D', step: 'Tới chỗ Ben để nghe lại', due: true, target: { kind: 'resident', id: 'shop' } });
+    expect(townQuests(places, 'cafe', null, null, [{ placeId: 'nobody', order: 1, title: 'X' }]).some((x) => x.id.startsWith('relisten:'))).toBe(false);
+  });
+
   it('follows the one picked while it is there, else the first', () => {
     const q = townQuests(places, null);
     expect(followed(q, 'town:square:1')?.id).toBe('town:square:1');

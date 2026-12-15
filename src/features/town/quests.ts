@@ -11,6 +11,10 @@ import { tl, tr } from '../../i18n';
 import type { PlaceId } from '../../data/townWorld';
 import type { TravelTarget } from './engine/stage';
 import { homeSetting, settingWord } from './streetModel';
+import { TOWN_PLACES } from '../../data/town';
+import { episodeWaitingForFriend, episodeWaitingForHome } from '../../core/town/episodes';
+import type { TownProgress } from '../../core/town/progress';
+import { friendHearts } from '../../core/town/friendship';
 
 export interface Quest {
   /** Stable while it is the same thing to do (the followed one is kept by it). */
@@ -21,6 +25,8 @@ export interface Quest {
   title: string;
   /** Where, or the step: one line. */
   step: string;
+  /** A re-listen that has come due: the tracker shows a dot for it (no pop-up, no story beat). */
+  due?: boolean;
   /** Where the stage guides to; null = nothing to walk to (it happens elsewhere). */
   target: TravelTarget | null;
   /** Seconds to get there in (a main story chapter: the card counts down; late only starts the clock again). */
@@ -43,11 +49,22 @@ export interface TownJobs {
   caseToday: { title: string; n: number } | null;
 }
 
+/** A re-listen's quest: practice the learner may ignore (QuestTracker folds them into one row). */
+export const isPractice = (q: Pick<Quest, 'id'>): boolean => q.id.startsWith('relisten:');
+
+/** A re-listen that has come due (core/town/episodes dueRelisten): practice, never the story's next step. */
+export interface DueRelisten {
+  placeId: string;
+  order: number;
+  title: string;
+}
+
 export function townQuests(
   places: readonly PlaceView[],
   suggested: string | null,
   story: { id: string; at: string; title: string; n: number; main: boolean } | null = null,
   jobs: TownJobs | null = null,
+  relistens: readonly DueRelisten[] = [],
 ): Quest[] {
   const out: (Quest & { rank: number })[] = [];
   // the games of the day, after the suggested episode
@@ -82,9 +99,51 @@ export function townQuests(
       step: tl`Tới chỗ ${who} ở ${where}`,
       target: { kind: 'resident', id: p.place.id as PlaceId },
       rank: (p.place.id === suggested ? 0 : relisten ? 1 : 2) * 100 + e.order,
+      ...(relisten ? { due: true } : {}),
+    });
+  }
+  // the re-listens that have come due: their own quests, after the stories and the day's games (owner 2026-12-10: never
+  // the story's next step; 2026-12-14: "sao không bao giờ hiện phần nghe lại ở nhiệm vụ vậy?"); picked, the player
+  // walks to the resident and the re-listen opens (TownPage)
+  for (const r of relistens) {
+    const who = places.find((p) => p.place.id === r.placeId)?.place.resident;
+    if (!who) continue;
+    out.push({
+      id: `relisten:${r.placeId}:${r.order}`,
+      tag: tr('Nghe lại'),
+      title: tl`Nghe lại · ${who} · Tập ${r.order}: ${r.title}`,
+      step: tl`Tới chỗ ${who} để nghe lại`,
+      target: { kind: 'resident', id: r.placeId as PlaceId },
+      due: true,
+      rank: 300 + r.order,
     });
   }
   return out.sort((a, b) => a.rank - b.rank).map(({ rank: _rank, ...q }) => q);
+}
+
+/**
+ * When no quest is open, the next step the learner can take to open a story: a house to build for a resident whose next
+ * episode waits for it, or friendship (hearts or facts) for one whose episode waits for that. Null when nothing waits.
+ */
+export function waitingQuest(progress: TownProgress): Quest | null {
+  // every resident who waits, the one nearest to opening (a house is the nearest; then the fewest hearts to go)
+  const options: { gap: number; quest: Quest }[] = [];
+  for (const p of TOWN_PLACES) {
+    const who = p.resident;
+    const id = p.id as PlaceId;
+    if (episodeWaitingForHome(progress, p.id)) {
+      options.push({ gap: 0, quest: { id: `hint:home:${p.id}`, tag: tr('Gợi ý'), title: tl`Xây nhà cho ${who} để mở tập tiếp`, step: tr('Mở Xây và chọn chỗ dựng nhà'), target: { kind: 'resident', id } } });
+    }
+    const w = episodeWaitingForFriend(progress, p.id);
+    if (w) {
+      const hearts = w.needs.hearts;
+      const step = hearts !== null ? tl`Trò chuyện thêm với ${who} để đủ ${hearts} tim` : tr('Trò chuyện thêm để biết thêm về họ');
+      const gap = hearts !== null ? Math.max(1, hearts - friendHearts(progress, p.id)) : 1;
+      options.push({ gap, quest: { id: `hint:friend:${p.id}`, tag: tr('Gợi ý'), title: tl`Tập tiếp của ${who} còn chờ`, step, target: { kind: 'resident', id } } });
+    }
+  }
+  options.sort((a, b) => a.gap - b.gap);
+  return options[0]?.quest ?? null;
 }
 
 export interface CityQuestInput {

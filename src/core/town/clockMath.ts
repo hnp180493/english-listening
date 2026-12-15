@@ -1,9 +1,9 @@
-// The game's clock as plain arithmetic (docs/town.md §24, §33): a day of the game is 48 real minutes, the light of an
+// The game's clock as plain arithmetic (docs/town.md §24, §33): a day of the game is 14 min 20 s real time, the light of an
 // hour (night, the gold of dawn and dusk). No state and no imports: ./sky.ts (the clock everybody reads, through this
 // machine's sleep shift: ./gameClock.ts) and ./gameClock.ts (the shift itself) both build on it.
 
-/** A day of the game in real milliseconds (GTA V: 48 minutes). */
-export const GAME_DAY_MS = 48 * 60 * 1000;
+/** A day of the game in real milliseconds (14 min 20 s, as Stardew Valley; owner, 2026-12-13). */
+export const GAME_DAY_MS = 14 * 60 * 1000 + 20 * 1000;
 /** An hour and a minute of the game in real milliseconds (two minutes, two seconds). */
 export const GAME_HOUR_MS = GAME_DAY_MS / 24;
 export const GAME_MINUTE_MS = GAME_DAY_MS / (24 * 60);

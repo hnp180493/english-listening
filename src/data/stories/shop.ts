@@ -53,7 +53,7 @@ export const ARC: ResidentArc = {
       scene: 'Trên quầy tiệm Ben có một thùng giấy to dán nhãn giao hàng.',
       level: 2,
       setting: { kind: 'inside', room: 'shop' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       learn: ['shop:loves-spicy-noodles', 'shop:kills-plants'],
       lines: [
         {

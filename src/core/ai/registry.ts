@@ -4,6 +4,7 @@
 import { anthropicAdapter } from './providers/anthropic';
 import { geminiAdapter } from './providers/gemini';
 import { openaiAdapter, openaiCompatibleAdapter, openrouterAdapter } from './providers/openaiCompatible';
+import { PROVIDER_DEFAULTS } from './defaults';
 import type { AiAdapter, Capabilities, ProviderConfig, ProviderKind } from './types';
 
 export const ADAPTERS: Readonly<Record<ProviderKind, AiAdapter>> = {
@@ -22,5 +23,10 @@ export function getAdapter(kind: ProviderKind): AiAdapter {
 export function capabilitiesOf(config: ProviderConfig): Capabilities {
   const a = ADAPTERS[config.kind];
   const caps = a.capabilities(config);
-  return { ...caps, tts: caps.tts && typeof a.tts === 'function', listModels: caps.listModels && typeof a.listModels === 'function' };
+  return {
+    ...caps,
+    tts: caps.tts && typeof a.tts === 'function',
+    listModels: caps.listModels && typeof a.listModels === 'function',
+    image: typeof a.image === 'function' && !!(config.imageModel || PROVIDER_DEFAULTS[config.kind].imageModel),
+  };
 }

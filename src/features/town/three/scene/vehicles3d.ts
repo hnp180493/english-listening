@@ -58,7 +58,7 @@ export interface RideSpec {
 }
 
 export const RIDES: Readonly<Record<VehicleKind, RideSpec>> = {
-  bike: { speed: 5.6, seat: 0.4, seatAt: -0.1, name: 'xe đạp công cộng' },
+  bike: { speed: 5.6, seat: 0.4, seatAt: -0.04, name: 'xe đạp công cộng' },
   // (an avatar a little forward on the seat: from where it sat, its straight arms stopped short of the grips)
   scooter: { speed: 7.8, seat: 0.36, seatAt: -0.12, seatBack: -0.06, name: 'xe máy cho thuê' },
   car: { speed: 9.8, seat: 0.22, seatAt: -0.12, side: -0.13, seatSlim: 0.35, seatBack: 0.04, name: 'xe của hãng taxi Rico' },
@@ -156,17 +156,20 @@ function bar(m: Merge, x0: number, y0: number, x1: number, y1: number, w: number
 function bike(m: Merge, c: string): void {
   wheel(m, -0.27, 0, 0.16, 0.022);
   wheel(m, 0.27, 0, 0.16, 0.022);
-  // the frame: a diamond, the fork, the seat post and the bars
+  // the frame: a diamond, the fork, the seat post and the bars. (The saddle sits well forward and the bars come back
+  // to it: an avatar's arms are short for these toy bikes, and with the saddle at -0.1 and the grips at 0.21 the rider
+  // leaned to its limit with its hands 0.1 short of the grips: owner, 2026-12-15, "nhân vật không cầm tay lái mà vẫn
+  // lái xe". chars/vrmBody.ts BARS.bike and RIDES.bike.seatAt follow these.)
   bar(m, -0.27, 0.16, -0.06, 0.38, 0.03, c);
   bar(m, -0.27, 0.16, 0.03, 0.17, 0.03, c);
   bar(m, 0.03, 0.17, -0.06, 0.38, 0.03, c);
   bar(m, 0.03, 0.17, 0.2, 0.4, 0.03, c);
   bar(m, -0.06, 0.38, 0.2, 0.4, 0.03, c);
-  bar(m, 0.27, 0.16, 0.21, 0.46, 0.026, CHROME);
-  m.add(shapes.box(0.03, 0.03, 0.3, 0.012, 1), CHROME, { x: 0.21, y: 0.47, z: 0 });
-  for (const s of [-1, 1]) m.add(shapes.cyl(0.018, 0.018, 0.06, 8), TYRE, { x: 0.21, y: 0.47, z: s * 0.16, rx: Math.PI / 2 }, { ao: false });
-  bar(m, -0.08, 0.36, -0.1, 0.42, 0.024, CHROME);
-  m.add(shapes.box(0.12, 0.03, 0.07, 0.015, 1), TYRE, { x: -0.1, y: 0.44, z: 0 });
+  bar(m, 0.27, 0.16, 0.17, 0.46, 0.026, CHROME);
+  m.add(shapes.box(0.03, 0.03, 0.3, 0.012, 1), CHROME, { x: 0.17, y: 0.47, z: 0 });
+  for (const s of [-1, 1]) m.add(shapes.cyl(0.018, 0.018, 0.06, 8), TYRE, { x: 0.17, y: 0.47, z: s * 0.16, rx: Math.PI / 2 }, { ao: false });
+  bar(m, -0.05, 0.37, -0.04, 0.42, 0.024, CHROME);
+  m.add(shapes.box(0.12, 0.03, 0.07, 0.015, 1), TYRE, { x: -0.04, y: 0.44, z: 0 });
   // a basket on the front
   m.add(shapes.box(0.12, 0.08, 0.14, 0.015, 1), C.wood, { x: 0.33, y: 0.44, z: 0 });
 }

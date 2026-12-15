@@ -1,13 +1,16 @@
 // The quest followed, at the top of the stage under the level (owner, 2026-11-26: "hướng dẫn làm nhiệm vụ như GTA"):
 // what to do, where, how far (the stage's way there: StageHandle.guideDistance); a tap opens every quest, and a quest
-// picked there is followed and walked to. The stage draws the way and the arrows (StageProps.guide).
+// picked there is followed and walked to. The stage draws the way and the arrows (StageProps.guide). The re-listens are
+// practice the learner may ignore (owner 2026-12-14: "nghe lại để luyện tập là optional … collapse/expand chứ ko nó hiện
+// dài thòn"): one folded row at the end of the list, opened only on a tap, no dot on the card.
 
 import { useEffect, useState, type RefObject } from 'react';
 import { ChevronDown, Navigation } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { metres } from './engine/draw/guide';
 import type { TownStageHandle } from './engine/stage';
-import type { Quest } from './quests';
+import { isPractice, type Quest } from './quests';
+import { getTownUi, setTownUi } from './townUi';
 import { tl } from '../../i18n';
 
 export interface QuestTrackerProps {
@@ -23,6 +26,14 @@ export interface QuestTrackerProps {
 
 export default function QuestTracker({ quests, current, stage, onPick, deadline = null }: QuestTrackerProps) {
   const [open, setOpen] = useState(false);
+  // the re-listens' row: folded until the learner opens it, then kept open or shut on this browser (townUi)
+  const [practiceOpen, setPracticeOpenState] = useState(() => getTownUi().practiceOpen);
+  const setPracticeOpen = (f: (o: boolean) => boolean) =>
+    setPracticeOpenState((o) => {
+      const next = f(o);
+      setTownUi({ practiceOpen: next });
+      return next;
+    });
   const [far, setFar] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   // the countdown of a chapter to get to in time
@@ -45,6 +56,8 @@ export default function QuestTracker({ quests, current, stage, onPick, deadline 
     };
   }, [hasTarget, current?.id, stage]);
   if (!current) return null;
+  const main = quests.filter((q) => !isPractice(q));
+  const practice = quests.filter(isPractice);
   const shownFar = hasTarget ? far : null;
   return (
     <div className={'town-quest' + (open ? ' is-open' : '')}>
@@ -75,27 +88,45 @@ export default function QuestTracker({ quests, current, stage, onPick, deadline 
       </button>
       {open && (
         <ul className="town-quest-list" aria-label="Nhiệm vụ">
-          {quests.map((q) => (
-            <li key={q.id}>
-              <button
-                type="button"
-                className={'town-quest-row' + (q.id === current.id ? ' is-on' : '')}
-                aria-current={q.id === current.id ? 'true' : undefined}
-                onClick={() => {
-                  setOpen(false);
-                  onPick(q);
-                }}
-              >
-                <span className="town-quest-tag">{q.tag}</span>
+          {main.map(row)}
+          {practice.length > 0 && (
+            <li>
+              <button type="button" className="town-quest-row town-quest-group" onClick={() => setPracticeOpen((o) => !o)} aria-expanded={practiceOpen}>
                 <span className="town-quest-text">
-                  <span className="town-quest-title">{q.title}</span>
-                  <span className="town-quest-step">{q.step}</span>
+                  <span className="town-quest-title">{tl`Luyện nghe lại · ${practice.length} bài`}</span>
+                  <span className="town-quest-step">Không bắt buộc, nghe khi muốn ôn</span>
+                </span>
+                <span className="town-quest-more" aria-hidden="true">
+                  <Icon icon={ChevronDown} size={16} />
                 </span>
               </button>
             </li>
-          ))}
+          )}
+          {practiceOpen && practice.map(row)}
         </ul>
       )}
     </div>
   );
+
+  function row(q: Quest) {
+    return (
+      <li key={q.id}>
+        <button
+          type="button"
+          className={'town-quest-row' + (q.id === current!.id ? ' is-on' : '') + (isPractice(q) ? ' is-practice' : '')}
+          aria-current={q.id === current!.id ? 'true' : undefined}
+          onClick={() => {
+            setOpen(false);
+            onPick(q);
+          }}
+        >
+          <span className="town-quest-tag">{q.tag}</span>
+          <span className="town-quest-text">
+            <span className="town-quest-title">{q.title}</span>
+            <span className="town-quest-step">{q.step}</span>
+          </span>
+        </button>
+      </li>
+    );
+  }
 }

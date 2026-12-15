@@ -4,10 +4,10 @@ import { clockLabel, GAME_DAY_MS, gameHour, glowOf, lightningAt, nightOf, SKIES,
 const HOUR_MS = GAME_DAY_MS / 24;
 
 describe('the town’s clock', () => {
-  it('a day of the game is 48 real minutes; an hour is two', () => {
-    expect(GAME_DAY_MS).toBe(48 * 60 * 1000);
+  it('a day of the game is 14 min 20 s real time; an hour is about 36 s', () => {
+    expect(GAME_DAY_MS).toBe(14 * 60 * 1000 + 20 * 1000);
     expect(gameHour(0)).toBe(0);
-    expect(gameHour(2 * 60 * 1000)).toBeCloseTo(1, 6);
+    expect(gameHour(GAME_DAY_MS / 24)).toBeCloseTo(1, 6);
     expect(gameHour(GAME_DAY_MS + 13.5 * HOUR_MS)).toBeCloseTo(13.5, 6);
     // (a time before 1970 still gives an hour of the day)
     expect(gameHour(-HOUR_MS)).toBeCloseTo(23, 6);
@@ -73,7 +73,9 @@ describe('the town’s weather', () => {
   it('one sky eases into the next: no jump in the mix from second to second', () => {
     const slotMs = SLOT_HOURS * HOUR_MS;
     let last = skyAt(0, 'rain').mix;
-    for (let t = 0; t < slotMs * 12; t += 1000) {
+    // steps of one old second (1/2880 of the day), so the eased change per step keeps its old size
+    const step = GAME_DAY_MS / 2880;
+    for (let t = 0; t < slotMs * 12; t += step) {
       const m = skyAt(t, 'rain').mix;
       expect(Math.abs(m.rain - last.rain)).toBeLessThan(0.03);
       expect(Math.abs(m.cloud - last.cloud)).toBeLessThan(0.03);

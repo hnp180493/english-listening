@@ -8,6 +8,11 @@ import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { prefersReducedMotion } from '../../core/motion';
 import { hrefFor, navigate, parseHash } from '../../core/nav';
 import { CITY_INVITE_HEARTS } from '../../core/town/city';
+import { dueRelisten } from '../../core/town/episodes';
+import { useAiStatus } from '../../core/ai';
+import { anyPing, useChatPings, usePartnerTextRunner } from '../chat/pings';
+import { chatName } from '../chat/context';
+import { holdGameClock, releaseGameClock } from '../../core/town/gameClock';
 import { knowsFact, lineProgress, townDay, typedTotals } from '../../core/town/progress';
 import { cafeXuLeft } from '../../core/town/cafe';
 import { useTownCafe } from '../../core/town/cafeStore';
@@ -95,14 +100,13 @@ import { spotToRestore, useSpotSaver } from './townSpot';
 import QuestTracker from './QuestTracker';
 import RideButton from './RideButton';
 import { AffectionWheel } from './affection/AffectionWheel';
+import { AffectionSay, type AffectionSaySpeech } from './affection/AffectionSay';
 import { affectionPeople, useAffectionKey, usePartnerNear } from './affection/affectionModel';
 import CarRadio from './scenes/CarRadio';
 import { CAR_RADIO } from './scenes/things';
 import { listensOnTheMove, stageHeld, useRadioOffWhenParked } from './scenes/rideRadio';
-import { followed, townQuests } from './quests';
+import { followed, townQuests, waitingQuest } from './quests';
 import './town.css';
-import { useAiStatus } from '../../core/ai';
-import { chatPeople } from '../chat/access';
 import { isPlayTile, type PlayTile } from '../../core/town/playMenu';
 import PlayTour from './PlayTour';
 import { notePlayUsed, usePlayMenu } from './playMenuUi';
@@ -297,6 +301,17 @@ export default function TownPage() {
   const [linked] = useState<PlaceId | null>(() => (isPlaceId(params.talk) && overview.places.some((p) => p.place.id === params.talk && p.built) ? params.talk : null));
   const talkCount = useRef(0);
   const [talk, setTalk] = useState<Talk | null>(() => (linked ? beginTalk(linked, 0) : null));
+  // a conversation slows the game's clock to half speed (core/town/gameClock.ts TALK_HELD): from its start to its end, and to the page's end
+  useEffect(() => {
+    if (!talk) return;
+    holdGameClock();
+    const end = () => releaseGameClock();
+    window.addEventListener('pagehide', end);
+    return () => {
+      window.removeEventListener('pagehide', end);
+      releaseGameClock();
+    };
+  }, [talk]);
   // a linked talk starts where it happens: the player stands at the room's door or at their spot outside
   const [startAt] = useState(() => {
     // back from Westbay: off the no. 9 at the bus station
@@ -348,6 +363,8 @@ export default function TownPage() {
   // an episode's neighbour who drops in is in the room (Episode.tsx: from their first line of each pass)
   const [visitorIn, setVisitorIn] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  /** The line said after a "Thân mật" act (the bubble over the one who says it). */
+  const [affSay, setAffSay] = useState<AffectionSaySpeech | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
   const soundRef = useRef(ui.sound);
   useEffect(() => {
@@ -376,9 +393,6 @@ export default function TownPage() {
   useEffect(() => markSeenToday(), []);
   // the clock of the page's day-bound things, re-read every minute (the Saturday's guest, the children's ages)
   const [minute, setMinute] = useState(() => Date.now());
-  // "Nhắn tin" (docs/chat.md) only once it can be used: an AI key, and somebody close enough (features/chat/access)
-  const aiOn = useAiStatus().configured;
-  const chatHidden = !aiOn || chatPeople(progressNow, life, minute).length === 0;
   useEffect(() => {
     const id = window.setInterval(() => setMinute(Date.now()), 60_000);
     return () => window.clearInterval(id);
@@ -429,7 +443,8 @@ export default function TownPage() {
       return { id, skin: profile.skin, hair: i % 2 === 0 ? other : profile.hairColor, toddler: age === 't' };
     });
   }, [kidsKey, profile]);
-  const state = useMemo(() => ({ ...stageStateOf(overview, theme), look, extraDecor, farm, body, playerName: profile?.name, kids }), [overview, theme, look, extraDecor, farm, body, profile?.name, kids]);
+  const deliveringTo = carried?.state === 'carrying' ? carried.order.to : null;
+  const state = useMemo(() => ({ ...stageStateOf(overview, theme, deliveringTo), look, extraDecor, farm, body, playerName: profile?.name, kids }), [overview, theme, deliveringTo, look, extraDecor, farm, body, profile?.name, kids]);
   const lotLabels = useMemo(() => lotLabelsOf(overview), [overview]);
   const suggested = useMemo(() => suggestedPlace(overview.places), [overview.places]);
   // today's chapter of a long story of Westbay that is played here in the town (docs/town.md §21): the stories are the
@@ -487,7 +502,22 @@ export default function TownPage() {
     () => ({ cafe: cafeXuLeft(cafeDay, townDay(Date.now())) > 0, carrying, deliveries: deliveryOn ? deliveriesLeft : 0, caseToday: caseOn ? caseToday : null }),
     [cafeDay, carrying, deliveriesLeft, caseToday, deliveryOn, caseOn],
   );
-  const quests = useMemo(() => townQuests(overview.places, suggested?.place.id ?? null, townStory, jobs), [overview.places, suggested, townStory, jobs]);
+  const quests = useMemo(() => {
+    // the re-listens that have come due (practice: their own quests, never the story's next step)
+    const progressNow = loadTownProgress();
+    const now = Date.now();
+    const relistens = overview.places.flatMap((p) => {
+      const due = dueRelisten(progressNow, p.place.id, now);
+      return due ? [{ placeId: p.place.id, order: due.episode.order, title: due.episode.title }] : [];
+    });
+    const list = townQuests(overview.places, suggested?.place.id ?? null, townStory, jobs, relistens);
+    // nothing open: say what would open the next story (quests.ts waitingQuest), so the learner knows what to do
+    if (list.length === 0) {
+      const hint = waitingQuest(loadTownProgress());
+      if (hint) return [hint];
+    }
+    return list;
+  }, [overview.places, suggested, townStory, jobs]);
   // an order of Emma's in hand with its clock running is THE quest (its card counts down; who it is for stays the puzzle)
   const quest = carried?.state === 'carrying' && carried.until !== null ? (quests.find((q) => q.id === 'job:carry') ?? followed(quests, questPick)) : followed(quests, questPick);
   // the clock starts as the learner sets off: Emma's panel closed with the order in hand
@@ -1310,6 +1340,9 @@ export default function TownPage() {
   const nearResident = near?.kind === 'resident' ? near.placeId : null;
   const giftState = useGiftState(nearResident);
   const canGiftNear = giftState === 'ready';
+  // a gift in hand beside a resident: offered on its own (the prompt may be for something else right here)
+  const giftHintOk = townReady && !talk && !build && !activity && !map && !gifting && !!nearResident && giftState === 'none' && near?.kind === 'resident';
+  const giftNearOk = townReady && !talk && !build && !activity && !map && !gifting && !!nearResident && canGiftNear && near?.kind === 'resident';
   // beside somebody this character can court (or the spouse): "Hẹn hò" opens their page (docs/town.md §15)
   const canLoveNear = playMenu.shown.includes('love') && !!nearResident && !!profile && townRomanceSteps(nearResident).length > 0;
   // "Thân mật" (./affection): beside the partner, or with a child walking along: a wheel of hugs and kisses (F)
@@ -1357,7 +1390,26 @@ export default function TownPage() {
   // a card at the bottom (Leo's welcome, a tour, how a delivery ended): the ride's buttons, its radio and a keeper's
   // shout wait (they would sit on the card's buttons on a phone); nothing at the bottom ever covers a card
   const bottomCard = showWelcome || !!shownTour || deliveryEnded;
-  const menuHidden = useMemo(() => ACTIVITIES.filter((a) => (a.id === 'chat' ? chatHidden : isPlayTile(a.id) && !playMenu.shown.includes(a.id))).map((a) => a.id), [chatHidden, playMenu.shown]);
+  const menuHidden = useMemo(() => ACTIVITIES.filter((a) => isPlayTile(a.id) && !playMenu.shown.includes(a.id)).map((a) => a.id), [playMenu.shown]);
+  // Nhắn tin's signs and the partner who texts first (docs/chat.md §10, §12): the text is written when it comes due while
+  // the learner is here (one request), a toast says so, and a dot stays on "Chơi" / Nhắn tin until it is read
+  const aiReady = useAiStatus().configured;
+  const chatOn = aiReady && playMenu.shown.includes('chat');
+  const chatPings = useChatPings(progressNow, life, chatOn);
+  usePartnerTextRunner(
+    progressNow,
+    life,
+    chatOn && townReady,
+    useCallback((who: string, text: string) => {
+      const first = text.length > 60 ? `${text.slice(0, 57).trimEnd()}…` : text;
+      setToast(tl`${chatName(who)} nhắn: “${first}” · Chơi → Nhắn tin`);
+    }, []),
+  );
+  const pinged = useMemo(() => {
+    if (!anyPing(chatPings)) return undefined;
+    const names = [...new Set([...chatPings.unread, ...chatPings.due])].map(chatName).filter(Boolean);
+    return { chat: tl`${names.join(', ')} nhắn cho bạn` };
+  }, [chatPings]);
   // a resident greets the player who stops beside them, in free play only (friends/useGreeting)
   const greetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && ui.greet && ui.sound;
   const greet = useGreeting(near, greetFree, useCallback((id: PlaceId) => stage.current?.act(id, 'wave'), []));
@@ -1473,7 +1525,11 @@ export default function TownPage() {
                   if (!q.target || !stage.current?.travelTo(q.target, 'walk', () => openActivity(game, 'hud'))) openActivity(game, 'hud');
                   return;
                 }
-                if (q.id.startsWith('season:') && townStory && q.target?.kind === 'resident') {
+                if (q.id.startsWith('relisten:') && q.target?.kind === 'resident') {
+                  // a re-listen: to the resident, then that re-listen opens (talking to them would start the next episode)
+                  const id = q.target.id;
+                  if (!stage.current?.walkTo(id, () => goTalk(id, false, 'place', true))) goTalk(id, false, 'place', true);
+                } else if (q.id.startsWith('season:') && townStory && q.target?.kind === 'resident') {
                   const id = townStory.id;
                   void stage.current?.walkTo(q.target.id, () => openStory(id));
                 } else if (q.target?.kind === 'resident') {
@@ -1502,6 +1558,7 @@ export default function TownPage() {
           playOpen={shownActivity}
           hidden={menuHidden}
           fresh={playMenu.fresh}
+          pinged={pinged}
           waiting={playMenu.waiting}
           xuRef={xuRef}
           buildRef={buildBtnRef}
@@ -1559,7 +1616,7 @@ export default function TownPage() {
           />
         )}
 
-        {((showPrompt && prompt) || canAffect) && !wheelOpen && !shownTour && (
+        {((showPrompt && prompt) || canAffect || giftNearOk || giftHintOk) && !wheelOpen && !shownTour && (
           <div className="town-prompt">
             {showPrompt && prompt && (
               <button type="button" className="btn btn-primary btn-lg" onClick={runPrompt} aria-keyshortcuts="E">
@@ -1581,13 +1638,13 @@ export default function TownPage() {
                 <span className="town-prompt-gift-label">{isFamily(life, nearResident, minute) ? 'Gia đình' : 'Hẹn hò'}</span>
               </button>
             )}
-            {showPrompt && prompt && nearResident && canGiftNear && near?.kind === 'resident' && prompt.id === nearResident && (
+            {giftNearOk && (
               <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => setGifting(nearResident)} aria-label={tl`Tặng quà cho ${overview.places.find((p) => p.place.id === nearResident)?.place.resident ?? ''}`}>
                 <Icon icon={Gift} size={18} />
                 <span className="town-prompt-gift-label">Tặng quà</span>
               </button>
             )}
-            {showPrompt && prompt && nearResident && giftState === 'none' && near?.kind === 'resident' && prompt.id === nearResident && (
+            {giftHintOk && nearResident && giftState === 'none' && near?.kind === 'resident' && (
               <span className="town-prompt-gift-hint" role="note">
                 <Icon icon={Gift} size={16} />
                 <span>Chưa có quà. Mua ở cửa hàng quà</span>
@@ -1601,7 +1658,8 @@ export default function TownPage() {
             )}
           </div>
         )}
-        {wheelOpen && <AffectionWheel stage={stage} people={affPeople} life={life} gender={profile?.gender ?? null} onToast={setToast} onClose={closeWheel} />}
+        {wheelOpen && <AffectionWheel stage={stage} people={affPeople} life={life} gender={profile?.gender ?? null} onToast={setToast} onSay={setAffSay} onClose={closeWheel} />}
+        {affSay && <AffectionSay key={affSay.key} stage={stage} say={affSay} onDone={() => setAffSay(null)} />}
 
         {/* on a phone a cheer would cover the two who talk (the panel leaves only a strip): it waits for the talk to end */}
         {/* the card waits while a panel is open (it is not lost); the first card of a kind offers to go where it says */}

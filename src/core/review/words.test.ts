@@ -376,15 +376,16 @@ describe('word admission (queue)', () => {
     expect(summarize(entries, s, 3600, NOW).heldBack).toBe(0);
   });
 
-  it('words answered today and the shared new-item budget reduce the allowance', () => {
+  it('words answered today reduce the words\' allowance; the sentences\' budget is apart', () => {
     let s = storeWith(ids('n', 10).map(fresh));
     s = withNewWord(withNewWord(s, NOW), NOW);
-    expect(s.daily).toMatchObject({ enrolled: 2, newWords: 2 });
+    expect(s.daily).toMatchObject({ enrolled: 0, newWords: 2 });
     expect(newWordsLeft(s, NOW)).toBe(WORD_NEW_PER_DAY - 2);
-    for (let i = 0; i < NEW_ENROL_PER_DAY - 3; i++) s = withEnrolled(s, NOW);
-    expect(newWordsLeft(s, NOW)).toBe(1);
+    // new sentences all the budget allows: the words' allowance does not move
+    for (let i = 0; i < NEW_ENROL_PER_DAY; i++) s = withEnrolled(s, NOW);
+    expect(newWordsLeft(s, NOW)).toBe(WORD_NEW_PER_DAY - 2);
     const adm = admitToday(collectEntries(s, emptyDrillStore(NOW), ALL, NOW), s, 3600, NOW);
-    expect(adm.admitted).toHaveLength(1);
+    expect(adm.admitted).toHaveLength(WORD_NEW_PER_DAY - 2);
     // a new day starts a new allowance
     expect(newWordsLeft(s, NOW + DAY_MS)).toBe(WORD_NEW_PER_DAY);
   });
@@ -648,7 +649,8 @@ describe('simulation with words (60 days, budget 600 s)', () => {
     expect(Math.max(...r.held)).toBeLessThanOrEqual(45);
     expect(mean(r.held.slice(30))).toBeLessThanOrEqual(mean(r.held.slice(0, 30)) + 5);
     // reviews of started words come first, so new words wait on busy days but keep coming
-    expect(r.answered).toBeGreaterThan(100);
+    // (words no longer have the sentences' budget to themselves: on busy days sentences come first and words wait)
+    expect(r.answered).toBeGreaterThan(70);
     expect(r.sentences).toBeGreaterThan(50);
   });
 });

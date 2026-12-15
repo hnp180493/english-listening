@@ -126,3 +126,18 @@
 .town-case-ask .town-reply-list {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* "Các kỳ đã giải": the solved chapters of the case, to hear again */
+.town-case-earlier-list {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.town-case-earlier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

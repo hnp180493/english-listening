@@ -22,6 +22,9 @@ import { AiErrorLine } from '../ai/AiAction';
 import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
 import { buildChatContext, chatName } from './context';
+import ChatPhoto from './ChatPhoto';
+import { markThreadSeen } from '../../core/chat/pings';
+import { chatPhotosOn, takePhoto } from './takePhoto';
 import { canChatWith } from './access';
 import MemoryView from './MemoryView';
 import { tl, tr } from '../../i18n';
@@ -70,6 +73,11 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'nearest' });
   }, [msgs.length, pending]);
+  // open on the screen: everything said so far is read here (core/chat/pings: the dots of Chơi, Nhắn tin, the list)
+  useEffect(() => {
+    const last = msgs[msgs.length - 1];
+    if (last) markThreadSeen(who, last.at);
+  }, [msgs, who]);
   useEffect(() => {
     if (window.matchMedia?.('(pointer: fine)').matches) fieldRef.current?.focus({ preventScroll: true });
   }, []);
@@ -81,14 +89,18 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
     const life = loadTownLife();
     const at = Date.now();
     if (!canChatWith(who, progress, life, at)) return;
-    const ctx = buildChatContext(who, progress, life, at);
-    if (!ctx) return;
+    const built = buildChatContext(who, progress, life, at);
+    if (!built) return;
+    // photos only when some provider makes pictures and today's are not used up (docs/chat.md §11)
+    const ctx = { ...built, photos: chatPhotosOn(at) };
     setPending({ text: t, live: '' });
     setDraft('');
     sendChatMessage(ctx, t, { onReply: (live) => setPending((p) => (p && !p.error ? { ...p, live } : p)) }).then(
       (r) => {
         // the stored reply is shown by the typing bubble until it has typed it all (TypedText onDone)
         setPending((p) => (p && !p.error ? { ...p, live: r.them.text, done: { me: r.me.id, them: r.them.id } } : null));
+        // the reply came with a photo: one picture request now, still from this click on "Gửi"
+        if (r.them.photo) void takePhoto(r.them.id, who, name, r.them.photo.desc);
         setVisit((v) => {
           const cats = { ...v.cats };
           if (r.note) for (const c of new Set(r.note.mistakes.filter((m) => m.kind === 'error').map((m) => m.cat))) cats[c] = (cats[c] ?? 0) + 1;
@@ -150,9 +162,12 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
         {msgs.map((m) =>
           m.id === pending?.done?.them ? null : m.from === 'them' ? (
             <div key={m.id} className="chat-row is-them">
-              <p className="chat-bubble" lang="en">
-                {m.text}
-              </p>
+              <div className="chat-them-body">
+                <p className="chat-bubble" lang="en">
+                  {m.text}
+                </p>
+                {m.photo && <ChatPhoto msg={m} who={who} name={name} />}
+              </div>
               <button type="button" className="btn btn-ghost btn-sm btn-icon chat-say" onClick={() => void speak(m.text, { mode: 'connected', voice })} aria-label={tl`Nghe ${name} nói`} title="Nghe">
                 <Icon icon={Volume2} size={15} />
               </button>

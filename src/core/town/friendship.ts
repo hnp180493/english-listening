@@ -27,6 +27,8 @@ import { TOWN_GIFTS, townGift, type TownGift } from '../../data/townGifts';
 import { RESIDENT_ARCS, residentArc } from '../../data/stories';
 import { storiesOfPlace } from '../../data/townStories';
 import { rawBalance } from './economy';
+import { GAME_DAY_MS } from './clockMath';
+import { gameNow } from './gameClock';
 import {
   addChoice,
   addFacts,
@@ -373,9 +375,20 @@ export function tasteOf(placeId: string, giftId: string, arc: Pick<ResidentArc, 
   return 'neutral';
 }
 
-/** A gift was already given to `placeId` today (on any browser): one a day. */
+/**
+ * The game day a gift is counted on (the game's clock: gameNow, so a sleep moves it on). Owner 2026-12-13: one gift per
+ * GAME day, not per real calendar day. Stored in the real day's bucket as `placeId-g<gameDay>`, so the daily tables keep
+ * their YYYY-MM-DD keys.
+ */
+export function giftGameDay(now: number): number {
+  return Math.floor(gameNow(now) / GAME_DAY_MS);
+}
+
+/** A gift was already given to `placeId` on this game day (on any browser): one a day. */
 export function giftedToday(progress: TownProgress, placeId: string, now: number): boolean {
-  return dayHas(progress, townDay(now), 'gifted', placeId);
+  const tag = `${placeId}-g${giftGameDay(now)}`;
+  // a game day lasts less than a real day: the gift sits in today's or yesterday's real day
+  return dayHas(progress, townDay(now), 'gifted', tag) || dayHas(progress, townDay(now - 24 * 60 * 60 * 1000), 'gifted', tag);
 }
 
 export type GiftRefusal = 'unknown' | 'none' | 'today' | 'device';
@@ -401,7 +414,8 @@ export function giveGift(progress: TownProgress, placeId: string, giftId: string
   const arc = residentArc(placeId);
   const taste = tasteOf(placeId, giftId);
   const day = townDay(now);
-  const given = updateDaily(addGiftCount(progress, 'given', giftId, device), day, device, (c) => ({ ...c, gifted: [...(c.gifted ?? []), placeId] }), false);
+  const tag = `${placeId}-g${giftGameDay(now)}`;
+  const given = updateDaily(addGiftCount(progress, 'given', giftId, device), day, device, (c) => ({ ...c, gifted: [...(c.gifted ?? []), tag] }), false);
   const w = addFriendPoints(given, placeId, GIFT_POINTS[taste], device);
   const line = arc?.reactions[taste];
   return { ok: true, progress: w.progress, taste, points: w.points, reaction: line && line.text.trim() ? line : null };

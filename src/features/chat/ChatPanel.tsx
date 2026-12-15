@@ -18,6 +18,8 @@ import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
 import type { ActivityPanelProps } from '../town/activities/types';
 import { chatName } from './context';
+import { unreadCount } from '../../core/chat/pings';
+import { sendDuePartnerTexts } from './partnerTexts';
 import { CHAT_UNLOCK_HEARTS, chatPartners, chatPeople } from './access';
 import ChatThread, { type ChatVisit } from './ChatThread';
 import './chat.css';
@@ -37,9 +39,14 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
   useEffect(() => {
     if (!open) homeRef.current?.closest('.town-build-body')?.scrollTo({ top: 0 });
   }, [open]);
+  // opening Nhắn tin is the learner's action: a partner's due text is written now (once), never in the background
+  useEffect(() => {
+    if (status.configured) void sendDuePartnerTexts(progress, life, Date.now());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening, with the values the panel opened with
+  }, [status.configured]);
   if (!status.configured) {
     return (
-      <div className="chat-setup">
+      <div className="chat-setup callout callout-warn" role="alert">
         <p className="chat-setup-line">Nhắn tin bằng tiếng Anh với người trong thị trấn cần key AI của bạn trong Cài đặt → Trợ lý AI.</p>
         <a className="btn btn-primary" href={hrefFor('settings', { section: 'ai' })}>
           Mở Cài đặt AI
@@ -92,9 +99,11 @@ function ContactList({ people, now, onOpen, partners }: { people: readonly strin
         const msgs = threadOf(threads, who).msgs;
         const last = msgs[msgs.length - 1];
         const name = chatName(who);
+        // messages not opened yet on this browser (core/chat/pings): a dot and the name in bold
+        const unread = unreadCount(threads, who, now);
         return (
           <li key={who}>
-            <button type="button" className="chat-contact" onClick={() => onOpen(who)}>
+            <button type="button" className={'chat-contact' + (unread > 0 ? ' is-unread' : '')} onClick={() => onOpen(who)} aria-label={unread > 0 ? tl`${name}: ${unread} tin chưa đọc` : undefined}>
               <Portrait placeId={who as PlaceId} name={name} size={40} mood={last?.from === 'them' ? last.mood : undefined} />
               <span className="chat-contact-text">
                 <span className="chat-contact-name">
@@ -110,6 +119,7 @@ function ContactList({ people, now, onOpen, partners }: { people: readonly strin
                 )}
               </span>
               {last && <span className="chat-contact-when meta">{shortWhen(last.at, now)}</span>}
+              {unread > 0 && <span className="chat-contact-dot" aria-hidden="true" />}
               <Icon icon={ChevronRight} size={16} className="chat-contact-go" />
             </button>
           </li>

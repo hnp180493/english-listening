@@ -53,7 +53,7 @@ export const ARC: ResidentArc = {
       scene: 'Zoe ngồi ở góc quán cà phê, trước mặt là một tờ giấy viết kín chữ.',
       level: 2,
       setting: { kind: 'inside', room: 'cafe' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       learn: ['cinema:likes-novels', 'cinema:likes-chocolate'],
       lines: [
         { id: 'cinema-4-01', who: 'them', text: "Oh good, you're here. I made you a list.", vi: 'Ồ may quá, bạn đến rồi. Tôi làm cho bạn một danh sách này.' },

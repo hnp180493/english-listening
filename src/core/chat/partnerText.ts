@@ -1,0 +1,116 @@
+// The partner texts first now and then (docs/chat.md "Người yêu tự nhắn"): every 0.5 to 1.5 GAME days, picked at random, the
+// partner's own message is written by the AI ONCE, when the learner opens "Nhắn tin" (ChatPanel). Nothing runs in the
+// background: the due time is kept on this browser (KEYS.chatPartnerNext, device-local: it is a time of this browser's
+// game clock, which every machine keeps on its own), it is moved on before the request, so one due message is one
+// request, and a failed request is simply not retried until the next due time.
+
+import { aiText, AiError } from '../ai';
+import { KEYS, loadJSON, saveJSON } from '../storage';
+import { GAME_DAY_MS } from '../town/clockMath';
+import { CHAT_MOODS, type ChatMood, type ChatMsg } from './types';
+import { chatSystem, splitTurn, type ChatContext } from './prompt';
+import { agoText, contextWithMemory } from './send';
+import { loadChatThreads } from './store';
+import { chatWindow, newMsgId, threadOf } from './threads';
+
+export const PARTNER_GAP_MIN_DAYS = 0.5;
+export const PARTNER_GAP_MAX_DAYS = 1.5;
+/** An ex texts far less often (owner 2026-12-14: "lâu lâu vợ cũ/người yêu cũ cũng nhắn … khoảng 10-30 ngày", then "4-7 ngày", then "3-5"). */
+export const EX_GAP_MIN_DAYS = 3;
+export const EX_GAP_MAX_DAYS = 5;
+
+/** When each partner texts first next: game time of this browser (gameNow), by person. */
+export type PartnerSchedule = Readonly<Record<string, number>>;
+
+/**
+ * The next time this partner texts, in GAME time (gameNow): 0.5 to 1.5 game days after `gameMs` (an ex: 3 to 5), any
+ * time in between equally likely (owner 2026-12-14: "tin nhắn lâu qá, đổi lại 0.75-2 và 3-5", 2026-12-15: "tin nhắn giảm 0.5-1.5").
+ * The game clock stands still while the app is shut, so the gap counts only the days the learner actually plays.
+ */
+export function nextPartnerTextAt(gameMs: number, rnd: () => number = Math.random, ex = false): number {
+  const min = ex ? EX_GAP_MIN_DAYS : PARTNER_GAP_MIN_DAYS;
+  const max = ex ? EX_GAP_MAX_DAYS : PARTNER_GAP_MAX_DAYS;
+  const days = min + Math.min(1, Math.max(0, rnd())) * (max - min);
+  return gameMs + Math.round(days * GAME_DAY_MS);
+}
+
+/**
+ * The partner's FIRST text on this browser comes a few minutes into the town, not 0.5 to 1.5 game days later (owner
+ * 2026-12-14: "Cho tới sớm"; dating since the night before, nothing had come). Game ms run at the real pace in town.
+ */
+export const FIRST_TEXT_MIN_MS = 2 * 60 * 1000;
+export const FIRST_TEXT_MAX_MS = 5 * 60 * 1000;
+
+export function firstPartnerTextAt(gameMs: number, rnd: () => number = Math.random): number {
+  return gameMs + FIRST_TEXT_MIN_MS + Math.floor(rnd() * (FIRST_TEXT_MAX_MS - FIRST_TEXT_MIN_MS));
+}
+
+/** The schedule's mark that this partner has written first on this browser (kept with the times, same key). */
+const wroteKey = (who: string) => `${who}#wrote`;
+
+export function partnerHasWritten(s: PartnerSchedule, who: string): boolean {
+  return typeof s[wroteKey(who)] === 'number';
+}
+
+export function markPartnerWrote(who: string, at: number): void {
+  setPartnerNext(wroteKey(who), Math.max(1, at));
+}
+
+/**
+ * The time to set now for `who`, or null to leave the schedule: none yet → the first (a few minutes for a partner who
+ * has never written here, 3 to 5 days for an ex); a partner who has never written whose time is further than the
+ * first would be (set by an earlier build) → pulled in.
+ */
+export function partnerScheduleFix(s: PartnerSchedule, who: string, ex: boolean, game: number, rnd: () => number = Math.random): number | null {
+  const at = s[who];
+  if (ex) return at == null ? nextPartnerTextAt(game, rnd, true) : null;
+  if (partnerHasWritten(s, who)) return at == null ? nextPartnerTextAt(game, rnd) : null;
+  return at == null || at > game + FIRST_TEXT_MAX_MS ? firstPartnerTextAt(game, rnd) : null;
+}
+
+/** Due when a game time is set and it has come (compare with gameNow, not the real clock). */
+export function partnerTextDue(s: PartnerSchedule, who: string, now: number): boolean {
+  const at = s[who];
+  return typeof at === 'number' && now >= at;
+}
+
+/** The schedule with `who`'s next time set (0 clears it). */
+export function withPartnerNext(s: PartnerSchedule, who: string, at: number): PartnerSchedule {
+  const { [who]: _old, ...rest } = s;
+  return at > 0 ? { ...rest, [who]: Math.floor(at) } : rest;
+}
+
+/** This browser's schedule (only numbers kept). */
+export function loadPartnerSchedule(): PartnerSchedule {
+  const raw = loadJSON<Record<string, unknown>>(KEYS.chatPartnerNext, {});
+  const out: Record<string, number> = {};
+  for (const [who, at] of Object.entries(raw)) if (typeof at === 'number' && Number.isFinite(at) && at > 0) out[who] = at;
+  return out;
+}
+
+export function setPartnerNext(who: string, at: number): void {
+  saveJSON(KEYS.chatPartnerNext, withPartnerNext(loadPartnerSchedule(), who, at));
+}
+
+/** The cue the AI gets as the user's turn: the system prompt says it is only a cue, never the learner's words. */
+export const FIRST_CUE = '(cue: write your text now)';
+
+/** One message from the partner, written by the AI (throws AiError or Error on failure, nothing stored). */
+export async function writePartnerText(ctx: ChatContext, opts: { signal?: AbortSignal; now?: number } = {}): Promise<ChatMsg> {
+  const now = opts.now ?? Date.now();
+  const msgs = chatWindow(threadOf(loadChatThreads(), ctx.who));
+  const last = msgs[msgs.length - 1];
+  const since = last ? (agoText(last.at, now) === 'today' ? 'earlier today' : agoText(last.at, now)) : 'you met';
+  const res = await aiText({
+    system: chatSystem(contextWithMemory(ctx, now), { since, recent: msgs }),
+    messages: [{ role: 'user', content: FIRST_CUE }],
+    maxTokens: 300,
+    reasoning: 'off',
+    temperature: 0.9,
+    signal: opts.signal,
+  });
+  const { reply, tail } = splitTurn(res.text);
+  if (!reply || reply === FIRST_CUE) throw new AiError('bad-response', 'Tin không dùng được.');
+  const mood: ChatMood = (CHAT_MOODS as readonly string[]).includes(tail?.mood as string) ? (tail!.mood as ChatMood) : 'neutral';
+  return { id: newMsgId(now), at: now, from: 'them', text: reply, mood };
+}

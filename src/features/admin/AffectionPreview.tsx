@@ -8,6 +8,7 @@ import { Vector3 } from 'three';
 import { canvasOf, charStudio, paint } from '../town/three/offscreen';
 import { createPerson, type Character3DPlus } from '../town/three/chars/person';
 import { pairDrive, type PairAct } from '../town/three/chars/pairPose';
+import { armSize } from '../town/three/chars/armSize';
 import { passerLook, profileLook } from '../town/three/chars/looks';
 import { avatarOf } from '../town/three/chars/vrmPeople';
 import { carrySpot, DECLINE_SPEC, KID_SPECS, liftHeight, pairGap, PARTNER_SPECS, tossHeight, type ActSpec } from '../town/affection/pairStage';
@@ -120,8 +121,9 @@ async function drawAct(cs: readonly (HTMLCanvasElement | null)[], pair: Pair, ac
   }
   const pitch = pair.kid ? Math.atan2(tallB * 0.95 - tall * 0.78, Math.max(0.1, gap)) : Math.atan2(tallB - tall, Math.max(0.08, gap) * 1.6);
   const kiss = pose === 'kiss';
-  A.animator.pair = pairDrive({ act: pose, role: 'a', k: spec.key, w: 1, side: spec.side ? sideA : kiss ? 1 : sideA, pitch });
-  B.animator.pair = pairDrive({ act: pose, role: 'b', k: spec.key, w: 1, side: spec.side ? sideB : kiss ? -1 : sideB, pitch: -pitch });
+  const hold = pose === 'hands' && !pair.classic;
+  A.animator.pair = pairDrive({ act: pose, role: 'a', k: spec.key, w: 1, side: spec.side ? sideA : kiss ? 1 : sideA, pitch, reach: hold ? { gap, me: armSize(A.root, tall), other: armSize(B.root, tallB) } : undefined });
+  B.animator.pair = pairDrive({ act: pose, role: 'b', k: spec.key, w: 1, side: spec.side ? sideB : kiss ? -1 : sideB, pitch: -pitch, reach: hold ? { gap, me: armSize(B.root, tallB), other: armSize(A.root, tall) } : undefined });
   // lean: the other one leans on the learner (the learner a man: she leans on him)
   if (pose === 'lean') {
     A.animator.pair = pairDrive({ act: pose, role: 'b', k: spec.key, w: 1, side: sideA });
@@ -147,11 +149,12 @@ async function drawAct(cs: readonly (HTMLCanvasElement | null)[], pair: Pair, ac
   cam.aspect = w / h;
   cam.fov = 24;
   const top = Math.max(tall, tallB + bUp) * 1.15;
-  const mid = top * 0.5;
-  const dist = (top * 0.62) / Math.tan((cam.fov * Math.PI) / 360);
+  // `…&face`: the heads only, to see a kiss meet (2026-12-14)
+  const mid = FACE ? top * 0.8 : top * 0.5;
+  const dist = ((FACE ? top * 0.13 : top * 0.62) / Math.tan((cam.fov * Math.PI) / 360));
   // side on to a face-to-face pair (+z), a little turned; then from the learner's front-left (a child carried there).
   // A side-by-side pair: from the front, then from higher and to the side
-  const yaws = spec.side ? [Math.PI / 2 - 0.35, Math.PI / 2 + 0.7] : [Math.PI / 2 - 0.12, -0.65];
+  const yaws = FACE ? [Math.PI / 2, -Math.PI / 2] : spec.side ? [Math.PI / 2 - 0.35, Math.PI / 2 + 0.7] : [Math.PI / 2 - 0.12, -0.65];
   const cx = (ax + bx) / 2;
   const cz = (az + bz) / 2;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -159,7 +162,7 @@ async function drawAct(cs: readonly (HTMLCanvasElement | null)[], pair: Pair, ac
     const c = cs[v];
     if (!c) continue;
     const yaw = yaws[v] ?? yaws[0];
-    cam.position.set(cx + Math.cos(yaw) * dist, mid + dist * (v ? 0.3 : 0.12), cz + Math.sin(yaw) * dist);
+    cam.position.set(cx + Math.cos(yaw) * dist, mid + dist * (FACE ? 0 : v ? 0.3 : 0.12), cz + Math.sin(yaw) * dist);
     cam.near = 0.02;
     cam.far = 30;
     cam.lookAt(cx, mid, cz);
@@ -180,6 +183,8 @@ async function drawAct(cs: readonly (HTMLCanvasElement | null)[], pair: Pair, ac
 /** `…?hug=2`: only that pair (0-based), drawn larger. */
 const ONLY = typeof window !== 'undefined' ? /[?&]hug=(\d)/.exec(window.location.hash)?.[1] : undefined;
 const SHOWN = ONLY !== undefined ? PAIRS.filter((_, i) => i === Number(ONLY)) : PAIRS;
+/** `…?hug=0&face`: framed on the heads. */
+const FACE = typeof window !== 'undefined' && /[?&]face/.test(window.location.hash);
 const W = ONLY !== undefined ? 220 : 150;
 const H = ONLY !== undefined ? 300 : 210;
 

@@ -59,6 +59,7 @@ import type { QuickChat } from './town/quickChatTypes';
 import { CAST_VOICES } from './town/voices';
 import { PLAYER_FEMALE, romanceAudioText, romanceVoice, type SceneCast } from './town/romanceAudio';
 import { dramaClipLines } from './town/dramaAudio';
+import { affectionClipLines } from './town/affectionLines';
 import { LIFE_GREETINGS } from '../data/gossip/greetings';
 import { RIDE_SHOUTS, type RideShout } from '../data/rideShouts';
 import type { LifeGreeting } from './town/gossip';
@@ -190,6 +191,8 @@ export interface InventoryContent {
    * people and Mrs Penrose speak in the browser's voice and have no clips.
    */
   drama?: ReturnType<typeof dramaClipLines>;
+  /** "Thân mật" (core/town/affectionLines): what the partners and the children say in an act, in each voice. */
+  affection?: ReturnType<typeof affectionClipLines>;
   /** "The town knows" (core/town/gossip.ts): each resident's two greetings about the learner's life, connected only (useGreeting plays them connected). */
   lifeGreetings?: readonly LifeGreeting[];
   /** A keeper's shout when their vehicle is taken (data/rideShouts.ts): the town's keepers only, connected only (RideButton plays it connected). */
@@ -224,6 +227,7 @@ export function defaultInventoryContent(): InventoryContent {
     deliveries: DELIVERIES,
     cityJobs: CITY_JOBS,
     drama: dramaClipLines(),
+    affection: affectionClipLines(),
     lifeGreetings: LIFE_GREETINGS,
     rideShouts: RIDE_SHOUTS,
     westbay: westbayClipLines(),
@@ -645,6 +649,7 @@ export function buildAudioInventory(content: InventoryContent = defaultInventory
   if (content.cityJobs) addCityJobs(c, content.cityJobs);
   if (content.cityOutings) addCityOutings(c, content.cityOutings);
   for (const d of content.drama ?? []) c.add('town', d.id, 'main', 'connected', d.text, false, d.voice);
+  for (const a of content.affection ?? []) c.add('town', a.id, 'main', 'connected', a.text, false, a.voice);
   for (const g of content.lifeGreetings ?? []) {
     const p = storyLinePlayback({ ...g, who: 'them' }, { placeId: g.placeId }, 'connected');
     c.add('town', g.id, 'main', p.mode, p.text, false, p.voice);

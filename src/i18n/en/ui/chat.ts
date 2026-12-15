@@ -43,6 +43,12 @@ const chat: Record<string, string> = {
   'AI ghi lại từ những gì bạn kể, có thể nhớ nhầm. Xóa điều nào thì nhân vật quên điều đó.': 'Written by AI from what you told them; it can remember wrongly. Delete a note and the character forgets it.',
   '{} sẽ quên hết những gì đã nhớ về bạn. Đoạn chat vẫn giữ. Tiếp tục?': '{0} will forget everything they remember about you. The chat stays. Continue?',
   'Quên hết': 'Forget everything',
+  '{} đang gửi ảnh…': '{0} is sending a photo…',
+  'Ảnh không còn trên máy này.': 'The photo is no longer on this device.',
+  'Ảnh nằm ở máy đã nhận nó.': 'The photo is on the device that received it.',
+  'Hôm nay đã hết lượt ảnh trên máy này.': 'No more photos today on this device.',
+  'Ảnh không gửi được.': 'The photo could not be sent.',
+  '{}: {} tin chưa đọc': '{0}: {1} unread {1|message|messages}',
 };
 
 export default chat;

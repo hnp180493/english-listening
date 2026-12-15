@@ -132,12 +132,23 @@ function todayOf(store: ReviewStore, now: number): DailyView {
 }
 
 /**
- * New words that may still start today: WORD_NEW_PER_DAY minus those answered today, and never more than the
- * shared new-item budget (NEW_ENROL_PER_DAY − enrolled) leaves.
+
+ * New words that may still start today: WORD_NEW_PER_DAY minus those answered today. Their own allowance: the
+ * sentences' budget (NEW_ENROL_PER_DAY) is not shared with them any more.
  */
 export function newWordsLeft(store: ReviewStore, now: number): number {
   const d = todayOf(store, now);
-  return Math.max(0, Math.min(WORD_NEW_PER_DAY - (d.newWords ?? 0), NEW_ENROL_PER_DAY - d.enrolled));
+  return Math.max(0, WORD_NEW_PER_DAY - (d.newWords ?? 0));
+}
+
+/**
+ * New sentences (budgeted enrolments: dictation, pairs, talk lines) that may start in a day with `totalSec` of review
+ * time: NEW_ENROL_PER_DAY at the default 10 minutes, one more for every extra minute the learner chose (15 minutes in
+ * Cài đặt, or "Ôn thêm 5 phút"). The 60-day simulation holds the backlog at 10 a day for 10 minutes; a longer day
+ * carries proportionally more. Words have their own allowance (newWordsLeft).
+ */
+export function newSentencesPerDay(totalSec: number): number {
+  return Math.max(NEW_ENROL_PER_DAY, Math.round(totalSec / 60));
 }
 
 function secondsOf(list: readonly { kind: ReviewKind }[]): number {
@@ -316,7 +327,7 @@ export function summarize(
     budgetSec: total,
     spentSec: spent,
     capLeftSec: capLeft,
-    enrolLeft: heldBack > 0 ? 0 : Math.max(0, NEW_ENROL_PER_DAY - daily.enrolled),
+    enrolLeft: heldBack > 0 ? 0 : Math.max(0, newSentencesPerDay(total) - daily.enrolled),
     suspended,
     nextAt: nextAvailable(entries, now),
   };

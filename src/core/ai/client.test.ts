@@ -105,13 +105,15 @@ describe('retry, timeout, abort', () => {
     expect(l.usage.getAiUsage().byProvider.gemini).toMatchObject({ requests: 1, errors: 0, inputTokens: 3, outputTokens: 2 });
   });
 
-  it('retries 5xx at most twice with exponential backoff + jitter, then throws', async () => {
+  it('retries 5xx at most twice with exponential backoff + jitter, then once on the lighter model, then throws', async () => {
     const l = await load();
     setup(l);
     const calls = mockFetch(() => json(503, { error: { code: 503, message: 'overloaded' } }));
     const e = await caught(l.client.aiText({ messages: msgs }));
     expect(e.code).toBe('server');
-    expect(calls).toHaveLength(3);
+    // three on the chosen model, one on its lighter one (busyFallback)
+    expect(calls).toHaveLength(4);
+    expect(calls[3].url).toContain('gemini-3.5-flash-lite');
     expect(l.sleeps).toEqual([800 + 200, 1600 + 200]);
     expect(l.usage.getAiUsage().byProvider.gemini).toMatchObject({ requests: 0, errors: 1 });
   });
@@ -134,14 +136,15 @@ describe('retry, timeout, abort', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('times out a hanging request with code timeout (no retry)', async () => {
+  it('times out a hanging request with code timeout (no retry; one try on the lighter model)', async () => {
     const l = await load();
     setup(l);
     const calls = mockFetch(hang);
     const e = await caught(l.client.aiText({ messages: msgs }, { timeoutMs: 20 }));
     expect(e.code).toBe('timeout');
     expect(e.message).toContain('quá lâu');
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
+    expect(calls[1].url).toContain('gemini-3.5-flash-lite');
     expect(calls[0].signal?.aborted).toBe(true);
   });
 

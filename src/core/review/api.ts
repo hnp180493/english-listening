@@ -302,7 +302,7 @@ export function recordReview(id: CardId, grade: Grade, opts: RecordOptions): Rec
     let next = base;
     if (r.card) next = withCard(next, r.card);
     if (r.reason === 'enrolled' && r.budgeted) next = withEnrolled(next, now);
-    // A word answered for the first time: a new item of today (shared new-item budget + new-word allowance).
+    // A word answered for the first time: one of the new words of today (its own allowance, apart from the sentences).
     if (p.kind === 'word' && prev && prev.lastGrade === undefined && (r.reason === 'graded' || r.reason === 'lapsed')) {
       next = withNewWord(next, now);
     }

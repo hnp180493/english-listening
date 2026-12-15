@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { isDeviceLocalKey, KEYS } from '../storage';
+import { GAME_DAY_MS as DAY } from '../town/clockMath';
+import { FIRST_CUE, nextPartnerTextAt, partnerTextDue, PARTNER_GAP_MAX_DAYS, PARTNER_GAP_MIN_DAYS, withPartnerNext } from './partnerText';
+import { chatSystem, openingTexts, REVIEW_MARK, type ChatContext } from './prompt';
+import type { ChatMsg } from './types';
+
+const NOW = Date.UTC(2026, 11, 14, 12);
+const msg = (at: number, from: 'me' | 'them', text: string): ChatMsg => ({ id: `m${at}`, at, from, text });
+const CTX: ChatContext = { who: 'lily', name: 'Lily', persona: 'A florist.', player: { name: 'Nam', gender: 'male' }, hearts: 9, relation: 'dating', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening' };
+
+describe('nextPartnerTextAt', () => {
+  it('is 0.5 to 1.5 days from now, any time between', () => {
+    expect(PARTNER_GAP_MIN_DAYS).toBe(0.5);
+    expect(PARTNER_GAP_MAX_DAYS).toBe(1.5);
+    expect(nextPartnerTextAt(NOW, () => 0)).toBe(NOW + Math.round(0.5 * DAY));
+    expect(nextPartnerTextAt(NOW, () => 1)).toBe(NOW + Math.round(1.5 * DAY));
+    expect(nextPartnerTextAt(NOW, () => 0.5)).toBe(NOW + DAY);
+  });
+});
+
+describe('the schedule', () => {
+  it('is due only once the time has come, and never when unset; 0 clears a time', () => {
+    const s = withPartnerNext({}, 'lily', NOW + DAY);
+    expect(partnerTextDue(s, 'lily', NOW)).toBe(false);
+    expect(partnerTextDue(s, 'lily', NOW + DAY)).toBe(true);
+    expect(partnerTextDue({}, 'lily', NOW + 9 * DAY)).toBe(false);
+    expect(withPartnerNext(s, 'lily', 0)).toEqual({});
+  });
+
+  it('stays on this browser: a time of its own game clock means nothing on another machine', () => {
+    expect(isDeviceLocalKey(KEYS.chatPartnerNext)).toBe(true);
+  });
+});
+
+describe('the prompt when they write first', () => {
+  const recent = [msg(NOW - 3, 'me', 'I have an exam on Friday'), msg(NOW - 2, 'them', 'Good luck!')];
+  const p = chatSystem(CTX, { since: 'yesterday', recent });
+
+  it('says the user turn is only a cue, gives the last messages and asks for a mood only', () => {
+    expect(p).toContain('YOU TEXT FIRST NOW');
+    expect(p).toContain('only a cue');
+    expect(p).toContain('since yesterday');
+    expect(p).toContain('Nam: I have an exam on Friday');
+    expect(p).toContain('You: Good luck!');
+    expect(p).toContain(REVIEW_MARK);
+    expect(p).toContain('"mood"');
+    // no review of a message the learner did not write, no memory to update
+    expect(p).not.toContain('THE REVIEW');
+    expect(p).not.toContain('THE MEMORY');
+    expect(FIRST_CUE).not.toMatch(/learner/i);
+  });
+
+  it('an answer still reviews the last message', () => {
+    const t = chatSystem(CTX);
+    expect(t).toContain('THE REVIEW');
+    expect(t).not.toContain('YOU TEXT FIRST NOW');
+  });
+});
+
+describe('texts sent before the learner wrote', () => {
+  it('are kept for the prompt (the conversation sent starts with the learner)', () => {
+    const w = [msg(1, 'them', 'Miss you'), msg(2, 'them', 'Busy day?'), msg(3, 'me', 'Yes!'), msg(4, 'them', 'Aw')];
+    expect(openingTexts(w)).toEqual(['Miss you', 'Busy day?']);
+    expect(chatSystem({ ...CTX, opened: openingTexts(w) })).toContain('you had texted them: "Miss you" "Busy day?"');
+    expect(openingTexts([msg(1, 'me', 'Hi')])).toEqual([]);
+  });
+});
+
+describe('the first text is not a reply', () => {
+  it('the reply-only lines are gone from the prompt, and the reply lines stay when the learner wrote', () => {
+    const first = chatSystem(CTX, { since: 'yesterday', recent: [] });
+    expect(first).not.toContain('Answer what');
+    expect(first).not.toContain('If their message is unclear');
+    expect(first).not.toContain('If they say you got something wrong');
+    expect(first).not.toContain('first message below');
+    const reply = chatSystem(CTX);
+    expect(reply).toContain('Answer what');
+    expect(reply).toContain('If they say you got something wrong');
+  });
+});
+
+describe('an ex texts too, far less often', () => {
+  it('3 to 5 game days', async () => {
+    const { nextPartnerTextAt, EX_GAP_MIN_DAYS, EX_GAP_MAX_DAYS } = await import('./partnerText');
+    expect([EX_GAP_MIN_DAYS, EX_GAP_MAX_DAYS]).toEqual([3, 5]);
+    expect(nextPartnerTextAt(NOW, () => 0, true)).toBe(NOW + 3 * DAY);
+    expect(nextPartnerTextAt(NOW, () => 1, true)).toBe(NOW + 5 * DAY);
+  });
+});
+
+describe('the first text comes a few minutes in', () => {
+  it('a partner who never wrote here: 2 to 5 minutes, and a far time of an earlier build is pulled in; later ones 0.5 to 1.5 days; an ex as before', async () => {
+    const { partnerScheduleFix, FIRST_TEXT_MIN_MS, FIRST_TEXT_MAX_MS } = await import('./partnerText');
+    expect(partnerScheduleFix({}, 'park', false, NOW, () => 0)).toBe(NOW + FIRST_TEXT_MIN_MS);
+    expect(partnerScheduleFix({ park: NOW + 3 * DAY }, 'park', false, NOW, () => 0)).toBe(NOW + FIRST_TEXT_MIN_MS);
+    expect(partnerScheduleFix({ park: NOW + FIRST_TEXT_MAX_MS }, 'park', false, NOW)).toBeNull();
+    // once written here: the usual days, a set time left alone
+    expect(partnerScheduleFix({ 'park#wrote': 5 }, 'park', false, NOW, () => 0)).toBe(NOW + Math.round(0.5 * DAY));
+    expect(partnerScheduleFix({ park: NOW + 3 * DAY, 'park#wrote': 5 }, 'park', false, NOW)).toBeNull();
+    expect(partnerScheduleFix({}, 'cafe', true, NOW, () => 0)).toBe(NOW + 3 * DAY);
+    expect(partnerScheduleFix({ cafe: NOW + 6 * DAY }, 'cafe', true, NOW)).toBeNull();
+  });
+});

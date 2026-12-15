@@ -438,3 +438,86 @@
   align-self: flex-start;
   color: var(--text-muted);
 }
+
+/* a reply with a photo (docs/chat.md §11): the bubble and the picture under it, together as wide as a bubble */
+.chat-them-body {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  max-width: 85%;
+  min-width: 0;
+}
+.chat-them-body > .chat-bubble {
+  max-width: 100%;
+}
+.chat-photo {
+  display: block;
+  width: min(240px, 100%);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border-bottom-left-radius: var(--radius-xs);
+  background: var(--surface-2);
+}
+.chat-photo > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.chat-photo-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.chat-photo-note.is-making {
+  padding: var(--space-6) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  animation: chat-photo-pulse 1.4s ease-in-out infinite;
+}
+@keyframes chat-photo-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-photo-note.is-making {
+    animation: none;
+  }
+}
+
+/* a thread with messages not opened yet (core/chat/pings): the name in bold, a dot at the end of the row */
+.chat-contact.is-unread .chat-contact-name,
+.chat-contact.is-unread .chat-contact-last {
+  color: var(--text);
+  font-weight: 600;
+}
+.chat-contact-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+
+/* An open chat fills the sheet: only the message list scrolls, so the chat's header and the
+   compose box stay in view (a sticky header inside the sheet's own scroller did not hold). */
+.town-activity-sheet:has(.chat-thread) > .town-build-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.town-activity-sheet:has(.chat-thread) .chat-thread {
+  flex: 1;
+  min-height: 0;
+}
+.town-activity-sheet:has(.chat-thread) .chat-log,
+.town-activity-sheet:has(.chat-thread) .chat-memory {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}

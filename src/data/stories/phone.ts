@@ -45,7 +45,7 @@ export const ARC: ResidentArc = {
       scene: 'Giờ trưa ở quán Emma, Max giơ điện thoại lên tìm sóng.',
       level: 2,
       setting: { kind: 'inside', room: 'cafe' },
-      requires: { hearts: 4 },
+      requires: { hearts: 2 },
       learn: ['phone:posts-videos', 'phone:likes-iced-latte'],
       lines: [
         { id: 'phone-4-01', who: 'them', text: 'Hey! Do you know the wifi password here?', vi: 'Này! Bạn biết mật khẩu mạng ở đây không?' },

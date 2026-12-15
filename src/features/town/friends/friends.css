@@ -415,6 +415,7 @@
 }
 .town-shop-tile .town-gift-n {
   font-weight: 400;
+  white-space: nowrap;
 }
 .town-shop-foot {
   display: flex;

@@ -22,6 +22,8 @@ export interface ProviderConfig {
   ttsModel?: string;
   /** Voice name for TTS (provider specific, e.g. "Kore" for Gemini, "marin" for OpenAI). */
   ttsVoice?: string;
+  /** Image model id (only kinds whose adapter makes pictures: Gemini, OpenAI, OpenRouter). */
+  imageModel?: string;
   enabled: boolean;
 }
 
@@ -123,11 +125,26 @@ export interface TtsResult {
   mime: string;
 }
 
+/** A picture to make, optionally from reference pictures (a character's portrait: the same face and style). */
+export interface ImageRequest {
+  prompt: string;
+  /** Reference pictures, base64 without the data: prefix. */
+  refs?: readonly { data: string; mime: string }[];
+  signal?: AbortSignal;
+}
+
+export interface ImageResult {
+  image: Blob;
+  mime: string;
+}
+
 export interface Capabilities {
   text: boolean;
   json: boolean;
   tts: boolean;
   listModels: boolean;
+  /** Makes pictures (an image model is set and the adapter implements `image`). */
+  image?: boolean;
 }
 
 export interface ModelInfo {
@@ -155,6 +172,7 @@ export interface AiAdapter {
    */
   streamText?(config: ProviderConfig, req: TextRequest, onDelta: (piece: string) => void): Promise<TextResult>;
   tts?(config: ProviderConfig, req: TtsRequest): Promise<TtsResult>;
+  image?(config: ProviderConfig, req: ImageRequest): Promise<ImageResult>;
   listModels?(config: ProviderConfig, signal?: AbortSignal): Promise<ModelInfo[]>;
   /** Cheap check that key (+ model) work. Must not throw: failures come back as { ok: false }. */
   testConnection(config: ProviderConfig, signal?: AbortSignal): Promise<TestResult>;

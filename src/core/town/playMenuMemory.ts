@@ -7,7 +7,7 @@
 //   menuUsed / tourAnswered       what opening a tile / answering its tour card does to the memory
 
 /** The tiles of the menu the schedule rules, in its order ("Nhắn tin" is not one: it shows once it can be used, features/chat). */
-export const PLAY_TILES = ['cafe', 'journal', 'character', 'delivery', 'eggs', 'fish', 'gifts', 'wardrobe', 'farm', 'album', 'case', 'garage', 'love', 'memories', 'home'] as const;
+export const PLAY_TILES = ['cafe', 'journal', 'character', 'delivery', 'eggs', 'fish', 'gifts', 'wardrobe', 'farm', 'album', 'case', 'garage', 'love', 'memories', 'chat', 'home'] as const;
 export type PlayTile = (typeof PLAY_TILES)[number];
 export const isPlayTile = (id: string): id is PlayTile => (PLAY_TILES as readonly string[]).includes(id);
 
