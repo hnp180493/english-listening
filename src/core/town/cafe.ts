@@ -356,6 +356,21 @@ export function availableOrders(orders: readonly CafeOrder[], cafe: TownCafe): C
 
 // ───────────────────────── what the customer says back ─────────────────────────
 
+/** Right trays in a row from which the customers praise the run. */
+export const COMBO_PRAISE_AT = 5;
+
+/**
+ * Which kind of answer fits this tray: a miss "nope", too late "late"; a right tray the praise of a long run (from
+ * COMBO_PRAISE_AT in a row, every third one), else, from a regular, a warmer thanks half of the time, else plain thanks.
+ * `combo`: the run INCLUDING this tray. Deterministic from the seed and the customer's place.
+ */
+export function reactionKind(outcome: ShiftLine['outcome'], combo: number, regular: boolean, seed: number, n: number): CafeReactionKind {
+  if (outcome === 'wrong') return 'nope';
+  if (outcome === 'late') return 'late';
+  if (combo >= COMBO_PRAISE_AT && (combo - COMBO_PRAISE_AT) % 3 === 0) return 'combo';
+  return regular && (seed + n) % 2 === 0 ? 'regular' : 'thanks';
+}
+
 /** The customer's answer to the tray, picked from the seed (the shift's seed and the customer's place in the shift): the same inputs, the same line; different customers and shifts vary. */
 export function pickReaction(reactions: readonly CafeReaction[], placeId: string, kind: CafeReactionKind, seed: number, n: number): CafeReaction | null {
   const pool = reactions.filter((r) => r.placeId === placeId && r.kind === kind);

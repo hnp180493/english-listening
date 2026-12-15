@@ -93,11 +93,14 @@ export const orderTier = (o: Pick<CafeOrder, 'level' | 'tier'>): CafeTier => o.t
 export const CAFE_BASE_ORDERS = 10;
 export const isBaseOrder = (id: string): boolean => Number(id.slice(id.lastIndexOf('-') + 1)) <= CAFE_BASE_ORDERS;
 
-/** What a customer says back after the tray. `late`: the patience ran out and they leave. */
-export type CafeReactionKind = 'thanks' | 'nope' | 'late';
+/**
+ * What a customer says back after the tray. `late`: the patience ran out and they leave; `regular`: a right tray for a
+ * resident who has been here a few times; `combo`: praise for a long run of right trays.
+ */
+export type CafeReactionKind = 'thanks' | 'nope' | 'late' | 'regular' | 'combo';
 
 export interface CafeReaction {
-  /** `cr-<placeId>-<t|n|l><n>` */
+  /** `cr-<placeId>-<t|n|l|r|c><n>` */
   id: string;
   placeId: string;
   kind: CafeReactionKind;

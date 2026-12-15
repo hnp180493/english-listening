@@ -176,7 +176,7 @@ const more = (placeId: string, n: number, tier: CafeTier, text: string, vi: stri
 });
 const R = { regular: true } as const;
 
-export const CAFE_ORDERS_MORE: readonly CafeOrder[] = [
+const MORE_1: readonly CafeOrder[] = [
   // square · Leo
   more('square', 11, 2, 'Hey! A cappuccino and a croissant, please.', 'Chào! Cho tôi một ly cappuccino và một cái croissant nhé.', { cappuccino: 1, croissant: 1 }),
   more('square', 12, 3, 'A lemonade, please. Not a lemon cake, just the drink.', 'Cho tôi một ly nước chanh. Không phải bánh chanh, chỉ đồ uống thôi.', { lemonade: 1 }),
@@ -298,9 +298,6 @@ export const CAFE_ORDERS_MORE: readonly CafeOrder[] = [
   more('board', 18, 5, 'Hello again! Busy week for the board. A tea and a croissant, please.', 'Chào bạn, lại gặp nhau! Tuần này bảng tin bận lắm. Cho tôi một tách trà và một cái croissant nhé.', { tea: 1, croissant: 3 }, { ...R, then: { text: 'Oh, and make that three croissants for my team.', vi: 'Ồ, và cho tôi ba cái croissant cho nhóm của tôi.' } }),
 ];
 
-/** Every order the game can ask for (the first hundred and twenty, then the later ones). */
-export const CAFE_ALL_ORDERS: readonly CafeOrder[] = [...CAFE_ORDERS, ...CAFE_ORDERS_MORE];
-
 // ───────────────────────── what the customer says back ─────────────────────────
 //
 // Three thanks for a right tray, three for a wrong one, one for a customer who waited too long, per resident, in their
@@ -308,7 +305,7 @@ export const CAFE_ALL_ORDERS: readonly CafeOrder[] = [...CAFE_ORDERS, ...CAFE_OR
 // panel shows the line, and for a wrong tray the order's reveal as before.
 const react = (placeId: string, kind: CafeReaction['kind'], n: number, text: string, vi: string): CafeReaction => ({ id: `cr-${placeId}-${kind[0]}${n}`, placeId, kind, text, vi });
 
-export const CAFE_REACTIONS: readonly CafeReaction[] = [
+const BASE_REACTIONS: readonly CafeReaction[] = [
   // square · Leo
   react('square', 'thanks', 1, "Awesome, thanks! That's perfect.", 'Tuyệt, cảm ơn! Đúng rồi đó.'),
   react('square', 'thanks', 2, "Great, that's just what I wanted.", 'Hay quá, đúng món tôi muốn.'),
@@ -417,3 +414,239 @@ export const CAFE_REACTIONS: readonly CafeReaction[] = [
   react('board', 'nope', 3, 'Wait, I think that is wrong.', 'Khoan, tôi nghĩ cái này sai rồi.'),
   react('board', 'late', 1, "Sorry, I can't wait. It's meeting time.", 'Xin lỗi, tôi không đợi được. Đến giờ họp rồi.'),
 ];
+
+// ───────────────────────── a second batch (2026-12-15, owner: "có thể viết thêm clips") ─────────────────────────
+// Six more for each of the twelve, ids cf-<place>-19 … 24, so a long run does not repeat:
+//   19 tier 2 · 20 tier 3 ("not a …") · 21 tier 4 (three kinds, the second stage) · 22 tier 5 (a second line) ·
+//   23 tier 6 (fast, up to four things, the last stage) · 24 a regular's own way (tier 3).
+const MORE_2: readonly CafeOrder[] = [
+  // square · Leo
+  more('square', 19, 2, 'Hey! A lemonade and a muffin, please.', 'Chào! Cho tôi một ly nước chanh và một cái bánh muffin nhé.', { lemonade: 1, muffin: 1 }),
+  more('square', 20, 3, "Just a brownie today. No cookie, I'm saving money.", 'Hôm nay tôi chỉ lấy một cái brownie. Không lấy bánh quy, tôi đang tiết kiệm.', { brownie: 1 }),
+  more('square', 21, 4, 'Can I get a smoothie, a croissant, and two iced teas for the football crew?', 'Cho tôi một ly sinh tố, một cái croissant và hai ly trà đá cho đội bóng nhé?', { smoothie: 1, croissant: 1, 'iced-tea': 2 }),
+  more('square', 22, 5, 'A cappuccino and a bagel for me, please.', 'Cho tôi một ly cappuccino và một cái bánh bagel nhé.', { 'hot-chocolate': 1, bagel: 1 }, { then: { text: 'Hmm, actually, make that a hot chocolate.', vi: 'Hừm, thật ra đổi thành sô-cô-la nóng đi.' } }),
+  more('square', 23, 6, "Lemme get two large lattes, an extra shot, and a brownie. It's a long one.", 'Cho tôi hai ly latte cỡ lớn, thêm một shot, và một cái brownie. Hôm nay dài lắm.', { 'large-latte': 2, 'extra-shot': 1, brownie: 1 }),
+  more('square', 24, 3, "Hey, good to be back! A lemonade and a croissant, not a latte today.", 'Chào, vui được quay lại! Một ly nước chanh và một cái croissant, hôm nay không lấy latte.', { lemonade: 1, croissant: 1 }, R),
+
+  // friend · Mia
+  more('friend', 19, 2, 'Hi! A cappuccino and a cookie, please!', 'Chào! Cho mình một ly cappuccino và một cái bánh quy nhé!', { cappuccino: 1, cookie: 1 }),
+  more('friend', 20, 3, 'A croissant, please. Not a muffin, I had one earlier. Oops!', 'Cho mình một cái croissant. Không lấy muffin, lúc nãy mình ăn rồi. Ối!', { croissant: 1 }),
+  more('friend', 21, 4, "Two lemonades, a salad and a brownie, please. It's a girls' lunch!", 'Hai ly nước chanh, một phần salad và một cái brownie nhé. Bữa trưa của hội chị em!', { lemonade: 2, salad: 1, brownie: 1 }),
+  more('friend', 22, 5, 'An iced tea and two cookies, please!', 'Cho mình một ly trà đá và hai cái bánh quy nhé!', { 'iced-latte': 1, cookie: 2 }, { then: { text: 'Ooh, sorry, make that an iced latte instead of the iced tea.', vi: 'Ôi xin lỗi, đổi thành latte đá, đừng lấy trà đá nhé.' } }),
+  more('friend', 23, 6, 'Lemme have a large latte with an extra shot, a bagel and a smoothie. Big study day.', 'Cho mình một ly latte cỡ lớn thêm một shot, một cái bánh bagel và một ly sinh tố. Hôm nay học nhiều lắm.', { 'large-latte': 1, 'extra-shot': 1, bagel: 1, smoothie: 1 }),
+  more('friend', 24, 3, 'Hi again! I love coming here. A lemonade and a brownie, no cappuccino today, thanks!', 'Chào nhé, lại là mình! Mình thích đến đây lắm. Một ly nước chanh và một cái brownie, hôm nay không lấy cappuccino, cảm ơn!', { lemonade: 1, brownie: 1 }, R),
+
+  // home · Grace
+  more('home', 19, 2, "I'd like a lemonade and a cookie, dear. It's warm today.", 'Bà muốn một ly nước chanh và một cái bánh quy nhé cháu. Hôm nay trời ấm.', { lemonade: 1, cookie: 1 }),
+  more('home', 20, 3, 'A cup of tea, please, dear. Not a green tea, the plain kind.', 'Cho bà một tách trà nhé cháu. Không phải trà xanh, trà thường thôi.', { tea: 1 }),
+  more('home', 21, 4, 'Two cups of tea, a croissant and a slice of lemon cake, dear.', 'Hai tách trà, một cái croissant và một miếng bánh chanh nhé cháu.', { tea: 2, croissant: 1, 'lemon-cake': 1 }),
+  more('home', 22, 5, 'A cup of tea and a bagel, dear.', 'Cho bà một tách trà và một cái bánh bagel nhé cháu.', { tea: 1, salad: 1 }, { then: { text: 'Oh, I mean a salad, not a bagel.', vi: 'Ôi, ý bà là một phần salad, không phải bánh bagel.' } }),
+  more('home', 23, 6, 'Let me see, dear: a large iced tea, an oat milk, and two brownies for my walk.', 'Để bà xem nào: một ly trà đá cỡ lớn, một phần sữa yến mạch, và hai cái brownie để bà mang đi dạo.', { 'large-iced-tea': 1, 'oat-milk': 1, brownie: 2 }),
+  more('home', 24, 3, 'Hello again, dear. How lovely to see you. A tea and a brownie, no muffin today.', 'Chào cháu. Gặp lại cháu vui quá. Một tách trà và một cái brownie, hôm nay không lấy muffin.', { tea: 1, brownie: 1 }, R),
+
+  // shop · Ben
+  more('shop', 19, 2, 'A cappuccino and a muffin, please. Early start.', 'Cho tôi một ly cappuccino và một cái bánh muffin. Hôm nay dậy sớm.', { cappuccino: 1, muffin: 1 }),
+  more('shop', 20, 3, "A black coffee, please. Not a latte, I can't stand milk this early.", 'Cho tôi một ly cà phê đen. Không phải latte, sáng sớm tôi không chịu nổi sữa.', { 'black-coffee': 1 }),
+  more('shop', 21, 4, 'Two brownies, a smoothie and a water for the staff, please.', 'Hai cái brownie, một ly sinh tố và một chai nước cho nhân viên nhé.', { brownie: 2, smoothie: 1, water: 1 }),
+  more('shop', 22, 5, 'A black coffee and a bagel, please.', 'Cho tôi một ly cà phê đen và một cái bánh bagel nhé.', { 'black-coffee': 1, croissant: 1 }, { then: { text: 'Hang on, make that a croissant instead of the bagel.', vi: 'Khoan đã, đổi thành croissant, đừng lấy bánh bagel.' } }),
+  more('shop', 23, 6, "Gimme a large latte, an oat milk, and a large iced tea. It's inventory day.", 'Cho tôi một ly latte cỡ lớn, một phần sữa yến mạch và một ly trà đá cỡ lớn. Hôm nay kiểm kho.', { 'large-latte': 1, 'oat-milk': 1, 'large-iced-tea': 1 }),
+  more('shop', 24, 3, 'Morning. Same old shop, same old me. A black coffee and a cookie, no sandwich today.', 'Chào buổi sáng. Cửa hàng cũ, tôi cũ. Cho tôi một ly cà phê đen và một cái bánh quy, hôm nay không lấy bánh kẹp.', { 'black-coffee': 1, cookie: 1 }, R),
+
+  // office · Sarah
+  more('office', 19, 2, 'Quickly, a lemonade and a cookie, please.', 'Nhanh giúp tôi một ly nước chanh và một cái bánh quy.', { lemonade: 1, cookie: 1 }),
+  more('office', 20, 3, "A croissant, please. Not a bagel, I don't have time to chew.", 'Cho tôi một cái croissant. Không lấy bánh bagel, tôi không có thời gian nhai.', { croissant: 1 }),
+  more('office', 21, 4, 'A smoothie, a salad and two cappuccinos for the client meeting.', 'Một ly sinh tố, một phần salad và hai ly cappuccino cho buổi họp với khách hàng.', { smoothie: 1, salad: 1, cappuccino: 2 }),
+  more('office', 22, 5, 'A salad and a cappuccino, please.', 'Cho tôi một phần salad và một ly cappuccino nhé.', { bagel: 1, cappuccino: 1 }, { then: { text: 'Sorry, make that a bagel instead of the salad.', vi: 'Xin lỗi, đổi thành bánh bagel, đừng lấy salad.' } }),
+  more('office', 23, 6, 'Gonna need two large lattes and an extra shot. Deadline day.', 'Tôi cần hai ly latte cỡ lớn và thêm một shot. Hôm nay là hạn chót.', { 'large-latte': 2, 'extra-shot': 1 }),
+  more('office', 24, 3, "Hi! You're always so fast. A lemonade and a croissant, no cappuccino today.", 'Chào! Bạn lúc nào cũng nhanh. Một ly nước chanh và một cái croissant, hôm nay không lấy cappuccino.', { lemonade: 1, croissant: 1 }, R),
+
+  // school · Daniel
+  more('school', 19, 2, 'Good afternoon. A lemonade and a muffin, if I may.', 'Chào em. Cho thầy một ly nước chanh và một cái bánh muffin, nếu được.', { lemonade: 1, muffin: 1 }),
+  more('school', 20, 3, "A cup of tea, please. Not a lemonade, it's far too cold for that.", 'Cho thầy một tách trà. Không phải nước chanh, trời lạnh quá không uống được.', { tea: 1 }),
+  more('school', 21, 4, 'Might I have a smoothie, a bagel and two cups of tea, please?', 'Cho thầy một ly sinh tố, một cái bánh bagel và hai tách trà được không?', { smoothie: 1, bagel: 1, tea: 2 }),
+  more('school', 22, 5, 'A cappuccino and a croissant, please.', 'Cho thầy một ly cappuccino và một cái croissant nhé.', { cappuccino: 1, salad: 1 }, { then: { text: 'Forgive me, make that a salad instead of the croissant.', vi: 'Xin thứ lỗi, đổi thành salad, đừng lấy croissant.' } }),
+  more('school', 23, 6, "I'll have two large lattes, an oat milk and a brownie, please. It's marking day.", 'Thầy lấy hai ly latte cỡ lớn, một phần sữa yến mạch và một cái brownie. Hôm nay thầy chấm bài.', { 'large-latte': 2, 'oat-milk': 1, brownie: 1 }),
+  more('school', 24, 3, 'Good afternoon. Your café is a calm place to think. A tea and a croissant, no cookie.', 'Chào em. Quán em là nơi yên tĩnh để suy nghĩ. Một tách trà và một cái croissant, không lấy bánh quy.', { tea: 1, croissant: 1 }, R),
+
+  // station · Sam
+  more('station', 19, 2, 'Morning! A cappuccino and a cookie, please.', 'Chào buổi sáng! Cho tôi một ly cappuccino và một cái bánh quy nhé.', { cappuccino: 1, cookie: 1 }),
+  more('station', 20, 3, 'An iced latte, please. Not an iced tea, I need the caffeine.', 'Cho tôi một ly latte đá. Không phải trà đá, tôi cần caffeine.', { 'iced-latte': 1 }),
+  more('station', 21, 4, 'Can I get a smoothie, a bagel and two waters? Long trip today.', 'Cho tôi một ly sinh tố, một cái bánh bagel và hai chai nước nhé? Hôm nay đi xa.', { smoothie: 1, bagel: 1, water: 2 }),
+  more('station', 22, 5, 'A lemonade and a brownie, please.', 'Cho tôi một ly nước chanh và một cái brownie nhé.', { smoothie: 1, brownie: 1 }, { then: { text: 'Oh wait, make that a smoothie instead of the lemonade.', vi: 'Ồ khoan, đổi thành sinh tố, đừng lấy nước chanh.' } }),
+  more('station', 23, 6, 'Lemme get a large latte, a large iced tea and an oat milk. Early shift.', 'Cho tôi một ly latte cỡ lớn, một ly trà đá cỡ lớn và một phần sữa yến mạch. Ca sáng sớm.', { 'large-latte': 1, 'large-iced-tea': 1, 'oat-milk': 1 }),
+  more('station', 24, 3, 'Hey, you again! The bus is late, as always. An iced latte and a brownie, no muffin.', 'Chào, lại là bạn! Xe buýt lại trễ như mọi khi. Một ly latte đá và một cái brownie, không lấy muffin.', { 'iced-latte': 1, brownie: 1 }, R),
+
+  // clinic · Kim
+  more('clinic', 19, 2, 'Hi! A lemonade and a muffin, please.', 'Chào bạn! Cho tôi một ly nước chanh và một cái bánh muffin nhé.', { lemonade: 1, muffin: 1 }),
+  more('clinic', 20, 3, 'A green tea, please. Not a cappuccino, my hands are shaky enough.', 'Cho tôi một ly trà xanh. Không phải cappuccino, tay tôi run đủ rồi.', { 'green-tea': 1 }),
+  more('clinic', 21, 4, 'A salad, a smoothie and two green teas for the staff room, please.', 'Một phần salad, một ly sinh tố và hai ly trà xanh cho phòng nghỉ nhân viên nhé.', { salad: 1, smoothie: 1, 'green-tea': 2 }),
+  more('clinic', 22, 5, 'A smoothie and a croissant for me, please.', 'Cho tôi một ly sinh tố và một cái croissant nhé, cảm ơn.', { 'green-tea': 1, croissant: 1 }, { then: { text: 'Sorry, I mean a green tea, not the smoothie.', vi: 'Xin lỗi, ý tôi là trà xanh, không phải sinh tố.' } }),
+  more('clinic', 23, 6, 'Can I get a large iced tea, an oat milk and two croissants? Gonna be a busy clinic day.', 'Cho tôi một ly trà đá cỡ lớn, một phần sữa yến mạch và hai cái croissant nhé? Hôm nay phòng khám bận lắm.', { 'large-iced-tea': 1, 'oat-milk': 1, croissant: 2 }),
+  more('clinic', 24, 3, 'Hi! The patients talk about this place. A green tea and a cookie, no brownie.', 'Chào! Bệnh nhân hay nhắc đến chỗ này. Cho tôi một ly trà xanh và một cái bánh quy, không lấy brownie.', { 'green-tea': 1, cookie: 1 }, R),
+
+  // cinema · Zoe
+  more('cinema', 19, 2, 'Hey! A lemonade and a cookie. Movie snacks.', 'Chào! Một ly nước chanh và một cái bánh quy. Đồ ăn xem phim.', { lemonade: 1, cookie: 1 }),
+  more('cinema', 20, 3, 'A cappuccino, please. Not a hot chocolate, I need to stay awake.', 'Cho tôi một ly cappuccino. Không phải sô-cô-la nóng, tôi cần tỉnh táo.', { cappuccino: 1 }),
+  more('cinema', 21, 4, 'Two smoothies, a bagel and a brownie for the editing team.', 'Hai ly sinh tố, một cái bánh bagel và một cái brownie cho nhóm dựng phim.', { smoothie: 2, bagel: 1, brownie: 1 }),
+  more('cinema', 22, 5, 'A croissant and a lemonade, please.', 'Cho tôi một cái croissant và một ly nước chanh nhé.', { cookie: 1, lemonade: 1 }, { then: { text: 'Oh, actually, make that a cookie instead of the croissant.', vi: 'Ồ, thật ra đổi thành bánh quy, đừng lấy croissant.' } }),
+  more('cinema', 23, 6, 'Lemme get a large latte, two extra shots and an oat milk. The deadline is tonight.', 'Cho tôi một ly latte cỡ lớn, thêm hai shot và một phần sữa yến mạch. Tối nay là hạn chót.', { 'large-latte': 1, 'extra-shot': 2, 'oat-milk': 1 }),
+  more('cinema', 24, 3, 'Hey! Rough day at the cinema again. A cappuccino and a muffin, no brownie.', 'Chào! Lại một ngày mệt ở rạp. Cho tôi một ly cappuccino và một cái muffin, không lấy brownie.', { cappuccino: 1, muffin: 1 }, R),
+
+  // phone · Max
+  more('phone', 19, 2, 'Righto, a lemonade and a cookie, mate.', 'Được rồi, cho tôi một ly nước chanh và một cái bánh quy nhé, bạn.', { lemonade: 1, cookie: 1 }),
+  more('phone', 20, 3, "A black coffee, mate. Not a cappuccino, I'm an old-fashioned bloke.", 'Cho tôi một ly cà phê đen nhé. Không phải cappuccino, tôi là người truyền thống.', { 'black-coffee': 1 }),
+  more('phone', 21, 4, 'Two smoothies, a bagel and a brownie, thanks mate. Snacks for the crew.', 'Hai ly sinh tố, một cái bánh bagel và một cái brownie, cảm ơn bạn. Đồ ăn vặt cho cả đội.', { smoothie: 2, bagel: 1, brownie: 1 }),
+  more('phone', 22, 5, 'A cappuccino and a croissant, thanks, mate.', 'Cho tôi một ly cappuccino và một cái croissant, cảm ơn bạn.', { 'hot-chocolate': 1, croissant: 1 }, { then: { text: 'Actually, make that a hot chocolate instead of the cappuccino.', vi: 'Thật ra đổi thành sô-cô-la nóng, đừng lấy cappuccino.' } }),
+  more('phone', 23, 6, "Gimme two large iced teas and an extra shot, mate. It's a scorcher.", 'Cho tôi hai ly trà đá cỡ lớn và thêm một shot nhé. Nóng như đổ lửa.', { 'large-iced-tea': 2, 'extra-shot': 1 }),
+  more('phone', 24, 3, 'Hey, mate! Good to be back. A black coffee and a croissant, no cookie.', 'Chào bạn! Vui được quay lại. Một ly cà phê đen và một cái croissant, không lấy bánh quy.', { 'black-coffee': 1, croissant: 1 }, R),
+
+  // park · Lily
+  more('park', 19, 2, 'Hi. A cappuccino and a cookie, please.', 'Chào bạn. Cho mình một ly cappuccino và một cái bánh quy nhé.', { cappuccino: 1, cookie: 1 }),
+  more('park', 20, 3, 'A lemonade, please. Not a lemon cake, just something cold.', 'Cho mình một ly nước chanh. Không lấy bánh chanh, mình chỉ muốn thứ gì đó mát.', { lemonade: 1 }),
+  more('park', 21, 4, "A smoothie, a salad and two brownies, please. They're for the kids.", 'Một ly sinh tố, một phần salad và hai cái brownie nhé. Cho các bạn nhỏ.', { smoothie: 1, salad: 1, brownie: 2 }),
+  more('park', 22, 5, 'A green tea and a croissant, please.', 'Cho mình một ly trà xanh và một cái croissant nhé.', { lemonade: 1, croissant: 1 }, { then: { text: 'Oh, sorry, make that a lemonade instead of the green tea.', vi: 'Ôi, xin lỗi, đổi thành nước chanh, đừng lấy trà xanh.' } }),
+  more('park', 23, 6, 'Could I have a large latte, an oat milk and a large iced tea? A long day outside.', 'Cho mình một ly latte cỡ lớn, một phần sữa yến mạch và một ly trà đá cỡ lớn được không? Hôm nay ở ngoài trời cả ngày.', { 'large-latte': 1, 'oat-milk': 1, 'large-iced-tea': 1 }),
+  more('park', 24, 3, 'Hello again. The park is so quiet today. A green tea and a brownie, no cappuccino.', 'Chào bạn, lại gặp nhau. Hôm nay công viên yên tĩnh quá. Một ly trà xanh và một cái brownie, không lấy cappuccino.', { 'green-tea': 1, brownie: 1 }, R),
+
+  // board · Tom
+  more('board', 19, 2, "A lemonade and a cookie, please. It's on my list.", 'Cho tôi một ly nước chanh và một cái bánh quy. Có trong danh sách của tôi.', { lemonade: 1, cookie: 1 }),
+  more('board', 20, 3, 'A tea, please. Not a smoothie, I checked my list twice.', 'Cho tôi một tách trà. Không phải sinh tố, tôi đã xem danh sách hai lần rồi.', { tea: 1 }),
+  more('board', 21, 4, 'Two lemonades, a bagel and a brownie for the poster team, please.', 'Hai ly nước chanh, một cái bánh bagel và một cái brownie cho nhóm dán áp phích nhé.', { lemonade: 2, bagel: 1, brownie: 1 }),
+  more('board', 22, 5, 'A cappuccino and two cookies, please.', 'Cho tôi một ly cappuccino và hai cái bánh quy nhé.', { cappuccino: 1, cookie: 1 }, { then: { text: 'Wait, my list says one cookie. Make that one cookie.', vi: 'Khoan, danh sách ghi một cái bánh quy. Cho tôi một cái thôi.' } }),
+  more('board', 23, 6, 'Let me see: two large lattes, an oat milk and an extra shot. Long meeting ahead.', 'Để tôi xem: hai ly latte cỡ lớn, một phần sữa yến mạch và thêm một shot. Sắp có cuộc họp dài.', { 'large-latte': 2, 'oat-milk': 1, 'extra-shot': 1 }),
+  more('board', 24, 3, 'Hello again! The volunteers send their thanks. A tea and a croissant, no cookie.', 'Chào bạn, lại gặp nhau! Nhóm tình nguyện gửi lời cảm ơn. Một tách trà và một cái croissant, không lấy bánh quy.', { tea: 1, croissant: 1 }, R),
+];
+
+/** Every later order (the first batch, then the second). */
+export const CAFE_ORDERS_MORE: readonly CafeOrder[] = [...MORE_1, ...MORE_2];
+
+/** Every order the game can ask for (the first hundred and twenty, then the later ones). */
+export const CAFE_ALL_ORDERS: readonly CafeOrder[] = [...CAFE_ORDERS, ...CAFE_ORDERS_MORE];
+
+// ───────────────────────── more ways to answer (2026-12-15) ─────────────────────────
+// Per resident two more thanks (t4, t5), two more "not mine" (n4, n5), two for a regular (r1, r2: a right tray from
+// somebody who has been here a few times) and two for a long run of right trays (c1, c2: five in a row or more).
+const MORE_REACTIONS: readonly CafeReaction[] = [
+  // square · Leo
+  react('square', 'thanks', 4, "Nice work, that's spot on!", 'Làm tốt lắm, đúng ngay!'),
+  react('square', 'thanks', 5, "Cheers! You're quick, aren't you?", 'Cảm ơn! Bạn nhanh thật đấy.'),
+  react('square', 'nope', 4, "Hmm, I'm pretty sure that's not mine.", 'Hừm, tôi khá chắc đây không phải của tôi.'),
+  react('square', 'nope', 5, "Not quite, that's a different order.", 'Chưa đúng, đây là món khác.'),
+  react('square', 'regular', 1, 'Thanks! You always get it right.', 'Cảm ơn! Lúc nào bạn cũng làm đúng.'),
+  react('square', 'regular', 2, 'Good to see you too! Thanks a lot.', 'Cũng vui được gặp bạn! Cảm ơn nhiều.'),
+  react('square', 'combo', 1, "Wow, you're on fire today!", 'Ôi, hôm nay bạn đỉnh quá!'),
+  react('square', 'combo', 2, "Whoa, you haven't missed one yet!", 'Ồ, bạn chưa sai lần nào luôn!'),
+
+  // friend · Mia
+  react('friend', 'thanks', 4, 'Perfect, I love it! Thank you!', 'Hoàn hảo, mình mê luôn! Cảm ơn bạn!'),
+  react('friend', 'thanks', 5, "Aww, you're so sweet, thanks!", 'Ôi, bạn dễ thương quá, cảm ơn nhé!'),
+  react('friend', 'nope', 4, "Hmm, that doesn't look like mine.", 'Hừm, trông không giống của mình.'),
+  react('friend', 'nope', 5, 'Oh, wait, I ordered something else!', 'Ôi khoan, mình gọi món khác mà!'),
+  react('friend', 'regular', 1, 'My favorite person at the counter, thanks!', 'Người mình thích nhất ở quầy, cảm ơn nhé!'),
+  react('friend', 'regular', 2, 'Always the best service, thanks!', 'Lúc nào cũng phục vụ tuyệt nhất, cảm ơn!'),
+  react('friend', 'combo', 1, "Wow, you're so good at this!", 'Ôi, bạn giỏi quá trời!'),
+  react('friend', 'combo', 2, "Okay, that's amazing! Keep going!", 'Trời, tuyệt vời quá! Cố lên nhé!'),
+
+  // home · Grace
+  react('home', 'thanks', 4, 'How kind of you, dear. Thank you.', 'Cháu tốt bụng quá. Cảm ơn cháu.'),
+  react('home', 'thanks', 5, "That's perfect, dear. Bless your heart.", 'Hoàn hảo rồi cháu ạ. Cháu thật tốt bụng.'),
+  react('home', 'nope', 4, "Oh, I think there's been a mix-up, dear.", 'Ôi, hình như có sự nhầm lẫn rồi cháu.'),
+  react('home', 'nope', 5, "That's not quite it, dear. Never mind.", 'Chưa đúng lắm cháu ạ. Không sao đâu.'),
+  react('home', 'regular', 1, "You're such a dear, thank you again.", 'Cháu thật là ngoan, cảm ơn cháu nữa nhé.'),
+  react('home', 'regular', 2, 'Lovely to see you again, dear.', 'Gặp lại cháu vui quá.'),
+  react('home', 'combo', 1, "My goodness, you're so quick, dear!", 'Trời ơi, cháu nhanh quá!'),
+  react('home', 'combo', 2, "Oh, you're doing marvelously, dear!", 'Ôi, cháu làm tuyệt vời lắm!'),
+
+  // shop · Ben
+  react('shop', 'thanks', 4, "Right on. Thanks, that's what I wanted.", 'Chuẩn rồi. Cảm ơn, đúng món tôi muốn.'),
+  react('shop', 'thanks', 5, 'Good job. I appreciate it.', 'Làm tốt lắm. Tôi cảm kích đấy.'),
+  react('shop', 'nope', 4, "No, that's not right. Check again.", 'Không, sai rồi. Kiểm tra lại đi.'),
+  react('shop', 'nope', 5, "Wrong one, I'm afraid.", 'Tiếc là nhầm món rồi.'),
+  react('shop', 'regular', 1, 'Thanks. You always get my order right.', 'Cảm ơn. Lúc nào bạn cũng làm đúng món của tôi.'),
+  react('shop', 'regular', 2, 'Good to see a familiar face. Thanks.', 'Mừng gặp lại gương mặt quen. Cảm ơn.'),
+  react('shop', 'combo', 1, "Well, that's a good streak.", 'Chà, chuỗi này đẹp đấy.'),
+  react('shop', 'combo', 2, 'Not bad at all. Keep it up.', 'Không tệ chút nào. Cứ thế nhé.'),
+
+  // office · Sarah
+  react('office', 'thanks', 4, "Great, exactly right. You're fast!", 'Tốt, đúng y chang. Bạn nhanh thật!'),
+  react('office', 'thanks', 5, 'Thanks, that saves my morning.', 'Cảm ơn, bạn cứu buổi sáng của tôi.'),
+  react('office', 'nope', 4, "No, that's not it. I'm in a hurry.", 'Không, không phải. Tôi đang vội.'),
+  react('office', 'nope', 5, "That's the wrong order, sorry.", 'Nhầm đơn rồi, xin lỗi nhé.'),
+  react('office', 'regular', 1, 'You always get it right. Thank you.', 'Lúc nào bạn cũng làm đúng. Cảm ơn.'),
+  react('office', 'regular', 2, 'Quick as ever, thanks.', 'Vẫn nhanh như mọi khi, cảm ơn.'),
+  react('office', 'combo', 1, "Wow, you're really fast today!", 'Ôi, hôm nay bạn nhanh thật!'),
+  react('office', 'combo', 2, "Impressive. You haven't missed one.", 'Ấn tượng đấy. Bạn chưa sai lần nào.'),
+
+  // school · Daniel
+  react('school', 'thanks', 4, 'Jolly good, thank you kindly.', 'Rất tốt, cảm ơn em nhiều.'),
+  react('school', 'thanks', 5, "That's exactly right, well done.", 'Hoàn toàn đúng, giỏi lắm.'),
+  react('school', 'nope', 4, "I'm afraid there's been a small mistake.", 'Tiếc là có một sai sót nhỏ.'),
+  react('school', 'nope', 5, "Hmm, that isn't what I ordered, I'm afraid.", 'Hừm, tiếc là đây không phải món thầy gọi.'),
+  react('school', 'regular', 1, 'Always a pleasure, thank you.', 'Lúc nào cũng vui, cảm ơn em.'),
+  react('school', 'regular', 2, 'You never get it wrong. Marvelous.', 'Em chưa bao giờ nhầm. Tuyệt vời.'),
+  react('school', 'combo', 1, "Remarkable, you're on a roll!", 'Đáng nể, em đang rất phong độ!'),
+  react('school', 'combo', 2, 'Quite impressive, well done indeed.', 'Khá ấn tượng, thật sự giỏi.'),
+
+  // station · Sam
+  react('station', 'thanks', 4, 'Brilliant, thanks a lot!', 'Tuyệt vời, cảm ơn nhiều!'),
+  react('station', 'thanks', 5, 'Perfect timing, thanks!', 'Đúng lúc quá, cảm ơn!'),
+  react('station', 'nope', 4, "Hmm, that's not what I had in mind.", 'Hừm, đây không phải món tôi định gọi.'),
+  react('station', 'nope', 5, "Oh, that's not my order.", 'Ơ, đây không phải món của tôi.'),
+  react('station', 'regular', 1, 'Thanks! You always get me right.', 'Cảm ơn! Bạn lúc nào cũng làm đúng ý tôi.'),
+  react('station', 'regular', 2, "You're the reason I like mornings.", 'Nhờ bạn mà tôi thích buổi sáng.'),
+  react('station', 'combo', 1, "Whoa, you're on a roll!", 'Ồ, bạn đang rất phong độ!'),
+  react('station', 'combo', 2, 'No mistakes yet? Impressive!', 'Chưa sai lần nào à? Ấn tượng!'),
+
+  // clinic · Kim
+  react('clinic', 'thanks', 4, "That's perfect, thank you so much.", 'Hoàn hảo, cảm ơn bạn nhiều.'),
+  react('clinic', 'thanks', 5, "Great, just what the doctor ordered.", 'Tuyệt, đúng như bác sĩ dặn.'),
+  react('clinic', 'nope', 4, "Hmm, that doesn't seem right.", 'Hừm, hình như không đúng.'),
+  react('clinic', 'nope', 5, "Sorry, I think that's the wrong one.", 'Xin lỗi, tôi nghĩ nhầm món rồi.'),
+  react('clinic', 'regular', 1, 'Thanks, you always get my order right.', 'Cảm ơn, bạn lúc nào cũng làm đúng món của tôi.'),
+  react('clinic', 'regular', 2, 'Good to see you again. Thanks!', 'Mừng gặp lại bạn. Cảm ơn!'),
+  react('clinic', 'combo', 1, "Wow, that's a great streak!", 'Ôi, chuỗi này tuyệt quá!'),
+  react('clinic', 'combo', 2, "You're really good at this!", 'Bạn làm giỏi thật đấy!'),
+
+  // cinema · Zoe
+  react('cinema', 'thanks', 4, "Yes! That's the one, thanks!", 'Đúng rồi! Chính nó, cảm ơn nhé!'),
+  react('cinema', 'thanks', 5, "Ah, you're a star, thank you.", 'Ôi, bạn là ngôi sao, cảm ơn nhé.'),
+  react('cinema', 'nope', 4, "Hold on, that's not what I wanted.", 'Khoan, đây không phải món tôi muốn.'),
+  react('cinema', 'nope', 5, "Uh, that's somebody else's order.", 'Ơ, đây là món của người khác.'),
+  react('cinema', 'regular', 1, 'My favorite counter in town, thanks!', 'Quầy tôi thích nhất thị trấn, cảm ơn!'),
+  react('cinema', 'regular', 2, 'Thanks again, you never miss.', 'Cảm ơn nữa nhé, bạn không bao giờ sai.'),
+  react('cinema', 'combo', 1, "Okay, that's a perfect run so far!", 'Được rồi, đến giờ vẫn hoàn hảo!'),
+  react('cinema', 'combo', 2, "Wow, you're unstoppable!", 'Ôi, không ai cản nổi bạn!'),
+
+  // phone · Max
+  react('phone', 'thanks', 4, 'Good on you, mate!', 'Làm tốt lắm bạn ơi!'),
+  react('phone', 'thanks', 5, 'Ripper job, thanks mate.', 'Làm tuyệt lắm, cảm ơn bạn.'),
+  react('phone', 'nope', 4, "Nah, that's not the one, mate.", 'Không phải món đó đâu bạn.'),
+  react('phone', 'nope', 5, 'Hmm, wrong order, I reckon.', 'Hừm, tôi nghĩ nhầm đơn rồi.'),
+  react('phone', 'regular', 1, 'Cheers, mate. You never let me down.', 'Cảm ơn bạn. Bạn chưa bao giờ làm tôi thất vọng.'),
+  react('phone', 'regular', 2, 'Good to see you, mate. Thanks!', 'Mừng gặp bạn. Cảm ơn nhé!'),
+  react('phone', 'combo', 1, "Strewth, you're on fire, mate!", 'Trời ơi, bạn đang cháy hết mình!'),
+  react('phone', 'combo', 2, 'Not a single miss. Legend!', 'Không sai lần nào. Huyền thoại!'),
+
+  // park · Lily
+  react('park', 'thanks', 4, "That's wonderful, thank you.", 'Tuyệt quá, cảm ơn bạn.'),
+  react('park', 'thanks', 5, "Thank you, that's just right.", 'Cảm ơn bạn, đúng ý mình luôn.'),
+  react('park', 'nope', 4, "Oh, I'm not sure that's mine.", 'Ôi, mình không chắc đây là của mình.'),
+  react('park', 'nope', 5, "Hmm, I think that's a different order.", 'Hừm, mình nghĩ đây là đơn khác.'),
+  react('park', 'regular', 1, 'Thank you. You always get it right.', 'Cảm ơn bạn. Lúc nào bạn cũng làm đúng.'),
+  react('park', 'regular', 2, "It's nice to see you again.", 'Gặp lại bạn thật vui.'),
+  react('park', 'combo', 1, "Oh, you're doing so well!", 'Ôi, bạn làm tốt quá!'),
+  react('park', 'combo', 2, "That's wonderful, what a streak!", 'Tuyệt quá, chuỗi dài ghê!'),
+
+  // board · Tom
+  react('board', 'thanks', 4, "That's on my list. Thank you.", 'Món này có trong danh sách của tôi. Cảm ơn.'),
+  react('board', 'thanks', 5, 'Splendid, one more tick.', 'Tuyệt, thêm một dấu tick nữa.'),
+  react('board', 'nope', 4, "That's not on my list, I think.", 'Tôi nghĩ món này không có trong danh sách.'),
+  react('board', 'nope', 5, "Hmm, that one isn't mine.", 'Hừm, món này không phải của tôi.'),
+  react('board', 'regular', 1, 'Thanks. You always match my list.', 'Cảm ơn. Bạn lúc nào cũng làm đúng danh sách của tôi.'),
+  react('board', 'regular', 2, 'Good to see you again. Thanks!', 'Mừng gặp lại bạn. Cảm ơn!'),
+  react('board', 'combo', 1, 'A perfect list so far. Well done!', 'Đến giờ danh sách hoàn hảo. Giỏi lắm!'),
+  react('board', 'combo', 2, "That's quite a streak, well done.", 'Chuỗi này dài thật, giỏi lắm.'),
+];
+
+/** What a customer says back: three thanks, three "not mine", one "too late", two for a regular, two for a long run, and two more of each thanks and "not mine". */
+export const CAFE_REACTIONS: readonly CafeReaction[] = [...BASE_REACTIONS, ...MORE_REACTIONS];

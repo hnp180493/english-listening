@@ -22,6 +22,7 @@ import {
   parseTownCafe,
   patienceMs,
   pickReaction,
+  reactionKind,
   placeOfOrder,
   recordShift,
   REGULAR_VISITS,
@@ -277,15 +278,26 @@ describe('regulars: the visit count and its merger', () => {
 });
 
 describe('what the customer says back', () => {
-  it('has three thanks, three “not what I asked” and one “too late” for each of the twelve', () => {
+  it('has five thanks, five “not what I asked”, one “too late”, two for a regular and two for a long run, for each of the twelve', () => {
     for (const id of CUSTOMERS) {
       const mine = CAFE_REACTIONS.filter((r) => r.placeId === id);
-      expect(mine.map((r) => r.id).sort(), id).toEqual(['t1', 't2', 't3', 'n1', 'n2', 'n3', 'l1'].map((x) => `cr-${id}-${x}`).sort());
-      expect(mine.filter((r) => r.kind === 'thanks'), id).toHaveLength(3);
-      expect(mine.filter((r) => r.kind === 'nope'), id).toHaveLength(3);
-      expect(mine.filter((r) => r.kind === 'late'), id).toHaveLength(1);
+      expect(mine.map((r) => r.id).sort(), id).toEqual(['t1', 't2', 't3', 't4', 't5', 'n1', 'n2', 'n3', 'n4', 'n5', 'l1', 'r1', 'r2', 'c1', 'c2'].map((x) => `cr-${id}-${x}`).sort());
+      for (const [kind, n] of [['thanks', 5], ['nope', 5], ['late', 1], ['regular', 2], ['combo', 2]] as const) expect(mine.filter((r) => r.kind === kind), `${id} ${kind}`).toHaveLength(n);
     }
-    expect(CAFE_REACTIONS).toHaveLength(CUSTOMERS.length * 7);
+    expect(CAFE_REACTIONS).toHaveLength(CUSTOMERS.length * 15);
+  });
+
+  it('chooses the kind of answer: a miss, too late, praise for a run (every third from five), a regular’s warmer thanks', () => {
+    expect(reactionKind('wrong', 0, true, 1, 1)).toBe('nope');
+    expect(reactionKind('late', 0, false, 1, 1)).toBe('late');
+    expect(reactionKind('right', 1, false, 1, 1)).toBe('thanks');
+    expect(reactionKind('right', 4, false, 1, 1)).toBe('thanks');
+    expect(reactionKind('right', 5, false, 1, 1)).toBe('combo');
+    expect(reactionKind('right', 6, false, 1, 1)).toBe('thanks');
+    expect(reactionKind('right', 8, true, 1, 1)).toBe('combo');
+    expect(reactionKind('right', 2, true, 1, 1)).toBe('regular');
+    expect(reactionKind('right', 2, true, 1, 2)).toBe('thanks');
+    expect(reactionKind('right', 2, false, 1, 1)).toBe('thanks');
   });
 
   it('are short, speakable, with a meaning, never the same line twice for one resident, and never rude', () => {
@@ -305,13 +317,14 @@ describe('what the customer says back', () => {
 
   it('are picked from the seed: the same inputs give the same line, and the variants all come up', () => {
     for (const kind of ['thanks', 'nope'] as const) {
+      // (five variants each: all of them come up)
       const a = pickReaction(CAFE_REACTIONS, 'shop', kind, 1234, 3);
       expect(pickReaction(CAFE_REACTIONS, 'shop', kind, 1234, 3)).toBe(a);
       expect(a?.placeId).toBe('shop');
       expect(a?.kind).toBe(kind);
       const ids = new Set<string>();
       for (let seed = 1; seed < 80; seed++) for (let n = 0; n < 6; n++) ids.add(pickReaction(CAFE_REACTIONS, 'shop', kind, seed * 7919, n)!.id);
-      expect(ids.size, kind).toBe(3);
+      expect(ids.size, kind).toBe(5);
     }
     expect(pickReaction(CAFE_REACTIONS, 'shop', 'late', 9, 0)?.id).toBe('cr-shop-l1');
     expect(pickReaction(CAFE_REACTIONS, 'nobody', 'thanks', 9, 0)).toBeNull();
@@ -406,14 +419,14 @@ describe('every later order (data/townCafe CAFE_ORDERS_MORE)', () => {
     expect(interpret('Three cups of hot chocolate and a bottle of water.')).toEqual({ 'hot-chocolate': 3, water: 1 });
   });
 
-  it('has eight for each of the twelve, ids 11 … 18, in the tiers the plan says', () => {
-    expect(CAFE_ORDERS_MORE).toHaveLength(CUSTOMERS.length * 8);
+  it('has fourteen for each of the twelve, ids 11 … 24, in the tiers the plan says', () => {
+    expect(CAFE_ORDERS_MORE).toHaveLength(CUSTOMERS.length * 14);
     for (const id of CUSTOMERS) {
       const mine = CAFE_ORDERS_MORE.filter((o) => o.placeId === id);
-      expect(mine.map((o) => o.id), id).toEqual(Array.from({ length: 8 }, (_, i) => `cf-${id}-${11 + i}`));
-      expect(mine.map(orderTier), id).toEqual([2, 3, 4, 4, 5, 6, 3, 5]);
-      expect(mine.map((o) => !!o.regular), id).toEqual([false, false, false, false, false, false, true, true]);
-      expect(mine.map((o) => !!o.then), id).toEqual([false, false, false, false, true, false, false, true]);
+      expect(mine.map((o) => o.id), id).toEqual(Array.from({ length: 14 }, (_, i) => `cf-${id}-${11 + i}`));
+      expect(mine.map(orderTier), id).toEqual([2, 3, 4, 4, 5, 6, 3, 5, 2, 3, 4, 5, 6, 3]);
+      expect(mine.map((o) => !!o.regular), id).toEqual([false, false, false, false, false, false, true, true, false, false, false, false, false, true]);
+      expect(mine.map((o) => !!o.then), id).toEqual([false, false, false, false, true, false, false, true, false, false, false, true, false, false]);
     }
     expect(CAFE_ALL_ORDERS).toHaveLength(CAFE_ORDERS.length + CAFE_ORDERS_MORE.length);
     expect(CAFE_ORDERS.every((o) => isBaseOrder(o.id))).toBe(true);
@@ -464,7 +477,7 @@ describe('every later order (data/townCafe CAFE_ORDERS_MORE)', () => {
     for (const o of CAFE_ORDERS_MORE) {
       const n = Number(o.id.split('-')[2]);
       const top = Math.max(...Object.keys(o.items).map(stageOf));
-      const limit = [11, 12, 13, 17].includes(n) ? 1 : [14, 15, 18].includes(n) ? 2 : 3;
+      const limit = [11, 12, 13, 17, 19, 20, 24].includes(n) ? 1 : [14, 15, 18, 21, 22].includes(n) ? 2 : 3;
       expect(top, `${o.id} needs stage ${top}`).toBeLessThanOrEqual(limit);
     }
     // the later tiles are really ordered somewhere
@@ -488,6 +501,7 @@ describe('the clips (audioInventory): optional groups for the new lines, the fir
     expect(reactions).toHaveLength(CAFE_REACTIONS.length);
     expect(reactions.every((c) => c.mode === 'connected' && c.part === 'main' && !!c.voice)).toBe(true);
     const lines = CAFE_ORDERS_MORE.length * 2 + CAFE_ORDERS_MORE.filter((o) => o.then).length * 2;
+    expect(lines).toBe(14 * 12 * 2 + 3 * 12 * 2);
     expect(menu).toHaveLength(lines);
     expect(menu.every((c) => !!c.voice)).toBe(true);
     // the required clips of the café did not move

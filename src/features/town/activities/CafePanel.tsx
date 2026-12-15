@@ -31,6 +31,7 @@ import {
   patienceMs,
   patienceUsed,
   pickReaction,
+  reactionKind,
   rightToNextStage,
   runPatience,
   type PatienceClock,
@@ -375,7 +376,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
       setMore(false);
       setShift(after);
       // the customer answers in their own voice (a few variants each, from the shift's seed)
-      const reaction = pickReaction(CAFE_REACTIONS, o.placeId, right ? 'thanks' : line.outcome === 'late' ? 'late' : 'nope', s.seed, s.lines.length);
+      const reaction = pickReaction(CAFE_REACTIONS, o.placeId, reactionKind(line.outcome, after.combo, isRegular(cafeRef.current, o.placeId), s.seed, s.lines.length), s.seed, s.lines.length);
       setVerdict({ order: o, served, right, late: line.outcome === 'late', points: line.points, reaction });
       playSfx(right ? (line.firstListen ? 'first' : 'right') : 'wrong', sound);
       const spoken = reaction ? sayReaction(reaction).catch(() => undefined) : Promise.resolve();

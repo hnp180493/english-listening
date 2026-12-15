@@ -81,11 +81,11 @@ run neither makes nor counts them; a line without its clip plays the resident's 
 
 | group | what | clips |
 |---|---|---|
-| `cafe-reactions` | what a customer says after a tray (`CAFE_REACTIONS`: per resident 3 thanks, 3 "not what I asked", 1 "too late"), connected only | 84 |
-| `cafe-menu` | the 96 later orders `cf-<place>-11…18` (connected + careful = 192) and the second line of the 24 with a correction (`cf-…#then`, connected + careful = 48) | 240 |
+| `cafe-reactions` | what a customer says after a tray (`CAFE_REACTIONS`: per resident 5 thanks, 5 "not what I asked", 1 "too late", 2 for a regular, 2 praising a long combo), connected only | 180 |
+| `cafe-menu` | the 168 later orders `cf-<place>-11…24` (connected + careful = 336) and the second line of the 36 with a correction (`cf-…#then`, connected + careful = 72) | 408 |
 
 All in the twelve residents' own voices. The first 120 orders (`cf-<place>-1…10`, 240 clips) stay required, as before.
-To make them (cmd; the key is the owner's, `KEY_CUA_MAY` is a placeholder; one request makes 4 clips, so about 84
+To make them (cmd; the key is the owner's, `KEY_CUA_MAY` is a placeholder; one request makes 4 clips, so about 147
 requests in all, spread over days on a free key; reactions first because the owner hears them every customer):
 
 ```

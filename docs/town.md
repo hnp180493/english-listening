@@ -2843,14 +2843,14 @@ shifts, xu paid, best and whether Emma's friendship was paid. Xu (score / 30, to
 with Emma (8 right trays in a shift, once a day) go to town-progress.
 
 **Voices**: each customer's own Gemini voice (`audioInventory addCafe`: the 120 orders, connected + careful, 240
-clips; since 2026-12-15 also the optional groups `cafe-reactions` 84 clips and `cafe-menu` 240, docs/audio.md). The owner's rule, 2026-11-24: "nhân vật mới thì mới xài trình duyệt, nhân vật cũ luôn xài gemini": the old
+clips; since 2026-12-15 also the optional groups `cafe-reactions` 180 clips and `cafe-menu` 408, docs/audio.md). The owner's rule, 2026-11-24: "nhân vật mới thì mới xài trình duyệt, nhân vật cũ luôn xài gemini": the old
 cast always gets clips, only a NEW character speaks with the browser voice. Until the clips are generated the
 browser voice of the customer's sex plays; never a paid request (`browserOnly`).
 
 **Deepened 2026-12-15** (owner: "độ khó quá đơn giản… làm hướng 1 và 2 đi, làm đúng nhiều lần thì độ khó phải tăng lên"):
 
-- **Customers answer the tray** (`data/townCafe.ts CAFE_REACTIONS`, 84 lines: per resident 3 thanks, 3 "that's not what I
-  asked", 1 "too late", each in that resident's way of talking, English + Vietnamese meaning). `cafe.ts pickReaction`
+- **Customers answer the tray** (`data/townCafe.ts CAFE_REACTIONS`, 180 lines: per resident 5 thanks, 5 "that's not what I
+  asked", 1 "too late", 2 for a regular and 2 praising a combo of 5+ (`cafe.ts reactionKind`), each in that resident's way of talking, English + Vietnamese meaning). `cafe.ts pickReaction`
   picks one from the shift's seed and the customer's place in it (same inputs, same line). The line shows under the
   verdict and is spoken in the resident's voice (`browserOnly`: the clip if it exists, else the browser voice, never
   paid). After a right tray the next customer waits for the thanks at most 0.9 s past the usual 0.9 s; after a miss it
