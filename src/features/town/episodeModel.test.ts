@@ -3,7 +3,7 @@ import { storyLinePlayback } from '../../core/town/storyAudio';
 import type { TownEpisodeResult, TownEpisodeTurn } from '../../core/town/store';
 import { voiceOf } from '../../core/town/voices';
 import { episodeVisitor, TOWN_STORIES } from '../../data/townStories';
-import { episodeFace, episodeHeading, episodeOutfit, episodeSummary, firstLineOf, gistFollowUp, gistVerdict, nextListenText, passGap, SAME_SPEAKER_GAP_MS, storyItems, TURN_GAP_MS, visitorPresent } from './episodeModel';
+import { episodeFace, episodeHeading, episodeOutfit, episodeSummary, episodeTalkSetting, firstLineOf, gistFollowUp, gistVerdict, nextListenText, passGap, SAME_SPEAKER_GAP_MS, storyItems, TURN_GAP_MS, visitorPresent } from './episodeModel';
 
 const result = (p: Partial<TownEpisodeResult>): TownEpisodeResult => ({
   episodeId: 'cafe-1',
@@ -173,5 +173,18 @@ describe('what the resident wears in an episode', () => {
     const episode = { ...base, lines: who.map((w, i) => ({ id: `y-${i}`, who: w, text: 'Hi.', vi: 'Chào.', ...(worn[i] ? { outfit: worn[i] } : {}) })) };
     const turns = who.map((w, i) => ({ line: { id: `y-${i}`, text: 'Hi.', vi: 'Chào.', level: 1 }, who: w, base: `y-${i}` }) as unknown as TownEpisodeTurn);
     expect([0, 1, 2, 3].map((i) => episodeOutfit(episode, turns, i))).toEqual(['everyday', 'everyday', 'run', 'run']);
+  });
+});
+
+describe('episodeTalkSetting', () => {
+  const room = { kind: 'inside', room: 'cafe' } as const;
+  const park = { kind: 'outside', at: 'park' } as const;
+  it('a re-listen is told right where the two meet, never at a scene spot', () => {
+    expect(episodeTalkSetting('relisten', room)).toEqual({ kind: 'here' });
+    expect(episodeTalkSetting('relisten', park)).toEqual({ kind: 'here' });
+  });
+  it('a new episode keeps its own scene', () => {
+    expect(episodeTalkSetting('new', room)).toBe(room);
+    expect(episodeTalkSetting('new', park)).toBe(park);
   });
 });
