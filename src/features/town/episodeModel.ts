@@ -5,7 +5,9 @@ import { speakerOnStage } from '../../core/town/episodes';
 import { lineFace, type FaceMood } from '../../core/town/faceMood';
 import { lineOutfit, linePose, type Outfit, type Pose } from '../../core/town/outfit';
 import type { TownEpisodeResult, TownEpisodeTurn } from '../../core/town/store';
-import type { StoryEpisode } from '../../core/town/story';
+import type { StoryEpisode, StorySetting } from '../../core/town/story';
+import type { EpisodeMode } from '../../core/town/episodes';
+import type { TalkSetting } from './engine/staging';
 import { storyLinePlayback } from '../../core/town/storyAudio';
 import type { CastVoice } from '../../core/town/voices';
 import type { DictationAudio } from '../dictation/decodeCache';
@@ -166,4 +168,12 @@ export function episodeSummary(r: TownEpisodeResult, episode: Pick<StoryEpisode,
   for (const t of r.tasksPaid) rows.push({ label: tl`Việc hôm nay: ${t.label}`, xu: t.reward });
   const title = r.mode === 'relisten' ? tl`Đã nghe lại Tập ${episode.order}` : tl`Xong Tập ${episode.order}: ${episode.title}`;
   return { title, checks, total: r.earned, rows: rows.length > 1 ? rows : [] };
+}
+
+/**
+ * Where an episode's talk happens: a new episode in its own scene (the café, the park…), but a re-listen right where the
+ * two meet, street or not (owner 2026-12-15: the resident must not run off to a scene spot and home to talk again).
+ */
+export function episodeTalkSetting(mode: EpisodeMode, setting: StorySetting): TalkSetting {
+  return mode === 'relisten' ? { kind: 'here' } : setting;
 }

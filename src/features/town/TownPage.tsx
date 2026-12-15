@@ -57,6 +57,7 @@ import MiniMap from './map/MiniMap';
 import { metInStreet, playerStand, type TalkSetting } from './engine/staging';
 import { stageTownEvent } from './scenes/eventStaging';
 import { homeSetting, streetTalkView } from './streetModel';
+import { episodeTalkSetting } from './episodeModel';
 import { deliveriesLeftNow, getCarrying, handDelivery, startDeliveryClock, useCarrying } from '../../core/town/deliveryStore';
 import { approachForDelivery } from './engine/deliveryWalk';
 import { deliverySeconds } from '../../core/town/delivery';
@@ -188,7 +189,7 @@ function beginTalk(placeId: string, key: number, quick = false, street = false, 
 function talkSetting(t: Talk, places: readonly TownPlaceView[]): TalkSetting {
   if (t.kind === 'quick' && t.street) return { kind: 'here' };
   const built = (id: string) => places.some((p) => p.place.id === id && p.built);
-  return t.kind === 'episode' ? episodeSetting(t.start.episode, built) : quickChatSetting(t.place.id, built);
+  return t.kind === 'episode' ? episodeTalkSetting(t.start.mode, episodeSetting(t.start.episode, built)) : quickChatSetting(t.place.id, built);
 }
 
 /** Where the map's travel takes the player for a courtship scene's spot (data/romance/places). */
@@ -213,7 +214,8 @@ function metOutside(stage: TownStageHandle | null, places: readonly TownPlaceVie
 
 /** The neighbour who is in the room for an episode (Ben at the café…), by place id. */
 function talkVisitor(t: Talk): PlaceId | null {
-  const v = t.kind === 'episode' ? episodeVisitor(t.start.episode) : null;
+  // a re-listen is told where the two stand: nobody from the scene is called in
+  const v = t.kind === 'episode' && t.start.mode !== 'relisten' ? episodeVisitor(t.start.episode) : null;
   return isPlaceId(v ?? undefined) ? (v as PlaceId) : null;
 }
 
