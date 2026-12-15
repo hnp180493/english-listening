@@ -53,10 +53,11 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
         continue;
       }
       if (!partnerTextDue(s, who, game)) continue;
+      // a conversation a moment ago (here or on another machine): the text WAITS until it is over (a few minutes), it is
+      // not dropped; her replies count as conversation too, so it never comes on top of a chat that just ended
+      if (threadBusy(t.last, Date.now())) continue;
       // moved on first: one due message, one request, even if the page asks again at once
       setPartnerNext(who, nextPartnerTextAt(game, Math.random, ex));
-      // a conversation a moment ago (here or on another machine): this time passes without a text
-      if (threadBusy(t.last, Date.now())) continue;
       const ctx = buildChatContext(who, progress, life, now);
       if (!ctx) continue;
       try {

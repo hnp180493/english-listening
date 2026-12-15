@@ -51,6 +51,7 @@ export function firstPartnerTextAt(gameMs: number, rnd: () => number = Math.rand
  * LEARNER_BUSY_MS, or the partner's last text (any machine) is newer than the shortest gap. Their own text is NOT a
  * conversation: the first version counted any message for 30 minutes, longer than the 0.5–1.5 game-day gap (7–21 real
  * minutes in town), so their own last text skipped nearly every next one ("giờ người yêu không chủ động nhắn tin nữa").
+ * A busy thread only DELAYS a due text (features/chat/partnerTexts): it comes once the conversation is a few minutes old.
  */
 export const LEARNER_BUSY_MS = 10 * 60 * 1000;
 /** The shortest gap in real ms while the game clock runs at the real pace (0.5 game day ≈ 7 min). */
