@@ -1,10 +1,11 @@
 // "Kỷ niệm" (docs/portraits/cg.md): the romance routes' event CGs, a card each, route by route. A card stays locked
 // (only a blur of the picture, no title) until the learner has come to that moment in the scene (core/town/cg cgOpen;
 // the admin sandbox sees everything). An open card shows the picture big with the scene's lines as they were played,
-// each English line with its ▶ (the same voices as the scene: core/town/romanceAudio).
+// each English line with its ▶ (the same voices as the scene: core/town/romanceAudio), and "Nghe cả đoạn" to hear every
+// spoken line in turn, the line playing marked.
 
-import { useEffect, useState } from 'react';
-import { ImageOff, Lock, Volume2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ImageOff, Lock, Play, Square, Volume2 } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { ADMIN } from '../../../core/admin';
 import { audioKey } from '../../../core/audioKey';
@@ -103,7 +104,16 @@ export default function MemoriesPanel(_props: ActivityPanelProps) {
 
 /** The scene's lines as they were played, each English one with its ▶; the CG's own line marked. */
 function MemoryLines({ cg, life }: { cg: CgInfo; life: TownLife }) {
-  useEffect(() => () => stopSpeaking(), []);
+  // "Nghe cả đoạn": the line playing (null: none); a new run or a stop makes an older run end at its next line
+  const [playing, setPlaying] = useState<number | null>(null);
+  const run = useRef(0);
+  useEffect(
+    () => () => {
+      run.current++;
+      stopSpeaking();
+    },
+    [],
+  );
   const scene = sceneOfCg(cg);
   if (!scene) return null;
   const them = cgRouteName(cg.placeId);
@@ -116,20 +126,56 @@ function MemoryLines({ cg, life }: { cg: CgInfo; life: TownLife }) {
   const lines = playedLines(scene, life.choices[scene.id]?.o ?? null, life.choices);
   const mark = scene.lines[cgLineIndex(cg, scene)];
   const fillVi = (t: string) => fillLine(tr(t), you, kid?.name ?? '');
-  const say = (line: ChatLine) => {
+  const play = (line: ChatLine): Promise<void> => {
     const p = line.en ? romancePlayback(line, cast, fillLine(line.en, you, kid?.name ?? '')) : null;
-    if (!p) return;
+    if (!p) return Promise.resolve();
     const m = peekAudioManifest();
     const clip = p.clip && m && hasShippedClip(m, audioKey(p.mode, p.clip, p.voice)) ? p.clip : null;
-    void speak(clip ?? p.fallback, { mode: p.mode, voice: p.voice, browserOnly: true });
+    return speak(clip ?? p.fallback, { mode: p.mode, voice: p.voice, browserOnly: true });
   };
+  const say = (line: ChatLine) => {
+    run.current++;
+    setPlaying(null);
+    void play(line);
+  };
+  const stop = () => {
+    run.current++;
+    setPlaying(null);
+    stopSpeaking();
+  };
+  const playAll = async () => {
+    const me = ++run.current;
+    for (let i = 0; i < lines.length; i++) {
+      if (run.current !== me) return;
+      if (!lines[i].en || lines[i].who === 'narr') continue;
+      setPlaying(i);
+      await play(lines[i]);
+    }
+    if (run.current === me) setPlaying(null);
+  };
+  const spoken = lines.some((l) => l.en && l.who !== 'narr');
   const name = (line: ChatLine) => (line.who === 'them' ? them : line.who === 'you' ? you : line.who === 'kid' ? kid?.name || tr('Bé') : line.who === 'other' ? otherName(line.as) : '');
   return (
     <>
       <p className="town-mem-scene">{fillVi(scene.scene)}</p>
+      {spoken && (
+        <div className="town-mem-playall">
+          {playing === null ? (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void playAll()}>
+              <Icon icon={Play} size={14} />
+              Nghe cả đoạn
+            </button>
+          ) : (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={stop}>
+              <Icon icon={Square} size={13} fill="currentColor" strokeWidth={1.5} />
+              Dừng
+            </button>
+          )}
+        </div>
+      )}
       <ol className="town-chat-lines">
         {lines.map((line, i) => (
-          <li key={i} className={'town-chat-line is-' + line.who + (line === mark ? ' is-cg' : '')}>
+          <li key={i} className={'town-chat-line is-' + line.who + (line === mark ? ' is-cg' : '') + (i === playing ? ' is-playing' : '')}>
             {line.who === 'narr' ? (
               <p className="town-chat-narr">{fillVi(line.vi)}</p>
             ) : (

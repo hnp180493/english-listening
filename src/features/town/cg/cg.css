@@ -257,6 +257,13 @@ button.town-mem-card:focus-visible .town-mem-pic {
 .town-cgv .town-chat-line.is-cg {
   box-shadow: inset 3px 0 0 var(--accent);
 }
+/* "Nghe cả đoạn": the button under the scene's note, the line playing tinted */
+.town-mem-playall {
+  display: flex;
+}
+.town-cgv .town-chat-line.is-playing {
+  background: var(--accent-soft);
+}
 
 /* ── wedding cinema reel (RomanceScene.cinema) ── */
 .town-cg-cinema {
