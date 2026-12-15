@@ -47,5 +47,9 @@ describe('reading closely', () => {
     const { chatSystem } = await import('./prompt');
     const s = chatSystem({ who: 'lily', name: 'Lily', persona: 'A florist.', player: { name: 'Nam', gender: 'male' }, hearts: 9, relation: 'dating', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening' });
     expect(s).toMatch(/every word, not just the gist, including what they call you/);
+    // no copies of a note, feelings that fade, no repeating its own words (owner 2026-12-16: "lặp từ need some space nhiều vậy? … không hết giận được không?")
+    expect(s).toMatch(/Each thing is remembered ONCE/);
+    expect(s).toMatch(/Feelings fade with time/);
+    expect(s).toMatch(/Never reuse the words or phrases of your own last replies/);
   });
 });
