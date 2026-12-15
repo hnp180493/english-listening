@@ -113,7 +113,21 @@
   color: var(--bad);
 }
 
-/* the counter: twelve tiles */
+/* the counter: the tiles in groups (coffee, tea, other drinks, sweets, food, extras) */
+.town-cafe-groups {
+  display: grid;
+  gap: var(--space-3);
+}
+.town-cafe-group {
+  display: grid;
+  gap: var(--space-1);
+}
+.town-cafe-group-name {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
 .town-cafe-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

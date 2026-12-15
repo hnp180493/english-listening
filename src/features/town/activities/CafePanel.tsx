@@ -89,6 +89,20 @@ const ITEM: Record<CafeItemId, { name: string; icon: LucideIcon; big?: boolean }
   'oat-milk': { name: 'Sữa yến mạch', icon: Wheat },
 };
 
+/**
+ * The counter in groups (owner 2026-12-15: "nhiều món quá nội việc tao phải tìm món không cũng hết thời gian"): coffee,
+ * tea, other drinks, sweets, food, extras; within a group a fixed order with the hot / iced / large of one drink side by
+ * side, so a drink is always in the same place. Only the items open now show; a group with none is left out.
+ */
+const MENU_GROUPS: readonly { name: string; items: readonly CafeItemId[] }[] = [
+  { name: 'Cà phê', items: ['latte', 'iced-latte', 'large-latte', 'cappuccino', 'black-coffee'] },
+  { name: 'Trà', items: ['tea', 'iced-tea', 'large-iced-tea', 'green-tea'] },
+  { name: 'Nước khác', items: ['water', 'orange-juice', 'lemonade', 'smoothie', 'hot-chocolate'] },
+  { name: 'Bánh ngọt', items: ['muffin', 'cookie', 'lemon-cake', 'brownie'] },
+  { name: 'Đồ ăn', items: ['croissant', 'bagel', 'sandwich', 'salad'] },
+  { name: 'Món thêm', items: ['extra-shot', 'oat-milk'] },
+];
+
 /** Tiers in words (cafe.ts tierFor): what makes an order of that tier hard to hear. */
 const TIER_WORDS = ['một món, nói rõ', 'hai món hoặc có số lượng', 'đổi ý, "không …", âm gần giống', 'ba món, câu dài', 'khách đổi ý giữa chừng', 'nói nhanh, nuốt âm, nhiều món'] as const;
 
@@ -673,25 +687,36 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
           </div>
         ) : (
           <>
-            <ul className="town-cafe-grid" aria-label="Quầy">
-              {menu.map((id) => {
-                const have = tray[id] ?? 0;
+            <div className="town-cafe-groups" role="group" aria-label="Quầy">
+              {MENU_GROUPS.map((g) => {
+                const open = g.items.filter((id) => menu.includes(id));
+                if (!open.length) return null;
                 return (
-                  <li key={id}>
-                    <button type="button" className={'town-cafe-tile' + (have ? ' is-on' : '')} onClick={() => put(id, true)} disabled={!!verdict} aria-label={`${tr(ITEM[id].name)}${have ? tl`, đang có ${have}` : ''}`}>
-                      <Icon icon={ITEM[id].icon} size={ITEM[id].big ? 26 : 20} />
-                      <span className="town-cafe-tile-name">{ITEM[id].name}</span>
-                      {have > 0 && <span className="town-cafe-tile-n tabular">{have}</span>}
-                    </button>
-                    {have > 0 && !verdict && (
-                      <button type="button" className="town-cafe-less" onClick={() => put(id, false)} aria-label={tl`Bớt một ${ITEM[id].name}`}>
-                        −
-                      </button>
-                    )}
-                  </li>
+                  <section key={g.name} className="town-cafe-group" aria-label={g.name}>
+                    <h4 className="town-cafe-group-name">{g.name}</h4>
+                    <ul className="town-cafe-grid">
+                      {open.map((id) => {
+                        const have = tray[id] ?? 0;
+                        return (
+                          <li key={id}>
+                            <button type="button" className={'town-cafe-tile' + (have ? ' is-on' : '')} onClick={() => put(id, true)} disabled={!!verdict} aria-label={`${tr(ITEM[id].name)}${have ? tl`, đang có ${have}` : ''}`}>
+                              <Icon icon={ITEM[id].icon} size={ITEM[id].big ? 26 : 20} />
+                              <span className="town-cafe-tile-name">{ITEM[id].name}</span>
+                              {have > 0 && <span className="town-cafe-tile-n tabular">{have}</span>}
+                            </button>
+                            {have > 0 && !verdict && (
+                              <button type="button" className="town-cafe-less" onClick={() => put(id, false)} aria-label={tl`Bớt một ${ITEM[id].name}`}>
+                                −
+                              </button>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
                 );
               })}
-            </ul>
+            </div>
             <div className="town-talk-foot">
               <button type="button" className="btn btn-primary" onClick={give} disabled={!!verdict || more || basketSize(tray) === 0} aria-keyshortcuts="Enter">
                 {more ? 'Khách nói thêm…' : 'Giao'}

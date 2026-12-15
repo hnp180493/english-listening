@@ -123,8 +123,22 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
       const head = el.closest('.town-love')?.querySelector<HTMLElement>('.town-love-head.is-scene');
       el.style.scrollMarginTop = `${(head?.offsetHeight ?? 0) + 8}px`;
       el.scrollIntoView({ block: 'start' });
-    } else el.scrollIntoView({ block: 'nearest' });
+    } else followEnd(el);
   }, [shown.length, asking, branching]);
+  // a picture that loads after its line came (an event CG) makes the lines taller: the newest line is brought back into
+  // view, above the sticky "Tiếp" (owner 2026-12-15: "bấm tiếp scroll nó không tự xuống cuối")
+  const choosing = useRef(false);
+  choosing.current = asking && branching;
+  const linesRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const list = linesRef.current;
+    if (!list || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      if (!choosing.current && endRef.current) followEnd(endRef.current);
+    });
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     footRef.current?.focus({ preventScroll: true });
   }, [finished]);
@@ -185,7 +199,7 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
   return (
     <div className={'town-chat' + (branching ? ' is-branching' : '')}>
       <p className="town-ep-scene">{fillVi(scene.scene)}</p>
-      <ol className="town-chat-lines" aria-live="polite">
+      <ol ref={linesRef} className="town-chat-lines" aria-live="polite">
         {shown.map((s, i) => {
           const { line, key } = s;
           const cg = cgAt(s);
@@ -323,4 +337,11 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
       {showCinema && scene.cinema && <CgCinema ids={scene.cinema} sound={autoplay} onDone={() => setCinemaDone(true)} />}
     </div>
   );
+}
+
+/** The newest line into view, above the sheet's sticky foot ("Tiếp" or a pinned choice), which would cover it. */
+function followEnd(el: HTMLElement): void {
+  const foot = el.closest('.town-chat')?.querySelector<HTMLElement>(':scope > .town-talk-foot, :scope > .town-chat-choice');
+  el.style.scrollMarginBottom = `${(foot?.offsetHeight ?? 0) + 8}px`;
+  el.scrollIntoView({ block: 'nearest' });
 }

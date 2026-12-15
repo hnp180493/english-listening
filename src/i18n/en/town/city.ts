@@ -3348,6 +3348,9 @@ const city: Record<string, string> = {
   'Và tránh xa đường tao ra!': 'And keep out of my way!',
   'Không thể tin nổi. Đúng là người đâu!': 'Unbelievable. Some people!',
   'Tại mày mà tao trễ giờ đấy!': 'I\'m late because of you!',
+  '{} nhắn: “{}” · Nhắn tin': '{0}: “{1}” · Texting',
+  'Chơi: đồ đạc và người quen': 'Play: things and people',
+  'Trò chơi gắn với một nơi (quầy cà phê, câu cá, nông trại…) ở dưới thị trấn.': 'Games tied to a place (the café counter, fishing, the farm…) are down in the town.',
 };
 
 export default city;

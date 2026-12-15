@@ -5,12 +5,15 @@
 // day; the benches, Gianna's radio and the bus are things to use, as in the town.
 //
 // The page is small on purpose: the stage, one button for what is beside the player, a sheet for what is heard, and
-// "Người quen" (who has been met, who waits). No build panel, no shop, no map: the city adds no menu.
+// "Người quen" (who has been met, who waits). No build panel, no map. "Chơi" holds the town's panels that need no place
+// in the town (owner 2026-12-15: "ở thành phố là mất hết game à?", "tao muốn chat với người yêu tao cũng không cho?"):
+// Sổ tay, Nhắn tin, Hẹn hò, Kỷ niệm, Tiệm quà, Tủ đồ, Sưu tầm, Nhân vật, each opened HERE as a sheet, never a jump to the
+// town; the games tied to a place (café, fishing, farm…) stay in the town. The partner's own texts are written here too.
 
 import TownToast from '../TownToast';
 import { blockingOpen, isTypingTarget } from '../stageKeys';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, Minimize2, Users, Video, X } from 'lucide-react';
+import { Sparkles, BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, Minimize2, Users, Video, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import PageHeader from '../../../components/PageHeader';
 import ShortcutsHelp from '../../../components/ShortcutsHelp';
@@ -25,7 +28,10 @@ import { friendHearts } from '../../../core/town/friendship';
 import { kidsOf, partnerOf, relationsOf } from '../../../core/town/life';
 import { suitorOf } from '../../../data/romance';
 import type { SceneSpot } from '../../../data/romance/places';
-import type { ActivityId } from '../activities/types';
+import { ACTIVITIES, type ActivityId } from '../activities/types';
+import { PANELS } from '../activities/registry';
+import { ACTIVITY_ICONS } from '../activities/icons';
+import Popover from '../../../components/Popover';
 import { markSeenToday, noteJealousy, useTownLife } from '../../../core/town/lifeStore';
 import { useTownProgress } from '../../../core/town/store';
 import { CAST_VOICES } from '../../../core/town/voices';
@@ -58,6 +64,10 @@ import TownStage3D from '../three/TownStage3D';
 import { SoftOffer } from '../softStage';
 import { softCheckFor, useStageMode } from '../softMode';
 import { useTownUi } from '../townUi';
+import { useAiStatus } from '../../../core/ai';
+import { anyPing, useChatPings, usePartnerTextRunner } from '../../chat/pings';
+import { chatName } from '../../chat/context';
+import { chatPeople } from '../../chat/access';
 import SkyChip from '../SkyChip';
 import { eventToday } from './cityEvents';
 import QuestTracker from '../QuestTracker';
@@ -140,17 +150,23 @@ type Sheet =
   | { kind: 'scene'; key: number; at: string; scene: CityScene; again: boolean; outing?: boolean; kicker?: string; hospital?: string }
   | { kind: 'thing'; key: number; id: ActivitySpotId }
   | { kind: 'people'; key: number }
+  | { kind: 'act'; key: number; id: CityPlayId; focus: string | null }
   | { kind: 'today'; key: number }
   | { kind: 'shift'; key: number; id: string }
   | { kind: 'taxi'; key: number }
   | { kind: 'dispatch'; key: number }
   | { kind: 'registry'; key: number }
-  | { kind: 'love'; key: number; focus: string }
+  | { kind: 'love'; key: number; focus: string | null }
   | { kind: 'gift'; key: number; id: string }
   | { kind: 'shop'; key: number; back: string | null }
   | { kind: 'hideout'; key: number }
   | { kind: 'assets'; key: number; focus: AssetId | null }
   | { kind: 'event'; key: number; event: CityEvent };
+
+/** The town's panels that work in the city (Chơi here): none needs a place in the town. */
+const CITY_PLAY = ['journal', 'chat', 'love', 'memories', 'gifts', 'wardrobe', 'album', 'character'] as const satisfies readonly ActivityId[];
+type CityPlayId = (typeof CITY_PLAY)[number];
+const isCityPlay = (id: string): id is CityPlayId => (CITY_PLAY as readonly string[]).includes(id);
 
 /** What the one button offers beside somebody. */
 function talkPrompt(id: string, now: SceneNow): string {
@@ -190,6 +206,23 @@ export default function CityPage() {
   const [speaking, setSpeaking] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
+  // Nhắn tin (docs/chat.md): open once somebody is close enough to text (or it was opened before), with an AI key
+  const aiReady = useAiStatus().configured;
+  // the tile shows as in the town (its panel says when a key is needed); the signs and the partner's texts need the key
+  const chatOpen = ADMIN || !!ui.menu.known?.includes('chat') || chatPeople(progress, life, Date.now()).length > 0;
+  const chatOn = aiReady && chatOpen;
+  const chatPings = useChatPings(progress, life, chatOn);
+  // Chơi: what the learner has opened in the town (all of it in the admin sandbox); Nhắn tin only with a key
+  const playShown = ACTIVITIES.filter((a) => isCityPlay(a.id) && (a.id === 'chat' ? chatOpen : ADMIN || !!ui.menu.known?.includes(a.id)));
+  usePartnerTextRunner(
+    progress,
+    life,
+    chatOn && ready,
+    useCallback((who: string, text: string) => {
+      const first = text.length > 60 ? `${text.slice(0, 57).trimEnd()}…` : text;
+      setToast(tl`${chatName(who)} nhắn: “${first}” · Nhắn tin`);
+    }, []),
+  );
   const keys = useRef(0);
   const [now] = useState(() => Date.now());
   const today = useMemo(() => townToday(now), [now]);
@@ -406,8 +439,10 @@ export default function CityPage() {
     [sfx],
   );
   // the love panel's links: the gift shop here (a bouquet, a ring), the character in the town
-  const openFromLove = useCallback((id: ActivityId) => {
+  const openFromLove = useCallback((id: ActivityId, focus?: string) => {
     if (id === 'gifts') setSheet((s) => ({ kind: 'shop', key: ++keys.current, back: s?.kind === 'love' ? s.focus : null }));
+    else if (id === 'love') setSheet({ kind: 'love', key: ++keys.current, focus: focus ?? null });
+    else if (isCityPlay(id)) setSheet({ kind: 'act', key: ++keys.current, id, focus: focus ?? null });
     else navigate('town', { activity: id });
   }, []);
   // ?meet=<id> (the town's love panel, "Lên Westbay"): walk to them, then their panel
@@ -973,6 +1008,52 @@ export default function CityPage() {
                 <Icon icon={Users} size={17} />
                 <span className="town-hud-label">Người quen</span>
               </button>
+              {playShown.length > 0 && (
+                <Popover
+                  className="town-play"
+                  triggerClassName={'town-pill town-hud-btn' + (shownSheet?.kind === 'act' || shownSheet?.kind === 'love' ? ' is-on' : '')}
+                  trigger={
+                    <>
+                      <Icon icon={Sparkles} size={17} />
+                      <span className="town-hud-label">Chơi</span>
+                      {anyPing(chatPings) && <span className="town-hud-dot" aria-hidden="true" />}
+                    </>
+                  }
+                  triggerLabel={anyPing(chatPings) ? 'Chơi: có tin nhắn mới' : 'Chơi: đồ đạc và người quen'}
+                  title="Chơi gì bây giờ?"
+                >
+                  {(close) => (
+                    <section className="town-play-group" aria-labelledby="city-play-life">
+                      <h3 id="city-play-life" className="town-play-head">
+                        Đồ đạc & người quen
+                      </h3>
+                      <ul className="town-play-list">
+                        {playShown.map((a) => (
+                          <li key={a.id}>
+                            <button
+                              type="button"
+                              className="town-play-item"
+                              title={a.blurb}
+                              disabled={!!sheet}
+                              onClick={() => {
+                                close();
+                                openFromLove(a.id);
+                              }}
+                            >
+                              <span className="town-play-icon" aria-hidden="true">
+                                <Icon icon={ACTIVITY_ICONS[a.id]} size={18} />
+                              </span>
+                              <span className="town-play-name">{a.name}</span>
+                              {a.id === 'chat' && anyPing(chatPings) && <span className="town-play-new" aria-hidden="true" />}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="town-play-more">Trò chơi gắn với một nơi (quầy cà phê, câu cá, nông trại…) ở dưới thị trấn.</p>
+                    </section>
+                  )}
+                </Popover>
+              )}
               <TownSettingsButton city />
               {!flat && (
                 <button type="button" className="town-pill town-hud-btn town-hud-icon" onClick={() => setCinema(true)} aria-label="Cinema: xem toàn cảnh" title="Cinema: xem toàn cảnh từ trên cao">
@@ -1219,6 +1300,7 @@ export default function CityPage() {
             </Suspense>
           </CitySheet>
         )}
+        {shownSheet?.kind === 'act' && <CityActSheet sheet={shownSheet} sound={ui.sound} onReward={onReward} onClose={closeSheet} onOpen={openFromLove} />}
         {shownSheet?.kind === 'people' && (
           <CitySheet title="Người quen ở Westbay" onClose={closeSheet}>
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
@@ -1253,6 +1335,19 @@ export default function CityPage() {
         </div>
       </details>
     </div>
+  );
+}
+
+/** One of the town's panels in the city's sheet (Chơi): links to another panel stay in the city when they can. */
+function CityActSheet({ sheet, sound, onReward, onClose, onOpen }: { sheet: { key: number; id: CityPlayId; focus: string | null }; sound: boolean; onReward: (r: { label: string; xu?: number }) => void; onClose: () => void; onOpen: (id: ActivityId, focus?: string) => void }) {
+  const Panel = PANELS[sheet.id];
+  const name = ACTIVITIES.find((a) => a.id === sheet.id)?.name ?? '';
+  return (
+    <CitySheet title={name} onClose={onClose}>
+      <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
+        <Panel key={sheet.key} focus={sheet.focus} sound={sound} onReward={onReward} onClose={onClose} onOpen={onOpen} />
+      </Suspense>
+    </CitySheet>
   );
 }
 

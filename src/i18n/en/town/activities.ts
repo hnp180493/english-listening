@@ -410,6 +410,11 @@ const activities: Record<string, string> = {
   'Độ khó của quầy': 'How the counter gets harder',
   'Càng giao đúng nhiều ca, khách càng nói khó hơn: nhiều món hơn, đổi ý giữa chừng, nói nhanh, nuốt âm, và bớt kiên nhẫn. Sai nhiều thì độ khó tự hạ xuống một chút. Bậc chỉ là điểm của trò chơi để chỉnh độ khó, không đo khả năng nghe thật của bạn.': 'The more shifts you get right, the harder the customers are to understand: more things, a change of mind midway, faster speech, swallowed sounds, and less patience. After many misses it eases off a little. The tier is only a game score that sets the difficulty; it does not measure how well you really hear.',
   'Bậc {}: {}': 'Tier {0}: {1}',
+  'Cà phê': 'Coffee',
+  'Nước khác': 'Other drinks',
+  'Bánh ngọt': 'Sweets',
+  'Đồ ăn': 'Food',
+  'Món thêm': 'Extras',
 };
 
 export default activities;

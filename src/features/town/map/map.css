@@ -30,6 +30,8 @@
 
 .town-map-surface {
   position: absolute;
+  /* its markers and labels (z-index 0–3) stack inside the map only: never over the header, tools or the card */
+  isolation: isolate;
   inset: 0;
   touch-action: none;
   cursor: grab;
