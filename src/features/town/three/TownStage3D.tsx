@@ -553,8 +553,8 @@ export default function TownStage3D({
       affectionNow: () => engineRef.current?.affectionNow() ?? { hands: null, carrying: null, busy: false },
       meet: (placeId, ready) => (flatRef.current ? false : (engineRef.current?.meet(placeId, ready) ?? false)),
       listenFrom: (spot, who) => (flatRef.current ? false : (engineRef.current?.listenFrom(spot, who) ?? false)),
-      joinTalk: (host, who) => {
-        if (!flatRef.current) engineRef.current?.joinTalk(host, who);
+      joinTalk: (host, who, rivals) => {
+        if (!flatRef.current) engineRef.current?.joinTalk(host, who, rivals);
       },
       endListen: () => {
         if (!flatRef.current) engineRef.current?.endListen();

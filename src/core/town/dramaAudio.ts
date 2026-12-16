@@ -8,7 +8,7 @@
 // - the learner ('you'): a browser voice of their character's sex (no clip, never in the inventory).
 
 import { DRAMA_PACKS, packScenes, REGISTRY_FILE } from '../../data/romance/drama';
-import { CONFRONT_ANSWERS, CONFRONT_PARTS } from '../../data/romance/confront';
+import { CONFRONT_ANSWERS, CONFRONT_PARTS, CONFRONT_STEP_IN, confrontLines } from '../../data/romance/confront';
 import { ANNIVERSARY_ANSWERS, ANNIVERSARY_PARTS } from '../../data/romance/anniversary';
 import { cityCastVoice, cityLineText } from './cityAudio';
 import type { DramaLine, DramaPack, DramaScene, DramaWho } from './dramaTypes';
@@ -55,9 +55,9 @@ function build(): Map<string, FoundDramaLine> {
   const m = new Map<string, FoundDramaLine>();
   for (const p of DRAMA_PACKS) for (const scene of scenesOf(p)) for (const l of scene.lines) m.set(l.id, { line: dramaJobLine(l, scene, p.who), scene, partner: p.who });
   for (const l of REGISTRY_FILE.lines) m.set(l.id, { line: dramaJobLine(l, REGISTRY_FILE, 'penrose'), scene: REGISTRY_FILE, partner: 'penrose' });
-  // the group scene's lines (M5, data/romance/confront): each person's four, in their own voice
+  // the group scene's lines (M5, data/romance/confront): each person's eight, in their own voice
   for (const p of CONFRONT_PARTS) {
-    const scene: DramaScene = { id: `group-${p.who}`, title: 'Mọi người đã biết chuyện', scene: '', lines: [p.open, p.hurt, p.want, p.part, ...CONFRONT_ANSWERS.map((a) => a.line)], blocks: [] };
+    const scene: DramaScene = { id: `group-${p.who}`, title: 'Mọi người đã biết chuyện', scene: '', lines: [...confrontLines(p), ...CONFRONT_STEP_IN.map((a) => a.line), ...CONFRONT_ANSWERS.map((a) => a.line)], blocks: [] };
     for (const l of scene.lines) if (!m.has(l.id)) m.set(l.id, { line: dramaJobLine(l, scene, p.who), scene, partner: p.who });
   }
   // the wedding anniversary's lines (data/romance/anniversary): each partner's four, in their own voice

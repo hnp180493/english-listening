@@ -30,6 +30,7 @@ import { playSfx } from '../sfx';
 import type { ActivityPanelProps } from '../activities/types';
 import StoryChat, { type SceneDone } from './StoryChat';
 import DramaStep from './DramaStep';
+import { ambushOf } from './useAmbush';
 import { openingMood } from './moods';
 import './romance.css';
 import { tl, tr } from '../../../i18n';
@@ -46,7 +47,10 @@ function pickedMood(kind: RomanceStep['kind'], points: number): PortraitMood {
 /** The map the panel is open on: the town's activity, or beside somebody in Westbay (docs/marriage-plan.md §7). */
 export type LovePanelProps = ActivityPanelProps & { where?: RomanceWhere };
 
-export default function LovePanel({ focus, onOpen, sound, onScene, onSceneEnd, where = 'town' }: LovePanelProps) {
+export default function LovePanel({ focus: asked, onOpen, sound, onScene, onSceneEnd, where = 'town' }: LovePanelProps) {
+  // stopped in the street by the ones dated at once (./useAmbush): their page, the scene begun by itself
+  const ambush = ambushOf(asked);
+  const focus = ambush ?? asked;
   const life = useTownLife();
   // re-read the steps when hearts or gifts in hand move
   const progress = useTownProgress();
@@ -145,6 +149,20 @@ export default function LovePanel({ focus, onOpen, sound, onScene, onSceneEnd, w
     staged.current = s.placeId;
     onScene?.({ placeId: s.placeId, spot: s.spot ?? null, wedding: s.kind === 'wedding' });
   };
+
+  // (a moment later, and dropped if the panel goes first: a development build mounts everything twice)
+  const beginRef = useRef(begin);
+  useEffect(() => {
+    beginRef.current = begin;
+  });
+  useEffect(() => {
+    if (!ambush) return;
+    const t = window.setTimeout(() => {
+      const s = townRomanceSteps(ambush, Date.now(), where).find((x) => x.kind === 'confront' && x.ready);
+      if (s) beginRef.current(s);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [ambush, where]);
 
   if (!life.profile) {
     return (

@@ -2501,6 +2501,8 @@ export class TownSim {
   playerSeat: Seat | null = null;
   /** The residents talking to each other nearby while the player listens (they face one another, not the player). */
   private aside: PlaceId[] = [];
+  /** Whom those aside have it out with (the ones dated at once): the two turn to each other, not to the player. */
+  private rival: PlaceId | null = null;
 
   /**
    * The player sits down on `seat` (they stand in front of it already: the thing's spot). False when a resident
@@ -2543,8 +2545,9 @@ export class TownSim {
    * off) and walking in, or at their spot at once where there is no way. They stay, turned to one another, until
    * endAside. Whoever is not in town is left out.
    */
-  talkAside(ids: readonly PlaceId[], spots: readonly Pt2[], from: readonly (Pt2 | null)[]): void {
+  talkAside(ids: readonly PlaceId[], spots: readonly Pt2[], from: readonly (Pt2 | null)[], rival: PlaceId | null = null): void {
     this.endAside();
+    this.rival = rival;
     ids.forEach((id, i) => {
       const r = this.residents.get(id);
       const at = spots[i];
@@ -2574,6 +2577,7 @@ export class TownSim {
       if (r) r.engaged = false;
     }
     this.aside = [];
+    this.rival = null;
   }
 
   /**
@@ -4241,7 +4245,7 @@ export class TownSim {
     r.sawPlayer = close;
     if (r.engaged && this.aside.includes(r.place.id)) {
       // talking to somebody else nearby (a scene the player overhears): turned to them once there
-      const mate = this.aside.map((id) => this.residents.get(id)).find((o) => o && o !== r);
+      const mate = (this.rival && this.residents.get(this.rival)) || this.aside.map((id) => this.residents.get(id)).find((o) => o && o !== r);
       if (mate && !r.moving && r.path.length === 0 && r.lookIn <= 0) {
         face(r, mate.x, mate.y);
         r.lookIn = 0.5;
@@ -4249,6 +4253,14 @@ export class TownSim {
       return;
     }
     if (r.engaged) {
+      const foe = r.place.id === this.rival && this.aside[0] ? this.residents.get(this.aside[0]) : undefined;
+      if (foe) {
+        if (r.lookIn <= 0) {
+          face(r, foe.x, foe.y);
+          r.lookIn = 0.35;
+        }
+        return;
+      }
       if (dist < 78 && r.lookIn <= 0) {
         faceIfFar(r, p.x, p.y);
         r.lookIn = 0.35;

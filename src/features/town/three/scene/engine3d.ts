@@ -1193,7 +1193,7 @@ export class TownEngine3D {
    * `host`, on the side away from the player, turned to the two. They stay until endListen. Whoever is not in the
    * world is left out.
    */
-  joinTalk(host: PlaceId, who: readonly PlaceId[]): void {
+  joinTalk(host: PlaceId, who: readonly PlaceId[], rivals = false): void {
     const h = this.sim.residents.get(host);
     const here = who.filter((id) => id !== host && this.sim.residents.has(id));
     if (!h || here.length === 0) return;
@@ -1220,7 +1220,7 @@ export class TownEngine3D {
       }
       return null;
     });
-    this.sim.talkAside(ids, spots, from);
+    this.sim.talkAside(ids, spots, from, rivals ? host : null);
   }
 
   /** The scene is over: the player gets up, the ones who talked go back to their day. */

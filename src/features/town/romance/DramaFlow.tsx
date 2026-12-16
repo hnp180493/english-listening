@@ -45,13 +45,18 @@ export interface DramaFlowProps {
   onOutfit?: (outfit: Outfit | null) => void;
   /** Which way the partner faces from their lines (a `pose` named), null = the page's default. */
   onPose?: (pose: Pose | null) => void;
+  /**
+   * A scene of several (M5's group): who said the latest of their lines, for the page to show THEM (their face comes
+   * through onFace then, whoever it is); null before the first.
+   */
+  onSpeaker?: (id: string | null) => void;
 }
 
 type Phase = 'play' | 'ask' | 'end';
 
 const passes = (when: DramaWhen | undefined, hits: ReadonlySet<string>) => !when || ('hit' in when ? hits.has(when.hit) : !hits.has(when.not));
 
-export default function DramaFlow({ scene, partner, them, you, third = '', playerGender, autoplay = true, onDone, onFace, onOutfit, onPose }: DramaFlowProps) {
+export default function DramaFlow({ scene, partner, them, you, third = '', playerGender, autoplay = true, onDone, onFace, onOutfit, onPose, onSpeaker }: DramaFlowProps) {
   const byId = useMemo(() => new Map(scene.lines.map((l) => [l.id, l])), [scene]);
   const together = SPEECH_RULES[speechLevelNow()].together;
   const [at, setAt] = useState(0);
@@ -77,13 +82,17 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
   // the block now (one whose `when` does not hold is skipped)
   const block: DramaBlock | null = scene.blocks[at] ?? null;
   // the partner's face: their lines said so far and the one sounding, in order; somebody else's leave it as it was
-  const said = (saying && !heard.includes(saying) ? [...heard, saying] : heard)
+  const spoken = (saying && !heard.includes(saying) ? [...heard, saying] : heard)
     .map((id) => byId.get(id))
-    .filter((l): l is DramaLine => !!l)
-    .map((l) => {
-      const own = l.who === 'them' && (!l.speaker || l.speaker === partner);
-      return { own, mood: own ? l.mood : undefined, outfit: own ? l.outfit : undefined, pose: own ? l.pose : undefined };
-    });
+    .filter((l): l is DramaLine => !!l);
+  const speaker = spoken.findLast((l) => l.who === 'them')?.speaker ?? null;
+  useEffect(() => {
+    onSpeaker?.(speaker);
+  }, [speaker, onSpeaker]);
+  const said = spoken.map((l) => {
+    const own = l.who === 'them' && (!l.speaker || l.speaker === partner || !!onSpeaker);
+    return { own, mood: own ? l.mood : undefined, outfit: own ? l.outfit : undefined, pose: own ? l.pose : undefined };
+  });
   const face = lineFace(said, said.length - 1, (l) => l.own);
   useEffect(() => {
     onFace?.(face);

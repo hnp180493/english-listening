@@ -95,6 +95,7 @@ import { healNow, visitOwed } from '../../../core/town/accidentStore';
 import { hospitalVisit } from '../../../data/city/hospital';
 import { withJobCast } from '../jobs/jobCast';
 import { spotToRestore, useSpotSaver } from '../townSpot';
+import { ambushFocus, rightHere, useAmbush } from '../romance/useAmbush';
 import type { JobDoc } from '../../../core/town/jobDoc';
 import { jobDone, jobScenesOpen } from '../../../core/town/jobProgress';
 import { loadTownJobs, useTownJobs } from '../../../core/town/jobsStore';
@@ -408,7 +409,7 @@ export default function CityPage() {
         if (wedding) st.crowd([id]);
         // the ones dated at once, all there (M5 group scene): they stand with the first, ended by endListen
         else if (who?.length) {
-          st.joinTalk(id, who as PlaceId[]);
+          st.joinTalk(id, who as PlaceId[], true);
           loveGroup.current = true;
         }
       };
@@ -416,7 +417,7 @@ export default function CityPage() {
         if (st.talkAt(id, { kind: 'outside', at: spot.id as PlaceId }, {}, () => (wedding ? st.crowd([id]) : undefined))) return;
       }
       const d = spot?.kind === 'district' ? world.districts?.find((x) => x.id === spot.id) : null;
-      const target: TravelTarget | null = d ? { kind: 'tile', x: d.arrive.x + 0.5, y: d.arrive.y + 0.5 } : spot?.kind === 'place' ? { kind: 'place', id: spot.id as PlaceId } : null;
+      const target: TravelTarget | null = d ? { kind: 'tile', x: d.arrive.x + 0.5, y: d.arrive.y + 0.5 } : spot?.kind === 'place' ? { kind: 'place', id: spot.id as PlaceId } : who?.length ? rightHere(st) : null;
       if (!target || !st.travelTo(target, 'warp', here)) here();
     },
     [world],
@@ -822,6 +823,21 @@ export default function CityPage() {
   const full = useFullStage(stageBox);
   // cinema: the panels go, the camera is free high over the city (Esc or the button brings them back)
   const [cinema, setCinema] = useState(false);
+  // the ones dated at the same time stop the learner in the street, up here too (../romance/useAmbush): never in the
+  // middle of a job, a ride, a street fight or with the police after the learner
+  const searched = !!useStreets().search;
+  useAmbush(
+    life,
+    stage,
+    ready && !flat && !sheet && !map && !welcome && !cinema && !streetStop && !searched && !job.active && !job.sheet && !riding,
+    useCallback(
+      (who: string) => {
+        sfx('wrong');
+        setSheet((s) => s ?? { kind: 'love', key: ++keys.current, focus: ambushFocus(who) });
+      },
+      [sfx],
+    ),
+  );
   useEffect(() => {
     if (!cinema) return;
     const onKey = (e: KeyboardEvent) => {

@@ -153,8 +153,11 @@ export interface TownStageHandle {
    * each other a few steps in front. False = no world, or no free seat (the scene plays all the same).
    */
   listenFrom: (spot: ActivitySpotId, who: readonly PlaceId[]) => boolean;
-  /** More people in a staged talk (the city's scenes): `who` come and stand by `host`, until endListen. */
-  joinTalk: (host: PlaceId, who: readonly PlaceId[]) => void;
+  /**
+   * More people in a staged talk (the city's scenes): `who` come and stand by `host`, until endListen. `rivals`: the host
+   * and the first of them have it out with each other (the ones dated at once), turned to one another.
+   */
+  joinTalk: (host: PlaceId, who: readonly PlaceId[], rivals?: boolean) => void;
   /** The scene is over: the player gets up, the ones who talked go back to their day. */
   endListen: () => void;
   /**

@@ -60,6 +60,7 @@ import { homeSetting, streetTalkView } from './streetModel';
 import { episodeTalkSetting } from './episodeModel';
 import { deliveriesLeftNow, getCarrying, handDelivery, startDeliveryClock, useCarrying } from '../../core/town/deliveryStore';
 import { approachForDelivery } from './engine/deliveryWalk';
+import { ambushFocus, rightHere, useAmbush } from './romance/useAmbush';
 import { deliverySeconds } from '../../core/town/delivery';
 import { pastFact } from '../../core/town/romance';
 import { loadTownLife, markSeenToday, townRomanceSteps, useTownLife } from '../../core/town/lifeStore';
@@ -717,7 +718,7 @@ export default function TownPage() {
       if (wedding) st.crowd([id]);
       // the ones dated at once, all there (M5 group scene): they stand with the first, ended by endListen
       else if (!event && who?.length) {
-        st.joinTalk(id, who as PlaceId[]);
+        st.joinTalk(id, who as PlaceId[], true);
         eventStaged.current = true;
       }
     };
@@ -732,7 +733,8 @@ export default function TownPage() {
       }
       if (homeHooksRef.current?.enter({ spouse: placeId, kids: f.kids, guest: null }, () => {})) return;
     }
-    const target = spotTarget(spot);
+    // (the ones dated at once stop the learner where they stand: a dip to dark, and they are all there)
+    const target = spotTarget(spot) ?? (!event && who?.length ? rightHere(st) : null);
     if (!target || !st.travelTo(target, 'warp', here)) here();
   }, []);
   const onSceneEnd = useCallback(
@@ -1496,6 +1498,20 @@ export default function TownPage() {
     }, 2500);
     return () => window.clearTimeout(id);
   }, [dropFree, progressNow, life]);
+  // the ones dated at the same time stop the learner in the street (romance/useAmbush)
+  useAmbush(
+    life,
+    stage,
+    townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && !carried && !wheelOpen && !affSay,
+    useCallback(
+      (who: string) => {
+        sfx('wrong');
+        setJournalFor(ambushFocus(who));
+        openActivity('love', 'stage');
+      },
+      [openActivity, sfx],
+    ),
+  );
   // a resident greets the player who stops beside them, in free play only (friends/useGreeting)
   const greetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && ui.greet && ui.sound;
   const greet = useGreeting(near, greetFree, useCallback((id: PlaceId) => stage.current?.act(id, 'wave'), []));

@@ -3,7 +3,7 @@
 // to two people at once, whatever the book holds (it merges books from several machines).
 import { describe, expect, it } from 'vitest';
 import { suitorsFor } from '../../data/romance';
-import { CONFRONT_PARTS } from '../../data/romance/confront';
+import { CONFRONT_ANSWERS, CONFRONT_PARTS, CONFRONT_STEP_IN, confrontLines } from '../../data/romance/confront';
 import { emptyTownLife, relationsOf, withEvent, withProfile, withStep, type CourtStep, type TownLife } from './life';
 import { coldShoulderUntil, confrontNow, CONFRONT_AFTER_DAYS } from './drama';
 import { confrontScene } from './confront';
@@ -89,12 +89,12 @@ describe('never two at once', () => {
 });
 
 describe('the group scene', () => {
-  it('everybody courtable has their four lines; town residents speak in their voice', () => {
+  it('everybody courtable has their eight lines; town residents speak in their voice', () => {
     const ids = [...suitorsFor('male'), ...suitorsFor('female')].map((s) => s.placeId);
     expect(CONFRONT_PARTS.map((p) => p.who).sort()).toEqual([...ids].sort());
     const clips = new Set(dramaClipLines().map((c) => c.id));
     for (const p of CONFRONT_PARTS) {
-      for (const l of [p.open, p.hurt, p.want, p.part]) {
+      for (const l of confrontLines(p)) {
         expect(dramaLineByRef(l.id)?.line.who).toBe(p.who);
         expect(clips.has(l.id), l.id).toBe(!!CAST_VOICES[p.who]);
       }
@@ -109,5 +109,33 @@ describe('the group scene', () => {
     const q = two.blocks[1];
     expect(q.kind === 'question' && q.options.length).toBe(3);
     expect(confrontScene(['cafe'])).toBeNull();
+  });
+
+  it('the rivals go at each other: each throws one, the next answers; the learner hears what about, then steps in', () => {
+    const s = confrontScene(['cafe', 'park', 'office'])!;
+    expect(s.blocks[2]).toEqual({ kind: 'say', lines: ['dr-cafe-group-5', 'dr-park-group-6'] });
+    const q = s.blocks[3];
+    expect(q).toMatchObject({ kind: 'question', about: 'dr-cafe-group-5', answer: 'is', hit: 'fight' });
+    expect(q.kind === 'question' && q.options.find((o) => o.id === 'is')?.vi).toBe(CONFRONT_PARTS[0].blames[0]);
+    expect(s.blocks[4]).toMatchObject({ kind: 'intent', ask: ['dr-park-group-5', 'dr-office-group-6', 'dr-office-group-5', 'dr-cafe-group-6'] });
+    // two: there and back
+    expect(confrontScene(['cafe', 'park'])!.blocks[4]).toMatchObject({ kind: 'intent', ask: ['dr-park-group-5', 'dr-cafe-group-6'] });
+    // mishearing the two at it changes nothing in the book; a poor answer does
+    expect(s.lost).toEqual(['missed', 'who', 'excuse']);
+    expect(new Set(s.lines.map((l) => l.id)).size).toBe(s.lines.length);
+  });
+
+  it('its lines keep the contract: short, plain, nobody named', () => {
+    const names = /\b(Emma|Mia|Sarah|Kim|Lily|Zoe|Leo|Ben|Sam|Tom|Daniel|Rico|Jonah|Kit|Marcus|Tess|Claire|Priya|Amira)\b/;
+    for (const l of [...CONFRONT_PARTS.flatMap(confrontLines), ...CONFRONT_STEP_IN.map((a) => a.line), ...CONFRONT_ANSWERS.map((a) => a.line)]) {
+      expect(l.en, l.id).toMatch(/^[A-Za-z0-9 ,.?!'-]+[.?!]$/);
+      expect(l.en.split(/\s+/).length, l.id).toBeLessThanOrEqual(16);
+      expect(l.en, l.id).not.toMatch(names);
+    }
+    for (const p of CONFRONT_PARTS) {
+      expect(new Set(p.blames).size, p.who).toBe(3);
+      // the question must not give the name away
+      for (const a of [p.about, ...p.blames]) expect(a, p.who).not.toMatch(names);
+    }
   });
 });

@@ -796,6 +796,19 @@ chuyện của những người kia); điều họ muốn và câu trả lời t
 khi về. Nghe đúng: mỗi người +10 điểm thân và giữ khoảng cách 3 ngày; trượt: 7 ngày (`coldShoulderUntil`, buổi hẹn chờ).
 Sổ ghi `confronted` cho từng người. Câu trượt thành thẻ ôn `talk:`.
 
+**Đánh ghen (2026-12-16, chủ dự án: "có cảnh đánh ghen nếu hẹn hò nhiều người giống stardew valley chưa?"):**
+
+- **Tự nổ ra ngoài đường** (`features/town/romance/useAmbush.ts`, thị trấn và Westbay): khi `confrontNow` có nhóm, người
+  chơi đang đi bộ tự do (không bảng, bản đồ, xe, việc, đánh nhau hay đang bị công an tìm) và ít nhất một người trong nhóm đang ở ngoài trên bản đồ
+  này, sau 4 giây họ chặn lại ngay chỗ đang đứng (tối màn một nhịp) và bảng "Hẹn hò & gia đình" mở thẳng vào cảnh. Đóng
+  bảng giữa chừng là chạy: 5 phút sau họ lại tới. Bấm tay trong bảng vẫn được như cũ.
+- **Hai bên cãi nhau:** mỗi người thêm bốn câu (`data/romance/confrontFights.ts`): ném vào tình địch, đáp lại, quay sang
+  người chơi khi người chơi đáp dở, làm hòa với tình địch. Không câu nào gọi tên. Sau câu đầu hỏi "trách chuyện gì" (một
+  đúng, hai nghe nhầm; sai chỉ thành thẻ ôn, không đổi kết quả), rồi can ra / thấy oai / đuổi ra chỗ khác (đáp dở tính như
+  bào chữa dở). Kết quả trong sổ vẫn quyết như trước (`lost: missed, who, excuse`). Chân dung đổi theo người đang nói;
+  trên đường hai người cãi quay mặt vào nhau (`joinTalk(…, rivals)`).
+- **Clip:** thêm 44 câu của 11 cư dân (`dr-<ai>-group-5…8`), chưa tạo; 8 người Westbay giọng trình duyệt tới khi có clip.
+
 **Clip mới (bản nối âm, chủ dự án tự tạo; tới lúc đó giọng trình duyệt):** 44 = mỗi cư dân 4: Emma, Mia, Sarah, Kim,
 Lily, Zoe, Leo, Ben, Sam, Tom, Daniel (khoảng 1.790 ký tự). Tám người Westbay (Rico, Jonah, Kit, Marcus, Tess, Claire, Priya,
 Amira) và ba câu của người chơi: giọng trình duyệt, 0 clip. Không câu nào đã có clip bị đổi lời.

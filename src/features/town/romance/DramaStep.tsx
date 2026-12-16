@@ -27,18 +27,22 @@ export default function DramaStep({ step, name, profile, sound, onDone }: Props)
   const [face, setFace] = useState<PortraitMood | null>(null);
   const [wear, setWear] = useState<Outfit | null>(null);
   const [pose, setPose] = useState<Pose | null>(null);
+  // several at once (M5's group): the portrait is whoever spoke last
+  const [speaker, setSpeaker] = useState<string | null>(null);
   const drama = step.drama;
   if (!drama) return null;
+  const shown = (step.group && speaker) || step.placeId;
+  const shownName = shown === step.placeId ? name : (townPlace(shown)?.resident ?? cityPerson(shown)?.name ?? name);
   const third = drama.third ? (townPlace(drama.third)?.resident ?? cityPerson(drama.third)?.name ?? '') : '';
   return (
     <div className="town-love">
       <div className="town-love-head is-scene">
         <span className="town-love-face">
-          <Portrait placeId={step.placeId as PlaceId} name={name} size={160} frame="bust" shape="card" fluid mood={face ?? openingMood(step.kind)} world outfit={wear ?? stepOutfit(step.kind)} pose={pose ?? stepPose(step.kind)} />
+          <Portrait placeId={shown as PlaceId} name={shownName} size={160} frame="bust" shape="card" fluid mood={face ?? openingMood(step.kind)} world outfit={wear ?? stepOutfit(step.kind)} pose={pose ?? stepPose(step.kind)} />
         </span>
         <h3 className="town-love-title">{step.label}</h3>
       </div>
-      <DramaFlow scene={drama} partner={step.placeId} them={name} you={profile.name} third={third} playerGender={profile.gender} autoplay={sound} onFace={setFace} onOutfit={setWear} onPose={setPose} onDone={onDone} />
+      <DramaFlow scene={drama} partner={step.placeId} them={name} you={profile.name} third={third} playerGender={profile.gender} autoplay={sound} onFace={setFace} onOutfit={setWear} onPose={setPose} onSpeaker={step.group ? setSpeaker : undefined} onDone={onDone} />
     </div>
   );
 }
