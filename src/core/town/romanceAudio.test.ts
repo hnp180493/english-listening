@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { KID_VOICES, PLAYER_FEMALE, romanceAudioText, romancePlayback, romanceVoice } from './romanceAudio';
 import { CAST_VOICES } from './voices';
+import { KID_LINES, SUITORS } from '../../data/romance';
+import { CITY_SUITORS } from '../../data/city/romance';
+import { CITY_EVENT_SCENES } from '../../data/city/events';
+import { everyLine } from './romanceBranch';
+import { suitorScenes } from './romanceTypes';
+import { townSceneClipLines } from './townSceneLines';
 
 describe('who says a scene line (owner: "mỗi người nên một giọng")', () => {
   it('the courted in their own voice, the learner by who they court, a child by their sex, narration silent', () => {
@@ -22,6 +28,35 @@ describe('who says a scene line (owner: "mỗi người nên một giọng")', (
     expect(romanceAudioText('Tell {kid} I said hi.')).toBeNull();
     expect(romanceAudioText('{name}!')).toBeNull();
     expect(romanceAudioText('See you tomorrow.')).toBe('See you tomorrow.');
+  });
+
+  it('a name called out at the start or the end of ANY sentence of the line is left out', () => {
+    expect(romanceAudioText("We're closed, {name}. And Max is picking me up soon.")).toBe("We're closed. And Max is picking me up soon.");
+    expect(romanceAudioText('A little box? {name}, did you do this?')).toBe('A little box? Did you do this?');
+    expect(romanceAudioText('Oh my gosh. {name}... yes! Yes, yes, yes!')).toBe('Oh my gosh. Yes! Yes, yes, yes!');
+    expect(romanceAudioText('Is that a ring? {name}?')).toBe('Is that a ring?');
+    // a name that is no call is needed: no half sentence ("Look at!", "'s first year")
+    expect(romanceAudioText('Look at {kid}!')).toBeNull();
+    expect(romanceAudioText("{kid}'s first year.")).toBeNull();
+  });
+
+  it('every spoken line of every courtship, family and Westbay scene can have a clip: none dropped without a word', () => {
+    const scenes = [...SUITORS, ...CITY_SUITORS].flatMap((s) => suitorScenes(s)).concat(KID_LINES.baby, KID_LINES.toddler, KID_LINES.child);
+    const bad = scenes.flatMap((s) => everyLine(s)).filter(({ line }) => line.en && line.who !== 'narr' && line.en.replace(/\{(name|kid)\}/g, '').match(/\p{L}/u) && romanceAudioText(line.en) === null);
+    expect(bad.map((b) => b.line.en)).toEqual([]);
+  });
+
+  it('a town resident heard in a Westbay romance or festival is in the clip list, in their own voice', () => {
+    const said = new Set(townSceneClipLines().map((l) => `${l.voice.voice}|${l.text}`));
+    for (const s of CITY_SUITORS) {
+      for (const scene of suitorScenes(s)) {
+        for (const { line } of everyLine(scene)) {
+          if (line.who !== 'other' || !line.as || !line.en || !Object.hasOwn(CAST_VOICES, line.as)) continue;
+          expect(said.has(`${CAST_VOICES[line.as].voice}|${romanceAudioText(line.en)}`), line.en).toBe(true);
+        }
+      }
+    }
+    expect(townSceneClipLines().some((l) => l.ref.startsWith(CITY_EVENT_SCENES[2].id))).toBe(true);
   });
 
   it('the playback falls back to the line as shown', () => {

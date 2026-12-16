@@ -73,13 +73,13 @@ describe('the city: old residents in their Gemini voice, new people in the brows
     20_000,
   );
 
-  it('the get-togethers and festivals: old residents in the browser’s voice; Westbay’s people clipped only on demand', () => {
-    // (owner, on the town's own get-togethers: "nghe cho vui … bỏ ra đi khỏi tốn token")
+  it('the get-togethers and festivals: every resident’s and Westbay’s line can have a clip, all made only on demand', () => {
+    // (an old resident's line was the browser's only until 2026-12-16; owner: "rà lại hết coi")
     const inv = buildAudioInventory(defaultInventoryContent());
     // (a Westbay person's line there is in the optional group city-scenes, owner 2026-11-30: never a resident's)
-    expect(inv.clips.filter((c) => c.refs.some((r) => r.includes(':ce-') && !r.startsWith('city-scenes:'))).length).toBe(0);
-    const resident = new Set(Object.values(CAST_VOICES).map((v) => `${v.voice}|${v.accent ?? ''}`));
-    expect(inv.clips.filter((c) => c.refs.some((r) => r.includes(':ce-')) && resident.has(`${c.voice}|${c.accent ?? ''}`)).length).toBe(0);
+    expect(inv.clips.filter((c) => c.refs.some((r) => r.includes(':ce-') && !/^(city-scenes|town-scenes):/.test(r))).length).toBe(0);
+    const own = new Set(inv.clips.filter((c) => c.refs.some((r) => r.startsWith('town-scenes:ce-'))).map((c) => `${c.voice}|${c.text}`));
+    for (const s of CITY_EVENT_SCENES) for (const l of s.lines) if (isTown(l.who)) expect(own.has(`${CAST_VOICES[l.who].voice}|${cityLineText(l, s.level)}`), l.text).toBe(true);
     expect(CITY_EVENT_SCENES.some((s) => s.lines.some((l) => isTown(l.who)))).toBe(true);
   });
 });

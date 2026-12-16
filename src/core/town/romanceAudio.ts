@@ -9,9 +9,9 @@
 // - 'other': somebody else in the scene (`as`): a town resident in their own voice, a Westbay person in a browser voice
 //   of their sex (their Gemini clip once made);
 // - narration is not spoken.
-// A name the learner chose ({name}, {kid}) cannot be in a shipped clip: a name called out at the start or the end of a
-// line is left out of the audio (the text still shows it); a line that needs a name in the middle has no clip and the
-// browser voice reads it.
+// A name the learner chose ({name}, {kid}) cannot be in a shipped clip: a name called out (at the start or the end of any
+// sentence of the line, or between commas) is left out of the audio, the text still shows it. A line that needs a name
+// ("Look at {kid}!") would have no clip: none is written that way (romanceAudio.test.ts fails on one), say "the baby".
 
 import { cityVoice, westbaySpeakVoice } from './cityVoices';
 import { cityPerson } from './cityPeople';
@@ -60,17 +60,18 @@ export function romanceVoice(who: ChatLine['who'], cast: SceneCast, as?: string)
 }
 
 /**
- * The English a clip says for `en`: a name called out at the start ("{name}, …") or the end ("…, {name}.") is left
- * out; null when a name is still needed (the line is read by the browser voice with the name filled in).
+ * The English a clip says for `en`: a name called out at the start ("{name}, …") or the end ("…, {name}.") of a sentence
+ * is left out; null when a name is still needed (the line is read by the browser voice with the name filled in).
+ * Until 2026-12-16 only the whole line's start and end counted: "We're closed, {name}. And Max is picking me up soon."
+ * had no clip and was never counted as missing (owner: "sao vẫn còn giọng trình duyệt?"), and a name that was no call
+ * was cut too ("Look at!").
  */
 export function romanceAudioText(en: string): string | null {
   let t = en.trim();
-  // "…, {name}!" / "… {name}?" at the end
-  t = t.replace(/,?\s*\{(name|kid)\}\s*([.!?…]*)\s*$/u, (_m, _w, p: string) => p || '.');
-  // "{name}, …" / "{name}! …" at the start
-  t = t.replace(/^\{(name|kid)\}\s*[,!.…]?\s*/u, '');
-  // ", {name}," in the middle as a vocative
-  t = t.replace(/,\s*\{(name|kid)\}\s*,/gu, ',');
+  // "…, {name}!" / "…, {name}. And …" / "…, {name}, …": called out after a comma
+  t = t.replace(/,\s*\{(?:name|kid)\}\s*([.!?…,]+|$)/gu, (_m, p: string) => p || '.');
+  // "{name}, …" / "A box? {name}, …" / "A ring? {name}?": called out at the start of a sentence
+  t = t.replace(/(^|[.!?…]\s+)\{(?:name|kid)\}\s*[,!?.…]+\s*(\p{L}?)/gu, (_m, before: string, next: string) => before + next.toUpperCase());
   if (/\{(name|kid)\}/.test(t)) return null;
   t = t.trim();
   if (!/[\p{L}\p{N}]/u.test(t)) return null;
