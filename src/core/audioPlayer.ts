@@ -16,9 +16,10 @@ export interface ClipPlayer {
   play(audio: Blob, rate: number): Promise<void>;
   /**
    * Same for a clip file at `url` (a shipped clip, "audio/<f>"). `onPlaying` fires when sound starts (the file
-   * loaded). Rejects when the file cannot be loaded (404, missing folder) or played.
+   * loaded). Rejects when the file cannot be loaded (404, missing folder) or played. `volume` 0 … 1 (default 1; iOS
+   * ignores it and plays the clip at full loudness).
    */
-  playUrl(url: string, rate: number, onPlaying?: () => void): Promise<void>;
+  playUrl(url: string, rate: number, onPlaying?: () => void, volume?: number): Promise<void>;
   /** Stops the clip in flight (its play() resolves). Never throws. */
   stop(): void;
 }
@@ -61,7 +62,7 @@ export function createHtmlClipPlayer(): ClipPlayer {
   };
 
   /** Plays `src` on the shared element; `release` runs once when it is over (ended, stopped or failed). */
-  const playSrc = (src: string, rate: number, release?: () => void, onPlaying?: () => void): Promise<void> => {
+  const playSrc = (src: string, rate: number, release?: () => void, onPlaying?: () => void, volume = 1): Promise<void> => {
     stopActive();
     const a = element();
     if (!a) {
@@ -110,6 +111,7 @@ export function createHtmlClipPlayer(): ClipPlayer {
       setPitch(a);
       a.defaultPlaybackRate = r;
       a.playbackRate = r;
+      a.volume = Math.max(0, Math.min(1, volume)); // the element is shared: set for every clip
       a.src = src;
       try {
         const p = a.play();
@@ -179,8 +181,8 @@ export function createHtmlClipPlayer(): ClipPlayer {
       });
     },
 
-    playUrl(url, rate, onPlaying) {
-      return playSrc(url, rate, undefined, onPlaying);
+    playUrl(url, rate, onPlaying, volume) {
+      return playSrc(url, rate, undefined, onPlaying, volume);
     },
 
     stop() {

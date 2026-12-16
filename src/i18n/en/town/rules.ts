@@ -173,6 +173,8 @@ const rules: Record<string, string> = {
   'Đường dây thứ hai': 'A second line',
   'Mười cuộc một ca, gọi dồn dập hơn; khách chờ máy bên kia không bị Bayline cướp.': 'Ten calls a shift, coming thicker and faster; a caller waiting on the other line is not taken by Bayline.',
   'Thính giả gọi tới': 'Caller',
+  'Cô hàng xóm': 'A neighbour (woman)',
+  'Chú hàng xóm': 'A neighbour (man)',
   'Ông Ashby · Coastline': 'Mr Ashby · Coastline',
   'Người áo xám': 'The man in the grey coat',
   '{} (băng ghép)': '{0} (cut-together tape)',

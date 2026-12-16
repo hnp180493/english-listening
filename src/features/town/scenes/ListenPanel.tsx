@@ -10,7 +10,7 @@ import { isLiveId, isRadioFiller } from '../../../core/town/radio';
 import { overheardVolume, rainMuffles, staticCut, staticPieces, stormStatic } from '../../../core/town/skyRules';
 import { skyNow } from '../../../core/town/skyNow';
 import { radioHeard, radioScene } from '../../../core/town/radioStore';
-import { sceneLinePlayback, sceneVoice } from '../../../core/town/sceneAudio';
+import { sceneLinePlayback } from '../../../core/town/sceneAudio';
 import { isClipVoice } from '../../../core/town/cityVoices';
 import type { ListenScene, SceneLine } from '../../../core/town/sceneTypes';
 import { clockLabel, SKY_NAME } from '../../../core/town/sky';
@@ -94,20 +94,18 @@ async function say(line: SceneLine, level: number, careful: boolean, kind?: List
   const g = ++sayGen;
   if (careful) return speak(p.text, p.options);
   const sky = skyNow();
-  // a clip can be neither quieter nor cut in pieces: what the sky does to a Westbay line is the browser's voice
-  // (core/town/cityVoices westbaySpeakVoice)
-  const browser = () => (isClipVoice(p.options.voice) ? { ...p.options, voice: sceneVoice(line.who) } : p.options);
-  if (kind === 'overheard' && rainMuffles(sky.mix.rain)) p.options = { ...browser(), volume: Math.min(p.options.volume ?? 1, overheardVolume(sky.mix.rain)) };
-  if (kind === 'radio' && isRadioFiller(line) && stormStatic(sky.mix.storm)) {
+  // rain turns the clip down; a clip cannot be cut in pieces, so a storm cuts only the lines the browser's voice says:
+  // the weather never changes anybody's voice (owner, 2026-12-17)
+  if (kind === 'overheard' && rainMuffles(sky.mix.rain)) p.options = { ...p.options, volume: Math.min(p.options.volume ?? 1, overheardVolume(sky.mix.rain)) };
+  if (kind === 'radio' && isRadioFiller(line) && stormStatic(sky.mix.storm) && !isClipVoice(p.options.voice)) {
     let seed = 0;
     for (const ch of line.text) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
     const cut = staticCut(p.text, () => false, seed + Math.floor(Date.now() / 120_000));
     if (cut !== p.text) {
       const pieces = staticPieces(cut);
-      const opts = browser();
       for (let k = 0; k < pieces.length; k++) {
         if (g !== sayGen) return;
-        await speak(pieces[k], opts);
+        await speak(pieces[k], p.options);
         if (k < pieces.length - 1) await new Promise((r) => window.setTimeout(r, HISS_MS));
       }
       return;
@@ -221,7 +219,7 @@ export default function ListenPanel({ onClose, onReward, sound, focus, onScene, 
 
   const who = [...new Set(scene.lines.map((l) => l.who))];
   // overheard from whichever bench the learner sat down on: who is talking, not where the scene was written for
-  const intro = scene.kind === 'overheard' && who.length === 2 ? tl`${speakerName(who[0])} và ${speakerName(who[1])} đang nói chuyện ngay gần đó.` : scene.scene;
+  const intro = scene.kind === 'overheard' && who.length === 2 && who.every(speakerHasFace) ? tl`${speakerName(who[0])} và ${speakerName(who[1])} đang nói chuyện ngay gần đó.` : scene.scene;
   return (
     <>
       {ride && askAlong}

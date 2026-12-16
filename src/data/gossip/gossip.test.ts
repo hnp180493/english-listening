@@ -129,7 +129,8 @@ describe('hosts at the week\'s get-together', { timeout: 60_000 }, () => {
       expect(line, `${e.host} ${k}`).toBeTruthy();
     }
     for (const l of HOST_LINES) {
-      expect(l.text.includes('{other}')).toBe(false);
+      // fixed text: the host says it in their own clip, so nothing is filled in at run time
+      expect(l.text + l.vi, l.text).not.toMatch(/[{}]/);
       spoken(l.text, l.text);
       meaning(l.vi, l.vi);
     }

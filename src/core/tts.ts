@@ -572,8 +572,8 @@ export interface SpeakOptions {
    */
   voice?: SpeakVoice | null;
   /**
-   * 0 … 1, the browser voice only (default 1): a talk overheard from a distance in Westbay's jobs
-   * (features/town/jobs, core/town/job overhearVolume). Pair it with browserOnly.
+   * 0 … 1 (default 1): a talk overheard from a distance in Westbay's jobs (features/town/jobs, core/town/job
+   * overhearVolume) or in hard rain. The browser voice and the shipped clips; not the paid AI voice: pair it with browserOnly.
    */
   volume?: number;
 }
@@ -875,7 +875,7 @@ function speakStatic(
       watchdog = setTimeout(() => entry.settle(), speakWatchdogMs(text, rate) * 1.5);
       opts.onVoice?.(shippedVoiceLabel(opts.voice, engine));
       opts.onStart?.();
-    })
+    }, ...(opts.volume !== undefined ? [opts.volume] : []))
     .then(
       () => {
         if (finish()) resolve();

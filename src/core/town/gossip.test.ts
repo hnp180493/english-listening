@@ -6,6 +6,7 @@ import { CAST_VOICES } from './voices';
 import {
   benchStory,
   gossipId,
+  GOSSIPERS,
   gossipPair,
   gossipScene,
   greetingSlot,
@@ -154,9 +155,10 @@ describe('random books', { timeout: 60_000 }, () => {
           expect(RESIDENTS).toContain(p);
           expect([s.who, s.other, cur]).not.toContain(p);
         }
-        const scene = gossipScene(s, GOSSIP_SCENES, 'male', cur);
+        const scene = gossipScene(s, GOSSIP_SCENES, 'male');
         expect(scene?.id).toBe(gossipId(s));
-        for (const l of scene!.lines) expect(pair).toContain(l.who);
+        // (said by two neighbours nobody has met: a resident is never heard in a voice that is not theirs)
+        for (const l of scene!.lines) expect(GOSSIPERS).toContain(l.who);
         for (const l of scene!.lines) expect(l.text + l.vi).not.toMatch(/[{}]/);
         // heard: not again
         expect(benchStory(life, now, new Set([gossipId(s)]))?.id).not.toBe(s.id);

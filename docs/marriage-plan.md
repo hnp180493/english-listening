@@ -752,7 +752,8 @@ kéo code tán tỉnh vào) và các cảnh đã nghe (`heard` của town-progre
   Max–Jun, Daniel–giáo sư Adeyemi, Emma–Tess. Lily, Sarah, Sam, Daniel không có bạn thân trong thị trấn.
 - **Ghế** (24 ghế của thị trấn): chuyện mới nhất chưa nghe lỏm (10 ngày; đám cưới 7; ly thân khi còn đang ly thân) thành
   một cảnh đồn `oh-g-<chuyện>` (`data/gossip/bench.ts`, 16 cảnh, hai cho mỗi loại), hai cư dân không có trong chuyện,
-  bạn thân của người kia trước; giọng trình duyệt, trả xu như cảnh nghe lỏm.
+  bạn thân của người kia trước; giọng trình duyệt, trả xu như cảnh nghe lỏm. Từ 2026-12-17 hai người NÓI là hai hàng xóm
+  vô danh (`GOSSIPERS`): câu có tên lúc chạy nên không có clip, mà cư dân không được nói giọng khác.
 - **Bay FM**: chỉ đám cưới, tái hôn, ly dị với người Westbay (hoặc của Tom: Marcus là bạn thư của Tom), trong hai ngày,
   xếp vào hàng tin một lần mỗi phiên (`queueLifeNews`, trong bộ nhớ: tải lại trang thì có thể đọc lại). Không bao giờ
   ghen tuông hay ly thân. `data/gossip/radio.ts`.
@@ -763,7 +764,8 @@ kéo code tán tỉnh vào) và các cảnh đã nghe (`heard` của town-progre
   với người cũ của bạn mình), còn lại trung lập. Mỗi câu nói tối đa hai lần trên một trình duyệt (đếm ở `townUi.said`, nên
   một lần cưới hay ly dị sau đó không nói lại câu ấy).
 - **Buổi họp mặt**: chủ nhà nói một câu đầu buổi (`data/gossip/hosts.ts`, 5 chủ nhà × thành đôi / cưới / ly thân / ly dị),
-  không bao giờ về chuyện của chính mình hay khi chủ nhà là người đang ở với người chơi.
+  không bao giờ về chuyện của chính mình hay khi chủ nhà là người đang ở với người chơi. Từ 2026-12-17 chữ cố định
+  (không tên), giọng của chính chủ nhà, chưa có clip thì không nói.
 
 **Móc vào file chung** (thay chuỗi nhỏ): `features/town/scenes/ListenPanel.tsx` (ghế, buổi họp mặt),
 `core/town/radioStore.ts` (hai dòng `queueLifeNews`), `features/town/streetModel.ts`, `features/town/friends/useGreeting.ts`,

@@ -94,7 +94,8 @@ describe("Westbay's voices", () => {
       expect(v!.gender, p.id).toBe(p.gender);
     }
     for (const [id, s] of Object.entries(SCENE_VOICES)) {
-      if (id.startsWith('scanner') && !cityVoice(id)) continue;
+      // (the neighbours who gossip on a bench have no clips: their lines hold a name picked at run time)
+      if ((id.startsWith('scanner') || id.startsWith('neighbour')) && !cityVoice(id)) continue;
       expect(cityVoice(id)?.gender, id).toBe(s.gender);
     }
     for (const [id, v] of Object.entries(CITY_VOICES)) {
@@ -176,7 +177,7 @@ describe('what plays', () => {
     return loadAudioManifest();
   };
 
-  it('a shipped clip plays; a line without one, a quieter line, the browser choice or Cài đặt’s browser voice: the browser', async () => {
+  it('a shipped clip plays; a line without one, the browser choice or Cài đặt’s browser voice: the browser', async () => {
     vi.resetModules();
     const voices = await import('./cityVoices');
     const ui = await import('../../features/town/townUi');
@@ -186,7 +187,6 @@ describe('what plays', () => {
     expect(manifest.manifestClipsFrom((await manifest.loadAudioManifest())!, ['city-scenes'])).toBe(1);
     expect(voices.westbaySpeakVoice(clip, text, browser)).toEqual(clip);
     expect(voices.westbaySpeakVoice(clip, 'Something else entirely.', browser)).toEqual(browser);
-    expect(voices.westbaySpeakVoice(clip, text, browser, { volume: 0.4 })).toEqual(browser);
     ui.setTownUi({ cityVoice: 'browser' });
     expect(voices.westbaySpeakVoice(clip, text, browser)).toEqual(browser);
     ui.setTownUi({ cityVoice: 'gemini' });

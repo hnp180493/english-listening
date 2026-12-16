@@ -12,6 +12,7 @@ import { CITY_EVENT_SCENES } from '../../data/city/events';
 import { CITY_OVERHEARD } from '../../data/city/overheard';
 import { CITY_SUITORS } from '../../data/city/romance';
 import { RIDE_SCENES } from '../../data/scenes/rides';
+import { HOST_LINES } from '../../data/gossip/hosts';
 import { cityCastVoice, cityLineText } from './cityAudio';
 import { romanceAudioText } from './romanceAudio';
 import { everyLine } from './romanceBranch';
@@ -41,6 +42,11 @@ export function townSceneClipLines(): readonly TownSceneClipLine[] {
         const text = cityLineText(line, s.level);
         if (voice && /[\p{L}\p{N}]/u.test(text)) cache!.push({ group: TOWN_SCENE_GROUP, ref: `${s.id}-${i + 1}`, text, voice });
       });
+    }
+    // what a get-together's host says about the learner's story (core/town/gossipStore.ts withHostLine)
+    for (const l of HOST_LINES) {
+      const voice = cityCastVoice(l.host);
+      if (voice) cache.push({ group: TOWN_SCENE_GROUP, ref: `host-${l.host}-${l.kind}`, text: cityLineText(l, 1), voice });
     }
     for (const s of CITY_SUITORS) {
       for (const scene of suitorScenes(s)) {

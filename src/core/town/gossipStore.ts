@@ -2,8 +2,11 @@
 // ./life as ./lifeStore does, without pulling the courtship's code in) and the scenes overheard lately (town-progress's
 // daily sets `heard`), and hands the town's pages a line, a scene or a news item, or null. Nothing is written here.
 
+import { audioKey } from '../audioKey';
+import { hasShippedClip, peekAudioManifest } from '../audioManifest';
 import { KEYS, loadJSON } from '../storage';
-import { parseTownLife, relationsOf, type TownLife } from './life';
+import { cityCastVoice, cityLineText } from './cityAudio';
+import { parseTownLife, type TownLife } from './life';
 import { benchStory, gossipScene, hostLine, lifeGreeting, radioItem, radioStories, streetLifeLine, type LifeGreeting } from './gossip';
 import { queueRadioNews } from './radioNews';
 import type { ListenScene } from './sceneTypes';
@@ -22,15 +25,21 @@ const heardLately = (): Set<string> => new Set(scenesHeard(loadTownProgress()));
 export function benchGossip(now: number = Date.now(), recent: ReadonlySet<string> = heardLately()): ListenScene | null {
   const life = lifeNow();
   const s = benchStory(life, now, recent);
-  return s ? gossipScene(s, GOSSIP_SCENES, genderOf(life), relationsOf(life, now).current?.who ?? null) : null;
+  return s ? gossipScene(s, GOSSIP_SCENES, genderOf(life)) : null;
 }
 
-/** This week's get-together with its host's line about the learner's story first, when there is one. */
+/**
+ * This week's get-together with its host's line about the learner's story first, when there is one AND its clip is made:
+ * the host is never heard in another voice than their own (owner, 2026-12-17), so a line without its clip is not said.
+ */
 export function withHostLine(scene: ListenScene | null, host: string, now: number = Date.now()): ListenScene | null {
   if (!scene) return null;
   const life = lifeNow();
   const line = hostLine(host, life, now, HOST_LINES, genderOf(life));
-  return line ? { ...scene, lines: [line, ...scene.lines] } : scene;
+  const voice = line && cityCastVoice(line.who);
+  const manifest = peekAudioManifest();
+  if (!line || !voice || !manifest || !hasShippedClip(manifest, audioKey('connected', cityLineText(line, scene.level), voice))) return scene;
+  return { ...scene, lines: [line, ...scene.lines] };
 }
 
 /** The line before a street talk with a friend or relative of the learner's partner or ex, or null. */

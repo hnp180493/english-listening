@@ -91,7 +91,12 @@ export function lifeStories(life: TownLife, now: number): LifeStory[] {
 /** The id of the gossip scene about a story (fits town-progress's daily set `heard`: ≤ 40, lower case). */
 export const gossipId = (s: Pick<LifeStory, 'id'>) => `oh-g-${s.id}`;
 
-/** The two residents who talk about a story on a bench (place ids): its partner's friends first, never the people in it. */
+/**
+ * The two residents a bench's gossip reaches first (place ids): its partner's friends first, never the people in it.
+ * They are not the ones heard: two neighbours nobody has met say it (GOSSIPERS), because a line with a name picked at
+ * run time can have no clip and a resident is never heard in another voice (owner, 2026-12-17: "nhân vật cũ phải nói
+ * giọng cũ").
+ */
 export function gossipPair(s: LifeStory, current: string | null): [string, string] {
   const no = new Set([s.who, s.other, current, 'player']);
   const residents = Object.keys(CAST_VOICES).filter((id) => !no.has(id));
@@ -182,12 +187,14 @@ const question = (q: SceneQuestion, w: StoryWords): SceneQuestion => ({
   answer: q.answer,
 });
 
+/** Who is heard gossiping on a bench (sceneTypes SCENE_VOICES), by the scene's speaker 0 / 1. */
+export const GOSSIPERS = ['neighbour-f', 'neighbour-m'] as const;
+
 /** The gossip scene a bench plays about a story: one of its kind's, the same for that story every time. */
-export function gossipScene(s: LifeStory, list: readonly GossipScene[], gender: 'male' | 'female', current: string | null): ListenScene | null {
+export function gossipScene(s: LifeStory, list: readonly GossipScene[], gender: 'male' | 'female'): ListenScene | null {
   const own = list.filter((g) => g.kind === s.kind);
   if (own.length === 0) return null;
   const g = own[hash(s.id) % own.length];
-  const pair = gossipPair(s, current);
   const w = storyWords(s, gender);
   return {
     id: gossipId(s),
@@ -195,7 +202,7 @@ export function gossipScene(s: LifeStory, list: readonly GossipScene[], gender: 
     title: meaning(g.title, w),
     scene: tr('Hai người hàng xóm đang nói chuyện ngay gần đó.'),
     level: g.level,
-    lines: g.lines.map((l) => ({ who: pair[l.by], text: fillIn(l.text, w.en), vi: meaning(l.vi, w) })),
+    lines: g.lines.map((l) => ({ who: GOSSIPERS[l.by], text: fillIn(l.text, w.en), vi: meaning(l.vi, w) })),
     gist: question(g.gist, w),
     ...(g.detail ? { detail: question(g.detail, w) } : {}),
   };

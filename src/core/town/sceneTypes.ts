@@ -132,6 +132,10 @@ export const SCENE_VOICES: Readonly<Record<string, SceneVoice>> = {
   lyle: { name: 'Người áo xám', gender: 'male' },
   // Mrs Penrose, the registrar at Westbay's registry office (docs/marriage-plan.md §6): new, a browser voice
   penrose: { name: 'Bà Penrose', gender: 'female' },
+  // two people of the town nobody has met, who gossip about the learner on a bench (core/town/gossip.ts): the line holds
+  // a name picked at run time, so it can have no clip, and a resident never speaks in another voice than their own
+  'neighbour-f': { name: 'Cô hàng xóm', gender: 'female' },
+  'neighbour-m': { name: 'Chú hàng xóm', gender: 'male' },
   'sam-fake': { name: 'Sam', gender: 'male' },
   'tom-fake': { name: 'Tom', gender: 'male' },
 };

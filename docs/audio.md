@@ -625,6 +625,11 @@ so a line the inventory skips is never counted. Every data file was crawled agai
   `romanceAudio.test.ts` fails on any courtship, family or Westbay romance line that cannot have a clip.
 - The town's residents in Westbay's festivals and in a Westbay partner's courtship: now in `town-scenes`.
 - Still the browser's voice, by design: the learner's own lines in married life's drama, the jobs and Westbay (their
-  lines in the courtship scenes have clips); gossip on a bench and a host's toast (two residents picked at run time, the
-  partner's name inside); a line with the game's time in it; "Rõ từng từ" in Westbay, drama and the "cảnh nghe"; texting.
-- To make: 288 clips (65 courtship and family, 110 refusals of a hug, 87 `town-scenes`, 24 `city-romance`, 2 others).
+  lines in the courtship scenes have clips); gossip on a bench (see below); a line with the game's time in it; "Rõ từng từ" in Westbay, drama and the "cảnh nghe"; texting.
+- **A resident is heard in one voice** (owner, 2026-12-17: "nhân vật cũ phải nói giọng cũ chứ làm ơn đừng xài giọng mới";
+  `castVoice.test.ts`). Hard rain used to swap a talk overheard to the browser's voice to make it quieter: the clip is
+  now turned down (`playUrl` volume; iOS ignores it), in Westbay's jobs too. A storm cuts only radio lines without a clip.
+  Gossip on a bench holds names picked at run time: two neighbours nobody has met say it. A host's word about the
+  learner's story is fixed text now (20 lines, `host-…` in `town-scenes`) and is left out until its clip is made. What
+  is left: a line whose clip is not made yet, "Rõ từng từ" in those scenes, and texting.
+- To make (2026-12-16): 288 clips (65 courtship and family, 110 refusals of a hug, 87 `town-scenes`, 24 `city-romance`, 2 others).

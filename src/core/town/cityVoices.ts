@@ -172,13 +172,12 @@ export function westbayClipsOn(): boolean {
 /**
  * The voice a Westbay line is said in: `clip` (a Gemini voice of ./cityVoices) when its clip of `text` (connected) is
  * shipped and the learner wants the clips; else `fallback`, the browser voice it always had (a name of its own, so each
- * person keeps their browser voice). `volume`: a loudness the line needs that a clip cannot give (a talk overheard from a
- * distance in a job): the browser's voice. While the manifest is not known yet the clip voice is passed on: the
+ * person keeps their browser voice). A quieter line (a talk overheard from a distance, hard rain) keeps the clip: the
+ * player turns it down (core/audioPlayer.ts; owner, 2026-12-17: nobody changes voice with the weather). While the manifest is not known yet the clip voice is passed on: the
  * player waits for the manifest, and a line without a clip is read by the browser, never the paid voice (browserOnly).
  */
-export function westbaySpeakVoice(clip: CastVoice | null, text: string, fallback: SpeakVoice | null, o: { volume?: number } = {}): SpeakVoice | null {
+export function westbaySpeakVoice(clip: CastVoice | null, text: string, fallback: SpeakVoice | null): SpeakVoice | null {
   if (!clip || !westbayClipsOn()) return fallback;
-  if (o.volume !== undefined && o.volume < 1) return fallback;
   const manifest = peekAudioManifest();
   if (manifest && !hasShippedClip(manifest, audioKey('connected', text.trim(), clip))) return fallback;
   return clip;

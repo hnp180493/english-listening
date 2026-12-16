@@ -17,6 +17,7 @@ export function sayJobLine(line: Pick<JobLine, 'who' | 'text' | 'say'>, level: n
   // the speech level's speed (core/town/difficulty.ts): a factor on the learner's own rate, never a rate of its own
   const rate = o.rateFactor && o.rateFactor !== 1 && !o.slow && !o.careful ? { rate: (getSettings().rate || 1) * o.rateFactor } : {};
   const audio = dictationAudio({ text: line.text, level, ...(line.say ? { say: line.say } : {}) });
+  const loud = o.volume !== undefined ? { volume: o.volume } : {};
   // a town resident (Max, Sam, Grace…): their own Gemini voice for the connected line, the clip the owner generates
   // (core/audioInventory cityJobs; until then the browser's voice of their sex plays); careful: the browser's voice
   const cast = cityCastVoice(line.who);
@@ -24,14 +25,13 @@ export function sayJobLine(line: Pick<JobLine, 'who' | 'text' | 'say'>, level: n
   // features/review/items/DictItem.tsx browserOnly; BUG-11)
   // (onVoice: what really spoke, for "Trong game: nghe 1 lần là đúng", core/town/gameEar.ts)
   const onVoice = (label: string | null) => noteHeardVoice(line.text, label);
-  if (cast && !o.careful) return speak(cityLineText(line, level), { mode: 'connected', voice: cast, browserOnly: true, ...rate, ...(o.slow ? { slow: true } : {}), onVoice });
+  if (cast && !o.careful) return speak(cityLineText(line, level), { mode: 'connected', voice: cast, browserOnly: true, ...rate, ...(o.slow ? { slow: true } : {}), ...loud, onVoice });
   const browser = jobBrowserVoice(line.who, o.gender);
   if (o.careful) return speak(audio.careful.trim(), { mode: 'careful', rate: CAREFUL_RATE, voice: browser, browserOnly: true });
-  // somebody of Westbay: their Gemini clip when it is made (core/town/cityVoices; a piece of a broken radio line or a
-  // talk overheard from a distance, `volume`, has none: the browser's voice), else the browser's voice as before
+  // somebody of Westbay: their Gemini clip when it is made (core/town/cityVoices; a piece of a broken radio
+  // line has none: the browser's voice; a talk overheard from a distance, `volume`, is the clip turned down), else the browser's voice as before
   const text = audio.connected.trim();
-  const voice = westbaySpeakVoice(cityVoice(line.who), text, browser, o.volume !== undefined ? { volume: o.volume } : {});
-  const loud = o.volume !== undefined && voice === browser ? { volume: o.volume } : {};
+  const voice = westbaySpeakVoice(cityVoice(line.who), text, browser);
   return speak(text, { mode: 'connected', voice, browserOnly: true, ...rate, ...(o.slow ? { slow: true } : {}), ...loud, onVoice });
 }
 
