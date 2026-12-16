@@ -4895,6 +4895,23 @@ Owner: "cho TỰ TRANG TRÍ: tự xếp đồ trong phòng và đổi màu tư�
   plan); the panel at 375 px in Vietnamese and the walls in English (no horizontal scroll). Not tried by hand: a real
   mouse or touch on the plan and in the room, the keys in the town, a phone.
 
+### 36b. Led in by the hand (2026-12-16)
+
+Owner: "nắm tay người yêu dắt vào nhà thì drama cãi nhau", the two quarrel, "vì nghi ngờ có ý đồ xấu".
+
+- Standing at the door of the owned house shows "Vào nhà" (E); before, only a click on the house went in.
+- Hand in hand with the partner, they come in too (`HomeHooks.led`, `HomeCast.together`): a wife or husband counts as
+  home, even by day; somebody dated or engaged stands at the guest's mark. It does not use the day's one guest.
+- The first time somebody only DATED is led in, the two have it out (`home/HomeQuarrel.tsx`, the scene
+  `DramaPack.home.quarrel`, the rule `homeQuarrelStep` in core/town/romance.ts). Only Lily has it written so far;
+  anybody else just comes in.
+- `DramaScene.lost` names the answers that send them home; a question misheard does not. Pushing or laughing it off is
+  always a wrong answer.
+- Walked out: no date, no hug and no invitation until it is mended (`homeAngerOf`): the rest of that day they need
+  time, the next day the cold scene, then the apology. The book keeps `quarrel` / `cold` / `apology` with `o: 'home'`;
+  married life's own quarrels ignore it. Texting knows what happened (features/chat/context.ts).
+- No clips yet for the new lines: the browser voice says them.
+
 ## 37. Chơi lại thị trấn từ đầu (2026-12-10)
 
 Owner: "clear data game … để tao chơi lại, nhớ clear game chứ đừng clear tiến trình học đấy". Cài đặt → Dữ liệu →

@@ -5,7 +5,7 @@
 // made up, a cold day, living apart), and what the first act of a day is worth. The stage plays the acts
 // (features/town/affection, three/chars/pairPose.ts); nothing here is scored as listening, it is a game's warmth.
 
-import { affectionTalkId, coldShoulderUntil, custodyToday, type MarriedNow } from './drama';
+import { affectionTalkId, coldShoulderUntil, custodyToday, homeAngerOf, type MarriedNow } from './drama';
 import { kidAge, relationsOf, talkedOn, withTalked, type KidAge, type TownLife } from './life';
 import { townDay } from './progress';
 
@@ -61,6 +61,7 @@ export function declineOf(life: TownLife, t: AffectionWho, act: AffectionAct, no
   if (p?.quarrel) return 'quarrel';
   if (p?.cold || p?.apology) return 'cold';
   if (married && married.union.who === t.who && married.cool) return 'cool';
+  if (homeAngerOf(relationsOf(life, now).active.find((x) => x.who === t.who), now)) return 'cold';
   if (coldShoulderUntil(life, t.who, now) > now) return 'distance';
   return null;
 }

@@ -11,7 +11,7 @@ import { ANNIVERSARY_WHEN } from './anniversary';
 import { dramaPackOf } from '../../data/romance/drama';
 import { suitorOf } from '../../data/romance';
 import { addGiftCount, townDay } from './progress';
-import { BOUQUET, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
+import { BOUQUET, homeQuarrelStep, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
 import { BOND_LOW_FLAG, type PickMade } from './romanceBranch';
 import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownCelebration } from './store';
 import { isBuilt } from './economy';
@@ -198,7 +198,7 @@ export interface DramaResult {
  * friendship points when it was heard right. Refused (ok false) when the step is not ready any more.
  */
 export function finishDrama(step: RomanceStep, result: DramaResult, now: number = Date.now()): RomanceDone {
-  const fresh = townRomanceSteps(step.placeId, now, step.where).find((s) => s.kind === step.kind && s.cause === step.cause);
+  const fresh = step.kind === 'quarrel' && step.cause === 'home' ? homeQuarrelStep(loadTownLife(), step.placeId, now) : townRomanceSteps(step.placeId, now, step.where).find((s) => s.kind === step.kind && s.cause === step.cause);
   if (!fresh?.ready) return { ok: false, points: 0, celebrations: [] };
   const who = step.placeId;
   let life = loadTownLife();

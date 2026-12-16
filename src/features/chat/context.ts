@@ -61,6 +61,7 @@ function eventLine(e: LifeEvent, now: number): string | null {
     case 'married':
       return `got married ${when}`;
     case 'quarrel':
+      if (e.o === 'home') return `the learner led you by the hand into their house ${when} without telling you where you were going; it scared you, you wondered what they were after, and ${e.ok ? 'they said sorry and you stayed' : 'you did not like their answer and went home'}`;
       return e.ok ? `had a small quarrel ${when} and made up` : `had a quarrel ${when}`;
     case 'cold':
       return `you were a bit cold and distant ${when}`;

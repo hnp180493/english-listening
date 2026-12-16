@@ -388,7 +388,8 @@ export function marriedNow(
     return { union: u, warmth, trust, honeymoon, cool: true, pending };
   }
   if (drama && !honeymoon) {
-    const lastQuarrel = last(u.log, (e) => e.kind === 'quarrel');
+    // (one from when they were only dating, 'home', is mended before the proposal: homeAngerOf)
+    const lastQuarrel = last(u.log, (e) => e.kind === 'quarrel' && e.o !== 'home');
     // a quarrel not made up: the cold day after it, then the apology
     if (lastQuarrel && !lastQuarrel.ok) {
       const cause = (lastQuarrel.o as DramaCause) ?? 'missed';
@@ -431,7 +432,7 @@ export function marriedNow(
     const noted = last(u.log, (e) => e.kind === 'noted' && !!e.o?.startsWith('birthday:'));
     const bday = birthdayOf(u.who);
     if (noted && bday && noted.o === `birthday:${bday}` && today.slice(5) === bday && !u.log.some((e) => e.kind === 'birthday' && townDay(e.at) === today)) pending.birthdayToday = true;
-    const quarrels = u.log.filter((e) => e.kind === 'quarrel' && !e.ok && now - e.at < WARMTH_DAYS * DAY_MS).length;
+    const quarrels = u.log.filter((e) => e.kind === 'quarrel' && e.o !== 'home' && !e.ok && now - e.at < WARMTH_DAYS * DAY_MS).length;
     pending.separation = (trust ?? 100) < SEPARATION_TRUST && quarrels >= SEPARATION_QUARRELS;
   }
   return { union: u, warmth, trust, honeymoon, cool: (warmth ?? 100) < COOL_BELOW, pending };
@@ -569,6 +570,18 @@ export function confrontNow(life: TownLife, now: number): string[] | null {
   if (now - newest < CONFRONT_AFTER_DAYS * DAY_MS) return null;
   const had = dating.some((u) => u.log.some((e) => e.kind === 'confronted' && e.at >= newest));
   return had ? null : dating.slice(0, CONFRONT_MAX).map((u) => u.who);
+}
+
+/**
+ * While dating: how things stand after they walked out of the learner's house (a quarrel 'home' not made up there, ./romance
+ * homeQuarrelStep): 'wait' the rest of that day, 'cold' from the next day, then the 'apology'; null once it is mended.
+ */
+export function homeAngerOf(u: Union | null | undefined, now: number): 'wait' | 'cold' | 'apology' | null {
+  if (!u || u.stage !== 'dating') return null;
+  const q = last(u.log, (e) => e.kind === 'quarrel' && e.o === 'home');
+  if (!q || q.ok || u.log.some((e) => e.kind === 'apology' && e.at > q.at)) return null;
+  if (u.log.some((e) => e.kind === 'cold' && e.at > q.at)) return 'apology';
+  return townDay(q.at) < townDay(now) ? 'cold' : 'wait';
 }
 
 /** Until when (ms) somebody keeps their distance after a group scene (0: they do not). */

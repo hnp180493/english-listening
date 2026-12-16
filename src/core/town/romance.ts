@@ -16,13 +16,13 @@ import { notedSpot, ownSpot } from '../../data/romance/dramaPlaces';
 import { HOME_ID } from '../../data/townHome';
 import { townDay } from './progress';
 import { datesDone, daysOld, kidAge, kidsOf, lastStep, MAX_KIDS, relationsOf, talkedOn, type CourtStep, type Kid, type TownLife, type Union } from './life';
-import { anniversaryNow, coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgainAt, custodyToday, exesOf, kidTopic, marriedNow, promiseWhen, reconciledWith, type KidTopic, type MeetWhen } from './drama';
+import { anniversaryNow, coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgainAt, custodyToday, exesOf, homeAngerOf, kidTopic, marriedNow, promiseWhen, reconciledWith, type KidTopic, type MeetWhen } from './drama';
 import { anniversaryDayScene, anniversaryForgotScene, anniversaryLabel, anniversaryTellScene } from './anniversary';
 import { KID_TOPIC_SCENES } from '../../data/romance/kidTopics';
 import { confrontScene } from './confront';
 import { remembered, type RomanceScene, type StoryChapter, type Suitor } from './romanceTypes';
 import { BOND_LOW_FLAG, BOND_PART, heardRight, proposalEnding, routeBond, sceneOpen, setFlags, type SceneMemory } from './romanceBranch';
-import type { DramaCause, DramaScene } from './dramaTypes';
+import type { DramaScene, QuarrelCause } from './dramaTypes';
 import { asIs, getLang, tl, tr } from '../../i18n';
 
 /** Hearts to confess, hearts to propose. */
@@ -78,7 +78,7 @@ export interface RomanceStep {
   /** A drama scene (docs/marriage-plan.md §8), played by DramaFlow. */
   drama?: DramaScene;
   /** A drama step's cause (a quarrel, a cold day, an apology). */
-  cause?: DramaCause;
+  cause?: QuarrelCause;
   /** A meeting: was the place noted right (then `drama` is the kept meeting, else the quarrel it leads to). */
   meetOk?: boolean;
   /** A child's step: their id. */
@@ -381,6 +381,13 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
       const group = confrontNow(life, now);
       const drama = group?.includes(placeId) ? confrontScene(group) : null;
       if (group && drama) return [{ kind: 'confront', placeId, scene: null, drama, group, label: 'Mọi người đã biết chuyện', ready: true, need: null }, breakUp];
+      // they walked out of the learner's house: no date until it is mended (the cold day, then the apology)
+      const angry = pack?.home ? homeAngerOf(u, now) : null;
+      if (angry && pack?.home) {
+        const sorry = angry === 'apology';
+        const step: RomanceStep = { kind: sorry ? 'apology' : 'cold', placeId, scene: null, drama: sorry ? pack.home.apology : pack.home.cold, cause: 'home', label: sorry ? 'Xin lỗi' : tl`${name} đang giận`, ready: angry !== 'wait', need: angry === 'wait' ? tl`Để ${name} nguôi đã, mai hãy tìm` : null };
+        return [step, breakUp];
+      }
       // after it, they keep their distance a few days
       const cold = coldShoulderUntil(life, placeId, now);
       const coldNeed = cold ? tl`${name} muốn có ${Math.ceil((cold - now) / 86400000)} ngày để nghĩ` : null;
@@ -485,6 +492,19 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     if (canBaby) steps.push({ kind: 'baby', placeId, scene, label: kids.length ? 'Thêm một em bé' : 'Có em bé', ready: true, need: null });
   }
   return steps;
+}
+
+/**
+ * The quarrel of being led by the hand into the learner's house, unasked (owner, 2026-12-16): while dating, the first
+ * time only with that person (in any courtship), and only for somebody who has it written (DramaPack.home). Null: they
+ * simply come in. Not in romanceSteps: it starts at the house's door (features/town/home), never from the list.
+ */
+export function homeQuarrelStep(life: TownLife, placeId: string, now: number): RomanceStep | null {
+  const drama = dramaPackOf(placeId)?.home?.quarrel;
+  const rel = relationsOf(life, now);
+  if (!drama || !rel.active.some((u) => u.who === placeId && u.stage === 'dating')) return null;
+  if (rel.unions.some((u) => u.who === placeId && u.log.some((e) => e.kind === 'quarrel' && e.o === 'home'))) return null;
+  return { kind: 'quarrel', placeId, scene: null, drama, cause: 'home', label: tl`${townPlace(placeId)?.resident ?? cityPerson(placeId)?.name ?? ''} có chuyện muốn nói`, ready: true, need: null };
 }
 
 /**

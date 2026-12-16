@@ -182,3 +182,12 @@ describe('how close the learner is to others (owner 2026-12-16: "còn mức đ�
     expect(s).not.toContain('happy to hear from them');
   });
 });
+
+describe('led into the learner\'s house by the hand, unasked', () => {
+  const after = (ok: boolean) => buildChatContext('park', emptyTownProgress(), withEvent(withStep(emptyTownLife(), 'park', 'dating', T0), { kind: 'quarrel', who: 'park', at: T0 + DAY, o: 'home', ok }), T0 + 2 * DAY);
+  it('they remember what it was about and how it ended', () => {
+    expect(JSON.stringify(after(false))).toContain('into their house yesterday without telling you');
+    expect(JSON.stringify(after(false))).toContain('went home');
+    expect(JSON.stringify(after(true))).toContain('you stayed');
+  });
+});

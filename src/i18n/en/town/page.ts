@@ -913,6 +913,10 @@ const page: Record<string, string> = {
   'Chơi: có tin nhắn mới': 'Play: a new message',
   '{} nhắn: “{}” · Chơi → Nhắn tin': '{0}: “{1}” · Play → Texting',
   '{} nhắn cho bạn': '{0} texted you',
+  'Đang vào nhà…': 'Going inside…',
+  '{} về rồi.': '{0} has gone home.',
+  '{} đang ở đây với bạn.': '{0} is here with you.',
+  'Vào nhà': 'Go inside',
 };
 
 export default page;

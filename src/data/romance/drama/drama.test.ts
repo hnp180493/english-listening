@@ -122,7 +122,9 @@ function checkScene(s: DramaScene, prefix: string, owner: string) {
       default:
     }
     if ('hit' in b) hits.add(b.hit);
+    if (b.kind === 'intent') for (const o of b.options) if (o.hit) hits.add(o.hit);
   }
+  for (const h of s.lost ?? []) expect(hits.has(h), `${s.id}: lost by a check of the scene`).toBe(true);
   for (const l of s.lines) expect(used.has(l.id), `${s.id}: ${l.id} is never said`).toBe(true);
 }
 
@@ -152,8 +154,7 @@ describe.each(DRAMA_PACKS.map((p) => [p.who, p] as [string, DramaPack]))('drama 
     const tell = pack.birthday.tell.blocks.find((b) => b.kind === 'notebook');
     expect(tell && tell.kind === 'notebook' && tell.entries.find((e) => e.key === 'birthday')?.answer).toBe(pack.birthdayDate);
     for (const s of pack.consider) expect(s.blocks.some((b) => b.kind === 'intent'), s.id).toBe(true);
-    for (const cause of ['missed', 'gift', 'outing', 'neglect'] as const) {
-      const arc = pack.arcs[cause];
+    for (const arc of [...Object.values(pack.arcs), ...(pack.home ? [pack.home] : [])]) {
       expect(arc.quarrel.blocks.some((b) => b.kind === 'intent'), arc.quarrel.id).toBe(true);
       expect(arc.cold.blocks.some((b) => b.kind === 'spot'), arc.cold.id).toBe(true);
       expect(arc.apology.blocks.some((b) => b.kind === 'typed'), arc.apology.id).toBe(true);

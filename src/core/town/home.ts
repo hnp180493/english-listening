@@ -10,7 +10,7 @@
 
 import { HOME_ID, HOME_ITEMS, homeItem, type HomeItem, type HomeUse } from '../../data/townHome';
 import { townPlace } from '../../data/town';
-import { custodyToday } from './drama';
+import { custodyToday, homeAngerOf } from './drama';
 import { kidAge, kidsOf, relationsOf, type TownLife } from './life';
 import { townDay, type TownProgress } from './progress';
 import { saturdayGuest } from './westbayVisit';
@@ -154,11 +154,14 @@ export function guestToday(progress: TownProgress, now: number): string | null {
  * Who can be asked round today: town residents from GUEST_HEARTS hearts, and nobody once today's guest has been (one a
  * day). Never the spouse or the one engaged to (they live here, or are about to; living apart included); somebody only
  * dated may be asked round, any of them (QA NEW-M2, decided 2026-11-29: a guest is what a date who comes round is).
+ * Not somebody who walked out of the house and is still upset (./drama homeAngerOf).
  * `hearts`: the friendship hearts with a resident.
  */
 export function guestsWelcome(progress: TownProgress, life: TownLife, now: number, hearts: (placeId: string) => number, residents: readonly string[]): string[] {
   if (!ownsHome(progress.bought) || guestToday(progress, now)) return [];
-  const u = relationsOf(life, now).current;
+  const rel = relationsOf(life, now);
+  const u = rel.current;
   const lives = u && u.stage !== 'dating' ? u.who : null;
-  return residents.filter((id) => id !== lives && hearts(id) >= GUEST_HEARTS);
+  const upset = (id: string) => !!homeAngerOf(rel.active.find((x) => x.who === id), now);
+  return residents.filter((id) => id !== lives && !upset(id) && hearts(id) >= GUEST_HEARTS);
 }

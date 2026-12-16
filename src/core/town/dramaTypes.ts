@@ -55,9 +55,10 @@ export type DramaBlock =
   | { kind: 'spot'; lines: readonly string[]; at: string; hit: string; when?: DramaWhen }
   /**
    * An answer by intent: `ask` lines heard, then 2–3 Vietnamese intents; the learner's English line (`say`, who 'you')
-   * is shown and said, then `reply`. An option with `right: false` is `hit`.
+   * is shown and said, then `reply`. An option with `right: false` is `hit` (its own `hit` when it names one, so two wrong
+   * answers can lead to different blocks).
    */
-  | { kind: 'intent'; ask: readonly string[]; options: readonly { label: string; say: string; reply: readonly string[]; right: boolean }[]; hit: string; when?: DramaWhen }
+  | { kind: 'intent'; ask: readonly string[]; options: readonly { label: string; say: string; reply: readonly string[]; right: boolean; hit?: string }[]; hit: string; when?: DramaWhen }
   /** Type back a chunk (1–4 words) of a line heard before (`line`); judged like the town's typed checks; a miss is `hit`. */
   | { kind: 'typed'; line: string; chunk: string; hit: string; when?: DramaWhen }
   /**
@@ -93,10 +94,18 @@ export interface DramaScene {
   spot?: { kind: 'place'; id: string } | { kind: 'activity'; id: 'fish' | 'farm' } | { kind: 'district'; id: string };
   lines: readonly DramaLine[];
   blocks: readonly DramaBlock[];
+  /** The checks that decide how the scene ends: missed, the result is not `ok`. Left out: any check missed. */
+  lost?: readonly string[];
 }
 
 /** What can set a quarrel off (docs/marriage-plan.md §5): a meeting missed, a gift, a trip to Westbay, days ignored. */
 export type DramaCause = 'missed' | 'gift' | 'outing' | 'neglect';
+
+/**
+ * What a scene of the two can be about: married life's causes, and 'home' while only dating (owner, 2026-12-16): the
+ * first time they are led by the hand into the learner's house without being told (./romance homeQuarrelStep).
+ */
+export type QuarrelCause = DramaCause | 'home';
 
 /** A quarrel, the cold day after it, the apology: one per cause. */
 export interface DramaArc {
@@ -126,6 +135,8 @@ export interface DramaPack {
    * say what they are jealous of, in their own way (docs/marriage-plan.md §5), and the learner must hear which it is.
    */
   arcs: Readonly<Record<DramaCause, DramaArc>>;
+  /** Dating: led by the hand into the learner's house for the first time, unasked. Left out: they just come in. */
+  home?: DramaArc;
   /** The birthday: told (a notebook with the date), and the day itself kept. */
   birthday: { tell: DramaScene; day: DramaScene };
   /** A day's talk when warmth is low (short answers; a question after listening). */

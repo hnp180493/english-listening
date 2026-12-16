@@ -1,0 +1,85 @@
+// Led by the hand into the learner's house for the first time, unasked (owner, 2026-12-16): the quarrel at the door, the
+// cold day and the apology before any other date when they walked out, and nothing the second time.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KEYS, STORAGE_PREFIX } from '../storage';
+
+const P = STORAGE_PREFIX;
+const DAY = 86400000;
+const T = new Date(2026, 10, 2, 9).getTime();
+const D = T + 5 * DAY;
+const ME = { gender: 'male' as const, name: 'Phước', skin: '#f6d3b8', hair: 'short' as const, hairColor: '#3b2a22' };
+const stayed = { ok: true, hits: [], notes: {} };
+const left = { ok: false, hits: ['home-left'], notes: {} };
+
+let map: Map<string, string>;
+beforeEach(() => {
+  map = new Map();
+  const storage = {
+    get length() {
+      return map.size;
+    },
+    key: (i: number) => [...map.keys()][i] ?? null,
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+  };
+  map.set(P + KEYS.deviceId, JSON.stringify('d-test0001'));
+  vi.stubGlobal('window', { localStorage: storage, addEventListener: () => {} });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+/** Dating `who` since T, one date done. */
+async function dating(who: string) {
+  vi.resetModules();
+  const life = await import('./life');
+  const store = await import('./lifeStore');
+  const romance = await import('./romance');
+  const affection = await import('./affection');
+  let book = life.withProfile(life.emptyTownLife(), ME, T);
+  book = life.withStep(life.withStep(book, who, 'dating', T), who, 'date1', T + DAY);
+  map.set(P + KEYS.townLife, JSON.stringify(book));
+  const hug = (now: number) => affection.declineOf(store.loadTownLife(), { kind: 'partner', who, stage: 'dating', filed: false }, 'hug', now, null);
+  return { store, romance, hug };
+}
+
+describe('led home by the hand while dating', { timeout: 60_000 }, () => {
+  it('made up at the door: she stays, the dates go on, and it never comes again', async () => {
+    const { store, romance, hug } = await dating('park');
+    const q = romance.homeQuarrelStep(store.loadTownLife(), 'park', D);
+    expect(q).toMatchObject({ kind: 'quarrel', cause: 'home', ready: true });
+    // it starts at the house's door only
+    expect(store.townRomanceSteps('park', D).some((s) => s.kind === 'quarrel')).toBe(false);
+    const r = store.finishDrama(q!, stayed, D);
+    expect(r.ok).toBe(true);
+    expect(r.points).toBeGreaterThan(0);
+    expect(store.finishDrama(q!, stayed, D + 1000).ok).toBe(false);
+    expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', D + DAY)).toBeNull();
+    expect(store.townRomanceSteps('park', D + 1000)[0]).toMatchObject({ kind: 'date', ready: true });
+    expect(hug(D + 1000)).toBeNull();
+  });
+
+  it('walked out: no date that day, the cold scene the next day, then the apology, then dates again', async () => {
+    const { store, romance, hug } = await dating('park');
+    expect(store.finishDrama(romance.homeQuarrelStep(store.loadTownLife(), 'park', D)!, left, D)).toMatchObject({ ok: true, points: 0 });
+    const same = store.townRomanceSteps('park', D + 1000);
+    expect(same.map((s) => s.kind)).toEqual(['cold', 'break-up']);
+    expect(same[0]).toMatchObject({ ready: false, need: 'Để Lily nguôi đã, mai hãy tìm' });
+    expect(hug(D + 1000)).toBe('cold');
+    const n = D + DAY;
+    const cold = store.townRomanceSteps('park', n)[0];
+    expect(cold).toMatchObject({ kind: 'cold', cause: 'home', ready: true });
+    expect(store.finishDrama(cold, stayed, n).ok).toBe(true);
+    const sorry = store.townRomanceSteps('park', n + 1000)[0];
+    expect(sorry).toMatchObject({ kind: 'apology', cause: 'home', ready: true });
+    expect(store.finishDrama(sorry, stayed, n + 1000).ok).toBe(true);
+    expect(store.townRomanceSteps('park', n + 2000)[0]).toMatchObject({ kind: 'date', ready: true });
+    expect(hug(n + 2000)).toBeNull();
+    expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', n + DAY)).toBeNull();
+  });
+
+  it('nobody without the scene written, nobody not dated', async () => {
+    const { store, romance } = await dating('cafe');
+    expect(romance.homeQuarrelStep(store.loadTownLife(), 'cafe', D)).toBeNull();
+    expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', D)).toBeNull();
+  });
+});

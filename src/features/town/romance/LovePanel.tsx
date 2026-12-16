@@ -2,7 +2,7 @@
 // the next step with the partner (and what it waits for), then married life: the day's exchange with the spouse, what
 // married life brings up (a meeting, a quarrel, a cold day, an apology, jealousy, a separation, a filing's three days),
 // each child's, a baby. Courtship steps play as a text scene (./StoryChat); married life's as a drama scene
-// (./DramaFlow). Finishing one records it (core/town/lifeStore) and pays its friendship points.
+// (./DramaStep). Finishing one records it (core/town/lifeStore) and pays its friendship points.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BusFront, Heart, Phone } from 'lucide-react';
@@ -29,21 +29,12 @@ import { stepOutfit, stepPose, type Outfit, type Pose } from '../../../core/town
 import { playSfx } from '../sfx';
 import type { ActivityPanelProps } from '../activities/types';
 import StoryChat, { type SceneDone } from './StoryChat';
-import DramaFlow from './DramaFlow';
+import DramaStep from './DramaStep';
+import { openingMood } from './moods';
 import './romance.css';
 import { tl, tr } from '../../../i18n';
 
 const AGE_LABEL = { baby: 'Em bé', toddler: 'Mới biết đi', child: 'Đi học' } as const;
-
-/** Their face as a scene begins: shy at a confession, taken by surprise at a proposal, moved at the wedding. */
-function openingMood(kind: RomanceStep['kind']): PortraitMood {
-  if (kind === 'confess' || kind === 'reconcile') return 'love';
-  if (kind === 'proposal') return 'surprised';
-  if (kind === 'wedding') return 'moved';
-  if (kind === 'quarrel' || kind === 'cold' || kind === 'separation') return 'pout';
-  if (kind === 'consider' || kind === 'parting' || kind === 'mediation' || kind === 'apology') return 'worried';
-  return 'happy';
-}
 
 /** Their face after the learner's answer: a warm one wins a blush (a yes to a confession or a proposal: happy tears). */
 function pickedMood(kind: RomanceStep['kind'], points: number): PortraitMood {
@@ -173,39 +164,23 @@ export default function LovePanel({ focus, onOpen, sound, onScene, onSceneEnd, w
   // a married-life scene being played
   if (playing?.drama) {
     const s = playing;
-    const drama = s.drama!;
-    const third = drama.third ? nameOf(drama.third) : '';
     return (
-      <div className="town-love">
-        <div className="town-love-head is-scene">
-          <span className="town-love-face">
-            <Portrait placeId={s.placeId as PlaceId} name={nameOf(s.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? openingMood(s.kind)} world outfit={lineWear ?? stepOutfit(s.kind)} pose={linePoseNow ?? stepPose(s.kind)} />
-          </span>
-          <h3 className="town-love-title">{s.label}</h3>
-        </div>
-        <DramaFlow
-          scene={drama}
-          partner={s.placeId}
-          them={nameOf(s.placeId)}
-          you={you}
-          third={third}
-          playerGender={profile.gender}
-          autoplay={sound}
-          onFace={setLineMood}
-          onOutfit={setLineWear}
-          onPose={setLinePose}
-          onDone={(result) => {
-            setPlaying(null);
-            const r = finishDrama(s, result);
-            if (!r.ok) {
-              setNote('Chưa ghi được bước này, thử lại sau nhé.');
-              return;
-            }
-            setSceneMood(result.ok ? 'happy' : 'pout');
-            ended(s, result.ok);
-          }}
-        />
-      </div>
+      <DramaStep
+        key={s.drama!.id}
+        step={s}
+        name={nameOf(s.placeId)}
+        profile={profile}
+        sound={sound}
+        onDone={(result) => {
+          setPlaying(null);
+          const r = finishDrama(s, result);
+          if (!r.ok) {
+            setNote('Chưa ghi được bước này, thử lại sau nhé.');
+            return;
+          }
+          ended(s, result.ok);
+        }}
+      />
     );
   }
 

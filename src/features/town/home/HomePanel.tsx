@@ -12,10 +12,11 @@ import { ArrowLeft, Armchair, CassetteTape, Home, KeyRound, MoonStar, Move, Pain
 import { Icon } from '../../../components/Icon';
 import { balance } from '../../../core/town/economy';
 import { friendHearts } from '../../../core/town/friendship';
-import { atHome, GUEST_HEARTS, guestsWelcome, guestToday, homeItemsOwned, homeUses, ownsHome } from '../../../core/town/home';
+import { atHome, GUEST_HEARTS, guestsWelcome, guestToday, homeItemsOwned, homeUses, isFamily, ownsHome } from '../../../core/town/home';
 import { buyHome, buyHomeItem, homeTape, inviteGuest } from '../../../core/town/homeStore';
 import { useTownLife } from '../../../core/town/lifeStore';
 import { kidsOf } from '../../../core/town/life';
+import { homeQuarrelStep } from '../../../core/town/romance';
 import { HomeArrange, HomeFinish } from './HomeDecor';
 import { gameHour } from '../../../core/town/sky';
 import { useTownProgress } from '../../../core/town/store';
@@ -35,18 +36,25 @@ import './home.css';
 const WardrobePanel = lazy(() => import('../activities/WardrobePanel'));
 const ListenPanel = lazy(() => import('../scenes/ListenPanel'));
 const LovePanel = lazy(() => import('../romance/LovePanel'));
+const HomeQuarrel = lazy(() => import('./HomeQuarrel'));
 
 /** Who is in the room as the learner comes in (core/town/home atHome) and today's guest. */
 export interface HomeCast {
   spouse: string | null;
   kids: readonly string[];
   guest: string | null;
+  /** The guest came in hand in hand with the learner: in the room from the start (else they wait to walk in). */
+  together?: boolean;
 }
 
 /** What the page does for the house: in through the dark with who is there; a guest's street talk in the room. */
 export interface HomeHooks {
   /** Into the house (`ready` once inside); false without the 3D stage (the list mode). */
   enter: (cast: HomeCast, ready: () => void) => boolean;
+  /** Who the learner led here by the hand (their hand is let go at the door), or null. */
+  led?: () => string | null;
+  /** The guest who came in by the hand goes home: not in the room any more. */
+  guestLeaves?: () => void;
   /** A resident asked round: the page closes this panel, puts them in the room and opens their street talk there. */
   guest: (placeId: string) => void;
   /** The learner goes and stands by a thing of the house (its id: 'home-radio'…), when the room has a mark for it. */
@@ -73,7 +81,16 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
   const [now, setNow] = useState(() => Date.now());
   const [note, setNote] = useState<string | null>(null);
   const [inside, setInside] = useState(false);
-  const family = useMemo(() => atHome(life, now, gameHour(now)), [life, now]);
+  // led in by the hand: a wife or husband is home with the learner, anybody else they are with comes in as a guest
+  const [led] = useState(() => home?.led?.() ?? null);
+  const [left, setLeft] = useState(false);
+  const family = useMemo(() => {
+    const f = atHome(life, now, gameHour(now));
+    return led && f.married && !f.spouse && isFamily(life, led, now) ? { ...f, spouse: led } : f;
+  }, [life, now, led]);
+  const beside = led && !left && led !== family.spouse ? led : null;
+  // the first time somebody only dated is led in, unasked: the two have it out at the door (core/town/romance homeQuarrelStep)
+  const [quarrel, setQuarrel] = useState(() => (led ? homeQuarrelStep(life, led, Date.now()) : null));
   // the game's hour moves on (two real minutes an hour): who is home is read again now and then
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 15_000);
@@ -84,7 +101,7 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
   // in through the dark as soon as it is the learner's (on opening, or right after buying it)
   useEffect(() => {
     if (!owned || inside) return;
-    if (!home || !home.enter({ spouse: family.spouse, kids: family.kids, guest: null }, () => setInside(true))) setInside(true);
+    if (!home || !home.enter({ spouse: family.spouse, kids: family.kids, guest: beside, together: !!beside }, () => setInside(true))) setInside(true);
     // (once: entering is what the stage does; leaving is the page's close)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owned]);
@@ -250,7 +267,7 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
   }
 
   if (view === 'guests') {
-    const welcome = guestsWelcome(progress, life, now, (id) => friendHearts(progress, id), TOWN_PLACES.map((p) => p.id));
+    const welcome = guestsWelcome(progress, life, now, (id) => friendHearts(progress, id), TOWN_PLACES.map((p) => p.id).filter((id) => id !== beside));
     return (
       <div className="home">
         {back}
@@ -278,6 +295,25 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
           </ul>
         )}
       </div>
+    );
+  }
+
+  if (quarrel) {
+    if (!inside) return <p className="town-build-hint">Đang vào nhà…</p>;
+    return (
+      <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
+        <HomeQuarrel
+          step={quarrel}
+          sound={sound}
+          onDone={(stays) => {
+            setQuarrel(null);
+            setNow(Date.now());
+            if (stays) return;
+            setLeft(true);
+            home?.guestLeaves?.();
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -326,7 +362,7 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
   const cls = (id: Act['id']) => (id === primary ? 'btn btn-primary' : 'btn');
   return (
     <div className="home">
-      <p className="home-lead">{inside ? whoLine(family) : 'Căn nhà của bạn trong xóm.'}</p>
+      <p className="home-lead">{!inside ? 'Căn nhà của bạn trong xóm.' : left && led ? tl`${nameOf(led)} về rồi.` : beside ? tl`${nameOf(beside)} đang ở đây với bạn.` : whoLine(family)}</p>
       {items.length === 0 && <p className="home-note">Nhà còn trống. Sắm một cái giường, cái bàn hay cái đài là có thêm việc để làm ở đây.</p>}
       <div className="home-actions">
         {acts.map((a) => (

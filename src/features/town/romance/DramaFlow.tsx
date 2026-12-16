@@ -230,7 +230,7 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
   };
   const finish = () => {
     if (missed.current.length) enrolJobMisses([...new Set(missed.current)]);
-    onDone({ ok: hits.size === 0, hits: [...hits], notes });
+    onDone({ ok: scene.lost ? !scene.lost.some((h) => hits.has(h)) : hits.size === 0, hits: [...hits], notes });
   };
 
   // ── the check of the block now ──
@@ -334,7 +334,7 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
                   disabled={!!picked[String(at)]}
                   onClick={() => {
                     setPicked((p) => ({ ...p, [String(at)]: o.say }));
-                    if (!o.right) hit(block.hit);
+                    if (!o.right) hit(o.hit ?? block.hit);
                     const token = ++alive.current;
                     setPhase('play');
                     void sayAll([o.say, ...o.reply], token).then((ok) => ok && next(true));

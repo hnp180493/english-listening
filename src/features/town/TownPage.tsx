@@ -1,7 +1,7 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import TownToast from './TownToast';
 import { blockingOpen, isTypingTarget } from './stageKeys';
-import { CircleHelp, Ear, Footprints, Gift, Hammer, Heart, HeartHandshake, MessageCircle, Sparkles, X } from 'lucide-react';
+import { CircleHelp, Ear, Footprints, Gift, Hammer, Heart, Home, HeartHandshake, MessageCircle, Sparkles, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
@@ -835,8 +835,12 @@ export default function TownPage() {
 
   // ───────────────────────── activities ─────────────────────────
 
+  /** Who was led by the hand to the house as its panel opened (home/HomePanel.tsx). */
+  const ledHome = useRef<string | null>(null);
   const openActivity = useCallback((id: ActivityId, from: 'hud' | 'stage' = 'stage') => {
     activityFrom.current = from;
+    // led to the house by the hand: they come in too (the hand itself is let go in the dark of the door)
+    ledHome.current = id === 'home' ? (stage.current?.affectionNow?.().hands ?? null) : null;
     if (id === 'fish') preloadFishPanel();
     setTownUi({ welcomed: true });
     setBuild(null);
@@ -891,9 +895,14 @@ export default function TownPage() {
         ready();
         return true;
       }
-      setVisitorIn(false);
+      // (hand in hand: in the room as it fades in; somebody else waits unseen at the visitor's mark)
+      const together = !!cast.together && !!cast.guest;
+      setVisitorIn(together);
       const ok = !!stage.current?.enterOwnRoom(HOME_ROOM_ID, HOME_SITE.door, 0, ready, castOf(cast));
-      if (ok) homeIn.current = true;
+      if (ok) {
+        homeIn.current = true;
+        homeCast.current.visitorIn = together;
+      }
       return ok;
     };
     /** Who should be home has changed while the learner is in (the hour, a sleep, the anniversary): the room follows. */
@@ -914,6 +923,12 @@ export default function TownPage() {
     return {
       enter,
       refresh,
+      led: () => ledHome.current,
+      guestLeaves: () => {
+        ledHome.current = null;
+        homeCast.current.visitorIn = false;
+        setVisitorIn(false);
+      },
       stand: (itemId) => {
         // the mark by the thing where the learner put it (home/homeArrange.ts)
         const f = furnishNow();
@@ -931,6 +946,8 @@ export default function TownPage() {
         const next = beginTalk(placeId, (talkCount.current += 1), false, true);
         if (!next) return;
         setActivity(null);
+        // (the guest takes the visitor's place in the room)
+        ledHome.current = null;
         homeTalk.current = true;
         setTalk(next);
         const open = () => {
@@ -1251,6 +1268,8 @@ export default function TownPage() {
     ? { icon: Sparkles, text: nearActivity.name, build: false, id: nearActivity.id, activity: nearActivity.id }
     : nearSeaFish
       ? { icon: Sparkles, text: 'Câu cá', build: false, id: SEA_FISH_THING, activity: 'fish' }
+      : near?.kind === 'activity' && near.id === HOME_THING && homeOwned
+      ? { icon: Home, text: 'Vào nhà', build: false, id: near.id, spot: near.id }
       : nearThing && near?.kind === 'activity'
       ? { icon: Ear, text: nearThing, build: false, id: near.id, spot: near.id }
       : near?.kind === 'resident' && near.placeId === visitor

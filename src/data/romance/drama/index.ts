@@ -33,7 +33,8 @@ export function packBirthday(who: string): string | null {
 /** Every scene of a pack, in a fixed order. */
 export function packScenes(p: DramaPack): DramaScene[] {
   const arcs = Object.values(p.arcs).flatMap((a) => [a.quarrel, a.cold, a.apology]);
-  return [...p.promises, ...p.kept, ...arcs, p.birthday.tell, p.birthday.day, ...p.cool, p.separation, p.mediation, ...p.consider, p.parting, p.ex.reconcile];
+  const home = p.home ? [p.home.quarrel, p.home.cold, p.home.apology] : [];
+  return [...p.promises, ...p.kept, ...arcs, ...home, p.birthday.tell, p.birthday.day, ...p.cool, p.separation, p.mediation, ...p.consider, p.parting, p.ex.reconcile];
 }
 
 /** Every drama scene of the game (the packs and the registry office). */

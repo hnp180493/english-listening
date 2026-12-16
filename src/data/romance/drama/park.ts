@@ -409,6 +409,90 @@ const apologyNeglect: DramaScene = {
   ],
 };
 
+// ───────────────────────── dating: led into his house, unasked ─────────────────────────
+
+// (owner, 2026-12-16: "nắm tay người yêu dắt vào nhà thì drama cãi nhau", "cãi vì nghi ngờ có ý đồ xấu".) She never agreed
+// to come in, so pushing her or laughing it off is always the wrong answer, and the way back is to say what was wrong.
+const quarrelHome: DramaScene = {
+  id: 'park-quarrel-home',
+  title: 'Cãi nhau: dắt về nhà không nói trước',
+  scene: 'Bạn dắt tay Lily vào nhà. Cửa vừa đóng, Lily rút tay ra, lùi lại một bước.',
+  lines: [
+    { ...L('qh', 1, 'them', 'Wait. Why did you close the door?', 'Khoan. Sao anh đóng cửa?'), mood: 'flustered' },
+    L('qh', 2, 'them', "You said we were going for a walk. Now we're at your place.", 'Anh bảo mình đi dạo mà. Giờ lại ở nhà anh.'),
+    { ...L('qh', 3, 'them', 'Sorry, that came out fast. But what did you think was going to happen here?', 'Xin lỗi, em nói nhanh quá. Nhưng anh nghĩ ở đây sẽ xảy ra chuyện gì?'), mood: 'serious' },
+    L('qh', 4, 'them', 'Just tell me the truth.', 'Anh cứ nói thật với em đi.'),
+    L('qh', 5, 'you', "Nothing you don't want. I should have asked you first.", 'Không có gì em không muốn cả. Lẽ ra anh phải hỏi em trước.'),
+    L('qh', 6, 'you', 'I just wanted to show you my house.', 'Anh chỉ muốn cho em xem nhà thôi.'),
+    L('qh', 7, 'you', "Come on, we're dating. What's the big deal?", 'Thôi nào, mình đang hẹn hò mà. Có gì to tát đâu?'),
+    { ...L('qh', 8, 'them', 'Thank you. Then leave the door open, and put the kettle on.', 'Cảm ơn anh. Vậy anh để cửa mở, rồi đun ấm nước đi.'), mood: 'gentle' },
+    { ...L('qh', 9, 'them', "Then why didn't you say so? I was scared for a second.", 'Vậy sao anh không nói? Em sợ mất một lúc đấy.'), mood: 'hurt' },
+    { ...L('qh', 10, 'them', "The big deal is you didn't ask. I'm going home.", 'To tát ở chỗ anh không hỏi em. Em về đây.'), mood: 'angry' },
+    { ...L('qh', 11, 'them', "I'm waiting. So say something.", 'Em đang đợi đây. Anh nói gì đi.'), mood: 'serious' },
+    L('qh', 12, 'you', "I'm sorry I scared you. Next time, I'll ask first.", 'Anh xin lỗi vì làm em sợ. Lần sau anh sẽ hỏi trước.'),
+    L('qh', 13, 'you', 'You worry too much. Nothing happened.', 'Em lo xa quá. Có chuyện gì đâu.'),
+    { ...L('qh', 14, 'them', 'Okay. Now show me this house of yours.', 'Được rồi. Giờ cho em xem nhà anh đi.'), mood: 'gentle' },
+    { ...L('qh', 15, 'them', "I was scared, and you're not listening. Good night.", 'Em đã sợ, mà anh không chịu nghe. Em về đây.'), mood: 'angry' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('qh', 1), id('qh', 2), id('qh', 3)] },
+    { kind: 'question', about: id('qh', 3), q: 'Lily đang lo chuyện gì?', options: [{ id: 'bus', vi: 'Lỡ chuyến xe số 9' }, { id: 'intent', vi: 'Bạn có ý đồ gì đó với cô ấy' }, { id: 'mess', vi: 'Nhà bạn bừa bộn quá' }], answer: 'intent', hit: 'home-why' },
+    {
+      kind: 'intent',
+      ask: [id('qh', 4)],
+      options: [
+        { label: 'Bảo chỉ muốn cho Lily xem nhà', say: id('qh', 6), reply: [id('qh', 9)], right: false, hit: 'home-late' },
+        { label: 'Nói sẽ không có gì Lily không muốn, nhận là phải hỏi trước', say: id('qh', 5), reply: [id('qh', 8)], right: true },
+        { label: 'Bảo hẹn hò rồi thì có gì to tát', say: id('qh', 7), reply: [id('qh', 10)], right: false },
+      ],
+      hit: 'home-left',
+    },
+    {
+      kind: 'intent',
+      ask: [id('qh', 11)],
+      options: [
+        { label: 'Bảo Lily lo xa quá', say: id('qh', 13), reply: [id('qh', 15)], right: false },
+        { label: 'Xin lỗi vì làm Lily sợ, lần sau sẽ hỏi trước', say: id('qh', 12), reply: [id('qh', 14)], right: true },
+      ],
+      hit: 'home-left',
+      when: { hit: 'home-late' },
+    },
+  ],
+  // she stays unless an answer sent her home: a question misheard does not
+  lost: ['home-left'],
+};
+
+const coldHome: DramaScene = {
+  id: 'park-cold-home',
+  title: 'Lily còn giận',
+  scene: 'Hôm sau, Lily ngồi ở ghế công viên với Pip, nhìn xuống sổ vẽ, nói rất ít.',
+  lines: [
+    { ...L('ch', 1, 'them', "Oh. Hi. Pip's had his walk already.", 'Ồ. Chào anh. Pip được dắt đi dạo rồi.'), mood: 'pout' },
+    L('ch', 2, 'them', "I'm just drawing. Letters, mostly.", 'Em đang vẽ thôi. Chủ yếu là chữ.'),
+    L('ch', 3, 'them', "It's fine. I just like to know where I'm going.", 'Không sao. Chỉ là em muốn biết mình đang được dẫn đi đâu.'),
+    L('ch', 4, 'them', 'Anyway. I should finish this.', 'Thôi. Em phải vẽ cho xong cái này.'),
+  ],
+  blocks: [{ kind: 'spot', lines: [id('ch', 1), id('ch', 2), id('ch', 3), id('ch', 4)], at: id('ch', 3), hit: 'cold-why' }],
+};
+
+const apologyHome: DramaScene = {
+  id: 'park-apology-home',
+  title: 'Xin lỗi Lily',
+  scene: 'Lily gấp sổ vẽ lại, nhích sang một bên cho bạn ngồi. Pip nằm giữa hai người.',
+  lines: [
+    { ...L('ah', 1, 'them', "Okay, you can sit. What are you sorry for?", 'Được rồi, anh ngồi đi. Anh xin lỗi vì chuyện gì?'), mood: 'serious' },
+    L('ah', 2, 'them', 'You took me to your place without asking.', 'Anh dắt em về nhà anh mà không hỏi.'),
+    { ...L('ah', 3, 'them', "Thank you. Ask me next time, and I'll probably say yes.", 'Cảm ơn anh. Lần sau hỏi em, chắc là em đồng ý thôi.'), mood: 'gentle' },
+    { ...L('ah', 4, 'them', 'Not quite, but Pip likes you. Just ask me next time.', 'Chưa đúng lắm, nhưng Pip quý anh. Lần sau nhớ hỏi em.'), mood: 'tease' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },
+    { kind: 'typed', line: id('ah', 2), chunk: 'without asking', hit: 'apology-words' },
+    { kind: 'say', lines: [id('ah', 3)], when: { not: 'apology-words' } },
+    { kind: 'say', lines: [id('ah', 4)], when: { hit: 'apology-words' } },
+  ],
+};
+
 // ───────────────────────── a cool day, the birthday ─────────────────────────
 
 const cool1: DramaScene = {
@@ -630,6 +714,7 @@ export const PACK: DramaPack = {
     outing: { quarrel: quarrelOuting, cold: coldOuting, apology: apologyOuting },
     neglect: { quarrel: quarrelNeglect, cold: coldNeglect, apology: apologyNeglect },
   },
+  home: { quarrel: quarrelHome, cold: coldHome, apology: apologyHome },
   birthday: { tell: birthdayTell, day: birthdayDay },
   cool: [cool1, cool2],
   separation,
