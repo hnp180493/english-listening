@@ -4903,14 +4903,16 @@ Owner: "nắm tay người yêu dắt vào nhà thì drama cãi nhau", the two q
 - Hand in hand with the partner, they come in too (`HomeHooks.led`, `HomeCast.together`): a wife or husband counts as
   home, even by day; somebody dated or engaged stands at the guest's mark. It does not use the day's one guest.
 - The first time somebody only DATED is led in, the two have it out (`home/HomeQuarrel.tsx`, the scene
-  `DramaPack.home.quarrel`, the rule `homeQuarrelStep` in core/town/romance.ts). Only Lily has it written so far;
-  anybody else just comes in.
+  `DramaPack.home.quarrel`, the rule `homeQuarrelStep` in core/town/romance.ts). Lily first, the ten others
+  of the town since 2026-12-16, each in their own manner (the comment above `quarrelHome` in each pack says which);
+  somebody from Westbay just comes in.
 - `DramaScene.lost` names the answers that send them home; a question misheard does not. Pushing or laughing it off is
   always a wrong answer.
 - Walked out: no date, no hug and no invitation until it is mended (`homeAngerOf`): the rest of that day they need
   time, the next day the cold scene, then the apology. The book keeps `quarrel` / `cold` / `apology` with `o: 'home'`;
   married life's own quarrels ignore it. Texting knows what happened (features/chat/context.ts).
-- No clips yet for the new lines: the browser voice says them.
+- Lily's lines have their clips; the ten others' (about 18 each) are in the clip list and not made yet: the browser
+  voice says them.
 
 ## 37. Chơi lại thị trấn từ đầu (2026-12-10)
 

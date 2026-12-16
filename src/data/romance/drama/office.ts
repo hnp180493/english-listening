@@ -417,6 +417,91 @@ const apologyNeglect: DramaScene = {
   ],
 };
 
+// ───────────────────────── dating: led into the house, unasked ─────────────────────────
+
+// (owner, 2026-12-16: "nắm tay người yêu dắt vào nhà thì drama cãi nhau"; everybody's after Lily's, park.ts.) They never
+// agreed to come in, so pushing or laughing it off is always the wrong answer, and the way back is to say what was wrong.
+// Sarah reads the minutes: fifteen minutes round the square (the question is the number, -teen / -ty), and what was left out.
+const quarrelHome: DramaScene = {
+  id: 'office-quarrel-home',
+  title: 'Cãi nhau: dắt về nhà không nói trước',
+  scene: 'Bạn dắt tay Sarah vào nhà. Sarah nhìn quanh phòng khách, rồi lấy cuốn sổ nhỏ trong túi ra.',
+  lines: [
+    { ...L('qh', 1, 'them', 'You said fifteen minutes. Once round the square and back.', 'Anh nói mười lăm phút. Một vòng quảng trường rồi về.'), mood: 'confused' },
+    L('qh', 2, 'them', "Now I'm in your living room, and you've shut the door.", 'Giờ em đang ở phòng khách nhà anh, còn cửa thì anh đóng rồi.'),
+    { ...L('qh', 3, 'them', "This wasn't on the agenda, so I have to ask what you're after.", 'Cái này không có trong chương trình, nên em phải hỏi là anh đang muốn gì.'), mood: 'serious' },
+    L('qh', 4, 'them', 'For the record, what did you have in mind?', 'Để ghi vào biên bản, anh đang tính gì?'),
+    L('qh', 5, 'you', "Nothing without your say. I changed the plan, and I didn't tell you.", 'Không gì cả nếu em chưa đồng ý. Anh đổi kế hoạch mà không báo em.'),
+    L('qh', 6, 'you', 'Just tea. I forgot to mention it.', 'Chỉ uống trà thôi. Anh quên nói.'),
+    L('qh', 7, 'you', "It's a date, Sarah, not a meeting.", 'Đây là hẹn hò mà, Sarah, có phải họp đâu.'),
+    { ...L('qh', 8, 'them', 'Noted. Thank you. Door open, and you have thirty minutes.', 'Ghi nhận. Cảm ơn anh. Để cửa mở, và anh có ba mươi phút.'), mood: 'gentle' },
+    { ...L('qh', 9, 'them', "People don't forget that. They leave it out.", 'Chuyện đó không ai quên. Người ta cố tình không nói.'), mood: 'hurt' },
+    { ...L('qh', 10, 'them', "In a meeting, at least people tell me where it is. I'm leaving.", 'Họp thì ít ra người ta còn báo em ở đâu. Em về đây.'), mood: 'angry' },
+    { ...L('qh', 11, 'them', "I'll give you one more chance to answer. Take your time.", 'Em cho anh trả lời thêm một lần. Cứ từ từ.'), mood: 'serious' },
+    L('qh', 12, 'you', "I left it out, and that was wrong. I'm sorry I worried you.", 'Anh đã cố tình không nói, vậy là sai. Anh xin lỗi vì làm em lo.'),
+    L('qh', 13, 'you', 'Can we skip this part?', 'Mình bỏ qua đoạn này được không?'),
+    { ...L('qh', 14, 'them', 'Good. Correction accepted. Now, where is this tea?', 'Tốt. Em nhận lời đính chính. Giờ thì trà đâu?'), mood: 'gentle' },
+    { ...L('qh', 15, 'them', "No, we can't. Meeting over.", 'Không, không bỏ qua được. Họp xong rồi.'), mood: 'angry' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('qh', 1), id('qh', 2), id('qh', 3)] },
+    { kind: 'question', about: id('qh', 1), q: 'Bạn đã nói với Sarah là đi bao lâu?', options: [{ id: '50', vi: 'Năm mươi phút' }, { id: '15', vi: 'Mười lăm phút' }, { id: '5', vi: 'Năm phút' }], answer: '15', hit: 'home-why' },
+    {
+      kind: 'intent',
+      ask: [id('qh', 4)],
+      options: [
+        { label: 'Nhắc Sarah đây là hẹn hò, không phải họp', say: id('qh', 7), reply: [id('qh', 10)], right: false },
+        { label: 'Bảo chỉ uống trà, bạn quên nói', say: id('qh', 6), reply: [id('qh', 9)], right: false, hit: 'home-late' },
+        { label: 'Nhận là đổi kế hoạch mà không báo, Sarah chưa đồng ý thì không làm gì', say: id('qh', 5), reply: [id('qh', 8)], right: true },
+      ],
+      hit: 'home-left',
+    },
+    {
+      kind: 'intent',
+      ask: [id('qh', 11)],
+      options: [
+        { label: 'Xin bỏ qua đoạn này', say: id('qh', 13), reply: [id('qh', 15)], right: false },
+        { label: 'Nhận là cố tình không nói, xin lỗi vì làm Sarah lo', say: id('qh', 12), reply: [id('qh', 14)], right: true },
+      ],
+      hit: 'home-left',
+      when: { hit: 'home-late' },
+    },
+  ],
+  // they stay unless an answer sent them home: a question misheard does not
+  lost: ['home-left'],
+};
+
+const coldHome: DramaScene = {
+  id: 'office-cold-home',
+  title: 'Sarah còn giận',
+  scene: 'Hôm sau, Sarah gõ máy không ngừng tay, nói như đọc báo cáo.',
+  lines: [
+    { ...L('ch', 1, 'them', "Hello. I've got eleven emails and one coffee.", 'Chào anh. Em có mười một email và một ly cà phê.'), mood: 'serious' },
+    L('ch', 2, 'them', "The printer's working. That's the good news.", 'Máy in chạy rồi. Đó là tin vui.'),
+    L('ch', 3, 'them', 'I like surprises less than I did last week. Just so you know.', 'Em bớt thích bất ngờ hơn tuần trước rồi. Nói để anh biết.'),
+    L('ch', 4, 'them', "That's everything. I've got a call.", 'Hết rồi. Em có cuộc gọi.'),
+  ],
+  blocks: [{ kind: 'spot', lines: [id('ch', 1), id('ch', 2), id('ch', 3), id('ch', 4)], at: id('ch', 3), hit: 'cold-why' }],
+};
+
+const apologyHome: DramaScene = {
+  id: 'office-apology-home',
+  title: 'Xin lỗi Sarah',
+  scene: 'Sarah đóng máy tính, mở một trang sổ trắng, đặt cây bút vào giữa hai người.',
+  lines: [
+    { ...L('ah', 1, 'them', "There's one item today. What are you sorry for?", 'Hôm nay có đúng một mục. Anh xin lỗi vì chuyện gì?'), mood: 'serious' },
+    L('ah', 2, 'them', "You changed the plan, and you didn't tell me.", 'Anh đổi kế hoạch mà không nói với em.'),
+    { ...L('ah', 3, 'them', "Agreed. Item closed. Send me an invitation, and I'll accept it.", 'Nhất trí. Khép mục này. Gửi em lời mời đi, em sẽ nhận.'), mood: 'gentle' },
+    { ...L('ah', 4, 'them', "Almost. I'll fill in the rest. Next time, ask me first.", 'Gần đúng. Phần còn lại để em điền. Lần sau hỏi em trước nhé.'), mood: 'tease' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },
+    { kind: 'typed', line: id('ah', 2), chunk: 'changed the plan', hit: 'apology-words' },
+    { kind: 'say', lines: [id('ah', 3)], when: { not: 'apology-words' } },
+    { kind: 'say', lines: [id('ah', 4)], when: { hit: 'apology-words' } },
+  ],
+};
+
 // ───────────────────────── a cool day, the birthday ─────────────────────────
 
 const cool1: DramaScene = {
@@ -640,6 +725,7 @@ export const PACK: DramaPack = {
     outing: { quarrel: quarrelOuting, cold: coldOuting, apology: apologyOuting },
     neglect: { quarrel: quarrelNeglect, cold: coldNeglect, apology: apologyNeglect },
   },
+  home: { quarrel: quarrelHome, cold: coldHome, apology: apologyHome },
   birthday: { tell: birthdayTell, day: birthdayDay },
   cool: [cool1, cool2],
   separation,

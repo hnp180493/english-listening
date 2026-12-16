@@ -77,9 +77,14 @@ describe('led home by the hand while dating', { timeout: 60_000 }, () => {
     expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', n + DAY)).toBeNull();
   });
 
-  it('nobody without the scene written, nobody not dated', async () => {
+  it('everybody of the town has their own scene; nobody not dated, nobody of Westbay', async () => {
     const { store, romance } = await dating('cafe');
-    expect(romance.homeQuarrelStep(store.loadTownLife(), 'cafe', D)).toBeNull();
+    expect(romance.homeQuarrelStep(store.loadTownLife(), 'cafe', D)).toMatchObject({ cause: 'home', drama: { id: 'cafe-quarrel-home' } });
     expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', D)).toBeNull();
+    const { SUITORS } = await import('../../data/romance');
+    const { CITY_SUITORS } = await import('../../data/city/romance');
+    const { dramaPackOf } = await import('../../data/romance/drama');
+    expect(SUITORS.filter((s) => !dramaPackOf(s.placeId)?.home).map((s) => s.placeId)).toEqual([]);
+    expect(CITY_SUITORS.filter((s) => dramaPackOf(s.placeId)?.home).map((s) => s.placeId)).toEqual([]);
   });
 });

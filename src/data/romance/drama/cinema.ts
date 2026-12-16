@@ -410,6 +410,91 @@ const apologyNeglect: DramaScene = {
   ],
 };
 
+// ───────────────────────── dating: led into the house, unasked ─────────────────────────
+
+// (owner, 2026-12-16: "nắm tay người yêu dắt vào nhà thì drama cãi nhau"; everybody's after Lily's, park.ts.) They never
+// agreed to come in, so pushing or laughing it off is always the wrong answer, and the way back is to say what was wrong.
+// Zoe directs it: the location changed and nobody sent her the script. A quiet scene for two is what worries her.
+const quarrelHome: DramaScene = {
+  id: 'cinema-quarrel-home',
+  title: 'Cãi nhau: dắt về nhà không nói trước',
+  scene: 'Bạn dắt tay Zoe vào nhà. Zoe giơ hai tay làm khung hình, nhìn cánh cửa qua đó, không cười.',
+  lines: [
+    { ...L('qh', 1, 'them', 'Cut. Who changed the location?', 'Cắt. Ai đổi bối cảnh vậy?'), mood: 'serious' },
+    L('qh', 2, 'them', 'My script said the pier. Outside. Lots of light.', 'Kịch bản của em ghi là cầu tàu. Ngoài trời. Thật nhiều ánh sáng.'),
+    { ...L('qh', 3, 'them', 'A closed door and no warning. I know what kind of scene this is.', 'Cửa đóng, không báo trước. Em biết đây là loại cảnh gì rồi.'), mood: 'nervous' },
+    L('qh', 4, 'them', "So what's my part in this one?", 'Vậy trong cảnh này em đóng vai gì?'),
+    L('qh', 5, 'you', "I should've shown you the script. You say cut, we cut.", 'Lẽ ra anh phải đưa em xem kịch bản trước. Em bảo cắt là cắt.'),
+    L('qh', 6, 'you', 'I just wanted a quiet scene for two.', 'Anh chỉ muốn một cảnh yên tĩnh cho hai người.'),
+    L('qh', 7, 'you', "Don't be so dramatic. It's only a house.", 'Đừng làm quá lên vậy. Chỉ là cái nhà thôi.'),
+    { ...L('qh', 8, 'them', "That's the line I needed. Okay, open that door, and action.", 'Em cần đúng câu thoại đó. Được, mở cửa ra, rồi diễn.'), mood: 'gentle' },
+    { ...L('qh', 9, 'them', 'Quiet scenes are the ones I worry about.', 'Mấy cảnh yên tĩnh mới là thứ làm em lo.'), mood: 'hurt' },
+    { ...L('qh', 10, 'them', 'Dramatic is my job. And this actress is leaving.', 'Làm quá là nghề của em. Và cô diễn viên này đi về.'), mood: 'angry' },
+    { ...L('qh', 11, 'them', 'One more take. This time, no acting.', 'Quay thêm lần nữa. Lần này đừng diễn.'), mood: 'serious' },
+    L('qh', 12, 'you', "I'm sorry. I put you in a scene you never agreed to.", 'Anh xin lỗi. Anh đưa em vào một cảnh mà em chưa hề đồng ý.'),
+    L('qh', 13, 'you', "I'm not acting. You're just being difficult.", 'Anh có diễn đâu. Tại em khó tính thôi.'),
+    { ...L('qh', 14, 'them', 'That, I believe. Show me around, slowly. One long take.', 'Câu này thì em tin. Dẫn em đi xem nhà đi, từ từ thôi. Một cảnh quay dài.'), mood: 'gentle' },
+    { ...L('qh', 15, 'them', 'Then this film ends here.', 'Vậy phim này hết ở đây.'), mood: 'angry' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('qh', 1), id('qh', 2), id('qh', 3)] },
+    { kind: 'question', about: id('qh', 3), q: 'Theo Zoe, đây là "loại cảnh" gì?', options: [{ id: 'intent', vi: 'Cảnh mà bạn có ý đồ nhưng không nói ra' }, { id: 'dark', vi: 'Cảnh thiếu ánh sáng, không quay được' }, { id: 'role', vi: 'Cảnh mà bạn xin được đóng vai chính' }], answer: 'intent', hit: 'home-why' },
+    {
+      kind: 'intent',
+      ask: [id('qh', 4)],
+      options: [
+        { label: 'Nhận là phải cho Zoe biết trước, Zoe bảo dừng là dừng', say: id('qh', 5), reply: [id('qh', 8)], right: true },
+        { label: 'Bảo Zoe làm quá, chỉ là cái nhà thôi', say: id('qh', 7), reply: [id('qh', 10)], right: false },
+        { label: 'Bảo chỉ muốn một cảnh yên tĩnh cho hai người', say: id('qh', 6), reply: [id('qh', 9)], right: false, hit: 'home-late' },
+      ],
+      hit: 'home-left',
+    },
+    {
+      kind: 'intent',
+      ask: [id('qh', 11)],
+      options: [
+        { label: 'Bảo tại Zoe khó tính', say: id('qh', 13), reply: [id('qh', 15)], right: false },
+        { label: 'Xin lỗi vì đưa Zoe vào chuyện Zoe chưa đồng ý', say: id('qh', 12), reply: [id('qh', 14)], right: true },
+      ],
+      hit: 'home-left',
+      when: { hit: 'home-late' },
+    },
+  ],
+  // they stay unless an answer sent them home: a question misheard does not
+  lost: ['home-left'],
+};
+
+const coldHome: DramaScene = {
+  id: 'cinema-cold-home',
+  title: 'Zoe còn giận',
+  scene: 'Hôm sau, Zoe dán áp phích ngoài rạp, lưng quay về phía bạn.',
+  lines: [
+    { ...L('ch', 1, 'them', 'Oh, hi. Mind the glue.', 'Ồ, chào anh. Coi chừng dính hồ dán.'), mood: 'hurt' },
+    L('ch', 2, 'them', "We're changing the posters today.", 'Hôm nay rạp thay áp phích.'),
+    L('ch', 3, 'them', "This one's about a girl nobody told the ending to.", 'Phim này kể về một cô gái không được ai báo trước đoạn kết.'),
+    L('ch', 4, 'them', "Pass me the brush. Thanks. That's all.", 'Đưa em cái chổi quét hồ. Cảm ơn. Vậy thôi.'),
+  ],
+  blocks: [{ kind: 'spot', lines: [id('ch', 1), id('ch', 2), id('ch', 3), id('ch', 4)], at: id('ch', 3), hit: 'cold-why' }],
+};
+
+const apologyHome: DramaScene = {
+  id: 'cinema-apology-home',
+  title: 'Xin lỗi Zoe',
+  scene: 'Rạp trống. Zoe ngồi ở hàng ghế đầu, vỗ nhẹ vào ghế bên cạnh.',
+  lines: [
+    { ...L('ah', 1, 'them', 'Lights on, no music. What are you sorry for?', 'Đèn bật, không nhạc nền. Anh xin lỗi vì cái gì?'), mood: 'serious' },
+    L('ah', 2, 'them', 'You changed the scene without telling me.', 'Anh đổi cảnh mà không báo em.'),
+    { ...L('ah', 3, 'them', 'Take two, then. This time, send me the script first.', 'Vậy quay lại lần hai. Lần này gửi em kịch bản trước nhé.'), mood: 'gentle' },
+    { ...L('ah', 4, 'them', "A bit off the script, but I'll keep it. Next time, ask.", 'Hơi lệch kịch bản, nhưng em giữ lại. Lần sau nhớ hỏi.'), mood: 'tease' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },
+    { kind: 'typed', line: id('ah', 2), chunk: 'without telling me', hit: 'apology-words' },
+    { kind: 'say', lines: [id('ah', 3)], when: { not: 'apology-words' } },
+    { kind: 'say', lines: [id('ah', 4)], when: { hit: 'apology-words' } },
+  ],
+};
+
 // ───────────────────────── a cool day, the birthday ─────────────────────────
 
 const cool1: DramaScene = {
@@ -637,6 +722,7 @@ export const PACK: DramaPack = {
     outing: { quarrel: quarrelOuting, cold: coldOuting, apology: apologyOuting },
     neglect: { quarrel: quarrelNeglect, cold: coldNeglect, apology: apologyNeglect },
   },
+  home: { quarrel: quarrelHome, cold: coldHome, apology: apologyHome },
   birthday: { tell: birthdayTell, day: birthdayDay },
   cool: [cool1, cool2],
   separation,

@@ -367,6 +367,91 @@ const apologyNeglect: DramaScene = {
   ],
 };
 
+// ───────────────────────── dating: led into the house, unasked ─────────────────────────
+
+// (owner, 2026-12-16: "nắm tay người yêu dắt vào nhà thì drama cãi nhau"; everybody's after Lily's, park.ts.) They never
+// agreed to come in, so pushing or laughing it off is always the wrong answer, and the way back is to say what was wrong.
+// Mia talks around it as always: the plot of a film about a guy who promised bubble tea. The question asks what she meant.
+const quarrelHome: DramaScene = {
+  id: 'friend-quarrel-home',
+  title: 'Cãi nhau: dắt về nhà không nói trước',
+  scene: 'Bạn dắt tay Mia vào nhà. Mia nhìn cánh cửa, nhìn bạn, rồi bắt đầu kể một bộ phim.',
+  lines: [
+    { ...L('qh', 1, 'them', "Oh. Your place. You know, I've seen this movie.", 'Ồ. Nhà anh. Anh biết không, phim này em xem rồi.'), mood: 'nervous' },
+    L('qh', 2, 'them', "A guy says let's get bubble tea. Then there's no bubble tea.", 'Một anh rủ đi uống trà sữa. Rồi chẳng có trà sữa nào cả.'),
+    { ...L('qh', 3, 'them', 'Everyone in the cinema is shouting at the girl to run.', 'Cả rạp la lên bảo cô gái chạy đi.'), mood: 'nervous' },
+    L('qh', 4, 'them', 'So how does this one end?', 'Vậy phim này kết thúc thế nào?'),
+    L('qh', 5, 'you', "She picks. We can go out again right now. I should've asked.", 'Cô ấy chọn. Mình ra ngoài lại ngay cũng được. Lẽ ra anh phải hỏi.'),
+    L('qh', 6, 'you', "With bubble tea. I've got some in the fridge.", 'Bằng trà sữa. Trong tủ lạnh anh có sẵn.'),
+    L('qh', 7, 'you', 'You watch too many movies, Mia.', 'Em xem phim nhiều quá rồi đấy, Mia.'),
+    { ...L('qh', 8, 'them', 'Okay, I like that ending. The door stays open, though.', 'Được, em thích cái kết đó. Nhưng cửa thì để mở nhé.'), mood: 'gentle' },
+    { ...L('qh', 9, 'them', "That's what he says in the movie, too.", 'Trong phim anh ta cũng nói y như vậy.'), mood: 'hurt' },
+    { ...L('qh', 10, 'them', "I wasn't talking about a movie. I'm going home.", 'Em có nói chuyện phim đâu. Em về đây.'), mood: 'hurt' },
+    { ...L('qh', 11, 'them', 'Okay, no more movie. I got scared. Say something real.', 'Thôi, không phim nữa. Em sợ đấy. Anh nói gì thật lòng đi.'), mood: 'scared' },
+    L('qh', 12, 'you', "I scared you, and I'm sorry. You never have to guess with me.", 'Anh làm em sợ, anh xin lỗi. Với anh, em không bao giờ phải đoán.'),
+    L('qh', 13, 'you', "Scared of me? Come on, that's funny.", 'Sợ anh á? Thôi nào, buồn cười quá.'),
+    { ...L('qh', 14, 'them', 'Thank you. Now I really do want that bubble tea.', 'Cảm ơn anh. Giờ thì em thèm trà sữa thật đấy.'), mood: 'gentle' },
+    { ...L('qh', 15, 'them', "I'm not laughing. I'll get my own bubble tea.", 'Em có cười đâu. Em tự đi mua trà sữa.'), mood: 'angry' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('qh', 1), id('qh', 2), id('qh', 3)] },
+    { kind: 'question', about: id('qh', 3), q: 'Mia thật sự đang nói gì?', options: [{ id: 'trust', vi: 'Mia không yên tâm khi bạn đưa về nhà mà không nói' }, { id: 'film', vi: 'Mia muốn rủ bạn đi xem phim kinh dị' }, { id: 'run', vi: 'Mia muốn ra ngoài chạy bộ' }], answer: 'trust', hit: 'home-why' },
+    {
+      kind: 'intent',
+      ask: [id('qh', 4)],
+      options: [
+        { label: 'Nói Mia được chọn, mình ra ngoài lại ngay cũng được', say: id('qh', 5), reply: [id('qh', 8)], right: true },
+        { label: 'Trêu Mia xem phim nhiều quá', say: id('qh', 7), reply: [id('qh', 10)], right: false },
+        { label: 'Bảo trong tủ lạnh có sẵn trà sữa', say: id('qh', 6), reply: [id('qh', 9)], right: false, hit: 'home-late' },
+      ],
+      hit: 'home-left',
+    },
+    {
+      kind: 'intent',
+      ask: [id('qh', 11)],
+      options: [
+        { label: 'Xin lỗi vì làm Mia sợ, hứa không để Mia phải đoán', say: id('qh', 12), reply: [id('qh', 14)], right: true },
+        { label: 'Cười: sợ bạn thì buồn cười quá', say: id('qh', 13), reply: [id('qh', 15)], right: false },
+      ],
+      hit: 'home-left',
+      when: { hit: 'home-late' },
+    },
+  ],
+  // they stay unless an answer sent them home: a question misheard does not
+  lost: ['home-left'],
+};
+
+const coldHome: DramaScene = {
+  id: 'friend-cold-home',
+  title: 'Mia còn giận',
+  scene: 'Hôm sau, Mia ngồi ở bậc cửa, hát nhỏ mãi một câu trong bài đang viết.',
+  lines: [
+    { ...L('ch', 1, 'them', "Hi. I'm writing a song. Don't sit too close.", 'Chào anh. Em đang viết bài hát. Đừng ngồi sát quá.'), mood: 'pout' },
+    L('ch', 2, 'them', "The plant's fine. Well, it's brown, but it's fine.", 'Cái cây vẫn ổn. À, nó ngả nâu rồi, nhưng vẫn ổn.'),
+    L('ch', 3, 'them', "The chorus goes, you could've just asked me.", 'Điệp khúc là, anh chỉ cần hỏi em một câu thôi mà.'),
+    L('ch', 4, 'them', 'It still needs a second verse. See you.', 'Còn thiếu lời hai. Gặp anh sau.'),
+  ],
+  blocks: [{ kind: 'spot', lines: [id('ch', 1), id('ch', 2), id('ch', 3), id('ch', 4)], at: id('ch', 3), hit: 'cold-why' }],
+};
+
+const apologyHome: DramaScene = {
+  id: 'friend-apology-home',
+  title: 'Xin lỗi Mia',
+  scene: 'Mia gấp cuốn sổ lời bài hát, dịch chậu cây sang một bên lấy chỗ cho bạn.',
+  lines: [
+    { ...L('ah', 1, 'them', 'No movies, no songs. Just say it. Sorry for what?', 'Không phim, không hát. Anh cứ nói thẳng. Xin lỗi vì cái gì?'), mood: 'serious' },
+    L('ah', 2, 'them', 'You said bubble tea, and you took me to your house instead.', 'Anh nói đi uống trà sữa, vậy mà lại đưa em về nhà anh.'),
+    { ...L('ah', 3, 'them', 'Okay. Happy ending. Next time, tell me the real plan.', 'Được rồi. Kết có hậu. Lần sau nói em nghe kế hoạch thật nhé.'), mood: 'gentle' },
+    { ...L('ah', 4, 'them', "Nearly. Buy me a large one, and we'll call it a happy ending.", 'Gần đúng. Mua cho em một ly cỡ lớn, coi như kết có hậu.'), mood: 'tease' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },
+    { kind: 'typed', line: id('ah', 2), chunk: 'to your house', hit: 'apology-words' },
+    { kind: 'say', lines: [id('ah', 3)], when: { not: 'apology-words' } },
+    { kind: 'say', lines: [id('ah', 4)], when: { hit: 'apology-words' } },
+  ],
+};
+
 // ───────────────────────── a cool day, the birthday ─────────────────────────
 
 const cool1: DramaScene = {
@@ -591,6 +676,7 @@ export const PACK: DramaPack = {
     outing: { quarrel: quarrelOuting, cold: coldOuting, apology: apologyOuting },
     neglect: { quarrel: quarrelNeglect, cold: coldNeglect, apology: apologyNeglect },
   },
+  home: { quarrel: quarrelHome, cold: coldHome, apology: apologyHome },
   birthday: { tell: birthdayTell, day: birthdayDay },
   cool: [cool1, cool2],
   separation,

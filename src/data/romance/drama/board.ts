@@ -381,6 +381,91 @@ const apologyNeglect: DramaScene = {
   ],
 };
 
+// ───────────────────────── dating: led into the house, unasked ─────────────────────────
+
+// (owner, 2026-12-16: "nắm tay người yêu dắt vào nhà thì drama cãi nhau"; everybody's after Lily's, park.ts.) They never
+// agreed to come in, so pushing or laughing it off is always the wrong answer, and the way back is to say what was wrong.
+// Tom is afraid of being left (nine towns): brought somewhere without a word, he expects bad news. His ums break the line that says it.
+const quarrelHome: DramaScene = {
+  id: 'board-quarrel-home',
+  title: 'Cãi nhau: dắt về nhà không nói trước',
+  scene: 'Bạn dắt tay Tom vào nhà. Tom ôm chặt xấp thông báo trước ngực, tai đỏ lên, mắt nhìn xuống sàn.',
+  lines: [
+    { ...L('qh', 1, 'them', 'Oh. Um. This is your house. I thought we were putting up notices.', 'Ồ. Ừm. Đây là nhà em. Anh tưởng mình đi dán thông báo.'), mood: 'nervous' },
+    L('qh', 2, 'them', "Sorry. I don't, um, know where to stand.", 'Xin lỗi. Anh không, ừm, biết phải đứng đâu.'),
+    { ...L('qh', 3, 'them', 'Is this, um, where you tell me something bad?', 'Có phải, ừm, em đưa anh tới đây để báo tin không vui?'), mood: 'scared' },
+    L('qh', 4, 'them', "You can just say it. I'd, um, rather know.", 'Em cứ nói đi. Anh, ừm, thà biết còn hơn.'),
+    L('qh', 5, 'you', "It's nothing bad. I wanted time with you. I should've asked.", 'Không có tin xấu nào cả. Em muốn ở bên anh thôi. Lẽ ra em phải hỏi.'),
+    L('qh', 6, 'you', "It's a surprise. Wait and see.", 'Bất ngờ mà. Chờ rồi biết.'),
+    L('qh', 7, 'you', 'Tom, stop worrying and come in.', 'Tom, thôi lo đi, vào nhà nào.'),
+    { ...L('qh', 8, 'them', "Oh. Okay. That's, um, nice, actually. Can the door stay open?", 'Ồ. Được. Vậy, ừm, cũng vui mà. Để cửa mở được không?'), mood: 'gentle' },
+    { ...L('qh', 9, 'them', 'We moved nine times when I was a kid. It was always, um, a surprise.', 'Hồi nhỏ nhà anh dọn đi chín lần. Lần nào cũng, ừm, bất ngờ.'), mood: 'hurt' },
+    { ...L('qh', 10, 'them', "I can't just stop. Sorry. I'm, um, going to go.", 'Anh đâu thể thôi lo được. Xin lỗi. Anh, ừm, đi đây.'), mood: 'hurt' },
+    { ...L('qh', 11, 'them', 'Could you, um, tell me what happens now?', 'Em nói cho anh biết, ừm, giờ thì sao được không?'), mood: 'nervous' },
+    L('qh', 12, 'you', "Tea, if you want it. I'm sorry I scared you, Tom.", 'Uống trà, nếu anh muốn. Em xin lỗi vì làm anh sợ, Tom.'),
+    L('qh', 13, 'you', "Why can't you just trust me?", 'Sao anh không tin em được vậy?'),
+    { ...L('qh', 14, 'them', 'Tea. Okay. I can do tea. Thank you for, um, telling me.', 'Trà. Được. Uống trà thì được. Cảm ơn em đã, ừm, nói cho anh biết.'), mood: 'gentle' },
+    { ...L('qh', 15, 'them', 'I do. I just, um, need to know things. Good night.', 'Anh tin chứ. Chỉ là anh, ừm, cần được biết. Chúc em ngủ ngon.'), mood: 'hurt' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('qh', 1), id('qh', 2), id('qh', 3)] },
+    { kind: 'question', about: id('qh', 3), q: 'Tom đang sợ điều gì?', options: [{ id: 'bad', vi: 'Bạn đưa Tom về để báo tin xấu' }, { id: 'late', vi: 'Hai người dán thông báo trễ' }, { id: 'dirty', vi: 'Giày của Tom làm bẩn sàn nhà' }], answer: 'bad', hit: 'home-why' },
+    {
+      kind: 'intent',
+      ask: [id('qh', 4)],
+      options: [
+        { label: 'Giữ bí mật: bất ngờ, chờ rồi biết', say: id('qh', 6), reply: [id('qh', 9)], right: false, hit: 'home-late' },
+        { label: 'Nói không có tin xấu, chỉ muốn ở bên Tom, lẽ ra phải hỏi', say: id('qh', 5), reply: [id('qh', 8)], right: true },
+        { label: 'Bảo Tom thôi lo đi mà vào nhà', say: id('qh', 7), reply: [id('qh', 10)], right: false },
+      ],
+      hit: 'home-left',
+    },
+    {
+      kind: 'intent',
+      ask: [id('qh', 11)],
+      options: [
+        { label: 'Mời trà nếu Tom muốn, xin lỗi vì làm Tom sợ', say: id('qh', 12), reply: [id('qh', 14)], right: true },
+        { label: 'Trách Tom sao không tin bạn', say: id('qh', 13), reply: [id('qh', 15)], right: false },
+      ],
+      hit: 'home-left',
+      when: { hit: 'home-late' },
+    },
+  ],
+  // they stay unless an answer sent them home: a question misheard does not
+  lost: ['home-left'],
+};
+
+const coldHome: DramaScene = {
+  id: 'board-cold-home',
+  title: 'Tom còn giận',
+  scene: 'Hôm sau, Tom ghim thông báo lên bảng, ghim xong lại gỡ ra ghim lại.',
+  lines: [
+    { ...L('ch', 1, 'them', 'Oh. Um. Morning. Mind the pins.', 'Ồ. Ừm. Chào em. Coi chừng đinh ghim.'), mood: 'nervous' },
+    L('ch', 2, 'them', "The choir's on Friday now. Not, um, Thursday.", 'Giờ dàn hợp xướng tập thứ Sáu. Không phải, ừm, thứ Năm.'),
+    L('ch', 3, 'them', 'I always write the place on a notice. So nobody, um, gets scared.', 'Thông báo nào anh cũng ghi rõ địa điểm. Để không ai, ừm, phải sợ.'),
+    L('ch', 4, 'them', "Anyway. I've, um, got ten more.", 'Thôi. Anh, ừm, còn mười tờ nữa.'),
+  ],
+  blocks: [{ kind: 'spot', lines: [id('ch', 1), id('ch', 2), id('ch', 3), id('ch', 4)], at: id('ch', 3), hit: 'cold-why' }],
+};
+
+const apologyHome: DramaScene = {
+  id: 'board-apology-home',
+  title: 'Xin lỗi Tom',
+  scene: 'Tom gấp cuốn sổ lại, giữ một ngón tay ở đúng trang đang mở.',
+  lines: [
+    { ...L('ah', 1, 'them', 'I wrote down what I, um, hoped you would say. You go first.', 'Anh đã ghi ra câu mà anh, ừm, mong em nói. Em nói trước đi.'), mood: 'nervous' },
+    L('ah', 2, 'them', "You didn't tell me what was happening.", 'Em không nói cho anh biết đang có chuyện gì.'),
+    { ...L('ah', 3, 'them', "That's, um, what I wrote. Look. Thank you.", 'Đó, ừm, đúng câu anh ghi. Em xem này. Cảm ơn em.'), mood: 'gentle' },
+    { ...L('ah', 4, 'them', "It's not what I wrote, but I, um, like it. Tell me next time.", 'Không giống câu anh ghi, nhưng anh, ừm, thích. Lần sau nói anh biết nhé.'), mood: 'gentle' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },
+    { kind: 'typed', line: id('ah', 2), chunk: 'what was happening', hit: 'apology-words' },
+    { kind: 'say', lines: [id('ah', 3)], when: { not: 'apology-words' } },
+    { kind: 'say', lines: [id('ah', 4)], when: { hit: 'apology-words' } },
+  ],
+};
+
 // ───────────────────────── a cool day, the birthday ─────────────────────────
 
 const cool1: DramaScene = {
@@ -607,6 +692,7 @@ export const PACK: DramaPack = {
     outing: { quarrel: quarrelOuting, cold: coldOuting, apology: apologyOuting },
     neglect: { quarrel: quarrelNeglect, cold: coldNeglect, apology: apologyNeglect },
   },
+  home: { quarrel: quarrelHome, cold: coldHome, apology: apologyHome },
   birthday: { tell: birthdayTell, day: birthdayDay },
   cool: [cool1, cool2],
   separation,
