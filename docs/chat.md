@@ -325,3 +325,24 @@ model reads its own "I still need space" in the chat above and says it again. No
 person's last 6 texts say in two or more of them, whatever it is (no list of cases), and the last lines of the prompt name it: the
 learner has heard it, leave it out unless asked about exactly that, let the feeling show in the tone. The same for calling the
 learner by name nearly every text. No extra request. The third repetition is what it stops, not the second; not tried with a real key.
+
+## The partner's own story (2026-12-16)
+
+Owner: Zoe texted "I never dated Max", while in her confession Max walks in on the two. The chat heard of Max only from episode
+cinema-6, and that episode and the confession both open at 8 hearts: the learner had confessed without hearing it. Now:
+
+- Zoe's and Max's briefs have stages from her confession on (`personas.ts`; a stage may hang on a scene of somebody else's route).
+- Every partner is given the scenes the two lived through (`context.ts sharedMoments`: the confession and the 4 newest, title,
+  setting and what happens, Vietnamese, 380 characters each at most), and told never to deny them.
+- EVERY confession opens only once the episodes of that person open by 8 hearts were heard (`episodes.ts untoldEpisode`), not Zoe's
+  alone. An episode heard once the two are together says "Chuyện hồi hai người chưa hẹn hò."; what stopped being true (`Suitor.past`:
+  Zoe seeing Max) is in no greeting and no street moment any more.
+
+## Angry is angry everywhere (2026-12-16)
+
+Owner: "đang cãi nhau mà vẫn nói chuyện bình thường thì có ổn không" (Lily furious in the texts, cheerful on the bench). Now anybody who
+is upset turns the learner away: walked up to, they say one cold line over their head (the refused hug's lines, no new clips), a toast
+says why and what helps, and "Hẹn hò & gia đình" opens when making up is possible now. No quick chat, episode, greeting or visit
+meanwhile. Upset = a quarrel not made up, living apart, a filing, days asked for (`affection.ts upsetOf`), or the moods of their own
+texts in the last 2 hours (`core/chat/upset.ts`: a "pout" or two "sad", over once they text warmly, after three plain replies, or with
+time; no AI call). The hug wheel follows the texts too. Westbay's quick chats are not covered. The 2 hours are a guess.

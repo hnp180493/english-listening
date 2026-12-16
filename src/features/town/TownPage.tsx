@@ -61,6 +61,7 @@ import { episodeTalkSetting } from './episodeModel';
 import { deliveriesLeftNow, getCarrying, handDelivery, startDeliveryClock, useCarrying } from '../../core/town/deliveryStore';
 import { approachForDelivery } from './engine/deliveryWalk';
 import { deliverySeconds } from '../../core/town/delivery';
+import { pastFact } from '../../core/town/romance';
 import { loadTownLife, markSeenToday, townRomanceSteps, useTownLife } from '../../core/town/lifeStore';
 import { saturdayGuest, visitPlace, westbaySpouse } from '../../core/town/westbayVisit';
 import { atHome, isFamily, kidsOut, ownsHome, roomCast, roomFollow, type RoomCast } from '../../core/town/home';
@@ -102,6 +103,11 @@ import { spotToRestore, useSpotSaver } from './townSpot';
 import QuestTracker from './QuestTracker';
 import RideButton from './RideButton';
 import { AffectionWheel } from './affection/AffectionWheel';
+import { canMakeUp, upsetNow, upsetText } from './upset';
+import { declineSay } from '../../core/town/affectionLines';
+import { CAST_VOICES } from '../../core/town/voices';
+import type { DeclineWhy } from '../../core/town/affection';
+import { AFFECTION_SAY_MS } from './affection/AffectionSay';
 import { AffectionSay, type AffectionSaySpeech } from './affection/AffectionSay';
 import { affectionPeople, useAffectionKey, usePartnerNear } from './affection/affectionModel';
 import CarRadio from './scenes/CarRadio';
@@ -546,6 +552,8 @@ export default function TownPage() {
    * episode starts and both walk to where it belongs (owner 2026-12-01: quest NPC stays at that door; never street).
    * 'street' keeps a chat in the street ("Nói chuyện tiếp"); 'place' goes to where the talk belongs.
    */
+  const turnedAwayRef = useRef<(placeId: string, why: DeclineWhy) => void>(() => {});
+  const turnedAway = (placeId: string, why: DeclineWhy) => turnedAwayRef.current(placeId, why);
   const startTalk = useCallback((placeId: string, quick = false, how: 'place' | 'person' | 'street' = 'place', relisten = false) => {
     // carrying an order for Emma (docs/town.md §18): whoever is walked up to is offered it, instead of a talk
     if (getCarrying()?.state === 'carrying') {
@@ -557,6 +565,12 @@ export default function TownPage() {
         const who = overviewRef.current.places.find((p) => p.place.id === placeId)?.place.resident ?? '';
         setToast(tl`Chưa tìm được đường tới ${who}. Thử đi lại gần rồi trao.`);
       }
+      return;
+    }
+    // angry with the learner (a quarrel not made up, the texts): a cold word instead of a cheerful talk
+    const why = relisten ? null : upsetNow(placeId);
+    if (why) {
+      turnedAway(placeId, why);
       return;
     }
     talkCount.current += 1;
@@ -849,6 +863,29 @@ export default function TownPage() {
     setToast(null);
     setActivity(id);
   }, []);
+  // somebody who would rather not talk now: walked up to, they say one cold line over their head, then why and what helps
+  // (making up, when a scene for it is open now)
+  turnedAwayRef.current = (placeId, why) => {
+    const name = overviewRef.current.places.find((p) => p.place.id === placeId)?.place.resident ?? '';
+    const voice = CAST_VOICES[placeId];
+    setActivity(null);
+    setBuild(null);
+    setToast(null);
+    const after = () => {
+      setToast(upsetText(placeId, why, name));
+      if (!canMakeUp(placeId, why)) return;
+      setJournalFor(placeId);
+      openActivity('love', 'stage');
+    };
+    const said = () => {
+      stage.current?.emote(placeId as PlaceId, 'frown');
+      const line = declineSay(why, Math.random());
+      setAffSay({ key: Date.now(), en: line.en, vi: line.vi, voice, targetId: placeId });
+      window.clearTimeout(openTimer.current);
+      openTimer.current = window.setTimeout(after, AFFECTION_SAY_MS);
+    };
+    if (!voice || flatNow.current || !stage.current?.walkTo(placeId as PlaceId, said)) after();
+  };
   /** The stage: a resident clicked (in person: maybe met in the street) or their house. */
   const onStageTalk = useCallback(
     (id: string, inPerson: boolean) => {
@@ -948,6 +985,11 @@ export default function TownPage() {
       onClick: (fn) => stage.current?.onHomeClick?.(fn),
       pickAt: (x, y, spots) => stage.current?.pickInHome?.(x, y, spots) ?? null,
       guest: (placeId) => {
+        const why = upsetNow(placeId);
+        if (why) {
+          setToast(upsetText(placeId, why, overviewRef.current.places.find((p) => p.place.id === placeId)?.place.resident ?? ''));
+          return;
+        }
         const next = beginTalk(placeId, (talkCount.current += 1), false, true);
         if (!next) return;
         setActivity(null);
@@ -1464,7 +1506,7 @@ export default function TownPage() {
   const streetKey = shownTalk?.kind === 'quick' && shownTalk.street ? shownTalk.key : null;
   const streetView = useMemo(() => {
     if (streetKey === null || !talkView) return null;
-    return streetTalkView(talkView, overview.places, (fact) => knowsFact(progressNow, fact), Date.now(), streetKey);
+    return streetTalkView(talkView, overview.places, (fact) => knowsFact(progressNow, fact) && !pastFact(loadTownLife(), fact, Date.now()), Date.now(), streetKey);
     // the scene is drawn once per meeting: not again when the hearts move during it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streetKey]);

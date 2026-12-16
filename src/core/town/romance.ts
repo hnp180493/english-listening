@@ -154,11 +154,23 @@ function placed(step: RomanceStep, facts: RomanceFacts): RomanceStep {
   return out;
 }
 
+/** Whether this fact of their story stopped being true when the learner and they got together (Suitor.past). */
+export function pastFact(life: TownLife, fact: string, now: number = Date.now()): boolean {
+  const who = fact.split(':')[0];
+  return !!suitorOf(who)?.past?.includes(fact) && relationsOf(life, now).unions.some((u) => u.who === who);
+}
+
 export interface RomanceFacts {
   hearts: number;
   /** Bouquets / rings in hand (town-progress gifts). */
   bouquets: number;
   rings: number;
+  /**
+   * The first episode of theirs (its number) not heard yet among those open by CONFESS_HEARTS, null when all were heard.
+   * A confession leans on their story, so it waits for it (owner 2026-12-16: Max walked into Zoe's confession and the
+   * learner had never heard of him, the episode about him opening at the same 8 hearts). Omitted: all were heard.
+   */
+  untold?: number | null;
   /** A place stands (a date at the cinema needs the cinema). Omitted: every place stands. */
   built?: (placeId: string) => boolean;
   /** The map the learner is on (omitted: the town). */
@@ -363,8 +375,9 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
         return [{ kind: 'reconcile', placeId, scene: null, drama: pack.ex.reconcile, label: 'Nói chuyện lại', ready, need: ready ? null : tl`Cần ${CONFESS_HEARTS} tim (đang ${facts.hearts})` }];
       }
     }
-    const ready = facts.hearts >= CONFESS_HEARTS && facts.bouquets > 0;
-    const need = facts.hearts < CONFESS_HEARTS ? tl`Cần ${CONFESS_HEARTS} tim (đang ${facts.hearts})` : facts.bouquets === 0 ? 'Cần một bó hoa (Tiệm quà)' : null;
+    const untold = ex ? null : (facts.untold ?? null);
+    const ready = facts.hearts >= CONFESS_HEARTS && facts.bouquets > 0 && untold === null;
+    const need = facts.hearts < CONFESS_HEARTS ? tl`Cần ${CONFESS_HEARTS} tim (đang ${facts.hearts})` : untold !== null ? tl`Nghe hết tập ${untold} của ${name} trước đã` : facts.bouquets === 0 ? 'Cần một bó hoa (Tiệm quà)' : null;
     return [{ kind: 'confess', placeId, scene: suitor.confess, label: ex ? 'Tỏ tình lại' : 'Tỏ tình', ready, need, records: 'dating' }];
   }
   const c = u.steps;

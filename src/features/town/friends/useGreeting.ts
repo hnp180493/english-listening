@@ -6,6 +6,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { friendHearts, pickGreeting, type Greeting } from '../../../core/town/friendship';
+import { loadTownLife } from '../../../core/town/lifeStore';
+import { upsetNow } from '../upset';
+import { pastFact } from '../../../core/town/romance';
 import { loadTownProgress } from '../../../core/town/store';
 import { lifeGreetingNow } from '../../../core/town/gossipStore';
 import type { PlaceId } from '../../../data/townWorld';
@@ -58,14 +61,15 @@ export function useGreeting(near: Near, enabled: boolean, onGreet?: (placeId: Pl
     const id = window.setTimeout(() => {
       const now = Date.now();
       const ui = getTownUi();
-      if (!mayGreet(ui, nearId, now)) return;
+      // (angry with the learner: no "Hi there!")
+      if (!mayGreet(ui, nearId, now) || upsetNow(nearId, now)) return;
       const progress = loadTownProgress();
       // a word about the learner's own life first (the wedding week, a separation, a divorce: core/town/gossip.ts)
       const life = lifeGreetingNow(nearId, (g) => ui.said[g] ?? 0, now);
       const line: Greeting | null = life ? { id: life.id, who: 'them', text: life.text, vi: life.vi, tier: 0 } : pickGreeting(
         nearId,
         friendHearts(progress, nearId),
-        { now, learnedAt: (f) => progress.facts[f] ?? 0, plays: (g) => ui.said[g] ?? 0 },
+        { now, learnedAt: (f) => (pastFact(loadTownLife(), f, now) ? 0 : (progress.facts[f] ?? 0)), plays: (g) => ui.said[g] ?? 0 },
         ui.hi[nearId]?.id ?? null,
         Math.floor(now / 1000),
       );

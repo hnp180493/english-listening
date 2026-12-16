@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { KID_LINES, SUITORS, suitorsFor } from '../../data/romance';
 import { TOWN_PLACES } from '../../data/town';
 import { emptyTownLife, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type TownLife } from './life';
-import { CONFESS_HEARTS, PROPOSE_HEARTS, fillLine, marriedLife, promiseSceneOn, romanceStatus, romanceSteps } from './romance';
+import { CONFESS_HEARTS, PROPOSE_HEARTS, fillLine, marriedLife, promiseSceneOn, romanceStatus, pastFact, romanceSteps } from './romance';
 import { promiseWhen, type MeetWhen } from './drama';
 import { DRAMA_PACKS } from '../../data/romance/drama';
 import { townDay } from './progress';
@@ -15,6 +15,10 @@ const DAY = 86400000;
 const man = (life = emptyTownLife()) => withProfile(life, { gender: 'male', name: 'Phước', skin: '#f6d3b8', hair: 'short', hairColor: '#3b2a22' }, T);
 const woman = () => withProfile(emptyTownLife(), { gender: 'female', name: 'Lan', skin: '#f6d3b8', hair: 'long', hairColor: '#3b2a22' }, T);
 const facts = (hearts: number, bouquets = 0, rings = 0) => ({ hearts, bouquets, rings });
+
+import { untoldEpisode } from './episodes';
+import { emptyTownProgress, updateEpisode } from './progress';
+import { storiesOfPlace } from '../../data/townStories';
 
 describe('remembered ifEx / unlessEx (any past ex)', () => {
   it('keeps ifEx only when hasEx, and unlessEx only when not', () => {
@@ -49,6 +53,26 @@ describe('who courts whom (owner, 2026-11-22: by the character chosen)', () => {
 });
 
 describe('the way to a wedding', () => {
+  it("A confession waits for the story told by then (Zoe's: she is seeing Max); once together that news is past", () => {
+    const heard = (who: string, n: number) => {
+      let p = emptyTownProgress();
+      for (let i = 1; i <= n; i++) p = updateEpisode(p, `${who}-${i}`, (e) => ({ ...e, stage: 1, at: T, okAt: T }));
+      return untoldEpisode(p, who, CONFESS_HEARTS);
+    };
+    // the same for everybody who can be courted: every episode open by the confession's 8 hearts
+    for (const s of SUITORS) {
+      const open = storiesOfPlace(s.placeId).filter((e) => (e.requires?.hearts ?? 0) <= CONFESS_HEARTS).length;
+      expect(open, s.placeId).toBeGreaterThanOrEqual(6);
+      expect(heard(s.placeId, open - 1), s.placeId).toBe(open);
+      expect(heard(s.placeId, open), s.placeId).toBeNull();
+    }
+    expect(romanceSteps(man(), 'cinema', { ...facts(10, 1), untold: heard('cinema', 5) }, T)[0]).toMatchObject({ kind: 'confess', ready: false, need: 'Nghe hết tập 6 của Zoe trước đã' });
+    expect(romanceSteps(man(), 'cinema', { ...facts(10, 1), untold: heard('cinema', 6) }, T)[0]).toMatchObject({ kind: 'confess', ready: true });
+    expect(pastFact(man(), 'cinema:date-with-max', T)).toBe(false);
+    expect(pastFact(withStep(man(), 'cinema', 'dating', T), 'cinema:date-with-max', T)).toBe(true);
+    expect(pastFact(withStep(man(), 'cinema', 'dating', T), 'cinema:makes-films', T)).toBe(false);
+  });
+
   it('confess at 8 hearts with a bouquet', () => {
     expect(romanceSteps(man(), 'cafe', facts(CONFESS_HEARTS - 1, 1), T)[0]).toMatchObject({ kind: 'confess', ready: false, need: 'Cần 8 tim (đang 7)' });
     expect(romanceSteps(man(), 'cafe', facts(CONFESS_HEARTS, 0), T)[0]).toMatchObject({ ready: false, need: 'Cần một bó hoa (Tiệm quà)' });

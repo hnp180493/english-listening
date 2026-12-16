@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ArrowUpFromLine, Baby, Hand, HandHeart, Handshake, Heart, HeartHandshake, Smile, Sparkles, Users, X, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
-import { actsFor, declineOf, declineUntil, type AffectionAct, type DeclineWhy } from '../../../core/town/affection';
+import { actsFor, declineOf, declineUntil, type AffectionAct } from '../../../core/town/affection';
 import type { TownLife } from '../../../core/town/life';
 import { recordAffection } from '../../../core/town/lifeStore';
 import { marriedLife } from '../../../core/town/romance';
@@ -16,6 +16,9 @@ import { suitorOf } from '../../../data/romance';
 import { asIs, tl } from '../../../i18n';
 import type { AffectionPerson } from './affectionModel';
 import { affectionLine, declineSay, kidVoice, partnerVoice } from '../../../core/town/affectionLines';
+import { textUpset } from '../../../core/chat/upset';
+import { loadChatThreads } from '../../../core/chat/store';
+import { declineLine } from '../upset';
 import { AFFECTION_SAY_MS, type AffectionSaySpeech } from './AffectionSay';
 import type { TownStageHandle } from '../engine/stage';
 import './affection.css';
@@ -61,26 +64,6 @@ function actLabel(act: AffectionAct): string {
 
 /** The line said last stepping back (never twice in a row). */
 let lastNo: string | null = null;
-
-/** Why the partner stepped back and what helps (the toast); what they say is heard, over their head (onSay). */
-function declineLine(why: DeclineWhy, name: string, until: ReturnType<typeof declineUntil>): string {
-  switch (why) {
-    case 'apart':
-      return 'Hai người đang ở riêng.';
-    case 'filing':
-      return 'Đơn ly hôn còn đang chờ.';
-    case 'quarrel':
-      return tl`Còn chuyện chưa nói xong. Nói chuyện với ${name} trước đã.`;
-    case 'cold':
-      return until === 'tomorrow'
-        ? tl`${name} còn giận. Mai tìm nói chuyện làm lành.`
-        : tl`${name} còn giận. Nói chuyện để làm lành.`;
-    case 'cool':
-      return tl`${name} thấy bị bỏ bê. Ghé nói chuyện vài hôm là ấm lại.`;
-    case 'distance':
-      return tl`${name} cần thêm ${until} ngày để nghĩ.`;
-  }
-}
 
 interface Props {
   stage: RefObject<TownStageHandle | null>;
@@ -149,7 +132,7 @@ export function AffectionWheel({ stage, people, life, gender, onToast, onSay, on
         onClose();
         return;
       }
-      const why = declineOf(life, w, act, t, marriedLife(life, t));
+      const why = declineOf(life, w, act, t, marriedLife(life, t), textUpset(loadChatThreads(), w.who, t));
       // who leans on whom: she on him; between two men or two women, the partner on the learner
       const partnerMale = suitorOf(w.who)?.courtedBy === 'female';
       const leanBy = gender === 'female' && partnerMale ? 'player' : 'other';

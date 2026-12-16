@@ -45,14 +45,14 @@ export function actsFor(t: AffectionWho): AffectionAct[] {
 }
 
 /** Why the partner steps back today, or null. */
-export type DeclineWhy = 'apart' | 'filing' | 'quarrel' | 'cold' | 'cool' | 'distance';
+export type DeclineWhy = 'apart' | 'filing' | 'quarrel' | 'cold' | 'cool' | 'distance' | 'texts';
 
 /**
  * Whether the partner takes a hug or a kiss today. Living apart or a filing waiting: nothing at all, not even a high
  * five. A quarrel not made up (the cold day, the apology to come), warmth gone cool, or the days a group scene asked
  * for (./drama coldShoulderUntil): everything but a high five. `married`: today's married life (./romance marriedLife).
  */
-export function declineOf(life: TownLife, t: AffectionWho, act: AffectionAct, now: number, married: MarriedNow | null): DeclineWhy | null {
+export function declineOf(life: TownLife, t: AffectionWho, act: AffectionAct, now: number, married: MarriedNow | null, texts = false): DeclineWhy | null {
   if (t.kind !== 'partner') return null;
   if (t.stage === 'separated') return 'apart';
   if (t.filed) return 'filing';
@@ -60,10 +60,28 @@ export function declineOf(life: TownLife, t: AffectionWho, act: AffectionAct, no
   const p = married && married.union.who === t.who ? married.pending : null;
   if (p?.quarrel) return 'quarrel';
   if (p?.cold || p?.apology) return 'cold';
+  if (texts) return 'texts';
   if (married && married.union.who === t.who && married.cool) return 'cool';
   if (homeAngerOf(relationsOf(life, now).active.find((x) => x.who === t.who), now)) return 'cold';
   if (coldShoulderUntil(life, t.who, now) > now) return 'distance';
   return null;
+}
+
+/**
+ * Why somebody would rather not chat with the learner now (owner 2026-12-16: "đang cãi nhau mà vẫn nói chuyện bình thường
+ * thì có ổn không"): the same reasons a hug is refused for, but warmth gone cool (talking is what warms it). `texts`: they
+ * are angry over the texts (core/chat/upset.ts), which counts for anybody, partner or not.
+ */
+export function upsetOf(life: TownLife, who: string, now: number, married: MarriedNow | null, texts: boolean): DeclineWhy | null {
+  const u = relationsOf(life, now).active.find((x) => x.who === who);
+  if (u) {
+    if (u.stage === 'separated') return 'apart';
+    const p = married && married.union.who === who ? married.pending : null;
+    if (p?.quarrel) return 'quarrel';
+    if (p?.cold || p?.apology || homeAngerOf(u, now)) return 'cold';
+    if (coldShoulderUntil(life, who, now) > now) return 'distance';
+  }
+  return texts ? 'texts' : null;
 }
 
 /**

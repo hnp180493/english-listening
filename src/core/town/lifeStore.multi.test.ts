@@ -56,6 +56,8 @@ describe('two at once, through the store', () => {
     // eight hearts with each (standing in for weeks of listening) and a bouquet each, bought with xu earned
     let p = town.loadTownProgress();
     for (const who of ['cafe', 'friend']) p = friendship.addFriendPoints(p, who, 820, DEVICE).progress;
+    // …and their stories heard (a confession waits for them: episodes.ts untoldEpisode)
+    for (const who of ['cafe', 'friend']) for (let i = 1; i <= 6; i++) p = progress.updateEpisode(p, `${who}-${i}`, (e) => ({ ...e, stage: 1, at: T, okAt: T }));
     p = progress.addEarned(p, DEVICE, 60);
     town.commitTown(p, now);
     expect(town.buyTownGift('bouquet', now).ok).toBe(true);

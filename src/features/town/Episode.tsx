@@ -38,6 +38,7 @@ import { stopSfx } from './sfx';
 import { useShortcuts } from '../../components/useShortcuts';
 import { useStoryPass } from './useStoryPass';
 import { tl, tr } from '../../i18n';
+import { togetherNow } from './upset';
 
 type Started = Extract<TownEpisodeStart, { ok: true }>;
 type Step = 'listen' | 'lines' | 'again' | 'result';
@@ -85,6 +86,8 @@ export interface EpisodeProps {
  */
 export default function Episode({ place, start, friend, onJournal, onGiven, onShop, onSpeaking, onVisitor, onAnswered, onGist, onFinished, onLeave, onQuick, onBox }: EpisodeProps) {
   const { episode, mode, gist } = start;
+  // heard only once the two are together: the episodes are written for friends, so it is told as what happened before
+  const told = useMemo(() => togetherNow(episode.placeId), [episode.placeId]);
   const relisten = mode === 'relisten';
   // the lines as said now: a choice made in this run (and the facts it taught) can change what later lines say
   const [turns, setTurns] = useState<TownEpisodeTurn[]>(start.turns);
@@ -360,6 +363,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
 
       {step === 'listen' && (
         <div className="town-turn">
+          {!gistResult && told && <p className="town-ep-scene">Chuyện hồi hai người chưa hẹn hò.</p>}
           {!gistResult && <p className="town-ep-scene">{episode.scene}</p>}
           <PassBubble
             pass={pass}

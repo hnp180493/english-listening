@@ -45,7 +45,8 @@ function pickLine(pool: readonly AffectionLine[], seed: number, avoid?: string |
 
 /** What the partner says stepping back, by why; never the one said last when there is another. */
 export function declineSay(why: DeclineWhy, seed: number, avoid?: string | null): AffectionLine {
-  return pickLine(AFFECTION_DECLINE_LINES[why], seed, avoid);
+  // (angry over the texts: the same words as any other anger)
+  return pickLine(AFFECTION_DECLINE_LINES[why === 'texts' ? 'cold' : why], seed, avoid);
 }
 
 /** The voice of the partner at a place (CAST_VOICES by place id), or null (Westbay, no Gemini voice). */

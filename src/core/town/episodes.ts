@@ -119,6 +119,12 @@ export function episodeWaitingForHome(progress: TownProgress, placeId: string): 
   return isEpisodeFinished(episodeProgress(progress, list[i - 1].id)) ? list[i] : null;
 }
 
+/** The first episode of `placeId` (its number, from 1) that opens by `hearts` hearts and was not heard to the end; null: all were. */
+export function untoldEpisode(progress: TownProgress, placeId: string, hearts: number): number | null {
+  const i = storiesOfPlace(placeId).findIndex((e) => (e.requires?.hearts ?? 0) <= hearts && !isEpisodeFinished(episodeProgress(progress, e.id)));
+  return i < 0 ? null : i + 1;
+}
+
 export interface NextEpisode {
   episode: StoryEpisode;
   mode: EpisodeMode;

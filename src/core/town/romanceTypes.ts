@@ -139,6 +139,11 @@ export interface Suitor {
   courtedBy: PlayerGender;
   /** 8 hearts and a bouquet: the learner says how they feel; they say yes. Starts "đang hẹn hò". */
   confess: RomanceScene;
+  /**
+   * Facts of their own story that stop being true once the two are together (Zoe's: she is seeing Max): told before as
+   * news, no greeting and no street moment says them again.
+   */
+  past?: readonly string[];
   /** Three dates, one a day at most, each in a place of the town. */
   dates: readonly [RomanceScene, RomanceScene, RomanceScene];
   /** 10 hearts, the three dates and a ring: the proposal. They say yes. */

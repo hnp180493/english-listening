@@ -33,6 +33,7 @@ import type { Suitor } from '../../core/town/romanceTypes';
 export const SUITOR: Suitor = {
   placeId: 'cinema',
   courtedBy: 'male',
+  past: ['cinema:date-with-max'],
   confess: {
     id: 'cinema-confess',
     title: 'Hoa cúc ở sảnh rạp',

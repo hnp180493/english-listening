@@ -11,7 +11,8 @@ import { ANNIVERSARY_WHEN } from './anniversary';
 import { dramaPackOf } from '../../data/romance/drama';
 import { suitorOf } from '../../data/romance';
 import { addGiftCount, townDay } from './progress';
-import { BOUQUET, homeQuarrelStep, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
+import { untoldEpisode } from './episodes';
+import { BOUQUET, CONFESS_HEARTS, homeQuarrelStep, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
 import { BOND_LOW_FLAG, type PickMade } from './romanceBranch';
 import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownCelebration } from './store';
 import { isBuilt } from './economy';
@@ -112,7 +113,7 @@ export function saveProfile(p: Omit<PlayerProfile, 'at'>, now: number = Date.now
 export function townRomanceSteps(placeId: string, now: number = Date.now(), where: RomanceWhere = 'town'): RomanceStep[] {
   const progress = loadTownProgress();
   const life = loadTownLife();
-  return romanceSteps(life, placeId, { hearts: friendHearts(progress, placeId, now), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), built: (id) => isBuilt(progress, id), where, present: where === 'town' && saturdayGuest(life, now) === placeId, homeOwned: ownsHome(progress.bought) }, now);
+  return romanceSteps(life, placeId, { hearts: friendHearts(progress, placeId, now), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), untold: untoldEpisode(progress, placeId, CONFESS_HEARTS), built: (id) => isBuilt(progress, id), where, present: where === 'town' && saturdayGuest(life, now) === placeId, homeOwned: ownsHome(progress.bought) }, now);
 }
 
 export interface RomanceDone {

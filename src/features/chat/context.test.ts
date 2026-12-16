@@ -2,7 +2,7 @@
 // fact appears at its point and goes once the story changed it (owner, 2026-12-06: "không lẽ mày nạp hết context mà
 // người học còn chưa biết?").
 import { describe, expect, it } from 'vitest';
-import { emptyTownLife, withEvent, withStep, type TownLife } from '../../core/town/life';
+import { emptyTownLife, withEvent, withProfile, withStep, type TownLife } from '../../core/town/life';
 import { emptyTownProgress, updateEpisode, type TownProgress } from '../../core/town/progress';
 import { chatSystem } from '../../core/chat/prompt';
 import { addFriendPoints, HEART_POINTS } from '../../core/town/friendship';
@@ -127,6 +127,33 @@ describe("Lily's persona by route stage", () => {
     expect(reached(begun, emptyTownLife(), 'park', 'park-3')).toBe(false);
     expect(reached(heardEpisodes(['park-3']), emptyTownLife(), 'park', 'park-3')).toBe(true);
     expect(stageFacts(PERSONAS.park.stages, emptyTownProgress(), emptyTownLife(), 'park').every((t) => !t.includes('mom left'))).toBe(true);
+  });
+});
+
+describe('Zoe and Max (owner 2026-12-16: Zoe texted "I never dated Max")', () => {
+  const told = (who: string, steps: readonly ('dating' | 'date1' | 'date2')[]) => {
+    let life = withProfile(emptyTownLife(), { gender: 'male', name: 'Karn', skin: '#f6d3b8', hair: 'short', hairColor: '#3b2a22' }, T0);
+    steps.forEach((s, i) => (life = withStep(life, 'cinema', s, T0 + i * DAY)));
+    return buildChatContext(who, emptyTownProgress(), life, T0 + 4 * DAY)!;
+  };
+
+  it('once the learner and Zoe are together, both know how it went, even when the Max episode was never heard', () => {
+    expect(told('cinema', []).persona).not.toContain('Max');
+    const zoe = told('cinema', ['dating']);
+    expect(zoe.persona).toContain('going out with Max');
+    expect(zoe.persona).not.toContain('is seeing Max');
+    expect(told('phone', ['dating']).persona).toContain('left him for the learner');
+    expect(told('phone', []).persona).not.toContain('Zoe');
+  });
+
+  it('a partner remembers the scenes the two lived through; a person never courted has none', () => {
+    const m = told('cinema', ['dating', 'date1']).moments!;
+    expect(m).toHaveLength(2);
+    expect(m[0]).toContain('Hoa cúc ở sảnh rạp');
+    expect(m[0]).toContain('Max đứng đó');
+    expect(m.join()).not.toMatch(/\{(name|kid)\}/);
+    expect(chatSystem(told('cinema', ['dating']))).toContain('What happened between you two so far');
+    expect(told('cafe', ['dating']).moments).toEqual([]);
   });
 });
 

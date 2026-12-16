@@ -13,6 +13,7 @@ import { episodeProgress, knowsFact, type TownProgress } from '../../core/town/p
 import { isEpisodeFinished } from '../../core/town/episodes';
 import { residentArc } from '../../data/stories';
 import { suitorOf } from '../../data/romance';
+import { suitorScenes, type RomanceScene } from '../../core/town/romanceTypes';
 import { TOWN_PLACES, townPlace } from '../../data/town';
 import { PERSONAS, type PersonaStage } from './personas';
 
@@ -152,7 +153,31 @@ export function scenePlayed(life: TownLife, who: string, sceneId: string): boole
 
 /** Whether the learner has reached a point of their story with `who`: an episode heard to the end, or a route scene played. */
 export function reached(progress: TownProgress, life: TownLife, who: string, id: string): boolean {
-  return isEpisodeFinished(episodeProgress(progress, id)) || scenePlayed(life, who, id);
+  // (a scene of somebody else's route counts for whoever it touched: Max is told of Zoe's confession)
+  const of = id.split('-')[0];
+  return isEpisodeFinished(episodeProgress(progress, id)) || scenePlayed(life, suitorOf(of) ? of : who, id);
+}
+
+/** Scenes told at most (the first words between the two, then the newest), and how long one may be. */
+const MOMENTS = 5;
+const MOMENT_MAX = 380;
+
+/**
+ * The scenes of their courtship and marriage the learner has played, in Vietnamese as written (title, setting, what
+ * happens in it): the confession and the newest. Before 2026-12-16 the model heard only "went on a date 2 days ago", and
+ * a partner asked about their own story denied it (Zoe: "I never dated Max", said after he walked in on the confession).
+ */
+export function sharedMoments(life: TownLife, who: string): string[] {
+  const s = suitorOf(who);
+  if (!s) return [];
+  const daily = new Set(s.daily.map((d) => d.id));
+  const played = suitorScenes(s).filter((x) => !daily.has(x.id) && scenePlayed(life, who, x.id));
+  const told = played.length > MOMENTS ? [played[0], ...played.slice(1 - MOMENTS)] : played;
+  const text = (x: RomanceScene) => {
+    const seen = x.lines.filter((l) => l.who === 'narr' && !l.if && !l.unless && !('ifEx' in l) && !('unlessEx' in l)).map((l) => l.vi);
+    return [`${x.title}:`, x.scene, ...seen].join(' ').replaceAll('{name}', life.profile?.name ?? 'the learner').replaceAll('{kid}', 'the baby').slice(0, MOMENT_MAX);
+  };
+  return told.map(text);
 }
 
 /** The facts that hold now (./personas stages): each stage whose `from` was reached and whose `until` was not. */
@@ -228,6 +253,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
     ties: [...tiesBesides(life, who, now), ...friendsBesides(progress, life, who, now)],
     remembers: facts.filter((f) => f.id.startsWith('you:')).map((f) => f.vi),
     recent: recentLines(union, now),
+    moments: sharedMoments(life, who),
     when: whenLine(now),
   };
 }
