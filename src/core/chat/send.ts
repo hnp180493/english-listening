@@ -9,7 +9,7 @@ import { deviceId } from '../history';
 import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
-import { CHAT_MAX_TOKENS, CHAT_SCHEMA, chatMessages, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, streamedReply, type ChatContext } from './prompt';
+import { CHAT_MAX_TOKENS, CHAT_SCHEMA, chatMessages, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, streamedReply, wornOut, type ChatContext } from './prompt';
 import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, rememberTurn } from './store';
 import { liveMemory, memoryOf, memoryRefs, parseMemoryOps } from './memory';
 import { chatWindow, MESSAGE_MAX, newMsgId, threadOf } from './threads';
@@ -85,7 +85,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   // (the texts they sent before the learner's first message in the window: chatMessages leaves them out)
   const opened = openingTexts(window);
   const quiet = quietLine(window[window.length - 1]?.at, sentAt);
-  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}) };
+  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), worn: wornOut(window, ctx.player.name) };
   // the reply shows as it is written; the review after the mark is read once the stream ends
   let shown = '';
   const res = await aiStream(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chatSystem, type ChatContext } from './prompt';
+import { chatSystem, wornOut, type ChatContext } from './prompt';
+import type { ChatMsg } from './types';
 
 const CTX: ChatContext = { who: 'lily', name: 'Lily', persona: 'A florist.', player: { name: 'Nam', gender: 'male' }, hearts: 9, relation: 'dating', kids: [], known: [], remembers: [], recent: [], when: 'evening' };
 
@@ -9,6 +10,25 @@ describe('feelings in a reply', () => {
     expect(s).toMatch(/how a real person in your place/);
     expect(s).toMatch(/rarely undoes something that really hurt/);
     expect(s).not.toMatch(/wrong person/);
+  });
+});
+
+describe('what the person keeps saying (owner 2026-12-16: "she needs space one billion times")', () => {
+  const chat = (...texts: string[]): ChatMsg[] => texts.map((text, i) => ({ id: `m${i}`, at: i, from: i % 2 ? 'me' : 'them', text }));
+  const lily = chat("Karn, I've been thinking about us. I still need space, so please don't come by.", 'Do you know Zoe?', 'Yes, I know Zoe from the cinema. Why do you ask, Karn? I need some space.', 'Do you know about our relationship?', "I know we were dating, Karn, but I'm not okay with it. Please stop asking me about us right now.");
+
+  it('is told to the model last, whatever it is, with the name called every time', () => {
+    const worn = wornOut(lily, 'Karn');
+    expect(worn.said).toContain('need space');
+    expect(worn.name).toBe(true);
+    const s = chatSystem({ ...CTX, player: { name: 'Karn', gender: 'male' }, worn });
+    expect(s.slice(s.lastIndexOf('BEFORE YOU WRITE'))).toMatch(/"need space".*Leave it out this time/s);
+    expect(wornOut(chat('The roses came in.', 'a', 'My roses came in late today.'), 'Karn').said).toContain('roses came');
+  });
+
+  it('nothing said twice, nothing added', () => {
+    expect(wornOut(chat('Hi there!', 'a', 'Busy day at the shop.'), 'Karn')).toEqual({ said: [], name: false });
+    expect(chatSystem({ ...CTX, worn: { said: [], name: false } })).toBe(chatSystem(CTX));
   });
 });
 
