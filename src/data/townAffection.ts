@@ -19,6 +19,8 @@ export type KidAffectionAct = 'hug' | 'carry' | 'pat' | 'five' | 'toss';
 const partner = (act: PartnerAffectionAct, rows: [string, string, AffectionStage?][]): AffectionLine[] =>
   rows.map(([en, vi, stage], i) => ({ id: `aff-${act}-${i + 1}`, en, vi, stage: stage ?? 'any' }));
 
+const decline = (why: string, rows: [string, string][]): AffectionLine[] => rows.map(([en, vi], i) => ({ id: `aff-no-${why}-${i + 1}`, en, vi, stage: 'any' }));
+
 const kid = (act: KidAffectionAct, rows: [string, string][]): AffectionLine[] =>
   rows.map(([en, vi], i) => ({ id: `aff-kid-${act}-${i + 1}`, en, vi, stage: 'any' }));
 
@@ -61,6 +63,32 @@ export const AFFECTION_PARTNER_LINES: Record<PartnerAffectionAct, readonly Affec
     ['High five! Nice work today.', 'Đập tay! Hôm nay làm tốt lắm.'],
     ['Yes! We got it.', 'Được rồi!'],
     ['Ha, you missed. Try again.', 'Ha, hụt rồi. Thử lại đi.'],
+  ]),
+};
+
+/**
+ * What the partner says stepping back from an act, by why (core/town/affection.ts DeclineWhy). It used to be a
+ * Vietnamese line in the toast only: nothing was heard (owner 2026-12-16: "sao không có clips nào vậy? … tao còn không
+ * hiểu chuyện gì xảy ra"). They fit any act, a hug or a held hand.
+ */
+export const AFFECTION_DECLINE_LINES: Record<'apart' | 'filing' | 'quarrel' | 'cold' | 'cool' | 'distance', readonly AffectionLine[]> = {
+  apart: decline('apart', [["We're living apart. Please don't.", 'Mình đang ở riêng mà. Đừng thế.']]),
+  filing: decline('filing', [["The papers are in. Don't make this any harder.", 'Giấy tờ nộp rồi. Đừng làm mọi chuyện khó hơn.']]),
+  quarrel: decline('quarrel', [
+    ["Not yet. We still have to talk, you know.", 'Chưa được. Mình còn chuyện phải nói với nhau đấy.'],
+    ["You can't just make it go away like that.", 'Đâu thể cứ vậy là xong chuyện được.'],
+  ]),
+  cold: decline('cold', [
+    ["Not now. I'm still mad at you.", 'Không phải lúc này. Mình còn giận bạn.'],
+    ["Don't. I'm not over it yet.", 'Đừng. Mình vẫn chưa nguôi đâu.'],
+  ]),
+  cool: decline('cool', [
+    ["You've hardly noticed me lately.", 'Dạo này bạn có để ý gì tới mình đâu.'],
+    ['Oh, so now you remember me?', 'Ồ, giờ mới nhớ tới mình à?'],
+  ]),
+  distance: decline('distance', [
+    ['I need a few days to think.', 'Cho mình vài ngày để nghĩ đã.'],
+    ['Give me a little space, okay?', 'Cho mình ở một mình chút nhé?'],
   ]),
 };
 

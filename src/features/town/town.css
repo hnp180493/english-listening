@@ -935,14 +935,15 @@
 .town-toast-box {
   /* held while the pointer is on it (TownToast) */
   pointer-events: auto;
-  padding: 10px var(--space-4);
-  border-radius: var(--radius-full);
+  padding: 6px 14px;
+  border-radius: 16px;
   background: var(--surface);
   box-shadow:
     0 0 0 1px var(--hairline),
     var(--shadow-lg);
   color: var(--text);
-  font-size: var(--fs-sm);
+  font-size: 13px;
+  line-height: 1.4;
   font-weight: 600;
   text-align: center;
   animation: town-drop 220ms var(--ease) both;

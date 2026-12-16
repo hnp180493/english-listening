@@ -38,8 +38,15 @@ export const KID_SPECS: Readonly<Record<'hug' | 'carry' | 'pat' | 'five' | 'toss
   toss: { pose: 'toss', gap: 0.16, seconds: 2.0, key: 0.5 },
 };
 
-/** The partner steps back with arms crossed (core/town/affection declineOf): a short beat, a little further off. */
-export const DECLINE_SPEC: ActSpec = { pose: 'decline', gap: 0.42, seconds: 2.0, key: 0.7 };
+/**
+ * The partner steps back (core/town/affection declineOf): the learner comes up with arms out, they put a hand up and
+ * shake their head, step well back, then turn away with arms crossed and stay so a while. In two seconds, a hand's
+ * breadth back and the head turned to the learner, nobody could tell what had happened (owner 2026-12-16).
+ */
+export const DECLINE_SPEC: ActSpec = { pose: 'decline', gap: 0.34, seconds: 3.8, key: 0.8 };
+/** How far back they step (tiles), and how far round they turn from facing the learner (radians, a side or a back). */
+export const DECLINE_BACK = 0.24;
+export const DECLINE_TURN = 1.35;
 
 /** The round code body is wider (its big head): everybody stands this much further apart. */
 export const CLASSIC_SPREAD = 1.45;
@@ -107,6 +114,16 @@ export function liftHeight(k: number, tall: number): number {
 export function liftTurn(k: number): number {
   const e = smooth(0.12, 0.88, k);
   return e * Math.PI * 2;
+}
+
+/** How far back the one who declines has stepped (0…1), while their hand is still up. */
+export function declineStep(k: number): number {
+  return smooth(0.1, 0.34, k);
+}
+
+/** How far they have turned away (0…1), after the hand is down. */
+export function declineAway(k: number): number {
+  return smooth(0.46, 0.64, k);
 }
 
 /** How high a tossed child is over where they are held (tiles), for a grown-up of height `tall`. */

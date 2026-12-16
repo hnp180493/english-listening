@@ -14,7 +14,7 @@ import { canChatWith } from '../../chat/access';
 import { TOWN_PLACES } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
 import { Hearts, HeartIcon, Portrait } from '../art';
-import { heartsText, residentJournal, toNextText } from '../friends/friendModel';
+import { goldText, heartsText, residentJournal, toNextText } from '../friends/friendModel';
 import { setTownUi, useTownUi } from '../townUi';
 import type { ActivityPanelProps } from './types';
 import '../friends/friends.css';
@@ -44,15 +44,15 @@ function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
               <span className="town-journal-who">
                 <span className="town-journal-name">{p.place.resident}</span>
                 <span className="town-journal-sub">
-                  {p.friend.points > 0 ? `${heartsText(p.friend.hearts)} · ${tr(p.friend.title)}` : 'Chưa quen'}
+                  {p.friend.points > 0 ? `${heartsText(p.friend.hearts, p.friend.gold)} · ${tr(p.friend.title)}` : 'Chưa quen'}
                   {p.friendEpisode ? tl` · Tập ${p.friendEpisode.order} cần ${p.friendEpisode.hearts ?? p.friend.hearts} tim` : ''}
                   {dueRelisten(progress, p.place.id, now) ? ` · ${tr('Có tập nghe lại')}` : ''}
                 </span>
               </span>
               {p.friend.hearts > 0 && (
                 <span className="town-journal-hearts" aria-hidden="true">
-                  <HeartIcon on size={14} />
-                  <span className="tabular">{p.friend.hearts}</span>
+                  <HeartIcon on gold={p.friend.gold > 0} size={14} />
+                  <span className="tabular">{p.friend.gold > 0 ? p.friend.gold : p.friend.hearts}</span>
                 </span>
               )}
             </button>
@@ -85,6 +85,7 @@ function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; on
   }, [placeId]);
   const nothing = j.about.length === 0 && j.remembers.length === 0 && j.gifts.length === 0 && j.choices.length === 0;
   const canGo = j.next.status === 'ready';
+  const gold = goldText(j.friend, j.resident);
   return (
     <div className="town-journal">
       <button ref={backRef} type="button" className="btn btn-ghost btn-sm town-journal-back" onClick={onBack}>
@@ -95,10 +96,11 @@ function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; on
         <Portrait placeId={placeId as PlaceId} size={64} />
         <div className="town-journal-who">
           <h3 className="town-journal-title">{j.resident}</h3>
-          <Hearts value={j.friend.hearts} name={j.resident} size={14} />
+          <Hearts value={j.friend.hearts} gold={j.friend.gold} name={j.resident} size={14} />
           <span className="town-journal-sub">
             {j.friend.points > 0 ? tl`${j.resident} coi bạn là ${j.friend.title}. ${toNextText(j.friend)}` : tl`Chưa quen. Nghe ${j.resident} kể chuyện để thân hơn.`}
           </span>
+          {gold && <span className="town-journal-sub">{gold}</span>}
           {onChat && chatOpen && (
             <button type="button" className="btn btn-soft btn-sm town-journal-chat" onClick={() => onChat(placeId)}>
               <Icon icon={MessageCircle} size={15} />

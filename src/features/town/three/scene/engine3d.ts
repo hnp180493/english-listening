@@ -34,7 +34,7 @@ import { lighterMotion, motionFor, type PeopleLod } from '../detail';
 import { weddingRoles } from '../chars/wedding';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
 import { armOfTall, armSize } from '../chars/armSize';
-import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_SPEC, liftHeight, liftTurn, pairGap, specOf, tossHeight, type ActSpec } from '../../affection/pairStage';
+import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_BACK, DECLINE_SPEC, DECLINE_TURN, declineAway, declineStep, liftHeight, liftTurn, pairGap, specOf, tossHeight, type ActSpec } from '../../affection/pairStage';
 import type { AffectionAct } from '../../../../core/town/affection';
 // (the learner's house, the lot for sale or built: its models registered as projects)
 import '../../home/home3d';
@@ -345,7 +345,7 @@ export class TownEngine3D {
    * child walking with the player. `from` is where the player stood as it began (they step back there), `at` where they
    * stand for it, `yaw` the way they face; `other` where the child stands for it.
    */
-  private pairAct: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; spec: ActSpec; since: number; hold: boolean; leanBy: 'player' | 'other'; from: { x: number; y: number }; at: { x: number; y: number }; yaw: number; other: { x: number; y: number; heading: number } | null; kidFrom: { x: number; y: number } | null } | null = null;
+  private pairAct: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; spec: ActSpec; since: number; hold: boolean; leanBy: 'player' | 'other'; from: { x: number; y: number }; at: { x: number; y: number }; yaw: number; other: { x: number; y: number; heading: number } | null; away?: { side: 1 | -1; back: number } | null; kidFrom: { x: number; y: number } | null } | null = null;
   /** The child carried on the player's arm (a kid id), since when. */
   private carrying: { id: string; since: number } | null = null;
   /** Hand in hand with the partner since (engine seconds): the sim walks them beside the player (TownSim.holdHand). */
@@ -1109,10 +1109,13 @@ export class TownEngine3D {
   /**
    * The learner's own room (the hideout in Westbay, docs/town.md §29): through the dark from in front of its door
    * (`door`; `out` = the street side's heading) into `room`, alone with their pet; endTalk brings them out at the door.
-   * False while a talk is staged, or for a room that does not exist.
+   * False while a talk is staged, or for a room that does not exist. In the learner's own house already: the same room
+   * again through the dark with its new people (a guest asked round, a spouse who comes home while one is there).
    */
   enterOwnRoom(room: InteriorId, door: Tile, out: number, ready: () => void, cast: { host?: string; visitor?: string; more?: readonly string[]; home?: HomeFurnish } = {}): boolean {
-    if (!isInteriorId(room) || this.staged) return false;
+    const s = this.staged;
+    const again = s?.phase === 'room' && s.setting.kind === 'inside' && s.setting.room === room && room === 'myhome';
+    if (!isInteriorId(room) || (s && !again)) return false;
     this.dismount();
     const beside = { x: door.x + 0.5 + Math.cos(out), y: door.y + 0.5 + Math.sin(out) };
     // (a job's room, warehouse fifteen: its people come in with the learner, docs/town.md §32)
@@ -3817,11 +3820,19 @@ export class TownEngine3D {
       other = { x: r.x, y: r.y, heading: yaw };
     } else {
       yaw = Math.atan2(-uy, -ux);
-      other = { x: r.x, y: r.y, heading: Math.atan2(uy, ux) + (o.declined ? 0.9 : 0) };
+      other = { x: r.x, y: r.y, heading: Math.atan2(uy, ux) };
+    }
+    // stepping back: turned away to the camera's side (the crossed arms and the face seen), back as far as there is room
+    let away: { side: 1 | -1; back: number } | null = null;
+    if (o.declined) {
+      const cam = Math.atan2(this.camera.position.z - r.y, this.camera.position.x - r.x);
+      let back = DECLINE_BACK;
+      while (back > 0.02 && !bodyFits(r.x - ux * back, r.y - uy * back, PLAYER_RADIUS * 0.6, this.world)) back -= 0.04;
+      away = { side: Math.sin(cam - other.heading) >= 0 ? 1 : -1, back: Math.max(0, back) };
     }
     const at = { x: r.x + ux * gap, y: r.y + uy * gap };
     if (!this.sim.closeTo(r.place.id, { x: pl.x, y: pl.y }, yaw)) return false;
-    this.pairAct = { kind: 'partner', id: r.place.id, act: o.act, spec, since: this.t, hold: !!o.hold, leanBy: o.leanBy ?? 'other', from: { x: pl.x, y: pl.y }, at, yaw, other, kidFrom: null };
+    this.pairAct = { kind: 'partner', id: r.place.id, act: o.act, spec, since: this.t, hold: !!o.hold, leanBy: o.leanBy ?? 'other', from: { x: pl.x, y: pl.y }, at, yaw, other, away, kidFrom: null };
     return true;
   }
 
@@ -3930,16 +3941,16 @@ export class TownEngine3D {
     const tallOther = this.tallOf(otherCh, tall);
     const gap = Math.max(0.08, pairGap(a.spec, tall, spread !== 1));
     const pitchP = Math.atan2(tallOther - tall, gap * 1.6);
-    const declining = a.spec.pose === 'decline';
-    // a step back as they decline (away from the player)
-    const back = declining ? 0.07 * ph.near : 0;
+    // a step back as they decline (away from the player), then the body turned away
+    const declining = a.away;
+    const back = declining ? declining.back * declineStep(ph.k) * ph.near : 0;
     const away = Math.atan2(r.y - a.from.y, r.x - a.from.x);
     let ox = other.x + Math.cos(away) * back;
     let oz = other.y + Math.sin(away) * back;
     let px = pl.x;
     let pz = pl.y;
     let hp = a.yaw;
-    let ho = other.heading;
+    let ho = other.heading + (declining ? declining.side * DECLINE_TURN * declineAway(ph.k) * ph.near : 0);
     let up = 0;
     if (a.spec.pose === 'lift') {
       // round about their middle, the one lifted up off the ground
@@ -3969,7 +3980,7 @@ export class TownEngine3D {
     const pose = (role: 'a' | 'b', side: 1 | -1, pitch: number): PairPose => ({ act: a.spec.pose, role, k: ph.k, w: ph.w, side, pitch });
     const lifted = a.spec.pose === 'lift';
     this.pairDraw.set('player', { x: lifted ? px : undefined, z: lifted ? pz : undefined, heading: hp, action: 'idle', drive: pairDrive(pose(roleP, sideP, pitchP)) });
-    this.pairDraw.set(a.id, { x: ox, z: oz, up, heading: ho, action: 'idle', drive: pairDrive(pose(roleO, sideO, -pitchP)) });
+    this.pairDraw.set(a.id, { x: ox, z: oz, up, heading: ho, action: 'idle', drive: pairDrive(pose(roleO, declining ? (declining.side > 0 ? -1 : 1) : sideO, -pitchP)) });
   }
 
   /** The pet walks along the player's way, PET_BEHIND tiles back, at its own pace. */

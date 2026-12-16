@@ -12,6 +12,8 @@ import { HOME_ID, HOME_ITEMS, homeItem, type HomeItem, type HomeUse } from '../.
 import { townPlace } from '../../data/town';
 import { custodyToday, homeAngerOf } from './drama';
 import { kidAge, kidsOf, relationsOf, type TownLife } from './life';
+import { GOLD_VISIT, tasteOf } from './friendship';
+import { TOWN_GIFTS, type TownGift } from '../../data/townGifts';
 import { townDay, type TownProgress } from './progress';
 import { saturdayGuest } from './westbayVisit';
 
@@ -159,9 +161,56 @@ export function guestToday(progress: TownProgress, now: number): string | null {
  */
 export function guestsWelcome(progress: TownProgress, life: TownLife, now: number, hearts: (placeId: string) => number, residents: readonly string[]): string[] {
   if (!ownsHome(progress.bought) || guestToday(progress, now)) return [];
+  const may = mayComeRound(life, now);
+  return residents.filter((id) => may(id) && hearts(id) >= GUEST_HEARTS);
+}
+
+/** Somebody who can come round: not the one who lives here (or is about to), not somebody still upset (homeAngerOf). */
+function mayComeRound(life: TownLife, now: number): (id: string) => boolean {
   const rel = relationsOf(life, now);
   const u = rel.current;
   const lives = u && u.stage !== 'dating' ? u.who : null;
-  const upset = (id: string) => !!homeAngerOf(rel.active.find((x) => x.who === id), now);
-  return residents.filter((id) => id !== lives && !upset(id) && hearts(id) >= GUEST_HEARTS);
+  return (id) => id !== lives && !homeAngerOf(rel.active.find((x) => x.who === id), now);
+}
+
+// ───────────────────────── a friend who drops in ─────────────────────────
+
+/** The mark of a friend who dropped in, in the day's set `heard` (apart from the guest asked round: both may come). */
+export const VISIT_MARK = 'home-visit-';
+
+/** The friend who dropped in today already (on any browser), or null. */
+export function visitedToday(progress: TownProgress, now: number): string | null {
+  const bucket = progress.daily[townDay(now)] ?? {};
+  for (const c of Object.values(bucket)) for (const id of c.heard ?? []) if (id.startsWith(VISIT_MARK)) return id.slice(VISIT_MARK.length);
+  return null;
+}
+
+/** Whole days up to the local day of `now`: the turn of who drops in. */
+function dayNumber(now: number): number {
+  const d = new Date(now);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+}
+
+export interface HomeVisit {
+  placeId: string;
+  /** What they bring: something they themselves never said they love or like, so their tastes stay for the ear. */
+  gift: TownGift;
+}
+
+/**
+ * The friend who drops in at the learner's house today by themselves (docs/town.md §36c), with what they bring: town
+ * residents from GOLD_VISIT golden hearts, in turns, one a day, and nobody two days running (one such friend: every
+ * other day). Null without the house, once today's has been, or on a day nobody's turn comes. The same on every
+ * machine. `gold`: the golden hearts with a resident.
+ */
+export function visitorToday(progress: TownProgress, life: TownLife, now: number, gold: (placeId: string) => number, residents: readonly string[]): HomeVisit | null {
+  if (!ownsHome(progress.bought) || visitedToday(progress, now)) return null;
+  const may = mayComeRound(life, now);
+  const friends = residents.filter((id) => gold(id) >= GOLD_VISIT);
+  const day = dayNumber(now);
+  const placeId = friends[day % Math.max(2, friends.length)];
+  if (!placeId || !may(placeId)) return null;
+  const gifts = TOWN_GIFTS.filter((g) => !g.romance && tasteOf(placeId, g.id) === 'neutral');
+  const gift = gifts[day % Math.max(1, gifts.length)];
+  return gift ? { placeId, gift } : null;
 }

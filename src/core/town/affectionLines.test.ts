@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AFFECTION_KID_LINES, AFFECTION_PARTNER_LINES } from '../../data/townAffection';
-import { affectionClipLines, affectionLine, partnerVoice, stageFits } from './affectionLines';
+import { AFFECTION_DECLINE_LINES, AFFECTION_KID_LINES, AFFECTION_PARTNER_LINES } from '../../data/townAffection';
+import { affectionClipLines, affectionLine, declineSay, partnerVoice, stageFits } from './affectionLines';
 import { CAST_VOICES } from './voices';
 import { SUITORS } from '../../data/romance';
 
@@ -40,6 +40,18 @@ describe('the lines of a "Thân mật" act', () => {
     }
   });
 
+  it('stepping back has English to hear for every reason, never the same line twice in a row when there are two', () => {
+    for (const [why, lines] of Object.entries(AFFECTION_DECLINE_LINES)) {
+      expect(lines.length, why).toBeGreaterThan(0);
+      for (const l of lines) {
+        expect(l.en.trim() && l.vi.trim(), l.id).toBeTruthy();
+        const next = declineSay(why as keyof typeof AFFECTION_DECLINE_LINES, 0, l.id);
+        expect(lines).toContain(next);
+        if (lines.length > 1) expect(next.id).not.toBe(l.id);
+      }
+    }
+  });
+
   it('a baby says nothing; a toddler and a child say their lines', () => {
     expect(affectionLine(kid('baby'), 'hug', 0.3)).toBeNull();
     expect(affectionLine(kid('toddler'), 'carry', 0.3)).not.toBeNull();
@@ -72,7 +84,7 @@ describe('the voices and clips', () => {
 
   it('the clip list is every partner in their voice and each child line in both children voices', () => {
     const clips = affectionClipLines();
-    const partnerLines = Object.values(AFFECTION_PARTNER_LINES).flat().length;
+    const partnerLines = [...Object.values(AFFECTION_PARTNER_LINES), ...Object.values(AFFECTION_DECLINE_LINES)].flat().length;
     const kidLines = Object.values(AFFECTION_KID_LINES).flat().length;
     const places = new Set(SUITORS.map((s) => s.placeId)).size;
     expect(clips.length).toBe(partnerLines * places + kidLines * 2);

@@ -421,7 +421,7 @@ describe('townOverview', () => {
       lit: 0,
       marker: 'new',
       homeEpisode: null,
-      friend: { placeId: 'square', points: 0, hearts: 0, toNext: 100, part: 0, title: 'người lạ' },
+      friend: { placeId: 'square', points: 0, hearts: 0, gold: 0, toNext: 100, part: 0, title: 'người lạ' },
       friendEpisode: null,
     });
     // a lodger (place not built): the same marker and episode 1, nothing waits for the house yet

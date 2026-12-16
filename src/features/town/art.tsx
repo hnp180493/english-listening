@@ -36,26 +36,27 @@ const HEART = 'M10 17.2S2.6 12.7 2.6 7.6A3.9 3.9 0 0 1 10 5.9a3.9 3.9 0 0 1 7.4 
 
 /**
  * Friendship with a resident: `max` hearts (10), `value` of them full. `fresh` = how many of the full ones were just
- * won (they pop in). Read out as one sentence. A game score (core/town/friendship), never a measurement.
+ * won (they pop in), `gold` = how many of them, from the first, have turned gold. Read out as one sentence. A game score (core/town/friendship), never a measurement.
  */
-export function Hearts({ value, max = 10, fresh = 0, name, size = 16 }: { value: number; max?: number; fresh?: number; name: string; size?: number }) {
+export function Hearts({ value, gold = 0, max = 10, fresh = 0, name, size = 16 }: { value: number; gold?: number; max?: number; fresh?: number; name: string; size?: number }) {
   const full = Math.max(0, Math.min(max, Math.round(value)));
   return (
-    <span className="town-hearts" role="img" aria-label={tl`Thân với ${name}: ${full} trên ${max} tim`}>
+    <span className="town-hearts" role="img" aria-label={gold > 0 ? tl`Thân với ${name}: ${gold} trên ${max} tim vàng` : tl`Thân với ${name}: ${full} trên ${max} tim`}>
       {Array.from({ length: max }, (_, i) => {
         const on = i < full;
         const isNew = on && i >= full - fresh;
-        return <HeartIcon key={i} on={on} size={size} className={isNew ? 'is-new' : undefined} />;
+        return <HeartIcon key={i} on={on} gold={i < gold} size={size} className={isNew ? 'is-new' : undefined} />;
       })}
     </span>
   );
 }
 
-/** One heart: full (game art) or an outline in the text colour. Decorative. */
-export function HeartIcon({ on, size = 16, className }: { on: boolean; size?: number; className?: string }) {
+/** One heart: full (game art; `gold` past the tenth) or an outline in the text colour. Decorative. */
+export function HeartIcon({ on, gold = false, size = 16, className }: { on: boolean; gold?: boolean; size?: number; className?: string }) {
+  const fill = gold ? HUD_ART.heartGold : HUD_ART.heart;
   return (
     <svg className={'town-heart' + (on ? ' is-on' : '') + (className ? ' ' + className : '')} width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-      <path d={HEART} fill={on ? HUD_ART.heart : 'none'} stroke={on ? HUD_ART.heart : 'currentColor'} strokeWidth="1.7" strokeLinejoin="round" />
+      <path d={HEART} fill={on ? fill : 'none'} stroke={on ? fill : 'currentColor'} strokeWidth="1.7" strokeLinejoin="round" />
     </svg>
   );
 }

@@ -97,6 +97,7 @@ import { lockText, pointsText, type GiftReactionView } from './friends/friendMod
 import { useGiftState } from './friends/useCanGift';
 import { useGreeting } from './friends/useGreeting';
 import { getTownUi, setTownUi, useTownUi } from './townUi';
+import { dropIn } from '../../core/town/homeStore';
 import { spotToRestore, useSpotSaver } from './townSpot';
 import QuestTracker from './QuestTracker';
 import RideButton from './RideButton';
@@ -121,7 +122,7 @@ const TownMap = lazy(() => import('./map/TownMap'));
 const isPlaceId = (id: string | undefined): id is PlaceId => !!id && (PLACE_IDS as readonly string[]).includes(id);
 
 
-const NO_FRIEND: FriendView = { placeId: '', points: 0, hearts: 0, toNext: 100, part: 0, title: '' };
+const NO_FRIEND: FriendView = { placeId: '', points: 0, hearts: 0, gold: 0, toNext: 100, part: 0, title: '' };
 
 
 type Talk =
@@ -924,6 +925,10 @@ export default function TownPage() {
       enter,
       refresh,
       led: () => ledHome.current,
+      guestComes: () => {
+        homeCast.current.visitorIn = true;
+        setVisitorIn(true);
+      },
       guestLeaves: () => {
         ledHome.current = null;
         homeCast.current.visitorIn = false;
@@ -962,6 +967,11 @@ export default function TownPage() {
           setVisitorIn(true);
           window.setTimeout(open, 1200);
         };
+        // (a friend who dropped in is in the room already: the two just talk)
+        if (homeIn.current && homeCast.current.visitor === placeId && homeCast.current.visitorIn) {
+          open();
+          return;
+        }
         setVisitorIn(false);
         const ok = !!stage.current?.enterOwnRoom(HOME_ROOM_ID, HOME_SITE.door, 0, came, castOf({ spouse: family.spouse, kids: family.kids, guest: placeId }));
         if (ok) {
@@ -1431,6 +1441,19 @@ export default function TownPage() {
     const names = [...new Set([...chatPings.unread, ...chatPings.due])].map(chatName).filter(Boolean);
     return { chat: tl`${names.join(', ')} nhắn cho bạn` };
   }, [chatPings]);
+  // a close friend drops in at the learner's house today (core/town/home visitorToday): said once a day on this browser
+  const dropFree = townReady && !talk && !build && !activity && !map && !gifting && !showWelcome && !toast;
+  useEffect(() => {
+    const now = Date.now();
+    if (!dropFree || getTownUi().visitTold === townDay(now)) return;
+    const visit = dropIn(progressNow, life, now);
+    if (!visit) return;
+    const id = window.setTimeout(() => {
+      setTownUi({ visitTold: townDay(Date.now()) });
+      setToast(tl`Hôm nay ${overviewRef.current.places.find((p) => p.place.id === visit.placeId)?.place.resident ?? ''} ghé nhà bạn chơi. Về nhà là gặp.`);
+    }, 2500);
+    return () => window.clearTimeout(id);
+  }, [dropFree, progressNow, life]);
   // a resident greets the player who stops beside them, in free play only (friends/useGreeting)
   const greetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && ui.greet && ui.sound;
   const greet = useGreeting(near, greetFree, useCallback((id: PlaceId) => stage.current?.act(id, 'wave'), []));

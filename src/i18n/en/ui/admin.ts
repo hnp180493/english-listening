@@ -152,6 +152,8 @@ const admin: Record<string, string> = {
   'Bế bổng': 'Lift & spin',
   'Đập tay': 'High five',
   'Từ chối': 'Say no',
+  'Từ chối: giơ tay chặn': 'Says no: hand up',
+  'Từ chối: quay đi': 'Says no: turns away',
   'Bế lên': 'Pick up',
   'Xoa đầu': 'Pat head',
   'Tung lên': 'Toss up',

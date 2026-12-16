@@ -15,7 +15,7 @@ import { remembered, suitorScenes, type ChatOption, type RomanceScene } from '..
 import { isBranching } from '../../../core/town/romanceBranch';
 import { ADMIN } from '../../../core/admin';
 import { useTownProgress } from '../../../core/town/store';
-import { friendHearts, giftInHand } from '../../../core/town/friendship';
+import { friendGold, friendHearts, giftInHand } from '../../../core/town/friendship';
 import { isBuilt } from '../../../core/town/economy';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { navigate } from '../../../core/nav';
@@ -343,7 +343,7 @@ export default function LovePanel({ focus, onOpen, sound, onScene, onSceneEnd, w
             <p className="town-love-sub">{status ?? 'Chưa hẹn hò'}</p>
             {!townPlace(open) && where === 'town' && <p className="town-love-sub">{tl`Ở Westbay · ${cityPerson(open)?.role ?? ''}`}</p>}
             {m?.cool && !m.pending.filing && m.union.stage === 'married' && <p className="town-love-sub">{tl`${name} dạo này lạnh nhạt`}</p>}
-            <Hearts value={hearts} name={name} />
+            <Hearts value={hearts} gold={friendGold(progress, open)} name={name} />
           </div>
         </div>
         {steps.length === 0 ? (

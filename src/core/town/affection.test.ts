@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { townDay } from './progress';
 import { emptyTownLife, withEvent, withKid, withProfile, withSeen, withStep, relationsOf, type TownLife } from './life';
-import { actsFor, affectionTarget, declineOf, firstToday, withAffection, type AffectionWho } from './affection';
+import { actsFor, affectionTarget, declineOf, declineUntil, firstToday, withAffection, type AffectionWho } from './affection';
 import { affectionTalkId, marriedNow, warmthOf, WARMTH } from './drama';
 
 const DAY = 86400000;
@@ -101,5 +101,19 @@ describe('the first act of a day', () => {
     expect(life.talked[townDay(dayAt(8))]).toContain(affectionTalkId('cafe'));
     // and no quarrel about neglect is pending
     expect(marriedNow(life, dayAt(13), () => null, hasPack)?.pending.quarrel).toBeNull();
+  });
+});
+
+describe('how long the partner steps back', () => {
+  it('a fight at the house: from tomorrow a talk away; the group scene: the days left', () => {
+    const at = T + DAY;
+    const fought = withEvent(upTo('dating'), { kind: 'quarrel', who: 'cafe', at, o: 'home', ok: false });
+    const w: AffectionWho = { kind: 'partner', who: 'cafe', stage: 'dating', filed: false };
+    expect(declineOf(fought, w, 'hug', at + 1000, null)).toBe('cold');
+    expect(declineUntil(fought, 'cafe', 'cold', at + 1000)).toBe('tomorrow');
+    expect(declineUntil(fought, 'cafe', 'cold', at + DAY)).toBe('talk');
+    const asked = withEvent(upTo('dating'), { kind: 'confronted', who: 'cafe', at, ok: true });
+    expect(declineOf(asked, w, 'hug', at + DAY, null)).toBe('distance');
+    expect(declineUntil(asked, 'cafe', 'distance', at + DAY)).toBe(2);
   });
 });

@@ -2,7 +2,8 @@
 // the stored fields in ./progress (version 5: friends, facts, choices, gifts), the content in data/stories (each
 // resident's arc: episodes 3+, facts, gift taste, reactions, greetings) and data/townGifts.
 //
-// Friendship points with a resident, 0..FRIEND_MAX_POINTS (100 a heart, 10 hearts). Every point comes from LISTENING
+// Friendship points with a resident, 0..FRIEND_MAX_POINTS: 100 a heart, 10 hearts, then (owner, 2026-12-16: "làm tiếp
+// sau 10 tim") 100 more turn each red heart gold, one by one, up to ten golden hearts. Every point comes from LISTENING
 // to them (or a gift chosen from what they said they like); nothing decays:
 //
 //   an episode heard through, the first time            +60  (derived from the episode's record)
@@ -48,9 +49,15 @@ import {
 import type { FactId, ResidentArc, StoryChoice, StoryEpisode, StoryFact, StoryLine } from './story';
 import { tl } from '../../i18n';
 
-export const FRIEND_MAX_POINTS = 1000;
 export const HEART_POINTS = 100;
-export const MAX_HEARTS = FRIEND_MAX_POINTS / HEART_POINTS;
+export const MAX_HEARTS = 10;
+/** Golden hearts: past the tenth heart each HEART_POINTS more turns one of the ten gold. */
+export const MAX_GOLD = 10;
+export const FRIEND_MAX_POINTS = (MAX_HEARTS + MAX_GOLD) * HEART_POINTS;
+/** Golden hearts from which a friend drops in at the learner's house by themselves (./home visitorToday). */
+export const GOLD_VISIT = 3;
+/** Golden hearts from which a quick chat is "kiểu người nhà": each line said once, at full speed (./store). */
+export const GOLD_CLOSE_TALK = 6;
 
 /**
  * Somebody friendship can be had with: a town resident, or one of Westbay's people who can be courted (docs/marriage-
@@ -144,6 +151,18 @@ export function friendHearts(progress: TownProgress, placeId: string, at?: numbe
   return heartsOf(friendPoints(progress, placeId, at));
 }
 
+/** Golden hearts for `points` (0..10): the points past the tenth heart. */
+export function goldOf(points: number): number {
+  return Math.max(0, Math.min(MAX_GOLD, Math.floor((Number.isFinite(points) ? points : 0) / HEART_POINTS) - MAX_HEARTS));
+}
+
+/** Hearts and golden hearts in one count for `points` (0..20). */
+export const stepsOf = (points: number): number => heartsOf(points) + goldOf(points);
+
+export function friendGold(progress: TownProgress, placeId: string, at?: number): number {
+  return goldOf(friendPoints(progress, placeId, at));
+}
+
 /** What a resident calls the learner at a number of hearts (a game title, not a measurement). */
 export function friendTitle(hearts: number): string {
   if (hearts >= 10) return 'tri kỷ';
@@ -158,7 +177,9 @@ export interface FriendView {
   placeId: string;
   points: number;
   hearts: number;
-  /** Points to the next heart; null at the last one. */
+  /** Of the ten hearts, how many have turned gold. */
+  gold: number;
+  /** Points to the next heart (to the next golden one after the tenth); null at the last one. */
   toNext: number | null;
   /** 0..1 of the way to the next heart (1 at the last one). */
   part: number;
@@ -168,27 +189,47 @@ export interface FriendView {
 export function friendView(progress: TownProgress, placeId: string): FriendView {
   const points = friendPoints(progress, placeId);
   const hearts = heartsOf(points);
-  const max = hearts >= MAX_HEARTS;
-  return { placeId, points, hearts, toNext: max ? null : (hearts + 1) * HEART_POINTS - points, part: max ? 1 : (points - hearts * HEART_POINTS) / HEART_POINTS, title: friendTitle(hearts) };
+  const gold = goldOf(points);
+  const steps = stepsOf(points);
+  const max = steps >= MAX_HEARTS + MAX_GOLD;
+  return { placeId, points, hearts, gold, toNext: max ? null : (steps + 1) * HEART_POINTS - points, part: max ? 1 : (points - steps * HEART_POINTS) / HEART_POINTS, title: friendTitle(hearts) };
 }
 
-/** Hearts with every resident (the celebrations compare two of these). */
+/** Hearts with every resident. */
 export function allHearts(progress: TownProgress): Record<string, number> {
   const out: Record<string, number> = {};
   for (const p of TOWN_PLACES) out[p.id] = friendHearts(progress, p.id);
   return out;
 }
 
-/** Hearts with the Westbay people who can be courted (a new heart with them is celebrated too: ./store). */
-export function courtHearts(progress: TownProgress): Record<string, number> {
+/**
+ * Hearts and golden hearts in one count (0..20) with everybody who can be befriended: what the celebrations compare
+ * (./store), 11 being the first golden heart.
+ */
+export function heartSteps(progress: TownProgress): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const id of Object.keys(CITY_TASTES)) out[id] = friendHearts(progress, id);
+  for (const id of [...TOWN_PLACES.map((p) => p.id), ...Object.keys(CITY_TASTES)]) {
+    out[id] = stepsOf(friendPoints(progress, id));
+  }
   return out;
 }
 
-/** The words of a new heart: a new title says so ("Emma giờ coi bạn là bạn thân!"), else the count. */
+/** What golden hearts bring with a resident of the town from `gold` of them on; null between two milestones. */
+function goldNews(name: string, before: number, after: number): string | null {
+  if (before < GOLD_CLOSE_TALK && after >= GOLD_CLOSE_TALK) return tl`Từ giờ ${name} nói với bạn như với người nhà`;
+  if (before < GOLD_VISIT && after >= GOLD_VISIT) return tl`Từ giờ ${name} sẽ tự ghé nhà bạn chơi`;
+  return null;
+}
+
+/** The words of a new heart (`before` / `after`: heartSteps), a golden one past the tenth: a new title says so ("Emma giờ coi bạn là bạn thân!"), else the count. */
 export function heartCheer(placeId: string, before: number, after: number): { label: string; detail: string } {
   const name = townPlace(placeId)?.resident ?? CITY_NAMES[placeId] ?? '';
+  if (after > MAX_HEARTS) {
+    const gold = after - MAX_HEARTS;
+    const news = townPlace(placeId) ? goldNews(name, before - MAX_HEARTS, gold) : null;
+    const count = tl`Tim vàng: ${gold}/${MAX_GOLD}`;
+    return { label: news ?? tl`Thêm một tim vàng với ${name}`, detail: count };
+  }
   const title = friendTitle(after);
   if (title !== friendTitle(before) && after > 0) return { label: tl`${name} giờ coi bạn là ${title}!`, detail: tl`Thân thiết: ${after}/${MAX_HEARTS} tim` };
   return { label: tl`Thân với ${name} hơn`, detail: tl`Thân thiết: ${after}/${MAX_HEARTS} tim` };

@@ -137,6 +137,8 @@ export const HUD_ART = {
   coinRim: '#e8a11a',
   coinShine: '#fff6d6',
   heart: '#ff6f91',
+  /** A heart past the tenth (core/town/friendship goldOf). */
+  heartGold: '#f2b01e',
   portraitSky: '#cfeaf7',
   /** The first letter in a portrait where the browser cannot draw the 3D face (on portraitSky). */
   portraitInk: '#24405a',

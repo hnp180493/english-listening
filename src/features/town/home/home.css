@@ -144,3 +144,15 @@
   fill: color-mix(in srgb, var(--bad) 35%, transparent);
   stroke: var(--bad);
 }
+
+/* a close friend who dropped in: their face beside what they brought */
+.home-visit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.home-visit > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}

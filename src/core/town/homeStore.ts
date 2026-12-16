@@ -5,8 +5,11 @@
 import { HOME_ID } from '../../data/townHome';
 import { isRelistenRef, type TapeCard } from './hideout';
 import { talkTape } from './hideoutStore';
-import { GUEST_MARK, guestToday, homeBuyCheck, ownsHome } from './home';
-import { townDay, updateDaily } from './progress';
+import { GUEST_MARK, guestToday, homeBuyCheck, ownsHome, VISIT_MARK, visitorToday, type HomeVisit } from './home';
+import { TOWN_PLACES } from '../../data/town';
+import { friendGold } from './friendship';
+import type { TownLife } from './life';
+import { addEarned, addGiftCount, townDay, updateDaily, type TownProgress } from './progress';
 import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownBuyResult } from './store';
 
 export type HomeBuy = TownBuyResult | { ok: false; reason: 'no-house' };
@@ -37,6 +40,26 @@ export function inviteGuest(placeId: string, now: number = Date.now()): boolean 
   if (!ownsHome(p.bought) || guestToday(p, now)) return false;
   const next = updateDaily(p, townDay(now), townDevice(), (d) => ({ ...d, heard: [...(d.heard ?? []), GUEST_MARK + placeId] }), false);
   return commitTown(next, now).saved;
+}
+
+/** The friend who drops in at the house today (./home visitorToday) with this progress and life. */
+export function dropIn(progress: TownProgress, life: TownLife, now: number): HomeVisit | null {
+  return visitorToday(progress, life, now, (id) => friendGold(progress, id, now), TOWN_PLACES.map((p) => p.id));
+}
+
+/**
+ * Today's friend has come in: what they brought is the learner's (one more in hand, its price covered, so the xu to
+ * spend do not move), and nobody else drops in today. False when somebody has been already.
+ */
+export function welcomeVisit(life: TownLife, now: number = Date.now()): HomeVisit | null {
+  const p = loadTownProgress();
+  const visit = dropIn(p, life, now);
+  if (!visit) return null;
+  const device = townDevice();
+  const given = addEarned(addGiftCount(p, 'bought', visit.gift.id, device), device, visit.gift.cost);
+  const next = updateDaily(given, townDay(now), device, (d) => ({ ...d, heard: [...(d.heard ?? []), VISIT_MARK + visit.placeId] }), false);
+  commitTown(next, now);
+  return visit;
 }
 
 /** The town's own lines missed (stories, quick chats, married life…): the house's tape, the newest first. */

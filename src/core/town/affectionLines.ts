@@ -4,9 +4,9 @@
 // they get no clip and no line is spoken in the browser voice here (the toast stays).
 
 import { SUITORS } from '../../data/romance';
-import { AFFECTION_KID_LINES, AFFECTION_PARTNER_LINES, type AffectionLine, type AffectionStage, type KidAffectionAct, type PartnerAffectionAct } from '../../data/townAffection';
+import { AFFECTION_DECLINE_LINES, AFFECTION_KID_LINES, AFFECTION_PARTNER_LINES, type AffectionLine, type AffectionStage, type KidAffectionAct, type PartnerAffectionAct } from '../../data/townAffection';
 import { CAST_VOICES, KID_VOICES, type CastVoice } from './voices';
-import type { AffectionWho } from './affection';
+import type { AffectionWho, DeclineWhy } from './affection';
 
 /** The stage a partner is at, as affection.ts reads it (a separated partner never says a line). */
 export type PartnerStage = 'dating' | 'engaged' | 'married' | 'separated';
@@ -34,11 +34,18 @@ export function affectionLine(who: AffectionWho, act: PartnerAffectionAct | KidA
     if (who.age === 'baby') return null;
     pool = (AFFECTION_KID_LINES as Record<string, readonly AffectionLine[]>)[act] ?? [];
   }
-  if (!pool.length) return null;
+  return pool.length ? pickLine(pool, seed, avoid) : null;
+}
+
+function pickLine(pool: readonly AffectionLine[], seed: number, avoid?: string | null): AffectionLine {
   const fresh = avoid ? pool.filter((l) => l.id !== avoid) : pool;
   const from = fresh.length ? fresh : pool;
-  const i = Math.min(from.length - 1, Math.max(0, Math.floor(seed * from.length)));
-  return from[i];
+  return from[Math.min(from.length - 1, Math.max(0, Math.floor(seed * from.length)))];
+}
+
+/** What the partner says stepping back, by why; never the one said last when there is another. */
+export function declineSay(why: DeclineWhy, seed: number, avoid?: string | null): AffectionLine {
+  return pickLine(AFFECTION_DECLINE_LINES[why], seed, avoid);
 }
 
 /** The voice of the partner at a place (CAST_VOICES by place id), or null (Westbay, no Gemini voice). */
@@ -61,7 +68,7 @@ export interface AffectionClipLine {
 
 /**
  * Every line a partner says in every voice, and every child's line in both children's voices: the clip list the audio
- * inventory makes. 11 partners × 24 lines + 11 child lines × 2 voices = 286 clips.
+ * inventory makes. 11 partners × (24 lines + 10 stepping back) + 11 child lines × 2 voices = 396 clips.
  */
 export function affectionClipLines(): AffectionClipLine[] {
   const out: AffectionClipLine[] = [];
@@ -69,7 +76,7 @@ export function affectionClipLines(): AffectionClipLine[] {
   for (const placeId of places) {
     const voice = partnerVoice(placeId);
     if (!voice) continue;
-    for (const lines of Object.values(AFFECTION_PARTNER_LINES)) {
+    for (const lines of [...Object.values(AFFECTION_PARTNER_LINES), ...Object.values(AFFECTION_DECLINE_LINES)]) {
       for (const l of lines) out.push({ id: `${l.id}@${placeId}`, text: l.en, voice });
     }
   }

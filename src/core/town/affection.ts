@@ -66,6 +66,16 @@ export function declineOf(life: TownLife, t: AffectionWho, act: AffectionAct, no
   return null;
 }
 
+/**
+ * How long until the partner takes a hug again, for the toast (owner 2026-12-16: "bao lâu mới kết thúc?"): 'tomorrow'
+ * (the fight at the learner's house was today: they can be talked to from tomorrow), 'talk' (making up is a talk away),
+ * or the days left of the distance a group scene asked for.
+ */
+export function declineUntil(life: TownLife, who: string, why: DeclineWhy, now: number): 'tomorrow' | 'talk' | number {
+  if (why === 'distance') return Math.max(1, Math.ceil((coldShoulderUntil(life, who, now) - now) / 86_400_000));
+  return why === 'cold' && homeAngerOf(relationsOf(life, now).active.find((x) => x.who === who), now) === 'wait' ? 'tomorrow' : 'talk';
+}
+
 /** The first act with the partner today: they were not ignored today, a little warmer, a little friendlier. */
 export function firstToday(life: TownLife, who: string, now: number): boolean {
   return !talkedOn(life, townDay(now), affectionTalkId(who));

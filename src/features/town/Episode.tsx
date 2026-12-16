@@ -18,7 +18,7 @@ import {
   type TownEpisodeTurn,
   type TownGiftGive,
 } from '../../core/town/store';
-import { heartsOf, type FriendView } from '../../core/town/friendship';
+import { stepsOf, type FriendView } from '../../core/town/friendship';
 import type { TownPlace } from '../../core/town/types';
 import { episodeVisitor } from '../../data/townStories';
 import type { PlaceId } from '../../data/townWorld';
@@ -29,7 +29,7 @@ import ChoiceTurn from './friends/ChoiceTurn';
 import FriendHearts from './friends/FriendHearts';
 import GiftGive from './friends/GiftGive';
 import { useCanGift } from './friends/useCanGift';
-import { answerMood, endMood, heartsText, pointsText, type GiftReactionView } from './friends/friendModel';
+import { answerMood, endMood, pointsHearts, pointsText, type GiftReactionView } from './friends/friendModel';
 import { Turn } from './Conversation';
 import { enterGoesOn, ignoredKeyTarget, SPEAK_DELAY_MS } from './talkKeys';
 import { episodeFace, episodeHeading, episodeOutfit, episodePose, episodeSummary, firstLineOf, gistFollowUp, gistVerdict, nextListenText, storyItems, visitorPresent } from './episodeModel';
@@ -331,7 +331,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
             {place.resident}
             <span className="town-talk-place"> · {place.name}</span>
           </span>
-          <FriendHearts friend={friend} name={place.resident} onJournal={onJournal} fresh={!!result && heartsOf(result.friendAfter) > heartsOf(result.friendBefore)} />
+          <FriendHearts friend={friend} name={place.resident} onJournal={onJournal} fresh={!!result && stepsOf(result.friendAfter) > stepsOf(result.friendBefore)} />
           <div className="town-talk-meta">
             {!relisten && !done && (
               <ol className="town-steps" aria-label={tl`Bước ${stepIndex + 1} trên 3`}>
@@ -615,7 +615,7 @@ function EpisodeResult({ result, start, turns, place, pass, items, footRef, onLe
         <ul className="town-result-extra">
           {gained !== 0 && (
             <li>
-              Thân với {place.resident}: {pointsText(gained)} · {heartsText(heartsOf(result.friendAfter))}
+              Thân với {place.resident}: {pointsText(gained)} · {pointsHearts(result.friendAfter)}
             </li>
           )}
           {result.learned.length > 0 && (
