@@ -41,6 +41,10 @@ export interface ArmSize {
   len: number;
 }
 
+/** Hands held: the forearm's turn (radians) that brings the palm to the other's, and how far the hand closes (0…1). */
+const HAND_ROLL = 1.2;
+const HAND_CLOSE = 0.9;
+
 /**
  * The near arm of one of two walking hand in hand, aimed at one point between them: a little in front, across the
  * gap from shoulder to shoulder in the share of each one's arm, as low as both reach. The one who reaches lower bends
@@ -227,12 +231,15 @@ export function pairLayer(p: Pose, pp: PairPose, t: number): void {
       // other, crossed, never held (owner 2026-12-14: "tay chéo nhau chứ có nắm đâu"). The walk keeps the rest
       {
         const h = pp.reach ? handHold(pp.reach.gap, pp.reach.me, pp.reach.other) : { x: -0.2, z: 0.32, el: -0.14 };
+        // the forearm turned so the palm faces the other's (left +, right −): with the arms as they hang, the two hands
+        // touched back to back at the fingertips, nothing held (owner 2026-12-16: "2 nhân vật không thật sự nắm tay")
+        const roll = pp.reach ? HAND_ROLL : 0;
         if (s > 0) {
           set(p, J.shL, h.x, 0, h.z);
-          set(p, J.elL, h.el, 0, 0);
+          set(p, J.elL, h.el, roll, 0);
         } else {
           set(p, J.shR, h.x, 0, -h.z);
-          set(p, J.elR, h.el, 0, 0);
+          set(p, J.elR, h.el, -roll, 0);
         }
       }
       p[J.head * 3 + 1] += 0.12 * s;
@@ -370,7 +377,8 @@ export function pairHands(pp: PairPose): [number, number] {
       // hands on a back or round a neck: a little curved, not flat out
       return [0.35, 0.35];
     case 'hands':
-      return (pp.side ?? 1) > 0 ? [0.6, 0] : [0, 0.6];
+      // (closed round the other's hand: at 0.6 the fingers hung half open)
+      return (pp.side ?? 1) > 0 ? [HAND_CLOSE, 0] : [0, HAND_CLOSE];
     case 'decline':
       return a ? [0, 0] : [0.5, 0.5];
     default:
