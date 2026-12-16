@@ -32,7 +32,7 @@ export interface ChatContext {
   known: readonly string[];
   /** The other people of the town and Westbay, "Name (place or job, Vietnamese)": who the person knows (owner 2026-12-15: "AI nó không biết người trong thị trấn/thành phố"). */
   people?: readonly string[];
-  /** The learner's relationships with OTHER people, in a few English words ("dating Emma", "used to date Mia"). */
+  /** The learner's relationships with OTHER people, in a few English words ("dating Emma", "used to date Mia", "close friends with Zoe"). */
   ties?: readonly string[];
   /** What they remember about the learner (short notes, Vietnamese). */
   remembers: readonly string[];
@@ -82,7 +82,7 @@ function relationLine(c: ChatContext): string {
   const you = c.player.name || 'the learner';
   switch (c.relation) {
     case 'dating':
-      return `You and ${you} are dating: sweet, a little shy, happy to hear from them.`;
+      return `You and ${you} are dating.`;
     case 'engaged':
       return `You and ${you} are engaged to be married.`;
     case 'married':
@@ -141,7 +141,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     c.known.length ? `- ${you} knows these things about you (notes in Vietnamese): ${c.known.slice(0, NOTE_MAX).join('; ')}.` : '',
     c.remembers.length ? `- You remember this about ${you} (notes in Vietnamese): ${c.remembers.slice(0, NOTE_MAX).join('; ')}.` : '',
     c.recent.length ? `- Lately: ${c.recent.slice(0, 6).join('; ')}.` : '',
-    c.ties?.length ? `- ${you}'s relationships with other people (true, you know about them): ${c.ties.join('; ')}.` : '',
+    c.ties?.length ? `- ${you}'s relationships with other people (true, you know about them): ${c.ties.join('; ')}. They touch you as they would a real person in your place: trust, jealousy, worry or nothing at all, by your own character, what you two are to each other and what has happened. Bring them up only when it comes naturally.` : '',
     c.people?.length ? `- The people around you in town and in Westbay, the city nearby (names and places or jobs, notes in Vietnamese): ${c.people.join(', ')}. You know who they are; a name that is not here is someone you do not know.` : '',
     `- It is ${c.when} for both of you.`,
     c.quiet ? `- ${c.quiet}` : '',

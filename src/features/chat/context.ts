@@ -7,7 +7,7 @@ import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
 import { CITY_PEOPLE, cityPerson } from '../../core/town/cityPeople';
 import { clockMinutes } from '../../core/town/clockMath';
 import { gameNow } from '../../core/town/gameClock';
-import { friendView } from '../../core/town/friendship';
+import { befriendable, friendView } from '../../core/town/friendship';
 import { kidAge, kidsOf, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
 import { episodeProgress, knowsFact, type TownProgress } from '../../core/town/progress';
 import { isEpisodeFinished } from '../../core/town/episodes';
@@ -39,6 +39,13 @@ const ago = (at: number, now: number): string => {
   return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
 };
 
+/** Whom the jealousy was about and why ('' when the book does not say). */
+function jealousOf(e: LifeEvent): string {
+  const other = e.other ? chatName(e.other) : '';
+  if (!other) return '';
+  return e.o === 'gift' ? `: the learner gave ${other} a gift` : e.o === 'outing' ? `: the learner took a trip to Westbay with ${other}` : ` of ${other}`;
+}
+
 /** One event between the two, in a few English words (null: not worth telling the model). */
 function eventLine(e: LifeEvent, now: number): string | null {
   const when = ago(e.at, now);
@@ -64,7 +71,7 @@ function eventLine(e: LifeEvent, now: number): string | null {
     case 'missed':
       return `the learner missed a meeting with you ${when}`;
     case 'jealous':
-      return `you felt a little jealous ${when}`;
+      return `you felt a little jealous ${when}${jealousOf(e)}`;
     case 'talked-out':
       return `talked the jealousy through ${when}`;
     case 'birthday':
@@ -169,6 +176,28 @@ export function tiesBesides(life: TownLife, who: string, now: number): string[] 
   return [...last.values()].map((u) => `${words[u.stage]} ${chatName(u.who) || u.who}`);
 }
 
+/** How close the learner is to the others, by hearts, closest first; a mere acquaintance is left out. */
+const CLOSENESS: readonly { from: number; words: string }[] = [
+  { from: 10, words: 'as close as friends can be with' },
+  { from: 7, words: 'close friends with' },
+  { from: 5, words: 'good friends with' },
+  { from: 3, words: 'friends with' },
+];
+
+/**
+ * The learner's friendships with people other than `who`, one entry per level ("close friends with Emma, Zoe"): what a
+ * partner may be jealous or worried about (owner 2026-12-16: "còn mức độ thân thiết thì sao?"). Somebody they are with
+ * now is in `tiesBesides` already.
+ */
+export function friendsBesides(progress: TownProgress, life: TownLife, who: string, now: number): string[] {
+  const taken = new Set(relationsOf(life, now).unions.filter((u) => u.stage !== 'over').map((u) => u.who));
+  const ids = [...TOWN_PLACES.map((p) => p.id), ...CITY_PEOPLE.map((p) => p.id).filter(befriendable)].filter((id) => id !== who && !taken.has(id) && chatName(id));
+  const level = (id: string) => CLOSENESS.findIndex((c) => friendView(progress, id).hearts >= c.from);
+  return CLOSENESS.map((c, k) => ({ c, names: ids.filter((id) => level(id) === k).map(chatName) }))
+    .filter((g) => g.names.length)
+    .map((g) => `${g.c.words} ${g.names.join(', ')}`);
+}
+
 /** Everything the model hears about `who` (null: nobody the learner can text). */
 export function buildChatContext(who: string, progress: TownProgress, life: TownLife, now: number): ChatContext | null {
   const name = chatName(who);
@@ -195,7 +224,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
     kids: kidsWith(life, who, now),
     known: facts.filter((f) => !f.id.startsWith('you:')).map((f) => f.vi),
     people: peopleAround(who),
-    ties: tiesBesides(life, who, now),
+    ties: [...tiesBesides(life, who, now), ...friendsBesides(progress, life, who, now)],
     remembers: facts.filter((f) => f.id.startsWith('you:')).map((f) => f.vi),
     recent: recentLines(union, now),
     when: whenLine(now),

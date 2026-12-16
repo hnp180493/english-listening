@@ -90,6 +90,12 @@ naturalness, grammar.
 aside), drops mistakes that change nothing and duplicates, makes an unknown mood 'neutral', and uses the message itself
 when there is no fix.
 
+**Who else is in the learner's life (2026-12-16).** The prompt names the other people of the town and Westbay, and what the
+learner is to them: partners and exes (`tiesBesides`), friends by hearts in words (`friendsBesides`: 3+ friends, 5+ good,
+7+ close, 10 as close as friends can be; fewer is left out). A past jealousy says whom it was about. The "dating" line no
+longer prescribes a mood ("sweet, a little shy"): whether they trust, worry or get jealous is the person's own (one general
+line, no list of cases).
+
 ## 3. Quiet (`features/chat/ChatThread.tsx`)
 
 No red marks. A message the AI found something in gets a small dot on its corner (the warning colour, the accent once

@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { emptyTownLife, withEvent, withStep, type TownLife } from '../../core/town/life';
 import { emptyTownProgress, updateEpisode, type TownProgress } from '../../core/town/progress';
+import { chatSystem } from '../../core/chat/prompt';
+import { addFriendPoints, HEART_POINTS } from '../../core/town/friendship';
 import { TOWN_PLACES } from '../../data/town';
 import { buildChatContext, reached, scenePlayed, stageFacts } from './context';
 import { PERSONAS } from './personas';
@@ -152,5 +154,31 @@ describe('the people around them (owner 2026-12-15: "AI nó không biết ngư�
     const ctx = buildChatContext('park', emptyTownProgress(), life, NOW)!;
     expect(ctx.ties).toEqual(['dating Emma']);
     expect(ctx.people).toEqual(people);
+  });
+});
+
+describe('how close the learner is to others (owner 2026-12-16: "còn mức độ thân thiết thì sao?")', () => {
+  const lover = withStep(emptyTownLife(), 'park', 'dating', T0);
+  const close = (id: string, hearts: number, p = emptyTownProgress()) => addFriendPoints(p, id, hearts * HEART_POINTS, 'd-test0001').progress;
+
+  it('names friends by level, closest first; acquaintances and the person themself are left out', () => {
+    const p = close('park', 8, close('square', 1, close('friend', 3, close('tess', 7, close('cafe', 7)))));
+    const ctx = buildChatContext('park', p, lover, NOW)!;
+    expect(ctx.ties).toEqual(['close friends with Emma, Tess', 'friends with Mia']);
+  });
+
+  it('a partner is not listed again as a friend; an ex may be both', () => {
+    const two = withStep(lover, 'cafe', 'dating', T0 + DAY);
+    expect(buildChatContext('park', close('cafe', 7), two, NOW)!.ties).toEqual(['dating Emma']);
+  });
+
+  it('says whom the jealousy was about, and the prompt leaves the feeling to the person', () => {
+    const life = withEvent(lover, { kind: 'jealous', who: 'park', other: 'cafe', o: 'gift', at: NOW - 2 * DAY });
+    const ctx = buildChatContext('park', close('cafe', 7), life, NOW)!;
+    expect(ctx.recent.join()).toContain('you felt a little jealous 2 days ago: the learner gave Emma a gift');
+    const s = chatSystem(ctx);
+    expect(s).toContain('close friends with Emma');
+    expect(s).toMatch(/trust, jealousy, worry or nothing at all/);
+    expect(s).not.toContain('happy to hear from them');
   });
 });
