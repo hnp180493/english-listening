@@ -344,6 +344,7 @@
   border-radius: 0 var(--radius-xl) var(--radius-xl) 0;
   box-shadow: var(--shadow-lg);
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   animation: nav-slide 0.24s var(--ease);
 }

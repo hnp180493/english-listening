@@ -63,6 +63,7 @@
   margin-left: auto;
   padding: var(--space-4);
   overflow-y: auto;
+  overflow-x: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);

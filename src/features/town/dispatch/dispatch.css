@@ -31,7 +31,8 @@
 .dsp-body {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 .dsp-foot {
   display: flex;
@@ -77,7 +78,8 @@
   flex-direction: column;
   gap: var(--space-3);
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 @media (max-width: 860px) {
   .dsp-desk {

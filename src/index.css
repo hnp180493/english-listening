@@ -1205,6 +1205,7 @@ input[type='radio'] {
     max-width: none;
     max-height: 80dvh;
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
     padding: var(--space-5) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
