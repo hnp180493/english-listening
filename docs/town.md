@@ -2173,7 +2173,7 @@ choices in those episodes, facts, gifts, greetings, a Sổ tay. Rules in `core/t
 
 ### Points and hearts
 
-Friendship points per resident, 0..1000; a heart per 100 (0..10 hearts). Every point comes from listening to them (or
+Friendship points per resident, 0..2000; a heart per 100 (0..10 hearts), then a golden one per 100 (§36c). Every point comes from listening to them (or
 from a gift chosen from what they said they like). Nothing decays.
 
 | What | Points | Kept as |
@@ -2186,8 +2186,8 @@ from a gift chosen from what they said they like). Nothing decays.
 | the first finished conversation of the day with them (quick chat, episode, re-listen) | +5 | `friends…up` (reads `daily…met`) |
 | a gift: loved / liked / neutral / disliked | +80 / +40 / +10 / −20, one per resident a day | `friends…up` / `down`, `daily…gifted` |
 
-`friendPoints = clamp(0, 1000, derived + Σ up − Σ down)`. A write never takes the score below 0 (a loss takes only what
-is there) nor above 1000. Hearts are a game score: the Sổ tay and the hearts' popover say so ("điểm trò chơi, không đo
+`friendPoints = clamp(0, 2000, derived + Σ up − Σ down)`. A write never takes the score below 0 (a loss takes only what
+is there) nor above 2000. Hearts are a game score: the Sổ tay and the hearts' popover say so ("điểm trò chơi, không đo
 khả năng nghe"). The old 0..5 "hearts" from the share of a place's sentences understood (`economy.placeHearts`,
 `PlaceView.hearts`) stay for the stats only; the screen shows friendship hearts (`PlaceView.friend`), and
 `TownAnswerResult.heartsBefore / heartsAfter` are friendship hearts now.
@@ -2638,7 +2638,7 @@ walking along, a "Thân mật" button beside the main one (and the key F) opens 
 
 - **Rules** (`core/town/affection.ts`, tested): partner: Ôm, Hôn má, Hôn (engaged / married), Nắm tay, Tựa vai, Bế bổng
   (married), Đập tay; child: Ôm, Bế lên (baby / toddler), Xoa đầu, Đập tay, Tung lên (toddler). An ex or anybody else has
-  no wheel. The partner steps back (arms crossed, a turned shoulder, a line in the toast) while living apart or a filing
+  no wheel. The partner steps back (hands up, then turned away with arms crossed, a line said) while living apart or a filing
   waits (everything), and on a day with a quarrel not made up, a cold day, warmth gone cool, or the days a group scene
   asked for (all but a high five). The first act taken with the partner on a local day is noted in `talked` as
   `affection:<who>` (`drama.ts affectionTalkId`): that day is never one the partner was ignored, it adds
@@ -2663,6 +2663,14 @@ pictures, `…?hug=0&face` frames the heads): hands held aim both near arms at o
 forward, nearer the taller one (`pairPose handHold`, avatars; she no longer trails behind at a walk: `glueHand`
 holds her at hand's reach exactly), and in a kiss the taller one bends the head down and the shorter lifts the chin
 (gap 0.11): the lips meet. Not seen moving, nor on a real screen.
+
+**Stepping back, made clear 2026-12-16** (owner: "không có clips nào vậy? animation tao còn không hiểu chuyện gì xảy ra?"):
+the refusal was a Vietnamese toast and two seconds of a pose that was never crossed arms (an elbow's y turns the forearm
+about itself: the arms stuck out in front). Now 3.8 s (`pairStage DECLINE_*`): the learner comes with arms open, both
+hands go up and the head is shaken, a step back of 0.24 tile (less by a wall), the body turns away to the camera's side
+with arms crossed. They SAY why in English (`data/townAffection.ts AFFECTION_DECLINE_LINES`, 10 lines × 11 partners = 110
+clips in the inventory, NOT generated: the browser voice until then), and after the line a short toast says why and for how
+long (`affection.ts declineUntil`: tomorrow / a talk away / N days). The bubble and the town's toasts are smaller (13px).
 
 **Again 2026-12-15** (owner: "nhìn như lôi con nhà người ta đi?", "vẫn chưa hôn má được?"): the meeting point moved to the
 taller one left his arm hanging and hers stretched right across, as if he dragged her. Now each near arm is measured
@@ -4903,14 +4911,38 @@ Owner: "nắm tay người yêu dắt vào nhà thì drama cãi nhau", the two q
 - Hand in hand with the partner, they come in too (`HomeHooks.led`, `HomeCast.together`): a wife or husband counts as
   home, even by day; somebody dated or engaged stands at the guest's mark. It does not use the day's one guest.
 - The first time somebody only DATED is led in, the two have it out (`home/HomeQuarrel.tsx`, the scene
-  `DramaPack.home.quarrel`, the rule `homeQuarrelStep` in core/town/romance.ts). Only Lily has it written so far;
-  anybody else just comes in.
+  `DramaPack.home.quarrel`, the rule `homeQuarrelStep` in core/town/romance.ts). Lily first, the ten others
+  of the town since 2026-12-16, each in their own manner (the comment above `quarrelHome` in each pack says which);
+  somebody from Westbay just comes in.
 - `DramaScene.lost` names the answers that send them home; a question misheard does not. Pushing or laughing it off is
   always a wrong answer.
 - Walked out: no date, no hug and no invitation until it is mended (`homeAngerOf`): the rest of that day they need
   time, the next day the cold scene, then the apology. The book keeps `quarrel` / `cold` / `apology` with `o: 'home'`;
   married life's own quarrels ignore it. Texting knows what happened (features/chat/context.ts).
-- No clips yet for the new lines: the browser voice says them.
+- Lily's lines have their clips; the ten others' (about 18 each) are in the clip list and not made yet: the browser
+  voice says them.
+
+### 36c. Golden hearts: past the tenth (2026-12-16)
+
+Owner: "10 tim là max à", then "làm tiếp sau 10 tim".
+
+- Points go on to 2000 (`FRIEND_MAX_POINTS`): each 100 past the tenth heart turns one of the ten red hearts gold
+  (`goldOf`, `FriendView.gold`), in the same row, no second one. Nothing decays by time; what took points before (a
+  disliked gift, a quarrel) still does. `heartsOf` stays 0..10, so every rule that asks for hearts is as it was. Points
+  already counted above 1000 (episodes, re-listens) show as gold at once, with no celebration.
+- **3 golden hearts, they drop in** (`GOLD_VISIT`, `home.visitorToday`): town residents only, one a day in turns, nobody
+  two days running; never the one who lives in the house nor somebody still upset. A toast says so once a day on a
+  browser (`townUi.visitTold`); in the house they walk in a moment after the learner, bring a present (never one that
+  gives their own tastes away; its price is covered, so the xu do not move) and sit down to one of their street talks.
+  Apart from the day's guest asked round: both may come. Without the house nobody comes.
+- **6 golden hearts, "kiểu người nhà"** (`GOLD_CLOSE_TALK`, `TownTurn.once`): quick and street talks with them say each
+  line once, at full speed even when Tốc độ đọc is slower; no replay, no "Chậm", no typed line before the answer (all
+  of it back after), and `ONCE_BONUS` (+1 xu) for each line understood. Where the browser does not let a page speak by
+  itself, "Nghe" is there for that one listen. Episodes are as before.
+- Westbay's people turn gold too, but neither drop in nor have these talks.
+- Fixed with it: a guest asked round while the learner was in the house was heard but not in the room (the stage refused
+  the room a second time): `enterOwnRoom` now goes into the house again with its new people.
+- 10 golden hearts bring nothing yet (an episode of their own was proposed, not written).
 
 ## 37. Chơi lại thị trấn từ đầu (2026-12-10)
 

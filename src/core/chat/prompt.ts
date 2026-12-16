@@ -52,6 +52,8 @@ export interface ChatContext {
    * conversation must start with the learner), so the model still knows what it said first.
    */
   opened?: readonly string[];
+  /** What their own last texts keep saying, and whether each one calls the learner by name (wornOut): not again now. */
+  worn?: { said: readonly string[]; name: boolean };
   /** They can send a photo now (some provider makes pictures, and today's photos on this browser are not used up: ./photos). */
   photos?: boolean;
 }
@@ -172,6 +174,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     `- Be a real friend: remember what ${you} told you and how they felt. When it fits, follow up on an open thread naturally ("So how did the exam go?"), not every message. Never recite your notes, never say when they told you ("As you told me on…"), never mention notes or memory.`,
     `- When ${you} confides, be warm and attentive, a friend, not a therapist: no lectures, no lists of advice. If something sounds serious (self-harm, a crisis, feeling unsafe), gently and briefly encourage them, in character, to talk to someone real they trust or a local helpline, and stay kind.`,
     ...(first ? firstLines(c, you, first) : turnLines(c, you, en)),
+    ...wornLines(c, you),
   ];
   return lines.filter((l, i, all) => l !== '' || (i > 0 && all[i - 1] !== '')).join('\n');
 }
@@ -243,6 +246,43 @@ function reviewRules(you: string, en: boolean): string[] {
     '- "fixed": their whole message as a person would text it (never your own reply), keeping their meaning, tone and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes.',
     '- Do not invent mistakes. A short, correct message gets an empty list.',
     '- "mood": your face while you send your message.',
+  ];
+}
+
+/** Words that carry no idea of their own: left out when looking for what a person keeps saying. */
+const SMALL = new Set(
+  "a an the and or but so if then than that this these those it its he she they them his her their we us our you your i me my mine am is are was were be been being do does did don't didn't doesn't have has had haven't to of in on at for from with about as by not no yes yeah oh okay ok well just still really very too now right some any more again please can could would will won't can't i'm i'll i've i'd it's that's you're we're there here what when where who why how let's up out".split(' '),
+);
+
+/**
+ * What the person's own last texts keep saying (pairs of words with a meaning, side by side once the small words are
+ * gone, in two texts or more: "I still need space", "need some space from you" → "need space") and whether they call the
+ * learner by name nearly every time. The general rule alone ("never reuse your own words") did not hold: the model read
+ * its own line in the chat above and said it again in every reply (owner 2026-12-16: "she needs space one billion times").
+ */
+export function wornOut(window: readonly ChatMsg[], name: string): { said: string[]; name: boolean } {
+  const own = window.filter((m) => m.from === 'them' && m.text.trim()).slice(-6);
+  const call = name.trim().toLowerCase();
+  const words: string[][] = own.map((m) => m.text.toLowerCase().replace(/[\u2018\u2019]/g, "'").match(/[\p{L}\p{N}']+/gu) ?? []);
+  const count = new Map<string, number>();
+  for (const ws of words) {
+    const kept = ws.filter((w) => !SMALL.has(w) && w !== call);
+    for (const pair of new Set(kept.slice(1).map((w, i) => `${kept[i]} ${w}`))) count.set(pair, (count.get(pair) ?? 0) + 1);
+  }
+  const said = [...count].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([p]) => p);
+  const last = words.slice(-3);
+  return { said, name: call !== '' && last.filter((ws) => ws.includes(call)).length >= 2 };
+}
+
+/** The last words of the prompt: what has been said enough (nothing when nothing has). */
+function wornLines(c: ChatContext, you: string): string[] {
+  const w = c.worn;
+  if (!w || (!w.said.length && !w.name)) return [];
+  return [
+    '',
+    'BEFORE YOU WRITE:',
+    ...(w.said.length ? [`- Your last texts already said this, more than once: ${w.said.map((s) => `"${s}"`).join(', ')}. ${you} has heard it. Leave it out this time, in any words, unless they ask about exactly that. You can still feel it: let it show in how short, cool or warm you are, and write only what you have to say to their message now.`] : []),
+    ...(w.name ? [`- You keep calling ${you} by name: people rarely do that in texts. Leave the name out this time.`] : []),
   ];
 }
 

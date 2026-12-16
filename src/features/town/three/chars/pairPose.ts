@@ -22,7 +22,8 @@ export interface PairPose {
   w: number;
   /**
    * The side the other one is on, for the acts side by side (lean, hands): +1 on this body's left, −1 on its right.
-   * A kiss: +1 tilts the head to its left (the two tilt opposite ways).
+   * A kiss: +1 tilts the head to its left (the two tilt opposite ways). Stepping back: which way they turn away (+1 to
+   * their left), the head further round that way.
    */
   side?: 1 | -1;
   /** Up (+) or down (−) to the other one's face, radians (a tall one bends to a short one). */
@@ -321,22 +322,31 @@ export function pairLayer(p: Pose, pp: PairPose, t: number): void {
     }
     case 'decline': {
       if (a) {
-        // the learner reaches out and lets the arms drop again
-        const reach = 1 - smoothstep(0.25, 0.6, k);
-        set(p, J.shL, -0.75 * reach - 0.05, 0, 0.18);
-        set(p, J.elL, -0.6 * reach - 0.15, 0, 0);
-        set(p, J.shR, -0.75 * reach - 0.05, 0, -0.18);
-        set(p, J.elR, -0.6 * reach - 0.15, 0, 0);
-        p[J.head * 3] += 0.1 * (1 - reach);
+        // the learner comes with both arms wide open, lets them drop, hangs the head
+        const reach = 1 - smoothstep(0.2, 0.42, k);
+        set(p, J.shL, -1.15 * reach - 0.05, 0, 0.12 + 0.5 * reach);
+        set(p, J.elL, -0.3 * reach - 0.15, 0, 0);
+        set(p, J.shR, -1.15 * reach - 0.05, 0, -0.12 - 0.5 * reach);
+        set(p, J.elR, -0.3 * reach - 0.15, 0, 0);
+        add(p, J.spine, 0.1 * reach + 0.08 * (1 - reach), 0, 0);
+        p[J.head * 3] = 0.42 * (1 - reach);
+        p[J.head * 3 + 1] = 0;
       } else {
-        // arms crossed, the chin up, the head and the shoulders turned away
-        set(p, J.shL, -0.5, 0.2, 0.32);
-        set(p, J.elL, -1.95, -0.65, 0);
-        set(p, J.shR, -0.62, -0.2, -0.3);
-        set(p, J.elR, -1.95, 0.65, 0);
-        add(p, J.spine, -0.03, 0.22, 0);
-        p[J.head * 3] = -0.12;
-        p[J.head * 3 + 1] = 0.55;
+        // first the hands up between the two, leaning back, the head shaken; then the arms crossed and the face turned
+        // away, to the side the body turns to (it was turned back to the learner: read as nothing at all)
+        const cross = smoothstep(0.42, 0.58, k);
+        const at = (j: number, stop: readonly [number, number, number], shut: readonly [number, number, number]) =>
+          set(p, j, lerp(stop[0], shut[0], cross), lerp(stop[1], shut[1], cross), lerp(stop[2], shut[2], cross));
+        // both hands up in front, then the forearms laid across the chest: an elbow's z turns the forearm across (its y
+        // turns it about itself only: with a y the arms were never crossed, they stuck out in front like a puppet's)
+        at(J.shL, [-0.75, 0, 0.2], [-0.5, 0, 0.1]);
+        at(J.elL, [-1.6, 0, -0.1], [-1.2, 0, -1.42]);
+        at(J.shR, [-0.75, 0, -0.2], [-0.4, 0, -0.1]);
+        at(J.elR, [-1.6, 0, 0.1], [-1.2, 0, 1.42]);
+        const shake = smoothstep(0.08, 0.16, k) * (1 - smoothstep(0.4, 0.48, k));
+        add(p, J.spine, -0.12 * (1 - cross), 0.1 * s * cross, 0);
+        p[J.head * 3] = lerp(0.08, -0.12, cross);
+        p[J.head * 3 + 1] = Math.sin((k - 0.08) * 46) * 0.42 * shake + 0.45 * s * cross;
       }
       break;
     }
@@ -380,7 +390,8 @@ export function pairHands(pp: PairPose): [number, number] {
       // (closed round the other's hand: at 0.6 the fingers hung half open)
       return (pp.side ?? 1) > 0 ? [HAND_CLOSE, 0] : [0, HAND_CLOSE];
     case 'decline':
-      return a ? [0, 0] : [0.5, 0.5];
+      // (the hand put up is flat, the crossed ones closed)
+      return a ? [0, 0] : [0.4, pp.k > 0.5 ? 0.5 : 0];
     default:
       return [0, 0];
   }

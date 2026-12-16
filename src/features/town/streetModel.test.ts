@@ -6,7 +6,7 @@ const FREE = new Set(['square', 'cafe', 'friend']);
 const places = TOWN_PLACES.map((place) => ({ place, built: FREE.has(place.id) }));
 const daniel = TOWN_PLACES.find((p) => p.id === 'school')!;
 const emma = TOWN_PLACES.find((p) => p.id === 'cafe')!;
-const friend = (hearts: number) => ({ placeId: 'x', points: hearts * 100, hearts, toNext: 100, part: 0, title: '' });
+const friend = (hearts: number) => ({ placeId: 'x', points: hearts * 100, hearts, gold: 0, toNext: 100, part: 0, title: '' });
 const NOW = new Date(2026, 10, 22, 15).getTime();
 
 describe('met in the street: the page model (docs/town.md §14)', () => {

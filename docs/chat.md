@@ -317,3 +317,11 @@ Owner: "khi vợ chủ động nhắn cho tao thì có dấu hiệu gì để bi
 - **Where:** a dot on "Chơi" and on the Nhắn tin tile, its title "Lily nhắn cho bạn" (`TownHud pinged`, from
   `useChatPings`: the unread and the partners or exes whose text is due); in the contact list the name in bold and a
   dot. A "… is typing" line was considered and left out (owner).
+
+## Saying the same thing in every reply (2026-12-16)
+
+Owner: "she needs space one billion times". The rule "never reuse your own words" was already in the prompt and did not hold: the
+model reads its own "I still need space" in the chat above and says it again. Now `wornOut` (`core/chat/prompt.ts`) finds what the
+person's last 6 texts say in two or more of them, whatever it is (no list of cases), and the last lines of the prompt name it: the
+learner has heard it, leave it out unless asked about exactly that, let the feeling show in the tone. The same for calling the
+learner by name nearly every text. No extra request. The third repetition is what it stops, not the second; not tried with a real key.

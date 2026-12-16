@@ -37,7 +37,7 @@ export function AffectionSay({ stage, say, onDone }: Props) {
       const r = s?.rect();
       const p = s?.pointOf(say.targetId as 'player');
       if (!r || !p) return;
-      setAt({ x: Math.min(Math.max(p.x, 120), Math.max(120, r.width - 120)), y: Math.max(p.y - 16, 96) });
+      setAt({ x: Math.min(Math.max(p.x, 120), Math.max(120, r.width - 120)), y: Math.max(p.y - 30, 96) });
     };
     place();
     const id = window.setInterval(place, 400);
@@ -69,7 +69,7 @@ export function AffectionSay({ stage, say, onDone }: Props) {
         aria-label="Nghe lại"
         title="Nghe lại"
       >
-        <Icon icon={Volume2} size={16} />
+        <Icon icon={Volume2} size={14} />
       </button>
     </div>
   );

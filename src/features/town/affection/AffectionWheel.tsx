@@ -7,15 +7,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ArrowUpFromLine, Baby, Hand, HandHeart, Handshake, Heart, HeartHandshake, Smile, Sparkles, Users, X, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
-import { actsFor, declineOf, type AffectionAct, type DeclineWhy } from '../../../core/town/affection';
+import { actsFor, declineOf, declineUntil, type AffectionAct, type DeclineWhy } from '../../../core/town/affection';
 import type { TownLife } from '../../../core/town/life';
 import { recordAffection } from '../../../core/town/lifeStore';
 import { marriedLife } from '../../../core/town/romance';
+import type { PlaceId } from '../../../data/townWorld';
 import { suitorOf } from '../../../data/romance';
 import { asIs, tl } from '../../../i18n';
 import type { AffectionPerson } from './affectionModel';
-import { affectionLine, kidVoice, partnerVoice } from '../../../core/town/affectionLines';
-import type { AffectionSaySpeech } from './AffectionSay';
+import { affectionLine, declineSay, kidVoice, partnerVoice } from '../../../core/town/affectionLines';
+import { AFFECTION_SAY_MS, type AffectionSaySpeech } from './AffectionSay';
 import type { TownStageHandle } from '../engine/stage';
 import './affection.css';
 
@@ -58,21 +59,26 @@ function actLabel(act: AffectionAct): string {
   }
 }
 
-/** What the partner does and says when they step back (shown in the toast). */
-function declineLine(why: DeclineWhy, name: string): string {
+/** The line said last stepping back (never twice in a row). */
+let lastNo: string | null = null;
+
+/** Why the partner stepped back and what helps (the toast); what they say is heard, over their head (onSay). */
+function declineLine(why: DeclineWhy, name: string, until: ReturnType<typeof declineUntil>): string {
   switch (why) {
     case 'apart':
-      return tl`${name} lùi lại: “Mình đang ở riêng mà. Đừng thế.”`;
+      return 'Hai người đang ở riêng.';
     case 'filing':
-      return tl`${name} quay đi: “Giấy tờ còn đó. Đừng làm mọi chuyện khó hơn.”`;
+      return 'Đơn ly hôn còn đang chờ.';
     case 'quarrel':
-      return tl`${name} khoanh tay: “Chuyện hôm qua mình còn chưa nói xong đâu.”`;
+      return tl`Còn chuyện chưa nói xong. Nói chuyện với ${name} trước đã.`;
     case 'cold':
-      return tl`${name} lùi lại: “Mình còn giận. Để lúc khác.”`;
+      return until === 'tomorrow'
+        ? tl`${name} còn giận. Mai tìm nói chuyện làm lành.`
+        : tl`${name} còn giận. Nói chuyện để làm lành.`;
     case 'cool':
-      return tl`${name} né đi: “Dạo này bạn có để ý gì tới mình đâu.”`;
+      return tl`${name} thấy bị bỏ bê. Ghé nói chuyện vài hôm là ấm lại.`;
     case 'distance':
-      return tl`${name} lắc đầu: “Cho mình vài ngày để nghĩ đã.”`;
+      return tl`${name} cần thêm ${until} ngày để nghĩ.`;
   }
 }
 
@@ -148,8 +154,17 @@ export function AffectionWheel({ stage, people, life, gender, onToast, onSay, on
       const partnerMale = suitorOf(w.who)?.courtedBy === 'female';
       const leanBy = gender === 'female' && partnerMale ? 'player' : 'other';
       const ok = s.affection?.({ kind: 'partner', id: w.who, act, declined: !!why, leanBy }) ?? false;
-      if (ok && why) onToast(declineLine(why, person.name));
-      else if (ok) {
+      if (ok && why) {
+        s.emote(w.who as PlaceId, 'frown');
+        const line = declineSay(why, Math.random(), lastNo);
+        lastNo = line.id;
+        const voice = partnerVoice(w.who);
+        if (voice) onSay({ key: t, en: line.en, vi: line.vi, voice, targetId: w.who });
+        // (why and for how long, once the line is heard: at once it lay under the bubble)
+        const reason = declineLine(why, person.name, declineUntil(life, w.who, why, t));
+        if (voice) window.setTimeout(() => onToast(reason), AFFECTION_SAY_MS);
+        else onToast(reason);
+      } else if (ok) {
         const line = affectionLine(w, act, Math.random());
         const voice = partnerVoice(w.who);
         if (line && voice) onSay({ key: t, en: line.en, vi: line.vi, voice, targetId: w.who });

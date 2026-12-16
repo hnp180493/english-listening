@@ -424,6 +424,91 @@ const apologyNeglect: DramaScene = {
   ],
 };
 
+// ───────────────────────── dating: led into the house, unasked ─────────────────────────
+
+// (owner, 2026-12-16: "nắm tay người yêu dắt vào nhà thì drama cãi nhau"; everybody's after Lily's, park.ts.) They never
+// agreed to come in, so pushing or laughing it off is always the wrong answer, and the way back is to say what was wrong.
+// Daniel is politely English: "a little warning, that's all" means he is upset. The careless answer is the literal one.
+const quarrelHome: DramaScene = {
+  id: 'school-quarrel-home',
+  title: 'Cãi nhau: dắt về nhà không nói trước',
+  scene: 'Bạn dắt tay Daniel vào nhà. Daniel đứng ngay ngắn cạnh cửa, cuốn sách kẹp dưới tay, cây dù chưa buông.',
+  lines: [
+    { ...L('qh', 1, 'them', 'Ah. I rather thought we were going to the library.', 'À. Anh cứ nghĩ là mình đang đi thư viện.'), mood: 'confused' },
+    L('qh', 2, 'them', "It's a lovely house. I'm sure there's a good reason.", 'Nhà đẹp lắm. Chắc là có lý do chính đáng.'),
+    { ...L('qh', 3, 'them', "I would've liked a little warning, that's all.", 'Anh chỉ mong được báo trước một chút, vậy thôi.'), mood: 'serious' },
+    L('qh', 4, 'them', 'May I ask what this is about?', 'Anh hỏi được không, chuyện này là sao?'),
+    L('qh', 5, 'you', 'You may. I should have asked you first. We can leave now.', 'Anh hỏi được chứ. Lẽ ra em phải hỏi anh trước. Mình ra ngoài ngay cũng được.'),
+    L('qh', 6, 'you', 'I thought you needed a break from your books.', 'Em nghĩ anh cần nghỉ đọc sách một bữa.'),
+    L('qh', 7, 'you', "It's nothing. Don't be so English about it.", 'Có gì đâu. Anh đừng có khách sáo kiểu Anh thế.'),
+    { ...L('qh', 8, 'them', "Thank you. In that case, I'd love a cup of tea.", 'Cảm ơn em. Vậy thì anh rất muốn một tách trà.'), mood: 'gentle' },
+    { ...L('qh', 9, 'them', "How kind. You didn't mention it on the way, though.", 'Em chu đáo quá. Nhưng lúc đi em đâu có nhắc gì.'), mood: 'hurt' },
+    { ...L('qh', 10, 'them', "Then I'll be very English, and say good night.", 'Vậy anh xin khách sáo đúng kiểu Anh, và chúc em ngủ ngon.'), mood: 'serious' },
+    { ...L('qh', 11, 'them', "I'll be honest, for once. I didn't feel comfortable.", 'Để anh nói thật một lần. Anh thấy không thoải mái.'), mood: 'nervous' },
+    L('qh', 12, 'you', "I'm sorry, Daniel. I didn't even notice. Thank you for telling me.", 'Em xin lỗi, Daniel. Em còn không nhận ra. Cảm ơn anh đã nói.'),
+    L('qh', 13, 'you', "You'll get used to it.", 'Rồi anh sẽ quen thôi.'),
+    { ...L('qh', 14, 'them', "That helps more than you'd think. Shall I put the kettle on?", 'Câu đó có ích hơn em tưởng đấy. Anh đun nước nhé?'), mood: 'gentle' },
+    { ...L('qh', 15, 'them', "I'd rather not. Good night.", 'Anh không muốn quen. Chúc em ngủ ngon.'), mood: 'serious' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('qh', 1), id('qh', 2), id('qh', 3)] },
+    { kind: 'question', about: id('qh', 3), q: 'Daniel thật sự thấy thế nào?', options: [{ id: 'upset', vi: 'Khó chịu vì bị đưa tới mà không được hỏi' }, { id: 'fine', vi: 'Không sao, chỉ góp ý nhỏ cho vui' }, { id: 'house', vi: 'Thích căn nhà và muốn xem thêm' }], answer: 'upset', hit: 'home-why' },
+    {
+      kind: 'intent',
+      ask: [id('qh', 4)],
+      options: [
+        { label: 'Nhận là phải hỏi Daniel trước, ra ngoài ngay cũng được', say: id('qh', 5), reply: [id('qh', 8)], right: true },
+        { label: 'Bảo có gì đâu, đừng khách sáo kiểu Anh', say: id('qh', 7), reply: [id('qh', 10)], right: false },
+        { label: 'Bảo Daniel cần nghỉ đọc sách một bữa', say: id('qh', 6), reply: [id('qh', 9)], right: false, hit: 'home-late' },
+      ],
+      hit: 'home-left',
+    },
+    {
+      kind: 'intent',
+      ask: [id('qh', 11)],
+      options: [
+        { label: 'Xin lỗi vì không nhận ra, cảm ơn Daniel đã nói thật', say: id('qh', 12), reply: [id('qh', 14)], right: true },
+        { label: 'Bảo rồi Daniel sẽ quen', say: id('qh', 13), reply: [id('qh', 15)], right: false },
+      ],
+      hit: 'home-left',
+      when: { hit: 'home-late' },
+    },
+  ],
+  // they stay unless an answer sent them home: a question misheard does not
+  lost: ['home-left'],
+};
+
+const coldHome: DramaScene = {
+  id: 'school-cold-home',
+  title: 'Daniel còn giận',
+  scene: 'Hôm sau, Daniel lau bảng sau giờ học, chào bạn lịch sự hơn mọi ngày một chút.',
+  lines: [
+    { ...L('ch', 1, 'them', "Good afternoon. Mind the floor, it's just been washed.", 'Chào em. Cẩn thận sàn, mới lau xong.'), mood: 'serious' },
+    L('ch', 2, 'them', 'A good class today. Everyone did their homework.', 'Hôm nay lớp học tốt. Ai cũng làm bài tập.'),
+    L('ch', 3, 'them', "We practised asking politely. May I, could I. It's not difficult, really.", 'Bọn anh luyện cách hỏi lịch sự. Xin phép, có thể không. Có khó gì đâu.'),
+    L('ch', 4, 'them', 'Well. Thirty essays to mark.', 'Thôi. Anh còn ba mươi bài luận phải chấm.'),
+  ],
+  blocks: [{ kind: 'spot', lines: [id('ch', 1), id('ch', 2), id('ch', 3), id('ch', 4)], at: id('ch', 3), hit: 'cold-why' }],
+};
+
+const apologyHome: DramaScene = {
+  id: 'school-apology-home',
+  title: 'Xin lỗi Daniel',
+  scene: 'Daniel kéo một cái ghế học trò ra cho bạn, rồi ngồi xuống cái bên cạnh.',
+  lines: [
+    { ...L('ah', 1, 'them', 'In a full sentence, please. What are you sorry for?', 'Nói đủ câu giúp anh nhé. Em xin lỗi vì điều gì?'), mood: 'serious' },
+    L('ah', 2, 'them', 'You took me to your house without a word of warning.', 'Em đưa anh về nhà em mà không báo trước một lời.'),
+    { ...L('ah', 3, 'them', 'Full marks. Now, would you like to invite me properly?', 'Điểm tuyệt đối. Giờ em có muốn mời anh cho đàng hoàng không?'), mood: 'gentle' },
+    { ...L('ah', 4, 'them', 'One small mistake, but I understood you. Do ask me next time.', 'Sai một chỗ nhỏ, nhưng anh hiểu ý em. Lần sau nhớ hỏi anh nhé.'), mood: 'tease' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },
+    { kind: 'typed', line: id('ah', 2), chunk: 'a word of warning', hit: 'apology-words' },
+    { kind: 'say', lines: [id('ah', 3)], when: { not: 'apology-words' } },
+    { kind: 'say', lines: [id('ah', 4)], when: { hit: 'apology-words' } },
+  ],
+};
+
 // ───────────────────────── a cool day, the birthday ─────────────────────────
 
 const cool1: DramaScene = {
@@ -646,6 +731,7 @@ export const PACK: DramaPack = {
     outing: { quarrel: quarrelOuting, cold: coldOuting, apology: apologyOuting },
     neglect: { quarrel: quarrelNeglect, cold: coldNeglect, apology: apologyNeglect },
   },
+  home: { quarrel: quarrelHome, cold: coldHome, apology: apologyHome },
   birthday: { tell: birthdayTell, day: birthdayDay },
   cool: [cool1, cool2],
   separation,

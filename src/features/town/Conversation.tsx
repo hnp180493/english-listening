@@ -17,10 +17,10 @@ import { NEXT_GUARD_MS } from '../dictation/constants';
 import { dictationAudio, safeDecode, type DictationAudio } from '../dictation/decodeCache';
 import { reviewNoteVi } from '../dictation/pageModel';
 import { Coin, Portrait, SoundBars, type PortraitMood } from './art';
-import { heartsOf, type FriendView } from '../../core/town/friendship';
+import { stepsOf, type FriendView } from '../../core/town/friendship';
 import FriendHearts from './friends/FriendHearts';
 import GiftGive from './friends/GiftGive';
-import { answerMood, endMood, heartsText, pointsText, type GiftReactionView } from './friends/friendModel';
+import { answerMood, endMood, pointsHearts, pointsText, type GiftReactionView } from './friends/friendModel';
 import { useCanGift } from './friends/useCanGift';
 import { soundAlikeNote, talkSummary, typedVerdictOf, verdictOf, type Verdict } from './shellModel';
 import { stopSfx } from './sfx';
@@ -170,7 +170,7 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
             <span className="town-talk-place"> · {place.name}</span>
           </span>
           {/* nothing before the first point is won */}
-          <FriendHearts friend={friend} name={place.resident} onJournal={onJournal} fresh={done && heartsOf(friend.points) > (results[0]?.heartsBefore ?? 0)} />
+          <FriendHearts friend={friend} name={place.resident} onJournal={onJournal} fresh={done && stepsOf(friend.points) > stepsOf(results[results.length - 1]?.conversation?.friendBefore ?? friend.points)} />
           {/* the five steps on their own line: on the name's line they squeezed the place name onto two */}
           {!done && (
             <div className="town-talk-meta">
@@ -181,7 +181,7 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
                   return <li key={t.line.id} className={'town-step' + cls} aria-hidden="true" />;
                 })}
               </ol>
-              <span className="town-talk-kind">Trò chuyện nhanh</span>
+              <span className="town-talk-kind">{turn?.once ? 'Mỗi câu nghe một lần' : 'Trò chuyện nhanh'}</span>
             </div>
           )}
         </div>
@@ -194,6 +194,7 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
       </p>
 
       {!done && index === 0 && street?.scene && <p className="town-ep-scene">{street.scene}</p>}
+      {!done && index === 0 && turn?.once && <p className="town-ep-scene">{tl`${place.resident} nói với bạn như với người nhà: nói một lần, tốc độ bình thường. Hiểu câu nào được thêm xu câu đó.`}</p>}
       {done || !turn ? (
         <TalkResult place={place} results={results} met={met} onLeave={onLeave} onAgain={onAgain} onGiven={given} onShop={onShop} street={street} onInvite={onInvite} />
       ) : (
@@ -244,6 +245,8 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
   // a wrong pick that sounds like the line: where the two differ by ear (kept on a phone too)
   const [alikeNote, setAlikeNote] = useState<string | null>(null);
   const answeredAt = useRef(0);
+  // a close friend says it once, at full speed ("kiểu người nhà"): nothing to hear again until it is answered
+  const once = !!turn.once && !result;
 
   const player = useLinePlayer(
     audio,
@@ -256,6 +259,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
       setTally(tallyRef.current);
     }, []),
     voice,
+    once,
   );
   const { canSpeak, playing, pending, play, stop } = player;
   const pendingKind = useSpeechPendingKind();
@@ -373,8 +377,14 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
 
   // Shared practice keys (Cài đặt → Phím tắt): nghe lại / chậm / sang câu tiếp — same as Chép chính tả
   useShortcuts({
-    replay: () => void play('normal', { toggle: false }),
-    slow: () => void play('slow', { toggle: false }),
+    replay: () => {
+      if (once && canAnswer(tallyRef.current)) return false;
+      void play('normal', { toggle: false });
+    },
+    slow: () => {
+      if (once) return false;
+      void play('slow', { toggle: false });
+    },
     skip: () => {
       if (!answeredAt.current) return false;
       goNext();
@@ -461,10 +471,19 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
           <span className="town-bubble-text" aria-live="polite">
             {status}
           </span>
-          <div className="town-bubble-actions" role="group" aria-label="Nghe câu">
-            {listenBtn('normal', heard ? 'Nghe lại' : 'Nghe', heard ? RotateCcw : Play, heard ? 'btn-soft' : 'btn-primary', CONNECTED_TITLE, heard ? 'Nghe' : 'Nghe lại')}
-            {listenBtn('slow', 'Chậm', Turtle, 'btn-ghost', CONNECTED_SLOW_TITLE)}
-          </div>
+          {/* said once: a button only while it has not sounded (a browser that does not let a page speak by itself) */}
+          {once ? (
+            !heard && (
+              <div className="town-bubble-actions" role="group" aria-label="Nghe câu">
+                {listenBtn('normal', 'Nghe', Play, 'btn-primary', CONNECTED_TITLE)}
+              </div>
+            )
+          ) : (
+            <div className="town-bubble-actions" role="group" aria-label="Nghe câu">
+              {listenBtn('normal', heard ? 'Nghe lại' : 'Nghe', heard ? RotateCcw : Play, heard ? 'btn-soft' : 'btn-primary', CONNECTED_TITLE, heard ? 'Nghe' : 'Nghe lại')}
+              {listenBtn('slow', 'Chậm', Turtle, 'btn-ghost', CONNECTED_SLOW_TITLE)}
+            </div>
+          )}
         </div>
       ) : (
         <div className="town-bubble is-said">
@@ -714,7 +733,7 @@ function TalkResult({ place, results, met, onLeave, onAgain, onGiven, onShop, st
           {s.typedRight !== null && <li>Gõ lại cụm vừa nghe: {s.typedRight ? 'đúng' : 'chưa đúng'}</li>}
           {gained !== 0 && conv && (
             <li>
-              Thân với {place.resident}: {pointsText(gained)} · {heartsText(heartsOf(conv.friendAfter))}
+              Thân với {place.resident}: {pointsText(gained)} · {pointsHearts(conv.friendAfter)}
             </li>
           )}
           {s.levelTitle && <li>Danh hiệu mới: {s.levelTitle}</li>}

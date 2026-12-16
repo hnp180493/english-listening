@@ -1306,7 +1306,7 @@ export const SUITOR: Suitor = {
       scene: 'Zoe dựng một montage ngắn: siêu âm, ghế xe, tiếng cười — rồi nhìn bạn.',
       kid: 'some',
       lines: [
-        { who: 'them', en: "I'm making {kid}'s first film. Already.", vi: 'Em đang làm phim đầu đời của {kid}. Từ giờ.', mood: 'happy' },
+        { who: 'them', en: "I'm making our baby's first film. Already.", vi: 'Em đang làm phim đầu đời của {kid}. Từ giờ.', mood: 'happy' },
         { who: 'you', en: 'Can I pick the music?', vi: 'Anh chọn nhạc được không?' },
         { who: 'them', en: 'One song. You can pick one song.', vi: 'Một bài. Anh được chọn một bài thôi.', mood: 'laugh' },
         { who: 'narr', vi: '{kid} ngáp một cái thật to, đúng giữa cảnh đẹp nhất.' },
@@ -1319,9 +1319,9 @@ export const SUITOR: Suitor = {
       scene: 'Rạp mở suất sáng chỉ cho nhà mình. Bỏng ngô ngọt, ghế nhung còn ấm.',
       kid: 'some',
       lines: [
-        { who: 'them', en: 'Private screening. Just us and {kid}. Best audience.', vi: 'Suất riêng. Chỉ mình với {kid}. Khán giả đẹp nhất.', mood: 'love' },
+        { who: 'them', en: 'Private screening. Just us and the little one. Best audience.', vi: 'Suất riêng. Chỉ mình với {kid}. Khán giả đẹp nhất.', mood: 'love' },
         { who: 'you', en: 'What are we watching?', vi: 'Mình xem gì?' },
-        { who: 'them', en: "{kid}'s first year. All of it. Even the loud nights.", vi: 'Năm đầu của {kid}. Đủ cả. Kể cả mấy đêm khóc ầm ĩ.', mood: 'moved' },
+        { who: 'them', en: "Our baby's first year. All of it. Even the loud nights.", vi: 'Năm đầu của {kid}. Đủ cả. Kể cả mấy đêm khóc ầm ĩ.', mood: 'moved' },
         { who: 'narr', vi: '{kid} ngủ gục trên đùi bạn trước khi phim hết.' },
         { who: 'them', en: 'Asleep before the end. Just like you.', vi: 'Ngủ trước khi hết phim. Y như anh.', mood: 'laugh' },
       ],
@@ -1345,9 +1345,9 @@ export const SUITOR: Suitor = {
     scene: 'Phòng ngủ đêm khuya. Zoe quay chậm một vòng quanh nôi bằng điện thoại, rồi tắt máy.',
     lines: [
       { who: 'narr', vi: 'Đèn ngủ ấm. Zoe đứng nhìn {kid} lâu hơn mọi cảnh quay từng làm.' },
-      { who: 'them', en: "I filmed {kid} sleeping. Then I stopped. Some scenes are just for us.", vi: 'Em quay {kid} ngủ. Rồi tắt. Có những cảnh chỉ dành cho mình thôi.', mood: 'gentle' },
+      { who: 'them', en: "I filmed the baby sleeping. Then I stopped. Some scenes are just for us.", vi: 'Em quay {kid} ngủ. Rồi tắt. Có những cảnh chỉ dành cho mình thôi.', mood: 'gentle' },
       { who: 'you', en: 'Good call, director.', vi: 'Chọn đúng đấy, đạo diễn.' },
-      { who: 'them', en: "I don't need to film everything now. I just want to be here. With you. With {kid}.", vi: 'Giờ em không cần quay mọi thứ nữa. Em chỉ muốn ở đây. Với anh. Với {kid}.', mood: 'love', pose: 'front' },
+      { who: 'them', en: "I don't need to film everything now. I just want to be here. With you. With our baby.", vi: 'Giờ em không cần quay mọi thứ nữa. Em chỉ muốn ở đây. Với anh. Với {kid}.', mood: 'love', pose: 'front' },
     ],
   },
 };

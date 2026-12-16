@@ -15,7 +15,7 @@ vi.mock('../../../data/stories', async () => {
   return { RESIDENT_ARCS: [f.FIXTURE_ARC], residentArc: (id: string) => (id === 'cafe' ? f.FIXTURE_ARC : undefined) };
 });
 
-const { answerMood, endMood, giftReaction, heartsText, lockText, pointsText, residentJournal, toNextText } = await import('./friendModel');
+const { answerMood, endMood, giftReaction, goldText, heartsText, lockText, pointsText, residentJournal, toNextText } = await import('./friendModel');
 const { addChoice, addFacts, addFriendSide, emptyTownProgress, updateEpisode } = await import('../../../core/town/progress');
 
 const NOW = new Date(2026, 10, 21, 10, 0).getTime();
@@ -25,7 +25,12 @@ describe('the words', () => {
   it('hearts, points, what is left, what an episode waits for', () => {
     expect(heartsText(3)).toBe('3/10 tim');
     expect(toNextText({ hearts: 3, toNext: 35 })).toBe('Còn 35 điểm nữa tới tim thứ 4.');
-    expect(toNextText({ hearts: 10, toNext: null })).toBe('Đã đủ 10 tim.');
+    expect(heartsText(10, 3)).toBe('3/10 tim vàng');
+    expect(toNextText({ hearts: 10, gold: 2, toNext: 40 })).toBe('Còn 40 điểm nữa tới tim vàng thứ 3.');
+    expect(toNextText({ hearts: 10, gold: 10, toNext: null })).toBe('Cả 10 tim đã thành vàng.');
+    expect(goldText({ hearts: 9, gold: 0 }, 'Emma')).toBe('');
+    expect(goldText({ hearts: 10, gold: 0 }, 'Emma')).toBe('Tới 3 tim vàng, Emma sẽ tự ghé nhà bạn chơi.');
+    expect(goldText({ hearts: 10, gold: 6 }, 'Emma')).toContain('mỗi câu nghe một lần');
     expect(pointsText(80)).toBe('+80 điểm thân thiết');
     expect(pointsText(-20)).toBe('−20 điểm thân thiết');
     expect(lockText({ hearts: 4, facts: 0 }, 'Emma')).toBe('Cần 4 tim');

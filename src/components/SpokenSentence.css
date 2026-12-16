@@ -44,12 +44,7 @@
 
 button.ss-block {
   cursor: pointer;
-  transition:
-    background-color var(--dur) var(--ease),
-    transform 80ms var(--ease);
-}
-button.ss-block:active {
-  transform: translateY(1px);
+  transition: background-color var(--dur) var(--ease);
 }
 button.ss-block:focus-visible {
   outline: 2px solid var(--ss-color);
@@ -121,6 +116,10 @@ button.ss-block.is-active:hover {
 }
 .ss-block.is-active::after {
   background: var(--ss-color);
+}
+/* pressed: a tint, never a move (a block 1px lower could bring up its box's scrollbar and rewrap the line) */
+button.ss-block.is-changed:active {
+  background: color-mix(in srgb, var(--ss-color) 22%, transparent);
 }
 /* a block that says itself (tapToHear): a hint on hover, lit while it is said; never selects its text (a double
    click selected "fə-rə" instead of playing it), never changes its size (background and an inset shadow only) */

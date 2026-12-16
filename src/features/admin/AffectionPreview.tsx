@@ -11,7 +11,7 @@ import { pairDrive, type PairAct } from '../town/three/chars/pairPose';
 import { armSize } from '../town/three/chars/armSize';
 import { passerLook, profileLook } from '../town/three/chars/looks';
 import { avatarOf } from '../town/three/chars/vrmPeople';
-import { carrySpot, DECLINE_SPEC, KID_SPECS, liftHeight, pairGap, PARTNER_SPECS, tossHeight, type ActSpec } from '../town/affection/pairStage';
+import { carrySpot, DECLINE_BACK, DECLINE_SPEC, DECLINE_TURN, declineAway, declineStep, KID_SPECS, liftHeight, pairGap, PARTNER_SPECS, tossHeight, type ActSpec } from '../town/affection/pairStage';
 import type { CharacterLook } from '../town/three/contracts';
 
 const at = new Vector3();
@@ -45,7 +45,8 @@ const PARTNER: readonly { name: string; spec: ActSpec }[] = [
   { name: 'Tựa vai', spec: PARTNER_SPECS.lean },
   { name: 'Bế bổng', spec: PARTNER_SPECS.lift },
   { name: 'Đập tay', spec: PARTNER_SPECS.five },
-  { name: 'Từ chối', spec: DECLINE_SPEC },
+  { name: 'Từ chối: giơ tay chặn', spec: { ...DECLINE_SPEC, key: 0.28 } },
+  { name: 'Từ chối: quay đi', spec: DECLINE_SPEC },
 ];
 const KIDS: readonly { name: string; spec: ActSpec }[] = [
   { name: 'Ôm', spec: KID_SPECS.hug },
@@ -129,7 +130,12 @@ async function drawAct(cs: readonly (HTMLCanvasElement | null)[], pair: Pair, ac
     A.animator.pair = pairDrive({ act: pose, role: 'b', k: spec.key, w: 1, side: sideA });
     B.animator.pair = pairDrive({ act: pose, role: 'a', k: spec.key, w: 1, side: sideB });
   }
-  if (pose === 'decline') hb += 0.9;
+  if (pose === 'decline') {
+    // (turned to the camera's side: from facing −x to +z)
+    sideB = 1;
+    hb -= DECLINE_TURN * declineAway(spec.key);
+    bx += DECLINE_BACK * declineStep(spec.key);
+  }
   A.root.position.set(ax, 0, az);
   B.root.position.set(bx, bUp, bz);
   A.setHeading(ha, true);

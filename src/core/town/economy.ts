@@ -38,6 +38,9 @@ export const CONVERSATION_BONUS = 5;
 /** Xu on top of the line's own for a typed check typed right (with or without the hint): typing is harder than a pick. */
 export const TYPED_BONUS = 2;
 
+/** Xu on top of each line understood in a talk "kiểu người nhà" (./friendship GOLD_CLOSE_TALK): said once, no replay. */
+export const ONCE_BONUS = 1;
+
 /** The extra xu of a typed check: TYPED_BONUS when it was typed right, 0 otherwise (and for a pick). */
 export function typedBonus(typed: TypedMark | null | undefined): number {
   return typed === 'ok' || typed === 'helped' ? TYPED_BONUS : 0;
@@ -336,15 +339,16 @@ export interface AnswerEffect {
  * day's counters and any daily task just reached. The input is not changed. An unusable line id changes nothing.
  * A line of an episode is kept as understood, never as a first listen (keptOutcome), and paid by storyLineReward.
  * `typed`: the line was a typed check (./typing), not a pick: it is counted in the typed checks of `device`
- * (progress `typed`, the town's real measure) and, typed right, pays TYPED_BONUS more.
+ * (progress `typed`, the town's real measure) and, typed right, pays TYPED_BONUS more. `once`: the line was said once
+ * with no way to hear it again (a close friend's talk): understood, it pays ONCE_BONUS more.
  */
-export function applyAnswer(progress: TownProgress, lineId: string, outcome: LineOutcome, now: number, device: string, typed?: TypedMark | null): AnswerEffect {
+export function applyAnswer(progress: TownProgress, lineId: string, outcome: LineOutcome, now: number, device: string, typed?: TypedMark | null, once = false): AnswerEffect {
   const prevBest = (isLineId(lineId) && lineProgress(progress, lineId)?.best) || 0;
   const kept = keptOutcome(lineId, outcome);
   const recorded = recordLine(progress, lineId, kept, now);
   if (recorded === progress) return { progress, reward: 0, tasksPaid: [], prevBest, typedXu: 0 };
   const typedXu = outcome === 'wrong' ? 0 : typedBonus(typed);
-  const reward = (isStoryLineId(lineId) ? storyLineReward(prevBest, outcome) : lineReward(prevBest, outcome)) + typedXu;
+  const reward = (isStoryLineId(lineId) ? storyLineReward(prevBest, outcome) : lineReward(prevBest, outcome)) + typedXu + (once && outcome !== 'wrong' ? ONCE_BONUS : 0);
   const counted = typed ? addTyped(recorded, device, typed === 'ok' && outcome !== 'wrong') : recorded;
   const noted = noteLine(addEarned(counted, device, reward), kept, now, device);
   return { progress: noted.progress, reward, tasksPaid: noted.tasksPaid, prevBest, typedXu };

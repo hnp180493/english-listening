@@ -28,16 +28,17 @@ import { townOverview, type TownOverview } from './overview';
 import { applyEpisodeFinish, applyEpisodeGist, daysUntilRelisten, dueRelisten, episodeDueDay, gistChoices, nextEpisode, speakerName, storyChoices, type EpisodeMode } from './episodes';
 import { choiceOf, emptyTownProgress, episodeProgress, knowsFact, lineProgress, mergeTownProgress, parseTownProgress, townDay, type LineBest, type TownProgress } from './progress';
 import {
-  allHearts,
-  courtHearts,
   applyChatFriendship,
   applyHello,
   buyGift,
+  friendGold,
   friendHearts,
   friendPoints,
   giftInHand,
   giveGift,
+  GOLD_CLOSE_TALK,
   heartCheer,
+  heartSteps,
   metToday,
   recordChoice,
   settleFacts,
@@ -132,7 +133,7 @@ function celebrationOf(kind: TownCelebration['kind'], id: string): TownCelebrati
   return g ? { key: `egg:${id}`, kind, id, label: 'Được tặng một quả trứng', detail: EGG_GRANT_LABEL[g] } : null;
 }
 
-/** A new friendship heart with a resident (one celebration for the highest heart a write reached). */
+/** A new friendship heart, red or golden, with a resident (one celebration for the highest heart a write reached). */
 function friendCelebrations(before: Readonly<Record<string, number>>, after: Readonly<Record<string, number>>): TownCelebration[] {
   const out: TownCelebration[] = [];
   for (const id of Object.keys(after)) {
@@ -204,7 +205,7 @@ export function commitTown(next: TownProgress, now: number = Date.now(), review?
     const fixed = device ? fixDayTasks(next, townDay(now), device, stored) : next;
     // the facts finished episodes teach (./friendship settleFacts), then eggs and achievements (./unlocks)
     settled = settleTown(settleFacts(fixed, now), now, review);
-    friends = friendCelebrations({ ...allHearts(stored), ...courtHearts(stored) }, { ...allHearts(settled.progress), ...courtHearts(settled.progress) });
+    friends = friendCelebrations(heartSteps(stored), heartSteps(settled.progress));
   } catch {
     // a settle that fails must never lose the write itself
   }
@@ -301,6 +302,8 @@ export interface TownTurn {
    * docs/town.md §13): the gap to type. Absent on every other line.
    */
   typing?: TypingTask;
+  /** "Kiểu người nhà" (a close friend, ./friendship GOLD_CLOSE_TALK): said once at full speed, not again before the answer. */
+  once?: boolean;
   /** A street talk (docs/town.md §14): what the learner's character said just before this line (shown, voiced). */
   before?: StreetBefore;
 }
@@ -337,13 +340,15 @@ interface Conversation {
   result: TownConversationResult | null;
   /** Met out in the town and talked to there (docs/town.md §14): a little more friendship (./friendship). */
   street: boolean;
+  /** "Kiểu người nhà": each line said once, a little more xu for each one understood (./economy ONCE_BONUS). */
+  once: boolean;
 }
 
 /** The conversation going on in this tab (page state: a reload simply starts a new one). */
 let conversation: Conversation | null = null;
 
 function newConversation(placeId: string, lineIds: string[] | null, progress: TownProgress, street = false): Conversation {
-  return { placeId, lineIds, answers: new Map(), outcomes: [], earned: 0, heartsBefore: friendHearts(progress, placeId), friendBefore: friendPoints(progress, placeId), result: null, street };
+  return { placeId, lineIds, answers: new Map(), outcomes: [], earned: 0, heartsBefore: friendHearts(progress, placeId), friendBefore: friendPoints(progress, placeId), result: null, street, once: lineIds !== null && friendGold(progress, placeId) >= GOLD_CLOSE_TALK };
 }
 
 export type TownConversationStart =
@@ -376,12 +381,15 @@ export function startTownConversation(placeId: string, street = false): TownConv
   const own = new Set(lines.map((l) => l.id));
   const pool = placeLines(placeId).filter((l) => !own.has(l.id));
   conversation = newConversation(placeId, lines.map((l) => l.id), progress, street);
+  const once = conversation.once;
   // a look-alike pair is never made of another line of this conversation (its meaning would be easy to rule out)
   const said = new Set(lines.map((l) => l.id));
   const turns: TownTurn[] = lines.map((line, i) => {
     const before = plan[i].before;
-    return { line, choices: choicesFor(line, pool, choiceSeed(progress, line.id), said), ...(before ? { before } : {}) };
+    return { line, choices: choicesFor(line, pool, choiceSeed(progress, line.id), said), ...(before ? { before } : {}), ...(once ? { once } : {}) };
   });
+  // a close friend says each line once: hard enough, nothing to type on top of it
+  if (once) return { ok: true, place, turns };
   // one line of the five is typed: a line never answered before if there is one; the seed moves with every answer
   const seed = lines.reduce((sum, l) => sum + choiceSeed(progress, l.id), 0);
   const typed = typedIndex(placeId, lines.map((line) => ({ line, met: choiceSeed(progress, line.id) > 0 })), seed);
@@ -496,7 +504,7 @@ export function recordTownAnswer(line: TownLine, outcome: LineOutcome, now: numb
   const device = townDevice();
   const placeId = placeOfLineId(line.id);
   const heartsBefore = placeId ? friendHearts(before, placeId) : 0;
-  const answer = applyAnswer(before, line.id, outcome, now, device, typed);
+  const answer = applyAnswer(before, line.id, outcome, now, device, typed, conv?.once ?? false);
   let next = answer.progress;
   let bonus = 0;
   const tasksPaid = [...answer.tasksPaid];

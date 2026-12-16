@@ -13,7 +13,7 @@ export const KID_LINES: KidLines = {
       scene: 'Sáng sớm ở nhà, {kid} vừa thức dậy trong nôi.',
       lines: [
         { who: 'narr', vi: 'Nắng sớm lọt qua rèm, chiếu lên tấm chăn len bà Grace đan. {kid} mở mắt, nhìn quanh.' },
-        { who: 'them', en: 'Come here, quick! Look at {kid}!', vi: 'Lại đây, nhanh lên! Nhìn {kid} kìa!' },
+        { who: 'them', en: 'Come here, quick! Look at the baby!', vi: 'Lại đây, nhanh lên! Nhìn {kid} kìa!' },
         { who: 'narr', vi: 'Bé nhìn bạn, rồi khóe miệng cong lên thành một nụ cười nhỏ xíu.' },
         { who: 'them', en: 'Did you see that? A real smile!', vi: 'Thấy chưa? Cười thật đó!' },
         { who: 'you', en: "I saw it. That's the best thing ever.", vi: 'Thấy rồi. Đáng yêu nhất trên đời.' },
@@ -42,7 +42,7 @@ export const KID_LINES: KidLines = {
       lines: [
         { who: 'them', en: "It's so nice out. Good idea to take a walk.", vi: 'Trời đẹp quá. Đi dạo đúng là ý hay.' },
         { who: 'narr', vi: 'Emma chạy ra từ quán, tay còn cầm khăn lau, ghé nhìn vào xe nôi và thì thầm: “Dễ thương quá!”' },
-        { who: 'them', en: 'Look, {kid} is watching the trees.', vi: 'Nhìn kìa, {kid} đang ngắm hàng cây.' },
+        { who: 'them', en: "Look, the baby's watching the trees.", vi: 'Nhìn kìa, {kid} đang ngắm hàng cây.' },
         { who: 'you', en: "Let's get a coffee and sit for a bit.", vi: 'Mua ly cà phê rồi ngồi một lát đi.' },
         { who: 'them', en: "Good idea. But quietly, the baby's asleep.", vi: 'Ý hay. Nhưng nói nhỏ thôi, bé ngủ rồi.' },
         { who: 'narr', vi: 'Hai bạn ngồi ngoài hiên, xe nôi bên cạnh, nghe lá cây xào xạc.' },
@@ -84,7 +84,7 @@ export const KID_LINES: KidLines = {
         { who: 'them', en: 'Give the baby your finger. Go on.', vi: 'Đưa ngón tay cho bé đi. Thử xem.' },
         { who: 'narr', vi: 'Bàn tay bé xíu nắm chặt lấy ngón tay bạn, không chịu buông.' },
         { who: 'you', en: "Wow. That's a strong little hand.", vi: 'Trời. Tay nhỏ mà khỏe ghê.' },
-        { who: 'them', en: 'Listen. {kid} is telling you a story.', vi: 'Nghe nè. {kid} đang kể chuyện đó.' },
+        { who: 'them', en: "Listen. The baby's telling you a story.", vi: 'Nghe nè. {kid} đang kể chuyện đó.' },
         { who: 'narr', vi: '“Ơ... gu... ư...” Bé bập bẹ, như đang kể một chuyện rất dài.' },
         { who: 'them', en: 'One day soon, those will be real words.', vi: 'Chẳng bao lâu nữa, mấy tiếng đó sẽ thành chữ thật.' },
       ],

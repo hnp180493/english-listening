@@ -121,11 +121,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  gap: var(--space-1) var(--space-2);
+  gap: 0 6px;
   width: max-content;
-  max-width: 240px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-lg);
+  max-width: 230px;
+  /* (small: it stands over a head in the world, owner 2026-12-16 "bự dữ vậy, nhỏ lại được không?") */
+  padding: 5px 6px 6px 10px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  line-height: 1.35;
   background: var(--surface-raised);
   color: var(--text);
   box-shadow: var(--shadow-md);
@@ -138,12 +141,23 @@
   overflow-wrap: anywhere;
 }
 .aff-say-vi {
-  grid-column: 1;
+  grid-column: 1 / -1;
   margin: 0;
   color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .aff-say-again {
+  --btn-h: 20px;
+  position: relative;
   grid-column: 2;
   grid-row: 1;
+  min-height: 0;
+}
+/* (a finger's reach round the small button) */
+.aff-say-again::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
 }

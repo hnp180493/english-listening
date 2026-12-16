@@ -143,7 +143,8 @@ city's people always spoke in the browser's voice (owner, 2026-11-25); that rule
   `westbayLineCount`). Cài đặt's voiceEngine 'browser' wins over both.
 - **The town's "cảnh nghe"** (benches, the evening get-togethers; owner, 2026-12-15: "làm giọng gemini đi", reversing
   the browser-voice-only rule of 2026-11-25): the town residents' lines of `OVERHEARD_SCENES` and `EVENT_SCENES` are the
-  optional group `town-scenes` (`src/core/town/townSceneLines.ts`, 300 clips, ~15.5k characters, ~21 min of sound,
+  optional group `town-scenes` (`src/core/town/townSceneLines.ts`, 300 clips, 375 since 2026-12-16 with the residents' lines in
+  Westbay's festivals and courtships, ~15.5k characters, ~21 min of sound,
   13 voices). Each resident speaks in their own `CAST_VOICES` voice and accent note, as in their episodes (the same
   clip key, so a line shared with an episode is one clip). `sceneLinePlayback` plays that clip when the manifest has it
   (`townSpeakVoice`), else the browser voice, always `browserOnly`; Cài đặt's voiceEngine 'browser' wins. The careful
@@ -612,3 +613,18 @@ to listen to a few clips and calibrate before the full batch.
 
 
   It never calls the real API.
+
+## Lines left out without a word (2026-12-16)
+
+Owner: "mày đùa à cảnh này sao vẫn còn giọng trình duyệt? … rà lại hết coi". "Missing" counts only what the inventory lists,
+so a line the inventory skips is never counted. Every data file was crawled against the inventory; what was found:
+
+- A name called out in the MIDDLE of a courtship line ("We're closed, {name}. And Max …"): `romanceAudioText` gave null,
+  the line was skipped. Now a name called out at the start or the end of any sentence is left out of the clip. A name
+  that is no call was cut into half a sentence ("Look at!", "'s first year"): those 8 lines now say "the baby", and
+  `romanceAudio.test.ts` fails on any courtship, family or Westbay romance line that cannot have a clip.
+- The town's residents in Westbay's festivals and in a Westbay partner's courtship: now in `town-scenes`.
+- Still the browser's voice, by design: the learner's own lines in married life's drama, the jobs and Westbay (their
+  lines in the courtship scenes have clips); gossip on a bench and a host's toast (two residents picked at run time, the
+  partner's name inside); a line with the game's time in it; "Rõ từng từ" in Westbay, drama and the "cảnh nghe"; texting.
+- To make: 288 clips (65 courtship and family, 110 refusals of a hug, 87 `town-scenes`, 24 `city-romance`, 2 others).

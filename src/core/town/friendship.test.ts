@@ -28,7 +28,9 @@ const {
   giftInHand,
   giftedToday,
   giveGift,
+  goldOf,
   heartCheer,
+  heartSteps,
   heartsOf,
   pickGreeting,
   recordChoice,
@@ -67,18 +69,28 @@ describe('the score', () => {
   it('hearts: 100 points each, 0..10; the view says what is left to the next one', () => {
     expect([0, 99, 100, 250, 999, 1000, 5000, -5, Number.NaN].map(heartsOf)).toEqual([0, 0, 1, 2, 9, 10, 10, 0, 0]);
     const v = friendView(finished(undefined, 'cafe-1', 2), 'cafe');
-    expect(v).toEqual({ placeId: 'cafe', points: 90, hearts: 0, toNext: 10, part: 0.9, title: 'người lạ' });
+    expect(v).toEqual({ placeId: 'cafe', points: 90, hearts: 0, gold: 0, toNext: 10, part: 0.9, title: 'người lạ' });
   });
 
-  it('a gain never above 1000, a loss never below 0; unknown place or device: nothing', () => {
+  it('past the tenth heart the red ones turn gold, 100 points each; the steps count both', () => {
+    expect([0, 999, 1000, 1099, 1100, 1650, 2000, 9000, Number.NaN].map(goldOf)).toEqual([0, 0, 0, 0, 1, 6, 10, 10, 0]);
+    const at = (n: number) => addFriendSide(emptyTownProgress(), 'cafe', 'up', LAPTOP, n);
+    expect(friendView(at(1000), 'cafe')).toMatchObject({ hearts: 10, gold: 0, toNext: 100, part: 0, title: 'tri kỷ' });
+    expect(friendView(at(1250), 'cafe')).toMatchObject({ hearts: 10, gold: 2, toNext: 50, part: 0.5 });
+    expect(friendView(at(2500), 'cafe')).toMatchObject({ points: 2000, hearts: 10, gold: 10, toNext: null, part: 1 });
+    expect(heartSteps(at(1250)).cafe).toBe(12);
+    expect(heartSteps(at(450)).cafe).toBe(4);
+  });
+
+  it('a gain never above 2000, a loss never below 0; unknown place or device: nothing', () => {
     let p = emptyTownProgress();
     const lost = addFriendPoints(p, 'cafe', -20, LAPTOP);
     expect(lost.points).toBe(0);
     expect(lost.progress).toBe(p);
-    p = addFriendPoints(p, 'cafe', 990, LAPTOP).progress;
+    p = addFriendPoints(p, 'cafe', 1990, LAPTOP).progress;
     const w = addFriendPoints(p, 'cafe', 80, LAPTOP);
     expect(w.points).toBe(10);
-    expect(friendPoints(w.progress, 'cafe')).toBe(1000);
+    expect(friendPoints(w.progress, 'cafe')).toBe(2000);
     expect(addFriendPoints(w.progress, 'cafe', -20, LAPTOP).points).toBe(-20);
     expect(addFriendPoints(p, 'nowhere', 10, LAPTOP).progress).toBe(p);
     expect(addFriendPoints(p, 'cafe', 10, 'NOT A DEVICE').progress).toBe(p);
@@ -136,7 +148,7 @@ describe('the score', () => {
       expect(counted(above.progress)).toBe(680);
     });
 
-    it('the cap ending later: the counted points show, gains count again up to 1000', () => {
+    it('the cap ending later: the counted points show, gains count again up to 2000', () => {
       setHeartCap(capTo3);
       const capped = addFriendPoints(at(350), 'cafe', 80, LAPTOP, NOW).progress;
       expect(friendPoints(capped, 'cafe', END)).toBe(399);
@@ -145,12 +157,12 @@ describe('the score', () => {
       expect(friendPoints(w.progress, 'cafe', END)).toBe(479);
       // earned before the cap and kept under it: it shows again
       expect(friendPoints(at(700), 'cafe', END)).toBe(700);
-      const full = addFriendPoints(at(990), 'cafe', 80, LAPTOP, END);
+      const full = addFriendPoints(at(1990), 'cafe', 80, LAPTOP, END);
       expect(full.points).toBe(10);
-      expect(counted(full.progress)).toBe(1000);
+      expect(counted(full.progress)).toBe(2000);
     });
 
-    it('points kept never pass 1000, whatever gains come under the cap', () => {
+    it('points kept never pass the maximum, whatever gains come under the cap', () => {
       setHeartCap(capTo3);
       let p = at(950);
       for (let i = 0; i < 20; i++) p = addFriendPoints(p, 'cafe', 80, LAPTOP, NOW).progress;
@@ -161,6 +173,11 @@ describe('the score', () => {
   it('the words of a new heart: a new title is named', () => {
     expect(heartCheer('cafe', 6, 7).label).toBe('Emma giờ coi bạn là bạn thân!');
     expect(heartCheer('cafe', 7, 8)).toEqual({ label: 'Thân với Emma hơn', detail: 'Thân thiết: 8/10 tim' });
+    expect(heartCheer('cafe', 10, 11)).toEqual({ label: 'Thêm một tim vàng với Emma', detail: 'Tim vàng: 1/10' });
+    expect(heartCheer('cafe', 12, 13)).toEqual({ label: 'Từ giờ Emma sẽ tự ghé nhà bạn chơi', detail: 'Tim vàng: 3/10' });
+    expect(heartCheer('cafe', 15, 16).label).toBe('Từ giờ Emma nói với bạn như với người nhà');
+    // somebody of Westbay neither drops in nor has quick chats in the town: only the count
+    expect(heartCheer('tess', 12, 13).label).toBe('Thêm một tim vàng với Tess');
   });
 });
 

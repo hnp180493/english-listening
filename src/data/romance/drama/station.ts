@@ -416,6 +416,91 @@ const apologyNeglect: DramaScene = {
   ],
 };
 
+// ───────────────────────── dating: led into the house, unasked ─────────────────────────
+
+// (owner, 2026-12-16: "nắm tay người yêu dắt vào nhà thì drama cãi nhau"; everybody's after Lily's, park.ts.) They never
+// agreed to come in, so pushing or laughing it off is always the wrong answer, and the way back is to say what was wrong.
+// Sam says it through Chip, who will not come in: the one who does not know what is going on is Sam. The question is who he means.
+const quarrelHome: DramaScene = {
+  id: 'station-quarrel-home',
+  title: 'Cãi nhau: dắt về nhà không nói trước',
+  scene: 'Bạn dắt tay Sam vào nhà. Chip ngồi lì ngoài bậc cửa, không chịu vào. Sam đứng giữa, một chân trong một chân ngoài.',
+  lines: [
+    { ...L('qh', 1, 'them', "This isn't the park. Chip was looking forward to the park.", 'Đây đâu phải công viên. Chip mong đi công viên lắm.'), mood: 'confused' },
+    L('qh', 2, 'them', "He won't come in. He's not sure why we're here.", 'Nó không chịu vào. Nó không biết mình tới đây làm gì.'),
+    { ...L('qh', 3, 'them', "He gets nervous when people don't tell him things.", 'Không ai nói gì là nó lo.'), mood: 'nervous' },
+    L('qh', 4, 'them', "So? What's going on?", 'Sao? Chuyện gì đây?'),
+    L('qh', 5, 'you', "I should've asked you both. We can still go to the park.", 'Lẽ ra em phải hỏi cả hai. Giờ mình đi công viên vẫn được.'),
+    L('qh', 6, 'you', "I've got food for Chip. You two could stay a while.", 'Em có đồ ăn cho Chip. Hai người ở lại một lát được mà.'),
+    L('qh', 7, 'you', "He's a dog, Sam. He'll be fine.", 'Nó là chó mà Sam. Không sao đâu.'),
+    { ...L('qh', 8, 'them', 'Okay. Chip says ten minutes. Then the park.', 'Được. Chip bảo mười phút. Rồi đi công viên.'), mood: 'gentle' },
+    { ...L('qh', 9, 'them', 'Thanks. But why not say that at the stop?', 'Cảm ơn em. Nhưng sao lúc ở trạm không nói?'), mood: 'hurt' },
+    { ...L('qh', 10, 'them', "Not Chip. Me. We're going.", 'Không phải Chip. Là anh. Bọn anh đi đây.'), mood: 'serious' },
+    { ...L('qh', 11, 'them', "Okay, it's not about Chip. I don't like not knowing.", 'Thôi, không phải chuyện Chip. Anh không thích bị mù mờ.'), mood: 'serious' },
+    L('qh', 12, 'you', "I get it. I'm sorry, Sam. I'll always tell you where we're going.", 'Em hiểu rồi. Em xin lỗi, Sam. Đi đâu em cũng sẽ nói với anh.'),
+    L('qh', 13, 'you', "Come on. It's only a house.", 'Thôi mà. Chỉ là cái nhà thôi.'),
+    { ...L('qh', 14, 'them', "Good. That's how buses work, too. Chip, come in.", 'Tốt. Xe buýt cũng chạy kiểu đó. Chip, vào đi.'), mood: 'gentle' },
+    { ...L('qh', 15, 'them', 'Yeah. Your house. Come on, Chip.', 'Ừ. Nhà của em. Đi thôi Chip.'), mood: 'hurt' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('qh', 1), id('qh', 2), id('qh', 3)] },
+    { kind: 'question', about: id('qh', 3), q: 'Sam thật ra đang nói về ai?', options: [{ id: 'chip', vi: 'Chip, vì nó sợ nhà lạ' }, { id: 'sam', vi: 'Chính Sam, vì bạn không nói gì trước' }, { id: 'rico', vi: 'Rico, vì Rico đang chờ ở trạm' }], answer: 'sam', hit: 'home-why' },
+    {
+      kind: 'intent',
+      ask: [id('qh', 4)],
+      options: [
+        { label: 'Bảo Chip là chó, không sao đâu', say: id('qh', 7), reply: [id('qh', 10)], right: false },
+        { label: 'Bảo có đồ ăn cho Chip, cứ ở lại một lát', say: id('qh', 6), reply: [id('qh', 9)], right: false, hit: 'home-late' },
+        { label: 'Nhận là phải hỏi cả Sam lẫn Chip, giờ đi công viên vẫn được', say: id('qh', 5), reply: [id('qh', 8)], right: true },
+      ],
+      hit: 'home-left',
+    },
+    {
+      kind: 'intent',
+      ask: [id('qh', 11)],
+      options: [
+        { label: 'Bảo chỉ là cái nhà thôi mà', say: id('qh', 13), reply: [id('qh', 15)], right: false },
+        { label: 'Xin lỗi, hứa đi đâu cũng nói trước với Sam', say: id('qh', 12), reply: [id('qh', 14)], right: true },
+      ],
+      hit: 'home-left',
+      when: { hit: 'home-late' },
+    },
+  ],
+  // they stay unless an answer sent them home: a question misheard does not
+  lost: ['home-left'],
+};
+
+const coldHome: DramaScene = {
+  id: 'station-cold-home',
+  title: 'Sam còn giận',
+  scene: 'Hôm sau ở trạm xe, Sam đáp bạn từng ba chữ một.',
+  lines: [
+    { ...L('ch', 1, 'them', 'Hi. Bus is late.', 'Chào. Xe tới trễ.'), mood: 'hurt' },
+    L('ch', 2, 'them', "Chip's asleep. Don't wake him.", 'Chip đang ngủ. Đừng gọi nó.'),
+    L('ch', 3, 'them', "Buses say where they're going. On the front. Big letters.", 'Xe buýt ghi rõ nơi đến. Ngay đầu xe. Chữ to.'),
+    L('ch', 4, 'them', "That's it. Bus is here.", 'Vậy thôi. Xe tới rồi.'),
+  ],
+  blocks: [{ kind: 'spot', lines: [id('ch', 1), id('ch', 2), id('ch', 3), id('ch', 4)], at: id('ch', 3), hit: 'cold-why' }],
+};
+
+const apologyHome: DramaScene = {
+  id: 'station-apology-home',
+  title: 'Xin lỗi Sam',
+  scene: 'Chuyến cuối đã đi. Chip nhích sang một bên, chừa chỗ cho bạn trên băng ghế.',
+  lines: [
+    { ...L('ah', 1, 'them', 'Rico told me to listen. So go on. Sorry for what?', 'Rico bảo anh phải nghe. Vậy em nói đi. Xin lỗi vì cái gì?'), mood: 'serious' },
+    L('ah', 2, 'them', "You didn't say where we were going.", 'Em không nói là mình đang đi đâu.'),
+    { ...L('ah', 3, 'them', "Yeah. That's the one. Come to the park with us.", 'Ừ. Đúng chuyện đó. Đi công viên với bọn anh đi.'), mood: 'gentle' },
+    { ...L('ah', 4, 'them', 'Not far off. Tell me the stop next time, okay?', 'Cũng gần trúng. Lần sau nói trước là xuống trạm nào nhé?'), mood: 'tease' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },
+    { kind: 'typed', line: id('ah', 2), chunk: 'where we were going', hit: 'apology-words' },
+    { kind: 'say', lines: [id('ah', 3)], when: { not: 'apology-words' } },
+    { kind: 'say', lines: [id('ah', 4)], when: { hit: 'apology-words' } },
+  ],
+};
+
 // ───────────────────────── a cool day, the birthday ─────────────────────────
 
 const cool1: DramaScene = {
@@ -643,6 +728,7 @@ export const PACK: DramaPack = {
     outing: { quarrel: quarrelOuting, cold: coldOuting, apology: apologyOuting },
     neglect: { quarrel: quarrelNeglect, cold: coldNeglect, apology: apologyNeglect },
   },
+  home: { quarrel: quarrelHome, cold: coldHome, apology: apologyHome },
   birthday: { tell: birthdayTell, day: birthdayDay },
   cool: [cool1, cool2],
   separation,

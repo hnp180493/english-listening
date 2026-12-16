@@ -24,7 +24,10 @@ describe('the town-scenes inventory group', () => {
   it('is optional, and lists every resident line of the overheard talks and evening events, in their own voice', () => {
     expect(OPTIONAL_CLIP_SOURCES).toContain('town-scenes');
     const expected = [...OVERHEARD_SCENES, ...EVENT_SCENES].flatMap((s) => s.lines.filter((l) => Object.hasOwn(CAST_VOICES, l.who) && l.who !== 'player'));
-    expect(lines.length).toBe(expected.length);
+    // (Westbay's festivals and courtships have residents' lines too: romanceAudio.test.ts)
+    const town = new Set([...OVERHEARD_SCENES, ...EVENT_SCENES].map((x) => x.id));
+    expect(lines.filter((l) => town.has(l.ref.replace(/-\d+$/, ''))).length).toBe(expected.length);
+    expect(lines.length).toBeGreaterThan(expected.length);
     expect(lines.length).toBeGreaterThan(100);
     expect(lines.every((l) => l.group === 'town-scenes' && l.text.length > 0)).toBe(true);
     const inv = buildAudioInventory(defaultInventoryContent());

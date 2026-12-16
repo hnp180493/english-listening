@@ -12,9 +12,9 @@ import { ArrowLeft, Armchair, CassetteTape, Home, KeyRound, MoonStar, Move, Pain
 import { Icon } from '../../../components/Icon';
 import { balance } from '../../../core/town/economy';
 import { friendHearts } from '../../../core/town/friendship';
-import { atHome, GUEST_HEARTS, guestsWelcome, guestToday, homeItemsOwned, homeUses, isFamily, ownsHome } from '../../../core/town/home';
-import { buyHome, buyHomeItem, homeTape, inviteGuest } from '../../../core/town/homeStore';
-import { useTownLife } from '../../../core/town/lifeStore';
+import { atHome, GUEST_HEARTS, guestsWelcome, guestToday, homeItemsOwned, homeUses, isFamily, ownsHome, type HomeVisit } from '../../../core/town/home';
+import { buyHome, buyHomeItem, dropIn, homeTape, inviteGuest, welcomeVisit } from '../../../core/town/homeStore';
+import { loadTownLife, useTownLife } from '../../../core/town/lifeStore';
 import { kidsOf } from '../../../core/town/life';
 import { homeQuarrelStep } from '../../../core/town/romance';
 import { HomeArrange, HomeFinish } from './HomeDecor';
@@ -24,7 +24,8 @@ import { HOME_COST, HOME_ITEMS } from '../../../data/townHome';
 import { TOWN_PLACES, townPlace } from '../../../data/town';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { tl } from '../../../i18n';
-import { Coin } from '../art';
+import { Coin, Portrait } from '../art';
+import type { PlaceId } from '../../../data/townWorld';
 import { playSfx } from '../sfx';
 import type { ActivityPanelProps } from '../activities/types';
 import { tapeLines } from '../hideout/tape';
@@ -53,6 +54,8 @@ export interface HomeHooks {
   enter: (cast: HomeCast, ready: () => void) => boolean;
   /** Who the learner led here by the hand (their hand is let go at the door), or null. */
   led?: () => string | null;
+  /** The guest who waits unseen at the visitor's mark comes in. */
+  guestComes?: () => void;
   /** The guest who came in by the hand goes home: not in the room any more. */
   guestLeaves?: () => void;
   /** A resident asked round: the page closes this panel, puts them in the room and opens their street talk there. */
@@ -70,6 +73,9 @@ export interface HomeHooks {
 }
 
 export type HomePanelProps = ActivityPanelProps;
+
+/** A friend who drops in comes a moment after the learner is in (a guess). */
+const VISIT_AFTER_MS = 900;
 
 type View = 'main' | 'shop' | 'tape' | 'wardrobe' | 'radio' | 'family' | 'guests' | 'arrange' | 'finish';
 
@@ -97,11 +103,28 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
     return () => window.clearInterval(id);
   }, []);
   const guest = guestToday(progress, now);
+  // a close friend who drops in by themselves today (core/town/home visitorToday), never on top of somebody led in
+  const [due] = useState(() => (owned && !led ? dropIn(progress, life, Date.now()) : null));
+  const [visit, setVisit] = useState<HomeVisit | null>(null);
+  const [greeted, setGreeted] = useState(false);
+  useEffect(() => {
+    if (!inside || !due) return;
+    const id = window.setTimeout(() => {
+      const came = welcomeVisit(loadTownLife());
+      if (!came) return;
+      home?.guestComes?.();
+      playSfx('pop', sound);
+      setVisit(came);
+    }, VISIT_AFTER_MS);
+    return () => window.clearTimeout(id);
+    // (once, as the learner is in)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inside, due]);
 
   // in through the dark as soon as it is the learner's (on opening, or right after buying it)
   useEffect(() => {
     if (!owned || inside) return;
-    if (!home || !home.enter({ spouse: family.spouse, kids: family.kids, guest: beside, together: !!beside }, () => setInside(true))) setInside(true);
+    if (!home || !home.enter({ spouse: family.spouse, kids: family.kids, guest: beside ?? due?.placeId ?? null, together: !!beside }, () => setInside(true))) setInside(true);
     // (once: entering is what the stage does; leaving is the page's close)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owned]);
@@ -267,7 +290,7 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
   }
 
   if (view === 'guests') {
-    const welcome = guestsWelcome(progress, life, now, (id) => friendHearts(progress, id), TOWN_PLACES.map((p) => p.id).filter((id) => id !== beside));
+    const welcome = guestsWelcome(progress, life, now, (id) => friendHearts(progress, id), TOWN_PLACES.map((p) => p.id).filter((id) => id !== beside && id !== visit?.placeId));
     return (
       <div className="home">
         {back}
@@ -317,11 +340,38 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
     );
   }
 
+  // a friend has just dropped in: what they brought, and a seat with them
+  if (visit && !greeted) {
+    const who = nameOf(visit.placeId);
+    return (
+      <div className="home">
+        <div className="home-visit">
+          <Portrait placeId={visit.placeId as PlaceId} size={72} mood="happy" />
+          <div>
+            <p className="home-lead">{tl`${who} ghé nhà bạn chơi.`}</p>
+            <p className="home-note">
+              {tl`${who} mang cho bạn:`} <strong>{visit.gift.name}</strong>. Bạn có thể tặng lại ai đó.
+            </p>
+          </div>
+        </div>
+        <div className="home-actions">
+          <button type="button" className="btn btn-primary" onClick={() => home?.guest(visit.placeId)}>
+            <Icon icon={Armchair} size={16} />
+            {tl`Ngồi nói chuyện với ${who}`}
+          </button>
+          <button type="button" className="btn" onClick={() => setGreeted(true)}>
+            Để lát nữa
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // the room: what the things bought let the learner do
   const uses = homeUses(progress.bought);
   const items = homeItemsOwned(progress.bought);
   const someone = !!family.spouse || family.kids.length > 0;
-  type Act = { id: View | 'sleep' | 'sleep-tomorrow'; icon: typeof Home; label: string; run: () => void; off?: boolean };
+  type Act = { id: View | 'visit' | 'sleep' | 'sleep-tomorrow'; icon: typeof Home; label: string; run: () => void; off?: boolean };
   const acts: Act[] = [];
   // the learner goes and stands by the thing used (the room's mark beside it)
   const by = (item: string, v: View) => () => {
@@ -329,6 +379,7 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
     setNow(Date.now());
     setView(v);
   };
+  if (visit) acts.push({ id: 'visit', icon: Armchair, label: tl`Ngồi nói chuyện với ${nameOf(visit.placeId)}`, run: () => home?.guest(visit.placeId) });
   if (uses.has('family') && someone) acts.push({ id: 'family', icon: UtensilsCrossed, label: family.spouse ? tl`Ngồi bàn với ${nameOf(family.spouse)}` : family.kids.length > 1 ? 'Chơi với các con' : 'Chơi với con', run: by('home-table', 'family') });
   if (uses.has('guest')) acts.push({ id: 'guests', icon: Armchair, label: guest ? tl`Hôm nay ${nameOf(guest)} đã tới chơi` : 'Mời khách', run: () => setView('guests'), off: !!guest });
   if (uses.has('tapes')) acts.push({ id: 'tape', icon: CassetteTape, label: 'Nghe lại băng', run: by('home-tapes', 'tape') });
@@ -362,7 +413,7 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
   const cls = (id: Act['id']) => (id === primary ? 'btn btn-primary' : 'btn');
   return (
     <div className="home">
-      <p className="home-lead">{!inside ? 'Căn nhà của bạn trong xóm.' : left && led ? tl`${nameOf(led)} về rồi.` : beside ? tl`${nameOf(beside)} đang ở đây với bạn.` : whoLine(family)}</p>
+      <p className="home-lead">{!inside ? 'Căn nhà của bạn trong xóm.' : left && led ? tl`${nameOf(led)} về rồi.` : beside || visit ? tl`${nameOf(beside ?? visit?.placeId ?? '')} đang ở đây với bạn.` : whoLine(family)}</p>
       {items.length === 0 && <p className="home-note">Nhà còn trống. Sắm một cái giường, cái bàn hay cái đài là có thêm việc để làm ở đây.</p>}
       <div className="home-actions">
         {acts.map((a) => (
@@ -391,7 +442,7 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
       <details className="how">
         <summary>Nhà để làm gì?</summary>
         <p>Mỗi món đồ mở một việc đã có trong thị trấn: giường để ngủ tới tối hay tới sáng, tủ để thay đồ, đài để nghe Bay FM, máy băng để nghe lại những câu bạn nghe sót, bàn ghế để ngồi với gia đình và mời khách.</p>
-        <p>Vợ hay chồng của bạn về nhà buổi tối và ban đêm (giờ trong game); con ở nhà, trừ ngày ở với bố hoặc mẹ bên kia. Mỗi ngày mời được một người quen từ ba tim.</p>
+        <p>Vợ hay chồng của bạn về nhà buổi tối và ban đêm (giờ trong game); con ở nhà, trừ ngày ở với bố hoặc mẹ bên kia. Mỗi ngày mời được một người quen từ ba tim. Ai có ba tim vàng với bạn thì thỉnh thoảng tự ghé chơi, mang theo một món quà.</p>
         <p>Nhà là một phần của trò chơi, không đo gì về khả năng nghe.</p>
       </details>
       <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>

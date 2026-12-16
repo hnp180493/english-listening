@@ -29,9 +29,10 @@ export interface LinePlayer {
  * `onPlay(mode, rate)`: called once per play that counts as a listen (a press: at the press; the automatic play:
  * when it starts to sound), with Settings → Tốc độ đọc at the moment the play was asked for (the tally needs it: a
  * normal play below normal speed counts as a slowed one). `voice`: who says it (a line of an episode: its speaker's
- * voice, core/town/storyAudio); omitted = the app's voice (a dictation sentence of the quick chat).
+ * voice, core/town/storyAudio); omitted = the app's voice (a dictation sentence of the quick chat). `full`: "Nghe" at
+ * full speed even when Tốc độ đọc is slower (a close friend's line, said once).
  */
-export function useLinePlayer(audio: DictationAudio, onPlay: (mode: LinePlay, rate: number) => void, voice?: SpeakVoice | null): LinePlayer {
+export function useLinePlayer(audio: DictationAudio, onPlay: (mode: LinePlay, rate: number) => void, voice?: SpeakVoice | null, full = false): LinePlayer {
   const settings = useSettings();
   const { connected, careful, level } = audio;
   const canSpeak = ttsSupported();
@@ -43,8 +44,8 @@ export function useLinePlayer(audio: DictationAudio, onPlay: (mode: LinePlay, ra
   const playingRef = useRef<LinePlay | null>(null);
   const rateRef = useRef(settings.rate);
   useEffect(() => {
-    rateRef.current = settings.rate;
-  }, [settings.rate]);
+    rateRef.current = full ? Math.max(1, settings.rate) : settings.rate;
+  }, [settings.rate, full]);
   const onPlayRef = useRef(onPlay);
   useEffect(() => {
     onPlayRef.current = onPlay;

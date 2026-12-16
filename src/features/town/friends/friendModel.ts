@@ -3,7 +3,7 @@
 
 import { dueRelisten, episodeWaitingForFriend, isEpisodeFinished, needsHome, nextEpisode } from '../../../core/town/episodes';
 import { isBuilt } from '../../../core/town/economy';
-import { chosenOption, friendView, MAX_HEARTS, type FriendView, type GiftTaste } from '../../../core/town/friendship';
+import { chosenOption, friendView, GOLD_CLOSE_TALK, GOLD_VISIT, goldOf, heartsOf, MAX_GOLD, MAX_HEARTS, type FriendView, type GiftTaste } from '../../../core/town/friendship';
 import { episodeProgress, knowsFact, type TownProgress } from '../../../core/town/progress';
 import type { StoryFact } from '../../../core/town/story';
 import { residentArc } from '../../../data/stories';
@@ -17,15 +17,31 @@ import { tl, tr } from '../../../i18n';
 /** The gift shop's one line of rules (core/town/friendship GIFT_POINTS). */
 export const GIFT_RULES = 'Mỗi ngày tặng mỗi người một món. Món họ mê: +80 điểm thân thiết, món họ thích: +40, món khác: +10, món họ không thích: −20. Ai thích gì thì họ từng nói trong chuyện của họ; Sổ tay ghi lại điều bạn đã nghe.';
 
-/** "3/10 tim" */
-export function heartsText(hearts: number): string {
+/** "3/10 tim", "3/10 tim vàng" past the tenth heart. */
+export function heartsText(hearts: number, gold = 0): string {
+  if (gold > 0) return tl`${gold}/${MAX_GOLD} tim vàng`;
   return tl`${hearts}/${MAX_HEARTS} tim`;
 }
 
-/** What is left to the next heart: "Còn 35 điểm nữa tới tim thứ 4". */
-export function toNextText(f: Pick<FriendView, 'hearts' | 'toNext'>): string {
-  if (f.toNext === null) return tl`Đã đủ ${MAX_HEARTS} tim.`;
+/** heartsText of a number of friendship points. */
+export const pointsHearts = (points: number): string => heartsText(heartsOf(points), goldOf(points));
+
+/** What is left to the next heart: "Còn 35 điểm nữa tới tim thứ 4", "… tới tim vàng thứ 2" past the tenth. */
+export function toNextText(f: Pick<FriendView, 'hearts' | 'toNext'> & { gold?: number }): string {
+  if (f.toNext === null) return tl`Cả ${MAX_GOLD} tim đã thành vàng.`;
+  if (f.hearts >= MAX_HEARTS) return tl`Còn ${f.toNext} điểm nữa tới tim vàng thứ ${(f.gold ?? 0) + 1}.`;
   return tl`Còn ${f.toNext} điểm nữa tới tim thứ ${f.hearts + 1}.`;
+}
+
+/**
+ * What golden hearts bring with a resident of the town, once the ten red ones are full: the milestone ahead, or what
+ * is already so ('' before the tenth heart).
+ */
+export function goldText(f: Pick<FriendView, 'hearts' | 'gold'>, resident: string): string {
+  if (f.hearts < MAX_HEARTS) return '';
+  if (f.gold < GOLD_VISIT) return tl`Tới ${GOLD_VISIT} tim vàng, ${resident} sẽ tự ghé nhà bạn chơi.`;
+  if (f.gold < GOLD_CLOSE_TALK) return tl`${resident} hay ghé nhà bạn chơi. Tới ${GOLD_CLOSE_TALK} tim vàng, ${resident} nói với bạn như với người nhà: mỗi câu nghe một lần.`;
+  return tl`${resident} hay ghé nhà bạn chơi, và nói với bạn như với người nhà: mỗi câu nghe một lần.`;
 }
 
 /** Friendship points won or lost: "+80 điểm thân thiết". */

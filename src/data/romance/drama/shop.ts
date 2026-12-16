@@ -433,6 +433,91 @@ const apologyNeglect: DramaScene = {
   ],
 };
 
+// ───────────────────────── dating: led into the house, unasked ─────────────────────────
+
+// (owner, 2026-12-16: "nắm tay người yêu dắt vào nhà thì drama cãi nhau"; everybody's after Lily's, park.ts.) They never
+// agreed to come in, so pushing or laughing it off is always the wrong answer, and the way back is to say what was wrong.
+// Ben jokes with a thorn: what he says he loves is what hurts him, to be told last. The careless answer is the words at face value.
+const quarrelHome: DramaScene = {
+  id: 'shop-quarrel-home',
+  title: 'Cãi nhau: dắt về nhà không nói trước',
+  scene: 'Bạn dắt tay Ben vào nhà. Ben huýt sáo một tiếng, nhìn quanh như đi tham quan, nhưng không bước thêm.',
+  lines: [
+    { ...L('qh', 1, 'them', 'Wow. A house tour. And I thought we were getting ice cream.', 'Chà. Tham quan nhà cơ à. Vậy mà anh tưởng mình đi ăn kem.'), mood: 'tease' },
+    L('qh', 2, 'them', 'No, I love it. Being led into houses is my favourite hobby.', 'Không, anh thích lắm. Bị dắt vào nhà là thú vui số một của anh.'),
+    { ...L('qh', 3, 'them', "And nobody tells Ben. That's the best bit. Ben always finds out last.", 'Mà chẳng ai báo Ben. Phần hay nhất đấy. Ben lúc nào cũng biết sau cùng.'), mood: 'hurt' },
+    L('qh', 4, 'them', 'So what did I win?', 'Vậy anh trúng giải gì đây?'),
+    L('qh', 5, 'you', "Nothing. I should've told you first, and asked if you wanted to come.", 'Chẳng có giải gì. Lẽ ra em phải báo anh trước, rồi hỏi anh có muốn tới không.'),
+    L('qh', 6, 'you', 'A free dinner! Are you surprised?', 'Một bữa tối miễn phí! Bất ngờ không?'),
+    L('qh', 7, 'you', "You joke about everything. You can't be upset.", 'Chuyện gì anh cũng đùa. Làm sao mà anh buồn được.'),
+    { ...L('qh', 8, 'them', "Huh. I haven't got a joke for that. Okay, I'll stay.", 'Ồ. Câu đó thì anh không có gì để đùa. Được, anh ở lại.'), mood: 'gentle' },
+    { ...L('qh', 9, 'them', "Free? Nothing's free. I run a shop.", 'Miễn phí á? Chẳng có gì miễn phí cả. Anh bán hàng mà.'), mood: 'hurt' },
+    { ...L('qh', 10, 'them', "I joke because I'm upset. You should know that by now. Bye.", 'Anh đùa là vì anh buồn. Giờ này em phải biết rồi chứ. Anh về.'), mood: 'hurt' },
+    { ...L('qh', 11, 'them', 'Okay, no joke. You made me nervous. Why not just tell me?', 'Thôi, không đùa nữa. Em làm anh lo đấy. Sao không nói với anh một câu?'), mood: 'nervous' },
+    L('qh', 12, 'you', "I was afraid you'd say no. That wasn't fair. I'm sorry, Ben.", 'Em sợ anh từ chối. Vậy là không phải với anh. Em xin lỗi, Ben.'),
+    L('qh', 13, 'you', 'Because your face is so funny right now.', 'Vì mặt anh lúc này buồn cười quá.'),
+    { ...L('qh', 14, 'them', "I'd probably say yes, you know. Ask me, and find out.", 'Chắc là anh sẽ đồng ý đấy. Cứ hỏi đi rồi biết.'), mood: 'gentle' },
+    { ...L('qh', 15, 'them', "Good one. I'll take my funny face home, then.", 'Câu đó hay đấy. Vậy anh mang cái mặt buồn cười này về nhà.'), mood: 'hurt' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('qh', 1), id('qh', 2), id('qh', 3)] },
+    { kind: 'question', about: id('qh', 3), q: 'Ben thật sự muốn nói gì?', options: [{ id: 'fun', vi: 'Ben thấy vui vì được làm cho bất ngờ' }, { id: 'told', vi: 'Ben buồn vì không được báo trước' }, { id: 'ice', vi: 'Ben chỉ muốn đi ăn kem' }], answer: 'told', hit: 'home-why' },
+    {
+      kind: 'intent',
+      ask: [id('qh', 4)],
+      options: [
+        { label: 'Khoe bữa tối miễn phí để làm Ben bất ngờ', say: id('qh', 6), reply: [id('qh', 9)], right: false, hit: 'home-late' },
+        { label: 'Nhận là phải báo Ben trước và hỏi Ben có muốn tới không', say: id('qh', 5), reply: [id('qh', 8)], right: true },
+        { label: 'Bảo Ben hay đùa thì làm sao mà buồn', say: id('qh', 7), reply: [id('qh', 10)], right: false },
+      ],
+      hit: 'home-left',
+    },
+    {
+      kind: 'intent',
+      ask: [id('qh', 11)],
+      options: [
+        { label: 'Trêu mặt Ben lúc này buồn cười quá', say: id('qh', 13), reply: [id('qh', 15)], right: false },
+        { label: 'Nói thật là bạn sợ Ben từ chối, và xin lỗi', say: id('qh', 12), reply: [id('qh', 14)], right: true },
+      ],
+      hit: 'home-left',
+      when: { hit: 'home-late' },
+    },
+  ],
+  // they stay unless an answer sent them home: a question misheard does not
+  lost: ['home-left'],
+};
+
+const coldHome: DramaScene = {
+  id: 'shop-cold-home',
+  title: 'Ben còn giận',
+  scene: 'Hôm sau ở tiệm, Ben chào bạn như chào khách lạ, cười hơi tươi quá.',
+  lines: [
+    { ...L('ch', 1, 'them', 'Welcome to the shop. How can I help you today?', 'Chào mừng quý khách. Hôm nay quý khách cần gì ạ?'), mood: 'tease' },
+    L('ch', 2, 'them', "Ice cream's half price. We never did get any.", 'Kem đang giảm nửa giá. Hôm đó rốt cuộc mình có ăn đâu.'),
+    L('ch', 3, 'them', "New rule. You tell me where we're going before I leave the shop.", 'Quy định mới. Em nói đi đâu rồi anh mới ra khỏi tiệm.'),
+    L('ch', 4, 'them', 'Do you need a bag? No? Have a nice day.', 'Quý khách cần túi không? Không à? Chúc một ngày tốt lành.'),
+  ],
+  blocks: [{ kind: 'spot', lines: [id('ch', 1), id('ch', 2), id('ch', 3), id('ch', 4)], at: id('ch', 3), hit: 'cold-why' }],
+};
+
+const apologyHome: DramaScene = {
+  id: 'shop-apology-home',
+  title: 'Xin lỗi Ben',
+  scene: 'Ben lật tấm biển ở cửa tiệm sang chữ "Đóng cửa", rồi ngồi lên thùng mì.',
+  lines: [
+    { ...L('ah', 1, 'them', "The jokes are closed today. Tell me what you're sorry for.", 'Hôm nay anh ngừng bán chuyện đùa. Em nói xem em xin lỗi vì cái gì.'), mood: 'serious' },
+    L('ah', 2, 'them', 'You told me last, when we were already inside.', 'Em báo anh sau cùng, lúc hai đứa đã vào trong nhà rồi.'),
+    { ...L('ah', 3, 'them', 'Forgiven. Full price, no discount. Ice cream, now.', 'Tha rồi. Đúng giá, không bớt. Giờ đi ăn kem.'), mood: 'gentle' },
+    { ...L('ah', 4, 'them', 'Seven out of ten. Tell me first next time, and you get ten.', 'Bảy trên mười. Lần sau báo anh trước đi, rồi em được mười.'), mood: 'tease' },
+  ],
+  blocks: [
+    { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },
+    { kind: 'typed', line: id('ah', 2), chunk: 'told me last', hit: 'apology-words' },
+    { kind: 'say', lines: [id('ah', 3)], when: { not: 'apology-words' } },
+    { kind: 'say', lines: [id('ah', 4)], when: { hit: 'apology-words' } },
+  ],
+};
+
 // ───────────────────────── a cool day, the birthday ─────────────────────────
 
 const cool1: DramaScene = {
@@ -677,6 +762,7 @@ export const PACK: DramaPack = {
     outing: { quarrel: quarrelOuting, cold: coldOuting, apology: apologyOuting },
     neglect: { quarrel: quarrelNeglect, cold: coldNeglect, apology: apologyNeglect },
   },
+  home: { quarrel: quarrelHome, cold: coldHome, apology: apologyHome },
   birthday: { tell: birthdayTell, day: birthdayDay },
   cool: [cool1, cool2],
   separation,

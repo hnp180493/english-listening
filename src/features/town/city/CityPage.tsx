@@ -511,7 +511,7 @@ export default function CityPage() {
         missing: 0,
         stats: { total: 0, understood: 0, first: 0 },
         hearts: 0,
-        friend: { placeId: wp.id, points: 0, hearts: 0, toNext: null, part: 0, title: '' },
+        friend: { placeId: wp.id, points: 0, hearts: 0, gold: 0, toNext: null, part: 0, title: '' },
         lit: 0,
         marker: 'heart' as const,
         episode: null,

@@ -938,14 +938,15 @@
 .town-toast-box {
   /* held while the pointer is on it (TownToast) */
   pointer-events: auto;
-  padding: 10px var(--space-4);
-  border-radius: var(--radius-full);
+  padding: 6px 14px;
+  border-radius: 16px;
   background: var(--surface);
   box-shadow:
     0 0 0 1px var(--hairline),
     var(--shadow-lg);
   color: var(--text);
-  font-size: var(--fs-sm);
+  font-size: 13px;
+  line-height: 1.4;
   font-weight: 600;
   text-align: center;
   animation: town-drop 220ms var(--ease) both;
@@ -1232,11 +1233,12 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+/* never a scroll box: overflow-x: auto made it scroll down too, so a pressed block (1px lower) brought up a scrollbar,
+   the line narrowed by its width and wrapped differently at every tap (owner, 2026-12-16). The blocks wrap by themselves */
 .town-said {
+  min-width: 0;
   max-width: 100%;
   padding-top: var(--space-1);
-  /* (the decoded line wraps; a popup never scrolls sideways) */
-  overflow-x: hidden;
 }
 .town-said-plain {
   margin: 0;
