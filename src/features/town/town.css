@@ -1228,10 +1228,12 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+/* never a scroll box: overflow-x: auto made it scroll down too, so a pressed block (1px lower) brought up a scrollbar,
+   the line narrowed by its width and wrapped differently at every tap (owner, 2026-12-16). The blocks wrap by themselves */
 .town-said {
+  min-width: 0;
   max-width: 100%;
   padding-top: var(--space-1);
-  overflow-x: auto;
 }
 .town-said-plain {
   margin: 0;
