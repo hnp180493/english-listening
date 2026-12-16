@@ -403,6 +403,7 @@ const activities: Record<string, string> = {
   'Ca sau bắt đầu quanh bậc {}/6. Bậc chỉ là điểm của trò chơi để chỉnh độ khó, không đo khả năng nghe thật của bạn.': 'The next shift starts around tier {0}/6. The tier is only a game score that sets the difficulty; it does not measure how well you really hear.',
   'Khách quen': 'Regular',
   'Khách nói thêm…': 'The customer is still talking…',
+  'Khách đang nói…': 'The customer is speaking…',
   'Bậc hiện tại: {}/6': 'Current tier: {0}/6',
   'Khách quen: {}': 'Regulars: {0}',
   'Quầy đã có đủ món.': 'The whole menu is open.',

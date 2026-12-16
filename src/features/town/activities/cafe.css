@@ -158,9 +158,11 @@
   line-height: 1.2;
   text-align: center;
 }
-/* the group tabs: a phone only */
+/* the group tabs */
 .town-cafe-tabs {
-  display: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 .town-cafe-tab {
   position: relative;
@@ -190,34 +192,28 @@
   background: var(--accent);
   color: var(--accent-contrast);
 }
-/* a phone: one group at a time behind the tabs, bigger rows (owner 2026-12-16: "scroll lòi mắt"; "desktop thì như cũ") */
-@media (max-width: 720px) {
-  .town-cafe-groups {
-    gap: var(--space-2);
-  }
-  .town-cafe-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .town-cafe-group:not(.is-on),
-  .town-cafe-group-name {
-    display: none;
-  }
-  .town-cafe-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .town-cafe-tile {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 6px 12px;
-    text-align: left;
-  }
-  .town-cafe-tile-name {
-    text-align: left;
-  }
+/* one group at a time behind the tabs, on every screen width: a wide screen showed all six groups at once, a long scroll
+   (owner 2026-12-16: "chuyển cái này về thành dạng tab giống mobile luôn đi"); bigger rows, two to a line */
+.town-cafe-groups {
+  gap: var(--space-2);
+}
+.town-cafe-group:not(.is-on),
+.town-cafe-group-name {
+  display: none;
+}
+.town-cafe-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.town-cafe-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 12px;
+  text-align: left;
+}
+.town-cafe-tile-name {
+  text-align: left;
 }
 .town-cafe-tile:hover:not(:disabled) {
   border-color: var(--accent);

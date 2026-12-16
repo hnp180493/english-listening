@@ -108,8 +108,11 @@ const TIER_WORDS = ['một món, nói rõ', 'hai món hoặc có số lượng',
 
 /** How long a right tray's verdict stays before the next customer (ms). A miss waits for the learner. */
 const NEXT_RIGHT_MS = 900;
-/** The thanks may run this much longer (ms), then the next customer comes whether it ended or not: a beat, never more. */
-const THANKS_EXTRA_MS = 900;
+/**
+ * The thanks run to their end before the next customer comes (owner, 2026-12-16: the next one came while the last was
+ * still saying their line); this long at most (ms), for a voice that never reports its end.
+ */
+const THANKS_MAX_MS = 8000;
 /** The customer says the correction this long after the first line has ended (ms). */
 const THEN_AFTER_MS = 1300;
 /** The part of the patience gone when the customer starts to look worried. */
@@ -170,6 +173,8 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
   const [hurry, setHurry] = useState(false);
   /** The customer has a second line coming ("Actually, make that …"): the tray cannot be served before it. */
   const [more, setMore] = useState(false);
+  /** The customer has said the first line of their order (the tray is served only after it). */
+  const [lineSaid, setLineSaid] = useState(false);
   /**
    * On a phone, the group of the menu on screen: one at a time, picked on a row of tabs (owner 2026-12-16: "vẫn quá bé,
    * scroll lòi mắt": the whole menu, even as chips, was twice the panel; "desktop thì như cũ"). Back to the first with
@@ -298,6 +303,8 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
         const first = !g.said;
         g.said = true;
         if (first) {
+          setLineSaid(true);
+          if (!o.then) setMore(false);
           pace();
           // a customer who changes their mind says so a beat later, while the patience runs
           if (o.then) {
@@ -341,7 +348,9 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
       g.thenPending = !!next.then;
       g.thenStarted = false;
       g.thenSaid = false;
-      setMore(!!next.then);
+      // (the tray is held back until the customer has said their line, and the correction after it)
+      setMore(true);
+      setLineSaid(false);
       setOrder(next);
       setTray({});
       setVerdict(null);
@@ -355,6 +364,8 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
             if (g.order !== next || g.said) return;
             g.said = true;
             g.speaking = false;
+            setLineSaid(true);
+            if (!next.then) setMore(false);
             pace();
           },
           patienceStartMaxMs(dictationAudio(next).connected, getSettings().rate * orderPace(orderTier(next), s.skill)),
@@ -407,8 +418,8 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
       if (right) {
         g.timers.push(
           window.setTimeout(() => {
-            // let the thanks finish, but never hold the next customer for more than a beat
-            void Promise.race([spoken, new Promise<void>((r) => window.setTimeout(r, THANKS_EXTRA_MS))]).then(() => {
+            // let the thanks finish (the customer's whole line), up to THANKS_MAX_MS
+            void Promise.race([spoken, new Promise<void>((r) => window.setTimeout(r, THANKS_MAX_MS))]).then(() => {
               if (!g.alive || g.shift !== after) return;
               if (shiftOver(after) || !call(after)) end(after);
             });
@@ -508,7 +519,8 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
     setTray(g.tray);
   }, []);
   const give = useCallback(() => {
-    if (game.current.thenPending) return;
+    // not while the customer is still saying their order (or the correction): serving cut the line off
+    if (game.current.thenPending || !game.current.said) return;
     if (basketSize(game.current.tray) > 0) judgeRef.current(game.current.tray);
   }, []);
 
@@ -700,7 +712,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
               const at = Math.min(group, groups.length - 1);
               return (
                 <div className="town-cafe-groups">
-                  {/* the tabs only on a phone (cafe.css): on a wide screen every group shows at once, as before */}
+                  {/* one group at a time behind the tabs, on every screen width (cafe.css) */}
                   <div className="town-cafe-tabs" role="group" aria-label="Quầy">
                     {groups.map((g, k) => {
                       const n = g.items.reduce((sum, id) => sum + (tray[id] ?? 0), 0);
@@ -741,7 +753,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
             })()}
             <div className="town-talk-foot">
               <button type="button" className="btn btn-primary" onClick={give} disabled={!!verdict || more || basketSize(tray) === 0} aria-keyshortcuts="Enter">
-                {more ? 'Khách nói thêm…' : 'Giao'}
+                {more ? (lineSaid ? 'Khách nói thêm…' : 'Khách đang nói…') : 'Giao'}
               </button>
             </div>
           </>
