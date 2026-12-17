@@ -27,6 +27,7 @@ import { Birds } from './birds';
 import { UMBRELLA_TIP, Umbrellas } from './umbrellas';
 import { paletteFor, type TownPalette } from '../../engine/palette';
 import { Particles } from '../../engine/particles';
+import { meetSpot } from '../../engine/meetSpot';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
 import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarView, setAvatarWarmUp } from '../chars/vrmPeople';
@@ -1147,15 +1148,7 @@ export class TownEngine3D {
     if (!this.sim.residents.has(placeId)) return false;
     this.dismount();
     const p = this.sim.player;
-    const sides = [
-      { x: 0.75, y: -0.75 },
-      { x: -0.75, y: 0.75 },
-      { x: 1.06, y: 0 },
-      { x: 0, y: -1.06 },
-      { x: -1.06, y: 0 },
-      { x: 0, y: 1.06 },
-    ];
-    const at = sides.map((d) => ({ x: p.x + d.x, y: p.y + d.y })).find((c) => walkable({ x: Math.floor(c.x), y: Math.floor(c.y) }, this.sim.world)) ?? { x: p.x + 0.75, y: p.y - 0.75 };
+    const at = meetSpot(this.sim.world, p) ?? { x: p.x + 0.75, y: p.y - 0.75 };
     this.dropStaging();
     const s: Staged = { placeId, setting: { kind: 'here' }, visitor: null, phase: 'go', ready, doorway: null, spots: null, arrivedAt: -1, retryAt: 0, hid: false, cancelled: false };
     this.staged = s;
