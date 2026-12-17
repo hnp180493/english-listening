@@ -1423,6 +1423,23 @@ export default function TownPage() {
   // "Thân mật" (./affection): beside the partner, or with a child walking along: a wheel of hugs and kisses (F)
   const partnerIds = profile ? relationsOf(life, minute).active.map((u) => u.who) : [];
   const partnerNear = usePartnerNear(stage, partnerIds, townReady && !flat && !talk);
+  // the partners still cross with the learner (a quarrel, a cold day, texts): near the learner they keep a light sulk on
+  // the stage until they make up (three/scene/engine3d.ts updateSulks)
+  const partnerKey = partnerIds.join(',');
+  useEffect(() => {
+    if (!townReady || flat) return;
+    const feed = () => {
+      const m: Record<string, DeclineWhy> = {};
+      for (const id of partnerKey ? partnerKey.split(',') : []) {
+        const why = upsetNow(id);
+        if (why) m[id] = why;
+      }
+      stage.current?.setUpset?.(m);
+    };
+    feed();
+    const t = window.setInterval(feed, 4000);
+    return () => window.clearInterval(t);
+  }, [townReady, flat, partnerKey, life, minute]);
   const affPeople = profile ? affectionPeople(life, partnerNear, overview.places.find((p) => p.place.id === partnerNear)?.place.resident ?? cityPerson(partnerNear ?? '')?.name ?? '', kids, minute) : [];
   const canAffect = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && affPeople.length > 0;
   const [wheel, setWheel] = useState(false);

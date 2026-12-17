@@ -35,6 +35,7 @@ export function armSize(root: Object3D, tall: number): ArmSize {
   const scale = Math.max(1e-6, root.scale.y);
   const len = (u.distanceTo(l) + l.distanceTo(h)) / scale;
   const size: ArmSize = {
+    upper: u.distanceTo(l) / scale,
     up: (u.y - root.getWorldPosition(h).y) / scale,
     out: Math.hypot(u.x - r.x, u.z - r.z) / 2 / scale,
     len,

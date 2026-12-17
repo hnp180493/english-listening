@@ -1174,7 +1174,7 @@ export class Animator {
   }
 
   private updateFace(dt: number): void {
-    const felt = this.feel ? MOOD_EYES_MOUTH[this.feel] : null;
+    const felt = this.feelNow ? MOOD_EYES_MOUTH[this.feelNow] : null;
     let eyes: EyeState = felt ? felt.eyes : this.mood === 'happy' ? 'happy' : 'open';
     let mouth: MouthState = felt ? felt.mouth : this.mood === 'happy' ? 'grin' : 'smile';
     // activities
@@ -1233,6 +1233,12 @@ export class Animator {
     const shown = eyes as EyeState;
     this.face.eyes = b && (shown === 'open' || shown === 'wide' || shown === 'half') ? (shown === 'half' ? 'closed' : b) : shown;
     this.face.mouth = mouth;
+  }
+
+  /** The face worn now: an act of two's (a sulk's) over a line's, else the line's (null = the person's own). */
+  get feelNow(): FaceMood | null {
+    const pf = this.pair && this.pair.w > 0.45 ? this.pair.face : null;
+    return pf?.feel ?? this.feel;
   }
 
   /** Weight of an activity (tests, props). */

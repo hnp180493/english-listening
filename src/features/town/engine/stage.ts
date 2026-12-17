@@ -10,7 +10,7 @@ import type { TalkSetting } from './staging';
 import type { StageExtra, StageExtraCtx } from '../three/scene/stageExtra';
 import type { InteriorId, RoomAnchor } from '../three/interiors/contracts';
 import type { HomeFurnish } from '../../../data/townHomeSite';
-import type { AffectionAct } from '../../../core/town/affection';
+import type { AffectionAct, DeclineWhy } from '../../../core/town/affection';
 
 
 /** What can be ridden here and now: the vehicle beside the player, the one ridden, and whether that one is the learner's own (its garage id). */
@@ -137,7 +137,9 @@ export interface TownStageHandle {
    * walking with them. Hands held and a child carried last until letGo (or a talk, a ride, a room); the rest play
    * through. `declined`: the partner steps back instead. `hold`: stopped at its key moment (pictures). False = not now.
    */
-  affection?: (o: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; declined?: boolean; leanBy?: 'player' | 'other'; hold?: boolean }) => boolean;
+  affection?: (o: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; declined?: boolean; why?: DeclineWhy | null; leanBy?: 'player' | 'other'; hold?: boolean }) => boolean;
+  /** Who is still cross with the learner now (id → why): near the learner they keep a light sulk until they make up. */
+  setUpset?: (m: Readonly<Record<string, DeclineWhy>>) => void;
   /** How far a resident stands from the player (tiles), or null when they are not out in the town. */
   distanceTo?: (id: string) => number | null;
   /** Let go of the partner's hand, put the child down, stop an act. */
