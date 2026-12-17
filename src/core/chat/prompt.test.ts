@@ -96,7 +96,7 @@ describe('sanitizeChatTurn', () => {
   it('no reply: unusable; an unknown mood is neutral; a missing fix is the text itself', () => {
     expect(sanitizeChatTurn({ reply: '  ', mood: 'happy', review: {} }, text)).toBeNull();
     expect(sanitizeChatTurn(null, text)).toBeNull();
-    const t = sanitizeChatTurn({ reply: 'Cool!', mood: 'angry' }, text);
+    const t = sanitizeChatTurn({ reply: 'Cool!', mood: 'zzz' }, text);
     expect(t?.mood).toBe('neutral');
     expect(t?.review).toEqual({ fixed: text, mistakes: [] });
   });

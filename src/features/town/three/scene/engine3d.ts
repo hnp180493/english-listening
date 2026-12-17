@@ -13,7 +13,7 @@ import { SEA_FISH_THING, TOWN_WORLD, type ActivitySpotId, type PlaceId, type Til
 import { ACTIVITIES } from '../../activities/types';
 import { thingName } from '../../scenes/things';
 import { cameraDt, springStep } from '../../engine/spring';
-import { drawChatDots, drawEmote, drawFloat, drawParticles, drawSky, drawTag, drawTalkBubble, drawVignette, EMOTE_SECONDS, FLOAT_SECONDS, layoutTags, TALK_BUBBLE_W, tagSize, type EmoteKind, type TagBox, type TagItem, type TagMotion } from '../../engine/draw/overlay';
+import { drawChatDots, drawEmote, drawFloat, drawParticles, drawSky, drawTag, drawTalkBubble, drawVignette, EMOTE_SECONDS, FLOAT_SECONDS, layoutTags, TALK_BUBBLE_W, tagSign, tagSize, type EmoteKind, type TagBox, type TagItem, type TagMotion } from '../../engine/draw/overlay';
 import type { ActKind, BurstKind, EngineCallbacks, Near, SafeInsets, StageTarget, TravelTarget } from '../../engine/stage';
 import type { VehicleKind } from '../../../../data/townWorld';
 import { poseRide, RIDES, rideLift, rideScaleOf, seatPlace, vehicleMesh } from './vehicles3d';
@@ -4445,7 +4445,7 @@ export class TownEngine3D {
         const s = this.project(hd.x, hd.y, hd.z);
         const at = { x: s.x, y: s.y - 6 };
         const atInn = r.lodger && !heard && !this.sim.waitsAwayFromInn(id);
-        add(`r:${id}`, rank, Math.hypot(hd.x - cam.x, hd.y - cam.y, hd.z - cam.z), at.x, at.y, atInn ? tl`${r.place.resident} · ở nhà trọ` : r.place.resident, { marker: heard ? undefined : this.state.marker[r.place.id], hover: hot }, feetAt(r), speaks);
+        add(`r:${id}`, rank, Math.hypot(hd.x - cam.x, hd.y - cam.y, hd.z - cam.z), at.x, at.y, atInn ? tl`${r.place.resident} · ở nhà trọ` : r.place.resident, { marker: heard ? undefined : tagSign(this.state.marker[r.place.id], this.state.moods?.[r.place.id]), hover: hot }, feetAt(r), speaks);
       }
       const actHot = hover?.kind === 'activity' ? hover.id : this.near?.kind === 'activity' ? this.near.id : null;
       if (actHot) {

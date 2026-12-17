@@ -107,7 +107,12 @@ import { spotToRestore, useSpotSaver } from './townSpot';
 import QuestTracker from './QuestTracker';
 import RideButton from './RideButton';
 import { AffectionWheel } from './affection/AffectionWheel';
-import { canMakeUp, upsetNow, upsetText } from './upset';
+import { canMakeUp, canMend, upsetNow, upsetText } from './upset';
+import { isGlad, moodSign, restFace, type MoodSign } from '../../core/town/moodEffects';
+import { moodNow, useMoods } from '../../core/town/moodStore';
+import type { FaceMood } from '../../core/town/faceMood';
+import { setRestFaces } from './engine/talkFace';
+import MakeUpSheet from './MakeUpSheet';
 import { declineSay } from '../../core/town/affectionLines';
 import { CAST_VOICES } from '../../core/town/voices';
 import type { DeclineWhy } from '../../core/town/affection';
@@ -370,6 +375,8 @@ export default function TownPage() {
   const [listenAt, setListenAt] = useState<string | null>(listenLink);
   /** "Tặng quà" standing next to a resident: the gift sheet for them. */
   const [gifting, setGifting] = useState<PlaceId | null>(null);
+  // the gift sheet's place is the making up with them (./MakeUpSheet)
+  const [mending, setMending] = useState(false);
   /** Where focus goes back to when the activity's panel closes: the HUD's "Chơi" when it was opened from there. */
   const activityFrom = useRef<'hud' | 'stage'>('stage');
   // who speaks now in a conversation: the resident's place id, 'player' (an episode's own lines), or null
@@ -458,7 +465,24 @@ export default function TownPage() {
     });
   }, [kidsKey, profile]);
   const deliveringTo = carried?.state === 'carrying' ? carried.order.to : null;
-  const state = useMemo(() => ({ ...stageStateOf(overview, theme, deliveringTo), look, extraDecor, farm, body, playerName: profile?.name, kids }), [overview, theme, deliveringTo, look, extraDecor, farm, body, profile?.name, kids]);
+  // how they feel about the learner, where it shows from outside (docs/mood.md): a sign over the name, the resting face
+  const feelings = useMoods(PLACE_IDS);
+  const signKey = PLACE_IDS.map((id) => `${moodSign(feelings[id]) ?? ''}:${restFace(feelings[id]) ?? ''}`).join(',');
+  const moods = useMemo(() => {
+    const signs: Record<string, MoodSign> = {};
+    const faces: Record<string, FaceMood> = {};
+    signKey.split(',').forEach((row, i) => {
+      const [sign, face] = row.split(':');
+      if (sign) signs[PLACE_IDS[i]] = sign as MoodSign;
+      if (face) faces[PLACE_IDS[i]] = face as FaceMood;
+    });
+    return { signs, faces };
+  }, [signKey]);
+  useEffect(() => {
+    setRestFaces(moods.faces);
+    return () => setRestFaces({});
+  }, [moods]);
+  const state = useMemo(() => ({ ...stageStateOf(overview, theme, deliveringTo), moods: moods.signs, look, extraDecor, farm, body, playerName: profile?.name, kids }), [overview, theme, deliveringTo, moods, look, extraDecor, farm, body, profile?.name, kids]);
   const lotLabels = useMemo(() => lotLabelsOf(overview), [overview]);
   const suggested = useMemo(() => suggestedPlace(overview.places), [overview.places]);
   // today's chapter of a long story of Westbay that is played here in the town (docs/town.md §21): the stories are the
@@ -898,6 +922,11 @@ export default function TownPage() {
     setBuild(null);
     setToast(null);
     const after = () => {
+      if (canMend(placeId)) {
+        setMending(true);
+        setGifting(placeId as PlaceId);
+        return;
+      }
       setToast(upsetText(placeId, why, name));
       if (!canMakeUp(placeId, why)) return;
       setJournalFor(placeId);
@@ -1217,6 +1246,7 @@ export default function TownPage() {
   );
   const closeGift = useCallback(() => {
     setGifting(null);
+    setMending(false);
     stage.current?.focus();
   }, []);
   const giftToShop = useCallback(() => {
@@ -1562,7 +1592,10 @@ export default function TownPage() {
   );
   // a resident greets the player who stops beside them, in free play only (friends/useGreeting)
   const greetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && ui.greet && ui.sound;
-  const greet = useGreeting(near, greetFree, useCallback((id: PlaceId) => stage.current?.act(id, 'wave'), []));
+  const greet = useGreeting(near, greetFree, useCallback((id: PlaceId) => {
+    stage.current?.act(id, 'wave');
+    if (isGlad(moodNow(id))) stage.current?.emote(id, 'heart');
+  }, []));
   // Max's drama: the scenes that come to the learner in the street (romance/useMaxDrama)
   useMaxDrama(
     life,
@@ -1804,7 +1837,10 @@ export default function TownPage() {
               </button>
             )}
             {giftNearOk && (
-              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => setGifting(nearResident)} aria-label={tl`Tặng quà cho ${overview.places.find((p) => p.place.id === nearResident)?.place.resident ?? ''}`}>
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => {
+                setMending(false);
+                setGifting(nearResident);
+              }} aria-label={tl`Tặng quà cho ${overview.places.find((p) => p.place.id === nearResident)?.place.resident ?? ''}`}>
                 <Icon icon={Gift} size={18} />
                 <span className="town-prompt-gift-label">Tặng quà</span>
               </button>
@@ -1876,7 +1912,22 @@ export default function TownPage() {
             home={homeHooks}
           />
         )}
-        {shownGift && <GiftSheet placeId={shownGift} onClose={closeGift} onGiven={(r, v) => onGiven(r, v, shownGift)} onShop={giftToShop} />}
+        {shownGift && mending && (
+          <MakeUpSheet
+            placeId={shownGift}
+            onClose={closeGift}
+            onSaid={(ok) => {
+              stage.current?.emote(shownGift, ok ? 'heart' : 'frown');
+              sfx(ok ? 'first' : 'wrong');
+            }}
+            onTalk={() => {
+              const id = shownGift;
+              closeGift();
+              startTalk(id, false, 'person');
+            }}
+          />
+        )}
+        {shownGift && !mending && <GiftSheet placeId={shownGift} onClose={closeGift} onGiven={(r, v) => onGiven(r, v, shownGift)} onShop={giftToShop} />}
         {greet.greeting && !talk && <GreetBubble stage={stage} greet={greet} />}
 
         {shownTalk?.kind === 'quick' && (

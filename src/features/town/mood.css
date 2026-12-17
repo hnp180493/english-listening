@@ -1,0 +1,93 @@
+/* Moods in the town (docs/mood.md): the quiet line on a person's page, the making up (MakeUp.tsx), the admin's "set". */
+.mood-note {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.mood-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.mood-line .icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--text-muted);
+}
+.mood-vi {
+  display: block;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.mood-make {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+}
+.mood-ask {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+.mood-options {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mood-options .town-reply {
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+}
+.mood-picked {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.mood-picked p {
+  margin: 0;
+}
+.mood-picked .icon {
+  flex: none;
+  margin-top: 4px;
+}
+.mood-picked.is-ok .icon {
+  color: var(--ok);
+}
+.mood-picked.is-bad .icon {
+  color: var(--bad);
+}
+.mood-said {
+  margin: 0;
+  font-style: italic;
+}
+.mood-talk {
+  margin-top: var(--space-3);
+}
+
+/* the admin's control in the settings popover (AdminMood.tsx) */
+.mood-admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mood-admin-row > select {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.mood-admin-why {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.mood-admin-why li:first-child {
+  font-weight: 600;
+}

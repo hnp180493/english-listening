@@ -1,34 +1,100 @@
-// Whether somebody is still angry or hurt over the texts (docs/chat.md): the moods their own replies carried, nothing
-// asked of the AI. Owner, 2026-12-16: Lily answered "don't call me that, I'm done with this conversation" on the phone
-// and chatted happily on the bench a minute later ("đang cãi nhau mà vẫn nói chuyện bình thường thì có ổn không"). Pure.
+// Whether somebody is still angry or hurt over the texts (docs/chat.md, docs/mood.md): the faces their own replies
+// carried and what was done about it since, nothing asked of the AI. Owner, 2026-12-16: Lily answered "don't call me that, I'm
+// done with this conversation" on the phone and chatted happily on the bench a minute later. Read by core/town/mood. Pure.
 
+import { notesOf, type MoodNotes } from '../town/moodNotes';
+import type { FaceMood } from '../town/faceMood';
 import { threadOf } from './threads';
-import type { ChatMood, ChatThreads } from './types';
+import type { ChatMsg, ChatThreads } from './types';
 
 /** How long texts keep somebody angry (real time: a few days of the town's clock). An untuned guess. */
 export const TEXT_UPSET_MS = 2 * 3600_000;
+/** How long the strongest anger stays at its strongest (then one level less, until TEXT_UPSET_MS). A guess. */
+export const TEXT_FURY_MS = 3600_000;
 
 /** What a reply's face says: hurt or sulking (a single "sad" may be for the learner, not at them). */
-const WEIGHT: Partial<Record<ChatMood, number>> = { pout: 2, sad: 1 };
-const WARM: readonly ChatMood[] = ['happy', 'love', 'moved'];
-/** This many plain replies in a row since: it has blown over. */
+const WEIGHT: Partial<Record<FaceMood, number>> = { angry: 3, hurt: 2, cry: 2, pout: 2, sad: 1 };
+/** Faces that make it serious once they add up: one warm reply does not end that. */
+const STRONG: ReadonlySet<FaceMood> = new Set(['angry', 'hurt', 'cry']);
+export const WARM_FACES: ReadonlySet<FaceMood> = new Set(['happy', 'love', 'moved', 'laugh', 'tease', 'excited', 'relieved', 'gentle', 'proud', 'flustered']);
+/** This many plain replies in a row since: it has blown over (a serious one only cools). */
 const CALM = 3;
+const SERIOUS = 4;
+
+/** Two texts of theirs this close (ms) are one answer, sent in pieces (core/chat/send): the last one carries its face. */
+export const SAME_TURN_MS = 10;
+
+/** Their answers since `from`, oldest first: each answer's time and face. */
+export function theirTurns(msgs: readonly ChatMsg[], from: number, now: number): { at: number; mood: FaceMood }[] {
+  const theirs = msgs.filter((m) => m.from === 'them' && m.at > from && m.at <= now);
+  const out: { at: number; mood: FaceMood }[] = [];
+  theirs.forEach((m, i) => {
+    const next = theirs[i + 1];
+    if (next && !m.mood && next.at - m.at <= SAME_TURN_MS) return;
+    out.push({ at: m.at, mood: m.mood ?? 'neutral' });
+  });
+  return out;
+}
+
+export interface TextAnger {
+  /** 0 none, 1 what is left after a present, 2 will not chat, 3 really angry. */
+  strength: 0 | 1 | 2 | 3;
+  /** When it began, and the newest angry reply. */
+  since: number;
+  at: number;
+  /** The face of the newest angry reply. */
+  face: FaceMood;
+}
+
+export const NO_ANGER: TextAnger = { strength: 0, since: 0, at: 0, face: 'neutral' };
 
 /**
- * Their replies from the newest back: a warm one, or three plain ones, and it is over; a sulking one or two hurt ones
- * first, sent within TEXT_UPSET_MS, and they are still upset.
+ * Their answers in order: each angry or hurt one adds up; a warm one, or three plain ones, and it is over (a serious one
+ * only cools: it takes two). An apology that was enough ends it, one that was not leaves it, a loved present takes a level
+ * off and never ends it. A single sad reply is no anger.
  */
-export function textUpset(threads: ChatThreads, who: string, now: number): boolean {
-  const theirs = threadOf(threads, who).msgs.filter((m) => m.from === 'them' && now - m.at < TEXT_UPSET_MS && m.at <= now);
-  let hurt = 0;
+export function textAnger(threads: ChatThreads, who: string, now: number, notes?: MoodNotes): TextAnger {
+  const turns = theirTurns(threadOf(threads, who).msgs, now - TEXT_UPSET_MS, now).map((t) => ({ ...t, note: '' }));
+  const made = notes ? notesOf(notes, who, now).filter((n) => n.kind === 'sorry' || n.kind === 'gift').map((n) => ({ at: n.at, mood: 'neutral' as FaceMood, note: `${n.kind}:${n.o}` })) : [];
+  let sum = 0;
   let plain = 0;
-  for (let i = theirs.length - 1; i >= 0; i--) {
-    const mood = theirs[i].mood ?? 'neutral';
-    const w = WEIGHT[mood] ?? 0;
+  let strong = false;
+  let a: TextAnger = NO_ANGER;
+  const end = () => {
+    sum = 0;
+    plain = 0;
+    strong = false;
+    a = NO_ANGER;
+  };
+  for (const t of [...turns, ...made].sort((x, y) => x.at - y.at)) {
+    if (t.note) {
+      if (t.note === 'sorry:ok') end();
+      else if (t.note === 'gift:loves' && sum >= 2) {
+        sum = sum >= SERIOUS && strong ? 2 : 1;
+        strong = false;
+      }
+      continue;
+    }
+    const w = WEIGHT[t.mood] ?? 0;
     if (w) {
-      hurt += w;
-      if (hurt >= 2) return true;
-    } else if (WARM.includes(mood) || ++plain >= CALM) return false;
+      sum = Math.min(6, sum + w);
+      strong ||= STRONG.has(t.mood);
+      plain = 0;
+      a = { strength: 0, since: a.since || t.at, at: t.at, face: t.mood };
+    } else if (t.mood === 'sorry') end();
+    else if (WARM_FACES.has(t.mood) || ++plain >= CALM) {
+      if (sum >= SERIOUS && strong) {
+        sum = 2;
+        strong = false;
+        plain = 0;
+      } else end();
+    }
   }
-  return false;
+  if (!sum || (sum === 1 && a.face === 'sad' && !made.some((n) => n.note === 'gift:loves' && n.at > a.at))) return NO_ANGER;
+  return { ...a, strength: sum === 1 ? 1 : sum >= SERIOUS && strong && now - a.at < TEXT_FURY_MS ? 3 : 2 };
+}
+
+/** Whether they would rather not chat with the learner over the texts. */
+export function textUpset(threads: ChatThreads, who: string, now: number, notes?: MoodNotes): boolean {
+  return textAnger(threads, who, now, notes).strength >= 2;
 }

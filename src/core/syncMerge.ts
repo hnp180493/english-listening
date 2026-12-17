@@ -30,6 +30,7 @@ import { mergeTownShifts, parseTownShifts } from './town/shift';
 import { mergeTownJobs, parseTownJobs } from './town/jobProgress';
 import { mergeTownHideout, parseTownHideout } from './town/hideout';
 import { mergeTownCg, parseTownCg } from './town/cgSeen';
+import { mergeMoodNotes, parseMoodNotes } from './town/moodNotes';
 
 /** Full storage key (with prefix) → raw stored JSON string, as in Backup.data. */
 export type DataMap = Record<string, string>;
@@ -686,6 +687,12 @@ export const mergeNotes: Merger = (newer, older) => mergeWritingNotes(parseNotes
  */
 export const mergeMemory: Merger = (newer, older) => mergeChatMemory(parseMemory(newer), parseMemory(older));
 
+/**
+ * town-mood (Thị trấn: apologies made outside the scenes, how presents were taken; core/town/moodNotes): a union of notes
+ * by id (a note never changes), the newest MAX_NOTES kept.
+ */
+export const mergeMood: Merger = (newer, older) => mergeMoodNotes(parseMoodNotes(newer), parseMoodNotes(older));
+
 /** Short key (without prefix) → merge strategy. Keys not listed (unknown): newer side wins. */
 const MERGERS: Record<string, Merger> = {
   settings: mergeSettings,
@@ -719,6 +726,7 @@ const MERGERS: Record<string, Merger> = {
   'chat-threads': mergeChats,
   'writing-notes': mergeNotes,
   'chat-memory': mergeMemory,
+  'town-mood': mergeMood,
 };
 
 function tryParse(raw: string): { ok: true; value: unknown } | { ok: false } {

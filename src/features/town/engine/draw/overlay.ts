@@ -4,6 +4,7 @@
 import type { Pt } from '../particles';
 import type { TownPalette } from '../palette';
 import { particleAlpha, type Particle } from '../particles';
+import type { MoodSign } from '../../../../core/town/moodEffects';
 import type { Marker } from '../sim';
 import { hash, heartPath, oval, roundRect, sparkPath } from './util';
 
@@ -100,13 +101,60 @@ export function drawVignette(ctx: CanvasRenderingContext2D, w: number, h: number
 
 export interface TagOptions {
   /** What floats over the tag. */
-  marker?: Marker;
+  marker?: Marker | MoodSign;
   hover?: boolean;
   /** The player's own tag: quieter. */
   self?: boolean;
   t: number;
   still: boolean;
   font: string;
+}
+
+/**
+ * What floats over a resident: cross or sad is seen before anything waiting with them (they turn the learner away);
+ * in love or missing the learner only where nothing waits.
+ */
+export function tagSign(marker: Marker | undefined, mood: MoodSign | undefined): Marker | MoodSign | undefined {
+  if (!mood || marker === 'delivery') return marker;
+  return mood === 'cross' || mood === 'sad' || !marker || marker === 'heart' || marker === 'repeat' ? mood : marker;
+}
+
+const SIGN_FILL: Readonly<Record<MoodSign, string>> = { cross: '#d9483b', sad: '#4f7fd0', love: '#ff6f91', miss: '#8a78d6' };
+
+/** A mood over a name tag: a round badge with slanted brows over a flat mouth, a tear, a heart, an hourglass. */
+function drawSign(ctx: CanvasRenderingContext2D, x: number, my: number, sign: MoodSign): void {
+  oval(ctx, x, my, 10.5, 10.5, SIGN_FILL[sign], '#ffffff', 1.5);
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  if (sign === 'cross') {
+    ctx.moveTo(x - 5.5, my - 4);
+    ctx.lineTo(x - 1.8, my - 1.6);
+    ctx.moveTo(x + 5.5, my - 4);
+    ctx.lineTo(x + 1.8, my - 1.6);
+    ctx.moveTo(x - 3.2, my + 4.4);
+    ctx.quadraticCurveTo(x, my + 2, x + 3.2, my + 4.4);
+    ctx.stroke();
+  } else if (sign === 'sad') {
+    ctx.moveTo(x, my - 6);
+    ctx.bezierCurveTo(x + 2, my - 2.4, x + 4.4, my - 0.4, x + 4.4, my + 2);
+    ctx.arc(x, my + 2, 4.4, 0, Math.PI);
+    ctx.bezierCurveTo(x - 4.4, my - 0.4, x - 2, my - 2.4, x, my - 6);
+    ctx.fill();
+  } else if (sign === 'love') {
+    heartPath(ctx, x, my + 0.5, 5.5);
+    ctx.fill();
+  } else {
+    ctx.moveTo(x - 4, my - 5.5);
+    ctx.lineTo(x + 4, my - 5.5);
+    ctx.lineTo(x - 4, my + 5.5);
+    ctx.lineTo(x + 4, my + 5.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.lineCap = 'butt';
 }
 
 /**
@@ -141,6 +189,10 @@ export function drawTag(ctx: CanvasRenderingContext2D, pal: TownPalette, x: numb
   if (!o.marker) return;
   const bob = o.still ? 0 : Math.sin(o.t * 3 + x * 0.05) * 2;
   const my = top - 15 + bob;
+  if (o.marker === 'cross' || o.marker === 'sad' || o.marker === 'love' || o.marker === 'miss') {
+    drawSign(ctx, x, my, o.marker);
+    return;
+  }
   if (o.marker === 'heart') {
     heartPath(ctx, x, my, 7);
     ctx.fillStyle = '#ff6f91';

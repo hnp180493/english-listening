@@ -7,6 +7,8 @@ import { CAFE_BOND, CUSTOMER_BOND, emptyTownCafe, isRegular, menuItems, menuStag
 import type { CafeItemId } from './cafeTypes';
 import { CAFE_ALL_ORDERS } from '../../data/townCafe';
 import { addFriendPoints } from './friendship';
+import { GLAD_CUSTOMER_BOND, GLAD_TIP_XU, isGlad, TIPS_A_SHIFT } from './moodEffects';
+import { moodNow } from './moodStore';
 import { addEarned, dayHas, townDay, updateDaily } from './progress';
 import { commitTown, loadTownProgress, townDevice } from './store';
 
@@ -90,6 +92,8 @@ export interface ShiftResult {
   bond: number;
   /** Customers served right whose friendship grew with this shift (place ids; once a day each). */
   friends: string[];
+  /** Of these, who was glad because of the learner and left a tip (docs/mood.md §5; GLAD_TIP_XU each). */
+  tips: string[];
   /** Tiles this shift opened on the counter (the menu grows with the right trays). */
   newItems: CafeItemId[];
   /** Residents who became regulars with this shift (place ids). */
@@ -124,15 +128,21 @@ export function finishShift(shift: Shift, now: number = Date.now()): ShiftResult
   }
   // whoever was served right gets a little closer, once a day each (the games feed the friendships, docs/town.md §18)
   const friends: string[] = [];
+  const tips: string[] = [];
   for (const line of shift.lines) {
     const who = line.outcome === 'right' ? CAFE_ALL_ORDERS.find((o) => o.id === line.orderId)?.placeId : undefined;
     if (!who || friends.includes(who) || dayHas(progress, day, 'served', who)) continue;
-    const w = addFriendPoints(progress, who, CUSTOMER_BOND, device);
+    const glad = isGlad(moodNow(who, now));
+    const w = addFriendPoints(progress, who, CUSTOMER_BOND + (glad ? GLAD_CUSTOMER_BOND : 0), device);
     progress = updateDaily(w.progress, day, device, (d) => ({ ...d, served: [...(d.served ?? []), who] }), false);
     friends.push(who);
+    if (glad && tips.length < TIPS_A_SHIFT) {
+      progress = addEarned(progress, device, GLAD_TIP_XU);
+      tips.push(who);
+    }
   }
   const committed = progress !== loadTownProgress() ? commitTown(progress, now).saved : true;
-  const result: ShiftResult = { xu: pay.xu, capped: pay.xu < Math.floor(shift.score / 30), record: pay.record, bond, friends, newItems, newRegulars, saved: saved && committed };
+  const result: ShiftResult = { xu: pay.xu, capped: pay.xu < Math.floor(shift.score / 30), record: pay.record, bond, friends, tips, newItems, newRegulars, saved: saved && committed };
   done.set(shift, result);
   return result;
 }

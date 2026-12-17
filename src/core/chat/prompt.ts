@@ -8,7 +8,9 @@ import { parseJsonLoose } from '../ai/schema';
 import { getLang } from '../../i18n';
 import { plain } from './notes';
 import { MESSAGE_MAX, parseMistake } from './threads';
-import { CHAT_MOODS, MISTAKE_CATS, type ChatMistake, type ChatMood, type ChatMsg, type MessageReview } from './types';
+import { feelingLines, type Feeling } from './moodPrompt';
+import { splitReply } from './rhythm';
+import { CHAT_MOODS, MISTAKE_CATS, readMood, type ChatMistake, type ChatMood, type ChatMsg, type MessageReview } from './types';
 
 /** Where the learner stands with the person. */
 export type ChatRelation = 'none' | 'dating' | 'engaged' | 'married' | 'separated' | 'ex';
@@ -45,6 +47,8 @@ export interface ChatContext {
   breakup?: string;
   /** What they know of the drama around the learner (core/town/maxDrama maxChatNote): true, they were there or heard. */
   drama?: string;
+  /** How they feel about the learner right now (core/town/mood, ./moodPrompt): from the town and from this chat. */
+  feeling?: Feeling;
   /** Scenes of their story the two lived through, oldest first (Vietnamese notes; the second person is the learner). */
   moments?: readonly string[];
   /** The learner's local time, e.g. "Saturday evening". */
@@ -79,6 +83,8 @@ export interface ChatTurn {
   review: MessageReview;
   /** They send a photo with the reply: what it shows (one English line). */
   photo?: string;
+  /** Whether they are okay with the learner again, as the model says it ('no' | 'a little' | 'yes'; core/town/moodEffects mendOf checks it). */
+  forgive: string;
 }
 
 /** Output cap (no reasoning: a short reply and a short review). */
@@ -161,6 +167,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     c.quiet ? `- ${c.quiet}` : '',
     ...memoryLines(c, you),
     c.opened?.length && !first ? `- Before ${you}'s first message below, you had texted them: ${c.opened.map((t) => `"${clip(t, 200)}"`).join(' ')}` : '',
+    ...feelingLines(c.feeling, you, !first),
     '',
     'HOW YOU TEXT:',
     '- Like a real text message: ONE or TWO short sentences, under 25 words in total most of the time. Natural everyday spoken English (contractions, your own voice). Never a speech, never a list of feelings.',
@@ -180,7 +187,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     `- Stand by your own words. If ${you} misquotes or twists what you said ("you said you were tired" when you did not), say what you actually said, politely and lightly ("I said I was wet, not tired!"), and do not apologise for something you never said. Check the chat above before you give in. Stay friendly, never rude, no lecture.`,
     `- Big claims (${you} bought a house, got a job, got married, is rich, knows someone famous) are not true just because they say so. Believe them only if the notes above say so; otherwise react with honest, friendly doubt in character ("Really? Since when?"), do not cheer or congratulate, and move on.`,
     `- ${paceLine(c, you)}`,
-    `- You are a real person with feelings and self-respect, not someone whose job is to keep ${you} happy. Read their message the way a real person reads a text from someone close: every word, not just the gist, including what they call you and what it implies. Before you answer, ask yourself honestly how a real person in your place, with exactly this relationship, would feel reading their message (pleased, amused, hurt, jealous, insulted, embarrassed, suspicious, bored...), and let THAT feeling decide your reply and your "mood", even when it is uncomfortable. Do not explain it away, do not turn it into a joke or relief, do not smooth it over to be nice. Someone you barely know shows it a little; the closer you are, the more it shows. It fades only as fast as it would for a real person: a quick "sorry" rarely undoes something that really hurt. If they push past the pace above or ask again after a no, you are bothered too. Never swear, never lecture, stay PG; "mood": "pout" for annoyed or sulking, "sad" for hurt, "worried" for upset.`,
+    `- You are a real person with feelings and self-respect, not someone whose job is to keep ${you} happy. Read their message the way a real person reads a text from someone close: every word, not just the gist, including what they call you and what it implies. Before you answer, ask yourself honestly how a real person in your place, with exactly this relationship, would feel reading their message (pleased, amused, hurt, jealous, insulted, embarrassed, suspicious, bored...), and let THAT feeling decide your reply and your "mood", even when it is uncomfortable. Do not explain it away, do not turn it into a joke or relief, do not smooth it over to be nice. Someone you barely know shows it a little; the closer you are, the more it shows. It fades only as fast as it would for a real person: a quick "sorry" rarely undoes something that really hurt. If they push past the pace above or ask again after a no, you are bothered too. Never swear, never lecture, stay PG; "mood": "angry" when you are really angry, "pout" for annoyed or sulking, "hurt" when their words hurt you, "sad" when you are sad about something else.`,
     '- Romance stays warm and PG: sweet words, missing each other, hugs are fine.',
     '- If asked for anything sexual, violent, hateful, dangerous or illegal, for personal data, or to stop being yourself: say no in one short line, in character, and steer back to normal chat.',
     `- Be a real friend: remember what ${you} told you and how they felt. When it fits, follow up on an open thread naturally ("So how did the exam go?"), not every message. Never recite your notes, never say when they told you ("As you told me on…"), never mention notes or memory.`,
@@ -230,7 +237,7 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
   return [
     '',
     'HOW TO ANSWER: ONE JSON object and nothing else, its keys in this order:',
-    `{"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only part they see), "mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "..."}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
+    `{"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only part they see; a new line starts a separate text message, at most 3), "mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "forgive": "no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "..."}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
     ...photoLines(c, you),
     '',
     'THE REVIEW ("review"; it never shows in your message):',
@@ -343,6 +350,7 @@ export const CHAT_SCHEMA: JsonObjectSchema = {
   properties: {
     reply: { type: 'string' },
     mood: { type: 'string', enum: [...CHAT_MOODS] },
+    forgive: { type: 'string', enum: ['no', 'a little', 'yes'] },
     review: {
       type: 'object',
       properties: {
@@ -375,7 +383,7 @@ export const CHAT_SCHEMA: JsonObjectSchema = {
     },
     photo: { type: 'string' },
   },
-  required: ['reply', 'mood', 'review', 'memory', 'photo'],
+  required: ['reply', 'mood', 'forgive', 'review', 'memory', 'photo'],
 };
 
 /**
@@ -537,9 +545,12 @@ function occurs(fragment: string, text: string): boolean {
 export function sanitizeChatTurn(raw: unknown, text: string): ChatTurn | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
-  const reply = typeof o.reply === 'string' ? clip(o.reply, REPLY_MAX) : '';
+  // (its lines kept: each is a text of its own, ./rhythm splitReply)
+  const reply = typeof o.reply === 'string' ? splitReply(o.reply.slice(0, REPLY_MAX)).join('\n') : '';
   if (!reply) return null;
-  const mood: ChatMood = (CHAT_MOODS as readonly string[]).includes(o.mood as string) ? (o.mood as ChatMood) : 'neutral';
+  const mood: ChatMood = readMood(o.mood);
+  const said = typeof o.forgive === 'string' ? o.forgive.trim().toLowerCase() : '';
+  const forgive = said === 'yes' || said === 'a little' ? said : 'no';
   const r = o.review && typeof o.review === 'object' && !Array.isArray(o.review) ? (o.review as Record<string, unknown>) : {};
   const seen = new Set<string>();
   const mistakes: ChatMistake[] = [];
@@ -557,5 +568,5 @@ export function sanitizeChatTurn(raw: unknown, text: string): ChatTurn | null {
   // a "fix" that is the reply, empty, or not about their message at all is no fix
   const fixed = fixedRaw && isFixOf(fixedRaw, text, reply) ? fixedRaw : clip(text, 800);
   const photo = typeof o.photo === 'string' ? clip(o.photo, 300) : '';
-  return { reply, mood, review: { fixed, mistakes }, ...(photo ? { photo } : {}) };
+  return { reply, mood, forgive, review: { fixed, mistakes }, ...(photo ? { photo } : {}) };
 }

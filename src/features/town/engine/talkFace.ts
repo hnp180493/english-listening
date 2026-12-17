@@ -21,9 +21,15 @@ export function setTalkFace(id: string, mood: FaceMood): () => void {
   };
 }
 
+/** The faces of those in a bad mood about the learner, when no talk puts another on them (docs/mood.md). */
+let rest: Readonly<Record<string, FaceMood>> = {};
+export function setRestFaces(next: Readonly<Record<string, FaceMood>>): void {
+  rest = next;
+}
+
 /** The face put on `id` now, or null (their own). */
 export function talkFaceOf(id: string): FaceMood | null {
-  return faces.get(id)?.mood ?? null;
+  return faces.get(id)?.mood ?? rest[id] ?? null;
 }
 
 /** Every face off (leaving the town). */

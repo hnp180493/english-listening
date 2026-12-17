@@ -14,7 +14,8 @@ interface Box<T> {
   subscribe(fn: () => void): () => void;
 }
 
-function box<T>(key: string, parse: (raw: unknown) => T, merge: (a: T, b: T) => T, empty: () => T): Box<T> {
+/** One synced key with its parser and merger, cached, with its listeners (also core/town/moodStore). */
+export function box<T>(key: string, parse: (raw: unknown) => T, merge: (a: T, b: T) => T, empty: () => T): Box<T> {
   let session: T | null = null; // a change whose save failed (storage full): kept for this page
   let cacheRaw: string | null | undefined;
   let cacheSession: T | null = null;

@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({ schedule: {} as Record<string, number>, msgs: 
 
 vi.mock('../../core/town/gameClock', () => ({ gameNow: () => state.now }));
 vi.mock('./access', () => ({ chatPartners: () => ['lily'], chatExes: () => [] }));
+vi.mock('../../core/town/moodStore', () => ({ moodNow: () => ({ mood: 'calm', strength: 0, why: null, since: 0, face: 'neutral', decline: null }) }));
 vi.mock('./context', () => ({ buildChatContext: () => ({ who: 'lily' }) }));
 vi.mock('../../core/chat/store', () => ({
   loadChatThreads: () => ({ threads: { lily: { msgs: state.msgs, cleared: 0 } } }),

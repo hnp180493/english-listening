@@ -3,6 +3,7 @@
 // what the learner learned about them in the stories and what they remember about the learner, the last things that
 // happened between the two, and the time of day. Read from the stored town (progress, life) at send time.
 
+import { feelingOf } from '../../core/chat/moodPrompt';
 import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
 import { CITY_PEOPLE, cityPerson } from '../../core/town/cityPeople';
 import { clockMinutes } from '../../core/town/clockMath';
@@ -19,6 +20,9 @@ import { PERSONAS, type PersonaStage } from './personas';
 import { breakupNote, lastBreakup } from '../../core/town/breakup';
 import { liveMaxClock } from '../../core/town/maxClock';
 import { maxChatNote } from '../../core/town/maxDrama';
+import { personMood } from '../../core/town/mood';
+import { loadMoodNotes } from '../../core/town/moodStore';
+import { marriedLife } from '../../core/town/romance';
 import { loadChatThreads } from '../../core/chat/store';
 import { threadOf } from '../../core/chat/threads';
 
@@ -249,6 +253,9 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   const rec = last && union?.ended?.at === last.at ? last : null;
   const drama = maxChatNote(who, life, now, liveMaxClock(now));
   const breakup = breakupNote(rec, !!rec && threadOf(loadChatThreads(), who).msgs.some((m) => m.from === 'them' && m.at > rec.at));
+  // how they feel about the learner right now (core/town/mood): a quarrel in the street is in the chat too
+  const mood = personMood({ who, now, life, married: marriedLife(life, now), threads: loadChatThreads(), notes: loadMoodNotes(), hearts, progress });
+  const feeling = feelingOf(mood, who, life.profile?.name || 'the learner', chatName);
   return {
     who,
     name,
@@ -265,6 +272,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
     recent: recentLines(union, now),
     ...(breakup ? { breakup } : {}),
     ...(drama ? { drama } : {}),
+    ...(feeling ? { feeling } : {}),
     moments: sharedMoments(life, who),
     when: whenLine(now),
   };

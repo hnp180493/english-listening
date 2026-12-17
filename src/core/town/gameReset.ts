@@ -40,6 +40,7 @@ export const GAME_SYNCED_KEYS: readonly string[] = [
   KEYS.townCg,
   KEYS.chatThreads,
   KEYS.chatMemory,
+  KEYS.townMood,
 ];
 
 /** Device-local keys of the game: removed here, and on each other machine once it has seen the reset. */

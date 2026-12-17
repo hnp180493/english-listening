@@ -11,13 +11,20 @@ import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
 import { CHAT_MAX_TOKENS, CHAT_SCHEMA, chatMessages, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, streamedReply, wornOut, type ChatContext } from './prompt';
 import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, rememberTurn } from './store';
+import { mendOf, type Mend } from '../town/moodEffects';
+import { splitReply } from './rhythm';
 import { liveMemory, memoryOf, memoryRefs, parseMemoryOps } from './memory';
 import { chatWindow, MESSAGE_MAX, newMsgId, threadOf } from './threads';
 import type { ChatMsg, WritingNote } from './types';
 
 export interface SentTurn {
   me: ChatMsg;
+  /** Their reply; written as several texts: the last of them, which carries the face and the photo. */
   them: ChatMsg;
+  /** Every text of the reply, in order (the last is `them`). */
+  parts: ChatMsg[];
+  /** What the learner's words did to a quarrel there was (null: there was none an apology could end). The caller writes it down (core/town/moodStore noteSorry). */
+  mend: Mend | null;
   note: WritingNote | null;
   /** The note became an Ôn tập card now. */
   enrolled: boolean;
@@ -72,9 +79,10 @@ function writeCardBirths(now: number): number[] {
 
 /**
  * Send `text` to the person of `ctx`. Throws an AiError (no key, quota, network…: its Vietnamese message is shown)
- * or an Error(CHAT_UNUSABLE). Nothing is stored unless the reply is usable.
+ * or an Error(CHAT_UNUSABLE). Nothing is stored unless the reply is usable. `upset`: they are cross over something words can
+ * mend (ctx.feeling.mend), how much and since when.
  */
-export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: { signal?: AbortSignal; now?: () => number; onReply?: (soFar: string) => void } = {}): Promise<SentTurn> {
+export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: { signal?: AbortSignal; now?: () => number; onReply?: (soFar: string) => void; upset?: { strength: number; since: number } } = {}): Promise<SentTurn> {
   const text = rawText.replace(/\s+/g, ' ').trim().slice(0, MESSAGE_MAX);
   if (!text) throw new Error(CHAT_UNUSABLE);
   const clock = opts.now ?? Date.now;
@@ -114,8 +122,14 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const me: ChatMsg = { id: newMsgId(sentAt), at: sentAt, from: 'me', text, ...(reviewMatters(text, turn.review) ? { review: turn.review } : {}) };
   // a photo with the reply (./photos): the message says so here; the caller makes the picture (one more request)
   const photo = turn.photo && ctx.photos ? { desc: turn.photo, dev: deviceId() } : undefined;
-  const them: ChatMsg = { id: newMsgId(at), at, from: 'them', text: turn.reply, mood: turn.mood, ...(photo ? { photo } : {}) };
-  appendMessages(ctx.who, [me, them]);
+  const texts = splitReply(turn.reply);
+  const last = at + texts.length - 1;
+  const parts: ChatMsg[] = texts.slice(0, -1).map((t, i) => ({ id: newMsgId(at + i), at: at + i, from: 'them', text: t }));
+  const them: ChatMsg = { id: newMsgId(last), at: last, from: 'them', text: texts[texts.length - 1], mood: turn.mood, ...(photo ? { photo } : {}) };
+  parts.push(them);
+  const mine = opts.upset ? [...threadOf(loadChatThreads(), ctx.who).msgs.filter((m) => m.from === 'me' && m.at > opts.upset!.since).map((m) => m.text), text] : [];
+  const mend = opts.upset ? mendOf(turn.forgive, opts.upset.strength, mine) : null;
+  appendMessages(ctx.who, [me, ...parts]);
   // the notes and summary of this answer (a missing or broken part: nothing changes)
   if (tail) {
     const { ops, summary } = parseMemoryOps(tail.memory, refs);
@@ -130,5 +144,5 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
       enrolled = r.reason === 'enrolled';
     }
   }
-  return { me, them, note, enrolled };
+  return { me, them, parts, mend, note, enrolled };
 }

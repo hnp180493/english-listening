@@ -5,13 +5,15 @@
 // due. One due message, one request: the next time is set before it; a failure waits for the next time.
 
 import { appendMessages } from '../../core/chat/store';
-import { loadPartnerSchedule, markPartnerWrote, nextPartnerTextAt, partnerScheduleFix, partnerTextDue, setPartnerNext, threadBusy, writePartnerText } from '../../core/chat/partnerText';
+import { PARTNER_MIN_GAP_MS, loadPartnerSchedule, markPartnerWrote, nextPartnerTextAt, partnerScheduleFix, partnerTextDue, setPartnerNext, threadBusy, writePartnerText } from '../../core/chat/partnerText';
 import { loadChatThreads } from '../../core/chat/store';
 import { threadOf } from '../../core/chat/threads';
 import type { ChatMsg } from '../../core/chat/types';
 import type { TownLife } from '../../core/town/life';
 import type { TownProgress } from '../../core/town/progress';
 import { gameNow } from '../../core/town/gameClock';
+import { textGap } from '../../core/town/moodEffects';
+import { moodNow } from '../../core/town/moodStore';
 import { buildChatContext } from './context';
 import { chatExes, chatPartners } from './access';
 
@@ -27,6 +29,16 @@ function texters(life: TownLife, now: number): { who: string; ex: boolean }[] {
   return [...chatPartners(life, now).map((who) => ({ who, ex: false })), ...chatExes(life, now).map((who) => ({ who, ex: true }))];
 }
 
+/**
+ * Whether their own text is due, by their mood too (core/town/moodEffects textGap, docs/mood.md §4): a quiet or soft person
+ * who is upset stays silent until it is over (the time set stays, so it comes then); one who misses the learner writes
+ * half the shortest gap sooner. No more texts in all: the next time is set from the moment it is written, as before.
+ */
+function dueByMood(s: ReturnType<typeof loadPartnerSchedule>, who: string, game: number, now: number): boolean {
+  const gap = textGap(moodNow(who, now), who);
+  return gap !== null && partnerTextDue(s, who, game + (gap < 1 ? PARTNER_MIN_GAP_MS * gap : 0));
+}
+
 /** One run at a time on this page (the runner's tick and Nhắn tin's opening never write the same text twice). */
 let running = false;
 
@@ -34,7 +46,7 @@ let running = false;
 export function partnerTextsDue(life: TownLife, now: number): boolean {
   const game = gameNow(now);
   const s = loadPartnerSchedule();
-  return texters(life, now).some(({ who, ex }) => partnerScheduleFix(s, who, ex, game, Math.random, threadState(who).texted) !== null || partnerTextDue(s, who, game));
+  return texters(life, now).some(({ who, ex }) => partnerScheduleFix(s, who, ex, game, Math.random, threadState(who).texted) !== null || dueByMood(s, who, game, now));
 }
 
 /** Writes the due partner texts (one request each) and gives back what was written. Failures are quiet. */
@@ -52,7 +64,7 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
         setPartnerNext(who, fix);
         continue;
       }
-      if (!partnerTextDue(s, who, game)) continue;
+      if (!dueByMood(s, who, game, now)) continue;
       // a conversation a moment ago (here or on another machine): the text WAITS until it is over (a few minutes), it is
       // not dropped; her replies count as conversation too, so it never comes on top of a chat that just ended
       if (threadBusy(t.last, Date.now())) continue;

@@ -5299,3 +5299,20 @@ Owner, 2026-12-17: approved the whole of `docs/drafts/max-drama-draft.md` (kept 
 - **Clips this adds (none generated; counted off the inventory against `public/audio/manifest.json`, 2026-12-17):** 248 new texts: Max (Orus) 132, Zoe (Zephyr) 71, the learner's male voice (Puck) 28, Ben (Charon) 8, Emma (Aoede) 6, Tom (Umbriel) 1, Kim (Despina) 1, Grace (Gacrux) 1. 45 of the 248 are the `{other}` lines said once per possible name (9 names × 5 lines: 3 Max, 1 Zoe, 1 learner). A cheaper wording ("the other one" / "her" / "him" in those five lines) would cost 5 clips instead of 45 and make the scene fit every name; not done, the owner's lines are word for word. The sum counts only texts with no clip yet, whatever else the inventory is missing.
 - **The others' reused lines (`data/romance/confront.ts` open / hurt / part) in the street scene.** They fit the crowd well for Emma, Mia, Sarah, Kim, Lily ("So this is why you stopped coming in for breakfast", "I'll be at home. Text me. Or don't."). Misfits on the phone for Westbay's people: Priya's "I left my coffee to come here" (she is not there: she is on the phone), and Tess's "The milk tells you when it's ready. So did this." reads oddly down a line; all four of them are written as if they stood in the group scene. Left as they are: new lines for them would be a decision of the owner's.
 
+## 44. Tâm trạng: the town lives by how people feel (2026-12-17)
+
+One model answers how somebody feels about the learner, how strongly, why and what would change it (`core/town/mood.ts`,
+`useMood` / `moodNow` in `moodStore.ts`); every effect is a rule of `core/town/moodEffects.ts`. docs/mood.md has the table. In
+short:
+
+- **Over the head** (`engine/draw/overlay.ts tagSign`, `StageState.moods`): a badge for cross and for sad, before any other marker; a
+  heart or an hourglass (misses you) where nothing waits. Their resting face too when it is a bad mood (`engine/talkFace.ts
+  setRestFaces`).
+- **Turned away** (§42 and chat.md "Angry is angry everywhere") reads the mood; for an anger over texts or a jealousy while dating the
+  sheet "Làm lành với …" (`MakeUpSheet`) opens: three English sentences, no AI, no voice. `noteSorry` ends it in the book and in the chat.
+- **The counter**: less or more patience, the face, one narrated line; a glad customer tips 2 xu and is closer (once a day each).
+- **Presents**, **dates**, **the day's hug**, **greetings**, **street talks**, **episodes' openings**: docs/mood.md §5.
+- **Sổ tay** and **Hẹn hò & gia đình** show the mood's line with "Xin lỗi" where words mend it (`MakeUp.tsx MoodNote`).
+- **Stored**: `town-mood` (synced, a union of notes): apologies in words, how presents were taken, the admin's "set". "Chơi lại thị trấn từ
+  đầu" clears it.
+- No new voiced line: 0 clips.

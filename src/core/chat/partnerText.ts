@@ -7,7 +7,7 @@
 import { aiText, AiError } from '../ai';
 import { KEYS, loadJSON, saveJSON } from '../storage';
 import { GAME_DAY_MS } from '../town/clockMath';
-import { CHAT_MOODS, type ChatMood, type ChatMsg } from './types';
+import { readMood, type ChatMsg } from './types';
 import { chatSystem, splitTurn, wornOut, type ChatContext } from './prompt';
 import { agoText, contextWithMemory, quietLine } from './send';
 import { loadChatThreads } from './store';
@@ -133,6 +133,5 @@ export async function writePartnerText(ctx: ChatContext, opts: { signal?: AbortS
 export function readPartnerText(text: string, now: number): ChatMsg {
   const { reply, tail } = splitTurn(text);
   if (!reply || reply === FIRST_CUE) throw new AiError('bad-response', 'Tin không dùng được.');
-  const mood: ChatMood = (CHAT_MOODS as readonly string[]).includes(tail?.mood as string) ? (tail!.mood as ChatMood) : 'neutral';
-  return { id: newMsgId(now), at: now, from: 'them', text: reply, mood };
+  return { id: newMsgId(now), at: now, from: 'them', text: reply.replace(/\s+/g, ' '), mood: readMood(tail?.mood) };
 }

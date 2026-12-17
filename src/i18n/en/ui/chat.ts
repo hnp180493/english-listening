@@ -49,6 +49,7 @@ const chat: Record<string, string> = {
   'Hôm nay đã hết lượt ảnh trên máy này.': 'No more photos today on this device.',
   'Ảnh không gửi được.': 'The photo could not be sent.',
   '{}: {} tin chưa đọc': '{0}: {1} unread {1|message|messages}',
+  'Đã xem': 'Seen',
 };
 
 export default chat;

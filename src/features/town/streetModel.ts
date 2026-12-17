@@ -7,6 +7,11 @@ import type { StorySetting } from '../../core/town/story';
 import { episodeSetting, quickChatSetting, storyEpisode } from '../../data/townStories';
 import { streetInvite, streetScene } from '../../data/townStreet';
 import { streetLifeNow } from '../../core/town/gossipStore';
+import type { FaceMood } from '../../core/town/faceMood';
+import { isUpset } from '../../core/town/moodEffects';
+import { moodNow } from '../../core/town/moodStore';
+import { closeFriendsOf } from '../../data/townFriends';
+import { friendSeen, moodSeen } from './moodText';
 import { lockNeeds } from './friends/friendModel';
 import { getLang, tl, tr } from '../../i18n';
 
@@ -37,6 +42,8 @@ export function settingWord(setting: StorySetting, places: Places): string {
 /** What the page shows when two meet in the street: the scene at the start, the parting words at the end. */
 export interface StreetTalkView {
   scene: string | null;
+  /** The face they meet you with (docs/mood.md), under the one a line calls for. */
+  face: FaceMood;
   /** Their next episode waits elsewhere: they ask you round (`go`: the button that takes you there). */
   invite: { text: string; go: string } | null;
   /** No episode waits but the next one needs more friendship: how close you must get first. */
@@ -62,13 +69,17 @@ export function streetTalkView(
   const who = view.place.resident;
   const seed = dayNumber(now) + hash(view.place.id) + turn;
   // a friend or relative of the learner's partner or ex shows how they feel about it first (core/town/gossip.ts)
-  const scene = streetLifeNow(view.place.id, now, seed) ?? streetScene(view.place.id, view.friend.hearts, knows, seed);
+  // … then how they feel themselves, then a close friend of theirs who is cross with the learner (docs/mood.md §5)
+  const mood = moodNow(view.place.id, now);
+  const cross = closeFriendsOf(view.place.id).find((f) => isUpset(moodNow(f, now)));
+  const face = mood.face;
+  const scene = streetLifeNow(view.place.id, now, seed) ?? moodSeen(mood, view.place.id) ?? (cross ? friendSeen(who, cross) : null) ?? streetScene(view.place.id, view.friend.hearts, knows, seed);
   if (view.episode) {
     const where = settingWord(homeSetting(view, places), places);
-    return { scene, invite: { text: streetInvite(who, where, view.episode.mode === 'relisten'), go: tl`Đi cùng ${who} tới ${where}` }, hint: null };
+    return { scene, face, invite: { text: streetInvite(who, where, view.episode.mode === 'relisten'), go: tl`Đi cùng ${who} tới ${where}` }, hint: null };
   }
   const f = view.friendEpisode;
   const need = f ? lockNeeds(f, who) : '';
-  return { scene, invite: null, hint: need ? tl`Thân hơn nữa (cần ${need}) thì ${who} sẽ kể thêm chuyện riêng.` : null };
+  return { scene, face, invite: null, hint: need ? tl`Thân hơn nữa (cần ${need}) thì ${who} sẽ kể thêm chuyện riêng.` : null };
 }
 

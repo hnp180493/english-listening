@@ -6,13 +6,13 @@ import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { addFriendPoints, friendHearts, giftInHand, setHeartCap } from './friendship';
 import { emptyTownLife, mergeTownLife, parseTownLife, relationsOf, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type Kid, type LifeEvent, type PlayerProfile, type TownLife } from './life';
-import { anniversaryNote, considerTalkId, dayAfter, heartCap, kidTopicId } from './drama';
+import { anniversaryNote, considerTalkId, dayAfter, heartCap, homeAngerOf, kidTopicId } from './drama';
 import { ANNIVERSARY_WHEN } from './anniversary';
 import { dramaPackOf } from '../../data/romance/drama';
 import { suitorOf } from '../../data/romance';
 import { addGiftCount, townDay } from './progress';
 import { untoldEpisode } from './episodes';
-import { BOUQUET, CONFESS_HEARTS, homeQuarrelStep, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
+import { BOUQUET, CONFESS_HEARTS, homeQuarrelStep, marriedLife, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
 import { BOND_LOW_FLAG, type PickMade } from './romanceBranch';
 import { breakupResult } from './breakup';
 import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownCelebration } from './store';
@@ -432,4 +432,36 @@ export function recordAffection(who: string, now: number = Date.now()): { first:
   const w = addFriendPoints(loadTownProgress(), who, AFFECTION_POINTS, townDevice());
   if (w.points > 0) commitTown(w.progress, now);
   return { first: true, points: w.points };
+}
+
+// ───────────────────────── made up in words (docs/mood.md) ─────────────────────────
+
+/**
+ * The learner said sorry in words that were enough (a text: core/chat/send; the card in the street), outside the scenes of
+ * "Hẹn hò & gia đình": the open quarrel is written down as made up, with the events its scenes write (finishDrama), so the
+ * two never disagree. Living apart, a filing and the days of distance after the group scene are not mended by words.
+ * Returns the friendship points added (an apology's; 0 when the book had no quarrel open).
+ */
+export function mendByWords(who: string, now: number = Date.now()): number {
+  let life = loadTownLife();
+  const u = relationsOf(life, now).active.find((x) => x.who === who);
+  if (!u || u.filed || u.stage === 'separated') return 0;
+  const add = (kind: LifeEvent['kind'], o: string | undefined, at: number, ok = true) => {
+    life = withEvent(life, { kind, who, at, ...(o ? { o } : {}), ...(kind === 'missed' ? {} : { ok }) });
+  };
+  const home = homeAngerOf(u, now);
+  const m = marriedLife(life, now);
+  const p = m?.union.who === who ? m.pending : null;
+  const open = home ? 'home' : (p?.cold ?? p?.apology ?? null);
+  if (open) {
+    if (home ? home !== 'apology' : !!p?.cold) add('cold', open, now);
+    add('apology', open, now + 1);
+  } else if (p?.quarrel) {
+    if (p.quarrel === 'missed') add('missed', undefined, now);
+    add('quarrel', p.quarrel, now + 1);
+  } else return 0;
+  writeLife(life);
+  const w = addFriendPoints(loadTownProgress(), who, STEP_POINTS.apology, townDevice());
+  if (w.points > 0) commitTown(w.progress, now);
+  return w.points;
 }

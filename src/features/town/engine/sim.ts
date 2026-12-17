@@ -12,6 +12,7 @@
 // about"): steered directly (any direction, no tiles), a circle that slides along walls and round people (`moveCircle`,
 // `wayAlong`, `TownSim.move`).
 
+import type { MoodSign } from '../../../core/town/moodEffects';
 import { BODY_RADIUS, distanceTo, inside as isInside, pushOut, walkWorld, type WalkState } from '../../../core/town/colliders';
 import type { CropStage } from '../../../core/town/farm';
 import { canStep, findPath, lineFits, nearestWalkable, NEIGHBOURS, onDeck, onLand, sameTile, shoreStop, solidsNear, STEP_STRAIGHT, walkable, WATER, waterEdge } from '../../../core/town/map';
@@ -64,6 +65,8 @@ export interface StageState {
   lit: Readonly<Record<string, number>>;
   /** Per place: what floats over its resident's head. */
   marker: Readonly<Record<string, Marker>>;
+  /** Per place: how its resident feels about the learner, where it shows from outside (docs/mood.md). */
+  moods?: Readonly<Record<string, MoodSign>>;
   /**
    * Where a resident with a waiting episode already stands: the talk's own spot (the plaza when that episode is
    * told there). Left out = stand by their door, or in the inn yard for a lodger.

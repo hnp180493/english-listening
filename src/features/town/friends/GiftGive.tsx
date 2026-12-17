@@ -10,6 +10,8 @@ import { giftedToday, giftsInHand } from '../../../core/town/friendship';
 import { giveTownGift, useTownProgress, type TownGiftGive } from '../../../core/town/store';
 import { loadTownLife, noteJealousy } from '../../../core/town/lifeStore';
 import { relationsOf } from '../../../core/town/life';
+import { giftPoints, isUpset } from '../../../core/town/moodEffects';
+import { moodNow, noteGift } from '../../../core/town/moodStore';
 import { townPlace } from '../../../data/town';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { SoundBars } from '../art';
@@ -111,12 +113,23 @@ export default function GiftGive({ placeId, onGiven, onShop }: GiftGiveProps) {
   }
 
   const give = (giftId: string) => {
-    const r = giveTownGift(placeId, giftId);
-    if (!r.ok) return;
+    // cross with the learner: only a present they love says anything, the others count for half (docs/mood.md §5)
+    const mood = moodNow(placeId);
+    const cross = isUpset(mood);
+    const got = giveTownGift(placeId, giftId, Date.now(), (taste, n) => giftPoints(mood, taste, n));
+    if (!got.ok) return;
+    noteGift(placeId, got.taste);
+    // (their cheerful line would not fit a cold face)
+    const r = cross && got.taste !== 'loves' ? { ...got, reaction: null } : got;
     // married life (docs/marriage-plan.md §5): a gift to somebody the partner could be jealous of
     noteJealousy(placeId, 'gift');
     // a loved gift makes them blush only when the learner is courting or married to them (friendModel giftReaction)
-    const view = giftReaction(r.taste, resident, relationsOf(loadTownLife(), Date.now()).active.some((u) => u.who === placeId));
+    const usual = giftReaction(r.taste, resident, relationsOf(loadTownLife(), Date.now()).active.some((u) => u.who === placeId));
+    const view: GiftReactionView = !cross
+      ? usual
+      : r.taste === 'loves'
+        ? { emote: 'meh', mood: 'neutral', title: tl`${resident} cầm món quà lâu hơn bình thường. Bớt giận, nhưng chưa hết.` }
+        : { emote: 'frown', mood: 'pout', title: tl`${resident} cất món quà đi mà không nhìn bạn. Quà không thay được lời xin lỗi.` };
     setGiven({ r, view });
     onGiven?.(r, view);
   };

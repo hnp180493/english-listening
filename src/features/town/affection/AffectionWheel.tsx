@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ArrowUpFromLine, Baby, Hand, HandHeart, Handshake, Heart, HeartHandshake, Smile, Sparkles, Users, X, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
-import { actsFor, declineOf, declineUntil, type AffectionAct } from '../../../core/town/affection';
+import { actsFor, declineOf, type AffectionAct } from '../../../core/town/affection';
 import type { TownLife } from '../../../core/town/life';
 import { recordAffection } from '../../../core/town/lifeStore';
 import { marriedLife } from '../../../core/town/romance';
@@ -18,9 +18,9 @@ import type { AffectionPerson } from './affectionModel';
 import { affectionLine, declineSay, kidVoice, lineClipKey, partnerSpeech, partnerVoice } from '../../../core/town/affectionLines';
 import { hasShippedClip, peekAudioManifest } from '../../../core/audioManifest';
 import type { AffectionLine } from '../../../data/townAffection';
-import { textUpset } from '../../../core/chat/upset';
-import { loadChatThreads } from '../../../core/chat/store';
-import { declineLine } from '../upset';
+import { hugFactor } from '../../../core/town/moodEffects';
+import { moodNow, payGlad } from '../../../core/town/moodStore';
+import { upsetText } from '../upset';
 import { AFFECTION_SAY_MS, type AffectionSaySpeech } from './AffectionSay';
 import type { TownStageHandle } from '../engine/stage';
 import './affection.css';
@@ -135,7 +135,8 @@ export function AffectionWheel({ stage, people, life, gender, onToast, onSay, on
         onClose();
         return;
       }
-      const why = declineOf(life, w, act, t, marriedLife(life, t), textUpset(loadChatThreads(), w.who, t));
+      const mood = moodNow(w.who, t);
+      const why = declineOf(life, w, act, t, marriedLife(life, t), mood.decline === 'texts');
       // who leans on whom: she on him; between two men or two women, the partner on the learner
       const partnerMale = suitorOf(w.who)?.courtedBy === 'female';
       const leanBy = gender === 'female' && partnerMale ? 'player' : 'other';
@@ -147,7 +148,7 @@ export function AffectionWheel({ stage, people, life, gender, onToast, onSay, on
         const speech = partnerSpeech(w.who, line.en);
         if (speech) onSay({ key: t, en: line.en, vi: line.vi, voice: speech.voice, targetId: w.who, westbay: speech.westbay });
         // (why and for how long, once the line is heard: at once it lay under the bubble)
-        const reason = declineLine(why, person.name, declineUntil(life, w.who, why, t));
+        const reason = upsetText(w.who, why, person.name, t);
         if (speech) window.setTimeout(() => onToast(reason), AFFECTION_SAY_MS);
         else onToast(reason);
       } else if (ok) {
@@ -160,7 +161,9 @@ export function AffectionWheel({ stage, people, life, gender, onToast, onSay, on
         const speech = line ? partnerSpeech(w.who, line.en) : null;
         if (line && speech) onSay({ key: t, en: line.en, vi: line.vi, voice: speech.voice, targetId: w.who, westbay: speech.westbay });
         const r = recordAffection(w.who, t);
-        if (r.first && r.points > 0) onToast(tl`${person.name} vui hẳn lên (+${r.points} thân thiết hôm nay)`);
+        // (in a good mood the day's first one counts twice: docs/mood.md §5)
+        const more = r.first && r.points > 0 && hugFactor(mood) > 1 ? payGlad(w.who, r.points * (hugFactor(mood) - 1), t) : 0;
+        if (r.first && r.points > 0) onToast(tl`${person.name} vui hẳn lên (+${r.points + more} thân thiết hôm nay)`);
       }
       onClose();
     },

@@ -113,7 +113,7 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
     );
   }, [turns, place.id]);
   // the line's own face (its `mood`, docs/portrait-prompts.md) until it is answered; then the answer's
-  const shownMood: PortraitMood = giftMood ?? (done ? endMood(results.filter((r) => r.outcome !== 'wrong').length, results.length) : mood !== 'neutral' ? mood : (turn?.line.mood ?? 'neutral'));
+  const shownMood: PortraitMood = giftMood ?? (done ? endMood(results.filter((r) => r.outcome !== 'wrong').length, results.length) : mood !== 'neutral' ? mood : (turn?.line.mood ?? street?.face ?? 'neutral'));
   const placeId = place.id as PlaceId;
 
   const answered = useCallback(

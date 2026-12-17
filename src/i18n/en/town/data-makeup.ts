@@ -1,0 +1,36 @@
+// English for the 'town/data-makeup' area (docs/i18n.md). Keys are the Vietnamese strings exactly as written in the code;
+// a key with {} is a tl template: its English uses {0}, {1}… and {0|one|many} for a plural.
+const dataMakeup: Record<string, string> = {
+  'Mình nhắn tin thô lỗ với bạn. Bạn không đáng bị vậy.': 'I was rude to you in my texts. You didn’t deserve that.',
+  'Xin lỗi, được chưa? Nói chuyện khác đi?': 'Sorry, okay? Can we talk about something else?',
+  'Bạn nghiêm trọng hóa mọi thứ. Mình chỉ đùa thôi.': 'You take everything so seriously. I was just joking.',
+  'Mình đang bực rồi trút lên bạn. Vậy là sai.': 'I was in a bad mood and took it out on you. That was wrong.',
+  'Lỗi mình. Mà thôi, có gì mới không?': 'My bad. Anyway, what’s new?',
+  'Tại bạn phiền quá nên mình mới nói vậy.': 'You were so annoying that I had to say it.',
+  'Mình đọc lại tin mình nhắn rồi. Ác ý thật, mình xin lỗi.': 'I read my texts again. They were mean, and I’m sorry.',
+  'Ừ thì xin lỗi nếu bạn buồn.': 'Well, sorry if you’re upset.',
+  'Thôi nào, có mấy cái tin nhắn chứ mấy.': 'Come on, it was only a few texts.',
+  'Mình tặng quà cho {other} mà không nói với bạn. Đáng ra mình phải nghĩ bạn sẽ thấy sao.': 'I gave {other} a present and didn’t tell you. I should have thought about how you’d feel.',
+  'Xin lỗi. Giờ ổn rồi chứ?': 'Sorry. Are we good now?',
+  'Có món quà thôi mà. Bạn ghen vớ vẩn.': 'It’s just a present. You’re jealous over nothing.',
+  'Chuyện món quà, đáng ra bạn phải nghe từ mình chứ không phải từ người khác.': 'You should have heard about the present from me, not from somebody else.',
+  'Rồi rồi, xin lỗi. Đi ăn đi.': 'Okay, okay, sorry. Let’s go and eat.',
+  'Mình thích tặng quà cho ai là quyền của mình.': 'Who I give presents to is my business.',
+  'Mình đi chơi với {other} mà không nói gì với bạn. Là mình thì mình cũng tổn thương.': 'I went out with {other} and said nothing to you. I would be hurt too.',
+  'Xin lỗi. Bỏ qua được không?': 'Sorry. Can we move on?',
+  'Vậy giờ mình không được có bạn nữa à?': 'So I’m not allowed to have friends now?',
+  'Đáng ra mình phải nói là mình đi với {other}. Lỗi ở mình.': 'I should have told you I was going with {other}. That’s on me.',
+  'Xin lỗi chuyện đó nha. Trời đẹp ha?': 'Sorry about that. Nice weather, huh?',
+  'Có một chuyến thôi. Sao bạn làm to chuyện vậy?': 'It was one trip. Why are you making it so big?',
+  'Mình làm bạn tổn thương mà còn không hỏi bạn thấy sao. Mình xin lỗi.': 'I hurt you and didn’t even ask how you felt. I’m sorry.',
+  'Xin lỗi, dù mình chả biết mình làm gì.': 'Sorry, even though I have no idea what I did.',
+  'Bạn làm quá rồi đó.': 'You’re overreacting.',
+  'Lần sau có bực, mình sẽ nghe bạn trước. Mình không gắt với bạn nữa.': 'Next time I’m upset, I’ll listen to you first. No more snapping at you.',
+  'Không biết nữa. Thôi đừng nói chuyện này.': 'I don’t know. Let’s not talk about it.',
+  'Bạn đừng chọc giận mình thì đâu có chuyện.': 'If you don’t make me angry, it won’t happen.',
+  'Mình sẽ tới nói với bạn. Bạn không phải biết sau nữa.': 'I’ll come to you and tell you. You won’t be the last to know.',
+  'Ờ, lần sau, sao cũng được.': 'Sure, next time, whatever.',
+  'Bạn cũng vậy chứ bộ.': 'You do it too, you know.',
+};
+
+export default dataMakeup;
