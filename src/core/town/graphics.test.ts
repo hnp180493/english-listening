@@ -29,7 +29,7 @@ describe('the stored choice', () => {
 
 describe('what each level turns on', () => {
   it('grows from Thấp to Rất cao, never the other way', () => {
-    const f = GFX_LEVELS.map(flagsFor);
+    const f = GFX_LEVELS.map((l) => flagsFor(l));
     for (let i = 1; i < f.length; i++) {
       expect(f[i].pixelRatioMax).toBeGreaterThanOrEqual(f[i - 1].pixelRatioMax);
       expect(f[i].pixelRatioMin).toBeGreaterThanOrEqual(f[i - 1].pixelRatioMin);
@@ -146,8 +146,14 @@ describe('the software level: Tự động on a machine where the CPU draws', ()
     expect(min.farCityReach).toBeLessThan(low.farCityReach);
     expect(min.frameCap).toBe(30);
     expect(min.facadeLite).toBe(true);
-    // the others have neither a cap nor the cheap facade
-    for (const l of ['low', 'medium', 'high', 'ultra'] as const) expect(flagsFor(l).frameCap).toBe(0);
+    // a desktop draws 60 at most (Rất cao as many as the screen shows); none has the cheap facade
+    for (const l of ['low', 'medium', 'high'] as const) expect(flagsFor(l).frameCap).toBe(60);
+    expect(flagsFor('ultra').frameCap).toBe(0);
+    // a phone draws fewer frames: that is what heats it
+    for (const l of ['low', 'medium'] as const) expect(flagsFor(l, { phone: true }).frameCap).toBe(30);
+    for (const l of ['high', 'ultra'] as const) expect(flagsFor(l, { phone: true }).frameCap).toBe(60);
+    expect(flagsFor('min', { phone: true }).frameCap).toBe(30);
+    expect(flagsFor('medium', { phone: false }).frameCap).toBe(60);
     for (const l of ['low', 'medium', 'high', 'ultra'] as const) expect(flagsFor(l).facadeLite).toBe(false);
   });
 });

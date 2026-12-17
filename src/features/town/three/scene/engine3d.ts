@@ -148,6 +148,8 @@ const TALK_LOOK_CAMERA = 0.35;
 const TALK_MAX = 1.6;
 /** While a panel is over the town and nothing glides, a frame is drawn at most this often (ms): about 30 a second. */
 const PAUSED_FRAME_MS = 30;
+/** The same, on a view 720 px or narrower: the panel covers the stage there, so about 10 frames a second are plenty. */
+const PAUSED_NARROW_MS = 95;
 /** The first seconds (shaders, people made, pictures decoded) do not count towards the device's pace. */
 const WARM_SECONDS = 3;
 /** After a panel opens or something is bought, frames do not count for this long (s). */
@@ -564,9 +566,10 @@ export class TownEngine3D {
     this.cb = cb;
     this.world = world;
     this.activitySpots = Object.entries(world.activities ?? {}) as [ActivitySpotId, { stand: Tile }][];
-    this.gfx = flagsFor(resolveGfx(getGfxChoice(), readDevice()));
+    const dev = readDevice();
+    this.gfx = flagsFor(resolveGfx(getGfxChoice(), dev), dev);
     // logarithmic depth: tall Westbay towers + close zoom used to z-fight / shimmer on overlapping faces
-    this.renderer = new WebGLRenderer({ canvas, antialias: this.gfx.antialias, alpha: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
+    this.renderer = new WebGLRenderer({ canvas, antialias: this.gfx.antialias, alpha: true, powerPreference: dev.phone ? 'default' : 'high-performance', logarithmicDepthBuffer: true });
     // anything failing from here on would leave this context behind (a browser keeps only a few): free it, then fail
     try {
       this.renderer.setClearColor(0x000000, 0);
@@ -2684,7 +2687,7 @@ export class TownEngine3D {
     this.raf = 0;
     if (!this.running) return;
     // a panel over the town (a conversation, an activity): about 30 frames a second are plenty while nothing glides
-    if (this.paused && this.ready && this.last && now - this.last < PAUSED_FRAME_MS && this.t >= this.quietUntil && this.settled()) {
+    if (this.paused && this.ready && this.last && now - this.last < (this.viewW <= 720 ? PAUSED_NARROW_MS : PAUSED_FRAME_MS) && this.t >= this.quietUntil && this.settled()) {
       if (this.visible) this.raf = requestAnimationFrame(this.frame);
       return;
     }
@@ -2927,8 +2930,13 @@ export class TownEngine3D {
     this.stats.frameMs = (a.sum / a.n) * 1000;
     a.n = 0;
     a.sum = 0;
-    this.slowFor = this.stats.frameMs > 24 ? this.slowFor + 1 : 0;
-    this.fastFor = this.stats.frameMs < 18 ? this.fastFor + 1 : 0;
+    // under a frame cap (graphics.ts frameCap) a frame takes at least 1000/cap ms by design: the slow and fast marks
+    // follow the cap, so a capped phone is never read as a slow device and stepped down
+    const cap = this.gfx.frameCap;
+    const slowMs = cap > 0 ? Math.max(24, 1350 / cap) : 24;
+    const fastMs = cap > 0 ? Math.max(18, 1150 / cap) : 18;
+    this.slowFor = this.stats.frameMs > slowMs ? this.slowFor + 1 : 0;
+    this.fastFor = this.stats.frameMs < fastMs ? this.fastFor + 1 : 0;
     if (this.slowFor >= 2) {
       this.slowFor = 0;
       this.fastFor = 0;
@@ -3003,7 +3011,8 @@ export class TownEngine3D {
    * first (never a frozen frame). Edge smoothing is fixed when the stage starts: it takes the new level at the next visit.
    */
   setGraphics(): void {
-    const next = flagsFor(resolveGfx(getGfxChoice(), readDevice()));
+    const d = readDevice();
+    const next = flagsFor(resolveGfx(getGfxChoice(), d), d);
     this.gfx = next;
     this.town.setGfx(next);
     const lod = motionFor(next.level);
