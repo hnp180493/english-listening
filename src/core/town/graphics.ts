@@ -63,7 +63,11 @@ const FLAGS: Record<GfxLevel, GfxFlags> = {
  */
 export function flagsFor(level: GfxLevel, device: { phone?: boolean } = {}): GfxFlags {
   const f = { ...FLAGS[level] };
-  if (device.phone && level !== 'min') f.frameCap = level === 'high' || level === 'ultra' ? 60 : 30;
+  if (device.phone && level !== 'min') {
+    f.frameCap = level === 'high' || level === 'ultra' ? 60 : 30;
+    // the towers' windows averaged from afar (the software level's cheap facade): less pixel work, less heat
+    if (level === 'low' || level === 'medium') f.facadeLite = true;
+  }
   return f;
 }
 

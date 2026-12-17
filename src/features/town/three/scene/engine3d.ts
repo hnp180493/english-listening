@@ -3,7 +3,7 @@
 // the overlay canvas (name tags, bubbles, emotes, particles in screen pixels, engine/draw/overlay.ts) and the sky
 // canvas behind, and offers what the page asks of its stage (engine/stage.ts TownStageHandle) through TownStage3D.
 
-import { ACESFilmicToneMapping, BufferGeometry, Color, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, RingGeometry, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Object3D } from 'three';
+import { ACESFilmicToneMapping, BufferGeometry, Color, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, RingGeometry, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
 import { prefersReducedMotion } from '../../../../core/motion';
 import { collidersIn, findPath, nearestWalkable, onDeck, onLand, walkable } from '../../../../core/town/map';
 import { wayFromHere } from '../../engine/guideWay';
@@ -149,8 +149,6 @@ const TALK_LOOK_CAMERA = 0.35;
 const TALK_MAX = 1.6;
 /** While a panel is over the town and nothing glides, a frame is drawn at most this often (ms): about 30 a second. */
 const PAUSED_FRAME_MS = 30;
-/** The same, on a view 720 px or narrower: the panel covers the stage there, so about 10 frames a second are plenty. */
-const PAUSED_NARROW_MS = 95;
 /** The first seconds (shaders, people made, pictures decoded) do not count towards the device's pace. */
 const WARM_SECONDS = 3;
 /** After a panel opens or something is bought, frames do not count for this long (s). */
@@ -579,7 +577,9 @@ export class TownEngine3D {
     const dev = readDevice();
     this.gfx = flagsFor(resolveGfx(getGfxChoice(), dev), dev);
     // logarithmic depth: tall Westbay towers + close zoom used to z-fight / shimmer on overlapping faces
-    this.renderer = new WebGLRenderer({ canvas, antialias: this.gfx.antialias, alpha: true, powerPreference: dev.phone ? 'default' : 'high-performance', logarithmicDepthBuffer: true });
+    // log depth writes gl_FragDepth, which turns off a phone GPU's early-Z (hidden pixels shaded anyway: heat); the
+    // stage's depth range (0.5–300, the camera) fits a plain 24-bit buffer — checked shot-for-shot on 2026-12-17
+    this.renderer = new WebGLRenderer({ canvas, antialias: this.gfx.antialias, alpha: true, powerPreference: dev.phone ? 'default' : 'high-performance', logarithmicDepthBuffer: !dev.phone });
     // anything failing from here on would leave this context behind (a browser keeps only a few): free it, then fail
     try {
       this.renderer.setClearColor(0x000000, 0);
@@ -1595,11 +1595,42 @@ export class TownEngine3D {
       return;
     }
     this.roomWarming = room;
+    // the first draw also uploads every texture to the GPU (measured 2026-12-17: 630 ms in ONE frame entering a
+    // home): they are sent a few a frame while the stage is dark instead. (Drawing the room into one pixel a group
+    // at a time was tried first and measured WORSE: every one-pixel render drew the shadow pass again.)
+    const stop = () => !this.running || this.roomWarming !== room;
+    const warmed = ready.then(() => (stop() ? undefined : this.uploadTextures(room.scene, stop)), () => undefined);
     const done = () => {
       if (this.roomWarming === room) this.roomWarming = null;
     };
-    ready.then(done, done);
-    this.fade.waitFor(ready, 1.5);
+    warmed.then(done, done);
+    this.fade.waitFor(warmed, 1.5);
+  }
+
+  /** Every texture under `root` sent to the GPU, two a frame (a first draw otherwise pays the whole upload at once). */
+  private async uploadTextures(root: Object3D, stop: () => boolean): Promise<void> {
+    const texes: Texture[] = [];
+    const seen = new Set<unknown>();
+    root.traverse((o) => {
+      const m = (o as Mesh).material;
+      for (const mat of Array.isArray(m) ? m : m ? [m] : []) {
+        for (const v of Object.values(mat) as { isTexture?: boolean }[]) {
+          if (v && v.isTexture && !seen.has(v)) {
+            seen.add(v);
+            texes.push(v as Texture);
+          }
+        }
+      }
+    });
+    for (let i = 0; i < texes.length; i++) {
+      if (stop()) return;
+      try {
+        this.renderer.initTexture(texes[i]);
+      } catch {
+        // uploaded on its first draw then
+      }
+      if (i % 2 === 1) await new Promise<void>((go) => requestAnimationFrame(() => go()));
+    }
   }
 
   /**
@@ -1617,11 +1648,14 @@ export class TownEngine3D {
     } catch {
       return Promise.resolve();
     }
-    return Promise.race([ready.then(() => undefined, () => undefined), new Promise<void>((r) => window.setTimeout(r, 2000))]);
+    // its textures sent to the GPU too (the first visible draw once paid their whole upload in one frame)
+    const up = ready.then(() => this.uploadTextures(avatar, () => !this.running), () => undefined);
+    return Promise.race([up.then(() => undefined), new Promise<void>((r) => window.setTimeout(r, 2000))]);
   }
 
   /** Out of the room at the dark: the player outside its door facing the street, the camera on them again. */
   private leaveRoom(s: Staged): void {
+    this.roomWarming = null;
     if (this.room) {
       this.room.dispose();
       this.room = null;
@@ -2697,7 +2731,7 @@ export class TownEngine3D {
     this.raf = 0;
     if (!this.running) return;
     // a panel over the town (a conversation, an activity): about 30 frames a second are plenty while nothing glides
-    if (this.paused && this.ready && this.last && now - this.last < (this.viewW <= 720 ? PAUSED_NARROW_MS : PAUSED_FRAME_MS) && this.t >= this.quietUntil && this.settled()) {
+    if (this.paused && this.ready && this.last && now - this.last < PAUSED_FRAME_MS && this.t >= this.quietUntil && this.settled()) {
       if (this.visible) this.raf = requestAnimationFrame(this.frame);
       return;
     }
