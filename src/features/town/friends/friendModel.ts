@@ -131,13 +131,13 @@ export interface ResidentJournal {
   gifts: { taste: 'loves' | 'likes' | 'dislikes'; gift: TownGift }[];
   next: JournalNext;
   /** A re-listen that is due (practice, opened here only, never the story's next step), or null. */
-  relisten: { order: number; title: string } | null;
+  relisten: { order: number; title: string; gold: boolean } | null;
   choices: JournalChoice[];
 }
 
-function relistenOf(progress: TownProgress, placeId: string, now: number): { order: number; title: string } | null {
+function relistenOf(progress: TownProgress, placeId: string, now: number): { order: number; title: string; gold: boolean } | null {
   const due = dueRelisten(progress, placeId, now);
-  return due ? { order: due.episode.order, title: due.episode.title } : null;
+  return due ? { order: due.episode.order, title: due.episode.title, gold: !!due.episode.gold } : null;
 }
 
 function journalNext(progress: TownProgress, placeId: string, now: number, resident: string, hearts: number): JournalNext {

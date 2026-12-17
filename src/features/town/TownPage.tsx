@@ -15,11 +15,14 @@ import { chatName } from '../chat/context';
 import { holdGameClock, releaseGameClock } from '../../core/town/gameClock';
 import { knowsFact, lineProgress, townDay, typedTotals } from '../../core/town/progress';
 import { cafeXuLeft } from '../../core/town/cafe';
+import { goldDataFacts } from '../../core/town/goldData';
 import { useTownCafe } from '../../core/town/cafeStore';
 import {
   buyTownItem,
   loadTownProgress,
+  provideGoldData,
   startTownConversation,
+  startGoldEpisode,
   startTownEpisode,
   useTownOverview,
   useTownProgress,
@@ -129,11 +132,19 @@ import PlayTour from './PlayTour';
 import { notePlayUsed, usePlayMenu } from './playMenuUi';
 import { tl, tr } from '../../i18n';
 import { ADMIN } from '../../core/admin';
+import { GOLD_RELATIONS, goldRelation, type GoldRelation } from '../../core/town/gold';
+import { goldEpisodeOf } from '../../data/gold';
+import { goldKeys, goldNow } from '../../core/town/goldNow';
+import { goldWhy } from './goldText';
+import { townPlace } from '../../data/town';
 
 /** The card of an order in hand (docs/town.md §18): its own chunk, loaded when an order is first taken. */
 const DeliveryChip = lazy(() => import('./DeliveryChip'));
 /** The full map ("Bản đồ", M): its own chunk, loaded when it is first opened. */
 const TownMap = lazy(() => import('./map/TownMap'));
+
+// a golden episode may read the learner's own days (Zoe's film): worked out when it is told
+provideGoldData(() => goldDataFacts(loadTownLife(), loadTownProgress()));
 
 const isPlaceId = (id: string | undefined): id is PlaceId => !!id && (PLACE_IDS as readonly string[]).includes(id);
 
@@ -182,15 +193,25 @@ function releaseTownGraphics(): void {
   }, 0);
 }
 
+/** The golden episode asked for (docs/town.md §45): `preview` writes nothing (the admin's, the replay), `rel` forces a version. */
+export interface GoldPlay {
+  preview?: boolean;
+  rel?: GoldRelation;
+}
+
 /**
  * Begin a conversation at a place (core/town/store): the next episode that waits there (`relisten`: the re-listen
  * that is due, asked for in Sổ tay), else the quick chat: five lines with their meanings, and for each line whether the learner had
  * answered it before. `quick`: the quick chat whatever waits; `street`: a quick chat where the two met in the street
  * (docs/town.md §14: an episode is told where it belongs, so it waits). Null for an empty lot or an unknown place.
  */
-function beginTalk(placeId: string, key: number, quick = false, street = false, relisten = false): Talk | null {
+function beginTalk(placeId: string, key: number, quick = false, street = false, relisten = false, gold: GoldPlay | null = null): Talk | null {
+  if (gold) {
+    const e = startGoldEpisode(placeId, gold.rel ?? goldRelation(loadTownLife(), placeId, Date.now()), !!gold.preview);
+    return e.ok ? { kind: 'episode', key, place: e.place, start: e } : null;
+  }
   if (!quick && !street) {
-    const e = startTownEpisode(placeId, Date.now(), relisten);
+    const e = startTownEpisode(placeId, Date.now(), relisten, relisten ? goldRelation(loadTownLife(), placeId, Date.now()) : 'friend');
     if (e.ok) return { kind: 'episode', key, place: e.place, start: e };
   }
   const progress = loadTownProgress();
@@ -317,9 +338,17 @@ export default function TownPage() {
 
   // #/town?talk=<placeId> opens straight into a conversation; #/town?build=<placeId | 1> opens the build panel
   const [params] = useState(() => parseHash(window.location.hash).params);
-  const [linked] = useState<PlaceId | null>(() => (isPlaceId(params.talk) && overview.places.some((p) => p.place.id === params.talk && p.built) ? params.talk : null));
+  // (admin: ?gold=<place>&rel=friend|dating|engaged|married|ex plays a golden episode as a preview, no points needed, nothing saved)
+  const adminGold = ADMIN && isPlaceId(params.gold) && goldEpisodeOf(params.gold) ? params.gold : null;
+  const [linked] = useState<PlaceId | null>(() => (adminGold ?? (isPlaceId(params.talk) && overview.places.some((p) => p.place.id === params.talk && p.built) ? params.talk : null)));
   const talkCount = useRef(0);
-  const [talk, setTalk] = useState<Talk | null>(() => (linked ? beginTalk(linked, 0) : null));
+  const [talk, setTalk] = useState<Talk | null>(() => {
+    if (adminGold) {
+      const rel = GOLD_RELATIONS.includes(params.rel as GoldRelation) ? (params.rel as GoldRelation) : 'friend';
+      return beginTalk(adminGold, 0, false, false, false, { preview: true, rel });
+    }
+    return linked ? beginTalk(linked, 0) : null;
+  });
   // a conversation slows the game's clock to half speed (core/town/gameClock.ts TALK_HELD): from its start to its end, and to the page's end
   useEffect(() => {
     if (!talk) return;
@@ -482,7 +511,15 @@ export default function TownPage() {
     setRestFaces(moods.faces);
     return () => setRestFaces({});
   }, [moods]);
-  const state = useMemo(() => ({ ...stageStateOf(overview, theme, deliveringTo), moods: moods.signs, look, extraDecor, farm, body, playerName: profile?.name, kids }), [overview, theme, deliveringTo, moods, look, extraDecor, farm, body, profile?.name, kids]);
+  // who has a golden key over their head tonight (docs/town.md §45): read again every game-minute tick of the page
+  // (a game hour is two real minutes: read every ten seconds)
+  const [goldAt, setGoldAt] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setGoldAt(Date.now()), 10_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const golds = useMemo(() => goldKeys(overview.places.map((p) => p.place.id), goldAt), [overview, goldAt]);
+  const state = useMemo(() => ({ ...stageStateOf(overview, theme, deliveringTo, golds), moods: moods.signs, look, extraDecor, farm, body, playerName: profile?.name, kids }), [overview, theme, deliveringTo, golds, moods, look, extraDecor, farm, body, profile?.name, kids]);
   const lotLabels = useMemo(() => lotLabelsOf(overview), [overview]);
   const suggested = useMemo(() => suggestedPlace(overview.places), [overview.places]);
   // today's chapter of a long story of Westbay that is played here in the town (docs/town.md §21): the stories are the
@@ -584,7 +621,7 @@ export default function TownPage() {
   const maxTalkRef = useRef<(placeId: string) => boolean>(() => false);
   const turnedAwayRef = useRef<(placeId: string, why: DeclineWhy) => void>(() => {});
   const turnedAway = (placeId: string, why: DeclineWhy) => turnedAwayRef.current(placeId, why);
-  const startTalk = useCallback((placeId: string, quick = false, how: 'place' | 'person' | 'street' = 'place', relisten = false) => {
+  const startTalk = useCallback((placeId: string, quick = false, how: 'place' | 'person' | 'street' = 'place', relisten = false, goldPlay: GoldPlay | null = null) => {
     // carrying an order for Emma (docs/town.md §18): whoever is walked up to is offered it, instead of a talk
     if (getCarrying()?.state === 'carrying') {
       const give = () => void handDelivery(placeId);
@@ -598,9 +635,17 @@ export default function TownPage() {
       return;
     }
     // Max (docs/town.md §43): the shop is shut to the learner, or a scene waits at his counter
-    if (placeId === MAX && !relisten && maxTalkRef.current(placeId)) return;
+    // the golden episode (docs/town.md §45): asked for from the Sổ tay, only while the invitation is open (the admin's replay is not asked)
+    if (goldPlay && !goldPlay.preview) {
+      const g = goldNow(placeId);
+      if (g?.status.status !== 'open') {
+        setToast(goldWhy(g?.status, townPlace(placeId)?.resident ?? ''));
+        return;
+      }
+    }
+    if (placeId === MAX && !relisten && !goldPlay && maxTalkRef.current(placeId)) return;
     // angry with the learner (a quarrel not made up, the texts): a cold word instead of a cheerful talk
-    const why = relisten ? null : upsetNow(placeId);
+    const why = relisten || goldPlay ? null : upsetNow(placeId);
     if (why) {
       turnedAway(placeId, why);
       return;
@@ -610,7 +655,7 @@ export default function TownPage() {
     // waiting episode = main story: never a street chat (NPC is kept at the door; talkAt walks them there if needed)
     const street =
       how === 'street' || (how === 'person' && !waiting && metOutside(stage.current, overviewRef.current.places, placeId));
-    const next = beginTalk(placeId, talkCount.current, quick, street, relisten);
+    const next = beginTalk(placeId, talkCount.current, quick, street, relisten, goldPlay);
     if (!next) {
       // an unknown place, or one with nothing to say: just walk up to them
       stage.current?.walkTo(placeId as PlaceId);
@@ -639,12 +684,16 @@ export default function TownPage() {
       else if (setting.kind === 'inside') startTransition(() => setOpenTalk(key));
       else openTimer.current = window.setTimeout(() => startTransition(() => setOpenTalk(key)), PANEL_DELAY_MS);
     };
-    if (!stage.current?.talkAt(placeId as PlaceId, setting, { visitor: talkVisitor(next) }, open)) open();
+    // a golden episode is a private scene: nobody else in the room, the two close, framed in what the panel leaves free from the first moment
+    const privateScene = next.kind === 'episode' && !!next.start.gold;
+    if (privateScene) stage.current?.sceneBeat({ close: false, away: false });
+    if (!stage.current?.talkAt(placeId as PlaceId, setting, { visitor: talkVisitor(next), ...(privateScene ? { alone: true } : {}) }, open)) open();
   }, []);
 
   /** The talk being walked to was given up (a click elsewhere, the keys, Esc): nothing opens. */
   const dropTalk = useCallback(() => {
     window.clearTimeout(openTimer.current);
+    stage.current?.sceneBeat(null);
     setTalk(null);
     setArrived(null);
     setSpeaking(null);
@@ -707,7 +756,9 @@ export default function TownPage() {
     linkedTalk.current = null;
     setTownUi({ welcomed: true });
     const ready = () => setArrived(t.key);
-    if (!stage.current?.talkAt(linked, talkSetting(t, overviewRef.current.places), { visitor: talkVisitor(t), instant: true }, ready)) ready();
+    const privateScene = t.kind === 'episode' && !!t.start.gold;
+    if (privateScene) stage.current?.sceneBeat({ close: false, away: false });
+    if (!stage.current?.talkAt(linked, talkSetting(t, overviewRef.current.places), { visitor: talkVisitor(t), instant: true, ...(privateScene ? { alone: true } : {}) }, ready)) ready();
   }, [linked]);
 
   // Esc while walking to a talk gives it up (the panel's own Esc ends a talk once it is open)
@@ -1915,7 +1966,7 @@ export default function TownPage() {
             focus={shownActivity === 'listen' ? listenAt : shownActivity === 'season' ? (listenAt?.replace(/^season:/, '') ?? null) : journalFor}
             onTalk={(id, opts) => {
               closeActivity();
-              goTalk(id, false, 'place', !!opts?.relisten);
+              goTalk(id, false, 'place', !!opts?.relisten, opts?.gold ? { preview: !!opts.preview, rel: opts.rel } : null);
             }}
             onOpen={(id, f) => {
               if (f) setJournalFor(f);
@@ -1995,6 +2046,7 @@ export default function TownPage() {
             onFinished={onEpisodeFinished}
             onLeave={endTalk}
             onQuick={() => startTalk(shownTalk.place.id, true)}
+            onBeat={onBeat}
           />
         )}
       </TownStage3D>

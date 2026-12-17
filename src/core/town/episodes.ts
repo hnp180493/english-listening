@@ -18,6 +18,7 @@
 //
 // Stored per episode in the town progress (./progress episodes): the next re-listen is derived from it, never stored.
 
+import { goldEpisodeOf } from '../../data/gold';
 import { storiesOfPlace } from '../../data/townStories';
 import { townPlace } from '../../data/town';
 import { noteEpisode, type TaskPayout } from './daily';
@@ -25,6 +26,7 @@ import { isBuilt } from './economy';
 import { episodeNeeds, needsMet, type EpisodeNeeds } from './friendship';
 import { addEarned, daysBefore, EPISODE_MAX_STAGE, episodeProgress, townDay, updateEpisode, type EpisodeProgress, type GistMark, type TownProgress } from './progress';
 import type { StoryEpisode, StorySpeaker } from './story';
+import { guestKey } from './voices';
 import { episodeTownLines, placeStoryLines, storyLineById } from './storyLines';
 import { choicesFor, seededRandom, type LineChoices } from './visit';
 
@@ -36,6 +38,9 @@ export const RETRY_DAYS = 1;
 export const EPISODE_GIST_FIRST_XU = 5;
 export const EPISODE_FINISH_XU = 10;
 export const EPISODE_RELISTEN_XU = 3;
+/** A golden episode (docs/town.md §45): +40 xu on its first finish, and only two re-listens (day 7, day 21). */
+export const GOLD_FINISH_XU = 40;
+export const GOLD_RELISTEN_DAYS: readonly number[] = [7, 21];
 
 export type EpisodeMode = 'new' | 'relisten';
 
@@ -51,20 +56,21 @@ export function isEpisodeFinished(e: EpisodeProgress | undefined): boolean {
  * in local days from the day of the last whole listen (a re-listen is due from the start of its day). A last
  * re-listen whose gist was not right (`at` after `okAt`) brings it back the next day, at the same stage.
  */
-export function episodeDueDay(e: EpisodeProgress | undefined): string | null {
-  if (!e || e.stage < 1 || e.stage >= EPISODE_MAX_STAGE || e.at <= 0) return null;
-  const days = e.at > e.okAt ? RETRY_DAYS : (RELISTEN_DAYS[e.stage - 1] ?? RELISTEN_DAYS[RELISTEN_DAYS.length - 1]);
+export function episodeDueDay(e: EpisodeProgress | undefined, gold = false): string | null {
+  const days_ = gold ? GOLD_RELISTEN_DAYS : RELISTEN_DAYS;
+  if (!e || e.stage < 1 || e.stage >= (gold ? days_.length + 1 : EPISODE_MAX_STAGE) || e.at <= 0) return null;
+  const days = e.at > e.okAt ? RETRY_DAYS : (days_[e.stage - 1] ?? days_[days_.length - 1]);
   return daysBefore(townDay(e.at), -days);
 }
 
-export function isEpisodeDue(e: EpisodeProgress | undefined, now: number): boolean {
-  const due = episodeDueDay(e);
+export function isEpisodeDue(e: EpisodeProgress | undefined, now: number, gold = false): boolean {
+  const due = episodeDueDay(e, gold);
   return due !== null && townDay(now) >= due;
 }
 
 /** Whole days from `now` to the next re-listen (0 = today or overdue), null when none is scheduled. */
-export function daysUntilRelisten(e: EpisodeProgress | undefined, now: number): number | null {
-  const due = episodeDueDay(e);
+export function daysUntilRelisten(e: EpisodeProgress | undefined, now: number, gold = false): number | null {
+  const due = episodeDueDay(e, gold);
   if (due === null) return null;
   const today = townDay(now);
   if (today >= due) return 0;
@@ -145,10 +151,11 @@ export function nextEpisode(progress: TownProgress, placeId: string, _now: numbe
 /** The re-listen of `placeId` that is due now (the one due longest first), or null: practice the learner opens. */
 export function dueRelisten(progress: TownProgress, placeId: string, now: number): NextEpisode | null {
   let due: { episode: StoryEpisode; day: string } | null = null;
-  for (const episode of storiesOfPlace(placeId)) {
+  const gold = goldEpisodeOf(placeId);
+  for (const episode of gold ? [...storiesOfPlace(placeId), gold] : storiesOfPlace(placeId)) {
     const e = episodeProgress(progress, episode.id);
-    if (!isEpisodeDue(e, now)) continue;
-    const day = episodeDueDay(e)!;
+    if (!isEpisodeDue(e, now, !!episode.gold)) continue;
+    const day = episodeDueDay(e, !!episode.gold)!;
     if (!due || day < due.day) due = { episode, day };
   }
   return due ? { episode: due.episode, mode: 'relisten' } : null;
@@ -160,8 +167,10 @@ export function dueRelisten(progress: TownProgress, placeId: string, now: number
 export const PLAYER_NAME = 'Bạn';
 
 /** The name of whoever says a line: 'Bạn' for the learner's character, else the resident. */
-export function speakerName(who: StorySpeaker, placeId: string): string {
+export function speakerName(who: StorySpeaker, placeId: string, guests?: StoryEpisode['guests']): string {
   if (who === 'you') return PLAYER_NAME;
+  const g = guestKey(who);
+  if (g !== null) return guests?.[g]?.name ?? '';
   const id = who === 'them' ? placeId : who;
   return townPlace(id)?.resident ?? townPlace(placeId)?.resident ?? PLAYER_NAME;
 }
@@ -170,6 +179,7 @@ export function speakerName(who: StorySpeaker, placeId: string): string {
 export function speakerOnStage(who: StorySpeaker, placeId: string): string | 'player' | null {
   if (who === 'you') return 'player';
   if (who === 'them') return placeId;
+  if (guestKey(who) !== null) return null; // a guest of a golden episode is heard, never drawn
   return null; // another resident who joins the talk is only heard
 }
 
@@ -185,7 +195,7 @@ export function storyChoices(lineId: string, episode: StoryEpisode, seed: number
   if (!line) return { options: [], answer: 0 };
   // never another form of the same moment (an option, a variant): it means nearly the same
   const base = storyLineById(lineId)?.line.base ?? lineId;
-  const pool = placeStoryLines(episode.placeId).filter((l) => l.id === lineId || (storyLineById(l.id)?.line.base ?? l.id) !== base);
+  const pool = (episode.gold ? [...placeStoryLines(episode.placeId), ...episodeTownLines(episode)] : placeStoryLines(episode.placeId)).filter((l) => l.id === lineId || (storyLineById(l.id)?.line.base ?? l.id) !== base);
   // a look-alike pair is never made of another line of this episode (just heard in the whole exchange)
   const own = new Set(episodeTownLines(episode).map((l) => l.id));
   return choicesFor(line, pool, seed, own);
@@ -282,7 +292,7 @@ export interface FinishEffect {
  * later), the best run kept, EPISODE_FINISH_XU on the first finish, and a conversation for the daily task. An episode
  * told only at home (needsHome) while its place is not built: nothing.
  */
-export function applyEpisodeFinish(progress: TownProgress, episode: Pick<StoryEpisode, 'id' | 'placeId'>, linesRight: number, now: number, device: string): FinishEffect {
+export function applyEpisodeFinish(progress: TownProgress, episode: Pick<StoryEpisode, 'id' | 'placeId' | 'gold'>, linesRight: number, now: number, device: string): FinishEffect {
   if (needsHome(episode) && !isBuilt(progress, episode.placeId)) return { progress, firstFinish: false, reward: 0, tasksPaid: [] };
   const firstFinish = !isEpisodeFinished(episodeProgress(progress, episode.id));
   const t = Number.isFinite(now) && now > 0 ? now : 0;
@@ -290,7 +300,7 @@ export function applyEpisodeFinish(progress: TownProgress, episode: Pick<StoryEp
   const finished = updateEpisode(progress, episode.id, (e) => ({ ...e, stage: Math.max(1, e.stage), at: t, okAt: t, bestLines: lines }));
   // a bad id never sticks: nothing is paid then, so nothing can be paid twice
   if (firstFinish && !isEpisodeFinished(episodeProgress(finished, episode.id))) return { progress, firstFinish: false, reward: 0, tasksPaid: [] };
-  const reward = firstFinish ? EPISODE_FINISH_XU : 0;
+  const reward = firstFinish ? (episode.gold ? GOLD_FINISH_XU : EPISODE_FINISH_XU) : 0;
   const noted = noteEpisode(addEarned(finished, device, reward), episode.placeId, now, device);
   return { progress: noted.progress, firstFinish, reward, tasksPaid: noted.tasksPaid };
 }

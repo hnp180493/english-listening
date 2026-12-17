@@ -11,6 +11,7 @@ import { CAREFUL_RATE, type SpeechMode } from '../playback';
 import { dictationAudio } from '../../features/dictation/decodeCache';
 import type { StoryEpisode, StoryLine } from './story';
 import { CAST_VOICES, voiceOf, type CastVoice } from './voices';
+import { cityVoice } from './cityVoices';
 import { hasShippedClip, peekAudioManifest } from '../audioManifest';
 import { audioKey } from '../audioKey';
 
@@ -22,9 +23,15 @@ export interface StoryLinePlayback {
   voice: CastVoice;
 }
 
+/** A golden episode's guests as voiceOf wants them (a Westbay person's own voice when the city has one). */
+function guestVoices(episode: Pick<StoryEpisode, 'guests'>): Record<string, { gender: 'female' | 'male'; voice?: CastVoice | null }> | undefined {
+  if (!episode.guests) return undefined;
+  return Object.fromEntries(Object.entries(episode.guests).map(([k, g]) => [k, { gender: g.gender, voice: g.city ? cityVoice(g.city) : null }]));
+}
+
 /** The playback of `line` (said in `episode`) in `mode`: pass it straight to speak(p.text, { mode: p.mode, rate: p.rate, voice: p.voice }). */
-export function storyLinePlayback(line: Pick<StoryLine, 'text' | 'who' | 'say'>, episode: Pick<StoryEpisode, 'placeId'>, mode: SpeechMode): StoryLinePlayback {
-  const voice = voiceOf(line.who, episode.placeId);
+export function storyLinePlayback(line: Pick<StoryLine, 'text' | 'who' | 'say'>, episode: Pick<StoryEpisode, 'placeId' | 'guests'>, mode: SpeechMode, player: 'male' | 'female' = 'male'): StoryLinePlayback {
+  const voice = voiceOf(line.who, episode.placeId, guestVoices(episode), player);
   const audio = dictationAudio(line);
   return mode === 'careful' ? { text: audio.careful.trim(), mode, rate: CAREFUL_RATE, voice } : { text: audio.connected.trim(), mode, voice };
 }

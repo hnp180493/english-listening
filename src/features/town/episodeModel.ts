@@ -22,29 +22,46 @@ export interface StoryItem {
   voice: CastVoice;
   /** Name shown ('Bạn' for the learner's character). */
   speaker: string;
+  /** A hidden line (golden episodes): the hint shown instead of the speaker until the line is answered, else null. */
+  hidden: string | null;
   /**
    * Who gets the bubble: the resident's place id, 'player', or a neighbour's place id (the stage shows the bubble only
    * over somebody who is there: a neighbour only heard on the phone gets none).
    */
   stage: string | null;
+  /** 'say' (a spoken line), 'narration' (silent, its text `note` shown for `readMs`), 'ask' (a listening question: not in a pass). */
+  kind: 'say' | 'narration' | 'ask';
+  note?: string;
+  readMs?: number;
 }
+
+/** How long a line of narration stays on screen in a pass: a read, not a hurry. */
+export const narrationMs = (text: string): number => Math.min(6000, 1400 + text.length * 45);
 
 /**
  * What every line sends: exactly the text and voice of core/town/storyAudio (the clip the generator makes is the
  * clip that plays), the level for the learner's rate (level 1 a little slower, as in dictation). A turn is the line
  * as said now (a choice line as the option chosen, a line with variants as the variant the learner's facts call for).
  */
-export function storyItems(episode: StoryEpisode, turns: readonly TownEpisodeTurn[]): StoryItem[] {
-  return turns.map((t) => {
+export function storyItems(episode: StoryEpisode, turns: readonly TownEpisodeTurn[], player: 'male' | 'female' = 'male'): StoryItem[] {
+  const voiceOfSay = turns.find((t) => !t.narration && !t.ask);
+  const fallback = voiceOfSay ? storyLinePlayback({ text: voiceOfSay.line.text, say: voiceOfSay.line.say, who: voiceOfSay.who }, episode, 'connected', player).voice : undefined;
+  return turns.map((t): StoryItem => {
+    if ((t.narration || t.ask) && fallback) {
+      return { id: t.line.id, audio: { connected: '', careful: '', level: episode.level }, voice: fallback, speaker: '', hidden: null, stage: null, kind: t.narration ? 'narration' : 'ask', ...(t.narration ? { note: t.line.vi, readMs: narrationMs(t.line.vi) } : {}) };
+    }
     const line = { text: t.line.text, say: t.line.say, who: t.who };
-    const connected = storyLinePlayback(line, episode, 'connected');
-    const careful = storyLinePlayback(line, episode, 'careful');
+    const connected = storyLinePlayback(line, episode, 'connected', player);
+    const careful = storyLinePlayback(line, episode, 'careful', player);
     return {
       id: t.line.id,
       audio: { connected: connected.text, careful: careful.text, level: episode.level },
       voice: connected.voice,
       speaker: t.speaker,
-      stage: speakerOnStage(t.who, episode.placeId) ?? t.who,
+      hidden: t.hidden,
+      // a hidden line gives nobody away: no bubble over anybody's head
+      stage: t.hidden ? null : (speakerOnStage(t.who, episode.placeId) ?? (t.who.startsWith('g:') ? null : t.who)),
+      kind: 'say',
     };
   });
 }
@@ -104,7 +121,8 @@ export function passGap(prev: Pick<StoryItem, 'speaker'> | undefined, next: Pick
 }
 
 /** "Tập 1 · Ly cà phê đầu tiên", or "Nghe lại · Tập 1 · …". */
-export function episodeHeading(episode: Pick<StoryEpisode, 'order' | 'title'>, relisten: boolean): string {
+export function episodeHeading(episode: Pick<StoryEpisode, 'order' | 'title' | 'gold'>, relisten: boolean): string {
+  if (episode.gold) return tl`${relisten ? 'Nghe lại · ' : ''}Chuyện riêng · ${episode.title}`;
   return tl`${relisten ? 'Nghe lại · ' : ''}Tập ${episode.order} · ${episode.title}`;
 }
 
@@ -154,7 +172,7 @@ export interface EpisodeSummary {
 }
 
 /** The result card of an episode run (`firstListen`: the run began with the episode's very first listen). */
-export function episodeSummary(r: TownEpisodeResult, episode: Pick<StoryEpisode, 'order' | 'title'>, firstListen: boolean): EpisodeSummary {
+export function episodeSummary(r: TownEpisodeResult, episode: Pick<StoryEpisode, 'order' | 'title' | 'gold'>, firstListen: boolean): EpisodeSummary {
   const checks: EpisodeSummary['checks'] = [];
   if (r.gistRight !== null) checks.push({ label: firstListen ? 'Ý chính, ngay lần nghe đầu' : 'Ý chính', tone: (firstListen ? r.gistFirstWin : r.gistRight) ? 'ok' : 'bad' });
   if (r.mode === 'new') {
@@ -166,7 +184,7 @@ export function episodeSummary(r: TownEpisodeResult, episode: Pick<StoryEpisode,
   if (r.gistXu > 0) rows.push({ label: r.mode === 'relisten' ? 'Nghe lại, vẫn hiểu ý chính' : 'Hiểu ý chính ngay lần đầu', xu: r.gistXu });
   if (r.finishXu > 0) rows.push({ label: 'Nghe xong tập lần đầu', xu: r.finishXu });
   for (const t of r.tasksPaid) rows.push({ label: tl`Việc hôm nay: ${t.label}`, xu: t.reward });
-  const title = r.mode === 'relisten' ? tl`Đã nghe lại Tập ${episode.order}` : tl`Xong Tập ${episode.order}: ${episode.title}`;
+  const title = episode.gold ? (r.mode === 'relisten' ? tl`Đã nghe lại: ${episode.title}` : tl`Xong chuyện riêng: ${episode.title}`) : r.mode === 'relisten' ? tl`Đã nghe lại Tập ${episode.order}` : tl`Xong Tập ${episode.order}: ${episode.title}`;
   return { title, checks, total: r.earned, rows: rows.length > 1 ? rows : [] };
 }
 

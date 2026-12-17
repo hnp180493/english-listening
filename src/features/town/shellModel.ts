@@ -47,7 +47,7 @@ export function markerOf(p: Pick<PlaceView, 'marker' | 'episode'>): Marker | nul
  * What the canvas draws, from what the learner has understood, built and bought. Every resident gets their marker,
  * a lodger too (whose place is not built yet: they talk all the same); lit windows only where a house stands.
  */
-export function stageStateOf(o: Pick<TownOverview, 'places' | 'decorations'>, theme: TownTheme, delivering: string | null = null): StageState {
+export function stageStateOf(o: Pick<TownOverview, 'places' | 'decorations'>, theme: TownTheme, delivering: string | null = null, golds: readonly string[] = []): StageState {
   const lit: Record<string, number> = {};
   const marker: Record<string, Marker> = {};
   const built: string[] = [];
@@ -56,6 +56,8 @@ export function stageStateOf(o: Pick<TownOverview, 'places' | 'decorations'>, th
     if (m) marker[p.place.id] = m;
     // the lodger the learner carries an order to: they come out to the plaza (sim waitStands)
     if (!p.built && p.place.id === delivering) marker[p.place.id] = 'delivery';
+    // a golden key over whoever asks the learner over tonight (docs/town.md §45)
+    else if (golds.includes(p.place.id)) marker[p.place.id] = 'gold';
     if (!p.built) continue;
     built.push(p.place.id);
     lit[p.place.id] = p.lit;
@@ -86,7 +88,7 @@ export function lotLabelsOf(o: Pick<TownOverview, 'places'>): Record<string, str
   return out;
 }
 
-const MARKER_RANK: Readonly<Record<Marker, number>> = { relisten: 0, story: 1, new: 2, repeat: 3, heart: 4, delivery: 5 };
+const MARKER_RANK: Readonly<Record<Marker, number>> = { relisten: 0, story: 1, new: 2, repeat: 3, heart: 4, delivery: 5, gold: 6 };
 
 /**
  * Whom to talk to next: a re-listen that is due first (spaced re-listening only works on its day), then an episode

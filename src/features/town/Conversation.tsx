@@ -227,10 +227,12 @@ export interface TurnProps {
   record?: (line: TownTurn['line'], outcome: NonNullable<ReturnType<typeof lineOutcome>>, now?: number, typed?: TypedMark | null) => TownAnswerResult;
   /** The last line's button (default "Xem kết quả"). */
   lastLabel?: string;
+  /** A hidden line (a golden episode): the hint shown instead of who says it until it is answered. */
+  hint?: string | null;
 }
 
 /** One line: heard (never read) and answered by picking what it meant, then shown the way it was said. */
-export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext, audio: given, voice, you, record = recordTownAnswer, lastLabel = 'Xem kết quả' }: TurnProps) {
+export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext, audio: given, voice, you, record = recordTownAnswer, lastLabel = 'Xem kết quả', hint = null }: TurnProps) {
   const resident = speaker;
   const { line, choices } = turn;
   // this line is typed instead of picked (core/town/typing, docs/town.md §13)
@@ -438,9 +440,18 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
   // The learner's own character speaks an episode line as 'Bạn': whole sentences of their own (the same Vietnamese),
   // so English does not read "You is speaking…".
   const isYou = resident === 'Bạn';
+  const veiled = !!hint && !result;
   const status = result
     ? ''
-    : sounding
+    : veiled
+      ? sounding
+        ? tl`♪ ${tr(hint ?? "")}…`
+        : pending
+          ? pendingWords(pendingKind).status
+          : heard
+            ? tl`♪ ${tr(hint ?? "")}: nghe xong rồi.`
+            : tl`Bấm Nghe: ♪ ${tr(hint ?? "")}.`
+      : sounding
       ? isYou
         ? 'Bạn đang nói…'
         : tl`${resident} đang nói…`
@@ -453,7 +464,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
           : isYou
             ? 'Bấm Nghe để nghe Bạn nói.'
             : tl`Bấm Nghe để nghe ${resident} nói.`;
-  const askWhat = isYou ? 'Bạn vừa nói gì?' : tl`${resident} vừa nói gì?`;
+  const askWhat = veiled ? 'Bạn nghe được gì?' : isYou ? 'Bạn vừa nói gì?' : tl`${resident} vừa nói gì?`;
 
   return (
     <div className="town-turn">

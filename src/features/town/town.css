@@ -1527,6 +1527,18 @@
   font-size: var(--fs-sm);
   font-style: italic;
 }
+/* a golden episode's narration: read, not heard (docs/town.md §45) */
+.town-narration {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--border-strong);
+  color: var(--text-muted);
+  font-style: italic;
+  line-height: 1.55;
+}
+.town-ep-narration .town-ep-vi {
+  font-style: italic;
+}
 .town-ep-step {
   display: flex;
   flex-wrap: wrap;

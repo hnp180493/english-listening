@@ -323,8 +323,8 @@ export const CITY_OUTINGS: readonly CityScene[] = [
         who: 'frank',
         text: 'For this young reader? One dollar. Same as the red box.',
         vi: 'Với bạn đọc nhỏ này à? Một đô. Như sách trong hộp đỏ.',
-        // (Ben's first comic is in the blue box, the one thing not for sale: docs/city.md §10)
-        withPartner: [{ partner: 'shop', text: "Asking your own dad the price? One dollar. Not the blue box, Ben. That one's yours.", vi: 'Hỏi giá cả bố mình à? Một đô. Đừng đụng hộp xanh nhé Ben, hộp đó là của con.' }],
+        // (Ben's blue box is no word here: Frank sells it in Ben's golden episode, docs/town.md §45)
+        withPartner: [{ partner: 'shop', text: "Asking your own dad the price? One dollar. Same as everybody, Ben.", vi: 'Hỏi giá cả bố mình à? Một đô. Như mọi người, Ben ạ.' }],
       },
       { who: 'partner', text: "That's very kind of you. What do we say?", vi: 'Ông tốt quá. Mình nói gì nào?' },
       { who: 'kid', text: "Thank you! I'm gonna read it to my teddy.", vi: 'Cảm ơn ông! Con sẽ đọc cho gấu bông nghe.' },

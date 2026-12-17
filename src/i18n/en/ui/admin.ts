@@ -247,6 +247,11 @@ const admin: Record<string, string> = {
   'đang vẽ…': 'drawing…',
   'lỗi:': 'error:',
   'bên Emma, camera game': 'beside Emma, game camera',
+  'Hẹn hò': 'Dating',
+  'Đính hôn': 'Engaged',
+  'Vợ chồng': 'Married',
+  'Người cũ': 'Ex',
+  'Chuyện riêng (13 người)': 'Private stories (13 people)',
 };
 
 export default admin;
