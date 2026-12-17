@@ -121,7 +121,7 @@ export default gold({
     t('That\'s the last lemon cake gone. And three tables waited forty minutes. That\'s ninety dollars back.', 'Cái bánh chanh cuối cùng hết rồi. Và ba bàn đợi bốn mươi phút. Đó là chín mươi đô hoàn lại.', 'sad'),
     t('Don\'t say anything kind. I\'ll cry on the flour.', 'Đừng nói gì tử tế. Tôi sẽ khóc vào bột.', 'cry'),
     w('rel:lover', n('Bạn ngồi xuống bao bột cạnh cô, không nói, và cô dựa đầu vào vai bạn cho tới khi tiếng tủ lạnh ngừng chạy.')),
-    y('I won\'t.', 'Tôi sẽ không nói.'),
+    y('I won\'t tell.', 'Tôi sẽ không nói.'),
     w('!rel:ex', t('...Thank you for "I\'m not sure, say it again." I\'d forgotten you\'re allowed to.', '...Cảm ơn vì câu "Tôi không chắc, nói lại đi". Tôi quên mất mình được phép nói thế.', 'moved')),
     w('rel:ex', t('Thank you for coming tonight.', 'Cảm ơn vì đã đến tối nay.', 'gentle')),
     w(['c1b', 'c1c'], x('doyle', 'Fine. The soup was excellent. I\'ll say that.', 'Được rồi. Súp rất ngon. Tôi nói vậy.')),
