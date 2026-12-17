@@ -112,6 +112,22 @@ const school: Record<string, string> = {
   'Tốt. Như vậy anh mới biết nó thật.': 'Good. That\'s how I\'ll know it\'s real.',
   'Chín giờ bốn mươi lăm rồi. Anh nên khóa cửa.': 'It\'s a quarter to ten. I should lock up.',
   'Từ nay Daniel nhắc đến cuốn sách và việc anh đã từ chối khi bạn ghé; Mia và Ben cũng nhắc. Daniel vẫn không ký hợp đồng.': 'From now on Daniel mentions the book and the offer he turned down when you stop by; Mia and Ben mention it too. Daniel still hasn\'t signed the contract.',
+  'Hai mươi phút sau, tiếng gõ cửa. Ms Pruitt bước vào với một tập hồ sơ, giày ướt mưa. Cô chưa cởi áo khoác.': 'Twenty minutes later, a knock at the door. Ms Pruitt comes in with a folder, her shoes wet with rain. She hasn\'t taken off her coat.',
+  'Bà Pruitt nói trang chín mươi làm gì?': 'What does Ms Pruitt say page ninety does?',
+  'Làm chậm đoạn giữa': 'It slows the middle',
+  'Làm lộ kẻ giết người quá sớm': 'It gives away the killer too early',
+  'Quá dài so với các trang khác': 'It\'s too long compared with the other pages',
+  'Căn phòng im. Ngoài kia có mưa nhẹ trên mái.': 'The room is quiet. Outside, light rain on the roof.',
+  'Bản của bà Pruitt thiếu điều gì so với bản của Daniel?': 'What is missing from Ms Pruitt\'s version compared with Daniel\'s?',
+  'Chiếc ô: bà không cầm ô che cho người chết, và không mang ô đi': 'The umbrella: she doesn\'t hold it over the dead man, and doesn\'t take it with her',
+  'Tên người chết': 'The dead man\'s name',
+  'Việc gọi cảnh sát': 'Calling the police',
+  'Daniel mở tập hợp đồng. Con số: năm nghìn bản. Một cột số bên cạnh. Anh đọc lâu hơn mức cần thiết.': 'Daniel opens the contract. The figure: five thousand copies. A column of numbers beside it. He reads for longer than he needs to.',
+  'Daniel đẩy hợp đồng về phía bà Pruitt, trang cuối còn trắng chỗ ký. Bà không cầm nó lên ngay.': 'Daniel pushes the contract back towards Ms Pruitt, the last page still blank where it should be signed. She doesn\'t pick it up at once.',
+  'Bà Pruitt gấp tập hồ sơ lại, từng góc một. Bà đứng dậy, mặc lại chiếc áo khoác chưa cởi.': 'Ms Pruitt closes the folder, corner by corner. She stands and buttons the coat she never took off.',
+  'Cửa đóng. Tiếng bước chân đi xa trong mưa. Daniel nhìn cái bàn trống.': 'The door shuts. Footsteps fade away in the rain. Daniel looks at the empty table.',
+  'Anh không nhúc nhích. Đồng hồ trên tường tích tắc. Một phút. Hai. Rồi hai tiếng gõ khẽ ở cửa.': 'He doesn\'t move. The wall clock ticks. One minute. Two. Then two soft knocks at the door.',
+  'Daniel băng qua phòng và mở rộng cánh cửa.': 'Daniel crosses the room and opens the door wide.',
 };
 
 export default school;

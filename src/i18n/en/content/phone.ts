@@ -108,6 +108,20 @@ const phone: Record<string, string> = {
   'Tôi sẽ nói với Zoe là cậu đã đến. ...Không. Tôi sẽ không nói. Cô ấy sẽ không muốn biết.': 'I\'ll tell Zoe you came. ...No. I won\'t. She wouldn\'t want to know.',
   'Đừng hỏi tôi vì sao tôi nhờ cậu. Tôi chưa có câu trả lời.': 'Don\'t ask me why I asked you. I don\'t have an answer yet.',
   '...Cảm ơn.': '...Thanks.',
+  'Mười giờ rưỡi. Quảng trường chật người. Tiếng rao, tiếng cá đập xuống đá, tiếng nhạc từ một cái loa nhỏ. Tiệm của Max, cửa chớp kéo xuống, treo biển "Back Monday".': 'Half past ten. The square is packed. Hawkers calling, fish slapped onto stone, music from a small speaker. Max\'s shop, shutters down, a sign reading "Back Monday".',
+  'Dev có những dấu hiệu nào khi nói?': 'What are Dev\'s tells when he speaks?',
+  'Nói "right, so" đầu câu, cười khi hít vào, kết bằng "go on then"': 'Says "right, so" first, laughs on the in-breath, ends with "go on then"',
+  'Nói rất nhỏ, ngắt ở giữa câu, hay ho': 'Speaks very quietly, breaks off mid-sentence, says "cool"',
+  'Nói giọng Úc nặng, kết bằng "mate"': 'Has a heavy Australian accent, ends with "mate"',
+  'Mười giờ năm mươi tám. Max và bạn đứng giữa ba sạp. Tiếng ồn dày như một tấm chăn.': 'Two minutes to eleven. Max and you stand among three stalls. The noise is thick as a blanket.',
+  'Làm sao Max nhận ra Dev?': 'How does Max recognise Dev?',
+  'Qua cách Dev cười khi hít vào và nói "right, so"': 'By Dev\'s in-breath laugh and his "right, so"',
+  'Qua chiếc áo màu xanh của Dev': 'By Dev\'s blue shirt',
+  'Qua tên Dev ghi trên tai nghe': 'By Dev\'s name on his headset',
+  'Hai người đứng cách nhau một sải tay, không biết có nên bắt tay hay không. Người ta xô qua giữa họ. Họ không nhúc nhích.': 'The two stand an arm\'s length apart, not sure whether to shake hands. People push past between them. They don\'t move.',
+  'Im lặng ba giây.': 'Three seconds of silence.',
+  'Dev đứng lại, đưa tay ra. Max nhìn bàn tay đó, rồi bắt lấy, nhanh, như người chạm vào một cái nồi nóng.': 'Dev stops and holds out a hand. Max looks at it, then takes it, quickly, like someone touching a hot pan.',
+  'Dev đi qua đám đông về phía chuyến xe số chín. Max đứng đó. Bạn không nói gì. Giọng Dev nhỏ dần lẫn vào tiếng chợ.': 'Dev walks through the crowd towards the number nine bus. Max stays where he is. You say nothing. Dev\'s voice fades into the market noise.',
 };
 
 export default phone;

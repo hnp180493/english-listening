@@ -167,6 +167,21 @@ const cinema: Record<string, string> = {
   'Bao lâu nữa em mới chiếu được gì?': 'How long till you can show anything?',
   'Tới khi em trả nổi một cái bóng đèn. ...Thứ Sáu hủy. Không có thứ Sáu nào cả.': 'Until I can pay for a bulb. ...Friday\'s off. There\'s no Friday.',
   'Từ nay Zoe nhắc đến cái bóng đèn máy chiếu và đoạn cuối phim khi bạn ghé; Emma cũng nhắc chuyện thứ Sáu không chiếu.': 'From now on Zoe talks about the projector bulb and the end of the film when you stop by; Emma mentions the Friday with no film too.',
+  'Zoe đã dùng tiền để làm bộ phim này, tiền đó vốn để làm gì?': 'The money Zoe spent on this film was meant for what?',
+  'Làm phim tiếp theo của cô': 'Her next film',
+  'Sửa máy chiếu': 'Fixing the projector',
+  'Mua thêm ghế cho rạp': 'Buying more seats for the cinema',
+  'Zoe ngồi xuống cạnh bạn. Cô để tay trên tay ghế, không chạm.': 'Zoe sits down beside you. She rests her hand on the armrest, not touching.',
+  'Bốn giây im lặng trong phòng. Chỉ có tiếng quạt máy chiếu.': 'Four seconds of silence in the room. Only the projector fan.',
+  'Màn ảnh tối trong bốn giây. Zoe không nhìn bạn.': 'The screen goes dark for four seconds. Zoe doesn\'t look at you.',
+  'Cảnh cuối của bộ phim là gì?': 'What is the last scene of the film?',
+  'Gương mặt người chơi đang xem phim': 'The viewer\'s face, watching the film',
+  'Con phố của thị trấn': 'The town\'s street',
+  'Zoe đứng cạnh máy chiếu': 'Zoe standing by the projector',
+  'Zoe ấn công tắc. Cuộn cuối chạy: gương mặt bạn, hai mươi giây, ánh sáng của phim phản lên má. Không có tiếng. Bạn không biết mình sẽ trông như vậy.': 'Zoe flips the switch. The last reel runs: your face, twenty seconds, the film\'s light flickering on your cheek. No sound. You didn\'t know you looked like that.',
+  'Hình trên màn đứng lại ở khung cuối. Rồi một tiếng nổ nhỏ, giòn, trong buồng chiếu. Màn trắng, rồi đen. Mùi khét.': 'The image freezes on the last frame. Then a small, sharp pop in the booth. The screen goes white, then black. A smell of burning.',
+  'Bạn không bật. Phòng tối đen. Quạt máy chiếu quay chậm dần rồi ngưng.': 'You don\'t turn them on. The room is pitch dark. The projector fan slows and stops.',
+  'Zoe lấy cây đèn pin từ ngăn bàn, đặt vào tay bạn, rồi leo lên buồng chiếu. Trong bóng tối có tiếng thủy tinh cháy lách cách khi cô tháo cái bóng cũ ra.': 'Zoe takes a torch from the desk drawer, puts it in your hand and climbs up to the booth. In the dark, burnt glass clicks as she takes out the old bulb.',
 };
 
 export default cinema;

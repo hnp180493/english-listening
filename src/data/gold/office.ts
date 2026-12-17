@@ -2,7 +2,7 @@
 // chairs, and the second "no" of eight years. The words are the draft's. Narration lines are not lines. Whitlock and
 // Priya speak in their own Westbay voices; the three board members (invented) in the browser's.
 
-import { gold, o, pick, t, w, x } from './build';
+import { ask, gold, n, o, pick, t, w, x } from './build';
 
 export default gold({
   placeId: 'office',
@@ -41,6 +41,7 @@ export default gold({
   },
   lines: [
     // A. the corner
+    n('Thứ Sáu, ba giờ hai mươi lăm. Bạn ngồi ở đầu bàn họp, một quyển sổ trên đầu gối. Priya ở bàn kế bên, tách cà phê còn nguyên.'),
     w('rel:friend', t('You\'re taking the minutes. You don\'t need to be clever. Just who says what, and every number.', 'Bạn ghi biên bản nhé. Không cần khôn lỏi gì. Chỉ ai nói gì, và mọi con số.', 'serious')),
     w('rel:lover', t('...You\'re taking the minutes. And if I go quiet, kick my chair.', '...Anh ghi biên bản. Nếu em im lặng, anh đá vào ghế em.', 'nervous')),
     w('rel:ex', t('...You\'re taking the minutes. I picked you because you\'ll write down what I say, not what I should have said.', '...Anh ghi biên bản. Em chọn anh vì anh sẽ viết điều em nói, không phải điều lẽ ra em nên nói.', 'serious')),
@@ -62,6 +63,7 @@ export default gold({
     w('c1b', t('What\'s true is he ordered it. ...That\'s going to cost me.', 'Sự thật là ông ấy đặt. ...Việc đó sẽ làm tôi trả giá.', 'determined')),
     w('c1c', t('...Yes. Let them ask. I can do nothing. I\'m good at nothing.', '...Ừ. Để họ hỏi. Tôi làm "không gì cả" được. Tôi giỏi chuyện đó.', 'tease'), t('...Though if they ask me straight, I won\'t lie.', '...Nhưng nếu họ hỏi thẳng, tôi sẽ không nói dối.', 'determined')),
     // B. the meeting
+    n('Ba giờ ba mươi. Cái loa trên bàn phát ra tiếng ghế kéo và một tiếng ho.'),
     x('hargreave', 'Good afternoon. Meridian board, quorum of three. Item four: the branch fixtures invoice.', 'Chào buổi chiều. Hội đồng Meridian, đủ ba người. Mục bốn: hóa đơn đồ đạc của văn phòng.'),
     x('hargreave', 'Twenty-four thousand dollars for four hundred chairs. Mr Whitlock?', 'Hai mươi bốn nghìn đô cho bốn trăm cái ghế. Ông Whitlock?'),
     x('whitlock', 'Yes. Well. It appears that—', 'Vâng. À. Có vẻ như là—'),
@@ -71,8 +73,10 @@ export default gold({
     t('The order was placed by Mr Whitlock. He signed the form. I have it here.', 'Đơn do ông Whitlock đặt. Ông ấy ký vào tờ giấy. Tôi có nó ở đây.', 'determined'),
     x('whitlock', 'Sarah—', 'Sarah—'),
     t('He meant forty. He always means forty. But it wasn\'t mine, and I won\'t say it was.', 'Ý ông ấy là bốn mươi. Ông ấy lúc nào cũng có ý là bốn mươi. Nhưng đó không phải đơn của tôi, và tôi sẽ không nói nó là của tôi.', 'determined+'),
+    n('Im lặng trên loa, năm giây. Priya nhìn xuống tách cà phê.'),
     x('dunmore', 'Mr Whitlock. Is that correct?', 'Ông Whitlock. Như vậy có đúng không?'),
     x('whitlock', '...It is. It is correct.', '...Đúng. Hoàn toàn đúng.'),
+    ask('Hạn mức ký của ông Whitlock bị giảm xuống bao nhiêu?', ['Năm trăm đô', 'Năm nghìn đô', 'Hai mươi bốn nghìn đô'], 0, 1),
     x('hargreave', 'Then I move that the board notes the order was placed by Mr Whitlock. That it be cancelled and refunded. And that Mr Whitlock\'s signing limit be reduced to five hundred dollars until further notice.', 'Vậy tôi đề nghị hội đồng ghi nhận đơn do ông Whitlock đặt. Đơn được hủy và hoàn tiền. Và hạn mức ký của ông Whitlock giảm xuống năm trăm đô cho tới khi có thông báo khác.'),
     x('hargreave', 'Seconded?', 'Ai ủng hộ?'),
     x('dunmore', 'Seconded.', 'Tôi ủng hộ.'),
@@ -86,6 +90,7 @@ export default gold({
     w('c2b', t('Too soft. It hides who did it.', 'Nhẹ quá. Nó giấu người đã làm.', 'serious')),
     w('c2c', t('No. Cross it out. That\'s the lie he wanted.', 'Không. Gạch đi. Đó là lời nói dối ông ấy muốn.', 'serious')),
     w(['c2b', 'c2c'], t('Write it again. Slowly. Who. Did. What.', 'Viết lại đi. Chậm thôi. Ai. Đã làm. Gì.', 'serious')),
+    ask('Kết quả bỏ phiếu thế nào?', ['Ba phiếu thuận, một phiếu chống', 'Hai phiếu thuận, hai phiếu chống', 'Cả bốn phiếu thuận'], 0, 6),
     x('hargreave', 'All in favour?', 'Ai tán thành?'),
     x('dunmore', 'Aye.', 'Tán thành.'),
     x('okoro', 'Aye.', 'Tán thành.'),
@@ -96,6 +101,7 @@ export default gold({
     t('Noted?', 'Ghi chú?', 'confused'),
     x('hargreave', 'In your favour. Thank you for your candour. Good afternoon.', 'Có lợi cho cô. Cảm ơn sự thẳng thắn của cô. Chào các vị.'),
     // C. after the meeting
+    n('Tiếng bíp, rồi im. Cái loa tắt.'),
     x('whitlock', 'Eight years, Sarah.', 'Tám năm, Sarah.'),
     x('whitlock', 'I\'ve never once got your town\'s name right. And you\'ve never once corrected me.', 'Tôi chưa một lần gọi đúng tên thị trấn của cô. Và cô chưa một lần sửa tôi.'),
     x('whitlock', 'And this afternoon you corrected me about a chair.', 'Vậy mà chiều nay cô sửa tôi vì một cái ghế.'),
@@ -113,9 +119,11 @@ export default gold({
     w('c3b', x('whitlock', 'A diplomat. Good. Somebody here should be.', 'Một nhà ngoại giao. Tốt. Nên có một người như vậy ở đây.')),
     w('c3c', x('whitlock', '...Perhaps. Not today. I haven\'t got it in me today.', '...Có lẽ. Nhưng không phải hôm nay. Hôm nay tôi chưa có sức.')),
     x('whitlock', 'Goodnight. ...Goodnight, Sarah.', 'Chúc ngủ ngon. ...Chúc ngủ ngon, Sarah.'),
+    n('Ông cầm mũ, đi ra. Chuông cửa kêu. Ông không quay lại.'),
     x('priya', 'He\'s never said just "Sarah" before.', 'Ông ấy chưa bao giờ chỉ gọi "Sarah" trước giờ.'),
     t('...No.', '...Chưa.', 'moved'),
     w('rel:lover', t('...Or "goodnight" without a tie on.', '...Hay "chúc ngủ ngon" mà không đeo cà vạt.', 'tease')),
+    n('Điện thoại của Sarah rung: nhắc hẹn. Bốn giờ mười.'),
     t('Four ten. I ring head office every Friday at four ten.', 'Bốn giờ mười. Thứ Sáu nào tôi cũng gọi trụ sở lúc bốn giờ mười.', 'serious'),
     t('I\'m not ringing today.', 'Hôm nay tôi không gọi.', 'determined+'),
     w('rel:lover', t('Walk me to the bus stop?', 'Anh đi với em ra trạm xe nhé?', 'gentle')),

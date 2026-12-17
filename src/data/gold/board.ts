@@ -3,7 +3,7 @@
 // the draft's silent option (a nod) is the line "Just start. Say anything." Narration lines are not lines. Kit and
 // Marcus speak in their Westbay voices; Bert and Ines (invented) in the browser's.
 
-import { gold, o, pick, t, w, x, y } from './build';
+import { ask, gold, n, o, pick, t, w, x, y } from './build';
 
 export default gold({
   placeId: 'board',
@@ -53,6 +53,7 @@ export default gold({
     x('kit', 'Headphones on, Tom. Red button\'s the cough button.', 'Đeo tai nghe vào, Tom. Nút đỏ là nút ho.'),
     t('I\'m not going to cough. I\'m going to be sick.', 'Tôi đâu có ho. Tôi sắp nôn thì có.', 'scared'),
     x('kit', 'There\'s no button for that. Sit.', 'Cái đó không có nút. Ngồi xuống đi.'),
+    n('Chiếc xe của Bay FM đỗ cạnh bảng thông báo. Dây micro vắt qua cột đèn. Tom giữ tờ danh sách: hai mươi dòng, bốn dòng có tên.'),
     y('Is that the whole roster?', 'Đó là toàn bộ danh sách à?'),
     t('Twenty spots for the Saturday market. Four names.', 'Hai mươi chỗ cho phiên chợ thứ Bảy. Bốn cái tên.', 'worried'),
     t('Everybody I ask says "maybe". Maybe isn\'t a name.', 'Ai tôi hỏi cũng nói "để xem". "Để xem" đâu phải là một cái tên.', 'serious'),
@@ -66,10 +67,12 @@ export default gold({
     w('c1a', t('A letter\'s different. Nobody\'s looking at me when I write.', 'Thư khác chứ. Lúc viết đâu có ai nhìn tôi.', 'sad')),
     w('c1b', t('...Yeah. Every single time. Okay. To him.', '...Ừ. Lần nào cũng vậy. Được rồi. Nói với anh ấy.', 'moved')),
     w('c1c', t('Hold it flat. Please. My hands won\'t.', 'Cầm cho phẳng. Làm ơn. Tay tôi không chịu phẳng.', 'nervous')),
+    w('rel:lover', n('Tom đưa bạn cây bút thứ hai mà không nhìn.')),
     w('rel:lover', t('That helped.', 'Thế là đỡ rồi.', 'relieved')),
     x('kit', 'Thirty seconds. I count you in on my fingers. Don\'t look at me, look at the board.', 'Ba mươi giây. Tôi đếm bằng ngón tay. Đừng nhìn tôi, nhìn cái bảng.'),
     t('Look at the board. Okay.', 'Nhìn cái bảng. Được rồi.', 'nervous'),
     // B. on air
+    n('Trong tai nghe, giọng Marcus, bình thản, hơi khàn.'),
     x('marcus', 'Next, ten minutes with a friend of mine who has never once let me do the talking. He writes. Tonight he\'s talking. Tom, good evening.', 'Tiếp theo, mười phút với một người bạn của tôi, người chưa bao giờ để tôi nói trước. Anh ấy viết. Tối nay anh ấy nói. Tom, chào buổi tối.'),
     t('...Good evening.', '...Chào buổi tối.', 'scared+'),
     pick(
@@ -80,17 +83,22 @@ export default gold({
     w('c2a', t('I\'m... I run the notice board. In the town. This one.', 'Tôi... Tôi phụ trách bảng thông báo. Ở thị trấn. Cái bảng này.', 'nervous')),
     w('c2b', t('Four names. Okay. I can do names.', 'Bốn cái tên. Được. Tên thì tôi đọc được.', 'determined')),
     w('c2c', t('Why. ...Why is a lot. Hold on.', 'Lý do. ...Lý do thì nhiều lắm. Chờ chút.', 'thinking')),
+    n('Đèn đỏ "On air" sáng lên. Một giây. Hai. Bốn. Tom mở miệng và không có gì đi ra.'),
     t('Four people have signed up. Emma. Ben. Leo. And Grace, who told me to stop asking and then signed twice.', 'Có bốn người đã đăng ký. Emma. Ben. Leo. Và bà Grace, bà bảo tôi đừng hỏi nữa rồi ký tới hai lần.', 'serious'),
+    ask('Tom còn thiếu bao nhiêu người?', ['Mười sáu', 'Sáu mươi', 'Hai mươi'], 0, 1),
     t('We need twenty. For six Saturdays. That\'s sixteen short.', 'Chúng tôi cần hai mươi người. Trong sáu sáng thứ Bảy. Vậy là thiếu mười sáu.', 'serious'),
     t('I don\'t have a speech. I have a list.', 'Tôi không có bài phát biểu. Tôi có một danh sách.', 'serious'),
     x('marcus', 'That\'s the best kind. Go on.', 'Loại đó mới là tốt nhất. Nói tiếp đi.'),
     t('You don\'t need to know anything. You stand where I point and ask people what they\'re looking for.', 'Bạn không cần biết gì cả. Bạn đứng chỗ tôi chỉ và hỏi người ta đang tìm gì.', 'determined'),
+    ask('Người mới nên đi chuyến nào để kịp phiên chợ?', ['Chuyến tới lúc bảy giờ bốn mươi', 'Chuyến tới lúc bảy giờ mười bốn', 'Chuyến tới lúc tám giờ bốn mươi'], 0, 1),
     t('The first number nine gets you here at seven forty. The market opens at eight.', 'Chuyến số chín đầu tiên đưa bạn tới đây lúc bảy giờ bốn mươi. Chợ mở lúc tám giờ.', 'serious'),
+    n('Kit giơ ba ngón rồi hai. Đèn bàn của xe nhấp nháy: đường dây mở.'),
     x('kit', 'Lines are open. First caller. Marcus is putting him through.', 'Đường dây mở rồi. Người gọi đầu tiên. Marcus đang nối máy.'),
     x('marcus', 'Line three. You\'re on the air.', 'Đường dây số ba. Anh đang trên sóng.'),
     x('bert', 'Evening. Is that the lad with the market? I\'m Bert. I\'ve a stall at the harbour. I\'m seventy-one.', 'Chào buổi tối. Có phải cậu trai với cái chợ không? Tôi là Bert. Tôi có sạp ở bến cảng. Tôi bảy mươi mốt tuổi.'),
     x('bert', 'I can\'t carry a thing. But I can sit on a stool and say hello to every person for six Saturdays. Does that count?', 'Tôi không khiêng nổi cái gì. Nhưng tôi ngồi được trên cái ghế đẩu và chào từng người trong sáu sáng thứ Bảy. Vậy có tính không?'),
     t('...That counts. It counts more than carrying. Hold on, I need a pen.', '...Có tính. Còn tính hơn khiêng nữa. Chờ chút, tôi cần cây bút.', 'moved'),
+    n('Bạn đưa bút. Tom viết "Bert" vào dòng năm. Tay anh gần như hết run.'),
     x('kit', 'Second caller. He doesn\'t sound happy.', 'Người thứ hai. Nghe không vui lắm.'),
     x('ines', 'Why should I give up a Saturday for a town I\'ve never even seen?', 'Sao tôi phải bỏ một ngày thứ Bảy cho một thị trấn tôi chưa thấy bao giờ?'),
     pick(
@@ -105,6 +113,7 @@ export default gold({
     t('We moved every year. I was always the new kid. Every school asked me where I was from.', 'Nhà tôi chuyển mỗi năm. Tôi luôn là đứa mới. Trường nào cũng hỏi tôi từ đâu tới.', 'sad'),
     t('A market\'s the one place nobody asks. You just show up.', 'Phiên chợ là chỗ duy nhất không ai hỏi. Cứ đến là được.', 'gentle'),
     t('You\'d be the first face somebody new sees. That\'s the whole job.', 'Bạn sẽ là gương mặt đầu tiên một người mới nhìn thấy. Việc chỉ có vậy thôi.', 'determined'),
+    n('Im lặng trên đường dây. Ba giây. Sau đó:'),
     x('ines', '...Put me down for the first Saturday. Not the second.', '...Ghi tên tôi vào thứ Bảy đầu. Không phải thứ Bảy thứ hai.'),
     t('First Saturday. Ines. I\'ve got it.', 'Thứ Bảy đầu. Ines. Tôi ghi rồi.', 'happy'),
     x('kit', 'Three minutes left, Tom.', 'Còn ba phút, Tom.'),
@@ -112,6 +121,7 @@ export default gold({
     t('Six. Six names. ...That\'s not enough.', 'Sáu. Sáu cái tên. ...Chưa đủ.', 'worried'),
     x('kit', 'Every line\'s lit. Tom. Every one.', 'Đường dây nào cũng sáng đèn. Tom. Cái nào cũng sáng.'),
     t('Every one? ...Okay. Okay. If you\'re on hold, don\'t hang up. I\'m going to talk to every one of you.', 'Cái nào cũng sáng? ...Được. Được rồi. Ai đang chờ máy thì đừng cúp. Tôi sẽ nói chuyện với từng người.', 'excited'),
+    n('Bạn đưa tờ danh sách thứ hai. Tom lật mặt sau: anh dùng nó viết tên.'),
     y('Take them in order. Don\'t rush.', 'Cứ lần lượt. Đừng vội.'),
     t('Name. Saturday. Which bus. Name. Saturday. Which bus.', 'Tên. Thứ Bảy. Chuyến xe nào. Tên. Thứ Bảy. Chuyến xe nào.', 'determined'),
     // C. ten minutes gone
@@ -123,12 +133,18 @@ export default gold({
     w('rel:engaged', t('Wait. One more thing. I never said thank you to the woman I\'m going to marry.', 'Khoan. Còn một điều nữa. Tôi chưa cảm ơn người phụ nữ anh sắp cưới.', 'love+')),
     w('rel:married', t('Wait. One more thing. I never said thank you to my wife, who\'s holding it right now.', 'Khoan. Còn một điều nữa. Tôi chưa cảm ơn vợ tôi, người đang cầm nó ngay lúc này.', 'love+')),
     w('rel:ex', t('Wait. One more thing. I never said thank you to the people who stood in the cold.', 'Khoan. Còn một điều nữa. Tôi chưa cảm ơn những người đứng ngoài trời lạnh.', 'sad+')),
+    n('Nhạc chen vào. Bản nhạc hiệu của Bay FM. Giọng Tom bị cắt giữa câu.'),
     x('kit', 'That\'s time. We\'re off air.', 'Hết giờ. Tắt sóng rồi.'),
+    n('Tom ngồi im, tay vẫn cầm bút. Điện thoại của xe vẫn nhấp nháy: mười một đèn.'),
     x('kit', 'Eleven callers still on hold. They want to talk to you.', 'Mười một người vẫn đang chờ máy. Họ muốn nói chuyện với anh.'),
     w('rel:lover', x('kit', 'That one\'s for you, you know.', 'Câu đó dành cho em đấy, biết không.')),
+    w('rel:lover', n('Tom không đáp; anh chỉ cầm tờ giấy cao hơn một chút.')),
     t('...Give me the list. A fresh page.', '...Đưa tôi danh sách. Một trang mới.', 'determined'),
     w('rel:ex', t('Thank you for staying.', 'Cảm ơn đã ở lại.', 'gentle')),
+    n('Bạn đưa tờ giấy. Tom bắt đầu viết. Chữ không run.'),
     t('I\'m going to need a lot more pens.', 'Tôi sẽ cần nhiều bút hơn nữa.', 'happy+'),
+    w('rel:lover', n('Tom lấy một cây bút từ túi áo bạn.')),
     w('rel:lover', t('Yours writes better.', 'Bút của em viết tốt hơn.', 'love')),
+    w('rel:ex', n('Một tin nhắn: "The market list is on the board. Thank you again. — T." Không có gì khác.')),
   ],
 });

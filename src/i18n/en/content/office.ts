@@ -111,6 +111,20 @@ const office: Record<string, string> = {
   'Hôm nay em không gọi.': 'I\'m not ringing today.',
   'Em sẽ đi chuyến xe số chín bốn giờ bốn mươi. Chuyến thật.': 'I\'m taking the four-forty. The real one.',
   'Từ nay Sarah nhắc đến việc cô đã nói không và chuyến xe bốn giờ bốn mươi; Ben và Emma cũng nhắc chuyện này.': 'From now on Sarah mentions that she said no and the four-forty bus; Ben and Emma mention it too.',
+  'Thứ Sáu, ba giờ hai mươi lăm. Bạn ngồi ở đầu bàn họp, một quyển sổ trên đầu gối. Priya ở bàn kế bên, tách cà phê còn nguyên.': 'Friday, twenty-five past three. You sit at the head of the meeting table with a notebook on your knee. Priya is at the next desk, her coffee untouched.',
+  'Ba giờ ba mươi. Cái loa trên bàn phát ra tiếng ghế kéo và một tiếng ho.': 'Half past three. The speaker on the table gives out the scrape of chairs and a cough.',
+  'Im lặng trên loa, năm giây. Priya nhìn xuống tách cà phê.': 'Silence on the speaker, five seconds. Priya looks down at her coffee.',
+  'Hạn mức ký của ông Whitlock bị giảm xuống bao nhiêu?': 'How far is Mr Whitlock\'s signing limit cut?',
+  'Năm trăm đô': 'Five hundred dollars',
+  'Năm nghìn đô': 'Five thousand dollars',
+  'Hai mươi bốn nghìn đô': 'Twenty-four thousand dollars',
+  'Kết quả bỏ phiếu thế nào?': 'How did the vote go?',
+  'Ba phiếu thuận, một phiếu chống': 'Three for, one against',
+  'Hai phiếu thuận, hai phiếu chống': 'Two for, two against',
+  'Cả bốn phiếu thuận': 'All four for',
+  'Tiếng bíp, rồi im. Cái loa tắt.': 'A beep, then silence. The speaker goes dead.',
+  'Ông cầm mũ, đi ra. Chuông cửa kêu. Ông không quay lại.': 'He takes his hat and goes out. The door bell rings. He doesn\'t look back.',
+  'Điện thoại của Sarah rung: nhắc hẹn. Bốn giờ mười.': 'Sarah\'s phone buzzes: a reminder. Ten past four.',
 };
 
 export default office;

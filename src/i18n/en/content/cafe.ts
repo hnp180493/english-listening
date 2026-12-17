@@ -111,6 +111,23 @@ const cafe: Record<string, string> = {
   'Đừng nói gì tử tế. Em sẽ khóc vào bột.': 'Don\'t say anything kind. I\'ll cry on the flour.',
   'Anh sẽ không nói.': 'I won\'t.',
   'Từ nay Emma nhắc đến tấm thẻ của bà và chuyện dị ứng khi bạn ghé; Tom và Ben cũng nhắc chuyện của Emma.': 'From now on Emma talks about her grandma\'s card and allergies when you stop by; Tom and Ben mention Emma\'s story too.',
+  'Sáu giờ rưỡi. Mưa đập vào cửa kính. Bên trong, sáu bàn trống, mùi chanh và bơ nóng. Emma đang buộc tạp dề. Bạn đến.': 'Half past six. Rain beats on the glass. Inside, six empty tables, the smell of lemon and hot butter. Emma is tying her apron. You arrive.',
+  'Bảy giờ. Quán đầy hơi người ướt. Tiếng thìa, tiếng ghế, tiếng cười. Từ bếp, giọng Emma xuyên qua tất cả.': 'Seven o\'clock. The café is full of damp people. Spoons, chairs, laughter. From the kitchen, Emma\'s voice cuts through it all.',
+  'Bàn bốn gọi gì?': 'What did table four order?',
+  'Hai súp, một bánh chanh không hạt, một bánh chanh có hạt': 'Two soups, one lemon cake without nuts, one with nuts',
+  'Hai súp, hai bánh chanh có hạt': 'Two soups, two lemon cakes with nuts',
+  'Một súp, một bánh nướng, một trà': 'One soup, one pie, one tea',
+  'Trên quầy ra món có hai đĩa bánh chanh giống hệt nhau, chỉ khác là một đĩa có một lát chanh nhỏ trên đỉnh.': 'On the pass there are two identical plates of lemon cake, except one has a small slice of lemon on top.',
+  'Bạn đặt đĩa xuống. Bé gái, tám tuổi, cầm thìa. Bố cô bé nhìn đĩa, rồi nhìn bạn.': 'You set the plate down. The girl, eight, picks up her spoon. Her father looks at the plate, then at you.',
+  'Tám giờ. Emma ra khỏi bếp, mặt trắng, cầm con dao dài.': 'Eight o\'clock. Emma comes out of the kitchen, white-faced, holding the long knife.',
+  'Emma phát hiện ra điều gì?': 'What has Emma realised?',
+  'Con dao cắt cái bánh có hạt cũng đã cắt cái bánh không hạt': 'The knife that cut the cake with nuts also cut the one without',
+  'Cô ấy đã đặt nhầm đĩa cho bàn hai': 'She put the wrong plate on table two',
+  'Cô ấy đã hết bơ': 'She has run out of butter',
+  'Hai người đứng cạnh bàn bốn. Emma cúi xuống, giọng không run.': 'The two of you stand by table four. Emma bends down, her voice steady.',
+  'Mười phút. Mười lăm. Bé gái nói: "I\'m fine." Không ai ăn gì cả. Rồi bố cô bé thở ra.': 'Ten minutes. Fifteen. The girl says: "I\'m fine." Nobody eats anything. Then her father breathes out.',
+  'Tám giờ mười lăm. Emma ngồi lên bao bột sau bếp, hai tay đặt trên đầu gối, im lặng đúng một phút.': 'A quarter past eight. Emma sits on a flour sack in the back, hands on her knees, silent for a full minute.',
+  'Bạn ngồi xuống bao bột cạnh cô, không nói, và cô dựa đầu vào vai bạn cho tới khi tiếng tủ lạnh ngừng chạy.': 'You sit down on the flour sack beside her, say nothing, and she rests her head on your shoulder until the fridge stops humming.',
 };
 
 export default cafe;

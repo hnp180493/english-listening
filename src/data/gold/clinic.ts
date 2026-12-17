@@ -2,7 +2,7 @@
 // dose that does not match, digits said one at a time, and the mistake Kim never told her class. The words are the
 // draft's. Narration lines are not lines. Nell speaks in her own Westbay voice; the other nurse in the browser's.
 
-import { gold, o, pick, t, w, x, y } from './build';
+import { ask, gold, n, o, pick, t, w, x, y } from './build';
 
 export default gold({
   placeId: 'clinic',
@@ -35,6 +35,7 @@ export default gold({
   },
   lines: [
     // A. three oh four
+    n('Phòng nghỉ sau phòng khám. Kim ngồi trên ghế bố, tách trà xanh đã nguội. Bạn ngồi đối diện. Điện thoại bàn rung trên mặt bàn.'),
     w('rel:lover', t('You stayed. ...Thank you. I\'d have sat here alone with the phone.', 'Anh ở lại. ...Cảm ơn. Em sẽ ngồi đây một mình với cái điện thoại.', 'gentle+')),
     w('rel:ex', t('...You stayed. Fine. Sit there. Don\'t speak unless I ask you something.', '...Anh ở lại. Được. Ngồi đó. Đừng nói trừ khi em hỏi.', 'serious')),
     t('Three oh four. Nobody calls at three oh four to say hello.', 'Ba giờ lẻ bốn. Chẳng ai gọi lúc ba giờ lẻ bốn chỉ để chào.', 'serious'),
@@ -47,6 +48,7 @@ export default gold({
     t('Pen and paper. Digits only. I\'ll say them back. If I get one wrong, you tell me.', 'Bút và giấy. Chỉ ghi chữ số. Tôi sẽ đọc lại. Nếu tôi đọc sai chữ nào, bạn báo.', 'serious+'),
     x('nell', 'It says fifteen milligrams. Every four hours.', 'Ghi mười lăm miligam. Mỗi bốn giờ.'),
     t('Digit by digit, Nell. Please.', 'Từng chữ số một, Nell. Làm ơn.', 'serious'),
+    ask('Y lệnh ghi liều nào?', ['Một, năm (mười lăm)', 'Năm, không (năm mươi)', 'Một, không (mười)'], 0, 1),
     x('nell', 'One. Five. Milligrams.', 'Một. Năm. Miligam.'),
     t('One. Five. ...Write it as one five. Not fifteen. You\'ll see why.', 'Một. Năm. ...Ghi là một năm. Không ghi mười lăm. Bạn sẽ hiểu vì sao.', 'serious'),
     t('Now the label on the bag. Same way.', 'Giờ đến nhãn trên túi thuốc. Cũng cách đó.', 'serious'),
@@ -77,17 +79,21 @@ export default gold({
     w(['c2a', 'c2b'], t('...Fine. Fine. I\'ll say it.', '...Được rồi. Được rồi. Chị sẽ nói.', 'hurt>')),
     w('rel:lover', t('...Stay with me for this part.', '...Ở lại với em đoạn này.', 'hurt+')),
     t('Nell. In my first year I gave a man fifty. The chart said fifteen. I heard fifty.', 'Nell. Năm đầu chị cho một người liều năm mươi. Y lệnh ghi mười lăm. Chị nghe thành năm mươi.', 'hurt+'),
+    w('rel:lover', n('Kim đẩy cây bút chì của cô về phía bạn.')),
     t('He lived. I don\'t know why. I nearly quit that week.', 'Ông ấy sống. Chị không biết vì sao. Tuần đó chị suýt bỏ nghề.', 'sad+'),
     t('That\'s why I make you say it digit by digit. It\'s not manners. It\'s all I\'ve got.', 'Vì vậy chị bắt em đọc từng chữ số. Không phải phép lịch sự. Đó là tất cả những gì chị có.', 'serious'),
     x('nell', '...I didn\'t know.', '...Em không biết.'),
+    ask('Kim bảo Nell làm gì?', ['Gọi bác sĩ Osei và nói "Kim, đêm bánh mì nướng"', 'Treo túi thuốc nhưng chậm lại một nửa', 'Gọi nhà thuốc ngay'], 0, 1),
     t('I never told the class. ...Ring Dr Osei. Say Kim from the toast night.', 'Chị chưa nói với lớp. ...Gọi bác sĩ Osei. Nói Kim, đêm bánh mì nướng.', 'determined'),
     // B. two minutes
     x('nell', 'I\'ll ring him. Don\'t hang up.', 'Em sẽ gọi ông ấy. Chị đừng cúp máy.'),
     t('I\'m not going anywhere.', 'Chị không đi đâu cả.', 'gentle'),
+    n('Qua loa chỉ còn tiếng một chiếc xe đẩy lăn, một chuông báo ở xa, tiếng một người ho. Rồi giọng Nell, rất nhỏ, nói với một người khác:'),
     x('nell', 'Dr Osei? It\'s Nell, bed six. I\'m sorry. Kim said to say toast.', 'Bác sĩ Osei? Em là Nell, giường sáu. Em xin lỗi. Chị Kim bảo em nói bánh mì nướng.'),
     t('...She said it.', '...Cô ấy nói rồi.', 'relieved'),
     y('Is that good?', 'Vậy có tốt không?'),
     t('That\'s him waking up. He hates it. ...He\'ll come.', 'Đó là ông ấy đang tỉnh dậy. Ông ấy ghét chuyện đó. ...Ông ấy sẽ đến.', 'serious'),
+    n('Kim không nói gì thêm. Ba phút. Bốn. Bạn nghe tiếng bước chân nhanh trên sàn bệnh viện, qua tiếng điện thoại. Kim nhắm mắt.'),
     x('nell', 'He\'s here. He\'s looking at the bag.', 'Ông ấy đến rồi. Ông ấy đang nhìn túi thuốc.'),
     x('nell', 'He says it should be one five. The pharmacy label\'s wrong. It says five zero.', 'Ông ấy nói đáng lẽ là một năm. Nhãn nhà thuốc sai. Nó ghi năm không.'),
     t('...Say it again.', '...Nói lại đi.', 'serious+'),
@@ -98,6 +104,7 @@ export default gold({
     x('nell', '...Thank you. I\'m going to cry. I\'ll do it after.', '...Cảm ơn chị. Em sắp khóc. Em sẽ khóc sau.'),
     t('After. First, write down the time. Three fifty-one. Bed six. Digit by digit.', 'Sau. Trước hết ghi lại giờ. Ba giờ năm mươi mốt. Giường sáu. Từng chữ số.', 'serious'),
     x('nell', 'Digit by digit.', 'Từng chữ số.'),
+    n('Tiếng cúp máy. Kim đặt điện thoại xuống bàn, nhẹ nhàng, như đặt một vật dễ vỡ. Cô nhìn hai bàn tay mình. Chúng đang run.'),
     t('Tell me honestly. If I\'d been on bed six tonight. Would I have caught it?', 'Nói thật cho tôi. Nếu tối nay tôi trực giường sáu. Tôi có bắt được không?', 'sad>'),
     pick(
       o('Tối nay chị đã bắt được', 'You caught it tonight.', 'Tối nay chị đã bắt được.'),
@@ -111,6 +118,7 @@ export default gold({
     t('Tonight it was the digits that were right. Not me.', 'Tối nay chính các chữ số đúng. Không phải tôi.', 'serious'),
     w('rel:lover', t('Don\'t leave tonight. The night\'s not over.', 'Đừng đi tối nay. Đêm chưa hết.', 'gentle+')),
     w('rel:ex', t('Thank you. You can go. I\'ve got this.', 'Cảm ơn. Anh về được rồi. Em lo được.', 'serious')),
+    n('Điện thoại reo lại. Kim nhìn nó một giây dài. Bốn giờ kém năm.'),
     t('Clinic. Kim speaking.', 'Phòng khám đây. Kim nghe.', 'serious'),
     x('nurse', 'Is this the number from the board? Room two oh four? Nell gave it to me. I\'ve got a— I\'m not sure what I\'ve got.', 'Số này có phải số trên bảng không? Phòng hai không bốn? Nell cho tôi. Tôi có một— tôi không chắc mình đang có gì.'),
     t('...Slowly. One digit at a time. Go ahead. I\'m listening.', '...Chậm thôi. Từng chữ số một. Nói đi. Tôi đang nghe.', 'determined'),

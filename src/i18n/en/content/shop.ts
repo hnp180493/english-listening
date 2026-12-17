@@ -99,6 +99,23 @@ const shop: Record<string, string> = {
   'Anh muốn nói đồng ý. Thật đấy. ...Không. Đặt lại chỗ cũ.': 'I want to say yes. I really do. ...No. Put it back where it was.',
   '...Anh suýt làm rồi. Em thấy không? Anh suýt làm rồi.': '...I almost did it. Do you see? I almost did it.',
   'Từ nay Ben không ghi sổ nợ nữa, và nói thế khi bạn ghé; Tom và Emma cũng nhắc chuyện này. Trên sạp của Frank ở Westbay hộp xanh không còn: bố anh đã bán "Captain Biscuit" số một để trả.': 'From now on Ben no longer keeps the credit book, and says so when you stop by; Tom and Emma mention it too. At Frank\'s stall in Westbay the blue box is gone: his dad sold "Captain Biscuit" no. 1 to pay.',
+  'Bốn giờ bốn mươi. Chợ ngoài quảng trường đang dọn. Trong tiệm, cái chuông trên cửa kêu khi gió thổi. Ben lau một quầy đã sạch. Bạn đứng sau máy tính tiền.': 'Twenty to five. The market outside in the square is packing up. In the shop, the bell over the door jingles when the wind blows. Ben wipes a counter that is already clean. You stand behind the till.',
+  'Năm giờ đúng. Chuông cửa. Colin bước vào, áo vest, kẹp tài liệu. Anh nhìn quanh tiệm như một người đếm cả những thứ không ai đếm.': 'Five o\'clock sharp. The door bell. Colin walks in, waistcoat, document folder. He looks round the shop like a man who counts even what nobody counts.',
+  'Nói bằng lời thường, "a variance in the receivables" nghĩa là gì?': 'In plain words, what does "a variance in the receivables" mean?',
+  'Có khách đang nợ tiền tiệm mà chưa ghi vào sổ chính': 'Customers owe the shop money that isn\'t in the main books',
+  'Tiệm bán hàng quá giá': 'The shop overcharges',
+  'Kho thiếu hàng': 'The stockroom is short of goods',
+  'Chuông cửa. Frank bước vào từ sạp ngoài kia, tay áo còn dính nước mưa, hộp xanh dưới nách.': 'The door bell. Frank comes in from his stall outside, sleeves still wet with rain, the green box under his arm.',
+  'Frank đặt hộp xanh lên quầy. Rồi một cái phong bì dày. Ben nhìn cái hộp, không nhìn cái phong bì.': 'Frank puts the green box on the counter. Then a thick envelope. Ben looks at the box, not the envelope.',
+  'Frank đã bán thứ gì để trả khoản nợ?': 'What did Frank sell to pay the debt?',
+  'Quyển truyện "Captain Biscuit" số một trong hộp xanh': 'Captain Biscuit number one, from the green box',
+  'Cái sạp truyện tranh của ông': 'His comic stall',
+  'Một chiếc đồng hồ cũ': 'An old clock',
+  'Bạn đứng cạnh anh, không nói gì.': 'You stand beside him and say nothing.',
+  'Colin đếm. Từng tờ, thật chậm. Chuông cửa kêu một lần trong gió, rồi im.': 'Colin counts. Note by note, very slowly. The door bell jingles once in the wind, then goes quiet.',
+  'Colin mở kẹp tài liệu. Viết. Frank cầm hộp xanh ra khỏi quầy, đặt nó vào tay một người đàn ông chờ ngoài cửa với chiếc ô, và quay vào. Ben không nhìn.': 'Colin opens his folder. Writes. Frank takes the green box off the counter, puts it into the hands of a man waiting at the door with an umbrella, and comes back in. Ben doesn\'t look.',
+  'Colin cài kẹp tài liệu, ra cửa; chuông kêu theo anh. Ben mở ngăn kéo, đặt cuốn vở vào, và viết lên bìa một chữ: PAID.': 'Colin fastens his folder and goes to the door; the bell rings after him. Ben opens the drawer, puts the notebook in and writes one word on the cover: PAID.',
+  'Ben khóa cửa, lật biển "Closed", và nhờ bạn đi với anh ra chợ cuối ngày.': 'Ben locks the door, turns the sign to "Closed" and asks you to walk with him to the end-of-day market.',
 };
 
 export default shop;

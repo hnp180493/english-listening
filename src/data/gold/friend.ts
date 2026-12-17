@@ -2,7 +2,7 @@
 // hiss ate, and a tape that snaps. Bo (Westbay) brings it to her door; Jonah is only a voice on the tape. The words are
 // the draft's, word for word. Lines 16 and 24 are heard first and read after (hidden: the third line of the song).
 
-import { gold, hid, o, pick, t, w, x, y } from './build';
+import { ask, gold, hid, n, o, pick, t, w, x, y } from './build';
 
 export default gold({
   placeId: 'friend',
@@ -58,16 +58,21 @@ export default gold({
     w('c1b', t('...Okay. Okay. Then press it.', '...Được. Được rồi. Vậy bấm đi.', 'moved')),
     w('c1c', t('Rude. Right. Do it.', 'Thô lỗ thật. Đúng. Bật đi.', 'laugh')),
     // B. the tape
+    w('rel:lover', n('Mia kéo ghế sát ghế bạn. Cô không nhìn bạn.')),
+    n('Bo đặt cái máy cassette lên bàn bếp, nhét cuộn băng vào. Tiếng rè. Một chiếc xe đi qua ngoài cửa. Một con chó sủa xa xa. Rồi một giọng nam trẻ:'),
     x('jonah', 'Is it recording? The red light\'s on. Is the red light supposed to be on?', 'Nó đang thu chưa? Đèn đỏ sáng. Đèn đỏ có nên sáng không?'),
     t('It\'s on. Shh. Everybody shush. This is song one.', 'Nó đang thu. Suỵt. Mọi người im. Đây là bài một.', 'happy'),
     x('jonah', 'What\'s it called?', 'Nó tên gì?'),
     t('Forty-two.', 'Bốn mươi hai.', 'happy'),
     x('jonah', 'Why forty-two?', 'Sao lại bốn mươi hai?'),
+    ask('Vì sao bài hát tên là Bốn mươi hai?', ['Đó là số trên cửa gara', 'Đó là tuổi của Jonah', 'Đó là số bài ban nhạc định viết'], 0, 1),
     t('Because it\'s the number on the garage door, you idiot.', 'Vì đó là số trên cửa gara, đồ ngốc.', 'tease'),
+    n('Tiếng ghi-ta bắt đầu, lệch nhịp, vui vẻ. Mia trên băng cười giữa chừng một nốt. Mia thật ngồi thẳng lên. Cô không nói gì.'),
     t('Garage door\'s open and the street goes quiet.', 'Cửa gara mở và con phố im lặng.', 'happy'),
     x('jonah', 'We\'re making noise for nobody.', 'Bọn mình làm ồn cho chẳng ai nghe.'),
     hid('câu thứ ba, rè', t('I\'m gonna leave the porch light on.', 'Em sẽ để đèn hiên sáng.', 'happy')),
     t('And if you\'re out there, come on in.', 'Và nếu bạn đang ở ngoài kia, vào đi.', 'happy'),
+    n('Bo ấn nút dừng. Cái máy kêu rắc.'),
     x('bo', 'There. That third line. The hiss ate half of it.', 'Đó. Câu thứ ba. Tiếng rè nuốt mất nửa câu.'),
     t('...I\'ve been singing "la la la."', '...Em hát "la la la" suốt.', 'sad+'),
     x('bo', 'I know. Everybody thought it was part of the song.', 'Tôi biết. Ai cũng tưởng nó là một phần của bài.'),
@@ -83,6 +88,7 @@ export default gold({
     w('c2c', x('bo', 'Slow. Right. Hands off, everyone.', 'Chậm. Được. Mọi người đừng đụng vào.')),
     t('Play it. I don\'t care what it costs.', 'Bật đi. Em không quan tâm nó tốn gì.', 'determined'),
     x('bo', 'My phone\'s on the table, recording the room. Habit. It\'ll have the hiss too. But it\'ll be there.', 'Điện thoại tôi để trên bàn, đang ghi âm. Thói quen. Nó cũng có tiếng rè. Nhưng nó sẽ còn đó.'),
+    n('Tiếng rè. Tiếng ghi-ta. Mia (trên băng) hát tới câu thứ ba. Lần này bạn nghe.'),
     hid('câu thứ ba, lần hai', t('I\'m gonna leave the porch light on.', 'Em sẽ để đèn hiên sáng.', 'happy')),
     x('bo', 'Did you get it?', 'Cậu nghe ra chưa?'),
     pick(
@@ -101,26 +107,32 @@ export default gold({
     t('Porch light. Of course it was a porch light.', 'Đèn hiên. Tất nhiên là đèn hiên.', 'moved'),
     t('I used to leave it on for him. At the garage. He always came late.', 'Em hay để đèn đó cho anh ấy. Ở gara. Anh ấy lúc nào cũng tới muộn.', 'wistful'),
     w('rel:lover', t('...I\'m telling you this because you\'re the one I\'d leave it on for now.', '...Em kể anh nghe vì bây giờ anh là người em sẽ để đèn cho.', 'love+')),
+    n('Bo bật tiếp. Băng chạy qua phần giữa bài. Tiếng cười. Rồi giọng Mia trẻ, dừng giữa bài:'),
     t('Wait. Stop. Jonah, can you even hear yourself? You\'re flat on the second verse.', 'Khoan. Dừng lại. Jonah, anh có nghe thấy mình không? Anh lạc tông ở đoạn hai đấy.', 'tease'),
     x('jonah', 'I know. I\'m still learning.', 'Tôi biết. Tôi vẫn đang tập.'),
     t('Learn faster. I\'m not waiting forever.', 'Học nhanh lên. Tôi không đợi mãi đâu.', 'tease'),
+    n('Mia thật bịt miệng bằng một tay.'),
     t('I said that. I really said that. "I\'m not waiting forever."', 'Em đã nói câu đó. Em thật sự đã nói. "Tôi không đợi mãi đâu."', 'hurt+'),
     x('bo', 'You were twenty-four.', 'Em lúc đó hai mươi bốn tuổi.'),
     t('He waited. For two years. Then I...', 'Anh ấy đã đợi. Hai năm. Rồi em...', 'sad>'),
+    n('Trên băng, Jonah cười, rồi nói nhỏ, gần micro:'),
     x('jonah', 'If this band ever stops, I\'ll finish one song for you. Promise. One. Even if it takes me ten years.', 'Nếu ban nhạc này có tan, tôi sẽ viết xong một bài cho cô. Hứa. Một bài. Dù mất mười năm.'),
     t('...Deal.', '...Chốt.', 'happy'),
     // C. the tape snaps
     t('He promised me a song.', 'Anh ấy hứa với em một bài hát.', 'wistful+'),
     x('bo', 'Eight years in a drawer. I read the label every day. I never played it.', 'Tám năm trong ngăn kéo. Ngày nào tôi cũng đọc nhãn. Tôi chưa từng bật nó.'),
+    n('Tiếng rè to lên. Băng chạy qua phần cuối. Một tiếng "tách" ngắn. Cái máy kêu rít. Bo vội ấn dừng.'),
     x('bo', 'No. No no no. ...It\'s snapped.', 'Không. Không không không. ...Nó đứt rồi.'),
     t('Can you fix it?', 'Anh sửa được không?', 'worried'),
     x('bo', 'I can splice it. I can\'t fix what\'s on it. That\'s the only real copy. The phone\'s got the hiss and nothing else.', 'Tôi nối được. Tôi không sửa được thứ trên đó. Đó là bản thật duy nhất. Điện thoại chỉ có tiếng rè và chẳng có gì khác.'),
+    n('Căn bếp im. Chỉ còn tiếng tủ lạnh của Mia.'),
     t('So now it\'s you.', 'Vậy giờ là bạn.', 'serious+'),
     y('I got the line.', 'Tôi nghe được câu đó rồi.'),
     t('You\'re the only one who has it. ...I don\'t want to get it wrong.', 'Bạn là người duy nhất giữ nó. ...Tôi không muốn hát sai.', 'nervous'),
     w('rel:lover', t('Don\'t let go of it. Please.', 'Đừng buông nó. Làm ơn.', 'hurt')),
     y('Porch light. Gonna leave the porch light on.', 'Đèn hiên. Sẽ để đèn hiên sáng.'),
     t('Say it again. Slowly.', 'Nói lại đi. Chậm thôi.', 'gentle+'),
+    n('Bạn nói lại. Mia nhắm mắt. Bo lấy cái khăn từ móc cạnh cửa, đưa cho cô. Cô không cầm.'),
     w(['rel:friend', 'rel:dating', 'rel:ex'], t('I\'m gonna leave the porch light on.', 'Em sẽ để đèn hiên sáng.', 'moved+')),
     w('rel:engaged', t('I\'m gonna leave the porch light on.', 'Em sẽ để đèn hiên sáng.', 'moved+'), t('Come home.', 'Về nhà đi.', 'love+')),
     w('rel:married', t('I\'m gonna leave the porch light on. ...Every night.', 'Em sẽ để đèn hiên sáng. ...Mỗi đêm.', 'love+')),

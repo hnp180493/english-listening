@@ -5,7 +5,7 @@
 // line played from its own clip, then a question) and reel five's hours card; their Zoe lines stay as plain lines.
 // The draft's narration lines are not lines. The learner is a man in this route (Puck).
 
-import { gold, o, pick, r, t, w, y } from './build';
+import { ask, gold, n, o, pick, r, t, w, y } from './build';
 
 const NOT_BAD = '!zoe:max-h&!zoe:max-l';
 const BAD = ['zoe:max-h', 'zoe:max-l'];
@@ -44,6 +44,7 @@ export default gold({
     y('You never showed me anything before it was finished.', 'Bạn chưa bao giờ cho tôi xem gì khi nó chưa xong.'),
     t('I never show anyone. I showed Max the end of the last one. He cried in the wrong place.', 'Tôi không cho ai xem. Tôi cho Max xem đoạn cuối phim trước. Anh ấy khóc sai chỗ.', 'tease'),
     t('This is a rough cut. No music. If you say "cut", I cut. That\'s the whole reason you\'re here.', 'Đây là bản dựng thô. Chưa có nhạc. Nếu bạn nói "cắt", tôi cắt. Đó là lý do duy nhất bạn ở đây.', 'serious'),
+    ask('Zoe đã dùng tiền để làm bộ phim này, tiền đó vốn để làm gì?', ['Làm phim tiếp theo của cô', 'Sửa máy chiếu', 'Mua thêm ghế cho rạp'], 0, 2),
     t('I paid for the sound mix. And one real copy. ...That was the money for the next film. All of it.', 'Tôi trả tiền hòa âm. Và một bản chép thật. ...Đó là tiền cho phim tiếp theo. Toàn bộ.', 'worried'),
     t('So if you hate it, I don\'t get another one. ...No pressure.', 'Nên nếu bạn ghét nó, tôi không có phim nào nữa. ...Không áp lực đâu.', 'nervous+'),
     pick(
@@ -54,6 +55,7 @@ export default gold({
     w('c1a', t('You haven\'t seen it. ...Thank you anyway.', 'Bạn chưa xem mà. ...Dù sao cũng cảm ơn.', 'moved')),
     w('c1b', t('Because you watched me work and you never once looked away.', 'Vì bạn nhìn tôi làm việc và chưa một lần quay đi.', 'gentle')),
     w('c1c', t('Okay. Okay. Breathing.', 'Được rồi. Được rồi. Thở nào.', 'nervous')),
+    w('rel:lover', n('Zoe ngồi xuống cạnh bạn. Cô để tay trên tay ghế, không chạm.')),
     w('rel:lover', t('Okay. Start.', 'Được rồi. Chiếu đi.', 'determined')),
     // B. five reels
     t('Reel one.', 'Cuộn một.', 'serious'),
@@ -74,7 +76,9 @@ export default gold({
     w('zoe:max-w', t('He\'d say yes. He\'s been nice to you since it thawed. ...I don\'t trust it. I\'m still using it.', 'Anh ấy sẽ đồng ý. Từ khi băng tan, anh ấy tử tế với bạn. ...Tôi không tin nổi. Tôi vẫn dùng nó.', 'wistful')),
     w('zoe:max-c', t('Max asked me in the spring to take his scenes out. After he stopped talking to you. I didn\'t.', 'Max nhờ tôi hồi xuân cắt các cảnh của anh ấy ra. Sau khi anh ấy thôi nói chuyện với bạn. Tôi đã không cắt.', 'sorry'), r('phone', 'Screen\'s cracked. Battery\'s tired. I can do both. Forty for the battery.', 'Màn hình nứt. Pin yếu. Tôi sửa được cả hai. Bốn mươi cho cái pin.'), r('phone', 'Everything\'s fixable, mate. You\'ve just got to hand it over.', 'Cái gì cũng sửa được, anh bạn. Chỉ cần đưa nó cho tôi.'), t('He said that to you. Before. I filmed it before. I\'m sorry it\'s his voice saying it.', 'Anh ấy nói câu đó với bạn. Hồi trước. Tôi quay hồi trước. Tôi xin lỗi vì người nói là giọng anh ấy.', 'sorry')),
     w('zoe:max-h', t('I took his scene out. There\'s four seconds of black where he was. I couldn\'t cut the black.', 'Tôi đã cắt cảnh của anh ấy ra. Còn bốn giây màn đen ở chỗ anh ấy từng đứng. Tôi không cắt nổi màn đen.', 'sad'), t('I don\'t know what to do with the silence. Put him back? Leave it?', 'Tôi không biết làm gì với khoảng lặng đó. Đưa anh ấy vào lại? Hay để vậy?', 'worried')),
+    w('zoe:max-h', n('Bốn giây im lặng trong phòng. Chỉ có tiếng quạt máy chiếu.')),
     w('zoe:max-l', t('You and I aren\'t what we were. I know. I wanted one person to see this who was in it. It\'s a short list.', 'Tôi và bạn không còn như trước. Tôi biết. Tôi muốn một người từng ở trong nó xem phim này. Danh sách đó ngắn lắm.', 'sad>'), t('His scene\'s cut. I cut yours, too, last week. Then I put it back. I didn\'t know whose it was to cut.', 'Cảnh của anh ấy đã cắt. Tuần trước tôi cũng cắt cảnh của bạn. Rồi tôi đặt lại. Tôi không biết cắt là quyền của ai.', 'sad')),
+    w('zoe:max-l', n('Màn ảnh tối trong bốn giây. Zoe không nhìn bạn.')),
     w(NOT_BAD, t('Do I keep it?', 'Tôi có giữ nó không?', 'nervous'), t('I\'ll do what you say. I mean it.', 'Tôi sẽ làm theo bạn nói. Tôi nói thật.', 'serious')),
     w(NOT_BAD, pick(
       o('Giữ lại, hỏi trước thứ Sáu', 'Keep it. And ask him before Friday.', 'Giữ lại. Và hỏi anh ấy trước thứ Sáu.'),
@@ -96,6 +100,7 @@ export default gold({
     w('c3c&zoe:max-l', t('That\'s not yours to carry any more. ...But thank you.', 'Chuyện đó không còn là việc của bạn nữa. ...Nhưng cảm ơn bạn.', 'sad')),
     // C. the last reel
     t('Last reel. ...You won\'t like this. I wanted to be honest.', 'Cuộn cuối. ...Bạn sẽ không thích đâu. Tôi muốn thành thật.', 'nervous'),
+    ask('Cảnh cuối của bộ phim là gì?', ['Gương mặt người chơi đang xem phim', 'Con phố của thị trấn', 'Zoe đứng cạnh máy chiếu'], 0, 1),
     t('The last shot is you. Right now. In the dark. Watching.', 'Cảnh cuối là bạn. Ngay lúc này. Trong bóng tối. Đang xem.', 'serious'),
     t('The camera in the booth\'s been on since you sat down. I should\'ve asked. I\'m asking now.', 'Máy quay trong buồng chiếu bật từ lúc bạn ngồi xuống. Lẽ ra tôi phải hỏi. Giờ tôi hỏi đây.', 'sorry'),
     pick(
@@ -106,7 +111,9 @@ export default gold({
     w('c4a', t('...Thank you. I was ready for a no.', '...Cảm ơn. Tôi đã sẵn sàng cho một tiếng không.', 'moved')),
     w('c4b', t('Fair. It\'s gone tomorrow. I won\'t keep the file.', 'Công bằng. Ngày mai sẽ biến mất. Tôi sẽ không giữ tệp.', 'gentle')),
     w('c4c', t('Forty seats. Forty-six people. ...Okay.', 'Bốn mươi ghế. Bốn mươi sáu người. ...Được.', 'nervous'), t('Friday\'s off. I mean— I\'ll find the bulb. I will.', 'Thứ Sáu hủy rồi. Ý tôi là— tôi sẽ tìm ra cái bóng. Tôi sẽ tìm.', 'determined')),
+    n('Zoe ấn công tắc. Cuộn cuối chạy: gương mặt bạn, hai mươi giây, ánh sáng của phim phản lên má. Không có tiếng. Bạn không biết mình sẽ trông như vậy.'),
     t('That\'s all of it.', 'Hết rồi.', 'gentle'),
+    n('Hình trên màn đứng lại ở khung cuối. Rồi một tiếng nổ nhỏ, giòn, trong buồng chiếu. Màn trắng, rồi đen. Mùi khét.'),
     t('That\'s the bulb.', 'Đó là bóng đèn.', 'flustered'),
     t('That was four hundred dollars.', 'Bóng đó giá bốn trăm đô.', 'cry'),
     t('I don\'t have four hundred dollars. I spent it. ...On this.', 'Tôi không có bốn trăm đô. Tôi tiêu hết rồi. ...Cho cái này.', 'sad'),
@@ -119,8 +126,10 @@ export default gold({
     w('!rel:ex', y('I do.', 'Tôi thì có.'), t('You do?', 'Bạn có à?', 'surprised'), y('I\'d want to see what\'s next.', 'Tôi muốn xem cái tiếp theo.'), t('There isn\'t a next. ...There\'s the money, and there isn\'t any.', 'Chưa có cái tiếp theo. ...Có tiền, và rồi không còn xu nào.', 'sad')),
     w('rel:ex', t('Thank you for watching.', 'Cảm ơn đã xem.', 'gentle')),
     t('Don\'t turn the lights on yet.', 'Đừng bật đèn vội.', 'gentle'),
+    n('Bạn không bật. Phòng tối đen. Quạt máy chiếu quay chậm dần rồi ngưng.'),
     w('rel:dating', t('Hold this. Stay.', 'Cầm cái này. Ở lại.', 'gentle+')),
     w('rel:engaged', t('Hold this. I\'ll be quick.', 'Cầm cái này. Em làm nhanh thôi.', 'gentle+')),
     w('rel:married', t('Hold this. Don\'t go anywhere.', 'Cầm cái này. Đừng đi đâu.', 'love+')),
+    n('Zoe lấy cây đèn pin từ ngăn bàn, đặt vào tay bạn, rồi leo lên buồng chiếu. Trong bóng tối có tiếng thủy tinh cháy lách cách khi cô tháo cái bóng cũ ra.'),
   ],
 });

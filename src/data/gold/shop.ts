@@ -4,7 +4,7 @@
 // learner is a woman in every version (`player: 'female'`). Everything that said the box is never sold is in
 // docs/town.md §45 (Ben), and city.md / the outings / Hal's line were changed to follow.
 
-import { gold, o, pick, t, w, x, y } from './build';
+import { ask, gold, n, o, pick, t, w, x, y } from './build';
 
 export default gold({
   placeId: 'shop',
@@ -42,6 +42,7 @@ export default gold({
   },
   lines: [
     // A. before the audit
+    n('Bốn giờ bốn mươi. Chợ ngoài quảng trường đang dọn. Trong tiệm, cái chuông trên cửa kêu khi gió thổi. Ben lau một quầy đã sạch. Bạn đứng sau máy tính tiền.'),
     w('rel:friend', t('Colin\'s here at five. Quarterly audit. He does it himself. Never sends anyone.', 'Năm giờ Colin đến. Kiểm toán quý. Anh ấy tự làm. Không bao giờ cử ai đến.', 'worried')),
     w('rel:lover', t('You\'re here. Good. Colin\'s here at five. Stay near me.', 'Em đến rồi. Tốt. Năm giờ Colin đến. Ở gần anh nhé.', 'relieved')),
     w('rel:ex', t('...Colin\'s here at five. I need someone who\'ll tell me the truth. That\'s all.', '...Năm giờ Colin đến. Anh cần người nói thật với anh. Chỉ vậy thôi.', 'sad>')),
@@ -63,10 +64,12 @@ export default gold({
     w('c1b', t('I haven\'t added it up. That\'s... part of the problem.', 'Tôi chưa cộng lại. Đó là... một phần của vấn đề.', 'sorry')),
     w('c1c', t('I want to say yes. I really do. ...No. Put it back where it was.', 'Tôi muốn nói đồng ý. Thật đấy. ...Không. Đặt lại chỗ cũ.', 'serious'), t('...I almost did it. Do you see? I almost did it.', '...Tôi suýt làm rồi. Bạn thấy không? Tôi suýt làm rồi.', 'scared')),
     // B. the audit
+    n('Năm giờ đúng. Chuông cửa. Colin bước vào, áo vest, kẹp tài liệu. Anh nhìn quanh tiệm như một người đếm cả những thứ không ai đếm.'),
     x('colin', 'Ben. Good evening. Thank you for accommodating me at short notice.', 'Ben. Chào buổi tối. Cảm ơn vì đã sắp xếp cho tôi trong thời gian ngắn.'),
     t('It\'s a Saturday. You\'re in my shop. You\'re always welcome. ...What was the notice?', 'Thứ Bảy mà. Anh ở trong tiệm của tôi. Lúc nào anh cũng được chào đón. ...Thông báo bao lâu ấy nhỉ?', 'nervous'),
     x('colin', 'Two days.', 'Hai ngày.'),
     x('colin', 'I\'ll be brief. The stock count reconciles. The till reconciles.', 'Tôi sẽ nói ngắn gọn. Kiểm kho khớp. Máy tính tiền khớp.'),
+    ask('Nói bằng lời thường, "a variance in the receivables" nghĩa là gì?', ['Có khách đang nợ tiền tiệm mà chưa ghi vào sổ chính', 'Tiệm bán hàng quá giá', 'Kho thiếu hàng'], 0, 2),
     x('colin', 'However, I note an anomaly in the receivables ledger.', 'Tuy nhiên, tôi ghi nhận một điểm bất thường trong sổ các khoản phải thu.'),
     x('colin', 'A variance. I\'d prefer you explained it before I speculated.', 'Một khoản chênh lệch. Tôi muốn anh giải thích trước khi tôi suy đoán.'),
     t('A variance. Right. That\'s a funny word. "Variance." It sounds like a cheese.', 'Chênh lệch. Phải. Từ đó buồn cười thật. "Chênh lệch". Nghe như một loại phô mai.', 'tease'),
@@ -92,17 +95,21 @@ export default gold({
     x('colin', 'And Head Office will find that a very useful reason to open the Local sooner.', 'Và trụ sở sẽ thấy đó là một lý do rất hữu ích để mở cửa hàng ở đây sớm hơn.'),
     x('colin', 'I\'m sorry. I can delay it a year. I can\'t delay it past a failed audit.', 'Tôi xin lỗi. Tôi có thể hoãn một năm. Tôi không thể hoãn sau một kỳ kiểm toán trượt.'),
     // C. Frank
+    n('Chuông cửa. Frank bước vào từ sạp ngoài kia, tay áo còn dính nước mưa, hộp xanh dưới nách.'),
     x('frank', 'I heard. The door was open. I wasn\'t listening. I was standing very close to a door.', 'Tôi nghe thấy. Cửa mở. Tôi không nghe lén. Tôi chỉ đứng rất gần một cái cửa.'),
     x('frank', 'Colin.', 'Colin.'),
     x('colin', 'Mr Frank. Good evening.', 'Ông Frank. Chào buổi tối.'),
     x('frank', 'You\'ve polished your shoes.', 'Anh đã đánh giày.'),
     x('colin', '...I have.', '...Vâng.'),
     x('frank', 'Good lad. Put your pen down. I\'ve something to settle.', 'Giỏi lắm. Đặt bút xuống. Tôi có việc cần giải quyết.'),
+    n('Frank đặt hộp xanh lên quầy. Rồi một cái phong bì dày. Ben nhìn cái hộp, không nhìn cái phong bì.'),
     x('frank', 'Eleven hundred and forty. In cash. To the dollar.', 'Một nghìn một trăm bốn mươi. Tiền mặt. Không thiếu một đô.'),
     t('Dad. Where did—', 'Bố. Bố lấy ở đâu—', 'surprised'),
+    ask('Frank đã bán thứ gì để trả khoản nợ?', ['Quyển truyện "Captain Biscuit" số một trong hộp xanh', 'Cái sạp truyện tranh của ông', 'Một chiếc đồng hồ cũ'], 0, 1),
     x('frank', 'A man in the city\'s wanted that box for six years. I rang him at lunch.', 'Có một người trong thành phố muốn cái hộp đó sáu năm rồi. Bố gọi ông ta lúc ăn trưa.'),
     t('Captain Biscuit number one.', '"Captain Biscuit" số một.', 'hurt'),
     t('That was the one thing, Dad. That was the one thing you wouldn\'t sell.', 'Đó là điều duy nhất, bố ạ. Đó là điều duy nhất bố không bán.', 'cry'),
+    w('rel:lover', n('Bạn đứng cạnh anh, không nói gì.')),
     x('frank', 'You\'re the other one.', 'Con là điều còn lại.'),
     pick(
       o('Bảo anh đưa phong bì', 'Give him the envelope, Ben.', 'Đưa phong bì cho ông ấy đi, Ben.'),
@@ -112,11 +119,15 @@ export default gold({
     w('c3a', t('...Yes. Yes. Here, Colin. Count it.', '...Vâng. Vâng. Đây, Colin. Đếm đi.', 'sad')),
     w('c3b', t('...Thank you. ...Thank you, Dad.', '...Cảm ơn. ...Cảm ơn bố.', 'cry')),
     w('c3c', t('Good. Because I can\'t.', 'Tốt. Vì tôi không nói nổi.', 'sad')),
+    n('Colin đếm. Từng tờ, thật chậm. Chuông cửa kêu một lần trong gió, rồi im.'),
     x('colin', 'One thousand, one hundred and forty.', 'Một nghìn một trăm bốn mươi.'),
     x('colin', '...Mr Frank, this is not required of you.', '...Ông Frank, điều này ông không bắt buộc phải làm.'),
     x('frank', 'I know what\'s required. Write your report.', 'Tôi biết điều gì là bắt buộc. Viết báo cáo của anh đi.'),
+    n('Colin mở kẹp tài liệu. Viết. Frank cầm hộp xanh ra khỏi quầy, đặt nó vào tay một người đàn ông chờ ngoài cửa với chiếc ô, và quay vào. Ben không nhìn.'),
     x('colin', 'Receivables: reconciled. Variance: nil. Audit: passed.', 'Các khoản phải thu: đã khớp. Chênh lệch: không. Kiểm toán: đạt.'),
     x('colin', 'Note: the manager keeps a private account book. This practice will cease.', 'Ghi chú: quản lý giữ một sổ nợ riêng. Việc này sẽ chấm dứt.'),
     x('colin', 'Signed, six minutes to six. Good evening.', 'Ký lúc sáu giờ kém sáu phút. Chúc buổi tối tốt lành.'),
+    n('Colin cài kẹp tài liệu, ra cửa; chuông kêu theo anh. Ben mở ngăn kéo, đặt cuốn vở vào, và viết lên bìa một chữ: PAID.'),
+    w(['rel:dating', 'rel:engaged', 'rel:married'], n('Ben khóa cửa, lật biển "Closed", và nhờ bạn đi với anh ra chợ cuối ngày.')),
   ],
 });

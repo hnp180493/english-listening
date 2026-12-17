@@ -109,6 +109,20 @@ const clinic: Record<string, string> = {
   'Em từng nghe thấy năm mươi. Em ghi nó. Em tin nó.': 'I heard fifty once. I wrote it. I believed it.',
   'Tối nay chính các chữ số đúng. Không phải em.': 'Tonight it was the digits that were right. Not me.',
   'Từ nay Kim đọc từng chữ số một, cả khi chào bạn; Grace và Emma cũng nhắc chuyện này.': 'From now on Kim says her digits one at a time, even when she greets you; Grace and Emma mention it too.',
+  'Phòng nghỉ sau phòng khám. Kim ngồi trên ghế bố, tách trà xanh đã nguội. Bạn ngồi đối diện. Điện thoại bàn rung trên mặt bàn.': 'The back room behind the clinic. Kim sits on a cot, her green tea gone cold. You sit across from her. The desk phone buzzes on the table.',
+  'Y lệnh ghi liều nào?': 'Which dose does the order say?',
+  'Một, năm (mười lăm)': 'One, five (fifteen)',
+  'Năm, không (năm mươi)': 'Five, zero (fifty)',
+  'Một, không (mười)': 'One, zero (ten)',
+  'Kim đẩy cây bút chì của cô về phía bạn.': 'Kim pushes her pencil across to you.',
+  'Kim bảo Nell làm gì?': 'What does Kim tell Nell to do?',
+  'Gọi bác sĩ Osei và nói "Kim, đêm bánh mì nướng"': 'Ring Dr Osei and say "Kim, toast night"',
+  'Treo túi thuốc nhưng chậm lại một nửa': 'Hang the bag but at half the speed',
+  'Gọi nhà thuốc ngay': 'Ring the pharmacy at once',
+  'Qua loa chỉ còn tiếng một chiếc xe đẩy lăn, một chuông báo ở xa, tiếng một người ho. Rồi giọng Nell, rất nhỏ, nói với một người khác:': 'On the speaker there is only a trolley rolling, an alarm far off, someone coughing. Then Nell\'s voice, very quiet, talking to someone else:',
+  'Kim không nói gì thêm. Ba phút. Bốn. Bạn nghe tiếng bước chân nhanh trên sàn bệnh viện, qua tiếng điện thoại. Kim nhắm mắt.': 'Kim says nothing more. Three minutes. Four. Through the phone you hear quick footsteps on the hospital floor. Kim closes her eyes.',
+  'Tiếng cúp máy. Kim đặt điện thoại xuống bàn, nhẹ nhàng, như đặt một vật dễ vỡ. Cô nhìn hai bàn tay mình. Chúng đang run.': 'The line clicks off. Kim sets the phone on the table, gently, like something that might break. She looks at her hands. They are shaking.',
+  'Điện thoại reo lại. Kim nhìn nó một giây dài. Bốn giờ kém năm.': 'The phone rings again. Kim looks at it for a long second. Five to four.',
 };
 
 export default clinic;

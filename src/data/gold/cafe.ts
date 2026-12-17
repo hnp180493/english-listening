@@ -3,7 +3,7 @@
 // draft's; narration is not a line. Emma's two kitchen calls are hidden until the learner has answered. Mrs Doyle and Mr
 // Aldous are invented (browser voice); the draft's Joss is only a name. The scene ends on the LEARNER's line.
 
-import { gold, hid, o, pick, t, w, x, y } from './build';
+import { ask, gold, hid, n, o, pick, t, w, x, y } from './build';
 
 export default gold({
   placeId: 'cafe',
@@ -39,6 +39,7 @@ export default gold({
   },
   lines: [
     // A. before opening
+    n('Sáu giờ rưỡi. Mưa đập vào cửa kính. Bên trong, sáu bàn trống, mùi chanh và bơ nóng. Emma đang buộc tạp dề. Bạn đến.'),
     w('rel:friend', t('Joss\'s sick. He rang at five. He sounded like a frog.', 'Joss ốm. Cậu ấy gọi lúc năm giờ. Giọng như con ếch.', 'worried')),
     w('rel:lover', t('Thank god. ...Joss\'s sick. He rang at five. He sounded like a frog.', 'May quá. ...Joss ốm. Cậu ấy gọi lúc năm giờ. Giọng như con ếch.', 'relieved')),
     w('rel:ex', t('...Joss\'s sick. I wouldn\'t ask if I had anybody else.', '...Joss ốm. Em không nhờ nếu có ai khác.', 'sad>')),
@@ -50,6 +51,7 @@ export default gold({
     t('Good. That\'s all it is. Do not make it harder than that.', 'Tốt. Chỉ có vậy thôi. Đừng làm nó khó hơn.', 'gentle'),
     t('Door\'s open. Here we go.', 'Mở cửa rồi. Bắt đầu thôi.', 'determined'),
     // B. rush
+    n('Bảy giờ. Quán đầy hơi người ướt. Tiếng thìa, tiếng ghế, tiếng cười. Từ bếp, giọng Emma xuyên qua tất cả.'),
     t('Table one, bread and butter. Table three, a pie, no gravy.', 'Bàn một, bánh mì với bơ. Bàn ba, một bánh nướng, không nước sốt.', 'serious'),
     t('Table five, three teas. One milk, two lemon.', 'Bàn năm, ba trà. Một sữa, hai chanh.', 'serious'),
     x('doyle', 'Excuse me! We\'ve been here twenty minutes!', 'Xin lỗi! Chúng tôi ngồi đây hai mươi phút rồi!'),
@@ -62,10 +64,12 @@ export default gold({
     w('c1b', x('doyle', 'We can all see that. Is that meant to help?', 'Ai cũng thấy. Câu đó có giúp được gì không?')),
     w('c1c', x('doyle', 'Don\'t you dare. She\'s cooking.', 'Đừng có dám. Cô ấy đang nấu.')),
     t('Hands! Table two, two soups, up!', 'Món lên! Bàn hai, hai súp, lên!', 'serious'),
+    ask('Bàn bốn gọi gì?', ['Hai súp, một bánh chanh không hạt, một bánh chanh có hạt', 'Hai súp, hai bánh chanh có hạt', 'Một súp, một bánh nướng, một trà'], 0, 1),
     hid('♪ order từ bếp', t('Table four. Two soups. One lemon, no nuts. One lemon, with.', 'Bàn bốn. Hai súp. Một chanh, không hạt. Một chanh, có hạt.', 'serious')),
     t('Table six, one pie. Table one, the bill.', 'Bàn sáu, một bánh nướng. Bàn một, tính tiền.', 'serious'),
     t('Table four\'s lemon first. They\'ve got a child. Go.', 'Bánh chanh bàn bốn trước. Họ có một đứa trẻ. Đi.', 'serious'),
     // C. table four
+    n('Trên quầy ra món có hai đĩa bánh chanh giống hệt nhau, chỉ khác là một đĩa có một lát chanh nhỏ trên đỉnh.'),
     t('Which one\'s which? ...Wait. I said it too fast.', 'Cái nào là cái nào? ...Khoan. Tôi nói nhanh quá.', 'flustered'),
     hid('♪ Emma nói lại, chậm hơn', t('The one with the lemon slice is the safe one. No nuts. The plain one\'s got almond in the glaze.', 'Cái có lát chanh là cái an toàn. Không hạt. Cái trơn có hạnh nhân trong lớp phủ.', 'serious+')),
     t('Say which one goes to the girl.', 'Nói xem cái nào đưa cho bé gái.', 'serious'),
@@ -78,6 +82,7 @@ export default gold({
     w('c2b', t('No! Stop! ...Put it down. Slowly. Now listen again.', 'Không! Dừng! ...Đặt xuống. Chậm thôi. Nghe lại.', 'scared'), t('Safe one: lemon slice. Say it with me: the lemon slice.', 'Cái an toàn: lát chanh. Nói cùng tôi: lát chanh.', 'serious')),
     w('c2c', t('Good. Never guess with a child. Again: the lemon slice is the safe one.', 'Tốt. Đừng bao giờ đoán với trẻ con. Lại nào: lát chanh là cái an toàn.', 'gentle+')),
     t('Go. Table four. Slowly. Don\'t run.', 'Đi. Bàn bốn. Chậm thôi. Đừng chạy.', 'serious'),
+    n('Bạn đặt đĩa xuống. Bé gái, tám tuổi, cầm thìa. Bố cô bé nhìn đĩa, rồi nhìn bạn.'),
     x('aldous', 'That\'s the nut-free one? She\'s allergic. Properly. Hospital allergic.', 'Cái này không hạt đúng không? Con bé dị ứng. Thật sự. Phải vào viện.'),
     y('It\'s the one with the lemon slice. Emma said so herself.', 'Là cái có lát chanh. Emma tự nói như vậy.'),
     x('aldous', '...Thank you. Most places just say "yes" and hope.', '...Cảm ơn. Hầu hết các quán chỉ nói "có" rồi mong may mắn.'),
@@ -85,6 +90,8 @@ export default gold({
     y('It landed.', 'Đến rồi.'),
     t('Good. Now table two\'s soups are cold. Go.', 'Tốt. Giờ súp bàn hai nguội rồi. Đi.', 'serious'),
     // D. the last batch
+    n('Tám giờ. Emma ra khỏi bếp, mặt trắng, cầm con dao dài.'),
+    ask('Emma phát hiện ra điều gì?', ['Con dao cắt cái bánh có hạt cũng đã cắt cái bánh không hạt', 'Cô ấy đã đặt nhầm đĩa cho bàn hai', 'Cô ấy đã hết bơ'], 0, 1),
     t('The knife. I cut the plain one first. Then the lemon slice one. Same knife.', 'Con dao. Tôi cắt cái trơn trước. Rồi cái có lát chanh. Cùng một con dao.', 'scared'),
     t('There\'s almond on the blade. There was almond on that plate.', 'Có hạnh nhân trên lưỡi dao. Có hạnh nhân trên cái đĩa đó.', 'scared'),
     t('She\'s eating it. Right now. Table four.', 'Con bé đang ăn nó. Ngay lúc này. Bàn bốn.', 'scared+'),
@@ -96,20 +103,24 @@ export default gold({
     w('c3a', t('...Yes. You\'re right. You come with me.', '...Phải. Bạn đúng. Bạn đi với tôi.', 'determined')),
     w('c3b', t('No. I won\'t lie to him about her. ...Tell him the truth.', 'Không. Tôi sẽ không nói dối ông ấy về con bé. ...Nói thật.', 'serious')),
     w('c3c', t('Yes. Ask him first. Good. Go.', 'Phải. Hỏi ông ấy trước. Tốt. Đi.', 'determined')),
+    n('Hai người đứng cạnh bàn bốn. Emma cúi xuống, giọng không run.'),
     t('Mr Aldous. I made a mistake in the kitchen. The knife. There may be a trace of almond.', 'Ông Aldous. Tôi mắc một lỗi trong bếp. Con dao. Có thể có một chút hạnh nhân.', 'serious+'),
     w('c3b', x('aldous', '...A mistake with the order? ...No. Tell me what really happened.', '...Nhầm order à? ...Không. Nói tôi nghe chuyện thật.')),
     x('aldous', '...How much did she eat?', '...Con bé ăn bao nhiêu?'),
     t('Half a slice. I\'m so— no. I\'ll say it after. What do you need?', 'Nửa lát. Tôi rất— không. Tôi sẽ nói sau. Ông cần gì?', 'serious+'),
     x('aldous', 'The pen\'s in her bag. Watch her. Don\'t leave her side.', 'Bút tiêm ở trong túi con bé. Trông chừng con bé. Đừng rời nó.'),
+    n('Mười phút. Mười lăm. Bé gái nói: "I\'m fine." Không ai ăn gì cả. Rồi bố cô bé thở ra.'),
     x('aldous', 'Nothing. She\'s fine. It was a trace. Only a trace.', 'Không sao. Con bé ổn. Chỉ là một vết nhỏ. Chỉ một vết nhỏ thôi.'),
     t('I\'m going to say sorry now.', 'Giờ tôi sẽ xin lỗi.', 'sorry'),
     x('aldous', 'Don\'t. ...Say it to her, not me. And— thank you for telling me before she was ill.', 'Đừng. ...Nói với con bé, đừng nói với tôi. Và— cảm ơn vì đã nói trước khi con bé bị ốm.'),
     // E. after service
+    n('Tám giờ mười lăm. Emma ngồi lên bao bột sau bếp, hai tay đặt trên đầu gối, im lặng đúng một phút.'),
     t('I\'ve been cooking since I could reach the counter. I\'ve never once done that.', 'Tôi nấu ăn từ hồi với tới được mặt bếp. Chưa một lần làm vậy.', 'sad'),
     t('My grandma had one rule. Wash the knife between the cakes. She had it on a card.', 'Bà tôi có một quy tắc. Rửa dao giữa hai cái bánh. Bà ghi nó vào một tấm thẻ.', 'wistful'),
     t('I thought I was too busy for the card.', 'Tôi tưởng mình quá bận để đọc tấm thẻ.', 'sad'),
     t('That\'s the last lemon cake gone. And three tables waited forty minutes. That\'s ninety dollars back.', 'Cái bánh chanh cuối cùng hết rồi. Và ba bàn đợi bốn mươi phút. Đó là chín mươi đô hoàn lại.', 'sad'),
     t('Don\'t say anything kind. I\'ll cry on the flour.', 'Đừng nói gì tử tế. Tôi sẽ khóc vào bột.', 'cry'),
+    w('rel:lover', n('Bạn ngồi xuống bao bột cạnh cô, không nói, và cô dựa đầu vào vai bạn cho tới khi tiếng tủ lạnh ngừng chạy.')),
     y('I won\'t.', 'Tôi sẽ không nói.'),
     w('!rel:ex', t('...Thank you for "I\'m not sure, say it again." I\'d forgotten you\'re allowed to.', '...Cảm ơn vì câu "Tôi không chắc, nói lại đi". Tôi quên mất mình được phép nói thế.', 'moved')),
     w('rel:ex', t('Thank you for coming tonight.', 'Cảm ơn vì đã đến tối nay.', 'gentle')),

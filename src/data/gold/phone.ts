@@ -5,7 +5,7 @@
 // voice); the fishmonger and the lantern seller are invented (browser voice). The three voices are hidden until the
 // learner answers. Not built: the stool and second headset in the shop, the Sunday game heard from the street.
 
-import { gold, hid, o, pick, t, w, x } from './build';
+import { ask, gold, hid, n, o, pick, t, w, x } from './build';
 
 const F = ['!zoe:max-w&!zoe:max-c&!zoe:max-h&!zoe:max-l', 'zoe:max-w'];
 
@@ -41,6 +41,7 @@ export default gold({
     w('zoe:max-h', t('I\'m not going to say sorry. ...Don\'t ask me to.', 'Tôi sẽ không xin lỗi. ...Đừng bảo tôi xin lỗi.', 'angry>'), t('I\'m asking you anyway. There\'s nobody else I can ask who wouldn\'t laugh.', 'Tôi vẫn nhờ cậu. Không có ai khác để nhờ mà không bị cười.', 'sad>'), t('Saturday. The market. If you don\'t show, I\'ll understand.', 'Thứ Bảy. Phiên chợ. Nếu cậu không đến, tôi hiểu.', 'serious')),
     w('zoe:max-l', t('Zoe\'s gone. You\'re still here. ...I don\'t know why I\'m asking you.', 'Zoe đi rồi. Cậu vẫn ở đây. ...Tôi không biết vì sao mình lại nhờ cậu.', 'sad>'), t('She told me once: "Ask somebody who isn\'t you." You\'re what I\'ve got.', 'Cô ấy từng bảo tôi: "Hãy nhờ một người không phải là anh." Cậu là người tôi có.', 'wistful'), t('Saturday. The market. Ten thirty.', 'Thứ Bảy. Phiên chợ. Mười giờ rưỡi.', 'serious')),
     // the market
+    n('Mười giờ rưỡi. Quảng trường chật người. Tiếng rao, tiếng cá đập xuống đá, tiếng nhạc từ một cái loa nhỏ. Tiệm của Max, cửa chớp kéo xuống, treo biển "Back Monday".'),
     t('Dev\'s coming. Eleven o\'clock. He messaged last night.', 'Dev sẽ đến. Mười một giờ. Tối qua anh ấy nhắn.', 'nervous'),
     t('Six years. Every Sunday night. I\'ve never seen his face.', 'Sáu năm. Mỗi tối Chủ nhật. Tôi chưa bao giờ thấy mặt anh ấy.', 'wistful'),
     t('He wrote: "You\'ll know me by my voice." ...Cheeky sod.', 'Anh ấy viết: "Cậu sẽ nhận ra tớ qua giọng." ...Đồ trơ tráo.', 'tease'),
@@ -56,10 +57,12 @@ export default gold({
     w('c1c', t('...Fine. Not a favour. Whatever. Just come.', '...Được. Không phải ân huệ. Sao cũng được. Cứ đi.', 'flustered')),
     t('I\'ve heard him every Sunday for six years. In a headset. Squashed flat.', 'Sáu năm tôi nghe anh ấy mỗi Chủ nhật. Trong tai nghe. Bị nén dẹp lép.', 'serious'),
     t('Out here it\'s going to be different. It\'s air. It\'s got a room round it.', 'Ở đây sẽ khác. Đó là không khí. Có cả một căn phòng quanh nó.', 'thinking'),
+    ask('Dev có những dấu hiệu nào khi nói?', ['Nói "right, so" đầu câu, cười khi hít vào, kết bằng "go on then"', 'Nói rất nhỏ, ngắt ở giữa câu, hay ho', 'Nói giọng Úc nặng, kết bằng "mate"'], 0, 3),
     t('Three things. He says "right, so" before every sentence.', 'Ba điều. Anh ấy nói "right, so" trước mọi câu.', 'serious'),
     t('He laughs on the in-breath. Like a hiccup in reverse.', 'Anh ấy cười khi hít vào. Như nấc cụt ngược.', 'tease'),
     t('And he ends everything with "go on then." Everything. Even goodbye.', 'Và anh ấy kết mọi thứ bằng "go on then". Mọi thứ. Kể cả lời tạm biệt.', 'tease'),
     // B. three voices
+    n('Mười giờ năm mươi tám. Max và bạn đứng giữa ba sạp. Tiếng ồn dày như một tấm chăn.'),
     hid('♪ giọng một', x('fish', 'Right! Three for ten! Come on, come on, go on then!', 'Nào! Ba con mười đồng! Lại đây, lại đây, mua đi!')),
     t('...Is that him?', '...Là anh ấy sao?', 'nervous'),
     hid('♪ giọng hai', x('lamp', 'Right, so, you want the blue one? Go on then. ...Mind the string.', 'Nào, vậy, cô muốn cái màu xanh? Được thôi. ...Coi chừng sợi dây.')),
@@ -75,12 +78,14 @@ export default gold({
     w('c2a', t('...The third. The one by the lanterns. ...Yeah. Yeah. That\'s him.', '...Người thứ ba. Người cạnh mấy cái đèn lồng. ...Ừ. Ừ. Là anh ấy.', 'moved')),
     w('c2b', t('Two out of three. Close. Not close enough.', 'Hai trong ba. Gần rồi. Chưa đủ gần.', 'neutral'), t('Listen again. Don\'t look. Listen.', 'Nghe lại. Đừng nhìn. Nghe.', 'determined'), x('fish', 'Right! Last three! Go on then!', 'Nào! Ba con cuối! Mua đi!')),
     w('c2c', t('He\'s a fishmonger. Dev\'s a nerd. He\'s never held a fish.', 'Ông ấy bán cá. Dev là dân công nghệ. Anh ấy chưa từng cầm một con cá.', 'tease'), t('Listen again. Don\'t look. Listen.', 'Nghe lại. Đừng nhìn. Nghe.', 'determined'), x('fish', 'Right! Last three! Go on then!', 'Nào! Ba con cuối! Mua đi!')),
+    ask('Làm sao Max nhận ra Dev?', ['Qua cách Dev cười khi hít vào và nói "right, so"', 'Qua chiếc áo màu xanh của Dev', 'Qua tên Dev ghi trên tai nghe'], 0, 2),
     t('Dev?', 'Dev?', 'surprised+'),
     x('dev', '...Right, so. Max?', '...Right, so. Max à?'),
     t('...It\'s you.', '...Là cậu.', 'moved'),
     x('dev', 'I knew it. You\'ve got the same voice. Out here, I mean. ...Same as the headset.', 'Tớ biết mà. Giọng cậu giống hệt. Ở ngoài này, ý tớ là vậy. ...Giống hệt trong tai nghe.'),
     t('You sound different. You sound... taller.', 'Giọng cậu khác. Nghe... cao hơn.', 'laugh'),
     x('dev', 'I\'m five foot six. Go on then.', 'Tớ cao một mét bảy. Thôi được.'),
+    n('Hai người đứng cách nhau một sải tay, không biết có nên bắt tay hay không. Người ta xô qua giữa họ. Họ không nhúc nhích.'),
     x('dev', 'I\'m not just here for the market. I\'ve got news.', 'Tớ không chỉ đến vì phiên chợ. Tớ có tin.'),
     x('dev', 'I got the job. In Brisbane. I start in March.', 'Tớ nhận được việc. Ở Brisbane. Tháng Ba tớ bắt đầu.'),
     t('...Brisbane.', '...Brisbane.', 'surprised'),
@@ -95,9 +100,11 @@ export default gold({
     w('c3a', t('...I don\'t know. ...Dev, I don\'t know.', '...Tôi không biết. ...Dev, tớ không biết.', 'sad')),
     w('c3b', t('No. If I say yes to him I\'ll mean it.', 'Không. Nếu tôi nói đồng ý với anh ấy thì tôi sẽ thật lòng.', 'serious')),
     w('c3b&!zoe:max-h', t('...Say that again and I\'ll punch— ...Sorry. Bad joke.', '...Nói lại thì tôi sẽ đấm— ...Xin lỗi. Đùa dở.', 'flustered')),
+    w('c3b&zoe:max-h', n('Im lặng ba giây.')),
     w('c3c', t('...Sunday. Yeah. That\'s— that\'s the one I can say.', '...Chủ nhật. Ừ. Đó— đó là điều tôi nói được.', 'relieved')),
     t('Dev. ...I\'ll tell you Sunday. In the game.', 'Dev. ...Tớ sẽ nói với cậu vào Chủ nhật. Trong game.', 'gentle+'),
     x('dev', 'Sunday. Right, so. Go on then.', 'Chủ nhật. Right, so. Được thôi.'),
+    n('Dev đứng lại, đưa tay ra. Max nhìn bàn tay đó, rồi bắt lấy, nhanh, như người chạm vào một cái nồi nóng.'),
     x('dev', 'That\'s weird. That\'s the weirdest thing I\'ve ever done.', 'Lạ thật. Đây là việc lạ nhất tớ từng làm.'),
     t('Six years. And that\'s the first time you\'ve said my name out loud.', 'Sáu năm. Và đó là lần đầu cậu gọi tên tớ thành tiếng.', 'happy'),
     x('dev', 'You said mine first.', 'Cậu gọi tên tớ trước mà.'),
@@ -107,6 +114,7 @@ export default gold({
     x('dev', 'I\'ve got the twelve forty back. I should go.', 'Tớ có chuyến mười hai giờ bốn mươi về. Tớ nên đi.'),
     t('...Go on then.', '...Đi đi.', 'gentle'),
     x('dev', 'You stole my line.', 'Cậu ăn cắp câu của tớ.'),
+    n('Dev đi qua đám đông về phía chuyến xe số chín. Max đứng đó. Bạn không nói gì. Giọng Dev nhỏ dần lẫn vào tiếng chợ.'),
     t('He sounds exactly the same.', 'Anh ấy nghe y hệt.', 'wistful+'),
     t('Out loud. That\'s the worst part. I thought it\'d be someone else.', 'Thành tiếng. Đó là phần tệ nhất. Tôi tưởng sẽ là một người khác.', 'sad'),
     // closing by how things stand

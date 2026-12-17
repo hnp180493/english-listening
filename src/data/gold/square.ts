@@ -3,7 +3,7 @@
 // and Nora's hall are only told. The words are the draft's. The bell has no words, so its strokes are a guest saying
 // "Ding." (hidden until answered, in the browser's voice); the last act (Leo lifting Maya) is narration and is not a line.
 
-import { gold, hid, o, pick, t, w, x, y } from './build';
+import { ask, gold, hid, n, o, pick, t, w, x, y } from './build';
 
 export default gold({
   placeId: 'square',
@@ -36,6 +36,7 @@ export default gold({
   },
   lines: [
     // A. the square in the fog
+    n('Năm giờ năm mươi. Sương dày đến mức đèn đường chỉ còn là những quả cầu vàng. Leo đứng giữa quảng trường với một cái đèn lồng hoa hướng dương. Bạn đến.'),
     w('rel:lover', t('I don\'t ask for things. ...I\'m asking you to come across with me.', 'Anh không hay nhờ ai. ...Anh nhờ em đi qua vịnh với anh.', 'nervous')),
     w('rel:ex', t('...You\'re up early. I\'d rather say it to somebody who knows how I sound when I\'m lying.', '...Em dậy sớm. Anh thà nói với người biết lúc anh nói dối nghe ra sao.', 'serious')),
     t('The nine\'s cancelled. Sam says nothing moves till the fog lifts.', 'Xe số chín hủy rồi. Sam bảo chẳng chuyến nào chạy cho tới khi sương tan.', 'worried'),
@@ -48,6 +49,7 @@ export default gold({
     x('odile', 'Eleven thousand and twelve crossings. I won\'t make it one more, with forty people and engine two coughing. First one I\'ve ever cancelled.', 'Mười một nghìn không trăm mười hai chuyến. Tôi sẽ không chạy thêm một chuyến nữa, với bốn mươi hành khách và động cơ hai đang ho. Lần đầu tôi hủy một chuyến.'),
     x('odile', 'But I\'ve got the launch. A bell on the bow, a compass, two seats. I can\'t leave my passengers. You\'ll take it.', 'Nhưng tôi có xuồng. Một cái chuông ở mũi, một la bàn, hai ghế. Tôi không bỏ hành khách được. Cậu lấy nó đi.'),
     t('Me? I\'ve never taken the launch out. I\'d rather you—', 'Tôi à? Tôi chưa bao giờ lái xuồng. Tôi thà bà—', 'scared'),
+    ask('Hai tiếng chuông có nghĩa là gì?', ['Xuồng đang trôi sang trái', 'Xuồng đang đi đúng đường', 'Xuồng đang trôi sang phải'], 0, 2),
     x('odile', 'There\'s nobody else. The pier bell on the far side rings you in. One stroke, you\'re on the line. Two, you\'re drifting left. Three, right.', 'Không còn ai khác. Chuông cầu tàu phía bên kia rung để dẫn đường. Một tiếng, cậu đang đúng đường. Hai tiếng, trôi sang trái. Ba tiếng, sang phải.'),
     x('odile', 'You steer. Your friend listens. Count out loud.', 'Cậu lái. Bạn của cậu nghe. Đếm thành tiếng.'),
     x('odile', 'One more thing. I\'ve no hands for the book. Write it for me. This morning: cancelled, or delayed?', 'Còn một việc. Tôi không có tay để ghi sổ. Ghi hộ tôi. Sáng nay: hủy, hay hoãn?'),
@@ -61,6 +63,7 @@ export default gold({
     w('c1c', x('odile', 'I want it to say nothing. ...Cancelled, then. I\'m too tired to be clever.', 'Tôi muốn nó chẳng nói gì. ...Vậy là hủy. Tôi mệt quá không khôn lỏi được.')),
     x('odile', 'Go. Don\'t talk much. Listen.', 'Đi đi. Đừng nói nhiều. Nghe đi.'),
     // B. the bay
+    n('Động cơ xuồng nhỏ, nước xám, sương cuộn như hơi thở. Không thấy gì quá mũi thuyền. Rất xa, một cái chuông.'),
     t('I can\'t see the bow.', 'Tôi không thấy mũi thuyền.', 'scared'),
     y('Don\'t look. Listen.', 'Đừng nhìn. Nghe đi.'),
     t('Count for me. Out loud. I\'ll turn.', 'Đếm cho tôi. Thành tiếng. Tôi sẽ bẻ lái.', 'nervous'),
@@ -79,6 +82,7 @@ export default gold({
       y('Two. Drifting left. Turn right.', 'Hai. Đang trôi trái. Bẻ phải.'),
     ),
     t('Right. Easy. ...Keep counting.', 'Phải. Nhẹ thôi. ...Đếm tiếp.', 'determined'),
+    ask('Tiếng chuông vừa rồi mấy tiếng?', ['Ba tiếng chuông', 'Hai tiếng chuông', 'Một tiếng chuông'], 0, 1),
     hid('♪ chuông', x('bell', 'Ding. Ding. Ding.', 'Ba tiếng chuông.')),
     t('Three. Too far right. Back a hair. ...Back.', 'Ba. Giờ quá phải. Lùi một chút. ...Lùi.', 'determined'),
     t('Can I say something? Don\'t answer.', 'Tôi nói một chuyện được không? Đừng trả lời.', 'nervous+'),
@@ -94,6 +98,7 @@ export default gold({
     y('Leave it.', 'Kệ nó.'),
     t('...Yes. Leave it. Go.', '...Ừ. Kệ nó. Đi thôi.', 'determined'),
     // C. Nora's door
+    n('Bảy giờ năm mươi tám. Một hành lang hẹp, mùi sữa và áo mưa ướt. Nora đứng ở cửa, đã mặc áo khoác. Phía sau, một tiếng khóc nhỏ, đều.'),
     x('nora', 'Leo. Two minutes to eight. You\'re soaked. Theo rang from the ferry.', 'Leo. Còn hai phút nữa là tám giờ. Em ướt sũng. Theo gọi từ phà.'),
     x('nora', 'He said you took the launch out in that.', 'Anh ấy nói em lái xuồng ra giữa cái này.'),
     t('It was fine—', 'Không sao đâu—', 'neutral'),
@@ -101,6 +106,7 @@ export default gold({
     t('...No. It wasn\'t. I was frightened the whole way.', '...Không. Không phải vậy. Em sợ suốt cả đường.', 'hurt+'),
     x('nora', 'You\'ve said "fine" since you were nine.', 'Em nói "ổn" từ hồi chín tuổi.'),
     w('rel:lover', x('nora', 'And you\'re the one he talks about, then.', 'Và em là người nó hay nhắc, vậy rồi.')),
+    w('rel:ex', n('Nora nhìn bạn, không nói gì.')),
     x('nora', 'I\'ll ask once. Can you do today? If you can\'t, say so now. I\'ll cancel. I\'ll go on Monday.', 'Chị hỏi một lần thôi. Hôm nay em làm được không? Nếu không, nói bây giờ. Chị sẽ hủy. Chị đi thứ Hai.'),
     pick(
       o('Nói thay anh ấy: sợ mà vẫn ở đây', 'He\'s scared. He\'s here anyway.', 'Anh ấy sợ. Anh ấy vẫn ở đây.'),
@@ -121,5 +127,6 @@ export default gold({
     w('rel:dating', x('nora', 'Stay if you can. He won\'t ask.', 'Ở lại nếu em ở được. Nó sẽ không nhờ.')),
     w('rel:engaged', x('nora', 'Come for dinner. He\'ll cook. Badly.', 'Đến ăn tối. Nó nấu. Dở lắm.')),
     w('rel:married', x('nora', 'You\'ll be better at this than him. Don\'t tell him.', 'Em sẽ giỏi hơn nó. Đừng nói với nó.')),
+    n('Cửa đóng. Tiếng khóc lên cao. Leo cởi áo mưa, vứt xuống sàn, và nhấc Maya lên bằng hai tay, như cầm một cái đèn lồng. Tiếng khóc ngắt giữa chừng.'),
   ],
 });

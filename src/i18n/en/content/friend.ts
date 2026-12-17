@@ -103,6 +103,21 @@ const friend: Record<string, string> = {
   'Anh nghe được câu đó rồi.': 'I got the line.',
   'Anh là người duy nhất giữ nó. ...Em không muốn hát sai.': 'You\'re the only one who has it. ...I don\'t want to get it wrong.',
   'Từ nay Mia nhắc đến câu hát "I\'m gonna leave the porch light on" khi bạn ghé; Emma và Ben cũng nhắc chuyện của Mia.': 'From now on Mia mentions the line "I\'m gonna leave the porch light on" when you stop by; Emma and Ben mention Mia\'s story too.',
+  'Mia kéo ghế sát ghế bạn. Cô không nhìn bạn.': 'Mia pulls her chair up to yours. She doesn\'t look at you.',
+  'Bo đặt cái máy cassette lên bàn bếp, nhét cuộn băng vào. Tiếng rè. Một chiếc xe đi qua ngoài cửa. Một con chó sủa xa xa. Rồi một giọng nam trẻ:': 'Bo sets the cassette player on the kitchen table and slots the tape in. Hiss. A car passes outside. A dog barks far off. Then a young man\'s voice:',
+  'Vì sao bài hát tên là Bốn mươi hai?': 'Why is the song called Forty-two?',
+  'Đó là số trên cửa gara': 'It\'s the number on the garage door',
+  'Đó là tuổi của Jonah': 'It\'s Jonah\'s age',
+  'Đó là số bài ban nhạc định viết': 'It\'s how many songs the band planned to write',
+  'Tiếng ghi-ta bắt đầu, lệch nhịp, vui vẻ. Mia trên băng cười giữa chừng một nốt. Mia thật ngồi thẳng lên. Cô không nói gì.': 'A guitar starts, off the beat, cheerful. On the tape, Mia laughs in the middle of a note. The real Mia sits up straight. She says nothing.',
+  'Bo ấn nút dừng. Cái máy kêu rắc.': 'Bo presses stop. The machine clunks.',
+  'Tiếng rè. Tiếng ghi-ta. Mia (trên băng) hát tới câu thứ ba. Lần này bạn nghe.': 'Hiss. Guitar. Mia (on the tape) sings up to the third line. This time you listen.',
+  'Bo bật tiếp. Băng chạy qua phần giữa bài. Tiếng cười. Rồi giọng Mia trẻ, dừng giữa bài:': 'Bo plays on. The tape runs through the middle of the song. Laughter. Then young Mia\'s voice, stopping mid-song:',
+  'Mia thật bịt miệng bằng một tay.': 'The real Mia covers her mouth with one hand.',
+  'Trên băng, Jonah cười, rồi nói nhỏ, gần micro:': 'On the tape, Jonah laughs, then says quietly, close to the mic:',
+  'Tiếng rè to lên. Băng chạy qua phần cuối. Một tiếng "tách" ngắn. Cái máy kêu rít. Bo vội ấn dừng.': 'The hiss grows. The tape runs through the last part. A short "tick". The machine whines. Bo hurries to press stop.',
+  'Căn bếp im. Chỉ còn tiếng tủ lạnh của Mia.': 'The kitchen is quiet. Only Mia\'s fridge hums.',
+  'Bạn nói lại. Mia nhắm mắt. Bo lấy cái khăn từ móc cạnh cửa, đưa cho cô. Cô không cầm.': 'You say it again. Mia closes her eyes. Bo takes a scarf from the hook by the door and hands it to her. She doesn\'t take it.',
 };
 
 export default friend;

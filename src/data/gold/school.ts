@@ -3,7 +3,7 @@
 // (hidden until answered). The words are the draft's. Narration is not a line. Ms Pruitt is invented (browser voice); Mia
 // is at the door at the end (her own voice).
 
-import { gold, hid, o, pick, r, t, w, x, y } from './build';
+import { ask, gold, hid, n, o, pick, r, t, w, x, y } from './build';
 
 export default gold({
   placeId: 'school',
@@ -43,6 +43,7 @@ export default gold({
     w('rel:friend', t('I\'d like you to stay. I don\'t know why. ...I\'d just like somebody who isn\'t me.', 'Tôi muốn bạn ở lại. Tôi cũng không biết vì sao. ...Chỉ muốn có một người không phải là tôi.', 'sorry')),
     w('rel:lover', t('I\'d like you to stay. I\'d rather you heard it first-hand.', 'Anh muốn em ở lại. Anh muốn em nghe tận tai.', 'gentle+')),
     w('rel:ex', t('I\'d like you to stay. ...You read it first. You\'re the only one who can say whether it\'s still the same page.', 'Anh muốn em ở lại. ...Em đọc nó đầu tiên. Chỉ em nói được nó có còn là trang đó không.', 'sad>')),
+    n('Hai mươi phút sau, tiếng gõ cửa. Ms Pruitt bước vào với một tập hồ sơ, giày ướt mưa. Cô chưa cởi áo khoác.'),
     x('pruitt', 'Daniel? I\'m Ruth Pruitt, Harlow and Reed. I took the last nine. It was a long ride.', 'Anh là Daniel phải không? Tôi là Ruth Pruitt, Harlow và Reed. Tôi đi chuyến số chín cuối. Đường xa lắm.'),
     w('rel:friend', t('Please. Sit. ...This is, er, my best student.', 'Mời ngồi. ...Đây là, ờ, học trò giỏi nhất của tôi.', 'nervous')),
     w('rel:dating', t('Please. Sit. ...This is, er, a friend. A close one.', 'Mời ngồi. ...Đây là, ờ, một người bạn. Rất thân.', 'nervous')),
@@ -53,6 +54,7 @@ export default gold({
     x('pruitt', 'Harbour Press printed three hundred. Forty sold. Nine to strangers. Nine strangers is the interesting number.', 'Harbour Press in ba trăm bản. Bán được bốn mươi. Chín bản cho người lạ. Chín người lạ là con số thú vị.'),
     x('pruitt', 'We\'d print five thousand. A real advance. A year off teaching, if you wanted it.', 'Chúng tôi sẽ in năm nghìn bản. Tiền ứng trước đàng hoàng. Một năm nghỉ dạy, nếu anh muốn.'),
     t('...There\'s a catch.', '...Có điều kiện đi kèm.', 'worried'),
+    ask('Bà Pruitt nói trang chín mươi làm gì?', ['Làm chậm đoạn giữa', 'Làm lộ kẻ giết người quá sớm', 'Quá dài so với các trang khác'], 0, 1),
     x('pruitt', 'One. Page ninety. The umbrella page. It slows the middle. Readers of this genre want her back on the case by page eighty.', 'Một. Trang chín mươi. Trang chiếc ô. Nó làm chậm đoạn giữa. Độc giả thể loại này muốn cô ấy trở lại vụ án trước trang tám mươi.'),
     // B. read aloud
     t('I\'d like you to read it. Page ninety. I want to hear it in somebody else\'s mouth.', 'Tôi muốn bạn đọc nó. Trang chín mươi. Tôi muốn nghe nó trong miệng một người khác.', 'serious+'),
@@ -66,8 +68,10 @@ export default gold({
     w('c1c', t('Good. That\'s how I\'ll know it\'s real.', 'Tốt. Như vậy tôi mới biết nó thật.', 'gentle')),
     y('She held her umbrella over the dead man, as if he could still get wet.', 'Bà giương chiếc ô che cho người chết, như thể ông ta vẫn có thể bị ướt.'),
     y('Then she went to ring the police, and took the umbrella with her.', 'Rồi bà đi gọi cảnh sát, mang cả chiếc ô theo.'),
+    n('Căn phòng im. Ngoài kia có mưa nhẹ trên mái.'),
     t('That\'s it. That\'s the whole page. Two sentences and a space after.', 'Đó là tất cả. Cả trang chỉ có hai câu và một khoảng trống.', 'moved+'),
     x('pruitt', 'Let me read you my version. Same page. Fifteen seconds shorter.', 'Để tôi đọc bản của tôi. Cùng trang đó. Ngắn hơn mười lăm giây.'),
+    ask('Bản của bà Pruitt thiếu điều gì so với bản của Daniel?', ['Chiếc ô: bà không cầm ô che cho người chết, và không mang ô đi', 'Tên người chết', 'Việc gọi cảnh sát'], 0, 1),
     hid('♪ bản của bà Pruitt', x('pruitt', 'She stood over the dead man. Then she went to ring the police.', 'Bà đứng bên người chết. Rồi bà đi gọi cảnh sát.')),
     x('pruitt', 'Same facts. Same speed. Nobody\'s lost.', 'Cùng sự kiện. Cùng nhịp. Không ai bị mất gì cả.'),
     x('pruitt', 'You\'re the reader. Which would you buy?', 'Bạn là độc giả. Bạn sẽ mua bản nào?'),
@@ -87,6 +91,7 @@ export default gold({
     x('pruitt', 'Five thousand copies is five thousand strangers. You\'ve got nine.', 'Năm nghìn bản là năm nghìn người lạ. Anh mới có chín.'),
     t('...Nine who didn\'t have to.', '...Chín người không bắt buộc phải mua.', 'wistful'),
     // C. the contract
+    n('Daniel mở tập hợp đồng. Con số: năm nghìn bản. Một cột số bên cạnh. Anh đọc lâu hơn mức cần thiết.'),
     t('That\'s a year. No exams. No Monday.', 'Đó là một năm. Không bài thi. Không thứ Hai.', 'wistful'),
     y('And the club?', 'Còn câu lạc bộ?'),
     t('...The club would go. Thursday would go.', '...Câu lạc bộ sẽ mất. Thứ Năm sẽ mất.', 'sad'),
@@ -107,12 +112,15 @@ export default gold({
     t('Ms Pruitt, thank you. I\'m going to say no.', 'Cô Pruitt, cảm ơn cô. Tôi sẽ nói không.', 'determined'),
     x('pruitt', 'You haven\'t asked what the second advance is.', 'Anh chưa hỏi khoản ứng trước thứ hai là bao nhiêu.'),
     t('It doesn\'t matter. The page stays.', 'Không quan trọng. Trang đó ở lại.', 'determined+'),
+    n('Daniel đẩy hợp đồng về phía bà Pruitt, trang cuối còn trắng chỗ ký. Bà không cầm nó lên ngay.'),
     x('pruitt', 'Think about what I\'m offering. It doesn\'t come round twice.', 'Hãy nghĩ cho kỹ những gì tôi đang đề nghị. Nó không đến hai lần đâu.'),
     t('I know.', 'Tôi biết.', 'serious'),
     x('pruitt', 'Then you\'re making the worst decision of your career. On purpose.', 'Vậy thì anh đang đưa ra quyết định tệ nhất trong sự nghiệp. Cố tình.'),
     t('Yes. On purpose.', 'Vâng. Cố tình.', 'determined'),
+    n('Bà Pruitt gấp tập hồ sơ lại, từng góc một. Bà đứng dậy, mặc lại chiếc áo khoác chưa cởi.'),
     x('pruitt', 'If Harbour Press sells out of three hundred, ring me. Not before.', 'Nếu Harbour Press bán hết ba trăm bản, hãy gọi cho tôi. Không phải trước đó.'),
     x('pruitt', 'Goodnight. It was a good page.', 'Chúc ngủ ngon. Đó là một trang hay.'),
+    n('Cửa đóng. Tiếng bước chân đi xa trong mưa. Daniel nhìn cái bàn trống.'),
     t('...Three hundred. Forty sold. Nine strangers.', '...Ba trăm. Bán bốn mươi. Chín người lạ.', 'wistful'),
     t('It still adds up to something. Doesn\'t it.', 'Nó vẫn cộng lại thành một thứ gì đó. Đúng không.', 'sad+'),
     y('It does.', 'Có chứ.'),
@@ -121,6 +129,8 @@ export default gold({
     w('rel:lover', t('Stay while I lock up?', 'Ở lại trong lúc anh khóa cửa nhé?', 'gentle')),
     t('It\'s a quarter to ten. I should lock up.', 'Chín giờ bốn mươi lăm rồi. Tôi nên khóa cửa.', 'wistful'),
     w('rel:lover', t('Stay. Hold the door for me.', 'Ở lại. Giữ cửa giúp anh.', 'gentle+')),
+    n('Anh không nhúc nhích. Đồng hồ trên tường tích tắc. Một phút. Hai. Rồi hai tiếng gõ khẽ ở cửa.'),
     r('friend', 'Daniel? I left my scarf. ...The light\'s still on. Are we reading it again?', 'Daniel? Tôi để quên khăn. ...Đèn vẫn sáng. Mình đọc lại nó nữa không?', 'happy'),
+    n('Daniel băng qua phòng và mở rộng cánh cửa.'),
   ],
 });

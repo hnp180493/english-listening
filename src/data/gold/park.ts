@@ -2,7 +2,7 @@
 // the market, and a box. The words are the draft's; the draft's three silent options became lines ("I'm standing still",
 // "Get it off me", "I'll wait"). Narration is not a line. Mr Dunne and the child are invented (browser voice).
 
-import { gold, o, pick, t, w, x, y } from './build';
+import { ask, gold, n, o, pick, t, w, x, y } from './build';
 
 export default gold({
   placeId: 'park',
@@ -35,9 +35,11 @@ export default gold({
     w('rel:ex', t('...Stay where you are. I\'d ask Mr Dunne to hold the box, but he\'d spray it.', '...Đứng yên đó. Em sẽ nhờ ông Dunne giữ hộp, nhưng ông ấy sẽ xịt.', 'serious')),
     y('What\'s that sound?', 'Tiếng gì vậy?'),
     t('That\'s about ten thousand bees on a park bench.', 'Đó là chừng mười nghìn con ong trên một cái ghế công viên.', 'worried'),
+    n('Trên băng ghế cạnh luống hướng dương có một quả cầu màu nâu, nhấp nhô, hơi ấm. Tiếng ù như một cái tủ lạnh khổng lồ.'),
     t('It\'s a swarm. They left their hive last night. Now they\'re waiting for a new home.', 'Một đàn ong tách tổ. Đêm qua chúng rời tổ cũ. Giờ chúng đang chờ một chỗ ở mới.', 'gentle'),
     y('Are they dangerous?', 'Chúng có nguy hiểm không?'),
     t('Not right now. They\'re full of honey and they\'ve got no home to guard. Calm as sheep. Until somebody sprays them.', 'Bây giờ thì không. Chúng no mật và không có nhà để canh. Hiền như cừu. Cho tới khi có người xịt thuốc.', 'serious'),
+    n('Ông Dunne đứng cách hai mét, mũ lưỡi trai kéo thấp, bình xịt trong tay.'),
     x('dunne', 'Market opens at eight. I\'m not having that over my melons. I\'m spraying it.', 'Chợ mở lúc tám giờ. Tôi không để cái đó đậu trên dưa của tôi. Tôi xịt đấy.'),
     t('Mr Dunne, if you spray, you kill them. The ones that don\'t die come after you.', 'Ông Dunne, ông xịt là giết chúng. Con nào không chết sẽ lao vào ông.', 'serious'),
     x('dunne', 'You\'ve got until eight. After that it\'s the spray.', 'Cô có đến tám giờ. Sau đó là bình xịt.'),
@@ -52,8 +54,11 @@ export default gold({
     w('c1c', t('A box. A white sheet. And somebody who doesn\'t run.', 'Một cái hộp. Một tấm vải trắng. Và một người không bỏ chạy.', 'determined')),
     t('The box from the honey stall. The big cardboard one. Go. I\'ll untie Pip.', 'Cái hộp ở sạp mật ong. Cái hộp các tông to ấy. Đi đi. Tôi sẽ tháo dây cho Pip.', 'serious'),
     w('rel:lover', t('Like that.', 'Như vậy.', 'gentle+')),
+    n('Bạn chạy đi và chạy về. Lily trải tấm vải trắng của cô dưới chân băng ghế.'),
     t('Sheet under the bench. Box right under the swarm. Hold it flat. Both hands.', 'Vải ở dưới ghế. Hộp ngay dưới đàn ong. Giữ cho phẳng. Hai tay.', 'serious'),
+    w('rel:lover', n('Tay Lily phủ lên tay bạn trên cái hộp để giữ cho nó phẳng.')),
     t('Don\'t breathe in. Don\'t flap your hands. Whatever happens, don\'t run.', 'Đừng hít vào. Đừng vẫy tay. Chuyện gì xảy ra cũng đừng chạy.', 'serious'),
+    ask('Lily cần tìm con ong nào trước tiên?', ['Con ong dài hơn, phần đuôi to hơn', 'Con ong bay đầu tiên', 'Con ong nhỏ nhất ở giữa'], 0, 1),
     t('Now, the queen. She\'s what everything\'s about. She\'s longer than the rest. Bigger at the back. Look for the long one.', 'Giờ là ong chúa. Mọi thứ xoay quanh bà ấy. Bà ấy dài hơn những con khác. Phần đuôi to hơn. Tìm con dài nhất.', 'serious'),
     y('I can\'t see her.', 'Tôi không thấy bà ấy.'),
     t('You don\'t need to. If the box is under her and the box is right, the rest will follow.', 'Bạn không cần thấy. Nếu hộp ở dưới bà ấy và hộp đúng chỗ, phần còn lại sẽ đi theo.', 'gentle'),
@@ -61,9 +66,11 @@ export default gold({
     x('dunne', 'Seven fifty. I\'ve got the can in my hand.', 'Bảy giờ năm mươi. Cái bình đã ở trong tay tôi.'),
     t('Mr Dunne, ten minutes. Not ten minutes ago. Ten from now.', 'Ông Dunne, mười phút nữa. Không phải mười phút trước. Mười phút từ giờ.', 'angry'),
     // B. the rap
+    n('Pip sủa từ cột đèn. Một đứa bé cầm tay mẹ dừng lại, miệng há ra.'),
     x('child', 'Mummy, why is the bench moving?', 'Mẹ ơi, sao cái ghế lại động đậy?'),
     t('One. Two.', 'Một. Hai.', 'serious+'),
     t('Three.', 'Ba.', 'serious+'),
+    n('Một tiếng gõ. Một khối ong rơi xuống như một cái chăn ướt, vào đúng cái hộp. Tiếng ù đổi giọng. Rồi một đám mây bay lên, xoay vòng, quanh đầu hai người.'),
     t('Stand still! They\'re confused. They\'ll land. Stand still.', 'Đứng yên! Chúng đang rối. Chúng sẽ đáp xuống. Đứng yên.', 'scared'),
     pick(
       o('Đứng im, thở chậm', 'I\'m standing still. Slow breaths.', 'Tôi đang đứng im. Thở chậm.'),
@@ -75,11 +82,14 @@ export default gold({
     w('c2c', t('I know. I can see it. Stay perfectly still.', 'Tôi biết. Tôi thấy rồi. Đứng im tuyệt đối.', 'serious')),
     t('Lift your arm. Slowly. Let it walk out onto my hand.', 'Nâng tay lên. Từ từ. Để nó bò ra bàn tay tôi.', 'gentle+'),
     t('There. ...Little one. Go home.', 'Đó. ...Bé con. Về nhà đi.', 'gentle+'),
+    n('Lily đặt con ong lên mép hộp. Nó bò vào.'),
     t('Now watch the lid. Is anybody going in?', 'Giờ nhìn cái nắp. Có con nào đang đi vào không?', 'serious'),
     y('A few. A lot. They\'re all walking in.', 'Vài con. Rất nhiều. Chúng đang đi vào hết.'),
+    ask('Điều gì cho Lily biết ong chúa đã vào hộp?', ['Những con ong bên ngoài đang đi vào hộp', 'Đàn ong bay lên cao hơn', 'Tiếng ù đột nhiên to lên'], 0, 1),
     t('That\'s it. That\'s the signal. If they\'re walking in, the queen\'s inside. The rest follow her.', 'Đúng rồi. Đó là tín hiệu. Nếu chúng đang đi vào thì ong chúa đã ở trong. Những con còn lại theo bà ấy.', 'happy'),
     x('dunne', '...Seven fifty-eight.', '...Bảy giờ năm mươi tám.'),
     t('Mr Dunne. Look at the bench.', 'Ông Dunne. Nhìn cái ghế đi.', 'proud'),
+    n('Băng ghế đã trống. Quả cầu ong đã thành một chiếc hộp ù ù, trên một tấm vải trắng.'),
     x('dunne', '...Huh. Well. That\'s, that\'s... Right.', '...Ơ. À. Thế thì... Được rồi.'),
     x('dunne', 'My melons are still going to smell like it. But thank you.', 'Dưa của tôi vẫn sẽ có mùi của chúng. Nhưng cảm ơn cô.'),
     // C. the lid
@@ -102,14 +112,19 @@ export default gold({
     t('I could\'ve. And I\'d have had the whole Saturday.', 'Có thể. Và tôi đã có cả ngày thứ Bảy.', 'wistful'),
     w(['rel:friend', 'rel:lover'], t('...Gran lost whole days to bees. She said that\'s what days are for.', '...Bà tôi mất cả ngày vì ong. Bà bảo ngày sinh ra là để mất như vậy.', 'wistful+')),
     w('rel:lover', t('You stayed. Most people would\'ve run.', 'Anh ở lại. Hầu hết mọi người sẽ bỏ chạy.', 'love')),
+    n('Lily lau tay vào quần. Lấy điện thoại ra. Một tin nhắn từ sếp: "Posters Monday 9. All three."'),
     t('I\'m telling him.', 'Tôi sẽ nói với ông ấy.', 'determined'),
+    n('Cô gõ, không đọc lại, và ấn gửi: "Two posters on Monday. Third one a week late. I\'ll explain."'),
     t('Sent.', 'Gửi rồi.', 'relieved'),
     t('I\'ve never done that before. Not once.', 'Tôi chưa bao giờ làm vậy. Chưa một lần.', 'proud'),
     w('rel:lover', t('...Thanks for being here when I did.', '...Cảm ơn anh có mặt lúc em làm.', 'love+')),
     w(['rel:friend', 'rel:lover'], t('Help me carry this. Slowly. They don\'t like fast.', 'Giúp tôi khiêng cái này. Chậm thôi. Chúng không thích nhanh.', 'gentle')),
     w('rel:ex', t('Stand still. Don\'t do anything. Just hold the lid.', 'Đứng yên. Đừng làm gì cả. Chỉ giữ nắp thôi.', 'serious')),
+    w('rel:ex', n('Bạn đặt cái hộp xuống chỗ cô chỉ, rồi đi. Lily không quay lại nhìn.')),
+    w('rel:dating', n('Lily bẻ một mẩu sáp nhỏ từ băng ghế, đưa cho bạn.')),
     w('rel:dating', t('Keep that.', 'Giữ lấy.', 'gentle+')),
     w('rel:engaged', t('Gran\'s going to want to meet the man who held the box.', 'Bà em sẽ muốn gặp người đã cầm cái hộp.', 'happy+')),
     w('rel:married', t('We have a hive now. Half of it\'s yours.', 'Mình có một tổ ong rồi. Một nửa là của anh.', 'love+')),
+    w(['rel:friend', 'rel:lover'], n('Họ khiêng cái hộp ù ù qua luống hướng dương. Phía sau họ, quả cầu ong đã mất, chỉ còn một vệt sáp nhỏ trên băng ghế.')),
   ],
 });

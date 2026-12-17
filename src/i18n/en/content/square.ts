@@ -111,6 +111,19 @@ const square: Record<string, string> = {
   'Anh không ổn từ hồi tháng Mười. Con bé khóc, và anh không biết nó muốn gì, và chẳng có ai để anh hỏi.': 'I haven\'t been fine since October. She cries, and I don\'t know what she wants, and there\'s nobody I can ask.',
   'Anh nói "ổn" vì nếu anh nói gì khác, Nora sẽ không chịu ra khỏi nhà.': 'I say "fine" because if I say anything else, Nora won\'t leave the house.',
   'Từ nay Leo gọi Nora khi cần chị, và nói "ổn" thật thà hơn khi bạn ghé; Tom và Emma cũng nhắc chuyện này.': 'From now on Leo rings Nora when he needs her, and says "fine" more honestly when you stop by; Tom and Emma mention it too.',
+  'Năm giờ năm mươi. Sương dày đến mức đèn đường chỉ còn là những quả cầu vàng. Leo đứng giữa quảng trường với một cái đèn lồng hoa hướng dương. Bạn đến.': 'Ten to six. The fog is so thick the streetlamps are only golden balls. Leo stands in the middle of the square with a sunflower lantern. You arrive.',
+  'Hai tiếng chuông có nghĩa là gì?': 'What does a double stroke of the bell mean?',
+  'Xuồng đang trôi sang trái': 'The launch is drifting left',
+  'Xuồng đang đi đúng đường': 'The launch is on the line',
+  'Xuồng đang trôi sang phải': 'The launch is drifting right',
+  'Động cơ xuồng nhỏ, nước xám, sương cuộn như hơi thở. Không thấy gì quá mũi thuyền. Rất xa, một cái chuông.': 'The little launch\'s engine, grey water, fog rolling like breath. Nothing is visible beyond the bow. Far away, a bell.',
+  'Tiếng chuông vừa rồi mấy tiếng?': 'How many strokes was that bell?',
+  'Ba tiếng chuông': 'Three strokes',
+  'Hai tiếng chuông': 'Two strokes',
+  'Một tiếng chuông': 'One stroke',
+  'Bảy giờ năm mươi tám. Một hành lang hẹp, mùi sữa và áo mưa ướt. Nora đứng ở cửa, đã mặc áo khoác. Phía sau, một tiếng khóc nhỏ, đều.': 'Two minutes to eight. A narrow hallway, the smell of milk and wet raincoats. Nora stands at the door, already in her coat. Behind her, a small, steady cry.',
+  'Nora nhìn bạn, không nói gì.': 'Nora looks at you and says nothing.',
+  'Cửa đóng. Tiếng khóc lên cao. Leo cởi áo mưa, vứt xuống sàn, và nhấc Maya lên bằng hai tay, như cầm một cái đèn lồng. Tiếng khóc ngắt giữa chừng.': 'The door closes. The crying rises. Leo takes off his raincoat, drops it on the floor and lifts Maya in both hands, like a lantern. The crying stops mid-breath.',
 };
 
 export default square;
