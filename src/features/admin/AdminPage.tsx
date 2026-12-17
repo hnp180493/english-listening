@@ -30,6 +30,7 @@ import './admin.css';
 const LookPreview = lazy(() => import('./LookPreview'));
 /** Artist-made people on trial: the dev server only (its models are not in a build, so neither is the page). */
 const ModelPreview = import.meta.env.DEV ? lazy(() => import('./ModelPreview')) : null;
+const ElderTrial = import.meta.env.DEV ? lazy(() => import('./ElderTrial')) : null;
 const StatePreview = import.meta.env.DEV ? lazy(() => import('./StatePreview')) : null;
 // (the motion trial runs in the deployed app too: the owner looks at it there)
 const ClipPreview = lazy(() => import('./ClipPreview'));
@@ -375,6 +376,7 @@ export default function AdminPage() {
         </PreviewDetails>
       )}
       <PreviewDetails title="Xem từng người: xoay, phóng to, thay đồ" auto={/[?&]model/.test(window.location.hash)}><ModelViewer /></PreviewDetails>
+      {ElderTrial && <PreviewDetails title="Thử thân cho người già (A–E)" auto={/[?&]oldtrial/.test(window.location.hash)}><ElderTrial /></PreviewDetails>}
       <PreviewDetails title="Thử chuyển động dựng sẵn" auto={/[?&]clips/.test(window.location.hash)}><ClipPreview /></PreviewDetails>
       <PreviewDetails title="Người già và trẻ con: thân Quaternius" auto={/[?&]quat/.test(window.location.hash)}><QuatPreview /></PreviewDetails>
       {HomePreview && <PreviewDetails title="Nhà riêng của người chơi" auto={/[?&]myhome/.test(window.location.hash)}><HomePreview /></PreviewDetails>}

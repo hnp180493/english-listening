@@ -5341,3 +5341,16 @@ short:
 - **Stored**: `town-mood` (synced, a union of notes): apologies in words, how presents were taken, the admin's "set". "Chơi lại thị trấn từ
   đầu" clears it.
 - No new voiced line: 0 clips.
+
+## 35b. Admin: the model viewer and the old people's body trial (2026-12-17)
+
+- **Model viewer** `#/duyet-k7q2m9x4?model=grace` (`features/admin/ModelViewer.tsx`, also in the deployed app, a lazy chunk):
+  one person of the town, Westbay or the jobs on a live stage, made by `createPerson` and dressed by `avatarOf` +
+  `wearVrm` / `wearQuat` as the game does; drag to turn, wheel / pinch to zoom; clothes, hat, held thing, action, one of
+  the 27 faces (the drawn portrait follows). A new outfit of the game joins by ONE entry in `viewerOutfits.ts VIEWER_CLOTHES`
+  (`put` / `clear` call the character's own setters).
+- **Old people's body trial** `?oldtrial=home|frank` (dev server only, `features/admin/ElderTrial.tsx`; needs `.assets-try`
+  linked into the checkout): A today (Quaternius Peasant), B the VRoid elder base of before §35, C B pushed further (heavier
+  face texture, belly and hips by bone scale, in that file only), D Quaternius 2019 OldClassy, E Quaternius 2022 Modular in
+  modern clothes. Each from the front, ¾, the face, three moments of a walk and beside Emma at the town's camera. The game is
+  unchanged. Findings: see the session's report (sheets `elder-sheet-grace.png`, `elder-sheet-frank.png`).

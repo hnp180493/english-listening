@@ -232,6 +232,19 @@ const admin: Record<string, string> = {
   'Vòng hoa': 'Flower crown',
   'Mũ đầu bếp': 'Chef’s hat',
   'Mũ phù thủy': 'Witch’s hat',
+  'Thử thân cho người già (A–E)': 'Try bodies for the old people (A–E)',
+  'A · Hôm nay: Quaternius Peasant': 'A · Today: Quaternius Peasant',
+  'thân trong game bây giờ (docs/town.md §35)': 'the body in the game now (docs/town.md §35)',
+  'B · VRoid già, như trước §35': 'B · Old VRoid, as before §35',
+  'bản mà chủ game đã bỏ': 'the version the owner dropped',
+  'C · VRoid già, đẩy thêm (thử)': 'C · Old VRoid, pushed further (trial)',
+  'mặt vẽ nặng hơn, bụng và hông to ra, còng lưng': 'heavier face texture, thicker waist and hips, stooped',
+  'CC0, người già dựng sẵn, đồ hiện đại, nguyên màu của gói': 'CC0, a ready-made old person, modern clothes, the pack’s own colours',
+  'E · Quaternius 2022 Modular, đồ hiện đại': 'E · Quaternius 2022 Modular, modern clothes',
+  'CC0, thân Quaternius mặc đồ thường (áo dài tay / vest), da và tóc theo người': 'CC0, a Quaternius body in everyday clothes (long sleeves / suit), skin and hair as the person’s',
+  'đang vẽ…': 'drawing…',
+  'lỗi:': 'error:',
+  'bên Emma, camera game': 'beside Emma, game camera',
 };
 
 export default admin;
