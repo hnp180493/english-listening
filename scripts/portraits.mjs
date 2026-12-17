@@ -34,7 +34,7 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
-import { beGentle, guardBrowser } from './gentle.mjs';
+import { beGentle, guardBrowser, NO_RELAUNCH } from './gentle.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -433,7 +433,7 @@ export async function openBrowser() {
   const profile = mkdtempSync(join(tmpdir(), 'nna-portraits-'));
   const port = 9400 + Math.floor(Math.random() * 400);
   beGentle();
-  const proc = spawn(exe, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', 'about:blank'], { stdio: 'ignore' });
+  const proc = spawn(exe, ['--headless=new', NO_RELAUNCH, `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', 'about:blank'], { stdio: 'ignore' });
   guardBrowser(proc);
   let url = null;
   for (let i = 0; i < 100 && !url; i++) {
