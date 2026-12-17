@@ -456,8 +456,9 @@ function analyse(text: string): DecodeResult {
     const cons = lf.kind === 'cons' ? lf.c : '';
     let ev: BoundaryEvent | null = null;
 
-    // assimilation: yod coalescence (want you → wan-chu)
-    if (cons && !rr && YOD_TAIL[R] !== undefined && L !== 'and' && ['t', 'd', 's', 'z'].includes(cons)) {
+    // assimilation: yod coalescence (want you → wan-chu). "yours" is stressed: only after /s/ (it's yours → it-shorz, heard
+    // as "short" by the owner 2026-12-17), not "not yours" / "this one is yours"
+    if (cons && !rr && YOD_TAIL[R] !== undefined && L !== 'and' && ['t', 'd', 's', 'z'].includes(cons) && (R !== 'yours' || cons === 's')) {
       ev = { kind: 'yod', type: 'assimilation', c: cons };
     }
     // assimilation: n → m before b/p/m (ten boys → tem boys), only in clear, teachable cases

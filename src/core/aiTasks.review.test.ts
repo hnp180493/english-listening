@@ -19,6 +19,7 @@ import {
   PHENOMENON_HINT,
   phenomenaNamedIn,
   sanitizeCoach,
+  inventsRespelling,
   sanitizeExplanation,
   stripDishonest,
   typoIsOtherWord,
@@ -84,9 +85,30 @@ describe('explain payload (prompts-2, -4, -7, -16, -17)', () => {
     expect(p.system).toContain('ALREADY SEES');
   });
 
-  it('only a couple of annotations that do not touch a mistake are sent', () => {
-    const input = explainFor("I'm going to turn it off in a minute.", "I'm going to turn it off in a minutes");
-    expect(input.annotations.filter((a) => !a.missed).length).toBeLessThanOrEqual(2);
+  it('only the annotations that touch a mistake are sent: one elsewhere was blamed for it', () => {
+    const input = explainFor("So it's yours. Just don't tell her I gave it away.", "So short, just don't tell her I get it away.");
+    expect(input.annotations.length).toBeGreaterThan(0);
+    expect(input.annotations.every((a) => a.missed)).toBe(true);
+    const out = sanitizeExplanation({ summary: 's', points: [{ heard: 'get', actual: 'gave', why: '«Nuốt âm» làm âm t mất.', tip: 't' }] }, input);
+    expect(out?.points[0].why).toBe('Nuốt âm (đoán) làm âm t mất.');
+  });
+
+  it("it's yours: s meets y, the decoder says so (heard as \"short\")", () => {
+    const input = explainFor("So it's yours. Just don't tell her I gave it away.", "So short, just don't tell her I get it away.");
+    const a = input.annotations.find((x) => x.type === 'assimilation');
+    expect(a?.original).toMatch(/it's yours/i);
+    expect(a?.spoken).toMatch(/-shorz$/);
+    expect(decode('Not yours.').spokenText).toBe('not yours'); // stressed: kept apart
+  });
+
+  it('a respelling the app never gave is thrown away with its sentence', () => {
+    const input = explainFor("So it's yours. Just don't tell her I gave it away.", "So short, just don't tell her I get it away.");
+    expect(inventsRespelling('Chú ý âm "yoo-z" cuối câu.', input)).toBe(true);
+    expect(inventsRespelling("Nghe 'yoo-z' rõ ràng.", input)).toBe(true);
+    expect(inventsRespelling('"gave it" nghe như "gei-vi".', input)).toBe(false);
+    expect(inventsRespelling(`"it's" dính vào "so", âm "sh" ở giữa.`, input)).toBe(false);
+    const out = sanitizeExplanation({ summary: 's', points: [{ heard: 'short', actual: 'yours', why: 'Hai từ đều có âm "or".', tip: 'Chú ý âm "yoo-z". Nghe âm z cuối.' }] }, input);
+    expect(out?.points[0].tip).toBe('Nghe âm z cuối.');
   });
 
   it('schema asks for the points before the summary', () => {

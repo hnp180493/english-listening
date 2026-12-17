@@ -255,7 +255,7 @@ export function looksLikeParticiple(w: string | undefined): boolean {
 /** Yod-coalescence targets and the tail left after the /j/ merges ("you" → "u" → "chu"). */
 export const YOD_TAIL: Record<string, string> = {
   you: 'u', your: 'ur', "you're": 'ur', "you'll": 'ul', "you've": 'uv', "you'd": 'ud', yourself: 'urself',
-  yourselves: 'urselves', yet: 'et', year: 'eer', years: 'eers',
+  yourselves: 'urselves', yours: 'orz', yet: 'et', year: 'eer', years: 'eers',
 };
 
 /**

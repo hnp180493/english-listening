@@ -59,7 +59,7 @@ export default function AiExplain({ text, typed, units, annotations, className }
   const input = useMemo(() => explainInputFrom(text, typed, units, annotations, safeDecode(text)), [text, typed, units, annotations]);
   const provider = status.text ? `${status.text.id}/${status.text.model}` : '';
   // the answer is written in the interface language: an English answer is cached apart (Vietnamese keys unchanged)
-  const key = input.mistakes.length ? aiCacheKey('explain', { provider, input, lang: getLang() === 'en' ? 'en' : undefined }) : null;
+  const key = input.mistakes.length ? aiCacheKey('explain', { v: 2, provider, input, lang: getLang() === 'en' ? 'en' : undefined }) : null;
 
   const run = async (signal: AbortSignal): Promise<Explanation> => {
     const p = buildExplainPrompt(input);
@@ -67,7 +67,7 @@ export default function AiExplain({ text, typed, units, annotations, className }
       system: p.system,
       messages: [{ role: 'user', content: p.user }],
       maxTokens: p.maxTokens,
-      reasoning: 'off',
+      reasoning: 'low', // it has to compare the sounds of two words before it writes (2026-12-17: 'off' made them up)
       json: { schema: p.schema, name: p.name },
       signal,
     });

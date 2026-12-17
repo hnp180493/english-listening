@@ -176,8 +176,6 @@ export interface ExplainDecoded {
 }
 
 const MAX_MISTAKES = 12;
-/** Annotations that do not touch a mistake are context only: a couple at most (they mostly distract). */
-const MAX_OTHER_ANNOTATIONS = 2;
 
 /** "in." → "in" (keeps inner apostrophes: "don't"). */
 const bare = (w: string) => w.replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, '');
@@ -260,9 +258,9 @@ export function explainInputFrom(
     const word = m.expected.split(' ').find((w) => w.includes("'")) ?? m.expected;
     anns.push({ type: 'contraction', name: names.contraction, original: clip(word, 80), spoken: clip(word, 80), missed: true });
   }
-  // missed spots first (they are what the explanation is about), then at most a couple of others
+  // only the spots the learner missed: a dropped t elsewhere in the sentence was given as the cause of "gave" heard as
+  // "get" (owner, 2026-12-17); how the rest sounds is in spokenText
   const missedAnns = anns.filter((a) => a.missed);
-  const others = anns.filter((a) => !a.missed).slice(0, MAX_OTHER_ANNOTATIONS);
   const segments = decoded?.segments ?? [];
   const mistakes: ExplainMistake[] = merged.slice(0, MAX_MISTAKES).map((m) => {
     const out: ExplainMistake = { expected: clip(m.expected, 80), typed: clip(m.typed, 80) };
@@ -277,7 +275,7 @@ export function explainInputFrom(
     text: clip(text, 400),
     typed: clip(typed, 400),
     mistakes,
-    annotations: [...missedAnns, ...others].slice(0, MAX_ANNOTATIONS),
+    annotations: missedAnns.slice(0, MAX_ANNOTATIONS),
   };
   const spoken = clip(decoded?.spokenText, 400);
   if (spoken) input.spokenText = spoken;
@@ -317,7 +315,7 @@ export const EXPLAIN_SCHEMA: JsonSchema = {
         required: ['heard', 'actual', 'why', 'tip'],
       },
     },
-    summary: { type: 'string', description: 'One short Vietnamese sentence summing up the points above.' },
+    summary: { type: 'string', description: 'One short Vietnamese sentence: the most useful thing to remember.' },
   },
   required: ['points', 'summary'],
 };
@@ -341,7 +339,7 @@ export const EXPLAIN_SCHEMA_EN: JsonSchema = {
         required: ['heard', 'actual', 'why', 'tip'],
       },
     },
-    summary: { type: 'string', description: 'One short plain-English sentence summing up the points above.' },
+    summary: { type: 'string', description: 'One short plain-English sentence: the most useful thing to remember.' },
   },
   required: ['points', 'summary'],
 };
@@ -352,30 +350,34 @@ const NAMES_LIST_EN = PHENOMENA.map((p) => `«${PHENOMENON_EN[p]}» (${p})`).joi
 export const EXPLAIN_SYSTEM = [
   'You are a patient Vietnamese teacher of English listening. Your student is Vietnamese and is learning to hear connected American English speech.',
   'The student listened to one English sentence and typed what they heard. You get the sentence, how the whole sentence sounds, what they typed, the words the checker marked wrong (with the spoken chunk each one sits in), and the connected-speech annotations found by the app\'s decoder (type, written words, how it sounds).',
-  'The student ALREADY SEES the decoder\'s rule cards for these annotations right above your answer. Do not just restate them. Add what they do not say: how the sounds of the chunk run together so that it led to exactly what the student typed, mis-heard words that are not a connected-speech event, and one concrete thing to listen for.',
-  'Only the words in Mistakes were marked wrong. Everything else the student typed was accepted, including typos and informal spellings like gonna/wanna/bout: never correct or comment on them. One point per mistake (the most important first), nothing else.',
+  'The student ALREADY SEES the decoder\'s rule cards for these annotations right above your answer. Do not just restate them. Each "why" answers one question the cards do not: which SOUNDS made the student write exactly what they typed?',
+  'Work it out before you write: compare sounds, never letters. Take the American pronunciation of the typed word and of the spoken chunk AROUND the mistake (the end of the word before it, the start of the word after it), and name the one or two sounds they really share. Say nothing about a sound that is not in those words. If they share almost nothing, say plainly that the two do not sound alike and the student probably guessed.',
+  'Example, "This year" typed as "the shear": why = \'Âm s cuối "this" chạm âm y đầu "year" nghe thành "sh", nên tai bạn tách nhầm thành "shear".\', tip = \'"The shear" không hợp nghĩa ở đây: nghe "sh" giữa hai từ thì thử tách thành s + y.\'.',
+  'Only the words in Mistakes were marked wrong. Everything else the student typed was accepted, including typos and informal spellings like gonna/wanna/bout: never correct or comment on them. At most one point per mistake, words typed wrong first; leave out a left-out word that a card already explains, unless it is the only mistake.',
   'Mistakes marked "accepted as a typo" were graded right but are a different word: explain them in one short sentence.',
   `Phenomenon names: write them inside « » exactly as in this list, and use « » for nothing else: ${NAMES_LIST}.`,
-  'Only name a phenomenon that is in the annotations. If you believe a phenomenon is involved that the annotations do not show, you may say so ONLY as a guess, written as «Name» (đoán).',
+  'The cards already name the phenomena: describe the sounds in plain words instead. When a name really helps, put it in brackets at the end of a sentence; never use it as a verb or in the middle of one. Only name a phenomenon that is in the annotations. If you believe a phenomenon is involved that the annotations do not show, you may say so ONLY as a guess, written as «Name» (đoán).',
   'If a mistake is not caused by connected speech (vocabulary, spelling, grammar), say so plainly instead of inventing a phenomenon.',
-  'To show how something sounds, quote the chunk respelling given for the mistake ("sounds like"), or an annotation\'s "spoken" respelling, exactly (the app\'s convention: lowercase syllables joined by hyphens, "ə" for the weak vowel, e.g. "tur-ni-dof-fi-nə", "wan-chu"); you may write the stressed syllable in CAPITALS. Never invent respellings or IPA.',
+  'To show how something sounds, quote the chunk respelling given for the mistake ("sounds like"), or an annotation\'s "spoken" respelling, exactly (the app\'s convention: lowercase syllables joined by hyphens, "ə" for the weak vowel, e.g. "tur-ni-dof-fi-nə", "wan-chu"); you may write the stressed syllable in CAPITALS. Never invent respellings or IPA (an answer with one is thrown away): name single sounds like "sh" or "or" instead.',
   'Write every field in natural, concise Vietnamese (the English words themselves stay in English). No greetings, no praise padding, no markdown.',
-  `points: 1 to ${EXPLAIN_MAX_POINTS} items; "why" at most 2 short sentences; "tip" one short, concrete thing to listen for. summary: ONE Vietnamese sentence summing up the points.`,
+  `points: 1 to ${EXPLAIN_MAX_POINTS} items; "why" at most 2 short sentences; "tip" one short, concrete thing: a sound to catch, or why the typed word cannot fit the meaning or grammar here. summary: ONE short Vietnamese sentence, the single most useful thing to remember from this sentence; never say that all the mistakes have the same cause.`,
 ].join('\n');
 
 /** EXPLAIN_SYSTEM for English mode: the same rules, the answer in plain English with the English names. */
 export const EXPLAIN_SYSTEM_EN = [
   'You are a patient teacher of English listening. Your student is Vietnamese and is learning to hear connected American English speech.',
   'The student listened to one English sentence and typed what they heard. You get the sentence, how the whole sentence sounds, what they typed, the words the checker marked wrong (with the spoken chunk each one sits in), and the connected-speech annotations found by the app\'s decoder (type, written words, how it sounds).',
-  'The student ALREADY SEES the decoder\'s rule cards for these annotations right above your answer. Do not just restate them. Add what they do not say: how the sounds of the chunk run together so that it led to exactly what the student typed, mis-heard words that are not a connected-speech event, and one concrete thing to listen for.',
-  'Only the words in Mistakes were marked wrong. Everything else the student typed was accepted, including typos and informal spellings like gonna/wanna/bout: never correct or comment on them. One point per mistake (the most important first), nothing else.',
+  'The student ALREADY SEES the decoder\'s rule cards for these annotations right above your answer. Do not just restate them. Each "why" answers one question the cards do not: which SOUNDS made the student write exactly what they typed?',
+  'Work it out before you write: compare sounds, never letters. Take the American pronunciation of the typed word and of the spoken chunk AROUND the mistake (the end of the word before it, the start of the word after it), and name the one or two sounds they really share. Say nothing about a sound that is not in those words. If they share almost nothing, say plainly that the two do not sound alike and the student probably guessed.',
+  'Example, "This year" typed as "the shear": why = \'The s at the end of "this" meets the y of "year" and they make "sh", so you heard "shear".\', tip = \'"The shear" makes no sense here: when you hear "sh" between two words, try s + y.\'.',
+  'Only the words in Mistakes were marked wrong. Everything else the student typed was accepted, including typos and informal spellings like gonna/wanna/bout: never correct or comment on them. At most one point per mistake, words typed wrong first; leave out a left-out word that a card already explains, unless it is the only mistake.',
   'Mistakes marked "accepted as a typo" were graded right but are a different word: explain them in one short sentence.',
   `Phenomenon names: write them inside « » exactly as in this list, and use « » for nothing else: ${NAMES_LIST_EN}.`,
-  'Only name a phenomenon that is in the annotations. If you believe a phenomenon is involved that the annotations do not show, you may say so ONLY as a guess, written as «Name» (a guess).',
+  'The cards already name the phenomena: describe the sounds in plain words instead. When a name really helps, put it in brackets at the end of a sentence; never use it as a verb or in the middle of one. Only name a phenomenon that is in the annotations. If you believe a phenomenon is involved that the annotations do not show, you may say so ONLY as a guess, written as «Name» (a guess).',
   'If a mistake is not caused by connected speech (vocabulary, spelling, grammar), say so plainly instead of inventing a phenomenon.',
-  'To show how something sounds, quote the chunk respelling given for the mistake ("sounds like"), or an annotation\'s "spoken" respelling, exactly (the app\'s convention: lowercase syllables joined by hyphens, "ə" for the weak vowel, e.g. "tur-ni-dof-fi-nə", "wan-chu"); you may write the stressed syllable in CAPITALS. Never invent respellings or IPA.',
+  'To show how something sounds, quote the chunk respelling given for the mistake ("sounds like"), or an annotation\'s "spoken" respelling, exactly (the app\'s convention: lowercase syllables joined by hyphens, "ə" for the weak vowel, e.g. "tur-ni-dof-fi-nə", "wan-chu"); you may write the stressed syllable in CAPITALS. Never invent respellings or IPA (an answer with one is thrown away): name single sounds like "sh" or "or" instead.',
   'Write every field in plain, concise English with short, common words: the student is not a native speaker. No greetings, no praise padding, no markdown.',
-  `points: 1 to ${EXPLAIN_MAX_POINTS} items; "why" at most 2 short sentences; "tip" one short, concrete thing to listen for. summary: ONE short sentence summing up the points.`,
+  `points: 1 to ${EXPLAIN_MAX_POINTS} items; "why" at most 2 short sentences; "tip" one short, concrete thing: a sound to catch, or why the typed word cannot fit the meaning or grammar here. summary: ONE short sentence, the single most useful thing to remember from this sentence; never say that all the mistakes have the same cause.`,
 ].join('\n');
 
 export function buildExplainPrompt(input: ExplainInput): TaskPrompt {
@@ -398,7 +400,7 @@ export function buildExplainPrompt(input: ExplainInput): TaskPrompt {
     for (const a of input.annotations) lines.push(`- ${en ? (PHENOMENON_EN[a.type] ?? a.name) : a.name} | "${a.original}" | "${a.spoken}" | ${a.missed ? 'yes' : 'no'}`);
   } else lines.push('- (none: the decoder found no connected-speech event)');
   lines.push('Reply with JSON only.');
-  return { system: en ? EXPLAIN_SYSTEM_EN : EXPLAIN_SYSTEM, user: lines.join('\n'), schema: en ? EXPLAIN_SCHEMA_EN : EXPLAIN_SCHEMA, name: 'listening_explanation', maxTokens: 1400 };
+  return { system: en ? EXPLAIN_SYSTEM_EN : EXPLAIN_SYSTEM, user: lines.join('\n'), schema: en ? EXPLAIN_SCHEMA_EN : EXPLAIN_SCHEMA, name: 'listening_explanation', maxTokens: 2600 };
 }
 
 /** Name as cited: "T bật (giọng Mỹ)" may be cited as just "T bật". */
@@ -464,24 +466,51 @@ export function stripNameMarks(s: string): string {
   return s.replace(/«\s*([^«»]{1,40}?)\s*»/g, '$1');
 }
 
+/** Letters only, the respelling's joints and stress marks gone: "Gei-vi-DƏ" → "geividə". */
+const soundKey = (s: string) => s.toLowerCase().replace(/[^\p{L}]/gu, '');
+
+/**
+ * A quoted respelling ("yoo-z", "gei-vi", anything quoted with a hyphen or ə) that the app never gave for this sentence:
+ * the model made the sound up, and a learner would train the ear on it (owner, 2026-12-17: "yours" taught as "yoo-z").
+ */
+export function inventsRespelling(s: string, input: ExplainInput): boolean {
+  const given = [input.spokenText ?? '', input.text, input.typed, ...input.annotations.flatMap((a) => [a.spoken, a.original]), ...input.mistakes.flatMap((m) => [m.expected, m.typed, m.chunk?.spoken ?? ''])].map(soundKey);
+  // "…" and '…' (not the apostrophe of it's)
+  for (const m of [...s.matchAll(/["“]([^"“”]{2,60})["”]/gu), ...s.matchAll(/(?<!\p{L})['‘]([^'’"]{2,60})['’](?!\p{L})/gu)]) {
+    if (!/\p{L}-\p{L}|ə/u.test(m[1])) continue;
+    const k = soundKey(m[1]);
+    if (k && !given.some((g) => g.includes(k))) return true;
+  }
+  return false;
+}
+
+/** `s` without the sentences that teach an invented respelling. */
+function dropInvented(s: string, input: ExplainInput): string {
+  if (!inventsRespelling(s, input)) return s;
+  return s
+    .split(/(?<=[.!?]["”]?)\s+/u)
+    .filter((x) => !inventsRespelling(x, input))
+    .join(' ');
+}
+
 /**
  * Cleans an explanation from the model: trims and caps fields, drops empty points, keeps at most
- * EXPLAIN_MAX_POINTS, and marks as a guess every phenomenon name the decoder did not annotate (so the app never
+ * EXPLAIN_MAX_POINTS, drops sentences with an invented respelling, and marks as a guess every phenomenon name the decoder did not annotate (so the app never
  * states an unsupported phenomenon as fact). Returns null when nothing usable is left.
  */
 export function sanitizeExplanation(raw: unknown, input: ExplainInput): Explanation | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as { summary?: unknown; points?: unknown };
   const known = new Set(input.annotations.map((a) => a.type));
-  const clean = (s: string) => stripNameMarks(markGuesses(s, known));
+  const clean = (s: string) => stripNameMarks(markGuesses(dropInvented(s, input), known));
   const points: ExplainPoint[] = [];
   for (const item of Array.isArray(r.points) ? r.points : []) {
     if (!item || typeof item !== 'object') continue;
     const p = item as Record<string, unknown>;
-    const why = clip(p.why, 400);
-    const tip = clip(p.tip, 240);
+    const why = clean(clip(p.why, 400));
+    const tip = clean(clip(p.tip, 240));
     if (!why && !tip) continue;
-    points.push({ heard: clip(p.heard, 120), actual: clip(p.actual, 120), why: clean(why), tip: clean(tip) });
+    points.push({ heard: clip(p.heard, 120), actual: clip(p.actual, 120), why, tip });
     if (points.length >= EXPLAIN_MAX_POINTS) break;
   }
   const summary = clean(clip(r.summary, 300));
