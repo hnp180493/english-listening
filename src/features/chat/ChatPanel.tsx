@@ -18,6 +18,11 @@ import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
 import type { ActivityPanelProps } from '../town/activities/types';
 import { chatName } from './context';
+import { useMoods } from '../../core/town/moodStore';
+import { CALM_MOOD } from '../../core/town/mood';
+import { moodWord } from '../town/moodText';
+import { MoodIcon } from '../town/MoodIcon';
+import { calmFace } from '../town/moodText';
 import { unreadCount } from '../../core/chat/pings';
 import { sendDuePartnerTexts } from './partnerTexts';
 import { CHAT_UNLOCK_HEARTS, chatPartners, chatPeople } from './access';
@@ -88,6 +93,7 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
 
 function ContactList({ people, now, onOpen, partners }: { people: readonly string[]; now: number; onOpen: (who: string) => void; partners: readonly string[] }) {
   const threads = useChatThreads();
+  const moods = useMoods(people);
   // the one(s) the learner is with first, then the latest chats, then the town's order
   const rows = useMemo(() => {
     const order = new Map(people.map((p, i) => [p, i]));
@@ -99,16 +105,23 @@ function ContactList({ people, now, onOpen, partners }: { people: readonly strin
         const msgs = threadOf(threads, who).msgs;
         const last = msgs[msgs.length - 1];
         const name = chatName(who);
+        const mood = moods[who] ?? CALM_MOOD;
         // messages not opened yet on this browser (core/chat/pings): a dot and the name in bold
         const unread = unreadCount(threads, who, now);
         return (
           <li key={who}>
             <button type="button" className={'chat-contact' + (unread > 0 ? ' is-unread' : '')} onClick={() => onOpen(who)} aria-label={unread > 0 ? tl`${name}: ${unread} tin chưa đọc` : undefined}>
-              <Portrait placeId={who as PlaceId} name={name} size={40} mood={last?.from === 'them' ? last.mood : undefined} />
+              <Portrait placeId={who as PlaceId} name={name} size={40} mood={calmFace(mood, last?.from === 'them' ? last.mood : undefined)} />
               <span className="chat-contact-text">
                 <span className="chat-contact-name">
                   {name}
                   {partners.includes(who) && <Icon icon={Heart} size={13} className="chat-contact-heart" aria-label="Người yêu của bạn" />}
+                  {mood.mood !== 'calm' && (
+                    <span className="chat-contact-mood">
+                      <MoodIcon mood={mood.mood} size={13} />
+                      {moodWord(mood)}
+                    </span>
+                  )}
                 </span>
                 {last ? (
                   <span className="chat-contact-last" lang="en">

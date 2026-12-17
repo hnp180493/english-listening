@@ -15,6 +15,7 @@ import { setTownUi, useTownUi } from './townUi';
 import { GFX_LABEL, GFX_OPTIONS, gfxSummary, useAutoLevel, useGfxChoice } from './graphicsUi';
 import { setGfxChoice } from '../../core/town/graphics';
 import { SoftSwitch } from './softStage';
+import AdminMood from './AdminMood';
 import AdminTimeScale from './AdminTimeScale';
 import { asIs, getLang, tl } from '../../i18n';
 import './townSettings.css';
@@ -73,6 +74,7 @@ export default function TownSettingsButton({ city = false, onCinema }: { city?: 
             <SoftSwitch variant="pop" />
           </fieldset>
           <AdminTimeScale />
+          <AdminMood />
           {city && (
             <fieldset className="town-set-group">
               <legend className="town-set-legend">Giọng người Westbay</legend>

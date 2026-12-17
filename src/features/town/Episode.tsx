@@ -27,6 +27,8 @@ import { safeDecode } from '../dictation/decodeCache';
 import { Coin, Portrait, SoundBars, type PortraitMood } from './art';
 import ChoiceTurn from './friends/ChoiceTurn';
 import FriendHearts from './friends/FriendHearts';
+import { moodNow } from '../../core/town/moodStore';
+import { moodSeen } from './moodText';
 import GiftGive from './friends/GiftGive';
 import { useCanGift } from './friends/useCanGift';
 import { answerMood, endMood, pointsHearts, pointsText, type GiftReactionView } from './friends/friendModel';
@@ -89,6 +91,9 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
   // heard only once the two are together: the episodes are written for friends, so it is told as what happened before
   const told = useMemo(() => togetherNow(episode.placeId), [episode.placeId]);
   const relisten = mode === 'relisten';
+  // how they feel about the learner as it begins (docs/mood.md §5): their face and one line, once; never a lock here
+  const [feels] = useState(() => moodNow(episode.placeId));
+  const feelsSeen = relisten || feels.strength < 2 ? null : moodSeen(feels, episode.placeId);
   // the lines as said now: a choice made in this run (and the facts it taught) can change what later lines say
   const [turns, setTurns] = useState<TownEpisodeTurn[]>(start.turns);
   const items = useMemo(() => storyItems(episode, turns), [episode, turns]);
@@ -328,7 +333,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
   return (
     <section ref={setBox} className={'town-talk town-ep' + (done ? ' is-result' : '') + (step === 'listen' && !heard && !gistResult ? ' is-hearing' : '')} role="group" aria-label={tl`${episodeHeading(episode, relisten)}, với ${place.resident}`} tabIndex={-1}>
       <header className="town-talk-head">
-        <Portrait placeId={placeId} size={faceSize} mood={giftMood ?? (result ? endMood(result.linesRight, result.lines, result.gistRight) : mood !== 'neutral' ? mood : (lineMood ?? 'neutral'))} shape="card" frame="bust" world outfit={episodeOutfit(episode, turns, sounding >= 0 ? sounding : Math.max(0, reached))} pose={episodePose(episode, turns, sounding >= 0 ? sounding : Math.max(0, reached))} />
+        <Portrait placeId={placeId} size={faceSize} mood={giftMood ?? (result ? endMood(result.linesRight, result.lines, result.gistRight) : mood !== 'neutral' ? mood : (lineMood ?? (step === 'listen' && feels.strength >= 2 ? feels.face : 'neutral')))} shape="card" frame="bust" world outfit={episodeOutfit(episode, turns, sounding >= 0 ? sounding : Math.max(0, reached))} pose={episodePose(episode, turns, sounding >= 0 ? sounding : Math.max(0, reached))} />
         <div className="town-talk-who">
           <span className="town-talk-name">
             {place.resident}
@@ -364,6 +369,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
       {step === 'listen' && (
         <div className="town-turn">
           {!gistResult && told && <p className="town-ep-scene">Chuyện hồi hai người chưa hẹn hò.</p>}
+          {!gistResult && !told && feelsSeen && <p className="town-ep-scene">{feelsSeen}</p>}
           {!gistResult && <p className="town-ep-scene">{episode.scene}</p>}
           <PassBubble
             pass={pass}

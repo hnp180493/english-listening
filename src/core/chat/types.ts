@@ -2,11 +2,24 @@
 // writing practice (docs/chat.md). Shared shapes of the two synced keys (./threads chat-threads, ./notes
 // writing-notes) and of one AI turn (./prompt). Pure.
 
-import type { PortraitMood } from '../../features/town/portraitSheet';
+import { FACE_MOODS, isFaceMood, type FaceMood } from '../town/faceMood';
 
-/** The faces a reply may carry: the portraits' own (features/town/portraitSheet SHEET_LAYOUT), no new mood type. */
-export const CHAT_MOODS = ['neutral', 'happy', 'sad', 'love', 'surprised', 'moved', 'pout', 'thinking', 'worried'] as const satisfies readonly PortraitMood[];
-export type ChatMood = (typeof CHAT_MOODS)[number];
+/** The faces a reply may carry: every face there is (one nobody drew falls back: features/town/portraitSheet), no new mood type. */
+export const CHAT_MOODS = FACE_MOODS;
+export type ChatMood = FaceMood;
+
+/** Words a model writes for a face that is called something else here. */
+const NEAR_MOODS: Readonly<Record<string, ChatMood>> = {
+  annoyed: 'pout', irritated: 'pout', grumpy: 'pout', sulking: 'pout', jealous: 'pout', cold: 'serious', upset: 'hurt', furious: 'angry', mad: 'angry', offended: 'hurt', heartbroken: 'hurt', disappointed: 'sad', lonely: 'wistful', missing: 'wistful', nostalgic: 'wistful',
+  crying: 'cry', shy: 'flustered', embarrassed: 'flustered', blushing: 'flustered', playful: 'tease', teasing: 'tease', amused: 'laugh', laughing: 'laugh', joyful: 'happy', cheerful: 'happy', smile: 'happy', calm: 'neutral', warm: 'gentle', loving: 'love', touched: 'moved', grateful: 'moved',
+  anxious: 'nervous', afraid: 'scared', tired: 'sleepy', curious: 'thinking', apologetic: 'sorry', guilty: 'sorry', shocked: 'surprised', relief: 'relieved',
+};
+
+/** The face a model named, read kindly: its case and near words; anything else is neutral. */
+export function readMood(raw: unknown): ChatMood {
+  const m = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  return isFaceMood(m) ? m : Object.hasOwn(NEAR_MOODS, m) ? NEAR_MOODS[m] : 'neutral';
+}
 
 /** What a mistake is about. The learner sees the Vietnamese / English label (./notes CATEGORY_LABEL). */
 export const MISTAKE_CATS = [

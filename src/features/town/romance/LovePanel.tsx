@@ -33,6 +33,9 @@ import StoryChat, { type SceneDone } from './StoryChat';
 import DramaStep from './DramaStep';
 import { ambushOf } from './useAmbush';
 import { openingMood } from './moods';
+import { GLAD_DATE_POINTS, gateSteps, isGlad, restFace } from '../../../core/town/moodEffects';
+import { moodNow, payGlad } from '../../../core/town/moodStore';
+import { MoodNote } from '../MakeUp';
 import './romance.css';
 import { tl, tr } from '../../../i18n';
 
@@ -256,6 +259,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
   if (playing && playing.scene && (playing.kind !== 'baby' || baby)) {
     const branching = isBranching(playing.scene);
     const done = (choice: ChatOption | null, d: SceneDone) => {
+      const glad = playing.kind === 'date' && isGlad(moodNow(playing.placeId));
       const r = playing.kind === 'break-up' ? finishBreakUp(playing, d.picks) : finishRomanceStep(playing, d.picks.length ? d.picks : choice ? { id: choice.id, points: choice.points } : null, playing.kind === 'baby' ? (baby ?? undefined) : undefined);
       setPlaying(null);
       setBaby(null);
@@ -268,6 +272,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
         setNote('Chưa ghi được bước này, thử lại sau nhé.');
         return;
       }
+      if (glad && !r.parted) payGlad(playing.placeId, GLAD_DATE_POINTS);
       if (ADMIN && playing.scene) setReplayed({ placeId: playing.placeId, scene: rawScene(playing.placeId, playing.scene) });
       ended(playing, true);
     };
@@ -322,7 +327,8 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
   if (open && nameOf(open)) {
     const name = nameOf(open);
     const hearts = friendHearts(progress, open);
-    const steps = townRomanceSteps(open, now, where);
+    // cross with the learner: a date waits until they have made up (docs/mood.md §5)
+    const steps = gateSteps(townRomanceSteps(open, now, where), moodNow(open), tl`Làm lành với ${name} trước`);
     // a step waiting for the other map: the way there (the no. 9 from the town's bus station once it stands)
     const busReady = isBuilt(progress, 'station');
     const goThere = (s: RomanceStep) =>
@@ -361,7 +367,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
         )}
         <div className="town-love-head">
           <span className="town-love-hero">
-            <Portrait placeId={open as PlaceId} name={name} size={132} frame="bust" shape="card" fluid />
+            <Portrait placeId={open as PlaceId} name={name} size={132} frame="bust" shape="card" fluid mood={restFace(moodNow(open)) ?? undefined} />
           </span>
           <div>
             <p className="town-love-name">{name}</p>
@@ -371,6 +377,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
             <Hearts value={hearts} gold={friendGold(progress, open)} name={name} />
           </div>
         </div>
+        <MoodNote key={open} who={open} />
         {steps.length === 0 ? (
           <p className="town-build-hint">{partner && partner !== open ? `Bạn đang có đôi rồi.` : 'Chưa có gì để làm lúc này.'}</p>
         ) : (

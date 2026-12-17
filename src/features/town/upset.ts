@@ -1,18 +1,17 @@
 // Who will not chat with the learner now, and why (core/town/affection.ts upsetOf, core/chat/upset.ts): read where a
 // talk or a greeting starts.
 
-import { loadChatThreads } from '../../core/chat/store';
-import { textUpset } from '../../core/chat/upset';
-import { declineUntil, upsetOf, type DeclineWhy } from '../../core/town/affection';
+import { declineUntil, type DeclineWhy } from '../../core/town/affection';
 import { relationsOf } from '../../core/town/life';
 import { loadTownLife } from '../../core/town/lifeStore';
-import { marriedLife } from '../../core/town/romance';
+import { cardMends } from '../../core/town/moodEffects';
+import { moodNow } from '../../core/town/moodStore';
 import { tl } from '../../i18n';
+import { moodReason } from './moodText';
 
-/** Why this person would rather not talk now; null: they are fine. */
+/** Why this person would rather not talk now; null: they are fine (core/town/mood: the one answer for chat and town). */
 export function upsetNow(who: string, now: number = Date.now()): DeclineWhy | null {
-  const life = loadTownLife();
-  return upsetOf(life, who, now, marriedLife(life, now), textUpset(loadChatThreads(), who, now));
+  return moodNow(who, now).decline;
 }
 
 /** Whether the learner is with this person now (dating, engaged or married). */
@@ -24,6 +23,9 @@ export function togetherNow(who: string): boolean {
 export function canMakeUp(who: string, why: DeclineWhy, now: number = Date.now()): boolean {
   return why !== 'texts' && why !== 'distance' && declineUntil(loadTownLife(), who, why, now) === 'talk';
 }
+
+/** Whether words alone mend it (features/town/MakeUp). */
+export const canMend = (who: string, now: number = Date.now()): boolean => cardMends(moodNow(who, now));
 
 /** Why they turned away and what helps, once their line was heard (the toast). */
 export function declineLine(why: DeclineWhy, name: string, until: ReturnType<typeof declineUntil>): string {
@@ -41,11 +43,13 @@ export function declineLine(why: DeclineWhy, name: string, until: ReturnType<typ
     case 'distance':
       return tl`${name} cần thêm ${until} ngày để nghĩ.`;
     case 'texts':
-      return tl`${name} còn giận vì mấy tin nhắn. Nhắn xin lỗi cho tử tế, hoặc chờ vài tiếng.`;
+      return tl`${name} còn giận. Xin lỗi cho đúng chuyện nhé.`;
   }
 }
 
 /** What a toast says about `who` now. */
 export function upsetText(who: string, why: DeclineWhy, name: string, now: number = Date.now()): string {
+  const reason = why === 'texts' ? moodReason(moodNow(who, now), now) : '';
+  if (reason) return tl`${name} còn giận: ${reason}. Xin lỗi cho đúng chuyện nhé.`;
   return declineLine(why, name, declineUntil(loadTownLife(), who, why, now));
 }

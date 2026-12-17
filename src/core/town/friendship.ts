@@ -446,8 +446,8 @@ export type GiveResult =
     }
   | { ok: false; reason: GiftRefusal };
 
-/** Give `giftId` to the resident of `placeId`: one less in hand, their reaction, the points; once per resident a day. */
-export function giveGift(progress: TownProgress, placeId: string, giftId: string, now: number, device: string): GiveResult {
+/** Give `giftId` to the resident of `placeId`: one less in hand, their reaction, the points (`pays`: what a mood makes of them, ./moodEffects); once per resident a day. */
+export function giveGift(progress: TownProgress, placeId: string, giftId: string, now: number, device: string, pays: (taste: GiftTaste, points: number) => number = (_, n) => n): GiveResult {
   if (!befriendable(placeId) || !townGift(giftId) || townGift(giftId)?.romance) return { ok: false, reason: 'unknown' };
   if (!isDeviceId(device)) return { ok: false, reason: 'device' };
   if (giftInHand(progress, giftId) <= 0) return { ok: false, reason: 'none' };
@@ -457,7 +457,7 @@ export function giveGift(progress: TownProgress, placeId: string, giftId: string
   const day = townDay(now);
   const tag = `${placeId}-g${giftGameDay(now)}`;
   const given = updateDaily(addGiftCount(progress, 'given', giftId, device), day, device, (c) => ({ ...c, gifted: [...(c.gifted ?? []), tag] }), false);
-  const w = addFriendPoints(given, placeId, GIFT_POINTS[taste], device);
+  const w = addFriendPoints(given, placeId, pays(taste, GIFT_POINTS[taste]), device);
   const line = arc?.reactions[taste];
   return { ok: true, progress: w.progress, taste, points: w.points, reaction: line && line.text.trim() ? line : null };
 }

@@ -416,6 +416,7 @@ const activities: Record<string, string> = {
   'Bánh ngọt': 'Sweets',
   'Đồ ăn': 'Food',
   'Món thêm': 'Extras',
+  '{} đang vui vì bạn, để lại thêm {} xu.': '{0} is glad because of you and leaves an extra {1} xu.',
 };
 
 export default activities;

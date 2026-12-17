@@ -23,6 +23,12 @@ import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
 import { buildChatContext, chatName } from './context';
 import ChatPhoto from './ChatPhoto';
+import { AT_ONCE, dotsAt, faceChanges, rhythmOf, sameTurn, splitReply, waitEnd, type Rhythm } from '../../core/chat/rhythm';
+import { mendable } from '../../core/town/moodEffects';
+import { moodNow, noteSorry, useMood } from '../../core/town/moodStore';
+import { moodLine } from '../town/moodText';
+import { MoodIcon } from '../town/MoodIcon';
+import { calmFace } from '../town/moodText';
 import { markThreadSeen } from '../../core/chat/pings';
 import { chatPhotosOn, takePhoto } from './takePhoto';
 import { canChatWith } from './access';
@@ -46,8 +52,11 @@ interface Pending {
   /** Their reply so far, as it streams in ('' until the first word: the typing dots). */
   live: string;
   error?: { message: string; code?: AiErrorCode };
-  /** The turn is stored (these ids); the bubble types out the rest before the stored messages take over. */
-  done?: { me: string; them: string };
+  /** The turn is stored (its texts' ids); the bubbles type out the rest before the stored messages take over. */
+  done?: readonly string[];
+  /** When it was sent, and how somebody in their mood answers (core/chat/rhythm). */
+  at: number;
+  rhythm: Rhythm;
 }
 
 const COUNT_FROM = 240;
@@ -70,6 +79,10 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const busy = !!pending && !pending.error;
   const lastMood = [...msgs].reverse().find((m) => m.from === 'them')?.mood ?? 'neutral';
+  // how they feel about the learner (docs/mood.md): the line under the name, the large faces where it changed
+  const mood = useMood(who);
+  const feels = moodLine(mood);
+  const faces = faceChanges(msgs);
   const gone = useMemo(() => new Set(notes.notes.filter((n) => n.gone).map((n) => n.id)), [notes]);
   const voice = CAST_VOICES[who] ?? cityVoice(who) ?? undefined;
 
@@ -116,12 +129,18 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
     if (!built) return;
     // photos only when some provider makes pictures and today's are not used up (docs/chat.md §11)
     const ctx = { ...built, photos: chatPhotosOn(at) };
-    setPending({ text: t, live: '' });
+    const feeling = moodNow(who, at);
+    const turn = { at, rhythm: prefersReducedMotion() ? AT_ONCE : rhythmOf(feeling.mood, feeling.strength) };
+    setPending({ text: t, live: '', ...turn });
     setDraft('');
-    sendChatMessage(ctx, t, { onReply: (live) => setPending((p) => (p && !p.error ? { ...p, live } : p)) }).then(
+    sendChatMessage(ctx, t, {
+      ...(mendable(feeling) ? { upset: feeling } : {}),
+      onReply: (live) => setPending((p) => (p && !p.error ? { ...p, live } : p)) }).then(
       (r) => {
         // the stored reply is shown by the typing bubble until it has typed it all (TypedText onDone)
-        setPending((p) => (p && !p.error ? { ...p, live: r.them.text, done: { me: r.me.id, them: r.them.id } } : null));
+        setPending((p) => (p && !p.error ? { ...p, live: r.parts.map((m) => m.text).join('\n'), done: r.parts.map((m) => m.id) } : null));
+        // they were cross and the learner's words did something: kept, and over everywhere when it was enough
+        if (r.mend === 'ok' || r.mend === 'soft') noteSorry(who, r.mend, r.them.at + 1);
         // the reply came with a photo: one picture request now, still from this click on "Gửi"
         if (r.them.photo) void takePhoto(r.them.id, who, name, r.them.photo.desc);
         setVisit((v) => {
@@ -131,7 +150,7 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
         });
       },
       (e: unknown) => {
-        setPending({ text: t, live: '', error: isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE } });
+        setPending({ text: t, live: '', ...turn, error: isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE } });
       },
     );
   };
@@ -155,8 +174,10 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
         >
           <Icon icon={ArrowLeft} size={18} />
         </button>
-        <Portrait placeId={who as PlaceId} name={name} size={36} mood={busy && !pending?.done ? 'thinking' : lastMood} />
-        <h3 className="chat-head-name">{name}</h3>
+        <Portrait placeId={who as PlaceId} name={name} size={36} mood={busy && !pending?.done ? 'thinking' : calmFace(mood, lastMood)} />
+        <div className="chat-head-who">
+          <h3 className="chat-head-name">{name}</h3>
+        </div>
         <button
           type="button"
           className={'btn btn-ghost btn-sm btn-icon chat-head-clear' + (showMemory ? ' is-on' : '')}
@@ -172,28 +193,38 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
             <Icon icon={Trash2} size={16} />
           </button>
         )}
+        {feels && (
+          <p className="chat-head-mood" aria-live="polite">
+            <MoodIcon mood={mood.mood} size={14} />
+            {feels}
+          </p>
+        )}
       </header>
 
       {showMemory && <MemoryView who={who} name={name} />}
-      <div ref={logRef} hidden={showMemory} className="chat-log" role="log" aria-live="polite" aria-busy={busy} aria-label={tl`Tin nhắn với ${name}`}>
+      <div ref={logRef} hidden={showMemory} className="chat-log" role="log" aria-live="polite" aria-busy={busy} aria-label={tl`Tin nhắn với ${name}`} onClick={pending && !pending.error ? () => setPending((p) => (p ? { ...p, rhythm: AT_ONCE } : p)) : undefined}>
         {msgs.length === 0 && !pending && (
           <div className="chat-empty">
             <Portrait placeId={who as PlaceId} name={name} size={72} />
             <p>{tl`Nhắn cho ${name} một câu bằng tiếng Anh, như nhắn cho bạn bè.`}</p>
           </div>
         )}
-        {msgs.map((m) =>
-          m.id === pending?.done?.them ? null : m.from === 'them' ? (
-            <div key={m.id} className="chat-row is-them">
+        {msgs.map((m, i) =>
+          pending?.done?.includes(m.id) ? null : m.from === 'them' ? (
+            <div key={m.id} className={'chat-row is-them' + (faces.has(m.id) ? ' has-face' : '')}>
+              {faces.has(m.id) && <Portrait placeId={who as PlaceId} name={name} size={64} mood={m.mood} />}
               <div className="chat-them-body">
                 <p className="chat-bubble" lang="en">
                   {m.text}
                 </p>
                 {m.photo && <ChatPhoto msg={m} who={who} name={name} />}
               </div>
-              <button type="button" className="btn btn-ghost btn-sm btn-icon chat-say" onClick={() => void speak(m.text, { mode: 'connected', voice })} aria-label={tl`Nghe ${name} nói`} title="Nghe">
-                <Icon icon={Volume2} size={15} />
-              </button>
+              {/* one ▶ for an answer sent in pieces, at its last one: it says them all */}
+              {!sameTurn(m, msgs[i + 1]) && (
+                <button type="button" className="btn btn-ghost btn-sm btn-icon chat-say" onClick={() => void speak(turnText(msgs, i), { mode: 'connected', voice })} aria-label={tl`Nghe ${name} nói`} title="Nghe">
+                  <Icon icon={Volume2} size={15} />
+                </button>
+              )}
             </div>
           ) : (
             <MyBubble key={m.id} msg={m} open={openDot === m.id} dismissed={gone.has(m.id)} onToggle={() => setOpenDot((o) => (o === m.id ? null : m.id))} />
@@ -212,24 +243,17 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
               <div className="chat-error">
                 <AiErrorLine message={pending.error.message} code={pending.error.code} onRetry={() => send(pending.text)} />
               </div>
-            ) : pending.live ? (
-              <div className="chat-row is-them">
-                <p className="chat-bubble is-live" lang="en">
-                  <TypedText
-                    text={pending.live}
-                    onTick={() => endRef.current?.scrollIntoView({ block: 'nearest' })}
-                    onDone={pending.done ? () => setPending((p) => (p?.done ? null : p)) : undefined}
-                  />
-                </p>
-              </div>
             ) : (
-              <div className="chat-row is-them">
-                <p className="chat-bubble chat-typing" aria-label={tl`${name} đang trả lời`}>
-                  <span />
-                  <span />
-                  <span />
-                </p>
-              </div>
+              <LiveReply
+                key={pending.at}
+                text={pending.live}
+                final={!!pending.done}
+                from={pending.at}
+                rhythm={pending.rhythm}
+                name={name}
+                onTick={() => endRef.current?.scrollIntoView({ block: 'nearest' })}
+                onDone={() => setPending((p) => (p?.done ? null : p))}
+              />
             )}
           </>
         )}
@@ -272,8 +296,66 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
   );
 }
 
-/** Characters typed per second while the reply comes in (owner, 2026-12-06: "chữ hiện dần cho dễ thấy"). */
-const TYPE_CPS = 45;
+/** The whole answer a message ends (its pieces before it, core/chat/send): what its ▶ says. */
+function turnText(msgs: readonly ChatMsg[], i: number): string {
+  let from = i;
+  while (from > 0 && sameTurn(msgs[from - 1], msgs[from])) from -= 1;
+  return msgs.slice(from, i + 1).map((m) => m.text).join(' ');
+}
+
+/**
+ * Their answer coming in, in the rhythm of their mood (core/chat/rhythm): "Đã xem" and a silence when they are cross, then
+ * each text typed out with a pause between. The waits run from "Gửi", so the AI's own time is most of them; a tap on
+ * the messages ends them (the rhythm becomes AT_ONCE). Whatever it waits for, something shows: the dots, or "Đã xem".
+ */
+function LiveReply({ text, final, from, rhythm, name, onTick, onDone }: { text: string; final: boolean; from: number; rhythm: Rhythm; name: string; onTick: () => void; onDone: () => void }) {
+  const parts = splitReply(text);
+  const [ms, setMs] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [pause, setPause] = useState(false);
+  useEffect(() => {
+    const next = rhythm.wait.find(([until]) => ms < until);
+    if (!next) return;
+    const t = window.setTimeout(() => setMs(Math.max(next[0], Date.now() - from)), Math.max(0, from + next[0] - Date.now()));
+    return () => window.clearTimeout(t);
+  }, [ms, rhythm, from]);
+  useEffect(() => {
+    if (!pause) return;
+    const t = window.setTimeout(() => {
+      setPause(false);
+      setIndex((i) => i + 1);
+    }, rhythm.gap);
+    return () => window.clearTimeout(t);
+  }, [pause, rhythm]);
+  const ready = ms >= waitEnd(rhythm);
+  const shown = ready ? parts.slice(0, index + 1) : [];
+  const last = index >= parts.length - 1;
+  const dots = !shown.length ? dotsAt(rhythm, ms) : pause;
+  // the text being typed is whole once another follows it or the answer has ended
+  const whole = !last ? () => setPause(true) : final ? onDone : undefined;
+  return (
+    <>
+      {rhythm.seen && <p className="chat-seen">Đã xem</p>}
+      {shown.map((p, i) => (
+        <div key={i} className="chat-row is-them">
+          <p className="chat-bubble is-live" lang="en">
+            {i < index ? p : <TypedText text={p} cps={rhythm.cps} onTick={onTick} onDone={pause ? undefined : whole} />}
+          </p>
+        </div>
+      ))}
+      {dots && (
+        <div className="chat-row is-them">
+          <p className="chat-bubble chat-typing" aria-label={tl`${name} đang trả lời`}>
+            <span />
+            <span />
+            <span />
+          </p>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Further behind than this many characters, the typing speeds up to catch up within CATCH_UP_S. */
 const TYPE_LAG = 120;
 const CATCH_UP_S = 1.5;
@@ -283,8 +365,9 @@ const CATCH_UP_S = 1.5;
  * or two), so the text is revealed at a reading pace instead of popping in. Purely the display: the text has already
  * arrived. Reduced motion: shown at once. `onDone` once everything given so far is shown.
  */
-function TypedText({ text, onTick, onDone }: { text: string; onTick?: () => void; onDone?: () => void }) {
-  const still = useMemo(() => prefersReducedMotion(), []);
+function TypedText({ text, cps: pace, onTick, onDone }: { text: string; /** Characters typed per second (owner, 2026-12-06: "chữ hiện dần cho dễ thấy"). */ cps: number; onTick?: () => void; onDone?: () => void }) {
+  const reduced = useMemo(() => prefersReducedMotion(), []);
+  const still = reduced || pace === Infinity;
   const [shown, setShown] = useState(0);
   const shownRef = useRef(shown);
   const tick = useRef(onTick);
@@ -299,7 +382,7 @@ function TypedText({ text, onTick, onDone }: { text: string; onTick?: () => void
     const step = (now: number) => {
       const behind = text.length - shownRef.current;
       if (behind <= 0) return;
-      const cps = behind > TYPE_LAG ? behind / CATCH_UP_S : TYPE_CPS;
+      const cps = behind > TYPE_LAG ? Math.max(pace, behind / CATCH_UP_S) : pace;
       run.carry += ((now - run.last) / 1000) * cps;
       run.last = now;
       const add = Math.floor(run.carry);
@@ -313,7 +396,7 @@ function TypedText({ text, onTick, onDone }: { text: string; onTick?: () => void
     };
     run.raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(run.raf);
-  }, [text, still]);
+  }, [text, still, pace]);
   const length = still ? text.length : shown;
   const caughtUp = length >= text.length;
   useEffect(() => {

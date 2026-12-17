@@ -5263,3 +5263,21 @@ Owner, 2026-12-17: approved the full dialogue of a real break-up scene for each 
 - **Admin.** Beside a partner the admin's "chơi lại một cảnh" list has "Chia tay (độ thân cao / thấp)", played without recording anything.
 - **Tests.** `core/town/breakup.test.ts` (every partner × reason × bond × leaving reaches an end; no "friends" after c; waiting lines match the reason; gossip rules; merger), `core/town/lifeStore.breakup.test.ts` (once, midway, bond, several at once, engaged), `syncMerge.props.test.ts`.
 - **Not seen or heard** (only pictures on a software renderer and tests): see AGENTS.md §9.
+
+## 43. Tâm trạng: the town lives by how people feel (2026-12-17)
+
+One model answers how somebody feels about the learner, how strongly, why and what would change it (`core/town/mood.ts`,
+`useMood` / `moodNow` in `moodStore.ts`); every effect is a rule of `core/town/moodEffects.ts`. docs/mood.md has the table. In
+short:
+
+- **Over the head** (`engine/draw/overlay.ts tagSign`, `StageState.moods`): a badge for cross and for sad, before any other marker; a
+  heart or an hourglass (misses you) where nothing waits. Their resting face too when it is a bad mood (`engine/talkFace.ts
+  setRestFaces`).
+- **Turned away** (§42 and chat.md "Angry is angry everywhere") reads the mood; for an anger over texts or a jealousy while dating the
+  sheet "Làm lành với …" (`MakeUpSheet`) opens: three English sentences, no AI, no voice. `noteSorry` ends it in the book and in the chat.
+- **The counter**: less or more patience, the face, one narrated line; a glad customer tips 2 xu and is closer (once a day each).
+- **Presents**, **dates**, **the day's hug**, **greetings**, **street talks**, **episodes' openings**: docs/mood.md §5.
+- **Sổ tay** and **Hẹn hò & gia đình** show the mood's line with "Xin lỗi" where words mend it (`MakeUp.tsx MoodNote`).
+- **Stored**: `town-mood` (synced, a union of notes): apologies in words, how presents were taken, the admin's "set". "Chơi lại thị trấn từ
+  đầu" clears it.
+- No new voiced line: 0 clips.

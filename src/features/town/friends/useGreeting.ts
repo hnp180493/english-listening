@@ -7,7 +7,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { friendHearts, pickGreeting, type Greeting } from '../../../core/town/friendship';
 import { loadTownLife } from '../../../core/town/lifeStore';
-import { upsetNow } from '../upset';
+import { greetEvery } from '../../../core/town/moodEffects';
+import { moodNow } from '../../../core/town/moodStore';
 import { pastFact } from '../../../core/town/romance';
 import { loadTownProgress } from '../../../core/town/store';
 import { breakupGreetingNow, lifeGreetingNow } from '../../../core/town/gossipStore';
@@ -38,10 +39,10 @@ export interface GreetingState {
 }
 
 /** Whether `placeId` may greet now (rate limit, settings). Pure. */
-export function mayGreet(ui: { greet: boolean; sound: boolean; hi: Record<string, { at: number }> }, placeId: string, now: number): boolean {
+export function mayGreet(ui: { greet: boolean; sound: boolean; hi: Record<string, { at: number }> }, placeId: string, now: number, every: number = GREET_EVERY_MS): boolean {
   if (!ui.greet || !ui.sound) return false;
   const last = ui.hi[placeId]?.at ?? 0;
-  return now - last >= GREET_EVERY_MS || now < last;
+  return now - last >= every || now < last;
 }
 
 export function useGreeting(near: Near, enabled: boolean, onGreet?: (placeId: PlaceId) => void): GreetingState {
@@ -61,8 +62,9 @@ export function useGreeting(near: Near, enabled: boolean, onGreet?: (placeId: Pl
     const id = window.setTimeout(() => {
       const now = Date.now();
       const ui = getTownUi();
-      // (angry with the learner: no "Hi there!")
-      if (!mayGreet(ui, nearId, now) || upsetNow(nearId, now)) return;
+      // (angry with the learner: no "Hi there!"; glad because of them: sooner, docs/mood.md)
+      const mood = moodNow(nearId, now);
+      if (mood.decline || !mayGreet(ui, nearId, now, greetEvery(mood, GREET_EVERY_MS))) return;
       const progress = loadTownProgress();
       // a word about the learner's own life first (the wedding week, a separation, a divorce: core/town/gossip.ts)
       // the break-up of the last 7 days (the ex's own lines, a neighbour's gossip) comes before any other word about the learner's life

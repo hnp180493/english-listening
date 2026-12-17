@@ -17,6 +17,7 @@ import { Hearts, HeartIcon, Portrait } from '../art';
 import { goldText, heartsText, residentJournal, toNextText } from '../friends/friendModel';
 import { setTownUi, useTownUi } from '../townUi';
 import type { ActivityPanelProps } from './types';
+import { MoodNote } from '../MakeUp';
 import '../friends/friends.css';
 import { tl, tr } from '../../../i18n';
 
@@ -101,6 +102,7 @@ function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; on
             {j.friend.points > 0 ? tl`${j.resident} coi bạn là ${j.friend.title}. ${toNextText(j.friend)}` : tl`Chưa quen. Nghe ${j.resident} kể chuyện để thân hơn.`}
           </span>
           {gold && <span className="town-journal-sub">{gold}</span>}
+          <MoodNote key={placeId} who={placeId} />
           {onChat && chatOpen && (
             <button type="button" className="btn btn-soft btn-sm town-journal-chat" onClick={() => onChat(placeId)}>
               <Icon icon={MessageCircle} size={15} />

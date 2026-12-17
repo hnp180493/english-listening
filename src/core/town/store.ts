@@ -1011,9 +1011,9 @@ export type TownGiftGive =
   | { ok: false; reason: GiftRefusal };
 
 /** Give a gift to the resident of `placeId` (one a day each): their reaction and the friendship points. */
-export function giveTownGift(placeId: string, giftId: string, now: number = Date.now()): TownGiftGive {
+export function giveTownGift(placeId: string, giftId: string, now: number = Date.now(), pays?: (taste: GiftTaste, points: number) => number): TownGiftGive {
   const before = loadTownProgress();
-  const r = giveGift(before, placeId, giftId, now, townDevice());
+  const r = giveGift(before, placeId, giftId, now, townDevice(), pays);
   if (!r.ok) return r;
   const w = commitTown(r.progress, now);
   const progress = loadTownProgress();

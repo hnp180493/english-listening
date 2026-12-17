@@ -344,9 +344,27 @@ Owner: "đang cãi nhau mà vẫn nói chuyện bình thường thì có ổn kh
 is upset turns the learner away: walked up to, they say one cold line over their head (the refused hug's lines, no new clips), a toast
 says why and what helps, and "Hẹn hò & gia đình" opens when making up is possible now. No quick chat, episode, greeting or visit
 meanwhile. Upset = a quarrel not made up, living apart, a filing, days asked for (`affection.ts upsetOf`), or the moods of their own
-texts in the last 2 hours (`core/chat/upset.ts`: a "pout" or two "sad", over once they text warmly, after three plain replies, or with
-time; no AI call). The hug wheel follows the texts too. Westbay's quick chats are not covered. The 2 hours are a guess.
+texts in the last 2 hours (`core/chat/upset.ts textAnger`: a "pout" or two "sad", over once they text warmly, after three plain replies,
+an apology that was enough, or with time; no AI call). Since 2026-12-17 all of it is read through one model, docs/mood.md. The hug wheel follows the texts too. Westbay's quick chats are not covered. The 2 hours are a guess.
 
 ### 10.x An ex after a break-up scene (2026-12-17)
 
 When the break-up was played as a scene (docs/town.md §42), the ex's FIRST text carries what happened: `ChatContext.breakup` (`breakupNote`, `features/chat/context.ts`) tells the prompt the reason, how the ex took it by bond, how the learner left and the idea of the draft for that case. The idea of the first text is only in the prompt until the ex has texted since the break-up; the reason stays after that. No new request and no new schedule: the text still comes by the old rule (3–5 game days, page in front, key set).
+
+## Tâm trạng: moods (2026-12-17)
+
+Owner: "chat giờ thể hiện tâm trạng và nó ảnh hưởng đến cả gameplay hiện có". The whole design is docs/mood.md; in the chat:
+
+- a quiet line under the name with the reason ("Đang giận: bạn lỡ hẹn hôm qua"), the mood's word in the people list; nothing when
+  calm. A 64px face beside a reply only where the kind of face changes (`core/chat/rhythm.ts faceChanges`);
+- the AI may answer with any of the 27 faces (`readMood` takes near words, anything else is `neutral`; old messages load);
+- the reply's lines are separate texts (at most 3, the last carries the face, the photo and the ▶ of the whole answer). The rhythm is
+  the mood's (`rhythmOf`): cross = "Đã xem", a silence, typing that stops; at most 3 s, a tap skips it, an error shows at once,
+  reduced motion has none. All from the ONE answer of one request;
+- `ChatContext.feeling` (`core/chat/moodPrompt.ts`): HOW YOU FEEL NOW in the system prompt, with what making up takes, and never
+  threats, self-harm, guilt or insults. The tail has a new required key `forgive` (`no` / `a little` / `yes`); the app checks a `yes`
+  (`core/town/moodEffects mendOf`: a bare "sorry" ends only a small thing), then writes it down for the town too (`noteSorry`);
+- who texts first: somebody quiet or soft who is upset stays silent, one who misses the learner comes half the shortest gap sooner.
+
+Tried with a local fake AI only (`scripts/mood-stories.mjs`): whether a real model plays a mood well and judges an apology fairly is
+not known.

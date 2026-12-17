@@ -27,6 +27,7 @@ import {
   mergeChats,
   mergeNotes,
   mergeMemory,
+  mergeMood,
   mergeValue,
 } from './syncMerge';
 import { parseDrillStore, rollDaily } from '../features/drill/drillStore';
@@ -375,6 +376,12 @@ describe('merger laws', () => {
         ]),
       ),
     };
+  });
+  // town-mood (docs/mood.md): a union of notes by id, the newest kept
+  checkLaws('town mood', mergeMood, () => {
+    if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { notes: 3 }]);
+    const note = (i: number) => ({ kind: pick<unknown>(['sorry', 'gift', 'set', 'odd']), who: pick<unknown>(['park', 'cafe', 'Bad Who', 4]), at: pick<unknown>([T0 + i, T0 + i + 1, 'x', -1]), o: pick<unknown>(['ok', 'soft', 'loves', 'angry:3', 'BAD', null]) });
+    return { version: 1, notes: Object.fromEntries([0, 1, 2, 3, 4, 5].filter(() => maybe()).map((i) => [`n${i}`, note(i)])) };
   });
   // writing-notes (docs/chat.md): a union by id, the later dismissal, a dismissed note stays dismissed
   checkLaws('writing notes', mergeNotes, () => {

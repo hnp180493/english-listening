@@ -172,6 +172,9 @@ const people: Record<string, string> = {
   'Chia tay thật à? Bạn vẫn còn người khác nên không phải chờ để tỏ tình với ai khác.': 'Really break up? You still have someone else, so you don\'t have to wait before you can confess to anyone new.',
   'Chia tay (độ thân thấp)': 'Break-up (low bond)',
   'Chia tay (độ thân cao)': 'Break-up (high bond)',
+  '{} cầm món quà lâu hơn bình thường. Bớt giận, nhưng chưa hết.': '{0} holds on to the present longer than usual. Less angry, but not over it.',
+  '{} cất món quà đi mà không nhìn bạn. Quà không thay được lời xin lỗi.': '{0} puts the present away without looking at you. A present is no apology.',
+  'Làm lành với {} trước': 'Make up with {0} first',
 };
 
 export default people;

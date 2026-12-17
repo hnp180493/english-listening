@@ -47,6 +47,10 @@ import {
 import { finishShift, useTownCafe, type ShiftResult } from '../../../core/town/cafeStore';
 import { deliveriesLeftNow } from '../../../core/town/deliveryStore';
 import { CAFE_ITEMS, orderTier, type CafeBasket, type CafeItemId, type CafeOrder, type CafeReaction } from '../../../core/town/cafeTypes';
+import { GLAD_TIP_XU, isGlad, isUpset, patienceFactor } from '../../../core/town/moodEffects';
+import { moodNow } from '../../../core/town/moodStore';
+import type { PersonMood } from '../../../core/town/mood';
+import { moodSeen } from '../moodText';
 import { townDay } from '../../../core/town/progress';
 import { CAST_VOICES } from '../../../core/town/voices';
 import { getSettings } from '../../../core/settings';
@@ -164,6 +168,8 @@ interface Verdict {
 export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen }: ActivityPanelProps) {
   const cafe = useTownCafe();
   const [shift, setShift] = useState<Shift | null>(null);
+  // how the customer feels about the learner (docs/mood.md §5)
+  const [feels, setFeels] = useState<PersonMood | null>(null);
   const [order, setOrder] = useState<CafeOrder | null>(null);
   const [tray, setTray] = useState<CafeBasket>({});
   const [verdict, setVerdict] = useState<Verdict | null>(null);
@@ -342,7 +348,10 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
       g.order = next;
       g.judged = false;
       g.tray = {};
-      g.clock = patienceClock(patienceMs(next, s.skill));
+      // how they feel about the learner: less or more patience, and it shows (docs/mood.md §5)
+      const feels = moodNow(next.placeId);
+      setFeels(feels);
+      g.clock = patienceClock(patienceMs(next, s.skill) * patienceFactor(feels));
       g.said = false;
       g.plays = 1;
       g.thenPending = !!next.then;
@@ -580,6 +589,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
           {result.newItems.length > 0 && <li>{tl`Quầy có món mới: ${result.newItems.map((id) => tr(ITEM[id].name)).join(', ')}`}</li>}
           {result.newRegulars.length > 0 && <li>{tl`Thành khách quen: ${result.newRegulars.map((id) => townPlace(id)?.resident).join(', ')}`}</li>}
           {result.bond > 0 && <li>Emma quý bạn hơn: thân thiết +{result.bond}</li>}
+          {result.tips.length > 0 && <li>{tl`${result.tips.map((id) => townPlace(id)?.resident).join(', ')} đang vui vì bạn, để lại thêm ${result.tips.length * GLAD_TIP_XU} xu.`}</li>}
           {result.friends.length > 0 && <li>Khách quý bạn hơn: {result.friends.map((id) => townPlace(id)?.resident).join(', ')}</li>}
         </ul>
         <p className="town-cafe-note">{tl`Ca sau bắt đầu quanh bậc ${startTier}/6. Bậc chỉ là điểm của trò chơi để chỉnh độ khó, không đo khả năng nghe thật của bạn.`}</p>
@@ -646,7 +656,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
         </div>
 
         <div className="town-cafe-guest">
-          <Portrait placeId={order.placeId as PlaceId} size={56} mood={verdict ? (verdict.right ? 'happy' : verdict.late ? 'sad' : 'pout') : hurry ? 'worried' : 'neutral'} />
+          <Portrait placeId={order.placeId as PlaceId} size={56} mood={verdict ? (verdict.right ? 'happy' : verdict.late ? 'sad' : 'pout') : hurry ? 'worried' : feels && (isUpset(feels, 1) || isGlad(feels)) ? feels.face : 'neutral'} />
           <div className="town-cafe-guest-body">
             <span className="town-cafe-guest-name">
               {who}
@@ -668,6 +678,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
                 <span ref={fillRef} className="town-cafe-patience-fill" />
               </span>
             )}
+            {!verdict && feels && (isUpset(feels) || isGlad(feels)) && <span className="town-cafe-react-vi">{moodSeen(feels, order.placeId)}</span>}
           </div>
           {!verdict && (
             <button type="button" className="btn btn-sm btn-soft" onClick={again} aria-keyshortcuts="R" title="Nghe lại (R)">
