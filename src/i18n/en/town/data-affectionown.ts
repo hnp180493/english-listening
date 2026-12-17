@@ -155,7 +155,7 @@ const dataAffectionown: Record<string, string> = {
   'Anh sẽ giữ phép lịch sự. Nhưng đừng chạm vào anh. Hôm nay thì không.': 'I shall be civil. I shall not be touched. Not today.',
   'Anh pha hai tách trà. Lại nữa. Em không ở đó. Lại nữa.': 'I made two cups of tea. Again. You weren\'t there. Again.',
   'Anh mong em đừng. Tay anh đang run. Em xem.': 'I\'d rather you didn\'t. My hands are shaking. Look.',
-  'Bạn đời ơi! ...Chờ chút. Anh đang cố ôm thật im lặng.': 'Partner! ...Give me a second. I\'m trying to hug quietly.',
+  'Cộng sự ơi! ...Chờ chút. Anh đang cố ôm thật im lặng.': 'Partner! ...Give me a second. I\'m trying to hug quietly.',
   'Anh nói không ngừng, anh biết. Nhưng chuyện này anh làm trong im lặng.': 'I talk nonstop, I know. But this? This I do in silence.',
   'Ghim vàng. Cái này đáng một cái ghim vàng.': 'Gold pin. That one gets a gold pin.',
   'Cái gì đang reo thì để đó. Chờ được.': 'Whatever\'s ringing, it can wait.',

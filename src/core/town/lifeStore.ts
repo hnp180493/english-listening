@@ -19,6 +19,8 @@ import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownCelebra
 import { isBuilt } from './economy';
 import { saturdayGuest } from './westbayVisit';
 import { ownsHome } from './home';
+import { liveMaxClock, stampSeen } from './maxClock';
+import { maxTick, maxShopNow, maxWrites, type MaxClock, type MaxPlayKey } from './maxDrama';
 import { AFFECTION_POINTS, affectionTarget, firstToday, withAffection } from './affection';
 
 let session: TownLife | null = null;
@@ -173,6 +175,61 @@ export function finishRomanceStep(step: RomanceStep, choice: { id: string; point
   const saved = writeLife(life);
   const t = commitTown(w.progress, now);
   return { ok: saved && t.saved, points: w.points, celebrations: t.celebrations, kidId, ...(parted ? { parted } : {}) };
+}
+
+// ───────────────────────── Max's drama (./maxDrama) ─────────────────────────
+
+/** Is this scene of Max's drama still due now (another tab played it, the book moved on)? */
+export function maxSceneDue(key: MaxPlayKey, life: TownLife, now: number, clock: MaxClock): boolean {
+  if (key === 's5' || key === 's5b' || key === 's6' || key === 's7') {
+    const shop = maxShopNow(life, now, clock);
+    return shop.kind === 'play' && shop.scene === key;
+  }
+  return maxTick(life, now, { ...clock, atDoor: key === 'door' ? true : clock.atDoor })?.scene === key;
+}
+
+/**
+ * A scene of Max's drama played to its end: the picks into the book (each branch under its key, the first time paying their
+ * points), the scene heard, and what the picks make happen (./maxDrama maxWrites: a quiet settling or Zoe leaving). Nothing is
+ * written before the end. Refused (ok false) when it is not due any more.
+ */
+export function finishMaxScene(step: RomanceStep, picks: readonly Omit<PickMade, 'heard'>[], now: number = Date.now()): RomanceDone {
+  const none: RomanceDone = { ok: false, points: 0, celebrations: [] };
+  const key = step.maxKey;
+  if (step.kind !== 'max' || !key || !step.heard) return none;
+  let life = loadTownLife();
+  stampSeen(life, now);
+  const clock = liveMaxClock(now);
+  if (!maxSceneDue(key, life, now, clock)) return none;
+  let points = 0;
+  for (const p of picks) {
+    const c = withChoice(life, p.key, p.id, now);
+    life = c.life;
+    if (c.first) points += p.points;
+  }
+  life = withEvent(life, { kind: 'scene', who: step.placeId, at: now, o: step.heard });
+  const by: Record<string, string> = {};
+  for (const p of picks) by[p.key] = p.id;
+  maxWrites(step.heard, by, step.other ?? null).forEach((w, i) => {
+    life = withEvent(life, { kind: w.kind, who: step.placeId, at: now + 1 + i, o: w.o, ...(w.other ? { other: w.other } : {}) });
+  });
+  const progress = loadTownProgress();
+  const device = townDevice();
+  const w = addFriendPoints(progress, step.placeId, points, device);
+  const saved = writeLife(life);
+  stampSeen(life, now);
+  const t = commitTown(w.progress, now);
+  return { ok: saved && t.saved, points: w.points, celebrations: t.celebrations };
+}
+
+/** Quiet settlings with no scene (./maxDrama MaxTick.silent): a promise ended by itself because the other one is no longer dated. */
+export function writeMaxSilent(silent: readonly { o: string; other?: string }[], now: number = Date.now()): boolean {
+  let life = loadTownLife();
+  const before = life;
+  silent.forEach((x, i) => {
+    life = withEvent(life, { kind: 'scene', who: 'cinema', at: now + i, o: x.o, ...(x.other ? { other: x.other } : {}) });
+  });
+  return life === before ? false : writeLife(life);
 }
 
 // ───────────────────────── married life (docs/marriage-plan.md) ─────────────────────────

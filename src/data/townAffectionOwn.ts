@@ -266,7 +266,7 @@ export const AFFECTION_OWN: Readonly<Record<string, OwnAffection>> = {
   // Rico, the taxi driver: never stops talking, Auntie Rosa, the pins on the map, the phone that rings at four
   rico: own('rico', {
     hug: [
-      ["Partner! ...Give me a second. I'm trying to hug quietly.", "Bạn đời ơi! ...Chờ chút. Anh đang cố ôm thật im lặng."],
+      ["Partner! ...Give me a second. I'm trying to hug quietly.", "Cộng sự ơi! ...Chờ chút. Anh đang cố ôm thật im lặng."],
       ["I talk nonstop, I know. But this? This I do in silence.", 'Anh nói không ngừng, anh biết. Nhưng chuyện này anh làm trong im lặng.'],
     ],
     cheek: ['Gold pin. That one gets a gold pin.', 'Ghim vàng. Cái này đáng một cái ghim vàng.'],

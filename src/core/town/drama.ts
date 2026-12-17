@@ -4,6 +4,7 @@
 // what (docs/marriage-plan.md §5). Nothing here is stored: every number is counted again from the book and the clock,
 // so two machines whose books merged agree.
 
+import { maxHoldsGroup } from './maxDrama';
 import { townDay } from './progress';
 import {
   daysOld,
@@ -568,6 +569,8 @@ export function confrontNow(life: TownLife, now: number): string[] | null {
   if (dating.length < 2 || dating.length !== rel.active.length) return null;
   const newest = Math.max(...dating.map((u) => u.start));
   if (now - newest < CONFRONT_AFTER_DAYS * DAY_MS) return null;
+  // Zoe's route: Max's public scene comes first and the group waits a day after it (./maxDrama)
+  if (maxHoldsGroup(life, now)) return null;
   const had = dating.some((u) => u.log.some((e) => e.kind === 'confronted' && e.at >= newest));
   return had ? null : dating.slice(0, CONFRONT_MAX).map((u) => u.who);
 }

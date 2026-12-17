@@ -9,6 +9,8 @@ import { cityCastVoice, cityLineText } from './cityAudio';
 import { parseTownLife, type TownLife } from './life';
 import { benchStory, gossipScene, hostLine, lifeGreeting, radioItem, radioStories, streetLifeLine, type LifeGreeting } from './gossip';
 import { breakupGreeting, type BreakupGreeting } from './breakup';
+import { liveMaxClock } from './maxClock';
+import { maxGreeting, type MaxGreeting } from './maxDrama';
 import { queueRadioNews } from './radioNews';
 import type { ListenScene } from './sceneTypes';
 import { loadTownProgress } from './store';
@@ -64,6 +66,14 @@ export function lifeGreetingNow(placeId: string, plays: (id: string) => number, 
  */
 export function breakupGreetingNow(placeId: string, plays: (id: string) => number, now: number = Date.now()): BreakupGreeting | null {
   return breakupGreeting(placeId, lifeNow(), now, plays);
+}
+
+/**
+ * What the four who feel Max's cold days, a bruised face and Zoe's three days say when the learner stops by (./maxDrama
+ * maxGreeting): in their own voice, from a clip. Null when nothing is due.
+ */
+export function maxGreetingNow(placeId: string, plays: (id: string) => number, now: number = Date.now()): MaxGreeting | null {
+  return maxGreeting(placeId, lifeNow(), now, liveMaxClock(now), plays);
 }
 
 /** Stories queued for Bay FM in this session (once each: a bulletin heard through drops it, ./radioNews). */

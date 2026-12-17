@@ -18,6 +18,7 @@ const facts = (hearts: number, bouquets = 0, rings = 0) => ({ hearts, bouquets, 
 
 import { untoldEpisode } from './episodes';
 import { emptyTownProgress, updateEpisode } from './progress';
+import { MAX_DRAMA_SCENE_IDS } from '../../data/romance/maxDrama';
 import { storiesOfPlace } from '../../data/townStories';
 
 describe('remembered ifEx / unlessEx (any past ex)', () => {
@@ -121,6 +122,8 @@ describe('the way to a wedding', () => {
   });
 });
 
+const drama = (scene: RomanceScene): boolean => MAX_DRAMA_SCENE_IDS.has(scene.id);
+
 describe('the scenes (data/romance)', () => {
   const scenesOf = () => [
     ...SUITORS.flatMap((s) =>
@@ -187,7 +190,7 @@ describe('the scenes (data/romance)', () => {
       expect(seen.has(scene.id), scene.id).toBe(false);
       seen.add(scene.id);
       if (daily) check(scene, 3, 5, options);
-      else check(scene, 4, 9, options);
+      else check(scene, drama(scene) ? 1 : 4, drama(scene) ? 18 : 9, options);
       if (!kid) expect(JSON.stringify(scene), scene.id).not.toContain('{kid}');
     }
     expect(KID_LINES.baby.length).toBeGreaterThanOrEqual(6);

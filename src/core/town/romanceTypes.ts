@@ -54,6 +54,8 @@ export interface ChatLine {
   outfit?: Outfit;
   /** Which way the speaker faces in the portrait from this line on ('side' / 'front', core/town/outfit.ts Pose). */
   pose?: Pose;
+  /** A blow staged in the 3D town when this line comes (Max's drama): 'punch' = the scene's host hits the learner, 'wall' = the host's fist goes into the shutter beside them. Nothing in the portrait. */
+  shot?: 'punch' | 'wall';
   /** An event CG (data/cg.ts id) shown above this line when it comes, if its picture is drawn (docs/portraits/cg.md). */
   cg?: string;
 }
@@ -177,6 +179,14 @@ export interface Suitor {
   endings?: { good?: RomanceScene; later: RomanceScene };
   /** After a "not yet": dates to make up, one a day, each with a key line; one heard right opens the proposal again. */
   mends?: readonly RomanceScene[];
+  /**
+   * Scenes of the route that are not dates (Zoe's: Max's drama in the street and in the shop, data/romance/maxDrama): they
+   * are scenes of the route, so their picks, flags, bond and clips work as every other scene's, but the date steps never
+   * list them (core/town/maxDrama decides when each is played).
+   */
+  extra?: readonly RomanceScene[];
+  /** Flags the rules add to this route's scene memory besides the choices' own (core/town/maxDrama maxFlags): what a line may name. */
+  extraFlags?: readonly string[];
 }
 
 /** A chapter of married life's story (Suitor.story). */
@@ -237,7 +247,7 @@ export function flagsSetIn(scene: RomanceScene): Set<string> {
 /** Every text scene of a suitor, in play order (the clip inventory, the admin page, the tests). */
 export function suitorScenes(s: Suitor): RomanceScene[] {
   const endings = s.endings ? [...(s.endings.good ? [s.endings.good] : []), s.endings.later, ...(s.mends ?? [])] : (s.mends ?? []);
-  return [s.confess, ...s.dates, ...(s.moreDates ?? []), ...(s.again ?? []), s.proposal, ...endings, s.vows, ...s.daily, ...(s.story ?? []), ...(s.baby ? [s.baby] : [])];
+  return [s.confess, ...s.dates, ...(s.moreDates ?? []), ...(s.again ?? []), s.proposal, ...endings, s.vows, ...s.daily, ...(s.story ?? []), ...(s.baby ? [s.baby] : []), ...(s.extra ?? [])];
 }
 
 /** Children: what a child says at each age (data/romance/kids.ts). The child's name is `{kid}`. */

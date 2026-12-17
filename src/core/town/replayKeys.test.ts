@@ -22,6 +22,7 @@ import { suitorScenes } from './romanceTypes';
 import type { TownEpisodeTurn } from './store';
 import { lineForms } from './storyLines';
 import { CAST_VOICES, type CastVoice } from './voices';
+import { maxOthers } from './maxDrama';
 
 let keys: Set<string>;
 beforeAll(() => {
@@ -116,12 +117,15 @@ describe('a town line heard again plays the clip it was first heard with', () =>
       for (const scene of suitorScenes(s)) {
         for (const { line, ref } of everyLine(scene)) {
           // features/town/romance/StoryChat and features/town/cg/MemoriesPanel both play romancePlayback's mode
-          const p = romancePlayback(line, { placeId: s.placeId }, line.en ?? '');
-          if (!p?.clip || !Object.hasOwn(CAST_VOICES, s.placeId)) continue;
-          if (line.who === 'kid') continue; // a child's line needs the child's sex (scenes with a kid: the inventory's own test)
-          expect(p.mode, ref).toBe(line.careful ? 'careful' : 'connected');
-          if (line.careful) careful++;
-          out.push({ k: key(p.mode, p.clip, p.voice), what: `${ref} (${p.mode})` });
+          // (Max's drama: a line with {other} is one clip per name)
+          for (const other of line.en?.includes('{other}') ? maxOthers() : [undefined]) {
+            const p = romancePlayback(line, { placeId: s.placeId, ...(other ? { other } : {}) }, line.en ?? '');
+            if (!p?.clip || !Object.hasOwn(CAST_VOICES, s.placeId)) continue;
+            if (line.who === 'kid') continue; // a child's line needs the child's sex (scenes with a kid: the inventory's own test)
+            expect(p.mode, ref).toBe(line.careful ? 'careful' : 'connected');
+            if (line.careful) careful++;
+            out.push({ k: key(p.mode, p.clip, p.voice), what: `${ref} (${p.mode})` });
+          }
         }
       }
     }

@@ -21,6 +21,8 @@ import { anniversaryDayScene, anniversaryForgotScene, anniversaryLabel, annivers
 import { KID_TOPIC_SCENES } from '../../data/romance/kidTopics';
 import { confrontScene } from './confront';
 import { breakupMemory, breakupSceneOf } from './breakup';
+import { date3IsCold, leftOverExposure, maxAgainWait, maxFlags, maxSceneOf, maxZoeHold, MAX_HOST, realClock, ZOE, SCENE as MAX_SCENE, type MaxClock, type MaxPlayKey } from './maxDrama';
+import { DATE_3_COLD } from '../../data/romance/cinema';
 import { remembered, type RomanceScene, type StoryChapter, type Suitor } from './romanceTypes';
 import { BOND_LOW_FLAG, BOND_PART, heardRight, proposalEnding, routeBond, sceneOpen, setFlags, type SceneMemory } from './romanceBranch';
 import type { DramaScene, QuarrelCause } from './dramaTypes';
@@ -66,6 +68,8 @@ export const STEP_POINTS = {
   anniversary: 20,
   'anniv-forgot': 5,
   'break-up': 0,
+  // Max's drama on Zoe's route (./maxDrama): the scene's own choices pay, the step itself nothing
+  max: 0,
 } as const;
 
 export type RomanceKind = keyof typeof STEP_POINTS;
@@ -110,6 +114,21 @@ export interface RomanceStep {
   heard?: string;
   /** What the scene remembers (docs/romance-branching.md §3): the route's flags and whether there is an ex. */
   memory?: SceneMemory;
+  /** Max's drama (kind 'max'): which scene of ./maxDrama SCENE, and whose face the page shows (the scene's `them` stays Zoe). */
+  maxKey?: MaxPlayKey;
+  host?: string;
+  /** Max's drama: who {other} is in the scene (place / Westbay id). */
+  other?: string;
+}
+
+/**
+ * A scene of Max's drama as a step (never in the lists: ./maxDrama decides when one is due, the page begins it). The scene is
+ * kept to what the route remembers; S8 for the hour (`late`: tomorrow night) and for who {other} is.
+ */
+export function maxStep(life: TownLife, key: MaxPlayKey, now: number, other: string | null, late = false): RomanceStep {
+  const memory = sceneMemory(life, ZOE, now);
+  const scene = maxSceneOf(key, late, other);
+  return { kind: 'max', placeId: ZOE, maxKey: key, host: MAX_HOST[key], ...(other ? { other } : {}), scene: remembered(scene, memory.flags, memory), memory, label: townPlace(MAX_HOST[key])?.resident ?? 'Max', ready: true, need: null, heard: scene.id };
 }
 
 /** The map the learner is on: the town or Westbay (docs/marriage-plan.md §7 "Sống ở đâu"). */
@@ -185,6 +204,8 @@ export interface RomanceFacts {
   present?: boolean;
   /** The learner owns their house in the town (./home): the wedding anniversary is kept there. */
   homeOwned?: boolean;
+  /** Max's drama waits on the game's clock (./maxClock liveMaxClock); omitted: the real time (tests). */
+  maxClock?: MaxClock;
 }
 
 /** Married life's scenes that are played somewhere (data/romance/dramaPlaces); the daily talks stay where the player is. */
@@ -269,6 +290,7 @@ export function sceneMemory(life: TownLife, placeId: string, now: number): Scene
     for (const f of setFlags(life.choices, suitor)) flags.add(f);
     for (const e of Object.values(life.events)) if (e.kind === 'scene' && e.who === placeId && e.o) flags.add(e.o);
     if (suitor.endings && routeBond(life.choices, suitor).share < BOND_PART) flags.add(BOND_LOW_FLAG);
+    if (placeId === ZOE) for (const f of maxFlags(life)) flags.add(f);
   }
   return { flags, hasEx: exesOf(life, now).length > 0 };
 }
@@ -371,9 +393,13 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     // dating others already (docs/marriage-plan.md M5): somebody new is fine, up to three at once
     if (rel.active.length >= CONFRONT_MAX) return [{ kind: 'confess', placeId, scene: suitor.confess, label: 'Tỏ tình', ready: false, need: tl`Đang hẹn hò ${rel.active.length} người cùng lúc rồi`, records: 'dating' }];
     // single: after a breakup or a divorce, a week before anybody
-    const again = rel.active.length ? 0 : courtAgainAt(life, now);
+    // (she left over the public scene: the way back is ./maxDrama's, counted in game days, not the week of any break-up)
+    const again = rel.active.length || (placeId === ZOE && leftOverExposure(life)) ? 0 : courtAgainAt(life, now);
     if (again > now) return [{ kind: 'confess', placeId, scene: suitor.confess, label: 'Tỏ tình', ready: false, need: tl`Còn ${Math.ceil((again - now) / 86400000)} ngày nữa mới mở lòng lại được`, records: 'dating' }];
     const ex = exesOf(life, now).find((e) => e.who === placeId);
+    // she left over the public scene (Max's drama): the way back opens later, and only for somebody who dates nobody else
+    const wait = placeId === ZOE ? maxAgainWait(life, now, facts.maxClock ?? realClock(now)) : null;
+    if (wait) return [{ kind: 'confess', placeId, scene: suitor.confess, label: 'Tỏ tình', ready: false, need: wait, records: 'dating' }];
     // an ex with a pack: the way back is a talk heard right ("Nói chuyện lại"), then they are together again
     if (ex && pack) {
       if (!reconciledWith(life, placeId, now)) {
@@ -414,13 +440,18 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
       const n = datesDone(c);
       if (n < datesNeeded) {
         const step = (['date1', 'date2', 'date3'] as const)[n];
-        return [{ kind: 'date', placeId, scene: again ? courtAgainDate(suitor, flags) : suitor.dates[n], label: tl`Hẹn hò lần ${n + 1}`, ready: !steppedToday && !cold, need: coldNeed ?? (steppedToday ? tomorrow : null), records: step }, breakUp];
+        // Max's drama: Zoe's third date is the cold one while he is cold; the three days after she was told, no date; the second go at her is heard once
+        const zoeHold = placeId === ZOE ? maxZoeHold(life) : null;
+        const scene = again ? courtAgainDate(suitor, flags) : placeId === ZOE && n === 2 && date3IsCold(life) ? DATE_3_COLD : suitor.dates[n];
+        const once = again && scene.id === MAX_SCENE.again2 ? { heard: scene.id } : {};
+        return [{ kind: 'date', placeId, scene, label: tl`Hẹn hò lần ${n + 1}`, ready: !steppedToday && !cold && !zoeHold, need: coldNeed ?? (zoeHold ? tr(zoeHold) : null) ?? (steppedToday ? tomorrow : null), records: step, ...once }, breakUp];
       }
       // a longer courtship: the suitor's more dates, in order, one a day (written down as heard)
       const more = courtDates(suitor, again, flags).slice(3);
       const k = more.findIndex((d) => !heard.ids.has(d.id));
       if (k >= 0) {
-        return [{ kind: 'date', placeId, scene: more[k], label: tl`Hẹn hò lần ${4 + k}`, ready: !steppedToday && !cold, need: coldNeed ?? (steppedToday ? tomorrow : null), heard: more[k].id }, breakUp];
+        const hold = placeId === ZOE ? maxZoeHold(life) : null;
+        return [{ kind: 'date', placeId, scene: more[k], label: tl`Hẹn hò lần ${4 + k}`, ready: !steppedToday && !cold && !hold, need: coldNeed ?? (hold ? tr(hold) : null) ?? (steppedToday ? tomorrow : null), heard: more[k].id }, breakUp];
       }
       // nobody is ever engaged while still seeing somebody else
       const others = rel.active.length > 1;
@@ -531,9 +562,9 @@ export function homeQuarrelStep(life: TownLife, placeId: string, now: number): R
  * Replace {name} / {kid} in a line. The line is looked up in the dictionary first (English interface: the filled
  * line is no dictionary key any more; an English line has no entry and stays as it is).
  */
-export function fillLine(text: string, name: string, kid = ''): string {
+export function fillLine(text: string, name: string, kid = '', other = ''): string {
   const fallback = getLang() === 'en' ? 'the baby' : 'con';
-  return tr(text).replace(/\{name\}/g, name).replace(/\{kid\}/g, kid || fallback);
+  return tr(text).replace(/\{name\}/g, name).replace(/\{kid\}/g, kid || fallback).replace(/\{other\}/g, other);
 }
 
 /** The relationship in a few words for the Sổ tay and the panel ("Đang hẹn hò · 2/3 buổi hẹn"). */

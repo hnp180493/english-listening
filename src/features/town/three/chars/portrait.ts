@@ -9,7 +9,7 @@
 // a portrait on screen asks (`ask`), one at a time; meanwhile the code portrait shows, and a listener
 // (`subscribePortraits`) hears when the avatar's are drawn. At most DRESSED_MAX avatars stay parsed for more pictures.
 
-import { Vector3 } from 'three';
+import { Mesh, MeshBasicMaterial, Vector3, type Material } from 'three';
 import type { CharacterId } from '../contracts';
 import { canDraw3d, canvasOf, charStudio, compileStudio, paint } from '../offscreen';
 import { getTownUi } from '../../townUi';
@@ -162,7 +162,7 @@ function avatarPortrait(id: CharacterId, size: number, mood: Mood, opts: Portrai
     dressed.delete(who);
     dressed.set(who, person);
     const out = canvasOf(size, size);
-    if (drawAvatar(person, out, mood)) {
+    if (drawAvatar(person, out, mood, id === 'player')) {
       remember(key, out);
       return out;
     }
@@ -227,7 +227,7 @@ function want(id: CharacterId, who: string, size: number, opts: PortraitOptions)
     for (const s of asked)
       for (const m of MOODS) {
         const out = canvasOf(s, s);
-        if (drawAvatar(person, out, m)) remember(`a|${who}|${s}|${m}`, out);
+        if (drawAvatar(person, out, m, who.startsWith('player|'))) remember(`a|${who}|${s}|${m}`, out);
       }
     version++;
     for (const fn of [...listeners]) fn();
@@ -286,10 +286,95 @@ export async function dressAvatar(id: CharacterId, opts: PortraitOptions, gone: 
 }
 
 const _top = new Vector3();
+/** Where the eyes are in a drawn avatar portrait, in its pixels (left = the one on the picture's left). */
+export interface FacePoints {
+  left: { x: number; y: number };
+  right: { x: number; y: number };
+}
+const faces = new WeakMap<HTMLCanvasElement, FacePoints>();
+/** The eyes of a portrait this module drew from an avatar (null for any other picture): the bruise is placed from them. */
+export function portraitFace(canvas: HTMLCanvasElement): FacePoints | null {
+  return faces.get(canvas) ?? null;
+}
 const TAN_HALF = Math.tan((25 * Math.PI) / 360);
 
+
+const IRIS = new MeshBasicMaterial({ color: 0xff00ff });
+const BLACK = new MeshBasicMaterial({ color: 0x000000 });
+const NONE = new MeshBasicMaterial({ visible: false });
+
+/**
+ * Where the two irises are in the picture just drawn (the learner's portrait, for the bruise): the same scene drawn once more
+ * with the iris materials flat magenta, the hair flat black (it hides an eye as it does in the picture) and the rest not drawn, and the magenta found in the pixels. Exact for any avatar,
+ * since it is the eyes as they are on this picture (what the hair hides is hidden here too). null when two eyes cannot be told.
+ */
+function probeEyes(st: ReturnType<typeof charStudio>, person: Character3DPlus, out: HTMLCanvasElement): FacePoints | null {
+  const swapped: [Mesh, Material | Material[]][] = [];
+  person.root.traverse((o) => {
+    const m = o as Mesh;
+    if (!m.isMesh) return;
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    swapped.push([m, m.material]);
+    const next = mats.map((x) => (/iris/i.test(x.name ?? '') ? IRIS : /hair/i.test(x.name ?? '') ? BLACK : NONE));
+    m.material = Array.isArray(m.material) ? next : next[0];
+  });
+  const probe = canvasOf(out.width, out.height);
+  let ok = false;
+  try {
+    ok = paint(st, probe);
+  } finally {
+    for (const [m, mat] of swapped) m.material = mat;
+  }
+  if (!ok) return null;
+  const w = probe.width;
+  const h = probe.height;
+  let data: Uint8ClampedArray;
+  try {
+    data = probe.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data;
+  } catch {
+    return null;
+  }
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (data[i + 3] > 128 && data[i] > 90 && data[i + 2] > 90 && data[i + 1] < 70) {
+        xs.push(x);
+        ys.push(y);
+      }
+    }
+  if (xs.length < 6) return null;
+  // two clusters: split at the widest gap between the columns that hold iris pixels
+  const cols = [...new Set(xs)].sort((a, b) => a - b);
+  let gapAt = -1;
+  let gap = 0;
+  for (let i = 1; i < cols.length; i++) {
+    if (cols[i] - cols[i - 1] > gap) {
+      gap = cols[i] - cols[i - 1];
+      gapAt = cols[i];
+    }
+  }
+  if (gap < Math.max(3, w * 0.02)) return null;
+  const mean = (pick: (i: number) => boolean) => {
+    let sx = 0;
+    let sy = 0;
+    let n = 0;
+    for (let i = 0; i < xs.length; i++) {
+      if (!pick(i)) continue;
+      sx += xs[i];
+      sy += ys[i];
+      n++;
+    }
+    return n ? { x: sx / n, y: sy / n } : null;
+  };
+  const left = mean((i) => xs[i] < gapAt);
+  const right = mean((i) => xs[i] >= gapAt);
+  return left && right ? { left, right } : null;
+}
+
 /** Draw a dressed avatar head and shoulders into `out` with this expression. */
-function drawAvatar(person: Character3DPlus, out: HTMLCanvasElement, mood: Mood): boolean {
+function drawAvatar(person: Character3DPlus, out: HTMLCanvasElement, mood: Mood, probe = false): boolean {
   const anim = person.animator;
   anim.mood = 'neutral';
   anim.feel = mood === 'neutral' ? null : mood;
@@ -322,6 +407,10 @@ function drawAvatar(person: Character3DPlus, out: HTMLCanvasElement, mood: Mood)
   cam.updateProjectionMatrix();
   const drawn = paint(st, out);
   cam.fov = 24;
+  if (drawn && probe) {
+    const f = probeEyes(st, person, out);
+    if (f) faces.set(out, f);
+  }
   st.scene.remove(person.root);
   return drawn;
 }

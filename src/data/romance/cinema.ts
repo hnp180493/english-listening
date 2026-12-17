@@ -28,12 +28,43 @@
 //
 // Before her yes she says "tôi" / "bạn"; after it she says "em" and he says "anh". Visual language of her CGs:
 // cinematic teal + tungsten / neon magenta-amber, marquee bokeh, film grain — not Lily's soft daylight park look.
-import type { Suitor } from '../../core/town/romanceTypes';
+import type { RomanceScene, Suitor } from '../../core/town/romanceTypes';
+import { MAX_AGAIN_2, MAX_EXTRA_SCENES, MAX_FLAGS } from './maxDrama';
+
+/**
+ * Date 3 when Max is still cold (docs/drafts/max-drama-draft.md §7 "Lạnh"): he does not speak to the learner and there is
+ * nothing to answer. The same scene as `cinema-date-3` in everything else; core/town/maxDrama plays this one on `max-cold`.
+ */
+export const DATE_3_COLD: RomanceScene = {
+  id: 'cinema-date-3-cold',
+  title: 'Hẹn hò lần ba: suất chiếu riêng',
+  scene: 'Nửa đêm, rạp vắng tanh, Zoe chiếu bộ phim cũ cô thích nhất lên màn hình lớn cho riêng hai người.',
+  lines: [
+    { who: 'them', en: 'Welcome to my private screening. Tonight: the film I watched a hundred times as a kid.', vi: 'Chào mừng đến suất chiếu riêng của em. Tối nay: bộ phim em xem cả trăm lần hồi nhỏ.', mood: 'excited' },
+    { who: 'you', en: 'A hundred times? Do you know all the lines?', vi: 'Cả trăm lần? Em thuộc hết lời thoại à?' },
+    { who: 'them', en: "All of them. And I do the voices. You've been warned.", vi: 'Thuộc hết. Còn nhại cả giọng nữa. Báo trước rồi đấy.', mood: 'laugh' },
+    { who: 'them', en: 'I was so shy at school. These people on the screen were my only friends.', vi: 'Hồi đi học em nhút nhát lắm. Mấy người trên màn hình này là bạn duy nhất của em.', mood: 'wistful', cg: 'zoe-cg-midnight-screening' },
+    { who: 'narr', vi: 'Tiếng gõ cửa sảnh. Max đứng ở ngưỡng cửa, túi bỏng ngô trên tay. Anh đặt xuống ghế gần cửa, không bước vào.' },
+    { who: 'other', as: 'phone', en: 'Popcorn. Extra butter.', vi: 'Bỏng ngô. Thêm bơ.' },
+    { who: 'other', as: 'phone', en: 'Tell him something, Zoe.', vi: 'Em nhắn lại cậu ta giúp anh, Zoe.' },
+    { who: 'other', as: 'phone', en: 'He makes you cry, I fix his phone. Country music.', vi: 'Cậu ta làm em khóc, anh sửa điện thoại cậu ta. Nhạc đồng quê.' },
+    { who: 'narr', vi: 'Max không cười. Zoe cũng không. Một nhịp dài.' },
+    { who: 'them', en: '...That was a joke, wasn\'t it?', vi: '...Đó là câu đùa, đúng không?', mood: 'confused' },
+    { who: 'other', as: 'phone', en: 'Meant to be.', vi: 'Lẽ ra là vậy.' },
+    { who: 'them', en: 'First joke in a long while. Bad one. But one.', vi: 'Câu đùa đầu tiên sau một thời gian dài. Dở lắm. Nhưng vẫn là một câu.', mood: 'gentle' },
+    { who: 'them', en: "Extra butter. He remembers everything I like. And I never told him I hate his country music. He just knew.", vi: 'Thêm bơ. Anh ấy nhớ hết cái em thích. Còn em chưa bao giờ nói là em ghét nhạc đồng quê của anh ấy. Anh ấy tự biết.', mood: 'gentle' },
+    { who: 'them', en: "There's a note on the bag. 'Don't cry at the sad part.'", vi: 'Trên túi có mảnh giấy. "Đừng khóc ở đoạn buồn."', mood: 'surprised' },
+    { who: 'them', en: "Okay. Now I'm crying anyway. Shh. My favorite scene.", vi: 'Rồi. Đằng nào em cũng khóc rồi. Suỵt. Cảnh em thích nhất đấy.', mood: 'moved' },
+  ],
+};
 
 export const SUITOR: Suitor = {
   placeId: 'cinema',
   courtedBy: 'male',
   past: ['cinema:date-with-max'],
+  // Max's drama in the street and in the shop (data/romance/maxDrama, core/town/maxDrama)
+  extra: [...MAX_EXTRA_SCENES, DATE_3_COLD],
+  extraFlags: [...MAX_FLAGS],
   confess: {
     id: 'cinema-confess',
     title: 'Hoa cúc ở sảnh rạp',
@@ -137,19 +168,36 @@ export const SUITOR: Suitor = {
       id: 'cinema-date-2',
       title: 'Hẹn hò lần hai: giờ vàng ở cầu câu',
       scene: 'Chiều tà ở cầu câu. Zoe dựng điện thoại trên một cái giá nhỏ để quay hồ lúc hoàng hôn.',
+      // Max's drama (docs/drafts/max-drama-draft.md §6): the frame and the three choices stay; Max speaks. What the learner
+      // said to Max in the street (S1) is a flag (max-sorry / the argued option / max-dared); with no S1 yet none of it plays
       lines: [
-        { who: 'them', en: 'Golden hour! Ten minutes of perfect light. Stand there. No, there. Perfect.', vi: 'Giờ vàng! Mười phút ánh sáng đẹp nhất. Đứng đó. Không, chỗ kia. Hoàn hảo.', mood: 'excited' },
+        { who: 'them', en: 'Golden hour! Ten minutes of perfect light. Stand there. No, there. Perfect.', vi: 'Giờ vàng! Mười phút ánh sáng đẹp nhất. Đứng đó. Không, chỗ kia. Hoàn hảo.', mood: 'excited', unless: 'max-dared' },
+        { who: 'them', en: "Golden hour. Ten minutes. ...I'm still angry about the shutter. Stand there.", vi: 'Giờ vàng. Mười phút. ...Em vẫn còn giận chuyện cửa cuốn. Anh đứng đó.', mood: 'serious', if: 'max-dared' },
         { who: 'you', en: 'Am I in your film now?', vi: 'Giờ anh được vào phim của em à?' },
-        { who: 'them', en: "You're an extra. Extras don't talk. Now look at the lake like you're sad.", vi: 'Anh là diễn viên quần chúng. Quần chúng không được nói. Giờ nhìn ra hồ như đang buồn đi.', mood: 'tease' },
+        { who: 'them', en: "You're an extra. Extras don't talk. Now look at the lake like you're sad.", vi: 'Anh là diễn viên quần chúng. Quần chúng không được nói. Giờ nhìn ra hồ như đang buồn đi.', mood: 'tease', unless: 'max-dared' },
+        { who: 'them', en: "You're an extra on probation. Lake.", vi: 'Anh là diễn viên quần chúng đang bị theo dõi. Nhìn hồ đi.', mood: 'serious', if: 'max-dared' },
+        { who: 'them', en: "Emma says Max told her you said sorry. ...Thanks. But I said my own sorry. Don't carry mine.", vi: 'Emma bảo Max kể anh đã xin lỗi. ...Cảm ơn. Nhưng em xin lỗi anh ấy rồi. Đừng gánh phần của em.', mood: 'gentle', if: 'max-sorry' },
+        { who: 'them', en: "Ben says you and Max had words. ...I'm not a prize. Nothing to win here. Don't try.", vi: 'Ben bảo anh với Max có chuyện. ...Em không phải giải thưởng. Ở đây chẳng có gì để thắng. Đừng cố.', mood: 'serious', if: 'cinema-max-1-b' },
         { who: 'narr', vi: 'Tiếng bước chân trên ván cầu. Max đặt cái chân máy Zoe để quên ở tiệm xuống, rồi nhìn thẳng bạn.' },
         { who: 'narr', vi: 'Gió thổi mạnh. Không ai nói gì. Chiếc phao trên mặt hồ khẽ chìm xuống.', cg: 'zoe-cg-max-on-pier' },
+        { who: 'other', as: 'phone', en: 'Your tripod. Left it at the shop.', vi: 'Chân máy của em. Em bỏ quên ở tiệm.' },
+        { who: 'them', en: 'Thanks, Max.', vi: 'Cảm ơn anh, Max.', mood: 'gentle' },
+        { who: 'narr', vi: 'Max quay sang bạn. Không nói gì rất lâu.' },
+        { who: 'other', as: 'phone', en: 'Held that tripod two hours once. Wrong light, she said. My shadow.', vi: 'Có lần tôi cầm chân máy hai tiếng. Cô ấy bảo sai ánh sáng. Là cái bóng của tôi.' },
+        { who: 'other', as: 'phone', en: "You said sorry. Fine. Not done with you.", vi: 'Cậu xin lỗi. Được. Tôi chưa xong với cậu.', if: 'max-sorry' },
+        { who: 'other', as: 'phone', en: 'Keep your distance. I\'ll keep mine.', vi: 'Cậu giữ khoảng cách. Tôi cũng vậy.', if: 'cinema-max-1-b' },
+        { who: 'other', as: 'phone', en: "Tell him I'm not here for him.", vi: 'Em bảo cậu ta là anh không đến vì cậu ta.', if: 'max-dared' },
+        { who: 'them', en: 'Tell him yourself, Max.', vi: 'Anh tự nói với anh ấy đi, Max.', mood: 'serious', if: 'max-dared' },
+        { who: 'other', as: 'phone', en: 'No.', vi: 'Thôi.', if: 'max-dared' },
+        { who: 'other', as: 'phone', en: 'Well?', vi: 'Sao?', unless: 'max-dared' },
         { who: 'narr', vi: 'Max nói nhỏ với Zoe vài câu, rồi đi về phía thị trấn, không nhìn lại.' },
         { who: 'them', en: "He says my phone is fixed. And he asked me not to bring you to his shop.", vi: 'Anh ấy bảo điện thoại em sửa xong rồi. Và dặn em đừng dẫn anh tới tiệm.', mood: 'sad' },
         { who: 'them', en: 'We lost the golden hour. But I got you looking sad at the lake. No acting needed.', vi: 'Mất giờ vàng rồi. Nhưng em quay được cảnh anh buồn nhìn ra hồ. Khỏi cần diễn.', mood: 'tease' },
+        { who: 'them', en: "I'm not choosing between you two every time you're in the same place. I chose. I make my own calls.", vi: 'Em sẽ không chọn lại mỗi lần hai người đứng cùng một chỗ. Em chọn rồi. Em tự quyết.', mood: 'serious', if: 'max-s1' },
         { who: 'them', en: 'I chose you. And I would choose you again.', vi: 'Em đã chọn anh. Và em sẽ lại chọn anh lần nữa.', mood: 'love', pose: 'front' },
       ],
       choice: {
-        after: 4,
+        after: 18,
         q: 'Max đứng đó nhìn bạn. Bạn nói gì với anh ấy?',
         options: [
           {
@@ -157,21 +205,33 @@ export const SUITOR: Suitor = {
             en: "Max, I'm sorry. It wasn't fair to you, and I know it.",
             vi: 'Max, tôi xin lỗi. Như thế là không công bằng với anh, tôi biết.',
             points: 20,
-            reply: [{ who: 'them', en: "He didn't nod. But he heard you. That's a lot for Max.", vi: 'Anh ấy không gật đầu. Nhưng anh ấy nghe rồi. Với Max thế là nhiều lắm.', mood: 'gentle' }],
+            reply: [
+              { who: 'other', as: 'phone', en: 'Heard you.', vi: 'Nghe rồi.' },
+              { who: 'other', as: 'phone', en: "Already said it. I'm not deaf.", vi: 'Nói rồi. Tôi đâu có điếc.', if: 'max-sorry' },
+              { who: 'other', as: 'phone', en: 'I swung at a wall next to your head. That\'s mine. Not yours.', vi: 'Tôi đã nện vào bức tường cạnh đầu cậu. Đó là phần của tôi. Không phải của cậu.', if: 'max-dared' },
+              { who: 'them', en: "He didn't nod. But he heard you. That's a lot for Max.", vi: 'Anh ấy không gật đầu. Nhưng anh ấy nghe rồi. Với Max thế là nhiều lắm.', mood: 'gentle' },
+            ],
           },
           {
             id: 'cinema-date-2-b',
             en: "(You say nothing and take Zoe's hand.)",
             vi: '(Bạn im lặng, nắm lấy tay Zoe.)',
             points: 10,
-            reply: [{ who: 'them', en: "Okay. Okay. I'm alright.", vi: 'Được rồi. Được rồi. Em ổn mà.', mood: 'gentle' }],
+            reply: [
+              { who: 'narr', vi: 'Max nhìn hai bàn tay đang nắm nhau.' },
+              { who: 'other', as: 'phone', en: 'Right.', vi: 'Phải rồi.' },
+              { who: 'them', en: "Okay. Okay. I'm alright.", vi: 'Được rồi. Được rồi. Em ổn mà.', mood: 'gentle' },
+            ],
           },
           {
             id: 'cinema-date-2-c',
             en: 'This is between me and Zoe now, mate.',
             vi: 'Giờ đây là chuyện của tôi với Zoe rồi, anh bạn.',
             points: -10,
-            reply: [{ who: 'them', en: "Don't. Don't talk to him like that. Please.", vi: 'Đừng. Đừng nói với anh ấy kiểu đó. Em xin anh.', mood: 'hurt' }],
+            reply: [
+              { who: 'other', as: 'phone', en: 'Yeah. It is. Always was.', vi: 'Ừ. Đúng thế. Lúc nào cũng vậy.' },
+              { who: 'them', en: "Don't. Don't talk to him like that. Please.", vi: 'Đừng. Đừng nói với anh ấy kiểu đó. Em xin anh.', mood: 'hurt' },
+            ],
           },
         ],
       },
@@ -185,8 +245,18 @@ export const SUITOR: Suitor = {
         { who: 'you', en: 'A hundred times? Do you know all the lines?', vi: 'Cả trăm lần? Em thuộc hết lời thoại à?' },
         { who: 'them', en: "All of them. And I do the voices. You've been warned.", vi: 'Thuộc hết. Còn nhại cả giọng nữa. Báo trước rồi đấy.', mood: 'laugh' },
         { who: 'them', en: 'I was so shy at school. These people on the screen were my only friends.', vi: 'Hồi đi học em nhút nhát lắm. Mấy người trên màn hình này là bạn duy nhất của em.', mood: 'wistful', cg: 'zoe-cg-midnight-screening' },
-        { who: 'narr', vi: 'Có tiếng gõ cửa sảnh. Max đặt một túi bỏng ngô xuống ghế gần cửa — không bước vào — rồi đi.' },
-        { who: 'them', en: "Extra butter. He remembers everything I like. And I never told him what I hate: his country music.", vi: 'Thêm bơ. Cái gì em thích anh ấy cũng nhớ. Còn cái em ghét thì em chưa bao giờ dám nói: nhạc đồng quê của anh ấy.', mood: 'gentle' },
+        // Max's drama (docs/drafts/max-drama-draft.md §7): he knocks and stays in the doorway; what he says to the learner turns on
+        // how far he has thawed (max-warm / max-mid / max-cold: core/town/maxDrama, mid when the street scene never was);
+        // the cold one is the other scene `cinema-date-3-cold` (he speaks to Zoe only, and there is nothing to answer)
+        { who: 'narr', vi: 'Tiếng gõ cửa sảnh. Max đứng ở ngưỡng cửa, túi bỏng ngô trên tay. Anh đặt xuống ghế gần cửa, không bước vào.' },
+        { who: 'other', as: 'phone', en: 'Extra butter. For Zoe. Not you.', vi: 'Thêm bơ. Cho Zoe. Không phải cậu.' },
+        { who: 'other', as: 'phone', en: 'She hates country music. Never told me. I knew.', vi: 'Cô ấy ghét nhạc đồng quê. Chưa bao giờ nói. Tôi biết.' },
+        { who: 'other', as: 'phone', en: 'You make her cry, I fix your phone. Country music. Forever.', vi: 'Cậu làm cô ấy khóc, tôi sửa điện thoại cậu. Nhạc đồng quê. Mãi mãi.' },
+        { who: 'other', as: 'phone', en: 'Found it funny again.', vi: 'Lại thấy nó buồn cười rồi.', if: 'max-warm' },
+        { who: 'other', as: 'phone', en: 'Still not funny. Said it, though.', vi: 'Vẫn chưa buồn cười. Nhưng nói rồi.', if: 'max-mid' },
+        { who: 'narr', vi: 'Max bật cười một tiếng ngắn rồi đi.', if: 'max-warm' },
+        { who: 'narr', vi: 'Max gật nhẹ về phía Zoe, không về phía bạn. Rồi anh đi.', if: 'max-mid' },
+        { who: 'them', en: "Extra butter. He remembers everything I like. And I never told him I hate his country music. He just knew.", vi: 'Thêm bơ. Anh ấy nhớ hết cái em thích. Còn em chưa bao giờ nói là em ghét nhạc đồng quê của anh ấy. Anh ấy tự biết.', mood: 'gentle' },
         { who: 'them', en: "There's a note on the bag. 'Don't cry at the sad part.'", vi: 'Trên túi có mảnh giấy. "Đừng khóc ở đoạn buồn."', mood: 'surprised' },
         { who: 'them', en: "Okay. Now I'm crying anyway. Shh. My favorite scene.", vi: 'Rồi. Đằng nào em cũng khóc rồi. Suỵt. Cảnh em thích nhất đấy.', mood: 'moved' },
       ],
@@ -573,9 +643,11 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Cửa sảnh mở. Max bước vào, đặt một ổ cứng nhỏ lên tay ghế cạnh Zoe.' },
         { who: 'them', en: 'He kept a copy of my whole edit. From when he fixed my laptop last week.', vi: 'Anh ấy giữ một bản sao cả bản dựng của em. Từ hồi sửa laptop cho em tuần trước.', mood: 'surprised', cg: 'zoe-cg-backup' },
         { who: 'them', en: 'Tom saw me crying in the ticket booth. He called Max.', vi: 'Tom thấy em khóc trong quầy vé. Anh ấy gọi cho Max.', mood: 'moved' },
-        { who: 'them', en: "And he says if you ever make me cry, he'll fix your phone so it only plays country music.", vi: 'Còn bảo nếu anh mà làm em khóc, anh ấy sẽ sửa điện thoại anh để nó chỉ phát nhạc đồng quê.', mood: 'laugh' },
-        { who: 'you', en: "Tell him that's fair.", vi: 'Bảo anh ấy là công bằng đấy.' },
-        { who: 'narr', vi: 'Max bật cười. Lần đầu tiên, anh gật đầu với bạn. Rồi anh đi ra, khép cửa sảnh.' },
+        // Max's drama (docs/drafts/max-drama-draft.md §7): his nod is earned, not a joke at the learner's expense
+        { who: 'other', as: 'phone', en: 'Hit you. Still sorry.', vi: 'Đánh cậu. Vẫn thấy có lỗi.', if: 'max-hit' },
+        { who: 'other', as: 'phone', en: "Last scene's the big one. Drop the lights, I'll know.", vi: 'Cảnh cuối là cảnh lớn nhất. Cậu làm rơi đèn, tôi biết.' },
+        { who: 'you', en: "I won't.", vi: 'Tôi sẽ không làm rơi.' },
+        { who: 'narr', vi: 'Max gật đầu với bạn, lần đầu tiên, rồi đi ra, khép cửa sảnh.' },
         { who: 'them', en: "We keep the new last scene. Ours is better. And Iris? I never called. She'll see it tomorrow.", vi: 'Mình giữ cảnh cuối mới. Cảnh của mình hay hơn. Còn Iris á? Em chưa hề gọi. Mai chị ấy sẽ xem.', mood: 'determined', pose: 'front' },
       ],
     },
@@ -600,6 +672,7 @@ export const SUITOR: Suitor = {
   // a second courtship after the crisis's break-up (Suitor.again): she shot the last scene alone and premiered without
   // him (date 9 never heard), so this date stands in for the first date's replay
   again: [
+    MAX_AGAIN_2,
     {
       id: 'cinema-again-1',
       title: 'Hẹn hò lại: một vé suất cuối',

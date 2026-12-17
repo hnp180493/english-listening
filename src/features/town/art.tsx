@@ -1,11 +1,13 @@
 // Small game pictures drawn as DOM over the stage: the xu coin, the friendship hearts, a resident's portrait and
 // the "somebody is speaking" bars. Their colours are game art (engine/palette HUD_ART), passed inline.
 
+import { useBruised } from './romance/useBruise';
+import { paintBruise } from './romance/bruisePaint';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { townPlace } from '../../data/town';
 import type { CharacterId } from './engine/sim';
 import { HUD_ART } from './engine/palette';
-import { portraitsVersion, renderPortrait, subscribePortraits } from './three/chars/portrait';
+import { portraitFace, portraitsVersion, renderPortrait, subscribePortraits } from './three/chars/portrait';
 import { useTownUi } from './townUi';
 import { useTownGame } from '../../core/town/gameStore';
 import { sheetCell, type PortraitMood } from './portraitSheet';
@@ -114,6 +116,10 @@ export function Portrait({
   const avatars = useSyncExternalStore(subscribePortraits, portraitsVersion, portraitsVersion);
   // the learner's portrait wears what the wardrobe has on, the same as the body in the town
   const worn = useTownGame().look;
+  // Max hit the learner (docs/town.md §43): a bruise over their portrait for a few game days
+  // (its strength in 20 steps: the picture is painted again only when the mark has visibly faded)
+  const bruise = useBruised();
+  const hurt = placeId === 'player' ? Math.round(bruise * 20) / 20 : 0;
   const wornHat = placeId === 'player' ? (worn.hat?.id ?? null) : null;
   const wornOutfit = placeId === 'player' ? (worn.outfit?.color ?? null) : null;
   useLayoutEffect(() => {
@@ -124,8 +130,14 @@ export function Portrait({
     const px = Math.round(size * Math.min(3, window.devicePixelRatio || 1));
     if (c.width !== px) c.width = c.height = px;
     ctx.clearRect(0, 0, px, px);
-    ctx.drawImage(renderPortrait(placeId, px, mood, { ask: true, hat: wornHat, outfit: wornOutfit }), 0, 0, px, px);
-  }, [placeId, size, mood, look, useDrawn, people, avatars, wornHat, wornOutfit]);
+    const src = renderPortrait(placeId, px, mood, { ask: true, hat: wornHat, outfit: wornOutfit });
+    ctx.drawImage(src, 0, 0, px, px);
+    if (hurt > 0) {
+      const f = portraitFace(src);
+      const k = px / (src.width || px);
+      paintBruise(c, hurt, size, f && { left: { x: f.left.x * k, y: f.left.y * k }, right: { x: f.right.x * k, y: f.right.y * k } });
+    }
+  }, [placeId, size, mood, look, useDrawn, people, avatars, wornHat, wornOutfit, hurt]);
   // the conversation's face on the person in the world, while it lasts
   useEffect(() => (world && placeId !== 'player' ? setTalkFace(placeId, mood) : undefined), [world, placeId, mood]);
   const name = given ?? (placeId === 'player' ? 'Bạn' : (townPlace(placeId)?.resident ?? ''));

@@ -280,6 +280,15 @@ const rules: Record<string, string> = {
   'Lặng lẽ đi': 'Leave quietly',
   'Bạn rời đi thế nào?': 'How do you leave?',
   'Bạn nói với họ thế nào?': 'How do you tell them?',
+  'Zoe cần thời gian: bạn có ba ngày để chấm dứt với người kia': 'Zoe needs time: you have three days to end it with the other one',
+  'Zoe sẽ không nhìn ra bạn nếu bạn còn hẹn người khác': 'Zoe won\'t look at you while you are still dating someone else',
+  'Zoe cần thêm ít ngày nữa': 'Zoe needs a few more days',
+  'Điện thoại trong túi bạn rung lên. Là {other}, gọi tới giữa lúc đó. Bạn lỡ bấm nhận. Cả phố nghe được.': 'Your phone buzzes in your pocket. It\'s {other}, calling right then. You answer by accident. The whole street can hear.',
+  'Máy tắt. Có người chạy đi gọi Zoe.': 'The line goes dead. Someone runs to get Zoe.',
+  'Max · S8 tối nay': 'Max · S8 tonight',
+  'Max · S8 tối mai (sau 20 giờ)': 'Max · S8 tomorrow night (after 20:00)',
+  'Max · S8, người kia ở Westbay (gọi điện)': 'Max · S8, the other one is in Westbay (phone)',
+  'Max · S8-V2 (nhóm đã nói chuyện trước)': 'Max · S8-V2 (the group had it out first)',
 };
 
 export default rules;

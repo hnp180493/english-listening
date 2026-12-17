@@ -33,6 +33,8 @@ export const OPENING_MOOD: Readonly<Record<RomanceKind, PortraitMood>> = {
   apology: 'pout',
   // several partners at once have it out with the learner (Lily's and Zoe's angry cell; the rest fall back to the sulk)
   confront: 'angry',
+  // Max's drama on Zoe's route (docs/town.md §43): he has it out with the learner
+  max: 'pout',
   // hurt, not angry: the one who was forgotten, the one who says it is over
   'anniv-forgot': 'sad',
   'break-up': 'sad',
@@ -42,7 +44,7 @@ export const OPENING_MOOD: Readonly<Record<RomanceKind, PortraitMood>> = {
 };
 
 /** The kinds whose scenes are hard: no grin, no smile of the opening kind, until a line says the mood has changed. */
-export const HARD_KINDS: readonly RomanceKind[] = ['quarrel', 'cold', 'separation', 'apology', 'confront', 'anniv-forgot', 'break-up', 'consider', 'parting', 'mediation'];
+export const HARD_KINDS: readonly RomanceKind[] = ['quarrel', 'cold', 'separation', 'apology', 'confront', 'max', 'anniv-forgot', 'break-up', 'consider', 'parting', 'mediation'];
 
 /** Their face as a scene begins: shy at a confession, taken by surprise at a proposal, moved at the wedding. */
 export function openingMood(kind: RomanceStep['kind'], step?: { meetOk?: boolean }): PortraitMood {

@@ -237,7 +237,7 @@ Câu chung còn giữ: 24 câu cử chỉ (đã có clip giọng người này).
 
 | Khi nào | English | Tiếng Việt |
 |---|---|---|
-| ✏️ Ôm | Partner! ...Give me a second. I'm trying to hug quietly. | Bạn đời ơi! ...Chờ chút. Anh đang cố ôm thật im lặng. |
+| ✏️ Ôm | Partner! ...Give me a second. I'm trying to hug quietly. | Cộng sự ơi! ...Chờ chút. Anh đang cố ôm thật im lặng. |
 | Ôm | I talk nonstop, I know. But this? This I do in silence. | Anh nói không ngừng, anh biết. Nhưng chuyện này anh làm trong im lặng. |
 | Hôn má | Gold pin. That one gets a gold pin. | Ghim vàng. Cái này đáng một cái ghim vàng. |
 | ✏️ Hôn (đính hôn / cưới) | Whatever's ringing, it can wait. | Cái gì đang reo thì để đó. Chờ được. |

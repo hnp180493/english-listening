@@ -10,7 +10,7 @@ import { loadTownLife } from '../../../core/town/lifeStore';
 import { upsetNow } from '../upset';
 import { pastFact } from '../../../core/town/romance';
 import { loadTownProgress } from '../../../core/town/store';
-import { breakupGreetingNow, lifeGreetingNow } from '../../../core/town/gossipStore';
+import { breakupGreetingNow, lifeGreetingNow, maxGreetingNow } from '../../../core/town/gossipStore';
 import type { PlaceId } from '../../../data/townWorld';
 import type { Near } from '../engine/stage';
 import { getTownUi, setTownUi } from '../townUi';
@@ -66,7 +66,7 @@ export function useGreeting(near: Near, enabled: boolean, onGreet?: (placeId: Pl
       const progress = loadTownProgress();
       // a word about the learner's own life first (the wedding week, a separation, a divorce: core/town/gossip.ts)
       // the break-up of the last 7 days (the ex's own lines, a neighbour's gossip) comes before any other word about the learner's life
-      const life = breakupGreetingNow(nearId, (g) => ui.said[g] ?? 0, now) ?? lifeGreetingNow(nearId, (g) => ui.said[g] ?? 0, now);
+      const life = breakupGreetingNow(nearId, (g) => ui.said[g] ?? 0, now) ?? maxGreetingNow(nearId, (g) => ui.said[g] ?? 0, now) ?? lifeGreetingNow(nearId, (g) => ui.said[g] ?? 0, now);
       const line: Greeting | null = life ? { id: life.id, who: 'them', text: life.text, vi: life.vi, tier: 0 } : pickGreeting(
         nearId,
         friendHearts(progress, nearId),
