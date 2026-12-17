@@ -56,9 +56,12 @@ import { KID_LINES, SUITORS } from '../data/romance';
 import { KID_TOPIC_SCENES } from '../data/romance/kidTopics';
 import { QUICK_CHATS, quickChatPlan } from '../data/quickChats';
 import type { QuickChat } from './town/quickChatTypes';
-import { CAST_VOICES } from './town/voices';
+import { CAST_VOICES, guestKey } from './town/voices';
+import { GOLD_EPISODES } from '../data/gold';
+import { goldWorldLines } from './town/goldLines';
+import type { GoldWorldLine } from './town/story';
 import { maxGreetingLines, maxOthers, nameOfPerson } from './town/maxDrama';
-import { PLAYER_FEMALE, romanceAudioText, romanceVoice, type SceneCast } from './town/romanceAudio';
+import { PLAYER_FEMALE, playerGenderWith, romanceAudioText, romanceVoice, type SceneCast } from './town/romanceAudio';
 import { dramaClipLines } from './town/dramaAudio';
 import { affectionClipLines } from './town/affectionLines';
 import { LIFE_GREETINGS } from '../data/gossip/greetings';
@@ -159,6 +162,8 @@ export interface InventoryContent {
   shadowSuggestions: readonly string[];
   /** "Chuyện ở thị trấn" episodes: every line (each option of a choice, each variant), connected + careful, in its speaker's voice. */
   stories: readonly StoryEpisode[];
+  /** The golden episodes ("Chuyện riêng", data/gold): said in the cast's voices. */
+  golds?: readonly StoryEpisode[];
   /** The residents' arcs ("Thân thiết"): gift reactions and greetings, in the resident's voice (their episodes are in `stories`). */
   arcs?: readonly ResidentArc[];
   /** Quick chats (data/quickChats): the resident's lines in their voice, both modes; the learner's in both player voices. */
@@ -203,7 +208,7 @@ export interface InventoryContent {
   /** "Thân mật" (core/town/affectionLines): what the partners and the children say in an act, in each voice. */
   affection?: ReturnType<typeof affectionClipLines>;
   /** "The town knows" (core/town/gossip.ts): each resident's two greetings about the learner's life, connected only (useGreeting plays them connected). */
-  lifeGreetings?: readonly (LifeGreeting | BreakupGreeting)[];
+  lifeGreetings?: readonly (LifeGreeting | BreakupGreeting | (GoldWorldLine & { placeId: string }))[];
   /** A keeper's shout when their vehicle is taken (data/rideShouts.ts): the town's keepers only, connected only (RideButton plays it connected). */
   rideShouts?: readonly RideShout[];
   /** Westbay's fixed lines in their speakers' Gemini voices (core/town/westbayLines), in the optional groups. */
@@ -226,6 +231,7 @@ export function defaultInventoryContent(): InventoryContent {
     settingsSample: DEFAULT_TEXT,
     shadowSuggestions: CUSTOM_EXAMPLES,
     stories: TOWN_STORIES,
+    golds: GOLD_EPISODES,
     arcs: RESIDENT_ARCS,
     quickChats: QUICK_CHATS,
     romance: { suitors: SUITORS, kids: KID_LINES, kidTopics: Object.values(KID_TOPIC_SCENES) },
@@ -241,7 +247,7 @@ export function defaultInventoryContent(): InventoryContent {
     drama: dramaClipLines(),
     affection: affectionClipLines(),
     // (and what the ex and named neighbours say in the week after a break-up: core/town/breakup)
-    lifeGreetings: [...LIFE_GREETINGS, ...breakupGreetingLines(), ...maxGreetingLines()],
+    lifeGreetings: [...LIFE_GREETINGS, ...breakupGreetingLines(), ...maxGreetingLines(), ...goldWorldLines(GOLD_EPISODES).map((l) => ({ ...l, placeId: l.who }))],
     rideShouts: RIDE_SHOUTS,
     westbay: westbayClipLines(),
     townScenes: townSceneClipLines(),
@@ -459,6 +465,30 @@ function addChunks(c: Collector, chunks: readonly Chunk[]): void {
     c.add('chunk', ch.id, 'main', 'connected', ch.ttsText);
     if (ch.example) c.add('chunk', `${ch.id}#example`, 'main', 'connected', speakableFor(ch.example));
     c.add('chunk', ch.id, 'careful', 'careful', citationText(ch.written));
+  }
+}
+
+/**
+ * "Chuyện riêng" (docs/town.md §45): the cast's lines in their own voices, both modes; the learner's lines in the
+ * man's voice (a friend) and, with a woman's route (or an episode that says so), in the woman's. A guest's lines are
+ * left out: the browser's voice, or a Westbay person's own (cityVoice, the city's clips).
+ */
+function addGold(c: Collector, golds: readonly StoryEpisode[]): void {
+  for (const ep of golds) {
+    const players: ('male' | 'female')[] = playerGenderWith(ep.placeId) === 'female' ? ['male', 'female'] : ['male'];
+    for (const line of ep.lines) {
+      for (const form of lineForms(line)) {
+        if (!form.text.trim()) continue;
+        // (a guest speaks in the browser's voice, or a Westbay person's own: neither is in the clips)
+        if (guestKey(form.who) !== null) continue;
+        for (const player of form.who === 'you' ? players : ['male' as const]) {
+          for (const mode of ['connected', 'careful'] as const) {
+            const p = storyLinePlayback(form, ep, mode, player);
+            c.add('town', form.id, mode === 'careful' ? 'careful' : 'main', p.mode, p.text, false, p.voice);
+          }
+        }
+      }
+    }
   }
 }
 
@@ -680,6 +710,7 @@ export function buildAudioInventory(content: InventoryContent = defaultInventory
   // SettingsPage "Thử giọng" with the Gemini clips: the connected sample (the same clip as decoder example 0)
   c.add('settings', 'sample', 'main', 'connected', connectedText(content.settingsSample, null, content.exampleSay[content.settingsSample]));
   addStories(c, content.stories, content.arcs ?? []);
+  addGold(c, content.golds ?? []);
   if (content.quickChats) addQuickChats(c, content.quickChats);
   if (content.romance) addRomance(c, content.romance);
   if (content.streetTalks) addStreetTalks(c, content.streetTalks);

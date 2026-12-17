@@ -6,8 +6,10 @@
 // Every option of a choice and every variant is a line of its own (its own id, text, voice and review card
 // `talk:<id>`): it says something else, so it is heard and learned on its own.
 
+import { GOLD_EPISODES } from '../../data/gold';
 import { storiesOfPlace, TOWN_STORIES } from '../../data/townStories';
-import type { FactId, StoryEpisode, StoryLine } from './story';
+import { lineThere } from './goldLines';
+import type { FactId, GoldAsk, StoryEpisode, StoryLine } from './story';
 import type { TownLine } from './types';
 
 /**
@@ -64,7 +66,7 @@ let index: Map<string, { line: SaidLine; episode: StoryEpisode; base: StoryLine 
 
 /** Every story line of the town (options and variants included). */
 export function allStoryLines(): readonly TownLine[] {
-  all ??= TOWN_STORIES.flatMap((e) => episodeTownLines(e));
+  all ??= [...TOWN_STORIES, ...GOLD_EPISODES].flatMap((e) => episodeTownLines(e));
   return all;
 }
 
@@ -75,7 +77,7 @@ export function allStoryLines(): readonly TownLine[] {
 export function storyLineById(id: string): { line: SaidLine; episode: StoryEpisode; base: StoryLine } | undefined {
   if (!index) {
     index = new Map();
-    for (const episode of TOWN_STORIES) {
+    for (const episode of [...TOWN_STORIES, ...GOLD_EPISODES]) {
       for (const base of episode.lines) {
         // the base line too (a choice line's own id: an older card, or option 0 under its own id)
         if (base.text.trim()) index.set(base.id, { line: { id: base.id, who: base.who, text: base.text, vi: base.vi, base: base.id, ...(base.say ? { say: base.say } : {}) }, episode, base });
@@ -90,8 +92,16 @@ export function storyLineById(id: string): { line: SaidLine; episode: StoryEpiso
 
 /** A line of an episode as said now: what `resolveLine` picked, and for a choice line its options. */
 export interface ResolvedLine extends SaidLine {
+  /** A silent line of narration, or a listening question (golden episodes): see StoryLine. */
+  narration?: true;
+  ask?: GoldAsk;
   /** A choice line: its options (the one said is `id`); `chosen` = the option the learner picked before, if any. */
   choice?: { options: NonNullable<StoryLine['choices']>; chosen: string | null };
+}
+
+/** The Vietnamese meaning for how the two stand (StoryLine.vis): the first whose fact is known, else the line's own. */
+function meaningFor(l: { vi: string; vis?: { if: FactId; vi: string }[] }, known: (fact: FactId) => boolean): string {
+  return l.vis?.find((x) => known(x.if))?.vi ?? l.vi;
 }
 
 /**
@@ -104,18 +114,21 @@ export function resolveLine(line: StoryLine, known: (fact: FactId) => boolean, c
   if (line.choices?.length) {
     const picked = chosen(line.id);
     const opt = line.choices.find((c) => c.id === picked) ?? line.choices[0];
-    const out: ResolvedLine = { ...base, id: opt.id, text: opt.text, vi: opt.vi, choice: { options: line.choices, chosen: picked && line.choices.some((c) => c.id === picked) ? picked : null } };
+    const out: ResolvedLine = { ...base, id: opt.id, text: opt.text, vi: meaningFor(opt, known), choice: { options: line.choices.map((c) => (c.vis ? { ...c, vi: meaningFor(c, known) } : c)), chosen: picked && line.choices.some((c) => c.id === picked) ? picked : null } };
     if (opt.say) out.say = opt.say;
     return out;
   }
   const v = (line.variants ?? []).find((x) => x.text.trim() && known(x.if));
   const src = v ?? line;
-  const out: ResolvedLine = { ...base, id: src.id, text: src.text, vi: src.vi };
+  const out: ResolvedLine = { ...base, id: src.id, text: src.text, vi: meaningFor(src, known) };
   if (src.say) out.say = src.say;
+  if (!v && line.narration) out.narration = true;
+  if (!v && line.ask) out.ask = line.ask;
   return out;
 }
 
 /** Every line of an episode as said now (see resolveLine). */
 export function resolveEpisode(episode: StoryEpisode, known: (fact: FactId) => boolean, chosen: (lineId: string) => string | null): ResolvedLine[] {
-  return episode.lines.map((l) => resolveLine(l, known, chosen));
+  // (a golden episode's lines may be there only for some: `when`, docs/town.md §45)
+  return episode.lines.filter((l) => lineThere(l, known)).map((l) => resolveLine(l, known, chosen));
 }

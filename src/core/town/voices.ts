@@ -43,8 +43,24 @@ export const KID_VOICES: Readonly<Record<'boy' | 'girl', CastVoice>> = {
   girl: { voice: 'Autonoe', gender: 'female', accent: "small child's high, playful voice" },
 };
 
-/** The voice of whoever says a line of an episode set at `placeId`. */
-export function voiceOf(who: StorySpeaker, placeId: string): CastVoice {
+/** The learner's character as a woman (a man is CAST_VOICES.player). */
+export const PLAYER_FEMALE_VOICE: CastVoice = { voice: 'Callirrhoe', gender: 'female' };
+
+/** The key of a guest speaker of a golden episode (`g:<key>`), or null. */
+export const guestKey = (who: StorySpeaker): string | null => (who.startsWith('g:') ? who.slice(2) : null);
+
+/**
+ * The voice of whoever says a line of an episode set at `placeId`. A guest of a golden episode (`g:<key>`, docs/town.md
+ * §45) has no clip: a browser voice of their sex (the name starts with 'scene-', as the city's scene voices do), or
+ * `guests[key].voice` when a Westbay person's own voice was given. `player`: the learner's character as a man or a woman.
+ */
+export function voiceOf(who: StorySpeaker, placeId: string, guests?: Readonly<Record<string, { gender: 'female' | 'male'; voice?: CastVoice | null }>>, player: 'male' | 'female' = 'male'): CastVoice {
+  const g = guestKey(who);
+  if (g !== null) {
+    const guest = guests?.[g];
+    return guest?.voice ?? { voice: `scene-${placeId}-${g}`, gender: guest?.gender ?? 'male' };
+  }
+  if (who === 'you' && player === 'female') return PLAYER_FEMALE_VOICE;
   const key = who === 'you' ? 'player' : who === 'them' ? placeId : who;
   return CAST_VOICES[key] ?? CAST_VOICES.player;
 }

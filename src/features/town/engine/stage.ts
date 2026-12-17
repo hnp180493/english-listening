@@ -109,7 +109,7 @@ export interface TownStageHandle {
    * opens then); 'here': where the resident stands, met in the street. `visitor`: a neighbour in the room too; `instant`: there at once (a link). False = no world (open the
    * panel at once).
    */
-  talkAt: (placeId: PlaceId, setting: TalkSetting, opts: { visitor?: PlaceId | null; instant?: boolean }, ready: () => void) => boolean;
+  talkAt: (placeId: PlaceId, setting: TalkSetting, opts: { visitor?: PlaceId | null; instant?: boolean; alone?: boolean }, ready: () => void) => boolean;
   /** The talk is over: out of the room through the dark, or the camera back on the player. */
   endTalk: () => void;
   /**

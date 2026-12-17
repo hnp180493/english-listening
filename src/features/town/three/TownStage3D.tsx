@@ -121,7 +121,7 @@ export default function TownStage3D({
     guide,
     full,
     /** The talk staged now (made again with the engine: there at once), and its ready not yet run. */
-    talk: null as { placeId: PlaceId; setting: TalkSetting; visitor: PlaceId | null; ready: (() => void) | null } | null,
+    talk: null as { placeId: PlaceId; setting: TalkSetting; visitor: PlaceId | null; alone: boolean; ready: (() => void) | null } | null,
     startAt,
     startSpot,
   });
@@ -196,7 +196,9 @@ export default function TownStage3D({
         if (talk) {
           const ready = talk.ready;
           talk.ready = null;
-          e.talkAt(talk.placeId, talk.setting, { visitor: talk.visitor, instant: true }, () => ready?.());
+          // (a private scene: framed in what the panel leaves free from the first frame)
+          if (talk.alone) e.sceneBeat({ close: false, away: false });
+          e.talkAt(talk.placeId, talk.setting, { visitor: talk.visitor, instant: true, ...(talk.alone ? { alone: true } : {}) }, () => ready?.());
         }
         e.whenReady(() => {
           if (life.gone) return;
@@ -533,7 +535,7 @@ export default function TownStage3D({
       talkAt: (placeId, setting, opts, ready) => {
         if (flatRef.current) return false;
         const e = engineRef.current;
-        latest.current.talk = { placeId, setting, visitor: opts.visitor ?? null, ready: e ? null : ready };
+        latest.current.talk = { placeId, setting, visitor: opts.visitor ?? null, alone: !!opts.alone, ready: e ? null : ready };
         if (!e) return true;
         return e.talkAt(placeId, setting, opts, ready);
       },

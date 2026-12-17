@@ -412,7 +412,7 @@ From the second visits, the outings, the later districts' episodes and talks. La
   mum. Rico, twelve, was meant to be holding his other hand.
 - **Leo**: Amira's corner of the square used to be the seed stall where their mum sent him for sunflower seeds. He buys
   two hundred lanterns a year from Sol and fetches them in three slow trips; Sol taught him to make Maya's.
-- **Ben**: his first comic, "Captain Biscuit" no. 1, is in a blue box on Frank's stall, the one thing not for sale.
+- **Ben**: his first comic, "Captain Biscuit" no. 1, is in a blue box on Frank's stall, the one thing not for sale. *(Until Ben's golden episode, docs/town.md §45: Frank sells it to pay the shop's 1,140 dollars of unrecorded credit. From then on the box is gone from the stall, "out on loan". The earlier visit `cv-shop-2` stays as a memory of before.)*
 - **Emma**: her grandma's café, behind a yellow door, is a key cutter's now, across from Tess's cart. Her one tip to
   Tess for the lemon cake: eggs at room temperature.
 - **Zoe**: at fifteen she saved for one book at Harbour Press and read it on the floor; Claire remembers. She filmed
@@ -770,3 +770,13 @@ pair changes: docs/westbay-web.md). Each is two chapters in the city, shown once
   back (`job-live:tess-paid`) she signed for a **shop on the seafront, four walls, one window**; if not, the cart stays.
   Dot keeps her flour in the back room Shona rented. Mrs Delaney takes milk, no sugar; she is back at her desk only after
   the best ending.
+
+## 26. What the four men's routes added (2026-12-17: canon, if the owner keeps it)
+
+Rico, Marcus, Kit and Jonah were rebuilt as full routes (13 / 12 / 12 / 12 dates, a good and a "later" ending, two make-up dates, a return date where it fits, daily, story and phone scenes). The scripts are in `docs/drafts/men-routes-<id>-script.md`; `scripts/men-routes-gen.mjs` turns them into `data/city/romance/<id>.ts`. New facts any later line must keep:
+
+- **Dina** (guest, violin, browser voice): a girl Rico's firm meets; lives in `data/city/guests.ts`. New speaking characters go there.
+- **Rico**: the taxi firm opens in the old gatehouse after the first Act I job ("Máy số hai", flag `job-m2`): scenes that need the office are gated on it. Black and gold pins, the green book, Fifty Lane, the ferry steps at 22:40.
+- **Marcus**: his caller is Walt (not Dot: Dot is the baker, Poppy's twin). Tom and Marcus have been friends since they were nine; no stranger letters. Tom does not know about the shoebox; the payoff is Marcus asking the learner to read Tom's first letter at the lantern fair, and Tom learning that Marcus kept it. Line twelve of Bay FM's fourteen is the spare. Coastline's sale is not part of his route.
+- **Kit**: reads the typed bulletins (Shona hands them over) and wants one sentence of his own on air. Box W (the learner's voice on the seafront), Box Y (the ring), box M (market nights). Track thirteen of the overnight list jams. The old man of ward eight rings the request line for Rosie of twelve East Road, who kept his bicycle bell; Pete kept his radio. Head office offers Kit the day desk (nine to five); he keeps the night.
+- **Jonah**: the band with Mia played twelve gigs, nine in her garage, and a thirteenth Saturday at the harbour he stayed home from. "Paper Boats": Mia wrote the first verse, Jonah the second ("We'd launched them off the pier at dawn"). Unfinished song: four pages, "Untitled", about the band, not about Mia. Thursday at Bo's, Mia sings 42 at five to nine; Jonah plays along unseen by the back door. The thirteenth gig is booked for Thursday the nineteenth in Bo's big room.

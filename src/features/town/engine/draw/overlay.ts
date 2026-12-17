@@ -202,6 +202,24 @@ export function drawTag(ctx: CanvasRenderingContext2D, pal: TownPalette, x: numb
     ctx.stroke();
     return;
   }
+  if (o.marker === 'gold') {
+    // the golden key (docs/town.md §45): a small round gold badge with a key in it, nothing loud
+    oval(ctx, x, my, 10.5, 10.5, '#e0a800', '#ffffff', 1.5);
+    ctx.strokeStyle = '#ffffff';
+    ctx.fillStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(x - 3.2, my - 2.2, 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 1.1, my - 0.1);
+    ctx.lineTo(x + 5, my + 6);
+    ctx.moveTo(x + 2.2, my + 3.2);
+    ctx.lineTo(x + 4.4, my + 1);
+    ctx.stroke();
+    return;
+  }
   if (o.marker === 'story' || o.marker === 'relisten') {
     // "Chuyện ở thị trấn": a violet bubble with a talk in it (an episode to hear), a green one with a round arrow
     // (an episode due for its re-listen)

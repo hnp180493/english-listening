@@ -1529,7 +1529,7 @@ const episodes: Record<string, string> = {
   'Ngày nào cũng tới á? Thích quá. Đằng nào ngày nào Rico cũng ghé. Tôi sẽ đóng cho con một cái ghế đẩu.': 'Come daily? I\'d be thrilled. Rico drops by daily as it is. I\'ll build you a little seat.',
   'Ben! Con dẫn cả nhà lên tận đây à. Thế bạn đọc nhỏ tuổi này thích truyện gì nào?': 'Ben! You brought the lot of them all the way up here. So what stories does this young reader enjoy?',
   'Cũ á? Như bố con ấy, Ben. Cứ để bạn nhỏ lục. Hộp bày ra là để lục mà.': 'Old? Just like your father, Ben. Let the little one rummage. Boxes are put out for rummaging.',
-  'Hỏi giá cả bố mình à? Một đô. Đừng đụng hộp xanh nhé Ben, hộp đó là của con.': 'Asking your own father what it costs? A dollar. Hands off the blue box, Ben, that one is yours.',
+  'Hỏi giá cả bố mình à? Một đô. Như mọi người, Ben ạ.': 'Asking your own father what it costs? A dollar. Same as everyone, Ben.',
   'Bạn nhỏ muốn làm gì với con cá to?': 'What does the little one want to do with the big fish?',
   'Chụp một tấm ảnh đứng cạnh con cá': 'Have a photo taken standing next to the fish',
   'Mang về cho nó ngủ trong bồn tắm': 'Take it home to sleep in the bathtub',

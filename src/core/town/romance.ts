@@ -206,7 +206,15 @@ export interface RomanceFacts {
   homeOwned?: boolean;
   /** Max's drama waits on the game's clock (./maxClock liveMaxClock); omitted: the real time (tests). */
   maxClock?: MaxClock;
+  /**
+   * Westbay's story as it stands (core/town/jobsStore `actFlags`): the ids of the jobs done. A scene or line of a route may
+   * wait on one (`if: 'job-m2'`: Rico's office exists), so a route never speaks of a place the story has not built yet.
+   */
+  acts?: ReadonlySet<string>;
 }
+
+/** The jobs a route's scenes may wait on (`if` / `unless` name the job's id): the content test lets exactly these through. */
+export const ACT_GATES: readonly string[] = ['job-m2'];
 
 /** Married life's scenes that are played somewhere (data/romance/dramaPlaces); the daily talks stay where the player is. */
 const STAGED: ReadonlySet<RomanceKind> = new Set(['meet', 'quarrel', 'cold', 'apology', 'birthday', 'mediation', 'separation', 'consider', 'parting', 'reconcile']);
@@ -268,7 +276,7 @@ export function romanceSteps(life: TownLife, placeId: string, facts: RomanceFact
   const where = facts.where ?? 'town';
   // a line that remembers an earlier choice or a flag (ChatLine.if / unless) or an ex (ifEx / unlessEx) is kept or left
   // out here; a flag the scene's own choices set waits for them (./romanceBranch scenePath)
-  const memory = sceneMemory(life, placeId, now);
+  const memory = sceneMemory(life, placeId, now, facts.acts);
   const steps = stepsOf(life, placeId, facts, now, memory.flags)
     .map((s) => (s.scene ? (s.kind === 'break-up' ? { ...s, memory: breakupMemory(life, placeId) } : { ...s, scene: remembered(s.scene, memory.flags, memory), memory }) : s))
     .map((s) => (townPlace(placeId) ? placed(s, facts) : s))
@@ -283,8 +291,9 @@ export function romanceSteps(life: TownLife, placeId: string, facts: RomanceFact
  * option ever chosen, the flags those options set, the route's 'scene' events (a later date, an ending), and on a route
  * with endings BOND_LOW_FLAG while its bond is low; and whether the learner has an ex.
  */
-export function sceneMemory(life: TownLife, placeId: string, now: number): SceneMemory & { flags: Set<string> } {
+export function sceneMemory(life: TownLife, placeId: string, now: number, acts?: ReadonlySet<string>): SceneMemory & { flags: Set<string> } {
   const flags = new Set(Object.values(life.choices).map((c) => c.o));
+  for (const a of ACT_GATES) if (acts?.has(a)) flags.add(a);
   const suitor = suitorOf(placeId);
   if (suitor) {
     for (const f of setFlags(life.choices, suitor)) flags.add(f);
@@ -591,7 +600,7 @@ export function loveListOpen(life: TownLife, now: number): boolean {
   return !cur || cur.stage === 'dating';
 }
 
-export function romanceStatus(life: TownLife, placeId: string, now: number = Date.now()): string | null {
+export function romanceStatus(life: TownLife, placeId: string, now: number = Date.now(), acts?: ReadonlySet<string>): string | null {
   const rel = relationsOf(life, now);
   const u = rel.active.find((x) => x.who === placeId);
   if (!u) {
@@ -606,7 +615,7 @@ export function romanceStatus(life: TownLife, placeId: string, now: number = Dat
   if (u.stage === 'engaged') return 'Đã đính hôn';
   const again = rel.unions.some((x) => x.who === placeId && x !== u);
   const suitor = suitorOf(placeId);
-  const dates = suitor ? courtDates(suitor, again, sceneMemory(life, placeId, now).flags) : [];
+  const dates = suitor ? courtDates(suitor, again, sceneMemory(life, placeId, now, acts).flags) : [];
   const heard = heardIn(u).ids;
   const done = Math.min(datesDone(u.steps), again ? 1 : 3) + dates.slice(3).filter((d) => heard.has(d.id)).length;
   return tl`Đang hẹn hò · ${done}/${dates.length || (again ? 1 : 3)} buổi hẹn`;

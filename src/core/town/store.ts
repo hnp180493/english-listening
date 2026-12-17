@@ -26,6 +26,9 @@ import { fixDayTasks, type TaskPayout } from './daily';
 import { applyAnswer, applyConversation, balance, buy, townLevel, type BuyRefusal, type TownItem, type TownLevel } from './economy';
 import { townOverview, type TownOverview } from './overview';
 import { applyEpisodeFinish, applyEpisodeGist, daysUntilRelisten, dueRelisten, episodeDueDay, gistChoices, nextEpisode, speakerName, storyChoices, type EpisodeMode } from './episodes';
+import { goldEpisodeOf } from '../../data/gold';
+import { goldKnown, type GoldRelation } from './gold';
+import { playerGenderWith } from './romanceAudio';
 import { choiceOf, emptyTownProgress, episodeProgress, knowsFact, lineProgress, mergeTownProgress, parseTownProgress, townDay, type LineBest, type TownProgress } from './progress';
 import {
   applyChatFriendship,
@@ -602,6 +605,12 @@ export interface TownEpisodeTurn extends TownTurn {
   base: string;
   /** A choice line: the learner picks what to say (no meaning to pick); null for every other line. */
   pick: TownEpisodePick | null;
+  /** A hidden line (docs/town.md §45): the hint shown instead of the speaker, words and meaning until it is answered; else null. */
+  hidden: string | null;
+  /** Narration (docs/town.md §45): a silent line, only shown; never answered, counted or paid. `line.vi` is its text. */
+  narration?: true;
+  /** A listening question about the spoken lines `covers` (base ids) that follow; `line.vi` is the question. Paid like a line. */
+  ask?: { options: string[]; answer: number; covers: string[] };
 }
 
 /** A fact newly known, with its words for the Sổ tay. */
@@ -624,6 +633,8 @@ export type TownEpisodeStart =
       met: boolean[];
       /** This is the episode's very first listen: a right gist after one whole listen is the honest win. */
       firstListen: boolean;
+      /** A golden episode (docs/town.md §45): how the two stand, whose voice the learner's lines have, and where to go on from. */
+      gold: { rel: GoldRelation; player: 'male' | 'female'; preview: boolean; resume: { at: number } | null } | null;
     }
   /** 'none': nothing waits there now (no episode open or due, or the next one waits for the house): the quick chat. */
   | { ok: false; reason: 'unknown' | 'none' };
@@ -693,7 +704,7 @@ export interface TownChoiceResult {
 interface EpisodeRun {
   episode: StoryEpisode;
   mode: EpisodeMode;
-  /** Base ids of the lines to answer (every line but the choice lines). */
+  /** Base ids of the lines to answer (every line but the choice lines; a golden episode's change with the picks). */
   need: Set<string>;
   /** Base ids of the choice lines, and what was picked on them in this run. */
   choiceLines: Set<string>;
@@ -711,7 +722,20 @@ interface EpisodeRun {
   factsBefore: Set<string>;
   /** The base line of step 2 that is typed (./typing), null when none. */
   typedBase: string | null;
+  /** A golden episode: how the two stand, a run that writes nothing (admin, replay), and the lines answered on an earlier run. */
+  gold: { rel: GoldRelation; preview: boolean; before: Set<string> } | null;
+  /** Base line id → the id of the line said now (an option, a variant): the one its record is under. */
+  turnIds: Map<string, string>;
   result: TownEpisodeResult | null;
+}
+
+/**
+ * What a golden episode may read of the learner's own days beyond the facts (./goldData). Given by the town page, which
+ * may load the drama's rules; the store stays free of them (a bundle of its own).
+ */
+let goldDataProvider: (() => ReadonlySet<string>) | null = null;
+export function provideGoldData(fn: () => ReadonlySet<string>): void {
+  goldDataProvider = fn;
 }
 
 /** The episode going on in this tab (page state: a reload starts it again from its first listen). */
@@ -725,25 +749,33 @@ function factNotes(ids: readonly FactId[]): TownFactNote[] {
  * Every line of `episode` as said now in `progress` (facts known, choices made), with its meanings. The line whose
  * base is `typedBase` is typed (./typing) when what it says now has a gap.
  */
-export function episodeTurns(episode: StoryEpisode, progress: TownProgress, typedBase: string | null = null): TownEpisodeTurn[] {
-  const resolved = resolveEpisode(
-    episode,
-    (f) => knowsFact(progress, f),
-    (id) => choiceOf(progress, id)?.o ?? null,
-  );
-  return resolved.map((r): TownEpisodeTurn => {
+export function episodeTurns(episode: StoryEpisode, progress: TownProgress, typedBase: string | null = null, gold: { rel: GoldRelation; preview: boolean; picks: ReadonlyMap<string, string> } | null = null): TownEpisodeTurn[] {
+  // a golden episode: the relation, and the options picked (a preview knows only this run's), give the lines that are there
+  const chosen = (id: string): string | null => (gold ? (gold.picks.get(id) ?? (gold.preview ? null : (choiceOf(progress, id)?.o ?? null))) : (choiceOf(progress, id)?.o ?? null));
+  const data = gold ? (goldDataProvider?.() ?? null) : null;
+  const known = gold ? goldKnown(episode, gold.rel, chosen, (f) => !!data?.has(f) || (!gold.preview && knowsFact(progress, f))) : (f: string) => knowsFact(progress, f);
+  const hidden = new Map(episode.lines.map((l) => [l.id, l.hidden ?? null]));
+  const resolved = resolveEpisode(episode, known, chosen);
+  const spoken = resolved.filter((r) => !r.narration && !r.ask).map((r) => r.base);
+  return resolved.map((r, at): TownEpisodeTurn => {
     const line = storyTownLine(r, episode);
+    // a question is about the spoken lines right after it
+    const from = r.ask ? spoken.indexOf(resolved.slice(at + 1).find((x) => !x.narration && !x.ask)?.base ?? '') : -1;
+    const ask = r.ask && from >= 0 ? { options: r.ask.options, answer: r.ask.answer, covers: spoken.slice(from, from + r.ask.covers) } : null;
     const pick: TownEpisodePick | null = r.choice
       ? { options: r.choice.options.map((c) => ({ id: c.id, intent: c.intent, text: c.text, vi: c.vi, ...(c.say ? { say: c.say } : {}) })), chosen: r.choice.chosen }
       : null;
     const typing = !pick && typedBase !== null && r.base === typedBase ? typingTask(line.text) : null;
     return {
       line,
-      choices: pick ? { options: [], answer: 0 } : storyChoices(r.id, episode, choiceSeed(progress, r.id)),
+      choices: pick || r.narration || r.ask ? { options: [], answer: 0 } : storyChoices(r.id, episode, choiceSeed(progress, r.id)),
       who: r.who,
-      speaker: speakerName(r.who, episode.placeId),
+      speaker: r.narration || r.ask ? '' : speakerName(r.who, episode.placeId, episode.guests),
       base: r.base,
       pick,
+      hidden: hidden.get(r.base) ?? null,
+      ...(r.narration ? { narration: true as const } : {}),
+      ...(ask ? { ask } : {}),
       ...(typing ? { typing } : {}),
     };
   });
@@ -772,22 +804,60 @@ function episodeTypedBase(episode: StoryEpisode, progress: TownProgress, mode: E
  * nothing waits, the shell runs the quick chat. Starting again drops a run left in the middle (its answered lines
  * are already saved).
  */
-export function startTownEpisode(placeId: string, now: number = Date.now(), relisten = false): TownEpisodeStart {
+export function startTownEpisode(placeId: string, now: number = Date.now(), relisten = false, rel: GoldRelation = 'friend'): TownEpisodeStart {
   const place = townPlace(placeId);
   if (!place) return { ok: false, reason: 'unknown' };
   const progress = loadTownProgress();
   const next = relisten ? dueRelisten(progress, placeId, now) : nextEpisode(progress, placeId, now);
   if (!next) return { ok: false, reason: 'none' };
-  const { episode, mode } = next;
+  return beginRun(place, next.episode, next.mode, progress, rel, false);
+}
+
+/**
+ * Begin the golden episode of `placeId` (docs/town.md §45) as a new run: the learner's real one (it writes progress like
+ * any episode, once: a finished one is refused), or with `preview` a run that writes nothing at all and may be played
+ * again and in any version (the admin's, and the replay): the picks live only in the run. `rel` is how the two stand
+ * now (./gold goldRelation); the caller has already checked the invitation (./gold goldStatus), the admin skips it.
+ */
+export function startGoldEpisode(placeId: string, rel: GoldRelation, preview = false): TownEpisodeStart {
+  const place = townPlace(placeId);
+  const episode = goldEpisodeOf(placeId);
+  if (!place || !episode) return { ok: false, reason: place ? 'none' : 'unknown' };
+  const progress = loadTownProgress();
+  if (!preview && (episodeProgress(progress, episode.id)?.stage ?? 0) >= 1) return { ok: false, reason: 'none' };
+  return beginRun(place, episode, 'new', progress, rel, preview);
+}
+
+/** The lines of the turns that need an answer (not a choice, not narration). */
+const needOf = (turns: readonly TownEpisodeTurn[]): Set<string> => new Set(turns.filter((t) => !t.pick && !t.narration).map((t) => t.base));
+
+function beginRun(place: TownPlace, episode: StoryEpisode, mode: EpisodeMode, progress: TownProgress, rel: GoldRelation, preview: boolean): TownEpisodeStart {
   const e = episodeProgress(progress, episode.id);
-  const typedBase = episodeTypedBase(episode, progress, mode);
-  const turns = episodeTurns(episode, progress, typedBase);
+  const typedBase = episode.gold ? null : episodeTypedBase(episode, progress, mode);
+  const picks = new Map<string, string>();
+  const gold = episode.gold ? { rel, preview, picks } : null;
+  const turns = episodeTurns(episode, progress, typedBase, gold);
+  // a golden episode left in the middle (its gist answered, not finished) goes on where it stopped: the lines already
+  // answered are saved with their own record (docs/town.md §45 "Come back to the same point")
+  const answered = new Set<string>();
+  let at: number | null = null;
+  if (gold && !preview && mode === 'new' && (e?.firstGist ?? 0) !== 0 && (e?.stage ?? 0) < 1) {
+    turns.forEach((t, i) => {
+      if (t.narration) return;
+      const done = t.pick ? !!t.pick.chosen : (lineProgress(progress, t.line.id)?.tries ?? 0) > 0;
+      if (done && !t.pick) answered.add(t.base);
+      if (at === null && !done) at = i;
+    });
+    if (at === null) at = turns.length;
+    // (narration just before the line it stops at is read again with it)
+    while (at > 0 && turns[at - 1]?.narration) at--;
+  }
   episodeRun = {
     episode,
     mode,
-    need: new Set(episode.lines.filter((l) => !l.choices?.length).map((l) => l.id)),
-    choiceLines: new Set(episode.lines.filter((l) => l.choices?.length).map((l) => l.id)),
-    picks: new Map(),
+    need: needOf(turns),
+    choiceLines: new Set(turns.filter((t) => t.pick).map((t) => t.base)),
+    picks,
     gist: null,
     answers: new Map(),
     outcomes: [],
@@ -796,9 +866,11 @@ export function startTownEpisode(placeId: string, now: number = Date.now(), reli
     tasks: [],
     earned: 0,
     levelBefore: townLevel(progress),
-    friendBefore: friendPoints(progress, placeId),
+    friendBefore: friendPoints(progress, place.id),
     factsBefore: new Set(Object.keys(progress.facts)),
     typedBase,
+    gold: gold ? { rel, preview, before: answered } : null,
+    turnIds: new Map(turns.map((t) => [t.base, t.line.id])),
     result: null,
   };
   return {
@@ -809,8 +881,15 @@ export function startTownEpisode(placeId: string, now: number = Date.now(), reli
     turns,
     gist: gistChoices(episode, (e?.stage ?? 0) + (e?.firstGist ? 1 : 0)),
     met: turns.map((t) => (lineProgress(progress, t.line.id)?.tries ?? 0) > 0),
-    firstListen: mode === 'new' && (e?.firstGist ?? 0) === 0,
+    firstListen: mode === 'new' && (e?.firstGist ?? 0) === 0 && !preview,
+    gold: gold ? { rel, player: rel === 'friend' ? 'male' : playerGenderWith(episode.placeId), preview, resume: at === null ? null : { at } } : null,
   };
+}
+
+/** The lines of a golden episode answered on an earlier run (left in the middle), and how many of them were understood. */
+function earlier(run: EpisodeRun, progress: TownProgress): { lines: number; right: number } {
+  const ids = run.gold && !run.gold.preview ? [...run.gold.before] : [];
+  return { lines: ids.length, right: ids.filter((b) => (lineProgress(progress, run.turnIds.get(b) ?? b)?.best ?? 0) >= 1).length };
 }
 
 function episodeResult(run: EpisodeRun, progress: TownProgress, finish: { firstFinish: boolean; reward: number } | null, now: number): TownEpisodeResult {
@@ -822,8 +901,8 @@ function episodeResult(run: EpisodeRun, progress: TownProgress, finish: { firstF
     mode: run.mode,
     gistRight: run.gist ? run.gist.right : null,
     gistFirstWin: run.gist?.firstWin ?? false,
-    lines: run.outcomes.length,
-    linesRight: run.outcomes.filter((o) => o !== 'wrong').length,
+    lines: run.outcomes.length + earlier(run, progress).lines,
+    linesRight: run.outcomes.filter((o) => o !== 'wrong').length + earlier(run, progress).right,
     lineXu: run.lineXu,
     gistXu: run.gistXu,
     finishXu: finish?.reward ?? 0,
@@ -832,8 +911,8 @@ function episodeResult(run: EpisodeRun, progress: TownProgress, finish: { firstF
     balance: balance(progress),
     firstFinish: finish?.firstFinish ?? false,
     stage: e?.stage ?? 0,
-    nextDue: episodeDueDay(e),
-    daysToNext: daysUntilRelisten(e, now),
+    nextDue: episodeDueDay(e, !!run.episode.gold),
+    daysToNext: daysUntilRelisten(e, now, !!run.episode.gold),
     levelTitle: level.index > run.levelBefore.index ? level.title : null,
     friendBefore: run.friendBefore,
     friendAfter: friendPoints(progress, run.episode.placeId),
@@ -851,6 +930,12 @@ export function recordEpisodeGist(right: boolean, passes: number, now: number = 
   const run = episodeRun;
   if (!run) return null;
   if (run.gist) return run.gist;
+  if (run.gold?.preview) {
+    const now0 = loadTownProgress();
+    const gist: TownEpisodeGistResult = { right, firstWin: false, reward: 0, tasksPaid: [], earned: 0, balance: balance(now0), result: null, progress: now0, saved: true };
+    run.gist = gist;
+    return gist;
+  }
   const before = loadTownProgress();
   const device = townDevice();
   const firstToday = !metToday(before, run.episode.placeId, now);
@@ -886,12 +971,30 @@ export function recordEpisodeChoice(lineId: string, optionId: string, now: numbe
   const run = episodeRun;
   if (!run || !run.choiceLines.has(lineId)) return null;
   const before = loadTownProgress();
+  const gold = run.gold ? { rel: run.gold.rel, preview: run.gold.preview, picks: run.picks } : null;
+  if (run.gold?.preview) {
+    // nothing is written: the pick lives in this run, the first one stays
+    const first = !run.picks.has(lineId);
+    if (first && run.episode.lines.find((l) => l.id === lineId)?.choices?.some((c) => c.id === optionId)) run.picks.set(lineId, optionId);
+    return afterChoice(run, before, { first, chosen: run.picks.get(lineId) ?? optionId, points: 0, learned: [], saved: true }, gold);
+  }
   const w = recordChoice(before, run.episode, lineId, optionId, now);
   if (!w) return null;
   const saved = w.progress === before ? true : write(w.progress, now);
   const progress = loadTownProgress();
   run.picks.set(lineId, choiceOf(progress, lineId)?.o ?? w.chosen);
-  return { first: w.first, chosen: run.picks.get(lineId) ?? w.chosen, points: w.points, learned: factNotes(w.learned), turns: episodeTurns(run.episode, progress, run.typedBase), saved };
+  return afterChoice(run, progress, { first: w.first, chosen: run.picks.get(lineId) ?? w.chosen, points: w.points, learned: factNotes(w.learned), saved }, gold);
+}
+
+/** The lines as said after a pick: a golden episode's later lines may be others, and the lines to answer change with them. */
+function afterChoice(run: EpisodeRun, progress: TownProgress, r: Omit<TownChoiceResult, 'turns'>, gold: { rel: GoldRelation; preview: boolean; picks: ReadonlyMap<string, string> } | null): TownChoiceResult {
+  const turns = episodeTurns(run.episode, progress, run.typedBase, gold);
+  if (gold) {
+    run.need = needOf(turns);
+    run.choiceLines = new Set(turns.filter((t) => t.pick).map((t) => t.base));
+    for (const t of turns) run.turnIds.set(t.base, t.line.id);
+  }
+  return { ...r, turns };
 }
 
 /**
@@ -906,6 +1009,15 @@ export function recordEpisodeLine(line: TownLine, outcome: LineOutcome, now: num
   const run = episodeRun && episodeRun.need.has(base) ? episodeRun : null;
   const again = run?.answers.get(base);
   if (again) return again;
+  if (run?.gold?.preview) {
+    const p = loadTownProgress();
+    const lv = townLevel(p);
+    const hearts = friendHearts(p, run.episode.placeId);
+    const result: TownAnswerResult = { outcome, prevBest: 0, reward: 0, bonus: 0, tasksPaid: [], earned: 0, balance: balance(p), levelBefore: lv, levelAfter: lv, leveledUp: false, placeId: run.episode.placeId, heartsBefore: hearts, heartsAfter: hearts, review: null, conversation: null, typed, typedXu: 0, progress: p, saved: true };
+    run.answers.set(base, result);
+    run.outcomes.push(outcome);
+    return result;
+  }
   const before = loadTownProgress();
   const device = townDevice();
   const placeId = run?.episode.placeId ?? found?.episode.placeId;
@@ -965,12 +1077,16 @@ export function finishTownEpisode(now: number = Date.now()): TownEpisodeResult |
   const run = episodeRun;
   if (!run) return null;
   if (run.result) return run.result;
-  if (run.mode !== 'new' || run.answers.size < run.need.size) return null;
+  if (run.mode !== 'new' || [...run.need].some((b) => !run.answers.has(b) && !run.gold?.before.has(b))) return null;
   const before = loadTownProgress();
-  if ([...run.choiceLines].some((id) => !run.picks.has(id) && !choiceOf(before, id))) return null;
+  if ([...run.choiceLines].some((id) => !run.picks.has(id) && !(run.gold?.preview ? undefined : choiceOf(before, id)))) return null;
+  if (run.gold?.preview) {
+    run.result = episodeResult(run, before, { firstFinish: false, reward: 0 }, now);
+    return run.result;
+  }
   const device = townDevice();
   const firstToday = !metToday(before, run.episode.placeId, now);
-  const eff = applyEpisodeFinish(before, run.episode, run.outcomes.filter((o) => o !== 'wrong').length, now, device);
+  const eff = applyEpisodeFinish(before, run.episode, run.outcomes.filter((o) => o !== 'wrong').length + earlier(run, before).right, now, device);
   const after = eff.progress !== before ? applyHello(eff.progress, run.episode.placeId, firstToday, device).progress : eff.progress;
   if (after !== before) write(after, now);
   const progress = loadTownProgress();

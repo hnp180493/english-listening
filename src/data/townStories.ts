@@ -739,6 +739,6 @@ const HEARD_ONLY: ReadonlySet<string> = new Set(['office-2']);
  */
 export function episodeVisitor(episode: Pick<StoryEpisode, 'id' | 'placeId' | 'lines'>): string | null {
   if (HEARD_ONLY.has(episode.id)) return null;
-  const line = episode.lines.find((l) => l.who !== 'them' && l.who !== 'you' && l.who !== episode.placeId);
+  const line = episode.lines.find((l) => l.who !== 'them' && l.who !== 'you' && l.who !== episode.placeId && !l.who.startsWith('g:'));
   return line ? line.who : null;
 }

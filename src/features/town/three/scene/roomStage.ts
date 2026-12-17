@@ -36,6 +36,8 @@ export interface RoomCast {
    * §32). Absent: the room's usual passers-by.
    */
   more?: readonly string[];
+  /** The learner stands close to the host (a private scene: docs/town.md §45), as near as the furniture lets. */
+  close?: boolean;
 }
 
 /** How long a way in is (tiles). */
@@ -47,6 +49,9 @@ function wayLength(w: readonly { x: number; z: number }[]): number {
 
 /** What the panels leave free is shorter than this (CSS px): the room's shot may come closer (aim). */
 const SHORT_STRIP = 360;
+
+/** A private scene's shot is this share of the room's wide shot's distance (as near as keeps the two whole: `fit`). */
+const TIGHT_SHOT = 0.62;
 
 /** A neighbour walking in: this fast (tiles/s, a brisk walk: in within about two seconds). */
 const VISIT_SPEED = 1.5;
@@ -115,6 +120,8 @@ export class RoomStage {
   /** The camera now and where it is going (eased: a panel opening moves it, never a jump). */
   private cam = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, sx: 0, sy: 0, fov: 32 };
   private camSet = false;
+  /** A private scene: the shot comes in on the two (never wider than a share of the room's wide shot). */
+  private tight = false;
   readonly host: string;
   readonly visitor: string | null;
   /** The cast's own people at the extras (a job's, a get-together's): framed with the host and the player. */
@@ -162,6 +169,8 @@ export class RoomStage {
         dressInVrm(p.ch, ROOM_GROW);
       });
     }
+    this.tight = !!cast.close && !!cast.host;
+    if (this.tight) this.bringTogether();
     const child = room.id === 'school';
     (cast.more ? [] : room.extras.slice(0, 3)).forEach((a, i) => {
       const look = passerLook(41 + i * 13 + room.id.charCodeAt(0) * 3 + room.id.length * 7, child);
@@ -186,6 +195,27 @@ export class RoomStage {
     // a moment of life before the first frame: everybody already settled in their pose (no sitting down on screen);
     // only the people (the room's own life starts with the first frame), in a few coarse steps
     for (let i = 0; i < 9; i++) for (const p of this.people.values()) p.ch.update(0.1, 0);
+  }
+
+  /**
+   * A private scene: the learner stands a conversation's distance from the host (about a tile), on the side they were
+   * on, turned to them, on a spot no furniture covers and inside the room. Where nothing is free the usual marks stay.
+   */
+  private bringTogether(): void {
+    const { host, guest, size, blocks } = this.room;
+    const WANT = 1.1;
+    if (Math.hypot(guest.x - host.x, guest.z - host.z) <= WANT + 0.2) return;
+    const base = Math.atan2(guest.z - host.z, guest.x - host.x);
+    const free = (x: number, z: number): boolean => Math.abs(x) < size.W / 2 - 0.4 && Math.abs(z) < size.D / 2 - 0.4 && !blocks.some((b) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)) < 0.3);
+    for (const turn of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {
+      for (const r of [WANT, WANT * 0.85, WANT * 1.2]) {
+        const x = host.x + Math.cos(base + turn) * r;
+        const z = host.z + Math.sin(base + turn) * r;
+        if (!free(x, z)) continue;
+        this.placeAt('player', { ...guest, pose: 'stand', x, z, heading: Math.atan2(host.z - z, host.x - x) });
+        return;
+      }
+    }
   }
 
   private add(id: string, ch: Character3DPlus, a: RoomAnchor): RoomPerson {
@@ -515,7 +545,7 @@ export class RoomStage {
     // in a short strip over a panel (a phone) the shot comes in on the ones who talk, down to half its distance: the
     // wide shot there made them a thumb high
     const close = freeH < SHORT_STRIP ? Math.max(0.5, Math.min(1, (freeH - 100) / (SHORT_STRIP - 100))) : 1;
-    const dist = Math.max(baseDist * close, fit);
+    const dist = Math.max(baseDist * (this.tight ? Math.min(close, TIGHT_SHOT) : close), fit);
     const b = basisOf(yaw, pitch);
     const goal = { x: c.x - b.fwd.x * dist, y: c.y - b.fwd.y * dist, z: c.z - b.fwd.z * dist, tx: c.x, ty: c.y, tz: c.z };
     const shift = insetShift(viewW, viewH, inset, safe);

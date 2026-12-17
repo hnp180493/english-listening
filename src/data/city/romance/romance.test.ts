@@ -8,6 +8,7 @@ import { LONE_APOSTROPHE, SAPI_MISREAD } from '../../../core/decoder/sapiMisread
 import { judgeTyped } from '../../../core/town/typing';
 import { CAST_VOICES } from '../../../core/town/voices';
 import { cityPerson } from '../../../core/town/cityPeople';
+import { guestOf } from '../guests';
 import { townPlace } from '../../town';
 import { CITY_PLACES, CITY_WORLD } from '../../cityWorld';
 import type { DramaBlock, DramaPack, DramaScene } from '../../../core/town/dramaTypes';
@@ -175,7 +176,7 @@ function checkText(scene: RomanceScene, min: number, max: number) {
     if (l.mood) expect(BASE_MOODS.has(l.mood), `${scene.id}: ${l.mood} is not on the sheet of nine`).toBe(true);
     // somebody else who is there: a town resident or a Westbay person, never the one courted, always speaking, no face
     if (l.who === 'other') {
-      expect(!!l.as && (!!townPlace(l.as)?.resident || !!cityPerson(l.as)), `${scene.id}: who is ${l.as}?`).toBe(true);
+      expect(!!l.as && (!!townPlace(l.as)?.resident || !!cityPerson(l.as) || !!guestOf(l.as)), `${scene.id}: who is ${l.as}?`).toBe(true);
       expect(l.as, scene.id).not.toBe(scene.id.split('-')[0]);
       expect(l.en, `${scene.id}: ${l.as} speaks`).toBeTruthy();
       expect(l.mood, `${scene.id}: ${l.as} has no face here`).toBeUndefined();

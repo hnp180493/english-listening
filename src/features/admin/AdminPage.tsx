@@ -21,6 +21,7 @@ import { CITY_SHIFTS } from '../../data/city/shifts';
 import { SUITORS } from '../../data/romance';
 import { EVENT_SCENES, OVERHEARD_SCENES, RADIO_SCENES } from '../../data/scenes';
 import { RIDE_SCENES } from '../../data/scenes/rides';
+import { GOLD_EPISODES } from '../../data/gold';
 import { townPlace } from '../../data/town';
 import { tl } from '../../i18n';
 import { speakerName } from '../town/scenes/speakers';
@@ -88,6 +89,32 @@ function groups(): { id: string; name: string; items: Item[] }[] {
 const SHIFT_GROUP = 'shifts';
 
 /** The old reading view: every scene's lines, folded under the admin's controls. */
+const GOLD_RELS: readonly { rel: string; label: string }[] = [
+  { rel: 'friend', label: 'Bạn' },
+  { rel: 'dating', label: 'Hẹn hò' },
+  { rel: 'engaged', label: 'Đính hôn' },
+  { rel: 'married', label: 'Vợ chồng' },
+  { rel: 'ex', label: 'Người cũ' },
+];
+
+/** The golden episodes ("Chuyện riêng của …"): each one in every relationship version, a preview that saves nothing. */
+function GoldPreview() {
+  return (
+    <div className="stack-md">
+      {GOLD_EPISODES.map((e) => (
+        <div key={e.id} className="row-wrap">
+          <strong>{townPlace(e.placeId)?.name ?? e.placeId}</strong> <span className="muted">{e.title}</span>
+          {GOLD_RELS.map((r) => (
+            <a key={r.rel} className="btn btn-sm" href={hrefFor('town', { gold: e.placeId, rel: r.rel })}>
+              {r.label}
+            </a>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ContentReview() {
   const all = useMemo(() => groups(), []);
   const [groupId, setGroupId] = useState(all[0].id);
@@ -386,6 +413,7 @@ export default function AdminPage() {
       <PreviewDetails title="Xem thử: mặt nhân vật mới">
         <LookPreview />
       </PreviewDetails>
+      <PreviewDetails title="Chuyện riêng (13 người)" auto={/[?&]gold/.test(window.location.hash)}><GoldPreview /></PreviewDetails>
       <PreviewDetails title="Giọng từng nhân vật" auto={/[?&]who=/.test(window.location.hash)}><VoicePreview /></PreviewDetails>
       <details className="how">
         <summary>Đọc toàn bộ lời thoại</summary>

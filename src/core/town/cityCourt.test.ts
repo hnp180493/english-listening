@@ -113,10 +113,11 @@ describe('Westbay people speak in the browser voice: nothing of theirs is a clip
     expect(romanceVoice('other', { placeId: 'priya' }, 'hana')).toEqual({ voice: 'scene-hana', gender: 'female' });
     expect(romanceVoice('other', { placeId: 'priya' }, 'office')).toEqual(CAST_VOICES.office);
     expect(romanceVoice('other', { placeId: 'priya' })).toBeNull();
-    // a Westbay person's line there is one of Westbay's optional clips, in their voice; a town resident's is not
+    // a Westbay person's line there is one of Westbay's optional clips, in their voice; so is a town resident's, in theirs
+    // (owner, 2026-12-17: the existing cast always speaks from clips in its own voice; only a new character is a browser voice)
     const lines = westbayClipLines().filter((l) => l.group === 'city-romance' && l.ref.startsWith('priya-date-8#'));
     expect(lines.some((l) => l.voice === cityVoice('hana'))).toBe(true);
-    expect(lines.some((l) => l.voice === CAST_VOICES.office)).toBe(false);
+    expect(lines.some((l) => l.voice === CAST_VOICES.office)).toBe(true);
   });
 
   it('an outing with a Westbay partner: browser only, their sex', () => {

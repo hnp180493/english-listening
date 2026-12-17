@@ -587,7 +587,7 @@ export const CITY_SEASONS_A: readonly CitySeason[] = [
           { who: 'frank', text: "You were there, weren't you? At his office?", vi: "Bạn có ở đó mà, phải không? Ở văn phòng nó ấy?" },
           { who: 'you', text: "I was. I'm so sorry, Frank.", vi: "Có ạ. Tôi tiếc quá, bác Frank." },
           { who: 'frank', text: "Colin! I gave that boy his first job. I fed him crisps for two years!", vi: "Colin! Tôi cho thằng nhóc đó việc làm đầu tiên. Tôi nuôi nó bằng bim bim suốt hai năm!" },
-          { who: 'hal', text: "Sit down, before you knock the blue box off the stall.", vi: "Ngồi xuống đi, kẻo ông hất cái hộp xanh rơi khỏi sạp bây giờ." },
+          { who: 'hal', text: "Sit down, before you knock the whole stall over.", vi: "Ngồi xuống đi, kẻo ông hất cả cái sạp bây giờ." },
           { who: 'frank', text: "I'll go to his office. I'll say it to his shiny shoes.", vi: "Tôi sẽ lên văn phòng nó. Tôi sẽ nói thẳng vào đôi giày bóng lộn của nó." },
           { who: 'hal', text: "And say what? He's an area manager. You're a man with a stall.", vi: "Rồi nói gì? Nó là quản lý vùng. Còn ông là ông già có cái sạp." },
           { who: 'frank', text: "Thirty years, Hal. I painted the sign over that door myself.", vi: "Ba mươi năm, Hal ạ. Tấm biển trên cửa đó tôi tự tay sơn." },
