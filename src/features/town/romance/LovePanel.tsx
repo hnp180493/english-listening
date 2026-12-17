@@ -22,6 +22,7 @@ import { cityPerson } from '../../../core/town/cityPeople';
 import { navigate } from '../../../core/nav';
 import { saturdayGuest } from '../../../core/town/westbayVisit';
 import { suitorOf, suitorsFor } from '../../../data/romance';
+import { ownSpot } from '../../../data/romance/dramaPlaces';
 import { dramaPackOf, DIVORCE_FEE } from '../../../data/romance/drama';
 import { townPlace } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
@@ -123,6 +124,11 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
       setLinePose(null);
       setPulse(null);
       setNote(null);
+      // the admin's break-up is staged in the town like the real one: at the partner's own place (core/town/romance placed); nothing else is recorded
+      if (replayScene.id === breakupSceneOf(s.placeId)?.id && onMap(s.placeId)) {
+        staged.current = s.placeId;
+        onScene?.({ placeId: s.placeId, spot: ownSpot(s.placeId, where === 'city' ? 'city' : 'town', () => false), wedding: false });
+      }
       return;
     }
     if (s.kind === 'break-up') {
@@ -263,6 +269,10 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
             setReplayed(replay);
             setReplay(null);
             setPulse(null);
+            if (staged.current) {
+              onSceneEnd?.({ placeId: staged.current, celebrate: false });
+              staged.current = null;
+            }
             setNote(tl`Chơi thử xong, không ghi gì. Các lựa chọn: ${total > 0 ? '+' + total : String(total)}.`);
           }}
         />
