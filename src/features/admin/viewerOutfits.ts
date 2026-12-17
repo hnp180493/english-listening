@@ -5,6 +5,7 @@
 
 import type { CharAction } from '../town/three/contracts';
 import { HAT_IDS } from '../town/three/chars/looks';
+import { hasOutfit } from '../town/three/chars/outfits';
 import type { Character3DPlus } from '../town/three/chars/person';
 
 export interface ViewerClothes {
@@ -18,14 +19,13 @@ export interface ViewerClothes {
   clear?: (ch: Character3DPlus) => void;
 }
 
-/**
- * The clothes the game has today: everyday, the wedding's. Add a date or a home outfit here as
- * `{ id: 'date', label: 'Đồ hẹn hò', fits: (who) => hasOutfit(who, 'date'), put: (ch) => ch.setSceneOutfit('date'), clear: (ch) => ch.setSceneOutfit(null) }`.
- */
+/** The clothes there are today: everyday, the wedding's, and what some wear on a date or at home (chars/outfits.ts). */
 export const VIEWER_CLOTHES: readonly ViewerClothes[] = [
   { id: 'everyday', label: 'Đồ thường' },
   { id: 'bride', label: 'Đồ cô dâu', put: (ch) => ch.setWedding('bride'), clear: (ch) => ch.setWedding(null) },
   { id: 'groom', label: 'Đồ chú rể', put: (ch) => ch.setWedding('groom'), clear: (ch) => ch.setWedding(null) },
+  { id: 'date', label: 'Đồ hẹn hò', fits: (who) => hasOutfit(who, 'date'), put: (ch) => ch.setSceneOutfit('date'), clear: (ch) => ch.setSceneOutfit(null) },
+  { id: 'home', label: 'Đồ ở nhà', fits: (who) => hasOutfit(who, 'home'), put: (ch) => ch.setSceneOutfit('home'), clear: (ch) => ch.setSceneOutfit(null) },
 ];
 
 /** Put on the clothes of `id` (and nothing of the others). */

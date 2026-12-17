@@ -210,6 +210,8 @@ const admin: Record<string, string> = {
   'Đồ thường': 'Everyday clothes',
   'Đồ cô dâu': 'Bride\'s clothes',
   'Đồ chú rể': 'Groom\'s clothes',
+  'Đồ hẹn hò': 'Date clothes',
+  'Đồ ở nhà': 'Home clothes',
   'Mũ': 'Hat',
   'Không đội': 'No hat',
   'Mũ len': 'Beanie',
