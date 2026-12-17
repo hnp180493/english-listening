@@ -23,6 +23,7 @@ import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
 import { buildChatContext, chatName } from './context';
 import ChatPhoto from './ChatPhoto';
+import { plainFace } from '../../core/town/faceMood';
 import { AT_ONCE, dotsAt, faceChanges, rhythmOf, sameTurn, splitReply, waitEnd, type Rhythm } from '../../core/chat/rhythm';
 import { mendable } from '../../core/town/moodEffects';
 import { moodNow, noteSorry, useMood } from '../../core/town/moodStore';
@@ -212,7 +213,7 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
         {msgs.map((m, i) =>
           pending?.done?.includes(m.id) ? null : m.from === 'them' ? (
             <div key={m.id} className={'chat-row is-them' + (faces.has(m.id) ? ' has-face' : '')}>
-              {faces.has(m.id) && <Portrait placeId={who as PlaceId} name={name} size={64} mood={m.mood} />}
+              {faces.has(m.id) && <Portrait placeId={who as PlaceId} name={name} size={64} mood={plainFace(m.mood)} />}
               <div className="chat-them-body">
                 <p className="chat-bubble" lang="en">
                   {m.text}

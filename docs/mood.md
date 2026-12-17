@@ -110,6 +110,10 @@ Only Lily and Zoe have all 27 (docs/portrait-prompts.md). Everybody else has the
 (`MOOD_FALLBACK`) for: laugh, tease, flustered, cry, angry, scared, excited, determined, relieved, gentle, wistful, sleepy,
 proud, serious, confused, sorry, nervous, hurt. The ones the moods use most: angry, hurt, wistful, gentle, excited, sorry.
 
+Every `worried` cell is a sheepish grin, and Lily's `hurt` and `sorry` smile: a serious mood shows `sad` instead
+(`core/town/faceMood.ts plainFace`, 2026-12-17). The stored mood stays what the AI said. New cells wanted for everybody:
+a `worried`, a `sorry` and a `hurt` that do not smile.
+
 ## 9. Trying it
 
 - Admin sandbox → the town's settings pill → "Tâm trạng (admin)": put anybody in any mood, "Bỏ đặt" to take it off; under it

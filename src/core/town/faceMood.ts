@@ -6,6 +6,14 @@
 
 /** Sheet 1, every resident: as it is, smiling, sad, shy and blushing, surprised, happy tears, a sulk, thinking, worried. */
 export const BASE_MOODS = ['neutral', 'happy', 'sad', 'love', 'surprised', 'moved', 'pout', 'thinking', 'worried'] as const;
+/**
+ * The face to SHOW for a serious mood (owner, 2026-12-17: Lily grinned while they apologised to her). Every 'worried' cell is a
+ * sheepish grin, 'nervous' / 'sorry' / 'scared' fall back to it for nearly everybody, and Lily's 'hurt' and 'sorry' smile: where
+ * the mood is meant (the chat, core/town/mood) they are the drawn 'sad'. What the AI said stays stored as it was.
+ */
+const GRINS: ReadonlySet<FaceMood> = new Set(['worried', 'nervous', 'sorry', 'scared', 'hurt']);
+export const plainFace = <T extends FaceMood | undefined>(m: T): T | 'sad' => (m && GRINS.has(m) ? 'sad' : m);
+
 /** Sheet 2: the strong ones (a laugh, a wink, flustered, crying, angry, scared, excited, determined, relieved). */
 export const SHEET2_MOODS = ['laugh', 'tease', 'flustered', 'cry', 'angry', 'scared', 'excited', 'determined', 'relieved'] as const;
 /** Sheet 3: the quiet ones (a soft smile, faraway, sleepy, proud, serious, confused, sorry, nervous, hurt). */

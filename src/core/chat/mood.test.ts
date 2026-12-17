@@ -7,6 +7,7 @@ import { CALM_MOOD, MOODS, type PersonMood } from '../town/mood';
 import { feelingLines, feelingOf } from './moodPrompt';
 import { chatSystem, sanitizeChatTurn, type ChatContext } from './prompt';
 import { dotsAt, faceChanges, MAX_PARTS, rhythmOf, splitReply, waitEnd } from './rhythm';
+import { plainFace } from '../town/faceMood';
 import { CHAT_MOODS, readMood, type ChatMood, type ChatMsg } from './types';
 
 describe('the faces', () => {
@@ -21,6 +22,13 @@ describe('the faces', () => {
   it('the large face only where the mood changes, never for a warm beginning or a plain face', () => {
     const msgs = [them('1', 'happy'), them('2', 'laugh'), them('3', 'pout'), them('4', 'angry'), them('5', 'neutral'), them('6', 'angry'), them('7'), them('8', 'happy')];
     expect([...faceChanges(msgs)]).toEqual(['3', '8']);
+    // worried after sad is the same drawn face
+    expect([...faceChanges([them('1', 'sad'), them('2', 'worried'), them('3', 'sorry')])]).toEqual(['1']);
+  });
+
+  it('a serious mood is never shown with a face that grins', () => {
+    for (const m of ['worried', 'nervous', 'sorry', 'scared', 'hurt'] as const) expect(plainFace(m)).toBe('sad');
+    for (const m of ['pout', 'angry', 'sad', 'cry', 'happy'] as const) expect(plainFace(m)).toBe(m);
   });
 });
 

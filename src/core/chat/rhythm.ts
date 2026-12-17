@@ -8,14 +8,13 @@ import { SAME_TURN_MS } from './upset';
 import type { ChatMsg } from './types';
 
 /** The kinds of face that read as one mood: a large face comes only when this changes. Null: keeps the one before. */
-export type FaceGroup = 'warm' | 'love' | 'angry' | 'hurt' | 'worried' | 'sorry' | 'surprised';
+export type FaceGroup = 'warm' | 'love' | 'angry' | 'hurt' | 'surprised';
 const GROUPS: Readonly<Record<FaceGroup, readonly FaceMood[]>> = {
   warm: ['happy', 'laugh', 'tease', 'excited', 'moved', 'gentle', 'relieved', 'proud', 'determined'],
   love: ['love', 'flustered'],
   angry: ['angry', 'pout', 'serious'],
-  hurt: ['hurt', 'sad', 'cry', 'wistful'],
-  worried: ['worried', 'nervous', 'scared'],
-  sorry: ['sorry'],
+  // (these share one drawn face: core/town/faceMood plainFace)
+  hurt: ['hurt', 'sad', 'cry', 'wistful', 'worried', 'nervous', 'scared', 'sorry'],
   surprised: ['surprised', 'confused'],
 };
 const GROUP_OF: ReadonlyMap<FaceMood, FaceGroup> = new Map(Object.entries(GROUPS).flatMap(([g, faces]) => faces.map((f) => [f, g as FaceGroup] as const)));

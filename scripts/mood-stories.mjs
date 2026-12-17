@@ -19,6 +19,9 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer as http } from 'node:http';
 import { join, resolve } from 'node:path';
 import { createServer } from 'vite';
+import { beGentle, guardBrowser } from './gentle.mjs';
+
+beGentle();
 
 const args = process.argv.slice(2);
 const OUT = resolve(args[0] ?? '.mood');
@@ -78,7 +81,8 @@ log('app up');
 // ───────────────────────── the browser ─────────────────────────
 const exe = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((p) => existsSync(p));
 const dbg = 9787;
-const edge = spawn(exe, ['--headless=new', `--remote-debugging-port=${dbg}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', '--enable-gpu', '--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--hide-scrollbars', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+const edge = spawn(exe, ['--headless=new', `--remote-debugging-port=${dbg}`, `--user-data-dir=${profile}`, '--no-first-run', '--edge-skip-compat-layer-relaunch', '--disable-extensions', '--enable-gpu', '--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--hide-scrollbars', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+guardBrowser(edge);
 let failures = 0;
 let closeBrowser = async () => {};
 try {

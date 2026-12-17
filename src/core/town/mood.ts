@@ -8,7 +8,7 @@ import { threadOf } from '../chat/threads';
 import type { ChatThreads } from '../chat/types';
 import { upsetOf, type DeclineWhy } from './affection';
 import { affectionTalkId, coldShoulderUntil, confrontNow, homeAngerOf, type MarriedNow } from './drama';
-import type { FaceMood } from './faceMood';
+import { plainFace, type FaceMood } from './faceMood';
 import { moodOf as sideOf } from './gossip';
 import { relationsOf, talkedOn, type TownLife, type Union } from './life';
 import { notesOf, type MoodNotes } from './moodNotes';
@@ -363,5 +363,5 @@ export const CALM_MOOD: PersonMood = { mood: 'calm', strength: 0, why: null, sin
 export function personMood(i: MoodInput): PersonMood {
   const [c] = moodCauses(i);
   if (!c) return CALM_MOOD;
-  return { ...c, decline: c.decline ?? null, face: c.face && c.strength > 1 ? c.face : faceOf(c.mood, c.strength) };
+  return { ...c, decline: c.decline ?? null, face: plainFace(c.face && c.strength > 1 ? c.face : faceOf(c.mood, c.strength)) };
 }
