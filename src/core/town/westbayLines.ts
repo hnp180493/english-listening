@@ -42,6 +42,7 @@ import { everyLine } from './romanceBranch';
 import { suitorScenes, type RomanceScene } from './romanceTypes';
 import type { SceneLine } from './sceneTypes';
 import type { CastVoice } from './voices';
+import { westbayAffectionLines } from './affectionLines';
 
 /** The groups Westbay's clips are made in, one at a time (scripts/generate-audio.mjs --source). */
 export const CITY_CLIP_GROUPS = ['city-scenes', 'city-jobs', 'city-dispatch', 'city-shifts', 'city-romance', 'city-radio', 'city-scanner'] as const;
@@ -134,6 +135,9 @@ function walk(decoded: boolean): WestbayClipLine[] {
   }
   // married life's drama (a Westbay partner's pack, a Westbay third in anybody's, the registry, the group, the anniversary)
   for (const l of allDramaLines()) add('city-romance', l.id, cityLineText(l, DRAMA_LEVEL), cityVoice(l.who));
+  // the "Thân mật" wheel (core/town/affectionLines): a Westbay partner's own line for each act and each step back, said
+  // in the town when they come as a guest or a spouse down for the day (the town's partners' go in the town's group)
+  for (const l of westbayAffectionLines()) add('city-romance', `${l.id}@${l.placeId}`, l.text, cityVoice(l.placeId));
 
   // ── city-radio
   for (const s of [...RADIO_SCENES, ...RADIO_CALLS, ...PIRATE_SEGMENTS]) sceneLines('city-radio', s.id, s.level, s.lines);

@@ -881,7 +881,7 @@ export default function TownPage() {
     };
     const said = () => {
       stage.current?.emote(placeId as PlaceId, 'frown');
-      const line = declineSay(why, Math.random());
+      const line = declineSay(why, Math.random(), null, placeId);
       setAffSay({ key: Date.now(), en: line.en, vi: line.vi, voice, targetId: placeId });
       window.clearTimeout(openTimer.current);
       openTimer.current = window.setTimeout(after, AFFECTION_SAY_MS);

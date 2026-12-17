@@ -2669,8 +2669,24 @@ the refusal was a Vietnamese toast and two seconds of a pose that was never cros
 about itself: the arms stuck out in front). Now 3.8 s (`pairStage DECLINE_*`): the learner comes with arms open, both
 hands go up and the head is shaken, a step back of 0.24 tile (less by a wall), the body turns away to the camera's side
 with arms crossed. They SAY why in English (`data/townAffection.ts AFFECTION_DECLINE_LINES`, 10 lines × 11 partners = 110
-clips in the inventory, NOT generated: the browser voice until then), and after the line a short toast says why and for how
+clips in the inventory, NOT generated; replaced on 2026-12-17 by each partner's own six, see below), and after the line a short toast says why and for how
 long (`affection.ts declineUntil`: tomorrow / a talk away / N days). The bubble and the town's toasts are smaller (13px).
+
+**Each partner's own lines, 2026-12-17** (owner: "bổ sung đi, mỗi nhân vật là khác nhau, câu nào generate rồi thì cứ để xài
+lại"): the 24 + 10 shared lines said by all 11 are no longer the only words. `data/townAffectionOwn.ts` gives each of the 19
+partners (the 11 of the town and Westbay's Rico, Jonah, Kit, Marcus, Tess, Claire, Priya, Amira) 14 lines of their own: one
+per act (a hug has two; kiss `bound`, lift `married`, as before) and one per reason for stepping back (quarrel, cold, cool,
+distance, apart, filing), drawn from their route, episodes and `docs/drafts/breakup-*.md`; Vietnamese with that pair's own
+"anh / em". Review copy: `docs/drafts/affection-lines.md`. `affectionLines.ts affectionLine`: own lines `OWN_SHARE` (70 %)
+of the time, else a shared line, never the one said last; stepping back is always the partner's own (`declineSay(…, placeId)`).
+A shared line stays in a TOWN partner's rotation only if that partner already has its clip: written out in
+`AFFECTION_SHARED_DROPPED` (all 10 stepping-back lines for everybody, since none was ever made; Sarah's `aff-kiss-3/4`) and
+checked against `public/audio/manifest.json` by `affectionLines.test.ts`. **Until a new line has its clip**: the wheel takes
+a line with a clip while another has none (`playable`), and a line without one shows its bubble silently (`AffectionSay`; no
+▶): the partner never turns into the browser's voice. **Westbay**: the wheel reaches them in the town (a Saturday guest, a
+spouse down for the day: `TownPage visitor`; Westbay's own page has no wheel), so they have own lines only (no shared line
+ever had a clip in their voice), in the voice Westbay uses for them (`partnerSpeech`: their clip once made, else their
+browser voice as always) and in Westbay's `city-romance` clip group. Not heard, not seen on a screen.
 
 **Again 2026-12-15** (owner: "nhìn như lôi con nhà người ta đi?", "vẫn chưa hôn má được?"): the meeting point moved to the
 taller one left his arm hanging and hers stretched right across, as if he dragged her. Now each near arm is measured

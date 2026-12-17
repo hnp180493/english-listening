@@ -633,3 +633,22 @@ so a line the inventory skips is never counted. Every data file was crawled agai
   learner's story is fixed text now (20 lines, `host-…` in `town-scenes`) and is left out until its clip is made. What
   is left: a line whose clip is not made yet, "Rõ từng từ" in those scenes, and texting.
 - To make (2026-12-16): 288 clips (65 courtship and family, 110 refusals of a hug, 87 `town-scenes`, 24 `city-romance`, 2 others).
+
+## Each partner's own "Thân mật" lines (2026-12-17)
+
+Owner: "mỗi nhân vật là khác nhau, câu nào generate rồi thì cứ để xài lại". `data/townAffectionOwn.ts`: 14 own lines for each of
+19 partners (8 for the acts, 6 for stepping back; review copy `docs/drafts/affection-lines.md`). **Nothing generated.**
+
+- **To make: 266 clips** = 154 for the 11 town partners (14 each, source `town`, ids `own-<place>-<act>-<n>@<place>`, one
+  voice each) + 112 for Westbay's 8 (14 each, group `city-romance`, refs `own-<id>-…@<id>`, `--source city-romance`;
+  voices Rico Sadachbia, Jonah Puck, Kit Zubenelgenubi, Marcus Rasalgethi, Tess Pulcherrima, Claire Erinome, Priya Achernar,
+  Amira Callirrhoe, each with its note).
+- **Reused**: the 24 shared accept lines already have a clip in every town partner's voice (262 clips: Sarah's kiss 3 and 4
+  were never made), and stay in the rotation behind the own lines. The 10 shared stepping-back lines have no clip for
+  anybody (110 + Sarah's 2 kisses = 112 lines that no longer need one: they are out of the inventory for the 11, kept in
+  the data as the fallback for somebody with no own lines). The list is `AFFECTION_SHARED_DROPPED`, checked against
+  `public/audio/manifest.json` in `affectionLines.test.ts`: when a dropped line is made after all, the test says to take
+  it off the list. No mp3 was deleted or pruned; the inventory entries of the old stepping-back lines are gone, their
+  ids and texts are unchanged in the data.
+- **Until a clip exists**: a town partner's bubble shows silently (never the browser voice); the wheel picks a line that has
+  a clip while another has none. A Westbay partner's line plays their browser voice as every Westbay line does.

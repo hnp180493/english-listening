@@ -15,7 +15,9 @@ import type { PlaceId } from '../../../data/townWorld';
 import { suitorOf } from '../../../data/romance';
 import { asIs, tl } from '../../../i18n';
 import type { AffectionPerson } from './affectionModel';
-import { affectionLine, declineSay, kidVoice, partnerVoice } from '../../../core/town/affectionLines';
+import { affectionLine, declineSay, kidVoice, lineClipKey, partnerSpeech, partnerVoice } from '../../../core/town/affectionLines';
+import { hasShippedClip, peekAudioManifest } from '../../../core/audioManifest';
+import type { AffectionLine } from '../../../data/townAffection';
 import { textUpset } from '../../../core/chat/upset';
 import { loadChatThreads } from '../../../core/chat/store';
 import { declineLine } from '../upset';
@@ -62,8 +64,9 @@ function actLabel(act: AffectionAct): string {
   }
 }
 
-/** The line said last stepping back (never twice in a row). */
+/** The line said last stepping back (never twice in a row), and the one said last taking an act. */
 let lastNo: string | null = null;
+let lastYes: string | null = null;
 
 interface Props {
   stage: RefObject<TownStageHandle | null>;
@@ -139,18 +142,23 @@ export function AffectionWheel({ stage, people, life, gender, onToast, onSay, on
       const ok = s.affection?.({ kind: 'partner', id: w.who, act, declined: !!why, leanBy }) ?? false;
       if (ok && why) {
         s.emote(w.who as PlaceId, 'frown');
-        const line = declineSay(why, Math.random(), lastNo);
+        const line = declineSay(why, Math.random(), lastNo, w.who);
         lastNo = line.id;
-        const voice = partnerVoice(w.who);
-        if (voice) onSay({ key: t, en: line.en, vi: line.vi, voice, targetId: w.who });
+        const speech = partnerSpeech(w.who, line.en);
+        if (speech) onSay({ key: t, en: line.en, vi: line.vi, voice: speech.voice, targetId: w.who, westbay: speech.westbay });
         // (why and for how long, once the line is heard: at once it lay under the bubble)
         const reason = declineLine(why, person.name, declineUntil(life, w.who, why, t));
-        if (voice) window.setTimeout(() => onToast(reason), AFFECTION_SAY_MS);
+        if (speech) window.setTimeout(() => onToast(reason), AFFECTION_SAY_MS);
         else onToast(reason);
       } else if (ok) {
-        const line = affectionLine(w, act, Math.random());
-        const voice = partnerVoice(w.who);
-        if (line && voice) onSay({ key: t, en: line.en, vi: line.vi, voice, targetId: w.who });
+        // the partner's own lines first; a line with a clip is taken while another has none yet (core/town/affectionLines)
+        const town = partnerVoice(w.who);
+        const m = peekAudioManifest();
+        const playable = town && m && m.size ? (l: AffectionLine) => hasShippedClip(m, lineClipKey(l, town)) : undefined;
+        const line = affectionLine(w, act, Math.random(), lastYes, playable);
+        if (line) lastYes = line.id;
+        const speech = line ? partnerSpeech(w.who, line.en) : null;
+        if (line && speech) onSay({ key: t, en: line.en, vi: line.vi, voice: speech.voice, targetId: w.who, westbay: speech.westbay });
         const r = recordAffection(w.who, t);
         if (r.first && r.points > 0) onToast(tl`${person.name} vui hẳn lên (+${r.points} thân thiết hôm nay)`);
       }
