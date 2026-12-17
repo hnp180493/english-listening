@@ -242,7 +242,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   const close = relation === 'married' || relation === 'engaged' || ((relation === 'dating' || relation === 'none') && hearts >= 8);
   const secret = brief?.secret && close ? brief.secret : undefined;
   const facts = (residentArc(who)?.facts ?? []).filter((f) => f.vi.trim() && knowsFact(progress, f.id));
-  // how the break-up went, for the ex's first text afterwards (only while they have not texted since)
+  // how the break-up went, which the ex remembers (with the idea of their first text until they have texted since)
   const last = relation === 'ex' ? lastBreakup(life, who) : null;
   const rec = last && union?.ended?.at === last.at ? last : null;
   const breakup = breakupNote(rec, !!rec && threadOf(loadChatThreads(), who).msgs.some((m) => m.from === 'them' && m.at > rec.at));

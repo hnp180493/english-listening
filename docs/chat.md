@@ -349,4 +349,4 @@ time; no AI call). The hug wheel follows the texts too. Westbay's quick chats ar
 
 ### 10.x An ex after a break-up scene (2026-12-17)
 
-When the break-up was played as a scene (docs/town.md §42), the ex's FIRST text carries what happened: `ChatContext.breakup` (`breakupNote`, `features/chat/context.ts`) tells the prompt the reason, how the ex took it by bond, how the learner left and the idea of the draft for that case. It is only in the prompt until the ex has texted since the break-up. No new request and no new schedule: the text still comes by the old rule (3–5 game days, page in front, key set).
+When the break-up was played as a scene (docs/town.md §42), the ex's FIRST text carries what happened: `ChatContext.breakup` (`breakupNote`, `features/chat/context.ts`) tells the prompt the reason, how the ex took it by bond, how the learner left and the idea of the draft for that case. The idea of the first text is only in the prompt until the ex has texted since the break-up; the reason stays after that. No new request and no new schedule: the text still comes by the old rule (3–5 game days, page in front, key set).

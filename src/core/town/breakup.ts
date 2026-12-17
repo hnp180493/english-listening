@@ -215,14 +215,16 @@ const LEAVE_WORDS: Readonly<Record<BreakupLeave, string>> = {
 
 /**
  * What the model is told about how it ended (the ex's persona, `ChatContext.breakup`): the reason, how they took it, how
- * the learner left, and the idea written for their first text (English). Null when the break-up was not made through
- * the scene or the ex has texted since (one text, then it is their own).
+ * the learner left, and, until the ex has texted since, the idea written for their first text (English). The reason stays
+ * afterwards: an ex does not forget why. Null when the break-up was not made through the scene.
  */
 export function breakupNote(rec: BreakupRec | null, textedSince: boolean): string | null {
-  if (!rec || textedSince) return null;
+  if (!rec) return null;
   const pack = breakupPackOf(rec.who);
   if (!pack) return null;
   const took = rec.bond === 'high' ? 'It hit you hard: you were close, and you wanted it to work.' : "You were not that close, so you took it coolly, a little relieved but hurt in your pride.";
   const idea = rec.why === 'c' ? pack.idea.c : rec.bond === 'high' ? pack.idea.abHigh : pack.idea.abLow;
-  return `the learner ended it: they ${WHY_WORDS[rec.why]}, then ${LEAVE_WORDS[rec.leave]}. ${took} Your first text to them afterwards, in your own voice and your own words (not a copy): ${idea}`;
+  const how = `the learner ended it: they ${WHY_WORDS[rec.why]}, then ${LEAVE_WORDS[rec.leave]}. ${took}`;
+  if (textedSince) return how;
+  return `${how} Your first text to them afterwards, in your own voice and your own words (not a copy): ${idea}`;
 }

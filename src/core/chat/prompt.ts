@@ -39,8 +39,8 @@ export interface ChatContext {
   /** Recent things between them (short English notes: "they went on their second date", "a quarrel, made up"). */
   recent: readonly string[];
   /**
-   * How a break-up made through the scene went (core/town/breakup breakupNote): the reason, how they took it, and the gist of
-   * their first text afterwards. Only until they have texted since: one text, then it is their own.
+   * How a break-up made through the scene went (core/town/breakup breakupNote): the reason, how they took it, and, until they
+   * have texted since, the gist of their first text afterwards.
    */
   breakup?: string;
   /** Scenes of their story the two lived through, oldest first (Vietnamese notes; the second person is the learner). */

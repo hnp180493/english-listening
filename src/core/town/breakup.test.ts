@@ -225,15 +225,16 @@ describe('the clips', () => {
 describe('what the ex knows when they text', () => {
   const rec = (why: BreakupWhy, bond: 'low' | 'high'): BreakupRec => ({ who: 'cafe', at: T, why, bond, leave: 'kind' });
 
-  it('is told the reason, how they took it, and the idea of their first text: once', () => {
+  it('is told the reason, how they took it, and the idea of their first text (that one once)', () => {
     expect(breakupNote(rec('c', 'high'), false)).toContain('there is someone else');
     expect(breakupNote(rec('a', 'low'), false)).toContain('not that close');
     expect(breakupNote(rec('b', 'high'), false)).toContain('keep fighting');
     expect(breakupNote(rec('a', 'high'), false)).toContain('Mostly okay');
     expect(breakupNote(rec('a', 'low'), false)).toContain('café is open');
     expect(breakupNote(rec('c', 'low'), false)).toContain('the town is small');
-    // they texted since: it is their own life now
-    expect(breakupNote(rec('a', 'high'), true)).toBeNull();
+    // they texted since: the reason is still known, the idea of the first text is gone
+    expect(breakupNote(rec('a', 'high'), true)).toContain('right for each other');
+    expect(breakupNote(rec('a', 'high'), true)).not.toContain('first text');
     // not made through the scene
     expect(breakupNote(null, false)).toBeNull();
   });
