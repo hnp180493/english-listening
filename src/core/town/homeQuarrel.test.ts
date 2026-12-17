@@ -1,5 +1,6 @@
-// Led by the hand into the learner's house for the first time, unasked (owner, 2026-12-16): the quarrel at the door, the
-// cold day and the apology before any other date when they walked out, and nothing the second time.
+// Led by the hand into the learner's house, unasked (owner, 2026-12-16; 2026-12-18: "chưa là vợ thì dắt vào nhà là
+// drama"): the quarrel at the door, the cold day and the apology before any other date when they walked out; again any
+// other day until they are married, but never twice a day and never while the last one is unmended.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KEYS, STORAGE_PREFIX } from '../storage';
 
@@ -53,7 +54,9 @@ describe('led home by the hand while dating', { timeout: 60_000 }, () => {
     expect(r.ok).toBe(true);
     expect(r.points).toBeGreaterThan(0);
     expect(store.finishDrama(q!, stayed, D + 1000).ok).toBe(false);
-    expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', D + DAY)).toBeNull();
+    // not twice the same day; the next day it comes again (owner: every time until married)
+    expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', D + 1000)).toBeNull();
+    expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', D + DAY)).toMatchObject({ kind: 'quarrel', cause: 'home' });
     expect(store.townRomanceSteps('park', D + 1000)[0]).toMatchObject({ kind: 'date', ready: true });
     expect(hug(D + 1000)).toBeNull();
   });
@@ -74,7 +77,8 @@ describe('led home by the hand while dating', { timeout: 60_000 }, () => {
     expect(store.finishDrama(sorry, stayed, n + 1000).ok).toBe(true);
     expect(store.townRomanceSteps('park', n + 2000)[0]).toMatchObject({ kind: 'date', ready: true });
     expect(hug(n + 2000)).toBeNull();
-    expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', n + DAY)).toBeNull();
+    // mended and another day: led in again, the quarrel again
+    expect(romance.homeQuarrelStep(store.loadTownLife(), 'park', n + DAY)).toMatchObject({ kind: 'quarrel', cause: 'home' });
   });
 
   it('everybody of the town has their own scene; nobody not dated, nobody of Westbay', async () => {

@@ -94,6 +94,17 @@ export function textAnger(threads: ChatThreads, who: string, now: number, notes?
   return { ...a, strength: sum === 1 ? 1 : sum >= SERIOUS && strong && now - a.at < TEXT_FURY_MS ? 3 : 2 };
 }
 
+/**
+ * Their newest answer still reads cold while the anger itself is over (it expired with time, or the mood moved on):
+ * said aloud in the prompt, or the model keeps the sulk going out of the old texts and its own hurt faces arm the
+ * anger again (owner 2026-12-18: "she needs space one billion times" long after the quarrel was due to blow over).
+ */
+export function coldTrail(msgs: readonly ChatMsg[], now: number): boolean {
+  const turns = theirTurns(msgs, 0, now);
+  const last = turns[turns.length - 1];
+  return !!last && (WEIGHT[last.mood] ?? 0) >= 2;
+}
+
 /** Whether they would rather not chat with the learner over the texts. */
 export function textUpset(threads: ChatThreads, who: string, now: number, notes?: MoodNotes): boolean {
   return textAnger(threads, who, now, notes).strength >= 2;

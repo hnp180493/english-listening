@@ -546,15 +546,19 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
 }
 
 /**
- * The quarrel of being led by the hand into the learner's house, unasked (owner, 2026-12-16): while dating, the first
- * time only with that person (in any courtship), and only for somebody who has it written (DramaPack.home). Null: they
- * simply come in. Not in romanceSteps: it starts at the house's door (features/town/home), never from the list.
+ * The quarrel of being led by the hand into the learner's house, unasked (owner, 2026-12-16; 2026-12-18: "chưa là vợ
+ * thì dắt vào nhà là drama"): every time until they are married, for somebody who has it written (DramaPack.home) — but
+ * not twice the same town day, and not while the last one is still unmended (she is cold already: those days speak
+ * instead). Null: they simply come in. Not in romanceSteps: it starts at the house's door (features/town/home).
  */
 export function homeQuarrelStep(life: TownLife, placeId: string, now: number): RomanceStep | null {
   const drama = dramaPackOf(placeId)?.home?.quarrel;
   const rel = relationsOf(life, now);
-  if (!drama || !rel.active.some((u) => u.who === placeId && u.stage === 'dating')) return null;
-  if (rel.unions.some((u) => u.who === placeId && u.log.some((e) => e.kind === 'quarrel' && e.o === 'home'))) return null;
+  if (!drama || !rel.active.some((u) => u.who === placeId && (u.stage === 'dating' || u.stage === 'engaged'))) return null;
+  const log = rel.unions.find((x) => x.who === placeId)?.log ?? [];
+  const last = [...log].reverse().find((e) => e.kind === 'quarrel' && e.o === 'home');
+  if (last && townDay(last.at) === townDay(now)) return null;
+  if (last && !last.ok && !log.some((e) => e.kind === 'apology' && e.o === 'home' && e.ok && e.at > last.at)) return null;
   return { kind: 'quarrel', placeId, scene: null, drama, cause: 'home', label: tl`${townPlace(placeId)?.resident ?? cityPerson(placeId)?.name ?? ''} có chuyện muốn nói`, ready: true, need: null };
 }
 

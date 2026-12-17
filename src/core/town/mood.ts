@@ -308,7 +308,9 @@ function causesOf(i: MoodInput): MoodCause[] {
     if (day(feast)) good('love', 3, 'birthday', feast, midnight);
     if (talkedOn(life, today, affectionTalkId(who))) good('love', 1, 'hug', dayStart(today), midnight);
   }
-  if (sorryAt) good('happy', 2, 'made-up', sorryAt, sorryAt + MOOD_MS.madeUp);
+  // never past the end: making up in the street before a break-up does not leave an ex "happy: made up"
+  // (owner 2026-12-18: Zoe, left over Max's truth, still wore the morning's make-up smile)
+  if (sorryAt && !(was?.ended && was.ended.at > sorryAt)) good('happy', 2, 'made-up', sorryAt, sorryAt + MOOD_MS.madeUp);
   const gift = [...mine].reverse().find((n) => n.kind === 'gift');
   if (gift?.o === 'loves') good(u ? 'love' : 'happy', 2, 'gift-loved', gift.at, gift.at + MOOD_MS.loved);
   else if (gift?.o === 'likes') good('happy', 1, 'gift-liked', gift.at, gift.at + MOOD_MS.liked);

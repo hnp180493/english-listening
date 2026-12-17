@@ -4,6 +4,7 @@
 // happened between the two, and the time of day. Read from the stored town (progress, life) at send time.
 
 import { feelingOf } from '../../core/chat/moodPrompt';
+import { coldTrail } from '../../core/chat/upset';
 import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
 import { CITY_PEOPLE, cityPerson } from '../../core/town/cityPeople';
 import { clockMinutes } from '../../core/town/clockMath';
@@ -256,6 +257,9 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   // how they feel about the learner right now (core/town/mood): a quarrel in the street is in the chat too
   const mood = personMood({ who, now, life, married: marriedLife(life, now), threads: loadChatThreads(), notes: loadMoodNotes(), hearts, progress });
   const feeling = feelingOf(mood, who, life.profile?.name || 'the learner', chatName);
+  // the quarrel in the texts expired or the mood moved on, but the thread still ends cold: say the thaw (core/chat/upset)
+  const fm = feeling?.mood;
+  const thawed = (!fm || fm === 'missing' || fm === 'worried' || fm === 'sorry') && coldTrail(threadOf(loadChatThreads(), who).msgs, now);
   return {
     who,
     name,
@@ -273,6 +277,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
     ...(breakup ? { breakup } : {}),
     ...(drama ? { drama } : {}),
     ...(feeling ? { feeling } : {}),
+    ...(thawed ? { thawed: true } : {}),
     moments: sharedMoments(life, who),
     when: whenLine(now),
   };

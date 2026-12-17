@@ -3,7 +3,7 @@
 // (core/chat/pings). Read again every few seconds (the game clock moves) and on every new message.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { loadPartnerSchedule, partnerTextDue, threadBusy } from '../../core/chat/partnerText';
+import { loadPartnerSchedule, threadBusy } from '../../core/chat/partnerText';
 import { unreadCount } from '../../core/chat/pings';
 import { useChatThreads } from '../../core/chat/store';
 import { threadOf } from '../../core/chat/threads';
@@ -12,7 +12,7 @@ import { gameNow } from '../../core/town/gameClock';
 import type { TownLife } from '../../core/town/life';
 import type { TownProgress } from '../../core/town/progress';
 import { chatExes, chatPartners, chatPeople } from './access';
-import { partnerTextsDue, sendDuePartnerTexts } from './partnerTexts';
+import { dueByMood, partnerTextsDue, sendDuePartnerTexts } from './partnerTexts';
 
 export interface ChatPings {
   /** Partners whose turn it is to text first (written when Nhắn tin opens). */
@@ -52,7 +52,9 @@ export function useChatPings(progress: TownProgress, life: TownLife, on: boolean
     const now = Date.now();
     const game = gameNow(now);
     const schedule = loadPartnerSchedule();
-    const due = [...chatPartners(life, now), ...chatExes(life, now)].filter((who) => partnerTextDue(schedule, who, game) && !threadBusy(lastWrote(threads, who), now));
+    // the same gate the writer has (partnerTexts dueByMood): an upset partner stays silent, so their turn is no sign
+    // (owner 2026-12-18: "không còn tin nhắn gì mà nó cứ hiện dot vậy?" — Lily jealous, Emma angry, the dot never left)
+    const due = [...chatPartners(life, now), ...chatExes(life, now)].filter((who) => dueByMood(schedule, who, game, now) && !threadBusy(lastWrote(threads, who), now));
     const unread = chatPeople(progress, life, now).filter((who) => unreadCount(threads, who, now) > 0);
     return { due, unread };
     // (tick: the game clock moves on)

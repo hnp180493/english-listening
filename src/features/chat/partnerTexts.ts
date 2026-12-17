@@ -34,7 +34,7 @@ function texters(life: TownLife, now: number): { who: string; ex: boolean }[] {
  * who is upset stays silent until it is over (the time set stays, so it comes then); one who misses the learner writes
  * half the shortest gap sooner. No more texts in all: the next time is set from the moment it is written, as before.
  */
-function dueByMood(s: ReturnType<typeof loadPartnerSchedule>, who: string, game: number, now: number): boolean {
+export function dueByMood(s: ReturnType<typeof loadPartnerSchedule>, who: string, game: number, now: number): boolean {
   const gap = textGap(moodNow(who, now), who);
   return gap !== null && partnerTextDue(s, who, game + (gap < 1 ? PARTNER_MIN_GAP_MS * gap : 0));
 }

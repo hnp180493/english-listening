@@ -49,6 +49,8 @@ export interface ChatContext {
   drama?: string;
   /** How they feel about the learner right now (core/town/mood, ./moodPrompt): from the town and from this chat. */
   feeling?: Feeling;
+  /** The last texts read cold but the quarrel has blown over (core/chat/upset coldTrail): the thaw must be said. */
+  thawed?: boolean;
   /** Scenes of their story the two lived through, oldest first (Vietnamese notes; the second person is the learner). */
   moments?: readonly string[];
   /** The learner's local time, e.g. "Saturday evening". */
@@ -168,6 +170,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     ...memoryLines(c, you),
     c.opened?.length && !first ? `- Before ${you}'s first message below, you had texted them: ${c.opened.map((t) => `"${clip(t, 200)}"`).join(' ')}` : '',
     ...feelingLines(c.feeling, you, !first),
+    ...(c.thawed ? [`- Your own last texts above read cold or hurt. That is behind you now: it blew over with time. You are not upset with ${you} any more, you do not ask for space again and you do not restart the quarrel. Being a little sheepish about how you sounded is fine; then be yourself again.`] : []),
     '',
     'HOW YOU TEXT:',
     '- Like a real text message: ONE or TWO short sentences, under 25 words in total most of the time. Natural everyday spoken English (contractions, your own voice). Never a speech, never a list of feelings.',

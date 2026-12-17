@@ -210,3 +210,23 @@ describe('mood notes', () => {
     expect(parseMoodNotes('junk')).toEqual(emptyMoodNotes());
   });
 });
+
+describe('an ex keeps nothing of the courtship smiles (owner 2026-12-18: Zoe, left over Max, still "happy: made up")', () => {
+  it('a street make-up before the break-up does not leave an ex happy', () => {
+    const base = upTo('cafe', 'dating');
+    const at = T + 2 * DAY;
+    const life = withEvent(base, { kind: 'broke-up', who: 'cafe', at, o: 'them' });
+    const n = notes({ kind: 'sorry', who: 'cafe', at: at - 3600_000, o: 'ok' });
+    const m = personMood(input({ who: 'cafe', now: at + 3600_000, life, notes: n }));
+    expect(m.why).not.toBe('made-up');
+    expect(m).toMatchObject({ mood: 'sad', why: 'left-by-them' });
+  });
+
+  it('a make-up after the break-up (as friends) still counts', () => {
+    const base = upTo('cafe', 'dating');
+    const at = T + 2 * DAY;
+    const life = withEvent(base, { kind: 'broke-up', who: 'cafe', at, o: 'them' });
+    const n = notes({ kind: 'sorry', who: 'cafe', at: at + 20 * DAY, o: 'ok' });
+    expect(personMood(input({ who: 'cafe', now: at + 20 * DAY + 1, life, notes: n })).why).toBe('made-up');
+  });
+});
