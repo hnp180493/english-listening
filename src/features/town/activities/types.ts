@@ -5,6 +5,7 @@
 // Rule for all of them (docs/town.md): every reward comes from LISTENING. Nothing is earned by clicking alone.
 
 import type { SceneSpot } from '../../../data/romance/places';
+import type { GoldRelation } from '../../../core/town/gold';
 import type { HomeHooks } from '../home/HomePanel';
 
 /**
@@ -59,7 +60,7 @@ export interface ActivityPanelProps {
   /** The Sổ tay: the resident whose page opens first (a place id), null for the list. */
   focus?: string | null;
   /** Walk to a resident and talk (the Sổ tay's "Tới gặp"); `relisten`: the re-listen that is due (its "Nghe lại"). */
-  onTalk?: (placeId: string, opts?: { relisten?: boolean }) => void;
+  onTalk?: (placeId: string, opts?: { relisten?: boolean; gold?: boolean; preview?: boolean; rel?: GoldRelation }) => void;
   /** Open another activity's panel instead (the gift picker's "Tới Tiệm quà"); `focus`: the resident it opens on. */
   onOpen?: (id: ActivityId, focus?: string) => void;
   /**

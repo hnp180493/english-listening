@@ -9,10 +9,12 @@ import courseIndex from './content/course-index';
 import courseIrregular from './content/course-irregular';
 import courseLoanwords from './content/course-loanwords';
 import courseSpelling from './content/course-spelling';
+import home from './content/home';
 import lessons from './content/lessons';
 import pairs from './content/pairs';
 import realClips from './content/realClips';
 import rideShouts from './content/rideShouts';
 import sentences from './content/sentences';
+import station from './content/station';
 
-export default mergeDictionaries({ benchmark, cg, cgCinema, chunks, courseIndex, courseIrregular, courseLoanwords, courseSpelling, lessons, pairs, realClips, rideShouts, sentences });
+export default mergeDictionaries({ benchmark, cg, cgCinema, chunks, courseIndex, courseIrregular, courseLoanwords, courseSpelling, home, lessons, pairs, realClips, rideShouts, sentences, station });

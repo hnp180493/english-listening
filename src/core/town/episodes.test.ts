@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { StoryEpisode } from './story';
 
+// (and no golden episodes: their lines are tested in gold.test.ts)
+vi.mock('../../data/gold', () => ({ GOLD_EPISODES: [], goldEpisodeOf: () => undefined, goldEpisodeById: () => undefined }));
 // Fixed episodes, so the rules are tested apart from the content (data/townStories grows on its own).
 vi.mock('../../data/townStories', () => {
   const ep = (id: string, placeId: string, order: number, lines: [string, string, string][], answer: 0 | 1 | 2): StoryEpisode => ({

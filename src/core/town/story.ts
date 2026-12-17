@@ -48,6 +48,51 @@ export interface StoryLine {
   outfit?: Outfit;
   /** Which way the speaker faces in the portrait from this line on ('side' / 'front', core/town/outfit.ts Pose). */
   pose?: Pose;
+  /**
+   * The line is in the exchange only while one of these facts holds (docs/town.md §45): the relationship
+   * ('rel:friend' | 'rel:dating' | 'rel:engaged' | 'rel:married' | 'rel:lover' | 'rel:ex'), a fact a choice taught
+   * ('g:<place>:c1a'), or a fact the learner knows. A line that is not there is never heard, counted or paid.
+   */
+  when?: FactId | FactId[];
+  /**
+   * Heard but not shown: its speaker, words and meaning stay hidden (a "♪ …" line) until it is answered in step 2;
+   * the string is the one Vietnamese hint shown meanwhile ("câu thứ ba, rè"). Golden episodes only.
+   */
+  hidden?: string;
+  /** The camera for this line in a golden episode: 'close' eases in on the speaker's face, 'away' they look aside. */
+  beat?: 'close' | 'away';
+}
+
+/** Somebody who is in a golden episode but is not one of the 13 (docs/town.md §45): named, no clip, a browser voice. */
+export interface StoryGuest {
+  name: string;
+  gender: 'female' | 'male';
+  /** A Westbay person's id (core/town/cityPeople): their own voice once made, else a browser voice of their sex. */
+  city?: string;
+}
+
+/**
+ * The private episode of a resident at ten golden hearts (docs/town.md §45): 2000 friendship points, one evening
+ * window of the game clock, once. `window` = [from, to] in game minutes of the day (to < from: past midnight).
+ */
+export interface GoldMeta {
+  /** The learner's character is a woman in every version of this one (Ben's: he has no route with a woman). */
+  player?: 'female';
+  window: [number, number];
+  /** What the learner reads when the window is shut ("Chuyến cuối, 21:30–22:30"). */
+  when: string;
+  /** What stays in the world once it is heard (docs/town.md §45): words of the residents, said when the learner stops by. */
+  world?: readonly GoldWorldLine[];
+  /** One line in the Sổ tay once it is heard: what changed in the town (Vietnamese). */
+  kept?: string;
+}
+
+/** A line the town says after a golden episode: `who` = a resident's place id, `id` = `<place>-gold-w<k>`. */
+export interface GoldWorldLine {
+  id: string;
+  who: string;
+  text: string;
+  vi: string;
 }
 
 /** One option of a choice. id = `<lineId>-a|b|c` (stable). */
@@ -128,6 +173,10 @@ export interface StoryEpisode {
   requires?: { hearts?: number; facts?: FactId[] };
   /** Facts learned by finishing the episode (in addition to choices' facts). */
   learn?: FactId[];
+  /** A golden-heart episode (`<placeId>-gold`): outside the order of a place's episodes (data/gold). */
+  gold?: GoldMeta;
+  /** Speakers beyond the 13 (`who` = `g:<key>`), by key. */
+  guests?: Record<string, StoryGuest>;
 }
 
 /** A resident's whole relationship content beyond episodes 1–2 (data/stories/<placeId>.ts). */

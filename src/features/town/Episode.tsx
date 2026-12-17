@@ -79,6 +79,8 @@ export interface EpisodeProps {
   /** "Trò chuyện nhanh": the five-line chat with the same resident. */
   onQuick: () => void;
   onBox?: (el: HTMLElement | null) => void;
+  /** A golden episode's camera (docs/town.md §45): the line on now wants the face close, or the speaker looking aside; null = over. */
+  onBeat?: (beat: { close: boolean; away: boolean } | null) => void;
 }
 
 /**
@@ -86,29 +88,36 @@ export interface EpisodeProps {
  * no text and the gist question (NGHE CẢ ĐOẠN), then every line on its own (TỪNG CÂU), then the whole exchange once
  * more without stopping and the transcript (NGHE LẠI LIỀN MẠCH). A re-listen: the whole exchange and the gist only.
  */
-export default function Episode({ place, start, friend, onJournal, onGiven, onShop, onSpeaking, onVisitor, onAnswered, onGist, onFinished, onLeave, onQuick, onBox }: EpisodeProps) {
+export default function Episode({ place, start, friend, onJournal, onGiven, onShop, onSpeaking, onVisitor, onAnswered, onGist, onFinished, onLeave, onQuick, onBox, onBeat }: EpisodeProps) {
   const { episode, mode, gist } = start;
+  const gold = start.gold;
+  // a golden episode left in the middle goes on at the line where it stopped (its gist and the lines before are saved)
+  const resumeAt = gold?.resume?.at ?? null;
   // heard only once the two are together: the episodes are written for friends, so it is told as what happened before
-  const told = useMemo(() => togetherNow(episode.placeId), [episode.placeId]);
+  const told = useMemo(() => !episode.gold && togetherNow(episode.placeId), [episode]);
   const relisten = mode === 'relisten';
   // how they feel about the learner as it begins (docs/mood.md §5): their face and one line, once; never a lock here
   const [feels] = useState(() => moodNow(episode.placeId));
-  const feelsSeen = relisten || feels.strength < 2 ? null : moodSeen(feels, episode.placeId);
+  const feelsSeen = relisten || episode.gold || feels.strength < 2 ? null : moodSeen(feels, episode.placeId);
   // the lines as said now: a choice made in this run (and the facts it taught) can change what later lines say
   const [turns, setTurns] = useState<TownEpisodeTurn[]>(start.turns);
-  const items = useMemo(() => storyItems(episode, turns), [episode, turns]);
+  const items = useMemo(() => storyItems(episode, turns, gold?.player), [episode, turns, gold?.player]);
   const pass = useStoryPass(items);
   const { canSpeak, playAll, stop } = pass;
-  const [step, setStep] = useState<Step>('listen');
+  const [step, setStep] = useState<Step>(resumeAt === null ? 'listen' : resumeAt >= start.turns.length ? 'again' : 'lines');
   // whole listens that sounded (heard through, or stopped by the learner after something was heard)
   const [passes, setPasses] = useState(0);
   const passesRef = useRef(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [gistResult, setGistResult] = useState<TownEpisodeGistResult | null>(null);
   const gistAt = useRef(0);
-  const [lineIndex, setLineIndex] = useState(0);
-  // per turn: how it went ('pick' for a choice)
-  const [marks, setMarks] = useState<Record<number, 'ok' | 'bad' | 'pick'>>({});
+  const [lineIndex, setLineIndex] = useState(resumeAt !== null ? Math.min(resumeAt, Math.max(0, start.turns.length - 1)) : 0);
+  // per turn: how it went ('pick' for a choice); the lines answered before leaving are done
+  const [marks, setMarks] = useState<Record<number, 'ok' | 'bad' | 'pick'>>(() => {
+    const done: Record<number, 'ok' | 'bad' | 'pick'> = {};
+    if (resumeAt !== null) start.turns.forEach((t, i) => (t.pick ? t.pick.chosen : start.met[i]) && (done[i] = t.pick ? 'pick' : 'ok'));
+    return done;
+  });
   const [result, setResult] = useState<TownEpisodeResult | null>(null);
   const [announce, setAnnounce] = useState('');
   const [mood, setMood] = useState<PortraitMood>('neutral');
@@ -140,6 +149,16 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
   const visitorIn = visitorPresent(visitorFirst, step, reached);
   // the face of the line sounding (or of the one on screen line by line), until an answer's takes over
   const lineMood = episodeFace(episode, turns, sounding >= 0 ? sounding : reached);
+  // a golden episode's camera: the line on now (sounding, or on the screen line by line) may want a close-up or a look aside
+  const beatAt = sounding >= 0 ? sounding : step === 'lines' ? lineIndex : -1;
+  const beatNow = gold && beatAt >= 0 ? (episode.lines.find((l) => l.id === turns[beatAt]?.base)?.beat ?? null) : null;
+  const closeNow = beatNow === 'close';
+  const awayNow = beatNow === 'away';
+  useEffect(() => {
+    if (!gold) return;
+    onBeat?.(step === 'result' ? null : { close: closeNow, away: awayNow });
+  }, [gold, step, closeNow, awayNow, onBeat]);
+  useEffect(() => () => onBeat?.(null), [onBeat]);
   useEffect(() => {
     onVisitor?.(visitorIn);
   }, [visitorIn, onVisitor]);
@@ -232,9 +251,9 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
     if (!r) return;
     setResult(r);
     setStep('result');
-    setAnnounce(tl`Xong Tập ${episode.order}. ${r.earned > 0 ? tl`Được ${r.earned} xu.` : ''}`);
+    setAnnounce(episode.gold ? tl`Xong chuyện riêng. ${r.earned > 0 ? tl`Được ${r.earned} xu.` : ''}` : tl`Xong Tập ${episode.order}. ${r.earned > 0 ? tl`Được ${r.earned} xu.` : ''}`);
     onFinished(r);
-  }, [episode.order, onFinished]);
+  }, [episode.order, episode.gold, onFinished]);
   // refs: a new callback from the page must not start the last listen again
   const listenRef = useRef(listenAll);
   const finishRef = useRef(finish);
@@ -245,9 +264,11 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
   // the exchange starts by itself once the camera is there (never a paid request: `auto`); once: a choice that
   // changes the lines later (new items, a new listenAll) must not start it again
   useEffect(() => {
+    // (a resumed golden episode does not start with the whole exchange: its gist was answered before)
+    if (resumeAt !== null) return;
     const id = window.setTimeout(() => void listenRef.current(true), SPEAK_DELAY_MS);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [resumeAt]);
   useEffect(() => {
     if (step !== 'again') return;
     const run = { live: true };
@@ -371,6 +392,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
           {!gistResult && told && <p className="town-ep-scene">Chuyện hồi hai người chưa hẹn hò.</p>}
           {!gistResult && !told && feelsSeen && <p className="town-ep-scene">{feelsSeen}</p>}
           {!gistResult && <p className="town-ep-scene">{episode.scene}</p>}
+          {!gistResult && gold?.preview && <p className="town-note">Nghe thử: lần này không ghi điểm, xu hay tiến độ.</p>}
           <PassBubble
             pass={pass}
             items={items}
@@ -450,6 +472,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
             voice={items[lineIndex].voice}
             record={recordEpisodeLine}
             lastLabel="Nghe lại liền mạch"
+            hint={turns[lineIndex].hidden}
           />
           )}
         </>
@@ -491,11 +514,14 @@ interface PassBubbleProps {
 function PassBubble({ pass, items, heard, label, again, quiet = false, locked = false, onPlay, onSlow }: PassBubbleProps) {
   const { playing, pending, sounding, index, canSpeak } = pass;
   const pw = pendingWords(useSpeechPendingKind());
+  const veil = index >= 0 ? items[index]?.hidden : null;
   const who = index >= 0 ? items[index]?.speaker : undefined;
   const status = playing
     ? pending
       ? pw.status
-      : who
+      : veil
+        ? tl`♪ ${tr(veil)}… · ${index + 1}/${items.length}`
+        : who
         ? tl`${who} đang nói… · ${index + 1}/${items.length}`
         : 'Sắp nói…'
     : locked

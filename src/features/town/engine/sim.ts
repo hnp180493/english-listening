@@ -39,7 +39,8 @@ export interface PlayerLook {
 }
 
 /** 'delivery': the lodger whose order the learner carries stands out on the plaza until it is handed over (docs/town.md §18). */
-export type Marker = 'new' | 'repeat' | 'heart' | 'story' | 'relisten' | 'delivery';
+export type Marker = 'new' | 'repeat' | 'heart' | 'story' | 'relisten' | 'delivery' | 'gold';
+// ('gold': a small golden key, the person's private episode is open tonight: docs/town.md §45)
 
 /** Everything the stage is told from outside: plain data the game shell computes. */
 /** A child of the learner's character who walks behind them (docs/town.md §15). */

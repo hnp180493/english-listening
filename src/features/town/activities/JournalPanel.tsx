@@ -4,10 +4,12 @@
 // the HUD's "Chơi", and at a resident from their hearts (a conversation's header, the map card).
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Footprints, Headphones, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Footprints, Headphones, KeyRound, MessageCircle } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { useTownOverview, useTownProgress } from '../../../core/town/store';
 import { dueRelisten } from '../../../core/town/episodes';
+import { goldNow } from '../../../core/town/goldNow';
+import { goldWhy } from '../goldText';
 import { useAiStatus } from '../../../core/ai';
 import { useTownLife } from '../../../core/town/lifeStore';
 import { canChatWith } from '../../chat/access';
@@ -72,7 +74,7 @@ function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
-function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; onBack: () => void; onTalk?: (placeId: string, opts?: { relisten?: boolean }) => void; onChat?: (placeId: string) => void }) {
+function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; onBack: () => void; onTalk?: (placeId: string, opts?: { relisten?: boolean; gold?: boolean }) => void; onChat?: (placeId: string) => void }) {
   const progress = useTownProgress();
   const life = useTownLife();
   const aiOn = useAiStatus().configured;
@@ -87,6 +89,11 @@ function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; on
   const nothing = j.about.length === 0 && j.remembers.length === 0 && j.gifts.length === 0 && j.choices.length === 0;
   const canGo = j.next.status === 'ready';
   const gold = goldText(j.friend, j.resident);
+  // the person's private episode (docs/town.md §45), from ten golden hearts: shown only once there is something to say
+  const goldPage = (() => {
+    const g = goldNow(placeId, now);
+    return g && g.status.status !== 'locked' ? g : null;
+  })();
   return (
     <div className="town-journal">
       <button ref={backRef} type="button" className="btn btn-ghost btn-sm town-journal-back" onClick={onBack}>
@@ -123,13 +130,29 @@ function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; on
         )}
       </section>
 
+      {goldPage && onTalk && (
+        <section className="town-journal-sec" aria-label={tl`Chuyện riêng của ${j.resident}`}>
+          <h4 className="town-build-h">{tl`Chuyện riêng của ${j.resident}`}</h4>
+          <p className="town-journal-text">
+            {goldPage.status.status === 'done' ? tl`Bạn đã nghe: ${tr(goldPage.episode.title)}.` : goldPage.status.status === 'open' ? tl`${j.resident} muốn kể bạn nghe một chuyện: ${tr(goldPage.episode.title)}.` : goldWhy(goldPage.status, j.resident)}
+          </p>
+          {goldPage.status.status === 'done' && goldPage.episode.gold?.kept && <p className="town-journal-text">{tr(goldPage.episode.gold.kept)}</p>}
+          {goldPage.status.status !== 'done' && (
+            <button type="button" className="btn btn-soft btn-sm" disabled={goldPage.status.status !== 'open'} onClick={() => onTalk(placeId, { gold: true })}>
+              <Icon icon={KeyRound} size={15} />
+              {tl`Chuyện riêng của ${j.resident}`}
+            </button>
+          )}
+        </section>
+      )}
+
       {j.relisten && onTalk && (
         <section className="town-journal-sec" aria-label="Nghe lại">
           <h4 className="town-build-h">Nghe lại</h4>
-          <p className="town-journal-text">{tl`Đến hạn nghe lại Tập ${j.relisten.order}: ${j.relisten.title}. Nghe lại đúng hẹn để nhớ lâu, không bắt buộc.`}</p>
+          <p className="town-journal-text">{j.relisten.gold ? tl`Đến hạn nghe lại chuyện riêng: ${j.relisten.title}. Nghe lại đúng hẹn để nhớ lâu, không bắt buộc.` : tl`Đến hạn nghe lại Tập ${j.relisten.order}: ${j.relisten.title}. Nghe lại đúng hẹn để nhớ lâu, không bắt buộc.`}</p>
           <button type="button" className="btn btn-soft btn-sm" onClick={() => onTalk(placeId, { relisten: true })}>
             <Icon icon={Headphones} size={15} />
-            {tl`Nghe lại Tập ${j.relisten.order}`}
+            {j.relisten.gold ? tl`Nghe lại chuyện riêng` : tl`Nghe lại Tập ${j.relisten.order}`}
           </button>
         </section>
       )}

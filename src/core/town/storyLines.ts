@@ -6,7 +6,9 @@
 // Every option of a choice and every variant is a line of its own (its own id, text, voice and review card
 // `talk:<id>`): it says something else, so it is heard and learned on its own.
 
+import { GOLD_EPISODES } from '../../data/gold';
 import { storiesOfPlace, TOWN_STORIES } from '../../data/townStories';
+import { lineThere } from './goldLines';
 import type { FactId, StoryEpisode, StoryLine } from './story';
 import type { TownLine } from './types';
 
@@ -64,7 +66,7 @@ let index: Map<string, { line: SaidLine; episode: StoryEpisode; base: StoryLine 
 
 /** Every story line of the town (options and variants included). */
 export function allStoryLines(): readonly TownLine[] {
-  all ??= TOWN_STORIES.flatMap((e) => episodeTownLines(e));
+  all ??= [...TOWN_STORIES, ...GOLD_EPISODES].flatMap((e) => episodeTownLines(e));
   return all;
 }
 
@@ -75,7 +77,7 @@ export function allStoryLines(): readonly TownLine[] {
 export function storyLineById(id: string): { line: SaidLine; episode: StoryEpisode; base: StoryLine } | undefined {
   if (!index) {
     index = new Map();
-    for (const episode of TOWN_STORIES) {
+    for (const episode of [...TOWN_STORIES, ...GOLD_EPISODES]) {
       for (const base of episode.lines) {
         // the base line too (a choice line's own id: an older card, or option 0 under its own id)
         if (base.text.trim()) index.set(base.id, { line: { id: base.id, who: base.who, text: base.text, vi: base.vi, base: base.id, ...(base.say ? { say: base.say } : {}) }, episode, base });
@@ -117,5 +119,6 @@ export function resolveLine(line: StoryLine, known: (fact: FactId) => boolean, c
 
 /** Every line of an episode as said now (see resolveLine). */
 export function resolveEpisode(episode: StoryEpisode, known: (fact: FactId) => boolean, chosen: (lineId: string) => string | null): ResolvedLine[] {
-  return episode.lines.map((l) => resolveLine(l, known, chosen));
+  // (a golden episode's lines may be there only for some: `when`, docs/town.md §45)
+  return episode.lines.filter((l) => lineThere(l, known)).map((l) => resolveLine(l, known, chosen));
 }

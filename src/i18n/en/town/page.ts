@@ -1003,6 +1003,17 @@ const page: Record<string, string> = {
   'Nói chuyện rõ ràng với {}.': 'Talk it through with {0}.',
   'Ghé gặp {}.': 'Go and see {0}.',
   '{} cần thêm thời gian.': '{0} needs more time.',
+  '♪ {}: nghe xong rồi.': '♪ {0}: heard.',
+  'Bấm Nghe: ♪ {}.': 'Press Listen: ♪ {0}.',
+  'Xong chuyện riêng. {}': 'Private story done. {0}',
+  'Nghe thử: lần này không ghi điểm, xu hay tiến độ.': 'Trial listen: this time no points, coins or progress are recorded.',
+  '{}Chuyện riêng · {}': '{0}Private story · {1}',
+  'Đã nghe lại: {}': 'Listened again: {0}',
+  'Xong chuyện riêng: {}': 'Private story done: {0}',
+  '{} chỉ kể chuyện riêng vào lúc: {}. Quay lại đúng giờ nhé.': '{0} only tells a private story at this time: {1}. Come back then.',
+  '{} còn giận. Làm lành trước đã.': '{0} is still angry. Make up first.',
+  'Bạn đã nghe chuyện riêng của {} rồi.': 'You have already heard {0}\'s private story.',
+  '{} chưa kể chuyện riêng: cần đủ mười tim vàng.': '{0} has not told the private story yet: you need ten golden hearts.',
 };
 
 export default page;

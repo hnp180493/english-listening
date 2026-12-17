@@ -1,0 +1,16 @@
+// The 13 golden-heart episodes (docs/town.md §45): one per resident of the town, id `<placeId>-gold`. Not part of
+// TOWN_STORIES (a place's episodes unlock in order, these do not): found here, by place or by id.
+
+import type { StoryEpisode } from '../../core/town/story';
+import home from './home';
+import station from './station';
+
+export const GOLD_EPISODES: readonly StoryEpisode[] = [station, home];
+
+export function goldEpisodeOf(placeId: string): StoryEpisode | undefined {
+  return GOLD_EPISODES.find((e) => e.placeId === placeId);
+}
+
+export function goldEpisodeById(id: string): StoryEpisode | undefined {
+  return GOLD_EPISODES.find((e) => e.id === id);
+}
