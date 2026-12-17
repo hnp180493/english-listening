@@ -11,6 +11,8 @@ export interface Guest {
 export const GUESTS: Readonly<Record<string, Guest>> = {
   // Rico's route: the girl he waited with on a platform four winters ago, ten then, fourteen now
   dina: { name: 'Dina', gender: 'female' },
+  // Kit's route: the old man of ward eight who rings the request line for Rosie of twelve East Road (docs/city.md §23: unnamed)
+  oldman: { name: 'The old man', gender: 'male' },
 };
 
 export const guestOf = (id: string | undefined): Guest | null => (id && Object.hasOwn(GUESTS, id) ? GUESTS[id] : null);
