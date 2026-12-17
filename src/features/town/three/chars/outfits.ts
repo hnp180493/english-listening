@@ -24,7 +24,7 @@ export const OUTFIT_OF: Readonly<Record<string, Partial<Record<SceneOutfit, Outf
   // Lily: lilac sweater slipping off a shoulder over a white tee; a pale yellow sundress with a sunflower print, a short
   // white cardigan, a sunflower in her flower band
   park: {
-    date: { kind: 'sweater', color: '#c7b4e8', tee: '#f5f1ea', slip: 'left' },
+    date: { kind: 'sweater', color: '#c7b4e8', tee: '#fbf9f5', slip: 'left' },
     home: { kind: 'sundress', color: '#f7e8a4', print: '#f0b90b', cardigan: '#faf7f0', flower: '#f4c21f' },
   },
   // Zoe: a soft rose-pink satin blouse with flutter sleeves and a pearl necklace; an oversized cream hoodie

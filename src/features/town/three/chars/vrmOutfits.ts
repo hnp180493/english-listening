@@ -7,6 +7,7 @@
 import {
   BufferGeometry,
   CanvasTexture,
+  Color,
   CatmullRomCurve3,
   Float32BufferAttribute,
   Quaternion,
@@ -277,16 +278,23 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
   const fromFront = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
   /** Skin on the spine's bones at each vertex's height, for a whole geometry of the torso. */
+  /** Near the hips a hem also follows the thigh (the legs swing under it): up to half its weight, by the height. */
+  const withThigh = (s: Skin, x: number, y: number): Skin => {
+    const a = 0.5 * smooth(b.legTop + T * 0.02, b.legTop - T * 0.06, y);
+    if (a < 1e-4) return s;
+    const th = kit.h(x > 0 ? 'leftUpperLeg' : 'rightUpperLeg');
+    return [...s.map(([bb, w]) => [bb, w * (1 - a)] as [number, number]), [th, a] as [number, number]].sort((q, r) => r[1] - q[1]).slice(0, 4);
+  };
   const spined = (geo: BufferGeometry): Skin[] => {
     const p = geo.getAttribute('position');
-    return Array.from({ length: p.count }, (_, v) => spineSkin(chain, p.getY(v), band));
+    return Array.from({ length: p.count }, (_, v) => withThigh(spineSkin(chain, p.getY(v), band), p.getX(v), p.getY(v)));
   };
   /** The same, and the shoulders' tops move with the shoulders a little. */
   const shouldered = (geo: BufferGeometry): Skin[] => {
     const p = geo.getAttribute('position');
     return Array.from({ length: p.count }, (_, v) => {
-      const s = spineSkin(chain, p.getY(v), band);
       const x = p.getX(v);
+      const s = withThigh(spineSkin(chain, p.getY(v), band), x, p.getY(v));
       const k = smooth(b.shoulderHalf * 0.45, b.shoulderHalf * 0.85, Math.abs(x)) * smooth(b.shoulderY - T * 0.1, b.shoulderY, p.getY(v)) * 0.5;
       if (k < 1e-4) return s;
       const sh = kit.h(x > 0 ? 'leftShoulder' : 'rightShoulder');
@@ -333,14 +341,14 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
   };
 
   /** How thick the arm is at a fraction `t` of the upper arm (how far its skin reaches from the axis). */
-  const armRadius = (side: 'left' | 'right', t: number): number => {
-    const a = kit.at(kit.h(`${side}UpperArm`));
-    const z = kit.at(kit.h(`${side}LowerArm`));
+  const armRadius = (side: 'left' | 'right', t: number, forearm = false): number => {
+    const a = kit.at(kit.h(forearm ? `${side}LowerArm` : `${side}UpperArm`));
+    const z = kit.at(kit.h(forearm ? `${side}Hand` : `${side}LowerArm`));
     const axis = z.clone().sub(a);
     const len2 = Math.max(1e-9, axis.lengthSq());
     const ds: number[] = [];
     for (let k = 0; k < scan.n; k++) {
-      if (!skinOnly(k) || !isDom(k, `${side}UpperArm`)) continue;
+      if (!skinOnly(k) || !isDom(k, forearm ? `${side}LowerArm` : `${side}UpperArm`)) continue;
       const p = new Vector3(scan.pos[k * 3], scan.pos[k * 3 + 1], scan.pos[k * 3 + 2]).sub(a);
       const u = p.dot(axis) / len2;
       if (Math.abs(u - t) > 0.06) continue;
@@ -400,14 +408,47 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
         const t = t0 + (t1 - t0) * s;
         // (a frill: it goes out quickly then stays, and the hem rises and falls in soft waves)
         const wave = 0.5 + 0.5 * Math.sin(th * 5 + (side === 'left' ? 0 : 1.3));
-        const hemT = t + 0.045 * s * s * (wave - 0.5) * 2;
-        const rad = armRadius(side, Math.min(0.5, t0)) + off * 2.2 + flare * Math.pow(s, 0.8) * (0.85 + 0.15 * wave);
+        const hemT = t + 0.12 * s * s * (wave - 0.5) * 2;
+        const rad = (armRadius(side, Math.min(0.5, t0)) + off * 2.4 + T * 0.003 + flare * Math.pow(s, 0.8) * (0.8 + 0.2 * wave)) * (j === R - 1 ? 0.96 : 1);
         const c = new Vector3().copy(a).addScaledVector(w, L * hemT).addScaledVector(u, Math.cos(th) * rad).addScaledVector(v, Math.sin(th) * rad);
         return [c.x, c.y, c.z];
       },
       (i, j) => [(i / (C - 1)) * 2, j / (R - 1)],
     );
     kit.add(geo, whole(geo, bone), mat);
+  };
+
+  /**
+   * A ribbed cuff round the forearm from `t0` to `t1` of it (> 1: over the hand), `ease` off the arm: a smooth band, so
+   * the sleeve's own cut edge, jagged where a triangle ends, is hidden under it.
+   */
+  const cuffBand = (side: 'left' | 'right', t0: number, t1: number, ease: number, mat: MToonMaterial): void => {
+    const a = kit.at(kit.h(`${side}LowerArm`));
+    const z = kit.at(kit.h(`${side}Hand`));
+    const axis = z.clone().sub(a);
+    const L = axis.length();
+    const w = axis.clone().normalize();
+    const u = new Vector3(0, 0, 1).cross(w).normalize();
+    if (u.lengthSq() < 0.1) u.set(1, 0, 0);
+    const v = w.clone().cross(u).normalize();
+    const r0 = armRadius(side, 0.8, true) + ease;
+    const R = 6;
+    const C = 33;
+    const geo = gridGeometry(
+      R,
+      C,
+      true,
+      (i, j) => {
+        const th = (i / (C - 1)) * TAU;
+        const s = j / (R - 1);
+        // (a rounded band: in a little at both ends, so no edge is a cut)
+        const rad = r0 * (1 + 0.1 * Math.sin(s * Math.PI) - (j === 0 || j === R - 1 ? 0.04 : 0));
+        const c = new Vector3().copy(a).addScaledVector(w, L * (t0 + (t1 - t0) * s)).addScaledVector(u, Math.cos(th) * rad).addScaledVector(v, Math.sin(th) * rad);
+        return [c.x, c.y, c.z];
+      },
+      (i, j) => [(i / (C - 1)) * 3, j / (R - 1)],
+    );
+    kit.add(geo, whole(geo, kit.h(`${side}LowerArm`)), mat);
   };
 
   // —— the head, for what is worn in the hair ——
@@ -437,10 +478,11 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
    * chest and the shoulders): wherever `keep` holds, every point of it coloured from one point of the skin of her
    * forearm, in a copy of her skin's own material (the same light and shade). The wedding's does the same.
    */
-  const skinCover = (keep: (k: number) => boolean): void => {
+  /** A material of her skin's colour, read from her skin's texture at her forearm (null: none could be made). */
+  const skinMaterial = (): { mat: MToonMaterial; u: number; v: number } | null => {
     let best = -1;
     for (let k = 0; k < scan.n; k++) {
-      // (the middle of the left forearm, on top: VRoid paints the neck in shadow)
+      // (the middle of the left forearm, the lowest of it: VRoid paints the neck in shadow)
       if (!skinOnly(k) || scan.dom[k] !== H('leftLowerArm')) continue;
       const t = along(k, 'leftLowerArm', 'leftHand');
       if (t < 0.35 || t > 0.65) continue;
@@ -449,11 +491,74 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     const src = best < 0 ? null : [...scan.srcs].reverse().find((x) => x.base <= best);
     const skinMat = src?.mesh.material;
     const uv = src?.mesh.geometry.getAttribute('uv');
-    if (!src || !uv || !(skinMat instanceof MToonMaterial)) return;
+    if (!src || !uv || !(skinMat instanceof MToonMaterial)) return null;
     const u = uv.getX(best - src.base);
     const v = uv.getY(best - src.base);
-    const cover = copySurface(scan, kit, (k) => skinOnly(k) && keep(k), () => T * 0.0009, () => [u, v]);
-    if (cover) kit.add(cover.geo, cover.skin, skinMat.clone() as MToonMaterial, false);
+    // (the skin's colour read once from its texture at that point: one plain colour, so no painted strap or lace shows)
+    const mat = skinMat.clone() as MToonMaterial;
+    const img = skinMat.map?.image as CanvasImageSource | undefined;
+    const iw = (img as { width?: number } | undefined)?.width ?? 0;
+    const ih = (img as { height?: number } | undefined)?.height ?? 0;
+    if (img && iw && ih && typeof document !== 'undefined') {
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 1;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        if (g) {
+          g.drawImage(img, Math.max(0, Math.min(iw - 5, u * iw - 2)), Math.max(0, Math.min(ih - 5, v * ih - 2)), 5, 5, 0, 0, 1, 1);
+          const d = g.getImageData(0, 0, 1, 1).data;
+          mat.map = null;
+          mat.color = new Color().setRGB(d[0] / 255, d[1] / 255, d[2] / 255, SRGBColorSpace);
+          mat.shadeMultiplyTexture = null;
+          mat.shadeColorFactor = mat.color.clone().multiplyScalar(0.82);
+          mat.needsUpdate = true;
+        }
+      } catch {
+        // (the texture's own: as it was)
+      }
+    }
+    return { mat, u, v };
+  };
+  /** A copy of her skin wherever `keep` holds, over what her sample paints on it (the wedding's does the same). */
+  const skinCover = (keep: (k: number) => boolean): void => {
+    const sk = skinMaterial();
+    if (!sk) return;
+    const cover = copySurface(scan, kit, (k) => skinOnly(k) && keep(k), () => T * 0.0009, () => [sk.u, sk.v]);
+    if (cover) kit.add(cover.geo, cover.skin, sk.mat, false);
+  };
+  /** A leg made of her skin's colour from the hip to the ankle (her sample's are hollow under its trousers). */
+  const legTube = (side: 'left' | 'right', mat: MToonMaterial): void => {
+    const hip = kit.at(kit.h(`${side}UpperLeg`));
+    const knee = kit.at(kit.h(`${side}LowerLeg`));
+    const ankle = kit.at(kit.h(`${side}Foot`));
+    const R = 17;
+    const C = 25;
+    const sOf = (j: number): number => (j / (R - 1)) * 2;
+    const centre = (s: number): Vector3 => (s <= 1 ? hip.clone().lerp(knee, s) : knee.clone().lerp(ankle, s - 1));
+    const rOf = (s: number): number => T * (s <= 1 ? 0.04 - 0.012 * s : 0.028 - 0.0008 * (s - 1) * 4 + 0.001 * Math.sin((s - 1) * Math.PI) * 4 - 0.012 * Math.pow(s - 1, 2));
+    const geo = gridGeometry(
+      R,
+      C,
+      true,
+      (i, j) => {
+        const s = sOf(j);
+        const dir = (s <= 1 ? knee.clone().sub(hip) : ankle.clone().sub(knee)).normalize();
+        const u = new Vector3(1, 0, 0).sub(dir.clone().multiplyScalar(dir.x)).normalize();
+        const v = dir.clone().cross(u).normalize();
+        const th = (i / (C - 1)) * TAU;
+        const c = centre(s).addScaledVector(u, Math.cos(th) * rOf(s)).addScaledVector(v, Math.sin(th) * rOf(s) * 1.05);
+        return [c.x, c.y, c.z];
+      },
+      (i, j) => [i / (C - 1), j / (R - 1)],
+    );
+    const up = kit.h(`${side}UpperLeg`);
+    const lo = kit.h(`${side}LowerLeg`);
+    const skin: Skin[] = [];
+    for (let j = 0; j < R; j++) {
+      const k = smooth(0.85, 1.15, sOf(j));
+      for (let i = 0; i < C; i++) skin.push(k < 1e-3 ? [[up, 1]] : k > 0.999 ? [[lo, 1]] : [[up, 1 - k], [lo, k]]);
+    }
+    kit.add(geo, skin, mat, false);
   };
 
   const knit = knitTexture();
@@ -464,7 +569,7 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     // Lily's date: a white tee under an oversized lilac knit sweater, wide at the neck and slipping off one shoulder
     const teeMat = toon(st.tee, darker(st.tee, 0.74, 0.02), { rim: 0.1, toony: 0.55, shift: -0.1 });
     const teeEdge = b.neckY + T * 0.004;
-    tube(() => teeEdge, () => b.legTop - T * 0.05, () => off * 1.5, teeMat, [1, 1], { rows: 20, cols: 49 });
+    tube(() => teeEdge, () => b.legTop - T * 0.02, () => off * 1.5, teeMat, [1, 1], { rows: 20, cols: 49 });
     // the tee's collar: a thin band round the neck
     {
       const geo = gridGeometry(3, 41, true, (i, j) => ring(teeEdge + T * 0.002 - (j * T * 0.012) / 2, (i / 40) * TAU, off * 1.9 + T * 0.001), (i, j) => [i / 40, j / 2]);
@@ -476,16 +581,28 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     const ribMat = toon(darker(st.color, 0.97), darker(st.color, 0.66, 0.05), { map: knit, rim: 0.14, toony: 0.55 });
     const slipSide = st.slip === 'left' ? 1 : -1;
     // the boat neck: low at the front and the back, out over the shoulders, one side slipping lower
-    const neckLow = b.neckY - T * 0.07;
-    const shoulderEdge = (a: number): number => b.shoulderY - T * 0.026 - (Math.sin(a) * slipSide > 0 ? T * 0.022 : 0);
+    const neckLow = b.neckY - T * 0.03;
+    const shoulderEdge = (a: number): number => b.shoulderY - T * 0.016 - (Math.sin(a) * slipSide > 0 ? T * 0.014 : 0);
     const edge = (a: number): number => neckLow + (shoulderEdge(a) - neckLow) * smooth(0.3, 0.92, Math.abs(Math.sin(a)));
     const hemY = b.legTop - T * 0.055;
-    const ease = (y: number): number => off * 3.2 + T * 0.006 + T * 0.006 * smooth(b.shoulderY - T * 0.2, hemY, y);
+    const ease = (y: number): number => off * 3.2 + T * 0.006 + T * 0.006 * smooth(b.shoulderY - T * 0.2, hemY, y) + T * 0.012 * smooth(b.legTop + T * 0.02, hemY, y);
     tube(edge, () => hemY, (y) => ease(y), sweaterMat, [4, 2], { rows: 26, cols: 65 });
-    // the neck's trim: a rolled edge along the neckline
+    // the neck's trim: a wide folded ribbed collar along the neckline (it rolls out and over, and tucks in under)
     {
       const C = 65;
-      const geo = gridGeometry(3, C, true, (i, j) => ring(edge((i / (C - 1)) * TAU) - (j * T * 0.02) / 2 + T * 0.004, (i / (C - 1)) * TAU, ease(edge((i / (C - 1)) * TAU)) + T * 0.0045 - (j === 2 ? T * 0.003 : 0)), (i, j) => [(i / (C - 1)) * 4, j / 2]);
+      const rows = 6;
+      const geo = gridGeometry(
+        rows,
+        C,
+        true,
+        (i, j) => {
+          const a = (i / (C - 1)) * TAU;
+          const e = edge(a);
+          const s = j / (rows - 1);
+          return ring(e + T * 0.008 - s * T * 0.04, a, ease(e) + T * 0.003 + T * 0.009 * Math.sin(s * Math.PI * 0.9) - (j === rows - 1 ? T * 0.004 : 0));
+        },
+        (i, j) => [(i / (C - 1)) * 6, j / (rows - 1)],
+      );
       kit.add(geo, shouldered(geo), ribMat);
     }
     // the ribbed hem: a band, a little tighter than the sweater above it
@@ -497,25 +614,17 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     // the sleeves: oversized, long, past the wrists over the hands; clipped under the neckline's side edge
     for (const side of ['left', 'right'] as const) {
       const sd = side === 'left' ? 1 : -1;
-      const clipY = b.shoulderY - T * 0.026 - (sd === slipSide ? T * 0.022 : 0);
+      const clipY = b.shoulderY - T * 0.016 - (sd === slipSide ? T * 0.014 : 0);
       sleeve(side, {
         upper: 1,
-        to: 1.18,
+        to: 0.9,
         ease: (t) => off * 2.8 + T * (0.016 - 0.007 * t),
         mat: sweaterMat,
         clip: (k) => !isDom(k, `${side}Shoulder`) || scan.pos[k * 3 + 1] < clipY,
         tile: T * 0.09,
       });
-      // the cuff: a ribbed band at the wrist, a little closer to it
-      const fore = (k: number) => along(k, `${side}LowerArm`, `${side}Hand`);
-      const cuff = copySurface(
-        scan,
-        kit,
-        (k) => body(k) && ((isDom(k, `${side}LowerArm`) && fore(k) > 0.84 && fore(k) < 1) || (isDom(k, `${side}Hand`) && fore(k) >= 1 && fore(k) < 1.18)),
-        () => off * 2.8 + T * 0.0095,
-        (x, y, z) => [(x + z) / (T * 0.05), y / (T * 0.05)],
-      );
-      if (cuff) kit.add(cuff.geo, cuff.skin, ribMat);
+      // the cuff: a ribbed band over the wrist and the back of the hand; the sleeve's own edge ends under it
+      cuffBand(side, 0.8, 1.2, off * 2.8 + T * 0.012, ribMat);
     }
   }
 
@@ -531,9 +640,9 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       // (a V: straight edges from the neck's front corners down to a point on the breastbone)
       return vTop + (vDeep - vTop) * Math.max(0, 1 - f / 0.62);
     };
-    const hemY = b.legTop - T * 0.045;
+    const hemY = b.legTop - T * 0.075;
     // a soft gather: the cloth falls in folds from the bust and blouses a little over the hips
-    const out = (y: number, a: number): number => off * 2.8 + T * 0.004 + T * 0.012 * smooth(b.shoulderY - T * 0.2, hemY, y) + T * 0.0028 * Math.sin(a * 14 + 0.6) * smooth(b.shoulderY - T * 0.12, hemY, y);
+    const out = (y: number, a: number): number => off * 2.8 + T * 0.004 + T * 0.012 * smooth(b.shoulderY - T * 0.2, hemY, y) + T * 0.012 * smooth(b.legTop + T * 0.02, hemY, y) + T * 0.0028 * Math.sin(a * 14 + 0.6) * smooth(b.shoulderY - T * 0.12, hemY, y);
     const body0 = tube(edge, () => hemY, out, satin, [1, 1], { rows: 24, cols: 73 });
     void body0;
     // the V's edge: a narrow band along it, a shade lighter
@@ -549,13 +658,13 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     for (const side of ['left', 'right'] as const) {
       // the sleeve begins at the shoulder and ends in a frill about a third of the way down the arm
       sleeve(side, { upper: 0.22, to: 0, ease: () => off * 2.4 + T * 0.003, mat: satin });
-      flutter(side, 0.18, 0.4, T * 0.0055, satin);
+      flutter(side, 0.12, 0.46, T * 0.003, satin);
     }
     // her own skin over what her sample paints on its chest (VRoid paints straps and an undershirt there)
     {
       const chestSet = new Set(['chest', 'upperChest', 'leftShoulder', 'rightShoulder', 'neck'].map((n) => H(n as Human)));
       const cz0 = tableCz(torso, b.shoulderY);
-      skinCover((k) => chestSet.has(scan.dom[k]) && scan.pos[k * 3 + 1] > vDeep - T * 0.02 && scan.pos[k * 3 + 1] < b.neckY + T * 0.004 && scan.pos[k * 3 + 2] > cz0);
+      skinCover((k) => chestSet.has(scan.dom[k]) && scan.pos[k * 3 + 1] > vDeep - T * 0.12 && scan.pos[k * 3 + 1] < b.neckY + T * 0.004 && scan.pos[k * 3 + 2] > cz0 - T * 0.03);
     }
     // the pearl necklace: a string round the neck falling into the V, a pearl drop in front
     if (st.pearls) {
@@ -599,7 +708,7 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     // the neck: round at the back and sides, a shallow V at the front where the drawstrings come out
     const edge = (a: number): number => neckTop - T * 0.05 * Math.max(0, 1 - Math.abs(fromFront(a)) / 0.55);
     const hemY = b.legTop - T * 0.07;
-    const ease = (y: number): number => off * 3 + T * 0.018 + T * 0.006 * smooth(b.shoulderY - T * 0.15, b.shoulderY - T * 0.05, y) - T * 0.004 * smooth(hemY + T * 0.06, hemY, y);
+    const ease = (y: number): number => off * 3 + T * 0.018 + T * 0.006 * smooth(b.shoulderY - T * 0.15, b.shoulderY - T * 0.05, y) - T * 0.004 * smooth(hemY + T * 0.06, hemY, y) + T * 0.012 * smooth(b.legTop + T * 0.02, hemY, y);
     tube(edge, () => hemY, (y) => ease(y), mat, [3, 3], { rows: 26, cols: 65 });
     // the ribbed hem
     {
@@ -668,10 +777,8 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     }
     // the sleeves: oversized and long, a ribbed cuff at the wrist
     for (const side of ['left', 'right'] as const) {
-      sleeve(side, { upper: 1, to: 1.04, ease: (t) => off * 2.6 + T * (0.016 - 0.006 * t), mat, tile: T * 0.1 });
-      const fore = (k: number) => along(k, `${side}LowerArm`, `${side}Hand`);
-      const cuff = copySurface(scan, kit, (k) => body(k) && ((isDom(k, `${side}LowerArm`) && fore(k) > 0.82 && fore(k) < 1) || (isDom(k, `${side}Hand`) && fore(k) >= 1 && fore(k) < 1.04)), () => off * 2.6 + T * 0.0125, (x, y, z) => [(x + z) / (T * 0.05), y / (T * 0.05)]);
-      if (cuff) kit.add(cuff.geo, cuff.skin, ribMat);
+      sleeve(side, { upper: 1, to: 0.9, ease: (t) => off * 2.6 + T * (0.016 - 0.006 * t), mat, tile: T * 0.1 });
+      cuffBand(side, 0.8, 1.06, off * 2.6 + T * 0.014, ribMat);
     }
     // the film patch on her left of the chest (+x), a small black plate with the holes of a film along it
     if (st.patch) {
@@ -737,6 +844,12 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       const strap = new TubeGeometry(new CatmullRomCurve3(pts), 24, T * 0.0042, 5, false);
       kit.add(strap, shouldered(strap), dressPlain);
     }
+    // her legs under the dress: her sample's own are hollow under its trousers, so skin made of the trousers' own shape
+    // (inside it a little), in her skin's colour, down to the shoes
+    if (!legsWhole) {
+      const sk = skinMaterial();
+      if (sk) for (const sd of ['left', 'right'] as const) legTube(sd, sd === 'left' ? sk.mat : (sk.mat.clone() as MToonMaterial));
+    }
     // her own skin over the chest and the shoulders the neckline leaves bare
     {
       const chestSet = new Set(['chest', 'upperChest', 'leftShoulder', 'rightShoulder', 'neck'].map((n) => H(n as Human)));
@@ -749,8 +862,8 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     }
     // the skirt: a gathered A-line, to the knee or the floor, in the print; the swing of the wedding gown's
     const legLen = Math.max(0.01, b.legTop - ground);
-    const hemY = legsWhole ? b.kneeY - T * 0.03 : ground + T * 0.012;
-    const hemR = legsWhole ? (b.legTop - hemY) * 0.3 + T * 0.05 : legLen * 0.23 + T * 0.035;
+    const hemY = ground + (b.kneeY - ground) * 0.45;
+    const hemR = (b.legTop - hemY) * 0.34 + T * 0.04;
     const hipR = (a: number): number => {
       let m = 0;
       for (let y = b.legTop - T * 0.07; y <= waistY; y += T * 0.012) m = Math.max(m, tableR(torso, y, a));
@@ -787,10 +900,10 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       train: 0,
       foldAmp: 0.07,
       seed: 2.1,
-      bell: legsWhole ? 1.35 : 1.25,
+      bell: 1.35,
     };
     const root = kit.bone(hips, new Vector3(0, waistY, cz));
-    const kneeAt = legsWhole ? waistY + (hemY - waistY) * 0.55 : b.kneeY + T * 0.02;
+    const kneeAt = waistY + (hemY - waistY) * 0.55;
     const upper = SKIRT_DIRS.map(() => kit.bone(root, new Vector3(0, waistY, cz)));
     const lower = SKIRT_DIRS.map((_, k) => kit.bone(upper[k], new Vector3(0, kneeAt, cz)));
     const boneOf = [root, ...upper, ...lower];
@@ -905,7 +1018,8 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
         kit.add(geo, spined(geo), toon(darker(st.cardigan, 0.97), darker(st.cardigan, 0.74, 0.03), { map: knit, rim: 0.16, toony: 0.6 }));
       }
       for (const side of ['left', 'right'] as const) {
-        sleeve(side, { upper: 1, to: 1.02, ease: (t) => off * 2.4 + T * (0.007 - 0.002 * t), mat: cardMat, tile: T * 0.1 });
+        sleeve(side, { upper: 1, to: 0.9, ease: (t) => off * 2.4 + T * (0.007 - 0.002 * t), mat: cardMat, tile: T * 0.1 });
+        cuffBand(side, 0.82, 1.0, off * 2.4 + T * 0.0075, cardMat);
       }
     }
 
