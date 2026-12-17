@@ -470,8 +470,8 @@ function addChunks(c: Collector, chunks: readonly Chunk[]): void {
 
 /**
  * "Chuyện riêng" (docs/town.md §45): the cast's lines in their own voices, both modes; the learner's lines in the
- * man's voice (a friend) and, with a woman's route (or an episode that says so), in the woman's. A guest says his
- * lines in the browser's voice, unless Westbay has a voice for him (cityVoice): those are left out of the clips.
+ * man's voice (a friend) and, with a woman's route (or an episode that says so), in the woman's. A guest's lines are
+ * left out: the browser's voice, or a Westbay person's own (cityVoice, the city's clips).
  */
 function addGold(c: Collector, golds: readonly StoryEpisode[]): void {
   for (const ep of golds) {
@@ -479,8 +479,8 @@ function addGold(c: Collector, golds: readonly StoryEpisode[]): void {
     for (const line of ep.lines) {
       for (const form of lineForms(line)) {
         if (!form.text.trim()) continue;
-        const guest = guestKey(form.who);
-        if (guest !== null && !ep.guests?.[guest]?.city) continue;
+        // (a guest speaks in the browser's voice, or a Westbay person's own: neither is in the clips)
+        if (guestKey(form.who) !== null) continue;
         for (const player of form.who === 'you' ? players : ['male' as const]) {
           for (const mode of ['connected', 'careful'] as const) {
             const p = storyLinePlayback(form, ep, mode, player);
