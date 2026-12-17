@@ -16,6 +16,7 @@ import pairs from './content/pairs';
 import realClips from './content/realClips';
 import rideShouts from './content/rideShouts';
 import sentences from './content/sentences';
+import square from './content/square';
 import station from './content/station';
 
-export default mergeDictionaries({ benchmark, cg, cgCinema, chunks, courseIndex, courseIrregular, courseLoanwords, courseSpelling, friend, home, lessons, pairs, realClips, rideShouts, sentences, station });
+export default mergeDictionaries({ benchmark, cg, cgCinema, chunks, courseIndex, courseIrregular, courseLoanwords, courseSpelling, friend, home, lessons, pairs, realClips, rideShouts, sentences, square, station });

@@ -4,9 +4,10 @@
 import type { StoryEpisode } from '../../core/town/story';
 import friend from './friend';
 import home from './home';
+import square from './square';
 import station from './station';
 
-export const GOLD_EPISODES: readonly StoryEpisode[] = [station, home, friend];
+export const GOLD_EPISODES: readonly StoryEpisode[] = [station, home, friend, square];
 
 export function goldEpisodeOf(placeId: string): StoryEpisode | undefined {
   return GOLD_EPISODES.find((e) => e.placeId === placeId);
