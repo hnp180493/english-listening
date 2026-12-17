@@ -140,7 +140,7 @@ export function AffectionWheel({ stage, people, life, gender, onToast, onSay, on
       // who leans on whom: she on him; between two men or two women, the partner on the learner
       const partnerMale = suitorOf(w.who)?.courtedBy === 'female';
       const leanBy = gender === 'female' && partnerMale ? 'player' : 'other';
-      const ok = s.affection?.({ kind: 'partner', id: w.who, act, declined: !!why, leanBy }) ?? false;
+      const ok = s.affection?.({ kind: 'partner', id: w.who, act, declined: !!why, why, leanBy }) ?? false;
       if (ok && why) {
         s.emote(w.who as PlaceId, 'frown');
         const line = declineSay(why, Math.random(), lastNo, w.who);

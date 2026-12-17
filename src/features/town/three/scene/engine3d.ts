@@ -27,6 +27,7 @@ import { Birds } from './birds';
 import { UMBRELLA_TIP, Umbrellas } from './umbrellas';
 import { paletteFor, type TownPalette } from '../../engine/palette';
 import { Particles } from '../../engine/particles';
+import { hiddenFromCamera, meetSpot } from '../../engine/meetSpot';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
 import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarView, setAvatarWarmUp } from '../chars/vrmPeople';
@@ -34,8 +35,10 @@ import { lighterMotion, motionFor, type PeopleLod } from '../detail';
 import { weddingRoles } from '../chars/wedding';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
 import { armOfTall, armSize } from '../chars/armSize';
-import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_BACK, DECLINE_SPEC, DECLINE_TURN, declineAway, declineStep, liftHeight, liftTurn, pairGap, specOf, tossHeight, type ActSpec } from '../../affection/pairStage';
-import type { AffectionAct } from '../../../../core/town/affection';
+import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_BACK, DECLINE_SPEC, DECLINE_TURN, declineAway, declineGap, declineStep, liftHeight, liftTurn, pairGap, specOf, sulkOf, tossHeight, turnAway, ACT_IN, type ActSpec, type Sulk } from '../../affection/pairStage';
+import { sulkArms } from '../chars/foldArms';
+import type { SulkLook } from '../chars/pairPose';
+import type { AffectionAct, DeclineWhy } from '../../../../core/town/affection';
 // (the learner's house, the lot for sale or built: its models registered as projects)
 import '../../home/home3d';
 import type { HomeFurnish } from '../../../../data/townHomeSite';
@@ -134,6 +137,8 @@ const SKY_EVERY = 1 / 15;
 /** Within this (2D screen distance on the grid, world px) a resident shows their name. */
 const NAME_NEAR = 118;
 /** A conversation is seen from lower down (radians): faces show under a hat's brim, the two stand against the town. */
+/** A cross partner keeps their sulk while the learner is within this many tiles. */
+const SULK_NEAR = 2.2;
 const TALK_PITCH = (26 * Math.PI) / 180;
 /** In a conversation the two look at a point this share of the way from the other's head to the camera. */
 const TALK_LOOK_CAMERA = 0.35;
@@ -276,6 +281,8 @@ const HURRY_FROM = 6;
 const HURRY_UNTIL = 1.5;
 /** In a conversation the two face each other fully this long (s) (the greeting), then turn a little to the viewer. */
 const TALK_GREET = 2.2;
+/** How far apart the two stand in a break-up scene (tiles; a person is 0.75 tall). */
+const BREAKUP_GAP = 0.62;
 const TALK_TOWARD_VIEWER = 0.85;
 
 /** Seated, the hips this far forward of the seat point (tiles): the knees over the front edge, the back off the rest. */
@@ -345,7 +352,14 @@ export class TownEngine3D {
    * child walking with the player. `from` is where the player stood as it began (they step back there), `at` where they
    * stand for it, `yaw` the way they face; `other` where the child stands for it.
    */
-  private pairAct: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; spec: ActSpec; since: number; hold: boolean; leanBy: 'player' | 'other'; from: { x: number; y: number }; at: { x: number; y: number }; yaw: number; other: { x: number; y: number; heading: number } | null; away?: { side: 1 | -1; back: number } | null; kidFrom: { x: number; y: number } | null } | null = null;
+  private pairAct: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; spec: ActSpec; since: number; hold: boolean; leanBy: 'player' | 'other'; from: { x: number; y: number }; at: { x: number; y: number }; yaw: number; other: { x: number; y: number; heading: number } | null; away?: { side: 1 | -1; back: number; turn: number } | null; sulk?: Sulk | null; kidFrom: { x: number; y: number } | null } | null = null;
+  /**
+   * Partners who are still cross with the learner now (the page: `setUpset`, from the book) and how far into a sulk each
+   * stands: near the learner, standing about, they keep the sulk's stance (arms folded, turned away) instead of the idle,
+   * until they make up (docs/town.md §15 "Từ chối").
+   */
+  private upset = new Map<string, DeclineWhy>();
+  private sulking = new Map<string, { w: number; side: 1 | -1; turn: number }>();
   /** The child carried on the player's arm (a kid id), since when. */
   private carrying: { id: string; since: number } | null = null;
   /** Hand in hand with the partner since (engine seconds): the sim walks them beside the player (TownSim.holdHand). */
@@ -491,6 +505,13 @@ export class TownEngine3D {
   /** The resident of the conversation the actors are staged for, and since when (engine seconds). */
   private talkWith: PlaceId | null = null;
   private talkSince = 0;
+  /** A break-up scene (docs/town.md §42): the two framed close, face to face; `close` = a heavy line lands, `away` = the partner looks aside. Null = any other scene. */
+  private beat: { close: boolean; away: boolean } | null = null;
+  /** How far the camera has eased in on the partner's face (0 = the two-shot, 1 = the face). */
+  private closeK = 0;
+  /** The two have stepped closer for this break-up scene (once, when the camera first frames them). */
+  private gapped = false;
+  private closeT = 0;
   private fadedNext = new Set<Built>();
   /** Measured name tags by their text (measureText once, not every frame). */
   private readonly tagSizes = new Map<string, { w: number; h: number }>();
@@ -1143,19 +1164,18 @@ export class TownEngine3D {
    * A text scene of a courtship happens here (docs/town.md §15): the resident is put beside the player (on open ground
    * on the side away from the camera) and the camera frames the two, as a talk outside. endTalk lets them go.
    */
+  /** A break-up scene's direction (null = over): see `beat`. With motion reduced the framing holds and the close-up never comes. */
+  sceneBeat(b: { close: boolean; away: boolean } | null): void {
+    if (!b || !this.beat) this.gapped = false;
+    this.beat = b;
+    if (!b || this.still) this.closeK = 0;
+  }
+
   meet(placeId: PlaceId, ready: () => void): boolean {
     if (!this.sim.residents.has(placeId)) return false;
     this.dismount();
     const p = this.sim.player;
-    const sides = [
-      { x: 0.75, y: -0.75 },
-      { x: -0.75, y: 0.75 },
-      { x: 1.06, y: 0 },
-      { x: 0, y: -1.06 },
-      { x: -1.06, y: 0 },
-      { x: 0, y: 1.06 },
-    ];
-    const at = sides.map((d) => ({ x: p.x + d.x, y: p.y + d.y })).find((c) => walkable({ x: Math.floor(c.x), y: Math.floor(c.y) }, this.sim.world)) ?? { x: p.x + 0.75, y: p.y - 0.75 };
+    const at = meetSpot(this.sim.world, p) ?? { x: p.x + 0.75, y: p.y - 0.75 };
     this.dropStaging();
     const s: Staged = { placeId, setting: { kind: 'here' }, visitor: null, phase: 'go', ready, doorway: null, spots: null, arrivedAt: -1, retryAt: 0, hid: false, cancelled: false };
     this.staged = s;
@@ -1317,6 +1337,7 @@ export class TownEngine3D {
 
   /** The talk is over (the panel closed): out of the room through the dark, or the camera back on the player. */
   endTalk(): void {
+    this.beat = null;
     this.undressWedding();
     const s = this.staged;
     if (!s) return;
@@ -2782,7 +2803,7 @@ export class TownEngine3D {
     }
     if (!this.room) {
       this.updateNear();
-      this.updatePair();
+      this.updatePair(dt);
       this.syncPeople(dt);
       this.updateRides();
       for (const x of this.extras) x.update(dt, this.night);
@@ -3198,7 +3219,69 @@ export class TownEngine3D {
       return { mode: 'fish', at: { x: m.x, y: 0.3, z: m.y }, dist: rest * 0.85, pitch: PITCH };
     }
     const p = this.sim.player;
+    // a refusal: a little closer, the two of them in the picture and the partner's face clear of the top bar and the
+    // toasts (the same headroom a talk gets), then back to the usual view when it is over. Not with motion reduced,
+    // and the learner's own move ends the act (updatePairActs), which gives the view back.
+    const act = this.pairAct;
+    if (act?.away && !this.still && !this.focus && !this.room) {
+      const q = this.sim.residents.get(act.id as PlaceId);
+      if (q && !q.hidden) {
+        const lift = this.town.lift;
+        const a0 = this.headOf('player', p);
+        const b0 = this.headOf(q.place.id, q);
+        // (from the hips up: the arms, the faces and a little headroom for the top bar; not the feet)
+        const pad = this.freeShareH() < 0.5 ? 0.4 : 0.22;
+        const hip = (head: P3, x: number, z: number): P3 => ({ x, y: lift(x, z) + (head.y - lift(x, z)) * 0.42, z });
+        const pts: P3[] = [hip(a0, p.x, p.y), hip(b0, q.x, q.y), { ...a0, y: a0.y + pad }, { ...b0, y: b0.y + pad }];
+        const c = { x: (p.x + q.x) / 2, y: (pts[0].y + pts[1].y + a0.y + b0.y) / 4, z: (p.y + q.y) / 2 };
+        // (a wide view may let the head points touch its edge; a narrow one needs the bodies' width in the picture too)
+        const fit = fitDistance(pts, c, this.yaw, TALK_PITCH, aspect, (aspect < 1 ? 0.78 : 1.1) * this.freeShareH());
+        return { mode: 'pair', at: c, dist: Math.max(rest * 0.3, Math.min(rest, fit)), pitch: TALK_PITCH };
+      }
+    }
     const r = this.focus ? this.sim.residents.get(this.focus) : null;
+    if (r && this.beat && !this.room) {
+      // a break-up: the two from the waist up, as big as what the panel leaves free allows; when a heavy line lands, slowly
+      // in on the partner's face and back (never while the learner chooses: the panel sends close=false then)
+      // the two step closer, a conversation's distance (the frame is as wide as the two of them: a close two-shot needs
+      // them near), along the same line, on open ground
+      if (!this.gapped && this.staged?.phase !== 'go' && this.staged?.phase !== 'enter') {
+        this.gapped = true;
+        // side by side across the view (neither stands nearer the camera: the farther one would show the back of their head
+        // and the nearer one hide the other's face), on the side they were on, on open ground
+        // (a narrow strip, a phone: shoulder to shoulder, so the two can be bigger in it)
+        const across = (aspect < 1.4 ? BREAKUP_GAP * 0.8 : BREAKUP_GAP) * Math.SQRT1_2;
+        const sides = [1, -1].map((m) => ({ x: p.x + m * across, y: p.y - m * across })).sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y));
+        const open = sides.filter((c) => walkable({ x: Math.floor(c.x), y: Math.floor(c.y) }, this.world));
+        const at = open.find((c) => !hiddenFromCamera(this.world, c)) ?? open[0];
+        if (at) this.sim.jumpResident(r.place.id, at);
+      }
+      const lift = this.town.lift;
+      const a0 = this.headOf('player', p);
+      const b0 = this.headOf(r.place.id, r);
+      const pad = this.freeShareH() < 0.5 ? 0.12 : 0.08;
+      const hip = (head: P3, x: number, z: number): P3 => ({ x, y: lift(x, z) + (head.y - lift(x, z)) * 0.45, z });
+      const pts: P3[] = [hip(a0, p.x, p.y), hip(b0, r.x, r.y), { ...a0, y: a0.y + pad }, { ...b0, y: b0.y + pad }];
+      const c = { x: (p.x + r.x) / 2, y: (pts[0].y + pts[1].y + a0.y + b0.y) / 4, z: (p.y + r.y) / 2 };
+      const fit = fitDistance(pts, c, this.yaw, TALK_PITCH, aspect, (aspect < 1.4 ? 0.95 : 0.74) * this.freeShareH());
+      const pair = { mode: 'talk', at: c, dist: Math.max(rest * 0.1, Math.min(rest, fit)), pitch: TALK_PITCH };
+      const dtc = Math.min(0.1, Math.max(0, this.t - this.closeT));
+      this.closeT = this.t;
+      const want = this.beat.close && !this.still ? 1 : 0;
+      this.closeK += (want - this.closeK) * (1 - Math.exp(-dtc * 1.1));
+      if (this.closeK < 0.004) return pair;
+      const fc = { x: b0.x, y: b0.y - 0.06, z: b0.z };
+      const face: P3[] = [
+        { x: fc.x - 0.08, y: fc.y + 0.08, z: fc.z - 0.08 },
+        { x: fc.x + 0.08, y: fc.y + 0.08, z: fc.z + 0.08 },
+        { x: fc.x - 0.08, y: fc.y - 0.1, z: fc.z - 0.08 },
+        { x: fc.x + 0.08, y: fc.y - 0.1, z: fc.z + 0.08 },
+      ];
+      const ff = fitDistance(face, fc, this.yaw, TALK_PITCH, aspect, 0.95 * this.freeShareH());
+      const k = this.closeK * this.closeK * (3 - 2 * this.closeK);
+      const fd = Math.max(rest * 0.04, Math.min(pair.dist, ff));
+      return { mode: 'talk', at: { x: c.x + (fc.x - c.x) * k, y: c.y + (fc.y - c.y) * k, z: c.z + (fc.z - c.z) * k }, dist: pair.dist + (fd - pair.dist) * k, pitch: TALK_PITCH };
+    }
     if (r) {
       // a conversation: both whole, head to feet, in what the panel leaves free; as big as that allows
       const a = this.headOf('player', p);
@@ -3401,7 +3484,9 @@ export class TownEngine3D {
       if (o) {
         h = headingOf(o.x - a.x, o.y - a.y);
         const k = Math.min(1, Math.max(0, (this.t - this.talkSince - TALK_GREET) / 0.8));
-        if (k > 0) h = towardViewer(h, this.yaw, TALK_TOWARD_VIEWER * k * k * (3 - 2 * k));
+        // (a break-up: they face each other, only a little to the viewer; one who looks away turns aside, to the viewer's side)
+        const most = this.beat ? (a.kind === 'player' ? 0.7 : this.beat.away ? 1.25 : 1.0 + 0.4 * this.closeK) : TALK_TOWARD_VIEWER;
+        if (k > 0) h = towardViewer(h, this.yaw, most * k * k * (3 - 2 * k));
       }
       return h;
     }
@@ -3430,7 +3515,7 @@ export class TownEngine3D {
     // out in the rain an umbrella goes up: not riding, not fishing (the hands are busy: the body itself also keeps it
     // down while it holds a cup, a can, a rod or a book)
     const an = (p.ch as Partial<Character3DPlus>).animator;
-    if (an) an.umbrellaWant = this.wetOut && !(a.kind === 'player' && (this.riding >= 0 || !!this.fish));
+    if (an) an.umbrellaWant = this.wetOut && !(a.kind === 'player' && (this.riding >= 0 || !!this.fish)) && !(this.beat && this.focus && (a.kind === 'player' || id === this.focus));
     // an act of two (updatePair): its pose, and where and which way the body is drawn
     const pd = this.pairDraw.get(id);
     if (an) an.pair = pd?.drive ?? null;
@@ -3720,8 +3805,11 @@ export class TownEngine3D {
       // the back of a head from up here)
       const cam = this.camera.position;
       // (lookAt copies the point: one scratch vector does for both, no new one every frame)
-      pl.ch.lookAt(talking.ch.headTop(this.gaze).lerp(cam, TALK_LOOK_CAMERA));
-      talking.ch.lookAt(pl.ch.headTop(this.gaze).lerp(cam, TALK_LOOK_CAMERA));
+      pl.ch.lookAt(talking.ch.headTop(this.gaze).lerp(cam, this.beat ? 0.1 : TALK_LOOK_CAMERA));
+      // (a break-up: the partner's head is turned half to the viewer, more in the close-up, or the face is all profile and hair;
+      // a partner who looks away keeps the eyes where the body turned)
+      if (this.beat?.away) talking.ch.lookAt(null);
+      else talking.ch.lookAt(pl.ch.headTop(this.gaze).lerp(cam, this.beat ? 0.3 + 0.3 * this.closeK : TALK_LOOK_CAMERA));
     } else if (pl) {
       pl.ch.lookAt(null);
       const head = pl.ch.headTop(this.gaze);
@@ -3757,10 +3845,10 @@ export class TownEngine3D {
    * arms crossed instead. `leanBy`: who leans on whose shoulder. `hold`: stopped at the act's key moment (pictures).
    * False when it cannot be done now (busy, nobody there).
    */
-  affection(o: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; declined?: boolean; leanBy?: 'player' | 'other'; hold?: boolean }): boolean {
+  affection(o: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; declined?: boolean; why?: DeclineWhy | null; leanBy?: 'player' | 'other'; hold?: boolean }): boolean {
     if (!this.ready || this.room || this.riding >= 0 || this.focus || this.sim.playerSeat || this.fish) return false;
     if (this.pairAct) return false;
-    const spec = o.declined ? DECLINE_SPEC : specOf(o.kind, o.act);
+    let spec = o.declined ? DECLINE_SPEC : specOf(o.kind, o.act);
     const pl = this.sim.player;
     const spread = this.pairSpread();
     const classic = spread !== 1;
@@ -3791,6 +3879,12 @@ export class TownEngine3D {
       if (!this.sim.holdHand(r.place.id, spec.gap * spread)) return false;
       this.handSince = this.t;
       return true;
+    }
+    if (o.declined && !classic) {
+      // the learner's open hands stop short of this partner's chest (worked out from the two bodies' own measures)
+      const me = this.people.get('player')?.ch;
+      const him = this.people.get(r.place.id)?.ch;
+      if (me && him) spec = { ...spec, gap: declineGap(armSize(me.root, tallP), armSize(him.root, this.tallOf(him, tallP))) };
     }
     const gap = pairGap(spec, tallP, classic);
     let dx = pl.x - r.x;
@@ -3823,17 +3917,27 @@ export class TownEngine3D {
       other = { x: r.x, y: r.y, heading: Math.atan2(uy, ux) };
     }
     // stepping back: turned away to the camera's side (the crossed arms and the face seen), back as far as there is room
-    let away: { side: 1 | -1; back: number } | null = null;
+    let away: { side: 1 | -1; back: number; turn: number } | null = null;
+    const sulk = o.declined ? sulkOf(r.place.id, o.why ?? null) : null;
     if (o.declined) {
       const cam = Math.atan2(this.camera.position.z - r.y, this.camera.position.x - r.x);
       let back = DECLINE_BACK;
       while (back > 0.02 && !bodyFits(r.x - ux * back, r.y - uy * back, PLAYER_RADIUS * 0.6, this.world)) back -= 0.04;
-      away = { side: Math.sin(cam - other.heading) >= 0 ? 1 : -1, back: Math.max(0, back) };
+      // (turned away from the learner, to the side the camera is on, so their face is seen)
+      away = { ...turnAway(other.heading, cam, (sulk?.turn ?? DECLINE_TURN) * 0.75), back: Math.max(0, back) };
     }
     const at = { x: r.x + ux * gap, y: r.y + uy * gap };
     if (!this.sim.closeTo(r.place.id, { x: pl.x, y: pl.y }, yaw)) return false;
-    this.pairAct = { kind: 'partner', id: r.place.id, act: o.act, spec, since: this.t, hold: !!o.hold, leanBy: o.leanBy ?? 'other', from: { x: pl.x, y: pl.y }, at, yaw, other, away, kidFrom: null };
+    if (o.declined && o.why) this.upset.set(r.place.id, o.why);
+    if (away) this.sulking.set(r.place.id, { w: 0, side: away.side, turn: away.turn });
+    this.pairAct = { kind: 'partner', id: r.place.id, act: o.act, spec, since: this.t, hold: !!o.hold, leanBy: o.leanBy ?? 'other', from: { x: pl.x, y: pl.y }, at, yaw, other, away, sulk, kidFrom: null };
     return true;
+  }
+
+  /** The partners who are cross with the learner now (id → why), from the book: they keep a sulk near the learner. */
+  setUpset(m: Readonly<Record<string, DeclineWhy>>): void {
+    this.upset.clear();
+    for (const [id, why] of Object.entries(m)) this.upset.set(id, why);
   }
 
   /** Let go of the partner's hand, put the child down, end an act going on. */
@@ -3859,7 +3963,61 @@ export class TownEngine3D {
   }
 
   /** This frame of the acts of two: where the two are drawn, which way they face, their poses (pairDraw). */
-  private updatePair(): void {
+  private updatePair(dt = 0): void {
+    this.updatePairActs();
+    this.updateSulks(dt);
+  }
+
+  /** The sulk one person wears: the style they are, the arms solved for their own body, the face of why. */
+  private sulkLook(id: string, why: DeclineWhy | null, sulk: Sulk | null, side: 1 | -1, tall: number): SulkLook | undefined {
+    const ch = this.people.get(id)?.ch;
+    if (!ch || this.pairSpread() !== 1) return undefined;
+    const sk = sulk ?? sulkOf(id, why);
+    // (pose side: the head turns to `side`; the arm nearer the learner is the other one)
+    const raised: 1 | -1 = side > 0 ? -1 : 1;
+    return { style: sk.style, arms: sulkArms(sk.style, armSize(ch.root, this.tallOf(ch, tall)), raised), face: sk.face, shake: sk.shake, mix: sk.mix, raised };
+  }
+
+  /**
+   * A partner still cross with the learner keeps a light sulk while the learner is near and they stand about (not
+   * walking, not seated, not in a talk or another act): the stance of their style at its settled moment, eased in and out.
+   * It ends with the book's (`setUpset`): once they make up they are not in the map. A pair act, a talk and the walk
+   * take over as they always did.
+   */
+  private updateSulks(dt: number): void {
+    if (this.sulking.size === 0 && this.upset.size === 0) return;
+    const pl = this.sim.player;
+    const tall = this.tallOf(this.people.get('player')?.ch, 0.62);
+    const free = !this.room && this.riding < 0 && !this.focus && !this.sim.playerSeat && !this.fish && this.fade.k <= 0.5;
+    for (const id of new Set([...this.upset.keys(), ...this.sulking.keys()])) {
+      if (this.pairAct?.id === id || this.pairDraw.has(id)) continue;
+      const r = this.sim.residents.get(id as PlaceId);
+      const why = this.upset.get(id) ?? null;
+      const sk = this.sulking.get(id) ?? { w: 0, side: 0 as 1 | -1 | 0, turn: 0 };
+      let want = 0;
+      if (why && free && r && !r.hidden && this.inTown(r.place.id) && !r.seat && !r.moving && this.speaking !== id && this.actionOf(r, false) === 'idle') {
+        want = Math.hypot(r.x - pl.x, r.y - pl.y) < SULK_NEAR ? 1 : 0;
+      }
+      sk.w = this.still || dt <= 0 ? want : sk.w + (want - sk.w) * (1 - Math.exp(-dt * 2.5));
+      if (sk.w < 0.01 && want === 0) {
+        this.sulking.delete(id);
+        continue;
+      }
+      if (!r) continue;
+      const to = Math.atan2(pl.y - r.y, pl.x - r.x);
+      if (!sk.side) {
+        const cam = Math.atan2(this.camera.position.z - r.y, this.camera.position.x - r.x);
+        const t = turnAway(to, cam, sulkOf(id, why).turn * 0.75);
+        sk.side = t.side;
+        sk.turn = t.turn;
+      }
+      this.sulking.set(id, sk as { w: number; side: 1 | -1; turn: number });
+      const look = this.sulkLook(id, why, null, (sk.side > 0 ? -1 : 1) as 1 | -1, tall);
+      this.pairDraw.set(id, { heading: to + sk.side * sk.turn, action: 'idle', drive: pairDrive({ act: 'decline', role: 'b', k: 0.95, w: sk.w, side: sk.side > 0 ? -1 : 1, sulk: look }) });
+    }
+  }
+
+  private updatePairActs(): void {
     this.pairDraw.clear();
     const pl = this.sim.player;
     // what lasts ends as a talk, a ride, a seat, the dark of a dip or the fishing begins
@@ -3908,6 +4066,13 @@ export class TownEngine3D {
       this.pairAct = null;
       return;
     }
+    // one who steps back and is still cross keeps their pose (and stays turned) as the two part: the sulk goes on
+    const stays = !!a.away && this.upset.has(a.id);
+    const kept = stays ? actPhase(a.spec, Math.min(this.t - a.since, ACT_IN + a.spec.seconds), a.hold) : ph;
+    if (a.away) {
+      const sk = this.sulking.get(a.id);
+      if (sk) sk.w = kept.w;
+    }
     const mix = (from: { x: number; y: number }, to: { x: number; y: number }) => ({ x: from.x + (to.x - from.x) * ph.near, y: from.y + (to.y - from.y) * ph.near });
     if (a.kind === 'kid') {
       // a key given up on it (the sim let go)
@@ -3950,7 +4115,7 @@ export class TownEngine3D {
     let px = pl.x;
     let pz = pl.y;
     let hp = a.yaw;
-    let ho = other.heading + (declining ? declining.side * DECLINE_TURN * declineAway(ph.k) * ph.near : 0);
+    let ho = other.heading + (declining ? declining.side * declining.turn * declineAway(ph.k) * kept.near : 0);
     let up = 0;
     if (a.spec.pose === 'lift') {
       // round about their middle, the one lifted up off the ground
@@ -3977,10 +4142,12 @@ export class TownEngine3D {
     const lean = a.spec.pose === 'lean';
     const roleP = lean ? (a.leanBy === 'player' ? 'a' : 'b') : 'a';
     const roleO = lean ? (a.leanBy === 'player' ? 'b' : 'a') : 'b';
-    const pose = (role: 'a' | 'b', side: 1 | -1, pitch: number): PairPose => ({ act: a.spec.pose, role, k: ph.k, w: ph.w, side, pitch });
+    const sideOf = declining ? (declining.side > 0 ? -1 : 1) : sideO;
+    const look = declining ? this.sulkLook(a.id, null, a.sulk ?? null, sideOf, tall) : undefined;
+    const pose = (role: 'a' | 'b', side: 1 | -1, pitch: number): PairPose => ({ act: a.spec.pose, role, k: ph.k, w: role === 'b' ? kept.w : ph.w, side, pitch, sulk: role === 'b' ? look : undefined });
     const lifted = a.spec.pose === 'lift';
     this.pairDraw.set('player', { x: lifted ? px : undefined, z: lifted ? pz : undefined, heading: hp, action: 'idle', drive: pairDrive(pose(roleP, sideP, pitchP)) });
-    this.pairDraw.set(a.id, { x: ox, z: oz, up, heading: ho, action: 'idle', drive: pairDrive(pose(roleO, declining ? (declining.side > 0 ? -1 : 1) : sideO, -pitchP)) });
+    this.pairDraw.set(a.id, { x: ox, z: oz, up, heading: ho, action: 'idle', drive: pairDrive(pose(roleO, sideOf, -pitchP)) });
   }
 
   /** The pet walks along the player's way, PET_BEHIND tiles back, at its own pace. */

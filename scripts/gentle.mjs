@@ -20,6 +20,13 @@ export function beGentle(pid = 0) {
   }
 }
 
+/**
+ * Edge on Windows starts itself again as another process and lets the first one end: the script's `kill()` and the
+ * watcher below then hold a dead pid, and the real browser stays for good (2026-12-17: five of them left open). With
+ * this flag the process that was started is the browser. Every script passes it.
+ */
+export const NO_RELAUNCH = '--edge-skip-compat-layer-relaunch';
+
 /** The watcher's code: `node -e WATCH <script pid> <browser pid> <deadline ms>`. */
 const WATCH = `
 const { execFileSync } = require('node:child_process');

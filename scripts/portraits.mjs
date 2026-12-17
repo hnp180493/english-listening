@@ -4,6 +4,9 @@
  * for a heroine more sheets of nine (Lily: docs/portraits/lily-2.md, lily-3.md) stacked under the first.
  *
  * Takes what the owner made in a free AI chat from portraits-src/ (any of png / jpg / jpeg / webp):
+ *   - <name>-nang.png  the "cảm xúc nặng" sheet (HARD_LAYOUT, nine faces that do not smile): its own picture
+ *                      public/portraits/<placeId>-hard.webp, aligned to the first sheet (docs/portraits/VE-THEM.md);
+ *                      <name>-nang-khoc.png (…-nang-<mood>) mends one face of it;
  *   - <name>.png       a grid of nine faces (found by the white gutters between the panels), or one plain picture
  *                      (no gutters found: it becomes the neutral face); <name>-1.png is the same;
  *   - <name>-2.png, <name>-3.png   the second and third sheets of nine (SHEET_LAYOUT's cells 9–17, 18–26);
@@ -31,7 +34,7 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
-import { beGentle, guardBrowser } from './gentle.mjs';
+import { beGentle, guardBrowser, NO_RELAUNCH } from './gentle.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,6 +58,15 @@ export const SHEET_LAYOUT = [
   // sheet 3 (<name>-3.png)
   'gentle', 'wistful', 'sleepy', 'proud', 'serious', 'confused', 'sorry', 'nervous', 'hurt',
 ];
+/**
+ * The "cảm xúc nặng" sheet (docs/portraits/VE-THEM.md, <name>-nang.png): nine faces none of which smiles, a picture of its
+ * own (public/portraits/<placeId>-hard.webp, 3 rows), aligned to the person's first sheet. Its cells, left to right, top
+ * to bottom (the same order as portraitSheet.ts HARD_LAYOUT; a test checks they match). They stand in for the older cells
+ * of the same moods (the grinning 'worried', Lily's 'hurt' / 'sorry', Zoe's 'nervous').
+ */
+export const HARD_LAYOUT = ['angry', 'cry', 'scared', 'serious', 'sorry', 'hurt', 'worried', 'nervous', 'gentle'];
+/** Words in a file name that say it is the hard sheet ("emma-nang.png", "emma-hard.png"; "nặng" loses its marks). */
+const HARD_WORDS = new Set(['nang', 'hard']);
 /** Faces on one sheet. */
 const PER_SHEET = 9;
 const SHEETS = SHEET_LAYOUT.length / PER_SHEET;
@@ -160,6 +172,10 @@ export function parseName(file) {
   const [name, ...rest] = words;
   const id = Object.hasOwn(RESIDENTS, name) ? RESIDENTS[name] : PLACE_IDS.has(name) || CITY_IDS.has(name) ? name : null;
   if (!id) return null;
+  // the hard sheet ("emma-nang"), or one face of it ("emma-nang-khoc"): its own picture, three-quarter view, one sheet
+  const hardAt = rest.findIndex((w) => HARD_WORDS.has(w));
+  const hard = hardAt >= 0;
+  if (hard) rest.splice(hardAt, 1);
   // an outfit ("lily-work", "lily-ao-cuoi"): one sheet of the base nine; its words are taken out before the rest is read
   let outfit = null;
   for (let a = 0; a < rest.length && !outfit; a++)
@@ -184,16 +200,19 @@ export function parseName(file) {
   }
   const nt = rest.join('');
   if (!front && FRONT_WORDS.has(nt)) front = true;
-  const dressed = { ...(outfit ? { outfit } : {}), ...(front ? { front: true } : {}) };
+  if (hard && (outfit || front)) return null;
+  const dressed = { ...(outfit ? { outfit } : {}), ...(front ? { front: true } : {}), ...(hard ? { hard: true } : {}) };
   // a mood of two words is written either way ("lily-cuoi-to", "lily-cuoito")
   const mood = [rest.join(''), ...rest].map((w) => (Object.hasOwn(MOODS, w) ? MOODS[w] : null)).find(Boolean);
   if (mood && !rest.some((w) => GRID_WORDS.has(w))) {
     // an outfit has only the base nine
     if (outfit && SHEET_LAYOUT.indexOf(mood) >= PER_SHEET) return null;
+    // the hard sheet has its nine only
+    if (hard && !HARD_LAYOUT.includes(mood)) return null;
     return { id, kind: 'cell', mood, ...dressed };
   }
   const n = Number(rest.find((w) => /^[1-9]$/.test(w)) ?? 1);
-  if (n > SHEETS || (outfit && n > 1)) return null;
+  if (n > SHEETS || ((outfit || hard) && n > 1)) return null;
   const sheet = n > 1 ? { sheet: n } : {};
   return { id, kind: rest.some((w) => GRID_WORDS.has(w)) ? 'grid' : 'auto', ...sheet, ...dressed };
 }
@@ -414,7 +433,7 @@ export async function openBrowser() {
   const profile = mkdtempSync(join(tmpdir(), 'nna-portraits-'));
   const port = 9400 + Math.floor(Math.random() * 400);
   beGentle();
-  const proc = spawn(exe, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', 'about:blank'], { stdio: 'ignore' });
+  const proc = spawn(exe, ['--headless=new', NO_RELAUNCH, `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', 'about:blank'], { stdio: 'ignore' });
   guardBrowser(proc);
   let url = null;
   for (let i = 0; i < 100 && !url; i++) {
@@ -747,13 +766,16 @@ function readList() {
  * A look's picture: public/portraits/<placeId>.webp (everyday, three-quarter view), <placeId>-front.webp (everyday,
  * facing the viewer), <placeId>-<outfit>.webp, <placeId>-<outfit>-front.webp.
  */
-const pictureOf = (id, outfit = null, front = false) => join(OUT_DIR, `${id}${outfit ? `-${outfit}` : ''}${front ? '-front' : ''}.webp`);
+const pictureOf = (id, outfit = null, front = false, hard = false) => join(OUT_DIR, `${id}${outfit ? `-${outfit}` : ''}${front ? '-front' : ''}${hard ? '-hard' : ''}.webp`);
+/** The moods a file's cells hold, in order: the hard sheet's own nine, else SHEET_LAYOUT's. */
+const layoutOf = (f) => (f.hard ? HARD_LAYOUT : SHEET_LAYOUT);
 const hashOf = (file) => createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 10);
 const POSES = [false, true];
 
 /** A look's entry in the list as it was: { v, has, bg, lift, rows } or undefined. */
-function lookOf(entry, outfit, front) {
+function lookOf(entry, outfit, front, hard = false) {
   if (!entry) return undefined;
+  if (hard) return entry.hard;
   if (!outfit) return front ? entry.front : entry;
   const o = entry.outfits?.[outfit];
   return front ? o?.front : o?.side;
@@ -767,9 +789,9 @@ function lookOf(entry, outfit, front) {
 function writeList(updates = {}) {
   const before = readList();
   const list = {};
-  const pic = (id, outfit, front, now) => {
-    const was = lookOf(before[id], outfit, front) ?? {};
-    const file = pictureOf(id, outfit, front);
+  const pic = (id, outfit, front, now, hard = false) => {
+    const was = lookOf(before[id], outfit, front, hard) ?? {};
+    const file = pictureOf(id, outfit, front, hard);
     const e = { ...was, ...(now ?? {}) };
     if (!existsSync(file) || !e.has?.length) return null;
     const rows = e.rows ?? 3;
@@ -786,7 +808,8 @@ function writeList(updates = {}) {
       const f = pic(id, o, true, now.outfits?.[o]?.front);
       if (s || f) outfits[o] = { ...(s ? { side: s } : {}), ...(f ? { front: f } : {}) };
     }
-    list[id] = { ...side, ...(front ? { front } : {}), ...(Object.keys(outfits).length ? { outfits } : {}) };
+    const hard = pic(id, null, false, now.hard, true);
+    list[id] = { ...side, ...(front ? { front } : {}), ...(Object.keys(outfits).length ? { outfits } : {}), ...(hard ? { hard } : {}) };
   }
   const body = Object.entries(list)
     .map(([id, e]) => `  ${JSON.stringify(id)}: ${JSON.stringify(e).replace(/,/g, ', ').replace(/:/g, ': ')}`)
@@ -799,7 +822,8 @@ function writeList(updates = {}) {
 // SHEET_LAYOUT gives each one's cell), with each face's background colour and how far a round frame moves the picture
 // down so the whole head is inside the circle (a part of the frame; the gap above is filled with that colour); the same
 // facing the viewer ("front": <placeId>-front.webp) and in other outfits ("outfits": the nine base faces each, side
-// <placeId>-<outfit>.webp, front <placeId>-<outfit>-front.webp). Not edited by hand.
+// <placeId>-<outfit>.webp, front <placeId>-<outfit>-front.webp), and the hard sheet ("hard": nine faces that do not smile,
+// <placeId>-hard.webp, portraitSheet.ts HARD_LAYOUT). Not edited by hand.
 
 import type { SheetEntry } from './portraitSheet';
 
@@ -830,12 +854,14 @@ function draw(page, ops, rows, align, files, encode = true) {
 /**
  * Where one person's pictures sit in the page's canvas, one after another: everyday three-quarter (`rows.side` rows, 3
  * a sheet), everyday facing the viewer (`rows.front`, 0 = none), then each outfit's three-quarter and front sheet that
- * is drawn (`outfits`: { <outfit>: { side, front } } booleans), in OUTFITS order.
+ * is drawn (`outfits`: { <outfit>: { side, front } } booleans), in OUTFITS order, then the hard sheet (`hard`).
  */
-export function canvasPlan(rows, outfits = {}) {
+export function canvasPlan(rows, outfits = {}, hard = false) {
   const files = [{ outfit: null, front: false, rows: rows.side }];
   if (rows.front) files.push({ outfit: null, front: true, rows: rows.front });
   for (const o of OUTFITS) for (const front of POSES) if (outfits[o]?.[front ? 'front' : 'side']) files.push({ outfit: o, front, rows: 3 });
+  // the hard sheet last: three more rows
+  if (hard) files.push({ outfit: null, front: false, hard: true, rows: 3 });
   let row0 = 0;
   for (const f of files) {
     f.row0 = row0;
@@ -855,14 +881,16 @@ async function listOnly() {
       const has = (o, front) => !!lookOf(before[id], o, front) && existsSync(pictureOf(id, o, front));
       if (!has(null, false)) continue;
       const worn = Object.fromEntries(OUTFITS.map((o) => [o, { side: has(o, false), front: has(o, true) }]));
-      const plan = canvasPlan({ side: before[id].rows ?? 3, front: has(null, true) ? (before[id].front.rows ?? 3) : 0 }, worn);
-      const ops = plan.files.map((f) => ({ kind: 'base', src: dataUrl(pictureOf(id, f.outfit, f.front)), row: f.row0 }));
+      const hasHard = !!before[id].hard && existsSync(pictureOf(id, null, false, true));
+      const plan = canvasPlan({ side: before[id].rows ?? 3, front: has(null, true) ? (before[id].front.rows ?? 3) : 0 }, worn, hasHard);
+      const ops = plan.files.map((f) => ({ kind: 'base', src: dataUrl(pictureOf(id, f.outfit, f.front, f.hard)), row: f.row0 }));
       const out = await draw(page, ops, plan.rows, false, plan.files, false);
       const u = { outfits: {} };
       plan.files.forEach((f, k) => {
-        const look = lookOf(before[id], f.outfit, f.front);
-        const e = { bg: out.bg.slice(f.row0 * 3, (f.row0 + f.rows) * 3).map((c, j) => (look.has.includes(SHEET_LAYOUT[j]) ? c : '')), lift: out.files[k].lift };
-        if (!f.outfit) u[f.front ? 'front' : 'side'] = e;
+        const look = lookOf(before[id], f.outfit, f.front, f.hard);
+        const e = { bg: out.bg.slice(f.row0 * 3, (f.row0 + f.rows) * 3).map((c, j) => (look.has.includes(layoutOf(f)[j]) ? c : '')), lift: out.files[k].lift };
+        if (f.hard) u.hard = e;
+        else if (!f.outfit) u[f.front ? 'front' : 'side'] = e;
         else (u.outfits[f.outfit] ??= {})[f.front ? 'front' : 'side'] = e;
       });
       updates[id] = u;
@@ -916,28 +944,28 @@ async function main() {
     await page.run(`window.__draw = ${DRAW}; true`);
     for (const [id, jobs] of people) {
       // the sheets first (everyday in order, three-quarter then front, then the outfits), then the single faces over them
-      const order = (j) => (j.kind === 'cell' ? 99 : (j.outfit ? 10 + OUTFITS.indexOf(j.outfit) * 2 : (j.sheet ?? 1)) + (j.front ? 0.5 : 0));
+      const order = (j) => (j.kind === 'cell' ? 99 : j.hard ? 50 : (j.outfit ? 10 + OUTFITS.indexOf(j.outfit) * 2 : (j.sheet ?? 1)) + (j.front ? 0.5 : 0));
       jobs.sort((a, b) => order(a) - order(b));
       const was = before[id];
       // the pictures as they are under what is new: a sheet given replaces only its own nine, a face only its cell
       const base = !!was && existsSync(pictureOf(id));
-      const kept = (o, front) => base && !!lookOf(was, o, front) && existsSync(pictureOf(id, o, front));
-      const cellOf = (j) => SHEET_LAYOUT.indexOf(j.mood);
+      const kept = (o, front, hard = false) => base && !!lookOf(was, o, front, hard) && existsSync(pictureOf(id, o, front, hard));
+      const cellOf = (j) => (j.hard ? HARD_LAYOUT : SHEET_LAYOUT).indexOf(j.mood);
       const rowsFor = (front) => {
-        const mine = jobs.filter((j) => !j.outfit && !!j.front === front);
+        const mine = jobs.filter((j) => !j.outfit && !j.hard && !!j.front === front);
         const had = kept(null, front) ? (lookOf(was, null, front).rows ?? 3) : 0;
         const need = mine.map((j) => (j.kind === 'cell' ? 3 * Math.ceil((cellOf(j) + 1) / PER_SHEET) : 3 * (j.sheet ?? 1)));
         return Math.max(had, ...need, front ? 0 : 3);
       };
       const worn = Object.fromEntries(OUTFITS.map((o) => [o, { side: kept(o, false) || jobs.some((j) => j.outfit === o && !j.front), front: kept(o, true) || jobs.some((j) => j.outfit === o && j.front) }]));
-      const plan = canvasPlan({ side: rowsFor(false), front: rowsFor(true) }, worn);
-      const fileOf = (outfit, front) => plan.files.find((f) => f.outfit === (outfit ?? null) && f.front === !!front);
+      const plan = canvasPlan({ side: rowsFor(false), front: rowsFor(true) }, worn, kept(null, false, true) || jobs.some((j) => j.hard));
+      const fileOf = (outfit, front, hard) => plan.files.find((f) => f.outfit === (outfit ?? null) && f.front === !!front && !!f.hard === !!hard);
       const ops = [];
-      for (const f of plan.files) if (kept(f.outfit, f.front)) ops.push({ kind: 'base', src: dataUrl(pictureOf(id, f.outfit, f.front)), row: f.row0 });
+      for (const f of plan.files) if (kept(f.outfit, f.front, f.hard)) ops.push({ kind: 'base', src: dataUrl(pictureOf(id, f.outfit, f.front, f.hard)), row: f.row0 });
       const bases = ops.length;
       // a job's cells in the canvas
       const cellsOf = (j) => {
-        const row0 = fileOf(j.outfit, j.front).row0;
+        const row0 = fileOf(j.outfit, j.front, j.hard).row0;
         if (j.kind === 'cell') return [row0 * 3 + cellOf(j)];
         const first = row0 * 3 + ((j.sheet ?? 1) - 1) * PER_SHEET;
         return Array.from({ length: PER_SHEET }, (_, k) => first + k);
@@ -954,29 +982,31 @@ async function main() {
       const moved = new Set(out.moved);
       const how = out.found.slice(bases).map((f, i) => {
         const j = jobs[i];
-        const what = `${j.outfit ? `trang phục ${j.outfit}` : `tấm ${j.sheet ?? 1}`}${j.front ? ', nhìn thẳng' : ''}`;
+        const what = `${j.hard ? 'tấm cảm xúc nặng' : j.outfit ? `trang phục ${j.outfit}` : `tấm ${j.sheet ?? 1}`}${j.front ? ', nhìn thẳng' : ''}`;
         return `${j.name}: ${f === 'grid' ? `lưới 3×3, ${what}` : f === 'split' ? `lưới ${what} (chia đều 3 phần, không thấy đường kẻ)` : `một mặt, ${what}`}`;
       });
       const update = { outfits: {} };
       let wrote = 0;
       plan.files.forEach((f, k) => {
-        const file = pictureOf(id, f.outfit, f.front);
-        const prev = lookOf(was, f.outfit, f.front);
+        const file = pictureOf(id, f.outfit, f.front, f.hard);
+        const prev = lookOf(was, f.outfit, f.front, f.hard);
+        const layout = layoutOf(f);
         const range = Array.from({ length: f.rows * 3 }, (_, j) => f.row0 * 3 + j);
         // the base keeps the moods it had where nothing new was drawn
-        const has = SHEET_LAYOUT.slice(0, f.rows * 3).filter((m, j) => filled.has(range[j]) || (kept(f.outfit, f.front) && prev?.has?.includes(m) && !redrawn.has(range[j])));
+        const has = layout.slice(0, f.rows * 3).filter((m, j) => filled.has(range[j]) || (kept(f.outfit, f.front, f.hard) && prev?.has?.includes(m) && !redrawn.has(range[j])));
         // a picture nothing new was drawn in and nothing moved stays the file it was (no WebP saved over again)
         const touched = range.some((i) => redrawn.has(i) || moved.has(i)) || !existsSync(file);
         if (!has.length || !touched) return;
-        if (!f.outfit && !f.front) removeOldFaces(id);
+        if (!f.outfit && !f.front && !f.hard) removeOldFaces(id);
         const bytes = Buffer.from(out.files[k].url.split(',')[1], 'base64');
         writeFileSync(file, bytes);
         wrote++;
-        const e = { has, bg: range.map((i, j) => (has.includes(SHEET_LAYOUT[j]) ? out.bg[i] : '')), lift: out.files[k].lift, rows: f.rows };
+        const e = { has, bg: range.map((i, j) => (has.includes(layout[j]) ? out.bg[i] : '')), lift: out.files[k].lift, rows: f.rows };
         const pose = f.front ? 'front' : 'side';
-        if (f.outfit) (update.outfits[f.outfit] ??= {})[pose] = e;
+        if (f.hard) update.hard = e;
+        else if (f.outfit) (update.outfits[f.outfit] ??= {})[pose] = e;
         else update[pose] = e;
-        const empty = SHEET_LAYOUT.slice(0, f.rows * 3).filter((m) => !has.includes(m));
+        const empty = layout.slice(0, f.rows * 3).filter((m) => !has.includes(m));
         console.log(`  ${file.split(/[\\/]/).pop()}  ${(bytes.length / 1024).toFixed(0)} kB  ${has.length}/${f.rows * 3} vẻ mặt${empty.length ? ` (thiếu: ${empty.join(', ')})` : ''}`);
       });
       for (const line of how) console.log(`      ${line}`);

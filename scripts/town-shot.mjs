@@ -22,7 +22,7 @@
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { beGentle, guardBrowser } from './gentle.mjs';
+import { beGentle, guardBrowser, NO_RELAUNCH } from './gentle.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -47,7 +47,7 @@ const port = 9800 + Math.floor(Math.random() * 150);
 beGentle();
 const proc = spawn(
   exe,
-  ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', '--enable-gpu', '--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', `--window-size=${W},${H}`, '--hide-scrollbars', '--mute-audio', 'about:blank'],
+  ['--headless=new', NO_RELAUNCH, `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', '--enable-gpu', '--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', `--window-size=${W},${H}`, '--hide-scrollbars', '--mute-audio', 'about:blank'],
   { stdio: 'ignore' },
 );
 guardBrowser(proc);
@@ -113,7 +113,8 @@ try {
   console.log('saved', out);
   if (logs.length) console.log('console:\n' + logs.slice(0, 12).join('\n'));
   try {
-    await send('Browser.close');
+    // (the browser may hang up without an answer: never wait for it, the script would end before its clean-up)
+    await Promise.race([send('Browser.close'), sleep(2000)]);
   } catch {
     // gone
   }

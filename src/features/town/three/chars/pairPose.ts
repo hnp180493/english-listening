@@ -8,7 +8,10 @@
 // left, − for the right), y then swings a raised arm round in front (− for the left, + for the right); an elbow's x
 // below 0 bends the forearm forward / inward. The body's left is +x, its front +z.
 
+import type { FaceMood } from '../../../../core/town/faceMood';
 import { C, J, clamp, lerp, smoothstep, type EyeState, type MouthState, type Pose } from './anim';
+import type { VrmFeel } from './feelFace';
+import { LEARNER_OPEN, type SulkArms, type SulkStyle } from './foldArms';
 
 export type PairAct = 'hug' | 'cheek' | 'kiss' | 'lean' | 'lift' | 'five' | 'hands' | 'carry' | 'pat' | 'toss' | 'kidhug' | 'kidfive' | 'decline';
 
@@ -33,6 +36,25 @@ export interface PairPose {
    * point between them (`handHold`). Without it, a fixed pose.
    */
   reach?: { gap: number; me: ArmSize; other: ArmSize };
+  /**
+   * Stepping back (the one who declines, role 'b'): how they sulk. Without it the old fixed pose (the code body, a
+   * picture without a measured avatar).
+   */
+  sulk?: SulkLook;
+}
+
+/** How one person sulks: a style, the arms solved for their own body (./foldArms.ts), the face, how much they shake the head. */
+export interface SulkLook {
+  style: SulkStyle;
+  arms: SulkArms;
+  /** The face the avatar wears (its own expression presets: ./feelFace.ts). */
+  face: FaceMood;
+  /** How firmly the head is shaken (1 = a firm no, 0.3 = barely). */
+  shake: number;
+  /** Presets to mix in place of SULK_MIX's (an avatar whose `angry` preset bares its teeth: pairStage MEN_MIX). */
+  mix?: Partial<VrmFeel>;
+  /** Which arm is held up for 'stop' (+1 the left, −1 the right). */
+  raised?: 1 | -1;
 }
 
 /** A near arm, tiles: the shoulder's height over the feet, how far out from the middle, its length to the wrist. */
@@ -40,6 +62,10 @@ export interface ArmSize {
   up: number;
   out: number;
   len: number;
+  /** The upper arm's own length (the rest of `len` is the forearm), when measured. */
+  upper?: number;
+  /** The front of the chest ahead of the middle of the body (tiles), when measured. */
+  chest?: number;
 }
 
 /** Hands held: the forearm's turn (radians) that brings the palm to the other's, and how far the hand closes (0…1). */
@@ -322,31 +348,40 @@ export function pairLayer(p: Pose, pp: PairPose, t: number): void {
     }
     case 'decline': {
       if (a) {
-        // the learner comes with both arms wide open, lets them drop, hangs the head
+        // the learner comes with both arms open, hands well short of the other, lets them drop, hangs the head
         const reach = 1 - smoothstep(0.2, 0.42, k);
-        set(p, J.shL, -1.15 * reach - 0.05, 0, 0.12 + 0.5 * reach);
-        set(p, J.elL, -0.3 * reach - 0.15, 0, 0);
-        set(p, J.shR, -1.15 * reach - 0.05, 0, -0.12 - 0.5 * reach);
-        set(p, J.elR, -0.3 * reach - 0.15, 0, 0);
+        set(p, J.shL, LEARNER_OPEN.sh[0] * reach - 0.05, 0, 0.12 + (LEARNER_OPEN.sh[2] - 0.12) * reach);
+        set(p, J.elL, LEARNER_OPEN.el[0] * reach - 0.15, 0, 0);
+        set(p, J.shR, LEARNER_OPEN.sh[0] * reach - 0.05, 0, -0.12 - (LEARNER_OPEN.sh[2] - 0.12) * reach);
+        set(p, J.elR, LEARNER_OPEN.el[0] * reach - 0.15, 0, 0);
         add(p, J.spine, 0.1 * reach + 0.08 * (1 - reach), 0, 0);
         p[J.head * 3] = 0.42 * (1 - reach);
         p[J.head * 3 + 1] = 0;
       } else {
-        // first the hands up between the two, leaning back, the head shaken; then the arms crossed and the face turned
-        // away, to the side the body turns to (it was turned back to the learner: read as nothing at all)
+        // first the hands up between the two, leaning back, the head shaken; then the arms taken to the sulk's own pose
+        // (crossed, hugging themselves, on the hips, one palm up: solved for this body) and the face turned away, to
+        // the side the body turns to
         const cross = smoothstep(0.42, 0.58, k);
+        const sk = pp.sulk;
+        const arms = sk?.arms;
         const at = (j: number, stop: readonly [number, number, number], shut: readonly [number, number, number]) =>
           set(p, j, lerp(stop[0], shut[0], cross), lerp(stop[1], shut[1], cross), lerp(stop[2], shut[2], cross));
         // both hands up in front, then the forearms laid across the chest: an elbow's z turns the forearm across (its y
         // turns it about itself only: with a y the arms were never crossed, they stuck out in front like a puppet's)
-        at(J.shL, [-0.75, 0, 0.2], [-0.5, 0, 0.1]);
-        at(J.elL, [-1.6, 0, -0.1], [-1.2, 0, -1.42]);
-        at(J.shR, [-0.75, 0, -0.2], [-0.4, 0, -0.1]);
-        at(J.elR, [-1.6, 0, 0.1], [-1.2, 0, 1.42]);
-        const shake = smoothstep(0.08, 0.16, k) * (1 - smoothstep(0.4, 0.48, k));
-        add(p, J.spine, -0.12 * (1 - cross), 0.1 * s * cross, 0);
-        p[J.head * 3] = lerp(0.08, -0.12, cross);
-        p[J.head * 3 + 1] = Math.sin((k - 0.08) * 46) * 0.42 * shake + 0.45 * s * cross;
+        at(J.shL, [-0.75, 0, 0.2], arms ? arms.left.sh : [-0.5, 0, 0.1]);
+        at(J.elL, [-1.6, 0, -0.1], arms ? arms.left.el : [-1.2, 0, -1.42]);
+        at(J.shR, [-0.75, 0, -0.2], arms ? arms.right.sh : [-0.4, 0, -0.1]);
+        at(J.elR, [-1.6, 0, 0.1], arms ? arms.right.el : [-1.2, 0, 1.42]);
+        const firm = sk?.shake ?? 1;
+        const shake = smoothstep(0.08, 0.16, k) * (1 - smoothstep(0.4, 0.48, k)) * firm;
+        const style = sk?.style ?? 'fold';
+        const breath = Math.sin(t * 1.7) * 0.015 * cross;
+        // (the body of each style: tucked in and head down; chin up and leaning back; squared up and still)
+        const body = style === 'hug' ? { spine: 0.2, head: 0.3, yaw: 0.3, turn: 0.04 } : style === 'hips' ? { spine: -0.07, head: -0.2, yaw: 0.6, turn: 0.12 } : style === 'stop' ? { spine: -0.03, head: -0.02, yaw: 0.22, turn: 0.04 } : { spine: 0, head: -0.12, yaw: 0.45, turn: 0.1 };
+        add(p, J.spine, -0.12 * (1 - cross) + body.spine * cross + breath, body.turn * s * cross, 0);
+        if (style === 'hips') p[J.hips * 3 + 2] += 0.05 * s * cross;
+        p[J.head * 3] = lerp(0.08, body.head, cross) + breath;
+        p[J.head * 3 + 1] = Math.sin((k - 0.08) * 46) * 0.42 * shake + body.yaw * s * cross;
       }
       break;
     }
@@ -391,7 +426,8 @@ export function pairHands(pp: PairPose): [number, number] {
       return (pp.side ?? 1) > 0 ? [HAND_CLOSE, 0] : [0, HAND_CLOSE];
     case 'decline':
       // (the hand put up is flat, the crossed ones closed)
-      return a ? [0, 0] : [0.4, pp.k > 0.5 ? 0.5 : 0];
+      // (a palm held up for 'stop' stays flat, fists on the hips close)
+      return a ? [0, 0] : pp.sulk?.style === 'stop' ? ((pp.sulk.raised ?? -1) > 0 ? [0, 0.5] : [0.5, 0]) : pp.sulk?.style === 'hips' ? [0.8, 0.8] : [0.4, pp.k > 0.5 ? 0.5 : 0];
     default:
       return [0, 0];
   }
@@ -403,7 +439,19 @@ export function pairLegs(pp: PairPose): number {
 }
 
 /** The face of an act: eyes closed for a kiss, happy for a hug, a frown stepping back. Null = the body's own. */
-export function pairFace(pp: PairPose): { eyes: EyeState; mouth: MouthState } | null {
+/**
+ * What a sulk shows on an avatar's own expression presets: stronger than the line faces' (a refusal is the one thing the
+ * face must say; the presets are shy on some models), brows down and the mouth turned down by a little `sad` over
+ * `angry`, or hurt: sad with a little anger. Never more than ~1.2 in all (see feelFace.ts).
+ */
+export const SULK_MIX: Readonly<Partial<Record<FaceMood, Partial<VrmFeel>>>> = {
+  angry: { angry: 1, sad: 0.25 },
+  pout: { angry: 0.8, sad: 0.3 },
+  hurt: { sad: 0.95, angry: 0.3 },
+  sad: { sad: 0.85, angry: 0.1 },
+};
+
+export function pairFace(pp: PairPose): { eyes: EyeState; mouth: MouthState; feel?: FaceMood; mix?: Partial<VrmFeel> } | null {
   switch (pp.act) {
     case 'kiss':
       return { eyes: 'closed', mouth: 'o' };
@@ -421,7 +469,8 @@ export function pairFace(pp: PairPose): { eyes: EyeState; mouth: MouthState } | 
     case 'pat':
       return { eyes: 'happy', mouth: 'smile' };
     case 'decline':
-      return pp.role === 'b' ? { eyes: 'half', mouth: 'neutral' } : { eyes: 'open', mouth: 'neutral' };
+      // (the one who steps back wears the face of why: angry, hurt, sulking; an avatar shows it with its own presets)
+      return pp.role === 'b' ? { eyes: 'half', mouth: 'neutral', feel: pp.sulk?.face ?? 'angry', mix: pp.sulk?.mix ?? SULK_MIX[pp.sulk?.face ?? 'angry'] } : { eyes: 'open', mouth: 'neutral' };
     default:
       return null;
   }
@@ -437,7 +486,7 @@ export interface PairDrive {
   /** How far each hand closes (left, right), 0…1 (before `w`). */
   hands: [number, number];
   legs: number;
-  face: { eyes: EyeState; mouth: MouthState } | null;
+  face: { eyes: EyeState; mouth: MouthState; feel?: FaceMood; mix?: Partial<VrmFeel> } | null;
 }
 
 /** One side of an act, ready for a body's Animator (Animator.pair = pairDrive(…), null when it is over). */

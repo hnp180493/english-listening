@@ -2688,6 +2688,31 @@ spouse down for the day: `TownPage visitor`; Westbay's own page has no wheel), s
 ever had a clip in their voice), in the voice Westbay uses for them (`partnerSpeech`: their clip once made, else their
 browser voice as always) and in Westbay's `city-romance` clip group. Not heard, not seen on a screen.
 
+**The refusal, redone in 3D 2026-12-17** (owner: crossed arms stuck out on slim avatars, the face did not read as angry, the
+camera followed only the learner, the learner's hand went into the partner, everybody refused alike, and afterwards they
+stood as if nothing had happened). Poses and the avatars' own expression presets only; no mesh, texture or proportion touched.
+- **Arms fitted to each body** (`chars/foldArms.ts`, pure): the near arm is measured on the avatar's bones (`armSize`: shoulder
+  height, half span, upper arm, whole arm) and each sulk pose is SOLVED (a small pattern search over the 6 joint angles, same
+  Euler convention as the bones: forearm = E(shoulder)·E(elbow)·rest) so the middle of each hand lands where the pose wants
+  it (on the opposite upper arm, on the hip, a palm in front) and the elbow stays clear of the chest. The chest's front is
+  not measurable from bones: `chestOf` = 0.062 × shoulder height (a guess, looked at on every avatar). `foldArms.test.ts`
+  checks the hands against the chest on slim / broad / short / long-armed bodies.
+- **Four ways to sulk** (`pairStage.ts sulkStyleOf`): `fold` (arms crossed, cold: Kim, Sarah, Tom), `hips` (fists on hips, chin
+  up, huffing: Mia, Zoe), `hug` (hugging themselves, head down, hurt: Emma, Lily, Daniel), `stop` (one palm up, the other arm
+  folded, firm: Leo, Ben, Sam). Westbay's people get one by a fixed pick from their id. The reason (`DeclineWhy`) changes the
+  face (quarrel / texts: `angry`; cold / distance: `pout`; cool: `sad`; apart / filing: `hurt`), how firmly the head is shaken
+  and how far round they turn. The face is the avatar's own VRM presets through `Animator.feelNow` (a pair act's face wins over
+  a line's); the code body keeps eyes half shut. Every VRoid avatar has `angry`, `sad` and `relaxed` (VRM 1.0 presets).
+- **The learner stops short**: `declineGap` works the gap out from the two bodies (the learner's open hands + the partner's
+  chest + 0.07 tile), so a long-armed learner stands further from a slim partner. The offered arms are bent, not stretched.
+- **Camera**: while a refusal plays (`camMode 'pair'`, `engine3d goal()`) the view glides closer to the hips-up of both with
+  the usual headroom, then glides back. Not with motion reduced; the learner moving ends the act and so gives the view back.
+- **Still cross afterwards**: the page feeds the stage who is cross now (`TownPage` → `setUpset`, `upsetNow`, every 4 s and on
+  a change of the book); such a partner standing about within 2.2 tiles of the learner (not walking, seated, in a talk or
+  another act) keeps their sulk's stance, eased in and out (`updateSulks`), until they make up. A talk, the walk, the
+  break-up scene and the other acts take over as before.
+- Not seen: motion, sound, frame rate (software renderer, stills only). The classic code body keeps the old fixed pose.
+
 **Again 2026-12-15** (owner: "nhìn như lôi con nhà người ta đi?", "vẫn chưa hôn má được?"): the meeting point moved to the
 taller one left his arm hanging and hers stretched right across, as if he dragged her. Now each near arm is measured
 on its own bones (`chars/armSize.ts`: Lily's arm is a fifth longer than the learner's, though she is shorter), both
@@ -5296,7 +5321,8 @@ Owner, 2026-12-17: approved the full dialogue of a real break-up scene for each 
 - **Voices.** Every line is an inventory clip in its speaker's own voice: the partner's lines (`romance` group of `addRomance`, ids `<place>-breakup#i` and `bu-<place>-<reason>[-leave]#i`), the learner's 8 shared lines once per voice (Puck for the six women's partners, Callirrhoe for the five men's), and the waiting and gossip lines as `lifeGreetings` (`bu-w-…`, `bu-g-…`). 391 clips (376 + 16, one text shared); none generated yet: until then they play the browser voice like any new scene.
 - **Admin.** Beside a partner the admin's "chơi lại một cảnh" list has "Chia tay (độ thân cao / thấp)", played without recording anything.
 - **Tests.** `core/town/breakup.test.ts` (every partner × reason × bond × leaving reaches an end; no "friends" after c; waiting lines match the reason; gossip rules; merger), `core/town/lifeStore.breakup.test.ts` (once, midway, bond, several at once, engaged), `syncMerge.props.test.ts`.
-- **Not seen or heard** (only pictures on a software renderer and tests): see AGENTS.md §9.
+- **Directed (owner, 2026-12-17: "làm đậm hơn đi, đổi nét mặt với kéo máy quay gần").** `data/romance/breakup/directions.ts`: for every partner line of every segment (opening, reasons a/b/c × high/low, the last lines) one word, a `FaceMood` plus `+` (the line lands: the camera eases in on the partner's face and back) or `>` (they look away); one arc per person (Kim holds it in, Ben's joke dies, Leo asks straight, Tom stammers…). `breakupScene` puts them on the lines as `mood` / `close` / `away`; `core/town/breakup.directions.test.ts`: every partner line has a face, none glad (`smiles()` and a list), the table matches the lines. The panel shows `plainFace(mood)` (no sheepish grin), the 3D face the real mood (`Portrait worldMood`); a feeling now glides in ~0.5 s (`vrmBody` FEELINGS, rate 7; blink and mouth stay quick). **Camera and bodies** (`engine3d.sceneBeat`, via `StoryChat onBeat` → `LovePanel` → `ActivityHost` → `TownPage` → stage): while the scene plays the two stand 0.62 apart and are framed from the waist up in what the panel leaves free; a `+` line eases in on the face (never while the learner chooses, never with reduced motion); they face each other with a 3/4 turn to the viewer, a `>` line turns the partner aside; no umbrellas in the scene. On a phone the sheet is shorter for a break-up (`.town-love.is-breakup`, scrolls) so the pair shows above it.
+- **Not seen or heard** (only pictures on a software renderer and tests): see AGENTS.md §9. Motion, the glide and the close-up's pace were not watched.
 
 ## 43. Max's drama on Zoe's route (2026-12-17)
 
@@ -5334,3 +5360,16 @@ short:
 - **Stored**: `town-mood` (synced, a union of notes): apologies in words, how presents were taken, the admin's "set". "Chơi lại thị trấn từ
   đầu" clears it.
 - No new voiced line: 0 clips.
+
+## 35b. Admin: the model viewer and the old people's body trial (2026-12-17)
+
+- **Model viewer** `#/duyet-k7q2m9x4?model=grace` (`features/admin/ModelViewer.tsx`, also in the deployed app, a lazy chunk):
+  one person of the town, Westbay or the jobs on a live stage, made by `createPerson` and dressed by `avatarOf` +
+  `wearVrm` / `wearQuat` as the game does; drag to turn, wheel / pinch to zoom; clothes, hat, held thing, action, one of
+  the 27 faces (the drawn portrait follows). A new outfit of the game joins by ONE entry in `viewerOutfits.ts VIEWER_CLOTHES`
+  (`put` / `clear` call the character's own setters).
+- **Old people's body trial** `?oldtrial=home|frank` (dev server only, `features/admin/ElderTrial.tsx`; needs `.assets-try`
+  linked into the checkout): A today (Quaternius Peasant), B the VRoid elder base of before §35, C B pushed further (heavier
+  face texture, belly and hips by bone scale, in that file only), D Quaternius 2019 OldClassy, E Quaternius 2022 Modular in
+  modern clothes. Each from the front, ¾, the face, three moments of a walk and beside Emma at the town's camera. The game is
+  unchanged. Findings: see the session's report (sheets `elder-sheet-grace.png`, `elder-sheet-frank.png`).

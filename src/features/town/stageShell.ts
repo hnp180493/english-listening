@@ -330,7 +330,8 @@ export function useStageInsets(box: () => HTMLElement | null, key: string): { sa
         const r = open.getBoundingClientRect();
         // docked to a side (starting right of the stage's first third, near its top) or along the bottom
         p = r.left - sr.left > sr.width * 0.3 && r.top - sr.top < sr.height * 0.3 ? { right: Math.round(sr.right - r.left + 12), bottom: 0 } : { right: 0, bottom: Math.round(sr.bottom - r.top + 12) };
-        if (narrowStage()) {
+        // (a break-up's sheet has one fixed height on a phone: no latch, or the taller sheet before it keeps the pair in a sliver)
+        if (narrowStage() && !open.querySelector('.is-breakup')) {
           const held = panelLatch.current;
           if (held) p = { right: Math.max(held.right, p.right), bottom: Math.max(held.bottom, p.bottom) };
           panelLatch.current = p;

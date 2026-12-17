@@ -18,7 +18,7 @@
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { beGentle, guardBrowser } from './gentle.mjs';
+import { beGentle, guardBrowser, NO_RELAUNCH } from './gentle.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -105,7 +105,7 @@ if (!exe) {
 const profile = mkdtempSync(join(tmpdir(), 'nna-smoke-'));
 const cdp = 9300 + Math.floor(Math.random() * 400);
 beGentle();
-const browser = spawn(exe, ['--headless=new', `--remote-debugging-port=${cdp}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', '--enable-gpu', '--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--window-size=1400,900', '--hide-scrollbars', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+const browser = spawn(exe, ['--headless=new', NO_RELAUNCH, `--remote-debugging-port=${cdp}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', '--enable-gpu', '--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--window-size=1400,900', '--hide-scrollbars', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
 guardBrowser(browser);
 
 let ws;

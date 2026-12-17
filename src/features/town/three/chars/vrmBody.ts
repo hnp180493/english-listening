@@ -52,6 +52,9 @@ import { MOOD_EYES_MOUTH, MOOD_VRM } from './feelFace';
  * made in code stays. The machinery below still runs only when a clip file was asked for, which nothing asks for
  * while `townUi.motion` stays 'code'.
  */
+/** The expressions that are a feeling (they glide); the others are the blink, the mouth shapes and the wink. */
+const FEELINGS: ReadonlySet<string> = new Set(['happy', 'angry', 'sad', 'relaxed', 'surprised']);
+
 const LOCO: readonly ClipName[] = ['idle', 'walk', 'jog', 'sprint', 'sit'];
 /** Tiles a second (a grown-up's) from which the clip is a jog, and a sprint. */
 const JOG_FROM = 1.1;
@@ -1007,7 +1010,9 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       const goal: Record<string, number> = { blink: eyes.blink, happy: Math.max(eyes.happy, mouth.happy), surprised: eyes.surprised, aa: mouth.aa, oh: mouth.oh, relaxed: mouth.relaxed, angry: 0, sad: 0, blinkRight: 0 };
       // a face of a line (./feelFace.ts): its preset mix in place of the eyes' and the mouth's own; the blinking and a
       // talking mouth (softer: the presets move the mouth too) go on over it
-      const feel = anim.feel ? MOOD_VRM[anim.feel] : null;
+      // (a sulk's own mix of presets, stronger than a line's: ./pairPose.ts SULK_MIX)
+      const sulkMix = anim.pair && anim.pair.w > 0.45 ? anim.pair.face?.mix : undefined;
+      const feel = sulkMix ? { ...MOOD_VRM.neutral, ...sulkMix } : anim.feelNow ? MOOD_VRM[anim.feelNow] : null;
       // a lively face at rest (VrmFace.bright): a small smile, the eyes a little wider, under a blink or a talking mouth
       if (!feel && face?.bright) {
         goal.relaxed = Math.max(goal.relaxed, 0.3 * (1 - goal.blink));
@@ -1015,7 +1020,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       }
       if (feel) {
         // (the eyes the code body would show for it, or a blink / a sip on top: only the latter closes these)
-        const blinking = anim.face.eyes !== MOOD_EYES_MOUTH[anim.feel!].eyes ? EYES[anim.face.eyes].blink * (1 - feel.happy) : 0;
+        const blinking = anim.face.eyes !== MOOD_EYES_MOUTH[anim.feelNow!].eyes ? EYES[anim.face.eyes].blink * (1 - feel.happy) : 0;
         goal.blink = Math.max(feel.blink, blinking);
         goal.happy = feel.happy;
         goal.angry = feel.angry;
@@ -1027,9 +1032,11 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
         goal.oh *= 0.6;
       }
       // (eased in; at once when no time passes: with motion reduced a face still changes, it only does not glide)
+      // (a feeling takes about half a second to change; the blink, the mouth and the wink stay quick)
       const k = dt > 0 ? 1 - Math.exp(-22 * dt) : 1;
+      const kFeel = dt > 0 ? 1 - Math.exp(-7 * dt) : 1;
       for (const name of Object.keys(goal)) {
-        weights[name] += (goal[name] - weights[name]) * k;
+        weights[name] += (goal[name] - weights[name]) * (FEELINGS.has(name) ? kFeel : k);
         ex.setValue(name, weights[name]);
       }
     }

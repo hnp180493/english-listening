@@ -114,6 +114,10 @@ Every `worried` cell is a sheepish grin, and Lily's `hurt` and `sorry` smile: a 
 (`core/town/faceMood.ts plainFace`, 2026-12-17). The stored mood stays what the AI said. New cells wanted for everybody:
 a `worried`, a `sorry` and a `hurt` that do not smile.
 
+Since 2026-12-17 the "hard sheet" fills them: one extra 3 × 3 picture per person (`<name>-nang.png`, cells angry, cry, scared,
+serious, sorry, hurt, worried, nervous, gentle; docs/portraits/VE-THEM.md, docs/portrait-prompts.md). A person who has it shows
+those faces before the older cells and `plainFace(mood, who)` keeps their mood instead of `sad`; nobody has it drawn yet.
+
 ## 9. Trying it
 
 - Admin sandbox → the town's settings pill → "Tâm trạng (admin)": put anybody in any mood, "Bỏ đặt" to take it off; under it

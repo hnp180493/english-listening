@@ -3,8 +3,11 @@
 // held or thrown. Pure, shared by the stage (three/scene/engine3d.ts) and the admin sheet (`…?hug`). Distances are in
 // tiles between the two bodies' middles, for the VRoid avatars (CLASSIC_SPREAD for the round code body).
 
-import type { AffectionAct } from '../../../core/town/affection';
+import type { AffectionAct, DeclineWhy } from '../../../core/town/affection';
+import type { FaceMood } from '../../../core/town/faceMood';
+import { armFK, armParts, LEARNER_OPEN, type FitSize, type SulkStyle } from '../three/chars/foldArms';
 import type { PairAct } from '../three/chars/pairPose';
+import type { VrmFeel } from '../three/chars/feelFace';
 
 export interface ActSpec {
   pose: PairAct;
@@ -47,6 +50,104 @@ export const DECLINE_SPEC: ActSpec = { pose: 'decline', gap: 0.34, seconds: 3.8,
 /** How far back they step (tiles), and how far round they turn from facing the learner (radians, a side or a back). */
 export const DECLINE_BACK = 0.24;
 export const DECLINE_TURN = 1.35;
+
+/**
+ * How far apart the two stand for a refusal (tiles between their middles), worked out from the two bodies: the learner's
+ * open hands reach this far ahead of them; the partner's front is the chest, or their own hands put up to stop them (about
+ * 0.8 of an arm from the middle), whichever is further; a hair of air between. A fixed gap put a long-armed learner's hand
+ * into the chest of a slim partner before the block (owner 2026-12-17: Mia, Ben).
+ */
+export const DECLINE_MARGIN = 0.03;
+export const STOP_REACH = 0.8;
+export function declineGap(learner: FitSize, partner: FitSize): number {
+  const reach = armFK(learner, LEARNER_OPEN);
+  // (the hand's far end, and the lean of the body into the offer)
+  const ahead = Math.max(reach.hand[2], reach.wrist[2]) + armParts(learner).hand * 0.5 + 0.1 * learner.len;
+  const front = Math.max(armParts(partner).chest, STOP_REACH * partner.len);
+  return Math.max(0.22, ahead + front + DECLINE_MARGIN);
+}
+
+/** How a person sulks: the style of arms and body, the face, how firmly the head is shaken, how far round they turn. */
+export interface Sulk {
+  style: SulkStyle;
+  face: FaceMood;
+  shake: number;
+  /** How far round they turn from facing the learner (radians). */
+  turn: number;
+  /** Presets to mix in place of pairPose's SULK_MIX, for an avatar whose `angry` preset bares its teeth (the men). */
+  mix?: Partial<VrmFeel>;
+}
+
+/**
+ * The style a person sulks in, by who they are (the courtable residents: owner's cast, 2026-12-17): Kim, Sarah and Tom go
+ * cold with arms crossed; Mia and Zoe huff with fists on the hips; Emma, Lily and Daniel are hurt and hug themselves;
+ * Leo, Ben and Sam stand firm with a palm up. Anybody else (Westbay's people) by a fixed pick from their id.
+ */
+const STYLE_OF: Readonly<Record<string, SulkStyle>> = {
+  clinic: 'fold',
+  office: 'fold',
+  board: 'fold',
+  friend: 'hips',
+  cinema: 'hips',
+  cafe: 'hug',
+  park: 'hug',
+  school: 'hug',
+  square: 'stop',
+  shop: 'stop',
+  station: 'stop',
+};
+const STYLES: readonly SulkStyle[] = ['fold', 'hug', 'hips', 'stop'];
+
+export function sulkStyleOf(placeId: string): SulkStyle {
+  const known = STYLE_OF[placeId];
+  if (known) return known;
+  let h = 7;
+  for (let i = 0; i < placeId.length; i++) h = (h * 31 + placeId.charCodeAt(i)) >>> 0;
+  return STYLES[h % STYLES.length];
+}
+
+/** The face, the shake and the turn each reason gives (the style is the person's, the mood is the day's). */
+const WHY: Readonly<Record<DeclineWhy, { face: FaceMood; shake: number; turn: number }>> = {
+  quarrel: { face: 'angry', shake: 1.1, turn: 1.2 },
+  texts: { face: 'angry', shake: 0.9, turn: 1.3 },
+  cold: { face: 'pout', shake: 0.6, turn: 1.5 },
+  distance: { face: 'pout', shake: 0.5, turn: 1.45 },
+  cool: { face: 'sad', shake: 0.35, turn: 1.0 },
+  filing: { face: 'hurt', shake: 0.3, turn: 1.35 },
+  apart: { face: 'hurt', shake: 0.3, turn: 1.1 },
+};
+
+/**
+ * Which way and how far somebody turns away from the learner, so that their face still shows to the camera: `base` is the
+ * way they faced (to the learner), `cam` the direction from them to the camera (both radians on the ground). They turn
+ * to the camera's side, nearly all the way to it (the head turns on a little further), never less than `least` (a clear
+ * turn away from the learner) nor more than 2.3. Turned the usual fixed amount, a camera behind the learner saw their
+ * back (owner 2026-12-17: "mặt đối tác bị khuất").
+ */
+export function turnAway(base: number, cam: number, least: number): { side: 1 | -1; turn: number } {
+  let d = cam - base;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  const side: 1 | -1 = Math.sin(d) >= 0 ? 1 : -1;
+  return { side, turn: Math.min(2.3, Math.max(least, Math.abs(d) - 0.45)) };
+}
+
+export function sulkOf(placeId: string, why: DeclineWhy | null): Sulk {
+  const w = WHY[why ?? 'quarrel'];
+  return { style: sulkStyleOf(placeId), face: w.face, shake: w.shake, turn: w.turn, mix: MEN.has(placeId) ? MEN_MIX[placeId === 'school' ? 'hurt' : w.face] : undefined };
+}
+
+/**
+ * The five men's avatars (Leo, Ben, Sam, Tom, Daniel): their `angry` preset opens the mouth on the teeth, so they get
+ * only a little of it over the sadness (brows and eyes cross, the mouth shut: these faces have just the `Fcl_ALL_*`
+ * presets, none for the brows alone). Daniel (school) is hurt, whatever the reason.
+ */
+const MEN: ReadonlySet<string> = new Set(['square', 'shop', 'station', 'board', 'school']);
+export const MEN_MIX: Readonly<Partial<Record<FaceMood, Partial<VrmFeel>>>> = {
+  angry: { angry: 0.18, sad: 0.5 },
+  pout: { angry: 0.15, sad: 0.48 },
+  hurt: { angry: 0.04, sad: 0.8 },
+  sad: { angry: 0.05, sad: 0.85 },
+};
 
 /** The round code body is wider (its big head): everybody stands this much further apart. */
 export const CLASSIC_SPREAD = 1.45;

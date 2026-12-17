@@ -68,6 +68,8 @@ export interface StoryChatProps {
   onPose?: (pose: Pose | null) => void;
   /** A line with a blow came (ChatLine.shot). */
   onShot?: (shot: 'punch' | 'wall') => void;
+  /** A break-up's direction line by line: the partner's last line says `close` (a heavy one landing) / `away`; none while the learner chooses. */
+  onBeat?: (beat: { close: boolean; away: boolean }) => void;
 }
 
 /** An action's icon (docs/romance-branching.md §6). */
@@ -75,7 +77,7 @@ const ACT_ICON: Readonly<Record<ChatAct, LucideIcon>> = { touch: Hand, quiet: Me
 
 const NO_MEMORY: SceneMemory = { flags: new Set() };
 
-export default function StoryChat({ scene, them, you, kid = '', cast, memory = NO_MEMORY, autoplay = true, replay = false, seen, onDone, onPick, onFace, onOutfit, onPose, onShot }: StoryChatProps) {
+export default function StoryChat({ scene, them, you, kid = '', cast, memory = NO_MEMORY, autoplay = true, replay = false, seen, onDone, onPick, onFace, onOutfit, onPose, onShot, onBeat }: StoryChatProps) {
   const [count, setCount] = useState(1);
   const [picks, setPicks] = useState<ScenePicks>({});
   // the branch points whose key line's English was shown before the pick ("Hiện chữ"): this play only, never stored
@@ -116,6 +118,13 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
   useEffect(() => {
     onPose?.(faced);
   }, [faced, onPose]);
+  // a break-up's direction: how the partner's last line is played (the stage's camera and the partner's turn)
+  const lastThem = [...shown].reverse().find((s) => s.line.who === 'them')?.line;
+  const beatClose = !asking && !!lastThem?.close && shown[shown.length - 1]?.line.who === 'them';
+  const beatAway = !!lastThem?.away && shown[shown.length - 1]?.line.who === 'them';
+  useEffect(() => {
+    onBeat?.({ close: beatClose, away: beatAway });
+  }, [beatClose, beatAway, onBeat]);
   // a blow on the line that just came is staged once (Max's drama)
   const shotAt = useRef(-1);
   useEffect(() => {

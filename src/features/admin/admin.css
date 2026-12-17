@@ -247,3 +247,130 @@
 .adm-noclip {
   color: var(--warn);
 }
+
+/* "Xem từng người": a live stage beside the controls (ModelViewer.tsx). */
+.adm-mv {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .adm-mv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.adm-mv-stage {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.adm-mv-canvas {
+  display: block;
+  width: 100%;
+  height: min(70vh, 520px);
+  min-height: 320px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.adm-mv-canvas:active {
+  cursor: grabbing;
+}
+
+.adm-mv-badge {
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.adm-mv-bad {
+  color: var(--bad);
+}
+
+.adm-mv-reset {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+}
+
+.adm-mv-side {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.adm-mv-who {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.adm-mv-who-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.adm-mv-portrait {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  margin: 0;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-2);
+  background-repeat: no-repeat;
+}
+
+.adm-mv-noport {
+  display: grid;
+  place-items: center;
+  padding: var(--space-2);
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.adm-mv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.adm-mv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.adm-mv-chip {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.adm-mv-chip:hover {
+  background: var(--surface-2);
+}
+
+.adm-mv-chip.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}

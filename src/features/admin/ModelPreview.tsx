@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimationMixer, Box3, Color, Vector3, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { tr } from '../../i18n/lang';
 import { townPlace } from '../../data/town';
 import { castLook } from '../town/three/chars/looks';
 import { renderLook } from '../town/three/chars/lookPreview';
@@ -370,8 +371,8 @@ const FRONT_PORTRAITS = new Set(['park-date', 'park-home', 'cinema-date', 'cinem
 function outfitRows(): OutfitRow[] {
   return Object.keys(OUTFIT_OF).flatMap((id) => {
     const name = townPlace(id)?.resident ?? id;
-    const rows: OutfitRow[] = [{ id, scene: null, name: `${name}: đồ thường`, portrait: id }];
-    for (const scene of ['date', 'home'] as const) if (OUTFIT_OF[id]?.[scene]) rows.push({ id, scene, name: `${name}: ${scene === 'date' ? 'đồ hẹn hò' : 'đồ ở nhà'}`, portrait: FRONT_PORTRAITS.has(`${id}-${scene}`) ? `${id}-${scene}-front` : `${id}-${scene}` });
+    const rows: OutfitRow[] = [{ id, scene: null, name: `${name}: ${tr('Đồ thường')}`, portrait: id }];
+    for (const scene of ['date', 'home'] as const) if (OUTFIT_OF[id]?.[scene]) rows.push({ id, scene, name: `${name}: ${scene === 'date' ? tr('Đồ hẹn hò') : tr('Đồ ở nhà')}`, portrait: FRONT_PORTRAITS.has(`${id}-${scene}`) ? `${id}-${scene}-front` : `${id}-${scene}` });
     // (`?outfits=park` all of one person's, `?outfits=park.date` one outfit, `park.everyday` none)
     return rows.filter((r) => !OUTFITS_ONLY.length || OUTFITS_ONLY.includes(r.id) || OUTFITS_ONLY.includes(`${r.id}.${r.scene ?? 'everyday'}`));
   });
