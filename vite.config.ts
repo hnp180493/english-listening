@@ -196,7 +196,7 @@ const webBuild: UserConfig['build'] = {
           // loader is in here (vrmClips, vrmGarments, vrmOutfits, and vrmBody's own helpers): one left in town-people made the two
           // chunks import each other, and the browser ran vrmBody before chars/anim.ts ("reading 'hips'" of undefined,
           // 2026-11-28; `npm run smoke` and scripts/chunk-cycles.mjs catch it now)
-          { name: 'vrm', test: /node_modules[/\\](@pixiv[/\\]three-vrm|three[/\\]examples[/\\]jsm[/\\]loaders[/\\]GLTFLoader)|src[/\\]features[/\\]town[/\\]three[/\\]chars[/\\](vrmBody|quatBody|vrmClips|vrmGarments|vrmOutfits|vrmWedding|vrmAge|vrmHair|vrmGait|handGrip)\.ts/, priority: 2 },
+          { name: 'vrm', test: /node_modules[/\\](@pixiv[/\\]three-vrm|three[/\\]examples[/\\]jsm[/\\]loaders[/\\]GLTFLoader)|src[/\\]features[/\\]town[/\\]three[/\\]chars[/\\](vrmBody|quatBody|vrmClips|vrmGarments|vrmOutfits|clothClear|vrmWedding|vrmAge|vrmHair|vrmGait|handGrip)\.ts/, priority: 2 },
           // the town's people (bodies, faces, hair, portraits; three/chars) and the offscreen studio their portraits are
           // drawn in (three/offscreen.ts: left out, it went to the thumbnails' chunk, which imports this one)
           { name: 'town-people', test: /src[/\\]features[/\\]town[/\\]three[/\\](chars[/\\]|offscreen\.ts)/, priority: 1 },        // the English dictionaries (src/i18n/en, docs/i18n.md): one chunk per bundle, loaded only in English mode
@@ -267,9 +267,10 @@ export default defineConfig(({ mode }) => {
     build: portable ? portableBuild : webBuild,
     // dev: only this app. By default Vite scans every .html under the folder and watches every file, the agents' worktrees
     // (.claude/worktrees, dozens of copies of the app) and scratch folders too: it took 4.6 GB and stopped answering
-    // (2026-12-17). Anchored at this root: a worktree's own path has .claude in it.
+    // (2026-12-17). The builds and public/audio too: a watcher a file, 36,000 clips in each, and the server did not answer for
+    // minutes (a clip made while it runs is served after a restart). Anchored at this root: a worktree's own path has .claude in it.
     optimizeDeps: { entries: ['index.html'] },
-    server: { watch: { ignored: ['.claude', '.tmp', '.audio-gen', '.assets-try', '.perf'].map((d) => `${fileURLToPath(new URL(`./${d}`, import.meta.url)).split(sep).join('/')}/**`) } },
+    server: { watch: { ignored: ['.claude', '.tmp', '.audio-gen', '.assets-try', '.perf', 'art-src', 'dist', 'dist-probe', 'portable', 'public/audio'].map((d) => `${fileURLToPath(new URL(`./${d}`, import.meta.url)).split(sep).join('/')}/**`) } },
     test: {
       include: ['src/**/*.test.ts'],
       environment: 'node',

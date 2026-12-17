@@ -637,7 +637,11 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       return;
     }
     const d = dressOutfit(want, vrm, holder, measures, rig0, ch.id);
-    if (!d) return;
+    if (!d) {
+      // (none for this scene: their own clothes again, the apron with them)
+      syncGarments();
+      return;
+    }
     for (const m of d.materials) tinted.push({ m, color: m.color.clone(), shade: m.shadeColorFactor.clone() });
     outfitWear = { scene: want, d };
     syncGarments();
@@ -1123,6 +1127,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     if (!gripped) curlR?.set(Math.max(pairW * (pair?.hands[1] ?? 0), avatarRunFist(run, walk, anim.armsBusy[1])));
     garments.update();
     weddingWear?.d.update(dt);
+    outfitWear?.d.update(dt);
     if (ch.springs === false) {
       // (far away, or a light detail tier: everything but the spring bones; they settle from rest when they swing again,
       // never from where the body has walked to meanwhile)

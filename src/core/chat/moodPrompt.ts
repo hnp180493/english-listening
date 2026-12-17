@@ -64,6 +64,9 @@ export function feelingOf(m: PersonMood, who: string, you: string, nameOf: (who:
   return { mood: m.mood, strength: m.strength, because, temper: temperOf(who), mend: mendable(m) };
 }
 
+/** Feeling good about the learner NOW: the model must not keep yesterday's sulk going out of the chat's old texts. */
+const WARM_NOW: ReadonlySet<MoodKind> = new Set(['happy', 'excited', 'love']);
+
 const LEVEL = { 1: 'a little', 2: 'clearly', 3: 'very' } as const;
 const WORD: Readonly<Record<MoodKind, string>> = {
   calm: 'calm',
@@ -116,6 +119,9 @@ export function feelingLines(f: Feeling | undefined, you: string, answer: boolea
     `- You are ${LEVEL[f.strength]} ${WORD[f.mood]}, because ${f.because}. Start from there: it is in this text too, whatever they write about. Do not announce it and do not explain it unless they ask.`,
     ...(TEXTS[f.mood] ? [`- How your texts look now: ${TEXTS[f.mood]} This goes before the general style below.${answer ? '' : ' Now you send just ONE text, on one line.'}`] : []),
     ...(cross || f.mood === 'heartbroken' ? [`- ${TEMPER_LINE[f.temper]}`] : []),
+    // made up in town after a cold stretch of texts: the history above still reads hurt, the feeling is what is true
+    // (owner, 2026-12-18: made up with Zoe in the street, her next text still said "I'm still hurt about last night")
+    ...(WARM_NOW.has(f.mood) ? [`- If your last texts above read cold or hurt, that is OVER: you two settled it in person since those texts were sent. Answer from how you feel NOW, warm, and do not bring the old quarrel back up on your own.`] : []),
     ...(cross && answer
       ? [
           f.mend

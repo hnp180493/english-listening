@@ -155,5 +155,8 @@ describe('the software level: Tự động on a machine where the CPU draws', ()
     expect(flagsFor('min', { phone: true }).frameCap).toBe(30);
     expect(flagsFor('medium', { phone: false }).frameCap).toBe(60);
     for (const l of ['low', 'medium', 'high', 'ultra'] as const) expect(flagsFor(l).facadeLite).toBe(false);
+    // a phone takes the cheap facade at Thấp / Vừa (less pixel work, less heat), never at Cao and up
+    for (const l of ['low', 'medium'] as const) expect(flagsFor(l, { phone: true }).facadeLite).toBe(true);
+    for (const l of ['high', 'ultra'] as const) expect(flagsFor(l, { phone: true }).facadeLite).toBe(false);
   });
 });

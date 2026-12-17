@@ -82,7 +82,7 @@ const dataAffectionown: Record<string, string> = {
   'Yên lặng như rạp vắng khi không có anh. Em ghét điều đó.': 'It\'s as quiet as an empty cinema without you. I hate that.',
   'Đây là hồi ba mà không ai muốn xem. Làm ơn đi đi.': 'This is the third act nobody wants to watch. Please leave.',
   'Đừng cắt cảnh khỏi em. Em vẫn đang ở trong cảnh này, và em đang giận.': 'Don\'t cut away from me. I\'m still in this scene, and I\'m angry.',
-  'Em không có thoại cho chuyện này. Chỉ là... đừng.': 'I don\'t have a line for this. Just... don\'t.',
+  'Em không biết phải nói gì nữa. Chỉ là... đừng.': 'I don\'t have a line for this. Just... don\'t.',
   'Anh từng ở lại xem hết phần chữ chạy. Giờ anh bỏ đi từ giữa phim.': 'You used to stay for the credits. Now you leave in the second act.',
   'Tối dần đi. Em cần tắt đèn vài ngày.': 'Fade to black. I need the lights off for a few days.',
   'Lại đây. Anh chờ khoảnh khắc này cả ngày rồi.': 'Come here. I\'ve been waiting for this all day.',

@@ -17,6 +17,7 @@ import { cityVoice, westbaySpeakVoice } from './cityVoices';
 import { cityPerson } from './cityPeople';
 import { suitorOf } from '../../data/romance';
 import { townPlace } from '../../data/town';
+import { guestOf } from '../../data/city/guests';
 import type { SpeechMode } from '../playback';
 import type { ChatLine, PlayerGender } from './romanceTypes';
 import { CAST_VOICES, KID_VOICES, type CastVoice } from './voices';
@@ -42,7 +43,7 @@ export function playerGenderWith(placeId: string): PlayerGender {
 /** The name shown over a line of somebody else in the scene ('other', `as`): the town resident's or the Westbay person's. */
 export function otherName(as: string | undefined): string {
   if (!as) return '';
-  return townPlace(as)?.resident ?? cityPerson(as)?.name ?? '';
+  return townPlace(as)?.resident ?? cityPerson(as)?.name ?? guestOf(as)?.name ?? '';
 }
 
 /** The voice of whoever says `who` in a scene with `cast` (`as`: who 'other' is); null for narration. */
@@ -51,7 +52,7 @@ export function romanceVoice(who: ChatLine['who'], cast: SceneCast, as?: string)
   if (who === 'other') {
     if (!as) return null;
     if (Object.hasOwn(CAST_VOICES, as)) return CAST_VOICES[as];
-    const p = cityPerson(as);
+    const p = cityPerson(as) ?? guestOf(as);
     return p ? { voice: `scene-${as}`, gender: p.gender } : null;
   }
   // a Westbay person (docs/marriage-plan.md §7): a browser voice of their sex (the opposite of whoever courts them),

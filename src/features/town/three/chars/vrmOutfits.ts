@@ -5,11 +5,14 @@
 // is hidden; its shoes, face, hair and body are never touched.
 
 import {
+  BufferAttribute,
   BufferGeometry,
   CanvasTexture,
   Color,
   CatmullRomCurve3,
   Float32BufferAttribute,
+  Matrix3,
+  Matrix4,
   Quaternion,
   RepeatWrapping,
   SphereGeometry,
@@ -22,7 +25,8 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MToonMaterial, type VRM } from '@pixiv/three-vrm';
 import type { Object3D } from 'three';
-import type { BodyMeasures, Dressed, RestRig } from './vrmGarments';
+import { cutoutOf, pictureColor, type BodyMeasures, type Dressed, type RestRig } from './vrmGarments';
+import { liftOver, panelTurn, type LegPoint } from './clothClear';
 import { outfitFor, type OutfitStyle, type SceneOutfit } from './outfits';
 import {
   H,
@@ -45,6 +49,7 @@ import {
   skirtPoint,
   skirtWeights,
   SKIRT_DIRS,
+  SKIRT_FALL,
   type Human,
   type Scan,
   type Skin,
@@ -209,14 +214,18 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
   if (!st) return null;
   const kit = new Kit(vrm, rig, frame);
   const updates: ((dt: number) => void)[] = [];
-  const empty = (): Dressed => ({ meshes: [], materials: [], update: () => {}, dispose: () => kit.dispose() });
+  /** The body could not be read: nothing is put on (they keep their own clothes, an apron included). */
+  const none = (): null => {
+    kit.dispose();
+    return null;
+  };
   let scan: Scan;
   try {
     scan = scanBody(vrm, frame);
   } catch {
-    return empty();
+    return none();
   }
-  if (scan.n === 0 || !vrm.humanoid.getNormalizedBoneNode('hips') || !rig.rel('hips')) return empty();
+  if (scan.n === 0 || !vrm.humanoid.getNormalizedBoneNode('hips') || !rig.rel('hips')) return none();
   const T = b.tall;
   const ground = b.ground ?? 0;
   const waistY = b.hipsY + T * 0.045;
@@ -240,22 +249,40 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     const to = at + 1 < scan.srcs.length ? scan.srcs[at + 1].base : scan.n;
     hiddenV.fill(1, from, to);
   }
-  // her own trousers: what lies above the new top's hem line is left out (like her own shirt), so nothing pokes through it
-  const trimmed: { geo: BufferGeometry; index: BufferGeometry['index'] }[] = [];
+  // her own trousers: what lies above the new top's hem line is drawn in a little, so nothing pokes through it
+  /** The avatar's own points moved while this is worn (its trousers, its hair), as they were: given back by dispose. */
+  const moved: { at: BufferAttribute; was: Float32Array }[] = [];
   const putAway: SkinnedMesh[] = [];
+  const masks: Texture[] = [];
+  const recoloured: { mesh: SkinnedMesh; was: SkinnedMesh['material'] }[] = [];
   if (st.kind !== 'sundress') {
     const hemLine = st.kind === 'sweater' || st.kind === 'pullover' ? b.legTop - T * 0.055 : st.kind === 'blouse' ? b.legTop - T * 0.075 : st.kind === 'layers' ? b.legTop - T * 0.03 : st.kind === 'wrap' ? b.legTop - T * 0.06 : b.legTop - T * 0.07;
     const cut = hemLine + T * 0.012;
     const matsOf = (m: SkinnedMesh): string[] => (Array.isArray(m.material) ? m.material : [m.material]).map((x) => x?.name ?? '');
-    const longTrousers = scan.clothMeshes.some((m) => m.visible && matsOf(m).every((n) => /Slacks/i.test(n)));
+    const longTrousers = scan.clothMeshes.find((m) => m.visible && matsOf(m).every((n) => /Slacks/i.test(n)));
+    const trouserColor = longTrousers ? pictureColor(longTrousers) : null;
     for (const m of scan.clothMeshes) {
       const mats = matsOf(m);
       if (!m.visible || hidden.includes(m) || !mats.every((n) => /Bottoms|Slacks/i.test(n))) continue;
-      // (a pair of shorts under long trousers: put away whole, or its waist shows under a short top)
+      // (a pair of shorts over long trousers: the trousers have no seat of their own under it, so it stays, in their
+      // colour; a seated hip showed a hole without it. Their colour not read (no canvas): put away whole)
       if (longTrousers && mats.every((n) => !/Slacks/i.test(n))) {
-        m.visible = false;
-        putAway.push(m);
-        continue;
+        const mask = trouserColor ? cutoutOf(m) : null;
+        if (!trouserColor || !mask) {
+          m.visible = false;
+          putAway.push(m);
+          continue;
+        }
+        // (their own material, for how it cuts the see-through parts out, with only the picture and the colour changed)
+        const mat = (Array.isArray(m.material) ? m.material[0] : m.material).clone() as MToonMaterial;
+        mat.map = mask;
+        mat.shadeMultiplyTexture = mask;
+        mat.color.set(trouserColor);
+        mat.shadeColorFactor.set(darker(trouserColor, 0.85));
+        masks.push(mask);
+        kit.materials.push(mat);
+        recoloured.push({ mesh: m, was: m.material });
+        m.material = mat;
       }
       const at = scan.srcs.findIndex((x) => x.mesh === m);
       if (at < 0) continue;
@@ -263,18 +290,17 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       const g = m.geometry;
       const idx = g.index;
       if (!idx) continue;
-      const keep: number[] = [];
-      for (let i = 0; i + 2 < idx.count; i += 3) {
-        const a = idx.getX(i);
-        const c = idx.getX(i + 1);
-        const d = idx.getX(i + 2);
-        // (by the middle of the triangle: her trousers' triangles run long, from the waist down the thigh)
-        const mid = (scan.pos[(base + a) * 3 + 1] + scan.pos[(base + c) * 3 + 1] + scan.pos[(base + d) * 3 + 1]) / 3;
-        if (mid > cut) continue;
-        keep.push(a, c, d);
+      const at3 = g.getAttribute('position');
+      const nr = g.getAttribute('normal');
+      if (!(at3 instanceof BufferAttribute) || !nr) continue;
+      // (drawn in under the top, not cut off there: cut, a seated hip showed a hole between the top and the thigh)
+      const per = Math.hypot(m.matrixWorld.elements[0], m.matrixWorld.elements[1], m.matrixWorld.elements[2]) / Math.hypot(frame.matrixWorld.elements[0], frame.matrixWorld.elements[1], frame.matrixWorld.elements[2]);
+      moved.push({ at: at3, was: Float32Array.from(at3.array as ArrayLike<number>) });
+      for (const v of new Set(Array.from(idx.array))) {
+        const d = (T * 0.016 * smooth(cut - T * 0.012, cut + T * 0.03, scan.pos[(base + v) * 3 + 1])) / per;
+        if (d > 0) at3.setXYZ(v, at3.getX(v) - nr.getX(v) * d, at3.getY(v) - nr.getY(v) * d, at3.getZ(v) - nr.getZ(v) * d);
       }
-      trimmed.push({ geo: g, index: idx });
-      g.setIndex(keep);
+      at3.needsUpdate = true;
     }
   }
   /** What the clothes are measured on and copied from: the body without what was put away. */
@@ -397,13 +423,21 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     return ds[Math.floor(0.9 * (ds.length - 1))];
   };
 
-  /** A sleeve from the avatar's own arm: shoulder and upper arm, then the forearm to `to` (a fraction of it; > 1: over the hand). */
-  const sleeve = (side: 'left' | 'right', o: { upper: number; to: number; ease: (t: number) => number; mat: MToonMaterial; clip?: (k: number) => boolean; tile?: number }): void => {
+  /** A sleeve from the avatar's own arm: shoulder and upper arm, then the forearm to `to` (a fraction of it; > 1: over
+   *  the hand). `from`: where on the shoulder it begins (a share of its half width); `open`: half the top's opening at the front at a height. */
+  const sleeve = (side: 'left' | 'right', o: { upper: number; to: number; ease: (t: number) => number; mat: MToonMaterial; clip?: (k: number) => boolean; tile?: number; from?: number; open?: (y: number) => number }): void => {
+    const inner = o.from ?? 0.52;
     const fore = (k: number) => along(k, `${side}LowerArm`, `${side}Hand`);
     const upperT = (k: number) => along(k, `${side}UpperArm`, `${side}LowerArm`);
     const keep = (k: number): boolean => {
       if (!body(k) || (o.clip && !o.clip(k))) return false;
-      if (isDom(k, `${side}Shoulder`)) return true;
+      // (not up the side of the neck: the top covers that, and the copy's ragged end stood up out of its collar)
+      if (isDom(k, `${side}Shoulder`)) {
+        const x = Math.abs(scan.pos[k * 3]);
+        const y = scan.pos[k * 3 + 1];
+        if (o.open && Math.atan2(x, scan.pos[k * 3 + 2] - tableCz(torso, y)) < o.open(y) + 0.22) return false;
+        return x > b.shoulderHalf * inner;
+      }
       if (isDom(k, `${side}UpperArm`)) return upperT(k) < o.upper;
       if (o.to <= 0) return false;
       if (isDom(k, `${side}LowerArm`)) return fore(k) < Math.min(1, o.to);
@@ -416,7 +450,9 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       keep,
       (k) => {
         const along01 = isDom(k, `${side}UpperArm`) ? upperT(k) * 0.5 : isDom(k, `${side}LowerArm`) ? 0.5 + fore(k) * 0.5 : isDom(k, `${side}Hand`) ? 1 : 0;
-        return o.ease(along01);
+        // (towards the neck it goes down under the top: its cut edge, jagged where a triangle ends, must not show there)
+        const under = isDom(k, `${side}Shoulder`) ? smooth(inner + 0.06, inner + 0.34, Math.abs(scan.pos[k * 3]) / b.shoulderHalf) : 1;
+        return off * 0.1 + (o.ease(along01) - off * 0.1) * under;
       },
       (x, y, z) => [(x + z) / tile, y / tile],
     );
@@ -604,8 +640,8 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
   const knit = knitTexture();
   const fleece = fleeceTexture();
 
-  /** A chunky knitted scarf wound round the neck and over the shoulders, a tail hanging down the front on her left. */
-  const scarf = (color: string): void => {
+  /** A chunky knitted scarf wound round the neck and over the shoulders, a tail hanging down the front on her left; `over`: how far the top under it stands off the body. */
+  const scarf = (color: string, over: (y: number) => number): void => {
     const sm = toon(color, darker(color, 0.7, 0.04), { map: knit, rim: 0.2, toony: 0.55 });
     const C = 61;
     const R = 9;
@@ -638,7 +674,9 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       (i, j) => {
         const y = yc - T * 0.03 - (j / (R2 - 1)) * T * 0.16;
         const a = 0.34 + (i / 5 - 0.5) * 0.3 + 0.05 * (j / (R2 - 1));
-        return ring(y, a, T * 0.052 + T * 0.006 * Math.sin((i / 5) * Math.PI));
+        // (out from under the loops, then lying on the top)
+        const s = smooth(0, 0.35, j / (R2 - 1));
+        return ring(y, a, T * 0.046 * (1 - s) + (over(y) + T * 0.006) * s + T * 0.005 * Math.sin((i / 5) * Math.PI));
       },
       (i, j) => [(i / 5) * 1.5, (j / (R2 - 1)) * 3],
     );
@@ -684,7 +722,7 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       kit.add(geo, spined(geo), bandMat);
     }
     for (const side of ['left', 'right'] as const) {
-      sleeve(side, { upper: 1, to: 0.9, ease: (t) => off * 2.8 + T * (0.012 - 0.005 * t), mat: cardMat, tile: T * 0.1 });
+      sleeve(side, { upper: 1, to: 0.9, ease: (t) => off * 2.8 + T * (0.012 - 0.005 * t), mat: cardMat, tile: T * 0.1, open: opening });
       cuffBand(side, 0.8, 1.05, off * 2.8 + T * 0.008, bandMat);
     }
   };
@@ -732,10 +770,19 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     const sweaterMat = toon(st.color, darker(st.color, 0.68, 0.05), { map: knit, rim: 0.16, toony: 0.55 });
     const ribMat = toon(darker(st.color, 0.97), darker(st.color, 0.66, 0.05), { map: knit, rim: 0.14, toony: 0.55 });
     const slipSide = st.slip === 'left' ? 1 : -1;
-    // the boat neck: low at the front and the back, out over the shoulders, one side slipping lower
+    // the boat neck: low at the front and the back, wide over the tops of the shoulders, one side further out (it lies on
+    // the shoulder: a neckline below it left the sleeves standing up in two points)
     const neckLow = b.neckY - T * 0.022;
-    const shoulderEdge = (a: number): number => b.shoulderY - T * 0.016 - (Math.sin(a) * slipSide > 0 ? T * 0.014 : 0);
-    const edge = (a: number): number => neckLow + (shoulderEdge(a) - neckLow) * smooth(0.4, 0.95, Math.abs(Math.sin(a)));
+    /** How far out the neckline lies on a shoulder (a share of the shoulder's half width). */
+    const wide = (sd: number): number => (sd === slipSide ? 0.74 : 0.6);
+    const sideY = (sd: number): number => {
+      const want = wide(sd) * b.shoulderHalf;
+      let y = b.neckY;
+      while (y > b.shoulderY - T * 0.03 && tableR(torso, y, (sd * Math.PI) / 2) < want) y -= T * 0.002;
+      return y;
+    };
+    const sides = { 1: sideY(1), [-1]: sideY(-1) } as Record<number, number>;
+    const edge = (a: number): number => neckLow + (sides[Math.sin(a) > 0 ? 1 : -1] - neckLow) * smooth(0.4, 0.95, Math.abs(Math.sin(a)));
     const hemY = b.legTop - T * 0.055;
     const ease = (y: number): number => off * 3.2 + T * 0.006 + T * 0.006 * smooth(b.shoulderY - T * 0.2, hemY, y) + T * 0.012 * smooth(b.legTop + T * 0.02, hemY, y);
     tube(edge, () => hemY, (y, a) => ease(y) + hipSide(y, a), sweaterMat, [4, 2], { rows: 26, cols: 65 });
@@ -763,16 +810,15 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       const geo = gridGeometry(4, C, true, (i, j) => ring(hemY + T * 0.034 - (j * T * 0.034) / 3, (i / (C - 1)) * TAU, ease(hemY) + hipSide(hemY, (i / (C - 1)) * TAU) - T * 0.004 + (j === 0 ? 0.004 * T : 0)), (i, j) => [(i / (C - 1)) * 4, j / 3]);
       kit.add(geo, spined(geo), ribMat);
     }
-    // the sleeves: oversized, long, past the wrists over the hands; clipped under the neckline's side edge
+    // the sleeves: oversized, long, past the wrists over the hands; from the neckline's side edge out
     for (const side of ['left', 'right'] as const) {
       const sd = side === 'left' ? 1 : -1;
-      const clipY = b.shoulderY - T * 0.016 - (sd === slipSide ? T * 0.014 : 0);
       sleeve(side, {
         upper: 1,
         to: 0.9,
         ease: (t) => off * 2.8 + T * (0.016 - 0.007 * t),
         mat: sweaterMat,
-        clip: (k) => !isDom(k, `${side}Shoulder`) || scan.pos[k * 3 + 1] < clipY,
+        from: wide(sd) * 0.96,
         tile: T * 0.09,
       });
       // the cuff: a ribbed band over the wrist and the back of the hand; the sleeve's own edge ends under it
@@ -933,6 +979,7 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       sleeve(side, { upper: 1, to: 0.9, ease: (t) => off * 2.6 + T * (0.016 - 0.006 * t), mat, tile: T * 0.1 });
       cuffBand(side, 0.8, 1.06, off * 2.6 + T * 0.014, ribMat);
     }
+    if (st.scarf) scarf(st.scarf, ease);
     // the film patch on her left of the chest (+x), a small black plate with the holes of a film along it
     if (st.patch) {
       const tex = patchTexture();
@@ -947,9 +994,6 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       kit.add(geo, spined(geo), pm, false);
     }
   }
-
-  /* ---------------------------------------------------------------------------------------------------------------- */
-  if (st.kind === 'hoodie' && st.scarf) scarf(st.scarf);
 
   /* ---------------------------------------------------------------------------------------------------------------- */
   if (st.kind === 'pullover') {
@@ -980,7 +1024,7 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       sleeve(side, { upper: 1, to: 0.9, ease: (t) => off * 2.8 + T * (0.014 - 0.006 * t), mat, tile: T * 0.09 });
       cuffBand(side, 0.8, 1.1, off * 2.8 + T * 0.01, ribMat);
     }
-    if (st.scarf) scarf(st.scarf);
+    if (st.scarf) scarf(st.scarf, ease);
   }
 
   /* ---------------------------------------------------------------------------------------------------------------- */
@@ -1068,7 +1112,8 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
 
   /* ---------------------------------------------------------------------------------------------------------------- */
   if (st.kind === 'sundress') {
-    // Lily's home: a pale yellow sundress with a sunflower print on thin straps, a short white cardigan, a sunflower
+    // a pale yellow sundress with a sunflower print on thin straps under a short cardigan (Lily's home, with a sunflower in
+    // her hair; Kim's date)
     const printMap = printTexture(st.color, st.print);
     const dressMat = toon('#ffffff', darker(st.color, 0.76, 0.02), { map: printMap, rim: 0.14, toony: 0.6 });
     const dressPlain = toon(st.color, darker(st.color, 0.76, 0.02), { rim: 0.14, toony: 0.6 });
@@ -1226,6 +1271,66 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       let yaw = NaN;
       // (a narrower hem swings further with the thigh, so it still clears the stride)
       const kickGain = Math.min(1.8, Math.max(1, (legLen * 0.36 + T * 0.05) / hemR));
+      // where the skirt stands at rest at each depth below the waist, front and back (the folds' inner side)
+      const ROWS = 24;
+      const skirtLen = waistY - hemY;
+      const restR = [0, Math.PI].map((a) => Array.from({ length: ROWS + 1 }, (_, i) => {
+        const u = i / ROWS;
+        const p = skirtPoint(spec, a, u * SKIRT_FALL);
+        return Math.abs(p[2] - cz) - spec.foldAmp * hemR * u;
+      }));
+      const restAt = (d: number, drop: number): number => {
+        const u = Math.max(0, Math.min(1, drop / skirtLen)) * ROWS;
+        const i = Math.min(ROWS - 1, Math.floor(u));
+        return restR[d][i] + (restR[d][i + 1] - restR[d][i]) * (u - i);
+      };
+      const kneeDrop = waistY - kneeAt;
+      const legBones = (['left', 'right'] as const).map((side) => ({
+        hip: kit.at(kit.h(`${side}UpperLeg`)).sub(new Vector3(0, waistY, cz)),
+        upper: vrm.humanoid.getNormalizedBoneNode(`${side}UpperLeg`),
+        lower: vrm.humanoid.getNormalizedBoneNode(`${side}LowerLeg`),
+        foot: vrm.humanoid.getNormalizedBoneNode(`${side}Foot`),
+      }));
+      const _k = new Vector3();
+      const _a = new Vector3();
+      const ql = new Quaternion();
+      /** Points of both legs now, from the skirt's waist: [forward, down] (the knee, down the shin to the ankle). */
+      const legPoints: LegPoint[] = [];
+      const readLegs = (): void => {
+        legPoints.length = 0;
+        for (const l of legBones) {
+          if (!l.upper || !l.lower || !l.foot) continue;
+          _k.copy(l.lower.position).applyQuaternion(l.upper.quaternion);
+          _a.copy(l.foot.position).applyQuaternion(ql.copy(l.upper.quaternion).multiply(l.lower.quaternion));
+          const kf = l.hip.z + _k.dot(fwd);
+          const kd = -l.hip.y - _k.dot(up);
+          const af = _a.dot(fwd);
+          const ad = -_a.dot(up);
+          for (let i = 0; i <= 5; i++) legPoints.push({ out: kf + (af * i) / 5, drop: kd + (ad * i) / 5 });
+        }
+      };
+      /** How far the front (0) or the back (1) must turn at the waist and again at its knee for both legs to be under it. */
+      const need = (d: 0 | 1): [number, number] => {
+        const sign = d === 0 ? 1 : -1;
+        const pts = legPoints.map((q) => ({ out: q.out * sign, drop: q.drop })).filter((q) => q.out > 0);
+        const clear = T * 0.034;
+        const a = panelTurn(pts.filter((q) => q.drop < kneeDrop * 1.15), (x) => restAt(d, x), skirtLen, clear, 0.9);
+        // (seen from the panel's own knee, after that turn)
+        const c = Math.cos(a);
+        const s = Math.sin(a);
+        const low = pts.map((q) => ({ out: q.out * c - q.drop * s, drop: q.drop * c + q.out * s - kneeDrop }));
+        return [a, panelTurn(low, (x) => restAt(d, x + kneeDrop), skirtLen - kneeDrop, clear, 0.9)];
+      };
+      /** The front's two turns over a lap: up until the knees are under it, then back down round them. */
+      const lapTurn = (): [number, number] => {
+        const clear = T * 0.034;
+        const knees = legPoints.filter((_, i) => i % 6 === 0);
+        const a = panelTurn(knees, (x) => restAt(0, x), skirtLen, clear, 1.5);
+        const c = Math.cos(a);
+        const s = Math.sin(a);
+        const low = legPoints.map((q) => ({ out: q.out * c - q.drop * s, drop: q.drop * c + q.out * s - kneeDrop }));
+        return [a, panelTurn(low, (x) => restAt(0, x + kneeDrop), skirtLen - kneeDrop, clear, 0.9, -a - 0.28)];
+      };
       updates.push((dt) => {
         const a0 = thigh(0);
         const a1 = thigh(1);
@@ -1243,6 +1348,20 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
         const yawLag = Math.max(-0.35, Math.min(0.35, -dy * 0.8));
         const front = skirtKick(most).map((x) => x * kickGain) as [number, number];
         const back = skirtKick(-least * 0.84);
+        // (a thigh alone does not say where the shin is: a foot trailing behind came out through the back)
+        readLegs();
+        // seated: the front lies along the lap to the knees and falls from there (turned up whole, it stood in the air)
+        const lap = smooth(0.75, 1.15, Math.max(0, Math.min(a0, a1)));
+        for (const [d, kick] of [[0, front], [1, back]] as const) {
+          const [n0, n1] = need(d);
+          kick[0] = Math.max(kick[0], n0);
+          kick[1] = Math.max(kick[1], n1);
+        }
+        if (lap > 0) {
+          const [l0, l1] = lapTurn();
+          front[0] += (l0 - front[0]) * lap;
+          front[1] += (l1 - front[1]) * lap;
+        }
         const side = 0.08 * Math.abs(a0 - a1);
         const kicks: [number, number][] = [front, [side * 0.55, side * 0.45], back, [side * 0.55, side * 0.45]];
         for (let k = 0; k < 4; k++) {
@@ -1259,8 +1378,6 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       const cardHem = waistY + T * 0.012;
       const opening = (y: number): number => 0.3 + 0.34 * smooth(cardHem, cardTop, y);
       const cease = (): number => off * 3.3 + T * 0.006;
-      const g0 = opening((cardTop + cardHem) / 2);
-      void g0;
       tube(() => cardTop, () => cardHem, () => cease(), cardMat, [4, 1.5], { rows: 14, cols: 57, gap: opening });
       // the front bands: a ribbed strip down each edge of the opening
       for (const s of [-1, 1]) {
@@ -1289,7 +1406,7 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
         kit.add(geo, spined(geo), toon(darker(st.cardigan, 0.97), darker(st.cardigan, 0.74, 0.03), { map: knit, rim: 0.16, toony: 0.6 }));
       }
       for (const side of ['left', 'right'] as const) {
-        sleeve(side, { upper: 1, to: 0.9, ease: (t) => off * 2.4 + T * (0.007 - 0.002 * t), mat: cardMat, tile: T * 0.1 });
+        sleeve(side, { upper: 1, to: 0.9, ease: (t) => off * 2.4 + T * (0.007 - 0.002 * t), mat: cardMat, tile: T * 0.1, open: opening });
         cuffBand(side, 0.82, 1.0, off * 2.4 + T * 0.0075, cardMat);
       }
     }
@@ -1343,6 +1460,47 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     }
   }
 
+  // —— her hair, where it hangs over the shoulders ——
+  // It was made to lie on her own thin top: under a thicker one it came out through the cloth in tufts. Its points near the
+  // cloth are moved out onto it while this is worn (in place: the buffers are the avatar's own, given back by dispose).
+  {
+    const cloth: number[] = [];
+    const normal: number[] = [];
+    for (const m of kit.meshes) {
+      const p = m.geometry.getAttribute('position');
+      const nr = m.geometry.getAttribute('normal');
+      if (!p || !nr) continue;
+      for (let v = 0; v < p.count; v++) {
+        const y = p.getY(v);
+        if (y < b.shoulderY - T * 0.2 || y > b.neckY + T * 0.05 || Math.abs(p.getX(v)) > b.shoulderHalf * 1.5) continue;
+        // (outward: away from the middle of the body; the pieces' own winding does not say)
+        const s = nr.getX(v) * p.getX(v) + nr.getZ(v) * (p.getZ(v) - tableCz(torso, y)) + nr.getY(v) * T * 0.02 < 0 ? -1 : 1;
+        cloth.push(p.getX(v), y, p.getZ(v));
+        normal.push(nr.getX(v) * s, nr.getY(v) * s, nr.getZ(v) * s);
+      }
+    }
+    const inv = new Matrix4().copy(frame.matrixWorld).invert();
+    const done = new Set<unknown>();
+    for (const { mesh, base } of cloth.length ? scan.srcs : []) {
+      const names = [mesh.name, ...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((x) => x?.name ?? '')];
+      const at = mesh.geometry.getAttribute('position');
+      if (!names.some((n) => /hair/i.test(n)) || !(at instanceof BufferAttribute) || done.has(at)) continue;
+      done.add(at);
+      const lift = liftOver(scan.pos.subarray(base * 3, (base + at.count) * 3), cloth, normal, T * 0.004, T * 0.04, T * 0.04);
+      if (!lift) continue;
+      const toMesh = new Matrix3().setFromMatrix4(new Matrix4().multiplyMatrices(inv, mesh.matrixWorld)).invert();
+      const was = Float32Array.from(at.array as ArrayLike<number>);
+      const d = new Vector3();
+      for (let v = 0; v < at.count; v++) {
+        if (!lift[v * 3] && !lift[v * 3 + 1] && !lift[v * 3 + 2]) continue;
+        d.fromArray(lift, v * 3).applyMatrix3(toMesh);
+        at.setXYZ(v, at.getX(v) + d.x, at.getY(v) + d.y, at.getZ(v) + d.z);
+      }
+      at.needsUpdate = true;
+      moved.push({ at, was });
+    }
+  }
+
   kit.finish();
   return {
     meshes: kit.meshes,
@@ -1354,8 +1512,14 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     dispose: () => {
       updates.length = 0;
       for (const m of hidden) m.visible = true;
-      for (const t of trimmed) t.geo.setIndex(t.index);
       for (const m of putAway) m.visible = true;
+      for (const r of recoloured) r.mesh.material = r.was;
+      for (const t of masks) t.dispose();
+      // (last first: two pieces may share one buffer)
+      for (const c of moved.reverse()) {
+        c.at.array.set(c.was);
+        c.at.needsUpdate = true;
+      }
       kit.dispose();
     },
   };

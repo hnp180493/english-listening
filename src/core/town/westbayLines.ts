@@ -33,7 +33,7 @@ import { RIDE_SCENES } from '../../data/scenes/rides';
 import { RADIO_SCENES } from '../../data/scenes/radio';
 import { RADIO_CALLS } from '../../data/scenes/radioCalls';
 import { PIRATE_SEGMENTS } from '../../data/scenes/pirate';
-import { cityLineText as lineText } from './cityAudio';
+import { cityCastVoice, cityLineText as lineText } from './cityAudio';
 import { scannerClipLines } from './scannerClips';
 import { callerVoice, cityVoice, customerVoice } from './cityVoices';
 import { allDramaLines, DRAMA_LEVEL } from './dramaAudio';
@@ -124,9 +124,9 @@ function walk(decoded: boolean): WestbayClipLine[] {
   const romance = (scene: RomanceScene, who: string) => {
     for (const { line, ref } of everyLine(scene)) {
       if (!line.en || line.careful) continue;
-      // somebody else of Westbay in the scene ('other'): in their own voice (a town resident there has no clip)
+      // somebody else in the scene ('other'): a Westbay person or a town resident in their own voice; a guest (data/city/guests) has no clip
       if (line.who === 'them') add('city-romance', ref, romanceAudioText(line.en), cityVoice(who));
-      else if (line.who === 'other' && line.as) add('city-romance', ref, romanceAudioText(line.en), cityVoice(line.as));
+      else if (line.who === 'other' && line.as) add('city-romance', ref, romanceAudioText(line.en), cityVoice(line.as) ?? cityCastVoice(line.as));
     }
   };
   for (const s of CITY_SUITORS) {

@@ -2862,8 +2862,16 @@ có khăn tùy chọn), `layers` (áo trong + cardigan mở: camisole cổ vuôn
 tím + khăn len kem to; home: hoodie tím + khăn hồng. Sarah date: cardigan xanh cổ vịt, sơ mi kem, ghim vịt vàng; home: áo
 len xám. Kim date: váy yếm vàng hoa hướng dương + cardigan kem (kiểu `sundress` của Lily, không có hoa cài tóc); home: áo
 quấn xanh nhạt. Khi mặc đồ thì tạp dề / áo blouse / ống nghe của `vrmGarments` cũng được giấu (như đồ cưới). Quần của avatar:
-tam giác nằm trên đường gấu áo bị bỏ (trả lại khi cởi), và cái quần ngắn lót trong (Bottoms) bị giấu hẳn khi avatar có quần dài
-(Slacks). Hông phình nhẹ hai bên (`hipSide`) vì da và quần ở đó rộng hơn bảng đo thân.
+phần nằm dưới áo được thu vào một chút (trả lại khi cởi), và cái quần ngắn (Bottoms) mặc ngoài quần dài (Slacks) được tô cùng
+màu quần dài, không giấu: quần dài của mẫu khuyết ở hông, giấu đi thì lúc ngồi hở một lỗ. Hông phình nhẹ hai bên (`hipSide`) vì da và quần ở đó rộng hơn bảng đo thân.
+
+Sửa sau khi xem lại (2026-12-18, chỉ xem trên ảnh tĩnh dựng bằng phần mềm: đứng, đi, chạy, ngồi):
+- `vrmBody` chưa từng gọi `update` của bộ đồ, nên váy dài đứng cứng và chân xuyên ra. Giờ có gọi; vạt váy xoay vừa đủ để
+  che đùi lẫn ống chân (`clothClear.ts panelTurn`, đo theo hình), ngồi thì phủ lên đùi rồi rủ xuống từ gối.
+- Tóc xõa trên vai được đẩy ra nằm trên áo mới (`liftOver`), mép tay áo chui xuống dưới thân áo (cổ áo hết răng cưa), cổ
+  thuyền của Lily ôm qua vai, đuôi khăn của Mia nằm sát áo.
+- Cảnh không có bộ nào để mặc thì tạp dề / áo blouse hiện lại (trước đó bị giấu luôn).
+
 
 ## 16. Phụ quầy cà phê: the short game to come back for (2026-11-24)
 
@@ -3576,7 +3584,9 @@ in code again.
     draped round her neck (one tube over the collarbones and round the back of the neck, the chest piece on the right);
     Emma's mint apron and Ben's green one (a bib from under the collarbones with a strap round the neck, a skirt to
     above the knee, ties round the waist). Each is measured on the avatar's own body at rest (the torso's front, back and
-    width at each height, hair and face left out), hangs from a bone (bib and stethoscope the upper chest, the rest the
+    width at each height, hair and face left out; what lies on the chest follows the body's front point by point, and the
+    see-through parts of the samples' tops do not count: measured as cloth, they left the apron and the stethoscope in the
+    air, 2026-12-18), hangs from a bone (bib and stethoscope the upper chest, the rest the
     hips) and is shaded MToon like the avatar's clothes (tinted at night with them). What hangs from the hips swings
     with the thighs each frame (`update`, after the pose): the apron's skirt by just enough for its hem to stay in front
     of the thigh furthest forward, the coat in two halves, each with its own thigh, parted at the back like a vent; a
@@ -5188,7 +5198,16 @@ every level draws 60 and Rất cao as many as the screen shows. The slow/fast ma
 view 720 px or narrower (the panel covers the stage there) it draws about 10 frames a second instead of 30
 (`PAUSED_NARROW_MS`). The renderer asks a phone for the browser's default GPU profile, not 'high-performance'
 (`powerPreference`). The sim runs on the time passed, so the game's pace is the same under any cap. Not measured on a
-real phone (none here): the caps are arithmetic, the heat itself was not.
+real phone (none here): the caps are arithmetic, the heat itself was not. The same pass turned the phone's log depth
+buffer off (`engine3d`: log depth writes gl_FragDepth, which costs a phone GPU its early-Z; the stage's 0.5–300 range
+fits a plain 24-bit buffer, checked shot-for-shot) and gave a phone the cheap tower facade at Thấp / Vừa
+(`facadeLite`). Entering a room, the textures are now sent to the GPU while the stage is dark (`uploadTextures`, two a
+frame; also run for every avatar put on), and drawing the room into one pixel a group at a time was tried and measured
+WORSE (every one-pixel render drew the shadow pass again). What remains (2026-12-17, measured with the walk): the
+FIRST entry into a room still stalls about 0.6–1.5 s in one frame behind the dark — the shadow pass's depth programs
+compile at the room's first real draw and `compileAsync` never makes them; it grew with the break-up scenes' new
+materials. One-off per room, hidden by the fade except its last moment. Westbay's steady cost is draw calls (230–340
+a frame at Cao): the next real win there is merging or instancing the towers, not caps.
 
 ## 39. No old body beside the avatars (2026-12-11)
 

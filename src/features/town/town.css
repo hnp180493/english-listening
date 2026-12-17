@@ -327,6 +327,14 @@
   gap: var(--space-2);
   font-weight: 600;
 }
+/* The stage's z ladder (owner, 2026-12-17: "mấy lỗi index này fix hoài mà bị miết"): HUD chrome (pills, minimap,
+   radio, ride) sits at 1–3, DIALOGS over the stage (.town-build sheets, .town-talk) at 4, toasts at 5, the cinema
+   exit 30, the full screen 200. A new HUD button never goes above 3; a new sheet takes 4, never its own number. */
+.town-build,
+.town-talk {
+  z-index: 4;
+}
+
 /* (wider than the round icon buttons of a phone's HUD column: its label is the point) */
 .town-pill.town-ride {
   width: auto;
