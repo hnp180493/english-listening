@@ -10,6 +10,7 @@ import { SUITOR as LILY } from '../../data/romance/park';
 import { SUITOR as CLAIRE } from '../../data/city/romance/claire';
 import { SUITOR as PRIYA } from '../../data/city/romance/priya';
 import { SUITOR as RICO } from '../../data/city/romance/rico';
+import { SUITOR as JONAH } from '../../data/city/romance/jonah';
 import { SUITOR as KIT } from '../../data/city/romance/kit';
 import { SUITOR as MARCUS } from '../../data/city/romance/marcus';
 import { SUITOR as TESS } from '../../data/city/romance/tess';
@@ -95,10 +96,10 @@ describe('every scene without the new fields plays exactly as before (Lily first
     expect(played).toBeGreaterThan(1000);
   });
 
-  it("Lily's route has no branching scene, and only Zoe's, Rico's, Kit's, Marcus's, Tess's, Claire's, Priya's and Amira's routes have endings or make-up dates", () => {
+  it("Lily's route has no branching scene, and only Zoe's, Rico's, Jonah's, Kit's, Marcus's, Tess's, Claire's, Priya's and Amira's routes have endings or make-up dates", () => {
     expect(suitorScenes(LILY).filter(isBranching)).toEqual([]);
     for (const s of [...SUITORS, ...CITY_SUITORS]) {
-      if (s.placeId === 'cinema' || s.placeId === 'rico' || s.placeId === 'marcus' || s.placeId === 'kit' || s.placeId === 'tess' || s.placeId === 'claire' || s.placeId === 'priya' || s.placeId === 'amira') continue;
+      if (s.placeId === 'cinema' || s.placeId === 'rico' || s.placeId === 'marcus' || s.placeId === 'kit' || s.placeId === 'jonah' || s.placeId === 'tess' || s.placeId === 'claire' || s.placeId === 'priya' || s.placeId === 'amira') continue;
       expect(s.endings, s.placeId).toBeUndefined();
       expect(s.mends, s.placeId).toBeUndefined();
       expect(suitorScenes(s).filter(isBranching).map((x) => x.id), s.placeId).toEqual([]);
@@ -123,10 +124,11 @@ describe('the content rules of a branching scene', () => {
   const branching = routes.flatMap((s) => suitorScenes(s).filter(isBranching).map((scene) => ({ suitor: s, scene })));
 
   it('the pilot is Zoe (dates 4, 7, 8), then Tess (dates 3, 5, 7), Claire (dates 3, 5, 7) Priya (dates 3, 5, 8) and Amira (dates 3, 4, 7) in Westbay: endings, two make-up dates each', () => {
-    expect(routes.map((s) => s.placeId)).toEqual(['cinema', 'rico', 'kit', 'marcus', 'tess', 'claire', 'priya', 'amira']);
+    expect(routes.map((s) => s.placeId)).toEqual(['cinema', 'rico', 'jonah', 'kit', 'marcus', 'tess', 'claire', 'priya', 'amira']);
     expect(branching.map((b) => b.scene.id).filter((id) => !MAX_DRAMA_SCENE_IDS.has(id))).toEqual([
       'cinema-date-4', 'cinema-date-7', 'cinema-date-8', 'cinema-mend-1', 'cinema-mend-2', 'cinema-story-9',
       ...suitorScenes(RICO).filter(isBranching).map((x) => x.id),
+      ...suitorScenes(JONAH).filter(isBranching).map((x) => x.id),
       ...suitorScenes(KIT).filter(isBranching).map((x) => x.id),
       ...suitorScenes(MARCUS).filter(isBranching).map((x) => x.id),
       'tess-date-3', 'tess-date-5', 'tess-date-7', 'tess-mend-1', 'tess-mend-2',
