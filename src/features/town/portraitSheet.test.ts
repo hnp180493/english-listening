@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { alignCells, canvasPlan, CITY_PEOPLE, matchScale, measureFace, panelSpans, parseName, shiftBackground, SHEET_LAYOUT as SCRIPT_LAYOUT } from '../../../scripts/portraits.mjs';
+import { alignCells, canvasPlan, CITY_PEOPLE, HARD_LAYOUT as SCRIPT_HARD, matchScale, measureFace, panelSpans, parseName, shiftBackground, SHEET_LAYOUT as SCRIPT_LAYOUT } from '../../../scripts/portraits.mjs';
 import { CITY_PLACE_IDS } from '../../data/cityWorld';
-import { BASE_MOODS, FACE_MOODS } from '../../core/town/faceMood';
+import { BASE_MOODS, FACE_MOODS, plainFace, setRealFace } from '../../core/town/faceMood';
 import { PORTRAIT_SHEETS } from './portraitFiles';
-import { MOOD_FALLBACK, SHEET_LAYOUT, sheetCell, type PortraitMood } from './portraitSheet';
+import { HARD_LAYOUT, MOOD_FALLBACK, SHEET_LAYOUT, hasHardFace, sheetCell, type PortraitMood, type SheetEntry } from './portraitSheet';
 
 /** The pictures in public/portraits, by file name (only listed, never loaded). */
 const PICTURES = new Set(Object.keys(import.meta.glob('../../../public/portraits/*.webp')).map((p) => p.split('/').pop()));
@@ -351,5 +351,119 @@ describe('outfits and poses: one sheet of the base nine each, besides the everyd
       ],
     });
     expect(canvasPlan({ side: 3, front: 0 })).toEqual({ rows: 3, files: [{ outfit: null, front: false, row0: 0, rows: 3 }] });
+  });
+});
+
+describe('the hard sheet: nine faces that do not smile, its own picture', () => {
+  const ALL = [...HARD_LAYOUT];
+  const emma: Record<string, SheetEntry> = { cafe: { v: 'e', has: [...BASE_MOODS], hard: { v: 'h', has: ALL, bg: ALL.map((_, i) => `#00000${i}`), lift: 0.04 } } };
+  // Lily: every older cell, her 'worried' / 'hurt' / 'sorry' grin among them
+  const lily: Record<string, SheetEntry> = { park: { v: 'p', has: [...FACE_MOODS], rows: 9, hard: { v: 'h', has: ALL } } };
+
+  it('the app and the script read the same nine cells, none of them twice', () => {
+    expect(HARD_LAYOUT).toEqual(SCRIPT_HARD);
+    expect(new Set(HARD_LAYOUT).size).toBe(9);
+    expect(HARD_LAYOUT).toEqual(['angry', 'cry', 'scared', 'serious', 'sorry', 'hurt', 'worried', 'nervous', 'gentle']);
+    for (const m of HARD_LAYOUT) expect(SHEET_LAYOUT).toContain(m);
+  });
+
+  it('its cells come before the older ones for those moods, in the hard picture', () => {
+    expect(sheetCell('cafe', 'angry', emma)).toEqual({ src: 'portraits/cafe-hard.webp?v=h', cell: 0, bg: '#000000', lift: 0.04, rows: 3 });
+    // worried was the sheepish grin of sheet 1: now the hard one
+    expect(sheetCell('cafe', 'worried', emma)).toMatchObject({ src: 'portraits/cafe-hard.webp?v=h', cell: 6 });
+    expect(sheetCell('cafe', 'gentle', emma)).toMatchObject({ cell: 8 });
+    // Lily's own 'hurt' / 'sorry' (grins) and a mood both sheets have
+    expect(sheetCell('park', 'hurt', lily)).toMatchObject({ src: 'portraits/park-hard.webp?v=h', cell: 5 });
+    expect(sheetCell('park', 'sorry', lily)).toMatchObject({ src: 'portraits/park-hard.webp?v=h', cell: 4 });
+    expect(sheetCell('park', 'cry', lily)).toMatchObject({ src: 'portraits/park-hard.webp?v=h', cell: 1 });
+  });
+
+  it('a mood it does not draw keeps the older cell: no change for what it has nothing for', () => {
+    expect(sheetCell('cafe', 'happy', emma)).toMatchObject({ src: 'portraits/cafe.webp?v=e', cell: 1 });
+    expect(sheetCell('park', 'laugh', lily)).toMatchObject({ src: 'portraits/park.webp?v=p', cell: 9, rows: 9 });
+    // an older picture's nearer face wins over a farther one of the hard sheet (determined → serious is one step further)
+    expect(sheetCell('park', 'determined', lily)).toMatchObject({ src: 'portraits/park.webp?v=p', cell: SHEET_LAYOUT.indexOf('determined') });
+    // ...but for somebody with only sheet 1, determined → serious is the nearest drawn face
+    expect(sheetCell('cafe', 'determined', emma)).toMatchObject({ src: 'portraits/cafe-hard.webp?v=h', cell: 3 });
+    // wistful → sad: nothing hard about it
+    expect(sheetCell('cafe', 'wistful', emma)).toMatchObject({ src: 'portraits/cafe.webp?v=e', cell: 2 });
+  });
+
+  it('a partial sheet (an empty cell) falls back as before; nobody without the sheet changes', () => {
+    const partial: Record<string, SheetEntry> = { cafe: { ...emma.cafe, hard: { v: 'h', has: ['angry', 'cry'] } } };
+    expect(sheetCell('cafe', 'angry', partial)?.cell).toBe(0);
+    // hurt → cry (the hard cry), not the pout of the older sheet
+    expect(sheetCell('cafe', 'hurt', partial)).toMatchObject({ src: 'portraits/cafe-hard.webp?v=h', cell: 1 });
+    // serious: not drawn, not in the chain before neutral → the sheet-1 face as it was
+    expect(sheetCell('cafe', 'serious', partial)).toMatchObject({ src: 'portraits/cafe.webp?v=e', cell: 0 });
+    // worried with no hard cell: the old rule (sheet 1's own, the grin; plainFace hides it where it is meant)
+    expect(sheetCell('cafe', 'worried', partial)).toMatchObject({ src: 'portraits/cafe.webp?v=e', cell: 8 });
+    const none = { cafe: { v: 'e', has: [...BASE_MOODS] } };
+    for (const m of FACE_MOODS) expect(sheetCell('cafe', m, none), m).toEqual(sheetCell('cafe', m, { cafe: { ...none.cafe, hard: undefined } }));
+    expect(sheetCell('cafe', 'cry', none)?.cell).toBe(2);
+  });
+
+  it('an outfit keeps its own rule: its base faces first, the hard sheet only where the outfit is not drawn', () => {
+    const wed: Record<string, SheetEntry> = { cafe: { ...emma.cafe, outfits: { wedding: { side: { v: 'w', has: [...BASE_MOODS] } } } } };
+    expect(sheetCell('cafe', 'cry', wed, 'wedding')).toMatchObject({ src: 'portraits/cafe-wedding.webp?v=w', cell: 2 });
+    expect(sheetCell('cafe', 'cry', wed, 'run')).toMatchObject({ src: 'portraits/cafe-hard.webp?v=h', cell: 1 });
+    expect(sheetCell('cafe', 'cry', wed)).toMatchObject({ src: 'portraits/cafe-hard.webp?v=h', cell: 1 });
+  });
+
+  it('plainFace stops turning a serious mood into sad for a person who has the real face', () => {
+    expect(hasHardFace('cafe', 'hurt', emma)).toBe(true);
+    expect(hasHardFace('cafe', 'happy', emma)).toBe(false);
+    expect(hasHardFace('nobody', 'hurt', emma)).toBe(false);
+    // (the app's own list has no hard sheet yet: nobody is real, everybody is as before)
+    for (const m of ['worried', 'nervous', 'sorry', 'scared', 'hurt'] as const) {
+      expect(plainFace(m)).toBe('sad');
+      expect(plainFace(m, 'cafe')).toBe('sad');
+    }
+    // somebody who has the sheet keeps the mood (the registry portraitSheet.ts fills; here for a list of this test's own)
+    setRealFace((who, m) => hasHardFace(who, m, emma));
+    try {
+      for (const m of ['worried', 'nervous', 'sorry', 'scared', 'hurt'] as const) expect(plainFace(m, 'cafe')).toBe(m);
+      expect(plainFace('hurt', 'park')).toBe('sad'); // another person, no sheet
+      expect(plainFace('hurt')).toBe('sad');
+    } finally {
+      setRealFace((who, m) => hasHardFace(who, m));
+    }
+    expect(plainFace('angry', 'cafe')).toBe('angry');
+    expect(plainFace(undefined, 'cafe')).toBeUndefined();
+  });
+
+  it('reads the file names: -nang is the whole sheet, -nang-<mood> one face of it; nothing else is mixed in', () => {
+    expect(parseName('emma-nang.png')).toEqual({ id: 'cafe', kind: 'auto', hard: true });
+    expect(parseName('Emma-Nặng.PNG')).toEqual({ id: 'cafe', kind: 'auto', hard: true });
+    expect(parseName('emma-hard.webp')).toEqual({ id: 'cafe', kind: 'auto', hard: true });
+    expect(parseName('emma-nang-luoi.png')).toEqual({ id: 'cafe', kind: 'grid', hard: true });
+    expect(parseName('emma-nang-khoc.png')).toEqual({ id: 'cafe', kind: 'cell', mood: 'cry', hard: true });
+    expect(parseName('emma-nang-gian.png')).toEqual({ id: 'cafe', kind: 'cell', mood: 'angry', hard: true });
+    expect(parseName('mrs-okafor-nang.png')).toEqual({ id: 'okafor', kind: 'auto', hard: true });
+    expect(parseName('rico-nang.png')).toEqual({ id: 'rico', kind: 'auto', hard: true });
+    // not a face of the sheet, an outfit, a pose, a sheet number
+    expect(parseName('emma-nang-cuoi.png')).toBeNull();
+    expect(parseName('lily-wedding-nang.png')).toBeNull();
+    expect(parseName('lily-nang-1.1.png')).toBeNull();
+    expect(parseName('lily-nang-2.png')).toBeNull();
+    // and the plain names are as they were
+    expect(parseName('emma.png')).toEqual({ id: 'cafe', kind: 'auto' });
+  });
+
+  it('lays the hard sheet as three more rows after the other pictures', () => {
+    expect(canvasPlan({ side: 3, front: 0 }, {}, true)).toEqual({ rows: 6, files: [{ outfit: null, front: false, row0: 0, rows: 3 }, { outfit: null, front: false, hard: true, row0: 3, rows: 3 }] });
+    expect(canvasPlan({ side: 9, front: 0 }, { work: { front: true } }, true).files.map((f) => [f.row0, !!f.hard])).toEqual([[0, false], [9, false], [12, true]]);
+  });
+
+  it('the list names only hard pictures that are there, with the nine moods and their colours', () => {
+    for (const [id, s] of Object.entries(PORTRAIT_SHEETS)) {
+      if (!s.hard) continue;
+      expect(PICTURES.has(`${id}-hard.webp`)).toBe(true);
+      expect(s.hard.rows ?? 3).toBe(3);
+      for (const m of s.hard.has) {
+        expect(HARD_LAYOUT as readonly string[]).toContain(m);
+        expect(s.hard.bg?.[HARD_LAYOUT.indexOf(m as (typeof HARD_LAYOUT)[number])]).toMatch(/^#[0-9a-f]{6}$/);
+      }
+    }
   });
 });

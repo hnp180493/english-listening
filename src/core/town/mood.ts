@@ -363,5 +363,5 @@ export const CALM_MOOD: PersonMood = { mood: 'calm', strength: 0, why: null, sin
 export function personMood(i: MoodInput): PersonMood {
   const [c] = moodCauses(i);
   if (!c) return CALM_MOOD;
-  return { ...c, decline: c.decline ?? null, face: plainFace(c.face && c.strength > 1 ? c.face : faceOf(c.mood, c.strength)) };
+  return { ...c, decline: c.decline ?? null, face: plainFace(c.face && c.strength > 1 ? c.face : faceOf(c.mood, c.strength), i.who) };
 }

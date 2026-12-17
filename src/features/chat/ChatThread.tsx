@@ -213,7 +213,7 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
         {msgs.map((m, i) =>
           pending?.done?.includes(m.id) ? null : m.from === 'them' ? (
             <div key={m.id} className={'chat-row is-them' + (faces.has(m.id) ? ' has-face' : '')}>
-              {faces.has(m.id) && <Portrait placeId={who as PlaceId} name={name} size={64} mood={plainFace(m.mood)} />}
+              {faces.has(m.id) && <Portrait placeId={who as PlaceId} name={name} size={64} mood={plainFace(m.mood, who)} />}
               <div className="chat-them-body">
                 <p className="chat-bubble" lang="en">
                   {m.text}

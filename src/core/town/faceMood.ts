@@ -12,7 +12,18 @@ export const BASE_MOODS = ['neutral', 'happy', 'sad', 'love', 'surprised', 'move
  * the mood is meant (the chat, core/town/mood) they are the drawn 'sad'. What the AI said stays stored as it was.
  */
 const GRINS: ReadonlySet<FaceMood> = new Set(['worried', 'nervous', 'sorry', 'scared', 'hurt']);
-export const plainFace = <T extends FaceMood | undefined>(m: T): T | 'sad' => (m && GRINS.has(m) ? 'sad' : m);
+
+/**
+ * Does this person have a real, drawn, non-smiling face for the mood (the "cảm xúc nặng" sheet,
+ * features/town/portraitSheet.ts)? Set by portraitSheet.ts when it loads: core does not import the drawings. Until then nobody has.
+ */
+let realFace: (who: string, mood: FaceMood) => boolean = () => false;
+export function setRealFace(fn: (who: string, mood: FaceMood) => boolean): void {
+  realFace = fn;
+}
+
+/** The face to show for `m`: a serious mood is `sad` unless `who` (a person id) has the real face for it. */
+export const plainFace = <T extends FaceMood | undefined>(m: T, who?: string): T | 'sad' => (m && GRINS.has(m) && !(who && realFace(who, m)) ? 'sad' : m);
 
 /** Sheet 2: the strong ones (a laugh, a wink, flustered, crying, angry, scared, excited, determined, relieved). */
 export const SHEET2_MOODS = ['laugh', 'tease', 'flustered', 'cry', 'angry', 'scared', 'excited', 'determined', 'relieved'] as const;
