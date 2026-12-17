@@ -365,11 +365,13 @@ const OUTFIT_VIEWS: readonly { key: string; yaw: number; walk?: boolean; near?: 
   { key: 'back', yaw: -Math.PI / 2 + 0.4 },
   { key: 'walk', yaw: 0.15, walk: true },
 ];
+/** The outfits whose drawn sheet also has a front-facing set (public/portraits/<place>-<scene>-front). */
+const FRONT_PORTRAITS = new Set(['park-date', 'park-home', 'cinema-date', 'cinema-home', 'cafe-date', 'cafe-home', 'clinic-date']);
 function outfitRows(): OutfitRow[] {
   return Object.keys(OUTFIT_OF).flatMap((id) => {
     const name = townPlace(id)?.resident ?? id;
     const rows: OutfitRow[] = [{ id, scene: null, name: `${name}: đồ thường`, portrait: id }];
-    for (const scene of ['date', 'home'] as const) if (OUTFIT_OF[id]?.[scene]) rows.push({ id, scene, name: `${name}: ${scene === 'date' ? 'đồ hẹn hò' : 'đồ ở nhà'}`, portrait: `${id}-${scene}-front` });
+    for (const scene of ['date', 'home'] as const) if (OUTFIT_OF[id]?.[scene]) rows.push({ id, scene, name: `${name}: ${scene === 'date' ? 'đồ hẹn hò' : 'đồ ở nhà'}`, portrait: FRONT_PORTRAITS.has(`${id}-${scene}`) ? `${id}-${scene}-front` : `${id}-${scene}` });
     // (`?outfits=park` all of one person's, `?outfits=park.date` one outfit, `park.everyday` none)
     return rows.filter((r) => !OUTFITS_ONLY.length || OUTFITS_ONLY.includes(r.id) || OUTFITS_ONLY.includes(`${r.id}.${r.scene ?? 'everyday'}`));
   });

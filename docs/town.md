@@ -2831,6 +2831,15 @@ bông hướng dương cài băng đô. Zoe date: áo satin hồng cổ V sâu, 
 và miếng patch cuộn phim. `Character3DPlus.setSceneOutfit('date' | 'home' | null)`; đồ cưới thắng khi đang mặc. Chưa nối vào
 cảnh nào. Xem: `#/duyet-k7q2m9x4?outfits=park,cinema` (`&big`; `?outfits=park.date` một bộ).
 
+Bước 2 (cùng ngày): Emma (`cafe`), Mia (`friend`), Sarah (`office`), Kim (`clinic`). Thêm các kiểu `pullover` (cổ tròn gân,
+có khăn tùy chọn), `layers` (áo trong + cardigan mở: camisole cổ vuông hoặc sơ mi cổ bẻ, mặt dây chuyền / ghim vịt),
+`wrap` (áo quấn cổ V, tay dài). Emma date: cardigan hồng, camisole kem, mặt dây vàng; home: áo len hồng. Mia date: áo len
+tím + khăn len kem to; home: hoodie tím + khăn hồng. Sarah date: cardigan xanh cổ vịt, sơ mi kem, ghim vịt vàng; home: áo
+len xám. Kim date: váy yếm vàng hoa hướng dương + cardigan kem (kiểu `sundress` của Lily, không có hoa cài tóc); home: áo
+quấn xanh nhạt. Khi mặc đồ thì tạp dề / áo blouse / ống nghe của `vrmGarments` cũng được giấu (như đồ cưới). Quần của avatar:
+tam giác nằm trên đường gấu áo bị bỏ (trả lại khi cởi), và cái quần ngắn lót trong (Bottoms) bị giấu hẳn khi avatar có quần dài
+(Slacks). Hông phình nhẹ hai bên (`hipSide`) vì da và quần ở đó rộng hơn bảng đo thân.
+
 ## 16. Phụ quầy cà phê: the short game to come back for (2026-11-24)
 
 The owner asked: "thị trấn có bao nhiêu game này thôi hả? không có game gì gây nghiện giữ chân người học à", and when
