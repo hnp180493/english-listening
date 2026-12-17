@@ -26,7 +26,7 @@ export interface ArmAngles {
 }
 
 /** The learner's arms offered to the partner before the block: forward and a little out, the elbows bent (short of them). */
-export const LEARNER_OPEN: ArmAngles = { sh: [-1.0, 0, 0.32], el: [-0.85, 0, 0] };
+export const LEARNER_OPEN: ArmAngles = { sh: [-0.9, 0, 0.3], el: [-0.95, 0, 0] };
 
 const REST = 0.02;
 const D0: V3 = [Math.sin(REST), -Math.cos(REST), 0];

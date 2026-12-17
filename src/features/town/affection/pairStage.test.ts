@@ -110,8 +110,9 @@ describe('the refusal: learner stops short, people sulk differently', () => {
       const gap = declineGap(learner, partner);
       const hand = armFK(learner, LEARNER_OPEN);
       const tip = Math.max(hand.hand[2], hand.wrist[2]) + armParts(learner).hand * 0.5;
-      // the open hand ends at least a few cm before the partner's chest
+      // the open hand ends clear of the partner's chest, and of their own hands put up to stop it
       expect(gap - armParts(partner).chest - tip).toBeGreaterThan(0.04);
+      expect(gap - 0.8 * partner.len - tip).toBeGreaterThan(0.01);
     }
     // a longer-armed learner stands further off
     expect(declineGap({ ...learner, len: 0.27 }, slim)).toBeGreaterThan(declineGap(learner, slim));

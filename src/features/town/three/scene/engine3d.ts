@@ -3224,7 +3224,7 @@ export class TownEngine3D {
         const hip = (head: P3, x: number, z: number): P3 => ({ x, y: lift(x, z) + (head.y - lift(x, z)) * 0.42, z });
         const pts: P3[] = [hip(a0, p.x, p.y), hip(b0, q.x, q.y), { ...a0, y: a0.y + pad }, { ...b0, y: b0.y + pad }];
         const c = { x: (p.x + q.x) / 2, y: (pts[0].y + pts[1].y + a0.y + b0.y) / 4, z: (p.y + q.y) / 2 };
-        const fit = fitDistance(pts, c, this.yaw, TALK_PITCH, aspect, 0.98 * this.freeShareH());
+        const fit = fitDistance(pts, c, this.yaw, TALK_PITCH, aspect, 1.1 * this.freeShareH());
         return { mode: 'pair', at: c, dist: Math.max(rest * 0.3, Math.min(rest, fit)), pitch: TALK_PITCH };
       }
     }

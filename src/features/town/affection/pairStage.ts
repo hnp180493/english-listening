@@ -52,15 +52,18 @@ export const DECLINE_TURN = 1.35;
 
 /**
  * How far apart the two stand for a refusal (tiles between their middles), worked out from the two bodies: the learner's
- * open hands reach this far ahead of them, and the other's chest is this far ahead of their middle; the hands stop a
- * margin short of it. A fixed gap put a long-armed learner's hand into the chest of a slim partner before the block.
+ * open hands reach this far ahead of them; the partner's front is the chest, or their own hands put up to stop them (about
+ * 0.8 of an arm from the middle), whichever is further; a hair of air between. A fixed gap put a long-armed learner's hand
+ * into the chest of a slim partner before the block (owner 2026-12-17: Mia, Ben).
  */
-export const DECLINE_MARGIN = 0.07;
+export const DECLINE_MARGIN = 0.03;
+export const STOP_REACH = 0.8;
 export function declineGap(learner: FitSize, partner: FitSize): number {
   const reach = armFK(learner, LEARNER_OPEN);
   // (the hand's far end, and the lean of the body into the offer)
   const ahead = Math.max(reach.hand[2], reach.wrist[2]) + armParts(learner).hand * 0.5 + 0.1 * learner.len;
-  return Math.max(0.22, ahead + armParts(partner).chest + DECLINE_MARGIN);
+  const front = Math.max(armParts(partner).chest, STOP_REACH * partner.len);
+  return Math.max(0.22, ahead + front + DECLINE_MARGIN);
 }
 
 /** How a person sulks: the style of arms and body, the face, how firmly the head is shaken, how far round they turn. */
