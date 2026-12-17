@@ -4,7 +4,7 @@
 // under those (`rows` = 3 per sheet). This picks the cell a mood shows; Portrait (art.tsx) shows that cell of the one
 // picture, so a new face never waits for a new file.
 
-import { BASE_MOODS, FACE_MOODS, type FaceMood } from '../../core/town/faceMood';
+import { BASE_MOODS, FACE_MOODS, setRealFace, type FaceMood } from '../../core/town/faceMood';
 import type { Outfit, Pose } from '../../core/town/outfit';
 import { PORTRAIT_SHEETS } from './portraitFiles';
 
@@ -22,6 +22,14 @@ export type PortraitMood = FaceMood;
  * cell i is in column i % 3, row ⌊i / 3⌋ of the picture.
  */
 export const SHEET_LAYOUT: readonly PortraitMood[] = FACE_MOODS;
+
+/**
+ * The hard sheet's cells (docs/portraits/VE-THEM.md, scripts/portraits.mjs HARD_LAYOUT): nine faces none of which smiles,
+ * a picture of its own (<placeId>-hard.webp, 3 rows). Cell i is in column i % 3, row ⌊i / 3⌋ of THAT picture. Where a
+ * person has the cell it is the face for the mood, before the older ones (it replaces the grinning 'worried', Lily's
+ * 'hurt' / 'sorry', Zoe's 'nervous').
+ */
+export const HARD_LAYOUT = ['angry', 'cry', 'scared', 'serious', 'sorry', 'hurt', 'worried', 'nervous', 'gentle'] as const satisfies readonly PortraitMood[];
 
 /** Which face stands in for a mood whose cell is empty, in order (each ends in a face of sheet 1). */
 export const MOOD_FALLBACK: Readonly<Record<PortraitMood, readonly PortraitMood[]>> = {
@@ -79,6 +87,8 @@ export interface SheetPicture {
  */
 export interface SheetEntry extends SheetPicture {
   readonly front?: SheetPicture;
+  /** The hard sheet (<placeId>-hard.webp): `has` are HARD_LAYOUT's moods. Three-quarter view, everyday clothes. */
+  readonly hard?: SheetPicture;
   readonly outfits?: Readonly<Partial<Record<Outfit, { readonly side?: SheetPicture; readonly front?: SheetPicture }>>>;
 }
 
@@ -109,16 +119,52 @@ export function sheetCell(placeId: string, mood: PortraitMood, sheets: Readonly<
     { pic: everyday(pose), file: `${placeId}${pose === 'front' ? '-front' : ''}`, base: false },
     { pic: everyday(other), file: `${placeId}${other === 'front' ? '-front' : ''}`, base: false },
   ];
-  for (const { pic, file, base } of tries) {
-    if (!pic) continue;
-    const rows = base ? 3 : Math.max(3, pic.rows ?? 3);
-    for (const m of chain) {
-      if ((base && !BASE.has(m)) || !pic.has.includes(m)) continue;
-      const cell = SHEET_LAYOUT.indexOf(m);
-      // (a cell beyond the picture's rows is not in it)
-      if (Math.floor(cell / 3) >= rows) continue;
-      return { src: `${PORTRAIT_DIR}${file}.webp?v=${pic.v}`, cell, bg: pic.bg?.[cell] ?? '', lift: pic.lift ?? 0, rows };
-    }
+  // the outfit's own pictures keep their rule (their base faces); the hard sheet comes before the everyday ones...
+  for (const t of tries.slice(0, 2)) {
+    const r = pick(t, chain);
+    if (r) return r.cell;
+  }
+  // ...and wins a tie with the older picture's own face of the same mood; an older picture's nearer face still beats a
+  // farther one of the hard sheet (Lily's own 'determined' over the hard sheet's 'serious')
+  const hard = hardCell(placeId, chain, s);
+  const old = tries.slice(2).map((t) => pick(t, chain)).find(Boolean);
+  if (hard && (!old || hard.at <= old.at)) return hard.cell;
+  return old?.cell ?? null;
+}
+
+/** The first mood of `chain` this person's hard sheet has drawn, with its place in the chain. */
+function hardCell(placeId: string, chain: readonly PortraitMood[], s: SheetEntry): { at: number; cell: Found } | null {
+  const pic = s.hard;
+  if (!pic) return null;
+  for (let at = 0; at < chain.length; at++) {
+    const i = HARD_LAYOUT.indexOf(chain[at] as (typeof HARD_LAYOUT)[number]);
+    if (i < 0 || !pic.has.includes(chain[at])) continue;
+    return { at, cell: { src: `${PORTRAIT_DIR}${placeId}-hard.webp?v=${pic.v}`, cell: i, bg: pic.bg?.[i] ?? '', lift: pic.lift ?? 0, rows: 3 } };
   }
   return null;
 }
+
+type Found = { src: string; cell: number; bg: string; lift: number; rows: number };
+
+/** The first mood of `chain` drawn in one of the older pictures (the sheets of 27 cells), with its place in the chain. */
+function pick(t: { pic: SheetPicture | undefined; file: string; base: boolean }, chain: readonly PortraitMood[]): { at: number; cell: Found } | null {
+  const { pic, file, base } = t;
+  if (!pic) return null;
+  const rows = base ? 3 : Math.max(3, pic.rows ?? 3);
+  for (let at = 0; at < chain.length; at++) {
+    const m = chain[at];
+    if ((base && !BASE.has(m)) || !pic.has.includes(m)) continue;
+    const cell = SHEET_LAYOUT.indexOf(m);
+    // (a cell beyond the picture's rows is not in it)
+    if (Math.floor(cell / 3) >= rows) continue;
+    return { at, cell: { src: `${PORTRAIT_DIR}${file}.webp?v=${pic.v}`, cell, bg: pic.bg?.[cell] ?? '', lift: pic.lift ?? 0, rows } };
+  }
+  return null;
+}
+
+/** Has this person the real (drawn, not smiling) face for a mood: a cell of the hard sheet. */
+export function hasHardFace(placeId: string, mood: PortraitMood, sheets: Readonly<Record<string, SheetEntry>> = PORTRAIT_SHEETS): boolean {
+  const pic = Object.hasOwn(sheets, placeId) ? sheets[placeId].hard : undefined;
+  return !!pic && pic.has.includes(mood);
+}
+setRealFace((who, mood) => hasHardFace(who, mood));

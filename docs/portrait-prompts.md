@@ -77,6 +77,24 @@ app: `npm run portraits -- --out "D:\thu"` (ảnh và danh sách ra thư mục �
 Tay giơ cao quá đỉnh đầu làm script canh nhầm ô đó; script bỏ qua số đo lệch quá xa các ô khác cùng tấm, nhưng vẫn
 nên bảo AI vẽ lại ô đó.
 
+## Tấm "cảm xúc nặng" (mọi người, một ảnh mỗi người)
+
+Ai cũng thiếu mặt giận, khóc, sợ, nghiêm, xin lỗi, tổn thương, lo, hồi hộp (mà tâm trạng, nhắn tin và cảnh cãi nhau dùng
+nhiều), và mọi ô `worried` hiện có là mặt cười gượng. Cách vẽ và danh sách 20 người: `docs/portraits/VE-THEM.md`; prompt
+`docs/portraits/<tên>-nang.md` (Westbay: `docs/portraits/westbay/<tên>-nang.md`).
+
+- Một ảnh 3 × 3 riêng, tên `<tên>-nang.png` (Westbay: `portraits-src/westbay/<id>-nang.png`), không nằm trong ảnh 27 ô: script
+  làm ra `public/portraits/<placeId>-hard.webp` (3 hàng) và mục `hard` trong `portraitFiles.ts`.
+- Thứ tự 9 ô (`HARD_LAYOUT` ở cả `scripts/portraits.mjs` và `portraitSheet.ts`, có test so khớp): giận, khóc, sợ / nghiêm,
+  xin lỗi, tổn thương / lo, hồi hộp, dịu. Không ô nào cười, trừ "dịu" cười thoảng.
+- Script cắt và canh đầu, cỡ, màu nền theo tấm đầu như tấm 2, 3. Sửa một ô: `<tên>-nang-<mặt>.png` (`-nang-khoc`, `-nang-gian`…).
+- `sheetCell`: với ai có tấm này, mặt của chín mood trên lấy ở đây TRƯỚC các ô cũ của cùng mood (thay `worried` cười gượng,
+  `hurt` / `sorry` của Lily, `nervous` của Zoe); một ô cũ GẦN hơn trong chuỗi lùi (`MOOD_FALLBACK`) vẫn thắng ô xa hơn của
+  tấm này (`determined` thật của Lily hơn `serious`); ô trống thì lùi như cũ; bộ đồ riêng giữ luật riêng (9 mặt cơ bản
+  của bộ đó). Ai không có tấm này: y như trước.
+- `plainFace(mood, người)` (core/town/faceMood.ts) không đổi mood nghiêm thành `sad` với người có mặt thật cho mood đó
+  (`portraitSheet.ts` đăng ký qua `setRealFace`).
+
 ## Trang phục theo cảnh
 
 Kiểu galgame: mỗi bộ đồ một tấm 3 × 3 riêng, 9 vẻ mặt CƠ BẢN (thứ tự như tấm đầu), và mỗi tấm có thể có hai dáng:
