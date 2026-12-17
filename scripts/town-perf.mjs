@@ -37,6 +37,7 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { guardBrowser } from './gentle.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -207,6 +208,7 @@ async function walk(kind) {
     ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', '--enable-gpu', '--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-precise-memory-info', `--window-size=${W},${H}`, '--hide-scrollbars', '--mute-audio', 'about:blank'],
     { stdio: 'ignore' },
   );
+  guardBrowser(proc, { maxMin: 60 });
   let ws;
   try {
     let wsUrl = null;

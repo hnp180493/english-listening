@@ -12,6 +12,8 @@
 
 /** A line's letters must match what Whisper heard at least this well (equal letters / the longer side) … */
 export const WHISPER_LINE_SIM = 0.75
+/** A line cut on its own (partial: the pack as a whole is not vouched for) must match at least this much. */
+export const WHISPER_LINE_SIM_PER_LINE = 0.9
 /** … and the last letters of a line and the first of the next (WHISPER_EDGE_CHARS each) at least this well. */
 export const WHISPER_EDGE_SIM = 0.6
 export const WHISPER_EDGE_CHARS = 8
@@ -200,7 +202,7 @@ export function alignWordsToLines(texts, words, { lineSim = WHISPER_LINE_SIM, ed
     })
   }
   const extra = lineOfWord.flatMap((l, wi) => (l < 0 ? [wi] : []))
-  const out = { ok: false, lines, breaks, extra }
+  const out = { ok: false, lines, breaks, extra, straddles }
   const missing = lines.findIndex((l) => l.first < 0)
   if (missing >= 0) return { ...out, why: `Whisper không nghe ra câu ${missing + 1}` }
   const low = lines.findIndex((l) => l.sim < lineSim)
@@ -213,4 +215,20 @@ export function alignWordsToLines(texts, words, { lineSim = WHISPER_LINE_SIM, ed
   const overlap = breaks.findIndex((b, i) => lines[i].last >= lines[i + 1].first || b.end > b.start + 0.05)
   if (overlap >= 0) return { ...out, why: `Whisper đặt câu ${overlap + 1} và câu ${overlap + 2} chồng nhau` }
   return { ...out, ok: true }
+}
+
+/**
+ * Which lines of a pack Whisper heard surely, for cutting only those (docs/audio.md "Whisper rescue", per line): the
+ * line matches (WHISPER_LINE_SIM_PER_LINE, 0.9: stricter than a line of a whole pack) with no word of 4+ letters unheard, and the two breaks round it have their edges
+ * matching (WHISPER_EDGE_SIM) on both sides and Whisper's words for the neighbours do not overlap it. A line Whisper
+ * heard as other words is never in; neither is a line next to a break whose edge words were misheard. Returns
+ * boolean[], or null when no line can be trusted on its own (a line with no words at all, a word spanning two lines:
+ * the pack is read wrong as a whole).
+ */
+export function trustedLines(al, { lineSim = WHISPER_LINE_SIM_PER_LINE, edgeSim = WHISPER_EDGE_SIM } = {}) {
+  if (!al?.lines?.length) return null
+  if (al.lines.some((l) => l.first < 0) || al.straddles?.length) return null
+  const { lines, breaks } = al
+  const breakOk = (i) => Math.min(...breaks[i].edge) >= edgeSim && lines[i].last < lines[i + 1].first && breaks[i].end <= breaks[i].start + 0.05
+  return lines.map((l, i) => l.sim >= lineSim && !l.missed.length && (i === 0 || breakOk(i - 1)) && (i === lines.length - 1 || breakOk(i)))
 }

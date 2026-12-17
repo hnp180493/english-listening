@@ -37,6 +37,8 @@
  *                       A pack the silence splitter refuses goes to a local Whisper (faster-whisper, CPU; `--no-whisper`
  *                       = off, `--whisper-model base.en`): cut where it heard each line end, only when every line's
  *                       words match (docs/audio.md "Whisper rescue"). `--from-left`: cut packs/left again.
+ *                       `--per-line`: Whisper path only, keep each line it heard surely AND in pace and leave the rest of the
+ *                       pack in packs/left (default: all or nothing). `--packs a,b`: only packs whose name has a piece.
  *                       `--dry-run`: say what would be cut, write and move nothing.
  *   --solo-after N      with --bundle (default 2, 0 = off): a line whose pack was refused N times (packs/left) is asked
  *                       for alone, one request, no pause rule: a line with full stops inside ("Right. Of course.") is
@@ -189,6 +191,10 @@ export function parseArgs(argv) {
     whisperModel: WHISPER_MODEL,
     /** With --cut-packs: cut the packs in packs/left again (the Whisper rescue). */
     fromLeft: false,
+    /** With --cut-packs: keep the lines Whisper heard surely and in pace of a pack, and leave the rest (--per-line). */
+    perLine: false,
+    /** With --cut-packs: only the packs whose file name has one of these pieces in it (--packs). */
+    packs: null,
   }
   const val = (i, a) => {
     const v = argv[i]
@@ -227,6 +233,8 @@ export function parseArgs(argv) {
       case '--no-whisper': o.whisper = false; break
       case '--whisper-model': o.whisperModel = val(++i, a); break
       case '--from-left': o.fromLeft = true; break
+      case '--per-line': o.perLine = true; break
+      case '--packs': o.packs = val(++i, a).split(',').map((x) => x.trim()).filter(Boolean); break
       case '--include-browser-only': o.includeBrowserOnly = true; break
       case '--skip-browser-only': o.includeBrowserOnly = false; break
       case '--prune': o.prune = true; break
@@ -251,6 +259,7 @@ export function parseArgs(argv) {
   if (o.raw && !(o.bundle >= 2)) throw new Error('--raw chỉ đi với --bundle N (N ≥ 2)')
   if (o.raw && o.cutPacks) throw new Error('--raw (chỉ tạo) và --cut-packs (chỉ cắt) là hai lần chạy riêng')
   if (o.fromLeft && !o.cutPacks) throw new Error('--from-left chỉ đi với --cut-packs')
+  if ((o.perLine || o.packs) && !o.cutPacks) throw new Error('--per-line / --packs chỉ đi với --cut-packs')
   if (o.keys) {
     if (!o.keys.length) throw new Error('--keys cần ít nhất một key')
     for (const k of o.keys) if (!/^[0-9a-z]{1,16}$/.test(k)) throw new Error(`--keys: "${k}" không phải key của clip`)
@@ -767,7 +776,9 @@ export async function run(argv, env = process.env) {
   // writes nothing, moves nothing.
   if (opts.cutPacks) {
     const fromDir = opts.fromLeft ? join(packsDir, 'left') : packsDir
-    const names = (await readdir(fromDir).catch(() => [])).filter((f) => f.endsWith('.json')).sort()
+    const names = (await readdir(fromDir).catch(() => []))
+      .filter((f) => f.endsWith('.json') && (!opts.packs || opts.packs.some((x) => f.includes(x))))
+      .sort()
     if (!names.length) {
       await log(`Không có gói nào chờ cắt trong ${fromDir}.`)
       return 0
@@ -785,6 +796,7 @@ export async function run(argv, env = process.env) {
     }
     let packsKept = 0
     let packsLeft = 0
+    let packsPartial = 0
     let linesMade = 0
     let rescued = 0
     const offHeard = []
@@ -797,17 +809,18 @@ export async function run(argv, env = process.env) {
       await log(`[cắt] ${base}: để lại ${lines.length} câu — ${why}`)
     }
     /** Write the clips of a pack cut surely (all or nothing), then move it to packs/done. */
-    const keep = async (name, base, meta, lines, parts, sampleRate, how) => {
+    const keep = async (name, base, meta, lines, parts, sampleRate, how, only = null) => {
       if (dry) {
-        packsKept++
-        linesMade += lines.filter((c) => !clips[c.key]).length
-        await log(`[cắt thử] ${base}: sẽ ghi ${lines.length} câu (${how})`)
+        if (only && lines.some((c, i) => !only.has(i) && !clips[c.key])) packsPartial++
+        else packsKept++
+        linesMade += lines.filter((c, i) => (!only || only.has(i)) && !clips[c.key]).length
+        await log(`[cắt thử] ${base}: sẽ ghi ${only ? `${lines.filter((c, i) => only.has(i) && !clips[c.key]).length}/${lines.length}` : lines.length} câu (${how})`)
         return true
       }
       let problem = null
       const wrote = []
       for (let i = 0; i < lines.length && !problem; i++) {
-        if (clips[lines[i].key]) continue
+        if (clips[lines[i].key] || (only && !only.has(i))) continue
         const wavBytes = app.wav.pcmToWav(int16ToBytes(parts[i]), { sampleRate, channels: 1, bitsPerSample: 16 })
         problem = await accept(lines[i], { bytes: wavBytes })
         if (problem) problem = `câu ${i + 1}: ${problem}`
@@ -820,6 +833,16 @@ export async function run(argv, env = process.env) {
         return false
       }
       linesMade += wrote.length
+      if (only && lines.some((c) => !clips[c.key])) {
+        // per line: the doubtful lines are still missing, so the pack stays in packs/left (or goes there), with what was
+        // taken from it; a later --raw asks only for the lines still without a clip
+        packsPartial++
+        const rest = lines.flatMap((c, i) => (clips[c.key] ? [] : [i + 1]))
+        await writeJsonAtomic(join(fromDir, name), { ...meta, partial: { cutBy: how, keys: wrote, left: rest, at: new Date().toISOString() } })
+        await moveTo('left', base)
+        await log(`[cắt] ${base}: ghi ${wrote.length}/${lines.length} câu (${how}), để lại câu ${rest.join(', ')}`)
+        return true
+      }
       packsKept++
       // a pack cut by Whisper says so; one rescued from packs/left keeps its old reason, for the record
       if (how.startsWith('Whisper') || opts.fromLeft) {
@@ -876,7 +899,7 @@ export async function run(argv, env = process.env) {
       }
       const pcm = await readPack(u.base)
       const texts = u.lines.map((c) => c.text)
-      const parts = splitBundleSpeechFromWords(pcm.samples, pcm.sampleRate, texts, words, { padMs: BUNDLE_PAD_MS })
+      const parts = splitBundleSpeechFromWords(pcm.samples, pcm.sampleRate, texts, words, { padMs: BUNDLE_PAD_MS, partial: opts.perLine })
       const al = parts.plan?.whisper
       // where Whisper heard other words than the line: maybe Gemini read it wrong. Listed, never cut.
       const off = (al?.lines ?? []).flatMap((l, i) => (l.first >= 0 && l.sim < WHISPER_LINE_SIM ? [`câu ${i + 1} "${texts[i]}" → nghe "${l.heard}"`] : []))
@@ -884,7 +907,17 @@ export async function run(argv, env = process.env) {
         offHeard.push(`${u.base}: ${o}`)
         await log(`  [Whisper nghe khác chữ] ${u.base}: ${o}`)
       }
-      const why = parts.why ?? (bundleLineProblems(u.lines, parts, pcm.sampleRate).filter(Boolean).join('; ') || null)
+      const probs = parts.why ? [] : bundleLineProblems(u.lines, parts, pcm.sampleRate)
+      const trusted = parts.plan?.trusted
+      const unsureLines = trusted ? trusted.flatMap((t, i) => (t ? [] : [i + 1])) : []
+      const why = parts.why ?? (unsureLines.length ? `Whisper không chắc câu ${unsureLines.join(', ')}` : null) ?? (probs.filter(Boolean).join('; ') || null)
+      // --per-line: the lines Whisper heard surely (and whose break quiets are clear) and in pace are written, the others wait
+      const only = new Set(trusted && !parts.why ? u.lines.flatMap((_, i) => (trusted[i] && !probs[i] ? [i] : [])) : [])
+      if (why && opts.perLine && only.size) {
+        const doubt = u.lines.flatMap((_, i) => (only.has(i) ? [] : [`câu ${i + 1}: ${!trusted[i] ? 'Whisper không chắc' : probs[i]}`]))
+        if (await keep(u.name, u.base, { ...u.meta, why: `${u.why} | ${why}`, ...(off.length ? { heardOff: off } : {}) }, u.lines, parts, pcm.sampleRate, `Whisper từng câu, khớp ≥ ${Math.min(...[...only].map((i) => al.lines[i].sim)).toFixed(2)}; bỏ ${doubt.join('; ')}`, only)) rescued++
+        continue
+      }
       if (why) {
         await leave(u.name, u.base, { ...u.meta, ...(off.length ? { heardOff: off } : {}) }, u.lines, `${u.why} | ${why}`)
         continue
@@ -893,7 +926,7 @@ export async function run(argv, env = process.env) {
     }
     if (!dry) await writeManifest()
     await log(
-      `${dry ? 'Cắt thử (không ghi, không dời gì)' : 'Cắt xong'}: ${packsKept} gói giữ (${rescued} nhờ Whisper), ${packsLeft} gói để lại${offHeard.length ? `, ${offHeard.length} câu Whisper nghe khác chữ (có thể Gemini đọc sai: nghe lại, không cắt)` : ''}; ${dry ? 'sẽ ghi' : 'ghi'} ${linesMade} clip.`,
+      `${dry ? 'Cắt thử (không ghi, không dời gì)' : 'Cắt xong'}: ${packsKept} gói giữ (${rescued} nhờ Whisper)${packsPartial ? `, ${packsPartial} gói lấy một phần câu` : ''}, ${packsLeft} gói để lại${offHeard.length ? `, ${offHeard.length} câu Whisper nghe khác chữ (có thể Gemini đọc sai: nghe lại, không cắt)` : ''}; ${dry ? 'sẽ ghi' : 'ghi'} ${linesMade} clip.`,
     )
     return 0
   }

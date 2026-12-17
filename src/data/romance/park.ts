@@ -327,7 +327,7 @@ export const SUITOR: Suitor = {
       scene: 'Mười giờ tối ở căn hộ của Lily. Chiếc vali mở toang trên giường, quần áo xếp dở.',
       lines: [
         { who: 'narr', vi: 'Một tiếng trước, Lily nhắn: "Bà ngã. Em phải về ngay."', outfit: 'everyday' },
-        { who: 'them', en: "She's okay. She's in the hospital, but she's okay.", vi: 'Bà không sao. Bà đang nằm viện, nhưng không sao.', mood: 'worried' },
+        { who: 'them', en: "She's okay. She's in the hospital, but she's okay.", vi: 'Bà không sao. Bà đang nằm viện, nhưng không sao.', mood: 'sad' },
         { who: 'them', en: "She can't live on her own anymore, though. Someone has to be there.", vi: 'Nhưng bà không ở một mình được nữa. Phải có người ở bên.', mood: 'sad' },
         { who: 'you', en: 'How long will you be gone?', vi: 'Em đi bao lâu?' },
         { who: 'them', en: "I don't know. Months. Maybe for good.", vi: 'Em không biết. Vài tháng. Có khi là luôn.', mood: 'sad' },
@@ -798,7 +798,7 @@ export const SUITOR: Suitor = {
       title: 'Chiếc tất mất tích',
       scene: 'Pip nằm bẹp trên thảm từ sáng, không thèm nhìn đĩa thức ăn.',
       lines: [
-        { who: 'them', en: "Pip won't eat. He just lies there. Something's wrong.", vi: 'Pip không chịu ăn. Nó cứ nằm thế. Có chuyện rồi.', mood: 'worried' },
+        { who: 'them', en: "Pip won't eat. He just lies there. Something's wrong.", vi: 'Pip không chịu ăn. Nó cứ nằm thế. Có chuyện rồi.', mood: 'sad' },
         { who: 'narr', vi: 'Ở phòng khám, Kim xem phim chụp, rồi cố nhịn cười.' },
         { who: 'them', en: 'A sock? He ate a whole sock?', vi: 'Một chiếc tất? Nó nuốt nguyên một chiếc tất?', mood: 'surprised' },
         { who: 'you', en: "That's my sock. I've been looking for it all week.", vi: 'Tất của anh đấy. Anh tìm nó cả tuần nay.' },
@@ -865,7 +865,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'Twenty years, and now she writes. Why now?', vi: 'Hai mươi năm, giờ mới viết. Sao lại là bây giờ?', mood: 'hurt' },
         { who: 'narr', vi: 'Lily đọc thư trong im lặng, rồi gấp nó lại thật nhỏ.' },
         { who: 'them', en: 'She wants to meet. She lives two hours from here.', vi: 'Mẹ muốn gặp. Mẹ sống cách đây hai tiếng.', mood: 'confused' },
-        { who: 'them', en: 'What do I do? Part of me wants to throw it away.', vi: 'Em phải làm sao? Một phần trong em muốn vứt nó đi.', mood: 'worried' },
+        { who: 'them', en: 'What do I do? Part of me wants to throw it away.', vi: 'Em phải làm sao? Một phần trong em muốn vứt nó đi.', mood: 'sad' },
       ],
       choice: {
         after: 4,

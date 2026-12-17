@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
+import { constants, setPriority } from 'node:os'
 import { resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
@@ -249,15 +250,32 @@ function i18nJsx(): Plugin {
   }
 }
 
+// Tests give way to the owner's own programs (the workers inherit it).
+if (process.env.VITEST) {
+  try {
+    setPriority(0, constants.priority.PRIORITY_BELOW_NORMAL)
+  } catch {
+    // not allowed here: the usual priority
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const portable = mode === 'portable'
   return {
     base: portable ? './' : '/',
     plugins: portable ? [i18nJsx(), react()] : [i18nJsx(), react(), swBuildManifest(), chunkSizeGuard()],
     build: portable ? portableBuild : webBuild,
+    // dev: only this app. By default Vite scans every .html under the folder and watches every file, the agents' worktrees
+    // (.claude/worktrees, dozens of copies of the app) and scratch folders too: it took 4.6 GB and stopped answering
+    // (2026-12-17). Anchored at this root: a worktree's own path has .claude in it.
+    optimizeDeps: { entries: ['index.html'] },
+    server: { watch: { ignored: ['.claude', '.tmp', '.audio-gen', '.assets-try', '.perf'].map((d) => `${fileURLToPath(new URL(`./${d}`, import.meta.url)).split(sep).join('/')}/**`) } },
     test: {
       include: ['src/**/*.test.ts'],
       environment: 'node',
+      // two at a time, not one per core: several agents test at once on the owner's machine, and it stopped answering
+      // (2026-12-17). Alone on a machine: NNA_TEST_WORKERS=6 npx vitest run
+      maxWorkers: Number(process.env.NNA_TEST_WORKERS) || 2,
     },
   }
 })

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Annotation, DecodeResult, SpokenSegment } from '../core/types';
 import { PHENOMENON_INFO } from '../core/phenomena';
-import { segmentPlayback, segmentTapPlayback } from '../core/playback';
+import { segmentPlayback, segmentTapPlayback, snippetBrowserText } from '../core/playback';
 import { useSettings } from '../core/settings';
 import { speak, stopSpeakingIfOwner, useSpeechPending } from '../core/tts';
 import { LoaderCircle, Play, X } from 'lucide-react';
@@ -70,7 +70,7 @@ export default function SpokenSentence({
   // (2026-11-29, "fə-rə" for "for a"); another chunk or any other playback stops it
   const hear = (i: number, text: string) => {
     setSaying(i);
-    void speak(text, { rate: SEGMENT_RATE, owner, mode: 'connected', browserOnly: true }).then(() => setSaying((s) => (s === i ? -1 : s)));
+    void speak(text, { rate: SEGMENT_RATE, owner, mode: 'connected', browserOnly: true, browserText: snippetBrowserText(text, segments[i]?.spoken ?? '') }).then(() => setSaying((s) => (s === i ? -1 : s)));
   };
   useEffect(
     () => () => {
@@ -203,7 +203,7 @@ export default function SpokenSentence({
                 className="ss-play"
                 onClick={() => {
                   setLastPlayed(i);
-                  void speak(segmentPlayback(seg) ?? seg.written, { rate: SEGMENT_RATE, owner, mode: 'connected' });
+                  void speak(segmentPlayback(seg) ?? seg.written, { rate: SEGMENT_RATE, owner, mode: 'connected', browserText: snippetBrowserText(segmentPlayback(seg), seg.spoken) });
                 }}
                 aria-label={tl`Nghe "${seg.written}"`}
                 aria-busy={(pending && lastPlayed === i) || undefined}

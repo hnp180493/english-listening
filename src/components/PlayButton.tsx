@@ -28,6 +28,8 @@ export interface PlayButtonProps {
   voice?: SpeakVoice | null;
   /** Never the paid AI voice for this playback (SpeakOptions.browserOnly). */
   browserOnly?: boolean;
+  /** What the browser voice says instead of `text` (SpeakOptions.browserText). */
+  browserText?: string;
 }
 
 /** Speak `text` with TTS. Click again while playing to stop (or, while the AI voice is generating, to cancel). */
@@ -46,6 +48,7 @@ export default function PlayButton({
   slow,
   voice,
   browserOnly,
+  browserText,
 }: PlayButtonProps) {
   const [playing, setPlaying] = useState(false);
   const alive = useRef(true);
@@ -86,7 +89,7 @@ export default function PlayButton({
     }
     setPlaying(true);
     onPlay?.();
-    await speak(text, { rate, owner, mode, slow, ...(voice ? { voice } : {}), ...(browserOnly ? { browserOnly } : {}) });
+    await speak(text, { rate, owner, mode, slow, ...(voice ? { voice } : {}), ...(browserOnly ? { browserOnly } : {}), ...(browserText ? { browserText } : {}) });
     if (alive.current && gen === playGen.current) setPlaying(false);
   };
 

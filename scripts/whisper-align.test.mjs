@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { planBundleSplit, planBundleSplitFromWords } from './audio-lib.mjs'
-import { alignLetters, alignWordsToLines, numberWords, spokenLetters } from './whisper-align.mjs'
+import { alignLetters, alignWordsToLines, numberWords, spokenLetters, trustedLines } from './whisper-align.mjs'
 
 /** Words spread evenly over [s, e) seconds, as a fake Whisper would give them. */
 const say = (text, s, e) => {
@@ -154,5 +154,70 @@ describe('planBundleSplitFromWords', () => {
     const plan = planBundleSplitFromWords(pcm, SR, texts, words)
     assert.equal(plan.bounds, null)
     assert.match(plan.why, /khác chữ/)
+  })
+})
+
+describe('per line: only the lines Whisper heard surely (partial)', () => {
+  const SR = 24000
+  const tone = (sec, amp = 8000) => new Int16Array(Math.round(sec * SR)).fill(amp)
+  const quiet = (sec) => new Int16Array(Math.round(sec * SR))
+  const cat = (...xs) => {
+    const all = new Int16Array(xs.reduce((n, x) => n + x.length, 0))
+    let at = 0
+    for (const x of xs) {
+      all.set(x, at)
+      at += x.length
+    }
+    return all
+  }
+  const s = (sec) => Math.round(sec * SR)
+  const texts = ['Go home now, Pip.', 'Take the green bus.', 'Fine, we are done.', 'Hug the old tree.']
+  // four lines of 1 s, 1 s of quiet between them
+  const pcm = cat(tone(1), quiet(1), tone(1), quiet(1), tone(1), quiet(1), tone(1))
+
+  test('a line heard as other words: the lines clear of it are cut, the line and its neighbour are not', () => {
+    const words = [...say('Go home now, Pip.', 0.05, 0.95), ...say('Take the green bus.', 2.05, 2.95), ...say('Fine, we are done.', 4.05, 4.95), ...say('Whole new sentence here, wow.', 6.05, 6.95)]
+    const al = alignWordsToLines(texts, words)
+    assert.equal(al.ok, false)
+    assert.deepEqual(trustedLines(al), [true, true, false, false])
+    assert.equal(planBundleSplitFromWords(pcm, SR, texts, words).bounds, null, 'all or nothing by default')
+    const plan = planBundleSplitFromWords(pcm, SR, texts, words, { partial: true })
+    assert.ok(plan.bounds, plan.why)
+    assert.deepEqual(plan.trusted, [true, true, false, false])
+    assert.deepEqual(plan.bounds.slice(0, 2).map((b) => [...b]), [[0, s(1)], [s(2), s(3)]])
+  })
+
+  test('every line heard alone: the same cut as all or nothing', () => {
+    const words = [...say(texts[0], 0.05, 0.95), ...say(texts[1], 2.05, 2.95), ...say(texts[2], 4.05, 4.95), ...say(texts[3], 6.05, 6.95)]
+    const whole = planBundleSplitFromWords(pcm, SR, texts, words)
+    const part = planBundleSplitFromWords(pcm, SR, texts, words, { partial: true })
+    assert.deepEqual(part.bounds.map((b) => [...b]), whole.bounds.map((b) => [...b]))
+    assert.deepEqual(part.trusted, [true, true, true, true])
+  })
+
+  test('a break with two quiets alike leaves the lines round it, not the others', () => {
+    // a click Whisper heard no word in sits between two equal quiets, inside the break after line 2
+    const p = cat(tone(1), quiet(1), tone(1), quiet(0.4), tone(0.05), quiet(0.4), tone(1), quiet(1), tone(1))
+    const words = [...say(texts[0], 0.05, 0.95), ...say(texts[1], 2.05, 2.95), ...say(texts[2], 3.9, 4.8), ...say(texts[3], 5.9, 6.8)]
+    const plan = planBundleSplitFromWords(p, SR, texts, words, { partial: true })
+    assert.ok(plan.bounds, plan.why)
+    assert.deepEqual(plan.trusted, [true, false, false, true])
+    assert.equal(planBundleSplitFromWords(p, SR, texts, words).bounds, null)
+    assert.deepEqual([...plan.bounds[0]], [0, s(1)])
+  })
+
+  test('a line that matches a pack at 0.75 is not enough on its own: 0.9', () => {
+    // "Hug the old tree" heard as "Hog the old tree": fine for a pack the rest of which is surely heard, not for one line
+    const words = [...say(texts[0], 0.05, 0.95), ...say(texts[1], 2.05, 2.95), ...say(texts[2], 4.05, 4.95), ...say('Hog the cold tree.', 6.05, 6.95)]
+    const al = alignWordsToLines(texts, words)
+    assert.ok(al.ok, al.why)
+    assert.ok(al.lines[3].sim >= 0.75 && al.lines[3].sim < 0.9, String(al.lines[3].sim))
+    assert.deepEqual(trustedLines(al), [true, true, true, false])
+  })
+
+  test('no line heard surely, or a word spanning two lines: nothing is cut', () => {
+    const words = [...say('Nothing like the first line, wow.', 0.05, 0.95), ...say('Nor this one, what a day.', 2.05, 2.95), ...say('Or this, not at all.', 4.05, 4.95), ...say('Not this either, no.', 6.05, 6.95)]
+    assert.equal(planBundleSplitFromWords(pcm, SR, texts, words, { partial: true }).bounds, null)
+    assert.equal(trustedLines({ lines: [{ first: -1, last: -1, sim: 0, missed: [] }], breaks: [] }), null)
   })
 })

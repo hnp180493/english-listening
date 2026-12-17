@@ -22,6 +22,7 @@
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { beGentle, guardBrowser } from './gentle.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -43,11 +44,13 @@ const exe = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:
 if (!exe) throw new Error('no Edge / Chrome');
 const profile = mkdtempSync(join(tmpdir(), 'nna-shot-'));
 const port = 9800 + Math.floor(Math.random() * 150);
+beGentle();
 const proc = spawn(
   exe,
   ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', '--enable-gpu', '--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', `--window-size=${W},${H}`, '--hide-scrollbars', '--mute-audio', 'about:blank'],
   { stdio: 'ignore' },
 );
+guardBrowser(proc);
 let ws;
 try {
   let wsUrl = null;

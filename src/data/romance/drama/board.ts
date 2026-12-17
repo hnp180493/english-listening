@@ -453,7 +453,7 @@ const apologyHome: DramaScene = {
   title: 'Xin lỗi Tom',
   scene: 'Tom gấp cuốn sổ lại, giữ một ngón tay ở đúng trang đang mở.',
   lines: [
-    { ...L('ah', 1, 'them', 'I wrote down what I, um, hoped you would say. You go first.', 'Anh đã ghi ra câu mà anh, ừm, mong em nói. Em nói trước đi.'), mood: 'nervous' },
+    { ...L('ah', 1, 'them', 'I wrote down what I, um, hoped you would say. You go first.', 'Anh đã ghi ra câu mà anh, ừm, mong em nói. Em nói trước đi.'), mood: 'sad' },
     L('ah', 2, 'them', "You didn't tell me what was happening.", 'Em không nói cho anh biết đang có chuyện gì.'),
     { ...L('ah', 3, 'them', "That's, um, what I wrote. Look. Thank you.", 'Đó, ừm, đúng câu anh ghi. Em xem này. Cảm ơn em.'), mood: 'gentle' },
     { ...L('ah', 4, 'them', "It's not what I wrote, but I, um, like it. Tell me next time.", 'Không giống câu anh ghi, nhưng anh, ừm, thích. Lần sau nói anh biết nhé.'), mood: 'gentle' },

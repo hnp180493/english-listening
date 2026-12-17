@@ -19,6 +19,8 @@ export interface SpeakIconButtonProps {
   mode?: SpeechMode;
   /** A slowed playback: never faster than 0.8 × the learner's rate (SpeakOptions.slow; careful mode always is). */
   slow?: boolean;
+  /** What the browser voice says instead of `text` (SpeakOptions.browserText). */
+  browserText?: string;
 }
 
 /**
@@ -33,6 +35,7 @@ export default function SpeakIconButton({
   size = 'sm',
   mode,
   slow,
+  browserText,
 }: SpeakIconButtonProps) {
   const [playing, setPlaying] = useState(false);
   const alive = useRef(true);
@@ -59,7 +62,7 @@ export default function SpeakIconButton({
       return;
     }
     setPlaying(true);
-    await speak(text, { rate, owner, mode, slow });
+    await speak(text, { rate, owner, mode, slow, browserText });
     if (alive.current && gen === playGen.current) setPlaying(false);
   };
 

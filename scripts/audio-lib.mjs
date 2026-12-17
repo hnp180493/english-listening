@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Mp3Encoder } from '@breezystack/lamejs'
 import { spawn } from 'node:child_process'
-import { alignWordsToLines } from './whisper-align.mjs'
+import { alignWordsToLines, trustedLines } from './whisper-align.mjs'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /** Where clips and manifest.json go (served as /audio/ by Vite, copied next to the portable HTML). */
@@ -396,14 +396,17 @@ export function bundleAnalysis(samples, sampleRate, texts, { minGapMs = 250, fra
  * toBounds (breaths, edges), as a silence cut does. Not a pace check: the caller's per-line checks still run.
  * Returns { bounds | null, why?, lines, whisper: the alignment }.
  */
-export function planBundleSplitFromWords(samples, sampleRate, texts, words, { snapMs = 200, minQuietMs = 60, rivalShare = 0.6, ...rest } = {}) {
+export function planBundleSplitFromWords(samples, sampleRate, texts, words, { snapMs = 200, minQuietMs = 60, rivalShare = 0.6, partial = false, ...rest } = {}) {
   const k = texts?.length ?? 0
   const none = (why, whisper = null) => ({ bounds: null, why, lines: [], whisper })
   if (k < 1) return none('không có câu nào')
   const an = bundleAnalysis(samples, sampleRate, texts, rest)
   if (!an) return none('không có tiếng')
   const al = alignWordsToLines(texts, words ?? [])
-  if (!al.ok) return none(`Whisper: ${al.why}`, al)
+  // partial: a pack where only SOME lines are heard surely is cut for those lines (`trusted` in the result); the rest
+  // are left. Without it (the default) one doubtful line refuses the whole pack.
+  const sure = partial ? trustedLines(al) : al.ok ? texts.map(() => true) : null
+  if (!sure || !sure.some(Boolean)) return none(`Whisper: ${al.why}`, al)
   const { frameMs, loud, f0, f1 } = an
   const toFrame = (sec) => Math.round((sec * 1000) / frameMs)
   const minQuiet = Math.max(1, Math.round(minQuietMs / frameMs))
@@ -419,6 +422,7 @@ export function planBundleSplitFromWords(samples, sampleRate, texts, words, { sn
     f = g
   }
   const cuts = []
+  const breakWhy = []
   for (let i = 0; i < k - 1; i++) {
     const { first: aFirst, last: aLast } = al.lines[i]
     const { first: bFirst, last: bLast } = al.lines[i + 1]
@@ -435,14 +439,27 @@ export function planBundleSplitFromWords(samples, sampleRate, texts, words, { sn
     const near = runs
       .filter(([a, b]) => a >= lo && b <= hi && b > toFrame(lastWord.s) && a < toFrame(firstWord.e))
       .sort((x, y) => y[1] - y[0] - (x[1] - x[0]))
-    if (!near.length) return none(`Whisper: không có chỗ lặng nào ở chỗ ngắt sau câu ${i + 1} (${al.breaks[i].end.toFixed(2)}–${al.breaks[i].start.toFixed(2)} s)`, al)
-    if (near.length > 1 && near[1][1] - near[1][0] >= rivalShare * (near[0][1] - near[0][0])) {
-      return none(`Whisper: hai chỗ lặng gần ngang nhau ở chỗ ngắt sau câu ${i + 1}, không đoán`, al)
+    const refuse = !near.length
+      ? `Whisper: không có chỗ lặng nào ở chỗ ngắt sau câu ${i + 1} (${al.breaks[i].end.toFixed(2)}–${al.breaks[i].start.toFixed(2)} s)`
+      : near.length > 1 && near[1][1] - near[1][0] >= rivalShare * (near[0][1] - near[0][0])
+        ? `Whisper: hai chỗ lặng gần ngang nhau ở chỗ ngắt sau câu ${i + 1}, không đoán`
+        : null
+    if (refuse && !partial) return none(refuse, al)
+    if (refuse) {
+      // a break nobody can place: the two lines round it are left, and a stand-in cut keeps the other lines' edges put
+      sure[i] = false
+      sure[i + 1] = false
+      const prevEnd = cuts.length ? cuts[cuts.length - 1][1] : f0
+      const mid = Math.min(Math.max(toFrame((al.breaks[i].end + al.breaks[i].start) / 2), prevEnd), f1 - 2)
+      cuts.push([mid, mid + 1])
+      breakWhy.push(refuse)
+      continue
     }
     cuts.push(near[0])
   }
+  if (!sure.some(Boolean)) return none(breakWhy[0] ?? `Whisper: ${al.why}`, al)
   const bounds = an.toBounds(cuts)
-  return { bounds, lines: an.lineStats(bounds), whisper: al, cuts }
+  return { bounds, lines: an.lineStats(bounds), whisper: al, cuts, ...(partial ? { trusted: sure, breakWhy } : {}) }
 }
 
 /** splitBundleSpeech with the Whisper tie-break (planBundleSplitFromWords): clips, or [] with `.why`. */

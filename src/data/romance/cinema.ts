@@ -206,7 +206,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'As a kid, I was never the girl who gets the guy. I was her best friend.', vi: 'Hồi nhỏ, em chưa bao giờ là cô gái có được chàng trai. Em là bạn thân của cô ấy.', mood: 'wistful' },
         { who: 'them', en: 'This time I want to play her myself. On the big screen.', vi: 'Lần này em muốn tự đóng vai cô ấy. Trên màn ảnh lớn.', mood: 'nervous' },
         { who: 'them', en: "And I can't act in front of people.", vi: 'Mà em không diễn được trước mặt người khác.', mood: 'serious' },
-        { who: 'them', en: "You've loved someone before. Sometimes I'm scared I'm just the best friend in your story too.", vi: 'Anh từng yêu người khác rồi. Đôi khi em sợ mình cũng chỉ là cô bạn thân trong chuyện của anh.', mood: 'worried', ifEx: true },
+        { who: 'them', en: "You've loved someone before. Sometimes I'm scared I'm just the best friend in your story too.", vi: 'Anh từng yêu người khác rồi. Đôi khi em sợ mình cũng chỉ là cô bạn thân trong chuyện của anh.', mood: 'sad', ifEx: true },
         { who: 'you', en: "You're not the best friend in my story. You're the one I call first.", vi: 'Em không phải cô bạn thân trong chuyện của anh. Em là người đầu tiên anh gọi.', ifEx: true },
         { who: 'them', en: "My mom always said, 'Don't show off, Zoe.' So I never did.", vi: 'Hồi nhỏ mẹ em hay bảo: "Đừng có khoe, Zoe." Thế là em chẳng bao giờ dám.', mood: 'wistful', unlessEx: true },
         { who: 'you', en: "Being seen isn't showing off, Zoe.", vi: 'Được người ta nhìn thấy đâu phải là khoe, Zoe.', unlessEx: true },
@@ -305,7 +305,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'Then Max texted me first. Tom must have shown him the poster.', vi: 'Rồi Max nhắn cho em trước. Chắc Tom cho anh ấy xem áp phích rồi.', mood: 'nervous' },
         { who: 'them', en: "'I'll think about coming. Don't text.' That's all.", vi: '"Để anh nghĩ xem có đến không. Đừng nhắn." Thế thôi.', mood: 'hurt' },
         { who: 'them', en: 'Max taught me to edit. My first film, he sat with me every night. Every cut.', vi: 'Max dạy em dựng phim đấy. Phim đầu tiên, đêm nào anh ấy cũng ngồi cạnh em. Từng đoạn cắt.', mood: 'wistful' },
-        { who: 'them', en: 'Is it wrong to want him there?', vi: 'Muốn anh ấy có mặt hôm đó là sai à?', mood: 'worried' },
+        { who: 'them', en: 'Is it wrong to want him there?', vi: 'Muốn anh ấy có mặt hôm đó là sai à?', mood: 'sad' },
         { who: 'them', en: 'You told me to go after him that night. I never forgot that.', vi: 'Hôm đó anh bảo em đi theo anh ấy. Em chưa bao giờ quên.', mood: 'love', if: 'cinema-confess-a' },
         { who: 'them', en: "That night in the lobby was a mess. I'd still say yes again.", vi: 'Đêm ở sảnh rạp đó rối tung. Nhưng em vẫn sẽ nói có lần nữa.', mood: 'love', unless: 'cinema-confess-a' },
         { who: 'them', en: "Okay. Phone down. Hot chocolate, then we fix the sound in scene four.", vi: 'Rồi. Cất điện thoại. Uống sô-cô-la nóng, rồi mình sửa tiếng ở cảnh bốn.', mood: 'gentle' },
@@ -346,7 +346,7 @@ export const SUITOR: Suitor = {
       // year ago, not now; heard as "I'll say no", cheering her not to or taking her home is the miss, as warm as the
       // right answers (going home has its second chance: she calls the learner back)
       lines: [
-        { who: 'them', en: 'When the house is empty, I can hear myself think. I hate it.', vi: 'Rạp trống thì em nghe thấy mình nghĩ. Em ghét cái đó.', mood: 'worried', cg: 'zoe-cg-empty-seats' },
+        { who: 'them', en: 'When the house is empty, I can hear myself think. I hate it.', vi: 'Rạp trống thì em nghe thấy mình nghĩ. Em ghét cái đó.', mood: 'sad', cg: 'zoe-cg-empty-seats' },
         { who: 'you', en: 'What are you thinking about?', vi: 'Em đang nghĩ gì?' },
         { who: 'them', en: 'Iris from the Lumen is coming to the premiere. The real Lumen. In Westbay.', vi: 'Iris bên rạp Lumen sẽ đến buổi công chiếu. Rạp Lumen thật. Ở Westbay.', mood: 'nervous' },
         { who: 'them', en: "If she likes it, she'll show it there. And she wants me to make something for them.", vi: 'Chị ấy mà thích thì sẽ chiếu phim ở đó. Còn muốn em làm một phim cho rạp nữa.', mood: 'excited' },

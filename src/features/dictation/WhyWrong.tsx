@@ -6,7 +6,7 @@ import type { ClassifyResult, DictationError } from '../../core/dictation/classi
 import type { DiffUnit } from '../../core/dictation/diff';
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import { useSettings } from '../../core/settings';
-import { annotationPlayback, contradictsShown } from '../../core/playback';
+import { annotationPlayback, contradictsShown, snippetBrowserText } from '../../core/playback';
 import type { Annotation, Phenomenon, SpokenSegment } from '../../core/types';
 import AiExplain from '../ai/AiExplain';
 
@@ -59,6 +59,7 @@ export function AnnotationCard({
           <span className="dict-ann-play">
             <PlayButton
               text={speech}
+              browserText={snippetBrowserText(speech, a.spoken)}
               mode="connected"
               size="sm"
               label="Nghe"

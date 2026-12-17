@@ -552,6 +552,8 @@ export interface SpeakOptions {
    * plays; anything else uses the browser voice. It also does not release prefetchSpeech's armed clips.
    */
   auto?: boolean;
+  /** What the browser voice says instead of `text` when no clip plays (playback.snippetBrowserText: "just to" → "just tuh"). */
+  browserText?: string;
   /** Called when sound actually starts (for the AI voice: after the clip was generated). */
   onStart?: () => void;
   /**
@@ -892,7 +894,7 @@ function speakBrowser(text: string, opts: SpeakOptions, resolve: () => void, id:
   current?.settle();
   synth.cancel();
   const settings = getSettings();
-  const u = new SpeechSynthesisUtterance(text);
+  const u = new SpeechSynthesisUtterance(opts.browserText ?? text);
   const voice = opts.voice ? pickSpeakerVoice(getEnglishVoices(), opts.voice, settings.voiceURI) : pickVoice(settings.voiceURI);
   if (voice) {
     u.voice = voice;

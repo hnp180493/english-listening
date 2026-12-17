@@ -21,6 +21,7 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { guardBrowser } from './gentle.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -85,6 +86,7 @@ async function place(p) {
   const port = 9750 + Math.floor(Math.random() * 150);
   const flags = [`--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--disable-extensions', '--use-gl=angle', '--use-angle=d3d11', '--ignore-gpu-blocklist', `--window-size=${W},${H}`, '--mute-audio', 'about:blank'];
   const proc = spawn(exe, has('headed') ? flags : ['--headless=new', '--enable-gpu', '--hide-scrollbars', ...flags], { stdio: 'ignore' });
+  guardBrowser(proc, { maxMin: 60 });
   let ws;
   try {
     let wsUrl = null;

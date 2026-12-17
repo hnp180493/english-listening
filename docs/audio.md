@@ -279,6 +279,20 @@ local speech recognizer, which tells where each line's words end. The owner appr
     "the whole town" heard "the hotel". Some are Gemini's, some Whisper's: listen before remaking.
   - Nobody has listened to a rescued clip yet.
 
+### Per line (`--cut-packs --per-line`, 2026-12-17)
+
+A pack is no longer lost for one doubtful line. With `--per-line` (Whisper path only; `--packs a,b` limits it to packs
+whose name has a piece), `planBundleSplitFromWords` gets `partial: true`: the lines Whisper heard surely are cut, the
+others are left. A line is surely heard (`whisper-align.mjs trustedLines`) when it matches at least 0.9
+(`WHISPER_LINE_SIM_PER_LINE`, stricter than the 0.75 of a whole pack, because nothing vouches for the rest), no word of
+4+ letters is unheard, and the breaks on both sides have their edge words matching (≥ 0.6) with no overlap; a break with
+no quiet or two alike leaves the two lines round it (a stand-in cut keeps the others' edges put). Each kept line must
+also pass the same pace checks as before; the rest stays missing. A pack that still has lines without a clip stays in
+`packs/left` with `partial: { cutBy, keys, left }`; once every line has a clip it goes to `packs/done`. Lines that
+already have a clip are never written again. Thresholds are unchanged. Checked 2026-12-17 on the 13 packs of `left`
+that still had missing lines: 17 clips, each transcribed alone by small.en and base.en. Two of the 19 first cut were
+taken out again (a take saying "It's still…" for "Still…", a "Higher" heard as "Hire" / "Hi").
+
 ### Remaking chosen clips (`--keys k1,k2`)
 
 `--keys` asks again for exactly these clips (keys of the inventory: the admin `?who=` page and `<key>.mp3` show them),

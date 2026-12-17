@@ -425,7 +425,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'When I was eleven, I lost a glove on my first day of school.', vi: 'Hồi em mười một tuổi, ngày đầu đi học em làm mất một chiếc găng tay.', mood: 'sad' },
         { who: 'them', en: "I didn't have the English to ask. So I walked home with one cold hand.", vi: 'Em không biết tiếng Anh để hỏi. Thế là em đi bộ về nhà, một bàn tay lạnh cóng.', mood: 'sad' },
         { who: 'narr', vi: 'Amira chìa bàn tay ra. Ngón tay trống trơn, chỉ còn một vệt da nhạt màu nơi chiếc nhẫn từng nằm.', cg: 'amira-cg-empty-finger' },
-        { who: 'them', en: "Mum's ring. It's gone. I've looked in every sack. Twice.", vi: 'Nhẫn của mẹ. Mất rồi. Em lục từng bao. Hai lần.', mood: 'worried' },
+        { who: 'them', en: "Mum's ring. It's gone. I've looked in every sack. Twice.", vi: 'Nhẫn của mẹ. Mất rồi. Em lục từng bao. Hai lần.', mood: 'sad' },
         { who: 'them', en: "And I won't tell Mum. Not until it's back on my hand.", vi: 'Và em sẽ không nói với mẹ. Chừng nào nó chưa về lại tay em.', mood: 'sad' },
         { who: 'narr', vi: 'Trưa, Jonah hát ở góc chợ như mọi ngày. Bạn kéo Amira tới, len qua đám đông.' },
         { who: 'other', as: 'jonah', en: 'Small, gold, a green stone? It came in during the rain song.', vi: 'Nhỏ, vàng, đá xanh lá à? Nó rơi vào mũ tôi lúc hát bài mưa.' },

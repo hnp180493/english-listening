@@ -194,6 +194,28 @@ export function annotationPlayback(
 }
 
 /**
+ * A weak word at the END of a snippet, spelled so the browser voice still says it weakly. Windows SAPI (Microsoft
+ * David, phonemes measured 2026-12-17): "Jusst to" ends in /tʊ/, heard as "tu", while the card shows "jus tə";
+ * "Jusst tuh" ends in /tʌ/. "is a" → /eɪ/, "is uh" → /ʌ/; "for" → /fɔr/, "fer" → /fər/. "the" is weak as it is
+ * ("in the" → /ðə/; "thuh" is read /θʊ/), and so is "of".
+ */
+const WEAK_END: Record<string, string> = { to: 'tuh', a: 'uh', for: 'fer' };
+
+/**
+ * What the BROWSER voice gets for a snippet (SpeakOptions.browserText), or undefined when its own text is right: a
+ * phrase of several words ending in "to" / "a" / "for" while the screen shows that word reduced. The snippet's text,
+ * which is the key of its shipped clip, stays as it is.
+ */
+export function snippetBrowserText(speech: string | null | undefined, shown: string): string | undefined {
+  const words = (speech ?? '').trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) return undefined;
+  const last = bare(words[words.length - 1]);
+  const weak = WEAK_END[last];
+  if (!weak || bare(shown.trim().split(/\s+/).pop() ?? '') === last) return undefined;
+  return [...words.slice(0, -1), weak].join(' ');
+}
+
+/**
  * Rate of a "natural speed" playback (drill chunks, shadowing model, annotation ▶): the learner's Settings rate,
  * slower or faster (0,5×–1,5×), so one setting governs every normal-speed button. The dedicated slow / careful
  * buttons keep their own rates; the checkup keeps CHECKUP_RATE.

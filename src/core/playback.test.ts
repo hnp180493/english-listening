@@ -211,6 +211,28 @@ describe('contradicting ▶ buttons are hidden', async () => {
   });
 });
 
+describe('snippetBrowserText: a weak word at the end stays weak in the browser voice', async () => {
+  const { snippetBrowserText, annotationPlayback } = await import('./playback');
+  it('respells the last word when the card shows it reduced', () => {
+    expect(snippetBrowserText('Jusst to', 'jus tə')).toBe('Jusst tuh');
+    expect(snippetBrowserText('went to', 'wen tə')).toBe('went tuh');
+    expect(snippetBrowserText('is a', 'izə')).toBe('is uh');
+  });
+  it('leaves everything else alone', () => {
+    expect(snippetBrowserText('hafta', 'hafta')).toBeUndefined();
+    expect(snippetBrowserText('used to', 'used to')).toBeUndefined(); // nothing reduced is shown
+    expect(snippetBrowserText('to the', 'tə thə')).toBeUndefined(); // the voice says "the" weakly by itself
+    expect(snippetBrowserText('to', 'tə')).toBeUndefined(); // alone: the button is hidden
+    expect(snippetBrowserText(null, 'tə')).toBeUndefined();
+  });
+  it('is what the card of "Just to the park." sends', () => {
+    const r = decode('Just to the park.');
+    const a = r.annotations.find((x) => x.original.toLowerCase() === 'just to')!;
+    expect(a.spoken).toBe('jus tə');
+    expect(snippetBrowserText(annotationPlayback(a, r.segments), a.spoken)).toBe('Jusst tuh');
+  });
+});
+
 describe('segmentTapPlayback', () => {
   const segs = [
     { written: "when's", spoken: "wen's", speak: undefined },
