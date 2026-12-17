@@ -7,12 +7,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BusFront, Heart, Phone } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
-import { daysOld, kidAge, kidsOf, partnerOf, type Kid } from '../../../core/town/life';
+import { daysOld, kidAge, kidsOf, partnerOf, relationsOf, type Kid } from '../../../core/town/life';
 import { custodyToday } from '../../../core/town/drama';
-import { finishDrama, finishRomanceStep, townRomanceSteps, useTownLife } from '../../../core/town/lifeStore';
+import { finishBreakUp, finishDrama, finishRomanceStep, townRomanceSteps, useTownLife } from '../../../core/town/lifeStore';
 import { BOUQUET, CONFESS_HEARTS, loveListOpen, loveOpensOn, marriedLife, PROPOSE_HEARTS, RING, romanceStatus, sceneMemory, type RomanceStep, type RomanceWhere } from '../../../core/town/romance';
 import { remembered, suitorScenes, type ChatOption, type RomanceScene } from '../../../core/town/romanceTypes';
-import { isBranching } from '../../../core/town/romanceBranch';
+import { BOND_LOW_FLAG, isBranching, type SceneMemory } from '../../../core/town/romanceBranch';
+import { breakupSceneOf } from '../../../core/town/breakup';
 import { ADMIN } from '../../../core/admin';
 import { useTownProgress } from '../../../core/town/store';
 import { friendGold, friendHearts, giftInHand } from '../../../core/town/friendship';
@@ -73,7 +74,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
   // a branching scene (docs/romance-branching.md §6): the heart beside their name as a choice lands, up or down
   const [pulse, setPulse] = useState<{ up: boolean; n: number } | null>(null);
   // the admin sandbox (core/admin): a scene played again to try its branches, recorded nowhere
-  const [replay, setReplay] = useState<{ placeId: string; scene: RomanceScene } | null>(null);
+  const [replay, setReplay] = useState<{ placeId: string; scene: RomanceScene; lowBond?: boolean } | null>(null);
   const [replayed, setReplayed] = useState<{ placeId: string; scene: RomanceScene } | null>(null);
   // options picked in an earlier play (the real one, or a replay this time): shown quieter on a replay, as a VN marks them
   const [replaySeen, setReplaySeen] = useState<ReadonlySet<string>>(() => new Set());
@@ -110,9 +111,9 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
     setNote(null);
     playSfx('task', sound);
   };
-  const begin = (s: RomanceStep, replayScene?: RomanceScene) => {
+  const begin = (s: RomanceStep, replayScene?: RomanceScene, lowBond?: boolean) => {
     if (replayScene) {
-      setReplay({ placeId: s.placeId, scene: replayScene });
+      setReplay({ placeId: s.placeId, scene: replayScene, ...(lowBond !== undefined ? { lowBond } : {}) });
       setSceneMood(null);
       setLineMood(null);
       setLineWear(null);
@@ -122,11 +123,15 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
       return;
     }
     if (s.kind === 'break-up') {
-      // a breakup is a decision, not a scene: asked once
-      if (!window.confirm(tr('Chia tay thật à? Một tuần sau mới tỏ tình được với người khác.'))) return;
-      const r = finishDrama(s, { ok: true, hits: [], notes: {} });
-      if (r.ok) ended(s, true);
-      return;
+      // asked once, with what it really costs: with nobody else dated, a week before anybody new (core/town/drama courtAgainAt)
+      const others = relationsOf(life, now).active.length > 1;
+      if (!window.confirm(tr(others ? 'Chia tay thật à? Bạn vẫn còn người khác nên không phải chờ để tỏ tình với ai khác.' : 'Chia tay thật à? Một tuần sau mới tỏ tình được với người khác.'))) return;
+      // a resident with a scene: it is played, and the break-up is written when it ends (core/town/lifeStore finishBreakUp)
+      if (!s.scene) {
+        const r = finishDrama(s, { ok: true, hits: [], notes: {} });
+        if (r.ok) ended(s, true);
+        return;
+      }
     }
     setPlaying(s);
     setSceneMood(null);
@@ -204,7 +209,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
 
   // the admin's replay of a scene: played as the route stands now, nothing recorded
   if (replay && !playing) {
-    const mem = sceneMemory(life, replay.placeId, now);
+    const mem: SceneMemory = replay.lowBond !== undefined ? { flags: new Set(replay.lowBond ? [BOND_LOW_FLAG] : []) } : sceneMemory(life, replay.placeId, now);
     const scene = remembered(replay.scene, mem.flags, mem);
     return (
       <div className="town-love">
@@ -251,7 +256,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
   if (playing && playing.scene && (playing.kind !== 'baby' || baby)) {
     const branching = isBranching(playing.scene);
     const done = (choice: ChatOption | null, d: SceneDone) => {
-      const r = finishRomanceStep(playing, d.picks.length ? d.picks : choice ? { id: choice.id, points: choice.points } : null, playing.kind === 'baby' ? (baby ?? undefined) : undefined);
+      const r = playing.kind === 'break-up' ? finishBreakUp(playing, d.picks) : finishRomanceStep(playing, d.picks.length ? d.picks : choice ? { id: choice.id, points: choice.points } : null, playing.kind === 'baby' ? (baby ?? undefined) : undefined);
       setPlaying(null);
       setBaby(null);
       setPulse(null);
@@ -273,12 +278,14 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
             <Portrait placeId={playing.placeId as PlaceId} name={nameOf(playing.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? openingMood(playing.kind)} world outfit={lineWear ?? stepOutfit(playing.kind)} pose={linePoseNow ?? stepPose(playing.kind)} />
           </span>
           <h3 className="town-love-title">
-            {playing.label}
+            {playing.kind === 'break-up' ? tl`Trò chuyện với ${nameOf(playing.placeId)}` : playing.label}
             {branching && pulse && <HeartPulse key={pulse.n} up={pulse.up} />}
           </h3>
         </div>
         <StoryChat
           onPick={(o) => {
+            // (a break-up has no score and no verdict: no blush, no heart going up or down)
+            if (playing.kind === 'break-up') return;
             setSceneMood(pickedMood(playing.kind, o.points));
             if (branching) setPulse((p) => ({ up: o.points > 0, n: (p?.n ?? 0) + 1 }));
           }}
@@ -419,7 +426,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
             Chơi lại cảnh này
           </button>
         )}
-        {ADMIN && <AdminReplay placeId={open} onPlay={(scene) => begin({ ...REPLAY_STEP, placeId: open }, scene)} />}
+        {ADMIN && <AdminReplay placeId={open} onPlay={(scene, low) => begin({ ...REPLAY_STEP, placeId: open }, scene, low)} />}
       </div>
     );
   }
@@ -479,15 +486,25 @@ function HeartPulse({ up }: { up: boolean }) {
 }
 
 /** The admin sandbox (core/admin): every scene of the route with a choice, to play again without recording anything. */
-function AdminReplay({ placeId, onPlay }: { placeId: string; onPlay: (scene: RomanceScene) => void }) {
+function AdminReplay({ placeId, onPlay }: { placeId: string; onPlay: (scene: RomanceScene, lowBond?: boolean) => void }) {
   const suitor = suitorOf(placeId);
   if (!suitor) return null;
   const scenes = suitorScenes(suitor).filter((s) => s.choice || s.choices?.length);
   const list = [...scenes.filter(isBranching), ...scenes.filter((s) => !isBranching(s))];
+  const breakup = breakupSceneOf(placeId);
   return (
     <details className="town-love-admin">
       <summary>Admin: chơi lại một cảnh (không ghi điểm)</summary>
       <ul>
+        {breakup &&
+          ([false, true] as const).map((low) => (
+            <li key={'bu' + low}>
+              <span>{low ? 'Chia tay (độ thân thấp)' : 'Chia tay (độ thân cao)'}</span>
+              <button type="button" className="btn btn-sm btn-ghost" onClick={() => onPlay(breakup, low)}>
+                Chơi lại
+              </button>
+            </li>
+          ))}
         {list.map((s) => (
           <li key={s.id}>
             <span>{s.title}</span>

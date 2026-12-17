@@ -70,7 +70,7 @@ const rules: Record<string, string> = {
   'nơi hẹn': 'date spot',
   'Cần {} tim (đang {})': 'Needs {0} {0|heart|hearts} (you have {1})',
   'Cần một bó hoa (Tiệm quà)': 'Needs a bouquet (Gift shop)',
-  'Nghe hết tập {} của {} trước đã': "Finish {1}'s episode {0} first",
+  'Nghe hết tập {} của {} trước đã': 'Finish {1}\'s episode {0} first',
   'Chuyện hồi hai người chưa hẹn hò.': 'This was before you two were dating.',
   '{} còn giận vì mấy tin nhắn. Nhắn xin lỗi cho tử tế, hoặc chờ vài tiếng.': '{0} is still upset about your texts. Text a real apology, or wait a few hours.',
   'Tỏ tình': 'Confess',
@@ -277,6 +277,9 @@ const rules: Record<string, string> = {
   'Bạn đã đủ {} xu mua căn nhà đang bán trong xóm nhà: có nhà thì sắm đồ, mời khách, ở cùng gia đình.': 'You have the {0} xu for the house for sale in the neighborhood: with a home you can furnish it, invite guests and live with your family.',
   'Mở khi bạn có món đồ hoặc danh hiệu đầu tiên.': 'Opens when you have your first item or title.',
   'Để {} nguôi đã, mai hãy tìm': 'Let {0} calm down, come back tomorrow',
+  'Lặng lẽ đi': 'Leave quietly',
+  'Bạn rời đi thế nào?': 'How do you leave?',
+  'Bạn nói với họ thế nào?': 'How do you tell them?',
 };
 
 export default rules;

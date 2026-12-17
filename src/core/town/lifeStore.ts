@@ -14,6 +14,7 @@ import { addGiftCount, townDay } from './progress';
 import { untoldEpisode } from './episodes';
 import { BOUQUET, CONFESS_HEARTS, homeQuarrelStep, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
 import { BOND_LOW_FLAG, type PickMade } from './romanceBranch';
+import { breakupResult } from './breakup';
 import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownCelebration } from './store';
 import { isBuilt } from './economy';
 import { saturdayGuest } from './westbayVisit';
@@ -192,6 +193,23 @@ export interface DramaResult {
   hits: string[];
   /** Per notebook key: the value noted and whether it was the right one. */
   notes: Record<string, { value: string; right: boolean }>;
+}
+
+/**
+ * The break-up scene played to its end (./breakup, docs/town.md "Chia tay"): the break-up is written ONCE, now, with the
+ * reason, the bond and how the learner left (the book's 'broke-up' event). Nothing is written before the end, so leaving
+ * the scene or reloading the page midway changes nothing. Refused (ok false) when the step is not ready any more (already
+ * ended, here or in another tab) or the picks do not make a whole scene. No points, no note.
+ */
+export function finishBreakUp(step: RomanceStep, picks: readonly { key: string; id: string }[], now: number = Date.now()): RomanceDone {
+  const none: RomanceDone = { ok: false, points: 0, celebrations: [] };
+  const fresh = townRomanceSteps(step.placeId, now, step.where).find((s) => s.kind === 'break-up');
+  const result = breakupResult(step.placeId, picks);
+  if (!fresh?.ready || !fresh.scene || !result) return none;
+  const life = loadTownLife();
+  const next = withEvent(life, { kind: 'broke-up', who: step.placeId, at: now, o: 'you', why: result.why, bond: fresh.memory?.flags.has(BOND_LOW_FLAG) ? 'low' : 'high', leave: result.leave });
+  if (next === life) return none;
+  return { ok: writeLife(next), points: 0, celebrations: [] };
 }
 
 /**

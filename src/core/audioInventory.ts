@@ -61,6 +61,7 @@ import { PLAYER_FEMALE, romanceAudioText, romanceVoice, type SceneCast } from '.
 import { dramaClipLines } from './town/dramaAudio';
 import { affectionClipLines } from './town/affectionLines';
 import { LIFE_GREETINGS } from '../data/gossip/greetings';
+import { breakupGreetingLines, breakupSceneOf, type BreakupGreeting } from './town/breakup';
 import { RIDE_SHOUTS, type RideShout } from '../data/rideShouts';
 import type { LifeGreeting } from './town/gossip';
 import { STREET_TALKS } from '../data/streetTalks';
@@ -201,7 +202,7 @@ export interface InventoryContent {
   /** "Thân mật" (core/town/affectionLines): what the partners and the children say in an act, in each voice. */
   affection?: ReturnType<typeof affectionClipLines>;
   /** "The town knows" (core/town/gossip.ts): each resident's two greetings about the learner's life, connected only (useGreeting plays them connected). */
-  lifeGreetings?: readonly LifeGreeting[];
+  lifeGreetings?: readonly (LifeGreeting | BreakupGreeting)[];
   /** A keeper's shout when their vehicle is taken (data/rideShouts.ts): the town's keepers only, connected only (RideButton plays it connected). */
   rideShouts?: readonly RideShout[];
   /** Westbay's fixed lines in their speakers' Gemini voices (core/town/westbayLines), in the optional groups. */
@@ -238,7 +239,8 @@ export function defaultInventoryContent(): InventoryContent {
     cityJobs: CITY_JOBS,
     drama: dramaClipLines(),
     affection: affectionClipLines(),
-    lifeGreetings: LIFE_GREETINGS,
+    // (and what the ex and named neighbours say in the week after a break-up: core/town/breakup)
+    lifeGreetings: [...LIFE_GREETINGS, ...breakupGreetingLines()],
     rideShouts: RIDE_SHOUTS,
     westbay: westbayClipLines(),
     townScenes: townSceneClipLines(),
@@ -614,6 +616,9 @@ function addRomance(c: Collector, { suitors, kids, kidTopics = [] }: NonNullable
   };
   for (const s of suitors) {
     for (const scene of suitorScenes(s)) sayScene(scene, { placeId: s.placeId });
+    // the break-up scene (core/town/breakup): the partner in their own voice, the learner's shared lines once per voice
+    const breakup = breakupSceneOf(s.placeId);
+    if (breakup) sayScene(breakup, { placeId: s.placeId });
     for (const kid of ['boy', 'girl'] as const) for (const scene of [...kids.baby, ...kids.toddler, ...kids.child]) sayScene(scene, { placeId: s.placeId, kid });
   }
   // a child's questions about home (data/romance/kidTopics): only the child's lines, in both children's voices (the

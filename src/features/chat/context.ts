@@ -16,6 +16,9 @@ import { suitorOf } from '../../data/romance';
 import { suitorScenes, type RomanceScene } from '../../core/town/romanceTypes';
 import { TOWN_PLACES, townPlace } from '../../data/town';
 import { PERSONAS, type PersonaStage } from './personas';
+import { breakupNote, lastBreakup } from '../../core/town/breakup';
+import { loadChatThreads } from '../../core/chat/store';
+import { threadOf } from '../../core/chat/threads';
 
 const DAY_MS = 86_400_000;
 
@@ -239,6 +242,10 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   const close = relation === 'married' || relation === 'engaged' || ((relation === 'dating' || relation === 'none') && hearts >= 8);
   const secret = brief?.secret && close ? brief.secret : undefined;
   const facts = (residentArc(who)?.facts ?? []).filter((f) => f.vi.trim() && knowsFact(progress, f.id));
+  // how the break-up went, for the ex's first text afterwards (only while they have not texted since)
+  const last = relation === 'ex' ? lastBreakup(life, who) : null;
+  const rec = last && union?.ended?.at === last.at ? last : null;
+  const breakup = breakupNote(rec, !!rec && threadOf(loadChatThreads(), who).msgs.some((m) => m.from === 'them' && m.at > rec.at));
   return {
     who,
     name,
@@ -253,6 +260,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
     ties: [...tiesBesides(life, who, now), ...friendsBesides(progress, life, who, now)],
     remembers: facts.filter((f) => f.id.startsWith('you:')).map((f) => f.vi),
     recent: recentLines(union, now),
+    ...(breakup ? { breakup } : {}),
     moments: sharedMoments(life, who),
     when: whenLine(now),
   };

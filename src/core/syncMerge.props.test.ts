@@ -253,7 +253,8 @@ describe('merger laws', () => {
           const who = pick(['cafe', 'park', 'Bad Id']);
           const at = pick([T0, T0 + 3, T0 + 9, T0 + 86400000 * 4]);
           const id = maybe(0.9) ? `${kind}-${who}-${at}` : 'forged-1';
-          return [id, { kind, who, at, o: pick([undefined, 'you', 'them', 'missed']), ok: pick([undefined, true, false]) }];
+          // (a break-up through the scene also carries why / bond / leave: all three or none are kept, core/town/life parseEvent)
+          return [id, { kind, who, at, o: pick([undefined, 'you', 'them', 'missed']), ok: pick([undefined, true, false]), why: pick([undefined, 'a', 'b', 'c', 'x']), bond: pick([undefined, 'low', 'high', 'mid']), leave: pick([undefined, 'kind', 'friends', 'quiet', 'x']) }];
         }),
       ),
       seen: townDays.slice(ri(50), 60).filter(() => maybe(0.3)),

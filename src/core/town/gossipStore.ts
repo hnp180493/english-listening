@@ -8,6 +8,7 @@ import { KEYS, loadJSON } from '../storage';
 import { cityCastVoice, cityLineText } from './cityAudio';
 import { parseTownLife, type TownLife } from './life';
 import { benchStory, gossipScene, hostLine, lifeGreeting, radioItem, radioStories, streetLifeLine, type LifeGreeting } from './gossip';
+import { breakupGreeting, type BreakupGreeting } from './breakup';
 import { queueRadioNews } from './radioNews';
 import type { ListenScene } from './sceneTypes';
 import { loadTownProgress } from './store';
@@ -54,6 +55,15 @@ export const LIFE_GREETING_PLAYS = 2;
 export function lifeGreetingNow(placeId: string, plays: (id: string) => number, now: number = Date.now()): LifeGreeting | null {
   const g = lifeGreeting(placeId, lifeNow(), now, LIFE_GREETINGS);
   return g && plays(g.id) < LIFE_GREETING_PLAYS ? g : null;
+}
+
+/**
+ * What the ex or a named neighbour says about the learner's break-up in the 7 days after it (core/town/breakup, the approved
+ * lines of data/romance/breakup): the ex when the learner stops by them, a neighbour when the learner is near them. Said in
+ * their own voice, from a clip. `plays`: how often this browser said a line. Null when nothing is due.
+ */
+export function breakupGreetingNow(placeId: string, plays: (id: string) => number, now: number = Date.now()): BreakupGreeting | null {
+  return breakupGreeting(placeId, lifeNow(), now, plays);
 }
 
 /** Stories queued for Bay FM in this session (once each: a bulletin heard through drops it, ./radioNews). */

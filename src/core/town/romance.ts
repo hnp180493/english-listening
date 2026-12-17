@@ -20,6 +20,7 @@ import { anniversaryNow, coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgai
 import { anniversaryDayScene, anniversaryForgotScene, anniversaryLabel, anniversaryTellScene } from './anniversary';
 import { KID_TOPIC_SCENES } from '../../data/romance/kidTopics';
 import { confrontScene } from './confront';
+import { breakupMemory, breakupSceneOf } from './breakup';
 import { remembered, type RomanceScene, type StoryChapter, type Suitor } from './romanceTypes';
 import { BOND_LOW_FLAG, BOND_PART, heardRight, proposalEnding, routeBond, sceneOpen, setFlags, type SceneMemory } from './romanceBranch';
 import type { DramaScene, QuarrelCause } from './dramaTypes';
@@ -146,6 +147,11 @@ function mapped(step: RomanceStep, where: RomanceWhere, now: number, present = f
 
 /** A step whose scene happens at a place still an empty lot waits for it ("Cần xây Rạp phim trước"). */
 function placed(step: RomanceStep, facts: RomanceFacts): RomanceStep {
+  // a break-up is played at the partner's own place; one not built yet gives way to where the player is (nothing waits for it)
+  if (step.kind === 'break-up') {
+    const own = ownSpot(step.placeId, 'town', () => false);
+    return { ...step, spot: own && (!facts.built || facts.built(step.placeId)) ? own : null };
+  }
   const spot = step.scene ? sceneSpot(step.scene.id) : null;
   const out = { ...step, spot };
   if (spot?.kind === 'place' && facts.built && !facts.built(spot.id) && step.ready) {
@@ -243,7 +249,7 @@ export function romanceSteps(life: TownLife, placeId: string, facts: RomanceFact
   // out here; a flag the scene's own choices set waits for them (./romanceBranch scenePath)
   const memory = sceneMemory(life, placeId, now);
   const steps = stepsOf(life, placeId, facts, now, memory.flags)
-    .map((s) => (s.scene ? { ...s, scene: remembered(s.scene, memory.flags, memory), memory } : s))
+    .map((s) => (s.scene ? (s.kind === 'break-up' ? { ...s, memory: breakupMemory(life, placeId) } : { ...s, scene: remembered(s.scene, memory.flags, memory), memory }) : s))
     .map((s) => (townPlace(placeId) ? placed(s, facts) : s))
     .map((s) => mapped(s, where, now, !!facts.present));
   // the place noted for today's meeting (./drama marriedNow), for staging it there
@@ -388,7 +394,8 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
   const again = rel.unions.some((x) => x.who === placeId && x !== u);
   const datesNeeded = again ? 1 : 3;
   if (u.stage === 'dating' || u.stage === 'engaged') {
-    const breakUp: RomanceStep = { kind: 'break-up', placeId, scene: null, label: 'Chia tay', ready: true, need: null };
+    // dating a resident who has a break-up scene (data/romance/breakup): it is played; engaged, Westbay: only the question
+    const breakUp: RomanceStep = { kind: 'break-up', placeId, scene: u.stage === 'dating' ? breakupSceneOf(placeId) : null, label: 'Chia tay', ready: true, need: null };
     if (u.stage === 'dating') {
       // the ones dated at the same time have it out together first (M5)
       const group = confrontNow(life, now);

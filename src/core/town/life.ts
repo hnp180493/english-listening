@@ -92,6 +92,13 @@ export interface LifeEvent {
   o?: string;
   /** Heard right / made up / remembered. */
   ok?: boolean;
+  /**
+   * A 'broke-up' made through the break-up scene (./breakup): the reason the learner gave ('a' not right for each other, 'b'
+   * fights, 'c' someone else), how close the two were ('low' = BOND_LOW_FLAG), how the learner left. All three or none.
+   */
+  why?: 'a' | 'b' | 'c';
+  bond?: 'low' | 'high';
+  leave?: 'kind' | 'friends' | 'quiet';
 }
 
 export interface Kid {
@@ -192,6 +199,12 @@ export function parseEvent(id: string, raw: unknown): LifeEvent | null {
   if (typeof raw.other === 'string' && isId(raw.other)) e.other = raw.other;
   if (typeof raw.o === 'string' && VALUE.test(raw.o)) e.o = raw.o;
   if (typeof raw.ok === 'boolean') e.ok = raw.ok;
+  // the break-up scene's memory: all three kept or none (a half-written one is dropped, never guessed)
+  if (kind === 'broke-up' && (raw.why === 'a' || raw.why === 'b' || raw.why === 'c') && (raw.bond === 'low' || raw.bond === 'high') && (raw.leave === 'kind' || raw.leave === 'friends' || raw.leave === 'quiet')) {
+    e.why = raw.why;
+    e.bond = raw.bond;
+    e.leave = raw.leave;
+  }
   return e;
 }
 

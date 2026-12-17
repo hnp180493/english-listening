@@ -38,6 +38,11 @@ export interface ChatContext {
   remembers: readonly string[];
   /** Recent things between them (short English notes: "they went on their second date", "a quarrel, made up"). */
   recent: readonly string[];
+  /**
+   * How a break-up made through the scene went (core/town/breakup breakupNote): the reason, how they took it, and the gist of
+   * their first text afterwards. Only until they have texted since: one text, then it is their own.
+   */
+  breakup?: string;
   /** Scenes of their story the two lived through, oldest first (Vietnamese notes; the second person is the learner). */
   moments?: readonly string[];
   /** The learner's local time, e.g. "Saturday evening". */
@@ -145,6 +150,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     c.known.length ? `- ${you} knows these things about you (notes in Vietnamese): ${c.known.slice(0, NOTE_MAX).join('; ')}.` : '',
     c.remembers.length ? `- You remember this about ${you} (notes in Vietnamese): ${c.remembers.slice(0, NOTE_MAX).join('; ')}.` : '',
     c.recent.length ? `- Lately: ${c.recent.slice(0, 6).join('; ')}.` : '',
+    c.breakup ? `- How it ended between you two (true, you were there): ${c.breakup}` : '',
     c.moments?.length ? `- What happened between you two so far, oldest first (true, you were there; notes in Vietnamese, where the second person is ${you}): ${c.moments.join(' | ')} Remember it as your own life: never deny it, never retell it unasked.` : '',
     c.ties?.length ? `- ${you}'s relationships with other people (true, you know about them): ${c.ties.join('; ')}. They touch you as they would a real person in your place: trust, jealousy, worry or nothing at all, by your own character, what you two are to each other and what has happened. Bring them up only when it comes naturally.` : '',
     c.people?.length ? `- The people around you in town and in Westbay, the city nearby (names and places or jobs, notes in Vietnamese): ${c.people.join(', ')}. You know who they are; a name that is not here is someone you do not know.` : '',

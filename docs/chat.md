@@ -346,3 +346,7 @@ says why and what helps, and "Hẹn hò & gia đình" opens when making up is po
 meanwhile. Upset = a quarrel not made up, living apart, a filing, days asked for (`affection.ts upsetOf`), or the moods of their own
 texts in the last 2 hours (`core/chat/upset.ts`: a "pout" or two "sad", over once they text warmly, after three plain replies, or with
 time; no AI call). The hug wheel follows the texts too. Westbay's quick chats are not covered. The 2 hours are a guess.
+
+### 10.x An ex after a break-up scene (2026-12-17)
+
+When the break-up was played as a scene (docs/town.md §42), the ex's FIRST text carries what happened: `ChatContext.breakup` (`breakupNote`, `features/chat/context.ts`) tells the prompt the reason, how the ex took it by bond, how the learner left and the idea of the draft for that case. It is only in the prompt until the ex has texted since the break-up. No new request and no new schedule: the text still comes by the old rule (3–5 game days, page in front, key set).
