@@ -19,6 +19,7 @@ import { avatarCadence } from '../town/three/chars/vrmGait';
 import { Umbrellas } from '../town/three/scene/umbrellas';
 import type { CharAction } from '../town/three/contracts';
 import type { WeddingRole } from '../town/three/chars/wedding';
+import { OUTFIT_OF, type SceneOutfit } from '../town/three/chars/outfits';
 import { FACES, VRM_IDS, vrmFor } from '../../data/townVrm';
 // (Westbay's people, for the sheet of older faces: their looks register with the cast)
 import '../town/city/cityLooks';
@@ -342,7 +343,102 @@ async function drawWedding(cells: readonly (HTMLCanvasElement | null)[], who: re
   }
 }
 
-const ACTIONS: readonly Act[] = WEDDING_SHEET
+/**
+ * `…?outfits` in the address: the date and home outfits (chars/vrmOutfits.ts, chars/outfits.ts) of everybody who has a
+ * drawn date / home portrait, each beside that portrait: everyday clothes, the date's, the home's; each from the front,
+ * three-quarters, the back and mid-stride side on. `…?outfits=park,cinema` shows only those; `&big` draws them larger.
+ */
+const OUTFITS_SHEET = typeof window !== 'undefined' && window.location.hash.includes('outfits');
+const OUTFITS_ONLY = typeof window !== 'undefined' ? (/outfits=([\w,.-]+)/.exec(window.location.hash)?.[1] ?? '').split(',').filter(Boolean) : [];
+interface OutfitRow {
+  id: string;
+  scene: SceneOutfit | null;
+  name: string;
+  /** The drawn portrait that goes beside it (public/portraits, no extension). */
+  portrait: string;
+}
+const OUTFIT_VIEWS: readonly { key: string; yaw: number; walk?: boolean; near?: boolean }[] = [
+  { key: 'bust-front', yaw: Math.PI / 2, near: true },
+  { key: 'bust-three-quarter', yaw: Math.PI / 2 - 0.45, near: true },
+  { key: 'front', yaw: Math.PI / 2 },
+  { key: 'three-quarter', yaw: Math.PI / 2 - 0.7 },
+  { key: 'back', yaw: -Math.PI / 2 + 0.4 },
+  { key: 'walk', yaw: 0.15, walk: true },
+];
+function outfitRows(): OutfitRow[] {
+  return Object.keys(OUTFIT_OF).flatMap((id) => {
+    const name = townPlace(id)?.resident ?? id;
+    const rows: OutfitRow[] = [{ id, scene: null, name: `${name}: đồ thường`, portrait: id }];
+    for (const scene of ['date', 'home'] as const) if (OUTFIT_OF[id]?.[scene]) rows.push({ id, scene, name: `${name}: ${scene === 'date' ? 'đồ hẹn hò' : 'đồ ở nhà'}`, portrait: `${id}-${scene}-front` });
+    // (`?outfits=park` all of one person's, `?outfits=park.date` one outfit, `park.everyday` none)
+    return rows.filter((r) => !OUTFITS_ONLY.length || OUTFITS_ONLY.includes(r.id) || OUTFITS_ONLY.includes(`${r.id}.${r.scene ?? 'everyday'}`));
+  });
+}
+
+/** One person in a date or home outfit (or none), drawn from each view. */
+async function drawOutfit(cells: readonly (HTMLCanvasElement | null)[], id: string, scene: SceneOutfit | null, views: readonly { yaw: number; walk?: boolean; near?: boolean }[], w: number, h: number): Promise<void> {
+  for (const walk of [false, true]) {
+    const mine = views.map((v, i) => ({ ...v, i })).filter((v) => !!v.walk === walk && cells[v.i]);
+    if (!mine.length) continue;
+    const ch = OTHERS[id] ? createPerson(id, OTHERS[id]) : createPerson(id);
+    const v0 = vrmFor(id, ch.look, import.meta.env.BASE_URL);
+    await wearVrm(ch, v0.url, v0);
+    ch.setHeading(Math.PI / 2, true);
+    ch.setAction(walk ? 'walk' : 'idle');
+    let seconds = 1;
+    const speed = walk ? 1.6 : 0;
+    if (walk) {
+      const top = ch.headTop(at.set(0, 0, 0)).y - ch.root.position.y;
+      const cadence = avatarCadence(speed, top);
+      const cycle = cadence > 0 ? 2 / cadence : 1;
+      seconds = Math.ceil(1.6 / cycle) * cycle + 0.3 * cycle;
+    }
+    const dt = walk ? 1 / 240 : 1 / 60;
+    for (let t = 0; t < seconds - 1e-9; t += dt) {
+      ch.root.position.x = 0;
+      ch.root.position.z += speed * dt;
+      if (t <= 0.25 && t + dt > 0.25) ch.setSceneOutfit(scene);
+      ch.update(dt, speed);
+    }
+    const blinking = () => ch.animator.face.eyes === 'half' || ch.animator.face.eyes === 'closed';
+    for (let n = 0; !walk && n < 60 && blinking(); n++) ch.update(1 / 60, 0);
+    const st = charStudio();
+    if (ch.sceneOutfit !== scene) ch.setSceneOutfit(scene);
+    ch.root.position.set(0, 0, 0);
+    st.scene.add(ch.root);
+    ch.root.updateMatrixWorld(true);
+    const tall = Math.max(0.2, ch.headTop(at.set(0, 0, 0)).y) * 1.1;
+    const cam = st.camera;
+    cam.aspect = w / h;
+    cam.fov = 24;
+    for (const v of mine) {
+      // (a bust: the head and the chest, as the portrait beside it)
+      const vw = v.near ? h : w;
+      cam.aspect = vw / h;
+      const span = v.near ? (tall / 1.1) * 0.47 : tall;
+      const dist = (span * 0.5) / Math.tan((cam.fov * Math.PI) / 360) / 0.9;
+      const mid = v.near ? (tall / 1.1) * 0.8 : tall * 0.47;
+      cam.position.set(Math.cos(v.yaw) * dist, mid + (v.near ? 0.01 : 0.06) * tall + dist * 0.05, Math.sin(v.yaw) * dist);
+      cam.near = 0.02;
+      cam.far = 30;
+      cam.lookAt(0, mid, 0);
+      cam.updateProjectionMatrix();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const out = canvasOf(vw * dpr, h * dpr);
+      const ok = paint(st, out);
+      const c = cells[v.i];
+      const ctx = c?.getContext('2d');
+      if (!ok || !c || !ctx) continue;
+      c.width = out.width;
+      c.height = out.height;
+      ctx.drawImage(out, 0, 0);
+    }
+    st.scene.remove(ch.root);
+    ch.dispose();
+  }
+}
+
+const ACTIONS: readonly Act[] = WEDDING_SHEET || OUTFITS_SHEET
   ? []
   : UMBRELLA_SHEET
   ? UMBRELLA_WHO.flatMap((w) =>
@@ -536,7 +632,7 @@ const GARMENT_VIEWS: readonly { turn: number; bare: boolean; near?: boolean }[] 
 ];
 
 /** `…?acts` in the address: only the action sheet (quicker to look at). */
-const SKIP_ROWS = typeof window !== 'undefined' && /acts|bases|cast|gait|worn|elders|stride|garments|umbrella|wedding/.test(window.location.hash);
+const SKIP_ROWS = typeof window !== 'undefined' && /acts|bases|cast|gait|worn|elders|stride|garments|umbrella|wedding|outfits/.test(window.location.hash);
 
 const W = 190;
 const H = 300;
@@ -558,6 +654,8 @@ export default function ModelPreview() {
   const elders = useRef<Cell[]>([]);
   const garments = useRef<Cell[]>([]);
   const wedCells = useRef<Cell[]>([]);
+  const outCells = useRef<Cell[]>([]);
+  const [outList] = useState<OutfitRow[]>(() => (OUTFITS_SHEET ? outfitRows() : []));
   const [wed, setWed] = useState<{ people: WedWho[]; couples: [WedWho, WedWho][] } | null>(null);
   const [note, setNote] = useState('');
   // the wedding sheet: who is on it (read from the romance data), then each drawn in turn
@@ -569,6 +667,26 @@ export default function ModelPreview() {
       gone = true;
     };
   }, []);
+  // the outfits sheet: each row drawn in turn
+  useEffect(() => {
+    if (!OUTFITS_SHEET) return;
+    const live = { gone: false };
+    void (async () => {
+      try {
+        const rows = outList;
+        for (let i = 0; i < rows.length && !live.gone; i++) {
+          const n = OUTFIT_VIEWS.length;
+          await drawOutfit(outCells.current.slice(i * n, i * n + n), rows[i].id, rows[i].scene, OUTFIT_VIEWS, WED_W, WED_H);
+        }
+        if (!live.gone) setNote('xong');
+      } catch (e) {
+        if (!live.gone) setNote(e instanceof Error ? e.message : String(e));
+      }
+    })();
+    return () => {
+      live.gone = true;
+    };
+  }, [outList]);
   useEffect(() => {
     if (!wed) return;
     const live = { gone: false };
@@ -647,7 +765,7 @@ export default function ModelPreview() {
           if (front) await drawAction(front, ACTIONS[i], 150, 230, false);
           if (side) await drawAction(side, ACTIONS[i], 150, 230, true);
         }
-        if (!live.gone && !WEDDING_SHEET) setNote('xong');
+        if (!live.gone && !WEDDING_SHEET && !OUTFITS_SHEET) setNote('xong');
       } catch (e) {
         if (!live.gone) setNote(e instanceof Error ? e.message : String(e));
       }
@@ -716,6 +834,39 @@ export default function ModelPreview() {
           ))}
         </ul>
       )}
+      {OUTFITS_SHEET && (
+        <ul className="adm-faces">
+          {outList.map((r, i) => {
+            const near = OUTFIT_VIEWS.map((v, k) => ({ v, k })).filter((x) => x.v.near);
+            const full = OUTFIT_VIEWS.map((v, k) => ({ v, k })).filter((x) => !x.v.near);
+            const pic = (name: string) => (
+              <div
+                className="adm-pic"
+                role="img"
+                aria-label={name}
+                style={{ width: WED_H, height: WED_H, backgroundImage: `url(${import.meta.env.BASE_URL}portraits/${name}.webp)`, backgroundSize: '300% 300%', backgroundPosition: '0 0' }}
+              />
+            );
+            return (
+              <li key={`${r.id}-${r.scene ?? 'everyday'}`} className="adm-model">
+                <div className="adm-look-pair">
+                  {pic(r.portrait)}
+                  {near.map(({ v, k }) => (
+                    <canvas key={v.key} ref={(el) => void (outCells.current[i * OUTFIT_VIEWS.length + k] = el)} className="adm-pic" style={{ width: WED_H, height: WED_H }} />
+                  ))}
+                </div>
+                <div className="adm-look-pair">
+                  {pic(r.scene ? r.portrait.replace('-front', '') : r.portrait)}
+                  {full.map(({ v, k }) => (
+                    <canvas key={v.key} ref={(el) => void (outCells.current[i * OUTFIT_VIEWS.length + k] = el)} className="adm-pic" style={{ width: WED_W, height: WED_H }} />
+                  ))}
+                </div>
+                <span className="adm-scene">{r.name}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {wed && (
         <>
           {(['bride', 'groom'] as const).map((role) => !wed.people.some((p) => p.role === role) ? null : (
@@ -767,7 +918,7 @@ export default function ModelPreview() {
           ))}
         </ul>
       )}
-      {!WEDDING_SHEET && <h3 className="adm-sub">Thân VRoid với động tác của game (nhìn chéo và nhìn ngang)</h3>}
+      {!WEDDING_SHEET && !OUTFITS_SHEET && <h3 className="adm-sub">Thân VRoid với động tác của game (nhìn chéo và nhìn ngang)</h3>}
       <ul className="adm-faces">
         {ACTIONS.map((x, i) => (
           <li key={x.name} className="adm-model">

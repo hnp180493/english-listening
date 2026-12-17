@@ -38,6 +38,8 @@ import { makeCurl, makeGrip } from './handGrip';
 import { avatarArmSwing, avatarCadence, avatarRunFist, avatarRunShare, avatarWalkReach, type ArmSwing } from './vrmGait';
 import { dressGarments, restRig, type Dressed } from './vrmGarments';
 import { dressWedding } from './vrmWedding';
+import { dressOutfit } from './vrmOutfits';
+import type { SceneOutfit } from './outfits';
 import type { WeddingRole } from './wedding';
 import { loadClips, retarget, type ClipName, type ClipRig } from './vrmClips';
 import { getTownUi } from '../../townUi';
@@ -611,6 +613,25 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     weddingWear = { role, d };
     ch.setNight(night);
   };
+  // the date or home clothes of the avatar's drawn portrait (./vrmOutfits.ts; ./outfits.ts): its own top put away while
+  // they are on. A wedding's clothes win while they last (they hide the rest, as the everyday pieces).
+  let outfitWear: { scene: SceneOutfit; d: Dressed } | null = null;
+  const putOutfit = (scene: SceneOutfit | null): void => {
+    const want = ch.wedding ? null : scene;
+    if ((outfitWear?.scene ?? null) === want) return;
+    if (outfitWear) {
+      const gone = new Set<unknown>(outfitWear.d.materials);
+      for (let i = tinted.length - 1; i >= 0; i--) if (gone.has(tinted[i].m)) tinted.splice(i, 1);
+      outfitWear.d.dispose();
+      outfitWear = null;
+    }
+    if (!want) return;
+    const d = dressOutfit(want, vrm, holder, measures, rig0, ch.id);
+    if (!d) return;
+    for (const m of d.materials) tinted.push({ m, color: m.color.clone(), shade: m.shadeColorFactor.clone() });
+    outfitWear = { scene: want, d };
+    ch.setNight(night);
+  };
   const headFrame = head && headAt ? new Group() : null;
   // between the eyes, and eye to eye (a sample without eye bones: where the samples have them)
   const mid = eyeL && eyeR && headAt ? eyeL.clone().add(eyeR).multiplyScalar(0.5).sub(headAt) : new Vector3(0, 0.063, 0.03);
@@ -742,7 +763,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   let pedal = 0;
   /** The spring bones were held last frame (ch.springs false). */
   let springsHeld = false;
-  const before = { update: ch.update, headTop: ch.headTop, setNight: ch.setNight, setOutfit: ch.setOutfit, dispose: ch.dispose, setHat: ch.setHat, castLine: ch.castLine, umbrella: ch.umbrella, setWedding: ch.setWedding };
+  const before = { update: ch.update, headTop: ch.headTop, setNight: ch.setNight, setOutfit: ch.setOutfit, dispose: ch.dispose, setHat: ch.setHat, castLine: ch.castLine, umbrella: ch.umbrella, setWedding: ch.setWedding, setSceneOutfit: ch.setSceneOutfit };
   const update = ch.update.bind(ch);
   ch.update = (dt: number, speed: number) => {
     update(dt, speed);
@@ -1153,7 +1174,15 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   const setWedding = ch.setWedding.bind(ch);
   ch.setWedding = (role: WeddingRole | null) => {
     setWedding(role);
+    // (the wedding's clothes go over the date's and the home's: put those away first, and back after)
+    if (role) putOutfit(null);
     putWedding(role);
+    if (!role) putOutfit(ch.sceneOutfit);
+  };
+  const setSceneOutfit = ch.setSceneOutfit.bind(ch);
+  ch.setSceneOutfit = (o: SceneOutfit | null) => {
+    setSceneOutfit(o);
+    putOutfit(o);
   };
 
   let off = false;
@@ -1168,6 +1197,8 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     umbrellaOn = false;
     weddingWear?.d.dispose();
     weddingWear = null;
+    outfitWear?.d.dispose();
+    outfitWear = null;
     rig?.mixer.stopAllAction();
     rig?.mixer.uncacheRoot(proxy);
     for (const m of worn) {
@@ -1183,6 +1214,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   };
   // (dressed for a wedding already when the avatar arrived: put on now)
   putWedding(ch.wedding);
+  putOutfit(ch.sceneOutfit);
   // (the scene's night as it is now)
   ch.setNight(nightTint());
   return {
@@ -1198,6 +1230,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       ch.castLine = before.castLine;
       ch.umbrella = before.umbrella;
       ch.setWedding = before.setWedding;
+      ch.setSceneOutfit = before.setSceneOutfit;
       if (pivot) pivot.visible = true;
     },
   };

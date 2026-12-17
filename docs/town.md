@@ -2822,6 +2822,15 @@ texture from the town's camera and as small flowers up close; the veil is draped
 lets it cut the hair a little; the springs were tuned on stills. Nobody has watched it move on a real screen, or a whole
 wedding scene played from the love panel.
 
+### Đồ hẹn hò và đồ ở nhà (2026-12-17, bước 1: Lily và Zoe)
+
+`chars/outfits.ts` (ai mặc gì, theo bức vẽ `public/portraits/<place>-date*`, `-home*`) và `chars/vrmOutfits.ts` (dựng,
+cùng cách với đồ cưới: đo thân lúc nghỉ, mọi mảnh skin vào xương của avatar; chỉ giấu áo của avatar, và quần nếu là váy).
+Lily date: áo len tím rộng tụt một vai trên áo thun trắng; home: váy yếm vàng in hướng dương, cardigan trắng ngắn, một
+bông hướng dương cài băng đô. Zoe date: áo satin hồng cổ V sâu, tay bèo, chuỗi ngọc; home: hoodie kem rộng có mũ, dây rút
+và miếng patch cuộn phim. `Character3DPlus.setSceneOutfit('date' | 'home' | null)`; đồ cưới thắng khi đang mặc. Chưa nối vào
+cảnh nào. Xem: `#/duyet-k7q2m9x4?outfits=park,cinema` (`&big`; `?outfits=park.date` một bộ).
+
 ## 16. Phụ quầy cà phê: the short game to come back for (2026-11-24)
 
 The owner asked: "thị trấn có bao nhiêu game này thôi hả? không có game gì gây nghiện giữ chân người học à", and when
