@@ -2688,6 +2688,31 @@ spouse down for the day: `TownPage visitor`; Westbay's own page has no wheel), s
 ever had a clip in their voice), in the voice Westbay uses for them (`partnerSpeech`: their clip once made, else their
 browser voice as always) and in Westbay's `city-romance` clip group. Not heard, not seen on a screen.
 
+**The refusal, redone in 3D 2026-12-17** (owner: crossed arms stuck out on slim avatars, the face did not read as angry, the
+camera followed only the learner, the learner's hand went into the partner, everybody refused alike, and afterwards they
+stood as if nothing had happened). Poses and the avatars' own expression presets only; no mesh, texture or proportion touched.
+- **Arms fitted to each body** (`chars/foldArms.ts`, pure): the near arm is measured on the avatar's bones (`armSize`: shoulder
+  height, half span, upper arm, whole arm) and each sulk pose is SOLVED (a small pattern search over the 6 joint angles, same
+  Euler convention as the bones: forearm = E(shoulder)·E(elbow)·rest) so the middle of each hand lands where the pose wants
+  it (on the opposite upper arm, on the hip, a palm in front) and the elbow stays clear of the chest. The chest's front is
+  not measurable from bones: `chestOf` = 0.062 × shoulder height (a guess, looked at on every avatar). `foldArms.test.ts`
+  checks the hands against the chest on slim / broad / short / long-armed bodies.
+- **Four ways to sulk** (`pairStage.ts sulkStyleOf`): `fold` (arms crossed, cold: Kim, Sarah, Tom), `hips` (fists on hips, chin
+  up, huffing: Mia, Zoe), `hug` (hugging themselves, head down, hurt: Emma, Lily, Daniel), `stop` (one palm up, the other arm
+  folded, firm: Leo, Ben, Sam). Westbay's people get one by a fixed pick from their id. The reason (`DeclineWhy`) changes the
+  face (quarrel / texts: `angry`; cold / distance: `pout`; cool: `sad`; apart / filing: `hurt`), how firmly the head is shaken
+  and how far round they turn. The face is the avatar's own VRM presets through `Animator.feelNow` (a pair act's face wins over
+  a line's); the code body keeps eyes half shut. Every VRoid avatar has `angry`, `sad` and `relaxed` (VRM 1.0 presets).
+- **The learner stops short**: `declineGap` works the gap out from the two bodies (the learner's open hands + the partner's
+  chest + 0.07 tile), so a long-armed learner stands further from a slim partner. The offered arms are bent, not stretched.
+- **Camera**: while a refusal plays (`camMode 'pair'`, `engine3d goal()`) the view glides closer to the hips-up of both with
+  the usual headroom, then glides back. Not with motion reduced; the learner moving ends the act and so gives the view back.
+- **Still cross afterwards**: the page feeds the stage who is cross now (`TownPage` → `setUpset`, `upsetNow`, every 4 s and on
+  a change of the book); such a partner standing about within 2.2 tiles of the learner (not walking, seated, in a talk or
+  another act) keeps their sulk's stance, eased in and out (`updateSulks`), until they make up. A talk, the walk, the
+  break-up scene and the other acts take over as before.
+- Not seen: motion, sound, frame rate (software renderer, stills only). The classic code body keeps the old fixed pose.
+
 **Again 2026-12-15** (owner: "nhìn như lôi con nhà người ta đi?", "vẫn chưa hôn má được?"): the meeting point moved to the
 taller one left his arm hanging and hers stretched right across, as if he dragged her. Now each near arm is measured
 on its own bones (`chars/armSize.ts`: Lily's arm is a fifth longer than the learner's, though she is shorter), both

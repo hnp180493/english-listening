@@ -34,8 +34,10 @@ import { lighterMotion, motionFor, type PeopleLod } from '../detail';
 import { weddingRoles } from '../chars/wedding';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
 import { armOfTall, armSize } from '../chars/armSize';
-import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_BACK, DECLINE_SPEC, DECLINE_TURN, declineAway, declineStep, liftHeight, liftTurn, pairGap, specOf, tossHeight, type ActSpec } from '../../affection/pairStage';
-import type { AffectionAct } from '../../../../core/town/affection';
+import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_BACK, DECLINE_SPEC, DECLINE_TURN, declineAway, declineGap, declineStep, liftHeight, liftTurn, pairGap, specOf, sulkOf, tossHeight, turnAway, ACT_IN, type ActSpec, type Sulk } from '../../affection/pairStage';
+import { sulkArms } from '../chars/foldArms';
+import type { SulkLook } from '../chars/pairPose';
+import type { AffectionAct, DeclineWhy } from '../../../../core/town/affection';
 // (the learner's house, the lot for sale or built: its models registered as projects)
 import '../../home/home3d';
 import type { HomeFurnish } from '../../../../data/townHomeSite';
@@ -134,6 +136,8 @@ const SKY_EVERY = 1 / 15;
 /** Within this (2D screen distance on the grid, world px) a resident shows their name. */
 const NAME_NEAR = 118;
 /** A conversation is seen from lower down (radians): faces show under a hat's brim, the two stand against the town. */
+/** A cross partner keeps their sulk while the learner is within this many tiles. */
+const SULK_NEAR = 2.2;
 const TALK_PITCH = (26 * Math.PI) / 180;
 /** In a conversation the two look at a point this share of the way from the other's head to the camera. */
 const TALK_LOOK_CAMERA = 0.35;
@@ -345,7 +349,14 @@ export class TownEngine3D {
    * child walking with the player. `from` is where the player stood as it began (they step back there), `at` where they
    * stand for it, `yaw` the way they face; `other` where the child stands for it.
    */
-  private pairAct: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; spec: ActSpec; since: number; hold: boolean; leanBy: 'player' | 'other'; from: { x: number; y: number }; at: { x: number; y: number }; yaw: number; other: { x: number; y: number; heading: number } | null; away?: { side: 1 | -1; back: number } | null; kidFrom: { x: number; y: number } | null } | null = null;
+  private pairAct: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; spec: ActSpec; since: number; hold: boolean; leanBy: 'player' | 'other'; from: { x: number; y: number }; at: { x: number; y: number }; yaw: number; other: { x: number; y: number; heading: number } | null; away?: { side: 1 | -1; back: number; turn: number } | null; sulk?: Sulk | null; kidFrom: { x: number; y: number } | null } | null = null;
+  /**
+   * Partners who are still cross with the learner now (the page: `setUpset`, from the book) and how far into a sulk each
+   * stands: near the learner, standing about, they keep the sulk's stance (arms folded, turned away) instead of the idle,
+   * until they make up (docs/town.md §15 "Từ chối").
+   */
+  private upset = new Map<string, DeclineWhy>();
+  private sulking = new Map<string, { w: number; side: 1 | -1; turn: number }>();
   /** The child carried on the player's arm (a kid id), since when. */
   private carrying: { id: string; since: number } | null = null;
   /** Hand in hand with the partner since (engine seconds): the sim walks them beside the player (TownSim.holdHand). */
@@ -2782,7 +2793,7 @@ export class TownEngine3D {
     }
     if (!this.room) {
       this.updateNear();
-      this.updatePair();
+      this.updatePair(dt);
       this.syncPeople(dt);
       this.updateRides();
       for (const x of this.extras) x.update(dt, this.night);
@@ -3198,6 +3209,26 @@ export class TownEngine3D {
       return { mode: 'fish', at: { x: m.x, y: 0.3, z: m.y }, dist: rest * 0.85, pitch: PITCH };
     }
     const p = this.sim.player;
+    // a refusal: a little closer, the two of them in the picture and the partner's face clear of the top bar and the
+    // toasts (the same headroom a talk gets), then back to the usual view when it is over. Not with motion reduced,
+    // and the learner's own move ends the act (updatePairActs), which gives the view back.
+    const act = this.pairAct;
+    if (act?.away && !this.still && !this.focus && !this.room) {
+      const q = this.sim.residents.get(act.id as PlaceId);
+      if (q && !q.hidden) {
+        const lift = this.town.lift;
+        const a0 = this.headOf('player', p);
+        const b0 = this.headOf(q.place.id, q);
+        // (from the hips up: the arms, the faces and a little headroom for the top bar; not the feet)
+        const pad = this.freeShareH() < 0.5 ? 0.4 : 0.22;
+        const hip = (head: P3, x: number, z: number): P3 => ({ x, y: lift(x, z) + (head.y - lift(x, z)) * 0.42, z });
+        const pts: P3[] = [hip(a0, p.x, p.y), hip(b0, q.x, q.y), { ...a0, y: a0.y + pad }, { ...b0, y: b0.y + pad }];
+        const c = { x: (p.x + q.x) / 2, y: (pts[0].y + pts[1].y + a0.y + b0.y) / 4, z: (p.y + q.y) / 2 };
+        // (a wide view may let the head points touch its edge; a narrow one needs the bodies' width in the picture too)
+        const fit = fitDistance(pts, c, this.yaw, TALK_PITCH, aspect, (aspect < 1 ? 0.78 : 1.1) * this.freeShareH());
+        return { mode: 'pair', at: c, dist: Math.max(rest * 0.3, Math.min(rest, fit)), pitch: TALK_PITCH };
+      }
+    }
     const r = this.focus ? this.sim.residents.get(this.focus) : null;
     if (r) {
       // a conversation: both whole, head to feet, in what the panel leaves free; as big as that allows
@@ -3757,10 +3788,10 @@ export class TownEngine3D {
    * arms crossed instead. `leanBy`: who leans on whose shoulder. `hold`: stopped at the act's key moment (pictures).
    * False when it cannot be done now (busy, nobody there).
    */
-  affection(o: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; declined?: boolean; leanBy?: 'player' | 'other'; hold?: boolean }): boolean {
+  affection(o: { kind: 'partner' | 'kid'; id: string; act: AffectionAct; declined?: boolean; why?: DeclineWhy | null; leanBy?: 'player' | 'other'; hold?: boolean }): boolean {
     if (!this.ready || this.room || this.riding >= 0 || this.focus || this.sim.playerSeat || this.fish) return false;
     if (this.pairAct) return false;
-    const spec = o.declined ? DECLINE_SPEC : specOf(o.kind, o.act);
+    let spec = o.declined ? DECLINE_SPEC : specOf(o.kind, o.act);
     const pl = this.sim.player;
     const spread = this.pairSpread();
     const classic = spread !== 1;
@@ -3791,6 +3822,12 @@ export class TownEngine3D {
       if (!this.sim.holdHand(r.place.id, spec.gap * spread)) return false;
       this.handSince = this.t;
       return true;
+    }
+    if (o.declined && !classic) {
+      // the learner's open hands stop short of this partner's chest (worked out from the two bodies' own measures)
+      const me = this.people.get('player')?.ch;
+      const him = this.people.get(r.place.id)?.ch;
+      if (me && him) spec = { ...spec, gap: declineGap(armSize(me.root, tallP), armSize(him.root, this.tallOf(him, tallP))) };
     }
     const gap = pairGap(spec, tallP, classic);
     let dx = pl.x - r.x;
@@ -3823,17 +3860,27 @@ export class TownEngine3D {
       other = { x: r.x, y: r.y, heading: Math.atan2(uy, ux) };
     }
     // stepping back: turned away to the camera's side (the crossed arms and the face seen), back as far as there is room
-    let away: { side: 1 | -1; back: number } | null = null;
+    let away: { side: 1 | -1; back: number; turn: number } | null = null;
+    const sulk = o.declined ? sulkOf(r.place.id, o.why ?? null) : null;
     if (o.declined) {
       const cam = Math.atan2(this.camera.position.z - r.y, this.camera.position.x - r.x);
       let back = DECLINE_BACK;
       while (back > 0.02 && !bodyFits(r.x - ux * back, r.y - uy * back, PLAYER_RADIUS * 0.6, this.world)) back -= 0.04;
-      away = { side: Math.sin(cam - other.heading) >= 0 ? 1 : -1, back: Math.max(0, back) };
+      // (turned away from the learner, to the side the camera is on, so their face is seen)
+      away = { ...turnAway(other.heading, cam, (sulk?.turn ?? DECLINE_TURN) * 0.75), back: Math.max(0, back) };
     }
     const at = { x: r.x + ux * gap, y: r.y + uy * gap };
     if (!this.sim.closeTo(r.place.id, { x: pl.x, y: pl.y }, yaw)) return false;
-    this.pairAct = { kind: 'partner', id: r.place.id, act: o.act, spec, since: this.t, hold: !!o.hold, leanBy: o.leanBy ?? 'other', from: { x: pl.x, y: pl.y }, at, yaw, other, away, kidFrom: null };
+    if (o.declined && o.why) this.upset.set(r.place.id, o.why);
+    if (away) this.sulking.set(r.place.id, { w: 0, side: away.side, turn: away.turn });
+    this.pairAct = { kind: 'partner', id: r.place.id, act: o.act, spec, since: this.t, hold: !!o.hold, leanBy: o.leanBy ?? 'other', from: { x: pl.x, y: pl.y }, at, yaw, other, away, sulk, kidFrom: null };
     return true;
+  }
+
+  /** The partners who are cross with the learner now (id → why), from the book: they keep a sulk near the learner. */
+  setUpset(m: Readonly<Record<string, DeclineWhy>>): void {
+    this.upset.clear();
+    for (const [id, why] of Object.entries(m)) this.upset.set(id, why);
   }
 
   /** Let go of the partner's hand, put the child down, end an act going on. */
@@ -3859,7 +3906,61 @@ export class TownEngine3D {
   }
 
   /** This frame of the acts of two: where the two are drawn, which way they face, their poses (pairDraw). */
-  private updatePair(): void {
+  private updatePair(dt = 0): void {
+    this.updatePairActs();
+    this.updateSulks(dt);
+  }
+
+  /** The sulk one person wears: the style they are, the arms solved for their own body, the face of why. */
+  private sulkLook(id: string, why: DeclineWhy | null, sulk: Sulk | null, side: 1 | -1, tall: number): SulkLook | undefined {
+    const ch = this.people.get(id)?.ch;
+    if (!ch || this.pairSpread() !== 1) return undefined;
+    const sk = sulk ?? sulkOf(id, why);
+    // (pose side: the head turns to `side`; the arm nearer the learner is the other one)
+    const raised: 1 | -1 = side > 0 ? -1 : 1;
+    return { style: sk.style, arms: sulkArms(sk.style, armSize(ch.root, this.tallOf(ch, tall)), raised), face: sk.face, shake: sk.shake, mix: sk.mix, raised };
+  }
+
+  /**
+   * A partner still cross with the learner keeps a light sulk while the learner is near and they stand about (not
+   * walking, not seated, not in a talk or another act): the stance of their style at its settled moment, eased in and out.
+   * It ends with the book's (`setUpset`): once they make up they are not in the map. A pair act, a talk and the walk
+   * take over as they always did.
+   */
+  private updateSulks(dt: number): void {
+    if (this.sulking.size === 0 && this.upset.size === 0) return;
+    const pl = this.sim.player;
+    const tall = this.tallOf(this.people.get('player')?.ch, 0.62);
+    const free = !this.room && this.riding < 0 && !this.focus && !this.sim.playerSeat && !this.fish && this.fade.k <= 0.5;
+    for (const id of new Set([...this.upset.keys(), ...this.sulking.keys()])) {
+      if (this.pairAct?.id === id || this.pairDraw.has(id)) continue;
+      const r = this.sim.residents.get(id as PlaceId);
+      const why = this.upset.get(id) ?? null;
+      const sk = this.sulking.get(id) ?? { w: 0, side: 0 as 1 | -1 | 0, turn: 0 };
+      let want = 0;
+      if (why && free && r && !r.hidden && this.inTown(r.place.id) && !r.seat && !r.moving && this.speaking !== id && this.actionOf(r, false) === 'idle') {
+        want = Math.hypot(r.x - pl.x, r.y - pl.y) < SULK_NEAR ? 1 : 0;
+      }
+      sk.w = this.still || dt <= 0 ? want : sk.w + (want - sk.w) * (1 - Math.exp(-dt * 2.5));
+      if (sk.w < 0.01 && want === 0) {
+        this.sulking.delete(id);
+        continue;
+      }
+      if (!r) continue;
+      const to = Math.atan2(pl.y - r.y, pl.x - r.x);
+      if (!sk.side) {
+        const cam = Math.atan2(this.camera.position.z - r.y, this.camera.position.x - r.x);
+        const t = turnAway(to, cam, sulkOf(id, why).turn * 0.75);
+        sk.side = t.side;
+        sk.turn = t.turn;
+      }
+      this.sulking.set(id, sk as { w: number; side: 1 | -1; turn: number });
+      const look = this.sulkLook(id, why, null, (sk.side > 0 ? -1 : 1) as 1 | -1, tall);
+      this.pairDraw.set(id, { heading: to + sk.side * sk.turn, action: 'idle', drive: pairDrive({ act: 'decline', role: 'b', k: 0.95, w: sk.w, side: sk.side > 0 ? -1 : 1, sulk: look }) });
+    }
+  }
+
+  private updatePairActs(): void {
     this.pairDraw.clear();
     const pl = this.sim.player;
     // what lasts ends as a talk, a ride, a seat, the dark of a dip or the fishing begins
@@ -3908,6 +4009,13 @@ export class TownEngine3D {
       this.pairAct = null;
       return;
     }
+    // one who steps back and is still cross keeps their pose (and stays turned) as the two part: the sulk goes on
+    const stays = !!a.away && this.upset.has(a.id);
+    const kept = stays ? actPhase(a.spec, Math.min(this.t - a.since, ACT_IN + a.spec.seconds), a.hold) : ph;
+    if (a.away) {
+      const sk = this.sulking.get(a.id);
+      if (sk) sk.w = kept.w;
+    }
     const mix = (from: { x: number; y: number }, to: { x: number; y: number }) => ({ x: from.x + (to.x - from.x) * ph.near, y: from.y + (to.y - from.y) * ph.near });
     if (a.kind === 'kid') {
       // a key given up on it (the sim let go)
@@ -3950,7 +4058,7 @@ export class TownEngine3D {
     let px = pl.x;
     let pz = pl.y;
     let hp = a.yaw;
-    let ho = other.heading + (declining ? declining.side * DECLINE_TURN * declineAway(ph.k) * ph.near : 0);
+    let ho = other.heading + (declining ? declining.side * declining.turn * declineAway(ph.k) * kept.near : 0);
     let up = 0;
     if (a.spec.pose === 'lift') {
       // round about their middle, the one lifted up off the ground
@@ -3977,10 +4085,12 @@ export class TownEngine3D {
     const lean = a.spec.pose === 'lean';
     const roleP = lean ? (a.leanBy === 'player' ? 'a' : 'b') : 'a';
     const roleO = lean ? (a.leanBy === 'player' ? 'b' : 'a') : 'b';
-    const pose = (role: 'a' | 'b', side: 1 | -1, pitch: number): PairPose => ({ act: a.spec.pose, role, k: ph.k, w: ph.w, side, pitch });
+    const sideOf = declining ? (declining.side > 0 ? -1 : 1) : sideO;
+    const look = declining ? this.sulkLook(a.id, null, a.sulk ?? null, sideOf, tall) : undefined;
+    const pose = (role: 'a' | 'b', side: 1 | -1, pitch: number): PairPose => ({ act: a.spec.pose, role, k: ph.k, w: role === 'b' ? kept.w : ph.w, side, pitch, sulk: role === 'b' ? look : undefined });
     const lifted = a.spec.pose === 'lift';
     this.pairDraw.set('player', { x: lifted ? px : undefined, z: lifted ? pz : undefined, heading: hp, action: 'idle', drive: pairDrive(pose(roleP, sideP, pitchP)) });
-    this.pairDraw.set(a.id, { x: ox, z: oz, up, heading: ho, action: 'idle', drive: pairDrive(pose(roleO, declining ? (declining.side > 0 ? -1 : 1) : sideO, -pitchP)) });
+    this.pairDraw.set(a.id, { x: ox, z: oz, up, heading: ho, action: 'idle', drive: pairDrive(pose(roleO, sideOf, -pitchP)) });
   }
 
   /** The pet walks along the player's way, PET_BEHIND tiles back, at its own pace. */

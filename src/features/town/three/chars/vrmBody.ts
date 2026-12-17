@@ -978,7 +978,9 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       const goal: Record<string, number> = { blink: eyes.blink, happy: Math.max(eyes.happy, mouth.happy), surprised: eyes.surprised, aa: mouth.aa, oh: mouth.oh, relaxed: mouth.relaxed, angry: 0, sad: 0, blinkRight: 0 };
       // a face of a line (./feelFace.ts): its preset mix in place of the eyes' and the mouth's own; the blinking and a
       // talking mouth (softer: the presets move the mouth too) go on over it
-      const feel = anim.feel ? MOOD_VRM[anim.feel] : null;
+      // (a sulk's own mix of presets, stronger than a line's: ./pairPose.ts SULK_MIX)
+      const sulkMix = anim.pair && anim.pair.w > 0.45 ? anim.pair.face?.mix : undefined;
+      const feel = sulkMix ? { ...MOOD_VRM.neutral, ...sulkMix } : anim.feelNow ? MOOD_VRM[anim.feelNow] : null;
       // a lively face at rest (VrmFace.bright): a small smile, the eyes a little wider, under a blink or a talking mouth
       if (!feel && face?.bright) {
         goal.relaxed = Math.max(goal.relaxed, 0.3 * (1 - goal.blink));
@@ -986,7 +988,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       }
       if (feel) {
         // (the eyes the code body would show for it, or a blink / a sip on top: only the latter closes these)
-        const blinking = anim.face.eyes !== MOOD_EYES_MOUTH[anim.feel!].eyes ? EYES[anim.face.eyes].blink * (1 - feel.happy) : 0;
+        const blinking = anim.face.eyes !== MOOD_EYES_MOUTH[anim.feelNow!].eyes ? EYES[anim.face.eyes].blink * (1 - feel.happy) : 0;
         goal.blink = Math.max(feel.blink, blinking);
         goal.happy = feel.happy;
         goal.angry = feel.angry;
