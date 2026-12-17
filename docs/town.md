@@ -5380,21 +5380,21 @@ Ten golden hearts (2000 points, §36c) now open **one private episode per reside
 
 ### 45b. The thirteen, what each leaves, what is not built
 
-| Person (place, voice) | Episode, window | Leaves in the world |
+| Person (place, voice) | Episode, window (game minutes of the day only: the weekdays in the drafts and in `when` texts are NOT enforced) | Leaves in the world |
 |---|---|---|
-| Sam (station, Algenib) | "Lạc đường" Sat evening | greetings + gossip, `kept` note |
-| Grace (home, Gacrux) | her night | greetings + gossip, `kept` note |
-| Mia (friend, Leda) | "La la la", 10:00–10:50 | two greetings, cafe and shop gossip; the tape lines (3rd sentence, hissy) are hidden hints |
+| Sam (station, Algenib) | "Chuyến cuối", 21:30–22:30 | greetings + gossip, `kept` note |
+| Grace (home, Gacrux) | "Ấm nước đang sôi", 15:00–17:00 | greetings + gossip, `kept` note |
+| Mia (friend, Leda) | "La la la", 00:10–00:50 | two greetings, cafe and shop gossip; the tape lines (3rd sentence, hissy) are hidden hints |
 | Leo (square, Fenrir) | "Anh không ổn", fog, 05:50–08:00 | two greetings, board and cafe gossip |
 | Kim (clinic, Despina) | "Từng chữ số", 02:55–04:00 | two greetings, home and cafe gossip |
 | Sarah (office, Sulafat) | "Biên bản", 15:25–16:20 | two greetings, shop and cafe gossip |
-| Tom (board, Umbriel) | "Mười phút trực tiếp", Sun 19:45–20:15 | three greetings, cafe and shop gossip |
-| Lily (park, Achernar) | "Đàn ong", Sat 07:20–08:05 | two greetings, cafe and shop gossip |
-| Daniel (school, Iapetus) | "Trang chín mươi", Thu 21:15–22:00 | four greetings (the two umbrella sentences and two more), Mia and Ben gossip |
-| Zoe (cinema, Zephyr) | "Bản dựng thô", Fri 23:00–23:40 | two greetings, cafe gossip |
-| Max (phone, Orus) | "Nhận ra bằng tai", Sat 10:30–12:00 | two greetings, shop and board gossip |
-| Emma (cafe, Aoede) | "Bàn bốn không hạt", Fri 18:30–20:30 | two greetings, board and shop gossip |
-| Ben (shop, Charon) | "Sổ nợ", Sat 16:40–17:50 | two greetings, board and cafe gossip |
+| Tom (board, Umbriel) | "Mười phút trực tiếp", 19:45–20:15 | three greetings, cafe and shop gossip |
+| Lily (park, Achernar) | "Đàn ong", 07:20–08:05 | two greetings, cafe and shop gossip |
+| Daniel (school, Iapetus) | "Trang chín mươi", 21:15–22:00 | four greetings (the two umbrella sentences and two more), Mia and Ben gossip |
+| Zoe (cinema, Zephyr) | "Bản dựng thô", 23:00–23:40 | two greetings, cafe gossip |
+| Max (phone, Orus) | "Nhận ra bằng tai", 10:30–12:00 | two greetings, shop and board gossip |
+| Emma (cafe, Aoede) | "Bàn bốn không hạt", 18:30–20:30 | two greetings, board and shop gossip |
+| Ben (shop, Charon) | "Sổ nợ", 16:40–17:50 | two greetings, board and cafe gossip |
 
 - **Visible vs audible:** nothing that stays behind is **drawn** (no hive box, no BULB jar, no card on a wall, no empty shelf): only what is said (greetings, gossip) and written (`kept` in the Sổ tay page). The props of the drafts' §6 are a later job for the stage.
 - **Data that reads the learner (`core/town/goldData.ts`, given to the store by `TownPage` through `provideGoldData`):** virtual facts `zoe:max-n|w|c|h|l` (the drama's state: none / warm-or-mid / cold / hit / Zoe left), `days:some|many`, `notes:some`. Zoe's reel four and Max's opening and closing lines choose by them; with nothing known the default is `zoe:max-n`, a few days, an empty notebook. Not built: reel three's live listen (the learner's most-tried line played from its own clip, then a question) and reel five's hours card; Zoe says those lines as plain lines.
