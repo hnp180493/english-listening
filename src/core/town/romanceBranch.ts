@@ -273,7 +273,7 @@ export function everyLine(scene: RomanceScene): { line: ChatLine; ref: string }[
  * and `sets`, its scenes' ids and endings (the 'scene' events), and BOND_LOW_FLAG.
  */
 export function routeFlags(suitor: Suitor): Set<string> {
-  const out = new Set<string>([BOND_LOW_FLAG, `${suitor.placeId}-end-good`, `${suitor.placeId}-end-normal`]);
+  const out = new Set<string>([BOND_LOW_FLAG, `${suitor.placeId}-end-good`, `${suitor.placeId}-end-normal`, ...(suitor.extraFlags ?? [])]);
   for (const s of suitorScenes(suitor)) {
     out.add(s.id);
     for (const f of flagsSetIn(s)) out.add(f);

@@ -822,6 +822,17 @@
   overflow: hidden;
   border-radius: var(--radius-full);
 }
+/* Max hit the learner: a bruise over the cheek and eye, fading with the days (romance/useBruise) */
+.town-portrait-bruise {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 15% 11% at 38% 47%, color-mix(in srgb, var(--bad) 50%, var(--accent) 50%) 0%, transparent 100%),
+    radial-gradient(ellipse 22% 16% at 38% 49%, color-mix(in srgb, var(--warn) 40%, var(--bad) 60%) 0%, transparent 100%),
+    radial-gradient(ellipse 9% 6% at 63% 61%, color-mix(in srgb, var(--bad) 55%, transparent) 0%, transparent 100%);
+  opacity: 0.7;
+}
 /* the hairline ring drawn over the picture */
 .town-portrait::after {
   content: "";

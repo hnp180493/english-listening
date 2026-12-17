@@ -67,9 +67,11 @@ export interface ActivityPanelProps {
    * null = here) and puts the one courted beside them; `wedding`: the town gathers round. A get-together (`event`, its
    * speakers `who`): everybody who speaks in it is there (scenes/eventStaging.ts).
    */
-  onScene?: (scene: { placeId: string; spot: SceneSpot | null; wedding: boolean; event?: string; who?: readonly string[] }) => void;
+  onScene?: (scene: { placeId: string; spot: SceneSpot | null; wedding: boolean; event?: string; who?: readonly string[]; here?: boolean }) => void;
   /** The scene is over (or left): the camera back on the player; `celebrate` for a yes, a proposal, a wedding. */
   onSceneEnd?: (end: { placeId: string; celebrate: boolean }) => void;
+  /** A line with a blow (ChatLine.shot, Max's drama): the host strikes (and the learner is hit) on the stage. */
+  onShot?: (shot: { placeId: string; kind: 'punch' | 'wall' }) => void;
   /**
    * A "cảnh nghe" (docs/town.md §19) begins at the thing the player used (`focus`): they sit down on it, `who`
    * (place ids) come and talk nearby. Null: it is over, everybody goes back to what they did.

@@ -122,6 +122,7 @@ export const KEYS = {
   townPhone: 'town-phone', // Westbay: the phone's missed calls, voice messages and offers gone till the next game day (core/town/jobSaves.ts)
   graphics: 'graphics', // "Đồ họa" of the town and Westbay on this browser: auto | low | medium | high | ultra (core/town/graphics.ts)
   soft3d: 'soft-3d', // the 3D town on a machine without a graphics card: "Vẫn thử vẽ 3D" chosen, the fps measured (core/town/soft3d.ts)
+  maxStamps: 'max-stamps', // Max's drama: the game's time this browser first saw each event it waits on (core/town/maxClock.ts; device-local: the game clock is)
   chatPartnerNext: 'chat-partner-next', // "Nhắn tin": when each partner texts first next on this browser, in this browser's game time (core/chat/partnerText.ts; device-local: the game clock is)
   chatPhotoDay: 'chat-photo-day', // "Nhắn tin": how many photos this browser had made today (each a paid image request; core/chat/photos.ts)
   chatSeen: 'chat-seen', // "Nhắn tin": when each thread was last open on this browser, for the unread signs (core/chat/pings.ts)
@@ -152,6 +153,7 @@ export const DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set<string>([
   KEYS.gameResetSeen,
   KEYS.graphics,
   KEYS.soft3d,
+  KEYS.maxStamps,
   KEYS.chatPartnerNext,
   KEYS.chatPhotoDay,
   KEYS.chatSeen,

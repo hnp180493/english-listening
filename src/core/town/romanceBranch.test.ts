@@ -14,6 +14,7 @@ import { SUITOR as AMIRA } from '../../data/city/romance/amira';
 import { cgOfLine, playedLines, routeScenes } from './cg';
 import { emptyTownLife, mergeTownLife, relationsOf, withChoice, withEvent, withProfile, withStep, type TownLife } from './life';
 import { courtAgainDate, endingEvent, romanceSteps, sceneMemory } from './romance';
+import { MAX_DRAMA_SCENE_IDS } from '../../data/romance/maxDrama';
 import { remembered, suitorScenes, type ChatLine, type ChatOption, type RomanceScene, type Suitor } from './romanceTypes';
 import { allChoices, BOND_LOW_FLAG, everyLine, faceLines, heardRight, isBranching, proposalEnding, routeBond, routeFlags, scenePath, scenePaths, trunkChoices, type SceneMemory } from './romanceBranch';
 
@@ -111,6 +112,7 @@ function memoriesOf(scene: RomanceScene): SceneMemory[] {
   return subsets(refs).flatMap((f) => [false, true].map((hasEx) => ({ flags: new Set(f), hasEx })));
 }
 
+const drama = (scene: RomanceScene): boolean => MAX_DRAMA_SCENE_IDS.has(scene.id);
 const voiced = (lines: readonly ChatLine[]) => lines.filter((l) => !!l.en).length;
 
 describe('the content rules of a branching scene', () => {
@@ -119,7 +121,7 @@ describe('the content rules of a branching scene', () => {
 
   it('the pilot is Zoe (dates 4, 7, 8), then Tess (dates 3, 5, 7), Claire (dates 3, 5, 7) Priya (dates 3, 5, 8) and Amira (dates 3, 4, 7) in Westbay: endings, two make-up dates each', () => {
     expect(routes.map((s) => s.placeId)).toEqual(['cinema', 'tess', 'claire', 'priya', 'amira']);
-    expect(branching.map((b) => b.scene.id)).toEqual([
+    expect(branching.map((b) => b.scene.id).filter((id) => !MAX_DRAMA_SCENE_IDS.has(id))).toEqual([
       'cinema-date-4', 'cinema-date-7', 'cinema-date-8', 'cinema-mend-1', 'cinema-mend-2', 'cinema-story-9',
       'tess-date-3', 'tess-date-5', 'tess-date-7', 'tess-mend-1', 'tess-mend-2',
       'claire-date-3', 'claire-date-5', 'claire-date-7', 'claire-mend-1', 'claire-mend-2',
@@ -156,7 +158,7 @@ describe('the content rules of a branching scene', () => {
         for (const o of choice.options) {
           expect(o.id.startsWith(scene.id + '-'), o.id).toBe(true);
           expect(o.reply.length, o.id).toBeGreaterThanOrEqual(1);
-          expect(voiced(o.reply), o.id).toBeLessThanOrEqual(4);
+          if (!drama(scene)) expect(voiced(o.reply), o.id).toBeLessThanOrEqual(4);
           expect(Math.abs(o.points), o.id).toBeLessThanOrEqual(30);
           // words or an action: an option without words is an action
           if (!o.en) expect(o.act, o.id).toBeTruthy();
@@ -172,7 +174,7 @@ describe('the content rules of a branching scene', () => {
   });
 
   it('a key line is theirs and spoken; its choice has an option that fits it and one that goes against it', () => {
-    for (const { scene } of branching) {
+    for (const { scene } of branching.filter((b) => !drama(b.scene))) {
       expect(allChoices(scene).some((c) => !!c.choice.hear), `${scene.id}: a key line`).toBe(true);
       for (const { choice, depth } of allChoices(scene)) {
         if (!choice.hear) continue;
@@ -205,7 +207,7 @@ describe('the content rules of a branching scene', () => {
 
   it('every way through, with every memory, reaches the end; at most 9 lines on the way, 26 spoken in all', () => {
     for (const { scene } of branching) {
-      expect(voiced(everyLine(scene).map((x) => x.line)), `${scene.id}: spoken lines`).toBeLessThanOrEqual(26);
+      if (!drama(scene)) expect(voiced(everyLine(scene).map((x) => x.line)), `${scene.id}: spoken lines`).toBeLessThanOrEqual(26);
       for (const memory of memoriesOf(scene)) {
         const rs = remembered(scene, memory.flags, memory);
         const paths = scenePaths(rs, memory);
@@ -214,7 +216,7 @@ describe('the content rules of a branching scene', () => {
           const where = `${scene.id} ${JSON.stringify(picks)} ${[...memory.flags]} ${memory.hasEx}`;
           expect(path.ask, where).toBeNull();
           const trunk = path.items.filter((it) => it.kind === 'line');
-          expect(trunk.length, where).toBeLessThanOrEqual(9);
+          expect(trunk.length, where).toBeLessThanOrEqual(drama(scene) ? 24 : 9);
           expect(trunk.length, where).toBeGreaterThanOrEqual(4);
           // a misheard key line is there to learn from after the pick
           for (const it of path.items) if (it.option?.heard === false && trunkChoices(rs).some((c) => c.options.includes(it.option!) && c.hear)) expect(it.missed?.length, where).toBeGreaterThan(0);

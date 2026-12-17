@@ -17,6 +17,8 @@ import { suitorScenes, type RomanceScene } from '../../core/town/romanceTypes';
 import { TOWN_PLACES, townPlace } from '../../data/town';
 import { PERSONAS, type PersonaStage } from './personas';
 import { breakupNote, lastBreakup } from '../../core/town/breakup';
+import { liveMaxClock } from '../../core/town/maxClock';
+import { maxChatNote } from '../../core/town/maxDrama';
 import { loadChatThreads } from '../../core/chat/store';
 import { threadOf } from '../../core/chat/threads';
 
@@ -245,6 +247,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   // how the break-up went, which the ex remembers (with the idea of their first text until they have texted since)
   const last = relation === 'ex' ? lastBreakup(life, who) : null;
   const rec = last && union?.ended?.at === last.at ? last : null;
+  const drama = maxChatNote(who, life, now, liveMaxClock(now));
   const breakup = breakupNote(rec, !!rec && threadOf(loadChatThreads(), who).msgs.some((m) => m.from === 'them' && m.at > rec.at));
   return {
     who,
@@ -261,6 +264,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
     remembers: facts.filter((f) => f.id.startsWith('you:')).map((f) => f.vi),
     recent: recentLines(union, now),
     ...(breakup ? { breakup } : {}),
+    ...(drama ? { drama } : {}),
     moments: sharedMoments(life, who),
     when: whenLine(now),
   };

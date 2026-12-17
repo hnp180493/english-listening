@@ -61,6 +61,9 @@ import { episodeTalkSetting } from './episodeModel';
 import { deliveriesLeftNow, getCarrying, handDelivery, startDeliveryClock, useCarrying } from '../../core/town/deliveryStore';
 import { approachForDelivery } from './engine/deliveryWalk';
 import { ambushFocus, rightHere, useAmbush } from './romance/useAmbush';
+import { maxFocus, useMaxDrama } from './romance/useMaxDrama';
+import { liveMaxClock } from '../../core/town/maxClock';
+import { MAX, maxClosedLine, maxShopNow } from '../../core/town/maxDrama';
 import { deliverySeconds } from '../../core/town/delivery';
 import { pastFact } from '../../core/town/romance';
 import { loadTownLife, markSeenToday, townRomanceSteps, useTownLife } from '../../core/town/lifeStore';
@@ -120,6 +123,7 @@ import { isPlayTile, type PlayTile } from '../../core/town/playMenu';
 import PlayTour from './PlayTour';
 import { notePlayUsed, usePlayMenu } from './playMenuUi';
 import { tl, tr } from '../../i18n';
+import { ADMIN } from '../../core/admin';
 
 /** The card of an order in hand (docs/town.md §18): its own chunk, loaded when an order is first taken. */
 const DeliveryChip = lazy(() => import('./DeliveryChip'));
@@ -361,7 +365,7 @@ export default function TownPage() {
   // ?listen=thing:radio | thing:bench-3 | event:games opens that scene's panel (a link to a thing or to a get-together)
   const [activity, setActivity] = useState<ActivityId | null>(() => ACTIVITIES.find((a) => a.id === params.activity)?.id ?? (listenLink ? (listenLink.startsWith('season:') ? 'season' : 'listen') : null));
   /** The Sổ tay opens at this resident's page (their hearts in a conversation's header, the map card); null: the list. */
-  const [journalFor, setJournalFor] = useState<string | null>(null);
+  const [journalFor, setJournalFor] = useState<string | null>(() => (ADMIN ? (params.love ?? null) : null)); // (admin: ?love=max:s8 opens the page on a scene, to look at it)
   /** What the "listen" panel is about: a thing used in the world ('thing:bench-3', 'thing:radio') or 'event:<id>'. */
   const [listenAt, setListenAt] = useState<string | null>(listenLink);
   /** "Tặng quà" standing next to a resident: the gift sheet for them. */
@@ -553,6 +557,7 @@ export default function TownPage() {
    * episode starts and both walk to where it belongs (owner 2026-12-01: quest NPC stays at that door; never street).
    * 'street' keeps a chat in the street ("Nói chuyện tiếp"); 'place' goes to where the talk belongs.
    */
+  const maxTalkRef = useRef<(placeId: string) => boolean>(() => false);
   const turnedAwayRef = useRef<(placeId: string, why: DeclineWhy) => void>(() => {});
   const turnedAway = (placeId: string, why: DeclineWhy) => turnedAwayRef.current(placeId, why);
   const startTalk = useCallback((placeId: string, quick = false, how: 'place' | 'person' | 'street' = 'place', relisten = false) => {
@@ -568,6 +573,8 @@ export default function TownPage() {
       }
       return;
     }
+    // Max (docs/town.md §43): the shop is shut to the learner, or a scene waits at his counter
+    if (placeId === MAX && !relisten && maxTalkRef.current(placeId)) return;
     // angry with the learner (a quarrel not made up, the texts): a cold word instead of a cheerful talk
     const why = relisten ? null : upsetNow(placeId);
     if (why) {
@@ -704,7 +711,7 @@ export default function TownPage() {
   const eventStaged = useRef(false);
   const builtNow = useRef<readonly string[]>([]);
   builtNow.current = overview.places.filter((p) => p.built).map((p) => p.place.id);
-  const onScene = useCallback(({ placeId, spot, wedding, event, who }: { placeId: string; spot: SceneSpot | null; wedding: boolean; event?: string; who?: readonly string[] }) => {
+  const onScene = useCallback(({ placeId, spot, wedding, event, who, here: streetScene }: { placeId: string; spot: SceneSpot | null; wedding: boolean; event?: string; who?: readonly string[]; here?: boolean }) => {
     const st = stage.current;
     if (!st) return;
     const id = placeId as PlaceId;
@@ -734,9 +741,26 @@ export default function TownPage() {
       if (homeHooksRef.current?.enter({ spouse: placeId, kids: f.kids, guest: null }, () => {})) return;
     }
     // (the ones dated at once stop the learner where they stand: a dip to dark, and they are all there)
-    const target = spotTarget(spot) ?? (!event && who?.length ? rightHere(st) : null);
+    const target = spotTarget(spot) ?? (!event && (who?.length || streetScene) ? rightHere(st) : null);
     if (!target || !st.travelTo(target, 'warp', here)) here();
   }, []);
+  // a blow of Max's drama (ChatLine.shot): the host strikes; the learner is hit, or the fist goes into the shutter beside them
+  const onShot = useCallback(
+    ({ placeId, kind }: { placeId: string; kind: 'punch' | 'wall' }) => {
+      const st = stage.current;
+      if (!st) return;
+      st.act(placeId as PlaceId, 'punch');
+      if (kind === 'wall') {
+        window.setTimeout(() => sfx('wrong'), 200);
+        return;
+      }
+      window.setTimeout(() => {
+        stage.current?.act('player', 'hit');
+        sfx('wrong');
+      }, 280);
+    },
+    [sfx],
+  );
   const onSceneEnd = useCallback(
     ({ placeId, celebrate }: { placeId: string; celebrate: boolean }) => {
       const st = stage.current;
@@ -887,6 +911,30 @@ export default function TownPage() {
       openTimer.current = window.setTimeout(after, AFFECTION_SAY_MS);
     };
     if (!voice || flatNow.current || !stage.current?.walkTo(placeId as PlaceId, said)) after();
+  };
+  // Max's shop (core/town/maxDrama maxShopNow): shut, he says one cold line over his head; open with a scene waiting, it plays
+  maxTalkRef.current = (placeId) => {
+    const shop = maxShopNow(loadTownLife(), Date.now(), liveMaxClock());
+    if (shop.kind === 'open') return false;
+    setActivity(null);
+    setBuild(null);
+    setToast(null);
+    if (shop.kind === 'play') {
+      setJournalFor(maxFocus(shop.scene));
+      openActivity('love', 'stage');
+      return true;
+    }
+    const line = maxClosedLine(shop.set, talkCount.current);
+    const voice = CAST_VOICES[placeId];
+    const after = () => setToast(tr('Max không muốn nói chuyện với bạn lúc này.'));
+    if (line && voice && !flatNow.current && stage.current?.walkTo(placeId as PlaceId, () => {
+      stage.current?.emote(placeId as PlaceId, 'frown');
+      setAffSay({ key: Date.now(), en: line.text, vi: line.vi, voice, targetId: placeId });
+      window.clearTimeout(openTimer.current);
+      openTimer.current = window.setTimeout(after, AFFECTION_SAY_MS);
+    })) return true;
+    after();
+    return true;
   };
   /** The stage: a resident clicked (in person: maybe met in the street) or their house. */
   const onStageTalk = useCallback(
@@ -1417,7 +1465,7 @@ export default function TownPage() {
   const canGiftNear = giftState === 'ready';
   // a gift in hand beside a resident: offered on its own (the prompt may be for something else right here)
   const giftHintOk = townReady && !talk && !build && !activity && !map && !gifting && !!nearResident && giftState === 'none' && near?.kind === 'resident';
-  const giftNearOk = townReady && !talk && !build && !activity && !map && !gifting && !!nearResident && canGiftNear && near?.kind === 'resident';
+  const giftNearOk = townReady && !(nearResident === MAX && maxShopNow(life, Date.now(), liveMaxClock()).kind === 'closed') && !talk && !build && !activity && !map && !gifting && !!nearResident && canGiftNear && near?.kind === 'resident';
   // beside somebody this character can court (or the spouse): "Hẹn hò" opens their page (docs/town.md §15)
   const canLoveNear = playMenu.shown.includes('love') && !!nearResident && !!profile && townRomanceSteps(nearResident).length > 0;
   // "Thân mật" (./affection): beside the partner, or with a child walking along: a wheel of hugs and kisses (F)
@@ -1515,6 +1563,21 @@ export default function TownPage() {
   // a resident greets the player who stops beside them, in free play only (friends/useGreeting)
   const greetFree = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && ui.greet && ui.sound;
   const greet = useGreeting(near, greetFree, useCallback((id: PlaceId) => stage.current?.act(id, 'wave'), []));
+  // Max's drama: the scenes that come to the learner in the street (romance/useMaxDrama)
+  useMaxDrama(
+    life,
+    stage,
+    townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && !carried && !wheelOpen && !affSay,
+    near?.kind === 'resident' && near.placeId === 'cinema',
+    useCallback(
+      (key, late, other) => {
+        sfx('wrong');
+        setJournalFor(maxFocus(key, late, other));
+        openActivity('love', 'stage');
+      },
+      [openActivity, sfx],
+    ),
+  );
   const greetSpeaking = greet.greeting && greet.sounding ? greet.greeting.placeId : null;
   const insets = useStageInsets(stageBox, `${shownTalk?.key ?? '-'}|${shownBuild ? 'b' : shownActivity ? 'a' + shownActivity : '-'}|${fullStage.full ? 'f' : '-'}|${showPrompt ? 'p' : '-'}|${showWelcome ? 'w' : shownTour ? 't' : '-'}|${shownGift ?? '-'}|${townReady ? 'r' : '-'}|${flat ? 'flat' : '3d'}`);
   const talkView = talk ? overview.places.find((p) => p.place.id === talk.place.id) : undefined;
@@ -1805,6 +1868,7 @@ export default function TownPage() {
             }}
             onScene={onScene}
             onSceneEnd={onSceneEnd}
+            onShot={onShot}
             onListen={onListen}
             onSpeaking={setListenSpeaking}
             onTravel={toCity}

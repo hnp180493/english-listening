@@ -30,6 +30,8 @@ export const PLAYER_FEMALE: CastVoice = { voice: 'Callirrhoe', gender: 'female' 
 export interface SceneCast {
   placeId: string;
   kid?: 'boy' | 'girl';
+  /** Max's drama: who {other} is (place / Westbay id). A name is no shipped clip's word: there is one clip per name (core/audioInventory). */
+  other?: string;
 }
 
 /** The learner's character's sex in a scene with this resident (who courts them). */
@@ -96,7 +98,7 @@ export interface RomancePlayback {
 export function romancePlayback(line: Pick<ChatLine, 'who' | 'en' | 'careful' | 'as'>, cast: SceneCast, filled: string): RomancePlayback | null {
   const voice = romanceVoice(line.who, cast, line.as);
   if (!voice || !line.en) return null;
-  const clip = romanceAudioText(line.en);
+  const clip = romanceAudioText(cast.other ? line.en.replace(/\{other\}/g, otherName(cast.other)) : line.en);
   const mode: SpeechMode = line.careful ? 'careful' : 'connected';
   // a Westbay partner: their Gemini voice when this line's clip is made (./westbayLines city-romance), else the browser
   // voice of their sex as before (owner, 2026-11-30)

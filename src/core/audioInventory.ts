@@ -57,6 +57,7 @@ import { KID_TOPIC_SCENES } from '../data/romance/kidTopics';
 import { QUICK_CHATS, quickChatPlan } from '../data/quickChats';
 import type { QuickChat } from './town/quickChatTypes';
 import { CAST_VOICES } from './town/voices';
+import { maxGreetingLines, maxOthers, nameOfPerson } from './town/maxDrama';
 import { PLAYER_FEMALE, romanceAudioText, romanceVoice, type SceneCast } from './town/romanceAudio';
 import { dramaClipLines } from './town/dramaAudio';
 import { affectionClipLines } from './town/affectionLines';
@@ -240,7 +241,7 @@ export function defaultInventoryContent(): InventoryContent {
     drama: dramaClipLines(),
     affection: affectionClipLines(),
     // (and what the ex and named neighbours say in the week after a break-up: core/town/breakup)
-    lifeGreetings: [...LIFE_GREETINGS, ...breakupGreetingLines()],
+    lifeGreetings: [...LIFE_GREETINGS, ...breakupGreetingLines(), ...maxGreetingLines()],
     rideShouts: RIDE_SHOUTS,
     westbay: westbayClipLines(),
     townScenes: townSceneClipLines(),
@@ -610,6 +611,14 @@ function addRomance(c: Collector, { suitors, kids, kidTopics = [] }: NonNullable
     // misheard key line is a careful clip (StoryChat plays it in careful mode)
     for (const { line, ref } of everyLine(scene)) {
       const voice = romanceVoice(line.who, cast, line.as);
+      // Max's drama: a name is no clip's word, so a line with {other} is one clip per name (core/town/maxDrama maxOthers)
+      if (line.en?.includes('{other}')) {
+        for (const other of maxOthers()) {
+          const named = romanceAudioText(line.en.replace(/\{other\}/g, nameOfPerson(other)));
+          if (voice && named) c.add('town', `${ref}~${other}`, line.careful ? 'careful' : 'main', line.careful ? 'careful' : 'connected', named, false, voice);
+        }
+        continue;
+      }
       const text = line.en ? romanceAudioText(line.en) : null;
       if (voice && text) c.add('town', ref, line.careful ? 'careful' : 'main', line.careful ? 'careful' : 'connected', text, false, voice);
     }

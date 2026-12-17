@@ -921,6 +921,7 @@ const page: Record<string, string> = {
   '{} về rồi.': '{0} has gone home.',
   '{} đang ở đây với bạn.': '{0} is here with you.',
   'Vào nhà': 'Go inside',
+  'Max không muốn nói chuyện với bạn lúc này.': 'Max does not want to talk to you right now.',
 };
 
 export default page;

@@ -66,6 +66,8 @@ export interface StoryChatProps {
   onOutfit?: (outfit: Outfit | null) => void;
   /** Which way they face from the lines (a `pose` named on theirs or on narration), null = the page's default. */
   onPose?: (pose: Pose | null) => void;
+  /** A line with a blow came (ChatLine.shot). */
+  onShot?: (shot: 'punch' | 'wall') => void;
 }
 
 /** An action's icon (docs/romance-branching.md §6). */
@@ -73,7 +75,7 @@ const ACT_ICON: Readonly<Record<ChatAct, LucideIcon>> = { touch: Hand, quiet: Me
 
 const NO_MEMORY: SceneMemory = { flags: new Set() };
 
-export default function StoryChat({ scene, them, you, kid = '', cast, memory = NO_MEMORY, autoplay = true, replay = false, seen, onDone, onPick, onFace, onOutfit, onPose }: StoryChatProps) {
+export default function StoryChat({ scene, them, you, kid = '', cast, memory = NO_MEMORY, autoplay = true, replay = false, seen, onDone, onPick, onFace, onOutfit, onPose, onShot }: StoryChatProps) {
   const [count, setCount] = useState(1);
   const [picks, setPicks] = useState<ScenePicks>({});
   // the branch points whose key line's English was shown before the pick ("Hiện chữ"): this play only, never stored
@@ -114,6 +116,15 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
   useEffect(() => {
     onPose?.(faced);
   }, [faced, onPose]);
+  // a blow on the line that just came is staged once (Max's drama)
+  const shotAt = useRef(-1);
+  useEffect(() => {
+    const last = shown[shown.length - 1];
+    if (shown.length - 1 > shotAt.current && last?.line.shot) {
+      shotAt.current = shown.length - 1;
+      onShot?.(last.line.shot);
+    }
+  }, [shown, onShot]);
   useEffect(() => {
     const el = endRef.current;
     if (!el) return;
@@ -143,7 +154,7 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
     footRef.current?.focus({ preventScroll: true });
   }, [finished]);
   const say = (line: ChatLine, slow = false) => {
-    const p = line.en ? romancePlayback(line, cast, fillLine(line.en, you, kid)) : null;
+    const p = line.en ? romancePlayback(line, cast, fillLine(line.en, you, kid, cast.other ? otherName(cast.other) : '')) : null;
     if (!p) return;
     // (a line said again slowly and clearly after a misheard key line: careful mode, its own clip: p.mode)
     const mode = p.mode;
@@ -189,9 +200,10 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
     onPick?.(o);
   };
   const name = (line: ChatLine) => (line.who === 'them' ? them : line.who === 'you' ? you : line.who === 'kid' ? kid || 'Bé' : line.who === 'other' ? otherName(line.as) : '');
-  const fill = (t: string) => fillLine(t, you, kid);
+  const otherNm = cast.other ? otherName(cast.other) : '';
+  const fill = (t: string) => fillLine(t, you, kid, otherNm);
   // a Vietnamese line is translated before the names go in (its English keeps {name} / {kid})
-  const fillVi = (t: string) => fillLine(tr(t), you, kid);
+  const fillVi = (t: string) => fillLine(tr(t), you, kid, otherNm);
   // an event CG (data/cg.ts) above its line once that line comes: a scene line's by its index, a reply line's by its mark
   const cgAt = (s: PathItem) => (s.kind === 'line' && s.at !== undefined ? cgOfLine(cast.placeId, scene, s.at) : s.line.cg ? cgOfLine(cast.placeId, { ...scene, lines: [s.line] }, 0) : null);
   const voice = romanceVoice('them', cast);

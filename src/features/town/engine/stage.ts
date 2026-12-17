@@ -39,7 +39,7 @@ export type StageTarget = 'player' | PlaceId | { x: number; y: number };
 export type Near = { kind: 'resident'; placeId: PlaceId } | { kind: 'lot'; placeId: PlaceId } | { kind: 'activity'; id: ActivitySpotId } | null;
 
 /** A short animation a person plays once: a nod (yes), a head shake (no), a wave. */
-export type ActKind = 'yes' | 'no' | 'wave';
+export type ActKind = 'yes' | 'no' | 'wave' | 'punch' | 'hit';
 
 /** Where somebody stands now, for the map (features/town/map): a point of the tile grid. */
 export interface MapResident {

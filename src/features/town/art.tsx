@@ -1,6 +1,7 @@
 // Small game pictures drawn as DOM over the stage: the xu coin, the friendship hearts, a resident's portrait and
 // the "somebody is speaking" bars. Their colours are game art (engine/palette HUD_ART), passed inline.
 
+import { useBruised } from './romance/useBruise';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { townPlace } from '../../data/town';
 import type { CharacterId } from './engine/sim';
@@ -114,6 +115,8 @@ export function Portrait({
   const avatars = useSyncExternalStore(subscribePortraits, portraitsVersion, portraitsVersion);
   // the learner's portrait wears what the wardrobe has on, the same as the body in the town
   const worn = useTownGame().look;
+  // Max hit the learner (docs/town.md §43): a bruise over their portrait for a few game days
+  const hurt = useBruised();
   const wornHat = placeId === 'player' ? (worn.hat?.id ?? null) : null;
   const wornOutfit = placeId === 'player' ? (worn.outfit?.color ?? null) : null;
   useLayoutEffect(() => {
@@ -170,6 +173,7 @@ export function Portrait({
       ) : (
         <canvas ref={ref} className="town-portrait-canvas" />
       )}
+      {placeId === 'player' && hurt && <span className="town-portrait-bruise" aria-hidden="true" />}
     </span>
   );
 }
