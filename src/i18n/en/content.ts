@@ -16,10 +16,11 @@ import home from './content/home';
 import lessons from './content/lessons';
 import office from './content/office';
 import pairs from './content/pairs';
+import park from './content/park';
 import realClips from './content/realClips';
 import rideShouts from './content/rideShouts';
 import sentences from './content/sentences';
 import square from './content/square';
 import station from './content/station';
 
-export default mergeDictionaries({ benchmark, board, cg, cgCinema, chunks, clinic, courseIndex, courseIrregular, courseLoanwords, courseSpelling, friend, home, lessons, office, pairs, realClips, rideShouts, sentences, square, station });
+export default mergeDictionaries({ benchmark, board, cg, cgCinema, chunks, clinic, courseIndex, courseIrregular, courseLoanwords, courseSpelling, friend, home, lessons, office, pairs, park, realClips, rideShouts, sentences, square, station });

@@ -7,10 +7,11 @@ import clinic from './clinic';
 import friend from './friend';
 import home from './home';
 import office from './office';
+import park from './park';
 import square from './square';
 import station from './station';
 
-export const GOLD_EPISODES: readonly StoryEpisode[] = [station, home, friend, square, clinic, office, board];
+export const GOLD_EPISODES: readonly StoryEpisode[] = [station, home, friend, square, clinic, office, board, park];
 
 export function goldEpisodeOf(placeId: string): StoryEpisode | undefined {
   return GOLD_EPISODES.find((e) => e.placeId === placeId);
