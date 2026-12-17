@@ -31,6 +31,7 @@ import {
   maxOthers,
   maxSceneOf,
   type MaxClock,
+  bruiseStrength,
 } from './maxDrama';
 import { scenePaths } from './romanceBranch';
 import { DATE_3_COLD } from '../../data/romance/cinema';
@@ -123,6 +124,28 @@ describe('S1 and S8: when they come', () => {
     expect(s8Facts(l)?.way).toBe('a1');
     expect(maxHoldsGroup(l, s8At + GAME_DAY_MS - 10)).toBe(true);
     expect(maxHoldsGroup(l, s8At + GAME_DAY_MS + 10)).toBe(false);
+  });
+});
+
+describe('the bruise', () => {
+  it('is strongest on the first day and fades to nothing at BRUISE_DAYS', () => {
+    let l = dateOther(base({ dates: 1, s1: 'cinema-max-1-a' }), 'cafe', T + 3000);
+    const at = T + 3000 + 2 * GAME_DAY_MS;
+    l = withChoice(l, SCENE.s8, 'cinema-max-8-b', at).life;
+    l = seen(l, SCENE.s8, at, 'cafe');
+    expect(bruiseStrength(l, realClock(at))).toBeCloseTo(1, 1);
+    const mid = bruiseStrength(l, realClock(at + 1.75 * GAME_DAY_MS));
+    expect(mid).toBeGreaterThan(0.3);
+    expect(mid).toBeLessThan(0.7);
+    expect(bruiseStrength(l, realClock(at + 3.6 * GAME_DAY_MS))).toBe(0);
+  });
+  it('is none for a way nobody was hit', () => {
+    let l = dateOther(base({ dates: 1, s1: 'cinema-max-1-a' }), 'cafe', T + 3000);
+    const at = T + 3000 + 2 * GAME_DAY_MS;
+    l = withChoice(l, SCENE.s8, 'cinema-max-8-a', at).life;
+    l = withChoice(l, `${SCENE.s8}:a`, 'cinema-max-8-a1', at).life;
+    l = seen(l, SCENE.s8, at, 'cafe');
+    expect(bruiseStrength(l, realClock(at))).toBe(0);
   });
 });
 

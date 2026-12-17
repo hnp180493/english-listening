@@ -4,9 +4,9 @@
 import { useEffect, useState } from 'react';
 import { useTownLife } from '../../../core/town/lifeStore';
 import { liveMaxClock } from '../../../core/town/maxClock';
-import { bruised } from '../../../core/town/maxDrama';
+import { bruiseStrength } from '../../../core/town/maxDrama';
 
-export function useBruised(): boolean {
+export function useBruised(): number {
   const life = useTownLife();
   const [now, setNow] = useState(() => Date.now());
   // (the bruise fades as the game's days pass: asked again now and then)
@@ -14,5 +14,5 @@ export function useBruised(): boolean {
     const id = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(id);
   }, []);
-  return bruised(life, liveMaxClock(now));
+  return bruiseStrength(life, liveMaxClock(now));
 }

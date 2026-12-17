@@ -395,8 +395,14 @@ export function exposedOther(life: TownLife): string | null {
 
 /** The learner's face is bruised (S8 B, C) for BRUISE_DAYS game days. */
 export function bruised(life: TownLife, clock: MaxClock): boolean {
+  return bruiseStrength(life, clock) > 0;
+}
+
+/** How strong the bruise is: 1 on the first day, fading to 0 at BRUISE_DAYS game days (the portrait's mark fades with it). */
+export function bruiseStrength(life: TownLife, clock: MaxClock): number {
   const s8 = s8Facts(life);
-  return !!s8?.hit && clock.since(s8.event) < BRUISE_DAYS * GAME_DAY_MS;
+  if (!s8?.hit) return 0;
+  return Math.max(0, 1 - clock.since(s8.event) / (BRUISE_DAYS * GAME_DAY_MS));
 }
 
 /** A line said when the learner stops by somebody (a greeting): shaped as the break-up's, so the same greeting carries it. */
