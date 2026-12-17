@@ -15,10 +15,12 @@ import { chatName } from '../chat/context';
 import { holdGameClock, releaseGameClock } from '../../core/town/gameClock';
 import { knowsFact, lineProgress, townDay, typedTotals } from '../../core/town/progress';
 import { cafeXuLeft } from '../../core/town/cafe';
+import { goldDataFacts } from '../../core/town/goldData';
 import { useTownCafe } from '../../core/town/cafeStore';
 import {
   buyTownItem,
   loadTownProgress,
+  provideGoldData,
   startTownConversation,
   startGoldEpisode,
   startTownEpisode,
@@ -140,6 +142,9 @@ import { townPlace } from '../../data/town';
 const DeliveryChip = lazy(() => import('./DeliveryChip'));
 /** The full map ("Bản đồ", M): its own chunk, loaded when it is first opened. */
 const TownMap = lazy(() => import('./map/TownMap'));
+
+// a golden episode may read the learner's own days (Zoe's film): worked out when it is told
+provideGoldData(() => goldDataFacts(loadTownLife(), loadTownProgress()));
 
 const isPlaceId = (id: string | undefined): id is PlaceId => !!id && (PLACE_IDS as readonly string[]).includes(id);
 

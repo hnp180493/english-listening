@@ -6,6 +6,7 @@ import board from './content/board';
 import cg from './content/cg';
 import cgCinema from './content/cgCinema';
 import chunks from './content/chunks';
+import cinema from './content/cinema';
 import clinic from './content/clinic';
 import courseIndex from './content/course-index';
 import courseIrregular from './content/course-irregular';
@@ -24,4 +25,4 @@ import sentences from './content/sentences';
 import square from './content/square';
 import station from './content/station';
 
-export default mergeDictionaries({ benchmark, board, cg, cgCinema, chunks, clinic, courseIndex, courseIrregular, courseLoanwords, courseSpelling, friend, home, lessons, office, pairs, park, realClips, rideShouts, school, sentences, square, station });
+export default mergeDictionaries({ benchmark, board, cg, cgCinema, chunks, cinema, clinic, courseIndex, courseIrregular, courseLoanwords, courseSpelling, friend, home, lessons, office, pairs, park, realClips, rideShouts, school, sentences, square, station });

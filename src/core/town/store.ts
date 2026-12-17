@@ -725,6 +725,15 @@ interface EpisodeRun {
   result: TownEpisodeResult | null;
 }
 
+/**
+ * What a golden episode may read of the learner's own days beyond the facts (./goldData). Given by the town page, which
+ * may load the drama's rules; the store stays free of them (a bundle of its own).
+ */
+let goldDataProvider: (() => ReadonlySet<string>) | null = null;
+export function provideGoldData(fn: () => ReadonlySet<string>): void {
+  goldDataProvider = fn;
+}
+
 /** The episode going on in this tab (page state: a reload starts it again from its first listen). */
 let episodeRun: EpisodeRun | null = null;
 
@@ -739,7 +748,8 @@ function factNotes(ids: readonly FactId[]): TownFactNote[] {
 export function episodeTurns(episode: StoryEpisode, progress: TownProgress, typedBase: string | null = null, gold: { rel: GoldRelation; preview: boolean; picks: ReadonlyMap<string, string> } | null = null): TownEpisodeTurn[] {
   // a golden episode: the relation, and the options picked (a preview knows only this run's), give the lines that are there
   const chosen = (id: string): string | null => (gold ? (gold.picks.get(id) ?? (gold.preview ? null : (choiceOf(progress, id)?.o ?? null))) : (choiceOf(progress, id)?.o ?? null));
-  const known = gold ? goldKnown(episode, gold.rel, chosen, (f) => !gold.preview && knowsFact(progress, f)) : (f: string) => knowsFact(progress, f);
+  const data = gold ? (goldDataProvider?.() ?? null) : null;
+  const known = gold ? goldKnown(episode, gold.rel, chosen, (f) => !!data?.has(f) || (!gold.preview && knowsFact(progress, f))) : (f: string) => knowsFact(progress, f);
   const hidden = new Map(episode.lines.map((l) => [l.id, l.hidden ?? null]));
   const resolved = resolveEpisode(episode, known, chosen);
   return resolved.map((r): TownEpisodeTurn => {

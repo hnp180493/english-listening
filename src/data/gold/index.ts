@@ -3,6 +3,7 @@
 
 import type { StoryEpisode } from '../../core/town/story';
 import board from './board';
+import cinema from './cinema';
 import clinic from './clinic';
 import friend from './friend';
 import home from './home';
@@ -12,7 +13,7 @@ import school from './school';
 import square from './square';
 import station from './station';
 
-export const GOLD_EPISODES: readonly StoryEpisode[] = [station, home, friend, square, clinic, office, board, park, school];
+export const GOLD_EPISODES: readonly StoryEpisode[] = [station, home, friend, square, clinic, office, board, park, school, cinema];
 
 export function goldEpisodeOf(placeId: string): StoryEpisode | undefined {
   return GOLD_EPISODES.find((e) => e.placeId === placeId);
