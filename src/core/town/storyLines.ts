@@ -9,7 +9,7 @@
 import { GOLD_EPISODES } from '../../data/gold';
 import { storiesOfPlace, TOWN_STORIES } from '../../data/townStories';
 import { lineThere } from './goldLines';
-import type { FactId, StoryEpisode, StoryLine } from './story';
+import type { FactId, GoldAsk, StoryEpisode, StoryLine } from './story';
 import type { TownLine } from './types';
 
 /**
@@ -92,8 +92,16 @@ export function storyLineById(id: string): { line: SaidLine; episode: StoryEpiso
 
 /** A line of an episode as said now: what `resolveLine` picked, and for a choice line its options. */
 export interface ResolvedLine extends SaidLine {
+  /** A silent line of narration, or a listening question (golden episodes): see StoryLine. */
+  narration?: true;
+  ask?: GoldAsk;
   /** A choice line: its options (the one said is `id`); `chosen` = the option the learner picked before, if any. */
   choice?: { options: NonNullable<StoryLine['choices']>; chosen: string | null };
+}
+
+/** The Vietnamese meaning for how the two stand (StoryLine.vis): the first whose fact is known, else the line's own. */
+function meaningFor(l: { vi: string; vis?: { if: FactId; vi: string }[] }, known: (fact: FactId) => boolean): string {
+  return l.vis?.find((x) => known(x.if))?.vi ?? l.vi;
 }
 
 /**
@@ -106,14 +114,16 @@ export function resolveLine(line: StoryLine, known: (fact: FactId) => boolean, c
   if (line.choices?.length) {
     const picked = chosen(line.id);
     const opt = line.choices.find((c) => c.id === picked) ?? line.choices[0];
-    const out: ResolvedLine = { ...base, id: opt.id, text: opt.text, vi: opt.vi, choice: { options: line.choices, chosen: picked && line.choices.some((c) => c.id === picked) ? picked : null } };
+    const out: ResolvedLine = { ...base, id: opt.id, text: opt.text, vi: meaningFor(opt, known), choice: { options: line.choices.map((c) => (c.vis ? { ...c, vi: meaningFor(c, known) } : c)), chosen: picked && line.choices.some((c) => c.id === picked) ? picked : null } };
     if (opt.say) out.say = opt.say;
     return out;
   }
   const v = (line.variants ?? []).find((x) => x.text.trim() && known(x.if));
   const src = v ?? line;
-  const out: ResolvedLine = { ...base, id: src.id, text: src.text, vi: src.vi };
+  const out: ResolvedLine = { ...base, id: src.id, text: src.text, vi: meaningFor(src, known) };
   if (src.say) out.say = src.say;
+  if (!v && line.narration) out.narration = true;
+  if (!v && line.ask) out.ask = line.ask;
   return out;
 }
 

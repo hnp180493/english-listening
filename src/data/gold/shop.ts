@@ -26,6 +26,15 @@ export default gold({
     colin: { name: 'Colin', gender: 'male', city: 'colin' },
     frank: { name: 'Frank', gender: 'male', city: 'frank' },
   },
+  // lines said to somebody else (a nurse, a crowd, a guest) keep tôi / bạn when the two are lovers
+  plain: [
+    'It\'s a Saturday. You\'re in my shop. You\'re always welcome. ...What was the notice?',
+    'I haven\'t added it up.',
+    'I knew. Ben told me an hour ago.',
+    'I\'m only the cashier.',
+    'I told him to show you first.',
+    'Good. Because I can\'t.',
+  ],
   gist: {
     q: 'Colin đến tiệm để làm gì?',
     options: ['Kiểm toán, và tìm ra khoản tiền khách còn nợ chưa khai', 'Giao hàng cho kệ mới', 'Báo tin tiệm sẽ đóng cửa'],

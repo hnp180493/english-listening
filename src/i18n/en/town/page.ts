@@ -1014,6 +1014,12 @@ const page: Record<string, string> = {
   '{} còn giận. Làm lành trước đã.': '{0} is still angry. Make up first.',
   'Bạn đã nghe chuyện riêng của {} rồi.': 'You have already heard {0}\'s private story.',
   '{} chưa kể chuyện riêng: cần đủ mười tim vàng.': '{0} has not told the private story yet: you need ten golden hearts.',
+  'Đang nghe đoạn này…': 'Listening to this part…',
+  'Chưa có chữ: chỉ nghe, rồi trả lời.': 'No words yet: just listen, then answer.',
+  'Nghe lại đoạn này': 'Listen to this part again',
+  'Nghe đoạn này': 'Listen to this part',
+  'Chưa đúng. Nghe lại đoạn này rồi chọn lại nhé.': 'Not right. Listen to this part again and choose again.',
+  'Xem từng câu': 'See it line by line',
 };
 
 export default page;

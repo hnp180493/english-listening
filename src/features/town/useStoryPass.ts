@@ -27,7 +27,7 @@ export interface StoryPass {
   /** Something is sounding right now (not waiting for a clip, not in a pause between turns). */
   sounding: boolean;
   /** `auto`: not a click (never a new paid request). `slow`: connected, slower (still linked — same as "Nghe chậm"). */
-  playAll: (o?: { auto?: boolean; slow?: boolean }) => Promise<PassEnd>;
+  playAll: (o?: { auto?: boolean; slow?: boolean; only?: readonly number[] }) => Promise<PassEnd>;
   playOne: (index: number, mode: 'normal' | 'careful') => Promise<void>;
   stop: () => void;
 }
@@ -53,10 +53,12 @@ export function useStoryPass(items: readonly StoryItem[]): StoryPass {
   // takes up to 15 s for a clip its edge has not cached (2026-12-10), too long to wait for at each line's turn
   useEffect(() => {
     warmSpeechAll(
-      items.map((item) => {
-        const p = playbackFor('normal', item.audio, rateRef.current);
-        return { text: p.text, mode: p.mode, voice: item.voice };
-      }),
+      items
+        .filter((item) => item.kind === 'say')
+        .map((item) => {
+          const p = playbackFor('normal', item.audio, rateRef.current);
+          return { text: p.text, mode: p.mode, voice: item.voice };
+        }),
     );
   }, [items]);
 
@@ -74,7 +76,7 @@ export function useStoryPass(items: readonly StoryItem[]): StoryPass {
   }, [owner, reset]);
 
   const playAll = useCallback(
-    async (o: { auto?: boolean; slow?: boolean } = {}): Promise<PassEnd> => {
+    async (o: { auto?: boolean; slow?: boolean; only?: readonly number[] } = {}): Promise<PassEnd> => {
       if (!canSpeak || items.length === 0) return { finished: true, heard: false };
       const my = ++runRef.current;
       stopSpeakingIfOwner(owner);
@@ -83,6 +85,17 @@ export function useStoryPass(items: readonly StoryItem[]): StoryPass {
       const sound = { heard: false };
       const how = o.slow ? 'slow' : 'normal';
       for (let i = 0; i < items.length; i++) {
+        // (a question is no part of a pass; `only`: just these lines, e.g. what a question is about)
+        if (items[i].kind === 'ask' || (o.only && !o.only.includes(i))) continue;
+        if (items[i].kind === 'narration') {
+          // narration is read, not heard: it stays in its place for a moment
+          if (o.only) continue;
+          setSounding(false);
+          setIndex(i);
+          await sleep(items[i].readMs ?? 2000);
+          if (runRef.current !== my) return { finished: false, heard: sound.heard };
+          continue;
+        }
         const gap = passGap(items[i - 1], items[i]);
         if (gap > 0) {
           setSounding(false);
@@ -94,7 +107,7 @@ export function useStoryPass(items: readonly StoryItem[]): StoryPass {
         const p = playbackFor(how, item.audio, rateRef.current);
         // the next line's clip loads while this one plays: the turn to the other speaker is not a wait for the network
         const next = items[i + 1];
-        if (next) {
+        if (next?.kind === 'say') {
           const q = playbackFor(how, next.audio, rateRef.current);
           warmSpeech(q.text, { mode: q.mode, voice: next.voice });
         }

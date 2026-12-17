@@ -26,6 +26,14 @@ export default gold({
     dunmore: { name: 'Ông Dunmore', gender: 'male' },
     okoro: { name: 'Bà Okoro', gender: 'female' },
   },
+  // lines said to somebody else (a nurse, a crowd, a guest) keep tôi / bạn when the two are lovers
+  plain: [
+    'Of course. I\'ll just—',
+    'The order was placed by Mr Whitlock. He signed the form. I have it here.',
+    'He meant forty. He always means forty. But it wasn\'t mine, and I won\'t say it was.',
+    'I\'m sorry.',
+    'I only take the minutes.',
+  ],
   gist: {
     q: 'Whitlock nhờ Sarah làm gì?',
     options: ['Nhận lỗi đặt hàng thay ông', 'Viết thư xin lỗi hội đồng', 'Đóng cửa văn phòng sớm'],

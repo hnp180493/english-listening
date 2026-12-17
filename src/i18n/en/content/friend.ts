@@ -94,6 +94,14 @@ const friend: Record<string, string> = {
   'Nói lại đi. Chậm thôi.': 'Say it again. Slowly.',
   'Về nhà đi.': 'Come home.',
   'Em sẽ để đèn hiên sáng. ...Mỗi đêm.': 'I\'m gonna leave the porch light on. ...Every night.',
+  'Tối nay em không phải nghe nó cũng được.': 'You don\'t have to hear it tonight.',
+  'Anh ở lại. Dù trên đó có gì.': 'I\'ll stay. Whatever\'s on it.',
+  'Bật đi trước khi em đổi ý.': 'Play it before you change your mind.',
+  'Không. Nếu không nghe bây giờ thì không bao giờ. Em là vậy.': 'No. If I don\'t, I never will. That\'s how it goes with me.',
+  'Thêm một lần nữa. Anh nghe câu đó. Em cứ thở đi.': 'Once more. I\'ll listen for the line. You just breathe.',
+  'Vậy giờ là anh.': 'So now it\'s you.',
+  'Anh nghe được câu đó rồi.': 'I got the line.',
+  'Anh là người duy nhất giữ nó. ...Em không muốn hát sai.': 'You\'re the only one who has it. ...I don\'t want to get it wrong.',
 };
 
 export default friend;

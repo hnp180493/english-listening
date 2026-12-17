@@ -23,6 +23,13 @@ export default gold({
     ['shop', 'I stock his book. Two sold this week. I feel like I\'m in a movie.', 'Tôi bán sách của anh ấy. Tuần này bán được hai cuốn. Tôi thấy mình như đang trong phim.'],
   ],
   guests: { pruitt: { name: 'Bà Pruitt', gender: 'female' } },
+  // lines said to somebody else (a nurse, a crowd, a guest) keep tôi / bạn when the two are lovers
+  plain: [
+    'His. The umbrella\'s the only thing I remember.',
+    'I\'d buy both. But I\'d keep his.',
+    'Ms Pruitt, thank you. I\'m going to say no.',
+    'I know.',
+  ],
   gist: {
     q: 'Điều kiện của bà Pruitt để in năm nghìn bản là gì?',
     options: ['Bỏ trang chín mươi khỏi cuốn sách', 'Đổi tên cuốn sách', 'Daniel phải nghỉ dạy ngay'],

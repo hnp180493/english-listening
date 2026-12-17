@@ -97,6 +97,16 @@ const board: Record<string, string> = {
   'Cảm ơn đã ở lại.': 'Thank you for staying.',
   'Tôi sẽ cần nhiều bút hơn nữa.': 'I\'m going to need a lot more pens.',
   'Bút của em viết tốt hơn.': 'Yours writes better.',
+  'Ai anh hỏi cũng nói "để xem". "Để xem" đâu phải là một cái tên.': 'Everybody I ask says "maybe". Maybe isn\'t a name.',
+  'Đưa em danh sách. Em cầm phẳng cho.': 'Give me the list. I\'ll hold it flat for you.',
+  'Thư khác chứ. Lúc viết đâu có ai nhìn anh.': 'A letter\'s different. Nobody\'s looking at me when I write.',
+  'Cầm cho phẳng. Làm ơn. Tay anh không chịu phẳng.': 'Hold it flat. Please. My hands won\'t.',
+  'Tại sao anh làm. ...Được. Lý do thật.': 'Why I run it. ...Okay. The real one.',
+  'Vì anh chưa từng có một thị trấn.': 'Because I never had a town.',
+  'Nhà anh chuyển mỗi năm. Anh luôn là đứa mới. Trường nào cũng hỏi anh từ đâu tới.': 'We moved every year. I was always the new kid. Every school asked me where I was from.',
+  'Em sẽ là gương mặt đầu tiên một người mới nhìn thấy. Việc chỉ có vậy thôi.': 'You\'d be the first face somebody new sees. That\'s the whole job.',
+  '...Đưa anh danh sách. Một trang mới.': '...Give me the list. A fresh page.',
+  'Anh sẽ cần nhiều bút hơn nữa.': 'I\'m going to need a lot more pens.',
 };
 
 export default board;

@@ -24,6 +24,14 @@ export default gold({
     doyle: { name: 'Bà Doyle', gender: 'female' },
     aldous: { name: 'Ông Aldous', gender: 'male' },
   },
+  // lines said to somebody else (a nurse, a crowd, a guest) keep tôi / bạn when the two are lovers
+  plain: [
+    'Two minutes, I promise. Your soups are next.',
+    'Let me get Emma.',
+    'Mr Aldous. I made a mistake in the kitchen. The knife. There may be a trace of almond.',
+    'Half a slice. I\'m so— no. I\'ll say it after. What do you need?',
+    'I\'m going to say sorry now.',
+  ],
   gist: {
     q: 'Đêm nay quán của Emma gặp chuyện gì?',
     options: ['Phụ bếp ốm, trời mưa khiến khách đổ vào, Emma phải nấu một mình', 'Bếp hết gas giữa buổi', 'Một đoàn khách đặt bàn nhưng không đến'],

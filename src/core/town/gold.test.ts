@@ -1,6 +1,7 @@
 // The golden episodes (docs/town.md §45): the rules (when, which version, which lines) and the content they run on.
 
 import { describe, expect, it } from 'vitest';
+import { readAllDictionaries } from '../../../scripts/i18n-scan.mjs';
 import { GOLD_EPISODES, goldEpisodeById, goldEpisodeOf } from '../../data/gold';
 import { dictationAudio } from '../../features/dictation/decodeCache';
 import { LONE_APOSTROPHE, SAPI_MISREAD } from '../decoder/sapiMisread';
@@ -99,6 +100,26 @@ describe('the golden episodes themselves', () => {
     }
     expect(new Set(GOLD_EPISODES.map((e) => e.placeId)).size).toBe(GOLD_EPISODES.length);
   });
+  it('has an English entry (the same English as the line) for every meaning a lover or an ex reads', () => {
+    const dicts = readAllDictionaries();
+    const has = (vi: string): string | undefined => [...dicts.values()].map((d) => d.get(vi)).find((x) => x !== undefined);
+    for (const e of GOLD_EPISODES) {
+      for (const l of e.lines) {
+        for (const v of l.vis ?? []) expect(has(v.vi), v.vi).toBe(l.text);
+        for (const c of l.choices ?? []) for (const v of c.vis ?? []) expect(has(v.vi), v.vi).toBe(c.text);
+      }
+    }
+  });
+  it('gives a lover and an ex the same pronouns, and a friend never anh / em for a line of a friend', () => {
+    const e = GOLD_EPISODES.find((x) => x.id === 'station-gold')!;
+    const line = e.lines.find((l) => l.text === 'You\'d do that? ...Thanks. But if I don\'t do this one, I never will.')!;
+    expect(line.vi).toContain('Bạn');
+    expect(line.vis?.map((v) => v.if)).toEqual(['rel:lover', 'rel:ex']);
+    expect(line.vis![0].vi).toBe(line.vis![1].vi);
+    expect(line.vis![0].vi).toMatch(/^Em .* anh /);
+    // a line said to a nurse stays as it is
+    expect(e.lines.find((l) => l.text.startsWith('Hello. Um. Hi.'))!.vis).toBeUndefined();
+  });
   for (const e of GOLD_EPISODES) {
     describe(e.id, () => {
       it('has a window, a gist and a story long enough to listen to', () => {
@@ -122,7 +143,8 @@ describe('the golden episodes themselves', () => {
             ids.add(c.id);
             for (const f of c.learn ?? []) expect(isFactId(f), f).toBe(true);
           }
-          expect(storyLineById(l.id)?.line.id).toBe(l.id);
+          // (narration and questions say nothing, so they are no line of the town's)
+          if (!l.narration && !l.ask) expect(storyLineById(l.id)?.line.id).toBe(l.id);
         }
       });
       it('says only what can be spoken: faces are real, words are SAPI-safe, guests exist', () => {
@@ -134,7 +156,8 @@ describe('the golden episodes themselves', () => {
           if (l.mood) expect(isFaceMood(l.mood), `${l.id} ${l.mood}`).toBe(true);
           if (l.hidden !== undefined) expect(l.hidden.length, l.id).toBeGreaterThan(2);
           if (l.who.startsWith('g:')) expect(e.guests?.[l.who.slice(2)], l.id).toBeDefined();
-          expect(l.text.trim().length, l.id).toBeGreaterThan(0);
+          if (!l.narration && !l.ask) expect(l.text.trim().length, l.id).toBeGreaterThan(0);
+          else expect(l.text, l.id).toBe('');
           expect(l.vi.trim().length, l.id).toBeGreaterThan(0);
         }
         for (const w of e.gold!.world ?? []) texts.push(...spoken(w));

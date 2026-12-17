@@ -25,6 +25,10 @@ export default gold({
     nora: { name: 'Nora', gender: 'female', city: 'nora' },
     bell: { name: 'Chuông cầu tàu', gender: 'female' },
   },
+  // lines said to somebody else (a nurse, a crowd, a guest) keep tôi / bạn when the two are lovers
+  plain: [
+    'Me? I\'ve never taken the launch out. I\'d rather you—',
+  ],
   gist: {
     q: 'Vì sao Leo cần sang bên kia vịnh sáng nay?',
     options: ['Để trông cháu gái cả ngày, lần đầu một mình', 'Để lái phà thay Odile', 'Để đón Theo sau ca đêm'],

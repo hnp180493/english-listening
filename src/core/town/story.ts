@@ -61,6 +61,34 @@ export interface StoryLine {
   hidden?: string;
   /** The camera for this line in a golden episode: 'close' eases in on the speaker's face, 'away' they look aside. */
   beat?: 'close' | 'away';
+  /**
+   * A line of narration (golden episodes, docs/town.md §45): only `vi` (and `en`, for the English interface) is there; it
+   * is never spoken, answered, counted or paid, and not in the clip inventory (`text` is empty). Shown in its place in
+   * every pass, as the romance scenes' narration is.
+   */
+  narration?: true;
+  /** The English of a narration line or a question (the dictionary's; never spoken). */
+  en?: string;
+  /**
+   * A listening question about the `covers` spoken lines that follow it (golden episodes): line by line the learner hears
+   * those lines without their words, answers, and only then reads them. A wrong answer replays them. Paid like a line.
+   * `vi` is the question.
+   */
+  ask?: GoldAsk;
+  /**
+   * The Vietnamese meaning when the two stand a different way (a lover or an ex says anh / em, a friend tôi / bạn): the
+   * first whose fact is known replaces `vi`. Same words, same clip. Made by data/gold/build.ts.
+   */
+  vis?: { if: FactId; vi: string }[];
+}
+
+/** A listening question inside a golden episode (see StoryLine.ask). */
+export interface GoldAsk {
+  /** The options in Vietnamese; `answer` is the right one's index. */
+  options: string[];
+  answer: number;
+  /** How many spoken lines after it the question is about. */
+  covers: number;
 }
 
 /** Somebody who is in a golden episode but is not one of the 13 (docs/town.md §45): named, no clip, a browser voice. */
@@ -83,7 +111,7 @@ export interface GoldMeta {
   when: string;
   /** What stays in the world once it is heard (docs/town.md §45): words of the residents, said when the learner stops by. */
   world?: readonly GoldWorldLine[];
-  /** One line in the Sổ tay once it is heard: what changed in the town (Vietnamese). */
+  /** One line in the Sổ tay once it is heard: what changed in the town (Vietnamese). It names only what really is there. */
   kept?: string;
 }
 
@@ -98,6 +126,8 @@ export interface GoldWorldLine {
 /** One option of a choice. id = `<lineId>-a|b|c` (stable). */
 export interface StoryChoice {
   id: string;
+  /** The meaning when the two stand a different way (see StoryLine.vis). */
+  vis?: { if: FactId; vi: string }[];
   /** What the learner picks: a short Vietnamese intent, e.g. "Nhận lời", "Từ chối khéo", "Hỏi thêm". */
   intent: string;
   text: string;

@@ -91,6 +91,13 @@ const shop: Record<string, string> = {
   'Các khoản phải thu: đã khớp. Chênh lệch: không. Kiểm toán: đạt.': 'Receivables: reconciled. Variance: nil. Audit: passed.',
   'Ghi chú: quản lý giữ một sổ nợ riêng. Việc này sẽ chấm dứt.': 'Note: the manager keeps a private account book. This practice will cease.',
   'Ký lúc sáu giờ kém sáu phút. Chúc buổi tối tốt lành.': 'Signed, six minutes to six. Good evening.',
+  'Đừng lo. Mọi thứ ổn. Anh cực giỏi kiểm toán. Có lần anh tìm thấy một lon đậu bị mất.': 'Don\'t worry. Everything\'s fine. I\'m excellent at audits. I once found a missing tin of beans.',
+  'Ông Rafe ghi sổ từ tháng Ba. Ông ấy sửa máng xối, nên anh— chúng tôi kiểu trao đổi.': 'Old Rafe\'s been on the book since March. He does the gutters, so I— we sort of swap.',
+  'Anh có nên giấu nó không?': 'Should I hide it?',
+  '...Đó là điều bố anh sẽ nói. ...Được rồi. Được rồi.': '...That\'s what my dad would say. ...Fine. Fine.',
+  'Anh chưa cộng lại. Đó là... một phần của vấn đề.': 'I haven\'t added it up. That\'s... part of the problem.',
+  'Anh muốn nói đồng ý. Thật đấy. ...Không. Đặt lại chỗ cũ.': 'I want to say yes. I really do. ...No. Put it back where it was.',
+  '...Anh suýt làm rồi. Em thấy không? Anh suýt làm rồi.': '...I almost did it. Do you see? I almost did it.',
 };
 
 export default shop;

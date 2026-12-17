@@ -2,7 +2,7 @@
 // "callout fee", an old nurse who sets a trap, a rose bush lost. One version (she is nobody's partner). The words are
 // the draft's, word for word.
 
-import { gold, o, pick, t, w, x, y } from './build';
+import { ask, gold, n, o, pick, t, w, x, y } from './build';
 
 export default gold({
   placeId: 'home',
@@ -40,6 +40,7 @@ export default gold({
     t('Forty years on a ward, dear. I\'ve been shouted at by better men than him.', 'Bốn mươi năm ở bệnh viện, cháu ạ. Bà bị quát bởi những người ghê hơn gã nhiều.', 'proud'),
     t('One rule. If I say \'the kettle\'s on\', you go. Don\'t wait.', 'Một luật thôi. Nếu bà nói "ấm nước đang sôi", cháu đi ngay. Đừng đợi.', 'serious+'),
     // B. the man at the door
+    n('Bốn giờ đúng, có tiếng gõ cửa. Grace uống nốt ngụm trà, vuốt tóc, và đột nhiên già đi mười tuổi: vai khom, giọng run.'),
     x('man', 'Afternoon, love! Bay Water Board. We\'ve had a report of a leak on this street.', 'Chào buổi chiều bà! Công ty nước Bay đây. Bên tôi nhận được báo cáo có rò nước ở phố này.'),
     t('Oh, dear. A leak? Oh, I don\'t like leaks.', 'Ôi trời. Rò nước sao? Ôi, bà không thích rò nước đâu.', 'worried'),
     x('man', 'Under your front path. Right under those lovely roses.', 'Dưới lối đi trước nhà bà. Ngay dưới mấy khóm hồng xinh kia.'),
@@ -58,9 +59,11 @@ export default gold({
     x('man', '...Sorry, love?', '...Xin lỗi bà?'),
     t('Which one. Bay, or Town?', 'Cái nào. Bay hay Town?', 'serious+'),
     x('man', 'Bay. Like it says on my—', 'Bay. Như ghi trên...'),
+    ask('Vì sao Grace biết gã nói dối?', ['Bà đã gọi hỏi và không có công ty nước nào tên Bay', 'Bà thấy gã không mặc đồng phục', 'Bà nghe thấy tiếng nước chảy dưới lối đi'], 0, 2),
     t('There isn\'t a Bay Water Board. I rang them this morning.', 'Không có công ty nước Bay nào hết. Sáng nay bà gọi hỏi rồi.', 'proud+'),
     t('I caught a man at this for a living in four minutes once. You\'ve been at it for two.', 'Bà từng bắt quả tang một người sống bằng nghề này chỉ trong bốn phút. Gã mới làm được hai phút.', 'proud'),
     x('man', 'Look, lady, I don\'t have time for—', 'Này bà, tôi không có thời gian cho...'),
+    n('Mũi giày của hắn chen vào khe cửa.'),
     t('The kettle\'s on, dear.', 'Ấm nước đang sôi, cháu à.', 'serious+'),
     pick(
       o('Gọi cảnh sát ngay', 'I\'m calling the police. Right now.', 'Cháu gọi cảnh sát ngay đây.'),
@@ -73,15 +76,19 @@ export default gold({
     w('c2c&you:max-taught-blocking', y('Max showed me how. Zoom in, then take three.', 'Max chỉ cháu rồi. Phóng to lên, rồi chụp ba tấm.')),
     t('I\'ve lifted bigger men than you out of bed at three in the morning. Take your foot out of my door.', 'Bà từng bế mấy ông to con hơn anh nhiều ra khỏi giường bệnh lúc ba giờ sáng. Rút chân ra khỏi cửa nhà bà.', 'angry+'),
     x('man', 'Get off!', 'Buông ra!'),
+    n('Hắn đẩy cửa. Cánh cửa dội lại, Grace loạng choạng, cổ tay đập vào khung cửa. Rồi hắn chạy, đạp xuyên luống hồng cạnh cổng, bỏ rơi tấm bìa kẹp giấy. Tiếng xe van rồ máy.'),
     t('...Is he gone?', '...Gã đi rồi à?', 'worried'),
     y('He\'s gone. Grace, your wrist.', 'Gã đi rồi. Bà ơi, cổ tay của bà.'),
     t('I\'ll live. I\'ve had worse off a bed rail.', 'Bà sống được. Bà từng bị đau hơn vì thanh giường bệnh.', 'determined'),
+    n('Grace bước ra hiên. Bụi hồng đầu tiên, cái cạnh cổng, gãy tận gốc, nằm bẹp trong bùn.'),
     t('Oh.', 'Ôi.', 'sad+'),
     t('Ted planted that the first spring we came. He said a house without roses is a waiting room.', 'Ted trồng bụi này vào mùa xuân đầu tiên mình tới đây. Ông bảo nhà không có hoa hồng thì chỉ là phòng chờ.', 'sad+'),
     w(['you:garden-helper', 'you:rose-sitter'], y('The others are fine, Grace. The ones we planted. Look.', 'Mấy bụi khác không sao đâu bà. Mấy bụi mình trồng. Bà nhìn đi.'), t('They are. ...Aren\'t they?', 'Ừ. ...Phải không?', 'gentle')),
     ...w('!you:garden-helper&!you:rose-sitter', y('The others are fine, Grace.', 'Mấy bụi khác không sao đâu bà.'), t('So they are.', 'Ừ nhỉ.', 'gentle')),
     // C. the list
+    n('Grace nhặt tấm bìa kẹp giấy lên: cả phố, từng căn nhà một, dấu tích bên cạnh.'),
     t('Number nine. Tick. Number twelve. Tick. Number fourteen...', 'Số chín. Dấu tích. Số mười hai. Dấu tích. Số mười bốn...', 'serious'),
+    ask('Gã ghi gì cạnh tên Grace?', ['Hồng, góa phụ, một mình, thứ Năm', 'Già, giàu, ở nhà ban ngày', 'Hồng, bác sĩ, bận, thứ Sáu'], 0, 1),
     t('\'Roses. Widow. Alone. Thursdays.\'', '"Hồng. Góa phụ. Một mình. Thứ Năm."', 'hurt+'),
     t('Widow. He wrote it like a shopping list. Eggs. Milk. Widow.', 'Góa phụ. Gã viết như một tờ danh sách đi chợ. Trứng. Sữa. Góa phụ.', 'angry'),
     t('The list goes to Tom. He\'ll pin it on the board, and by tonight every name on it knows.', 'Tờ này đưa cho Tom. Anh ấy sẽ ghim lên bảng, tối nay mọi cái tên trên đó đều biết.', 'determined'),
@@ -95,6 +102,7 @@ export default gold({
     w('c3b', t('A new one. ...No. I\'d rather have that one, broken, than a good new one.', 'Bụi mới. ...Không. Bà thà giữ bụi đó, gãy, còn hơn bụi mới tốt.', 'sad')),
     w('c3c', t('Roses are stubborn. Ted always said they were the only thing in this house as stubborn as me.', 'Hoa hồng cứng đầu lắm. Ted luôn bảo chúng là thứ duy nhất trong nhà này cứng đầu như bà.', 'wistful')),
     t('Ted put his hand under the root, like this. Gently. Like a baby\'s head. Show me you\'ve got hands.', 'Ted đặt tay dưới rễ, như thế này. Nhẹ nhàng. Như đầu em bé. Cho bà xem cháu có đôi tay nào.', 'gentle+'),
+    n('Bạn quỳ xuống bùn. Grace chỉ bằng bàn tay còn lành.'),
     t('There. Press it down. Firmer. It won\'t break twice.', 'Đúng rồi. Ấn xuống. Chắc tay hơn. Nó sẽ không gãy hai lần.', 'gentle'),
     t('Next Thursday I\'ll be at the window with the kettle on. Let\'s see what a nurse does with a full kettle.', 'Thứ Năm sau bà sẽ ngồi cạnh cửa sổ với ấm nước đầy. Xem một y tá làm gì với một ấm nước sôi.', 'determined'),
     t('And from now on I ask \'Who is it?\' before I open. Even for you. Especially for you.', 'Và từ giờ bà hỏi "Ai đấy?" trước khi mở cửa. Kể cả với cháu. Nhất là với cháu.', 'serious'),

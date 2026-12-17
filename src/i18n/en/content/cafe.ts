@@ -97,6 +97,19 @@ const cafe: Record<string, string> = {
   'Bàn một. Còn bánh chanh không?': 'Table one. Is there lemon cake?',
   'Đóng cửa đi anh. Phục vụ cuối rồi.': 'Close the door, love. Last service.',
   'Hết bánh chanh rồi.': 'We\'re out of lemon cake.',
+  'Ba mươi người. Sáu bàn. Một mình em.': 'Thirty people. Six tables. One me.',
+  'Anh chạy bàn. Em gọi từ quầy ra món. Anh nghe, anh bưng, đừng nghĩ.': 'You run the floor. I call from the pass. You listen, you carry, you don\'t think.',
+  'Cái nào là cái nào? ...Khoan. Em nói nhanh quá.': 'Which one\'s which? ...Wait. I said it too fast.',
+  'Anh không chắc. Chị nói lại được không?': 'I\'m not sure. Can you say it again?',
+  'Cái an toàn: lát chanh. Nói cùng em: lát chanh.': 'Safe one: lemon slice. Say it with me: the lemon slice.',
+  'Con dao. Em cắt cái trơn trước. Rồi cái có lát chanh. Cùng một con dao.': 'The knife. I cut the plain one first. Then the lemon slice one. Same knife.',
+  '...Phải. Anh đúng. Anh đi với em.': '...Yes. You\'re right. You come with me.',
+  'Không. Em sẽ không nói dối ông ấy về con bé. ...Nói thật.': 'No. I won\'t lie to him about her. ...Tell him the truth.',
+  'Em nấu ăn từ hồi với tới được mặt bếp. Chưa một lần làm vậy.': 'I\'ve been cooking since I could reach the counter. I\'ve never once done that.',
+  'Bà em có một quy tắc. Rửa dao giữa hai cái bánh. Bà ghi nó vào một tấm thẻ.': 'My grandma had one rule. Wash the knife between the cakes. She had it on a card.',
+  'Em tưởng mình quá bận để đọc tấm thẻ.': 'I thought I was too busy for the card.',
+  'Đừng nói gì tử tế. Em sẽ khóc vào bột.': 'Don\'t say anything kind. I\'ll cry on the flour.',
+  'Anh sẽ không nói.': 'I won\'t.',
 };
 
 export default cafe;

@@ -92,6 +92,20 @@ const home: Record<string, string> = {
   '...Bà chỉ muốn nghe thế thôi. Giờ uống trà. Và đừng nói với mọi người là bà run.': '...That\'s all I wanted to hear. Tea now. And don\'t tell the others I shook.',
   'Bà đâu có run.': 'You didn\'t.',
   'Không. ...Có chút xíu.': 'No. ...I did a bit.',
+  'Bốn giờ đúng, có tiếng gõ cửa. Grace uống nốt ngụm trà, vuốt tóc, và đột nhiên già đi mười tuổi: vai khom, giọng run.': 'Four o\'clock sharp, a knock at the door. Grace finishes her tea, smooths her hair, and suddenly ages ten years: shoulders stooped, voice trembling.',
+  'Vì sao Grace biết gã nói dối?': 'How does Grace know the man is lying?',
+  'Bà đã gọi hỏi và không có công ty nước nào tên Bay': 'She rang and there is no water board called Bay',
+  'Bà thấy gã không mặc đồng phục': 'She can see he isn\'t wearing a uniform',
+  'Bà nghe thấy tiếng nước chảy dưới lối đi': 'She can hear water running under the path',
+  'Mũi giày của hắn chen vào khe cửa.': 'The toe of his shoe wedges into the gap of the door.',
+  'Hắn đẩy cửa. Cánh cửa dội lại, Grace loạng choạng, cổ tay đập vào khung cửa. Rồi hắn chạy, đạp xuyên luống hồng cạnh cổng, bỏ rơi tấm bìa kẹp giấy. Tiếng xe van rồ máy.': 'He shoves the door. It bounces back, Grace staggers, her wrist hits the frame. Then he runs, trampling straight through the rose bed by the gate, dropping his clipboard. A van engine revs.',
+  'Grace bước ra hiên. Bụi hồng đầu tiên, cái cạnh cổng, gãy tận gốc, nằm bẹp trong bùn.': 'Grace steps out onto the porch. The first rose bush, the one by the gate, is snapped at the root, flat in the mud.',
+  'Grace nhặt tấm bìa kẹp giấy lên: cả phố, từng căn nhà một, dấu tích bên cạnh.': 'Grace picks up the clipboard: the whole street, house by house, a tick beside each.',
+  'Gã ghi gì cạnh tên Grace?': 'What did he write next to Grace\'s name?',
+  'Hồng, góa phụ, một mình, thứ Năm': 'Roses, widow, alone, Thursdays',
+  'Già, giàu, ở nhà ban ngày': 'Old, rich, home in the daytime',
+  'Hồng, bác sĩ, bận, thứ Sáu': 'Roses, doctor, busy, Fridays',
+  'Bạn quỳ xuống bùn. Grace chỉ bằng bàn tay còn lành.': 'You kneel in the mud. Grace points with her good hand.',
 };
 
 export default home;

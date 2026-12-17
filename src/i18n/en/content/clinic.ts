@@ -99,6 +99,15 @@ const clinic: Record<string, string> = {
   'Những đêm còn lại của em sẽ như thế này.': 'This is what the rest of my nights look like.',
   'Làm bánh mì nướng đi.': 'Make the toast.',
   'Ổn rồi.': 'Okay.',
+  'Bút và giấy. Chỉ ghi chữ số. Em sẽ đọc lại. Nếu em đọc sai chữ nào, anh báo.': 'Pen and paper. Digits only. I\'ll say them back. If I get one wrong, you tell me.',
+  'Một. Năm. ...Ghi là một năm. Không ghi mười lăm. Anh sẽ hiểu vì sao.': 'One. Five. ...Write it as one five. Not fifteen. You\'ll see why.',
+  'Ừ. Đúng là điều em sắp nói.': 'Yes. That\'s exactly what I\'m about to say.',
+  '...Em chưa bao giờ nói thành tiếng. ...Được thôi.': '...I\'ve never said it out loud. ...Fine.',
+  'Nói thật cho em. Nếu tối nay em trực giường sáu. Em có bắt được không?': 'Tell me honestly. If I\'d been on bed six tonight. Would I have caught it?',
+  'Anh không biết.': 'I don\'t know.',
+  'Em không bắt được gì cả. Nell bắt được. Em chỉ nghe. Không giống nhau.': 'I caught nothing. Nell caught it. I heard it. That\'s not the same.',
+  'Em từng nghe thấy năm mươi. Em ghi nó. Em tin nó.': 'I heard fifty once. I wrote it. I believed it.',
+  'Tối nay chính các chữ số đúng. Không phải em.': 'Tonight it was the digits that were right. Not me.',
 };
 
 export default clinic;

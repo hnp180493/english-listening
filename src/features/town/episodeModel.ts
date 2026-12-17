@@ -29,7 +29,14 @@ export interface StoryItem {
    * over somebody who is there: a neighbour only heard on the phone gets none).
    */
   stage: string | null;
+  /** 'say' (a spoken line), 'narration' (silent, its text `note` shown for `readMs`), 'ask' (a listening question: not in a pass). */
+  kind: 'say' | 'narration' | 'ask';
+  note?: string;
+  readMs?: number;
 }
+
+/** How long a line of narration stays on screen in a pass: a read, not a hurry. */
+export const narrationMs = (text: string): number => Math.min(6000, 1400 + text.length * 45);
 
 /**
  * What every line sends: exactly the text and voice of core/town/storyAudio (the clip the generator makes is the
@@ -37,7 +44,12 @@ export interface StoryItem {
  * as said now (a choice line as the option chosen, a line with variants as the variant the learner's facts call for).
  */
 export function storyItems(episode: StoryEpisode, turns: readonly TownEpisodeTurn[], player: 'male' | 'female' = 'male'): StoryItem[] {
-  return turns.map((t) => {
+  const voiceOfSay = turns.find((t) => !t.narration && !t.ask);
+  const fallback = voiceOfSay ? storyLinePlayback({ text: voiceOfSay.line.text, say: voiceOfSay.line.say, who: voiceOfSay.who }, episode, 'connected', player).voice : undefined;
+  return turns.map((t): StoryItem => {
+    if ((t.narration || t.ask) && fallback) {
+      return { id: t.line.id, audio: { connected: '', careful: '', level: episode.level }, voice: fallback, speaker: '', hidden: null, stage: null, kind: t.narration ? 'narration' : 'ask', ...(t.narration ? { note: t.line.vi, readMs: narrationMs(t.line.vi) } : {}) };
+    }
     const line = { text: t.line.text, say: t.line.say, who: t.who };
     const connected = storyLinePlayback(line, episode, 'connected', player);
     const careful = storyLinePlayback(line, episode, 'careful', player);
@@ -49,6 +61,7 @@ export function storyItems(episode: StoryEpisode, turns: readonly TownEpisodeTur
       hidden: t.hidden,
       // a hidden line gives nobody away: no bubble over anybody's head
       stage: t.hidden ? null : (speakerOnStage(t.who, episode.placeId) ?? (t.who.startsWith('g:') ? null : t.who)),
+      kind: 'say',
     };
   });
 }

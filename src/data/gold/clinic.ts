@@ -23,6 +23,11 @@ export default gold({
     nell: { name: 'Nell', gender: 'female', city: 'nell' },
     nurse: { name: 'Một y tá lạ', gender: 'female' },
   },
+  // lines said to somebody else (a nurse, a crowd, a guest) keep tôi / bạn when the two are lovers
+  plain: [
+    'I know. I\'m getting there.',
+    '...Slowly. One digit at a time. Go ahead. I\'m listening.',
+  ],
   gist: {
     q: 'Nell gọi cho Kim vì chuyện gì?',
     options: ['Cô ấy không chắc liều thuốc trong y lệnh và trên túi thuốc', 'Một bệnh nhân vừa ngất', 'Cô ấy quên số điện thoại của bác sĩ'],

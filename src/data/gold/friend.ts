@@ -23,6 +23,16 @@ export default gold({
     bo: { name: 'Bo', gender: 'male', city: 'bo' },
     jonah: { name: 'Jonah', gender: 'male', city: 'jonah' },
   },
+  // lines said to somebody else (a nurse, a crowd, a guest) keep tôi / bạn when the two are lovers
+  plain: [
+    'And if you\'re out there, come on in.',
+    'Learn faster. I\'m not waiting forever.',
+    'I said that. I really said that. "I\'m not waiting forever."',
+    'I\'m gonna leave the porch light on.',
+    'I\'m going to leave the poor light on.',
+    'I\'m gonna leave the porch alone.',
+    'Porch light. I\'m gonna leave the porch light on.',
+  ],
   gist: {
     q: 'Cuộn băng Bo giữ là gì?',
     options: ['Bản thu buổi tập đầu tiên của ban nhạc cũ của Mia', 'Một bài hát mới Jonah gửi cho Mia', 'Giọng hát của Bo hồi trẻ'],

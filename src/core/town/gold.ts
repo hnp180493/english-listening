@@ -20,12 +20,15 @@ export const GOLD_ASKED_ANGRY: ReadonlySet<string> = new Set(['phone']);
 export { GOLD_RELATIONS, relationFacts } from './goldLines';
 export type { GoldRelation };
 
-/** How the learner stands with `placeId` now: a union going on (separated counts as married), the last one over (ex), else friend. */
+/**
+ * How the learner stands with `placeId` now: a union going on (dating, engaged, married), a separated couple and the last
+ * one over both count as ex (nobody says "Hello, wife" to someone they live apart from), else friend.
+ */
 export function goldRelation(life: TownLife, placeId: string, now: number): GoldRelation {
   const rel = relationsOf(life, now);
-  const on = rel.active.find((u) => u.who === placeId) ?? rel.unions.find((u) => u.who === placeId && u.stage === 'separated');
-  if (on) return on.stage === 'engaged' ? 'engaged' : on.stage === 'married' || on.stage === 'separated' ? 'married' : 'dating';
-  return rel.unions.some((u) => u.who === placeId && u.stage === 'over') ? 'ex' : 'friend';
+  const on = rel.active.find((u) => u.who === placeId && u.stage !== 'separated');
+  if (on) return on.stage === 'engaged' ? 'engaged' : on.stage === 'married' ? 'married' : 'dating';
+  return rel.unions.some((u) => u.who === placeId && (u.stage === 'over' || u.stage === 'separated')) ? 'ex' : 'friend';
 }
 
 /** Is the game's time of day (minutes, 0..1440) inside the window? A window may run past midnight. */

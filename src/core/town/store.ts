@@ -607,6 +607,10 @@ export interface TownEpisodeTurn extends TownTurn {
   pick: TownEpisodePick | null;
   /** A hidden line (docs/town.md §45): the hint shown instead of the speaker, words and meaning until it is answered; else null. */
   hidden: string | null;
+  /** Narration (docs/town.md §45): a silent line, only shown; never answered, counted or paid. `line.vi` is its text. */
+  narration?: true;
+  /** A listening question about the spoken lines `covers` (base ids) that follow; `line.vi` is the question. Paid like a line. */
+  ask?: { options: string[]; answer: number; covers: string[] };
 }
 
 /** A fact newly known, with its words for the Sổ tay. */
@@ -752,20 +756,26 @@ export function episodeTurns(episode: StoryEpisode, progress: TownProgress, type
   const known = gold ? goldKnown(episode, gold.rel, chosen, (f) => !!data?.has(f) || (!gold.preview && knowsFact(progress, f))) : (f: string) => knowsFact(progress, f);
   const hidden = new Map(episode.lines.map((l) => [l.id, l.hidden ?? null]));
   const resolved = resolveEpisode(episode, known, chosen);
-  return resolved.map((r): TownEpisodeTurn => {
+  const spoken = resolved.filter((r) => !r.narration && !r.ask).map((r) => r.base);
+  return resolved.map((r, at): TownEpisodeTurn => {
     const line = storyTownLine(r, episode);
+    // a question is about the spoken lines right after it
+    const from = r.ask ? spoken.indexOf(resolved.slice(at + 1).find((x) => !x.narration && !x.ask)?.base ?? '') : -1;
+    const ask = r.ask && from >= 0 ? { options: r.ask.options, answer: r.ask.answer, covers: spoken.slice(from, from + r.ask.covers) } : null;
     const pick: TownEpisodePick | null = r.choice
       ? { options: r.choice.options.map((c) => ({ id: c.id, intent: c.intent, text: c.text, vi: c.vi, ...(c.say ? { say: c.say } : {}) })), chosen: r.choice.chosen }
       : null;
     const typing = !pick && typedBase !== null && r.base === typedBase ? typingTask(line.text) : null;
     return {
       line,
-      choices: pick ? { options: [], answer: 0 } : storyChoices(r.id, episode, choiceSeed(progress, r.id)),
+      choices: pick || r.narration || r.ask ? { options: [], answer: 0 } : storyChoices(r.id, episode, choiceSeed(progress, r.id)),
       who: r.who,
-      speaker: speakerName(r.who, episode.placeId, episode.guests),
+      speaker: r.narration || r.ask ? '' : speakerName(r.who, episode.placeId, episode.guests),
       base: r.base,
       pick,
       hidden: hidden.get(r.base) ?? null,
+      ...(r.narration ? { narration: true as const } : {}),
+      ...(ask ? { ask } : {}),
       ...(typing ? { typing } : {}),
     };
   });
@@ -819,7 +829,7 @@ export function startGoldEpisode(placeId: string, rel: GoldRelation, preview = f
 }
 
 /** The lines of the turns that need an answer (not a choice, not narration). */
-const needOf = (turns: readonly TownEpisodeTurn[]): Set<string> => new Set(turns.filter((t) => !t.pick).map((t) => t.base));
+const needOf = (turns: readonly TownEpisodeTurn[]): Set<string> => new Set(turns.filter((t) => !t.pick && !t.narration).map((t) => t.base));
 
 function beginRun(place: TownPlace, episode: StoryEpisode, mode: EpisodeMode, progress: TownProgress, rel: GoldRelation, preview: boolean): TownEpisodeStart {
   const e = episodeProgress(progress, episode.id);
@@ -833,11 +843,14 @@ function beginRun(place: TownPlace, episode: StoryEpisode, mode: EpisodeMode, pr
   let at: number | null = null;
   if (gold && !preview && mode === 'new' && (e?.firstGist ?? 0) !== 0 && (e?.stage ?? 0) < 1) {
     turns.forEach((t, i) => {
+      if (t.narration) return;
       const done = t.pick ? !!t.pick.chosen : (lineProgress(progress, t.line.id)?.tries ?? 0) > 0;
       if (done && !t.pick) answered.add(t.base);
       if (at === null && !done) at = i;
     });
     if (at === null) at = turns.length;
+    // (narration just before the line it stops at is read again with it)
+    while (at > 0 && turns[at - 1]?.narration) at--;
   }
   episodeRun = {
     episode,

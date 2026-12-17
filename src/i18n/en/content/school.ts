@@ -104,6 +104,13 @@ const school: Record<string, string> = {
   'Chín giờ bốn mươi lăm rồi. Tôi nên khóa cửa.': 'It\'s a quarter to ten. I should lock up.',
   'Ở lại. Giữ cửa giúp anh.': 'Stay. Hold the door for me.',
   'Daniel? Tôi để quên khăn. ...Đèn vẫn sáng. Mình đọc lại nó nữa không?': 'Daniel? I left my scarf. ...The light\'s still on. Are we reading it again?',
+  'Được rồi. Ghế. Xếp lên bên trái. ...Xin lỗi. Anh nói trái. Ý anh là phải. Thôi kệ.': 'Right. Chairs. Stack them on the left. ...Sorry. I said left. I mean the right. Never mind.',
+  'Anh muốn em đọc nó. Trang chín mươi. Anh muốn nghe nó trong miệng một người khác.': 'I\'d like you to read it. Page ninety. I want to hear it in somebody else\'s mouth.',
+  'Em sẽ đọc chậm.': 'I\'ll read it slowly.',
+  'Em sẽ đọc sai vài chữ.': 'I\'ll get some words wrong.',
+  'Anh đã đọc chín trăm lần. Anh không nghe được nó nữa.': 'I\'ve read it nine hundred times. I can\'t hear it any more.',
+  'Tốt. Như vậy anh mới biết nó thật.': 'Good. That\'s how I\'ll know it\'s real.',
+  'Chín giờ bốn mươi lăm rồi. Anh nên khóa cửa.': 'It\'s a quarter to ten. I should lock up.',
 };
 
 export default school;

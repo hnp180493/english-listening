@@ -25,6 +25,7 @@ import type { PlaceId } from '../../data/townWorld';
 import { NEXT_GUARD_MS } from '../dictation/constants';
 import { safeDecode } from '../dictation/decodeCache';
 import { Coin, Portrait, SoundBars, type PortraitMood } from './art';
+import AskTurn from './AskTurn';
 import ChoiceTurn from './friends/ChoiceTurn';
 import FriendHearts from './friends/FriendHearts';
 import { moodNow } from '../../core/town/moodStore';
@@ -438,15 +439,38 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
       {step === 'lines' && turns[lineIndex] && (
         <>
           <p className="town-ep-step">
-            Từng câu · {lineIndex + 1}/{turns.length}
+            Từng câu · {turns.slice(0, lineIndex + 1).filter((t) => !t.narration).length}/{turns.filter((t) => !t.narration).length}
             <span className="town-ep-dots" aria-hidden="true">
               {turns.map((t, i) => {
+                if (t.narration) return null;
                 const m = marks[i];
                 return <i key={t.base} className={m === 'bad' ? 'is-bad' : m ? 'is-ok' : i === lineIndex ? 'is-now' : ''} />;
               })}
             </span>
           </p>
-          {turns[lineIndex].pick ? (
+          {turns[lineIndex].narration ? (
+            <div className="town-turn">
+              <p className="town-narration">{turns[lineIndex].line.vi}</p>
+              <div className="town-talk-foot">
+                <button type="button" className="btn btn-primary" onClick={nextLine} aria-keyshortcuts="Enter" autoFocus>
+                  {lineIndex + 1 >= turns.length ? 'Nghe lại liền mạch' : 'Tiếp'}
+                  <Icon icon={ArrowRight} size={16} />
+                </button>
+              </div>
+            </div>
+          ) : turns[lineIndex].ask ? (
+            <AskTurn
+              key={turns[lineIndex].line.id}
+              turn={turns[lineIndex]}
+              covers={turns[lineIndex].ask!.covers.map((b) => turns.findIndex((t) => t.base === b)).filter((i) => i >= 0)}
+              pass={pass}
+              last={lineIndex + 1 >= turns.length}
+              lastLabel="Nghe lại liền mạch"
+              record={recordEpisodeLine}
+              onAnswered={lineAnswered}
+              onNext={nextLine}
+            />
+          ) : turns[lineIndex].pick ? (
             <ChoiceTurn
               key={turns[lineIndex].base}
               turn={turns[lineIndex]}
@@ -516,10 +540,13 @@ function PassBubble({ pass, items, heard, label, again, quiet = false, locked = 
   const pw = pendingWords(useSpeechPendingKind());
   const veil = index >= 0 ? items[index]?.hidden : null;
   const who = index >= 0 ? items[index]?.speaker : undefined;
+  const note = index >= 0 ? (items[index]?.note ?? null) : null;
   const status = playing
     ? pending
       ? pw.status
-      : veil
+      : note
+        ? note
+        : veil
         ? tl`♪ ${tr(veil)}… · ${index + 1}/${items.length}`
         : who
         ? tl`${who} đang nói… · ${index + 1}/${items.length}`
@@ -692,8 +719,16 @@ function EpisodeResult({ result, start, turns, place, pass, items, footRef, onLe
           )}
         </div>
         <ol className="town-ep-lines">
-          {turns.map(({ line, base }, i) => {
+          {turns.map(({ line, base, narration, ask }, i) => {
             const on = pass.index === i && (pass.playing || pass.single !== null);
+            if (ask) return null;
+            if (narration) {
+              return (
+                <li key={base} className={'town-ep-line town-ep-narration' + (on ? ' is-on' : '')}>
+                  <p className="town-ep-vi">{line.vi}</p>
+                </li>
+              );
+            }
             return (
               <li key={base} className={'town-ep-line' + (on ? ' is-on' : '')}>
                 <div className="town-ep-line-top">

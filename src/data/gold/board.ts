@@ -27,6 +27,20 @@ export default gold({
     bert: { name: 'Bert', gender: 'male' },
     ines: { name: 'Ines', gender: 'female' },
   },
+  // lines said to somebody else (a nurse, a crowd, a guest) keep tôi / bạn when the two are lovers
+  plain: [
+    'I\'m not going to cough. I\'m going to be sick.',
+    'I asked for a microphone. I never asked for four thousand people.',
+    'I\'m... I run the notice board. In the town. This one.',
+    'Four names. Okay. I can do names.',
+    'Four people have signed up. Emma. Ben. Leo. And Grace, who told me to stop asking and then…',
+    'I don\'t have a speech. I have a list.',
+    'You don\'t need to know anything. You stand where I point and ask people what they\'re looki…',
+    'The first number nine gets you here at seven forty. The market opens at eight.',
+    '...That counts. It counts more than carrying. Hold on, I need a pen.',
+    'First Saturday. Ines. I\'ve got it.',
+    'Every one? ...Okay. Okay. If you\'re on hold, don\'t hang up. I\'m going to talk to every one…',
+  ],
   gist: {
     q: 'Tom cần gì từ người nghe đài?',
     options: ['Tiền cho phiên chợ', 'Người đến làm tình nguyện vào các sáng thứ Bảy', 'Một người thay anh điều hành phiên chợ'],

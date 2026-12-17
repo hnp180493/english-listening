@@ -100,6 +100,16 @@ const square: Record<string, string> = {
   'Đến ăn tối. Nó nấu. Dở lắm.': 'Come for dinner. He\'ll cook. Badly.',
   'Em sẽ giỏi hơn nó. Đừng nói với nó.': 'You\'ll be better at this than him. Don\'t tell him.',
   'Anh không ổn': 'I\'m not fine',
+  'Không sao. Anh sẽ tìm đường khác. ...Anh ổn.': 'That\'s fine. I\'ll find another way. ...I\'m fine.',
+  'Anh hứa với Nora tám giờ. Theo làm đêm, chị ấy có cuộc hẹn. Tom tự dựng chợ một mình. Lần đầu. Anh ấy sẽ không nói gì, và sẽ có ý rất nhiều.': 'I told Nora eight o\'clock. Theo\'s on nights, she\'s got an appointment. Tom\'s doing the market setup on his own. First time. He\'ll say nothing, and he\'ll mean a lot.',
+  'Đây là ngày đầu tiên anh trông Maya cả ngày một mình. Anh nhận lời hồi tháng Mười. Từ đó anh chưa bỏ thứ Bảy nào.': 'It\'s the first whole day I\'ve had Maya on my own. I said yes in October. I haven\'t missed a Saturday since.',
+  'Anh không thấy mũi thuyền.': 'I can\'t see the bow.',
+  'Đếm cho anh. Thành tiếng. Anh sẽ bẻ lái.': 'Count for me. Out loud. I\'ll turn.',
+  'Đừng nhìn anh. Đừng trả lời vội. Nghe đi.': 'Don\'t look at me. Don\'t answer fast. Listen.',
+  'Anh nói một chuyện được không? Đừng trả lời.': 'Can I say something? Don\'t answer.',
+  'Anh không ổn.': 'I\'m not fine.',
+  'Anh không ổn từ hồi tháng Mười. Con bé khóc, và anh không biết nó muốn gì, và chẳng có ai để anh hỏi.': 'I haven\'t been fine since October. She cries, and I don\'t know what she wants, and there\'s nobody I can ask.',
+  'Anh nói "ổn" vì nếu anh nói gì khác, Nora sẽ không chịu ra khỏi nhà.': 'I say "fine" because if I say anything else, Nora won\'t leave the house.',
 };
 
 export default square;

@@ -101,6 +101,15 @@ const office: Record<string, string> = {
   '...Đi thôi. Về nhà.': '...Come on. Home.',
   'Cảm ơn vì biên bản.': 'Thank you for the minutes.',
   'Nhắc là cô ấy luôn đồng ý': 'Point out she always says yes',
+  'Em lúc nào cũng nói đồng ý.': 'You always say yes.',
+  'Em biết. ...Em biết là vậy.': 'I know. ...I know I do.',
+  'Sự thật là ông ấy đặt. ...Việc đó sẽ làm em trả giá.': 'What\'s true is he ordered it. ...That\'s going to cost me.',
+  '...Ừ. Để họ hỏi. Em làm "không gì cả" được. Em giỏi chuyện đó.': '...Yes. Let them ask. I can do nothing. I\'m good at nothing.',
+  '...Nhưng nếu họ hỏi thẳng, em sẽ không nói dối.': '...Though if they ask me straight, I won\'t lie.',
+  'Dòng đầu tiên. Anh viết nó thế nào?': 'The first line. How do you write it?',
+  'Bốn giờ mười. Thứ Sáu nào em cũng gọi trụ sở lúc bốn giờ mười.': 'Four ten. I ring head office every Friday at four ten.',
+  'Hôm nay em không gọi.': 'I\'m not ringing today.',
+  'Em sẽ đi chuyến xe số chín bốn giờ bốn mươi. Chuyến thật.': 'I\'m taking the four-forty. The real one.',
 };
 
 export default office;
