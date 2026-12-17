@@ -107,7 +107,7 @@ Câu hỏi: "Grace nói câu mật hiệu. Bạn làm gì?"
 
 | # | Ai | English | Việt |
 |---|---|---|---|
-| 27 | Grace | "I've turned worse men than you at three in the morning. Take your foot out of my door." | Bà từng xoay những người tệ hơn gã lúc ba giờ sáng. Rút chân ra khỏi cửa nhà bà. |
+| 27 | Grace | "I've lifted bigger men than you out of bed at three in the morning. Take your foot out of my door." | Bà từng bế mấy ông to con hơn anh nhiều ra khỏi giường bệnh lúc ba giờ sáng. Rút chân ra khỏi cửa nhà bà. |
 | 28 | Gã* | "Get off!" | Buông ra! |
 | — | (kể) | Hắn đẩy cửa. Cánh cửa dội lại, Grace loạng choạng, cổ tay đập vào khung cửa. Rồi hắn chạy, đạp xuyên luống hồng cạnh cổng, bỏ rơi tấm bìa kẹp giấy. Tiếng xe van rồ máy. | |
 | 29 | Grace | "...Is he gone?" | ...Gã đi rồi à? |
