@@ -5179,6 +5179,17 @@ Westbay before its AFK City towers.
 **Not measured:** what a level does on a real GPU, and so how smooth the town is on a real laptop or phone. Everything
 here ran on the software renderer; only the CPU side and the draw calls are measured numbers.
 
+**Heat on a phone (2026-12-17).** Owner: "mobile chơi một lúc là bị nóng máy, chơi này nhẹ chứ có phải game aaa đâu".
+What heats a phone is drawing every screen frame (120 a second on many phones), not one slow frame, and the step down
+above fires only on slow frames: a phone that holds 60 heats quietly forever. So every level now carries a frame cap
+(`graphics.ts flagsFor(level, device)`): on a phone Thấp / Vừa draw 30 frames a second, Cao / Rất cao 60; on a desktop
+every level draws 60 and Rất cao as many as the screen shows. The slow/fast marks of the step down follow the cap
+(`engine3d measure`), so a capped device is never read as slow and stepped down. While a panel is over the town on a
+view 720 px or narrower (the panel covers the stage there) it draws about 10 frames a second instead of 30
+(`PAUSED_NARROW_MS`). The renderer asks a phone for the browser's default GPU profile, not 'high-performance'
+(`powerPreference`). The sim runs on the time passed, so the game's pace is the same under any cap. Not measured on a
+real phone (none here): the caps are arithmetic, the heat itself was not.
+
 ## 39. No old body beside the avatars (2026-12-11)
 
 Owner: "lâu lâu còn model cũ, anime3d lẫn lộn nữa?" With Anime 3D chosen, some people were still drawn in the body
