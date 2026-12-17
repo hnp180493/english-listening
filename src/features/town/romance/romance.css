@@ -304,6 +304,14 @@
   }
 }
 
+/* a break-up on a phone (docs/town.md §42): the sheet is shorter and scrolls, so the two of them show in the strip above it */
+@media (max-width: 720px) {
+  .town-build.town-activity-sheet:has(.town-love.is-breakup) {
+    height: min(44%, 320px);
+    max-height: none;
+  }
+}
+
 /* a notebook inside a drama scene (DramaFlow): one entry, its three look-alike options */
 .town-love-note {
   display: grid;

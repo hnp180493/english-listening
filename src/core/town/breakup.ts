@@ -9,6 +9,7 @@
 // leaving or reloading midway writes nothing.
 
 import { BREAKUP_PACKS, breakupPackOf, type BreakupGossip, type BreakupLeave, type BreakupLine, type BreakupPack, type BreakupWhy } from '../../data/romance/breakup';
+import { BREAKUP_DIRECTIONS, parseBeat, type DirectionKey } from '../../data/romance/breakup/directions';
 import { suitorOf } from '../../data/romance';
 import { exesOf } from './drama';
 import { relationsOf, type LifeEvent, type TownLife } from './life';
@@ -35,9 +36,23 @@ const optionId = (placeId: string, why: BreakupWhy, leave?: BreakupLeave) => `bu
 
 const chat = (l: BreakupLine): ChatLine => (l.who === 'narr' ? { who: 'narr', vi: l.vi } : { who: l.who, en: l.en, vi: l.vi });
 
+/** The lines of one segment with the direction of the partner's lines (face, close-up, looking away) put on them, in order. */
+function directed(lines: readonly BreakupLine[], who: string, key: DirectionKey): ChatLine[] {
+  const beats = BREAKUP_DIRECTIONS[who]?.[key];
+  let n = 0;
+  return lines.map((l): ChatLine => {
+    const c = chat(l);
+    if (l.who !== 'them' || !beats) return c;
+    const b = beats[n++];
+    if (!b) return c;
+    const { mood, close, away } = parseBeat(b);
+    return { ...c, mood, ...(close ? { close } : {}), ...(away ? { away } : {}) };
+  });
+}
+
 /** The partner's reaction: the close-bond lines unless the bond is low, the weak-bond lines when it is. */
-function byBond(high: readonly BreakupLine[], low: readonly BreakupLine[]): ChatLine[] {
-  return [...high.map((l): ChatLine => ({ ...chat(l), unless: BOND_LOW_FLAG })), ...low.map((l): ChatLine => ({ ...chat(l), if: BOND_LOW_FLAG }))];
+function byBond(who: string, keys: readonly [DirectionKey, DirectionKey], high: readonly BreakupLine[], low: readonly BreakupLine[]): ChatLine[] {
+  return [...directed(high, who, keys[0]).map((l): ChatLine => ({ ...l, unless: BOND_LOW_FLAG })), ...directed(low, who, keys[1]).map((l): ChatLine => ({ ...l, if: BOND_LOW_FLAG }))];
 }
 
 function leaveOptions(pack: BreakupPack, why: BreakupWhy): ChatOption[] {
@@ -48,10 +63,10 @@ function leaveOptions(pack: BreakupPack, why: BreakupWhy): ChatOption[] {
     en: pack.learner.kind.en,
     vi: pack.learner.kind.vi,
     points: 0,
-    reply: byBond([c?.high ?? pack.kind.high], [c?.low ?? pack.kind.low]),
+    reply: byBond(pack.who, [c?.high ? 'kind.cHigh' : 'kind.high', c?.low ? 'kind.cLow' : 'kind.low'], [c?.high ?? pack.kind.high], [c?.low ?? pack.kind.low]),
     rejoin: 'end',
   };
-  const friends: ChatOption = { id: id('friends'), en: pack.learner.friends.en, vi: pack.learner.friends.vi, points: 0, reply: byBond([pack.friends.high], [pack.friends.low]), rejoin: 'end' };
+  const friends: ChatOption = { id: id('friends'), en: pack.learner.friends.en, vi: pack.learner.friends.vi, points: 0, reply: byBond(pack.who, ['friends.high', 'friends.low'], [pack.friends.high], [pack.friends.low]), rejoin: 'end' };
   const quiet: ChatOption = { id: id('quiet'), vi: 'Lặng lẽ đi', points: 0, act: 'leave', reply: [{ who: 'narr', vi: pack.quiet }], rejoin: 'end' };
   // "someone else" and then "let's stay friends" would be wrong at that moment: it is not offered
   return why === 'c' ? [kind, quiet] : [kind, friends, quiet];
@@ -61,7 +76,7 @@ function leaveOptions(pack: BreakupPack, why: BreakupWhy): ChatOption[] {
 export function breakupScene(pack: BreakupPack): RomanceScene {
   const options = BREAKUP_WHYS.map((why): ChatOption => {
     const r = pack.reasons[why];
-    const reply = byBond(r.high, r.low);
+    const reply = byBond(pack.who, [`${why}.high`, `${why}.low`], r.high, r.low);
     return {
       id: optionId(pack.who, why),
       en: pack.learner[why].en,
@@ -75,7 +90,7 @@ export function breakupScene(pack: BreakupPack): RomanceScene {
     id: breakupSceneId(pack.who),
     title: 'Chia tay',
     scene: pack.scene,
-    lines: pack.opening.map(chat),
+    lines: directed(pack.opening, pack.who, 'opening'),
     choice: { after: pack.opening.length - 1, q: 'Bạn nói với họ thế nào?', options },
   };
 }

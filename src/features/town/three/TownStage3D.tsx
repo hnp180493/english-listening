@@ -556,6 +556,9 @@ export default function TownStage3D({
       joinTalk: (host, who, rivals) => {
         if (!flatRef.current) engineRef.current?.joinTalk(host, who, rivals);
       },
+      sceneBeat: (b) => {
+        if (!flatRef.current) engineRef.current?.sceneBeat(b);
+      },
       endListen: () => {
         if (!flatRef.current) engineRef.current?.endListen();
       },

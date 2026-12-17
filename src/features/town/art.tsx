@@ -83,6 +83,7 @@ export function Portrait({
   fluid = false,
   name: given,
   world = false,
+  worldMood,
   outfit = 'everyday',
   pose = 'side',
 }: {
@@ -97,6 +98,8 @@ export function Portrait({
   name?: string;
   /** The person wears this face in the 3D world while the portrait is shown (a conversation's). */
   world?: boolean;
+  /** The face on the person in the world, when it is not the drawn one (a break-up's drawn face is `plainFace` of it). */
+  worldMood?: PortraitMood;
   /** What they wear in the drawn picture (core/town/outfit.ts): one they have no picture of shows the everyday one. */
   outfit?: Outfit;
   /** Which way they face in the drawn picture: one not drawn shows the other. */
@@ -139,7 +142,7 @@ export function Portrait({
     }
   }, [placeId, size, mood, look, useDrawn, people, avatars, wornHat, wornOutfit, hurt]);
   // the conversation's face on the person in the world, while it lasts
-  useEffect(() => (world && placeId !== 'player' ? setTalkFace(placeId, mood) : undefined), [world, placeId, mood]);
+  useEffect(() => (world && placeId !== 'player' ? setTalkFace(placeId, worldMood ?? mood) : undefined), [world, placeId, mood, worldMood]);
   const name = given ?? (placeId === 'player' ? 'Bạn' : (townPlace(placeId)?.resident ?? ''));
   // in a circle a square picture loses its corners (a ponytail, a bun on one side): the picture moves down just as far
   // as that resident's head needs (measured by the script, most need nothing), the gap above in its own background colour

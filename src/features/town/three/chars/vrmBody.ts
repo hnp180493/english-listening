@@ -52,6 +52,9 @@ import { MOOD_EYES_MOUTH, MOOD_VRM } from './feelFace';
  * made in code stays. The machinery below still runs only when a clip file was asked for, which nothing asks for
  * while `townUi.motion` stays 'code'.
  */
+/** The expressions that are a feeling (they glide); the others are the blink, the mouth shapes and the wink. */
+const FEELINGS: ReadonlySet<string> = new Set(['happy', 'angry', 'sad', 'relaxed', 'surprised']);
+
 const LOCO: readonly ClipName[] = ['idle', 'walk', 'jog', 'sprint', 'sit'];
 /** Tiles a second (a grown-up's) from which the clip is a jog, and a sprint. */
 const JOG_FROM = 1.1;
@@ -1021,9 +1024,11 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
         goal.oh *= 0.6;
       }
       // (eased in; at once when no time passes: with motion reduced a face still changes, it only does not glide)
+      // (a feeling takes about half a second to change; the blink, the mouth and the wink stay quick)
       const k = dt > 0 ? 1 - Math.exp(-22 * dt) : 1;
+      const kFeel = dt > 0 ? 1 - Math.exp(-7 * dt) : 1;
       for (const name of Object.keys(goal)) {
-        weights[name] += (goal[name] - weights[name]) * k;
+        weights[name] += (goal[name] - weights[name]) * (FEELINGS.has(name) ? kFeel : k);
         ex.setValue(name, weights[name]);
       }
     }
