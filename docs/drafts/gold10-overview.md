@@ -151,15 +151,15 @@ Theo `--bundle` (5 clip một yêu cầu, 10 yêu cầu một ngày, tức 50 cl
 - **Dòng ẩn chữ (mới, 2026-12-17):** ở Mia (dòng 16, 24), Max (14, 16, 19), Emma (13, 17), Leo (tiếng chuông), Daniel (17) người chơi phải bắt được cái gì đó bằng tai, nên tên người nói, chữ và nghĩa không hiện trước khi trả lời (màn hình chỉ hiện "♪ …"), mở ra sau đó. Cần một động cơ giấu chữ trong tập; tao chưa kiểm xem `episodes` hiện tại có làm được không. Nếu không, đó là máy móc mới (nhỏ).
 - **Khuôn dài.** 40–52 dòng gấp bốn lần tập thường; có thể quá dài cho một lần ngồi.
 - **Máy móc Westbay (đã kiểm code):** `romance.ts mapped()` chỉ chơi bước tình cảm của **người Westbay** ở Westbay. Tập riêng của cư dân thị trấn **chưa có** `where: 'city'` (docs/town.md §9: `setting` chỉ trong thị trấn). Mọi bản đặt cảnh trong thị trấn: Mia (Bo mang băng sang nhà cô), Leo (Odile, Nora lên quảng trường / "ở cửa" do kể), không cảnh nào được vẽ bằng lời kể thay cho một nơi thật. Vài người Westbay (Bo, Nora, Colin, Frank, Dev, Odile) xuất hiện ở thị trấn: mới, mày xem có ổn không.
-- **Ngoại lệ cổng tâm trạng của Max:** quy tắc §2 là không mời người đang giận; tao bỏ cổng đó cho Max vì truyện của anh là nhờ người anh không muốn nhờ. Mày duyệt.
+- **Ngoại lệ cổng tâm trạng của Max:** owner đã duyệt (2026-12-17): Max được mời kể cả khi đang giận.
 - **Bốn trạng thái của Max và Zoe** dùng sổ drama (§43) theo tài liệu; tao chưa mở `maxDrama.ts` / `progress.ts` để khớp tên sự kiện và field. Cần kiểm trước khi code.
 - **Hai bản có điện thoại** (Sam và Kim): khác nhau (Kim chỉ nghe, đọc từng số; Sam gọi). Nếu mày vẫn thấy trùng, đổi Kim sang buổi dạy thứ Năm bị gián đoạn.
 - **Kết thúc từng bản đã đa dạng** (Sam loa, Grace cửa, Tom nhạc cắt, Lily "carry this", Daniel cửa không khóa, Mia hát một mình, Zoe "Not yet", Kim "I'm listening", Max câu khô, Leo tiếng chuông, Sarah "Come on", Emma câu của người chơi, Ben "Good evening"). Vài bản vẫn kết bằng giọng nhẹ.
-- **Frank bán hộp Captain Biscuit** (Ben) phá chi tiết canon "duy nhất không bán": cần mày duyệt riêng.
+- **Frank bán hộp Captain Biscuit** (Ben): owner đã duyệt; danh sách chỗ khác phải theo ở §9 của file Ben. Max mời khi giận: owner cũng đã duyệt.
 - **Tên bịa** (mỗi file có danh sách): Owen, Ted (chồng Grace), Mrs Ames, nhà Pike, "Bay Water Board", Bert, Ines, Mr Dunne, Ms Pruitt, Harlow & Reed, Mrs Doyle, Mr Aldous, Pip, Ms Hargreave, Mr Dunmore, Ms Okoro, Mrs Pell, Old Rafe, Dev (dạng nói trong cảnh chợ).
 - **Tập 10 tim cho người đã chia tay:** điểm không rơi theo thời gian nên người cũ vẫn có thể đạt 2000; mỗi bản có biến thể người cũ ngắn.
 - **Thay đổi bền (§6)** là đề xuất, chưa kiểm khả năng của sân khấu.
 
 ## 9. Thứ tự gợi ý nếu mày duyệt
 
-Tao thấy tốt nhất là Mia, Leo, Kim, Sarah; yếu nhất là Ben (đã sửa, vẫn cần mày duyệt hộp Captain Biscuit) và Emma. Viết code theo thứ tự Sam, Grace (đã có khuôn), rồi Tom, Lily, Daniel, Mia, Zoe, Kim, Max, Leo, Sarah, Emma, Ben.
+Tao thấy tốt nhất là Mia, Leo, Kim, Sarah; yếu nhất là Ben (đã sửa; hộp Captain Biscuit owner đã duyệt) và Emma. Viết code theo thứ tự Sam, Grace (đã có khuôn), rồi Tom, Lily, Daniel, Mia, Zoe, Kim, Max, Leo, Sarah, Emma, Ben.

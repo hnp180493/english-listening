@@ -242,5 +242,5 @@ Nhánh sai của lựa chọn 2 **không** làm hỏng việc: Max nghe lại, b
 - **Ba giọng "gần giống":** người bán cá, người bán đèn, và Dev (khách đi ngang): giọng người bán cá, người bán đèn là giọng trình duyệt hai kiểu; **Dev dùng giọng Westbay có sẵn**; nếu hai giọng này nghe giống nhau (cùng một giọng trình duyệt) thì câu đố không giải được bằng tai. Cần chọn giọng trình duyệt khác nhau (hoặc ba clip khác nhau).
 - **Tiền 600 đô, ghế thứ hai, tiếng game Chủ nhật:** bịa/đề xuất.
 - **Max không "thắng" gì:** cảnh kết thúc mà anh chưa quyết chuyện Brisbane; canon nói anh chưa quyết nên khớp.
-- **Cổng tâm trạng:** xem §2. Quyết định cần mày duyệt.
+- **Cổng tâm trạng:** xem §2. Owner đã duyệt (2026-12-17): Max được mời kể cả khi đang giận.
 - **Dòng ẩn chữ (14, 16, 19):** màn hình không hiện tên, chữ hay nghĩa trước khi người chơi trả lời lựa chọn 2; chỉ "♪ giọng một / hai / ba". Rủi ro: hai giọng đầu là giọng trình duyệt, giọng ba là clip của Dev, nên nghe khác chất có thể lộ đáp án. Cách chữa: cho cả ba dòng chạy qua cùng một bộ lọc ồn chợ, hoặc dùng hai cư dân Westbay có clip cho hai giọng kia (mày chọn). Cần động cơ giấu chữ (xem §8 của Mia).

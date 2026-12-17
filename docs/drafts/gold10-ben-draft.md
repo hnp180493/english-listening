@@ -201,8 +201,29 @@ Cả ba nhánh dẫn tới cùng kết cục: sổ khớp, hộp xanh đi. Lựa
 - **Đổi truyện hoàn toàn.** "Hết hàng" bỏ. Nếu mày vẫn muốn một ngày bán hàng điên cuồng, tao có thể làm một bản khác; nhưng chỉ khi mày thích, vì bản đó dễ thành hài.
 - **Cuốn sổ nợ của Ben, 1.140 đô, bà Pell, ông Rafe:** bịa hoàn toàn; không có trong canon. Hợp tính Ben (đùa, nhân hậu, làm việc theo "ân huệ").
 - **Colin kiểm toán quý ở thị trấn, hai ngày thông báo:** bịa; canon nói anh là quản lý khu vực, nên đến thị trấn là hợp lý.
-- **Frank bán cái hộp:** đây là khoảnh khắc "không phải chuyện đùa" mày đòi, nhưng nó **phá một điều canon** ("duy nhất không bán"). Phải mày duyệt. Nếu mày không muốn, đổi sang Frank bán **cái sạp truyện tranh**, nhưng sạp là canon quan trọng hơn (chợ thứ Bảy). Tao chọn cái hộp vì nó nhỏ nhất.
+- **Frank bán cái hộp:** owner đã duyệt (2026-12-17). Danh sách chỗ khác phải theo ở §9.
 - **Người chơi là Callirrhoe ở mọi bản:** đúng vì Ben chỉ được hẹn hò bởi người chơi nữ. Nếu người chơi nam đến tập này với tư cách bạn bè, mày cần Puck: lúc đó +14 clip.
 - **Dòng 31 "You've polished your shoes":** gọi lại canon "Frank bảo Colin đánh giày". Nhưng câu của Frank trong canon là câu hắn nói lúc Colin mười lăm; ở đây tao biến thành "anh đã đánh giày" (vì anh ấy đánh thật). Nếu thấy hơi hài thì cắt.
 - **Ben không đùa ở cuối:** cố ý.
 - **Chưa kiểm xem nhiều người Westbay đến thị trấn cùng lúc có hợp lệ về tập hợp nhân vật** (Colin và Frank cùng ở `shop`): canon `shop` ep 4 và 6 đặt Frank ở thị trấn, ep 2/5 đặt Colin ở thành phố; nên Colin ở thị trấn là mới.
+
+## 9. Hộp xanh bị bán: mọi chỗ khác phải theo (owner đã duyệt 2026-12-17)
+
+Frank bán "Captain Biscuit" số 1 ở tập 10 tim vàng của Ben. Từ lúc đó hộp **không còn** trên sạp. Tìm bằng grep trên `docs` và `src` (`Captain Biscuit`, `blue box`, `hộp xanh`, `not for sale`, `không bán`). Các chỗ nói "không bao giờ bán" hoặc cho thấy cái hộp:
+
+**Canon (docs)**
+- `docs/city.md:415` (§11): "his first comic, 'Captain Biscuit' no. 1, is in a blue box on Frank's stall, the one thing not for sale." Phải thêm: sau tim vàng của Ben, Frank đã bán nó.
+
+**Cảnh nói "duy nhất không bán"**
+- `src/data/city/visits.ts:454–473` (`cv-shop-2`, "Cái hộp không bán", level 1, `needs: ['cv-shop-1']`): cả tập xoay quanh hộp xanh. Dòng 465 Frank: "It's the only thing on this stall that isn't for sale." Hai câu hỏi nghe (dòng 473) hỏi "Trong cái hộp xanh có gì?". Tập này chơi **trước** tim vàng nên vẫn đúng; nhưng **chơi lại / Kỷ niệm sau khi hộp bán** thì mâu thuẫn với sạp (không còn hộp). Gợi ý: giữ nguyên như một ký ức, và/hoặc gắn một câu kể "(hộp này sau đó đã được bán)" ở Kỷ niệm.
+- `src/i18n/en/city/talks.ts:1789, 1791, 1794, 1800` và `src/i18n/en/town/city.ts:852` ("Cái hộp không bán"): bản tiếng Anh của tập trên; đổi theo nếu đổi tiếng Việt.
+
+**Cảnh cho thấy hoặc nhắc cái hộp**
+- `src/data/city/seasonsA.ts:590`: Hal nói "Sit down, before you knock the blue box off the stall." (và `src/i18n/en/city/seasons.ts:474`). Đang là quá khứ; sau khi hộp bán, nếu cảnh này còn chơi được thì Hal nhắc một cái hộp không còn đó.
+- `src/data/city/outings.ts:326–327` (`withPartner` của Frank khi Ben đi cùng): "Not the blue box, Ben. That one's yours." (và `src/i18n/en/city/episodes.ts:1532`). Sau khi bán, câu "that one's yours" sai.
+
+**Không liên quan (đã loại):** `sideNell.ts` (hộp thiếc của Bridget), `act2Second.ts` ("stall's not for sale" của Sol), `episodesA.ts:314`, "Frank: I'd never sell a thing" ở `visits.ts:468` (một câu đùa chuyện ăn trưa, không nói về hộp).
+
+**Không tìm thấy trong grep:** sạp truyện tranh 3D (mô hình / prop hộp xanh) trong `src/features/**`. Nếu có prop, nó nằm dưới tên khác và phải đổi tay.
+
+**Chỗ trong các bản nháp khác:** chỉ `gold10-ben-draft.md` (§0, §1, dòng 37–39, kể trước dòng 43, §6, §8) và `gold10-overview.md` (§4, §5, §6, §8, §9).
