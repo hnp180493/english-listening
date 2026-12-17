@@ -135,6 +135,19 @@ describe('the refusal: learner stops short, people sulk differently', () => {
     expect(sulkOf('cafe', 'cold').face).not.toBe(sulkOf('cafe', 'apart').face);
     expect(sulkOf('cafe', 'quarrel').shake).toBeGreaterThan(sulkOf('cafe', 'apart').shake);
   });
+
+  it('the men keep their teeth covered: little angry, mostly sad; Daniel hurt; the women keep the common mix', async () => {
+    const { sulkOf } = await import('./pairStage');
+    for (const id of ['square', 'shop', 'station', 'board']) {
+      const m = sulkOf(id, 'quarrel').mix!;
+      expect(m.angry!).toBeLessThanOrEqual(0.3);
+      expect(m.sad!).toBeGreaterThan(m.angry!);
+    }
+    const d = sulkOf('school', 'quarrel').mix!;
+    expect(d.sad!).toBeGreaterThanOrEqual(0.8);
+    expect(d.angry!).toBeLessThan(0.15);
+    for (const id of ['cafe', 'clinic', 'friend', 'park', 'office', 'cinema']) expect(sulkOf(id, 'quarrel').mix).toBeUndefined();
+  });
 });
 
 describe('a sulk on the body', () => {

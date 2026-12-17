@@ -7,6 +7,7 @@ import type { AffectionAct, DeclineWhy } from '../../../core/town/affection';
 import type { FaceMood } from '../../../core/town/faceMood';
 import { armFK, armParts, LEARNER_OPEN, type FitSize, type SulkStyle } from '../three/chars/foldArms';
 import type { PairAct } from '../three/chars/pairPose';
+import type { VrmFeel } from '../three/chars/feelFace';
 
 export interface ActSpec {
   pose: PairAct;
@@ -73,6 +74,8 @@ export interface Sulk {
   shake: number;
   /** How far round they turn from facing the learner (radians). */
   turn: number;
+  /** Presets to mix in place of pairPose's SULK_MIX, for an avatar whose `angry` preset bares its teeth (the men). */
+  mix?: Partial<VrmFeel>;
 }
 
 /**
@@ -130,8 +133,21 @@ export function turnAway(base: number, cam: number, least: number): { side: 1 | 
 
 export function sulkOf(placeId: string, why: DeclineWhy | null): Sulk {
   const w = WHY[why ?? 'quarrel'];
-  return { style: sulkStyleOf(placeId), face: w.face, shake: w.shake, turn: w.turn };
+  return { style: sulkStyleOf(placeId), face: w.face, shake: w.shake, turn: w.turn, mix: MEN.has(placeId) ? MEN_MIX[placeId === 'school' ? 'hurt' : w.face] : undefined };
 }
+
+/**
+ * The five men's avatars (Leo, Ben, Sam, Tom, Daniel): their `angry` preset opens the mouth on the teeth, so they get
+ * only a little of it over the sadness (brows and eyes cross, the mouth shut: these faces have just the `Fcl_ALL_*`
+ * presets, none for the brows alone). Daniel (school) is hurt, whatever the reason.
+ */
+const MEN: ReadonlySet<string> = new Set(['square', 'shop', 'station', 'board', 'school']);
+export const MEN_MIX: Readonly<Partial<Record<FaceMood, Partial<VrmFeel>>>> = {
+  angry: { angry: 0.18, sad: 0.5 },
+  pout: { angry: 0.15, sad: 0.48 },
+  hurt: { angry: 0.04, sad: 0.8 },
+  sad: { angry: 0.05, sad: 0.85 },
+};
 
 /** The round code body is wider (its big head): everybody stands this much further apart. */
 export const CLASSIC_SPREAD = 1.45;

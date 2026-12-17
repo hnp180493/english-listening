@@ -3918,7 +3918,7 @@ export class TownEngine3D {
     const sk = sulk ?? sulkOf(id, why);
     // (pose side: the head turns to `side`; the arm nearer the learner is the other one)
     const raised: 1 | -1 = side > 0 ? -1 : 1;
-    return { style: sk.style, arms: sulkArms(sk.style, armSize(ch.root, this.tallOf(ch, tall)), raised), face: sk.face, shake: sk.shake, raised };
+    return { style: sk.style, arms: sulkArms(sk.style, armSize(ch.root, this.tallOf(ch, tall)), raised), face: sk.face, shake: sk.shake, mix: sk.mix, raised };
   }
 
   /**

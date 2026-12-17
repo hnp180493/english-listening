@@ -51,6 +51,8 @@ export interface SulkLook {
   face: FaceMood;
   /** How firmly the head is shaken (1 = a firm no, 0.3 = barely). */
   shake: number;
+  /** Presets to mix in place of SULK_MIX's (an avatar whose `angry` preset bares its teeth: pairStage MEN_MIX). */
+  mix?: Partial<VrmFeel>;
   /** Which arm is held up for 'stop' (+1 the left, −1 the right). */
   raised?: 1 | -1;
 }
@@ -468,7 +470,7 @@ export function pairFace(pp: PairPose): { eyes: EyeState; mouth: MouthState; fee
       return { eyes: 'happy', mouth: 'smile' };
     case 'decline':
       // (the one who steps back wears the face of why: angry, hurt, sulking; an avatar shows it with its own presets)
-      return pp.role === 'b' ? { eyes: 'half', mouth: 'neutral', feel: pp.sulk?.face ?? 'angry', mix: SULK_MIX[pp.sulk?.face ?? 'angry'] } : { eyes: 'open', mouth: 'neutral' };
+      return pp.role === 'b' ? { eyes: 'half', mouth: 'neutral', feel: pp.sulk?.face ?? 'angry', mix: pp.sulk?.mix ?? SULK_MIX[pp.sulk?.face ?? 'angry'] } : { eyes: 'open', mouth: 'neutral' };
     default:
       return null;
   }
