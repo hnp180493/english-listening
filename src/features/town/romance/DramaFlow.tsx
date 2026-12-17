@@ -19,6 +19,7 @@ import { SPEECH_RULES } from '../../../core/town/difficulty';
 import { judgeTyped } from '../../../core/town/typing';
 import { lineSeconds, sayJobLine } from '../jobs/jobAudio';
 import { tl, tr } from '../../../i18n';
+import { apologyMood } from './moods';
 import { townPlace } from '../../../data/town';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { lineFace, type FaceMood } from '../../../core/town/faceMood';
@@ -91,7 +92,7 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
   }, [speaker, onSpeaker]);
   const said = spoken.map((l) => {
     const own = l.who === 'them' && (!l.speaker || l.speaker === partner || !!onSpeaker);
-    return { own, mood: own ? l.mood : undefined, outfit: own ? l.outfit : undefined, pose: own ? l.pose : undefined };
+    return { own, mood: own ? (l.mood ?? apologyMood(scene, l.id)) : undefined, outfit: own ? l.outfit : undefined, pose: own ? l.pose : undefined };
   });
   const face = lineFace(said, said.length - 1, (l) => l.own);
   useEffect(() => {
@@ -230,6 +231,16 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
   useEffect(() => () => stopSpeaking(), []);
+  // a phone's keyboard halves the panel: keep the field and its buttons in view, not under the panel's sticky foot
+  const typing = phase === 'ask' && block?.kind === 'typed';
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!typing) return;
+    const show = () => formRef.current?.scrollIntoView({ block: 'end' });
+    show();
+    window.addEventListener('resize', show);
+    return () => window.removeEventListener('resize', show);
+  }, [typing, tries]);
 
   const nameOf = (l: DramaLine) => {
     // a line said by one of several in the same role (M5's group): their own name
@@ -372,6 +383,7 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
         };
         check = (
           <form
+            ref={formRef}
             className="town-chat-choice"
             onSubmit={(e) => {
               e.preventDefault();
