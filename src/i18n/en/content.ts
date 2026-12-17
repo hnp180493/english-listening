@@ -3,6 +3,7 @@
 import { mergeDictionaries } from '../merge';
 import benchmark from './content/benchmark';
 import board from './content/board';
+import cafe from './content/cafe';
 import cg from './content/cg';
 import cgCinema from './content/cgCinema';
 import chunks from './content/chunks';
@@ -26,4 +27,4 @@ import sentences from './content/sentences';
 import square from './content/square';
 import station from './content/station';
 
-export default mergeDictionaries({ benchmark, board, cg, cgCinema, chunks, cinema, clinic, courseIndex, courseIrregular, courseLoanwords, courseSpelling, friend, home, lessons, office, pairs, park, phone, realClips, rideShouts, school, sentences, square, station });
+export default mergeDictionaries({ benchmark, board, cafe, cg, cgCinema, chunks, cinema, clinic, courseIndex, courseIrregular, courseLoanwords, courseSpelling, friend, home, lessons, office, pairs, park, phone, realClips, rideShouts, school, sentences, square, station });
