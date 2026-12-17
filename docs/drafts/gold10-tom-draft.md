@@ -118,9 +118,9 @@ Câu hỏi: "Đèn đỏ vẫn sáng. Tom không nói được. Bạn làm gì?"
 
 Câu hỏi: "Tom cứng người. Câu hỏi này không có trong danh sách. Bạn thì thầm gì?"
 
-- **A.** Bạn: "Tell him the town will say thank you." / Bảo ông ấy là thị trấn sẽ cảm ơn. (5) → Tom: "That's not a reason. That's a card." / Đó đâu phải lý do. Đó là một tấm thiệp.
-- **B.** Bạn: "Tell him why you run it." / Nói với ông ấy tại sao anh làm việc này. (25) → Tom: "Why I run it. ...Okay. The real one." / Tại sao tôi làm. ...Được. Lý do thật.
-- **C.** Bạn: "Skip him. Take the next call." / Bỏ qua ông ấy. Nghe cuộc kế tiếp. (0) → Tom: "No. He asked. He gets an answer." / Không. Ông ấy hỏi. Ông ấy được trả lời.
+- **A.** Bạn: "Tell her the town will say thank you." / Bảo cô ấy là thị trấn sẽ cảm ơn. (5) → Tom: "That's not a reason. That's a card." / Đó đâu phải lý do. Đó là một tấm thiệp.
+- **B.** Bạn: "Tell her why you run it." / Nói với cô ấy tại sao anh làm việc này. (25) → Tom: "Why I run it. ...Okay. The real one." / Tại sao tôi làm. ...Được. Lý do thật.
+- **C.** Bạn: "Skip her. Take the next call." / Bỏ qua cô ấy. Nghe cuộc kế tiếp. (0) → Tom: "No. She asked. She gets an answer." / Không. Cô ấy hỏi. Cô ấy được trả lời.
 
 | # | Ai | English | Việt |
 |---|---|---|---|
@@ -145,7 +145,7 @@ Câu hỏi: "Tom cứng người. Câu hỏi này không có trong danh sách. B
 | # | Ai | English | Việt |
 |---|---|---|---|
 | 39 | Kit† | "One minute, Tom. Wrap it up. ...Tom. Wrap." | Còn một phút, Tom. Kết thúc đi. ...Tom. Kết. |
-| 40 | Tom | "Eleven. That's eleven names. I'm still five short. I'm still..." | Mười một. Mười một cái tên. Vẫn thiếu năm. Vẫn còn... |
+| 40 | Tom | "Eleven. That's eleven names. I'm still nine short. I'm still..." | Mười một. Mười một cái tên. Vẫn thiếu chín. Vẫn còn... |
 | 41 | Marcus† | "Tom, thank you. That's all the time we..." | Tom, cảm ơn anh. Đó là toàn bộ thời gian chúng ta... |
 | 42 | Tom | "Wait. One more thing. I never said thank you to the..." | Khoan. Còn một điều nữa. Tôi chưa cảm ơn những... |
 | — | (kể) | Nhạc chen vào. Bản nhạc hiệu của Bay FM. Giọng Tom bị cắt giữa câu. | |
@@ -163,8 +163,8 @@ Cùng sự kiện, cùng cảnh. Người chơi ở đâu và câu đóng. **Ng�
 
 | Chỗ | Bạn bè | Người yêu | Người cũ |
 |---|---|---|---|
-| Dòng 1 (thêm 1 dòng trước, Tom, nói với bạn) | — | Tom: "I wrote your name on the list first. Before mine. I didn't want to say so." / Anh viết tên em lên đầu danh sách. Trước cả tên anh. Anh không dám nói. | Tom: "...You came. I didn't think you would. Thanks." / ...Em đến rồi. Anh không nghĩ em đến. Cảm ơn. |
-| Sau lựa chọn 1 | (không) | (kể) Tom chạm tay bạn đúng một giây, rồi cầm bút lại. Anh không nhìn bạn. "That helped." / Thế là đỡ rồi. | (không) |
+| Dòng 1 (thêm 1 dòng trước, Tom, nói với bạn) | — | Tom: "I wrote your name on the list first. Before mine. I didn't want to say so." / Anh viết tên em lên đầu danh sách. Trước cả tên anh. Anh không dám nói. | Tom: "...I didn't think you'd pick up the pen. Don't say anything. Hold the paper." / ...Anh không nghĩ em sẽ cầm cây bút. Đừng nói gì. Cầm tờ giấy giúp anh. |
+| Sau lựa chọn 1 | (không) | (kể) Tom đưa bạn cây bút thứ hai mà không nhìn. "That helped." / Thế là đỡ rồi. | (không) |
 | Dòng 42 (câu cuối của Tom trước khi nhạc cắt) | "I never said thank you to the..." | Hẹn hò: "I never said thank you to the one who held the paper." / Tôi chưa cảm ơn người đã cầm tờ giấy. Đính hôn: "...to the woman I'm going to marry." / ...người phụ nữ anh sắp cưới. Đã cưới: "...to my wife, who's holding it right now." / ...vợ tôi, người đang cầm nó ngay lúc này. | "I never said thank you to the people who stood in the cold." / Tôi chưa cảm ơn những người đứng ngoài trời lạnh. |
 | Dòng 44–45 | như bảng | Sau dòng 44 thêm Kit: "That one's for you, you know." / Câu đó dành cho em đấy, biết không. Tom không đáp; anh chỉ cầm tờ giấy cao hơn một chút. | Tom: "Thank you for staying." / Cảm ơn đã ở lại. (một dòng, không thêm) |
 | Cuối cảnh | dòng 46 | dòng 46, rồi (kể) Tom lấy một cây bút từ túi áo bạn: "Yours writes better." / Bút của em viết tốt hơn. | dòng 46, rồi (kể) tin nhắn: "The market list is on the board. Thank you again. — T." Không có gì khác. |

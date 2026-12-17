@@ -6,7 +6,7 @@ Chỉ là nháp, chưa viết code, chưa tạo clip, không đụng key. Khuôn
 
 1. Mười một giờ đêm, rạp của thị trấn vắng. Zoe, người chưa bao giờ cho ai xem phim khi nó chưa xong, cho người chơi xem **bản dựng thô** của một phim về người đã bước vào thị trấn và lắng nghe. Cô trả tiền hòa âm và một bản chép thật bằng **toàn bộ tiền dành cho phim tiếp theo** (cô gái trong truyện tranh bước ra khỏi trang). Nếu người chơi ghét nó, cô không có phim tiếp theo.
 2. Phim có năm cuộn, mỗi cuộn lấy từ cái người chơi thật sự đã làm: những ngày đi lại, cái đầu tiên họ biết về ai đó, **câu nghe họ làm đi làm lại nhiều nhất** (người chơi nghe nó lần cuối, bằng chính clip của câu đó, và phải hiểu ngay lần nghe này), và một cảnh có **Max**, người cô chưa dám hỏi xem được dùng giọng anh không. Cảnh đó đổi theo những gì đã xảy ra giữa Max và người chơi (drama §43), kể cả sau khi Zoe đã bỏ đi.
-3. Cái giá thật xảy ra ở khung cuối: cuộn cuối là mặt người chơi đang xem (máy quay trên buồng chiếu đã bật từ lúc họ ngồi xuống; cô xin phép **sau**). Rồi **bóng đèn máy chiếu nổ**. Bốn trăm đô cô không có. Cô nói "đừng bật đèn vội" và cảnh dừng trong bóng tối.
+3. Cái giá thật xảy ra ở khung cuối: cuộn cuối là mặt người chơi đang xem (máy quay trên buồng chiếu đã bật từ lúc họ ngồi xuống; cô xin phép **sau**). Rồi **bóng đèn máy chiếu nổ**. Bốn trăm đô cô không có. Cô nói "đừng bật đèn vội", đưa người chơi cây đèn pin, rồi leo lên buồng chiếu tháo cái bóng cháy ra: cảnh dừng ở động tác đó.
 
 ## 1. Vì sao chỉ xảy ra với Zoe (canon đã kiểm)
 
@@ -203,7 +203,7 @@ Câu hỏi: "Zoe chờ. Máy quay vẫn đỏ đèn. Bạn nói gì?"
 | 44 | Zoe | "There isn't a next. ...There's the money, and there isn't any." | Chưa có cái tiếp theo. ...Có tiền, và rồi không còn xu nào. |
 | 45 | Zoe | "Don't turn the lights on yet." | Đừng bật đèn vội. |
 | — | (kể) | Bạn không bật. Phòng tối đen. Quạt máy chiếu quay chậm dần rồi ngưng. | |
-| 46 | Zoe | "...Not yet." | ...Chưa. |
+| 46 | (kể) | Zoe lấy cây đèn pin từ ngăn bàn, đặt vào tay bạn, rồi leo lên buồng chiếu. Trong bóng tối có tiếng thủy tinh cháy lách cách khi cô tháo cái bóng cũ ra. | |
 
 Cảnh dừng ở đó. Không có câu nào sau dòng 46.
 
@@ -213,11 +213,11 @@ Cùng sự kiện, cùng cảnh, cùng cái giá. **Người chơi là nam (Puck
 
 | Chỗ | Bạn bè | Người yêu (hẹn hò, đính hôn, cưới) | Người cũ (**cũng là trạng thái L** nếu Zoe đã rời) |
 |---|---|---|---|
-| Dòng 1 | "Come in…" | "You're early. ...I said eleven. I'm not ready. Come in." / Anh đến sớm. ...Em hẹn mười một giờ. Em chưa sẵn sàng. Vào đi. | "...You came. I wasn't sure you'd come. Sit anywhere. Not near me." / ...Anh đến rồi. Em không chắc anh sẽ đến. Ngồi đâu cũng được. Đừng gần em. |
+| Dòng 1 | "Come in…" | "You're early. ...I said eleven. I'm not ready. Come in." / Anh đến sớm. ...Em hẹn mười một giờ. Em chưa sẵn sàng. Vào đi. | "...Sit anywhere. Not near me. I didn't think you'd actually walk in." / ...Ngồi đâu cũng được. Đừng gần em. Em không nghĩ anh thật sự bước vào. |
 | Dòng 5 | "It's about you." | "It's about you. I mean it's about us. I mean... it's about you, and I'm in it." / Nó nói về anh. Ý em là về mình. Ý em... nó về anh, và em có trong đó. | "It's about the person who listened. That's all. It doesn't say who." / Nó nói về một người đã lắng nghe. Vậy thôi. Nó không nói là ai. |
 | Sau lựa chọn 1 | — | (kể) Zoe ngồi xuống cạnh bạn. Cô để tay trên tay ghế, không chạm. "Okay. Start." / Được rồi. Chiếu đi. | — (Zoe ở lại buồng chiếu) |
 | Dòng 40–45 | như bảng | thêm sau 40, Zoe: "Next to you is the only place I could stand it." / Ngồi cạnh anh là chỗ duy nhất em chịu được. | bỏ 41–43; Zoe: "Thank you for watching." / Cảm ơn đã xem. (một dòng, thay cho 39–44) |
-| Dòng 46 (cuối) | "...Not yet." | Hẹn hò: "...Not yet. Stay." / ...Chưa. Ở lại. Đính hôn: "...Not yet. I want to hear you breathe." / ...Chưa. Em muốn nghe anh thở. Đã cưới: "...Not yet. Come here." / ...Chưa. Lại đây. | "...Not yet." (như bạn bè; thêm (kể): bạn ra khỏi rạp một mình, cửa đóng sau lưng) |
+| Dòng 46 (cuối) | (kể) như bảng | Hẹn hò: Zoe trước khi leo lên: "Hold this. Stay." / Cầm cái này. Ở lại. Đính hôn: "Hold this. I'll be quick." / Cầm cái này. Em làm nhanh thôi. Đã cưới: "Hold this. Don't go anywhere." / Cầm cái này. Đừng đi đâu. | như bạn bè; (kể) bạn ra khỏi rạp một mình, cửa đóng sau lưng |
 
 Với **bản người cũ**, trạng thái Max thường là **L** hoặc **H**; nếu Zoe và người chơi đã chia tay nhưng **không** vì drama Max (chia tay thường), trạng thái là N/W/C như dòng 4 của §2 và dòng người cũ ở bảng trên.
 
@@ -252,12 +252,12 @@ Không có nhánh làm hỏng cảnh: bóng đèn nổ ở khung cuối **trong 
 
 Đếm bằng script từ các bảng (không còn người mới nào), kể cả **mọi trạng thái Max** (N/W/C/H/L) và **mọi băng ngày**, vì mỗi dòng của trạng thái là một clip riêng (người chơi chỉ nghe một trạng thái, nhưng phải có đủ năm).
 
-- **Zoe (Zephyr):** 59 (bảng chính + các dòng theo trạng thái Max + 3 dòng băng ngày + 2 dòng thay khi thiếu dữ liệu + 2 chào mới), cộng bản người yêu 7 (hai câu 1, hai câu 5, "Okay. Start.", "Next to you…", ba câu 46 thay nhau: 2 trong 3 là câu mới) và người cũ 3, cộng 3 dòng nhánh lựa chọn (§6) = **72**.
+- **Zoe (Zephyr):** 59 (bảng chính + các dòng theo trạng thái Max + 3 dòng băng ngày + 2 dòng thay khi thiếu dữ liệu + 2 chào mới), cộng bản người yêu 7 (hai câu 1, hai câu 5, "Okay. Start.", "Next to you…", ba câu 46 thay nhau: 2 trong 3 là câu mới) và người cũ 3, cộng 3 dòng nhánh lựa chọn (§6) = **71** (dòng 46 giờ là lời kể).
 - **Max (Orus):** 2 dòng trong phim (mỗi dòng dùng chung cho N/W/C) + 1 chào mới = **3**.
 - **Bạn (Puck):** 15 (người chơi nam, dùng chung cho cả bản người yêu).
 - **Emma** (gossip): **1**.
 - **Câu cuộn ba:** dùng lại clip có sẵn của câu gốc, **không tính**.
-- **Tổng: 72 + 3 + 15 + 1 = 91 clip.** Bản bạn bè với một trạng thái: khoảng 60. Zoe là bản đắt nhất vì năm trạng thái Max.
+- **Tổng: 71 + 3 + 15 + 1 = 90 clip** (dòng 46 giờ là lời kể, không còn clip). Bản bạn bè với một trạng thái: khoảng 60. Zoe là bản đắt nhất vì năm trạng thái Max.
 
 ## 9. Chỗ tao không chắc
 

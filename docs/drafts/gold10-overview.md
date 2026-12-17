@@ -70,11 +70,11 @@ Bảng này đã sửa theo các bản đầy đủ (11 truyện đổi so với
 | **Tom** | phát thanh trực tiếp | xin bốn nghìn thính giả mười sáu tình nguyện viên | nỗi sợ nói trước đám đông; một người gọi tới thù địch |
 | **Lily** | cứu một đàn ong (hướng dẫn thân thể) | giữ hộp, làm theo lời Lily | tấm áp phích thứ ba trễ một tuần |
 | **Daniel** | hai bản đọc cùng một trang, so bằng tai | nghe bản bị cắt và chỉ ra cái thiếu (cái ô) | lời đề nghị 5.000 bản và một năm nghỉ |
-| **Mia** | giải mã một cuộn băng cũ | nghe ra dòng bị mất qua tiếng xì | cuộn băng đứt, bài hát chỉ còn trong giọng cô |
+| **Mia** | giải mã một cuộn băng cũ, ngay ở nhà Mia (Bo mang băng và máy sang) | nghe ra dòng bị mất qua tiếng xì (chữ ẩn) | cuộn băng đứt, bài hát chỉ còn trong giọng cô |
 | **Zoe** | chiếu một phim dựng từ dữ liệu của người chơi | xem và quyết định cắt gì | tiền phim tiếp theo; bóng đèn máy chiếu |
 | **Kim** | cuộc gọi lúc ba giờ sáng, **chỉ nhận và nghe** | bắt từng chữ số, viết lại | thú nhận lỗi cũ với học trò |
 | **Max** | nhận ra một người giữa chợ chỉ bằng giọng | chọn một trong ba giọng | một ngày đóng tiệm (~600 đô), chuyến Brisbane chưa quyết |
-| **Leo** | đi qua vịnh trong sương bằng tiếng chuông | đếm số tiếng chuông, nói hướng bẻ lái | buổi dựng chợ; Odile viết "delayed" thay "cancelled" |
+| **Leo** | đi qua vịnh trong sương bằng tiếng chuông, rồi một mình với bé Maya | cùng lái xuồng, đếm chuông, nói "I'm not fine" | buổi dựng chợ, cái đèn lồng; Odile chỉ còn cuốn sổ (ghi đúng điều người chơi chọn) |
 | **Sarah** | một cuộc họp qua loa, người chơi ghi biên bản | chọn cách viết dòng đầu của biên bản | ông Whitlock; chuyến 4:40 thật |
 | **Emma** | chạy bàn một đêm đông, nghe order hét | bắt đúng đĩa không hạt cho một đứa trẻ | mẻ bánh cuối, chín mươi đô hoàn lại |
 | **Ben** | dịch tiếng công sở lịch sự ra lời thường | hiểu "variance in the receivables" | Frank bán hộp Captain Biscuit số một |
@@ -89,12 +89,12 @@ Mỗi người có một bản đầy đủ riêng. Mỗi đoạn dưới đây 
 | Grace | [gold10-grace-draft.md](gold10-grace-draft.md) | Ấm nước đang sôi: bà dụ một kẻ lừa đảo ở cửa. Giá: bụi hồng đầu tiên. |
 | Tom | [gold10-tom-draft.md](gold10-tom-draft.md) | Mười phút trực tiếp: Tom phải xin bốn nghìn thính giả mười sáu tình nguyện viên; đóng băng, một người gọi thù địch. Kết khi nhạc cắt ngang, mười một tên. |
 | Lily | [gold10-lily-draft.md](gold10-lily-draft.md) | Đàn ong: sáng thứ Bảy, đàn ong đậu băng ghế, người chơi giữ hộp. Lily lỡ tấm áp phích thứ ba. Kết: "Help me carry this. Slowly." |
-| Daniel | [gold10-daniel-draft.md](gold10-daniel-draft.md) | Trang chín mươi: nhà xuất bản đề nghị 5.000 bản nếu cắt trang cái ô; người chơi nghe bản đã cắt và nói cái thiếu. Daniel từ chối, không khóa cửa. |
-| Mia | [gold10-mia-draft.md](gold10-mia-draft.md) | La la la: một cuộn băng chỉ phát được một lần, người chơi giải mã dòng bị mất qua tiếng xì. Cuộn băng đứt, Mia hát dòng đó một mình. |
-| Zoe | [gold10-zoe-draft.md](gold10-zoe-draft.md) | Bản dựng thô: cô chiếu phim làm từ dữ liệu của người chơi; có cảnh Max, bốn trạng thái của drama. Bóng đèn nổ, kết "...Not yet." |
+| Daniel | [gold10-daniel-draft.md](gold10-daniel-draft.md) | Trang chín mươi: nhà xuất bản đề nghị 5.000 bản nếu cắt trang cái ô; người chơi nghe bản đã cắt và nói cái thiếu. Daniel từ chối; Mia gõ cửa và anh mở rộng cánh cửa. |
+| Mia | [gold10-mia-draft.md](gold10-mia-draft.md) | La la la: Bo mang sang nhà Mia một cuộn băng chỉ phát được một lần; người chơi giải mã dòng bị mất qua tiếng xì (chữ ẩn). Băng đứt, Mia hát dòng đó một mình. |
+| Zoe | [gold10-zoe-draft.md](gold10-zoe-draft.md) | Bản dựng thô: cô chiếu phim làm từ dữ liệu của người chơi; có cảnh Max, bốn trạng thái của drama. Bóng đèn nổ; kết bằng việc cô đưa đèn pin rồi leo lên tháo bóng. |
 | Kim | [gold10-kim-draft.md](gold10-kim-draft.md) | Từng chữ số: Nell gọi lúc 3:04, "fifteen hay fifty"; Kim chỉ nghe và bắt đọc từng số. Kết bằng "I'm listening." |
 | Max | [gold10-max-draft.md](gold10-max-draft.md) | Nhận ra bằng tai: tìm Dev giữa chợ theo ba dấu hiệu giọng. Dev báo chuyển tới Brisbane; Max chưa quyết. Dòng mở và đóng đổi theo bốn trạng thái drama. |
-| Leo | [gold10-leo-draft.md](gold10-leo-draft.md) | Một tiếng chuông: Odile hủy chuyến lần đầu, đưa Leo qua vịnh bằng xuồng, người chơi đếm tiếng chuông. Bà ghi "delayed" vào sổ. Kết bằng tiếng chuông. |
+| Leo | [gold10-leo-draft.md](gold10-leo-draft.md) | Anh không ổn: Odile hủy chuyến, đưa xuồng cho Leo; anh lái, người chơi đếm chuông, anh nói "I'm not fine" lần đầu. Ở cửa nhà Nora anh nhận bé Maya lần đầu một mình. Kết bằng một hành động. |
 | Sarah | [gold10-sarah-draft.md](gold10-sarah-draft.md) | Biên bản: Sarah từ chối nhận lỗi 400 cái ghế của Whitlock trước hội đồng; người chơi ghi biên bản. Kết: cô đi chuyến 4:40 thật. **Đã đổi** (bỏ "sửa tên thị trấn": canon không có tên đó). |
 | Emma | [gold10-emma-draft.md](gold10-emma-draft.md) | Bàn bốn không hạt: một đêm đông khách, người chơi chạy bàn, nghe order để đặt đúng đĩa cho một đứa bé dị ứng. Con dao dính hạt; kết bằng câu của người chơi. **Đã đổi** (bỏ "cánh cửa vàng" ở Westbay, cần máy móc mới). |
 | Ben | [gold10-ben-draft.md](gold10-ben-draft.md) | Sổ nợ: Colin kiểm toán, nói tiếng công sở; người chơi dịch ra lời thường; Frank bán hộp Captain Biscuit số một để trả 1.140 đô. "You're the other one." **Đã đổi hoàn toàn** (bỏ "Hết hàng", dễ thành hài). |
@@ -114,7 +114,7 @@ Lấy từ phần "Cái gì còn lại" của từng bản đầy đủ.
 | Zoe | tấm áp phích có tên người chơi (hoặc không, nếu chọn "cắt"); tấm biển "No show Friday. Bulb." | chín mươi giây cuộn một từ loa sảnh |
 | Kim | tờ "Night line: ring and say the digits one at a time" ở cửa phòng khám | Kim đọc mọi con số từng chữ số; thỉnh thoảng điện thoại reo lúc ba giờ |
 | Max | ghế thứ hai và tai nghe thứ hai trong tiệm | tiếng game Chủ nhật ~21:00 vọng từ tiệm |
-| Leo | đèn lồng hoa hướng dương trên cột đèn quảng trường | một tiếng chuông mỗi sáng sương |
+| Leo | cột đèn trống rồi đèn hoa hướng dương mới trên cột đèn quảng trường | một tiếng chuông mỗi sáng sương |
 | Sarah | chồng bốn mươi cái ghế gấp trước văn phòng | Sarah rời văn phòng đúng 4:40 thứ Sáu; "I said no on Friday…" |
 | Emma | thẻ của bà "Wash the knife between the cakes" trên tường; biển "Allergies? Ask. We'll say it twice." ở cửa | chào mới của Emma; Tess ở Westbay nhận lát bánh thứ mười hai |
 | Ben | kệ trống có mẩu giấy "Captain Biscuit. Out on loan."; cuốn vở nợ nằm trong ngăn kéo, bìa "PAID" | Ben không còn đùa ở quầy; chào mới của Frank khi xuống |
@@ -131,16 +131,16 @@ Những thay đổi này là **đề xuất**; mỗi cái cần kiểm tra mô h
 | Grace | **63** | Grace 41, bạn 17, thế giới 5 |
 | Tom | **68** | Tom 46, bạn 10 + 10 Callirrhoe, Emma + Ben 2 (chỉ bạn bè: 49) |
 | Lily | **66** | Lily 52, bạn Puck 12, Emma + Ben 2 (chỉ bạn bè: 57) |
-| Daniel | **78** | Daniel 47, bạn 14 Puck + 14 Callirrhoe + 1, Mia + Ben 2 (chỉ bạn bè: 50) |
+| Daniel | **76** | Daniel 44, bạn 14 Puck + 14 Callirrhoe + 1, Mia + Ben 3 (chỉ bạn bè: 50) |
 | Mia | **55** | Mia 42, bạn Puck 11, Emma + Ben 2 (chỉ bạn bè: 49) |
-| Zoe | **91** | Zoe 72, Max 3, bạn 15, Emma 1 |
+| Zoe | **90** | Zoe 71, Max 3, bạn 15, Emma 1 |
 | Kim | **58** | Kim 46, bạn 10, Grace + Emma 2 (chỉ bạn bè: 50) |
 | Max | **71** | Max 60 (bốn bộ mở/đóng; một người chơi nghe khoảng 45), bạn 9, Ben + Tom 2 |
-| Leo | **49** | Leo 23, bạn 12 Puck + 12 Callirrhoe, Tom + Emma 2 (chỉ bạn bè: 29) |
+| Leo | **62** | Leo 33, bạn 13 Puck + 14 Callirrhoe, Tom + Emma 2 (chỉ bạn bè: 45) |
 | Sarah | **40** | Sarah 29, bạn Puck 9, Ben + Emma 2 (chỉ bạn bè: 32) |
 | Emma | **62** | Emma 45, bạn Puck 15, Tom + Ben 2 (chỉ bạn bè: 58) |
-| Ben | **39** | Ben 27, bạn Callirrhoe 10, Tom + Emma 2 (chỉ bạn bè: 36) |
-| **Tổng** | **824** | trước đây ước 960 |
+| Ben | **38** | Ben 26, bạn Callirrhoe 10, Tom + Emma 2 (chỉ bạn bè: 35) |
+| **Tổng** | **833** | trước đây ước 960 |
 
 **Sửa quy tắc giọng người chơi (§2):** giọng thứ hai (Callirrhoe) chỉ cần với người chơi nữ (Leo, Ben, Sam, Tom, Daniel). Với Emma, Mia, Sarah, Kim, Lily, Zoe người chơi luôn là nam nên Puck một giọng, không nhân đôi. Ben luôn là Callirrhoe (không có bản Puck). Bản đầu của overview nhân đôi cho cả mười người, nên ước tính cũ quá cao.
 
@@ -148,8 +148,9 @@ Theo `--bundle` (5 clip một yêu cầu, 10 yêu cầu một ngày, tức 50 cl
 
 ## 8. Chỗ tao không chắc
 
+- **Dòng ẩn chữ (mới, 2026-12-17):** ở Mia (dòng 16, 24), Max (14, 16, 19), Emma (13, 17), Leo (tiếng chuông), Daniel (17) người chơi phải bắt được cái gì đó bằng tai, nên tên người nói, chữ và nghĩa không hiện trước khi trả lời (màn hình chỉ hiện "♪ …"), mở ra sau đó. Cần một động cơ giấu chữ trong tập; tao chưa kiểm xem `episodes` hiện tại có làm được không. Nếu không, đó là máy móc mới (nhỏ).
 - **Khuôn dài.** 40–52 dòng gấp bốn lần tập thường; có thể quá dài cho một lần ngồi.
-- **Máy móc Westbay (đã kiểm code):** `romance.ts mapped()` chỉ chơi bước tình cảm của **người Westbay** ở Westbay. Tập riêng của cư dân thị trấn **chưa có** `where: 'city'` (docs/town.md §9: `setting` chỉ trong thị trấn). Nên Mia, Leo (và truyện Emma cũ) không thể đặt ở Westbay mà không viết thêm. Mọi bản đều đặt cảnh ở chỗ cư dân đó trong thị trấn, Westbay chỉ hiện bằng lời kể. Không đổi truyện vì chuyện đó.
+- **Máy móc Westbay (đã kiểm code):** `romance.ts mapped()` chỉ chơi bước tình cảm của **người Westbay** ở Westbay. Tập riêng của cư dân thị trấn **chưa có** `where: 'city'` (docs/town.md §9: `setting` chỉ trong thị trấn). Mọi bản đặt cảnh trong thị trấn: Mia (Bo mang băng sang nhà cô), Leo (Odile, Nora lên quảng trường / "ở cửa" do kể), không cảnh nào được vẽ bằng lời kể thay cho một nơi thật. Vài người Westbay (Bo, Nora, Colin, Frank, Dev, Odile) xuất hiện ở thị trấn: mới, mày xem có ổn không.
 - **Ngoại lệ cổng tâm trạng của Max:** quy tắc §2 là không mời người đang giận; tao bỏ cổng đó cho Max vì truyện của anh là nhờ người anh không muốn nhờ. Mày duyệt.
 - **Bốn trạng thái của Max và Zoe** dùng sổ drama (§43) theo tài liệu; tao chưa mở `maxDrama.ts` / `progress.ts` để khớp tên sự kiện và field. Cần kiểm trước khi code.
 - **Hai bản có điện thoại** (Sam và Kim): khác nhau (Kim chỉ nghe, đọc từng số; Sam gọi). Nếu mày vẫn thấy trùng, đổi Kim sang buổi dạy thứ Năm bị gián đoạn.

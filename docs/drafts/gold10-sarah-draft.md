@@ -127,7 +127,7 @@ Câu hỏi: "Sarah chỉ vào quyển sổ trên đầu gối bạn. 'The first 
 | 37 | Sarah | "I'm sorry." | Tôi xin lỗi. |
 | 38 | Whitlock† | "Don't be. ...No. Be, a little. I'd like to be cross for an hour." | Đừng. ...Không. Xin lỗi một chút đi. Tôi muốn được giận trong một tiếng. |
 | 39 | Priya† | "Mr Whitlock. There's tea." | Ông Whitlock. Có trà đấy. |
-| 40 | Whitlock† | "I'll have it on the train." | Tôi sẽ uống trên tàu. |
+| 40 | Whitlock† | "I'll have it on the bus." | Tôi sẽ uống trên xe buýt. |
 
 ### Lựa chọn 3: Whitlock quay sang bạn
 
@@ -146,7 +146,7 @@ Câu hỏi: "Whitlock quay sang bạn, người ngồi với quyển sổ. 'You 
 | — | (kể) | Điện thoại của Sarah rung: nhắc hẹn. Bốn giờ mười. | |
 | 44 | Sarah | "Four ten. I ring head office every Friday at four ten." | Bốn giờ mười. Thứ Sáu nào tôi cũng gọi trụ sở lúc bốn giờ mười. |
 | 45 | Sarah | "I'm not ringing today." | Hôm nay tôi không gọi. |
-| 46 | Sarah | "I'm taking the four-forty. The real one. Come on." | Tôi sẽ đi chuyến bốn giờ bốn mươi. Chuyến thật. Đi thôi. |
+| 46 | Sarah | "I'm taking the four-forty. The real one. Come on." | Tôi sẽ đi chuyến xe số chín bốn giờ bốn mươi. Chuyến thật. Đi thôi. |
 
 Cảnh dừng ở đó. Không có câu nào sau dòng 46. Không có ai nói "cảm ơn" với Sarah.
 
@@ -156,11 +156,11 @@ Cùng sự kiện, cùng cảnh, cùng cái giá. **Người chơi là nam (Puck
 
 | Chỗ | Bạn bè | Người yêu (hẹn hò, đính hôn, cưới) | Người cũ |
 |---|---|---|---|
-| Dòng 1 | "You're taking the minutes…" | "You came. ...You're taking the minutes. Just who says what, and every number." / Anh đến rồi. ...Anh ghi biên bản giúp em. Chỉ ai nói gì, và mọi con số. | "...You're taking the minutes. It's not about us. I need somebody who isn't on either side." / ...Anh ghi biên bản. Không phải chuyện của mình. Em cần một người không đứng về phía nào. |
-| Sau lựa chọn 1 | — | (kể) Sarah đặt tay lên cổ tay bạn, đúng một giây, như muốn chắc chắn bạn vẫn ở đó. | — |
+| Dòng 1 | "You're taking the minutes…" | "...You're taking the minutes. And if I go quiet, kick my chair." / ...Anh ghi biên bản. Nếu em im lặng, anh đá vào ghế em. | "...You're taking the minutes. I picked you because you'll write down what I say, not what I should have said." / ...Anh ghi biên bản. Em chọn anh vì anh sẽ viết điều em nói, không phải điều lẽ ra em nên nói. |
+| Sau lựa chọn 1 | — | (không có cử chỉ; Sarah chỉ đẩy cây bút của cô về phía bạn) | — |
 | Dòng 37 | "I'm sorry." | như bạn bè | như bạn bè |
 | Dòng 43 | "...No." | Priya: "He's never said just 'Sarah' before." Sarah: "...Or 'goodnight' without a tie on." / ...Hay "chúc ngủ ngon" mà không đeo cà vạt. | như bạn bè |
-| Dòng 45–46 | như bảng | thêm sau 45, Sarah (với bạn): "Walk me to the station?" / Anh đi với em ra bến nhé? | Sarah: "Thank you for the minutes." / Cảm ơn vì biên bản. (thay cho "Come on") |
+| Dòng 45–46 | như bảng | thêm sau 45, Sarah (với bạn): "Walk me to the bus stop?" / Anh đi với em ra trạm xe nhé? | Sarah: "Thank you for the minutes." / Cảm ơn vì biên bản. (thay cho "Come on") |
 | Dòng 46 (cuối) | "Come on." | Hẹn hò: "...Come on. I'll show you the seafront." / ...Đi thôi. Em chỉ anh bờ biển. Đính hôn: "...Come on. I've told my dad about it." / ...Đi thôi. Em kể với bố rồi. Đã cưới: "...Come on. Home." / ...Đi thôi. Về nhà. | "Thank you for the minutes." (rồi không thêm) |
 
 ## 5. Dòng thêm cho các nhánh lựa chọn
@@ -207,3 +207,4 @@ Không có nhánh đổi kết quả: Sarah nói "không" ở dòng 15 trong m�
 - **Kết không ai cảm ơn, Whitlock rời giận dỗi:** cố ý; "chỉ gọi Sarah" là cái duy nhất ông cho. Nếu mày muốn cho ông xin lỗi thì đó là **tập khác** (canon của Westbay `offer` ep 3 nói ông vẫn gọi sai tên).
 - **Đã bỏ "sửa tên thị trấn":** canon không có tên.
 - **Priya "uống hết một tách cà phê"** là chi tiết nhỏ, có thể bỏ.
+- **Xe buýt, không phải tàu:** thị trấn đi xe buýt số chín; Westbay mới có tàu. Whitlock uống trà "trên xe buýt", Sarah đi "chuyến xe số chín bốn giờ bốn mươi"; canon không nói phương tiện cho 4:40, đây là suy luận.

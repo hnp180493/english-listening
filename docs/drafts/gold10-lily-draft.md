@@ -78,7 +78,7 @@ Câu hỏi: "Lily nhìn quả cầu ong mà không nhúc nhích. Bạn nói gì?
 |---|---|---|---|
 | 15 | Bạn | "I can't see her." | Tôi không thấy bà ấy. |
 | 16 | Lily | "You don't need to. If the box is under her and the box is right, the rest will follow." | Bạn không cần thấy. Nếu hộp ở dưới bà ấy và hộp đúng chỗ, phần còn lại sẽ đi theo. |
-| 17 | Lily | "On three I knock the branch. One sharp knock. They drop. You don't move." | Tôi sẽ gõ vào cành, tính tới ba. Một cái gõ dứt khoát. Chúng rơi xuống. Bạn không nhúc nhích. |
+| 17 | Lily | "On three I rap the arm of the bench. One sharp rap. They drop. You don't move." | Tôi sẽ gõ vào tay vịn ghế, tính tới ba. Một cái gõ dứt khoát. Chúng rơi xuống. Bạn không nhúc nhích. |
 | 18 | Dunne* | "Seven fifty. I've got the can in my hand." | Bảy giờ năm mươi. Cái bình đã ở trong tay tôi. |
 | 19 | Lily | "Mr Dunne, ten minutes. Not ten minutes ago. Ten from now." | Ông Dunne, mười phút nữa. Không phải mười phút trước. Mười phút từ giờ. |
 
@@ -163,8 +163,8 @@ Cùng sự kiện, cùng cảnh, cùng cái giá. **Người chơi là nam (Puck
 
 | Chỗ | Bạn bè | Người yêu (hẹn hò, đính hôn, cưới) | Người cũ |
 |---|---|---|---|
-| Dòng 1 | "Don't come any closer. Seriously." | "You came. ...Don't come any closer. Seriously." / Anh đến rồi. ...Đừng lại gần hơn. Thật đấy. | "...Don't come any closer. Seriously. It's not about us." / ...Đừng lại gần hơn. Thật đấy. Không phải chuyện của mình. |
-| Sau lựa chọn 1 | — | (kể) Tay Lily phủ lên tay bạn trên cái hộp, đúng ba giây, để giữ cho nó phẳng. "Like that." / Như vậy. | — |
+| Dòng 1 | "Don't come any closer. Seriously." | "Don't come any closer. Seriously. ...Okay. A bit closer. Slowly." / Đừng lại gần hơn. Thật đấy. ...Được. Gần một chút. Chậm thôi. | "...Stay where you are. I'd ask Mr Dunne to hold the box, but he'd spray it." / ...Đứng yên đó. Em sẽ nhờ ông Dunne giữ hộp, nhưng ông ấy sẽ xịt. |
+| Sau lựa chọn 1 | — | (kể) Tay Lily phủ lên tay bạn trên cái hộp để giữ cho nó phẳng. "Like that." / Như vậy. | — |
 | Dòng 42 | như bảng | thêm: Lily: "You stayed. Most people would've run." / Anh ở lại. Hầu hết mọi người sẽ bỏ chạy. | — (bỏ dòng 42, chỉ giữ 41) |
 | Dòng 45–46 | như bảng | Lily: "I've never done that before. Not once. ...Thanks for being here when I did." / Em chưa bao giờ làm vậy. Chưa một lần. ...Cảm ơn anh có mặt lúc em làm. | Lily: "Stand still. Don't do anything. Just hold the lid." / Đứng yên. Đừng làm gì cả. Chỉ giữ nắp thôi. |
 | Cuối cảnh | như bảng | Hẹn hò: Lily bẻ một mẩu sáp nhỏ từ băng ghế đưa bạn: "Keep that." / Giữ lấy. Đính hôn: "Gran's going to want to meet the man who held the box." / Bà em sẽ muốn gặp người đã cầm cái hộp. Đã cưới: "We have a hive now. Half of it's yours." / Mình có một tổ ong rồi. Một nửa là của anh. | (kể) bạn đặt cái hộp xuống chỗ cô chỉ, rồi đi. Lily không quay lại nhìn. Không có lời nào. |
@@ -208,7 +208,7 @@ Nhánh B của lựa chọn 2 chỉ làm Lily lo lắng hơn, **không** làm h�
 
 ## 8. Chỗ tao không chắc
 
-- **An toàn của chỉ dẫn:** tao viết đúng cách thông thường bắt đàn (hộp dưới cành, gõ một cú, nắp hé, ong chúa quyết định); không viết thao tác nào nguy hiểm, nhưng mày nên cho một người biết nuôi ong đọc dòng 12–28 trước khi làm clip.
+- **An toàn của chỉ dẫn:** tao viết đúng cách thông thường bắt đàn (hộp dưới chỗ ong đậu trên băng ghế, gõ một cú vào tay vịn, nắp hé, ong chúa quyết định); không viết thao tác nào nguy hiểm, nhưng mày nên cho một người biết nuôi ong đọc dòng 12–28 trước khi làm clip.
 - **Cái giá công việc (hạn thứ Hai, bài đầu tiên)** lấy từ "ba áp phích bằng tay" của canon; "hạn thứ Hai chín giờ" là bịa. Nếu người chơi chưa biết áp phích đó (nó là canon Westbay), cảnh tự giải thích ngay ở dòng 38–39.
 - **Bà của Lily còn sống hay không:** tao tránh nói rõ, chỉ nói "Gran says…" ở thì hiện tại và "watched Gran do this" ở quá khứ. Không nói bà đã mất.
 - **Tên "Mr Dunne", đứa bé, sạp dưa:** bịa; chợ thứ Bảy ở thị trấn là canon, nhưng **không có** công viên trong canon nói về một khu chợ ở đó; tao đặt chợ ở rìa công viên, bình thường mọi thứ khác không đổi.

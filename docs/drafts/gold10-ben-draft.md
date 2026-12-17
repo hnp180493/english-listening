@@ -6,7 +6,7 @@ Chỉ là nháp, chưa viết code, chưa tạo clip, không đụng key. Khuôn
 
 1. Thứ Bảy, 16:40, tiệm của Ben (cửa hàng tạp hoá, chuông trên cửa). Colin (FreshWay, người mua tiệm) đến kiểm toán quý, nói toàn tiếng công sở: "a variance in the receivables". Người chơi nghe và **dịch ra lời thường**: Ben đã để khách thân quen **ghi nợ** trong một cuốn sổ học trò; tổng cộng **một nghìn một trăm bốn mươi đô** chưa thu. Ben chưa từng khai.
 2. Ben trả lời bằng đùa, như mọi lần. Colin không cười, và nói thẳng: nếu số tiền không có trong sổ chính trước sáu giờ, báo cáo sẽ ghi "cửa hàng không đạt", và đó là cớ cho FreshWay Local ở thị trấn mở sớm hơn năm tới.
-3. Frank, đang dọn sạp ngoài cửa (thứ Bảy), nghe hết, vào, đặt lên quầy **một xấp tiền mặt** và nói là ông vừa bán cho một người sưu tầm ở thành phố cái duy nhất ông không bán: **"Captain Biscuit" số 1, hộp xanh**. Ben: "That was the one thing." Frank: "You're the other one." Sổ khớp. Cảnh kết bằng một câu của Colin đọc biên bản, phẳng, không an ủi.
+3. Frank, đang dọn sạp ngoài cửa (thứ Bảy), nghe hết, vào, đặt lên quầy **một xấp tiền mặt** và nói là ông vừa bán cho một người sưu tầm ở thành phố cái duy nhất ông không bán: **"Captain Biscuit" số 1, hộp xanh**. Ben: "That was the one thing." Frank: "You're the other one." Sổ khớp. Colin đọc biên bản, phẳng; cảnh kết bằng một hành động: Ben viết "PAID" lên bìa cuốn vở và cất vào ngăn kéo.
 
 ## 1. Vì sao chỉ xảy ra với Ben (canon đã kiểm)
 
@@ -145,7 +145,7 @@ Câu hỏi: "Ben cầm phong bì, tay run. Anh nhìn bạn. 'Say something. Not 
 | 43 | Colin† | "Receivables: reconciled. Variance: nil. Audit: passed." | Các khoản phải thu: đã khớp. Chênh lệch: không. Kiểm toán: đạt. |
 | 44 | Colin† | "Note: the manager keeps a private account book. This practice will cease." | Ghi chú: quản lý giữ một sổ nợ riêng. Việc này sẽ chấm dứt. |
 | 45 | Colin† | "Signed, six minutes to six. Good evening." | Ký lúc sáu giờ kém sáu phút. Chúc buổi tối tốt lành. |
-| 46 | Ben | "...Good evening." | ...Chúc buổi tối tốt lành. |
+| 46 | (kể) | Colin cài kẹp tài liệu, ra cửa; chuông kêu theo anh. Ben mở ngăn kéo, đặt cuốn vở vào, và viết lên bìa một chữ: PAID. | |
 
 Cảnh dừng ở đó. Không ai an ủi. Không có câu đùa nào.
 
@@ -157,8 +157,8 @@ Cùng sự kiện, cùng cảnh, cùng cái giá. **Người chơi là nữ (Cal
 |---|---|---|---|
 | Dòng 1 | "Colin's here at five…" | "You're here. Good. Colin's here at five. Stay near me." / Em đến rồi. Tốt. Năm giờ Colin đến. Ở gần anh nhé. | "...Colin's here at five. I need someone who'll tell me the truth. That's all." / ...Năm giờ Colin đến. Anh cần người nói thật với anh. Chỉ vậy thôi. |
 | Dòng 4 | "It's very... counter-y." | "It's very... counter-y. ...I'm not funny when I'm scared. You know that." / Nó rất... quầy. ...Anh không hài hước khi sợ. Em biết mà. | như bạn bè |
-| Dòng 38 | như bảng | thêm sau 38, Ben nhìn bạn, không nói. (kể) Bạn đặt tay lên cánh tay anh. | như bảng |
-| Dòng 46 | "...Good evening." | như bảng (dòng 46 là dòng cuối ở **cả ba**); hẹn hò/đính hôn/cưới thêm một câu (kể): Ben cầm tay bạn dưới quầy, không ai nhìn thấy, đúng một giây. | như bảng |
+| Dòng 38 | như bảng | thêm sau 38: (kể) Bạn đứng cạnh anh, không nói gì. | như bảng |
+| Dòng 46 | (kể) Ben viết "PAID" lên bìa cuốn vở (không còn dòng nói) | như bạn bè; hẹn hò/đính hôn/cưới thêm (kể): Ben khóa cửa, lật biển "Closed", và nhờ bạn đi với anh ra chợ cuối ngày | như bạn bè |
 
 ## 5. Dòng thêm cho các nhánh lựa chọn
 
@@ -191,10 +191,10 @@ Cả ba nhánh dẫn tới cùng kết cục: sổ khớp, hộp xanh đi. Lựa
 
 Đếm: script cho bản bạn bè, biến thể đếm tay. Colin, Frank (Westbay) không tính.
 
-- **Ben (Charon):** 24 (bản bạn bè) + 3 (2 dòng người yêu, 1 người cũ) = **27**.
+- **Ben (Charon):** 23 (bản bạn bè; dòng 46 giờ là lời kể) + 3 (2 dòng người yêu, 1 người cũ) = **26**.
 - **Bạn (Callirrhoe):** **10** (người chơi luôn là nữ ở tập này; không có giọng Puck).
 - **Tom, Emma** (gossip): **2**.
-- **Tổng: 27 + 10 + 2 = 39 clip** (chỉ bản bạn bè: 36).
+- **Tổng: 26 + 10 + 2 = 38 clip** (chỉ bản bạn bè: 35).
 
 ## 8. Chỗ tao không chắc
 

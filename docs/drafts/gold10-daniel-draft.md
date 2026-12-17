@@ -6,7 +6,7 @@ Chỉ là nháp, chưa viết code, chưa tạo clip, không đụng key. Khuôn
 
 1. Tối thứ Năm, sau câu lạc bộ hội thoại, lớp học vắng. Một người đại diện của nhà xuất bản lớn (Ms Pruitt, từ Westbay, đi chuyến số chín cuối) đặt lên bàn hợp đồng: **năm nghìn bản** và một khoản tiền đủ để Daniel nghỉ dạy một năm, với một điều kiện: bỏ trang chín mươi, trang chiếc ô.
 2. Daniel nhờ người chơi đọc trang đó thành tiếng ("I want to hear it in somebody else's mouth"), rồi bà Pruitt đọc **bản đã sửa** của bà, ngắn hơn hai câu. Người chơi nghe hai bản và phải nói thiếu gì, bằng tai, không nhìn giấy.
-3. Daniel từ chối, không phải bằng một bài phát biểu: bằng cách đẩy tờ hợp đồng về phía bà mà không ký. Bà Pruitt đứng dậy, nói một câu lạnh, đi. Cảnh kết ở lớp học im lặng, đồng hồ chỉ chín giờ bốn mươi lăm, một người đàn ông đi khóa cửa. Không có lời kết nào.
+3. Daniel từ chối, không phải bằng một bài phát biểu: bằng cách đẩy tờ hợp đồng về phía bà mà không ký. Bà Pruitt đứng dậy, nói một câu lạnh, đi. Cảnh kết ở lớp học, chín giờ bốn mươi lăm: Daniel không đi khóa cửa; có tiếng gõ, Mia ở cửa, và anh mở rộng cánh cửa.
 
 ## 1. Vì sao chỉ xảy ra với Daniel (canon đã kiểm)
 
@@ -80,7 +80,7 @@ Câu hỏi: "Daniel đẩy tập giấy về phía bạn. Tay anh không run, nh
 | — | (kể) | Căn phòng im. Ngoài kia có mưa nhẹ trên mái. | |
 | 15 | Daniel | "That's it. That's the whole page. Two sentences and a space after." | Đó là tất cả. Cả trang chỉ có hai câu và một khoảng trống. |
 | 16 | Pruitt* | "Let me read you my version. Same page. Fifteen seconds shorter." | Để tôi đọc bản của tôi. Cùng trang đó. Ngắn hơn mười lăm giây. |
-| 17 | Pruitt* | "She stood over the dead man. Then she went to ring the police." | Bà đứng cạnh người chết. Rồi bà đi gọi cảnh sát. |
+| 17 (ẩn chữ) | giọng đọc (Pruitt*, không hiện tên) | "She stood over the dead man. Then she went to ring the police." | (chỉ hiện "♪ bản của bà Pruitt", không chữ, không nghĩa; mở sau câu hỏi nghe 3) |
 | 18 | Pruitt* | "Same facts. Same speed. Nobody's lost." | Cùng sự kiện. Cùng nhịp. Không ai bị mất gì cả. |
 
 **Câu hỏi nghe 3 (sau dòng 18):** "Bản của bà Pruitt thiếu điều gì so với bản của Daniel?"
@@ -98,7 +98,7 @@ Câu hỏi: "Bà Pruitt quay sang bạn, vẫn mỉm cười. 'You're the reader
 
 | # | Ai | English | Việt |
 |---|---|---|---|
-| 19 | Daniel | "Ms Pruitt. In my second chapter, a woman holds an umbrella over a man who's already dead." | Cô Pruitt. Trong chương hai của tôi, một người phụ nữ cầm ô che cho một người đã chết. |
+| 19 | Daniel | "Ms Pruitt. On page ninety, a woman holds an umbrella over a man who's already dead." | Cô Pruitt. Ở trang chín mươi, một người phụ nữ giương ô che cho một người đã chết. |
 | 20 | Daniel | "It's the only time in the book she's kind. If you take it out, she's only clever." | Đó là lần duy nhất trong cả cuốn sách bà ấy dịu dàng. Bỏ nó đi, bà ấy chỉ còn thông minh. |
 | 21 | Pruitt* | "Clever sells, Daniel. Kind is a nice thing to put in a review." | Thông minh thì bán được, Daniel. Dịu dàng chỉ để viết trong lời bình cho đẹp. |
 | 22 | Daniel | "Twelve years." | Mười hai năm. |
@@ -145,8 +145,9 @@ Câu hỏi: "Daniel hạ giọng, như thể bà Pruitt không ngồi cách ba b
 | 43 | Bạn | "It does." | Có chứ. |
 | 44 | Daniel | "Thank you for reading it. ...I've not heard it out loud since Claire." | Cảm ơn bạn đã đọc nó. ...Tôi chưa nghe nó thành tiếng từ lúc Claire đọc. |
 | 45 | Daniel | "It's a quarter to ten. I should lock up." | Chín giờ bốn mươi lăm rồi. Tôi nên khóa cửa. |
-| — | (kể) | Anh không nhúc nhích. Đồng hồ trên tường tích tắc. Một phút. Hai. | |
-| 46 | Daniel | "...In a minute." | ...Một lát nữa. |
+| — | (kể) | Anh không nhúc nhích. Đồng hồ trên tường tích tắc. Một phút. Hai. Rồi hai tiếng gõ khẽ ở cửa. | |
+| 46 | Mia | "Daniel? I left my scarf. ...The light's still on. Are we reading it again?" | Daniel? Tôi để quên khăn. ...Đèn vẫn sáng. Mình đọc lại nó nữa không? |
+| — | (kể) | Daniel băng qua phòng và mở rộng cánh cửa. | |
 
 Cảnh dừng ở đó. Không có câu nào sau dòng 46. Hết.
 
@@ -156,11 +157,11 @@ Cùng sự kiện, cùng cảnh, cùng cái giá. **Người chơi là nữ (Cal
 
 | Chỗ | Bạn bè | Người yêu (hẹn hò, đính hôn, cưới) | Người cũ |
 |---|---|---|---|
-| Dòng 4 | "I'd like you to stay…" | "I'd like you to stay. I'd rather you heard it first-hand." / Anh muốn em ở lại. Anh muốn em nghe tận tai. | "I'd like you to stay. ...It's not about us. I need a witness." / Anh muốn em ở lại. ...Không phải chuyện của mình. Anh cần một người làm chứng. |
+| Dòng 4 | "I'd like you to stay…" | "I'd like you to stay. I'd rather you heard it first-hand." / Anh muốn em ở lại. Anh muốn em nghe tận tai. | "I'd like you to stay. ...You read it first. You're the only one who can say whether it's still the same page." / Anh muốn em ở lại. ...Em đọc nó đầu tiên. Chỉ em nói được nó có còn là trang đó không. |
 | Dòng 6 | "my best student" | Hẹn hò: "This is, er, a friend. A close one." / Đây là, ờ, một người bạn. Rất thân. Đính hôn: "This is my fiancée." / Đây là vợ chưa cưới của tôi. Đã cưới: "This is my wife." / Đây là vợ tôi. | "my old student" / học trò cũ của tôi |
 | Lựa chọn 3 (câu hỏi) | "Would you be sorry?" | như bảng, nhưng sau câu trả lời A, Daniel thêm: "I'd rather be poor with you than rich in a house with no page ninety." / Anh thà nghèo với em còn hơn giàu trong một căn nhà không có trang chín mươi. | (câu hỏi bị bỏ; Daniel chỉ hỏi: "Is it a good page?" / Đó có phải một trang hay không? Bạn: "Yes." / Có.) |
-| Dòng 43–44 | "Thank you for reading it…" | thêm sau 44: Daniel đặt tay lên tay bạn, đúng một giây: "Stay while I lock up?" / Ở lại trong lúc anh khóa cửa nhé? | "Thank you. That's all." / Cảm ơn. Chỉ vậy thôi. |
-| Dòng 46 (cuối) | "...In a minute." | Hẹn hò: "...In a minute. Stay." / ...Một lát nữa. Ở lại đi. Đính hôn: "...In a minute. We've got all night." / ...Một lát nữa. Mình có cả đêm. Đã cưới: "...In a minute. Then we go home." / ...Một lát nữa. Rồi mình về nhà. | "...In a minute." (như bạn bè; không thêm) |
+| Dòng 43–44 | "Thank you for reading it…" | thêm sau 44: Daniel: "Stay while I lock up?" / Ở lại trong lúc anh khóa cửa nhé? (không có cử chỉ) | "Thank you. That's all." |
+| Dòng 46 (cuối) | **Mia† ở cửa** (xem bảng bên dưới); Daniel không còn nói dòng 46 | như bạn bè; người yêu thêm 1 dòng Daniel trước tiếng gõ cửa: "Stay. Hold the door for me." / Ở lại. Giữ cửa giúp anh. | như bạn bè |
 
 ## 5. Dòng thêm cho các nhánh lựa chọn
 
@@ -195,10 +196,10 @@ Nhánh B không đổi cái xảy ra: Daniel vẫn từ chối. Cái đổi là 
 
 Đếm bằng script từ các bảng, chỉ tính người đã có giọng clip. Ms Pruitt (mới, 20 câu) **không** tính.
 
-- **Daniel (Iapetus):** 34 (kể cả 2 dòng đọc trang chín mươi ở câu lạc bộ và 2 chào mới), bản người yêu 9 và người cũ 4 = **47**.
+- **Daniel (Iapetus):** 33 (bản bạn bè, kể cả 2 dòng đọc trang chín mươi ở câu lạc bộ và 2 chào mới; dòng 46 giờ là của Mia), bản người yêu 8 và người cũ 3 = **44**.
 - **Bạn:** 14 giọng Puck (bản bạn bè) + 14 giọng **Callirrhoe** (bản người yêu, người chơi là nữ) + 1 ("Yes." của bản người cũ) = **29**.
-- **Mia, Ben** (gossip): **2**.
-- **Tổng: 47 + 29 + 2 = 78 clip.** Bản bạn bè một mình: 50.
+- **Mia** (dòng 46 ở cửa + gossip) và **Ben** (gossip): **3**.
+- **Tổng: 44 + 29 + 3 = 76 clip.** Bản bạn bè một mình: 50.
 
 ## 8. Chỗ tao không chắc
 

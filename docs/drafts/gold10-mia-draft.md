@@ -1,10 +1,10 @@
 # 10 tim vàng: nháp Mia (friend, giọng Leda) — "La la la"
 
-Chỉ là nháp, chưa viết code, chưa tạo clip, không đụng key. Khuôn chung ở [gold10-overview.md](gold10-overview.md); cách viết theo [gold10-sam-draft.md](gold10-sam-draft.md). **Đã đổi so với overview:** bản overview của Mia là "hát trước cả phòng, quay lại nhìn Jonah". Tao bỏ nó vì (1) trùng kiểu "đứng trước đám đông" với Tom, (2) đụng canon: Jonah đã hát với Mia ở Bo's trong job `sideJonah` và canon nói Mia **chưa nghe** bài dở của Jonah. Kiểu truyện mới: **giải một cuộn băng hỏng chỉ bằng tai, trong một quán vắng, với một người chỉ được nghe một lần.**
+Chỉ là nháp, chưa viết code, chưa tạo clip, không đụng key. Khuôn chung ở [gold10-overview.md](gold10-overview.md); cách viết theo [gold10-sam-draft.md](gold10-sam-draft.md). **Đã đổi so với overview:** bản overview của Mia là "hát trước cả phòng, quay lại nhìn Jonah". Tao bỏ nó vì (1) trùng kiểu "đứng trước đám đông" với Tom, (2) đụng canon: Jonah đã hát với Mia ở Bo's trong job `sideJonah` và canon nói Mia **chưa nghe** bài dở của Jonah. Kiểu truyện mới: **giải một cuộn băng hỏng chỉ bằng tai, ngay ở nhà Mia trong thị trấn, với một người chỉ được nghe một lần.** (Bo mang cuộn băng và cái máy cassette cũ sang sau giờ đóng quán, nên không cần dựng Westbay.)
 
 ## 0. Truyện trong ba dòng
 
-1. Nửa đêm, sau giờ đóng cửa ở Bo's (karaoke, Westbay). Bo, người chưa bao giờ hát trong quán của mình, lôi từ ngăn kéo sau quầy một **cuộn băng cassette**: buổi tập đầu tiên của ban nhạc cũ của Mia, trong gara số 42, tám năm trước. Jonah gửi Bo giữ "phòng khi cô ấy hỏi". Cô chưa bao giờ hỏi.
+1. Nửa đêm, sau giờ đóng cửa ở Bo's (karaoke, Westbay), Bo lái xe sang thị trấn gõ cửa nhà Mia, mang theo cái máy cassette cũ và một **cuộn băng** lấy từ ngăn kéo sau quầy: buổi tập đầu tiên của ban nhạc cũ của Mia, trong gara số 42, tám năm trước. Jonah gửi Bo giữ "phòng khi cô ấy hỏi". Cô chưa bao giờ hỏi.
 2. Tám năm nay Mia hát bài số 42 ở Bo's, và ở câu thứ ba cô **hát "la la la"**: cô quên mất lời thật từ lâu, chưa nói với ai, ai cũng tưởng đó là một phần của bài. Băng chỉ phát được một lần (nó cũ, Bo nói). Lời thật bị tiếng rè nuốt mất nửa câu; Mia không nghe nổi (cô đang khóc, cô nghe thấy chính giọng mình hai mươi bốn tuổi). Người chơi nghe được và phải nói nó là gì.
 3. Cái giá là hai lần: cô nghe lại những thứ cô nói với Jonah trong ngày đó, và lần phát thứ hai (người chơi nài xin) làm **băng đứt**, bản thu duy nhất. Từ giờ chỉ còn cái tai của người chơi giữ câu đó. Cảnh kết bằng một mình Mia hát câu ấy, nhỏ, không có màn hình.
 
@@ -20,11 +20,11 @@ Chỉ là nháp, chưa viết code, chưa tạo clip, không đụng key. Khuôn
 | Thứ Năm là ngày Mia làm việc ở nhà; luôn về chuyến 10:15 | `docs/city.md` §6 |
 | Mia khóc ở phim | fact `friend:loves-movies` |
 
-**Bo, Dana, Jonah, Mia là những người đã tồn tại.** Tao thêm **hai điều bịa**, ghi ở §8: (a) Jonah gửi Bo giữ băng "phòng khi cô ấy hỏi"; (b) "số 42" là số nhà (gara) của Mia ngày đó. Cả hai không mâu thuẫn với canon (canon chỉ nói gara).
+**Bo, Dana, Jonah, Mia là những người đã tồn tại.** (Bo, người Westbay, xuất hiện ở thị trấn một đêm: bịa, hợp lý vì anh lái xe sang.) Tao thêm **hai điều bịa**, ghi ở §8: (a) Jonah gửi Bo giữ băng "phòng khi cô ấy hỏi"; (b) "số 42" là số nhà (gara) của Mia ngày đó. Cả hai không mâu thuẫn với canon (canon chỉ nói gara).
 
 ## 2. Cảnh, giọng, người nói
 
-- **Nơi (Westbay, vẽ bằng lời kể):** trong quán Bo's sau nửa đêm, ánh đèn tím ở cửa, ghế đã úp lên bàn. **Kiểm tra (đã đọc code):** `romance.ts mapped()` chỉ cho một *bước tình duyệt* của người Westbay chơi ở Westbay (`citySceneSpot`); bước của cư dân thị trấn chơi ở thị trấn (`step.where`); không có `setting`/`where:'city'` cho một tập riêng của cư dân thị trấn (docs/town.md §9 chỉ có `setting` trong thị trấn). **Nên tập này cần máy móc mới để đứng ở Bo's.** Vì thế tao viết sao cho đứng được ở chỗ của Mia trong thị trấn (`friend`, ban đêm, trong nhà), còn Bo's chỉ được tả bằng lời kể: quầy, đèn tím, màn hình tắt, cái máy cassette; Bo là người qua điện thoại / ảnh. Nếu chưa muốn đổi gì, dùng cách đó; tao **không** đổi truyện vì chuyện này.
+- **Nơi:** nhà Mia trong thị trấn (`friend`, trong nhà, ban đêm): bàn bếp nhỏ, đèn vàng, cái máy cassette cũ Bo đặt lên bàn. Bo mang cả cuộn băng lẫn máy sang. **Không cảnh nào vẽ Westbay và không cần máy móc mới** (đã kiểm: tập riêng của cư dân thị trấn chỉ có `setting` trong thị trấn).
 - **Khi nào:** thứ Năm 00:10–00:50 giờ game (khung ngắn: sau giờ đóng cửa).
 - **Giọng Mia (Leda):** nhẹ, hay nói đùa để tránh nói thật, ở cảnh này gần như không đùa. Xưng "tôi / bạn" (bạn bè), "em / anh" (người yêu: Mia `courtedBy: 'female'`, người chơi là nam).
 - **Người Westbay đã có (`†`, `cityVoices`, không tính clip):** **Bo**, **Jonah** (chỉ giọng trong băng, năm hai mươi sáu tuổi), **Dana** (không xuất hiện, chỉ được nhắc).
@@ -45,9 +45,9 @@ Ký hiệu: `†` = người Westbay đã có. "(băng)" = giọng trong cuộn 
 
 | # | Ai | English | Việt |
 |---|---|---|---|
-| 1 | Bo† | "We close at midnight. It's ten past. Sit down. Nobody's getting thrown out tonight." | Quán đóng cửa lúc nửa đêm. Mười hai giờ mười rồi. Ngồi đi. Đêm nay không ai bị đuổi. |
-| 2 | Mia | "I only came back for my scarf." | Em chỉ quay lại lấy cái khăn thôi. |
-| 3 | Bo† | "It's on the hook. Go whenever. ...Or I can play you something." | Nó ở trên móc. Đi lúc nào cũng được. ...Hoặc tôi bật cho em nghe một thứ. |
+| 1 | Bo† | "I shut up at midnight and drove over. I know what time it is. Don't close the door on me." | Tôi đóng quán lúc nửa đêm rồi lái xe sang. Tôi biết mấy giờ rồi. Đừng đóng cửa với tôi. |
+| 2 | Mia | "Bo? It's half past twelve. Has somebody died?" | Bo? Mười hai giờ rưỡi rồi. Có ai chết à? |
+| 3 | Bo† | "No. Nobody. Let me in. I've got something to play you." | Không. Không ai cả. Cho tôi vào. Tôi có thứ này muốn bật cho em nghe. |
 | 4 | Mia | "What something?" | Thứ gì? |
 | 5 | Bo† | "A tape. Eight years in a drawer behind the till. Jonah left it with me. He said, 'In case she ever asks.'" | Một cuộn băng. Tám năm trong ngăn kéo sau quầy. Jonah gửi tôi giữ. Cậu ấy nói: "Phòng khi cô ấy hỏi." |
 | 6 | Mia | "...I never asked." | ...Em chưa bao giờ hỏi. |
@@ -55,7 +55,7 @@ Ký hiệu: `†` = người Westbay đã có. "(băng)" = giọng trong cuộn 
 
 ### Lựa chọn 1: Mia không với tay
 
-Câu hỏi: "Mia nhìn cuộn băng nằm trên quầy và không động đậy. Bạn nói gì?"
+Câu hỏi: "Mia nhìn cuộn băng nằm trên bàn bếp và không động đậy. Bạn nói gì?"
 
 - **A.** Bạn: "You don't have to hear it tonight." / Tối nay bạn không phải nghe nó cũng được. (10) → Mia: "No. If I don't, I never will. That's how it goes with me." / Không. Nếu không nghe bây giờ thì không bao giờ. Tôi là vậy.
 - **B.** Bạn: "I'll stay. Whatever's on it." / Tôi ở lại. Dù trên đó có gì. (25) → Mia: "...Okay. Okay. Then press it." / ...Được. Được rồi. Vậy bấm đi.
@@ -63,7 +63,7 @@ Câu hỏi: "Mia nhìn cuộn băng nằm trên quầy và không động đậy
 
 | # | Ai | English | Việt |
 |---|---|---|---|
-| — | (kể) | Bo nhét cuộn băng vào chiếc máy cũ sau quầy. Tiếng rè. Một chiếc xe đi qua ngoài cửa. Một con chó sủa xa xa. Rồi một giọng nam trẻ: | |
+| — | (kể) | Bo đặt cái máy cassette lên bàn bếp, nhét cuộn băng vào. Tiếng rè. Một chiếc xe đi qua ngoài cửa. Một con chó sủa xa xa. Rồi một giọng nam trẻ: | |
 
 ### B. Cuộn băng
 
@@ -86,10 +86,10 @@ Câu hỏi: "Mia nhìn cuộn băng nằm trên quầy và không động đậy
 | — | (kể) | Tiếng ghi-ta bắt đầu, lệch nhịp, vui vẻ. Mia trên băng cười giữa chừng một nốt. Mia thật ngồi thẳng lên. Cô không nói gì. | |
 | 14 | Mia (băng, hát) | "Garage door's open and the street goes quiet." | Cửa gara mở và con phố im lặng. |
 | 15 | Jonah (băng, hát)† | "We're making noise for nobody." | Bọn mình làm ồn cho chẳng ai nghe. |
-| 16 | Mia (băng, hát) | "[tiếng rè]...gonna leave the porch light on." | [tiếng rè]...sẽ để đèn hiên sáng. |
+| 16 (ẩn chữ) | băng | (clip có tiếng rè; chữ và nghĩa **không hiện** trước khi trả lời) | (màn hình chỉ hiện "♪ câu thứ ba, rè"; không tên người nói, không chữ, không nghĩa. Mở ra sau khi trả lời lựa chọn 3) |
 | 17 | Mia (băng, hát) | "And if you're out there, come on in." | Và nếu bạn đang ở ngoài kia, vào đi. |
 | — | (kể) | Bo ấn nút dừng. Cái máy kêu rắc. | |
-| 18 | Bo† | "There. That third line. Every time I've tried it, the hiss eats half of it." | Đó. Câu thứ ba. Lần nào tôi nghe thử, tiếng rè cũng nuốt mất nửa câu. |
+| 18 | Bo† | "There. That third line. The hiss ate half of it." | Đó. Câu thứ ba. Tiếng rè nuốt mất nửa câu. |
 | 19 | Mia | "...I've been singing 'la la la.'" | ...Em hát "la la la" suốt. |
 | 20 | Bo† | "I know. Everybody thought it was part of the song." | Tôi biết. Ai cũng tưởng nó là một phần của bài. |
 | 21 | Mia | "Eight years. I lost the words the week it ended. I couldn't tell anyone." | Tám năm. Em mất lời bài hát đúng tuần ban nhạc tan. Em không dám nói với ai. |
@@ -108,13 +108,14 @@ Câu hỏi: "Bo giữ ngón tay trên nút. Băng chỉ chịu được lần n�
 | # | Ai | English | Việt |
 |---|---|---|---|
 | 23 | Mia | "Play it. I don't care what it costs." | Bật đi. Em không quan tâm nó tốn gì. |
+| 23b | Bo† | "My phone's on the table, recording the room. Habit. It'll have the hiss too. But it'll be there." | Điện thoại tôi để trên bàn, đang ghi âm. Thói quen. Nó cũng có tiếng rè. Nhưng nó sẽ còn đó. |
 | — | (kể) | Tiếng rè. Tiếng ghi-ta. Mia (băng) hát tới câu thứ ba. Lần này người chơi nghe. | |
-| 24 | Mia (băng, hát) | "[rè] ...I'm gonna leave the porch light on." | [rè] ...Tôi sẽ để đèn hiên sáng. |
+| 24 (ẩn chữ) | băng | (clip có tiếng rè, cùng câu; chữ, nghĩa và tên người nói **không hiện** cho tới khi trả lời) | (màn hình: "♪ câu thứ ba, lần hai"; sau khi chọn đáp án, chữ và nghĩa mới hiện) |
 | 25 | Bo† | "Did you get it?" | Cậu nghe ra chưa? |
 
 ### Lựa chọn 3: câu đó là gì
 
-Câu hỏi: "Mia quay sang bạn. Mắt cô đỏ. 'What's the line?' Bạn nghe thấy gì?"
+Câu hỏi: "Mia quay sang bạn. Mắt cô đỏ. 'What's the line?' Bạn nghe thấy gì? (Bạn bấm nghe lại được bao nhiêu lần tùy ý: clip của dòng 24 được lưu trong điện thoại của Bo.)"
 
 - **A.** Bạn: "I'm gonna leave the porch light on." / Tôi sẽ để đèn hiên sáng. (25) → Mia: "Porch light. ...Porch light. Oh my God. That's it." / Đèn hiên. ...Đèn hiên. Trời ơi. Đúng rồi.
 - **B.** Bạn: "I'm going to leave the poor light on." / Tôi sẽ để cái đèn nghèo sáng. (0) → Mia: "...That's not a thing. It's close. It's not it." / ...Đâu có ai nói vậy. Gần giống. Nhưng không phải.
@@ -147,14 +148,14 @@ Câu hỏi: "Mia quay sang bạn. Mắt cô đỏ. 'What's the line?' Bạn nghe
 | — | (kể) | Tiếng rè to lên. Băng chạy qua phần cuối. Một tiếng "tách" ngắn. Cái máy kêu rít. Bo vội ấn dừng. | |
 | 38 | Bo† | "No. No no no. ...It's snapped." | Không. Không không không. ...Nó đứt rồi. |
 | 39 | Mia | "Can you fix it?" | Anh sửa được không? |
-| 40 | Bo† | "I can splice it. I can't fix what's on it. That's the only copy there is." | Tôi nối được. Tôi không sửa được thứ trên đó. Đó là bản duy nhất. |
-| — | (kể) | Quán im. Chỉ còn tiếng tủ lạnh sau quầy. | |
+| 40 | Bo† | "I can splice it. I can't fix what's on it. That's the only real copy. The phone's got the hiss and nothing else." | Tôi nối được. Tôi không sửa được thứ trên đó. Đó là bản thật duy nhất. Điện thoại chỉ có tiếng rè và chẳng có gì khác. |
+| — | (kể) | Căn bếp im. Chỉ còn tiếng tủ lạnh của Mia. | |
 | 41 | Mia | "So now it's you." | Vậy giờ là bạn. |
 | 42 | Bạn | "I got the line." | Tôi nghe được câu đó rồi. |
 | 43 | Mia | "You're the only one who has it. ...I don't want to get it wrong." | Bạn là người duy nhất giữ nó. ...Tôi không muốn hát sai. |
 | 44 | Bạn | "Porch light. Gonna leave the porch light on." | Đèn hiên. Sẽ để đèn hiên sáng. |
 | 45 | Mia | "Say it again. Slowly." | Nói lại đi. Chậm thôi. |
-| — | (kể) | Bạn nói lại. Mia nhắm mắt. Bo lấy cái khăn từ móc, đưa cho cô. Cô không cầm. Màn hình karaoke tối. | |
+| — | (kể) | Bạn nói lại. Mia nhắm mắt. Bo lấy cái khăn từ móc cạnh cửa, đưa cho cô. Cô không cầm. | |
 | 46 | Mia (hát nhỏ) | "I'm gonna leave the porch light on." | Em sẽ để đèn hiên sáng. |
 
 Cảnh dừng ở đó. Mia hát một mình, không nhạc đệm, câu ấy, một lần. Không có dòng nào sau.
@@ -165,11 +166,11 @@ Cùng sự kiện, cùng cảnh, cùng cái giá. **Người chơi là nam (Puck
 
 | Chỗ | Bạn bè | Người yêu (hẹn hò, đính hôn, cưới) | Người cũ |
 |---|---|---|---|
-| Dòng 2 | "I only came back for my scarf." | "I only came back for my scarf. ...And you said you'd walk me to the bus. I'm early." / Em chỉ quay lại lấy khăn. ...Và anh bảo anh sẽ đưa em ra bến xe. Em tới sớm. | "I only came back for my scarf. ...I didn't know you'd be here." / Em chỉ quay lại lấy khăn. ...Em không biết anh ở đây. |
-| Sau lựa chọn 1 | — | (kể) Mia nắm tay bạn dưới quầy. Cô không nhìn bạn. | — |
+| Dòng 2 | "Bo? It's half past twelve. Has somebody died?" | "Bo? It's half past twelve. ...Oh. You're here. Come in, both of you." / Bo? Mười hai giờ rưỡi rồi. ...À. Anh đây rồi. Vào đi, cả hai. | "Bo? It's half past twelve. ...And you. Fine. Sit at the end of the table." / Bo? Mười hai giờ rưỡi rồi. ...Và cả anh. Được. Ngồi đầu bàn kia. |
+| Sau lựa chọn 1 | — | (kể) Mia kéo ghế sát ghế bạn. Cô không nhìn bạn. | — |
 | Dòng 27 | "I used to leave it on for him. At the garage." | thêm: Mia: "...I'm telling you this because you're the one I'd leave it on for now." / ...Em kể anh nghe vì bây giờ anh là người em sẽ để đèn cho. | — (bỏ dòng thêm) |
 | Dòng 41–45 | "So now it's you." … | thêm sau 43, Mia: "Don't let go of it. Please." / Đừng buông nó. Làm ơn. | Mia chỉ nói 41, 43 (bỏ "Don't let go"), rồi 45 |
-| Dòng 46 (cuối) | Mia hát một mình | Hẹn hò: Mia hát và nhìn bạn ở nốt cuối. Đính hôn: sau câu hát, thêm "Come home." / Về nhà đi. Đã cưới: "I'm gonna leave the porch light on. ...Every night." / ...Mỗi đêm. | Mia hát; bạn không nói thêm, Bo tiễn bạn ra cửa (kể). |
+| Dòng 46 (cuối) | Mia hát một mình | Hẹn hò: Mia hát và nhìn bạn ở nốt cuối. Đính hôn: sau câu hát, thêm "Come home." / Về nhà đi. Đã cưới: "I'm gonna leave the porch light on. ...Every night." / ...Mỗi đêm. | Mia hát; bạn không nói thêm. Bo xếp cái máy vào hộp rồi ra xe (kể). |
 
 ## 5. Dòng thêm cho các nhánh lựa chọn
 
@@ -178,12 +179,12 @@ Cùng sự kiện, cùng cảnh, cùng cái giá. **Người chơi là nam (Puck
 | Lựa chọn 2, nhánh B | Mia | "Play it. I don't care what it costs." (đây chính là dòng 23, Mia nói trước khi Bo bấm) | (như dòng 23) |
 | Lựa chọn 3, nhánh B hay C | Bo† | "Again. Listen again. Before it's gone." | Thêm lần nữa. Nghe lại. Trước khi nó mất. |
 
-Các nhánh B và C của lựa chọn 3 đều dẫn tới cùng câu đáp đúng sau một lần nghe lại ngắn (băng **đã** đứt rồi, nên "nghe lại" là Bo ngồi cạnh bạn nhắc bạn nhớ lại âm thanh, không phát băng): bạn vẫn nói được câu đúng, **không có nhánh thất bại**. Chỉ khác điểm.
+Các nhánh B và C của lựa chọn 3 đều dẫn tới cùng câu đáp đúng sau một lần nghe lại. Băng **chưa** đứt ở chỗ này (nó đứt ở dòng 38), nhưng cũng không phát lần ba được; nguồn để nghe lại là **bản ghi trên điện thoại của Bo** (dòng 23b), chính là clip dòng 24 phát lại. Bo đưa điện thoại cho bạn: "Again. Listen to the phone. Before the battery goes." Bạn vẫn nói được câu đúng, **không có nhánh thất bại**; chỉ khác điểm.
 
 ## 6. Cái gì còn lại trong thế giới
 
-1. **Giọng.** Từ đêm đó, khi Mia hát bài 42 (ở nhà Bo's, hay khi cô ngân nghêu ngao trong thị trấn), cô hát **"I'm gonna leave the porch light on"**, không còn "la la la". Cô cũng ngân cả câu khi gặp người chơi trên đường (một câu chào mới).
-2. **Cuộn băng.** Một cuộn băng đứt **dán băng keo** nằm trên kệ sau quầy Bo's, cạnh ảnh các khách quen (chỉ nhìn thấy khi có sân khấu Bo's; nếu chưa có, **chỉ còn cái nghe**).
+1. **Giọng.** Từ đêm đó, khi Mia hát bài 42 (ở Bo's, hay khi cô ngân nghêu ngao trong thị trấn), cô hát **"I'm gonna leave the porch light on"**, không còn "la la la". Cô cũng ngân cả câu khi gặp người chơi trên đường (một câu chào mới).
+2. **Cuộn băng.** Một cuộn băng đứt **dán băng keo** nằm trên kệ trong nhà Mia, cạnh móc khăn. Nhìn thấy được khi vào nhà.
 3. **Đèn hiên.** Trước cửa nhà Mia (nơi cô ở thị trấn) có một **cái đèn hiên** bật suốt đêm. Nhìn thấy được, một tài sản nhỏ.
 4. **Gossip.** Dana nói một câu ở bàn trưa (Westbay): "Mia sang số 42 tối qua. Lần này không có la la la." Không bắt buộc.
 
@@ -213,5 +214,6 @@ Các nhánh B và C của lựa chọn 3 đều dẫn tới cùng câu đáp đ�
 - **Số 42 là số nhà gara:** bịa; canon chỉ nói "song forty-two" và "garage".
 - **Lời bài hát** (4 câu) bịa hoàn toàn; không phải lời canon.
 - **Bốn mươi cây nến** của Ben, câu "khóc vào một bông hướng dương" của Emma: bịa, không bắt buộc.
-- **Cần máy móc mới để đứng ở Bo's** (xem §2). Cách đứng ở `friend` ban đêm vẫn chạy mà không cần.
+- **Không cần máy móc mới:** cảnh ở nhà Mia. Nhưng Bo† (người Westbay) ở thị trấn là chuyện mới, mày xem có ổn không.
+- **Dòng ẩn chữ (16, 24):** cần động cơ giấu chữ, nghĩa và tên người nói tới khi trả lời. Tao chưa kiểm tập hiện tại có làm được không; nếu không, đó là máy móc mới (nhỏ).
 - **Cái giá** (băng đứt, bản duy nhất) là cái giá thật nhưng không phải tiền; nếu mày thích có một mất mát đo được (ví dụ Mia bỏ chuyến 10:15 về), thêm một dòng ở §3 B.

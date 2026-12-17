@@ -156,9 +156,9 @@ Cùng sự kiện, cùng cảnh, cùng cái giá. **Người chơi là nam (Puck
 
 | Chỗ | Bạn bè | Người yêu (hẹn hò, đính hôn, cưới) | Người cũ |
 |---|---|---|---|
-| Đầu cảnh (thêm 1 dòng, Kim) | — | Kim: "You stayed. ...Thank you. I'd have sat here alone with the phone." / Anh ở lại. ...Cảm ơn. Em sẽ ngồi đây một mình với cái điện thoại. | Kim: "...You stayed. It's not about us. I needed a second pair of ears." / ...Anh ở lại. Không phải chuyện của mình. Em cần một đôi tai nữa. |
+| Đầu cảnh (thêm 1 dòng, Kim) | — | Kim: "You stayed. ...Thank you. I'd have sat here alone with the phone." / Anh ở lại. ...Cảm ơn. Em sẽ ngồi đây một mình với cái điện thoại. | Kim: "...You stayed. Fine. Sit there. Don't speak unless I ask you something." / ...Anh ở lại. Được. Ngồi đó. Đừng nói trừ khi em hỏi. |
 | Dòng 3 | "…There's somebody here with me." | "...There's someone here. He's staying." / ...Ở đây có người. Anh ấy ở lại. | như bạn bè |
-| Sau lựa chọn 2 | — | (kể) Kim đặt bàn tay lên mu bàn tay bạn, đúng khi cô nói dòng 22, rồi rút lại. | — |
+| Sau lựa chọn 2 | — | (kể) Kim đẩy cây bút chì của cô về phía bạn, đúng khi cô nói dòng 22. | — |
 | Dòng 40–41 | như bảng | như bảng | như bảng |
 | Sau lựa chọn 3 | như bảng | thêm, Kim: "Don't leave tonight. The night's not over." / Đừng đi tối nay. Đêm chưa hết. | Kim: "Thank you. You can go. I've got this." / Cảm ơn. Anh về được rồi. Em lo được. |
 | Dòng 46 (cuối) | "Go ahead. I'm listening." | Hẹn hò: "...Go ahead. I'm listening. (với bạn, rất nhỏ:) Stay." / ...Nói đi. Em đang nghe. (nhỏ:) Ở lại. Đính hôn: "(với bạn:) This is what the rest of my nights look like." / Những đêm còn lại của em sẽ như thế này. Đã cưới: "(với bạn:) Make the toast." / Làm bánh mì nướng đi. | như bạn bè (không thêm) |

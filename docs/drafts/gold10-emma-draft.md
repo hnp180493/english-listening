@@ -4,7 +4,7 @@ Chỉ là nháp, chưa viết code, chưa tạo clip, không đụng key. Khuôn
 
 ## 0. Truyện trong ba dòng
 
-1. Thứ Sáu, 18:30, quán của Emma trong thị trấn. Pip (phụ bếp, mười bảy tuổi) báo ốm lúc năm giờ. Trời mưa, chợ đóng sớm, **ba mươi người** đổ vào quán sáu bàn. Emma ở bếp một mình; người chơi chạy bàn: Emma **gọi order từ bếp**, người chơi nghe, nhớ và đặt đĩa.
+1. Thứ Sáu, 18:30, quán của Emma trong thị trấn. Joss (phụ bếp, mười bảy tuổi; đặt tên khác Pip vì Pip là chó của Lily) báo ốm lúc năm giờ. Trời mưa, chợ đóng sớm, **ba mươi người** đổ vào quán sáu bàn. Emma ở bếp một mình; người chơi chạy bàn: Emma **gọi order từ bếp**, người chơi nghe, nhớ và đặt đĩa.
 2. Bàn bốn gọi một cái bánh chanh **không hạt** cho một bé gái dị ứng. Emma gọi quá nhanh: "Table four, two soups, lemon, **no nuts**… table two…". Người chơi phải bắt đúng bánh nào là cái không hạt (lớp phủ của một cái trong hai cái có hạnh nhân).
 3. Cái giá: Emma phải **đổ cả mẻ bánh chanh cuối** (hạt dính vào dao), đền ba bàn đợi bốn mươi phút (khoảng chín mươi đô), và cái bánh của bà ngoại **hết lúc tám giờ mười lăm**. Kết bằng việc **người chơi** nói câu cuối, không phải Emma.
 
@@ -24,7 +24,7 @@ Chỉ là nháp, chưa viết code, chưa tạo clip, không đụng key. Khuôn
 
 - **Nơi:** quán của Emma (`cafe`), trong nhà, thứ Sáu 18:30–20:30 giờ game, trời mưa. **Kiểm tra Westbay (đã đọc code):** `romance.ts mapped()` chỉ cho bước tình cảm của người Westbay chơi ở Westbay; một tập riêng của cư dân thị trấn **không** thể đặt ở Westbay nếu không có máy móc mới (xem overview). Cảnh này ở thị trấn nên không bị ảnh hưởng. Westbay chỉ hiện ở dòng đời (Tess, §6).
 - **Giọng Emma (Aoede):** nhanh khi bận, ngắn, không bao giờ nói "xin lỗi" với khách mà nói "hold on". Xưng "tôi / bạn" (bạn bè), "em / anh" (người yêu: Emma `courtedBy: 'male'`, người chơi là nam).
-- **Nhân vật mới (giọng trình duyệt):** **Mrs Doyle** (khách bàn hai, bực), **Mr Aldous** (bố bé gái ở bàn bốn), **Pip** (qua điện thoại, ho). Bịa.
+- **Nhân vật mới (giọng trình duyệt):** **Mrs Doyle** (khách bàn hai, bực), **Mr Aldous** (bố bé gái ở bàn bốn), **Joss** (qua điện thoại, ho). Bịa.
 - **Người chơi:** Puck.
 - **Westbay:** không có `†` trong cảnh.
 
@@ -42,7 +42,7 @@ Ký hiệu: `*` = nhân vật mới (giọng trình duyệt). "(kể)" = dòng d
 | # | Ai | English | Việt |
 |---|---|---|---|
 | — | (kể) | Sáu giờ rưỡi. Mưa đập vào cửa kính. Bên trong, sáu bàn trống, mùi chanh và bơ nóng. Emma đang buộc tạp dề. Bạn đến. | |
-| 1 | Emma | "Pip's sick. He rang at five. He sounded like a frog." | Pip ốm. Cậu ấy gọi lúc năm giờ. Giọng như con ếch. |
+| 1 | Emma | "Joss's sick. He rang at five. He sounded like a frog." | Joss ốm. Cậu ấy gọi lúc năm giờ. Giọng như con ếch. |
 | 2 | Emma | "And it's raining. The market shut an hour early. Every stall in the square's coming in here." | Và trời mưa. Chợ đóng sớm một tiếng. Mọi sạp ngoài quảng trường đang kéo vào đây. |
 | 3 | Emma | "Thirty people. Six tables. One me." | Ba mươi người. Sáu bàn. Một mình tôi. |
 | 4 | Emma | "You run the floor. I call from the pass. You listen, you carry, you don't think." | Bạn chạy bàn. Tôi gọi từ quầy ra món. Bạn nghe, bạn bưng, đừng nghĩ. |
@@ -71,7 +71,7 @@ Câu hỏi: "Bà Doyle giơ tay gọi bạn. Bếp đang gọi dồn. Bạn nói
 | # | Ai | English | Việt |
 |---|---|---|---|
 | 12 | Emma | "Hands! Table two, two soups, up!" | Món lên! Bàn hai, hai súp, lên! |
-| 13 | Emma | "Table four. Two soups. One lemon, no nuts. One lemon, with." | Bàn bốn. Hai súp. Một chanh, không hạt. Một chanh, có hạt. |
+| 13 (ẩn chữ) | giọng từ bếp (Emma, **không hiện tên**) | "Table four. Two soups. One lemon, no nuts. One lemon, with." | (chỉ hiện "♪ order từ bếp", ồn quán che một phần; chữ và nghĩa mở sau câu hỏi nghe 2) |
 | 14 | Emma | "Table six, one pie. Table one, the bill." | Bàn sáu, một bánh nướng. Bàn một, tính tiền. |
 | 15 | Emma | "Table four's lemon first. They've got a child. Go." | Bánh chanh bàn bốn trước. Họ có một đứa trẻ. Đi. |
 
@@ -86,7 +86,7 @@ Câu hỏi: "Bà Doyle giơ tay gọi bạn. Bếp đang gọi dồn. Bạn nói
 |---|---|---|---|
 | — | (kể) | Trên quầy ra món có hai đĩa bánh chanh giống hệt nhau, chỉ khác là một đĩa có một lát chanh nhỏ trên đỉnh. | |
 | 16 | Emma | "Which one's which? ...Wait. I said it too fast." | Cái nào là cái nào? ...Khoan. Tôi nói nhanh quá. |
-| 17 | Emma | "The one with the lemon slice is the safe one. No nuts. The plain one's got almond in the glaze." | Cái có lát chanh là cái an toàn. Không hạt. Cái trơn có hạnh nhân trong lớp phủ. |
+| 17 (ẩn chữ) | giọng từ bếp (Emma, không hiện tên) | "The one with the lemon slice is the safe one. No nuts. The plain one's got almond in the glaze." | (chỉ hiện "♪ Emma nói lại, chậm hơn" không chữ, không nghĩa; mở sau lựa chọn 2) |
 | 18 | Emma | "Say which one goes to the girl." | Nói xem cái nào đưa cho bé gái. |
 
 ### Lựa chọn 2: đĩa nào
@@ -95,7 +95,7 @@ Câu hỏi: "Emma đã nói lại, chậm hơn, nhưng tiếng ồn che gần h�
 
 - **A.** Bạn: "The one with the lemon slice." / Cái có lát chanh. (25) → Emma: "That's the one. Don't let anyone swap it." / Đúng cái đó. Đừng để ai đổi.
 - **B.** Bạn: "The plain one." / Cái trơn. (0) → Emma: "No! Stop! ...Put it down. Slowly. Now listen again." / Không! Dừng! ...Đặt xuống. Chậm thôi. Nghe lại.
-- **C.** Bạn: "I'm not sure. Can you say it again?" / Tôi không chắc. Bà nói lại được không? (20) → Emma: "Good. Never guess with a child. Again: the lemon slice is the safe one." / Tốt. Đừng bao giờ đoán với trẻ con. Lại nào: lát chanh là cái an toàn.
+- **C.** Bạn: "I'm not sure. Can you say it again?" / Tôi không chắc. Chị nói lại được không? (20) → Emma: "Good. Never guess with a child. Again: the lemon slice is the safe one." / Tốt. Đừng bao giờ đoán với trẻ con. Lại nào: lát chanh là cái an toàn.
 
 | # | Ai | English | Việt |
 |---|---|---|---|
@@ -147,7 +147,7 @@ Câu hỏi: "Emma nhìn bạn. Con bé đã ăn một nửa. 'What do I do?' B�
 | # | Ai | English | Việt |
 |---|---|---|---|
 | — | (kể) | Tám giờ mười lăm. Emma ngồi lên bao bột sau bếp, hai tay đặt trên đầu gối, im lặng đúng một phút. | |
-| 36 | Emma | "I've been cooking nineteen years. I've never once done that." | Tôi nấu ăn mười chín năm. Chưa một lần làm vậy. |
+| 36 | Emma | "I've been cooking since I could reach the counter. I've never once done that." | Tôi nấu ăn từ hồi với tới được mặt bếp. Chưa một lần làm vậy. |
 | 37 | Emma | "My grandma had one rule. Wash the knife between the cakes. She had it on a card." | Bà tôi có một quy tắc. Rửa dao giữa hai cái bánh. Bà ghi nó vào một tấm thẻ. |
 | 38 | Emma | "I thought I was too busy for the card." | Tôi tưởng mình quá bận để đọc tấm thẻ. |
 | 39 | Emma | "That's the last lemon cake gone. And three tables waited forty minutes. That's ninety dollars back." | Cái bánh chanh cuối cùng hết rồi. Và ba bàn đợi bốn mươi phút. Đó là chín mươi đô hoàn lại. |
@@ -167,8 +167,8 @@ Cùng sự kiện, cùng cảnh, cùng cái giá. **Người chơi là nam (Puck
 
 | Chỗ | Bạn bè | Người yêu (hẹn hò, đính hôn, cưới) | Người cũ |
 |---|---|---|---|
-| Dòng 1 | "Pip's sick…" | "You came. ...Pip's sick. He rang at five. He sounded like a frog." / Anh đến rồi. ...Pip ốm. Cậu ấy gọi lúc năm giờ. Giọng như con ếch. | "...Pip's sick. I wouldn't ask if I had anybody else." / ...Pip ốm. Em không nhờ nếu có ai khác. |
-| Dòng 40 | "Don't say anything kind." | "Don't say anything kind." (rồi, kể) Bạn ngồi xuống bao bột cạnh cô, không nói, và cô dựa đầu vào vai bạn đúng mười giây. | như bạn bè |
+| Dòng 1 | "Joss's sick…" | "Thank god. ...Joss's sick. He rang at five. He sounded like a frog." / May quá. ...Joss ốm. Cậu ấy gọi lúc năm giờ. Giọng như con ếch. | "...Joss's sick. I wouldn't ask if I had anybody else." / ...Joss ốm. Em không nhờ nếu có ai khác. |
+| Dòng 40 | "Don't say anything kind." | "Don't say anything kind." (rồi, kể) Bạn ngồi xuống bao bột cạnh cô, không nói, và cô dựa đầu vào vai bạn cho tới khi tiếng tủ lạnh ngừng chạy. | như bạn bè |
 | Dòng 42 | "Thank you for…" | như bạn bè | "Thank you for coming tonight." (thay câu 42, ngắn) / Cảm ơn vì đã đến tối nay. |
 | Dòng 44–46 | như bảng | như bảng; thêm trước dòng 46, Emma: "Close the door, love. Last service." / Đóng cửa đi anh. Phục vụ cuối rồi. | như bảng |
 
@@ -215,7 +215,7 @@ Không có nhánh làm bé gái ốm: bé không sao ở mọi nhánh; lựa ch�
 - **Emma có quán trong thị trấn** (canon nói rõ chỉ "my grandma had a tiny café, just like this one"; mày xác nhận `cafe` ở thị trấn là quán của Emma). Nếu quán của Emma chỉ là nơi Emma làm việc, đổi "tôi" thành "chúng tôi".
 - **Hạnh nhân trong lớp phủ, hai cái bánh chanh khác nhau:** bịa. Công thức canon (sách của bà + một thìa dầu ô-liu trên thẻ Gianna) không có hạnh nhân.
 - **Bé gái dị ứng nặng:** hơi nặng so với tập khác; nhưng đó là "khoảnh khắc không phải chuyện đùa". Bé không sao ở mọi nhánh.
-- **Pip, phụ bếp mười bảy tuổi:** bịa (Tess từng làm ở quán, nhưng canon không có Pip). Chỉ xuất hiện qua một câu.
+- **Joss, phụ bếp mười bảy tuổi:** bịa (Tess từng làm ở quán, nhưng canon không có Joss). Chỉ xuất hiện qua một câu.
 - **Con dao cắt bánh có hạt trước:** lỗi của Emma, không phải của người chơi. Nếu mày muốn lỗi là của người chơi (đặt sai đĩa), nhánh B ở lựa chọn 2 có thể đổi: nhưng tao không muốn người chơi gây dị ứng.
 - **Tấm thẻ "wash the knife":** bịa; hợp với chuyện thẻ công thức của bà (canon).
 - **Kết bằng câu của người chơi:** khác các tập khác (Max, Sarah, Kim đều kết bằng người ấy). Mày xem có ổn không.

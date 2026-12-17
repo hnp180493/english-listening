@@ -107,14 +107,14 @@ Câu hỏi: "Max nhìn đám đông chứ không nhìn bạn. Bạn nói gì?"
 | # | Ai | English | Việt |
 |---|---|---|---|
 | — | (kể) | Mười giờ năm mươi tám. Max và bạn đứng giữa ba sạp. Tiếng ồn dày như một tấm chăn. | |
-| 14 | Người bán cá* | "Right! Three for ten! Come on, come on, go on then!" | Nào! Ba con mười đô! Nào nào, mua đi! |
-| 15 | Max | "...That's the 'right.' That's the 'go on then.' Is that him?" | ...Đó là "right". Đó là "go on then". Là anh ấy sao? |
-| 16 | Người bán đèn* | "Right, so, you want the blue one? Go on then. ...Mind the string." | Nào, vậy là cậu muốn cái màu xanh? Được thôi. ...Coi chừng sợi dây. |
-| 17 | Max | "'Right, so.' He said 'right, so.' ...Is it? Is it him?" | "Right, so." Anh ta nói "right, so". ...Đúng không? Là anh ấy? |
+| 14 (ẩn chữ) | giọng một* (người bán cá) | "Right! Three for ten! Come on, come on, go on then!" | (màn hình chỉ hiện "♪ giọng một": không tên, không chữ, không nghĩa cho tới sau lựa chọn 2) |
+| 15 | Max | "...Is that him?" | ...Là anh ấy sao? |
+| 16 (ẩn chữ) | giọng hai* (người bán đèn) | "Right, so, you want the blue one? Go on then. ...Mind the string." | (chỉ hiện "♪ giọng hai") |
+| 17 | Max | "...Is it? Is it him?" | ...Đúng không? Là anh ấy? |
 | 18 | Max | "I can't tell. I've got the words. I haven't got the voice." | Tôi không phân biệt được. Tôi có từ ngữ. Tôi không có giọng. |
-| 19 | Khách ngang qua* (Dev) | "Right, so— sorry— (hít vào, cười) —is that the blue one? Go on then." | Nào, vậy— xin lỗi— (cười) —cái đó là cái màu xanh phải không? Được thôi. |
+| 19 (ẩn chữ) | giọng ba (là Dev†, nhưng màn hình **không ghi tên**) | "Right, so— sorry— (hít vào, cười) —is that the blue one? Go on then." | (chỉ hiện "♪ giọng ba"; tên, chữ, nghĩa chỉ hiện sau lựa chọn 2) |
 
-Lưu ý: giọng thứ ba (19) chính là Dev†, nói bằng giọng Westbay đã có; ở bảng này tao viết là người đi ngang ("*") vì người chơi **chưa biết** đó là Dev.
+**Giọng ba phải là giọng thật của Dev†** (cùng clip/voice mà dòng 21+ dùng), nếu không người chơi không thể nhận ra anh bằng tai. Hai giọng kia là giọng trình duyệt. **Rủi ro:** nghe khác kiểu (trình duyệt và clip) có thể lộ đáp án; xem §8.
 
 ### Lựa chọn 2: ai là Dev
 
@@ -243,3 +243,4 @@ Nhánh sai của lựa chọn 2 **không** làm hỏng việc: Max nghe lại, b
 - **Tiền 600 đô, ghế thứ hai, tiếng game Chủ nhật:** bịa/đề xuất.
 - **Max không "thắng" gì:** cảnh kết thúc mà anh chưa quyết chuyện Brisbane; canon nói anh chưa quyết nên khớp.
 - **Cổng tâm trạng:** xem §2. Quyết định cần mày duyệt.
+- **Dòng ẩn chữ (14, 16, 19):** màn hình không hiện tên, chữ hay nghĩa trước khi người chơi trả lời lựa chọn 2; chỉ "♪ giọng một / hai / ba". Rủi ro: hai giọng đầu là giọng trình duyệt, giọng ba là clip của Dev, nên nghe khác chất có thể lộ đáp án. Cách chữa: cho cả ba dòng chạy qua cùng một bộ lọc ồn chợ, hoặc dùng hai cư dân Westbay có clip cho hai giọng kia (mày chọn). Cần động cơ giấu chữ (xem §8 của Mia).
