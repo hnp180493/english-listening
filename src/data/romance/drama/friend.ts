@@ -442,7 +442,7 @@ const apologyHome: DramaScene = {
     { ...L('ah', 1, 'them', 'No movies, no songs. Just say it. Sorry for what?', 'Không phim, không hát. Anh cứ nói thẳng. Xin lỗi vì cái gì?'), mood: 'serious' },
     L('ah', 2, 'them', 'You said bubble tea, and you took me to your house instead.', 'Anh nói đi uống trà sữa, vậy mà lại đưa em về nhà anh.'),
     { ...L('ah', 3, 'them', 'Okay. Happy ending. Next time, tell me the real plan.', 'Được rồi. Kết có hậu. Lần sau nói em nghe kế hoạch thật nhé.'), mood: 'gentle' },
-    { ...L('ah', 4, 'them', "Nearly. Buy me a large one, and we'll call it a happy ending.", 'Gần đúng. Mua cho em một ly cỡ lớn, coi như kết có hậu.'), mood: 'tease' },
+    { ...L('ah', 4, 'them', "Nearly. Buy me a large one, and we'll call it a happy ending.", 'Gần đúng. Mua cho em một ly cỡ lớn, coi như kết có hậu.'), mood: 'gentle' },
   ],
   blocks: [
     { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },

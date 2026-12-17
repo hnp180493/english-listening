@@ -491,7 +491,7 @@ const apologyHome: DramaScene = {
     { ...L('ah', 1, 'them', 'Rico told me to listen. So go on. Sorry for what?', 'Rico bảo anh phải nghe. Vậy em nói đi. Xin lỗi vì cái gì?'), mood: 'serious' },
     L('ah', 2, 'them', "You didn't say where we were going.", 'Em không nói là mình đang đi đâu.'),
     { ...L('ah', 3, 'them', "Yeah. That's the one. Come to the park with us.", 'Ừ. Đúng chuyện đó. Đi công viên với bọn anh đi.'), mood: 'gentle' },
-    { ...L('ah', 4, 'them', 'Not far off. Tell me the stop next time, okay?', 'Cũng gần trúng. Lần sau nói trước là xuống trạm nào nhé?'), mood: 'tease' },
+    { ...L('ah', 4, 'them', 'Not far off. Tell me the stop next time, okay?', 'Cũng gần trúng. Lần sau nói trước là xuống trạm nào nhé?'), mood: 'gentle' },
   ],
   blocks: [
     { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },

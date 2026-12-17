@@ -107,7 +107,7 @@ export const SUITOR: Suitor = {
             en: 'I see Sarah all the time. Shall I tell her you saw?',
             vi: 'Anh gặp Sarah suốt. Để anh kể với cô ấy là em đã thấy nhé?',
             points: 5,
-            reply: [{ who: 'them', en: "No! Please don't. She'd hate that somebody saw.", vi: 'Đừng! Làm ơn đừng. Cô ấy sẽ ghét lắm nếu biết có người thấy.', mood: 'worried' }],
+            reply: [{ who: 'them', en: "No! Please don't. She'd hate that somebody saw.", vi: 'Đừng! Làm ơn đừng. Cô ấy sẽ ghét lắm nếu biết có người thấy.', mood: 'surprised' }],
           },
         ],
       },
@@ -203,7 +203,7 @@ export const SUITOR: Suitor = {
             points: -5,
             heard: false,
             reply: [
-              { who: 'them', en: "Told her? I haven't. That's the whole problem.", vi: 'Kể á? Em có kể đâu. Vấn đề là ở chỗ đó.', mood: 'worried' },
+              { who: 'them', en: "Told her? I haven't. That's the whole problem.", vi: 'Kể á? Em có kể đâu. Vấn đề là ở chỗ đó.', mood: 'sad' },
               { who: 'them', en: "I haven't told her. Not in four years.", vi: 'Em chưa nói với cô ấy. Bốn năm rồi vẫn chưa.', mood: 'sad', careful: true },
             ],
             then: {
@@ -235,7 +235,7 @@ export const SUITOR: Suitor = {
             vi: 'Tốt. Anh mừng là cô ấy biết rồi. Chắc em nhẹ lòng lắm.',
             points: -5,
             heard: false,
-            reply: [{ who: 'them', en: "Lighter? She doesn't know. Nobody does. Except you, now.", vi: 'Nhẹ lòng á? Cô ấy có biết đâu. Chẳng ai biết. Giờ thì trừ anh.', mood: 'worried' }],
+            reply: [{ who: 'them', en: "Lighter? She doesn't know. Nobody does. Except you, now.", vi: 'Nhẹ lòng á? Cô ấy có biết đâu. Chẳng ai biết. Giờ thì trừ anh.', mood: 'sad' }],
           },
         ],
       },
@@ -395,7 +395,7 @@ export const SUITOR: Suitor = {
       lines: [
         { who: 'them', en: "Lunch from Gianna's. On a Saturday. Like the day we met.", vi: 'Bữa trưa từ quán Gianna. Vào thứ Bảy. Y như hôm mình gặp nhau.', mood: 'happy' },
         { who: 'other', as: 'vivian', en: 'So this is the lunch man. Draft seven, Priya? Lose the smiley face.', vi: 'Vậy đây là anh chàng mang bữa trưa. Bản nháp thứ bảy hả Priya? Bỏ cái mặt cười đi.' },
-        { who: 'them', en: "Vivian, be nice. If nobody takes the post, the small branches close. Sarah's is the smallest.", vi: 'Vivian, tử tế chút đi. Không ai nhận chức đó thì mấy chi nhánh nhỏ sẽ đóng cửa. Chi nhánh của Sarah nhỏ nhất.', mood: 'worried' },
+        { who: 'them', en: "Vivian, be nice. If nobody takes the post, the small branches close. Sarah's is the smallest.", vi: 'Vivian, tử tế chút đi. Không ai nhận chức đó thì mấy chi nhánh nhỏ sẽ đóng cửa. Chi nhánh của Sarah nhỏ nhất.', mood: 'neutral' },
         { who: 'them', en: "And Mr Whitlock says I mustn't tell her. He wants a yes, not a rescue.", vi: 'Mà ông Whitlock bảo em không được nói với cô ấy. Ông ấy cần một lời đồng ý, không cần ai đi cứu.', mood: 'sad' },
         { who: 'other', as: 'vivian', en: "Then ask her like a friend, not a manager. You never have.", vi: 'Vậy hỏi cô ấy như một người bạn, đừng như sếp. Em chưa bao giờ làm thế cả.' },
         { who: 'them', en: "And if she says yes, she's up here every Monday. At the desk next to mine.", vi: 'Còn nếu cô ấy đồng ý, thứ Hai nào cô ấy cũng lên đây. Ngồi bàn ngay cạnh em.', mood: 'thinking' },

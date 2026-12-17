@@ -124,7 +124,7 @@ const quarrelMissed: DramaScene = {
   lines: [
     { ...L('qm', 1, 'them', "Hang on, it's Vivian. Sorry. Yes, I'm here.", 'Chờ chút, Vivian gọi. Xin lỗi anh. Dạ, em nghe đây.'), mood: 'angry', outfit: 'work' },
     L('qm', 2, 'them', "You weren't at the pier. Pip and I waited until it got dark.", 'Anh không có ở cầu câu. Em với Pip đợi tới lúc trời tối.'),
-    { ...L('qm', 3, 'them', "Sorry, that came out fast. But you weren't there.", 'Xin lỗi, em nói nhanh quá. Nhưng anh đã không tới.'), mood: 'hurt' },
+    { ...L('qm', 3, 'them', "Sorry, that came out fast. But you weren't there.", 'Xin lỗi, em nói nhanh quá. Nhưng anh đã không tới.'), mood: 'sad' },
     L('qm', 4, 'third', 'Lily, the printer wants the files by nine tomorrow.', 'Lily, bên in cần file trước chín giờ sáng mai.'),
     L('qm', 5, 'third', 'Not the lanterns, the letters. Check the letters again.', 'Không phải lồng đèn, mà là phần chữ. Kiểm lại phần chữ nhé.'),
     L('qm', 6, 'third', "That's all. Go and have your evening.", 'Vậy thôi. Đi nghỉ tối đi em.'),
@@ -180,7 +180,7 @@ const apologyMissed: DramaScene = {
     { ...L('am', 1, 'them', 'Sorry for what? Say it slowly. I talk fast enough for two.', 'Xin lỗi vì cái gì? Nói chậm thôi. Em nói nhanh đủ cho cả hai rồi.'), mood: 'serious' },
     L('am', 2, 'them', 'For leaving me and Pip on the pier until dark.', 'Vì để em với Pip ở cầu câu tới tận lúc trời tối.'),
     { ...L('am', 3, 'them', 'Okay. Come here. Pip forgives you first, then me.', 'Được rồi. Lại đây. Pip tha cho anh trước, rồi tới em.'), mood: 'gentle' },
-    { ...L('am', 4, 'them', 'Close enough. Pip says that will do.', 'Cũng gần đúng. Pip bảo vậy là được.'), mood: 'tease' },
+    { ...L('am', 4, 'them', 'Close enough. Pip says that will do.', 'Cũng gần đúng. Pip bảo vậy là được.'), mood: 'gentle' },
   ],
   blocks: [
     { kind: 'say', lines: [id('am', 1), id('am', 2)] },
@@ -197,7 +197,7 @@ const quarrelGift: DramaScene = {
   third: 'vivian',
   lines: [
     { ...L('qg', 1, 'them', 'Hold on, Vivian, two seconds. Sorry.', 'Chị Vivian chờ em hai giây. Xin lỗi chị.'), mood: 'flustered', outfit: 'work' },
-    { ...L('qg', 2, 'them', 'You gave somebody a present. A really nice one, people said.', 'Anh tặng quà cho ai đó. Nghe người ta nói là quà đẹp lắm.'), mood: 'hurt' },
+    { ...L('qg', 2, 'them', 'You gave somebody a present. A really nice one, people said.', 'Anh tặng quà cho ai đó. Nghe người ta nói là quà đẹp lắm.'), mood: 'sad' },
     L('qg', 3, 'them', 'I heard it on the bus, from people I hardly know.', 'Em nghe chuyện đó trên xe buýt, từ mấy người em gần như không quen.'),
     L('qg', 4, 'third', 'Lily, are you still there? The client wants green, not blue.', 'Lily, em còn đó không? Khách muốn màu xanh lá, không phải xanh dương.'),
     L('qg', 5, 'third', 'Bay green. Not swimming pool green. You know what I mean.', 'Xanh màu vịnh. Không phải xanh bể bơi. Em hiểu ý chị mà.'),
@@ -271,7 +271,7 @@ const quarrelOuting: DramaScene = {
   lines: [
     { ...L('qo', 1, 'them', "Sorry, it's Vivian again. One minute.", 'Xin lỗi, lại là Vivian. Một phút thôi.'), mood: 'flustered', outfit: 'work' },
     L('qo', 2, 'them', 'Sam said you took the nine up to Westbay. With someone else.', 'Sam bảo anh đi xe số 9 lên Westbay. Đi với người khác.'),
-    { ...L('qo', 3, 'them', 'And I was right there, on my bench by the fountain, alone.', 'Mà em ở ngay trên đó, trên chiếc ghế cạnh đài phun nước, một mình.'), mood: 'hurt' },
+    { ...L('qo', 3, 'them', 'And I was right there, on my bench by the fountain, alone.', 'Mà em ở ngay trên đó, trên chiếc ghế cạnh đài phun nước, một mình.'), mood: 'sad' },
     L('qo', 4, 'third', 'Lily, the meeting is at nine thirty now, not ten.', 'Lily, buổi họp giờ là chín rưỡi, không phải mười giờ.'),
     L('qo', 5, 'third', 'Bring the market posters. All three, please.', 'Mang mấy tấm áp phích chợ đêm theo. Cả ba tấm nhé.'),
     L('qo', 6, 'them', 'So what was so great up there?', 'Vậy trên đó có gì hay lắm à?'),
@@ -347,7 +347,7 @@ const quarrelNeglect: DramaScene = {
     L('qn', 3, 'them', "That's how we started. You asked. Now you just walk past.", 'Mình bắt đầu từ đó mà. Anh đã hỏi. Giờ anh chỉ đi ngang qua.'),
     L('qn', 4, 'third', "Lily, sorry, I know it's late. Did the proofs come back?", 'Lily, xin lỗi, chị biết là muộn rồi. Bản in thử về chưa em?'),
     L('qn', 5, 'third', 'Good. Then turn your phone off. That is an order.', 'Tốt. Vậy tắt điện thoại đi. Lệnh đấy.'),
-    { ...L('qn', 6, 'them', 'Do you even see me anymore?', 'Anh có còn nhìn thấy em nữa không?'), mood: 'hurt' },
+    { ...L('qn', 6, 'them', 'Do you even see me anymore?', 'Anh có còn nhìn thấy em nữa không?'), mood: 'sad' },
     L('qn', 7, 'you', "I stopped asking. That's not fair on you. Are you okay?", 'Anh thôi không hỏi nữa. Vậy là không công bằng với em. Em có ổn không?'),
     L('qn', 8, 'you', "You're busy too. You're always at work.", 'Em cũng bận mà. Em lúc nào cũng ở chỗ làm.'),
     L('qn', 9, 'you', 'Is this about the posters?', 'Có phải chuyện mấy tấm áp phích không?'),
@@ -385,7 +385,7 @@ const coldNeglect: DramaScene = {
   lines: [
     { ...L('cn', 1, 'them', 'Oh. Hi.', 'Ồ. Chào anh.'), mood: 'sad' },
     L('cn', 2, 'them', 'Pip needs a walk. I will take him.', 'Pip cần đi dạo. Để em dắt.'),
-    { ...L('cn', 3, 'them', 'Just my number on my hand today. No other name.', 'Hôm nay trên tay em chỉ có số điện thoại. Không có tên ai khác.'), mood: 'hurt' },
+    { ...L('cn', 3, 'them', 'Just my number on my hand today. No other name.', 'Hôm nay trên tay em chỉ có số điện thoại. Không có tên ai khác.'), mood: 'sad' },
     L('cn', 4, 'them', 'Back in an hour. Maybe.', 'Một tiếng nữa em về. Chắc vậy.'),
   ],
   blocks: [{ kind: 'spot', lines: [id('cn', 1), id('cn', 2), id('cn', 3), id('cn', 4)], at: id('cn', 3), hit: 'cold-why' }],
@@ -426,7 +426,7 @@ const quarrelHome: DramaScene = {
     L('qh', 6, 'you', 'I just wanted to show you my house.', 'Anh chỉ muốn cho em xem nhà thôi.'),
     L('qh', 7, 'you', "Come on, we're dating. What's the big deal?", 'Thôi nào, mình đang hẹn hò mà. Có gì to tát đâu?'),
     { ...L('qh', 8, 'them', 'Thank you. Then leave the door open, and put the kettle on.', 'Cảm ơn anh. Vậy anh để cửa mở, rồi đun ấm nước đi.'), mood: 'gentle' },
-    { ...L('qh', 9, 'them', "Then why didn't you say so? I was scared for a second.", 'Vậy sao anh không nói? Em sợ mất một lúc đấy.'), mood: 'hurt' },
+    { ...L('qh', 9, 'them', "Then why didn't you say so? I was scared for a second.", 'Vậy sao anh không nói? Em sợ mất một lúc đấy.'), mood: 'relieved' },
     { ...L('qh', 10, 'them', "The big deal is you didn't ask. I'm going home.", 'To tát ở chỗ anh không hỏi em. Em về đây.'), mood: 'angry' },
     { ...L('qh', 11, 'them', "I'm waiting. So say something.", 'Em đang đợi đây. Anh nói gì đi.'), mood: 'serious' },
     L('qh', 12, 'you', "I'm sorry I scared you. Next time, I'll ask first.", 'Anh xin lỗi vì làm em sợ. Lần sau anh sẽ hỏi trước.'),
@@ -483,7 +483,7 @@ const apologyHome: DramaScene = {
     { ...L('ah', 1, 'them', "Okay, you can sit. What are you sorry for?", 'Được rồi, anh ngồi đi. Anh xin lỗi vì chuyện gì?'), mood: 'serious' },
     L('ah', 2, 'them', 'You took me to your place without asking.', 'Anh dắt em về nhà anh mà không hỏi.'),
     { ...L('ah', 3, 'them', "Thank you. Ask me next time, and I'll probably say yes.", 'Cảm ơn anh. Lần sau hỏi em, chắc là em đồng ý thôi.'), mood: 'gentle' },
-    { ...L('ah', 4, 'them', 'Not quite, but Pip likes you. Just ask me next time.', 'Chưa đúng lắm, nhưng Pip quý anh. Lần sau nhớ hỏi em.'), mood: 'tease' },
+    { ...L('ah', 4, 'them', 'Not quite, but Pip likes you. Just ask me next time.', 'Chưa đúng lắm, nhưng Pip quý anh. Lần sau nhớ hỏi em.'), mood: 'gentle' },
   ],
   blocks: [
     { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },
@@ -595,7 +595,7 @@ const mediation: DramaScene = {
     L('md', 2, 'third', 'Lily, slowly this time. And you, no talking until she is done.', 'Lily, lần này nói chậm thôi. Còn cậu, đừng chen vào cho tới khi Lily nói xong.'),
     L('md', 3, 'third', "She doesn't need fixing. She needs you to ask.", 'Lily không cần ai sửa. Lily cần cậu hỏi han.'),
     { ...L('md', 4, 'them', 'I just want to feel like I belong somewhere. With you.', 'Em chỉ muốn thấy mình thuộc về một nơi nào đó. Bên anh.'), mood: 'sad' },
-    { ...L('md', 5, 'them', "Up there I'm the new girl. I don't want to be new at home too.", 'Trên đó em là người mới. Em không muốn ở nhà cũng là người mới.'), mood: 'hurt' },
+    { ...L('md', 5, 'them', "Up there I'm the new girl. I don't want to be new at home too.", 'Trên đó em là người mới. Em không muốn ở nhà cũng là người mới.'), mood: 'sad' },
     L('md', 6, 'third', 'There. That goes in the middle column.', 'Đấy. Cái đó ghi vào cột giữa.'),
   ],
   blocks: [

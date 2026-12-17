@@ -32,18 +32,14 @@ import type { ActivityPanelProps } from '../activities/types';
 import StoryChat, { type SceneDone } from './StoryChat';
 import DramaStep from './DramaStep';
 import { ambushOf } from './useAmbush';
-import { openingMood } from './moods';
+import { answeredMood, openingMood } from './moods';
+import { useKeepInView } from '../keepInView';
 import './romance.css';
 import { tl, tr } from '../../../i18n';
 
 const AGE_LABEL = { baby: 'Em bé', toddler: 'Mới biết đi', child: 'Đi học' } as const;
 
-/** Their face after the learner's answer: a warm one wins a blush (a yes to a confession or a proposal: happy tears). */
-function pickedMood(kind: RomanceStep['kind'], points: number): PortraitMood {
-  if (points <= 0) return 'pout';
-  if (points < 10) return 'happy';
-  return kind === 'confess' || kind === 'proposal' || kind === 'wedding' ? 'moved' : 'love';
-}
+const pickedMood = answeredMood;
 
 /** The map the panel is open on: the town's activity, or beside somebody in Westbay (docs/marriage-plan.md §7). */
 export type LovePanelProps = ActivityPanelProps & { where?: RomanceWhere };
@@ -215,7 +211,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
       <div className="town-love">
         <div className="town-love-head is-scene">
           <span className="town-love-face">
-            <Portrait placeId={replay.placeId as PlaceId} name={nameOf(replay.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? 'happy'} world outfit={lineWear ?? undefined} pose={linePoseNow ?? undefined} />
+            <Portrait placeId={replay.placeId as PlaceId} name={nameOf(replay.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? (replay.scene.id === breakupSceneOf(replay.placeId)?.id ? openingMood('break-up') : 'happy')} world outfit={lineWear ?? undefined} pose={linePoseNow ?? undefined} />
           </span>
           <h3 className="town-love-title">
             {scene.title}
@@ -225,7 +221,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
         <StoryChat
           key={replay.scene.id}
           onPick={(o) => {
-            setSceneMood(pickedMood('date', o.points));
+            setSceneMood(pickedMood(replay.scene.id === breakupSceneOf(replay.placeId)?.id ? 'break-up' : 'date', o.points));
             setPulse((p) => ({ up: o.points > 0, n: (p?.n ?? 0) + 1 }));
           }}
           onFace={setLineMood}
@@ -361,7 +357,8 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
         )}
         <div className="town-love-head">
           <span className="town-love-hero">
-            <Portrait placeId={open as PlaceId} name={name} size={132} frame="bust" shape="card" fluid />
+            {/* (the page says they are cross, cold or about to leave: the picture is not the smiling one; chat-moods' mood model should take this over) */}
+            <Portrait placeId={open as PlaceId} name={name} size={132} frame="bust" shape="card" fluid mood={m && (m.pending.filing || m.pending.separation) ? 'sad' : m && (m.pending.quarrel || m.pending.cold || m.pending.apology || m.cool) ? 'pout' : undefined} />
           </span>
           <div>
             <p className="town-love-name">{name}</p>
@@ -522,8 +519,12 @@ function BabyForm({ onCancel, onDone }: { onCancel: () => void; onDone: (b: { na
   const [name, setName] = useState('');
   const [gender, setGender] = useState<Kid['gender']>('girl');
   const ok = name.trim().length > 0;
+  // (a phone's keyboard: the field and the buttons stay in view)
+  const formRef = useRef<HTMLFormElement>(null);
+  useKeepInView(formRef, true);
   return (
     <form
+      ref={formRef}
       className="town-love"
       onSubmit={(e) => {
         e.preventDefault();

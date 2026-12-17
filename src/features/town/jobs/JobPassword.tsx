@@ -10,6 +10,7 @@ import type { TypedJudge } from '../../../core/town/typing';
 import { cityPerson } from '../../../core/town/cityPeople';
 import { tl } from '../../../i18n';
 import { usePanelKeys } from '../panelKeys';
+import { useKeepInView } from '../keepInView';
 
 export interface JobPasswordProps {
   step: Extract<Step, { kind: 'password' }>;
@@ -28,6 +29,9 @@ export default function JobPassword({ step, say, judge, onDone, onClose }: JobPa
   const [hint, setHint] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const who = cityPerson(step.who)?.name ?? step.who;
+  // (a phone's keyboard halves the sheet: the field, its hint and "Nói" stay in view)
+  const formRef = useRef<HTMLFormElement>(null);
+  useKeepInView(formRef, !over, hint);
   useEffect(() => {
     void say([step.ask]);
     inputRef.current?.focus({ preventScroll: true });
@@ -65,7 +69,7 @@ export default function JobPassword({ step, say, judge, onDone, onClose }: JobPa
           <Icon icon={X} size={18} />
         </button>
       </header>
-      <form className="town-build-body town-activity-body" onSubmit={(e) => void submit(e)}>
+      <form ref={formRef} className="town-build-body town-activity-body" onSubmit={(e) => void submit(e)}>
         <p className="town-build-hint">Gõ đúng cụm từ bạn nghe được. Chưa chắc thì đóng lại, đi nghe thêm.</p>
         <input
           ref={inputRef}

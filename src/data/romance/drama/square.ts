@@ -474,7 +474,7 @@ const apologyHome: DramaScene = {
     { ...L('ah', 1, 'them', "I'll listen, but only if you tell me what you did.", 'Anh sẽ nghe, nhưng chỉ khi em nói ra em đã làm gì.'), mood: 'serious' },
     L('ah', 2, 'them', 'You pulled me into your house, and I never said yes.', 'Em kéo anh vào nhà em, mà anh có đồng ý đâu.'),
     { ...L('ah', 3, 'them', "Okay. We're good. Invite me, and I'll bring a board game.", 'Được. Vậy là ổn rồi. Mời anh đi, anh mang cờ bàn tới.'), mood: 'gentle' },
-    { ...L('ah', 4, 'them', "Close enough. I'll let it go, if you ask next time.", 'Cũng gần đúng. Anh cho qua, nếu lần sau em hỏi.'), mood: 'tease' },
+    { ...L('ah', 4, 'them', "Close enough. I'll let it go, if you ask next time.", 'Cũng gần đúng. Anh cho qua, nếu lần sau em hỏi.'), mood: 'gentle' },
   ],
   blocks: [
     { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },

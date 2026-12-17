@@ -515,7 +515,7 @@ export const SUITOR: Suitor = {
       // her wound paid off: she tells her mum straight, and her mum counted the boats too. Date 3 (`amira-fourteen`) and
       // date 7 (`amira-searched`) remembered; `amira-date-8-a`: her mum taught him a sentence (the proposal)
       lines: [
-        { who: 'them', en: "I'm telling Mum. All of it. No story first.", vi: 'Em sẽ kể với mẹ. Hết. Không kể vòng vo trước.', mood: 'worried', cg: 'amira-cg-no-story' },
+        { who: 'them', en: "I'm telling Mum. All of it. No story first.", vi: 'Em sẽ kể với mẹ. Hết. Không kể vòng vo trước.', mood: 'neutral', cg: 'amira-cg-no-story' },
         { who: 'narr', vi: 'Amira nói bằng tiếng của mẹ, chậm và thẳng: chiếc nhẫn, cái mũ của Jonah, một sáng thứ Bảy lục tung sạp. Mẹ cô nghe hết, không ngắt lời.' },
         { who: 'them', en: 'She knew. Hal sent her a mackerel and the whole story.', vi: 'Mẹ biết rồi. Hal gửi mẹ một con cá thu, kèm nguyên câu chuyện.', mood: 'pout' },
         { who: 'narr', vi: 'Rồi mẹ cô nói một tràng dài. Amira nghe, rồi im rất lâu.' },

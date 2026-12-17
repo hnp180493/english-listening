@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useKeepInView } from './keepInView';
 import { ArrowRight, Check, Gift, LoaderCircle, Play, RotateCcw, Sparkles, Square, Turtle, VolumeX, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { pendingWords } from '../../components/pendingLabel';
@@ -295,6 +296,9 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
   const [retried, setRetried] = useState(false);
   const [nudge, setNudge] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  // (a phone's keyboard: the line being typed stays in view)
+  const typeBoxRef = useRef<HTMLDivElement>(null);
+  useKeepInView(typeBoxRef, !!typing, turn);
   const check = useCallback(
     (giveUp = false) => {
       if (answeredAt.current || !typing || !canAnswer(tallyRef.current)) return;
@@ -555,7 +559,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
       )}
 
       {typing ? (
-        <div className={'town-type' + (result ? ' is-locked' : '')} role="group" aria-label={tl`Gõ lại cụm ${resident} vừa nói`}>
+        <div ref={typeBoxRef} className={'town-type' + (result ? ' is-locked' : '')} role="group" aria-label={tl`Gõ lại cụm ${resident} vừa nói`}>
           <p className="town-ask">
             Gõ lại cụm {resident} vừa nói
             {!result && <span className="town-type-why"> · gõ đúng được thêm xu</span>}

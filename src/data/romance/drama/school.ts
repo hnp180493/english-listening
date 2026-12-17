@@ -499,7 +499,7 @@ const apologyHome: DramaScene = {
     { ...L('ah', 1, 'them', 'In a full sentence, please. What are you sorry for?', 'Nói đủ câu giúp anh nhé. Em xin lỗi vì điều gì?'), mood: 'serious' },
     L('ah', 2, 'them', 'You took me to your house without a word of warning.', 'Em đưa anh về nhà em mà không báo trước một lời.'),
     { ...L('ah', 3, 'them', 'Full marks. Now, would you like to invite me properly?', 'Điểm tuyệt đối. Giờ em có muốn mời anh cho đàng hoàng không?'), mood: 'gentle' },
-    { ...L('ah', 4, 'them', 'One small mistake, but I understood you. Do ask me next time.', 'Sai một chỗ nhỏ, nhưng anh hiểu ý em. Lần sau nhớ hỏi anh nhé.'), mood: 'tease' },
+    { ...L('ah', 4, 'them', 'One small mistake, but I understood you. Do ask me next time.', 'Sai một chỗ nhỏ, nhưng anh hiểu ý em. Lần sau nhớ hỏi anh nhé.'), mood: 'gentle' },
   ],
   blocks: [
     { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },
