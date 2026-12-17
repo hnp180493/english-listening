@@ -106,6 +106,7 @@ const home: Record<string, string> = {
   'Già, giàu, ở nhà ban ngày': 'Old, rich, home in the daytime',
   'Hồng, bác sĩ, bận, thứ Sáu': 'Roses, doctor, busy, Fridays',
   'Bạn quỳ xuống bùn. Grace chỉ bằng bàn tay còn lành.': 'You kneel in the mud. Grace points with her good hand.',
+  'Từ nay bà Grace hỏi "Who is it?" trước khi mở cửa, và Tom và Ben nhắc đến chuyện danh sách của gã.': 'From now on Grace asks "Who is it?" before she opens the door, and Tom and Ben talk about the man\'s list.',
 };
 
 export default home;

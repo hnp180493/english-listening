@@ -108,6 +108,7 @@ const clinic: Record<string, string> = {
   'Em không bắt được gì cả. Nell bắt được. Em chỉ nghe. Không giống nhau.': 'I caught nothing. Nell caught it. I heard it. That\'s not the same.',
   'Em từng nghe thấy năm mươi. Em ghi nó. Em tin nó.': 'I heard fifty once. I wrote it. I believed it.',
   'Tối nay chính các chữ số đúng. Không phải em.': 'Tonight it was the digits that were right. Not me.',
+  'Từ nay Kim đọc từng chữ số một, cả khi chào bạn; Grace và Emma cũng nhắc chuyện này.': 'From now on Kim says her digits one at a time, even when she greets you; Grace and Emma mention it too.',
 };
 
 export default clinic;

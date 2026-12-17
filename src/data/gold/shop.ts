@@ -14,7 +14,7 @@ export default gold({
   setting: { kind: 'inside', room: 'shop' },
   window: [16 * 60 + 40, 17 * 60 + 50],
   when: 'Chiều thứ Bảy, 16:40–17:50',
-  kept: 'Cuốn sổ nợ nằm trong ngăn kéo, bìa ghi "PAID", và Ben không ghi nợ nữa. Trên sạp của Frank ở Westbay hộp xanh không còn: bố anh đã bán "Captain Biscuit" số một để trả.',
+  kept: 'Từ nay Ben không ghi sổ nợ nữa, và nói thế khi bạn ghé; Tom và Emma cũng nhắc chuyện này. Trên sạp của Frank ở Westbay hộp xanh không còn: bố anh đã bán "Captain Biscuit" số một để trả.',
   player: 'female',
   world: [
     ['shop', 'I don\'t do "the book" any more. Pay on the day or I\'ll bring it round to you. Politely.', 'Tôi không ghi sổ nữa. Trả ngay hôm đó, hoặc tôi mang đến tận nhà. Lịch sự thôi.'],

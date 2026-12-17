@@ -12,7 +12,7 @@ export default gold({
   setting: { kind: 'inside', room: 'clinic' },
   window: [2 * 60 + 55, 4 * 60],
   when: 'Đêm khuya, 02:55–04:00',
-  kept: 'Kim đọc mọi con số từng chữ số một. Ở cửa phòng khám có một tờ giấy: "Night line: ring and say the digits one at a time."',
+  kept: 'Từ nay Kim đọc từng chữ số một, cả khi chào bạn; Grace và Emma cũng nhắc chuyện này.',
   world: [
     ['clinic', 'Your appointment\'s at two. Zero. Zero. ...Sorry. Two o\'clock. Habit.', 'Lịch hẹn của bạn là hai. Không. Không. ...Xin lỗi. Hai giờ. Thói quen.'],
     ['clinic', 'I\'ve had twelve calls at three a.m. this month. Every one of them said the digits right.', 'Tháng này chị nhận mười hai cuộc gọi lúc ba giờ sáng. Cuộc nào cũng đọc đúng từng chữ số.'],

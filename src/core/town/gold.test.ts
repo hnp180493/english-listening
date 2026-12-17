@@ -85,8 +85,13 @@ describe('what stays in the world', () => {
       if (!l) break;
       said.set(l.id, (said.get(l.id) ?? 0) + 1);
     }
-    expect(goldWorldPick(eps, done, 'station', (id) => said.get(id) ?? 0)).toBeNull();
+    const said3 = (id: string) => said.get(id) ?? 0;
     expect(Math.max(...said.values())).toBe(GOLD_WORLD_PLAYS);
+    // what stays does not stop: after the first three it comes back, rarely, for good
+    expect(goldWorldPick(eps, done, 'station', said3, 1)).toBeNull();
+    const rare = [...Array(40).keys()].map((n) => goldWorldPick(eps, done, 'station', said3, n + 1)).filter((l) => l !== null);
+    expect(rare.length).toBe(10);
+    expect(new Set(rare.map((l) => l!.id)).size).toBeGreaterThan(1);
   });
 });
 

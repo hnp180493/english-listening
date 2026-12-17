@@ -13,7 +13,7 @@ export default gold({
   setting: { kind: 'outside', at: 'board' },
   window: [19 * 60 + 45, 20 * 60 + 15],
   when: 'Tối Chủ nhật, 19:45–20:15',
-  kept: 'Tờ danh sách trên bảng đã đủ hai mươi tên, và Tom nhắc đến Bert, người ngồi chào mọi người ở phiên chợ. Tom nói chuyện với người lạ dễ hơn nhiều.',
+  kept: 'Từ nay Tom nhắc đến chợ thứ Bảy và chuyện anh đã nói trên đài khi bạn ghé; Emma và Ben cũng nhắc chuyện Tom lên đài.',
   world: [
     ['board', 'Twenty names. Twenty. Look at the board.', 'Hai mươi cái tên. Hai mươi. Nhìn cái bảng kìa.'],
     ['board', 'I talked to four thousand people. ...I\'d like to not do that again. But I would.', 'Tôi đã nói chuyện với bốn nghìn người. ...Tôi không muốn làm lại. Nhưng tôi sẽ làm.'],

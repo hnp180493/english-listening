@@ -110,6 +110,7 @@ const square: Record<string, string> = {
   'Anh không ổn.': 'I\'m not fine.',
   'Anh không ổn từ hồi tháng Mười. Con bé khóc, và anh không biết nó muốn gì, và chẳng có ai để anh hỏi.': 'I haven\'t been fine since October. She cries, and I don\'t know what she wants, and there\'s nobody I can ask.',
   'Anh nói "ổn" vì nếu anh nói gì khác, Nora sẽ không chịu ra khỏi nhà.': 'I say "fine" because if I say anything else, Nora won\'t leave the house.',
+  'Từ nay Leo gọi Nora khi cần chị, và nói "ổn" thật thà hơn khi bạn ghé; Tom và Emma cũng nhắc chuyện này.': 'From now on Leo rings Nora when he needs her, and says "fine" more honestly when you stop by; Tom and Emma mention it too.',
 };
 
 export default square;

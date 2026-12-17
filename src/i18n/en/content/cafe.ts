@@ -110,6 +110,7 @@ const cafe: Record<string, string> = {
   'Em tưởng mình quá bận để đọc tấm thẻ.': 'I thought I was too busy for the card.',
   'Đừng nói gì tử tế. Em sẽ khóc vào bột.': 'Don\'t say anything kind. I\'ll cry on the flour.',
   'Anh sẽ không nói.': 'I won\'t.',
+  'Từ nay Emma nhắc đến tấm thẻ của bà và chuyện dị ứng khi bạn ghé; Tom và Ben cũng nhắc chuyện của Emma.': 'From now on Emma talks about her grandma\'s card and allergies when you stop by; Tom and Ben mention Emma\'s story too.',
 };
 
 export default cafe;

@@ -197,6 +197,8 @@ interface Staged {
   visitor: PlaceId | null;
   /** More people in a room that is not a place's (enterOwnRoom: a job's warehouse), at its extras' anchors. */
   more?: readonly string[];
+  /** A private scene (a golden episode): nobody else in the room, the learner close to the resident. */
+  alone?: boolean;
   /** The learner's own house: what is in it (interiors/recipes/myhome.ts). */
   home?: HomeFurnish;
   /**
@@ -1076,7 +1078,7 @@ export class TownEngine3D {
    * with the same resident and setting just stays (ready at once); a different one is reached by a dip to dark.
    * False when the resident is not in town.
    */
-  talkAt(placeId: PlaceId, setting: TalkSetting, opts: { visitor?: PlaceId | null; instant?: boolean }, ready: () => void): boolean {
+  talkAt(placeId: PlaceId, setting: TalkSetting, opts: { visitor?: PlaceId | null; instant?: boolean; alone?: boolean }, ready: () => void): boolean {
     if (!this.sim.residents.has(placeId)) return false;
     // a talk is on foot: the bike (the car, the horse) is left where it is
     this.dismount();
@@ -1094,7 +1096,7 @@ export class TownEngine3D {
     const inside = setting.kind === 'inside' && isInteriorId(setting.room);
     const doorway = inside && setting.kind === 'inside' ? doorwayOf(this.sim.world, setting.room) : null;
     const spots = setting.kind === 'outside' ? outsideSpots(this.sim.world, setting.at, placeId) : null;
-    const next: Staged = { placeId, setting, visitor, phase: 'go', ready, doorway, spots, arrivedAt: -1, retryAt: 0, hid: false, cancelled: false };
+    const next: Staged = { placeId, setting, visitor, phase: 'go', ready, doorway, spots, arrivedAt: -1, retryAt: 0, hid: false, cancelled: false, ...(opts.alone ? { alone: true, more: [] } : {}) };
     if (!doorway && !spots) {
       // nowhere known in this world (a small test world): the talk happens where the player stands
       this.dropStaging();
@@ -1437,7 +1439,7 @@ export class TownEngine3D {
   private makeRoom(s: Staged): RoomStage {
     const id = s.setting.kind === 'inside' ? s.setting.room : 'inn';
     const set = this.roomSet(isInteriorId(id) ? id : 'inn', s.home);
-    const room = new RoomStage(set, { host: s.placeId, visitor: s.visitor, pet: this.state.look?.pet ?? null, dress: (ch) => this.dressPlayer(ch), visitorIn: this.visitorIn, ...(s.more ? { more: s.more } : {}) }, this.frames);
+    const room = new RoomStage(set, { host: s.placeId, visitor: s.visitor, pet: this.state.look?.pet ?? null, dress: (ch) => this.dressPlayer(ch), visitorIn: this.visitorIn, ...(s.more ? { more: s.more } : {}), ...(s.alone ? { close: true } : {}) }, this.frames);
     room.setNight(this.night);
     return room;
   }
@@ -3272,7 +3274,7 @@ export class TownEngine3D {
       const hip = (head: P3, x: number, z: number): P3 => ({ x, y: lift(x, z) + (head.y - lift(x, z)) * 0.45, z });
       const pts: P3[] = [hip(a0, p.x, p.y), hip(b0, r.x, r.y), { ...a0, y: a0.y + pad }, { ...b0, y: b0.y + pad }];
       const c = { x: (p.x + r.x) / 2, y: (pts[0].y + pts[1].y + a0.y + b0.y) / 4, z: (p.y + r.y) / 2 };
-      const fit = fitDistance(pts, c, this.yaw, TALK_PITCH, aspect, (aspect < 1.4 ? 0.95 : 0.74) * this.freeShareH());
+      const fit = fitDistance(pts, c, this.yaw, TALK_PITCH, aspect, (aspect < 1.4 ? 0.8 : 0.74) * this.freeShareH());
       const pair = { mode: 'talk', at: c, dist: Math.max(rest * 0.1, Math.min(rest, fit)), pitch: TALK_PITCH };
       const dtc = Math.min(0.1, Math.max(0, this.t - this.closeT));
       this.closeT = this.t;

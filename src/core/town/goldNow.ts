@@ -40,8 +40,7 @@ export function goldKeys(placeIds: readonly string[], now: number = Date.now()):
 
 /** A word the golden episodes left in the world, when the learner stops by `placeId` (useGreeting): in their own voice, from a clip. */
 export function goldGreetingNow(placeId: string, plays: (id: string) => number, now: number = Date.now()): GoldWorldLine | null {
-  void now;
   const progress = loadTownProgress();
   const finished = new Set(GOLD_EPISODES.filter((e) => (episodeProgress(progress, e.id)?.stage ?? 0) >= 1).map((e) => e.id));
-  return goldWorldPick(GOLD_EPISODES, finished, placeId, plays);
+  return goldWorldPick(GOLD_EPISODES, finished, placeId, plays, Math.floor(now / 1000));
 }

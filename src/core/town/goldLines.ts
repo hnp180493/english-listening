@@ -48,16 +48,26 @@ export function goldLines(episode: StoryEpisode, known: (fact: FactId) => boolea
   return episode.lines.filter((l) => lineThere(l, known));
 }
 
-/** How often a line the golden episodes left in the world is said, per browser (then the resident moves on). */
+/** How often a line the golden episodes left in the world comes first, per browser (then it only comes back now and then). */
 export const GOLD_WORLD_PLAYS = 3;
+/** After that, one greeting in this many is one of them again: what an episode changed in a person stays in how they greet. */
+export const GOLD_WORLD_RARE = 4;
 
-/** The next world line of `placeId` that is due: from the golden episodes in `finished` (ids), said fewer than GOLD_WORLD_PLAYS times. */
-export function goldWorldPick(episodes: readonly StoryEpisode[], finished: ReadonlySet<string>, placeId: string, plays: (id: string) => number): GoldWorldLine | null {
+/**
+ * The world line of `placeId` for this greeting: each of the golden episodes' (ids in `finished`) said fewer than
+ * GOLD_WORLD_PLAYS times comes first, one after another; then, for good, one greeting in GOLD_WORLD_RARE is one of them
+ * (`seed` picks which greeting, and which line). null: this greeting is an ordinary one.
+ */
+export function goldWorldPick(episodes: readonly StoryEpisode[], finished: ReadonlySet<string>, placeId: string, plays: (id: string) => number, seed = 1): GoldWorldLine | null {
+  const mine: GoldWorldLine[] = [];
   for (const e of episodes) {
     if (!finished.has(e.id)) continue;
-    for (const l of e.gold?.world ?? []) if (l.who === placeId && plays(l.id) < GOLD_WORLD_PLAYS) return l;
+    for (const l of e.gold?.world ?? []) if (l.who === placeId) mine.push(l);
   }
-  return null;
+  const fresh = mine.find((l) => plays(l.id) < GOLD_WORLD_PLAYS);
+  if (fresh) return fresh;
+  if (mine.length === 0 || seed % GOLD_WORLD_RARE !== 0) return null;
+  return mine[Math.floor(seed / GOLD_WORLD_RARE) % mine.length];
 }
 
 /** Every line the golden episodes leave in the world (the audio inventory's). */

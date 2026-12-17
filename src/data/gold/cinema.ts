@@ -19,7 +19,7 @@ export default gold({
   setting: { kind: 'inside', room: 'cinema' },
   window: [23 * 60, 23 * 60 + 40],
   when: 'Tối thứ Sáu, 23:00–23:40',
-  kept: 'Bóng đèn máy chiếu đã nổ (bốn trăm đô) và rạp không chiếu tối thứ Sáu. Zoe nói bạn có thể xem cảnh cuối của phim lúc nào cũng được: chỉ có gương mặt bạn.',
+  kept: 'Từ nay Zoe nhắc đến cái bóng đèn máy chiếu và đoạn cuối phim khi bạn ghé; Emma cũng nhắc chuyện thứ Sáu không chiếu.',
   world: [
     ['cinema', 'I got a bulb in my head. It\'s four hundred dollars. It\'s got a name now.', 'Trong đầu tôi có cái bóng đèn. Bốn trăm đô. Giờ nó có tên rồi.'],
     ['cinema', 'You can watch the end of the film any time. Standing in the lobby. It\'s just your face.', 'Bạn xem đoạn cuối lúc nào cũng được. Đứng ngoài sảnh. Chỉ có gương mặt bạn thôi.'],

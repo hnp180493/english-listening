@@ -13,7 +13,7 @@ export default gold({
   setting: { kind: 'outside', at: 'square' },
   window: [5 * 60 + 50, 8 * 60],
   when: 'Sáng sớm có sương, 05:50–08:00',
-  kept: 'Leo thôi nói "ổn" cho mọi thứ: anh gọi Nora khi cần chị. Chiếc đèn lồng hoa hướng dương rơi xuống vịnh, và Odile ghi vào sổ điều bạn đã chọn.',
+  kept: 'Từ nay Leo gọi Nora khi cần chị, và nói "ổn" thật thà hơn khi bạn ghé; Tom và Emma cũng nhắc chuyện này.',
   world: [
     ['square', 'I\'m not fine on Mondays. Fine on Saturdays. ...Mostly.', 'Thứ Hai tôi không ổn. Thứ Bảy thì ổn. ...Phần lớn.'],
     ['square', 'I ring Nora when I need her now. Twice. She picked up on the first ring both times.', 'Giờ tôi gọi Nora khi tôi cần chị ấy. Hai lần. Cả hai lần chị ấy nhấc máy ngay hồi chuông đầu.'],

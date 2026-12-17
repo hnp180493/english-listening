@@ -107,6 +107,7 @@ const board: Record<string, string> = {
   'Em sẽ là gương mặt đầu tiên một người mới nhìn thấy. Việc chỉ có vậy thôi.': 'You\'d be the first face somebody new sees. That\'s the whole job.',
   '...Đưa anh danh sách. Một trang mới.': '...Give me the list. A fresh page.',
   'Anh sẽ cần nhiều bút hơn nữa.': 'I\'m going to need a lot more pens.',
+  'Từ nay Tom nhắc đến chợ thứ Bảy và chuyện anh đã nói trên đài khi bạn ghé; Emma và Ben cũng nhắc chuyện Tom lên đài.': 'From now on Tom mentions the Saturday market and what he said on the radio when you stop by; Emma and Ben talk about Tom going on air too.',
 };
 
 export default board;

@@ -12,7 +12,7 @@ export default gold({
   setting: { kind: 'inside', room: 'office' },
   window: [15 * 60 + 25, 16 * 60 + 20],
   when: 'Chiều thứ Sáu, 15:25–16:20',
-  kept: 'Bốn mươi cái ghế gấp xếp trước cửa văn phòng, và Sarah rời văn phòng đúng bốn giờ bốn mươi: cô nói không và trời không sập.',
+  kept: 'Từ nay Sarah nhắc đến việc cô đã nói không và chuyến xe bốn giờ bốn mươi; Ben và Emma cũng nhắc chuyện này.',
   world: [
     ['office', 'I said no on Friday. The sky didn\'t fall. ...I checked.', 'Thứ Sáu tôi nói không. Trời không sập. ...Tôi có kiểm tra.'],
     ['office', 'Four forty. Real one. I haven\'t been home before six in eight years.', 'Bốn giờ bốn mươi. Chuyến thật. Tám năm rồi tôi chưa về nhà trước sáu giờ.'],

@@ -13,7 +13,7 @@ export default gold({
   setting: { kind: 'inside', room: 'cafe' },
   window: [18 * 60 + 30, 20 * 60 + 30],
   when: 'Tối thứ Sáu, 18:30–20:30',
-  kept: 'Trên tường sau quầy có thêm một tấm thẻ của bà Emma: "Wash the knife between the cakes". Ở cửa có biển nhỏ về người dị ứng, và Emma nói mọi thứ hai lần.',
+  kept: 'Từ nay Emma nhắc đến tấm thẻ của bà và chuyện dị ứng khi bạn ghé; Tom và Ben cũng nhắc chuyện của Emma.',
   world: [
     ['cafe', 'There\'s a card on the wall now. My grandma\'s. "Wash the knife." I read it every morning.', 'Giờ có một tấm thẻ trên tường. Của bà tôi. "Rửa dao." Sáng nào tôi cũng đọc.'],
     ['cafe', 'Allergies? Ask me. I\'ll say it twice. It costs nothing.', 'Dị ứng à? Cứ hỏi tôi. Tôi sẽ nói hai lần. Không tốn gì cả.'],

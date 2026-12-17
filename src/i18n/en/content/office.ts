@@ -110,6 +110,7 @@ const office: Record<string, string> = {
   'Bốn giờ mười. Thứ Sáu nào em cũng gọi trụ sở lúc bốn giờ mười.': 'Four ten. I ring head office every Friday at four ten.',
   'Hôm nay em không gọi.': 'I\'m not ringing today.',
   'Em sẽ đi chuyến xe số chín bốn giờ bốn mươi. Chuyến thật.': 'I\'m taking the four-forty. The real one.',
+  'Từ nay Sarah nhắc đến việc cô đã nói không và chuyến xe bốn giờ bốn mươi; Ben và Emma cũng nhắc chuyện này.': 'From now on Sarah mentions that she said no and the four-forty bus; Ben and Emma mention it too.',
 };
 
 export default office;

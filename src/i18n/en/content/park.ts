@@ -123,6 +123,7 @@ const park: Record<string, string> = {
   'Có thể. Và em đã có cả ngày thứ Bảy.': 'I could\'ve. And I\'d have had the whole Saturday.',
   'Em sẽ nói với ông ấy.': 'I\'m telling him.',
   'Em chưa bao giờ làm vậy. Chưa một lần.': 'I\'ve never done that before. Not once.',
+  'Từ nay Lily nhắc đến tổ ong khi bạn ghé, và chuyện tấm áp phích thứ ba trễ một tuần; Emma và Ben cũng nhắc chuyện của Lily.': 'From now on Lily mentions the hive when you stop by, and the third poster a week late; Emma and Ben mention Lily\'s story too.',
 };
 
 export default park;

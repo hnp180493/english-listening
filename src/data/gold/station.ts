@@ -12,7 +12,7 @@ export default gold({
   setting: { kind: 'outside', at: 'station' },
   window: [21 * 60 + 30, 22 * 60 + 30],
   when: 'Chuyến cuối, 21:30–22:30',
-  kept: 'Sam nghe điện thoại được rồi, và chào bạn khác đi. Băng ghế bến số bốn có một tấm thẻ "Lost? Sit here. Ask for Sam."',
+  kept: 'Sam nghe điện thoại được rồi, và chào bạn bằng hai câu chào mới ở bến xe.',
   world: [
     ['station', 'Station. Sam speaking. ...Huh. I can do that now.', 'Bến xe đây. Sam nghe. ...Ha. Giờ tôi làm được rồi.'],
     ['station', 'Phone? Yeah, I\'ll get it. Hang on.', 'Điện thoại à? Ừ, để tôi nghe. Chờ chút.'],

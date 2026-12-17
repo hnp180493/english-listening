@@ -12,7 +12,7 @@ export default gold({
   setting: { kind: 'inside', room: 'friend' },
   window: [10, 50],
   when: 'Sau nửa đêm, 00:10–00:50',
-  kept: 'Mia hát "I\'m gonna leave the porch light on", không còn "la la la". Cuộn băng đứt dán keo nằm trong nhà cô, và đèn hiên trước nhà sáng suốt đêm.',
+  kept: 'Từ nay Mia nhắc đến câu hát "I\'m gonna leave the porch light on" khi bạn ghé; Emma và Ben cũng nhắc chuyện của Mia.',
   world: [
     ['friend', 'I\'m gonna leave the porch light on. ...Sorry. It\'s stuck in my head. In a good way.', 'Em sẽ để đèn hiên sáng. ...Xin lỗi. Câu đó cứ quanh quẩn trong đầu em. Theo kiểu tốt.'],
     ['friend', 'I left my porch light on all night. It\'s wasteful. I don\'t care.', 'Em để đèn hiên sáng cả đêm. Phí điện. Em không quan tâm.'],

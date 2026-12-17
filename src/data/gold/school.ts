@@ -13,7 +13,7 @@ export default gold({
   setting: { kind: 'inside', room: 'school' },
   window: [21 * 60 + 15, 22 * 60],
   when: 'Tối thứ Năm, 21:15–22:00',
-  kept: 'Tờ giấy "Page ninety. Read aloud. Nobody laughs." dán cạnh bảng lớp, và cuốn Harbour Press trên kệ có lời đề "For the one who listened". Daniel vẫn không ký hợp đồng.',
+  kept: 'Từ nay Daniel nhắc đến cuốn sách và việc anh đã từ chối khi bạn ghé; Mia và Ben cũng nhắc. Daniel vẫn không ký hợp đồng.',
   world: [
     ['school', 'She held her umbrella over the dead man, as if he could still get wet.', 'Bà giương chiếc ô che cho người chết, như thể ông ta vẫn có thể bị ướt.'],
     ['school', 'Then she went to ring the police, and took the umbrella with her.', 'Rồi bà đi gọi cảnh sát, mang cả chiếc ô theo.'],

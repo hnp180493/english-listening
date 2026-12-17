@@ -684,12 +684,16 @@ export default function TownPage() {
       else if (setting.kind === 'inside') startTransition(() => setOpenTalk(key));
       else openTimer.current = window.setTimeout(() => startTransition(() => setOpenTalk(key)), PANEL_DELAY_MS);
     };
-    if (!stage.current?.talkAt(placeId as PlaceId, setting, { visitor: talkVisitor(next) }, open)) open();
+    // a golden episode is a private scene: nobody else in the room, the two close, framed in what the panel leaves free from the first moment
+    const privateScene = next.kind === 'episode' && !!next.start.gold;
+    if (privateScene) stage.current?.sceneBeat({ close: false, away: false });
+    if (!stage.current?.talkAt(placeId as PlaceId, setting, { visitor: talkVisitor(next), ...(privateScene ? { alone: true } : {}) }, open)) open();
   }, []);
 
   /** The talk being walked to was given up (a click elsewhere, the keys, Esc): nothing opens. */
   const dropTalk = useCallback(() => {
     window.clearTimeout(openTimer.current);
+    stage.current?.sceneBeat(null);
     setTalk(null);
     setArrived(null);
     setSpeaking(null);
@@ -752,7 +756,9 @@ export default function TownPage() {
     linkedTalk.current = null;
     setTownUi({ welcomed: true });
     const ready = () => setArrived(t.key);
-    if (!stage.current?.talkAt(linked, talkSetting(t, overviewRef.current.places), { visitor: talkVisitor(t), instant: true }, ready)) ready();
+    const privateScene = t.kind === 'episode' && !!t.start.gold;
+    if (privateScene) stage.current?.sceneBeat({ close: false, away: false });
+    if (!stage.current?.talkAt(linked, talkSetting(t, overviewRef.current.places), { visitor: talkVisitor(t), instant: true, ...(privateScene ? { alone: true } : {}) }, ready)) ready();
   }, [linked]);
 
   // Esc while walking to a talk gives it up (the panel's own Esc ends a talk once it is open)

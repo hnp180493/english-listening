@@ -102,6 +102,7 @@ const friend: Record<string, string> = {
   'Vậy giờ là anh.': 'So now it\'s you.',
   'Anh nghe được câu đó rồi.': 'I got the line.',
   'Anh là người duy nhất giữ nó. ...Em không muốn hát sai.': 'You\'re the only one who has it. ...I don\'t want to get it wrong.',
+  'Từ nay Mia nhắc đến câu hát "I\'m gonna leave the porch light on" khi bạn ghé; Emma và Ben cũng nhắc chuyện của Mia.': 'From now on Mia mentions the line "I\'m gonna leave the porch light on" when you stop by; Emma and Ben mention Mia\'s story too.',
 };
 
 export default friend;

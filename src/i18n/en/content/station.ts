@@ -141,6 +141,7 @@ const station: Record<string, string> = {
   'Thì em kẹt.': 'Then I\'m stuck.',
   'Anh không rời bến được. Không phải ca của anh. ...Ước gì được.': 'I can\'t leave the station. Not on my shift. ...I wish I could.',
   'Vậy để em đi.': 'Then I\'ll go.',
+  'Sam nghe điện thoại được rồi, và chào bạn bằng hai câu chào mới ở bến xe.': 'Sam can answer the phone now, and greets you with two new greetings at the station.',
 };
 
 export default station;

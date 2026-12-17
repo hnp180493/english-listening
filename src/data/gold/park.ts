@@ -12,7 +12,7 @@ export default gold({
   setting: { kind: 'outside', at: 'park' },
   window: [7 * 60 + 20, 8 * 60 + 5],
   when: 'Sáng thứ Bảy, 07:20–08:05',
-  kept: 'Sau luống hướng dương có một thùng tổ ong nhỏ cạnh băng ghế, và bạn nghe tiếng vo ve ở đó. Lily đã gửi tin cho sếp: tấm áp phích thứ ba trễ một tuần.',
+  kept: 'Từ nay Lily nhắc đến tổ ong khi bạn ghé, và chuyện tấm áp phích thứ ba trễ một tuần; Emma và Ben cũng nhắc chuyện của Lily.',
   world: [
     ['park', 'Hear that? That\'s the hive. They like it here.', 'Nghe không? Đó là tổ ong. Chúng thích ở đây.'],
     ['park', 'I\'m never going to be on time for anything again. ...It\'s fine. I think.', 'Từ giờ tôi sẽ không bao giờ đúng giờ nữa. ...Không sao đâu. Tôi nghĩ vậy.'],

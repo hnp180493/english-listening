@@ -166,6 +166,7 @@ const cinema: Record<string, string> = {
   'Em không có bốn trăm đô. Em tiêu hết rồi. ...Cho cái này.': 'I don\'t have four hundred dollars. I spent it. ...On this.',
   'Bao lâu nữa em mới chiếu được gì?': 'How long till you can show anything?',
   'Tới khi em trả nổi một cái bóng đèn. ...Thứ Sáu hủy. Không có thứ Sáu nào cả.': 'Until I can pay for a bulb. ...Friday\'s off. There\'s no Friday.',
+  'Từ nay Zoe nhắc đến cái bóng đèn máy chiếu và đoạn cuối phim khi bạn ghé; Emma cũng nhắc chuyện thứ Sáu không chiếu.': 'From now on Zoe talks about the projector bulb and the end of the film when you stop by; Emma mentions the Friday with no film too.',
 };
 
 export default cinema;

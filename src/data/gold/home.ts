@@ -12,7 +12,7 @@ export default gold({
   setting: { kind: 'inside', room: 'home' },
   window: [15 * 60, 17 * 60],
   when: 'Buổi chiều, 15:00–17:00',
-  kept: 'Bụi hồng đầu cổng được trồng lại, một nụ. Bà Grace hỏi "Who is it?" trước khi mở cửa, và danh sách của gã nằm trên bảng của Tom.',
+  kept: 'Từ nay bà Grace hỏi "Who is it?" trước khi mở cửa, và Tom và Ben nhắc đến chuyện danh sách của gã.',
   world: [
     ['home', 'Who is it? ...Oh, it\'s you. Come in, dear. The kettle\'s on.', 'Ai đấy? ...À, cháu. Vào đi cháu. Ấm nước đang sôi.'],
     ['home', 'Don\'t tell Ted I let the roses get trampled. ...He\'d have been so cross.', 'Đừng nói với Ted là bà để hoa hồng bị dẫm nát. ...Ông sẽ giận lắm.'],

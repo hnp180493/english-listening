@@ -111,6 +111,7 @@ const school: Record<string, string> = {
   'Anh đã đọc chín trăm lần. Anh không nghe được nó nữa.': 'I\'ve read it nine hundred times. I can\'t hear it any more.',
   'Tốt. Như vậy anh mới biết nó thật.': 'Good. That\'s how I\'ll know it\'s real.',
   'Chín giờ bốn mươi lăm rồi. Anh nên khóa cửa.': 'It\'s a quarter to ten. I should lock up.',
+  'Từ nay Daniel nhắc đến cuốn sách và việc anh đã từ chối khi bạn ghé; Mia và Ben cũng nhắc. Daniel vẫn không ký hợp đồng.': 'From now on Daniel mentions the book and the offer he turned down when you stop by; Mia and Ben mention it too. Daniel still hasn\'t signed the contract.',
 };
 
 export default school;

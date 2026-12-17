@@ -98,6 +98,7 @@ const shop: Record<string, string> = {
   'Anh chưa cộng lại. Đó là... một phần của vấn đề.': 'I haven\'t added it up. That\'s... part of the problem.',
   'Anh muốn nói đồng ý. Thật đấy. ...Không. Đặt lại chỗ cũ.': 'I want to say yes. I really do. ...No. Put it back where it was.',
   '...Anh suýt làm rồi. Em thấy không? Anh suýt làm rồi.': '...I almost did it. Do you see? I almost did it.',
+  'Từ nay Ben không ghi sổ nợ nữa, và nói thế khi bạn ghé; Tom và Emma cũng nhắc chuyện này. Trên sạp của Frank ở Westbay hộp xanh không còn: bố anh đã bán "Captain Biscuit" số một để trả.': 'From now on Ben no longer keeps the credit book, and says so when you stop by; Tom and Emma mention it too. At Frank\'s stall in Westbay the blue box is gone: his dad sold "Captain Biscuit" no. 1 to pay.',
 };
 
 export default shop;
