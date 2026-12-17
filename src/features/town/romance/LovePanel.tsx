@@ -9,7 +9,7 @@ import { ArrowLeft, BusFront, Heart, Phone } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { daysOld, kidAge, kidsOf, partnerOf, relationsOf, type Kid } from '../../../core/town/life';
 import { custodyToday } from '../../../core/town/drama';
-import { finishBreakUp, finishDrama, finishMaxScene, finishRomanceStep, loadTownLife, townRomanceSteps, useTownLife } from '../../../core/town/lifeStore';
+import { actsNow, finishBreakUp, finishDrama, finishMaxScene, finishRomanceStep, loadTownLife, townRomanceSteps, useTownLife } from '../../../core/town/lifeStore';
 import { BOUQUET, CONFESS_HEARTS, loveListOpen, loveOpensOn, marriedLife, maxStep, PROPOSE_HEARTS, RING, romanceStatus, sceneMemory, type RomanceStep, type RomanceWhere } from '../../../core/town/romance';
 import { remembered, suitorScenes, type ChatOption, type RomanceScene } from '../../../core/town/romanceTypes';
 import { BOND_LOW_FLAG, isBranching, type SceneMemory } from '../../../core/town/romanceBranch';
@@ -234,7 +234,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
 
   // the admin's replay of a scene: played as the route stands now, nothing recorded
   if (replay && !playing) {
-    const mem: SceneMemory = replay.lowBond !== undefined ? { flags: new Set(replay.lowBond ? [BOND_LOW_FLAG] : []) } : sceneMemory(life, replay.placeId, now);
+    const mem: SceneMemory = replay.lowBond !== undefined ? { flags: new Set(replay.lowBond ? [BOND_LOW_FLAG] : []) } : sceneMemory(life, replay.placeId, now, actsNow());
     const scene = remembered(replay.scene, mem.flags, mem);
     return (
       <div className={'town-love' + (replay.scene.id === breakupSceneOf(replay.placeId)?.id ? ' is-breakup' : '')}>
@@ -383,7 +383,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
           Về thị trấn
         </button>
       ) : null;
-    const status = romanceStatus(life, open);
+    const status = romanceStatus(life, open, Date.now(), actsNow());
     const m = partner === open ? marriedLife(life, now) : null;
     const married = !!m;
     return (
@@ -478,7 +478,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
           if (!name) return null;
           const hearts = friendHearts(progress, s.placeId);
           const ready = hearts >= 8;
-          const status = romanceStatus(life, s.placeId);
+          const status = romanceStatus(life, s.placeId, Date.now(), actsNow());
           return (
             <li key={s.placeId}>
               <button type="button" className={'town-love-card' + (ready ? ' is-ready' : '')} onClick={() => setOpen(s.placeId)}>
