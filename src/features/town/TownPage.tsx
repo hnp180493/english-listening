@@ -785,10 +785,12 @@ export default function TownPage() {
     },
     [sfx],
   );
+  const onBeat = useCallback((b: { close: boolean; away: boolean } | null) => stage.current?.sceneBeat(b), []);
   const onSceneEnd = useCallback(
     ({ placeId, celebrate }: { placeId: string; celebrate: boolean }) => {
       const st = stage.current;
       if (!st) return;
+      st.sceneBeat(null);
       if (celebrate) {
         st.burst('confetti', placeId as PlaceId);
         st.burst('confetti', 'player');
@@ -1922,6 +1924,7 @@ export default function TownPage() {
             onScene={onScene}
             onSceneEnd={onSceneEnd}
             onShot={onShot}
+            onBeat={onBeat}
             onListen={onListen}
             onSpeaking={setListenSpeaking}
             onTravel={toCity}

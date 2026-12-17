@@ -72,6 +72,8 @@ export interface ActivityPanelProps {
   onSceneEnd?: (end: { placeId: string; celebrate: boolean }) => void;
   /** A line with a blow (ChatLine.shot, Max's drama): the host strikes (and the learner is hit) on the stage. */
   onShot?: (shot: { placeId: string; kind: 'punch' | 'wall' }) => void;
+  /** A break-up scene's direction (data/romance/breakup/directions.ts): framed close, face to face; `close` a heavy line landing, `away` the partner looking aside. Null: over. */
+  onBeat?: (beat: { close: boolean; away: boolean } | null) => void;
   /**
    * A "cảnh nghe" (docs/town.md §19) begins at the thing the player used (`focus`): they sit down on it, `who`
    * (place ids) come and talk nearby. Null: it is over, everybody goes back to what they did.

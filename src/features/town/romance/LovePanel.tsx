@@ -28,6 +28,7 @@ import { townPlace } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
 import { Hearts, Portrait, type PortraitMood } from '../art';
 import { stepOutfit, stepPose, type Outfit, type Pose } from '../../../core/town/outfit';
+import { plainFace } from '../../../core/town/faceMood';
 import { playSfx } from '../sfx';
 import type { ActivityPanelProps } from '../activities/types';
 import StoryChat, { type SceneDone } from './StoryChat';
@@ -50,7 +51,7 @@ const pickedMood = answeredMood;
 /** The map the panel is open on: the town's activity, or beside somebody in Westbay (docs/marriage-plan.md §7). */
 export type LovePanelProps = ActivityPanelProps & { where?: RomanceWhere };
 
-export default function LovePanel({ focus: asked, onOpen, sound, onScene, onSceneEnd, onShot, where = 'town' }: LovePanelProps) {
+export default function LovePanel({ focus: asked, onOpen, sound, onScene, onSceneEnd, onShot, onBeat, where = 'town' }: LovePanelProps) {
   // stopped in the street by the ones dated at once (./useAmbush): their page, the scene begun by itself
   const ambush = ambushOf(asked);
   // Max's drama (core/town/maxDrama): the scene asked for begins by itself, on Zoe's page (his scenes are Zoe's route's)
@@ -236,10 +237,10 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
     const mem: SceneMemory = replay.lowBond !== undefined ? { flags: new Set(replay.lowBond ? [BOND_LOW_FLAG] : []) } : sceneMemory(life, replay.placeId, now);
     const scene = remembered(replay.scene, mem.flags, mem);
     return (
-      <div className="town-love">
+      <div className={'town-love' + (replay.scene.id === breakupSceneOf(replay.placeId)?.id ? ' is-breakup' : '')}>
         <div className="town-love-head is-scene">
           <span className="town-love-face">
-            <Portrait placeId={(maxHostOfScene(replay.scene.id) ?? replay.placeId) as PlaceId} name={nameOf(maxHostOfScene(replay.scene.id) ?? replay.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? (replay.scene.id === breakupSceneOf(replay.placeId)?.id ? openingMood('break-up') : maxHostOfScene(replay.scene.id) ? 'pout' : 'happy')} world outfit={lineWear ?? undefined} pose={linePoseNow ?? undefined} />
+            <Portrait placeId={(maxHostOfScene(replay.scene.id) ?? replay.placeId) as PlaceId} name={nameOf(maxHostOfScene(replay.scene.id) ?? replay.placeId)} size={160} frame="bust" shape="card" fluid mood={replay.scene.id === breakupSceneOf(replay.placeId)?.id ? plainFace(lineMood ?? undefined) ?? sceneMood ?? openingMood('break-up') : (lineMood ?? sceneMood ?? (maxHostOfScene(replay.scene.id) ? 'pout' : 'happy'))} worldMood={replay.scene.id === breakupSceneOf(replay.placeId)?.id ? (lineMood ?? undefined) : undefined} world outfit={lineWear ?? undefined} pose={linePoseNow ?? undefined} />
           </span>
           <h3 className="town-love-title">
             {scene.title}
@@ -255,6 +256,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
           onFace={setLineMood}
           onOutfit={setLineWear}
           onPose={setLinePose}
+          onBeat={replay.scene.id === breakupSceneOf(replay.placeId)?.id ? (b) => staged.current && onBeat?.(b) : undefined}
           scene={scene}
           memory={mem}
           replay
@@ -302,10 +304,10 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
       ended(playing, true);
     };
     return (
-      <div className="town-love">
+      <div className={'town-love' + (playing.kind === 'break-up' ? ' is-breakup' : '')}>
         <div className="town-love-head is-scene">
           <span className="town-love-face">
-            <Portrait placeId={(playing.host ?? playing.placeId) as PlaceId} name={nameOf(playing.host ?? playing.placeId)} size={160} frame="bust" shape="card" fluid mood={lineMood ?? sceneMood ?? openingMood(playing.kind)} world outfit={lineWear ?? stepOutfit(playing.kind)} pose={linePoseNow ?? stepPose(playing.kind)} />
+            <Portrait placeId={(playing.host ?? playing.placeId) as PlaceId} name={nameOf(playing.host ?? playing.placeId)} size={160} frame="bust" shape="card" fluid mood={playing.kind === 'break-up' ? plainFace(lineMood ?? undefined) ?? sceneMood ?? openingMood(playing.kind) : (lineMood ?? sceneMood ?? openingMood(playing.kind))} worldMood={playing.kind === 'break-up' ? (lineMood ?? undefined) : undefined} world outfit={lineWear ?? stepOutfit(playing.kind)} pose={linePoseNow ?? stepPose(playing.kind)} />
           </span>
           <h3 className="town-love-title">
             {playing.kind === 'break-up' ? tl`Trò chuyện với ${nameOf(playing.placeId)}` : playing.kind === 'max' ? nameOf(playing.host ?? playing.placeId) : playing.label}
@@ -324,6 +326,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
           onOutfit={setLineWear}
           onPose={setLinePose}
           onShot={(kind) => staged.current && onShot?.({ placeId: staged.current, kind })}
+          onBeat={playing.kind === 'break-up' ? (b) => staged.current && onBeat?.(b) : undefined}
           scene={playing.scene}
           them={nameOf(playing.placeId)}
           you={you}

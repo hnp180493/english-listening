@@ -47,6 +47,10 @@ export interface ChatLine {
   unlessEx?: boolean;
   /** The speaker's face while this line is shown: a face of core/town/faceMood.ts (docs/portrait-prompts.md). */
   mood?: FaceMood;
+  /** Break-up direction (data/romance/breakup/directions.ts): the line lands, the 3D camera eases in on the speaker's face and back. */
+  close?: boolean;
+  /** Break-up direction: the speaker looks away while saying it (the 3D pair turns a little aside). */
+  away?: boolean;
   /**
    * What the speaker wears in the portrait from this line to the end of the scene (until a line names another): an
    * outfit of core/town/outfit.ts (docs/portrait-prompts.md "Trang phục theo cảnh").
