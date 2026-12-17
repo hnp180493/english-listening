@@ -10,7 +10,7 @@
 //
 // The wedding's clothes are ./vrmWedding.ts (skinned to the body, not hung on one bone).
 
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group, Matrix4, Mesh, CatmullRomCurve3, CylinderGeometry, Quaternion, TubeGeometry, Vector3, type Object3D } from 'three';
+import { BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group, Matrix4, Mesh, CatmullRomCurve3, CylinderGeometry, Quaternion, TubeGeometry, Vector3, type Material, type Object3D, type Texture } from 'three';
 import { MToonMaterial, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
 
 export type Garment =
@@ -30,6 +30,8 @@ interface Slice {
   front: number;
   back: number;
   half: number;
+  /** Half its width with the hips' and the thighs' outer sides in (from the waist down; above it the same as `half`). */
+  wide: number;
 }
 
 /** What a piece needs to know of the body (the holder's frame: the VRM's units, +y up, the face towards +z). */
@@ -49,6 +51,88 @@ export interface BodyMeasures {
 const _m = new Matrix4();
 const _v = new Vector3();
 
+/** The middle colour of a piece of the avatar's clothes, as drawn (#rrggbb): its picture where the piece uses it, times its tint. Null: it cannot be read. */
+export function pictureColor(mesh: Mesh): string | null {
+  const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as Material & { map?: Texture | null; color?: Color };
+  const px = pixels(mat?.map);
+  const uv = mesh.geometry.getAttribute('uv');
+  const ix = mesh.geometry.getIndex();
+  if (!px || !uv || !ix) return null;
+  const all: [number, number, number][] = [];
+  for (let i = 0; i < ix.count; i += 7) {
+    const [r, g, b, a] = px(uv.getX(ix.getX(i)), uv.getY(ix.getX(i)));
+    if (a >= 200) all.push([r, g, b]);
+  }
+  if (all.length === 0) return null;
+  all.sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2]);
+  const [r, g, b] = all[all.length >> 1];
+  const c = new Color(`rgb(${r}, ${g}, ${b})`);
+  if (mat.color?.isColor) c.multiply(mat.color);
+  return `#${c.getHexString()}`;
+}
+
+/**
+ * A white copy of a piece's picture with its see-through parts kept, to draw the piece in another colour (the samples'
+ * shorts are wide trousers with the legs painted away: filled in whole, they came out as bell-bottoms). The caller
+ * disposes of it. Null: it cannot be made.
+ */
+export function cutoutOf(mesh: Mesh): Texture | null {
+  const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as Material & { map?: Texture | null };
+  const map = mat?.map;
+  const img = map?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
+  if (!map || !img || typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = Math.min(1024, img.width);
+  c.height = Math.min(1024, img.height);
+  const g = c.getContext('2d');
+  if (!g || !c.width || !c.height) return null;
+  g.drawImage(img, 0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  const t = new CanvasTexture(c);
+  t.flipY = map.flipY;
+  t.wrapS = map.wrapS;
+  t.wrapT = map.wrapT;
+  t.colorSpace = map.colorSpace;
+  return t;
+}
+
+/** A reader of a picture's pixels (r, g, b, a: 0–255) at (u, v), glTF's way up; null without a canvas. */
+function pixels(map: Texture | null | undefined): ((u: number, v: number) => [number, number, number, number]) | null {
+  const img = map?.image as CanvasImageSource | undefined;
+  if (!img || typeof document === 'undefined') return null;
+  try {
+    const S = 512;
+    const c = document.createElement('canvas');
+    c.width = S;
+    c.height = S;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (!g) return null;
+    g.drawImage(img, 0, 0, S, S);
+    const d = g.getImageData(0, 0, S, S).data;
+    const at = (t: number): number => Math.min(S - 1, Math.floor((t - Math.floor(t)) * S));
+    return (u, v) => {
+      const k = (at(v) * S + at(u)) * 4;
+      return [d[k], d[k + 1], d[k + 2], d[k + 3]];
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Which points of a mesh's picture are cloth: the samples' tops are whole sheets with the open front painted away
+ * (transparent), and measuring those hung an apron and a stethoscope in the air in front of the blouse (2026-12-17).
+ * Null: it has no picture, or it cannot be read (no canvas): all of it counts.
+ */
+function solid(mesh: Mesh): ((u: number, v: number) => boolean) | null {
+  const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as Material & { map?: Texture | null };
+  if (!mesh.geometry.getAttribute('uv') || !(mat?.transparent || mat?.alphaTest > 0)) return null;
+  const px = pixels(mat.map);
+  return px ? (u, v) => px(u, v)[3] >= 128 : null;
+}
+
 /**
  * The torso sliced at heights from the knees to the neck: from the avatar's meshes at rest, arms left out. `all`: from
  * the neck to the top of the head with the hair and the face in (where a veil must stand off).
@@ -58,7 +142,7 @@ function profile(scene: Object3D, frame: Object3D, b: BodyMeasures, all = false)
   const y0 = all ? b.neckY - b.tall * 0.12 : b.kneeY - b.tall * 0.05;
   const y1 = all ? b.tall * 1.02 : b.neckY;
   const step = (y1 - y0) / N;
-  const rows: Slice[] = Array.from({ length: N + 1 }, () => ({ front: -Infinity, back: Infinity, half: 0 }));
+  const rows: Slice[] = Array.from({ length: N + 1 }, () => ({ front: -Infinity, back: Infinity, half: 0, wide: 0 }));
   const inv = _m.copy(frame.matrixWorld).invert();
   const toFrame = new Matrix4();
   scene.traverse((o) => {
@@ -68,14 +152,20 @@ function profile(scene: Object3D, frame: Object3D, b: BodyMeasures, all = false)
     const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => m?.name ?? '');
     if (!all && [mesh.name, mesh.parent?.name ?? '', ...mats].some((n) => /hair|face|eye/i.test(n))) return;
     const p = mesh.geometry.getAttribute('position');
+    const cloth = solid(mesh);
+    const uv = mesh.geometry.getAttribute('uv');
     toFrame.multiplyMatrices(inv, mesh.matrixWorld);
     for (let i = 0; i < p.count; i += 2) {
+      if (cloth && !cloth(uv.getX(i), uv.getY(i))) continue;
       _v.fromBufferAttribute(p, i).applyMatrix4(toFrame);
       // (the torso only: not the arms held out, nor the legs' outer sides below the hips)
-      if (Math.abs(_v.x) > b.shoulderHalf * (all ? 1.1 : 0.8)) continue;
       const k = Math.round((_v.y - y0) / step);
       if (k < 0 || k > N) continue;
       const r = rows[k];
+      const x = Math.abs(_v.x);
+      if (_v.y < b.hipsY + b.tall * 0.07 && x < b.shoulderHalf * 2.2) r.wide = Math.max(r.wide, x);
+      if (x > b.shoulderHalf * (all ? 1.1 : 0.8)) continue;
+      r.wide = Math.max(r.wide, x);
       r.front = Math.max(r.front, _v.z);
       r.back = Math.min(r.back, _v.z);
       r.half = Math.max(r.half, Math.abs(_v.x));
@@ -88,9 +178,113 @@ function profile(scene: Object3D, frame: Object3D, b: BodyMeasures, all = false)
   for (let k = 0; k <= N; k++) {
     if (Number.isFinite(rows[k].front)) continue;
     const near = rows.find((r, i) => Math.abs(i - k) <= 3 && Number.isFinite(r.front));
-    rows[k] = near ? { ...near } : { front: b.tall * 0.06, back: -b.tall * 0.06, half: b.shoulderHalf * 0.6 };
+    rows[k] = near ? { ...near } : { front: b.tall * 0.06, back: -b.tall * 0.06, half: b.shoulderHalf * 0.6, wide: b.shoulderHalf * 0.6 };
   }
   return Object.assign((y: number) => rows[Math.max(0, Math.min(N, Math.round((y - y0) / step)))], { top: y0 + topK * step });
+}
+
+/**
+ * The front of the body and its clothes at rest, point by point: z at (x, y), read off the triangles. What lies on the
+ * chest is laid on this: the slice's one front (its furthest point: the bust, a loose shirt's hem) left an apron and a
+ * stethoscope standing in the air wherever the body falls back from it (2026-12-17).
+ */
+function frontOf(scene: Object3D, frame: Object3D, b: BodyMeasures): (x: number, y: number) => number {
+  const NX = 40;
+  const NY = 80;
+  const half = b.shoulderHalf * 0.85;
+  const y0 = b.kneeY - b.tall * 0.05;
+  const dx = (half * 2) / NX;
+  const dy = (b.neckY + b.tall * 0.01 - y0) / NY;
+  const W = NX + 1;
+  const z = new Float32Array(W * (NY + 1)).fill(-Infinity);
+  const inv = new Matrix4().copy(frame.matrixWorld).invert();
+  const toFrame = new Matrix4();
+  const p = [new Vector3(), new Vector3(), new Vector3()];
+  const k3 = [0, 0, 0];
+  scene.traverse((o) => {
+    const mesh = o as Mesh;
+    const at = mesh.isMesh ? mesh.geometry?.getAttribute('position') : null;
+    if (!at || !mesh.visible || mesh.userData.garment) return;
+    const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => m?.name ?? '');
+    if ([mesh.name, mesh.parent?.name ?? '', ...mats].some((n) => /hair|face|eye/i.test(n))) return;
+    toFrame.multiplyMatrices(inv, mesh.matrixWorld);
+    const ix = mesh.geometry.getIndex();
+    const n = ix ? ix.count : at.count;
+    const cloth = solid(mesh);
+    const uv = mesh.geometry.getAttribute('uv');
+    for (let t = 0; t + 2 < n; t += 3) {
+      for (let c = 0; c < 3; c++) {
+        k3[c] = ix ? ix.getX(t + c) : t + c;
+        p[c].fromBufferAttribute(at, k3[c]).applyMatrix4(toFrame);
+      }
+      const [a, u, v] = p;
+      const det = (u.x - a.x) * (v.y - a.y) - (v.x - a.x) * (u.y - a.y);
+      if (Math.abs(det) < 1e-12) continue;
+      const i0 = Math.max(0, Math.ceil((Math.min(a.x, u.x, v.x) + half) / dx));
+      const i1 = Math.min(NX, Math.floor((Math.max(a.x, u.x, v.x) + half) / dx));
+      const j0 = Math.max(0, Math.ceil((Math.min(a.y, u.y, v.y) - y0) / dy));
+      const j1 = Math.min(NY, Math.floor((Math.max(a.y, u.y, v.y) - y0) / dy));
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++) {
+          const x = -half + i * dx - a.x;
+          const y = y0 + j * dy - a.y;
+          const s = (x * (v.y - a.y) - y * (v.x - a.x)) / det;
+          const r = (y * (u.x - a.x) - x * (u.y - a.y)) / det;
+          if (s < -0.001 || r < -0.001 || s + r > 1.001) continue;
+          if (cloth) {
+            const q = 1 - s - r;
+            if (!cloth(uv.getX(k3[0]) * q + uv.getX(k3[1]) * s + uv.getX(k3[2]) * r, uv.getY(k3[0]) * q + uv.getY(k3[1]) * s + uv.getY(k3[2]) * r)) continue;
+          }
+          const k = j * W + i;
+          z[k] = Math.max(z[k], a.z + s * (u.z - a.z) + r * (v.z - a.z));
+        }
+    }
+  });
+  // (beside the body: the nearest point of that row that has one)
+  for (let j = 0; j <= NY; j++)
+    for (let d = 1; d <= NX / 2; d++)
+      for (const side of [-1, 1]) {
+        const i = NX / 2 + side * d;
+        if (z[j * W + i] === -Infinity) z[j * W + i] = z[j * W + i - side];
+      }
+  return (x, y) => {
+    const i = Math.max(0, Math.min(NX, Math.round((x + half) / dx)));
+    const j = Math.max(0, Math.min(NY, Math.round((y - y0) / dy)));
+    const at = z[j * W + i];
+    return Number.isFinite(at) ? at : 0;
+  };
+}
+
+/**
+ * A sheet of cloth lying on the body's front, rows top to bottom (y, half its width): `off` in front of what is under it
+ * (`front`), smooth over the hollows; with `falls`, it hangs from the fullest point above instead of following the body
+ * back in below it. Its rows of z by column too, for what is fixed to it.
+ */
+export function sheet(rows: readonly { y: number; w: number }[], front: (x: number, y: number) => number, off: number, falls = false): { geo: BufferGeometry; z: number[][] } {
+  const C = 12;
+  const xAt = (r: { w: number }, i: number): number => r.w * ((2 * i) / C - 1);
+  const under = rows.map((r) => Array.from({ length: C + 1 }, (_, i) => front(xAt(r, i), r.y) + off));
+  let z = under.map((r) => [...r]);
+  if (falls) for (let j = 1; j < rows.length; j++) for (let i = 0; i <= C; i++) z[j][i] = Math.max(z[j][i], z[j - 1][i] - (rows[j - 1].y - rows[j].y) * 0.08);
+  for (let pass = 0; pass < 4; pass++)
+    z = z.map((r, j) => r.map((c, i) => {
+      const a = r[Math.max(0, i - 1)] + r[Math.min(C, i + 1)] + (z[j - 1] ?? r)[i] + (z[j + 1] ?? r)[i];
+      return Math.max(under[j][i], (c + a / 4) / 2);
+    }));
+  const pos: number[] = [];
+  const index: number[] = [];
+  rows.forEach((r, j) => z[j].forEach((c, i) => pos.push(xAt(r, i), r.y, c)));
+  for (let j = 0; j + 1 < rows.length; j++)
+    for (let i = 0; i < C; i++) {
+      const k = j * (C + 1) + i;
+      index.push(k, k + C + 1, k + 1, k + 1, k + C + 1, k + C + 2);
+    }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return { geo, z };
 }
 
 /** A strip down the body: rows of (y, z, left x, right x), from top to bottom, two-sided. */
@@ -230,6 +424,7 @@ function dressPieces(list: readonly Garment[], vrm: VRM, frame: Object3D, b: Bod
   if (list.length === 0) return { meshes, materials, update, dispose };
   frame.updateWorldMatrix(true, true);
   const at = profile(vrm.scene, frame, b);
+  const front = frontOf(vrm.scene, frame, b);
   const bone = (n: VRMHumanBoneName): Object3D | null => vrm.humanoid.getNormalizedBoneNode(n);
   /** Where a joint stood at rest, in the frame. */
   const joint0 = (n: VRMHumanBoneName): Vector3 | null => {
@@ -307,6 +502,10 @@ function dressPieces(list: readonly Garment[], vrm: VRM, frame: Object3D, b: Bod
     swings.push(() => void joint.quaternion.copy(q.setFromAxisAngle(across, Math.max(-0.7, Math.min(1.5, angle())))));
   };
   const off = b.tall * 0.012;
+  /** How far what lies on the chest stands off it. */
+  const lie = b.tall * 0.005;
+  /** Seated, an open coat falls to the sides of the legs: it is not carried up by them (it stood out like a drum). */
+  const COAT_LIFT = 0.5;
   const waistY = b.hipsY + b.tall * 0.045;
   const hipsBone: VRMHumanBoneName = 'hips';
   const chestBone = (['upperChest', 'chest', 'spine'] as const).find((n) => bone(n) && rig.rel(n)) ?? null;
@@ -314,57 +513,68 @@ function dressPieces(list: readonly Garment[], vrm: VRM, frame: Object3D, b: Bod
     if (g.kind === 'apron') {
       // the bib, from under the collarbones to the waist, following the chest's front
       const top = b.shoulderY - b.tall * 0.07;
-      const bib = [];
-      for (let i = 0; i <= 8; i++) {
-        const y = top + ((waistY - top) * i) / 8;
-        const s = at(y);
-        const w = Math.min(s.half * 0.62, b.shoulderHalf * 0.42);
-        bib.push({ y, z: s.front + off, l: -w, r: w });
-      }
-      hang(strip(bib), chestBone, g.color);
-      // the strap over the neck, from the bib's top corners round the back of the neck
+      const rows = Array.from({ length: 13 }, (_, i) => {
+        const y = top + ((waistY - top) * i) / 12;
+        return { y, w: Math.min(at(y).half * 0.62, b.shoulderHalf * 0.42) };
+      });
+      const bib = sheet(rows, front, lie);
+      hang(bib.geo, chestBone, g.color);
+      // the strap over the neck, from the bib's top corners over the collarbones to the sides of the neck
       const neck = at(b.neckY - b.tall * 0.01);
-      const w0 = bib[0].r;
       const band2 = b.tall * 0.008;
       for (const k of [-1, 1]) {
-        const ys = [bib[0].y, (bib[0].y + b.neckY) / 2, b.neckY - b.tall * 0.005];
-        const xs = [k * (w0 - band2), k * ((w0 + neck.half * 1.05) / 2), k * neck.half * 1.05];
-        const zs = [bib[0].z, (bib[0].z + at(ys[1]).front + off) / 2, (neck.front + neck.back) / 2];
-        hang(strip(ys.map((y, i) => ({ y, z: zs[i], l: xs[i] - band2, r: xs[i] + band2 }))), chestBone, g.color);
+        const x0 = rows[0].w - band2;
+        const x1 = neck.half * 1.05;
+        const y1 = b.neckY - b.tall * 0.005;
+        const strap = Array.from({ length: 8 }, (_, i) => {
+          const t = i / 7;
+          const x = k * (x0 + (x1 - x0) * t);
+          const y = top + (y1 - top) * t;
+          const z = i === 0 ? bib.z[0][k < 0 ? 0 : bib.z[0].length - 1] : i === 7 ? (neck.front + neck.back) / 2 : Math.max(front(x - band2, y), front(x, y), front(x + band2, y)) + lie;
+          return { y, z, l: x - band2, r: x + band2 };
+        });
+        hang(strip(strap), chestBone, g.color);
       }
-      // the skirt, from the waist to a little above the knees, standing off the thighs as it goes down
+      // the skirt, from the waist to a little above the knees, falling from the fullest of the hips
       const hem = b.kneeY + (b.legTop - b.kneeY) * 0.25;
-      const skirt = [];
-      for (let i = 0; i <= 8; i++) {
-        const t = i / 8;
-        const y = waistY + (hem - waistY) * t;
-        const s = at(Math.max(y, b.legTop - b.tall * 0.02));
-        const w = s.half * (0.9 + 0.12 * t);
-        skirt.push({ y, z: s.front + off + b.tall * 0.03 * t, l: -w, r: w });
-      }
+      const skirt = sheet(
+        Array.from({ length: 13 }, (_, i) => {
+          const t = i / 12;
+          const y = waistY + (hem - waistY) * t;
+          return { y, w: at(Math.max(y, b.legTop - b.tall * 0.02)).half * (0.9 + 0.12 * t) };
+        }),
+        front,
+        lie * 1.3,
+        true,
+      );
       // (it swings forward with the thigh that is furthest forward: a stride pushes it, it never cuts through a leg)
-      const gap = off + b.tall * 0.03;
-      swing(hang(strip(skirt), hipsBone, g.color, true, new Vector3(0, waistY, at(waistY).front)), () => clear(Math.max(0, thigh(0), thigh(1)), waistY, hem, gap));
-      // the ties round the waist
+      const hemZ = skirt.z[skirt.z.length - 1];
+      const gap = Math.max(0, Math.min(...hemZ) - Math.max(front(legs[0].x, hem), front(legs[1].x, hem)));
+      swing(hang(skirt.geo, hipsBone, g.color, true, new Vector3(0, waistY, at(waistY).front)), () => clear(Math.max(0, thigh(0), thigh(1)), waistY, hem, gap));
+      // the ties round the waist, from one side of the apron to the other
       const s = at(waistY);
-      hang(band([{ y: waistY + b.tall * 0.008, front: s.front + off, back: s.back - off, half: s.half + off }, { y: waistY - b.tall * 0.008, front: s.front + off, back: s.back - off, half: s.half + off }], 0.2), hipsBone, g.color);
+      const tie = { front: s.front + lie, back: s.back - lie, half: s.half + lie };
+      hang(band([{ y: waistY + b.tall * 0.008, ...tie }, { y: waistY - b.tall * 0.008, ...tie }], 1.6), hipsBone, g.color);
     } else if (g.kind === 'labcoat') {
       // the coat's tails, from the waist (where the white top ends) to just above the knees, open at the front for
       // the legs, flaring a little as they go down
       const hem = b.kneeY + (b.legTop - b.kneeY) * 0.12;
       const top = waistY + b.tall * 0.02;
+      const hipHalf = at(b.legTop - b.tall * 0.03).wide;
       const rows = [];
       for (let i = 0; i <= 8; i++) {
         const t = i / 8;
         const y = top + (hem - top) * t;
         const s = at(Math.max(y, b.legTop - b.tall * 0.02));
-        const flare = off + b.tall * 0.03 * t;
-        rows.push({ y, front: s.front + flare, back: s.back - flare, half: s.half + flare });
+        const flare = lie + b.tall * 0.026 * t;
+        // (its top tucked in under the white top's hem, then out round the hips: narrower, the thighs came through its sides)
+        const out = Math.min(1, t / 0.4);
+        rows.push({ y, front: s.front + flare, back: s.back - flare + b.tall * 0.035 * (1 - Math.min(1, t / 0.25)), half: s.half * (1 - out) + hipHalf * out + flare * 0.6 });
       }
       // in two halves, each swinging with its own thigh, parted at the back like a coat's vent
       for (const half of [0, 1]) {
         const k = legs[0].x >= 0 === (half === 0) ? 0 : 1;
-        swing(hang(band(rows, 0.9, half === 0 ? [0, 0.5] : [0.5, 1]), hipsBone, g.color, true, new Vector3(legs[k].x, top, 0)), () => clear(thigh(k), top, hem, off + b.tall * 0.03));
+        swing(hang(band(rows, 0.9, half === 0 ? [0, 0.5] : [0.5, 1]), hipsBone, g.color, true, new Vector3(legs[k].x, top, 0)), () => Math.min(COAT_LIFT, clear(thigh(k), top, hem, lie + b.tall * 0.026)));
       }
     } else {
       // the stethoscope: one tube from the chest piece on the right up over the collarbone, round the back of the
@@ -372,17 +582,20 @@ function dressPieces(list: readonly Garment[], vrm: VRM, frame: Object3D, b: Bod
       const neck = at(b.neckY - b.tall * 0.015);
       const mid = (neck.front + neck.back) / 2;
       const r = b.tall * 0.0055;
-      const down = (k: number, y: number): Vector3 => new Vector3(k * neck.half * 0.72, y, at(y).front + off + r);
+      const down = (k: number, y: number): Vector3 => new Vector3(k * neck.half * 0.72, y, Math.max(front(k * neck.half * 0.72 - r, y), front(k * neck.half * 0.72 + r, y)) + lie * 0.4 + r);
       const ends = [b.shoulderY - b.tall * 0.1, b.shoulderY - b.tall * 0.075];
       const path = new CatmullRomCurve3(
         [
           down(1, ends[0]),
+          down(1, b.shoulderY - b.tall * 0.07),
           down(1, b.shoulderY - b.tall * 0.04),
+          down(1, b.shoulderY - b.tall * 0.015),
           new Vector3(neck.half * 0.95, b.neckY - b.tall * 0.02, mid + (neck.front - mid) * 0.55),
           new Vector3(neck.half * 0.7, b.neckY - b.tall * 0.012, mid - (mid - neck.back) * 0.75),
           new Vector3(0, b.neckY - b.tall * 0.01, neck.back - off),
           new Vector3(-neck.half * 0.7, b.neckY - b.tall * 0.012, mid - (mid - neck.back) * 0.75),
           new Vector3(-neck.half * 0.95, b.neckY - b.tall * 0.02, mid + (neck.front - mid) * 0.55),
+          down(-1, b.shoulderY - b.tall * 0.015),
           down(-1, b.shoulderY - b.tall * 0.04),
           down(-1, ends[1]),
         ],
@@ -390,10 +603,9 @@ function dressPieces(list: readonly Garment[], vrm: VRM, frame: Object3D, b: Bod
         'centripetal',
       );
       hang(new TubeGeometry(path, 40, r, 6, false), chestBone, '#2c2e35', false);
-      const s = at(ends[0]);
       const disc = new CylinderGeometry(b.tall * 0.014, b.tall * 0.014, b.tall * 0.006, 14);
       disc.rotateX(Math.PI / 2);
-      disc.translate(neck.half * 0.72, ends[0] - b.tall * 0.012, s.front + off + r * 2);
+      disc.translate(neck.half * 0.72, ends[0] - b.tall * 0.012, down(1, ends[0] - b.tall * 0.012).z + r);
       hang(disc, chestBone, '#b9bec7', false);
     }
   }
