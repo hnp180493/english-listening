@@ -330,7 +330,6 @@ if (bySlot('story').length) gen.push(`  story: [`, list(bySlot('story'), 4), `  
 gen.push(`};`, ``, `/** Married, the learner down in the town: ${route.placeId} rings from Westbay. */`, `export const PHONE: readonly RomanceScene[] = [`, list(bySlot('phone'), 2), `];`);
 const generated = gen.join('\n');
 
-const countBy = (slot) => bySlot(slot).reduce((n, s) => n + s.total, 0);
 const stats = {};
 for (const s of route.scenes) stats[s.slot] = (stats[s.slot] ?? 0) + s.total;
 const total = Object.values(stats).reduce((a, b) => a + b, 0);
@@ -339,7 +338,15 @@ console.log(`${id}: ${route.scenes.length} scenes, ${total} spoken lines (every 
 if (flags.includes('--check')) process.exit(0);
 
 // the data file
-const src = fs.readFileSync(dataPath, 'utf8');
+let src = fs.readFileSync(dataPath, 'utf8');
+if (!src.includes('// <<generated')) {
+  // first run on a file: wrap what is there (SUITOR to the end of PHONE) in the markers
+  const i = src.indexOf('export const SUITOR');
+  const ph = src.indexOf('export const PHONE');
+  const j = ph < 0 ? -1 : src.indexOf('\n];', ph);
+  if (i < 0 || j < 0) throw new Error('no SUITOR / PHONE to wrap in ' + dataPath);
+  src = src.slice(0, i) + '// <<generated\n' + src.slice(i, j + 4) + '\n// >>generated' + src.slice(j + 4);
+}
 const a = src.indexOf('// <<generated');
 const b = src.indexOf('// >>generated');
 if (a < 0 || b < 0) throw new Error('markers missing in ' + dataPath);
