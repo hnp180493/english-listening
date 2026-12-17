@@ -5377,3 +5377,28 @@ Ten golden hearts (2000 points, §36c) now open **one private episode per reside
 - **Admin:** `#/town?gold=<place>&rel=<friend|dating|engaged|married|ex>` (admin only) plays any of them as a preview that writes nothing (list in the admin page, "Chuyện riêng").
 - **Voices:** the cast in its own voices from clips (`audioInventory addGold`, both modes), the learner in Puck and, on a woman's route (or `GoldMeta.player: 'female'`), in Callirrhoe; guests (new people) in the browser voice (or a Westbay person's own: `StoryGuest.city`). Lines without a clip fall back to the browser voice until the clips are generated.
 - **What stays in the world:** `GoldMeta.world` = words the town says afterwards (each said 3 times at most per browser, in the greeting slot: `goldGreetingNow`), and `kept` = a line in the Sổ tay page. Visible props on the 3D stage (cards, bushes) are **not** drawn yet: only the audible and written parts.
+
+### 45b. The thirteen, what each leaves, what is not built
+
+| Person (place, voice) | Episode, window | Leaves in the world |
+|---|---|---|
+| Sam (station, Algenib) | "Lạc đường" Sat evening | greetings + gossip, `kept` note |
+| Grace (home, Gacrux) | her night | greetings + gossip, `kept` note |
+| Mia (friend, Leda) | "La la la", 10:00–10:50 | two greetings, cafe and shop gossip; the tape lines (3rd sentence, hissy) are hidden hints |
+| Leo (square, Fenrir) | "Anh không ổn", fog, 05:50–08:00 | two greetings, board and cafe gossip |
+| Kim (clinic, Despina) | "Từng chữ số", 02:55–04:00 | two greetings, home and cafe gossip |
+| Sarah (office, Sulafat) | "Biên bản", 15:25–16:20 | two greetings, shop and cafe gossip |
+| Tom (board, Umbriel) | "Mười phút trực tiếp", Sun 19:45–20:15 | three greetings, cafe and shop gossip |
+| Lily (park, Achernar) | "Đàn ong", Sat 07:20–08:05 | two greetings, cafe and shop gossip |
+| Daniel (school, Iapetus) | "Trang chín mươi", Thu 21:15–22:00 | four greetings (the two umbrella sentences and two more), Mia and Ben gossip |
+| Zoe (cinema, Zephyr) | "Bản dựng thô", Fri 23:00–23:40 | two greetings, cafe gossip |
+| Max (phone, Orus) | "Nhận ra bằng tai", Sat 10:30–12:00 | two greetings, shop and board gossip |
+| Emma (cafe, Aoede) | "Bàn bốn không hạt", Fri 18:30–20:30 | two greetings, board and shop gossip |
+| Ben (shop, Charon) | "Sổ nợ", Sat 16:40–17:50 | two greetings, board and cafe gossip |
+
+- **Visible vs audible:** nothing that stays behind is **drawn** (no hive box, no BULB jar, no card on a wall, no empty shelf): only what is said (greetings, gossip) and written (`kept` in the Sổ tay page). The props of the drafts' §6 are a later job for the stage.
+- **Data that reads the learner (`core/town/goldData.ts`, given to the store by `TownPage` through `provideGoldData`):** virtual facts `zoe:max-n|w|c|h|l` (the drama's state: none / warm-or-mid / cold / hit / Zoe left), `days:some|many`, `notes:some`. Zoe's reel four and Max's opening and closing lines choose by them; with nothing known the default is `zoe:max-n`, a few days, an empty notebook. Not built: reel three's live listen (the learner's most-tried line played from its own clip, then a question) and reel five's hours card; Zoe says those lines as plain lines.
+- **Ben:** the learner is a woman in every version (`GoldMeta.player`, `GoldDef.player: 'female'`). Frank sells "Captain Biscuit" no. 1 (owner kept it, 2026-12-17). Changed to follow: `docs/city.md` §10 note, Hal's line in `data/city/seasonsA.ts` ("knock the whole stall over") and Frank's partner line in `data/city/outings.ts` ("Same as everybody, Ben."), with their English entries (two new clips: Hal's, Frank's). Left as a memory of before: Westbay visit `cv-shop-2` "Cái hộp không bán" (Frank: "the only thing on this stall that isn't for sale") and its two questions; it is played before the golden episode.
+- **Hidden lines:** Mia's tape (16, 24), Leo's bell, Daniel's "bản của bà Pruitt", Max's three voices (two fishmongers in the browser voice, Dev in his own: the browser voice may give the answer away by its sound, a known risk of the draft), Emma's two kitchen calls (clear, only the hint is hidden).
+- **Guests:** invented people speak in the browser voice and are not in the inventory; Westbay people (Bo, Jonah, Odile, Nora, Nell, Whitlock, Priya, Kit, Marcus, Dev, Colin, Frank) in their own `cityVoices` voices.
+- **Clips to generate (inventory, both modes, every version of every person; nothing generated):** about 1,660 in all. By voice: Puck 318 (the learner), Callirrhoe 130 (the learner on a woman's route), Zephyr 148 (Zoe), Orus 122 (Max), Algenib 102 (Sam), Achernar 108 (Lily), Despina 98 (Kim), Aoede 98 (Emma), Umbriel 92 (Tom), Iapetus 84 (Daniel), Gacrux 83 (Grace), Leda 81 (Mia), Fenrir 68 (Leo), Sulafat 64 (Sarah), Charon 62 (Ben). Plus two replacement city lines (above).
