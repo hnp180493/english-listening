@@ -77,7 +77,7 @@ const station: Record<string, string> = {
   'Hỏi những người trên xe đi.': 'Ask the people on the bus.',
   'Bạn sẽ kẹt ở đó tới chuyến đầu ngày mai.': 'You\'d be stuck there till the first bus.',
   'Thì tôi kẹt.': 'Then I\'m stuck.',
-  'Tôi không rời bến được. Không phải ca của tôi. ...Ước gì được.': 'I can\'t leave the station. Not on my shift. ...I wish I could.',
+  'Tôi không rời bến được. Đang trong ca thì không bỏ được. ...Ước gì được.': 'I can\'t leave the station. Not on my shift. ...I wish I could.',
   'Vậy để tôi đi.': 'Then I\'ll go.',
   '...Ừ.': '...Yeah.',
   'Để tôi ngồi với cháu. Tôi có ba đứa của riêng mình rồi.': 'I\'ll sit with him, love. I\'ve got three of my own.',
@@ -139,7 +139,7 @@ const station: Record<string, string> = {
   'Em làm giúp thật à? ...Cảm ơn. Nhưng nếu anh không làm cuộc này, anh sẽ không bao giờ làm.': 'You\'d do that? ...Thanks. But if I don\'t do this one, I never will.',
   'Em sẽ kẹt ở đó tới chuyến đầu ngày mai.': 'You\'d be stuck there till the first bus.',
   'Thì em kẹt.': 'Then I\'m stuck.',
-  'Anh không rời bến được. Không phải ca của anh. ...Ước gì được.': 'I can\'t leave the station. Not on my shift. ...I wish I could.',
+  'Anh không rời bến được. Đang trong ca thì không bỏ được. ...Ước gì được.': 'I can\'t leave the station. Not on my shift. ...I wish I could.',
   'Vậy để em đi.': 'Then I\'ll go.',
   'Sam nghe điện thoại được rồi, và chào bạn bằng hai câu chào mới ở bến xe.': 'Sam can answer the phone now, and greets you with two new greetings at the station.',
 };

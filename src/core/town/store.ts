@@ -882,7 +882,7 @@ function beginRun(place: TownPlace, episode: StoryEpisode, mode: EpisodeMode, pr
     gist: gistChoices(episode, (e?.stage ?? 0) + (e?.firstGist ? 1 : 0)),
     met: turns.map((t) => (lineProgress(progress, t.line.id)?.tries ?? 0) > 0),
     firstListen: mode === 'new' && (e?.firstGist ?? 0) === 0 && !preview,
-    gold: gold ? { rel, player: episode.gold?.player ?? (rel === 'friend' ? 'male' : playerGenderWith(episode.placeId)), preview, resume: at === null ? null : { at } } : null,
+    gold: gold ? { rel, player: rel === 'friend' ? 'male' : playerGenderWith(episode.placeId), preview, resume: at === null ? null : { at } } : null,
   };
 }
 

@@ -118,7 +118,7 @@ export default gold({
       o('Nhờ người trên xe', 'Ask the people on the bus.', 'Hỏi những người trên xe đi.'),
     ),
     w('c3a', t('You\'d be stuck there till the first bus.', 'Bạn sẽ kẹt ở đó tới chuyến đầu ngày mai.', 'worried'), y('Then I\'m stuck.', 'Thì tôi kẹt.')),
-    w('c3b', t('I can\'t leave the station. Not on my shift. ...I wish I could.', 'Tôi không rời bến được. Không phải ca của tôi. ...Ước gì được.', 'sad'), y('Then I\'ll go.', 'Vậy để tôi đi.')),
+    w('c3b', t('I can\'t leave the station. Not on my shift. ...I wish I could.', 'Tôi không rời bến được. Đang trong ca thì không bỏ được. ...Ước gì được.', 'sad'), y('Then I\'ll go.', 'Vậy để tôi đi.')),
     w('c3c', t('...Yeah.', '...Ừ.', 'determined'), x('rider', 'I\'ll sit with him, love. I\'ve got three of my own.', 'Để tôi ngồi với cháu. Tôi có ba đứa của riêng mình rồi.')),
     t('Ten minutes. I\'ll call his auntie. Then I\'ve gotta say sorry to everybody.', 'Mười phút. Tôi gọi cho dì cậu bé. Rồi tôi phải xin lỗi tất cả mọi người.', 'serious'),
     n('Sam gọi lần hai. Ngắn.'),

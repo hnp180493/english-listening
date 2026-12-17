@@ -1,7 +1,7 @@
 // Ben, "Sổ nợ" (docs/drafts/gold10-ben-draft.md, approved 2026-12-17; the owner kept Frank selling Captain Biscuit
 // number one): an audit in polite office words, a school exercise book of credit, and Frank paying with the blue box.
 // The words are the draft's; narration is not a line. Colin and Frank are Westbay people with their own voices. The
-// learner is a woman in every version (`player: 'female'`). Everything that said the box is never sold is in
+// learner is a man as a friend (Puck) and follows the route's gender as a lover or ex (Callirrhoe). Everything that said the box is never sold is in
 // docs/town.md §45 (Ben), and city.md / the outings / Hal's line were changed to follow.
 
 import { ask, gold, n, o, pick, t, w, x, y } from './build';
@@ -15,7 +15,6 @@ export default gold({
   window: [16 * 60 + 40, 17 * 60 + 50],
   when: 'Chiều thứ Bảy, 16:40–17:50',
   kept: 'Từ nay Ben không ghi sổ nợ nữa, và nói thế khi bạn ghé; Tom và Emma cũng nhắc chuyện này. Trên sạp của Frank ở Westbay hộp xanh không còn: bố anh đã bán "Captain Biscuit" số một để trả.',
-  player: 'female',
   world: [
     ['shop', 'I don\'t do "the book" any more. Pay on the day or I\'ll bring it round to you. Politely.', 'Tôi không ghi sổ nữa. Trả ngay hôm đó, hoặc tôi mang đến tận nhà. Lịch sự thôi.'],
     ['shop', 'Dad doesn\'t mention the box. I don\'t mention the box. It\'s very quiet at Saturday lunch.', 'Bố không nhắc đến cái hộp. Tôi không nhắc đến cái hộp. Bữa trưa thứ Bảy rất yên lặng.'],

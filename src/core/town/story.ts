@@ -104,8 +104,6 @@ export interface StoryGuest {
  * window of the game clock, once. `window` = [from, to] in game minutes of the day (to < from: past midnight).
  */
 export interface GoldMeta {
-  /** The learner's character is a woman in every version of this one (Ben's: he has no route with a woman). */
-  player?: 'female';
   window: [number, number];
   /** What the learner reads when the window is shut ("Chuyến cuối, 21:30–22:30"). */
   when: string;

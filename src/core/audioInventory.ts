@@ -475,7 +475,7 @@ function addChunks(c: Collector, chunks: readonly Chunk[]): void {
  */
 function addGold(c: Collector, golds: readonly StoryEpisode[]): void {
   for (const ep of golds) {
-    const players: ('male' | 'female')[] = ep.gold?.player === 'female' ? ['female'] : playerGenderWith(ep.placeId) === 'female' ? ['male', 'female'] : ['male'];
+    const players: ('male' | 'female')[] = playerGenderWith(ep.placeId) === 'female' ? ['male', 'female'] : ['male'];
     for (const line of ep.lines) {
       for (const form of lineForms(line)) {
         if (!form.text.trim()) continue;
