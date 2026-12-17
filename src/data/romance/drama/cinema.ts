@@ -422,7 +422,7 @@ const quarrelHome: DramaScene = {
   lines: [
     { ...L('qh', 1, 'them', 'Cut. Who changed the location?', 'Cắt. Ai đổi bối cảnh vậy?'), mood: 'serious' },
     L('qh', 2, 'them', 'My script said the pier. Outside. Lots of light.', 'Kịch bản của em ghi là cầu tàu. Ngoài trời. Thật nhiều ánh sáng.'),
-    { ...L('qh', 3, 'them', 'A closed door and no warning. I know what kind of scene this is.', 'Cửa đóng, không báo trước. Em biết đây là loại cảnh gì rồi.'), mood: 'nervous' },
+    { ...L('qh', 3, 'them', 'A closed door and no warning. I know what kind of scene this is.', 'Cửa đóng, không báo trước. Em biết đây là loại cảnh gì rồi.'), mood: 'confused' },
     L('qh', 4, 'them', "So what's my part in this one?", 'Vậy trong cảnh này em đóng vai gì?'),
     L('qh', 5, 'you', "I should've shown you the script. You say cut, we cut.", 'Lẽ ra anh phải đưa em xem kịch bản trước. Em bảo cắt là cắt.'),
     L('qh', 6, 'you', 'I just wanted a quiet scene for two.', 'Anh chỉ muốn một cảnh yên tĩnh cho hai người.'),
@@ -485,7 +485,7 @@ const apologyHome: DramaScene = {
     { ...L('ah', 1, 'them', 'Lights on, no music. What are you sorry for?', 'Đèn bật, không nhạc nền. Anh xin lỗi vì cái gì?'), mood: 'serious' },
     L('ah', 2, 'them', 'You changed the scene without telling me.', 'Anh đổi cảnh mà không báo em.'),
     { ...L('ah', 3, 'them', 'Take two, then. This time, send me the script first.', 'Vậy quay lại lần hai. Lần này gửi em kịch bản trước nhé.'), mood: 'gentle' },
-    { ...L('ah', 4, 'them', "A bit off the script, but I'll keep it. Next time, ask.", 'Hơi lệch kịch bản, nhưng em giữ lại. Lần sau nhớ hỏi.'), mood: 'tease' },
+    { ...L('ah', 4, 'them', "A bit off the script, but I'll keep it. Next time, ask.", 'Hơi lệch kịch bản, nhưng em giữ lại. Lần sau nhớ hỏi.'), mood: 'gentle' },
   ],
   blocks: [
     { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },

@@ -362,7 +362,7 @@ export const SUITOR: Suitor = {
             vi: 'Tuyệt. Để anh gọi lại báo thầy ấy là em đồng ý nhé?',
             points: -5,
             heard: false,
-            reply: [{ who: 'them', en: "No! I said I won't go. Put that phone down.", vi: 'Đừng! Em bảo em không đi mà. Đặt cái điện thoại đó xuống.', mood: 'worried' }],
+            reply: [{ who: 'them', en: "No! I said I won't go. Put that phone down.", vi: 'Đừng! Em bảo em không đi mà. Đặt cái điện thoại đó xuống.', mood: 'surprised' }],
           },
         ],
       },
@@ -423,12 +423,12 @@ export const SUITOR: Suitor = {
       // warm as the right answers. Walking out after the second chance (`claire-left-notes`) is the only way she ends it
       // (with the route's bond low); she lies to Daniel on the phone unless the notes were cut
       lines: [
-        { who: 'them', en: "Don't turn the big light on. Please.", vi: 'Đừng bật đèn lớn. Em xin anh.', mood: 'worried' },
+        { who: 'them', en: "Don't turn the big light on. Please.", vi: 'Đừng bật đèn lớn. Em xin anh.', mood: 'sad' },
         { who: 'them', en: "I finished it on Tuesday. It's good. It's really good.", vi: 'Em đọc xong từ thứ Ba. Hay lắm. Hay thật sự.', mood: 'sad' },
         { who: 'narr', vi: 'Cạnh bản thảo là một cây bút bi đỏ của quầy thu ngân, nắp vẫn đóng. Bạn chưa từng thấy cây bút mực nào nằm trên quầy này.' },
         { who: 'them', en: 'And then I wrote him notes. In pencil, like always.', vi: 'Rồi em viết nhận xét cho nó. Bằng bút chì, như mọi khi.', mood: 'thinking' },
         { who: 'them', en: "Sixty pages of notes. It's the red pen all over again.", vi: 'Sáu mươi trang nhận xét. Lại cây bút đỏ năm nào.', mood: 'sad', cg: 'claire-cg-sixty-pages' },
-        { who: 'them', en: "Tomorrow at nine I'll give it all to Professor Adeyemi. Let him tell Daniel.", vi: 'Chín giờ sáng mai em sẽ đưa hết cho giáo sư Adeyemi. Để ông ấy nói với Daniel.', mood: 'worried', unless: 'claire-cut-notes' },
+        { who: 'them', en: "Tomorrow at nine I'll give it all to Professor Adeyemi. Let him tell Daniel.", vi: 'Chín giờ sáng mai em sẽ đưa hết cho giáo sư Adeyemi. Để ông ấy nói với Daniel.', mood: 'neutral', unless: 'claire-cut-notes' },
         { who: 'them', en: 'I nearly gave it all to Professor Adeyemi. Behind his back.', vi: 'Em suýt nữa đã đưa hết cho giáo sư Adeyemi. Sau lưng nó.', mood: 'sad', if: 'claire-cut-notes' },
         { who: 'narr', vi: 'Điện thoại của tiệm reo. Hôm nay không phải Chủ nhật. Claire nhìn nó, rồi nhìn bạn, rồi tự nhấc máy.' },
         { who: 'other', as: 'school', en: "Claire? I know it's Friday. I can't sleep. Have you got to the end?", vi: 'Chị à? Em biết hôm nay là thứ Sáu. Em không ngủ được. Chị đọc tới cuối chưa?' },

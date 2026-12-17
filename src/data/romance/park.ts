@@ -915,7 +915,7 @@ export const SUITOR: Suitor = {
       title: 'Ngày tồi tệ của anh',
       scene: 'Chiều tối, bạn ngồi một mình trên chiếc ghế đá trong công viên.',
       lines: [
-        { who: 'them', en: 'Hey. Are you okay?', vi: 'Này anh. Anh ổn không?', mood: 'worried', outfit: 'everyday' },
+        { who: 'them', en: 'Hey. Are you okay?', vi: 'Này anh. Anh ổn không?', mood: 'nervous', outfit: 'everyday' },
         { who: 'narr', vi: 'Lily ngồi xuống cạnh bạn, đúng như bạn từng làm với Lily trên chiếc ghế này.' },
         { who: 'you', en: 'Bad day. Nothing went right.', vi: 'Một ngày tệ. Chẳng có gì suôn sẻ.' },
         { who: 'them', en: 'Do you want to talk about it? Or just sit?', vi: 'Anh muốn kể không? Hay chỉ ngồi thôi?', mood: 'gentle' },

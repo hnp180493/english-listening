@@ -38,7 +38,7 @@ export default function DramaStep({ step, name, profile, sound, onDone }: Props)
     <div className="town-love">
       <div className="town-love-head is-scene">
         <span className="town-love-face">
-          <Portrait placeId={shown as PlaceId} name={shownName} size={160} frame="bust" shape="card" fluid mood={face ?? openingMood(step.kind)} world outfit={wear ?? stepOutfit(step.kind)} pose={pose ?? stepPose(step.kind)} />
+          <Portrait placeId={shown as PlaceId} name={shownName} size={160} frame="bust" shape="card" fluid mood={face ?? openingMood(step.kind, step)} world outfit={wear ?? stepOutfit(step.kind)} pose={pose ?? stepPose(step.kind)} />
         </span>
         <h3 className="town-love-title">{step.label}</h3>
       </div>

@@ -492,7 +492,7 @@ const apologyHome: DramaScene = {
     { ...L('ah', 1, 'them', "There's one item today. What are you sorry for?", 'Hôm nay có đúng một mục. Anh xin lỗi vì chuyện gì?'), mood: 'serious' },
     L('ah', 2, 'them', "You changed the plan, and you didn't tell me.", 'Anh đổi kế hoạch mà không nói với em.'),
     { ...L('ah', 3, 'them', "Agreed. Item closed. Send me an invitation, and I'll accept it.", 'Nhất trí. Khép mục này. Gửi em lời mời đi, em sẽ nhận.'), mood: 'gentle' },
-    { ...L('ah', 4, 'them', "Almost. I'll fill in the rest. Next time, ask me first.", 'Gần đúng. Phần còn lại để em điền. Lần sau hỏi em trước nhé.'), mood: 'tease' },
+    { ...L('ah', 4, 'them', "Almost. I'll fill in the rest. Next time, ask me first.", 'Gần đúng. Phần còn lại để em điền. Lần sau hỏi em trước nhé.'), mood: 'gentle' },
   ],
   blocks: [
     { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },

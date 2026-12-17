@@ -40,7 +40,8 @@ export const MOOD_FALLBACK: Readonly<Record<PortraitMood, readonly PortraitMood[
   flustered: ['flustered', 'love', 'happy', 'neutral'],
   cry: ['cry', 'sad', 'neutral'],
   angry: ['angry', 'pout', 'sad', 'neutral'],
-  scared: ['scared', 'worried', 'surprised', 'neutral'],
+  // (never through 'worried': every resident's worried picture is a sheepish grin, a hand behind the head)
+  scared: ['scared', 'surprised', 'sad', 'neutral'],
   excited: ['excited', 'laugh', 'happy', 'neutral'],
   determined: ['determined', 'serious', 'neutral'],
   relieved: ['relieved', 'gentle', 'happy', 'neutral'],
@@ -51,8 +52,8 @@ export const MOOD_FALLBACK: Readonly<Record<PortraitMood, readonly PortraitMood[
   proud: ['proud', 'happy', 'neutral'],
   serious: ['serious', 'determined', 'neutral'],
   confused: ['confused', 'thinking', 'neutral'],
-  sorry: ['sorry', 'worried', 'sad', 'neutral'],
-  nervous: ['nervous', 'worried', 'neutral'],
+  sorry: ['sorry', 'sad', 'neutral'],
+  nervous: ['nervous', 'thinking', 'neutral'],
   hurt: ['hurt', 'cry', 'sad', 'neutral'],
 };
 

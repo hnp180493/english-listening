@@ -479,7 +479,7 @@ const apologyHome: DramaScene = {
     { ...L('ah', 1, 'them', 'Okay, five minutes. Tell me what you did.', 'Được, năm phút. Anh nói xem anh đã làm gì.'), mood: 'serious' },
     L('ah', 2, 'them', "You didn't give me a choice.", 'Anh không cho em lựa chọn nào cả.'),
     { ...L('ah', 3, 'them', 'Good. Prescription. One question before every front door.', 'Tốt. Đơn thuốc đây. Trước mỗi cánh cửa, hỏi một câu.'), mood: 'gentle' },
-    { ...L('ah', 4, 'them', "Not the full answer, but you'll live. Ask me next time.", 'Chưa đủ ý, nhưng anh qua khỏi. Lần sau hỏi em nhé.'), mood: 'tease' },
+    { ...L('ah', 4, 'them', "Not the full answer, but you'll live. Ask me next time.", 'Chưa đủ ý, nhưng anh qua khỏi. Lần sau hỏi em nhé.'), mood: 'gentle' },
   ],
   blocks: [
     { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },

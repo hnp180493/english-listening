@@ -443,7 +443,7 @@ const quarrelHome: DramaScene = {
   title: 'Cãi nhau: dắt về nhà không nói trước',
   scene: 'Bạn dắt tay Ben vào nhà. Ben huýt sáo một tiếng, nhìn quanh như đi tham quan, nhưng không bước thêm.',
   lines: [
-    { ...L('qh', 1, 'them', 'Wow. A house tour. And I thought we were getting ice cream.', 'Chà. Tham quan nhà cơ à. Vậy mà anh tưởng mình đi ăn kem.'), mood: 'tease' },
+    { ...L('qh', 1, 'them', 'Wow. A house tour. And I thought we were getting ice cream.', 'Chà. Tham quan nhà cơ à. Vậy mà anh tưởng mình đi ăn kem.'), mood: 'confused' },
     L('qh', 2, 'them', 'No, I love it. Being led into houses is my favourite hobby.', 'Không, anh thích lắm. Bị dắt vào nhà là thú vui số một của anh.'),
     { ...L('qh', 3, 'them', "And nobody tells Ben. That's the best bit. Ben always finds out last.", 'Mà chẳng ai báo Ben. Phần hay nhất đấy. Ben lúc nào cũng biết sau cùng.'), mood: 'hurt' },
     L('qh', 4, 'them', 'So what did I win?', 'Vậy anh trúng giải gì đây?'),
@@ -492,7 +492,7 @@ const coldHome: DramaScene = {
   title: 'Ben còn giận',
   scene: 'Hôm sau ở tiệm, Ben chào bạn như chào khách lạ, cười hơi tươi quá.',
   lines: [
-    { ...L('ch', 1, 'them', 'Welcome to the shop. How can I help you today?', 'Chào mừng quý khách. Hôm nay quý khách cần gì ạ?'), mood: 'tease' },
+    { ...L('ch', 1, 'them', 'Welcome to the shop. How can I help you today?', 'Chào mừng quý khách. Hôm nay quý khách cần gì ạ?'), mood: 'neutral' },
     L('ch', 2, 'them', "Ice cream's half price. We never did get any.", 'Kem đang giảm nửa giá. Hôm đó rốt cuộc mình có ăn đâu.'),
     L('ch', 3, 'them', "New rule. You tell me where we're going before I leave the shop.", 'Quy định mới. Em nói đi đâu rồi anh mới ra khỏi tiệm.'),
     L('ch', 4, 'them', 'Do you need a bag? No? Have a nice day.', 'Quý khách cần túi không? Không à? Chúc một ngày tốt lành.'),
@@ -508,7 +508,7 @@ const apologyHome: DramaScene = {
     { ...L('ah', 1, 'them', "The jokes are closed today. Tell me what you're sorry for.", 'Hôm nay anh ngừng bán chuyện đùa. Em nói xem em xin lỗi vì cái gì.'), mood: 'serious' },
     L('ah', 2, 'them', 'You told me last, when we were already inside.', 'Em báo anh sau cùng, lúc hai đứa đã vào trong nhà rồi.'),
     { ...L('ah', 3, 'them', 'Forgiven. Full price, no discount. Ice cream, now.', 'Tha rồi. Đúng giá, không bớt. Giờ đi ăn kem.'), mood: 'gentle' },
-    { ...L('ah', 4, 'them', 'Seven out of ten. Tell me first next time, and you get ten.', 'Bảy trên mười. Lần sau báo anh trước đi, rồi em được mười.'), mood: 'tease' },
+    { ...L('ah', 4, 'them', 'Seven out of ten. Tell me first next time, and you get ten.', 'Bảy trên mười. Lần sau báo anh trước đi, rồi em được mười.'), mood: 'gentle' },
   ],
   blocks: [
     { kind: 'say', lines: [id('ah', 1), id('ah', 2)] },
