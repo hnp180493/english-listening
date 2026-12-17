@@ -16,6 +16,7 @@ import {
   SRGBColorSpace,
   TubeGeometry,
   Vector3,
+  type SkinnedMesh,
   type Texture,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -241,12 +242,21 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
   }
   // her own trousers: what lies above the new top's hem line is left out (like her own shirt), so nothing pokes through it
   const trimmed: { geo: BufferGeometry; index: BufferGeometry['index'] }[] = [];
+  const putAway: SkinnedMesh[] = [];
   if (st.kind !== 'sundress') {
-    const hemLine = st.kind === 'sweater' ? b.legTop - T * 0.055 : st.kind === 'blouse' ? b.legTop - T * 0.075 : b.legTop - T * 0.07;
+    const hemLine = st.kind === 'sweater' || st.kind === 'pullover' ? b.legTop - T * 0.055 : st.kind === 'blouse' ? b.legTop - T * 0.075 : st.kind === 'layers' ? b.legTop - T * 0.03 : st.kind === 'wrap' ? b.legTop - T * 0.06 : b.legTop - T * 0.07;
     const cut = hemLine + T * 0.012;
+    const matsOf = (m: SkinnedMesh): string[] => (Array.isArray(m.material) ? m.material : [m.material]).map((x) => x?.name ?? '');
+    const longTrousers = scan.clothMeshes.some((m) => m.visible && matsOf(m).every((n) => /Slacks/i.test(n)));
     for (const m of scan.clothMeshes) {
-      const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((x) => x?.name ?? '');
+      const mats = matsOf(m);
       if (!m.visible || hidden.includes(m) || !mats.every((n) => /Bottoms|Slacks/i.test(n))) continue;
+      // (a pair of shorts under long trousers: put away whole, or its waist shows under a short top)
+      if (longTrousers && mats.every((n) => !/Slacks/i.test(n))) {
+        m.visible = false;
+        putAway.push(m);
+        continue;
+      }
       const at = scan.srcs.findIndex((x) => x.mesh === m);
       if (at < 0) continue;
       const base = scan.srcs[at].base;
@@ -594,6 +604,118 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
   const knit = knitTexture();
   const fleece = fleeceTexture();
 
+  /** A chunky knitted scarf wound round the neck and over the shoulders, a tail hanging down the front on her left. */
+  const scarf = (color: string): void => {
+    const sm = toon(color, darker(color, 0.7, 0.04), { map: knit, rim: 0.2, toony: 0.55 });
+    const C = 61;
+    const R = 9;
+    const yc = b.neckY + T * 0.002;
+    // two loops: one high round the neck, one lower and fuller at the front, so it reads as a chunky wrap
+    for (const loop of [0, 1]) {
+      const geo = gridGeometry(
+        R,
+        C,
+        true,
+        (i, j) => {
+          const a = (i / (C - 1)) * TAU;
+          const ph = (j / (R - 1)) * TAU;
+          const rr = T * (loop ? 0.017 : 0.02) * (1 + 0.1 * Math.sin(a * 7 + 0.8 + loop));
+          const drop = loop ? T * 0.026 * (0.5 + 0.5 * Math.cos(a)) : 0;
+          const y = yc - drop + Math.sin(ph) * rr * 0.95;
+          // (it sits round the neck, over the collar of what is under it)
+          const r = T * 0.04 + rr + (loop ? T * 0.006 : 0) + Math.cos(ph) * rr;
+          return [Math.sin(a) * r, y, tableCz(torso, y) + Math.cos(a) * r];
+        },
+        (i, j) => [(i / (C - 1)) * 7, (j / (R - 1)) * 2],
+      );
+      kit.add(geo, shouldered(geo), sm);
+    }
+    const R2 = 12;
+    const tail = gridGeometry(
+      R2,
+      6,
+      false,
+      (i, j) => {
+        const y = yc - T * 0.03 - (j / (R2 - 1)) * T * 0.16;
+        const a = 0.34 + (i / 5 - 0.5) * 0.3 + 0.05 * (j / (R2 - 1));
+        return ring(y, a, T * 0.052 + T * 0.006 * Math.sin((i / 5) * Math.PI));
+      },
+      (i, j) => [(i / 5) * 1.5, (j / (R2 - 1)) * 3],
+    );
+    kit.add(tail, spined(tail), sm);
+  };
+
+  /** An open hip-length cardigan: round the shoulders, open at the front with ribbed bands, long sleeves with cuffs. */
+  const openCardigan = (color: string, cardHem: number): void => {
+    const cardMat = toon(color, darker(color, 0.76, 0.03), { map: knit, rim: 0.16, toony: 0.6 });
+    const bandMat = toon(darker(color, 0.97), darker(color, 0.74, 0.03), { map: knit, rim: 0.16, toony: 0.6 });
+    const cardTop = b.neckY + T * 0.004;
+    const opening = (y: number): number => 0.3 + 0.34 * smooth(cardHem, cardTop, y);
+    const cease = (y: number, a: number): number => off * 3.3 + T * 0.006 + hipSide(y, a);
+    tube(() => cardTop, () => cardHem, (y, a) => cease(y, a), cardMat, [4, 2], { rows: 20, cols: 57, gap: opening });
+    for (const sd of [-1, 1]) {
+      const R = 16;
+      const geo = gridGeometry(
+        R,
+        3,
+        false,
+        (i, j) => {
+          const y = cardTop + ((cardHem - cardTop) * j) / (R - 1);
+          const a = sd * (opening(y) - 0.07 * (i / 2) + 0.02);
+          return ring(y, a, cease(y, a) + T * 0.002 - (i === 2 ? T * 0.001 : 0));
+        },
+        (i, j) => [i / 2, j / (R - 1)],
+      );
+      kit.add(geo, spined(geo), bandMat);
+    }
+    {
+      const C = 57;
+      const geo = gridGeometry(
+        3,
+        C,
+        false,
+        (i, j) => {
+          const g = opening(cardHem);
+          const a = g + (i / (C - 1)) * (TAU - 2 * g);
+          return ring(cardHem + T * 0.003 - j * T * 0.016, a, cease(cardHem, a) + T * 0.001 + (j === 0 ? 0 : -T * 0.001));
+        },
+        (i, j) => [(i / (C - 1)) * 4, j / 2],
+      );
+      kit.add(geo, spined(geo), bandMat);
+    }
+    for (const side of ['left', 'right'] as const) {
+      sleeve(side, { upper: 1, to: 0.9, ease: (t) => off * 2.8 + T * (0.012 - 0.005 * t), mat: cardMat, tile: T * 0.1 });
+      cuffBand(side, 0.8, 1.05, off * 2.8 + T * 0.008, bandMat);
+    }
+  };
+
+  /** A thin chain of small beads round the neck falling to a drop (Emma's pendant). */
+  const pendant = (color: string, hang: number): void => {
+    const beads: BufferGeometry[] = [];
+    const pts: Vector3[] = [];
+    const N = 48;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * TAU;
+      const f = Math.abs(fromFront(a));
+      const y = b.neckY - T * 0.012 - hang * Math.pow(Math.cos((Math.min(f, 0.9) / 0.9) * Math.PI * 0.5), 1.5);
+      pts.push(new Vector3(...ring(y, a, off * 0.6 + T * 0.005)));
+    }
+    const curve = new CatmullRomCurve3(pts, true);
+    for (let i = 0; i < 70; i++) {
+      const q = curve.getPointAt(i / 70);
+      const sph = new SphereGeometry(T * 0.0024, 6, 5);
+      sph.translate(q.x, q.y, q.z);
+      beads.push(sph);
+    }
+    const front = curve.getPointAt(0);
+    const drop = new SphereGeometry(T * 0.0072, 10, 8);
+    drop.translate(front.x, front.y - T * 0.006, front.z + T * 0.003);
+    beads.push(drop);
+    const merged = mergeGeometries(beads);
+    for (const g of beads) g.dispose();
+    if (merged) kit.add(merged, spined(merged), toon(color, darker(color, 0.7, 0.02), { rim: 0.4, emissive: darker(color, 0.12), toony: 0.6, shift: -0.05 }), false);
+  };
+
   /* ---------------------------------------------------------------------------------------------------------------- */
   if (st.kind === 'sweater') {
     // Lily's date: a white tee under an oversized lilac knit sweater, wide at the neck and slipping off one shoulder
@@ -827,6 +949,124 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
   }
 
   /* ---------------------------------------------------------------------------------------------------------------- */
+  if (st.kind === 'hoodie' && st.scarf) scarf(st.scarf);
+
+  /* ---------------------------------------------------------------------------------------------------------------- */
+  if (st.kind === 'pullover') {
+    // a round-neck ribbed pullover, long sleeves with ribbed cuffs and hem (Emma's and Sarah's home, Mia's date)
+    const mat = toon(st.color, darker(st.color, 0.7, 0.05), { map: knit, rim: 0.16, toony: 0.55 });
+    const ribMat = toon(darker(st.color, 0.96), darker(st.color, 0.66, 0.05), { map: knit, rim: 0.14, toony: 0.55 });
+    const neckTop = b.neckY + T * 0.002;
+    const edge = (a: number): number => neckTop - T * 0.014 * Math.max(0, 1 - Math.abs(fromFront(a)) / 0.8);
+    const hemY = b.legTop - T * 0.055;
+    const ease = (y: number): number => off * 3.2 + T * 0.006 + T * 0.006 * smooth(b.shoulderY - T * 0.2, hemY, y) + T * 0.012 * smooth(b.legTop + T * 0.02, hemY, y);
+    tube(edge, () => hemY, (y, a) => ease(y) + hipSide(y, a), mat, [4, 2], { rows: 26, cols: 65 });
+    {
+      const C = 65;
+      const geo = gridGeometry(4, C, true, (i, j) => {
+        const a = (i / (C - 1)) * TAU;
+        const e = edge(a);
+        const s = j / 3;
+        return ring(e + T * 0.005 - s * T * 0.024, a, ease(e) + T * 0.002 + T * 0.004 * Math.sin(s * Math.PI * 0.9));
+      }, (i, j) => [(i / (C - 1)) * 6, j / 3]);
+      kit.add(geo, shouldered(geo), ribMat);
+    }
+    {
+      const C = 65;
+      const geo = gridGeometry(4, C, true, (i, j) => ring(hemY + T * 0.034 - (j * T * 0.034) / 3, (i / (C - 1)) * TAU, ease(hemY) + hipSide(hemY, (i / (C - 1)) * TAU) - T * 0.004 + (j === 0 ? 0.004 * T : 0)), (i, j) => [(i / (C - 1)) * 4, j / 3]);
+      kit.add(geo, spined(geo), ribMat);
+    }
+    for (const side of ['left', 'right'] as const) {
+      sleeve(side, { upper: 1, to: 0.9, ease: (t) => off * 2.8 + T * (0.014 - 0.006 * t), mat, tile: T * 0.09 });
+      cuffBand(side, 0.8, 1.1, off * 2.8 + T * 0.01, ribMat);
+    }
+    if (st.scarf) scarf(st.scarf);
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------------- */
+  if (st.kind === 'layers') {
+    // a top under an open cardigan: a camisole with a square neckline, or a collared blouse with a small pin
+    const underMat = toon(st.under, darker(st.under, 0.78, 0.02), { rim: 0.12, toony: 0.55 });
+    const collar = st.neck === 'collar';
+    const vTop = b.neckY + T * 0.002;
+    const vDeep = b.neckY - T * 0.075;
+    const sqY = b.neckY - T * 0.05;
+    const edge = (a: number): number => {
+      const f = Math.abs(fromFront(a));
+      if (collar) return vTop + (vDeep - vTop) * Math.max(0, 1 - f / 0.5);
+      return sqY + (vTop - sqY) * smooth(0.5, 0.8, f);
+    };
+    const hemY = b.legTop - T * 0.03;
+    const out = (y: number, a: number): number => off * 1.9 + T * 0.002 + hipSide(y, a) * 0.6;
+    tube(edge, () => hemY, out, underMat, [1, 1], { rows: 22, cols: 65 });
+    if (collar) {
+      const C = 65;
+      const geo = gridGeometry(3, C, true, (i, j) => {
+        const a = (i / (C - 1)) * TAU;
+        const e = edge(a);
+        return ring(e + T * 0.009 - j * T * 0.014, a, out(e, a) + T * 0.003 + (j === 0 ? T * 0.003 : 0));
+      }, (i, j) => [i / (C - 1), j / 2]);
+      kit.add(geo, shouldered(geo), toon(darker(st.under, 1.03), darker(st.under, 0.76, 0.02), { rim: 0.14, toony: 0.55 }));
+    }
+    // her own skin over what her sample paints on the chest, up to the neck
+    {
+      const chestSet = new Set(['chest', 'upperChest', 'leftShoulder', 'rightShoulder', 'neck'].map((n) => H(n as Human)));
+      const cz0 = tableCz(torso, b.shoulderY);
+      const lowY = (collar ? vDeep : sqY) - T * 0.1;
+      skinCover((k) => chestSet.has(scan.dom[k]) && scan.pos[k * 3 + 1] > lowY && scan.pos[k * 3 + 1] < b.neckY + T * 0.012 && scan.pos[k * 3 + 2] > cz0 - T * 0.03);
+    }
+    openCardigan(st.cardigan, b.legTop - T * 0.055);
+    if (st.pendant) pendant(st.pendant, T * 0.034);
+    if (st.pin) {
+      // a small duck pin on her left lapel (+x): a round body, a head, a beak
+      const parts: BufferGeometry[] = [];
+      const [px, py, pz] = ring(b.shoulderY - T * 0.1, 0.98, off * 3.3 + T * 0.012);
+      const body = new SphereGeometry(T * 0.0085, 10, 8);
+      body.translate(px, py, pz);
+      const head = new SphereGeometry(T * 0.0058, 10, 8);
+      head.translate(px + T * 0.003, py + T * 0.0085, pz + T * 0.002);
+      parts.push(body, head);
+      const merged = mergeGeometries(parts);
+      for (const g of parts) g.dispose();
+      if (merged) kit.add(merged, spined(merged), toon(st.pin, darker(st.pin, 0.72, 0.02), { rim: 0.3, toony: 0.6, emissive: darker(st.pin, 0.1) }), false);
+      const beak = new SphereGeometry(T * 0.0028, 6, 5);
+      beak.translate(px + T * 0.008, py + T * 0.0082, pz + T * 0.003);
+      kit.add(beak, spined(beak), toon('#e8822a', '#a65a1a', { rim: 0.2 }), false);
+    }
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------------- */
+  if (st.kind === 'wrap') {
+    // a loose V-neck wrap top, long wide sleeves with a narrow cuff (Kim's home)
+    const mat = toon(st.color, darker(st.color, 0.72, 0.04), { rim: 0.16, toony: 0.55 });
+    const trim = toon(darker(st.color, 1.05), darker(st.color, 0.7, 0.04), { rim: 0.18, toony: 0.55 });
+    const vTop = b.neckY + T * 0.002;
+    const vDeep = b.neckY - T * 0.1;
+    const edge = (a: number): number => vTop + (vDeep - vTop) * Math.max(0, 1 - Math.abs(fromFront(a)) / 0.62);
+    const hemY = b.legTop - T * 0.06;
+    const out = (y: number, a: number): number => off * 2.8 + T * 0.006 + T * 0.008 * smooth(b.shoulderY - T * 0.2, hemY, y) + hipSide(y, a) + T * 0.01 * smooth(b.legTop + T * 0.02, hemY, y);
+    tube(edge, () => hemY, out, mat, [1, 1], { rows: 24, cols: 73 });
+    {
+      const C = 73;
+      const geo = gridGeometry(2, C, true, (i, j) => {
+        const a = (i / (C - 1)) * TAU;
+        const e = edge(a);
+        return ring(e - j * T * 0.009, a, out(e, a) + T * 0.002);
+      }, (i, j) => [i / (C - 1), j]);
+      kit.add(geo, shouldered(geo), trim);
+    }
+    for (const side of ['left', 'right'] as const) {
+      sleeve(side, { upper: 1, to: 0.9, ease: (t) => off * 2.8 + T * (0.016 - 0.008 * t), mat, tile: T * 0.12 });
+      cuffBand(side, 0.8, 1.06, off * 2.8 + T * 0.008, trim);
+    }
+    {
+      const chestSet = new Set(['chest', 'upperChest', 'leftShoulder', 'rightShoulder', 'neck'].map((n) => H(n as Human)));
+      const cz0 = tableCz(torso, b.shoulderY);
+      skinCover((k) => chestSet.has(scan.dom[k]) && scan.pos[k * 3 + 1] > vDeep - T * 0.12 && scan.pos[k * 3 + 1] < b.neckY + T * 0.012 && scan.pos[k * 3 + 2] > cz0 - T * 0.03);
+    }
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------------- */
   if (st.kind === 'sundress') {
     // Lily's home: a pale yellow sundress with a sunflower print on thin straps, a short white cardigan, a sunflower
     const printMap = printTexture(st.color, st.print);
@@ -1055,7 +1295,7 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     }
 
     // a sunflower in her flower band, over her left ear (+x), as the wedding's
-    {
+    if (st.flower) {
       const yt = b.neckY + (head.top - b.neckY) * 0.62;
       const zt = head.back + (head.front - head.back) * 0.4;
       let m = -Infinity;
@@ -1115,6 +1355,7 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
       updates.length = 0;
       for (const m of hidden) m.visible = true;
       for (const t of trimmed) t.geo.setIndex(t.index);
+      for (const m of putAway) m.visible = true;
       kit.dispose();
     },
   };

@@ -603,7 +603,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   const putWedding = (role: WeddingRole | null): void => {
     if ((weddingWear?.role ?? null) === role) return;
     // (the everyday pieces put away meanwhile: no doctor's coat or apron over a gown)
-    for (const m of garments.meshes) m.visible = !role;
+    for (const m of garments.meshes) m.visible = !role && !outfitWear;
     if (weddingWear) {
       const gone = new Set<unknown>(weddingWear.d.materials);
       for (let i = tinted.length - 1; i >= 0; i--) if (gone.has(tinted[i].m)) tinted.splice(i, 1);
@@ -628,11 +628,19 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       outfitWear.d.dispose();
       outfitWear = null;
     }
-    if (!want) return;
+    // (no apron or doctor's coat over a date's or a home's clothes)
+    const syncGarments = (): void => {
+      for (const m of garments.meshes) m.visible = !ch.wedding && !outfitWear;
+    };
+    if (!want) {
+      syncGarments();
+      return;
+    }
     const d = dressOutfit(want, vrm, holder, measures, rig0, ch.id);
     if (!d) return;
     for (const m of d.materials) tinted.push({ m, color: m.color.clone(), shade: m.shadeColorFactor.clone() });
     outfitWear = { scene: want, d };
+    syncGarments();
     ch.setNight(night);
   };
   const headFrame = head && headAt ? new Group() : null;

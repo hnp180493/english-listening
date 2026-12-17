@@ -2856,6 +2856,15 @@ bông hướng dương cài băng đô. Zoe date: áo satin hồng cổ V sâu, 
 và miếng patch cuộn phim. `Character3DPlus.setSceneOutfit('date' | 'home' | null)`; đồ cưới thắng khi đang mặc. Chưa nối vào
 cảnh nào. Xem: `#/duyet-k7q2m9x4?outfits=park,cinema` (`&big`; `?outfits=park.date` một bộ).
 
+Bước 2 (cùng ngày): Emma (`cafe`), Mia (`friend`), Sarah (`office`), Kim (`clinic`). Thêm các kiểu `pullover` (cổ tròn gân,
+có khăn tùy chọn), `layers` (áo trong + cardigan mở: camisole cổ vuông hoặc sơ mi cổ bẻ, mặt dây chuyền / ghim vịt),
+`wrap` (áo quấn cổ V, tay dài). Emma date: cardigan hồng, camisole kem, mặt dây vàng; home: áo len hồng. Mia date: áo len
+tím + khăn len kem to; home: hoodie tím + khăn hồng. Sarah date: cardigan xanh cổ vịt, sơ mi kem, ghim vịt vàng; home: áo
+len xám. Kim date: váy yếm vàng hoa hướng dương + cardigan kem (kiểu `sundress` của Lily, không có hoa cài tóc); home: áo
+quấn xanh nhạt. Khi mặc đồ thì tạp dề / áo blouse / ống nghe của `vrmGarments` cũng được giấu (như đồ cưới). Quần của avatar:
+tam giác nằm trên đường gấu áo bị bỏ (trả lại khi cởi), và cái quần ngắn lót trong (Bottoms) bị giấu hẳn khi avatar có quần dài
+(Slacks). Hông phình nhẹ hai bên (`hipSide`) vì da và quần ở đó rộng hơn bảng đo thân.
+
 ## 16. Phụ quầy cà phê: the short game to come back for (2026-11-24)
 
 The owner asked: "thị trấn có bao nhiêu game này thôi hả? không có game gì gây nghiện giữ chân người học à", and when
@@ -5169,6 +5178,17 @@ Westbay before its AFK City towers.
 
 **Not measured:** what a level does on a real GPU, and so how smooth the town is on a real laptop or phone. Everything
 here ran on the software renderer; only the CPU side and the draw calls are measured numbers.
+
+**Heat on a phone (2026-12-17).** Owner: "mobile chơi một lúc là bị nóng máy, chơi này nhẹ chứ có phải game aaa đâu".
+What heats a phone is drawing every screen frame (120 a second on many phones), not one slow frame, and the step down
+above fires only on slow frames: a phone that holds 60 heats quietly forever. So every level now carries a frame cap
+(`graphics.ts flagsFor(level, device)`): on a phone Thấp / Vừa draw 30 frames a second, Cao / Rất cao 60; on a desktop
+every level draws 60 and Rất cao as many as the screen shows. The slow/fast marks of the step down follow the cap
+(`engine3d measure`), so a capped device is never read as slow and stepped down. While a panel is over the town on a
+view 720 px or narrower (the panel covers the stage there) it draws about 10 frames a second instead of 30
+(`PAUSED_NARROW_MS`). The renderer asks a phone for the browser's default GPU profile, not 'high-performance'
+(`powerPreference`). The sim runs on the time passed, so the game's pace is the same under any cap. Not measured on a
+real phone (none here): the caps are arithmetic, the heat itself was not.
 
 ## 39. No old body beside the avatars (2026-12-11)
 
