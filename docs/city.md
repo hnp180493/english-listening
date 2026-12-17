@@ -412,7 +412,7 @@ From the second visits, the outings, the later districts' episodes and talks. La
   mum. Rico, twelve, was meant to be holding his other hand.
 - **Leo**: Amira's corner of the square used to be the seed stall where their mum sent him for sunflower seeds. He buys
   two hundred lanterns a year from Sol and fetches them in three slow trips; Sol taught him to make Maya's.
-- **Ben**: his first comic, "Captain Biscuit" no. 1, is in a blue box on Frank's stall, the one thing not for sale.
+- **Ben**: his first comic, "Captain Biscuit" no. 1, is in a blue box on Frank's stall, the one thing not for sale. *(Until Ben's golden episode, docs/town.md §45: Frank sells it to pay the shop's 1,140 dollars of unrecorded credit. From then on the box is gone from the stall, "out on loan". The earlier visit `cv-shop-2` stays as a memory of before.)*
 - **Emma**: her grandma's café, behind a yellow door, is a key cutter's now, across from Tess's cart. Her one tip to
   Tess for the lemon cake: eggs at room temperature.
 - **Zoe**: at fifteen she saved for one book at Harbour Press and read it on the floor; Claire remembers. She filmed

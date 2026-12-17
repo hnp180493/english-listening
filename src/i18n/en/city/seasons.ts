@@ -471,7 +471,7 @@ const seasons: Record<string, string> = {
   'Bạn có ở đó mà, phải không? Ở văn phòng nó ấy?': 'You were there, weren\'t you? In his office?',
   'Có ạ. Tôi tiếc quá, bác Frank.': 'Yes. I\'m really sorry, Frank.',
   'Colin! Tôi cho thằng nhóc đó việc làm đầu tiên. Tôi nuôi nó bằng bim bim suốt hai năm!': 'Colin! I gave that lad his first job. I fed him crisps for two years!',
-  'Ngồi xuống đi, kẻo ông hất cái hộp xanh rơi khỏi sạp bây giờ.': 'Sit down, or you\'ll knock the blue box off the stall.',
+  'Ngồi xuống đi, kẻo ông hất cả cái sạp bây giờ.': 'Sit down, or you\'ll knock the whole stall over.',
   'Tôi sẽ lên văn phòng nó. Tôi sẽ nói thẳng vào đôi giày bóng lộn của nó.': 'I\'ll go to his office. I\'ll say it straight to his gleaming shoes.',
   'Rồi nói gì? Nó là quản lý vùng. Còn ông là ông già có cái sạp.': 'And say what? He\'s a regional manager. You\'re an old man with a stall.',
   'Ba mươi năm, Hal ạ. Tấm biển trên cửa đó tôi tự tay sơn.': 'Thirty years, Hal. I painted the sign above that door with my own hands.',

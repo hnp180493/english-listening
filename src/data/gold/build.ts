@@ -58,6 +58,7 @@ export interface GoldDef {
   kept?: string;
   lines: (Spec | Spec[])[];
   /** The learner's character is a woman in every version (Ben's). */
+  player?: 'female';
   learn?: FactId[];
 }
 
@@ -108,6 +109,7 @@ export function gold(def: GoldDef): StoryEpisode {
     when: def.when,
     ...(def.world ? { world: def.world.map(([who, text, vi], k) => ({ id: `${def.placeId}-gold-w${k + 1}`, who, text, vi })) } : {}),
     ...(def.kept ? { kept: def.kept } : {}),
+    ...(def.player ? { player: def.player } : {}),
   };
   return {
     id,

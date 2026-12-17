@@ -24,7 +24,8 @@ import realClips from './content/realClips';
 import rideShouts from './content/rideShouts';
 import school from './content/school';
 import sentences from './content/sentences';
+import shop from './content/shop';
 import square from './content/square';
 import station from './content/station';
 
-export default mergeDictionaries({ benchmark, board, cafe, cg, cgCinema, chunks, cinema, clinic, courseIndex, courseIrregular, courseLoanwords, courseSpelling, friend, home, lessons, office, pairs, park, phone, realClips, rideShouts, school, sentences, square, station });
+export default mergeDictionaries({ benchmark, board, cafe, cg, cgCinema, chunks, cinema, clinic, courseIndex, courseIrregular, courseLoanwords, courseSpelling, friend, home, lessons, office, pairs, park, phone, realClips, rideShouts, school, sentences, shop, square, station });
