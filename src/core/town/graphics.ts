@@ -40,7 +40,8 @@ export interface GfxFlags {
   nightGlow: boolean;
   /** Westbay's sea landmarks: the island, the ships, the turbines. */
   seaLandmarks: boolean;
-  /** At most this many frames a second (0: as many as the screen shows). */
+  /** At most this many frames a second (0: as many as the screen shows). What heats a phone is drawing every screen
+   * frame (120 on many), not one slow frame: flagsFor caps a phone harder. */
   frameCap: number;
   /** Westbay's towers: each window drawn (false) or only their average shade and glow (true, the cheap form). */
   facadeLite: boolean;
@@ -49,14 +50,21 @@ export interface GfxFlags {
 const FLAGS: Record<GfxLevel, GfxFlags> = {
   // the CPU draws every pixel: half the pixels each way (a quarter of the work, scaled up by the browser), 30 frames at most
   min: { level: 'min', pixelRatioMin: 0.5, pixelRatioMax: 0.5, shadows: false, shadowSize: 1024, antialias: false, grade: false, treeShare: 0.3, farCityReach: 16, nightGlow: false, seaLandmarks: false, frameCap: 30, facadeLite: true },
-  low: { level: 'low', pixelRatioMin: 0.75, pixelRatioMax: 1, shadows: false, shadowSize: 1024, antialias: false, grade: false, treeShare: 0.5, farCityReach: 38, nightGlow: false, seaLandmarks: false, frameCap: 0, facadeLite: false },
-  medium: { level: 'medium', pixelRatioMin: 1, pixelRatioMax: 1.5, shadows: true, shadowSize: 1024, antialias: true, grade: true, treeShare: 0.8, farCityReach: 64, nightGlow: true, seaLandmarks: true, frameCap: 0, facadeLite: false },
-  high: { level: 'high', pixelRatioMin: 1, pixelRatioMax: 2, shadows: true, shadowSize: 2048, antialias: true, grade: true, treeShare: 1, farCityReach: 96, nightGlow: true, seaLandmarks: true, frameCap: 0, facadeLite: false },
+  low: { level: 'low', pixelRatioMin: 0.75, pixelRatioMax: 1, shadows: false, shadowSize: 1024, antialias: false, grade: false, treeShare: 0.5, farCityReach: 38, nightGlow: false, seaLandmarks: false, frameCap: 60, facadeLite: false },
+  medium: { level: 'medium', pixelRatioMin: 1, pixelRatioMax: 1.5, shadows: true, shadowSize: 1024, antialias: true, grade: true, treeShare: 0.8, farCityReach: 64, nightGlow: true, seaLandmarks: true, frameCap: 60, facadeLite: false },
+  high: { level: 'high', pixelRatioMin: 1, pixelRatioMax: 2, shadows: true, shadowSize: 2048, antialias: true, grade: true, treeShare: 1, farCityReach: 96, nightGlow: true, seaLandmarks: true, frameCap: 60, facadeLite: false },
   ultra: { level: 'ultra', pixelRatioMin: 1.5, pixelRatioMax: 2.5, shadows: true, shadowSize: 4096, antialias: true, grade: true, treeShare: 1, farCityReach: 120, nightGlow: true, seaLandmarks: true, frameCap: 0, facadeLite: false },
 };
 
-export function flagsFor(level: GfxLevel): GfxFlags {
-  return { ...FLAGS[level] };
+/**
+ * What `level` turns on. On a phone the cap is lower (owner, 2026-12-17: "mobile chơi một lúc là bị nóng máy"):
+ * Thấp / Vừa draw 30 frames a second, Cao / Rất cao 60; a desktop draws 60, Rất cao as many as the screen shows.
+ * The game's pace never hangs on the cap: the sim runs on the time passed.
+ */
+export function flagsFor(level: GfxLevel, device: { phone?: boolean } = {}): GfxFlags {
+  const f = { ...FLAGS[level] };
+  if (device.phone && level !== 'min') f.frameCap = level === 'high' || level === 'ultra' ? 60 : 30;
+  return f;
 }
 
 /** The pixel ratio a screen of `dpr` is drawn at on this level. */

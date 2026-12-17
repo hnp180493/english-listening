@@ -13,11 +13,17 @@ export type OutfitStyle =
   /** Lily's date: an oversized knit sweater slipping off a shoulder, over a white T-shirt. */
   | { kind: 'sweater'; color: string; tee: string; slip: 'left' | 'right' }
   /** Lily's home: a sundress with a small flower print on thin straps, a short cardigan over her shoulders. */
-  | { kind: 'sundress'; color: string; print: string; cardigan: string; flower: string }
+  | { kind: 'sundress'; color: string; print: string; cardigan: string; flower?: string }
   /** Zoe's date: a satin blouse with a deep V and flutter sleeves, a pearl necklace. */
   | { kind: 'blouse'; color: string; pearls: boolean }
   /** Zoe's home: an oversized hoodie with a patch on the chest. */
-  | { kind: 'hoodie'; color: string; patch: boolean };
+  | { kind: 'hoodie'; color: string; patch: boolean; scarf?: string }
+  /** A round-neck ribbed pullover, long sleeves; maybe a chunky scarf round the neck (Emma, Sarah, Mia). */
+  | { kind: 'pullover'; color: string; scarf?: string }
+  /** An open cardigan over a top: a camisole with a square neckline or a collared blouse (Emma's and Sarah's dates). */
+  | { kind: 'layers'; under: string; neck: 'square' | 'collar'; cardigan: string; pendant?: string; pin?: string }
+  /** A loose V-neck wrap top with long sleeves (Kim's home). */
+  | { kind: 'wrap'; color: string };
 
 /** By place id (the same ids the portraits use: park = Lily, cinema = Zoe). */
 export const OUTFIT_OF: Readonly<Record<string, Partial<Record<SceneOutfit, OutfitStyle>>>> = {
@@ -31,6 +37,26 @@ export const OUTFIT_OF: Readonly<Record<string, Partial<Record<SceneOutfit, Outf
   cinema: {
     date: { kind: 'blouse', color: '#f0a6b6', pearls: true },
     home: { kind: 'hoodie', color: '#f1e5cc', patch: true },
+  },
+  // Emma (cafe): a pink open cardigan over a cream camisole with a gold pendant; a pink ribbed pullover
+  cafe: {
+    date: { kind: 'layers', under: '#f6ecd6', neck: 'square', cardigan: '#f1b4c0', pendant: '#e7b23c' },
+    home: { kind: 'pullover', color: '#f0a9b8' },
+  },
+  // Mia (friend): a lilac sweater with a big cream knitted scarf; a lilac hoodie with a pink scarf
+  friend: {
+    date: { kind: 'pullover', color: '#b99ad8', scarf: '#f1e8d6' },
+    home: { kind: 'hoodie', color: '#c4aee6', patch: false, scarf: '#f2a9c4' },
+  },
+  // Sarah (office): a teal cardigan over a cream collared blouse with a yellow duck pin; a grey pullover
+  office: {
+    date: { kind: 'layers', under: '#f5ead3', neck: 'collar', cardigan: '#2f7f7c', pin: '#f5cf3a' },
+    home: { kind: 'pullover', color: '#b4b0ad' },
+  },
+  // Kim (clinic): a pale yellow sunflower sundress under a cream cardigan; a pale blue wrap top
+  clinic: {
+    date: { kind: 'sundress', color: '#f5e7a5', print: '#e6a91c', cardigan: '#f0e4cf' },
+    home: { kind: 'wrap', color: '#9fbfe8' },
   },
 };
 
