@@ -12,6 +12,7 @@ import { hatGeometry } from './hats';
 import { castLook, hashString, hasExtra, isCastId } from './looks';
 import { materials, setNightTint } from './materials';
 import { makeProp, type PropId, type PropRig } from './props';
+import type { SceneOutfit } from './outfits';
 import { CLASSIC_COLOURS, classicWeddingPieces, type WeddingRole } from './wedding';
 import { talkFaceOf } from '../../engine/talkFace';
 
@@ -63,6 +64,13 @@ export interface Character3DPlus extends Character3D {
    */
   setWedding(role: WeddingRole | null): void;
   readonly wedding: WeddingRole | null;
+  /**
+   * Dressed for a date or at home (./outfits.ts: the outfit their drawn portrait wears in that scene), or in everyday
+   * clothes (null). Only an avatar has these: the code body keeps what it wears, and only remembers the call so that an
+   * avatar put on meanwhile wears them (chars/vrmBody.ts).
+   */
+  setSceneOutfit(o: SceneOutfit | null): void;
+  readonly sceneOutfit: SceneOutfit | null;
   /**
    * An avatar's hair and clothes swing on their spring bones (chars/vrmBody.ts); false: they hold as they are (somebody
    * far from the middle of the view, or a light detail tier: ../detail.ts). Unset = they swing.
@@ -224,6 +232,7 @@ export function createPerson(id: CharacterId, look: CharacterLook = castLook(id)
   };
   let outfitNow: string | null = null;
   let weddingNow: WeddingRole | null = null;
+  let sceneOutfitNow: SceneOutfit | null = null;
   const setOutfit = (hex: string | null) => {
     outfitNow = hex;
     if (!baseTop || !topRanges.length || weddingNow) return;
@@ -414,6 +423,12 @@ export function createPerson(id: CharacterId, look: CharacterLook = castLook(id)
     setWedding,
     get wedding() {
       return weddingNow;
+    },
+    setSceneOutfit(o) {
+      sceneOutfitNow = o;
+    },
+    get sceneOutfit() {
+      return sceneOutfitNow;
     },
     ride: null,
     get hatId() {

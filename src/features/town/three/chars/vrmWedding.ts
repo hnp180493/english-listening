@@ -59,7 +59,7 @@ export { folds };
 /* Pure shapes (tested in ./vrmWedding.test.ts)                                                                       */
 /* ------------------------------------------------------------------------------------------------------------------ */
 
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 
 
 /** Ken Perlin's smoothstep. */
@@ -710,8 +710,8 @@ const HUMAN = [
   'rightFoot',
   'rightToes',
 ] as const satisfies readonly VRMHumanBoneName[];
-type Human = (typeof HUMAN)[number];
-const H = (n: Human): number => HUMAN.indexOf(n);
+export type Human = (typeof HUMAN)[number];
+export const H = (n: Human): number => HUMAN.indexOf(n);
 
 /** A bone an avatar may lack, and what stands in for it. */
 const FALLBACK: Partial<Record<Human, Human>> = {
@@ -739,7 +739,7 @@ const FALLBACK: Partial<Record<Human, Human>> = {
 };
 
 /** The avatar's vertices at rest in the holder's frame. */
-interface Scan {
+export interface Scan {
   n: number;
   pos: Float32Array;
   /** The surface's normal (welded across seams, so a copy pushed out along it does not split). */
@@ -761,10 +761,10 @@ interface Scan {
   srcs: { mesh: SkinnedMesh; base: number }[];
 }
 
-const SOFT = /hair|face|eye/i;
-const CLOTH = /cloth/i;
+export const SOFT = /hair|face|eye/i;
+export const CLOTH = /cloth/i;
 
-function scanBody(vrm: VRM, frame: Object3D): Scan {
+export function scanBody(vrm: VRM, frame: Object3D): Scan {
   frame.updateWorldMatrix(true, true);
   const inv = new Matrix4().copy(frame.matrixWorld).invert();
   const rawToHuman = new Map<Object3D, number>();
@@ -869,9 +869,9 @@ function scanBody(vrm: VRM, frame: Object3D): Scan {
 /* ------------------------------------------------------------------------------------------------------------------ */
 
 /** Weights of a vertex: up to four [bone, weight] (bone: a Kit's index). */
-type Skin = readonly (readonly [number, number])[];
+export type Skin = readonly (readonly [number, number])[];
 
-class Kit {
+export class Kit {
   readonly nodes: Object3D[] = [];
   readonly rels: Matrix4[] = [];
   readonly own: Bone[] = [];
@@ -973,7 +973,7 @@ class Kit {
 }
 
 /** A toon material like the avatar's, with a shade colour of its own (warm for white, cool and deep for a dark suit). */
-function toon(color: string, shade: string, o: { map?: Texture | null; transparent?: boolean; opacity?: number; rim?: number; toony?: number; shift?: number; emissive?: string } = {}): MToonMaterial {
+export function toon(color: string, shade: string, o: { map?: Texture | null; transparent?: boolean; opacity?: number; rim?: number; toony?: number; shift?: number; emissive?: string } = {}): MToonMaterial {
   const m = new MToonMaterial({
     color: new Color(color),
     shadeColorFactor: new Color(shade),
@@ -997,7 +997,7 @@ function toon(color: string, shade: string, o: { map?: Texture | null; transpare
 }
 
 /** A grid of points (rows × cols) as an indexed surface; `wrap`: its last column is its first (round a body). */
-function gridGeometry(rows: number, cols: number, wrap: boolean, at: (i: number, j: number) => readonly [number, number, number], uv: (i: number, j: number) => readonly [number, number]): BufferGeometry {
+export function gridGeometry(rows: number, cols: number, wrap: boolean, at: (i: number, j: number) => readonly [number, number, number], uv: (i: number, j: number) => readonly [number, number]): BufferGeometry {
   const pos = new Float32Array(rows * cols * 3);
   const uvs = new Float32Array(rows * cols * 2);
   for (let j = 0; j < rows; j++)
@@ -1040,7 +1040,7 @@ function gridGeometry(rows: number, cols: number, wrap: boolean, at: (i: number,
  * A copy of the avatar's own surface where `keep` holds for all three corners of a triangle, pushed out along its
  * normal by `out(k)` (k: the scan's vertex), with the scan's weights; uv from `uv(x, y, z)`.
  */
-function copySurface(scan: Scan, kit: Kit, keep: (k: number) => boolean, out: (k: number) => number, uv: (x: number, y: number, z: number) => readonly [number, number]): { geo: BufferGeometry; skin: Skin[] } | null {
+export function copySurface(scan: Scan, kit: Kit, keep: (k: number) => boolean, out: (k: number) => number, uv: (x: number, y: number, z: number) => readonly [number, number]): { geo: BufferGeometry; skin: Skin[] } | null {
   const map = new Map<number, number>();
   const idx: number[] = [];
   const t = scan.tris;
@@ -1113,7 +1113,7 @@ function copySurface(scan: Scan, kit: Kit, keep: (k: number) => boolean, out: (k
 }
 
 /** A pendulum (two angles) that a body's acceleration pushes and that settles back. */
-class Spring {
+export class Spring {
   x = 0;
   z = 0;
   vx = 0;
@@ -1144,7 +1144,7 @@ class Spring {
  * Follows a node in the world and tells how hard it is being pushed, in its own frame along `fwd` and `side`, in body
  * heights per s² (so a person's size does not matter).
  */
-class Push {
+export class Push {
   private p = new Vector3();
   private v = new Vector3();
   private a = new Vector3();
@@ -1197,14 +1197,14 @@ const SASH = '#eedfc4';
 const SHIRT = '#fbfbf8';
 const SHIRT_SHADE = '#c9ccd6';
 
-const darker = (hex: string, k: number, cool = 0): string => {
+export const darker = (hex: string, k: number, cool = 0): string => {
   const c = new Color(hex).multiplyScalar(k);
   c.b = Math.min(1, c.b + cool);
   return '#' + c.getHexString();
 };
 
 /** The bones along the spine: [kit index, the height it starts at]. */
-function spineChain(kit: Kit): [number, number][] {
+export function spineChain(kit: Kit): [number, number][] {
   const out: [number, number][] = [];
   for (const n of ['hips', 'spine', 'chest', 'upperChest', 'neck'] as const) {
     const i = kit.h(n);
@@ -1215,7 +1215,7 @@ function spineChain(kit: Kit): [number, number][] {
 }
 
 /** Weights along the spine at a height: each bone from its joint up, blended across a band round each joint. */
-function spineSkin(chain: readonly [number, number][], y: number, band: number): [number, number][] {
+export function spineSkin(chain: readonly [number, number][], y: number, band: number): [number, number][] {
   const t = chain.map(([, y0], k) => (k === 0 ? 1 : smooth(y0 - band, y0 + band, y)));
   const w = chain.map((_, k) => t[k] * t.slice(k + 1).reduce((p, x) => p * (1 - x), 1));
   return chain.map(([b], k) => [b, w[k]] as [number, number]).filter((p) => p[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4);
