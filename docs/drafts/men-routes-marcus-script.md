@@ -191,7 +191,7 @@ T {key} | I won't tell you, Mei. It isn't mine to tell. | Anh sẽ không nói v
 > T@moved | Thank you. I'd have said it badly. | Cảm ơn em. Anh sẽ nói dở lắm. | Thank you. I'd have said it badly.
 - b {pts=-5 miss} | He wants to tell you. Go on, Marcus. | Anh ấy muốn nói với bà. Nói đi anh, Marcus. | He wants to tell you. Go on, Marcus.
 > T@worried | Won't. I said I won't. It isn't mine. | Không nói. Anh bảo là không nói. Không phải của anh. | Won't. I said I won't. It isn't mine.
-> T@worried {careful} | I won't tell. | Anh sẽ không nói. | I won't tell.
+> T@worried {careful} | I won't tell. | Anh không nói ra đâu. | I won't tell.
 - c {pts=5} | It's only a letter, Mei. Eat. | Chỉ là một lá thư thôi, Mei. Ăn đi. | It's only a letter, Mei. Eat.
 > O:mei | Only a letter! He reads each one eleven times. I counted. | Chỉ là một lá thư! Nó đọc mỗi lá mười một lần. Bà đếm rồi. | Only a letter! He reads each one eleven times. I counted.
 
@@ -300,7 +300,7 @@ T | Good evening, Westbay. I've asked permission for this, and I've been given i
 T | Dear Marcus. Are you real? I'm Tom. I have a bus. It's purple. | Gửi Marcus. Bạn có thật không? Mình là Tom. Mình có một cái xe buýt. Nó màu tím. | Dear Marcus. Are you real? I'm Tom. I have a bus. It's purple.
 N | Ở hàng ghế đầu, Tom đưa tay lên miệng. Cậu ấy không biết lá thư đầu tiên còn tồn tại. | In the front row, Tom puts his hand to his mouth. He did not know the first letter still existed.
 T | I wrote back four words. Thank you. I'm here. Marcus. | Tôi viết lại bốn chữ. Cảm ơn. Tôi đây. Marcus. | I wrote back four words. Thank you. I'm here. Marcus.
-T | Tom. I kept it. I kept it for twenty-one years. I'm real. | Tom. Tôi đã giữ nó. Tôi giữ hai mươi mốt năm. Tôi có thật. | Tom. I kept it. I kept it for twenty-one years. I'm real.
+T | Tom. I kept it. I kept it all these years. I'm real. | Tom. Tôi đã giữ nó. Tôi giữ suốt ngần ấy năm. Tôi có thật. | Tom. I kept it. I kept it all these years. I'm real.
 N | Tom đứng dậy giữa hàng ghế, không nói được gì. Kit giơ cao một ngón tay ra hiệu cho dàn âm thanh đừng bật nhạc. | Tom stands up in the middle of the row, unable to speak. Kit raises a finger so the sound desk will not play any music.
 O:board | I always hoped. I never knew. I'll never say that again. | Mình luôn hy vọng. Mình chưa bao giờ biết. Mình sẽ không bao giờ nói lại câu này. | I always hoped. I never knew. I'll never say that again.
 ? | Marcus nhìn xuống bạn ở cuối đám đông, chờ. Bạn làm gì? | Marcus looks down at you at the back of the crowd, waiting. What do you do?
@@ -376,7 +376,7 @@ Y | Yes, Marcus. Tell me. | Có, Marcus. Nói em nghe. | Yes, Marcus. Tell me.
 T | It says thank you for waiting. That's all it ever says. | Nó nói cảm ơn em đã đợi. Nó chỉ bao giờ nói thế thôi. | It says thank you for waiting. That's all it ever says.
 
 == story marcus-story-1 | Cái hộp giày | The shoebox | Tối. Marcus nhấc một cái hộp giày cũ từ gầm bàn lên, nắp đã sờn. | Evening. Marcus lifts an old shoebox from under the desk, its lid worn through.
-T | Twenty-one years of letters. And your four, in the middle. | Hai mươi mốt năm thư. Và bốn lá của em, ở giữa. | Twenty-one years of letters. And your four, in the middle.
+T | All those years of letters. And your four, in the middle. | Thư của ngần ấy năm. Và bốn lá của em, ở giữa. | All those years of letters. And your four, in the middle.
 Y | Does Tom know it's still going on? | Tom có biết chuyện này vẫn tiếp tục không? | Does Tom know it's still going on?
 T | He knows I write back. He doesn't know I keep them. Not yet. | Cậu ấy biết anh viết lại. Cậu ấy không biết anh giữ hết. Chưa. | He knows I write back. He doesn't know I keep them. Not yet.
 

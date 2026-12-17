@@ -31,12 +31,13 @@ describe('typingTask: the gap of a typed check', () => {
   });
 
   it('on every line of the town: 1 to 4 words, never the whole sentence, words of the line', () => {
-    let none = 0;
+    const none = { town: 0, gold: 0 };
+    const isGold = (id: string) => id.includes('-gold-');
     const lines = [...TOWN_PLACES.flatMap((p) => placeLines(p.id)), ...allStoryLines()];
     for (const l of lines) {
       const t = typingTask(l.text);
       if (!t) {
-        none += 1;
+        none[isGold(l.id) ? 'gold' : 'town'] += 1;
         continue;
       }
       const n = t.target.split(/\s+/).length;
@@ -47,7 +48,11 @@ describe('typingTask: the gap of a typed check', () => {
       expect(t.phenomena.length).toBeGreaterThan(0);
     }
     // nearly every line has one (a line without falls back to its meaning)
-    expect(none / lines.length).toBeLessThan(0.05);
+    const gold = lines.filter((l) => isGold(l.id)).length;
+    expect(none.town / (lines.length - gold)).toBeLessThan(0.05);
+    // the golden episodes talk in short bursts ("Aye.", "Dev?"): more of them have nothing to type
+    expect(gold).toBeGreaterThan(0);
+    expect(none.gold / gold).toBeLessThan(0.15);
   });
 
   it('a line the decoder finds nothing in has no gap; junk is safe', () => {

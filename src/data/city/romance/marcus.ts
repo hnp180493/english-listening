@@ -290,7 +290,7 @@ export const SUITOR: Suitor = {
             heard: false,
             reply: [
               { who: 'them', en: 'Won\'t. I said I won\'t. It isn\'t mine.', vi: 'Không nói. Anh bảo là không nói. Không phải của anh.', mood: 'worried' },
-              { who: 'them', en: 'I won\'t tell.', vi: 'Anh sẽ không nói.', mood: 'worried', careful: true },
+              { who: 'them', en: 'I won\'t tell.', vi: 'Anh không nói ra đâu.', mood: 'worried', careful: true },
             ],
           },
           {
@@ -585,7 +585,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'Dear Marcus. Are you real? I\'m Tom. I have a bus. It\'s purple.', vi: 'Gửi Marcus. Bạn có thật không? Mình là Tom. Mình có một cái xe buýt. Nó màu tím.' },
         { who: 'narr', vi: 'Ở hàng ghế đầu, Tom đưa tay lên miệng. Cậu ấy không biết lá thư đầu tiên còn tồn tại.' },
         { who: 'them', en: 'I wrote back four words. Thank you. I\'m here. Marcus.', vi: 'Tôi viết lại bốn chữ. Cảm ơn. Tôi đây. Marcus.' },
-        { who: 'them', en: 'Tom. I kept it. I kept it for twenty-one years. I\'m real.', vi: 'Tom. Tôi đã giữ nó. Tôi giữ hai mươi mốt năm. Tôi có thật.' },
+        { who: 'them', en: 'Tom. I kept it. I kept it all these years. I\'m real.', vi: 'Tom. Tôi đã giữ nó. Tôi giữ suốt ngần ấy năm. Tôi có thật.' },
         { who: 'narr', vi: 'Tom đứng dậy giữa hàng ghế, không nói được gì. Kit giơ cao một ngón tay ra hiệu cho dàn âm thanh đừng bật nhạc.' },
         { who: 'other', as: 'board', en: 'I always hoped. I never knew. I\'ll never say that again.', vi: 'Mình luôn hy vọng. Mình chưa bao giờ biết. Mình sẽ không bao giờ nói lại câu này.' },
       ],
@@ -970,7 +970,7 @@ export const SUITOR: Suitor = {
       title: 'Cái hộp giày',
       scene: 'Tối. Marcus nhấc một cái hộp giày cũ từ gầm bàn lên, nắp đã sờn.',
       lines: [
-        { who: 'them', en: 'Twenty-one years of letters. And your four, in the middle.', vi: 'Hai mươi mốt năm thư. Và bốn lá của em, ở giữa.' },
+        { who: 'them', en: 'All those years of letters. And your four, in the middle.', vi: 'Thư của ngần ấy năm. Và bốn lá của em, ở giữa.' },
         { who: 'you', en: 'Does Tom know it\'s still going on?', vi: 'Tom có biết chuyện này vẫn tiếp tục không?' },
         { who: 'them', en: 'He knows I write back. He doesn\'t know I keep them. Not yet.', vi: 'Cậu ấy biết anh viết lại. Cậu ấy không biết anh giữ hết. Chưa.' },
       ],
