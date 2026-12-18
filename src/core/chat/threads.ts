@@ -41,10 +41,37 @@ export function parseMistake(raw: unknown): ChatMistake | null {
   return { wrong, right, cat, kind: raw.kind === 'style' ? 'style' : 'error', why: str(raw.why, 240) };
 }
 
+/**
+ * A text with its contractions written out and its case, quotes and punctuation dropped: "you're" and "you are" read the
+ * same. A contraction is never a mistake ("now you are mine" → "now you're mine" was flagged as style, owner 2026-12-19:
+ * "bắt bẻ tận cùng à?").
+ */
+export function unContracted(s: string): string {
+  return s
+    .replace(/[‘’ʼ`]/g, "'")
+    .toLowerCase()
+    .replace(/\bcan't\b/g, 'cannot')
+    .replace(/\bwon't\b/g, 'will not')
+    .replace(/\bcan not\b/g, 'cannot')
+    .replace(/n't\b/g, ' not')
+    .replace(/'re\b/g, ' are')
+    .replace(/'m\b/g, ' am')
+    .replace(/'ll\b/g, ' will')
+    .replace(/'ve\b/g, ' have')
+    .replace(/'d\b/g, ' would')
+    .replace(/\b(it|that|what|there|here|he|she|who|where|how)'s\b/g, '$1 is')
+    .replace(/[^\p{L}\p{N}' ]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function parseReview(raw: unknown): MessageReview | undefined {
   if (!isObj(raw)) return undefined;
   const fixed = str(raw.fixed, TEXT_MAX);
-  const mistakes = (Array.isArray(raw.mistakes) ? raw.mistakes : []).map(parseMistake).filter((m): m is ChatMistake => !!m).slice(0, MAX_MISTAKES);
+  const mistakes = (Array.isArray(raw.mistakes) ? raw.mistakes : [])
+    .map(parseMistake)
+    .filter((m): m is ChatMistake => !!m && unContracted(m.wrong) !== unContracted(m.right))
+    .slice(0, MAX_MISTAKES);
   if (!fixed && mistakes.length === 0) return undefined;
   return { fixed, mistakes };
 }

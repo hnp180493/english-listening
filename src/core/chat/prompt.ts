@@ -275,7 +275,7 @@ function reviewRules(you: string, en: boolean): string[] {
     `- Look only at ${you}'s LAST message. List up to ${MAX_MISTAKES} real mistakes, most important first.`,
     '- "wrong": their exact words at that spot, copied from their message. "right": what to write there instead.',
     `- "cat": one of ${MISTAKE_CATS.join(', ')}.`,
-    '- "kind": "error" when it is wrong English; "style" when it is correct but not how people would say it.',
+    '- "kind": "error" when it is wrong English; "style" only when it is correct but a native speaker would really find it odd or stiff. Never a "style" mistake for what is already natural, only one of several right ways: a full form instead of a contraction ("you are" / "you\'re", "I am"), a dropped subject in casual texting ("Love you", "Miss you"), an optional comma or word, a different but normal word order or word choice.',
     '- Ignore capital letters, a missing final full stop, emoji, names, and normal texting shortcuts (u, lol, ok, btw).',
     `- "why": ${en ? 'plain English' : 'Vietnamese with full diacritics'}, one short line of at most 18 words, about that mistake only.`,
     '- "fixed": their whole message as a person would text it (never your own reply), keeping their meaning, tone and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes.',

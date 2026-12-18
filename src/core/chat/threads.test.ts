@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chatWindow, lastAt, mergeChatThreads, newMsgId, parseThreads, THREAD_MAX, threadOf, validWho, withCleared, withMessages, WINDOW_MSGS } from './threads';
+import { chatWindow, lastAt, parseReview, unContracted, mergeChatThreads, newMsgId, parseThreads, THREAD_MAX, threadOf, validWho, withCleared, withMessages, WINDOW_MSGS } from './threads';
 import type { ChatMsg } from './types';
 
 const T0 = 1_800_000_000_000;
@@ -78,5 +78,23 @@ describe('chat threads', () => {
     expect(validWho('rico')).toBe(true);
     expect(validWho('__proto__')).toBe(false);
     expect(validWho('A b')).toBe(false);
+  });
+});
+
+describe('a contraction is never a mistake', () => {
+  it('drops a mistake whose fix only contracts or expands, keeps a real one', () => {
+    const r = parseReview({
+      fixed: "Love you Emma, now you're mine",
+      mistakes: [
+        { wrong: 'now you are mine', right: "now you're mine", cat: 'grammar', kind: 'style', why: 'x' },
+        { wrong: 'I am not', right: "I'm not", cat: 'grammar', kind: 'style', why: 'x' },
+        { wrong: 'he go', right: 'he goes', cat: 'grammar', kind: 'error', why: 'x' },
+      ],
+    });
+    expect(r?.mistakes.map((m) => m.right)).toEqual(['he goes']);
+  });
+
+  it('reads "can\'t", "won\'t" and "it\'s" as their full forms', () => {
+    expect(unContracted("I can't, it's late, I won't")).toBe(unContracted('I cannot, it is late, I will not'));
   });
 });

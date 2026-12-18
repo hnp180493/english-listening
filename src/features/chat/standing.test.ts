@@ -80,8 +80,11 @@ describe('standingOf', () => {
     expect(r.since?.at).toBe(T0 + 10 * DAY);
   });
 
-  it('says nothing for a first, untroubled courtship or for somebody never dated', () => {
-    expect(standingOf(withStep(emptyTownLife(), 'park', 'dating', T0), 'park', NOW, () => 0)).toEqual({});
+  it('a first courtship: says they are together and the earlier no is history; nothing for somebody never dated', () => {
+    const s = standingOf(withStep(emptyTownLife(), 'park', 'dating', T0), 'park', NOW, () => 0);
+    expect(s.standing).toContain('are together, dating');
+    expect(s.standing).toContain('Never deny that you are together');
+    expect(s.since).toEqual({ at: T0, label: 'you started dating' });
     expect(standingOf(emptyTownLife(), 'park', NOW, () => 0)).toEqual({});
   });
 

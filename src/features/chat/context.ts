@@ -270,6 +270,16 @@ export function standingOf(life: TownLife, who: string, now: number, daysSince: 
       since: { at: u.start, label: 'you got back together' },
     };
   }
+  // the first time together (owner 2026-12-19: Emma, two minutes after saying yes to the confession, texted "No, we are not
+  // dating, I have said no over and over": her notes from before the yes decided)
+  if (u.stage === 'dating' || u.stage === 'engaged' || u.stage === 'married') {
+    const ev = Object.values(life.events).find((e) => e.kind === 'dating' && e.who === who && e.at === u.start);
+    const what = u.stage === 'married' ? 'are married' : u.stage === 'engaged' ? 'are engaged' : 'are together, dating';
+    return {
+      standing: `You and ${you} ${what}: ${you} told you how they feel ${gameAgo(ev ? daysSince(ev) : 0)} and you said yes. Anything earlier in this chat or in your notes where you turned them down, kept your distance or said "we are not dating" is from BEFORE that yes: history, not now. Never deny that you are together.`,
+      since: { at: u.start, label: 'you started dating' },
+    };
+  }
   return {};
 }
 

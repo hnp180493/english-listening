@@ -8,7 +8,7 @@
 // associative.
 
 import { parseMistake } from './threads';
-import { validWho } from './threads';
+import { unContracted, validWho } from './threads';
 import type { ChatMistake, MessageReview, MistakeCat, WritingNote, WritingNotes } from './types';
 
 /** Notes kept (dismissed ones included, so the dismissal travels). */
@@ -104,7 +104,7 @@ export function plain(s: string): string {
 /** A review worth a note: at least one mistake, or a rewrite that differs in more than case and punctuation. */
 export function reviewMatters(text: string, r: MessageReview | undefined): r is MessageReview {
   if (!r) return false;
-  return r.mistakes.length > 0 || (!!r.fixed && plain(r.fixed) !== plain(text));
+  return r.mistakes.length > 0 || (!!r.fixed && unContracted(r.fixed) !== unContracted(text));
 }
 
 /** The note of one message the learner sent (null when the AI found nothing to learn from). */
