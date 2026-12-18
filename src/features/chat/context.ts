@@ -261,7 +261,7 @@ export function standingOf(life: TownLife, who: string, now: number, daysSince: 
   if (u.stage === 'dating' && who === ZOE && d3Pending(life)) {
     const told = d3Pending(life)!;
     const left = Math.max(0, D3_DAYS - daysSince(told));
-    return { standing: `Max told you what ${you} was hiding: they are seeing ${told.other ? nameOfPerson(told.other) : 'somebody else'} too. You gave ${you} ${D3_DAYS} game days to end it with the other one (${left} left) or end it with you. You are hurt and wary, not carefree: no cosy talk about dates, no "everything is fine".` };
+    return { standing: `Max told you what ${you} was hiding: they are seeing ${told.other ? nameOfPerson(told.other) : 'somebody else'} too. You gave ${you} ${D3_DAYS} game days to end it with the other one (${left} left) or end it with you. You are hurt and wary, not carefree: no cosy talk about dates, no "everything is fine".`, ...(before?.ended ? { since: { at: u.start, label: 'you got back together' } } : {}) };
   }
   if (before?.ended) {
     const ev = Object.values(life.events).find((e) => e.kind === 'broke-up' && e.who === who && e.at === before.ended!.at);
