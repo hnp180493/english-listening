@@ -285,6 +285,28 @@ describe('recordTownAnswer', () => {
     expect(again.progress.lines[L1.id]).toEqual({ best: 0, tries: 2, at: NOW + 5 * 60_000 });
   });
 
+  it('the first answer of a line is one measured answer of Thị trấn (town-ear); a later one, or one with no play, is not', async () => {
+    const town = await fresh();
+    const tally = (normal: number, slow = 0) => ({ normal, slow, chunks: 0 });
+    town.recordTownAnswer(L1, 'first', NOW, null, tally(1));
+    town.recordTownAnswer(L1, 'first', NOW + 1, null, tally(1)); // met before
+    town.recordTownAnswer(L2, 'wrong', NOW + 2, null, tally(2, 1));
+    town.recordTownAnswer(L3, 'first', NOW + 3); // never played: not measured
+    const day = stored(P + 'town-ear').devices[DEVICE][TODAY];
+    expect(day.town).toEqual({ talk: { n: 2, ok: 1, wrong: 1, many: 1, slow: 1 } });
+  });
+
+  it('a line got right only after 3 plays goes to Ôn tập; one heard twice does not', async () => {
+    const town = await fresh();
+    expect(town.needsReview('replayed', { normal: 2, slow: 0, chunks: 0 })).toBe(false);
+    expect(town.needsReview('replayed', { normal: 1, slow: 1, chunks: 1 })).toBe(true);
+    expect(town.needsReview('first', null)).toBe(false);
+    expect(town.recordTownAnswer(L2, 'replayed', NOW, null, { normal: 2, slow: 0, chunks: 0 }).review).toBeNull();
+    const r = town.recordTownAnswer(L1, 'replayed', NOW, null, { normal: 3, slow: 0, chunks: 0 });
+    expect(r.review).toMatchObject({ reason: 'enrolled' });
+    expect(stored(REVIEW).cards[`talk:${L1.id}`]).toBeTruthy();
+  });
+
   it('never changes a card that already exists (due, not due or suspended)', async () => {
     const mk = (extra: object) => ({ ease: 2.5, lapses: 0, reps: 3, interval: 12, last: NOW - DAY, born: NOW - 30 * DAY, lastGrade: 'good', ...extra });
     const cards = {

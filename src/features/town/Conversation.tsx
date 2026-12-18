@@ -224,7 +224,7 @@ export interface TurnProps {
    * Records the answer (an episode line: recordEpisodeLine); omitted = recordTownAnswer. `typed`: the line was a typed
    * check (core/town/typing), and how it went.
    */
-  record?: (line: TownTurn['line'], outcome: NonNullable<ReturnType<typeof lineOutcome>>, now?: number, typed?: TypedMark | null) => TownAnswerResult;
+  record?: (line: TownTurn['line'], outcome: NonNullable<ReturnType<typeof lineOutcome>>, now?: number, typed?: TypedMark | null, listens?: ListenTally | null) => TownAnswerResult;
   /** The last line's button (default "Xem kết quả"). */
   lastLabel?: string;
   /** A hidden line (a golden episode): the hint shown instead of who says it until it is answered. */
@@ -323,7 +323,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
       if (!outcome) return;
       answeredAt.current = Date.now();
       stop();
-      const r = record(line, outcome, answeredAt.current, mark);
+      const r = record(line, outcome, answeredAt.current, mark, tallyRef.current);
       setJudge(j);
       setResult(r);
       setNote(reviewNoteVi(r.review, answeredAt.current));
@@ -349,7 +349,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
       if (!outcome) return;
       answeredAt.current = Date.now();
       stop();
-      const r = record(line, outcome, answeredAt.current);
+      const r = record(line, outcome, answeredAt.current, null, tallyRef.current);
       setPicked(i);
       setResult(r);
       // a wrong meaning that sounds like the line: say where the two differ by ear

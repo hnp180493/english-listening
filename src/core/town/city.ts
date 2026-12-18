@@ -147,6 +147,8 @@ export interface CityResult {
   /** Questions answered right at the first try, of how many. */
   right: number;
   asked: number;
+  /** Times the whole scene was played before the last answer (SceneFlow gives it; absent: not measured). */
+  plays?: number;
 }
 
 export interface CityPay {

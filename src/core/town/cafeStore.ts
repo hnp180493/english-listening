@@ -6,6 +6,7 @@ import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { CAFE_BOND, CUSTOMER_BOND, emptyTownCafe, isRegular, menuItems, menuStage, mergeTownCafe, parseTownCafe, placeOfOrder, recordShift, type Shift, type TownCafe } from './cafe';
 import type { CafeItemId } from './cafeTypes';
 import { CAFE_ALL_ORDERS } from '../../data/townCafe';
+import { recordTownEar } from './gameEarStore';
 import { addFriendPoints } from './friendship';
 import { GLAD_CUSTOMER_BOND, GLAD_TIP_XU, isGlad, TIPS_A_SHIFT } from './moodEffects';
 import { moodNow } from './moodStore';
@@ -83,6 +84,21 @@ export function useTownCafe(): TownCafe {
   return useSyncExternalStore(subscribe, loadTownCafe, loadTownCafe);
 }
 
+/**
+ * "Nghe 1 lần là đúng" at the counter (core/town/gameEar): an order met for the FIRST time (never in `orders` before this
+ * shift) and answered with a tray, right or wrong. A customer whose patience ran out is not counted: that is the clock,
+ * not the ear. The plays are the times the order was said before it was served (the counter has no slow button).
+ */
+function recordCafeEar(before: TownCafe, shift: Shift, now: number): void {
+  const met = new Set<string>();
+  for (const l of shift.lines) {
+    if (l.outcome === 'late' || !l.plays || met.has(l.orderId) || Object.prototype.hasOwnProperty.call(before.orders, l.orderId)) continue;
+    met.add(l.orderId);
+    const o = CAFE_ALL_ORDERS.find((x) => x.id === l.orderId);
+    recordTownEar({ area: 'cafe', right: l.outcome === 'right', listens: { normal: l.plays, slow: 0, chunks: 0 }, ...(o ? { text: o.then ? `${o.text} ${o.then.text}` : o.text } : {}) }, now);
+  }
+}
+
 export interface ShiftResult {
   /** Xu paid (after the day's cap) and whether the cap is now reached. */
   xu: number;
@@ -111,6 +127,7 @@ export function finishShift(shift: Shift, now: number = Date.now()): ShiftResult
   const day = townDay(now);
   const before = loadTownCafe();
   const pay = recordShift(before, shift, day, device, now);
+  recordCafeEar(before, shift, now);
   const had = new Set<string>(menuItems(menuStage(before)));
   const newItems = menuItems(menuStage(pay.cafe)).filter((id) => !had.has(id));
   const seen = new Set(shift.lines.map((l) => placeOfOrder(l.orderId)).filter((p): p is string => !!p));

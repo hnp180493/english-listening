@@ -320,7 +320,7 @@ describe('merger laws', () => {
             townDays
               .slice(ri(10), 30)
               .filter(() => maybe(0.2))
-              .map((d) => [d, { browser: count(), clip: count(), ...(maybe(0.4) ? { lv: Object.fromEntries(['1', '2', '3', 'x'].filter(() => maybe()).map((k) => [k, count()])) } : {}) }]),
+              .map((d) => [d, { browser: count(), clip: count(), ...(maybe(0.4) ? { lv: Object.fromEntries(['1', '2', '3', 'x'].filter(() => maybe()).map((k) => [k, count()])) } : {}), ...(maybe(0.5) ? { town: Object.fromEntries(['talk', 'episode', 'cafe', 'scene', 'bad'].filter(() => maybe()).map((a) => [a, pick<unknown>([{ n: pick([1, 4, 9]), ok: pick([0, 2, 9]), wrong: pick([0, 1, 9]), many: pick([0, 2]), slow: pick([0, 3]) }, 'x', null])])) } : {}), ...(maybe(0.4) ? { ph: Object.fromEntries(['linking', 'flap-t', 'weak-form', 'nope'].filter(() => maybe()).map((k) => [k, count()])) } : {}) }]),
           ),
         ]),
       ),

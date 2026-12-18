@@ -21,6 +21,9 @@ import { deviceId } from '../history';
 import { ensureReconciled, readReviewStore, recordReview, type RecordResult } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { recordAttempt } from '../stats';
+import { MANY_PLAYS } from './gameEar';
+import { recordTownEar } from './gameEarStore';
+import { totalListens, type ListenTally } from '../dictation/listens';
 import { KEYS, loadJSON, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { fixDayTasks, type TaskPayout } from './daily';
 import { applyAnswer, applyConversation, balance, buy, townLevel, type BuyRefusal, type TownItem, type TownLevel } from './economy';
@@ -449,6 +452,11 @@ function enrolMissed(kind: 'dict' | 'talk', ref: string, now: number): RecordRes
   }
 }
 
+/** A miss, or a line got right only after MANY_PLAYS plays or more, goes to Ôn tập. */
+export function needsReview(outcome: LineOutcome, listens: ListenTally | null | undefined): boolean {
+  return outcome === 'wrong' || totalListens(listens) >= MANY_PLAYS;
+}
+
 export interface TownAnswerResult {
   outcome: LineOutcome;
   /** The line's best before this answer (0 never understood, 1 with replays, 2 on the first listen). */
@@ -498,11 +506,12 @@ export interface TownAnswerResult {
  * second call returns the first result. `typed`: the line was a typed check (./typing), counted on its own and paid
  * a little more when typed right (./economy applyAnswer).
  */
-export function recordTownAnswer(line: TownLine, outcome: LineOutcome, now: number = Date.now(), typed: TypedMark | null = null): TownAnswerResult {
+export function recordTownAnswer(line: TownLine, outcome: LineOutcome, now: number = Date.now(), typed: TypedMark | null = null, listens: ListenTally | null = null): TownAnswerResult {
   const before = loadTownProgress();
   const conv = conversationOf(line, before);
   const again = conv?.answers.get(line.id);
   if (again) return again;
+  const firstMeeting = lineProgress(before, line.id) === undefined;
 
   const device = townDevice();
   const placeId = placeOfLineId(line.id);
@@ -537,7 +546,10 @@ export function recordTownAnswer(line: TownLine, outcome: LineOutcome, now: numb
     // stats are best effort: the town progress above is what the game needs
   }
   // a missed line of a quick chat or a street talk is its own card `talk:<line id>` (features/review/resolve.ts)
-  const review = outcome !== 'wrong' ? null : line.sentenceId ? enrolMissed('dict', line.sentenceId, now) : chatLineById(line.id) ? enrolMissed('talk', line.id, now) : null;
+  // (a line got right only after 3 or more plays is not heard yet either: the same card, "Nghe 1 lần là đúng" in Thị trấn)
+  const review = !needsReview(outcome, listens) ? null : line.sentenceId ? enrolMissed('dict', line.sentenceId, now) : chatLineById(line.id) ? enrolMissed('talk', line.id, now) : null;
+  // the first time this line is ever answered: one measured answer (core/town/gameEar, docs/progress-report.md §4)
+  if (firstMeeting) recordTownEar({ area: 'talk', right: outcome !== 'wrong', listens, text: line.text }, now);
 
   const earned = answer.reward + bonus + tasksPaid.reduce((sum, t) => sum + t.reward, 0);
   const heartsAfter = placeId ? friendHearts(progress, placeId) : 0;
@@ -1003,7 +1015,7 @@ function afterChoice(run: EpisodeRun, progress: TownProgress, r: Omit<TownChoice
  * (`talk:<line id>`: the option or variant said has its own) when it has none. A line answered twice in one run is
  * recorded once. Never throws.
  */
-export function recordEpisodeLine(line: TownLine, outcome: LineOutcome, now: number = Date.now(), typed: TypedMark | null = null): TownAnswerResult {
+export function recordEpisodeLine(line: TownLine, outcome: LineOutcome, now: number = Date.now(), typed: TypedMark | null = null, listens: ListenTally | null = null): TownAnswerResult {
   const found = storyLineById(line.id);
   const base = found?.line.base ?? line.id;
   const run = episodeRun && episodeRun.need.has(base) ? episodeRun : null;
@@ -1019,6 +1031,7 @@ export function recordEpisodeLine(line: TownLine, outcome: LineOutcome, now: num
     return result;
   }
   const before = loadTownProgress();
+  const firstMeeting = lineProgress(before, line.id) === undefined;
   const device = townDevice();
   const placeId = run?.episode.placeId ?? found?.episode.placeId;
   const hearts = placeId ? friendHearts(before, placeId) : 0;
@@ -1030,7 +1043,8 @@ export function recordEpisodeLine(line: TownLine, outcome: LineOutcome, now: num
   } catch {
     // stats are best effort
   }
-  const review = outcome === 'wrong' && found ? enrolMissed('talk', line.id, now) : null;
+  const review = needsReview(outcome, listens) && found ? enrolMissed('talk', line.id, now) : null;
+  if (firstMeeting) recordTownEar({ area: 'episode', right: outcome !== 'wrong', listens, text: line.text }, now);
   const earned = answer.reward + answer.tasksPaid.reduce((sum, t) => sum + t.reward, 0);
   const levelBefore = townLevel(before);
   const levelAfter = townLevel(progress);
