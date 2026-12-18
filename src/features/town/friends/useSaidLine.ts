@@ -14,7 +14,7 @@ export interface SaidLine {
   sounding: boolean;
   /** Asked to play and not over yet (a clip may still be loading). */
   playing: boolean;
-  play: (line: Pick<StoryLine, 'text' | 'who' | 'say'>, placeId: string, o?: { auto?: boolean; careful?: boolean }) => Promise<boolean>;
+  play: (line: Pick<StoryLine, 'text' | 'who' | 'say'>, placeId: string, o?: { auto?: boolean; careful?: boolean; ambient?: boolean }) => Promise<boolean>;
   stop: () => void;
 }
 
@@ -39,7 +39,7 @@ export function useSaidLine(): SaidLine {
 
   /** Resolves true when something really sounded. */
   const play = useCallback(
-    async (line: Pick<StoryLine, 'text' | 'who' | 'say'>, placeId: string, o: { auto?: boolean; careful?: boolean } = {}) => {
+    async (line: Pick<StoryLine, 'text' | 'who' | 'say'>, placeId: string, o: { auto?: boolean; careful?: boolean; ambient?: boolean } = {}) => {
       if (!canSpeak || !line.text.trim()) return false;
       const my = ++run.current;
       stopSpeakingIfOwner(owner);
@@ -52,6 +52,7 @@ export function useSaidLine(): SaidLine {
           owner,
           mode: p.mode,
           auto: o.auto,
+          ambient: o.ambient,
           voice: p.voice,
           onStart: () => {
             if (run.current !== my) return;

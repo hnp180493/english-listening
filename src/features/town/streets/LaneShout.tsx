@@ -40,6 +40,7 @@ export default function LaneShout({ playerGender = 'male' }: { playerGender?: 'f
       browserOnly: true,
       owner,
       auto: true,
+      ambient: true,
     }).then(() => {
       if (run.current !== me) return;
       setShown(line.id);

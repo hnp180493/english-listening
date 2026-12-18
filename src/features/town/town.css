@@ -1897,11 +1897,16 @@
   }
   /* the panel never takes the strip above it where the two people stand (the camera frames them there); what does
    * not fit scrolls inside, with the next step kept in view at its foot */
+  /* On a phone the talk card (a quick chat, an episode) takes the whole stage, as Nhắn tin does (owner, 2026-12-18:
+   * "encounter cũng hiện full"): the answers are never behind the HUD or a strip of the world, and nothing else on the
+   * stage shows through (docs/town.md §46). It keeps its own scroll; the foot stays in view. */
   .town-talk {
+    top: var(--space-2);
     bottom: var(--space-2);
+    align-content: start;
     gap: var(--space-3);
     width: calc(100% - 2 * var(--space-2));
-    max-height: calc(100% - 168px);
+    max-height: none;
     padding: var(--space-3) var(--space-3) var(--space-3);
     border-radius: var(--radius-lg);
   }
@@ -2014,6 +2019,11 @@
   /* an activity (fishing, farm, eggs…) is the whole job on screen: more room than the build sheet */
   .town-build.town-activity-sheet {
     max-height: min(74%, 580px);
+  }
+  /* Westbay's scene sheet (a talk with a person there) fills the stage like the town's talk card */
+  .town-build.town-activity-sheet.city-scene-sheet {
+    top: var(--space-2);
+    max-height: none;
   }
   .town-build-head {
     padding-left: var(--space-4);

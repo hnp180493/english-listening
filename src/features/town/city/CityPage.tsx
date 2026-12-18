@@ -58,6 +58,7 @@ import { CAR_RADIO, listenTitle, PIRATE_RADIO, thingPrompt } from '../scenes/thi
 import CarRadio from '../scenes/CarRadio';
 import { listensOnTheMove, stageHeld, useRadioOffWhenParked } from '../scenes/rideRadio';
 import { holdWeatherSound, playSfx } from '../sfx';
+import { setListeningScene } from '../../../core/ambientSpeech';
 import { useWakeLock } from '../useWakeLock';
 import { narrowStage, useFullStage, useStageInsets, useTownTheme } from '../stageShell';
 import TownStage3D from '../three/TownStage3D';
@@ -820,6 +821,11 @@ export default function CityPage() {
   useEffect(() => {
     holdWeatherSound(listening);
     return () => holdWeatherSound(false);
+  }, [listening]);
+  // and no passer-by's voice (a lane shout, a keeper's call) over it (core/ambientSpeech.ts)
+  useEffect(() => {
+    setListeningScene(listening);
+    return () => setListeningScene(false);
   }, [listening]);
   // screen stays on the whole time Westbay is open (walking, quiet — same as other games)
   useWakeLock(ready || flat);

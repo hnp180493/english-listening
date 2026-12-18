@@ -101,6 +101,7 @@ import { SoftOffer } from './softStage';
 import { softCheckFor, useStageMode } from './softMode';
 import { lotLabel, lotLabelsOf, stageStateOf, suggestedPlace, talkLabel, talkPrompt, typedMeasureText, xu, type Verdict } from './shellModel';
 import { holdWeatherSound, playSfx, warmSfx } from './sfx';
+import { setListeningScene } from '../../core/ambientSpeech';
 import { useWakeLock } from './useWakeLock';
 import TownHud from './TownHud';
 import GiftSheet from './friends/GiftSheet';
@@ -1554,6 +1555,12 @@ export default function TownPage() {
     holdWeatherSound(listening);
     return () => holdWeatherSound(false);
   }, [listening]);
+  // and no passer-by's voice (a keeper's shout, a greeting) over it, from the moment the talk is opened (core/ambientSpeech.ts)
+  const sceneOpen = listening || !!talk;
+  useEffect(() => {
+    setListeningScene(sceneOpen);
+    return () => setListeningScene(false);
+  }, [sceneOpen]);
   // screen stays on the whole time the town is open (walking, talking, quiet — same as other games)
   useWakeLock(townReady || flat);
   const shownGift = townReady && !talk && !build && !activity && !map ? gifting : null;
