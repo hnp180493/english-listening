@@ -54,4 +54,7 @@ describe('the phone card fills the stage (town.css)', () => {
     expect(r).toMatch(/max-height:\s*none/);
     expect(r).toMatch(/top:\s*var\(--space-2\)/);
   });
+  it('the phone stage is sized with svh minus the bottom safe area, with a vh fallback before it', () => {
+    expect(css).toMatch(/is-building:not\(\.is-full\) \{\s*height:[^;]*100vh[^;]*;\s*height:[^;]*100svh[^;]*env\(safe-area-inset-bottom/);
+  });
 });

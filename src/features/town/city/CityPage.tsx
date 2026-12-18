@@ -831,6 +831,22 @@ export default function CityPage() {
   useWakeLock(ready || flat);
   const stageBox = useCallback(() => stage.current?.box() ?? null, []);
   const full = useFullStage(stageBox);
+  // a phone: a sheet makes the stage as tall as the screen between the bars (town.css) and brings it up under the top
+  // bar, so its last row is never behind the tab bar or the browser's toolbar
+  const sheetShownKey = radioOnTheMove ? null : (shownSheet?.key ?? null);
+  const fullNow = full.full;
+  useEffect(() => {
+    if (sheetShownKey === null || fullNow) return;
+    let narrow = false;
+    try {
+      narrow = window.matchMedia('(max-width: 720px)').matches;
+    } catch {
+      return;
+    }
+    if (!narrow) return;
+    const id = requestAnimationFrame(() => stage.current?.box()?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(id);
+  }, [sheetShownKey, fullNow]);
   // cinema: the panels go, the camera is free high over the city (Esc or the button brings them back)
   const [cinema, setCinema] = useState(false);
   // the ones dated at the same time stop the learner in the street, up here too (../romance/useAmbush): never in the
