@@ -83,7 +83,7 @@ export function useGreeting(near: Near, enabled: boolean, onGreet?: (placeId: Pl
       setEnded(0);
       setGreeting({ placeId: nearId, line });
       onGreetRef.current?.(nearId);
-      void play(line, nearId, { auto: true }).then(() => setEnded(Date.now()));
+      void play(line, nearId, { auto: true, ambient: true }).then(() => setEnded(Date.now()));
     }, GREET_DELAY_MS);
     return () => window.clearTimeout(id);
   }, [enabled, nearId, play]);

@@ -62,6 +62,7 @@ import {
 } from './audioManifest';
 import { CAREFUL_STYLE, CONNECTED_STYLE, slowRate, type SpeechMode } from './playback';
 import { getSettings, useSettings } from './settings';
+import { ambientSpeechAllowed, listeningSceneOpen, onListeningSceneOpen } from './ambientSpeech';
 import { tl, tr } from '../i18n';
 
 // ───────────────────────────────────────────── browser voices
@@ -552,6 +553,12 @@ export interface SpeakOptions {
    * plays; anything else uses the browser voice. It also does not release prefetchSpeech's armed clips.
    */
   auto?: boolean;
+  /**
+   * The world speaking by itself (a passer-by's shout, a keeper's call, a greeting): never while a listening scene is
+   * open (core/ambientSpeech.ts, set by the town and Westbay pages), and cut off when one opens. The scene's own lines
+   * never set it.
+   */
+  ambient?: boolean;
   /** What the browser voice says instead of `text` when no clip plays (playback.snippetBrowserText: "just to" → "just tuh"). */
   browserText?: string;
   /** Called when sound actually starts (for the AI voice: after the clip was generated). */
@@ -618,6 +625,26 @@ export function speakWatchdogMs(text: string, rate: number): number {
 export function speak(text: string, opts: SpeakOptions = {}): Promise<void> {
   return new Promise((resolve) => {
     if (!text.trim()) return resolve();
+    if (opts.ambient) {
+      if (!ambientSpeechAllowed(listeningSceneOpen(), true)) return resolve();
+      // counted while it is in flight, so a scene opening can cut it; one that only starts sounding after a scene opened is cut then
+      ambientInFlight++;
+      const done = resolve;
+      let over = false;
+      resolve = () => {
+        if (!over) ambientInFlight--;
+        over = true;
+        done();
+      };
+      const started = opts.onStart;
+      opts = {
+        ...opts,
+        onStart: () => {
+          if (!ambientSpeechAllowed(listeningSceneOpen(), true)) return stopSpeaking();
+          started?.();
+        },
+      };
+    }
     route(text, opts, resolve);
     // the learner started this playback: clips prefetchSpeech armed for it may be made now (after its own request)
     if (!opts.auto) releaseArmed(text);
@@ -1019,6 +1046,13 @@ function speakAi(ai: ProviderSummary, text: string, opts: SpeakOptions, resolve:
     },
   );
 }
+
+/** Ambient playbacks asked and not over yet (speak with `ambient`). A newer playback cancels the older, which resolves it. */
+let ambientInFlight = 0;
+// a listening scene opens: whatever the world was saying stops (the scene's own lines start after, or are not ambient)
+onListeningSceneOpen(() => {
+  if (ambientInFlight > 0) stopSpeaking();
+});
 
 export function stopSpeaking(): void {
   const cur = current;

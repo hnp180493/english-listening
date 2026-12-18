@@ -94,8 +94,8 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
       if (line.city) {
         // a Westbay person: the browser's voice of their sex, never a clip
         const gender = cityPerson(line.keeper)?.gender ?? 'male';
-        await speak(dictationAudio({ text: line.text }).connected.trim(), { mode: 'connected', voice: { voice: `scene-${line.keeper}`, gender }, browserOnly: true, owner, auto: true });
-      } else await voice.play({ text: line.text, who: 'them' }, line.keeper, { auto: true });
+        await speak(dictationAudio({ text: line.text }).connected.trim(), { mode: 'connected', voice: { voice: `scene-${line.keeper}`, gender }, browserOnly: true, owner, auto: true, ambient: true });
+      } else await voice.play({ text: line.text, who: 'them' }, line.keeper, { auto: true, ambient: true });
       setShout((s) => (s?.line === line ? { line, sounding: false } : s));
       hide.current = window.setTimeout(() => setShout((s) => (s?.line === line ? null : s)), SHOUT_SHOWN_MS);
     },
