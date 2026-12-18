@@ -319,6 +319,11 @@ float fcBox(float x, float a, float b, float w) {
         fcEmit += fcCol * 0.04 * fcFar * fcDark * vFacade.z;
         // the street's light spilling up the walls, warm, fading by the sixth tile
         fcEmit += vec3(1.0, 0.55, 0.2) * 0.06 * (1.0 - smoothstep(0.0, 7.0, vWxW.y)) * fcDark;
+      } else if (vFacade.x < -0.5) {
+        // an accent light (Facades.accent: a lit strip round a roof's edge): a trim in its colour by day, its colour
+        // glowing at night (2026-12-18, owner's night reference: lit tops and edges)
+        fcEmit = diffuseColor.rgb * 1.5;
+        diffuseColor.rgb *= mix(1.0, 0.3, smoothstep(0.1, 0.7, uNightF));
       }`,
     )
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, fcWin);')
@@ -346,6 +351,42 @@ function addSway(shader: WebGLProgramParametersWithUniforms, shared: Shared): vo
       transformed.x += sin(swayP) * swayK;
       transformed.z += cos(swayP * 0.85 + 1.3) * swayK * 0.7;`,
     );
+}
+
+/**
+ * The bulbs' light (2026-12-18, owner's night reference: red lights on the tall things, coloured lights): each glows in
+ * its own vertex colour, not one warm white for all; a red one (aviation red: red, little green) blinks, slow and short,
+ * each at its own moment (from where it stands), still under reduced motion (uSway 0).
+ */
+export const BULB_VERTEX = /* glsl */ `
+#include <worldpos_vertex>
+vBulbW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+`;
+export const BULB_LIGHT = /* glsl */ `
+#include <emissivemap_fragment>
+{
+  float bRed = step(0.7, vColor.r) * (1.0 - smoothstep(0.18, 0.3, vColor.g));
+  float bSeed = fract(sin(dot(floor(vBulbW.xz * 0.5) + floor(vBulbW.y * 0.1), vec2(12.9898, 78.233))) * 43758.5453);
+  float bPh = fract(uTime * 0.5 + bSeed);
+  float bOn = 0.12 + 1.25 * smoothstep(0.0, 0.06, bPh) * (1.0 - smoothstep(0.32, 0.42, bPh));
+  totalEmissiveRadiance *= vColor.rgb * mix(1.0, mix(0.8, bOn, uSway), bRed);
+}
+`;
+
+/** Whether a bulb (linear vertex colour) is a red aviation light that blinks: the same test as BULB_LIGHT. */
+export function isRedBulb(c: { r: number; g: number }): boolean {
+  return c.r >= 0.7 && c.g < 0.24;
+}
+
+function addBulb(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
+  shader.uniforms.uTime = shared.time;
+  shader.uniforms.uSway = shared.sway;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vBulbW;')
+    .replace('#include <worldpos_vertex>', BULB_VERTEX);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uSway;\nvarying vec3 vBulbW;')
+    .replace('#include <emissivemap_fragment>', BULB_LIGHT);
 }
 
 /**
@@ -477,7 +518,11 @@ export function makeMaterials(): Materials {
     paintGlass(mat, g);
     return mat;
   };
-  const bulb = new MeshStandardMaterial({ color: '#fff4d6', emissive: GLOW, emissiveIntensity: 0.2, roughness: 0.4 });
+  // (each bulb glows in its own vertex colour: the string lights' blue, green, pink and gold, the arena's cool ring, the
+  // red lights on the tall things, which blink; addBulb)
+  const bulb = new MeshStandardMaterial({ vertexColors: true, color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.2, roughness: 0.4 });
+  bulb.onBeforeCompile = (s) => addBulb(s, shared);
+  bulb.customProgramCacheKey = () => 'town-bulb-colour1';
   const sway = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
   sway.onBeforeCompile = (s) => {
     addSway(s, shared);

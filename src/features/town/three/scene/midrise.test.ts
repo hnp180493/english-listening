@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { Color } from 'three';
 import { addBlock, buildBlockChunk, EAVE, HIP_MAX_STOREYS, ROOF_EPS, SHOP_FLOOR, WALL_INSET, type BlockSpec } from './midrise';
-import { Facades, FLOOR } from './towers';
+import { ACCENT, Facades, FLOOR } from './towers';
+import { ACCENT_COLOURS, ACCENT_MIN_STOREYS } from './midrise';
 
 const spec = (h: number, v = 0, w = 4, d = 3, seed = 5): BlockSpec => ({ x0: 10, y0: 20, w, d, h, v, seed });
 const alone = () => ({ w: false, e: false, n: false, s: false });
@@ -199,5 +200,32 @@ describe('roofs seen from above (2026-12-18): hip roofs, pale, planted and solar
       expect(n, name).toBeGreaterThan(10);
       expect(n, name).toBeLessThan(70);
     }
+  });
+});
+
+describe('lit roof edges (2026-12-18, night reference)', () => {
+  it('a share of flat-roofed blocks get a lit band, only accent vertices carry the accent mark', () => {
+    let lit = 0;
+    let flat = 0;
+    for (let i = 0; i < 160; i++) {
+      const fx = new Facades();
+      const h = ACCENT_MIN_STOREYS + (i % 3);
+      addBlock(fx, { x0: 0, y0: 0, w: 3, d: 2, h, v: i, seed: i * 7 + 3 }, 0, 0, { w: true, e: false, n: false, s: false });
+      let accents = 0;
+      for (let k = 0; k < fx.fac.length; k += 4) if (fx.fac[k] === ACCENT) accents++;
+      flat++;
+      if (accents > 0) {
+        lit++;
+        // four strips, a box each (four walls and a roof: 30 vertices)
+        expect(accents).toBe(4 * 30);
+      }
+    }
+    expect(lit / flat).toBeGreaterThan(0.15);
+    expect(lit / flat).toBeLessThan(0.45);
+    // never on a low block
+    const low = new Facades();
+    for (let i = 0; i < 40; i++) addBlock(low, { x0: 0, y0: 0, w: 3, d: 2, h: ACCENT_MIN_STOREYS - 1, v: i, seed: i }, 0, 0, { w: true, e: false, n: false, s: false });
+    expect(low.fac.some((v, k) => k % 4 === 0 && v === ACCENT)).toBe(false);
+    expect(ACCENT_COLOURS.length).toBeGreaterThan(2);
   });
 });

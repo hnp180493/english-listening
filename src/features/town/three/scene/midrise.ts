@@ -84,6 +84,11 @@ const PALE_DECK = '#aaa49a';
 export const HIP_MAX_STOREYS = 3;
 /** How far a hip roof's eaves stand out past the walls (inside the tile: the walls stand WALL_INSET in). */
 export const EAVE = 0.08;
+/** Lit bands on flat roofs (addBlock): from this many storeys, on this share of them, this tall. */
+export const ACCENT_MIN_STOREYS = 3;
+export const ACCENT_SHARE = 0.3;
+export const ACCENT_H = 0.035;
+export const ACCENT_COLOURS: readonly string[] = ['#ffd890', '#ffe6bc', '#cfeaff', '#ffd890', '#8fe6e0', '#ffb0a8'];
 
 /** The normal of the triangle a, b, d, turned to point up (a roof face). */
 function upNormal(a: readonly number[], b: readonly number[], d: readonly number[]): number[] {
@@ -216,6 +221,16 @@ export function addBlock(fx: Facades, b: BlockSpec, cx: number, cz: number, join
   fx.solid(rx0, deck, rz1 - pt, rx1, deck + ph, rz1, para);
   fx.solid(rx0, deck, rz0 + pt, rx0 + pt, deck + ph, rz1 - pt, para);
   fx.solid(rx1 - pt, deck, rz0 + pt, rx1, deck + ph, rz1 - pt, para);
+  // some roofs carry a lit band along the parapet's top: warm or cool white, now and then a teal or a rose, glowing at
+  // night (Facades.accent, no mesh of its own)
+  if (h >= ACCENT_MIN_STOREYS && rnd(90) < ACCENT_SHARE) {
+    const ac = ACCENT_COLOURS[Math.floor(rnd(91) * ACCENT_COLOURS.length) % ACCENT_COLOURS.length];
+    const ay = deck + ph;
+    fx.accent(rx0, ay, rz0, rx1, ay + ACCENT_H, rz0 + pt, ac);
+    fx.accent(rx0, ay, rz1 - pt, rx1, ay + ACCENT_H, rz1, ac);
+    fx.accent(rx0, ay, rz0 + pt, rx0 + pt, ay + ACCENT_H, rz1 - pt, ac);
+    fx.accent(rx1 - pt, ay, rz0 + pt, rx1, ay + ACCENT_H, rz1 - pt, ac);
+  }
   const roofY = deck;
   const ix0 = rx0 + 0.2;
   const ix1 = rx1 - 0.2;
