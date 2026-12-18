@@ -24,26 +24,26 @@ Thư mục: `portraits-src\` ở gốc repo (cùng chỗ với `emma.png`…). N
 
 | ✓ | # | Người | Prompt | Đính kèm | Lưu thành |
 |---|---|---|---|---|---|
-| ☐ | 1 | Emma | `docs/portraits/emma-nang.md` | `emma.png` | `emma-nang.png` |
-| ☐ | 2 | Mia | `docs/portraits/mia-nang.md` | `mia.png` | `mia-nang.png` |
-| ☐ | 3 | Sarah | `docs/portraits/sarah-nang.md` | `sarah.png` | `sarah-nang.png` |
-| ☐ | 4 | Kim | `docs/portraits/kim-nang.md` | `kim.png` | `kim-nang.png` |
-| ☐ | 5 | Leo | `docs/portraits/leo-nang.md` | `leo.png` | `leo-nang.png` |
-| ☐ | 6 | Ben | `docs/portraits/ben-nang.md` | `ben.png` | `ben-nang.png` |
-| ☐ | 7 | Sam | `docs/portraits/sam-nang.md` | `sam.png` | `sam-nang.png` |
-| ☐ | 8 | Tom | `docs/portraits/tom-nang.md` | `tom.png` | `tom-nang.png` |
-| ☐ | 9 | Daniel | `docs/portraits/daniel-nang.md` | `daniel.png` | `daniel-nang.png` |
-| ☐ | 10 | Max | `docs/portraits/max-nang.md` | `max.png` | `max-nang.png` |
-| ☐ | 11 | Lily | `docs/portraits/lily-nang.md` | `lily.png` (tấm đầu, nhìn nghiêng) | `lily-nang.png` |
-| ☐ | 12 | Zoe | `docs/portraits/zoe-nang.md` | `zoe.png` (tấm đầu, nhìn nghiêng) | `zoe-nang.png` |
-| ☐ | 13 | Rico | `docs/portraits/westbay/rico-nang.md` | `westbay\rico.png` | `westbay\rico-nang.png` |
-| ☐ | 14 | Jonah | `docs/portraits/westbay/jonah-nang.md` | `westbay\jonah.png` | `westbay\jonah-nang.png` |
-| ☐ | 15 | Kit | `docs/portraits/westbay/kit-nang.md` | `westbay\kit.png` | `westbay\kit-nang.png` |
-| ☐ | 16 | Marcus | `docs/portraits/westbay/marcus-nang.md` | `westbay\marcus.png` | `westbay\marcus-nang.png` |
-| ☐ | 17 | Tess | `docs/portraits/westbay/tess-nang.md` | `westbay\tess.png` | `westbay\tess-nang.png` |
-| ☐ | 18 | Claire | `docs/portraits/westbay/claire-nang.md` | `westbay\claire.png` | `westbay\claire-nang.png` |
-| ☐ | 19 | Priya | `docs/portraits/westbay/priya-nang.md` | `westbay\priya.png` | `westbay\priya-nang.png` |
-| ☐ | 20 | Amira | `docs/portraits/westbay/amira-nang.md` | `westbay\amira.png` | `westbay\amira-nang.png` |
+| ✅ | 1 | Emma | `docs/portraits/emma-nang.md` | `emma.png` | `emma-nang.png` |
+| ✅ | 2 | Mia | `docs/portraits/mia-nang.md` | `mia.png` | `mia-nang.png` |
+| ✅ | 3 | Sarah | `docs/portraits/sarah-nang.md` | `sarah.png` | `sarah-nang.png` |
+| ✅ | 4 | Kim | `docs/portraits/kim-nang.md` | `kim.png` | `kim-nang.png` |
+| ✅ | 5 | Leo | `docs/portraits/leo-nang.md` | `leo.png` | `leo-nang.png` |
+| ✅ | 6 | Ben | `docs/portraits/ben-nang.md` | `ben.png` | `ben-nang.png` |
+| ✅ | 7 | Sam | `docs/portraits/sam-nang.md` | `sam.png` | `sam-nang.png` |
+| ✅ | 8 | Tom | `docs/portraits/tom-nang.md` | `tom.png` | `tom-nang.png` |
+| ✅ | 9 | Daniel | `docs/portraits/daniel-nang.md` | `daniel.png` | `daniel-nang.png` |
+| ✅ | 10 | Max | `docs/portraits/max-nang.md` | `max.png` | `max-nang.png` |
+| ✅ | 11 | Lily | `docs/portraits/lily-nang.md` | `lily.png` (tấm đầu, nhìn nghiêng) | `lily-nang.png` |
+| ✅ | 12 | Zoe | `docs/portraits/zoe-nang.md` | `zoe.png` (tấm đầu, nhìn nghiêng) | `zoe-nang.png` |
+| ✅ | 13 | Rico | `docs/portraits/westbay/rico-nang.md` | `westbay\rico.png` | `westbay\rico-nang.png` |
+| ✅ | 14 | Jonah | `docs/portraits/westbay/jonah-nang.md` | `westbay\jonah.png` | `westbay\jonah-nang.png` |
+| ✅ | 15 | Kit | `docs/portraits/westbay/kit-nang.md` | `westbay\kit.png` | `westbay\kit-nang.png` |
+| ✅ | 16 | Marcus | `docs/portraits/westbay/marcus-nang.md` | `westbay\marcus.png` | `westbay\marcus-nang.png` |
+| ✅ | 17 | Tess | `docs/portraits/westbay/tess-nang.md` | `westbay\tess.png` | `westbay\tess-nang.png` |
+| ✅ | 18 | Claire | `docs/portraits/westbay/claire-nang.md` | `westbay\claire.png` | `westbay\claire-nang.png` |
+| ✅ | 19 | Priya | `docs/portraits/westbay/priya-nang.md` | `westbay\priya.png` | `westbay\priya-nang.png` |
+| ✅ | 20 | Amira | `docs/portraits/westbay/amira-nang.md` | `westbay\amira.png` | `westbay\amira-nang.png` |
 
 Nếu ảnh đầu của ai không còn trong `portraits-src\` thì đính kèm ảnh vẽ của người đó ở chỗ khác (hay ô "bình thường" cắt ra
 từ `public\portraits\<tên>.webp`); quan trọng là AI thấy mặt, tóc, áo và màu nền của người đó.
