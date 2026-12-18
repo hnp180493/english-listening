@@ -106,9 +106,20 @@ export const MIN_FIRST_LISTEN_CHANGE = 10;
  * tests of a learner of constant ability differ by about 15 points (SD, measured with buildCheckupResult on the
  * real forms): a smaller change says nothing.
  */
-export const SCORE_NOISE = 10;
+export const SCORE_NOISE = 15;
 /** Checkups (after dropping quick retakes) before a score trend is stated without "mới có … lần". */
 export const MIN_TREND_CHECKUPS = 4;
+/**
+ * Gap (points) that is clearly beyond noise before the report says "tăng" / "giảm". Fewer than MIN_TREND_CHECKUPS
+ * tests: ONE difference of two tests (SD ≈ 15), so 25 ≈ 1.65 SD (a flat learner crosses it ~10% of the time, split
+ * over up and down). From 4 tests the means of the first 2 and last 2 are compared (SD ≈ 10.6): 20 ≈ 1.9 SD.
+ * (Audit 2026-12-18: with a gap of 10 about 45% of flat learners with 2–3 tests were told their score moved.)
+ */
+export const SCORE_CLEAR_FEW = 25;
+export const SCORE_CLEAR_MEAN = 20;
+export function scoreClearGap(trendCount: number): number {
+  return trendCount < MIN_TREND_CHECKUPS ? SCORE_CLEAR_FEW : SCORE_CLEAR_MEAN;
+}
 /** Dictation sentences with a phenomenon needed on each side before its change is mentioned. */
 export const MIN_PHENOMENON_SENTENCES = 5;
 /** Change (percentage points of sentences missed) before a phenomenon "có vẻ tiến bộ". */
@@ -257,6 +268,29 @@ export interface ModuleRow {
   n: number;
   ok: number;
   pct: number;
+  /** Why the number is not comparable with a typed answer: guessing chance or self-grading; null for typed modules. */
+  caveat: string | null;
+}
+
+/**
+ * What a module's "đúng" is worth (audit 2026-12-18, finding 4–5): the chance of being right by guessing for a
+ * pick between options, "tự chấm" where the learner grades themselves. Typed modules have none.
+ */
+export function moduleCaveat(m: ModuleId): string | null {
+  switch (m) {
+    case 'pairs':
+      return 'đoán mò được ~50%';
+    case 'lesson':
+      return 'đoán mò được 25–50%';
+    case 'drill':
+      return 'tự chấm';
+    case 'shadowing':
+      return 'máy chấm hoặc tự chấm';
+    case 'town':
+      return 'trò chơi chọn nghĩa';
+    default:
+      return null;
+  }
 }
 
 export interface PracticeSection {
@@ -382,6 +416,7 @@ function makeMonths(fromDay: string, today: string): ReportWeek[] {
 export function listenChange(cur: number, prev: number, what = 'kỳ trước'): { pct: number; label: string } {
   const pct = Math.round(((cur - prev) / prev) * 100);
   if (Math.abs(pct) < 10) return { pct, label: tl`gần bằng ${what}` };
+  if (cur <= 0) return { pct, label: tl`không nghe gì trong kỳ này, ${what} nghe ${formatDurationVi(prev)}` };
   if (pct >= 100) {
     const x = cur / prev;
     return { pct, label: tl`gấp khoảng ${x < 3 ? decimalVi(x) : Math.round(x)} lần ${what}` };
@@ -590,8 +625,10 @@ export function buildReport(input: ReportInput): ProgressReport {
     deltaHedge:
       dFirst === null
         ? null
-        : Math.abs(dFirst) <= SCORE_NOISE
-          ? tl`Chênh từ ${SCORE_NOISE} điểm trở xuống có thể chỉ do đề hoặc may rủi.`
+        : Math.abs(dFirst) <= scoreClearGap(tn)
+          ? tn < MIN_TREND_CHECKUPS
+            ? tl`Chưa đủ để nói tăng hay giảm: chênh từ ${SCORE_CLEAR_FEW} điểm trở xuống có thể chỉ do đề hoặc may rủi.`
+            : tl`Chênh từ ${SCORE_CLEAR_MEAN} điểm trở xuống có thể chỉ do đề hoặc may rủi.`
           : tn < MIN_TREND_CHECKUPS
             ? tl`Mới có ${tn} lần đo, cần khoảng ${MIN_TREND_CHECKUPS} lần mới chắc được xu hướng.`
             : null,
@@ -653,7 +690,7 @@ export function buildReport(input: ReportInput): ProgressReport {
   const pw = weeklyModuleAccuracy(days, weeks);
   const pt = practiceTotals(days, fromDay, today);
   const modules: ModuleRow[] = HISTORY_MODULES.filter((m) => pt.byModule[m])
-    .map((m) => ({ module: m, label: MODULE_LABEL[m], ...pt.byModule[m]! }))
+    .map((m) => ({ module: m, label: MODULE_LABEL[m], ...pt.byModule[m]!, caveat: moduleCaveat(m) }))
     .sort((a, b) => b.n - a.n);
   const ret = reviewRetention(days, fromDay, today);
   const once = firstListenTotals(days, fromDay, today);
@@ -670,13 +707,14 @@ export function buildReport(input: ReportInput): ProgressReport {
     (input.history.base?.wordsLearned ?? 0) + wordsLearnedBetween(days),
     input.review !== undefined ? countLearnedWords(input.review) : 0,
   );
+  const practiceHead = totalWithoutGames(pt.byModule);
   const practice: PracticeSection = {
     empty:
       pt.n === 0 && ret.n === 0 && once.n === 0 && onceReal.n === 0 && !passDays.some((d) => d >= fromDay)
         ? 'Chưa có lượt luyện trong kỳ này. Luyện vài bài ở trang Hôm nay để thấy độ chính xác.'
         : null,
     weeks: pw,
-    total: totalWithoutGames(pt.byModule),
+    total: practiceHead,
     games: modules.filter((m) => GAME_MODULES.includes(m.module)).map((m) => m.label),
     modules,
     retention: { ...ret, label: ret.pct !== null ? tl`Nhớ được ở ${ret.pct}% lượt ôn thẻ đã thuộc (${ret.n} lượt)` : null },
@@ -725,6 +763,9 @@ export function buildReport(input: ReportInput): ProgressReport {
       rated,
       uAvg,
       daysSinceCheckup: due.daysSince,
+      due,
+      practicePct: practiceHead.pct,
+      practiceN: practiceHead.n,
     }),
   };
 }
@@ -756,6 +797,10 @@ export interface InsightInput {
   rated: number;
   uAvg: number | null;
   daysSinceCheckup: number | null;
+  due?: CheckupDue | null;
+  /** Practice accuracy of the period (typed modules only, no game) and its attempts. */
+  practicePct?: number | null;
+  practiceN?: number;
 }
 
 /** 2–4 rule-based items, in this order: listening, checkups, phenomena, first listen / practice / retention / self-rating. */
@@ -803,16 +848,16 @@ function checkupInsight(i: InsightInput): string {
   const trend = trendCheckups(i.checkups);
   const n = trend.length;
   if (n === 0) return 'Chưa có bài kiểm tra định kỳ: làm bài đầu tiên (khoảng 10 phút) để có mốc so sánh.';
+  const due: CheckupDue | null = i.due ?? null;
   const stale =
     i.daysSinceCheckup !== null && i.daysSinceCheckup > 2 * CHECKUP_CADENCE_DAYS
       ? tl` Lần gần nhất cách đây ${i.daysSinceCheckup} ngày; làm bài mới để biết hiện tại.`
-      : '';
+      : due?.kind === 'due' && i.daysSinceCheckup !== null
+        ? tl` Đã ${i.daysSinceCheckup} ngày từ lần kiểm tra gần nhất: đến lúc làm bài mới.`
+        : '';
   if (n === 1) {
-    const next =
-      i.daysSinceCheckup !== null && i.daysSinceCheckup >= CHECKUP_CADENCE_DAYS
-        ? 'đã đủ 2 tuần, làm bài lần 2 để thấy thay đổi.'
-        : tl`làm lại sau ${CHECKUP_CADENCE_DAYS} ngày để thấy thay đổi.`;
-    return tl`Bài kiểm tra đầu tiên được ${trend[0].score} điểm, đây là mốc để so sánh; ${next}`;
+    const next = due ? baselineNext(due) : tl`Làm lại sau ${CHECKUP_CADENCE_DAYS} ngày để thấy thay đổi.`;
+    return tl`Bài kiểm tra đầu tiên được ${trend[0].score} điểm, đây là mốc để so sánh. ${next}`;
   }
   // Compare the mean of the first k tests with the mean of the last k (k = 2 from 4 tests): one lucky or unlucky
   // test cannot make the trend on its own.
@@ -829,17 +874,30 @@ function checkupInsight(i: InsightInput): string {
   const da = Math.round(mean(early.map((c) => c.dictation.pct)));
   const db = Math.round(mean(late.map((c) => c.dictation.pct)));
   const what = k === 2 ? tl`trung bình 2 lần đầu ${a}, 2 lần gần nhất ${b}` : `${a} → ${b}`;
+  const gap = scoreClearGap(n);
+  // every step went down and the last step is not most of the fall: a steady fall, not one bad test
+  const steadyFall = n >= 3 && scores.every((v, j) => j === 0 || v < scores[j - 1]) && -lastStep <= 0.6 * (scores[0] - scores[n - 1]);
   let s: string;
+  let falling = false;
   if (n >= 3 && (hi - lo > Math.abs(d) + SCORE_NOISE || (Math.abs(lastStep) > SCORE_NOISE && Math.sign(lastStep) === -Math.sign(d)))) {
     s = tl`Điểm kiểm tra dao động từ ${lo} đến ${hi}, chưa thấy xu hướng rõ.`;
-  } else if (Math.abs(d) <= SCORE_NOISE) {
-    s = tl`Điểm kiểm tra chưa thay đổi rõ (${what}): chênh từ ${SCORE_NOISE} điểm trở xuống có thể chỉ do đề hoặc may rủi.`;
+  } else if (Math.abs(d) <= gap) {
+    s =
+      n < MIN_TREND_CHECKUPS
+        ? tl`Mới có ${n} lần đo (${what}), chưa đủ để nói điểm tăng hay giảm: hai lần đo của cùng một người có thể lệch cỡ ${SCORE_NOISE} điểm chỉ do đề hoặc may rủi.`
+        : tl`Điểm kiểm tra chưa thay đổi rõ (${what}): chênh từ ${gap} điểm trở xuống có thể chỉ do đề hoặc may rủi.`;
   } else if (d > 0) {
     s = tl`Điểm kiểm tra tăng (${what}); phần chép chính tả từ ${da}% lên ${db}%.`;
   } else {
-    s = tl`Điểm kiểm tra giảm (${what}); một lần thấp có thể do đề hay do mệt.`;
+    falling = true;
+    s = steadyFall
+      ? tl`Điểm kiểm tra giảm đều qua ${n} lần đo (${what}), nên xem lại mức độ nghe thật chứ không nên nghĩ là một lần kém.`
+      : tl`Điểm kiểm tra giảm (${what}); một lần thấp có thể do đề hay do mệt.`;
   }
-  if (n < MIN_TREND_CHECKUPS && Math.abs(d) > SCORE_NOISE) s += tl` Mới có ${n} lần đo nên chưa chắc.`;
+  if (n < MIN_TREND_CHECKUPS && Math.abs(d) > gap) s += tl` Mới có ${n} lần đo nên chưa chắc.`;
+  if (falling && i.practicePct != null && (i.practiceN ?? 0) >= MIN_PRACTICE_SAMPLE && i.practicePct >= 85) {
+    s += tl` Độ đúng khi luyện vẫn cao (${i.practicePct}%) vì bài luyện dễ hơn bài kiểm tra: thử bài khó hơn hoặc nghe 1 lần.`;
+  }
   const cmp = compareAll(trend);
   if (cmp?.voiceChanged) s += tr(' Giọng đọc đã đổi giữa các lần, nên so sánh có thể lệch.');
   if (cmp?.audioModeChanged) s += ' ' + tr(AUDIO_MODE_NOTE);

@@ -157,6 +157,7 @@ const shadowing: Record<string, string> = {
   'Trình duyệt này không cho dùng micro. Bạn vẫn có thể nói to theo mẫu rồi tự chấm bên dưới.': 'This browser won’t allow the microphone. You can still say it aloud along with the model and grade yourself below.',
   'Trình duyệt không cho vừa ghi âm vừa nhận dạng giọng nói cùng lúc. Lần này bạn vẫn được ghi âm — nói xong bấm nút để dừng; từ lần sau máy chỉ nhận dạng để chấm điểm (không lưu bản ghi để nghe lại).': 'The browser can’t record and recognise speech at the same time. This take is still being recorded — press the button when you’re done; from the next take on, speech is only recognised for scoring (no recording to play back).',
   '{} Bạn vẫn đang được ghi âm — nói xong bấm nút để dừng.': '{0} You are still being recorded — press the button when you’re done.',
+  'Nghe câu mẫu (giọng máy) rồi': 'Listen to the model sentence (machine voice), then',
 };
 
 export default shadowing;

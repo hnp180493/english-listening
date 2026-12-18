@@ -86,3 +86,26 @@ Period shown is the one used for the run. All texts are the real output of `buil
 2. Finding 7 (town out of streak/goal/activeDays) and 11: they change what the learner believes about their own effort every day.
 3. Findings 3–5, 12 (practice card caveats; pooled line only for typed modules; Drill/Dictation first-practice rules).
 4. 6, 13, then wording 14–15.
+
+## Fix status (2026-12-18, branch `claude/learning-fixes-01bce1`)
+
+| # | Status | What was done |
+|---|---|---|
+| 1 | fixed | `SCORE_NOISE` 15; `scoreClearGap`: 25 for < 4 tests, 20 from 4. Below it: "mới có N lần đo, chưa đủ để nói tăng hay giảm". Test: 1,500 flat learners per n (2, 3, 4, 6) ≤ 10% told "tăng/giảm". The checkup page's own summary uses the same gap. |
+| 2 | fixed | steady fall → "giảm đều qua N lần đo"; "một lần thấp" only when the last step is > 60% of the fall |
+| 3 | fixed | muted line on the practice card; Nhận xét adds "độ đúng khi luyện vẫn cao…" when the checkup falls and practice ≥ 85% (≥ 20 answers) |
+| 4 | fixed, option chosen: **headline and weekly line pool typed modules only** (Chép chính tả, Video thật); the other rows stay in the table with "đoán mò được ~50%" (Phân biệt âm), "25–50%" (Bài học), "tự chấm" (Cụm từ), "máy chấm hoặc tự chấm" (Nói nhại), "trò chơi chọn nghĩa" (Thị trấn) |
+| 5 | fixed | Drill: `inReview` for any card that already has a schedule (and extra practice); the row says "tự chấm" |
+| 6 | fixed | sentences decoded in Giải mã câu (`decoder-history`) or shown in a started lesson (`lessons-progress`) are known at start (`core/dictation/metElsewhere.ts`); no new synced key. Not covered: a sentence met only in Ôn tập cards of other kinds, or in a decoder input older than the last 10 |
+| 7 | fixed | town answers are kept but make no `activeDays`, no practice day, no daily-goal attempt. Older `activeDays` may still hold town-only days |
+| 8 | fixed | `checkupInsight` reuses `baselineNext(due)` |
+| 9 | fixed | "Đã N ngày từ lần kiểm tra gần nhất: đến lúc làm bài mới." whenever due (the > 28 days wording stays) |
+| 10 | fixed | "không nghe gì trong kỳ này, kỳ trước nghe X" |
+| 11 | fixed | `Attempt.light` on give-ups and cloze; `dictationPlan` skips them |
+| 12 | fixed, option chosen: **archive only the first full try** (non-cloze, not "Ôn đến hạn", no earlier attempt); a retake of a passed lesson is `inReview` too. The rest still counts for the day and the phenomena. Pairs repeats are out of the headline by finding 4 |
+| 13 | fixed (gently) | `gradeWordChoice(correct, card)`: a right pick is `good` while the card interval is under 7 days, then only `hard` (+20%, still a pass: nothing gets stuck). Test: 60 days of picks only, always right → ≤ 15 reviews and interval > 7; 3 right 1 wrong → ≤ 40. `gradePairSet` already needs 4/4 for `good`; 3/4 on a 2-choice set stays `hard` (a small step, not changed) |
+| 14 | fixed | "Nói nối âm (giọng máy)", decoder subtitle and result heading, shadowing intro, Edge voice tip ("tự nhiên nhất"); English entries added |
+| 15 | **already fine in the code**: `CourseList` gives `btn-primary` only to the active course's "Học tiếp" (one per screen). Nothing changed |
+| 16 | **not a bug, not changed** (noted only) |
+
+Not checked: 375px / light-dark of the practice card and the table captions, English-mode layout of the longer notes, real keys on any page.

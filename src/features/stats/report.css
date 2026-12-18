@@ -369,6 +369,10 @@
 .rep-mod-table tbody th {
   font-weight: 500;
 }
+.rep-mod-caveat {
+  font-weight: 400;
+  color: var(--text-muted);
+}
 .rep-spark-col {
   width: 104px;
 }

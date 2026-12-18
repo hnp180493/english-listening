@@ -295,6 +295,7 @@ const settings: Record<string, string> = {
   'Không, đã khớp với tài khoản': 'No, in step with your account',
   'Máy khác đã ghi': 'Other devices that wrote',
   'Chưa có máy nào khác ghi vào tài khoản này': 'No other device has written to this account yet',
+  'Giọng {} của Microsoft Edge nghe tự nhiên nhất. Trên Chrome, chọn “Google US English”.': 'Microsoft Edge’s {0} voices sound the most natural. On Chrome, pick “Google US English”.',
 };
 
 export default settings;

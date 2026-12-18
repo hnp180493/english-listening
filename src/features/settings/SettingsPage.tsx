@@ -129,7 +129,7 @@ function VoiceSection() {
   // The tip only matters while the voice in use is not a natural-sounding one.
   const showTip = !aiOn && current != null && !/natural/i.test(current.name);
   // One sentence around the bold voice name ({} in Vietnamese, {0} in English): English puts it elsewhere.
-  const [tipBefore, tipAfter = ''] = tr('Giọng {} của Microsoft Edge nghe giống người bản xứ nhất. Trên Chrome, chọn “Google US English”.').split(/\{0?\}/);
+  const [tipBefore, tipAfter = ''] = tr('Giọng {} của Microsoft Edge nghe tự nhiên nhất. Trên Chrome, chọn “Google US English”.').split(/\{0?\}/);
 
   return (
     <section className="card set-section" aria-labelledby={`${uid}-h`}>

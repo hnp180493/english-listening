@@ -145,9 +145,14 @@ describe('selectors', () => {
 
   it('weekly accuracy per module', () => {
     const w = weeklyModuleAccuracy(days, weeks);
-    expect(w.map((x) => x.total.pct)).toEqual([50, 60, 87]);
+    expect(w.map((x) => x.total.pct)).toEqual([null, 60, 80]); // typed modules only: week 3's Phân biệt âm and week 1's Cụm từ stay out
     expect(w[2].byModule).toEqual({ dictation: { n: 10, ok: 8, pct: 80 }, pairs: { n: 5, ok: 5, pct: 100 } });
     expect(practiceDays(days, '2026-10-26')).toEqual(['2026-10-27', '2026-11-03']);
+  });
+
+  it('a day with only town answers is not a practice day', () => {
+    const only = historyDays({ version: 1, devices: { d: { '2026-11-03': { mod: { town: { n: 9, ok: 5 } } }, '2026-11-04': { mod: { town: { n: 2, ok: 1 }, lesson: { n: 1, ok: 1 } } } } }, base: null });
+    expect(practiceDays(only)).toEqual(['2026-11-04']);
   });
 
   it('retention, grades and words', () => {

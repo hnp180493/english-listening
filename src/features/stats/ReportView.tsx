@@ -603,12 +603,12 @@ function PracticeCard({ report }: { report: ProgressReport }) {
       {hasWeekly && weeks.some((w) => w.total.n > 0 && w.total.n < MIN_WEEK_ATTEMPTS) && (
         <p className="rep-note">Chấm xám: dưới {MIN_WEEK_ATTEMPTS} lượt, chưa đáng tin.</p>
       )}
-      <p className="rep-note">Tính các bài luyện mới; lượt ôn lại trong Ôn tập được đo bằng tỉ lệ nhớ bên dưới.</p>
-      {p.games.length > 0 && (
-        <p className="rep-note">
-          {tl`${p.games.map((g) => tr(g)).join(', ')} là trò chơi chọn nghĩa nên không tính vào đường biểu đồ và tổng ở trên; số của nó xem riêng trong bảng.`}
-        </p>
-      )}
+      <p className="rep-note">
+        Độ đúng khi luyện còn tùy độ khó bài bạn chọn; mức nghe thật được đo bằng Kiểm tra định kỳ.
+      </p>
+      <p className="rep-note">
+        Tổng và đường biểu đồ chỉ tính phần gõ lại câu nghe được (Chép chính tả, Video thật) ở lần làm đầu. Phần chọn đáp án, tự chấm và trò chơi xem riêng trong bảng, kèm mức đoán mò.
+      </p>
       {p.modules.length > 0 && (
         <table className="rep-table rep-mod-table">
           <caption className="sr-only">Độ chính xác theo phần luyện trong kỳ</caption>
@@ -625,7 +625,10 @@ function PracticeCard({ report }: { report: ProgressReport }) {
           <tbody>
             {p.modules.map((m) => (
               <tr key={m.module}>
-                <th scope="row">{m.label}</th>
+                <th scope="row">
+                  {m.label}
+                  {m.caveat && <span className="rep-mod-caveat">{` (${tr(m.caveat)})`}</span>}
+                </th>
                 <td>{m.n}</td>
                 <td className="rep-strong">{m.pct}%</td>
                 <td className="rep-spark-col">

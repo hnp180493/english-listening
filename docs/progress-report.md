@@ -231,7 +231,13 @@ The constants live in `core/progressReport.ts`; weakening one needs a reason wri
 - **Listening comparison** needs a previous-window base of `MIN_LISTEN_BASE` (2 h for 4 weeks, 5 h for 3 months);
   a change of +100% or more is said as "gấp khoảng N lần", never "+1900%". Goal days of the last 7 skip the days
   before the first entry and count today only once its goal is met.
-- **Checkup score**: a change of `SCORE_NOISE` (10) points or less is "chưa thay đổi rõ"; until
+- **Checkup score** (changed 2026-12-18 after the audit): the noise of a difference is `SCORE_NOISE` (15) points;
+  a rise or fall is said only beyond `scoreClearGap(n)`: `SCORE_CLEAR_FEW` (25) with fewer than 4 tests ("mới có N lần
+  đo, chưa đủ để nói tăng hay giảm" below it), `SCORE_CLEAR_MEAN` (20) from 4 tests. A test (`progressReport.test.ts`)
+  runs 1,500 flat learners per n = 2, 3, 4, 6 and asserts ≤ 10% get "tăng"/"giảm" (it was ~45% for 2–3 tests). A
+  steady fall is "giảm đều qua N lần đo", "một lần thấp" only when the last step is most of the fall; with practice
+  ≥ 85% the Nhận xét adds that practice is easier than the checkup. The Nhận xét says "đến lúc làm bài mới" whenever
+  the checkup is due and reuses `baselineNext` for the first one. Until
   `MIN_TREND_CHECKUPS` (4) tests every change says "mới có N lần đo"; from 4 tests the trend compares the mean of
   the first 2 with the mean of the last 2; a series that goes up and down is "dao động từ … đến …"; quick retakes
   (< 7 days) are left out; a repeated form, a TTS voice change, an **audio-mode change** and a last test older
@@ -253,3 +259,18 @@ The constants live in `core/progressReport.ts`; weakening one needs a reason wri
 - **Self-rating** is always called "tự đánh giá" and "mức hiểu còn tùy độ khó nội dung bạn chọn"; levels are prose
   ("dưới 30%", "trên 90%"), never symbols inside a sentence. An average on a tie between two levels takes the lower
   one (4,5/5 → "khoảng 70–90%"), so a self-rating is never rounded up into a better band.
+
+## 4b. What feeds the practice card (2026-12-18)
+
+- The headline "lượt · % đúng" and the weekly line pool **typed modules only** (`TYPED_MODULES`: Chép chính tả, Video
+  thật). Phân biệt âm (2 options), Bài học (3–4), Cụm từ and Nói nhại (self-graded) and the town are rows of the table
+  with their chance level / "tự chấm" (`moduleCaveat`), not part of the headline.
+- The archive takes a Chép chính tả check only when it is a FIRST full try of the sentence (not "Điền từ", not "Ôn đến
+  hạn", no earlier attempt): the others still count for the day and the phenomena (stats) but not the trend. A retake of
+  a passed lesson and a Cụm từ card that already has a schedule are `inReview` too.
+- Town answers keep `town` in the attempts and the history (the card's own row) but never make an active day, a
+  practice day or a goal attempt (streak, "x/goal lượt" and "ngày hoạt động" are learning only). Streak days written
+  before 2026-12-18 may still hold town-only days: they are not rewritten.
+- "Chép N câu" counts full tries: a "Chịu, xem đáp án" and a "Điền từ" carry `Attempt.light`.
+- "Nghe 1 lần là đúng" also treats as known a sentence decoded in Giải mã câu (`decoder-history`) or shown in a lesson
+  the learner started (`core/dictation/metElsewhere.ts`, from the existing synced stores).

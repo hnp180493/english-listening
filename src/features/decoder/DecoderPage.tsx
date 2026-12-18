@@ -355,7 +355,7 @@ export default function DecoderPage() {
 
       <PageHeader
         title="Giải mã câu"
-        subtitle="Dán một câu tiếng Anh, xem người bản xứ thực sự nói thế nào."
+        subtitle="Dán một câu tiếng Anh, xem khi nói nhanh nó được nối âm thế nào."
         help={<ShortcutsHelp shared={SHARED} items={SHORTCUTS} />}
       />
 
@@ -473,7 +473,7 @@ export default function DecoderPage() {
           aria-labelledby="dec-result-h"
         >
           <h2 id="dec-result-h" className="dec-sr">
-            Người bản xứ nói
+            Kết quả giải mã
           </h2>
           {hasTokens ? (
             <>

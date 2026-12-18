@@ -23,6 +23,8 @@ export interface Attempt {
   correct: boolean;
   seen: Phenomenon[]; // phenomena present in the item
   missed: Phenomenon[]; // phenomena the learner got wrong (subset of seen, may repeat)
+  /** Not a full try at the item: a dictation "Điền từ" (cloze) or "Chịu, xem đáp án". Left out of "Chép N câu" (goals.dictationPlan). */
+  light?: boolean;
 }
 
 export interface PhenomenonStat {
@@ -107,7 +109,8 @@ export function recordAttempt(
   for (const p of new Set(a.seen)) s.byPhenomenon[p].seen += 1;
   for (const p of new Set(a.missed)) s.byPhenomenon[p].missed += 1;
   const day = localDay(at);
-  if (!s.activeDays.includes(day)) s.activeDays = [...s.activeDays, day].sort();
+  // The town is a game: its answers fill its own counts, not the learning streak (audit 2026-12-18, finding 7).
+  if (a.module !== 'town' && !s.activeDays.includes(day)) s.activeDays = [...s.activeDays, day].sort();
   sessionStats = saveJSON(KEYS.stats, s) ? null : s;
   // long-term daily archive for the progress report (core/history; survives the MAX_ATTEMPTS cap)
   if (!opts.inReview) noteAttempt(a.module, a.correct, at, opts.once);

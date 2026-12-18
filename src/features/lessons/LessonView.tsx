@@ -111,7 +111,7 @@ export default function LessonView({ lesson }: { lesson: Lesson }) {
         correct: o.correct,
         seen,
         missed: o.correct ? [] : seen,
-      });
+      }, { inReview: wasDone }); // a retake of a passed lesson is memory, not a new measure
     });
     // Ôn tập: a pass enrols the lesson (first interval 1 day); a retake grades the card in practice context
     // (not due: a pass changes nothing, a fail pulls it in to tomorrow). Once per run (recordedRun guard above).

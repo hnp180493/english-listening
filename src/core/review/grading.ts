@@ -53,12 +53,20 @@ export function gradeLessonScore(score: number): Grade {
   return 'again';
 }
 
+/** Interval (days) from which a lucky pick no longer earns a full 'good' step (see gradeWordChoice). */
+export const WORD_CHOICE_GOOD_BELOW_DAYS = 7;
+
 /**
- * Word card, listening review (hear the word, pick the written word): right on the first pick 'good', a wrong pick
- * or "xem đáp án" 'again'. The reading review is self-graded with the four buttons.
+ * Word card, listening review (hear the word, pick the written word among 4: 25% by guessing): a wrong pick or
+ * "xem đáp án" is 'again'. A right pick is 'good' while the card is young (a new card graduates to 1 day, then 3,
+ * then about 8), but from WORD_CHOICE_GOOD_BELOW_DAYS on it is only 'hard' (+20%: a pass, the card keeps moving),
+ * so a guess cannot stretch a long interval by ×2.5; the reading review, self-graded with the four buttons, still
+ * can (audit 2026-12-18, finding 13). `card` absent = a young card. 'hard' on a card that has an interval is always
+ * a pass, so no card gets stuck.
  */
-export function gradeWordChoice(correct: boolean): Grade {
-  return correct === true ? 'good' : 'again';
+export function gradeWordChoice(correct: boolean, card?: { interval: number } | null): Grade {
+  if (correct !== true) return 'again';
+  return card && card.interval >= WORD_CHOICE_GOOD_BELOW_DAYS ? 'hard' : 'good';
 }
 
 export type LessonItemType = 'listen-choose' | 'listen-type' | 'spot' | 'which-rule' | 'choose' | 'silent-letter';

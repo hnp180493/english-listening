@@ -126,6 +126,7 @@ const lessons: Record<string, string> = {
   'CHỮ IN HOA': 'CAPITALS',
   'là âm tiết được nhấn: HOH-ping = /ˈhoʊpɪŋ/.': 'mark the stressed syllable: HOH-ping = /ˈhoʊpɪŋ/.',
   'Ở chữ viết bên trái: chữ tô màu, gạch chân là chữ đang bàn tới; chữ mờ có gạch ngang là chữ câm.': 'In the written word on the left: coloured, underlined letters are the ones being discussed; faded, struck-through letters are silent.',
+  'Nói nối âm (giọng máy)': 'Linked speech (machine voice)',
 };
 
 export default lessons;

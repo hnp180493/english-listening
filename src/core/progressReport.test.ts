@@ -162,11 +162,11 @@ describe('checkup section and sentences', () => {
     expect(r.checkups).toMatchObject({ count: 1, baselineOnly: true, deltaFirstLabel: null, firstScore: 54, latestScore: 54 });
     expect(r.checkups.baselineNote).toMatch(/mốc đầu tiên \(54 điểm\)/);
     expect(r.checkups.nextLabel).toBe('Lần kiểm tra tiếp theo: từ 15/11');
-    expect(r.insights[1]).toBe('Bài kiểm tra đầu tiên được 54 điểm, đây là mốc để so sánh; làm lại sau 14 ngày để thấy thay đổi.');
+    expect(r.insights[1]).toBe('Bài kiểm tra đầu tiên được 54 điểm, đây là mốc để so sánh. Làm lại từ ngày 15/11 để thấy thay đổi.'); // the same date as the card (audit finding 8)
     expect(r.checkups.baselineNote).toBe('Đây là mốc đầu tiên (54 điểm). Làm lại từ ngày 15/11 để thấy thay đổi.');
     // already overdue: no "after 14 days" next to a "Đến lúc kiểm tra" banner
     const late = buildReport(input({ checkups: [checkup('k0', at(2026, 10, 20), 40)] }));
-    expect(late.insights[1]).toBe('Bài kiểm tra đầu tiên được 40 điểm, đây là mốc để so sánh; đã đủ 2 tuần, làm bài lần 2 để thấy thay đổi.');
+    expect(late.insights[1]).toBe('Bài kiểm tra đầu tiên được 40 điểm, đây là mốc để so sánh. Đã đủ 2 tuần, làm bài lần 2 để thấy thay đổi.');
     expect(late.checkups.baselineNote).toMatch(/Đã đủ 2 tuần/);
     expect(r.insights.join(' ')).not.toMatch(/tăng|giảm/);
   });
@@ -178,8 +178,13 @@ describe('checkup section and sentences', () => {
     expect(r.checkups.points.map((p) => p.id)).toEqual(['k2']); // k1 is before the 4-week period
     expect(r.checkups.earlier).toBe(1);
     expect(r.checkups.nextLabel).toBe('Đến lúc kiểm tra định kỳ'); // 17 days since k2
-    expect(r.checkups.deltaHedge).toBe('Mới có 2 lần đo, cần khoảng 4 lần mới chắc được xu hướng.');
-    expect(r.insights[1]).toBe('Điểm kiểm tra tăng (54 → 66); phần chép chính tả từ 54% lên 66%. Mới có 2 lần đo nên chưa chắc.');
+    expect(r.checkups.deltaHedge).toBe('Chưa đủ để nói tăng hay giảm: chênh từ 25 điểm trở xuống có thể chỉ do đề hoặc may rủi.');
+    // +12 with 2 tests is inside the noise of a difference (SD ≈ 15): no "tăng"; and the checkup IS due (17 days), said here too
+    expect(r.insights[1]).toBe(
+      'Mới có 2 lần đo (54 → 66), chưa đủ để nói điểm tăng hay giảm: hai lần đo của cùng một người có thể lệch cỡ 15 điểm chỉ do đề hoặc may rủi. Đã 17 ngày từ lần kiểm tra gần nhất: đến lúc làm bài mới.',
+    );
+    const big = buildReport(input({ checkups: [checkup('k2', at(2026, 10, 20), 70), checkup('k1', at(2026, 10, 1), 40)] }));
+    expect(big.insights[1]).toMatch(/^Điểm kiểm tra tăng \(40 → 70\); phần chép chính tả từ 40% lên 70%\. Mới có 2 lần đo nên chưa chắc\./);
   });
 
   it('older standard-text checkups vs a connected-speech one: an audio-mode caveat, like a voice change', () => {
@@ -216,15 +221,20 @@ describe('checkup section and sentences', () => {
     expect(r.checkups.phenomena.find((p) => p.phenomenon === 'flap-t')).toMatchObject({ lowSample: true });
     expect(r.checkups.due.kind).toBe(null);
     expect(r.insights[1]).toBe(
-      'Điểm kiểm tra tăng (54 → 66); phần chép chính tả từ 54% lên 66%. Mới có 3 lần đo nên chưa chắc. Giọng đọc đã đổi giữa các lần, nên so sánh có thể lệch.',
+      'Mới có 3 lần đo (54 → 66), chưa đủ để nói điểm tăng hay giảm: hai lần đo của cùng một người có thể lệch cỡ 15 điểm chỉ do đề hoặc may rủi. Giọng đọc đã đổi giữa các lần, nên so sánh có thể lệch.',
     );
     // one test per side (k = 1 of 3) has 6 linking sentences: "có vẻ", with counts, never "rõ"
     expect(r.insights[2]).toBe('Trong bài kiểm tra, nối âm có vẻ tiến bộ: sót 4/6 câu ở các lần đầu, 1/6 câu gần đây.');
     expect(r.insights.join(' ')).not.toMatch(/tiến bộ rõ/);
     const flat = buildReport(input({ checkups: [checkup('a', at(2026, 9, 1), 60), checkup('b', at(2026, 9, 15), 58), checkup('c', at(2026, 10, 1), 62)] }));
-    expect(flat.insights[1]).toBe('Điểm kiểm tra chưa thay đổi rõ (60 → 62): chênh từ 10 điểm trở xuống có thể chỉ do đề hoặc may rủi. Lần gần nhất cách đây 36 ngày; làm bài mới để biết hiện tại.');
-    const down = buildReport(input({ checkups: [checkup('a', at(2026, 9, 1), 70), checkup('b', at(2026, 9, 15), 64), checkup('c', at(2026, 10, 1), 58)] }));
-    expect(down.insights[1]).toMatch(/^Điểm kiểm tra giảm \(70 → 58\)/);
+    expect(flat.insights[1]).toBe('Mới có 3 lần đo (60 → 62), chưa đủ để nói điểm tăng hay giảm: hai lần đo của cùng một người có thể lệch cỡ 15 điểm chỉ do đề hoặc may rủi. Lần gần nhất cách đây 36 ngày; làm bài mới để biết hiện tại.');
+    // a STEADY fall is not "một lần thấp" (audit finding 2)
+    const down = buildReport(input({ checkups: [checkup('a', at(2026, 9, 1), 80), checkup('b', at(2026, 9, 15), 66), checkup('c', at(2026, 10, 1), 52)] }));
+    expect(down.insights[1]).toMatch(/^Điểm kiểm tra giảm đều qua 3 lần đo \(80 → 52\)/);
+    expect(down.insights[1]).not.toMatch(/một lần thấp/);
+    // one low test after good ones keeps the old explanation
+    const dip = buildReport(input({ checkups: [checkup('a', at(2026, 9, 1), 80), checkup('b', at(2026, 9, 15), 78), checkup('c', at(2026, 10, 1), 50)] }));
+    expect(dip.insights[1]).toMatch(/một lần thấp/);
     expect(down.checkups.due.kind).toBe('due');
     expect(down.checkups.nextLabel).toBe('Đến lúc kiểm tra định kỳ');
   });
@@ -308,8 +318,10 @@ describe('practice section', () => {
     );
     const p = r.practice;
     expect(p.empty).toBeNull();
-    expect(p.weeks.map((w) => w.total.pct)).toEqual([60, 60, 80, 90]);
-    expect(p.total).toEqual({ n: 55, ok: 39, pct: 71 });
+    expect(p.weeks.map((w) => w.total.pct)).toEqual([60, 60, null, 90]); // the week with only Phân biệt âm (a 2-way pick) has no point
+    expect(p.total).toEqual({ n: 40, ok: 27, pct: 68 }); // typed modules only
+    expect(p.modules.find((m) => m.module === 'pairs')?.caveat).toBe('đoán mò được ~50%');
+    expect(p.modules.find((m) => m.module === 'dictation')?.caveat).toBeNull();
     expect(p.modules.map((m) => [m.module, m.label, m.n])).toEqual([
       ['dictation', 'Chép chính tả', 40],
       ['pairs', 'Phân biệt âm', 15],
@@ -332,7 +344,7 @@ describe('practice section', () => {
       version: 1,
       devices: {
         d: {
-          '2026-10-20': { mod: { lesson: { n: 10, ok: 8 }, town: { n: 40, ok: 10 } } },
+          '2026-10-20': { mod: { dictation: { n: 10, ok: 8 }, lesson: { n: 10, ok: 8 }, town: { n: 40, ok: 10 } } },
           '2026-10-27': { mod: { town: { n: 30, ok: 15 } } },
         },
       },
@@ -344,6 +356,7 @@ describe('practice section', () => {
     expect(p.weeks[1].byModule.town).toEqual({ n: 40, ok: 10, pct: 25 });
     expect(p.modules.map((m) => [m.module, m.n])).toEqual([
       ['town', 70],
+      ['dictation', 10],
       ['lesson', 10],
     ]);
     expect(p.games).toEqual(['Thị trấn']);
@@ -436,19 +449,19 @@ describe('honesty rules', () => {
 describe('checkup honesty (review fixes)', () => {
   it('one flipped comprehension answer (10 points) is noise, not progress', () => {
     const r = buildReport(input({ checkups: [checkup('a', at(2026, 9, 20), 54), checkup('b', at(2026, 10, 5), 54), checkup('c', at(2026, 10, 25), 64)] }));
-    expect(r.insights[1]).toMatch(/^Điểm kiểm tra chưa thay đổi rõ \(54 → 64\)/);
+    expect(r.insights[1]).toMatch(/^Mới có 3 lần đo \(54 → 64\), chưa đủ để nói điểm tăng hay giảm/);
     expect(r.checkups.deltaHedge).toMatch(/có thể chỉ do đề/);
   });
 
   it('a series that goes up and down is described as such, not as "tăng"', () => {
-    const r = buildReport(input({ checkups: [checkup('a', at(2026, 9, 20), 50), checkup('b', at(2026, 10, 5), 70), checkup('c', at(2026, 10, 25), 55)] }));
-    expect(r.insights[1]).toBe('Điểm kiểm tra dao động từ 50 đến 70, chưa thấy xu hướng rõ.');
+    const r = buildReport(input({ checkups: [checkup('a', at(2026, 9, 20), 50), checkup('b', at(2026, 10, 5), 75), checkup('c', at(2026, 10, 25), 52)] }));
+    expect(r.insights[1]).toBe('Điểm kiểm tra dao động từ 50 đến 75, chưa thấy xu hướng rõ.');
   });
 
   it('from 4 tests the trend compares the mean of the first 2 with the last 2', () => {
-    const list = [checkup('a', at(2026, 8, 1), 40), checkup('b', at(2026, 8, 20), 50), checkup('c', at(2026, 9, 20), 60), checkup('d', at(2026, 10, 25), 66)];
+    const list = [checkup('a', at(2026, 8, 1), 40), checkup('b', at(2026, 8, 20), 50), checkup('c', at(2026, 9, 20), 70), checkup('d', at(2026, 10, 25), 76)];
     const r = buildReport(input({ checkups: list }));
-    expect(r.insights[1]).toBe('Điểm kiểm tra tăng (trung bình 2 lần đầu 45, 2 lần gần nhất 63); phần chép chính tả từ 45% lên 63%.');
+    expect(r.insights[1]).toBe('Điểm kiểm tra tăng (trung bình 2 lần đầu 45, 2 lần gần nhất 73); phần chép chính tả từ 45% lên 73%.');
     expect(r.checkups.deltaHedge).toBeNull();
   });
 
@@ -457,7 +470,7 @@ describe('checkup honesty (review fixes)', () => {
     const r = buildReport(input({ checkups: list }));
     expect(r.checkups).toMatchObject({ count: 4, trendCount: 2, retakes: 2, latestScore: 52 });
     expect(r.checkups.points.filter((p) => !p.inTrend).map((p) => p.id)).toEqual(['c', 'd']);
-    expect(r.insights[1]).toMatch(/chưa thay đổi rõ \(50 → 52\)/);
+    expect(r.insights[1]).toMatch(/Mới có 2 lần đo \(50 → 52\), chưa đủ/);
   });
 
   it('marks a repeated form and says so', () => {
@@ -498,5 +511,65 @@ describe('7-day period', () => {
   it('is a valid stored period', () => {
     expect(parseReportPeriod('7d')).toBe('7d');
     expect(parseReportPeriod('12d')).toBe('4w');
+  });
+});
+
+describe('a learner who does not change is not told the score moved (audit 2026-12-18, finding 1)', () => {
+  function rng(seed: number) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const today = '2026-11-06';
+  const base = { log: [entry('2026-11-05', 30)], goal: 30, today, period: '4w' as const, fromDay: '2026-10-19', listenMinutes: 30, change: null, stats: null, pw: [], ret: { n: 0, again: 0, pct: null }, rated: 0, uAvg: null };
+
+  it('with 2–6 tests of constant ability (score SD 10.6 per test) "tăng"/"giảm" is rare', () => {
+    const rnd = rng(12345);
+    const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+    const TRIALS = 1500;
+    for (const n of [2, 3, 4, 6]) {
+      let moved = 0;
+      for (let t = 0; t < TRIALS; t++) {
+        const list = Array.from({ length: n }, (_, i) => checkup('s' + i, at(2026, 1, 1) + i * 20 * 86_400_000, Math.max(0, Math.min(100, Math.round(55 + 10.6 * gauss())))));
+        const insight = buildInsights({ ...base, checkups: list, daysSinceCheckup: 5 })[1];
+        if (/^Điểm kiểm tra (tăng|giảm)/.test(insight)) moved += 1;
+      }
+      // the audit measured ~45% for 2–3 tests and 10–14% from 4 before the fix
+      expect(moved / TRIALS, `n=${n}`).toBeLessThanOrEqual(0.1);
+    }
+  });
+
+  it('a real +30 / −30 change is still said, for 2 and for 4 tests', () => {
+    const up2 = buildInsights({ ...base, checkups: [checkup('a', at(2026, 8, 1), 40), checkup('b', at(2026, 10, 1), 70)], daysSinceCheckup: 5 })[1];
+    expect(up2).toMatch(/^Điểm kiểm tra tăng/);
+    const down4 = buildInsights({ ...base, checkups: [80, 78, 50, 48].map((v, i) => checkup('d' + i, at(2026, 6, 1) + i * 25 * 86_400_000, v)), daysSinceCheckup: 5 })[1];
+    expect(down4).toMatch(/^Điểm kiểm tra giảm/);
+  });
+
+  it('a fall with high practice accuracy says so (audit finding 3)', () => {
+    const list = [80, 66, 52].map((v, i) => checkup('p' + i, at(2026, 8, 1) + i * 20 * 86_400_000, v));
+    const hi = buildInsights({ ...base, checkups: list, daysSinceCheckup: 5, practicePct: 92, practiceN: 200 })[1];
+    expect(hi).toContain('Độ đúng khi luyện vẫn cao (92%)');
+    const few = buildInsights({ ...base, checkups: list, daysSinceCheckup: 5, practicePct: 92, practiceN: 10 })[1];
+    expect(few).not.toContain('Độ đúng khi luyện');
+  });
+
+  it('says it is time for a new checkup whenever it is due, with 2+ checkups too (finding 9)', () => {
+    const list = [checkup('a', at(2026, 8, 1), 55), checkup('b', at(2026, 10, 10), 57)];
+    const txt = buildInsights({ ...base, checkups: list, daysSinceCheckup: 27, due: { kind: 'due', daysSince: 27, lastAt: list[1].at, nextDueAt: null } })[1];
+    expect(txt).toContain('Đã 27 ngày từ lần kiểm tra gần nhất: đến lúc làm bài mới.');
+    const notDue = buildInsights({ ...base, checkups: list, daysSinceCheckup: 5, due: { kind: null, daysSince: 5, lastAt: list[1].at, nextDueAt: null } })[1];
+    expect(notDue).not.toContain('đến lúc làm bài mới');
+  });
+
+  it('a month with no listening is not "ít hơn kỳ trước 100%" (finding 10)', () => {
+    const r = buildReport(input({ log: [entry('2026-09-15', 120)] }));
+    expect(r.overview.changeLabel ?? '').not.toMatch(/100%/);
+    expect(buildReport(input({ log: [entry('2026-10-05', 150)] })).overview.changeLabel).toBe('không nghe gì trong kỳ này, kỳ trước nghe 2 giờ 30 phút');
   });
 });

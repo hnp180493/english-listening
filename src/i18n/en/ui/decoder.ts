@@ -129,6 +129,8 @@ const decoder: Record<string, string> = {
   'Không tìm thấy từ tiếng Anh nào để phân tích. Hãy thử một câu khác.': 'No English words found to analyse. Try another sentence.',
   'Học nhanh {} hiện tượng': 'The {0} sound changes in brief',
   '\'I\'ll\' (= I will) nói nhanh nghe gần như \'I\': âm /l/ cuối rất nhẹ, rất dễ nghe sót chữ \'will\'.': '\'I\'ll\' (= I will) said fast sounds almost like \'I\': the final /l/ is very faint, so \'will\' is very easy to miss.',
+  'Dán một câu tiếng Anh, xem khi nói nhanh nó được nối âm thế nào.': 'Paste an English sentence and see how its sounds link up when said fast.',
+  'Kết quả giải mã': 'Decoding result',
 };
 
 export default decoder;
