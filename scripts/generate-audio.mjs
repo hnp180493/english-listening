@@ -89,6 +89,8 @@ import {
   retryAfterMs,
   retryDelayMs,
   msPerCharOk,
+  packEndsAbruptly,
+  packEndLevelDb,
   scanMp3,
   sleep,
   splitBundleSpeech,
@@ -873,7 +875,7 @@ export async function run(argv, env = process.env) {
       const why =
         parts.why ??
         (parts.length !== lines.length ? `cắt ra ${parts.length} đoạn, cần ${lines.length}` : null) ??
-        (bundleLineProblems(lines, parts, pcm.sampleRate).filter(Boolean).join('; ') || null)
+        (bundleLineProblems(lines, parts, pcm.sampleRate, { abruptEnd: packEndsAbruptly(pcm.samples, pcm.sampleRate) }).filter(Boolean).join('; ') || null)
       if (why) unsure.push({ name, base, meta, lines, why })
       else await keep(name, base, meta, lines, parts, pcm.sampleRate, `im lặng, chênh ${parts.plan?.margin?.toFixed(2) ?? '–'}`)
     }
@@ -907,7 +909,7 @@ export async function run(argv, env = process.env) {
         offHeard.push(`${u.base}: ${o}`)
         await log(`  [Whisper nghe khác chữ] ${u.base}: ${o}`)
       }
-      const probs = parts.why ? [] : bundleLineProblems(u.lines, parts, pcm.sampleRate)
+      const probs = parts.why ? [] : bundleLineProblems(u.lines, parts, pcm.sampleRate, { abruptEnd: packEndsAbruptly(pcm.samples, pcm.sampleRate) })
       const trusted = parts.plan?.trusted
       const unsureLines = trusted ? trusted.flatMap((t, i) => (t ? [] : [i + 1])) : []
       const why = parts.why ?? (unsureLines.length ? `Whisper không chắc câu ${unsureLines.join(', ')}` : null) ?? (probs.filter(Boolean).join('; ') || null)
@@ -1685,8 +1687,10 @@ export function checkBundleCuts(clips, parts, sampleRate) {
  * splitter gave the line (`parts.plan.lines[i].breathMs`) is not words: it does not count in the line's pace, so a sigh
  * neither makes a line "too slow" nor hides a rushed one.
  */
-export function bundleLineProblems(clips, parts, sampleRate) {
+export function bundleLineProblems(clips, parts, sampleRate, { abruptEnd = false } = {}) {
   return clips.map((clip, i) => {
+    // the pack's own last line, when Gemini stopped in the middle of a sound (the owner heard Max's S8 cut short): left
+    if (abruptEnd && i === clips.length - 1) return `câu ${i + 1} kết thúc cụt (gói dừng giữa tiếng, không có đuôi lặng)`
     const ms = Math.round((parts[i].length / sampleRate) * 1000) - (parts.plan?.lines?.[i]?.breathMs ?? 0)
     if (!msPerCharOk(ms, clip.text)) return `câu ${i + 1} ${ms} ms / ${clip.text.length} ký tự (ngoài 35–150 ms/ký tự)`
     const minMs = Math.round(BUNDLE_MIN_MS_PER_CHAR * clip.text.length)

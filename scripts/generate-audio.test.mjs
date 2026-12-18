@@ -9,7 +9,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
-import { attachBreaths, createLimiter, encodeMp3, findBreaths, importApp, loadAppModules, msPerCharOk, parseWav, partitionRegionsByDuration, planBundleSplit, redact, resolveBaseUrl, scanMp3, splitBundleSpeech, splitOnLongSilence, tmpNameFor, trimSilence, writeJsonAtomic } from './audio-lib.mjs'
+import { attachBreaths, createLimiter, encodeMp3, findBreaths, importApp, loadAppModules, msPerCharOk, packEndLevelDb, packEndsAbruptly, parseWav, partitionRegionsByDuration, planBundleSplit, redact, resolveBaseUrl, scanMp3, splitBundleSpeech, splitOnLongSilence, tmpNameFor, trimSilence, writeJsonAtomic } from './audio-lib.mjs'
 import {
   BUNDLE_SEP,
   BUNDLE_STYLE_EXTRA,
@@ -66,6 +66,8 @@ function synthPcm(text) {
       // ~100 ms/char: passes ms/char and the bundled solo-pace floor (style targets ~estimate×1.35)
       parts.push(toneBuf(Math.max(0.8, chunks[i].length * 0.1)))
     }
+    // a reply that ends in a quiet tail, as Gemini's do (a pack that stops mid-sound is refused: packEndsAbruptly)
+    parts.push(Buffer.alloc(Math.round(0.3 * SR) * 2))
     return Buffer.concat(parts)
   }
   const tone = text.includes('SHORTCLIP') ? 0.05 : TONE_PER_WORD * words(text)
@@ -653,6 +655,34 @@ describe('audio-lib', () => {
     const parts = splitBundleSpeech(pcm, SR, texts, { padMs: 120 })
     assert.equal(parts.length, 3)
     assert.deepEqual(bundleLineProblems(texts.map((text) => ({ text })), parts, SR), [null, null, null])
+  })
+
+  test('a pack Gemini stopped in the middle of a sound is told apart from one that fades out (Max S8, 2026-12-18)', () => {
+    const tone = (sec, amp = 8000) => new Int16Array(Math.round(sec * SR)).fill(amp)
+    const quiet = (sec) => new Int16Array(Math.round(sec * SR))
+    const cat = (...xs) => {
+      const all = new Int16Array(xs.reduce((n, x) => n + x.length, 0))
+      let at = 0
+      for (const x of xs) {
+        all.set(x, at)
+        at += x.length
+      }
+      return all
+    }
+    const fades = cat(tone(1), quiet(1.2), tone(1), quiet(0.05))
+    const cutOff = cat(tone(1), quiet(1.2), tone(1))
+    assert.equal(packEndsAbruptly(fades, SR), false)
+    assert.equal(packEndsAbruptly(cutOff, SR), true)
+    assert.ok(packEndLevelDb(cutOff, SR) > -1)
+    assert.equal(packEndLevelDb(new Int16Array(10), SR), null, 'no speech or too short: no verdict')
+    // only the pack's last line is blamed; the others keep their cut
+    const texts = ['alpha line here ok', 'echo final sentence']
+    const parts = splitBundleSpeech(cutOff, SR, texts, { padMs: 120 })
+    assert.equal(parts.length, 2)
+    const probs = bundleLineProblems(texts.map((text) => ({ text })), parts, SR, { abruptEnd: true })
+    assert.equal(probs[0], null)
+    assert.match(probs[1], /kết thúc cụt/)
+    assert.deepEqual(bundleLineProblems(texts.map((text) => ({ text })), parts, SR), [null, null])
   })
 
   test('breath detection never turns an uncertain pack into a cut: a soft line or a two-way pack is still refused', () => {
