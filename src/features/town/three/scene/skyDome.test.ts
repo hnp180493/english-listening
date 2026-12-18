@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LessEqualDepth, type ShaderMaterial, Vector3 } from 'three';
-import { DOME_ORDER, domeLook, makeSkyDome, skySun, type DomeInput } from './skyDome';
+import { DOME_ORDER, domeLook, makeSkyDome, skySun, vaultMix, type DomeInput } from './skyDome';
 import { tintSky, type SkyColours } from './skyLook';
 import { glowOf, nightOf } from '../../../../core/town/sky';
 import { MIN_ELEVATION, sunAt } from '../../../../core/town/sunPath';
@@ -116,5 +116,15 @@ describe('the dome mesh', () => {
     expect((u.uTop.value as Vector3).toArray()).toEqual(l.top);
     expect(u.uTime.value).toBe(42);
     dome.dispose();
+  });
+
+  it('turns to the top colour a few degrees above the horizon, leaving a thin pale band', () => {
+    const at = (deg: number) => vaultMix(Math.sin((deg * Math.PI) / 180));
+    expect(vaultMix(0)).toBe(0);
+    expect(at(3)).toBeLessThan(0.35);
+    expect(at(10)).toBeGreaterThan(0.6);
+    expect(at(20)).toBeGreaterThan(0.85);
+    expect(vaultMix(1)).toBe(1);
+    expect((makeSkyDome({ value: new Vector3() }).mesh.material as ShaderMaterial).fragmentShader).toContain('1.0 - pow(1.0 - up, 6.0)');
   });
 });

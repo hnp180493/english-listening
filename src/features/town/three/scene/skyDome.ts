@@ -184,8 +184,8 @@ void main() {
   vec3 d = normalize(vDir);
   float e = d.y;
   float up = clamp(e, 0.0, 1.0);
-  // the vault: horizon colour low, the top's overhead
-  vec3 col = mix(uLow, uTop, pow(up, 0.6));
+  // the vault: the horizon colour in a thin band, the top's blue from a few degrees up (vaultMix)
+  vec3 col = mix(uLow, uTop, 1.0 - pow(1.0 - up, 6.0));
   // the bearing towards the sun on the ground (1 facing it … 0 side on or behind)
   vec2 dh = d.xz / max(length(d.xz), 1e-4);
   vec2 sh = uSun.xz / max(length(uSun.xz), 1e-4);
@@ -227,6 +227,16 @@ void main() {
 }`;
 
 /** Drawn after every opaque thing (they cover it first, the GPU skips what is hidden) and before the see-through ones. */
+/**
+ * How far the vault has turned from the horizon colour to the top's at a height `up` (sin of the elevation, 0 … 1).
+ * The horizon colour stays a thin band, so a camera that looks down on the town still sees blue above it at noon.
+ * Kept in step with the fragment shader's line.
+ */
+export function vaultMix(up: number): number {
+  const u = Math.min(1, Math.max(0, up));
+  return 1 - Math.pow(1 - u, 6);
+}
+
 export const DOME_ORDER = 1e6;
 
 export interface SkyDome {
