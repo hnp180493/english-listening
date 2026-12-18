@@ -3,6 +3,7 @@
 import { mergeDictionaries } from '../merge';
 import admin from './ui/admin';
 import ai from './ui/ai';
+import challenge from './ui/challenge';
 import chat from './ui/chat';
 import checkup from './ui/checkup';
 import cloud from './ui/cloud';
@@ -22,4 +23,4 @@ import shadowing from './ui/shadowing';
 import shell from './ui/shell';
 import stats from './ui/stats';
 
-export default mergeDictionaries({ admin, ai, chat, checkup, cloud, common, core, decoder, dictation, drill, home, lessons, listening, media, pairs, review, settings, shadowing, shell, stats });
+export default mergeDictionaries({ admin, ai, challenge, chat, checkup, cloud, common, core, decoder, dictation, drill, home, lessons, listening, media, pairs, review, settings, shadowing, shell, stats });

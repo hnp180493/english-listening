@@ -9,6 +9,7 @@ import type { Tile } from '../../../data/townWorld';
 import { GARAGE_AT, GARAGE_DECOR } from '../../../data/city/garageShop';
 import { HIDEOUT_AT, HIDEOUT_HOME, HIDEOUT_LET } from '../../../data/city/hideout';
 import { HOME_AT, HOME_BUILT, HOME_FOR_SALE } from '../../../data/townHomeSite';
+import { lanternId, LANTERN_SPOTS, STATUE_AT, STATUE_TIERS, statueId } from '../../../data/motivationSites';
 
 export interface ExtraDecorPiece {
   /** Where it stands on the tile grid (its ground point). */
@@ -36,6 +37,11 @@ export const EXTRA_DECOR: Readonly<Record<string, readonly ExtraDecorPiece[]>> =
   // the lot for sale behind its fence, or the house; both solid as drawn (engine/sim.ts PROJECT_HALF)
   [HOME_FOR_SALE]: [{ at: HOME_AT }],
   [HOME_BUILT]: [{ at: HOME_AT }],
+  // "Học xây phố" (docs/motivation.md): a sky lantern over the square for each day of study lately, high in the air
+  // (nothing on the ground is in the way); the statue of "Thử thách tuần" south of the square, solid as drawn
+  // (engine/sim.ts PROJECT_HALF). Their models: features/town/motivation3d.ts.
+  ...Object.fromEntries(LANTERN_SPOTS.map((at, i) => [lanternId(i + 1), [{ at }]])),
+  ...Object.fromEntries(STATUE_TIERS.map((t) => [statueId(t), [{ at: STATUE_AT }]])),
 };
 
 /**

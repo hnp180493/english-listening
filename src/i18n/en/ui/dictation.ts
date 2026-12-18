@@ -149,6 +149,7 @@ const dictation: Record<string, string> = {
   'Từ vựng, chính tả': 'Vocabulary, spelling',
   'Thiếu từ': 'Missing word',
   '→ đúng là': '→ should be',
+  'Mình phát chậm lại chỗ bạn hụt: “{}”. Nghe kỹ chỗ nối âm nhé.': 'I\'m replaying the part you missed, slowly: “{0}”. Listen closely to how the words link.',
 };
 
 export default dictation;

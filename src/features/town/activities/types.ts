@@ -13,8 +13,10 @@ import type { HomeHooks } from '../home/HomePanel';
  * §19, scenes/ListenPanel): it is not in ACTIVITIES, so not in the HUD's menu. Which one comes in `focus`.
  * 'season' is a chapter of one of Westbay's long stories played in the town (docs/town.md §21, city/SeasonPanel):
  * `focus` is the chapter's id.
+ * 'request' is a resident's "Nhờ việc" (docs/motivation.md §2, ./RequestPanel): opened from the quest list, `focus` is
+ * the resident's place id.
  */
-export type ActivityId = 'fish' | 'farm' | 'eggs' | 'wardrobe' | 'album' | 'gifts' | 'journal' | 'character' | 'love' | 'cafe' | 'case' | 'delivery' | 'listen' | 'season' | 'garage' | 'home' | 'memories' | 'chat';
+export type ActivityId = 'fish' | 'farm' | 'eggs' | 'wardrobe' | 'album' | 'gifts' | 'journal' | 'character' | 'love' | 'cafe' | 'case' | 'delivery' | 'listen' | 'season' | 'garage' | 'home' | 'memories' | 'chat' | 'request';
 
 /** The activities with a spot in the world (data/townWorld ActivitySpotId): the player walks there first. */
 export const SPOT_ACTIVITIES = ['fish', 'farm', 'eggs', 'wardrobe', 'album'] as const;

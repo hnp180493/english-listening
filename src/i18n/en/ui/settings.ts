@@ -296,6 +296,8 @@ const settings: Record<string, string> = {
   'Máy khác đã ghi': 'Other devices that wrote',
   'Chưa có máy nào khác ghi vào tài khoản này': 'No other device has written to this account yet',
   'Giọng {} của Microsoft Edge nghe tự nhiên nhất. Trên Chrome, chọn “Google US English”.': 'Microsoft Edge’s {0} voices sound the most natural. On Chrome, pick “Google US English”.',
+  'Âm thanh khi chấm bài': 'Sounds when checking',
+  'Một tiếng ngắn khi bấm Kiểm tra; nghe sai thì phát chậm lại chỗ bị hụt. Chỉ lưu trên máy này.': 'A short sound when you press Check; if you miss, the missed part plays again slowly. Saved on this device only.',
 };
 
 export default settings;

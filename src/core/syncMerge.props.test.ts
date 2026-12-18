@@ -24,6 +24,7 @@ import {
   mergeEar,
   mergeHome,
   mergeCg,
+  mergeWeekly,
   mergeChats,
   mergeNotes,
   mergeMemory,
@@ -332,6 +333,14 @@ describe('merger laws', () => {
     return {
       version: pick<unknown>([1, 2, 'x']),
       seen: Object.fromEntries(['lily-confess', 'lily-pier', 'lily-baby', 'Bad Id', '__proto__'].filter(() => maybe(0.6)).map((id) => [id, pick<unknown>([T0, T0 + 1, T0 + 5, 0, -3, 'x', null])])),
+    };
+  });
+  // weekly-challenge ("Thử thách tuần", core/weekly): per week the better best (equal: the earlier time)
+  checkLaws('weekly challenge', mergeWeekly, () => {
+    if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { weeks: 7 }]);
+    return {
+      version: pick<unknown>([1, 2, 'x']),
+      weeks: Object.fromEntries(['2026-12-07', '2026-12-14', '2026-12-21', 'bad', '__proto__'].filter(() => maybe(0.6)).map((w) => [w, pick<unknown>([{ best: pick([0, 55, 70, 90, 100, 140, -3]), at: pick([T0, T0 + 1, T0 + 5, 0]) }, 'x', null])])),
     };
   });
   // chat-threads (docs/chat.md): per person the later clear time, messages a union by id, the newest kept

@@ -27,6 +27,9 @@ const home: Record<string, string> = {
   'AI thấy ở {} tin nhắn trong 30 ngày · Xem bài {}': 'Noticed by AI in {0} {0|message|messages} in 30 days · See the lesson {1}',
   'AI thấy ở {} tin nhắn trong 30 ngày · Viết lại trong Ôn tập': 'Noticed by AI in {0} {0|message|messages} in 30 days · Rewrite them in Review',
   'Lỗi viết hay gặp: {}': 'Frequent writing mistake: {0}',
+  '8 câu khó, còn {} ngày': '8 hard sentences, {0} {0|day|days} left',
+  'Điểm cao nhất tuần này: {}': 'Best this week: {0}',
+  'Bài học hôm nay góp {} xu cho thị trấn': 'Today\'s lessons give the town {0} xu',
 };
 
 export default home;

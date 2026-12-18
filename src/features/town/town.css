@@ -2154,6 +2154,20 @@
   font-size: 13px;
   white-space: nowrap;
 }
+/* the study streak after the hour (SkyChip.tsx, docs/motivation.md §3): warm once today's goal is met */
+.town-sky-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.town-sky-streak.is-done {
+  color: var(--warn);
+}
 /* a narrow stage with the weather's words on (2026-12-18, Westbay in the rain at ~940px): the title and the buttons keep
    their size, the sky pill gives way and its words end in "…" instead of pushing the row over the title */
 .town-hud > .town-level {
