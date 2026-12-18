@@ -259,6 +259,14 @@ const admin: Record<string, string> = {
   'Vợ chồng': 'Married',
   'Người cũ': 'Ex',
   'Chuyện riêng (13 người)': 'Private stories (13 people)',
+  'Thử xe (?cartrial)': 'Car trial (?cartrial)',
+  'A: vẽ lại bằng code': 'A: redrawn in code',
+  'camera game (gần)': 'game camera (close)',
+  '3/4 gần': '3/4 close',
+  'bên hông': 'side',
+  'móp + xước': 'dented + scratched',
+  'khói trắng': 'white smoke',
+  'khói đen': 'black smoke',
 };
 
 export default admin;
