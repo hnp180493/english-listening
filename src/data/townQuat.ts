@@ -55,6 +55,11 @@ const PEOPLE: Readonly<Record<string, Partial<QuatRecipe>>> = {
 export const QUAT_KID_HEAD = 1.2;
 /** Children in this kit (until 2026-12-05) or in a VRoid sample with a child's build (now): see quatFor. */
 const KIDS_IN_QUAT = false;
+/**
+ * The old in this kit (until 2026-12-18) or in the VRoid elder bases, aged by moving their own vertices (chars/vrmAge.ts
+ * ageBody; owner, 2026-12-18, on the trial sheet: "Lấy G"): see quatFor.
+ */
+const OLD_IN_QUAT = false;
 
 const has = (look: LookLike, x: string): boolean => (look.extras ?? []).some((e) => e === x || e.startsWith(x + ':'));
 
@@ -90,6 +95,7 @@ export function quatFor(id: string, look: LookLike, face: VrmFace | null | undef
   const child = scale < 0.9;
   const age = face?.age;
   if (!child && !age) return null;
+  if (!child && !OLD_IN_QUAT) return null;
   const sex = sexOf(id, look, face);
   const extra = Object.hasOwn(PEOPLE, id) ? PEOPLE[id] : {};
   const kind: QuatKind = child ? (scale < 0.68 ? 'toddler' : 'child') : (age ?? 'older');

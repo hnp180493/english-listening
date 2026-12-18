@@ -234,7 +234,7 @@ const admin: Record<string, string> = {
   'Vòng hoa': 'Flower crown',
   'Mũ đầu bếp': 'Chef’s hat',
   'Mũ phù thủy': 'Witch’s hat',
-  'Thử thân cho người già (A–E)': 'Try bodies for the old people (A–E)',
+  'Người già như trong game (?oldtrial)': 'Try bodies for the old people (A–E)',
   'F · VRoid già thật (sửa mesh)': 'F · VRoid, really aged (mesh edited)',
   'mắt nhỏ và hơi sụp, mũi dài, má hóp, mép xệ, bụng và eo to ra, còng lưng của game': 'smaller, drooping eyes, a longer nose, hollow cheeks, jowls, a belly and a wider waist, the game’s stoop',
   'G · F + gậy (+ đầu hói riêng cho Frank)': 'G · F + cane (+ a bald crown for Frank only)',

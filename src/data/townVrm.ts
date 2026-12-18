@@ -31,6 +31,8 @@ export type VrmBeard = 'stubble' | 'moustache' | 'goatee' | 'short' | 'full';
 /** An older face and the hair on it, as the person's drawn portrait has them (public/portraits). */
 export interface VrmFace {
   age?: VrmAge;
+  /** How hard the face and body are aged against the usual for the age (default 1): a face that still reads young (Hal). */
+  weight?: number;
   beard?: VrmBeard;
   /** The beard's colour (default: the hair's). */
   beardColor?: string;
@@ -46,6 +48,8 @@ export interface VrmFace {
 export interface VrmPerson {
   /** Height against the usual avatar (1). */
   tall?: number;
+  /** A cane in the right hand (a few of the old: `CANE`), put away while the hand holds something. */
+  cane?: boolean;
   extras?: readonly VrmExtra[];
   face?: VrmFace;
 }
@@ -61,7 +65,7 @@ const PEOPLE: Readonly<Record<string, VrmPerson>> = {
   cafe: {},
   friend: { tall: 0.93 },
   // (Grace: an old lady in her portrait; Ben: a short dark beard)
-  home: { tall: 0.91, extras: ['glasses', 'bun:#c9c9cf'], face: { age: 'old' } },
+  home: { tall: 0.91, cane: true, extras: ['glasses', 'bun:#c9c9cf'], face: { age: 'old' } },
   shop: { tall: 1.03, face: { beard: 'short', beardColor: '#4a3426' } },
   office: {},
   school: { extras: ['glasses'] },
@@ -111,7 +115,7 @@ export const FACES: Readonly<Record<string, VrmFace>> = {
   osei: { age: 'old', beard: 'goatee', beardColor: '#dedcd6' },
   adeyemi: { age: 'old', beard: 'goatee', beardColor: '#ecebe6' },
   frank: { age: 'old', beard: 'short', beardColor: '#bdb6ae' },
-  hal: { age: 'old', beard: 'full', beardColor: '#cfcac3' },
+  hal: { age: 'old', weight: 1.5, beard: 'full', beardColor: '#ffffff' },
   mei: { age: 'old' },
   okafor: { age: 'old' },
   // older: grey hair, a few lines
@@ -167,6 +171,9 @@ export function faceOf(id: string, look: LookLike): VrmFace | null {
   if (greyHair(look.hair.color) && look.hair.style !== 'bald') face.age = 'older';
   return face.age || face.beard ? face : null;
 }
+
+/** Who carries a cane (Westbay's old: owner, 2026-12-18, the trial sheet's G; Grace has hers in her own entry). */
+const CANE: ReadonlySet<string> = new Set(['frank', 'hal', 'finch', 'whitlock', 'kemp']);
 
 /** A white coat (a doctor's, a pharmacist's: the look's 'coat') worn as the top of a tintable avatar. */
 export const COAT_WHITE = '#f4f2ee';
@@ -283,6 +290,7 @@ export function vrmBaseFor(id: string, look: LookLike, base: string): VrmWear {
     tall: kid ? (look.scale ?? 0.75) * 0.84 : (look.scale ?? 1) * (face?.age ? ELDER_TALL[face.age] : 1),
     bald: pick.bald,
     extras,
+    ...(CANE.has(id) ? { cane: true } : {}),
   };
 }
 
