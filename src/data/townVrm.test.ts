@@ -85,7 +85,8 @@ describe('who has which VRoid avatar', () => {
     expect(vrmFor('okafor', grey('bun', ['glasses', 'skirt', 'lashes']), '/').url).toContain('base-f-elder');
     expect(vrmFor('odile', grey('ponytail', ['cap', 'lashes']), '/').url).toContain('base-f-elder');
     // the men: a jacket, or the shirt and tie; a bald head stays bald
-    expect(vrmFor('hal', grey('short', ['beard', 'stocky']), '/').url).toContain('base-m-elder-jacket');
+    // Hal wears the white shirt under his apron (his portrait), not the jacket
+    expect(vrmFor('hal', grey('short', ['beard', 'stocky']), '/').url).toContain('base-m-elder-shirt');
     expect(vrmFor('whitlock', grey('short', ['tie:#8f3f4f', 'collar']), '/').url).toContain('base-m-elder-shirt');
     const frank = vrmFor('frank', grey('bald', ['beard', 'glasses']), '/');
     expect(frank.url).toContain('base-m-elder-jacket');

@@ -12,8 +12,9 @@
 //    avatar and a Quaternius body (`?clips`, `?quat`). It fails on an uncaught error, a console TypeError /
 //    ReferenceError / SyntaxError, a failed script fetch, or the page's error card (PageBoundary, "Trang này đang gặp
 //    sự cố"). A town page must show its 3D stage, or its list without 3D on a machine without a graphics card (a
-//    production build ignores `?r=soft`). Over the run at least one .vrm file and one Quaternius body
-//    (models/people-quat-*.glb) must have been loaded, which is when the `vrm` chunk runs.
+//    production build ignores `?r=soft`). Over the run at least one .vrm file must have been loaded, which is when
+//    the `vrm` chunk runs. Quaternius bodies (models/people-quat-*.glb) are only counted: since 2026-12-18 nobody
+//    wears one (children went back to VRoid on 2026-12-05, the old on 2026-12-18, data/townQuat.ts).
 // Exit code 0 = green, 1 = red (what failed is printed).
 
 import { spawn } from 'node:child_process';
@@ -184,7 +185,6 @@ try {
     console.log(`${where}: ${state.card ? 'ERROR CARD' : 'ok'}${page.canvas ? (state.canvas ? ' (3D)' : state.flat ? ' (no 3D on this machine: the list)' : '') : ''}${errors.length ? `, ${errors.length} error(s)` : ''}`);
   }
   if (loaded.vrm === 0) problems.push('no .vrm avatar was loaded in the run');
-  if (loaded.quat === 0) problems.push('no Quaternius body (models/people-quat-*.glb) was loaded in the run');
   console.log(`loaded: ${loaded.vrm} .vrm, ${loaded.quat} Quaternius bodies`);
 } catch (e) {
   problems.push('the run itself failed: ' + e.message);
