@@ -186,6 +186,10 @@ const stats: Record<string, string> = {
   'Theo hiện tượng nối âm': 'By connected-speech pattern',
   'Một câu có thể có nhiều hiện tượng nên được tính ở từng hiện tượng của nó; số mẫu nhỏ, chỉ để tham khảo.': 'A sentence can have several patterns, so it counts under each of its own; samples are small, for reference only.',
   'Đây là lời thoại viết sẵn, đọc bằng giọng máy, với 3 đáp án để chọn hoặc khay để bưng, nên dễ hơn người thật nói và có thể đoán trúng; không cộng vào số của Chép chính tả hay Video thật, và không nói gì về việc nghe ngoài đời.': 'These are scripted lines read by a machine voice, with 3 answers to pick from or a tray to serve, so they are easier than real speakers and a guess can hit; they are not added to Dictation or Real videos, and say nothing about listening in real life.',
+  'Quầy cà phê (bưng đúng khay, gần với bài nhớ lại)': 'Café counter (serving the right tray, closer to a recall test)',
+  '{}; đoán mò cũng trúng khoảng {}%': '{0}; a pure guess would also hit about {1}%',
+  '{}; khó đoán mò': '{0}; hard to guess',
+  'Phần lớn câu ở đây là chọn 1 trong 3 nghĩa, nên đoán mò cũng trúng khoảng 1/3: đọc số này cùng mức đoán mò, đừng so với Chép chính tả. Khay cà phê có nhiều món nên gần bài nhớ lại hơn là chọn đáp án. Đây là lời thoại viết sẵn, đọc bằng giọng máy; không cộng vào số của Chép chính tả hay Video thật, và không nói gì về việc nghe ngoài đời.': 'Most lines here are a pick of 1 in 3 meanings, so a blind guess is right about a third of the time: read this number next to the guess level, and do not compare it with Dictation. A café tray has several items, so it is closer to a recall test than to picking an answer. These are scripted lines in a machine voice; they are not added to Dictation or Real videos, and say nothing about listening in real life.',
 };
 
 export default stats;

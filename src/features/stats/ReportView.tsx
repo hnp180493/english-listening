@@ -11,7 +11,6 @@ import { loadHistory } from '../../core/history';
 import { earTotals } from '../../core/town/gameEar';
 import { useGameEar } from '../../core/town/gameEarStore';
 import GameEarCard from './GameEarCard';
-import TownEarCard from './TownEarCard';
 import { buildTownEarReport } from '../../core/town/townEarReport';
 import WritingCard from './WritingCard';
 import { writingInsight } from '../../core/chat/notes';
@@ -92,12 +91,11 @@ export default function ReportView({ period, stats, reviewStore, now }: ReportVi
   if (report.practice.empty === null) cards.push({ key: 'practice', node: <PracticeCard report={report} /> });
   // the game's own first-listen count (core/town/gameEar.ts), apart from the practice numbers; only once there is one
   const ear = earTotals(gameEar, report.overview.fromDay, report.overview.toDay);
-  if (ear.browser.n + ear.clip.n > 0) cards.push({ key: 'game', node: <GameEarCard totals={ear} /> });
   // the town's own answers (talks, episodes, the café, Westbay's scenes), their own number again
   const { fromDay, toDay } = report.overview;
   const prevWindow = period === 'all' ? null : { from: addDays(fromDay, -(daysBetween(fromDay, toDay) + 1)), to: addDays(fromDay, -1) };
   const townEar = buildTownEarReport(gameEar, fromDay, toDay, prevWindow);
-  if (!townEar.empty) cards.push({ key: 'town', node: <TownEarCard report={townEar} /> });
+  if (ear.browser.n + ear.clip.n > 0 || !townEar.empty) cards.push({ key: 'game', node: <GameEarCard totals={ear} town={townEar} /> });
   // what the AI noticed in the chats (core/chat/notes), apart from every listening number; only once there is a note
   if (writing.notes > 0) cards.push({ key: 'writing', node: <WritingCard insight={writing} /> });
 

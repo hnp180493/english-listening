@@ -46,7 +46,7 @@ describe('café ear', () => {
     s = serve(s, b, wrongTray(b), 3, 1);
     s = serve(s, c, null, 1, 0);
     finishShift(s, NOW);
-    expect(day()).toEqual({ n: 2, ok: 1, wrong: 1, many: 1, slow: 0 });
+    expect(day()).toEqual({ n: 2, ok: 1, wrong: 1, many: 1, slow: 0, ch: 0 });
     // the same orders in another shift: met before, nothing added
     let again = startShift(0, 2);
     again = serve(again, a, tray(a), 1, 1);

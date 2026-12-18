@@ -41,6 +41,14 @@ describe('town ear report', () => {
     expect(buildTownEarReport(s, '2026-11-01', '2026-11-30', { from: '2026-12-01', to: '2026-12-31' }).vs?.change).toBe('down');
   });
 
+  it('the chance level goes with the rate: 3 meanings 33%, served trays 0', () => {
+    let s = fill(emptyGameEar(), '2026-12-02', 20, 10, { chance: 1 / 3 });
+    s = fill(s, '2026-12-02', 20, 10, { area: 'cafe' });
+    const r = buildTownEarReport(s, '2026-12-01', '2026-12-31');
+    expect(r.rows.map((x) => [x.area, x.chance])).toEqual([['talk', 33], ['cafe', 0]]);
+    expect(r.all.chance).toBe(17);
+  });
+
   it('sounds need enough answers and come lowest first', () => {
     let s = fill(emptyGameEar(), '2026-12-02', MIN_PHENOMENON_ANSWERS, 6, { phenomena: ['linking'] });
     s = fill(s, '2026-12-02', MIN_PHENOMENON_ANSWERS, 2, { phenomena: ['flap-t'] });

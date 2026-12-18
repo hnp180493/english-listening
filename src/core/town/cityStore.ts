@@ -12,6 +12,7 @@ import { commitTown, loadTownProgress, townDevice } from './store';
 import { TOWN_PLACES } from '../../data/town';
 import { heardScene } from './clueStore';
 import { YOU } from './sceneTypes';
+import { CHOICE_CHANCE } from './gameEar';
 import { recordTownEar } from './gameEarStore';
 
 let session: TownCity | null = null;
@@ -150,7 +151,7 @@ export function finishOuting(scene: CityScene, result: CityResult, partner: stri
 function recordSceneEar(scene: CityScene, result: CityResult, now: number): void {
   const text = scene.lines.filter((l) => l.who !== YOU).map((l) => l.text).join(' ');
   if (!result.plays) return;
-  for (let i = 0; i < Math.min(result.asked, 2); i++) recordTownEar({ area: 'scene', right: i < result.right, listens: { normal: result.plays, slow: 0, chunks: 0 }, text }, now);
+  for (let i = 0; i < Math.min(result.asked, 2); i++) recordTownEar({ area: 'scene', right: i < result.right, listens: { normal: result.plays, slow: 0, chunks: 0 }, text, chance: CHOICE_CHANCE }, now);
 }
 
 /**

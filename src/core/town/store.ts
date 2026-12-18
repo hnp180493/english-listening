@@ -21,7 +21,7 @@ import { deviceId } from '../history';
 import { ensureReconciled, readReviewStore, recordReview, type RecordResult } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { recordAttempt } from '../stats';
-import { MANY_PLAYS } from './gameEar';
+import { CHOICE_CHANCE, MANY_PLAYS } from './gameEar';
 import { recordTownEar } from './gameEarStore';
 import { totalListens, type ListenTally } from '../dictation/listens';
 import { KEYS, loadJSON, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
@@ -549,7 +549,7 @@ export function recordTownAnswer(line: TownLine, outcome: LineOutcome, now: numb
   // (a line got right only after 3 or more plays is not heard yet either: the same card, "Nghe 1 lần là đúng" in Thị trấn)
   const review = !needsReview(outcome, listens) ? null : line.sentenceId ? enrolMissed('dict', line.sentenceId, now) : chatLineById(line.id) ? enrolMissed('talk', line.id, now) : null;
   // the first time this line is ever answered: one measured answer (core/town/gameEar, docs/progress-report.md §4)
-  if (firstMeeting) recordTownEar({ area: 'talk', right: outcome !== 'wrong', listens, text: line.text }, now);
+  if (firstMeeting) recordTownEar({ area: 'talk', right: outcome !== 'wrong', listens, text: line.text, chance: typed ? 0 : CHOICE_CHANCE }, now);
 
   const earned = answer.reward + bonus + tasksPaid.reduce((sum, t) => sum + t.reward, 0);
   const heartsAfter = placeId ? friendHearts(progress, placeId) : 0;
@@ -1044,7 +1044,7 @@ export function recordEpisodeLine(line: TownLine, outcome: LineOutcome, now: num
     // stats are best effort
   }
   const review = needsReview(outcome, listens) && found ? enrolMissed('talk', line.id, now) : null;
-  if (firstMeeting) recordTownEar({ area: 'episode', right: outcome !== 'wrong', listens, text: line.text }, now);
+  if (firstMeeting) recordTownEar({ area: 'episode', right: outcome !== 'wrong', listens, text: line.text, chance: typed ? 0 : CHOICE_CHANCE }, now);
   const earned = answer.reward + answer.tasksPaid.reduce((sum, t) => sum + t.reward, 0);
   const levelBefore = townLevel(before);
   const levelAfter = townLevel(progress);

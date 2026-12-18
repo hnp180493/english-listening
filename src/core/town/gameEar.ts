@@ -37,11 +37,18 @@ export interface TownCount extends EarCount {
   wrong: number;
   many: number;
   slow: number;
+  /**
+   * The chance of a lucky guess, summed over the answers in thousandths (a choice of 3 meanings adds 333, a typed word or
+   * a served order 0): `ch / n / 10` is the share a pure guesser would get right. At most 1000 × n.
+   */
+  ch: number;
 }
 
 export type TownArea = 'talk' | 'episode' | 'cafe' | 'scene';
 export const TOWN_AREAS: readonly TownArea[] = ['talk', 'episode', 'cafe', 'scene'];
 export const MANY_PLAYS = 3;
+/** One of 3 meanings picked by luck (every choice of the town and of Westbay's scenes has exactly 3). */
+export const CHOICE_CHANCE = 1 / 3;
 
 export interface EarDay {
   browser?: EarCount;
@@ -99,7 +106,7 @@ function parseTown(raw: unknown): TownCount | null {
   const c = parseCount(raw);
   if (!c || !isObj(raw)) return null;
   const f = (v: unknown): number => Math.min(c.n, count(v));
-  return { n: c.n, ok: c.ok, wrong: f(raw.wrong), many: f(raw.many), slow: f(raw.slow) };
+  return { n: c.n, ok: c.ok, wrong: f(raw.wrong), many: f(raw.many), slow: f(raw.slow), ch: Math.min(c.n * 1000, count(raw.ch)) };
 }
 
 function parseDay(raw: unknown): EarDay | null {
@@ -172,7 +179,7 @@ const maxTown = (a?: TownCount, b?: TownCount): TownCount | undefined => {
   if (!a) return b && { ...b };
   if (!b) return { ...a };
   const n = Math.max(a.n, b.n);
-  return { n, ok: Math.min(n, Math.max(a.ok, b.ok)), wrong: Math.min(n, Math.max(a.wrong, b.wrong)), many: Math.min(n, Math.max(a.many, b.many)), slow: Math.min(n, Math.max(a.slow, b.slow)) };
+  return { n, ok: Math.min(n, Math.max(a.ok, b.ok)), wrong: Math.min(n, Math.max(a.wrong, b.wrong)), many: Math.min(n, Math.max(a.many, b.many)), slow: Math.min(n, Math.max(a.slow, b.slow)), ch: Math.min(n * 1000, Math.max(a.ch, b.ch)) };
 };
 
 function maxDay(a: EarDay | undefined, b: EarDay | undefined): EarDay {
@@ -275,7 +282,11 @@ export interface TownAnswer {
   slow: number;
   /** The connected-speech phenomena of the line, when the decoder knows them. */
   phenomena?: readonly string[];
+  /** The chance of getting it right by guessing (1/3 for one of 3 meanings; 0 for a typed word or a served order). Default 0. */
+  chance?: number;
 }
+
+const chanceMille = (c: number | undefined): number => (typeof c === 'number' && Number.isFinite(c) && c > 0 ? Math.min(1000, Math.round(c * 1000)) : 0);
 
 /** Heard once (one normal-speed play, nothing slowed), right, at the normal speed: the dictation's rule. */
 export const townOk = (a: Pick<TownAnswer, 'right' | 'normal' | 'slow'>, normalSpeed: boolean): boolean => a.right && a.normal === 1 && a.slow === 0 && normalSpeed;
@@ -294,6 +305,7 @@ export function noteTownAnswer(store: GameEar, device: string, day: string, a: T
     wrong: Math.min(MAX_COUNT, (prev?.wrong ?? 0) + (a.right ? 0 : 1)),
     many: Math.min(MAX_COUNT, (prev?.many ?? 0) + (plays >= MANY_PLAYS ? 1 : 0)),
     slow: Math.min(MAX_COUNT, (prev?.slow ?? 0) + (a.slow > 0 ? 1 : 0)),
+    ch: Math.min(MAX_COUNT, (prev?.ch ?? 0) + chanceMille(a.chance)),
   };
   today.town = { ...(today.town ?? {}), [a.area]: next };
   const ks = [...new Set((a.phenomena ?? []).filter(isPhenomenon))];
@@ -308,7 +320,7 @@ export function noteTownAnswer(store: GameEar, device: string, day: string, a: T
 
 export type TownTotals = Record<TownArea, TownCount> & { all: TownCount };
 
-const zeroTown = (): TownCount => ({ n: 0, ok: 0, wrong: 0, many: 0, slow: 0 });
+const zeroTown = (): TownCount => ({ n: 0, ok: 0, wrong: 0, many: 0, slow: 0, ch: 0 });
 
 /** The town's answers between two days (inclusive), by area and all together, summed over the browsers. */
 export function townTotals(store: GameEar, fromDay?: string, toDay?: string): TownTotals {
@@ -325,6 +337,7 @@ export function townTotals(store: GameEar, fromDay?: string, toDay?: string): To
           t.wrong += c.wrong;
           t.many += c.many;
           t.slow += c.slow;
+          t.ch += c.ch;
         }
       }
     }

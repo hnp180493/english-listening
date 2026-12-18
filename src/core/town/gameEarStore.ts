@@ -71,7 +71,7 @@ export function phenomenaOfText(text: string): string[] {
  * with the plays heard before answering. The caller says it is a first meeting (town-progress `lines`, the café's
  * `orders`, the city's `heard`): nothing here remembers lines. Returns whether it was counted. Never throws.
  */
-export function recordTownEar(a: { area: TownArea; right: boolean; listens: Pick<ListenTally, 'normal' | 'slow' | 'chunks'> | null | undefined; text?: string }, now: number = Date.now()): boolean {
+export function recordTownEar(a: { area: TownArea; right: boolean; listens: Pick<ListenTally, 'normal' | 'slow' | 'chunks'> | null | undefined; text?: string; chance?: number }, now: number = Date.now()): boolean {
   try {
     const normal = a.listens?.normal ?? 0;
     const slow = (a.listens?.slow ?? 0) + (a.listens?.chunks ?? 0);
@@ -81,7 +81,7 @@ export function recordTownEar(a: { area: TownArea; right: boolean; listens: Pick
     const device = deviceId();
     const day = dayOf(now);
     const normalSpeed = normalSpeedNow();
-    store = noteTownAnswer(store, device, day, { area: a.area, right: a.right, normal, slow, phenomena }, { normalSpeed });
+    store = noteTownAnswer(store, device, day, { area: a.area, right: a.right, normal, slow, phenomena, ...(a.chance ? { chance: a.chance } : {}) }, { normalSpeed });
     session = saveJSON(KEYS.townEar, store) ? null : store;
     listeners.forEach((fn) => fn());
     return true;

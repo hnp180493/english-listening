@@ -23,6 +23,8 @@ export interface TownEarRow {
   ok: number;
   pct: number | null;
   enough: boolean;
+  /** The share a pure guesser would get right, in whole percent (0 for typed words and served orders). */
+  chance: number;
 }
 
 export interface TownEarPoint {
@@ -44,7 +46,7 @@ export interface TownEarPhenomenon {
 export interface TownEarReport {
   /** Nothing measured in the window: the card is not shown. */
   empty: boolean;
-  all: TownCount & { pct: number | null; enough: boolean };
+  all: TownCount & { pct: number | null; enough: boolean; chance: number };
   rows: TownEarRow[];
   /** Weeks with at least one answer, oldest first. */
   weeks: TownEarPoint[];
@@ -61,8 +63,9 @@ const mondayOf = (day: string): string => {
 
 export function buildTownEarReport(store: GameEar, fromDay: string, toDay: string, prev?: { from: string; to: string } | null): TownEarReport {
   const t = townTotals(store, fromDay, toDay);
-  const all = { ...t.all, pct: earPct(t.all), enough: t.all.n >= MIN_TOWN_SAMPLE };
-  const rows: TownEarRow[] = TOWN_AREAS.filter((a) => t[a].n > 0).map((area) => ({ area, n: t[area].n, ok: t[area].ok, pct: earPct(t[area]), enough: t[area].n >= MIN_TOWN_SAMPLE }));
+  const chanceOf = (c: TownCount): number => (c.n > 0 ? Math.round(c.ch / c.n / 10) : 0);
+  const all = { ...t.all, pct: earPct(t.all), enough: t.all.n >= MIN_TOWN_SAMPLE, chance: chanceOf(t.all) };
+  const rows: TownEarRow[] = TOWN_AREAS.filter((a) => t[a].n > 0).map((area) => ({ area, n: t[area].n, ok: t[area].ok, pct: earPct(t[area]), enough: t[area].n >= MIN_TOWN_SAMPLE, chance: chanceOf(t[area]) }));
   const byWeek = new Map<string, { n: number; ok: number }>();
   for (const d of townByDay(store, fromDay, toDay)) {
     const k = mondayOf(d.day);

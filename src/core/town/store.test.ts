@@ -293,7 +293,7 @@ describe('recordTownAnswer', () => {
     town.recordTownAnswer(L2, 'wrong', NOW + 2, null, tally(2, 1));
     town.recordTownAnswer(L3, 'first', NOW + 3); // never played: not measured
     const day = stored(P + 'town-ear').devices[DEVICE][TODAY];
-    expect(day.town).toEqual({ talk: { n: 2, ok: 1, wrong: 1, many: 1, slow: 1 } });
+    expect(day.town).toEqual({ talk: { n: 2, ok: 1, wrong: 1, many: 1, slow: 1, ch: 666 } });
   });
 
   it('a line got right only after 3 plays goes to Ôn tập; one heard twice does not', async () => {

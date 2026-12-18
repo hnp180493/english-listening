@@ -200,7 +200,11 @@ dictation's, the real videos' or the jobs'). One MEASURED answer = the FIRST tim
   card through the existing path (`enrolMissed`: a dictation card for a line with a sentence, else `talk:<line id>`;
   an existing card is never touched; the daily new-card budget applies when the session is built). Café orders and
   Westbay scene questions have no review card (no id the talk cards can serve).
-- **Báo cáo → "Trong thị trấn"** (`TownEarCard`, under Tiến độ → Báo cáo, only once the window has a measured answer):
+- **Chance level (`ch`, `CHOICE_CHANCE`).** Most answers are 1 of 3 meanings (a blind guess is right 1/3 of the time),
+  so each record adds its guess chance in thousandths (a choice of 3: 333; a typed check: 0; a served café tray, several
+  items, closer to a recall test: 0). The report shows the guess level next to every rate ("đoán mò cũng trúng khoảng 33%")
+  and says in one muted line not to read it like Chép chính tả. Not pooled with dictation, real speech or the jobs.
+- **Báo cáo → "Nghe trong game" → "Trong thị trấn"** (`TownEarCard`, a block of the existing `GameEarCard`, only once the window has a measured answer):
   the share overall and by area, wrong / 3+ plays, the window before (compared only when both have 20 answers and
   differ by 10 points: otherwise "gần bằng"), the last six weeks (a week under 20 answers is a count, not a
   percentage), and the sounds with at least 8 answers, lowest first. Under `MIN_TOWN_SAMPLE` (20) a number says it is too
