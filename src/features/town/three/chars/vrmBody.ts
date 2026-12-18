@@ -32,7 +32,7 @@ import { RIDES } from '../scene/vehicles3d';
 import type { Character3DPlus } from './person';
 import { BASE_SKIN, type VrmWear } from '../../../../data/townVrm';
 import type { VrmExtra } from '../../../../data/townVrm';
-import { ageBody, ageFace, beardMesh, caneMesh, fringeMesh, scalpMesh } from './vrmAge';
+import { plainShirt, ageBody, ageFace, beardMesh, caneMesh, fringeMesh, scalpMesh } from './vrmAge';
 import { updoMesh } from './vrmHair';
 import { makeCurl, makeGrip } from './handGrip';
 import { avatarArmSwing, avatarCadence, avatarRunFist, avatarRunShare, avatarWalkReach, type ArmSwing } from './vrmGait';
@@ -446,6 +446,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   const face = opts.face;
   const elder = face?.age === 'old';
   const tops = opts.tint ? paint(vrm.scene, opts.tint, elder) : [];
+  if (opts.plainShirt) plainShirt(vrm.scene);
   // an older face, stubble: drawn on a copy of the face's texture (./vrmAge.ts; data/townVrm.ts VrmFace)
   if (face && (face.age || face.beard === 'stubble' || face.stubble)) ageFace(vrm.scene, face, seedOf(url), !!(opts.bald || opts.crop));
   // an older body and face: the eyes, the nose, the cheeks and the belly moved on the avatar's own vertices
@@ -683,7 +684,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       if (sc) {
         worn.push(sc);
         // an old man's bald crown: the hair left round the sides and the back, in his hair's colour
-        const ring = elder ? fringeMesh(sc, opts.tint?.hair ?? '#d4d0ca') : null;
+        const ring = elder && !opts.crop ? fringeMesh(sc, opts.tint?.hair ?? '#d4d0ca') : null;
         if (ring) worn.push(ring);
         // (at night they dim as the face does)
         for (const piece of [sc, ring]) {
