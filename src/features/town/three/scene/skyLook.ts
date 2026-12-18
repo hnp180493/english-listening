@@ -112,3 +112,25 @@ export function airNow<P extends SkyColours>(
     },
   };
 }
+
+/**
+ * Westbay's air (world3d.ts setAir): never quite clear, so a far-off haze gives the towers their depth (owner's 9 AM
+ * reference, 2026-12-18: the far blocks fade into a pale warm air), thicker at dawn, dusk and night; by day a warm
+ * sandy tint (round 4), at dawn and dusk a peach one, at night a deep navy with a hair of warm city light (not the old
+ * violet, owner refs 2026-12-11). `mist` is the hour's mist (srgb01), `glow` the dawn/dusk glow (0 … 1).
+ */
+export const CITY_HAZE = 0.2;
+export const CITY_PEACH: readonly [number, number, number] = [1.0, 0.74, 0.58];
+export function cityAir(mist: readonly [number, number, number], haze: number, night: number, glow: number): { haze: number; fog: [number, number, number] } {
+  const day = 1 - night;
+  const wd = 0.5 * day;
+  let r = mist[0] + (0.93 - mist[0]) * wd;
+  let g = mist[1] + (0.8 - mist[1]) * wd;
+  let b = mist[2] + (0.64 - mist[2]) * wd;
+  const pk = 0.4 * Math.min(1, glow) * day;
+  r += (CITY_PEACH[0] - r) * pk;
+  g += (CITY_PEACH[1] - g) * pk;
+  b += (CITY_PEACH[2] - b) * pk;
+  const gl = 0.72 * night;
+  return { haze: Math.max(haze, CITY_HAZE + 0.3 * glow + 0.38 * night), fog: [r + (0.05 - r) * gl + 0.025 * gl, g + (0.07 - g) * gl + 0.018 * gl, b + (0.12 - b) * gl] };
+}

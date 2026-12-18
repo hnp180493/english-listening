@@ -1,6 +1,6 @@
 // Westbay's sea (owner, 2026-12-10, next to AFK City's: "landmark, vui chơi, cảng biển"): things out on the water that
 // say "a big city on a coast" from far off: an island with a green lady holding up a torch, a container ship, a line
-// of wind turbines, a container quay with red cranes. Plain merged shapes, standing far enough out that nobody walks into them, so no colliders.
+// of wind turbines, a container quay with red cranes, an old islet with a chapel and a clock tower. Plain merged shapes, standing far enough out that nobody walks into them, so no colliders.
 //
 // Pure geometry (one Merge), tested in seaLandmarks.test.ts.
 
@@ -102,6 +102,41 @@ function crane(m: Merge, x: number): void {
   m.add(cube(0.5, 0.3, 0.45, 0.01), '#e9e6dc', { x, y: SEA + 2.6, z: 2.4 }, { ao: false });
 }
 
+/**
+ * An old islet off the harbour (owner's references, 2026-12-18: small old landmarks by the water): a rock with a lawn,
+ * a white chapel with a slate spire, a brick clock tower with a green copper cap and a stone needle on the point, a
+ * few trees and a landing. Our own small group, about 4 tall. Its middle at the origin.
+ */
+export const CHAPEL_WHITE = '#ece4d2';
+export const CLOCK_BRICK = '#b0604a';
+function oldIslet(m: Merge): void {
+  m.add(shapes.cyl(2.5, 2.9, 0.7, 14), '#857b6d', { y: SEA - 0.1 }, { ao: false });
+  m.add(shapes.cyl(2.25, 2.3, 0.12, 14), '#7aa25a', { y: SEA + 0.3 }, { ao: false });
+  // the chapel: a nave, its roof, the tower at its west end and the spire
+  m.add(cube(1.5, 0.8, 0.85, 0.02), CHAPEL_WHITE, { x: 0.3, y: SEA + 0.76, z: -0.4 }, { ao: false });
+  m.add(shapes.cone(0.62, 0.55, 4), '#4d5866', { x: 0.3, y: SEA + 1.43, z: -0.4, ry: Math.PI / 4, s: [1.75, 1, 0.98] }, { ao: false });
+  m.add(cube(0.5, 1.5, 0.5, 0.02), CHAPEL_WHITE, { x: -0.65, y: SEA + 1.1, z: -0.4 }, { ao: false });
+  m.add(shapes.cone(0.36, 1.25, 4), '#4d5866', { x: -0.65, y: SEA + 2.47, z: -0.4, ry: Math.PI / 4 }, { ao: false });
+  m.add(cube(0.36, 0.5, 0.05, 0.01), '#3b4a5a', { x: 0.3, y: SEA + 0.85, z: 0.03 }, { ao: false });
+  // the clock tower: brick, a white face on each side near the top, a copper cap
+  m.add(cube(0.56, 2.3, 0.56, 0.02), CLOCK_BRICK, { x: 1.1, y: SEA + 1.5, z: 0.75 }, { ao: false });
+  m.add(cube(0.66, 0.12, 0.66, 0.01), '#d8d0bc', { x: 1.1, y: SEA + 2.7, z: 0.75 }, { ao: false });
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2;
+    m.add(cube(0.3, 0.3, 0.03, 0.01), '#f4efe2', { x: 1.1 + Math.sin(a) * 0.29, y: SEA + 2.35, z: 0.75 + Math.cos(a) * 0.29, ry: a }, { ao: false });
+  }
+  m.add(shapes.cone(0.44, 0.7, 4), '#5fa092', { x: 1.1, y: SEA + 3.11, z: 0.75, ry: Math.PI / 4 }, { ao: false });
+  // the needle on the point and its plinth
+  m.add(cube(0.42, 0.22, 0.42, 0.01), '#b9b2a2', { x: -1.35, y: SEA + 0.47, z: 0.9 }, { ao: false });
+  m.add(shapes.cone(0.17, 1.9, 4), '#ddd6c4', { x: -1.35, y: SEA + 1.53, z: 0.9, ry: Math.PI / 4 }, { ao: false });
+  // trees and the landing
+  for (let k = 0; k < 6; k++) {
+    const a = 2.4 + k * 0.55;
+    m.add(shapes.sphere(0.26, 6, 4), k % 2 ? '#4f7c3f' : '#5f8c48', { x: Math.cos(a) * 1.7, y: SEA + 0.55, z: Math.sin(a) * 1.7, s: [1, 1.15, 1] }, { ao: false });
+  }
+  m.add(cube(0.5, 0.08, 1.6, 0.01), '#7a5f45', { x: 0.2, y: SEA + 0.28, z: 2.6 }, { ao: false });
+}
+
 /** One wind turbine: a white tower and a nacelle, three blades, a foot in the sea. About 3.2 tall. */
 function turbine(m: Merge, x: number, z: number, turn: number): void {
   m.add(shapes.cyl(0.12, 0.2, 0.5, 8), '#d4d8dc', { x, y: SEA + 0.1, z }, { ao: false });
@@ -127,7 +162,9 @@ export function buildSeaLandmarks(size: number): BufferGeometry | null {
   place(ship, S + 10, S * 0.64, 0.2, 1.7);
   place(ship, S + 24, S * 0.82, -0.1, 1.7);
   // the container quay, the first ship lying alongside under its cranes' booms
-  place(quay, S + 11, S * 0.64 - 3.4, 0, 1);
+  place(quay, S + 11, S * 0.64 - 5, 0, 1.5);
+  // and the old islet with its chapel and clock tower, between the harbour and the shore's far end
+  place(oldIslet, S + 9, S * 0.95, -0.4, 1.6);
   for (let k = 0; k < 5; k++) place((mm) => turbine(mm, 0, 0, k * 0.5), S + 26 + (k % 2) * 4, S * 0.08 + k * S * 0.05, 0, 1.6);
   return m.build();
 }

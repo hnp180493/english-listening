@@ -4417,6 +4417,20 @@ From the owner's night references (a lit city over dark water). None of it adds 
   booms, in the sea landmarks' one mesh.
 - Not seen in the game: checked by tests and CPU sketches only (`night-water.png`, `night-westbay.png`).
 
+### Day and dawn (2026-12-18)
+
+From the owner's day and dawn references. None of it adds a mesh or a draw call.
+
+- Westbay's air (`skyLook.ts cityAir`): a little more far haze by day (`CITY_HAZE` 0.2, was 0.16), so the far blocks
+  fade into a pale warm air; at dawn and dusk the haze turns peach (`CITY_PEACH`).
+- Fields (`fields.ts`): past the far city's fringe the flat ground is a patchwork of plots (wheat, greens, ploughed
+  earth, mustard), tilted off the street grid, painted into the far ground's vertex colour.
+- Mixed woods on the range (`backdrop.ts`): on the lower slopes clumps of broadleaf trees stand among the pines, now and
+  then an autumn one, and every tree has a dark patch under it on the slope (`TREE_BLOB`), in the pines' one mesh.
+- An old islet off Westbay's harbour (`seaLandmarks.ts oldIslet`): a white chapel with a slate spire, a brick clock
+  tower with a copper cap, a stone needle, trees and a landing; our own design.
+- Not seen in the game: checked by tests and a CPU sketch only (`day-westbay.png`).
+
 ## 28. Westbay's streets: traffic, lights, police and the scanner (2026-11-27)
 
 Milestone M2 of `docs/gta-plan.md` (§4.1 heat and police, §4.8 traffic; "M2 as built" is §14 there). The owner's

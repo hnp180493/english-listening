@@ -25,7 +25,7 @@ import { buildBackdrop, type Backdrop } from './backdrop';
 import { makeSearchlights, type Searchlights } from './searchlights';
 import type { CloudLight } from './clouds';
 import { NOON_SUN, stepSun, type Vec3 } from '../../../../core/town/sunPath';
-import { srgb01 } from './skyLook';
+import { cityAir, srgb01 } from './skyLook';
 import { cityLightLook, cityLightStrength, glintLook, seaSkyLook } from './seaLook';
 import { gradeNow } from './gradeLook';
 import { emptySlots, LAMP_FADE_S, stepLampSlots, type LampSlot } from './lampSlots';
@@ -42,8 +42,6 @@ const SUN_DIR = NOON_SUN;
 /** The sun at dawn and dusk, and the light under cloud (setWeather). */
 const SKY_GOLD = new Color('#ff9a58');
 const SKY_GOLD_TOWN = new Color('#ffb070');
-/** The least haze in Westbay's air, by day (0 … 1). */
-const CITY_HAZE = 0.16;
 const NIGHT_BLUE = new Color('#4a5a78');
 const NIGHT_BLUE_GROUND = new Color('#2a3348');
 const NO_GRADE = { sat: 1, contrast: 1, hi: { x: 0, y: 0, z: 0 }, lo: { x: 0, y: 0, z: 0 } };
@@ -755,18 +753,16 @@ export class TownScene {
   setAir(a: { wet: number; haze: number; mist: string; sky: string; shade: number; wind: number }): void {
     const w = this.mats.shared.weather;
     w.wet.value = a.wet;
-    // (Westbay's air is never quite clear: a far-off haze gives the towers their depth; at night thicker so the
-    // skyline softens like AFK — sparkle dies in the haze before it hits the eye)
-    w.haze.value = this.city ? Math.max(a.haze, CITY_HAZE + 0.3 * this.glowNow + 0.38 * this.night) : a.haze;
-    const [r0, g0, b0] = srgb01(a.mist);
-    // day: warm sandy haze (round 4). night: deep navy with a hair of warm city light — NOT the old violet
-    // (0.14, 0.19, 0.33) that made cinema shots look purple next to AFK's navy (owner refs 2026-12-11)
-    const wd = this.city ? 0.5 * (1 - this.night) : 0;
-    const r = r0 + (0.93 - r0) * wd;
-    const g = g0 + (0.8 - g0) * wd;
-    const b = b0 + (0.64 - b0) * wd;
-    const gl = this.city ? 0.72 * this.night : 0;
-    w.fogColour.value.set(r + (0.05 - r) * gl + 0.025 * gl, g + (0.07 - g) * gl + 0.018 * gl, b + (0.12 - b) * gl);
+    // (Westbay's air is never quite clear: skyLook.ts cityAir)
+    if (this.city) {
+      const air = cityAir(srgb01(a.mist), a.haze, this.night, this.glowNow);
+      w.haze.value = air.haze;
+      w.fogColour.value.set(air.fog[0], air.fog[1], air.fog[2]);
+    } else {
+      w.haze.value = a.haze;
+      const [r0, g0, b0] = srgb01(a.mist);
+      w.fogColour.value.set(r0, g0, b0);
+    }
     w.skyRefl.value.set(a.sky).multiplyScalar(0.55);
     w.cloud.value.z = a.shade;
     this.wind = a.wind;
