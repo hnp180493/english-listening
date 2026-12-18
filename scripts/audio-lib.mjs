@@ -303,7 +303,7 @@ export function planBundleSplit(
   return plan
 }
 
-/** A pack whose last 10 ms is louder than this under its peak was cut off by Gemini mid-sound (2026-12-18, 21 of the 592). */
+/** A pack whose last 10 ms is louder than this under its peak was cut off by Gemini mid-sound (2026-12-18: 3 of 2,156 packs, none of the 592 clips of 008695f8). */
 export const ABRUPT_END_DB = -34
 
 /**
