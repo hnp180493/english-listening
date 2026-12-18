@@ -6,7 +6,7 @@
 
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, SphereGeometry } from 'three';
 import type { VehicleKind } from '../../../../data/townWorld';
-import { BLACK_SMOKE_BELOW, DENT_BELOW, WHITE_SMOKE_BELOW, smokeOf } from '../../../../core/town/carWear';
+import { BLACK_SMOKE_BELOW, SCRATCH_MAX, DENT_BELOW, WHITE_SMOKE_BELOW, smokeOf } from '../../../../core/town/carWear';
 
 const PUFFS = 8;
 const WHITE = '#d9dce2';
@@ -40,7 +40,7 @@ const puff = new SphereGeometry(0.1, 8, 6);
 export interface CarWearFx {
   group: Group;
   /** Each frame: the time (s), the car's durability, and whether the world stands still (reduced motion: no drifting). */
-  update: (t: number, durability: number, still: boolean) => void;
+  update: (t: number, durability: number, still: boolean, scratches?: number) => void;
   dispose: () => void;
 }
 
@@ -75,6 +75,24 @@ export function makeCarWear(kind: VehicleKind, v = 0): CarWearFx | null {
   // near the end: the other side's panel hangs too
   add(BLACK_SMOKE_BELOW, dark, 0.3, 0.14, 0.02, at.x - 0.3, at.y - 0.12, -(w * 0.5 + 0.01), 0, 0, -0.04);
 
+  // light bumps: thin pale lines along the flank and across the bonnet's edge, one more for each scratch (they stay)
+  const marks: Mesh[] = [];
+  const pale = new MeshBasicMaterial({ color: '#c9ccd3' });
+  mats.push(pale);
+  const line = (x: number, y: number, z: number, len: number, rz: number): void => {
+    const m = new Mesh(panel, pale);
+    m.scale.set(len, 0.012, 0.012);
+    m.position.set(x, y, z);
+    m.rotation.set(0, 0, rz);
+    m.visible = false;
+    group.add(m);
+    marks.push(m);
+  };
+  const side = w * 0.5 + 0.012;
+  line(at.x - 0.25, at.y - 0.1, side, 0.24, 0.1);
+  line(at.x + 0.05, at.y - 0.06, -side, 0.2, -0.15);
+  line(at.x + 0.14, at.y + 0.02, side, 0.16, 0.25);
+
   const puffs: Mesh[] = [];
   for (let i = 0; i < PUFFS; i++) {
     // (one material each: each puff fades on its own)
@@ -89,7 +107,8 @@ export function makeCarWear(kind: VehicleKind, v = 0): CarWearFx | null {
 
   return {
     group,
-    update: (t, durability, still) => {
+    update: (t, durability, still, scratches = 0) => {
+      marks.forEach((m, i) => (m.visible = i < Math.min(SCRATCH_MAX, scratches)));
       for (const p of panels) p.mesh.visible = durability < p.below;
       const smoke = smokeOf(durability);
       // (a dying engine smokes harder: more of it, denser, as the durability falls)

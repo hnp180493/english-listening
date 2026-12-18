@@ -1032,6 +1032,7 @@ const page: Record<string, string> = {
   '{} cần thời gian nghĩ, chưa kể chuyện': '{0} needs time to think and is not telling stories yet',
   '{} cần thời gian nghĩ, chưa kể chuyện (còn khoảng {} ngày)': '{0} needs time to think and is not telling stories yet (about {1} {1|day|days} left)',
   'Làm việc khác trong lúc chờ': 'Do something else while you wait',
+  'Sửa xe móp, kéo xe chết máy về': 'Fix dented cars, tow a dead one back',
 };
 
 export default page;

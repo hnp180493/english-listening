@@ -6,6 +6,7 @@
 // on a spot nobody walks: on the pond, at the pier's end over the water, on free grass away from paths and life spots.
 
 import type { Tile } from '../../../data/townWorld';
+import { GARAGE_AT, GARAGE_DECOR } from '../../../data/city/garageShop';
 import { HIDEOUT_AT, HIDEOUT_HOME, HIDEOUT_LET } from '../../../data/city/hideout';
 import { HOME_AT, HOME_BUILT, HOME_FOR_SALE } from '../../../data/townHomeSite';
 
@@ -45,6 +46,7 @@ export const EXTRA_DECOR: Readonly<Record<string, readonly ExtraDecorPiece[]>> =
 export const CITY_EXTRA_DECOR: Readonly<Record<string, readonly ExtraDecorPiece[]>> = {
   [HIDEOUT_LET]: [{ at: HIDEOUT_AT }],
   [HIDEOUT_HOME]: [{ at: HIDEOUT_AT }],
+  [GARAGE_DECOR]: [{ at: GARAGE_AT }],
 };
 
 /** Where the pieces of a project stand: a town project's, or one of Westbay's own. */

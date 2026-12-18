@@ -105,12 +105,14 @@ import './cityLooks';
 import './cityPlaces3d';
 // the learner's hideout behind Gus's hut (../hideout, docs/town.md §29): its two looks, the panel, the quest card
 import '../hideout/hideout3d';
+import '../garageShop/garageShop3d';
+import { GARAGE_DECOR, GARAGE_THING } from '../../../data/city/garageShop';
 import { HIDEOUT_DOOR, HIDEOUT_HOME, HIDEOUT_LET, HIDEOUT_THING } from '../../../data/city/hideout';
 import { ownsHideout } from '../../../core/town/hideout';
 import { useTownHideout } from '../../../core/town/hideoutStore';
 import { useHeat } from '../jobs/heatStore';
 import { HIDEOUT_QUEST_ID, hideoutQuest } from '../hideout/hideoutQuest';
-import { KeyRound, Store } from 'lucide-react';
+import { KeyRound, Store, Wrench } from 'lucide-react';
 // the learner's assets after the office (../assets, docs/town.md §34): the panel, the quest card, the managers
 import { ASSET_MANAGERS, ASSETS_QUEST_PREFIX, assetsQuest } from '../assets/assetsQuest';
 import { ASSETS, type AssetId } from '../../../core/town/assets';
@@ -129,6 +131,7 @@ const CityToday = lazy(() => import('./CityToday'));
 const CityEventPanel = lazy(() => import('./CityEventPanel'));
 const ShiftPanel = lazy(() => import('./ShiftPanel'));
 const TaxiPanel = lazy(() => import('./TaxiPanel'));
+const GaragePanel = lazy(() => import('../activities/GaragePanel'));
 const HideoutPanel = lazy(() => import('../hideout/HideoutPanel'));
 const RegistryPanel = lazy(() => import('../romance/RegistryPanel'));
 // courting and married life with somebody of Westbay (docs/marriage-plan.md §7): the town's panels, here beside them
@@ -162,6 +165,7 @@ type Sheet =
   | { kind: 'gift'; key: number; id: string }
   | { kind: 'shop'; key: number; back: string | null }
   | { kind: 'hideout'; key: number }
+  | { kind: 'garage'; key: number }
   | { kind: 'assets'; key: number; focus: AssetId | null }
   | { kind: 'event'; key: number; event: CityEvent };
 
@@ -276,7 +280,7 @@ export default function CityPage() {
       const own = scenes.filter((x) => x.at === id);
       lit[id] = own.length ? own.filter((x) => Object.hasOwn(city.heard, x.id)).length / own.length : 0;
     }
-    return { built: [...CITY_PLACE_IDS, ...guests, 'station'], decorations: CITY_DECOR_ON, extraDecor: [hideoutOwned ? HIDEOUT_HOME : HIDEOUT_LET], lit, marker, theme, ...player };
+    return { built: [...CITY_PLACE_IDS, ...guests, 'station'], decorations: CITY_DECOR_ON, extraDecor: [hideoutOwned ? HIDEOUT_HOME : HIDEOUT_LET, GARAGE_DECOR], lit, marker, theme, ...player };
   }, [scenes, city, guests, now, theme, player, chapterAt, hideoutOwned]);
 
   // ── sound, toast ──
@@ -468,6 +472,11 @@ export default function CityPage() {
       if (id === HIDEOUT_THING) {
         setWelcome(false);
         setSheet({ kind: 'hideout', key: ++keys.current });
+        return;
+      }
+      if (id === GARAGE_THING) {
+        setWelcome(false);
+        setSheet({ kind: 'garage', key: ++keys.current });
         return;
       }
       if (!thingKind(id) && (id as string) !== CAR_RADIO && (id as string) !== PIRATE_RADIO) return;
@@ -774,7 +783,9 @@ export default function CityPage() {
   const nearId = near?.kind === 'resident' ? near.placeId : null;
   const nearNow = nearId ? sceneNow(scenes, nearId, city, now) : null;
   const nearThing = near?.kind === 'activity' ? near.id : null;
-  const pagePrompt = nearThing === HIDEOUT_THING
+  const pagePrompt = nearThing === GARAGE_THING
+    ? { icon: Wrench, text: 'Sửa xe ở gara', run: () => openThing(GARAGE_THING) }
+    : nearThing === HIDEOUT_THING
     ? { icon: KeyRound, text: hideoutOwned ? 'Vào chỗ ẩn' : 'Xem căn phòng cho thuê', run: () => openThing(HIDEOUT_THING) }
     : nearThing
     ? { icon: thingKind(nearThing) === 'bus' ? BusFront : Ear, text: thingKind(nearThing) === 'bus' ? 'Lên xe số 9 về thị trấn' : (thingPrompt(nearThing) ?? ''), run: () => openThing(nearThing) }
@@ -1254,6 +1265,13 @@ export default function CityPage() {
           <CitySheet title="Chỗ ẩn" onClose={closeSheet}>
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
               <HideoutPanel key={shownSheet.key} sound={ui.sound} onReward={onReward} onClose={closeSheet} enter={flat ? null : (ready) => stage.current?.enterOwnRoom('hideout', HIDEOUT_DOOR, Math.PI / 2, ready) ?? false} />
+            </Suspense>
+          </CitySheet>
+        )}
+        {shownSheet?.kind === 'garage' && (
+          <CitySheet title="Gara sửa xe" onClose={closeSheet}>
+            <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
+              <GaragePanel key={shownSheet.key} sound={ui.sound} onReward={onReward} onClose={closeSheet} />
             </Suspense>
           </CitySheet>
         )}

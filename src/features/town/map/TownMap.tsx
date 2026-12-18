@@ -16,6 +16,8 @@ import { hitMap, hitShapes } from './mapHit';
 import { placeLabels, type LabelCandidate, type Rect } from './mapLabels';
 import { arrowRotation, clampView, MAP_READABLE, MAP_TILT, MAP_YAW0, openView, panBy, scaleLimits, toBox, zoomAt, type Box, type MapView } from './mapView';
 import { MarkerBadge, PlayerArrow } from './mapArt';
+import { GARAGE_THING } from '../../../data/city/garageShop';
+import type { ActivityId } from '../activities/types';
 import { MAP_ACTIVITY_ICONS, MAP_ART } from './mapArtData';
 import FriendHearts from '../friends/FriendHearts';
 import './map.css';
@@ -356,7 +358,8 @@ export default function TownMap({ stage, start, places: placeViews, world = TOWN
     if (!view || box.w < 1) return [];
     // the activities' own spots; the things to use (every bench, the radio) are not places to travel to
     const own = (Object.entries(world.activities ?? {}) as [ActivitySpotId, { look: { x: number; y: number } }][]).filter((e): e is [Exclude<ActivitySpotId, ThingId>, { look: { x: number; y: number } }] => !e[0].startsWith('thing:'));
-    return own.map(([id, s]) => {
+    const shops = (Object.entries(world.activities ?? {}) as [ActivitySpotId, { look: { x: number; y: number } }][]).filter((e) => e[0] === GARAGE_THING);
+    return [...own, ...shops].map(([id, s]) => {
       const p = toBox(view, box, s.look.x, s.look.y, 0.5);
       return { id, x: p.x, y: p.y };
     });
@@ -496,7 +499,7 @@ export default function TownMap({ stage, start, places: placeViews, world = TOWN
                 aria-label={cardFor({ kind: 'activity', id: a.id }, places, [])?.title ?? a.id}
                 title={cardFor({ kind: 'activity', id: a.id }, places, [])?.title}
               >
-                <Icon icon={MAP_ACTIVITY_ICONS[a.id]} size={15} />
+                <Icon icon={a.id === GARAGE_THING ? MAP_ACTIVITY_ICONS.garage : MAP_ACTIVITY_ICONS[a.id as ActivityId]} size={15} />
               </button>
             );
           })}

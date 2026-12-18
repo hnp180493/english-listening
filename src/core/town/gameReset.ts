@@ -44,7 +44,7 @@ export const GAME_SYNCED_KEYS: readonly string[] = [
 ];
 
 /** Device-local keys of the game: removed here, and on each other machine once it has seen the reset. */
-export const GAME_DEVICE_KEYS: readonly string[] = [KEYS.gameClock, KEYS.gameHold, KEYS.townSpot, KEYS.townHeat, KEYS.townPhone, KEYS.chatPartnerNext, KEYS.maxStamps, KEYS.carWear];
+export const GAME_DEVICE_KEYS: readonly string[] = [KEYS.gameClock, KEYS.gameHold, KEYS.townSpot, KEYS.townHeat, KEYS.townPhone, KEYS.chatPartnerNext, KEYS.maxStamps, KEYS.carWear, KEYS.carScratch];
 
 /** The marker key whose time says when the game was last started over. */
 const MARK_KEY = KEYS.town;

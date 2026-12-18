@@ -37,6 +37,10 @@ export const MIN_SPEED_SCALE = 0.6;
 export const REPAIR_XU_PER_POINT = 0.5;
 export const REPAIR_PRICE_BASE = 600;
 /** A tow brings a wreck to the garage for this (never more than the learner has: nobody is left stranded). */
+/** A light bump (under LIGHT_SPEED) leaves a scratch, up to this many on the paint; no durability lost. */
+export const SCRATCH_MAX = 3;
+/** The garage asks this much per scratch (on top of the dents). */
+export const SCRATCH_XU = 3;
 export const TOW_FEE = 30;
 /** A towed car comes back with this much durability: running, but beaten up (the garage mends the rest). */
 export const TOW_DURABILITY = 40;
@@ -87,11 +91,12 @@ export function speedScale(durability: number): number {
 export const wornSpeed = (top: number, durability: number): number => top * speedScale(durability);
 
 /** What the garage asks to make the car new: for the points missing, by the car's price. 0 = nothing to fix. */
-export function repairCost(durability: number, price: number): number {
+export function repairCost(durability: number, price: number, scratches = 0): number {
   const missing = DURABILITY_MAX - clampDur(durability);
-  if (missing <= 0) return 0;
+  const marks = Math.max(0, Math.min(SCRATCH_MAX, Math.floor(scratches)));
+  if (missing <= 0 && marks <= 0) return 0;
   const k = Math.max(0.3, (Number.isFinite(price) ? price : REPAIR_PRICE_BASE) / REPAIR_PRICE_BASE);
-  return Math.max(1, Math.ceil(missing * REPAIR_XU_PER_POINT * k));
+  return Math.max(1, Math.ceil(missing * REPAIR_XU_PER_POINT * k) + marks * SCRATCH_XU);
 }
 
 /** What a tow costs the learner: TOW_FEE, never more than the balance. */

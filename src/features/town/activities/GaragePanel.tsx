@@ -7,7 +7,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Check, CircleHelp } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { TOW_FEE, isDurable, isWrecked, repairCost, wearStage } from '../../../core/town/carWear';
-import { carDurability, carWearVersion, repairCar, subscribeCarWear, towCar } from '../../../core/town/carWearStore';
+import { carDurability, carScratches, carWearVersion, repairCar, subscribeCarWear, towCar } from '../../../core/town/carWearStore';
 import { buyTownItem, useTownOverview, useTownProgress } from '../../../core/town/store';
 import { GARAGE, type GarageVehicle } from '../../../data/townGarage';
 import { Coin } from '../art';
@@ -78,16 +78,16 @@ export default function GaragePanel({ sound, onReward }: ActivityPanelProps) {
                 <span className="town-garage-name">{g.name}</span>
                 <span className="town-garage-blurb">{g.blurb}</span>
                 <span className="town-garage-speed">{tl`Nhanh gấp ${times} lần đi bộ`}</span>
-                {mine && isDurable(g.kind) && carDurability(g.id) < 100 && (
+                {mine && isDurable(g.kind) && (carDurability(g.id) < 100 || carScratches(g.id) > 0) && (
                   <span className={`town-garage-wear is-${wearStage(carDurability(g.id))}`}>
-                    {isWrecked(carDurability(g.id)) ? 'Xe chết máy, cần kéo về gara.' : tl`Xe còn ${carDurability(g.id)}%: móp, chạy chậm hơn.`}{' '}
+                    {isWrecked(carDurability(g.id)) ? 'Xe chết máy, cần kéo về gara.' : carDurability(g.id) >= 100 ? 'Xe bị xước sơn.' : tl`Xe còn ${carDurability(g.id)}%: móp, chạy chậm hơn.`}{' '}
                     {isWrecked(carDurability(g.id)) ? (
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => tow(g)}>
                         {tl`Kéo về · ${TOW_FEE} xu`}
                       </button>
                     ) : (
-                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => fix(g)} disabled={repairCost(carDurability(g.id), g.cost) > balance}>
-                        {tl`Sửa xe · ${repairCost(carDurability(g.id), g.cost)} xu`}
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => fix(g)} disabled={repairCost(carDurability(g.id), g.cost, carScratches(g.id)) > balance}>
+                        {tl`Sửa xe · ${repairCost(carDurability(g.id), g.cost, carScratches(g.id))} xu`}
                       </button>
                     )}
                   </span>

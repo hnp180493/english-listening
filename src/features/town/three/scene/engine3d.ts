@@ -20,8 +20,8 @@ import { poseRide, RIDES, rideLift, rideScaleOf, seatPlace, vehicleMesh } from '
 import type { StageExtra, StageExtraCtx } from './stageExtra';
 import type { ParkedRide, RideState } from '../../engine/stage';
 import { keeperSees } from '../../../../core/town/rideTerms';
-import { DURABILITY_MAX, afterDamage, isDurable, isWrecked, wornSpeed } from '../../../../core/town/carWear';
-import { carDurability, setCarDurability } from '../../../../core/town/carWearStore';
+import { DURABILITY_MAX, SCRATCH_MAX, afterDamage, isDurable, isWrecked, wornSpeed } from '../../../../core/town/carWear';
+import { carDurability, carScratches, setCarDurability, setCarScratches } from '../../../../core/town/carWearStore';
 import { makeCarWear, type CarWearFx } from './carWear3d';
 import { onStage, TALK_BUBBLE_ABOVE, talkBubbleTail } from '../../engine/speechBubble';
 import { DipFade } from '../../engine/dipFade';
@@ -436,7 +436,7 @@ export class TownEngine3D {
   private focus: PlaceId | null = null;
   private hint: PlaceId | null = null;
   /** What can be ridden (TownWorld.vehicles): where each is parked (or, the one ridden, drawn now), its model. */
-  private rides: { kind: VehicleKind; x: number; y: number; heading: number; mesh: Mesh; own?: string; speed?: number; v?: number; parked?: boolean; keeper?: string; taken?: boolean; dur?: number; fx?: CarWearFx | null }[] = [];
+  private rides: { kind: VehicleKind; x: number; y: number; heading: number; mesh: Mesh; own?: string; speed?: number; v?: number; parked?: boolean; keeper?: string; taken?: boolean; dur?: number; scr?: number; fx?: CarWearFx | null }[] = [];
   /**
    * Asked before getting on a vehicle parked about (not the learner's own): borrow, or pay the rent; false = not
    * now (core/town/rideTerms.ts, features/town/rideDeal.ts). None set: on as before.
@@ -1929,6 +1929,19 @@ export class TownEngine3D {
     return r.own !== undefined ? carDurability(r.own) : (r.dur ?? DURABILITY_MAX);
   }
 
+  private scratchOf(r: { own?: string; scr?: number }): number {
+    return r.own !== undefined ? carScratches(r.own) : (r.scr ?? 0);
+  }
+
+  /** A light bump (a scrape): one more scratch on the paint, up to SCRATCH_MAX; no durability lost. */
+  scuffRide(): void {
+    const r = this.riding >= 0 ? this.rides[this.riding] : null;
+    if (!r || !isDurable(r.kind)) return;
+    const n = Math.min(SCRATCH_MAX, this.scratchOf(r) + 1);
+    if (r.own !== undefined) setCarScratches(r.own, n);
+    else r.scr = n;
+  }
+
   /** The pace a vehicle is driven at: its top speed, scaled down by a car's wear. */
   private paceOf(r: { kind: VehicleKind; own?: string; dur?: number }, top: number): number {
     return isDurable(r.kind) ? wornSpeed(top, this.durOf(r)) : top;
@@ -1977,6 +1990,7 @@ export class TownEngine3D {
       rideLook: () => this.rideLook(),
       rideWear: () => this.rideWear(),
       wearRide: (damage) => this.wearRide(damage),
+      scuffRide: () => this.scuffRide(),
       inRoom: () => !!this.room,
       hidePlayer: (on) => {
         this.playerAboard = on;
@@ -2194,11 +2208,12 @@ export class TownEngine3D {
       // (a worn car shows it: dents, then smoke; only cars that are worn make the wear at all)
       if (isDurable(r.kind)) {
         const dur = this.durOf(r);
-        if (dur < DURABILITY_MAX && !r.fx) {
+        const scr = this.scratchOf(r);
+        if ((dur < DURABILITY_MAX || scr > 0) && !r.fx) {
           r.fx = makeCarWear(r.kind, r.v ?? 0);
           if (r.fx) r.mesh.add(r.fx.group);
         }
-        r.fx?.update(this.t, dur, this.still);
+        r.fx?.update(this.t, dur, this.still, scr);
       }
       r.mesh.rotation.y = -r.heading;
       r.mesh.visible = !this.room;
