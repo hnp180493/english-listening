@@ -2,6 +2,8 @@
 // (connected), its words and meaning shown after. Nothing is scored here: Ôn tập is where these lines are tested.
 
 import { useMemo, useState } from 'react';
+import { tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import ListenPair from '../../../components/ListenPair';
 import { dictationRate } from '../../../core/playback';
 import { useSettings } from '../../../core/settings';
@@ -26,7 +28,7 @@ export default function TapeItem({ line }: { line: TapeLine }) {
           <p className="hid-text" lang="en">
             {line.text}
           </p>
-          <p className="hid-vi">{line.vi}</p>
+          {meaningUnder(line.text, tr(line.vi)) != null && <p className="hid-vi">{line.vi}</p>}
         </>
       ) : (
         <p className="hid-hidden">Nghe xong chữ mới hiện.</p>

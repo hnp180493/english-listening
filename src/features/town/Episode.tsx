@@ -41,6 +41,7 @@ import { stopSfx } from './sfx';
 import { useShortcuts } from '../../components/useShortcuts';
 import { useStoryPass } from './useStoryPass';
 import { tl, tr } from '../../i18n';
+import { meaningUnder } from '../../i18n/meaning';
 import { togetherNow } from './upset';
 
 type Started = Extract<TownEpisodeStart, { ok: true }>;
@@ -753,7 +754,7 @@ function EpisodeResult({ result, start, turns, place, pass, items, footRef, onLe
                     {line.text}
                   </p>
                 )}
-                <p className="town-ep-vi">{line.vi}</p>
+                {meaningUnder(line.text, tr(line.vi)) != null && <p className="town-ep-vi">{line.vi}</p>}
               </li>
             );
           })}

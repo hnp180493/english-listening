@@ -31,6 +31,7 @@ import { rideGate, takeRide } from './rideDeal';
 import { useTownUi } from './townUi';
 import { RIDES } from './three/scene/vehicles3d';
 import { tl, tr } from '../../i18n';
+import { meaningUnder } from '../../i18n/meaning';
 import './rideButton.css';
 
 const ICONS: Readonly<Record<VehicleKind, LucideIcon>> = { bike: Bike, scooter: Bike, car: Car, horse: Bike, motorbike: Bike, sportscar: CarFront };
@@ -128,7 +129,7 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
               {spokenOf(shout.line.text)}
             </p>
           )}
-          <p className="town-ep-vi">{shout.line.vi}</p>
+          {meaningUnder(shout.line.text, tr(shout.line.vi)) != null && <p className="town-ep-vi">{shout.line.vi}</p>}
         </>
       )}
     </div>

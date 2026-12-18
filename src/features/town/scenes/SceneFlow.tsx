@@ -18,7 +18,8 @@ import { safeDecode } from '../../dictation/decodeCache';
 import { playSfx } from '../sfx';
 import SayMic from './SayMic';
 import { useShortcuts } from '../../../components/useShortcuts';
-import { tl } from '../../../i18n';
+import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { lineFace } from '../../../core/town/faceMood';
 import { lineOutfit, linePose, type Outfit, type Pose } from '../../../core/town/outfit';
 import './scenes.css';
@@ -150,9 +151,7 @@ function SaidLine({ line, name, say }: { line: SceneLine; name: string; say: (li
           {line.text}
         </p>
       )}
-      <p className="town-ls-vi">
-        {line.vi}
-      </p>
+      {meaningUnder(line.text, tr(line.vi)) != null && <p className="town-ls-vi">{line.vi}</p>}
       <div className="town-ls-line-btns">
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => void say(line, false)}>
           <Icon icon={Volume2} size={15} />
@@ -437,9 +436,7 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDon
           <p className="town-ls-you-en" lang="en">
             {scene.lines[yourTurn].text}
           </p>
-          <p className="town-ls-vi">
-            {scene.lines[yourTurn].vi}
-          </p>
+          {meaningUnder(scene.lines[yourTurn].text, tr(scene.lines[yourTurn].vi)) != null && <p className="town-ls-vi">{scene.lines[yourTurn].vi}</p>}
         </div>
       ) : (
         <p className="town-ls-hearing">

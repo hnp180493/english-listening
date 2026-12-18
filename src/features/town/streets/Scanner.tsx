@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, RadioTower, Turtle, Volume2 } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { useShortcuts } from '../../../components/useShortcuts';
-import { tl } from '../../../i18n';
+import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { OFFENCE_HEAT, type Offence } from '../../../core/town/police';
 import { hushScan, sayScan } from './scannerVoice';
 import { streets, useStreets } from './streetsStore';
@@ -100,9 +101,7 @@ export default function Scanner({ muted }: { /** A panel is over the stage: a bu
                     <li key={i}>
                       <span className="str-who">{l.who === 'dispatch' ? 'Tổng đài' : l.who === 'unit' ? 'Xe tuần tra' : 'Cảnh sát'}</span>
                       <span lang="en">{l.text}</span>
-                      <span className="str-vi">
-                        {l.vi}
-                      </span>
+                      {meaningUnder(l.text, tr(l.vi)) != null && <span className="str-vi">{l.vi}</span>}
                     </li>
                   ))}
                 </ol>

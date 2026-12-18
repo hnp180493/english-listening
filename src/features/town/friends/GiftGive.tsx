@@ -19,7 +19,8 @@ import { giftReaction, pointsText, type GiftReactionView } from './friendModel';
 import { useSaidLine } from './useSaidLine';
 import { useShortcuts } from '../../../components/useShortcuts';
 import './friends.css';
-import { tl } from '../../../i18n';
+import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 
 export interface GiftGiveProps {
   placeId: string;
@@ -87,7 +88,7 @@ export default function GiftGive({ placeId, onGiven, onShop }: GiftGiveProps) {
             <p className="town-said-plain" lang="en">
               {r.reaction.text}
             </p>
-            <p className="town-ep-vi">{r.reaction.vi}</p>
+            {meaningUnder(r.reaction.text, tr(r.reaction.vi)) != null && <p className="town-ep-vi">{r.reaction.vi}</p>}
           </div>
         )}
         <p className="town-gift-points">{r.points !== 0 ? pointsText(r.points) : 'Thân thiết đã đủ, không đổi.'}</p>

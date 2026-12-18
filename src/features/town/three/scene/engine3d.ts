@@ -1629,12 +1629,35 @@ export class TownEngine3D {
     // home): they are sent a few a frame while the stage is dark instead. (Drawing the room into one pixel a group
     // at a time was tried first and measured WORSE: every one-pixel render drew the shadow pass again.)
     const stop = () => !this.running || this.roomWarming !== room;
-    const warmed = ready.then(() => (stop() ? undefined : this.uploadTextures(room.scene, stop)), () => undefined);
+    const warmed = ready
+      .then(() => (stop() ? undefined : this.uploadTextures(room.scene, stop)), () => undefined)
+      .then(() => {
+        // one draw into one pixel while the stage is still dark: the shadow-pass depth programs, which compileAsync
+        // never makes, compile here and not at the first visible frame (the 0.6-1.5 s stall of docs/town.md §38).
+        // ONE whole render = one shadow pass; the per-group version above was measured worse for exactly that.
+        if (!stop()) this.hiddenDraw(room);
+      });
     const done = () => {
       if (this.roomWarming === room) this.roomWarming = null;
     };
     warmed.then(done, done);
     this.fade.waitFor(warmed, 1.5);
+  }
+
+  /** One render of the room into one pixel (the stage is dark): its first visible frame finds everything compiled. */
+  private hiddenDraw(room: RoomStage): void {
+    const r = this.renderer;
+    r.setScissorTest(true);
+    r.setScissor(0, 0, 1, 1);
+    r.setViewport(0, 0, 1, 1);
+    try {
+      r.render(room.scene, room.camera);
+    } catch {
+      // drawn on the first visible frame then, as before
+    } finally {
+      r.setScissorTest(false);
+      r.setViewport(0, 0, this.viewW, this.viewH);
+    }
   }
 
   /** Every texture under `root` sent to the GPU, two a frame (a first draw otherwise pays the whole upload at once). */

@@ -65,6 +65,7 @@ import { playSfx } from '../sfx';
 import type { ActivityPanelProps } from './types';
 import './cafe.css';
 import { getLang, tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 
 const ITEM: Record<CafeItemId, { name: string; icon: LucideIcon; big?: boolean }> = {
   latte: { name: 'Latte', icon: Coffee },
@@ -672,7 +673,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
                 {reaction && (
                   <span className="town-cafe-react">
                     <span lang="en">{`“${reaction.text}”`}</span>
-                    <span className="town-cafe-react-vi">{reaction.vi}</span>
+                    {meaningUnder(reaction.text, tr(reaction.vi)) != null && <span className="town-cafe-react-vi">{reaction.vi}</span>}
                   </span>
                 )}
               </>
@@ -698,8 +699,8 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
               {verdict.order.text}
               {verdict.order.then ? ` ${verdict.order.then.text}` : ''}
             </p>
-            <p className="town-cafe-said-vi">{verdict.order.vi}</p>
-            {verdict.order.then && <p className="town-cafe-said-vi">{verdict.order.then.vi}</p>}
+            {meaningUnder(verdict.order.text, tr(verdict.order.vi)) != null && <p className="town-cafe-said-vi">{verdict.order.vi}</p>}
+            {verdict.order.then && meaningUnder(verdict.order.then.text, tr(verdict.order.then.vi)) != null && <p className="town-cafe-said-vi">{verdict.order.then.vi}</p>}
             {verdict.served && basketSize(verdict.served) > 0 && (
               <p className="town-cafe-said-vi">Bạn giao: {trayText(verdict.served)}</p>
             )}
@@ -831,8 +832,8 @@ function MissedOrder({ order }: { order: CafeOrder }) {
         </p>
       )}
       {order.then && thenDecoded && (thenDecoded.tokens.length > 0 ? <SpokenSentence result={thenDecoded} compact /> : <p className="town-cafe-said-en" lang="en">{order.then.text}</p>)}
-      <p className="town-cafe-said-vi">{order.vi}</p>
-      {order.then && <p className="town-cafe-said-vi">{order.then.vi}</p>}
+      {meaningUnder(order.text, tr(order.vi)) != null && <p className="town-cafe-said-vi">{order.vi}</p>}
+      {order.then && meaningUnder(order.then.text, tr(order.then.vi)) != null && <p className="town-cafe-said-vi">{order.then.vi}</p>}
       <div className="town-cafe-missed-btns">
         <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayOrder(order)}>
           <Icon icon={Volume2} size={15} />

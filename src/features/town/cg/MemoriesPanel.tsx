@@ -26,6 +26,7 @@ import type { ActivityPanelProps } from '../activities/types';
 import { cgSrc } from './cgPicture';
 import CgViewer from './CgViewer';
 import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import '../romance/romance.css';
 import './cg.css';
 
@@ -189,7 +190,7 @@ function MemoryLines({ cg, life }: { cg: CgInfo; life: TownLife }) {
                     </button>
                   </p>
                 )}
-                <p className="town-chat-vi">{fillVi(line.vi)}</p>
+                {(!line.en || meaningUnder(fillLine(line.en, you, kid?.name ?? ''), fillVi(line.vi)) != null) && <p className="town-chat-vi">{fillVi(line.vi)}</p>}
               </>
             )}
           </li>

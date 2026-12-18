@@ -10,7 +10,8 @@ import { SoundBars } from '../art';
 import type { GreetingState } from './useGreeting';
 import { greetBubblePlace } from '../engine/speechBubble';
 import './friends.css';
-import { tl } from '../../../i18n';
+import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 
 export default function GreetBubble({ stage, greet }: { stage: RefObject<TownStageHandle | null>; greet: GreetingState }) {
   const g = greet.greeting;
@@ -62,7 +63,7 @@ export default function GreetBubble({ stage, greet }: { stage: RefObject<TownSta
             <p className="town-said-plain" lang="en">
               {g.line.text}
             </p>
-            <p className="town-ep-vi">{g.line.vi}</p>
+            {meaningUnder(g.line.text, tr(g.line.vi)) != null && <p className="town-ep-vi">{g.line.vi}</p>}
             <div className="town-greet-actions">
               <button type="button" className="btn btn-ghost btn-sm" onClick={greet.replay}>
                 <Icon icon={RotateCcw} size={14} />

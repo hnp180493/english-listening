@@ -4,6 +4,8 @@
 // met: the browser's voice, never a clip. One primary button.
 
 import { useEffect, useRef, useState } from 'react';
+import { tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { Bandage, Volume2 } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { useShortcuts } from '../../../components/useShortcuts';
@@ -75,7 +77,7 @@ export default function TumblePanel({ visit, onGo, onHeal }: { visit: HospitalVi
               <li key={l.text} className="str-stop-line">
                 <span className="str-who">Người qua đường</span>
                 <span lang="en">{l.text}</span>
-                <span className="str-vi">{l.vi}</span>
+                {meaningUnder(l.text, tr(l.vi)) != null && <span className="str-vi">{l.vi}</span>}
               </li>
             ))}
           </ol>

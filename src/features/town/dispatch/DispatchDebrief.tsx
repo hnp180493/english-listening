@@ -10,6 +10,7 @@ import SpokenSentence from '../../../components/SpokenSentence';
 import { CAREFUL_LABEL } from '../../../core/playback';
 import type { CallResult, DispatchCall } from '../../../core/town/dispatch';
 import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { dispatchCall } from '../../../data/city/dispatch';
 import { placeVi } from '../../../data/city/dispatch/names';
 import { safeDecode } from '../../dictation/decodeCache';
@@ -44,9 +45,7 @@ function Words({ line, call, missed }: { line: LoggedLine; call: DispatchCall | 
           {line.text}
         </p>
       )}
-      <p className="town-ls-vi">
-        {line.vi}
-      </p>
+      {meaningUnder(line.text, tr(line.vi)) != null && <p className="town-ls-vi">{line.vi}</p>}
       <div className="town-ls-line-btns">
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => play(false)}>
           <Icon icon={Volume2} size={15} />

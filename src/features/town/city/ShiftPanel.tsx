@@ -39,7 +39,8 @@ import { finishShift, loadTownShifts, useTownShifts, type ShiftResult } from '..
 import type { ShiftDef, ShiftOrder } from '../../../core/town/shiftTypes';
 import { speak, stopSpeaking } from '../../../core/tts';
 import { cityShift } from '../../../data/city/shifts';
-import { tl } from '../../../i18n';
+import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { dictationAudio, safeDecode } from '../../dictation/decodeCache';
 import { Coin } from '../art';
 import { playSfx } from '../sfx';
@@ -374,7 +375,7 @@ function ShiftGame({ def, sound, onReward, onClose }: { def: ShiftDef; sound: bo
             <p className="town-cafe-said-en" lang="en">
               {verdict.order.text}
             </p>
-            <p className="town-cafe-said-vi">{verdict.order.vi}</p>
+            {meaningUnder(verdict.order.text, tr(verdict.order.vi)) != null && <p className="town-cafe-said-vi">{verdict.order.vi}</p>}
             <ul className="shift-fix">
               {def.slots.map((s) => (
                 <li key={s.id} className={wrong.has(s.id) ? 'is-bad' : 'is-ok'}>
@@ -464,7 +465,7 @@ function MissedOrder({ def, order }: { def: ShiftDef; order: ShiftOrder }) {
           {order.text}
         </p>
       )}
-      <p className="town-cafe-said-vi">{order.vi}</p>
+      {meaningUnder(order.text, tr(order.vi)) != null && <p className="town-cafe-said-vi">{order.vi}</p>}
       <p className="town-cafe-said-vi">{def.slots.map((s) => `${s.label}: ${optionLabel(def, s.id, order.answer[s.id])}`).join(' · ')}</p>
       <div className="town-cafe-missed-btns">
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => void sayOrder(order)}>

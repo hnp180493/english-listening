@@ -26,6 +26,7 @@ import { faceLines, isBranching, scenePath, type PathItem, type PickMade, type S
 import { lineFace, type FaceMood } from '../../../core/town/faceMood';
 import { lineOutfit, linePose, type Outfit, type Pose } from '../../../core/town/outfit';
 import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { cgOfLine } from '../../../core/town/cg';
 import CgInScene from '../cg/CgInScene';
 import CgCinema from '../cg/CgCinema';
@@ -267,7 +268,7 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
                       )}
                     </p>
                   )}
-                  {s.hidden ? <p className="town-chat-vi is-hidden">Nghĩa hiện sau khi bạn chọn</p> : <p className="town-chat-vi">{fillVi(line.vi)}</p>}
+                  {s.hidden ? <p className="town-chat-vi is-hidden">Nghĩa hiện sau khi bạn chọn</p> : (!line.en || meaningUnder(fill(line.en), fillVi(line.vi)) != null) && <p className="town-chat-vi">{fillVi(line.vi)}</p>}
                 </>
               )}
             </li>,
@@ -282,7 +283,7 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
                       return (
                         <div key={j} className="town-chat-learn-line">
                           <p lang="en">{en}</p>
-                          <p className="town-chat-vi">{fillVi(l.vi)}</p>
+                          {meaningUnder(en, fillVi(l.vi)) != null && <p className="town-chat-vi">{fillVi(l.vi)}</p>}
                           <SpokenSentence result={decode(en)} compact />
                           <ListenPair text={en} voice={voice} browserOnly />
                         </div>
@@ -323,7 +324,7 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
                         {actIcon(o)}
                         {fill(o.en)}
                       </span>
-                      <span className="town-chat-vi">{fillVi(o.vi)}</span>
+                      {meaningUnder(fill(o.en), fillVi(o.vi)) != null && <span className="town-chat-vi">{fillVi(o.vi)}</span>}
                     </>
                   ) : (
                     <span className="town-chat-act">

@@ -4,6 +4,8 @@
 // earlier pick and plays it.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { ArrowRight, Check, RotateCcw, Sparkles, Turtle } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import SpokenSentence from '../../../components/SpokenSentence';
@@ -170,7 +172,7 @@ function SaidOption({ option, who, episode, onSpeaking }: { option: { id: string
           {option.text}
         </p>
       )}
-      <p className="town-ep-vi">{option.vi}</p>
+      {meaningUnder(option.text, tr(option.vi)) != null && <p className="town-ep-vi">{option.vi}</p>}
     </div>
   );
 }

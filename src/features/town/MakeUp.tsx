@@ -11,7 +11,8 @@ import { temperOf, type PersonMood } from '../../core/town/mood';
 import { cardMends, makeUpTopic } from '../../core/town/moodEffects';
 import { moodNow, noteSorry, useMood } from '../../core/town/moodStore';
 import { MAKE_UP, type MakeUpKind, type MakeUpOption } from '../../data/townMakeUp';
-import { tl } from '../../i18n';
+import { tl, tr } from '../../i18n';
+import { meaningUnder } from '../../i18n/meaning';
 import { MoodIcon } from './MoodIcon';
 import { moodFix, moodLine } from './moodText';
 import './mood.css';
@@ -83,7 +84,7 @@ export default function MakeUp({ who, onSaid }: MakeUpProps) {
           <Icon icon={picked.o.kind === 'right' ? Check : X} size={16} strokeWidth={3} />
           <p>
             <span lang="en">{picked.o.text}</span>
-            <span className="mood-vi">{picked.o.vi}</span>
+            {meaningUnder(picked.o.text, tr(picked.o.vi)) != null && <span className="mood-vi">{picked.o.vi}</span>}
           </p>
         </div>
       )}

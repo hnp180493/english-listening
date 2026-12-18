@@ -8,7 +8,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ShieldAlert, Volume2, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { useShortcuts } from '../../../components/useShortcuts';
-import { tl } from '../../../i18n';
+import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { balance } from '../../../core/town/economy';
 import { fineFor } from '../../../core/town/police';
 import { addFine } from '../../../core/town/progress';
@@ -79,9 +80,7 @@ export default function StopPanel({ stop }: { stop: Stop }) {
     <li key={key} className="str-stop-line">
       <span className="str-who">{l.who === 'you' ? 'Bạn' : 'Cảnh sát'}</span>
       <span lang="en">{l.text}</span>
-      <span className="str-vi">
-        {l.vi}
-      </span>
+      {meaningUnder(l.text, tr(l.vi)) != null && <span className="str-vi">{l.vi}</span>}
     </li>
   );
   const right = picked !== null && picked === scene.answer;

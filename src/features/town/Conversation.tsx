@@ -36,6 +36,7 @@ import { useTownLife } from '../../core/town/lifeStore';
 import { speak, useSpeechPendingKind, warmSpeechAll } from '../../core/tts';
 import { useShortcuts } from '../../components/useShortcuts';
 import { tl, tr } from '../../i18n';
+import { meaningUnder } from '../../i18n/meaning';
 
 /** The resident's portrait in the panel: big enough to read the face, a little smaller on a phone. */
 /** The one talking, big, Stardew style (owner, 2026-11-26: "stardew valley lúc nào cũng nhìn rõ được avatar"). */
@@ -477,7 +478,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
               <Icon icon={Play} size={14} />
             </button>
           </p>
-          <p className="town-you-vi">{before.vi}</p>
+          {meaningUnder(before.text, tr(before.vi)) != null && <p className="town-you-vi">{before.vi}</p>}
         </div>
       )}
       {!result ? (
@@ -626,7 +627,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
               ) : null}
             </p>
           )}
-          {result && <p className="town-type-vi">Nghĩa: {line.vi}</p>}
+          {result && meaningUnder(line.text, tr(line.vi)) != null && <p className="town-type-vi">Nghĩa: {line.vi}</p>}
           {!result && (
             <div className="town-type-actions">
               <button type="button" className={'btn btn-sm' + (heard ? ' btn-primary' : '')} onClick={() => check()} disabled={!heard} aria-keyshortcuts="Enter">

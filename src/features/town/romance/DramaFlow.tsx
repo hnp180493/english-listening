@@ -19,6 +19,7 @@ import { SPEECH_RULES } from '../../../core/town/difficulty';
 import { judgeTyped } from '../../../core/town/typing';
 import { lineSeconds, sayJobLine } from '../jobs/jobAudio';
 import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { apologyMood } from './moods';
 import { townPlace } from '../../../data/town';
 import { cityPerson } from '../../../core/town/cityPeople';
@@ -454,7 +455,7 @@ export default function DramaFlow({ scene, partner, them, you, third = '', playe
                 <Icon icon={Volume2} size={15} />
               </button>
             </p>
-            <p className="town-chat-vi">{l.vi}</p>
+            {meaningUnder(l.en, tr(l.vi)) != null && <p className="town-chat-vi">{l.vi}</p>}
           </li>
         ))}
       </ol>

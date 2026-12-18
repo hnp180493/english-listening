@@ -20,7 +20,8 @@ import { sayDelivery } from './activities/deliveryAudio';
 import type { ActivityId } from './activities/types';
 import { Coin, Portrait } from './art';
 import './activities/delivery.css';
-import { tl } from '../../i18n';
+import { tl, tr } from '../../i18n';
+import { meaningUnder } from '../../i18n/meaning';
 
 const nameOf = (id: string | null | undefined): string => (id ? (townPlace(id)?.resident ?? '') : '');
 
@@ -95,7 +96,7 @@ export default function DeliveryChip({ onOpen }: { onOpen: (id: ActivityId) => v
           <p className="town-dl-en" lang="en">
             {thanks.text}
           </p>
-          <p className="town-dl-vi">{thanks.vi}</p>
+          {meaningUnder(thanks.text, tr(thanks.vi)) != null && <p className="town-dl-vi">{thanks.vi}</p>}
         </div>
       )}
       <div className="town-dl-said">
@@ -114,7 +115,7 @@ export default function DeliveryChip({ onOpen }: { onOpen: (id: ActivityId) => v
             {c.order.text}
           </p>
         )}
-        <p className="town-dl-vi">{c.order.vi}</p>
+        {meaningUnder(c.order.text, tr(c.order.vi)) != null && <p className="town-dl-vi">{c.order.vi}</p>}
       </div>
       <div className="town-talk-foot">
         {done && (

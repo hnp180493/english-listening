@@ -15,6 +15,7 @@ import { TAXI_PAID_A_DAY, type TaxiFare } from '../../../core/town/taxi';
 import { chooseTaxi, dropTaxi, noteTaxiPlay, takeFare, taxiPaidToday, useTaxiRide } from '../../../core/town/taxiStore';
 import { speak, stopSpeaking } from '../../../core/tts';
 import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { dictationAudio, safeDecode } from '../../dictation/decodeCache';
 import { Coin } from '../art';
 import { playSfx } from '../sfx';
@@ -88,7 +89,7 @@ export default function TaxiPanel({ sound, distanceTo, onReward, onClose }: Taxi
           {fare.text}
         </p>
       )}
-      <p className="town-cafe-said-vi">{fare.vi}</p>
+      {meaningUnder(fare.text, tr(fare.vi)) != null && <p className="town-cafe-said-vi">{fare.vi}</p>}
       <div className="town-cafe-missed-btns">
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => void sayFare(fare)}>
           <Icon icon={Volume2} size={16} />

@@ -11,7 +11,8 @@ import { CAREFUL_LABEL } from '../../../core/playback';
 import { clockOf, noteAnswer, type JobLine } from '../../../core/town/job';
 import type { Said } from '../../../core/town/jobDoc';
 import { jobSpeakerName, revealedName } from '../../../core/town/jobVoice';
-import { tl } from '../../../i18n';
+import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { Coin, SoundBars } from '../art';
 import { safeDecode } from '../../dictation/decodeCache';
 import { usePanelKeys } from '../panelKeys';
@@ -61,9 +62,7 @@ function SaidLine({ said, missed, say }: { said: SaidJobLine; missed: boolean; s
           {said.line.text}
         </p>
       )}
-      <p className="town-ls-vi">
-        {said.line.vi}
-      </p>
+      {meaningUnder(said.line.text, tr(said.line.vi)) != null && <p className="town-ls-vi">{said.line.vi}</p>}
       <div className="town-ls-line-btns">
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => void say(said.line, false)}>
           <Icon icon={Volume2} size={15} />

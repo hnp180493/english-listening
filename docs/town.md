@@ -5266,11 +5266,18 @@ buffer off (`engine3d`: log depth writes gl_FragDepth, which costs a phone GPU i
 fits a plain 24-bit buffer, checked shot-for-shot) and gave a phone the cheap tower facade at Thấp / Vừa
 (`facadeLite`). Entering a room, the textures are now sent to the GPU while the stage is dark (`uploadTextures`, two a
 frame; also run for every avatar put on), and drawing the room into one pixel a group at a time was tried and measured
-WORSE (every one-pixel render drew the shadow pass again). What remains (2026-12-17, measured with the walk): the
-FIRST entry into a room still stalls about 0.6–1.5 s in one frame behind the dark — the shadow pass's depth programs
-compile at the room's first real draw and `compileAsync` never makes them; it grew with the break-up scenes' new
-materials. One-off per room, hidden by the fade except its last moment. Westbay's steady cost is draw calls (230–340
-a frame at Cao): the next real win there is merging or instancing the towers, not caps.
+WORSE (every one-pixel render drew the shadow pass again). Round 3 (2026-12-19): after the textures, the room is
+drawn ONCE into one pixel while the stage is still dark (`hiddenDraw`, inside the promise `fade.waitFor` holds for),
+which compiles the shadow pass's depth programs that `compileAsync` never makes — the whole first-entry stall now
+sits behind the fade (the dark may last up to its 1.5 s cap longer on a cold GPU cache), and a warm driver cache
+makes it free (measured 0 ms on the RTX 3060's second cold boot: ANGLE's disk cache is system-wide). One single
+render = one shadow pass, which is why this works where the per-group version failed. Westbay's steady cost is draw
+calls (230–340 a frame at Cao). Measured 2026-12-19: the towers are already merged (~80 triangles each), so they are
+not it; and a face LOD (hiding a far avatar's brows, lashes and eye pieces, ~6 calls each) was built, measured to save
+nothing, and taken out again — the engine draws people only within its reach (about 7 tiles in Westbay's view), and
+the few drawn are the fullMotion nearest, so the band such a LOD trims is empty. What actually holds the 230–340 is
+not attributed yet: a scene census that respects ancestor visibility still counts ~1100 draw units against ~265 real
+calls (frustum culling), so per-category attribution needs the renderer's own counts per pass, not a traverse. Open.
 
 ## 39. No old body beside the avatars (2026-12-11)
 

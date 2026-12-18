@@ -51,6 +51,7 @@ import { useFishVoice } from './fish/useFishVoice';
 import type { ActivityPanelProps } from './types';
 import './fish/fish.css';
 import { tl, tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 
 type Tab = 'fish' | 'album';
 
@@ -96,7 +97,7 @@ function Reveal({ cast, picked }: { cast: FishCast; picked: number | null }) {
               {item.reveal.text}
             </p>
           )}
-          {item.reveal.vi && <p className="town-fish-vi">{item.reveal.vi}</p>}
+          {item.reveal.vi && meaningUnder(item.reveal.text, tr(item.reveal.vi)) != null && <p className="town-fish-vi">{item.reveal.vi}</p>}
         </>
       ) : item.kind === 'chunk' ? (
         <>

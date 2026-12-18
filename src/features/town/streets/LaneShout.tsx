@@ -3,6 +3,8 @@
 // voice (./laneHold.ts blockShoutVoice) and the learner's own answers are said in the learner's voice.
 
 import { useEffect, useRef, useState } from 'react';
+import { tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { speak, stopSpeakingIfOwner } from '../../../core/tts';
@@ -73,7 +75,7 @@ export default function LaneShout({ playerGender = 'male' }: { playerGender?: 'f
               {spokenOf(line.text)}
             </p>
           )}
-          <p className="town-ep-vi">{line.vi}</p>
+          {meaningUnder(line.text, tr(line.vi)) != null && <p className="town-ep-vi">{line.vi}</p>}
         </>
       )}
     </div>

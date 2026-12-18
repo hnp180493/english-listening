@@ -3,6 +3,8 @@
 // the notebook and a cliffhanger. Rules: core/town/cases.ts. One action a screen: listen → answer → "Xong hôm nay".
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { tr } from '../../../i18n';
+import { meaningUnder } from '../../../i18n/meaning';
 import { Check, Coffee, Play, RotateCcw, Turtle, Volume2 } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import SwapLabel from '../../../components/SwapLabel';
@@ -298,7 +300,7 @@ function SaidLine({ placeId, line, level }: { placeId: string; line: CaseLine; l
           {line.text}
         </p>
       )}
-      <p className="town-case-vi">{line.vi}</p>
+      {meaningUnder(line.text, tr(line.vi)) != null && <p className="town-case-vi">{line.vi}</p>}
       <div className="town-case-line-btns">
         <button type="button" className="btn btn-soft btn-sm" onClick={() => void sayLine(placeId, line, level)}>
           <Icon icon={Volume2} size={15} />
