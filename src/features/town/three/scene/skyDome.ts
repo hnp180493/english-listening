@@ -202,7 +202,7 @@ void main() {
     if (h > 0.986) {
       vec3 at = c + 0.5 + (vec3(hash3(c + 1.7), hash3(c + 4.1), hash3(c + 9.3)) - 0.5) * 0.6;
       float r = length(q - at);
-      float tw = 0.6 + 0.4 * sin(uTime * (0.6 + 2.0 * fract(h * 97.0)) + h * 400.0);
+      float tw = 0.8 + 0.2 * sin(uTime * (0.4 + 0.8 * fract(h * 97.0)) + h * 400.0);
       col += vec3(0.95, 0.96, 1.0) * uStars * tw * smoothstep(0.22, 0.0, r) * smoothstep(0.0, 0.2, e);
     }
   }

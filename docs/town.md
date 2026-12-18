@@ -4402,7 +4402,7 @@ Owner, next to AFK City: "nhà/toà nhà/landmark, công trình đặc biệt". 
 From the owner's night references (a lit city over dark water). None of it adds a mesh or a draw call.
 
 - Bulbs glow in their own colours (`mats.bulb` reads the vertex colour): gold lamps stay gold, the deco strings blue,
-  green and pink. The red ones (`isRedBulb`) blink, each on its own beat, so tall structures carry aircraft lights.
+  green and pink. The red ones (`isRedBulb`) pulse, so tall structures carry aircraft lights.
 - About three blocks in ten of three storeys or more have a lit strip round the roof's edge (`midrise.ts`,
   `Facades.accent`, `aFacade.x` = −1): a trim by day, its colour glowing at night.
 - A fifth more windows are lit at night than in round 4 (`fcOff`, the punched windows' share).
@@ -4411,6 +4411,19 @@ From the owner's night references (a lit city over dark water). None of it adds 
   is followed to the city; how far to one side of its middle it passes picks a column of light, lit or dark, warm or
   cool, so the light runs down the screen as a streak and the waves break it into dashes. Westbay full, the town at
   about half (`cityLightStrength`).
+- **No flicker (owner, 2026-12-18: "mấy cái đèn đừng gây bug đó, từng có bug lấp loé nhức mắt xảy ra rồi").**
+  - The red lights rise and fall together, once every 3.2 s (`RED_PULSE_S`), between 0.35 and 1.1 (`redPulse`): a
+    raised cosine squared, never dark, never a hard on/off; still under reduced motion. They used to blink each on
+    its own beat, with the beat taken from where a pixel lies, so one light could split into two halves.
+  - A roof strip under about two pixels dims to a fifth (`ACCENT_STRIP`, `fwidth` of the world position), so a lit
+    line too thin to draw does not crawl along the skyline as the camera moves. Its bottom sits on the parapet's top
+    and is covered by its own top: no face shares a plane with another that shows.
+  - The sea's streaks: every edge is a soft ramp; a column fades to nothing at its edges, so the next column's own
+    colour and height take over where nothing shows; the waves move them less (0.5 sideways, 0.8 up and down); and
+    once a column is under about four pixels (`seaPix`) the columns give way to their mean glow.
+  - The stars twinkle by a fifth at most, under half a beat a second.
+  - The hour moves the city lights and Westbay's air without a jump (`cityLightStrength`, `cityAir`: tested in
+    steps of a thousandth). Nothing here draws a random number per frame.
 - Clouds by night are moonlit silver-blue on top (`clouds.ts NIGHT_TOP`), and a clear night keeps a few more of them
   (`NIGHT_FULLER`).
 - Westbay's sea has a container quay with two red cranes (`seaLandmarks.ts quay`), the first ship alongside under their

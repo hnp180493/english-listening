@@ -275,3 +275,18 @@ describe('the city on the night sea', () => {
     expect(shared.cityLight.k.value).toBe(0);
   });
 });
+
+describe('the city lights come and go smoothly', () => {
+  it('no jump in their strength from one step of the clock to the next', () => {
+    for (const city of [true, false]) {
+      let prev = cityLightStrength(0, city);
+      for (let n = 0.001; n <= 1; n += 0.001) {
+        const v = cityLightStrength(n, city);
+        expect(Math.abs(v - prev)).toBeLessThan(0.006);
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThanOrEqual(1);
+        prev = v;
+      }
+    }
+  });
+});

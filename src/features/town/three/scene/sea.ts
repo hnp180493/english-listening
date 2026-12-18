@@ -126,14 +126,16 @@ const LIGHT = /* glsl */ `
     // the city's lights at night, mirrored as vertical streaks (seaLook.ts cityLightLook): the reflected view, away from
     // the camera on the ground, is followed to the lit city; how far to one side of its centre it passes (the same for
     // every point of the water down one line of the screen, so the light runs down it as a streak) picks a column of
-    // lights, each lit or dark, warm or cool, its own height; the waves tip the reflected view up and down, so a
-    // streak breaks into dashes that shimmer, and a little sideways, so its edges waver.
+    // lights, each lit or dark, warm or cool, its own height; the waves tip the reflected view a little, so a streak's
+    // end and edges waver slowly. Calm on purpose (owner 2026-12-18: "từng có bug lấp loé nhức mắt"): every edge is a
+    // soft ramp, a column fades to nothing before the next one's own colour and height take over, and once the columns
+    // are only a few pixels wide they give way to their average glow instead of crawling.
     if (uCityK > 0.001) {
       vec2 seaR = -seaEye.xz / max(length(seaEye.xz), 1e-4);
       vec2 seaToC = uCity.xy - seaP;
       float seaAl = dot(seaR, seaToC);
       vec2 seaSide = vec2(-seaR.y, seaR.x);
-      float seaLat = dot(seaSide, seaToC) + dot(seaN.xz, seaSide) * 1.2;
+      float seaLat = dot(seaSide, seaToC) + dot(seaN.xz, seaSide) * 0.5;
       float seaIn = 1.0 - smoothstep(uCity.z * 0.75, uCity.z, abs(seaLat));
       if (seaAl > 0.0 && seaIn > 0.0) {
         float seaHit = max(seaAl - sqrt(max(uCity.z * uCity.z - seaLat * seaLat, 0.0)), 1.5);
@@ -141,11 +143,14 @@ const LIGHT = /* glsl */ `
         float seaH1 = seaHash(vec2(seaCol, 3.7));
         float seaH2 = seaHash(vec2(seaCol, 11.3));
         float seaTop = uCity.w * mix(0.35, 1.25, seaH2) / seaHit;
-        vec3 seaRv = reflect(-seaEye, normalize(vec3(seaR * dot(seaN.xz, seaR) * 1.8, seaN.y)));
+        vec3 seaRv = reflect(-seaEye, normalize(vec3(seaR * dot(seaN.xz, seaR) * 0.8, seaN.y)));
         float seaEl = max(seaRv.y, 0.0);
         float seaLine = 1.0 - smoothstep(mix(0.06, 0.2, seaH2), mix(0.2, 0.42, seaH2), abs(fract(seaLat / 0.85) - 0.5));
         float seaOn = step(0.32, seaH1) * mix(0.5, 1.0, seaH2);
-        float seaRun = (1.0 - smoothstep(seaTop * 0.7, seaTop, seaEl)) * mix(1.0, 0.3, smoothstep(0.0, uCity.w * 4.0, seaHit));
+        float seaFlat = smoothstep(0.1, 0.3, seaPix / 0.85);
+        seaLine = mix(seaLine * seaOn, 0.24, seaFlat);
+        seaOn = 1.0;
+        float seaRun = (1.0 - smoothstep(seaTop * 0.45, seaTop, seaEl)) * mix(1.0, 0.3, smoothstep(0.0, uCity.w * 4.0, seaHit));
         vec3 seaLc = mix(vec3(1.0, 0.62, 0.26), vec3(0.62, 0.8, 1.0), step(0.72, seaH1));
         totalEmissiveRadiance += seaLc * (uCityK * 0.8 * seaIn * seaLine * seaOn * seaRun * mix(0.45, 1.0, seaFr) * (1.0 - seaFoam));
       }

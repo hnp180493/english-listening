@@ -328,7 +328,10 @@ float fcBox(float x, float a, float b, float w) {
       } else if (vFacade.x < -0.5) {
         // an accent light (Facades.accent: a lit strip round a roof's edge): a trim in its colour by day, its colour
         // glowing at night (2026-12-18, owner's night reference: lit tops and edges)
-        fcEmit = diffuseColor.rgb * 1.5;
+        // (a strip a few hundredths of a tile tall is under a pixel from afar, and a lit line under a pixel crawls and
+        // twinkles as the camera moves: below about two pixels it dims to a faint trace, owner 2026-12-18 on flicker)
+        float fcPx = max(length(fwidth(vWxW)), 1e-4);
+        fcEmit = diffuseColor.rgb * 1.5 * mix(0.2, 1.0, smoothstep(0.8, 2.2, ${glf(ACCENT_STRIP)} / fcPx));
         diffuseColor.rgb *= mix(1.0, 0.3, smoothstep(0.1, 0.7, uNightF));
       }`,
     )
@@ -361,9 +364,29 @@ function addSway(shader: WebGLProgramParametersWithUniforms, shared: Shared): vo
 
 /**
  * The bulbs' light (2026-12-18, owner's night reference: red lights on the tall things, coloured lights): each glows in
- * its own vertex colour, not one warm white for all; a red one (aviation red: red, little green) blinks, slow and short,
- * each at its own moment (from where it stands), still under reduced motion (uSway 0).
+ * its own vertex colour, not one warm white for all; a red one (aviation red: red, little green) pulses.
+ *
+ * The pulse is slow and soft on purpose (owner 2026-12-18: "mấy cái đèn đừng gây bug đó, từng có bug lấp loé nhức mắt"):
+ * one smooth rise and fall every RED_PULSE_S seconds (a third of a hertz, far under the rates that strain the eye), never
+ * dark and never a hard on/off, and every red light in step, so no light can split across two phases. Under reduced
+ * motion (uSway 0) it holds still. `redPulse` is the same curve in TypeScript, for the tests.
  */
+/** How tall a roof's lit strip is (midrise.ts ACCENT_H): the facade shader dims it once it is under about two pixels. */
+export const ACCENT_STRIP = 0.035;
+export const RED_PULSE_S = 3.2;
+export const RED_PULSE_LOW = 0.35;
+export const RED_PULSE_HIGH = 1.1;
+export const RED_PULSE_STILL = 0.8;
+/** The red lights' brightness at time t (seconds): a raised cosine squared, from RED_PULSE_LOW to RED_PULSE_HIGH. */
+export function redPulse(t: number): number {
+  const k = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / RED_PULSE_S);
+  return RED_PULSE_LOW + (RED_PULSE_HIGH - RED_PULSE_LOW) * k * k;
+}
+/** A number as a GLSL float literal. */
+const glf = (n: number) => {
+  const r = Number(n.toFixed(4));
+  return Number.isInteger(r) ? `${r}.0` : `${r}`;
+};
 export const BULB_VERTEX = /* glsl */ `
 #include <worldpos_vertex>
 vBulbW = (modelMatrix * vec4(transformed, 1.0)).xyz;
@@ -372,10 +395,9 @@ export const BULB_LIGHT = /* glsl */ `
 #include <emissivemap_fragment>
 {
   float bRed = step(0.7, vColor.r) * (1.0 - smoothstep(0.18, 0.3, vColor.g));
-  float bSeed = fract(sin(dot(floor(vBulbW.xz * 0.5) + floor(vBulbW.y * 0.1), vec2(12.9898, 78.233))) * 43758.5453);
-  float bPh = fract(uTime * 0.5 + bSeed);
-  float bOn = 0.12 + 1.25 * smoothstep(0.0, 0.06, bPh) * (1.0 - smoothstep(0.32, 0.42, bPh));
-  totalEmissiveRadiance *= vColor.rgb * mix(1.0, mix(0.8, bOn, uSway), bRed);
+  float bK = 0.5 - 0.5 * cos(6.2831853 * uTime / ${glf(RED_PULSE_S)});
+  float bOn = ${glf(RED_PULSE_LOW)} + ${glf(RED_PULSE_HIGH - RED_PULSE_LOW)} * bK * bK;
+  totalEmissiveRadiance *= vColor.rgb * mix(1.0, mix(${glf(RED_PULSE_STILL)}, bOn, uSway), bRed);
 }
 `;
 

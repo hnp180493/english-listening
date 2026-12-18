@@ -2,7 +2,8 @@
 // lit by the facade shader. The shaders compile in the browser only: these check what is wired and what is decided.
 import { describe, expect, it } from 'vitest';
 import { Color } from 'three';
-import { BULB_LIGHT, isRedBulb, makeMaterials } from './materials';
+import { ACCENT_STRIP, BULB_LIGHT, isRedBulb, makeMaterials, RED_PULSE_HIGH, RED_PULSE_LOW, RED_PULSE_S, redPulse } from './materials';
+import { ACCENT_H } from './midrise';
 
 const stub = () => ({
   uniforms: {} as Record<string, unknown>,
@@ -36,6 +37,39 @@ describe('accent strips', () => {
     const s = stub();
     mats.std.onBeforeCompile(s as never, null as never);
     expect(s.fragmentShader).toContain('else if (vFacade.x < -0.5)');
-    expect(s.fragmentShader).toContain('fcEmit = diffuseColor.rgb * 1.5;');
+    expect(s.fragmentShader).toContain('fcEmit = diffuseColor.rgb * 1.5 * mix(0.2, 1.0, smoothstep(0.8, 2.2, 0.035 / fcPx));');
+  });
+  it('a strip under about two pixels dims instead of crawling: the shader knows how tall the strip is', () => {
+    expect(ACCENT_STRIP).toBe(ACCENT_H);
+  });
+});
+
+// (owner 2026-12-18: "mấy cái đèn đừng gây bug đó, từng có bug lấp loé nhức mắt xảy ra rồi")
+describe('the red lights pulse without flicker', () => {
+  it('slow: one rise and fall every few seconds, well under 1 Hz', () => {
+    expect(RED_PULSE_S).toBeGreaterThanOrEqual(2.5);
+    expect(BULB_LIGHT).toContain(`uTime / ${RED_PULSE_S}`);
+  });
+  it('soft and bounded: never dark, never a jump between two frames at 60 fps (or at 15)', () => {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const dt of [1 / 60, 1 / 15]) {
+      let prev = redPulse(0);
+      for (let t = dt; t < 30; t += dt) {
+        const v = redPulse(t);
+        lo = Math.min(lo, v);
+        hi = Math.max(hi, v);
+        // the steepest a raised cosine squared moves is about 1.3 × its range per period
+        expect(Math.abs(v - prev)).toBeLessThan((RED_PULSE_HIGH - RED_PULSE_LOW) * 1.35 * (dt / RED_PULSE_S) * Math.PI + 1e-9);
+        prev = v;
+      }
+    }
+    expect(lo).toBeGreaterThanOrEqual(RED_PULSE_LOW - 1e-9);
+    expect(lo).toBeGreaterThan(0.3);
+    expect(hi).toBeLessThanOrEqual(RED_PULSE_HIGH + 1e-9);
+    expect(hi).toBeLessThanOrEqual(1.2);
+  });
+  it('every red light in step: no phase drawn from where a pixel lies, so one light never splits in two', () => {
+    expect(BULB_LIGHT).not.toMatch(/vBulbW|fract\(sin|hash/);
   });
 });
