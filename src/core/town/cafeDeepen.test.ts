@@ -23,6 +23,8 @@ import {
   patienceMs,
   pickReaction,
   reactionKind,
+  customerReacts,
+  QUIET_RIGHT_FROM_TIER,
   placeOfOrder,
   recordShift,
   REGULAR_VISITS,
@@ -507,5 +509,21 @@ describe('the clips (audioInventory): optional groups for the new lines, the fir
     // the required clips of the café did not move
     const base = inv.clips.filter((c) => c.source === 'town' && /^cf-/.test(c.ref));
     expect(base).toHaveLength(CAFE_ORDERS.length * 2);
+  });
+});
+
+describe('from tier 5 a right tray is not answered', () => {
+  it('the tier is 5', () => expect(QUIET_RIGHT_FROM_TIER).toBe(5));
+  it('tiers 1-4 answer a right tray', () => {
+    for (const t of [1, 2, 3, 4]) expect(customerReacts(t, 'right')).toBe(true);
+  });
+  it('tiers 5 and 6 do not answer a right tray', () => {
+    for (const t of [5, 6]) expect(customerReacts(t, 'right')).toBe(false);
+  });
+  it('a wrong or late tray is always answered', () => {
+    for (const t of [1, 4, 5, 6]) {
+      expect(customerReacts(t, 'wrong')).toBe(true);
+      expect(customerReacts(t, 'late')).toBe(true);
+    }
   });
 });
