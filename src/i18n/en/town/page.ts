@@ -1027,6 +1027,11 @@ const page: Record<string, string> = {
   'Xe còn {}%': 'Car at {0}%',
   'Xe hỏng máy rồi, cần kéo về gara.': 'The engine is dead. It needs a tow to the garage.',
   'Xe hỏng máy rồi, không chạy được.': 'The engine is dead. It won\'t run.',
+  '{} đang giận, chưa tiếp bạn': '{0} is angry and not seeing you yet',
+  '{} đang giận, chưa tiếp bạn (còn khoảng {} ngày)': '{0} is angry and not seeing you yet (about {1} {1|day|days} left)',
+  '{} cần thời gian nghĩ, chưa kể chuyện': '{0} needs time to think and is not telling stories yet',
+  '{} cần thời gian nghĩ, chưa kể chuyện (còn khoảng {} ngày)': '{0} needs time to think and is not telling stories yet (about {1} {1|day|days} left)',
+  'Làm việc khác trong lúc chờ': 'Do something else while you wait',
 };
 
 export default page;

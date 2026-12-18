@@ -4,6 +4,7 @@
 import { placeLines, TOWN_DECORATIONS, TOWN_PLACES } from '../../data/town';
 import { dailyTasks, playedToday, townStreak, type TownTaskView } from './daily';
 import { isBuilt, levelFor, placeHearts, placeLit, placeMarker, rawBalance, storyTotals, xpOf, type PlaceMarker, type TownLevel } from './economy';
+import type { EpisodeBlock } from './episodeBlock';
 import { episodeWaitingForFriend, episodeWaitingForHome, nextEpisode, type EpisodeMode } from './episodes';
 import { friendView, type FriendView } from './friendship';
 import { earnedTotal, hasBought, linesStats, townDay, type TownProgress, type TownStats } from './progress';
@@ -53,6 +54,11 @@ export interface PlaceView {
    * `hearts` = the hearts it needs (null: enough), `facts` = how many facts it still needs. null otherwise.
    */
   friendEpisode: (PlaceEpisodeView & { hearts: number | null; facts: number }) | null;
+  /**
+   * Set by ./episodeBlock blockOverview: this resident takes no episode now (Max's shop shut after S8…): `episode`,
+   * `homeEpisode` and `friendEpisode` are null and this says why and for how many days.
+   */
+  blocked?: EpisodeBlock | null;
 }
 
 export interface PlaceEpisodeView {
