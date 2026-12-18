@@ -1838,13 +1838,19 @@
 /* ───────────────────────── small screens ───────────────────────── */
 
 @media (max-width: 720px) {
+  /* (svh: the screen with the browser's toolbars shown, so the sheet's last row is never under them; vh is the fallback
+   * for a browser without it. The tab bar grows by the bottom safe area, so the stage gives that much up too.) */
   .town-stage {
-    height: clamp(400px, calc(100svh - 238px), 720px);
+    height: clamp(400px, calc(100vh - 238px), 720px);
+    height: clamp(400px, calc(100svh - 238px - env(safe-area-inset-bottom, 0px)), 720px);
     border-radius: var(--radius-md);
   }
-  /* a conversation: as tall as the screen between the top bar and the tab bar (TownPage scrolls it up there) */
-  .town-stage.is-talking:not(.is-full) {
-    height: clamp(400px, calc(100svh - 146px), 760px);
+  /* a conversation, an activity or a build sheet: as tall as the screen between the top bar and the tab bar
+   * (TownPage scrolls it up there) */
+  .town-stage.is-talking:not(.is-full),
+  .town-stage.is-building:not(.is-full) {
+    height: clamp(400px, calc(100vh - 146px), 760px);
+    height: clamp(400px, calc(100svh - 146px - env(safe-area-inset-bottom, 0px)), 760px);
   }
   .town-stage {
     --town-hud-pad: var(--space-2);

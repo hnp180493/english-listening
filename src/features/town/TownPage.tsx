@@ -1580,7 +1580,8 @@ export default function TownPage() {
   }, [cinema]);
   // a phone: a conversation makes the stage as tall as the screen between its bars (town.css .is-talking) and brings
   // it up under the top bar, so the room or the two in town get a real strip above the panel, not a sliver
-  const talkShownKey = shownTalk?.key ?? null;
+  // (an activity or a build sheet too: its last row must not end up behind the tab bar)
+  const talkShownKey: string | number | null = shownTalk?.key ?? (radioOnTheMove ? null : shownActivity ? 'act:' + shownActivity : shownBuild ? 'build' : null);
   useEffect(() => {
     if (talkShownKey === null || fullStage.full) return;
     let narrow = false;
