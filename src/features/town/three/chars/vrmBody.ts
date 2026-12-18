@@ -32,7 +32,7 @@ import { RIDES } from '../scene/vehicles3d';
 import type { Character3DPlus } from './person';
 import { BASE_SKIN, type VrmWear } from '../../../../data/townVrm';
 import type { VrmExtra } from '../../../../data/townVrm';
-import { ageFace, beardMesh, scalpMesh } from './vrmAge';
+import { ageBody, ageFace, beardMesh, caneMesh, fringeMesh, scalpMesh } from './vrmAge';
 import { updoMesh } from './vrmHair';
 import { makeCurl, makeGrip } from './handGrip';
 import { avatarArmSwing, avatarCadence, avatarRunFist, avatarRunShare, avatarWalkReach, type ArmSwing } from './vrmGait';
@@ -447,11 +447,18 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   const elder = face?.age === 'old';
   const tops = opts.tint ? paint(vrm.scene, opts.tint, elder) : [];
   // an older face, stubble: drawn on a copy of the face's texture (./vrmAge.ts; data/townVrm.ts VrmFace)
-  if (face && (face.age || face.beard === 'stubble' || face.stubble)) ageFace(vrm.scene, face, seedOf(url), !!opts.bald);
-  if (opts.bald)
+  if (face && (face.age || face.beard === 'stubble' || face.stubble)) ageFace(vrm.scene, face, seedOf(url), !!(opts.bald || opts.crop));
+  // an older body and face: the eyes, the nose, the cheeks and the belly moved on the avatar's own vertices
+  if (face?.age) ageBody(vrm.scene, (face.age === 'old' ? 1 : 0.6) * (face.weight ?? 1));
+  if (opts.bald || opts.crop)
     vrm.scene.traverse((o) => {
       const m = o as Mesh;
-      if (m.isMesh && /_HAIR/.test((m.material as Material).name ?? '')) m.visible = false;
+      if (!m.isMesh) return;
+      // (one mesh with a material a piece: its hair pieces are switched off one by one, the rest drawn as before)
+      if (Array.isArray(m.material)) for (const mat of m.material as Material[]) if (/_HAIR/.test(mat.name ?? '')) mat.visible = false;
+      if (/_HAIR/.test((m.material as Material).name ?? '')) m.visible = false;
+      // (the face mesh is open where the hair was: its outline would draw a dark arc round that rim through the crown)
+      for (const mat of (Array.isArray(m.material) ? m.material : [m.material]) as (Material & { outlineWidthMode?: string })[]) if (/Face.*_SKIN$/.test(mat.name ?? '') && mat.outlineWidthMode) mat.outlineWidthMode = 'none';
     });
   // a child: the head larger for the body (the samples are grown-ups)
   if (opts.head) vrm.humanoid.getRawBoneNode('head')?.scale.setScalar(opts.head);
@@ -670,9 +677,20 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       }
     }
     // a bald head: the crown closed in skin (the face mesh is open where the hair was)
-    if (opts.bald) {
-      const sc = scalpMesh(vrm.scene, headFrame, opts.tint?.skin ?? '#e8b892', mid.y);
-      if (sc) worn.push(sc);
+    if (opts.bald || opts.crop) {
+      // (a crop: the hair's own colour over the crown, the forehead and the ears left bare; a bald crown: the skin's)
+      const sc = scalpMesh(vrm.scene, headFrame, opts.crop ? (opts.tint?.hair ?? '#d4d0ca') : (opts.tint?.skin ?? '#e8b892'), mid.y, !!opts.crop);
+      if (sc) {
+        worn.push(sc);
+        // an old man's bald crown: the hair left round the sides and the back, in his hair's colour
+        const ring = elder ? fringeMesh(sc, opts.tint?.hair ?? '#d4d0ca') : null;
+        if (ring) worn.push(ring);
+        // (at night they dim as the face does)
+        for (const piece of [sc, ring]) {
+          const pm = piece?.material as Tinted['m'] | undefined;
+          if (pm) tinted.push({ m: pm, color: pm.color?.isColor ? pm.color.clone() : null, shade: pm.shadeColorFactor?.isColor ? pm.shadeColorFactor.clone() : null });
+        }
+      }
     }
     // a beard or a moustache grown from the face itself, in the beard's colour (one mesh)
     if (face?.beard) {
@@ -725,6 +743,19 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     const b = knuckle ? knuckle.getWorldPosition(new Vector3()) : a;
     grip.copy(hand.worldToLocal(a.clone().lerp(b, 0.7)));
   }
+  // A cane in the right hand (VrmPerson.cane): planted on the ground under the hand, upright, whatever the arm does (the
+  // arm itself does not swing while it is carried: the swing would wave the cane). Put away while the hand does
+  // something else (a cup, a can, a rod, a book, an umbrella, a wave, a talk) and while seated or riding.
+  const cane = opts.cane && hand ? caneMesh() : null;
+  if (cane) {
+    cane.root.visible = false;
+    ch.root.add(cane.root);
+    worn.push(...cane.meshes);
+    const wood = cane.meshes[0].material as Tinted['m'];
+    tinted.push({ m: wood, color: wood.color?.isColor ? wood.color.clone() : null, shade: null });
+  }
+  let caneBlend = 0;
+  const _hp = new Vector3();
   const chestFrame = chest ? new Group() : null;
   if (chest && chestFrame) {
     chestFrame.rotation.y = old ? Math.PI : 0;
@@ -786,6 +817,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     const p = anim.pose;
     const seat = anim.seatBlend;
     const ride = seat > 0.001 ? ((ch as { ride?: string | null }).ride ?? null) : null;
+    if (cane) caneBlend += ((anim.armsBusy[1] < 0.05 && seat < 0.05 ? 1 : 0) - caneBlend) * (dt > 0 ? 1 - Math.exp(-dt / 0.12) : 1);
 
     // seated on this VRM's own legs: the hip joints a little over the seat, the shins straight down to the ground
     // (on a vehicle a little larger: they are built for the round code body, and at the height that suits the doors
@@ -930,7 +962,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
         }
         // (an umbrella held up keeps the right arm where the pose has it: no swing)
         // (and an arm in an act of two, a hand held: ./pairPose.ts)
-        const swingW = b.j === J.shR || b.j === J.elR ? walk * (1 - Math.max(p[C.umbrella], p[C.holdR])) : b.j === J.shL || b.j === J.elL ? walk * (1 - p[C.holdL]) : walk;
+        const swingW = b.j === J.shR || b.j === J.elR ? walk * (1 - Math.max(p[C.umbrella], p[C.holdR], caneBlend)) : b.j === J.shL || b.j === J.elL ? walk * (1 - p[C.holdL]) : walk;
         if (gx !== null) _q.slerp(_gq.setFromEuler(_euler.set(gx, gy, gz, 'XYZ')), swingW);
       }
       if (seat > 0.001) {
@@ -996,7 +1028,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
         for (const b of clipBones) {
           // (a bone the code does not pose is at rest under the clip, not left where the last frame had it)
           if (!b.code) b.norm.quaternion.identity();
-          const w = clipOn * (b.part === 'armL' ? 1 - busyL : b.part === 'armR' ? 1 - busyR : b.part === 'legs' && sitting ? 0 : 1);
+          const w = clipOn * (b.part === 'armL' ? 1 - busyL : b.part === 'armR' ? 1 - Math.max(busyR, caneBlend) : b.part === 'legs' && sitting ? 0 : 1);
           if (w > 0.001) b.norm.quaternion.slerp(b.raw.quaternion, w);
         }
         // an old body's stoop on the clip's back (the code's own went with its pose)
@@ -1042,6 +1074,19 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       for (const name of Object.keys(goal)) {
         weights[name] += (goal[name] - weights[name]) * (FEELINGS.has(name) ? kFeel : k);
         ex.setValue(name, weights[name]);
+      }
+    }
+    // the cane, planted under the hand
+    if (cane && hand) {
+      const on = caneBlend > 0.5;
+      cane.root.visible = on;
+      if (on) {
+        ch.root.updateWorldMatrix(true, false);
+        holder.updateMatrixWorld(true);
+        ch.root.worldToLocal(hand.getWorldPosition(_hp));
+        cane.root.position.set(_hp.x, 0, _hp.z);
+        cane.root.scale.y = Math.max(0.15, _hp.y + 0.025);
+        cane.shaft.scale.y = 1 / cane.root.scale.y;
       }
     }
     // what is in the hand
@@ -1214,6 +1259,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     hat?.removeFromParent();
     for (const r of held.values()) r.root.removeFromParent();
     umbrellaAt.removeFromParent();
+    cane?.root.removeFromParent();
     umbrellaOn = false;
     weddingWear?.d.dispose();
     weddingWear = null;

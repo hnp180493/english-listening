@@ -403,7 +403,7 @@ export default function AdminPage() {
         </PreviewDetails>
       )}
       <PreviewDetails title="Xem từng người: xoay, phóng to, thay đồ" auto={/[?&]model/.test(window.location.hash)}><ModelViewer /></PreviewDetails>
-      {ElderTrial && <PreviewDetails title="Thử thân cho người già (A–E)" auto={/[?&]oldtrial/.test(window.location.hash)}><ElderTrial /></PreviewDetails>}
+      {ElderTrial && <PreviewDetails title="Người già như trong game (?oldtrial)" auto={/[?&]oldtrial/.test(window.location.hash)}><ElderTrial /></PreviewDetails>}
       <PreviewDetails title="Thử chuyển động dựng sẵn" auto={/[?&]clips/.test(window.location.hash)}><ClipPreview /></PreviewDetails>
       <PreviewDetails title="Người già và trẻ con: thân Quaternius" auto={/[?&]quat/.test(window.location.hash)}><QuatPreview /></PreviewDetails>
       {HomePreview && <PreviewDetails title="Nhà riêng của người chơi" auto={/[?&]myhome/.test(window.location.hash)}><HomePreview /></PreviewDetails>}

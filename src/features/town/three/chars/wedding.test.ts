@@ -101,11 +101,7 @@ describe('everybody who can marry wears a body with wedding clothes', () => {
     const { quatFor } = await import('../../../../data/townQuat');
     const ids = ['player', ...SUITORS.map((s) => s.placeId), ...CITY_SUITORS.map((s) => s.placeId)];
     expect(ids.length).toBeGreaterThan(15);
-    // (the check sees the real looks: Grace in the town and the captain in Westbay do wear a Quaternius body)
-    for (const old of ['home', 'odile']) {
-      const who = vrmFor(old, castLook(old), '/');
-      expect(quatFor(old, castLook(old), who.face, who.tall), old).not.toBeNull();
-    }
+    // (the old wear VRoid elder bases since 2026-12-18; the kit is kept for a day it is wanted again)
     for (const id of ids) {
       const look = castLook(id);
       const who = vrmFor(id, look, '/');

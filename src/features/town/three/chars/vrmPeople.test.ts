@@ -268,7 +268,8 @@ describe('avatarOf', async () => {
     const g = avatarOf('p-grey', grey);
     expect(g.quat).toEqual(quatFor('p-grey', grey, g.who.face, g.who.tall));
     if (g.quat) quats++;
-    expect(quats).toBeGreaterThan(0);
+    // (nobody: the old are VRoid elder bases since 2026-12-18)
+    expect(quats).toBe(0);
     for (let seed = 1; seed <= 40; seed++) expect(avatarOf('k-' + seed, passerLook(seed, true)).quat).toBeNull();
   });
 });

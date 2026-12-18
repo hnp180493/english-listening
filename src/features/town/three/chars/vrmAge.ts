@@ -18,7 +18,7 @@
 // next), the brows at v 0.47, the nose's tip at v 0.645, the mouth at v 0.755 from u 0.41 to 0.59, the chin's edge at
 // v about 0.87, the jaw's sides at u 0.06 and 0.94. v is from the TOP of the image (a glTF texture is not flipped).
 
-import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, Matrix4, Mesh, MeshStandardMaterial, MeshToonMaterial, SphereGeometry, Vector3, type Material, type Object3D, type SkinnedMesh, type Texture } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, MeshToonMaterial, SphereGeometry, TorusGeometry, Vector3, type Material, type Object3D, type SkinnedMesh, type Texture } from 'three';
 import type { VrmBeard, VrmFace } from '../../../../data/townVrm';
 
 /** Feature places on a VRoid face texture, as fractions of its size (u from the left, v from the top). */
@@ -64,8 +64,12 @@ export function beardAt(kind: VrmBeard, u: number, v: number): number {
   const hole = Math.max(Math.abs(u - m.u) / m.half, Math.abs(v - m.v) / m.halfH);
   if (hole < 1) return 0;
   const lips = Math.min(1, (hole - 1) / 0.6);
-  // under the nose only
-  const top = (v - 0.685) / 0.035;
+  // under the nose only; a full beard leaves the cheeks free (it starts at the lip in the middle and at the jaw's
+  // corner at the sides: not a mask from the nose down)
+  const side0 = Math.abs(u - 0.5);
+  // (a full beard: a U round the cheeks: the lip in the middle, the jaw's corners at the sides, the sideburns up toward the ears)
+  const t0 = kind === 'full' ? (side0 < 0.1 ? 0.69 : side0 < 0.22 ? 0.69 + 0.05 * smooth((side0 - 0.1) / 0.06) : 0.74 - 0.12 * smooth((side0 - 0.22) / 0.1)) : 0.685;
+  const top = (v - t0) / 0.035;
   if (top <= 0) return 0;
   // the jaw: an oval round the lower face
   const jaw = 1 - (((u - 0.5) / 0.4) ** 2 + ((v - 0.7) / 0.21) ** 2);
@@ -226,6 +230,19 @@ function drawAge(ctx: CanvasRenderingContext2D, size: number, face: VrmFace, see
     both([0.402, 0.772], [0.398, 0.79], [0.404, 0.808], w * 0.8, a * 0.45);
   }
   ctx.filter = 'none';
+  if (face.blush) {
+    // pink cheeks (multiplied: the skin's own tint stays under them)
+    ctx.filter = `blur(${(S * 0.012).toFixed(1)}px)`;
+    for (const u of [0.25, 0.75]) {
+      const [x, y] = P(u, 0.645);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, S * 0.075);
+      g.addColorStop(0, 'rgba(255, 150, 150, 0.55)');
+      g.addColorStop(1, 'rgba(255, 150, 150, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - S * 0.08, y - S * 0.08, S * 0.16, S * 0.16);
+    }
+    ctx.filter = 'none';
+  }
   if (face.beard === 'stubble' || face.stubble) {
     // a shadow of a beard: a soft fill, then dots
     const r = rand(seed * 7919 + 13);
@@ -250,7 +267,7 @@ function drawAge(ctx: CanvasRenderingContext2D, size: number, face: VrmFace, see
  * over the crown, sized by the face mesh itself in `frame` (the head's frame, +z the way the face looks): as wide as
  * the face, up to its top, from behind the forehead to as far back as the face is deep. One mesh.
  */
-export function scalpMesh(scene: Object3D, frame: Object3D, color: string, eyeY: number): Mesh | null {
+export function scalpMesh(scene: Object3D, frame: Object3D, color: string, eyeY: number, asHair = false): Mesh | null {
   const skin = faceSkins(scene)[0];
   const pos = skin?.mesh.geometry.getAttribute('position');
   if (!skin || !pos) return null;
@@ -266,15 +283,55 @@ export function scalpMesh(scene: Object3D, frame: Object3D, color: string, eyeY:
   const front = box.max.z;
   const yc = eyeY + 0.35 * (box.max.y - eyeY);
   // (a little over the face mesh's open edge, or its rim shows as a dark line)
-  const ry = box.max.y - yc + front * 0.09;
+  const ry = box.max.y - yc + front * 0.16;
   const geo = new SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-  const mesh = new Mesh(geo, new MeshToonMaterial({ color }));
+  const mesh = new Mesh(geo, (asHair ? null : skinLike(skin.material)) ?? new MeshToonMaterial({ color }));
   mesh.name = 'scalp';
-  mesh.scale.set(half * 1.04, ry, front * 0.95);
+  mesh.scale.set(half * 1.14, ry, front * 1.06);
   mesh.position.set(0, yc, -front * 0.12);
   mesh.castShadow = true;
   frame.add(mesh);
   return mesh;
+}
+
+/**
+ * The face's own skin material on a flat colour (the forehead of its aged texture), so a bald crown is lit, shaded and
+ * tinted exactly as the face is (a toon material of the tint's colour came out orange beside it). Null: no texture.
+ */
+function skinLike(face: Mtoon): Material | null {
+  const src = face.map;
+  const img = src?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
+  if (!src || !img || !img.width || typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, 64, 64);
+  // the forehead: between the brows and the hairline, over the middle
+  const d = ctx.getImageData(26, 16, 12, 8).data;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  const n = d.length / 4;
+  for (let i = 0; i < d.length; i += 4) {
+    r += d[i];
+    g += d[i + 1];
+    b += d[i + 2];
+  }
+  const flat = document.createElement('canvas');
+  flat.width = flat.height = 4;
+  const f = flat.getContext('2d');
+  if (!f) return null;
+  f.fillStyle = `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`;
+  f.fillRect(0, 0, 4, 4);
+  const tex = new CanvasTexture(flat);
+  tex.colorSpace = src.colorSpace;
+  tex.channel = src.channel;
+  const m = face.clone() as Mtoon & { outlineWidthMode?: string };
+  m.map = tex;
+  if (m.shadeMultiplyTexture) m.shadeMultiplyTexture = tex;
+  if (m.outlineWidthMode) m.outlineWidthMode = 'none';
+  return m;
 }
 
 const _m = new Matrix4();
@@ -305,8 +362,8 @@ export function beardMesh(scene: Object3D, head: Object3D, kind: VrmBeard, color
   const to = Array.isArray(skin.mesh.material) && group ? group.start + group.count : count;
   const at = (i: number): number => (index ? index.getX(i) : i);
 
-  const depth = kind === 'full' ? gap * 0.42 : kind === 'short' ? gap * 0.16 : gap * 0.13;
-  const hang = kind === 'full' ? gap * 0.9 : kind === 'short' ? gap * 0.08 : kind === 'goatee' ? gap * 0.18 : 0;
+  const depth = kind === 'full' ? gap * 0.5 : kind === 'short' ? gap * 0.16 : gap * 0.13;
+  const hang = kind === 'full' ? gap * 0.3 : kind === 'short' ? gap * 0.08 : kind === 'goatee' ? gap * 0.18 : 0;
   // the face's rest pose into the head bone's frame
   skin.mesh.updateMatrixWorld(true);
   head.updateMatrixWorld(true);
@@ -352,10 +409,199 @@ export function beardMesh(scene: Object3D, head: Object3D, kind: VrmBeard, color
   geo.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
   geo.setIndex(tris);
   const mat = new MeshStandardMaterial({ color, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  // (a white beard went blue-grey under the scene's cool light: a glow of its own colour keeps it white)
+  if (kind === 'full') mat.emissive = new Color(color).multiplyScalar(0.4);
   const mesh = new Mesh(geo, mat);
   mesh.name = 'beard';
   mesh.castShadow = true;
   // (from the face's own place: at rest the head bone carries it)
   head.add(mesh);
   return mesh;
+}
+
+const smooth = (t: number): number => {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
+};
+
+/** The vertices of a mesh whose materials' names match (a VRoid face is one mesh with a material a group). */
+function verticesOf(mesh: SkinnedMesh, re: RegExp): Set<number> {
+  const out = new Set<number>();
+  const geo: BufferGeometry = mesh.geometry;
+  const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as { name: string }[];
+  const idx = geo.index;
+  const take = (from: number, n: number): void => {
+    for (let i = from; i < from + n; i++) out.add(idx ? idx.getX(i) : i);
+  };
+  if (!Array.isArray(mesh.material)) {
+    if (re.test(mats[0].name)) take(0, idx ? idx.count : geo.getAttribute('position').count);
+    return out;
+  }
+  for (const g of geo.groups) if (re.test(mats[g.materialIndex ?? 0]?.name ?? '')) take(g.start, g.count);
+  return out;
+}
+
+/**
+ * An old face and body made by moving the avatar's own vertices (owner, 2026-12-18, on the admin sheet `?oldtrial`: "Lấy
+ * G"; the face TEXTURE can only draw lines, the eyes were the one thing that made the face read old). `k` is how hard
+ * (1 = an old person, less for an older one):
+ *  - the eyes: every eye part (white, iris, highlight, lid line, lashes, and the blink's morph offsets) shrunk about the
+ *    eye's own middle toward the upper lid, so the eye is smaller and half closed;
+ *  - the face's skin pushed along its normals by where each vertex is on the face texture: a longer, bigger nose,
+ *    hollow cheeks, jowls, a heavier chin;
+ *  - a belly and a wider waist on every skinned mesh (body and clothes alike) about the spine, by where the bones were
+ *    at rest.
+ * Done once on a freshly loaded file, before anything is measured; the geometry is this avatar's own.
+ */
+export function ageBody(scene: Object3D, k: number): void {
+  const meshes: SkinnedMesh[] = [];
+  scene.traverse((o) => {
+    if ((o as SkinnedMesh).isSkinnedMesh) meshes.push(o as SkinnedMesh);
+  });
+  const eyeVerts: { mesh: SkinnedMesh; ids: number[] }[] = [];
+  let mx = 0;
+  let mz = 0;
+  let n = 0;
+  for (const m of meshes) {
+    const ids = [...verticesOf(m, /eye/i)];
+    if (!ids.length) continue;
+    const pos = m.geometry.getAttribute('position');
+    for (const i of ids) {
+      mx += pos.getX(i);
+      mz += pos.getZ(i);
+      n++;
+    }
+    eyeVerts.push({ mesh: m, ids });
+  }
+  if (!n) return;
+  mx /= n;
+  mz /= n;
+  const SX = 1 - 0.09 * k;
+  const SY = 1 - 0.24 * k;
+  for (const side of [-1, 1]) {
+    let y0 = Infinity;
+    let y1 = -Infinity;
+    let cx = 0;
+    let c = 0;
+    for (const { mesh, ids } of eyeVerts) {
+      const pos = mesh.geometry.getAttribute('position');
+      for (const i of ids) {
+        if (Math.sign(pos.getX(i) - mx) !== side) continue;
+        y0 = Math.min(y0, pos.getY(i));
+        y1 = Math.max(y1, pos.getY(i));
+        cx += pos.getX(i);
+        c++;
+      }
+    }
+    if (!c) continue;
+    cx /= c;
+    const cy = y1 - (y1 - y0) * 0.38;
+    for (const { mesh, ids } of eyeVerts) {
+      const pos = mesh.geometry.getAttribute('position');
+      const mine = ids.filter((i) => Math.sign(pos.getX(i) - mx) === side);
+      for (const i of mine) pos.setXYZ(i, cx + (pos.getX(i) - cx) * SX, cy + (pos.getY(i) - cy) * SY, pos.getZ(i));
+      pos.needsUpdate = true;
+      for (const mt of mesh.geometry.morphAttributes.position ?? []) {
+        for (const i of mine) mt.setXYZ(i, mt.getX(i) * SX, mt.getY(i) * SY, mt.getZ(i));
+        mt.needsUpdate = true;
+      }
+    }
+  }
+  // which way the face looks, in the meshes' own space: the eyes sit in front of the middle of the head
+  let sz = 0;
+  let sc = 0;
+  for (const m of meshes) {
+    const pos = m.geometry.getAttribute('position');
+    for (const i of verticesOf(m, /_SKIN$|FACE|Face/)) {
+      sz += pos.getZ(i);
+      sc++;
+    }
+  }
+  const fwd = mz - sz / Math.max(1, sc) >= 0 ? 1 : -1;
+  // the face's skin, by where it is on the face texture: u, v, sigma, amount (the avatar's units, along the normal)
+  const bumps: [number, number, number, number][] = [
+    [0.5, 0.635, 0.03, 0.007],
+    [0.22, 0.67, 0.055, -0.0045],
+    [0.78, 0.67, 0.055, -0.0045],
+    [0.3, 0.83, 0.045, 0.0035],
+    [0.7, 0.83, 0.045, 0.0035],
+    [0.5, 0.9, 0.05, 0.003],
+  ].map(([u, v, sg, a]) => [u, v, sg, a * k]);
+  for (const m of meshes) {
+    const ids = verticesOf(m, /Face_\d+_SKIN|FACE_SKIN|_Face.*SKIN/i);
+    const uv = m.geometry.getAttribute('uv');
+    const pos = m.geometry.getAttribute('position');
+    const nor = m.geometry.getAttribute('normal');
+    if (!ids.size || !uv || !nor) continue;
+    for (const i of ids) {
+      let d = 0;
+      for (const [u, v, sg, a] of bumps) d += a * Math.exp(-((uv.getX(i) - u) ** 2 + (uv.getY(i) - v) ** 2) / (2 * sg * sg));
+      if (d) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * d, pos.getY(i) + nor.getY(i) * d, pos.getZ(i) + nor.getZ(i) * d);
+    }
+    pos.needsUpdate = true;
+  }
+  // the belly and the waist
+  for (const m of meshes) {
+    const sk = m.skeleton;
+    const at = (name: string): Vector3 | null => {
+      const j = sk.bones.findIndex((b) => b.name === name);
+      return j < 0 ? null : new Vector3().setFromMatrixPosition(sk.boneInverses[j].clone().invert()).applyMatrix4(m.bindMatrixInverse);
+    };
+    const hips = at('J_Bip_C_Hips');
+    const chest = at('J_Bip_C_Chest') ?? at('J_Bip_C_Spine');
+    if (!hips || !chest) continue;
+    const pos = m.geometry.getAttribute('position');
+    const unit = chest.y - hips.y;
+    const yb = hips.y + unit * 0.42;
+    const hh = unit * 0.75;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) - hips.x;
+      const y = pos.getY(i);
+      const z = pos.getZ(i) - hips.z;
+      const w = Math.exp(-(((y - yb) / hh) ** 2)) * (1 - smooth((Math.abs(x) - unit * 0.55) / (unit * 0.35)));
+      if (w < 0.002) continue;
+      pos.setXYZ(i, hips.x + x * (1 + 0.11 * k * w), y, hips.z + z * (1 + (z * fwd > 0 ? 0.34 : 0.07) * k * w));
+    }
+    pos.needsUpdate = true;
+  }
+  for (const m of meshes) {
+    m.geometry.computeBoundingBox();
+    m.geometry.computeBoundingSphere();
+  }
+}
+
+/**
+ * The hair an old bald man keeps: a band round the sides and the back of the head below the crown (`scalpMesh`), open
+ * at the front over the face, on the same frame and sized by the crown it hangs from.
+ */
+export function fringeMesh(scalp: Mesh, color: string): Mesh | null {
+  if (!scalp.parent) return null;
+  // (a part of a sphere: from just above the crown's rim down about 0.55 rad, all round but a gap of 80° in front)
+  const geo = new SphereGeometry(1, 32, 8, Math.PI / 2 + 0.7, Math.PI * 2 - 1.4, Math.PI / 2 - 0.12, 1.0);
+  const band = new Mesh(geo, new MeshToonMaterial({ color, side: DoubleSide }));
+  band.name = 'fringe';
+  band.position.copy(scalp.position);
+  band.scale.copy(scalp.scale).multiplyScalar(1.006);
+  band.castShadow = true;
+  scalp.parent.add(band);
+  return band;
+}
+
+/** A cane, 1 unit long standing on the origin (the caller scales its height): a wooden shaft and a crook. Two meshes. */
+export function caneMesh(): { root: Group; shaft: Group; meshes: Mesh[] } {
+  const root = new Group();
+  root.name = 'cane';
+  const wood = new MeshToonMaterial({ color: new Color('#7a5233') });
+  const shaft = new Mesh(new CylinderGeometry(0.0065, 0.0075, 1, 8), wood);
+  shaft.position.y = 0.5;
+  shaft.castShadow = true;
+  const crook = new Mesh(new TorusGeometry(0.02, 0.0065, 8, 14, Math.PI), wood);
+  crook.rotation.y = Math.PI / 2;
+  crook.castShadow = true;
+  // (the crook sits on a frame that undoes the stretch of the root, so it keeps its shape)
+  const top = new Group();
+  top.position.y = 1;
+  top.add(crook);
+  root.add(shaft, top);
+  return { root, shaft: top, meshes: [shaft, crook] };
 }

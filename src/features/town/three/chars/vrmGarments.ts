@@ -10,11 +10,11 @@
 //
 // The wedding's clothes are ./vrmWedding.ts (skinned to the body, not hung on one bone).
 
-import { BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group, Matrix4, Mesh, CatmullRomCurve3, CylinderGeometry, Quaternion, TubeGeometry, Vector3, type Material, type Object3D, type Texture } from 'three';
+import { BufferGeometry, CanvasTexture, Color, NearestFilter, RepeatWrapping, SRGBColorSpace, DoubleSide, Float32BufferAttribute, FrontSide, Group, Matrix4, Mesh, CatmullRomCurve3, CylinderGeometry, Quaternion, TubeGeometry, Vector3, type Material, type Object3D, type Texture } from 'three';
 import { MToonMaterial, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
 
 export type Garment =
-  | { kind: 'apron'; color: string }
+  | { kind: 'apron'; color: string; /** A second colour: vertical stripes of it and `color` (Hal's blue and white). */ stripe?: string }
   | { kind: 'labcoat'; color: string }
   | { kind: 'stethoscope' };
 
@@ -23,6 +23,8 @@ export const GARMENTS: Readonly<Record<string, readonly Garment[]>> = {
   clinic: [{ kind: 'labcoat', color: '#f3f4f2' }, { kind: 'stethoscope' }],
   cafe: [{ kind: 'apron', color: '#9fd6bd' }],
   shop: [{ kind: 'apron', color: '#4f8a5a' }],
+  // (the fish seller of Westbay: a white shirt and a blue-and-white striped apron, as in his portrait)
+  hal: [{ kind: 'apron', color: '#4f7fb5', stripe: '#f4f6fa' }],
 };
 
 /** The torso at a height (in the holder's frame, the body facing +z): its front, its back, half its width. */
@@ -435,12 +437,36 @@ function dressPieces(list: readonly Garment[], vrm: VRM, frame: Object3D, b: Bod
    * Hang a geometry made in the frame on a bone, where it stood at rest; with `pivot` (a point in the frame) on a joint
    * there that `swings` turns.
    */
-  const hang = (geo: BufferGeometry, n: VRMHumanBoneName | null, color: string, two = true, pivot?: Vector3): Group | null => {
+  const hang = (geo: BufferGeometry, n: VRMHumanBoneName | null, color: string, two = true, pivot?: Vector3, stripe?: string): Group | null => {
     const on = n ? bone(n) : null;
     const rel = n ? rig.rel(n) : null;
     if (!on || !rel) {
       geo.dispose();
       return null;
+    }
+    // (stripes: a picture of two bands repeated across the body, its u from the vertex's x, before the geometry is moved to the bone)
+    let stripes: CanvasTexture | null = null;
+    if (stripe && typeof document !== 'undefined') {
+      const pos = geo.getAttribute('position');
+      const uv = new Float32Array(pos.count * 2);
+      const band = b.tall * 0.034;
+      for (let i = 0; i < pos.count; i++) uv.set([pos.getX(i) / (2 * band) + 500, 0.5], i * 2);
+      geo.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+      const cv = document.createElement('canvas');
+      cv.width = 2;
+      cv.height = 1;
+      const x = cv.getContext('2d');
+      if (x) {
+        x.fillStyle = color;
+        x.fillRect(0, 0, 1, 1);
+        x.fillStyle = stripe;
+        x.fillRect(1, 0, 1, 1);
+        stripes = new CanvasTexture(cv);
+        stripes.wrapS = RepeatWrapping;
+        stripes.magFilter = NearestFilter;
+        stripes.minFilter = NearestFilter;
+        stripes.colorSpace = SRGBColorSpace;
+      }
     }
     const toBone = rel.clone().invert();
     geo.applyMatrix4(toBone);
@@ -453,7 +479,7 @@ function dressPieces(list: readonly Garment[], vrm: VRM, frame: Object3D, b: Bod
     }
     // (shaded as the avatar's own clothes are: MToon, its shade a little darker than its colour)
     const c = new Color(color);
-    const mat = new MToonMaterial({ color: c, shadeColorFactor: c.clone().multiplyScalar(0.8), shadingToonyFactor: 0.9, side: two ? DoubleSide : FrontSide });
+    const mat = new MToonMaterial({ color: stripes ? new Color(0xffffff) : c, shadeColorFactor: stripes ? new Color(0.8, 0.8, 0.8) : c.clone().multiplyScalar(0.8), shadingToonyFactor: 0.9, side: two ? DoubleSide : FrontSide, ...(stripes ? { map: stripes, shadeMultiplyTexture: stripes } : {}) });
     const m = new Mesh(geo, mat);
     m.userData.garment = true;
     m.castShadow = true;
@@ -518,7 +544,7 @@ function dressPieces(list: readonly Garment[], vrm: VRM, frame: Object3D, b: Bod
         return { y, w: Math.min(at(y).half * 0.62, b.shoulderHalf * 0.42) };
       });
       const bib = sheet(rows, front, lie);
-      hang(bib.geo, chestBone, g.color);
+      hang(bib.geo, chestBone, g.color, true, undefined, g.stripe);
       // the strap over the neck, from the bib's top corners over the collarbones to the sides of the neck
       const neck = at(b.neckY - b.tall * 0.01);
       const band2 = b.tall * 0.008;
@@ -550,7 +576,7 @@ function dressPieces(list: readonly Garment[], vrm: VRM, frame: Object3D, b: Bod
       // (it swings forward with the thigh that is furthest forward: a stride pushes it, it never cuts through a leg)
       const hemZ = skirt.z[skirt.z.length - 1];
       const gap = Math.max(0, Math.min(...hemZ) - Math.max(front(legs[0].x, hem), front(legs[1].x, hem)));
-      swing(hang(skirt.geo, hipsBone, g.color, true, new Vector3(0, waistY, at(waistY).front)), () => clear(Math.max(0, thigh(0), thigh(1)), waistY, hem, gap));
+      swing(hang(skirt.geo, hipsBone, g.color, true, new Vector3(0, waistY, at(waistY).front), g.stripe), () => clear(Math.max(0, thigh(0), thigh(1)), waistY, hem, gap));
       // the ties round the waist, from one side of the apron to the other
       const s = at(waistY);
       const tie = { front: s.front + lie, back: s.back - lie, half: s.half + lie };
