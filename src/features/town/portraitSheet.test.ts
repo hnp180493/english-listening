@@ -417,7 +417,7 @@ describe('the hard sheet: nine faces that do not smile, its own picture', () => 
     // (the app's own list has no hard sheet yet: nobody is real, everybody is as before)
     for (const m of ['worried', 'nervous', 'sorry', 'scared', 'hurt'] as const) {
       expect(plainFace(m)).toBe('sad');
-      expect(plainFace(m, 'cafe')).toBe('sad');
+      expect(plainFace(m, 'nobody')).toBe('sad'); // (Emma, 'cafe', has her real sheet since 2026-12-18)
     }
     // somebody who has the sheet keeps the mood (the registry portraitSheet.ts fills; here for a list of this test's own)
     setRealFace((who, m) => hasHardFace(who, m, emma));
