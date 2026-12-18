@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OUTFITS as SCRIPT_OUTFITS } from '../../../scripts/portraits.mjs';
-import { isOutfit, lineOutfit, OUTFITS, stepOutfit, type Outfit } from './outfit';
+import { goldWear, isOutfit, lineOutfit, OUTFITS, stepOutfit, stepWear, type Outfit } from './outfit';
 
 describe('outfits in a scene', () => {
   it('the script knows every outfit but the everyday one, in the same order', () => {
@@ -33,5 +33,23 @@ describe('which way they face', () => {
     expect(stepPose('wedding')).toBe('front');
     const lines: { pose?: 'side' | 'front' }[] = [{}, { pose: 'front' }, {}, { pose: 'side' }];
     expect([0, 1, 2, 3].map((i) => linePose(lines, i))).toEqual([null, 'front', 'front', 'side']);
+  });
+});
+
+describe('the 3D people\'s clothes in a scene', () => {
+  it('dates, proposals and anniversaries wear the date clothes; everyday married life and children the home ones; the rest none', () => {
+    expect(stepWear('date')).toBe('date');
+    expect(stepWear('proposal')).toBe('date');
+    expect(stepWear('anniversary')).toBe('date');
+    expect(stepWear('daily')).toBe('home');
+    expect(stepWear('kid')).toBe('home');
+    expect(stepWear('baby')).toBe('home');
+    expect(stepWear('wedding')).toBeNull();
+    expect(stepWear('break-up')).toBeNull();
+  });
+
+  it('a golden episode: date clothes for two who are dating, engaged or married, none for friends or an ex', () => {
+    for (const r of ['dating', 'engaged', 'married']) expect(goldWear(r)).toBe('date');
+    for (const r of ['friend', 'ex']) expect(goldWear(r)).toBeNull();
   });
 });

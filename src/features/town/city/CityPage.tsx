@@ -400,12 +400,13 @@ export default function CityPage() {
   // a courtship / married-life scene with somebody of Westbay (LovePanel): the two at its spot (data/city/romance
   // CITY_SCENE_SPOTS: a person's place, or a district's arrival point; every wedding on the seafront with the city round)
   const onLoveScene = useCallback(
-    ({ placeId, spot, wedding, who }: { placeId: string; spot: SceneSpot | null; wedding: boolean; who?: readonly string[] }) => {
+    ({ placeId, spot, wedding, who, wear }: { placeId: string; spot: SceneSpot | null; wedding: boolean; who?: readonly string[]; wear?: 'date' | 'home' }) => {
       const st = stage.current;
       if (!st) return;
       const id = placeId as PlaceId;
       const here = () => {
         st.meet(id, () => {});
+        if (wear) st.dressFor?.({ [id]: wear });
         if (wedding) st.crowd([id]);
         // the ones dated at once, all there (M5 group scene): they stand with the first, ended by endListen
         else if (who?.length) {
@@ -414,7 +415,10 @@ export default function CityPage() {
         }
       };
       if (spot?.kind === 'place' && cityPerson(spot.id) && spot.id !== placeId) {
-        if (st.talkAt(id, { kind: 'outside', at: spot.id as PlaceId }, {}, () => (wedding ? st.crowd([id]) : undefined))) return;
+        if (st.talkAt(id, { kind: 'outside', at: spot.id as PlaceId }, {}, () => {
+          if (wear) st.dressFor?.({ [id]: wear });
+          if (wedding) st.crowd([id]);
+        })) return;
       }
       const d = spot?.kind === 'district' ? world.districts?.find((x) => x.id === spot.id) : null;
       const target: TravelTarget | null = d ? { kind: 'tile', x: d.arrive.x + 0.5, y: d.arrive.y + 0.5 } : spot?.kind === 'place' ? { kind: 'place', id: spot.id as PlaceId } : who?.length ? rightHere(st) : null;

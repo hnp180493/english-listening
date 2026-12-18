@@ -8,6 +8,7 @@
 import { PerspectiveCamera, Scene, Vector3, type Object3D } from 'three';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
 import { dressInVrm } from '../chars/vrmPeople';
+import type { SceneOutfit } from '../chars/outfits';
 import type { CharAction, Character3D, Pet3D } from '../contracts';
 import type { RoomAnchor, RoomShot } from '../interiors/contracts';
 import { entryPath, gazePoint, headHeight, type RoomSet } from '../interiors/rooms';
@@ -38,6 +39,8 @@ export interface RoomCast {
   more?: readonly string[];
   /** The learner stands close to the host (a private scene: docs/town.md §45), as near as the furniture lets. */
   close?: boolean;
+  /** Date or home clothes of the host and the visitor (engine3d dressFor), by id. */
+  wear?: Readonly<Record<string, SceneOutfit>>;
 }
 
 /** How long a way in is (tiles). */
@@ -147,6 +150,7 @@ export class RoomStage {
       const host = this.add(cast.host, createCharacter(cast.host) as Character3DPlus, room.host);
       // (who has a VRoid avatar wears it indoors too: chars/vrmPeople.ts)
       dressInVrm(host.ch, ROOM_GROW);
+      if (cast.wear?.[cast.host]) host.ch.setSceneOutfit?.(cast.wear[cast.host]);
     }
     const guest = this.add('player', createCharacter('player') as Character3DPlus, room.guest);
     dressInVrm(guest.ch, ROOM_GROW);
@@ -154,6 +158,7 @@ export class RoomStage {
     if (cast.visitor) {
       const v = this.add(cast.visitor, createCharacter(cast.visitor) as Character3DPlus, room.visitor);
       dressInVrm(v.ch, ROOM_GROW);
+      if (cast.wear?.[cast.visitor]) v.ch.setSceneOutfit?.(cast.wear[cast.visitor]);
       // in from the right of the picture, along the back of the room (from the left would be across the front, under
       // the lens); no way in round the furniture: they appear at their spot (a step from it)
       const er = { size: room.size, blocks: room.blocks, host: room.host, guest: room.guest, extras: room.extras, outdoor: room.id === 'park' };

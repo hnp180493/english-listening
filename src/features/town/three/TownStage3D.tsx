@@ -553,6 +553,9 @@ export default function TownStage3D({
       letGo: () => engineRef.current?.letGo(),
       distanceTo: (id) => (flatRef.current ? null : (engineRef.current?.distanceTo(id) ?? null)),
       affectionNow: () => engineRef.current?.affectionNow() ?? { hands: null, carrying: null, busy: false },
+      dressFor: (who) => {
+        if (!flatRef.current) engineRef.current?.wearScene(who);
+      },
       meet: (placeId, ready) => (flatRef.current ? false : (engineRef.current?.meet(placeId, ready) ?? false)),
       listenFrom: (spot, who) => (flatRef.current ? false : (engineRef.current?.listenFrom(spot, who) ?? false)),
       joinTalk: (host, who, rivals) => {

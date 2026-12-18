@@ -33,6 +33,7 @@ import { createCharacter, createPet, passerLook, type Character3DPlus } from '..
 import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarView, setAvatarWarmUp } from '../chars/vrmPeople';
 import { lighterMotion, motionFor, type PeopleLod } from '../detail';
 import { weddingRoles } from '../chars/wedding';
+import { hasOutfit, type SceneOutfit } from '../chars/outfits';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
 import { armOfTall, armSize } from '../chars/armSize';
 import { actPhase, carrySpot, CLASSIC_SPREAD, DECLINE_BACK, DECLINE_SPEC, DECLINE_TURN, declineAway, declineGap, declineStep, liftHeight, liftTurn, pairGap, specOf, sulkOf, tossHeight, turnAway, ACT_IN, type ActSpec, type Sulk } from '../../affection/pairStage';
@@ -344,6 +345,8 @@ export class TownEngine3D {
   private pal: TownPalette = paletteFor('day');
   private readonly particles = new Particles();
   private people = new Map<string, Person>();
+  /** Who wears date or home clothes now (dressFor): place id → outfit. */
+  private sceneWear: Record<string, SceneOutfit> = {};
   /** Who wears their wedding clothes now (dressForWedding). */
   private wedded: Character3DPlus[] = [];
   private pet: { kind: string; p: Pet3D; x: number; y: number; walking: boolean; heading: number } | null = null;
@@ -1338,6 +1341,27 @@ export class TownEngine3D {
   private undressWedding(): void {
     for (const ch of this.wedded) ch.setWedding(null);
     this.wedded = [];
+    this.undressScene();
+  }
+
+  /**
+   * Date or home clothes for the people of a scene (docs/town.md "Đồ hẹn hò và đồ ở nhà"): `who` (place id → 'date' | 'home')
+   * wear the outfit of their drawn portrait until the scene ends (endTalk, endListen, another staging); someone with no
+   * outfit for it keeps what they wear. In a room (makeRoom) it dresses the cast made there. Call it AFTER the staging call
+   * (a new staging ends the old clothes first).
+   */
+  wearScene(who: Readonly<Record<string, SceneOutfit>> | null): void {
+    this.undressScene();
+    for (const [id, o] of Object.entries(who ?? {})) {
+      if (!hasOutfit(id, o)) continue;
+      this.sceneWear[id] = o;
+      (this.people.get(id)?.ch as Partial<Character3DPlus> | undefined)?.setSceneOutfit?.(o);
+    }
+  }
+
+  private undressScene(): void {
+    for (const id of Object.keys(this.sceneWear)) (this.people.get(id)?.ch as Partial<Character3DPlus> | undefined)?.setSceneOutfit?.(null);
+    this.sceneWear = {};
   }
 
   /** The talk is over (the panel closed): out of the room through the dark, or the camera back on the player. */
@@ -1439,7 +1463,7 @@ export class TownEngine3D {
   private makeRoom(s: Staged): RoomStage {
     const id = s.setting.kind === 'inside' ? s.setting.room : 'inn';
     const set = this.roomSet(isInteriorId(id) ? id : 'inn', s.home);
-    const room = new RoomStage(set, { host: s.placeId, visitor: s.visitor, pet: this.state.look?.pet ?? null, dress: (ch) => this.dressPlayer(ch), visitorIn: this.visitorIn, ...(s.more ? { more: s.more } : {}), ...(s.alone ? { close: true } : {}) }, this.frames);
+    const room = new RoomStage(set, { host: s.placeId, visitor: s.visitor, pet: this.state.look?.pet ?? null, dress: (ch) => this.dressPlayer(ch), visitorIn: this.visitorIn, ...(s.more ? { more: s.more } : {}), ...(s.alone ? { close: true } : {}), wear: this.sceneWear }, this.frames);
     room.setNight(this.night);
     return room;
   }

@@ -15,6 +15,7 @@ import { chatName } from '../chat/context';
 import { holdGameClock, releaseGameClock } from '../../core/town/gameClock';
 import { knowsFact, lineProgress, townDay, typedTotals } from '../../core/town/progress';
 import { cafeXuLeft } from '../../core/town/cafe';
+import { goldWear } from '../../core/town/outfit';
 import { goldDataFacts } from '../../core/town/goldData';
 import { useTownCafe } from '../../core/town/cafeStore';
 import {
@@ -687,7 +688,18 @@ export default function TownPage() {
     // a golden episode is a private scene: nobody else in the room, the two close, framed in what the panel leaves free from the first moment
     const privateScene = next.kind === 'episode' && !!next.start.gold;
     if (privateScene) stage.current?.sceneBeat({ close: false, away: false });
-    if (!stage.current?.talkAt(placeId as PlaceId, setting, { visitor: talkVisitor(next), ...(privateScene ? { alone: true } : {}) }, open)) open();
+    // a golden episode of two who are dating, engaged or married: the date clothes (core/town/outfit goldWear); in a room the
+    // room made at the dark dresses them, outside they change as the two meet
+    const wear = next.kind === 'episode' && next.start.gold ? goldWear(next.start.gold.rel) : null;
+    const dress = () => {
+      if (wear) stage.current?.dressFor?.({ [placeId]: wear });
+    };
+    const opened = () => {
+      if (setting.kind !== 'inside') dress();
+      open();
+    };
+    if (!stage.current?.talkAt(placeId as PlaceId, setting, { visitor: talkVisitor(next), ...(privateScene ? { alone: true } : {}) }, opened)) open();
+    else if (setting.kind === 'inside') dress();
   }, []);
 
   /** The talk being walked to was given up (a click elsewhere, the keys, Esc): nothing opens. */
@@ -758,7 +770,14 @@ export default function TownPage() {
     const ready = () => setArrived(t.key);
     const privateScene = t.kind === 'episode' && !!t.start.gold;
     if (privateScene) stage.current?.sceneBeat({ close: false, away: false });
-    if (!stage.current?.talkAt(linked, talkSetting(t, overviewRef.current.places), { visitor: talkVisitor(t), instant: true, ...(privateScene ? { alone: true } : {}) }, ready)) ready();
+    const wear = t.kind === 'episode' && t.start.gold ? goldWear(t.start.gold.rel) : null;
+    const setting = talkSetting(t, overviewRef.current.places);
+    const dressed = () => {
+      if (wear && setting.kind !== 'inside') stage.current?.dressFor?.({ [linked]: wear });
+      ready();
+    };
+    if (!stage.current?.talkAt(linked, setting, { visitor: talkVisitor(t), instant: true, ...(privateScene ? { alone: true } : {}) }, dressed)) ready();
+    else if (wear && setting.kind === 'inside') stage.current?.dressFor?.({ [linked]: wear });
   }, [linked]);
 
   // Esc while walking to a talk gives it up (the panel's own Esc ends a talk once it is open)
@@ -786,7 +805,7 @@ export default function TownPage() {
   const eventStaged = useRef(false);
   const builtNow = useRef<readonly string[]>([]);
   builtNow.current = overview.places.filter((p) => p.built).map((p) => p.place.id);
-  const onScene = useCallback(({ placeId, spot, wedding, event, who, here: streetScene }: { placeId: string; spot: SceneSpot | null; wedding: boolean; event?: string; who?: readonly string[]; here?: boolean }) => {
+  const onScene = useCallback(({ placeId, spot, wedding, event, who, here: streetScene, wear }: { placeId: string; spot: SceneSpot | null; wedding: boolean; event?: string; who?: readonly string[]; here?: boolean; wear?: 'date' | 'home' }) => {
     const st = stage.current;
     if (!st) return;
     const id = placeId as PlaceId;
@@ -797,6 +816,8 @@ export default function TownPage() {
     }
     const here = () => {
       st.meet(id, () => {});
+      // the clothes of the scene's drawn portrait (docs/town.md "Đồ hẹn hò và đồ ở nhà")
+      if (wear) st.dressFor?.({ [id]: wear });
       if (wedding) st.crowd([id]);
       // the ones dated at once, all there (M5 group scene): they stand with the first, ended by endListen
       else if (!event && who?.length) {
@@ -811,9 +832,14 @@ export default function TownPage() {
       // already in the house (by day, without them): they come home for it (QA NEW-H2)
       if (homeIn.current) {
         homeHooksRef.current?.refresh?.({ spouse: placeId, kids: f.kids, guest: null });
+        if (wear) st.dressFor?.({ [id]: wear });
         return;
       }
-      if (homeHooksRef.current?.enter({ spouse: placeId, kids: f.kids, guest: null }, () => {})) return;
+      if (homeHooksRef.current?.enter({ spouse: placeId, kids: f.kids, guest: null }, () => {})) {
+        // (the house dressed them in home clothes; the scene's own clothes win: an anniversary dinner is the date dress)
+        if (wear) st.dressFor?.({ [id]: wear });
+        return;
+      }
     }
     // (the ones dated at once stop the learner where they stand: a dip to dark, and they are all there)
     const target = spotTarget(spot) ?? (!event && (who?.length || streetScene) ? rightHere(st) : null);
@@ -1068,8 +1094,12 @@ export default function TownPage() {
       // (hand in hand: in the room as it fades in; somebody else waits unseen at the visitor's mark)
       const together = !!cast.together && !!cast.guest;
       setVisitorIn(together);
-      const ok = !!stage.current?.enterOwnRoom(HOME_ROOM_ID, HOME_SITE.door, 0, ready, castOf(cast));
+      const cast2 = castOf(cast);
+      const ok = !!stage.current?.enterOwnRoom(HOME_ROOM_ID, HOME_SITE.door, 0, ready, cast2);
       if (ok) {
+        // at home, in home clothes: the spouse, a guest brought home (docs/town.md "Đồ hẹn hò và đồ ở nhà"); the room made at the dark takes them
+        const at = [cast2.host, cast2.visitor].filter((w): w is string => !!w);
+        stage.current?.dressFor?.(Object.fromEntries(at.map((w) => [w, 'home' as const])));
         homeIn.current = true;
         homeCast.current.visitorIn = together;
       }

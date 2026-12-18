@@ -1,6 +1,6 @@
 // What a resident wears in a drawn portrait (docs/portrait-prompts.md "Trang phục theo cảnh"), galgame style: one sheet
 // of the nine base faces per outfit (Lily: docs/portraits/lily-work.md, lily-run.md …). 'everyday' is the picture they
-// always had (with its extra face sheets); an outfit nobody drew falls back to it. The 3D people do not change clothes.
+// always had (with its extra face sheets); an outfit nobody drew falls back to it. The 3D people wear the date and home ones (stepWear, goldWear; docs/town.md).
 
 import type { RomanceKind } from './romance';
 
@@ -23,6 +23,20 @@ export function stepOutfit(kind: RomanceKind): Outfit {
   if (kind === 'date' || kind === 'proposal' || kind === 'anniversary') return 'date';
   if (kind === 'daily' || kind === 'kid' || kind === 'baby') return 'home';
   return 'everyday';
+}
+
+/** The 3D people's clothes for a step (what dresses the body: 'date' and 'home'; everything else is as they were). */
+export function stepWear(kind: RomanceKind): 'date' | 'home' | null {
+  const o = stepOutfit(kind);
+  return o === 'date' || o === 'home' ? o : null;
+}
+
+/**
+ * The 3D clothes for a golden episode ("Chuyện riêng") by what the two are: dating, engaged or married wear the date
+ * clothes (the home ones only in the learner's own house: home/ rooms); friends and an ex keep their everyday ones.
+ */
+export function goldWear(rel: string): 'date' | null {
+  return rel === 'dating' || rel === 'engaged' || rel === 'married' ? 'date' : null;
 }
 
 /**

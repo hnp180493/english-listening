@@ -27,7 +27,7 @@ import { dramaPackOf, DIVORCE_FEE } from '../../../data/romance/drama';
 import { townPlace } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
 import { Hearts, Portrait, type PortraitMood } from '../art';
-import { stepOutfit, stepPose, type Outfit, type Pose } from '../../../core/town/outfit';
+import { stepOutfit, stepPose, stepWear, type Outfit, type Pose } from '../../../core/town/outfit';
 import { plainFace } from '../../../core/town/faceMood';
 import { playSfx } from '../sfx';
 import type { ActivityPanelProps } from '../activities/types';
@@ -171,7 +171,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
     // a baby is named first; the scene (and the stage) after
     if (s.kind === 'baby' || !onMap(s.placeId)) return;
     staged.current = s.placeId;
-    onScene?.({ placeId: s.placeId, spot: s.spot ?? null, wedding: s.kind === 'wedding' });
+    onScene?.({ placeId: s.placeId, spot: s.spot ?? null, wedding: s.kind === 'wedding', ...(stepWear(s.kind) ? { wear: stepWear(s.kind)! } : {}) });
   };
 
   // (a moment later, and dropped if the panel goes first: a development build mounts everything twice)

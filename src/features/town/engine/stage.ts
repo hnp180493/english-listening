@@ -148,6 +148,12 @@ export interface TownStageHandle {
   affectionNow?: () => { hands: string | null; carrying: string | null; busy: boolean };
   /** A courtship scene here (docs/town.md §15): the resident beside the player, the camera on the two. False = no world. */
   meet: (placeId: PlaceId, ready: () => void) => boolean;
+  /**
+   * Date or home clothes (docs/town.md "Đồ hẹn hò và đồ ở nhà") for the people of the scene staged now, by place id, until
+   * the scene ends (endTalk / endListen); a person with no outfit for it keeps what they wear. Call it AFTER the staging
+   * call (talkAt, meet, enterOwnRoom). Null: everyday clothes. No-op without 3D.
+   */
+  dressFor?: (who: Readonly<Record<string, 'date' | 'home'>> | null) => void;
   /** The town gathers round the player (a wedding), all but these. */
   crowd: (except: readonly PlaceId[]) => void;
   /**
