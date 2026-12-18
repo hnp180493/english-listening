@@ -2873,6 +2873,26 @@ Sửa sau khi xem lại (2026-12-18, chỉ xem trên ảnh tĩnh dựng bằng p
 - Cảnh không có bộ nào để mặc thì tạp dề / áo blouse hiện lại (trước đó bị giấu luôn).
 
 
+**Nối vào cảnh thật (2026-12-18, chủ app OK).** Một đường duy nhất: `TownStageHandle.dressFor(who)` (`engine/stage.ts`;
+`engine3d.wearScene`): `{ placeId: 'date' | 'home' }`, gọi SAU lời gọi dựng cảnh (`talkAt` / `meet` / `enterOwnRoom`, vì dựng
+cảnh mới thì cởi đồ cảnh cũ), tới `endTalk` / `endListen` / cảnh khác thì về đồ thường. Người nào không có bộ đó (Westbay,
+Leo, Max…) thì giữ đồ thường (`hasOutfit`). Trong phòng thì `RoomStage` mặc cho host và visitor lúc dựng phòng (`cast.wear`).
+Cô nào mặc gì, lúc nào:
+- **Cảnh hẹn của sổ tình yêu (`LovePanel` → `onScene({ wear })`, theo `stepWear(kind)` trong `core/town/outfit.ts`, đúng cái
+  bức vẽ chân dung đang hiện):** `date`, `proposal`, `anniversary` → đồ date; `daily`, `kid`, `baby` → đồ home; cưới, tỏ tình,
+  chia tay, ghen… → đồ thường (đám cưới vẫn là váy cưới). Mặc xong khi hai người đã ở chỗ hẹn (sau cú dip). Cả thị trấn và
+  Westbay (`CityPage.onLoveScene`).
+- **Tập vàng "Chuyện riêng" (`goldWear`):** đang hẹn hò, đính hôn hoặc cưới → đồ date; bạn bè và người cũ → đồ thường. Trong
+  phòng thì mặc từ lúc dựng phòng, ngoài trời thì thay khi hai người gặp nhau. Chưa theo từng dòng (`outfit:` của dòng
+  thoại chỉ đổi tranh chân dung, đồ 3D theo cả cảnh).
+- **Nhà riêng (`homeHooks.enter`):** vợ/chồng ở nhà và người được dắt về nhà (khách ở lại) mặc đồ home. Cảnh kỷ niệm ngày
+  cưới giữ ở nhà thì đồ date thắng (bữa tối kỷ niệm).
+- Không đổi: ngoài đời, trong quán / chỗ làm, cảnh nghe, tập thường (tập vàng của bạn bè), cô nào chưa có bộ. Lily vẫn y như
+  cũ (bộ của cô được mặc đúng lúc đúng chỗ như năm cô kia).
+Chưa nhìn: cảnh thật chạy bằng tay (chỉ ảnh tĩnh dựng bằng phần mềm), đổi đồ giữa chừng khi avatar chưa tải xong (có nhớ
+lời gọi, tải xong thì mặc), ban đêm.
+
+
 ## 16. Phụ quầy cà phê: the short game to come back for (2026-11-24)
 
 The owner asked: "thị trấn có bao nhiêu game này thôi hả? không có game gì gây nghiện giữ chân người học à", and when
