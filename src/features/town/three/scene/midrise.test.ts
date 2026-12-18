@@ -2,7 +2,8 @@
 // same every time, inside their tiles, walls out to the edge only where another block touches, and a roof with things on it.
 
 import { describe, expect, it } from 'vitest';
-import { addBlock, buildBlockChunk, ROOF_EPS, SHOP_FLOOR, WALL_INSET, type BlockSpec } from './midrise';
+import { Color } from 'three';
+import { addBlock, buildBlockChunk, EAVE, HIP_MAX_STOREYS, ROOF_EPS, SHOP_FLOOR, WALL_INSET, type BlockSpec } from './midrise';
 import { Facades, FLOOR } from './towers';
 
 const spec = (h: number, v = 0, w = 4, d = 3, seed = 5): BlockSpec => ({ x0: 10, y0: 20, w, d, h, v, seed });
@@ -125,6 +126,78 @@ describe('no two faces of a block in one plane (owner 2026-12-12, "mép nhà nó
       const [lo, hi] = ys(t);
       const walls = planes.get(plane(t)) ?? [];
       expect(walls.some(([a, b]) => lo < b - 1e-4 && hi > a + 1e-4), `a plain face in ${plane(t)} at ${lo.toFixed(2)}…${hi.toFixed(2)}`).toBe(false);
+    }
+  });
+});
+
+describe('roofs seen from above (2026-12-18): hip roofs, pale, planted and solar decks', () => {
+  const sloped = (fx: Facades) => {
+    let n = 0;
+    for (let t = 0; t < fx.pos.length / 9; t++) {
+      const ny = fx.nrm[t * 9 + 1];
+      if (ny > 0.2 && ny < 0.97) n++;
+    }
+    return n;
+  };
+  const hasColour = (fx: Facades, hex: string) => {
+    const c = new Color(hex);
+    for (let i = 0; i < fx.col.length; i += 3) if (Math.abs(fx.col[i] - c.r) < 1e-4 && Math.abs(fx.col[i + 1] - c.g) < 1e-4 && Math.abs(fx.col[i + 2] - c.b) < 1e-4) return true;
+    return false;
+  };
+
+  it('puts a hip roof on about half of the low blocks standing alone, never on a joined or tall one', () => {
+    let hips = 0;
+    for (let seed = 0; seed < 100; seed++) {
+      const fx = new Facades();
+      addBlock(fx, { x0: 0, y0: 0, w: 3, d: 2, h: 1 + (seed % HIP_MAX_STOREYS), v: seed % 6, seed }, 0, 0, alone());
+      if (sloped(fx) > 0) hips++;
+      const joined = new Facades();
+      addBlock(joined, { x0: 0, y0: 0, w: 3, d: 2, h: 3, v: 0, seed }, 0, 0, { ...alone(), e: true });
+      expect(sloped(joined), `joined ${seed}`).toBe(0);
+      const tall = new Facades();
+      addBlock(tall, { x0: 0, y0: 0, w: 3, d: 2, h: HIP_MAX_STOREYS + 2, v: 0, seed }, 0, 0, alone());
+      expect(sloped(tall), `tall ${seed}`).toBe(0);
+    }
+    expect(hips).toBeGreaterThan(35);
+    expect(hips).toBeLessThan(75);
+  });
+
+  it('a hip roof faces up, rises over the walls, stays in its tiles and costs fewer triangles than a flat roof with its clutter', () => {
+    let checked = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const fx = new Facades();
+      const h = 3;
+      const top = addBlock(fx, { x0: 0, y0: 0, w: 4, d: 3, h, v: 0, seed }, 0, 0, alone());
+      if (sloped(fx) === 0) continue;
+      checked++;
+      const g = fx.build()!;
+      g.computeBoundingBox();
+      const bb = g.boundingBox!;
+      expect(bb.max.x).toBeLessThanOrEqual(2 - WALL_INSET + EAVE + 1e-3);
+      expect(bb.min.z).toBeGreaterThanOrEqual(-1.5 + WALL_INSET - EAVE - 1e-3);
+      expect(top).toBeGreaterThan(SHOP_FLOOR + (h - 1) * FLOOR + 0.3);
+      for (let t = 0; t < fx.pos.length / 9; t++) expect(fx.nrm[t * 9 + 1]).toBeGreaterThan(-0.99);
+      expect(fx.triangles).toBeLessThan(200);
+    }
+    expect(checked).toBeGreaterThan(10);
+  });
+
+  it('some flat roofs are pale, some planted, some carry solar rows, and none of it leaves the roof', () => {
+    let pale = 0, green = 0, solar = 0;
+    for (let seed = 0; seed < 120; seed++) {
+      const fx = new Facades();
+      addBlock(fx, { x0: 0, y0: 0, w: 4, d: 3, h: 6, v: 0, seed }, 0, 0, alone());
+      if (hasColour(fx, '#aaa49a')) pale++;
+      if (hasColour(fx, '#6f9152') || hasColour(fx, '#7c9a5a')) green++;
+      if (hasColour(fx, '#2e4466')) solar++;
+      const g = fx.build()!;
+      g.computeBoundingBox();
+      expect(g.boundingBox!.max.x).toBeLessThanOrEqual(2 - WALL_INSET + 0.1);
+      expect(g.boundingBox!.max.z).toBeLessThanOrEqual(1.5 - WALL_INSET + 0.1);
+    }
+    for (const [name, n] of [['pale', pale], ['green', green], ['solar', solar]] as const) {
+      expect(n, name).toBeGreaterThan(10);
+      expect(n, name).toBeLessThan(70);
     }
   });
 });

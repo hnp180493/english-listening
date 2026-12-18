@@ -3,7 +3,9 @@
 // boxes whose windows are the facade shader's, towers.ts) instead of a model of every window, so a city of six hundred
 // of them costs a few thousand triangles a chunk. A shop floor at the foot (lit warm at night), floors of windows above,
 // a cornice, a parapet round the roof and the clutter of a real roof: a stair hut, air-conditioning boxes, a water tank
-// on legs, an aerial on the taller ones.
+// on legs, an aerial on the taller ones. Some low blocks standing alone wear a tiled hip roof instead (terracotta,
+// slate, copper green), and some flat roofs are pale, planted or carry rows of solar panels, so the city seen from
+// above is not one grey deck after another (2026-12-18).
 //
 // Pure geometry: no three.js scene here, tested in midrise.test.ts.
 
@@ -74,6 +76,59 @@ function shade(hex: string, k: number): string {
 /** Storeys at which a glass-fronted look is used as is; lower blocks are punched windows in any look. */
 const GLASS_FROM = 6;
 
+/** The tiles of a hip roof: warm terracottas, a slate, a copper green, a brown (seen from the cinema above all). */
+const TILES: readonly string[] = ['#b5573c', '#a84a32', '#c46a48', '#56606c', '#5d7a68', '#7a5340'];
+/** A pale roof membrane: a flat roof is not always the look's dark deck. */
+const PALE_DECK = '#aaa49a';
+/** Storeys up to which a block standing alone may wear a hip roof. */
+export const HIP_MAX_STOREYS = 3;
+/** How far a hip roof's eaves stand out past the walls (inside the tile: the walls stand WALL_INSET in). */
+export const EAVE = 0.08;
+
+/** The normal of the triangle a, b, d, turned to point up (a roof face). */
+function upNormal(a: readonly number[], b: readonly number[], d: readonly number[]): number[] {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+  let n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  if (n[1] < 0) n = n.map((x) => -x);
+  const l = Math.hypot(n[0], n[1], n[2]) || 1;
+  return n.map((x) => x / l);
+}
+
+/**
+ * A hip roof over the rectangle (x0, z0) … (x1, z1) from `y` up: four sloped faces meeting in a ridge along the longer
+ * side (a point on a square), eaves out by EAVE, a darker fascia under them. 6 triangles and a fascia box. Returns its top.
+ */
+function hipRoof(fx: Facades, x0: number, z0: number, x1: number, z1: number, y: number, tile: string): number {
+  const ex0 = x0 - EAVE, ex1 = x1 + EAVE, ez0 = z0 - EAVE, ez1 = z1 + EAVE;
+  fx.solid(ex0, y, ez0, ex1, y + 0.05, ez1, shade(tile, -0.18));
+  const yb = y + 0.05;
+  const w = ex1 - ex0, d = ez1 - ez0;
+  const rise = Math.min(0.9, Math.max(0.3, Math.min(w, d) * 0.32));
+  const top = yb + rise;
+  const cx = (ex0 + ex1) / 2, cz = (ez0 + ez1) / 2;
+  const half = Math.min(w, d) / 2;
+  // the ridge: along x when the roof is wider than deep, along z otherwise (a point when square)
+  const r0 = w >= d ? [cx - (w / 2 - half), top, cz] : [cx, top, cz - (d / 2 - half)];
+  const r1 = w >= d ? [cx + (w / 2 - half), top, cz] : [cx, top, cz + (d / 2 - half)];
+  const A = [ex0, yb, ez0], B = [ex1, yb, ez0], C2 = [ex1, yb, ez1], D = [ex0, yb, ez1];
+  const lit = c2.set(tile).clone();
+  const dark = c2.set(shade(tile, -0.07)).clone();
+  const face = (p: number[], q: number[], r: number[], col: Color) => fx.tri(p, q, r, upNormal(p, q, r), col);
+  if (w >= d) {
+    // long sides (z0, z1): trapezoids; ends (x0, x1): triangles
+    face(A, B, r1, lit); face(A, r1, r0, lit);
+    face(D, C2, r1, dark); face(D, r1, r0, dark);
+    face(A, D, r0, dark); face(B, C2, r1, lit);
+  } else {
+    face(A, D, r1, lit); face(A, r1, r0, lit);
+    face(B, C2, r1, dark); face(B, r1, r0, dark);
+    face(A, B, r0, dark); face(D, C2, r1, lit);
+  }
+  return top;
+}
+const c2 = new Color();
+
 /**
  * One block, its middle at (`cx`, `cz`) in the geometry's own coordinates (the caller moves the tiles' rectangle there).
  * Returns its top (the roof's own clutter included).
@@ -96,7 +151,10 @@ export function addBlock(fx: Facades, b: BlockSpec, cx: number, cz: number, join
   const stepIn = h >= 5 && Math.min(b.w, b.d) >= 3 ? 0.12 : 0;
   const midTop = SHOP_FLOOR + Math.max(1, h - 1 - (stepIn > 0 ? 2 : 0)) * FLOOR;
   const top = SHOP_FLOOR + (h - 1) * FLOOR;
-  fx.box(x0, SHOP_FLOOR, z0, x1, midTop, z1, wall, look.roof, { style, seed: rnd(3), fill, bay });
+  const alone = !joined.w && !joined.e && !joined.n && !joined.s;
+  const hip = alone && h <= HIP_MAX_STOREYS && rnd(70) < 0.55;
+  const deckCol = !hip && rnd(71) < 0.35 ? PALE_DECK : look.roof;
+  fx.box(x0, SHOP_FLOOR, z0, x1, midTop, z1, wall, deckCol, { style, seed: rnd(3), fill, bay });
   if (stepIn > 0) fx.box(x0 + stepIn, midTop, z0 + stepIn, x1 - stepIn, top, z1 - stepIn, shade(wall, -0.03), look.roof, { style, seed: rnd(4), fill, bay: bay * 0.95 });
   // shop awning + belt + roof cornice — stick out only on open sides (stay in the tile)
   const cw = 0.04;
@@ -111,7 +169,7 @@ export function addBlock(fx: Facades, b: BlockSpec, cx: number, cz: number, join
   const bz0 = joined.n ? z0 : z0 - cw;
   const bz1 = joined.s ? z1 : z1 + cw;
   fx.solid(bx0, SHOP_FLOOR - 0.05, bz0, bx1, SHOP_FLOOR + 0.035, bz1, look.band);
-  if (h >= 4) fx.solid(bx0, top - 0.08, bz0, bx1, top - ROOF_EPS, bz1, look.band);
+  if (h >= 4 && !hip) fx.solid(bx0, top - 0.08, bz0, bx1, top - ROOF_EPS, bz1, look.band);
   // floor ledges every two storeys (readable when zoomed in — owner 2026-12-11 "chi tiết")
   for (let fl = 2; fl < h - 1; fl += 2) {
     const y = SHOP_FLOOR + (fl - 1) * FLOOR;
@@ -131,6 +189,19 @@ export function addBlock(fx: Facades, b: BlockSpec, cx: number, cz: number, join
       [x0 - out, z1 - pil, x0 + pil, z1 + out],
       [x1 - pil, z1 - pil, x1 + out, z1 + out],
     ] as const) fx.solid(px0, 0, pz0, px1, midTop, pz1, pCol);
+  }
+  // a tiled hip roof instead of a parapet and a flat roof's clutter, sometimes with a chimney through it
+  if (hip) {
+    let roofTop = hipRoof(fx, x0, z0, x1, z1, top + ROOF_EPS, TILES[Math.floor(rnd(72) * TILES.length) % TILES.length]);
+    if (rnd(73) < 0.45 && x1 - x0 > 0.8 && z1 - z0 > 0.8) {
+      const px = x0 + (x1 - x0) * (0.25 + rnd(74) * 0.5);
+      const pz = z0 + (z1 - z0) * (0.3 + rnd(75) * 0.15);
+      const ch = roofTop - top + 0.12;
+      fx.solid(px - 0.07, top, pz - 0.07, px + 0.07, top + ch, pz + 0.07, '#8a6450');
+      fx.solid(px - 0.09, top + ch, pz - 0.09, px + 0.09, top + ch + 0.05, pz + 0.09, '#5c4a40');
+      roofTop = Math.max(roofTop, top + ch + 0.05);
+    }
+    return roofTop;
   }
   // parapet (taller / thicker so it reads at street zoom)
   const pt = 0.08;
@@ -153,18 +224,51 @@ export function addBlock(fx: Facades, b: BlockSpec, cx: number, cz: number, join
   let high = deck + ph;
   if (ix1 - ix0 < 0.35 || iz1 - iz0 < 0.35) return high;
   const at = (k: number, lo: number, hi: number) => lo + (hi - lo) * rnd(k);
+  const roofUse = rnd(80);
+  const green = roofUse < 0.2 && ix1 - ix0 > 0.6 && iz1 - iz0 > 0.6;
+  const solar = !green && roofUse > 0.76 && ix1 - ix0 > 0.7 && iz1 - iz0 > 0.5;
+  // a planted roof: a green bed over most of the deck and a few planters (under the hut and the boxes, which stand on it)
+  if (green) {
+    fx.solid(ix0, roofY, iz0, ix1, roofY + 0.035, iz1, rnd(81) < 0.5 ? '#6f9152' : '#7c9a5a');
+    const beds = 2 + Math.floor(rnd(82) * 2);
+    for (let i = 0; i < beds; i++) {
+      const bx = at(83 + i, ix0 + 0.12, ix1 - 0.12);
+      const bz = at(86 + i, iz0 + 0.12, iz1 - 0.12);
+      fx.solid(bx - 0.1, roofY, bz - 0.1, bx + 0.1, roofY + 0.14, bz + 0.1, '#577a40');
+    }
+    high = Math.max(high, roofY + 0.14);
+  }
+  // the stair hut's place, kept clear of the solar rows
+  const hw = Math.min(0.42, (ix1 - ix0) * 0.38);
+  const hd = Math.min(0.34, (iz1 - iz0) * 0.38);
+  const hutX = at(11, ix0 + hw, ix1 - hw);
+  const hutZ = at(12, iz0 + hd, iz1 - hd);
+  const hut = rnd(10) < 0.75;
+  // rows of solar panels, dark blue, across the deck where the hut is not
+  if (solar) {
+    const rows = Math.max(1, Math.min(4, Math.floor((iz1 - iz0) / 0.3)));
+    const step = (iz1 - iz0) / rows;
+    for (let i = 0; i < rows; i++) {
+      const pz0 = iz0 + i * step + 0.04;
+      const pz1 = pz0 + Math.min(0.2, step - 0.08);
+      if (hut && pz1 > hutZ - hd - 0.05 && pz0 < hutZ + hd + 0.05) {
+        // split the row round the hut
+        if (hutX - hw - 0.05 - ix0 > 0.25) fx.solid(ix0, roofY + 0.06, pz0, hutX - hw - 0.05, roofY + 0.1, pz1, '#2e4466');
+        if (ix1 - (hutX + hw + 0.05) > 0.25) fx.solid(hutX + hw + 0.05, roofY + 0.06, pz0, ix1, roofY + 0.1, pz1, '#2e4466');
+      } else fx.solid(ix0, roofY + 0.06, pz0, ix1, roofY + 0.1, pz1, '#2e4466');
+    }
+    high = Math.max(high, roofY + 0.1);
+  }
   // stair hut — big enough to read when zoomed (was invisible dust)
-  if (rnd(10) < 0.75) {
-    const hw = Math.min(0.42, (ix1 - ix0) * 0.38);
-    const hd = Math.min(0.34, (iz1 - iz0) * 0.38);
-    const px = at(11, ix0 + hw, ix1 - hw);
-    const pz = at(12, iz0 + hd, iz1 - hd);
+  if (hut) {
+    const px = hutX;
+    const pz = hutZ;
     fx.solid(px - hw, roofY, pz - hd, px + hw, roofY + 0.48, pz + hd, shade(wall, -0.06));
     fx.solid(px - hw - 0.03, roofY + 0.48, pz - hd - 0.03, px + hw + 0.03, roofY + 0.55, pz + hd + 0.03, look.roof);
     high = Math.max(high, roofY + 0.55);
   }
   // HVAC — chunky (AFK rooftop clutter)
-  const acs = Math.min(4, 1 + Math.floor((ix1 - ix0) * (iz1 - iz0) * 0.35 + rnd(13) * 1.5));
+  const acs = solar ? 0 : Math.min(4, 1 + Math.floor((ix1 - ix0) * (iz1 - iz0) * 0.35 + rnd(13) * 1.5));
   for (let i = 0; i < acs; i++) {
     const aw = 0.16 + rnd(20 + i) * 0.1;
     const ad = 0.12 + rnd(30 + i) * 0.08;
@@ -174,7 +278,7 @@ export function addBlock(fx: Facades, b: BlockSpec, cx: number, cz: number, join
     fx.solid(px - aw, roofY, pz - ad, px + aw, roofY + ah, pz + ad, i % 2 ? '#9aa3ab' : '#b8c0c6');
   }
   // water tank (box, not prism — fewer tris, still reads)
-  if (h >= 3 && rnd(14) < 0.55 && ix1 - ix0 > 0.6 && iz1 - iz0 > 0.6) {
+  if (!solar && h >= 3 && rnd(14) < 0.55 && ix1 - ix0 > 0.6 && iz1 - iz0 > 0.6) {
     const px = at(15, ix0 + 0.28, ix1 - 0.28);
     const pz = at(16, iz0 + 0.28, iz1 - 0.28);
     for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) fx.solid(px + sx * 0.16 - 0.02, roofY, pz + sz * 0.16 - 0.02, px + sx * 0.16 + 0.02, roofY + 0.22, pz + sz * 0.16 + 0.02, '#5c5a58');

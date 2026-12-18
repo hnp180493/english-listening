@@ -4360,6 +4360,24 @@ English strings were written by the same model that wrote the code.
   without a GPU) drew 41% fewer triangles in the town (962k → 563k) and 51% fewer in Westbay (1.28M → 633k), and 30%
   / 28% fewer draw calls (the far grass).
 
+### Roofs from above and two new heroes (2026-12-18)
+
+Owner, next to AFK City: "nhà/toà nhà/landmark, công trình đặc biệt". Westbay only.
+
+- **Roofs** (`midrise.ts`): a low block (up to `HIP_MAX_STOREYS` 3) standing alone wears a tiled hip roof about half
+  the time (terracotta, slate, copper green or brown; a ridge along its longer side, eaves out by `EAVE`, a darker
+  fascia, now and then a chimney through it) instead of a parapet and roof clutter, and costs fewer triangles. Of the
+  flat roofs about a third are a pale membrane rather than the look's dark deck, about a fifth are planted (a green bed
+  and a few planters) and about a quarter carry rows of dark blue solar panels (split round the stair hut, no AC boxes
+  or tank among them). Tested in `midrise.test.ts` (shares, inside the tiles, faces up).
+- **Two heroes** (`landmarks.ts`, `landmarks3d.ts`), designed for this town: the Sky Garden (north-east, past the road
+  out at x 74): two glass towers of unequal height joined at 24 tiles up by a glazed bridge whose underside steps like
+  an arch and whose roof is a lawn with trees, lit underneath at night; the Terraces (west, between the Needle and the
+  road out at z 31): a round glass tower whose planted terrace turns half a radian each floor so the green climbs it
+  like a stair, a lit ring every third floor, a planted crown and a beacon. Seen only (outside the map, no colliders);
+  the far city leaves their ground clear (`heroKeep`); their lights get the night halo (`heroLights`).
+- Seen by nobody on a screen: an agent only rendered the geometry flat-shaded on the CPU (no facade shader).
+
 ## 28. Westbay's streets: traffic, lights, police and the scanner (2026-11-27)
 
 Milestone M2 of `docs/gta-plan.md` (§4.1 heat and police, §4.8 traffic; "M2 as built" is §14 there). The owner's

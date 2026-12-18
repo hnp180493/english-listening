@@ -8,8 +8,8 @@ import { buildLandmarks, deckHeight } from './landmarks3d';
 describe("Westbay's hero buildings", () => {
   const S = CITY_WORLD.size;
   const shape = CITY_WORLD.range!;
-  it('are four kinds (no Twist — it was stuck to the Arena)', () => {
-    expect(HEROES.map((h) => h.kind).sort()).toEqual(['arena', 'bridge', 'needle', 'pillar']);
+  it('are six kinds (no Twist — it was stuck to the Arena)', () => {
+    expect(HEROES.map((h) => h.kind).sort()).toEqual(['arena', 'bridge', 'garden', 'needle', 'pillar', 'terraces']);
     expect(HEROES.some((h) => h.kind === 'twist')).toBe(false);
   });
   it('the Needle and the Pillar stand at least twice as tall as the tallest tower the city had; the Arena is a footprint bigger than any block; the bridge is long', () => {
@@ -47,5 +47,21 @@ describe("Westbay's hero buildings", () => {
     expect(lm.triangles).toBeLessThan(30000);
     for (const c of lm.group.children as unknown as { geometry: { attributes: Record<string, { array: Float32Array }> } }[]) for (const v of c.geometry.attributes.position.array) expect(Number.isFinite(v)).toBe(true);
     lm.dispose();
+  });
+
+  it('the Sky Garden and the Terraces stand clear of each other and of the other heroes, taller than the towers round them', () => {
+    const keeps = heroKeep();
+    for (let i = 0; i < keeps.length; i++)
+      for (let j = i + 1; j < keeps.length; j++) {
+        const a = keeps[i], b = keeps[j];
+        expect(a.x1 > b.x0 && a.x0 < b.x1 && a.z1 > b.z0 && a.z0 < b.z1, `keeps ${i} and ${j}`).toBe(false);
+      }
+    for (const h of HEROES) if (h.kind === 'garden' || h.kind === 'terraces') expect(heroTop(h), h.kind).toBeGreaterThan(TALLEST_TOWER * 0.8);
+    const g = HEROES.find((h) => h.kind === 'garden');
+    if (g?.kind === 'garden') {
+      // the bridge is under both towers' tops, and the towers do not touch
+      for (const t of g.towers) expect(g.bridge.y1 + 2).toBeLessThan(t.top);
+      expect(g.towers[0].dx + g.towers[0].half).toBeLessThan(g.towers[1].dx - g.towers[1].half - 1);
+    }
   });
 });
