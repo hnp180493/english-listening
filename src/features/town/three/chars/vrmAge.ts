@@ -91,6 +91,31 @@ export function beardAt(kind: VrmBeard, u: number, v: number): number {
 }
 
 /**
+ * The canvases already drawn (an aged face, Hal's plain shirt), by what they were drawn from: somebody is dressed again
+ * every time they come into view, and each dressing read the whole texture back (getImageData, a scalp pass over every
+ * pixel, a second read for the forehead's colour): the largest part of a dressing's time since the old were VRoid
+ * (docs/town.md §40). A canvas is shared by the textures made from it, so one dressing's disposal frees only its upload.
+ */
+const drawn = new Map<string, HTMLCanvasElement>();
+const DRAWN_MAX = 8;
+export function drawnOnce(key: string, make: () => HTMLCanvasElement | null): HTMLCanvasElement | null {
+  const hit = drawn.get(key);
+  if (hit) {
+    drawn.delete(key);
+    drawn.set(key, hit);
+    return hit;
+  }
+  const c = make();
+  if (!c) return null;
+  drawn.set(key, c);
+  if (drawn.size > DRAWN_MAX) drawn.delete(drawn.keys().next().value as string);
+  return c;
+}
+
+/** The forehead colour read off a skin canvas, once per canvas (skinLike). */
+const forehead = new WeakMap<object, string>();
+
+/**
  * Draw age (and stubble) on a copy of the face's skin texture. Returns the textures made (they are on the materials:
  * VRMUtils.deepDispose frees them with the avatar), or [] when nothing was drawn (no face skin, no image, no canvas).
  */
@@ -104,14 +129,18 @@ export function ageFace(scene: Object3D, face: VrmFace, seed: number, bald = fal
     if (!src || !img || !img.width) continue;
     let tex = done.get(src);
     if (!tex) {
-      const c = document.createElement('canvas');
-      c.width = img.width;
-      c.height = img.height;
-      const ctx = c.getContext('2d');
-      if (!ctx) continue;
-      ctx.drawImage(img, 0, 0);
-      if (bald) bareScalp(ctx, c.width);
-      drawAge(ctx, c.width, face, seed);
+      const c = drawnOnce(`face|${seed}|${bald ? 1 : 0}|${done.size}|${img.width}x${img.height}|${JSON.stringify(face)}`, () => {
+        const c = document.createElement('canvas');
+        c.width = img.width;
+        c.height = img.height;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return null;
+        ctx.drawImage(img, 0, 0);
+        if (bald) bareScalp(ctx, c.width);
+        drawAge(ctx, c.width, face, seed);
+        return c;
+      });
+      if (!c) continue;
       const t = new CanvasTexture(c);
       t.colorSpace = src.colorSpace;
       t.flipY = src.flipY;
@@ -319,27 +348,32 @@ function skinLike(face: Mtoon): Material | null {
   const src = face.map;
   const img = src?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
   if (!src || !img || !img.width || typeof document === 'undefined') return null;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const ctx = c.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return null;
-  ctx.drawImage(img, 0, 0, 64, 64);
-  // the forehead: between the brows and the hairline, over the middle
-  const d = ctx.getImageData(26, 16, 12, 8).data;
-  let r = 0;
-  let g = 0;
-  let b = 0;
-  const n = d.length / 4;
-  for (let i = 0; i < d.length; i += 4) {
-    r += d[i];
-    g += d[i + 1];
-    b += d[i + 2];
+  let fill = forehead.get(img);
+  if (!fill) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, 64, 64);
+    // the forehead: between the brows and the hairline, over the middle
+    const d = ctx.getImageData(26, 16, 12, 8).data;
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    const n = d.length / 4;
+    for (let i = 0; i < d.length; i += 4) {
+      r += d[i];
+      g += d[i + 1];
+      b += d[i + 2];
+    }
+    fill = `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`;
+    forehead.set(img, fill);
   }
   const flat = document.createElement('canvas');
   flat.width = flat.height = 4;
   const f = flat.getContext('2d');
   if (!f) return null;
-  f.fillStyle = `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`;
+  f.fillStyle = fill;
   f.fillRect(0, 0, 4, 4);
   const tex = new CanvasTexture(flat);
   tex.colorSpace = src.colorSpace;
@@ -466,16 +500,21 @@ export function plainShirt(scene: Object3D): void {
       if (!/Tops/i.test(n)) continue;
       const img = m.map?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
       if (!m.map || !img || !img.width) continue;
-      const c = document.createElement('canvas');
-      c.width = img.width;
-      c.height = img.height;
-      const ctx = c.getContext('2d', { willReadFrequently: true });
-      if (!ctx) continue;
-      ctx.drawImage(img, 0, 0);
-      const y0 = Math.round(c.height * 0.37);
-      const px = ctx.getImageData(0, y0, c.width, c.height - y0);
-      for (let i = 0; i < px.data.length; i += 4) for (let k = 0; k < 3; k++) px.data[i + k] = 255 - (255 - px.data[i + k]) * 0.22;
-      ctx.putImageData(px, 0, y0);
+      // (the same canvas every time: Hal is dressed again whenever he comes into view)
+      const c = drawnOnce(`shirt|${n}|${img.width}x${img.height}`, () => {
+        const c = document.createElement('canvas');
+        c.width = img.width;
+        c.height = img.height;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return null;
+        ctx.drawImage(img, 0, 0);
+        const y0 = Math.round(c.height * 0.37);
+        const px = ctx.getImageData(0, y0, c.width, c.height - y0);
+        for (let i = 0; i < px.data.length; i += 4) for (let k = 0; k < 3; k++) px.data[i + k] = 255 - (255 - px.data[i + k]) * 0.22;
+        ctx.putImageData(px, 0, y0);
+        return c;
+      });
+      if (!c) continue;
       const tex = new CanvasTexture(c);
       tex.colorSpace = m.map.colorSpace;
       tex.channel = m.map.channel;

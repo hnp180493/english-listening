@@ -5546,3 +5546,17 @@ Two bugs the owner hit had one shape: two parts of the game disagreeing about on
 - A failure prints the seed and the steps up to it (already the shortest prefix). Fast run: 3 seeds × 80 steps. `SIM_SEEDS=40 SIM_STEPS=250` for a long one, `SIM_SEED=n` to replay one seed, `SIM_STATS=1` for what a run did.
 - Found and fixed: (1) `d3Pending` (Zoe's three days) stayed open after the break-up, so her chat said "three days" to an ex and, when they got together again, the standing was the old deadline with no `since` (old notes revived the break-up); a Zoe break-up now settles it. (2) `leftOverExposure` was "ever": a later break-up of the learner's own, after Zoe came back, was blamed on Max in her chat, skipped the week's wait and kept the way-back wait; `exposureLeft` is now the exposure code of the LAST Zoe break-up only (`maxDrama.ts`, tests in `features/chat/standingStale.test.ts`).
 - Cannot reach: Westbay's people (met in the city, not walked here), the 3D stage, the real clock's sleeps (`gameClock` shifts), AI texts (the quiet review, texts that make somebody cold), the learner's real chat memory (a synthetic memory is checked), anything drawn.
+
+## 40. A dressing read the whole face back (2026-12-18)
+
+The town's CPU per frame rose after the old went to VRoid (viewer-elders). Measured with `scripts/town-perf.mjs --cpu
+--names --only city --secs 40` (V8 profile; new `--cpu` option) on 9bb01979, on main, and on main with the fix:
+- `ageFace` → `bareScalp` / `scalpMesh` → `skinLike` (`three/chars/vrmAge.ts`) ran at every dressing of an older or
+  bald face: draw the whole face texture to a canvas, `getImageData` it, a pixel loop (the bald scalp), a second read
+  for the forehead colour. People are dressed again each time they come into view, so it repeated.
+- Total `wearVrm` time over the 40 s walk: 1.57 s (9bb01979) → 3.97 s (main), of which `getImageData` alone was
+  3.3 s. With the fix: 0.95 s, `ageFace` and `getImageData` gone from the profile.
+- Fix: the drawn canvas is kept per face (`drawnOnce`, the last 8), as is Hal's plain shirt, and the forehead colour
+  per canvas. Each dressing makes a new texture from the same canvas (an upload only).
+- The other cause named, `sim`: not seen. Two runs of one build differ by 2×, from the other sessions' load on this
+  machine (4–8 frames a second), so a 0.6 ms change in `sim` cannot be told from noise here.

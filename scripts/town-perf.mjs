@@ -14,6 +14,7 @@
  *                                                      default: on a software renderer it always steps down, and
  *                                                      switching shadows off recompiles every shader, in both builds)
  *   … --names                                          build unminified (function names in long frames and --alloc)
+ *   … --cpu                                            sample the CPU over the walk (V8 profiler); print the top functions by self and inclusive time
  *   … --alloc                                          sample the JS allocations over the walk; print the top places
  *
  * The build is `vite build` with VITE_TOWN_PROBE=1 into dist-probe/ (src/features/town/three/probe.ts): the shipped
@@ -59,6 +60,7 @@ const SRC = opt('src', '.');
 const DIST = opt('dist', 'dist-probe');
 const NAMES = has('names');
 const ALLOC = has('alloc');
+const CPU = has('cpu');
 const ADAPTIVE = has('adaptive');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -296,7 +298,12 @@ async function walk(kind) {
       await send('HeapProfiler.enable');
       await send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMinorGC: true });
     }
-    if (!ALLOC) await send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-v8.gc', transferMode: 'ReportEvents' });
+    if (CPU) {
+      await send('Profiler.enable');
+      await send('Profiler.setSamplingInterval', { interval: 400 });
+      await send('Profiler.start');
+    }
+    if (!ALLOC && !CPU) await send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-v8.gc', transferMode: 'ReportEvents' });
     await sleep(300);
     const syncPage = await run(`(console.timeStamp('perf-sync'), performance.now())`);
     const wallAt = await run(`Date.now()`);
@@ -370,8 +377,36 @@ async function walk(kind) {
       walkNode(profile.head, []);
       allocTop = { totalMb: +(total.b / 1048576).toFixed(1), top: [...self].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, b]) => `${(b / 1048576).toFixed(1)} MB  ${k}`) };
     }
+    let cpuTop = null;
+    if (CPU) {
+      const { profile } = await send('Profiler.stop');
+      const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+      const parent = new Map();
+      for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+      const self = new Map();
+      const incl = new Map();
+      const label = (n) => `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.split('/').pop()}:${n.callFrame.lineNumber + 1}`;
+      let total = 0;
+      profile.samples.forEach((id, i) => {
+        const dt = (profile.timeDeltas[i] ?? 0) / 1000;
+        total += dt;
+        const n = byId.get(id);
+        if (!n) return;
+        const k = label(n);
+        self.set(k, (self.get(k) ?? 0) + dt);
+        const seen = new Set();
+        for (let q = id; q !== undefined; q = parent.get(q)) {
+          const kk = label(byId.get(q));
+          if (seen.has(kk)) continue;
+          seen.add(kk);
+          incl.set(kk, (incl.get(kk) ?? 0) + dt);
+        }
+      });
+      const top = (m, k) => [...m].sort((a, b) => b[1] - a[1]).slice(0, k).map(([n, ms]) => `${ms.toFixed(0)} ms  ${n}`);
+      cpuTop = { totalMs: Math.round(total), self: top(self, 35), inclusive: top(incl, 45) };
+    }
     const traced = new Promise((r) => (traceDone = r));
-    if (!ALLOC) await send('Tracing.end');
+    if (!ALLOC && !CPU) await send('Tracing.end');
     else traceDone?.();
     await Promise.race([traced, sleep(20000)]);
     const from = P.readyAt;
@@ -426,6 +461,7 @@ async function walk(kind) {
       fetchedMidWalk: { byKind, list: network.filter((f) => kindOf(f.url) !== 'audio').slice(0, 40) },
       steps: log,
       alloc: allocTop,
+      cpu: cpuTop,
       engineStats: P.stats,
       errors: errors.slice(0, 8),
     };
@@ -460,6 +496,7 @@ try {
         `  long tasks/min ${r.longTasksPerMin}; GC/min ${r.gc.perMin} (${r.gc.totalMs} ms, ${r.gc.over5ms.length} over 5 ms); alloc ${r.heap.allocKbPerFrame} kB/frame; calls ${r.draw.callsAvg} avg / ${r.draw.callsMax} max, tris ${r.draw.trisAvg}; programs mid-walk ${r.programsMidWalk.count}; React ${r.react.commitsPerSec}/s; fetched ${JSON.stringify(r.fetchedMidWalk.byKind)}`,
     );
     if (r.errors.length) console.log('  errors:', r.errors);
+    if (r.cpu) console.log(`  cpu profile (${r.cpu.totalMs} ms sampled)\n  -- self:\n   ${r.cpu.self.join('\n   ')}\n  -- inclusive:\n   ${r.cpu.inclusive.join('\n   ')}`);
     if (r.alloc) console.log(`  allocations (sampled, ${r.alloc.totalMb} MB):\n   ${r.alloc.top.slice(0, 25).join('\n   ')}`);
   }
 } finally {
