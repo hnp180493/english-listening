@@ -4343,7 +4343,7 @@ English strings were written by the same model that wrote the code.
   everything opaque: wherever the town covers it the GPU skips it, so the follow camera (which sees almost no sky)
   pays next to nothing. It shows, from what the town already knows: the palettes' top and horizon colours along the
   height of the VIEW (a tilted cinema shot now has its horizon where the land ends), the horizon colour kept to a thin band
-  (`vaultMix`: past half the top's colour by 6° up) so a camera looking down on the town still sees blue at noon; the sun as a disc with a glow,
+  (`vaultMix`: past half the top's colour by 7° up) so a camera looking down on the town still sees blue at noon; the sun as a disc with a glow,
   lowered to the horizon as its light fades at dawn and dusk (`skySun`: the shadows' sun never goes under 14°); the
   coral band on the sun's side at dawn and dusk; the moon's disc and halo and twinkling stars at night (none through
   cloud or rain); a few drifting wisps of cloud, more and greyer under cloud; the town's warm light just over the
