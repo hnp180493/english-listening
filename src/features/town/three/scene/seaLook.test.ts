@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { CITY_WORLD } from '../../../../data/cityWorld';
 import { TOWN_WORLD } from '../../../../data/townWorld';
 import { groundOf } from './coords';
-import { f } from './sea';
+import { f, makeSeaMaterial } from './sea';
+import { makeMaterials } from './materials';
 import { SEA_LEVEL, seaDepthOf } from './seaDepth';
 import { BUOYS, pickAfloat, SAILS } from './seaLife';
-import { depthCode, depthOfCode, glintLook, SEA_STOPS, seaColour, SLOPE_MAX, WAVE_MAX, waveHeight, waveSlope, WAVES } from './seaLook';
+import { depthCode, depthOfCode, glintLook, seaSkyLook, SKY_ON_SEA, SEA_STOPS, seaColour, SLOPE_MAX, WAVE_MAX, waveHeight, waveSlope, WAVES } from './seaLook';
 import { WATER_LEVEL } from './terrain';
 
 const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -202,5 +203,35 @@ describe('the sea: shader numbers', () => {
     expect(f(2)).toBe('2.0');
     expect(f(1.9999999)).toBe('2.0');
     expect(f(0.25)).toBe('0.25');
+  });
+});
+
+describe('the sky on the sea', () => {
+  const dusk = { top: [0.45, 0.5, 0.7] as [number, number, number], low: [0.95, 0.75, 0.6] as [number, number, number], glow: 0.8, glowColour: [1, 0.55, 0.45] as [number, number, number], sun: { x: 3, y: 0.2, z: 4 } };
+  it('mirrors the dome: its colours in linear light, scaled, and the sun bearing on the ground', () => {
+    const s = seaSkyLook(dusk);
+    // white stays white (times the scale); a mid grey goes darker in linear light
+    expect(seaSkyLook({ ...dusk, top: [1, 1, 1] }).top).toEqual([SKY_ON_SEA, SKY_ON_SEA, SKY_ON_SEA]);
+    expect(s.top[0]).toBeLessThan(0.45 * SKY_ON_SEA);
+    expect(s.top[0]).toBeGreaterThan(0.1 * SKY_ON_SEA);
+    // the horizon lighter than the vault at dusk, the band's strength passed on
+    expect(s.low[0]).toBeGreaterThan(s.top[0]);
+    expect(s.glow[3]).toBeCloseTo(0.8);
+    expect(s.sunXZ[0]).toBeCloseTo(0.6);
+    expect(s.sunXZ[1]).toBeCloseTo(0.8);
+    // a sun straight up has no bearing: a fixed one, never NaN
+    expect(seaSkyLook({ ...dusk, sun: { x: 0, y: 1, z: 0 } }).sunXZ).toEqual([0, 1]);
+  });
+  it('the sea shader reads those colours by the reflected view, not one flat sky colour', () => {
+    const shared = makeMaterials().shared;
+    const m = makeSeaMaterial(shared);
+    const sh = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <common>\n#include <worldpos_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <normal_fragment_maps>\n#include <roughnessmap_fragment>\n#include <emissivemap_fragment>' };
+    m.onBeforeCompile(sh as never, null as never);
+    expect(sh.uniforms.uSeaSkyTop).toBe(shared.seaSky.top);
+    expect(sh.uniforms.uSeaSkyLow).toBe(shared.seaSky.low);
+    expect(sh.uniforms.uSeaGlow).toBe(shared.seaSky.glow);
+    expect(sh.uniforms.uSeaSun).toBe(shared.seaSky.sun);
+    expect(sh.fragmentShader).toContain('mix(uSeaSkyLow, uSeaSkyTop, 1.0 - pow(1.0 - seaUp, 6.0))');
+    expect(sh.fragmentShader).not.toContain('uSkyRefl * seaFr');
   });
 });

@@ -3366,7 +3366,7 @@ and the backdrop's sea, so the two read as one. Its numbers are pure and tested 
 - **light**: glitter where the sun (by night the moon) is reflected off the wavelets towards the eye, in the hour's
   colour (`Shared.glint` / `glintColour`, set by `world3d.ts paintGlint` from `glintLook`: warm white at noon, gold at
   dawn and dusk, silver from the moon, none at the hand-over, little under cloud), and the sky's colour on the far
-  water at a grazing look (fresnel, the weather's `uSkyRefl`). The material itself is rough (0.72): with a smooth one
+  water at a grazing look (fresnel; since 2026-12-18 the dome's own colours, see "The sea mirrors the dome" below). The material itself is rough (0.72): with a smooth one
   the sun's own specular off the waved normal glared white over the whole sea and the lakes at dusk. The glitter is
   physical, so it shows only on the side of the light: with the default camera the noon sun and much of the moon's
   arc are behind the viewer and the water shows its colours and waves without a glitter path;
@@ -4377,6 +4377,16 @@ Owner, next to AFK City: "nhà/toà nhà/landmark, công trình đặc biệt". 
   like a stair, a lit ring every third floor, a planted crown and a beacon. Seen only (outside the map, no colliders);
   the far city leaves their ground clear (`heroKeep`); their lights get the night halo (`heroLights`).
 - Seen by nobody on a screen: an agent only rendered the geometry flat-shaded on the CPU (no facade shader).
+
+### The sea mirrors the dome (2026-12-18)
+
+- The sea's sky sheen was one flat colour (the weather's `uSkyRefl`, the palette's top). It now looks the sky up the way the
+  dome draws it: `Shared.seaSky` holds the dome's top and horizon colours and its dawn/dusk band (`seaLook.ts
+  seaSkyLook`: linear light, times `SKY_ON_SEA` 0.75) and the sun's bearing, set with the dome in `TownScene.setSky`.
+- The shader reflects the view off a gentler copy of the waved normal, takes the height of that ray through the same
+  curve as the dome (`vaultMix`), and adds the coral band on the sun's side. A sunset now lays pink and gold streaks on
+  the water towards the sun; the far sea pales into the horizon at noon; at night it stays the dark navy it was.
+- Same cost: four uniforms, a dozen arithmetic lines a pixel, no texture, no extra pass.
 
 ## 28. Westbay's streets: traffic, lights, police and the scanner (2026-11-27)
 

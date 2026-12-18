@@ -152,3 +152,31 @@ export function glintLook(g: GlintIn): { r: number; g: number; b: number; w: num
   const w = clamp(g.strength) * (1 - night) * (1 - 0.85 * cloud) * 0.75;
   return { r: c[0], g: c[1], b: c[2], w };
 }
+
+/** How much of the sky's own light the water gives back at a grazing look (the fresnel term does the rest). */
+export const SKY_ON_SEA = 0.75;
+
+/** sRGB 0 … 1 → linear (the water's light is added before the colour-space step). */
+const lin = (c: number): number => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+
+export interface SeaSkyIn {
+  /** The dome's vault overhead and at the horizon, and its dawn/dusk band (skyDome.ts DomeLook, sRGB 0 … 1). */
+  top: [number, number, number];
+  low: [number, number, number];
+  glow: number;
+  glowColour: [number, number, number];
+  /** Towards the sun as the dome shows it. */
+  sun: { x: number; y: number; z: number };
+}
+
+/**
+ * The sky the sea mirrors (sea.ts): the dome's own top and horizon colours and its coral band, in linear light and
+ * scaled by SKY_ON_SEA, and the sun's bearing on the ground (unit x, z) so the band shows on the water on the sun's
+ * side. The shader looks the colour up by the height of the reflected view, as the dome does (vaultMix).
+ */
+export function seaSkyLook(s: SeaSkyIn): { top: number[]; low: number[]; glow: number[]; sunXZ: [number, number] } {
+  const k = (c: readonly number[]) => c.map((v) => lin(Math.max(0, Math.min(1, v))) * SKY_ON_SEA);
+  const h = Math.hypot(s.sun.x, s.sun.z);
+  const sunXZ: [number, number] = h > 1e-4 ? [s.sun.x / h, s.sun.z / h] : [0, 1];
+  return { top: k(s.top), low: k(s.low), glow: [...k(s.glowColour), Math.max(0, Math.min(1, s.glow))], sunXZ };
+}

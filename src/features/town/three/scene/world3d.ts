@@ -26,7 +26,7 @@ import { makeSearchlights, type Searchlights } from './searchlights';
 import type { CloudLight } from './clouds';
 import { NOON_SUN, stepSun, type Vec3 } from '../../../../core/town/sunPath';
 import { srgb01 } from './skyLook';
-import { glintLook } from './seaLook';
+import { glintLook, seaSkyLook } from './seaLook';
 import { gradeNow } from './gradeLook';
 import { emptySlots, LAMP_FADE_S, stepLampSlots, type LampSlot } from './lampSlots';
 import type { GfxFlags } from '../../../../core/town/graphics';
@@ -727,6 +727,13 @@ export class TownScene {
   setSky(look: DomeLook, t: number): void {
     this.dome.set(look);
     this.dome.tick(t);
+    // the sea mirrors the same sky (sea.ts)
+    const m = seaSkyLook({ top: look.top, low: look.low, glow: look.glow, glowColour: look.glowColour, sun: look.sun });
+    const ss = this.mats.shared.seaSky;
+    ss.top.value.setRGB(m.top[0], m.top[1], m.top[2]);
+    ss.low.value.setRGB(m.low[0], m.low[1], m.low[2]);
+    ss.glow.value.set(m.glow[0], m.glow[1], m.glow[2], m.glow[3]);
+    ss.sun.value.set(m.sunXZ[0], m.sunXZ[1]);
   }
 
   /** The light's direction as the shadows are drawn now (unit, towards it). */

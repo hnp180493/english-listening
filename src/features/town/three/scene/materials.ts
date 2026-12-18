@@ -2,7 +2,7 @@
 // geometry, the glass of windows and the bulbs of lamps (they glow at night), the swaying material of trees, tufts
 // and flowers, and the animated water. Time and sway come in as shared uniforms set once a frame.
 
-import { AdditiveBlending, Color, Vector4, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, type IUniform, type Material, type WebGLProgramParametersWithUniforms } from 'three';
+import { AdditiveBlending, Color, Vector2, Vector4, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, type IUniform, type Material, type WebGLProgramParametersWithUniforms } from 'three';
 import { C } from './palette3d';
 import { addWeather, makeWeatherUniforms, type WeatherUniforms } from './weather3d';
 import { makeSeaMaterial } from './sea';
@@ -59,6 +59,12 @@ export interface Shared {
   glintColour: IUniform<Color>;
   /** 1 in Westbay: at night only some windows are lit, each its own warm or cool white (the glass's own number, Merge seed); 0 in the town: all alike. */
   winVar: IUniform<number>;
+  /**
+   * The sky the sea mirrors (sea.ts, seaLook.ts seaSkyLook; world3d.ts setSky sets it from the dome): the vault
+   * overhead and at the horizon (linear), the dawn/dusk band (rgb linear, w = how strong) and the sun's bearing on the
+   * ground (x, z unit).
+   */
+  seaSky: { top: IUniform<Color>; low: IUniform<Color>; glow: IUniform<Vector4>; sun: IUniform<Vector2> };
 }
 
 /** The water's colour at the shoreline and out in the middle (terrain.ts paints between them; the shader reads it back). */
@@ -407,7 +413,7 @@ function addWater(shader: WebGLProgramParametersWithUniforms, shared: Shared): v
 }
 
 export function makeMaterials(): Materials {
-  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, tunnel: { value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, weather: makeWeatherUniforms(), facadeLite: { value: 0 }, glowWin: { value: 0 }, moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 } };
+  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, tunnel: { value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, weather: makeWeatherUniforms(), facadeLite: { value: 0 }, glowWin: { value: 0 }, moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 }, seaSky: { top: { value: new Color(0, 0, 0) }, low: { value: new Color(0, 0, 0) }, glow: { value: new Vector4(0, 0, 0, 0) }, sun: { value: new Vector2(0, 1) } } };
   // dithering OFF — three's default screen dither crawled as salt-and-pepper on night walls (owner 2026-12-11)
   const std = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, dithering: false });
   std.onBeforeCompile = (s) => {
