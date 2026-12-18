@@ -103,7 +103,7 @@ export function giftReaction(taste: GiftTaste, resident: string, romantic = fals
 
 // ───────────────────────── the Sổ tay ─────────────────────────
 
-export type NextStatus = 'ready' | 'hearts' | 'home' | 'done' | 'none';
+export type NextStatus = 'ready' | 'hearts' | 'home' | 'done' | 'none' | 'blocked';
 
 export interface JournalNext {
   status: NextStatus;
@@ -140,10 +140,12 @@ function relistenOf(progress: TownProgress, placeId: string, now: number): { ord
   return due ? { order: due.episode.order, title: due.episode.title, gold: !!due.episode.gold } : null;
 }
 
-function journalNext(progress: TownProgress, placeId: string, now: number, resident: string, hearts: number): JournalNext {
+function journalNext(progress: TownProgress, placeId: string, now: number, resident: string, hearts: number, blocked: string | null): JournalNext {
   const list = storiesOfPlace(placeId);
   if (list.length === 0) return { status: 'none', order: null, title: null, text: tl`${resident} chưa có chuyện để kể.` };
   const next = nextEpisode(progress, placeId, now);
+  // somebody who will not talk to the learner now: the episode is not "ready", the reason is (core/town/episodeBlock)
+  if (next && blocked) return { status: 'blocked', order: next.episode.order, title: next.episode.title, text: blocked };
   if (next) return { status: 'ready', order: next.episode.order, title: next.episode.title, text: tl`Sẵn sàng nghe Tập ${next.episode.order}: ${next.episode.title}` };
   const open = list.find((e) => !isEpisodeFinished(episodeProgress(progress, e.id)));
   if (!open) return { status: 'done', order: null, title: null, text: tl`Đã nghe hết ${list.length} tập chuyện của ${resident}.` };
@@ -157,7 +159,7 @@ function journalNext(progress: TownProgress, placeId: string, now: number, resid
 }
 
 /** One resident's page of the Sổ tay. */
-export function residentJournal(progress: TownProgress, placeId: string, now: number): ResidentJournal {
+export function residentJournal(progress: TownProgress, placeId: string, now: number, blocked: string | null = null): ResidentJournal {
   const resident = townPlace(placeId)?.resident ?? '';
   const friend = friendView(progress, placeId);
   const facts = (residentArc(placeId)?.facts ?? []).filter((f) => f.vi.trim() && knowsFact(progress, f.id));
@@ -182,7 +184,7 @@ export function residentJournal(progress: TownProgress, placeId: string, now: nu
     about: facts.filter((f) => !f.id.startsWith('you:')),
     remembers: facts.filter((f) => f.id.startsWith('you:')),
     gifts,
-    next: journalNext(progress, placeId, now, resident, friend.hearts),
+    next: journalNext(progress, placeId, now, resident, friend.hearts, blocked),
     relisten: relistenOf(progress, placeId, now),
     choices,
   };

@@ -422,6 +422,7 @@ const activities: Record<string, string> = {
   '{} muốn kể bạn nghe một chuyện: {}.': '{0} wants to tell you something: {1}.',
   'Đến hạn nghe lại chuyện riêng: {}. Nghe lại đúng hẹn để nhớ lâu, không bắt buộc.': 'Time to listen again to the private story: {0}. Listening again on time helps you remember; it is not required.',
   'Nghe lại chuyện riêng': 'Listen to the private story again',
+  'Chưa tiếp bạn': 'Not talking to you yet',
 };
 
 export default activities;

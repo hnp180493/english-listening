@@ -10,10 +10,12 @@ import { useTownOverview, useTownProgress } from '../../../core/town/store';
 import { dueRelisten } from '../../../core/town/episodes';
 import { goldNow } from '../../../core/town/goldNow';
 import { goldWhy } from '../goldText';
+import { blockText } from '../blockText';
+import { blockFor } from '../blockFor';
 import { useAiStatus } from '../../../core/ai';
 import { useTownLife } from '../../../core/town/lifeStore';
 import { canChatWith } from '../../chat/access';
-import { TOWN_PLACES } from '../../../data/town';
+import { TOWN_PLACES, townPlace } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
 import { Hearts, HeartIcon, Portrait } from '../art';
 import { goldText, heartsText, residentJournal, toNextText } from '../friends/friendModel';
@@ -34,6 +36,7 @@ function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
   const overview = useTownOverview();
   const ui = useTownUi();
   const progress = useTownProgress();
+  const life = useTownLife();
   const [now] = useState(() => Date.now());
   // the closest friends first, then the town's order
   const rows = [...overview.places].sort((a, b) => b.friend.points - a.friend.points);
@@ -49,6 +52,7 @@ function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
                 <span className="town-journal-sub">
                   {p.friend.points > 0 ? `${heartsText(p.friend.hearts, p.friend.gold)} · ${tr(p.friend.title)}` : 'Chưa quen'}
                   {p.friendEpisode ? tl` · Tập ${p.friendEpisode.order} cần ${p.friendEpisode.hearts ?? p.friend.hearts} tim` : ''}
+                  {blockFor(life, p.place.id, now) ? ` · ${tr('Chưa tiếp bạn')}` : ''}
                   {dueRelisten(progress, p.place.id, now) ? ` · ${tr('Có tập nghe lại')}` : ''}
                 </span>
               </span>
@@ -79,7 +83,8 @@ function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; on
   const life = useTownLife();
   const aiOn = useAiStatus().configured;
   const [now] = useState(() => Date.now());
-  const j = residentJournal(progress, placeId, now);
+  const block = blockFor(life, placeId, now);
+  const j = residentJournal(progress, placeId, now, block ? blockText(block, townPlace(placeId)?.resident ?? '') : null);
   // "Nhắn tin" only once it can be used (an AI key, close enough: features/chat/access); otherwise not shown at all
   const chatOpen = aiOn && canChatWith(placeId, progress, life, now);
   const backRef = useRef<HTMLButtonElement>(null);

@@ -4,6 +4,7 @@
 import type { FriendView } from '../../../core/town/friendship';
 import type { PlaceView } from '../../../core/town/overview';
 import { lockText } from '../friends/friendModel';
+import { blockText } from '../blockText';
 import { TOWN_WORLD, type PlaceId, type TownWorld } from '../../../data/townWorld';
 import { ACTIVITIES, type ActivityId } from '../activities/types';
 import type { MapResident, Marker, TravelTarget } from '../engine/stage';
@@ -54,7 +55,8 @@ export function badgeLegend(badges: Readonly<Record<string, Marker>>, suggested:
  * What waits at a place (its resident): an episode to hear, a re-listen that is due, the next episode waiting for
  * friendship ("Tập 3 · Cần 4 tim"), new lines; null for nothing to say.
  */
-export function waitingAt(p: Pick<PlaceView, 'episode' | 'marker' | 'stats' | 'built' | 'homeEpisode'> & Partial<Pick<PlaceView, 'friendEpisode' | 'place'>>): string | null {
+export function waitingAt(p: Pick<PlaceView, 'episode' | 'marker' | 'stats' | 'built' | 'homeEpisode'> & Partial<Pick<PlaceView, 'friendEpisode' | 'place' | 'blocked'>>): string | null {
+  if (p.blocked) return blockText(p.blocked, p.place?.resident ?? '');
   if (p.episode) return `${tr(p.episode.mode === 'relisten' ? 'Nghe lại tập' : 'Tập')} ${p.episode.order} · ${tr(p.episode.title)}`;
   if (p.friendEpisode) return tl`Tập ${p.friendEpisode.order} · ${lockText(p.friendEpisode, p.place?.resident ?? '')}`;
   if (p.stats.total === 0) return null;

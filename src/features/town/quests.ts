@@ -15,6 +15,7 @@ import { TOWN_PLACES } from '../../data/town';
 import { episodeWaitingForFriend, episodeWaitingForHome } from '../../core/town/episodes';
 import type { TownProgress } from '../../core/town/progress';
 import { friendHearts } from '../../core/town/friendship';
+import { blockText } from './blockText';
 
 export interface Quest {
   /** Stable while it is the same thing to do (the followed one is kept by it). */
@@ -125,10 +126,13 @@ export function townQuests(
  * When no quest is open, the next step the learner can take to open a story: a house to build for a resident whose next
  * episode waits for it, or friendship (hearts or facts) for one whose episode waits for that. Null when nothing waits.
  */
-export function waitingQuest(progress: TownProgress): Quest | null {
+export function waitingQuest(progress: TownProgress, places: readonly PlaceView[] = []): Quest | null {
   // every resident who waits, the one nearest to opening (a house is the nearest; then the fewest hearts to go)
   const options: { gap: number; quest: Quest }[] = [];
+  // whoever will not talk to the learner now: no hint to build or befriend for them, just why they wait (a quest nobody can do is never the guide)
+  const shut = places.filter((v) => v.blocked);
   for (const p of TOWN_PLACES) {
+    if (shut.some((v) => v.place.id === p.id)) continue;
     const who = p.resident;
     const id = p.id as PlaceId;
     if (episodeWaitingForHome(progress, p.id)) {
@@ -143,7 +147,10 @@ export function waitingQuest(progress: TownProgress): Quest | null {
     }
   }
   options.sort((a, b) => a.gap - b.gap);
-  return options[0]?.quest ?? null;
+  if (options[0]) return options[0].quest;
+  const v = shut[0];
+  if (!v?.blocked) return null;
+  return { id: `hint:blocked:${v.place.id}`, tag: tr('Gợi ý'), title: blockText(v.blocked, v.place.resident), step: tr('Làm việc khác trong lúc chờ'), target: null };
 }
 
 export interface CityQuestInput {

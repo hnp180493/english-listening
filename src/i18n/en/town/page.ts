@@ -1020,6 +1020,11 @@ const page: Record<string, string> = {
   'Nghe đoạn này': 'Listen to this part',
   'Chưa đúng. Nghe lại đoạn này rồi chọn lại nhé.': 'Not right. Listen to this part again and choose again.',
   'Xem từng câu': 'See it line by line',
+  '{} đang giận, chưa tiếp bạn': '{0} is angry and not seeing you yet',
+  '{} đang giận, chưa tiếp bạn (còn khoảng {} ngày)': '{0} is angry and not seeing you yet (about {1} {1|day|days} left)',
+  '{} cần thời gian nghĩ, chưa kể chuyện': '{0} needs time to think and is not telling stories yet',
+  '{} cần thời gian nghĩ, chưa kể chuyện (còn khoảng {} ngày)': '{0} needs time to think and is not telling stories yet (about {1} {1|day|days} left)',
+  'Làm việc khác trong lúc chờ': 'Do something else while you wait',
 };
 
 export default page;

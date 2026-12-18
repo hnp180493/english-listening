@@ -67,6 +67,9 @@ import { approachForDelivery } from './engine/deliveryWalk';
 import { ambushFocus, rightHere, useAmbush } from './romance/useAmbush';
 import { maxFocus, useMaxDrama } from './romance/useMaxDrama';
 import { liveMaxClock } from '../../core/town/maxClock';
+import { blockOverview } from '../../core/town/episodeBlock';
+import { blockText } from './blockText';
+import { blockFor } from './blockFor';
 import { MAX, maxClosedLine, maxShopNow } from '../../core/town/maxDrama';
 import { deliverySeconds } from '../../core/town/delivery';
 import { pastFact } from '../../core/town/romance';
@@ -286,6 +289,7 @@ function FlatTown({ places, suggested, offer, onTalk }: { places: readonly TownP
                   {p.built ? p.place.name : 'Ở nhà trọ'}
                   {p.episode ? ` · ${tr(p.episode.mode === 'relisten' ? 'Nghe lại tập' : 'Tập')} ${p.episode.order}: ${tr(p.episode.title)}` : ''}
                   {!p.episode && p.friendEpisode ? tl` · Tập ${p.friendEpisode.order}: ${lockText(p.friendEpisode, p.place.resident).toLowerCase()}` : ''}
+                  {p.blocked ? ` · ${blockText(p.blocked, p.place.resident)}` : ''}
                   {p.friend.hearts > 0 ? tl` · ${p.friend.hearts} tim` : ''}
                 </span>
               </span>
@@ -308,7 +312,22 @@ const LISTEN_LINK = /^(thing:(bench-[0-9]{1,2}|radio|bus)|event:[a-z]{2,12}|seas
 
 export default function TownPage() {
   const theme = useTownTheme();
-  const overview = useTownOverview();
+  const overviewRaw = useTownOverview();
+  // the learner's character and book (docs/town.md §15); also what decides whose episodes are shut now
+  const life = useTownLife();
+  // whose episodes cannot be taken now (Max's shop shut after S8, somebody's days apart): never suggested, never on the
+  // guide, the main button or the map; the reason shows where the episode would (core/town/episodeBlock, docs/town.md §43)
+  const [blockTick, setBlockTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setBlockTick((n) => n + 1), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const overview = useMemo(() => {
+    const now = Date.now();
+    return blockOverview(overviewRaw, (id) => blockFor(life, id, now));
+    // (the tick re-reads it as the game's days pass)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overviewRaw, life, blockTick]);
   // the town's one real measure (docs/town.md §13), shown only in "Thị trấn này để làm gì?"
   const progressNow = useTownProgress();
   const typedMeasure = typedMeasureText(typedTotals(progressNow));
@@ -439,7 +458,6 @@ export default function TownPage() {
   const look = useMemo(() => ({ hat, outfit, pet }), [hat, outfit, pet]);
   // the learner's own character (docs/town.md §15): the player's model, room and portrait use it. Set while rendering
   // (it only changes a module's look, idempotent): the stage, a child, applies its state before this page's effects.
-  const life = useTownLife();
   // married life (docs/marriage-plan.md §3): a day the town was opened is a day seen (a day away is never neglect)
   useEffect(() => markSeenToday(), []);
   // the clock of the page's day-bound things, re-read every minute (the Saturday's guest, the children's ages)
@@ -589,7 +607,7 @@ export default function TownPage() {
     const list = townQuests(overview.places, suggested?.place.id ?? null, townStory, jobs, relistens);
     // nothing open: say what would open the next story (quests.ts waitingQuest), so the learner knows what to do
     if (list.length === 0) {
-      const hint = waitingQuest(loadTownProgress());
+      const hint = waitingQuest(loadTownProgress(), overview.places);
       if (hint) return [hint];
     }
     return list;

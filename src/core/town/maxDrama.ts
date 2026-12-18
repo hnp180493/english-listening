@@ -368,6 +368,17 @@ export function maxShopNow(life: TownLife, now: number, clock: MaxClock): ShopNo
   return { kind: 'open' };
 }
 
+/**
+ * Game milliseconds left of a shut shop whose end is a known time: the days after S8 (14 hit, 7 soft). null when the wait
+ * ends with something the learner does (the dates after S1) or the shop is not shut after S8.
+ */
+export function maxClosedDaysLeft(life: TownLife, clock: MaxClock): number | null {
+  const s8 = s8Facts(life);
+  if (!s8) return null;
+  const days = s8.hit ? SHOP_CLOSED_AFTER_S8.hit : SHOP_CLOSED_AFTER_S8.soft;
+  return Math.max(0, days * GAME_DAY_MS - clock.since(s8.event));
+}
+
 /** The shop is shut to the learner now (the talk and the gifts stop there). */
 export const maxClosedNow = (life: TownLife, now: number, clock: MaxClock): boolean => maxShopNow(life, now, clock).kind === 'closed';
 
