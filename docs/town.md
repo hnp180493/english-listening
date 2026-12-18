@@ -2950,6 +2950,7 @@ browser voice of the customer's sex plays; never a paid request (`browserOnly`).
   verdict and is spoken in the resident's voice (`browserOnly`: the clip if it exists, else the browser voice, never
   paid). After a right tray the next customer waits for the thanks at most 0.9 s past the usual 0.9 s; after a miss it
   plays while the order's reveal (unchanged: text, meaning, right tray, "Nghe lại", "Rõ từng từ") waits for the learner.
+- **Quiet from tier 5** (owner 2026-12-18: "đến độ khó từ 5 trở đi thì khi đặt thành công đừng để nhân vật nói mà qua luôn món mới"): a RIGHT tray of a tier-5 or tier-6 order (`cafe.ts QUIET_RIGHT_FROM_TIER`, `customerReacts`) gets no reaction line, shown or spoken; the "Đúng rồi! +N" flashes 0.25 s (`NEXT_QUIET_MS`) and the next customer says their order. Tiers 1–4, and every miss or late tray at any tier, are unchanged. The patience of the next order starts when it has been said, as before.
 - **A menu that opens**: 12 tiles at the start, +4 at 12 right trays over all shifts (cappuccino, lemonade, croissant,
   brownie), +4 at 36 (hot chocolate, smoothie, bagel, salad), +4 at 80 (large latte, large iced tea, extra shot, oat milk):
   `cafe.ts MENU_UNLOCK_RIGHT`, `menuStage` (sum of the stored per-order `ok`, so it only grows on merge). `availableOrders`

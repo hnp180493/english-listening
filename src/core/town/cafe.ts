@@ -364,6 +364,16 @@ export const COMBO_PRAISE_AT = 5;
  * COMBO_PRAISE_AT in a row, every third one), else, from a regular, a warmer thanks half of the time, else plain thanks.
  * `combo`: the run INCLUDING this tray. Deterministic from the seed and the customer's place.
  */
+/**
+ * From this tier up (owner, 2026-12-18: "đến độ khó từ 5 trở đi thì khi đặt thành công đừng để nhân vật nói mà qua luôn
+ * món mới") a RIGHT tray gets no spoken or shown reaction: the next customer comes at once. A miss or a late tray
+ * keeps everything (the learning part).
+ */
+export const QUIET_RIGHT_FROM_TIER = 5;
+
+/** Does the customer answer this serve? Not a right one at tier 5 and up. */
+export const customerReacts = (tier: number, outcome: ShiftLine['outcome']): boolean => outcome !== 'right' || tier < QUIET_RIGHT_FROM_TIER;
+
 export function reactionKind(outcome: ShiftLine['outcome'], combo: number, regular: boolean, seed: number, n: number): CafeReactionKind {
   if (outcome === 'wrong') return 'nope';
   if (outcome === 'late') return 'late';

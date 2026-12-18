@@ -32,6 +32,7 @@ import {
   patienceUsed,
   pickReaction,
   reactionKind,
+  customerReacts,
   rightToNextStage,
   runPatience,
   type PatienceClock,
@@ -117,6 +118,8 @@ const NEXT_RIGHT_MS = 900;
  * still saying their line); this long at most (ms), for a voice that never reports its end.
  */
 const THANKS_MAX_MS = 8000;
+/** A quiet right tray (tier 5 and up, cafe.ts QUIET_RIGHT_FROM_TIER): the verdict flashes this long (ms), then the next customer. */
+const NEXT_QUIET_MS = 250;
 /** The customer says the correction this long after the first line has ended (ms). */
 const THEN_AFTER_MS = 1300;
 /** The part of the patience gone when the customer starts to look worried. */
@@ -418,7 +421,8 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
       setMore(false);
       setShift(after);
       // the customer answers in their own voice (a few variants each, from the shift's seed)
-      const reaction = pickReaction(CAFE_REACTIONS, o.placeId, reactionKind(line.outcome, after.combo, isRegular(cafeRef.current, o.placeId), s.seed, s.lines.length), s.seed, s.lines.length);
+      const quiet = !customerReacts(orderTier(o), line.outcome);
+      const reaction = quiet ? null : pickReaction(CAFE_REACTIONS, o.placeId, reactionKind(line.outcome, after.combo, isRegular(cafeRef.current, o.placeId), s.seed, s.lines.length), s.seed, s.lines.length);
       setVerdict({ order: o, served, right, late: line.outcome === 'late', points: line.points, reaction });
       playSfx(right ? (line.firstListen ? 'first' : 'right') : 'wrong', sound);
       const spoken = reaction ? sayReaction(reaction).catch(() => undefined) : Promise.resolve();
@@ -432,7 +436,7 @@ export default function CafePanel({ onReward, sound, onScene, onSceneEnd, onOpen
               if (!g.alive || g.shift !== after) return;
               if (shiftOver(after) || !call(after)) end(after);
             });
-          }, NEXT_RIGHT_MS),
+          }, quiet ? NEXT_QUIET_MS : NEXT_RIGHT_MS),
         );
       }
     },
