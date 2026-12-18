@@ -374,3 +374,53 @@
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+
+/* "Rà trạng thái một người" (?state=). */
+.adm-state-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.adm-state-h {
+  margin: 0;
+}
+
+.adm-state-dl {
+  display: grid;
+  grid-template-columns: minmax(96px, max-content) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.adm-state-dl dt {
+  color: var(--text-muted);
+}
+
+.adm-state-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.adm-state-list {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.adm-state-pre {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

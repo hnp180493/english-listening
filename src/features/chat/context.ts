@@ -26,6 +26,9 @@ import { loadMoodNotes } from '../../core/town/moodStore';
 import { marriedLife } from '../../core/town/romance';
 import { loadChatThreads } from '../../core/chat/store';
 import { threadOf } from '../../core/chat/threads';
+import type { ChatThreads } from '../../core/chat/types';
+import type { MoodNotes } from '../../core/town/moodNotes';
+import type { MaxClock } from '../../core/town/maxDrama';
 
 const DAY_MS = 86_400_000;
 
@@ -270,8 +273,15 @@ export function standingOf(life: TownLife, who: string, now: number, daysSince: 
   return {};
 }
 
+/** What a context reads besides the book and the progress: the live stores by default (the admin state inspector passes another book's). */
+export interface ContextEnv {
+  clock: MaxClock;
+  threads: ChatThreads;
+  notes: MoodNotes;
+}
+
 /** Everything the model hears about `who` (null: nobody the learner can text). */
-export function buildChatContext(who: string, progress: TownProgress, life: TownLife, now: number): ChatContext | null {
+export function buildChatContext(who: string, progress: TownProgress, life: TownLife, now: number, env?: ContextEnv): ChatContext | null {
   const name = chatName(who);
   if (!name) return null;
   const city = townPlace(who) ? undefined : cityPerson(who);
@@ -288,16 +298,17 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   // how the break-up went, which the ex remembers (with the idea of their first text until they have texted since)
   const last = relation === 'ex' ? lastBreakup(life, who) : null;
   const rec = last && union?.ended?.at === last.at ? last : null;
-  const clock = liveMaxClock(now);
+  const clock = env?.clock ?? liveMaxClock(now);
+  const threads = env?.threads ?? loadChatThreads();
   const drama = maxChatNote(who, life, now, clock);
   const { standing, since } = standingOf(life, who, now, (e) => Math.floor(clock.since(e) / GAME_DAY_MS));
-  const breakup = breakupNote(rec, !!rec && threadOf(loadChatThreads(), who).msgs.some((m) => m.from === 'them' && m.at > rec.at));
+  const breakup = breakupNote(rec, !!rec && threadOf(threads, who).msgs.some((m) => m.from === 'them' && m.at > rec.at));
   // how they feel about the learner right now (core/town/mood): a quarrel in the street is in the chat too
-  const mood = personMood({ who, now, life, married: marriedLife(life, now), threads: loadChatThreads(), notes: loadMoodNotes(), hearts, progress });
+  const mood = personMood({ who, now, life, married: marriedLife(life, now), threads, notes: env?.notes ?? loadMoodNotes(), hearts, progress });
   const feeling = feelingOf(mood, who, life.profile?.name || 'the learner', chatName);
   // the quarrel in the texts expired or the mood moved on, but the thread still ends cold: say the thaw (core/chat/upset)
   const fm = feeling?.mood;
-  const thawed = (!fm || fm === 'missing' || fm === 'worried' || fm === 'sorry') && coldTrail(threadOf(loadChatThreads(), who).msgs, now);
+  const thawed = (!fm || fm === 'missing' || fm === 'worried' || fm === 'sorry') && coldTrail(threadOf(threads, who).msgs, now);
   return {
     who,
     name,

@@ -124,6 +124,20 @@ export function setHeartCap(fn: ((placeId: string, at: number) => number | null)
 }
 
 /**
+ * Run `run` with the heart cap read from ANOTHER book than the live one (the admin state inspector reads the real data
+ * while the sandbox runs, or the other way round), then put the live cap back. Synchronous only.
+ */
+export function withHeartCap<T>(cap: (placeId: string, at: number) => number | null, run: () => T): T {
+  const before = heartCapOf;
+  heartCapOf = cap;
+  try {
+    return run();
+  } finally {
+    heartCapOf = before;
+  }
+}
+
+/**
  * Friendship points with the resident of `placeId`, 0..FRIEND_MAX_POINTS (capped for an ex for a while, as of `at`:
  * the time the caller works things out for, so the cap and the steps read one clock).
  */
