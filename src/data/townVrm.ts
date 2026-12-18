@@ -115,7 +115,7 @@ export const FACES: Readonly<Record<string, VrmFace>> = {
   osei: { age: 'old', beard: 'goatee', beardColor: '#dedcd6' },
   adeyemi: { age: 'old', beard: 'goatee', beardColor: '#ecebe6' },
   frank: { age: 'old', beard: 'short', beardColor: '#bdb6ae' },
-  hal: { age: 'old', weight: 1.5, beard: 'full', beardColor: '#ffffff' },
+  hal: { age: 'old', weight: 1.25, beard: 'full', beardColor: '#ffffff' },
   mei: { age: 'old' },
   okafor: { age: 'old' },
   // older: grey hair, a few lines

@@ -684,6 +684,11 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
         // an old man's bald crown: the hair left round the sides and the back, in his hair's colour
         const ring = elder ? fringeMesh(sc, opts.tint?.hair ?? '#d4d0ca') : null;
         if (ring) worn.push(ring);
+        // (at night they dim as the face does)
+        for (const piece of [sc, ring]) {
+          const pm = piece?.material as Tinted['m'] | undefined;
+          if (pm) tinted.push({ m: pm, color: pm.color?.isColor ? pm.color.clone() : null, shade: pm.shadeColorFactor?.isColor ? pm.shadeColorFactor.clone() : null });
+        }
       }
     }
     // a beard or a moustache grown from the face itself, in the beard's colour (one mesh)

@@ -64,8 +64,10 @@ export function beardAt(kind: VrmBeard, u: number, v: number): number {
   const hole = Math.max(Math.abs(u - m.u) / m.half, Math.abs(v - m.v) / m.halfH);
   if (hole < 1) return 0;
   const lips = Math.min(1, (hole - 1) / 0.6);
-  // under the nose only
-  const top = (v - 0.685) / 0.035;
+  // under the nose only; a full beard leaves the cheeks free (it starts at the lip in the middle and at the jaw's
+  // corner at the sides: not a mask from the nose down)
+  const t0 = kind === 'full' ? 0.69 + 0.04 * Math.min(1, Math.max(0, (Math.abs(u - 0.5) - 0.08) / 0.1)) : 0.685;
+  const top = (v - t0) / 0.035;
   if (top <= 0) return 0;
   // the jaw: an oval round the lower face
   const jaw = 1 - (((u - 0.5) / 0.4) ** 2 + ((v - 0.7) / 0.21) ** 2);
@@ -268,13 +270,53 @@ export function scalpMesh(scene: Object3D, frame: Object3D, color: string, eyeY:
   // (a little over the face mesh's open edge, or its rim shows as a dark line)
   const ry = box.max.y - yc + front * 0.16;
   const geo = new SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-  const mesh = new Mesh(geo, new MeshToonMaterial({ color }));
+  const mesh = new Mesh(geo, skinLike(skin.material) ?? new MeshToonMaterial({ color }));
   mesh.name = 'scalp';
   mesh.scale.set(half * 1.14, ry, front * 1.06);
   mesh.position.set(0, yc, -front * 0.12);
   mesh.castShadow = true;
   frame.add(mesh);
   return mesh;
+}
+
+/**
+ * The face's own skin material on a flat colour (the forehead of its aged texture), so a bald crown is lit, shaded and
+ * tinted exactly as the face is (a toon material of the tint's colour came out orange beside it). Null: no texture.
+ */
+function skinLike(face: Mtoon): Material | null {
+  const src = face.map;
+  const img = src?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
+  if (!src || !img || !img.width || typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, 64, 64);
+  // the forehead: between the brows and the hairline, over the middle
+  const d = ctx.getImageData(26, 16, 12, 8).data;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  const n = d.length / 4;
+  for (let i = 0; i < d.length; i += 4) {
+    r += d[i];
+    g += d[i + 1];
+    b += d[i + 2];
+  }
+  const flat = document.createElement('canvas');
+  flat.width = flat.height = 4;
+  const f = flat.getContext('2d');
+  if (!f) return null;
+  f.fillStyle = `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`;
+  f.fillRect(0, 0, 4, 4);
+  const tex = new CanvasTexture(flat);
+  tex.colorSpace = src.colorSpace;
+  tex.channel = src.channel;
+  const m = face.clone() as Mtoon & { outlineWidthMode?: string };
+  m.map = tex;
+  if (m.shadeMultiplyTexture) m.shadeMultiplyTexture = tex;
+  if (m.outlineWidthMode) m.outlineWidthMode = 'none';
+  return m;
 }
 
 const _m = new Matrix4();
@@ -305,7 +347,7 @@ export function beardMesh(scene: Object3D, head: Object3D, kind: VrmBeard, color
   const to = Array.isArray(skin.mesh.material) && group ? group.start + group.count : count;
   const at = (i: number): number => (index ? index.getX(i) : i);
 
-  const depth = kind === 'full' ? gap * 0.42 : kind === 'short' ? gap * 0.16 : gap * 0.13;
+  const depth = kind === 'full' ? gap * 0.46 : kind === 'short' ? gap * 0.16 : gap * 0.13;
   const hang = kind === 'full' ? gap * 0.9 : kind === 'short' ? gap * 0.08 : kind === 'goatee' ? gap * 0.18 : 0;
   // the face's rest pose into the head bone's frame
   skin.mesh.updateMatrixWorld(true);
@@ -352,6 +394,8 @@ export function beardMesh(scene: Object3D, head: Object3D, kind: VrmBeard, color
   geo.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
   geo.setIndex(tris);
   const mat = new MeshStandardMaterial({ color, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  // (a white beard went blue-grey under the scene's cool light: a glow of its own colour keeps it white)
+  if (kind === 'full') mat.emissive = new Color(color).multiplyScalar(0.4);
   const mesh = new Mesh(geo, mat);
   mesh.name = 'beard';
   mesh.castShadow = true;
@@ -522,7 +566,7 @@ export function fringeMesh(scalp: Mesh, color: string): Mesh | null {
   const band = new Mesh(geo, new MeshToonMaterial({ color, side: DoubleSide }));
   band.name = 'fringe';
   band.position.copy(scalp.position);
-  band.scale.copy(scalp.scale).multiplyScalar(1.02);
+  band.scale.copy(scalp.scale).multiplyScalar(1.006);
   band.castShadow = true;
   scalp.parent.add(band);
   return band;
