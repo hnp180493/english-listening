@@ -33,8 +33,10 @@ describe('who wears a Quaternius body', () => {
   it("Westbay's old people keep their beards and bald heads", () => {
     const hal = vrmFor('hal', look({ hair: { style: 'short', color: '#c9c4bd' }, extras: ['beard', 'apron:#4f7fb5'] }), '/');
     expect(hal.face).toMatchObject({ age: 'old', beard: 'full' });
-    // (Hal's face still read young on the trial sheet: aged harder, and a cane)
-    expect(hal.face?.weight).toBeGreaterThan(1);
+    // (Hal, from his portrait: a white shirt base, short silver hair as a cap, ruddy cheeks, a cane)
+    expect(hal.url).toContain('m-elder-shirt');
+    expect(hal.crop).toBe(true);
+    expect(hal.face?.blush).toBe(true);
     expect(hal.cane).toBe(true);
     const frank = vrmFor('frank', look({ hair: { style: 'bald', color: '#bdb6ae' }, extras: ['beard', 'glasses'] }), '/');
     expect(frank.bald).toBe(true);

@@ -66,7 +66,9 @@ export function beardAt(kind: VrmBeard, u: number, v: number): number {
   const lips = Math.min(1, (hole - 1) / 0.6);
   // under the nose only; a full beard leaves the cheeks free (it starts at the lip in the middle and at the jaw's
   // corner at the sides: not a mask from the nose down)
-  const t0 = kind === 'full' ? 0.69 + 0.04 * Math.min(1, Math.max(0, (Math.abs(u - 0.5) - 0.08) / 0.1)) : 0.685;
+  const side0 = Math.abs(u - 0.5);
+  // (a full beard: a U round the cheeks: the lip in the middle, the jaw's corners at the sides, the sideburns up toward the ears)
+  const t0 = kind === 'full' ? (side0 < 0.1 ? 0.69 : side0 < 0.22 ? 0.69 + 0.05 * smooth((side0 - 0.1) / 0.06) : 0.74 - 0.12 * smooth((side0 - 0.22) / 0.1)) : 0.685;
   const top = (v - t0) / 0.035;
   if (top <= 0) return 0;
   // the jaw: an oval round the lower face
@@ -228,6 +230,19 @@ function drawAge(ctx: CanvasRenderingContext2D, size: number, face: VrmFace, see
     both([0.402, 0.772], [0.398, 0.79], [0.404, 0.808], w * 0.8, a * 0.45);
   }
   ctx.filter = 'none';
+  if (face.blush) {
+    // pink cheeks (multiplied: the skin's own tint stays under them)
+    ctx.filter = `blur(${(S * 0.012).toFixed(1)}px)`;
+    for (const u of [0.25, 0.75]) {
+      const [x, y] = P(u, 0.645);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, S * 0.075);
+      g.addColorStop(0, 'rgba(255, 150, 150, 0.55)');
+      g.addColorStop(1, 'rgba(255, 150, 150, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - S * 0.08, y - S * 0.08, S * 0.16, S * 0.16);
+    }
+    ctx.filter = 'none';
+  }
   if (face.beard === 'stubble' || face.stubble) {
     // a shadow of a beard: a soft fill, then dots
     const r = rand(seed * 7919 + 13);
@@ -252,7 +267,7 @@ function drawAge(ctx: CanvasRenderingContext2D, size: number, face: VrmFace, see
  * over the crown, sized by the face mesh itself in `frame` (the head's frame, +z the way the face looks): as wide as
  * the face, up to its top, from behind the forehead to as far back as the face is deep. One mesh.
  */
-export function scalpMesh(scene: Object3D, frame: Object3D, color: string, eyeY: number): Mesh | null {
+export function scalpMesh(scene: Object3D, frame: Object3D, color: string, eyeY: number, asHair = false): Mesh | null {
   const skin = faceSkins(scene)[0];
   const pos = skin?.mesh.geometry.getAttribute('position');
   if (!skin || !pos) return null;
@@ -270,7 +285,7 @@ export function scalpMesh(scene: Object3D, frame: Object3D, color: string, eyeY:
   // (a little over the face mesh's open edge, or its rim shows as a dark line)
   const ry = box.max.y - yc + front * 0.16;
   const geo = new SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-  const mesh = new Mesh(geo, skinLike(skin.material) ?? new MeshToonMaterial({ color }));
+  const mesh = new Mesh(geo, (asHair ? null : skinLike(skin.material)) ?? new MeshToonMaterial({ color }));
   mesh.name = 'scalp';
   mesh.scale.set(half * 1.14, ry, front * 1.06);
   mesh.position.set(0, yc, -front * 0.12);
@@ -347,8 +362,8 @@ export function beardMesh(scene: Object3D, head: Object3D, kind: VrmBeard, color
   const to = Array.isArray(skin.mesh.material) && group ? group.start + group.count : count;
   const at = (i: number): number => (index ? index.getX(i) : i);
 
-  const depth = kind === 'full' ? gap * 0.46 : kind === 'short' ? gap * 0.16 : gap * 0.13;
-  const hang = kind === 'full' ? gap * 0.9 : kind === 'short' ? gap * 0.08 : kind === 'goatee' ? gap * 0.18 : 0;
+  const depth = kind === 'full' ? gap * 0.5 : kind === 'short' ? gap * 0.16 : gap * 0.13;
+  const hang = kind === 'full' ? gap * 0.3 : kind === 'short' ? gap * 0.08 : kind === 'goatee' ? gap * 0.18 : 0;
   // the face's rest pose into the head bone's frame
   skin.mesh.updateMatrixWorld(true);
   head.updateMatrixWorld(true);

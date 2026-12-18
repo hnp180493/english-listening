@@ -447,10 +447,10 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   const elder = face?.age === 'old';
   const tops = opts.tint ? paint(vrm.scene, opts.tint, elder) : [];
   // an older face, stubble: drawn on a copy of the face's texture (./vrmAge.ts; data/townVrm.ts VrmFace)
-  if (face && (face.age || face.beard === 'stubble' || face.stubble)) ageFace(vrm.scene, face, seedOf(url), !!opts.bald);
+  if (face && (face.age || face.beard === 'stubble' || face.stubble)) ageFace(vrm.scene, face, seedOf(url), !!(opts.bald || opts.crop));
   // an older body and face: the eyes, the nose, the cheeks and the belly moved on the avatar's own vertices
   if (face?.age) ageBody(vrm.scene, (face.age === 'old' ? 1 : 0.6) * (face.weight ?? 1));
-  if (opts.bald)
+  if (opts.bald || opts.crop)
     vrm.scene.traverse((o) => {
       const m = o as Mesh;
       if (!m.isMesh) return;
@@ -677,8 +677,9 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       }
     }
     // a bald head: the crown closed in skin (the face mesh is open where the hair was)
-    if (opts.bald) {
-      const sc = scalpMesh(vrm.scene, headFrame, opts.tint?.skin ?? '#e8b892', mid.y);
+    if (opts.bald || opts.crop) {
+      // (a crop: the hair's own colour over the crown, the forehead and the ears left bare; a bald crown: the skin's)
+      const sc = scalpMesh(vrm.scene, headFrame, opts.crop ? (opts.tint?.hair ?? '#d4d0ca') : (opts.tint?.skin ?? '#e8b892'), mid.y, !!opts.crop);
       if (sc) {
         worn.push(sc);
         // an old man's bald crown: the hair left round the sides and the back, in his hair's colour

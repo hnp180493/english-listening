@@ -33,6 +33,8 @@ export interface VrmFace {
   age?: VrmAge;
   /** How hard the face and body are aged against the usual for the age (default 1): a face that still reads young (Hal). */
   weight?: number;
+  /** Pink cheeks drawn on the skin (Hal's ruddy face). */
+  blush?: boolean;
   beard?: VrmBeard;
   /** The beard's colour (default: the hair's). */
   beardColor?: string;
@@ -48,6 +50,8 @@ export interface VrmFace {
 export interface VrmPerson {
   /** Height against the usual avatar (1). */
   tall?: number;
+  /** Short hair as a cap of the hair's colour over the bare crown (the base's own hair hidden): Hal's cropped silver. */
+  crop?: boolean;
   /** A cane in the right hand (a few of the old: `CANE`), put away while the hand holds something. */
   cane?: boolean;
   extras?: readonly VrmExtra[];
@@ -115,7 +119,7 @@ export const FACES: Readonly<Record<string, VrmFace>> = {
   osei: { age: 'old', beard: 'goatee', beardColor: '#dedcd6' },
   adeyemi: { age: 'old', beard: 'goatee', beardColor: '#ecebe6' },
   frank: { age: 'old', beard: 'short', beardColor: '#bdb6ae' },
-  hal: { age: 'old', weight: 1.25, beard: 'full', beardColor: '#ffffff' },
+  hal: { age: 'old', weight: 1, blush: true, beard: 'full', beardColor: '#ffffff' },
   mei: { age: 'old' },
   okafor: { age: 'old' },
   // older: grey hair, a few lines
@@ -174,6 +178,10 @@ export function faceOf(id: string, look: LookLike): VrmFace | null {
 
 /** Who carries a cane (Westbay's old: owner, 2026-12-18, the trial sheet's G; Grace has hers in her own entry). */
 const CANE: ReadonlySet<string> = new Set(['frank', 'hal', 'finch', 'whitlock', 'kemp']);
+/** Old people whose portrait wears a white shirt, not the base's jacket (the shirt base; Hal: a white shirt under his apron). */
+const SHIRT: ReadonlySet<string> = new Set(['hal']);
+/** Short hair the elder bases have none of: a cap of the hair's colour (VrmWear.crop). */
+const CROP: ReadonlySet<string> = new Set(['hal']);
 
 /** A white coat (a doctor's, a pharmacist's: the look's 'coat') worn as the top of a tintable avatar. */
 export const COAT_WHITE = '#f4f2ee';
@@ -232,7 +240,7 @@ function baseFor(id: string, look: LookLike, elder = false): { base: string; bal
   const woman = sex ? sex === 'female' : !man && (has('lashes') || has('skirt') || has('dungarees') || style === 'long' || style === 'bun' || style === 'ponytail' || style === 'pigtails' || style === 'bob');
   if (elder) {
     if (woman) return { base: 'f-elder', bald: false };
-    return { base: has('tie') || has('collar') || has('coat') ? 'm-elder-shirt' : 'm-elder-jacket', bald: style === 'bald' };
+    return { base: has('tie') || has('collar') || has('coat') || SHIRT.has(id) ? 'm-elder-shirt' : 'm-elder-jacket', bald: style === 'bald' };
   }
   // The learner's clothes are the wardrobe's, not the hair's. A man's three bases are a jacket, a hoodie and a
   // shirt: picking the base from the hair swapped the garment when the hairstyle changed (owner, 2026-12-12).
@@ -291,6 +299,7 @@ export function vrmBaseFor(id: string, look: LookLike, base: string): VrmWear {
     bald: pick.bald,
     extras,
     ...(CANE.has(id) ? { cane: true } : {}),
+    ...(CROP.has(id) ? { crop: true } : {}),
   };
 }
 
