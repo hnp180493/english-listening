@@ -92,3 +92,16 @@ describe('riding at speed opens the window; a jump shuts it', () => {
     expect(wallSlam(prev, at, 0, 5, DT, () => true)).toBe(false);
   });
 });
+
+describe('head-on (a hit that costs a car more, and the rare hospital)', () => {
+  it('the way the learner was going points at what they hit', async () => {
+    const { headOn } = await import('./pace');
+    const prev = { x: 0, y: 0 };
+    const at = { x: 1, y: 0 };
+    expect(headOn(prev, at, { x: 2, y: 0.1 })).toBe(true);
+    expect(headOn(prev, at, { x: 1.2, y: 1 })).toBe(false);
+    expect(headOn(prev, at, { x: 0, y: 0 })).toBe(false);
+    expect(headOn(null, at, { x: 2, y: 0 })).toBe(false);
+    expect(headOn(at, at, { x: 2, y: 0 })).toBe(false);
+  });
+});

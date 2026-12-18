@@ -28,7 +28,10 @@ import { streets } from './streetsStore';
 import { trafficPace } from '../../../core/town/skyRules';
 import { wetSoon } from '../../../core/town/skyNow';
 import { releaseTrafficSource, setTrafficSource, type TrafficSnapshot } from '../../../core/town/radioTraffic';
-import { crashSpeed, freshPace, hitting, paceReset, paceStep, wallSlam, type Pace } from './pace';
+import { crashSpeed, freshPace, headOn, hitting, paceReset, paceStep, wallSlam, type Pace } from './pace';
+import { hospitalCrash } from '../../../core/town/accident';
+import { damageFor, impactOf, isDurable, wearNotice } from '../../../core/town/carWear';
+import { tr } from '../../../i18n';
 import { bodyFits, PLAYER_RADIUS } from '../engine/sim';
 import { reportBeating, reportCrash, tumbleNow } from './tumble';
 import { ambulanceCircles, ambulanceStep, besideAmbulance, parkedAmbulance, type Ambulance } from './ambulance';
@@ -233,6 +236,29 @@ export class StreetsWorld implements StageExtra {
     setHeat(0);
   }
 
+  /**
+   * The learner hit something riding at `speed` (tiles/s): the vehicle's side first (core/town/carWear.ts: a scrape is a
+   * bump, a hit costs a car durability, at 0 the engine dies), then whether the rider could be hurt (hospitalCrash: a
+   * scooter, motorbike or horse in a hard crash; a car only head-on at nearly its top speed).
+   */
+  private crash(speed: number, head: boolean): void {
+    const sound = getTownUi().sound;
+    const w = this.ctx.rideWear?.() ?? null;
+    if (!w) {
+      reportCrash(true, speed);
+      return;
+    }
+    const scrape = impactOf(speed) === 'scrape';
+    playSfx(scrape || !isDurable(w.kind) ? 'bump' : 'crunch', sound);
+    this.ctx.jolt?.(scrape ? 0.15 : Math.min(1, 0.4 + speed / 20));
+    if (isDurable(w.kind) && !scrape) {
+      const r = this.ctx.wearRide?.(damageFor(speed, head));
+      const note = r ? wearNotice(w.durability, r.durability) : null;
+      if (note) this.ctx.say?.(tr(note));
+    }
+    reportCrash(true, speed, Math.random(), hospitalCrash({ riding: true, kind: w.kind, speed, top: w.top, headOn: head }));
+  }
+
   private once(key: string): boolean {
     const last = this.marks.get(key);
     if (last !== undefined && this.t - last < AGAIN_AFTER) return false;
@@ -346,8 +372,9 @@ export class StreetsWorld implements StageExtra {
         for (const c of this.cars)
           if (carCircles(c).some((q) => Math.hypot(q.x - p.x, q.y - p.y) < CAR_BODY_GAP + 0.12) && this.once(`car:${c.id}`)) {
             this.offence('car');
-            // hit hard enough: today's tumble and the hospital (./tumble.ts). The peak, because the hit brakes the ride.
-            reportCrash(riding, crashSpeed(this.pace, this.t));
+            // the car takes the damage, the rider rarely the hospital (./tumble.ts). The peak, because the hit brakes the ride.
+            const hit = carCircles(c).reduce((a, q) => (Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? q : a));
+            this.crash(crashSpeed(this.pace, this.t), headOn(prev, p, hit));
             break;
           }
         ;(CITY_WORLD.furniture ?? []).forEach((f, i) => {
@@ -355,7 +382,7 @@ export class StreetsWorld implements StageExtra {
           const r = 'r' in s ? s.r : Math.max(s.x1 - s.x0, s.z1 - s.z0) / 2;
           if (Math.hypot(f.x - p.x, f.y - p.y) < r + 0.42 && this.once(`thing:${i}`)) {
             this.offence('thing', f.kind);
-            reportCrash(riding, crashSpeed(this.pace, this.t));
+            this.crash(crashSpeed(this.pace, this.t), headOn(prev, p, f));
           }
         });
       }
@@ -364,7 +391,7 @@ export class StreetsWorld implements StageExtra {
         const yaw = this.ctx.sim.player.yaw ?? 0;
         const world = this.ctx.sim.world;
         if (wallSlam(prev, p, yaw, this.pace.peak, dt, (x, y) => !bodyFits(x, y, PLAYER_RADIUS, world)) && this.once('wall')) {
-          reportCrash(true, this.pace.peak);
+          this.crash(this.pace.peak, true);
         }
       }
     }

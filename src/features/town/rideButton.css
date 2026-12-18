@@ -62,3 +62,28 @@
     bottom: calc(var(--space-3) + 64px + 100px);
   }
 }
+
+/* A car's durability (core/town/carWear.ts), a thin quiet bar inside the "Xuống xe" button while it is worn; the colour
+   follows the wear, the words are in its title and label. */
+.town-ride-wear {
+  display: inline-block;
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--hairline);
+  overflow: hidden;
+  flex: none;
+}
+.town-ride-wear > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.town-ride-wear.is-dented > i {
+  background: var(--text-muted);
+}
+.town-ride-wear.is-smoking > i,
+.town-ride-wear.is-failing > i {
+  background: var(--warn);
+}

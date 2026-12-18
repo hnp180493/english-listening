@@ -4,7 +4,7 @@
 
 import { currentUtteranceId } from '../../core/tts';
 
-export type SfxName = 'coin' | 'right' | 'first' | 'wrong' | 'build' | 'pop' | 'level' | 'task' | 'punch' | 'hurt';
+export type SfxName = 'coin' | 'right' | 'first' | 'wrong' | 'build' | 'pop' | 'level' | 'task' | 'punch' | 'hurt' | 'bump' | 'crunch';
 
 /** One tone: when it starts (seconds from now), its pitch, how long it rings and how loud (0..1 of the master). */
 export interface Tone {
@@ -77,6 +77,13 @@ export const SFX: Readonly<Record<SfxName, readonly Tone[]>> = {
     { at: 0, hz: 170, to: 82, dur: 0.16, vol: 0.7, wave: 'triangle' },
     { at: 0.02, hz: 120, to: 82, dur: 0.2, vol: 0.55, wave: 'square' },
     { at: 0.14, hz: 300, to: 180, dur: 0.16, vol: 0.35 },
+  ],
+  // a vehicle scraping something in Westbay (streets/streetsWorld.ts): a soft knock; a car hit hard, a lower crunch
+  bump: [{ at: 0, hz: 150, to: 95, dur: 0.1, vol: 0.55, wave: 'triangle' }],
+  crunch: [
+    { at: 0, hz: 110, to: 60, dur: 0.22, vol: 0.8, wave: 'triangle' },
+    { at: 0.01, hz: 190, to: 70, dur: 0.16, vol: 0.5, wave: 'square' },
+    { at: 0.09, hz: 420, to: 250, dur: 0.12, vol: 0.25, wave: 'square' },
   ],
 };
 

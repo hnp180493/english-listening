@@ -470,6 +470,15 @@
   color: var(--accent);
   font-weight: 500;
 }
+.town-garage-wear {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.town-garage-wear.is-smoking,
+.town-garage-wear.is-failing,
+.town-garage-wear.is-wrecked {
+  color: var(--warn);
+}
 .town-garage-btn {
   flex: none;
   gap: 4px;

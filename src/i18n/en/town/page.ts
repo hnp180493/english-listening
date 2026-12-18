@@ -1020,6 +1020,13 @@ const page: Record<string, string> = {
   'Nghe đoạn này': 'Listen to this part',
   'Chưa đúng. Nghe lại đoạn này rồi chọn lại nhé.': 'Not right. Listen to this part again and choose again.',
   'Xem từng câu': 'See it line by line',
+  '−{} xu · xe về gara': '−{0} xu · car back at the garage',
+  'Xe về gara': 'Car back at the garage',
+  'Xe chết máy: gọi xe cứu hộ kéo về gara, {} xu': 'The engine is dead: call a tow truck to take it to the garage, {0} xu',
+  'Gọi xe cứu hộ · {} xu': 'Call a tow truck · {0} xu',
+  'Xe còn {}%': 'Car at {0}%',
+  'Xe hỏng máy rồi, cần kéo về gara.': 'The engine is dead. It needs a tow to the garage.',
+  'Xe hỏng máy rồi, không chạy được.': 'The engine is dead. It won\'t run.',
 };
 
 export default page;
