@@ -11,6 +11,8 @@ export interface RowHead {
   rev: number;
   /** epoch ms, server clock */
   updatedAt: number;
+  /** the label of the browser that last wrote the row ("Edge · Windows"); empty when unknown */
+  device?: string;
 }
 
 export interface Row extends RowHead {
@@ -54,7 +56,8 @@ function head(raw: unknown): RowHead | null {
   const rev = typeof r.rev === 'string' ? Number(r.rev) : r.rev;
   if (typeof r.key !== 'string' || !ROW_KEY_PATTERN.test(r.key) || !finite(rev)) return null;
   const t = typeof r.updated_at === 'string' ? Date.parse(r.updated_at) : NaN;
-  return { key: r.key, rev, updatedAt: Number.isNaN(t) ? 0 : t };
+  const device = typeof r.device === 'string' ? r.device.slice(0, 80) : undefined;
+  return { key: r.key, rev, updatedAt: Number.isNaN(t) ? 0 : t, ...(device ? { device } : {}) };
 }
 
 export function restStore(cfg: CloudConfig, accessToken: () => Promise<string>, fetchFn: FetchFn): CloudStore {
@@ -95,7 +98,7 @@ export function restStore(cfg: CloudConfig, accessToken: () => Promise<string>, 
 
   return {
     async list() {
-      const json = await call('nna_sync?select=key,rev,updated_at&order=key');
+      const json = await call('nna_sync?select=key,rev,updated_at,device&order=key');
       return Array.isArray(json) ? json.map(head).filter((r): r is RowHead => r !== null) : [];
     },
     async fetch(keys) {

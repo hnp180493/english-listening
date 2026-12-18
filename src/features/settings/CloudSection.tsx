@@ -1,13 +1,14 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Check, CircleHelp, Copy, Info, LogIn, LogOut, RefreshCw, TriangleAlert } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import SwapLabel from '../../components/SwapLabel';
 import { cancelPortableSignIn, clearPortableCode, isPortableFile, useCloudSync, type CloudStatus } from '../../core/cloud/cloudController';
 import SignOutConfirm from '../../components/SignOutConfirm';
+import { agoText, syncStatusView } from '../../core/cloud/syncStatus';
 import { useCloudActions } from '../../components/useCloudActions';
 import SectionHead from './SectionHead';
 import { formatDateTimeVi } from './settingsModel';
-import { tl } from '../../i18n';
+import { asIs, tl, tr } from '../../i18n';
 
 const STATUS_LABEL: Partial<Record<CloudStatus, string>> = {
   'signing-in': 'Đang đăng nhập…',
@@ -44,12 +45,25 @@ export default function CloudSection() {
   const [code, setCode] = useState('');
   const [confirmOut, setConfirmOut] = useState(false);
   const [copied, setCopied] = useState(false);
+  // "5 phút trước" moves on while the page stays open
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
 
   if (cloud.status === 'off') return null;
 
   const portable = isPortableFile();
   const signedIn = cloud.user !== null && cloud.status !== 'signed-out' && cloud.status !== 'expired';
   const notice = cloud.notice ?? msg;
+  const view = syncStatusView({ lastSyncAt: cloud.lastSyncAt, attempt: cloud.lastAttempt, dirty: cloud.dirty, devices: cloud.devices });
+  const when = (at: number) => (
+    <>
+      {formatDateTimeVi(at)}
+      <span className="meta"> · {agoText(at, now)}</span>
+    </>
+  );
 
   const onSubmitCode = async () => {
     if (await submitCode(code)) setCode('');
@@ -167,10 +181,6 @@ export default function CloudSection() {
           <div className="set-sync-state">
             <p className="set-sync-line">
               Đã đăng nhập <strong className="set-file-name">{cloud.user?.email ?? cloud.user?.name ?? 'tài khoản Google'}</strong>
-              <span className="meta">
-                {' · '}
-                {cloud.lastSyncAt ? tl`đồng bộ lần cuối ${formatDateTimeVi(cloud.lastSyncAt)}` : 'chưa đồng bộ lần nào'}
-              </span>
             </p>
             {STATUS_LABEL[cloud.status] && (
               <span className={'badge set-sync-status ' + (STATUS_TONE[cloud.status] ?? '')}>
@@ -179,6 +189,49 @@ export default function CloudSection() {
               </span>
             )}
           </div>
+
+          <dl className="set-sync-facts">
+            {cloud.deviceLabel && (
+              <>
+                <dt>Máy này</dt>
+                <dd>{cloud.deviceLabel}</dd>
+              </>
+            )}
+            <dt>Đồng bộ thành công lần cuối</dt>
+            <dd>{cloud.lastSyncAt ? when(cloud.lastSyncAt) : 'Chưa lần nào'}</dd>
+            {view.failure && (
+              <>
+                <dt>Lần thử gần nhất</dt>
+                <dd>{tl`Lỗi, ${asIs(agoText(view.failure.at, now))}: ${asIs(tr(view.failure.error))}`}</dd>
+              </>
+            )}
+            {view.pending !== null && (
+              <>
+                <dt>Thay đổi chưa gửi</dt>
+                <dd>{view.pending ? 'Có, máy này có thay đổi chưa lên tài khoản' : 'Không, đã khớp với tài khoản'}</dd>
+              </>
+            )}
+            {view.others.length > 0 && (
+              <>
+                <dt>Máy khác đã ghi</dt>
+                <dd>
+                  <ul className="set-sync-devices">
+                    {view.others.map((d) => (
+                      <li key={d.label}>
+                        <span>{d.label}</span>: {when(d.at)}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </>
+            )}
+            {view.noOthers && (
+              <>
+                <dt>Máy khác đã ghi</dt>
+                <dd>Chưa có máy nào khác ghi vào tài khoản này</dd>
+              </>
+            )}
+          </dl>
 
           {cloud.status === 'error' && cloud.error && (
             <div className="callout callout-warn" role="alert">
