@@ -72,7 +72,7 @@ export function beardAt(kind: VrmBeard, u: number, v: number): number {
   const top = (v - t0) / 0.035;
   if (top <= 0) return 0;
   // the jaw: an oval round the lower face
-  const jaw = 1 - (((u - 0.5) / 0.4) ** 2 + ((v - 0.7) / 0.21) ** 2);
+  const jaw = kind === 'full' ? 1 - (((u - 0.5) / 0.45) ** 2 + ((v - 0.7) / 0.23) ** 2) : 1 - (((u - 0.5) / 0.4) ** 2 + ((v - 0.7) / 0.21) ** 2);
   if (jaw <= 0) return 0;
   let w = Math.min(1, top) * Math.min(1, jaw / 0.22) * lips;
   if (kind === 'moustache') {
@@ -285,6 +285,23 @@ export function scalpMesh(scene: Object3D, frame: Object3D, color: string, eyeY:
   // (a little over the face mesh's open edge, or its rim shows as a dark line)
   const ry = box.max.y - yc + front * 0.16;
   const geo = new SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+  if (asHair) {
+    // short hair, not a swim cap: the rim runs lower at the nape and over the ears, higher over the forehead and a
+    // little uneven, and the cap swells at the sides and the back
+    const p = geo.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const y = p.getY(i);
+      const z = p.getZ(i);
+      const w = smooth((0.55 - y) / 0.5);
+      const ang = Math.atan2(x, z);
+      const side = Math.abs(x);
+      p.setX(i, x * (1 - 0.03 * w));
+      p.setZ(i, z * (z < 0 ? 1 + 0.03 * w : 1));
+      p.setY(i, y - w * (0.5 * Math.max(0, -z) + 0.3 * side * (z < 0.4 ? 1 : 0.3)) + w * 0.12 * Math.max(0, z - 0.3) - w * w * 0.05 * (0.5 + 0.5 * Math.sin(9 * ang + 1)));
+    }
+    geo.computeVertexNormals();
+  }
   const mesh = new Mesh(geo, (asHair ? null : skinLike(skin.material)) ?? new MeshToonMaterial({ color }));
   mesh.name = 'scalp';
   mesh.scale.set(half * 1.14, ry, front * 1.06);
@@ -362,7 +379,7 @@ export function beardMesh(scene: Object3D, head: Object3D, kind: VrmBeard, color
   const to = Array.isArray(skin.mesh.material) && group ? group.start + group.count : count;
   const at = (i: number): number => (index ? index.getX(i) : i);
 
-  const depth = kind === 'full' ? gap * 0.5 : kind === 'short' ? gap * 0.16 : gap * 0.13;
+  const depth = kind === 'full' ? gap * 0.62 : kind === 'short' ? gap * 0.16 : gap * 0.13;
   const hang = kind === 'full' ? gap * 0.3 : kind === 'short' ? gap * 0.08 : kind === 'goatee' ? gap * 0.18 : 0;
   // the face's rest pose into the head bone's frame
   skin.mesh.updateMatrixWorld(true);
@@ -423,6 +440,51 @@ const smooth = (t: number): number => {
   const x = Math.min(1, Math.max(0, t));
   return x * x * (3 - 2 * x);
 };
+
+/**
+ * A plain shirt on the elder shirt base: its picture is greyscale (the clothes baked white), the vest a grey that the
+ * tint multiplies, so under an apron it read as a grey vest and a black tie. The vest's part of the picture (below
+ * the shoulders) is lifted to the shirt's white and the tie's material takes the shirt's colour. Hal's portrait wears
+ * a white shirt.
+ */
+export function plainShirt(scene: Object3D): void {
+  if (typeof document === 'undefined') return;
+  const seen = new Set<Material>();
+  scene.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as (Mtoon & { color?: Color; shadeColorFactor?: Color })[]) {
+      if (seen.has(m)) continue;
+      seen.add(m);
+      const n = m.name ?? '';
+      if (/AccessoryNeck/i.test(n)) {
+        m.color?.set(0xf5efe2);
+        m.shadeColorFactor?.set(0xd8d2c4);
+        m.map = null;
+        continue;
+      }
+      if (!/Tops/i.test(n)) continue;
+      const img = m.map?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
+      if (!m.map || !img || !img.width) continue;
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      if (!ctx) continue;
+      ctx.drawImage(img, 0, 0);
+      const y0 = Math.round(c.height * 0.37);
+      const px = ctx.getImageData(0, y0, c.width, c.height - y0);
+      for (let i = 0; i < px.data.length; i += 4) for (let k = 0; k < 3; k++) px.data[i + k] = 255 - (255 - px.data[i + k]) * 0.22;
+      ctx.putImageData(px, 0, y0);
+      const tex = new CanvasTexture(c);
+      tex.colorSpace = m.map.colorSpace;
+      tex.channel = m.map.channel;
+      tex.flipY = m.map.flipY;
+      (m as Mtoon).map = tex;
+      if ((m as Mtoon).shadeMultiplyTexture) (m as Mtoon).shadeMultiplyTexture = tex;
+    }
+  });
+}
 
 /** The vertices of a mesh whose materials' names match (a VRoid face is one mesh with a material a group). */
 function verticesOf(mesh: SkinnedMesh, re: RegExp): Set<number> {

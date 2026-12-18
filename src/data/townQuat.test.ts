@@ -36,6 +36,7 @@ describe('who wears a Quaternius body', () => {
     // (Hal, from his portrait: a white shirt base, short silver hair as a cap, ruddy cheeks, a cane)
     expect(hal.url).toContain('m-elder-shirt');
     expect(hal.crop).toBe(true);
+    expect(hal.plainShirt).toBe(true);
     expect(hal.face?.blush).toBe(true);
     expect(hal.cane).toBe(true);
     const frank = vrmFor('frank', look({ hair: { style: 'bald', color: '#bdb6ae' }, extras: ['beard', 'glasses'] }), '/');

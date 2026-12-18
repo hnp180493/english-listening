@@ -52,6 +52,8 @@ export interface VrmPerson {
   tall?: number;
   /** Short hair as a cap of the hair's colour over the bare crown (the base's own hair hidden): Hal's cropped silver. */
   crop?: boolean;
+  /** The elder shirt base without its grey vest and tie: a plain white shirt (Hal under his apron). */
+  plainShirt?: boolean;
   /** A cane in the right hand (a few of the old: `CANE`), put away while the hand holds something. */
   cane?: boolean;
   extras?: readonly VrmExtra[];
@@ -300,6 +302,7 @@ export function vrmBaseFor(id: string, look: LookLike, base: string): VrmWear {
     extras,
     ...(CANE.has(id) ? { cane: true } : {}),
     ...(CROP.has(id) ? { crop: true } : {}),
+    ...(SHIRT.has(id) ? { plainShirt: true } : {}),
   };
 }
 
