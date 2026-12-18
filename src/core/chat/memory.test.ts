@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyMemory, liveMemory, MEMORY_MAX, memoryOf, memoryRefs, mergeChatMemory, parseMemory, parseMemoryOps, withMemoryCleared, withNoteForgotten, withTurnMemory, type MemoryOp } from './memory';
+import { fitStory, nextStory, STORY_MAX, emptyMemory, liveMemory, MEMORY_MAX, memoryOf, memoryRefs, mergeChatMemory, parseMemory, parseMemoryOps, withMemoryCleared, withNoteForgotten, withTurnMemory, type MemoryOp } from './memory';
 
 const T0 = 1_800_000_000_000;
 const DAY = 86_400_000;
@@ -65,7 +65,73 @@ describe('chat memory', () => {
     const p = parseMemory({ people: { park: { notes: [{ id: 'BAD', text: 'x', at: T0 }, { id: 'ok-1', text: 'fine', at: T0, kind: 'weird', weight: 9 }] }, 'Bad Who': { notes: [] } } });
     expect(Object.keys(p.people)).toEqual(['park']);
     expect(p.people.park.notes).toEqual([{ id: 'ok-1', text: 'fine', at: T0, up: T0, kind: 'fact', weight: 2 }]);
-    expect(parseMemoryOps(null, new Map())).toEqual({ ops: [], summary: '' });
+    expect(parseMemoryOps(null, new Map())).toEqual({ ops: [], summary: '', story: '' });
     expect(parseMemoryOps({ notes: [{ text: 'x' }, 'junk', { text: 'likes tea', kind: 'feeling', weight: 1 }], summary: 7 }, new Map()).ops).toEqual([{ kind: 'feeling', text: 'likes tea', weight: 1 }]);
+  });
+});
+
+describe('the story so far', () => {
+  const sentences = (n: number, tag = 'S') => Array.from({ length: n }, (_, i) => `${tag}${i} happened between them in the town.`).join(' ');
+
+  it('data written before the story existed loads, with no story', () => {
+    const m = parseMemory({ version: 1, people: { park: { cleared: 0, summary: { text: 'x', at: T0 }, notes: [] } } });
+    expect(memoryOf(m, 'park').story).toBeNull();
+  });
+
+  it('a turn with no story leaves it as it is; a turn with one stores it with its time', () => {
+    let m = withTurnMemory(emptyMemory(), 'park', [], '', T0, ids('a'), 'They met at the park. They had a first date.');
+    expect(memoryOf(m, 'park').story).toEqual({ text: 'They met at the park. They had a first date.', at: T0 });
+    m = withTurnMemory(m, 'park', [], 'summary', T0 + DAY, ids('b'), '');
+    expect(memoryOf(m, 'park').story?.at).toBe(T0);
+  });
+
+  it('extends: a longer story replaces; the same text keeps its time', () => {
+    const a = nextStory(null, 'They met. They dated.', T0);
+    expect(nextStory(a, 'They met. They dated.', T0 + 5)).toBe(a);
+    expect(nextStory(a, 'They met. They dated. They fought.', T0 + 5)).toEqual({ text: 'They met. They dated. They fought.', at: T0 + 5 });
+  });
+
+  it('a rewrite that lost most of the past is refused, unless the old one was near the cap (compressing)', () => {
+    const old = nextStory(null, sentences(20), T0)!;
+    expect(old.text.length).toBeLessThan(STORY_MAX * 0.85);
+    expect(nextStory(old, 'They are fine.', T0 + 1)).toBe(old);
+    const big = { text: sentences(45), at: T0 };
+    expect(big.text.length).toBeGreaterThan(STORY_MAX * 0.85);
+    expect(nextStory(big, sentences(10), T0 + 1)?.at).toBe(T0 + 1);
+  });
+
+  it('the cap: the oldest whole sentences go, the newest stay', () => {
+    const t = fitStory(sentences(80));
+    expect(t.length).toBeLessThanOrEqual(STORY_MAX);
+    expect(t.endsWith('S79 happened between them in the town.')).toBe(true);
+    expect(t.startsWith('S')).toBe(true);
+    expect(fitStory('x'.repeat(STORY_MAX + 500)).length).toBe(STORY_MAX);
+    expect(fitStory('  a   b ')).toBe('a b');
+  });
+
+  it('parseMemoryOps reads the story, a non-string is nothing', () => {
+    expect(parseMemoryOps({ notes: [], summary: '', story: 'They met.' }, new Map()).story).toBe('They met.');
+    expect(parseMemoryOps({ story: 5 }, new Map()).story).toBe('');
+  });
+
+  it('merges like the summary (later at wins) and "Quên hết" drops it', () => {
+    const a = withTurnMemory(emptyMemory(), 'park', [], '', T0, ids('a'), 'Old story.');
+    const b = withTurnMemory(emptyMemory(), 'park', [], '', T0 + 5, ids('b'), 'Newer story.');
+    expect(memoryOf(mergeChatMemory(a, b), 'park').story?.text).toBe('Newer story.');
+    expect(memoryOf(mergeChatMemory(b, a), 'park').story?.text).toBe('Newer story.');
+    const cleared = withMemoryCleared(b, 'park', T0 + 10);
+    expect(memoryOf(cleared, 'park').story).toBeNull();
+    expect(memoryOf(mergeChatMemory(cleared, b), 'park').story).toBeNull();
+  });
+});
+
+describe('"Quên hết" and a deleted note, whatever order the copies meet in', () => {
+  const note = (text: string, up: number, gone?: number) => ({ id: 'n1-aa', kind: 'fact' as const, text, weight: 2 as const, at: T0, up, ...(gone ? { gone } : {}) });
+  const mem = (cleared: number, n: ReturnType<typeof note>) => parseMemory({ version: 1, people: { park: { cleared, notes: [n] } } });
+  it('is associative', () => {
+    const a = mem(T0 + 4, note('x', T0 + 1));
+    const b = mem(0, note('feeling words', T0));
+    const c = mem(0, note('other words', T0, T0 + 20));
+    expect(mergeChatMemory(mergeChatMemory(a, b), c)).toEqual(mergeChatMemory(a, mergeChatMemory(b, c)));
   });
 });

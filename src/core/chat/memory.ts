@@ -35,6 +35,12 @@ export interface PersonMemory {
   notes: MemoryNote[];
   /** What the two talked about lately, 2–4 sentences (English); `at` = when written. */
   summary: { text: string; at: number } | null;
+  /**
+   * The whole relationship so far, in order (how they met, dates, fights, break-ups, big moments), 600 to STORY_MAX chars,
+   * `at` = when last extended. Unlike the summary the model EXTENDS it each turn (./memory withTurnMemory keeps it under the cap).
+   * Absent in data written before 2026-12-18.
+   */
+  story: { text: string; at: number } | null;
   /** "Quên hết": every note and summary at or before this time is gone, on every machine (0 = never). */
   cleared: number;
 }
@@ -50,6 +56,8 @@ export const MEMORY_MAX = 30;
 const TOMBS_MAX = 60;
 const NOTE_MAX = 160;
 const SUMMARY_MAX = 600;
+/** The story's cap (chars, about 450 tokens in every request). */
+export const STORY_MAX = 1800;
 /** Notes the model may add or update in one answer. */
 export const MEMORY_OPS_MAX = 2;
 
@@ -59,7 +67,7 @@ const stamp = (v: unknown): number => (typeof v === 'number' && Number.isFinite(
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 export const emptyMemory = (): ChatMemory => ({ version: 1, people: {} });
-const emptyPerson = (): PersonMemory => ({ notes: [], summary: null, cleared: 0 });
+const emptyPerson = (): PersonMemory => ({ notes: [], summary: null, story: null, cleared: 0 });
 
 export function parseMemoryNote(raw: unknown): MemoryNote | null {
   if (!isObj(raw)) return null;
@@ -75,9 +83,24 @@ export function parseMemoryNote(raw: unknown): MemoryNote | null {
   return note;
 }
 
-function parseSummary(raw: unknown): PersonMemory['summary'] {
+/**
+ * A story kept under STORY_MAX: when it is longer, whole sentences are dropped from the START (the oldest, which the model is
+ * told to compress first) until it fits, so the newest always stays; never a cut in the middle of a sentence unless one
+ * sentence alone is over the cap (then its end is kept).
+ */
+export function fitStory(text: string): string {
+  let t = text.replace(/\s+/g, ' ').trim();
+  while (t.length > STORY_MAX) {
+    const cut = t.slice(1).search(/[.!?…]\s/);
+    if (cut < 0) return t.slice(t.length - STORY_MAX).trim();
+    t = t.slice(cut + 3).trim();
+  }
+  return t;
+}
+
+function parseSummary(raw: unknown, max = SUMMARY_MAX): PersonMemory['summary'] {
   if (!isObj(raw)) return null;
-  const text = str(raw.text, SUMMARY_MAX);
+  const text = max === STORY_MAX ? fitStory(typeof raw.text === 'string' ? raw.text : '') : str(raw.text, max);
   const at = stamp(raw.at);
   return text && at ? { text, at } : null;
 }
@@ -100,8 +123,18 @@ function unite(lists: readonly (readonly MemoryNote[])[], cleared: number): Memo
   for (const list of lists) {
     for (const n of list) {
       if (Math.max(n.up, n.gone ?? 0) <= cleared) continue;
+      // a deletion from before "Quên hết" is moot: dropping it here (not only when a copy is dropped whole) keeps the merge
+      // associative, whatever order the copies and the clear meet in
+      let m = n;
+      if (n.gone !== undefined && n.gone <= cleared) {
+        m = { ...n };
+        delete m.gone;
+      }
+      // a deletion kept past the clear whose note is older than it: its words no longer matter (only that it was deleted), so
+      // they are made one fixed text; otherwise which copy's words survive would depend on the order the copies met in
+      if (m.gone !== undefined && m.up <= cleared) m = { id: m.id, kind: 'fact', text: '-', weight: 1, at: 1, up: 1, gone: m.gone };
       const cur = map.get(n.id);
-      map.set(n.id, cur ? resolve(cur, n) : n);
+      map.set(n.id, cur ? resolve(cur, m) : m);
     }
   }
   return [...map.values()].sort(byId);
@@ -119,7 +152,7 @@ export function parsePerson(raw: unknown): PersonMemory {
   const o = isObj(raw) ? raw : {};
   const cleared = stamp(o.cleared);
   const notes = (Array.isArray(o.notes) ? o.notes : []).map(parseMemoryNote).filter((n): n is MemoryNote => !!n);
-  return { notes: unite([notes], cleared), summary: laterSummary(parseSummary(o.summary), null, cleared), cleared };
+  return { notes: unite([notes], cleared), summary: laterSummary(parseSummary(o.summary), null, cleared), story: laterSummary(parseSummary(o.story, STORY_MAX), null, cleared), cleared };
 }
 
 export function parseMemory(raw: unknown): ChatMemory {
@@ -129,7 +162,7 @@ export function parseMemory(raw: unknown): ChatMemory {
   for (const who of Object.keys(src).sort()) {
     if (!validWho(who)) continue;
     const p = parsePerson(src[who]);
-    if (p.notes.length || p.summary || p.cleared) people[who] = p;
+    if (p.notes.length || p.summary || p.story || p.cleared) people[who] = p;
   }
   return { version: 1, people };
 }
@@ -140,8 +173,8 @@ export function mergeChatMemory(a: ChatMemory, b: ChatMemory): ChatMemory {
     const x = a.people[who] ?? emptyPerson();
     const y = b.people[who] ?? emptyPerson();
     const cleared = Math.max(x.cleared, y.cleared);
-    const p: PersonMemory = { notes: unite([x.notes, y.notes], cleared), summary: laterSummary(x.summary, y.summary, cleared), cleared };
-    if (p.notes.length || p.summary || p.cleared) people[who] = p;
+    const p: PersonMemory = { notes: unite([x.notes, y.notes], cleared), summary: laterSummary(x.summary, y.summary, cleared), story: laterSummary(x.story, y.story, cleared), cleared };
+    if (p.notes.length || p.summary || p.story || p.cleared) people[who] = p;
   }
   return { version: 1, people };
 }
@@ -182,7 +215,7 @@ export function memoryRefs(p: PersonMemory): Map<string, string> {
  * The memory with one answer's notes applied (at most MEMORY_OPS_MAX: an update of a shown note keeps its id and first
  * time, anything else is a new note) and its summary (kept when the answer has none). `newId` makes a new note's id.
  */
-export function withTurnMemory(m: ChatMemory, who: string, ops: readonly MemoryOp[], summary: string, now: number, newId: (n: number) => string): ChatMemory {
+export function withTurnMemory(m: ChatMemory, who: string, ops: readonly MemoryOp[], summary: string, now: number, newId: (n: number) => string, story = ''): ChatMemory {
   if (!validWho(who)) return m;
   const cur = memoryOf(m, who);
   const refs = memoryRefs(cur);
@@ -197,8 +230,21 @@ export function withTurnMemory(m: ChatMemory, who: string, ops: readonly MemoryO
     else notes.push({ id: newId(k++), kind: op.kind, text, weight: op.weight, at: now, up: now });
   }
   const s = str(summary, SUMMARY_MAX);
-  const next = capped({ ...cur, notes, summary: s ? { text: s, at: now } : cur.summary });
+  const next = capped({ ...cur, notes, summary: s ? { text: s, at: now } : cur.summary, story: nextStory(cur.story, story, now) });
   return { version: 1, people: { ...m.people, [who]: next } };
+}
+
+/**
+ * The story after an answer. Empty = nothing new, unchanged. The answer is the WHOLE extended story (kept under STORY_MAX by
+ * fitStory), so a new one much shorter than the old (under 60%) is taken as a rewrite that lost the past and refused, unless the
+ * old one was near the cap (then compressing is what we asked for).
+ */
+export function nextStory(cur: PersonMemory['story'], raw: string, now: number): PersonMemory['story'] {
+  const text = fitStory(raw);
+  if (!text) return cur;
+  if (cur && text.length < cur.text.length * 0.6 && cur.text.length < STORY_MAX * 0.85) return cur;
+  if (cur && cur.text === text) return cur;
+  return { text, at: now };
 }
 
 /** The learner deleted one note: it stays as a tombstone. */
@@ -214,11 +260,11 @@ export function withMemoryCleared(m: ChatMemory, who: string, now: number): Chat
   if (!validWho(who)) return m;
   const cur = memoryOf(m, who);
   const cleared = Math.max(cur.cleared, Math.floor(now));
-  return { version: 1, people: { ...m.people, [who]: { notes: unite([cur.notes], cleared), summary: laterSummary(cur.summary, null, cleared), cleared } } };
+  return { version: 1, people: { ...m.people, [who]: { notes: unite([cur.notes], cleared), summary: laterSummary(cur.summary, null, cleared), story: laterSummary(cur.story, null, cleared), cleared } } };
 }
 
 /** Sanitizes the model's memory part: up to MEMORY_OPS_MAX well-formed ops (refs only of shown notes) and the summary. */
-export function parseMemoryOps(raw: unknown, refs: ReadonlyMap<string, string>): { ops: MemoryOp[]; summary: string } {
+export function parseMemoryOps(raw: unknown, refs: ReadonlyMap<string, string>): { ops: MemoryOp[]; summary: string; story: string } {
   const o = isObj(raw) ? raw : {};
   const ops: MemoryOp[] = [];
   for (const x of Array.isArray(o.notes) ? o.notes : []) {
@@ -231,5 +277,5 @@ export function parseMemoryOps(raw: unknown, refs: ReadonlyMap<string, string>):
     ops.push({ ...(ref ? { ref } : {}), kind, text, weight });
     if (ops.length >= MEMORY_OPS_MAX) break;
   }
-  return { ops, summary: str(o.summary, SUMMARY_MAX) };
+  return { ops, summary: str(o.summary, SUMMARY_MAX), story: fitStory(typeof o.story === 'string' ? o.story : '') };
 }

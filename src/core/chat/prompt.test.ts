@@ -187,6 +187,16 @@ describe('memory in the prompt', () => {
     expect(s).toMatch(/ONLY from what they actually said/);
     expect(s).toContain('"memory": {"notes"');
   });
+  it('the story so far is shown, asked for whole or empty, and never decides where the two stand', () => {
+    const s = chatSystem(ctx({ memory: { notes: [], summary: '', story: 'Lily and Nam met at the park. They fought about Max.' } }));
+    expect(s).toContain('THE STORY SO FAR between you two');
+    expect(s).toContain('Lily and Nam met at the park. They fought about Max.');
+    expect(s).toContain('that is ONLY what WHAT YOU SHARE says');
+    expect(s).toContain('"summary": "...", "story": "..."');
+    expect(s).toMatch(/Give "" when this message adds nothing/);
+    expect(s).toMatch(/never drop a break-up, a reunion or a first/);
+    expect(chatSystem(ctx({ memory: { notes: [], summary: '' } }))).not.toContain('THE STORY SO FAR between you two');
+  });
   it('no memory yet: no memory section; a friend, not a therapist, and serious things get a gentle nudge to someone real', () => {
     const s = chatSystem(ctx());
     expect(s).not.toContain('WHAT YOU REMEMBER');

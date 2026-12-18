@@ -10,6 +10,7 @@ import { plain } from './notes';
 import { MESSAGE_MAX, parseMistake } from './threads';
 import { feelingLines, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
+import { STORY_MAX } from './memory';
 import { CHAT_MOODS, MISTAKE_CATS, readMood, type ChatMistake, type ChatMood, type ChatMsg, type MessageReview } from './types';
 
 /** Where the learner stands with the person. */
@@ -47,6 +48,13 @@ export interface ChatContext {
   breakup?: string;
   /** What they know of the drama around the learner (core/town/maxDrama maxChatNote): true, they were there or heard. */
   drama?: string;
+  /**
+   * Where the two stand, stated plainly from the book with its history in game days (features/chat/context standingOf): a
+   * break-up and why, a reunion, a deadline running. Notes and texts from before it are history, never the present.
+   */
+  standing?: string;
+  /** When that last change happened (real ms) and what it was ("you broke up"): memory notes older than it are dated or dropped (./send memoryForPrompt). */
+  since?: { at: number; label: string };
   /** How they feel about the learner right now (core/town/mood, ./moodPrompt): from the town and from this chat. */
   feeling?: Feeling;
   /** The last texts read cold but the quarrel has blown over (core/chat/upset coldTrail): the thaw must be said. */
@@ -61,7 +69,7 @@ export interface ChatContext {
    * What they remember about the learner from earlier chats (core/chat/memory): their notes, the most important and
    * newest first, each with a ref the answer can update ("#2") and how long ago; and the rolling summary.
    */
-  memory?: { notes: readonly { ref: string; kind: string; text: string; ago: string }[]; summary: string };
+  memory?: { notes: readonly { ref: string; kind: string; text: string; ago: string }[]; summary: string; story?: string };
   /**
    * Texts the person sent before the learner's first message in the window (chatMessages leaves them out: the
    * conversation must start with the learner), so the model still knows what it said first.
@@ -160,6 +168,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     c.known.length ? `- ${you} knows these things about you (notes in Vietnamese): ${c.known.slice(0, NOTE_MAX).join('; ')}.` : '',
     c.remembers.length ? `- You remember this about ${you} (notes in Vietnamese): ${c.remembers.slice(0, NOTE_MAX).join('; ')}.` : '',
     c.recent.length ? `- Lately: ${c.recent.slice(0, 6).join('; ')}.` : '',
+    c.standing ? `- ${c.standing}` : '',
     c.breakup ? `- How it ended between you two (true, you were there): ${c.breakup}` : '',
     c.drama ? `- What happened around the learner lately (true, you know it): ${c.drama}` : '',
     c.moments?.length ? `- What happened between you two so far, oldest first (true, you were there; notes in Vietnamese, where the second person is ${you}): ${c.moments.join(' | ')} Remember it as your own life: never deny it, never retell it unasked.` : '',
@@ -240,7 +249,7 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
   return [
     '',
     'HOW TO ANSWER: ONE JSON object and nothing else, its keys in this order:',
-    `{"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only part they see; a new line starts a separate text message, at most 3), "mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "forgive": "no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "..."}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
+    `{"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only part they see; a new line starts a separate text message, at most 3), "mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "forgive": "no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
     ...photoLines(c, you),
     '',
     'THE REVIEW ("review"; it never shows in your message):',
@@ -253,6 +262,7 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
     '- Feelings fade with time and with how things go, as they would for a real person. When a feeling note no longer holds as it did (time has passed, things were talked through, they made it up to you), change it to how you feel now, with a lower weight when it matters less.',
     '- "weight": 3 for big events and strong feelings, 2 for things worth remembering, 1 for small details.',
     `- "summary": 2 to 4 short English sentences: what you and ${you} have talked about lately and how they are doing, updated with this message (keep what still matters from the old summary).`,
+    `- "story": THE STORY SO FAR you were shown (your long memory of you and ${you}), in English, third person ("${c.name} and ${you} met…"), in order: how you met, dates, fights, break-ups and reunions, big moments, how things stand. Give "" when this message adds nothing that matters (most turns): it then stays as it is. Otherwise give the WHOLE story again: keep everything that is there, add what happened this turn only if it matters in the long run, and when it is near ${STORY_MAX} characters compress the OLDEST parts into fewer words (never drop a break-up, a reunion or a first). Never start over, never invent, never exceed ${STORY_MAX} characters. It can never change who you two are to each other now (WHAT YOU SHARE decides that).`,
   ];
 }
 
@@ -321,9 +331,10 @@ export function openingTexts(window: readonly ChatMsg[]): string[] {
 /** The prompt's lines of what the person remembers (none when they remember nothing yet). */
 function memoryLines(c: ChatContext, you: string): string[] {
   const m = c.memory;
-  if (!m || (!m.notes.length && !m.summary)) return [];
+  if (!m || (!m.notes.length && !m.summary && !m.story)) return [];
   const out = ['', `WHAT YOU REMEMBER ABOUT ${you.toUpperCase()} (your own notes from earlier chats; use them like a friend, never read them out):`];
   for (const n of m.notes) out.push(`- ${n.ref} [${n.kind}] ${n.text} (${n.ago})`);
+  if (m.story) out.push(`THE STORY SO FAR between you two (your own long memory, oldest first; it can be out of date about where you two stand: that is ONLY what WHAT YOU SHARE says): ${m.story}`);
   if (m.summary) out.push(`Lately you two talked about: ${m.summary}`);
   return out;
 }
@@ -381,8 +392,9 @@ export const CHAT_SCHEMA: JsonObjectSchema = {
           },
         },
         summary: { type: 'string' },
+        story: { type: 'string' },
       },
-      required: ['notes', 'summary'],
+      required: ['notes', 'summary', 'story'],
     },
     photo: { type: 'string' },
   },
