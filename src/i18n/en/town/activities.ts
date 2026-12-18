@@ -422,6 +422,15 @@ const activities: Record<string, string> = {
   '{} muốn kể bạn nghe một chuyện: {}.': '{0} wants to tell you something: {1}.',
   'Đến hạn nghe lại chuyện riêng: {}. Nghe lại đúng hẹn để nhớ lâu, không bắt buộc.': 'Time to listen again to the private story: {0}. Listening again on time helps you remember; it is not required.',
   'Nghe lại chuyện riêng': 'Listen to the private story again',
+  '{} đã sửa xong như mới, {}.': '{0} is fixed and good as new, {1}.',
+  'Còn thiếu xu để sửa: cần {}.': 'Not enough xu to repair it: you need {0}.',
+  'Xe cứu hộ đã kéo {} về gara, {}. Xe chạy được nhưng còn móp: sửa để như mới.': 'The tow truck brought {0} back to the garage, {1}. It runs, but it\'s still dented: repair it to make it like new.',
+  'Xe cứu hộ đã kéo {} về gara. Xe chạy được nhưng còn móp: sửa để như mới.': 'The tow truck brought {0} back to the garage. It runs, but it\'s still dented: repair it to make it like new.',
+  'Xe chết máy, cần kéo về gara.': 'The engine is dead: it needs a tow to the garage.',
+  'Xe còn {}%: móp, chạy chậm hơn.': '{0}% left: dented, and slower.',
+  'Kéo về · {} xu': 'Tow it back · {0} xu',
+  'Sửa xe · {} xu': 'Repair · {0} xu',
+  'Xe đụng mạnh thì móp, bốc khói và chạy chậm lại; hỏng hẳn thì chết máy, người lái vẫn không sao. Bạn sửa xe ở đây bằng xu (hỏng càng nhiều, sửa càng đắt), hoặc gọi xe cứu hộ kéo về. Đụng nhẹ chỉ kêu một tiếng, xe không hề hấn gì.': 'A hard crash dents the car, makes it smoke and slows it down; wrecked, the engine dies, but the driver is fine. You repair it here for xu (the more damage, the more it costs), or call a tow truck. A light bump just makes a noise: the car is not hurt.',
 };
 
 export default activities;

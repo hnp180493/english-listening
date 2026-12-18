@@ -7,9 +7,11 @@
 // borrow in reach: "Gọi …" brings it ("phải có mua đứt luôn chứ"); on it or beside it: "Lên …" / "Xuống xe". Read
 // from the stage a few times a second; shown only when there is something to do.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Bike, Car, CarFront, CircleArrowDown, Hand, HeartPulse, X, type LucideIcon } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { Bike, Car, CarFront, CircleArrowDown, Hand, HeartPulse, Truck, X, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../components/Icon';
+import { DURABILITY_MAX, TOW_FEE, isDurable, isWrecked, wearStage } from '../../core/town/carWear';
+import { carDurability, subscribeCarWear, towCar } from '../../core/town/carWearStore';
 import { cityPerson } from '../../core/town/cityPeople';
 import { useTownCity } from '../../core/town/cityStore';
 import { rideTermsNow } from '../../core/town/rideStore';
@@ -32,7 +34,7 @@ import { tl, tr } from '../../i18n';
 import './rideButton.css';
 
 const ICONS: Readonly<Record<VehicleKind, LucideIcon>> = { bike: Bike, scooter: Bike, car: Car, horse: Bike, motorbike: Bike, sportscar: CarFront };
-const NONE: RideState = { near: null, riding: null, own: null, parked: null };
+const NONE: RideState = { near: null, riding: null, own: null, parked: null, wear: null };
 /** How long the shout's bubble stays once said (ms). */
 const SHOUT_SHOWN_MS = 9000;
 
@@ -59,6 +61,8 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
   useTownCity();
   const ui = useTownUi();
   const mine = pickedVehicle(progress.bought, ui.ride);
+  // the picked own car's durability (this browser: core/town/carWearStore.ts), drawn again when it changes
+  const mineWear = useSyncExternalStore(subscribeCarWear, () => (mine && isDurable(mine.kind) ? carDurability(mine.id) : DURABILITY_MAX));
   // the gate the stage asks before every way onto a parked vehicle (this button, E, a tap that walked there)
   const gate = useMemo(() => rideGate(city, (xu) => stage.current?.float('player', tl`−${xu} xu`)), [city, stage]);
   useEffect(() => {
@@ -68,7 +72,7 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
       h?.setRideGate?.(gate);
       h?.setRideLock?.(hurt ? tr(HURT_LOCK) : null);
       const s = h?.rideState() ?? NONE;
-      setState((o) => (o.near === s.near && o.riding === s.riding && o.own === s.own && o.parked?.keeper === s.parked?.keeper && o.parked?.sees === s.parked?.sees ? o : s));
+      setState((o) => (o.near === s.near && o.riding === s.riding && o.own === s.own && o.parked?.keeper === s.parked?.keeper && o.parked?.sees === s.parked?.sees && o.wear === s.wear ? o : s));
     };
     read();
     const id = window.setInterval(read, 250);
@@ -138,6 +142,7 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (isDurable(mine.kind) && isWrecked(carDurability(mine.id))) return;
       if (stage.current?.summonRide(mine.id, mine.kind, mine.v, mine.speed)) setState({ ...NONE, riding: mine.kind, own: mine.id });
     };
     window.addEventListener('keydown', onKey);
@@ -165,6 +170,22 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
         <button type="button" className="town-pill town-hud-btn town-ride" disabled title={tr(HURT_LOCK)}>
           <Icon icon={HeartPulse} size={17} />
           <span>Đang bị thương</span>
+        </button>
+      </>
+    );
+  }
+  // a wreck of the learner's own: the engine is dead; a tow brings it back running (core/town/carWear.ts)
+  if (mine && !state.riding && isWrecked(mineWear) && (!kind || state.own === mine.id)) {
+    const tow = () => {
+      const { fee } = towCar(mine.id);
+      stage.current?.float('player', fee > 0 ? tl`−${fee} xu · xe về gara` : 'Xe về gara');
+    };
+    return (
+      <>
+        {bubble}
+        <button type="button" className="town-pill town-hud-btn town-ride" onClick={tow} title={tl`Xe chết máy: gọi xe cứu hộ kéo về gara, ${TOW_FEE} xu`}>
+          <Icon icon={Truck} size={17} />
+          <span>{tl`Gọi xe cứu hộ · ${TOW_FEE} xu`}</span>
         </button>
       </>
     );
@@ -232,6 +253,8 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
     );
   }
   const off = own ? 'Xuống xe' : 'Trả xe';
+  // the car's wear, a thin bar in the button while it is worn
+  const wear = riding && state.wear != null && state.wear < DURABILITY_MAX ? state.wear : null;
   // (the learner's own: a short label, its name in the tooltip; the button sits beside the main one on a phone)
   const on = own ? (own.kind === 'horse' ? 'Lên ngựa' : 'Lên xe') : tl`Mượn ${tr(RIDES[kind].name)}`;
   const title = riding ? (own ? 'Xuống xe (E)' : 'Trả xe (E)') : own ? tl`Lên ${tr(own.name)} (E)` : tl`Mượn ${tr(RIDES[kind].name)} (E)`;
@@ -241,6 +264,11 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
       <button type="button" className={'town-pill town-hud-btn town-ride' + (riding ? ' is-on' : '')} onClick={() => stage.current?.toggleRide()} aria-keyshortcuts="E" title={title}>
         <Icon icon={riding ? CircleArrowDown : ICONS[kind]} size={17} />
         <span>{riding ? off : on}</span>
+        {wear !== null && (
+          <span className={`town-ride-wear is-${wearStage(wear)}`} role="img" aria-label={tl`Xe còn ${wear}%`}>
+            <i style={{ width: `${wear}%` }} />
+          </span>
+        )}
       </button>
     </>
   );

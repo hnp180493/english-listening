@@ -20,6 +20,9 @@ import { poseRide, RIDES, rideLift, rideScaleOf, seatPlace, vehicleMesh } from '
 import type { StageExtra, StageExtraCtx } from './stageExtra';
 import type { ParkedRide, RideState } from '../../engine/stage';
 import { keeperSees } from '../../../../core/town/rideTerms';
+import { DURABILITY_MAX, afterDamage, isDurable, isWrecked, wornSpeed } from '../../../../core/town/carWear';
+import { carDurability, setCarDurability } from '../../../../core/town/carWearStore';
+import { makeCarWear, type CarWearFx } from './carWear3d';
 import { onStage, TALK_BUBBLE_ABOVE, talkBubbleTail } from '../../engine/speechBubble';
 import { DipFade } from '../../engine/dipFade';
 import { asideSpots, thingSeat } from '../../engine/listenSpots';
@@ -433,7 +436,7 @@ export class TownEngine3D {
   private focus: PlaceId | null = null;
   private hint: PlaceId | null = null;
   /** What can be ridden (TownWorld.vehicles): where each is parked (or, the one ridden, drawn now), its model. */
-  private rides: { kind: VehicleKind; x: number; y: number; heading: number; mesh: Mesh; own?: string; speed?: number; v?: number; parked?: boolean; keeper?: string; taken?: boolean }[] = [];
+  private rides: { kind: VehicleKind; x: number; y: number; heading: number; mesh: Mesh; own?: string; speed?: number; v?: number; parked?: boolean; keeper?: string; taken?: boolean; dur?: number; fx?: CarWearFx | null }[] = [];
   /**
    * Asked before getting on a vehicle parked about (not the learner's own): borrow, or pay the rent; false = not
    * now (core/town/rideTerms.ts, features/town/rideDeal.ts). None set: on as before.
@@ -1023,6 +1026,7 @@ export class TownEngine3D {
     for (const r of this.rides) {
       r.mesh.removeFromParent();
       r.mesh.geometry.dispose();
+      r.fx?.dispose();
     }
     this.rides = [];
     this.birds?.dispose();
@@ -1907,6 +1911,7 @@ export class TownEngine3D {
       const r = this.rides[old];
       this.town.scene.remove(r.mesh);
       r.mesh.geometry.dispose();
+      r.fx?.dispose();
       this.rides.splice(old, 1);
       if (this.riding > old) this.riding -= 1;
     }
@@ -1917,6 +1922,43 @@ export class TownEngine3D {
     this.town.scene.add(mesh);
     this.rides.push({ kind, x: at.x, y: at.y, heading, mesh, v, taken: true });
     return this.mount(this.rides.length - 1, true);
+  }
+
+  /** A car's durability now: the learner's own in the garage's store, any other here in memory (new when never hit). */
+  private durOf(r: { own?: string; dur?: number }): number {
+    return r.own !== undefined ? carDurability(r.own) : (r.dur ?? DURABILITY_MAX);
+  }
+
+  /** The pace a vehicle is driven at: its top speed, scaled down by a car's wear. */
+  private paceOf(r: { kind: VehicleKind; own?: string; dur?: number }, top: number): number {
+    return isDurable(r.kind) ? wornSpeed(top, this.durOf(r)) : top;
+  }
+
+  /** What the streets need to judge a crash: the vehicle ridden, its new top speed and its durability. Null on foot. */
+  rideWear(): { kind: VehicleKind; top: number; durability: number } | null {
+    const r = this.riding >= 0 ? this.rides[this.riding] : null;
+    if (!r) return null;
+    return { kind: r.kind, top: r.speed ?? RIDES[r.kind].speed, durability: isDurable(r.kind) ? this.durOf(r) : DURABILITY_MAX };
+  }
+
+  /**
+   * The car ridden takes `damage` (core/town/carWear.ts): it slows as it wears, and at 0 the engine dies and the learner
+   * steps out (a tow brings back their own). Null when the vehicle does not wear, or on foot.
+   */
+  wearRide(damage: number): { durability: number; wrecked: boolean } | null {
+    const r = this.riding >= 0 ? this.rides[this.riding] : null;
+    if (!r || !isDurable(r.kind)) return null;
+    const d = afterDamage(this.durOf(r), damage);
+    if (r.own !== undefined) setCarDurability(r.own, d);
+    else r.dur = d;
+    const wrecked = isWrecked(d);
+    if (wrecked) this.dismount();
+    else {
+      this.ridePace = this.paceOf(r, r.speed ?? RIDES[r.kind].speed);
+      this.sim.setRideSpeed(this.ridePace);
+      this.followW = rideStiffness(this.followBase, this.ridePace);
+    }
+    return { durability: d, wrecked };
   }
 
   /** The vehicle ridden and which of its colours (the models' index), for how the police describe the learner. */
@@ -1933,6 +1975,8 @@ export class TownEngine3D {
       mats: this.town.mats,
       sim: this.sim,
       rideLook: () => this.rideLook(),
+      rideWear: () => this.rideWear(),
+      wearRide: (damage) => this.wearRide(damage),
       inRoom: () => !!this.room,
       hidePlayer: (on) => {
         this.playerAboard = on;
@@ -1949,6 +1993,7 @@ export class TownEngine3D {
         if (!this.still) this.joltK = Math.max(this.joltK, k);
       },
       takeCar: (kind, v, at, heading) => this.takeCar(kind, v, at, heading),
+      say: (text) => this.float('player', text),
     });
     this.extras.add(x);
     return () => {
@@ -1966,6 +2011,7 @@ export class TownEngine3D {
       riding: this.riding >= 0 ? this.rides[this.riding].kind : null,
       own: at?.own ?? null,
       parked: near?.parked ? this.parkedOf(near) : null,
+      wear: this.riding >= 0 && isDurable(this.rides[this.riding].kind) ? this.durOf(this.rides[this.riding]) : null,
     };
   }
 
@@ -1997,6 +2043,11 @@ export class TownEngine3D {
       return false;
     }
     if (this.riding >= 0 && this.rides[this.riding].own === id) return true;
+    // (a wreck does not come: it needs the tow, RideButton / the garage)
+    if (isDurable(kind) && isWrecked(carDurability(id))) {
+      this.float('player', tr('Xe hỏng máy rồi, cần kéo về gara.'));
+      return false;
+    }
     this.dismount();
     this.cancelWalk();
     const p = this.sim.player;
@@ -2006,6 +2057,7 @@ export class TownEngine3D {
       const old = this.rides[i];
       this.town.scene.remove(old.mesh);
       old.mesh.geometry.dispose();
+      old.fx?.dispose();
       this.rides.splice(i, 1);
       i = -1;
     }
@@ -2071,6 +2123,11 @@ export class TownEngine3D {
     // a vehicle parked about: borrowed or rented first (none for the learner's own); with no gate set (the page has not
     // given one yet), a parked one stays where it is: never on for nothing
     if (!force && r.parked && !(this.rideGate?.(this.parkedOf(r)) ?? false)) return false;
+    // a wreck: the engine is dead (core/town/carWear.ts)
+    if (isDurable(r.kind) && isWrecked(this.durOf(r))) {
+      this.float('player', tr('Xe hỏng máy rồi, không chạy được.'));
+      return false;
+    }
     // (off the one ridden first: it stays where it is)
     if (this.riding >= 0) this.dismount();
     const spec = RIDES[r.kind];
@@ -2079,7 +2136,7 @@ export class TownEngine3D {
     const off = this.seatOffset(r.kind, r.heading, r.v ?? 0);
     this.sim.placePlayer({ x: r.x + off.x, y: r.y + off.y }, r.heading);
     this.riding = i;
-    this.ridePace = r.speed ?? spec.speed;
+    this.ridePace = this.paceOf(r, r.speed ?? spec.speed);
     this.sim.setRideSpeed(this.ridePace);
     // (the camera firms up to the rider's spring: aim)
     this.followW = rideStiffness(this.followBase, this.ridePace);
@@ -2134,6 +2191,15 @@ export class TownEngine3D {
       } else r.mesh.position.set(r.x, this.town.lift(r.x, r.y), r.y);
       // (a horse walks, trots and canters by the pace it is ridden at, and stands when it is not: horse3d.ts)
       poseRide(r.mesh, this.t, i === this.riding && this.sim.player.moving ? this.sim.player.v : 0, this.still);
+      // (a worn car shows it: dents, then smoke; only cars that are worn make the wear at all)
+      if (isDurable(r.kind)) {
+        const dur = this.durOf(r);
+        if (dur < DURABILITY_MAX && !r.fx) {
+          r.fx = makeCarWear(r.kind, r.v ?? 0);
+          if (r.fx) r.mesh.add(r.fx.group);
+        }
+        r.fx?.update(this.t, dur, this.still);
+      }
       r.mesh.rotation.y = -r.heading;
       r.mesh.visible = !this.room;
     });

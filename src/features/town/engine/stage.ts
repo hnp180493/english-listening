@@ -20,6 +20,8 @@ export interface RideState {
   own: string | null;
   /** The vehicle beside the player is one parked about (not the learner's own): its keeper (core/town/rideTerms.ts). */
   parked?: ParkedRide | null;
+  /** The durability (0..100) of the car ridden (core/town/carWear.ts); null: on foot, or not a car. */
+  wear?: number | null;
 }
 
 /** A vehicle parked about: who keeps it (null: nobody), and whether they are out within sight of it now. */

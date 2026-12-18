@@ -4445,6 +4445,36 @@ scene, a sheet, the map, a police stop or a taxi ride is up, or a visit is alrea
 the page's `tumbleFree` gate).
 **The town has no accidents**: it has no traffic to hit, and Kim's clinic belongs to the town's stories.
 
+**2026-12-18, owner: "lái xe ở thành phố có khắc nghiệt quá không? … gta cũng phải móp xe … mới vậy". The CAR takes the damage,
+the driver usually does not** (`core/town/carWear.ts`, `carWearStore.ts`, `three/scene/carWear3d.ts`; no explosion, no
+fire, no injury in a car). The paragraph above is now only for a scooter, a motorbike and a horse (`accident.ts
+hospitalCrash`: a hard crash, `ACCIDENT_SPEED` 7, as before; a bike never). A car or sports car goes to hospital only
+head-on (`pace.ts headOn`: the way it was going points within ~40° at what it hit; a wall slam counts) at 95% or more of
+its own top speed (`ACCIDENT_CAR_TOP`): rare. Any other crash in a car:
+- **Durability 100** per car. A hit under `LIGHT_SPEED` 4 tiles/s is a scrape: a soft knock (`sfx 'bump'`), a small
+  shake, no damage. Above it, damage = (speed − 4) × `DAMAGE_PER_SPEED` 7, × `HEAD_ON_FACTOR` 1.5 head-on, at most 60 a
+  hit: a car at 7 tiles/s glancing loses 21, a head-on at 9.8 loses 60, so a wreck takes two hard hits. A crunch sound
+  (`'crunch'`) and a bigger shake with it. Only `car` and `sportscar` wear (`isDurable`).
+- **Wear shows.** Under 70: dented (a crumpled bonnet, a scuffed panel, a dented flank under 55), and slower:
+  `speedScale` from 1 at 70 down to `MIN_SPEED_SCALE` 0.6 at 1 (applied to the ride's pace through `engine3d paceOf`).
+  Under 40: white smoke from the bonnet and a hanging bumper; under 15: black smoke, the other flank hangs too. The
+  smoke is 8 soft grey puffs (`carWear3d.ts`, children of the car's mesh, a table of bonnet positions per car look).
+  A line is said when a stage worsens (`wearNotice`: "Xe bị móp.", "Xe bốc khói…").
+- **Wrecked (0):** the engine dies, black smoke stays, the learner steps out (`engine3d wearRide` dismounts); the car
+  will not start. No flames, nobody hurt.
+- **Where it is kept.** The learner's OWN cars (garage) in the device-local key `car-wear` (id → durability; in
+  `DEVICE_LOCAL_KEYS` and `GAME_DEVICE_KEYS`, so no merger and never synced; "Chơi lại thị trấn từ đầu" clears it). A
+  borrowed, rented or taken car keeps its wear in memory while it stands in the street. Chose device-local for simplicity:
+  a car's dents on one browser are not worth a synced merger.
+- **Garage (Chơi → Gara, also in Westbay):** an owned worn car shows "Xe còn N%" and "Sửa xe · N xu": `repairCost` =
+  missing points × 0.5 × price/600 (at least 30%): a full repair of the 600-xu convertible is 50 xu, of the 1000-xu
+  supercar 84. A wreck: "Kéo về · 30 xu" (`TOW_FEE`, never more than the balance, so nobody is stranded): the car comes
+  back running with `TOW_DURABILITY` 40, still dented. The stage's corner button turns into "Gọi xe cứu hộ · 30 xu" for a
+  wrecked own car (`RideButton`); G does nothing until it is towed. Paid like the hospital fee (`addFine`).
+- **HUD:** a thin bar in the "Xuống xe" button while the car is worn (`town-ride-wear`, colour by stage).
+- Not done: scratch marks for a scrape; a damage sound heard by a person; a mechanic building (the garage panel is the
+  repair place). Every number is a guess.
+
 **The beat and the quest.** The learner is set down off the ride; a passer-by's two lines on the street
 (`TumblePanel.tsx`, browser voice, connected, with their meanings after). While that beat is up, the ambulance parked
 at the hospital bay drives to the crash (`streets/ambulance.ts`). One button, "Tới bệnh viện", which picks the

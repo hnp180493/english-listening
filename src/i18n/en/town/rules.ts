@@ -289,6 +289,10 @@ const rules: Record<string, string> = {
   'Max · S8 tối mai (sau 20 giờ)': 'Max · S8 tomorrow night (after 20:00)',
   'Max · S8, người kia ở Westbay (gọi điện)': 'Max · S8, the other one is in Westbay (phone)',
   'Max · S8-V2 (nhóm đã nói chuyện trước)': 'Max · S8-V2 (the group had it out first)',
+  'Xe chết máy. Bạn bước ra: gọi xe cứu hộ kéo về gara.': 'The engine died. You step out: call a tow truck to take it to the garage.',
+  'Xe sắp hỏng máy!': 'The car is about to break down!',
+  'Xe bốc khói, chạy chậm lại.': 'The car is smoking and slowing down.',
+  'Xe bị móp.': 'The car is dented.',
 };
 
 export default rules;

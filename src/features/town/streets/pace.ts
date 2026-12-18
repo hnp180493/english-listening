@@ -77,3 +77,17 @@ export function wallSlam(prev: Pt, at: Pt, heading: number, peak: number, dt: nu
 
 /** Whether touching something now counts as hitting it. */
 export const hitting = (s: Pace, t: number): boolean => t < s.fastUntil;
+
+/** A hit is head-on when the way the learner was going points at what they hit (within about 40°). */
+export const HEAD_ON_COS = 0.77;
+export function headOn(prev: Pt | null, at: Pt, target: Pt): boolean {
+  if (!prev) return false;
+  const mx = at.x - prev.x;
+  const my = at.y - prev.y;
+  const tx = target.x - at.x;
+  const ty = target.y - at.y;
+  const m = Math.hypot(mx, my);
+  const t = Math.hypot(tx, ty);
+  if (m < 1e-6 || t < 1e-6) return false;
+  return (mx * tx + my * ty) / (m * t) >= HEAD_ON_COS;
+}

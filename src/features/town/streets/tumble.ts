@@ -29,8 +29,9 @@ export function setTumbleFree(fn: (() => boolean) | null): void {
  * A car or a thing of the street was hit while riding at `speed` (tiles/s). A tumble or not (the rules); one is noted
  * for the day and its beat set. `roll` for tests.
  */
-export function reportCrash(riding: boolean, speed: number, roll: number = Math.random()): TumbleBeat | null {
-  if (!free || beat || !hardCrash({ riding, speed })) return null;
+export function reportCrash(riding: boolean, speed: number, roll: number = Math.random(), hurts: boolean = hardCrash({ riding, speed })): TumbleBeat | null {
+  // `hurts`: the rider could be hurt by this crash (core/town/accident.ts hospitalCrash: a car takes the damage instead)
+  if (!free || beat || !riding || !hurts) return null;
   const variant = crashNow(HOSPITAL_VARIANTS, { busy: !free(), roll });
   if (!variant) return null;
   beat = { key: ++keys, variant };

@@ -14,6 +14,10 @@ export interface StageExtraCtx {
   sim: TownSim;
   /** The vehicle ridden and which of its colours, or null on foot. */
   rideLook: () => { kind: VehicleKind; v: number } | null;
+  /** The vehicle ridden: its kind, its top speed (new) and its durability (core/town/carWear.ts); null on foot. */
+  rideWear?: () => { kind: VehicleKind; top: number; durability: number } | null;
+  /** The car ridden takes this much damage: it slows; at 0 the engine dies and the learner steps out. Null: not a car, or on foot. */
+  wearRide?: (damage: number) => { durability: number; wrecked: boolean } | null;
   /** The player is in a room (the world is not drawn). */
   inRoom: () => boolean;
   /** Hide the walker while they are inside the ambulance (the ride draws the van, not a body through its side). */
@@ -24,6 +28,8 @@ export interface StageExtraCtx {
   personShot?: (id: string, act: 'punch' | 'hit') => void;
   /** Shake the view (a punch landed): 0..1, fading by itself. */
   jolt?: (k: number) => void;
+  /** A short line over the learner (already translated). */
+  say?: (text: string) => void;
   /** Put the learner in a car taken from the traffic (that look, there, facing that way). False: not now. */
   takeCar?: (kind: VehicleKind, v: number, at: { x: number; y: number }, heading: number) => boolean;
 }
