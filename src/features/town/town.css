@@ -2154,6 +2154,32 @@
   font-size: 13px;
   white-space: nowrap;
 }
+/* a narrow stage with the weather's words on (2026-12-18, Westbay in the rain at ~940px): the title and the buttons keep
+   their size, the sky pill gives way and its words end in "…" instead of pushing the row over the title */
+.town-hud > .town-level {
+  flex: none;
+}
+.town-hud-end,
+.town-hud-counts {
+  min-width: 0;
+}
+.town-hud-btns,
+.town-hud-counts > .town-xu {
+  flex: none;
+}
+.town-sky {
+  min-width: 0;
+  flex-shrink: 1;
+}
+.town-sky > svg,
+.town-sky-time {
+  flex: none;
+}
+.town-sky-rule {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 @media (max-width: 560px) {
   .town-sky {
     display: none;
