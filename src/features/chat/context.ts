@@ -7,7 +7,7 @@ import { feelingOf } from '../../core/chat/moodPrompt';
 import { coldTrail } from '../../core/chat/upset';
 import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
 import { CITY_PEOPLE, cityPerson } from '../../core/town/cityPeople';
-import { clockMinutes } from '../../core/town/clockMath';
+import { clockMinutes, GAME_DAY_MS } from '../../core/town/clockMath';
 import { gameNow } from '../../core/town/gameClock';
 import { befriendable, friendView } from '../../core/town/friendship';
 import { kidAge, kidsOf, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
@@ -20,7 +20,7 @@ import { TOWN_PLACES, townPlace } from '../../data/town';
 import { PERSONAS, type PersonaStage } from './personas';
 import { breakupNote, lastBreakup } from '../../core/town/breakup';
 import { liveMaxClock } from '../../core/town/maxClock';
-import { maxChatNote } from '../../core/town/maxDrama';
+import { D3_DAYS, d3Pending, exposedOther, leftOverExposure, maxChatNote, nameOfPerson, ZOE } from '../../core/town/maxDrama';
 import { personMood } from '../../core/town/mood';
 import { loadMoodNotes } from '../../core/town/moodStore';
 import { marriedLife } from '../../core/town/romance';
@@ -234,6 +234,42 @@ export function friendsBesides(progress: TownProgress, life: TownLife, who: stri
     .map((g) => `${g.c.words} ${g.names.join(', ')}`);
 }
 
+/** Game days as the model hears them ("today", "1 game day ago", "3 game days ago"). */
+const gameAgo = (days: number): string => (days <= 0 ? 'today' : days === 1 ? '1 game day ago' : `${days} game days ago`);
+
+/**
+ * Where the two stand, said plainly from the book (the one store the town, Sổ tay and LovePanel read): a break-up with its
+ * age in game days and its reason, a reunion, Zoe's three days. `daysSince`: whole game days since the event (the drama's own
+ * clock, ./core/town/maxClock). `since`: the last change, so what was written before it is dated or dropped.
+ */
+export function standingOf(life: TownLife, who: string, now: number, daysSince: (e: LifeEvent) => number): { standing?: string; since?: ChatContext['since'] } {
+  const unions = relationsOf(life, now).unions.filter((u) => u.who === who);
+  const u = unions[unions.length - 1];
+  if (!u) return {};
+  const you = life.profile?.name || 'the learner';
+  const before = unions.length > 1 ? unions[unions.length - 2] : null;
+  if (u.stage === 'over' && u.ended) {
+    const ev = Object.values(life.events).find((e) => e.kind === 'broke-up' && e.who === who && e.at === u.ended!.at);
+    const days = ev ? daysSince(ev) : 0;
+    const why = who === ZOE && leftOverExposure(life) && exposedOther(life) ? ` It ended because Max told you in the street that ${you} was also seeing ${nameOfPerson(exposedOther(life)!)}.` : '';
+    const text = `You and ${you} are NOT together any more: you broke up ${gameAgo(days)} (${u.ended.by === 'them' ? 'you ended it' : `${you} ended it`}).${why} Everything earlier in this chat and in your notes about dates, plans, "tonight" or being a couple is from BEFORE the break-up: it is history, not now. If ${you} talks as if you are still together, say plainly that you broke up. If they ask to get back together, that is not automatic: answer as you honestly would after what happened, hurt or guarded, never "we never broke up".`;
+    return { standing: text, since: { at: u.ended.at, label: 'you broke up' } };
+  }
+  if (u.stage === 'dating' && who === ZOE && d3Pending(life)) {
+    const told = d3Pending(life)!;
+    const left = Math.max(0, D3_DAYS - daysSince(told));
+    return { standing: `Max told you what ${you} was hiding: they are seeing ${told.other ? nameOfPerson(told.other) : 'somebody else'} too. You gave ${you} ${D3_DAYS} game days to end it with the other one (${left} left) or end it with you. You are hurt and wary, not carefree: no cosy talk about dates, no "everything is fine".` };
+  }
+  if (before?.ended) {
+    const ev = Object.values(life.events).find((e) => e.kind === 'broke-up' && e.who === who && e.at === before.ended!.at);
+    return {
+      standing: `You and ${you} broke up ${gameAgo(ev ? daysSince(ev) : 0)} and later got back together; you date again now. What was said before the reunion is history.`,
+      since: { at: u.start, label: 'you got back together' },
+    };
+  }
+  return {};
+}
+
 /** Everything the model hears about `who` (null: nobody the learner can text). */
 export function buildChatContext(who: string, progress: TownProgress, life: TownLife, now: number): ChatContext | null {
   const name = chatName(who);
@@ -252,7 +288,9 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   // how the break-up went, which the ex remembers (with the idea of their first text until they have texted since)
   const last = relation === 'ex' ? lastBreakup(life, who) : null;
   const rec = last && union?.ended?.at === last.at ? last : null;
-  const drama = maxChatNote(who, life, now, liveMaxClock(now));
+  const clock = liveMaxClock(now);
+  const drama = maxChatNote(who, life, now, clock);
+  const { standing, since } = standingOf(life, who, now, (e) => Math.floor(clock.since(e) / GAME_DAY_MS));
   const breakup = breakupNote(rec, !!rec && threadOf(loadChatThreads(), who).msgs.some((m) => m.from === 'them' && m.at > rec.at));
   // how they feel about the learner right now (core/town/mood): a quarrel in the street is in the chat too
   const mood = personMood({ who, now, life, married: marriedLife(life, now), threads: loadChatThreads(), notes: loadMoodNotes(), hearts, progress });
@@ -276,6 +314,8 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
     recent: recentLines(union, now),
     ...(breakup ? { breakup } : {}),
     ...(drama ? { drama } : {}),
+    ...(standing ? { standing } : {}),
+    ...(since ? { since } : {}),
     ...(feeling ? { feeling } : {}),
     ...(thawed ? { thawed: true } : {}),
     moments: sharedMoments(life, who),

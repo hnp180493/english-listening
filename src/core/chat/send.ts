@@ -13,7 +13,7 @@ import { CHAT_MAX_TOKENS, CHAT_SCHEMA, chatMessages, chatSystem, openingTexts, p
 import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, rememberTurn } from './store';
 import { mendOf, type Mend } from '../town/moodEffects';
 import { splitReply } from './rhythm';
-import { liveMemory, memoryOf, memoryRefs, parseMemoryOps } from './memory';
+import { liveMemory, memoryOf, memoryRefs, parseMemoryOps, type PersonMemory } from './memory';
 import { chatWindow, MESSAGE_MAX, newMsgId, threadOf } from './threads';
 import type { ChatMsg, WritingNote } from './types';
 
@@ -53,13 +53,24 @@ export function quietLine(lastAt: number | undefined, now: number): string | nul
   return `${span} since your last messages to each other. Any plan you made earlier (tonight, tomorrow, this weekend, a date) is long past: never ask whether it is still on or whether they are still coming, and do not act as if it were just now. Say it has been a while, or talk about now.`;
 }
 
+/**
+ * What they remember, as the prompt shows it. Anything written before the last change in the relationship (a break-up, a
+ * reunion: `since`) is history: a rolling summary from before it is dropped, a feeling or an open thread from before it is
+ * dropped (they hold "tonight" and "still hurt" that are not true any more), a plain fact stays but says it is older. The
+ * refs stay those of the whole list, so an answer can still update a note by its ref.
+ */
+export function memoryForPrompt(mem: PersonMemory, since: ChatContext['since'], now: number): NonNullable<ChatContext['memory']> {
+  const stale = (t: number) => !!since && t < since.at;
+  const notes = liveMemory(mem)
+    .map((n, i) => ({ n, ref: `#${i + 1}` }))
+    .filter(({ n }) => !(stale(n.up) && n.kind !== 'fact'))
+    .map(({ n, ref }) => ({ ref, kind: n.kind, text: stale(n.up) ? `${n.text} [written BEFORE ${since!.label}: may be out of date]` : n.text, ago: agoText(n.up, now) }));
+  return { notes, summary: mem.summary && !stale(mem.summary.at) ? mem.summary.text : '' };
+}
+
 /** What they remember about the learner (./memory), added to the context: sent with every message and every text they write first. */
 export function contextWithMemory(ctx: ChatContext, now: number): ChatContext {
-  const mem = memoryOf(loadChatMemory(), ctx.who);
-  return {
-    ...ctx,
-    memory: { notes: liveMemory(mem).map((n, i) => ({ ref: `#${i + 1}`, kind: n.kind, text: n.text, ago: agoText(n.up, now) })), summary: mem.summary?.text ?? '' },
-  };
+  return { ...ctx, memory: memoryForPrompt(memoryOf(loadChatMemory(), ctx.who), ctx.since, now) };
 }
 
 /** The model answered but nothing usable came back (Vietnamese, shown as the AI layer's errors are). */

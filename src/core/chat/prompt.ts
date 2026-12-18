@@ -47,6 +47,13 @@ export interface ChatContext {
   breakup?: string;
   /** What they know of the drama around the learner (core/town/maxDrama maxChatNote): true, they were there or heard. */
   drama?: string;
+  /**
+   * Where the two stand, stated plainly from the book with its history in game days (features/chat/context standingOf): a
+   * break-up and why, a reunion, a deadline running. Notes and texts from before it are history, never the present.
+   */
+  standing?: string;
+  /** When that last change happened (real ms) and what it was ("you broke up"): memory notes older than it are dated or dropped (./send memoryForPrompt). */
+  since?: { at: number; label: string };
   /** How they feel about the learner right now (core/town/mood, ./moodPrompt): from the town and from this chat. */
   feeling?: Feeling;
   /** The last texts read cold but the quarrel has blown over (core/chat/upset coldTrail): the thaw must be said. */
@@ -160,6 +167,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     c.known.length ? `- ${you} knows these things about you (notes in Vietnamese): ${c.known.slice(0, NOTE_MAX).join('; ')}.` : '',
     c.remembers.length ? `- You remember this about ${you} (notes in Vietnamese): ${c.remembers.slice(0, NOTE_MAX).join('; ')}.` : '',
     c.recent.length ? `- Lately: ${c.recent.slice(0, 6).join('; ')}.` : '',
+    c.standing ? `- ${c.standing}` : '',
     c.breakup ? `- How it ended between you two (true, you were there): ${c.breakup}` : '',
     c.drama ? `- What happened around the learner lately (true, you know it): ${c.drama}` : '',
     c.moments?.length ? `- What happened between you two so far, oldest first (true, you were there; notes in Vietnamese, where the second person is ${you}): ${c.moments.join(' | ')} Remember it as your own life: never deny it, never retell it unasked.` : '',
