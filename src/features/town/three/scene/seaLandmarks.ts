@@ -86,12 +86,27 @@ function quay(m: Merge): void {
       }
     }
   }
-  for (const cx of [-L * 0.22, L * 0.24]) crane(m, cx);
+  crane(m, -L * 0.22, CRANE_PERIODS[0], 0);
+  crane(m, L * 0.24, CRANE_PERIODS[1], 0.4);
 }
 
-/** One ship-to-shore crane at x along the quay's seaward edge (z ≈ 0.6): four legs, a portal, a long boom out over +z. */
-function crane(m: Merge, x: number): void {
+/**
+ * How long a crane takes to roll along its rails and back (seconds), each its own (owner's references, 2026-12-18:
+ * cranes at work). Slow: a crane moves a tile and a half each way, its trolley the boom's length.
+ */
+export const CRANE_PERIODS = [46, 58] as const;
+/** How far a crane rolls either side of its place, and its trolley along the boom (local tiles). */
+export const CRANE_ROLL = 0.9;
+export const TROLLEY_RUN = 1.2;
+
+/**
+ * One ship-to-shore crane at x along the quay's seaward edge (z ≈ 0.6): four legs, a portal, a long boom out over +z.
+ * It rolls along the quay, and its trolley with a container on the hoist runs out along the boom and back in step
+ * (motion.ts: no mesh of its own, moved in the shader).
+ */
+function crane(m: Merge, x: number, period: number, phase: number): void {
   const red = CRANE_RED;
+  m.move({ kind: 'shuttle', dx: CRANE_ROLL, dz: 0, period, phase });
   for (const lx of [-0.55, 0.55]) for (const lz of [0.15, 1.05]) m.add(cube(0.12, 2.3, 0.12, 0.01), red, { x: x + lx, y: SEA + 1.48, z: lz }, { ao: false });
   for (const lz of [0.15, 1.05]) m.add(cube(1.25, 0.14, 0.14, 0.01), red, { x, y: SEA + 0.95, z: lz }, { ao: false });
   m.add(cube(1.25, 0.18, 1.05, 0.01), red, { x, y: SEA + 2.65, z: 0.6 }, { ao: false });
@@ -99,7 +114,12 @@ function crane(m: Merge, x: number): void {
   m.add(cube(0.26, 0.2, 5.2, 0.01), red, { x, y: SEA + 2.9, z: 1.9 }, { ao: false });
   m.add(cube(0.14, 1.0, 0.14, 0.01), red, { x, y: SEA + 3.4, z: 0.35 }, { ao: false });
   m.add(cube(0.06, 0.06, 3.9, 0.005), '#e8e6e0', { x, y: SEA + 3.4, z: 2.3, rx: 0.24 }, { ao: false });
-  m.add(cube(0.5, 0.3, 0.45, 0.01), '#e9e6dc', { x, y: SEA + 2.6, z: 2.4 }, { ao: false });
+  // the trolley under the boom, its hoist and the container on it: along the boom as the crane rolls
+  m.move({ kind: 'shuttle', dx: CRANE_ROLL, dz: TROLLEY_RUN, period, phase });
+  m.add(cube(0.5, 0.3, 0.45, 0.01), '#e9e6dc', { x, y: SEA + 2.6, z: 2.6 }, { ao: false });
+  m.add(cube(0.04, 0.9, 0.04, 0.005), '#3a3a3a', { x, y: SEA + 2.0, z: 2.6 }, { ao: false });
+  m.add(cube(0.3, 0.24, 0.5, 0.01), '#2f6fb3', { x, y: SEA + 1.45, z: 2.6 }, { ao: false });
+  m.move(null);
 }
 
 /**

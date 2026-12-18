@@ -10,7 +10,9 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Material } from 'three';
 import type { TownWorld } from '../../../../data/townWorld';
 import { hash2, valueNoise } from './coords';
-import { CITY_HILLS_FROM, CITY_REACH, CITY_ROAD_END, CUT_BANK, EDGE_LIFT, FALLS_OUT, FALLS_TOP, FALLS_Z, mountainHeight, RANGE_DEPTH, ROAD_CLIMB, smooth, TOWN_RANGE } from './range';
+import { CITY_HILLS_FROM, CITY_REACH, CITY_ROAD_END, CUT_BANK, EDGE_LIFT, FALLS_OUT, FALLS_TOP, FALLS_Z, mountainHeight, RAIL_PORTAL, RANGE_DEPTH, ROAD_CLIMB, smooth, TOWN_RANGE } from './range';
+import { buildRailway } from './rail';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { farLawn } from './farCity';
 import { FIELD_COLOURS, fieldAt } from './fields';
 import { buildFarCity, type FarCity } from './farCity3d';
@@ -236,6 +238,8 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
       // not in the falls' ravine, not on a road
       if (shape.falls && west && Math.abs(z - FALLS_Z) < 2.4) continue;
       if (onCut(x, z)) continue;
+      // not in the railway's cutting
+      if (shape.rail !== undefined && west && x > -RAIL_PORTAL - 2 && Math.abs(z - shape.rail) < CUT_BANK - 0.5) continue;
       n++;
       const s = 0.7 + hash2(i, 4, 71) * 0.6;
       // (owner's day references, 2026-12-18: mixed woods) on the lower slopes some are broadleaf: a round crown in a
@@ -287,10 +291,19 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
       }
     }
     if (pos.length) {
-      const g = new BufferGeometry();
+      let g = new BufferGeometry();
       g.setAttribute('position', new Float32BufferAttribute(pos, 3));
       g.setAttribute('color', new Float32BufferAttribute(cols, 3));
       g.computeVertexNormals();
+      // (Westbay's railway, its trains and the smoking works by the line ride in this same mesh: rail.ts, motion.ts)
+      const rail = shape.city && shape.rail !== undefined ? buildRailway(shape.rail, heightAt) : null;
+      if (rail) {
+        g.setAttribute('aMove', new Float32BufferAttribute(new Float32Array((pos.length / 3) * 4), 4));
+        const both = mergeGeometries([g, rail]);
+        g.dispose();
+        rail.dispose();
+        if (both) g = both;
+      }
       add(g, mats.std);
     }
   }

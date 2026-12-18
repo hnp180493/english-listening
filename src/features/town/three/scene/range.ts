@@ -36,6 +36,8 @@ export interface RangeShape {
    * past it runs down into the sea.
    */
   city?: { north: number; west: number };
+  /** A city's railway: where along its west side the line runs out (rail.ts). */
+  rail?: number;
 }
 
 /** How far a city's flat ground runs out from the island's far sides (tiles), and where the hills at its horizon start to rise. */
@@ -48,6 +50,13 @@ export const CITY_ROAD_END = 88;
 
 /** The town's: the passes the farm lane (north, x 53) and the shore walk (west, z 32) leave the map by, and the falls. */
 export const TOWN_RANGE: RangeShape = { north: [53.5], west: [32.5], falls: true, roads: false };
+
+/**
+ * Westbay's railway (rail.ts; owner's references, 2026-12-18): it runs out west at z = range.rail across the level
+ * fields, through a cutting in the horizon hills with the same floor as the fields, into a tunnel whose mouth is this
+ * far out; past it the hill stands over the line.
+ */
+export const RAIL_PORTAL = 50;
 
 /** A road through a pass climbs this much a tile, from the map's edge (a gentle hill road). */
 export const ROAD_CLIMB = 0.045;
@@ -88,6 +97,10 @@ function cityGround(x: number, z: number, d: number, u: number, size: number, sh
   h -= smooth(CITY_SEA_FROM, CITY_REACH - 4, d) * 3;
   // the coast at the near ends: the ground runs down into the sea
   h -= (1 - end) * smooth(2, 12, d) * 0.6;
+  if (shape.rail !== undefined && x < 0 && z >= 0) {
+    const k = (1 - smooth(CUT_FLOOR, CUT_BANK, Math.abs(z - shape.rail))) * (1 - smooth(RAIL_PORTAL, RAIL_PORTAL + 1.9, d));
+    if (k > 0) h = h * (1 - k) + Math.min(h, EDGE_LIFT) * k;
+  }
   if (shape.roads) {
     const cut = (along: number, at: number) => {
       const k = 1 - smooth(CUT_FLOOR, CUT_BANK, Math.abs(along - at));

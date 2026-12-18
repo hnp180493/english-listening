@@ -206,10 +206,10 @@ const o = new Object3D();
 export const CELL = 12;
 
 /** The items grouped by the cell of the map they stand in. */
-export function byCell<T extends { x: number; z: number }>(items: readonly T[]): T[][] {
+export function byCell<T extends { x: number; z: number }>(items: readonly T[], size = CELL): T[][] {
   const cells = new Map<string, T[]>();
   for (const it of items) {
-    const k = `${Math.floor(it.x / CELL)},${Math.floor(it.z / CELL)}`;
+    const k = `${Math.floor(it.x / size)},${Math.floor(it.z / size)}`;
     let list = cells.get(k);
     if (!list) cells.set(k, (list = []));
     list.push(it);
@@ -267,6 +267,9 @@ export function crownTint(kind: TreeSpot['kind'], s: { x: number; z: number; see
   return c;
 }
 
+/** The cells palms are grouped in (tiles): three of the other trees' cells a side. */
+export const PALM_CELL = CELL * 3;
+
 /** One instanced mesh per kind of tree and cell of the map, each tree a little different (size, turn, colour), standing on the ground. */
 export function buildTrees(spots: readonly TreeSpot[], mats: Materials, castShadow = true, lift: Lift = FLAT): Nature {
   const group = new Group();
@@ -280,7 +283,9 @@ export function buildTrees(spots: readonly TreeSpot[], mats: Materials, castShad
     const geo = treeGeometry(kind);
     const farGeo = treeGeometry(kind, true);
     geos.push(geo, farGeo);
-    for (const cell of byCell(all)) {
+    // (palms stand in thin lines along the shores, a few to a cell: bigger cells for them, so a beach of palms is a
+    // few draw calls, not one for every stretch of it)
+    for (const cell of byCell(all, kind === 'palm' ? PALM_CELL : CELL)) {
       // (by their own random number: the first few of a cell are a scatter of it, not one corner)
       const list = [...cell].sort((a, b) => a.seed - b.seed);
       const inst = new InstancedMesh(geo, mats.tree, list.length);

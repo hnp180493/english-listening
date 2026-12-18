@@ -317,7 +317,7 @@ export interface TownWorld {
    * How the mountains behind the far sides are cut (three/scene/range.ts RangeShape; a world with a coast): its passes,
    * the falls, roads running on through the passes. Left out = the town's (TOWN_RANGE).
    */
-  range?: { north: readonly number[]; west: readonly number[]; falls: boolean; roads: boolean; city?: { north: number; west: number } };
+  range?: { north: readonly number[]; west: readonly number[]; falls: boolean; roads: boolean; city?: { north: number; west: number }; rail?: number };
   /** What the streets ('=') are: cobbled lanes (the town, left out) or asphalt with road markings (Westbay). */
   roads?: 'cobble' | 'asphalt';
   /** The main streets with street trees and lamp rows (Westbay). Left out = none. */

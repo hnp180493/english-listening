@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LessEqualDepth, type ShaderMaterial, Vector3 } from 'three';
-import { DOME_ORDER, domeLook, makeSkyDome, skySun, vaultMix, type DomeInput } from './skyDome';
+import { DOME_ORDER, domeLook, makeSkyDome, PLANE_CROSS, PLANE_EVERY, planeAt, ridgeHeight, ridgeLand, skySun, TRAIL_MAX, vaultMix, type DomeInput } from './skyDome';
 import { tintSky, type SkyColours } from './skyLook';
 import { glowOf, nightOf } from '../../../../core/town/sky';
 import { MIN_ELEVATION, sunAt } from '../../../../core/town/sunPath';
@@ -126,5 +126,82 @@ describe('the dome mesh', () => {
     expect(at(20)).toBeGreaterThan(0.85);
     expect(vaultMix(1)).toBe(1);
     expect((makeSkyDome({ value: new Vector3() }).mesh.material as ShaderMaterial).fragmentShader).toContain('1.0 - pow(1.0 - up, 6.0)');
+  });
+});
+
+describe('the far ridges', () => {
+  it('stand low on the land\'s side, the far line over the near one, and sink into the sea on the other side', () => {
+    for (let a = -Math.PI; a < Math.PI; a += 0.01) {
+      const far = ridgeHeight(a, 0);
+      const near = ridgeHeight(a, 1);
+      // a few degrees at most: under the vault's blue, inside the horizon's haze
+      expect(far).toBeGreaterThan(0.002);
+      expect(far).toBeLessThan(0.06);
+      expect(near).toBeLessThan(0.035);
+    }
+    expect(ridgeLand(-1, 0)).toBe(1);
+    expect(ridgeLand(0, -1)).toBe(1);
+    expect(ridgeLand(1, 0)).toBe(0);
+    expect(ridgeLand(0, 1)).toBe(0);
+    expect(ridgeLand(Math.SQRT1_2, Math.SQRT1_2)).toBe(0);
+  });
+  it('are smooth all the way round (no step where the bearing wraps), so their tops never shimmer', () => {
+    expect(Math.abs(ridgeHeight(Math.PI - 1e-6, 0) - ridgeHeight(-Math.PI + 1e-6, 0))).toBeLessThan(1e-4);
+    expect(Math.abs(ridgeHeight(Math.PI - 1e-6, 1) - ridgeHeight(-Math.PI + 1e-6, 1))).toBeLessThan(1e-4);
+    for (let a = -Math.PI; a < Math.PI; a += 0.001) expect(Math.abs(ridgeHeight(a + 0.001, 1) - ridgeHeight(a, 1))).toBeLessThan(3e-4);
+  });
+  it('are drawn soft-edged by the pixel\'s own size, and hide the stars, the sun and the moon behind them', () => {
+    const f = (makeSkyDome({ value: new Vector3() }).mesh.material as ShaderMaterial).fragmentShader;
+    expect(f).toContain('float px = max(length(fwidth(d)), 1e-5)');
+    expect(f).toContain('uStars * open');
+    expect(f).toContain('uSunAmt * open');
+    expect(f).toContain('uMoonAmt * open');
+  });
+});
+
+describe('a plane now and then', () => {
+  it('crosses the sky for part of each round and leaves it empty the rest', () => {
+    let seen = 0;
+    const N = 20000;
+    for (let i = 0; i < N; i++) if (planeAt((i / N) * PLANE_EVERY * 10).alpha > 0.5) seen++;
+    expect(seen / N).toBeGreaterThan(PLANE_CROSS * 0.75);
+    expect(seen / N).toBeLessThan(PLANE_CROSS);
+  });
+  it('moves smoothly and slowly, and is out of sight when one flight hands over to the next', () => {
+    for (let t = 0; t < PLANE_EVERY * 4; t += 1 / 30) {
+      const a = planeAt(t);
+      const b = planeAt(t + 1 / 30);
+      if (Math.floor(t / PLANE_EVERY) !== Math.floor((t + 1 / 30) / PLANE_EVERY)) {
+        expect(a.alpha).toBe(0);
+        expect(b.alpha).toBeLessThan(0.01);
+        continue;
+      }
+      expect(Math.abs(b.alpha - a.alpha)).toBeLessThan(0.02);
+      if (a.alpha > 0) {
+        expect(Math.abs(b.az - a.az)).toBeLessThan(0.002);
+        expect(b.e).toBe(a.e);
+        expect(b.trail).toBeGreaterThanOrEqual(a.trail);
+        expect(b.trail).toBeLessThanOrEqual(TRAIL_MAX);
+        // low over the horizon, above the ridges
+        expect(a.e).toBeGreaterThan(0.09);
+        expect(a.e).toBeLessThan(0.21);
+      }
+    }
+  });
+  it('shows by day in a clear sky, not at night, under cloud or in rain', () => {
+    expect(domeLook(at(11)).plane).toBeGreaterThan(0.9);
+    expect(domeLook(at(23)).plane).toBe(0);
+    expect(domeLook(at(11, 1)).plane).toBeLessThan(0.2);
+    expect(domeLook(at(11, 0, 1)).plane).toBe(0);
+  });
+  it('is set from the clock, and holds no plane while the stage is still', () => {
+    const dome = makeSkyDome({ value: new Vector3() });
+    dome.set(domeLook(at(11)));
+    dome.tick(0);
+    const u = (dome.mesh.material as ShaderMaterial).uniforms;
+    expect(u.uPlane.value.w).toBe(0);
+    dome.tick(PLANE_EVERY * PLANE_CROSS * 0.5);
+    expect(u.uPlane.value.w).toBeGreaterThan(0.9);
+    dome.dispose();
   });
 });

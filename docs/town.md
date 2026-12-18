@@ -4444,6 +4444,38 @@ From the owner's day and dawn references. None of it adds a mesh or a draw call.
   tower with a copper cap, a stone needle, trees and a landing; our own design.
 - Not seen in the game: checked by tests and a CPU sketch only (`day-westbay.png`).
 
+### Things that move, far ridges, a plane, the beach (2026-12-18)
+
+From the owner's references (cranes at work, a train out of the city, smoke, hills behind hills, a contrail, a beach of
+palms). No new draw call: Westbay draws six fewer than before.
+
+- **Motion in the vertex shader** (`motion.ts`): a piece of merged geometry can carry `aMove` (shuttle, loop or puff)
+  and the town's shared material (`addMotion`) moves it by the clock, with no mesh or CPU work of its own. `Merge.move`
+  marks the pieces added after it, turned and scaled by the piece's `base`. Every motion is smooth and slow, with
+  nothing drawn at random per frame, and still under reduced motion (`uSway` 0). `movedAt` is the same sum in JS, for
+  the tests and the sketches.
+- **The cranes** (`seaLandmarks.ts`): each red crane rolls along the quay and back (`CRANE_ROLL`), its trolley and
+  hanging box running along the boom as well (`TROLLEY_RUN`), each crane at its own slow pace (`CRANE_PERIODS`, 46 s and
+  58 s).
+- **The railway out of Westbay** (`rail.ts`, `CITY_RANGE.rail`): a station shed at the edge of the far city, two tracks
+  on a low bank west across the fields (`BED`) through a level cutting in the hills (`range.ts`, `RAIL_PORTAL`), into a
+  tunnel. A train goes out on one track and another comes in on the other, half a run apart (`TRAIN_PERIOD` 48 s); each
+  starts again only while it is wholly inside the shed or the tunnel, so nothing is seen to jump. A small brick works by
+  the line has two chimneys, their smoke puffs growing out of nothing and shrinking back to nothing as they rise and
+  drift (`PUFFS`, `PUFF_PERIOD`). It all rides in the backdrop's pine mesh. The town has no railway.
+- **Far ridges** (`skyDome.ts`): two lines of hills low on the horizon on the land's side, the far one paler, sinking
+  into the sea's horizon on the other two sides (`ridgeHeight`, `ridgeLand`). Their tops are sums of sines with whole
+  frequencies, soft-edged by the pixel's own size; they hide the stars, the sun and the moon behind them. In the dome's
+  one draw call.
+- **A plane now and then** (`skyDome.ts planeAt`): one flight every 170 s, crossing low over the horizon for about 70 s,
+  with a contrail that widens and fades behind it; by day in a clear sky only. Each flight's bearing and height come
+  from its own number, and it fades in and out at the ends of its crossing. At least a pixel wide and dimmed to the
+  same light when smaller, so a far plane is a steady speck.
+- **The beach belt** (`data/cityWorld.ts`): palms every few tiles along Westbay's east and south shores, a sparser second
+  line behind them, on sand only. Palms are grouped in bigger cells (`nature.ts PALM_CELL`), so the whole beach is a
+  few instanced draws.
+- Not seen in the game: checked by tests and CPU sketches only (`final-west-by-hour.png`, `final-east-beach.png`).
+
 ## 28. Westbay's streets: traffic, lights, police and the scanner (2026-11-27)
 
 Milestone M2 of `docs/gta-plan.md` (§4.1 heat and police, §4.8 traffic; "M2 as built" is §14 there). The owner's

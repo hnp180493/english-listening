@@ -13,7 +13,7 @@
 // Colours go in as sRGB 0 … 1 and come out untouched (no tone mapping, no colour-space step), as the canvas painted
 // them. `domeLook` is pure: tested in skyDome.test.ts.
 
-import { BackSide, LessEqualDepth, Mesh, ShaderMaterial, SphereGeometry, Vector3, type IUniform } from 'three';
+import { BackSide, LessEqualDepth, Mesh, ShaderMaterial, SphereGeometry, Vector3, Vector4, type IUniform } from 'three';
 import { mixHex } from './palette3d';
 import { srgb01, type SkyColours } from './skyLook';
 
@@ -42,6 +42,8 @@ export interface DomeLook {
   /** The wisps of cloud: how much of the sky (0 … 1) and their colour. */
   cloud: number;
   cloudColour: Rgb;
+  /** How much a passing plane and its contrail show (0 … 1): by day, in a clear sky. */
+  plane: number;
 }
 
 export interface DomeInput {
@@ -133,7 +135,81 @@ export function domeLook(i: DomeInput): DomeLook {
     stars,
     cloud: cloudAmount,
     cloudColour: rgbOf(cloudRgba),
+    plane: clamp01(1 - n * 1.6) * (1 - 0.85 * cloud) * (1 - rain),
   };
+}
+
+// ── the far ridges (owner's day references, 2026-12-18: hills behind hills, paler with distance) ──
+// Two lines of hills low on the horizon on the land's side (the backdrop's range is to the north, -z, and the west, -x),
+// sinking into the sea's horizon on the other two sides. Heights are the sine of the elevation, as sums of sines of the
+// bearing with whole frequencies (so they meet themselves all the way round). Kept in step with RIDGE_GLSL.
+
+const RIDGES = [
+  // the far line: higher, paler
+  { base: 0.03, w: [[0.012, 3, 0.7], [0.008, 7, 2.1], [0.004, 13, 0.4], [0.002, 29, 1.3]] },
+  // the near line: lower, darker
+  { base: 0.016, w: [[0.008, 5, 1.9], [0.005, 11, 0.2], [0.0025, 23, 2.6], [0.0012, 47, 0.9]] },
+] as const;
+
+/** How much of the land's side a bearing (x, z on the ground, unit) looks at: 1 towards the range, 0 out to sea. */
+export function ridgeLand(x: number, z: number): number {
+  const k = Math.max(-x, -z);
+  const t = clamp01((k - 0.05) / 0.45);
+  return t * t * (3 - 2 * t);
+}
+
+/** The top of ridge `layer` (0 far, 1 near) at a bearing `az` (atan2(z, x)) and land weight, as the sine of its elevation. */
+export function ridgeHeight(az: number, layer: 0 | 1, land = 1): number {
+  const r = RIDGES[layer];
+  let h = r.base;
+  for (const [a, f, p] of r.w) h += a * Math.sin(f * az + p);
+  return h * land;
+}
+
+const ridgeSum = (layer: 0 | 1) => {
+  const r = RIDGES[layer];
+  return `${r.base.toFixed(4)}` + r.w.map(([a, f, p]) => ` + ${a.toFixed(4)} * sin(${f.toFixed(1)} * az + ${p.toFixed(2)})`).join('');
+};
+
+// ── a plane now and then (owner's day references: a plane's contrail across a clear sky) ──
+// One flight every PLANE_EVERY seconds, crossing a stretch of the sky low over the horizon for the first PLANE_CROSS of
+// it, then an empty sky till the next. Each flight's bearing, heading and height come from its own number (the same for
+// the whole flight: nothing drawn at random a frame), and it fades in and out at the ends of its crossing, where the
+// next one may start somewhere else.
+
+export const PLANE_EVERY = 170;
+export const PLANE_CROSS = 0.42;
+/** How far round the sky a flight goes (radians of bearing), and the longest its contrail gets. */
+export const PLANE_SPAN = 1.4;
+export const TRAIL_MAX = 0.5;
+
+export interface PlaneNow {
+  /** Bearing (atan2(z, x)), the sine of its elevation, which way round it flies (+1 / -1), how much it shows (0 … 1). */
+  az: number;
+  e: number;
+  dir: number;
+  alpha: number;
+  /** How long its contrail is now (radians along its path). */
+  trail: number;
+}
+
+const flightHash = (c: number, k: number) => {
+  const x = Math.sin(c * k + 1.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/** Where the plane is at t seconds (alpha 0 between flights). Smooth within a flight; out of sight across the seams. */
+export function planeAt(t: number): PlaneNow {
+  const c = Math.floor(t / PLANE_EVERY);
+  const f = t / PLANE_EVERY - c;
+  const q = f / PLANE_CROSS;
+  const dir = flightHash(c, 12.9898) < 0.5 ? -1 : 1;
+  const a0 = flightHash(c, 78.233) * Math.PI * 2 - Math.PI;
+  const e = 0.1 + 0.1 * flightHash(c, 37.719);
+  if (q >= 1) return { az: a0 + dir * PLANE_SPAN, e, dir, alpha: 0, trail: Math.min(TRAIL_MAX, PLANE_SPAN) };
+  const ramp = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
+  const alpha = ramp(q / 0.06) * ramp((1 - q) / 0.06);
+  return { az: a0 + dir * PLANE_SPAN * q, e, dir, alpha, trail: Math.min(TRAIL_MAX, PLANE_SPAN * q) };
 }
 
 const VERT = /* glsl */ `
@@ -163,6 +239,8 @@ uniform float uStars;
 uniform float uCloud;
 uniform vec3 uCloudCol;
 uniform float uTime;
+uniform vec4 uPlane;
+uniform float uPlaneTrail;
 varying vec3 vDir;
 
 float hash3(vec3 p) {
@@ -190,6 +268,18 @@ void main() {
   vec2 dh = d.xz / max(length(d.xz), 1e-4);
   vec2 sh = uSun.xz / max(length(uSun.xz), 1e-4);
   float facing = max(0.0, dot(dh, sh));
+  // the far ridges on the land's side: two lines of hills, the far one paler, soft-edged by the pixel's own size (no
+  // stair or shimmer along their tops); the air in front of them comes from the mist below
+  float az = atan(d.z, d.x);
+  float land = smoothstep(0.05, 0.5, max(-dh.x, -dh.y));
+  float px = max(length(fwidth(d)), 1e-5);
+  float rFar = (${ridgeSum(0)}) * land;
+  float rNear = (${ridgeSum(1)}) * land;
+  float cFar = (1.0 - smoothstep(rFar - px, rFar + px, e)) * smoothstep(0.001, 0.004, rFar);
+  float cNear = (1.0 - smoothstep(rNear - px, rNear + px, e)) * smoothstep(0.001, 0.004, rNear);
+  col = mix(col, mix(uLow, uTop, 0.45) * 0.86, cFar * 0.85);
+  col = mix(col, mix(uLow, uTop, 0.6) * 0.7, cNear * 0.9);
+  float open = 1.0 - max(cFar, cNear);
   // dawn and dusk: the coral band on the sun's side, low
   col = mix(col, uGlowCol, uGlow * (0.25 + 0.75 * facing * facing) * exp(-up * 6.0) * 0.85);
   // night: the town's warm light just over the horizon
@@ -203,13 +293,31 @@ void main() {
       vec3 at = c + 0.5 + (vec3(hash3(c + 1.7), hash3(c + 4.1), hash3(c + 9.3)) - 0.5) * 0.6;
       float r = length(q - at);
       float tw = 0.8 + 0.2 * sin(uTime * (0.4 + 0.8 * fract(h * 97.0)) + h * 400.0);
-      col += vec3(0.95, 0.96, 1.0) * uStars * tw * smoothstep(0.22, 0.0, r) * smoothstep(0.0, 0.2, e);
+      col += vec3(0.95, 0.96, 1.0) * uStars * open * tw * smoothstep(0.22, 0.0, r) * smoothstep(0.0, 0.2, e);
     }
   }
   // the moon: a pale disc and its halo
   float m = max(0.0, dot(d, uMoon));
-  col += vec3(1.0, 0.92, 0.82) * uMoonAmt * (pow(m, 260.0) * 0.35 + pow(m, 40.0) * 0.08);
-  col = mix(col, vec3(0.97, 0.93, 0.86), uMoonAmt * smoothstep(0.99955, 0.9997, m));
+  col += vec3(1.0, 0.92, 0.82) * uMoonAmt * open * (pow(m, 260.0) * 0.35 + pow(m, 40.0) * 0.08);
+  col = mix(col, vec3(0.97, 0.93, 0.86), uMoonAmt * open * smoothstep(0.99955, 0.9997, m));
+  // a plane now and then, low over the horizon, and its contrail widening and fading behind it; at least a pixel wide,
+  // dimmed to the same amount of light when smaller, so a far plane is a steady speck and never crawls
+  if (uPlane.w > 0.001) {
+    float du = mod(az - uPlane.x + 3.14159265, 6.2831853) - 3.14159265;
+    float along = du * sqrt(max(0.0, 1.0 - e * e)) * uPlane.z;
+    float dv = e - uPlane.y;
+    float bl = max(0.0035, px), bh = max(0.0008, px * 0.8);
+    float body = (1.0 - smoothstep(0.6, 1.0, length(vec2(along / bl, dv / bh)))) * (0.0035 * 0.0008) / (bl * bh);
+    float fl = max(0.0008, px), fh = max(0.0011, px);
+    float fin = (1.0 - smoothstep(0.6, 1.0, length(vec2((along + 0.0028) / fl, (dv - 0.0009) / fh)))) * (0.0008 * 0.0011) / (fl * fh);
+    float s = -along;
+    float tw = 0.0005 + s * 0.012;
+    float tk = max(tw, px);
+    float trail = exp(-s * 5.0) * (1.0 - smoothstep(0.0, 1.0, abs(dv) / tk)) * (tw / tk)
+      * smoothstep(0.003, 0.012, s) * (1.0 - smoothstep(uPlaneTrail - 0.05, uPlaneTrail, s));
+    col = mix(col, mix(vec3(0.98), uGlowCol, uGlow * 0.45), clamp(trail, 0.0, 1.0) * 0.65 * uPlane.w);
+    col = mix(col, vec3(0.24, 0.26, 0.3), clamp(max(body, fin), 0.0, 1.0) * uPlane.w);
+  }
   // the wisps of cloud: noise on a plane overhead, drifting, thinning to the horizon
   if (uCloud > 0.01 && e > 0.015) {
     vec2 p = d.xz / (e + 0.12) * 1.4 + vec2(uTime * 0.004, uTime * 0.0015);
@@ -219,8 +327,8 @@ void main() {
   }
   // the sun: a soft glow and a bright disc, over the cloud as through it
   float s = max(0.0, dot(d, uSun));
-  col += uSunCol * uSunAmt * (pow(s, 12.0) * 0.12 + pow(s, 120.0) * 0.3);
-  col = mix(col, uSunCol, uSunAmt * smoothstep(0.99935, 0.9996, s));
+  col += uSunCol * uSunAmt * open * (pow(s, 12.0) * 0.12 + pow(s, 120.0) * 0.3);
+  col = mix(col, uSunCol, uSunAmt * open * smoothstep(0.99935, 0.9996, s));
   // under the horizon (and just over it, a little): into the mist, as the far ground fades
   col = mix(col, uMist, smoothstep(0.1, -0.02, e) * 0.7 + smoothstep(0.0, -0.15, e) * 0.3);
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
@@ -242,7 +350,7 @@ export const DOME_ORDER = 1e6;
 export interface SkyDome {
   mesh: Mesh;
   set(l: DomeLook): void;
-  /** Seconds, for the stars' twinkle and the wisps' drift (hold it still for a still stage). */
+  /** Seconds, for the stars' twinkle, the wisps' drift and the plane (hold it still for a still stage). */
   tick(t: number): void;
   dispose(): void;
 }
@@ -267,7 +375,10 @@ export function makeSkyDome(mist: IUniform<Vector3>): SkyDome {
     uCloud: { value: 0 },
     uCloudCol: v3(),
     uTime: { value: 0 },
+    uPlane: { value: new Vector4(0, 0.15, 1, 0) },
+    uPlaneTrail: { value: 0 },
   };
+  let planeAmount = 0;
   const mat = new ShaderMaterial({
     name: 'skyDome',
     uniforms: u,
@@ -307,9 +418,13 @@ export function makeSkyDome(mist: IUniform<Vector3>): SkyDome {
       u.uStars.value = l.stars;
       u.uCloud.value = l.cloud;
       put('uCloudCol', l.cloudColour);
+      planeAmount = l.plane;
     },
     tick(t) {
       u.uTime.value = t;
+      const p = planeAt(t);
+      u.uPlane.value.set(p.az, p.e, p.dir, p.alpha * planeAmount);
+      u.uPlaneTrail.value = p.trail;
     },
     dispose() {
       geo.dispose();

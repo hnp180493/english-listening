@@ -4,6 +4,7 @@
 
 import { BufferGeometry, Color, ConeGeometry, CylinderGeometry, Euler, Float32BufferAttribute, IcosahedronGeometry, Matrix3, Matrix4, Quaternion, SphereGeometry, TorusGeometry, Vector3, type ColorRepresentation } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { moveAttr, type Motion } from './motion';
 
 export interface Place {
   x?: number;
@@ -96,6 +97,9 @@ export class Merge {
   private readonly seeded: boolean;
   /** Applied to every piece added (a house is built at its origin, then placed in the town). */
   base: Matrix4 | null = null;
+  /** Runs of vertices that move in the vertex shader (motion.ts): from, to (vertex indices), aMove. */
+  private moves: { from: number; to: number; a: [number, number, number, number] }[] = [];
+  private moveOpen: { from: number; a: [number, number, number, number] } | null = null;
 
   constructor(opts: { seed?: boolean } = {}) {
     this.seeded = !!opts.seed;
@@ -103,6 +107,35 @@ export class Merge {
 
   get vertexCount(): number {
     return this.pos.length / 3;
+  }
+
+  /**
+   * Make the pieces added from now on move (motion.ts), until move(null): the motion is given in the piece's own frame,
+   * and turned and scaled by `base` as the pieces are.
+   */
+  move(m: Motion | null): this {
+    if (this.moveOpen) {
+      if (this.vertexCount > this.moveOpen.from) this.moves.push({ from: this.moveOpen.from, to: this.vertexCount, a: this.moveOpen.a });
+      this.moveOpen = null;
+    }
+    if (!m) return this;
+    let w: Motion = m;
+    if (this.base) {
+      const b = this.base.elements;
+      // the base's turn and scale on a direction in the ground's plane, and its scale up
+      const tx = (x: number, z: number): [number, number] => [b[0] * x + b[8] * z, b[2] * x + b[10] * z];
+      const up = Math.hypot(b[4], b[5], b[6]);
+      if (m.kind === 'shuttle') {
+        const [dx, dz] = tx(m.dx, m.dz);
+        w = { ...m, dx, dz };
+      } else if (m.kind === 'loop') {
+        const [dx, dz] = tx(m.dx, m.dz);
+        const l = Math.hypot(dx, dz) || 1;
+        w = { ...m, dx: dx / l, dz: dz / l, length: m.length * l };
+      } else w = { ...m, rise: m.rise * up, r: m.r * up };
+    }
+    this.moveOpen = { from: this.vertexCount, a: moveAttr(w) };
+    return this;
   }
 
   /** Add a shape, placed and painted. */
@@ -250,6 +283,12 @@ export class Merge {
     g.setAttribute('normal', new Float32BufferAttribute(this.norm, 3));
     g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
     if (this.seeded && this.sd.length === this.pos.length / 3) g.setAttribute('aSeed', new Float32BufferAttribute(this.sd, 1));
+    if (this.moveOpen) this.move(null);
+    if (this.moves.length) {
+      const a = new Float32Array(this.vertexCount * 4);
+      for (const r of this.moves) for (let i = r.from; i < r.to; i++) a.set(r.a, i * 4);
+      g.setAttribute('aMove', new Float32BufferAttribute(a, 4));
+    }
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;

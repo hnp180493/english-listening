@@ -6,6 +6,7 @@ import { AdditiveBlending, Color, Vector2, Vector4, DoubleSide, MeshBasicMateria
 import { C } from './palette3d';
 import { addWeather, makeWeatherUniforms, type WeatherUniforms } from './weather3d';
 import { makeSeaMaterial } from './sea';
+import { MOVE_VERTEX } from './motion';
 
 export interface Shared {
   time: IUniform<number>;
@@ -339,6 +340,15 @@ float fcBox(float x, float a, float b, float w) {
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fcEmit * smoothstep(0.06, 0.5, uNightF) * 1.15;');
 }
 
+/** The pieces that move by the clock (motion.ts: cranes, a train, smoke), in the town's shared material. */
+function addMotion(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
+  shader.uniforms.uTime = shared.time;
+  shader.uniforms.uSway = shared.sway;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec4 aMove;\nuniform float uTime;\nuniform float uSway;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVE_VERTEX);
+}
+
 /** Add the wind to a material's vertex shader: higher vertices move more, each instance at its own moment. */
 function addSway(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
   shader.uniforms.uTime = shared.time;
@@ -517,8 +527,9 @@ export function makeMaterials(): Materials {
     addHoles(s, shared);
     addWeather(s, shared.weather, { wet: true, shade: true, mist: true });
     addFacade(s, shared);
+    addMotion(s, shared);
   };
-  std.customProgramCacheKey = () => 'town-std-nightflat7';
+  std.customProgramCacheKey = () => 'town-std-nightflat8';
   const hot = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, emissive: '#fff4dc', emissiveIntensity: 0.14, dithering: false });
   hot.onBeforeCompile = (s) => {
     addHoles(s, shared);
