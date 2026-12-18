@@ -127,6 +127,7 @@ export const KEYS = {
   chatPartnerNext: 'chat-partner-next', // "Nhắn tin": when each partner texts first next on this browser, in this browser's game time (core/chat/partnerText.ts; device-local: the game clock is)
   chatPhotoDay: 'chat-photo-day', // "Nhắn tin": how many photos this browser had made today (each a paid image request; core/chat/photos.ts)
   chatSeen: 'chat-seen', // "Nhắn tin": when each thread was last open on this browser, for the unread signs (core/chat/pings.ts)
+  carScratch: 'car-scratch', // the scratches a light bump left on each own car (core/town/carWearStore.ts; device-local)
   carWear: 'car-wear', // Westbay: the durability of each of the learner's own cars on this browser (core/town/carWearStore.ts; device-local like the streets' heat)
   shadowBlind: 'shadow-blind', // Shadowing on this browser: "Ẩn chữ" left on, so the next visit starts with the text hidden
   gameResetSeen: 'game-reset-seen', // "Chơi lại thị trấn từ đầu": the game reset this browser's device-local game keys were cleared for (core/town/gameReset.ts)
@@ -160,6 +161,7 @@ export const DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set<string>([
   KEYS.chatPhotoDay,
   KEYS.chatSeen,
   KEYS.carWear,
+  KEYS.carScratch,
 ]);
 
 /** True for a device-local key, given as a short key ('listening-timer') or a full storage key (with prefix). */

@@ -1,6 +1,7 @@
 // The words of the town map (features/town/map): the small card of what was picked (who lives there, what waits),
 // which of its two buttons is the main one, and the names the map writes. Pure.
 
+import { GARAGE_THING } from '../../../data/city/garageShop';
 import type { FriendView } from '../../../core/town/friendship';
 import type { PlaceView } from '../../../core/town/overview';
 import { lockText } from '../friends/friendModel';
@@ -80,6 +81,7 @@ export function whereIs(r: MapResident | undefined, p: Pick<PlaceView, 'built' |
 /** The card of something picked on the map. Null when it is not in the town (an unknown id). */
 export function cardFor(target: TravelTarget, places: readonly PlaceView[], residents: readonly MapResident[], world: TownWorld = TOWN_WORLD): MapCard | null {
   if (target.kind === 'activity') {
+    if (target.id === GARAGE_THING) return { title: 'Gara sửa xe', sub: 'Sửa xe móp, kéo xe chết máy về', wait: null, portrait: null, activity: 'garage' };
     const a = ACTIVITIES.find((x) => x.id === target.id);
     return a ? { title: a.name, sub: a.blurb, wait: null, portrait: null, activity: a.id } : null;
   }

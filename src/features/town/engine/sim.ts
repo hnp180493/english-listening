@@ -18,6 +18,7 @@ import type { CropStage } from '../../../core/town/farm';
 import { canStep, findPath, lineFits, nearestWalkable, NEIGHBOURS, onDeck, onLand, sameTile, shoreStop, solidsNear, STEP_STRAIGHT, walkable, WATER, waterEdge } from '../../../core/town/map';
 import { TOWN_WORLD, type ActivitySpot, type Collider, type ActivitySpotId, type PlaceId, type Seat, type Tile, type TownWorld, type WorldPlace } from '../../../data/townWorld';
 import { extraDecorSpots } from './extraDecor';
+import { GARAGE_DECOR, GARAGE_HALF } from '../../../data/city/garageShop';
 import { HIDEOUT_HALF, HIDEOUT_HOME, HIDEOUT_LET } from '../../../data/city/hideout';
 import { HOME_BUILT, HOME_FOR_SALE, HOME_HALF } from '../../../data/townHomeSite';
 import { CAT_STRIDE, personStride } from './gait';
@@ -1677,6 +1678,8 @@ const PROJECT_HALF: Readonly<Record<string, { x: number; y0: number; y1: number 
   // Westbay's hideout (data/city/hideout.ts), shut or lived in: its walls
   [HIDEOUT_LET]: HIDEOUT_HALF,
   [HIDEOUT_HOME]: HIDEOUT_HALF,
+  // Westbay's repair garage (data/city/garageShop.ts)
+  [GARAGE_DECOR]: GARAGE_HALF,
   // the learner's house (data/townHomeSite.ts): its walls, or the fence round the lot for sale
   [HOME_FOR_SALE]: HOME_HALF,
   [HOME_BUILT]: HOME_HALF,

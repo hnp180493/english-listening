@@ -25,6 +25,7 @@ import { axisMap, stretchWorld, type Cut } from './stretchWorld';
 import { CITY_FURNITURE } from './townFurniture';
 import { quayLane, warehouseScenery } from './city/warehouses';
 import { HIDEOUT_LOT } from './city/hideout';
+import { GARAGE_AT, GARAGE_DOOR, GARAGE_LOT, GARAGE_THING } from './city/garageShop';
 import type { ActivitySpot, Avenue, DecorationId, DecorSpot, PlaceId, Seat, ThingId, Tile, TownWorld, WorldDistrict, WorldLife, WorldPlace, WorldProp, WorldScenery } from './townWorld';
 
 /** The map as first laid out (every coordinate below); RAW_WORLD is it stretched (CITY_CUTS_X / _Y). */
@@ -932,6 +933,8 @@ export const CITY_WORLD: TownWorld = {
   ...WITH_WAREHOUSES,
   range: CITY_RANGE,
   avenues: CITY_AVENUES,
+  // the repair garage (data/city/garageShop.ts), in the stretched map's coordinates: its box is the building
+  activities: { ...WITH_WAREHOUSES.activities, [GARAGE_THING]: { stand: GARAGE_DOOR, look: { x: GARAGE_AT.x, y: GARAGE_AT.y }, box: { x: GARAGE_AT.x, y: GARAGE_AT.y, w: GARAGE_LOT.w - 0.2, d: GARAGE_LOT.d - 0.2, h: 1.3 } } } as unknown as TownWorld['activities'],
   rows: PLANTED_ROWS,
   // (the quay lane in front of the warehouses stays open ground; no deco parked — those are vehicles now)
   scenery: [...(WITH_WAREHOUSES.scenery ?? []), ...FILL_SCENERY],

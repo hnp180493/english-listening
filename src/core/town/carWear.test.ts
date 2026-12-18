@@ -224,4 +224,20 @@ describe('the own cars\' wear, stored on this browser', () => {
     wear.towCar('garage-supercar');
     expect(wear.carDurability('garage-supercar')).toBe(90);
   });
+
+  it('a light bump leaves a scratch (kept, at most SCRATCH_MAX), the garage charges for it and clears it with the rest', async () => {
+    const { wear, store, economy, progress } = await fresh();
+    expect(wear.carScratches('garage-convertible')).toBe(0);
+    for (let i = 0; i < 5; i++) wear.setCarScratches('garage-convertible', wear.carScratches('garage-convertible') + 1);
+    expect(wear.carScratches('garage-convertible')).toBe(3);
+    expect(wear.carDurability('garage-convertible')).toBe(DURABILITY_MAX);
+    // scratches alone cost SCRATCH_XU each; the dents add to it
+    expect(repairCost(DURABILITY_MAX, 600, 3)).toBe(9);
+    expect(repairCost(50, 600, 2)).toBe(25 + 6);
+    expect(repairCost(DURABILITY_MAX, 600, 0)).toBe(0);
+    store.commitTown(progress.addEarned(store.loadTownProgress(), DEVICE, 20), 1);
+    expect(wear.repairCar('garage-convertible', 600)).toEqual({ ok: true, cost: 9 });
+    expect(wear.carScratches('garage-convertible')).toBe(0);
+    expect(economy.balance(store.loadTownProgress())).toBe(11);
+  });
 });

@@ -251,6 +251,7 @@ export class StreetsWorld implements StageExtra {
     const scrape = impactOf(speed) === 'scrape';
     playSfx(scrape || !isDurable(w.kind) ? 'bump' : 'crunch', sound);
     this.ctx.jolt?.(scrape ? 0.15 : Math.min(1, 0.4 + speed / 20));
+    if (scrape && isDurable(w.kind)) this.ctx.scuffRide?.();
     if (isDurable(w.kind) && !scrape) {
       const r = this.ctx.wearRide?.(damageFor(speed, head));
       const note = r ? wearNotice(w.durability, r.durability) : null;

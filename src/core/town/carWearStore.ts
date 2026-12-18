@@ -4,7 +4,7 @@
 // Repair and tow pay like the hospital fee: a fine in the town's progress (./progress addFine).
 
 import { KEYS, loadJSON, saveJSON } from '../storage';
-import { DURABILITY_MAX, TOW_DURABILITY, repairCost, towFee } from './carWear';
+import { DURABILITY_MAX, SCRATCH_MAX, TOW_DURABILITY, repairCost, towFee } from './carWear';
 import { balance } from './economy';
 import { addFine } from './progress';
 import { commitTown, loadTownProgress, townDevice } from './store';
@@ -35,6 +35,22 @@ export const subscribeCarWear = (f: () => void): (() => void) => {
 /** The own car's durability (new when never hurt). */
 export const carDurability = (id: string): number => read()[id] ?? DURABILITY_MAX;
 
+/** The scratches of an own car (0..SCRATCH_MAX). */
+export function carScratches(id: string): number {
+  const v = loadJSON<Wear>(KEYS.carScratch, {})[id];
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(SCRATCH_MAX, Math.floor(v))) : 0;
+}
+
+export function setCarScratches(id: string, n: number): void {
+  const w = { ...loadJSON<Wear>(KEYS.carScratch, {}) };
+  const c = Math.max(0, Math.min(SCRATCH_MAX, Math.floor(n)));
+  if (c <= 0) delete w[id];
+  else w[id] = c;
+  saveJSON(KEYS.carScratch, w);
+  version += 1;
+  listeners.forEach((f) => f());
+}
+
 /** Remember it (a car back to new is forgotten). */
 export function setCarDurability(id: string, durability: number): void {
   const w = { ...read() };
@@ -50,9 +66,10 @@ export function setCarDurability(id: string, durability: number): void {
 /** The garage mends the car: pays `repairCost` and makes it new. False (nothing paid) when it is new or the learner is short. */
 export function repairCar(id: string, price: number, now: number = Date.now()): { ok: boolean; cost: number } {
   const progress = loadTownProgress();
-  const cost = repairCost(carDurability(id), price);
+  const cost = repairCost(carDurability(id), price, carScratches(id));
   if (cost <= 0 || balance(progress) < cost) return { ok: false, cost };
   commitTown(addFine(progress, townDevice(), cost), now);
+  setCarScratches(id, 0);
   setCarDurability(id, DURABILITY_MAX);
   return { ok: true, cost };
 }

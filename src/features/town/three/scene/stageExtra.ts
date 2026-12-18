@@ -17,6 +17,7 @@ export interface StageExtraCtx {
   /** The vehicle ridden: its kind, its top speed (new) and its durability (core/town/carWear.ts); null on foot. */
   rideWear?: () => { kind: VehicleKind; top: number; durability: number } | null;
   /** The car ridden takes this much damage: it slows; at 0 the engine dies and the learner steps out. Null: not a car, or on foot. */
+  scuffRide?: () => void;
   wearRide?: (damage: number) => { durability: number; wrecked: boolean } | null;
   /** The player is in a room (the world is not drawn). */
   inRoom: () => boolean;

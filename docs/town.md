@@ -4473,6 +4473,18 @@ its own top speed (`ACCIDENT_CAR_TOP`): rare. Any other crash in a car:
   back running with `TOW_DURABILITY` 40, still dented. The stage's corner button turns into "Gọi xe cứu hộ · 30 xu" for a
   wrecked own car (`RideButton`); G does nothing until it is towed. Paid like the hospital fee (`addFine`).
 - **HUD:** a thin bar in the "Xuống xe" button while the car is worn (`town-ride-wear`, colour by stage).
+- **Scratches and the repair garage (2026-12-18, second pass).** A scrape (under `LIGHT_SPEED`) leaves a scratch on an
+  own or street car: up to `SCRATCH_MAX` 3, kept like the dents (device-local key `car-scratch`, same rules as
+  `car-wear`; a car not owned keeps them in memory), drawn as thin pale lines on the flanks (`carWear3d`), no durability
+  lost. The garage charges `SCRATCH_XU` 3 per scratch on top of the dents (`repairCost(durability, price, scratches)`)
+  and clears them with the repair ("Xe bị xước sơn." in the panel). Westbay has a repair garage (`data/city/garageShop.ts`,
+  model `features/town/garageShop/garageShop3d.ts`, one of the city's own pieces in `engine/extraDecor.ts`, solid in
+  `sim.ts PROJECT_HALF`): a small workshop on the one free lot beside a street (tiles 43–45 × 55–56, door tile 44, 57),
+  grey walls, red sign, roller door half up, tyres and a drum. Tap it, its map pin (a CarFront, card "Gara sửa xe": the
+  map's `activitySpots` takes `thing:garage-shop` in) or walk to its door ("Sửa xe ở gara") and the same Gara panel opens.
+  Only Westbay has it: the town has no drivable street (cars are Westbay's), so the town keeps Chơi → Gara.
+  Seen on the software renderer (a dented, white-smoking and black-smoking car in Westbay, the garage, the map card;
+  HUD bar and tow button at 375 px in VI and EN); not felt: the shake, the sound, a real ride.
 - Not done: scratch marks for a scrape; a damage sound heard by a person; a mechanic building (the garage panel is the
   repair place). Every number is a guess.
 
