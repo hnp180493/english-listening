@@ -25,7 +25,8 @@ import {
 } from './auth';
 import { emptyCloudMeta, parseCloudMeta, runCloudCycle, type CloudMeta, type CloudMetaStore, type CloudResult } from './cloudSync';
 import { cloudConfig, type CloudConfig } from './config';
-import { CloudError, restStore } from './remote';
+import { CloudError, restStore, type CloudStore } from './remote';
+import { devicesFromRows, parseAttempt, parseDevicesSeen, syncNowMessage, type AttemptRecord, type DeviceSeen } from './syncStatus';
 import { fetchSharedDays, type SharedDay } from './shared';
 import { quietToApply, RELOAD_GAP_MS, type QuietMoment } from './quietApply';
 import { parseHash } from '../nav';
@@ -35,6 +36,8 @@ import { tl } from '../../i18n';
 const SESSION_KEY = 'nghe-noi-am-device:cloud-session';
 const META_KEY = 'nghe-noi-am-device:cloud-sync';
 const PKCE_KEY = 'nghe-noi-am-device:cloud-pkce';
+/** What the status card shows: the last attempt and the devices seen in the account (per account). */
+const STATUS_KEY = 'nghe-noi-am-device:cloud-status';
 /** A sign-in started more than this long ago is forgotten (Supabase keeps the code for a few minutes only). */
 const PKCE_MAX_AGE_MS = 30 * 60_000;
 
@@ -74,6 +77,14 @@ export interface CloudState {
    * through the Google account.
    */
   folderRetired: boolean;
+  /** The label this browser writes next to its rows ("Edge · Windows"). */
+  deviceLabel: string;
+  /** The last cycle that ended on this browser, worked or not (null before the first). */
+  lastAttempt: AttemptRecord | null;
+  /** This browser has changes the account does not have yet. */
+  dirty: boolean;
+  /** Devices that last wrote rows of the account, from the last time its rows were read; null before that. */
+  devices: DeviceSeen[] | null;
 }
 
 let state: CloudState = {
@@ -86,6 +97,10 @@ let state: CloudState = {
   notice: null,
   bannerDismissed: false,
   folderRetired: false,
+  deviceLabel: '',
+  lastAttempt: null,
+  dirty: false,
+  devices: null,
 };
 const listeners = new Set<() => void>();
 
@@ -172,6 +187,19 @@ const metaStore: CloudMetaStore = {
     writeJSON(META_KEY, m);
   },
 };
+
+function saveStatusRecord(): void {
+  if (!session) return;
+  writeJSON(STATUS_KEY, { userId: session.user.id, attempt: state.lastAttempt, devices: state.devices });
+}
+
+/** The stored status of the account this browser is signed in with (another account's is not shown). */
+function loadStatusRecord(userId: string): Pick<CloudState, 'lastAttempt' | 'devices'> {
+  const v = readJSON(STATUS_KEY);
+  const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  if (o.userId !== userId) return { lastAttempt: null, devices: null };
+  return { lastAttempt: parseAttempt(o.attempt), devices: parseDevicesSeen(o.devices) };
+}
 
 let session: CloudSession | null = null;
 
@@ -280,19 +308,44 @@ function run(canApply: () => boolean): Promise<CloudResult> {
     const s = session;
     if (!cfg || !s) return { kind: 'noop' };
     if (!storage) return { kind: 'error', error: 'apply', message: 'Trình duyệt đang chặn bộ nhớ của trang.' };
+    const rest = restStore(cfg, () => accessToken(cfg), doFetch);
+    const label = deviceLabel();
+    const store: CloudStore = {
+      ...rest,
+      async list() {
+        const rows = await rest.list();
+        noteDevices(devicesFromRows(rows, label));
+        return rows;
+      },
+    };
     return runCloudCycle(
       {
         storage,
         meta: metaStore,
-        store: restStore(cfg, () => accessToken(cfg), doFetch),
+        store,
         userId: s.user.id,
-        device: deviceLabel(),
+        device: label,
         now: () => Date.now(),
         changeCount: () => changeCounter,
       },
       { canApply },
     );
   });
+}
+
+/** The account's rows were read: remember which devices wrote them (shown in Cài đặt → Tài khoản). */
+function noteDevices(devices: DeviceSeen[]): void {
+  if (JSON.stringify(devices) === JSON.stringify(state.devices)) return;
+  setState({ devices });
+  saveStatusRecord();
+}
+
+/** A cycle ended on this browser: keep when and how, for the status card. */
+function noteAttempt(res: CloudResult): void {
+  const failed = res.kind === 'error' ? res.message : res.kind === 'applied' && res.writeError ? res.writeError : null;
+  const lastAttempt: AttemptRecord = { at: Date.now(), ok: failed === null, error: failed };
+  setState({ lastAttempt });
+  saveStatusRecord();
 }
 
 function announceApplied(): void {
@@ -309,6 +362,8 @@ function settle(res: CloudResult, startedIn: number): boolean {
   if (changed) announceApplied();
   if (startedIn !== epoch) return changed;
   const meta = metaStore.load();
+  noteAttempt(res);
+  setState({ dirty: meta.dirty });
   switch (res.kind) {
     case 'noop':
     case 'pushed':
@@ -418,6 +473,7 @@ function onLocalWrite(key?: string): void {
   const m = metaStore.load();
   metaStore.save({ ...m, dirty: true, localChangedAt: Date.now() });
   if (!signedIn()) return;
+  if (!state.dirty) setState({ dirty: true });
   if (state.status !== 'syncing' && state.status !== 'remote-newer') setState({ status: 'pending' });
   if (debounceId !== null) clearTimeout(debounceId);
   debounceId = setTimeout(() => {
@@ -549,6 +605,9 @@ export async function initCloudSync(budgetMs = 1500): Promise<void> {
     status: session ? 'checking' : 'signed-out',
     user: session?.user ?? null,
     lastSyncAt: metaStore.load().lastSyncAt,
+    deviceLabel: deviceLabel(),
+    dirty: metaStore.load().dirty,
+    ...(session ? loadStatusRecord(session.user.id) : {}),
     folderRetired: !session && (hadFolder || readJSON(FOLDER_RETIRED_KEY) === 'pending'),
   });
   if (hadFolder && !session) writeJSON(FOLDER_RETIRED_KEY, 'pending');
@@ -621,7 +680,7 @@ async function finishSignIn(cfg: CloudConfig, code: string, verifier: string): P
   saveSession(r.session);
   remove(PKCE_KEY);
   if (state.folderRetired) dismissFolderRetired();
-  setState({ status: 'syncing', user: r.session.user, awaitingCode: false, bannerDismissed: false });
+  setState({ status: 'syncing', user: r.session.user, awaitingCode: false, bannerDismissed: false, ...loadStatusRecord(r.session.user.id) });
   const e = epoch;
   const res = await run(() => true);
   const changed = settle(res, e);
@@ -689,8 +748,8 @@ export function clearCloudNotice(): void {
 }
 
 /** "Đồng bộ ngay" / banner "Tải lại": newer account data may replace local data, then the page reloads. */
-export async function cloudSyncNow(): Promise<void> {
-  if (!session) return;
+export async function cloudSyncNow(): Promise<{ ok: boolean; text: string } | null> {
+  if (!session) return null;
   if (debounceId !== null) {
     clearTimeout(debounceId);
     debounceId = null;
@@ -699,6 +758,7 @@ export async function cloudSyncNow(): Promise<void> {
   const e = epoch;
   const res = await run(() => true);
   if (settle(res, e)) reload();
+  return syncNowMessage(res);
 }
 
 /** Write pending changes now, waiting at most `ms` (before a reload after import / clear). */
@@ -721,7 +781,8 @@ export async function signOutCloud(): Promise<void> {
   // the next sign-in (maybe another account) starts as a first connection: merge, never replace
   const m = metaStore.load();
   metaStore.save({ ...emptyCloudMeta(), localChangedAt: m.localChangedAt });
-  setState({ status: 'signed-out', user: null, error: null, lastSyncAt: null, bannerDismissed: false, notice: null });
+  remove(STATUS_KEY);
+  setState({ status: 'signed-out', user: null, error: null, lastSyncAt: null, bannerDismissed: false, notice: null, lastAttempt: null, devices: null, dirty: false });
   if (cfg && s) await signOutRemote(cfg, s.accessToken, doFetch);
 }
 

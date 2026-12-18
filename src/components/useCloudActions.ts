@@ -59,7 +59,13 @@ export function useCloudActions() {
     return taken.ok;
   };
 
-  const syncNow = () => run(cloudSyncNow);
+  /** "Đồng bộ ngay": runs one cycle and says how it ended. */
+  const syncNow = () =>
+    run(async () => {
+      setMsg(null);
+      const r = await cloudSyncNow();
+      if (r) setMsg({ kind: r.ok ? 'ok' : 'error', text: r.text });
+    });
 
   const signOut = () =>
     run(async () => {

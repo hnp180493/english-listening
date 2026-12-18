@@ -45,6 +45,10 @@ const cloud: Record<string, string> = {
   'Tài khoản: chưa đăng nhập': 'Account: not signed in',
   'Tài khoản Google': 'Google account',
   'Tài khoản: đã đăng nhập, {}': 'Account: signed in, {0}',
+  'Đã khớp với tài khoản, không có gì mới.': 'Already matches your account, nothing new.',
+  'Đã gửi {} mục lên tài khoản.': '{0} {0|item|items} sent to your account.',
+  'Đã nhận dữ liệu mới từ tài khoản.': 'Received new data from your account.',
+  'Tài khoản có dữ liệu mới, chưa nhận được lúc này.': 'Your account has new data that could not be taken in right now.',
 };
 
 export default cloud;

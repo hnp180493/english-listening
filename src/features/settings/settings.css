@@ -372,6 +372,38 @@
 .set-sync-buttons {
   flex-wrap: wrap;
 }
+/* What the sync knows: label / value rows that stack on a phone. */
+.set-sync-facts {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+.set-sync-facts dt {
+  color: var(--text-muted);
+}
+.set-sync-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.set-sync-devices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+@media (max-width: 520px) {
+  .set-sync-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .set-sync-facts dd {
+    margin-bottom: var(--space-2);
+  }
+}
 .set-linkbtn {
   padding: 0;
   border: 0;

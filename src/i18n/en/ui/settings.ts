@@ -285,6 +285,16 @@ const settings: Record<string, string> = {
   'Chỉ lưu trên máy này. Đổi xong, mở lại Thị trấn là thấy.': 'Saved on this device only. After a change, reopen the town to see it.',
   'Model ảnh': 'Picture model',
   'Ảnh người dân gửi trong Nhắn tin, tính phí theo từng ảnh. Để trống để dùng {}.': 'Photos the residents send in Texting, charged per picture. Leave empty to use {0}.',
+  'Máy này': 'This device',
+  'Đồng bộ thành công lần cuối': 'Last successful sync',
+  'Chưa lần nào': 'Never',
+  'Lần thử gần nhất': 'Latest attempt',
+  'Lỗi, {}: {}': 'Failed, {0}: {1}',
+  'Thay đổi chưa gửi': 'Changes not sent',
+  'Có, máy này có thay đổi chưa lên tài khoản': 'Yes, this device has changes your account does not have yet',
+  'Không, đã khớp với tài khoản': 'No, in step with your account',
+  'Máy khác đã ghi': 'Other devices that wrote',
+  'Chưa có máy nào khác ghi vào tài khoản này': 'No other device has written to this account yet',
 };
 
 export default settings;
