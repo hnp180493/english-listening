@@ -135,14 +135,20 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
     </div>
   );
 
-  // G: call your own vehicle (or horse) to where you stand, when you are not on one yet; the button does the same
+  // G: call your own vehicle (or horse) to where you stand and get on; G again gets off (as E does: owner 2026-12-19,
+  // "bấm G tiếp sao không xuống xe"). The button does the same
   useEffect(() => {
-    if (!mine || state.riding) return;
+    if (!mine && !state.riding) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'g' && e.key !== 'G') return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (state.riding) {
+        stage.current?.toggleRide();
+        return;
+      }
+      if (!mine) return;
       if (isDurable(mine.kind) && isWrecked(carDurability(mine.id))) return;
       if (stage.current?.summonRide(mine.id, mine.kind, mine.v, mine.speed)) setState({ ...NONE, riding: mine.kind, own: mine.id });
     };
@@ -262,7 +268,7 @@ export default function RideButton({ stage, city = false, hurt = false, onHeal }
   return (
     <>
       {bubble}
-      <button type="button" className={'town-pill town-hud-btn town-ride' + (riding ? ' is-on' : '')} onClick={() => stage.current?.toggleRide()} aria-keyshortcuts="E" title={title}>
+      <button type="button" className={'town-pill town-hud-btn town-ride' + (riding ? ' is-on' : '')} onClick={() => stage.current?.toggleRide()} aria-keyshortcuts={riding ? 'E G' : 'E'} title={title}>
         <Icon icon={riding ? CircleArrowDown : ICONS[kind]} size={17} />
         <span>{riding ? off : on}</span>
         {wear !== null && (

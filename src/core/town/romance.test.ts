@@ -341,6 +341,26 @@ describe("Lily's route: more dates, married life's story, memories (data/romance
     expect(romanceSteps(life, 'park', facts(10, 0, 1), at)[0]).toMatchObject({ kind: 'proposal', ready: true });
   });
 
+  it('one step a GAME day: a date heard today waits for the next game day, not the next real day', () => {
+    let life = threeDates(lily());
+    const at = T + 4 * DAY;
+    const d = more[0];
+    life = withEvent(life, { kind: 'scene', who: 'park', at, o: d.id, gd: 500 });
+    const f = (gameDay: number) => ({ ...facts(10, 0, 1), gameDay });
+    // the same game day: no more today
+    expect(romanceSteps(life, 'park', f(500), at + 60_000)[0]).toMatchObject({ ready: false, need: 'Mai hẵng tiếp: mỗi ngày một bước' });
+    // the next game day, a quarter of an hour later and still the same real day: the next date is open
+    expect(romanceSteps(life, 'park', f(501), at + 15 * 60_000)[0]).toMatchObject({ kind: 'date', ready: true, heard: more[1].id });
+  });
+
+  it('an older step without a game day still counts by its real day', () => {
+    let life = threeDates(lily());
+    const at = T + 4 * DAY;
+    life = withEvent(life, { kind: 'scene', who: 'park', at, o: more[0].id });
+    expect(romanceSteps(life, 'park', { ...facts(10, 0, 1), gameDay: 501 }, at + 60_000)[0]).toMatchObject({ ready: false });
+    expect(romanceSteps(life, 'park', { ...facts(10, 0, 1), gameDay: 501 }, at + DAY)[0]).toMatchObject({ ready: true });
+  });
+
   it('a second courtship of her: one date, none of the more', () => {
     let life = withEvent(lily(), { kind: 'broke-up', who: 'park', at: T + 4 * DAY });
     life = withEvent(life, { kind: 'dating', who: 'park', at: T + 20 * DAY });

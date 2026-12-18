@@ -4,6 +4,7 @@ import { emptyTownLife, withEvent, withKid, withProfile, withSeen, withStep, wit
 import {
   COOL_BELOW,
   courtAgainAt,
+  courtAgainIn,
   custodyToday,
   EX_CAP,
   exesOf,
@@ -126,6 +127,17 @@ describe('after a divorce: exes, caps, courting again, children', () => {
     const kind = withEvent(life, { kind: 'parted', who: 'cafe', at: dayAt(21) });
     expect(heartCap(kind, 'cafe', end + DAY)).toBe(EX_CAP.gentle);
     expect(exesOf(kind, end + DAY)[0].how).toBe('kind');
+  });
+
+  it('a break-up caps the ex for a week of GAME days, by the game day stamped on it; courting again too', () => {
+    let life = withStep(withProfile(emptyTownLife(), ME, dayAt(0)), 'cafe', 'dating', dayAt(1), 100);
+    const end = dayAt(2);
+    life = withEvent(life, { kind: 'broke-up', who: 'cafe', at: end, o: 'them', gd: 200 });
+    // the same real hour: game day 206 still capped, 207 a week on and free
+    expect(heartCap(life, 'cafe', end + 3_600_000, 206)).toBe(EX_CAP.brokeUp);
+    expect(heartCap(life, 'cafe', end + 3_600_000, 207)).toBeNull();
+    expect(courtAgainIn(life, end + 3_600_000, 203)).toBe(4);
+    expect(courtAgainIn(life, end + 3_600_000, 207)).toBe(0);
   });
 
   it('waits a week before courting anybody; the way back to the ex opens with a talk heard right', () => {

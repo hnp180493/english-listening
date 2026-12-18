@@ -4,8 +4,8 @@
 
 import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
-import { addFriendPoints, friendHearts, giftInHand, setHeartCap } from './friendship';
-import { emptyTownLife, mergeTownLife, parseTownLife, relationsOf, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type Kid, type LifeEvent, type PlayerProfile, type TownLife } from './life';
+import { addFriendPoints, friendHearts, giftGameDay, giftInHand, setHeartCap } from './friendship';
+import { emptyTownLife, mergeTownLife, parseTownLife, relationsOf, stampGameDays, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type Kid, type LifeEvent, type PlayerProfile, type TownLife } from './life';
 import { anniversaryNote, considerTalkId, dayAfter, heartCap, homeAngerOf, kidTopicId } from './drama';
 import { ANNIVERSARY_WHEN } from './anniversary';
 import { dramaPackOf } from '../../data/romance/drama';
@@ -68,6 +68,7 @@ export function loadTownLife(): TownLife {
 }
 
 function writeLife(next: TownLife): boolean {
+  next = stampGameDays(loadTownLife(), next, giftGameDay);
   const saved = saveJSON(KEYS.townLife, next);
   session = saved ? null : next;
   notify();
@@ -125,7 +126,7 @@ export function actsNow(): ReadonlySet<string> {
 export function townRomanceSteps(placeId: string, now: number = Date.now(), where: RomanceWhere = 'town'): RomanceStep[] {
   const progress = loadTownProgress();
   const life = loadTownLife();
-  return romanceSteps(life, placeId, { hearts: friendHearts(progress, placeId, now), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), untold: untoldEpisode(progress, placeId, CONFESS_HEARTS), built: (id) => isBuilt(progress, id), where, present: where === 'town' && saturdayGuest(life, now) === placeId, homeOwned: ownsHome(progress.bought), acts: actsNow() }, now);
+  return romanceSteps(life, placeId, { gameDay: giftGameDay(now), hearts: friendHearts(progress, placeId, now), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), untold: untoldEpisode(progress, placeId, CONFESS_HEARTS), built: (id) => isBuilt(progress, id), where, present: where === 'town' && saturdayGuest(life, now) === placeId, homeOwned: ownsHome(progress.bought), acts: actsNow() }, now);
 }
 
 export interface RomanceDone {
@@ -153,9 +154,10 @@ export function finishRomanceStep(step: RomanceStep, choice: { id: string; point
   let progress = loadTownProgress();
   let points = STEP_POINTS[step.kind];
   let kidId: string | undefined;
-  if (step.records) life = withStep(life, step.placeId, step.records, now);
+  const gd = giftGameDay(now);
+  if (step.records) life = withStep(life, step.placeId, step.records, now, gd);
   // a date after the three, a chapter of married life's story: heard (./romance heardIn)
-  if (step.heard) life = withEvent(life, { kind: 'scene', who: step.placeId, at: now, o: step.heard });
+  if (step.heard) life = withEvent(life, { kind: 'scene', who: step.placeId, at: now, o: step.heard, gd });
   const day = townDay(now);
   if (step.kind === 'daily') life = withTalked(life, day, 'spouse');
   if (step.kind === 'kid' && step.kidId) life = withTalked(life, day, step.kidId);
@@ -244,7 +246,7 @@ export function writeMaxSilent(silent: readonly { o: string; other?: string }[],
 // ───────────────────────── married life (docs/marriage-plan.md) ─────────────────────────
 
 // an ex's hearts are capped for a while (./drama heartCap), counted from the book whenever points are read
-setHeartCap((placeId, at) => heartCap(loadTownLife(), placeId, at));
+setHeartCap((placeId, at) => heartCap(loadTownLife(), placeId, at, giftGameDay(at)));
 
 /** The learner opened the town or Westbay today: a day seen is a day neglect can count (a day away never is). */
 export function markSeenToday(now: number = Date.now()): void {
@@ -344,7 +346,7 @@ export function finishDrama(step: RomanceStep, result: DramaResult, now: number 
       break;
     case 'reconcile':
       add({ kind: 'reconcile', ok: result.ok });
-      if (result.ok) life = withStep(life, who, 'dating', now + 1);
+      if (result.ok) life = withStep(life, who, 'dating', now + 1, giftGameDay(now));
       break;
     case 'break-up':
       add({ kind: 'broke-up', o: 'you' });

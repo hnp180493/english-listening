@@ -15,8 +15,8 @@ import { CITY_PHONE_DAILY, citySceneSpot } from '../../data/city/romance';
 import { notedSpot, ownSpot } from '../../data/romance/dramaPlaces';
 import { HOME_ID } from '../../data/townHome';
 import { townDay } from './progress';
-import { datesDone, daysOld, kidAge, kidsOf, lastStep, MAX_KIDS, relationsOf, talkedOn, type CourtStep, type Kid, type TownLife, type Union } from './life';
-import { anniversaryNow, coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgainAt, custodyToday, exesOf, homeAngerOf, kidTopic, marriedNow, promiseWhen, reconciledWith, type KidTopic, type MeetWhen } from './drama';
+import { COURT_STEPS, datesDone, daysOld, kidAge, kidsOf, lastStep, MAX_KIDS, relationsOf, talkedOn, type CourtStep, type Kid, type TownLife, type Union } from './life';
+import { anniversaryNow, coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgainIn, custodyToday, exesOf, homeAngerOf, kidTopic, marriedNow, promiseWhen, reconciledWith, type KidTopic, type MeetWhen } from './drama';
 import { anniversaryDayScene, anniversaryForgotScene, anniversaryLabel, anniversaryTellScene } from './anniversary';
 import { KID_TOPIC_SCENES } from '../../data/romance/kidTopics';
 import { confrontScene } from './confront';
@@ -187,6 +187,8 @@ export function pastFact(life: TownLife, fact: string, now: number = Date.now())
 
 export interface RomanceFacts {
   hearts: number;
+  /** The game day now (friendship giftGameDay): "one step a day" counts these; without it, real days. */
+  gameDay?: number;
   /** Bouquets / rings in hand (town-progress gifts). */
   bouquets: number;
   rings: number;
@@ -304,6 +306,21 @@ export function sceneMemory(life: TownLife, placeId: string, now: number, acts?:
   return { flags, hasEx: exesOf(life, now).length > 0 };
 }
 
+/**
+ * This union's last step (a court step or a heard scene, at `last`) fell on today: the same game day when it carries
+ * one and the game day is known, else the same real day (an event written before game days were stamped).
+ */
+function steppedOn(life: TownLife, u: Union, last: number, today: string, gameDay: number | undefined): boolean {
+  if (!last) return false;
+  if (gameDay !== undefined) {
+    const e = Object.values(life.events).find((x) => x.who === u.who && x.at === last && x.at >= u.start && (COURT_KINDS.has(x.kind) || x.kind === 'scene'));
+    if (e?.gd !== undefined) return e.gd === gameDay;
+  }
+  return townDay(last) === today;
+}
+
+const COURT_KINDS: ReadonlySet<string> = new Set(COURT_STEPS);
+
 /** The scenes of a longer courtship and of married life's story heard in this union ('scene' events), in order. */
 function heardIn(u: Union): { ids: Set<string>; last: number; at: Map<string, number> } {
   const ids = new Set<string>();
@@ -403,8 +420,8 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     if (rel.active.length >= CONFRONT_MAX) return [{ kind: 'confess', placeId, scene: suitor.confess, label: 'Tỏ tình', ready: false, need: tl`Đang hẹn hò ${rel.active.length} người cùng lúc rồi`, records: 'dating' }];
     // single: after a breakup or a divorce, a week before anybody
     // (she left over the public scene: the way back is ./maxDrama's, counted in game days, not the week of any break-up)
-    const again = rel.active.length || (placeId === ZOE && leftOverExposure(life)) ? 0 : courtAgainAt(life, now);
-    if (again > now) return [{ kind: 'confess', placeId, scene: suitor.confess, label: 'Tỏ tình', ready: false, need: tl`Còn ${Math.ceil((again - now) / 86400000)} ngày nữa mới mở lòng lại được`, records: 'dating' }];
+    const again = rel.active.length || (placeId === ZOE && leftOverExposure(life)) ? 0 : courtAgainIn(life, now, facts.gameDay);
+    if (again > 0) return [{ kind: 'confess', placeId, scene: suitor.confess, label: 'Tỏ tình', ready: false, need: tl`Còn ${again} ngày nữa mới mở lòng lại được`, records: 'dating' }];
     const ex = exesOf(life, now).find((e) => e.who === placeId);
     // she left over the public scene (Max's drama): the way back opens later, and only for somebody who dates nobody else
     const wait = placeId === ZOE ? maxAgainWait(life, now, facts.maxClock ?? realClock(now)) : null;
@@ -423,7 +440,7 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
   }
   const c = u.steps;
   const heard = heardIn(u);
-  const steppedToday = townDay(Math.max(lastStep(c), heard.last)) === today;
+  const steppedToday = steppedOn(life, u, Math.max(lastStep(c), heard.last), today, facts.gameDay);
   const tomorrow = 'Mai hẵng tiếp: mỗi ngày một bước';
   // a second courtship of the same person: one date is enough
   const again = rel.unions.some((x) => x.who === placeId && x !== u);

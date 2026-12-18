@@ -99,6 +99,12 @@ export interface LifeEvent {
   why?: 'a' | 'b' | 'c';
   bond?: 'low' | 'high';
   leave?: 'kind' | 'friends' | 'quiet';
+  /**
+   * The GAME day it happened on (friendship giftGameDay: the game's clock, a sleep moves it on), on a court step or a
+   * heard scene: "one step a day" counts game days (owner 2026-12-19: "đợi lâu lắm"). Absent on older events, which
+   * count by their real day.
+   */
+  gd?: number;
 }
 
 export interface Kid {
@@ -205,6 +211,7 @@ export function parseEvent(id: string, raw: unknown): LifeEvent | null {
     e.bond = raw.bond;
     e.leave = raw.leave;
   }
+  if (typeof raw.gd === 'number' && Number.isSafeInteger(raw.gd) && raw.gd >= 0) e.gd = raw.gd;
   return e;
 }
 
@@ -634,6 +641,20 @@ export function withProfile(life: TownLife, p: Omit<PlayerProfile, 'at'>, now: n
   return profile ? { ...life, profile } : life;
 }
 
+/**
+ * The events `next` adds to `prev` carry the game day they were written on (`gd`, unless they have one): the waits
+ * that follow them (an ex's heart cap, courting again, one step a day) count game days.
+ */
+export function stampGameDays(prev: TownLife, next: TownLife, gdAt: (at: number) => number): TownLife {
+  let events: TownLife['events'] | null = null;
+  for (const [id, e] of Object.entries(next.events)) {
+    if (e.gd !== undefined || prev.events[id]) continue;
+    events ??= { ...next.events };
+    events[id] = { ...e, gd: gdAt(e.at) };
+  }
+  return events ? { ...next, events } : next;
+}
+
 /** An event added to the book (kept as it was if the same event is there already). */
 export function withEvent(life: TownLife, e: LifeEvent): TownLife {
   const id = eventId(e.kind, e.who, e.at);
@@ -646,10 +667,10 @@ export function withEvent(life: TownLife, e: LifeEvent): TownLife {
  * `step` with `placeId` happened at `now`: an event in the book, and the court's first time for older builds (kept
  * if it had happened already: a second courtship of the same person is in the book only).
  */
-export function withStep(life: TownLife, placeId: string, step: CourtStep, now: number): TownLife {
+export function withStep(life: TownLife, placeId: string, step: CourtStep, now: number, gd?: number): TownLife {
   const c = life.court[placeId] ?? {};
   const court = c[step] ? life.court : { ...life.court, [placeId]: { ...c, [step]: now } };
-  return withEvent({ ...life, court }, { kind: step, who: placeId, at: now });
+  return withEvent({ ...life, court }, { kind: step, who: placeId, at: now, ...(gd !== undefined ? { gd } : {}) });
 }
 
 export function withKid(life: TownLife, name: string, gender: Kid['gender'], now: number, union?: string): { life: TownLife; id: string } | null {
