@@ -1,6 +1,6 @@
 // The colours of the sky behind the town and of the air in front of it, by the hour and the weather (docs/town.md
-// §24). The sky canvas (engine/draw/overlay.ts drawSky) keeps painting its two palettes, day and night, laid over each
-// other by the night amount; this tints them (pink and gold at dawn and dusk, grey under cloud, darker in the rain,
+// §24). The sky dome (skyDome.ts) lays its two palettes, day and night, over each other by the night amount; this
+// tints them (pink and gold at dawn and dusk, grey under cloud, darker in the rain,
 // no stars through cloud) and gives the mist the colour of the horizon, so far things fade into the sky behind them.
 // Pure: tested in skyLook.test.ts.
 

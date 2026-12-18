@@ -13,7 +13,7 @@ import { SEA_FISH_THING, TOWN_WORLD, type ActivitySpotId, type PlaceId, type Til
 import { ACTIVITIES } from '../../activities/types';
 import { thingName } from '../../scenes/things';
 import { cameraDt, springStep } from '../../engine/spring';
-import { drawChatDots, drawEmote, drawFloat, drawParticles, drawSky, drawTag, drawTalkBubble, drawVignette, EMOTE_SECONDS, FLOAT_SECONDS, layoutTags, TALK_BUBBLE_W, tagSign, tagSize, type EmoteKind, type TagBox, type TagItem, type TagMotion } from '../../engine/draw/overlay';
+import { drawChatDots, drawEmote, drawFloat, drawParticles, drawTag, drawTalkBubble, drawVignette, EMOTE_SECONDS, FLOAT_SECONDS, layoutTags, TALK_BUBBLE_W, tagSign, tagSize, type EmoteKind, type TagBox, type TagItem, type TagMotion } from '../../engine/draw/overlay';
 import type { ActKind, BurstKind, EngineCallbacks, Near, SafeInsets, StageTarget, TravelTarget } from '../../engine/stage';
 import type { VehicleKind } from '../../../../data/townWorld';
 import { poseRide, RIDES, rideLift, rideScaleOf, seatPlace, vehicleMesh } from './vehicles3d';
@@ -50,8 +50,10 @@ import type { RoomAnchor } from '../interiors/contracts';
 import { gameHour, glowOf, lightningAt, nightOf, type Sky, type SkyNow } from '../../../../core/town/sky';
 import { holdSky, skyNow, wetNow } from '../../../../core/town/skyNow';
 import { rideGrip } from '../../../../core/town/skyRules';
-import { sunAt } from '../../../../core/town/sunPath';
+import { sunAt, type SunNow } from '../../../../core/town/sunPath';
 import { airNow } from './skyLook';
+import { domeLook } from './skyDome';
+import { treeLod } from './nature';
 import { Rain } from './rain';
 import { getTownUi } from '../../townUi';
 
@@ -492,10 +494,8 @@ export class TownEngine3D {
   private readonly keys = { up: false, down: false, left: false, right: false };
   private font = 'system-ui, sans-serif';
   private skyAt = -1;
-  /** The night amount the sky was drawn for (-1: not yet). */
+  /** The night amount the sky dome was set for (-1: not yet). */
   private skyFor = -1;
-  /** Night's sky while it is laid over day's (the theme changing), else null. */
-  private skyBlend: HTMLCanvasElement | null = null;
   private readonly raycaster = new Raycaster();
   /** A finger held on the stage (CSS px), null = none (holdAt / holdEnd). */
   private hold: { x: number; y: number } | null = null;
@@ -795,12 +795,9 @@ export class TownEngine3D {
     this.renderer.setSize(w, h, false);
     this.overlay.width = Math.round(w * this.dpr);
     this.overlay.height = Math.round(h * this.dpr);
-    if (this.skyCanvas) {
-      // the sky is soft: half resolution is plenty
-      this.skyCanvas.width = Math.round(w * Math.min(1, this.dpr));
-      this.skyCanvas.height = Math.round(h * Math.min(1, this.dpr));
-      this.skyAt = -1;
-    }
+    // the sky is the town's own dome now (skyDome.ts): the old sky canvas behind the stage stays empty, no memory
+    if (this.skyCanvas && this.skyCanvas.width !== 0) this.skyCanvas.width = this.skyCanvas.height = 0;
+    this.skyAt = -1;
     this.camera.aspect = w / h;
     this.followBase = followStiffness(w);
     this.followW = rideStiffness(this.followBase, this.ridePace);
@@ -4547,12 +4544,14 @@ export class TownEngine3D {
     const sun = sunAt(this.skyForce ? this.sky.hour : gameHour(Date.now()));
     this.town.setSun(sun.dir, sun.strength, sun.moon);
     this.town.update(this.t, this.target, Math.max(e.across, e.deep) * 1.25, this.still);
+    // far-off trees in their lighter shape, far-off grass not at all (nature.ts treeLod)
+    this.town.setView(this.camera.position, treeLod(this.viewH, this.camera.fov));
     // how far from the camera's target somebody is still drawn and animated (next frame's place): what shows, a margin
     this.reach = Math.max(e.across, e.deep) * 1.4 + 3;
     // (avatars go on a little further out than people are drawn: on before they walk into view)
     setAvatarReach(this.reach);
     setAvatarView(this.reach);
-    this.drawSky();
+    this.drawSky(sun);
     this.renderer.render(this.town.scene, this.camera);
     this.drawOverlay();
   }
@@ -4640,46 +4639,19 @@ export class TownEngine3D {
     return -this.v.z < pair.depth;
   }
 
-  /** The sky behind the town: day's, night's, or (while the theme changes) night's laid over day's by `night`. */
-  private drawSky(): void {
-    const c = this.skyCanvas;
-    if (!c) return;
+  /**
+   * The sky round the town (skyDome.ts): its colours, sun, moon and stars from the hour and the weather, set 15 times
+   * a second (and at once when the night amount moves); the stars' twinkle and the wisps' drift every frame.
+   */
+  private drawSky(sun: SunNow): void {
     const n = this.night;
-    if (this.skyFor === n && this.t - this.skyAt < SKY_EVERY && this.t >= this.skyAt) return;
-    const x = c.getContext('2d');
-    if (!x) return;
-    const k = c.width / Math.max(1, this.viewW);
-    const paint = (g: CanvasRenderingContext2D, pal: TownPalette) => {
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.clearRect(0, 0, c.width, c.height);
-      g.setTransform(k, 0, 0, k, 0, 0);
-      g.globalCompositeOperation = 'destination-over';
-      drawSky(g, this.viewW, this.viewH, pal, this.t, this.still);
-      g.globalCompositeOperation = 'source-over';
-    };
-    paint(x, n >= 1 ? this.skyPals.night : this.skyPals.day);
-    if (n > 0 && n < 1) {
-      let h = this.skyBlend;
-      if (!h) h = this.skyBlend = document.createElement('canvas');
-      if (h.width !== c.width || h.height !== c.height) {
-        h.width = c.width;
-        h.height = c.height;
-      }
-      const hx = h.getContext('2d');
-      if (hx) {
-        paint(hx, this.skyPals.night);
-        x.setTransform(1, 0, 0, 1, 0, 0);
-        x.globalAlpha = n;
-        x.drawImage(h, 0, 0);
-        x.globalAlpha = 1;
-      }
-    } else if (this.skyBlend) {
-      // the change is over: the helper canvas is not needed until the next one
-      this.skyBlend.width = this.skyBlend.height = 0;
-      this.skyBlend = null;
-    }
-    this.skyFor = n;
-    this.skyAt = this.t;
+    const t = this.still ? 0 : this.t;
+    if (this.skyFor !== n || this.t - this.skyAt >= SKY_EVERY || this.t < this.skyAt) {
+      const look = domeLook({ pals: this.skyPals, night: n, glow: this.sky.glow, cloud: this.sky.mix.cloud, rain: this.sky.mix.rain, light: sun });
+      this.town.setSky(look, t);
+      this.skyFor = n;
+      this.skyAt = this.t;
+    } else this.town.dome.tick(t);
   }
 
   private headAt(id: string, a: Actor): { x: number; y: number } {

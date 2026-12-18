@@ -354,7 +354,7 @@ no picture file, nothing rendered offline.
 | --- | --- |
 | `TownPage.tsx` | the page: wires the store to the stage, owns "a conversation is open / the build panel is open", plays the celebrations; tells the stage when there is no 3D (`flat`); draws the conversation portraits and makes the sound effects' audio context ahead in idle time; frees the offscreen renderer and the shared character materials, hats and props when it leaves |
 | `engine/` | what is not drawing: `sim.ts` (walking, everyday life, conversations, who stands near whom; tested), `life.ts`, `gait.ts`, `stage.ts` (the page ↔ stage contract: `TownStageProps`, `TownStageHandle`, `Near`, `SafeInsets`…), `draw/overlay.ts` (name tags, bubbles, emotes, the sky: Canvas 2D layers over and under the 3D canvas), `particles.ts`, `palette.ts` (the colours of those layers and `HUD_ART`), `spring.ts` (the camera's easing), `extraDecor.ts` (where the town projects stand). No game rule in it |
-| `three/TownStage3D.tsx` | the stage: the sky canvas, the WebGL canvas, the overlay canvas, input (click / tap to walk, arrows / W A S D, E / Enter / Space, pinch zoom, wheel zoom in full screen, with Ctrl / ⌘ or once the canvas has the keyboard, right-button drag to turn), the handle; a lost graphics context gets 3 s to come back (the town is built again), else the page goes on without the world; with `flat` the same box without the canvases (no 3D): one component either way, so an open panel stays mounted when the world goes |
+| `three/TownStage3D.tsx` | the stage: the sky canvas (kept empty since the sky dome, 2026-12-18), the WebGL canvas, the overlay canvas, input (click / tap to walk, arrows / W A S D, E / Enter / Space, pinch zoom, wheel zoom in full screen, with Ctrl / ⌘ or once the canvas has the keyboard, right-button drag to turn), the handle; a lost graphics context gets 3 s to come back (the town is built again), else the page goes on without the world; with `flat` the same box without the canvases (no 3D): one component either way, so an open panel stays mounted when the world goes |
 | `three/scene/` | `engine3d.ts` (the loop: sim, people, camera, overlay, adaptive quality), `cameraRig.ts` (the camera as pure numbers, tested), `world3d.ts` (the scene: ground, nature, places, lots, props, decorations, projects, lights), `terrain.ts`, `places3d.ts` + `kit.ts` (the thirteen places, the boarding house, construction sites), `props3d.ts` (the fixed things, the decorations, the projects), `nature.ts`, `layout.ts`, `materials.ts`, `palette3d.ts` (colours and the day / night light rigs), `pick3d.ts` (what is under the pointer), `merge.ts`, `coords.ts` |
 | `three/chars/`, `three/characters.ts` | the people and pets (contract `three/contracts.ts`): one skinned toon-shaded body each, faces from one shared atlas, hair styles, the nine hats, the eight pets and the cat, props (cup, can, rod, book), the animation brain (`anim.ts`, tested), portraits |
 | `three/offscreen.ts`, `three/thumbs.ts`, `three/loot3d.ts` | the 3D pictures shown outside the stage, all drawn by ONE shared offscreen renderer and copied onto 2D canvases (a browser keeps only a few WebGL contexts): portraits (`chars/portrait.ts`), the build panel's thumbnails, what an egg hatched and the wardrobe's live preview |
@@ -3886,7 +3886,7 @@ So that the hour reads in the light and the weather on the ground, as in GTA:
   basis)`). `shadowSnap.test.ts` checks the snapping for directions all through the day and that two real minutes of
   frames make a few dozen steps, each held for over a hundred frames. A step itself moves shadow edges by less than a
   texel once; whether that is seen in motion only the owner can say.
-- **The sky's colour** (`scene/skyLook.ts`, pure, tested): the sky canvas still paints its day and night palettes, now
+- **The sky's colour** (`scene/skyLook.ts`, pure, tested): the sky dome (below) lays its day and night palettes, now
   tinted by the hour and the weather: pink and gold at the horizon at dawn and dusk, grey under cloud, darker in the
   rain, thicker grey shapes, no stars through cloud. From the usual camera the sky shows only at the island's far
   edges and in a wide view.
@@ -4334,6 +4334,30 @@ night or missing the last bus on purpose, the partner and children never come he
 on the software renderer (`.assets-try/previews/hideout-*`); nobody has walked into it by hand, watched the dip, heard a
 line of the tape, or tried it on a phone. 800 xu and "an hour of the game" are guesses to tune with real play. The
 English strings were written by the same model that wrote the code.
+
+### The sky dome and lighter far-off trees (2026-12-18)
+
+- **The sky is a dome on the GPU** (`scene/skyDome.ts`, `domeLook` pure and tested in `skyDome.test.ts`), in place of
+  the 2D sky canvas behind a see-through WebGL canvas (repainted 15 times a second, two canvases while the night came
+  in). One sphere round the camera, its turn only, written at the far end of the depth range (`z = 0.99999 w`) and drawn after
+  everything opaque: wherever the town covers it the GPU skips it, so the follow camera (which sees almost no sky)
+  pays next to nothing. It shows, from what the town already knows: the palettes' top and horizon colours along the
+  height of the VIEW (a tilted cinema shot now has its horizon where the land ends); the sun as a disc with a glow,
+  lowered to the horizon as its light fades at dawn and dusk (`skySun`: the shadows' sun never goes under 14°); the
+  coral band on the sun's side at dawn and dusk; the moon's disc and halo and twinkling stars at night (none through
+  cloud or rain); a few drifting wisps of cloud, more and greyer under cloud; the town's warm light just over the
+  horizon at night; under the horizon the mist's own colour (the shared `fogColour`), so the edge of the map fades into
+  the air as far things do. Colours go in as sRGB and come out untouched (no tone mapping), as the canvas painted them.
+  Rooms keep their own backdrop. The shader is checked to compile with glslang outside the repo; it has not been seen
+  on a screen by an agent (no WebGL where it was made).
+- **Far-off trees are lighter** (`nature.ts treeGeometry(kind, far)`, `treeLod`, `lod`): each cell of trees has a
+  second instanced mesh in a far shape (fewer sides to each lobe and trunk; no branches, blossom flowers, coconuts or
+  palm rings: 0.3 to 0.6 of the triangles) sharing the same matrices and colours, shown instead once the cell's nearest
+  edge is further off than where a tree is about 40 px tall (`treeLod(viewH, fov)`, with a little slack so a cell does
+  not flicker on the line). Grass tufts and flowers stop a little further out (`TUFT_LOD`). From the follow camera all
+  the trees in view are near (nothing changes there); a wide view of the whole map (counted in node, the scene built
+  without a GPU) drew 41% fewer triangles in the town (962k → 563k) and 51% fewer in Westbay (1.28M → 633k), and 30%
+  / 28% fewer draw calls (the far grass).
 
 ## 28. Westbay's streets: traffic, lights, police and the scanner (2026-11-27)
 

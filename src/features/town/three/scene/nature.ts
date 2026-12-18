@@ -3,7 +3,7 @@
 // tiles of the map (one instanced mesh each), so the camera and the shadow pass skip what they do not see: since the
 // countryside grew round the town (72 × 72 tiles, 2026-11-22) most of the trees are far from the player.
 
-import { Color, Group, InstancedMesh, Object3D, type BufferGeometry } from 'three';
+import { Color, Group, InstancedMesh, Object3D, Sphere, type BufferGeometry } from 'three';
 import type { TreeSpot, Tuft } from './layout';
 import type { Materials } from './materials';
 import { Merge, shadeColor, shapes } from './merge';
@@ -12,30 +12,42 @@ import { C, FLOWERS } from './palette3d';
 /** A bush's lobes inside the circle a body stops at (core/town/colliders.ts TREE_R.bush 0.3): 0.3 / 0.365. */
 export const BUSH_FIT = 0.3 / 0.365;
 
-/** The shape of each kind of tree, its origin at the foot of the trunk. */
-export function treeGeometry(kind: TreeSpot['kind']): BufferGeometry {
+/**
+ * The shape of each kind of tree, its origin at the foot of the trunk. `far`: the same tree for far off (treeLod),
+ * the same lobes and colours with fewer sides each and the smallest bits left out (the branches, a blossom's flowers,
+ * a palm's coconuts and ringed trunk): a fifth to a third of the triangles, the same outline from a distance.
+ */
+export function treeGeometry(kind: TreeSpot['kind'], far = false): BufferGeometry {
   const m = new Merge();
+  // (sides round a trunk, and round and up a lobe)
+  const ring = far ? 5 : 8;
+  const ws = far ? 6 : 8;
+  const hs = far ? 4 : 6;
   if (kind === 'pine') {
-    m.add(shapes.cyl(0.06, 0.09, 0.42, 8), C.trunk, { y: 0.21 });
+    m.add(shapes.cyl(0.06, 0.09, 0.42, ring), C.trunk, { y: 0.21 });
     const tiers: [number, number, number][] = [
       [0.46, 0.52, 0.5],
       [0.37, 0.46, 0.8],
       [0.26, 0.4, 1.07],
     ];
-    tiers.forEach(([r, h, y], i) => m.add(shapes.cone(r, h, 10), i === 1 ? C.pine : C.pineDeep, { y, ry: i * 0.4 }, { top: C.pine, shade: i * 0.05 }));
+    tiers.forEach(([r, h, y], i) => m.add(shapes.cone(r, h, far ? 6 : 10), i === 1 ? C.pine : C.pineDeep, { y, ry: i * 0.4 }, { top: C.pine, shade: i * 0.05 }));
   } else if (kind === 'palm') {
-    palmParts(m);
+    palmParts(m, far);
   } else if (kind === 'bush') {
-    m.add(shapes.sphere(0.27, 10, 7), C.leafDeep, { y: 0.2, s: [1, 0.85, 1] }, { top: C.leaf });
-    m.add(shapes.sphere(0.2, 10, 7), C.leafDeep, { x: 0.2, y: 0.15, z: 0.08, s: [1, 0.85, 1] }, { top: C.leaf });
-    m.add(shapes.sphere(0.18, 10, 7), C.leafDeep, { x: -0.12, y: 0.14, z: 0.18, s: [1, 0.85, 1] }, { top: C.leaf });
+    const bw = far ? 6 : 10;
+    const bh = far ? 4 : 7;
+    m.add(shapes.sphere(0.27, bw, bh), C.leafDeep, { y: 0.2, s: [1, 0.85, 1] }, { top: C.leaf });
+    m.add(shapes.sphere(0.2, bw, bh), C.leafDeep, { x: 0.2, y: 0.15, z: 0.08, s: [1, 0.85, 1] }, { top: C.leaf });
+    m.add(shapes.sphere(0.18, bw, bh), C.leafDeep, { x: -0.12, y: 0.14, z: 0.18, s: [1, 0.85, 1] }, { top: C.leaf });
   } else {
     const crown = kind === 'blossom' ? C.blossom : C.leafDeep;
     const top = kind === 'blossom' ? '#ffd9e6' : C.leaf;
     // (owner, 2026-12-10, next to AFK City's: a slim trunk and a crown of many clumps, each a shade of its own)
-    m.add(shapes.cyl(0.055, 0.1, 0.74, 8), C.trunk, { y: 0.37 });
-    m.add(shapes.cyl(0.03, 0.045, 0.34, 6), C.trunk, { x: 0.11, y: 0.72, rz: -0.65 });
-    m.add(shapes.cyl(0.028, 0.04, 0.3, 6), C.trunk, { x: -0.1, y: 0.78, rz: 0.6 });
+    m.add(shapes.cyl(0.055, 0.1, 0.74, ring), C.trunk, { y: 0.37 });
+    if (!far) {
+      m.add(shapes.cyl(0.03, 0.045, 0.34, 6), C.trunk, { x: 0.11, y: 0.72, rz: -0.65 });
+      m.add(shapes.cyl(0.028, 0.04, 0.3, 6), C.trunk, { x: -0.1, y: 0.78, rz: 0.6 });
+    }
     const lobes: [number, number, number, number, number][] = [
       [0, 1.02, 0, 0.4, 0],
       [0.3, 0.9, 0.1, 0.3, -0.05],
@@ -45,8 +57,8 @@ export function treeGeometry(kind: TreeSpot['kind']): BufferGeometry {
       [0.2, 1.2, 0.24, 0.25, 0.06],
       [-0.05, 0.76, 0.22, 0.23, -0.1],
     ];
-    for (const [x, y, z, r, sh] of lobes) m.add(shapes.sphere(r, 8, 6), crown, { x, y, z }, { top, shade: sh });
-    if (kind === 'blossom') {
+    for (const [x, y, z, r, sh] of lobes) m.add(shapes.sphere(r, ws, hs), crown, { x, y, z }, { top, shade: sh });
+    if (kind === 'blossom' && !far) {
       // a few white flowers in the crown
       for (let i = 0; i < 7; i++) {
         const a = i * 2.4;
@@ -62,11 +74,14 @@ export function treeGeometry(kind: TreeSpot['kind']): BufferGeometry {
   return g;
 }
 
-/** A palm: a ringed trunk leaning towards +x, a crown of drooping fronds (two greens) and coconuts. About 1.8 tall. */
-function palmParts(m: Merge): void {
+/**
+ * A palm: a ringed trunk leaning towards +x, a crown of drooping fronds (two greens) and coconuts. About 1.8 tall.
+ * `far`: a plain trunk in three pieces, each frond two blades, no coconuts.
+ */
+function palmParts(m: Merge, far = false): void {
   const H = 1.7;
   const lean = 0.34;
-  const N = 7;
+  const N = far ? 3 : 7;
   const pt = (t: number): [number, number] => [lean * t * t, H * t];
   for (let k = 0; k < N; k++) {
     const [x0, y0] = pt(k / N);
@@ -75,7 +90,7 @@ function palmParts(m: Merge): void {
     const dy = y1 - y0;
     const r0 = 0.15 - 0.07 * (k / N);
     const r1 = 0.15 - 0.07 * ((k + 1) / N);
-    m.add(shapes.cyl(r1, r0, Math.hypot(dx, dy) * 1.04, 8), k % 2 ? C.palmRing : C.palmTrunk, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, rz: -Math.atan2(dx, dy) }, { ao: k === 0 });
+    m.add(shapes.cyl(r1, r0, Math.hypot(dx, dy) * 1.04, far ? 5 : 8), k % 2 && !far ? C.palmRing : C.palmTrunk, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, rz: -Math.atan2(dx, dy) }, { ao: k === 0 });
   }
   const [tx, ty] = pt(1);
   const FR = 8;
@@ -88,22 +103,23 @@ function palmParts(m: Merge): void {
     let px = 0;
     let py = 0;
     let ang = 0.5 - (f % 3) * 0.12;
-    const segs = 4;
+    const segs = far ? 2 : 4;
     for (let s = 0; s < segs; s++) {
-      const L = 0.2;
+      const L = far ? 0.4 : 0.2;
       const nx = px + Math.cos(ang) * L;
       const ny = py + Math.sin(ang) * L;
-      const size = 0.13 - s * 0.012;
+      const size = far ? 0.24 - s * 0.03 : 0.13 - s * 0.012;
       const mx = (px + nx) / 2;
       const my = (py + ny) / 2;
       // placed in the frond's own plane (local x outwards, y up), then turned about Y to its direction
-      m.add(shapes.sphere(size, 6, 4), col, { x: tx + ca * mx, y: ty + my + 0.02, z: -sa * mx, ry: a, rz: ang, s: [1.5, 0.16, 0.8] }, { ao: false });
+      m.add(shapes.sphere(size, far ? 5 : 6, far ? 3 : 4), col, { x: tx + ca * mx, y: ty + my + 0.02, z: -sa * mx, ry: a, rz: ang, s: [1.5, 0.16, 0.8] }, { ao: false });
       px = nx;
       py = ny;
-      ang -= 0.42;
+      ang -= far ? 0.84 : 0.42;
     }
   }
   m.add(shapes.sphere(0.07, 6, 4), C.palmLeaf, { x: tx, y: ty + 0.04 }, { ao: false });
+  if (far) return;
   for (let k = 0; k < 3; k++) {
     const a = k * 2.1 + 0.4;
     m.add(shapes.sphere(0.06, 6, 5), C.coconut, { x: tx + Math.cos(a) * 0.09, y: ty - 0.07, z: Math.sin(a) * 0.09 }, { ao: false });
@@ -132,6 +148,48 @@ export interface Nature {
   dispose: () => void;
   /** Draw only this share (0 … 1) of the trees ("Đồ họa": a lighter level draws fewer); the rest of each cell's list is skipped. */
   setShare?: (share: number) => void;
+  /**
+   * Far off, lighter (treeLod): each cell whose nearest edge is further than `far` from the camera draws its far
+   * shape (trees) or nothing (tufts). Call each frame with where the camera is; changes only what is visible.
+   */
+  lod?: (cam: { x: number; y: number; z: number }, far: number) => void;
+}
+
+/**
+ * How far off (world units) a tree is drawn in its far shape: where a tree of 1.6 stands about `px` CSS pixels tall
+ * on a stage `viewH` high, through a lens of `fovDeg`. At 40 px a lobe is a few pixels across: its sides are not seen.
+ */
+export function treeLod(viewH: number, fovDeg: number, px = 40): number {
+  const k = 2 * Math.tan(((fovDeg * Math.PI) / 180) / 2);
+  return (1.6 * Math.max(1, viewH)) / (k * px);
+}
+
+/** Grass tufts and flowers stop a little further out than the trees change (they are a few pixels tall there). */
+export const TUFT_LOD = 1.25;
+
+/** A cell switches only once the camera is this much (a share of `far`) past its edge: no flicker on the line. */
+const LOD_SLACK = 0.06;
+
+interface LodCell {
+  near: InstancedMesh;
+  /** The far shape (trees) or null (tufts: nothing far off). */
+  far: InstancedMesh | null;
+  sphere: Sphere;
+  isFar: boolean;
+}
+
+function lodCells(cells: LodCell[], scale = 1): Nature['lod'] {
+  return (cam, far) => {
+    const f = far * scale;
+    for (const c of cells) {
+      const d = Math.hypot(cam.x - c.sphere.center.x, cam.y - c.sphere.center.y, cam.z - c.sphere.center.z) - c.sphere.radius;
+      const isFar = c.isFar ? d > f * (1 - LOD_SLACK) : d > f * (1 + LOD_SLACK);
+      if (isFar === c.isFar) continue;
+      c.isFar = isFar;
+      c.near.visible = !isFar;
+      if (c.far) c.far.visible = isFar;
+    }
+  };
 }
 
 const o = new Object3D();
@@ -160,12 +218,14 @@ export function buildTrees(spots: readonly TreeSpot[], mats: Materials, castShad
   const group = new Group();
   group.name = 'trees';
   const geos: BufferGeometry[] = [];
+  const cells: LodCell[] = [];
   const kinds: TreeSpot['kind'][] = ['round', 'pine', 'bush', 'blossom', 'palm'];
   for (const kind of kinds) {
     const all = spots.filter((s) => s.kind === kind);
     if (all.length === 0) continue;
     const geo = treeGeometry(kind);
-    geos.push(geo);
+    const farGeo = treeGeometry(kind, true);
+    geos.push(geo, farGeo);
     for (const cell of byCell(all)) {
       // (by their own random number: the first few of a cell are a scatter of it, not one corner)
       const list = [...cell].sort((a, b) => a.seed - b.seed);
@@ -190,11 +250,24 @@ export function buildTrees(spots: readonly TreeSpot[], mats: Materials, castShad
       inst.castShadow = castShadow;
       inst.receiveShadow = true;
       inst.computeBoundingSphere();
-      group.add(inst);
+      inst.name = `trees-${kind}`;
+      // the same trees in the far shape: the same matrices and colours (one buffer each on the GPU), hidden until far
+      const farInst = new InstancedMesh(farGeo, mats.sway, list.length);
+      farInst.instanceMatrix = inst.instanceMatrix;
+      farInst.instanceColor = inst.instanceColor;
+      farInst.userData.full = list.length;
+      farInst.castShadow = castShadow;
+      farInst.receiveShadow = true;
+      farInst.boundingSphere = inst.boundingSphere!.clone();
+      farInst.visible = false;
+      farInst.name = `trees-${kind}-far`;
+      group.add(inst, farInst);
+      cells.push({ near: inst, far: farInst, sphere: inst.boundingSphere!, isFar: false });
     }
   }
   return {
     group,
+    lod: lodCells(cells),
     dispose: () => {
       for (const g of geos) g.dispose();
       group.children.forEach((c) => (c as InstancedMesh).dispose());
@@ -215,6 +288,7 @@ export function buildTufts(list: readonly Tuft[], mats: Materials, lift: Lift = 
   const group = new Group();
   group.name = 'tufts';
   const geos: BufferGeometry[] = [];
+  const cells: LodCell[] = [];
   const grass = list.filter((t) => t.kind === 'grass');
   const flowers = list.filter((t) => t.kind === 'flower');
   const make = (geo: BufferGeometry, all: readonly Tuft[], tint: (t: Tuft) => Color) => {
@@ -233,12 +307,14 @@ export function buildTufts(list: readonly Tuft[], mats: Materials, lift: Lift = 
       inst.receiveShadow = true;
       inst.computeBoundingSphere();
       group.add(inst);
+      cells.push({ near: inst, far: null, sphere: inst.boundingSphere!, isFar: false });
     }
   };
   make(tuftGeometry(), grass, (t) => shadeColor(new Color('#ffffff'), (t.s - 1) * 0.4));
   make(flowerGeometry(), flowers, (t) => new Color(FLOWERS[t.c % FLOWERS.length]));
   return {
     group,
+    lod: lodCells(cells, TUFT_LOD),
     dispose: () => {
       for (const g of geos) g.dispose();
       group.children.forEach((c) => (c as InstancedMesh).dispose());

@@ -30,6 +30,7 @@ import { glintLook } from './seaLook';
 import { gradeNow } from './gradeLook';
 import { emptySlots, LAMP_FADE_S, stepLampSlots, type LampSlot } from './lampSlots';
 import type { GfxFlags } from '../../../../core/town/graphics';
+import { makeSkyDome, type DomeLook, type SkyDome } from './skyDome';
 
 /** Real point lights kept at the lamps nearest the camera's target (a fixed number: no shader rebuilds). */
 export const LAMP_LIGHTS = 6;
@@ -157,6 +158,10 @@ export class TownScene {
   private backdrop: Backdrop | null = null;
   private trees: Nature;
   private tuftLayer: Nature;
+  /** The sky round the camera (skyDome.ts): one draw call, after everything opaque. */
+  readonly dome: SkyDome;
+  /** Where the camera was and how far off trees turn to their far shape (setView), for nature made later. */
+  private view: { cam: { x: number; y: number; z: number }; far: number } | null = null;
   private lotTrees: Nature | null = null;
   private layoutFor = '';
   /** Geometry made for this layout only (the stones of empty lots). */
@@ -219,6 +224,8 @@ export class TownScene {
     this.mats.shared.winVar.value = this.city ? 1 : 0;
     this.scene.name = 'town';
     this.scene.add(this.staticGroup, this.dynamicGroup);
+    this.dome = makeSkyDome(this.mats.shared.weather.fogColour);
+    this.scene.add(this.dome.mesh);
     this.terrain = buildTerrain(world, this.mats);
     this.staticGroup.add(this.terrain.group);
     this.trees = buildTrees([...mapTrees(world), ...avenueSpots(world).trees], this.mats, true, this.lift);
@@ -414,6 +421,7 @@ export class TownScene {
     if (lotTrees.length > 0) {
       this.lotTrees = buildTrees(lotTrees, this.mats, this.castShadows, this.lift);
       this.lotTrees.setShare?.(this.gfxTrees);
+      if (this.view) this.lotTrees.lod?.(this.view.cam, this.view.far);
       this.dynamicGroup.add(this.lotTrees.group);
     }
     const sg = stones.build();
@@ -699,6 +707,28 @@ export class TownScene {
     this.backdrop?.clouds.setSky(l);
   }
 
+  /**
+   * Where the camera is and how far off a tree is drawn in its far shape (nature.ts treeLod): far cells of trees
+   * draw their lighter shape, far cells of grass and flowers nothing. Each frame, before the town is drawn.
+   */
+  setView(cam: { x: number; y: number; z: number }, far: number): void {
+    if (this.view) {
+      this.view.cam.x = cam.x;
+      this.view.cam.y = cam.y;
+      this.view.cam.z = cam.z;
+      this.view.far = far;
+    } else this.view = { cam: { x: cam.x, y: cam.y, z: cam.z }, far };
+    this.trees.lod?.(cam, far);
+    this.lotTrees?.lod?.(cam, far);
+    this.tuftLayer.lod?.(cam, far);
+  }
+
+  /** What the sky dome shows (skyDome.ts domeLook) and its clock (held still for a still stage). */
+  setSky(look: DomeLook, t: number): void {
+    this.dome.set(look);
+    this.dome.tick(t);
+  }
+
   /** The light's direction as the shadows are drawn now (unit, towards it). */
   get sunDirection(): Vec3 {
     return this.basis.dir;
@@ -847,6 +877,7 @@ export class TownScene {
     this.fireflies.geometry.dispose();
     (this.fireflies.material as Material).dispose();
     this.glowTex?.dispose();
+    this.dome.dispose();
     this.sun.shadow.map?.dispose();
     this.mats.dispose();
     this.scene.clear();
