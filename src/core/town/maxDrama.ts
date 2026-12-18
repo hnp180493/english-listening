@@ -278,6 +278,9 @@ export function a2Pending(life: TownLife, clock: MaxClock): { arm: LifeEvent; du
 export function d3Pending(life: TownLife): LifeEvent | null {
   const told = lastEvent(life, CODE.told);
   if (!told) return null;
+  // any break-up with Zoe after it settles it (state-consistency sim 2026-12-18: a deadline left open after a break-up came back
+  // as "three days" in her chat, and as the reason of a reunion, when the learner got her back)
+  if (zoeEvents(life, 'broke-up').some((e) => e.at > told.at)) return null;
   return after(life, CODE.d3Kept, told) || after(life, CODE.d3Broke, told) ? null : told;
 }
 
@@ -386,7 +389,7 @@ export const maxClosedNow = (life: TownLife, now: number, clock: MaxClock): bool
 
 /** Why Zoe cannot be courted again yet after she left over the public scene (null: she can, or she never left that way). */
 export function maxAgainWait(life: TownLife, now: number, clock: MaxClock): string | null {
-  const left = lastEvent(life, CODE.left);
+  const left = exposureLeft(life);
   if (!left || heard(life, SCENE.again2)) return null;
   const rel = relationsOf(life, now);
   if (rel.active.some((u) => u.who !== ZOE)) return 'Zoe sẽ không nhìn ra bạn nếu bạn còn hẹn người khác';
@@ -394,12 +397,23 @@ export function maxAgainWait(life: TownLife, now: number, clock: MaxClock): stri
   return days > 0 ? 'Zoe cần thêm ít ngày nữa' : null;
 }
 
+/**
+ * The 'she left' code of the LAST break-up with Zoe, when that break-up was the public scene's (its code is written right
+ * beside the break-up). A later break-up of the learner's own, after she came back, is not this one (state-consistency sim
+ * 2026-12-18: her chat blamed Max's exposure for it, and the wait for the way back counted from the old one).
+ */
+export function exposureLeft(life: TownLife): LifeEvent | null {
+  const left = lastEvent(life, CODE.left);
+  const last = zoeEvents(life, 'broke-up').pop();
+  return left && last && Math.abs(last.at - left.at) <= 10 ? left : null;
+}
+
 /** She left over the public scene (the way back is Max's drama's, not the week of any break-up). */
-export const leftOverExposure = (life: TownLife): boolean => !!lastEvent(life, CODE.left);
+export const leftOverExposure = (life: TownLife): boolean => !!exposureLeft(life);
 
 /** Who {other} was in the public scene, for the way back and the learner's own lines. */
 export function exposedOther(life: TownLife): string | null {
-  return s8Facts(life)?.other ?? lastEvent(life, CODE.left)?.other ?? null;
+  return s8Facts(life)?.other ?? exposureLeft(life)?.other ?? null;
 }
 
 // ───────────────────────── what is said to a bruised face, in the cold days ─────────────────────────
