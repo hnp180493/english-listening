@@ -303,6 +303,29 @@ export function planBundleSplit(
   return plan
 }
 
+/** A pack whose last 10 ms is louder than this under its peak was cut off by Gemini mid-sound (2026-12-18: 3 of 2,156 packs, none of the 592 clips of 008695f8). */
+export const ABRUPT_END_DB = -34
+
+/**
+ * How far under the pack's peak its last 10 ms is (dB, negative): a reply that fades out ends near -50, one the model
+ * stopped mid-word ends near -25. Null for a pack with no speech. `packEndsAbruptly` is the yes / no.
+ */
+export function packEndLevelDb(samples, sampleRate, { ms = 10 } = {}) {
+  const n = Math.max(1, Math.round((ms / 1000) * sampleRate))
+  if (samples.length < n * 2) return null
+  let peak = 0
+  for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]))
+  if (peak < 1) return null
+  let q = 0
+  for (let i = samples.length - n; i < samples.length; i++) q += samples[i] * samples[i]
+  return 20 * Math.log10(Math.sqrt(q / n) / peak + 1e-9)
+}
+
+export function packEndsAbruptly(samples, sampleRate, limitDb = ABRUPT_END_DB) {
+  const db = packEndLevelDb(samples, sampleRate)
+  return db != null && db > limitDb
+}
+
 /**
  * The loudness analysis planBundleSplit and planBundleSplitFromWords share: a 10 ms envelope, its quiet line, the
  * breaths, the speech's first and last loud frame, every quiet stretch of `minGapMs` or more inside the speech
