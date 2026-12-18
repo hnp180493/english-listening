@@ -203,6 +203,8 @@ export interface ShiftLine {
   firstListen: boolean;
   /** Points this customer paid. */
   points: number;
+  /** Times the order was played before the tray was served (absent in a line made before this was kept). */
+  plays?: number;
 }
 
 export interface Shift {
@@ -247,7 +249,7 @@ export function serve(s: Shift, order: CafeOrder, tray: CafeBasket | null, plays
   const combo = right ? s.combo + 1 : 0;
   return {
     ...s,
-    lines: [...s.lines, { orderId: order.id, outcome: right ? 'right' : tray ? 'wrong' : 'late', firstListen, points }],
+    lines: [...s.lines, { orderId: order.id, outcome: right ? 'right' : tray ? 'wrong' : 'late', firstListen, points, plays }],
     hearts: right ? s.hearts : s.hearts - 1,
     combo,
     bestCombo: Math.max(s.bestCombo, combo),

@@ -176,6 +176,41 @@ jobs' and the office's speech level), not shown yet. Stored per browser and loca
 game" only once there is a count; under `MIN_EAR_SAMPLE` (20) a row says it is too few to tell; the card says these are
 lines written for a game and read by a machine, not real people. "Nhận xét" does not use it yet.
 
+**In the town (`town-ear`, `day.town` / `day.ph`, `core/town/gameEar.ts noteTownAnswer`, `townEarReport.ts`; 2026-12-18).**
+The same synced key also counts what is heard in the town itself, as a number of its own (never added to the
+dictation's, the real videos' or the jobs'). One MEASURED answer = the FIRST time a line, order or scene is answered:
+- **A resident's line** (quick chat, street talk: area `talk`) and **an episode line** (`episode`): the first answer
+  of a line id (`town-progress` `lines` has no record of it yet: synced, so it holds across days and machines),
+  recorded in `recordTownAnswer` / `recordEpisodeLine` with the plays `Conversation.tsx Turn` tallied before the
+  answer. A line never played is not answered (a guess records nothing).
+- **A café order** (`cafe`): the first time an order id reaches `town-cafe.orders`; a tray served right or wrong counts,
+  a customer whose patience ran out does not (that is the clock, not the ear). The counter has no slow button, so its
+  plays are the times the order was said (`ShiftLine.plays`).
+- **A Westbay scene** (`scene`, an episode or talk of `CityScenePanel`): the first time the scene is finished; each
+  question is one answer; the plays are those of the whole scene up to the last answer.
+- `ok` = right after exactly ONE normal-speed play, nothing slowed, Settings → Tốc độ đọc at the normal speed
+  (`townOk`, the dictation's rule). Also kept per area and day: `wrong`, `many` (3 or more plays) and `slow` (a slowed
+  play was used), and per connected-speech phenomenon the decoder finds in the line (`ph`; a line counts in each).
+- Stored like the jobs' counts (per browser and local day, max per field on a merge, `MAX_DAYS` days kept: the cap
+  of this store); the merger and its law tests are `mergeEar` and `syncMerge.props.test.ts`.
+- NOT counted: Rico's dispatch and Westbay's jobs (their own rows, "Nghe trong game"); the gist question of an episode
+  (`AskTurn`: plays are not tallied there); the listening scenes of the town itself (bench, radio, get-togethers, bus:
+  `finishScene` keeps no record of a first meeting); lines the learner already answered once; a scene replayed.
+- **Ôn tập:** a miss, and now also a line got right only after 3 or more plays (`needsReview`, `MANY_PLAYS`), enrols its
+  card through the existing path (`enrolMissed`: a dictation card for a line with a sentence, else `talk:<line id>`;
+  an existing card is never touched; the daily new-card budget applies when the session is built). Café orders and
+  Westbay scene questions have no review card (no id the talk cards can serve).
+- **Chance level (`ch`, `CHOICE_CHANCE`).** Most answers are 1 of 3 meanings (a blind guess is right 1/3 of the time),
+  so each record adds its guess chance in thousandths (a choice of 3: 333; a typed check: 0; a served café tray, several
+  items, closer to a recall test: 0). The report shows the guess level next to every rate ("đoán mò cũng trúng khoảng 33%")
+  and says in one muted line not to read it like Chép chính tả. Not pooled with dictation, real speech or the jobs.
+- **Báo cáo → "Nghe trong game" → "Trong thị trấn"** (`TownEarCard`, a block of the existing `GameEarCard`, only once the window has a measured answer):
+  the share overall and by area, wrong / 3+ plays, the window before (compared only when both have 20 answers and
+  differ by 10 points: otherwise "gần bằng"), the last six weeks (a week under 20 answers is a count, not a
+  percentage), and the sounds with at least 8 answers, lowest first. Under `MIN_TOWN_SAMPLE` (20) a number says it is too
+  few to tell. The card says these are scripted lines in a machine voice with three answers to choose from (a guess can
+  hit) and nothing about listening in real life. The AI coach does not read it yet.
+
 ## 5. Báo cáo tiến bộ (`#/stats?view=report`)
 
 Periods: 4 tuần (3 full weeks + this week), 3 tháng (13 weeks), Tất cả. Labels name the start day ("Từ 12/10"), so

@@ -14,6 +14,8 @@
 // each browser adding only to its own bucket, so copies merge by max (like core/history.ts) and nothing is counted
 // twice. A level (`lv`, the difficulty the game set) is kept when the game gives one. Pure; IO in ./gameEarStore.ts.
 
+import { PHENOMENA } from '../types';
+
 export const EAR_VERSION = 1;
 /** Fewer facts than this: "còn ít, chưa nói được gì" (the dictation's MIN_FIRST_LISTEN_SAMPLE). */
 export const MIN_EAR_SAMPLE = 20;
@@ -26,9 +28,35 @@ export interface EarCount {
   ok: number;
 }
 
+/**
+ * The town's own answers (talks, episodes, the café counter, Westbay's scenes), by area. `n` = measured answers, `ok` =
+ * right after exactly one play at the normal speed, `wrong` = answered wrong, `many` = answered (right or wrong) only
+ * after 3 or more plays, `slow` = a slowed play was used. wrong, many and slow are each at most n.
+ */
+export interface TownCount extends EarCount {
+  wrong: number;
+  many: number;
+  slow: number;
+  /**
+   * The chance of a lucky guess, summed over the answers in thousandths (a choice of 3 meanings adds 333, a typed word or
+   * a served order 0): `ch / n / 10` is the share a pure guesser would get right. At most 1000 × n.
+   */
+  ch: number;
+}
+
+export type TownArea = 'talk' | 'episode' | 'cafe' | 'scene';
+export const TOWN_AREAS: readonly TownArea[] = ['talk', 'episode', 'cafe', 'scene'];
+export const MANY_PLAYS = 3;
+/** One of 3 meanings picked by luck (every choice of the town and of Westbay's scenes has exactly 3). */
+export const CHOICE_CHANCE = 1 / 3;
+
 export interface EarDay {
   browser?: EarCount;
   clip?: EarCount;
+  /** The town's answers by area (a first meeting of a line / order / scene only). */
+  town?: Partial<Record<TownArea, TownCount>>;
+  /** Of those, by connected-speech phenomenon the decoder found in the line (an answer counts in each it has). */
+  ph?: Record<string, EarCount>;
   /** By the level the game set (when it gives one), both voices together. */
   lv?: Record<string, EarCount>;
 }
@@ -62,6 +90,7 @@ const own = <T,>(o: Record<string, T>, k: string): T | undefined => (Object.prot
 const isMetId = (id: string): boolean => !UNSAFE.has(id) && (/^job-[a-z0-9-]{1,40}$/.test(id) || /^dc-[0-9]{1,4}$/.test(id));
 const isDevice = (id: string): boolean => !UNSAFE.has(id) && /^[a-z0-9-]{4,40}$/.test(id);
 const isDay = (d: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(d);
+const isPhenomenon = (k: string): boolean => (PHENOMENA as readonly string[]).includes(k);
 const isLevel = (k: string): boolean => /^[1-9]$/.test(k);
 const time = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(MAX_COUNT, Math.floor(v)) : 0);
@@ -73,9 +102,32 @@ function parseCount(raw: unknown): EarCount | null {
   return { n, ok: Math.min(n, count(raw.ok)) };
 }
 
+function parseTown(raw: unknown): TownCount | null {
+  const c = parseCount(raw);
+  if (!c || !isObj(raw)) return null;
+  const f = (v: unknown): number => Math.min(c.n, count(v));
+  return { n: c.n, ok: c.ok, wrong: f(raw.wrong), many: f(raw.many), slow: f(raw.slow), ch: Math.min(c.n * 1000, count(raw.ch)) };
+}
+
 function parseDay(raw: unknown): EarDay | null {
   if (!isObj(raw)) return null;
   const out: EarDay = {};
+  if (isObj(raw.town)) {
+    const town: Partial<Record<TownArea, TownCount>> = {};
+    for (const a of TOWN_AREAS) {
+      const c = parseTown(raw.town[a]);
+      if (c) town[a] = c;
+    }
+    if (Object.keys(town).length > 0) out.town = town;
+  }
+  if (isObj(raw.ph)) {
+    const ph: Record<string, EarCount> = {};
+    for (const k of Object.keys(raw.ph).filter(isPhenomenon).sort()) {
+      const c = parseCount(raw.ph[k]);
+      if (c) ph[k] = c;
+    }
+    if (Object.keys(ph).length > 0) out.ph = ph;
+  }
   for (const v of EAR_VOICES) {
     const c = parseCount(raw[v]);
     if (c) out[v] = c;
@@ -88,7 +140,7 @@ function parseDay(raw: unknown): EarDay | null {
     }
     if (Object.keys(lv).length > 0) out.lv = lv;
   }
-  return out.browser || out.clip || out.lv ? out : null;
+  return out.browser || out.clip || out.lv || out.town || out.ph ? out : null;
 }
 
 /** Any stored value read as a store: junk is dropped piece by piece, never a crash. Keys come out sorted. */
@@ -123,8 +175,23 @@ const maxCount = (a?: EarCount, b?: EarCount): EarCount | undefined => {
   return { n, ok: Math.min(n, Math.max(a.ok, b.ok)) };
 };
 
+const maxTown = (a?: TownCount, b?: TownCount): TownCount | undefined => {
+  if (!a) return b && { ...b };
+  if (!b) return { ...a };
+  const n = Math.max(a.n, b.n);
+  return { n, ok: Math.min(n, Math.max(a.ok, b.ok)), wrong: Math.min(n, Math.max(a.wrong, b.wrong)), many: Math.min(n, Math.max(a.many, b.many)), slow: Math.min(n, Math.max(a.slow, b.slow)), ch: Math.min(n * 1000, Math.max(a.ch, b.ch)) };
+};
+
 function maxDay(a: EarDay | undefined, b: EarDay | undefined): EarDay {
   const out: EarDay = {};
+  const town: Partial<Record<TownArea, TownCount>> = {};
+  for (const k of TOWN_AREAS) {
+    const c = maxTown(a?.town?.[k], b?.town?.[k]);
+    if (c) town[k] = c;
+  }
+  if (Object.keys(town).length > 0) out.town = town;
+  const pks = [...new Set([...Object.keys(a?.ph ?? {}), ...Object.keys(b?.ph ?? {})])].sort();
+  if (pks.length > 0) out.ph = Object.fromEntries(pks.map((k) => [k, maxCount(a?.ph?.[k], b?.ph?.[k])!]));
   for (const v of EAR_VOICES) {
     const c = maxCount(a?.[v], b?.[v]);
     if (c) out[v] = c;
@@ -203,3 +270,103 @@ export function earTotals(store: GameEar, fromDay?: string, toDay?: string): Ear
 
 /** The share right, in whole percent (null: nothing measured). */
 export const earPct = (c: EarCount): number | null => (c.n > 0 ? Math.round((100 * c.ok) / c.n) : null);
+
+// ───────────────────────── the town's own answers ─────────────────────────
+
+/** One answer of the town as the learner met it: only a FIRST meeting of the line / order / scene is passed in. */
+export interface TownAnswer {
+  area: TownArea;
+  right: boolean;
+  /** Plays before answering: normal-speed ones (the connected voice) and slowed ones. 0 plays = never heard (not measured). */
+  normal: number;
+  slow: number;
+  /** The connected-speech phenomena of the line, when the decoder knows them. */
+  phenomena?: readonly string[];
+  /** The chance of getting it right by guessing (1/3 for one of 3 meanings; 0 for a typed word or a served order). Default 0. */
+  chance?: number;
+}
+
+const chanceMille = (c: number | undefined): number => (typeof c === 'number' && Number.isFinite(c) && c > 0 ? Math.min(1000, Math.round(c * 1000)) : 0);
+
+/** Heard once (one normal-speed play, nothing slowed), right, at the normal speed: the dictation's rule. */
+export const townOk = (a: Pick<TownAnswer, 'right' | 'normal' | 'slow'>, normalSpeed: boolean): boolean => a.right && a.normal === 1 && a.slow === 0 && normalSpeed;
+
+/** The day's counts after one more first-meeting answer (a new store; unusable input changes nothing). */
+export function noteTownAnswer(store: GameEar, device: string, day: string, a: TownAnswer, opts: { normalSpeed: boolean }): GameEar {
+  const plays = a.normal + a.slow;
+  if (!isDevice(device) || !isDay(day) || !TOWN_AREAS.includes(a.area) || !(plays >= 1)) return store;
+  const ok = townOk(a, opts.normalSpeed) ? 1 : 0;
+  const bucket = { ...(own(store.devices, device) ?? {}) };
+  const today: EarDay = { ...(own(bucket, day) ?? {}) };
+  const prev = today.town?.[a.area];
+  const next: TownCount = {
+    n: Math.min(MAX_COUNT, (prev?.n ?? 0) + 1),
+    ok: Math.min(MAX_COUNT, (prev?.ok ?? 0) + ok),
+    wrong: Math.min(MAX_COUNT, (prev?.wrong ?? 0) + (a.right ? 0 : 1)),
+    many: Math.min(MAX_COUNT, (prev?.many ?? 0) + (plays >= MANY_PLAYS ? 1 : 0)),
+    slow: Math.min(MAX_COUNT, (prev?.slow ?? 0) + (a.slow > 0 ? 1 : 0)),
+    ch: Math.min(MAX_COUNT, (prev?.ch ?? 0) + chanceMille(a.chance)),
+  };
+  today.town = { ...(today.town ?? {}), [a.area]: next };
+  const ks = [...new Set((a.phenomena ?? []).filter(isPhenomenon))];
+  if (ks.length > 0) {
+    const ph = { ...(today.ph ?? {}) };
+    for (const k of ks) ph[k] = add(ph[k], 1, ok);
+    today.ph = ph;
+  }
+  bucket[day] = today;
+  return { ...store, devices: { ...store.devices, [device]: bucket } };
+}
+
+export type TownTotals = Record<TownArea, TownCount> & { all: TownCount };
+
+const zeroTown = (): TownCount => ({ n: 0, ok: 0, wrong: 0, many: 0, slow: 0, ch: 0 });
+
+/** The town's answers between two days (inclusive), by area and all together, summed over the browsers. */
+export function townTotals(store: GameEar, fromDay?: string, toDay?: string): TownTotals {
+  const out = { talk: zeroTown(), episode: zeroTown(), cafe: zeroTown(), scene: zeroTown(), all: zeroTown() } as TownTotals;
+  for (const days of Object.values(store.devices))
+    for (const [d, day] of Object.entries(days)) {
+      if ((fromDay && d < fromDay) || (toDay && d > toDay) || !day.town) continue;
+      for (const k of TOWN_AREAS) {
+        const c = day.town[k];
+        if (!c) continue;
+        for (const t of [out[k], out.all]) {
+          t.n += c.n;
+          t.ok += c.ok;
+          t.wrong += c.wrong;
+          t.many += c.many;
+          t.slow += c.slow;
+          t.ch += c.ch;
+        }
+      }
+    }
+  return out;
+}
+
+/** The town's answers of each local day between two days: `{ day, n, ok }`, oldest first (the chart of "nghe 1 lần là đúng"). */
+export function townByDay(store: GameEar, fromDay?: string, toDay?: string): { day: string; n: number; ok: number }[] {
+  const map = new Map<string, { n: number; ok: number }>();
+  for (const days of Object.values(store.devices))
+    for (const [d, day] of Object.entries(days)) {
+      if ((fromDay && d < fromDay) || (toDay && d > toDay) || !day.town) continue;
+      const e = map.get(d) ?? { n: 0, ok: 0 };
+      for (const k of TOWN_AREAS) {
+        e.n += day.town[k]?.n ?? 0;
+        e.ok += day.town[k]?.ok ?? 0;
+      }
+      map.set(d, e);
+    }
+  return [...map.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, v]) => ({ day, ...v }));
+}
+
+/** The town's answers by phenomenon between two days, summed over the browsers. */
+export function townPhenomena(store: GameEar, fromDay?: string, toDay?: string): Record<string, EarCount> {
+  const out: Record<string, EarCount> = {};
+  for (const days of Object.values(store.devices))
+    for (const [d, day] of Object.entries(days)) {
+      if ((fromDay && d < fromDay) || (toDay && d > toDay) || !day.ph) continue;
+      for (const [k, c] of Object.entries(day.ph)) out[k] = { n: (out[k]?.n ?? 0) + c.n, ok: (out[k]?.ok ?? 0) + c.ok };
+    }
+  return out;
+}

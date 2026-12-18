@@ -11,6 +11,9 @@ import { addEarned, dayHas, townDay, updateDaily } from './progress';
 import { commitTown, loadTownProgress, townDevice } from './store';
 import { TOWN_PLACES } from '../../data/town';
 import { heardScene } from './clueStore';
+import { YOU } from './sceneTypes';
+import { CHOICE_CHANCE } from './gameEar';
+import { recordTownEar } from './gameEarStore';
 
 let session: TownCity | null = null;
 let cacheRaw: string | null | undefined;
@@ -141,6 +144,17 @@ export function finishOuting(scene: CityScene, result: CityResult, partner: stri
 }
 
 /**
+ * "Nghe 1 lần là đúng" for a Westbay scene met for the first time (core/town/gameEar): each question is one measured
+ * answer; right at the first try after ONE play of the whole scene is a first-listen right. (Plays are counted up to
+ * the last answer, so a replay while answering counts too; the scene's own words are never shown before.)
+ */
+function recordSceneEar(scene: CityScene, result: CityResult, now: number): void {
+  const text = scene.lines.filter((l) => l.who !== YOU).map((l) => l.text).join(' ');
+  if (!result.plays) return;
+  for (let i = 0; i < Math.min(result.asked, 2); i++) recordTownEar({ area: 'scene', right: i < result.right, listens: { normal: result.plays, slow: 0, chunks: 0 }, text, chance: CHOICE_CHANCE }, now);
+}
+
+/**
  * A scene was heard to its end and its questions answered: written down, its xu paid, the friendship of the town
  * residents who spoke in it (the first time only). Calling it again with the same result object changes nothing.
  */
@@ -151,6 +165,7 @@ export function finishCityScene(scene: CityScene, result: CityResult, now: numbe
   const was = Object.hasOwn(before0.heard, scene.id) ? before0.heard[scene.id] : undefined;
   const dueAt = was ? relistenAt(was) : null;
   const heard = hearScene(before0, scene, result, TOWN_IDS, now);
+  if (!was) recordSceneEar(scene, result, now);
   heardScene(scene.id, now); // a clue it gives (data/city/clues.ts)
   write(heard.city);
   const device = townDevice();
