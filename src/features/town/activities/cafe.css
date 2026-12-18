@@ -68,6 +68,7 @@
 /* the customer and their patience */
 .town-cafe-guest {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
@@ -76,12 +77,24 @@
 }
 .town-cafe-guest-body {
   display: grid;
-  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  /* when the name, its badge and the patience bar no longer fit beside the replay button, the button goes to its
+     own line instead of sitting on them (owner's phone, 2026-12-18, English labels) */
+  flex: 1 1 8rem;
   gap: var(--space-1);
   min-width: 0;
 }
 .town-cafe-guest-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
   font-weight: 600;
+}
+.town-cafe-guest > .btn {
+  flex: none;
+  margin-left: auto;
 }
 .town-cafe-patience {
   display: block;
@@ -305,7 +318,6 @@
 
 /* a regular, and what the customer says back (2026-12-15) */
 .town-cafe-regular {
-  margin-left: var(--space-2);
   padding: 1px var(--space-2);
   border-radius: 999px;
   background: var(--accent-soft);

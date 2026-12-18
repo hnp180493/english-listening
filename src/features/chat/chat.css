@@ -561,3 +561,11 @@
   overflow-y: auto;
   overflow-x: hidden;
 }
+/* On a phone the chat takes the whole stage (owner, 2026-12-18: "nhắn tin thì hiện full màn hình luôn … hiện tại hơi
+   nhỏ"): the town's sheet is about three quarters high, too short to read a conversation in. */
+@media (max-width: 720px) {
+  .town-build.town-activity-sheet:has(.chat-home, .chat-thread) {
+    top: var(--space-2);
+    max-height: none;
+  }
+}
