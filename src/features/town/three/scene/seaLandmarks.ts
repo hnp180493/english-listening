@@ -1,6 +1,6 @@
 // Westbay's sea (owner, 2026-12-10, next to AFK City's: "landmark, vui chơi, cảng biển"): things out on the water that
 // say "a big city on a coast" from far off: an island with a green lady holding up a torch, a container ship, a line
-// of wind turbines. Plain merged shapes, standing far enough out that nobody walks into them, so no colliders.
+// of wind turbines, a container quay with red cranes. Plain merged shapes, standing far enough out that nobody walks into them, so no colliders.
 //
 // Pure geometry (one Merge), tested in seaLandmarks.test.ts.
 
@@ -65,6 +65,43 @@ function ship(m: Merge): void {
   }
 }
 
+/**
+ * A container quay (owner's night references, 2026-12-18: a harbour's cranes over the water): a concrete deck on piers
+ * along +x, stacks of boxes on it and two ship-to-shore cranes in a strong red, their booms reaching out over +z to
+ * where a ship lies alongside. About 10 long, the cranes about 3.6 tall. Its middle at the origin.
+ */
+export const QUAY_LENGTH = 10;
+export const CRANE_RED = '#c8392f';
+function quay(m: Merge): void {
+  const L = QUAY_LENGTH;
+  m.add(cube(L, 0.22, 2.2, 0.02), '#9b9a94', { y: SEA + 0.22 }, { ao: false });
+  m.add(cube(L, 0.5, 0.12, 0.02), '#6d6c68', { y: SEA - 0.05, z: 1.05 }, { ao: false });
+  for (let k = 0; k < 6; k++) m.add(cube(0.18, 0.6, 0.18, 0.01), '#5c5b57', { x: -L / 2 + 0.6 + k * ((L - 1.2) / 5), y: SEA - 0.1, z: -0.9 }, { ao: false });
+  const colours = ['#c6483d', '#2f6fb3', '#e0a93a', '#3f8f5a', '#d8d4c8', '#7a4a9a'];
+  for (let k = 0; k < 14; k++) {
+    for (let z = 0; z < 3; z++) {
+      const tall = 1 + ((k * 7 + z * 5) % 3);
+      for (let t = 0; t < tall; t++) {
+        m.add(cube(0.5, 0.24, 0.3, 0.01), colours[(k * 3 + z * 2 + t) % colours.length], { x: -L / 2 + 0.5 + k * 0.66, y: SEA + 0.45 + t * 0.24, z: -0.75 + z * 0.33 }, { ao: false });
+      }
+    }
+  }
+  for (const cx of [-L * 0.22, L * 0.24]) crane(m, cx);
+}
+
+/** One ship-to-shore crane at x along the quay's seaward edge (z ≈ 0.6): four legs, a portal, a long boom out over +z. */
+function crane(m: Merge, x: number): void {
+  const red = CRANE_RED;
+  for (const lx of [-0.55, 0.55]) for (const lz of [0.15, 1.05]) m.add(cube(0.12, 2.3, 0.12, 0.01), red, { x: x + lx, y: SEA + 1.48, z: lz }, { ao: false });
+  for (const lz of [0.15, 1.05]) m.add(cube(1.25, 0.14, 0.14, 0.01), red, { x, y: SEA + 0.95, z: lz }, { ao: false });
+  m.add(cube(1.25, 0.18, 1.05, 0.01), red, { x, y: SEA + 2.65, z: 0.6 }, { ao: false });
+  // the boom, out over the water and a short back-reach over the quay, and the stays from the apex to its tip
+  m.add(cube(0.26, 0.2, 5.2, 0.01), red, { x, y: SEA + 2.9, z: 1.9 }, { ao: false });
+  m.add(cube(0.14, 1.0, 0.14, 0.01), red, { x, y: SEA + 3.4, z: 0.35 }, { ao: false });
+  m.add(cube(0.06, 0.06, 3.9, 0.005), '#e8e6e0', { x, y: SEA + 3.4, z: 2.3, rx: 0.24 }, { ao: false });
+  m.add(cube(0.5, 0.3, 0.45, 0.01), '#e9e6dc', { x, y: SEA + 2.6, z: 2.4 }, { ao: false });
+}
+
 /** One wind turbine: a white tower and a nacelle, three blades, a foot in the sea. About 3.2 tall. */
 function turbine(m: Merge, x: number, z: number, turn: number): void {
   m.add(shapes.cyl(0.12, 0.2, 0.5, 8), '#d4d8dc', { x, y: SEA + 0.1, z }, { ao: false });
@@ -89,6 +126,8 @@ export function buildSeaLandmarks(size: number): BufferGeometry | null {
   place(island, S + 16, S * 0.34, 0, 1.8);
   place(ship, S + 10, S * 0.64, 0.2, 1.7);
   place(ship, S + 24, S * 0.82, -0.1, 1.7);
+  // the container quay, the first ship lying alongside under its cranes' booms
+  place(quay, S + 11, S * 0.64 - 3.4, 0, 1);
   for (let k = 0; k < 5; k++) place((mm) => turbine(mm, 0, 0, k * 0.5), S + 26 + (k % 2) * 4, S * 0.08 + k * S * 0.05, 0, 1.6);
   return m.build();
 }

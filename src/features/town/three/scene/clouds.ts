@@ -4,7 +4,7 @@
 // overview) and banks over the open sea at the two far corners (the overview, and the island's sides). Their shadows
 // on the ground were already there (weather3d.ts). How many show, how big, how grey and how lit go with the sky:
 // a few small white puffs on a clear day, most of them on a cloudy one, all of them low and dark in rain and storm,
-// pink-gold at dawn and dusk, a dim blue-grey at night. The sea's banks drift with the wind; cloud on the mountains
+// pink-gold at dawn and dusk, moonlit silver-blue at night (NIGHT_TOP). The sea's banks drift with the wind; cloud on the mountains
 // stays where it is, as it does.
 //
 // One mesh, one draw call, no shadow, no new pass: every puff is a few flattened balls merged together, and the
@@ -92,6 +92,14 @@ export interface Clouds {
   tick(dt: number, wind: number, still: boolean): void;
   dispose(): void;
 }
+
+/**
+ * The clouds by night: their tops silvered by the moon and their undersides a soft slate, so they read as full, lit
+ * banks on the dark sky (they were a dim blue-grey that sank into it); and a few more of them than on a clear day.
+ */
+export const NIGHT_TOP = '#7c88ab';
+export const NIGHT_LOW = '#323a58';
+export const NIGHT_FULLER = 0.14;
 
 /** One puff: a few flattened balls round its middle (local to it, in tiles). */
 function puffShape(i: number, size: number, ball: BufferGeometry, pos: number[], nor: number[]): number {
@@ -185,12 +193,13 @@ export function buildClouds(size: number, heightAt: (x: number, z: number) => nu
   const u = mat.uniforms;
   const top = new Color();
   const bottom = new Color();
-  const tint = { dayTop: new Color('#ffffff'), dayLow: new Color('#d3d9e3'), greyTop: new Color('#b4bcc7'), greyLow: new Color('#8a929e'), stormTop: new Color('#7d8591'), stormLow: new Color('#535a66'), gold: new Color('#ffc59a'), nightTop: new Color('#46506c'), nightLow: new Color('#262c40') };
+  const tint = { dayTop: new Color('#ffffff'), dayLow: new Color('#d3d9e3'), greyTop: new Color('#b4bcc7'), greyLow: new Color('#8a929e'), stormTop: new Color('#7d8591'), stormLow: new Color('#535a66'), gold: new Color('#ffc59a'), nightTop: new Color(NIGHT_TOP), nightLow: new Color(NIGHT_LOW) };
   return {
     mesh,
     setSky(l) {
       // a clear day keeps a few small ones; the more cloud, the more show
-      u.uAmount.value = Math.min(1, 0.18 + 0.82 * l.cloud + 0.2 * l.rain);
+      // (a night keeps a few more: moonlit banks over the dark sea and the range, owner's night references 2026-12-18)
+      u.uAmount.value = Math.min(1, 0.18 + NIGHT_FULLER * l.night + 0.82 * l.cloud + 0.2 * l.rain);
       u.uLow.value = Math.min(1, l.rain * 0.8 + l.storm * 0.4);
       const grey = Math.min(1, l.rain * 0.9 + l.cloud * 0.4);
       top.copy(tint.dayTop).lerp(tint.greyTop, grey).lerp(tint.stormTop, l.storm);

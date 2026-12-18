@@ -123,6 +123,33 @@ const LIGHT = /* glsl */ `
     float seaFace = max(0.0, dot(seaRs.xz / max(length(seaRs.xz), 1e-4), uSeaSun));
     seaSky = mix(seaSky, uSeaGlow.rgb, uSeaGlow.w * (0.25 + 0.75 * seaFace * seaFace) * exp(-seaUp * 6.0) * 0.85);
     totalEmissiveRadiance += seaSky * seaFr * 1.4 * (1.0 - seaFoam);
+    // the city's lights at night, mirrored as vertical streaks (seaLook.ts cityLightLook): the reflected view, away from
+    // the camera on the ground, is followed to the lit city; how far to one side of its centre it passes (the same for
+    // every point of the water down one line of the screen, so the light runs down it as a streak) picks a column of
+    // lights, each lit or dark, warm or cool, its own height; the waves tip the reflected view up and down, so a
+    // streak breaks into dashes that shimmer, and a little sideways, so its edges waver.
+    if (uCityK > 0.001) {
+      vec2 seaR = -seaEye.xz / max(length(seaEye.xz), 1e-4);
+      vec2 seaToC = uCity.xy - seaP;
+      float seaAl = dot(seaR, seaToC);
+      vec2 seaSide = vec2(-seaR.y, seaR.x);
+      float seaLat = dot(seaSide, seaToC) + dot(seaN.xz, seaSide) * 1.2;
+      float seaIn = 1.0 - smoothstep(uCity.z * 0.75, uCity.z, abs(seaLat));
+      if (seaAl > 0.0 && seaIn > 0.0) {
+        float seaHit = max(seaAl - sqrt(max(uCity.z * uCity.z - seaLat * seaLat, 0.0)), 1.5);
+        float seaCol = floor(seaLat / 0.85);
+        float seaH1 = seaHash(vec2(seaCol, 3.7));
+        float seaH2 = seaHash(vec2(seaCol, 11.3));
+        float seaTop = uCity.w * mix(0.35, 1.25, seaH2) / seaHit;
+        vec3 seaRv = reflect(-seaEye, normalize(vec3(seaR * dot(seaN.xz, seaR) * 1.8, seaN.y)));
+        float seaEl = max(seaRv.y, 0.0);
+        float seaLine = 1.0 - smoothstep(mix(0.06, 0.2, seaH2), mix(0.2, 0.42, seaH2), abs(fract(seaLat / 0.85) - 0.5));
+        float seaOn = step(0.32, seaH1) * mix(0.5, 1.0, seaH2);
+        float seaRun = (1.0 - smoothstep(seaTop * 0.7, seaTop, seaEl)) * mix(1.0, 0.3, smoothstep(0.0, uCity.w * 4.0, seaHit));
+        vec3 seaLc = mix(vec3(1.0, 0.62, 0.26), vec3(0.62, 0.8, 1.0), step(0.72, seaH1));
+        totalEmissiveRadiance += seaLc * (uCityK * 0.8 * seaIn * seaLine * seaOn * seaRun * mix(0.45, 1.0, seaFr) * (1.0 - seaFoam));
+      }
+    }
     // glitter: the sun's (by night the moon's) light off the wavelets towards the eye, twinkling; and a soft sheen where
     // flat water would mirror it (the path the glints lie along)
     if (uGlint.w > 0.001) {
@@ -148,11 +175,13 @@ function addSea(shader: WebGLProgramParametersWithUniforms, shared: Shared): voi
   shader.uniforms.uSeaSkyLow = shared.seaSky.low;
   shader.uniforms.uSeaGlow = shared.seaSky.glow;
   shader.uniforms.uSeaSun = shared.seaSky.sun;
+  shader.uniforms.uCity = shared.cityLight.at;
+  shader.uniforms.uCityK = shared.cityLight.k;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vSeaW;')
     .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSeaW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uNightSea;\nuniform vec3 uSeaSkyTop;\nuniform vec3 uSeaSkyLow;\nuniform vec4 uSeaGlow;\nuniform vec2 uSeaSun;\n' + COMMON)
+    .replace('#include <common>', '#include <common>\nuniform float uNightSea;\nuniform vec3 uSeaSkyTop;\nuniform vec3 uSeaSkyLow;\nuniform vec4 uSeaGlow;\nuniform vec2 uSeaSun;\nuniform vec4 uCity;\nuniform float uCityK;\n' + COMMON)
     .replace('#include <color_fragment>', '#include <color_fragment>\n' + COLOUR)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + NORMAL)
     // (after the roughness map: foam is matte)

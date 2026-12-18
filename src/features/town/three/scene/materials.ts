@@ -65,6 +65,11 @@ export interface Shared {
    * ground (x, z unit).
    */
   seaSky: { top: IUniform<Color>; low: IUniform<Color>; glow: IUniform<Vector4>; sun: IUniform<Vector2> };
+  /**
+   * The lit city the night sea mirrors as streaks (sea.ts; seaLook.ts cityLightLook / cityLightStrength; world3d.ts
+   * sets it): at = centre x, z, reach, skyline height; k = how strong now (0 by day).
+   */
+  cityLight: { at: IUniform<Vector4>; k: IUniform<number> };
 }
 
 /** The water's colour at the shoreline and out in the middle (terrain.ts paints between them; the shader reads it back). */
@@ -291,12 +296,13 @@ float fcBox(float x, float a, float b, float w) {
         fcGlass = mix(fcGlass, vec3(0.03, 0.045, 0.08) + fcWall * 0.05 + fcSky * (0.12 + 0.3 * fcFr), fcDark);
         float fcWallK = mix(1.0, mix(0.14, 0.09, fcFar), fcDark);
         diffuseColor.rgb = mix(fcFrame * fcSp * (0.8 + 0.2 * smoothstep(0.0, 1.5, vWxW.y)) * fcWallK, fcGlass, fcWin);
-        // at night: which windows are lit (round 4's shares: about a quarter, more low down and early; offices by
+        // at night: which windows are lit (round 4's shares, a fifth more since the owner's night references of 2026-12-18:
+        // about a third, more low down and early; offices by
         // whole floors, flats and shops by rooms of two windows). Each is a step on a number fixed to that window,
         // so nothing flips while the camera moves; far off, the share lit stands for them.
         float fcLow = 1.0 + 0.7 * (1.0 - smoothstep(0.0, 7.0, vWxW.y));
-        float fcOff = 0.3 * smoothstep(0.0, 0.45, uNightF) * (1.0 - 0.45 * smoothstep(0.6, 1.0, uNightF)) * fcLow;
-        float fcProb = fcStyle > 3.5 ? fcOff * 0.9 : fcStyle > 2.5 ? mix(0.2, 0.5, uNightF) : fcStyle > 1.5 ? mix(0.35, 0.7, uNightF) : fcCurtain ? fcOff : mix(0.04, 0.17, smoothstep(0.0, 0.7, uNightF)) * fcLow;
+        float fcOff = 0.36 * smoothstep(0.0, 0.45, uNightF) * (1.0 - 0.45 * smoothstep(0.6, 1.0, uNightF)) * fcLow;
+        float fcProb = fcStyle > 3.5 ? fcOff * 0.9 : fcStyle > 2.5 ? mix(0.2, 0.5, uNightF) : fcStyle > 1.5 ? mix(0.35, 0.7, uNightF) : fcCurtain ? fcOff : mix(0.05, 0.21, smoothstep(0.0, 0.7, uNightF)) * fcLow;
         float fcOn3 = step(fcH2, 0.03);
         float fcOn80 = step(fcH2, 0.8);
         float fcFl = step(fcHf, fcProb * 1.1);
@@ -482,7 +488,7 @@ function addWater(shader: WebGLProgramParametersWithUniforms, shared: Shared): v
 }
 
 export function makeMaterials(): Materials {
-  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, tunnel: { value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, weather: makeWeatherUniforms(), facadeLite: { value: 0 }, glowWin: { value: 0 }, moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 }, seaSky: { top: { value: new Color(0, 0, 0) }, low: { value: new Color(0, 0, 0) }, glow: { value: new Vector4(0, 0, 0, 0) }, sun: { value: new Vector2(0, 1) } } };
+  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, tunnel: { value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, weather: makeWeatherUniforms(), facadeLite: { value: 0 }, glowWin: { value: 0 }, moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 }, seaSky: { top: { value: new Color(0, 0, 0) }, low: { value: new Color(0, 0, 0) }, glow: { value: new Vector4(0, 0, 0, 0) }, sun: { value: new Vector2(0, 1) } }, cityLight: { at: { value: new Vector4(0, 0, 1, 0) }, k: { value: 0 } } };
   // dithering OFF — three's default screen dither crawled as salt-and-pepper on night walls (owner 2026-12-11)
   const std = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, dithering: false });
   std.onBeforeCompile = (s) => {

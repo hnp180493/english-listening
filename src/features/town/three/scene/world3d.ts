@@ -26,7 +26,7 @@ import { makeSearchlights, type Searchlights } from './searchlights';
 import type { CloudLight } from './clouds';
 import { NOON_SUN, stepSun, type Vec3 } from '../../../../core/town/sunPath';
 import { srgb01 } from './skyLook';
-import { glintLook, seaSkyLook } from './seaLook';
+import { cityLightLook, cityLightStrength, glintLook, seaSkyLook } from './seaLook';
 import { gradeNow } from './gradeLook';
 import { emptySlots, LAMP_FADE_S, stepLampSlots, type LampSlot } from './lampSlots';
 import type { GfxFlags } from '../../../../core/town/graphics';
@@ -456,7 +456,13 @@ export class TownScene {
     }) as Piece[];
     for (const pc of crops) add(pc, '', 0, false);
     // the scenery: the barn, the well, hay bales, fences, hedges, stones, bushes, ducks
-    for (const pc of this.reuse('scenery', () => buildScenery(world)) as Piece[]) add(pc, '', 0);
+    const scenery = this.reuse('scenery', () => buildScenery(world)) as Piece[];
+    for (const pc of scenery) add(pc, '', 0);
+    // where the lit city stands, for its streaks on the night sea (sea.ts): the built lots and Westbay's blocks and towers
+    const boxes = Array.from(this.places.values(), (v) => v.box);
+    for (const pc of scenery) if (pc.height > 0) boxes.push({ min: { x: pc.x - pc.hx, y: 0, z: pc.z - pc.hz }, max: { x: pc.x + pc.hx, y: pc.height, z: pc.z + pc.hz } });
+    const lit = cityLightLook(boxes, world.size);
+    if (lit) this.mats.shared.cityLight.at.value.set(lit[0], lit[1], lit[2], lit[3]);
     // the street furniture: bins, bike racks, post boxes, crates… merged by chunks (streetFurniture.ts)
     for (const pc of this.reuse('furniture', () => buildStreetFurniture(world)) as Piece[]) add(pc, '', 0);
     // Westbay's avenue lamps (avenues.ts): rows along the main streets, merged by chunks
@@ -610,6 +616,7 @@ export class TownScene {
     // night: kill sun shadows — weak moon/sun maps crawl as "đèn giật" on walls (owner 2026-12-11)
     if (this.castShadows) this.sun.castShadow = k < 0.55;
     this.mats.setNight(k);
+    this.mats.shared.cityLight.k.value = this.mats.shared.cityLight.at.value.w > 0 ? cityLightStrength(k, this.city) : 0;
     // the lamps' lights, the halos and the fireflies stay in the scene day and night, only their strength changes:
     // switching a light or an object on or off would rebuild every shader (a freeze of a second or more)
     (this.halos.material as PointsMaterial).opacity = 0.75 * rig.lamps;

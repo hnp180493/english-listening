@@ -4397,6 +4397,26 @@ Owner, next to AFK City: "nhà/toà nhà/landmark, công trình đặc biệt". 
   crown only; the trunk and branches (`aBark` = 1 in `treeGeometry`, the vertices added before the crown) stay brown.
 - Same cost: no new mesh or draw call (the colour rides in the instance colour the trees already had), one float a vertex.
 
+### Night lights (2026-12-18)
+
+From the owner's night references (a lit city over dark water). None of it adds a mesh or a draw call.
+
+- Bulbs glow in their own colours (`mats.bulb` reads the vertex colour): gold lamps stay gold, the deco strings blue,
+  green and pink. The red ones (`isRedBulb`) blink, each on its own beat, so tall structures carry aircraft lights.
+- About three blocks in ten of three storeys or more have a lit strip round the roof's edge (`midrise.ts`,
+  `Facades.accent`, `aFacade.x` = −1): a trim by day, its colour glowing at night.
+- A fifth more windows are lit at night than in round 4 (`fcOff`, the punched windows' share).
+- The sea mirrors the lit city as vertical streaks (`sea.ts`, `Shared.cityLight`; `seaLook.ts cityLightLook` gives
+  the middle of the island's buildings, how far nine in ten of them reach and a tall-ish skyline). The reflected view
+  is followed to the city; how far to one side of its middle it passes picks a column of light, lit or dark, warm or
+  cool, so the light runs down the screen as a streak and the waves break it into dashes. Westbay full, the town at
+  about half (`cityLightStrength`).
+- Clouds by night are moonlit silver-blue on top (`clouds.ts NIGHT_TOP`), and a clear night keeps a few more of them
+  (`NIGHT_FULLER`).
+- Westbay's sea has a container quay with two red cranes (`seaLandmarks.ts quay`), the first ship alongside under their
+  booms, in the sea landmarks' one mesh.
+- Not seen in the game: checked by tests and CPU sketches only (`night-water.png`, `night-westbay.png`).
+
 ## 28. Westbay's streets: traffic, lights, police and the scanner (2026-11-27)
 
 Milestone M2 of `docs/gta-plan.md` (§4.1 heat and police, §4.8 traffic; "M2 as built" is §14 there). The owner's
