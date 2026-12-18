@@ -3,7 +3,7 @@
 // tiles of the map (one instanced mesh each), so the camera and the shadow pass skip what they do not see: since the
 // countryside grew round the town (72 × 72 tiles, 2026-11-22) most of the trees are far from the player.
 
-import { Color, Group, InstancedMesh, Object3D, Sphere, type BufferGeometry } from 'three';
+import { BufferAttribute, Color, Group, InstancedMesh, Object3D, Sphere, type BufferGeometry } from 'three';
 import type { TreeSpot, Tuft } from './layout';
 import type { Materials } from './materials';
 import { Merge, shadeColor, shapes } from './merge';
@@ -19,12 +19,15 @@ export const BUSH_FIT = 0.3 / 0.365;
  */
 export function treeGeometry(kind: TreeSpot['kind'], far = false): BufferGeometry {
   const m = new Merge();
+  // (the trunk's and the branches' vertices come first: the tree material leaves them out of the tree's own colour)
+  let barkEnd = 0;
   // (sides round a trunk, and round and up a lobe)
   const ring = far ? 5 : 8;
   const ws = far ? 6 : 8;
   const hs = far ? 4 : 6;
   if (kind === 'pine') {
     m.add(shapes.cyl(0.06, 0.09, 0.42, ring), C.trunk, { y: 0.21 });
+    barkEnd = m.vertexCount;
     const tiers: [number, number, number][] = [
       [0.46, 0.52, 0.5],
       [0.37, 0.46, 0.8],
@@ -48,6 +51,7 @@ export function treeGeometry(kind: TreeSpot['kind'], far = false): BufferGeometr
       m.add(shapes.cyl(0.03, 0.045, 0.34, 6), C.trunk, { x: 0.11, y: 0.72, rz: -0.65 });
       m.add(shapes.cyl(0.028, 0.04, 0.3, 6), C.trunk, { x: -0.1, y: 0.78, rz: 0.6 });
     }
+    barkEnd = m.vertexCount;
     const lobes: [number, number, number, number, number][] = [
       [0, 1.02, 0, 0.4, 0],
       [0.3, 0.9, 0.1, 0.3, -0.05],
@@ -67,6 +71,10 @@ export function treeGeometry(kind: TreeSpot['kind'], far = false): BufferGeometr
     }
   }
   const g = m.build()!;
+  const n = g.getAttribute('position').count;
+  const bark = new Float32Array(n);
+  bark.fill(1, 0, Math.min(barkEnd, n));
+  g.setAttribute('aBark', new BufferAttribute(bark, 1));
   // a bush is solid as a ball of TREE_R.bush round its foot (core/town/colliders.ts): its three lobes reached 0.4 to
   // one side, so a body stood half inside the leaves (owner's picture, 2026-12-05). Centred on the foot (the lobes'
   // enclosing circle: 0.365 round (0.03, 0.075)) and brought to that radius.
@@ -213,6 +221,52 @@ export function byCell<T extends { x: number; z: number }>(items: readonly T[]):
 export type Lift = (x: number, z: number) => number;
 const FLAT: Lift = () => 0;
 
+/** Warm crowns: gold, amber and rust, by share (seaside parks in a mild autumn, never one even green). */
+export const WARM_CROWNS: readonly { hex: string; share: number }[] = [
+  { hex: '#e8b83c', share: 0.48 },
+  { hex: '#de8c3a', share: 0.37 },
+  { hex: '#b8663e', share: 0.15 },
+];
+/** The size of a grove (tiles): warm trees stand together in some of them, not one here and there. */
+export const GROVE = 9;
+/** The share of groves that turn warm, and of the round trees in such a grove that do. */
+export const WARM_GROVES = 0.24;
+export const WARM_IN_GROVE = 0.7;
+
+const groveHash = (gx: number, gz: number): number => {
+  const v = Math.sin(gx * 127.1 + gz * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/** Whether a round tree at this spot turns warm (pure: tested). */
+export function isWarm(s: { x: number; z: number; seed: number }): boolean {
+  const g = groveHash(Math.floor(s.x / GROVE), Math.floor(s.z / GROVE));
+  return g < WARM_GROVES && (s.seed * 13.7) % 1 < WARM_IN_GROVE;
+}
+
+const LEAF_DEEP = new Color(C.leafDeep);
+
+/**
+ * A tree's own colour (the instance colour; the tree material puts it on the crown only). Greens vary a little from
+ * tree to tree as before; round trees in a warm grove turn gold, amber or rust: their colour is the crown's target over
+ * the crown's own green (linear light, per channel), so the crown lands on the target and keeps its lobes' shading.
+ */
+export function crownTint(kind: TreeSpot['kind'], s: { x: number; z: number; seed: number }): Color {
+  if (kind === 'round' && isWarm(s)) {
+    let r = (s.seed * 29.3) % 1;
+    const pick = WARM_CROWNS.find((w) => (r -= w.share) < 0) ?? WARM_CROWNS[0];
+    const t = new Color(pick.hex);
+    shadeColor(t, -((s.seed * 5.1) % 1) * 0.12);
+    return new Color(Math.min(6, t.r / LEAF_DEEP.r), Math.min(6, t.g / LEAF_DEEP.g), Math.min(6, t.b / LEAF_DEEP.b));
+  }
+  const c = new Color('#ffffff');
+  shadeColor(c, -s.seed * 0.22);
+  if (kind === 'round') c.lerp(new Color(s.seed > 0.55 ? '#c8e878' : s.seed > 0.3 ? '#e8ffd0' : '#9ecf6a'), 0.35);
+  else if (kind === 'pine') c.lerp(new Color(s.seed > 0.5 ? '#2d5a38' : '#1e4a2e'), 0.2);
+  else if (kind === 'palm') c.lerp(new Color(s.seed > 0.5 ? '#6a9a3a' : '#4a7a28'), 0.15);
+  return c;
+}
+
 /** One instanced mesh per kind of tree and cell of the map, each tree a little different (size, turn, colour), standing on the ground. */
 export function buildTrees(spots: readonly TreeSpot[], mats: Materials, castShadow = true, lift: Lift = FLAT): Nature {
   const group = new Group();
@@ -229,7 +283,7 @@ export function buildTrees(spots: readonly TreeSpot[], mats: Materials, castShad
     for (const cell of byCell(all)) {
       // (by their own random number: the first few of a cell are a scatter of it, not one corner)
       const list = [...cell].sort((a, b) => a.seed - b.seed);
-      const inst = new InstancedMesh(geo, mats.sway, list.length);
+      const inst = new InstancedMesh(geo, mats.tree, list.length);
       inst.userData.full = list.length;
       list.forEach((s, i) => {
         o.position.set(s.x, lift(s.x, s.z), s.z);
@@ -240,19 +294,14 @@ export function buildTrees(spots: readonly TreeSpot[], mats: Materials, castShad
         o.scale.set(s.scale * fat, s.scale * tall, s.scale * fat);
         o.updateMatrix();
         inst.setMatrixAt(i, o.matrix);
-        const c = new Color('#ffffff');
-        shadeColor(c, -s.seed * 0.22);
-        if (kind === 'round') c.lerp(new Color(s.seed > 0.55 ? '#c8e878' : s.seed > 0.3 ? '#e8ffd0' : '#9ecf6a'), 0.35);
-        else if (kind === 'pine') c.lerp(new Color(s.seed > 0.5 ? '#2d5a38' : '#1e4a2e'), 0.2);
-        else if (kind === 'palm') c.lerp(new Color(s.seed > 0.5 ? '#6a9a3a' : '#4a7a28'), 0.15);
-        inst.setColorAt(i, c);
+        inst.setColorAt(i, crownTint(kind, s));
       });
       inst.castShadow = castShadow;
       inst.receiveShadow = true;
       inst.computeBoundingSphere();
       inst.name = `trees-${kind}`;
       // the same trees in the far shape: the same matrices and colours (one buffer each on the GPU), hidden until far
-      const farInst = new InstancedMesh(farGeo, mats.sway, list.length);
+      const farInst = new InstancedMesh(farGeo, mats.tree, list.length);
       farInst.instanceMatrix = inst.instanceMatrix;
       farInst.instanceColor = inst.instanceColor;
       farInst.userData.full = list.length;

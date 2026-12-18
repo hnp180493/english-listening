@@ -925,7 +925,7 @@ export class TownEngine3D {
     geo.setAttribute('normal', new Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
     geo.setAttribute('color', new Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
     const m = this.town.mats;
-    for (const mat of [m.std, m.hot, m.faded, m.glass(0), m.glass(1), m.bulb, m.water, m.sway, m.halo]) {
+    for (const mat of [m.std, m.hot, m.faded, m.glass(0), m.glass(1), m.bulb, m.water, m.sway, m.tree, m.halo]) {
       const mesh = new Mesh(geo, mat);
       mesh.castShadow = true;
       mesh.receiveShadow = true;

@@ -85,6 +85,11 @@ export interface Materials {
   bulb: MeshStandardMaterial;
   /** Trees, bushes, tufts and flowers (instanced): sway with the wind. */
   sway: MeshStandardMaterial;
+  /**
+   * The trees (nature.ts buildTrees): the sway, and each tree's own colour (its instance colour) on the crown only, the
+   * trunk left brown (the geometry's `aBark` = 1), so a crown can turn gold or rust without a red trunk.
+   */
+  tree: MeshStandardMaterial;
   /** The small water of props (a fountain, a well, the creek above the falls). */
   water: MeshStandardMaterial;
   /** The sea and the lakes (terrain.ts, backdrop.ts): coloured by the distance from land in its vertex colour (sea.ts). */
@@ -344,6 +349,29 @@ function addSway(shader: WebGLProgramParametersWithUniforms, shared: Shared): vo
 }
 
 /**
+ * A tree's own colour on its crown only: the instance colour, not on the vertices the geometry marks as bark (nature.ts
+ * treeGeometry `aBark`). Every tree geometry carries the attribute (0 where there is no trunk to keep).
+ */
+export const BARK_VERTEX = /* glsl */ `
+#if defined( USE_COLOR_ALPHA )
+  vColor = color;
+#elif defined( USE_COLOR )
+  vColor = vec4(color, 1.0);
+#else
+  vColor = vec4(1.0);
+#endif
+#ifdef USE_INSTANCING_COLOR
+  vColor.rgb *= mix(instanceColor.rgb, vec3(1.0), aBark);
+#endif
+`;
+
+function addBark(shader: WebGLProgramParametersWithUniforms): void {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute float aBark;')
+    .replace('#include <color_vertex>', BARK_VERTEX);
+}
+
+/**
  * The water (owner, 2026-11-26: "sao biển/nước xấu vậy", next to pictures of a cosier game's ponds). How deep a point
  * is comes from its vertex colour: the terrain paints the water from WATER_SHALLOW at the shoreline to WATER_DEEP a
  * couple of tiles out (terrain.ts waterAt), so the shader can read the depth back off the colour without an attribute
@@ -458,6 +486,15 @@ export function makeMaterials(): Materials {
   };
   sway.dithering = false;
   sway.customProgramCacheKey = () => 'town-sway-nightflat7';
+  const tree = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+  tree.onBeforeCompile = (s) => {
+    addSway(s, shared);
+    addBark(s);
+    addHoles(s, shared);
+    addWeather(s, shared.weather, { shade: true, mist: true });
+  };
+  tree.dithering = false;
+  tree.customProgramCacheKey = () => 'town-tree-bark1';
   const water = new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.0, transparent: true, opacity: 1, depthWrite: false });
   water.onBeforeCompile = (s) => {
     addWater(s, shared);
@@ -487,7 +524,7 @@ export function makeMaterials(): Materials {
   };
   fish.customProgramCacheKey = () => 'town-fish';
   const halo = new MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
-  const all: Material[] = [std, hot, faded, bulb, sway, water, sea, fish, halo];
+  const all: Material[] = [std, hot, faded, bulb, sway, tree, water, sea, fish, halo];
   return {
     shared,
     std,
@@ -496,6 +533,7 @@ export function makeMaterials(): Materials {
     glass,
     bulb,
     sway,
+    tree,
     water,
     sea,
     fish,

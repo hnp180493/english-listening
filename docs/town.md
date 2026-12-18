@@ -4388,6 +4388,15 @@ Owner, next to AFK City: "nhà/toà nhà/landmark, công trình đặc biệt". 
   the water towards the sun; the far sea pales into the horizon at noon; at night it stays the dark navy it was.
 - Same cost: four uniforms, a dozen arithmetic lines a pixel, no texture, no extra pass.
 
+### Warm groves (2026-12-18)
+
+- Some groves of round trees turn gold, amber and rust (`nature.ts crownTint`, `isWarm`): about one grove in four
+  (`GROVE` 9 tiles, `WARM_GROVES`), most of its round trees, so the warm ones stand together, not one here and there.
+- A crown lands on its colour because the tree's instance colour is the target over the crown's own green (linear light,
+  per channel, up to 6×). The trees have their own material (`mats.tree`): the sway, and the instance colour on the
+  crown only; the trunk and branches (`aBark` = 1 in `treeGeometry`, the vertices added before the crown) stay brown.
+- Same cost: no new mesh or draw call (the colour rides in the instance colour the trees already had), one float a vertex.
+
 ## 28. Westbay's streets: traffic, lights, police and the scanner (2026-11-27)
 
 Milestone M2 of `docs/gta-plan.md` (§4.1 heat and police, §4.8 traffic; "M2 as built" is §14 there). The owner's
