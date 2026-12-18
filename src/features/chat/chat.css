@@ -437,6 +437,25 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
+.chat-memory-story {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.chat-memory-story summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+.chat-memory-story p {
+  margin: var(--space-2) 0 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
 .chat-memory-label {
   color: var(--text-muted);
   font-size: var(--fs-xs);

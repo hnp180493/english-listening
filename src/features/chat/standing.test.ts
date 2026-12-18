@@ -94,6 +94,7 @@ describe('standingOf', () => {
 describe('memoryForPrompt: nothing from before the break-up revives the couple', () => {
   const mem: PersonMemory = {
     cleared: 0,
+    story: null,
     summary: { text: 'They went on a date tonight which she enjoyed.', at: T0 + 2 * DAY },
     notes: [
       { id: 'n-aaa', kind: 'thread', text: 'date tonight', weight: 2, at: T0 + 2 * DAY, up: T0 + 2 * DAY },

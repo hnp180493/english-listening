@@ -371,6 +371,7 @@ describe('merger laws', () => {
           {
             cleared: pick<unknown>([0, T0 + 4, T0 + 8, 'x']),
             summary: maybe(0.6) ? { text: pick(['a', 'b']), at: pick<unknown>([T0 + 1, T0 + 7, 'x']) } : null,
+            ...(maybe(0.6) ? { story: { text: pick(['Met. Dated.', 'Met. Dated. Fought.']), at: pick<unknown>([T0 + 2, T0 + 6, 'x']) } } : {}),
             notes: ['n1-aa', 'n2-aa', 'n3-aa', 'BAD'].filter(() => maybe()).map(note),
           },
         ]),

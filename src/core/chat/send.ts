@@ -65,7 +65,7 @@ export function memoryForPrompt(mem: PersonMemory, since: ChatContext['since'], 
     .map((n, i) => ({ n, ref: `#${i + 1}` }))
     .filter(({ n }) => !(stale(n.up) && n.kind !== 'fact'))
     .map(({ n, ref }) => ({ ref, kind: n.kind, text: stale(n.up) ? `${n.text} [written BEFORE ${since!.label}: may be out of date]` : n.text, ago: agoText(n.up, now) }));
-  return { notes, summary: mem.summary && !stale(mem.summary.at) ? mem.summary.text : '' };
+  return { notes, summary: mem.summary && !stale(mem.summary.at) ? mem.summary.text : '', story: mem.story?.text ?? '' };
 }
 
 /** What they remember about the learner (./memory), added to the context: sent with every message and every text they write first. */
@@ -143,8 +143,8 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   appendMessages(ctx.who, [me, ...parts]);
   // the notes and summary of this answer (a missing or broken part: nothing changes)
   if (tail) {
-    const { ops, summary } = parseMemoryOps(tail.memory, refs);
-    if (ops.length || summary) rememberTurn(ctx.who, ops, summary, at, (k) => newMsgId(at + k));
+    const { ops, summary, story } = parseMemoryOps(tail.memory, refs);
+    if (ops.length || summary || story) rememberTurn(ctx.who, ops, summary, at, (k) => newMsgId(at + k), story);
   }
   const note = noteFrom(me, ctx.who);
   let enrolled = false;

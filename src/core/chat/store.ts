@@ -98,9 +98,9 @@ export function useChatMemory(): ChatMemory {
 }
 
 /** One answer's memory notes and summary (core/chat/memory withTurnMemory). */
-export function rememberTurn(who: string, ops: readonly MemoryOp[], summary: string, now: number, newId: (n: number) => string): boolean {
+export function rememberTurn(who: string, ops: readonly MemoryOp[], summary: string, now: number, newId: (n: number) => string, story = ''): boolean {
   const before = memory.load();
-  const next = withTurnMemory(before, who, ops, summary, now, newId);
+  const next = withTurnMemory(before, who, ops, summary, now, newId, story);
   return next === before ? false : memory.write(next);
 }
 

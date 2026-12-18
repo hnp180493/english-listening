@@ -27,7 +27,7 @@ export default function MemoryView({ who, name }: { who: string; name: string })
   const mem = memoryOf(all, who);
   const notes = liveMemory(mem);
   const [now] = useState(() => Date.now());
-  const empty = notes.length === 0 && !mem.summary;
+  const empty = notes.length === 0 && !mem.summary && !mem.story;
   return (
     <section className="chat-memory" aria-label={tl`${name} nhớ gì về bạn`}>
       <h4 className="chat-memory-title">{tl`${name} nhớ gì về bạn`}</h4>
@@ -40,6 +40,12 @@ export default function MemoryView({ who, name }: { who: string; name: string })
               <p className="chat-memory-label">Gần đây hai người nói về</p>
               <p lang="en">{mem.summary.text}</p>
             </div>
+          )}
+          {mem.story && (
+            <details className="chat-memory-story">
+              <summary>Chuyện từ trước tới giờ</summary>
+              <p lang="en">{mem.story.text}</p>
+            </details>
           )}
           {notes.length > 0 && (
             <ul className="chat-memory-list">

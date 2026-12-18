@@ -38,6 +38,7 @@ const chat: Record<string, string> = {
   'Về đoạn chat': 'Back to the chat',
   '{} chưa nhớ gì về bạn. Kể chuyện của bạn, {} sẽ nhớ.': '{0} doesn\'t remember anything about you yet. Tell them about yourself and {1} will remember.',
   'Gần đây hai người nói về': 'Lately you two talked about',
+  'Chuyện từ trước tới giờ': 'The story so far',
   '{} quên điều này': 'Make {0} forget this',
   'Quên điều này': 'Forget this',
   'AI ghi lại từ những gì bạn kể, có thể nhớ nhầm. Xóa điều nào thì nhân vật quên điều đó.': 'Written by AI from what you told them; it can remember wrongly. Delete a note and the character forgets it.',
