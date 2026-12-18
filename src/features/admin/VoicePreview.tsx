@@ -18,6 +18,7 @@ import { CAST_VOICES, KID_VOICES, type CastVoice } from '../../core/town/voices'
 import { speak, stopSpeaking } from '../../core/tts';
 import { townPlace } from '../../data/town';
 import { tl } from '../../i18n';
+import { inspectablePeople } from './statePeople';
 
 interface Speaker {
   /** voice|accent: what the inventory's clips carry. */
@@ -28,6 +29,13 @@ interface Speaker {
   voice: CastVoice;
   town: boolean;
   clips: ClipEntry[];
+}
+
+/** Open the state inspector for a person (the app is loaded again: the sheet opens from the address). */
+function openState(id: string): void {
+  const [path] = window.location.hash.split('?');
+  window.location.hash = `${path}?state=${encodeURIComponent(id)}`;
+  window.location.reload();
 }
 
 const voiceId = (voice: string, accent?: string | null) => `${voice}|${accent ?? ''}`;
@@ -148,6 +156,8 @@ export default function VoicePreview() {
     const [path] = window.location.hash.split('?');
     window.history.replaceState(null, '', `${path}?who=${encodeURIComponent(slug)}`);
   };
+  // the person's id for the state inspector (a place or a Westbay person; the speaker may also be the player or a child: none)
+  const stateId = speaker ? speaker.slugs.find((slug) => inspectablePeople().some((p) => p.id === slug)) : undefined;
   const say = (c: ClipEntry) => speak(c.text, { ...(c.mode === 'plain' ? {} : { mode: c.mode }), voice: speaker?.voice ?? { voice: c.voice ?? '', ...(c.accent ? { accent: c.accent } : {}) } });
   const stop = () => {
     token.current += 1;
@@ -194,6 +204,11 @@ export default function VoicePreview() {
             <option value="all">Tất cả</option>
           </select>
         </label>
+        {stateId && (
+          <button type="button" className="btn btn-ghost" onClick={() => openState(stateId)}>
+            Xem trạng thái người này
+          </button>
+        )}
         <label className="adm-check">
           <input type="checkbox" checked={careful} onChange={(e) => setCareful(e.target.checked)} />
           Cả bản rõ từng từ
