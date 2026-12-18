@@ -252,15 +252,18 @@ describe('result helpers', () => {
 
   it('hedges small changes and short histories', () => {
     expect(deltaInfo(2)).toEqual({ text: '+2 điểm', tone: 'up', small: true });
-    expect(deltaInfo(-12)).toEqual({ text: '−12 điểm', tone: 'down', small: false });
+    expect(deltaInfo(-12)).toEqual({ text: '−12 điểm', tone: 'down', small: true }); // noise of a difference is ~15
+    expect(deltaInfo(-20).small).toBe(false);
     expect(deltaInfo(0).text).toBe('không đổi');
     expect(deltaInfo(Number.NaN).tone).toBe('flat');
     const mk = (id: string, at: number, score: number): CheckupResult => ({ ...finish(FORM, at, []), id, score });
     const a = mk('a', T0, 50);
     const b = mk('b', T0 + 1, 52);
-    expect(comparisonSummary(comparisonFor([a, b], 'b')!)).toMatch(/chưa thay đổi rõ/);
+    expect(comparisonSummary(comparisonFor([a, b], 'b')!)).toMatch(/chưa đủ để nói điểm tăng hay giảm/);
     // one comprehension answer (10 points) is still noise
-    expect(comparisonSummary(comparisonFor([a, mk('b2', T0 + 1, 60)], 'b2')!)).toMatch(/chưa thay đổi rõ/);
+    expect(comparisonSummary(comparisonFor([a, mk('b2', T0 + 1, 60)], 'b2')!)).toMatch(/chưa đủ để nói điểm tăng hay giảm/);
+    const up30 = comparisonSummary(comparisonFor([a, mk('b3', T0 + 1, 80)], 'b3')!); // +30 beyond the noise of 2 tests
+    expect(up30).toMatch(/Điểm tăng từ 50 lên 80/);
     const c = mk('c', T0 + 1, 64);
     expect(comparisonSummary(comparisonFor([a, c], 'c')!)).toMatch(/Mới có 2 lần/);
     expect(comparisonSummary(comparisonFor([a, c], 'c')!)).not.toMatch(/bản ngữ/);

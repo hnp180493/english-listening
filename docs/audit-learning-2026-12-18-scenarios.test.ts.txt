@@ -1,0 +1,154 @@
+// THROWAWAY audit scenarios (2026-12-18). Writes the Nhận xét of 7 fake learners to AUDIT_OUT (env) and asserts nothing
+// about product behaviour except the honesty rules (no "native", nothing about xu).
+import { writeFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { CheckupResult } from './benchmark';
+import { emptyByPhenomenon } from './benchmark';
+import { emptyHistory, type DayAgg, type HistoryStore } from './history';
+import type { ListeningEntry } from './listening';
+import { buildReport, type ReportInput, type ReportPeriod } from './progressReport';
+
+const at = (iso: string, h = 12) => new Date(iso + 'T' + String(h).padStart(2, '0') + ':00').getTime();
+const NOW = at('2026-12-18');
+const addD = (iso: string, n: number) => {
+  const d = new Date(iso + 'T12:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+let seq = 0;
+const entry = (day: string, minutes: number, extra: Partial<ListeningEntry> = {}): ListeningEntry => ({
+  id: 'e' + ++seq, startedAt: at(day), day, minutes, source: 'youtube', updatedAt: 1, ...extra,
+});
+const FORMS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+let fi = 0;
+function checkup(day: string, dictPct: number, correct: number, o: { by?: Partial<Record<string, [number, number]>> } = {}): CheckupResult {
+  const by = emptyByPhenomenon();
+  for (const [k, v] of Object.entries(o.by ?? {})) (by as any)[k] = { seen: v![0], missed: v![1] };
+  const comp = Math.round((correct / 4) * 100);
+  return {
+    id: 'c' + day, at: at(day), form: FORMS[fi++ % 6], voiceName: 'Samantha', audioMode: 'connected', rate: 1,
+    dictation: { words: 103, correct: Math.round((dictPct / 100) * 103), extra: 0, pct: dictPct, items: [] },
+    comprehension: { correct, total: 4, pct: comp, items: [] },
+    byPhenomenon: by, score: Math.round(0.6 * dictPct + 0.4 * comp), durationSec: 600, completed: true,
+  } as CheckupResult;
+}
+function hist(days: Record<string, DayAgg>): HistoryStore {
+  return { ...emptyHistory(), devices: { dev1: days } };
+}
+function base(over: Partial<ReportInput>): ReportInput {
+  return { log: [], checkups: [], history: emptyHistory(), stats: null, lessons: {}, settings: { listenGoal: 30 }, now: NOW, period: '4w', onboardingDone: true, ...over };
+}
+const range = (from: string, to: string) => { const o: string[] = []; for (let d = from; d <= to; d = addD(d, 1)) o.push(d); return o; };
+
+interface Sc { id: string; title: string; input: ReportInput }
+const scenarios: Sc[] = [];
+
+// (a) brand new
+scenarios.push({ id: 'a', title: 'mới tinh', input: base({ onboardingDone: false }) });
+
+// (b) 2 weeks light
+{
+  const days = range('2026-12-05', '2026-12-18');
+  const log = days.filter((_, i) => i % 2 === 0).map((d) => entry(d, 10));
+  const h: Record<string, DayAgg> = {};
+  days.forEach((d, i) => { if (i % 3 === 0) h[d] = { mod: { dictation: { n: 6, ok: 3 } } }; });
+  scenarios.push({ id: 'b', title: '2 tuần nhẹ', input: base({ log, history: hist(h) }) });
+}
+
+// (c) 3 months steady progress
+{
+  const days = range('2026-09-20', '2026-12-18');
+  const log = days.map((d) => entry(d, 30 + Math.floor(days.indexOf(d) / 10), { understood: 3 }));
+  const h: Record<string, DayAgg> = {};
+  days.forEach((d, i) => { const p = 0.5 + 0.25 * (i / days.length); h[d] = { mod: { dictation: { n: 10, ok: Math.round(10 * p) } }, once: { n: 4, ok: Math.round(4 * (0.2 + 0.3 * (i / days.length))) } }; });
+  const checkups = [checkup('2026-09-25', 45, 2, { by: { linking: [8, 6] } }), checkup('2026-10-12', 52, 2), checkup('2026-11-03', 60, 3), checkup('2026-12-02', 68, 3, { by: { linking: [8, 2] } })];
+  scenarios.push({ id: 'c', title: '3 tháng tiến bộ đều', input: base({ log, history: hist(h), checkups, period: '3m' }) });
+}
+
+// (d) 3 months flat
+{
+  const days = range('2026-09-20', '2026-12-18');
+  const log = days.map((d) => entry(d, 30, { understood: 3 }));
+  const h: Record<string, DayAgg> = {};
+  days.forEach((d) => { h[d] = { mod: { dictation: { n: 10, ok: 7 } }, once: { n: 4, ok: 1 } }; });
+  const checkups = [checkup('2026-09-25', 55, 2), checkup('2026-10-12', 58, 2), checkup('2026-11-03', 54, 2), checkup('2026-12-02', 57, 2)];
+  scenarios.push({ id: 'd', title: '3 tháng phẳng', input: base({ log, history: hist(h), checkups, period: '3m' }) });
+}
+
+// (e) the real owner: ONE checkup on 2026-12-06 (form A, dictation 58/103, comprehension 3/4)
+{
+  const c = checkup('2026-12-06', 56, 3);
+  c.dictation.correct = 58; c.dictation.words = 103; c.dictation.pct = Math.round((58 / 103) * 100); c.score = Math.round(0.6 * c.dictation.pct + 0.4 * 75);
+  c.form = 'A';
+  const days = range('2026-12-01', '2026-12-18');
+  const log = days.filter((_, i) => i % 3 === 0).map((d) => entry(d, 20));
+  const h: Record<string, DayAgg> = {};
+  days.forEach((d, i) => { if (i % 2 === 0) h[d] = { mod: { dictation: { n: 8, ok: 5 } } }; });
+  scenarios.push({ id: 'e', title: 'chủ app: 1 checkup 06/12', input: base({ log, history: hist(h), checkups: [c] }) });
+}
+
+// (f) easy practice 95%, checkup falling
+{
+  const days = range('2026-09-20', '2026-12-18');
+  const log = days.filter((_, i) => i % 2 === 0).map((d) => entry(d, 25));
+  const h: Record<string, DayAgg> = {};
+  days.forEach((d) => { h[d] = { mod: { pairs: { n: 20, ok: 19 }, drill: { n: 15, ok: 14 } }, once: { n: 2, ok: 0 } }; });
+  const checkups = [checkup('2026-09-25', 72, 3), checkup('2026-10-12', 66, 3), checkup('2026-11-03', 58, 2), checkup('2026-12-02', 50, 2)];
+  scenarios.push({ id: 'f', title: 'luyện dễ 95% nhưng checkup tụt', input: base({ log, history: hist(h), checkups, period: '3m' }) });
+}
+
+// (g) a gap of a month
+{
+  const act = range('2026-09-20', '2026-11-12');
+  const log = act.map((d) => entry(d, 30));
+  const h: Record<string, DayAgg> = {};
+  act.forEach((d) => { h[d] = { mod: { dictation: { n: 10, ok: 6 } } }; });
+  const checkups = [checkup('2026-10-01', 50, 2), checkup('2026-11-05', 58, 3)];
+  scenarios.push({ id: 'g', title: 'nghỉ 1 tháng (từ 12/11)', input: base({ log, history: hist(h), checkups, period: '4w' }) });
+}
+
+describe('audit scenarios', () => {
+  it('runs all 7 and dumps the Nhận xét', () => {
+    let md = '';
+    for (const s of scenarios) {
+      const periods: ReportPeriod[] = s.id === 'c' ? ['3m', '4w'] : [s.input.period];
+      for (const p of periods) {
+        const r = buildReport({ ...s.input, period: p });
+        md += `### (${s.id}) ${s.title} [kỳ ${p}]\n`;
+        r.insights.forEach((t) => (md += `- ${t}\n`));
+        md += `  - nextLabel: ${r.checkups.nextLabel} | baselineNote: ${r.checkups.baselineNote} | deltaHedge: ${r.checkups.deltaHedge} | staleNote: ${r.checkups.staleNote}\n`;
+        md += `  - overview: nghe ${r.overview.listenLabel}, ${r.overview.changeLabel}; practice.total ${JSON.stringify(r.practice.total)}; firstListen ${r.practice.firstListen.label}\n`;
+        md += `  - practice.summary: ${r.practice.summary.slice(0, 160)}\n\n`;
+        expect(r.insights.join(' ')).not.toMatch(/bản ngữ|bản xứ|native|(^|\s)xu(\s|[.,])/i);
+      }
+    }
+    if (process.env.AUDIT_OUT) writeFileSync(process.env.AUDIT_OUT, md);
+  });
+});
+
+describe('false-trend rate for a learner who does NOT improve', () => {
+  it('counts how often "Điểm kiểm tra tăng/giảm" appears', () => {
+    let s = 12345;
+    const rnd = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+    const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+    let out = '';
+    for (const n of [2, 3, 4, 5, 6]) {
+      let up = 0, down = 0, flat = 0, wobble = 0;
+      const T = 1500;
+      for (let t = 0; t < T; t++) {
+        const cs: CheckupResult[] = [];
+        for (let k = 0; k < n; k++) {
+          const sc = Math.max(0, Math.min(100, Math.round(55 + 10.6 * gauss())));
+          const c = checkup(addD('2026-10-01', k * 15), sc, 2);
+          c.score = sc; c.dictation.pct = sc;
+          cs.push(c);
+        }
+        const r = buildReport(base({ checkups: cs, period: '3m' }));
+        const t2 = r.insights[1];
+        if (/tăng/.test(t2)) up++; else if (/giảm/.test(t2)) down++; else if (/dao động/.test(t2)) wobble++; else flat++;
+      }
+      out += `n=${n}: tăng ${(100 * up / T).toFixed(0)}% | giảm ${(100 * down / T).toFixed(0)}% | dao động ${(100 * wobble / T).toFixed(0)}% | chưa thay đổi ${(100 * flat / T).toFixed(0)}%\n`;
+    }
+    if (process.env.AUDIT_OUT2) writeFileSync(process.env.AUDIT_OUT2, out);
+  });
+});

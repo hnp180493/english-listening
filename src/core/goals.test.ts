@@ -87,11 +87,11 @@ describe('todayProgress', () => {
     expect(Object.keys(p.byModule)).toHaveLength(8);
   });
 
-  it('lines answered in Thị trấn count toward the daily goal like any module', () => {
+  it('lines answered in Thị trấn do NOT count toward the daily goal (audit 2026-12-18, finding 7)', () => {
     const attempts = [att('town', NOW - 1000), att('town', NOW - 2000, { correct: false }), att('dictation', NOW - 3000), att('town', YESTERDAY_LATE)];
     const p = todayProgress({ attempts }, NOW, 10);
-    expect(p.attempts).toBe(3);
-    expect(p.byModule).toMatchObject({ town: 2, dictation: 1 });
+    expect(p.attempts).toBe(1);
+    expect(p.byModule).toMatchObject({ town: 0, dictation: 1 });
     expect(cleanAttempts(attempts)).toHaveLength(4);
   });
 
@@ -151,6 +151,20 @@ describe('weakestPhenomenon', () => {
   it('caps corrupt missed > seen', () => {
     const s = { byPhenomenon: by({ linking: [3, 99], elision: [5, 4] }) };
     expect(weakestPhenomenon(s)).toBe('linking'); // 3/3 = 100% beats 80%
+  });
+});
+
+describe('"Chép 10 câu" counts full tries only (audit 2026-12-18, finding 11)', () => {
+  it('a give-up or a cloze is an attempt but not a dictated sentence', () => {
+    const attempts = [
+      att('dictation', NOW - 1000, { itemId: 'a' }),
+      att('dictation', NOW - 2000, { itemId: 'b', light: true }), // "Chịu, xem đáp án"
+      att('dictation', NOW - 3000, { itemId: 'c', light: true }), // "Điền từ"
+    ];
+    const plan = dailyPlan(input({ stats: { attempts } }));
+    expect(plan.find((p) => p.id === 'dictation')?.progress).toBeCloseTo(1 / 10);
+    expect(todayProgress({ attempts }, NOW, 10).attempts).toBe(3);
+    expect(cleanAttempts(attempts).filter((a) => a.light)).toHaveLength(2);
   });
 });
 

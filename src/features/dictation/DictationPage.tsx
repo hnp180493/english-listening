@@ -58,6 +58,10 @@ import { loadTownProgress } from '../../core/town/store';
 import { prefetchSpeech } from '../../core/tts';
 import { PHENOMENA, type Phenomenon, type Sentence } from '../../core/types';
 import { SENTENCES } from '../../data/sentences';
+import { LESSONS } from '../../data/lessons';
+import { metElsewhere, metElsewhereKeys, type LessonLike } from '../../core/dictation/metElsewhere';
+import { loadLessonProgress } from '../../core/lessons';
+import { HISTORY_KEY, sanitizeHistory } from '../decoder/pageModel';
 import ClozeExercise from './ClozeExercise';
 import { MINE_TOPIC } from './constants';
 import CustomManager from './CustomManager';
@@ -141,8 +145,22 @@ function syncUrl(v: DictView) {
 // What the session remembers of a sentence when an exercise of it starts (core/dictation/listens ListenMemory).
 // Module-level readers: the component only reads through them while rendering, and writes in handlers / effects.
 const playsSoFar = (id: string): ListenTally => carriedListens(session.listenMemory, id);
-const startsKnown = (id: string, retry: boolean): boolean =>
-  knownAtStart(session.listenMemory, id, { retry, own: isCustomId(id) }) || metInTown(id);
+const startsKnown = (id: string, retry: boolean, text: string): boolean =>
+  knownAtStart(session.listenMemory, id, { retry, own: isCustomId(id) }) || metInTown(id) || metInDecoderOrLesson(text);
+
+/** Decoded in Giải mã câu or shown in a lesson the learner started: its words were met, so it is no first listen. */
+function metInDecoderOrLesson(text: string): boolean {
+  try {
+    const keys = metElsewhereKeys(
+      sanitizeHistory(loadJSON<unknown>(HISTORY_KEY, [])),
+      LESSONS as unknown as readonly LessonLike[],
+      loadLessonProgress(),
+    );
+    return metElsewhere(keys, text);
+  } catch {
+    return false;
+  }
+}
 
 /** Answered in Thị trấn: its words and meaning were on screen there, so it is no first listen here (docs/town.md). */
 function metInTown(id: string): boolean {
@@ -401,7 +419,7 @@ export default function DictationPage() {
   const startKey = summaryOpen ? '' : exerciseKey;
   const [started, setStarted] = useState({ key: '', known: false });
   if (started.key !== startKey) {
-    setStarted({ key: startKey, known: !!current && startsKnown(current.id, !!nav.retry) });
+    setStarted({ key: startKey, known: !!current && startsKnown(current.id, !!nav.retry, current.text) });
   }
   const known = started.known;
   // plays of this sentence that no check followed yet: the exercise starts its count from them (read at its mount)
@@ -482,9 +500,21 @@ export default function DictationPage() {
     if (outcome.record) {
       try {
         recordAttempt(
-          { module: 'dictation', itemId: current.id, correct: outcome.correct, seen: info.seen, missed: info.missed },
-          // "nghe 1 lần là đúng" is measured on sentences never dictated before and not known (core/dictation/listens)
-          { once: firstListenOutcome(info, { cloze: mode === 'cloze', retry: !!nav.retry, prevAttempts, known }) },
+          {
+            module: 'dictation',
+            itemId: current.id,
+            correct: outcome.correct,
+            seen: info.seen,
+            missed: info.missed,
+            ...(mode === 'cloze' || info.revealed ? { light: true } : {}),
+          },
+          {
+            // "nghe 1 lần là đúng" is measured on sentences never dictated before and not known (core/dictation/listens)
+            once: firstListenOutcome(info, { cloze: mode === 'cloze', retry: !!nav.retry, prevAttempts, known }),
+            // The report's trend takes only a FIRST full try of a sentence: "Điền từ" is much easier and a sentence
+            // dictated before is partly remembered (audit 2026-12-18, finding 12). The rest still counts for the day.
+            inReview: mode === 'cloze' || mode === 'review' || prevAttempts > 0,
+          },
         );
       } catch {
         // stats are best-effort

@@ -226,6 +226,18 @@ const core: Record<string, string> = {
   'AI trả lời không dùng được. Hãy gửi lại.': 'The AI\'s answer could not be used. Send it again.',
   'Tin không dùng được.': 'The message could not be used.',
   'Đã hủy.': 'Cancelled.',
+  'đoán mò được ~50%': 'about 50% by guessing',
+  'đoán mò được 25–50%': '25–50% by guessing',
+  'tự chấm': 'self-graded',
+  'máy chấm hoặc tự chấm': 'machine-scored or self-graded',
+  'trò chơi chọn nghĩa': 'meaning-pick game',
+  'không nghe gì trong kỳ này, {} nghe {}': 'no listening this period, {0} listened {1}',
+  'Chưa đủ để nói tăng hay giảm: chênh từ {} điểm trở xuống có thể chỉ do đề hoặc may rủi.': 'Not enough to say up or down: a gap of {0} points or less may just come from the test form or luck.',
+  ' Đã {} ngày từ lần kiểm tra gần nhất: đến lúc làm bài mới.': ' It has been {0} {0|day|days} since your last checkup: time for a new one.',
+  'Bài kiểm tra đầu tiên được {} điểm, đây là mốc để so sánh. {}': 'Your first checkup scored {0} points; it is a baseline to compare with. {1}',
+  'Mới có {} lần đo ({}), chưa đủ để nói điểm tăng hay giảm: hai lần đo của cùng một người có thể lệch cỡ {} điểm chỉ do đề hoặc may rủi.': 'Only {0} tests so far ({1}), not enough to say the score went up or down: two tests of the same person can differ by about {2} points just from the form or luck.',
+  'Điểm kiểm tra giảm đều qua {} lần đo ({}), nên xem lại mức độ nghe thật chứ không nên nghĩ là một lần kém.': 'Your checkup score went down steadily over {0} tests ({1}), so look again at how much real listening you do rather than treating it as one bad test.',
+  ' Độ đúng khi luyện vẫn cao ({}%) vì bài luyện dễ hơn bài kiểm tra: thử bài khó hơn hoặc nghe 1 lần.': ' Your practice accuracy is still high ({0}%) because practice is easier than the checkup: try harder material or listen once.',
 };
 
 export default core;

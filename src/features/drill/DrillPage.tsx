@@ -185,11 +185,11 @@ function DrillSession({ focus }: { focus: Phenomenon | null }) {
       // Grade on top of a fresh read so a grade made in another tab is not lost.
       const base = gradeBase(store, lastSaveOkRef.current, () => loadDrillStore(t), t);
       let next = base;
+      const prevCard = base.cards[current.id];
       // Extra practice (focus mode, card not due) never touches the schedule.
       if (!currentExtra) {
-        const prev = base.cards[current.id];
-        const updated = gradeCard(prev ?? newCard(current.id, t), g, t);
-        next = applyGrade(base, current.id, updated, !prev, t);
+        const updated = gradeCard(prevCard ?? newCard(current.id, t), g, t);
+        next = applyGrade(base, current.id, updated, !prevCard, t);
         // Persist the schedule first: a stats failure must never lose the grade.
         setStore(next);
       }
@@ -202,7 +202,7 @@ function DrillSession({ focus }: { focus: Phenomenon | null }) {
           correct,
           seen: current.phenomena,
           missed,
-        });
+        }, { inReview: !!prevCard || currentExtra }); // a card met before is a review, and "đúng" here is the learner's own grade (audit finding 5)
       } catch {
         // stats are best-effort
       }

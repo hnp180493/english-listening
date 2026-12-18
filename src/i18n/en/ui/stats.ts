@@ -190,6 +190,8 @@ const stats: Record<string, string> = {
   '{}; đoán mò cũng trúng khoảng {}%': '{0}; a pure guess would also hit about {1}%',
   '{}; khó đoán mò': '{0}; hard to guess',
   'Phần lớn câu ở đây là chọn 1 trong 3 nghĩa, nên đoán mò cũng trúng khoảng 1/3: đọc số này cùng mức đoán mò, đừng so với Chép chính tả. Khay cà phê có nhiều món nên gần bài nhớ lại hơn là chọn đáp án. Đây là lời thoại viết sẵn, đọc bằng giọng máy; không cộng vào số của Chép chính tả hay Video thật, và không nói gì về việc nghe ngoài đời.': 'Most lines here are a pick of 1 in 3 meanings, so a blind guess is right about a third of the time: read this number next to the guess level, and do not compare it with Dictation. A café tray has several items, so it is closer to a recall test than to picking an answer. These are scripted lines in a machine voice; they are not added to Dictation or Real videos, and say nothing about listening in real life.',
+  'Độ đúng khi luyện còn tùy độ khó bài bạn chọn; mức nghe thật được đo bằng Kiểm tra định kỳ.': 'Practice accuracy depends on how hard the material you choose is; your real listening level is measured by the periodic checkup.',
+  'Tổng và đường biểu đồ chỉ tính phần gõ lại câu nghe được (Chép chính tả, Video thật) ở lần làm đầu. Phần chọn đáp án, tự chấm và trò chơi xem riêng trong bảng, kèm mức đoán mò.': 'The total and the chart count only what you typed after listening (Dictation, Real videos), on the first try of a sentence. Pick-an-answer, self-graded and game parts are in the table, with their guessing level.',
 };
 
 export default stats;

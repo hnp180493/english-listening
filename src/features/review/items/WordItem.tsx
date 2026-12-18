@@ -83,7 +83,7 @@ export default function WordItem({ item, state, graded, onGraded, onNext, seed }
   };
 
   return plan.mode === 'listen' ? (
-    <ListenView source={item.source} plan={plan} onAnswer={(ok) => grade(gradeWordChoice(ok), ok)} onNext={onNext} />
+    <ListenView source={item.source} plan={plan} onAnswer={(ok) => grade(gradeWordChoice(ok, state), ok)} onNext={onNext} />
   ) : (
     <ReadView
       source={item.source}

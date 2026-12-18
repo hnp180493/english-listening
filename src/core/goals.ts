@@ -63,6 +63,7 @@ export function cleanAttempts(attempts: unknown): Attempt[] {
       correct: a.correct === true,
       seen: Array.isArray(a.seen) ? a.seen.filter(isPhenomenon) : [],
       missed: Array.isArray(a.missed) ? a.missed.filter(isPhenomenon) : [],
+      ...(a.light === true ? { light: true } : {}),
     });
   }
   return out;
@@ -91,7 +92,8 @@ export function todayProgress(stats: StatsLike | null | undefined, now: number, 
   const goal = clampGoal(dailyGoal);
   const byModule = {} as Record<ModuleId, number>;
   for (const m of MODULE_IDS) byModule[m] = 0;
-  const today = attemptsToday(stats?.attempts, now);
+  // The town's answers are a game: they do not fill the daily goal (byModule.town stays 0 here).
+  const today = attemptsToday(stats?.attempts, now).filter((a) => a.module !== 'town');
   for (const a of today) byModule[a.module] += 1;
   const attempts = today.length;
   return {
@@ -353,7 +355,8 @@ function drillPlan(input: PlanInput, today: Attempt[]): PlanItem | null {
 }
 
 function dictationPlan(today: Attempt[]): PlanItem {
-  const ids = new Set(today.filter((a) => a.module === 'dictation').map((a) => a.itemId));
+  // full tries only: not "Điền từ", not "Chịu, xem đáp án" (audit 2026-12-18, finding 11)
+  const ids = new Set(today.filter((a) => a.module === 'dictation' && !a.light).map((a) => a.itemId));
   const n = ids.size;
   return {
     id: 'dictation',

@@ -29,6 +29,20 @@ async function freshStats() {
 const linking = 'linking' as Phenomenon;
 const attempt = { module: 'dictation' as const, itemId: 's1', correct: true, seen: [linking], missed: [] };
 
+describe('the town is a game (audit 2026-12-18, finding 7)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('a town answer is kept but does not make an active day (the learning streak)', async () => {
+    stubStorage('ok');
+    const { recordAttempt, loadStats } = await freshStats();
+    recordAttempt({ ...attempt, module: 'town' });
+    expect(loadStats().attempts).toHaveLength(1);
+    expect(loadStats().activeDays).toEqual([]);
+    recordAttempt(attempt);
+    expect(loadStats().activeDays).toHaveLength(1);
+  });
+});
+
 describe('stats with degraded storage', () => {
   afterEach(() => vi.unstubAllGlobals());
 

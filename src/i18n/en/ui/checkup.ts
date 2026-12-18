@@ -65,8 +65,7 @@ const checkup: Record<string, string> = {
   'Lần trước': 'Previous',
   'Lần này': 'This time',
   'Chỗ hay nghe sai': 'Where you often misheard',
-  'Tính trên {} câu chép chính tả. «Sai {}/{} câu» nghĩa là {} câu có hiện tượng đó, và {} câu trong số ấy bạn chép sai ngay chỗ đó. Ít câu thì chưa chắc.':
-    'Counted on the {0} dictation sentences. “Wrong in {1}/{2}” means {3} {3|sentence has|sentences have} that sound change, and in {4} of them you typed a word wrong right at that spot. Few sentences prove little.',
+  'Tính trên {} câu chép chính tả. «Sai {}/{} câu» nghĩa là {} câu có hiện tượng đó, và {} câu trong số ấy bạn chép sai ngay chỗ đó. Ít câu thì chưa chắc.': 'Counted on the {0} dictation sentences. “Wrong in {1}/{2}” means {3} {3|sentence has|sentences have} that sound change, and in {4} of them you typed a word wrong right at that spot. Few sentences prove little.',
   'Tính trên {} câu chép chính tả.': 'Counted on the {0} dictation sentences.',
   'sai {}/{} câu': 'wrong in {0}/{1} {1|sentence|sentences}',
   'Lần đầu sai {}%, lần này {}%': 'First test {0}% wrong, this time {1}%',
@@ -90,6 +89,7 @@ const checkup: Record<string, string> = {
   'Bỏ bài': 'Quit the test',
   'Bỏ bài đang làm? Các câu trả lời sẽ không được lưu.': 'Quit this test? Your answers won’t be saved.',
   'Làm tiếp': 'Keep going',
+  'Mới có {} lần đo ({} → {}), chưa đủ để nói điểm tăng hay giảm: hai lần đo của cùng một người có thể lệch cỡ {} điểm chỉ do đề hoặc may rủi.': 'Only {0} tests so far ({1} → {2}), not enough to say the score went up or down: two tests of the same person can differ by about {3} points just from the form or luck.',
 };
 
 export default checkup;

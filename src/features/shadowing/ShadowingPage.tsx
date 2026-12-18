@@ -163,7 +163,7 @@ export default function ShadowingPage() {
         </summary>
         <div className="stack-sm">
           <p className="muted">
-            Nghe người bản xứ rồi <b>nói theo y hệt</b>: cùng nhịp, cùng chỗ nối âm. Miệng nói được thì tai sẽ nghe ra.
+            Nghe câu mẫu (giọng máy) rồi <b>nói theo y hệt</b>: cùng nhịp, cùng chỗ nối âm. Miệng nói được thì tai sẽ nghe ra.
           </p>
           <ol className="shadow-howto">
             {HOWTO.map((h) => (

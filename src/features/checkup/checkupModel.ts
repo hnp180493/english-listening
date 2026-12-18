@@ -11,7 +11,7 @@ import {
   type CheckupResult,
 } from '../../core/benchmark';
 import { PHENOMENON_INFO } from '../../core/phenomena';
-import { MIN_TREND_CHECKUPS, SCORE_NOISE } from '../../core/progressReport';
+import { MIN_TREND_CHECKUPS, SCORE_NOISE, scoreClearGap } from '../../core/progressReport';
 import { PHENOMENA, type Phenomenon } from '../../core/types';
 import type { BenchmarkForm, BenchmarkFormId, BenchmarkQuestion, BenchmarkSentence } from '../../data/benchmarkTypes';
 import { getLang, tl, tr } from '../../i18n';
@@ -297,16 +297,20 @@ export function comparisonSummary(info: { cmp: CheckupComparison; first: Checkup
   const from = first.score;
   const to = cmp.latest.score;
   let s: string;
-  if (Math.abs(d) <= SCORE_NOISE)
-    s = tl`Điểm chưa thay đổi rõ so với lần đầu (${from} → ${to}): mỗi câu nghe hiểu là 10 điểm, nên chênh từ ${SCORE_NOISE} điểm trở xuống có thể chỉ do đề hoặc may rủi.`;
+  const gap = scoreClearGap(count);
+  if (Math.abs(d) <= gap)
+    s =
+      count < MIN_TREND_CHECKUPS
+        ? tl`Mới có ${count} lần đo (${from} → ${to}), chưa đủ để nói điểm tăng hay giảm: hai lần đo của cùng một người có thể lệch cỡ ${SCORE_NOISE} điểm chỉ do đề hoặc may rủi.`
+        : tl`Điểm chưa thay đổi rõ so với lần đầu (${from} → ${to}): mỗi câu nghe hiểu là 10 điểm, nên chênh từ ${gap} điểm trở xuống có thể chỉ do đề hoặc may rủi.`;
   else if (d > 0) s = tl`Điểm tăng từ ${from} lên ${to} so với lần đầu.`;
   else s = tl`Điểm thấp hơn lần đầu (${from} → ${to}). Một lần thấp chưa nói lên nhiều: đề khác, lúc mệt cũng làm điểm dao động.`;
   // The previous test, when it points the other way (the table below has the numbers).
   const p = cmp.vsPrev;
-  if (p && info.prev && info.prev.id !== first.id && Math.abs(p.score) > SCORE_NOISE && Math.sign(p.score) !== Math.sign(d)) {
+  if (p && info.prev && info.prev.id !== first.id && Math.abs(p.score) > gap && Math.sign(p.score) !== Math.sign(d)) {
     s += p.score > 0 ? tl` So với lần trước thì cao hơn ${p.score} điểm.` : tl` So với lần trước thì thấp hơn ${-p.score} điểm.`;
   }
-  if (count < MIN_TREND_CHECKUPS && Math.abs(d) > SCORE_NOISE) s += tl` Mới có ${count} lần, cần khoảng ${MIN_TREND_CHECKUPS} lần mới chắc được xu hướng.`;
+  if (count < MIN_TREND_CHECKUPS && Math.abs(d) > gap) s += tl` Mới có ${count} lần, cần khoảng ${MIN_TREND_CHECKUPS} lần mới chắc được xu hướng.`;
   // once only: the first test used the older standard reading, the previous one already the connected one
   if (cmp.firstAudioModeDiffers) s += tr(' Lần đầu dùng giọng đọc chuẩn (rõ từng từ, dễ hơn), nên so với lần đầu chỉ để tham khảo.');
   return s;

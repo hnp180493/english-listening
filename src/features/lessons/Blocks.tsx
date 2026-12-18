@@ -189,7 +189,7 @@ function CompareCard({ block, connected = true }: { block: Extract<LessonBlock, 
           <Icon icon={ArrowDown} size={18} className="lessons-compare-arrow-v" />
         </div>
         <div className="lessons-compare-col lessons-compare-col--natural">
-          <div className="lessons-compare-label">Người bản xứ nói</div>
+          <div className="lessons-compare-label">Nói nối âm (giọng máy)</div>
           {sameText && hint ? (
             <div className="lessons-compare-text respell" lang="en">
               {hint}

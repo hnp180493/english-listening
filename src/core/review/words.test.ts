@@ -1,7 +1,7 @@
 // Word cards (docs/review-system.md §13): ids, eligibility, the content index, admission (reconcile + queue),
 // forecast, budget and a 60-day simulation with words next to sentences.
 import { describe, expect, it } from 'vitest';
-import { availableAt, type Grade } from '../srs';
+import { availableAt, DAY, grade as srsGrade, newCard, type Grade } from '../srs';
 import { LESSONS } from '../../data/lessons';
 import type { Lesson, WordItem } from '../../data/lessonTypes';
 import { emptyDrillStore } from '../../features/drill/drillStore';
@@ -483,6 +483,34 @@ describe('word grading and the store', () => {
   it('gradeWordChoice: first pick right → good, wrong → again', () => {
     expect(gradeWordChoice(true)).toBe('good');
     expect(gradeWordChoice(false)).toBe('again');
+  });
+
+  it('gradeWordChoice: a lucky pick cannot stretch a long interval (hard, still a pass); wrong is always again', () => {
+    expect(gradeWordChoice(true, { interval: 0 })).toBe('good'); // new card: graduates to 1 day
+    expect(gradeWordChoice(true, { interval: 3 })).toBe('good');
+    expect(gradeWordChoice(true, { interval: 7 })).toBe('hard');
+    expect(gradeWordChoice(true, { interval: 60 })).toBe('hard');
+    expect(gradeWordChoice(false, { interval: 60 })).toBe('again');
+  });
+
+  it('a card answered only by 4-choice picks over 60 days: never stuck, load stays small', () => {
+    // right every time: the card keeps growing and is reviewed a handful of times, not daily
+    for (const pattern of [[true], [true, true, true, false]]) {
+      let card = newCard('word:x', 0);
+      let reviews = 0;
+      let k = 0;
+      for (let day = 0; day <= 60; day++) {
+        const now = day * DAY;
+        if (card.due > now) continue;
+        reviews += 1;
+        card = srsGrade(card, gradeWordChoice(pattern[k++ % pattern.length], card), now);
+      }
+      expect(reviews).toBeLessThanOrEqual(40); // sane: one wrong pick in four still leaves a review every 1.5 days at most
+      if (pattern.length === 1) {
+        expect(card.interval).toBeGreaterThan(7); // not stuck in learning
+        expect(reviews).toBeLessThanOrEqual(15);
+      }
+    }
   });
 
   it('a new word answered: graded by gradeAuto like other stored kinds', () => {

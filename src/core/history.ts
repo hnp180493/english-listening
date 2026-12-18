@@ -301,7 +301,8 @@ export function practiceDays(days: Map<string, DayAgg>, fromDay?: string, toDay?
   const out: string[] = [];
   for (const [day, a] of days) {
     if (!inRange(day, fromDay, toDay) || !a.mod) continue;
-    if (HISTORY_MODULES.some((m) => (a.mod?.[m]?.n ?? 0) > 0)) out.push(day);
+    // the game's answers do not make a "practice day" (audit 2026-12-18, finding 7)
+    if (HISTORY_MODULES.some((m) => !GAME_MODULES.includes(m) && (a.mod?.[m]?.n ?? 0) > 0)) out.push(day);
   }
   return out.sort();
 }
@@ -385,13 +386,21 @@ export interface WeekModuleAccuracy extends WeekRef {
  */
 export const GAME_MODULES: readonly ModuleId[] = ['town'];
 
-/** Attempts and accuracy of `byModule` without the game modules. */
+/**
+ * Modules whose "đúng" is an answer the learner TYPED from what they heard, so guessing does not pay and nobody
+ * grades themselves: Chép chính tả and Video thật's dictation. Only these feed the practice card's headline and chart
+ * (audit 2026-12-18, finding 4): Phân biệt âm is a 2-way pick (50% by guessing), Bài học quizzes 3–4 options, Cụm từ
+ * and Nói nhại are self-graded, the town is a game. Those keep their own row in the table with their chance level.
+ */
+export const TYPED_MODULES: readonly ModuleId[] = ['dictation', 'media'];
+
+/** Attempts and accuracy of `byModule` over the typed modules only (TYPED_MODULES). */
 export function totalWithoutGames(byModule: PracticeTotals['byModule']): ModuleCount & { pct: number | null } {
   let n = 0;
   let ok = 0;
-  for (const m of HISTORY_MODULES) {
+  for (const m of TYPED_MODULES) {
     const v = byModule[m];
-    if (!v || GAME_MODULES.includes(m)) continue;
+    if (!v) continue;
     n += v.n;
     ok += v.ok;
   }
