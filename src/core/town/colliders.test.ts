@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TOWN_WORLD, WORLD_DECORATIONS, WORLD_PLACES, type Collider, type TownWorld } from '../../data/townWorld';
 import { collidersOf, distanceTo, GRID_CLEAR, inside, lotOf, NO_STATE, pushOut, walkKey, walkWorld } from './colliders';
+import { GROW_ALL, growStepNo } from './grow';
 import { collidersIn, solidsNear, walkable } from './map';
 
 const P = (x: number, y: number) => ({ x, y });
@@ -87,9 +88,17 @@ describe('what stands in town for a state', () => {
   it('scenery of a step the town has not grown to yet blocks nobody (grow.ts)', () => {
     const hutAt = (grown?: number) => collidersOf(TOWN_WORLD, { built: [], decorations: [], grown }).filter((c) => c.what.endsWith(':hut')).length;
     expect(hutAt()).toBeGreaterThan(0);
-    expect(hutAt(3)).toBe(hutAt());
-    expect(hutAt(2)).toBe(0);
+    expect(hutAt(growStepNo('huts'))).toBe(hutAt());
+    expect(hutAt(growStepNo('huts') - 1)).toBe(0);
     expect(walkKey({ built: [], decorations: [], grown: 2 })).not.toBe(walkKey({ built: [], decorations: [] }));
     expect(walkWorld(TOWN_WORLD, { built: [], decorations: [], grown: 2 })).not.toBe(walkWorld(TOWN_WORLD, { built: [], decorations: [] }));
+  });
+
+  it('the village\'s trees, lanterns and street things of a step not grown yet block nobody either', () => {
+    const count = (grown?: number) => collidersOf(TOWN_WORLD, { built: [], decorations: [], grown }).filter((c) => c.what.startsWith('tree:')).length;
+    expect(count(0)).toBeLessThan(count());
+    expect(count(GROW_ALL)).toBe(count());
+    // the forest round the town stands from the start
+    expect(count(0)).toBeGreaterThan(count() / 2);
   });
 });

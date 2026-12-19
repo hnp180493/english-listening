@@ -7,6 +7,7 @@ import type { DecorationId, PlaceId, Tile, TownWorld, WorldPlace } from '../../.
 import { lampLookAt, type LampLook } from '../../../../data/townFurniture';
 import type { StageState } from '../../engine/sim';
 import { avenueSpots } from '../../../../core/town/avenueSpots';
+import { GROW_ALL, propStepsOf, treeStep } from '../../../../core/town/grow';
 import { hash2, middleOf } from './coords';
 
 export type LotState = 'built' | 'site' | 'nature';
@@ -42,6 +43,11 @@ export interface TreeSpot {
  */
 export function mapTrees(world: TownWorld): TreeSpot[] {
   return treesOf(world).map((t) => ({ x: t.x, z: t.y, kind: t.kind, scale: t.scale, seed: t.seed }));
+}
+
+/** The step each of mapTrees comes with (core/town/grow.ts treeStep: the village's corners), by its index. */
+export function mapTreeSteps(world: TownWorld): number[] {
+  return treesOf(world).map((t) => treeStep(world, t.x, t.y));
 }
 
 /** A lot not on offer: a corner of nature (a tree or two, a bush, a stone), the same every time for the same lot (core/town/colliders.ts). */
@@ -142,7 +148,7 @@ export function lampLight(look: LampLook, s: { x: number; y: number; flip?: bool
 }
 
 /** Where light comes from at night, for what is built and bought (the scene keeps a few real lights at the nearest). */
-export function lamps(world: TownWorld, state: Pick<StageState, 'built' | 'decorations'>): Lamp[] {
+export function lamps(world: TownWorld, state: Pick<StageState, 'built' | 'decorations' | 'grown'>): Lamp[] {
   const out: Lamp[] = [];
   const has = (id: DecorationId) => state.decorations.includes(id);
   for (const id of ['lamps1', 'lamps2'] as const) {
@@ -150,7 +156,11 @@ export function lamps(world: TownWorld, state: Pick<StageState, 'built' | 'decor
     for (const s of world.decorations[id] ?? []) out.push({ ...lampLight(lampLookAt(world, s), s), k: 1 });
   }
   if (has('stall')) for (const s of world.decorations.stall ?? []) out.push({ x: s.x + 0.5, y: 1.1, z: s.y + 0.5, k: 0.6 });
-  for (const p of world.props) {
+  // a lantern or stall of a corner the village has not grown yet (core/town/grow.ts) is not there to burn
+  const grown = state.grown ?? GROW_ALL;
+  const steps = grown < GROW_ALL ? propStepsOf(world) : null;
+  for (const [i, p] of world.props.entries()) {
+    if (steps && steps[i] > grown) continue;
     const at = p.at ?? middleOf(p.tiles);
     if (!at) continue;
     if (p.kind === 'lantern') out.push({ x: at.x, y: 0.9, z: at.y, k: 0.75 });

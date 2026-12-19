@@ -1,6 +1,6 @@
 # Lily (Công viên): trang phục ở nhà
 
-Một tấm 3 × 3 gồm 9 vẻ mặt CƠ BẢN (cùng thứ tự với tấm đầu), Lily mặc đồ ở nhà. Dùng cho: đời sống vợ chồng ở nhà, chuyện mỗi ngày, lúc có con.
+Một tấm 3 × 3 gồm 9 vẻ mặt CƠ BẢN (cùng thứ tự với tấm đầu), Lily mặc đồ ở nhà (áo len tím, trước là đồ hẹn hò: đổi với váy vàng, 2026-12-19). Dùng cho: đời sống vợ chồng ở nhà, chuyện mỗi ngày, lúc có con.
 Cùng mặt, tóc, băng đô hoa, khung hình, cỡ, nền xanh da trời như tấm đầu (`docs/portraits/lily.md`); chỉ quần áo khác.
 
 Mở một cuộc chat MỚI với Gemini hoặc ChatGPT, **đính kèm ảnh `lily.png`** (tấm đầu) để AI vẽ đúng người, dán nguyên
@@ -43,7 +43,7 @@ Panels, left to right, top to bottom:
 
 Character: Lily, a sweet, slightly shy young woman in her mid-twenties who loves sunflowers and her little dog.
 Fair skin, long wavy strawberry-blonde hair with a pink flower headband, sky-blue eyes, a soft hopeful smile.
-Outfit: a sunny day at home: a pale yellow sundress with a small sunflower print and thin straps, a short white cardigan over her shoulders, a small sunflower tucked into the pink flower headband.
+Outfit: cozy at home: an oversized soft lilac knit sweater with sleeves past her wrists, slipping a little off one shoulder over a white T-shirt, the pink flower headband kept, soft and pretty.
 Background: soft sky blue, the same as in the attached image.
 ```
 
@@ -51,7 +51,7 @@ Background: soft sky blue, the same as in the attached image.
 
 - đủ 9 ô, có đường kẻ trắng giữa các ô;
 - cả 9 ô thấy trọn đỉnh đầu và băng đô hoa; đỉnh tóc y như tấm đầu (app canh mặt theo đỉnh đầu);
-- đúng người của tấm đầu, cùng nền xanh da trời, cùng cỡ; đồ: váy vàng nhạt in hoa hướng dương nhỏ, cardigan trắng ngắn, một bông hướng dương cài băng đô;
+- đúng người của tấm đầu, cùng nền xanh da trời, cùng cỡ; đồ: áo len tím nhạt rộng, tay áo dài quá cổ tay, áo thun trắng bên trong;
 - đúng thứ tự: bình thường, cười, buồn / ngại, bất ngờ, cảm động / dỗi, suy nghĩ, lo lắng.
 
 **Bản nhìn thẳng** (nên có): một chat nữa, dán lại khung trên nhưng thay câu `body turned slightly to the left

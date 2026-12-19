@@ -64,11 +64,14 @@ export const FURNITURE_CHUNK = 12;
 
 /**
  * All the small things of a world, one piece per chunk of FURNITURE_CHUNK tiles (body, glowing bulbs, the pots'
- * leaves that sway). On a hill each thing stands on the ground under it, not under the chunk's middle.
+ * leaves that sway). On a hill each thing stands on the ground under it, not under the chunk's middle. `keep`: only
+ * the things it keeps (by index), as far as the town has grown.
  */
-export function buildStreetFurniture(world: TownWorld): Piece[] {
+export function buildStreetFurniture(world: TownWorld, keep?: (index: number) => boolean): Piece[] {
   const chunks = new Map<string, { f: WorldFurniture; i: number }[]>();
   (world.furniture ?? []).forEach((f, i) => {
+    // only those of the steps the town has grown (core/town/grow.ts furnitureStepsOf), when asked
+    if (keep && !keep(i)) return;
     const key = `${Math.floor(f.x / FURNITURE_CHUNK)},${Math.floor(f.y / FURNITURE_CHUNK)}`;
     const list = chunks.get(key) ?? [];
     list.push({ f, i });

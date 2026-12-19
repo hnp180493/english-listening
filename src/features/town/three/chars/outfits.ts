@@ -10,9 +10,9 @@ export type SceneOutfit = Extract<Outfit, 'date' | 'home'>;
 
 /** What a person wears. Each kind is one drawn portrait's clothes. */
 export type OutfitStyle =
-  /** Lily's date: an oversized knit sweater slipping off a shoulder, over a white T-shirt. */
+  /** Lily's home: an oversized knit sweater slipping off a shoulder, over a white T-shirt. */
   | { kind: 'sweater'; color: string; tee: string; slip: 'left' | 'right' }
-  /** Lily's home: a sundress with a small flower print on thin straps, a short cardigan over her shoulders. */
+  /** Lily's date: a sundress with a small flower print on thin straps, a short cardigan over her shoulders. */
   | { kind: 'sundress'; color: string; print: string; cardigan: string; flower?: string }
   /** Zoe's date: a satin blouse with a deep V and flutter sleeves, a pearl necklace. */
   | { kind: 'blouse'; color: string; pearls: boolean }
@@ -27,11 +27,12 @@ export type OutfitStyle =
 
 /** By place id (the same ids the portraits use: park = Lily, cinema = Zoe). */
 export const OUTFIT_OF: Readonly<Record<string, Partial<Record<SceneOutfit, OutfitStyle>>>> = {
-  // Lily: lilac sweater slipping off a shoulder over a white tee; a pale yellow sundress with a sunflower print, a short
-  // white cardigan, a sunflower in her flower band
+  // Lily: a pale yellow sundress with a sunflower print, a short white cardigan, a sunflower in her flower band; a lilac
+  // sweater slipping off a shoulder over a white tee (owner, 2026-12-19: the two swapped, the sweater looked bad on a
+  // date; the portraits park-date* / park-home* swapped with them)
   park: {
-    date: { kind: 'sweater', color: '#c7b4e8', tee: '#fbf9f5', slip: 'left' },
-    home: { kind: 'sundress', color: '#f7e8a4', print: '#f0b90b', cardigan: '#faf7f0', flower: '#f4c21f' },
+    date: { kind: 'sundress', color: '#f7e8a4', print: '#f0b90b', cardigan: '#faf7f0', flower: '#f4c21f' },
+    home: { kind: 'sweater', color: '#c7b4e8', tee: '#fbf9f5', slip: 'left' },
   },
   // Zoe: a soft rose-pink satin blouse with flutter sleeves and a pearl necklace; an oversized cream hoodie
   cinema: {

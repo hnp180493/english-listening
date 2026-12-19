@@ -11,7 +11,7 @@
 
 import { avenueSpots } from './avenueSpots';
 import { hash2 } from './hash2';
-import { GROW_ALL, sceneryStepsOf } from './grow';
+import { furnitureStepsOf, GROW_ALL, propStepsOf, sceneryStepsOf, treeStep } from './grow';
 import type { Collider, Tile, TownWorld, WorldPlace, WorldProp } from '../../data/townWorld';
 import { benchLookAt, type BenchLook, type FurnitureKind } from '../../data/townFurniture';
 
@@ -23,7 +23,7 @@ export interface WalkState {
   decorations: readonly string[];
   /** Town projects built (engine/extraDecor.ts): their colliders come in `extra`. */
   extraDecor?: readonly string[];
-  /** The steps the town has grown (./grow.ts): scenery of a later step is not there yet. Left out = all of it. */
+  /** The steps the town has grown (./grow.ts): scenery, trees, things and street things of a later step are not there yet. Left out = all of it. */
   grown?: number;
 }
 
@@ -302,8 +302,10 @@ export const FURNITURE_SIZE: Readonly<Record<FurnitureKind, { r: number } | { x0
 };
 
 /** The small things of the streets (TownWorld.furniture): each as big as its model, turned as it stands. */
-export function furnitureColliders(world: Pick<TownWorld, 'furniture'>): Collider[] {
-  return (world.furniture ?? []).map((f, i) => {
+export function furnitureColliders(world: Pick<TownWorld, 'furniture' | 'roads' | 'districts'>, grown = GROW_ALL): Collider[] {
+  const steps = grown < GROW_ALL ? furnitureStepsOf(world) : null;
+  return (world.furniture ?? []).flatMap((f, i) => {
+    if (steps && steps[i] > grown) return [];
     const what = `furniture:${i}:${f.kind}`;
     const s = FURNITURE_SIZE[f.kind];
     if ('r' in s) return circle(f.x, f.y, s.r, what);
@@ -473,16 +475,20 @@ export const SCENERY_SIZE = { well: 0.36, haybale: 0.34, rock: 0.3, bush: 0.34, 
 /** Every collider in town for a state; `extra` adds what the caller knows of (the town projects). */
 export function collidersOf(world: TownWorld, state: WalkState = NO_STATE, extra: readonly Collider[] = []): Collider[] {
   const out: Collider[] = [];
-  for (const t of treesOf(world)) out.push(circle(t.x, t.y, TREE_R[t.kind] * t.scale, `tree:${Math.floor(t.x)},${Math.floor(t.y)}`));
+  const grown = state.grown ?? GROW_ALL;
+  for (const t of treesOf(world)) if (grown >= GROW_ALL || treeStep(world, t.x, t.y) <= grown) out.push(circle(t.x, t.y, TREE_R[t.kind] * t.scale, `tree:${Math.floor(t.x)},${Math.floor(t.y)}`));
   for (const p of world.places) {
     const s = lotOf(p.id, state);
     out.push(...(s === 'built' ? placeColliders(p) : s === 'site' ? siteColliders(p) : natureColliders(p)));
   }
   const station = state.built.includes('station');
-  world.props.forEach((prop, i) => out.push(...propColliders(prop, i, station, world)));
+  const propSteps = grown < GROW_ALL ? propStepsOf(world) : null;
+  world.props.forEach((prop, i) => {
+    if (!propSteps || propSteps[i] <= grown) out.push(...propColliders(prop, i, station, world));
+  });
   out.push(...decorationColliders(world, state.decorations));
   out.push(...sceneryColliders(world, state.grown));
-  out.push(...furnitureColliders(world));
+  out.push(...furnitureColliders(world, state.grown));
   out.push(...avenueColliders(world));
   out.push(...extra);
   return out;

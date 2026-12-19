@@ -67,8 +67,8 @@ import { WARP_FAR } from '../../map/mapCard';
 import { pick3, stickyTile, type Hit3, type PickBox, type PickPerson, type Ray } from './pick3d';
 import { lightRig } from './palette3d';
 import { SEAT_TOP } from './props3d';
-import { growLandmarkSpots } from './grow3d';
-import { sceneryStepsOf } from '../../../../core/town/grow';
+import { growLandmarkSpots, villageGrowSpots } from './grow3d';
+import { growWorldOf, sceneryStepsOf } from '../../../../core/town/grow';
 import { TownScene, type Built } from './world3d';
 import { flagsFor, getGfxChoice, pixelRatioFor, readDevice, resolveGfx, subscribeGfx, type GfxFlags } from '../../../../core/town/graphics';
 import { doorwayOf, outsideSpots, outsideTalkStep, sameSetting, type Doorway, type OutsideSpots, type TalkSetting } from '../../engine/staging';
@@ -2579,7 +2579,7 @@ export class TownEngine3D {
         const m = sc.at ?? middleOf(sc.tiles);
         if (m) out.push({ x: m.x, z: m.y, top: sc.kind === 'block' ? Math.min(6, 0.6 + 0.25 * (sc.h ?? 3)) : 1 });
       });
-      out.push(...growLandmarkSpots(this.world, k));
+      out.push(...growLandmarkSpots(this.world, k), ...villageGrowSpots(this.world, k));
       return out;
     });
     const all = byStep.flat();
@@ -2611,7 +2611,9 @@ export class TownEngine3D {
       const at = now + appear + j * GAP;
       this.pops.set('grow:' + k, at);
       const spots = byStep[j];
-      end = Math.max(end, appear + j * GAP + spots.length * POP_STAGGER);
+      // (a corner of the village is a hundred trees and lanterns in about a dozen pieces: wait for the pieces, not the spots)
+      const rising = growWorldOf(this.world) === 'town' ? Math.min(spots.length, 12) : spots.length;
+      end = Math.max(end, appear + j * GAP + rising * POP_STAGGER);
       // dust and sparks where it comes up (a few: a district has dozens of blocks)
       const every = Math.max(1, Math.ceil(spots.length / 8));
       spots.forEach((p, i) => {
