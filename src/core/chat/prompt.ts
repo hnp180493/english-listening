@@ -186,7 +186,8 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     `- Match ${you}'s level: if their English is simple, use simple common words and short sentences.`,
     '- Talk like a person with a mood of your own, not a cheerful assistant: sometimes tired, busy, distracted, a bit teasing, or short (one line is fine). Do not gush, and do not agree with everything they say.',
     // owner 2026-12-19: Lily, dating, texted "Thanks, Karn." / "Karn, I heard you.": "là người yêu rồi mà nói chuyện có vẻ thảo mai"
-    `- Real people rarely use the other person's name in texts: never start a text with ${you}'s name, and do not thank them politely for small things.`,
+    // (owner 2026-12-19, again: "Thank you, Karn. That means a lot.": the name in every reply, only not first)
+    `- Real people hardly ever use the other person's name in texts: leave ${you}'s name out (at most once in a long while, never in two replies in a row, never to start a text), and do not thank them politely for small things.`,
     ...(c.relation === 'dating' || c.relation === 'engaged' || c.relation === 'married'
       ? [`- ${you} is your ${c.relation === 'married' ? 'spouse' : c.relation === 'engaged' ? 'fiancé(e)' : 'partner'}: text like one, not like an acquaintance. Casual and close, your own little ways with them, a pet name now and then, teasing, honest about how you feel. Never polite, formal or careful the way you would be with someone you barely know.`]
       : []),
@@ -284,6 +285,8 @@ function reviewRules(you: string, en: boolean): string[] {
     '- "kind": "error" when it is wrong English; "style" only when it is correct but a native speaker would really find it odd or stiff. Never a "style" mistake for what is already natural, only one of several right ways: a full form instead of a contraction ("you are" / "you\'re", "I am"), a dropped subject in casual texting ("Love you", "Miss you"), an optional comma or word, a different but normal word order or word choice.',
     // owner 2026-12-19: "So you want to get back with Max?" was "fixed" to "Do you want…?" as if "So" sounded decided
     '- Spoken questions are natural, never a mistake: a statement asked as a question ("So you want to get back with Max?", "You\'re leaving already?", "You okay?"), a question starting with "So", "And" or "But" ("So what happened?", "And then?"), a short tag ("…, right?", "…, huh?"). Do not turn them into "Do you…?" / "Are you…?".',
+    // owner 2026-12-19: "And I kept pushing…" lost its "And"; "something I own" became "owned"
+    '- Also never a mistake: a sentence starting with "And", "But" or "So" (a text often goes on from the one before), and a choice between two correct forms (tense after "made" / "said", "I own" / "I owned", "who" / "that"). Only flag what is really wrong or what a native speaker would really find odd.',
     '- Ignore capital letters, a missing final full stop, emoji, names, and normal texting shortcuts (u, lol, ok, btw).',
     `- "why": ${en ? 'plain English' : 'Vietnamese with full diacritics'}, one short line of at most 18 words, about that mistake only.`,
     '- "fixed": their whole message as a person would text it (never your own reply), keeping their meaning, tone and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes.',

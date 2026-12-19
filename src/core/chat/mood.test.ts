@@ -86,7 +86,7 @@ describe('what the model is told', () => {
   it('a partner texts like one, and nobody starts a text with the name', () => {
     expect(chatSystem({ ...ctx, relation: 'dating' })).toContain('text like one, not like an acquaintance');
     expect(chatSystem(ctx)).not.toContain('text like one, not like an acquaintance');
-    expect(chatSystem(ctx)).toContain("never start a text with Nam's name");
+    expect(chatSystem(ctx)).toContain("leave Nam's name out");
   });
   it('a bad "forgive" is a no', () => {
     expect(sanitizeChatTurn({ reply: 'Hm.', mood: 'pout', forgive: 'yes' }, 'sorry')?.forgive).toBe('yes');
