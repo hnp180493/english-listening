@@ -2,7 +2,7 @@
 // "Gửi" is ONE AI request (core/chat/send.ts); nothing is sent by itself. The learner's bubble gets a small dot when
 // the AI noticed something; the dot opens "Câu tự nhiên hơn" under it. No red marks, no interruption.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BookHeart, SendHorizontal, Trash2, Volume2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { isAiError, type AiErrorCode } from '../../core/ai';
@@ -87,9 +87,19 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
   const gone = useMemo(() => new Set(notes.notes.filter((n) => n.gone).map((n) => n.id)), [notes]);
   const voice = CAST_VOICES[who] ?? cityVoice(who) ?? undefined;
 
+  // to the newest message: only the list scrolls (scrollIntoView also moved the sheet and the page around it, owner
+  // 2026-12-19 "nhắn tin mới thì scroll không ở cuối? làm lệch UI"), again after the frame lays out "Seen" and the dots
+  const toEnd = useCallback(() => {
+    const log = logRef.current;
+    if (!log) return;
+    log.scrollTop = log.scrollHeight;
+    fromBottom.current = 0;
+  }, []);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [msgs.length, pending]);
+    toEnd();
+    const r = requestAnimationFrame(toEnd);
+    return () => cancelAnimationFrame(r);
+  }, [msgs.length, pending, toEnd]);
   // the panel resized (fullscreen, the window, the phone's keyboard, the memory page closed): the messages stay where
   // they were against the newest one, as in a messaging app, instead of jumping
   useEffect(() => {
@@ -101,13 +111,22 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
     const restore = () => {
       if (log.clientHeight > 0) log.scrollTop = log.scrollHeight - log.clientHeight - fromBottom.current;
     };
+    // what grows at the end (a reply typed out, "Seen", a photo loading) keeps a view that was at the newest message there
+    const stick = () => {
+      if (fromBottom.current < 48) log.scrollTop = log.scrollHeight;
+    };
     keep();
     log.addEventListener('scroll', keep, { passive: true });
+    log.addEventListener('load', stick, true);
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(restore);
     ro?.observe(log);
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(stick);
+    mo?.observe(log, { childList: true, subtree: true, characterData: true });
     return () => {
       log.removeEventListener('scroll', keep);
+      log.removeEventListener('load', stick, true);
       ro?.disconnect();
+      mo?.disconnect();
     };
   }, []);
   // open on the screen: everything said so far is read here (core/chat/pings: the dots of Chơi, Nhắn tin, the list)
@@ -213,7 +232,7 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
         {msgs.map((m, i) =>
           pending?.done?.includes(m.id) ? null : m.from === 'them' ? (
             <div key={m.id} className={'chat-row is-them' + (faces.has(m.id) ? ' has-face' : '')}>
-              {faces.has(m.id) && <Portrait placeId={who as PlaceId} name={name} size={64} mood={plainFace(m.mood, who)} />}
+              {faces.has(m.id) && <Portrait placeId={who as PlaceId} name={name} size={96} mood={plainFace(m.mood, who)} />}
               <div className="chat-them-body">
                 <p className="chat-bubble" lang="en">
                   {m.text}
@@ -252,7 +271,10 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
                 from={pending.at}
                 rhythm={pending.rhythm}
                 name={name}
-                onTick={() => endRef.current?.scrollIntoView({ block: 'nearest' })}
+                onTick={() => {
+                  const log = logRef.current;
+                  if (log && fromBottom.current < 48) log.scrollTop = log.scrollHeight;
+                }}
                 onDone={() => setPending((p) => (p?.done ? null : p))}
               />
             )}

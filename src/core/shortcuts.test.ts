@@ -221,3 +221,31 @@ describe('a combo nothing takes never presses the focused control', () => {
     expect(swallowUnused({ ...key('Space', { ctrlKey: true }), defaultPrevented: true }, { excluded: false }, DEFAULT_PREFS)).toBe(false);
   });
 });
+
+describe('the town\'s "Chơi" menu key', () => {
+  it('is F by default, can change to a free letter or digit, or be none', async () => {
+    const s = await import('./shortcuts');
+    expect(s.townPlayKeyOf(s.DEFAULT_PREFS)).toBe('f');
+    expect(s.townPlayKeyOf(s.withPlayKey(s.DEFAULT_PREFS, 'c'))).toBe('c');
+    expect(s.townPlayKeyOf(s.withPlayKey(s.DEFAULT_PREFS, null))).toBeNull();
+    // back to the default leaves no stored value
+    expect(s.withPlayKey(s.withPlayKey(s.DEFAULT_PREFS, 'c'), undefined)).toEqual(s.DEFAULT_PREFS);
+    expect(s.withPlayKey(s.DEFAULT_PREFS, 'f')).toEqual(s.DEFAULT_PREFS);
+  });
+
+  it('stored values are checked: a town key, a long key or junk falls back to F', async () => {
+    const s = await import('./shortcuts');
+    expect(s.parsePrefs({ on: true, keys: {}, playKey: 'C' }).playKey).toBe('c');
+    expect(s.parsePrefs({ on: true, keys: {}, playKey: null }).playKey).toBeNull();
+    for (const bad of ['e', 'g', 'w', 'q', 'Enter', '', 5, {}]) expect(s.townPlayKeyOf(s.parsePrefs({ on: true, keys: {}, playKey: bad }))).toBe('f');
+    expect(s.parsePrefs({ on: true, keys: {} })).toEqual({ on: true, keys: {} });
+  });
+
+  it('a pressed key becomes the menu key only as one letter or digit', async () => {
+    const s = await import('./shortcuts');
+    expect(s.townKeyOf('F')).toBe('f');
+    expect(s.townKeyOf('7')).toBe('7');
+    for (const k of ['Enter', ' ', 'ă', '-', 'F1']) expect(s.townKeyOf(k)).toBeNull();
+    expect(Object.keys(s.TOWN_RESERVED_KEYS)).not.toContain(s.TOWN_PLAY_KEY_DEFAULT);
+  });
+});

@@ -10,8 +10,11 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Material } from 'three';
 import type { TownWorld } from '../../../../data/townWorld';
 import { hash2, valueNoise } from './coords';
-import { CITY_HILLS_FROM, CITY_REACH, CITY_ROAD_END, CUT_BANK, EDGE_LIFT, FALLS_OUT, FALLS_TOP, FALLS_Z, mountainHeight, RANGE_DEPTH, ROAD_CLIMB, smooth, TOWN_RANGE } from './range';
+import { CITY_HILLS_FROM, CITY_REACH, CITY_ROAD_END, CUT_BANK, EDGE_LIFT, FALLS_OUT, FALLS_TOP, FALLS_Z, mountainHeight, RAIL_PORTAL, RANGE_DEPTH, ROAD_CLIMB, smooth, TOWN_RANGE } from './range';
+import { buildRailway } from './rail';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { farLawn } from './farCity';
+import { FIELD_COLOURS, fieldAt } from './fields';
 import { buildFarCity, type FarCity } from './farCity3d';
 import { buildLandmarks, type Landmarks } from './landmarks3d';
 import { buildClouds, type Clouds } from './clouds';
@@ -22,6 +25,13 @@ import { seaDepthOf } from './seaDepth';
 import { depthCode } from './seaLook';
 import { buildSeaLandmarks } from './seaLandmarks';
 import { buildSeaLife } from './seaLife';
+
+/** The range's broadleaf trees (below this height, in clumps among the pines), their greens, an autumn one, and the dark patch under every tree. */
+export const BROAD_BELOW = 7;
+export const BROAD_DEEP = '#5d8c3c';
+export const BROAD_LIGHT = '#9db54c';
+export const BROAD_AUTUMN = '#c98a3a';
+export const TREE_BLOB = '#22301d';
 
 /** How far the sea is drawn in fine cells round the island (tiles); beyond, four wide planes run on to SEA_FAR. */
 const SEA_REACH = 96;
@@ -181,6 +191,7 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
     const paving = new Color('#7b7e88');
     const parkGreen = new Color();
     const parkLight = new Color();
+    const fieldTint = FIELD_COLOURS.map((h) => new Color(h));
     const cityPaint = (x: number, z: number, h: number, out: Color): Color => {
       const n = valueNoise(x * 0.5, z * 0.5, 53);
       const d = Math.max(-x, -z);
@@ -189,6 +200,9 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
       // (and past the fringe of low houses it is all meadow: the mountains stand on grass, not on a car park)
       const lawn = Math.max(farLawn(x, z) * smooth(2, 5, d), smooth(4, 15, d) * 0.92);
       if (lawn > 0) out.lerp(parkGreen.set('#6f9b53').lerp(parkLight.set('#86ad63'), n * 0.9), lawn);
+      // (and further out, fields: a patchwork of plots in their own colours, fields.ts)
+      const fd = fieldAt(x, z, d);
+      if (fd.k > 0) out.lerp(fieldTint[fd.colour], fd.k * (0.85 + 0.15 * n));
       return h > 0.3 ? out.lerp(colourAt(h, slopeAt(x, z), x, z, new Color()), smooth(0.3, 1.8, h)) : out;
     };
     add(axisGeometry(axis, axis, heightAt, cityPaint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.std);
@@ -205,6 +219,11 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
     const cols: number[] = [];
     const deep = new Color(C.pineDeep);
     const light = new Color(C.pine);
+    const broadDeep = new Color(BROAD_DEEP);
+    const broadLight = new Color(BROAD_LIGHT);
+    const autumn = new Color(BROAD_AUTUMN);
+    const blob = new Color(TREE_BLOB);
+    const bark = new Color('#5a4434');
     let n = 0;
     // city pines only on the far horizon hills (CITY_HILLS_FROM), not a pine wall on the fringe
     const cap = shape.city ? 900 : 420;
@@ -219,8 +238,44 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
       // not in the falls' ravine, not on a road
       if (shape.falls && west && Math.abs(z - FALLS_Z) < 2.4) continue;
       if (onCut(x, z)) continue;
+      // not in the railway's cutting
+      if (shape.rail !== undefined && west && x > -RAIL_PORTAL - 2 && Math.abs(z - shape.rail) < CUT_BANK - 0.5) continue;
       n++;
       const s = 0.7 + hash2(i, 4, 71) * 0.6;
+      // (owner's day references, 2026-12-18: mixed woods) on the lower slopes some are broadleaf: a round crown in a
+      // lighter, warmer green, now and then an autumn one, standing among the pines in clumps
+      const broad = h < BROAD_BELOW && valueNoise(x * 0.12, z * 0.12, 61) + hash2(i, 6, 71) * 0.35 > 0.78;
+      // a soft dark patch under each tree on the slope (its shadow, which the backdrop's mountains do not cast)
+      const br = (broad ? 0.62 : 0.5) * s;
+      for (let k = 0; k < 6; k++) {
+        const a0 = (k / 6) * Math.PI * 2;
+        const a1 = ((k + 1) / 6) * Math.PI * 2;
+        const ox = 0.18 * s, oz = 0.12 * s;
+        const p0x = x + ox + Math.cos(a1) * br, p0z = z + oz + Math.sin(a1) * br;
+        const p1x = x + ox + Math.cos(a0) * br, p1z = z + oz + Math.sin(a0) * br;
+        pos.push(x + ox, heightAt(x + ox, z + oz) + 0.04, z + oz, p0x, heightAt(p0x, p0z) + 0.04, p0z, p1x, heightAt(p1x, p1z) + 0.04, p1z);
+        for (let v = 0; v < 3; v++) cols.push(blob.r, blob.g, blob.b);
+      }
+      if (broad) {
+        const pick = hash2(i, 7, 71);
+        const c = pick < 0.1 ? autumn : broadDeep.clone().lerp(broadLight, hash2(i, 5, 71));
+        // a short trunk and a round crown: two six-sided caps over a ring
+        const cy = h + 0.95 * s, rr = 0.55 * s;
+        for (let k = 0; k < 6; k++) {
+          const a0 = (k / 6) * Math.PI * 2;
+          const a1 = ((k + 1) / 6) * Math.PI * 2;
+          const q0x = x + Math.cos(a0) * rr, q0z = z + Math.sin(a0) * rr, q1x = x + Math.cos(a1) * rr, q1z = z + Math.sin(a1) * rr;
+          pos.push(q0x, cy, q0z, x, cy + 0.6 * s, z, q1x, cy, q1z);
+          pos.push(q1x, cy, q1z, x, cy - 0.45 * s, z, q0x, cy, q0z);
+          for (let v = 0; v < 6; v++) cols.push(c.r, c.g, c.b);
+          const t0x = x + Math.cos(a0) * 0.07 * s, t0z = z + Math.sin(a0) * 0.07 * s, t1x = x + Math.cos(a1) * 0.07 * s, t1z = z + Math.sin(a1) * 0.07 * s;
+          if (k % 2 === 0) {
+            pos.push(t0x, h, t0z, t1x, cy - 0.3 * s, t1z, t1x, h, t1z);
+            for (let v = 0; v < 3; v++) cols.push(bark.r, bark.g, bark.b);
+          }
+        }
+        continue;
+      }
       const c = deep.clone().lerp(light, hash2(i, 5, 71) * 0.8);
       // two stacked cones of 6 sides
       for (const [r, y0, y1] of [
@@ -234,13 +289,21 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
           for (let v = 0; v < 3; v++) cols.push(c.r, c.g, c.b);
         }
       }
-      // the trunk's foot as a dark disc is not worth its triangles from up here
     }
     if (pos.length) {
-      const g = new BufferGeometry();
+      let g = new BufferGeometry();
       g.setAttribute('position', new Float32BufferAttribute(pos, 3));
       g.setAttribute('color', new Float32BufferAttribute(cols, 3));
       g.computeVertexNormals();
+      // (Westbay's railway, its trains and the smoking works by the line ride in this same mesh: rail.ts, motion.ts)
+      const rail = shape.city && shape.rail !== undefined ? buildRailway(shape.rail, heightAt) : null;
+      if (rail) {
+        g.setAttribute('aMove', new Float32BufferAttribute(new Float32Array((pos.length / 3) * 4), 4));
+        const both = mergeGeometries([g, rail]);
+        g.dispose();
+        rail.dispose();
+        if (both) g = both;
+      }
       add(g, mats.std);
     }
   }

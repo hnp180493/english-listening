@@ -33,11 +33,11 @@ describe('the faces', () => {
 });
 
 describe('the rhythm', () => {
-  it('lines are texts, at most three', () => {
+  it('lines are texts, at most four', () => {
     expect(splitReply('Hey!\n\n  you  there?\nmiss you')).toEqual(['Hey!', 'you there?', 'miss you']);
-    expect(splitReply('a\nb\nc\nd')).toEqual(['a', 'b', 'c d']);
+    expect(splitReply('a\nb\nc\nd\ne')).toEqual(['a', 'b', 'c', 'd e']);
     expect(splitReply('one line')).toHaveLength(1);
-    expect(MAX_PARTS).toBe(3);
+    expect(MAX_PARTS).toBe(4);
   });
   it('angry: seen and a silence first; every wait is short and ends with the dots', () => {
     const r = rhythmOf('angry', 3);

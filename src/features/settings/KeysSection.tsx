@@ -13,12 +13,17 @@ import {
   SHORTCUT_HINTS,
   SHORTCUT_LABELS,
   setShortcutPrefs,
+  TOWN_PLAY_KEY_DEFAULT,
+  TOWN_RESERVED_KEYS,
+  townKeyOf,
+  townPlayKeyOf,
   useShortcutPrefs,
   withKey,
+  withPlayKey,
   type ShortcutAction,
 } from '../../core/shortcuts';
 import { FoldSection } from './SectionHead';
-import { tl } from '../../i18n';
+import { tl, tr } from '../../i18n';
 
 export const KEYS_SECTION_ID = 'set-keys';
 
@@ -37,6 +42,39 @@ export default function KeysSection() {
   const recording = prefs.on ? recordingState : null;
   const [error, setError] = useState<{ action: ShortcutAction; text: string } | null>(null);
   const changed = Object.keys(prefs.keys).length > 0;
+  // the town's "Chơi" menu key: one plain letter or digit
+  const playKey = townPlayKeyOf(prefs);
+  const [recPlay, setRecPlay] = useState(false);
+  const [playError, setPlayError] = useState<string | null>(null);
+  const onRecordPlay = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (!recPlay) return;
+    if (e.key === 'Tab') {
+      setRecPlay(false);
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat || e.nativeEvent.isComposing) return;
+    if (e.code === 'Escape') {
+      setRecPlay(false);
+      setPlayError(null);
+      return;
+    }
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const k = townKeyOf(e.key);
+    if (!k) {
+      setPlayError('Chọn một chữ cái hoặc chữ số.');
+      return;
+    }
+    const used = TOWN_RESERVED_KEYS[k];
+    if (used) {
+      setPlayError(tl`${k.toUpperCase()} đang dùng cho “${tr(used)}” trong thị trấn.`);
+      return;
+    }
+    setShortcutPrefs(withPlayKey(prefs, k));
+    setRecPlay(false);
+    setPlayError(null);
+  };
 
   const onRecordKey = (e: KeyboardEvent<HTMLButtonElement>, action: ShortcutAction) => {
     if (recording !== action) return;
@@ -192,6 +230,73 @@ export default function KeysSection() {
           </div>
         </>
       )}
+
+      <ul className="set-keys" aria-label="Phím trong thị trấn">
+        <li className="set-keys-item">
+          <div className="set-keys-row">
+            <span className="set-row-text">
+              <span className="set-label" id={`${uid}-play`}>
+                Mở menu Chơi
+              </span>
+              <span className="set-hint">Trong thị trấn và Westbay, khi đang đi dạo.</span>
+            </span>
+            <span className="set-keys-ctl">
+              <button
+                type="button"
+                className={'btn btn-sm set-keys-key' + (recPlay ? ' is-recording' : '') + (playKey ? '' : ' is-empty')}
+                aria-describedby={`${uid}-play`}
+                aria-pressed={recPlay}
+                onClick={() => {
+                  setPlayError(null);
+                  setRecPlay(!recPlay);
+                }}
+                onKeyDown={onRecordPlay}
+                onBlur={() => setRecPlay(false)}
+              >
+                {recPlay ? 'Bấm phím mới…' : playKey ? playKey.toUpperCase() : 'Chưa có phím'}
+              </button>
+              {playKey !== TOWN_PLAY_KEY_DEFAULT && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-icon btn-sm"
+                  title={tl`Về phím mặc định (${TOWN_PLAY_KEY_DEFAULT.toUpperCase()})`}
+                  aria-label={tl`Về phím mặc định (${TOWN_PLAY_KEY_DEFAULT.toUpperCase()})`}
+                  onClick={() => {
+                    setPlayError(null);
+                    setShortcutPrefs(withPlayKey(prefs, undefined));
+                  }}
+                >
+                  <Icon icon={RotateCcw} size={15} />
+                </button>
+              )}
+              {playKey === TOWN_PLAY_KEY_DEFAULT && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-icon btn-sm"
+                  title="Bỏ phím này"
+                  aria-label="Bỏ phím này"
+                  onClick={() => {
+                    setPlayError(null);
+                    setShortcutPrefs(withPlayKey(prefs, null));
+                  }}
+                >
+                  <Icon icon={X} size={15} />
+                </button>
+              )}
+            </span>
+          </div>
+          {recPlay && !playError && (
+            <p className="set-hint set-keys-note" role="status">
+              Bấm một chữ cái hoặc chữ số. Esc để hủy.
+            </p>
+          )}
+          {playError && (
+            <p className="set-keys-error" role="alert">
+              {playError}
+            </p>
+          )}
+        </li>
+      </ul>
     </FoldSection>
   );
 }

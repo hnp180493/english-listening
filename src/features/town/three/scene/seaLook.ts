@@ -152,3 +152,63 @@ export function glintLook(g: GlintIn): { r: number; g: number; b: number; w: num
   const w = clamp(g.strength) * (1 - night) * (1 - 0.85 * cloud) * 0.75;
   return { r: c[0], g: c[1], b: c[2], w };
 }
+
+/** How much of the sky's own light the water gives back at a grazing look (the fresnel term does the rest). */
+export const SKY_ON_SEA = 0.75;
+
+/** sRGB 0 … 1 → linear (the water's light is added before the colour-space step). */
+const lin = (c: number): number => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+
+export interface SeaSkyIn {
+  /** The dome's vault overhead and at the horizon, and its dawn/dusk band (skyDome.ts DomeLook, sRGB 0 … 1). */
+  top: [number, number, number];
+  low: [number, number, number];
+  glow: number;
+  glowColour: [number, number, number];
+  /** Towards the sun as the dome shows it. */
+  sun: { x: number; y: number; z: number };
+}
+
+/**
+ * The sky the sea mirrors (sea.ts): the dome's own top and horizon colours and its coral band, in linear light and
+ * scaled by SKY_ON_SEA, and the sun's bearing on the ground (unit x, z) so the band shows on the water on the sun's
+ * side. The shader looks the colour up by the height of the reflected view, as the dome does (vaultMix).
+ */
+export function seaSkyLook(s: SeaSkyIn): { top: number[]; low: number[]; glow: number[]; sunXZ: [number, number] } {
+  const k = (c: readonly number[]) => c.map((v) => lin(Math.max(0, Math.min(1, v))) * SKY_ON_SEA);
+  const h = Math.hypot(s.sun.x, s.sun.z);
+  const sunXZ: [number, number] = h > 1e-4 ? [s.sun.x / h, s.sun.z / h] : [0, 1];
+  return { top: k(s.top), low: k(s.low), glow: [...k(s.glowColour), Math.max(0, Math.min(1, s.glow))], sunXZ };
+}
+
+/**
+ * The city's lights on night water (owner's night references, 2026-12-18): from the sea, the lit towers lay vertical
+ * streaks of light on the water under them. The shader (sea.ts) needs where the lit city stands and how tall it is:
+ * the middle of the buildings on the island (`size` tiles; a boat or a jetty out on the water is not the city), how far
+ * most of them reach from it (nine in ten: one lone shed at a corner must not spread the streaks over the whole sea)
+ * and a typical tall skyline (the upper sixth's height, so one spire does not stretch every streak). Null when nothing
+ * stands.
+ */
+export const CITY_ON_SEA_MIN_H = 0.6;
+export function cityLightLook(boxes: Iterable<{ min: { x: number; z: number }; max: { x: number; y: number; z: number } }>, size: number): [number, number, number, number] | null {
+  const lots: { x: number; z: number; r: number; h: number }[] = [];
+  for (const b of boxes) {
+    if (b.max.y < CITY_ON_SEA_MIN_H) continue;
+    const x = (b.min.x + b.max.x) / 2, z = (b.min.z + b.max.z) / 2;
+    if (x < 0 || z < 0 || x > size || z > size) continue;
+    lots.push({ x, z, r: Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2, h: b.max.y });
+  }
+  if (lots.length === 0) return null;
+  const at = (v: number[], q: number) => v.sort((a, b) => a - b)[Math.floor((v.length - 1) * q)];
+  const cx = lots.reduce((s, l) => s + l.x, 0) / lots.length;
+  const cz = lots.reduce((s, l) => s + l.z, 0) / lots.length;
+  const r = at(lots.map((l) => Math.hypot(l.x - cx, l.z - cz) + l.r), 0.9);
+  const h = at(lots.map((l) => l.h), 5 / 6);
+  return [cx, cz, r, h];
+}
+
+/** How strong the city's streaks are: none by day, rising with the dark; Westbay's towers more than the town's houses. */
+export function cityLightStrength(night: number, city: boolean): number {
+  const k = Math.max(0, Math.min(1, (night - 0.35) / 0.45));
+  return k * k * (3 - 2 * k) * (city ? 1 : 0.55);
+}

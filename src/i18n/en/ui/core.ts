@@ -241,6 +241,15 @@ const core: Record<string, string> = {
   'Tượng đồng': 'Bronze statue',
   'Tượng bạc': 'Silver statue',
   'Tượng vàng': 'Gold statue',
+  'Đi lên': 'Walk up',
+  'Sang trái': 'Left',
+  'Đi xuống': 'Walk down',
+  'Sang phải': 'Right',
+  'Nói chuyện, lên xe': 'Talk, get on a ride',
+  'Gọi xe': 'Call your ride',
+  'Bản đồ': 'Map',
+  'Thân mật': 'Affection',
+  'Xoay đồ trong nhà': 'Turn furniture at home',
 };
 
 export default core;

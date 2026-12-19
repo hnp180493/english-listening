@@ -354,7 +354,7 @@ no picture file, nothing rendered offline.
 | --- | --- |
 | `TownPage.tsx` | the page: wires the store to the stage, owns "a conversation is open / the build panel is open", plays the celebrations; tells the stage when there is no 3D (`flat`); draws the conversation portraits and makes the sound effects' audio context ahead in idle time; frees the offscreen renderer and the shared character materials, hats and props when it leaves |
 | `engine/` | what is not drawing: `sim.ts` (walking, everyday life, conversations, who stands near whom; tested), `life.ts`, `gait.ts`, `stage.ts` (the page ↔ stage contract: `TownStageProps`, `TownStageHandle`, `Near`, `SafeInsets`…), `draw/overlay.ts` (name tags, bubbles, emotes, the sky: Canvas 2D layers over and under the 3D canvas), `particles.ts`, `palette.ts` (the colours of those layers and `HUD_ART`), `spring.ts` (the camera's easing), `extraDecor.ts` (where the town projects stand). No game rule in it |
-| `three/TownStage3D.tsx` | the stage: the sky canvas, the WebGL canvas, the overlay canvas, input (click / tap to walk, arrows / W A S D, E / Enter / Space, pinch zoom, wheel zoom in full screen, with Ctrl / ⌘ or once the canvas has the keyboard, right-button drag to turn), the handle; a lost graphics context gets 3 s to come back (the town is built again), else the page goes on without the world; with `flat` the same box without the canvases (no 3D): one component either way, so an open panel stays mounted when the world goes |
+| `three/TownStage3D.tsx` | the stage: the sky canvas (kept empty since the sky dome, 2026-12-18), the WebGL canvas, the overlay canvas, input (click / tap to walk, arrows / W A S D, E / Enter / Space, pinch zoom, wheel zoom in full screen, with Ctrl / ⌘ or once the canvas has the keyboard, right-button drag to turn), the handle; a lost graphics context gets 3 s to come back (the town is built again), else the page goes on without the world; with `flat` the same box without the canvases (no 3D): one component either way, so an open panel stays mounted when the world goes |
 | `three/scene/` | `engine3d.ts` (the loop: sim, people, camera, overlay, adaptive quality), `cameraRig.ts` (the camera as pure numbers, tested), `world3d.ts` (the scene: ground, nature, places, lots, props, decorations, projects, lights), `terrain.ts`, `places3d.ts` + `kit.ts` (the thirteen places, the boarding house, construction sites), `props3d.ts` (the fixed things, the decorations, the projects), `nature.ts`, `layout.ts`, `materials.ts`, `palette3d.ts` (colours and the day / night light rigs), `pick3d.ts` (what is under the pointer), `merge.ts`, `coords.ts` |
 | `three/chars/`, `three/characters.ts` | the people and pets (contract `three/contracts.ts`): one skinned toon-shaded body each, faces from one shared atlas, hair styles, the nine hats, the eight pets and the cat, props (cup, can, rod, book), the animation brain (`anim.ts`, tested), portraits |
 | `three/offscreen.ts`, `three/thumbs.ts`, `three/loot3d.ts` | the 3D pictures shown outside the stage, all drawn by ONE shared offscreen renderer and copied onto 2D canvases (a browser keeps only a few WebGL contexts): portraits (`chars/portrait.ts`), the build panel's thumbnails, what an egg hatched and the wardrobe's live preview |
@@ -2633,7 +2633,7 @@ The owner first said text was enough, then: "mỗi người nên một giọng v
 
 Owner: "thêm các wheel thân mật vào đi … ôm hun hít". Beside the one the learner is with (dating, engaged, married;
 within 1.3 tiles, read from the stage a few times a second: `affection/affectionModel.ts usePartnerNear`) or with a child
-walking along, a "Thân mật" button beside the main one (and the key F) opens a wheel of acts round them
+walking along, a "Thân mật" button beside the main one (and the key Q: F until 2026-12-19, when F became the "Chơi" menu's key, changeable in Cài đặt → Phím tắt) opens a wheel of acts round them
 (`affection/AffectionWheel.tsx`; 1–7 pick, Esc / F close; with several, the name in the middle switches who).
 
 - **Rules** (`core/town/affection.ts`, tested): partner: Ôm, Hôn má, Hôn (engaged / married), Nắm tay, Tựa vai, Bế bổng
@@ -3366,7 +3366,7 @@ and the backdrop's sea, so the two read as one. Its numbers are pure and tested 
 - **light**: glitter where the sun (by night the moon) is reflected off the wavelets towards the eye, in the hour's
   colour (`Shared.glint` / `glintColour`, set by `world3d.ts paintGlint` from `glintLook`: warm white at noon, gold at
   dawn and dusk, silver from the moon, none at the hand-over, little under cloud), and the sky's colour on the far
-  water at a grazing look (fresnel, the weather's `uSkyRefl`). The material itself is rough (0.72): with a smooth one
+  water at a grazing look (fresnel; since 2026-12-18 the dome's own colours, see "The sea mirrors the dome" below). The material itself is rough (0.72): with a smooth one
   the sun's own specular off the waved normal glared white over the whole sea and the lakes at dusk. The glitter is
   physical, so it shows only on the side of the light: with the default camera the noon sun and much of the moon's
   arc are behind the viewer and the water shows its colours and waves without a glitter path;
@@ -3886,7 +3886,7 @@ So that the hour reads in the light and the weather on the ground, as in GTA:
   basis)`). `shadowSnap.test.ts` checks the snapping for directions all through the day and that two real minutes of
   frames make a few dozen steps, each held for over a hundred frames. A step itself moves shadow edges by less than a
   texel once; whether that is seen in motion only the owner can say.
-- **The sky's colour** (`scene/skyLook.ts`, pure, tested): the sky canvas still paints its day and night palettes, now
+- **The sky's colour** (`scene/skyLook.ts`, pure, tested): the sky dome (below) lays its day and night palettes, now
   tinted by the hour and the weather: pink and gold at the horizon at dawn and dusk, grey under cloud, darker in the
   rain, thicker grey shapes, no stars through cloud. From the usual camera the sky shows only at the island's far
   edges and in a wide view.
@@ -4334,6 +4334,147 @@ night or missing the last bus on purpose, the partner and children never come he
 on the software renderer (`.assets-try/previews/hideout-*`); nobody has walked into it by hand, watched the dip, heard a
 line of the tape, or tried it on a phone. 800 xu and "an hour of the game" are guesses to tune with real play. The
 English strings were written by the same model that wrote the code.
+
+### The sky dome and lighter far-off trees (2026-12-18)
+
+- **The sky is a dome on the GPU** (`scene/skyDome.ts`, `domeLook` pure and tested in `skyDome.test.ts`), in place of
+  the 2D sky canvas behind a see-through WebGL canvas (repainted 15 times a second, two canvases while the night came
+  in). One sphere round the camera, its turn only, written at the far end of the depth range (`z = 0.99999 w`) and drawn after
+  everything opaque: wherever the town covers it the GPU skips it, so the follow camera (which sees almost no sky)
+  pays next to nothing. It shows, from what the town already knows: the palettes' top and horizon colours along the
+  height of the VIEW (a tilted cinema shot now has its horizon where the land ends), the horizon colour kept to a thin band
+  (`vaultMix`: past half the top's colour by 7° up) so a camera looking down on the town still sees blue at noon; the sun as a disc with a glow,
+  lowered to the horizon as its light fades at dawn and dusk (`skySun`: the shadows' sun never goes under 14°); the
+  coral band on the sun's side at dawn and dusk; the moon's disc and halo and twinkling stars at night (none through
+  cloud or rain); a few drifting wisps of cloud, more and greyer under cloud; the town's warm light just over the
+  horizon at night; under the horizon the mist's own colour (the shared `fogColour`), so the edge of the map fades into
+  the air as far things do. Colours go in as sRGB and come out untouched (no tone mapping), as the canvas painted them.
+  Rooms keep their own backdrop. The shader is checked to compile with glslang outside the repo; it has not been seen
+  on a screen by an agent (no WebGL where it was made).
+- **Far-off trees are lighter** (`nature.ts treeGeometry(kind, far)`, `treeLod`, `lod`): each cell of trees has a
+  second instanced mesh in a far shape (fewer sides to each lobe and trunk; no branches, blossom flowers, coconuts or
+  palm rings: 0.3 to 0.6 of the triangles) sharing the same matrices and colours, shown instead once the cell's nearest
+  edge is further off than where a tree is about 40 px tall (`treeLod(viewH, fov)`, with a little slack so a cell does
+  not flicker on the line). Grass tufts and flowers stop a little further out (`TUFT_LOD`). From the follow camera all
+  the trees in view are near (nothing changes there); a wide view of the whole map (counted in node, the scene built
+  without a GPU) drew 41% fewer triangles in the town (962k → 563k) and 51% fewer in Westbay (1.28M → 633k), and 30%
+  / 28% fewer draw calls (the far grass).
+
+### Roofs from above and two new heroes (2026-12-18)
+
+Owner, next to AFK City: "nhà/toà nhà/landmark, công trình đặc biệt". Westbay only.
+
+- **Roofs** (`midrise.ts`): a low block (up to `HIP_MAX_STOREYS` 3) standing alone wears a tiled hip roof about half
+  the time (terracotta, slate, copper green or brown; a ridge along its longer side, eaves out by `EAVE`, a darker
+  fascia, now and then a chimney through it) instead of a parapet and roof clutter, and costs fewer triangles. Of the
+  flat roofs about a third are a pale membrane rather than the look's dark deck, about a fifth are planted (a green bed
+  and a few planters) and about a quarter carry rows of dark blue solar panels (split round the stair hut, no AC boxes
+  or tank among them). Tested in `midrise.test.ts` (shares, inside the tiles, faces up).
+- **Two heroes** (`landmarks.ts`, `landmarks3d.ts`), designed for this town: the Sky Garden (north-east, past the road
+  out at x 74): two glass towers of unequal height joined at 24 tiles up by a glazed bridge whose underside steps like
+  an arch and whose roof is a lawn with trees, lit underneath at night; the Terraces (west, between the Needle and the
+  road out at z 31): a round glass tower whose planted terrace turns half a radian each floor so the green climbs it
+  like a stair, a lit ring every third floor, a planted crown and a beacon. Seen only (outside the map, no colliders);
+  the far city leaves their ground clear (`heroKeep`); their lights get the night halo (`heroLights`).
+- Seen by nobody on a screen: an agent only rendered the geometry flat-shaded on the CPU (no facade shader).
+
+### The sea mirrors the dome (2026-12-18)
+
+- The sea's sky sheen was one flat colour (the weather's `uSkyRefl`, the palette's top). It now looks the sky up the way the
+  dome draws it: `Shared.seaSky` holds the dome's top and horizon colours and its dawn/dusk band (`seaLook.ts
+  seaSkyLook`: linear light, times `SKY_ON_SEA` 0.75) and the sun's bearing, set with the dome in `TownScene.setSky`.
+- The shader reflects the view off a gentler copy of the waved normal, takes the height of that ray through the same
+  curve as the dome (`vaultMix`), and adds the coral band on the sun's side. A sunset now lays pink and gold streaks on
+  the water towards the sun; the far sea pales into the horizon at noon; at night it stays the dark navy it was.
+- Same cost: four uniforms, a dozen arithmetic lines a pixel, no texture, no extra pass.
+
+### Warm groves (2026-12-18)
+
+- Some groves of round trees turn gold, amber and rust (`nature.ts crownTint`, `isWarm`): about one grove in four
+  (`GROVE` 9 tiles, `WARM_GROVES`), most of its round trees, so the warm ones stand together, not one here and there.
+- A crown lands on its colour because the tree's instance colour is the target over the crown's own green (linear light,
+  per channel, up to 6×). The trees have their own material (`mats.tree`): the sway, and the instance colour on the
+  crown only; the trunk and branches (`aBark` = 1 in `treeGeometry`, the vertices added before the crown) stay brown.
+- Same cost: no new mesh or draw call (the colour rides in the instance colour the trees already had), one float a vertex.
+
+### Night lights (2026-12-18)
+
+From the owner's night references (a lit city over dark water). None of it adds a mesh or a draw call.
+
+- Bulbs glow in their own colours (`mats.bulb` reads the vertex colour): gold lamps stay gold, the deco strings blue,
+  green and pink. The red ones (`isRedBulb`) pulse, so tall structures carry aircraft lights.
+- About three blocks in ten of three storeys or more have a lit strip round the roof's edge (`midrise.ts`,
+  `Facades.accent`, `aFacade.x` = −1): a trim by day, its colour glowing at night.
+- A fifth more windows are lit at night than in round 4 (`fcOff`, the punched windows' share).
+- The sea mirrors the lit city as vertical streaks (`sea.ts`, `Shared.cityLight`; `seaLook.ts cityLightLook` gives
+  the middle of the island's buildings, how far nine in ten of them reach and a tall-ish skyline). The reflected view
+  is followed to the city; how far to one side of its middle it passes picks a column of light, lit or dark, warm or
+  cool, so the light runs down the screen as a streak and the waves break it into dashes. Westbay full, the town at
+  about half (`cityLightStrength`).
+- **No flicker (owner, 2026-12-18: "mấy cái đèn đừng gây bug đó, từng có bug lấp loé nhức mắt xảy ra rồi").**
+  - The red lights rise and fall together, once every 3.2 s (`RED_PULSE_S`), between 0.35 and 1.1 (`redPulse`): a
+    raised cosine squared, never dark, never a hard on/off; still under reduced motion. They used to blink each on
+    its own beat, with the beat taken from where a pixel lies, so one light could split into two halves.
+  - A roof strip under about two pixels dims to a fifth (`ACCENT_STRIP`, `fwidth` of the world position), so a lit
+    line too thin to draw does not crawl along the skyline as the camera moves. Its bottom sits on the parapet's top
+    and is covered by its own top: no face shares a plane with another that shows.
+  - The sea's streaks: every edge is a soft ramp; a column fades to nothing at its edges, so the next column's own
+    colour and height take over where nothing shows; the waves move them less (0.5 sideways, 0.8 up and down); and
+    once a column is under about four pixels (`seaPix`) the columns give way to their mean glow.
+  - The stars twinkle by a fifth at most, under half a beat a second.
+  - The hour moves the city lights and Westbay's air without a jump (`cityLightStrength`, `cityAir`: tested in
+    steps of a thousandth). Nothing here draws a random number per frame.
+- Clouds by night are moonlit silver-blue on top (`clouds.ts NIGHT_TOP`), and a clear night keeps a few more of them
+  (`NIGHT_FULLER`).
+- Westbay's sea has a container quay with two red cranes (`seaLandmarks.ts quay`), the first ship alongside under their
+  booms, in the sea landmarks' one mesh.
+- Not seen in the game: checked by tests and CPU sketches only (`night-water.png`, `night-westbay.png`).
+
+### Day and dawn (2026-12-18)
+
+From the owner's day and dawn references. None of it adds a mesh or a draw call.
+
+- Westbay's air (`skyLook.ts cityAir`): a little more far haze by day (`CITY_HAZE` 0.2, was 0.16), so the far blocks
+  fade into a pale warm air; at dawn and dusk the haze turns peach (`CITY_PEACH`).
+- Fields (`fields.ts`): past the far city's fringe the flat ground is a patchwork of plots (wheat, greens, ploughed
+  earth, mustard), tilted off the street grid, painted into the far ground's vertex colour.
+- Mixed woods on the range (`backdrop.ts`): on the lower slopes clumps of broadleaf trees stand among the pines, now and
+  then an autumn one, and every tree has a dark patch under it on the slope (`TREE_BLOB`), in the pines' one mesh.
+- An old islet off Westbay's harbour (`seaLandmarks.ts oldIslet`): a white chapel with a slate spire, a brick clock
+  tower with a copper cap, a stone needle, trees and a landing; our own design.
+- Not seen in the game: checked by tests and a CPU sketch only (`day-westbay.png`).
+
+### Things that move, far ridges, a plane, the beach (2026-12-18)
+
+From the owner's references (cranes at work, a train out of the city, smoke, hills behind hills, a contrail, a beach of
+palms). No new draw call: Westbay draws six fewer than before.
+
+- **Motion in the vertex shader** (`motion.ts`): a piece of merged geometry can carry `aMove` (shuttle, loop or puff)
+  and the town's shared material (`addMotion`) moves it by the clock, with no mesh or CPU work of its own. `Merge.move`
+  marks the pieces added after it, turned and scaled by the piece's `base`. Every motion is smooth and slow, with
+  nothing drawn at random per frame, and still under reduced motion (`uSway` 0). `movedAt` is the same sum in JS, for
+  the tests and the sketches.
+- **The cranes** (`seaLandmarks.ts`): each red crane rolls along the quay and back (`CRANE_ROLL`), its trolley and
+  hanging box running along the boom as well (`TROLLEY_RUN`), each crane at its own slow pace (`CRANE_PERIODS`, 46 s and
+  58 s).
+- **The railway out of Westbay** (`rail.ts`, `CITY_RANGE.rail`): a station shed at the edge of the far city, two tracks
+  on a low bank west across the fields (`BED`) through a level cutting in the hills (`range.ts`, `RAIL_PORTAL`), into a
+  tunnel. A train goes out on one track and another comes in on the other, half a run apart (`TRAIN_PERIOD` 48 s); each
+  starts again only while it is wholly inside the shed or the tunnel, so nothing is seen to jump. A small brick works by
+  the line has two chimneys, their smoke puffs growing out of nothing and shrinking back to nothing as they rise and
+  drift (`PUFFS`, `PUFF_PERIOD`). It all rides in the backdrop's pine mesh. The town has no railway.
+- **Far ridges** (`skyDome.ts`): two lines of hills low on the horizon on the land's side, the far one paler, sinking
+  into the sea's horizon on the other two sides (`ridgeHeight`, `ridgeLand`). Their tops are sums of sines with whole
+  frequencies, soft-edged by the pixel's own size; they hide the stars, the sun and the moon behind them. In the dome's
+  one draw call.
+- **A plane now and then** (`skyDome.ts planeAt`): one flight every 170 s, crossing low over the horizon for about 70 s,
+  with a contrail that widens and fades behind it; by day in a clear sky only. Each flight's bearing and height come
+  from its own number, and it fades in and out at the ends of its crossing. At least a pixel wide and dimmed to the
+  same light when smaller, so a far plane is a steady speck.
+- **The beach belt** (`data/cityWorld.ts`): palms every few tiles along Westbay's east and south shores, a sparser second
+  line behind them, on sand only. Palms are grouped in bigger cells (`nature.ts PALM_CELL`), so the whole beach is a
+  few instanced draws.
+- Not seen in the game: checked by tests and CPU sketches only (`final-west-by-hour.png`, `final-east-beach.png`).
 
 ## 28. Westbay's streets: traffic, lights, police and the scanner (2026-11-27)
 

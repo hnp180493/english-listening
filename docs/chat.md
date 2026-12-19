@@ -365,7 +365,7 @@ Owner: "chat giờ thể hiện tâm trạng và nó ảnh hưởng đến cả 
 - a quiet line under the name with the reason ("Đang giận: bạn lỡ hẹn hôm qua"), the mood's word in the people list; nothing when
   calm. A 64px face beside a reply only where the kind of face changes (`core/chat/rhythm.ts faceChanges`);
 - the AI may answer with any of the 27 faces (`readMood` takes near words, anything else is `neutral`; old messages load);
-- the reply's lines are separate texts (at most 3, the last carries the face, the photo and the ▶ of the whole answer). The rhythm is
+- the reply's lines are separate texts (at most 4 since 2026-12-19, the prompt asking for one to four short texts; the last carries the face, the photo and the ▶ of the whole answer). The rhythm is
   the mood's (`rhythmOf`): cross = "Đã xem", a silence, typing that stops; at most 3 s, a tap skips it, an error shows at once,
   reduced motion has none. All from the ONE answer of one request;
 - `ChatContext.feeling` (`core/chat/moodPrompt.ts`): HOW YOU FEEL NOW in the system prompt, with what making up takes, and never

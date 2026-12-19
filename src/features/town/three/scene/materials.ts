@@ -2,10 +2,11 @@
 // geometry, the glass of windows and the bulbs of lamps (they glow at night), the swaying material of trees, tufts
 // and flowers, and the animated water. Time and sway come in as shared uniforms set once a frame.
 
-import { AdditiveBlending, Color, Vector4, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, type IUniform, type Material, type WebGLProgramParametersWithUniforms } from 'three';
+import { AdditiveBlending, Color, Vector2, Vector4, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, type IUniform, type Material, type WebGLProgramParametersWithUniforms } from 'three';
 import { C } from './palette3d';
 import { addWeather, makeWeatherUniforms, type WeatherUniforms } from './weather3d';
 import { makeSeaMaterial } from './sea';
+import { MOVE_VERTEX } from './motion';
 
 export interface Shared {
   time: IUniform<number>;
@@ -59,6 +60,17 @@ export interface Shared {
   glintColour: IUniform<Color>;
   /** 1 in Westbay: at night only some windows are lit, each its own warm or cool white (the glass's own number, Merge seed); 0 in the town: all alike. */
   winVar: IUniform<number>;
+  /**
+   * The sky the sea mirrors (sea.ts, seaLook.ts seaSkyLook; world3d.ts setSky sets it from the dome): the vault
+   * overhead and at the horizon (linear), the dawn/dusk band (rgb linear, w = how strong) and the sun's bearing on the
+   * ground (x, z unit).
+   */
+  seaSky: { top: IUniform<Color>; low: IUniform<Color>; glow: IUniform<Vector4>; sun: IUniform<Vector2> };
+  /**
+   * The lit city the night sea mirrors as streaks (sea.ts; seaLook.ts cityLightLook / cityLightStrength; world3d.ts
+   * sets it): at = centre x, z, reach, skyline height; k = how strong now (0 by day).
+   */
+  cityLight: { at: IUniform<Vector4>; k: IUniform<number> };
 }
 
 /** The water's colour at the shoreline and out in the middle (terrain.ts paints between them; the shader reads it back). */
@@ -79,6 +91,11 @@ export interface Materials {
   bulb: MeshStandardMaterial;
   /** Trees, bushes, tufts and flowers (instanced): sway with the wind. */
   sway: MeshStandardMaterial;
+  /**
+   * The trees (nature.ts buildTrees): the sway, and each tree's own colour (its instance colour) on the crown only, the
+   * trunk left brown (the geometry's `aBark` = 1), so a crown can turn gold or rust without a red trunk.
+   */
+  tree: MeshStandardMaterial;
   /** The small water of props (a fountain, a well, the creek above the falls). */
   water: MeshStandardMaterial;
   /** The sea and the lakes (terrain.ts, backdrop.ts): coloured by the distance from land in its vertex colour (sea.ts). */
@@ -280,12 +297,13 @@ float fcBox(float x, float a, float b, float w) {
         fcGlass = mix(fcGlass, vec3(0.03, 0.045, 0.08) + fcWall * 0.05 + fcSky * (0.12 + 0.3 * fcFr), fcDark);
         float fcWallK = mix(1.0, mix(0.14, 0.09, fcFar), fcDark);
         diffuseColor.rgb = mix(fcFrame * fcSp * (0.8 + 0.2 * smoothstep(0.0, 1.5, vWxW.y)) * fcWallK, fcGlass, fcWin);
-        // at night: which windows are lit (round 4's shares: about a quarter, more low down and early; offices by
+        // at night: which windows are lit (round 4's shares, a fifth more since the owner's night references of 2026-12-18:
+        // about a third, more low down and early; offices by
         // whole floors, flats and shops by rooms of two windows). Each is a step on a number fixed to that window,
         // so nothing flips while the camera moves; far off, the share lit stands for them.
         float fcLow = 1.0 + 0.7 * (1.0 - smoothstep(0.0, 7.0, vWxW.y));
-        float fcOff = 0.3 * smoothstep(0.0, 0.45, uNightF) * (1.0 - 0.45 * smoothstep(0.6, 1.0, uNightF)) * fcLow;
-        float fcProb = fcStyle > 3.5 ? fcOff * 0.9 : fcStyle > 2.5 ? mix(0.2, 0.5, uNightF) : fcStyle > 1.5 ? mix(0.35, 0.7, uNightF) : fcCurtain ? fcOff : mix(0.04, 0.17, smoothstep(0.0, 0.7, uNightF)) * fcLow;
+        float fcOff = 0.36 * smoothstep(0.0, 0.45, uNightF) * (1.0 - 0.45 * smoothstep(0.6, 1.0, uNightF)) * fcLow;
+        float fcProb = fcStyle > 3.5 ? fcOff * 0.9 : fcStyle > 2.5 ? mix(0.2, 0.5, uNightF) : fcStyle > 1.5 ? mix(0.35, 0.7, uNightF) : fcCurtain ? fcOff : mix(0.05, 0.21, smoothstep(0.0, 0.7, uNightF)) * fcLow;
         float fcOn3 = step(fcH2, 0.03);
         float fcOn80 = step(fcH2, 0.8);
         float fcFl = step(fcHf, fcProb * 1.1);
@@ -308,10 +326,27 @@ float fcBox(float x, float a, float b, float w) {
         fcEmit += fcCol * 0.04 * fcFar * fcDark * vFacade.z;
         // the street's light spilling up the walls, warm, fading by the sixth tile
         fcEmit += vec3(1.0, 0.55, 0.2) * 0.06 * (1.0 - smoothstep(0.0, 7.0, vWxW.y)) * fcDark;
+      } else if (vFacade.x < -0.5) {
+        // an accent light (Facades.accent: a lit strip round a roof's edge): a trim in its colour by day, its colour
+        // glowing at night (2026-12-18, owner's night reference: lit tops and edges)
+        // (a strip a few hundredths of a tile tall is under a pixel from afar, and a lit line under a pixel crawls and
+        // twinkles as the camera moves: below about two pixels it dims to a faint trace, owner 2026-12-18 on flicker)
+        float fcPx = max(length(fwidth(vWxW)), 1e-4);
+        fcEmit = diffuseColor.rgb * 1.5 * mix(0.2, 1.0, smoothstep(0.8, 2.2, ${glf(ACCENT_STRIP)} / fcPx));
+        diffuseColor.rgb *= mix(1.0, 0.3, smoothstep(0.1, 0.7, uNightF));
       }`,
     )
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, fcWin);')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fcEmit * smoothstep(0.06, 0.5, uNightF) * 1.15;');
+}
+
+/** The pieces that move by the clock (motion.ts: cranes, a train, smoke), in the town's shared material. */
+function addMotion(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
+  shader.uniforms.uTime = shared.time;
+  shader.uniforms.uSway = shared.sway;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec4 aMove;\nuniform float uTime;\nuniform float uSway;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVE_VERTEX);
 }
 
 /** Add the wind to a material's vertex shader: higher vertices move more, each instance at its own moment. */
@@ -335,6 +370,84 @@ function addSway(shader: WebGLProgramParametersWithUniforms, shared: Shared): vo
       transformed.x += sin(swayP) * swayK;
       transformed.z += cos(swayP * 0.85 + 1.3) * swayK * 0.7;`,
     );
+}
+
+/**
+ * The bulbs' light (2026-12-18, owner's night reference: red lights on the tall things, coloured lights): each glows in
+ * its own vertex colour, not one warm white for all; a red one (aviation red: red, little green) pulses.
+ *
+ * The pulse is slow and soft on purpose (owner 2026-12-18: "mấy cái đèn đừng gây bug đó, từng có bug lấp loé nhức mắt"):
+ * one smooth rise and fall every RED_PULSE_S seconds (a third of a hertz, far under the rates that strain the eye), never
+ * dark and never a hard on/off, and every red light in step, so no light can split across two phases. Under reduced
+ * motion (uSway 0) it holds still. `redPulse` is the same curve in TypeScript, for the tests.
+ */
+/** How tall a roof's lit strip is (midrise.ts ACCENT_H): the facade shader dims it once it is under about two pixels. */
+export const ACCENT_STRIP = 0.035;
+export const RED_PULSE_S = 3.2;
+export const RED_PULSE_LOW = 0.35;
+export const RED_PULSE_HIGH = 1.1;
+export const RED_PULSE_STILL = 0.8;
+/** The red lights' brightness at time t (seconds): a raised cosine squared, from RED_PULSE_LOW to RED_PULSE_HIGH. */
+export function redPulse(t: number): number {
+  const k = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / RED_PULSE_S);
+  return RED_PULSE_LOW + (RED_PULSE_HIGH - RED_PULSE_LOW) * k * k;
+}
+/** A number as a GLSL float literal. */
+const glf = (n: number) => {
+  const r = Number(n.toFixed(4));
+  return Number.isInteger(r) ? `${r}.0` : `${r}`;
+};
+export const BULB_VERTEX = /* glsl */ `
+#include <worldpos_vertex>
+vBulbW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+`;
+export const BULB_LIGHT = /* glsl */ `
+#include <emissivemap_fragment>
+{
+  float bRed = step(0.7, vColor.r) * (1.0 - smoothstep(0.18, 0.3, vColor.g));
+  float bK = 0.5 - 0.5 * cos(6.2831853 * uTime / ${glf(RED_PULSE_S)});
+  float bOn = ${glf(RED_PULSE_LOW)} + ${glf(RED_PULSE_HIGH - RED_PULSE_LOW)} * bK * bK;
+  totalEmissiveRadiance *= vColor.rgb * mix(1.0, mix(${glf(RED_PULSE_STILL)}, bOn, uSway), bRed);
+}
+`;
+
+/** Whether a bulb (linear vertex colour) is a red aviation light that blinks: the same test as BULB_LIGHT. */
+export function isRedBulb(c: { r: number; g: number }): boolean {
+  return c.r >= 0.7 && c.g < 0.24;
+}
+
+function addBulb(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
+  shader.uniforms.uTime = shared.time;
+  shader.uniforms.uSway = shared.sway;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vBulbW;')
+    .replace('#include <worldpos_vertex>', BULB_VERTEX);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uSway;\nvarying vec3 vBulbW;')
+    .replace('#include <emissivemap_fragment>', BULB_LIGHT);
+}
+
+/**
+ * A tree's own colour on its crown only: the instance colour, not on the vertices the geometry marks as bark (nature.ts
+ * treeGeometry `aBark`). Every tree geometry carries the attribute (0 where there is no trunk to keep).
+ */
+export const BARK_VERTEX = /* glsl */ `
+#if defined( USE_COLOR_ALPHA )
+  vColor = color;
+#elif defined( USE_COLOR )
+  vColor = vec4(color, 1.0);
+#else
+  vColor = vec4(1.0);
+#endif
+#ifdef USE_INSTANCING_COLOR
+  vColor.rgb *= mix(instanceColor.rgb, vec3(1.0), aBark);
+#endif
+`;
+
+function addBark(shader: WebGLProgramParametersWithUniforms): void {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute float aBark;')
+    .replace('#include <color_vertex>', BARK_VERTEX);
 }
 
 /**
@@ -407,15 +520,16 @@ function addWater(shader: WebGLProgramParametersWithUniforms, shared: Shared): v
 }
 
 export function makeMaterials(): Materials {
-  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, tunnel: { value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, weather: makeWeatherUniforms(), facadeLite: { value: 0 }, glowWin: { value: 0 }, moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 } };
+  const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, tunnel: { value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, weather: makeWeatherUniforms(), facadeLite: { value: 0 }, glowWin: { value: 0 }, moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 }, seaSky: { top: { value: new Color(0, 0, 0) }, low: { value: new Color(0, 0, 0) }, glow: { value: new Vector4(0, 0, 0, 0) }, sun: { value: new Vector2(0, 1) } }, cityLight: { at: { value: new Vector4(0, 0, 1, 0) }, k: { value: 0 } } };
   // dithering OFF — three's default screen dither crawled as salt-and-pepper on night walls (owner 2026-12-11)
   const std = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, dithering: false });
   std.onBeforeCompile = (s) => {
     addHoles(s, shared);
     addWeather(s, shared.weather, { wet: true, shade: true, mist: true });
     addFacade(s, shared);
+    addMotion(s, shared);
   };
-  std.customProgramCacheKey = () => 'town-std-nightflat7';
+  std.customProgramCacheKey = () => 'town-std-nightflat8';
   const hot = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, emissive: '#fff4dc', emissiveIntensity: 0.14, dithering: false });
   hot.onBeforeCompile = (s) => {
     addHoles(s, shared);
@@ -443,7 +557,11 @@ export function makeMaterials(): Materials {
     paintGlass(mat, g);
     return mat;
   };
-  const bulb = new MeshStandardMaterial({ color: '#fff4d6', emissive: GLOW, emissiveIntensity: 0.2, roughness: 0.4 });
+  // (each bulb glows in its own vertex colour: the string lights' blue, green, pink and gold, the arena's cool ring, the
+  // red lights on the tall things, which blink; addBulb)
+  const bulb = new MeshStandardMaterial({ vertexColors: true, color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.2, roughness: 0.4 });
+  bulb.onBeforeCompile = (s) => addBulb(s, shared);
+  bulb.customProgramCacheKey = () => 'town-bulb-colour1';
   const sway = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
   sway.onBeforeCompile = (s) => {
     addSway(s, shared);
@@ -452,6 +570,15 @@ export function makeMaterials(): Materials {
   };
   sway.dithering = false;
   sway.customProgramCacheKey = () => 'town-sway-nightflat7';
+  const tree = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+  tree.onBeforeCompile = (s) => {
+    addSway(s, shared);
+    addBark(s);
+    addHoles(s, shared);
+    addWeather(s, shared.weather, { shade: true, mist: true });
+  };
+  tree.dithering = false;
+  tree.customProgramCacheKey = () => 'town-tree-bark1';
   const water = new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.0, transparent: true, opacity: 1, depthWrite: false });
   water.onBeforeCompile = (s) => {
     addWater(s, shared);
@@ -481,7 +608,7 @@ export function makeMaterials(): Materials {
   };
   fish.customProgramCacheKey = () => 'town-fish';
   const halo = new MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
-  const all: Material[] = [std, hot, faded, bulb, sway, water, sea, fish, halo];
+  const all: Material[] = [std, hot, faded, bulb, sway, tree, water, sea, fish, halo];
   return {
     shared,
     std,
@@ -490,6 +617,7 @@ export function makeMaterials(): Materials {
     glass,
     bulb,
     sway,
+    tree,
     water,
     sea,
     fish,

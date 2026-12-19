@@ -3353,6 +3353,7 @@ const city: Record<string, string> = {
   'Trò chơi gắn với một nơi (quầy cà phê, câu cá, nông trại…) ở dưới thị trấn.': 'Games tied to a place (the café counter, fishing, the farm…) are down in the town.',
   'Sửa xe ở gara': 'Repair the car at the garage',
   'Gara sửa xe': 'Repair garage',
+  'Chơi ({})': 'Play ({0})',
 };
 
 export default city;

@@ -6,6 +6,9 @@
 // (Twist was removed 2026-12-11: it sat stuck to the Arena.)
 // This file is the numbers (positions, sizes), pure and tested; landmarks3d.ts makes the shapes.
 // (The big wheel and the statue island, which Westbay already had, stand where they did.)
+// Two more (2026-12-18, owner: "landmark, công trình đặc biệt"): the Sky Garden, two glass towers of unequal height joined
+// high up by an arched bridge planted with trees, north-east; the Terraces, a round tower whose planted balconies turn
+// a little at every floor so they climb it like a stair, on the west side between the Needle and the Pillar.
 
 import { FLOOR } from './towerShapes';
 
@@ -60,7 +63,26 @@ export interface Bridge {
   pylons: readonly number[];
   pylonH: number;
 }
-export type Hero = Needle | Arena | Twist | Pillar | Bridge;
+export interface SkyGarden {
+  kind: 'garden';
+  x: number;
+  z: number;
+  /** The two towers: offset along x from the middle, half their side, their tops. */
+  towers: readonly { dx: number; half: number; top: number }[];
+  /** The bridge between them: its floor and its roof (the garden on it). */
+  bridge: { y0: number; y1: number };
+}
+export interface Terraces {
+  kind: 'terraces';
+  x: number;
+  z: number;
+  /** The core's radius, the floors (each `floor` tall) and how far each terrace turns from the one below (radians). */
+  r: number;
+  floors: number;
+  floor: number;
+  turn: number;
+}
+export type Hero = Needle | Arena | Twist | Pillar | Bridge | SkyGarden | Terraces;
 
 export const HEROES: readonly Hero[] = [
   // crown half ≥ 2.2: a thinner tip reads as "nhà tăm que" from cinema (owner 2026-12-11)
@@ -70,13 +92,22 @@ export const HEROES: readonly Hero[] = [
   // keep box a bit wider for the fat shaft (was reading as a matchstick from cinema)
   { kind: 'pillar', x: -10, z: 46, pod: 41, top: 62 },
   { kind: 'bridge', x: 24, z0: 61.2, z1: 150, deck: 2.4, width: 3.2, pylons: [88, 120], pylonH: 17 },
+  // north-east, past the road out at x 74
+  { kind: 'garden', x: 85, z: -16, towers: [{ dx: -4, half: 2.0, top: 40 }, { dx: 4, half: 1.8, top: 31 }], bridge: { y0: 24, y1: 26.6 } },
+  // west, between the Needle and the road out at z 31
+  { kind: 'terraces', x: -19.5, z: 14, r: 3.2, floors: 13, floor: 2.1, turn: 0.5 },
 ];
+
+/** How far a terrace reaches out past the Terraces' core, and how far its middle stands off the tower's axis. */
+export const TERRACE_OUT = 1.3;
 
 /** The tallest tower the city had before the heroes (a 34-storey one, towers.ts FLOOR a storey). */
 export const TALLEST_TOWER = 34 * FLOOR;
 
 /** How high a hero stands (tiles). */
 export function heroTop(h: Hero): number {
+  if (h.kind === 'garden') return Math.max(...h.towers.map((t) => t.top)) + 3;
+  if (h.kind === 'terraces') return h.floors * h.floor + 4;
   return h.kind === 'needle' ? h.spire : h.kind === 'arena' || h.kind === 'twist' ? h.top : h.kind === 'pillar' ? h.top : h.deck + h.pylonH;
 }
 
@@ -88,6 +119,15 @@ export function heroKeep(): { x0: number; z0: number; x1: number; z1: number }[]
     else if (h.kind === 'arena') out.push({ x0: h.x - h.r - 2, z0: h.z - h.r * h.squash - 2, x1: h.x + h.r + 2, z1: h.z + h.r * h.squash + 2 });
     else if (h.kind === 'twist') out.push({ x0: h.x - h.half - 2, z0: h.z - h.half - 2, x1: h.x + h.half + 2, z1: h.z + h.half + 2 });
     else if (h.kind === 'pillar') out.push({ x0: h.x - 7, z0: h.z - 7, x1: h.x + 7, z1: h.z + 7 });
+    else if (h.kind === 'garden') {
+      const x0 = Math.min(...h.towers.map((t) => t.dx - t.half));
+      const x1 = Math.max(...h.towers.map((t) => t.dx + t.half));
+      const hz = Math.max(...h.towers.map((t) => t.half));
+      out.push({ x0: h.x + x0 - 2, z0: h.z - hz - 2, x1: h.x + x1 + 2, z1: h.z + hz + 2 });
+    } else if (h.kind === 'terraces') {
+      const r = h.r + TERRACE_OUT + 2;
+      out.push({ x0: h.x - r, z0: h.z - r, x1: h.x + r, z1: h.z + r });
+    }
   }
   return out;
 }
@@ -110,6 +150,12 @@ export function heroLights(): { x: number; y: number; z: number; size: number }[
       for (let i = 1; i <= 4; i++) out.push({ x: h.x, y: (h.top * i) / 5, z: h.z, size: 3.5 });
     } else if (h.kind === 'pillar') {
       out.push({ x: h.x, y: h.pod + 0.8, z: h.z, size: 8 }, { x: h.x, y: h.top, z: h.z, size: 4 });
+    } else if (h.kind === 'garden') {
+      for (const t of h.towers) out.push({ x: h.x + t.dx, y: t.top + 2.6, z: h.z, size: 4 });
+      out.push({ x: h.x, y: h.bridge.y0 - 0.2, z: h.z, size: 6 });
+    } else if (h.kind === 'terraces') {
+      for (let f = 3; f <= h.floors; f += 3) out.push({ x: h.x, y: f * h.floor, z: h.z, size: 4.5 });
+      out.push({ x: h.x, y: h.floors * h.floor + 3.6, z: h.z, size: 3.5 });
     } else {
       for (const pz of h.pylons) out.push({ x: h.x, y: h.deck + h.pylonH + 0.3, z: pz, size: 6 });
       for (let z = h.z0 + 12; z < h.z1; z += 18) out.push({ x: h.x, y: h.deck + 1.2, z, size: 3 });

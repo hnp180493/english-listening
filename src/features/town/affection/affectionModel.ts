@@ -73,7 +73,8 @@ export function useAffectionKey(enabled: boolean, toggle: () => void): void {
   useEffect(() => {
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'KeyF' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      // Q (F until 2026-12-19: F opens "Chơi" now, owner "dời vòng âu yếm sang Q")
+      if (e.code !== 'KeyQ' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
       const t = e.target instanceof HTMLElement ? e.target : null;
       if (isTypingTarget(t) || blockingOpen()) return;
       e.preventDefault();

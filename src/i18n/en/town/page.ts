@@ -1040,6 +1040,7 @@ const page: Record<string, string> = {
   'Bài học góp {} xu cho thị trấn': 'Your lessons gave the town {0} xu',
   '{} nhờ bạn chép một câu': '{0} asks you to write down a sentence',
   'Tới gặp, nghe rồi chép lại': 'Go see them, listen, then write it down',
+  'Thân mật (Q)': 'Affection (Q)',
 };
 
 export default page;

@@ -400,7 +400,11 @@
   text-align: right;
 }
 /* the newest message is scrolled to just above the sticky box, not under it */
+/* room under the newest message (owner 2026-12-19: "câu cuối đang sát bottom quá, chừa space một tí"): a scroller's
+   bottom padding is not reliable in every browser, an empty block at the end is */
 .chat-end {
+  flex: none;
+  height: var(--space-4);
   scroll-margin-bottom: 72px;
 }
 
@@ -582,9 +586,35 @@
 }
 /* On a phone the chat takes the whole stage (owner, 2026-12-18: "nhắn tin thì hiện full màn hình luôn … hiện tại hơi
    nhỏ"): the town's sheet is about three quarters high, too short to read a conversation in. */
+/* Edge to edge, no rounded frame (owner, 2026-12-19: "ở chế độ mobile chat phải full màn hình, hiện tại nó vẫn chưa
+   full"): the sheet covers the whole stage and the HUD under it. */
 @media (max-width: 720px) {
   .town-build.town-activity-sheet:has(.chat-home, .chat-thread) {
-    top: var(--space-2);
+    inset: 0;
+    z-index: 30;
+    width: auto;
+    max-width: none;
     max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding-top: var(--town-safe-t, 0px);
+    padding-bottom: var(--town-safe-b, 0px);
+  }
+}
+
+/* Full screen on a wide screen: the chat is wider (owner, 2026-12-19: "full màn hình thì chỉnh chat rộng tí, dù gì thì
+   nhân vật cũng có di chuyển được đâu"): the town behind it is only a backdrop while texting. */
+@media (min-width: 721px) {
+  .town-stage.is-full .town-build.town-activity-sheet:has(.chat-home, .chat-thread) {
+    width: min(620px, 46%);
+  }
+}
+
+/* The face where a mood changed: larger on a wide screen (owner, 2026-12-19: "ở desktop thì chỉnh hình affection bự bự
+   lên 1 tí"), the old 64px on a phone, where the bubbles need the width. */
+@media (max-width: 720px) {
+  .chat-row.has-face > .town-portrait {
+    width: 64px !important;
+    height: 64px !important;
   }
 }

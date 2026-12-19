@@ -6,7 +6,7 @@
 import { BoxGeometry, Group, Mesh, type BufferGeometry } from 'three';
 import type { Materials } from './materials';
 import { Merge, shapes } from './merge';
-import { HEROES, type Arena, type Bridge, type Needle, type Pillar, type Twist } from './landmarks';
+import { HEROES, TERRACE_OUT, type Arena, type Bridge, type Needle, type Pillar, type SkyGarden, type Terraces, type Twist } from './landmarks';
 import { Facades } from './towers';
 import { STYLE } from './towerShapes';
 
@@ -177,6 +177,81 @@ function bridge(p: Parts, b: Bridge): void {
   }
 }
 
+/** Two glass towers joined high up by an arched bridge with a garden on its roof (trees, a lit underside at night). */
+function garden(p: Parts, g: SkyGarden): void {
+  const { fx, body, lit } = p;
+  const looks = [
+    { wall: '#7fa2b8', crown: '#cfe0ea' },
+    { wall: '#a9b9c4', crown: '#e2e8ec' },
+  ];
+  g.towers.forEach((t, i) => {
+    const x = g.x + t.dx;
+    const look = looks[i % looks.length];
+    // a podium, the shaft, a step in for the crown
+    fx.box(x - t.half - 0.5, G - 0.2, g.z - t.half - 0.5, x + t.half + 0.5, 3.2, g.z + t.half + 0.5, '#9aa4ac', '#d9dde2', { style: STYLE.shops, seed: 0.31 + i * 0.2, fill: 0.8, bay: 0.6 });
+    fx.box(x - t.half, 3.2, g.z - t.half, x + t.half, t.top - 4, g.z + t.half, look.wall, '#d9dde2', { style: STYLE.curtain, seed: 0.37 + i * 0.17, fill: 0.94, bay: 0.44 });
+    fx.box(x - t.half + 0.35, t.top - 4, g.z - t.half + 0.35, x + t.half - 0.35, t.top, g.z + t.half - 0.35, look.crown, '#d9dde2', { style: STYLE.crown, seed: 0.53 + i * 0.11, fill: 0.85, bay: 0.46 });
+    // a white blade up each tower's outer face, a lit cap, a mast
+    const side = t.dx < 0 ? -1 : 1;
+    body.add(cube(0.3, t.top - 3, 0.9), '#eef0f2', { x: x + side * (t.half + 0.12), y: 3.2 + (t.top - 3.2) / 2, z: g.z }, { ao: false });
+    lit.add(cube((t.half - 0.3) * 2, 0.2, (t.half - 0.3) * 2), GLOW, { x, y: t.top + 0.1, z: g.z }, { ao: false });
+    body.add(shapes.cyl(0.08, 0.18, 2.6, 6), '#cfd5dc', { x, y: t.top + 1.3, z: g.z }, { ao: false });
+    lit.add(shapes.sphere(0.22, 8, 6), '#ff6a55', { x, y: t.top + 2.7, z: g.z }, { ao: false });
+  });
+  const [a, b] = g.towers;
+  const xa = g.x + a.dx + a.half;
+  const xb = g.x + b.dx - b.half;
+  const span = xb - xa;
+  const mid = (xa + xb) / 2;
+  const depth = Math.min(a.half, b.half) * 1.6;
+  const { y0, y1 } = g.bridge;
+  // the bridge: a glazed box, its underside an arch of five steps down towards the towers
+  fx.box(xa, y0, g.z - depth / 2, xb, y1, g.z + depth / 2, '#5f7f96', '#7a9a5a', { style: STYLE.curtain, seed: 0.71, fill: 0.9, bay: 0.5 });
+  for (let k = 0; k < 5; k++) {
+    const u = (k + 0.5) / 5;
+    const drop = 1.4 * (1 - Math.sin(u * Math.PI)) + 0.15;
+    body.add(cube(span / 5 + 0.02, drop, depth), '#e6e8ea', { x: xa + span * u, y: y0 - drop / 2, z: g.z }, { ao: false });
+  }
+  lit.add(cube(span, 0.08, depth * 0.7), GLOW_COOL, { x: mid, y: y0 - 0.2, z: g.z }, { ao: false });
+  // the garden on the roof: a rim, a lawn, a few round trees
+  body.add(cube(span, 0.25, depth + 0.2), '#d9dde2', { x: mid, y: y1 + 0.12, z: g.z }, { ao: false });
+  body.add(cube(span - 0.3, 0.1, depth - 0.2), '#6f9152', { x: mid, y: y1 + 0.3, z: g.z }, { ao: false });
+  for (let k = 0; k < 4; k++) {
+    const tx = xa + span * (0.15 + k * 0.23);
+    const tz = g.z + (k % 2 ? 0.35 : -0.35) * depth * 0.5;
+    body.add(shapes.cyl(0.07, 0.09, 0.7, 5), '#6b4f3a', { x: tx, y: y1 + 0.7, z: tz }, { ao: false });
+    body.add(shapes.sphere(0.55 + (k % 2) * 0.15, 8, 6), k % 2 ? '#5d8a46' : '#6e9a4f', { x: tx, y: y1 + 1.35, z: tz }, { ao: false });
+  }
+}
+
+/** A round tower whose planted terraces turn a little at every floor, so they climb it like a stair. */
+function terraces(p: Parts, t: Terraces): void {
+  const { body, lit } = p;
+  const H = t.floors * t.floor;
+  // the core: glass drums floor by floor (a slightly lighter one every third)
+  for (let f = 0; f < t.floors; f++) {
+    const y = G + f * t.floor;
+    body.add(shapes.cyl(t.r, t.r, t.floor - 0.25, 14), f % 3 === 2 ? '#8fb0c4' : '#7a9bb2', { x: t.x, y: y + (t.floor - 0.25) / 2, z: t.z }, { ao: false });
+    // the floor slab, white, a little wider than the drum
+    body.add(shapes.cyl(t.r + 0.12, t.r + 0.12, 0.25, 14), '#eceee8', { x: t.x, y: y + t.floor - 0.125, z: t.z }, { ao: false });
+    if (f === 0) continue;
+    // the terrace: a slab reaching out on one side, turned from the one below; a planted bed and a rail on it
+    const a = f * t.turn;
+    const ox = Math.cos(a) * (t.r + TERRACE_OUT * 0.5 - 0.6);
+    const oz = Math.sin(a) * (t.r + TERRACE_OUT * 0.5 - 0.6);
+    const rr = TERRACE_OUT + 0.6;
+    body.add(shapes.cyl(rr, rr, 0.22, 10), '#f2f2ee', { x: t.x + ox, y: y + 0.11, z: t.z + oz }, { ao: false });
+    body.add(shapes.cyl(rr - 0.15, rr - 0.1, 0.32, 10), f % 2 ? '#6a9450' : '#7aa15a', { x: t.x + ox * 1.08, y: y + 0.36, z: t.z + oz * 1.08 }, { ao: false });
+    if (f % 2 === 0) body.add(shapes.sphere(0.4, 6, 5), '#5a8743', { x: t.x + ox * 1.25, y: y + 0.85, z: t.z + oz * 1.25 }, { ao: false });
+    if (f % 3 === 0) lit.add(shapes.cyl(t.r + 0.14, t.r + 0.14, 0.08, 14), GLOW, { x: t.x, y: y - 0.05, z: t.z }, { ao: false });
+  }
+  // the crown: a sloped ring, a garden on top, a slim mast and its beacon
+  body.add(shapes.cyl(t.r * 0.7, t.r + 0.2, 1.2, 14), '#e8e9e4', { x: t.x, y: G + H + 0.6, z: t.z }, { ao: false });
+  body.add(shapes.cyl(t.r * 0.66, t.r * 0.66, 0.1, 14), '#6f9152', { x: t.x, y: G + H + 1.25, z: t.z }, { ao: false });
+  body.add(shapes.cyl(0.07, 0.16, 2.8, 6), '#cfd5dc', { x: t.x, y: G + H + 2.6, z: t.z }, { ao: false });
+  lit.add(shapes.sphere(0.24, 8, 6), '#ff6a55', { x: t.x, y: G + H + 4, z: t.z }, { ao: false });
+}
+
 export interface Landmarks {
   group: Group;
   triangles: number;
@@ -192,6 +267,8 @@ export function buildLandmarks(mats: Materials): Landmarks {
     else if (h.kind === 'arena') arena(parts, h);
     else if (h.kind === 'twist') twist(parts, h);
     else if (h.kind === 'pillar') pillar(parts, h);
+    else if (h.kind === 'garden') garden(parts, h);
+    else if (h.kind === 'terraces') terraces(parts, h);
     else bridge(parts, h);
   }
   const geos: BufferGeometry[] = [];

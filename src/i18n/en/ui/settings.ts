@@ -302,6 +302,12 @@ const settings: Record<string, string> = {
   'Không dùng': 'None',
   'Văn bản và giọng đọc, có gói miễn phí': 'Text and voice, has a free tier',
   'Thêm nhà cung cấp': 'Add a provider',
+  'Chọn một chữ cái hoặc chữ số.': 'Pick a letter or a digit.',
+  '{} đang dùng cho “{}” trong thị trấn.': '{0} is used for “{1}” in the town.',
+  'Phím trong thị trấn': 'Keys in the town',
+  'Mở menu Chơi': 'Open the Play menu',
+  'Trong thị trấn và Westbay, khi đang đi dạo.': 'In the town and Westbay, while walking around.',
+  'Bấm một chữ cái hoặc chữ số. Esc để hủy.': 'Press a letter or a digit. Esc to cancel.',
 };
 
 export default settings;

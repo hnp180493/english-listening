@@ -69,6 +69,8 @@ export interface TownHudProps {
   pinged?: Partial<Record<ActivityId, string>>;
   /** How many are still to open (a quiet line at the foot of the menu). */
   waiting?: number;
+  /** The key that opens "Chơi" now (core/shortcuts townPlayKeyOf); null while a talk or a panel has the keys. */
+  playKey?: string | null;
   /** The xu counter (coins fly to it). */
   xuRef?: Ref<HTMLSpanElement>;
   buildRef?: Ref<HTMLButtonElement>;
@@ -94,7 +96,7 @@ export interface TownDay {
 }
 
 /** What floats over the town: the title with its bar on the left; xu, streak, tasks, build and sound on the right. */
-export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onCinema, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story, hidden, fresh, pinged, waiting = 0 }: TownHudProps) {
+export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onCinema, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story, hidden, fresh, pinged, waiting = 0, playKey = null }: TownHudProps) {
   const { level, balance, streak, tasks } = overview;
   const shown = useCountTo(balance);
   const moving = shown !== balance;
@@ -143,6 +145,8 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
               </>
             }
             triggerLabel={anyPing ? 'Chơi: có tin nhắn mới' : anyFresh ? 'Chơi: có thứ mới mở' : 'Chơi: trò chơi nghe, đồ đạc và người quen'}
+            triggerTitle={playKey ? tl`Chơi (${playKey.toUpperCase()})` : undefined}
+            hotkey={playKey ?? undefined}
             title="Chơi gì bây giờ?"
           >
             {(close) => (
