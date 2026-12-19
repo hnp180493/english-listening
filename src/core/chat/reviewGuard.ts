@@ -1,0 +1,159 @@
+// Checks on the quiet review of a chat message (docs/chat.md §2) that do not trust the model's judgement. Pure.
+//
+// Owner 2026-12-19 ("AI nó cứ suggest mấy cái đần độn này"): Lily wrote "Pip's asleep on my feet", the learner answered
+// "let him sleep on my feet", and the review "fixed" it to "your feet" ("The feet belong to you"). The sentence was right;
+// the AI guessed whose feet were meant. A change of person (my → your, I → you, him → her…) changes WHO the learner
+// talks about, never their English, so it is undone here whatever the model says:
+//  - `undoPersonSwaps` puts the learner's own pronouns back into a fix (the whole message, or one mistake's "right");
+//  - a mistake left with nothing to change is then dropped by the sanitizer (./prompt sanitizeChatTurn).
+// A wrong FORM of the same person stays a mistake ("I like she" → "her", "me and him went" → "he"). He ↔ she stays one
+// only when the message itself names who it is about ("my sister, he is…" → "she").
+// And `rejectedFixes`: what the learner dismissed ("Bỏ lỗi này", already synced in `writing-notes`) is told to the model
+// and, for a phrase of two words or more, never shown again.
+
+import { plain } from './notes';
+import type { WritingNotes } from './types';
+
+/** Who a pronoun points at: 1st singular / plural, 2nd, and the 3rd by gender and number. */
+const WHO: Readonly<Record<string, string>> = (() => {
+  const groups: Record<string, string[]> = {
+    i: ['i', 'me', 'my', 'mine', 'myself', "i'm", "i'll", "i'd", "i've"],
+    we: ['we', 'us', 'our', 'ours', 'ourselves', "we're", "we'll", "we'd", "we've"],
+    you: ['you', 'your', 'yours', 'yourself', 'yourselves', "you're", "you'll", "you'd", "you've", 'u', 'ur'],
+    he: ['he', 'him', 'his', 'himself', "he's", "he'll", "he'd"],
+    she: ['she', 'her', 'hers', 'herself', "she's", "she'll", "she'd"],
+    it: ['it', 'its', 'itself', "it's", "it'll", "it'd"],
+    they: ['they', 'them', 'their', 'theirs', 'themselves', 'themself', "they're", "they'll", "they'd", "they've"],
+  };
+  const out: Record<string, string> = {};
+  for (const [g, words] of Object.entries(groups)) for (const w of words) out[w] = g;
+  return out;
+})();
+
+/** Words that say the message is about a woman / a man: then he ↔ she can be a real slip. */
+const FEMALE = new Set(['sister', 'mom', 'mum', 'mother', 'wife', 'girlfriend', 'gf', 'daughter', 'aunt', 'grandma', 'grandmother', 'girl', 'woman', 'lady', 'niece', 'queen', 'princess', 'actress', 'waitress']);
+const MALE = new Set(['brother', 'dad', 'father', 'husband', 'boyfriend', 'bf', 'son', 'uncle', 'grandpa', 'grandfather', 'boy', 'man', 'guy', 'gentleman', 'nephew', 'king', 'prince', 'actor', 'waiter']);
+
+const word = (w: string) => plain(w).replace(/^'+|'+$/g, '');
+
+/**
+ * Whether writing `to` where the learner wrote `from` changes who they mean (not how they said it). `text` is their whole
+ * message: a he ↔ she change counts as a slip (kept) only when the message names a woman or a man of the new gender
+ * besides the pronoun itself.
+ */
+export function changesWho(from: string, to: string, text: string): boolean {
+  const a = WHO[word(from)];
+  const b = WHO[word(to)];
+  if (!a || !b || a === b) return false;
+  if ((a === 'he' && b === 'she') || (a === 'she' && b === 'he')) {
+    const said = plain(text).split(' ').map(word);
+    const cue = b === 'she' ? FEMALE : MALE;
+    return !said.some((w) => cue.has(w));
+  }
+  return true;
+}
+
+/** Index pairs of the longest common run of equal words (an LCS: messages are short). */
+function lcs(a: readonly string[], b: readonly string[]): [number, number][] {
+  const n = a.length;
+  const m = b.length;
+  const t: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i][j] = a[i] && a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+  const out: [number, number][] = [];
+  for (let i = 0, j = 0; i < n && j < m; ) {
+    if (a[i] && a[i] === b[j]) {
+      out.push([i, j]);
+      i++;
+      j++;
+    } else if (t[i + 1][j] >= t[i][j + 1]) i++;
+    else j++;
+  }
+  return out;
+}
+
+/** `orig`'s word in place of the word inside `tok` (its punctuation kept; a capital first letter kept). */
+function restore(tok: string, orig: string): string {
+  const core = /[\p{L}\p{N}'’]+/u.exec(tok);
+  const src = /[\p{L}\p{N}'’]+/u.exec(orig)?.[0] ?? orig;
+  if (!core) return tok;
+  const cap = /^\p{Lu}/u.test(core[0]) && !/^\p{Lu}/u.test(src) ? src.charAt(0).toUpperCase() + src.slice(1) : src;
+  return tok.slice(0, core.index) + cap + tok.slice(core.index + core[0].length);
+}
+
+/**
+ * `fixed` with the learner's own pronouns put back wherever the fix only swapped who is meant ("my feet" → "your feet"
+ * becomes "my feet" again). Words are paired where the two texts differ by the same number of words in the same gap; the
+ * rest of the fix is left as it is. `from` is what the learner wrote (the whole message, or a mistake's "wrong"); `text` is
+ * the whole message (for the he ↔ she cue). Pronouns that only moved, the same people on both sides ("me and him" → "he and
+ * I"), stay as the fix has them.
+ */
+export function undoPersonSwaps(fixed: string, from: string, text: string = from): string {
+  const fTok = fixed.split(/(\s+)/);
+  const fIdx = fTok.map((t, i) => (i % 2 === 0 && t !== '' ? i : -1)).filter((i) => i >= 0);
+  const fWords = fIdx.map((i) => word(fTok[i]));
+  const oTok = from.split(/\s+/).filter(Boolean);
+  const oWords = oTok.map(word);
+  const pairs = lcs(oWords, fWords);
+  // the same people on both sides, only moved ("me and him" → "he and I"): a fix of the form, not of who is meant
+  const count = (ws: readonly string[]) => ws.reduce((m, w) => (WHO[w] ? m.set(WHO[w], (m.get(WHO[w]) ?? 0) + 1) : m), new Map<string, number>());
+  const oCount = count(oWords);
+  const fCount = count(fWords);
+  const moved = (a: string, b: string) => (fCount.get(WHO[b]) ?? 0) <= (oCount.get(WHO[b]) ?? 0) && (fCount.get(WHO[a]) ?? 0) >= (oCount.get(WHO[a]) ?? 0);
+  let changed = false;
+  let pi = 0;
+  let pj = 0;
+  for (const [i, j] of [...pairs, [oWords.length, fWords.length] as [number, number]]) {
+    // a gap of the same length on both sides: word for word
+    if (i - pi === j - pj) {
+      for (let k = 0; k < i - pi; k++) {
+        if (changesWho(oTok[pi + k], fTok[fIdx[pj + k]], text) && !moved(oWords[pi + k], fWords[pj + k])) {
+          fTok[fIdx[pj + k]] = restore(fTok[fIdx[pj + k]], oTok[pi + k]);
+          changed = true;
+        }
+      }
+    }
+    pi = i + 1;
+    pj = j + 1;
+  }
+  return changed ? fTok.join('') : fixed;
+}
+
+/** One correction the learner dismissed. */
+export interface RejectedFix {
+  wrong: string;
+  right: string;
+}
+
+/** How many dismissed corrections the prompt names (the newest), and how long each side may be. */
+export const REJECTED_MAX = 8;
+const REJECTED_CHARS = 60;
+
+/**
+ * The corrections the learner dismissed ("Bỏ lỗi này" in the chat, "AI sai, bỏ lỗi này" in Ôn tập), the newest first,
+ * each once: told to the model so it stops making them (./prompt), and checked again on the answer (`isRejected`).
+ */
+export function rejectedFixes(n: WritingNotes, max: number = REJECTED_MAX): RejectedFix[] {
+  const out: RejectedFix[] = [];
+  const seen = new Set<string>();
+  for (const note of [...n.notes].filter((x) => x.gone).sort((a, b) => (b.gone ?? 0) - (a.gone ?? 0))) {
+    for (const m of note.mistakes) {
+      const key = plain(m.wrong) + '→' + plain(m.right);
+      if (seen.has(key) || plain(m.wrong) === plain(m.right) || m.wrong.length > REJECTED_CHARS || m.right.length > REJECTED_CHARS) continue;
+      seen.add(key);
+      out.push({ wrong: m.wrong, right: m.right });
+      if (out.length >= max) return out;
+    }
+  }
+  return out;
+}
+
+/**
+ * Whether a mistake is one the learner already dismissed. Only a phrase of two words or more is matched: a single word
+ * ("go" → "went") can be wrong in one message and right in the next, so that is left to the model.
+ */
+export function isRejected(m: RejectedFix, rejected: readonly RejectedFix[]): boolean {
+  const w = plain(m.wrong);
+  if (w.split(' ').length < 2) return false;
+  const r = plain(m.right);
+  return rejected.some((x) => plain(x.wrong) === w && plain(x.right) === r);
+}
