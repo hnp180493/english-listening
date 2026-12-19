@@ -5,9 +5,9 @@
 // made up, a cold day, living apart), and what the first act of a day is worth. The stage plays the acts
 // (features/town/affection, three/chars/pairPose.ts); nothing here is scored as listening, it is a game's warmth.
 
-import { affectionTalkId, coldShoulderUntil, custodyToday, homeAngerOf, type MarriedNow } from './drama';
+import { affectionTalkId, coldShoulderDaysLeft, coldShoulderUntil, custodyToday, homeAngerOf, type MarriedNow } from './drama';
 import { kidAge, relationsOf, talkedOn, withTalked, type KidAge, type TownLife } from './life';
-import { townDay } from './progress';
+import { storyDay } from './storyClock';
 
 /** Acts with the partner, in the wheel's order. */
 export const PARTNER_ACTS = ['hug', 'cheek', 'kiss', 'hands', 'lean', 'lift', 'five'] as const;
@@ -90,16 +90,16 @@ export function upsetOf(life: TownLife, who: string, now: number, married: Marri
  * or the days left of the distance a group scene asked for.
  */
 export function declineUntil(life: TownLife, who: string, why: DeclineWhy, now: number): 'tomorrow' | 'talk' | number {
-  if (why === 'distance') return Math.max(1, Math.ceil((coldShoulderUntil(life, who, now) - now) / 86_400_000));
+  if (why === 'distance') return Math.max(1, coldShoulderDaysLeft(life, who, now));
   return why === 'cold' && homeAngerOf(relationsOf(life, now).active.find((x) => x.who === who), now) === 'wait' ? 'tomorrow' : 'talk';
 }
 
-/** The first act with the partner today: they were not ignored today, a little warmer, a little friendlier. */
+/** The first act with the partner today (a story day: a game day): they were not ignored today, a little warmer, a little friendlier. */
 export function firstToday(life: TownLife, who: string, now: number): boolean {
-  return !talkedOn(life, townDay(now), affectionTalkId(who));
+  return !talkedOn(life, storyDay(now), affectionTalkId(who));
 }
 
 /** The book with today's act noted (once a day: kept as it was after the first). */
 export function withAffection(life: TownLife, who: string, now: number): TownLife {
-  return withTalked(life, townDay(now), affectionTalkId(who));
+  return withTalked(life, storyDay(now), affectionTalkId(who));
 }

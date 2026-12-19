@@ -767,7 +767,7 @@ export default function CityPage() {
       clearTumble();
     };
   }, []);
-  // Westbay grows with the xu earned (docs/town.md §48): a district reached comes up out of the ground when nothing
+  // Westbay grows with the xu earned (docs/town.md §49): a district reached comes up out of the ground when nothing
   // else holds the learner (no panel, map, stop, job or fare), then a toast names it
   const growTimers = useRef<number[]>([]);
   useEffect(

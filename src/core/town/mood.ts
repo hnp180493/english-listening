@@ -2,6 +2,11 @@
 // counted from what is recorded already (the book ./life, married life ./drama, the texts' faces core/chat/upset, the
 // days of contact in ./progress) and the few notes nothing else keeps (./moodNotes). Not the side a neighbour takes
 // (./gossip moodOf), which is one of its sources. The chat shows it, the town lives by it (./moodEffects).
+//
+// Two clocks (docs/town.md §48): what the book says (together, a wedding, a quarrel, an ending, the days missed, today's
+// date) runs on STORY days (./storyClock: the game's days, the same on every machine); a reaction to a text or a gift
+// (hours: MOOD_MS, core/chat/upset) runs on real time, as the texts themselves do. A cause's `until` on story days is a
+// guess at the game's pace while it is ahead (storyAfter): a cause is ON by the story day, never by that guess alone.
 
 import { NO_ANGER, TEXT_UPSET_MS, textAnger, theirTurns, WARM_FACES } from '../chat/upset';
 import { threadOf } from '../chat/threads';
@@ -12,7 +17,8 @@ import { plainFace, type FaceMood } from './faceMood';
 import { moodOf as sideOf } from './gossip';
 import { relationsOf, talkedOn, type TownLife, type Union } from './life';
 import { notesOf, type MoodNotes } from './moodNotes';
-import { townDay, type TownProgress } from './progress';
+import type { TownProgress } from './progress';
+import { storyAfter, storyDay, storyDayEnd, storyDays, storyStart } from './storyClock';
 
 export const MOODS = ['calm', 'happy', 'excited', 'love', 'missing', 'sad', 'heartbroken', 'worried', 'sulking', 'angry', 'hurt', 'jealous', 'sorry'] as const;
 export type MoodKind = (typeof MOODS)[number];
@@ -128,14 +134,19 @@ export const GOOD_MOODS: ReadonlySet<MoodKind> = new Set(['happy', 'excited', 'l
 // ───────────────────────── numbers (guesses: docs/mood.md §7) ─────────────────────────
 
 const HOUR = 3600_000;
-const DAY = 24 * HOUR;
+/** How long the book's moods last, in story days (game days: ./storyClock). */
+export const MOOD_DAYS = {
+  together: 3,
+  engaged: 3,
+  wedding: 7,
+  madeUp: 0.5,
+  tookBack: 1,
+  jealous: 3,
+  /** An ending fades over this many (twice as slow after a divorce). */
+  ended: 14,
+} as const;
+/** How long a reaction to a present or a text lasts (real ms: the texts run on real time). */
 export const MOOD_MS = {
-  together: 3 * DAY,
-  engaged: 3 * DAY,
-  wedding: 7 * DAY,
-  madeUp: 12 * HOUR,
-  tookBack: DAY,
-  jealous: 3 * DAY,
   loved: 6 * HOUR,
   liked: 2 * HOUR,
   disliked: HOUR,
@@ -149,17 +160,31 @@ export const STRANGER_HEARTS = 3;
 
 // ───────────────────────── last seen ─────────────────────────
 
-const dayStart = (day: string): number => new Date(`${day}T00:00`).getTime();
+/** When a story day began (now when it has not: a guess never in the future). */
+const dayStart = (day: string, now: number): number => Math.min(now, storyStart(day) ?? now);
 
-/** The last local day the two had anything to do with each other ('YYYY-MM-DD'), or null when nothing is on record. */
+/**
+ * The story day a real day's row of town-progress stands for: the story day at its end (today: now). A row holds no
+ * time, so the latest story day it can be (never counts a day missed that was not).
+ */
+const rowDay = (real: string, now: number): string => {
+  const end = new Date(Number(real.slice(0, 4)), Number(real.slice(5, 7)) - 1, Number(real.slice(8, 10)) + 1).getTime() - 1;
+  return storyDay(Math.min(now, end));
+};
+
+/** The friendship marks of a story day (./friendship friendDayId: not imported, it is not pure). */
+const FRIEND_MARKS = ['met', 'bond', 'street', 'gift'] as const;
+
+/** The last story day the two had anything to do with each other ('YYYY-MM-DD'), or null when nothing is on record. */
 export function lastContactDay(i: Pick<MoodInput, 'who' | 'now' | 'life' | 'threads' | 'progress' | 'notes'>): string | null {
   let last = '';
   const add = (day: string) => {
     if (day > last) last = day;
   };
-  const today = townDay(i.now);
+  const today = storyDay(i.now);
   const gift = `${i.who}-g`;
-  for (const [day, byDevice] of Object.entries(i.progress.daily)) {
+  for (const [real, byDevice] of Object.entries(i.progress.daily)) {
+    const day = rowDay(real, i.now);
     if (day > today || day <= last) continue;
     for (const c of Object.values(byDevice)) {
       if (c.met.includes(i.who) || c.street?.includes(i.who) || c.served?.includes(i.who) || c.sent?.includes(i.who) || c.gifted?.some((g) => g === i.who || g.startsWith(gift))) add(day);
@@ -167,12 +192,13 @@ export function lastContactDay(i: Pick<MoodInput, 'who' | 'now' | 'life' | 'thre
   }
   const spouse = relationsOf(i.life, i.now).current?.who === i.who;
   for (const day of Object.keys(i.life.talked)) {
-    if (day <= today && (talkedOn(i.life, day, affectionTalkId(i.who)) || (spouse && talkedOn(i.life, day, 'spouse')))) add(day);
+    if (day > today) continue;
+    if (talkedOn(i.life, day, affectionTalkId(i.who)) || (spouse && talkedOn(i.life, day, 'spouse')) || FRIEND_MARKS.some((k) => talkedOn(i.life, day, `${k}:${i.who}`.slice(0, 64)))) add(day);
   }
-  for (const e of Object.values(i.life.events)) if (e.who === i.who && e.at <= i.now && e.kind !== 'filing-shown' && e.kind !== 'jealous') add(townDay(e.at));
+  for (const e of Object.values(i.life.events)) if (e.who === i.who && e.at <= i.now && e.kind !== 'filing-shown' && e.kind !== 'jealous') add(storyDay(e.at));
   const mine = [...threadOf(i.threads, i.who).msgs].reverse().find((m) => m.from === 'me' && m.at <= i.now);
-  if (mine) add(townDay(mine.at));
-  for (const n of notesOf(i.notes, i.who, i.now)) if (n.kind !== 'set') add(townDay(n.at));
+  if (mine) add(storyDay(mine.at));
+  for (const n of notesOf(i.notes, i.who, i.now)) if (n.kind !== 'set') add(storyDay(n.at));
   return last || null;
 }
 
@@ -224,7 +250,7 @@ function causesOf(i: MoodInput): MoodCause[] {
       const strength = m?.pending.quarrel || m?.pending.apology || home === 'apology' ? 2 : 3;
       const why: MoodWhy = home ? 'home' : cause === 'missed' ? 'missed' : cause === 'neglect' ? 'neglect' : 'quarrel';
       // (a quarrel still to come has no event of its own yet: since today)
-      const since = m?.pending.quarrel ? dayStart(townDay(now)) : (lastOf('quarrel')?.at ?? dayStart(townDay(now)));
+      const since = m?.pending.quarrel ? dayStart(storyDay(now), now) : (lastOf('quarrel')?.at ?? dayStart(storyDay(now), now));
       out.push({ mood: wronged(who, strength), strength, why, since, until: null, fix: 'scene', decline });
     }
   }
@@ -239,13 +265,14 @@ function causesOf(i: MoodInput): MoodCause[] {
   // ── jealous while only dating (married life has its own scene for it)
   if (u && !m && (u.stage === 'dating' || u.stage === 'engaged')) {
     const j = lastOf('jealous');
-    if (j && now - j.at < MOOD_MS.jealous && j.at > sorryAt && !u.log.some((e) => (e.kind === 'talked-out' || e.kind === 'confronted') && e.at > j.at)) {
-      out.push({ mood: 'jealous', strength: 2, why: j.o === 'outing' ? 'jealous-outing' : 'jealous-gift', since: j.at, until: j.at + MOOD_MS.jealous, fix: 'sorry', ...(j.other ? { other: j.other } : {}), decline: 'texts' });
+    if (j && storyDays(j.at, now) < MOOD_DAYS.jealous && j.at > sorryAt && !u.log.some((e) => (e.kind === 'talked-out' || e.kind === 'confronted') && e.at > j.at)) {
+      out.push({ mood: 'jealous', strength: 2, why: j.o === 'outing' ? 'jealous-outing' : 'jealous-gift', since: j.at, until: storyAfter(j.at, MOOD_DAYS.jealous, now), fix: 'sorry', ...(j.other ? { other: j.other } : {}), decline: 'texts' });
     }
     const others = rel.active.filter((x) => x !== u && x.stage === 'dating');
     const newest = Math.max(u.start, ...others.map((x) => x.start));
-    if (others.length && now - newest >= DAY && (now - newest < 2 * DAY || confrontNow(life, now))) {
-      out.push({ mood: 'jealous', strength: 1, why: 'jealous-two', since: newest + DAY, until: null, fix: 'scene', other: others[others.length - 1].who });
+    const apart = storyDays(newest, now);
+    if (others.length && apart >= 1 && (apart < 2 || confrontNow(life, now))) {
+      out.push({ mood: 'jealous', strength: 1, why: 'jealous-two', since: Math.min(now, storyAfter(newest, 1, now)), until: null, fix: 'scene', other: others[others.length - 1].who });
     }
   }
 
@@ -254,10 +281,10 @@ function causesOf(i: MoodInput): MoodCause[] {
   if (was?.ended) {
     const { at, by, how, gentle } = was.ended;
     const slow = how === 'divorced' ? 2 : 1;
-    const d = (now - at) / DAY / slow;
+    const d = storyDays(at, now) / slow;
     const low = Object.values(life.events).some((e) => e.kind === 'broke-up' && e.who === who && e.at === at && e.bond === 'low');
     const why: MoodWhy = by === 'them' ? 'left-by-them' : 'left-by-you';
-    const add = (mood: MoodKind, strength: Strength) => out.push({ mood, strength, why, since: at, until: at + 14 * DAY * slow, fix: 'time' });
+    const add = (mood: MoodKind, strength: Strength) => out.push({ mood, strength, why, since: at, until: storyAfter(at, MOOD_DAYS.ended * slow, now), fix: 'time' });
     if (by === 'them' || low || gentle) {
       if (d < 3) add(by === 'them' || gentle ? 'sad' : 'hurt', 2);
       else if (d < 7) add('sad', 1);
@@ -267,18 +294,19 @@ function causesOf(i: MoodInput): MoodCause[] {
   }
 
   // ── neglected, missed
-  const today = townDay(now);
+  const today = storyDay(now);
   const close = u ? 'partner' : i.hearts >= CLOSE_HEARTS && !was ? 'friend' : null;
   if (close) {
-    const from = lastContactDay(i) ?? Object.keys(i.progress.daily).sort()[0] ?? today;
+    const firstRow = Object.keys(i.progress.daily).sort()[0];
+    const from = lastContactDay(i) ?? (firstRow ? rowDay(firstRow, now) : today);
     const days = life.seen.filter((d) => d > from && d < today).length;
     const steps = MISS_DAYS[close];
     const strength: Strength = days >= steps[2] ? 3 : days >= steps[1] ? 2 : days >= steps[0] ? 1 : 0;
-    if (strength) out.push({ mood: 'missing', strength, why: 'away', since: dayStart(from), until: null, fix: 'visit', days });
+    if (strength) out.push({ mood: 'missing', strength, why: 'away', since: dayStart(from, now), until: null, fix: 'visit', days });
   }
   if (m?.cool && u?.stage === 'married') {
     const t = temperOf(who);
-    out.push({ mood: t === 'fiery' || t === 'joker' ? 'sulking' : 'missing', strength: 2, why: 'cool', since: now - DAY, until: null, fix: 'visit' });
+    out.push({ mood: t === 'fiery' || t === 'joker' ? 'sulking' : 'missing', strength: 2, why: 'cool', since: dayStart(storyDay(now), now), until: null, fix: 'visit' });
   }
   const side = u ? null : sideOf(who, life, now);
   if (side?.mood === 'worried') out.push({ mood: 'worried', strength: 1, why: 'friend-sad', since: side.story.at, until: null, fix: null, other: side.story.who });
@@ -290,27 +318,29 @@ function causesOf(i: MoodInput): MoodCause[] {
   };
   if (u) {
     const { married: wed, start, steps } = u;
-    if (wed !== undefined && now - wed < MOOD_MS.wedding) good('love', 3, 'wedding', wed, wed + MOOD_MS.wedding);
-    else if (steps.engaged !== undefined && now - steps.engaged < MOOD_MS.engaged) good('excited', 3, 'engaged', steps.engaged, steps.engaged + MOOD_MS.engaged);
-    else good('excited', 2, 'together', start, start + MOOD_MS.together);
-    if (mended) good('happy', 2, 'made-up', mended.at, mended.at + MOOD_MS.madeUp);
+    const lasts = (at: number, days: number) => storyDays(at, now) < days;
+    const after = (at: number, days: number) => storyAfter(at, days, now);
+    if (wed !== undefined && lasts(wed, MOOD_DAYS.wedding)) good('love', 3, 'wedding', wed, after(wed, MOOD_DAYS.wedding));
+    else if (steps.engaged !== undefined && lasts(steps.engaged, MOOD_DAYS.engaged)) good('excited', 3, 'engaged', steps.engaged, after(steps.engaged, MOOD_DAYS.engaged));
+    else if (lasts(start, MOOD_DAYS.together)) good('excited', 2, 'together', start, after(start, MOOD_DAYS.together));
+    if (mended && lasts(mended.at, MOOD_DAYS.madeUp)) good('happy', 2, 'made-up', mended.at, after(mended.at, MOOD_DAYS.madeUp));
     const back = lastOf('withdrawn');
     const filed = back ? [...u.log].reverse().find((e) => e.kind === 'filed' && e.at < back.at) : undefined;
-    if (back && filed?.o === 'them') good('sorry', 2, 'took-back', back.at, back.at + MOOD_MS.tookBack);
-    // today's own: until midnight
-    const midnight = new Date(now).setHours(24, 0, 0, 0);
-    const day = (at: number | undefined): at is number => at !== undefined && at <= now && townDay(at) === today;
+    if (back && filed?.o === 'them' && lasts(back.at, MOOD_DAYS.tookBack)) good('sorry', 2, 'took-back', back.at, after(back.at, MOOD_DAYS.tookBack));
+    // today's own: until the story day ends
+    const midnight = storyDayEnd(now);
+    const day = (at: number | undefined): at is number => at !== undefined && at <= now && storyDay(at) === today;
     const date = [steps.date1, steps.date2, steps.date3, lastOf('scene')?.at].find(day);
     if (date !== undefined) good('love', 2, 'date', date, midnight);
     const kept = lastOf('kept')?.at;
     if (day(kept)) good('happy', 2, 'kept', kept, midnight);
     const feast = [...u.log].reverse().find((e) => (e.kind === 'birthday' && e.ok) || (e.kind === 'anniversary' && e.o?.startsWith('kept-')))?.at;
     if (day(feast)) good('love', 3, 'birthday', feast, midnight);
-    if (talkedOn(life, today, affectionTalkId(who))) good('love', 1, 'hug', dayStart(today), midnight);
+    if (talkedOn(life, today, affectionTalkId(who))) good('love', 1, 'hug', dayStart(today, now), midnight);
   }
   // never past the end: making up in the street before a break-up does not leave an ex "happy: made up"
   // (owner 2026-12-18: Zoe, left over Max's truth, still wore the morning's make-up smile)
-  if (sorryAt && !(was?.ended && was.ended.at > sorryAt)) good('happy', 2, 'made-up', sorryAt, sorryAt + MOOD_MS.madeUp);
+  if (sorryAt && !(was?.ended && was.ended.at > sorryAt) && storyDays(sorryAt, now) < MOOD_DAYS.madeUp) good('happy', 2, 'made-up', sorryAt, storyAfter(sorryAt, MOOD_DAYS.madeUp, now));
   const gift = [...mine].reverse().find((n) => n.kind === 'gift');
   if (gift?.o === 'loves') good(u ? 'love' : 'happy', 2, 'gift-loved', gift.at, gift.at + MOOD_MS.loved);
   else if (gift?.o === 'likes') good('happy', 1, 'gift-liked', gift.at, gift.at + MOOD_MS.liked);

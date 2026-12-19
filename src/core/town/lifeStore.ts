@@ -4,13 +4,16 @@
 
 import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
-import { addFriendPoints, friendHearts, giftGameDay, giftInHand, setHeartCap } from './friendship';
-import { emptyTownLife, mergeTownLife, parseTownLife, relationsOf, stampGameDays, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type Kid, type LifeEvent, type PlayerProfile, type TownLife } from './life';
+import { addFriendPoints, friendDayId, friendHearts, giftGameDay, giftInHand, setFriendDays, setHeartCap } from './friendship';
+import { emptyTownLife, mergeTownLife, parseTownLife, relationsOf, stampGameDays, talkedOn, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type Kid, type LifeEvent, type PlayerProfile, type TownLife } from './life';
 import { anniversaryNote, considerTalkId, dayAfter, heartCap, homeAngerOf, kidTopicId } from './drama';
 import { ANNIVERSARY_WHEN } from './anniversary';
 import { dramaPackOf } from '../../data/romance/drama';
 import { suitorOf } from '../../data/romance';
-import { addGiftCount, townDay } from './progress';
+import { addGiftCount } from './progress';
+import { storyDay } from './storyClock';
+// the story's clock (game days) is installed before anything here reads a day
+import { onStoryDay } from './storyLedger';
 import { untoldEpisode } from './episodes';
 import { ACT_GATES, BOUQUET, CONFESS_HEARTS, homeQuarrelStep, marriedLife, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
 import { BOND_LOW_FLAG, type PickMade } from './romanceBranch';
@@ -21,7 +24,7 @@ import { loadTownJobs } from './jobsStore';
 import { ADMIN } from '../admin';
 import { saturdayGuest } from './westbayVisit';
 import { ownsHome } from './home';
-import { liveMaxClock, stampHomeQuarrel, stampSeen } from './maxClock';
+import { liveMaxClock, stampSeen } from './maxClock';
 import { maxTick, maxShopNow, maxWrites, type MaxClock, type MaxPlayKey } from './maxDrama';
 import { AFFECTION_POINTS, affectionTarget, firstToday, withAffection } from './affection';
 
@@ -126,7 +129,7 @@ export function actsNow(): ReadonlySet<string> {
 export function townRomanceSteps(placeId: string, now: number = Date.now(), where: RomanceWhere = 'town'): RomanceStep[] {
   const progress = loadTownProgress();
   const life = loadTownLife();
-  return romanceSteps(life, placeId, { gameDay: giftGameDay(now), hearts: friendHearts(progress, placeId, now), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), untold: untoldEpisode(progress, placeId, CONFESS_HEARTS), built: (id) => isBuilt(progress, id), where, present: where === 'town' && saturdayGuest(life, now) === placeId, homeOwned: ownsHome(progress.bought), acts: actsNow() }, now);
+  return romanceSteps(life, placeId, { hearts: friendHearts(progress, placeId, now), bouquets: giftInHand(progress, BOUQUET), rings: giftInHand(progress, RING), untold: untoldEpisode(progress, placeId, CONFESS_HEARTS), built: (id) => isBuilt(progress, id), where, present: where === 'town' && saturdayGuest(life, now) === placeId, homeOwned: ownsHome(progress.bought), acts: actsNow() }, now);
 }
 
 export interface RomanceDone {
@@ -158,7 +161,7 @@ export function finishRomanceStep(step: RomanceStep, choice: { id: string; point
   if (step.records) life = withStep(life, step.placeId, step.records, now, gd);
   // a date after the three, a chapter of married life's story: heard (./romance heardIn)
   if (step.heard) life = withEvent(life, { kind: 'scene', who: step.placeId, at: now, o: step.heard, gd });
-  const day = townDay(now);
+  const day = storyDay(now);
   if (step.kind === 'daily') life = withTalked(life, day, 'spouse');
   if (step.kind === 'kid' && step.kidId) life = withTalked(life, day, step.kidId);
   // a question about home asked today (./drama kidTopic asks it again only after a few days)
@@ -246,14 +249,28 @@ export function writeMaxSilent(silent: readonly { o: string; other?: string }[],
 // ───────────────────────── married life (docs/marriage-plan.md) ─────────────────────────
 
 // an ex's hearts are capped for a while (./drama heartCap), counted from the book whenever points are read
-setHeartCap((placeId, at) => heartCap(loadTownLife(), placeId, at, giftGameDay(at)));
+setHeartCap((placeId, at) => heartCap(loadTownLife(), placeId, at));
 
-/** The learner opened the town or Westbay today: a day seen is a day neglect can count (a day away never is). */
+// the friendship paid once a story day is marked in the book's day sets (./friendship FriendDays)
+setFriendDays({
+  has: (kind, placeId, now) => talkedOn(loadTownLife(), storyDay(now), friendDayId(kind, placeId)),
+  add: (kind, placeId, now) => {
+    const before = loadTownLife();
+    const next = withTalked(before, storyDay(now), friendDayId(kind, placeId));
+    if (next !== before) writeLife(next);
+  },
+});
+
+/**
+ * The learner is in the town or Westbay today (a story day): a day seen is a day neglect can count (a day away never
+ * is). On opening, and again each time a game day begins while they are there (./storyLedger onStoryDay).
+ */
 export function markSeenToday(now: number = Date.now()): void {
   const before = loadTownLife();
-  const next = withSeen(before, townDay(now));
+  const next = withSeen(before, storyDay(now), now);
   if (next !== before) writeLife(next);
 }
+onStoryDay(() => markSeenToday());
 
 /** What a drama scene came to (features/town/romance/DramaFlow): no check missed, the checks missed, what was noted. */
 export interface DramaResult {
@@ -289,7 +306,7 @@ export function finishDrama(step: RomanceStep, result: DramaResult, now: number 
   if (!fresh?.ready) return { ok: false, points: 0, celebrations: [] };
   const who = step.placeId;
   let life = loadTownLife();
-  const day = townDay(now);
+  const day = storyDay(now);
   const add = (e: Omit<LifeEvent, 'who' | 'at'> & { at?: number }) => {
     life = withEvent(life, { ...e, who, at: e.at ?? now });
   };
@@ -320,7 +337,6 @@ export function finishDrama(step: RomanceStep, result: DramaResult, now: number 
     case 'quarrel':
       if (step.cause === 'missed') add({ kind: 'missed' });
       add({ kind: 'quarrel', at: now + 1, o: step.cause, ok: result.ok });
-      if (step.cause === 'home' && !result.ok) stampHomeQuarrel(now + 1, now);
       break;
     case 'cold':
       add({ kind: 'cold', o: step.cause, ok: result.ok });

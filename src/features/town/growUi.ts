@@ -1,4 +1,4 @@
-// The town growing with the xu earned (core/town/grow.ts, docs/town.md §48): the page's hook. It says how far the
+// The town growing with the xu earned (core/town/grow.ts, docs/town.md §49): the page's hook. It says how far the
 // stage draws the town (StageState grown / risen), and when a step reached is not yet watched on this browser and the
 // learner is free (no talk, no panel), it has the stage raise it (the camera goes over, it comes up out of the ground)
 // and then names it in a toast. The first look of a browser takes in silently what is there.

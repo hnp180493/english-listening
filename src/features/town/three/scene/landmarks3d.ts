@@ -1,7 +1,7 @@
 // The hero buildings as geometry (landmarks.ts says where and how big): the windowed parts with the towers' facade
 // shader (lit at night), the plain parts in the town's own material, the lit parts (crown bands, the pod's ring, the
 // bridge's lamps, beacons) in the bulb material so they glow at night. Three meshes for the lot, built with the
-// town's layout (grow3d.ts: only the heroes the town has grown to, docs/town.md §48). Nothing here is walked on or
+// town's layout (grow3d.ts: only the heroes the town has grown to, docs/town.md §49). Nothing here is walked on or
 // picked, so nothing needs a collider.
 
 import { BoxGeometry, Group, Mesh, type BufferGeometry } from 'three';

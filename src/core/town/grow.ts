@@ -1,4 +1,4 @@
-// The town grows with the xu earned (docs/town.md §48, owner 2026-12-19: "Làm mở khóa dần đi", "mở thì phải có
+// The town grows with the xu earned (docs/town.md §49, owner 2026-12-19: "Làm mở khóa dần đi", "mở thì phải có
 // animation để user biết"). The village and Westbay start small: the boats on the water, the beach's umbrellas and
 // huts, then Westbay's districts one by one (their blocks of flats, offices and warehouses) and its hero buildings and
 // sea landmarks come up as the learner's total of xu earned passes each step. The total earned (on every machine,

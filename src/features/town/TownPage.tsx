@@ -1691,7 +1691,7 @@ export default function TownPage() {
     return () => window.clearInterval(t);
   }, [tourFree, tourNext, besideSomething]);
   const shownTour = tourFree && tourNow && tourNow === tourNext ? tourNow : null;
-  // the town grows with the xu earned (docs/town.md §48): a step reached comes up out of the ground when nothing else is
+  // the town grows with the xu earned (docs/town.md §49): a step reached comes up out of the ground when nothing else is
   // on the screen, then a toast names it (the village also tells of Westbay's new districts once the bus goes there)
   const stationBuilt = overview.places.some((p) => p.place.id === 'station' && p.built);
   const onGrown = useCallback(

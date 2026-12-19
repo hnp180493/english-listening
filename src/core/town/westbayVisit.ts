@@ -8,8 +8,10 @@ import { townPlace } from '../../data/town';
 import type { Tile, WorldPlace } from '../../data/townWorld';
 import { cityPerson } from './cityPeople';
 import { relationsOf, type TownLife } from './life';
+import { weekdayOf } from './drama';
+import { storyDay } from './storyClock';
 
-/** Saturday (Date#getDay), on the learner's own clock. */
+/** Saturday (Date#getDay) of the story's calendar (./storyClock: one every seven game days). */
 export const VISIT_WEEKDAY = 6;
 
 /** Where they stand about (the plaza, east of the fountain) and where they step out of sight (the bus stop's door). */
@@ -18,7 +20,7 @@ export const VISIT_DOOR: Tile = { x: 56, y: 50 };
 
 /** The Westbay spouse down in the town now (their Westbay id), or null. */
 export function saturdayGuest(life: TownLife, now: number): string | null {
-  if (new Date(now).getDay() !== VISIT_WEEKDAY) return null;
+  if (weekdayOf(storyDay(now)) !== VISIT_WEEKDAY) return null;
   const u = relationsOf(life, now).current;
   if (!u || u.stage !== 'married' || u.filed) return null;
   if (townPlace(u.who) || !cityPerson(u.who)) return null;

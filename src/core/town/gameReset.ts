@@ -4,7 +4,8 @@
 //   - the synced game keys (GAME_SYNCED_KEYS): the town's progress (xu, purchases, lines understood in the game, level,
 //     hearts, episodes, fish, farm, eggs, wardrobe, garage, achievements, friendship, typed checks), the mystery, the
 //     café, Westbay (scenes, shifts, jobs, hideout), the house, the learner's character, courtship, marriage and
-//     children, the CG album, and the texts with the residents with what they remember (they forget the learner);
+//     children, the CG album, the story's days (story-days: its calendar starts over with them), and the texts with
+//     the residents with what they remember (they forget the learner);
 //   - the device-local game keys (GAME_DEVICE_KEYS): the game clock, where the player stood, Westbay's heat, the
 //     phone's missed calls; and in town-ui only the game's memory (Play-menu unlocks and tour, greetings said, the
 //     welcome, the garage's ride), never the learner's choices there (sound, greetings on/off, avatars, voices).
@@ -41,6 +42,7 @@ export const GAME_SYNCED_KEYS: readonly string[] = [
   KEYS.chatThreads,
   KEYS.chatMemory,
   KEYS.townMood,
+  KEYS.storyDays,
 ];
 
 /** Device-local keys of the game: removed here, and on each other machine once it has seen the reset. */

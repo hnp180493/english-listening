@@ -2,10 +2,12 @@
 // neglect counted only on days the learner came, what is pending today (a meeting, a quarrel, a cold day, an apology,
 // a separation, a filing's three days), the heart cap an ex keeps for a while, custody by weekday, and who hears of
 // what (docs/marriage-plan.md §5). Nothing here is stored: every number is counted again from the book and the clock,
-// so two machines whose books merged agree.
+// so two machines whose books merged agree. Every day here is a STORY day (./storyClock, docs/town.md §48: the game's
+// days, the same on every machine; owner 2026-12-19): today, "the day after", windows, anniversaries, ages.
 
 import { maxHoldsGroup } from './maxDrama';
 import { townDay } from './progress';
+import { storyAfter, storyDay, storyDays, storyDaysOld, storyStart } from './storyClock';
 import {
   daysOld,
   FILING_DAYS,
@@ -20,8 +22,6 @@ import {
   type Union,
 } from './life';
 import type { DramaCause, DramaScene } from './dramaTypes';
-
-const DAY_MS = 86400000;
 
 /** Warmth: how they feel about you today (0–100), counted from the last WARMTH_DAYS days. */
 export const WARMTH = {
@@ -82,23 +82,17 @@ export const PROMISE_EVERY = 4;
 /** After a breakup or a divorce, days before anybody can be courted (GAME days when the game day is known: exDays). */
 export const COURT_AGAIN_DAYS = 7;
 /**
- * An ex's hearts are capped for a while: by how it ended (docs/marriage-plan.md §6), for GAME days (owner 2026-12-19:
+ * An ex's hearts are capped for a while: by how it ended (docs/marriage-plan.md §6), for story days (owner 2026-12-19:
  * "ngày thật? … sửa lại ngày trong game đi, và sửa lại là 1 tuần thôi": a break-up a week, was 14 real days).
  */
 export const EX_CAP = { divorcedByYou: 4, divorcedByThem: 3, gentle: 5, brokeUp: 5 } as const;
 export const EX_CAP_DAYS = { divorced: 30, brokeUp: 7 } as const;
-/** A game day in real ms (./clockMath GAME_DAY_MS: 14 min 20 s); copied, not imported, to keep this module's imports pure. */
-const GAME_DAY_REAL_MS = 14 * 60 * 1000 + 20 * 1000;
-
 /**
- * Days since the event about `who` at `at` (an ending): GAME days when `gameDay` (friendship giftGameDay) is given —
- * by the event's own stamped game day, or, an event written before they were stamped, its real time at the game's
- * pace; real days without `gameDay` (the pure tests, the admin inspector's older reads).
+ * Story days since the event about `who` at `at` (an ending). Was the writing machine's own game day (`gd`, still in
+ * the book for older builds): two machines' game clocks differ, the story's clock does not.
  */
-export function exDays(life: TownLife, who: string, at: number, now: number, gameDay?: number): number {
-  if (gameDay === undefined) return (now - at) / DAY_MS;
-  const e = Object.values(life.events).find((x) => x.who === who && x.at === at && x.gd !== undefined);
-  return e?.gd !== undefined ? gameDay - e.gd : (now - at) / GAME_DAY_REAL_MS;
+export function exDays(_life: TownLife, _who: string, at: number, now: number): number {
+  return storyDays(at, now);
 }
 /** Days of the week a child of an ended marriage spends with the learner (0 Sunday … 6 Saturday). */
 export const CUSTODY_DAYS: readonly number[] = [0, 1, 3, 5];
@@ -189,8 +183,8 @@ interface DayCount {
 /** The days of the marriage in the warmth window, up to yesterday (today is not over: only its good counts). */
 function windowDays(life: TownLife, u: Union, now: number): DayCount[] {
   if (!u.married) return [];
-  const today = townDay(now);
-  const first = townDay(u.married);
+  const today = storyDay(now);
+  const first = storyDay(u.married);
   const from = dayBefore(today, WARMTH_DAYS - 1);
   return daysFrom(first > from ? first : from, today).map((day) => ({ day, talked: talkedOn(life, day, 'spouse'), touched: talkedOn(life, day, affectionTalkId(u.who)), seen: life.seen.includes(day) }));
 }
@@ -201,7 +195,9 @@ function windowDays(life: TownLife, u: Union, now: number): DayCount[] {
  */
 export const affectionTalkId = (who: string) => `affection:${who}`.slice(0, 64);
 
-const inHoneymoon = (u: Union, at: number) => !!u.married && at - u.married < HONEYMOON_DAYS * DAY_MS;
+const inHoneymoon = (u: Union, at: number) => !!u.married && storyDays(u.married, at) < HONEYMOON_DAYS;
+/** A story day of the honeymoon: the wedding's day and the HONEYMOON_DAYS - 1 after it. */
+const honeymoonDay = (u: Union, day: string) => !!u.married && day < dayAfter(storyDay(u.married), HONEYMOON_DAYS);
 
 /** The pack's birthday ('MM-DD') of a partner (data/romance/drama), or null. */
 export type BirthdayOf = (who: string) => string | null;
@@ -213,7 +209,7 @@ export type BirthdayOf = (who: string) => string | null;
  */
 export function warmthOf(life: TownLife, u: Union, now: number, birthdayOf: BirthdayOf = () => null): number | null {
   if (!u.married || (u.stage !== 'married' && u.stage !== 'separated')) return null;
-  const today = townDay(now);
+  const today = storyDay(now);
   const days = windowDays(life, u, now);
   const since = days.length ? days[0].day : today;
   let w: number = WARMTH.start;
@@ -224,20 +220,20 @@ export function warmthOf(life: TownLife, u: Union, now: number, birthdayOf: Birt
     if (d.talked || d.touched) {
       if (d.talked) w += WARMTH.talk;
       run = 0;
-    } else if (d.seen && d.day !== today && !inHoneymoon(u, new Date(`${d.day}T23:00`).getTime())) {
+    } else if (d.seen && d.day !== today && !honeymoonDay(u, d.day)) {
       run += 1;
       if (run <= WARMTH.ignoredRun) w += WARMTH.ignored;
     } else run = 0;
   }
   const bday = birthdayOf(u.who);
   for (const e of u.log) {
-    if (townDay(e.at) < since) continue;
+    if (storyDay(e.at) < since) continue;
     w += eventWarmth(e);
   }
   if (bday) {
     for (const d of days) {
       if (d.day.slice(5) !== bday || d.day === today) continue;
-      const kept = u.log.some((e) => e.kind === 'birthday' && e.ok && townDay(e.at) === d.day);
+      const kept = u.log.some((e) => e.kind === 'birthday' && e.ok && storyDay(e.at) === d.day);
       if (!kept && d.seen) w += WARMTH.birthdayMissed;
     }
   }
@@ -308,7 +304,7 @@ export function trustOf(rel: Relations, u: Union, now: number): number | null {
   for (const e of u.log) {
     const delta = eventTrust(e);
     if (!delta) continue;
-    t += delta * Math.pow(0.5, Math.max(0, now - e.at) / DAY_MS / TRUST.halfLife);
+    t += delta * Math.pow(0.5, Math.max(0, storyDays(e.at, now)) / TRUST.halfLife);
   }
   return Math.max(0, Math.min(100, Math.round(t)));
 }
@@ -355,12 +351,12 @@ const last = <T>(list: readonly T[], ok: (x: T) => boolean): T | undefined => {
 /** The days the learner came and did not talk, in a row, ending yesterday (0 none). */
 function ignoredRun(life: TownLife, u: Union, now: number): { run: number; from: string | null } {
   if (!u.married) return { run: 0, from: null };
-  const today = townDay(now);
+  const today = storyDay(now);
   let run = 0;
   let from: string | null = null;
   for (let i = 1; i <= WARMTH_DAYS; i++) {
     const day = dayBefore(today, i);
-    if (day < townDay(u.married)) break;
+    if (day < storyDay(u.married)) break;
     if (talkedOn(life, day, 'spouse') || talkedOn(life, day, affectionTalkId(u.who))) break;
     if (!life.seen.includes(day)) continue;
     run += 1;
@@ -387,7 +383,7 @@ export function marriedNow(
   const warmth = warmthOf(life, u, now, birthdayOf);
   const trust = trustOf(rel, u, now);
   const honeymoon = inHoneymoon(u, now);
-  const today = townDay(now);
+  const today = storyDay(now);
   const pending: Pending = { quarrel: null, cold: null, apology: null, meet: null, promiseToday: false, tellBirthday: false, birthdayToday: false, separation: false, mediation: false, filing: null };
   const drama = hasPack(u.who);
   // a filing waits its three days whatever else
@@ -395,7 +391,7 @@ export function marriedNow(
     // the partner's filing runs on days the learner opened the game and saw it (life.ts filingFinalAt), the learner's own on the clock
     // (theirs: the days it was SHOWN pending, life.ts filingShownDays; today counts as the next one until it is written)
     const shown = u.filed.by === 'them' ? filingShownDays(life, u.who, u.filed) : [];
-    const passed = u.filed.by === 'them' ? (shown.includes(today) ? shown.indexOf(today) : shown.length) : Math.floor((now - u.filed.at) / DAY_MS);
+    const passed = u.filed.by === 'them' ? (shown.includes(today) ? shown.indexOf(today) : shown.length) : storyDaysOld(u.filed.at, now);
     const day = Math.min(FILING_DAYS, 1 + passed);
     pending.filing = { day, by: u.filed.by, considered: consideredToday(life, u, today) };
     return { union: u, warmth, trust, honeymoon, cool: (warmth ?? 100) < COOL_BELOW, pending };
@@ -412,7 +408,7 @@ export function marriedNow(
       const cause = (lastQuarrel.o as DramaCause) ?? 'missed';
       const coldAfter = u.log.some((e) => e.kind === 'cold' && e.at > lastQuarrel.at);
       const apologyAfter = u.log.some((e) => e.kind === 'apology' && e.at > lastQuarrel.at);
-      if (!coldAfter && townDay(lastQuarrel.at) < today) pending.cold = cause;
+      if (!coldAfter && storyDay(lastQuarrel.at) < today) pending.cold = cause;
       else if (coldAfter && !apologyAfter) pending.apology = cause;
     }
     const open = !!pending.cold || !!pending.apology;
@@ -422,7 +418,7 @@ export function marriedNow(
       const settled = promise && u.log.some((e) => (e.kind === 'kept' || e.kind === 'missed') && e.at > promise.at);
       // the day it falls on is the one its scene named (tomorrow, tonight, a weekday); a due day the learner never came
       // on lapses quietly (a day not seen is never neglect): no quarrel, and a new meeting can be set
-      const due = promise ? meetDue(townDay(promise.at), meetWhen(u.who, promise.at)) : '';
+      const due = promise ? meetDue(storyDay(promise.at), meetWhen(u.who, promise.at)) : '';
       const lapsed = !!promise && !settled && today > due && !life.seen.includes(due);
       if (promise && !settled && !lapsed) {
         if (today === due) pending.meet = { noted: promise.o ?? '', ok: !!promise.ok, due };
@@ -435,7 +431,7 @@ export function marriedNow(
       }
       const ig = ignoredRun(life, u, now);
       if (!pending.quarrel && ig.run >= WARMTH.ignoredRun && ig.from) {
-        const since = new Date(`${ig.from}T00:00`).getTime();
+        const since = storyStart(ig.from) ?? 0;
         if (!u.log.some((e) => e.kind === 'quarrel' && e.o === 'neglect' && e.at >= since)) pending.quarrel = 'neglect';
       }
       // the daily talk sets a meeting now and then, and tells the birthday once
@@ -448,8 +444,8 @@ export function marriedNow(
     }
     const noted = last(u.log, (e) => e.kind === 'noted' && !!e.o?.startsWith('birthday:'));
     const bday = birthdayOf(u.who);
-    if (noted && bday && noted.o === `birthday:${bday}` && today.slice(5) === bday && !u.log.some((e) => e.kind === 'birthday' && townDay(e.at) === today)) pending.birthdayToday = true;
-    const quarrels = u.log.filter((e) => e.kind === 'quarrel' && e.o !== 'home' && !e.ok && now - e.at < WARMTH_DAYS * DAY_MS).length;
+    if (noted && bday && noted.o === `birthday:${bday}` && today.slice(5) === bday && !u.log.some((e) => e.kind === 'birthday' && storyDay(e.at) === today)) pending.birthdayToday = true;
+    const quarrels = u.log.filter((e) => e.kind === 'quarrel' && e.o !== 'home' && !e.ok && storyDays(e.at, now) < WARMTH_DAYS).length;
     pending.separation = (trust ?? 100) < SEPARATION_TRUST && quarrels >= SEPARATION_QUARRELS;
   }
   return { union: u, warmth, trust, honeymoon, cool: (warmth ?? 100) < COOL_BELOW, pending };
@@ -486,31 +482,31 @@ export function exesOf(life: TownLife, now: number): Ex[] {
 }
 
 /** An ex's heart cap now (null: none). Counted from how and when it ended; never stored. */
-export function heartCap(life: TownLife, who: string, now: number, gameDay?: number): number | null {
+export function heartCap(life: TownLife, who: string, now: number): number | null {
   const ex = exesOf(life, now).find((e) => e.who === who);
   if (!ex?.union.ended) return null;
   const { at, how, by, gentle } = ex.union.ended;
-  const days = exDays(life, who, at, now, gameDay);
+  const days = exDays(life, who, at, now);
   if (how === 'broke-up') return days < EX_CAP_DAYS.brokeUp ? EX_CAP.brokeUp : null;
   if (days >= EX_CAP_DAYS.divorced) return null;
   return gentle ? EX_CAP.gentle : by === 'them' ? EX_CAP.divorcedByThem : EX_CAP.divorcedByYou;
 }
 
-/** When the learner may court again after the last breakup or divorce (ms; 0 at once). Real days: see courtAgainIn. */
+/** When the learner may court again after the last breakup or divorce (ms; 0 at once; a guess while ahead: storyAfter). */
 export function courtAgainAt(life: TownLife, now: number): number {
   const rel = relationsOf(life, now);
   if (rel.current) return 0;
   const lastEnd = Math.max(0, ...rel.unions.map((u) => u.ended?.at ?? 0));
-  return lastEnd ? lastEnd + COURT_AGAIN_DAYS * DAY_MS : 0;
+  return lastEnd ? storyAfter(lastEnd, COURT_AGAIN_DAYS, now) : 0;
 }
 
-/** Days left (whole, rounded up) before anybody can be courted after the last ending; 0 = now. Game days with `gameDay`. */
-export function courtAgainIn(life: TownLife, now: number, gameDay?: number): number {
+/** Story days left (whole, rounded up) before anybody can be courted after the last ending; 0 = now. */
+export function courtAgainIn(life: TownLife, now: number): number {
   const rel = relationsOf(life, now);
   if (rel.current) return 0;
   const last = rel.unions.reduce<Union | null>((a, u) => (u.ended && (!a || u.ended.at > a.ended!.at) ? u : a), null);
   if (!last?.ended) return 0;
-  const left = COURT_AGAIN_DAYS - exDays(life, last.who, last.ended.at, now, gameDay);
+  const left = COURT_AGAIN_DAYS - exDays(life, last.who, last.ended.at, now);
   return left > 0 ? Math.ceil(left) : 0;
 }
 
@@ -533,7 +529,7 @@ export function custodyToday(life: TownLife, kidId: string, now: number): 'home'
   const rel = relationsOf(life, now);
   const parent = kid.union ? rel.unions.find((u) => u.id === kid.union) : rel.unions.find((u) => !!u.married);
   if (!parent || parent.stage !== 'over' || rel.current?.who === parent.who) return 'home';
-  return CUSTODY_DAYS.includes(new Date(now).getDay()) ? 'home' : 'with-ex';
+  return CUSTODY_DAYS.includes(weekdayOf(storyDay(now))) ? 'home' : 'with-ex';
 }
 
 // ───────────────────────── who hears of what (docs/marriage-plan.md §5) ─────────────────────────
@@ -566,7 +562,7 @@ export function heardBy(e: LifeEvent, now: number): { who: string | 'town'; how:
   if (e.at > now) return [];
   const out: { who: string | 'town'; how: HeardHow }[] = [{ who: e.who, how: 'saw' }];
   if (e.other) out.push({ who: e.other, how: 'saw' });
-  if (now - e.at >= DAY_MS) {
+  if (storyDays(e.at, now) >= 1) {
     for (const r of RELATIVES[e.who] ?? []) out.push({ who: r, how: 'family' });
     out.push({ who: 'town', how: 'gossip' });
   }
@@ -594,7 +590,7 @@ export function confrontNow(life: TownLife, now: number): string[] | null {
   const dating = rel.active.filter((u) => u.stage === 'dating');
   if (dating.length < 2 || dating.length !== rel.active.length) return null;
   const newest = Math.max(...dating.map((u) => u.start));
-  if (now - newest < CONFRONT_AFTER_DAYS * DAY_MS) return null;
+  if (storyDays(newest, now) < CONFRONT_AFTER_DAYS) return null;
   // Zoe's route: Max's public scene comes first and the group waits a day after it (./maxDrama)
   if (maxHoldsGroup(life, now)) return null;
   const had = dating.some((u) => u.log.some((e) => e.kind === 'confronted' && e.at >= newest));
@@ -605,31 +601,36 @@ export function confrontNow(life: TownLife, now: number): string[] | null {
  * While dating: how things stand after they walked out of the learner's house (a quarrel 'home' not made up there, ./romance
  * homeQuarrelStep): 'wait' the rest of that day, 'cold' from the next day, then the 'apology'; null once it is mended.
  */
-/**
- * Whether a new day began between a quarrel at home and now: the real date here (pure, the tests); the app adds the
- * game's day (./maxClock installHomeAngerDays: owner 2026-12-19, "qua ngày mới rồi sao vẫn không nói được?" → "tính
- * ngày game"), so a sleep past midnight or a game day gone by counts as "tomorrow" too.
- */
-let newDaySince = (at: number, now: number): boolean => townDay(at) < townDay(now);
-export function setHomeAngerDays(fn: ((at: number, now: number) => boolean) | null): void {
-  newDaySince = fn ?? ((at, now) => townDay(at) < townDay(now));
-}
-
 export function homeAngerOf(u: Union | null | undefined, now: number): 'wait' | 'cold' | 'apology' | null {
   if (!u || u.stage !== 'dating') return null;
   const q = last(u.log, (e) => e.kind === 'quarrel' && e.o === 'home');
   if (!q || q.ok || u.log.some((e) => e.kind === 'apology' && e.at > q.at)) return null;
   if (u.log.some((e) => e.kind === 'cold' && e.at > q.at)) return 'apology';
-  return newDaySince(q.at, now) ? 'cold' : 'wait';
+  return storyDay(q.at) < storyDay(now) ? 'cold' : 'wait';
 }
 
-/** Until when (ms) somebody keeps their distance after a group scene (0: they do not). */
-export function coldShoulderUntil(life: TownLife, who: string, now: number): number {
+/** The group scene somebody keeps their distance after, and for how many story days (null: they do not now). */
+function coldShoulder(life: TownLife, who: string, now: number): { at: number; days: number } | null {
   const u = relationsOf(life, now).active.find((x) => x.who === who);
   const e = u ? [...u.log].reverse().find((x) => x.kind === 'confronted') : undefined;
-  if (!e) return 0;
-  const until = e.at + (e.ok ? COLD_SHOULDER_DAYS.heard : COLD_SHOULDER_DAYS.missed) * DAY_MS;
-  return until > now ? until : 0;
+  if (!e) return null;
+  const days = e.ok ? COLD_SHOULDER_DAYS.heard : COLD_SHOULDER_DAYS.missed;
+  return storyDays(e.at, now) < days ? { at: e.at, days } : null;
+}
+
+/**
+ * Until when (ms) somebody keeps their distance after a group scene (0: they do not). Story days: a guess at the game's
+ * pace while it is ahead (storyAfter), always after `now` while they keep it.
+ */
+export function coldShoulderUntil(life: TownLife, who: string, now: number): number {
+  const c = coldShoulder(life, who, now);
+  return c ? Math.max(now + 1, storyAfter(c.at, c.days, now)) : 0;
+}
+
+/** Story days (whole, rounded up) somebody still keeps their distance (0: they do not). */
+export function coldShoulderDaysLeft(life: TownLife, who: string, now: number): number {
+  const c = coldShoulder(life, who, now);
+  return c ? Math.max(1, Math.ceil(c.days - storyDays(c.at, now))) : 0;
 }
 
 // ───────────────────────── the wedding anniversary (docs/marriage-plan.md §4) ─────────────────────────
@@ -649,7 +650,7 @@ export const ANNIVERSARY_FORGOT_DAYS = 3;
 /** The anniversaries of a marriage up to `untilDay` ('YYYY-MM-DD'), oldest first: n = days after the wedding day. */
 export function anniversaryDays(u: Union, untilDay: string): { n: number; day: string }[] {
   if (!u.married) return [];
-  const wed = townDay(u.married);
+  const wed = storyDay(u.married);
   const out: { n: number; day: string }[] = [];
   const add = (n: number) => {
     const day = dayBefore(wed, -n);
@@ -678,7 +679,7 @@ export function anniversaryNow(life: TownLife, now: number): AnniversaryNow {
   const out: AnniversaryNow = { tell: null, today: null, forgot: null };
   const u = relationsOf(life, now).current;
   if (!u || u.stage !== 'married' || !u.married || u.filed) return out;
-  const today = townDay(now);
+  const today = storyDay(now);
   const has = (o: string) => u.log.some((e) => e.kind === 'anniversary' && e.o === o);
   const noted = (n: number) => u.log.find((e) => e.kind === 'noted' && !!e.o?.startsWith(`anniv-${n}:`));
   for (const m of anniversaryDays(u, dayBefore(today, -Math.max(...ANNIVERSARY_TELL)))) {
@@ -719,14 +720,14 @@ export function kidTopic(life: TownLife, kidId: string, now: number, pending: Pi
   if (!parent) return null;
   const cur = rel.current;
   let topic: KidTopic | null = null;
-  const recent = (at: number) => now - at >= 0 && now - at < KID_TOGETHER_DAYS * DAY_MS;
+  const recent = (at: number) => at <= now && storyDays(at, now) < KID_TOGETHER_DAYS;
   if (parent.stage === 'separated') topic = 'apart';
   else if (parent === cur && parent.stage === 'married' && pending && (pending.cold || pending.apology)) topic = 'upset';
   else if (parent === cur && parent.stage === 'married' && parent.log.some((e) => recent(e.at) && (e.kind === 'withdrawn' || (e.kind === 'mediation' && e.ok)))) topic = 'together';
   else if (parent.stage === 'over' && cur && cur.who === parent.who && cur.married && recent(cur.married)) topic = 'together';
   else if (parent.stage === 'over' && parent.ended?.how === 'divorced' && custodyToday(life, kidId, now) === 'home') topic = 'two-homes';
   if (!topic) return null;
-  const today = townDay(now);
+  const today = storyDay(now);
   for (let i = 1; i < KID_TOPIC_EVERY; i++) if (talkedOn(life, dayBefore(today, i), kidTopicId(kidId, topic))) return null;
   return topic;
 }

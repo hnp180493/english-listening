@@ -29,6 +29,7 @@ import {
   mergeNotes,
   mergeMemory,
   mergeMood,
+  mergeStoryDays,
   mergeValue,
 } from './syncMerge';
 import { parseDrillStore, rollDaily } from '../features/drill/drillStore';
@@ -238,6 +239,22 @@ describe('merger laws', () => {
     return { day, ids: reviewed, exempt: reviewed.filter(() => maybe()), extraSec: ri(2) * 300, enrolled: ri(4) };
   };
   // town-life (docs/town.md §15): the character (newer wins, ties by text), first step times, children, choices, talks
+  // story-days (docs/town.md §48): per machine its start, base and game days, pruned by the newest day's number
+  checkLaws('story days', mergeStoryDays, () => {
+    if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { dev: 7 }]);
+    const dev: Record<string, unknown> = {};
+    for (const id of ['d-aaaa0001', 'd-bbbb0002', 'BAD ID'].filter(() => maybe(0.6))) {
+      const base = pick([0, 3, 10]);
+      // a long run now and then, so the oldest are pruned (STORY_KEEP_DAYS)
+      const top = base + pick([0, 2, 5, 1200]);
+      const at: Record<string, unknown> = {};
+      for (let i = base + 1; i <= top; i++) if (top - i < 6 || maybe(0.002) || i % 400 === 0) at[String(i)] = pick([T0 + i * 1000, T0 + i * 1000 + 7]);
+      if (maybe(0.1)) at['x'] = 5;
+      dev[id] = { from: pick([T0, T0 + 1, T0 + 2]), base, at };
+    }
+    return { v: 1, dev };
+  });
+
   checkLaws('town life', mergeLife, () => {
     if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { court: 7 }]);
     const ids = ['cafe', 'park', 'square', 'Bad Id', '__proto__'];

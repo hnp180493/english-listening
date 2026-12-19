@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { ledgerClock, setStoryClock, steadyLedger } from './storyClock';
+import { GAME_DAY_MS } from './clockMath';
 import { KID_LINES, SUITORS, suitorsFor } from '../../data/romance';
 import { TOWN_PLACES } from '../../data/town';
 import { emptyTownLife, withChoice, withEvent, withKid, withProfile, withSeen, withStep, withTalked, type TownLife } from './life';
@@ -341,24 +343,19 @@ describe("Lily's route: more dates, married life's story, memories (data/romance
     expect(romanceSteps(life, 'park', facts(10, 0, 1), at)[0]).toMatchObject({ kind: 'proposal', ready: true });
   });
 
-  it('one step a GAME day: a date heard today waits for the next game day, not the next real day', () => {
-    let life = threeDates(lily());
-    const at = T + 4 * DAY;
-    const d = more[0];
-    life = withEvent(life, { kind: 'scene', who: 'park', at, o: d.id, gd: 500 });
-    const f = (gameDay: number) => ({ ...facts(10, 0, 1), gameDay });
-    // the same game day: no more today
-    expect(romanceSteps(life, 'park', f(500), at + 60_000)[0]).toMatchObject({ ready: false, need: 'Mai hẵng tiếp: mỗi ngày một bước' });
-    // the next game day, a quarter of an hour later and still the same real day: the next date is open
-    expect(romanceSteps(life, 'park', f(501), at + 15 * 60_000)[0]).toMatchObject({ kind: 'date', ready: true, heard: more[1].id });
-  });
-
-  it('an older step without a game day still counts by its real day', () => {
-    let life = threeDates(lily());
-    const at = T + 4 * DAY;
-    life = withEvent(life, { kind: 'scene', who: 'park', at, o: more[0].id });
-    expect(romanceSteps(life, 'park', { ...facts(10, 0, 1), gameDay: 501 }, at + 60_000)[0]).toMatchObject({ ready: false });
-    expect(romanceSteps(life, 'park', { ...facts(10, 0, 1), gameDay: 501 }, at + DAY)[0]).toMatchObject({ ready: true });
+  describe('on game days (the story clock)', () => {
+    afterEach(() => setStoryClock(null));
+    it('one step a GAME day: a date heard today waits for the next game day, not the next real day', () => {
+      let life = threeDates(lily());
+      // early in a game day, so a minute later is still that day
+      const at = Math.floor((T + 4 * DAY) / GAME_DAY_MS) * GAME_DAY_MS + 60_000;
+      setStoryClock(ledgerClock(steadyLedger(at - 2 * GAME_DAY_MS, at + 5 * GAME_DAY_MS)));
+      life = withEvent(life, { kind: 'scene', who: 'park', at, o: more[0].id });
+      // the same game day: no more today
+      expect(romanceSteps(life, 'park', facts(10, 0, 1), at + 60_000)[0]).toMatchObject({ ready: false, need: 'Mai hẵng tiếp: mỗi ngày một bước' });
+      // the next game day, a quarter of an hour later and still the same real day: the next date is open
+      expect(romanceSteps(life, 'park', facts(10, 0, 1), at + GAME_DAY_MS)[0]).toMatchObject({ kind: 'date', ready: true, heard: more[1].id });
+    });
   });
 
   it('a second courtship of her: one date, none of the more', () => {
