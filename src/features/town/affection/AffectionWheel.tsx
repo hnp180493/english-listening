@@ -170,11 +170,11 @@ export function AffectionWheel({ stage, people, life, gender, onToast, onSay, on
     [stage, person, life, gender, onToast, onSay, onClose],
   );
 
-  // Esc / F close it, 1–7 pick
+  // Esc / Q close it, 1–7 pick
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-      if (e.key === 'Escape' || e.code === 'KeyF') {
+      if (e.key === 'Escape' || e.code === 'KeyQ') {
         e.preventDefault();
         onClose();
         return;

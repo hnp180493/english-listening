@@ -127,6 +127,7 @@ import type { DeclineWhy } from '../../core/town/affection';
 import { AFFECTION_SAY_MS } from './affection/AffectionSay';
 import { AffectionSay, type AffectionSaySpeech } from './affection/AffectionSay';
 import { affectionPeople, useAffectionKey, usePartnerNear } from './affection/affectionModel';
+import { townPlayKeyOf, useShortcutPrefs } from '../../core/shortcuts';
 import CarRadio from './scenes/CarRadio';
 import { CAR_RADIO } from './scenes/things';
 import { listensOnTheMove, stageHeld, useRadioOffWhenParked } from './scenes/rideRadio';
@@ -1607,7 +1608,7 @@ export default function TownPage() {
   const giftNearOk = townReady && !(nearResident === MAX && maxShopNow(life, Date.now(), liveMaxClock()).kind === 'closed') && !talk && !build && !activity && !map && !gifting && !!nearResident && canGiftNear && near?.kind === 'resident';
   // beside somebody this character can court (or the spouse): "Hẹn hò" opens their page (docs/town.md §15)
   const canLoveNear = playMenu.shown.includes('love') && !!nearResident && !!profile && townRomanceSteps(nearResident).length > 0;
-  // "Thân mật" (./affection): beside the partner, or with a child walking along: a wheel of hugs and kisses (F)
+  // "Thân mật" (./affection): beside the partner, or with a child walking along: a wheel of hugs and kisses (Q)
   const partnerIds = profile ? relationsOf(life, minute).active.map((u) => u.who) : [];
   const partnerNear = usePartnerNear(stage, partnerIds, townReady && !flat && !talk);
   // the partners still cross with the learner (a quarrel, a cold day, texts): near the learner they keep a light sulk on
@@ -1630,6 +1631,7 @@ export default function TownPage() {
   const affPeople = profile ? affectionPeople(life, partnerNear, overview.places.find((p) => p.place.id === partnerNear)?.place.resident ?? cityPerson(partnerNear ?? '')?.name ?? '', kids, minute) : [];
   const canAffect = townReady && !flat && !talk && !build && !activity && !map && !gifting && !showWelcome && affPeople.length > 0;
   const [wheel, setWheel] = useState(false);
+  const keyPrefs = useShortcutPrefs(); // the "Chơi" menu's key (F unless changed in Cài đặt → Phím tắt)
   const wheelOpen = wheel && canAffect;
   const toggleWheel = useCallback(() => setWheel((w) => !w), []);
   const closeWheel = useCallback(() => {
@@ -1884,6 +1886,7 @@ export default function TownPage() {
           fresh={playMenu.fresh}
           pinged={pinged}
           waiting={playMenu.waiting}
+          playKey={townReady && !talk && !build && !activity && !map && !gifting && !showWelcome && !wheelOpen ? townPlayKeyOf(keyPrefs) : null}
           xuRef={xuRef}
           buildRef={buildBtnRef}
           onMap={flat ? undefined : () => (map ? closeMap() : openMap('hud'))}
@@ -1978,7 +1981,7 @@ export default function TownPage() {
               </span>
             )}
             {canAffect && (
-              <button type="button" className="btn btn-lg town-prompt-gift aff-open" onClick={toggleWheel} aria-keyshortcuts="F" aria-label="Thân mật">
+              <button type="button" className="btn btn-lg town-prompt-gift aff-open" onClick={toggleWheel} aria-keyshortcuts="Q" aria-label="Thân mật" title="Thân mật (Q)">
                 <Icon icon={HeartHandshake} size={18} />
                 <span className="town-prompt-gift-label">Thân mật</span>
               </button>

@@ -34,7 +34,7 @@ export function faceChanges(msgs: readonly ChatMsg[]): ReadonlySet<string> {
 }
 
 /** At most this many texts from one answer. */
-export const MAX_PARTS = 3;
+export const MAX_PARTS = 4; // owner 2026-12-19: "người thật họ hay chat nhiều dòng … tối đa 4 dòng"
 
 /** One answer as the texts it was written as: its lines (at most MAX_PARTS, the rest joined to the last). */
 export function splitReply(reply: string): string[] {

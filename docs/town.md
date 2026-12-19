@@ -2633,7 +2633,7 @@ The owner first said text was enough, then: "mỗi người nên một giọng v
 
 Owner: "thêm các wheel thân mật vào đi … ôm hun hít". Beside the one the learner is with (dating, engaged, married;
 within 1.3 tiles, read from the stage a few times a second: `affection/affectionModel.ts usePartnerNear`) or with a child
-walking along, a "Thân mật" button beside the main one (and the key F) opens a wheel of acts round them
+walking along, a "Thân mật" button beside the main one (and the key Q: F until 2026-12-19, when F became the "Chơi" menu's key, changeable in Cài đặt → Phím tắt) opens a wheel of acts round them
 (`affection/AffectionWheel.tsx`; 1–7 pick, Esc / F close; with several, the name in the middle switches who).
 
 - **Rules** (`core/town/affection.ts`, tested): partner: Ôm, Hôn má, Hôn (engaged / married), Nắm tay, Tựa vai, Bế bổng

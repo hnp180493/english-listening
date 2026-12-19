@@ -279,9 +279,49 @@ export interface ShortcutPrefs {
   on: boolean;
   /** Changed keys only; null = no key for that action. Missing = the default. */
   keys: Partial<Record<ShortcutAction, Combo | null>>;
+  /** The town's key for its "Chơi" menu (TOWN_PLAY_KEY_DEFAULT unless changed; null = none). Not tied to `on`. */
+  playKey?: string | null;
 }
 
 export const DEFAULT_PREFS: ShortcutPrefs = { on: true, keys: {} };
+
+// ───────────────────────── the town's "Chơi" menu key ─────────────────────────
+// One plain key, pressed while walking (owner, 2026-12-19: "cho phím tắt mở menu trò chơi, mặc định là f"; the
+// affection wheel left F for Q then). A letter or a digit; the keys the town already uses are refused.
+
+export const TOWN_PLAY_KEY_DEFAULT = 'f';
+
+/** The town's own keys, which the menu key may not take (lower case), with what they do. */
+export const TOWN_RESERVED_KEYS: Readonly<Record<string, string>> = {
+  w: 'Đi lên',
+  a: 'Sang trái',
+  s: 'Đi xuống',
+  d: 'Sang phải',
+  e: 'Nói chuyện, lên xe',
+  g: 'Gọi xe',
+  m: 'Bản đồ',
+  q: 'Thân mật',
+  r: 'Xoay đồ trong nhà',
+};
+
+/** A pressed key as the menu key ('f'), or null when it cannot be one (not a single letter or digit). */
+export function townKeyOf(key: unknown): string | null {
+  if (typeof key !== 'string' || key.length !== 1) return null;
+  const k = key.toLowerCase();
+  return /^[a-z0-9]$/.test(k) ? k : null;
+}
+
+/** The menu key now (null = none). */
+export function townPlayKeyOf(p: ShortcutPrefs): string | null {
+  return p.playKey === undefined ? TOWN_PLAY_KEY_DEFAULT : p.playKey;
+}
+
+/** Prefs with the menu key set (null = none; undefined = back to the default). */
+export function withPlayKey(p: ShortcutPrefs, key: string | null | undefined): ShortcutPrefs {
+  const { playKey: _old, ...rest } = p;
+  if (key === undefined || key === TOWN_PLAY_KEY_DEFAULT) return rest;
+  return { ...rest, playKey: key };
+}
 
 /** Anything stored → well-formed prefs (unknown actions, broken combos, a reserved or duplicate combo dropped). */
 export function parsePrefs(raw: unknown): ShortcutPrefs {
@@ -311,7 +351,13 @@ export function parsePrefs(raw: unknown): ShortcutPrefs {
       seen.add(c);
     }
   }
-  return { on: r.on !== false, keys: out };
+  const out2: ShortcutPrefs = { on: r.on !== false, keys: out };
+  if (r.playKey === null) out2.playKey = null;
+  else {
+    const k = townKeyOf(r.playKey);
+    if (k && !(k in TOWN_RESERVED_KEYS) && k !== TOWN_PLAY_KEY_DEFAULT) out2.playKey = k;
+  }
+  return out2;
 }
 
 /** Every action's key now (the default unless changed; null = none). */

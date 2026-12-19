@@ -115,7 +115,9 @@ export default function Popover({
   useEffect(() => {
     if (!hotkey) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== hotkey || e.ctrlKey || e.metaKey || e.altKey || e.repeat || isTypingTarget(e.target)) return;
+      // a letter either case (Caps Lock, Shift); a key another handler took first is left to it
+      const hit = /^[a-z]$/i.test(hotkey) ? e.key.toLowerCase() === hotkey.toLowerCase() : e.key === hotkey;
+      if (!hit || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented || isTypingTarget(e.target)) return;
       // Hidden trigger (e.g. ShortcutsHelp on touch devices): nothing to anchor to.
       if (!buttonRef.current || buttonRef.current.offsetParent === null) return;
       e.preventDefault();

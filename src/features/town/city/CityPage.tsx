@@ -90,6 +90,7 @@ import StopPanel from '../streets/StopPanel';
 import TumblePanel from '../streets/TumblePanel';
 import LaneShout from '../streets/LaneShout';
 import FightPanel from '../streets/FightPanel';
+import { townPlayKeyOf, useShortcutPrefs } from '../../../core/shortcuts';
 import { clearTumble, setTumbleFree, useTumble } from '../streets/tumble';
 import { boardAmbulance, clearAmbulanceAsk, useAmbulanceAsk } from '../streets/ambulanceRide';
 import { healNow, visitOwed } from '../../../core/town/accidentStore';
@@ -606,6 +607,9 @@ export default function CityPage() {
   const jobOpen = useCallback((d: JobDoc) => !flat && ready && (ADMIN || jobScenesOpen(d, (s) => Object.hasOwn(city.heard, s), townJobs)), [flat, ready, city, townJobs]);
   // Westbay's streets (../streets, docs/town.md §28): traffic, lights, offences, the police and their scanner
   const streetStop = useStreets().stop;
+  // the "Chơi" menu's key (F unless changed in Cài đặt → Phím tắt), only while walking (a fight's F punches first)
+  const keyPrefs = useShortcutPrefs();
+  const cityPlayKey = ready && !sheet && !streetStop && !map && !welcome ? townPlayKeyOf(keyPrefs) : null;
   // the vehicle's radio (Bay FM, the pirate station: ../scenes/rideRadio.ts): its sheet stays at the side while the
   // learner drives on, the streets going on too (the police do not wait for a song); off the vehicle it goes off
   const radioOnTheMove = sheet?.kind === 'thing' && listensOnTheMove(sheet.id);
@@ -1073,6 +1077,8 @@ export default function CityPage() {
                     </>
                   }
                   triggerLabel={anyPing(chatPings) ? 'Chơi: có tin nhắn mới' : 'Chơi: đồ đạc và người quen'}
+                  triggerTitle={cityPlayKey ? tl`Chơi (${cityPlayKey.toUpperCase()})` : undefined}
+                  hotkey={cityPlayKey ?? undefined}
                   title="Chơi gì bây giờ?"
                 >
                   {(close) => (

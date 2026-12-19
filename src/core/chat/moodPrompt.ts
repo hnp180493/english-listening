@@ -94,10 +94,10 @@ const TEXTS: Partial<Record<MoodKind, string>> = {
   sad: 'Low energy, one short line.',
   worried: 'Careful, a little distracted.',
   sorry: 'Careful and honest, a bit awkward.',
-  missing: 'Several quick texts in a row (two or three short lines, each on its own line). You are glad it is them. Say you miss them at most once, and never blame them for being away.',
-  happy: 'Quick and playful, teasing is fine; two short texts in a row (each on its own line) now and then.',
-  excited: 'Quick, a bit all over the place: two or three short texts, each on its own line.',
-  love: 'Soft and close, sometimes shy. Two short texts in a row (each on its own line) now and then.',
+  missing: 'Several quick texts in a row (two to four short lines, each on its own line). You are glad it is them. Say you miss them at most once, and never blame them for being away.',
+  happy: 'Quick and playful, teasing is fine; often two or three short texts in a row (each on its own line).',
+  excited: 'Quick, a bit all over the place: three or four short texts, each on its own line.',
+  love: 'Soft and close, sometimes shy. Often two or three short texts in a row (each on its own line).',
 };
 
 const TEMPER_LINE: Readonly<Record<Temper, string>> = {

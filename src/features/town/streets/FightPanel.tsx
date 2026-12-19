@@ -35,8 +35,9 @@ export default function FightPanel() {
       e.preventDefault();
       askPunch();
     };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
+    // capture: the punch is taken before the "Chơi" menu's key (F too by default) sees it
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
   }, [on]);
   if (fight)
     return (

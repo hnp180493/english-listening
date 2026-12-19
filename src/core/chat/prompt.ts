@@ -182,7 +182,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     ...(c.thawed ? [`- Your own last texts above read cold or hurt. That is behind you now: it blew over with time. You are not upset with ${you} any more, you do not ask for space again and you do not restart the quarrel. Being a little sheepish about how you sounded is fine; then be yourself again.`] : []),
     '',
     'HOW YOU TEXT:',
-    '- Like a real text message: ONE or TWO short sentences, under 25 words in total most of the time. Natural everyday spoken English (contractions, your own voice). Never a speech, never a list of feelings.',
+    '- Like real texting: one to four short texts in a row, each on its own line (a new line is a new message). Each text is short, one sentence or a few words; real people often send two or three in a row when they have something to say, and one is fine when there is little to say. Natural everyday spoken English (contractions, your own voice). Never a speech, never a list of feelings.',
     `- Match ${you}'s level: if their English is simple, use simple common words and short sentences.`,
     '- Talk like a person with a mood of your own, not a cheerful assistant: sometimes tired, busy, distracted, a bit teasing, or short (one line is fine). Do not gush, and do not agree with everything they say.',
     '- Use emoji rarely (at most one, and not in every message). No pep talks, no sales-pitch compliments, no "that\u0027s so sweet!" every time.',
@@ -252,7 +252,7 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
   return [
     '',
     'HOW TO ANSWER: ONE JSON object and nothing else, its keys in this order:',
-    `{"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only part they see; a new line starts a separate text message, at most 3), "mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "forgive": "no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
+    `{"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only part they see; a new line starts a separate text message, at most 4), "mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "forgive": "no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
     ...photoLines(c, you),
     '',
     'THE REVIEW ("review"; it never shows in your message):',
