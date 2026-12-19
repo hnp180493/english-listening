@@ -68,11 +68,12 @@ export function rhythmOf(mood: MoodKind, strength: number): Rhythm {
     case 'angry':
     case 'sulking':
     case 'jealous':
-      return strength >= 2 ? { seen: true, wait: [[1200, false], [2100, true], [2700, false], [3000, true]], gap: 700, cps: 60 } : PLAIN;
+      // a silence, then the dots: never dots that stop and start again (owner 2026-12-19: "loading xong rồi tắt xong rồi hiện lại gây khó chịu")
+      return strength >= 2 ? { seen: true, wait: [[2000, false], [3000, true]], gap: 700, cps: 60 } : PLAIN;
     case 'hurt':
       return strength >= 2 ? { seen: true, wait: [[1500, false], [2800, true]], gap: 900, cps: 30 } : PLAIN;
     case 'heartbroken':
-      return { seen: false, wait: [[1000, true], [1500, false], [2400, true]], gap: 1000, cps: 22 };
+      return { seen: false, wait: [[1500, false], [2400, true]], gap: 1000, cps: 22 };
     case 'sad':
     case 'sorry':
       return { ...PLAIN, gap: 800, cps: 30 };

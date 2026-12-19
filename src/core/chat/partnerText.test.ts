@@ -138,3 +138,29 @@ describe('a second machine and a fresh fight', () => {
     expect(() => readPartnerText('', NOW)).toThrow();
   });
 });
+
+describe('waitsForReply', () => {
+  const me = (at: number) => ({ from: 'me', at });
+  const them = (at: number) => ({ from: 'them', at });
+  it('their own text unanswered: wait; an answer to the learner, or the learner wrote last: no', async () => {
+    const { waitsForReply, REPLY_WITHIN_MS } = await import('./partnerText');
+    expect(waitsForReply([])).toBe(false);
+    expect(waitsForReply([them(0)])).toBe(true);
+    expect(waitsForReply([me(0), them(5_000)])).toBe(false);
+    expect(waitsForReply([me(0), them(5_000), them(REPLY_WITHIN_MS + 60_000)])).toBe(true);
+    expect(waitsForReply([them(0), me(60_000)])).toBe(false);
+  });
+});
+
+describe('a first text cut off', () => {
+  it('goes back to its last whole sentence; a whole one or one with nothing to go back to stays', async () => {
+    const { wholeText, readPartnerText } = await import('./partnerText');
+    expect(wholeText("I'm opening the café now. Don't", 'maybe')).toBe("I'm opening the café now.");
+    expect(wholeText("I'm opening the café now. Don't", 'whole')).toBe("I'm opening the café now. Don't");
+    expect(wholeText('Miss you', 'maybe')).toBe('Miss you');
+    expect(wholeText('See you soon 😊', 'cut')).toBe('See you soon 😊');
+    expect(wholeText('I was just thinking about', 'cut')).toBe('');
+    expect(readPartnerText("I'm opening the café now. Don't", 1).text).toBe("I'm opening the café now.");
+    expect(() => readPartnerText('I was just thinking about', 1, true)).toThrow();
+  });
+});

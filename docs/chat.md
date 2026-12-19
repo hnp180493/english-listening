@@ -228,6 +228,8 @@ Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng
 
 ## 10. Người yêu tự nhắn: the partner texts first (2026-12-14)
 
+Never two in a row: while their own last text is unanswered (`waitsForReply`: last message theirs, more than 2 minutes after the learner's last), no next one is written and no dot shows; the due time stays, so it comes after the learner writes (owner 2026-12-19: "chủ động nhắn tao mà tao không trả lời thì đừng nhắn tiếp").
+
 2026-12-15 (owner, after a fight: "sau khi cãi nhau ỏm tỏi thì nó nhắn tin như chưa có gì xảy ra à? … tao mở máy khác thấy nó
 nhắn qua ngay"): the prompt asks for no fixed kind of text any more; one general line says the text comes from where the
 two left things and how long ago, feelings carrying over as for a real person (no list of cases: "đừng hard code"). A
@@ -366,7 +368,7 @@ Owner: "chat giờ thể hiện tâm trạng và nó ảnh hưởng đến cả 
   calm. A 64px face beside a reply only where the kind of face changes (`core/chat/rhythm.ts faceChanges`);
 - the AI may answer with any of the 27 faces (`readMood` takes near words, anything else is `neutral`; old messages load);
 - the reply's lines are separate texts (at most 4 since 2026-12-19, the prompt asking for one to four short texts; the last carries the face, the photo and the ▶ of the whole answer). The rhythm is
-  the mood's (`rhythmOf`): cross = "Đã xem", a silence, typing that stops; at most 3 s, a tap skips it, an error shows at once,
+  the mood's (`rhythmOf`): cross = "Đã xem", a silence, then the dots (never dots that stop and start again: owner 2026-12-19); at most 3 s, a tap skips it, an error shows at once,
   reduced motion has none. All from the ONE answer of one request;
 - `ChatContext.feeling` (`core/chat/moodPrompt.ts`): HOW YOU FEEL NOW in the system prompt, with what making up takes, and never
   threats, self-harm, guilt or insults. The tail has a new required key `forgive` (`no` / `a little` / `yes`); the app checks a `yes`

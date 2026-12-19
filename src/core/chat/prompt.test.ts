@@ -102,6 +102,24 @@ describe('sanitizeChatTurn', () => {
   });
 });
 
+describe('the review prompt', () => {
+  it('says spoken questions ("So you want…?") are natural', () => {
+    const ctx = { who: 'cinema', name: 'Zoe', persona: 'x', hearts: 3, relation: 'none', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening', player: { name: 'Nam', gender: null } } as unknown as ChatContext;
+    expect(chatSystem(ctx)).toContain('So you want to get back with Max?');
+  });
+});
+
+describe('sanitizeChatTurn: a fix that changes the meaning', () => {
+  const said = 'I will come faster';
+  const turn = (fixed: string, right: string) =>
+    sanitizeChatTurn({ reply: 'Please do not rush.', mood: 'sad', review: { fixed, mistakes: [{ wrong: 'I will come faster', right, cat: 'word', kind: 'style', why: 'You mean slower.' }] } }, said);
+  it('drops a mistake the fix does not make, and every mistake when the fix is their own message', () => {
+    expect(turn('I will come faster', "I'll come slower")?.review.mistakes).toEqual([]);
+    expect(turn("I'll come faster", "I'll come slower")?.review.mistakes).toEqual([]);
+    expect(turn("I'll come faster", "I'll come faster")?.review.mistakes.map((m) => m.right)).toEqual(["I'll come faster"]);
+  });
+});
+
 describe('streamed answer', () => {
   const tail = JSON.stringify({ mood: 'happy', review: { mistakes: [{ wrong: 'go', right: 'went', cat: 'tense', kind: 'error', why: 'quá khứ' }], fixed: 'I went home.' } });
   it('shows only the message while it streams, never the start of the mark or of the JSON', () => {

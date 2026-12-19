@@ -61,6 +61,21 @@ export function threadBusy(last: { me?: number; them?: number }, now: number): b
   return (typeof last.me === 'number' && now - last.me < LEARNER_BUSY_MS) || (typeof last.them === 'number' && now - last.them < PARTNER_MIN_GAP_MS);
 }
 
+/** Longer than this after the learner's last message, their text was not an answer but one of their own. */
+export const REPLY_WITHIN_MS = 2 * 60 * 1000;
+
+/**
+ * Whether their last text was one of their own that the learner has not answered: then they do not text again until
+ * the learner writes (owner 2026-12-19: Emma sent three in a row, "chủ động nhắn tao mà tao không trả lời thì đừng nhắn
+ * tiếp"). An answer comes seconds after the learner's message; their own text after a quiet stretch.
+ */
+export function waitsForReply(msgs: readonly { from: string; at: number }[]): boolean {
+  const last = msgs[msgs.length - 1];
+  if (!last || last.from !== 'them') return false;
+  const mine = [...msgs].reverse().find((m) => m.from === 'me');
+  return !mine || last.at - mine.at > REPLY_WITHIN_MS;
+}
+
 /** The schedule's mark that this partner has written first on this browser (kept with the times, same key). */
 const wroteKey = (who: string) => `${who}#wrote`;
 
@@ -121,17 +136,33 @@ export async function writePartnerText(ctx: ChatContext, opts: { signal?: AbortS
   const res = await aiText({
     system: chatSystem({ ...contextWithMemory(ctx, now), worn: wornOut(msgs, ctx.player.name), ...(quietLine(last?.at, now) ? { quiet: quietLine(last?.at, now)! } : {}) }, { since, recent: msgs }),
     messages: [{ role: 'user', content: FIRST_CUE }],
-    maxTokens: 300,
+    maxTokens: 600,
     reasoning: 'off',
     temperature: 0.9,
     signal: opts.signal,
   });
-  return readPartnerText(res.text, now);
+  return readPartnerText(res.text, now, res.truncated);
 }
 
 /** The model's answer as their text (they always text when it is due: owner 2026-12-15, "vẫn phải nhắn chứ"); nothing usable is an error. */
-export function readPartnerText(text: string, now: number): ChatMsg {
+export function readPartnerText(text: string, now: number, truncated = false): ChatMsg {
   const { reply, tail } = splitTurn(text);
   if (!reply || reply === FIRST_CUE) throw new AiError('bad-response', 'Tin không dùng được.');
-  return { id: newMsgId(now), at: now, from: 'them', text: reply.replace(/\s+/g, ' '), mood: readMood(tail?.mood) };
+  const whole = wholeText(reply.replace(/\s+/g, ' '), truncated ? 'cut' : tail ? 'whole' : 'maybe');
+  if (!whole) throw new AiError('bad-response', 'Tin không dùng được.');
+  return { id: newMsgId(now), at: now, from: 'them', text: whole, mood: readMood(tail?.mood) };
+}
+
+const SENTENCE_END = /[.!?…)\]"'’”~]$|\p{Extended_Pictographic}\uFE0F?$/u;
+
+/**
+ * A text the answer cut off mid-sentence (owner 2026-12-19: "I'm opening the café now. Don't"): when it may be cut (the
+ * provider says so: 'cut', or the mood's JSON after it never came: 'maybe'), it is taken back to its last whole sentence.
+ * Cut for sure with no whole sentence: no text. Otherwise a text without a full stop ("Miss you") is kept as it is.
+ */
+export function wholeText(text: string, state: 'whole' | 'maybe' | 'cut'): string {
+  const t = text.trim();
+  if (state === 'whole' || SENTENCE_END.test(t)) return t;
+  const m = t.match(/^.*[.!?…](?=\s)/u);
+  return m ? m[0].trim() : state === 'cut' ? '' : t;
 }
