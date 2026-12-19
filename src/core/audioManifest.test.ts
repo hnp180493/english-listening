@@ -54,8 +54,12 @@ describe('parseAudioManifest', () => {
     expect(clipEngine(new Map([['k1', 'k1.mp3']]), 'k1')).toBe('gemini');
   });
 
-  it('clip URL is relative to the page', () => {
+  it('clip URL is relative to the page; its version is the duration, so a clip made again gets a new URL', () => {
     expect(clipUrl('k1.mp3')).toBe('audio/k1.mp3');
+    parseAudioManifest({ clips: { a: { f: 'cv1.mp3', d: 1008 } } });
+    expect(clipUrl('cv1.mp3')).toBe('audio/cv1.mp3?v=1008');
+    parseAudioManifest({ clips: { a: { f: 'cv1.mp3', d: 1311.6 } } });
+    expect(clipUrl('cv1.mp3')).toBe('audio/cv1.mp3?v=1312');
   });
 });
 
