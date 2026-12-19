@@ -15,6 +15,9 @@ import { DECORATION_IDS, PLACE_IDS, TOWN_WORLD, type Collider, type TownWorld } 
 import { EXTRA_DECOR } from '../../engine/extraDecor';
 // (the learner's house, for sale or built: its models are registered by this import, as the stage does)
 import '../../home/home3d';
+// (the sky lanterns and the statue of the week's challenge: docs/motivation.md)
+import '../../motivation3d';
+import { lanternId, LANTERN_SPOTS } from '../../../../data/motivationSites';
 import { bodyFits, moveCircle, PLAYER_RADIUS, projectColliders, TownSim } from '../../engine/sim';
 import { lotState, mapTrees, natureOf } from './layout';
 import { buildInn, buildPlace, buildSite, type Thing } from './places3d';
@@ -31,7 +34,19 @@ const FLAT = 0.04;
 const TOL = 0.26;
 
 /** Things the scene builds that nobody bumps into: on the water, over the water, too thin and light to matter. */
-const LOOSE = new Set(['decor:lilies', 'decor:balloons', 'decor:strings', 'prop:pier', 'proj:proj-lake-lights', 'proj:proj-pier', 'scenery:duck', 'scenery:boat', 'scenery:jetty']);
+const LOOSE = new Set([
+  'decor:lilies',
+  'decor:balloons',
+  'decor:strings',
+  'prop:pier',
+  'proj:proj-lake-lights',
+  'proj:proj-pier',
+  'scenery:duck',
+  'scenery:boat',
+  'scenery:jetty',
+  // the sky lanterns of "Học xây phố" float high over the square (data/motivationSites.ts)
+  ...LANTERN_SPOTS.map((_, i) => 'proj:' + lanternId(i + 1)),
+]);
 
 interface Solid {
   what: string;

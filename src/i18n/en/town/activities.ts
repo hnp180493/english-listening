@@ -433,6 +433,10 @@ const activities: Record<string, string> = {
   'Xe đụng mạnh thì móp, bốc khói và chạy chậm lại; hỏng hẳn thì chết máy, người lái vẫn không sao. Bạn sửa xe ở đây bằng xu (hỏng càng nhiều, sửa càng đắt), hoặc gọi xe cứu hộ kéo về. Đụng nhẹ chỉ kêu một tiếng, xe không hề hấn gì.': 'A hard crash dents the car, makes it smoke and slows it down; wrecked, the engine dies, but the driver is fine. You repair it here for xu (the more damage, the more it costs), or call a tow truck. A light bump just makes a noise: the car is not hurt.',
   'Chưa tiếp bạn': 'Not talking to you yet',
   'Xe bị xước sơn.': 'The car has paint scratches.',
+  'Hôm nay người này không nhờ việc gì. Xem danh sách nhiệm vụ để biết ai đang cần bạn.': 'Nobody here asks for anything today. Check the quest list to see who needs you.',
+  '{} cảm ơn bạn': '{0} says thank you',
+  'Bạn đã giúp xong hôm nay. Nghe lại thoải mái nhé.': 'You\'ve already helped today. Listen again as much as you like.',
+  'Nhờ bạn nghe rồi chép lại câu này, chép đúng hết được {} xu.': 'Listen and write down this sentence for me. Get it all right for {0} xu.',
 };
 
 export default activities;

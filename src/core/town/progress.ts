@@ -77,6 +77,9 @@
 //   `earned`); the town's one real measure ("gõ đúng khi nghe") is the sum over browsers.
 // - daily rows (version 5, optional): `bond` the residents whose quick-chat friendship points were paid today,
 //   `gifted` the residents given a gift today, `street` the residents met in the street today (sets: union).
+// - daily rows (2026-12-18, optional): `studyXu` xu paid today for that day's right answers in the lessons and the
+//   practice pages (./study, a counter: max), `studied` earlier days settled today ('d' + the day, a set), `helped`
+//   the residents whose request was done today (./requests, a set).
 // Every field only grows (the look aside, which is ordered by its own time), so the merge (core/syncMerge mergeTown)
 // is idempotent, commutative and associative. The caps keep those laws: "the newest N keys of a union" does not
 // depend on the order of merging.
@@ -144,14 +147,20 @@ export interface DailyCount {
   sent?: string[];
   /** The scenes heard in the world today that paid (./world scenePay; sorted scene ids: oh-…, fm-…, ev-…). */
   heard?: string[];
+  /** Xu paid today for that day's own right answers in the lessons and practice pages (./study; per browser). */
+  studyXu?: number;
+  /** Earlier days whose right answers were settled today (./study; sorted local days). */
+  studied?: string[];
+  /** Residents whose request ("Nhờ ghi giúp") was done today (./requests; sorted place ids). */
+  helped?: string[];
 }
 
 /** The optional sets of DailyCount (merge: union; parse: dropped when empty). */
-export const DAILY_SETS = ['bond', 'gifted', 'street', 'served', 'sent', 'heard'] as const;
+export const DAILY_SETS = ['bond', 'gifted', 'street', 'served', 'sent', 'heard', 'studied', 'helped'] as const;
 export type DailySet = (typeof DAILY_SETS)[number];
 
 /** The optional counters of DailyCount (merge: max; parse: dropped when 0). */
-export const DAILY_EXTRA = ['fish', 'fishFirst', 'fishXu', 'harvest', 'eps', 'perfect'] as const;
+export const DAILY_EXTRA = ['fish', 'fishFirst', 'fishXu', 'harvest', 'eps', 'perfect', 'studyXu'] as const;
 export type DailyExtra = (typeof DAILY_EXTRA)[number];
 
 /** The gist of an episode on its very first listen: 0 = not asked yet, 1 = not right, 2 = right. */

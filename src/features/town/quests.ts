@@ -207,6 +207,20 @@ export function cityQuests(o: CityQuestInput): Quest[] {
   return out;
 }
 
+/**
+ * "Nhờ việc" (docs/motivation.md §2, core/town/requests): a resident asking the learner to write down one line of
+ * theirs today. Walk to them, then the request's panel opens.
+ */
+export function requestQuests(requests: readonly { placeId: string; who: string }[]): Quest[] {
+  return requests.map((r) => ({
+    id: 'request:' + r.placeId,
+    tag: tr('Nhờ việc'),
+    title: tl`${r.who} nhờ bạn chép một câu`,
+    step: tr('Tới gặp, nghe rồi chép lại'),
+    target: { kind: 'resident', id: r.placeId as PlaceId },
+  }));
+}
+
 /** The quest followed: the one picked if it is still there, else the first. */
 export function followed(quests: readonly Quest[], picked: string | null): Quest | null {
   return (picked ? quests.find((q) => q.id === picked) : undefined) ?? quests[0] ?? null;

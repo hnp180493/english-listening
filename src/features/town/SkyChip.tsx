@@ -3,12 +3,13 @@
 // engine draws the flash from the same clock). One small pill; the hour is read in fives.
 
 import { useEffect, useState } from 'react';
-import { Cloud, CloudLightning, CloudRain, Moon, Sun, type LucideIcon } from 'lucide-react';
+import { Cloud, CloudLightning, CloudRain, Flame, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { clockLabel, SKY_NAME, strikeIn, type Sky } from '../../core/town/sky';
 import { gameDay } from '../../core/town/gameClock';
 import { skyNow, wetSoon } from '../../core/town/skyNow';
 import { rulesNow, type SkyRule } from '../../core/town/skyRules';
+import { studySkyToday } from '../../core/town/studySkyStore';
 import { tl, tr } from '../../i18n';
 import { playThunder, setRainSound } from './sfx';
 
@@ -55,10 +56,26 @@ export default function SkyChip({ sound }: { sound: boolean }) {
   const rules = rulesNow(sky.mix, wetSoon(now));
   const words = rules.map((r) => tr(RULE_WORD[r])).join(' · ');
   const says = rules.map((r) => tr(RULE_SAYS[r])).join(' ');
+  // the study streak and how it leans today's weather (core/town/studySky, docs/motivation.md §3)
+  const study = studySkyToday(now);
+  const why = study.lean === 'sun' ? tr('Bạn đã xong mục tiêu hôm nay nên trời nắng tới hết ngày.') : study.lean === 'rain' ? tr('Hôm qua chưa học nên thị trấn đổ mưa. Xong mục tiêu hôm nay là trời tạnh.') : '';
+  const streakText = study.streak > 0 ? tl`Học liền ${study.streak} ngày` : '';
+  const extra = [streakText && streakText + '.', why].filter(Boolean).join(' ');
   return (
-    <span className="town-pill town-sky" role="img" aria-label={words ? tl`Giờ trong thị trấn ${label}, ${name}. ${words}` : tl`Giờ trong thị trấn ${label}, ${name}`} title={tl`Giờ trong thị trấn ${label}, ${name}. Một ngày ở đây dài 14 phút 20 giây.` + (says ? ` ${says}` : '')}>
+    <span
+      className="town-pill town-sky"
+      role="img"
+      aria-label={(words ? tl`Giờ trong thị trấn ${label}, ${name}. ${words}` : tl`Giờ trong thị trấn ${label}, ${name}`) + (extra ? ` ${extra}` : '')}
+      title={tl`Giờ trong thị trấn ${label}, ${name}. Một ngày ở đây dài 14 phút 20 giây.` + (says ? ` ${says}` : '') + (extra ? ` ${extra}` : '')}
+    >
       <Icon icon={icon} size={15} />
       <span className="town-sky-time">{dayLabel}</span>
+      {study.streak > 0 && (
+        <span className={'town-sky-streak' + (study.lean === 'sun' ? ' is-done' : '')}>
+          <Icon icon={Flame} size={13} />
+          {study.streak}
+        </span>
+      )}
       {words && <span className="town-sky-rule">{words}</span>}
     </span>
   );

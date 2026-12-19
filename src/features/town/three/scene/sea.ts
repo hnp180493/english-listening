@@ -127,7 +127,7 @@ const LIGHT = /* glsl */ `
     // the camera on the ground, is followed to the lit city; how far to one side of its centre it passes (the same for
     // every point of the water down one line of the screen, so the light runs down it as a streak) picks a column of
     // lights, each lit or dark, warm or cool, its own height; the waves tip the reflected view a little, so a streak's
-    // end and edges waver slowly. Calm on purpose (owner 2026-12-18: "từng có bug lấp loé nhức mắt"): every edge is a
+    // end and edges waver slowly. Calm on purpose (owner 2026-12-18: an eye-straining flicker happened before): every edge is a
     // soft ramp, a column fades to nothing before the next one's own colour and height take over, and once the columns
     // are only a few pixels wide they give way to their average glow instead of crawling.
     if (uCityK > 0.001) {

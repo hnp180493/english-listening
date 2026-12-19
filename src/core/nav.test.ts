@@ -43,8 +43,9 @@ describe('listening log and checkup routes', () => {
     expect(ROUTES.find((r) => r.id === 'checkup')).toMatchObject({ label: 'Kiểm tra định kỳ', nav: false });
     expect(NAV_ROUTES.some((r) => r.id === 'checkup')).toBe(false);
     expect(isNavRoute('checkup')).toBe(false);
-    // (and the owner's content review, #/duyet-k7q2m9x4, reached by its address only)
-    expect(NAV_ROUTES.length).toBe(ROUTES.length - 2);
+    // (and the owner's content review, #/duyet-k7q2m9x4, reached by its address only, and Thử thách tuần, from Home)
+    expect(NAV_ROUTES.length).toBe(ROUTES.length - 3);
+    expect(isNavRoute('challenge')).toBe(false);
     expect(isNavRoute('duyet-k7q2m9x4')).toBe(false);
   });
 

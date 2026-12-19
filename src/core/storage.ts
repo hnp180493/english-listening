@@ -103,6 +103,7 @@ export const KEYS = {
   townCg: 'town-cg', // "Thị trấn": the romance routes' event CGs seen ("Kỷ niệm" album; synced), see core/town/cg.ts
   chatThreads: 'chat-threads', // "Nhắn tin": the last messages with each person (synced; "Xóa đoạn chat" travels as a time), see core/chat/threads.ts
   chatMemory: 'chat-memory', // "Nhắn tin": what each person remembers about the learner, notes + a rolling summary (synced; tombstones, "Quên hết" travels as a time), see core/chat/memory.ts
+  weekly: 'weekly-challenge', // "Thử thách tuần": the best score of each week's challenge (synced), see core/weekly.ts
   townMood: 'town-mood', // "Thị trấn": apologies made outside the scenes, how presents were taken (synced, a union of notes), see core/town/moodNotes.ts
   writingNotes: 'writing-notes', // "Nhắn tin": what the AI noticed in the learner's own messages (synced; dismissals kept in the record), see core/chat/notes.ts
   tombstones: 'tombstones', // deleted custom sentences / media items (synced, pruned after a while), see core/syncMarkers.ts
@@ -130,6 +131,7 @@ export const KEYS = {
   carScratch: 'car-scratch', // the scratches a light bump left on each own car (core/town/carWearStore.ts; device-local)
   carWear: 'car-wear', // Westbay: the durability of each of the learner's own cars on this browser (core/town/carWearStore.ts; device-local like the streets' heat)
   shadowBlind: 'shadow-blind', // Shadowing on this browser: "Ẩn chữ" left on, so the next visit starts with the text hidden
+  practiceFeel: 'practice-feel', // "Âm thanh khi chấm bài" on this browser: a short sound on a check, the missed spot played slow (core/feel.ts)
   gameResetSeen: 'game-reset-seen', // "Chơi lại thị trấn từ đầu": the game reset this browser's device-local game keys were cleared for (core/town/gameReset.ts)
 } as const;
 
@@ -154,6 +156,7 @@ export const DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set<string>([
   KEYS.townHeat,
   KEYS.townPhone,
   KEYS.gameResetSeen,
+  KEYS.practiceFeel,
   KEYS.graphics,
   KEYS.soft3d,
   KEYS.maxStamps,

@@ -32,6 +32,7 @@ const PAGES = {
   stats: lazyPage(() => import('./features/stats/StatsPage')),
   listening: lazyPage(() => import('./features/listening/ListeningPage')),
   checkup: lazyPage(() => import('./features/checkup/CheckupPage')),
+  challenge: lazyPage(() => import('./features/challenge/ChallengePage')),
   settings: lazyPage(() => import('./features/settings/SettingsPage')),
   'duyet-k7q2m9x4': lazyPage(withDictionary('town', withDictionary('city', () => import('./features/admin/AdminPage')))),
 } satisfies Record<Exclude<RouteId, 'home'>, unknown>;
@@ -100,6 +101,10 @@ function Page({ id }: { id: RouteId }) {
     }
     case 'checkup': {
       const C = PAGES.checkup.current;
+      return <C />;
+    }
+    case 'challenge': {
+      const C = PAGES.challenge.current;
       return <C />;
     }
     case 'settings': {

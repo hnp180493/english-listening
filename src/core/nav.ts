@@ -17,6 +17,7 @@ export type RouteId =
   | 'stats'
   | 'listening'
   | 'checkup'
+  | 'challenge'
   | 'settings'
   | 'duyet-k7q2m9x4';
 
@@ -47,6 +48,8 @@ export const ROUTES: readonly RouteInfo[] = [
   { id: 'listening', label: 'Nhật ký nghe', hint: 'Ghi lại giờ nghe tiếng Anh thật mỗi ngày', icon: '🎧', group: 'track' },
   // Reached from Home / Nhật ký nghe / Báo cáo, never from the menu: a test is not something to open by habit.
   { id: 'checkup', label: 'Kiểm tra định kỳ', hint: 'Bài nghe 10 phút để đo tiến bộ', icon: '✔', group: 'track', nav: false },
+  // "Thử thách tuần" (docs/motivation.md §5): reached from Home and the town's statue, never from the menu
+  { id: 'challenge', label: 'Thử thách tuần', hint: '8 câu khó của tuần, giữ điểm cao nhất', icon: '🏆', group: 'track', nav: false },
   { id: 'settings', label: 'Cài đặt', hint: 'Giọng đọc, giao diện, sao lưu', icon: '⚙', group: 'track' },
   // the owner's review of every scene (features/admin): reached by its address only
   { id: 'duyet-k7q2m9x4', label: 'Duyệt nội dung', hint: 'Đọc và nghe mọi cảnh của thị trấn và Westbay', icon: '🔎', group: 'track', nav: false },
@@ -73,7 +76,7 @@ export interface Route {
 
 /**
  * Query params each page understands (all optional; keep in sync with what each page reads):
- * - home, listening, checkup: none
+ * - home, listening, checkup, challenge: none
  * - town:      talk=<placeId> (opens straight into a conversation with that place's resident when it is built;
  *              the param is dropped from the address when the conversation closes) | build=<placeId | 1> (opens the
  *              build panel, on that empty lot) | activity=<fish|farm|eggs|wardrobe|album> (opens that activity's panel;

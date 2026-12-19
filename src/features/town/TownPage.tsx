@@ -78,6 +78,11 @@ import { saturdayGuest, visitPlace, westbaySpouse } from '../../core/town/westba
 import { atHome, isFamily, kidsOut, ownsHome, roomCast, roomFollow, type RoomCast } from '../../core/town/home';
 import { gameHour } from '../../core/town/sky';
 import { HOME_BUILT, HOME_FOR_SALE, HOME_ROOM_ID, HOME_SITE, HOME_THING, type HomeFurnish } from '../../data/townHomeSite';
+import { lanternIds, statueId } from '../../data/motivationSites';
+import { settleStudy, studyToday } from '../../core/town/studyStore';
+import { bestEver, tierOf } from '../../core/weekly';
+import { useWeekly } from '../../core/weeklyStore';
+import './motivation3d';
 import { loadTownHome } from '../../core/town/homeLookStore';
 import { arrange } from './home/homeArrange';
 import { HOME_ID } from '../../data/townHome';
@@ -113,6 +118,7 @@ import { getTownUi, setTownUi, useTownUi } from './townUi';
 import { dropIn } from '../../core/town/homeStore';
 import { spotToRestore, useSpotSaver } from './townSpot';
 import QuestTracker from './QuestTracker';
+import { openRequestsNow } from '../../core/town/requestStore';
 import RideButton from './RideButton';
 import { AffectionWheel } from './affection/AffectionWheel';
 import { canMakeUp, canMend, upsetNow, upsetText } from './upset';
@@ -131,7 +137,7 @@ import { townPlayKeyOf, useShortcutPrefs } from '../../core/shortcuts';
 import CarRadio from './scenes/CarRadio';
 import { CAR_RADIO } from './scenes/things';
 import { listensOnTheMove, stageHeld, useRadioOffWhenParked } from './scenes/rideRadio';
-import { followed, townQuests, waitingQuest } from './quests';
+import { followed, requestQuests, townQuests, waitingQuest } from './quests';
 import './town.css';
 import { isPlayTile, type PlayTile } from '../../core/town/playMenu';
 import PlayTour from './PlayTour';
@@ -424,6 +430,8 @@ export default function TownPage() {
   const [journalFor, setJournalFor] = useState<string | null>(() => (ADMIN ? (params.love ?? null) : null)); // (admin: ?love=max:s8 opens the page on a scene, to look at it)
   /** What the "listen" panel is about: a thing used in the world ('thing:bench-3', 'thing:radio') or 'event:<id>'. */
   const [listenAt, setListenAt] = useState<string | null>(listenLink);
+  /** The resident whose "Nhờ việc" is open (activities/RequestPanel). */
+  const [requestFor, setRequestFor] = useState<string | null>(null);
   /** "Tặng quà" standing next to a resident: the gift sheet for them. */
   const [gifting, setGifting] = useState<PlaceId | null>(null);
   // the gift sheet's place is the making up with them (./MakeUpSheet)
@@ -455,7 +463,19 @@ export default function TownPage() {
   const pet = game.look.pet?.id;
   // the learner's house ("Nhà riêng", core/town/home): its lot for sale, or the house, as one of the projects drawn
   const homeOwned = ownsHome(progressNow.bought);
-  const extraDecor = useMemo(() => [...game.decorations, homeOwned ? HOME_BUILT : HOME_FOR_SALE], [game.decorations, homeOwned]);
+  // "Học xây phố" and "Thử thách tuần" (docs/motivation.md): what the lessons and practice pages owe the town is paid
+  // as it opens (a line says so), a sky lantern hangs over the square for each day of study lately, and the statue of
+  // the week's challenge stands south of it in the metal of the best score
+  const [study] = useState(() => ({ paid: settleStudy(), lanterns: studyToday().lanterns }));
+  const weekly = useWeekly();
+  const statueTier = tierOf(bestEver(weekly));
+  const extraDecor = useMemo(
+    () => [...game.decorations, homeOwned ? HOME_BUILT : HOME_FOR_SALE, ...lanternIds(study.lanterns), ...(statueTier ? [statueId(statueTier)] : [])],
+    [game.decorations, homeOwned, study.lanterns, statueTier],
+  );
+  useEffect(() => {
+    if (study.paid > 0) setToast(tl`Bài học góp ${study.paid} xu cho thị trấn`);
+  }, [study.paid]);
   // (the first time there are xu enough for the house, "Nhà của bạn" opens in "Chơi" with its card: core/town/playMenu)
   const look = useMemo(() => ({ hat, outfit, pet }), [hat, outfit, pet]);
   // the learner's own character (docs/town.md §15): the player's model, room and portrait use it. Set while rendering
@@ -606,14 +626,16 @@ export default function TownPage() {
       const due = dueRelisten(progressNow, p.place.id, now);
       return due ? [{ placeId: p.place.id, order: due.episode.order, title: due.episode.title }] : [];
     });
-    const list = townQuests(overview.places, suggested?.place.id ?? null, townStory, jobs, relistens);
+    const list = [...townQuests(overview.places, suggested?.place.id ?? null, townStory, jobs, relistens), ...requestQuests(openRequestsNow(now))];
     // nothing open: say what would open the next story (quests.ts waitingQuest), so the learner knows what to do
     if (list.length === 0) {
       const hint = waitingQuest(loadTownProgress(), overview.places);
       if (hint) return [hint];
     }
     return list;
-  }, [overview.places, suggested, townStory, jobs]);
+    // (`activity`: a request answered in its panel leaves the list as the panel closes)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overview.places, suggested, townStory, jobs, activity]);
   // an order of Emma's in hand with its clock running is THE quest (its card counts down; who it is for stays the puzzle)
   const quest = carried?.state === 'carrying' && carried.until !== null ? (quests.find((q) => q.id === 'job:carry') ?? followed(quests, questPick)) : followed(quests, questPick);
   // the clock starts as the learner sets off: Emma's panel closed with the order in hand
@@ -1851,6 +1873,13 @@ export default function TownPage() {
                   if (!q.target || !stage.current?.travelTo(q.target, 'walk', () => openActivity(game, 'hud'))) openActivity(game, 'hud');
                   return;
                 }
+                if (q.id.startsWith('request:') && q.target?.kind === 'resident') {
+                  // "Nhờ việc": to the resident, then their request opens
+                  const id = q.target.id;
+                  setRequestFor(id);
+                  if (!stage.current?.walkTo(id, () => openActivity('request', 'hud'))) openActivity('request', 'hud');
+                  return;
+                }
                 if (q.id.startsWith('relisten:') && q.target?.kind === 'resident') {
                   // a re-listen: to the resident, then that re-listen opens (talking to them would start the next episode)
                   const id = q.target.id;
@@ -2022,7 +2051,7 @@ export default function TownPage() {
             sound={ui.sound}
             onFish={onFish}
             floating={radioOnTheMove}
-            focus={shownActivity === 'listen' ? listenAt : shownActivity === 'season' ? (listenAt?.replace(/^season:/, '') ?? null) : journalFor}
+            focus={shownActivity === 'request' ? requestFor : shownActivity === 'listen' ? listenAt : shownActivity === 'season' ? (listenAt?.replace(/^season:/, '') ?? null) : journalFor}
             onTalk={(id, opts) => {
               closeActivity();
               goTalk(id, false, 'place', !!opts?.relisten, opts?.gold ? { preview: !!opts.preview, rel: opts.rel } : null);

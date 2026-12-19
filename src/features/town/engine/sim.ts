@@ -21,6 +21,7 @@ import { extraDecorSpots } from './extraDecor';
 import { GARAGE_DECOR, GARAGE_HALF } from '../../../data/city/garageShop';
 import { HIDEOUT_HALF, HIDEOUT_HOME, HIDEOUT_LET } from '../../../data/city/hideout';
 import { HOME_BUILT, HOME_FOR_SALE, HOME_HALF } from '../../../data/townHomeSite';
+import { STATUE_HALF, STATUE_TIERS, statueId } from '../../../data/motivationSites';
 import { CAT_STRIDE, personStride } from './gait';
 import { activitySeconds, dayPart, folkCount, kidsOut, lifeMinutes, pickActivity, type Activity } from './life';
 import type { TownTheme } from './palette';
@@ -1683,6 +1684,8 @@ const PROJECT_HALF: Readonly<Record<string, { x: number; y0: number; y1: number 
   // the learner's house (data/townHomeSite.ts): its walls, or the fence round the lot for sale
   [HOME_FOR_SALE]: HOME_HALF,
   [HOME_BUILT]: HOME_HALF,
+  // the statue of "Thử thách tuần" (data/motivationSites.ts): its pedestal
+  ...Object.fromEntries(STATUE_TIERS.map((t) => [statueId(t), STATUE_HALF])),
 };
 
 /** The colliders of the town projects built and of Westbay's own pieces (engine/extraDecor.ts extraDecorSpots). */

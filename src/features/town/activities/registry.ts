@@ -64,4 +64,5 @@ export const PANELS: Record<ActivityId, LazyExoticComponent<ComponentType<Activi
   home: lazyPanel(() => import('../home/HomePanel')),
   memories: lazyPanel(() => import('../cg/MemoriesPanel')),
   chat: lazyPanel(() => import('../../chat/ChatPanel')),
+  request: lazyPanel(() => import('./RequestPanel')),
 };

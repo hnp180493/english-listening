@@ -1061,3 +1061,46 @@
   gap: var(--space-1) var(--space-2);
   margin-top: calc(-1 * var(--space-1));
 }
+
+/* "Âm thanh khi chấm bài" (core/feel.ts, docs/motivation.md §4): the verdict pops on a right answer, nudges on a miss;
+   a line says which missed spot is being played again slowly */
+.dict-feel-right .dict-verdict-icon {
+  animation: dict-feel-pop 420ms var(--ease, ease-out);
+}
+.dict-feel-wrong .dict-verdict {
+  animation: dict-feel-nudge 360ms var(--ease, ease-out);
+}
+.dict-feel-note {
+  margin: 0;
+  font-size: var(--fs-sm, 14px);
+  color: var(--text-muted);
+}
+@keyframes dict-feel-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes dict-feel-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dict-feel-right .dict-verdict-icon,
+  .dict-feel-wrong .dict-verdict {
+    animation: none;
+  }
+}

@@ -8,6 +8,8 @@ import type { ListenScene, Weather } from './sceneTypes';
 import { commitTown, loadTownProgress, townDevice } from './store';
 import { eventOn, scenePay, weatherOf, weekdayOf, type ScenePay, type SceneResult, type TownEvent } from './world';
 import { heardScene } from './clueStore';
+import { leanWeather } from './studySky';
+import { studyLeanOn } from './studySkyStore';
 
 /** The town today: the local day, its weekday, its weather, and the get-together that is on (or null). */
 export interface TownToday {
@@ -20,7 +22,8 @@ export interface TownToday {
 export function townToday(now: number = Date.now()): TownToday {
   const day = townDay(now);
   const weekday = weekdayOf(now);
-  return { day, weekday, weather: weatherOf(day), event: eventOn(weekday) };
+  // today's weather leans with the learner's study (./studySky: the goal met brings the sun, a missed day rain)
+  return { day, weekday, weather: leanWeather(weatherOf(day), studyLeanOn(day, now)), event: eventOn(weekday) };
 }
 
 /** The scene ids in the daily sets `heard` of every device, for `day` only or for every day kept. */
