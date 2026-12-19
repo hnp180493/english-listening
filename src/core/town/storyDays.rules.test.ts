@@ -11,7 +11,7 @@ import { isEpisodeDue } from './episodes';
 import { CALM_MOOD, moodCauses, type PersonMood } from './mood';
 import { emptyMoodNotes } from './moodNotes';
 import { moodReason } from '../../features/town/moodText';
-import { ledgerClock, setStoryClock, steadyLedger, storyDay, withGameDay } from './storyClock';
+import { emptyStoryLedger, ledgerClock, setStoryClock, steadyLedger, storyDay, withGameDay } from './storyClock';
 
 const G = GAME_DAY_MS;
 /** A game midnight; game day n's time a part into it. */
@@ -62,6 +62,15 @@ describe('a quarrel at the house (owner 2026-12-19: "qua ngày mới rồi sao v
     expect(homeAngerOf(current(life, at(3) + 120_000), at(3) + 120_000)).toBe('wait');
     setStoryClock(ledgerClock(slept));
     expect(homeAngerOf(current(life, at(3) + 120_000), at(3) + 120_000)).toBe('cold');
+  });
+
+
+  it('a quarrel from before the ledger was kept is over once it counts (owner 2026-12-19: Emma still "come back tomorrow" on day 5)', () => {
+    const q = at(3);
+    const life = withEvent(upTo('dating'), { kind: 'quarrel', who: 'cafe', at: q, o: 'home', ok: false });
+    // the new build loads an hour later the same real day: its first game day is written then
+    setStoryClock(ledgerClock(withGameDay(emptyStoryLedger(), 'd-fresh0001', Math.floor((q + 3_600_000) / G), q + 3_600_000)));
+    expect(homeAngerOf(current(life, q + 3_700_000), q + 3_700_000)).toBe('cold');
   });
 });
 

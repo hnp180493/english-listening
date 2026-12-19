@@ -589,7 +589,7 @@
 /* Edge to edge, no rounded frame (owner, 2026-12-19: "ở chế độ mobile chat phải full màn hình, hiện tại nó vẫn chưa
    full"): the sheet covers the whole stage and the HUD under it. */
 @media (max-width: 720px) {
-  .town-build.town-activity-sheet:has(.chat-home, .chat-thread) {
+  .town-build.town-activity-sheet.is-chat {
     inset: 0;
     z-index: 30;
     width: auto;
@@ -605,15 +605,17 @@
 /* Full screen on a wide screen: the chat is wider (owner, 2026-12-19: "full màn hình thì chỉnh chat rộng tí, dù gì thì
    nhân vật cũng có di chuyển được đâu"): the town behind it is only a backdrop while texting. */
 @media (min-width: 721px) {
-  .town-build.town-activity-sheet:has(.chat-home, .chat-thread) {
+  /* (.is-chat, set by the sheet itself, not :has(...): the width is right while the panel still loads, owner 2026-12-19
+     "lần đầu mở chat ra nó giật (chiều rộng nhỏ)") */
+  .town-build.town-activity-sheet.is-chat {
     width: min(480px, calc(100% - 2 * var(--space-3)));
   }
-  .town-stage.is-full .town-build.town-activity-sheet:has(.chat-home, .chat-thread) {
+  .town-stage.is-full .town-build.town-activity-sheet.is-chat {
     width: min(760px, 56%);
   }
   /* ⤢ (../town/SheetWide): the whole stage, over the HUD, Messenger-like (owner 2026-12-19) */
-  .town-build.town-activity-sheet.is-wide:has(.chat-home, .chat-thread, .chat-split),
-  .town-stage.is-full .town-build.town-activity-sheet.is-wide:has(.chat-home, .chat-thread, .chat-split) {
+  .town-build.town-activity-sheet.is-wide,
+  .town-stage.is-full .town-build.town-activity-sheet.is-wide {
     inset: var(--town-safe-t, 0px) var(--town-safe-r, 0px) var(--town-safe-b, 0px) var(--town-safe-l, 0px);
     z-index: 30;
     width: auto;

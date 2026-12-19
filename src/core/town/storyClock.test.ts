@@ -44,17 +44,21 @@ describe('the clock the rules read', () => {
 });
 
 describe('the ledger: a day per game day, from the first machine that counts', () => {
-  it('before the first start the real date; from it on, one more day each time a game day begins', () => {
+  it('before the first start the real date; the first counted day is the next one; then one more each time a game day begins', () => {
     const one = withGameDay(emptyStoryLedger(), A, idx0, noon);
     const c1 = ledgerClock(one);
     expect(c1.day(noon - 3 * 86_400_000)).toBe(realDay(noon - 3 * 86_400_000));
-    expect(c1.day(noon)).toBe(realDay(noon));
+    expect(c1.day(noon - 1)).toBe(realDay(noon));
+    // (game days before the ledger were never written: its first day is a new day to all before it, owner 2026-12-19)
+    expect(c1.day(noon)).toBe(after(realDay(noon), 1));
+    expect(c1.start(after(realDay(noon), 1))).toBe(noon);
+    expect(c1.days(noon - 3_600_000, noon + 60_000)).toBeGreaterThan(0);
     // the game clock stands still (away from the town): no day is written, none passes
-    expect(c1.day(noon + 86_400_000)).toBe(realDay(noon));
+    expect(c1.day(noon + 86_400_000)).toBe(after(realDay(noon), 1));
     const two = withGameDay(one, A, idx0 + 1, next);
     const c2 = ledgerClock(two);
-    expect(c2.day(next - 1)).toBe(realDay(noon));
-    expect(c2.day(next)).toBe(after(realDay(noon), 1));
+    expect(c2.day(next - 1)).toBe(after(realDay(noon), 1));
+    expect(c2.day(next)).toBe(after(realDay(noon), 2));
     // still the same real date, a story day later
     expect(realDay(next)).toBe(realDay(noon));
   });
@@ -62,12 +66,12 @@ describe('the ledger: a day per game day, from the first machine that counts', (
   it("a sleep across the game's midnight is a new day at once; a clock that goes back writes nothing", () => {
     const one = withGameDay(emptyStoryLedger(), A, idx0, noon);
     const slept = withGameDay(one, A, idx0 + 1, noon + 60_000);
-    expect(ledgerClock(slept).day(noon + 60_000)).toBe(after(realDay(noon), 1));
+    expect(ledgerClock(slept).day(noon + 60_000)).toBe(after(realDay(noon), 2));
     // the sleep's shift ends and the clock shows the day before again, then that day comes round: nothing new
     expect(withGameDay(slept, A, idx0, noon + 120_000)).toBe(slept);
     expect(withGameDay(slept, A, idx0 + 1, next)).toBe(slept);
     // the day after that is the next one
-    expect(ledgerClock(withGameDay(slept, A, idx0 + 2, next + G)).day(next + G)).toBe(after(realDay(noon), 2));
+    expect(ledgerClock(withGameDay(slept, A, idx0 + 2, next + G)).day(next + G)).toBe(after(realDay(noon), 3));
   });
 
   it('counts days as numbers, knows when a day began, and guesses (never in the past) when one has not', () => {
@@ -105,7 +109,7 @@ describe('the ledger: a day per game day, from the first machine that counts', (
     expect(Object.keys(dev.at)).toHaveLength(STORY_KEEP_DAYS);
     expect(lastIdx(dev)).toBe(idx0 + total);
     const c = ledgerClock(ledger);
-    expect(labelIndex(c.day(until)) - labelIndex(realDay(noon))).toBe(total);
+    expect(labelIndex(c.day(until)) - labelIndex(realDay(noon))).toBe(total + 1);
     // an old time the list no longer holds reads later than it was, never earlier
     const full: StoryLedger = { v: 1, dev: { [A]: { from: noon, base: idx0, at: Object.fromEntries(Array.from({ length: total }, (_, i) => [String(idx0 + 1 + i), next + i * G])) } } };
     const exact = ledgerClock(full);

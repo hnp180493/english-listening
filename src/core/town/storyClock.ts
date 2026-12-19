@@ -221,10 +221,12 @@ export function steadyLedger(from: number, until: number, dayMs: number = GAME_D
 interface Steps {
   /** The first start of any machine (null: nothing counted yet: the real calendar). */
   l0: number | null;
-  /** The real day index of l0's date. */
+  /**
+   * The story day l0 begins: the day AFTER l0's real date. The game days that went by before the ledger was kept were
+   * never written, so the first counted day is a new day to everything before it (owner 2026-12-19: Emma, angry about
+   * a visit home on game day 4, still said "come back tomorrow" on day 5: that day began before the ledger did).
+   */
   n0: number;
-  /** How far into its real day l0 was. */
-  f0: number;
   times: number[];
   /** Story days counted up to and including each step. */
   cum: number[];
@@ -255,7 +257,7 @@ function stepsOf(ledger: StoryLedger): Steps {
       cum.push(n);
     }
   }
-  return { l0, n0: l0 === null ? 0 : labelIndex(realDay(l0)), f0: l0 === null ? 0 : realFrac(l0), times, cum };
+  return { l0, n0: l0 === null ? 0 : labelIndex(realDay(l0)) + 1, times, cum };
 }
 
 /** The last step at or before t (-1: none). */
@@ -286,11 +288,12 @@ export function ledgerClock(ledger: StoryLedger): StoryClock {
     if (s.l0 === null || t < s.l0) return labelIndex(realDay(t)) + realFrac(t);
     const i = stepAt(s, t);
     const n = s.n0 + (i < 0 ? 0 : s.cum[i]);
-    const f = i < 0 || s.times[i] < s.l0 || s.cum[i] === 0 ? s.f0 + (t - s.l0) / GAME_DAY_MS : (t - s.times[i]) / GAME_DAY_MS;
+    const f = i < 0 || s.times[i] < s.l0 || s.cum[i] === 0 ? (t - s.l0) / GAME_DAY_MS : (t - s.times[i]) / GAME_DAY_MS;
     return n + Math.min(0.999, Math.max(0, f));
   };
   const startOf = (n: number): number | null => {
-    if (s.l0 === null || n <= s.n0) return midnightOf(indexLabel(n));
+    if (s.l0 === null || n < s.n0) return midnightOf(indexLabel(n));
+    if (n === s.n0) return s.l0;
     for (let i = 0; i < s.times.length; i++) if (s.n0 + s.cum[i] >= n) return s.times[i];
     return null;
   };

@@ -5711,6 +5711,8 @@ The town's CPU per frame rose after the old went to VRoid (viewer-elders). Measu
 
 ## 48. Love and moods count game days: the story's clock (2026-12-19)
 
+The ledger's first counted day is the day AFTER its real date (`stepsOf` n0 + 1): the game days that went by before the ledger was kept were never written, so everything from before it is at least a day older (owner 2026-12-19: Emma, angry about a visit home on game day 4, still said "come back tomorrow" on day 5, which began before the new build loaded). Once, every once-a-day act comes back a day early.
+
 Owner, 2026-12-19: after a sleep in the hideout to Day 2, Lily still said "still angry, talk it over tomorrow": the
 quarrel at the house waited for the real date. Told the cost (hearts rise much faster once a talk, a hug, a gift and a
 meeting come back every game day), the owner chose to move ALL the relationship and mood days to game days ("đổi hết

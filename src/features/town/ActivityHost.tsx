@@ -44,7 +44,7 @@ export default function ActivityHost({ id, onClose, onReward, sound, onFish, flo
   return (
     <aside
       ref={boxRef}
-      className={'town-build town-activity-sheet' + (wide ? ' is-wide' : '')}
+      className={'town-build town-activity-sheet' + (id === 'chat' ? ' is-chat' : '') + (wide ? ' is-wide' : '')}
       role="dialog"
       data-floating={floating || undefined}
       data-side-panel={floating || undefined}

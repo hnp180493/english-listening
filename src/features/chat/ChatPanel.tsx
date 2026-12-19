@@ -136,7 +136,8 @@ function ContactList({ people, now, onOpen, partners, active = null }: { people:
   // the one(s) the learner is with first, then the latest chats, then the town's order
   const rows = useMemo(() => {
     const order = new Map(people.map((p, i) => [p, i]));
-    return [...people].sort((a, b) => Number(partners.includes(b)) - Number(partners.includes(a)) || lastAt(threads, b) - lastAt(threads, a) || (order.get(a) ?? 0) - (order.get(b) ?? 0));
+    // the newest conversation first, like a messenger (owner 2026-12-19: "chat nhân vật cần hiện theo người chat gần nhất")
+    return [...people].sort((a, b) => lastAt(threads, b) - lastAt(threads, a) || Number(partners.includes(b)) - Number(partners.includes(a)) || (order.get(a) ?? 0) - (order.get(b) ?? 0));
   }, [people, partners, threads]);
   return (
     <ul className="chat-contacts" aria-label="Người bạn có thể nhắn">

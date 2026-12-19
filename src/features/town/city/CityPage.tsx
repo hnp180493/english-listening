@@ -1458,7 +1458,7 @@ function CitySheet({ title, onClose, talk = false, floating = false, widen = fal
   }, []);
   usePanelKeys(boxRef, onClose);
   return (
-    <aside ref={boxRef} className={'town-build town-activity-sheet' + (talk ? ' city-scene-sheet' : '') + (wide ? ' is-wide' : '')} role="dialog" data-floating={floating || undefined} data-side-panel={floating || undefined} aria-label={title} tabIndex={-1}>
+    <aside ref={boxRef} className={'town-build town-activity-sheet' + (talk ? ' city-scene-sheet' : '') + (widen ? ' is-chat' : '') + (wide ? ' is-wide' : '')} role="dialog" data-floating={floating || undefined} data-side-panel={floating || undefined} aria-label={title} tabIndex={-1}>
       <header className="town-build-head">
         <h2 className="town-build-title">{title}</h2>
         {widen && <SheetWideButton />}
