@@ -34,6 +34,8 @@ export interface Piece {
   water?: BufferGeometry | null;
   /** Leaves and cloth that move in the wind (the sway material). */
   sway?: BufferGeometry | null;
+  /** Thin cables drawn as line segments (the cable material): the bay bridge's stays. */
+  lines?: BufferGeometry | null;
   /** A little motion of its own: balloons bob. */
   bob?: boolean;
   /** The strings of lights over the plaza (they step back in a conversation). */

@@ -2,7 +2,7 @@
 // geometry, the glass of windows and the bulbs of lamps (they glow at night), the swaying material of trees, tufts
 // and flowers, and the animated water. Time and sway come in as shared uniforms set once a frame.
 
-import { AdditiveBlending, Color, Vector2, Vector4, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, type IUniform, type Material, type WebGLProgramParametersWithUniforms } from 'three';
+import { AdditiveBlending, Color, Vector2, Vector4, DoubleSide, LineBasicMaterial, MeshBasicMaterial, MeshStandardMaterial, type IUniform, type Material, type WebGLProgramParametersWithUniforms } from 'three';
 import { C } from './palette3d';
 import { addWeather, makeWeatherUniforms, type WeatherUniforms } from './weather3d';
 import { makeSeaMaterial } from './sea';
@@ -104,6 +104,11 @@ export interface Materials {
   fish: MeshStandardMaterial;
   /** Soft additive halos round lamps at night and fireflies. */
   halo: MeshBasicMaterial;
+  /**
+   * Thin cables drawn as lines (the bay bridge's stays): pale steel by day, dark by night, see-through so that from afar
+   * the many of them read as a light fan (draw them after the sea, CABLE_ORDER).
+   */
+  cable: LineBasicMaterial;
   /** Set the night amount (0..1) everywhere it shows. */
   setNight: (k: number) => void;
   dispose: () => void;
@@ -112,6 +117,13 @@ export interface Materials {
 const GLASS_DAY = new Color(C.glass);
 const GLASS_NIGHT = new Color('#3b3f6b');
 const GLOW = new Color(C.glow);
+export const CABLE_DAY = new Color('#d3d8de');
+export const CABLE_NIGHT = new Color('#3e4555');
+/** How solid the cables are by day and by night (a dark line over the dark sea needs more of itself to show). */
+export const CABLE_OPACITY_DAY = 0.45;
+export const CABLE_OPACITY_NIGHT = 0.85;
+/** Cables are drawn after the sea (2, see-through and not in the depth buffer), so the sea doesn't cover them. */
+export const CABLE_ORDER = 3;
 
 /** Cut dithered holes where something stands between the camera and a person (Shared.holes). */
 function addHoles(shader: WebGLProgramParametersWithUniforms, shared: Shared): void {
@@ -608,7 +620,8 @@ export function makeMaterials(): Materials {
   };
   fish.customProgramCacheKey = () => 'town-fish';
   const halo = new MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
-  const all: Material[] = [std, hot, faded, bulb, sway, tree, water, sea, fish, halo];
+  const cable = new LineBasicMaterial({ color: CABLE_DAY.clone(), transparent: true, opacity: CABLE_OPACITY_DAY, depthWrite: false });
+  const all: Material[] = [std, hot, faded, bulb, sway, tree, water, sea, fish, halo, cable];
   return {
     shared,
     std,
@@ -622,12 +635,15 @@ export function makeMaterials(): Materials {
     sea,
     fish,
     halo,
+    cable,
     setNight: (k) => {
       night = k;
       shared.night.value = k;
       for (const g of glassList) paintGlass(g.mat, g.glow);
       bulb.emissiveIntensity = 0.15 + k * 2.4;
       halo.opacity = 0.55 * Math.max(0, (k - 0.3) / 0.7);
+      cable.color.copy(CABLE_DAY).lerp(CABLE_NIGHT, k);
+      cable.opacity = CABLE_OPACITY_DAY + (CABLE_OPACITY_NIGHT - CABLE_OPACITY_DAY) * k;
     },
     dispose: () => {
       for (const m of all) m.dispose();
