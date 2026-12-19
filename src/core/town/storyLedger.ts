@@ -10,7 +10,7 @@ import { KEYS, loadJSON, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage
 import { deviceId } from '../history';
 import { GAME_DAY_MS } from './clockMath';
 import { gameNow } from './gameClock';
-import { ledgerClock, parseStoryLedger, setStoryClock, withGameDay, type StoryClock, type StoryLedger } from './storyClock';
+import { ledgerClock, parseStoryLedger, setStoryClock, storyAhead, withGameDay, type StoryClock, type StoryLedger } from './storyClock';
 
 /** How often the timer looks for a new game day (real ms). */
 const TICK_MS = 5000;
@@ -27,12 +27,28 @@ function load(): StoryLedger {
 
 function forget(): void {
   stored = null;
+  ahead = null;
   version += 1;
   cache = null;
 }
 
-/** This browser's game day now (the index the ledger keys its days by). */
-const gameIdx = (real: number): number => Math.floor(gameNow(real) / GAME_DAY_MS);
+/** Game days this browser's story days run ahead of its game clock (./storyClock storyAhead; device-local). */
+let ahead: number | null = null;
+
+function loadAhead(): number {
+  if (ahead === null) {
+    const v = loadJSON<unknown>(KEYS.storyAhead, null);
+    ahead = typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : 0;
+  }
+  return ahead;
+}
+
+/** This browser's game day now (the index the ledger keys its days by), with the days it runs ahead. */
+function gameIdx(real: number): number {
+  const raw = Math.floor(gameNow(real) / GAME_DAY_MS);
+  ahead = storyAhead(load(), deviceId(), raw, loadAhead());
+  return raw + ahead;
+}
 
 /** The ledger as it stands at `real`, with this browser's game day counted (not written). */
 function liveLedger(real: number): { ledger: StoryLedger; idx: number } {
@@ -64,7 +80,11 @@ const LIVE: StoryClock = {
 /** Write this browser's game day if a new one began (true when one did). */
 export function tickStoryDays(real: number = Date.now()): boolean {
   const before = load();
+  const was = loadJSON<unknown>(KEYS.storyAhead, null);
   const { ledger } = liveLedger(real);
+  // (read before the writes below: each write makes this module forget what it holds)
+  const now = loadAhead();
+  if (now !== was && !(now === 0 && was === null)) saveJSON(KEYS.storyAhead, now);
   if (ledger === before) return false;
   const isStart = !before.dev[deviceId()];
   stored = ledger;
@@ -87,7 +107,7 @@ export function installStoryClock(): void {
   installed = true;
   setStoryClock(LIVE);
   onAppWrite((key) => {
-    if (key === KEYS.storyDays || key === '*') forget();
+    if (key === KEYS.storyDays || key === KEYS.storyAhead || key === '*') forget();
   });
   try {
     window.addEventListener('storage', (e) => {

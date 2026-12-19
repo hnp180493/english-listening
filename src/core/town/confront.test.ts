@@ -40,7 +40,7 @@ describe('dating several at once', () => {
     life = withEvent(withEvent(life, { kind: 'confronted', who: 'cafe', at, ok: true }), { kind: 'confronted', who: 'park', at, ok: true });
     expect(confrontNow(life, at + 1000)).toBeNull();
     expect(coldShoulderUntil(life, 'cafe', at + 1000)).toBe(at + 3 * DAY);
-    expect(romanceSteps(life, 'cafe', facts(10), at + DAY)[0]).toMatchObject({ kind: 'date', ready: false, need: 'Emma muốn có 2 ngày để nghĩ' });
+    expect(romanceSteps(life, 'cafe', facts(10), at + DAY)[0]).toMatchObject({ kind: 'date', ready: false, need: 'Emma cần thêm 2 ngày để nghĩ' });
     expect(romanceSteps(life, 'cafe', facts(10), at + 3 * DAY)[0]).toMatchObject({ kind: 'date', ready: true });
     // three dates with Emma: no ring while Lily is still being seen
     for (const [i, s] of (['date1', 'date2', 'date3'] as CourtStep[]).entries()) life = withStep(life, 'cafe', s, at + (3 + i) * DAY);

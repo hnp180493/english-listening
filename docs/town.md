@@ -5788,6 +5788,18 @@ year ~87 h. A quarrel's cold day is the next game day (or after a sleep across m
 (~43 min); a partner misses the learner after two game days in the town without them (~29 min). Time away from the town (the clock is held) passes no story days at all: nobody misses the learner while
 the app is shut.
 
+**The clock froze after the app reopened, and the countdowns** (owner 2026-12-19: Lily, angry on Day 7, still said
+"needs 7 more days to think" on Day 11). The ledger installs and ticks when `main.tsx` imports it, before App's
+`resumeAwayHold` adds the time the app was shut to the held time. That first tick read a game clock that had not yet
+held the shut hours, wrote their game days, and once the hold landed the clock was behind the last day written, so no
+day was written again until it caught up (hours of play). Two fixes: `heldAt` already counts a shut not resumed yet
+(`pendingShut`, so a tick before the resume sees the right clock), and a machine whose clock is more than a day behind
+its own last written day counts on from there (`storyAhead`, device-local `KEYS.storyAhead`, cleared by a game reset),
+so a clock set back by any other cause (an admin speed lost at a reload) cannot freeze the story either.
+Waits shown to the learner count down in the HUD's days (`coldShoulderDaysToGo`, `maxDaysToGo`): angry on day 7 for
+seven days is "7 more days" on day 7, "3" on day 11, "1 more day" on day 13 and "the rest of today" on day 14; the rule
+itself still ends at the exact time. A wait already recorded while the clock was frozen counts from when it thaws.
+
 Not seen or played by a person; the two-machine case is tested only by unit tests (no live sync).
 
 ## 49. The town grows with the xu earned (2026-12-19)

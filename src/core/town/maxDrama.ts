@@ -17,6 +17,7 @@ import { cityPerson } from './cityPeople';
 import { clockMinutes, GAME_DAY_MS, GAME_HOUR_MS, GAME_MINUTE_MS } from './clockMath';
 import { relationsOf, type LifeEvent, type TownLife, type Union } from './life';
 import { townPlace } from '../../data/town';
+import { tl } from '../../i18n';
 import type { ChatLine, ChatOption, RomanceScene } from './romanceTypes';
 
 export const ZOE = 'cinema';
@@ -284,9 +285,23 @@ export function d3Pending(life: TownLife): LifeEvent | null {
   return after(life, CODE.d3Kept, told) || after(life, CODE.d3Broke, told) ? null : told;
 }
 
-/** The text that tells why Zoe has no date for the learner now (three days to end it), or null. */
-export function maxZoeHold(life: TownLife): string | null {
-  return d3Pending(life) ? 'Zoe cần thời gian: bạn có ba ngày để chấm dứt với người kia' : null;
+/**
+ * Game days from today to the day a wait of `days` from `e` ends, as the HUD counts them (0: it ends later today): the
+ * same count as the distance after a group scene (./drama coldShoulderDaysToGo).
+ */
+export function maxDaysToGo(e: LifeEvent, days: number, clock: MaxClock): number {
+  return Math.max(0, Math.floor((clock.seenAt(e) + days * GAME_DAY_MS) / GAME_DAY_MS) - Math.floor(clock.game / GAME_DAY_MS));
+}
+
+/**
+ * The text that tells why Zoe has no date for the learner now (three days to end it, counting down: owner 2026-12-19,
+ * a wait that always said the same number left the learner to work it out), or null.
+ */
+export function maxZoeHold(life: TownLife, clock: MaxClock): string | null {
+  const told = d3Pending(life);
+  if (!told) return null;
+  const n = maxDaysToGo(told, D3_DAYS, clock);
+  return n === 0 ? tl`Zoe cần thời gian: hôm nay là hạn chót để bạn chấm dứt với người kia` : tl`Zoe cần thời gian: bạn còn ${n} ngày để chấm dứt với người kia`;
 }
 
 /** A scene or a quiet settling to do now, from the game's time and where the learner stands. */
@@ -394,7 +409,9 @@ export function maxAgainWait(life: TownLife, now: number, clock: MaxClock): stri
   const rel = relationsOf(life, now);
   if (rel.active.some((u) => u.who !== ZOE)) return 'Zoe sẽ không nhìn ra bạn nếu bạn còn hẹn người khác';
   const days = AGAIN_AFTER_DAYS * GAME_DAY_MS - clock.since(left);
-  return days > 0 ? 'Zoe cần thêm ít ngày nữa' : null;
+  if (days <= 0) return null;
+  const n = maxDaysToGo(left, AGAIN_AFTER_DAYS, clock);
+  return n === 0 ? tl`Zoe cần nốt hôm nay nữa` : tl`Zoe cần thêm ${n} ngày nữa`;
 }
 
 /**
