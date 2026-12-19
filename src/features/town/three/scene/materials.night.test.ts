@@ -73,3 +73,19 @@ describe('the red lights pulse without flicker', () => {
     expect(BULB_LIGHT).not.toMatch(/vBulbW|fract\(sin|hash/);
   });
 });
+
+describe("the bridge's cables", () => {
+  it('pale and light by day, dark and more solid by night, drawn after the see-through sea', () => {
+    const m = makeMaterials();
+    m.setNight(0);
+    const day = m.cable.color.clone();
+    const dayOpacity = m.cable.opacity;
+    m.setNight(1);
+    expect(m.cable.color.getHSL({ h: 0, s: 0, l: 0 }).l).toBeLessThan(day.getHSL({ h: 0, s: 0, l: 0 }).l);
+    expect(m.cable.opacity).toBeGreaterThan(dayOpacity);
+    expect(m.cable.transparent).toBe(true);
+    expect(m.cable.depthWrite).toBe(false);
+    expect(m.sea.transparent).toBe(true);
+    m.dispose();
+  });
+});

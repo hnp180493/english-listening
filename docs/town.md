@@ -5845,6 +5845,9 @@ picture: a flicker test on a moving camera counts every edge.
   - The night sea's city streaks (sea.ts, 2026-12-18) spilled onto the lakes: the village pond, seen looking towards
     the middle of the town, had wide tan and white bars over it. Only the open sea out beyond the city's ring mirrors
     the city now; never a lake.
-- **Seen, not yet changed**: the stays of Westbay's bay bridge are thinner than a pixel from far off and draw as a
-  scatter of dots that will sparkle when the camera moves.
+- **Fixed (owner 2026-12-19 "Sửa cáp cầu luôn")**: the stays of Westbay's bay bridge were boxes 0.07 wide, thinner than
+  a pixel from far off, and drew as a scatter of dots. They are lines now (landmarks3d.ts `bridgeStays`, a `lines`
+  geometry on the piece, world3d.ts draws it with `mats.cable`): a line is a pixel wide however far off it is, so the
+  fan stays whole. See-through (0.45 by day, 0.85 by night) and pale steel by day, dark by night; drawn after the sea
+  (`CABLE_ORDER` 3), which is see-through and keeps out of the depth buffer, so the sea never covers them.
 - **Not seen**: motion on a real screen (the software renderer draws about a frame a second), the sound, a phone.
