@@ -130,13 +130,17 @@ const LIGHT = /* glsl */ `
     // end and edges waver slowly. Calm on purpose (owner 2026-12-18: an eye-straining flicker happened before): every edge is a
     // soft ramp, a column fades to nothing before the next one's own colour and height take over, and once the columns
     // are only a few pixels wide they give way to their average glow instead of crawling.
-    if (uCityK > 0.001) {
+    // Only the open sea out beyond the lit city mirrors it so (owner 2026-12-19: the village pond inside the town had
+    // wide tan and white bars over it, an ugly sight): never a lake, never water within the city's own ring, where the
+    // columns would stand on the water from the ground up, not down from far towers.
+    vec2 seaToC = uCity.xy - seaP;
+    float seaOpen = (1.0 - seaLake) * smoothstep(uCity.z * 1.05, uCity.z * 1.35, length(seaToC));
+    if (uCityK * seaOpen > 0.001) {
       vec2 seaR = -seaEye.xz / max(length(seaEye.xz), 1e-4);
-      vec2 seaToC = uCity.xy - seaP;
       float seaAl = dot(seaR, seaToC);
       vec2 seaSide = vec2(-seaR.y, seaR.x);
       float seaLat = dot(seaSide, seaToC) + dot(seaN.xz, seaSide) * 0.5;
-      float seaIn = 1.0 - smoothstep(uCity.z * 0.75, uCity.z, abs(seaLat));
+      float seaIn = (1.0 - smoothstep(uCity.z * 0.75, uCity.z, abs(seaLat))) * seaOpen;
       if (seaAl > 0.0 && seaIn > 0.0) {
         float seaHit = max(seaAl - sqrt(max(uCity.z * uCity.z - seaLat * seaLat, 0.0)), 1.5);
         float seaCol = floor(seaLat / 0.85);

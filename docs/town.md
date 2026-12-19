@@ -5821,3 +5821,30 @@ small and grow as the learner earns xu; each new step comes up out of the ground
   progress gets thirteen showings on the first visit after this change.
 - **Not seen** (no WebGL here): the rise and the camera move were not watched; tests cover the steps, the colliders,
   the layout key and the memory.
+
+## 50. Looking at the real 3D picture: `npm run look`, and what it found (2026-12-19)
+
+Owner, 2026-12-19: check the 3D scene yourself (day, night, the unlock) before it reaches the site. A headless Chromium
+draws WebGL2 on the CPU (SwiftShader); `scripts/town-look.mjs` drives the town through `window.__town3d` and writes
+pictures and `report.json` into `.look/<time>/` (`--only day,night,square,flicker,grow`, `--worlds town,city`,
+`--gfx`, `--frames`; on Windows it finds Edge or Chrome and uses the graphics card). It seeds a full save first
+(everything bought, 12 study days, a gold week). After a view change it waits for the camera to stop gliding before a
+picture: a flicker test on a moving camera counts every edge.
+
+- **Flicker map**: at night, a still camera, N frames; a pixel that rises and falls again by more than a few levels in
+  most frames is red. Motion that is meant (trees in the wind, the fountain, the lighthouse beam, people) shows red
+  too; a lamp, a window or a string light that turns red is a real flicker. First run: no light flickered.
+- **Found and fixed**:
+  - The birds flew at the height of the follow camera and close to it: black slabs across the lens in the village,
+    six dark boomerangs over Westbay's plaza. They fly under the camera now (`flightHeight`), lighter, and fade out
+    within a few tiles of it (`nearFade`).
+  - The sky lanterns (§ motivation, PR #2) read as barrels hanging in the air on the live site (owner: "cái quái gì
+    lơ lửng đây?"): an opaque shade, the light hidden inside, nothing holding it. They glow now (the paper is a bulb,
+    never a red that pulses), are shaped as sky lanterns with the flame in the mouth, and are tethered like the
+    balloons: a cord down to a stone weight.
+  - The night sea's city streaks (sea.ts, 2026-12-18) spilled onto the lakes: the village pond, seen looking towards
+    the middle of the town, had wide tan and white bars over it. Only the open sea out beyond the city's ring mirrors
+    the city now; never a lake.
+- **Seen, not yet changed**: the stays of Westbay's bay bridge are thinner than a pixel from far off and draw as a
+  scatter of dots that will sparkle when the camera moves.
+- **Not seen**: motion on a real screen (the software renderer draws about a frame a second), the sound, a phone.
