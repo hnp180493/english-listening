@@ -25,11 +25,12 @@ import { buildBackdrop, type Backdrop } from './backdrop';
 import { makeSearchlights, type Searchlights } from './searchlights';
 import type { CloudLight } from './clouds';
 import { NOON_SUN, stepSun, type Vec3 } from '../../../../core/town/sunPath';
-import { srgb01 } from './skyLook';
-import { glintLook } from './seaLook';
+import { cityAir, srgb01 } from './skyLook';
+import { cityLightLook, cityLightStrength, glintLook, seaSkyLook } from './seaLook';
 import { gradeNow } from './gradeLook';
 import { emptySlots, LAMP_FADE_S, stepLampSlots, type LampSlot } from './lampSlots';
 import type { GfxFlags } from '../../../../core/town/graphics';
+import { makeSkyDome, type DomeLook, type SkyDome } from './skyDome';
 
 /** Real point lights kept at the lamps nearest the camera's target (a fixed number: no shader rebuilds). */
 export const LAMP_LIGHTS = 6;
@@ -41,8 +42,6 @@ const SUN_DIR = NOON_SUN;
 /** The sun at dawn and dusk, and the light under cloud (setWeather). */
 const SKY_GOLD = new Color('#ff9a58');
 const SKY_GOLD_TOWN = new Color('#ffb070');
-/** The least haze in Westbay's air, by day (0 … 1). */
-const CITY_HAZE = 0.16;
 const NIGHT_BLUE = new Color('#4a5a78');
 const NIGHT_BLUE_GROUND = new Color('#2a3348');
 const NO_GRADE = { sat: 1, contrast: 1, hi: { x: 0, y: 0, z: 0 }, lo: { x: 0, y: 0, z: 0 } };
@@ -157,6 +156,10 @@ export class TownScene {
   private backdrop: Backdrop | null = null;
   private trees: Nature;
   private tuftLayer: Nature;
+  /** The sky round the camera (skyDome.ts): one draw call, after everything opaque. */
+  readonly dome: SkyDome;
+  /** Where the camera was and how far off trees turn to their far shape (setView), for nature made later. */
+  private view: { cam: { x: number; y: number; z: number }; far: number } | null = null;
   private lotTrees: Nature | null = null;
   private layoutFor = '';
   /** Geometry made for this layout only (the stones of empty lots). */
@@ -219,6 +222,8 @@ export class TownScene {
     this.mats.shared.winVar.value = this.city ? 1 : 0;
     this.scene.name = 'town';
     this.scene.add(this.staticGroup, this.dynamicGroup);
+    this.dome = makeSkyDome(this.mats.shared.weather.fogColour);
+    this.scene.add(this.dome.mesh);
     this.terrain = buildTerrain(world, this.mats);
     this.staticGroup.add(this.terrain.group);
     this.trees = buildTrees([...mapTrees(world), ...avenueSpots(world).trees], this.mats, true, this.lift);
@@ -414,6 +419,7 @@ export class TownScene {
     if (lotTrees.length > 0) {
       this.lotTrees = buildTrees(lotTrees, this.mats, this.castShadows, this.lift);
       this.lotTrees.setShare?.(this.gfxTrees);
+      if (this.view) this.lotTrees.lod?.(this.view.cam, this.view.far);
       this.dynamicGroup.add(this.lotTrees.group);
     }
     const sg = stones.build();
@@ -448,7 +454,13 @@ export class TownScene {
     }) as Piece[];
     for (const pc of crops) add(pc, '', 0, false);
     // the scenery: the barn, the well, hay bales, fences, hedges, stones, bushes, ducks
-    for (const pc of this.reuse('scenery', () => buildScenery(world)) as Piece[]) add(pc, '', 0);
+    const scenery = this.reuse('scenery', () => buildScenery(world)) as Piece[];
+    for (const pc of scenery) add(pc, '', 0);
+    // where the lit city stands, for its streaks on the night sea (sea.ts): the built lots and Westbay's blocks and towers
+    const boxes = Array.from(this.places.values(), (v) => v.box);
+    for (const pc of scenery) if (pc.height > 0) boxes.push({ min: { x: pc.x - pc.hx, y: 0, z: pc.z - pc.hz }, max: { x: pc.x + pc.hx, y: pc.height, z: pc.z + pc.hz } });
+    const lit = cityLightLook(boxes, world.size);
+    if (lit) this.mats.shared.cityLight.at.value.set(lit[0], lit[1], lit[2], lit[3]);
     // the street furniture: bins, bike racks, post boxes, crates… merged by chunks (streetFurniture.ts)
     for (const pc of this.reuse('furniture', () => buildStreetFurniture(world)) as Piece[]) add(pc, '', 0);
     // Westbay's avenue lamps (avenues.ts): rows along the main streets, merged by chunks
@@ -602,6 +614,7 @@ export class TownScene {
     // night: kill sun shadows — weak moon/sun maps crawl as "đèn giật" on walls (owner 2026-12-11)
     if (this.castShadows) this.sun.castShadow = k < 0.55;
     this.mats.setNight(k);
+    this.mats.shared.cityLight.k.value = this.mats.shared.cityLight.at.value.w > 0 ? cityLightStrength(k, this.city) : 0;
     // the lamps' lights, the halos and the fireflies stay in the scene day and night, only their strength changes:
     // switching a light or an object on or off would rebuild every shader (a freeze of a second or more)
     (this.halos.material as PointsMaterial).opacity = 0.75 * rig.lamps;
@@ -699,6 +712,35 @@ export class TownScene {
     this.backdrop?.clouds.setSky(l);
   }
 
+  /**
+   * Where the camera is and how far off a tree is drawn in its far shape (nature.ts treeLod): far cells of trees
+   * draw their lighter shape, far cells of grass and flowers nothing. Each frame, before the town is drawn.
+   */
+  setView(cam: { x: number; y: number; z: number }, far: number): void {
+    if (this.view) {
+      this.view.cam.x = cam.x;
+      this.view.cam.y = cam.y;
+      this.view.cam.z = cam.z;
+      this.view.far = far;
+    } else this.view = { cam: { x: cam.x, y: cam.y, z: cam.z }, far };
+    this.trees.lod?.(cam, far);
+    this.lotTrees?.lod?.(cam, far);
+    this.tuftLayer.lod?.(cam, far);
+  }
+
+  /** What the sky dome shows (skyDome.ts domeLook) and its clock (held still for a still stage). */
+  setSky(look: DomeLook, t: number): void {
+    this.dome.set(look);
+    this.dome.tick(t);
+    // the sea mirrors the same sky (sea.ts)
+    const m = seaSkyLook({ top: look.top, low: look.low, glow: look.glow, glowColour: look.glowColour, sun: look.sun });
+    const ss = this.mats.shared.seaSky;
+    ss.top.value.setRGB(m.top[0], m.top[1], m.top[2]);
+    ss.low.value.setRGB(m.low[0], m.low[1], m.low[2]);
+    ss.glow.value.set(m.glow[0], m.glow[1], m.glow[2], m.glow[3]);
+    ss.sun.value.set(m.sunXZ[0], m.sunXZ[1]);
+  }
+
   /** The light's direction as the shadows are drawn now (unit, towards it). */
   get sunDirection(): Vec3 {
     return this.basis.dir;
@@ -711,18 +753,16 @@ export class TownScene {
   setAir(a: { wet: number; haze: number; mist: string; sky: string; shade: number; wind: number }): void {
     const w = this.mats.shared.weather;
     w.wet.value = a.wet;
-    // (Westbay's air is never quite clear: a far-off haze gives the towers their depth; at night thicker so the
-    // skyline softens like AFK — sparkle dies in the haze before it hits the eye)
-    w.haze.value = this.city ? Math.max(a.haze, CITY_HAZE + 0.3 * this.glowNow + 0.38 * this.night) : a.haze;
-    const [r0, g0, b0] = srgb01(a.mist);
-    // day: warm sandy haze (round 4). night: deep navy with a hair of warm city light — NOT the old violet
-    // (0.14, 0.19, 0.33) that made cinema shots look purple next to AFK's navy (owner refs 2026-12-11)
-    const wd = this.city ? 0.5 * (1 - this.night) : 0;
-    const r = r0 + (0.93 - r0) * wd;
-    const g = g0 + (0.8 - g0) * wd;
-    const b = b0 + (0.64 - b0) * wd;
-    const gl = this.city ? 0.72 * this.night : 0;
-    w.fogColour.value.set(r + (0.05 - r) * gl + 0.025 * gl, g + (0.07 - g) * gl + 0.018 * gl, b + (0.12 - b) * gl);
+    // (Westbay's air is never quite clear: skyLook.ts cityAir)
+    if (this.city) {
+      const air = cityAir(srgb01(a.mist), a.haze, this.night, this.glowNow);
+      w.haze.value = air.haze;
+      w.fogColour.value.set(air.fog[0], air.fog[1], air.fog[2]);
+    } else {
+      w.haze.value = a.haze;
+      const [r0, g0, b0] = srgb01(a.mist);
+      w.fogColour.value.set(r0, g0, b0);
+    }
     w.skyRefl.value.set(a.sky).multiplyScalar(0.55);
     w.cloud.value.z = a.shade;
     this.wind = a.wind;
@@ -847,6 +887,7 @@ export class TownScene {
     this.fireflies.geometry.dispose();
     (this.fireflies.material as Material).dispose();
     this.glowTex?.dispose();
+    this.dome.dispose();
     this.sun.shadow.map?.dispose();
     this.mats.dispose();
     this.scene.clear();

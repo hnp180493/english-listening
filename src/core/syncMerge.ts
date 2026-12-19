@@ -30,6 +30,7 @@ import { mergeTownShifts, parseTownShifts } from './town/shift';
 import { mergeTownJobs, parseTownJobs } from './town/jobProgress';
 import { mergeTownHideout, parseTownHideout } from './town/hideout';
 import { mergeTownCg, parseTownCg } from './town/cgSeen';
+import { mergeWeeklyStores, parseWeekly } from './weekly';
 import { mergeMoodNotes, parseMoodNotes } from './town/moodNotes';
 
 /** Full storage key (with prefix) → raw stored JSON string, as in Backup.data. */
@@ -693,6 +694,9 @@ export const mergeMemory: Merger = (newer, older) => mergeChatMemory(parseMemory
  */
 export const mergeMood: Merger = (newer, older) => mergeMoodNotes(parseMoodNotes(newer), parseMoodNotes(older));
 
+/** weekly-challenge ("Thử thách tuần", core/weekly): per week the better best, the newest weeks kept. */
+export const mergeWeekly: Merger = (newer, older) => mergeWeeklyStores(parseWeekly(newer), parseWeekly(older));
+
 /** Short key (without prefix) → merge strategy. Keys not listed (unknown): newer side wins. */
 const MERGERS: Record<string, Merger> = {
   settings: mergeSettings,
@@ -727,6 +731,7 @@ const MERGERS: Record<string, Merger> = {
   'writing-notes': mergeNotes,
   'chat-memory': mergeMemory,
   'town-mood': mergeMood,
+  'weekly-challenge': mergeWeekly,
 };
 
 function tryParse(raw: string): { ok: true; value: unknown } | { ok: false } {

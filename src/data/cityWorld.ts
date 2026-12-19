@@ -110,6 +110,16 @@ function buildRows(): string[] {
     [6, 42], [13, 43], [19, 42], [26, 43], [33, 42], [37, 56], [36, 64], [44, 69], [56, 68], [69, 20], [68, 40], [69, 58],
     [8, 44], [16, 44], [24, 44], [30, 43], [38, 44], [42, 45], [48, 44], [54, 45], [60, 44], [64, 45],
   ] as [number, number][]) if (g[y]?.[x] === ':') g[y][x] = 'p';
+  // the beach belt where the city meets the open sea (owner's references, 2026-12-18: a strip of sand lined with palms):
+  // a palm every few tiles along the east and the south shores, a second, sparser line behind it (still on sand only)
+  for (let y = 3; y <= 66; y += 3) {
+    if (g[y][69] === ':') g[y][69] = 'p';
+    if (y % 6 === 3 && g[y + 1]?.[68] === ':') g[y + 1][68] = 'p';
+  }
+  for (let x = 40; x <= 66; x += 3) {
+    if (g[69][x] === ':') g[69][x] = 'p';
+    if (x % 6 === 4 && g[68][x + 2] === ':') g[68][x + 2] = 'p';
+  }
   return g.map((r) => r.join(''));
 }
 
@@ -906,6 +916,8 @@ const CITY_RANGE = {
   north: WITH_WAREHOUSES.range!.north,
   west: WITH_WAREHOUSES.range!.west,
   city: { north: landReach(PLANTED_ROWS[0].split('')), west: landReach(PLANTED_ROWS.map((r) => r[0])) },
+  // the railway out west, along the street between two rows of the far city's blocks (scene/rail.ts)
+  rail: 48,
 };
 
 // Parked kerb lots → real rideable cars (same model was deco-only: owner 2026-12-11 stood next to one, "sao không trộm")

@@ -13,6 +13,7 @@ import {
   Mic,
   PencilLine,
   Target,
+  Trophy,
   type LucideIcon,
 } from 'lucide-react';
 import { Icon, RouteTile } from '../../components/Icon';
@@ -32,6 +33,9 @@ import { useReview } from '../../core/review';
 import { useSettings } from '../../core/settings';
 import { currentStreak } from '../../core/stats';
 import { KEYS, loadJSON, saveJSON } from '../../core/storage';
+import { studyToday } from '../../core/town/studyStore';
+import { daysLeftInWeek, weekBest, weekOf } from '../../core/weekly';
+import { useWeekly } from '../../core/weeklyStore';
 import type { Sentence } from '../../core/types';
 import { COURSES } from '../../data/courses';
 import { LESSONS } from '../../data/lessons';
@@ -199,8 +203,34 @@ function TodayCard({
         )}
         {writing && showWriting && <WritingRow tip={writing} />}
         <ListenRow now={now} />
+        <ChallengeRow now={now} />
       </div>
     </section>
+  );
+}
+
+/**
+ * "Thử thách tuần" (docs/motivation.md §5) and what today's study gave the town (§1), on one row: the week's best
+ * score when there is one, else the days left; the xu line only when today's study is worth some.
+ */
+function ChallengeRow({ now }: { now: number }) {
+  const weekly = useWeekly();
+  const best = weekBest(weekly, weekOf(now));
+  const study = studyToday(now);
+  const xu = study.paid + study.waiting;
+  const week = best === null ? tl`8 câu khó, còn ${daysLeftInWeek(now)} ngày` : tl`Điểm cao nhất tuần này: ${best}`;
+  const town = xu > 0 ? tl`Bài học hôm nay góp ${xu} xu cho thị trấn` : null;
+  return (
+    <a className="home-plan-item home-challenge" href={hrefFor('challenge')}>
+      <span className="home-plan-lead" aria-hidden="true">
+        <Icon icon={Trophy} size={18} />
+      </span>
+      <span className="home-plan-text">
+        <span className="home-plan-title">Thử thách tuần</span>
+        <span className="home-plan-detail tabular">{town ? `${week} · ${town}` : week}</span>
+      </span>
+      <Icon icon={ChevronRight} size={18} className="home-plan-go" />
+    </a>
   );
 }
 

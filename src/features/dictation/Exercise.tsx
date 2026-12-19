@@ -8,7 +8,10 @@ import { buildDiff, type DiffUnit } from '../../core/dictation/diff';
 import { makeHint } from '../../core/dictation/hint';
 import { listensLabelVi, rightOnFirstListen, type ListenKind, type ListenTally } from '../../core/dictation/listens';
 import { normalizeText, splitWords } from '../../core/dictation/normalize';
-import type { SpeakVoice } from '../../core/tts';
+import { speak, type SpeakVoice } from '../../core/tts';
+import { annotationPlayback, snippetBrowserText } from '../../core/playback';
+import { FEEL_REPLAY_MS, feelOn } from '../../core/feel';
+import { playSfx } from '../town/sfx';
 import type { Phenomenon, Sentence } from '../../core/types';
 import { chunksOf, dictationAudio, safeDecode, targetTokens } from './decodeCache';
 import DiffView from './DiffView';
@@ -112,6 +115,12 @@ export default function Exercise({
   });
   const { canSpeak, plays, listens, play, stop } = player;
 
+  // "Âm thanh khi chấm bài" (core/feel, docs/motivation.md §4): the slow replay of the missed spot waits a moment
+  const feelTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(feelTimer.current), []);
+  const [feel, setFeel] = useState<'right' | 'wrong' | null>(null);
+  const [slowSpot, setSlowSpot] = useState<string | null>(null);
+
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (focusOnMount && !isCoarsePointer()) inputRef.current?.focus();
@@ -136,6 +145,22 @@ export default function Exercise({
     setHeard(tally);
     setNudge(false);
     setActiveAnn(cls.missedAnnotationIds[0] ?? null);
+    // a short sound, and on a miss the first missed spot played again slowly in connected speech (core/feel)
+    if (feelOn()) {
+      const right = al.score >= 1;
+      setFeel(right ? 'right' : 'wrong');
+      const first = right && !known && rightOnFirstListen({ score: al.score, hinted: hintShown, listens: tally });
+      playSfx(right ? (first ? 'first' : 'right') : 'wrong', true);
+      const missed = !right && !reveal ? decoded.annotations.find((a) => a.id === cls.missedAnnotationIds[0]) : undefined;
+      const speech = missed ? annotationPlayback(missed, decoded.segments) : null;
+      if (missed && speech) {
+        setSlowSpot(missed.original);
+        window.clearTimeout(feelTimer.current);
+        feelTimer.current = window.setTimeout(() => {
+          void speak(speech, { mode: 'connected', slow: true, auto: true, browserText: snippetBrowserText(speech, missed.spoken), ...(voice ? { voice } : {}), ...(browserOnly ? { browserOnly } : {}) });
+        }, FEEL_REPLAY_MS);
+      }
+    }
     // the "Kiểm tra" button disappears: keep focus on the input so Enter → next sentence works
     if (!isCoarsePointer()) inputRef.current?.focus({ preventScroll: true });
     onChecked({
@@ -267,7 +292,7 @@ export default function Exercise({
       </div>
 
       {outcome && (
-        <div className="dict-result" aria-live="polite">
+        <div className={'dict-result' + (feel ? ` dict-feel-${feel}` : '')} aria-live="polite">
           <Verdict
             tone={tone}
             pct={scorePct}
@@ -281,6 +306,8 @@ export default function Exercise({
               </>
             }
           />
+
+          {slowSpot && <p className="dict-feel-note">{tl`Mình phát chậm lại chỗ bạn hụt: “${slowSpot}”. Nghe kỹ chỗ nối âm nhé.`}</p>}
 
           <DiffView units={outcome.units} vi={sentence.vi} />
 

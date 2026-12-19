@@ -53,7 +53,7 @@ export default function ActivityHost({ id, onClose, onReward, sound, onFish, flo
     >
       <header className="town-build-head">
         <h2 id={titleId} className="town-build-title">
-          {info?.name ?? (id === 'listen' ? listenTitle(focus) : id === 'season' ? 'Chuyện dài ở Westbay' : id)}
+          {info?.name ?? (id === 'listen' ? listenTitle(focus) : id === 'season' ? 'Chuyện dài ở Westbay' : id === 'request' ? 'Nhờ việc' : id)}
         </h2>
         {id === 'chat' && <SheetWideButton />}
         <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={onClose} aria-label="Đóng" title="Đóng (Esc)">

@@ -3,6 +3,8 @@
 import { skyAt, type SkyNow } from './sky';
 import { wetAt } from './sunPath';
 import { townToday } from './worldStore';
+import { pinSky } from './studySky';
+import { studyLeanOn } from './studySkyStore';
 
 /**
  * Dev only: a sky and a wetness held for a picture (the engine's debugSky sets it), so what reads the sky as a RULE
@@ -17,7 +19,9 @@ export function holdSky(h: { sky: SkyNow; wet: number } | null): void {
 
 export function skyNow(now: number = Date.now()): SkyNow {
   if (held) return held.sky;
-  return skyAt(now, townToday(now).weather);
+  // the study's lean holds for the whole day: no thunder on a missed day, clear skies once the goal is met
+  const today = townToday(now);
+  return pinSky(skyAt(now, today.weather), studyLeanOn(today.day, now));
 }
 
 /** How wet the town's ground is at this moment (core/town/sunPath.ts), each past moment by its own day's weather. */

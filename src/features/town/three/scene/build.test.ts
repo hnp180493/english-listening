@@ -14,6 +14,8 @@ import { makeMaterials } from './materials';
 import { Merge, shapes } from './merge';
 // (the learner's house, for sale or built: its models are registered by this import, as the stage does)
 import '../../home/home3d';
+// (the sky lanterns and the statue of the week's challenge: docs/motivation.md)
+import '../../motivation3d';
 
 function finite(g: BufferGeometry | null | undefined): void {
   if (!g) return;

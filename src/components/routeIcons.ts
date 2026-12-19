@@ -14,6 +14,7 @@ import {
   Settings,
   Sun,
   TrendingUp,
+  Trophy,
   type LucideIcon,
 } from 'lucide-react';
 import type { RouteId } from '../core/nav';
@@ -33,6 +34,7 @@ export const ROUTE_ICON: Record<RouteId, LucideIcon> = {
   stats: TrendingUp,
   listening: Headphones,
   checkup: ClipboardCheck,
+  challenge: Trophy,
   settings: Settings,
   'duyet-k7q2m9x4': SearchCheck,
 };

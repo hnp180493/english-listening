@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type CSSProperties } from 'react';
+import { setFeel, useFeel } from '../../core/feel';
 import { anyVrm } from '../../data/townVrm';
 import { freshGameTownUi, setTownUi, useTownUi } from '../town/townUi';
 import { GFX_LABEL, GFX_OPTIONS, gfxSummary, useAutoLevel, useGfxChoice } from '../town/graphicsUi';
@@ -286,6 +287,7 @@ function DisplaySection() {
   const townUi = useTownUi();
   const gfx = useGfxChoice();
   const autoLevel = useAutoLevel();
+  const feel = useFeel();
   return (
     <section className="card set-section" aria-labelledby={`${uid}-h`}>
       <SectionHead id={`${uid}-h`} title="Hiển thị" sub="Ngôn ngữ, giao diện sáng/tối và phiên âm." />
@@ -359,6 +361,14 @@ function DisplaySection() {
           checked={settings.showIpa === true}
           onChange={(e) => updateSettings({ showIpa: e.target.checked })}
         />
+        <span className="set-switch" aria-hidden="true" />
+      </label>
+      <label className="set-row set-switch-row" htmlFor={`${uid}-feel`}>
+        <span className="set-row-text">
+          <span className="set-label">Âm thanh khi chấm bài</span>
+          <span className="set-hint">Một tiếng ngắn khi bấm Kiểm tra; nghe sai thì phát chậm lại chỗ bị hụt. Chỉ lưu trên máy này.</span>
+        </span>
+        <input id={`${uid}-feel`} className="set-switch-input" type="checkbox" role="switch" checked={feel} onChange={(e) => setFeel(e.target.checked)} />
         <span className="set-switch" aria-hidden="true" />
       </label>
     </section>
