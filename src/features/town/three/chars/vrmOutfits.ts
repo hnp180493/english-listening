@@ -756,7 +756,7 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
 
   /* ---------------------------------------------------------------------------------------------------------------- */
   if (st.kind === 'sweater') {
-    // Lily's date: a white tee under an oversized lilac knit sweater, wide at the neck and slipping off one shoulder
+    // Lily's home: a white tee under an oversized lilac knit sweater, wide at the neck and slipping off one shoulder
     const teeMat = toon(st.tee, darker(st.tee, 0.74, 0.02), { rim: 0.1, toony: 0.55, shift: -0.1 });
     const teeEdge = b.neckY + T * 0.004;
     tube(() => teeEdge, () => b.legTop - T * 0.02, () => off * 1.5, teeMat, [1, 1], { rows: 20, cols: 49 });
@@ -1112,7 +1112,7 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
 
   /* ---------------------------------------------------------------------------------------------------------------- */
   if (st.kind === 'sundress') {
-    // a pale yellow sundress with a sunflower print on thin straps under a short cardigan (Lily's home, with a sunflower in
+    // a pale yellow sundress with a sunflower print on thin straps under a short cardigan (Lily's date, with a sunflower in
     // her hair; Kim's date)
     const printMap = printTexture(st.color, st.print);
     const dressMat = toon('#ffffff', darker(st.color, 0.76, 0.02), { map: printMap, rim: 0.14, toony: 0.6 });
