@@ -5786,3 +5786,36 @@ year ~87 h. A quarrel's cold day is the next game day (or after a sleep across m
 the app is shut.
 
 Not seen or played by a person; the two-machine case is tested only by unit tests (no live sync).
+
+## 49. The town grows with the xu earned (2026-12-19)
+
+Owner, 2026-12-19: "Làm mở khóa dần đi", "mở thì phải có animation để user biết". The village and Westbay start
+small and grow as the learner earns xu; each new step comes up out of the ground where the learner can see it.
+
+- **The measure** is the xu earned in all (`earnedTotal`, never lowered by buying), so buying a house never takes a
+  step away and an old player with many xu sees the whole town at once. The steps are `GROW_STEPS` in
+  `core/town/grow.ts`: 3 in the village (boats and ducks at 5, beach umbrellas at 15, beach huts at 30) and 10 in
+  Westbay, one district or landmark group each (Station 60, Bayside 100, Old Market 150, Arts and the Terraces 210,
+  harbour and the container port 280, offices and the Sky Garden 360, campus, hospital and stadium 450, the TV tower and
+  the islands 550, the bay bridge and the wind turbines 650, the Needle 800).
+- **What is gated**: the town's scenery by kind (village) or by district (Westbay: blocks, warehouses, umbrellas,
+  boats, ducks, hedges; a piece outside every district rect goes with the nearest one), the hero buildings
+  (`HERO_STEP`) and the sea landmarks (`SEA_STEP`). Not gated: the houses the learner buys (they already come one at a
+  time), the jetties, the lighthouse, Westbay's taxis and the far city on the horizon. A scenery collider of a step not
+  reached blocks nobody (`WalkState.grown`).
+- **Drawing**: the heroes and the sea landmarks left the static backdrop for the town's layout (`grow3d.ts`,
+  `world3d.ts`), so the town rebuilds them with the rest when `StageState.grown` changes. What this browser had seen
+  when the page opened (`risen`) is merged as before (3 hero meshes, 1 sea mesh), so the draw calls at full growth are
+  those of before and fewer while the town is small. A step reached during the visit is drawn apart (its own few
+  meshes) until the next visit.
+- **The showing** (`TownEngine3D.grow`, `features/town/growUi.ts`): once the learner is free (no talk, panel, map,
+  card, job or fare) for 1.5 s, the camera goes over to the new step, the step rises out of the ground (y scale only,
+  ease-out-back, a little dust), the build sound plays and a toast names it with the next milestone. The new pieces are
+  held under the ground before the new state reaches the stage (the same order as a house bought), so nothing flashes
+  in first. In the village, a new Westbay step reached while away is told once ("Đi xe buýt số 9 lên xem nhé!") when
+  the station is built.
+- **Memory**: `townUi.grow` (device-local, like the rest of `town-ui`): the step last shown in each world and the last
+  Westbay step told in the village. The first look of a browser takes in silently all that is there, so nobody with
+  progress gets thirteen showings on the first visit after this change.
+- **Not seen** (no WebGL here): the rise and the camera move were not watched; tests cover the steps, the colliders,
+  the layout key and the memory.

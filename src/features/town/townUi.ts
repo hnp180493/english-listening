@@ -5,6 +5,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { KEYS, loadJSON, onAppWrite, saveJSON } from '../../core/storage';
+import { EMPTY_GROW, parseGrowMemory, type GrowMemory } from '../../core/town/grow';
 import { EMPTY_MENU, parseMenuMemory, type MenuMemory } from '../../core/town/playMenuMemory';
 
 export interface TownUi {
@@ -52,9 +53,14 @@ export interface TownUi {
   practiceOpen: boolean;
   /** "Nhắn tin" fills the whole stage on a wide screen (the ⤢ beside ✕, owner 2026-12-19): kept for the next time. */
   chatWide: boolean;
+  /**
+   * The town growing with the xu earned (core/town/grow.ts): the steps this browser has watched come up, per world.
+   * Per browser on purpose, like `menu`: a second machine takes in silently what is there.
+   */
+  grow: GrowMemory;
 }
 
-export const DEFAULT_TOWN_UI: TownUi = { sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: EMPTY_MENU, taught: [], visitTold: '', practiceOpen: false, chatWide: false };
+export const DEFAULT_TOWN_UI: TownUi = { sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: EMPTY_MENU, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: EMPTY_GROW };
 
 const HI_ID = /^[a-z][a-z0-9-]{0,59}$/;
 
@@ -83,9 +89,9 @@ const parseTaught = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Se
 
 /** Anything stored → a well-formed value (unknown fields dropped, wrong types back to the default). */
 export function parseTownUi(raw: unknown): TownUi {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_TOWN_UI, hi: {}, said: {}, menu: parseMenuMemory(null), taught: [] };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_TOWN_UI, hi: {}, said: {}, menu: parseMenuMemory(null), taught: [], grow: parseGrowMemory(null) };
   const r = raw as Record<string, unknown>;
-  return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true, cityVoice: r.cityVoice === 'browser' ? 'browser' : 'gemini', menu: parseMenuMemory(r.menu), taught: parseTaught(r.taught), visitTold: typeof r.visitTold === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.visitTold) ? r.visitTold : '', practiceOpen: r.practiceOpen === true, chatWide: r.chatWide === true };
+  return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true, cityVoice: r.cityVoice === 'browser' ? 'browser' : 'gemini', menu: parseMenuMemory(r.menu), taught: parseTaught(r.taught), visitTold: typeof r.visitTold === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.visitTold) ? r.visitTold : '', practiceOpen: r.practiceOpen === true, chatWide: r.chatWide === true, grow: parseGrowMemory(r.grow) };
 }
 
 /**

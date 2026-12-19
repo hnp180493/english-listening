@@ -20,6 +20,9 @@ describe('3D town layout', () => {
     expect(a).toBe(b);
     expect(layoutKey({ built: ['home'], decorations: [] })).not.toBe(layoutKey({ built: ['home'], decorations: [], sites: [] }));
     expect(layoutKey({ built: [], decorations: [], extraDecor: ['proj-garden'] })).not.toBe(layoutKey({ built: [], decorations: [] }));
+    // the town grown one step further, or a step drawn on its own to rise (core/town/grow.ts)
+    expect(layoutKey({ built: [], decorations: [], grown: 4 })).not.toBe(layoutKey({ built: [], decorations: [], grown: 3 }));
+    expect(layoutKey({ built: [], decorations: [], grown: 4, risen: 3 })).not.toBe(layoutKey({ built: [], decorations: [], grown: 4 }));
   });
 
   it('plants a tree for every tree of the map, near its tile', () => {

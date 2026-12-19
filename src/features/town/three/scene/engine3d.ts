@@ -62,11 +62,13 @@ const AVATAR_WAIT_MS = 9000;
 import type { CharAction, Character3D, Pet3D } from '../contracts';
 import { CITY_CINEMA_DIST_MAX, CITY_CINEMA_DIST_MIN, CITY_CINEMA_FOV, CITY_CINEMA_VIEW, cityCinemaFov, cityCinemaPitchDelta } from './cinemaView';
 import { cameraPosition, rideStiffness, fullPullBack, fitDistance, followLead, followStiffness, FOLLOW_W, followPoint, FOV, groundHalfExtent, HOLD_RUN, holdDirection, insetShift, keyDirection, PITCH, restDistance, YAW0, yawAfter, zoomAfter } from './cameraRig';
-import { angleDiff, headingOf, octantHeading, towardViewer, type P3 } from './coords';
+import { angleDiff, headingOf, middleOf, octantHeading, towardViewer, type P3 } from './coords';
 import { WARP_FAR } from '../../map/mapCard';
 import { pick3, stickyTile, type Hit3, type PickBox, type PickPerson, type Ray } from './pick3d';
 import { lightRig } from './palette3d';
 import { SEAT_TOP } from './props3d';
+import { growLandmarkSpots } from './grow3d';
+import { sceneryStepsOf } from '../../../../core/town/grow';
 import { TownScene, type Built } from './world3d';
 import { flagsFor, getGfxChoice, pixelRatioFor, readDevice, resolveGfx, subscribeGfx, type GfxFlags } from '../../../../core/town/graphics';
 import { doorwayOf, outsideSpots, outsideTalkStep, sameSetting, type Doorway, type OutsideSpots, type TalkSetting } from '../../engine/staging';
@@ -2560,6 +2562,70 @@ export class TownEngine3D {
     return appear;
   }
 
+  /**
+   * Steps of the town's growth were reached (core/town/grow.ts): the camera goes over what they bring, it rises out of
+   * the ground with dust and sparks (world3d.ts draws each such step apart, pop 'grow:<step>'), the camera comes back.
+   * Call it before the state that draws them arrives. Returns the seconds until the first rises (0 under reduced
+   * motion: they are simply there).
+   */
+  grow(steps: readonly number[]): number {
+    if (this.still || steps.length === 0) return 0;
+    const own = sceneryStepsOf(this.world);
+    const scenery = this.world.scenery ?? [];
+    const byStep = steps.map((k) => {
+      const out: { x: number; z: number; top: number }[] = [];
+      scenery.forEach((sc, i) => {
+        if (own[i] !== k) return;
+        const m = sc.at ?? middleOf(sc.tiles);
+        if (m) out.push({ x: m.x, z: m.y, top: sc.kind === 'block' ? Math.min(6, 0.6 + 0.25 * (sc.h ?? 3)) : 1 });
+      });
+      out.push(...growLandmarkSpots(this.world, k));
+      return out;
+    });
+    const all = byStep.flat();
+    if (all.length === 0) return 0;
+    const rest = this.restDist();
+    // the camera looks at the middle of what comes up, kept over the map (the heroes stand round its edges), far enough
+    // out to take it all in (never further than a decoration spread over the town)
+    const size = this.world.size;
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let z0 = Infinity;
+    let z1 = -Infinity;
+    for (const p of all) {
+      x0 = Math.min(x0, p.x);
+      x1 = Math.max(x1, p.x);
+      z0 = Math.min(z0, p.z);
+      z1 = Math.max(z1, p.z);
+    }
+    const c = { x: Math.max(2, Math.min(size - 2, (x0 + x1) / 2)), y: 0.4, z: Math.max(2, Math.min(size - 2, (z0 + z1) / 2)) };
+    const shape = all.flatMap((p) => [{ x: p.x, y: 0, z: p.z }, { x: p.x, y: Math.min(p.top, 14), z: p.z }]);
+    const fit = fitDistance(shape, c, this.yaw, PITCH, this.freeAspect(), 0.78 * this.freeShareH());
+    const dist = Math.max(rest * 0.8, Math.min(rest * 4, fit));
+    const now = this.t;
+    const appear = BUILD_APPEAR + Math.min(0.6, Math.hypot(c.x - this.target.x, c.z - this.target.z) / 40 + Math.max(0, dist - this.dist) / 60);
+    // one step after another, each piece of a step a little after the one before (nearest its middle first)
+    const GAP = 0.6;
+    let end = appear;
+    steps.forEach((k, j) => {
+      const at = now + appear + j * GAP;
+      this.pops.set('grow:' + k, at);
+      const spots = byStep[j];
+      end = Math.max(end, appear + j * GAP + spots.length * POP_STAGGER);
+      // dust and sparks where it comes up (a few: a district has dozens of blocks)
+      const every = Math.max(1, Math.ceil(spots.length / 8));
+      spots.forEach((p, i) => {
+        if (i % every !== 0) return;
+        const when = at + (i / every) * POP_STAGGER;
+        this.later.push({ at: when - 0.28, run: () => this.particles.dust(this.project(p.x, 0, p.z), 10, 30) });
+        this.later.push({ at: when + 0.2, run: () => this.particles.sparks(this.project(p.x, Math.min(p.top, 6), p.z), 10) });
+      });
+    });
+    this.quiet(BUILD_HOLD + end - BUILD_APPEAR);
+    this.showcase = { at: c, dist, until: now + BUILD_HOLD + (end - BUILD_APPEAR) };
+    return appear;
+  }
+
   /** 1 = standing; 0..1 = popping out of the ground; below 0 = not there yet. */
   private popOf = (id: string, index = 0): number => {
     const at = this.pops.get(id);
@@ -4517,7 +4583,8 @@ export class TownEngine3D {
     for (const b of this.town.built) {
       if (!b.pop) continue;
       const k = this.popOf(b.pop, b.index);
-      setPop(b.obj, k);
+      if (b.rise) setRise(b.obj, k);
+      else setPop(b.obj, k);
     }
     // the goal ring and the hovered tile
     const goal = this.sim.goal;
@@ -4601,7 +4668,7 @@ export class TownEngine3D {
       const pair = this.pairBox(r);
       for (const b of this.town.built) {
         if (b.strings) now.add(b);
-        else if (pair && b.pop && b.body && !this.town.places.has(b.pop as PlaceId) && this.inPair(b, pair)) now.add(b);
+        else if (pair && b.pop && !b.rise && b.body && !this.town.places.has(b.pop as PlaceId) && this.inPair(b, pair)) now.add(b);
       }
     }
     for (const b of this.faded) if (!now.has(b)) this.town.fade(b, false);
@@ -4971,6 +5038,20 @@ function setPop(o: Object3D, k: number): void {
   }
   const s = Math.max(0.001, easeOutBack(k));
   o.scale.set(0.6 + 0.4 * s, s, 0.6 + 0.4 * s);
+}
+
+/** A step of the town's growth rising (engine grow): up out of the ground, its foot where it stands. */
+function setRise(o: Object3D, k: number): void {
+  if (k < 0) {
+    o.visible = false;
+    return;
+  }
+  o.visible = true;
+  if (k >= 1) {
+    if (o.scale.y !== 1) o.scale.set(1, 1, 1);
+    return;
+  }
+  o.scale.set(1, Math.max(0.001, easeOutBack(k)), 1);
 }
 
 const KEY_DIRS: Readonly<Record<string, 'up' | 'down' | 'left' | 'right'>> = {

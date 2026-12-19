@@ -87,6 +87,16 @@ export interface StageState {
   /** Ids of town "projects" decorations to draw (engine/extraDecor.ts knows where each one stands; unknown ids are skipped). */
   extraDecor?: readonly string[];
   /**
+   * The steps the town has grown with the xu earned (core/town/grow.ts): scenery, hero buildings and sea landmarks of a
+   * later step are not there yet. Left out = all of them.
+   */
+  grown?: number;
+  /**
+   * Steps up to here are drawn together; each later one (up to `grown`) is drawn on its own, so it can rise out of the
+   * ground (engine grow) without rebuilding the rest. Left out = `grown` (all together).
+   */
+  risen?: number;
+  /**
    * The farm field's crops, one per planting spot (core/town/farm.ts fieldLook: the learner's review cards as seedlings,
    * growing, ripe or wilting crops). Left out = a calm field of young plants.
    */
@@ -1897,13 +1907,13 @@ export class TownSim {
    * comes when bought. What is built and bought blocks the way from now on (walkWorld); whoever stood where it went up
    * steps out to the nearest free spot (`makeRoom`).
    */
-  setState(state: Pick<StageState, 'built' | 'decorations' | 'sites' | 'extraDecor' | 'meet'> & { marker?: StageState['marker'] }): void {
+  setState(state: Pick<StageState, 'built' | 'decorations' | 'sites' | 'extraDecor' | 'meet' | 'grown'> & { marker?: StageState['marker'] }): void {
     this.built = new Set(state.built);
     this.sites = state.sites ? new Set(state.sites) : null;
     this.decorations = new Set(state.decorations);
     if (state.marker) this.markers = state.marker;
     if (state.meet) this.meet = state.meet;
-    const walk: WalkState = { built: state.built, sites: state.sites, decorations: state.decorations, extraDecor: state.extraDecor };
+    const walk: WalkState = { built: state.built, sites: state.sites, decorations: state.decorations, extraDecor: state.extraDecor, grown: state.grown };
     const was = this.world;
     // (no blocks over the woods any more: a tree stops a body at its trunk only, and a body passes between any two,
     // colliders.ts TREE_R. Until 2026-11-25 a tree beside another shut its whole tile, unseen: "nhìn thoáng mà kẹt")

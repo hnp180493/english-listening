@@ -115,6 +115,7 @@ import { lockText, pointsText, type GiftReactionView } from './friends/friendMod
 import { useGiftState } from './friends/useCanGift';
 import { useGreeting } from './friends/useGreeting';
 import { getTownUi, setTownUi, useTownUi } from './townUi';
+import { useTownGrow } from './growUi';
 import { dropIn } from '../../core/town/homeStore';
 import { spotToRestore, useSpotSaver } from './townSpot';
 import QuestTracker from './QuestTracker';
@@ -1690,6 +1691,21 @@ export default function TownPage() {
     return () => window.clearInterval(t);
   }, [tourFree, tourNext, besideSomething]);
   const shownTour = tourFree && tourNow && tourNow === tourNext ? tourNow : null;
+  // the town grows with the xu earned (docs/town.md §49): a step reached comes up out of the ground when nothing else is
+  // on the screen, then a toast names it (the village also tells of Westbay's new districts once the bus goes there)
+  const stationBuilt = overview.places.some((p) => p.place.id === 'station' && p.built);
+  const onGrown = useCallback(
+    (line: string, wait: number) => {
+      if (wait > 0) {
+        sfx('build');
+        later(wait * 1000, () => sfx('pop'));
+      }
+      later(wait * 1000, () => setToast(line));
+    },
+    [sfx, later],
+  );
+  const growth = useTownGrow('town', overview.earned, tourFree && !shownTour, stage, onGrown, stationBuilt);
+  const stageState = useMemo(() => ({ ...state, grown: growth.grown, risen: growth.risen }), [state, growth.grown, growth.risen]);
   // a card at the bottom (Leo's welcome, a tour, how a delivery ended): the ride's buttons, its radio and a keeper's
   // shout wait (they would sit on the card's buttons on a phone); nothing at the bottom ever covers a card
   const bottomCard = showWelcome || !!shownTour || deliveryEnded;
@@ -1814,7 +1830,7 @@ export default function TownPage() {
         world={townWorld}
         flat={flat}
         ref={stage}
-        state={state}
+        state={stageState}
         onTalk={onStageTalk}
         onTalkCancel={dropTalk}
         onLot={openBuild}
@@ -2035,8 +2051,8 @@ export default function TownPage() {
         </p>
 
         {shownBuild && <BuildSheet overview={overview} wanted={shownBuild.wanted} onBuy={onBuy} onClose={closeBuild} />}
-        {!flat && townReady && !map && !showWelcome && !shownTour && <MiniMap stage={stage} state={state} hint={suggested ? suggested.place.id : null} theme={theme} onOpen={() => openMap('stage')} />}
-        {map && <Suspense fallback={null}><TownMap stage={stage} start={mapStart} places={overview.places} state={state} hint={suggested ? (suggested.place.id as PlaceId) : null} theme={theme} leaving={map === 'leaving'} onClose={closeMap} onTravel={travel} onJournal={(id) => {
+        {!flat && townReady && !map && !showWelcome && !shownTour && <MiniMap stage={stage} state={stageState} hint={suggested ? suggested.place.id : null} theme={theme} onOpen={() => openMap('stage')} />}
+        {map && <Suspense fallback={null}><TownMap stage={stage} start={mapStart} places={overview.places} state={stageState} hint={suggested ? (suggested.place.id as PlaceId) : null} theme={theme} leaving={map === 'leaving'} onClose={closeMap} onTravel={travel} onJournal={(id) => {
               closeMap();
               setJournalFor(id);
               openActivity('journal', 'hud');

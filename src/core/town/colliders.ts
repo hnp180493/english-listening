@@ -11,6 +11,7 @@
 
 import { avenueSpots } from './avenueSpots';
 import { hash2 } from './hash2';
+import { GROW_ALL, sceneryStepsOf } from './grow';
 import type { Collider, Tile, TownWorld, WorldPlace, WorldProp } from '../../data/townWorld';
 import { benchLookAt, type BenchLook, type FurnitureKind } from '../../data/townFurniture';
 
@@ -22,6 +23,8 @@ export interface WalkState {
   decorations: readonly string[];
   /** Town projects built (engine/extraDecor.ts): their colliders come in `extra`. */
   extraDecor?: readonly string[];
+  /** The steps the town has grown (./grow.ts): scenery of a later step is not there yet. Left out = all of it. */
+  grown?: number;
 }
 
 /** Nothing built, every lot a site, nothing bought: a world without a state. */
@@ -386,9 +389,11 @@ export function decorationColliders(world: Pick<TownWorld, 'decorations' | 'dist
 }
 
 /** The scenery that stands up (three/scene/props3d.ts buildScenery): the barn, the well, hay bales, fence and hedge runs, rocks, bushes. */
-export function sceneryColliders(world: Pick<TownWorld, 'scenery'>): Collider[] {
+export function sceneryColliders(world: Pick<TownWorld, 'scenery' | 'roads' | 'districts'>, grown = GROW_ALL): Collider[] {
   const out: Collider[] = [];
+  const steps = grown < GROW_ALL ? sceneryStepsOf(world) : null;
   (world.scenery ?? []).forEach((s, i) => {
+    if (steps && steps[i] > grown) return;
     const what = `scenery:${i}:${s.kind}`;
     if (s.tiles.length === 0) return;
     const b = boundsOf(s.tiles);
@@ -476,7 +481,7 @@ export function collidersOf(world: TownWorld, state: WalkState = NO_STATE, extra
   const station = state.built.includes('station');
   world.props.forEach((prop, i) => out.push(...propColliders(prop, i, station, world)));
   out.push(...decorationColliders(world, state.decorations));
-  out.push(...sceneryColliders(world));
+  out.push(...sceneryColliders(world, state.grown));
   out.push(...furnitureColliders(world));
   out.push(...avenueColliders(world));
   out.push(...extra);
@@ -486,7 +491,7 @@ export function collidersOf(world: TownWorld, state: WalkState = NO_STATE, extra
 /** The key of a state (what is built, on offer, bought, and the projects). */
 export function walkKey(state: WalkState): string {
   const sorted = (a: readonly string[] | undefined) => (a ? [...a].sort().join(',') : '*');
-  return [sorted(state.built), sorted(state.sites), sorted(state.decorations), sorted(state.extraDecor ?? [])].join('|');
+  return [sorted(state.built), sorted(state.sites), sorted(state.decorations), sorted(state.extraDecor ?? []), state.grown ?? GROW_ALL].join('|');
 }
 
 const WORLDS = new WeakMap<TownWorld, Map<string, TownWorld>>();
