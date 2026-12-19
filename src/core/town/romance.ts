@@ -16,7 +16,7 @@ import { notedSpot, ownSpot } from '../../data/romance/dramaPlaces';
 import { HOME_ID } from '../../data/townHome';
 import { storyDay, storyIndex } from './storyClock';
 import { datesDone, daysOld, kidAge, kidsOf, lastStep, MAX_KIDS, relationsOf, talkedOn, type CourtStep, type Kid, type TownLife, type Union } from './life';
-import { anniversaryNow, coldShoulderDaysLeft, confrontNow, CONFRONT_MAX, courtAgainIn, custodyToday, exesOf, homeAngerOf, kidTopic, marriedNow, promiseWhen, reconciledWith, type KidTopic, type MeetWhen } from './drama';
+import { anniversaryNow, coldShoulderDaysToGo, confrontNow, CONFRONT_MAX, courtAgainIn, custodyToday, exesOf, homeAngerOf, kidTopic, marriedNow, promiseWhen, reconciledWith, type KidTopic, type MeetWhen } from './drama';
 import { anniversaryDayScene, anniversaryForgotScene, anniversaryLabel, anniversaryTellScene } from './anniversary';
 import { KID_TOPIC_SCENES } from '../../data/romance/kidTopics';
 import { confrontScene } from './confront';
@@ -453,23 +453,25 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
         return [step, breakUp];
       }
       // after it, they keep their distance a few days
-      const cold = coldShoulderDaysLeft(life, placeId, now);
-      const coldNeed = cold ? tl`${name} muốn có ${cold} ngày để nghĩ` : null;
+      // (the days to go as the HUD counts them: 0 on the day it ends, still cold till then)
+      const toGo = coldShoulderDaysToGo(life, placeId, now);
+      const cold = toGo !== null;
+      const coldNeed = toGo === null ? null : toGo === 0 ? tl`${name} cần nghĩ nốt hôm nay` : tl`${name} cần thêm ${toGo} ngày để nghĩ`;
       const n = datesDone(c);
       if (n < datesNeeded) {
         const step = (['date1', 'date2', 'date3'] as const)[n];
         // Max's drama: Zoe's third date is the cold one while he is cold; the three days after she was told, no date; the second go at her is heard once
-        const zoeHold = placeId === ZOE ? maxZoeHold(life) : null;
+        const zoeHold = placeId === ZOE ? maxZoeHold(life, facts.maxClock ?? realClock(now)) : null;
         const scene = again ? courtAgainDate(suitor, flags) : placeId === ZOE && n === 2 && date3IsCold(life) ? DATE_3_COLD : suitor.dates[n];
         const once = again && scene.id === MAX_SCENE.again2 ? { heard: scene.id } : {};
-        return [{ kind: 'date', placeId, scene, label: tl`Hẹn hò lần ${n + 1}`, ready: !steppedToday && !cold && !zoeHold, need: coldNeed ?? (zoeHold ? tr(zoeHold) : null) ?? (steppedToday ? tomorrow : null), records: step, ...once }, breakUp];
+        return [{ kind: 'date', placeId, scene, label: tl`Hẹn hò lần ${n + 1}`, ready: !steppedToday && !cold && !zoeHold, need: coldNeed ?? zoeHold ?? (steppedToday ? tomorrow : null), records: step, ...once }, breakUp];
       }
       // a longer courtship: the suitor's more dates, in order, one a day (written down as heard)
       const more = courtDates(suitor, again, flags).slice(3);
       const k = more.findIndex((d) => !heard.ids.has(d.id));
       if (k >= 0) {
-        const hold = placeId === ZOE ? maxZoeHold(life) : null;
-        return [{ kind: 'date', placeId, scene: more[k], label: tl`Hẹn hò lần ${4 + k}`, ready: !steppedToday && !cold && !hold, need: coldNeed ?? (hold ? tr(hold) : null) ?? (steppedToday ? tomorrow : null), heard: more[k].id }, breakUp];
+        const hold = placeId === ZOE ? maxZoeHold(life, facts.maxClock ?? realClock(now)) : null;
+        return [{ kind: 'date', placeId, scene: more[k], label: tl`Hẹn hò lần ${4 + k}`, ready: !steppedToday && !cold && !hold, need: coldNeed ?? hold ?? (steppedToday ? tomorrow : null), heard: more[k].id }, breakUp];
       }
       // nobody is ever engaged while still seeing somebody else
       const others = rel.active.length > 1;
