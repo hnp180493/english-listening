@@ -38,7 +38,7 @@ that were rejected or only partly accepted are listed in §12.
 | D16 | Orphans (content gone) are never deleted, only ignored. A learner can **suspend** an item ("Không ôn mục này nữa"). A custom sentence whose words changed is reset, only if it has a card. | Deleting would come back after a sync union (no tombstones). Suspension is a per-card field that follows the card's merge. |
 | D17 | **No-op writes are skipped.** Any review write path saves only when something changed. `last` is monotonic per card (`max(now, prev.last + 1)`). | A brand-new browser must not look like it has data (account-sync guard); a fast clock must not freeze a card. |
 | D18 | **Word cards** (`word`, §13): one card per word + respelling of the `words` tables of passed lessons (irregular, loanwords; spelling rows with `review: true`). Seeded by reconcile, at most `WORD_NEW_PER_DAY` = 6 new words admitted a day, after everything else. Two modes: Nghe → nhận ra (auto-graded) and Đọc → nói (self-graded). | The lesson card re-asks 4 quiz items and retires at 21 days, so most words of a lesson never came back. The learner's weak skill is listening. |
-| D19 | **Town episode lines** (`talk`, §14): a line of "Chuyện ở thị trấn" (Thị trấn, docs/town.md §9) whose meaning was missed gets its own card `talk:<line id>`, served as a dictation of the line in its speaker's voice. Budgeted like `dict`. | The episode lines are not dictation sentences (no `dict` card to fall back on), and a missed line must come back to be decoded word by word, said by the same character. |
+| D19 | **Town episode lines** (`talk`, §14): a line of "Chuyện ở thị trấn" (Thị trấn, docs/town.md §9) whose meaning was missed gets its own card `talk:<line id>`, served as a dictation of the line in its speaker's voice. Budgeted like `dict`. | The episode lines are not dictation sentences (no `dict` card to fall back on), and a missed line must come back to be decoded word by word, said by the same character. **2026-12-19 (owner):** every `talk` card is kept out of Ôn tập (queue, counts, badge) and lives on its own page, "Câu trong game" (§14). |
 
 ---
 
@@ -195,7 +195,8 @@ account sync enumerate keys by prefix, so they carry it automatically. Only `syn
 | `KIND_SHORT` | dict 'Câu', pair 'Nhóm âm', chunk 'Cụm từ', lesson 'Bài học', media 'Câu video', word 'Từ' ("12 từ"), talk 'Câu thị trấn' | Badge counts. |
 | `KIND_ROUTE` | dict→'dictation', pair→'pairs', chunk→'drill', lesson→'lessons', media→'media', word→'lessons', talk→'town' | Icon/tint via `ROUTE_ICON`/`routeTint`. |
 | `KIND_SECONDS` | dict 40, media 40, pair 45, chunk 12, lesson 75, word 15, talk 40 | Time estimate per item. |
-| `BUDGETED_KINDS` | `['dict','pair','talk']` | Kinds whose successful enrolments count against `NEW_ENROL_PER_DAY` (media enrols only failures; lessons are exempt). |
+| `BUDGETED_KINDS` | `['dict','pair']` | Kinds whose successful enrolments count against `NEW_ENROL_PER_DAY` (media enrols only failures; lessons are exempt; game lines are not in Ôn tập). |
+| `GAME_KINDS` / `isGameKind` | `['talk']` | Game lines, kept out of Ôn tập and practised on "Câu trong game" (§14). |
 | `WORD_NEW_PER_DAY` | 6 | New word cards (never answered) admitted per local day (§13.3). Their own allowance: since 2026-12-13 they no longer count against `NEW_ENROL_PER_DAY` (`enrolled` counts sentences only). |
 
 `core/settings.ts` (CORE) gains `reviewMinutes: number` (default `DEFAULT_REVIEW_MINUTES`; any value not in
@@ -715,7 +716,7 @@ describe the state before this answer (`prevAttempts`) are captured before that 
 | Shadowing of `chunk`/`custom` sources | – | nothing | – | – |
 | Thị trấn, quick chat: a line's meaning missed, the sentence has no card (`core/town/store` `recordTownAnswer`) | `dict:<sentence id>` | `'again'`, `ctx: 'practice'` (an existing card is never touched) | true | – |
 | Thị trấn, an episode line's meaning missed, no card yet (`recordEpisodeLine`) | `talk:<line id>` | `'again'`, `ctx: 'practice'` (an existing card is never touched) | true | – |
-| Ôn tập check of a `talk` item (`DictItem`) | `talk:<line id>` | `gradeDictation({ …, firstTry: false, kind: 'talk' })`, `ctx: 'review'` | true | – |
+| "Câu trong game" check of a `talk` item (`DictItem ctx="practice"`) | `talk:<line id>` | `gradeDictation({ …, firstTry: false, kind: 'talk' })`, `ctx: 'practice'` | true | – |
 | Drill page grading | – | unchanged (drill store) | – | – |
 
 Dictation: `prevAttempts = loadProgressOr(progress)[id]?.attempts ?? 0`, read **before** `updateProgress`. The pure
@@ -1304,14 +1305,23 @@ sentences, so a line whose meaning the learner missed in town has no `dict` card
   authored `say`, its meaning, the episode's level, the episode title as topic) and the speaker; the exercise plays it
   in the speaker's voice (`Exercise` / `usePlayer` `voice`, `voiceOf(who, placeId)`), so the same shipped clip as in
   the town plays. A muted line names who says it and the episode ("Emma · Tập 1: … · giọng đọc máy") with "Mở thị
-  trấn".
+  trấn" (only in Ôn tập's context; on "Câu trong game" the link is left out).
 - Graded like `dict` (`gradeDictation` with `kind: 'talk'`); the attempt is a dictation attempt (`module:
   'dictation'`, `itemId` = the line id; in review: no daily archive counter).
 - An older build that does not know the kind keeps the cards untouched (`foreignCards` in `api.ts`).
 
+**Kept apart from Ôn tập (owner, 2026-12-19):** "tách tất cả bài luyện nghe lại ở game ra mục riêng … để focus luyện
+tập lại các bài đã học". `talk` is a game kind (`GAME_KINDS`, `isGameKind`): `collectEntries(…, 'review')` (the
+default) leaves it out, so it is in no Ôn tập queue, count, `dueToday` badge, budget or suspended count, and
+`BUDGETED_KINDS` no longer holds it. `getReviewSnapshot().game` is `collectEntries(…, 'game')`: the page "Câu trong
+game" (`#/game-lines`, practice group after Thị trấn, `features/gameLines/`) lists them, due lines first, and plays a
+round of up to 10 with `DictItem ctx="practice"` (a due card is graded normally; a not-due card only moves on a miss;
+no budget, no `daily.ids`). Nothing was migrated: the cards keep their schedule and history. Town sentences that are
+dictation sentences (`dict:` cards from quick chats) and Nhắn tin's `write:` cards stay in Ôn tập.
+
 Files: `core/review/{types,constants,ids,catalog,grading}.ts`, `core/town/{storyLines,store}.ts`,
-`features/review/{resolve.ts,items/DictItem.tsx,ReviewPage.tsx}`, `features/dictation/{Exercise.tsx,usePlayer.ts}` (the
-`voice` prop); tests in `catalog.test.ts`, `resolve.test.ts`, `queue.test.ts`, `core/town/store.episodes.test.ts`.
+`features/review/{resolve.ts,items/DictItem.tsx,ReviewPage.tsx}`, `features/gameLines/{GameLinesPage.tsx,gameModel.ts}`,
+`features/dictation/{Exercise.tsx,usePlayer.ts}` (the `voice` prop); tests in `catalog.test.ts`, `resolve.test.ts`, `queue.test.ts`, `core/town/store.episodes.test.ts`.
 
 ## 15. Sentences written in "Nhắn tin" (`write`, 2026-12-06)
 

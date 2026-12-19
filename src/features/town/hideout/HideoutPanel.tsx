@@ -144,9 +144,9 @@ export default function HideoutPanel({ sound, onReward, onClose, enter }: Hideou
         <p className="hid-lead">Nghe trước, chữ hiện sau. Ở đây chỉ nghe lại, không chấm điểm.</p>
         {due > 0 && (
           <p className="hid-note">
-            {tl`${due} câu đến hạn ôn.`}{' '}
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('review')}>
-              Mở Ôn tập
+            {tl`${due} câu đến lúc luyện lại.`}{' '}
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('game-lines')}>
+              Mở Câu trong game
             </button>
           </p>
         )}
@@ -211,7 +211,7 @@ export default function HideoutPanel({ sound, onReward, onClose, enter }: Hideou
       <details className="how">
         <summary>Chỗ ẩn để làm gì?</summary>
         <p>Làm hỏng việc thì người ta để ý bạn (độ nóng). Về đây nằm nghỉ là hạ về 0, mỗi giờ trong game một lần (hai phút thật).</p>
-        <p>Băng là những câu bạn nghe sót: nghe lại ở đây cho quen tai. Chúng cũng nằm trong Ôn tập, nơi bạn được kiểm tra thật.</p>
+        <p>Băng là những câu bạn nghe sót: nghe lại ở đây cho quen tai. Chúng cũng nằm trong mục Câu trong game, nơi bạn gõ lại để kiểm tra.</p>
         <p>Ngủ tới tối hoặc tới sáng: giờ trong game trên máy này chạy trước một lúc rồi tự khớp lại với máy khác. Ngủ tới sáng mai thì qua hẳn ngày game: ngày trên thanh trạng thái tăng thêm một. Thời tiết, việc trong ngày và xu không đổi. Ngủ lúc nào cũng được.</p>
       </details>
       <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>

@@ -5,6 +5,8 @@
 import { parseFocus, parseLevel, parseMode, type DictMode } from '../../core/dictation/modes';
 import { sanitizeProgress, type ProgressMap } from '../../core/dictation/progress';
 import { gradeDictation } from '../../core/review/grading';
+import { isGameKind } from '../../core/review/constants';
+import { parseCardId } from '../../core/review/ids';
 import { formatDueVi } from '../../core/review/time';
 import type { ApplyResult, ReviewContext } from '../../core/review/types';
 import { availableAt, type Grade } from '../../core/srs';
@@ -107,14 +109,17 @@ export function reviewGradeFor(
 }
 
 /**
- * The muted line shown under a graded sentence (dictation and video lines): when it comes back in Ôn tập, or
- * why it was not added today. null when there is nothing to say (not enrolled, suspended, nothing recorded).
+ * The muted line shown under a graded sentence (dictation and video lines, a town line): when it comes back in Ôn tập,
+ * or why it was not added today. A line of the game itself (`talk:`) is not Ôn tập's: it waits on "Câu trong game".
+ * null when there is nothing to say (not enrolled, suspended, nothing recorded).
  */
 export function reviewNoteVi(r: Pick<ApplyResult, 'current' | 'reason'> | null | undefined, now: number): string | null {
   if (!r) return null;
   if (r.reason === 'over-budget') return 'Bạn đã nhớ câu này. Hôm nay Ôn tập đã đủ mục mới.';
   const shown = ['enrolled', 'graded', 'lapsed', 'pulled-in', 'skipped-not-due'];
   if (!r.current || !shown.includes(r.reason)) return null;
+  const kind = parseCardId(r.current.id)?.kind;
+  if (kind && isGameKind(kind)) return 'Câu này đã vào mục Câu trong game để bạn luyện lại.';
   return tl`Câu này sẽ quay lại trong Ôn tập ${formatDueVi(availableAt(r.current), now)}.`;
 }
 
