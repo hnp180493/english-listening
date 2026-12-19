@@ -1579,6 +1579,9 @@ const BARS: Readonly<Record<string, { x: number; y: number; z: number; lean: num
   // driver sits back in the seat and hardly leans to it (`max`), the arms out to the wheel
   car: { x: 0.07, y: 0.46, z: 0.05, lean: -0.1, max: 0.06 },
   sportscar: { x: 0.01, y: 0.37, z: 0.05, lean: -0.22, max: -0.06 },
+  // the reins' ends, just over the saddle's pommel (scene/horse3d.ts, where the reins come back to): before, the hands
+  // were turned by fixed angles and held nothing, open in the air over the saddle (owner, 2026-12-19: "lỗi à?")
+  horse: { x: 0.13, y: 0.79, z: 0.05, lean: 0.08, max: 0.35 },
 };
 
 /** One turn of a bike's cranks for this many tiles of ground. */
@@ -1631,8 +1634,10 @@ function ridePose(ride: string | null, j: number, side: number, pedal: Leg | nul
       if (thigh) return put(-0.62, 0, side * 0.52);
       if (knee) return put(0.8, 0, 0);
       if (ankle) return put(-0.15, 0, 0);
-      if (upper) return put(-0.5, 0, side * 0.06);
-      if (fore) return put(-0.75, 0, 0);
+      if (upper) return reach ? [reach.thigh, 0, side * out] : [-0.5, 0, side * 0.06];
+      if (fore) return reach ? [reach.knee, 0, 0] : [-0.75, 0, 0];
+      if (j === J.spine && reach) return put(reach.ankle, 0, 0);
+      if (j === J.head && reach) return put(-0.75 * reach.ankle, 0, 0);
       return null;
     case 'car':
     case 'sportscar':
