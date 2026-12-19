@@ -205,6 +205,11 @@ export interface TownStageHandle {
    * Returns the seconds until it appears (0 under reduced motion).
    */
   celebrate: (id: string) => number;
+  /**
+   * Steps of the town's growth were reached (core/town/grow.ts): the camera goes over what they bring and it rises out
+   * of the ground. Call it before the state that draws them. Returns the seconds until it appears (0 under reduced motion).
+   */
+  grow?: (steps: readonly number[]) => number;
   /** Put the keyboard on the stage (after a panel closed). */
   focus: () => void;
   /** The stage's own box (to put it full screen); null before it is on the page. */

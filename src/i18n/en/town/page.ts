@@ -1043,6 +1043,10 @@ const page: Record<string, string> = {
   'Thân mật (Q)': 'Affection (Q)',
   'Thu nhỏ khung chat': 'Shrink the chat',
   'Phóng to khung chat': 'Widen the chat',
+  'Westbay vừa mọc thêm: {}!': 'Westbay just grew: {0}!',
+  'Thị trấn vừa có thêm: {}!': 'The town just got: {0}!',
+  'Mốc sau: {} ({} xu kiếm được).': 'Next milestone: {0} ({1} xu earned).',
+  'Westbay vừa mọc thêm: {}. Đi xe buýt số 9 lên xem nhé!': 'Westbay just grew: {0}. Take bus 9 up to see it!',
 };
 
 export default page;

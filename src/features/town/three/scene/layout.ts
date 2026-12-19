@@ -17,8 +17,8 @@ export function lotState(id: string, state: Pick<StageState, 'built' | 'sites'>)
 }
 
 /** What changes the town's buildings and decorations (a new key = rebuild those layers). */
-export function layoutKey(state: Pick<StageState, 'built' | 'decorations' | 'sites' | 'extraDecor' | 'farm'>): string {
-  return [[...state.built].sort().join(','), state.sites ? [...state.sites].sort().join(',') : '*', [...state.decorations].sort().join(','), [...(state.extraDecor ?? [])].sort().join(','), cropsKey(state.farm)].join('|');
+export function layoutKey(state: Pick<StageState, 'built' | 'decorations' | 'sites' | 'extraDecor' | 'farm' | 'grown' | 'risen'>): string {
+  return [[...state.built].sort().join(','), state.sites ? [...state.sites].sort().join(',') : '*', [...state.decorations].sort().join(','), [...(state.extraDecor ?? [])].sort().join(','), cropsKey(state.farm), state.grown ?? '*', state.risen ?? '*'].join('|');
 }
 
 /** The farm field's look as a short key ('' = not known yet). */

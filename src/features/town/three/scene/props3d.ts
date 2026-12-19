@@ -881,7 +881,8 @@ export function registerScenery(kind: string, make: (items: { s: WorldScenery; i
   MORE_SCENERY[kind] = make;
 }
 
-export function buildScenery(world: TownWorld): Piece[] {
+/** The scenery (`keep`: only the pieces whose index it keeps, core/town/grow.ts: the steps the town has grown). */
+export function buildScenery(world: TownWorld, keep?: (index: number) => boolean): Piece[] {
   const out: Piece[] = [];
   const more = new Map<string, { s: WorldScenery; index: number }[]>();
   const blocks = new Map<string, BlockSpec[]>();
@@ -891,6 +892,7 @@ export function buildScenery(world: TownWorld): Piece[] {
   // the tall blocks (TOWER_MIN storeys and up) are drawn as towers (towers.ts), one model per chunk of them
   const towers = new Map<string, TowerSpec[]>();
   (world.scenery ?? []).forEach((s, i) => {
+    if (keep && !keep(i)) return;
     const p = parts();
     const m = p.body;
     const mid = s.at ?? middleOf(s.tiles);

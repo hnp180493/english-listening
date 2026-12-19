@@ -16,14 +16,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { farLawn } from './farCity';
 import { FIELD_COLOURS, fieldAt } from './fields';
 import { buildFarCity, type FarCity } from './farCity3d';
-import { buildLandmarks, type Landmarks } from './landmarks3d';
 import { buildClouds, type Clouds } from './clouds';
 import type { Materials } from './materials';
 import { C } from './palette3d';
 import { POND_BED, WATER_LEVEL } from './terrain';
 import { seaDepthOf } from './seaDepth';
 import { depthCode } from './seaLook';
-import { buildSeaLandmarks } from './seaLandmarks';
 import { buildSeaLife } from './seaLife';
 
 /** The range's broadleaf trees (below this height, in clumps among the pines), their greens, an autumn one, and the dark patch under every tree. */
@@ -209,9 +207,8 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
   } else add(gridGeometry(-R, -R, S + 8, S + 8, 0.75, heightAt, paint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.std);
   const farCity = shape.city ? buildFarCity(world, mats) : null;
   if (farCity) group.add(farCity.group);
-  // (and the hero buildings: the Needle, the Arena, the Pillar and the bridge over the bay: landmarks.ts)
-  const landmarks: Landmarks | null = shape.city ? buildLandmarks(mats) : null;
-  if (landmarks) group.add(landmarks.group);
+  // (the hero buildings, the Needle, the Arena, the Pillar and the bridge over the bay, and the sea landmarks come up
+  // with the town's growth: world3d.ts setLayout, grow3d.ts)
 
   // pines on the lower slopes (one merged mesh: a few hundred cones, never walked among)
   {
@@ -355,11 +352,6 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
   // a little life on it: buoys, two sailing boats, the lighthouse's beam at night (seaLife.ts)
   const life = buildSeaLife(world, mats, depth);
   group.add(life.group);
-  // Westbay's sea landmarks: an island with a statue, container ships, wind turbines (seaLandmarks.ts)
-  if (world.roads === 'asphalt') {
-    const lm = add(buildSeaLandmarks(S), mats.std);
-    if (lm) lm.name = 'sea-landmarks';
-  }
 
   // ── the roads out: each street that reaches a far edge runs on through its cutting, over the range and away ──
   if (shape.roads) {
@@ -494,7 +486,6 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
     farCity,
     dispose: () => {
       farCity?.dispose();
-      landmarks?.dispose();
       for (const g of geos) g.dispose();
       for (const m of own) m.dispose();
       life.dispose();

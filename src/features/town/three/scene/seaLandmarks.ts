@@ -6,6 +6,7 @@
 
 import type { BufferGeometry } from 'three';
 import { BoxGeometry } from 'three';
+import type { SeaMark } from '../../../../core/town/grow';
 import { Merge, placeMatrix, shapes } from './merge';
 import { WATER_LEVEL } from './terrain';
 
@@ -168,23 +169,36 @@ function turbine(m: Merge, x: number, z: number, turn: number): void {
   }
 }
 
-/** Everything out at sea for a world of `size` tiles: east of it. Returns null where there is nothing to draw. */
-export function buildSeaLandmarks(size: number): BufferGeometry | null {
+/** Where each of the sea landmarks stands on the bay of a world `size` tiles a side (the middle of its group, and how far it reaches). */
+export function seaMarkSpots(size: number): { mark: SeaMark; x: number; z: number; r: number }[] {
+  const S = size;
+  return [
+    { mark: 'island', x: S + 16, z: S * 0.34, r: 6 },
+    { mark: 'ships', x: S + 17, z: S * 0.73, r: 12 },
+    { mark: 'quay', x: S + 11, z: S * 0.64 - 5, r: 9 },
+    { mark: 'islet', x: S + 9, z: S * 0.95, r: 6 },
+    { mark: 'turbines', x: S + 28, z: S * 0.18, r: S * 0.12 },
+  ];
+}
+
+/** Everything out at sea for a world of `size` tiles: east of it. Returns null where there is nothing to draw (`keep`: only the landmarks it keeps, core/town/grow.ts SEA_STEP). */
+export function buildSeaLandmarks(size: number, keep?: (mark: SeaMark) => boolean): BufferGeometry | null {
   const m = new Merge();
   const S = size;
-  // the island with the statue, off the east shore
-  const place = (build: (mm: Merge) => void, x: number, z: number, ry = 0, s = 1) => {
+  const place = (mark: SeaMark, build: (mm: Merge) => void, x: number, z: number, ry = 0, s = 1) => {
+    if (keep && !keep(mark)) return;
     m.base = placeMatrix({ x, z, ry, s });
     build(m);
     m.base = null;
   };
-  place(island, S + 16, S * 0.34, 0, 1.8);
-  place(ship, S + 10, S * 0.64, 0.2, 1.7);
-  place(ship, S + 24, S * 0.82, -0.1, 1.7);
+  // the island with the statue, off the east shore
+  place('island', island, S + 16, S * 0.34, 0, 1.8);
+  place('ships', ship, S + 10, S * 0.64, 0.2, 1.7);
+  place('ships', ship, S + 24, S * 0.82, -0.1, 1.7);
   // the container quay, the first ship lying alongside under its cranes' booms
-  place(quay, S + 11, S * 0.64 - 5, 0, 1.5);
+  place('quay', quay, S + 11, S * 0.64 - 5, 0, 1.5);
   // and the old islet with its chapel and clock tower, between the harbour and the shore's far end
-  place(oldIslet, S + 9, S * 0.95, -0.4, 1.6);
-  for (let k = 0; k < 5; k++) place((mm) => turbine(mm, 0, 0, k * 0.5), S + 26 + (k % 2) * 4, S * 0.08 + k * S * 0.05, 0, 1.6);
+  place('islet', oldIslet, S + 9, S * 0.95, -0.4, 1.6);
+  for (let k = 0; k < 5; k++) place('turbines', (mm) => turbine(mm, 0, 0, k * 0.5), S + 26 + (k % 2) * 4, S * 0.08 + k * S * 0.05, 0, 1.6);
   return m.build();
 }

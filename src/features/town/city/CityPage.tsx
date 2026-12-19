@@ -24,6 +24,7 @@ import { CITY_PEOPLE, cityPerson } from '../../../core/town/cityPeople';
 import { arriveInCity, loadTownCity, useTownCity } from '../../../core/town/cityStore';
 import type { CityEvent, CityScene } from '../../../core/town/cityTypes';
 import { balance } from '../../../core/town/economy';
+import { earnedTotal } from '../../../core/town/progress';
 import { friendHearts } from '../../../core/town/friendship';
 import { kidsOf, partnerOf, relationsOf } from '../../../core/town/life';
 import { suitorOf } from '../../../data/romance';
@@ -65,6 +66,7 @@ import TownStage3D from '../three/TownStage3D';
 import { SoftOffer } from '../softStage';
 import { softCheckFor, useStageMode } from '../softMode';
 import { useTownUi } from '../townUi';
+import { useTownGrow } from '../growUi';
 import { useAiStatus } from '../../../core/ai';
 import { anyPing, useChatPings, usePartnerTextRunner } from '../../chat/pings';
 import { chatName } from '../../chat/context';
@@ -765,6 +767,30 @@ export default function CityPage() {
       clearTumble();
     };
   }, []);
+  // Westbay grows with the xu earned (docs/town.md §49): a district reached comes up out of the ground when nothing
+  // else holds the learner (no panel, map, stop, job or fare), then a toast names it
+  const growTimers = useRef<number[]>([]);
+  useEffect(
+    () => () => {
+      for (const id of growTimers.current) window.clearTimeout(id);
+    },
+    [],
+  );
+  const onGrown = useCallback(
+    (line: string, wait: number) => {
+      const at = (ms: number, run: () => void) => growTimers.current.push(window.setTimeout(run, ms));
+      if (wait > 0) {
+        sfx('build');
+        at(wait * 1000, () => sfx('pop'));
+      }
+      at(wait * 1000, () => setToast(line));
+    },
+    [sfx],
+  );
+  const earned = useMemo(() => earnedTotal(progress), [progress]);
+  const growFree = ready && !flat && !sheet && !welcome && !map && !streetStop && !ridingTo && !owedVisit && !job.active;
+  const growth = useTownGrow('city', earned, growFree, stage, onGrown);
+  const stageState = useMemo(() => ({ ...state, grown: growth.grown, risen: growth.risen }), [state, growth.grown, growth.risen]);
   const tumble = useTumble();
   const tumbleVisit = tumble ? hospitalVisit(tumble.variant) : undefined;
   // off the vehicle at once (it stays where it fell), the radio off with it
@@ -931,7 +957,7 @@ export default function CityPage() {
         flat={flat}
         world={world}
         ref={stage}
-        state={state}
+        state={stageState}
         onTalk={(id) => {
           if (!job.talk(id)) startScene(id);
         }}
@@ -1141,10 +1167,10 @@ export default function CityPage() {
           </button>
         )}
         {/* the minimap, as in the town (a picture only: the city has no full map) */}
-        {!flat && ready && !sheet && !welcome && !map && <MiniMap stage={stage} state={state} hint={suggested ? suggested.at : null} theme={theme} world={world} onOpen={openMap} />}
+        {!flat && ready && !sheet && !welcome && !map && <MiniMap stage={stage} state={stageState} hint={suggested ? suggested.at : null} theme={theme} world={world} onOpen={openMap} />}
         {map && (
           <Suspense fallback={null}>
-            <TownMap stage={stage} start={mapStart} places={mapPlaces} world={world} friends={false} state={state} hint={suggested ? (suggested.at as PlaceId) : null} theme={theme} leaving={map === 'leaving'} onClose={closeMap} onTravel={travel} />
+            <TownMap stage={stage} start={mapStart} places={mapPlaces} world={world} friends={false} state={stageState} hint={suggested ? (suggested.at as PlaceId) : null} theme={theme} leaving={map === 'leaving'} onClose={closeMap} onTravel={travel} />
           </Suspense>
         )}
         {welcome && ready && !sheet && (
