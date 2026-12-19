@@ -14,7 +14,8 @@ Quy tắc chung vẫn như docs/town.md: phần thưởng nào cũng đến từ
 - Ngày trước `STUDY_FROM` (ngày tính năng này ra) và trước lần chơi lại từ đầu không được trả.
 - Đèn lồng: mỗi ngày có học trong 14 ngày gần nhất là một đèn lồng sáng trên quảng trường, tối đa 12
   (`lanternCount`; chỗ đặt: data/motivationSites.ts `LANTERN_SPOTS`; hình: features/town/motivation3d.ts). Ban đêm đèn
-  sáng nhờ phần `bulbs` của dự án, như các đèn khác.
+  sáng nhờ phần `bulbs` của dự án, như các đèn khác. Từ 2026-12-19 (chủ nhà thấy "vật lơ lửng" trên trang thật): giấy
+  đèn phát sáng cả ban ngày, có ngọn lửa ở miệng, và mỗi đèn buộc dây xuống một quả tạ đá như bóng bay (docs/town.md §50).
 - Trang chủ có một dòng cho biết hôm nay bài học góp bao nhiêu xu (dòng "Thử thách tuần").
 
 ## §2 Cư dân giao việc

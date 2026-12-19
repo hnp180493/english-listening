@@ -271,8 +271,16 @@ describe('the city on the night sea', () => {
     m.onBeforeCompile(sh as never, null as never);
     expect(sh.uniforms.uCity).toBe(shared.cityLight.at);
     expect(sh.uniforms.uCityK).toBe(shared.cityLight.k);
-    expect(sh.fragmentShader).toContain('if (uCityK > 0.001)');
+    expect(sh.fragmentShader).toContain('if (uCityK * seaOpen > 0.001)');
     expect(shared.cityLight.k.value).toBe(0);
+  });
+  it('leaves the lakes and the water inside the city alone (owner 2026-12-19: bars over the village pond)', () => {
+    const shared = makeMaterials().shared;
+    const m = makeSeaMaterial(shared);
+    const sh = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <common>\n#include <worldpos_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <normal_fragment_maps>\n#include <roughnessmap_fragment>\n#include <emissivemap_fragment>' };
+    m.onBeforeCompile(sh as never, null as never);
+    expect(sh.fragmentShader).toContain('float seaOpen = (1.0 - seaLake) * smoothstep(uCity.z * 1.05, uCity.z * 1.35, length(seaToC));');
+    expect(sh.fragmentShader).toMatch(/float seaIn = .*\* seaOpen;/);
   });
 });
 

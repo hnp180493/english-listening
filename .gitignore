@@ -39,3 +39,6 @@ portraits-src/
 # town-perf probe build and its reports (scripts/town-perf.mjs)
 dist-probe/
 .perf/
+
+# town-look pictures and report (npm run look, docs/town.md §50)
+.look/
