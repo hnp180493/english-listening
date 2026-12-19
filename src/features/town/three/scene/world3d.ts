@@ -3,13 +3,13 @@
 // night (a soft sun with shadows that follow the camera, a sky-and-ground fill, a few real lamp lights at night near
 // the camera, glowing halos and fireflies). Characters are added by the engine.
 
-import { BufferGeometry, CanvasTexture, DirectionalLight, Float32BufferAttribute, Group, HemisphereLight, Mesh, MeshBasicMaterial, Object3D, PointLight, Points, PointsMaterial, AdditiveBlending, Scene, type Material, Color } from 'three';
+import { BufferGeometry, CanvasTexture, DirectionalLight, Float32BufferAttribute, Group, HemisphereLight, LineSegments, Mesh, MeshBasicMaterial, Object3D, PointLight, Points, PointsMaterial, AdditiveBlending, Scene, type Material, Color } from 'three';
 import { BUS_THING, groundHeight, type ActivitySpotId, type PlaceId, type TownWorld } from '../../../../data/townWorld';
 import { extraDecorSpots } from '../../engine/extraDecor';
 import type { StageState } from '../../engine/sim';
 import { hash2, middleOf } from './coords';
 import { cropsKey, fireflySpots, lamps, layoutKey, lotState, mapTrees, natureOf, nearestLamps, tufts, type Lamp, type TreeSpot } from './layout';
-import { makeMaterials, type Materials } from './materials';
+import { CABLE_ORDER, makeMaterials, type Materials } from './materials';
 import { Merge, shapes } from './merge';
 import { buildTrees, buildTufts, type Nature } from './nature';
 import { lightRig, windowGlow, C } from './palette3d';
@@ -141,7 +141,7 @@ function glowTexture(): CanvasTexture | null {
 /** Every geometry of a model of the dynamic layer. */
 function geosOf(t: Thing | Piece): BufferGeometry[] {
   const pc = t as Piece;
-  return [t.body, t.glass, t.bulbs, pc.water, pc.sway].filter((g): g is BufferGeometry => !!g);
+  return [t.body, t.glass, t.bulbs, pc.water, pc.sway, pc.lines].filter((g): g is BufferGeometry => !!g);
 }
 
 export class TownScene {
@@ -383,6 +383,11 @@ export class TownScene {
       }
       if (pc.sway) {
         obj.add(new Mesh(pc.sway, this.mats.sway));
+      }
+      if (pc.lines) {
+        const lines = new LineSegments(pc.lines, this.mats.cable);
+        lines.renderOrder = CABLE_ORDER;
+        obj.add(lines);
       }
       if (obj.children.length === 0) return null;
       UP(obj, cast && this.castShadows);

@@ -21,13 +21,14 @@ export function heroCentre(h: Hero): { x: number; z: number } {
 
 const shift = (g: BufferGeometry | null, x: number, z: number): BufferGeometry | null => (g && (x !== 0 || z !== 0) ? g.translate(-x, 0, -z) : g);
 
-function piecesAt(x: number, z: number, height: number, parts: { glass?: BufferGeometry | null; body: BufferGeometry | null; lit?: BufferGeometry | null }): Piece[] {
+function piecesAt(x: number, z: number, height: number, parts: { glass?: BufferGeometry | null; body: BufferGeometry | null; lit?: BufferGeometry | null; cables?: BufferGeometry | null }): Piece[] {
   const out: Piece[] = [];
   const glass = shift(parts.glass ?? null, x, z);
   const body = shift(parts.body, x, z);
   const lit = shift(parts.lit ?? null, x, z);
+  const cables = shift(parts.cables ?? null, x, z);
   if (glass) out.push({ pop: '', index: 0, x, z, ry: 0, body: glass, height, hx: 1, hz: 1 });
-  if (body || lit) out.push({ pop: '', index: 0, x, z, ry: 0, body, bulbs: lit, height, hx: 1, hz: 1 });
+  if (body || lit || cables) out.push({ pop: '', index: 0, x, z, ry: 0, body, bulbs: lit, lines: cables, height, hx: 1, hz: 1 });
   return out;
 }
 

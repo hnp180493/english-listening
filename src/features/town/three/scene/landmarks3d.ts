@@ -4,8 +4,8 @@
 // town's layout (grow3d.ts: only the heroes the town has grown to, docs/town.md §49). Nothing here is walked on or
 // picked, so nothing needs a collider.
 
-import { BoxGeometry, Group, Mesh, type BufferGeometry } from 'three';
-import type { Materials } from './materials';
+import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, LineSegments, Mesh } from 'three';
+import { CABLE_ORDER, type Materials } from './materials';
 import { Merge, shapes } from './merge';
 import { HEROES, TERRACE_OUT, type Arena, type Bridge, type Hero, type Needle, type Pillar, type SkyGarden, type Terraces, type Twist } from './landmarks';
 import { Facades } from './towers';
@@ -22,6 +22,8 @@ interface Parts {
   fx: Facades;
   body: Merge;
   lit: Merge;
+  /** Thin cables as line segments (two points each, x y z): a line is drawn a pixel wide however far off it is. */
+  cables: number[];
 }
 
 function needle(p: Parts, n: Needle): void {
@@ -159,23 +161,30 @@ function bridge(p: Parts, b: Bridge): void {
     body.add(cube(b.width + 2.8, 0.6, 0.8), '#f2efe6', { x: b.x, y: yd + b.pylonH * 0.62, z: pz }, { ao: false });
     body.add(cube(b.width + 2.0, 0.7, 0.9), '#f2efe6', { x: b.x, y: top - 0.2, z: pz }, { ao: false });
     lit.add(cube(b.width + 1.4, 0.2, 0.2), GLOW_COOL, { x: b.x, y: top + 0.25, z: pz }, { ao: false });
-    // the stays: from the legs' tops down to the deck's edge, both ways along it, both sides
+  }
+  for (const c of bridgeStays(b)) p.cables.push(...c);
+}
+
+/**
+ * The bridge's stays: from each pylon's legs, a little below their tops, down to the deck's edge, seven each way along
+ * it, both sides; each [x0, y0, z0, x1, y1, z1]. Lines, not boxes: as boxes as thin as a cable they broke up into
+ * scattered dots once the camera was a little way off (owner 2026-12-19 "Sửa cáp cầu luôn"); a line stays whole.
+ */
+export function bridgeStays(b: Bridge): [number, number, number, number, number, number][] {
+  const out: [number, number, number, number, number, number][] = [];
+  for (const pz of b.pylons) {
+    const top = deckHeight(b, pz) + b.pylonH;
     for (const s of [-1, 1]) {
       for (let k = 1; k <= 7; k++) {
         for (const dir of [-1, 1]) {
-          const dz = dir * k * 3.4;
-          const zz = pz + dz;
+          const zz = pz + dir * k * 3.4;
           if (zz < b.z0 || zz > b.z1) continue;
-          const y1 = deckHeight(b, zz) + 0.4;
-          const x1 = b.x + s * (b.width / 2 + 0.1);
-          const x0 = b.x + s * (b.width / 2 + 0.7);
-          const dy = top - 0.6 - y1;
-          const len = Math.hypot(dy, dz);
-          body.add(cube(0.07, 0.07, len), '#e9ecef', { x: (x0 + x1) / 2, y: (top - 0.6 + y1) / 2, z: (pz + zz) / 2, rx: -Math.atan2(dy, dz) }, { ao: false });
+          out.push([b.x + s * (b.width / 2 + 0.7), top - 0.6, pz, b.x + s * (b.width / 2 + 0.1), deckHeight(b, zz) + 0.4, zz]);
         }
       }
     }
   }
+  return out;
 }
 
 /** Two glass towers joined high up by an arched bridge with a garden on its roof (trees, a lit underside at night). */
@@ -260,8 +269,8 @@ export interface Landmarks {
 }
 
 /** The geometry of some of the heroes (all of them by default): the windowed parts, the plain ones, the lit ones. */
-export function landmarkGeometry(heroes: readonly Hero[] = HEROES): { glass: BufferGeometry | null; body: BufferGeometry | null; lit: BufferGeometry | null } {
-  const parts: Parts = { fx: new Facades(), body: new Merge(), lit: new Merge() };
+export function landmarkGeometry(heroes: readonly Hero[] = HEROES): { glass: BufferGeometry | null; body: BufferGeometry | null; lit: BufferGeometry | null; cables: BufferGeometry | null } {
+  const parts: Parts = { fx: new Facades(), body: new Merge(), lit: new Merge(), cables: [] };
   for (const h of heroes) {
     if (h.kind === 'needle') needle(parts, h);
     else if (h.kind === 'arena') arena(parts, h);
@@ -271,7 +280,16 @@ export function landmarkGeometry(heroes: readonly Hero[] = HEROES): { glass: Buf
     else if (h.kind === 'terraces') terraces(parts, h);
     else bridge(parts, h);
   }
-  return { glass: parts.fx.build(), body: parts.body.build(), lit: parts.lit.build() };
+  return { glass: parts.fx.build(), body: parts.body.build(), lit: parts.lit.build(), cables: cableGeometry(parts.cables) };
+}
+
+/** Line segments (two points each) as a geometry for LineSegments, or null for none. */
+export function cableGeometry(points: readonly number[]): BufferGeometry | null {
+  if (points.length === 0) return null;
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(points, 3));
+  g.computeBoundingSphere();
+  return g;
 }
 
 export function buildLandmarks(mats: Materials): Landmarks {
@@ -294,6 +312,13 @@ export function buildLandmarks(mats: Materials): Landmarks {
   put(parts.glass, mats.std, 'landmarks-glass');
   put(parts.body, mats.std, 'landmarks-body');
   put(parts.lit, mats.bulb, 'landmarks-lit');
+  if (parts.cables) {
+    geos.push(parts.cables);
+    const c = new LineSegments(parts.cables, mats.cable);
+    c.name = 'landmarks-cables';
+    c.renderOrder = CABLE_ORDER;
+    group.add(c);
+  }
   return {
     group,
     triangles,
