@@ -24,7 +24,13 @@ describe('spoken letters', () => {
     assert.equal(spokenLetters('Just not 42.'), spokenLetters('Jusst not forty-two.').replace('jusst', 'just'))
     assert.equal(spokenLetters('6:30'), 'sixthirty')
     assert.equal(spokenLetters('the 3rd floor, 50%'), 'thethirdfloorfiftypercent')
-    assert.equal(spokenLetters("I'm, ok."), 'imok')
+    assert.equal(spokenLetters("I'm, ok."), 'imokay')
+    // said the same, written differently: a line and its transcript meet
+    assert.equal(spokenLetters('Sent.'), spokenLetters('Scent,'))
+    assert.equal(spokenLetters('I dunno.'), spokenLetters("I don't know."))
+    assert.equal(spokenLetters("I'm gonna go."), spokenLetters('I am going to go.').replace('iam', 'im'))
+    assert.equal(spokenLetters("It can't wait, wanna?"), spokenLetters('It cannot wait, want to?'))
+    assert.notEqual(spokenLetters('Noted?'), spokenLetters('No did?'))
     assert.equal(spokenLetters('$5, 3 .4 kilos'), spokenLetters('Five dollars, three point four kilos'))
   })
 
