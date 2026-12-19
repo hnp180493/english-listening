@@ -5,7 +5,7 @@ import { currentStreak } from '../core/stats';
 import { todayProgress } from '../core/goals';
 import { useReview } from '../core/review';
 import { useLiveStats, useNow } from '../features/home/hooks';
-import { Check, Flame, Languages, Menu, X } from 'lucide-react';
+import { ArrowLeft, Check, Flame, Languages, Menu, X } from 'lucide-react';
 import { Icon } from './Icon';
 import AccountBox from './AccountBox';
 import ListeningTimerPill from './ListeningTimerPill';
@@ -37,6 +37,9 @@ function dueLabel(n: number): string {
 }
 
 const DESKTOP_QUERY = '(min-width: 900px)';
+
+/** daily-english, the site this app is served under (/english-listening/, docs/custom-domain.md): the way back. */
+const DAILY_ENGLISH_URL = 'https://dailyenglish.qzz.io/';
 
 export function BrandMark({ size = 36 }: { size?: number }) {
   // The mark is rendered up to three times (sidebar, top bar, drawer): gradient ids must be unique.
@@ -146,6 +149,20 @@ function NavLinks({
           </div>
         );
       })}
+      <div className="nav-group">
+        <ul className="nav-list">
+          <li>
+            <a className="nav-link" href={DAILY_ENGLISH_URL} title="Quay về Daily English">
+              <span className="nav-icon" aria-hidden="true">
+                <Icon icon={ArrowLeft} size={18} />
+              </span>
+              <span className="nav-label" data-vi="">
+                Daily English
+              </span>
+            </a>
+          </li>
+        </ul>
+      </div>
     </div>
   );
 }

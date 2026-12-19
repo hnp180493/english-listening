@@ -426,6 +426,20 @@
 .town-shop-foot > .town-shop-en {
   min-width: 0;
 }
+.town-shop-held {
+  flex: none;
+  align-self: center;
+  padding: 0 6px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.town-shop-foot > .town-shop-en {
+  flex: 1;
+}
 .town-shop-cost {
   display: inline-flex;
   flex: none;

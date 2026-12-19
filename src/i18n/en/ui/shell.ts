@@ -84,6 +84,7 @@ const shell: Record<string, string> = {
   'Đăng nhập lại': 'Sign in again',
   'Nghe cụm {}': 'Hear the chunk {0}',
   '8 câu khó của tuần, giữ điểm cao nhất': 'This week\'s 8 hard sentences, keep your best score',
+  'Quay về Daily English': 'Back to Daily English',
 };
 
 export default shell;

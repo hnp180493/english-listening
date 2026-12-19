@@ -121,10 +121,13 @@ describe('married life through the store', () => {
     }
     const after = day + 3 * DAY + 10000;
     expect(life.partnerOf(store.loadTownLife(), after)).toBeNull();
-    // the ex's hearts are capped (9 hearts held, 3 shown) for the first month
+    // the ex's hearts are capped (9 hearts held, 3 shown) for the first GAME month (a game day is 14 min 20 s: an
+    // hour is about four game days, a real day far more than thirty)
     const { friendHearts } = await import('./friendship');
     const { loadTownProgress } = await import('./store');
-    vi.useFakeTimers({ now: after + DAY });
+    const { exesOf } = await import('./drama');
+    const ended = exesOf(store.loadTownLife(), after).find((e) => e.who === 'cafe')!.union.ended!.at;
+    vi.useFakeTimers({ now: ended + 3_600_000 });
     expect(friendHearts(loadTownProgress(), 'cafe')).toBe(3);
     vi.setSystemTime(after + 40 * DAY);
     expect(friendHearts(loadTownProgress(), 'cafe')).toBe(9);

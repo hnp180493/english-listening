@@ -19,7 +19,7 @@ import { xu } from '../shellModel';
 import { GIFT_RULES } from '../friends/friendModel';
 import type { ActivityPanelProps } from './types';
 import '../friends/friends.css';
-import { tl } from '../../../i18n';
+import { getLang, tl, tr } from '../../../i18n';
 
 export default function GiftShopPanel({ sound, onReward }: ActivityPanelProps) {
   const progress = useTownProgress();
@@ -68,20 +68,34 @@ export default function GiftShopPanel({ sound, onReward }: ActivityPanelProps) {
     </div>
   );
 
+  // (in English the name IS the English word: "Iced latte" over "an iced latte" says it twice; the owned count sits in
+  // the foot, so buying never makes the name wrap: owner 2026-12-19)
+  function sameAsName(g: TownGift): boolean {
+    if (getLang() !== 'en') return false;
+    const bare = (s: string) => s.toLowerCase().replace(/^(an?|the|some)\s+/, '').trim();
+    return bare(tr(g.name)) === bare(g.en);
+  }
+
   function row(g: TownGift) {
     const held = giftInHand(progress, g.id);
     const poor = g.cost > balance;
     return (
       <li key={g.id}>
         <button type="button" className="town-shop-tile" onClick={() => buy(g.id, g.name, !!g.romance)} disabled={poor} aria-label={tl`Mua ${g.name}, ${xu(g.cost)}${held > 0 ? tl`, đang có ${held}` : ''}`}>
-          <span className="town-shop-name">
-            {g.name}
-            {held > 0 && <span className="town-gift-n tabular"> · có {held}</span>}
-          </span>
+          <span className="town-shop-name">{g.name}</span>
           <span className="town-shop-foot">
-            <span className="town-shop-en" lang="en">
-              {g.en}
-            </span>
+            {sameAsName(g) ? (
+              <span className="town-shop-en" />
+            ) : (
+              <span className="town-shop-en" lang="en">
+                {g.en}
+              </span>
+            )}
+            {held > 0 && (
+              <span className="town-shop-held tabular" aria-hidden="true">
+                ×{held}
+              </span>
+            )}
             <span className="town-shop-cost">
               <Coin size={14} />
               <span className="tabular">{g.cost}</span>

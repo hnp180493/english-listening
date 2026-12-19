@@ -79,11 +79,27 @@ export const SEPARATION_TRUST = 25;
 export const SEPARATION_QUARRELS = 2;
 /** Days between two meetings set in a daily talk. */
 export const PROMISE_EVERY = 4;
-/** After a breakup or a divorce, days before anybody can be courted. */
+/** After a breakup or a divorce, days before anybody can be courted (GAME days when the game day is known: exDays). */
 export const COURT_AGAIN_DAYS = 7;
-/** An ex's hearts are capped for a while: by how it ended (docs/marriage-plan.md §6). */
+/**
+ * An ex's hearts are capped for a while: by how it ended (docs/marriage-plan.md §6), for GAME days (owner 2026-12-19:
+ * "ngày thật? … sửa lại ngày trong game đi, và sửa lại là 1 tuần thôi": a break-up a week, was 14 real days).
+ */
 export const EX_CAP = { divorcedByYou: 4, divorcedByThem: 3, gentle: 5, brokeUp: 5 } as const;
-export const EX_CAP_DAYS = { divorced: 30, brokeUp: 14 } as const;
+export const EX_CAP_DAYS = { divorced: 30, brokeUp: 7 } as const;
+/** A game day in real ms (./clockMath GAME_DAY_MS: 14 min 20 s); copied, not imported, to keep this module's imports pure. */
+const GAME_DAY_REAL_MS = 14 * 60 * 1000 + 20 * 1000;
+
+/**
+ * Days since the event about `who` at `at` (an ending): GAME days when `gameDay` (friendship giftGameDay) is given —
+ * by the event's own stamped game day, or, an event written before they were stamped, its real time at the game's
+ * pace; real days without `gameDay` (the pure tests, the admin inspector's older reads).
+ */
+export function exDays(life: TownLife, who: string, at: number, now: number, gameDay?: number): number {
+  if (gameDay === undefined) return (now - at) / DAY_MS;
+  const e = Object.values(life.events).find((x) => x.who === who && x.at === at && x.gd !== undefined);
+  return e?.gd !== undefined ? gameDay - e.gd : (now - at) / GAME_DAY_REAL_MS;
+}
 /** Days of the week a child of an ended marriage spends with the learner (0 Sunday … 6 Saturday). */
 export const CUSTODY_DAYS: readonly number[] = [0, 1, 3, 5];
 
@@ -470,22 +486,32 @@ export function exesOf(life: TownLife, now: number): Ex[] {
 }
 
 /** An ex's heart cap now (null: none). Counted from how and when it ended; never stored. */
-export function heartCap(life: TownLife, who: string, now: number): number | null {
+export function heartCap(life: TownLife, who: string, now: number, gameDay?: number): number | null {
   const ex = exesOf(life, now).find((e) => e.who === who);
   if (!ex?.union.ended) return null;
   const { at, how, by, gentle } = ex.union.ended;
-  const days = (now - at) / DAY_MS;
+  const days = exDays(life, who, at, now, gameDay);
   if (how === 'broke-up') return days < EX_CAP_DAYS.brokeUp ? EX_CAP.brokeUp : null;
   if (days >= EX_CAP_DAYS.divorced) return null;
   return gentle ? EX_CAP.gentle : by === 'them' ? EX_CAP.divorcedByThem : EX_CAP.divorcedByYou;
 }
 
-/** When the learner may court again after the last breakup or divorce (ms; 0 at once). */
+/** When the learner may court again after the last breakup or divorce (ms; 0 at once). Real days: see courtAgainIn. */
 export function courtAgainAt(life: TownLife, now: number): number {
   const rel = relationsOf(life, now);
   if (rel.current) return 0;
   const lastEnd = Math.max(0, ...rel.unions.map((u) => u.ended?.at ?? 0));
   return lastEnd ? lastEnd + COURT_AGAIN_DAYS * DAY_MS : 0;
+}
+
+/** Days left (whole, rounded up) before anybody can be courted after the last ending; 0 = now. Game days with `gameDay`. */
+export function courtAgainIn(life: TownLife, now: number, gameDay?: number): number {
+  const rel = relationsOf(life, now);
+  if (rel.current) return 0;
+  const last = rel.unions.reduce<Union | null>((a, u) => (u.ended && (!a || u.ended.at > a.ended!.at) ? u : a), null);
+  if (!last?.ended) return 0;
+  const left = COURT_AGAIN_DAYS - exDays(life, last.who, last.ended.at, now, gameDay);
+  return left > 0 ? Math.ceil(left) : 0;
 }
 
 /** The ex's "talk again" heard right since the end: the way back to them is open. */
