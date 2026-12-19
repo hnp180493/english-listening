@@ -133,9 +133,10 @@ export function heroKeep(): { x0: number; z0: number; x1: number; z1: number }[]
 }
 
 /** Where the heroes' lights are (a soft halo each at night, Vừa and up): the beacons, the pod's ring, the arena's ring and masts, the pylons' tops, a few of the bridge's lamps. */
-export function heroLights(): { x: number; y: number; z: number; size: number }[] {
+export function heroLights(keep?: (h: Hero) => boolean): { x: number; y: number; z: number; size: number }[] {
   const out: { x: number; y: number; z: number; size: number }[] = [];
   for (const h of HEROES) {
+    if (keep && !keep(h)) continue;
     if (h.kind === 'needle') {
       out.push({ x: h.x, y: h.spire, z: h.z, size: 5 });
       for (const t of h.tiers) out.push({ x: h.x, y: t.top, z: h.z, size: 3.5 });

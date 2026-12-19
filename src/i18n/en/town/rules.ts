@@ -293,6 +293,19 @@ const rules: Record<string, string> = {
   'Xe sắp hỏng máy!': 'The car is about to break down!',
   'Xe bốc khói, chạy chậm lại.': 'The car is smoking and slowing down.',
   'Xe bị móp.': 'The car is dented.',
+  'Thuyền và vịt trên mặt nước': 'Boats and ducks on the water',
+  'Ô che nắng trên bãi biển': 'Beach umbrellas',
+  'Chòi tắm biển': 'Beach huts',
+  'Khu Ga & bến xe': 'Station & bus depot district',
+  'Khu Bờ vịnh': 'Bayside district',
+  'Khu Chợ cũ': 'Old Market district',
+  'Phố nghệ thuật và tòa Bậc Thang': 'Arts quarter and the Terraces tower',
+  'Bến cảng và cảng container': 'The harbour and container port',
+  'Khu văn phòng và tòa Vườn Trên Mây': 'Office district and the Sky Garden tower',
+  'Đại học, bệnh viện và sân vận động': 'University, hospital and stadium',
+  'Tháp truyền hình và hai hòn đảo': 'TV tower and two islands',
+  'Cầu vượt vịnh và tua-bin gió': 'Bay bridge and wind turbines',
+  'Tháp Mũi Kim': 'The Needle tower',
 };
 
 export default rules;

@@ -19,6 +19,8 @@ import { buildCrops, buildDecorations, buildProject, buildProps, buildScenery, t
 import { buildStreetFurniture } from './streetFurniture';
 import { buildAvenueLamps, buildLampPools } from './avenues3d';
 import { heroLights } from './landmarks';
+import { buildGrowLandmarks, heroStep } from './grow3d';
+import { GROW_ALL, GROW_STEPS, growWorldOf, sceneryStepsOf } from '../../../../core/town/grow';
 import { avenueSpots } from '../../../../core/town/avenueSpots';
 import { buildTerrain, type Terrain } from './terrain';
 import { buildBackdrop, type Backdrop } from './backdrop';
@@ -98,6 +100,8 @@ export interface Built {
   height: number;
   /** The strings of lights over the plaza. */
   strings?: boolean;
+  /** A step of the town's growth rising (core/town/grow.ts): it grows up out of the ground, not out of a point. */
+  rise?: boolean;
 }
 
 export interface PlaceView {
@@ -193,6 +197,8 @@ export class TownScene {
   /** Westbay's night glow: a pool of light under every avenue lamp, soft halos on the hero buildings' lights. */
   private pools: Mesh | null = null;
   private heroHalos: Points | null = null;
+  /** The steps the town has grown, as the last layout drew them (the heroes' halos follow). */
+  private grown = GROW_ALL;
   private lightsFan: Searchlights | null = null;
   private gfxTrees = 1;
   /** Westbay (asphalt streets): the city's own light and grade. */
@@ -272,8 +278,7 @@ export class TownScene {
       this.pools.name = 'lamp-pools';
       this.staticGroup.add(this.pools);
     }
-    const lights = heroLights();
-    const pos = lights.flatMap((l) => [l.x, l.y, l.z]);
+    const pos = this.heroHaloSpots();
     const g = new BufferGeometry();
     g.setAttribute('position', new Float32BufferAttribute(pos, 3));
     this.heroHalos = new Points(g, new PointsMaterial({ color: '#ffd9a0', size: 5, map: this.glowTex, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, sizeAttenuation: true }));
@@ -453,12 +458,41 @@ export class TownScene {
       return c ? [c] : [];
     }) as Piece[];
     for (const pc of crops) add(pc, '', 0, false);
-    // the scenery: the barn, the well, hay bales, fences, hedges, stones, bushes, ducks
-    const scenery = this.reuse('scenery', () => buildScenery(world)) as Piece[];
+    // the scenery: the barn, the well, hay bales, fences, hedges, stones, bushes, ducks; Westbay's blocks, its hero
+    // buildings and sea landmarks. As far as the town has grown with the xu earned (core/town/grow.ts): the steps seen
+    // before are merged, a step rising now has pieces of its own (pop 'grow:<step>', engine3d grow) until the next visit
+    const grown = Math.max(0, Math.min(GROW_ALL, state.grown ?? GROW_ALL));
+    const risen = Math.max(0, Math.min(grown, state.risen ?? grown));
+    const steps = sceneryStepsOf(world);
+    const scenery = this.reuse('scenery:' + risen, () => buildScenery(world, risen < GROW_ALL ? (i) => steps[i] <= risen : undefined)) as Piece[];
     for (const pc of scenery) add(pc, '', 0);
+    for (const pc of this.reuse('landmarks:' + risen, () => buildGrowLandmarks(world, (k) => k <= risen, false)) as Piece[]) this.addMark(add(pc, '', 0, false));
+    const fresh: Piece[] = [];
+    const gw = growWorldOf(world);
+    for (let k = risen + 1; k <= grown; k++) {
+      if (GROW_STEPS[k - 1].world !== gw) continue;
+      const own = this.reuse('scenery+' + k, () => buildScenery(world, (i) => steps[i] === k)) as Piece[];
+      const marks = this.reuse('landmarks+' + k, () => buildGrowLandmarks(world, (s) => s === k, true)) as Piece[];
+      fresh.push(...own);
+      // nearest the middle of the step first, then outwards
+      const all = [...own.map((pc) => ({ pc, mark: false })), ...marks.map((pc) => ({ pc, mark: true }))];
+      const cx = all.reduce((a, e) => a + e.pc.x, 0) / Math.max(1, all.length);
+      const cz = all.reduce((a, e) => a + e.pc.z, 0) / Math.max(1, all.length);
+      all.sort((a, b) => Math.hypot(a.pc.x - cx, a.pc.z - cz) - Math.hypot(b.pc.x - cx, b.pc.z - cz));
+      // (the engine keeps a step's pop for about a dozen pieces' stagger: the rest rise with the twelfth)
+      all.forEach((e, i) => {
+        const b = add(e.pc, 'grow:' + k, Math.min(i, 11), !e.mark);
+        if (b) b.rise = true;
+        if (e.mark) this.addMark(b);
+      });
+    }
+    if (grown !== this.grown) {
+      this.grown = grown;
+      this.setHeroHalos();
+    }
     // where the lit city stands, for its streaks on the night sea (sea.ts): the built lots and Westbay's blocks and towers
     const boxes = Array.from(this.places.values(), (v) => v.box);
-    for (const pc of scenery) if (pc.height > 0) boxes.push({ min: { x: pc.x - pc.hx, y: 0, z: pc.z - pc.hz }, max: { x: pc.x + pc.hx, y: pc.height, z: pc.z + pc.hz } });
+    for (const pc of [...scenery, ...fresh]) if (pc.height > 0) boxes.push({ min: { x: pc.x - pc.hx, y: 0, z: pc.z - pc.hz }, max: { x: pc.x + pc.hx, y: pc.height, z: pc.z + pc.hz } });
     const lit = cityLightLook(boxes, world.size);
     if (lit) this.mats.shared.cityLight.at.value.set(lit[0], lit[1], lit[2], lit[3]);
     // the street furniture: bins, bike racks, post boxes, crates… merged by chunks (streetFurniture.ts)
@@ -525,6 +559,36 @@ export class TownScene {
     return e.pieces;
   }
 
+  /**
+   * A hero building or sea landmark (./grow3d.ts) in the layout: the sea's ones follow "Đồ họa" (applySea), on their
+   * meshes so a rising one's pop keeps its own visibility.
+   */
+  private addMark(b: Built | null): void {
+    if (!b) return;
+    b.obj.userData.mark = true;
+    this.applySeaTo(b);
+  }
+
+  private applySeaTo(b: Built): void {
+    const sea = b.obj.position.x > this.world.size;
+    if (!sea) return;
+    b.obj.userData.sea = true;
+    for (const c of b.obj.children) c.visible = this.gfxSea;
+  }
+
+  /** The heroes' lights as far as the town has grown. */
+  private heroHaloSpots(): number[] {
+    return heroLights((h) => heroStep(h) <= this.grown).flatMap((l) => [l.x, l.y, l.z]);
+  }
+
+  private setHeroHalos(): void {
+    if (!this.heroHalos) return;
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(this.heroHaloSpots(), 3));
+    this.heroHalos.geometry.dispose();
+    this.heroHalos.geometry = g;
+  }
+
   /** Free the models the last layout did not use (a house cannot be un-built, but decorations change as a set). */
   private prune(): void {
     for (const [key, e] of this.kept) {
@@ -581,8 +645,7 @@ export class TownScene {
   }
 
   private applySea(): void {
-    const m = this.backdrop?.group.getObjectByName('sea-landmarks');
-    if (m) m.visible = this.gfxSea;
+    for (const b of this.built) if (b.obj.userData.mark) this.applySeaTo(b);
     if (this.lightsFan && !this.gfxSea) this.lightsFan.group.visible = false;
     this.backdrop?.farCity?.setReach(this.gfxFar);
   }

@@ -83,4 +83,13 @@ describe('what stands in town for a state', () => {
     expect(walkKey({ built: ['b', 'a'], decorations: [] })).toBe(walkKey({ built: ['a', 'b'], decorations: [] }));
     expect(collidersIn(a)).toBe(a.walk!.colliders);
   });
+
+  it('scenery of a step the town has not grown to yet blocks nobody (grow.ts)', () => {
+    const hutAt = (grown?: number) => collidersOf(TOWN_WORLD, { built: [], decorations: [], grown }).filter((c) => c.what.endsWith(':hut')).length;
+    expect(hutAt()).toBeGreaterThan(0);
+    expect(hutAt(3)).toBe(hutAt());
+    expect(hutAt(2)).toBe(0);
+    expect(walkKey({ built: [], decorations: [], grown: 2 })).not.toBe(walkKey({ built: [], decorations: [] }));
+    expect(walkWorld(TOWN_WORLD, { built: [], decorations: [], grown: 2 })).not.toBe(walkWorld(TOWN_WORLD, { built: [], decorations: [] }));
+  });
 });

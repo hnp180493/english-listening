@@ -1,12 +1,13 @@
 // The hero buildings as geometry (landmarks.ts says where and how big): the windowed parts with the towers' facade
 // shader (lit at night), the plain parts in the town's own material, the lit parts (crown bands, the pod's ring, the
-// bridge's lamps, beacons) in the bulb material so they glow at night. Three meshes for the lot, built once with the
-// backdrop. Nothing here is walked on or picked, so nothing needs a collider.
+// bridge's lamps, beacons) in the bulb material so they glow at night. Three meshes for the lot, built with the
+// town's layout (grow3d.ts: only the heroes the town has grown to, docs/town.md §48). Nothing here is walked on or
+// picked, so nothing needs a collider.
 
 import { BoxGeometry, Group, Mesh, type BufferGeometry } from 'three';
 import type { Materials } from './materials';
 import { Merge, shapes } from './merge';
-import { HEROES, TERRACE_OUT, type Arena, type Bridge, type Needle, type Pillar, type SkyGarden, type Terraces, type Twist } from './landmarks';
+import { HEROES, TERRACE_OUT, type Arena, type Bridge, type Hero, type Needle, type Pillar, type SkyGarden, type Terraces, type Twist } from './landmarks';
 import { Facades } from './towers';
 import { STYLE } from './towerShapes';
 
@@ -258,11 +259,10 @@ export interface Landmarks {
   dispose: () => void;
 }
 
-export function buildLandmarks(mats: Materials): Landmarks {
-  const group = new Group();
-  group.name = 'landmarks';
+/** The geometry of some of the heroes (all of them by default): the windowed parts, the plain ones, the lit ones. */
+export function landmarkGeometry(heroes: readonly Hero[] = HEROES): { glass: BufferGeometry | null; body: BufferGeometry | null; lit: BufferGeometry | null } {
   const parts: Parts = { fx: new Facades(), body: new Merge(), lit: new Merge() };
-  for (const h of HEROES) {
+  for (const h of heroes) {
     if (h.kind === 'needle') needle(parts, h);
     else if (h.kind === 'arena') arena(parts, h);
     else if (h.kind === 'twist') twist(parts, h);
@@ -271,6 +271,13 @@ export function buildLandmarks(mats: Materials): Landmarks {
     else if (h.kind === 'terraces') terraces(parts, h);
     else bridge(parts, h);
   }
+  return { glass: parts.fx.build(), body: parts.body.build(), lit: parts.lit.build() };
+}
+
+export function buildLandmarks(mats: Materials): Landmarks {
+  const group = new Group();
+  group.name = 'landmarks';
+  const parts = landmarkGeometry();
   const geos: BufferGeometry[] = [];
   let triangles = 0;
   const put = (g: BufferGeometry | null, mat: Mesh['material'], name: string) => {
@@ -284,9 +291,9 @@ export function buildLandmarks(mats: Materials): Landmarks {
     m.receiveShadow = false;
     group.add(m);
   };
-  put(parts.fx.build(), mats.std, 'landmarks-glass');
-  put(parts.body.build(), mats.std, 'landmarks-body');
-  put(parts.lit.build(), mats.bulb, 'landmarks-lit');
+  put(parts.glass, mats.std, 'landmarks-glass');
+  put(parts.body, mats.std, 'landmarks-body');
+  put(parts.lit, mats.bulb, 'landmarks-lit');
   return {
     group,
     triangles,
