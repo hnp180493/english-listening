@@ -10,7 +10,10 @@ import {
   readCallback,
   redirectTarget,
   refreshSession,
+  sessionFromShared,
   sessionFromToken,
+  sharedFromToken,
+  sharedSessionKey,
   signOutRemote,
   type FetchFn,
 } from './auth';
@@ -134,6 +137,42 @@ describe('sessions', () => {
         throw new TypeError('offline');
       }),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('session shared with daily-english (supabase-js storage)', () => {
+  it('uses supabase-js\'s default key for the project', () => {
+    expect(sharedSessionKey('https://pxxbalgsvnpvxhnnkeyg.supabase.co')).toBe('sb-pxxbalgsvnpvxhnnkeyg-auth-token');
+    expect(sharedSessionKey('not a url')).toBeNull();
+  });
+
+  it('reads what supabase-js stores: seconds, snake_case, the whole user', () => {
+    const stored = { access_token: 'AT', refresh_token: 'RT', expires_at: 1_800_000_000, expires_in: 3600, token_type: 'bearer', user: { ...USER, aud: 'authenticated' } };
+    expect(sessionFromShared(stored)).toEqual({
+      accessToken: 'AT',
+      refreshToken: 'RT',
+      expiresAt: 1_800_000_000_000,
+      user: { id: USER.id, email: 'a@b.c', name: 'Học Viên' },
+    });
+    expect(sessionFromShared({ ...stored, expires_at: undefined })).toBeNull();
+    expect(sessionFromShared({ ...stored, user: null })).toBeNull();
+    expect(sessionFromShared(null)).toBeNull();
+    // this app's own older format is not mistaken for it
+    expect(sessionFromShared({ accessToken: 'AT', refreshToken: 'RT', expiresAt: 1, user: USER })).toBeNull();
+  });
+
+  it('keeps the whole token response for supabase-js, expires_at in seconds', () => {
+    const res = { access_token: 'AT', refresh_token: 'RT', expires_in: 3600, token_type: 'bearer', user: USER };
+    const out = sharedFromToken(res, 1_000_000_000_000)!;
+    expect(out).toMatchObject({ ...res, expires_at: 1_000_003_600 });
+    expect(sessionFromShared(out)).toEqual(sessionFromToken(res, 1_000_000_000_000));
+    expect(sharedFromToken({ access_token: 'AT' }, 0)).toBeNull();
+  });
+
+  it('a sign-in returns that stored shape along with the session', async () => {
+    const fetchFn: FetchFn = async () => json(200, { access_token: 'AT', refresh_token: 'RT', expires_at: 1_800_000_000, user: USER });
+    const r = await exchangeCode(cfg, 'code', 'verifier', fetchFn, () => 5);
+    expect(r.ok && r.stored).toMatchObject({ access_token: 'AT', refresh_token: 'RT', expires_at: 1_800_000_000, user: USER });
   });
 });
 

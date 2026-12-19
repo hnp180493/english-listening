@@ -26,7 +26,8 @@ export interface CloudSession {
 }
 
 export type AuthFailure = { ok: false; kind: 'invalid' | 'network' | 'server'; message: string };
-export type AuthResult = { ok: true; session: CloudSession } | AuthFailure;
+/** `stored`: the /token response as supabase-js keeps it (sharedFromToken), for the session shared with daily-english. */
+export type AuthResult = { ok: true; session: CloudSession; stored?: Record<string, unknown> } | AuthFailure;
 
 /** The query flag that marks a sign-in started by the portable file (the web app shows the code instead of using it). */
 export const PORTABLE_FLAG = 'nna_login';
@@ -67,6 +68,40 @@ export function parseSession(raw: unknown): CloudSession | null {
   const id = u ? str(u.id, 64) : null;
   if (!accessToken || !refreshToken || !u || !id) return null;
   return { accessToken, refreshToken, expiresAt, user: { id, email: str(u.email, 320), name: str(u.name, 200) } };
+}
+
+// ───────────────────────── session shared with daily-english ─────────────────────────
+// On dailyenglish.qzz.io this app (served at /english-listening/) and daily-english share one origin and one Supabase
+// project. daily-english keeps its session where supabase-js does by default; this app reads and writes the same key,
+// so one Google sign-in serves both (owner, 2026-12-19: "2 bên không đồng bộ tài khoản à? bấm vào bắt đăng nhập lại").
+// Two separate copies would also fight: Supabase rotates the refresh token, and a spent one used again ends the session.
+
+/** supabase-js's default storage key for this project: `sb-<project ref>-auth-token`. */
+export function sharedSessionKey(projectUrl: string): string | null {
+  try {
+    const ref = new URL(projectUrl).hostname.split('.')[0];
+    return ref ? `sb-${ref}-auth-token` : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A session as supabase-js stores it (snake_case, expires_at in seconds, the whole user); null when a field is missing. */
+export function sessionFromShared(raw: unknown): CloudSession | null {
+  if (!isObj(raw)) return null;
+  const accessToken = str(raw.access_token, 8192);
+  const refreshToken = str(raw.refresh_token, 1024);
+  const user = userFrom(raw.user);
+  const exp = raw.expires_at;
+  if (!accessToken || !refreshToken || !user || typeof exp !== 'number' || !Number.isFinite(exp)) return null;
+  return { accessToken, refreshToken, expiresAt: exp * 1000, user };
+}
+
+/** A /token response in the shape supabase-js stores (the response itself, expires_at in seconds); null when invalid. */
+export function sharedFromToken(json: unknown, now: number): Record<string, unknown> | null {
+  const s = sessionFromToken(json, now);
+  if (!s || !isObj(json)) return null;
+  return { ...json, expires_at: Math.floor(s.expiresAt / 1000) };
 }
 
 /** Refresh a minute before the access token runs out. */
@@ -169,8 +204,9 @@ async function tokenRequest(cfg: CloudConfig, grant: 'pkce' | 'refresh_token', b
     json = null;
   }
   if (res.ok) {
-    const session = sessionFromToken(json, now());
-    if (session) return { ok: true, session };
+    const t = now();
+    const session = sessionFromToken(json, t);
+    if (session) return { ok: true, session, stored: sharedFromToken(json, t) ?? undefined };
     return { ok: false, kind: 'server', message: 'Máy chủ trả về phiên đăng nhập không hợp lệ.' };
   }
   if (res.status >= 500 || res.status === 429) return { ok: false, kind: 'server', message: 'Máy chủ đăng nhập đang bận. Hãy thử lại sau.' };

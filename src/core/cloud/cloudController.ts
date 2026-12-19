@@ -17,6 +17,8 @@ import {
   newVerifier,
   parseSession,
   readCallback,
+  sessionFromShared,
+  sharedSessionKey,
   redirectTarget,
   refreshSession,
   signOutRemote,
@@ -203,18 +205,48 @@ function loadStatusRecord(userId: string): Pick<CloudState, 'lastAttempt' | 'dev
 
 let session: CloudSession | null = null;
 
+let sharedKeyMemo: string | null | undefined;
+
+/** Where supabase-js (daily-english, same origin on dailyenglish.qzz.io) keeps its session: one sign-in for both (auth.ts). */
+function sharedKey(): string | null {
+  if (sharedKeyMemo === undefined) {
+    const cfg = cloudConfig();
+    sharedKeyMemo = cfg ? sharedSessionKey(cfg.url) : null;
+  }
+  return sharedKeyMemo;
+}
+
+/** The shared session first; this app's own older copy only where there is none (a sign-in before 2026-12-19). */
 function loadSession(): CloudSession | null {
-  return parseSession(readJSON(SESSION_KEY));
+  const k = sharedKey();
+  const shared = k ? sessionFromShared(readJSON(k)) : null;
+  return shared ?? parseSession(readJSON(SESSION_KEY));
 }
 
-function saveSession(s: CloudSession): void {
+function saveSession(s: CloudSession, stored?: Record<string, unknown>): void {
   session = s;
-  writeJSON(SESSION_KEY, s);
+  const k = sharedKey();
+  if (k && stored) {
+    writeJSON(k, stored);
+    remove(SESSION_KEY);
+  } else {
+    writeJSON(SESSION_KEY, s);
+  }
 }
 
-function dropSession(): void {
+/**
+ * Also ends the shared session, signing daily-english out on the same origin: always on "Đăng xuất" (`everywhere`),
+ * otherwise (a refused token) only while it still holds the token this page used. daily-english may have refreshed it
+ * meanwhile, and its newer session must survive.
+ */
+function dropSession(everywhere = false): void {
+  const was = session;
   session = null;
   remove(SESSION_KEY);
+  const k = sharedKey();
+  if (!k) return;
+  const cur = sessionFromShared(readJSON(k));
+  if (cur && (everywhere || (was && cur.refreshToken === was.refreshToken))) remove(k);
 }
 
 interface PendingSignIn {
@@ -237,7 +269,9 @@ const doFetch = (input: string, init?: RequestInit) => fetch(input, init);
 /** Runs `fn` while holding a cross-tab lock where the browser has one (two tabs must not spend one refresh token). */
 async function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
   const locks = (navigator as Navigator & { locks?: { request: (n: string, f: () => Promise<T>) => Promise<T> } }).locks;
-  if (locks && typeof locks.request === 'function') return locks.request('nghe-noi-am-cloud-refresh', fn);
+  // supabase-js's own lock name for the shared session: daily-english's tabs never refresh at the same moment
+  const k = sharedKey();
+  if (locks && typeof locks.request === 'function') return locks.request(k ? `lock:${k}` : 'nghe-noi-am-cloud-refresh', fn);
   return fn();
 }
 
@@ -260,9 +294,10 @@ async function accessToken(cfg: CloudConfig): Promise<string> {
         session = again;
         return again.accessToken;
       }
-      const r = await refreshSession(cfg, (again ?? session!).refreshToken, doFetch);
+      if (again) session = again; // the token spent below: what dropSession compares with
+      const r = await refreshSession(cfg, session!.refreshToken, doFetch);
       if (r.ok) {
-        saveSession(r.session);
+        saveSession(r.session, r.stored);
         return r.session.accessToken;
       }
       if (r.kind === 'invalid') {
@@ -546,7 +581,7 @@ function attachListeners(): void {
         reload();
         return;
       }
-      if (e.key !== SESSION_KEY) return;
+      if (e.key !== SESSION_KEY && e.key !== sharedKey()) return;
       const s = loadSession();
       if (!s && session) {
         epoch++;
@@ -677,7 +712,7 @@ async function finishSignIn(cfg: CloudConfig, code: string, verifier: string): P
     return { ok: false, message: r.message };
   }
   epoch++;
-  saveSession(r.session);
+  saveSession(r.session, r.stored);
   remove(PKCE_KEY);
   if (state.folderRetired) dismissFolderRetired();
   setState({ status: 'syncing', user: r.session.user, awaitingCode: false, bannerDismissed: false, ...loadStatusRecord(r.session.user.id) });
@@ -777,7 +812,7 @@ export async function signOutCloud(): Promise<void> {
     clearTimeout(debounceId);
     debounceId = null;
   }
-  dropSession();
+  dropSession(true);
   // the next sign-in (maybe another account) starts as a first connection: merge, never replace
   const m = metaStore.load();
   metaStore.save({ ...emptyCloudMeta(), localChangedAt: m.localChangedAt });

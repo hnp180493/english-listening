@@ -83,6 +83,7 @@ const shell: Record<string, string> = {
   'Giữ tiến độ trên mọi máy. Dùng chung tài khoản với Daily English.': 'Keep your progress on every device. Uses the same account as Daily English.',
   'Đăng nhập lại': 'Sign in again',
   'Nghe cụm {}': 'Hear the chunk {0}',
+  'Quay về Daily English': 'Back to Daily English',
 };
 
 export default shell;
