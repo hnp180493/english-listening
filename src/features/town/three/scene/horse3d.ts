@@ -10,7 +10,7 @@
 // The model faces +x with its origin on the ground under its middle, as the other vehicles (vehicles3d.ts); the root is
 // a Mesh (an empty geometry of its own) so the engine places and disposes it as it does any vehicle.
 
-import { BufferGeometry, Group, Mesh, type Material, type Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Mesh, Vector3, type Material, type Object3D } from 'three';
 import { Merge, shapes } from './merge';
 
 /** The coats (by the vehicle's `v`, as vehicles3d.ts BODY.horse) and the colour of the mane, tail and hooves with each. */
@@ -24,6 +24,38 @@ const SADDLE = '#6b4430';
 const BLANKET = '#c8473d';
 const HOOF = '#2a2420';
 const LEATHER = '#3b2a22';
+const TRIM = '#e8d8b0';
+const BIT_METAL = '#b8b8b8';
+/** The top of the saddle's seat (trunk units): where the rider's hips go (vehicles3d.ts RIDES.horse.seatSlim). */
+const SEAT_TOP = 0.72;
+/** The saddle cloth: a sheet bent round the barrel (radius, length along it, the angle it covers), stretched up `ry`. */
+const CLOTH = { r: 0.157, len: 0.26, span: 2.3, ry: 1.14, x: 0.005 };
+/** Where the neck hangs from (trunk units). */
+export const NECK_AT = { x: 0.25, y: 0.6 } as const;
+/** The bit's rings at the corners of the mouth (neck units; z either side). */
+export const BIT = { x: 0.352, y: 0.098, z: 0.058 } as const;
+/**
+ * Where a rein lies on the side of the neck on its way back (neck units; z either side), clear of it: from the bit the
+ * rein goes up along the neck through here to the hand. Straight from the bit to the hands, the two reins ran through
+ * the neck (owner 2026-12-19: "dây xuyên qua cổ con ngựa").
+ */
+export const REIN_VIA = { x: 0.1, y: 0.168, z: 0.092 } as const;
+/** The hands at rest on the withers when nobody holds the reins (a parked horse, a body without hands; trunk units). */
+export const REST_HANDS = { x: 0.11, y: 0.765, z: 0.055 } as const;
+/** The stirrup leathers hang from the saddle here (trunk units; z either side), down to the stirrup under a foot. */
+export const STIRRUP_BAR = { x: 0.02, y: 0.685, z: 0.135 } as const;
+/** Where the stirrups hang with nobody in them (the tread; trunk units). */
+export const REST_FEET = { x: 0.02, y: 0.45, z: 0.165 } as const;
+
+/** A sheet of a horizontal cylinder along x, its middle on top (the saddle cloth's shape), outward normals. */
+function cloth(r: number, len: number, span: number): BufferGeometry {
+  return shapes.custom(`horse-cloth${r.toFixed(3)},${len.toFixed(3)},${span.toFixed(2)}`, () => {
+    // (a cylinder stands along y; turned −90° about z its points go to (y, −r sinθ, r cosθ): the top is θ = 3π/2)
+    const g = new CylinderGeometry(r, r, len, 20, 1, true, (3 * Math.PI) / 2 - span / 2, span);
+    g.rotateZ(-Math.PI / 2);
+    return g;
+  });
+}
 
 /** Where the legs hang from (x along the body, z to the side) and how long their two parts are. */
 const LEGS = [
@@ -58,19 +90,25 @@ function partsOf(v: number): Parts {
     return m.build() ?? new BufferGeometry();
   };
   const parts: Parts = {
-    // the barrel, the chest a little lower and rounder in front, the rump higher behind; the blanket and the saddle
+    // the barrel, the chest a little lower and rounder in front, the rump higher behind; the saddle cloth draped over
+    // the back down both flanks (owner 2026-12-19, of a flat red board that stuck out past them like a tray: "bug tè
+    // le"), the girth round the belly under it, the saddle on the cloth: its seat where the rider sits (vehicles3d.ts
+    // RIDES.horse.seatSlim 0.72), a pommel in front, a higher cantle behind, a flap down each side under the thigh
     body: build((m) => {
       m.add(shapes.sphere(0.2, 18, 12), coat, { x: 0, y: 0.525, z: 0, s: [1.6, 0.86, 0.76] });
       m.add(shapes.sphere(0.15, 14, 10), coat, { x: 0.17, y: 0.52, z: 0, s: [1.1, 1.08, 0.98] });
       m.add(shapes.sphere(0.155, 14, 10), coat, { x: -0.18, y: 0.545, z: 0, s: [1.15, 1.02, 1] });
-      m.add(shapes.box(0.24, 0.025, 0.31, 0.01, 1), BLANKET, { x: 0.01, y: 0.685, z: 0 });
-      m.add(shapes.box(0.2, 0.05, 0.2, 0.025, 2), SADDLE, { x: 0.01, y: 0.71, z: 0 });
-      m.add(shapes.box(0.035, 0.035, 0.08, 0.012, 1), SADDLE, { x: 0.1, y: 0.745, z: 0 });
-      for (const z of [-0.12, 0.12]) m.add(shapes.box(0.02, 0.14, 0.015, 0.006, 1), LEATHER, { x: 0.01, y: 0.62, z });
+      m.add(cloth(CLOTH.r, CLOTH.len, CLOTH.span), BLANKET, { x: CLOTH.x, y: 0.525, z: 0, s: [1, CLOTH.ry, 1] });
+      m.add(cloth(CLOTH.r - 0.003, CLOTH.len + 0.014, CLOTH.span + 0.09), TRIM, { x: CLOTH.x, y: 0.525, z: 0, s: [1, CLOTH.ry, 1] });
+      m.add(shapes.torus(0.149, 0.007, 20), LEATHER, { x: 0.075, y: 0.525, z: 0, ry: Math.PI / 2, s: [1, 1.14, 1] }, { ao: false });
+      m.add(shapes.box(0.17, 0.035, 0.13, 0.016, 2), SADDLE, { x: 0, y: SEAT_TOP - 0.0175, z: 0 });
+      m.add(shapes.box(0.035, 0.05, 0.11, 0.016, 2), SADDLE, { x: 0.085, y: SEAT_TOP + 0.005, z: 0 });
+      m.add(shapes.box(0.03, 0.06, 0.13, 0.014, 2), SADDLE, { x: -0.085, y: SEAT_TOP + 0.01, z: 0, rz: 0.25 });
+      for (const z of [-1, 1]) m.add(shapes.box(0.13, 0.1, 0.012, 0.005, 1), SADDLE, { x: 0.01, y: 0.648, z: z * 0.13, rx: -z * 0.5 });
     }),
     // from the withers (its pivot): the neck reaching up and forward, the mane along its top, the long head pointing
-    // down at the end, a darker muzzle, ears, eyes; the reins from the bit back over the withers to the rider's hands, just
-    // over the pommel (chars/vrmBody.ts BARS.horse: x 0.13, y 0.79 on the trunk, this pivot at 0.25, 0.6)
+    // down at the end, a darker muzzle, ears, eyes; the bridle (a
+    // browband, a noseband, the cheek straps between them) and the bit's rings, where the reins start (`Tack`, below)
     neck: build((m) => {
       m.add(shapes.cyl(0.055, 0.085, 0.34, 12), coat, { x: 0.1, y: 0.12, z: 0, rz: -0.72 });
       m.add(shapes.box(0.3, 0.05, 0.035, 0.015, 1), hair, { x: 0.075, y: 0.185, z: 0, rz: 0.82 });
@@ -82,7 +120,13 @@ function partsOf(v: number): Parts {
         m.add(shapes.sphere(0.012, 6, 5), '#17110e', { x: 0.25, y: 0.255, z: z * 1.55 }, { ao: false });
       }
       m.add(shapes.box(0.05, 0.08, 0.03, 0.012, 1), hair, { x: 0.19, y: 0.33, z: 0, rz: 0.4 });
-      for (const z of [-0.055, 0.055]) m.add(shapes.box(0.483, 0.008, 0.008, 0.003, 1), LEATHER, { x: 0.1125, y: 0.124, z, rz: -0.277 }, { ao: false });
+      // (the head's long axis runs down and forward at rz -0.95: the bands go round it, the straps along it)
+      m.add(shapes.box(0.022, 0.112, 0.118, 0.008, 1), LEATHER, { x: 0.316, y: 0.155, z: 0, rz: -0.95 }, { ao: false });
+      m.add(shapes.box(0.018, 0.108, 0.116, 0.008, 1), LEATHER, { x: 0.212, y: 0.3, z: 0, rz: -0.95 }, { ao: false });
+      for (const z of [-1, 1]) {
+        m.add(shapes.box(0.17, 0.014, 0.008, 0.003, 1), LEATHER, { x: 0.268, y: 0.226, z: z * 0.056, rz: -0.95 }, { ao: false });
+        m.add(shapes.torus(0.013, 0.0035, 10), BIT_METAL, { x: BIT.x, y: BIT.y, z: z * BIT.z }, { ao: false });
+      }
     }),
     // from the top of the rump: the tail hanging down and back
     tail: build((m) => {
@@ -120,6 +164,8 @@ interface HorseState {
   lift: number;
   /** The gait blended in (0 stand … 1 moving), eased so a start or a stop is not a jump. */
   move: number;
+  /** The reins and the stirrups (updateTack). */
+  tack?: TackState;
 }
 
 /** A horse of coat `v` (its parts share `mat`, the town's vertex-coloured material). */
@@ -135,7 +181,7 @@ export function makeHorse(v: number, mat: Material): Mesh {
   const trunk = new Group();
   trunk.add(shadow(new Mesh(p.body, mat)));
   const neck = new Group();
-  neck.position.set(0.25, 0.6, 0);
+  neck.position.set(NECK_AT.x, NECK_AT.y, 0);
   neck.add(shadow(new Mesh(p.neck, mat)));
   trunk.add(neck);
   const tail = new Group();
@@ -155,9 +201,12 @@ export function makeHorse(v: number, mat: Material): Mesh {
     legs.push({ upper, lower, front: l.front, key: l.name });
   }
   root.add(trunk);
-  const st: HorseState = { trunk, neck, tail, legs, phase: 0, last: -1, lift: 0, move: 0 };
+  const tack = makeTack(mat);
+  root.add(tack.mesh);
+  const st: HorseState = { trunk, neck, tail, legs, phase: 0, last: -1, lift: 0, move: 0, tack };
   root.userData.horse = st;
   poseHorse(root, 0, 0, true);
+  updateTack(root, null);
   return root;
 }
 
@@ -236,4 +285,189 @@ export function poseHorse(root: Object3D, t: number, speed: number, still: boole
 /** How far the horse's back is up from its rest now (0 for any other vehicle). */
 export function horseLift(root: Object3D): number {
   return (root.userData.horse as HorseState | undefined)?.lift ?? 0;
+}
+
+// ───────────────────────── the reins and the stirrups ─────────────────────────
+//
+// Drawn every frame from where they start to where the rider has them (owner 2026-12-19: the reins went straight
+// through the neck and the rider's hands held nothing): each rein from its bit ring up along the side of the neck to
+// the rider's hand on that side, a soft curve; each stirrup leather straight down from the saddle to the stirrup under
+// the rider's foot. One mesh a horse (one draw call), its few vertices rewritten in place, in the horse's own units.
+
+/** Points along a rein (more: a rounder curve). */
+const REIN_POINTS = 11;
+/** A rein's width and thickness, a stirrup leather's (horse units). */
+const REIN_W = 0.011;
+const REIN_T = 0.005;
+const IRON_W = 0.008;
+
+/**
+ * A rein's middle line from the bit `bit` through `via` (half way along it) to the hand `hand` (one frame, any units):
+ * a curve that passes through `via` at its middle, written into `out` (REIN_POINTS points).
+ */
+export function reinPath(bit: Vector3, via: Vector3, hand: Vector3, out: Vector3[]): Vector3[] {
+  // a quadratic Bézier through `via` at t = ½: its control point is 2·via − (bit + hand)/2
+  const cx = 2 * via.x - (bit.x + hand.x) / 2;
+  const cy = 2 * via.y - (bit.y + hand.y) / 2;
+  const cz = 2 * via.z - (bit.z + hand.z) / 2;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / (out.length - 1);
+    const a = (1 - t) * (1 - t);
+    const b = 2 * (1 - t) * t;
+    const c = t * t;
+    out[i].set(a * bit.x + b * cx + c * hand.x, a * bit.y + b * cy + c * hand.y, a * bit.z + b * cz + c * hand.z);
+  }
+  return out;
+}
+
+/** Where the rider has the reins and the stirrups this frame (world points), or null for the rest places. */
+export interface RiderHolds {
+  handL: Vector3;
+  handR: Vector3;
+  footL: Vector3 | null;
+  footR: Vector3 | null;
+}
+
+interface TackState {
+  mesh: Mesh;
+  pos: Float32Array;
+  /** Where each polyline's vertices start (TACK_LINES' order). */
+  starts: number[];
+  pts: Vector3[];
+}
+
+/** Polylines: two reins, two leathers (two points), two stirrups (an iron: four points, its tread at the bottom). */
+const TACK_LINES = [REIN_POINTS, REIN_POINTS, 2, 2, 4, 4];
+
+function makeTack(mat: Material): TackState {
+  const verts = TACK_LINES.reduce((n, k) => n + k * 4, 0);
+  const pos = new Float32Array(verts * 3);
+  const idx: number[] = [];
+  const starts: number[] = [];
+  let base = 0;
+  for (const k of TACK_LINES) {
+    starts.push(base);
+    for (let i = 0; i < k - 1; i++) {
+      for (let c = 0; c < 4; c++) {
+        const a = base + i * 4 + c;
+        const b = base + i * 4 + ((c + 1) % 4);
+        const a2 = a + 4;
+        const b2 = b + 4;
+        idx.push(a, a2, b, b, a2, b2);
+      }
+    }
+    base += k * 4;
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(pos, 3));
+  const col = new Float32Array(verts * 3);
+  const leather = new Color(LEATHER);
+  const metal = new Color(BIT_METAL);
+  let v = 0;
+  TACK_LINES.forEach((k, li) => {
+    const c = li >= 4 ? metal : leather;
+    for (let i = 0; i < k * 4; i++, v++) col.set([c.r, c.g, c.b], v * 3);
+  });
+  g.setAttribute('color', new BufferAttribute(col, 3));
+  // (the shader's other per-vertex inputs, as merge.ts gives a merged piece: plain, unlit by AO)
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const mesh = new Mesh(g, mat);
+  mesh.name = 'horse-tack';
+  // (its points move every frame: never culled by a stale bounding sphere)
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  return { mesh, pos, starts, pts: Array.from({ length: REIN_POINTS }, () => new Vector3()) };
+}
+
+const _side = new Vector3();
+const _up = new Vector3();
+const _tan = new Vector3();
+const UP_Y = new Vector3(0, 1, 0);
+const X_AXIS = new Vector3(1, 0, 0);
+
+/** Write a strap along `pts` (width `w`, thickness `t`) at vertex `at` of `pos`; returns the next vertex. */
+function writeStrap(pos: Float32Array, at: number, pts: readonly Vector3[], w: number, t: number): number {
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(pts.length - 1, i + 1)];
+    _tan.subVectors(b, a);
+    if (_tan.lengthSq() < 1e-12) _tan.set(1, 0, 0);
+    _tan.normalize();
+    // the strap lies flat: its width across, sideways to the way it runs and to up (along x when it runs straight up)
+    _side.crossVectors(_tan, UP_Y);
+    if (_side.lengthSq() < 1e-6) _side.crossVectors(_tan, X_AXIS);
+    _side.normalize();
+    _up.crossVectors(_side, _tan).normalize();
+    const p = pts[i];
+    for (let c = 0; c < 4; c++) {
+      const sx = c === 0 || c === 3 ? -w / 2 : w / 2;
+      const sy = c < 2 ? -t / 2 : t / 2;
+      const o = (at + i * 4 + c) * 3;
+      pos[o] = p.x + _side.x * sx + _up.x * sy;
+      pos[o + 1] = p.y + _side.y * sx + _up.y * sy;
+      pos[o + 2] = p.z + _side.z * sx + _up.z * sy;
+    }
+  }
+  return at + pts.length * 4;
+}
+
+const _bit = new Vector3();
+const _via = new Vector3();
+const _hand = new Vector3();
+const _foot = new Vector3();
+const _bar = new Vector3();
+const _iron = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+const _two = [new Vector3(), new Vector3()];
+
+/**
+ * The reins and the stirrups for this frame: to the rider's hands and feet (`holds`, world points), or hanging at
+ * rest (null). Call after the horse is placed and posed and the rider's bones are set.
+ */
+export function updateTack(root: Object3D, holds: RiderHolds | null): void {
+  const st = root.userData.horse as HorseState | undefined;
+  if (!st?.tack) return;
+  const tk = st.tack;
+  root.updateMatrixWorld(true);
+  for (const side of [1, -1]) {
+    // the bit and the neck's side, as the neck is now (it nods): from the neck's frame into the horse's
+    _bit.set(BIT.x, BIT.y, side * BIT.z);
+    st.neck.localToWorld(_bit);
+    root.worldToLocal(_bit);
+    _via.set(REIN_VIA.x, REIN_VIA.y, side * REIN_VIA.z);
+    st.neck.localToWorld(_via);
+    root.worldToLocal(_via);
+    if (holds) root.worldToLocal(_hand.copy(side > 0 ? holds.handL : holds.handR));
+    else {
+      _hand.set(REST_HANDS.x, REST_HANDS.y, side * REST_HANDS.z);
+      st.trunk.localToWorld(_hand);
+      root.worldToLocal(_hand);
+    }
+    writeStrap(tk.pos, tk.starts[side > 0 ? 0 : 1], reinPath(_bit, _via, _hand, tk.pts), REIN_W, REIN_T);
+  }
+  for (const side of [1, -1]) {
+    _bar.set(STIRRUP_BAR.x, STIRRUP_BAR.y, side * STIRRUP_BAR.z);
+    st.trunk.localToWorld(_bar);
+    root.worldToLocal(_bar);
+    const f = holds ? (side > 0 ? holds.footL : holds.footR) : null;
+    if (f) root.worldToLocal(_foot.copy(f));
+    else {
+      _foot.set(REST_FEET.x, REST_FEET.y, side * REST_FEET.z);
+      st.trunk.localToWorld(_foot);
+      root.worldToLocal(_foot);
+    }
+    // the leather down to the top of the iron; the iron a narrow triangle round the foot, its tread under it
+    _iron[0].set(_foot.x, _foot.y + 0.045, _foot.z);
+    _iron[1].set(_foot.x - 0.024, _foot.y - 0.006, _foot.z);
+    _iron[2].set(_foot.x + 0.024, _foot.y - 0.006, _foot.z);
+    _iron[3].copy(_iron[0]);
+    _two[0].copy(_bar);
+    _two[1].copy(_iron[0]);
+    const k = side > 0 ? 0 : 1;
+    writeStrap(tk.pos, tk.starts[2 + k], _two, REIN_W * 0.9, REIN_T);
+    writeStrap(tk.pos, tk.starts[4 + k], _iron, IRON_W, IRON_W);
+  }
+  const g = tk.mesh.geometry;
+  (g.getAttribute('position') as BufferAttribute).needsUpdate = true;
+  g.computeVertexNormals();
 }

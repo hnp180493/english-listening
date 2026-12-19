@@ -184,7 +184,7 @@ async function play(seed: number): Promise<void> {
             const left = Object.values(l.events).filter((e) => e.kind === 'scene' && e.who === m.mx.ZOE && e.o === m.mx.CODE.left).map((e) => e.at);
             must(left.some((t) => Math.abs(t - u!.ended!.at) <= 10), `${tag}: standing blames Max's exposure for a break-up it did not cause (ended ${u!.ended!.at}, exposure left at ${left.join(',')})`);
           }
-          if (m.mx.d3Pending(l) && !zd) must(!m.mx.maxZoeHold(l) || stage === 'dating', `${tag}: maxZoeHold is set while Zoe is not dating`);
+          if (m.mx.d3Pending(l) && !zd) must(!m.mx.maxZoeHold(l, m.mx.realClock(now)) || stage === 'dating', `${tag}: maxZoeHold is set while Zoe is not dating`);
         }
         // the standing line wins: a memory story that says "dating" never sets the relationship (main session, 2026-12-18)
         if (stage === 'ex') {

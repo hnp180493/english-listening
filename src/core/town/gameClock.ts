@@ -251,10 +251,31 @@ function currentHold(): Hold {
 /** The share of real time a talk holds back: the game's time runs at half speed while one is open. */
 export const TALK_HELD = 0.5;
 
+/**
+ * Whether this page has held the time the app was shut (`resumeAwayHold`, called when the app mounts). Until it has, the
+ * shut time is held as it goes (`pendingShut`): the clock read before that (the story's ledger at the app's start, the
+ * first render) is the clock as it stood when the app was shut, not the hours it stayed shut run on in the game (owner
+ * 2026-12-19: Lily "needs 7 more days" from day 7 to day 11: the ledger wrote the shut hours' game days at the start,
+ * then the clock went back and the story's days stood still until it caught up).
+ */
+let resumed = false;
+
+/** When the app was shut, as the stored hold tells it: a close says when; without one, a silence since the last beat. */
+function shutFrom(h: Hold, real: number): number | null {
+  return h.awayFrom ?? (h.seen !== null && real - h.seen > SEEN_GAP_MS ? h.seen : null);
+}
+
+/** The shut time not held yet (before this page resumed): real ms from when the app was shut. */
+function pendingShut(real: number): number {
+  if (resumed) return 0;
+  const from = shutFrom(currentHold(), real);
+  return from === null ? 0 : Math.max(0, real - from);
+}
+
 /** Real ms the clock has stood still for talks, up to a real time. */
 function heldAt(real: number): number {
   const h = currentHold();
-  return h.total + (h.since !== null ? Math.round(Math.max(0, real - h.since) * h.frac) : 0);
+  return h.total + (h.since !== null ? Math.round(Math.max(0, real - h.since) * h.frac) : 0) + pendingShut(real);
 }
 
 function saveHold(): void {
@@ -332,8 +353,9 @@ export function beatGameClock(real: number = Date.now()): void {
  */
 export function resumeAwayHold(real: number, away: boolean): void {
   const h = currentHold();
-  const shutFrom = h.awayFrom ?? (h.seen !== null && real - h.seen > SEEN_GAP_MS ? h.seen : null);
-  if (shutFrom !== null) h.total += Math.max(0, real - shutFrom);
+  const from = shutFrom(h, real);
+  if (from !== null) h.total += Math.max(0, real - from);
+  resumed = true;
   h.awayFrom = null;
   h.seen = null;
   saveHold();
@@ -343,6 +365,7 @@ export function resumeAwayHold(real: number, away: boolean): void {
 /** Tests only: no hold, nothing stored. */
 export function resetHoldForTests(): void {
   openHolds.clear();
+  resumed = false;
   hold = { total: 0, dayBase: null, since: null, frac: 0, awayFrom: null, seen: null };
 }
 

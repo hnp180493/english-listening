@@ -41,7 +41,8 @@ export function declineLine(why: DeclineWhy, name: string, until: ReturnType<typ
     case 'cool':
       return tl`${name} thấy bị bỏ bê. Ghé nói chuyện vài hôm là ấm lại.`;
     case 'distance':
-      return tl`${name} cần thêm ${until} ngày để nghĩ.`;
+      // the days to go as the HUD counts them (core/town/drama coldShoulderDaysToGo): 0 on the day it ends
+      return until === 0 ? tl`${name} cần nghĩ nốt hôm nay.` : tl`${name} cần thêm ${until} ngày để nghĩ.`;
     case 'texts':
       return tl`${name} còn giận. Xin lỗi cho đúng chuyện nhé.`;
   }

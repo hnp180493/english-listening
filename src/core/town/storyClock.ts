@@ -186,6 +186,21 @@ export function lastIdx(d: StoryDevice): number {
 }
 
 /**
+ * How many game days this machine's story days run ahead of its game clock (`ahead` as it was; the new value). A clock
+ * that goes back by up to a day (a sleep's shift ending) writes nothing until it passes the last day again: that is the
+ * day the sleep began early. A clock that went back further (owner 2026-12-19: Lily "needs 7 more days" from day 7 to
+ * day 11: the days of hours shut were written at a page's start, then the clock went back; or the admin's fast clock
+ * lost at a reload) would hold the story still for as many days, so the machine's days go on from the last one written:
+ * `idx + ahead` is the day it is on. Never less than it was (the days written stay written).
+ */
+export function storyAhead(ledger: StoryLedger, device: string, idx: number, ahead: number): number {
+  const d = own(ledger.dev, device);
+  if (!d) return 0;
+  const last = lastIdx(d);
+  return idx + ahead < last - 1 ? last - idx : ahead;
+}
+
+/**
  * The ledger after machine `device` was at game day `idx` at real time `real`: the machine's first time sets its
  * start (no day is written for it: the day it began on is the one it was on); a later game day writes each day from
  * the last one written up to it (a clock that went back, when a sleep's shift ends, writes nothing until it passes the

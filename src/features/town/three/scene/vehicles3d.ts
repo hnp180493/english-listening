@@ -6,6 +6,7 @@
 
 import { Mesh, type BufferGeometry, type Material, type Object3D } from 'three';
 import { horseLift, makeHorse, poseHorse } from './horse3d';
+import type { RidePart } from '../../engine/sim';
 import type { VehicleKind } from '../../../../data/townWorld';
 import { getTownUi } from '../../townUi';
 import { Merge, shapes } from './merge';
@@ -45,6 +46,11 @@ export interface RideSpec {
   side?: number;
   seatSlim?: number;
   /**
+   * A long body, as circles along it from the rider's middle (tiles at the ride scale 1; sim.ts RidePart): what of it
+   * the rider's circle does not cover keeps out of walls and people too. A horse: the rump, the chest, the head.
+   */
+  body?: readonly RidePart[];
+  /**
    * For such a figure, how much further back than `seatAt` its hips go (tiles, along the vehicle): its back against the
    * seat's back, not sitting forward of it (2026-11-27, the sweep: .assets-try/previews/car-seat-2.png). The hands
    * still reach the wheel (chars/vrmBody.ts reaches from where the hips are). Negative: further forward (a scooter's
@@ -64,7 +70,7 @@ export const RIDES: Readonly<Record<VehicleKind, RideSpec>> = {
   scooter: { speed: 7.8, seat: 0.36, seatAt: -0.12, seatBack: -0.06, name: 'xe máy cho thuê' },
   car: { speed: 9.8, seat: 0.22, seatAt: -0.12, side: -0.13, seatSlim: 0.35, seatBack: 0.04, name: 'xe của hãng taxi Rico' },
   // (an avatar sits ON the jointed horse's saddle, horse3d.ts: its top is 0.72 up; the round code body keeps 0.62)
-  horse: { speed: 7.2, seat: 0.62, seatAt: 0, seatSlim: 0.72, name: 'ngựa của nông trại' },
+  horse: { speed: 7.2, seat: 0.62, seatAt: 0, seatSlim: 0.72, body: [{ along: -0.2, r: 0.14 }, { along: 0.17, r: 0.14 }, { along: 0.43, r: 0.1 }, { along: 0.56, r: 0.07 }], name: 'ngựa của nông trại' },
   // only bought (data/townGarage.ts): never parked for borrowing
   motorbike: { speed: 9.6, seat: 0.42, seatAt: -0.1, seatBack: -0.05, name: 'mô tô' },
   sportscar: { speed: 12, seat: 0.18, seatAt: -0.12, side: -0.14, seatSlim: 0.285, seatBack: 0.04, name: 'siêu xe' },

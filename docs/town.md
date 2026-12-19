@@ -5788,6 +5788,18 @@ year ~87 h. A quarrel's cold day is the next game day (or after a sleep across m
 (~43 min); a partner misses the learner after two game days in the town without them (~29 min). Time away from the town (the clock is held) passes no story days at all: nobody misses the learner while
 the app is shut.
 
+**The clock froze after the app reopened, and the countdowns** (owner 2026-12-19: Lily, angry on Day 7, still said
+"needs 7 more days to think" on Day 11). The ledger installs and ticks when `main.tsx` imports it, before App's
+`resumeAwayHold` adds the time the app was shut to the held time. That first tick read a game clock that had not yet
+held the shut hours, wrote their game days, and once the hold landed the clock was behind the last day written, so no
+day was written again until it caught up (hours of play). Two fixes: `heldAt` already counts a shut not resumed yet
+(`pendingShut`, so a tick before the resume sees the right clock), and a machine whose clock is more than a day behind
+its own last written day counts on from there (`storyAhead`, device-local `KEYS.storyAhead`, cleared by a game reset),
+so a clock set back by any other cause (an admin speed lost at a reload) cannot freeze the story either.
+Waits shown to the learner count down in the HUD's days (`coldShoulderDaysToGo`, `maxDaysToGo`): angry on day 7 for
+seven days is "7 more days" on day 7, "3" on day 11, "1 more day" on day 13 and "the rest of today" on day 14; the rule
+itself still ends at the exact time. A wait already recorded while the clock was frozen counts from when it thaws.
+
 Not seen or played by a person; the two-machine case is tested only by unit tests (no live sync).
 
 ## 49. The town grows with the xu earned (2026-12-19)
@@ -5884,3 +5896,36 @@ picture: a flicker test on a moving camera counts every edge.
   shorter than a frame or two of the software renderer, so the grow run holds it as the pointer would and saves
   `grow-<world>-message`; the grow run takes only the worlds in `--worlds`.
 - **Not seen**: motion on a real screen (the software renderer draws about a frame a second), the sound, a phone.
+
+## 51. Riding the horse: reins in the hands, a saddle on a cloth, a body that does not go through things (2026-12-19)
+
+Owner, 2026-12-19, of the white horse ridden: "đang lỗi cầm dây cương cưỡi ngựa, dây xuyên qua cổ con ngựa", then
+"dây cương cũng khá lỗi, nói chung bug tè le". Looked at with `npm run look -- --only ride` (§50; a group of its own,
+only when asked: the horse summoned, four sides close up, a canter, getting off and on).
+
+- **Found and fixed**:
+  - The reins were two short sticks built into the neck, near the head, and reached nobody's hands. They are drawn every
+    frame now (horse3d.ts `updateTack`, one mesh a horse, a few vertices rewritten in place): each rein from its bit
+    ring at the corner of the mouth up along the side of the neck (`REIN_VIA`, clear of it) to the rider's hand on that
+    side, a soft curve (`reinPath`). The hands come from the body riding (`Character3DPlus.rideHolds`: an avatar's
+    palm, between the wrist and the knuckles; the code body's forearm ends). A horse nobody rides has its reins lying on
+    its withers. A bridle (browband, noseband, cheek straps) and the bit's rings were added.
+  - The rider's hands were up in the air in front of the chest. An avatar now reaches for the reins over the withers
+    (vrmBody.ts `BARS.horse`, the same arm reach as a bike's bars) with both hands closed on them.
+  - The feet stuck out wide in the air. The shins turn back in down the flanks, into stirrups that hang from the saddle
+    on leathers (drawn with the reins; a parked horse's hang empty).
+  - The red blanket was a flat board sticking out past the flanks like a tray, with strap ends poking out under it. It is
+    a cloth draped over the back and down both sides with a pale edge, a girth round the belly, a saddle with a pommel
+    and a cantle, and a flap down each side under the thigh.
+  - Ridden into a hedge, the horse went in head and chest first: only the rider's circle met walls. The body ridden is
+    circles along it now (vehicles3d.ts `RIDES.horse.body`; sim.ts `RidePart`, `setRideBody`): the rump, the chest, the
+    head and the muzzle keep out of walls and people too; where a move would put one into something it slides along
+    it or stops, and a turn pivots a little along its new way to fit, or waits (unless the body did not fit the old way
+    either: never held in a wall it was put into).
+  - Residents kept only a person's gap from the rider's middle, so they stood against the flanks and walked through the
+    head and the rump (the legs seen under the belly). The parts are bodies the others keep clear of (`othersOf`, with
+    a gap of their own: `Actor.gap`).
+  - Getting off, the rider was put to the side on any walkable tile, into a hedge or a wall. Now wherever a body fits:
+    either side, a little further out, behind, in front.
+- **Not fixed**: a parked vehicle (any kind, not only the horse) is still not in anybody's way; the code body (the round
+  figure, when no avatar is worn) keeps its old seat and was not looked at in pictures; the reins go to its forearms' ends.

@@ -7,7 +7,7 @@
 
 import { maxHoldsGroup } from './maxDrama';
 import { townDay } from './progress';
-import { storyAfter, storyDay, storyDays, storyDaysOld, storyStart } from './storyClock';
+import { labelIndex, storyAfter, storyDay, storyDays, storyDaysOld, storyStart } from './storyClock';
 import {
   daysOld,
   FILING_DAYS,
@@ -625,6 +625,16 @@ function coldShoulder(life: TownLife, who: string, now: number): { at: number; d
 export function coldShoulderUntil(life: TownLife, who: string, now: number): number {
   const c = coldShoulder(life, who, now);
   return c ? Math.max(now + 1, storyAfter(c.at, c.days, now)) : 0;
+}
+
+/**
+ * Story days from today to the day somebody's distance ends, as the learner counts them on the HUD (owner 2026-12-19:
+ * "Lily giận ngày thứ 7 giờ là ngày 11 mà text vẫn hiển thị vậy"): seven days from day 7 end on day 14, so day 11 has 3
+ * to go, day 13 has 1 (tomorrow), day 14 has 0 (it ends later that day). null: they keep no distance.
+ */
+export function coldShoulderDaysToGo(life: TownLife, who: string, now: number): number | null {
+  const c = coldShoulder(life, who, now);
+  return c ? Math.max(0, labelIndex(storyDay(c.at)) + c.days - labelIndex(storyDay(now))) : null;
 }
 
 /** Story days (whole, rounded up) somebody still keeps their distance (0: they do not). */

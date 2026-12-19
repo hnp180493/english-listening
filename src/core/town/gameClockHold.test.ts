@@ -87,6 +87,32 @@ describe('the app shut or asleep in the town does not run the game on', () => {
     expect(gameNow(t0 + 60 * 1000 + 3 * 60 * 60 * 1000)).toBe(before);
   });
 
+  it('before the page has resumed, the time it was shut is held already: nothing reads the shut hours as game time (owner 2026-12-19)', () => {
+    // the story's ledger reads the clock when the app starts, before App resumes the hold: it wrote the shut hours'
+    // game days, the clock then went back, and Lily's "7 more days" stood still for those days
+    const t0 = 1_000_000_000_000;
+    setTownHold(true, t0);
+    const closed = t0 + 5 * 60 * 1000;
+    const before = gameNow(closed);
+    leaveAwayHold(closed, false);
+    const open = closed + 2 * 60 * 60 * 1000;
+    expect(gameNow(open)).toBe(before);
+    expect(gameDay(open)).toBe(gameDay(closed));
+    resumeAwayHold(open, false);
+    expect(gameNow(open)).toBe(before);
+    expect(gameNow(open + 60 * 1000)).toBe(before + 60 * 1000);
+  });
+
+  it('the same for a page that died without closing', () => {
+    const t0 = 1_000_000_000_000;
+    setTownHold(true, t0);
+    beatGameClock(t0);
+    const before = gameNow(t0);
+    expect(gameNow(t0 + 3 * 60 * 60 * 1000)).toBe(before);
+    resumeAwayHold(t0 + 3 * 60 * 60 * 1000, false);
+    expect(gameNow(t0 + 3 * 60 * 60 * 1000 + 1000)).toBe(before + 1000);
+  });
+
   it('a short gap between beats is not held', () => {
     const t0 = 1_000_000_000_000;
     setTownHold(true, t0);

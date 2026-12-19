@@ -12,7 +12,10 @@ import type { PlaceView, TownOverview } from './overview';
 
 export interface EpisodeBlock {
   why: 'shop' | 'distance';
-  /** Whole game days still to wait (at least 1), or null when it is not known (it ends with something the learner does). */
+  /**
+   * Whole game days still to wait, or null when it is not known (it ends with something the learner does). The shop's:
+   * at least 1; the distance's: the days to go as the HUD counts them, 0 on the day it ends.
+   */
   days: number | null;
 }
 
