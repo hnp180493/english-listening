@@ -5929,3 +5929,10 @@ only when asked: the horse summoned, four sides close up, a canter, getting off 
     either side, a little further out, behind, in front.
 - **Not fixed**: a parked vehicle (any kind, not only the horse) is still not in anybody's way; the code body (the round
   figure, when no avatar is worn) keeps its old seat and was not looked at in pictures; the reins go to its forearms' ends.
+- **Later the same day, the reins crossed** (owner, of the live site: "sao cầm dây cương chéo vậy? ngộp thở con ngựa
+  chết"). `REIN_VIA` lay up by the crest, so from the rider's shoulder the far rein showed over the mane and seemed to
+  loop across the neck to the other hand, and from the side the two reins made an X. It lies low on the neck's side
+  now, half way up (`{ x: 0.06, y: 0.088, z: 0.082 }`, a strap's width off the neck), and `reinPath` is a smooth curve
+  through bit, side of the neck and hand (piecewise Hermite, no kink at `REIN_VIA`). A test keeps each rein on its own
+  side and close by the neck (horseTack.test.ts). `npm run look -- --only ride` adds two shots from just behind the
+  rider's shoulder (`ride-stand-rider-right`, `ride-stand-rider-left`), the view the owner saw it from.
