@@ -2851,8 +2851,9 @@ wedding scene played from the love panel.
 
 `chars/outfits.ts` (ai mặc gì, theo bức vẽ `public/portraits/<place>-date*`, `-home*`) và `chars/vrmOutfits.ts` (dựng,
 cùng cách với đồ cưới: đo thân lúc nghỉ, mọi mảnh skin vào xương của avatar; chỉ giấu áo của avatar, và quần nếu là váy).
-Lily date: áo len tím rộng tụt một vai trên áo thun trắng; home: váy yếm vàng in hướng dương, cardigan trắng ngắn, một
-bông hướng dương cài băng đô. Zoe date: áo satin hồng cổ V sâu, tay bèo, chuỗi ngọc; home: hoodie kem rộng có mũ, dây rút
+Lily date: váy yếm vàng in hướng dương, cardigan trắng ngắn, một bông hướng dương cài băng đô; home: áo len tím rộng tụt
+một vai trên áo thun trắng (2026-12-19, chủ app: "đồ hẹn hò của lily xấu quá", đổi hai bộ, ảnh `park-date*` / `park-home*` đổi
+theo). Zoe date: áo satin hồng cổ V sâu, tay bèo, chuỗi ngọc; home: hoodie kem rộng có mũ, dây rút
 và miếng patch cuộn phim. `Character3DPlus.setSceneOutfit('date' | 'home' | null)`; đồ cưới thắng khi đang mặc. Chưa nối vào
 cảnh nào. Xem: `#/duyet-k7q2m9x4?outfits=park,cinema` (`&big`; `?outfits=park.date` một bộ).
 
