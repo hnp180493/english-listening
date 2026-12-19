@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { townDay } from './progress';
+import { ledgerClock, setStoryClock, steadyLedger } from './storyClock';
+import { GAME_DAY_MS } from './clockMath';
 import { emptyTownLife, withEvent, withKid, withProfile, withSeen, withStep, withTalked, relationsOf, type TownLife } from './life';
 import {
   COOL_BELOW,
@@ -129,15 +131,19 @@ describe('after a divorce: exes, caps, courting again, children', () => {
     expect(exesOf(kind, end + DAY)[0].how).toBe('kind');
   });
 
-  it('a break-up caps the ex for a week of GAME days, by the game day stamped on it; courting again too', () => {
-    let life = withStep(withProfile(emptyTownLife(), ME, dayAt(0)), 'cafe', 'dating', dayAt(1), 100);
-    const end = dayAt(2);
-    life = withEvent(life, { kind: 'broke-up', who: 'cafe', at: end, o: 'them', gd: 200 });
-    // the same real hour: game day 206 still capped, 207 a week on and free
-    expect(heartCap(life, 'cafe', end + 3_600_000, 206)).toBe(EX_CAP.brokeUp);
-    expect(heartCap(life, 'cafe', end + 3_600_000, 207)).toBeNull();
-    expect(courtAgainIn(life, end + 3_600_000, 203)).toBe(4);
-    expect(courtAgainIn(life, end + 3_600_000, 207)).toBe(0);
+  describe('on game days (the story clock)', () => {
+    afterEach(() => setStoryClock(null));
+    it('a break-up caps the ex for a week of GAME days; courting again too', () => {
+      let life = withStep(withProfile(emptyTownLife(), ME, dayAt(0)), 'cafe', 'dating', dayAt(1));
+      const end = dayAt(2);
+      setStoryClock(ledgerClock(steadyLedger(end - GAME_DAY_MS, end + 20 * GAME_DAY_MS)));
+      life = withEvent(life, { kind: 'broke-up', who: 'cafe', at: end, o: 'them', gd: 200 });
+      // within the same real hours: 6.5 game days on still capped, 7 on free (the machine's own `gd` is not read)
+      expect(heartCap(life, 'cafe', end + 6.5 * GAME_DAY_MS)).toBe(EX_CAP.brokeUp);
+      expect(heartCap(life, 'cafe', end + 7.01 * GAME_DAY_MS)).toBeNull();
+      expect(courtAgainIn(life, end + 3 * GAME_DAY_MS)).toBe(4);
+      expect(courtAgainIn(life, end + 7.01 * GAME_DAY_MS)).toBe(0);
+    });
   });
 
   it('waits a week before courting anybody; the way back to the ex opens with a talk heard right', () => {

@@ -5708,3 +5708,81 @@ The town's CPU per frame rose after the old went to VRoid (viewer-elders). Measu
   per canvas. Each dressing makes a new texture from the same canvas (an upload only).
 - The other cause named, `sim`: not seen. Two runs of one build differ by 2×, from the other sessions' load on this
   machine (4–8 frames a second), so a 0.6 ms change in `sim` cannot be told from noise here.
+
+## 48. Love and moods count game days: the story's clock (2026-12-19)
+
+Owner, 2026-12-19: after a sleep in the hideout to Day 2, Lily still said "still angry, talk it over tomorrow": the
+quarrel at the house waited for the real date. Told the cost (hearts rise much faster once a talk, a hug, a gift and a
+meeting come back every game day), the owner chose to move ALL the relationship and mood days to game days ("đổi hết
+nhóm 2"). Rewards stay on real days on purpose (./gameClock.ts header): sleeping never pays faster.
+
+**The clock** (`core/town/storyClock.ts`, pure; `core/town/storyLedger.ts`, the app's glue). A *story day* is labelled
+like a calendar day ('YYYY-MM-DD'), so the stored day keys (`life.seen`, `life.talked`) and the rules' calendar
+arithmetic (dayAfter, weekdays, birthdays 'MM-DD', anniversaries) are unchanged. Before game days were counted the
+label IS the real date (old keys keep their meaning); from the first time a machine counted, the label moves on by one
+each time a game day begins on any of the learner's machines. The story's calendar runs ahead of the real one.
+
+**Where the days come from: a synced ledger** (`KEYS.storyDays`, short key `story-days`, merger `mergeStoryDays`). Each
+browser writes when each of its game days began (its game clock, `gameNow`: sleeps, the half-speed talks, standing
+still away from the town): `dev[deviceId] = { from, base, at: { idx: realMs } }`, idx = floor(gameNow / GAME_DAY_MS).
+The days are written one after the other from `base + 1`; a clock that goes back (a sleep's shift ending) writes
+nothing until it passes the last one again, so a day is never counted twice on one machine. A story day of a real time
+= the real date before the first `from` of any machine, then that date plus every day written by any machine up to
+that time. Reads never write (a timer writes every 5 s; a day not written yet counts in memory), so no store wakes
+mid-render. When a day begins, the town marks it seen (`onStoryDay` → `markSeenToday`).
+
+Why a ledger and not the other two ideas:
+- *A fixed linear clock* (story time = real time × 100 after an epoch) is the same everywhere without storing anything,
+  but a sleep would not end "tomorrow" (the owner's complaint), and the days would run while the app is shut: a
+  night away would be a hundred days of neglect, separations and filings run out.
+- *A ledger kept per browser only* follows the sleeps, but two machines would disagree on what day anything in the
+  synced book happened (a quarrel cold on one, still "today" on the other).
+- The ledger follows the game clock (sleeps, holds) and, synced, is the same on both machines. Its price: a day begun
+  on either machine counts on both, so two machines in the town AT THE SAME TIME make the days run twice as fast.
+
+**Merge laws** (syncMerge.props.test.ts): per machine the earlier `from` and `base`, per day the earlier time (two tabs
+of one browser write the same day), then the days within STORY_KEEP_DAYS (1000) of that machine's newest one (pruned
+by number, so any order of merging keeps the same ones). Pruned days still count (they are added at the machine's
+`from`). A merge or a prune only ever moves a time's story day LATER, never earlier, so a stored day key is never in
+the future: the worst a late sync does is let a once-a-day act come back a day early. Size: about 14 bytes a game day,
+at most ~15 kB a machine.
+
+**Mixing with real times.** The book's events, the mood notes and the chat keep real timestamps; every rule turns them
+into story days through the clock, so one clock decides both sides. Durations in days (a honeymoon, a mood that lasts
+three days) are fractions of story days (`storyDays`): the part of a day is the game day's share of real time, capped
+below a whole day, so nobody stays angry because the clock is held and nobody forgives early because the app was shut.
+An end time on story days (`coldShoulderUntil`, a mood's `until`) is exact once passed and a guess at the game's pace
+while ahead (`storyAfter`); a rule is ON by the story day, never by that guess. A town-progress day row (real date, no
+time) stands for the latest story day of that real day (mood's last contact: never counts a day missed that was not).
+
+**What runs on story days now** (tests: `storyDays.rules.test.ts`, `storyClock.test.ts`):
+- drama.ts: quarrel → the cold day after → the apology; a meeting for "tomorrow" / a weekday (`meetDue`); warmth's
+  window and `ignoredRun` (a day not SEEN in the town is still never neglect); the honeymoon (7); trust's half-life;
+  the learner's own filing's 3 days (the partner's: the days it was shown, as before); `courtAgainIn` / `heartCap`
+  (the machine's own `gd` stamp is no longer read; it is still written for older builds); custody by weekday; who has
+  heard (a day on); the group scene after 2 days and the distance after it (`coldShoulderDaysLeft`); `homeAngerOf`
+  (this subsumes the narrow fix of the same day: no `home-q:` stamps needed); anniversaries (7/30/100, yearly); kid
+  topics, `KID_TOGETHER_DAYS`, `PROMISE_EVERY`, `daysOld` (children's ages too).
+- romance.ts: one step a day, the proposal's wait, the spouse's daily talk and its lines' rotation, the house quarrel
+  once a day. affection.ts: a hug once a day. life.ts: `seen` / `talked`, separations and filings, ages. mood.ts /
+  moodText.ts: together, engaged, the wedding, made up, took back, jealous, an ending's fading, missing, today's own,
+  "yesterday". breakup.ts (the week), gossip.ts (news windows, a day later), westbayVisit.ts (the Saturday visit).
+- friendship.ts: the first chat's +5, a chat's +15, a street meeting's +10, a gift, Westbay's courting share: once a
+  story day, marked in the book's `talked` ('met:park', 'bond:park', 'street:…', 'gift:…'; written by the stores after
+  they saved). The real day's rows in town-progress are still written (the daily tasks count `met`; older builds).
+
+**Left on the real date, and why**: the daily tasks, xu caps and pay of every job and activity; the weather; the small
+"told once a day" flags; an episode's re-listen (it pays xu and it is spaced repetition: memory needs real days, not
+14 minutes; the brief listed it, the owner may decide otherwise); a guest asked round and a friend who drops in at the
+house (`home.ts`: the visit brings a gift, a reward); the chat's partner texting first (already game days, its own
+device-local schedule) and Max's drama (`maxClock.ts`, device-local game time as before).
+
+**What a player will notice** (every number is still a guess): a day of the story is 14 min 20 s in the town, so the
+spouse's talk, a hug, a gift and a chat's friendship come back four times a real hour: hearts rise several times
+faster. Anniversaries: the week one ~1 h 40 min of play after the wedding, the month ~7 h, the hundred days ~24 h, a
+year ~87 h. A quarrel's cold day is the next game day (or after a sleep across midnight). A child is a toddler after
+~1 h 40 min in the town and a schoolchild after ~5 h. Neglect needs three game days in the town without a word
+(~43 min); a partner misses the learner after two game days in the town without them (~29 min). Time away from the town (the clock is held) passes no story days at all: nobody misses the learner while
+the app is shut.
+
+Not seen or played by a person; the two-machine case is tested only by unit tests (no live sync).

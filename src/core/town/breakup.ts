@@ -12,6 +12,7 @@ import { BREAKUP_PACKS, breakupPackOf, type BreakupGossip, type BreakupLeave, ty
 import { BREAKUP_DIRECTIONS, parseBeat, type DirectionKey } from '../../data/romance/breakup/directions';
 import { suitorOf } from '../../data/romance';
 import { exesOf } from './drama';
+import { storyDays } from './storyClock';
 import { relationsOf, type LifeEvent, type TownLife } from './life';
 import { BOND_LOW_FLAG, BOND_PART, routeBond, type SceneMemory } from './romanceBranch';
 import type { ChatLine, ChatOption, RomanceScene } from './romanceTypes';
@@ -20,7 +21,6 @@ export type { BreakupLeave, BreakupWhy };
 
 /** Days after a break-up the ex and the town keep to the lines written for it. */
 export const BREAKUP_WAIT_DAYS = 7;
-const DAY = 86400000;
 /** A neighbour's line about it is said at most this many times on a browser. */
 export const BREAKUP_GOSSIP_PLAYS = 2;
 
@@ -138,14 +138,14 @@ export interface BreakupRec {
 const recOf = (e: LifeEvent): BreakupRec | null => (e.kind === 'broke-up' && e.o === 'you' && e.why && e.bond && e.leave ? { who: e.who, at: e.at, why: e.why, bond: e.bond, leave: e.leave } : null);
 
 /**
- * The break-ups made through the scene whose week is not over, newest first, of people the learner is not with again:
+ * The break-ups made through the scene whose week (of story days: ./storyClock) is not over, newest first, of people the learner is not with again:
  * the ones the ex and the town still talk about.
  */
 export function waitingBreakups(life: TownLife, now: number): BreakupRec[] {
   const exes = exesOf(life, now);
   return Object.values(life.events)
     .map(recOf)
-    .filter((r): r is BreakupRec => !!r && r.at <= now && now - r.at < BREAKUP_WAIT_DAYS * DAY && exes.some((e) => e.who === r.who && e.union.ended?.at === r.at))
+    .filter((r): r is BreakupRec => !!r && r.at <= now && storyDays(r.at, now) < BREAKUP_WAIT_DAYS && exes.some((e) => e.who === r.who && e.union.ended?.at === r.at))
     .sort((a, b) => b.at - a.at);
 }
 

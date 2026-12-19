@@ -14,9 +14,9 @@ import { sceneSpot, type SceneSpot } from '../../data/romance/places';
 import { CITY_PHONE_DAILY, citySceneSpot } from '../../data/city/romance';
 import { notedSpot, ownSpot } from '../../data/romance/dramaPlaces';
 import { HOME_ID } from '../../data/townHome';
-import { townDay } from './progress';
-import { COURT_STEPS, datesDone, daysOld, kidAge, kidsOf, lastStep, MAX_KIDS, relationsOf, talkedOn, type CourtStep, type Kid, type TownLife, type Union } from './life';
-import { anniversaryNow, coldShoulderUntil, confrontNow, CONFRONT_MAX, courtAgainIn, custodyToday, exesOf, homeAngerOf, kidTopic, marriedNow, promiseWhen, reconciledWith, type KidTopic, type MeetWhen } from './drama';
+import { storyDay, storyIndex } from './storyClock';
+import { datesDone, daysOld, kidAge, kidsOf, lastStep, MAX_KIDS, relationsOf, talkedOn, type CourtStep, type Kid, type TownLife, type Union } from './life';
+import { anniversaryNow, coldShoulderDaysLeft, confrontNow, CONFRONT_MAX, courtAgainIn, custodyToday, exesOf, homeAngerOf, kidTopic, marriedNow, promiseWhen, reconciledWith, type KidTopic, type MeetWhen } from './drama';
 import { anniversaryDayScene, anniversaryForgotScene, anniversaryLabel, anniversaryTellScene } from './anniversary';
 import { KID_TOPIC_SCENES } from '../../data/romance/kidTopics';
 import { confrontScene } from './confront';
@@ -187,8 +187,6 @@ export function pastFact(life: TownLife, fact: string, now: number = Date.now())
 
 export interface RomanceFacts {
   hearts: number;
-  /** The game day now (friendship giftGameDay): "one step a day" counts these; without it, real days. */
-  gameDay?: number;
   /** Bouquets / rings in hand (town-progress gifts). */
   bouquets: number;
   rings: number;
@@ -249,7 +247,8 @@ function staged(step: RomanceStep, map: RomanceWhere, noted: string, facts: Roma
 }
 
 const rotate = <T>(list: readonly T[], n: number): T | null => (list.length ? list[((n % list.length) + list.length) % list.length] : null);
-const dayIndex = (now: number) => Math.floor((now - new Date(now).getTimezoneOffset() * 60000) / 86400000);
+/** The story day's number (./storyClock: a game day, the same on every machine): the day's lines rotate with it. */
+const dayIndex = (now: number) => storyIndex(now);
 
 /**
  * The promise scene a partner's daily talk sets a meeting with on the day of `at` (one rotation for the step offered
@@ -307,19 +306,12 @@ export function sceneMemory(life: TownLife, placeId: string, now: number, acts?:
 }
 
 /**
- * This union's last step (a court step or a heard scene, at `last`) fell on today: the same game day when it carries
- * one and the game day is known, else the same real day (an event written before game days were stamped).
+ * This union's last step (a court step or a heard scene, at `last`) fell on today's story day (./storyClock: one step
+ * a GAME day; the machine's own game day stamped on the event, `gd`, is no longer read: two machines' differ).
  */
-function steppedOn(life: TownLife, u: Union, last: number, today: string, gameDay: number | undefined): boolean {
-  if (!last) return false;
-  if (gameDay !== undefined) {
-    const e = Object.values(life.events).find((x) => x.who === u.who && x.at === last && x.at >= u.start && (COURT_KINDS.has(x.kind) || x.kind === 'scene'));
-    if (e?.gd !== undefined) return e.gd === gameDay;
-  }
-  return townDay(last) === today;
+function steppedOn(last: number, today: string): boolean {
+  return !!last && storyDay(last) === today;
 }
-
-const COURT_KINDS: ReadonlySet<string> = new Set(COURT_STEPS);
 
 /** The scenes of a longer courtship and of married life's story heard in this union ('scene' events), in order. */
 function heardIn(u: Union): { ids: Set<string>; last: number; at: Map<string, number> } {
@@ -377,7 +369,7 @@ function proposalOf(suitor: Suitor, life: TownLife, heard: ReturnType<typeof hea
     if (next) return { ...normal, mend: next };
   }
   const from = right ? laterAt : Math.max(laterAt, ...mends.map((m) => heard.at.get(m.id) ?? 0));
-  const days = dayDiff(townDay(from), today);
+  const days = dayDiff(storyDay(from), today);
   return days < PROPOSE_AGAIN_DAYS ? { ...normal, wait: PROPOSE_AGAIN_DAYS - days } : normal;
 }
 
@@ -411,7 +403,7 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
   if (!profile || !suitor || suitor.courtedBy !== profile.gender) return [];
   const rel = relationsOf(life, now);
   const u = rel.active.find((x) => x.who === placeId) ?? null;
-  const today = townDay(now);
+  const today = storyDay(now);
   const pack = dramaPackOf(placeId);
   if (!u) {
     // engaged or married to somebody else: nothing with anybody new
@@ -420,7 +412,7 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     if (rel.active.length >= CONFRONT_MAX) return [{ kind: 'confess', placeId, scene: suitor.confess, label: 'Tỏ tình', ready: false, need: tl`Đang hẹn hò ${rel.active.length} người cùng lúc rồi`, records: 'dating' }];
     // single: after a breakup or a divorce, a week before anybody
     // (she left over the public scene: the way back is ./maxDrama's, counted in game days, not the week of any break-up)
-    const again = rel.active.length || (placeId === ZOE && leftOverExposure(life)) ? 0 : courtAgainIn(life, now, facts.gameDay);
+    const again = rel.active.length || (placeId === ZOE && leftOverExposure(life)) ? 0 : courtAgainIn(life, now);
     if (again > 0) return [{ kind: 'confess', placeId, scene: suitor.confess, label: 'Tỏ tình', ready: false, need: tl`Còn ${again} ngày nữa mới mở lòng lại được`, records: 'dating' }];
     const ex = exesOf(life, now).find((e) => e.who === placeId);
     // she left over the public scene (Max's drama): the way back opens later, and only for somebody who dates nobody else
@@ -440,7 +432,7 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
   }
   const c = u.steps;
   const heard = heardIn(u);
-  const steppedToday = steppedOn(life, u, Math.max(lastStep(c), heard.last), today, facts.gameDay);
+  const steppedToday = steppedOn(Math.max(lastStep(c), heard.last), today);
   const tomorrow = 'Mai hẵng tiếp: mỗi ngày một bước';
   // a second courtship of the same person: one date is enough
   const again = rel.unions.some((x) => x.who === placeId && x !== u);
@@ -461,8 +453,8 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
         return [step, breakUp];
       }
       // after it, they keep their distance a few days
-      const cold = coldShoulderUntil(life, placeId, now);
-      const coldNeed = cold ? tl`${name} muốn có ${Math.ceil((cold - now) / 86400000)} ngày để nghĩ` : null;
+      const cold = coldShoulderDaysLeft(life, placeId, now);
+      const coldNeed = cold ? tl`${name} muốn có ${cold} ngày để nghĩ` : null;
       const n = datesDone(c);
       if (n < datesNeeded) {
         const step = (['date1', 'date2', 'date3'] as const)[n];
@@ -534,7 +526,7 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
   const annivForgot = anniv?.forgot ? anniversaryForgotScene(placeId) : null;
   if (anniv?.forgot && annivForgot) steps.push({ kind: 'anniv-forgot', placeId, scene: null, drama: annivForgot, anniv: anniv.forgot, label: tl`${name} có vẻ buồn`, ready: true, need: null });
   // the day's talk: a meeting set, the birthday told, a cool day's few words, the story's next chapter, or the usual
-  const talked = talkedOn(life, townDay(now), 'spouse');
+  const talked = talkedOn(life, storyDay(now), 'spouse');
   const ours = kidsOfUnion(life, u);
   if (u.stage === 'married') {
     const daily = (kind: RomanceKind, drama: DramaScene | null, scene: RomanceScene | null): RomanceStep => ({ kind, placeId, scene, drama: drama ?? undefined, label: tl`Trò chuyện với ${name}`, ready: !talked, need: talked ? 'Hôm nay đã trò chuyện rồi' : null });
@@ -583,7 +575,7 @@ export function homeQuarrelStep(life: TownLife, placeId: string, now: number): R
   if (!drama || !rel.active.some((u) => u.who === placeId && (u.stage === 'dating' || u.stage === 'engaged'))) return null;
   const log = rel.unions.find((x) => x.who === placeId)?.log ?? [];
   const last = [...log].reverse().find((e) => e.kind === 'quarrel' && e.o === 'home');
-  if (last && townDay(last.at) === townDay(now)) return null;
+  if (last && storyDay(last.at) === storyDay(now)) return null;
   if (last && !last.ok && !log.some((e) => e.kind === 'apology' && e.o === 'home' && e.ok && e.at > last.at)) return null;
   return { kind: 'quarrel', placeId, scene: null, drama, cause: 'home', label: tl`${townPlace(placeId)?.resident ?? cityPerson(placeId)?.name ?? ''} có chuyện muốn nói`, ready: true, need: null };
 }

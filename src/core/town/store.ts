@@ -46,9 +46,11 @@ import {
   heartCheer,
   heartSteps,
   metToday,
+  notePaidToday,
   recordChoice,
   settleFacts,
   storyFact,
+  type FriendDayKind,
   type GiftRefusal,
   type GiftTaste,
 } from './friendship';
@@ -521,6 +523,8 @@ export function recordTownAnswer(line: TownLine, outcome: LineOutcome, now: numb
   let bonus = 0;
   const tasksPaid = [...answer.tasksPaid];
   let ended: { tasksPaid: TaskPayout[] } | null = null;
+  /** The once-a-day friendships the conversation paid (a story day's, noted once saved: ./friendship notePaidToday). */
+  let paidToday: FriendDayKind[] = [];
   if (conv) {
     conv.outcomes.push(outcome);
     const complete = conv.lineIds ? conv.lineIds.every((id) => id === line.id || conv.answers.has(id)) : conv.outcomes.length >= VISIT_SIZE;
@@ -530,7 +534,9 @@ export function recordTownAnswer(line: TownLine, outcome: LineOutcome, now: numb
       const end = applyConversation(next, conv.placeId, conv.outcomes, now, device, conv.lineIds?.length ?? VISIT_SIZE);
       if (end.finished) {
         const understood = conv.outcomes.filter((o) => o !== 'wrong').length;
-        next = applyChatFriendship(end.progress, conv.placeId, understood, firstToday, now, device, conv.street).progress;
+        const f = applyChatFriendship(end.progress, conv.placeId, understood, firstToday, now, device, conv.street);
+        next = f.progress;
+        paidToday = f.paid ?? [];
         bonus = end.bonus;
         tasksPaid.push(...end.tasksPaid);
         ended = { tasksPaid: end.tasksPaid };
@@ -538,6 +544,7 @@ export function recordTownAnswer(line: TownLine, outcome: LineOutcome, now: numb
     }
   }
   const saved = next === before ? true : write(next, now);
+  if (conv) for (const k of paidToday) notePaidToday(k, conv.placeId, now);
   const progress = loadTownProgress();
 
   try {
@@ -952,8 +959,10 @@ export function recordEpisodeGist(right: boolean, passes: number, now: number = 
   const device = townDevice();
   const firstToday = !metToday(before, run.episode.placeId, now);
   const eff = applyEpisodeGist(before, run.episode, run.mode, right, passes, now, device);
-  const after = run.mode === 'relisten' && eff.progress !== before ? applyHello(eff.progress, run.episode.placeId, firstToday, device).progress : eff.progress;
+  const hello = run.mode === 'relisten' && eff.progress !== before ? applyHello(eff.progress, run.episode.placeId, firstToday, device) : null;
+  const after = hello ? hello.progress : eff.progress;
   const saved = after === before ? true : write(after, now);
+  if (hello?.paid) notePaidToday('met', run.episode.placeId, now);
   const progress = loadTownProgress();
   try {
     recordAttempt({ at: now, module: 'town', itemId: `${run.episode.id}:gist`, correct: right, seen: [], missed: [] });
@@ -1101,8 +1110,10 @@ export function finishTownEpisode(now: number = Date.now()): TownEpisodeResult |
   const device = townDevice();
   const firstToday = !metToday(before, run.episode.placeId, now);
   const eff = applyEpisodeFinish(before, run.episode, run.outcomes.filter((o) => o !== 'wrong').length + earlier(run, before).right, now, device);
-  const after = eff.progress !== before ? applyHello(eff.progress, run.episode.placeId, firstToday, device).progress : eff.progress;
+  const hello = eff.progress !== before ? applyHello(eff.progress, run.episode.placeId, firstToday, device) : null;
+  const after = hello ? hello.progress : eff.progress;
   if (after !== before) write(after, now);
+  if (hello?.paid) notePaidToday('met', run.episode.placeId, now);
   const progress = loadTownProgress();
   const earned = eff.reward + eff.tasksPaid.reduce((sum, t) => sum + t.reward, 0);
   run.tasks.push(...eff.tasksPaid);
@@ -1146,6 +1157,7 @@ export function giveTownGift(placeId: string, giftId: string, now: number = Date
   const r = giveGift(before, placeId, giftId, now, townDevice(), pays);
   if (!r.ok) return r;
   const w = commitTown(r.progress, now);
+  notePaidToday('gift', placeId, now);
   const progress = loadTownProgress();
   return { ok: true, taste: r.taste, points: r.points, reaction: r.reaction, friendBefore: friendPoints(before, placeId), friendAfter: friendPoints(progress, placeId), celebrations: w.celebrations, saved: w.saved };
 }

@@ -9,6 +9,8 @@ import { reloadReview } from './core/review/api';
 import { getSettings, reloadSettings } from './core/settings';
 import { reloadStats } from './core/stats';
 import { applyGameResetHere } from './core/town/gameReset';
+// the relationship and mood rules count game days: the story's clock, installed before anything reads them
+import './core/town/storyLedger';
 import { freshGameTownUi } from './features/town/townUi';
 import { applyTheme } from './core/theme';
 import { i18nMisses } from './i18n';

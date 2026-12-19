@@ -7,9 +7,14 @@
 // What moves with it: everything that reads the hour (./sky.ts gameMinutes / gameHour / clockLabel and skyAt's hour,
 // hence the light, the sun, the HUD, Bay FM's time and forecast, Westbay's opening hours, the phone's call-back
 // deadlines, the jobs' appointments). What does NOT: the weather (its stretches are the real time's on every machine:
-// sleeping never dodges the rain), and anything counted per REAL day or that pays (the daily tasks and allowances, a
-// chapter a day, the office's word of the game day, the hideout's rest of the hour): those read the real time, so a
-// sleep is never a way to a new day's rewards (tested: gameClock.test.ts).
+// sleeping never dodges the rain), and anything counted per REAL day or that pays (the daily tasks and allowances, the
+// office's word of the game day, the hideout's rest of the hour, an episode's re-listen): those read the real time, so
+// a sleep is never a way to a new day's rewards (tested: gameClock.test.ts).
+//
+// The relationship and mood rules count GAME days (owner 2026-12-19, docs/town.md §48): not by this clock directly (it is
+// this machine's own) but by the story's clock (./storyClock.ts, ./storyLedger.ts), which writes down when each game
+// day began here and on the learner's other machines. A sleep across midnight begins a day there too ("talk it over
+// tomorrow" ends), at most one a real hour (SLEEP_EVERY_MS); what it brings is a day of the story, never pay.
 //
 // Stored per browser (KEYS.gameClock, device-local: never synced, never in a backup). The rule "once a real hour" is a
 // guess against abuse.
