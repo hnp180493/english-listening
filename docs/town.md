@@ -4830,7 +4830,9 @@ guess until somebody plays it.
 5. **Waiting for an hour: "Ngủ tới tối / tới sáng" (built 2026-11-27).** The one way into the game's time is
    `core/town/gameClock.ts gameNow(real)`: the real time plus THIS machine's offset, set by a sleep in the hideout
    (`HideoutPanel.tsx`: "Ngủ tới tối" by day, to 18:00; "Ngủ tới sáng" in the evening and the night, to 06:00; a dip to
-   dark, then the learner wakes; once a real hour, a guess; the heat goes too). The offset is a part of a game day,
+   dark, then the learner wakes; at any time, as often as the learner likes (owner 2026-12-19, it had been once a real
+   hour); the heat goes too). The part of the offset that comes back is a part of a game day (whole days beyond it,
+   from sleeps back to back or one from before dawn to the next morning, are skipped for good: `Shift.skip`),
    never negative, stored per browser (`KEYS.gameClock`, in DEVICE_LOCAL_KEYS: never synced, never in a backup), and
    ends by itself (`rejoinAt`) at the first moment, at least two game hours after the sleep, when the shared clock and
    the moved one show the same light (both night, or both day, the gold within a hair), so the jump back is not seen as
@@ -4865,7 +4867,7 @@ words, the radio's static, the slippery roads and the traffic follow the held sk
 
 **Not known.** Nobody has driven a wet road by hand (the feel of the slide is a guess), heard a broken bulletin or a
 muffled bench (the headless browser is mute), waited at a shut stall, or slept and watched the clock come back (the
-rule "once a real hour" and the two game hours before it may rejoin are guesses). Seen in pictures only
+two game hours before it may rejoin are a guess). Seen in pictures only
 (`.assets-try/previews/rules-*`, `hours-*`).
 
 ## 34. Assets after the office, and what opens a big job: fame and deposits (2026-11-27)

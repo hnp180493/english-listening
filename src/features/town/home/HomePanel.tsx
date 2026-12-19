@@ -389,12 +389,12 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
     acts.push({
       id: 'sleep',
       icon: sleeper.to === 'evening' ? MoonStar : Sunrise,
-      label: sleeper.wait > 0 ? tl`Ngủ được lại sau ${Math.ceil(sleeper.wait / 60_000)} phút` : sleeper.to === 'evening' ? 'Ngủ tới tối' : 'Ngủ tới sáng',
+      label: sleeper.to === 'evening' ? 'Ngủ tới tối' : 'Ngủ tới sáng',
       run: () => {
         home?.stand?.('home-bed');
         sleeper.sleep();
       },
-      off: sleeper.wait > 0 || sleeper.dip !== null,
+      off: sleeper.dip !== null,
     });
   if (uses.has('sleep'))
     acts.push({
@@ -405,7 +405,7 @@ export default function HomePanel({ sound, onReward, onClose, onOpen, home }: Ho
         home?.stand?.('home-bed');
         sleeper.sleepTomorrow();
       },
-      off: sleeper.wait > 0 || sleeper.dip !== null,
+      off: sleeper.dip !== null,
     });
   const shopAct: Act = { id: 'shop', icon: ShoppingBag, label: items.length === 0 ? 'Sắm đồ cho nhà' : 'Sắm thêm đồ', run: () => setView('shop') };
   // one primary: the first thing to do here (the family, a guest, the tape…), or furnishing an empty house
