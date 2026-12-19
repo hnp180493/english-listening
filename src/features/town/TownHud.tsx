@@ -291,6 +291,7 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
             type="button"
             className="town-pill town-hud-btn town-hud-icon"
             onClick={onFull}
+            data-stage-full=""
             // 'Thu nhỏ' is "Zoom out" on the map: here it leaves full screen
             aria-label={full ? (getLang() === 'en' ? 'Exit full screen' : 'Thu nhỏ') : 'Toàn màn hình'}
             title={full ? 'Thu nhỏ (F11)' : 'Toàn màn hình'}

@@ -605,12 +605,22 @@ export function confrontNow(life: TownLife, now: number): string[] | null {
  * While dating: how things stand after they walked out of the learner's house (a quarrel 'home' not made up there, ./romance
  * homeQuarrelStep): 'wait' the rest of that day, 'cold' from the next day, then the 'apology'; null once it is mended.
  */
+/**
+ * Whether a new day began between a quarrel at home and now: the real date here (pure, the tests); the app adds the
+ * game's day (./maxClock installHomeAngerDays: owner 2026-12-19, "qua ngày mới rồi sao vẫn không nói được?" → "tính
+ * ngày game"), so a sleep past midnight or a game day gone by counts as "tomorrow" too.
+ */
+let newDaySince = (at: number, now: number): boolean => townDay(at) < townDay(now);
+export function setHomeAngerDays(fn: ((at: number, now: number) => boolean) | null): void {
+  newDaySince = fn ?? ((at, now) => townDay(at) < townDay(now));
+}
+
 export function homeAngerOf(u: Union | null | undefined, now: number): 'wait' | 'cold' | 'apology' | null {
   if (!u || u.stage !== 'dating') return null;
   const q = last(u.log, (e) => e.kind === 'quarrel' && e.o === 'home');
   if (!q || q.ok || u.log.some((e) => e.kind === 'apology' && e.at > q.at)) return null;
   if (u.log.some((e) => e.kind === 'cold' && e.at > q.at)) return 'apology';
-  return townDay(q.at) < townDay(now) ? 'cold' : 'wait';
+  return newDaySince(q.at, now) ? 'cold' : 'wait';
 }
 
 /** Until when (ms) somebody keeps their distance after a group scene (0: they do not). */

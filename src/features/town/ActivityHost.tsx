@@ -1,5 +1,7 @@
 import { Suspense, useEffect, useId, useRef } from 'react';
 import { LoaderCircle, X } from 'lucide-react';
+import { SheetWideButton } from './SheetWide';
+import { useTownUi } from './townUi';
 import { Icon } from '../../components/Icon';
 import { PANELS } from './activities/registry';
 import { FishStageContext, type FishStage } from './activities/stageLink';
@@ -38,10 +40,11 @@ export default function ActivityHost({ id, onClose, onReward, sound, onFish, flo
   }, [id, onFish]);
   const info = ACTIVITIES.find((a) => a.id === id);
   const Panel = PANELS[id];
+  const wide = useTownUi().chatWide && id === 'chat';
   return (
     <aside
       ref={boxRef}
-      className="town-build town-activity-sheet"
+      className={'town-build town-activity-sheet' + (wide ? ' is-wide' : '')}
       role="dialog"
       data-floating={floating || undefined}
       data-side-panel={floating || undefined}
@@ -52,6 +55,7 @@ export default function ActivityHost({ id, onClose, onReward, sound, onFish, flo
         <h2 id={titleId} className="town-build-title">
           {info?.name ?? (id === 'listen' ? listenTitle(focus) : id === 'season' ? 'Chuyện dài ở Westbay' : id)}
         </h2>
+        {id === 'chat' && <SheetWideButton />}
         <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={onClose} aria-label="Đóng" title="Đóng (Esc)">
           <Icon icon={X} size={18} />
         </button>

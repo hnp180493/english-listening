@@ -1034,6 +1034,8 @@ const page: Record<string, string> = {
   'Làm việc khác trong lúc chờ': 'Do something else while you wait',
   'Sửa xe móp, kéo xe chết máy về': 'Fix dented cars, tow a dead one back',
   'Thân mật (Q)': 'Affection (Q)',
+  'Thu nhỏ khung chat': 'Shrink the chat',
+  'Phóng to khung chat': 'Widen the chat',
 };
 
 export default page;

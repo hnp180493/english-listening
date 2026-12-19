@@ -90,6 +90,7 @@ import StopPanel from '../streets/StopPanel';
 import TumblePanel from '../streets/TumblePanel';
 import LaneShout from '../streets/LaneShout';
 import FightPanel from '../streets/FightPanel';
+import { SheetWideButton } from '../SheetWide';
 import { townPlayKeyOf, useShortcutPrefs } from '../../../core/shortcuts';
 import { clearTumble, setTumbleFree, useTumble } from '../streets/tumble';
 import { boardAmbulance, clearAmbulanceAsk, useAmbulanceAsk } from '../streets/ambulanceRide';
@@ -1123,6 +1124,7 @@ export default function CityPage() {
                 type="button"
                 className="town-pill town-hud-btn town-hud-icon"
                 onClick={full.toggle}
+                data-stage-full=""
                 aria-label={full.full ? (getLang() === 'en' ? 'Exit full screen' : 'Thu nhỏ') : 'Toàn màn hình'}
                 title={full.full ? 'Thu nhỏ (F11)' : 'Toàn màn hình'}
               >
@@ -1409,7 +1411,7 @@ function CityActSheet({ sheet, sound, onReward, onClose, onOpen }: { sheet: { ke
   const Panel = PANELS[sheet.id];
   const name = ACTIVITIES.find((a) => a.id === sheet.id)?.name ?? '';
   return (
-    <CitySheet title={name} onClose={onClose}>
+    <CitySheet title={name} onClose={onClose} widen={sheet.id === 'chat'}>
       <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
         <Panel key={sheet.key} focus={sheet.focus} sound={sound} onReward={onReward} onClose={onClose} onOpen={onOpen} />
       </Suspense>
@@ -1422,16 +1424,18 @@ function CityActSheet({ sheet, sound, onReward, onClose, onOpen }: { sheet: { ke
  * `floating`: the city goes on under it (the vehicle's radio: ../scenes/rideRadio.ts), so it does not take the keyboard
  * from the stage (`data-floating`, ../stageKeys BLOCKING).
  */
-function CitySheet({ title, onClose, talk = false, floating = false, children }: { title: string; onClose: () => void; talk?: boolean; floating?: boolean; children: React.ReactNode }) {
+function CitySheet({ title, onClose, talk = false, floating = false, widen = false, children }: { title: string; onClose: () => void; talk?: boolean; floating?: boolean; widen?: boolean; children: React.ReactNode }) {
+  const wide = useTownUi().chatWide && widen;
   const boxRef = useRef<HTMLElement>(null);
   useEffect(() => {
     boxRef.current?.focus({ preventScroll: true });
   }, []);
   usePanelKeys(boxRef, onClose);
   return (
-    <aside ref={boxRef} className={'town-build town-activity-sheet' + (talk ? ' city-scene-sheet' : '')} role="dialog" data-floating={floating || undefined} data-side-panel={floating || undefined} aria-label={title} tabIndex={-1}>
+    <aside ref={boxRef} className={'town-build town-activity-sheet' + (talk ? ' city-scene-sheet' : '') + (wide ? ' is-wide' : '')} role="dialog" data-floating={floating || undefined} data-side-panel={floating || undefined} aria-label={title} tabIndex={-1}>
       <header className="town-build-head">
         <h2 className="town-build-title">{title}</h2>
+        {widen && <SheetWideButton />}
         <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={onClose} aria-label="Đóng" title="Đóng (Esc)">
           <Icon icon={X} size={18} />
         </button>

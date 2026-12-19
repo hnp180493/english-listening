@@ -13,6 +13,7 @@ import { lastAt, threadOf } from '../../core/chat/threads';
 import type { MistakeCat } from '../../core/chat/types';
 import { useTownLife } from '../../core/town/lifeStore';
 import { useTownProgress } from '../../core/town/store';
+import { useTownUi } from '../town/townUi';
 import { hrefFor } from '../../core/nav';
 import { Portrait } from '../town/art';
 import type { PlaceId } from '../../data/townWorld';
@@ -39,6 +40,7 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
   const people = useMemo(() => chatPeople(progress, life, now), [progress, life, now]);
   const [open, setOpen] = useState<string | null>(() => (focus && people.includes(focus) ? focus : null));
   const [summary, setSummary] = useState<ChatVisit | null>(null);
+  const chatWide = useTownUi().chatWide;
   const homeRef = useRef<HTMLDivElement>(null);
   // back from a chat: the list (and its summary) from the top, not where the chat was scrolled to
   useEffect(() => {
@@ -56,6 +58,43 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
         <a className="btn btn-primary" href={hrefFor('settings', { section: 'ai' })}>
           Mở Cài đặt AI
         </a>
+      </div>
+    );
+  }
+  // ⤢ on a wide screen (../town/SheetWide, owner 2026-12-19 "giống messenger này nè"): the people on the left, the
+  // chat on the right, over the whole stage. A phone keeps one at a time (the button is hidden there).
+  const split = chatWide && typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 721px)').matches;
+  if (split && people.length > 0) {
+    return (
+      <div className="chat-split">
+        <div ref={homeRef} className="chat-split-list">
+          {summary && <VisitSummary visit={summary} onClose={() => setSummary(null)} />}
+          <ContactList
+            people={people}
+            now={now}
+            active={open}
+            onOpen={(who) => {
+              setSummary(null);
+              setOpen(who);
+            }}
+            partners={chatPartners(life, now)}
+          />
+        </div>
+        <div className="chat-split-main">
+          {open ? (
+            <ChatThread
+              key={open}
+              who={open}
+              split
+              onBack={(visit) => {
+                setSummary(visit.sent > 0 ? visit : null);
+                setOpen(null);
+              }}
+            />
+          ) : (
+            <p className="chat-split-empty">Chọn một người bên trái để nhắn tin.</p>
+          )}
+        </div>
       </div>
     );
   }
@@ -91,7 +130,7 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
   );
 }
 
-function ContactList({ people, now, onOpen, partners }: { people: readonly string[]; now: number; onOpen: (who: string) => void; partners: readonly string[] }) {
+function ContactList({ people, now, onOpen, partners, active = null }: { people: readonly string[]; now: number; onOpen: (who: string) => void; partners: readonly string[]; active?: string | null }) {
   const threads = useChatThreads();
   const moods = useMoods(people);
   // the one(s) the learner is with first, then the latest chats, then the town's order
@@ -110,7 +149,7 @@ function ContactList({ people, now, onOpen, partners }: { people: readonly strin
         const unread = unreadCount(threads, who, now);
         return (
           <li key={who}>
-            <button type="button" className={'chat-contact' + (unread > 0 ? ' is-unread' : '')} onClick={() => onOpen(who)} aria-label={unread > 0 ? tl`${name}: ${unread} tin chưa đọc` : undefined}>
+            <button type="button" className={'chat-contact' + (unread > 0 ? ' is-unread' : '') + (active === who ? ' is-active' : '')} aria-current={active === who || undefined} onClick={() => onOpen(who)} aria-label={unread > 0 ? tl`${name}: ${unread} tin chưa đọc` : undefined}>
               <Portrait placeId={who as PlaceId} name={name} size={40} mood={calmFace(mood, last?.from === 'them' ? last.mood : undefined)} />
               <span className="chat-contact-text">
                 <span className="chat-contact-name">

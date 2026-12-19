@@ -50,9 +50,11 @@ export interface TownUi {
   visitTold: string;
   /** The quest list's re-listens row (QuestTracker) open: kept, so it is not folded again every time (owner 2026-12-14). */
   practiceOpen: boolean;
+  /** "Nhắn tin" fills the whole stage on a wide screen (the ⤢ beside ✕, owner 2026-12-19): kept for the next time. */
+  chatWide: boolean;
 }
 
-export const DEFAULT_TOWN_UI: TownUi = { sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: EMPTY_MENU, taught: [], visitTold: '', practiceOpen: false };
+export const DEFAULT_TOWN_UI: TownUi = { sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: EMPTY_MENU, taught: [], visitTold: '', practiceOpen: false, chatWide: false };
 
 const HI_ID = /^[a-z][a-z0-9-]{0,59}$/;
 
@@ -83,7 +85,7 @@ const parseTaught = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Se
 export function parseTownUi(raw: unknown): TownUi {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_TOWN_UI, hi: {}, said: {}, menu: parseMenuMemory(null), taught: [] };
   const r = raw as Record<string, unknown>;
-  return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true, cityVoice: r.cityVoice === 'browser' ? 'browser' : 'gemini', menu: parseMenuMemory(r.menu), taught: parseTaught(r.taught), visitTold: typeof r.visitTold === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.visitTold) ? r.visitTold : '', practiceOpen: r.practiceOpen === true };
+  return { sound: typeof r.sound === 'boolean' ? r.sound : DEFAULT_TOWN_UI.sound, welcomed: r.welcomed === true, greet: typeof r.greet === 'boolean' ? r.greet : DEFAULT_TOWN_UI.greet, hi: parseHi(r.hi), said: parseSaid(r.said), people: r.people === 'classic' ? 'classic' : 'anime', motion: 'code', ride: typeof r.ride === 'string' && HI_ID.test(r.ride) ? r.ride : '', homeHint: r.homeHint === true, cityVoice: r.cityVoice === 'browser' ? 'browser' : 'gemini', menu: parseMenuMemory(r.menu), taught: parseTaught(r.taught), visitTold: typeof r.visitTold === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.visitTold) ? r.visitTold : '', practiceOpen: r.practiceOpen === true, chatWide: r.chatWide === true };
 }
 
 /**
@@ -93,7 +95,7 @@ export function parseTownUi(raw: unknown): TownUi {
  */
 export function freshGameTownUi(raw: unknown): TownUi {
   const ui = parseTownUi(raw);
-  return { ...parseTownUi(null), sound: ui.sound, greet: ui.greet, people: ui.people, motion: ui.motion, cityVoice: ui.cityVoice, practiceOpen: ui.practiceOpen };
+  return { ...parseTownUi(null), sound: ui.sound, greet: ui.greet, people: ui.people, motion: ui.motion, cityVoice: ui.cityVoice, practiceOpen: ui.practiceOpen, chatWide: ui.chatWide };
 }
 
 let cache: TownUi | null = null;

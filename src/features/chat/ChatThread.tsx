@@ -62,7 +62,7 @@ interface Pending {
 
 const COUNT_FROM = 240;
 
-export default function ChatThread({ who, onBack }: { who: string; onBack: (visit: ChatVisit) => void }) {
+export default function ChatThread({ who, onBack, split = false }: { who: string; onBack: (visit: ChatVisit) => void; split?: boolean }) {
   const threads = useChatThreads();
   const notes = useWritingNotes();
   const msgs = threadOf(threads, who).msgs;
@@ -184,7 +184,8 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
   return (
     <div className="chat-thread">
       <header className="chat-head">
-        {/* from the memory view: back to the messages; else back to the people */}
+        {/* from the memory view: back to the messages; else back to the people (beside them already: none) */}
+        {(!split || showMemory) && (
         <button
           type="button"
           className="btn btn-ghost btn-sm btn-icon"
@@ -194,6 +195,7 @@ export default function ChatThread({ who, onBack }: { who: string; onBack: (visi
         >
           <Icon icon={ArrowLeft} size={18} />
         </button>
+        )}
         <Portrait placeId={who as PlaceId} name={name} size={36} mood={busy && !pending?.done ? 'thinking' : calmFace(mood, lastMood)} />
         <div className="chat-head-who">
           <h3 className="chat-head-name">{name}</h3>

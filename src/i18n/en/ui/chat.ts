@@ -51,6 +51,7 @@ const chat: Record<string, string> = {
   'Ảnh không gửi được.': 'The photo could not be sent.',
   '{}: {} tin chưa đọc': '{0}: {1} unread {1|message|messages}',
   'Đã xem': 'Seen',
+  'Chọn một người bên trái để nhắn tin.': 'Pick someone on the left to text.',
 };
 
 export default chat;

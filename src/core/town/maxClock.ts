@@ -4,7 +4,9 @@
 // machines, each machine's game clock is its own.
 
 import { KEYS, loadJSON, saveJSON } from '../storage';
-import { gameNow } from './gameClock';
+import { gameDay, gameNow } from './gameClock';
+import { setHomeAngerDays } from './drama';
+import { townDay } from './progress';
 import { eventId, type LifeEvent, type TownLife } from './life';
 import type { MaxClock } from './maxDrama';
 
@@ -46,3 +48,34 @@ export function liveMaxClock(real: number = Date.now(), atDoor = false): MaxCloc
   };
   return { game, seenAt, since: (e) => Math.max(0, game - seenAt(e)), atDoor };
 }
+
+// ───────────────────────── a quarrel at home: "tomorrow" by the game's day too ─────────────────────────
+// The game day this browser was on when a quarrel at home happened (keyed by its time; device-local like the stamps
+// above: the game clock is). A new game day after it (the clock's midnight, a sleep across it) ends the "wait".
+
+const quarrelKey = (at: number): string => `home-q:${at}`;
+
+/** Note the game day a quarrel at home happened on (its finisher calls it; a first read does it for an older one). */
+export function stampHomeQuarrel(at: number, real: number = Date.now()): void {
+  const stamps = load();
+  if (stamps[quarrelKey(at)] !== undefined) return;
+  stamps[quarrelKey(at)] = gameDay(real);
+  saveJSON(KEYS.maxStamps, stamps);
+}
+
+/** A new day since a quarrel at home: the real date, or the game's day on this browser. */
+export function homeAngerNewDay(at: number, now: number): boolean {
+  if (townDay(at) < townDay(now)) return true;
+  const day = load()[quarrelKey(at)];
+  if (day === undefined) {
+    stampHomeQuarrel(at, now);
+    return false;
+  }
+  return gameDay(now) > day;
+}
+
+/** Let ./drama homeAngerOf count game days (the app; the node tests keep the real date only). */
+export function installHomeAngerDays(): void {
+  setHomeAngerDays(homeAngerNewDay);
+}
+if (typeof window !== 'undefined') installHomeAngerDays();

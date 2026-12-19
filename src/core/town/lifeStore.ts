@@ -21,7 +21,7 @@ import { loadTownJobs } from './jobsStore';
 import { ADMIN } from '../admin';
 import { saturdayGuest } from './westbayVisit';
 import { ownsHome } from './home';
-import { liveMaxClock, stampSeen } from './maxClock';
+import { liveMaxClock, stampHomeQuarrel, stampSeen } from './maxClock';
 import { maxTick, maxShopNow, maxWrites, type MaxClock, type MaxPlayKey } from './maxDrama';
 import { AFFECTION_POINTS, affectionTarget, firstToday, withAffection } from './affection';
 
@@ -320,6 +320,7 @@ export function finishDrama(step: RomanceStep, result: DramaResult, now: number 
     case 'quarrel':
       if (step.cause === 'missed') add({ kind: 'missed' });
       add({ kind: 'quarrel', at: now + 1, o: step.cause, ok: result.ok });
+      if (step.cause === 'home' && !result.ok) stampHomeQuarrel(now + 1, now);
       break;
     case 'cold':
       add({ kind: 'cold', o: step.cause, ok: result.ok });
