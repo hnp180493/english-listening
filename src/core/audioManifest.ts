@@ -72,6 +72,13 @@ const KOKORO = new WeakMap<AudioManifest, Set<string>>();
 /** The TTS engine that made a shipped clip: 'kokoro' when its entry says so, else 'gemini' (every other clip). */
 export type ClipEngine = 'gemini' | 'kokoro';
 
+/**
+ * file → its entry's duration (ms), the clip's version in its URL (clipUrl). A clip made again (a bad cut redone) keeps
+ * its file name, but its duration moves, so its URL does too: Cloudflare and the browser may keep a clip for a long
+ * time (docs/custom-domain.md) without ever playing an old cut.
+ */
+const VERSIONS = new Map<string, string>();
+
 function add(out: Map<string, string>, key: unknown, entry: unknown, sources?: Record<string, number>, kokoro?: Set<string>): void {
   const file = fileOf(entry);
   if (typeof key !== 'string' || !KEY_RE.test(key) || !file) return;
@@ -86,6 +93,8 @@ function add(out: Map<string, string>, key: unknown, entry: unknown, sources?: R
     if (e?.eng === 'kokoro') kokoro.add(key);
     else kokoro.delete(key);
   }
+  const d = e?.d;
+  if (typeof d === 'number' && Number.isFinite(d) && d > 0) VERSIONS.set(name, String(Math.round(d)));
   out.set(key, name);
 }
 
@@ -130,9 +139,11 @@ export function parseAudioManifest(json: unknown): AudioManifest {
   return out;
 }
 
-/** URL of a clip file, relative to the page ("audio/<f>"). */
+/** URL of a clip file, relative to the page ("audio/<f>?v=<duration>"; no version on file://, the portable file). */
 export function clipUrl(file: string): string {
-  return AUDIO_DIR + file;
+  const v = VERSIONS.get(file);
+  const onDisk = typeof location !== 'undefined' && location.protocol === 'file:';
+  return AUDIO_DIR + file + (v && !onDisk ? `?v=${v}` : '');
 }
 
 // ───────────────────────────────────────────── loading (once per session)

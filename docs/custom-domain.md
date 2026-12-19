@@ -26,7 +26,21 @@ export default {
     if (url.pathname === PREFIX) return Response.redirect(`${url.origin}${PREFIX}/${url.search}`, 301);
     const headers = new Headers(req.headers);
     headers.delete('host');
-    const res = await fetch(ORIGIN + url.pathname + url.search, { method: req.method, headers, redirect: 'manual' });
+    // A clip asked with its version (?v=, its duration: core/audioManifest.ts clipUrl) never changes under that URL,
+    // so Cloudflare keeps it a month and the browser a year. A clip made again gets a new version, so a new URL.
+    // Only these: manifest.json and the app change with every deploy.
+    const clip = req.method === 'GET' && url.pathname.startsWith(PREFIX + '/audio/') && url.pathname.endsWith('.mp3') && url.searchParams.has('v');
+    const res = await fetch(ORIGIN + url.pathname + url.search, {
+      method: req.method,
+      headers,
+      redirect: 'manual',
+      ...(clip ? { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 2592000, '404': 60, '500-599': 0 } } } : {}),
+    });
+    if (clip && res.ok) {
+      const out = new Response(res.body, res);
+      out.headers.set('cache-control', 'public, max-age=31536000, immutable');
+      return out;
+    }
     // GitHub's own redirects (a folder without its slash) point at github.io: keep the learner on this domain
     const loc = res.headers.get('location');
     if (loc && loc.startsWith(ORIGIN + PREFIX)) {

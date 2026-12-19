@@ -53,7 +53,40 @@ export function spokenLetters(text) {
     })
     .replace(/\d+/g, (d) => ` ${numberWords(Number(d))} `)
     .toLowerCase()
+    .replace(/[’]/g, "'")
+    .replace(/\bcan't\b/g, 'cannot')
+    .replace(/\bwon't\b/g, 'will not')
+    .replace(/(\w)n't\b/g, '$1 not')
+    .replace(/[a-z]+(?:'[a-z]+)?/g, (w) => SAME_SAID[w.replace(/'/g, '')] ?? w)
     .replace(/[^a-z]/g, '')
+}
+
+/**
+ * Said the same, written differently (owner 2026-12-19: Whisper heard "scent" for "Sent.", "I don't know" for "I dunno.", and the
+ * whole pack was refused). A line and its transcript both go through this, so they meet; a THRESHOLD is not loosened, only these known
+ * pairs are equal. Kept small. "Noted?" heard as "No did?" is not here: a flap T is not a spelling, the owner listens to such lines.
+ */
+const SAME_SAID = {
+  dunno: 'do not no',
+  gonna: 'going to',
+  wanna: 'want to',
+  gotta: 'got to',
+  gimme: 'give me',
+  lemme: 'let me',
+  kinda: 'kind of',
+  sorta: 'sort of',
+  cuz: 'because',
+  ok: 'okay',
+  scent: 'sent',
+  cent: 'sent',
+  whole: 'hole',
+  buy: 'by',
+  bye: 'by',
+  hear: 'here',
+  know: 'no',
+  their: 'there',
+  theyre: 'there',
+  too: 'to',
 }
 
 /**

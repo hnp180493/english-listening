@@ -48,6 +48,7 @@ export {
   sanitizeAiConfig,
   saveAiConfig,
   setDefaultProvider,
+  NO_TEXT_PROVIDER,
   subscribeAiConfig,
   updateAiConfig,
   upsertProvider,
