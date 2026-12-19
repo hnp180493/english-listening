@@ -6,7 +6,7 @@
  *
  *   npm run dev                                   (in another terminal)
  *   npm run look                                  every shot into .look/<date-time>/
- *   npm run look -- --only night,flicker          some of them (groups: day, night, square, flicker, grow)
+ *   npm run look -- --only night,flicker          some of them (groups: day, night, square, flicker, grow, young)
  *   npm run look -- --worlds town                 one world (town = the village, city = Westbay)
  *   npm run look -- --out .look/before            a folder of your own (compare two runs side by side)
  *   … --gfx medium                                 the graphics level (default high; "min" is what a CPU gets)
@@ -19,7 +19,8 @@
  *
  * What it writes: one PNG per shot; `flicker-*.png`, a heat map of the pixels whose light went up and down again and
  * again over a still camera (white = steady, red = flips), and `report.json` with each sequence's numbers; and
- * `grow-*.png`, a contact sheet of the rise. A pixel that flips in more than half the frames while nothing moves there
+ * `grow-*.png`, a contact sheet of the rise; `town-young-*.png`, the village at noon for a learner who has earned only a
+ * little (0, 45, 125 xu: how much of it has grown, §49). A pixel that flips in more than half the frames while nothing moves there
  * is a flicker to look at; people walking and the sea's waves give a few flips, spread out.
  */
 import { spawn, spawnSync } from 'node:child_process';
@@ -36,7 +37,7 @@ const opt = (n, d) => {
 const BASE = opt('base', 'http://localhost:5173').replace(/\/$/, '');
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 const OUT = resolve(opt('out', join('.look', stamp)));
-const ONLY = new Set(opt('only', 'day,night,square,flicker,grow').split(','));
+const ONLY = new Set(opt('only', 'day,night,square,flicker,grow,young').split(','));
 const WORLDS = opt('worlds', 'town,city').split(',').filter((w) => w === 'town' || w === 'city');
 const GFX = opt('gfx', 'high');
 const W = +opt('w', 1280);
@@ -241,7 +242,8 @@ try {
   };
 
   const ALL = 99_999;
-  const whole = { town: 13, city: 13, told: 13 };
+  // every step watched (core/town/grow.ts GROW_STEPS: 20 of them since the village grows in corners, memory v2)
+  const whole = { town: 20, city: 20, told: 20, v: 2 };
   for (const world of WORLDS) {
     const need = ['day', 'night', 'square', 'flicker'].some((g) => ONLY.has(g) && !(g === 'square' && world === 'city'));
     if (!need) continue;
@@ -290,14 +292,27 @@ try {
     }
   }
 
+  if (ONLY.has('young') && WORLDS.includes('town')) {
+    // the village of a learner who has earned only a little: a first look in this browser (nothing rises), at noon
+    for (const earned of [0, 45, 125]) {
+      console.log('young: ' + earned + ' xu');
+      await seed({ earned, gfx: GFX, grow: { town: -1, city: -1, told: -1, v: 2 } });
+      await enter('town');
+      await hour(HOURS[1][1]);
+      await view('wide');
+      save(`town-young-${earned}-wide`, await shoot());
+    }
+  }
+
   if (ONLY.has('grow')) {
-    // a step reached but not watched in this browser: the village's beach huts (30 xu), Westbay's station district (60)
+    // a step reached but not watched in this browser: the village's market (20 xu: its stalls, lanterns and trees),
+    // Westbay's station district (60)
     for (const [world, earned, seen] of [
-      ['town', 30, 2],
-      ['city', 60, 3],
+      ['town', 20, 3],
+      ['city', 60, 6],
     ]) {
       console.log('grow: ' + world);
-      await seed({ earned, gfx: GFX, grow: { town: seen, city: seen, told: seen } });
+      await seed({ earned, gfx: GFX, grow: { town: seen, city: seen, told: seen, v: 2 } });
       await send('Page.navigate', { url: BASE + '/#/town?r=soft' + (world === 'city' ? '&at=city' : '') });
       // from the first frame on: the town waits 1.5 s with the learner free, then the camera goes and the step rises
       const shots = [];
@@ -326,6 +341,9 @@ try {
   } catch {
     // gone
   }
+} catch (e) {
+  if (report.errors.length) console.error('console errors:\n' + report.errors.slice(0, 12).join('\n'));
+  throw e;
 } finally {
   try {
     ws?.close();

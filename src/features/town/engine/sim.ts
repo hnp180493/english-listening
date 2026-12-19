@@ -16,6 +16,7 @@ import type { MoodSign } from '../../../core/town/moodEffects';
 import { BODY_RADIUS, distanceTo, inside as isInside, pushOut, walkWorld, type WalkState } from '../../../core/town/colliders';
 import type { CropStage } from '../../../core/town/farm';
 import { canStep, findPath, lineFits, nearestWalkable, NEIGHBOURS, onDeck, onLand, sameTile, shoreStop, solidsNear, STEP_STRAIGHT, walkable, WATER, waterEdge } from '../../../core/town/map';
+import { GROW_ALL, standStep } from '../../../core/town/grow';
 import { TOWN_WORLD, type ActivitySpot, type Collider, type ActivitySpotId, type PlaceId, type Seat, type Tile, type TownWorld, type WorldPlace } from '../../../data/townWorld';
 import { extraDecorSpots } from './extraDecor';
 import { GARAGE_DECOR, GARAGE_HALF } from '../../../data/city/garageShop';
@@ -1765,6 +1766,8 @@ export class TownSim {
   /** What is held: seats, chat spots, places to stand, by key → who holds it. */
   private claims = new Map<string, string>();
   private decorations = new Set<string>();
+  /** The steps the town has grown (core/town/grow.ts): nobody stands at a stall of a corner not come yet. */
+  private grown = GROW_ALL;
   /** The resident the main button suggests: never goes inside (the player is sent to them). */
   private hinted: PlaceId | null = null;
   /** Per place: what floats over their head (story / relisten → they wait at the talk's spot, not out on an errand). */
@@ -1911,6 +1914,7 @@ export class TownSim {
     this.built = new Set(state.built);
     this.sites = state.sites ? new Set(state.sites) : null;
     this.decorations = new Set(state.decorations);
+    this.grown = state.grown ?? GROW_ALL;
     if (state.marker) this.markers = state.marker;
     if (state.meet) this.meet = state.meet;
     const walk: WalkState = { built: state.built, sites: state.sites, decorations: state.decorations, extraDecor: state.extraDecor, grown: state.grown };
@@ -3905,6 +3909,9 @@ export class TownSim {
     if (!L) return false;
     const id = r.place.id;
     const has = (needs?: string) => !needs || this.decorations.has(needs);
+    // (a stall or a planter of a corner of the village not grown yet: core/town/grow.ts standStep)
+    const grown = this.grown;
+    const there = (at: Tile) => grown >= GROW_ALL || standStep(this.base, at) <= grown;
     let d: Doing | null = null;
     let mate: { q: Resident; d: Doing } | null = null;
     switch (kind) {
@@ -3961,7 +3968,7 @@ export class TownSim {
       case 'fish':
       case 'read':
       case 'shop': {
-        const free = L[kind].map((s, i) => ({ s, i })).filter(({ s, i }) => has(s.needs) && this.standable(s.at, r, `${kind}:${i}`));
+        const free = L[kind].map((s, i) => ({ s, i })).filter(({ s, i }) => has(s.needs) && there(s.at) && this.standable(s.at, r, `${kind}:${i}`));
         const c = this.pick(free);
         if (!c) return false;
         d = { kind, at: { ...c.s.at }, oct: c.s.oct, claim: `${kind}:${c.i}`, until: 0, arrived: false };
