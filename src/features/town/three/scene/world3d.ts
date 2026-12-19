@@ -8,7 +8,7 @@ import { BUS_THING, groundHeight, type ActivitySpotId, type PlaceId, type TownWo
 import { extraDecorSpots } from '../../engine/extraDecor';
 import type { StageState } from '../../engine/sim';
 import { hash2, middleOf } from './coords';
-import { cropsKey, fireflySpots, lamps, layoutKey, lotState, mapTrees, natureOf, nearestLamps, tufts, type Lamp, type TreeSpot } from './layout';
+import { cropsKey, fireflySpots, lamps, layoutKey, lotState, mapTrees, mapTreeSteps, natureOf, nearestLamps, tufts, type Lamp, type TreeSpot } from './layout';
 import { CABLE_ORDER, makeMaterials, type Materials } from './materials';
 import { Merge, shapes } from './merge';
 import { buildTrees, buildTufts, type Nature } from './nature';
@@ -20,7 +20,7 @@ import { buildStreetFurniture } from './streetFurniture';
 import { buildAvenueLamps, buildLampPools } from './avenues3d';
 import { heroLights } from './landmarks';
 import { buildGrowLandmarks, heroStep } from './grow3d';
-import { GROW_ALL, GROW_STEPS, growWorldOf, sceneryStepsOf } from '../../../../core/town/grow';
+import { furnitureStepsOf, GROW_ALL, GROW_STEPS, growWorldOf, propStepsOf, sceneryStepsOf } from '../../../../core/town/grow';
 import { avenueSpots } from '../../../../core/town/avenueSpots';
 import { buildTerrain, type Terrain } from './terrain';
 import { buildBackdrop, type Backdrop } from './backdrop';
@@ -165,6 +165,14 @@ export class TownScene {
   /** Where the camera was and how far off trees turn to their far shape (setView), for nature made later. */
   private view: { cam: { x: number; y: number; z: number }; far: number } | null = null;
   private lotTrees: Nature | null = null;
+  /**
+   * The village's trees come with its corners (core/town/grow.ts treeStep): the map's trees are drawn as far as the
+   * town has grown when the page opened (`treesFor`: the step they were built for, GROW_ALL = all of them), and the
+   * trees of a corner rising now in a few clusters of their own (`risingTrees`, gone at the next layout).
+   */
+  private treesFor = GROW_ALL;
+  private treeSteps: number[] | null = null;
+  private risingTrees: Nature[] = [];
   private layoutFor = '';
   /** Geometry made for this layout only (the stones of empty lots). */
   private dynGeos: BufferGeometry[] = [];
@@ -449,7 +457,12 @@ export class TownScene {
     }
     const station = state.built.includes('station');
     const props = this.reuse('props:' + station, () => buildProps(world, station)) as Piece[];
-    for (const pc of props) pieces.push({ piece: pc, prop: pc.index });
+    // as far as the town has grown with the xu earned (core/town/grow.ts): the village's lanterns, signs and stalls
+    // come with their corner; one of a corner rising now is added with the rest of its step below
+    const grown = Math.max(0, Math.min(GROW_ALL, state.grown ?? GROW_ALL));
+    const risen = Math.max(0, Math.min(grown, state.risen ?? grown));
+    const propSteps = propStepsOf(world);
+    for (const pc of props) if (propSteps[pc.index] <= risen) pieces.push({ piece: pc, prop: pc.index });
     const propBuilt = new Map<number, Built>();
     for (const { piece, prop } of pieces) {
       const b = add(piece, '', 0, world.props[prop]?.kind !== 'pier');
@@ -466,9 +479,9 @@ export class TownScene {
     // the scenery: the barn, the well, hay bales, fences, hedges, stones, bushes, ducks; Westbay's blocks, its hero
     // buildings and sea landmarks. As far as the town has grown with the xu earned (core/town/grow.ts): the steps seen
     // before are merged, a step rising now has pieces of its own (pop 'grow:<step>', engine3d grow) until the next visit
-    const grown = Math.max(0, Math.min(GROW_ALL, state.grown ?? GROW_ALL));
-    const risen = Math.max(0, Math.min(grown, state.risen ?? grown));
     const steps = sceneryStepsOf(world);
+    this.growTrees(risen);
+    const furnitureSteps = furnitureStepsOf(world);
     const scenery = this.reuse('scenery:' + risen, () => buildScenery(world, risen < GROW_ALL ? (i) => steps[i] <= risen : undefined)) as Piece[];
     for (const pc of scenery) add(pc, '', 0);
     for (const pc of this.reuse('landmarks:' + risen, () => buildGrowLandmarks(world, (k) => k <= risen, false)) as Piece[]) this.addMark(add(pc, '', 0, false));
@@ -478,15 +491,22 @@ export class TownScene {
       if (GROW_STEPS[k - 1].world !== gw) continue;
       const own = this.reuse('scenery+' + k, () => buildScenery(world, (i) => steps[i] === k)) as Piece[];
       const marks = this.reuse('landmarks+' + k, () => buildGrowLandmarks(world, (s) => s === k, true)) as Piece[];
+      // the village's: its lanterns, signs and stalls, its street things, its trees (in a few clusters)
+      const things = props.filter((pc) => propSteps[pc.index] === k);
+      const street = furnitureSteps.includes(k) ? (this.reuse('furniture+' + k, () => buildStreetFurniture(world, (i) => furnitureSteps[i] === k)) as Piece[]) : [];
+      const groves = this.risingGroves(k);
       fresh.push(...own);
       // nearest the middle of the step first, then outwards
-      const all = [...own.map((pc) => ({ pc, mark: false })), ...marks.map((pc) => ({ pc, mark: true }))];
-      const cx = all.reduce((a, e) => a + e.pc.x, 0) / Math.max(1, all.length);
-      const cz = all.reduce((a, e) => a + e.pc.z, 0) / Math.max(1, all.length);
-      all.sort((a, b) => Math.hypot(a.pc.x - cx, a.pc.z - cz) - Math.hypot(b.pc.x - cx, b.pc.z - cz));
+      type Up = { x: number; z: number; rise: (index: number) => Built | null; mark: boolean };
+      const piece = (pc: Piece, mark: boolean): Up => ({ x: pc.x, z: pc.z, mark, rise: (i) => add(pc, 'grow:' + k, i, !mark) });
+      const all: Up[] = [...own.map((pc) => piece(pc, false)), ...things.map((pc) => piece(pc, false)), ...street.map((pc) => piece(pc, false)), ...marks.map((pc) => piece(pc, true))];
+      for (const g of groves) all.push({ x: g.x, z: g.z, mark: false, rise: (i) => this.addGrove(g, 'grow:' + k, i) });
+      const cx = all.reduce((a, e) => a + e.x, 0) / Math.max(1, all.length);
+      const cz = all.reduce((a, e) => a + e.z, 0) / Math.max(1, all.length);
+      all.sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz));
       // (the engine keeps a step's pop for about a dozen pieces' stagger: the rest rise with the twelfth)
       all.forEach((e, i) => {
-        const b = add(e.pc, 'grow:' + k, Math.min(i, 11), !e.mark);
+        const b = e.rise(Math.min(i, 11));
         if (b) b.rise = true;
         if (e.mark) this.addMark(b);
       });
@@ -501,7 +521,8 @@ export class TownScene {
     const lit = cityLightLook(boxes, world.size);
     if (lit) this.mats.shared.cityLight.at.value.set(lit[0], lit[1], lit[2], lit[3]);
     // the street furniture: bins, bike racks, post boxes, crates… merged by chunks (streetFurniture.ts)
-    for (const pc of this.reuse('furniture', () => buildStreetFurniture(world)) as Piece[]) add(pc, '', 0);
+    const furnitureCut = furnitureSteps.some((k) => k > risen) ? risen : GROW_ALL;
+    for (const pc of this.reuse('furniture:' + furnitureCut, () => buildStreetFurniture(world, furnitureCut < GROW_ALL ? (i) => furnitureSteps[i] <= furnitureCut : undefined)) as Piece[]) add(pc, '', 0);
     // Westbay's avenue lamps (avenues.ts): rows along the main streets, merged by chunks
     for (const pc of this.reuse('avenue-lamps', () => buildAvenueLamps(world)) as Piece[]) add(pc, '', 0);
     this.activities.clear();
@@ -551,6 +572,68 @@ export class TownScene {
     this.lightsAt = -1;
     this.prune();
     return true;
+  }
+
+  /**
+   * The map's trees as far as the town had grown when the page opened (`risen`): built again only when that cut
+   * changes what is drawn (never for Westbay, whose trees are always there). At full growth they are the very same
+   * cells as before: the draw calls are those of a town that does not grow.
+   */
+  private growTrees(risen: number): void {
+    const steps = (this.treeSteps ??= mapTreeSteps(this.world));
+    const cut = steps.some((k) => k > risen) ? risen : GROW_ALL;
+    if (cut === this.treesFor) return;
+    this.treesFor = cut;
+    this.staticGroup.remove(this.trees.group);
+    this.trees.dispose();
+    const all = mapTrees(this.world);
+    const kept = cut < GROW_ALL ? all.filter((_, i) => steps[i] <= cut) : all;
+    this.trees = buildTrees([...kept, ...avenueSpots(this.world).trees], this.mats, true, this.lift);
+    this.trees.setShare?.(this.gfxTrees);
+    if (this.view) this.trees.lod?.(this.view.cam, this.view.far);
+    this.staticGroup.add(this.trees.group);
+  }
+
+  /** The trees of step `k` in up to six clusters, nearest the middle first (each rises as one piece). */
+  private risingGroves(k: number): { x: number; z: number; spots: TreeSpot[] }[] {
+    const steps = (this.treeSteps ??= mapTreeSteps(this.world));
+    const spots = mapTrees(this.world).filter((_, i) => steps[i] === k);
+    if (spots.length === 0) return [];
+    // by angle round their middle: each cluster a slice of the corner, so the trees come up as a ring going round
+    const cx = spots.reduce((a, t) => a + t.x, 0) / spots.length;
+    const cz = spots.reduce((a, t) => a + t.z, 0) / spots.length;
+    const n = Math.min(6, Math.ceil(spots.length / 6));
+    const out = Array.from({ length: n }, () => ({ x: 0, z: 0, spots: [] as TreeSpot[] }));
+    for (const t of spots) {
+      const a = (Math.atan2(t.z - cz, t.x - cx) + Math.PI) / (Math.PI * 2);
+      out[Math.min(n - 1, Math.floor(a * n))].spots.push(t);
+    }
+    return out
+      .filter((g) => g.spots.length > 0)
+      .map((g) => ({ spots: g.spots, x: g.spots.reduce((a, t) => a + t.x, 0) / g.spots.length, z: g.spots.reduce((a, t) => a + t.z, 0) / g.spots.length }));
+  }
+
+  /** A cluster of trees rising with its step: its own few instanced meshes, under one object that grows up out of the ground. */
+  private addGrove(g: { x: number; z: number; spots: TreeSpot[] }, pop: string, index: number): Built {
+    const nature = buildTrees(g.spots, this.mats, this.castShadows, this.lift);
+    nature.setShare?.(this.gfxTrees);
+    this.risingTrees.push(nature);
+    const y = this.lift(g.x, g.z);
+    const obj = new Group();
+    obj.position.set(g.x, y, g.z);
+    nature.group.position.set(-g.x, -y, -g.z);
+    obj.add(nature.group);
+    this.dynamicGroup.add(obj);
+    let hx = 0.5;
+    let hz = 0.5;
+    for (const t of g.spots) {
+      hx = Math.max(hx, Math.abs(t.x - g.x) + 0.5);
+      hz = Math.max(hz, Math.abs(t.z - g.z) + 0.5);
+    }
+    const height = 2;
+    const b: Built = { obj, pop, index, body: null, height, box: { min: { x: g.x - hx, y, z: g.z - hz }, max: { x: g.x + hx, y: y + height, z: g.z + hz } } };
+    this.built.push(b);
+    return b;
   }
 
   /** The models for `key`: kept ones, or made now (and kept). */
@@ -628,6 +711,8 @@ export class TownScene {
     this.dynGeos = [];
     this.lotTrees?.dispose();
     this.lotTrees = null;
+    for (const n of this.risingTrees) n.dispose();
+    this.risingTrees = [];
     this.dynamicGroup.clear();
     this.built = [];
   }
@@ -644,6 +729,7 @@ export class TownScene {
     this.mats.shared.facadeLite.value = f.facadeLite ? 1 : 0;
     this.trees.setShare?.(f.treeShare);
     this.lotTrees?.setShare?.(f.treeShare);
+    for (const n of this.risingTrees) n.setShare?.(f.treeShare);
     this.applySea();
     // the grade is in the uniforms set by setWeather: set them again now
     this.setWeather(this.cloudNow, this.glowNow);
