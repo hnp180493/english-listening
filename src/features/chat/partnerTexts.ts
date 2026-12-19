@@ -5,7 +5,7 @@
 // due. One due message, one request: the next time is set before it; a failure waits for the next time.
 
 import { appendMessages } from '../../core/chat/store';
-import { PARTNER_MIN_GAP_MS, loadPartnerSchedule, markPartnerWrote, nextPartnerTextAt, partnerScheduleFix, partnerTextDue, setPartnerNext, threadBusy, writePartnerText } from '../../core/chat/partnerText';
+import { PARTNER_MIN_GAP_MS, loadPartnerSchedule, markPartnerWrote, nextPartnerTextAt, partnerScheduleFix, partnerTextDue, setPartnerNext, threadBusy, waitsForReply, writePartnerText } from '../../core/chat/partnerText';
 import { loadChatThreads } from '../../core/chat/store';
 import { threadOf } from '../../core/chat/threads';
 import type { ChatMsg } from '../../core/chat/types';
@@ -18,10 +18,10 @@ import { buildChatContext } from './context';
 import { chatExes, chatPartners } from './access';
 
 /** The thread with `who` as it is now (synced from every machine): whether they ever texted, when each side last wrote. */
-function threadState(who: string): { texted: boolean; last: { me?: number; them?: number } } {
+function threadState(who: string): { texted: boolean; waits: boolean; last: { me?: number; them?: number } } {
   const msgs = threadOf(loadChatThreads(), who).msgs;
   const lastOf = (from: 'me' | 'them') => [...msgs].reverse().find((m) => m.from === from)?.at;
-  return { texted: msgs.some((m) => m.from === 'them'), last: { me: lastOf('me'), them: lastOf('them') } };
+  return { texted: msgs.some((m) => m.from === 'them'), waits: waitsForReply(msgs), last: { me: lastOf('me'), them: lastOf('them') } };
 }
 
 /** Who texts first: the partner(s), then the exes (far less often). */
@@ -46,7 +46,10 @@ let running = false;
 export function partnerTextsDue(life: TownLife, now: number): boolean {
   const game = gameNow(now);
   const s = loadPartnerSchedule();
-  return texters(life, now).some(({ who, ex }) => partnerScheduleFix(s, who, ex, game, Math.random, threadState(who).texted) !== null || dueByMood(s, who, game, now));
+  return texters(life, now).some(({ who, ex }) => {
+    const t = threadState(who);
+    return partnerScheduleFix(s, who, ex, game, Math.random, t.texted) !== null || (!t.waits && dueByMood(s, who, game, now));
+  });
 }
 
 /** Writes the due partner texts (one request each) and gives back what was written. Failures are quiet. */
@@ -68,6 +71,8 @@ export async function sendDuePartnerTexts(progress: TownProgress, life: TownLife
       // a conversation a moment ago (here or on another machine): the text WAITS until it is over (a few minutes), it is
       // not dropped; her replies count as conversation too, so it never comes on top of a chat that just ended
       if (threadBusy(t.last, Date.now())) continue;
+      // their own last text is still unanswered: no second one on top (it stays due and comes after the learner writes)
+      if (t.waits) continue;
       // moved on first: one due message, one request, even if the page asks again at once
       setPartnerNext(who, nextPartnerTextAt(game, Math.random, ex));
       const ctx = buildChatContext(who, progress, life, now);

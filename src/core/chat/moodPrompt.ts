@@ -109,6 +109,22 @@ const TEMPER_LINE: Readonly<Record<Temper, string>> = {
 
 const CROSS: ReadonlySet<MoodKind> = new Set(['angry', 'hurt', 'sulking', 'jealous']);
 
+/**
+ * The same feeling said again at the END of the prompt, after the general style rules ("stay warm", "stay friendly"),
+ * which the model otherwise followed over it (owner 2026-12-19: Lily angry about the visit to the learner's home chatted
+ * about Pip and her sandwich, then would not be hugged in town). Only when they are cross and answer a message.
+ */
+export function feelingReminder(f: Feeling | undefined, you: string, answer: boolean): string[] {
+  if (!f || !answer || !(CROSS.has(f.mood) || f.mood === 'heartbroken')) return [];
+  return [
+    '',
+    'BEFORE YOU WRITE, REMEMBER HOW YOU FEEL (this goes before every "warm", "friendly" or "light" rule above):',
+    `- You are ${LEVEL[f.strength]} ${WORD[f.mood]}, because ${f.because}. It shows in this text: ${TEXTS[f.mood] ?? 'short, no warmth you do not feel.'}`,
+    `- Do not chat about your day, do not make plans or invite ${you} over as if nothing happened, no sweet words back, no jokes. A nice message from ${you} is not an apology.`,
+    `- Until it is really made up (${f.mend ? "in this chat or " : ""}face to face in town) you keep your distance in town too: no hugs. Being in a relationship makes it hurt more, not less.`,
+  ];
+}
+
 /** The block of the system prompt (none when calm). `answer`: they answer a message (else they write first). */
 export function feelingLines(f: Feeling | undefined, you: string, answer: boolean): string[] {
   if (!f) return [];

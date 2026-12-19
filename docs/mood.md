@@ -60,6 +60,8 @@ learner takes a partner (2 days) or a close friend (8 hearts, 4 days).
 
 ## 4. In the chat
 
+The feeling is said twice in the chat prompt: in HOW YOU FEEL, and again at the end (`feelingReminder`, cross moods only), after the general "warm / friendly" style rules the model otherwise followed over it (owner 2026-12-19: Lily, angry about the visit home, chatted about her sandwich, then refused a hug in town). A partner is told to text like one, and nobody starts a text with the learner's name ("thảo mai").
+
 - A quiet line under the name with the reason; in the people list the mood's word in place of nothing. Calm: nothing.
 - A large face beside a reply only where the GROUP of the face changes (`core/chat/rhythm.ts faceChanges`).
 - The AI may return any of the 27 faces (`readMood` takes near words; anything else is `neutral`). Old messages load.

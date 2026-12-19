@@ -8,7 +8,7 @@ import { parseJsonLoose } from '../ai/schema';
 import { getLang } from '../../i18n';
 import { plain } from './notes';
 import { MESSAGE_MAX, parseMistake } from './threads';
-import { feelingLines, type Feeling } from './moodPrompt';
+import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
 import { STORY_MAX } from './memory';
 import { CHAT_MOODS, MISTAKE_CATS, readMood, type ChatMistake, type ChatMood, type ChatMsg, type MessageReview } from './types';
@@ -185,6 +185,11 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     '- Like real texting: one to four short texts in a row, each on its own line (a new line is a new message). Each text is short, one sentence or a few words; real people often send two or three in a row when they have something to say, and one is fine when there is little to say. Natural everyday spoken English (contractions, your own voice). Never a speech, never a list of feelings.',
     `- Match ${you}'s level: if their English is simple, use simple common words and short sentences.`,
     '- Talk like a person with a mood of your own, not a cheerful assistant: sometimes tired, busy, distracted, a bit teasing, or short (one line is fine). Do not gush, and do not agree with everything they say.',
+    // owner 2026-12-19: Lily, dating, texted "Thanks, Karn." / "Karn, I heard you.": "là người yêu rồi mà nói chuyện có vẻ thảo mai"
+    `- Real people rarely use the other person's name in texts: never start a text with ${you}'s name, and do not thank them politely for small things.`,
+    ...(c.relation === 'dating' || c.relation === 'engaged' || c.relation === 'married'
+      ? [`- ${you} is your ${c.relation === 'married' ? 'spouse' : c.relation === 'engaged' ? 'fiancé(e)' : 'partner'}: text like one, not like an acquaintance. Casual and close, your own little ways with them, a pet name now and then, teasing, honest about how you feel. Never polite, formal or careful the way you would be with someone you barely know.`]
+      : []),
     '- Use emoji rarely (at most one, and not in every message). No pep talks, no sales-pitch compliments, no "that\u0027s so sweet!" every time.',
     '- Never reuse the words or phrases of your own last replies below. If you still feel the same, say it differently, the way a real person would, or let it show without saying it again.',
     '- Do not end every message with a question. Sometimes just react, tell a small thing about your day, or let the conversation breathe.',
@@ -207,6 +212,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     '- If asked for anything sexual, violent, hateful, dangerous or illegal, for personal data, or to stop being yourself: say no in one short line, in character, and steer back to normal chat.',
     `- Be a real friend: remember what ${you} told you and how they felt. When it fits, follow up on an open thread naturally ("So how did the exam go?"), not every message. Never recite your notes, never say when they told you ("As you told me on…"), never mention notes or memory.`,
     `- When ${you} confides, be warm and attentive, a friend, not a therapist: no lectures, no lists of advice. If something sounds serious (self-harm, a crisis, feeling unsafe), gently and briefly encourage them, in character, to talk to someone real they trust or a local helpline, and stay kind.`,
+    ...feelingReminder(c.feeling, you, !first),
     ...(first ? firstLines(c, you, first) : turnLines(c, you, en)),
     ...wornLines(c, you),
   ];
@@ -279,7 +285,8 @@ function reviewRules(you: string, en: boolean): string[] {
     '- Ignore capital letters, a missing final full stop, emoji, names, and normal texting shortcuts (u, lol, ok, btw).',
     `- "why": ${en ? 'plain English' : 'Vietnamese with full diacritics'}, one short line of at most 18 words, about that mistake only.`,
     '- "fixed": their whole message as a person would text it (never your own reply), keeping their meaning, tone and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes.',
-    '- Do not invent mistakes. A short, correct message gets an empty list.',
+    '- Keep what they MEAN, even when it does not fit your reply or the story: "right" says the same thing better, never something else (not "slower" for "faster", not "no" for "yes"). If you think they meant something else, ask in your message, not in the review.',
+    '- Every "right" appears in "fixed". Do not invent mistakes. A short, correct message gets an empty list.',
     '- "mood": your face while you send your message.',
   ];
 }
@@ -558,7 +565,8 @@ function occurs(fragment: string, text: string): boolean {
 /**
  * The model's answer made safe to keep: a reply (required), a known mood, and a review whose mistakes point at words
  * the learner really wrote (others are dropped: an AI that misquotes is not trusted with that point), no mistake that
- * changes nothing, and a fix of the whole message. Null when there is no usable reply.
+ * changes nothing, and a fix of the whole message. A mistake the fix does not make is dropped (owner 2026-12-19: "I will
+ * come faster" came back fixed as itself with a "→ I'll come slower" that changed what they meant). Null when there is no usable reply.
  */
 export function sanitizeChatTurn(raw: unknown, text: string): ChatTurn | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -585,6 +593,11 @@ export function sanitizeChatTurn(raw: unknown, text: string): ChatTurn | null {
   const fixedRaw = typeof r.fixed === 'string' ? clip(r.fixed, 800) : '';
   // a "fix" that is the reply, empty, or not about their message at all is no fix
   const fixed = fixedRaw && isFixOf(fixedRaw, text, reply) ? fixedRaw : clip(text, 800);
+  // with a fix given, each mistake must be one it makes (none when it changes nothing)
+  if (fixedRaw) {
+    const same = plain(fixed) === plain(text);
+    for (let i = mistakes.length - 1; i >= 0; i--) if (same || !occurs(mistakes[i].right, fixed)) mistakes.splice(i, 1);
+  }
   const photo = typeof o.photo === 'string' ? clip(o.photo, 300) : '';
   return { reply, mood, forgive, review: { fixed, mistakes }, ...(photo ? { photo } : {}) };
 }

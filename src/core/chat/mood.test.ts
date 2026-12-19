@@ -77,6 +77,16 @@ describe('what the model is told', () => {
     expect(text).toContain('never hint at hurting yourself');
     expect(chatSystem({ ...ctx, feeling: f })).toContain('HOW YOU FEEL ABOUT NAM RIGHT NOW');
     expect(chatSystem(ctx)).not.toContain('HOW YOU FEEL ABOUT');
+    // said again after the general rules, so "stay warm" does not win over it
+    const all = chatSystem({ ...ctx, feeling: f });
+    expect(all.indexOf('REMEMBER HOW YOU FEEL')).toBeGreaterThan(all.indexOf('Romance stays warm'));
+    expect(all).toContain('no hugs');
+    expect(chatSystem({ ...ctx, feeling: { ...f, mood: 'happy' } })).not.toContain('REMEMBER HOW YOU FEEL');
+  });
+  it('a partner texts like one, and nobody starts a text with the name', () => {
+    expect(chatSystem({ ...ctx, relation: 'dating' })).toContain('text like one, not like an acquaintance');
+    expect(chatSystem(ctx)).not.toContain('text like one, not like an acquaintance');
+    expect(chatSystem(ctx)).toContain("never start a text with Nam's name");
   });
   it('a bad "forgive" is a no', () => {
     expect(sanitizeChatTurn({ reply: 'Hm.', mood: 'pout', forgive: 'yes' }, 'sorry')?.forgive).toBe('yes');
