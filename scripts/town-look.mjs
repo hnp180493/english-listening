@@ -6,7 +6,8 @@
  *
  *   npm run dev                                   (in another terminal)
  *   npm run look                                  every shot into .look/<date-time>/
- *   npm run look -- --only night,flicker          some of them (groups: day, night, square, flicker, grow, young)
+ *   npm run look -- --only night,flicker          some of them (groups: day, night, square, flicker, grow, young; ride
+ *                                                 only when asked: the white horse ridden, close up)
  *   npm run look -- --worlds town                 one world (town = the village, city = Westbay)
  *   npm run look -- --out .look/before            a folder of your own (compare two runs side by side)
  *   … --gfx medium                                 the graphics level (default high; "min" is what a CPU gets)
@@ -330,6 +331,47 @@ try {
       save(`grow-${world}-end`, shots[shots.length - 1]);
       report.grow.push({ world, frames: shots.length });
     }
+  }
+
+  if (ONLY.has('ride')) {
+    // riding the white horse (owner 2026-12-19: the reins through its neck, "bug tè le"): standing from four sides
+    // close up, then a contact sheet of a canter across the square, getting off and on again
+    console.log('ride: the white horse');
+    await seed({ earned: ALL, gfx: GFX, grow: whole });
+    await enter('town');
+    await hour(10.5);
+    const spot = { x: 38.5, y: 41.5 };
+    const at = (yaw, zoom) => run(`(() => { const e = window.__town3d; return e.restoreSpot({ x: ${spot.x}, y: ${spot.y}, heading: 0, yaw: ${yaw}, zoom: ${zoom} }); })()`);
+    await at(0, 0.3);
+    const up = await run(`window.__town3d.summonRide('garage-whitehorse', 'horse', 3, 8.8)`);
+    if (!up) report.errors.push('ride: the horse did not come');
+    await frames(4);
+    // (seen from behind, the camera stood in a tree here: from behind, a corner further out)
+    for (const [side, yaw, zoom] of [['left', Math.PI / 2, 0.28], ['right', -Math.PI / 2, 0.28], ['head-on', 0, 0.28], ['behind', (3 * Math.PI) / 4, 0.4], ['corner', Math.PI / 4, 0.45]]) {
+      await at(yaw, zoom);
+      await frames(4);
+      await settle();
+      save(`ride-stand-${side}`, await shoot());
+    }
+    // a canter: the key held, a frame shot after each drawn frame (a slow renderer: the sim steps 0.05 s a frame)
+    await at(Math.PI / 2, 0.32);
+    await frames(3);
+    await run(`window.__town3d.key('ArrowLeft', true)`);
+    const shots = [];
+    for (let i = 0; i < 12; i++) {
+      await frames(1);
+      shots.push(await shoot());
+    }
+    await run(`window.__town3d.key('ArrowLeft', false)`);
+    await sheet('ride-canter', shots);
+    // off and on again
+    await frames(6);
+    await run(`window.__town3d.toggleRide(true)`);
+    await frames(6);
+    save('ride-off', await shoot());
+    await run(`window.__town3d.toggleRide(true)`);
+    await frames(6);
+    save('ride-on-again', await shoot());
   }
 
   writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 2));

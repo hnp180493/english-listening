@@ -355,6 +355,7 @@ const _sh = new Vector3();
 const _wr = new Vector3();
 const _pole = new Vector3();
 const _palm = new Vector3();
+const _holdV = new Vector3();
 
 interface Tinted {
   m: Material & { color?: Color; shadeColorFactor?: Color };
@@ -810,7 +811,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   let pedal = 0;
   /** The spring bones were held last frame (ch.springs false). */
   let springsHeld = false;
-  const before = { update: ch.update, headTop: ch.headTop, setNight: ch.setNight, setOutfit: ch.setOutfit, dispose: ch.dispose, setHat: ch.setHat, castLine: ch.castLine, umbrella: ch.umbrella, setWedding: ch.setWedding, setSceneOutfit: ch.setSceneOutfit };
+  const before = { rideHolds: ch.rideHolds, update: ch.update, headTop: ch.headTop, setNight: ch.setNight, setOutfit: ch.setOutfit, dispose: ch.dispose, setHat: ch.setHat, castLine: ch.castLine, umbrella: ch.umbrella, setWedding: ch.setWedding, setSceneOutfit: ch.setSceneOutfit };
   const update = ch.update.bind(ch);
   ch.update = (dt: number, speed: number) => {
     update(dt, speed);
@@ -1169,8 +1170,10 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     // loosely closed (they hung open, fingers out: owner, 2026-12-07)
     const pair = anim.pair;
     const pairW = pair ? MathUtils.clamp(pair.w, 0, 1) : 0;
-    curlL?.set(Math.max(pairW * (pair?.hands[0] ?? 0), avatarRunFist(run, walk, anim.armsBusy[0])));
-    if (!gripped) curlR?.set(Math.max(pairW * (pair?.hands[1] ?? 0), avatarRunFist(run, walk, anim.armsBusy[1])));
+    // on a horse, both closed on the reins
+    const reins = ride === 'horse' ? 0.85 * seat : 0;
+    curlL?.set(Math.max(reins, pairW * (pair?.hands[0] ?? 0), avatarRunFist(run, walk, anim.armsBusy[0])));
+    if (!gripped) curlR?.set(Math.max(reins, pairW * (pair?.hands[1] ?? 0), avatarRunFist(run, walk, anim.armsBusy[1])));
     garments.update();
     weddingWear?.d.update(dt);
     outfitWear?.d.update(dt);
@@ -1231,6 +1234,31 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   ch.setHat = (id: string | null) => {
     setHat(id);
     putHat(id);
+  };
+  // riding: the reins in the closed hands (a point in the palm, between the wrist and the knuckles), the stirrups
+  // under the balls of the feet (between the ankle and the toes, a little lower)
+  const gripAt = (handB: Object3D | null, knuckle: Object3D | null, out: Vector3) => {
+    if (!handB) return false;
+    handB.getWorldPosition(out);
+    if (knuckle) out.lerp(knuckle.getWorldPosition(_holdV), 0.65);
+    return true;
+  };
+  const footAt = (foot: Object3D | null, toes: Object3D | null, out: Vector3): Vector3 | null => {
+    if (!foot) return null;
+    foot.getWorldPosition(out);
+    if (toes) out.lerp(toes.getWorldPosition(_holdV), 0.6);
+    out.y -= 0.012;
+    return out;
+  };
+  const holdFootL = new Vector3();
+  const holdFootR = new Vector3();
+  ch.rideHolds = (out) => {
+    if (!gripAt(bone('leftHand'), bone('leftMiddleProximal'), out.handL) || !gripAt(bone('rightHand'), bone('rightMiddleProximal'), out.handR)) {
+      before.rideHolds.call(ch, out);
+      return;
+    }
+    out.footL = footAt(bone('leftFoot'), bone('leftToes'), holdFootL);
+    out.footR = footAt(bone('rightFoot'), bone('rightToes'), holdFootR);
   };
   const castLine = ch.castLine.bind(ch);
   ch.castLine = (point: Vector3 | null) => {
@@ -1295,6 +1323,7 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       ch.dispose = before.dispose;
       ch.setHat = before.setHat;
       ch.castLine = before.castLine;
+      ch.rideHolds = before.rideHolds;
       ch.umbrella = before.umbrella;
       ch.setWedding = before.setWedding;
       ch.setSceneOutfit = before.setSceneOutfit;
@@ -1572,6 +1601,9 @@ function armTo(dy: number, dz: number, u: number, f: number, out: Leg): Leg {
  * width; read off its code on 2026-11-26), and how far the rider leans to them.
  */
 const BARS: Readonly<Record<string, { x: number; y: number; z: number; lean: number; max?: number }>> = {
+  // a horse's reins, held low over the withers in front of the saddle (scene/horse3d.ts REST_HANDS), the elbows bent
+  // at the sides (owner 2026-12-19: the hands were up in the air, short of the reins)
+  horse: { x: 0.13, y: 0.755, z: 0.06, lean: 0.06, max: 0.24 },
   bike: { x: 0.17, y: 0.47, z: 0.16, lean: 0.3 },
   scooter: { x: 0.23, y: 0.49, z: 0.13, lean: 0.12 },
   motorbike: { x: 0.24, y: 0.56, z: 0.17, lean: 0.28 },
@@ -1628,11 +1660,14 @@ function ridePose(ride: string | null, j: number, side: number, pedal: Leg | nul
       return null;
     case 'horse':
       // astride, the legs round its sides, the hands low on the reins
+      // (the thighs out over its barrel, the shins turned back in down its flanks to the stirrups: straight on from the
+      // thighs, the feet stuck out wide in the air, owner 2026-12-19)
       if (thigh) return put(-0.62, 0, side * 0.52);
-      if (knee) return put(0.8, 0, 0);
-      if (ankle) return put(-0.15, 0, 0);
-      if (upper) return put(-0.5, 0, side * 0.06);
-      if (fore) return put(-0.75, 0, 0);
+      if (knee) return put(0.85, 0, -side * 0.38);
+      if (ankle) return put(-0.25, 0, 0);
+      if (upper) return reach ? [reach.thigh, 0, side * out] : [-0.5, 0, side * 0.06];
+      if (fore) return reach ? [reach.knee, 0, 0] : [-0.75, 0, 0];
+      if (j === J.spine && reach) return put(reach.ankle, 0, 0);
       return null;
     case 'car':
     case 'sportscar':
