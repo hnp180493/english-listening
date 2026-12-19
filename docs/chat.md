@@ -74,7 +74,8 @@ The model gets (`core/chat/prompt.ts chatSystem`, English):
   them is the owner's call, nothing was drawn. No new data source: the Sổ tay facts and recent events already in the prompt are the only evidence. Not
   tried against a live model;
 - the review rules: only the LAST message, up to 5 mistakes, `wrong` copied from the message, `kind` error / style,
-  ignore capitals, a missing full stop, emoji, names and texting shortcuts, `why` one short line in the interface
+  ignore capitals, a missing full stop or question mark, emoji, names and texting shortcuts, keep their pronouns and
+  never fix correct English on a guess at what they meant (below), `why` one short line in the interface
   language (Vietnamese, English in English mode), `fixed` = the whole message as a person would text it.
 
 The conversation sent is the last `WINDOW_MSGS` (16) messages, each clipped to 400 characters, roles alternating and
@@ -89,6 +90,20 @@ naturalness, grammar.
 `sanitizeChatTurn` keeps a mistake only when its `wrong` really occurs in the learner's message (case and punctuation
 aside), drops mistakes that change nothing and duplicates, makes an unknown mood 'neutral', and uses the message itself
 when there is no fix.
+
+**No guessing who they mean (owner 2026-12-19: "AI nó cứ suggest mấy cái đần độn này").** Lily wrote "Pip's asleep on my
+feet", the learner answered "let him sleep on my feet", and the review "fixed" it to "your feet" ("The feet belong to
+you"). The prompt now says: keep their pronouns and possessives, never "fix" correct English because of a guess at what
+they meant, "why" is the English rule said to them ("bạn" / "you"), and "fixed" keeps their capitals and end punctuation.
+`core/chat/reviewGuard.ts` checks it in code, whatever the model says: `undoPersonSwaps` puts the learner's own pronoun
+back where a fix only changed the person (my → your, I → you, him → her, it → him), in "fixed" and in each mistake's
+"right"; a mistake left with nothing to change is dropped. Kept: a wrong form of the same person ("I like she" → "her"),
+pronouns that only moved ("me and him" → "he and I"), and he ↔ she when the message names a woman or a man ("my sister …
+he" → "she"). Not caught: a whole sentence with its people swapped ("I come with you" → "you come with me").
+A correction dismissed with "Bỏ lỗi này" / "AI sai, bỏ lỗi này" (`gone` in `writing-notes`, already synced: no new key)
+is remembered: the newest `REJECTED_MAX` (8) are named in the prompt ("never suggest them again"), and one of two words
+or more is dropped from an answer even if the model makes it again (a single word like "go → went" is left to the model:
+it can be right next time). Tested with fixtures in `reviewGuard.test.ts`, not with a live model.
 
 **Who else is in the learner's life (2026-12-16).** The prompt names the other people of the town and Westbay, and what the
 learner is to them: partners and exes (`tiesBesides`), friends by hearts in words (`friendsBesides`: 3+ friends, 5+ good,

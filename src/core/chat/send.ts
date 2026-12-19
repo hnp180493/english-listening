@@ -10,7 +10,8 @@ import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
 import { CHAT_MAX_TOKENS, CHAT_SCHEMA, chatMessages, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, streamedReply, wornOut, type ChatContext } from './prompt';
-import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, rememberTurn } from './store';
+import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, loadWritingNotes, rememberTurn } from './store';
+import { rejectedFixes } from './reviewGuard';
 import { mendOf, type Mend } from '../town/moodEffects';
 import { splitReply } from './rhythm';
 import { liveMemory, memoryOf, memoryRefs, parseMemoryOps, type PersonMemory } from './memory';
@@ -104,7 +105,9 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   // (the texts they sent before the learner's first message in the window: chatMessages leaves them out)
   const opened = openingTexts(window);
   const quiet = quietLine(window[window.length - 1]?.at, sentAt);
-  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), worn: wornOut(window, ctx.player.name) };
+  // what the learner dismissed before ("Bỏ lỗi này"): not suggested again (./reviewGuard)
+  const rejected = rejectedFixes(loadWritingNotes());
+  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), ...(rejected.length ? { rejected } : {}), worn: wornOut(window, ctx.player.name) };
   // the reply shows as it is written; the review after the mark is read once the stream ends
   let shown = '';
   const res = await aiStream(
@@ -122,7 +125,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   if (opts.signal?.aborted) throw new AiError('aborted', 'Đã hủy.');
   const { reply, tail } = splitTurn(res.text);
   // a missing or broken review: the reply is kept, the review dropped quietly (never asked again)
-  const turn = sanitizeChatTurn({ ...(tail ?? {}), reply }, text);
+  const turn = sanitizeChatTurn({ ...(tail ?? {}), reply }, text, rejected);
   if (!turn) throw new Error(CHAT_UNUSABLE);
   // a photo described in the message instead of the JSON: the line becomes the photo (prompt.ts pullPhotoLine)
   if (ctx.photos && !turn.photo) {
