@@ -39,6 +39,9 @@ const LOOKS: readonly Look[] = [
 
 const c = new Color();
 
+/** aFacade.x of an accent light (Facades.accent): the facade shader lights it at night in its own colour. */
+export const ACCENT = -1;
+
 /** Plain boxes with a facade: the raw buffers (positions, normals, colours, the facade's two attributes). */
 export class Facades {
   readonly pos: number[] = [];
@@ -105,6 +108,16 @@ export class Facades {
   /** A plain box (no facade): machinery on a roof, a cap. */
   solid(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, colour: string): void {
     this.box(x0, y0, z0, x1, y1, z1, colour, colour, null);
+  }
+
+  /**
+   * An accent light: a box in `colour` that glows that colour at night (the facade shader reads aFacade.x = -1), so a
+   * lit edge or band costs no mesh and no draw call of its own.
+   */
+  accent(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, colour: string): void {
+    const from = this.fac.length;
+    this.box(x0, y0, z0, x1, y1, z1, colour, colour, null);
+    for (let i = from; i < this.fac.length; i += 4) this.fac[i] = ACCENT;
   }
 
   /** One flat-coloured triangle (no facade), wound to face along n whichever way round its corners were given. */

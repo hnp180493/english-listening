@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { CITY_WORLD } from '../../../../data/cityWorld';
 import { TOWN_WORLD } from '../../../../data/townWorld';
 import { groundOf } from './coords';
-import { f } from './sea';
+import { f, makeSeaMaterial } from './sea';
+import { makeMaterials } from './materials';
 import { SEA_LEVEL, seaDepthOf } from './seaDepth';
 import { BUOYS, pickAfloat, SAILS } from './seaLife';
-import { depthCode, depthOfCode, glintLook, SEA_STOPS, seaColour, SLOPE_MAX, WAVE_MAX, waveHeight, waveSlope, WAVES } from './seaLook';
+import { CITY_ON_SEA_MIN_H, cityLightLook, cityLightStrength, depthCode, depthOfCode, glintLook, seaSkyLook, SKY_ON_SEA, SEA_STOPS, seaColour, SLOPE_MAX, WAVE_MAX, waveHeight, waveSlope, WAVES } from './seaLook';
 import { WATER_LEVEL } from './terrain';
 
 const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -202,5 +203,90 @@ describe('the sea: shader numbers', () => {
     expect(f(2)).toBe('2.0');
     expect(f(1.9999999)).toBe('2.0');
     expect(f(0.25)).toBe('0.25');
+  });
+});
+
+describe('the sky on the sea', () => {
+  const dusk = { top: [0.45, 0.5, 0.7] as [number, number, number], low: [0.95, 0.75, 0.6] as [number, number, number], glow: 0.8, glowColour: [1, 0.55, 0.45] as [number, number, number], sun: { x: 3, y: 0.2, z: 4 } };
+  it('mirrors the dome: its colours in linear light, scaled, and the sun bearing on the ground', () => {
+    const s = seaSkyLook(dusk);
+    // white stays white (times the scale); a mid grey goes darker in linear light
+    expect(seaSkyLook({ ...dusk, top: [1, 1, 1] }).top).toEqual([SKY_ON_SEA, SKY_ON_SEA, SKY_ON_SEA]);
+    expect(s.top[0]).toBeLessThan(0.45 * SKY_ON_SEA);
+    expect(s.top[0]).toBeGreaterThan(0.1 * SKY_ON_SEA);
+    // the horizon lighter than the vault at dusk, the band's strength passed on
+    expect(s.low[0]).toBeGreaterThan(s.top[0]);
+    expect(s.glow[3]).toBeCloseTo(0.8);
+    expect(s.sunXZ[0]).toBeCloseTo(0.6);
+    expect(s.sunXZ[1]).toBeCloseTo(0.8);
+    // a sun straight up has no bearing: a fixed one, never NaN
+    expect(seaSkyLook({ ...dusk, sun: { x: 0, y: 1, z: 0 } }).sunXZ).toEqual([0, 1]);
+  });
+  it('the sea shader reads those colours by the reflected view, not one flat sky colour', () => {
+    const shared = makeMaterials().shared;
+    const m = makeSeaMaterial(shared);
+    const sh = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <common>\n#include <worldpos_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <normal_fragment_maps>\n#include <roughnessmap_fragment>\n#include <emissivemap_fragment>' };
+    m.onBeforeCompile(sh as never, null as never);
+    expect(sh.uniforms.uSeaSkyTop).toBe(shared.seaSky.top);
+    expect(sh.uniforms.uSeaSkyLow).toBe(shared.seaSky.low);
+    expect(sh.uniforms.uSeaGlow).toBe(shared.seaSky.glow);
+    expect(sh.uniforms.uSeaSun).toBe(shared.seaSky.sun);
+    expect(sh.fragmentShader).toContain('mix(uSeaSkyLow, uSeaSkyTop, 1.0 - pow(1.0 - seaUp, 6.0))');
+    expect(sh.fragmentShader).not.toContain('uSkyRefl * seaFr');
+  });
+});
+
+describe('the city on the night sea', () => {
+  const box = (x: number, z: number, w: number, h: number) => ({ min: { x, z }, max: { x: x + w, y: h, z: z + w } });
+  it('stands where most built lots are on the island, not out at sea, and takes a tall-ish skyline, not the one spire', () => {
+    const lots = [box(0, 0, 2, 3), box(10, 0, 2, 4), box(0, 10, 2, 5), box(10, 10, 2, 6), box(5, 5, 2, 0)];
+    for (let k = 0; k < 7; k++) lots.push(box(4 + k * 0.5, 4, 2, 4));
+    lots.push(box(5, 5, 1, 40));
+    const at = cityLightLook(lots, 12)!;
+    expect(at[0]).toBeGreaterThan(3);
+    expect(at[0]).toBeLessThan(7);
+    expect(at[1]).toBeGreaterThan(3);
+    expect(at[1]).toBeLessThan(7);
+    expect(at[2]).toBeLessThan(12);
+    expect(at[3]).toBeLessThan(40);
+    expect(at[3]).toBeGreaterThanOrEqual(5);
+    // a jetty or a boat out on the water is not the city: the same answer with it
+    expect(cityLightLook([...lots, box(60, 60, 2, 3)], 12)).toEqual(at);
+    // an empty plot or a bare lot lights nothing
+    expect(cityLightLook([box(0, 0, 2, CITY_ON_SEA_MIN_H / 2)], 12)).toBeNull();
+    expect(cityLightLook([], 12)).toBeNull();
+  });
+  it('shows only after dark, stronger in Westbay than in the town', () => {
+    expect(cityLightStrength(0, true)).toBe(0);
+    expect(cityLightStrength(0.3, true)).toBe(0);
+    expect(cityLightStrength(1, true)).toBeCloseTo(1);
+    expect(cityLightStrength(1, false)).toBeGreaterThan(0.3);
+    expect(cityLightStrength(1, false)).toBeLessThan(cityLightStrength(1, true));
+    for (let k = 0.3; k < 1; k += 0.05) expect(cityLightStrength(k + 0.05, true)).toBeGreaterThanOrEqual(cityLightStrength(k, true));
+  });
+  it('the sea shader mirrors it as streaks, off by day (one uniform, no new mesh)', () => {
+    const shared = makeMaterials().shared;
+    const m = makeSeaMaterial(shared);
+    const sh = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <common>\n#include <worldpos_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <normal_fragment_maps>\n#include <roughnessmap_fragment>\n#include <emissivemap_fragment>' };
+    m.onBeforeCompile(sh as never, null as never);
+    expect(sh.uniforms.uCity).toBe(shared.cityLight.at);
+    expect(sh.uniforms.uCityK).toBe(shared.cityLight.k);
+    expect(sh.fragmentShader).toContain('if (uCityK > 0.001)');
+    expect(shared.cityLight.k.value).toBe(0);
+  });
+});
+
+describe('the city lights come and go smoothly', () => {
+  it('no jump in their strength from one step of the clock to the next', () => {
+    for (const city of [true, false]) {
+      let prev = cityLightStrength(0, city);
+      for (let n = 0.001; n <= 1; n += 0.001) {
+        const v = cityLightStrength(n, city);
+        expect(Math.abs(v - prev)).toBeLessThan(0.006);
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThanOrEqual(1);
+        prev = v;
+      }
+    }
   });
 });

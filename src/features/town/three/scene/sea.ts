@@ -8,7 +8,9 @@
 //   move over the water in an irregular pattern that never repeats as a tile does; the two finest fade with distance.
 // - SHORE: a foam line where water meets land, wobbling, and lines of surf rolling in over the shallows, broken up.
 // - LIGHT: glitter where the sun (by night the moon) is reflected off the wavelets towards the eye, in the colour of the
-//   hour (Shared.glint, seaLook glintLook); and the sky's colour on the far water at a grazing look (fresnel).
+//   hour (Shared.glint, seaLook glintLook); and the sky mirrored at a grazing look (fresnel): the dome's own colours
+//   (Shared.seaSky, seaLook seaSkyLook) looked up by the height of the reflected view, with its dawn/dusk band on the
+//   sun's side, so a sunset lays a warm sheet over the water and the far sea pales into the horizon as the sky does.
 //
 // Cheap: no texture, no extra pass, a few dozen arithmetic lines a pixel; the fine ripples and the glitter are skipped
 // where they cannot be seen.
@@ -109,10 +111,50 @@ const NORMAL = /* glsl */ `
 
 const LIGHT = /* glsl */ `
   {
-    // the sky's colour on the water at a grazing look (strongest far off)
+    // the sky mirrored, strongest at a grazing look (far off): the dome's own colours looked up by the height of the
+    // reflected view (its horizon in a thin band, its blue above: vaultMix), and at dawn and dusk its coral band on
+    // the sun's side, so a sunset lays a warm sheet on the water towards the sun. Off a gentler copy of the surface,
+    // so the waves break the mirror up without throwing it under the horizon everywhere.
     float seaNv = max(dot(seaEye, seaN), 0.0);
     float seaFr = 0.03 + 0.97 * pow(1.0 - seaNv, 5.0);
-    totalEmissiveRadiance += uSkyRefl * seaFr * 1.4 * (1.0 - seaFoam);
+    vec3 seaRs = reflect(-seaEye, normalize(vec3(seaN.x * 0.7, seaN.y, seaN.z * 0.7)));
+    float seaUp = clamp(seaRs.y, 0.0, 1.0);
+    vec3 seaSky = mix(uSeaSkyLow, uSeaSkyTop, 1.0 - pow(1.0 - seaUp, 6.0));
+    float seaFace = max(0.0, dot(seaRs.xz / max(length(seaRs.xz), 1e-4), uSeaSun));
+    seaSky = mix(seaSky, uSeaGlow.rgb, uSeaGlow.w * (0.25 + 0.75 * seaFace * seaFace) * exp(-seaUp * 6.0) * 0.85);
+    totalEmissiveRadiance += seaSky * seaFr * 1.4 * (1.0 - seaFoam);
+    // the city's lights at night, mirrored as vertical streaks (seaLook.ts cityLightLook): the reflected view, away from
+    // the camera on the ground, is followed to the lit city; how far to one side of its centre it passes (the same for
+    // every point of the water down one line of the screen, so the light runs down it as a streak) picks a column of
+    // lights, each lit or dark, warm or cool, its own height; the waves tip the reflected view a little, so a streak's
+    // end and edges waver slowly. Calm on purpose (owner 2026-12-18: "từng có bug lấp loé nhức mắt"): every edge is a
+    // soft ramp, a column fades to nothing before the next one's own colour and height take over, and once the columns
+    // are only a few pixels wide they give way to their average glow instead of crawling.
+    if (uCityK > 0.001) {
+      vec2 seaR = -seaEye.xz / max(length(seaEye.xz), 1e-4);
+      vec2 seaToC = uCity.xy - seaP;
+      float seaAl = dot(seaR, seaToC);
+      vec2 seaSide = vec2(-seaR.y, seaR.x);
+      float seaLat = dot(seaSide, seaToC) + dot(seaN.xz, seaSide) * 0.5;
+      float seaIn = 1.0 - smoothstep(uCity.z * 0.75, uCity.z, abs(seaLat));
+      if (seaAl > 0.0 && seaIn > 0.0) {
+        float seaHit = max(seaAl - sqrt(max(uCity.z * uCity.z - seaLat * seaLat, 0.0)), 1.5);
+        float seaCol = floor(seaLat / 0.85);
+        float seaH1 = seaHash(vec2(seaCol, 3.7));
+        float seaH2 = seaHash(vec2(seaCol, 11.3));
+        float seaTop = uCity.w * mix(0.35, 1.25, seaH2) / seaHit;
+        vec3 seaRv = reflect(-seaEye, normalize(vec3(seaR * dot(seaN.xz, seaR) * 0.8, seaN.y)));
+        float seaEl = max(seaRv.y, 0.0);
+        float seaLine = 1.0 - smoothstep(mix(0.06, 0.2, seaH2), mix(0.2, 0.42, seaH2), abs(fract(seaLat / 0.85) - 0.5));
+        float seaOn = step(0.32, seaH1) * mix(0.5, 1.0, seaH2);
+        float seaFlat = smoothstep(0.1, 0.3, seaPix / 0.85);
+        seaLine = mix(seaLine * seaOn, 0.24, seaFlat);
+        seaOn = 1.0;
+        float seaRun = (1.0 - smoothstep(seaTop * 0.45, seaTop, seaEl)) * mix(1.0, 0.3, smoothstep(0.0, uCity.w * 4.0, seaHit));
+        vec3 seaLc = mix(vec3(1.0, 0.62, 0.26), vec3(0.62, 0.8, 1.0), step(0.72, seaH1));
+        totalEmissiveRadiance += seaLc * (uCityK * 0.8 * seaIn * seaLine * seaOn * seaRun * mix(0.45, 1.0, seaFr) * (1.0 - seaFoam));
+      }
+    }
     // glitter: the sun's (by night the moon's) light off the wavelets towards the eye, twinkling; and a soft sheen where
     // flat water would mirror it (the path the glints lie along)
     if (uGlint.w > 0.001) {
@@ -134,11 +176,17 @@ function addSea(shader: WebGLProgramParametersWithUniforms, shared: Shared): voi
   shader.uniforms.uGlint = shared.glint;
   shader.uniforms.uGlintCol = shared.glintColour;
   shader.uniforms.uNightSea = shared.night;
+  shader.uniforms.uSeaSkyTop = shared.seaSky.top;
+  shader.uniforms.uSeaSkyLow = shared.seaSky.low;
+  shader.uniforms.uSeaGlow = shared.seaSky.glow;
+  shader.uniforms.uSeaSun = shared.seaSky.sun;
+  shader.uniforms.uCity = shared.cityLight.at;
+  shader.uniforms.uCityK = shared.cityLight.k;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vSeaW;')
     .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSeaW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uNightSea;\n' + COMMON)
+    .replace('#include <common>', '#include <common>\nuniform float uNightSea;\nuniform vec3 uSeaSkyTop;\nuniform vec3 uSeaSkyLow;\nuniform vec4 uSeaGlow;\nuniform vec2 uSeaSun;\nuniform vec4 uCity;\nuniform float uCityK;\n' + COMMON)
     .replace('#include <color_fragment>', '#include <color_fragment>\n' + COLOUR)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + NORMAL)
     // (after the roughness map: foam is matte)
