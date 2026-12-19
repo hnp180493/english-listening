@@ -100,6 +100,7 @@ export const KEYS = {
   townHideout: 'town-hideout', // "Thị trấn": the learner's hideout in Westbay: when bought, the last rest, upgrades (synced), see core/town/hideout.ts
   townEar: 'town-ear', // "Thị trấn": first-listen counts of Westbay's jobs and dispatch calls, per browser and day (synced), see core/town/gameEar.ts
   townLife: 'town-life', // "Thị trấn": the learner's own character, courtship, marriage, children (synced), see core/town/life.ts
+  storyDays: 'story-days', // "Thị trấn": when each game day began on each machine, the days the relationship and mood rules count (synced), see core/town/storyClock.ts
   townCg: 'town-cg', // "Thị trấn": the romance routes' event CGs seen ("Kỷ niệm" album; synced), see core/town/cg.ts
   chatThreads: 'chat-threads', // "Nhắn tin": the last messages with each person (synced; "Xóa đoạn chat" travels as a time), see core/chat/threads.ts
   chatMemory: 'chat-memory', // "Nhắn tin": what each person remembers about the learner, notes + a rolling summary (synced; tombstones, "Quên hết" travels as a time), see core/chat/memory.ts

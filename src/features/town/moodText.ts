@@ -7,7 +7,8 @@ import type { FaceMood } from '../../core/town/faceMood';
 import { nameOf } from '../../core/town/gossip';
 import { temperOf, type MoodKind, type MoodWhy, type PersonMood } from '../../core/town/mood';
 import { mendable } from '../../core/town/moodEffects';
-import { townDay } from '../../core/town/progress';
+import { dayAfter } from '../../core/town/drama';
+import { storyDay } from '../../core/town/storyClock';
 import { tl, tr } from '../../i18n';
 
 const WORD: Readonly<Record<Exclude<MoodKind, 'calm'>, string>> = {
@@ -33,7 +34,8 @@ export function moodWord(m: Pick<PersonMood, 'mood'>): string {
 /** Why, as the learner knows it ('' when the mood says it all). */
 export function moodReason(m: PersonMood, now: number = Date.now()): string {
   const other = m.other ? nameOf(m.other) : '';
-  const yesterday = townDay(m.since) === townDay(now - 86_400_000);
+  // the story's yesterday (a game day: ./storyClock)
+  const yesterday = storyDay(m.since) === dayAfter(storyDay(now), -1);
   const says: Partial<Record<MoodWhy, () => string>> = {
     'filing-you': () => tr('bạn đã nộp đơn ly hôn'),
     'filing-them': () => tr('đơn ly hôn còn đang chờ'),

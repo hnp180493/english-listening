@@ -44,10 +44,12 @@ taste), `set` (admin sandbox only). Union by id, newest 200; an old save simply 
 
 ## 2. Clocks
 
-- REAL clock: the anger of texts (2 h, strength 3 only the first hour), presents, made-up, the days after a break-up.
-  A grudge always cools while the app is shut.
-- Days the learner OPENED the town (`life.seen`): missing somebody. A day away is never neglect.
-- The GAME clock: only who texts first (as before). Married life's own rules keep their clocks.
+- Since 2026-12-19 (docs/town.md §48) every "day" in the table above is a STORY day: a game day (14 min 20 s in the
+  town), from the story's clock, the same on every machine. That covers just together / engaged / wed, made up, took
+  back, jealous, the days after a break-up, missing, "yesterday" and today's own. A day away from the town is no day.
+- REAL clock (hours): the anger of texts (2 h, strength 3 only the first hour) and how a present was taken.
+- Days the learner was IN the town (`life.seen`, story days): missing somebody. A day away is never neglect.
+- The GAME clock of this machine: only who texts first (as before).
 
 ## 3. Different people
 

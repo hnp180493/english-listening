@@ -6,8 +6,8 @@ import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { CITY_OUTING_BOND, CITY_TIE_BOND, emptyTownCity, hearScene, mergeTownCity, parseTownCity, relistenAt, type CityPay, type CityResult, type TownCity } from './city';
 import { courtShare } from './cityCourt';
 import type { CityScene } from './cityTypes';
-import { addFriendPoints } from './friendship';
-import { addEarned, dayHas, townDay, updateDaily } from './progress';
+import { addFriendPoints, notePaidToday, paidToday } from './friendship';
+import { addEarned, townDay, updateDaily } from './progress';
 import { commitTown, loadTownProgress, townDevice } from './store';
 import { TOWN_PLACES } from '../../data/town';
 import { heardScene } from './clueStore';
@@ -180,7 +180,8 @@ export function finishCityScene(scene: CityScene, result: CityResult, now: numbe
   }
   // the courtable people of Westbay in it (./cityCourt, docs/marriage-plan.md §7): their own friendship
   const day = townDay(now);
-  const court = courtShare(scene, result, { first: !was, due: dueAt !== null && dueAt <= now }, (id) => dayHas(progress, day, 'bond', id));
+  // (once a story day: ./friendship paidToday)
+  const court = courtShare(scene, result, { first: !was, due: dueAt !== null && dueAt <= now }, (id) => paidToday(progress, 'bond', id, now));
   for (const [id, n] of Object.entries(court.points)) {
     const w = addFriendPoints(progress, id, n, device);
     progress = w.progress;
@@ -188,6 +189,7 @@ export function finishCityScene(scene: CityScene, result: CityResult, now: numbe
   }
   if (court.daily.length > 0) progress = updateDaily(progress, day, device, (d) => ({ ...d, bond: [...(d.bond ?? []), ...court.daily] }), false);
   if (progress !== before) commitTown(progress, now);
+  for (const id of court.daily) notePaidToday('bond', id, now);
   const end: CityEnd = { ...heard.pay, gained };
   done.set(result, end);
   return end;

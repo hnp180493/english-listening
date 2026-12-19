@@ -18,6 +18,7 @@
 
 import { cityPerson } from './cityPeople';
 import { RELATIVES } from './drama';
+import { storyDays } from './storyClock';
 import { relationsOf, type TownLife, type Union } from './life';
 import type { ListenScene, SceneQuestion } from './sceneTypes';
 import { CAST_VOICES } from './voices';
@@ -25,7 +26,6 @@ import { closeFriendsOf } from '../../data/townFriends';
 import { townPlace } from '../../data/town';
 import { tr } from '../../i18n';
 
-const DAY = 86400000;
 
 /** What the town can talk about: one thing that happened, read from the book. */
 export type StoryKind = 'together' | 'again' | 'wedding' | 'remarried' | 'gift' | 'outing' | 'separated' | 'divorced' | 'two';
@@ -110,17 +110,17 @@ export function gossipPair(s: LifeStory, current: string | null): [string, strin
 export function knowsStory(p: string, s: LifeStory, now: number, heard: ReadonlySet<string> = new Set(), current: string | null = null): boolean {
   if (now < s.at) return false;
   if (p === s.who || p === s.other || PUBLIC.has(s.kind)) return true;
-  // family and the town a day later (./drama heardBy)
-  if (now - s.at >= DAY) return true;
+  // family and the town a (story) day later (./drama heardBy)
+  if (storyDays(s.at, now) >= 1) return true;
   if (!heard.has(gossipId(s))) return false;
   const pair = gossipPair(s, current);
   return pair.includes(p) || pair.some((q) => closeFriendsOf(q).includes(p));
 }
 
-/** Days a story stays news, by where it is talked of. */
+/** Story days (./storyClock: game days) a story stays news, by where it is talked of. */
 export const NEWS_DAYS = { bench: 10, wedding: 7, radio: 2, glad: 7, friendSide: 14, familySide: 30 } as const;
 
-const news = (s: LifeStory, now: number, days: number) => now >= s.at && now < s.until && now - s.at < days * DAY;
+const news = (s: LifeStory, now: number, days: number) => now >= s.at && now < s.until && storyDays(s.at, now) < days;
 const newest = (list: LifeStory[]) => [...list].sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1));
 
 // ───────────────────────── a bench ─────────────────────────

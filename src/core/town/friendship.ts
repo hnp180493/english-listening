@@ -253,6 +253,8 @@ export interface FriendWrite {
   progress: TownProgress;
   /** The points this write really moved (after the 0 / maximum bounds). */
   points: number;
+  /** The once-a-day friendships it paid: the caller notes them once it saved (notePaidToday). */
+  paid?: FriendDayKind[];
 }
 
 /**
@@ -276,9 +278,49 @@ export function addFriendPoints(progress: TownProgress, placeId: string, delta: 
 
 // ───────────────────────── conversations ─────────────────────────
 
+// ───────────────────────── once a story day ─────────────────────────
+// The friendship paid once a day (the first chat's +5, a chat's +15, a street meeting's +10, a gift, Westbay's courting
+// share) counts STORY days (./storyClock, docs/town.md §48: game days; owner 2026-12-19, knowing hearts rise faster).
+// The marks live in the life book's day sets (`talked`, keyed by story day, synced), which ./lifeStore installs here;
+// the real day's rows in town-progress are still written (the daily tasks, older builds). Without the marks (the pure
+// tests) the real day's rows decide, as before.
+
+export type FriendDayKind = 'met' | 'bond' | 'street' | 'gift';
+
+export interface FriendDays {
+  has(kind: FriendDayKind, placeId: string, now: number): boolean;
+  add(kind: FriendDayKind, placeId: string, now: number): void;
+}
+
+let friendDays: FriendDays | null = null;
+
+/** Install the story day's marks (./lifeStore); null: the real day's rows. */
+export function setFriendDays(d: FriendDays | null): void {
+  friendDays = d;
+}
+
+/** The `talked` id of a friendship mark of a story day ('met:park'). */
+export const friendDayId = (kind: FriendDayKind, placeId: string): string => `${kind}:${placeId}`.slice(0, 64);
+
+/** The real day's row set a kind was written to before story days (and still is). */
+const ROW: Readonly<Record<Exclude<FriendDayKind, 'gift'>, 'met' | 'bond' | 'street'>> = { met: 'met', bond: 'bond', street: 'street' };
+
+/** Whether the once-a-day friendship of `kind` with `placeId` was paid today (a story day; the real day without marks). */
+export function paidToday(progress: TownProgress, kind: Exclude<FriendDayKind, 'gift'>, placeId: string, now: number): boolean {
+  return friendDays ? friendDays.has(kind, placeId, now) : dayHas(progress, townDay(now), ROW[kind], placeId);
+}
+
+/**
+ * Note the once-a-day friendship of `kind` with `placeId` paid today (nothing without marks: the rows say it). The
+ * stores call it after they saved what paid it (./store, ./cityStore): the rules here only count.
+ */
+export function notePaidToday(kind: FriendDayKind, placeId: string, now: number): void {
+  friendDays?.add(kind, placeId, now);
+}
+
 /** A conversation with `placeId` was already finished today (on any browser): the +5 of the day is paid. */
 export function metToday(progress: TownProgress, placeId: string, now: number): boolean {
-  return dayHas(progress, townDay(now), 'met', placeId);
+  return paidToday(progress, 'met', placeId, now);
 }
 
 /**
@@ -292,27 +334,31 @@ export function applyChatFriendship(progress: TownProgress, placeId: string, und
   const day = townDay(now);
   let next = progress;
   let points = 0;
-  if (understood >= CHAT_BOND_LINES && !dayHas(progress, day, 'bond', placeId)) {
+  const paid: FriendDayKind[] = [];
+  if (understood >= CHAT_BOND_LINES && !paidToday(progress, 'bond', placeId, now)) {
     const w = addFriendPoints(next, placeId, FRIEND_POINTS.chat, device);
     next = updateDaily(w.progress, day, device, (c) => ({ ...c, bond: [...(c.bond ?? []), placeId] }), false);
+    paid.push('bond');
     points += w.points;
   }
-  if (street && understood >= CHAT_BOND_LINES && !dayHas(progress, day, 'street', placeId)) {
+  if (street && understood >= CHAT_BOND_LINES && !paidToday(progress, 'street', placeId, now)) {
     const w = addFriendPoints(next, placeId, FRIEND_POINTS.street, device);
     next = updateDaily(w.progress, day, device, (c) => ({ ...c, street: [...(c.street ?? []), placeId] }), false);
+    paid.push('street');
     points += w.points;
   }
   if (firstToday) {
     const w = addFriendPoints(next, placeId, FRIEND_POINTS.hello, device);
     next = w.progress;
+    paid.push('met');
     points += w.points;
   }
-  return { progress: next, points };
+  return { progress: next, points, paid };
 }
 
 /** The first finished conversation of the day with `placeId` (an episode, a re-listen): +5. */
 export function applyHello(progress: TownProgress, placeId: string, firstToday: boolean, device: string): FriendWrite {
-  return firstToday ? addFriendPoints(progress, placeId, FRIEND_POINTS.hello, device) : { progress, points: 0 };
+  return firstToday ? { ...addFriendPoints(progress, placeId, FRIEND_POINTS.hello, device), paid: ['met'] } : { progress, points: 0 };
 }
 
 // ───────────────────────── facts ─────────────────────────
@@ -439,8 +485,9 @@ export function giftGameDay(now: number): number {
   return Math.floor(gameNow(now) / GAME_DAY_MS);
 }
 
-/** A gift was already given to `placeId` on this game day (on any browser): one a day. */
+/** A gift was already given to `placeId` on this story day (on any browser): one a day. */
 export function giftedToday(progress: TownProgress, placeId: string, now: number): boolean {
+  if (friendDays) return friendDays.has('gift', placeId, now);
   const tag = `${placeId}-g${giftGameDay(now)}`;
   // a game day lasts less than a real day: the gift sits in today's or yesterday's real day
   return dayHas(progress, townDay(now), 'gifted', tag) || dayHas(progress, townDay(now - 24 * 60 * 60 * 1000), 'gifted', tag);

@@ -8,6 +8,7 @@ import { mergeChatThreads, parseThreads } from './chat/threads';
 import { mergeWritingNotes, parseNotes } from './chat/notes';
 import { mergeChatMemory, parseMemory } from './chat/memory';
 import { mergeGameEar, parseGameEar } from './town/gameEar';
+import { mergeStoryLedgers, parseStoryLedger } from './town/storyClock';
 import { mergeHistoryStores, parseHistory } from './history';
 import { KEYS, STORAGE_PREFIX } from './storage';
 import {
@@ -693,6 +694,12 @@ export const mergeMemory: Merger = (newer, older) => mergeChatMemory(parseMemory
  */
 export const mergeMood: Merger = (newer, older) => mergeMoodNotes(parseMoodNotes(newer), parseMoodNotes(older));
 
+/**
+ * story-days (Thị trấn: when each game day began on each machine, core/town/storyClock): per machine the earlier start
+ * and base, per game day the earlier time it began, the days within STORY_KEEP_DAYS of each machine's newest kept.
+ */
+export const mergeStoryDays: Merger = (newer, older) => mergeStoryLedgers(parseStoryLedger(newer), parseStoryLedger(older));
+
 /** Short key (without prefix) → merge strategy. Keys not listed (unknown): newer side wins. */
 const MERGERS: Record<string, Merger> = {
   settings: mergeSettings,
@@ -727,6 +734,7 @@ const MERGERS: Record<string, Merger> = {
   'writing-notes': mergeNotes,
   'chat-memory': mergeMemory,
   'town-mood': mergeMood,
+  'story-days': mergeStoryDays,
 };
 
 function tryParse(raw: string): { ok: true; value: unknown } | { ok: false } {
