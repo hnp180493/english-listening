@@ -22,6 +22,10 @@ public/audio/manifest.json  { version, voice, styleVersion, model, voiceName, fo
   the key, because the player applies `playbackRate` (pitch preserved) to the same file.
 - **When keys change**: any edit to a played text (content, decoder rules, `say`) gives a new key, so that clip
   is missing until the generator runs again. Old files are left out of the manifest; `--prune` deletes them.
+  **Orphans (2026-12-19):** 2,934 such files (46 MB, mostly Westbay's Kokoro clips of the people moved to Gemini and
+  the town's first clips before every person had a voice of their own) were deleted at the owner's word ("ok xoá đi"),
+  the Kokoro ones too: GitHub Pages publishes at most 1 GB. Delete new orphans the same way once in a while; they are
+  only in git history from then on.
   Editing `CONNECTED_STYLE` / `CAREFUL_STYLE` does **not** change keys. Bump `AUDIO_STYLE_VERSION` and the pin in
   `src/core/audioInventory.test.ts` together, then regenerate everything.
 - Vite serves `public/audio/` as `/audio/` and copies it to `dist/`. `npm run portable` inlines the manifest and
@@ -350,25 +354,25 @@ to name the voice "Kokoro (có sẵn)" instead of "Gemini · X (có sẵn)". Nob
 **Priya moved to Gemini (2026-12-10).** Her route was rewritten (docs/romance-branching.md §12), so her voice note in
 `CITY_VOICES` became a delivery and an accent of her own ("brisk, clear mid-low … with a light British accent"; Gemini
 Achernar, like Lily, who is set apart by that). The new note changes every key of hers, so `npm run audio:generate`
-makes all her lines in Gemini; her Kokoro mp3s stay on disk, unused (never delete them). People whose story is heavily
+makes all her lines in Gemini; her Kokoro mp3s stayed on disk unused until the orphans were deleted (2026-12-19). People whose story is heavily
 rewritten move from Kokoro to Gemini the same way.
 
 **Tess moved to Gemini (2026-12-10).** Her route was rewritten (docs/romance-branching.md §13) and she is sunny now, so
 her note became "bright, quick mid-high voice … with a soft Northern English accent" (Gemini Pulcherrima, kept). All
 her keys change; `npm run audio:generate` makes her lines in Gemini, about 190 of hers and 29 of the people in her
-scenes. Her Kokoro mp3s stay on disk, unused (never delete them).
+scenes. Her Kokoro mp3s stayed on disk unused until the orphans were deleted (2026-12-19).
 
 **Claire's note changed too (2026-12-10).** Her route was rewritten (docs/romance-branching.md §14). She stays on
 Gemini Erinome, which the station tannoy and the taxi desk also use, and her note now gives her a delivery and an
 accent of her own ("low, unhurried, dry … with a light British accent … a small pause before the one word she presses
-on"). The new note changes every key of hers (her jobs and scenes too), so her old clips stay on disk unused (never
-delete them) and `npm run audio:generate` makes her lines again.
+on"). The new note changes every key of hers (her jobs and scenes too), so her old clips went unused (deleted with the
+orphans, 2026-12-19) and `npm run audio:generate` makes her lines again.
 
 **Amira moved to Gemini (2026-12-10).** Her route was rewritten (docs/romance-branching.md §15), so her note became
 "warm, mid-pitched voice of a spice seller in her early thirties, lilting and quick through a long story, slowing and
 dropping lower on the point at the end, crisp on every number, with a light Levantine lilt under an easy London accent"
 (Gemini Callirrhoe, like Dana and the bus rider, set apart by that). Her keys all changed, so `npm run audio:generate`
-makes her lines in Gemini; her Kokoro mp3s stay on disk, unused (never delete them). The Kokoro map file is unchanged.
+makes her lines in Gemini; her Kokoro mp3s went unused (deleted with the orphans, 2026-12-19). The Kokoro map file is unchanged.
 
 **20 more moved to Kokoro (2026-12-10).** The owner: "chuyển sang kokoro hết đi, mấy thằng này không quan trọng mà tốn
 tài nguyên quá": every Westbay person on Gemini whose story was not heavily rewritten. They are Marcus, Rico, Kit, Jun,
