@@ -15,7 +15,7 @@ import { affectionTarget, declineOf, declineUntil, type DeclineWhy } from '../..
 import { heartCap } from '../../core/town/drama';
 import { episodeBlock, blockOverview, type EpisodeBlock } from '../../core/town/episodeBlock';
 import { friendTitle, friendView, withHeartCap } from '../../core/town/friendship';
-import { gameDayNumber, offsetAt, shownAt, type Shift } from '../../core/town/gameClock';
+import { aheadAt, gameDayNumber, shownAt, type Shift } from '../../core/town/gameClock';
 import { eventId, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
 import { AGAIN_AFTER_DAYS, bruised, CODE, D3_DAYS, d3Pending, exposedOther, leftOverExposure, MAX, maxAgainWait, maxClosedDaysLeft, maxShopNow, nameOfPerson, s8Facts, SHOP_CLOSED_AFTER_S8, ZOE, type MaxClock } from '../../core/town/maxDrama';
 import { moodCauses, personMood, type MoodCause, type PersonMood } from '../../core/town/mood';
@@ -458,7 +458,7 @@ export function explainPerson(i: StateInput): StateView {
       hour: time.hour,
       heldTotal: i.clock.heldTotal,
       sleepDays: i.clock.shift?.days ?? 0,
-      slept: offsetAt(now, i.clock.shift) > 0,
+      slept: aheadAt(now, i.clock.shift) > 0,
       awayFrom: i.clock.awayFrom,
       stamped: Object.keys(i.stamps).length,
       unstamped: Object.values(life.events).filter((e) => (e.kind === 'dating' || e.kind === 'scene' || e.kind === 'broke-up') && i.stamps[eventId(e.kind, e.who, e.at)] === undefined).length,
