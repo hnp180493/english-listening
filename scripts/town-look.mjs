@@ -8,6 +8,8 @@
  *   npm run look                                  every shot into .look/<date-time>/
  *   npm run look -- --only night,flicker          some of them (groups: day, night, square, flicker, grow)
  *   npm run look -- --worlds town                 one world (town = the village, city = Westbay)
+ *   npm run look -- --only flicker --still        the flicker test with the wind, waves and idle motion held (what
+ *                                                 still flips then is a real flicker, not trees swaying)
  *   npm run look -- --out .look/before            a folder of your own (compare two runs side by side)
  *   … --gfx medium                                 the graphics level (default high; "min" is what a CPU gets)
  *   … --chrome /path/to/chrome                     a browser of your own (also env CHROME_PATH)
@@ -36,6 +38,7 @@ const opt = (n, d) => {
 const BASE = opt('base', 'http://localhost:5173').replace(/\/$/, '');
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 const OUT = resolve(opt('out', join('.look', stamp)));
+const STILL = process.argv.includes('--still');
 const ONLY = new Set(opt('only', 'day,night,square,flicker,grow').split(','));
 const WORLDS = opt('worlds', 'town,city').split(',').filter((w) => w === 'town' || w === 'city');
 const GFX = opt('gfx', 'high');
@@ -121,11 +124,11 @@ try {
   await send('Runtime.enable');
   await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
-  // the stage alone, filling the window: the page's own panels, buttons and notices hidden (the 2D overlay of names and
-  // dust stays: it is part of the picture)
+  // the stage alone, filling the window: the page's own panels and buttons hidden (the 2D overlay of names and dust
+  // stays: it is part of the picture; so does the passing message, which names what a step of the town brought)
   await send('Page.addScriptToEvaluateOnNewDocument', {
     source: `addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(
-      '.town-stage{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-height:none!important;z-index:2147483000!important;border-radius:0!important;margin:0!important}.town-stage>:not(canvas){display:none!important}',
+      '.town-stage{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-height:none!important;z-index:2147483000!important;border-radius:0!important;margin:0!important}.town-stage>:not(canvas):not(.town-toast){display:none!important}.town-toast{display:flex!important;position:fixed!important;top:68px!important;left:0!important;right:0!important;z-index:2147483001!important}',
     )}; document.head.appendChild(s); });`,
   });
 
@@ -197,11 +200,16 @@ try {
    * other way) bigger than a few levels. The heat map and the share of pixels that flip in most frames.
    */
   const flicker = async (name, count) => {
+    // Westbay's cinema view sways on its own once left alone a few seconds (engine3d aim, CITY_SWAY): keep it touched
+    // so it holds still while the frames are taken, then let it go
+    await run(`(() => { const e = window.__town3d; clearInterval(window.__lookHold); window.__lookHold = setInterval(() => { if (e.cinema) e.cinema.touched = e.t;${STILL ? ' e.still = true;' : ''} }, 50); })()`);
+    await settle();
     const shots = [];
     for (let i = 0; i < count; i++) {
       await frames(1);
       shots.push(await shoot());
     }
+    await run(`clearInterval(window.__lookHold)`);
     const r = await run(`(async () => {
       const srcs = ${JSON.stringify(shots.map((s) => 'data:image/png;base64,' + s))};
       const imgs = await Promise.all(srcs.map((s) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = s; })));
@@ -296,6 +304,7 @@ try {
       ['town', 30, 2],
       ['city', 60, 3],
     ]) {
+      if (!WORLDS.includes(world)) continue;
       console.log('grow: ' + world);
       await seed({ earned, gfx: GFX, grow: { town: seen, city: seen, told: seen } });
       await send('Page.navigate', { url: BASE + '/#/town?r=soft' + (world === 'city' ? '&at=city' : '') });
@@ -303,17 +312,30 @@ try {
       const shots = [];
       const t0 = Date.now();
       let up = false;
+      let toastShot = null;
       while (Date.now() - t0 < 240_000 && shots.length < 16) {
-        await sleep(400);
+        await sleep(toastShot ? 400 : 100);
         if (!up) up = await run(`!!(window.__town3d && window.__town3d.statistics.ready)`).catch(() => false);
         if (!up) continue;
-        if (!shots.length) await run(`window.__town3d.debugSky(10.5, 'clear')`);
+        if (!shots.length) {
+          await run(`window.__town3d.debugSky(10.5, 'clear')`);
+          // the message that names what rose (TownToast) is up only for a reading time, shorter than a frame or two of a slow
+          // renderer: note each one as it comes and hold it as the pointer would (TownToast), so a frame can catch it
+          await run(`(() => { window.__toasts = []; const t0 = performance.now(); const seen = new Set(); new MutationObserver(() => { const now = new Set(); for (const el of document.querySelectorAll('.town-toast-box')) { const t = el.textContent || ''; now.add(t); if (!seen.has(t)) { seen.add(t); window.__toasts.push({ text: t, at: Math.round(performance.now() - t0), gone: null }); el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); } } for (const m of window.__toasts) if (m.gone === null && !now.has(m.text)) m.gone = Math.round(performance.now() - t0); }).observe(document.body, { childList: true, subtree: true, characterData: true }); })()`);
+        }
+        // (a slow renderer takes a few seconds a frame: the message is caught the moment it is there, in a picture of its own)
+        if (!toastShot && (await run(`!!document.querySelector('.town-toast-box')`))) toastShot = await shoot();
         await frames(1);
         shots.push(await shoot());
+        if (!toastShot && (await run(`!!document.querySelector('.town-toast-box')`))) toastShot = await shoot();
       }
+      await run(`(() => { const el = document.querySelector('.town-toast-box'); if (el) el.dispatchEvent(new PointerEvent('pointerout', { bubbles: true })); })()`);
       await sheet(`grow-${world}`, shots);
       save(`grow-${world}-end`, shots[shots.length - 1]);
-      report.grow.push({ world, frames: shots.length });
+      if (toastShot) save(`grow-${world}-message`, toastShot);
+      const toasts = await run(`window.__toasts || []`);
+      for (const t of toasts) console.log(`  message from ${(t.at / 1000).toFixed(1)} s to ${t.gone === null ? 'the end' : (t.gone / 1000).toFixed(1) + ' s'}: ${t.text}`);
+      report.grow.push({ world, frames: shots.length, messages: toasts });
     }
   }
 

@@ -5851,4 +5851,12 @@ picture: a flicker test on a moving camera counts every edge.
   geometry on the piece, world3d.ts draws it with `mats.cable`): a line is a pixel wide however far off it is, so the
   fan stays whole. See-through (0.45 by day, 0.85 by night) and pale steel by day, dark by night; drawn after the sea
   (`CABLE_ORDER` 3), which is see-through and keeps out of the depth buffer, so the sea never covers them.
+- **Westbay checked (2026-12-19)**: no light flickers at night either. Westbay's cinema view sways on its own once
+  left a few seconds (engine3d `aim`, `CITY_SWAY`), which made the whole wide map red; the flicker test now keeps the
+  view touched while it shoots. `--still` also holds the wind, the waves and idle motion (`e.still`), so what is left
+  red is a real flicker (wide view: 5 pixels; the street view keeps its passing cars). The unlock of Khu Ga & bến xe
+  (60 xu) rises as it should: bare lots with dust, the buildings up with the camera over the district, then back to
+  the player, and the message names the step and the next one. The message (TownToast) is up for a reading time,
+  shorter than a frame or two of the software renderer, so the grow run holds it as the pointer would and saves
+  `grow-<world>-message`; the grow run takes only the worlds in `--worlds`.
 - **Not seen**: motion on a real screen (the software renderer draws about a frame a second), the sound, a phone.
