@@ -33,17 +33,17 @@ describe('town-ui (this browser only)', () => {
 
   it('sound and greetings are on and the welcome not yet seen by default', async () => {
     const ui = await fresh();
-    expect(ui.getTownUi()).toEqual({ sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: { town: -1, city: -1, told: -1 } });
-    expect(DEFAULT_TOWN_UI).toEqual({ sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: { town: -1, city: -1, told: -1 } });
+    expect(ui.getTownUi()).toEqual({ sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: { town: -1, city: -1, told: -1, v: 2 } });
+    expect(DEFAULT_TOWN_UI).toEqual({ sound: true, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: { town: -1, city: -1, told: -1, v: 2 } });
   });
 
   it('a change is stored and survives a reload; the other field is kept', async () => {
     const ui = await fresh();
     ui.setTownUi({ sound: false });
-    expect(JSON.parse(map.get(KEY)!)).toEqual({ sound: false, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: { town: -1, city: -1, told: -1 } });
+    expect(JSON.parse(map.get(KEY)!)).toEqual({ sound: false, welcomed: false, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: { town: -1, city: -1, told: -1, v: 2 } });
     ui.setTownUi({ welcomed: true });
     const again = await fresh();
-    expect(again.getTownUi()).toEqual({ sound: false, welcomed: true, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: { town: -1, city: -1, told: -1 } });
+    expect(again.getTownUi()).toEqual({ sound: false, welcomed: true, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: { town: -1, city: -1, told: -1, v: 2 } });
   });
 
   it('reads junk as the defaults', () => {
@@ -51,8 +51,10 @@ describe('town-ui (this browser only)', () => {
     // the residents' avatars: 'anime' unless 'classic' was chosen
     expect(parseTownUi({ people: 'classic' }).people).toBe('classic');
     // what this browser watched of the town growing (core/town/grow.ts)
-    expect(parseTownUi({ grow: { town: 3, city: 5, told: 5 } }).grow).toEqual({ town: 3, city: 5, told: 5 });
-    expect(parseTownUi({ grow: 'all' }).grow).toEqual({ town: -1, city: -1, told: -1 });
+    expect(parseTownUi({ grow: { town: 3, city: 5, told: 5, v: 2 } }).grow).toEqual({ town: 3, city: 5, told: 5, v: 2 });
+    // (one stored before the village grew in corners: moved over by the xu it stood for)
+    expect(parseTownUi({ grow: { town: 3, city: 5, told: 5 } }).grow).toEqual({ town: 5, city: 9, told: 9, v: 2 });
+    expect(parseTownUi({ grow: 'all' }).grow).toEqual({ town: -1, city: -1, told: -1, v: 2 });
     expect(parseTownUi({ motion: 'code' }).motion).toBe('code');
     // a stored 'clips' (the hunched retarget) reads as the walk made in code
     expect(parseTownUi({ motion: 'clips' }).motion).toBe('code');
@@ -67,8 +69,8 @@ describe('town-ui (this browser only)', () => {
     expect(parseTownUi({ homeHint: true }).homeHint).toBe(true);
     expect(parseTownUi({ homeHint: 'yes' }).homeHint).toBe(false);
     expect(parseTownUi({ taught: ['egg', 'nope', 3, 'egg', 'achievement'] }).taught).toEqual(['achievement', 'egg']);
-    expect(parseTownUi({ sound: false, welcomed: true, more: 1 })).toEqual({ sound: false, welcomed: true, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: { town: -1, city: -1, told: -1 } });
-    expect(parseTownUi({ greet: false, hi: { cafe: { id: 'cafe-hi-02', at: 5 }, 'Bad Id': { id: 'x', at: 1 }, home: { id: 'home-hi-01', at: -1 } } })).toEqual({ sound: true, welcomed: false, greet: false, hi: { cafe: { id: 'cafe-hi-02', at: 5 } }, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: { town: -1, city: -1, told: -1 } });
+    expect(parseTownUi({ sound: false, welcomed: true, more: 1 })).toEqual({ sound: false, welcomed: true, greet: true, hi: {}, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: { town: -1, city: -1, told: -1, v: 2 } });
+    expect(parseTownUi({ greet: false, hi: { cafe: { id: 'cafe-hi-02', at: 5 }, 'Bad Id': { id: 'x', at: 1 }, home: { id: 'home-hi-01', at: -1 } } })).toEqual({ sound: true, welcomed: false, greet: false, hi: { cafe: { id: 'cafe-hi-02', at: 5 } }, said: {}, people: 'anime', motion: 'code', ride: '', homeHint: false, cityVoice: 'gemini', menu: { known: null, fresh: [], tours: [] }, taught: [], visitTold: '', practiceOpen: false, chatWide: false, grow: { town: -1, city: -1, told: -1, v: 2 } });
   });
 
   it('keeps the choice for the session when storage refuses the write', async () => {

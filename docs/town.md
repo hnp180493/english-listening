@@ -5797,8 +5797,9 @@ small and grow as the learner earns xu; each new step comes up out of the ground
 
 - **The measure** is the xu earned in all (`earnedTotal`, never lowered by buying), so buying a house never takes a
   step away and an old player with many xu sees the whole town at once. The steps are `GROW_STEPS` in
-  `core/town/grow.ts`: 3 in the village (boats and ducks at 5, beach umbrellas at 15, beach huts at 30) and 10 in
-  Westbay, one district or landmark group each (Station 60, Bayside 100, Old Market 150, Arts and the Terraces 210,
+  `core/town/grow.ts`: 10 in the village since "the village grows too" below (boats and ducks at 5, the park at 10,
+  beach umbrellas at 15, the market at 20, beach huts at 30, the orchard and meadow at 45, the farm at 80, the lake's
+  woods at 125, the beach's palms at 180, the fishing quay and the cape at 250) and 10 in Westbay, one district or landmark group each (Station 60, Bayside 100, Old Market 150, Arts and the Terraces 210,
   harbour and the container port 280, offices and the Sky Garden 360, campus, hospital and stadium 450, the TV tower and
   the islands 550, the bay bridge and the wind turbines 650, the Needle 800).
 - **What is gated**: the town's scenery by kind (village) or by district (Westbay: blocks, warehouses, umbrellas,
@@ -5823,11 +5824,34 @@ small and grow as the learner earns xu; each new step comes up out of the ground
 - **Not seen** (no WebGL here): the rise and the camera move were not watched; tests cover the steps, the colliders,
   the layout key and the memory.
 
+### The village grows too (2026-12-19)
+
+Owner, 2026-12-19, picking "Làng cũng mọc dần": the village had only its three beach steps, so a new learner saw a
+full village from the first minute. It grows in ten corners now, interleaved with Westbay's steps and done by 250 xu
+(a little before Westbay's harbour). Each step has an `id`; code names steps by id (`growStepNo`), never by number.
+
+- **What comes with a corner** (by the district a thing stands in, `TOWN_DISTRICT`): the trees of the map (`treeStep`),
+  the lanterns, planters, signposts and market stalls (`propStep`; the benches, the pier, the farm field, the kiosk, the
+  board and the inn stay: people sit and work there), the small things of the streets (`furnitureStep`), and the
+  hedges, bushes and farm pieces among the scenery. The farm's barn, well, hay and fences, and a stall on farm land, go
+  with the farm. Not gated: the forest, the hills, the fields and the country round the town (it starts green, never
+  bare), the plaza, homes, civic and station districts (the houses the learner buys are there), the rocks, the jetty
+  and the lighthouse. Nobody stands at a stall or planter that has not come yet (`standStep`, engine/sim.ts).
+- **Drawing** (`world3d.ts`): the map's trees are built for the steps seen when the page opened, and built again only
+  when that cut changes (at full growth: the same cells as before, the same draw calls). A corner rising now has its
+  trees in up to six clusters of their own, each rising as one piece, with its stalls, lanterns and street things;
+  `engine3d grow` points the camera at all of them and waits for the dozen pieces, not for a hundred trees.
+- **Memory v2**: the step numbers moved, so `townUi.grow` carries `v: 2`. A count stored before is carried over by the
+  xu it stood for (old step 3 = 30 xu = the new huts step), so nothing already watched rises again. The corners
+  between the xu last watched and the xu earned now rise once on the next visit (a memory at 30 xu with 100 xu earned
+  now: the orchard and the farm). One that stood at 250 xu or more has nothing new to see. A learner under 250 xu loses
+  the corners not reached yet (their trees, lanterns, stalls), and each comes back, rising, when it is reached.
+
 ## 50. Looking at the real 3D picture: `npm run look`, and what it found (2026-12-19)
 
 Owner, 2026-12-19: check the 3D scene yourself (day, night, the unlock) before it reaches the site. A headless Chromium
 draws WebGL2 on the CPU (SwiftShader); `scripts/town-look.mjs` drives the town through `window.__town3d` and writes
-pictures and `report.json` into `.look/<time>/` (`--only day,night,square,flicker,grow`, `--worlds town,city`,
+pictures and `report.json` into `.look/<time>/` (`--only day,night,square,flicker,grow,young`, `--worlds town,city`,
 `--gfx`, `--frames`; on Windows it finds Edge or Chrome and uses the graphics card). It seeds a full save first
 (everything bought, 12 study days, a gold week). After a view change it waits for the camera to stop gliding before a
 picture: a flicker test on a moving camera counts every edge.

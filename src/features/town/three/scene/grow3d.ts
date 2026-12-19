@@ -4,11 +4,13 @@
 // plain, lit) and one for the sea landmarks; a step that is rising has its own pieces until the next visit merges it.
 
 import type { BufferGeometry } from 'three';
-import { HERO_STEP, SEA_STEP } from '../../../../core/town/grow';
+import { treesOf } from '../../../../core/town/colliders';
+import { furnitureStepsOf, HERO_STEP, propStepsOf, SEA_STEP, treeStep } from '../../../../core/town/grow';
 import type { TownWorld } from '../../../../data/townWorld';
 import { HEROES, heroTop, type Hero } from './landmarks';
 import { landmarkGeometry } from './landmarks3d';
 import type { Piece } from './props3d';
+import { middleOf } from './coords';
 import { buildSeaLandmarks, seaMarkSpots } from './seaLandmarks';
 
 /** The step a hero comes with. */
@@ -62,5 +64,25 @@ export function growLandmarkSpots(world: TownWorld, step: number): { x: number; 
   const out: { x: number; z: number; top: number }[] = [];
   for (const h of HEROES) if (heroStep(h) === step) out.push({ ...heroCentre(h), top: heroTop(h) });
   for (const s of seaMarkSpots(world.size)) if (SEA_STEP[s.mark] === step) out.push({ x: s.x, z: s.z, top: 4 });
+  return out;
+}
+
+/**
+ * Where the village's own things of `step` stand (core/town/grow.ts: its trees, lanterns, stalls and street things),
+ * for the camera and the dust as a corner of it comes up (engine3d grow). None in Westbay.
+ */
+export function villageGrowSpots(world: TownWorld, step: number): { x: number; z: number; top: number }[] {
+  if (world.roads === 'asphalt') return [];
+  const out: { x: number; z: number; top: number }[] = [];
+  for (const t of treesOf(world)) if (treeStep(world, t.x, t.y) === step) out.push({ x: t.x, z: t.y, top: 2 });
+  const props = propStepsOf(world);
+  world.props.forEach((p, i) => {
+    const m = props[i] === step ? (p.at ?? middleOf(p.tiles)) : null;
+    if (m) out.push({ x: m.x, z: m.y, top: 1.5 });
+  });
+  const furniture = furnitureStepsOf(world);
+  (world.furniture ?? []).forEach((f, i) => {
+    if (furniture[i] === step) out.push({ x: f.x, z: f.y, top: 0.8 });
+  });
   return out;
 }
