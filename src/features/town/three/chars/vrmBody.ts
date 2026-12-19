@@ -1602,7 +1602,7 @@ function armTo(dy: number, dz: number, u: number, f: number, out: Leg): Leg {
  */
 const BARS: Readonly<Record<string, { x: number; y: number; z: number; lean: number; max?: number }>> = {
   // a horse's reins, held low over the withers in front of the saddle (scene/horse3d.ts REST_HANDS), the elbows bent
-  // at the sides (owner 2026-12-19: the hands were up in the air, short of the reins)
+  // at the sides (owner 2026-12-19: the hands were up in the air, short of the reins: "lỗi à?")
   horse: { x: 0.13, y: 0.755, z: 0.06, lean: 0.06, max: 0.24 },
   bike: { x: 0.17, y: 0.47, z: 0.16, lean: 0.3 },
   scooter: { x: 0.23, y: 0.49, z: 0.13, lean: 0.12 },
@@ -1668,6 +1668,7 @@ function ridePose(ride: string | null, j: number, side: number, pedal: Leg | nul
       if (upper) return reach ? [reach.thigh, 0, side * out] : [-0.5, 0, side * 0.06];
       if (fore) return reach ? [reach.knee, 0, 0] : [-0.75, 0, 0];
       if (j === J.spine && reach) return put(reach.ankle, 0, 0);
+      if (j === J.head && reach) return put(-0.75 * reach.ankle, 0, 0);
       return null;
     case 'car':
     case 'sportscar':
