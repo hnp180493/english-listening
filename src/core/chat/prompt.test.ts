@@ -102,6 +102,13 @@ describe('sanitizeChatTurn', () => {
   });
 });
 
+describe('the review prompt', () => {
+  it('says spoken questions ("So you want…?") are natural', () => {
+    const ctx = { who: 'cinema', name: 'Zoe', persona: 'x', hearts: 3, relation: 'none', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening', player: { name: 'Nam', gender: null } } as unknown as ChatContext;
+    expect(chatSystem(ctx)).toContain('So you want to get back with Max?');
+  });
+});
+
 describe('sanitizeChatTurn: a fix that changes the meaning', () => {
   const said = 'I will come faster';
   const turn = (fixed: string, right: string) =>
