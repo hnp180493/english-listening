@@ -63,6 +63,8 @@ describe('made up in words', () => {
     expect(mood.moodNow('cafe', d + 1400)).toMatchObject({ why: 'jealous-gift', decline: 'quarrel' });
     expect(mood.noteSorry('cafe', 'soft', d + 1500)).toBe(0);
     expect(mood.moodNow('cafe', d + 1600).decline).toBe('quarrel');
+    // a second 'soft' one since it began makes it up
+    expect(mood.sorryResult('cafe', 'soft', d + 1700)).toBe('ok');
     expect(mood.noteSorry('cafe', 'ok', d + 2000)).toBeGreaterThan(0);
     expect(store.townRomanceSteps('cafe', d + 3000).some((s) => s.kind === 'quarrel' || s.kind === 'cold' || s.kind === 'apology')).toBe(false);
     expect(mood.moodNow('cafe', d + 3000)).toMatchObject({ mood: 'happy', why: 'made-up', decline: null });

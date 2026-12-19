@@ -7,7 +7,7 @@ import { KEYS } from '../storage';
 import { addFriendPoints, friendHearts } from './friendship';
 import { loadTownLife, mendByWords, useTownLife } from './lifeStore';
 import { CALM_MOOD, moodCauses, personMood, type MoodCause, type MoodInput, type MoodKind, type PersonMood, type Strength } from './mood';
-import { emptyMoodNotes, mergeMoodNotes, parseMoodNotes, withMoodNote, type MoodNotes } from './moodNotes';
+import { emptyMoodNotes, mergeMoodNotes, notesOf, parseMoodNotes, withMoodNote, type MoodNotes } from './moodNotes';
 import { marriedLife } from './romance';
 import { commitTown, loadTownProgress, townDevice, useTownProgress } from './store';
 
@@ -66,8 +66,24 @@ export function noteGift(who: string, taste: string, now: number = Date.now()): 
  * enough. Gives back the friendship points it added.
  */
 export function noteSorry(who: string, how: 'ok' | 'soft', now: number = Date.now()): number {
-  notes.write(withMoodNote(notes.load(), { kind: 'sorry', who, at: now, o: how }));
-  return how === 'ok' ? mendByWords(who, now) : 0;
+  const h = sorryResult(who, how, now);
+  notes.write(withMoodNote(notes.load(), { kind: 'sorry', who, at: now, o: h }));
+  return h === 'ok' ? mendByWords(who, now) : 0;
+}
+
+/** `'soft'` apologies (heard, not enough) since the quarrel began that together make it up. */
+export const SOFT_SORRIES_MEND = 2;
+
+/**
+ * What an apology comes to with the ones before it: the second 'soft' one since the upset began makes it up (owner
+ * 2026-12-19: Lily answered "That means a lot" / "Okay. Just sit, no big talk" to every good apology and stayed angry:
+ * "không ăn thua").
+ */
+export function sorryResult(who: string, how: 'ok' | 'soft', now: number = Date.now()): 'ok' | 'soft' {
+  if (how === 'ok') return 'ok';
+  const since = moodNow(who, now).since;
+  const before = notesOf(notes.load(), who, now).filter((n) => n.kind === 'sorry' && n.o === 'soft' && n.at >= since).length;
+  return before + 1 >= SOFT_SORRIES_MEND ? 'ok' : 'soft';
 }
 
 /** Friendship points a good mood adds to something that went well (a date, the day's hug); how many it really moved. */

@@ -694,3 +694,9 @@
 .chat-split .chat-them-body > .chat-bubble {
   max-width: 100%;
 }
+
+/* admin only: what the last apology came to */
+.chat-mended {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+}

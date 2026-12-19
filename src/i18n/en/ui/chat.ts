@@ -52,6 +52,8 @@ const chat: Record<string, string> = {
   '{}: {} tin chưa đọc': '{0}: {1} unread {1|message|messages}',
   'Đã xem': 'Seen',
   'Chọn một người bên trái để nhắn tin.': 'Pick someone on the left to text.',
+  '{} đã hết giận.': '{0} is not upset any more.',
+  '{} dịu đi một chút, nhưng chưa hết giận.': '{0} softened a little, but is still upset.',
 };
 
 export default chat;

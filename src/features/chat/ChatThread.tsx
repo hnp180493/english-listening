@@ -26,7 +26,8 @@ import ChatPhoto from './ChatPhoto';
 import { plainFace } from '../../core/town/faceMood';
 import { AT_ONCE, dotsAt, faceChanges, rhythmOf, sameTurn, splitReply, waitEnd, type Rhythm } from '../../core/chat/rhythm';
 import { mendable } from '../../core/town/moodEffects';
-import { moodNow, noteSorry, useMood } from '../../core/town/moodStore';
+import { moodNow, noteSorry, sorryResult, useMood } from '../../core/town/moodStore';
+import { ADMIN } from '../../core/admin';
 import { moodLine } from '../town/moodText';
 import { MoodIcon } from '../town/MoodIcon';
 import { calmFace } from '../town/moodText';
@@ -69,6 +70,8 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   const name = chatName(who);
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
+  /** Admin only (owner 2026-12-19): what the last apology came to, under their answer. */
+  const [mended, setMended] = useState<'ok' | 'soft' | null>(null);
   const [openDot, setOpenDot] = useState<string | null>(null);
   // "Nhân vật nhớ gì về bạn" (./MemoryView) in place of the messages
   const [showMemory, setShowMemory] = useState(false);
@@ -152,6 +155,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
     const feeling = moodNow(who, at);
     const turn = { at, rhythm: prefersReducedMotion() ? AT_ONCE : rhythmOf(feeling.mood, feeling.strength) };
     setPending({ text: t, live: '', ...turn });
+    setMended(null);
     setDraft('');
     sendChatMessage(ctx, t, {
       ...(mendable(feeling) ? { upset: feeling } : {}),
@@ -160,7 +164,10 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
         // the stored reply is shown by the typing bubble until it has typed it all (TypedText onDone)
         setPending((p) => (p && !p.error ? { ...p, live: r.parts.map((m) => m.text).join('\n'), done: r.parts.map((m) => m.id) } : null));
         // they were cross and the learner's words did something: kept, and over everywhere when it was enough
-        if (r.mend === 'ok' || r.mend === 'soft') noteSorry(who, r.mend, r.them.at + 1);
+        if (r.mend === 'ok' || r.mend === 'soft') {
+          setMended(sorryResult(who, r.mend, r.them.at + 1));
+          noteSorry(who, r.mend, r.them.at + 1);
+        }
         // the reply came with a photo: one picture request now, still from this click on "Gửi"
         if (r.them.photo) void takePhoto(r.them.id, who, name, r.them.photo.desc);
         setVisit((v) => {
@@ -282,6 +289,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
             )}
           </>
         )}
+        {ADMIN && mended && !pending && <p className="chat-mended meta">{mended === 'ok' ? tl`${name} đã hết giận.` : tl`${name} dịu đi một chút, nhưng chưa hết giận.`}</p>}
         <div ref={endRef} className="chat-end" />
       </div>
 
