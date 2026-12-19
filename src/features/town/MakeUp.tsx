@@ -22,12 +22,15 @@ const WAIT_MS = 10 * 60_000;
 const waits = new Map<string, number>();
 const waiting = (who: string): boolean => Date.now() < (waits.get(who) ?? 0);
 
-/** One set of the topic, the options turned by the same draw. */
+/**
+ * One set of the topic, the options turned by the same draw. The meaning is looked up BEFORE the name goes in: filled
+ * first it had no English entry and stayed Vietnamese in the English interface (owner 2026-12-19: "sao việt anh lẫn lộn").
+ */
 function draw(topic: keyof typeof MAKE_UP, other: string, at?: number): MakeUpOption[] {
   const sets = MAKE_UP[topic];
   const list = sets[at ?? Math.floor(Math.random() * sets.length)];
   const turn = Math.floor(Math.random() * list.length);
-  return [...list.slice(turn), ...list.slice(0, turn)].map((o) => ({ ...o, text: o.text.replace('{other}', other), vi: o.vi.replace('{other}', other) }));
+  return [...list.slice(turn), ...list.slice(0, turn)].map((o) => ({ ...o, text: o.text.replace('{other}', other), vi: tr(o.vi).replace('{other}', other) }));
 }
 
 /** What is seen after the pick. */
@@ -84,7 +87,7 @@ export default function MakeUp({ who, onSaid }: MakeUpProps) {
           <Icon icon={picked.o.kind === 'right' ? Check : X} size={16} strokeWidth={3} />
           <p>
             <span lang="en">{picked.o.text}</span>
-            {meaningUnder(picked.o.text, tr(picked.o.vi)) != null && <span className="mood-vi">{picked.o.vi}</span>}
+            {meaningUnder(picked.o.text, picked.o.vi) != null && <span className="mood-vi">{picked.o.vi}</span>}
           </p>
         </div>
       )}

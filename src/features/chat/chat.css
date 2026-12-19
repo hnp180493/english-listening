@@ -669,9 +669,14 @@
   min-height: 0;
   padding-left: var(--space-4);
 }
+/* the conversation in one column of a readable width, centred like Messenger's (owner 2026-12-19: "text 2 nhân vật cách
+   xa nhau quá"): on a wide screen the two sides would otherwise sit at the far edges */
 .chat-split-main .chat-thread {
   flex: 1;
   min-height: 0;
+  width: 100%;
+  max-width: 980px;
+  margin-inline: auto;
 }
 .chat-split-empty {
   margin: auto;
