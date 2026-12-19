@@ -3,7 +3,9 @@ import { CITY_WORLD } from '../../../../data/cityWorld';
 import { makeMaterials } from './materials';
 import { farCityBlocks } from './farCity';
 import { HEROES, heroKeep, heroTop, TALLEST_TOWER, type Arena, type Bridge } from './landmarks';
-import { buildLandmarks, deckHeight } from './landmarks3d';
+import { LineSegments } from 'three';
+import { CABLE_ORDER } from './materials';
+import { bridgeStays, buildLandmarks, deckHeight, landmarkGeometry } from './landmarks3d';
 
 describe("Westbay's hero buildings", () => {
   const S = CITY_WORLD.size;
@@ -39,10 +41,10 @@ describe("Westbay's hero buildings", () => {
   it('the far city leaves them clear', () => {
     for (const bl of farCityBlocks(CITY_WORLD)) for (const k of heroKeep()) expect(bl.x1 > k.x0 && bl.x0 < k.x1 && bl.z1 > k.z0 && bl.z0 < k.z1, `block ${bl.x0},${bl.z0}`).toBe(false);
   });
-  it('are three meshes of a few thousand triangles, the windowed, the plain and the lit', () => {
+  it('are three meshes of a few thousand triangles, the windowed, the plain and the lit, and the bridge\'s cables as lines', () => {
     const mats = makeMaterials();
     const lm = buildLandmarks(mats);
-    expect(lm.group.children.map((c) => c.name).sort()).toEqual(['landmarks-body', 'landmarks-glass', 'landmarks-lit']);
+    expect(lm.group.children.map((c) => c.name).sort()).toEqual(['landmarks-body', 'landmarks-cables', 'landmarks-glass', 'landmarks-lit']);
     expect(lm.triangles).toBeGreaterThan(1500);
     expect(lm.triangles).toBeLessThan(30000);
     for (const c of lm.group.children as unknown as { geometry: { attributes: Record<string, { array: Float32Array }> } }[]) for (const v of c.geometry.attributes.position.array) expect(Number.isFinite(v)).toBe(true);
@@ -63,5 +65,31 @@ describe("Westbay's hero buildings", () => {
       for (const t of g.towers) expect(g.bridge.y1 + 2).toBeLessThan(t.top);
       expect(g.towers[0].dx + g.towers[0].half).toBeLessThan(g.towers[1].dx - g.towers[1].half - 1);
     }
+  });
+
+  it("the bridge's stays are lines, not boxes a few hundredths wide (those broke up into dots from afar, 2026-12-19)", () => {
+    const b = HEROES.find((h) => h.kind === 'bridge') as Bridge;
+    const stays = bridgeStays(b);
+    expect(stays.length).toBe(b.pylons.length * 2 * 14);
+    for (const [x0, y0, z0, x1, y1, z1] of stays) {
+      // from a leg near the pylon's top down to the deck's edge, along the bridge and never past its ends
+      expect(b.pylons).toContain(z0);
+      expect(y0).toBeCloseTo(deckHeight(b, z0) + b.pylonH - 0.6, 5);
+      expect(y1).toBeCloseTo(deckHeight(b, z1) + 0.4, 5);
+      expect(y0 - y1).toBeGreaterThan(5);
+      expect(Math.abs(x1 - b.x)).toBeCloseTo(b.width / 2 + 0.1, 5);
+      expect(Math.abs(x0 - b.x)).toBeGreaterThan(Math.abs(x1 - b.x));
+      expect(z1).toBeGreaterThanOrEqual(b.z0);
+      expect(z1).toBeLessThanOrEqual(b.z1);
+    }
+    // only the bridge has cables, two points a stay
+    const g = landmarkGeometry([b]);
+    expect(g.cables?.attributes.position.count).toBe(stays.length * 2);
+    expect(landmarkGeometry(HEROES.filter((h) => h.kind !== 'bridge')).cables).toBeNull();
+    const lm = buildLandmarks(makeMaterials());
+    const c = lm.group.children.find((o) => o.name === 'landmarks-cables');
+    expect(c).toBeInstanceOf(LineSegments);
+    expect(c?.renderOrder).toBe(CABLE_ORDER);
+    lm.dispose();
   });
 });

@@ -291,6 +291,8 @@ function reviewRules(you: string, en: boolean): string[] {
     `- "why": ${en ? 'plain English' : 'Vietnamese with full diacritics'}, one short line of at most 18 words, about that mistake only.`,
     '- "fixed": their whole message as a person would text it (never your own reply), keeping their meaning, tone and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes.',
     '- Keep what they MEAN, even when it does not fit your reply or the story: "right" says the same thing better, never something else (not "slower" for "faster", not "no" for "yes"). If you think they meant something else, ask in your message, not in the review.',
+    // owner 2026-12-19: "fwb = friend with beer" (a joke) was "fixed" to "friends with benefits"
+    '- Jokes, puns and their own made-up meanings are theirs ("fwb = friend with beer"): never "fix" them into the usual phrase or meaning. Only a real slip inside them (a missing -s) may be noted.',
     '- Every "right" appears in "fixed". Do not invent mistakes. A short, correct message gets an empty list.',
     '- "mood": your face while you send your message.',
   ];
