@@ -1,17 +1,15 @@
 // "Ngủ tới tối / tới sáng" (docs/town.md §33), shared by the hideout and the house: the one that fits the game's hour, a
-// dip to dark, this machine's game clock moved on (core/town/gameClock.ts, once a real hour), and the learner wakes.
+// dip to dark, this machine's game clock moved on (core/town/gameClock.ts, at any time), and the learner wakes.
 // `onSlept(to)` is what the place adds (the hideout calls the police off; the house nothing more).
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { prefersReducedMotion } from '../../../core/motion';
-import { currentShift, offsetAt, onShift, sleepFor, sleepUntil, sleepWait } from '../../../core/town/gameClock';
+import { aheadAt, currentShift, onShift, sleepFor, sleepUntil } from '../../../core/town/gameClock';
 import { clockLabel, gameHour } from '../../../core/town/sky';
 
 export interface GameSleep {
   /** What a sleep now would be. */
   to: 'evening' | 'morning';
-  /** Ms before a sleep can be taken again (0: now). */
-  wait: number;
   /** The dip to dark while it happens. */
   dip: 'in' | 'out' | null;
   /** Sleep to the sleepFor hour (tonight's evening or this morning's wake). */
@@ -34,7 +32,7 @@ export function useGameSleep(onSlept: (to: 'evening' | 'morning') => void): Game
   const to = sleepFor(gameHour(now));
   const sleepTo = (nextDay: boolean) => {
     const run = () => {
-      if (!sleepUntil(nextDay ? 'morning' : to, Date.now(), nextDay)) return;
+      sleepUntil(nextDay ? 'morning' : to, Date.now(), nextDay);
       setNow(Date.now());
       onSlept(nextDay ? 'morning' : to);
     };
@@ -49,6 +47,6 @@ export function useGameSleep(onSlept: (to: 'evening' | 'morning') => void): Game
       window.setTimeout(() => setDip(null), 600);
     }, 600);
   };
-  const ahead = offsetAt(now, shift) > 0 && shift ? clockLabel(shift.until - 1) : null;
-  return { to, wait: sleepWait(shift, now), dip, sleep: () => sleepTo(false), sleepTomorrow: () => sleepTo(true), ahead };
+  const ahead = aheadAt(now, shift) > 0 && shift ? clockLabel(shift.until - 1) : null;
+  return { to, dip, sleep: () => sleepTo(false), sleepTomorrow: () => sleepTo(true), ahead };
 }
