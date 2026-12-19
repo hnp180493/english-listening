@@ -3041,7 +3041,7 @@ export class TownEngine3D {
         this.birds = new Birds(this.town.mats.std);
         this.town.scene.add(this.birds.mesh);
       }
-      this.birds?.update(this.t, this.target, this.night, this.still, dt);
+      this.birds?.update(this.t, this.target, this.camera.position, this.night, this.still, dt);
       this.updatePet(dt);
       this.updateKids(dt);
       this.updateUmbrellas();

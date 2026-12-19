@@ -10,20 +10,40 @@ import { shapes, Merge } from './three/scene/merge';
 import { C } from './three/scene/palette3d';
 import { registerProjects, type Piece } from './three/scene/props3d';
 
-const PAPER = ['#f6a35b', '#f2c14e', '#ef8a6f'];
+/**
+ * The paper of the sky lanterns, warm and never red: a lantern's paper is a bulb (it glows), and a red bulb is an
+ * aviation light that pulses (three/scene/materials.ts isRedBulb), so a coral paper would breathe in and out.
+ */
+export const LANTERN_PAPER = ['#f6a35b', '#f2c14e', '#f7b267'];
 const METAL: Readonly<Record<StatueTier, string>> = { bronze: '#b0793f', silver: '#c5ccd6', gold: '#e3b341' };
 
 const build = (m: Merge) => m.build();
 
-/** One sky lantern, lifted 2.4 … 3.4 tiles over its point (the higher the later it was lit). */
+/** How high the n-th lantern floats over its point, the later the higher (2.4 … 3.2 tiles: over people and roofs). */
+export const lanternHeight = (n: number): number => 2.4 + (n % 5) * 0.2;
+
+/**
+ * One sky lantern (đèn trời), tethered like the balloons: a paper shade wider at the top than at its open mouth,
+ * glowing (it is in the bulbs, so it shines a little by day and fully at night), the small flame in its mouth, and a
+ * cord down to a stone weight on the ground that holds it there (the piece bobs about its foot, so the cord stays taut).
+ *
+ * Owner, 2026-12-19, on the live site (rain, by the café): "cái quái gì lơ lửng đây?" The first lanterns (PR #2) were
+ * an opaque shade with the light hidden inside and nothing holding them: by day, and most of all in the rain, they read
+ * as barrels hanging in the air.
+ */
 function lanternPiece(id: string, n: number, at: Tile, index: number): Piece {
   const body = new Merge();
   const bulbs = new Merge();
-  const y = 2.4 + (n % 5) * 0.25;
-  const paper = PAPER[n % PAPER.length];
-  body.add(shapes.cyl(0.12, 0.09, 0.26, 8), paper, { y }, { ao: false });
-  body.add(shapes.cyl(0.09, 0.09, 0.02, 8), C.woodDark, { y: y - 0.14 }, { ao: false });
-  bulbs.add(shapes.sphere(0.05, 8, 6), C.glow, { y: y - 0.06 });
+  const y = lanternHeight(n);
+  const paper = LANTERN_PAPER[n % LANTERN_PAPER.length];
+  bulbs.add(shapes.cyl(0.13, 0.095, 0.3, 10), paper, { y }, { ao: false });
+  // the bamboo hoop that holds the mouth open, and the flame hanging in it
+  body.add(shapes.cyl(0.1, 0.1, 0.018, 10), C.woodDark, { y: y - 0.155 }, { ao: false });
+  bulbs.add(shapes.sphere(0.04, 8, 6), C.glow, { y: y - 0.19 });
+  // the tether: a stone weight on the ground and the cord up to the hoop
+  body.add(shapes.cyl(0.04, 0.05, 0.06, 8), C.stoneDark, { y: 0.03 });
+  const cord = y - 0.165 - 0.06;
+  body.add(shapes.cyl(0.004, 0.004, cord, 3), C.trim, { y: 0.06 + cord / 2 }, { ao: false });
   return { pop: id, index, x: at.x, z: at.y, ry: n * 0.7, body: build(body), bulbs: build(bulbs), glass: null, water: null, sway: null, bob: true, height: y + 0.2, hx: 0.15, hz: 0.15 };
 }
 

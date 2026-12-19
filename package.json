@@ -15,6 +15,7 @@
     "audio:generate": "node scripts/generate-audio.mjs",
     "portraits": "node scripts/portraits.mjs",
     "cg": "node scripts/cg.mjs",
+    "look": "node scripts/town-look.mjs",
     "audio:test": "node --test scripts/generate-audio.test.mjs scripts/whisper-align.test.mjs"
   },
   "dependencies": {
