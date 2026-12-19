@@ -34,6 +34,14 @@ export interface CharacterOptions {
   seat?: number;
 }
 
+/** Where a rider's hands and feet are (world points): scene/horse3d.ts RiderHolds. */
+export interface RideHolds {
+  handL: Vector3;
+  handR: Vector3;
+  footL: Vector3 | null;
+  footR: Vector3 | null;
+}
+
 /** Extra methods beyond the contract (the scene may use them). */
 export interface Character3DPlus extends Character3D {
   readonly look: CharacterLook;
@@ -50,6 +58,11 @@ export interface Character3DPlus extends Character3D {
   readonly hatId: string | null;
   /** While fishing: the line runs from the rod's tip to this world point (the float), or hangs from it (null). */
   castLine(point: Vector3 | null): void;
+  /**
+   * Riding: where the hands hold the reins and the feet stand in the stirrups now (world points, written into `out`),
+   * for the horse to draw its reins to the hands (scene/horse3d.ts updateTack). Read after this frame's update.
+   */
+  rideHolds(out: RideHolds): void;
   /**
    * Holding an umbrella up in the rain (the pose's C.umbrella): where it is held, upright, scaled to the body's
    * height (one unit = the top of the head), or null. Nothing is drawn here: the scene draws every umbrella with one
@@ -362,6 +375,17 @@ export function createPerson(id: CharacterId, look: CharacterLook = castLook(id)
     root,
     castLine(point) {
       castPoint = point;
+    },
+    rideHolds(out) {
+      // (the hands at the ends of the forearms, the left one the right one mirrored; the feet at the ankles)
+      bones[J.elR].updateWorldMatrix(true, false);
+      bones[J.elL].updateWorldMatrix(true, false);
+      out.handR.copy(handInFore);
+      bones[J.elR].localToWorld(out.handR);
+      out.handL.set(-handInFore.x, handInFore.y, handInFore.z);
+      bones[J.elL].localToWorld(out.handL);
+      out.footL = null;
+      out.footR = null;
     },
     umbrella() {
       return umbrellaOn ? umbrellaAt : null;

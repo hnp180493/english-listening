@@ -17,6 +17,7 @@ import { drawChatDots, drawEmote, drawFloat, drawParticles, drawTag, drawTalkBub
 import type { ActKind, BurstKind, EngineCallbacks, Near, SafeInsets, StageTarget, TravelTarget } from '../../engine/stage';
 import type { VehicleKind } from '../../../../data/townWorld';
 import { poseRide, RIDES, rideLift, rideScaleOf, seatPlace, vehicleMesh } from './vehicles3d';
+import { updateTack, type RiderHolds } from './horse3d';
 import type { StageExtra, StageExtraCtx } from './stageExtra';
 import type { ParkedRide, RideState } from '../../engine/stage';
 import { keeperSees } from '../../../../core/town/rideTerms';
@@ -352,6 +353,8 @@ export class TownEngine3D {
   private pal: TownPalette = paletteFor('day');
   private readonly particles = new Particles();
   private people = new Map<string, Person>();
+  /** Where the rider's hands and feet are this frame (updateRides: a horse's reins and stirrups). */
+  private readonly holds: RiderHolds = { handL: new Vector3(), handR: new Vector3(), footL: null, footR: null };
   /** Who wears date or home clothes now (dressFor): place id → outfit. */
   private sceneWear: Record<string, SceneOutfit> = {};
   /** Who wears their wedding clothes now (dressForWedding). */
@@ -2174,6 +2177,9 @@ export class TownEngine3D {
     this.riding = i;
     this.ridePace = this.paceOf(r, r.speed ?? spec.speed);
     this.sim.setRideSpeed(this.ridePace);
+    // a horse's head and rump keep out of hedges and people as well as the rider (sim.ts RidePart)
+    const k = this.rideScale();
+    this.sim.setRideBody(spec.body?.map((q) => ({ along: q.along * k, r: q.r * k })) ?? null);
     // (the camera firms up to the rider's spring: aim)
     this.followW = rideStiffness(this.followBase, this.ridePace);
     return true;
@@ -2185,13 +2191,19 @@ export class TownEngine3D {
     const r = this.rides[this.riding];
     this.riding = -1;
     this.sim.setRideSpeed(null);
+    this.sim.setRideBody(null);
     this.ridePace = null;
     this.followW = this.followBase;
     const p = this.sim.player;
-    for (const side of [1, -1]) {
-      const off = 0.55 * this.rideScale() * side;
-      const at = { x: r.x - Math.sin(r.heading) * off, y: r.y + Math.cos(r.heading) * off };
-      if (walkable({ x: Math.floor(at.x), y: Math.floor(at.y) }, this.sim.world)) {
+    // to its side, either side, a little further out, then behind it and in front: wherever a body fits (a walkable
+    // tile alone let the rider step off into a hedge or against the horse's flank, legs showing under its belly)
+    const k = this.rideScale();
+    const c = Math.cos(r.heading);
+    const s = Math.sin(r.heading);
+    const fits = (q: { x: number; y: number }) => walkable({ x: Math.floor(q.x), y: Math.floor(q.y) }, this.sim.world) && bodyFits(q.x, q.y, PLAYER_RADIUS, this.sim.world);
+    for (const [side, ahead] of [[0.5, 0], [-0.5, 0], [0.75, 0], [-0.75, 0], [0.5, -0.4], [-0.5, -0.4], [0, -0.8], [0, 0.95]]) {
+      const at = { x: r.x + (-s * side + c * ahead) * k, y: r.y + (c * side + s * ahead) * k };
+      if (fits(at)) {
         this.sim.placePlayer(at, p.yaw ?? r.heading);
         return;
       }
@@ -2239,6 +2251,13 @@ export class TownEngine3D {
       }
       r.mesh.rotation.y = -r.heading;
       r.mesh.visible = !this.room;
+      // a horse's reins to the rider's hands, the stirrups under the feet (horse3d.ts updateTack: they ran through its
+      // neck to nowhere, owner 2026-12-19); hanging at rest on a horse nobody rides
+      if (r.kind === 'horse' && r.mesh.visible) {
+        const ch = i === this.riding && me ? (me.ch as Partial<Character3DPlus>) : null;
+        if (ch?.rideHolds) ch.rideHolds(this.holds);
+        updateTack(r.mesh, ch?.rideHolds ? this.holds : null);
+      }
     });
   }
 

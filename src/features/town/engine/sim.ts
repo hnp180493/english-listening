@@ -109,6 +109,8 @@ export type ActorKind = 'player' | 'resident' | 'cat' | 'folk';
 export interface Actor {
   id: string;
   kind: ActorKind;
+  /** Others keep at least this far from its middle (tiles) when it is more than a body: a part of a horse ridden. */
+  gap?: number;
   /** Position on the tile grid (the centre of tile (3,4) is (3.5, 4.5)). */
   x: number;
   y: number;
@@ -449,8 +451,22 @@ const SQUEEZE_AFTER = 1.5;
 const AVOID_FOR = 4;
 /** The hard gap between two bodies: MIN_GAP between people, CAT_GAP when one of them is the cat. */
 function gapOf(a: Actor, b: Actor): number {
-  return a.kind === 'cat' || b.kind === 'cat' ? CAT_GAP : MIN_GAP;
+  return Math.max(a.kind === 'cat' || b.kind === 'cat' ? CAT_GAP : MIN_GAP, a.gap ?? 0, b.gap ?? 0);
 }
+
+/**
+ * Something long ridden (a horse): its body as circles along the way the rider faces, `along` tiles ahead of the
+ * rider's middle (behind: negative), of radius `r`. The rider's own circle (PLAYER_RADIUS) stays the one that moves;
+ * these keep its head and rump out of hedges and walls, and the people about out of its flanks (owner 2026-12-19:
+ * the horse's head went through a hedge, a resident's legs stood under its belly).
+ */
+export interface RidePart {
+  along: number;
+  r: number;
+}
+
+/** Turning on the spot, a long body ridden may shift this far along its new way to fit (a horse pivots; tiles). */
+const RIDE_PIVOT = [0.08, -0.08, 0.16, -0.16, 0.24, -0.24];
 /** Where somebody rests (a stroll's end, the cat's seat), nobody else stands nearer than this (tiles). (0.7 with the old body.) */
 const SPACE = 0.5;
 /**
@@ -1753,6 +1769,10 @@ export class TownSim {
   private running = false;
   /** The pace while riding (setRideSpeed); null = on foot. */
   private rideSpeed: number | null = null;
+  /** The body of what is ridden, when it is long (setRideBody); null = the rider's circle is all. */
+  private rideBody: readonly RidePart[] | null = null;
+  /** Where its parts are, as bodies the others keep clear of (othersOf): set as the player moves. */
+  private rideActors: Actor[] = [];
   /** How a vehicle ridden holds the road (setGrip: core/town/skyRules.ts rideGrip, wet roads). Walking ignores it. */
   private grip = { turn: 1, stop: 0 };
   private errandRun = false;
@@ -2195,6 +2215,42 @@ export class TownSim {
 
   setRideSpeed(speed: number | null): void {
     this.rideSpeed = speed;
+  }
+
+  /** Riding something long (a horse): its body (RidePart); null = on foot, or on something the rider's circle covers. */
+  setRideBody(parts: readonly RidePart[] | null): void {
+    this.rideBody = parts && parts.length > 0 ? parts : null;
+    this.placeRideActors();
+  }
+
+  /** Whether the body ridden fits with the rider at (x, y) facing `yaw`: clear of walls and of `bodies`. */
+  private rideFits(x: number, y: number, yaw: number, bodies: readonly Body[]): boolean {
+    const parts = this.rideBody;
+    if (!parts) return true;
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    for (const q of parts) {
+      const px = x + c * q.along;
+      const py = y + s * q.along;
+      if (!wallsFree(px, py, q.r, this.world, null)) return false;
+      // (a body's gap is between two middles of people: from a part, its own radius instead of a body's)
+      for (const o of bodies) if (Math.hypot(o.x - px, o.y - py) < o.gap - BODY_RADIUS + q.r) return false;
+    }
+    return true;
+  }
+
+  /** The body ridden's parts where the player is now, for the others to keep clear of. */
+  private placeRideActors(): void {
+    const parts = this.rideBody;
+    if (!parts) {
+      this.rideActors = [];
+      return;
+    }
+    const p = this.player;
+    const yaw = p.yaw ?? octAngle(p.oct);
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    this.rideActors = parts.map((q, i) => ({ ...p, id: `${p.id}:ride${i}`, x: p.x + c * q.along, y: p.y + s * q.along, path: [], gap: q.r + BODY_RADIUS }));
   }
 
   /** Shift held: the player runs (keys and clicks). */
@@ -2811,7 +2867,7 @@ export class TownSim {
   /** Everybody else (the player, the residents, the cat), but `a` and resident `skip`. */
   private othersOf(a: Actor, skip: PlaceId | null = null): Actor[] {
     const out: Actor[] = [];
-    if (a !== this.player) out.push(this.player);
+    if (a !== this.player) out.push(this.player, ...this.rideActors);
     // (the one in an act of two with the player, hand in hand with them, or just parted from them is not in their way)
     const mine = a === this.player ? [this.close?.id, this.hand?.id, this.apart] : [];
     for (const r of this.residents.values()) if (r !== a && r.place.id !== skip && !r.hidden && !mine.includes(r.place.id)) out.push(r);
@@ -3098,17 +3154,43 @@ export class TownSim {
     const rate = !want ? fast / (PLAYER_STOP + slide) : goal < this.drive ? fast / ((brake < Infinity ? PLAYER_STOP : PLAYER_ARRIVE) + slide) : top / PLAYER_ACCEL;
     this.drive = goal > this.drive ? Math.min(goal, this.drive + rate * dt) : Math.max(goal, this.drive - rate * dt);
     if (this.drive < 1e-4) this.drive = 0;
+    // a long body ridden turns only where it fits: pivoting a little along its new way if that fits, else not at all
+    // (unless it did not fit facing the old way either: never held in a wall it was put into)
+    const was0 = p.yaw ?? octAngle(p.oct);
+    if (this.rideBody && yaw !== was0 && !this.rideFits(p.x, p.y, yaw, bodies) && this.rideFits(p.x, p.y, was0, bodies)) {
+      const c = Math.cos(yaw);
+      const s = Math.sin(yaw);
+      const shift = RIDE_PIVOT.find((k) => wallsFree(p.x + c * k, p.y + s * k, PLAYER_RADIUS, this.world, null) && bodies.every((o) => Math.hypot(o.x - p.x - c * k, o.y - p.y - s * k) >= o.gap) && this.rideFits(p.x + c * k, p.y + s * k, yaw, bodies));
+      if (shift === undefined) yaw = was0;
+      else {
+        p.x += c * shift;
+        p.y += s * shift;
+        p.tile = tileOf(p);
+      }
+    }
     p.yaw = yaw;
     let moved = 0;
     if (this.drive > 0) {
       const len = Math.min(this.drive * dt, reach);
-      const to = moveCircle(p.x, p.y, dir.x * len, dir.y * len, PLAYER_RADIUS, this.world, bodies);
+      let to = moveCircle(p.x, p.y, dir.x * len, dir.y * len, PLAYER_RADIUS, this.world, bodies);
+      // its head and rump too: where they would go into something, along it one way or the other, or no further
+      if (this.rideBody && !this.rideFits(to.x, to.y, yaw, bodies) && this.rideFits(p.x, p.y, yaw, bodies)) {
+        const alongX = moveCircle(p.x, p.y, to.x - p.x, 0, PLAYER_RADIUS, this.world, bodies);
+        const alongY = moveCircle(p.x, p.y, 0, to.y - p.y, PLAYER_RADIUS, this.world, bodies);
+        const okX = this.rideFits(alongX.x, alongX.y, yaw, bodies);
+        const okY = this.rideFits(alongY.x, alongY.y, yaw, bodies);
+        const dX = Math.abs(alongX.x - p.x);
+        const dY = Math.abs(alongY.y - p.y);
+        to = okX && (!okY || dX >= dY) ? alongX : okY ? alongY : { x: p.x, y: p.y };
+        if (to.x === p.x && to.y === p.y) this.drive = Math.min(this.drive, 0.5);
+      }
       moved = Math.hypot(to.x - p.x, to.y - p.y);
       p.x = to.x;
       p.y = to.y;
       p.tile = tileOf(to);
     }
     p.v = dt > 0 ? moved / dt : 0;
+    if (this.rideBody) this.placeRideActors();
     p.phase += (moved * Math.PI * 2) / p.stride;
     const was = p.moving;
     p.moving = this.drive > 0 || !!want;
