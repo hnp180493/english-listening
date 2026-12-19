@@ -65,11 +65,12 @@ function partsOf(v: number): Parts {
       m.add(shapes.sphere(0.155, 14, 10), coat, { x: -0.18, y: 0.545, z: 0, s: [1.15, 1.02, 1] });
       m.add(shapes.box(0.24, 0.025, 0.31, 0.01, 1), BLANKET, { x: 0.01, y: 0.685, z: 0 });
       m.add(shapes.box(0.2, 0.05, 0.2, 0.025, 2), SADDLE, { x: 0.01, y: 0.71, z: 0 });
-      m.add(shapes.box(0.04, 0.06, 0.18, 0.02, 1), SADDLE, { x: 0.1, y: 0.74, z: 0 });
+      m.add(shapes.box(0.035, 0.035, 0.08, 0.012, 1), SADDLE, { x: 0.1, y: 0.745, z: 0 });
       for (const z of [-0.12, 0.12]) m.add(shapes.box(0.02, 0.14, 0.015, 0.006, 1), LEATHER, { x: 0.01, y: 0.62, z });
     }),
     // from the withers (its pivot): the neck reaching up and forward, the mane along its top, the long head pointing
-    // down at the end, a darker muzzle, ears, eyes; the reins from the bit back to the withers
+    // down at the end, a darker muzzle, ears, eyes; the reins from the bit back over the withers to the rider's hands, just
+    // over the pommel (chars/vrmBody.ts BARS.horse: x 0.13, y 0.79 on the trunk, this pivot at 0.25, 0.6)
     neck: build((m) => {
       m.add(shapes.cyl(0.055, 0.085, 0.34, 12), coat, { x: 0.1, y: 0.12, z: 0, rz: -0.72 });
       m.add(shapes.box(0.3, 0.05, 0.035, 0.015, 1), hair, { x: 0.075, y: 0.185, z: 0, rz: 0.82 });
@@ -81,7 +82,7 @@ function partsOf(v: number): Parts {
         m.add(shapes.sphere(0.012, 6, 5), '#17110e', { x: 0.25, y: 0.255, z: z * 1.55 }, { ao: false });
       }
       m.add(shapes.box(0.05, 0.08, 0.03, 0.012, 1), hair, { x: 0.19, y: 0.33, z: 0, rz: 0.4 });
-      for (const z of [-0.055, 0.055]) m.add(shapes.box(0.34, 0.008, 0.008, 0.003, 1), LEATHER, { x: 0.18, y: 0.1, z, rz: -0.25 }, { ao: false });
+      for (const z of [-0.055, 0.055]) m.add(shapes.box(0.483, 0.008, 0.008, 0.003, 1), LEATHER, { x: 0.1125, y: 0.124, z, rz: -0.277 }, { ao: false });
     }),
     // from the top of the rump: the tail hanging down and back
     tail: build((m) => {
