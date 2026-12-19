@@ -7,6 +7,12 @@ import { registerSecret } from './errors';
 import type { AiConfig, ProviderConfig, ProviderKind } from './types';
 
 export const AI_CONFIG_KEY = 'ai-config';
+
+/**
+ * `defaultTextProvider` = this: no AI for text (explanations, new sentences, the coach, Nhắn tin), the app behaves as
+ * without AI while the providers stay for the voice (owner, 2026-12-19: "nên có option None").
+ */
+export const NO_TEXT_PROVIDER = 'none';
 export const AI_USAGE_KEY = 'ai-usage';
 /** Short keys that are device-local: sync and backup must skip them (they are also under a separate prefix). */
 export const AI_DEVICE_LOCAL_KEYS = [AI_CONFIG_KEY, AI_USAGE_KEY] as const;
@@ -106,7 +112,7 @@ export function sanitizeAiConfig(raw: unknown): AiConfig {
   const out: AiConfig = { v: 1, providers };
   const ids = new Set(providers.map((p) => p.id));
   const dt = str(r.defaultTextProvider, 64);
-  if (dt && ids.has(dt)) out.defaultTextProvider = dt;
+  if (dt && (ids.has(dt) || dt === NO_TEXT_PROVIDER)) out.defaultTextProvider = dt;
   const dtts = str(r.defaultTtsProvider, 64);
   if (dtts && ids.has(dtts)) out.defaultTtsProvider = dtts;
   const cap = r.dailyRequestCap;

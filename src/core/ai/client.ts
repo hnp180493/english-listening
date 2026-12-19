@@ -3,7 +3,7 @@
 // JSON (one automatic repair round), caches speech, counts usage. Every failure is an AiError
 // with a Vietnamese message that never contains the API key.
 
-import { loadAiConfig, maskKey, subscribeAiConfig } from './config';
+import { loadAiConfig, maskKey, NO_TEXT_PROVIDER, subscribeAiConfig } from './config';
 import { DEFAULT_TTS_STYLE, defaultsFor } from './defaults';
 import { AiError, isAiError, makeError, messageFor, registerSecret, TRUNCATED_DETAIL } from './errors';
 import { TIMEOUT_REASON } from './http';
@@ -142,6 +142,8 @@ function pickProvider(config: AiConfig, purpose: Purpose, id?: string): Provider
     const p = config.providers.find((x) => x.id === id);
     return usable(p) ? p : null;
   }
+  // "Không dùng": no text (nor the chat's pictures) unless a caller names a provider
+  if (purpose !== 'tts' && config.defaultTextProvider === NO_TEXT_PROVIDER) return null;
   // pictures: the provider the learner chats with when it makes them, else any that does
   const preferred = config.providers.find((x) => x.id === (purpose === 'tts' ? config.defaultTtsProvider : config.defaultTextProvider));
   if (usable(preferred)) return preferred;

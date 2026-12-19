@@ -74,6 +74,24 @@ describe('provider resolution', () => {
     expect(e.message).toContain('đang bị tắt');
   });
 
+  it('"Không dùng" for text: no text AI (as without AI) while the voice stays; a named provider still answers', async () => {
+    const l = await load();
+    setup(l, ['anthropic', 'gemini'], { defaultTextProvider: l.config.NO_TEXT_PROVIDER, defaultTtsProvider: 'gemini' });
+    expect(l.config.loadAiConfig().defaultTextProvider).toBe('none');
+    const s = l.client.aiStatus();
+    expect(s.configured).toBe(false);
+    expect(s.text).toBeNull();
+    expect(s.tts?.id).toBe('gemini');
+    const calls = mockFetch(() => geminiText('ok'));
+    expect((await caught(l.client.aiText({ messages: msgs }))).code).toBe('no-provider');
+    expect(calls).toHaveLength(0);
+    await l.client.aiText({ messages: msgs }, { provider: 'gemini' });
+    expect(calls).toHaveLength(1);
+    // adding another provider does not turn text back on
+    l.config.upsertProvider(l.config.createProviderConfig('openai', { id: 'openai', apiKey: OPENAI_KEY }));
+    expect(l.client.aiStatus().text).toBeNull();
+  });
+
   it('aiStatus reports capabilities and only masked keys', async () => {
     const l = await load();
     setup(l, ['anthropic', 'gemini']);

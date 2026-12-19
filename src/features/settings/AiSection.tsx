@@ -17,6 +17,7 @@ import {
   maskKey,
   removeProvider,
   setDefaultProvider,
+  NO_TEXT_PROVIDER,
   testProvider,
   updateAiConfig,
   upsertProvider,
@@ -51,14 +52,13 @@ const SHORT: Record<ProviderKind, string> = {
 };
 
 /**
- * "Nhà cung cấp khác" (OpenAI, Claude, OpenRouter, a local OpenAI-compatible server). The owner limited Settings to
- * Gemini on 2026-11-07 ("xài provider gemini luôn") and asked for the others again on 2026-12-06 ("mở rộng thêm
- * provider nữa, hiện tại tao thấy mới cho mỗi gemini"). Gemini stays the first button (free tier, the preferred voice).
+ * "Thêm nhà cung cấp": one menu of every kind. The owner limited Settings to Gemini on 2026-11-07 ("xài provider gemini
+ * luôn"), asked for the others again on 2026-12-06 ("mở rộng thêm provider nữa") and had the two buttons made one on
+ * 2026-12-19 ("sao tách riêng gemini với mấy provider khác vậy? gộp chung đi"). Gemini stays first (free tier, the
+ * preferred voice).
  */
-const SHOW_OTHER_PROVIDERS: boolean = true;
-
-/** "Nhà cung cấp khác": label + one plain line on what it gives. */
-const OTHER_KINDS: { kind: ProviderKind; label: string; note: string }[] = [
+const KINDS: { kind: ProviderKind; label: string; note: string }[] = [
+  { kind: 'gemini', label: 'Google Gemini', note: 'Văn bản và giọng đọc, có gói miễn phí' },
   { kind: 'openai', label: 'OpenAI', note: 'Văn bản và giọng đọc' },
   { kind: 'anthropic', label: 'Claude (Anthropic)', note: 'Chỉ văn bản, không có giọng đọc' },
   { kind: 'openrouter', label: 'OpenRouter', note: 'Nhiều model qua một key, chỉ văn bản' },
@@ -638,10 +638,10 @@ type Notice = { offerVoiceFor: string } | null;
 
 function KindMenu({ onPick, trigger, triggerClassName }: { onPick: (k: ProviderKind) => void; trigger: ReactNode; triggerClassName: string }) {
   return (
-    <Popover trigger={trigger} triggerClassName={triggerClassName} title="Nhà cung cấp khác" align="start" panelClassName="set-ai-kinds-panel">
+    <Popover trigger={trigger} triggerClassName={triggerClassName} title="Thêm nhà cung cấp" align="start" panelClassName="set-ai-kinds-panel">
       {(close) => (
         <div className="set-ai-kinds" role="list">
-          {OTHER_KINDS.map((o) => (
+          {KINDS.map((o) => (
             <button
               key={o.kind}
               type="button"
@@ -734,22 +734,17 @@ export default function AiSection() {
 
       {!has && !editing && (
         <div className="set-connect">
-          <button type="button" className="btn btn-soft" data-ai-add onClick={() => start('gemini')}>
-            <Icon icon={Sparkles} size={16} />
-            Thêm Gemini
-          </button>
-          {SHOW_OTHER_PROVIDERS && (
-            <KindMenu
-              onPick={(k) => start(k)}
-              triggerClassName="btn btn-ghost btn-sm"
-              trigger={
-                <>
-                  Nhà cung cấp khác
-                  <Icon icon={ChevronDown} size={15} />
-                </>
-              }
-            />
-          )}
+          <KindMenu
+            onPick={(k) => start(k)}
+            triggerClassName="btn btn-soft"
+            trigger={
+              <>
+                <Icon icon={Sparkles} size={16} />
+                Thêm nhà cung cấp
+                <Icon icon={ChevronDown} size={15} />
+              </>
+            }
+          />
           <p className="set-hint">Gemini có gói miễn phí.</p>
         </div>
       )}
@@ -795,26 +790,29 @@ export default function AiSection() {
 
       {has && (
         <div className="set-ai-more">
+          {textChoices.length > 0 && (
+            <div className="set-row">
+              <label className="set-label set-row-text" htmlFor={`${uid}-dtext`}>
+                Dùng cho giải thích và tạo câu
+              </label>
+              <select
+                id={`${uid}-dtext`}
+                className="select set-ai-default"
+                value={status.text?.id ?? NO_TEXT_PROVIDER}
+                onChange={(e) => setDefaultProvider('text', e.target.value || undefined)}
+                title="Không dùng: tắt giải thích, tạo câu, nhận xét và Nhắn tin bằng AI; giọng đọc AI vẫn giữ."
+              >
+                {textChoices.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+                <option value={NO_TEXT_PROVIDER}>Không dùng</option>
+              </select>
+            </div>
+          )}
           {providers.length > 1 && (
             <>
-              <div className="set-row">
-                <label className="set-label set-row-text" htmlFor={`${uid}-dtext`}>
-                  Dùng cho giải thích và tạo câu
-                </label>
-                <select
-                  id={`${uid}-dtext`}
-                  className="select set-ai-default"
-                  value={status.text?.id ?? ''}
-                  onChange={(e) => setDefaultProvider('text', e.target.value || undefined)}
-                  disabled={textChoices.length === 0}
-                >
-                  {textChoices.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
               {ttsChoices.length > 1 && (
                 <div className="set-row">
                   <label className="set-label set-row-text" htmlFor={`${uid}-dtts`}>
@@ -886,26 +884,18 @@ export default function AiSection() {
             </div>
           )}
 
-          {!editing && (SHOW_OTHER_PROVIDERS || !providers.some((p) => p.kind === 'gemini')) && (
+          {!editing && (
             <div className="set-ai-add">
-              {!providers.some((p) => p.kind === 'gemini') && (
-                <button type="button" className="btn btn-ghost btn-sm" data-ai-add onClick={() => start('gemini')}>
-                  <Icon icon={Plus} size={15} />
-                  Thêm Gemini
-                </button>
-              )}
-              {SHOW_OTHER_PROVIDERS && (
-                <KindMenu
-                  onPick={(k) => start(k)}
-                  triggerClassName="btn btn-ghost btn-sm"
-                  trigger={
-                    <>
-                      <Icon icon={Plus} size={15} />
-                      Thêm nhà cung cấp khác
-                    </>
-                  }
-                />
-              )}
+              <KindMenu
+                onPick={(k) => start(k)}
+                triggerClassName="btn btn-ghost btn-sm"
+                trigger={
+                  <>
+                    <Icon icon={Plus} size={15} />
+                    Thêm nhà cung cấp
+                  </>
+                }
+              />
             </div>
           )}
         </div>

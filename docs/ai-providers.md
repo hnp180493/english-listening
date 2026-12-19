@@ -6,7 +6,9 @@ dùng chung một giao diện, nên sau này đổi/thêm nhà cung cấp không
 
 **2026-12-06:** chủ app đổi lại quyết định "chỉ Gemini" (2026-11-07): Cài đặt → Trợ lý AI lại có
 "Nhà cung cấp khác" (OpenAI, Claude, OpenRouter, máy chủ tương thích OpenAI). Giọng đọc giữ như cũ
-(Gemini ưu tiên). Model mặc định đối chiếu ngày 2026-12-06: Gemini `gemini-3.6-flash` (ổn định;
+(Gemini ưu tiên). **2026-12-19:** hai nút gộp thành một menu "Thêm nhà cung cấp" (Gemini đứng đầu), và ô "Dùng cho giải
+thích và tạo câu" có thêm "Không dùng": tắt AI văn bản (giải thích, tạo câu, nhận xét, Nhắn tin), giọng AI vẫn giữ.
+Model mặc định đối chiếu ngày 2026-12-06: Gemini `gemini-3.6-flash` (ổn định;
 `gemini-3.8-flash` là Flash mới nhất, trong danh sách gợi ý), OpenAI `gpt-6-luna` (bậc rẻ; gợi ý
 thêm `gpt-6.2-sol`, `gpt-6.2-astra` ra ngày 2026-11-17), Claude `claude-haiku-5-5`, OpenRouter
 `google/gemini-3.6-flash` (cùng `anthropic/claude-haiku-5.5`, `openai/gpt-6-luna`).
