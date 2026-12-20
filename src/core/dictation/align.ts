@@ -2,7 +2,7 @@
 // Both sides are canonicalised first (see normalize.ts) so contractions,
 // reductions and number forms compare equal.
 
-import { canonicalize, isTypo, splitWords, wordsEqual, type Canon } from './normalize';
+import { canonicalize, displayCanon, editDistance, isTypo, splitWords, wordsEqual, type Canon } from './normalize';
 
 export type AlignKind = 'match' | 'sub' | 'del' | 'ins';
 
@@ -14,6 +14,8 @@ export interface AlignOp {
   targetWord?: string; // canonical target token
   answerWord?: string; // canonical answer token
   typo?: boolean; // match only: near-miss spelling accepted as correct
+  /** One of 2–3 answer words typed for ONE target word ("want to need" for "wanted", "to day" for "today"). */
+  split?: boolean;
 }
 
 export interface AlignResult {
@@ -32,6 +34,34 @@ export interface AlignResult {
 const COST_TYPO = 1;
 const COST_SUB = 2;
 const COST_GAP = 2;
+
+// One target word typed as 2–3 words ("wanted", said "wan-nid", typed "want to need"; "today" typed "to day").
+const SPLIT_MAX = 3;
+const SPLIT_MIN_CLOSENESS = 0.5;
+const SPLIT_MIN_TARGET = 4; // short words (at, in, to) are left alone: two typed words spell them too easily
+
+/** Letters only, for comparing how a run of typed words spells out against one target word. */
+const letters = (w: string) => displayCanon(w).toLowerCase().replace(/[^a-z]/g, '');
+
+/**
+ * Cost of reading answer words `pieces` as ONE target word, or null when they do not spell it out:
+ * the same letters ("to day" for "today") cost a typo; letters close to it (more than half the letters right) cost a
+ * wrong word and its extra words less one, so a split beats a wrong word with extra words beside it but never a right
+ * word with extra words ("want" in "want to to" stays right, the to's extra).
+ */
+function splitCost(target: string, pieces: readonly string[]): number | null {
+  const parts = pieces.map(letters);
+  if (parts.some((x) => !x)) return null;
+  const run = parts.join('');
+  let best: number | null = null;
+  for (const t of target.split('|').map(letters)) {
+    if (t.length < SPLIT_MIN_TARGET || run[0] !== t[0]) continue;
+    if (run === t) return COST_TYPO;
+    const close = 1 - editDistance(run, t) / Math.max(run.length, t.length);
+    if (close > SPLIT_MIN_CLOSENESS) best = COST_SUB + 2 * (pieces.length - 1) - 1;
+  }
+  return best;
+}
 
 function toTokens(x: string | readonly string[]): readonly string[] {
   return typeof x === 'string' ? splitWords(x) : x;
@@ -64,16 +94,40 @@ export function align(target: string | readonly string[], answer: string | reado
     return c;
   };
 
+  // split[i][j][k]: target word i-1 typed as the k answer words ending at j-1 (k = 2..SPLIT_MAX)
+  const splitAt = (i: number, j: number, k: number): number | null => (j >= k ? splitCost(T[i - 1], A.slice(j - k, j)) : null);
+  const split: (number | null)[][][] = Array.from({ length: m + 1 }, (_, i) =>
+    Array.from({ length: n + 1 }, (_, j) => {
+      const row: (number | null)[] = [null, null];
+      for (let k = 2; k <= SPLIT_MAX; k++) row.push(i > 0 ? splitAt(i, j, k) : null);
+      return row;
+    }),
+  );
+
   const D: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
   for (let i = 1; i <= m; i++) D[i][0] = i * COST_GAP;
   for (let j = 1; j <= n; j++) D[0][j] = j * COST_GAP;
   for (let i = 1; i <= m; i++) {
     for (let j = 1; j <= n; j++) {
-      D[i][j] = Math.min(D[i - 1][j - 1] + getCost(i - 1, j - 1), D[i - 1][j] + COST_GAP, D[i][j - 1] + COST_GAP);
+      let d = Math.min(D[i - 1][j - 1] + getCost(i - 1, j - 1), D[i - 1][j] + COST_GAP, D[i][j - 1] + COST_GAP);
+      for (let k = 2; k <= SPLIT_MAX; k++) {
+        const c = split[i][j][k];
+        if (c !== null) d = Math.min(d, D[i - 1][j - k] + c);
+      }
+      D[i][j] = d;
     }
   }
 
-  // Backtrace: prefer diagonal, then deletion, then insertion.
+  /** The k of a split move that explains D[i][j], 0 when none does. */
+  const splitMove = (i: number, j: number): number => {
+    for (let k = 2; k <= SPLIT_MAX; k++) {
+      const c = split[i][j][k];
+      if (c !== null && D[i][j] === D[i - 1][j - k] + c) return k;
+    }
+    return 0;
+  };
+
+  // Backtrace: prefer diagonal, then one word typed as several, then deletion, then insertion.
   const ops: AlignOp[] = [];
   let i = m;
   let j = n;
@@ -91,6 +145,23 @@ export function align(target: string | readonly string[], answer: string | reado
       });
       i--;
       j--;
+    } else if (i > 0 && j > 1 && splitMove(i, j) > 0) {
+      const k = splitMove(i, j);
+      const c = split[i][j][k]!;
+      for (let x = j - 1; x >= j - k; x--) {
+        ops.push({
+          kind: c === COST_TYPO ? 'match' : 'sub',
+          targetIndex: tc.origin[i - 1],
+          canonIndex: i - 1,
+          answerIndex: ac.origin[x],
+          targetWord: T[i - 1],
+          answerWord: A[x],
+          split: true,
+          ...(c === COST_TYPO ? { typo: true } : {}),
+        });
+      }
+      i--;
+      j -= k;
     } else if (i > 0 && (j === 0 || D[i][j] === D[i - 1][j] + COST_GAP)) {
       ops.push({ kind: 'del', targetIndex: tc.origin[i - 1], canonIndex: i - 1, targetWord: T[i - 1] });
       i--;
@@ -136,3 +207,4 @@ export function extraAnswerTokens(ops: readonly AlignOp[]): Set<number> {
   }
   return out;
 }
+

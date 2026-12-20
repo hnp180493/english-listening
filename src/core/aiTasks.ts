@@ -357,6 +357,8 @@ export const EXPLAIN_SYSTEM = [
   'Mistakes marked "accepted as a typo" were graded right but are a different word: explain them in one short sentence.',
   `Phenomenon names: write them inside « » exactly as in this list, and use « » for nothing else: ${NAMES_LIST}.`,
   'The cards already name the phenomena: describe the sounds in plain words instead. When a name really helps, put it in brackets at the end of a sentence; never use it as a verb or in the middle of one. Only name a phenomenon that is in the annotations. If you believe a phenomenon is involved that the annotations do not show, you may say so ONLY as a guess, written as «Name» (đoán).',
+  'The decoder can miss events, and it lists only the ones at the mistakes. Never tell the student that the sentence has no connected speech or that none was found. When nothing is listed at a mistake, first check the American drops it may miss before you blame vocabulary: an unstressed /t/ right after /n/ disappears (wanted, twenty, center, interview, internet keep no t sound); name it only as a guess.',
+  'When the student typed several words for ONE written word (e.g. "want to need" for "wanted"), they heard that one word as several: say which sounds of it became each typed word. Do not treat it as a vocabulary mistake.',
   'If a mistake is not caused by connected speech (vocabulary, spelling, grammar), say so plainly instead of inventing a phenomenon.',
   'To show how something sounds, quote the chunk respelling given for the mistake ("sounds like"), or an annotation\'s "spoken" respelling, exactly (the app\'s convention: lowercase syllables joined by hyphens, "ə" for the weak vowel, e.g. "tur-ni-dof-fi-nə", "wan-chu"); you may write the stressed syllable in CAPITALS. Never invent respellings or IPA (an answer with one is thrown away): name single sounds like "sh" or "or" instead.',
   'Write every field in natural, concise Vietnamese (the English words themselves stay in English). No greetings, no praise padding, no markdown.',
@@ -374,6 +376,8 @@ export const EXPLAIN_SYSTEM_EN = [
   'Mistakes marked "accepted as a typo" were graded right but are a different word: explain them in one short sentence.',
   `Phenomenon names: write them inside « » exactly as in this list, and use « » for nothing else: ${NAMES_LIST_EN}.`,
   'The cards already name the phenomena: describe the sounds in plain words instead. When a name really helps, put it in brackets at the end of a sentence; never use it as a verb or in the middle of one. Only name a phenomenon that is in the annotations. If you believe a phenomenon is involved that the annotations do not show, you may say so ONLY as a guess, written as «Name» (a guess).',
+  'The decoder can miss events, and it lists only the ones at the mistakes. Never tell the student that the sentence has no connected speech or that none was found. When nothing is listed at a mistake, first check the American drops it may miss before you blame vocabulary: an unstressed /t/ right after /n/ disappears (wanted, twenty, center, interview, internet keep no t sound); name it only as a guess.',
+  'When the student typed several words for ONE written word (e.g. "want to need" for "wanted"), they heard that one word as several: say which sounds of it became each typed word. Do not treat it as a vocabulary mistake.',
   'If a mistake is not caused by connected speech (vocabulary, spelling, grammar), say so plainly instead of inventing a phenomenon.',
   'To show how something sounds, quote the chunk respelling given for the mistake ("sounds like"), or an annotation\'s "spoken" respelling, exactly (the app\'s convention: lowercase syllables joined by hyphens, "ə" for the weak vowel, e.g. "tur-ni-dof-fi-nə", "wan-chu"); you may write the stressed syllable in CAPITALS. Never invent respellings or IPA (an answer with one is thrown away): name single sounds like "sh" or "or" instead.',
   'Write every field in plain, concise English with short, common words: the student is not a native speaker. No greetings, no praise padding, no markdown.',
@@ -398,7 +402,7 @@ export function buildExplainPrompt(input: ExplainInput): TaskPrompt {
   lines.push('Decoder annotations (name | written | sounds like | touches a mistake):');
   if (input.annotations.length) {
     for (const a of input.annotations) lines.push(`- ${en ? (PHENOMENON_EN[a.type] ?? a.name) : a.name} | "${a.original}" | "${a.spoken}" | ${a.missed ? 'yes' : 'no'}`);
-  } else lines.push('- (none: the decoder found no connected-speech event)');
+  } else lines.push('- (none at the mistakes; the decoder can miss events, so this does not mean the sentence has no connected speech)');
   lines.push('Reply with JSON only.');
   return { system: en ? EXPLAIN_SYSTEM_EN : EXPLAIN_SYSTEM, user: lines.join('\n'), schema: en ? EXPLAIN_SCHEMA_EN : EXPLAIN_SCHEMA, name: 'listening_explanation', maxTokens: 2600 };
 }
