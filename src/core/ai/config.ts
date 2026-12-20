@@ -2,6 +2,7 @@
 // to the shared folder or exported in backups: it holds API keys.
 
 import { baseUrlAllowed, PROVIDER_DEFAULTS } from './defaults';
+import { cleanApiVersion } from './providers/azure';
 import { loadDevice, loadSession, onDeviceStorageChange, removeDevice, removeSession, saveDevice, saveSession } from './deviceStorage';
 import { registerSecret } from './errors';
 import type { AiConfig, ProviderConfig, ProviderKind } from './types';
@@ -107,6 +108,8 @@ export function sanitizeAiConfig(raw: unknown): AiConfig {
     // only a model the learner chose is kept: the kind's default follows defaults.ts
     const imageModel = str(p.imageModel, 200);
     if (imageModel) cfg.imageModel = imageModel;
+    const apiVersion = cleanApiVersion(p.apiVersion);
+    if (apiVersion && kind === 'openai-compatible') cfg.apiVersion = apiVersion;
     providers.push(cfg);
   }
   const out: AiConfig = { v: 1, providers };
@@ -226,6 +229,8 @@ export function createProviderConfig(kind: ProviderKind, patch: Partial<Omit<Pro
   const ttsVoice = patch.ttsVoice ?? d.ttsVoice;
   if (ttsVoice) p.ttsVoice = ttsVoice;
   if (patch.imageModel) p.imageModel = patch.imageModel;
+  const apiVersion = cleanApiVersion(patch.apiVersion);
+  if (apiVersion && kind === 'openai-compatible') p.apiVersion = apiVersion;
   return p;
 }
 

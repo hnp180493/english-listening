@@ -307,6 +307,17 @@ với mọi kiểu gốc).
 - Key không bắt buộc (không gửi `Authorization` nếu để trống). Phải chọn model (ví dụ `qwen3`).
 - Kiểm tra kết nối: `GET /models` và báo nếu model đã chọn không có trên máy chủ.
 - Nhớ bật CORS (mục 3).
+- **Azure OpenAI (2026-12-20, chủ app: "add vào loại có sẵn chứ đừng đẻ thêm provider"):** cùng loại này,
+  nhận ra khi base URL là endpoint Azure (https, host `*.openai.azure.com`, `*.cognitiveservices.azure.com`,
+  `*.services.ai.azure.com`; `providers/azure.ts`). Khi đó: key gửi trong header `api-key` (không `Bearer`);
+  ô Model thành "Tên deployment"; form có thêm ô "API version" (`ProviderConfig.apiVersion`, chỉ loại này):
+  để trống / `v1` → `<origin>/openai/v1/chat/completions` với `model` = deployment; một ngày
+  (`2024-10-21`, có thể `-preview`) → `<origin>/openai/deployments/<deployment>/chat/completions?api-version=…`.
+  Chỉ dùng origin của URL (dán cả `/openai/…` cũng được). Gửi `max_completion_tokens` trước (model suy luận chỉ
+  nhận cái này), máy chủ báo lỗi 400 về nó thì gửi lại bằng `max_tokens` (api-version cũ). Lỗi 400
+  `content_filter` của Azure → `safety`. Không có danh sách model (Azure không liệt kê deployment cho key):
+  "Lưu và kiểm tra" gửi MỘT yêu cầu chat rất ngắn (tối đa 16 token). **Chưa thử với resource Azure thật**, kể
+  cả CORS khi gọi thẳng từ trình duyệt.
 - **Stream (`aiStream`, 2026-12-06):** chữ hiện dần khi model viết. Gemini
   `models/<model>:streamGenerateContent?alt=sse`; OpenAI, OpenRouter, máy chủ tương thích:
   `chat/completions` với `stream: true` (OpenAI/OpenRouter thêm `stream_options.include_usage`);

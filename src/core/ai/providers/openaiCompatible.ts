@@ -35,6 +35,7 @@ import type {
   TtsResult,
 } from '../types';
 import { asciiHeader, blobFromBase64, parseDataUrl, testFailure } from './common';
+import { azureChatUrl, isAzureUrl } from './azure';
 import { tl, tr } from '../../../i18n';
 
 export type OpenAiLikeKind = Extract<ProviderKind, 'openai' | 'openrouter' | 'openai-compatible'>;
@@ -65,7 +66,11 @@ function ctxOf(kind: OpenAiLikeKind, config: ProviderConfig, model: string): Cal
 export function openAiHeaders(kind: OpenAiLikeKind, config: ProviderConfig, withBody: boolean): Record<string, string> {
   const h: Record<string, string> = {};
   if (withBody) h['content-type'] = 'application/json';
-  if (config.apiKey) h.authorization = `Bearer ${config.apiKey}`;
+  // Azure OpenAI (an Azure base URL in the OpenAI-compatible kind, ./azure.ts) takes the key in its own header
+  if (config.apiKey) {
+    if (kind === 'openai-compatible' && isAzureUrl(config.baseUrl)) h['api-key'] = config.apiKey;
+    else h.authorization = `Bearer ${config.apiKey}`;
+  }
   if (kind === 'openrouter') {
     h['X-OpenRouter-Title'] = asciiHeader(OPENROUTER_APP_TITLE);
     const origin = (globalThis as { location?: { origin?: string } }).location?.origin;
@@ -99,7 +104,8 @@ export function mapOpenAiError(status: number, body: unknown, hdrs: Headers, ctx
   if (status === 402 || code === 'insufficient_quota' || /insufficient (quota|credits)|billing/.test(msg)) {
     return makeError('quota', c, { retryable: false });
   }
-  if (isModerationError(body) || (status === 403 && /moderation|flagged/.test(msg))) return makeError('safety', c);
+  // Azure's content filter answers 400 with code content_filter (the prompt was filtered)
+  if (isModerationError(body) || code === 'content_filter' || (status === 403 && /moderation|flagged/.test(msg))) return makeError('safety', c);
   if (status === 403 && ctx.kind === 'openrouter') {
     // OpenRouter 403 = guardrail block / key lacks permission for this model or provider; a wrong key is 401.
     return makeError('bad-request', {
@@ -132,6 +138,14 @@ function sendsReasoning(kind: OpenAiLikeKind, req: TextRequest): boolean {
   return kind !== 'openai-compatible' && (req.reasoning === 'off' || req.reasoning === 'low');
 }
 
+/** Which field carries the output cap: OpenAI's newer one, or the older one most other servers take. */
+export type TokensKey = 'max_tokens' | 'max_completion_tokens';
+
+/** A 400 about the token field we sent: the other one is tried (Azure: reasoning deployments want max_completion_tokens, old api-versions know only max_tokens). */
+function rejectsTokensKey(e: AiError, sent: TokensKey): boolean {
+  return e.status === 400 && new RegExp(sent).test(e.detail ?? '');
+}
+
 export function buildChatBody(
   kind: OpenAiLikeKind,
   model: string,
@@ -139,6 +153,7 @@ export function buildChatBody(
   mode: JsonMode,
   withTemperature: boolean,
   withReasoning = true,
+  tokensKey?: TokensKey,
 ): Record<string, unknown> {
   let system = req.system ?? '';
   if (req.json && mode !== 'schema') system = (system ? system + '\n\n' : '') + jsonInstruction(req.json.schema);
@@ -149,7 +164,7 @@ export function buildChatBody(
   if (withTemperature && req.temperature != null) body.temperature = req.temperature;
   if (req.maxTokens != null) {
     // OpenAI deprecated max_tokens (rejected by reasoning models); OpenRouter/local servers use max_tokens.
-    body[kind === 'openai' ? 'max_completion_tokens' : 'max_tokens'] = req.maxTokens;
+    body[tokensKey ?? (kind === 'openai' ? 'max_completion_tokens' : 'max_tokens')] = req.maxTokens;
   }
   if (withReasoning && sendsReasoning(kind, req)) {
     // Reasoning tokens count against the token limit. OpenAI: reasoning_effort none|low|...;
@@ -258,6 +273,11 @@ export function imageOfResponse(kind: 'openai' | 'openrouter', body: unknown): {
 export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
   const fetchFailCode = kind === 'openai-compatible' ? 'cors' : 'network';
   const base = (config: ProviderConfig) => effectiveBaseUrl(kind, config.baseUrl);
+  const azure = (config: ProviderConfig) => kind === 'openai-compatible' && isAzureUrl(base(config));
+  const chatUrl = (config: ProviderConfig) => (azure(config) ? azureChatUrl(base(config), config.model, config.apiVersion) : joinUrl(base(config), 'chat/completions'));
+  /** Azure starts with the newer token field (every current model takes it), the rest as before. */
+  const firstTokensKey = (config: ProviderConfig): TokensKey | undefined => (azure(config) ? 'max_completion_tokens' : undefined);
+  const flip = (k: TokensKey): TokensKey => (k === 'max_tokens' ? 'max_completion_tokens' : 'max_tokens');
 
   async function generateText(config: ProviderConfig, req: TextRequest): Promise<TextResult> {
     const model = config.model.trim();
@@ -266,12 +286,13 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
     let mode: JsonMode = 'schema';
     let withTemperature = true;
     let withReasoning = true;
+    let tokensKey = firstTokensKey(config);
     for (let attempt = 0; ; attempt++) {
       try {
         const { body } = await sendJson({
-          url: joinUrl(base(config), 'chat/completions'),
+          url: chatUrl(config),
           headers: openAiHeaders(kind, config, true),
-          body: buildChatBody(kind, model, req, mode, withTemperature, withReasoning),
+          body: buildChatBody(kind, model, req, mode, withTemperature, withReasoning, tokensKey),
           signal: req.signal,
           ctx,
           mapError: mapOpenAiError,
@@ -281,7 +302,9 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
       } catch (e) {
         if (attempt >= 4 || !isAiError(e)) throw e;
         const err = e;
-        if (withTemperature && req.temperature != null && rejectsTemperature(err)) {
+        if (tokensKey && req.maxTokens != null && rejectsTokensKey(err, tokensKey)) {
+          tokensKey = flip(tokensKey);
+        } else if (withTemperature && req.temperature != null && rejectsTemperature(err)) {
           withTemperature = false;
         } else if (withReasoning && sendsReasoning(kind, req) && rejectsReasoning(err)) {
           withReasoning = false;
@@ -308,6 +331,7 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
     let withTemperature = true;
     let withReasoning = true;
     let withUsage = kind !== 'openai-compatible';
+    let tokensKey = firstTokensKey(config);
     let text = '';
     let refusal = '';
     let finish: string | null | undefined;
@@ -333,9 +357,9 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
     };
     for (let attempt = 0; ; attempt++) {
       try {
-        const body = { ...buildChatBody(kind, model, req, mode, withTemperature, withReasoning), stream: true, ...(withUsage ? { stream_options: { include_usage: true } } : {}) };
+        const body = { ...buildChatBody(kind, model, req, mode, withTemperature, withReasoning, tokensKey), stream: true, ...(withUsage ? { stream_options: { include_usage: true } } : {}) };
         const out = await sendStream(
-          { url: joinUrl(base(config), 'chat/completions'), headers: openAiHeaders(kind, config, true), body, signal: req.signal, ctx, mapError: mapOpenAiError, fetchFailCode },
+          { url: chatUrl(config), headers: openAiHeaders(kind, config, true), body, signal: req.signal, ctx, mapError: mapOpenAiError, fetchFailCode },
           (data) => {
             if (data.trim() === '[DONE]') {
               ended = true;
@@ -361,7 +385,8 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
         break;
       } catch (e) {
         if (text || attempt >= 4 || !isAiError(e)) throw e;
-        if (withUsage && e.status === 400 && /stream_options|include_usage/i.test(e.detail ?? '')) withUsage = false;
+        if (tokensKey && req.maxTokens != null && rejectsTokensKey(e, tokensKey)) tokensKey = flip(tokensKey);
+        else if (withUsage && e.status === 400 && /stream_options|include_usage/i.test(e.detail ?? '')) withUsage = false;
         else if (withTemperature && req.temperature != null && rejectsTemperature(e)) withTemperature = false;
         else if (withReasoning && sendsReasoning(kind, req) && rejectsReasoning(e)) withReasoning = false;
         else if (req.json && mode !== 'prompt' && rejectsResponseFormat(e)) mode = mode === 'schema' ? 'object' : 'prompt';
@@ -456,6 +481,17 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
         await sendJson({ url: joinUrl(base(config), 'key'), headers: openAiHeaders(kind, config, false), signal, ctx, mapError: mapOpenAiError });
         return { ok: true, message: tl`Kết nối ${labelInSentence(ctx.label)} thành công.` };
       }
+      if (azure(config)) {
+        // Azure lists no deployments to a key: one tiny chat request checks key, endpoint, deployment and version
+        if (!model) return { ok: false, code: 'model', message: tl`Chưa nhập tên deployment của ${ctx.label}.` };
+        try {
+          await generateText(config, { messages: [{ role: 'user', content: 'Reply with OK.' }], maxTokens: 16, signal });
+        } catch (e) {
+          // it answered, only too short or oddly: key, endpoint and deployment work
+          if (!(isAiError(e) && e.code === 'bad-response')) throw e;
+        }
+        return { ok: true, message: tl`Kết nối Azure OpenAI thành công (deployment ${model}).` };
+      }
       const models = await listModels(config, signal);
       if (model && models.length && !models.some((m) => m.id === model)) {
         return { ok: false, code: 'model', message: tl`Máy chủ ${ctx.label} đang chạy nhưng không có model "${model}". Có: ${models.slice(0, 8).map((m) => m.id).join(', ')}.` };
@@ -486,7 +522,7 @@ export function createOpenAiCompatibleAdapter(kind: OpenAiLikeKind): AiAdapter {
     kind,
     capabilities(config: ProviderConfig): Capabilities {
       const ttsModel = config.ttsModel || defaultsFor(kind).ttsModel || '';
-      return { text: true, json: true, tts: kind === 'openai' && !!ttsModel && !openAiTtsRetired(ttsModel), listModels: true };
+      return { text: true, json: true, tts: kind === 'openai' && !!ttsModel && !openAiTtsRetired(ttsModel), listModels: !azure(config) };
     },
     generateText,
     streamText,

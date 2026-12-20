@@ -108,6 +108,8 @@ const ai: Record<string, string> = {
   'ảnh base64 hỏng': 'broken base64 picture',
   'chưa chọn model ảnh': 'no picture model chosen',
   'không có ảnh': 'no picture',
+  'Chưa nhập tên deployment của {}.': 'No deployment name entered for {0}.',
+  'Kết nối Azure OpenAI thành công (deployment {}).': 'Connected to Azure OpenAI (deployment {0}).',
 };
 
 export default ai;

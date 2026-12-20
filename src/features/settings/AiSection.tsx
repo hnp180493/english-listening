@@ -35,6 +35,7 @@ import { aiVoicePausedReason, stopSpeaking, useVoiceEngine, useVoiceStatus } fro
 import { clearAiTaskCache } from '../../core/aiTasks';
 import SectionHead from './SectionHead';
 import './AiSection.css';
+import { cleanApiVersion, isAzureUrl } from '../../core/ai/providers/azure';
 import { aiUsageLine, geminiVoiceStyle, isValidBaseUrl, modelChoices, parseDailyCap, VOICE_CHOICE_LABEL, voiceChoiceHint } from './settingsModel';
 import { getLang, tl, tr } from '../../i18n';
 
@@ -62,7 +63,7 @@ const KINDS: { kind: ProviderKind; label: string; note: string }[] = [
   { kind: 'openai', label: 'OpenAI', note: 'Văn bản và giọng đọc' },
   { kind: 'anthropic', label: 'Claude (Anthropic)', note: 'Chỉ văn bản, không có giọng đọc' },
   { kind: 'openrouter', label: 'OpenRouter', note: 'Nhiều model qua một key, chỉ văn bản' },
-  { kind: 'openai-compatible', label: 'Tương thích OpenAI (base URL)', note: 'Ollama, LM Studio… trên máy bạn' },
+  { kind: 'openai-compatible', label: 'Tương thích OpenAI (base URL)', note: 'Ollama, LM Studio trên máy bạn, hoặc Azure OpenAI' },
 ];
 
 /** A provider name inside a sentence: the generic "Máy chủ tương thích OpenAI" loses its capital. */
@@ -245,6 +246,10 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
   const [model, setModel] = useState(existing?.model || d.model);
   // the picture model (Nhắn tin's photos): empty = the kind's default
   const [imageModel, setImageModel] = useState(existing?.imageModel ?? '');
+  // Azure OpenAI: an Azure endpoint as the base URL of the OpenAI-compatible kind (core/ai/providers/azure.ts)
+  const [apiVersion, setApiVersion] = useState(existing?.apiVersion ?? '');
+  const isAzure = kind === 'openai-compatible' && isAzureUrl(baseUrl);
+  const versionBad = isAzure && apiVersion.trim() !== '' && !cleanApiVersion(apiVersion);
   const [models, setModels] = useState<ModelsState>({ status: 'idle', list: [] });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TestResult | null>(null);
@@ -264,8 +269,10 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
   const effectiveKey = key.trim() || savedKey;
   const urlBad = baseUrl.trim() !== '' && !isValidBaseUrl(baseUrl, kind);
   const urlMissing = d.requiresBaseUrl && baseUrl.trim() === '';
-  const keyMissing = d.requiresKey && !effectiveKey;
-  const canSubmit = !keyMissing && !urlBad && !urlMissing && model.trim() !== '' && !busy;
+  // Azure always wants its key (a local server may not)
+  const needsKey = d.requiresKey || isAzure;
+  const keyMissing = needsKey && !effectiveKey;
+  const canSubmit = !keyMissing && !urlBad && !urlMissing && !versionBad && model.trim() !== '' && !busy;
   const wrongKey = keyChecked && keyLooksWrong(kind, key);
   // Model and base URL have good defaults for the cloud providers: keep them behind "Nâng cao".
   const advancedOnly = !d.requiresBaseUrl && !!d.model;
@@ -280,6 +287,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
       ttsModel: existing?.ttsModel,
       ttsVoice: existing?.ttsVoice,
       imageModel: imageModel.trim() || undefined,
+      apiVersion: isAzure ? cleanApiVersion(apiVersion) || undefined : undefined,
       enabled: true,
     });
 
@@ -320,7 +328,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
   const modelField = (
     <div className="set-field">
       <label htmlFor={`${uid}-model`} className="field-label set-label">
-        Model
+        {isAzure ? 'Tên deployment' : 'Model'}
       </label>
       {/* one field: type any model name, or pick one of the models the provider lists (the suggestions) */}
       <input
@@ -329,7 +337,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
         value={model}
         onChange={(e) => setModel(e.target.value)}
         list={choices.length > 0 ? `${uid}-models` : undefined}
-        placeholder={kind === 'openai-compatible' ? 'Ví dụ: qwen3' : d.model}
+        placeholder={isAzure ? 'Ví dụ: gpt-4o-mini' : kind === 'openai-compatible' ? 'Ví dụ: qwen3' : d.model}
         autoComplete="off"
         spellCheck={false}
       />
@@ -341,7 +349,9 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
         </datalist>
       )}
       <p className="set-hint" aria-live="polite">
-        {models.status === 'loading' ? (
+        {isAzure ? (
+          'Tên bạn đặt cho deployment trong Azure, không phải tên model gốc.'
+        ) : models.status === 'loading' ? (
           'Đang tải danh sách model…'
         ) : models.status === 'error' ? (
           <>Không tải được danh sách model: {models.error}</>
@@ -410,11 +420,41 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
         </p>
       ) : (
         <p className="set-hint">
-          {d.requiresBaseUrl ? 'Ollama: http://localhost:11434/v1 · LM Studio: http://localhost:1234/v1. Nhớ bật CORS trên máy chủ.' : 'Để trống để dùng địa chỉ chính thức.'}
+          {isAzure
+            ? 'Azure OpenAI: endpoint của resource, ví dụ https://ten-resource.openai.azure.com.'
+            : d.requiresBaseUrl
+              ? 'Ollama: http://localhost:11434/v1 · LM Studio: http://localhost:1234/v1 · Azure OpenAI: https://ten-resource.openai.azure.com. Nhớ bật CORS trên máy chủ.'
+              : 'Để trống để dùng địa chỉ chính thức.'}
         </p>
       )}
     </div>
   );
+
+  const versionField = isAzure ? (
+    <div className="set-field">
+      <label htmlFor={`${uid}-ver`} className="field-label set-label">
+        API version<span className="set-ai-optional"> (không bắt buộc)</span>
+      </label>
+      <input
+        id={`${uid}-ver`}
+        className="input"
+        value={apiVersion}
+        onChange={(e) => setApiVersion(e.target.value)}
+        placeholder="v1"
+        autoComplete="off"
+        spellCheck={false}
+        aria-invalid={versionBad || undefined}
+      />
+      {versionBad ? (
+        <p className="set-ai-warn" role="status">
+          <Icon icon={TriangleAlert} size={15} />
+          Dạng ngày như 2024-10-21 (có thể thêm -preview), hoặc để trống.
+        </p>
+      ) : (
+        <p className="set-hint">Để trống để dùng API v1 mới. Resource cũ thì nhập ngày, ví dụ 2024-10-21.</p>
+      )}
+    </div>
+  ) : null;
 
   return (
     <form ref={formRef} className="set-ai-form" onSubmit={(e) => void onSubmit(e)} aria-labelledby={`${uid}-t`} noValidate>
@@ -424,7 +464,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
 
       <div className="set-field">
         <label htmlFor={`${uid}-key`} className="field-label set-label">
-          API key{!d.requiresKey && <span className="set-ai-optional"> (không bắt buộc)</span>}
+          API key{!needsKey && <span className="set-ai-optional"> (không bắt buộc)</span>}
         </label>
         <div className="set-ai-key">
           <input
@@ -440,7 +480,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
             }}
             onBlur={() => setKeyChecked(true)}
             onPaste={() => setKeyChecked(true)}
-            placeholder={savedKey ? 'Giữ key đã lưu' : d.requiresKey ? 'Dán key vào đây' : 'Để trống nếu máy chủ không cần'}
+            placeholder={savedKey ? 'Giữ key đã lưu' : needsKey ? 'Dán key vào đây' : 'Để trống nếu máy chủ không cần'}
             title={savedKey ? tl`Để trống để giữ key đã lưu (${maskKey(savedKey)})` : undefined}
             autoComplete="off"
             autoCapitalize="off"
@@ -468,7 +508,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
           </p>
         )}
         <p id={`${uid}-key-h`} className="set-hint">
-          {d.keyHint}
+          {isAzure ? 'Key của resource Azure (mục Keys and Endpoint), KEY 1 hoặc KEY 2.' : d.keyHint}
           {d.keyUrl && (
             <>
               {' '}
@@ -482,6 +522,7 @@ function ProviderForm({ kind, existing, onDone, onCancel }: FormProps) {
 
       {!advancedOnly && urlField}
       {!advancedOnly && modelField}
+      {!advancedOnly && versionField}
       {advancedOnly && (
         <details
           className="set-privacy set-ai-adv"

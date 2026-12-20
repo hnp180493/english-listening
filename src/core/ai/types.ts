@@ -24,6 +24,11 @@ export interface ProviderConfig {
   ttsVoice?: string;
   /** Image model id (only kinds whose adapter makes pictures: Gemini, OpenAI, OpenRouter). */
   imageModel?: string;
+  /**
+   * Azure OpenAI only (an 'openai-compatible' base URL on an Azure host, providers/azure.ts): '' or "v1" = the v1 API,
+   * a date (2024-10-21) = the deployments API with that api-version.
+   */
+  apiVersion?: string;
   enabled: boolean;
 }
 

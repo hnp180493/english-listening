@@ -308,6 +308,15 @@ const settings: Record<string, string> = {
   'Mở menu Chơi': 'Open the Play menu',
   'Trong thị trấn và Westbay, khi đang đi dạo.': 'In the town and Westbay, while walking around.',
   'Bấm một chữ cái hoặc chữ số. Esc để hủy.': 'Press a letter or a digit. Esc to cancel.',
+  'Tên deployment': 'Deployment name',
+  'Ví dụ: gpt-4o-mini': 'E.g. gpt-4o-mini',
+  'Tên bạn đặt cho deployment trong Azure, không phải tên model gốc.': 'The name you gave the deployment in Azure, not the base model\'s name.',
+  'Azure OpenAI: endpoint của resource, ví dụ https://ten-resource.openai.azure.com.': 'Azure OpenAI: your resource\'s endpoint, e.g. https://your-resource.openai.azure.com.',
+  'Ollama: http://localhost:11434/v1 · LM Studio: http://localhost:1234/v1 · Azure OpenAI: https://ten-resource.openai.azure.com. Nhớ bật CORS trên máy chủ.': 'Ollama: http://localhost:11434/v1 · LM Studio: http://localhost:1234/v1 · Azure OpenAI: https://your-resource.openai.azure.com. Remember to enable CORS on the server.',
+  'Dạng ngày như 2024-10-21 (có thể thêm -preview), hoặc để trống.': 'A date like 2024-10-21 (optionally with -preview), or leave it empty.',
+  'Để trống để dùng API v1 mới. Resource cũ thì nhập ngày, ví dụ 2024-10-21.': 'Leave empty for the new v1 API. For an older resource, enter a date, e.g. 2024-10-21.',
+  'Ollama, LM Studio trên máy bạn, hoặc Azure OpenAI': 'Ollama or LM Studio on your computer, or Azure OpenAI',
+  'Key của resource Azure (mục Keys and Endpoint), KEY 1 hoặc KEY 2.': 'Your Azure resource key (Keys and Endpoint), KEY 1 or KEY 2.',
 };
 
 export default settings;
