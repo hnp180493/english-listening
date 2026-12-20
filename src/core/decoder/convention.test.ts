@@ -145,7 +145,8 @@ describe('no respelling reads as another English word, and nothing is converted 
     expect(spoken('I like writing it.')).toBe('I like rai-ding-it');
     expect(spoken('He kept shouting at me.')).toBe('he kep shau-ding-ət me');
     expect(spoken('It was exciting and fun.')).toContain('ksai-ding-ən');
-    expect(spoken('I was counting on you.')).toContain('caun-ting-on');
+    // its /t/ after /n/ drops too (ntDropWord): caunning → cau-ning, au still /aʊ/
+    expect(spoken('I was counting on you.')).toContain('cau-ning-on');
     expect(spoken('I was taking a nap.')).toContain('tei-king-ə');
     expect(spoken('This evening I will go.')).toBe('thi-seev-ning-ai wəl go');
   });

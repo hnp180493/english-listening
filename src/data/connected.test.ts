@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { decode, speakableFor } from '../core/decoder';
 import { PLACE_SPEAK, WEAK_SPEAK } from '../core/decoder/tables';
+import { ntDropWord } from '../core/decoder/lexicon';
 import type { Annotation, Token } from '../core/types';
 import { BENCHMARK_FORMS } from './benchmark';
 import { CONNECTED_LESSONS } from './lessons';
@@ -93,6 +94,9 @@ function exempt(a: Annotation, tokens: Token[]): string | null {
   if (!SOUND_TYPES.has(a.type)) return 'linking / written contraction';
   const left = tokens[a.from]?.word ?? '';
   if (a.type === 'flap-t' && a.from === a.to) return 'a flap inside one word (inWordFlap respells it only where safe)';
+  // wanted → wannid: Gemini drops this /t/ by itself, a respelled word would be read wrong by SAPI and change every
+  // clip key of the sentences that have it (decoder ntDropWord)
+  if (a.type === 'elision' && a.from === a.to && ntDropWord(left)) return 'a /t/ after /n/ dropped inside one word (shown only)';
   if (a.type === 'flap-t' && /d$/.test(left)) return 'the written d already sounds like the flap (good as, could I)';
   if (a.type === 'weak-form') {
     const w = a.original.toLowerCase();
