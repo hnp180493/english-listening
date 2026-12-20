@@ -429,6 +429,8 @@ import ShortcutsHelp from '../../components/ShortcutsHelp';
 
 `keys` are pressed together (joined with "+"); write a range as one key (`'1–4'`). Shortcuts stay working: also expose them on the controls with `aria-keyshortcuts`.
 
+**Number keys on choices** (owner, 2026-12-20: "sao không có số để chọn vậy"): a choice that a number key picks shows its number. Put `<OptionKey n={i + 1} />` (`components/OptionKey.tsx`, class `.opt-key`: a small muted circle, hidden on touch screens) first in the button, next to `aria-keyshortcuts`. The self-grade buttons (Lại · Khó · Được · Dễ) carry it in their corner. `components/OptionKey.test.ts` fails when a practice page answers a number key without showing it (the town's speech bubbles are left out).
+
 **Shared practice keys** (owner, 2026-11-24: "Ctrl + space thì cho nghe lại … có chỗ cài đặt riêng"). The actions every practice page repeats have ONE set of keys, the same everywhere, set in Cài đặt → Phím tắt (`src/core/shortcuts.ts`, device-local key `shortcuts`):
 
 | Action | Default | Where |

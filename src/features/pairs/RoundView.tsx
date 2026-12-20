@@ -3,6 +3,7 @@ import { ArrowRight, Check, CircleCheck, CircleX, Play, RotateCcw, Square, Trian
 import { Icon } from '../../components/Icon';
 import SwapLabel from '../../components/SwapLabel';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
+import OptionKey from '../../components/OptionKey';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { useSettings } from '../../core/settings';
 import { speak, stopSpeaking, ttsSupported } from '../../core/tts';
@@ -281,6 +282,7 @@ export default function RoundView({
                 onClick={() => onChoose(i)}
                 aria-keyshortcuts={String(i + 1)}
               >
+                <OptionKey n={i + 1} />
                 <span className="pairs-option-text" lang="en">
                   {opt}
                 </span>
