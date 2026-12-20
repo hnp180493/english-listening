@@ -105,8 +105,8 @@ is remembered: the newest `REJECTED_MAX` (8) are named in the prompt ("never sug
 or more is dropped from an answer even if the model makes it again (a single word like "go → went" is left to the model:
 it can be right next time). Tested with fixtures in `reviewGuard.test.ts`, not with a live model.
 
-**The whole message, explained (owner 2026-12-20).** "process what, what wrong" 
-wrong": the model's "fixed" was half the message, and `isFixOf` only asked for 40 % of the words in common. Now a fix
+**The whole message, explained (owner 2026-12-20).** "process what, what wrong" came back as "what wrong", with no
+mistake listed: the model's "fixed" was half the message, and `isFixOf` only asked for 40 % of the words in common. Now a fix
 must also be at least 60 % as long as the message, the prompt asks for every sentence and no change it does not list,
 and a fix with no mistake left to explain it is not shown at all (the message keeps no note): every card says what
 changed and why.
