@@ -342,12 +342,6 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
         <button type="submit" className="btn btn-primary btn-icon chat-send" disabled={busy || !draft.trim()} aria-label="Gửi" title="Gửi (Enter)">
           <Icon icon={SendHorizontal} size={18} />
         </button>
-        {mic.listening && (
-          <p className="chat-mic-note meta" aria-live="polite">
-            <span className="chat-mic-dot" aria-hidden="true" />
-            Đang nghe… nói tiếng Anh, xong bấm ■. Đọc lại rồi mới gửi.
-          </p>
-        )}
         {mic.error && !mic.listening && (
           <p className="chat-mic-note meta" role="alert">
             {mic.error}

@@ -60,7 +60,6 @@ const chat: Record<string, string> = {
   'Nói xong': 'Done',
   'Nói bằng micro': 'Speak into the mic',
   'Nói bằng micro (tiếng Anh)': 'Speak into the mic (in English)',
-  'Đang nghe… nói tiếng Anh, xong bấm ■. Đọc lại rồi mới gửi.': 'Listening… speak English, press ■ when done. Read it over before sending.',
   'Trình duyệt này không nhận dạng giọng nói được. Hãy dùng Chrome hoặc Edge, hoặc gõ bằng tay.': 'This browser can\'t recognize speech. Use Chrome or Edge, or type it.',
 };
 
