@@ -7,7 +7,8 @@ import {
   Headphones,
   History,
   Layers,
-  Map as MapIcon, // "Map" would shadow the global Map
+  Map as MapIcon,
+  MessagesSquare, // "Map" would shadow the global Map
   Mic,
   PencilLine,
   ScanText,
@@ -31,6 +32,7 @@ export const ROUTE_ICON: Record<RouteId, LucideIcon> = {
   shadowing: Mic,
   media: Clapperboard,
   town: MapIcon,
+  'game-lines': MessagesSquare,
   stats: TrendingUp,
   listening: Headphones,
   checkup: ClipboardCheck,

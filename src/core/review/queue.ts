@@ -5,6 +5,7 @@ import type { DrillStore } from '../../features/drill/drillStore';
 import type { Catalog } from './catalog';
 import {
   INTERLEAVE_BLOCK,
+  isGameKind,
   KIND_ORDER,
   KIND_SECONDS,
   LEARN_AHEAD_MS,
@@ -35,13 +36,24 @@ function emptyKindRecord<T>(make: () => T): Record<ReviewKind, T> {
   return Object.fromEntries(KIND_ORDER.map((k) => [k, make()])) as Record<ReviewKind, T>;
 }
 
-/** Every schedulable item: stored cards (suspended, orphaned and retired lessons left out) + drill chunks. */
-export function collectEntries(store: ReviewStore, drill: DrillStore, catalog: Catalog, now: number): ReviewEntry[] {
+/**
+ * Which entries a list is for: 'review' = Ôn tập (every kind but the game's, constants GAME_KINDS), 'game' = only the
+ * game's lines ("Câu trong game", #/game-lines).
+ */
+export type EntryScope = 'review' | 'game';
+
+/**
+ * Every schedulable item of a scope: stored cards (suspended, orphaned and retired lessons left out) + drill chunks
+ * (Ôn tập only).
+ */
+export function collectEntries(store: ReviewStore, drill: DrillStore, catalog: Catalog, now: number, scope: EntryScope = 'review'): ReviewEntry[] {
   const today = localDay(now);
   const out: ReviewEntry[] = [];
+  const game = scope === 'game';
   for (const [key, card] of Object.entries(store.cards)) {
     const p = parseCardId(key);
     if (!p || p.kind === 'chunk' || card.suspended) continue;
+    if (isGameKind(p.kind) !== game) continue;
     const id = key as CardId;
     if (!catalog.has(id)) continue;
     if (p.kind === 'lesson' && card.interval >= MATURE_DAYS) continue; // retired
@@ -58,6 +70,7 @@ export function collectEntries(store: ReviewStore, drill: DrillStore, catalog: C
       ...(rank !== undefined ? { rank } : {}),
     });
   }
+  if (game) return out.sort(byKindThenId);
   const studiedToday = drill.daily.day === today ? new Set(drill.daily.studiedIds) : new Set<string>();
   for (const [ref, state] of Object.entries(drill.cards)) {
     const id = makeCardId('chunk', ref);
@@ -305,8 +318,12 @@ export function summarize(
   let free = 0;
   for (let k = 1; k <= 7; k++) free += Math.max(0, Math.max(0, budgetSec) - fc[k].seconds);
   let suspended = 0;
-  for (const [id, c] of Object.entries(store.cards))
-    if (c.suspended && (!catalog || catalog.has(id as CardId))) suspended++;
+  for (const [id, c] of Object.entries(store.cards)) {
+    if (!c.suspended || (catalog && !catalog.has(id as CardId))) continue;
+    const p = parseCardId(id);
+    if (p && isGameKind(p.kind)) continue; // the game's lines are not Ôn tập's
+    suspended++;
+  }
   const heldBack = adm.held.length;
   const wordsWaiting = adm.deferred.filter(isNewWord).length;
   return {

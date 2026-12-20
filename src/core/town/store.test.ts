@@ -274,7 +274,7 @@ describe('recordTownAnswer', () => {
     const card = stored(REVIEW).cards[`talk:${L1.id}`];
     expect(card).toMatchObject({ id: `talk:${L1.id}`, lastGrade: 'again', interval: 0, born: NOW });
     expect(card.due).toBeGreaterThan(NOW);
-    expect(reviewNoteVi(r.review, NOW)).toMatch(/^Câu này sẽ quay lại trong Ôn tập /);
+    expect(reviewNoteVi(r.review, NOW)).toBe('Câu này đã vào mục Câu trong game để bạn luyện lại.');
     expect(stored(P + 'stats').attempts[0]).toMatchObject({ module: 'town', correct: false });
 
     // missed again: the card exists now, so its schedule is left alone

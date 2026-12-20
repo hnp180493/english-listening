@@ -14,6 +14,7 @@ export type RouteId =
   | 'shadowing'
   | 'media'
   | 'town'
+  | 'game-lines'
   | 'stats'
   | 'listening'
   | 'checkup'
@@ -44,6 +45,8 @@ export const ROUTES: readonly RouteInfo[] = [
   { id: 'shadowing', label: 'Nói nhại', hint: 'Nghe, nói theo, so sánh', icon: '🎙', group: 'practice' },
   { id: 'media', label: 'Video thật', hint: 'Luyện với YouTube / podcast có phụ đề', icon: '🎬', group: 'practice' },
   { id: 'town', label: 'Thị trấn', hint: 'Đi quanh thị trấn, nghe người dân nói gì', icon: '🗺', group: 'practice' },
+  // the lines missed in the game, practised apart from Ôn tập (features/gameLines, owner 2026-12-19)
+  { id: 'game-lines', label: 'Câu trong game', hint: 'Luyện lại câu nghe hụt ở thị trấn và Westbay', icon: '💬', group: 'practice' },
   { id: 'stats', label: 'Tiến độ', hint: 'Bạn đang yếu phần nào', icon: '📈', group: 'track' },
   { id: 'listening', label: 'Nhật ký nghe', hint: 'Ghi lại giờ nghe tiếng Anh thật mỗi ngày', icon: '🎧', group: 'track' },
   // Reached from Home / Nhật ký nghe / Báo cáo, never from the menu: a test is not something to open by habit.
@@ -86,6 +89,7 @@ export interface Route {
  * - settings:  section=ai (scrolls to the "Trợ lý AI" card; anything else → top of the page)
  * - stats:     view=report (the "Báo cáo" view; anything else → the default "Tổng quan" view)
  * - review:    none
+ * - game-lines: none
  * - lessons:   id=<lessonId> (one lesson; ids are unique across courses) | course=<CourseId> (that course's
  *              lesson list). Neither → the course list. Unknown ids fall back one level with a notice.
  * - decoder:   text=<english sentence>

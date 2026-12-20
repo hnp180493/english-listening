@@ -98,8 +98,9 @@ export interface ReviewSnapshot {
   version: number; // bumps on every recompute
   now: number;
   store: ReviewStore;
-  entries: ReviewEntry[]; // collectEntries(store, drill, catalog, now)
-  summary: ReviewSummary;
+  entries: ReviewEntry[]; // collectEntries(store, drill, catalog, now): Ôn tập's items (the game's lines left out)
+  summary: ReviewSummary; // of `entries`
+  game: ReviewEntry[]; // collectEntries(…, 'game'): the game's lines, practised apart ("Câu trong game", constants GAME_KINDS)
 }
 
 export interface KindCount {

@@ -36,7 +36,7 @@ function Words({ line, call, missed }: { line: LoggedLine; call: DispatchCall | 
     <li className={'town-ls-line' + (missed ? ' dsp-missed' : '')}>
       <span className="town-ls-line-who">
         {line.who === 'caller' ? (line.kind === 'again' ? 'Khách nói lại' : line.kind === 'callback' ? 'Khách gọi lại' : 'Khách') : DRIVER_NAME[line.who]}
-        {missed && <span className="dsp-missed-tag">Nghe hụt · đã vào Ôn tập</span>}
+        {missed && <span className="dsp-missed-tag">Nghe hụt · đã vào Câu trong game</span>}
       </span>
       {decoded.tokens.length > 0 ? (
         <SpokenSentence result={decoded} compact />
@@ -95,7 +95,7 @@ export default function DispatchDebrief({ run, onAgain, onClose }: DispatchDebri
         </ul>
         <p className="town-build-hint">
           {end.capped ? 'Hôm nay đã đủ hai ca có xu. ' : ''}
-          {end.enrolled > 0 ? tl`${end.enrolled} cuộc gọi nghe nhầm đã vào Ôn tập.` : ''}
+          {end.enrolled > 0 ? tl`${end.enrolled} cuộc gọi nghe nhầm đã vào mục Câu trong game.` : ''}
         </p>
         <p className="town-build-hint">
           Xu là điểm trò chơi, không đo trình độ. Khách và tài xế nói bằng giọng của trình duyệt, ít nối âm hơn người thật. Câu nào khó, bấm "Nghe" thêm vài lần trước khi qua ca sau.
