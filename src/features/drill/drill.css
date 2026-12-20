@@ -216,6 +216,16 @@
 }
 .drill-example {
   padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.drill-example-text {
+  flex: 1;
+  min-width: 0;
+}
+.drill-example > .play-btn {
+  flex-shrink: 0;
 }
 .drill-example-en {
   margin: 0;

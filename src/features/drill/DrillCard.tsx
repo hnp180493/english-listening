@@ -364,13 +364,15 @@ export default function DrillCard({
               ariaLabel={CAREFUL_ARIA}
             />
             <PlayButton text={chunk.ttsText} rate={naturalRate()} mode="connected" label="Tự nhiên" size="sm" variant="soft" title={CONNECTED_TITLE} />
-            {exampleAudio && <PlayButton text={exampleAudio} rate={naturalRate()} mode="connected" label="Câu ví dụ" size="sm" variant="ghost" />}
           </div>
 
           {chunk.meaning && <p className="drill-meaning">{chunk.meaning}</p>}
 
           {chunk.example && (
+            // the example's own ▶ inside its box (owner, 2026-12-20: "mấy chỗ này không nghe được câu ví dụ à?", on a
+            // "Câu ví dụ" button up in the row above that read as missing)
             <div className="panel drill-example">
+              <div className="drill-example-text">
               <p className="drill-example-en" lang="en">
                 {highlight ? (
                   <>
@@ -383,6 +385,10 @@ export default function DrillCard({
                 )}
               </p>
               {chunk.exampleVi && <p className="drill-example-vi">{chunk.exampleVi}</p>}
+              </div>
+              {exampleAudio && (
+                <PlayButton text={exampleAudio} rate={naturalRate()} mode="connected" size="sm" variant="ghost" ariaLabel="Nghe câu ví dụ" title={CONNECTED_TITLE} />
+              )}
             </div>
           )}
 

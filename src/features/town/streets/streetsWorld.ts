@@ -43,6 +43,9 @@ import { fightStep, startFight, type Fight } from './fight';
 import { brawlStep, startBrawl, type Brawl } from './streetBrawl';
 import { setFightView, setJackable, takeJack, takePunch } from './fightStore';
 import { clearBlockShout, sayBlockShout } from './laneHold';
+
+/** How near (tiles) the learner must be to hear a passer-by's fight: a few steps, not the street. */
+export const BRAWL_HEAR = 5;
 import { patrolWantsSiren, playSfx, setSirenSound } from '../sfx';
 import { getTownUi } from '../townUi';
 
@@ -535,11 +538,15 @@ export class StreetsWorld implements StageExtra {
     this.brawlLine(0);
   }
 
-  /** A line of the passer-by's fight, heard only by a learner near enough, never over the learner's own. */
+  /**
+   * A line of the passer-by's fight, heard only by a learner close by (BRAWL_HEAR), never over the learner's own. At 12
+   * tiles it was heard from across the block (owner, 2026-12-20: "đi đâu cũng nghe được người ta chửi nhau hết nó loạn
+   * quá, … chỉ khi tới gần mới nghe thấy").
+   */
   private brawlLine(i: number): void {
     const b = this.brawl;
     if (!b || this.fight) return;
-    if (Math.hypot(b.x - this.ctx.sim.player.x, b.y - this.ctx.sim.player.y) > 12) return;
+    if (Math.hypot(b.x - this.ctx.sim.player.x, b.y - this.ctx.sim.player.y) > BRAWL_HEAR) return;
     // each fight its own lines: the turn's n-th, n going round by fight, set a little apart per turn
     const l = nth(STREET_BRAWL_TURNS[i], this.brawlN + i * 3);
     clearBlockShout();
@@ -575,7 +582,8 @@ export class StreetsWorld implements StageExtra {
     const s = brawlStep(this.brawl, this.frozen ? 0 : dt, them);
     const b = s.brawl;
     this.brawl = b;
-    const near = Math.hypot(b.x - p.x, b.y - p.y) < 12;
+    // the punches carry a little further than the words
+    const near = Math.hypot(b.x - p.x, b.y - p.y) < BRAWL_HEAR + 3;
     const sound = getTownUi().sound;
     for (const e of s.events) {
       if (e === 'squareUp') this.brawlLine(1);
