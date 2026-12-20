@@ -227,7 +227,7 @@ export function mayEnrol(note: WritingNote, born: readonly number[], now: number
 
 /**
  * The one thing worth suggesting from the chats (Hôm nay's extra row): the most frequent recurring kind of error, and
- * where to practise it (a lesson, or else the learner's own sentences in Ôn tập). Null while nothing recurs.
+ * where to practise it (a lesson, or else the learner's own sentences on "Câu trong game"). Null while nothing recurs.
  */
 export interface WritingTip {
   cat: MistakeCat;

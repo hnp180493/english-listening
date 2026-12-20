@@ -74,7 +74,6 @@
   --mod-listening: light-dark(#0e7490, #22d3ee);
   --mod-checkup: light-dark(#a16207, #facc15);
   --mod-town: light-dark(#a21caf, #e879f9);
-  --mod-game-lines: light-dark(#9333ea, #c084fc);
 
   /* ── Thị trấn map (src/features/town): flat, calm tiles. Used only by .town-* ── */
   --town-grass: light-dark(#dff0dc, #17271d);
@@ -681,10 +680,6 @@ button.tile:hover {
 .mod-town {
   --tile: var(--mod-town);
 }
-.mod-game-lines {
-  --tile: var(--mod-game-lines);
-}
-
 /* ───────────────────────── Chips & badges ───────────────────────── */
 
 /*

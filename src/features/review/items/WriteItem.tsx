@@ -1,4 +1,4 @@
-// Ôn tập item: a message the learner sent in "Nhắn tin" where the AI noticed a real mistake (core/chat/notes). The
+// "Câu trong game" item (Ôn tập's until 2026-12-20, core/review/constants GAME_KINDS): a message the learner sent in "Nhắn tin" where the AI noticed a real mistake (core/chat/notes). The
 // learner's own sentence comes back; they write it again (it starts as they wrote it: they fix it in place), then see
 // the AI's fix with the changed words in bold and what each fix was, and grade themselves with the four buttons as on
 // a word card. The fix is one good way to say it, not the only one, and the AI can be wrong: "AI sai, bỏ lỗi này"
@@ -12,7 +12,7 @@ import { changedWords } from '../../../core/chat/diff';
 import { CATEGORY_LABEL, plain } from '../../../core/chat/notes';
 import { dismissWritingNote } from '../../../core/chat/store';
 import { MESSAGE_MAX } from '../../../core/chat/threads';
-import { formatDaysVi, gradeAuto, recordReview } from '../../../core/review';
+import { formatDaysVi, gradeAuto, recordReview, type ReviewContext } from '../../../core/review';
 import { GRADES, newCard, type CardState, type Grade } from '../../../core/srs';
 import { NEXT_GUARD_MS } from '../../dictation/constants';
 import { GRADE_LABEL } from '../../drill/labels';
@@ -24,6 +24,8 @@ export interface WriteItemProps extends ItemBaseProps {
   item: Extract<Resolved, { kind: 'write' }>;
   /** "AI sai, bỏ lỗi này": the note is dropped, the session moves on. */
   onSkip: () => void;
+  /** 'practice' on "Câu trong game" (no budget, a not-due card only moves on 'again'); Ôn tập by default. */
+  ctx?: ReviewContext;
 }
 
 function previews(state: CardState | undefined, id: string, now: number): Record<Grade, string> {
@@ -36,7 +38,7 @@ function previews(state: CardState | undefined, id: string, now: number): Record
   return out;
 }
 
-export default function WriteItem({ item, state, graded, onGraded, onNext, onSkip }: WriteItemProps) {
+export default function WriteItem({ item, state, graded, onGraded, onNext, onSkip, ctx = 'review' }: WriteItemProps) {
   const { note, to } = item;
   const [draft, setDraft] = useState(note.text);
   const [checkedAt, setCheckedAt] = useState(0);
@@ -71,10 +73,10 @@ export default function WriteItem({ item, state, graded, onGraded, onNext, onSki
       gradedAtRef.current = Date.now();
       setMine(g);
       if (graded) return; // a second pass at this position is practice only
-      const res = recordReview(item.id, g, { ctx: 'review', enrol: true });
+      const res = recordReview(item.id, g, { ctx, enrol: true });
       onGraded({ grade: g, correct: g !== 'again', current: res.current });
     },
-    [mine, graded, item.id, onGraded],
+    [mine, graded, item.id, onGraded, ctx],
   );
 
   // The shared practice keys: hint = "Gợi ý" (what kind of mistake); skip = "Tiếp" once graded.

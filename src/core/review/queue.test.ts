@@ -406,17 +406,17 @@ describe('summarize', () => {
 
 describe('game lines are kept apart from Ôn tập (owner 2026-12-19)', () => {
   it('talk is a game kind and spends no review budget', () => {
-    expect(GAME_KINDS).toEqual(['talk']);
+    expect(GAME_KINDS).toEqual(['talk', 'write']);
     expect(isGameKind('talk')).toBe(true);
+    expect(isGameKind('write')).toBe(true);
     expect(isGameKind('dict')).toBe(false);
-    expect(isGameKind('write')).toBe(false);
     expect(BUDGETED_KINDS).not.toContain('talk');
   });
 
-  it('collectEntries: review scope leaves talk cards out, game scope holds only them (no drill chunks)', () => {
+  it('collectEntries: review scope leaves talk and write cards out, game scope holds only them (no drill chunks)', () => {
     const s = store((x) =>
       withCard(
-        withCard(withCard(withCard(x, rc('dict:s1')), rc('talk:a')), rc('talk:b', { due: NOW + DAY_MS })),
+        withCard(withCard(withCard(withCard(x, rc('dict:s1')), rc('talk:a')), rc('talk:b', { due: NOW + DAY_MS })), rc('write:n1')),
         rc('talk:c', { suspended: true }),
       ),
     );
@@ -424,7 +424,7 @@ describe('game lines are kept apart from Ôn tập (owner 2026-12-19)', () => {
     const review = collectEntries(s, drill, ALL, NOW);
     expect(review.map((e) => e.id)).toEqual(['dict:s1']);
     expect(collectEntries(s, drill, ALL, NOW, 'review').map((e) => e.id)).toEqual(['dict:s1']);
-    expect(collectEntries(s, drill, ALL, NOW, 'game').map((e) => e.id)).toEqual(['talk:a', 'talk:b']);
+    expect(collectEntries(s, drill, ALL, NOW, 'game').map((e) => e.id)).toEqual(['talk:a', 'talk:b', 'write:n1']);
   });
 
   it('summarize: a suspended talk card is not counted among Ôn tập suspended cards', () => {

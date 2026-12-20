@@ -22,7 +22,7 @@ export interface DictItemProps extends ItemBaseProps {
   onRetry: () => void;
   onSkip: () => void;
   /**
-   * 'review' (default): a due item of Ôn tập. 'practice': a line practised by choice on "Câu trong game" (#/game-lines):
+   * 'review' (default): a due item of Ôn tập. 'practice': a line practised by choice on "Câu trong game" (#/review?view=game):
    * graded like a practice answer (core/review/schedule applyReview), outside Ôn tập's daily budget and counts.
    */
   ctx?: ReviewContext;

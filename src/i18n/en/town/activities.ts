@@ -438,6 +438,7 @@ const activities: Record<string, string> = {
   'Bạn đã giúp xong hôm nay. Nghe lại thoải mái nhé.': 'You\'ve already helped today. Listen again as much as you like.',
   'Nhờ bạn nghe rồi chép lại câu này, chép đúng hết được {} xu.': 'Listen and write down this sentence for me. Get it all right for {0} xu.',
   'Mỗi cây là một mục của Ôn tập: câu bạn từng nghe sai, cụm từ, từ vựng. Câu nghe hụt trong game không trồng ở đây: chúng ở mục Câu trong game. Cây chín đúng lúc bạn sắp quên mục đó: ôn đúng lúc thì nhớ lâu, ôn sớm quá chẳng thêm được bao nhiêu.': 'Each crop is one item of Review: sentences you once heard wrong, phrases, words. Lines you missed in the game are not planted here: they are in Game lines. A crop ripens right when you are about to forget it: review on time and it sticks, review too early and it adds little.',
+  'Mỗi cây là một mục của Ôn tập: câu bạn từng nghe sai, cụm từ, từ vựng. Câu nghe hụt và câu viết sai trong game không trồng ở đây: chúng ở mục Câu trong game. Cây chín đúng lúc bạn sắp quên mục đó: ôn đúng lúc thì nhớ lâu, ôn sớm quá chẳng thêm được bao nhiêu.': 'Each crop is one item of Review: sentences you once heard wrong, phrases, words. Lines you missed and sentences you wrote wrong in the game are not planted here: they are in Game lines. A crop ripens right when you are about to forget it: review on time and it sticks, review too early and it adds little.',
 };
 
 export default activities;

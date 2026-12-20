@@ -196,7 +196,7 @@ account sync enumerate keys by prefix, so they carry it automatically. Only `syn
 | `KIND_ROUTE` | dict→'dictation', pair→'pairs', chunk→'drill', lesson→'lessons', media→'media', word→'lessons', talk→'town' | Icon/tint via `ROUTE_ICON`/`routeTint`. |
 | `KIND_SECONDS` | dict 40, media 40, pair 45, chunk 12, lesson 75, word 15, talk 40 | Time estimate per item. |
 | `BUDGETED_KINDS` | `['dict','pair']` | Kinds whose successful enrolments count against `NEW_ENROL_PER_DAY` (media enrols only failures; lessons are exempt; game lines are not in Ôn tập). |
-| `GAME_KINDS` / `isGameKind` | `['talk']` | Game lines, kept out of Ôn tập and practised on "Câu trong game" (§14). |
+| `GAME_KINDS` / `isGameKind` | `['talk','write']` | Game lines and Nhắn tin sentences, kept out of Ôn tập and practised on "Câu trong game" (§14). |
 | `WORD_NEW_PER_DAY` | 6 | New word cards (never answered) admitted per local day (§13.3). Their own allowance: since 2026-12-13 they no longer count against `NEW_ENROL_PER_DAY` (`enrolled` counts sentences only). |
 
 `core/settings.ts` (CORE) gains `reviewMinutes: number` (default `DEFAULT_REVIEW_MINUTES`; any value not in
@@ -1314,13 +1314,17 @@ sentences, so a line whose meaning the learner missed in town has no `dict` card
 tập lại các bài đã học". `talk` is a game kind (`GAME_KINDS`, `isGameKind`): `collectEntries(…, 'review')` (the
 default) leaves it out, so it is in no Ôn tập queue, count, `dueToday` badge, budget or suspended count, and
 `BUDGETED_KINDS` no longer holds it. `getReviewSnapshot().game` is `collectEntries(…, 'game')`: the page "Câu trong
-game" (`#/game-lines`, practice group after Thị trấn, `features/gameLines/`) lists them, due lines first, and plays a
+game" (`#/review?view=game`, `features/gameLines/`; a sidebar page `#/game-lines` until 2026-12-20, when the owner
+asked for it as a section of Ôn tập: the card under Ôn tập's start card names its own count, never in today's)
+lists them, due lines first, and plays a
 round of up to 10 with `DictItem ctx="practice"` (a due card is graded normally; a not-due card only moves on a miss;
 no budget, no `daily.ids`). Nothing was migrated: the cards keep their schedule and history. Town sentences that are
-dictation sentences (`dict:` cards from quick chats) and Nhắn tin's `write:` cards stay in Ôn tập.
+dictation sentences (`dict:` cards from quick chats) stay in Ôn tập. **2026-12-20:** Nhắn tin's `write:` cards
+followed (the owner still saw Ôn tập full of them: "thấy gì đâu"): `GAME_KINDS` = `['talk','write']`, and the page
+plays them with `WriteItem ctx="practice"` (§15).
 
 Files: `core/review/{types,constants,ids,catalog,grading}.ts`, `core/town/{storyLines,store}.ts`,
-`features/review/{resolve.ts,items/DictItem.tsx,ReviewPage.tsx}`, `features/gameLines/{GameLinesPage.tsx,gameModel.ts}`,
+`features/review/{resolve.ts,items/DictItem.tsx,ReviewPage.tsx}`, `features/gameLines/{GameLinesView.tsx,gameModel.ts}`,
 `features/dictation/{Exercise.tsx,usePlayer.ts}` (the `voice` prop); tests in `catalog.test.ts`, `resolve.test.ts`, `queue.test.ts`, `core/town/store.episodes.test.ts`.
 
 ## 15. Sentences written in "Nhắn tin" (`write`, 2026-12-06)

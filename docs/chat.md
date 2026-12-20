@@ -123,7 +123,7 @@ No red marks. A message the AI found something in gets a small dot on its corner
 open); tapping it opens "Câu tự nhiên hơn" under the bubble: the fixed message with the changed words in bold
 (`core/chat/diff.ts changedWords`), each `wrong → right` with its line, "AI phát hiện, có thể sai." and "Bỏ lỗi này".
 A clean message has no dot. Leaving the chat shows a summary: messages sent, how many the AI found something in, the
-kinds of errors, how many sentences come back in Ôn tập, and the hedge ("Vài tin nhắn chưa đủ để nói về trình độ").
+kinds of errors, how many sentences go to Câu trong game, and the hedge ("Vài tin nhắn chưa đủ để nói về trình độ").
 
 ## 4. Stored (synced, with mergers in `core/syncMerge.ts` and law tests in `syncMerge.props.test.ts`)
 
@@ -144,7 +144,8 @@ kinds of errors, how many sentences come back in Ôn tập, and the hedge ("Vài
 
 ## 5. Learning from it
 
-- **Ôn tập cards `write:<note id>`** (`ReviewKind 'write'`, `features/review/items/WriteItem.tsx`). A note with a real
+- **Cards `write:<note id>`, practised on "Câu trong game" (`#/review?view=game`), not in Ôn tập since 2026-12-20 (owner: game
+  practice apart from Ôn tập; docs/review-system.md §14)** (`ReviewKind 'write'`, `features/review/items/WriteItem.tsx`). A note with a real
   error (not only style) and a fix that differs from the message is enrolled at once with 'again' (practice context:
   due after the learning step), at most `WRITE_ENROL_PER_DAY` (4) a local day. The card shows the learner's own
   message ("Bạn đã nhắn cho Lily:"), a box that starts with it (fix it in place), "Gợi ý" (the kinds to fix: the shared
@@ -156,12 +157,12 @@ kinds of errors, how many sentences come back in Ôn tập, and the hedge ("Vài
 - **Suggestions**, from `writingInsight` (the last 30 days, live notes, per kind the number of messages with an error of
   it; style remarks are not mistakes): a kind is "recurring" from `RECURRING_MIN` (3) messages.
   - Hôm nay: one row "Lỗi viết hay gặp: <kind>" in the plan card's extras (like the checkup row: behind "Xem thêm" while
-    plan rows are hidden), linking to a lesson where the app has an honest one, else to Ôn tập.
+    plan rows are hidden), linking to a lesson where the app has an honest one, else to Câu trong game.
   - Báo cáo: "Viết khi nhắn tin", the kinds with their counts, the lesson links of recurring kinds, and the hedges
     ("AI có thể sai"; under 10 messages: "xem như gợi ý, chưa phải kết luận").
   - Lessons linked (`helpFor`), only where the link is true: articles, prepositions and missing words → Âm yếu
     (`weak-form`: a, the, of, to are said so lightly they slip out of writing too); tense → Nuốt âm (`elision`: -ed is
-    swallowed in fast speech); spelling → the spelling course. Other kinds: the learner's own sentences in Ôn tập.
+    swallowed in fast speech); spelling → the spelling course. Other kinds: the learner's own sentences on Câu trong game.
 
 ## 6. Voice
 

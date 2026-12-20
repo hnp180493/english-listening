@@ -30,6 +30,7 @@ const home: Record<string, string> = {
   '8 câu khó, còn {} ngày': '8 hard sentences, {0} {0|day|days} left',
   'Điểm cao nhất tuần này: {}': 'Best this week: {0}',
   'Bài học hôm nay góp {} xu cho thị trấn': 'Today\'s lessons give the town {0} xu',
+  'AI thấy ở {} tin nhắn trong 30 ngày · Viết lại trong Câu trong game': 'The AI saw it in {0} messages in 30 days · Rewrite in Game lines',
 };
 
 export default home;
