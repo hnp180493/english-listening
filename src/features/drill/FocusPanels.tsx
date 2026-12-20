@@ -3,14 +3,14 @@ import { Icon, IconTile } from '../../components/Icon';
 import { PhDot } from '../../components/PhTag';
 import PlayButton from '../../components/PlayButton';
 import { navigate } from '../../core/nav';
-import { PHENOMENON_INFO } from '../../core/phenomena';
 import type { Chunk } from '../../core/types';
 import type { FocusSession } from './focus';
+import { focusInfo } from './focusInfo';
 import { naturalRate } from '../../core/playback';
 
 /** Top banner of a focus session: which phenomenon, progress, and a way out. */
 export function FocusBanner({ session }: { session: FocusSession }) {
-  const info = PHENOMENON_INFO[session.phenomenon];
+  const info = focusInfo(session.phenomenon);
   const planned = session.done + session.queue.length;
   const pct = planned > 0 ? Math.round((session.done / planned) * 100) : 100;
   return (
@@ -19,7 +19,7 @@ export function FocusBanner({ session }: { session: FocusSession }) {
         <div className="drill-focus-text">
           <span className="eyebrow">Luyện theo hiện tượng</span>
           <span className="drill-focus-title" title={info.en}>
-            <PhDot p={session.phenomenon} />
+            <PhDot color={info.color} />
             <strong className="drill-focus-name">{info.label}</strong>
           </span>
         </div>
@@ -58,7 +58,7 @@ export interface FocusDoneProps {
 
 /** End of a focus session (or a phenomenon without any chunk). */
 export function FocusDone({ session, chunkMap, onRestart }: FocusDoneProps) {
-  const info = PHENOMENON_INFO[session.phenomenon];
+  const info = focusInfo(session.phenomenon);
   if (session.total === 0) {
     return (
       <div className="card empty-state">

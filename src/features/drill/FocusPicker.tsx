@@ -3,20 +3,19 @@ import { Target } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { PhDot } from '../../components/PhTag';
 import { hrefFor, navigate } from '../../core/nav';
-import { PHENOMENON_INFO } from '../../core/phenomena';
-import type { Phenomenon } from '../../core/types';
-import type { PhenomenonCount } from './focus';
+import type { FocusKey, PhenomenonCount } from './focus';
+import { focusInfo } from './focusInfo';
 import { tl } from '../../i18n';
 
 export interface FocusPickerProps {
   counts: readonly PhenomenonCount[];
   /** Phenomenon of the running focus session, highlighted in the list. */
-  current?: Phenomenon | null;
+  current?: FocusKey | null;
   /** Visible label of the fold; omit to use the default. */
   title?: string;
 }
 
-function go(e: MouseEvent<HTMLAnchorElement>, p: Phenomenon) {
+function go(e: MouseEvent<HTMLAnchorElement>, p: FocusKey) {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // let the browser open a new tab
   e.preventDefault();
   navigate('drill', { focus: p });
@@ -39,14 +38,14 @@ export default function FocusPicker({ counts, current = null, title = 'Luyện t
         {title}
       </summary>
       <div className="stack-sm">
-        <p className="meta drill-picker-sub">Luyện riêng một hiện tượng. Thẻ chưa đến hạn không làm lệch lịch ôn.</p>
+        <p className="meta drill-picker-sub">Luyện riêng một hiện tượng, hoặc riêng các đầu câu hỏi. Thẻ chưa đến hạn không làm lệch lịch ôn.</p>
         <ul className="card-grid drill-picker-grid">
           {counts.map((r) => {
-            const info = PHENOMENON_INFO[r.phenomenon];
+            const info = focusInfo(r.phenomenon);
             const body = (
               <>
                 <span className="item-card-title drill-picker-name" title={info.summary}>
-                  <PhDot p={r.phenomenon} />
+                  <PhDot color={info.color} />
                   {info.label}
                 </span>
                 <span className="item-card-meta">{r.phenomenon === current ? 'Đang luyện' : metaFor(r)}</span>

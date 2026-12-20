@@ -15,8 +15,31 @@ export const FOCUS_REQUEUE_GAP = 3;
 
 type States = Readonly<Record<string, CardState | undefined>>;
 
+/**
+ * What a focus session practises: one phenomenon, or the question starters ("Đầu câu hỏi": did you → didja, what did
+ * you → whaddidja, where did you…). Those are tagged by what happens in them (assimilation, weak forms, a flap), so no
+ * one phenomenon held them all (owner, 2026-12-20: "không có chỗ học riêng cho phần Rút gọn à? như What did you, did
+ * you, what are you").
+ */
+export type FocusKey = Phenomenon | 'question';
+export const QUESTION_FOCUS = 'question' as const;
+
+/** The words a spoken question starts with, the chunk itself starting with one of them. */
+const QUESTION_START = /^(what|what's|where|when|why|who|how|how's|did|do|does|are|aren't|is|was|were|have|has|would|could|can|will|don't|didn't|shall)\b/i;
+
+/** A chunk that starts a question: its words start like one and its example asks one. */
+export function isQuestionStarter(c: Pick<Chunk, 'written' | 'example'>): boolean {
+  return QUESTION_START.test(c.written.trim()) && c.example.includes('?');
+}
+
+/** Whether a chunk belongs to a focus group. */
+export function inFocus(c: Chunk, key: FocusKey): boolean {
+  return key === QUESTION_FOCUS ? isQuestionStarter(c) : c.phenomena.includes(key);
+}
+
 /** Validate the `focus` route param. */
-export function parseFocus(v: unknown): Phenomenon | null {
+export function parseFocus(v: unknown): FocusKey | null {
+  if (v === QUESTION_FOCUS) return QUESTION_FOCUS;
   return typeof v === 'string' && (PHENOMENA as readonly string[]).includes(v) ? (v as Phenomenon) : null;
 }
 
@@ -26,13 +49,13 @@ export function isExtraPractice(state: CardState | undefined, now: number): bool
 }
 
 export interface PhenomenonCount {
-  phenomenon: Phenomenon;
+  phenomenon: FocusKey;
   total: number; // chunks showing this phenomenon
   due: number; // started cards due now
   fresh: number; // never studied
 }
 
-/** Per-phenomenon counts for the picker, in PHENOMENA order, skipping phenomena with no chunk. */
+/** Per-phenomenon counts for the picker, in PHENOMENA order, skipping phenomena with no chunk; the question starters last. */
 export function phenomenonCounts(chunks: readonly Chunk[], states: States, now: number): PhenomenonCount[] {
   const map = new Map<Phenomenon, PhenomenonCount>();
   for (const p of PHENOMENA) map.set(p, { phenomenon: p, total: 0, due: 0, fresh: 0 });
@@ -46,11 +69,19 @@ export function phenomenonCounts(chunks: readonly Chunk[], states: States, now: 
       else if (isDue(s, now)) row.due += 1;
     }
   }
-  return PHENOMENA.map((p) => map.get(p)!).filter((r) => r.total > 0);
+  const q: PhenomenonCount = { phenomenon: QUESTION_FOCUS, total: 0, due: 0, fresh: 0 };
+  for (const c of chunks) {
+    if (!isQuestionStarter(c)) continue;
+    const s = states[c.id];
+    q.total += 1;
+    if (!s) q.fresh += 1;
+    else if (isDue(s, now)) q.due += 1;
+  }
+  return [...PHENOMENA.map((p) => map.get(p)!), q].filter((r) => r.total > 0);
 }
 
 export interface FocusSession {
-  phenomenon: Phenomenon;
+  phenomenon: FocusKey;
   queue: string[]; // chunk ids still to show; queue[0] is the current card
   total: number; // cards planned at the start (without re-queued ones)
   done: number; // grades given in this session
@@ -72,7 +103,7 @@ function weakness(s: CardState): number {
 export function startFocusSession(
   chunks: readonly Chunk[],
   states: States,
-  phenomenon: Phenomenon,
+  phenomenon: FocusKey,
   now: number,
   size: number = FOCUS_SESSION_SIZE,
 ): FocusSession {
@@ -81,7 +112,7 @@ export function startFocusSession(
   const extra: { c: Chunk; s: CardState }[] = [];
   const seen = new Set<string>();
   for (const c of chunks) {
-    if (seen.has(c.id) || !c.phenomena.includes(phenomenon)) continue;
+    if (seen.has(c.id) || !inFocus(c, phenomenon)) continue;
     seen.add(c.id);
     const s = states[c.id];
     if (!s) fresh.push(c);

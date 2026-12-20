@@ -7,10 +7,12 @@ import {
   advanceFocus,
   gradeOutcome,
   isExtraPractice,
+  isQuestionStarter,
   parseFocus,
   phenomenonCounts,
   startFocusSession,
 } from './focus';
+import { CHUNKS } from '../../data/chunks';
 
 const NOW = Date.UTC(2026, 10, 5, 3, 0, 0);
 
@@ -136,5 +138,27 @@ describe('gradeOutcome', () => {
   });
   it('returns a copy, not the input array', () => {
     expect(gradeOutcome('again', ph).missed).not.toBe(ph);
+  });
+});
+
+describe('question starters (Đầu câu hỏi)', () => {
+  const q = (written: string, example: string) => ({ written, example });
+  it('takes a chunk that starts a question and asks one in its example', () => {
+    expect(isQuestionStarter(q('what did you', 'What did you say?'))).toBe(true);
+    expect(isQuestionStarter(q('did you', 'Did you eat?'))).toBe(true);
+  });
+  it('leaves a chunk that does not start a question', () => {
+    expect(isQuestionStarter(q('going to', "I'm going to leave."))).toBe(false);
+    expect(isQuestionStarter(q('have to', 'I have to go.'))).toBe(false);
+    expect(isQuestionStarter(q('did it', 'I did it.'))).toBe(false);
+  });
+  it('is a focus group of its own: parsed, counted and practised', () => {
+    expect(parseFocus('question')).toBe('question');
+    const chunks = CHUNKS;
+    const row = phenomenonCounts(chunks, {}, 0).find((r) => r.phenomenon === 'question');
+    expect(row?.total).toBeGreaterThanOrEqual(30);
+    const s = startFocusSession(chunks, {}, 'question', 0);
+    expect(s.queue.length).toBeGreaterThan(0);
+    for (const id of s.queue) expect(isQuestionStarter(chunks.find((c) => c.id === id)!)).toBe(true);
   });
 });

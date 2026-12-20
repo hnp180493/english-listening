@@ -3,8 +3,8 @@ import { PHENOMENON_INFO } from '../core/phenomena';
 import type { Phenomenon } from '../core/types';
 
 /** 7px phenomenon dot (decorative). Use before a label in --text, e.g. a list title or a focus banner. */
-export function PhDot({ p, className }: { p: Phenomenon; className?: string }) {
-  const style = { '--ph': PHENOMENON_INFO[p].color } as CSSProperties;
+export function PhDot({ p, color, className }: { p?: Phenomenon; color?: string; className?: string }) {
+  const style = { '--ph': color ?? (p ? PHENOMENON_INFO[p].color : undefined) } as CSSProperties;
   return <span className={'ph-dot' + (className ? ' ' + className : '')} style={style} aria-hidden="true" />;
 }
 

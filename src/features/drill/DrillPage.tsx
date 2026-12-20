@@ -16,7 +16,7 @@ import {
   type Grade,
 } from '../../core/srs';
 import { recordAttempt } from '../../core/stats';
-import type { Chunk, Phenomenon } from '../../core/types';
+import type { Chunk } from '../../core/types';
 import { CHUNKS } from '../../data/chunks';
 import { buildChoices, cardKind, choiceSeed } from './choice';
 import { sanitizeChunks } from './chunkData';
@@ -42,6 +42,7 @@ import {
   phenomenonCounts,
   startFocusSession,
   type FocusSession,
+  type FocusKey,
 } from './focus';
 import { FocusBanner, FocusDone } from './FocusPanels';
 import FocusPicker from './FocusPicker';
@@ -88,7 +89,7 @@ export default function DrillPage() {
   return <DrillSession key={focus ?? 'all'} focus={focus} />;
 }
 
-function DrillSession({ focus }: { focus: Phenomenon | null }) {
+function DrillSession({ focus }: { focus: FocusKey | null }) {
   const chunks = ALL_CHUNKS;
   const chunkMap = CHUNK_MAP;
   const settings = useSettings();
@@ -253,7 +254,7 @@ function DrillSession({ focus }: { focus: Phenomenon | null }) {
   };
 
   /** "Luyện nhóm này" from the list: same phenomenon → back to the session, else start a new one. */
-  const practice = (p: Phenomenon) => {
+  const practice = (p: FocusKey) => {
     if (p === focus) setView('study');
     else navigate('drill', { focus: p });
   };

@@ -6,6 +6,7 @@ import { PHENOMENON_INFO } from '../../core/phenomena';
 import { cardStatus, type CardState, type CardStatus } from '../../core/srs';
 import { PHENOMENA, type Chunk, type Phenomenon } from '../../core/types';
 import { STATUS_LABEL } from './labels';
+import { inFocus, isQuestionStarter, QUESTION_FOCUS, type FocusKey } from './focus';
 import ListenIcon from './ListenIcon';
 import { dueInfo, sortChunks } from './listStats';
 import { tl, tr } from '../../i18n';
@@ -31,9 +32,9 @@ export interface ChunkListProps {
   now: number;
   onReset: () => void;
   /** Pre-select this phenomenon filter (e.g. during a focus session). */
-  initialFocus?: Phenomenon | null;
+  initialFocus?: FocusKey | null;
   /** Start a focus session for one phenomenon ("Luyện nhóm này"). */
-  onPractice: (p: Phenomenon) => void;
+  onPractice: (p: FocusKey) => void;
 }
 
 /** The short gloss of a meaning: its first sentence ("Sẽ, định (làm gì)."), so a row never ends in a clipped "…". */
@@ -43,7 +44,7 @@ function gloss(meaning: string): string {
 
 export default function ChunkList({ chunks, cards, now, onReset, initialFocus = null, onPractice }: ChunkListProps) {
   const [query, setQuery] = useState('');
-  const [phenomenon, setPhenomenon] = useState<Phenomenon | ''>(initialFocus ?? '');
+  const [phenomenon, setPhenomenon] = useState<FocusKey | ''>(initialFocus ?? '');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [limit, setLimit] = useState(PAGE);
 
@@ -54,6 +55,7 @@ export default function ChunkList({ chunks, cards, now, onReset, initialFocus = 
     for (const c of chunks) for (const p of c.phenomena) set.add(p);
     return PHENOMENA.filter((p) => set.has(p));
   }, [chunks]);
+  const hasQuestions = useMemo(() => chunks.some(isQuestionStarter), [chunks]);
 
   const counts = useMemo(() => {
     const out: Record<CardStatus, number> = { new: 0, learning: 0, mature: 0 };
@@ -64,7 +66,7 @@ export default function ChunkList({ chunks, cards, now, onReset, initialFocus = 
   const filtered = useMemo(() => {
     const q = fold(query.trim());
     return sorted.filter((c) => {
-      if (phenomenon && !c.phenomena.includes(phenomenon)) return false;
+      if (phenomenon && !inFocus(c, phenomenon)) return false;
       if (statusFilter !== 'all' && cardStatus(cards[c.id]) !== statusFilter) return false;
       if (!q) return true;
       // the meaning as shown (English mode searches the English meaning)
@@ -125,7 +127,7 @@ export default function ChunkList({ chunks, cards, now, onReset, initialFocus = 
               className="select drill-ph-select"
               aria-label="Lọc theo hiện tượng"
               value={phenomenon}
-              onChange={(e) => setPhenomenon(e.target.value as Phenomenon | '')}
+              onChange={(e) => setPhenomenon(e.target.value as FocusKey | '')}
             >
               <option value="">Mọi hiện tượng</option>
               {present.map((p) => (
@@ -133,6 +135,7 @@ export default function ChunkList({ chunks, cards, now, onReset, initialFocus = 
                   {PHENOMENON_INFO[p].label}
                 </option>
               ))}
+              {hasQuestions && <option value={QUESTION_FOCUS}>Đầu câu hỏi</option>}
             </select>
             {phenomenon && (
               <button type="button" className="btn btn-soft drill-practice" onClick={() => onPractice(phenomenon)}>

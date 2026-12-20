@@ -75,6 +75,9 @@ const drill: Record<string, string> = {
   'Hay quên': 'Often forgotten',
   'Quá hạn {} ngày': '{0} {0|day|days} overdue',
   'còn {}': 'in {0}',
+  'Đầu câu hỏi': 'Question starters',
+  'Did you, What are you, Where did you…: từ để hỏi được nhấn, phần sau bị nén thành một khối âm (didja, whatcha, wheredja).': 'Did you, What are you, Where did you…: the question word is stressed and the rest is squeezed into one block of sound (didja, whatcha, wheredja).',
+  'Luyện riêng một hiện tượng, hoặc riêng các đầu câu hỏi. Thẻ chưa đến hạn không làm lệch lịch ôn.': 'Practise one phenomenon on its own, or just the question starters. Cards not yet due don\'t shift your review schedule.',
 };
 
 export default drill;
