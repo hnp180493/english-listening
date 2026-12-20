@@ -105,6 +105,12 @@ is remembered: the newest `REJECTED_MAX` (8) are named in the prompt ("never sug
 or more is dropped from an answer even if the model makes it again (a single word like "go → went" is left to the model:
 it can be right next time). Tested with fixtures in `reviewGuard.test.ts`, not with a live model.
 
+**The whole message, explained (owner 2026-12-20).** "process what, what wrong" 
+wrong": the model's "fixed" was half the message, and `isFixOf` only asked for 40 % of the words in common. Now a fix
+must also be at least 60 % as long as the message, the prompt asks for every sentence and no change it does not list,
+and a fix with no mistake left to explain it is not shown at all (the message keeps no note): every card says what
+changed and why.
+
 **Who else is in the learner's life (2026-12-16).** The prompt names the other people of the town and Westbay, and what the
 learner is to them: partners and exes (`tiesBesides`), friends by hearts in words (`friendsBesides`: 3+ friends, 5+ good,
 7+ close, 10 as close as friends can be; fewer is left out). A past jealousy says whom it was about. The "dating" line no
