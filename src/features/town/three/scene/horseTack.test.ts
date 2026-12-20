@@ -65,6 +65,26 @@ describe('the reins', () => {
     expect(REST_HANDS.x).toBeGreaterThanOrEqual(0.02);
   });
 
+  it('each rein keeps to its own side of the neck, close along it, never over the crest to the other side', () => {
+    // (owner 2026-12-19: "sao cầm dây cương chéo vậy?": the far rein showed over the mane, as if crossed)
+    for (const side of [1, -1]) {
+      for (let hx = 0.02; hx <= 0.22; hx += 0.05) {
+        for (let hy = 0.7; hy <= 0.9; hy += 0.05) {
+          for (const hz of [0.02, 0.06, 0.1, 0.14]) {
+            const hand = new Vector3(hx - NECK_AT.x, hy - NECK_AT.y, side * hz);
+            const bit = new Vector3(BIT.x, BIT.y, side * BIT.z);
+            const via = new Vector3(REIN_VIA.x, REIN_VIA.y, side * REIN_VIA.z);
+            reinPath(bit, via, hand, pts);
+            for (const p of pts) expect(side * p.z, `rein at ${p.toArray()} hand ${hand.toArray()}`).toBeGreaterThan(0.015);
+            // half way back it lies by the neck's side (within a strap's width of it), not hanging out in the air
+            const dz = side * pts[10].z;
+            expect(dz).toBeLessThan(0.074 + 0.012);
+          }
+        }
+      }
+    }
+  });
+
   it('drawn on a horse, a rein ends in the rider’s hand wherever the horse stands and faces', () => {
     const horse = makeHorse(3, new MeshBasicMaterial()) as Mesh;
     horse.position.set(12, 0, 7);

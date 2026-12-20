@@ -162,7 +162,8 @@ export function getReviewSnapshot(now?: number): ReviewSnapshot {
   const t = now ?? cacheNow;
   const store = readReviewStore(t);
   const catalog = readCatalog();
-  const entries = collectEntries(store, readDrill(t), catalog, t);
+  const drill = readDrill(t);
+  const entries = collectEntries(store, drill, catalog, t);
   const summary = summarize(entries, store, reviewBudgetSec(), t, catalog);
   const snapshot: ReviewSnapshot = {
     version: ++snapshotSeq,
@@ -170,6 +171,7 @@ export function getReviewSnapshot(now?: number): ReviewSnapshot {
     store,
     entries,
     summary,
+    game: collectEntries(store, drill, catalog, t, 'game'),
   };
   cache = { version: cacheVersion, now: t, snapshot };
   return snapshot;

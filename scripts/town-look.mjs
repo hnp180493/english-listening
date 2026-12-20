@@ -369,7 +369,8 @@ try {
     if (!up) report.errors.push('ride: the horse did not come');
     await frames(4);
     // (seen from behind, the camera stood in a tree here: from behind, a corner further out)
-    for (const [side, yaw, zoom] of [['left', Math.PI / 2, 0.28], ['right', -Math.PI / 2, 0.28], ['head-on', 0, 0.28], ['behind', (3 * Math.PI) / 4, 0.4], ['corner', Math.PI / 4, 0.45]]) {
+    // rider-right/left: close behind the rider's shoulder, the owner's view when the reins looked crossed over the neck
+    for (const [side, yaw, zoom] of [['left', Math.PI / 2, 0.28], ['right', -Math.PI / 2, 0.28], ['head-on', 0, 0.28], ['behind', (3 * Math.PI) / 4, 0.4], ['corner', Math.PI / 4, 0.45], ['rider-right', Math.PI * 0.85, 0.24], ['rider-left', -Math.PI * 0.85, 0.24]]) {
       await at(yaw, zoom);
       await frames(4);
       await settle();

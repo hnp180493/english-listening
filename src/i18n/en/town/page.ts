@@ -1048,6 +1048,12 @@ const page: Record<string, string> = {
   'Thị trấn vừa có thêm: {}!': 'The town just got: {0}!',
   'Mốc sau: {} ({} xu kiếm được).': 'Next milestone: {0} ({1} xu earned).',
   'Westbay vừa mọc thêm: {}. Đi xe buýt số 9 lên xem nhé!': 'Westbay just grew: {0}. Take bus 9 up to see it!',
+  'Nghe hụt · đã vào Câu trong game': 'Missed · now in Game lines',
+  '{} cuộc gọi nghe nhầm đã vào mục Câu trong game.': '{0} calls misheard are now in Game lines.',
+  '{} câu đến lúc luyện lại.': '{0} lines ready to practise again.',
+  'Mở Câu trong game': 'Open Game lines',
+  'Băng là những câu bạn nghe sót: nghe lại ở đây cho quen tai. Chúng cũng nằm trong mục Câu trong game, nơi bạn gõ lại để kiểm tra.': 'Tapes are the lines you missed: listen again here to get used to them. They are also in Game lines, where you type them to check yourself.',
+  '{} câu nghe hụt đã vào mục Câu trong game.': '{0} lines missed are now in Game lines.',
 };
 
 export default page;

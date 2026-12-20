@@ -35,11 +35,12 @@ export const NECK_AT = { x: 0.25, y: 0.6 } as const;
 /** The bit's rings at the corners of the mouth (neck units; z either side). */
 export const BIT = { x: 0.352, y: 0.098, z: 0.058 } as const;
 /**
- * Where a rein lies on the side of the neck on its way back (neck units; z either side), clear of it: from the bit the
- * rein goes up along the neck through here to the hand. Straight from the bit to the hands, the two reins ran through
- * the neck (owner 2026-12-19: "dây xuyên qua cổ con ngựa").
+ * Where a rein lies on the side of the neck on its way back (neck units; z either side): low on the neck's side, half
+ * way up it, so each rein runs along its own side from the bit to the hand on that side. It lay up by the crest at
+ * first, where from behind the far rein showed over the mane and seemed to loop over the neck to the other hand
+ * (owner 2026-12-19, of the live site: "sao cầm dây cương chéo vậy? ngộp thở con ngựa chết").
  */
-export const REIN_VIA = { x: 0.1, y: 0.168, z: 0.092 } as const;
+export const REIN_VIA = { x: 0.06, y: 0.088, z: 0.082 } as const;
 /** The hands at rest on the withers when nobody holds the reins (a parked horse, a body without hands; trunk units). */
 export const REST_HANDS = { x: 0.11, y: 0.765, z: 0.055 } as const;
 /** The stirrup leathers hang from the saddle here (trunk units; z either side), down to the stirrup under a foot. */
@@ -302,23 +303,39 @@ const REIN_T = 0.005;
 const IRON_W = 0.008;
 
 /**
- * A rein's middle line from the bit `bit` through `via` (half way along it) to the hand `hand` (one frame, any units):
- * a curve that passes through `via` at its middle, written into `out` (REIN_POINTS points).
+ * A rein's middle line from the bit `bit` through `via` to the hand `hand` (one frame, any units), written into `out`
+ * (an odd count: `via` is the middle point): a smooth curve through the three (Catmull-Rom), that bends only between
+ * them. (A single curve through `via` bulged past it, up the neck.)
  */
 export function reinPath(bit: Vector3, via: Vector3, hand: Vector3, out: Vector3[]): Vector3[] {
-  // a quadratic Bézier through `via` at t = ½: its control point is 2·via − (bit + hand)/2
-  const cx = 2 * via.x - (bit.x + hand.x) / 2;
-  const cy = 2 * via.y - (bit.y + hand.y) / 2;
-  const cz = 2 * via.z - (bit.z + hand.z) / 2;
+  const half = (out.length - 1) / 2;
+  // tangents (Hermite): at each end along its own span, at `via` half the way from the bit to the hand
+  _tA.subVectors(via, bit);
+  _tV.subVectors(hand, bit).multiplyScalar(0.5);
+  _tB.subVectors(hand, via);
   for (let i = 0; i < out.length; i++) {
-    const t = i / (out.length - 1);
-    const a = (1 - t) * (1 - t);
-    const b = 2 * (1 - t) * t;
-    const c = t * t;
-    out[i].set(a * bit.x + b * cx + c * hand.x, a * bit.y + b * cy + c * hand.y, a * bit.z + b * cz + c * hand.z);
+    const second = i > half;
+    const t = second ? (i - half) / half : i / half;
+    const [p1, m1, p2, m2] = second ? [via, _tV, hand, _tB] : [bit, _tA, via, _tV];
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const h00 = 2 * t3 - 3 * t2 + 1;
+    const h10 = t3 - 2 * t2 + t;
+    const h01 = -2 * t3 + 3 * t2;
+    const h11 = t3 - t2;
+    out[i]
+      .copy(p1)
+      .multiplyScalar(h00)
+      .addScaledVector(m1, h10)
+      .addScaledVector(p2, h01)
+      .addScaledVector(m2, h11);
   }
   return out;
 }
+
+const _tA = new Vector3();
+const _tV = new Vector3();
+const _tB = new Vector3();
 
 /** Where the rider has the reins and the stirrups this frame (world points), or null for the rest places. */
 export interface RiderHolds {

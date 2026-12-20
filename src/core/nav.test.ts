@@ -61,6 +61,15 @@ describe('listening log and checkup routes', () => {
     expect(parseHash(hrefFor('town', { build: 'shop' }))).toEqual({ id: 'town', params: { build: 'shop' } });
   });
 
+  it('lists Câu trong game right after Thị trấn in the practice group', () => {
+    const i = ROUTES.findIndex((r) => r.id === 'game-lines');
+    expect(ROUTES[i - 1].id).toBe('town');
+    expect(ROUTES[i]).toMatchObject({ label: 'Câu trong game', group: 'practice' });
+    expect(isNavRoute('game-lines')).toBe(true);
+    expect(parseHash('#/game-lines')).toEqual({ id: 'game-lines', params: {} });
+    expect(hrefFor('game-lines')).toBe('#/game-lines');
+  });
+
   it('parses the report view of Tiến độ', () => {
     expect(parseHash(hrefFor('stats', { view: 'report' }))).toEqual({ id: 'stats', params: { view: 'report' } });
   });
