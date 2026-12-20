@@ -3,7 +3,7 @@
 // the AI noticed something; the dot opens "Câu tự nhiên hơn" under it. No red marks, no interruption.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, BookHeart, SendHorizontal, Trash2, Volume2 } from 'lucide-react';
+import { ArrowLeft, BookHeart, Mic, SendHorizontal, Square, Trash2, Volume2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { isAiError, type AiErrorCode } from '../../core/ai';
 import { changedWords } from '../../core/chat/diff';
@@ -35,6 +35,7 @@ import { markThreadSeen } from '../../core/chat/pings';
 import { chatPhotosOn, takePhoto } from './takePhoto';
 import { canChatWith } from './access';
 import MemoryView from './MemoryView';
+import { useSpeakIn } from './speakIn';
 import { tl, tr } from '../../i18n';
 
 /** What one visit to a chat did (the summary shown on leaving it). */
@@ -89,6 +90,8 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   const faces = faceChanges(msgs);
   const gone = useMemo(() => new Set(notes.notes.filter((n) => n.gone).map((n) => n.id)), [notes]);
   const voice = CAST_VOICES[who] ?? cityVoice(who) ?? undefined;
+  // the mic by Gửi (./speakIn): what the learner says is written into the box, never sent by itself
+  const mic = useSpeakIn(setDraft, MESSAGE_MAX);
 
   // to the newest message: only the list scrolls (scrollIntoView also moved the sheet and the page around it, owner
   // 2026-12-19 "nhắn tin mới thì scroll không ở cuối? làm lệch UI"), again after the frame lays out "Seen" and the dots
@@ -144,6 +147,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   const send = (text: string) => {
     const t = text.replace(/\s+/g, ' ').trim();
     if (!t || busy) return;
+    mic.cancel();
     const progress = loadTownProgress();
     const life = loadTownLife();
     const at = Date.now();
@@ -320,9 +324,35 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
             }
           }}
         />
+        {mic.can && (
+          <button
+            type="button"
+            className={`btn btn-ghost btn-icon chat-mic${mic.listening ? ' is-on' : ''}`}
+            onClick={() => {
+              mic.toggle(draft);
+              fieldRef.current?.focus({ preventScroll: true });
+            }}
+            aria-pressed={mic.listening}
+            aria-label={mic.listening ? 'Nói xong' : 'Nói bằng micro'}
+            title={mic.listening ? 'Nói xong' : 'Nói bằng micro (tiếng Anh)'}
+          >
+            <Icon icon={mic.listening ? Square : Mic} size={mic.listening ? 14 : 18} />
+          </button>
+        )}
         <button type="submit" className="btn btn-primary btn-icon chat-send" disabled={busy || !draft.trim()} aria-label="Gửi" title="Gửi (Enter)">
           <Icon icon={SendHorizontal} size={18} />
         </button>
+        {mic.listening && (
+          <p className="chat-mic-note meta" aria-live="polite">
+            <span className="chat-mic-dot" aria-hidden="true" />
+            Đang nghe… nói tiếng Anh, xong bấm ■. Đọc lại rồi mới gửi.
+          </p>
+        )}
+        {mic.error && !mic.listening && (
+          <p className="chat-mic-note meta" role="alert">
+            {mic.error}
+          </p>
+        )}
         {draft.length >= COUNT_FROM && <span className="chat-count meta tabular">{`${draft.length}/${MESSAGE_MAX}`}</span>}
       </form>
     </div>

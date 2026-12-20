@@ -170,6 +170,14 @@ kinds of errors, how many sentences go to Câu trong game, and the hedge ("Vài 
 `mode: 'connected'`, only on click. A reply never has a shipped clip, so with the default engine ('clips') it is the
 browser voice; only a learner who chose the paid AI voice (`voiceEngine 'ai'`) gets a Gemini clip, as everywhere.
 
+Speaking a message (owner 2026-12-20, "ý tao là tao nói"): the mic button left of "Gửi" (`features/chat/speakIn.ts`)
+listens through the browser's speech recognition (`core/speech.ts`, en-US, continuous, interim) and writes what it
+hears into the box after what was typed (`withSpoken`); ■ stops it. Nothing is sent by itself: the learner reads it
+over and presses Gửi (sending also stops the mic). Free, no AI request: Chrome / Edge send the audio to their own speech
+service (Internet needed); no button where the browser has no recognizer (Firefox) or the page is not secure. The
+recognizer writes standard spelling, so the quiet review sees grammar and word choice, not pronunciation. Characters'
+voice messages (a bubble heard before it is read) are parked for later.
+
 ## 7. Honest limits
 
 - Not tried with a real key: the persona's quality, the review's precision and recall, how often a free key's quota
