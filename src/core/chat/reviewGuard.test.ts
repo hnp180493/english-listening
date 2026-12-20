@@ -13,7 +13,7 @@ describe('a change of who they mean is never a correction', () => {
   it('the owner\'s case (2026-12-19): "let him sleep on my feet" is left alone', () => {
     const r = review('let him sleep on my feet', 'Let him sleep on your feet.', [mk('let him sleep on my feet', 'let him sleep on your feet', 'word-choice', 'style', 'The feet belong to you, so it must be "your feet".')]);
     expect(r.mistakes).toEqual([]);
-    expect(r.fixed).toBe('Let him sleep on my feet.');
+    expect(r.fixed).toBe('let him sleep on my feet');
   });
 
   // fixtures: what a model has been seen to answer, or could; [their message, the model's fix, its mistakes, mistakes kept]
@@ -82,5 +82,28 @@ describe('the review prompt', () => {
     expect(s).toContain('never a guess at what they meant or who owns what');
     expect(s).toContain('a missing full stop or question mark at the end');
     expect(s).not.toContain('earlier corrections were wrong');
+  });
+});
+
+describe('a fix is the whole message, explained, never worse', () => {
+  // owner 2026-12-20: "process what, what wrong" to Lily came back as "what wrong", nothing under it
+  const text = 'process what, what wrong';
+  it('a piece of the message is no fix, and a rewrite with no mistake to explain it is not shown', () => {
+    expect(review(text, 'what wrong', []).fixed).toBe(text);
+    expect(review(text, 'what wrong', []).mistakes).toEqual([]);
+    expect(review(text, "What's wrong?", [mk('what wrong', "what's wrong", 'missing-word')])).toEqual({ fixed: text, mistakes: [] });
+    expect(review(text, 'Process what? What is going on with you?', [])).toEqual({ fixed: text, mistakes: [] });
+  });
+  it('the whole message put right is kept with its mistake', () => {
+    const r = review(text, "Process what? What's wrong?", [mk('what wrong', "what's wrong", 'missing-word')]);
+    expect(r.fixed).toBe("Process what? What's wrong?");
+    expect(r.mistakes.map((m) => m.right)).toEqual(["what's wrong"]);
+  });
+  it('the prompt asks for the whole message and no unlisted change', () => {
+    const ctx = { who: 'park', name: 'Lily', persona: 'x', hearts: 3, relation: 'none', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening', player: { name: 'Nam', gender: null } } as unknown as ChatContext;
+    const s = chatSystem(ctx);
+    expect(s).toContain('never only a part of it');
+    expect(s).toContain('never change anything you do not list');
+    expect(s).toContain('"what wrong" → "what\'s wrong"');
   });
 });
