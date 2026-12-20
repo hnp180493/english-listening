@@ -627,6 +627,34 @@ function splitNg(stem: string): string | null {
   return `${sp.stem.replace(/\|$/, '')}-${sp.onset}ing`;
 }
 
+// ── /t/ dropped after /n/ inside a word (American) ──────────────────────────
+
+// In fast American speech an unstressed /t/ right after /n/ disappears: wanted → wannid, twenty → twenny,
+// center → cennər, interview → innerview. Shown only; the speakable text keeps the written word, so the shipped
+// clips of every sentence keep their keys (Gemini drops the /t/ on its own).
+const NT_WORDS: Record<string, string> = {
+  twenty: 'twenny', plenty: 'plenny', seventy: 'sevənny', interview: 'innərview', interviews: 'innərviewz',
+  interviewed: 'innərviewd', internet: 'innərnet', international: 'innərnashənəl', interested: 'innərestid',
+  advantage: 'ədvannij', advantages: 'ədvannijiz', percentage: 'pərsennij', gentleman: 'gennəlmən',
+};
+/** -nted, -nting, -nter(s), -nty: the /t/ starts an unstressed syllable after /n/. */
+const NT_RE = /^(.*[aeiouy])nt(ed|ing|er|ers|y)$/;
+/** Words that usually keep their /t/. */
+const NT_BLOCK = new Set(['auntie', 'aunty']);
+
+/** Respelling of a word whose /t/ after /n/ drops (wanted → wannid), or null. */
+export function ntDropWord(word: string): string | null {
+  if (!word || word.includes("'")) return null;
+  const hit = NT_WORDS[word];
+  if (hit) return hit;
+  if (NT_BLOCK.has(word) || word.length < 5 || !NT_RE.test(word)) return null;
+  const r = respellBase(word);
+  // the last nt followed by a vowel sound in the respelling (wantid → wannid, centər → cennər)
+  const m = /^(.*)nt([aeiouyə][^]*)$/.exec(r);
+  if (!m || !/[aeiouyə]/.test(m[1])) return null;
+  return `${m[1]}nn${m[2]}`;
+}
+
 // ── Flap T inside a word ─────────────────────────────────────────────────────
 
 // Most entries keep the written word and only turn t into d (better → bedder), so the learner still

@@ -103,4 +103,18 @@ export const KIND_SECONDS: Readonly<Record<ReviewKind, number>> = {
 };
 
 /** Kinds whose successful enrolments count against NEW_ENROL_PER_DAY. */
-export const BUDGETED_KINDS: readonly StoredKind[] = ['dict', 'pair', 'talk'];
+export const BUDGETED_KINDS: readonly StoredKind[] = ['dict', 'pair'];
+
+/**
+ * Kinds kept OUT of Ôn tập (owner, 2026-12-19: "tách tất cả bài luyện nghe lại ở game ra mục riêng … để focus luyện
+ * tập lại các bài đã học"): the lines of the town and Westbay missed in the game (`talk`) and, since 2026-12-20 (the
+ * owner saw Ôn tập still full of them: "thấy gì đâu"), the sentences written in Nhắn tin, the game's chat (`write`).
+ * Their cards stay stored and
+ * scheduled as before, but they are practised on their own section of Ôn tập, "Câu trong game" (#/review?view=game), when the learner
+ * wants: never in Ôn tập's sessions, counts, badge, budget, back-pressure or the farm (docs/review-system.md §14).
+ */
+export const GAME_KINDS: readonly ReviewKind[] = ['talk', 'write'];
+
+export function isGameKind(kind: ReviewKind): boolean {
+  return GAME_KINDS.includes(kind);
+}

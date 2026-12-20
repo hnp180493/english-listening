@@ -12,6 +12,7 @@ import core from './ui/core';
 import decoder from './ui/decoder';
 import dictation from './ui/dictation';
 import drill from './ui/drill';
+import gameLines from './ui/gameLines';
 import home from './ui/home';
 import lessons from './ui/lessons';
 import listening from './ui/listening';
@@ -23,4 +24,4 @@ import shadowing from './ui/shadowing';
 import shell from './ui/shell';
 import stats from './ui/stats';
 
-export default mergeDictionaries({ admin, ai, challenge, chat, checkup, cloud, common, core, decoder, dictation, drill, home, lessons, listening, media, pairs, review, settings, shadowing, shell, stats });
+export default mergeDictionaries({ admin, ai, challenge, chat, checkup, cloud, common, core, decoder, dictation, drill, gameLines, home, lessons, listening, media, pairs, review, settings, shadowing, shell, stats });

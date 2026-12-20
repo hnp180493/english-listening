@@ -5,7 +5,7 @@
 // made up, a cold day, living apart), and what the first act of a day is worth. The stage plays the acts
 // (features/town/affection, three/chars/pairPose.ts); nothing here is scored as listening, it is a game's warmth.
 
-import { affectionTalkId, coldShoulderDaysLeft, coldShoulderUntil, custodyToday, homeAngerOf, type MarriedNow } from './drama';
+import { affectionTalkId, coldShoulderDaysToGo, coldShoulderUntil, custodyToday, homeAngerOf, type MarriedNow } from './drama';
 import { kidAge, relationsOf, talkedOn, withTalked, type KidAge, type TownLife } from './life';
 import { storyDay } from './storyClock';
 
@@ -87,10 +87,10 @@ export function upsetOf(life: TownLife, who: string, now: number, married: Marri
 /**
  * How long until the partner takes a hug again, for the toast (owner 2026-12-16: "bao lâu mới kết thúc?"): 'tomorrow'
  * (the fight at the learner's house was today: they can be talked to from tomorrow), 'talk' (making up is a talk away),
- * or the days left of the distance a group scene asked for.
+ * or the story days to go of the distance a group scene asked for (./drama coldShoulderDaysToGo: 0 = it ends later today).
  */
 export function declineUntil(life: TownLife, who: string, why: DeclineWhy, now: number): 'tomorrow' | 'talk' | number {
-  if (why === 'distance') return Math.max(1, coldShoulderDaysLeft(life, who, now));
+  if (why === 'distance') return coldShoulderDaysToGo(life, who, now) ?? 0;
   return why === 'cold' && homeAngerOf(relationsOf(life, now).active.find((x) => x.who === who), now) === 'wait' ? 'tomorrow' : 'talk';
 }
 

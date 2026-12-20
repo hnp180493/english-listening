@@ -61,6 +61,12 @@ describe('listening log and checkup routes', () => {
     expect(parseHash(hrefFor('town', { build: 'shop' }))).toEqual({ id: 'town', params: { build: 'shop' } });
   });
 
+  it('Câu trong game is a section of Ôn tập (view=game); the old #/game-lines address opens it', () => {
+    expect(ROUTES.some((r) => (r.id as string) === 'game-lines')).toBe(false);
+    expect(parseHash(hrefFor('review', { view: 'game' }))).toEqual({ id: 'review', params: { view: 'game' } });
+    expect(parseHash('#/game-lines')).toEqual({ id: 'review', params: { view: 'game' } });
+  });
+
   it('parses the report view of Tiến độ', () => {
     expect(parseHash(hrefFor('stats', { view: 'report' }))).toEqual({ id: 'stats', params: { view: 'report' } });
   });

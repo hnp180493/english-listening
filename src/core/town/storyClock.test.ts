@@ -14,6 +14,7 @@ import {
   setStoryClock,
   steadyLedger,
   STORY_KEEP_DAYS,
+  storyAhead,
   storyDay,
   storyDays,
   withGameDay,
@@ -122,5 +123,44 @@ describe('the ledger: a day per game day, from the first machine that counts', (
     const cleaned = parseStoryLedger({ v: 1, dev: { [A]: { from: noon, base: 5, at: { '6': noon + 1, '4': noon, x: 3, '7': 'no', __proto__: 1 } } } });
     expect(cleaned.dev[A].at).toEqual({ '6': noon + 1 });
     expect(parseStoryLedger(cleaned)).toEqual(cleaned);
+  });
+});
+
+describe('a machine whose clock went back does not hold the story still (owner 2026-12-19: Lily "needs 7 more days" from day 7 to day 11)', () => {
+  /** The machine in the town from `first` on: each game day it reaches is written, with the days it runs ahead. */
+  function play(ledger: StoryLedger, first: number, days: number, start: number): { ledger: StoryLedger; labels: string[] } {
+    let ahead = 0;
+    const labels: string[] = [];
+    for (let i = 0; i <= days; i++) {
+      const real = start + i * G + 1000;
+      ahead = storyAhead(ledger, A, first + i, ahead);
+      ledger = withGameDay(ledger, A, first + i + ahead, real);
+      labels.push(ledgerClock(ledger).day(real));
+    }
+    return { ledger, labels };
+  }
+
+  it('days written ahead (read before the shut hours were held), then the clock back: each game day is still a new story day', () => {
+    // in the town for two days, then shut for an hour: the page that opens read four game days on, and wrote them
+    const steady = steadyLedger(idx0 * G, (idx0 + 2) * G + 1000, G, A);
+    const open = (idx0 + 2) * G + 3_600_000;
+    const ahead = withGameDay(steady, A, idx0 + 6, open);
+    // the clock, once the shut hour is held, is back on game day idx0 + 2 and goes on from there
+    const { labels } = play(ahead, idx0 + 2, 4, open);
+    expect(new Set(labels).size).toBe(5);
+    for (let i = 1; i < labels.length; i++) expect(labelIndex(labels[i])).toBe(labelIndex(labels[i - 1]) + 1);
+  });
+
+  it('a sleep\'s day back (up to one day) is not a jump: the day it began early is not counted twice', () => {
+    const steady = steadyLedger(idx0 * G, (idx0 + 3) * G + 1000, G, A);
+    expect(storyAhead(steady, A, idx0 + 2, 0)).toBe(0);
+    expect(storyAhead(steady, A, idx0 + 3, 0)).toBe(0);
+    expect(storyAhead(steady, A, idx0 + 1, 0)).toBe(2);
+  });
+
+  it('never runs less ahead than it did, and nothing ahead for a machine not in the ledger', () => {
+    const steady = steadyLedger(idx0 * G, (idx0 + 3) * G + 1000, G, A);
+    expect(storyAhead(steady, A, idx0 + 5, 2)).toBe(2);
+    expect(storyAhead(emptyStoryLedger(), A, idx0, 4)).toBe(0);
   });
 });

@@ -11,6 +11,7 @@ import { MESSAGE_MAX, parseMistake } from './threads';
 import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
 import { STORY_MAX } from './memory';
+import { isRejected, undoPersonSwaps, type RejectedFix } from './reviewGuard';
 import { CHAT_MOODS, MISTAKE_CATS, readMood, type ChatMistake, type ChatMood, type ChatMsg, type MessageReview } from './types';
 
 /** Where the learner stands with the person. */
@@ -79,6 +80,8 @@ export interface ChatContext {
   worn?: { said: readonly string[]; name: boolean };
   /** They can send a photo now (some provider makes pictures, and today's photos on this browser are not used up: ./photos). */
   photos?: boolean;
+  /** Corrections the learner dismissed ("Bỏ lỗi này"), newest first (./reviewGuard rejectedFixes): never suggested again. */
+  rejected?: readonly RejectedFix[];
 }
 
 /** The person writes first (./partnerText): how long the learner has been quiet, and the last messages, oldest first. */
@@ -263,7 +266,7 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
     ...photoLines(c, you),
     '',
     'THE REVIEW ("review"; it never shows in your message):',
-    ...reviewRules(you, en),
+    ...reviewRules(you, en, c.rejected),
     '',
     'THE MEMORY (the "memory" part of the JSON; never shown to them):',
     `- "notes": 0 to 2 things worth remembering about ${you}, ONLY from what they actually said in their messages; never guess, never note small talk. A fact ("sister Mai visits on weekends"), a feeling or what they are going through ("stressed, boss pushes hard"), or an open thread to ask about later ("IELTS exam Friday, ask how it went"). One short English line each, about them, not you.`,
@@ -277,7 +280,7 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
 }
 
 /** The rules of the quiet review of the learner's last message. */
-function reviewRules(you: string, en: boolean): string[] {
+function reviewRules(you: string, en: boolean, rejected: readonly RejectedFix[] = []): string[] {
   return [
     `- Look only at ${you}'s LAST message. List up to ${MAX_MISTAKES} real mistakes, most important first.`,
     '- "wrong": their exact words at that spot, copied from their message. "right": what to write there instead.',
@@ -287,14 +290,18 @@ function reviewRules(you: string, en: boolean): string[] {
     '- Spoken questions are natural, never a mistake: a statement asked as a question ("So you want to get back with Max?", "You\'re leaving already?", "You okay?"), a question starting with "So", "And" or "But" ("So what happened?", "And then?"), a short tag ("…, right?", "…, huh?"). Do not turn them into "Do you…?" / "Are you…?".',
     // owner 2026-12-19: "And I kept pushing…" lost its "And"; "something I own" became "owned"
     '- Also never a mistake: a sentence starting with "And", "But" or "So" (a text often goes on from the one before), and a choice between two correct forms (tense after "made" / "said", "I own" / "I owned", "who" / "that"). Only flag what is really wrong or what a native speaker would really find odd.',
-    '- Ignore capital letters, a missing final full stop, emoji, names, and normal texting shortcuts (u, lol, ok, btw).',
-    `- "why": ${en ? 'plain English' : 'Vietnamese with full diacritics'}, one short line of at most 18 words, about that mistake only.`,
-    '- "fixed": their whole message as a person would text it (never your own reply), keeping their meaning, tone and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes.',
+    '- Ignore capital letters, a missing full stop or question mark at the end, emoji, names, and normal texting shortcuts (u, lol, ok, btw).',
+    // owner 2026-12-19: "let him sleep on my feet" (Lily: "Pip's asleep on my feet") came back as "your feet", "The feet belong to you"
+    '- Never change WHO or WHAT they are talking about. Keep their pronouns and possessives (I, you, my, your, he, him, she, her, it, their…) as they wrote them: "let him sleep on my feet" stays "my feet" (they may be playing along, or mean their own feet). Only a wrong form of the same word is a mistake ("I like she" → "her", "me and him went" → "he and I").',
+    '- Correct English is never "fixed" because you guess they meant something else, or because it does not match your message or the story. Not sure what they meant? Leave that part as it is; ask in your message if it matters. Real slips are still fixed: a missing verb or word ("what wrong" → "what\'s wrong"), a wrong form, a run-on that needs a question mark.',
+    `- "why": ${en ? 'plain English, said to them ("you")' : 'Vietnamese with full diacritics, said to them in the second person'}, one short line of at most 18 words, about that mistake only: the English rule that makes it wrong, never a guess at what they meant or who owns what.`,
+    '- "fixed": their WHOLE message as a person would text it (never your own reply, never only a part of it: every sentence of theirs is in it), keeping their meaning, tone, capitals, end punctuation and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes. Every change in "fixed" is one of your mistakes: never change anything you do not list.',
     '- Keep what they MEAN, even when it does not fit your reply or the story: "right" says the same thing better, never something else (not "slower" for "faster", not "no" for "yes"). If you think they meant something else, ask in your message, not in the review.',
     // owner 2026-12-19: "fwb = friend with beer" (a joke) was "fixed" to "friends with benefits"
     '- Jokes, puns and their own made-up meanings are theirs ("fwb = friend with beer"): never "fix" them into the usual phrase or meaning. Only a real slip inside them (a missing -s) may be noted.',
     '- Every "right" appears in "fixed". Do not invent mistakes. A short, correct message gets an empty list.',
     '- "mood": your face while you send your message.',
+    ...(rejected.length ? [`- ${you} said these earlier corrections were wrong; never suggest them, or the same change, again: ${rejected.map((r) => `${JSON.stringify(r.wrong)} → ${JSON.stringify(r.right)}`).join('; ')}.`] : []),
   ];
 }
 
@@ -551,7 +558,9 @@ export function chatMessages(window: readonly ChatMsg[], text: string): ChatMess
 
 /**
  * Whether `fixed` can be the learner's message put right: not the person's reply (even without its emoji), and, for a message
- * of three words or more, sharing at least 40 % of its words (a model that writes its own answer there is not fixing).
+ * of three words or more, sharing at least 40 % of its words (a model that writes its own answer there is not fixing) and
+ * the WHOLE message, not a piece of it: at least 60 % as many words (owner 2026-12-20: "process what, what wrong" came back
+ * as "what wrong", half the message cut and its mistake kept).
  */
 export function isFixOf(fixed: string, text: string, reply: string): boolean {
   const f = plain(fixed);
@@ -560,6 +569,7 @@ export function isFixOf(fixed: string, text: string, reply: string): boolean {
   const t = words(text);
   if (t.length < 3) return true;
   const have = new Set(words(fixed));
+  if (words(fixed).length < t.length * 0.6) return false;
   return t.filter((w) => have.has(w)).length / t.length >= 0.4;
 }
 
@@ -573,9 +583,11 @@ function occurs(fragment: string, text: string): boolean {
  * The model's answer made safe to keep: a reply (required), a known mood, and a review whose mistakes point at words
  * the learner really wrote (others are dropped: an AI that misquotes is not trusted with that point), no mistake that
  * changes nothing, and a fix of the whole message. A mistake the fix does not make is dropped (owner 2026-12-19: "I will
- * come faster" came back fixed as itself with a "→ I'll come slower" that changed what they meant). Null when there is no usable reply.
+ * come faster" came back fixed as itself with a "→ I'll come slower" that changed what they meant). A change of who they mean
+ * ("my feet" → "your feet") is undone in the fix and in each mistake, and a correction the learner dismissed before
+ * (`rejected`, a phrase of two words or more) is not shown again (./reviewGuard). Null when there is no usable reply.
  */
-export function sanitizeChatTurn(raw: unknown, text: string): ChatTurn | null {
+export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly RejectedFix[] = []): ChatTurn | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   // (its lines kept: each is a text of its own, ./rhythm splitReply)
@@ -590,14 +602,18 @@ export function sanitizeChatTurn(raw: unknown, text: string): ChatTurn | null {
   for (const x of Array.isArray(r.mistakes) ? r.mistakes : []) {
     const m = parseMistake(x);
     if (!m || !m.wrong || !occurs(m.wrong, text)) continue;
+    // their own pronouns back: a "mistake" that only changed who they mean is no mistake (./reviewGuard)
+    m.right = undoPersonSwaps(m.right, m.wrong, text);
     if (plain(m.wrong) === plain(m.right)) continue;
+    if (isRejected(m, rejected)) continue;
     const key = plain(m.wrong) + '→' + plain(m.right);
     if (seen.has(key)) continue;
     seen.add(key);
     mistakes.push(m);
     if (mistakes.length >= MAX_MISTAKES) break;
   }
-  const fixedRaw = typeof r.fixed === 'string' ? clip(r.fixed, 800) : '';
+  const photo = typeof o.photo === 'string' ? clip(o.photo, 300) : '';
+  const fixedRaw = typeof r.fixed === 'string' ? undoPersonSwaps(clip(r.fixed, 800), text) : '';
   // a "fix" that is the reply, empty, or not about their message at all is no fix
   const fixed = fixedRaw && isFixOf(fixedRaw, text, reply) ? fixedRaw : clip(text, 800);
   // with a fix given, each mistake must be one it makes (none when it changes nothing)
@@ -605,6 +621,8 @@ export function sanitizeChatTurn(raw: unknown, text: string): ChatTurn | null {
     const same = plain(fixed) === plain(text);
     for (let i = mistakes.length - 1; i >= 0; i--) if (same || !occurs(mistakes[i].right, fixed)) mistakes.splice(i, 1);
   }
-  const photo = typeof o.photo === 'string' ? clip(o.photo, 300) : '';
+  // a rewrite with no mistake left to explain it is not shown (owner 2026-12-20: "what wrong" with nothing under it):
+  // every card says what changed and why
+  if (!mistakes.length) return { reply, mood, forgive, review: { fixed: clip(text, 800), mistakes }, ...(photo ? { photo } : {}) };
   return { reply, mood, forgive, review: { fixed, mistakes }, ...(photo ? { photo } : {}) };
 }

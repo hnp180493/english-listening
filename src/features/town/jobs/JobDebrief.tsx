@@ -1,7 +1,7 @@
 // Beat 4 (core/town/jobDoc.ts): the outcome and the words, for any job. The grade (a game score, how many consequences
 // were hit), each consequence with how the story went on, each fact with how many times it was heard ("nghe 1 lần"
 // only when it was), then every line said in this run with its meaning, "Nghe" (connected) and "Rõ từng từ"
-// (careful), the lines missed marked (they are in Ôn tập now). The news about what the learner just did comes last.
+// (careful), the lines missed marked (they are on "Câu trong game" now, #/game-lines). The news about what the learner just did comes last.
 
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, Radio, RotateCcw, Turtle, Volume2, X } from 'lucide-react';
@@ -53,7 +53,7 @@ function SaidLine({ said, missed, say }: { said: SaidJobLine; missed: boolean; s
     <li className={'town-ls-line' + (missed ? ' job-missed' : '') + (own ? ' job-own' : '')}>
       <span className="town-ls-line-who">
         {revealedName(said.line)}
-        {missed && <span className="job-missed-tag">Nghe hụt · đã vào Ôn tập</span>}
+        {missed && <span className="job-missed-tag">Nghe hụt · đã vào Câu trong game</span>}
       </span>
       {decoded.tokens.length > 0 ? (
         <SpokenSentence result={decoded} compact />
@@ -183,7 +183,7 @@ export default function JobDebrief({ run, say, news, newsNow, lineOf, onAgain, o
           ))}
         </ul>
         <p className="town-build-hint">
-          {run.enrolled > 0 && tl`${run.enrolled} câu nghe hụt đã vào Ôn tập.`} {run.repeats + run.asks > 0 && tl`Xin nhắc lại ${run.repeats + run.asks} lần.`}
+          {run.enrolled > 0 && tl`${run.enrolled} câu nghe hụt đã vào mục Câu trong game.`} {run.repeats + run.asks > 0 && tl`Xin nhắc lại ${run.repeats + run.asks} lần.`}
         </p>
         <p className="town-build-hint">
           {run.pinned ? tl`Bậc lời nói: ${run.speech} (bạn chọn).` : tl`Bậc lời nói: ${run.speech} (tự động).`} Hạng, bậc và xu là điểm trò chơi, không đo trình độ. Câu chưa có clip thì nói bằng giọng của trình duyệt, ít nối âm hơn người thật.

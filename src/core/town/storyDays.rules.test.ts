@@ -2,9 +2,12 @@
 // waits for or counts days, with the story's clock of a learner always in the town (a game day every 14 min 20 s).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GAME_DAY_MS } from './clockMath';
-import { anniversaryDays, coldShoulderDaysLeft, coldShoulderUntil, confrontNow, heardBy, homeAngerOf, marriedNow, warmthOf, WARMTH } from './drama';
+import { anniversaryDays, coldShoulderDaysLeft, coldShoulderDaysToGo, coldShoulderUntil, confrontNow, heardBy, homeAngerOf, marriedNow, warmthOf, WARMTH } from './drama';
 import { emptyTownLife, kidAge, daysOld, relationsOf, withEvent, withKid, withProfile, withSeen, withStep, type TownLife } from './life';
-import { firstToday, withAffection } from './affection';
+import { declineUntil, firstToday, withAffection } from './affection';
+import { romanceSteps } from './romance';
+import { declineLine } from '../../features/town/upset';
+import { blockText } from '../../features/town/blockText';
 import { applyChatFriendship, metToday, paidToday, setFriendDays, type FriendDayKind } from './friendship';
 import { emptyTownProgress, type EpisodeProgress } from './progress';
 import { isEpisodeDue } from './episodes';
@@ -129,6 +132,30 @@ describe('dating several, the town talking, hugs', () => {
     expect(coldShoulderUntil(life, 'cafe', at(4))).toBeGreaterThan(at(4));
     expect(coldShoulderDaysLeft(life, 'cafe', at(6, 0.31))).toBe(0);
     expect(coldShoulderUntil(life, 'cafe', at(6, 0.31))).toBe(0);
+  });
+
+  it('the days to go count down as the HUD counts days (owner 2026-12-19: "giận ngày thứ 7 giờ là ngày 11 mà text vẫn hiển thị vậy")', () => {
+    // missed: a week, from game day 7 to game day 14
+    const life = withEvent(upTo('dating'), { kind: 'confronted', who: 'cafe', at: at(7), ok: false });
+    const line = (t: number) => declineLine('distance', 'Lily', declineUntil(life, 'cafe', 'distance', t));
+    expect(coldShoulderDaysToGo(life, 'cafe', at(7, 0.5))).toBe(7);
+    expect(line(at(7, 0.5))).toBe('Lily cần thêm 7 ngày để nghĩ.');
+    expect(line(at(8, 0.01))).toBe('Lily cần thêm 6 ngày để nghĩ.');
+    expect(line(at(11, 0.16))).toBe('Lily cần thêm 3 ngày để nghĩ.');
+    expect(line(at(13, 0.9))).toBe('Lily cần thêm 1 ngày để nghĩ.');
+    // the last day: the rest of it, then it is over
+    expect(line(at(14, 0.1))).toBe('Lily cần nghĩ nốt hôm nay.');
+    expect(coldShoulderDaysToGo(life, 'cafe', at(14, 0.31))).toBeNull();
+    expect(blockText({ why: 'distance', days: 3 }, 'Lily')).toBe('Lily cần thời gian nghĩ, chưa kể chuyện (còn 3 ngày)');
+    expect(blockText({ why: 'distance', days: 0 }, 'Lily')).toBe('Lily cần thời gian nghĩ, chưa kể chuyện (hết hôm nay)');
+  });
+
+  it('no date while the distance lasts, its last day too', () => {
+    const life = withEvent(upTo('dating'), { kind: 'confronted', who: 'cafe', at: at(7), ok: true });
+    const date = (t: number) => romanceSteps(life, 'cafe', { hearts: 10, bouquets: 0, rings: 0 }, t).find((s) => s.kind === 'date');
+    expect(date(at(9, 0.1))).toMatchObject({ ready: false, need: 'Emma cần thêm 1 ngày để nghĩ' });
+    expect(date(at(10, 0.1))).toMatchObject({ ready: false, need: 'Emma cần nghĩ nốt hôm nay' });
+    expect(date(at(10, 0.5))).toMatchObject({ ready: true, need: null });
   });
 
   it('two courtships have it out two game days after the newer began; family hear a game day on', () => {

@@ -120,6 +120,7 @@ export const KEYS = {
   shortcuts: 'shortcuts', // the shared practice keys of this browser's keyboard (core/shortcuts.ts)
   gameClock: 'game-clock', // "Thị trấn": this browser's game clock moved on by a sleep in the hideout (core/town/gameClock.ts)
   gameHold: 'game-hold', // "Thị trấn": time this browser's game clock stood still for talks (core/town/gameClock.ts holdGameClock)
+  storyAhead: 'story-ahead', // "Thị trấn": game days this browser's story days run ahead of its game clock, after the clock went back (core/town/storyLedger.ts)
   townSpot: 'town-spot', // "Thị trấn": where the player last stood in the street (town or Westbay) and the camera's turn and zoom (features/town/townSpot.ts)
   townHeat: 'town-heat', // Westbay: the heat of the jobs and the streets on this browser, cooled by the time away (core/town/jobSaves.ts)
   townPhone: 'town-phone', // Westbay: the phone's missed calls, voice messages and offers gone till the next game day (core/town/jobSaves.ts)
@@ -153,6 +154,7 @@ export const DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set<string>([
   KEYS.shortcuts,
   KEYS.gameClock,
   KEYS.gameHold,
+  KEYS.storyAhead,
   KEYS.townSpot,
   KEYS.townHeat,
   KEYS.townPhone,

@@ -4830,7 +4830,9 @@ guess until somebody plays it.
 5. **Waiting for an hour: "Ngủ tới tối / tới sáng" (built 2026-11-27).** The one way into the game's time is
    `core/town/gameClock.ts gameNow(real)`: the real time plus THIS machine's offset, set by a sleep in the hideout
    (`HideoutPanel.tsx`: "Ngủ tới tối" by day, to 18:00; "Ngủ tới sáng" in the evening and the night, to 06:00; a dip to
-   dark, then the learner wakes; once a real hour, a guess; the heat goes too). The offset is a part of a game day,
+   dark, then the learner wakes; at any time, as often as the learner likes (owner 2026-12-19, it had been once a real
+   hour); the heat goes too). The part of the offset that comes back is a part of a game day (whole days beyond it,
+   from sleeps back to back or one from before dawn to the next morning, are skipped for good: `Shift.skip`),
    never negative, stored per browser (`KEYS.gameClock`, in DEVICE_LOCAL_KEYS: never synced, never in a backup), and
    ends by itself (`rejoinAt`) at the first moment, at least two game hours after the sleep, when the shared clock and
    the moved one show the same light (both night, or both day, the gold within a hair), so the jump back is not seen as
@@ -4865,7 +4867,7 @@ words, the radio's static, the slippery roads and the traffic follow the held sk
 
 **Not known.** Nobody has driven a wet road by hand (the feel of the slide is a guess), heard a broken bulletin or a
 muffled bench (the headless browser is mute), waited at a shut stall, or slept and watched the clock come back (the
-rule "once a real hour" and the two game hours before it may rejoin are guesses). Seen in pictures only
+two game hours before it may rejoin are a guess). Seen in pictures only
 (`.assets-try/previews/rules-*`, `hours-*`).
 
 ## 34. Assets after the office, and what opens a big job: fame and deposits (2026-11-27)
@@ -5788,6 +5790,18 @@ year ~87 h. A quarrel's cold day is the next game day (or after a sleep across m
 (~43 min); a partner misses the learner after two game days in the town without them (~29 min). Time away from the town (the clock is held) passes no story days at all: nobody misses the learner while
 the app is shut.
 
+**The clock froze after the app reopened, and the countdowns** (owner 2026-12-19: Lily, angry on Day 7, still said
+"needs 7 more days to think" on Day 11). The ledger installs and ticks when `main.tsx` imports it, before App's
+`resumeAwayHold` adds the time the app was shut to the held time. That first tick read a game clock that had not yet
+held the shut hours, wrote their game days, and once the hold landed the clock was behind the last day written, so no
+day was written again until it caught up (hours of play). Two fixes: `heldAt` already counts a shut not resumed yet
+(`pendingShut`, so a tick before the resume sees the right clock), and a machine whose clock is more than a day behind
+its own last written day counts on from there (`storyAhead`, device-local `KEYS.storyAhead`, cleared by a game reset),
+so a clock set back by any other cause (an admin speed lost at a reload) cannot freeze the story either.
+Waits shown to the learner count down in the HUD's days (`coldShoulderDaysToGo`, `maxDaysToGo`): angry on day 7 for
+seven days is "7 more days" on day 7, "3" on day 11, "1 more day" on day 13 and "the rest of today" on day 14; the rule
+itself still ends at the exact time. A wait already recorded while the clock was frozen counts from when it thaws.
+
 Not seen or played by a person; the two-machine case is tested only by unit tests (no live sync).
 
 ## 49. The town grows with the xu earned (2026-12-19)
@@ -5875,4 +5889,52 @@ picture: a flicker test on a moving camera counts every edge.
   geometry on the piece, world3d.ts draws it with `mats.cable`): a line is a pixel wide however far off it is, so the
   fan stays whole. See-through (0.45 by day, 0.85 by night) and pale steel by day, dark by night; drawn after the sea
   (`CABLE_ORDER` 3), which is see-through and keeps out of the depth buffer, so the sea never covers them.
+- **Westbay checked (2026-12-19)**: no light flickers at night either. Westbay's cinema view sways on its own once
+  left a few seconds (engine3d `aim`, `CITY_SWAY`), which made the whole wide map red; the flicker test now keeps the
+  view touched while it shoots. `--still` also holds the wind, the waves and idle motion (`e.still`), so what is left
+  red is a real flicker (wide view: 5 pixels; the street view keeps its passing cars). The unlock of Khu Ga & bến xe
+  (60 xu) rises as it should: bare lots with dust, the buildings up with the camera over the district, then back to
+  the player, and the message names the step and the next one. The message (TownToast) is up for a reading time,
+  shorter than a frame or two of the software renderer, so the grow run holds it as the pointer would and saves
+  `grow-<world>-message`; the grow run takes only the worlds in `--worlds`.
 - **Not seen**: motion on a real screen (the software renderer draws about a frame a second), the sound, a phone.
+
+## 51. Riding the horse: reins in the hands, a saddle on a cloth, a body that does not go through things (2026-12-19)
+
+Owner, 2026-12-19, of the white horse ridden: "đang lỗi cầm dây cương cưỡi ngựa, dây xuyên qua cổ con ngựa", then
+"dây cương cũng khá lỗi, nói chung bug tè le". Looked at with `npm run look -- --only ride` (§50; a group of its own,
+only when asked: the horse summoned, four sides close up, a canter, getting off and on).
+
+- **Found and fixed**:
+  - The reins were two short sticks built into the neck, near the head, and reached nobody's hands. They are drawn every
+    frame now (horse3d.ts `updateTack`, one mesh a horse, a few vertices rewritten in place): each rein from its bit
+    ring at the corner of the mouth up along the side of the neck (`REIN_VIA`, clear of it) to the rider's hand on that
+    side, a soft curve (`reinPath`). The hands come from the body riding (`Character3DPlus.rideHolds`: an avatar's
+    palm, between the wrist and the knuckles; the code body's forearm ends). A horse nobody rides has its reins lying on
+    its withers. A bridle (browband, noseband, cheek straps) and the bit's rings were added.
+  - The rider's hands were up in the air in front of the chest. An avatar now reaches for the reins over the withers
+    (vrmBody.ts `BARS.horse`, the same arm reach as a bike's bars) with both hands closed on them.
+  - The feet stuck out wide in the air. The shins turn back in down the flanks, into stirrups that hang from the saddle
+    on leathers (drawn with the reins; a parked horse's hang empty).
+  - The red blanket was a flat board sticking out past the flanks like a tray, with strap ends poking out under it. It is
+    a cloth draped over the back and down both sides with a pale edge, a girth round the belly, a saddle with a pommel
+    and a cantle, and a flap down each side under the thigh.
+  - Ridden into a hedge, the horse went in head and chest first: only the rider's circle met walls. The body ridden is
+    circles along it now (vehicles3d.ts `RIDES.horse.body`; sim.ts `RidePart`, `setRideBody`): the rump, the chest, the
+    head and the muzzle keep out of walls and people too; where a move would put one into something it slides along
+    it or stops, and a turn pivots a little along its new way to fit, or waits (unless the body did not fit the old way
+    either: never held in a wall it was put into).
+  - Residents kept only a person's gap from the rider's middle, so they stood against the flanks and walked through the
+    head and the rump (the legs seen under the belly). The parts are bodies the others keep clear of (`othersOf`, with
+    a gap of their own: `Actor.gap`).
+  - Getting off, the rider was put to the side on any walkable tile, into a hedge or a wall. Now wherever a body fits:
+    either side, a little further out, behind, in front.
+- **Not fixed**: a parked vehicle (any kind, not only the horse) is still not in anybody's way; the code body (the round
+  figure, when no avatar is worn) keeps its old seat and was not looked at in pictures; the reins go to its forearms' ends.
+- **Later the same day, the reins crossed** (owner, of the live site: "sao cầm dây cương chéo vậy? ngộp thở con ngựa
+  chết"). `REIN_VIA` lay up by the crest, so from the rider's shoulder the far rein showed over the mane and seemed to
+  loop across the neck to the other hand, and from the side the two reins made an X. It lies low on the neck's side
+  now, half way up (`{ x: 0.06, y: 0.088, z: 0.082 }`, a strap's width off the neck), and `reinPath` is a smooth curve
+  through bit, side of the neck and hand (piecewise Hermite, no kink at `REIN_VIA`). A test keeps each rein on its own
+  side and close by the neck (horseTack.test.ts). `npm run look -- --only ride` adds two shots from just behind the
+  rider's shoulder (`ride-stand-rider-right`, `ride-stand-rider-left`), the view the owner saw it from.

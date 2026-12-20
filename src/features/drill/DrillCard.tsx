@@ -3,6 +3,7 @@ import { ArrowDown, CircleCheck, CircleX, Eye, Headphones } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PhTag from '../../components/PhTag';
 import PlayButton from '../../components/PlayButton';
+import OptionKey from '../../components/OptionKey';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { GRADES, newCard, previewIntervals, type CardState, type Grade } from '../../core/srs';
 import { speakableFor } from '../../core/decoder';
@@ -252,6 +253,7 @@ export default function DrillCard({
                   lang="en"
                   aria-keyshortcuts={String(i + 1)}
                 >
+                  <OptionKey n={i + 1} />
                   <span className="drill-option-text">{o.written}</span>
                 </button>
               ))}
@@ -401,6 +403,7 @@ export default function DrillCard({
                   aria-label={`${tr(GRADE_LABEL[g])}${previews ? tl`, ôn lại sau ${previews[g]}` : ''}`}
                   aria-keyshortcuts={String(i + 1)}
                 >
+                  <OptionKey n={i + 1} />
                   <span className="drill-grade-label">{GRADE_LABEL[g]}</span>
                   <span className="drill-grade-when">{previews ? previews[g] : 'giữ lịch'}</span>
                 </button>

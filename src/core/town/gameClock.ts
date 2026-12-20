@@ -14,10 +14,10 @@
 // The relationship and mood rules count GAME days (owner 2026-12-19, docs/town.md §48): not by this clock directly (it is
 // this machine's own) but by the story's clock (./storyClock.ts, ./storyLedger.ts), which writes down when each game
 // day began here and on the learner's other machines. A sleep across midnight begins a day there too ("talk it over
-// tomorrow" ends), at most one a real hour (SLEEP_EVERY_MS); what it brings is a day of the story, never pay.
+// tomorrow" ends); what it brings is a day of the story, never pay. A sleep may be taken at any time, as often as the
+// learner likes (owner 2026-12-19: "bỏ giới hạn thời gian đi, thích ngủ lúc nào thì ngủ"; it had been once a real hour).
 //
-// Stored per browser (KEYS.gameClock, device-local: never synced, never in a backup). The rule "once a real hour" is a
-// guess against abuse.
+// Stored per browser (KEYS.gameClock, device-local: never synced, never in a backup).
 
 import { ADMIN } from '../admin';
 import { KEYS, loadJSON, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
@@ -29,7 +29,7 @@ export interface Shift {
   offset: number;
   /** The real time the clock comes back to the shared one. */
   until: number;
-  /** The real time of the last sleep (one a real hour). */
+  /** The real time of the last sleep. */
   slept: number;
   /**
    * Whole game days this machine's clock has moved on by sleeps (a sleep that wakes on a later game day). Kept on
@@ -37,10 +37,13 @@ export interface Shift {
    * the daily tasks still count the real day).
    */
   days: number;
+  /**
+   * Whole game days (ms, a multiple of GAME_DAY_MS) the clock has moved on for good: the part of a sleep beyond a day
+   * (two sleeps to the next morning back to back, or one from just before dawn). Never comes back, so every sleep to
+   * the next morning is a new day on the HUD and in the story. Missing in older saves: 0.
+   */
+  skip?: number;
 }
-
-/** A sleep is allowed once in this long (real ms: one real hour). A guess. */
-export const SLEEP_EVERY_MS = 60 * 60 * 1000;
 /** After a sleep the clock stays moved on at least this long (real ms: two hours of the game), then rejoins. */
 export const MIN_SHIFT_MS = 2 * GAME_HOUR_MS;
 
@@ -48,9 +51,14 @@ export type SleepTo = 'evening' | 'morning';
 /** The hour a sleep wakes at. */
 export const WAKE_HOUR: Readonly<Record<SleepTo, number>> = { evening: 18, morning: 6 };
 
-/** Real ms added at a real time (0 without a shift or after it ended). */
-export function offsetAt(real: number, shift: Shift | null): number {
+/** The part of a shift that comes back by itself: real ms ahead of the shared clock's hour (0 once it rejoined). */
+export function aheadAt(real: number, shift: Shift | null): number {
   return shift && real < shift.until ? shift.offset : 0;
+}
+
+/** Real ms added at a real time: the whole days skipped for good, plus the part still ahead (0 without a shift). */
+export function offsetAt(real: number, shift: Shift | null): number {
+  return (shift?.skip ?? 0) + aheadAt(real, shift);
 }
 
 /** The game's time (ms on the game's clock) at a real time, by a shift. */
@@ -63,16 +71,6 @@ export const sleepFor = (hour: number): SleepTo => {
   const h = ((hour % 24) + 24) % 24;
   return h >= WAKE_HOUR.morning && h < WAKE_HOUR.evening ? 'evening' : 'morning';
 };
-
-/** A sleep is allowed now (once a real hour). */
-export function canSleep(shift: Shift | null, real: number): boolean {
-  return !shift || real - shift.slept >= SLEEP_EVERY_MS || real < shift.slept;
-}
-
-/** Real ms until the next sleep is allowed (0 = now). */
-export function sleepWait(shift: Shift | null, real: number): number {
-  return canSleep(shift, real) ? 0 : shift!.slept + SLEEP_EVERY_MS - real;
-}
 
 /**
  * When a clock moved on by `offset` comes back: the first moment, at least MIN_SHIFT_MS after `from`, when the shared
@@ -92,20 +90,32 @@ export function rejoinAt(from: number, offset: number): number {
 /**
  * The shift after sleeping now until `to` (the next 18:00 or 06:00 of the clock as it shows now; on top of a shift
  * still running). With `nextDay`, the morning is the 06:00 of the NEXT game day, so the sleep always crosses midnight.
- * The offset is kept within a game day (a whole day more is the same clock); the midnights a sleep crosses are
+ * `lead` is what else moves the clock the learner sees (gameNow minus shownAt: the time held by talks and time away,
+ * the admin's speed), so the wake is at 18:00 / 06:00 as the HUD shows it. The part that comes back (`offset`) is kept
+ * within a game day (a whole day more is the same light); the whole days beyond it are skipped for good (`skip`), so
+ * the clock never goes back a day and every sleep across a midnight is a new day. The midnights a sleep crosses are
  * counted in `days`.
  */
-export function sleepShift(real: number, to: SleepTo, prev: Shift | null, nextDay = false): Shift {
-  const before = offsetAt(real, prev);
-  const shownMs = real + before;
+export function sleepShift(real: number, to: SleepTo, prev: Shift | null, nextDay = false, lead = 0): Shift {
+  const skip = prev?.skip ?? 0;
+  const before = aheadAt(real, prev);
+  const shownMs = real + skip + before + lead;
   const day0 = Math.floor(shownMs / GAME_DAY_MS);
   let wakeAt = day0 * GAME_DAY_MS + WAKE_HOUR[to] * GAME_HOUR_MS;
   if (nextDay) wakeAt += GAME_DAY_MS;
   else if (wakeAt < shownMs) wakeAt += GAME_DAY_MS;
   const ahead = wakeAt - shownMs;
-  const offset = (((before + ahead) % GAME_DAY_MS) + GAME_DAY_MS) % GAME_DAY_MS;
+  const total = before + ahead;
+  const whole = Math.floor(total / GAME_DAY_MS);
+  const offset = total - whole * GAME_DAY_MS;
   const crossed = Math.floor((shownMs + ahead) / GAME_DAY_MS) - day0;
-  return { offset, until: offset === 0 ? real : rejoinAt(real, offset), slept: real, days: (prev?.days ?? 0) + crossed };
+  return {
+    offset,
+    until: offset === 0 ? real : rejoinAt(real + lead, offset) - lead,
+    slept: real,
+    days: (prev?.days ?? 0) + crossed,
+    skip: skip + whole * GAME_DAY_MS,
+  };
 }
 
 /** The game's day number on this machine: day 1 until a sleep has crossed a midnight, then one more per day. */
@@ -123,7 +133,10 @@ export function parseShift(raw: unknown): Shift | null {
   // stored before the day count existed: no midnight crossed yet
   const days = r.days === undefined ? 0 : r.days;
   if (!ok(days) || days < 0 || !Number.isInteger(days)) return null;
-  return { offset: r.offset, until: r.until, slept: r.slept, days };
+  // stored before whole days were skipped for good: none
+  const skip = r.skip === undefined ? 0 : r.skip;
+  if (!ok(skip) || skip < 0 || skip % GAME_DAY_MS !== 0) return null;
+  return { offset: r.offset, until: r.until, slept: r.slept, days, skip };
 }
 
 // ───────────────────────── this browser's shift ─────────────────────────
@@ -251,10 +264,31 @@ function currentHold(): Hold {
 /** The share of real time a talk holds back: the game's time runs at half speed while one is open. */
 export const TALK_HELD = 0.5;
 
+/**
+ * Whether this page has held the time the app was shut (`resumeAwayHold`, called when the app mounts). Until it has, the
+ * shut time is held as it goes (`pendingShut`): the clock read before that (the story's ledger at the app's start, the
+ * first render) is the clock as it stood when the app was shut, not the hours it stayed shut run on in the game (owner
+ * 2026-12-19: Lily "needs 7 more days" from day 7 to day 11: the ledger wrote the shut hours' game days at the start,
+ * then the clock went back and the story's days stood still until it caught up).
+ */
+let resumed = false;
+
+/** When the app was shut, as the stored hold tells it: a close says when; without one, a silence since the last beat. */
+function shutFrom(h: Hold, real: number): number | null {
+  return h.awayFrom ?? (h.seen !== null && real - h.seen > SEEN_GAP_MS ? h.seen : null);
+}
+
+/** The shut time not held yet (before this page resumed): real ms from when the app was shut. */
+function pendingShut(real: number): number {
+  if (resumed) return 0;
+  const from = shutFrom(currentHold(), real);
+  return from === null ? 0 : Math.max(0, real - from);
+}
+
 /** Real ms the clock has stood still for talks, up to a real time. */
 function heldAt(real: number): number {
   const h = currentHold();
-  return h.total + (h.since !== null ? Math.round(Math.max(0, real - h.since) * h.frac) : 0);
+  return h.total + (h.since !== null ? Math.round(Math.max(0, real - h.since) * h.frac) : 0) + pendingShut(real);
 }
 
 function saveHold(): void {
@@ -332,8 +366,9 @@ export function beatGameClock(real: number = Date.now()): void {
  */
 export function resumeAwayHold(real: number, away: boolean): void {
   const h = currentHold();
-  const shutFrom = h.awayFrom ?? (h.seen !== null && real - h.seen > SEEN_GAP_MS ? h.seen : null);
-  if (shutFrom !== null) h.total += Math.max(0, real - shutFrom);
+  const from = shutFrom(h, real);
+  if (from !== null) h.total += Math.max(0, real - from);
+  resumed = true;
   h.awayFrom = null;
   h.seen = null;
   saveHold();
@@ -343,6 +378,7 @@ export function resumeAwayHold(real: number, away: boolean): void {
 /** Tests only: no hold, nothing stored. */
 export function resetHoldForTests(): void {
   openHolds.clear();
+  resumed = false;
   hold = { total: 0, dayBase: null, since: null, frac: 0, awayFrom: null, seen: null };
 }
 
@@ -366,14 +402,10 @@ export function gameNow(real: number = Date.now()): number {
   return shownAt(real, current()) + extraAt(real, scale) - heldAt(real);
 }
 
-/**
- * Sleep now until the evening or the morning (`nextDay`: the morning of the next game day); null when a sleep is not
- * allowed yet.
- */
-export function sleepUntil(to: SleepTo, real: number = Date.now(), nextDay = false): Shift | null {
+/** Sleep now until the evening or the morning (`nextDay`: the morning of the next game day). Always allowed. */
+export function sleepUntil(to: SleepTo, real: number = Date.now(), nextDay = false): Shift {
   const prev = current();
-  if (!canSleep(prev, real)) return null;
-  const next = sleepShift(real, to, prev, nextDay);
+  const next = sleepShift(real, to, prev, nextDay, gameNow(real) - shownAt(real, prev));
   cached = next;
   saveJSON(KEYS.gameClock, next);
   listeners.forEach((fn) => fn());

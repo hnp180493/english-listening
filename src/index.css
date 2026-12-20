@@ -680,7 +680,6 @@ button.tile:hover {
 .mod-town {
   --tile: var(--mod-town);
 }
-
 /* ───────────────────────── Chips & badges ───────────────────────── */
 
 /*
@@ -750,6 +749,30 @@ button.chip:hover {
 .badge-warn {
   background: var(--warn-bg);
   color: var(--warn);
+}
+
+/*
+ * Option key: the number that picks a choice (components/OptionKey.tsx), a small muted circle at the start of the
+ * option. Touch screens have no number keys, so it is hidden there.
+ */
+.opt-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: none), (pointer: coarse) {
+  .opt-key {
+    display: none;
+  }
 }
 
 /* ───────────────────────── Form fields ───────────────────────── */

@@ -5,6 +5,7 @@ import {
   avoidFalseWords,
   finalSound,
   flapWord,
+  ntDropWord,
   isAbbreviation,
   ngSyllables,
   RESPELL,
@@ -408,6 +409,20 @@ function analyse(text: string): DecodeResult {
         original: cores[i],
         spoken: f,
         rule: tl`Trong '${cores[i]}', âm /t/ nằm giữa hai nguyên âm và âm tiết sau không nhấn, nên giọng Mỹ đọc thành /ɾ/ nghe gần như 'd': '${f}'.`,
+      });
+      continue;
+    }
+    const nt = ntDropWord(w);
+    if (nt) {
+      // shown only: the speakable text keeps the written word (shipped clip keys stay; Gemini drops the /t/ itself)
+      display[i] = nt;
+      cands.push({
+        type: 'elision',
+        from: i,
+        to: i,
+        original: cores[i],
+        spoken: nt,
+        rule: tl`Trong '${cores[i]}', âm /t/ đứng ngay sau /n/ và trước âm tiết không nhấn, nên giọng Mỹ nói nhanh hay nuốt mất /t/: nghe thành '${nt}'.`,
       });
       continue;
     }

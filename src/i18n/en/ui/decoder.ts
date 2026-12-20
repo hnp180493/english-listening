@@ -131,6 +131,7 @@ const decoder: Record<string, string> = {
   '\'I\'ll\' (= I will) nói nhanh nghe gần như \'I\': âm /l/ cuối rất nhẹ, rất dễ nghe sót chữ \'will\'.': '\'I\'ll\' (= I will) said fast sounds almost like \'I\': the final /l/ is very faint, so \'will\' is very easy to miss.',
   'Dán một câu tiếng Anh, xem khi nói nhanh nó được nối âm thế nào.': 'Paste an English sentence and see how its sounds link up when said fast.',
   'Kết quả giải mã': 'Decoding result',
+  'Trong \'{}\', âm /t/ đứng ngay sau /n/ và trước âm tiết không nhấn, nên giọng Mỹ nói nhanh hay nuốt mất /t/: nghe thành \'{}\'.': 'In \'{0}\', the /t/ comes right after /n/ and before an unstressed syllable, so fast American speech often drops the /t/: it sounds like \'{1}\'.',
 };
 
 export default decoder;

@@ -36,7 +36,7 @@ export default function TownEarCard({ report }: { report: TownEarReport }) {
         {rows.length > 1 && rows.map((r) => <li key={r.area}>{line(tr(AREA_LABEL[r.area]), r.n, r.ok, r.pct, r.enough, r.chance)}</li>)}
         {all.n - all.ok > 0 && (
           <li>
-            {tl`Trong ${all.n} câu: ${all.wrong} trả lời sai, ${all.many} phải nghe từ 3 lần trở lên. Câu nói chuyện và chuyện ở thị trấn như vậy đã vào Ôn tập.`}
+            {tl`Trong ${all.n} câu: ${all.wrong} trả lời sai, ${all.many} phải nghe từ 3 lần trở lên. Câu như vậy được giữ lại để luyện: câu có trong bài vào Ôn tập, câu riêng của game vào mục Câu trong game.`}
           </li>
         )}
         {vs && <li>{vs.change === 'up' ? tl`Cao hơn kỳ trước (${vs.pct}%, ${vs.n} câu)` : vs.change === 'down' ? tl`Thấp hơn kỳ trước (${vs.pct}%, ${vs.n} câu): có thể câu đang khó hơn` : tl`Gần bằng kỳ trước (${vs.pct}%, ${vs.n} câu)`}</li>}

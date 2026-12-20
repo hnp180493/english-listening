@@ -44,6 +44,7 @@ export const ROUTES: readonly RouteInfo[] = [
   { id: 'shadowing', label: 'Nói nhại', hint: 'Nghe, nói theo, so sánh', icon: '🎙', group: 'practice' },
   { id: 'media', label: 'Video thật', hint: 'Luyện với YouTube / podcast có phụ đề', icon: '🎬', group: 'practice' },
   { id: 'town', label: 'Thị trấn', hint: 'Đi quanh thị trấn, nghe người dân nói gì', icon: '🗺', group: 'practice' },
+  // the lines missed in the game, practised apart from Ôn tập (features/gameLines, owner 2026-12-19)
   { id: 'stats', label: 'Tiến độ', hint: 'Bạn đang yếu phần nào', icon: '📈', group: 'track' },
   { id: 'listening', label: 'Nhật ký nghe', hint: 'Ghi lại giờ nghe tiếng Anh thật mỗi ngày', icon: '🎧', group: 'track' },
   // Reached from Home / Nhật ký nghe / Báo cáo, never from the menu: a test is not something to open by habit.
@@ -85,7 +86,9 @@ export interface Route {
  *              at the town's bus station (back from Westbay).
  * - settings:  section=ai (scrolls to the "Trợ lý AI" card; anything else → top of the page)
  * - stats:     view=report (the "Báo cáo" view; anything else → the default "Tổng quan" view)
- * - review:    none
+ * - review:    view=game ("Câu trong game": the game's lines and Nhắn tin sentences, a section of Ôn tập kept out of
+ *              its count, owner 2026-12-20) | from=town (done screens link back to the farm). #/game-lines (a page
+ *              for a few minutes on 2026-12-20) still opens view=game.
  * - lessons:   id=<lessonId> (one lesson; ids are unique across courses) | course=<CourseId> (that course's
  *              lesson list). Neither → the course list. Unknown ids fall back one level with a notice.
  * - decoder:   text=<english sentence>
@@ -105,9 +108,11 @@ export function parseHash(hash: string): Route {
   const i = h.indexOf('?');
   const path = i < 0 ? h : h.slice(0, i);
   const query = i < 0 ? '' : h.slice(i + 1);
-  const id = (ROUTES.some((r) => r.id === path) ? path : 'home') as RouteId;
   const params: Record<string, string> = {};
   for (const [k, v] of new URLSearchParams(query)) params[k] = v;
+  // "Câu trong game" was its own page (#/game-lines) before it became a section of Ôn tập (2026-12-20)
+  if (path === 'game-lines') return { id: 'review', params: { ...params, view: 'game' } };
+  const id = (ROUTES.some((r) => r.id === path) ? path : 'home') as RouteId;
   return { id, params };
 }
 

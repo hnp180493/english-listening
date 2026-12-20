@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { canSleep, gameDayNumber, gameNow, MIN_SHIFT_MS, offsetAt, parseShift, rejoinAt, setShiftForTests, shownAt, sleepFor, sleepShift, sleepWait, SLEEP_EVERY_MS, type Shift } from './gameClock';
+import { aheadAt, gameDay, gameDayNumber, gameNow, MIN_SHIFT_MS, offsetAt, parseShift, rejoinAt, resetHoldForTests, setShiftForTests, setTownHold, shownAt, sleepFor, sleepShift, sleepUntil, type Shift } from './gameClock';
 import { clockMinutes, GAME_DAY_MS, GAME_HOUR_MS, GAME_MINUTE_MS, glowOf, nightOf } from './clockMath';
 import { gameHour, skyAt } from './sky';
 import { forecastAt } from './radio';
@@ -57,10 +57,8 @@ describe('sleeping moves this machine\'s clock on, for a while', () => {
 
   it('two sleeps in a row: the second goes on from the clock as it shows', () => {
     const first = sleepShift(at(10), 'evening', null);
-    const later = at(10) + SLEEP_EVERY_MS;
-    expect(canSleep(first, later - 1)).toBe(false);
-    expect(sleepWait(first, later - 1000)).toBe(1000);
-    expect(canSleep(first, later)).toBe(true);
+    // no wait between sleeps (owner 2026-12-19: "thích ngủ lúc nào thì ngủ")
+    const later = at(10) + 1000;
     const second = sleepShift(later, 'morning', first);
     expect(shownHour(later, second)).toBeCloseTo(6, 5);
     expect(second.offset).toBeGreaterThanOrEqual(0);
@@ -178,5 +176,61 @@ describe('sleeping through to the next game day, and the day count', () => {
     expect(parseShift({ ...old, days: 1.5 })).toBeNull();
     expect(parseShift({ ...old, days: -1 })).toBeNull();
     expect(parseShift({ ...old, days: 2 })?.days).toBe(2);
+    // whole days skipped for good: none in an older save; only whole game days, never negative
+    expect(parseShift(old)?.skip).toBe(0);
+    expect(parseShift({ ...old, skip: 2 * GAME_DAY_MS })?.skip).toBe(2 * GAME_DAY_MS);
+    expect(parseShift({ ...old, skip: 1000 })).toBeNull();
+    expect(parseShift({ ...old, skip: -GAME_DAY_MS })).toBeNull();
+  });
+});
+
+describe('sleeping as often as the learner likes', () => {
+  afterEach(() => resetHoldForTests());
+
+  it('"tới sáng mai" pressed again and again: a new game day each time, at 06:00, never back', () => {
+    setShiftForTests(null);
+    resetHoldForTests();
+    const real = at(10);
+    const day0 = gameDay(real);
+    for (let n = 1; n <= 5; n++) {
+      const t = real + n * 1000;
+      sleepUntil('morning', t, true);
+      expect(gameDay(t)).toBe(day0 + n);
+      expect(gameHour(t)).toBeCloseTo(6, 3);
+    }
+  });
+
+  it('a sleep to the evening right after a sleep to the next morning goes on, never a day back', () => {
+    setShiftForTests(null);
+    resetHoldForTests();
+    const real = at(10);
+    const day0 = gameDay(real);
+    sleepUntil('morning', real, true);
+    sleepUntil('evening', real + 1000);
+    expect(gameDay(real + 1000)).toBe(day0 + 1);
+    expect(gameHour(real + 1000)).toBeCloseTo(18, 3);
+  });
+
+  it('the whole days stay when the clock rejoins: the hour comes back to the shared one, the day count does not drop', () => {
+    const first = sleepShift(at(10), 'morning', null, true);
+    const second = sleepShift(at(10) + 1000, 'morning', first, true);
+    expect(second.skip).toBe(GAME_DAY_MS);
+    expect(aheadAt(second.until, second)).toBe(0);
+    expect(offsetAt(second.until, second)).toBe(GAME_DAY_MS);
+    // from the small hours, "tới sáng mai" is more than a day ahead: the day beyond it is skipped for good
+    expect(sleepShift(at(2), 'morning', null, true).skip).toBe(GAME_DAY_MS);
+  });
+
+  it('wakes at 06:00 as the HUD shows it, with game time held by talks or time away', () => {
+    setShiftForTests(null);
+    resetHoldForTests();
+    const t0 = at(10);
+    setTownHold(false, t0);
+    setTownHold(true, t0 + 3 * GAME_HOUR_MS);
+    const t = t0 + 3 * GAME_HOUR_MS + 1000;
+    const day0 = gameDay(t);
+    sleepUntil('morning', t, true);
+    expect(gameHour(t)).toBeCloseTo(6, 3);
+    expect(gameDay(t)).toBe(day0 + 1);
   });
 });

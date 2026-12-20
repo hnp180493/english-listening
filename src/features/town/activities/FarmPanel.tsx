@@ -191,7 +191,7 @@ export default function FarmPanel({ onClose, onReward, sound }: ActivityPanelPro
           Vì sao cây chín theo lịch ôn?
         </summary>
         <ul className="stack-sm town-farm-how">
-          <li>Mỗi cây là một mục của Ôn tập: câu bạn từng nghe sai, cụm từ, từ vựng, câu ở thị trấn. Cây chín đúng lúc bạn sắp quên mục đó: ôn đúng lúc thì nhớ lâu, ôn sớm quá chẳng thêm được bao nhiêu.</li>
+          <li>Mỗi cây là một mục của Ôn tập: câu bạn từng nghe sai, cụm từ, từ vựng. Câu nghe hụt và câu viết sai trong game không trồng ở đây: chúng ở mục Câu trong game. Cây chín đúng lúc bạn sắp quên mục đó: ôn đúng lúc thì nhớ lâu, ôn sớm quá chẳng thêm được bao nhiêu.</li>
           <li>Thu hoạch là ôn ở Ôn tập, không có nút nào thay cho việc nghe. Ôn xong, quay lại đây nhận xu.</li>
           <li>Cây héo khi quá hạn hơn {WILT_DAYS} ngày. Không bị phạt gì: ôn xong là tươi lại, lịch ôn tự điều chỉnh theo bạn.</li>
           <li>Xu chỉ là điểm trò chơi: trả cho việc ôn, không đo bạn nhớ được bao nhiêu. Cây vàng nghĩa là xong phần ôn hôm nay, chưa phải đã thuộc hết.</li>

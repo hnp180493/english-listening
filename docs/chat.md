@@ -74,7 +74,8 @@ The model gets (`core/chat/prompt.ts chatSystem`, English):
   them is the owner's call, nothing was drawn. No new data source: the Sổ tay facts and recent events already in the prompt are the only evidence. Not
   tried against a live model;
 - the review rules: only the LAST message, up to 5 mistakes, `wrong` copied from the message, `kind` error / style,
-  ignore capitals, a missing full stop, emoji, names and texting shortcuts, `why` one short line in the interface
+  ignore capitals, a missing full stop or question mark, emoji, names and texting shortcuts, keep their pronouns and
+  never fix correct English on a guess at what they meant (below), `why` one short line in the interface
   language (Vietnamese, English in English mode), `fixed` = the whole message as a person would text it.
 
 The conversation sent is the last `WINDOW_MSGS` (16) messages, each clipped to 400 characters, roles alternating and
@@ -90,6 +91,26 @@ naturalness, grammar.
 aside), drops mistakes that change nothing and duplicates, makes an unknown mood 'neutral', and uses the message itself
 when there is no fix.
 
+**No guessing who they mean (owner 2026-12-19: "AI nó cứ suggest mấy cái đần độn này").** Lily wrote "Pip's asleep on my
+feet", the learner answered "let him sleep on my feet", and the review "fixed" it to "your feet" ("The feet belong to
+you"). The prompt now says: keep their pronouns and possessives, never "fix" correct English because of a guess at what
+they meant, "why" is the English rule said to them ("bạn" / "you"), and "fixed" keeps their capitals and end punctuation.
+`core/chat/reviewGuard.ts` checks it in code, whatever the model says: `undoPersonSwaps` puts the learner's own pronoun
+back where a fix only changed the person (my → your, I → you, him → her, it → him), in "fixed" and in each mistake's
+"right"; a mistake left with nothing to change is dropped. Kept: a wrong form of the same person ("I like she" → "her"),
+pronouns that only moved ("me and him" → "he and I"), and he ↔ she when the message names a woman or a man ("my sister …
+he" → "she"). Not caught: a whole sentence with its people swapped ("I come with you" → "you come with me").
+A correction dismissed with "Bỏ lỗi này" / "AI sai, bỏ lỗi này" (`gone` in `writing-notes`, already synced: no new key)
+is remembered: the newest `REJECTED_MAX` (8) are named in the prompt ("never suggest them again"), and one of two words
+or more is dropped from an answer even if the model makes it again (a single word like "go → went" is left to the model:
+it can be right next time). Tested with fixtures in `reviewGuard.test.ts`, not with a live model.
+
+**The whole message, explained (owner 2026-12-20).** "process what, what wrong" came back as "what wrong", with no
+mistake listed: the model's "fixed" was half the message, and `isFixOf` only asked for 40 % of the words in common. Now a fix
+must also be at least 60 % as long as the message, the prompt asks for every sentence and no change it does not list,
+and a fix with no mistake left to explain it is not shown at all (the message keeps no note): every card says what
+changed and why.
+
 **Who else is in the learner's life (2026-12-16).** The prompt names the other people of the town and Westbay, and what the
 learner is to them: partners and exes (`tiesBesides`), friends by hearts in words (`friendsBesides`: 3+ friends, 5+ good,
 7+ close, 10 as close as friends can be; fewer is left out). A past jealousy says whom it was about. The "dating" line no
@@ -102,7 +123,7 @@ No red marks. A message the AI found something in gets a small dot on its corner
 open); tapping it opens "Câu tự nhiên hơn" under the bubble: the fixed message with the changed words in bold
 (`core/chat/diff.ts changedWords`), each `wrong → right` with its line, "AI phát hiện, có thể sai." and "Bỏ lỗi này".
 A clean message has no dot. Leaving the chat shows a summary: messages sent, how many the AI found something in, the
-kinds of errors, how many sentences come back in Ôn tập, and the hedge ("Vài tin nhắn chưa đủ để nói về trình độ").
+kinds of errors, how many sentences go to Câu trong game, and the hedge ("Vài tin nhắn chưa đủ để nói về trình độ").
 
 ## 4. Stored (synced, with mergers in `core/syncMerge.ts` and law tests in `syncMerge.props.test.ts`)
 
@@ -123,7 +144,8 @@ kinds of errors, how many sentences come back in Ôn tập, and the hedge ("Vài
 
 ## 5. Learning from it
 
-- **Ôn tập cards `write:<note id>`** (`ReviewKind 'write'`, `features/review/items/WriteItem.tsx`). A note with a real
+- **Cards `write:<note id>`, practised on "Câu trong game" (`#/review?view=game`), not in Ôn tập since 2026-12-20 (owner: game
+  practice apart from Ôn tập; docs/review-system.md §14)** (`ReviewKind 'write'`, `features/review/items/WriteItem.tsx`). A note with a real
   error (not only style) and a fix that differs from the message is enrolled at once with 'again' (practice context:
   due after the learning step), at most `WRITE_ENROL_PER_DAY` (4) a local day. The card shows the learner's own
   message ("Bạn đã nhắn cho Lily:"), a box that starts with it (fix it in place), "Gợi ý" (the kinds to fix: the shared
@@ -135,12 +157,12 @@ kinds of errors, how many sentences come back in Ôn tập, and the hedge ("Vài
 - **Suggestions**, from `writingInsight` (the last 30 days, live notes, per kind the number of messages with an error of
   it; style remarks are not mistakes): a kind is "recurring" from `RECURRING_MIN` (3) messages.
   - Hôm nay: one row "Lỗi viết hay gặp: <kind>" in the plan card's extras (like the checkup row: behind "Xem thêm" while
-    plan rows are hidden), linking to a lesson where the app has an honest one, else to Ôn tập.
+    plan rows are hidden), linking to a lesson where the app has an honest one, else to Câu trong game.
   - Báo cáo: "Viết khi nhắn tin", the kinds with their counts, the lesson links of recurring kinds, and the hedges
     ("AI có thể sai"; under 10 messages: "xem như gợi ý, chưa phải kết luận").
   - Lessons linked (`helpFor`), only where the link is true: articles, prepositions and missing words → Âm yếu
     (`weak-form`: a, the, of, to are said so lightly they slip out of writing too); tense → Nuốt âm (`elision`: -ed is
-    swallowed in fast speech); spelling → the spelling course. Other kinds: the learner's own sentences in Ôn tập.
+    swallowed in fast speech); spelling → the spelling course. Other kinds: the learner's own sentences on Câu trong game.
 
 ## 6. Voice
 

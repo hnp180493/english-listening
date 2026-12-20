@@ -6,7 +6,7 @@ import { Clapperboard, ExternalLink, MessageCircle } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { updateProgress } from '../../../core/dictation/progress';
 import { hrefFor } from '../../../core/nav';
-import { dictationErrors, gradeDictation, recordReview } from '../../../core/review';
+import { dictationErrors, gradeDictation, recordReview, type ReviewContext } from '../../../core/review';
 import { recordAttempt } from '../../../core/stats';
 import { KEYS, saveJSON } from '../../../core/storage';
 import { tl } from '../../../i18n';
@@ -21,9 +21,14 @@ export interface DictItemProps extends ItemBaseProps {
   item: DictLike;
   onRetry: () => void;
   onSkip: () => void;
+  /**
+   * 'review' (default): a due item of Ôn tập. 'practice': a line practised by choice on "Câu trong game" (#/review?view=game):
+   * graded like a practice answer (core/review/schedule applyReview), outside Ôn tập's daily budget and counts.
+   */
+  ctx?: ReviewContext;
 }
 
-export default function DictItem({ item, graded, onGraded, onNext, onRetry, onSkip }: DictItemProps) {
+export default function DictItem({ item, graded, onGraded, onNext, onRetry, onSkip, ctx = 'review' }: DictItemProps) {
   // A second check in the same tick (or after a retry remount) must not grade twice.
   const doneRef = useRef(false);
   // "Làm lại câu này" remounts with graded = true: the answer was just shown, so no "Nghe 1 lần là đúng" praise.
@@ -48,7 +53,7 @@ export default function DictItem({ item, graded, onGraded, onNext, onRetry, onSk
       firstTry: false,
       kind: item.kind,
     });
-    const res = recordReview(item.id, grade, { ctx: 'review', enrol: true });
+    const res = recordReview(item.id, grade, { ctx, enrol: true });
     if (item.kind === 'dict') {
       try {
         const next = updateProgress(loadProgressOr({}), item.ref, info.score, Date.now(), info.hinted);
@@ -67,7 +72,7 @@ export default function DictItem({ item, graded, onGraded, onNext, onRetry, onSk
           seen: info.seen,
           missed: info.missed,
         },
-        { inReview: true },
+        { inReview: true }, // a re-test of an item met before (Ôn tập or Câu trong game): not first-practice accuracy
       );
     } catch {
       // stats are best effort
@@ -95,10 +100,12 @@ export default function DictItem({ item, graded, onGraded, onNext, onRetry, onSk
             <Icon icon={MessageCircle} size={15} />
             {item.job ? tl`${item.speaker} · Phi vụ ở Westbay: ${item.episodeTitle}` : item.episodeOrder > 0 ? <>{item.speaker} · Tập {item.episodeOrder}: {item.episodeTitle}</> : <>{item.speaker} · {item.episodeTitle}</>} · giọng đọc máy
           </span>
-          <a className="btn btn-ghost btn-sm" href={hrefFor('town')}>
-            <Icon icon={ExternalLink} size={14} />
-            Mở thị trấn
-          </a>
+          {ctx === 'review' && (
+            <a className="btn btn-ghost btn-sm" href={hrefFor('town')}>
+              <Icon icon={ExternalLink} size={14} />
+              Mở thị trấn
+            </a>
+          )}
         </div>
       )}
       <Exercise sentence={item.sentence} known={retried} autoPlay focusOnMount onChecked={onChecked} onNext={onNext} onRetry={onRetry} onSkip={onSkip} voice={voice} browserOnly={item.kind === 'talk' && !!item.job} />

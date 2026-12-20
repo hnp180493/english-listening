@@ -144,9 +144,9 @@ export default function HideoutPanel({ sound, onReward, onClose, enter }: Hideou
         <p className="hid-lead">Nghe trước, chữ hiện sau. Ở đây chỉ nghe lại, không chấm điểm.</p>
         {due > 0 && (
           <p className="hid-note">
-            {tl`${due} câu đến hạn ôn.`}{' '}
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('review')}>
-              Mở Ôn tập
+            {tl`${due} câu đến lúc luyện lại.`}{' '}
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('review', { view: 'game' })}>
+              Mở Câu trong game
             </button>
           </p>
         )}
@@ -170,7 +170,7 @@ export default function HideoutPanel({ sound, onReward, onClose, enter }: Hideou
     playSfx('pop', sound);
     onReward({ label: 'Ngủ một giấc. Không ai còn để ý bạn.' });
   };
-  const { to: sleepTo, wait: sleepIn, dip, sleep, sleepTomorrow, ahead } = sleeper;
+  const { to: sleepTo, dip, sleep, sleepTomorrow, ahead } = sleeper;
   const primary: 'rest' | 'tape' | 'wardrobe' = heat > 0 && restNow ? 'rest' : tape.length > 0 ? 'tape' : 'wardrobe';
   const cls = (k: typeof primary) => (k === primary ? 'btn btn-primary' : 'btn');
   return (
@@ -197,11 +197,11 @@ export default function HideoutPanel({ sound, onReward, onClose, enter }: Hideou
           <Icon icon={BedDouble} size={16} />
           {restNow ? 'Nằm nghỉ' : tl`Nằm nghỉ · được lại sau ${Math.ceil(wait / 1000)} giây`}
         </button>
-        <button type="button" className="btn" onClick={sleep} disabled={sleepIn > 0 || dip !== null}>
+        <button type="button" className="btn" onClick={sleep} disabled={dip !== null}>
           <Icon icon={sleepTo === 'evening' ? MoonStar : Sunrise} size={16} />
-          {sleepIn > 0 ? tl`Ngủ được lại sau ${Math.ceil(sleepIn / 60_000)} phút` : sleepTo === 'evening' ? 'Ngủ tới tối' : 'Ngủ tới sáng'}
+          {sleepTo === 'evening' ? 'Ngủ tới tối' : 'Ngủ tới sáng'}
         </button>
-        <button type="button" className="btn" onClick={sleepTomorrow} disabled={sleepIn > 0 || dip !== null}>
+        <button type="button" className="btn" onClick={sleepTomorrow} disabled={dip !== null}>
           <Icon icon={Sunrise} size={16} />
           Ngủ tới sáng mai
         </button>
@@ -211,8 +211,8 @@ export default function HideoutPanel({ sound, onReward, onClose, enter }: Hideou
       <details className="how">
         <summary>Chỗ ẩn để làm gì?</summary>
         <p>Làm hỏng việc thì người ta để ý bạn (độ nóng). Về đây nằm nghỉ là hạ về 0, mỗi giờ trong game một lần (hai phút thật).</p>
-        <p>Băng là những câu bạn nghe sót: nghe lại ở đây cho quen tai. Chúng cũng nằm trong Ôn tập, nơi bạn được kiểm tra thật.</p>
-        <p>Ngủ tới tối hoặc tới sáng: giờ trong game trên máy này chạy trước một lúc rồi tự khớp lại với máy khác. Ngủ tới sáng mai thì qua hẳn ngày game: ngày trên thanh trạng thái tăng thêm một. Thời tiết, việc trong ngày và xu không đổi. Mỗi giờ thật ngủ được một lần.</p>
+        <p>Băng là những câu bạn nghe sót: nghe lại ở đây cho quen tai. Chúng cũng nằm trong mục Câu trong game, nơi bạn gõ lại để kiểm tra.</p>
+        <p>Ngủ tới tối hoặc tới sáng: giờ trong game trên máy này chạy trước một lúc rồi tự khớp lại với máy khác. Ngủ tới sáng mai thì qua hẳn ngày game: ngày trên thanh trạng thái tăng thêm một. Thời tiết, việc trong ngày và xu không đổi. Ngủ lúc nào cũng được.</p>
       </details>
       <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
         Ra ngoài

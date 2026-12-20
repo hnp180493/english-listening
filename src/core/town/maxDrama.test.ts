@@ -197,6 +197,15 @@ describe('Zoe told: three days', () => {
     const ended = withEvent(told, { kind: 'broke-up', who: 'cafe', at: T + 4500, o: 'you' });
     expect(maxTick(ended, T + 5000, clock)?.silent?.[0]?.o).toBe(CODE.d3Kept);
   });
+
+  it('the three days count down by the game days (owner 2026-12-19: a wait that always says the same number)', () => {
+    const told = seen(dateOther(base({ dates: 3, s1: 'cinema-max-1-a' }), 'cafe', T + 3000), CODE.told, T + 4000, 'cafe');
+    const need = (game: number) => romanceSteps(told, 'cinema', { ...FACTS, maxClock: clockAt(game) }, game).find((s) => s.kind === 'date')?.need;
+    expect(need(T + 5000)).toBe('Zoe cần thời gian: bạn còn 3 ngày để chấm dứt với người kia');
+    expect(need(T + GAME_DAY_MS)).toBe('Zoe cần thời gian: bạn còn 2 ngày để chấm dứt với người kia');
+    expect(need(T + 2 * GAME_DAY_MS + 5000)).toBe('Zoe cần thời gian: bạn còn 1 ngày để chấm dứt với người kia');
+    expect(need(T + 3 * GAME_DAY_MS - 5000)).toBe('Zoe cần thời gian: hôm nay là hạn chót để bạn chấm dứt với người kia');
+  });
 });
 
 describe('the shop', () => {
@@ -261,7 +270,9 @@ describe('what the end of a scene writes', () => {
     let l = withEvent(base({ dates: 1 }), { kind: 'broke-up', who: 'cinema', at: T + 4000, o: 'them' });
     l = seen(l, CODE.left, T + 4001, 'cafe');
     const clock = (g: number): MaxClock => ({ game: g, since: (e) => g - e.at, seenAt: (e) => e.at });
-    expect(maxAgainWait(l, T + 5000, clock(T + 5000))).not.toBeNull();
+    expect(maxAgainWait(l, T + 5000, clock(T + 5000))).toBe('Zoe cần thêm 7 ngày nữa');
+    expect(maxAgainWait(l, T + 6 * GAME_DAY_MS, clock(T + 6 * GAME_DAY_MS))).toBe('Zoe cần thêm 1 ngày nữa');
+    expect(maxAgainWait(l, T + 7 * GAME_DAY_MS, clock(T + 7 * GAME_DAY_MS))).toBe('Zoe cần nốt hôm nay nữa');
     expect(maxAgainWait(l, T + 8 * GAME_DAY_MS, clock(T + 8 * GAME_DAY_MS))).toBeNull();
     expect(maxAgainWait(dateOther(l, 'cafe', T + 6000), T + 8 * GAME_DAY_MS, clock(T + 8 * GAME_DAY_MS))).not.toBeNull();
     expect(exposedOther(l)).toBe('cafe');

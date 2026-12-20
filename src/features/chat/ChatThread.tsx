@@ -184,7 +184,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
 
   const clear = () => {
     if (!msgs.length) return;
-    if (!window.confirm(tl`Xóa đoạn chat này? Những gì ${name} nhớ về bạn, lỗi viết đã ghi và thẻ Ôn tập vẫn giữ.`)) return;
+    if (!window.confirm(tl`Xóa đoạn chat này? Những gì ${name} nhớ về bạn, lỗi viết đã ghi và câu đã lưu để luyện vẫn giữ.`)) return;
     clearChat(who);
   };
 

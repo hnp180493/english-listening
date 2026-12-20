@@ -330,3 +330,32 @@ describe('cache', () => {
     expect(aiCacheGet('k2', 'f')).toBe(7);
   });
 });
+
+describe('explain: a word with its /t/ dropped after /n/ (owner, 2026-12-20)', () => {
+  const text = 'I wanted to call you.';
+  const typed = 'I want to need to call you';
+  const input = () => {
+    const d = decode(text);
+    const al = align(splitWords(text), splitWords(typed));
+    return explainInputFrom(text, typed, buildDiff(splitWords(text), splitWords(typed), al.ops), d.annotations, d);
+  };
+  it('sends "want to need" as ONE mistake for "wanted", with its sound and the elision note', () => {
+    const inp = input();
+    expect(inp.mistakes).toEqual([{ expected: 'wanted', typed: 'want to need', chunk: { written: 'wanted', spoken: 'wannid' } }]);
+    expect(inp.annotations).toContainEqual(expect.objectContaining({ type: 'elision', original: 'wanted', spoken: 'wannid', missed: true }));
+    const p = buildExplainPrompt(inp);
+    expect(p.user).toContain('"wanted" → "want to need" | sounds like: "wannid"');
+  });
+  it('tells the model the decoder can miss events and about /t/ after /n/, and never to deny connected speech', () => {
+    const p = buildExplainPrompt(input());
+    expect(p.system).toMatch(/decoder can miss events/);
+    expect(p.system).toMatch(/\/t\/ right after \/n\/ disappears/);
+    expect(p.system).toMatch(/Never tell the student that the sentence has no connected speech/);
+    expect(p.system).toMatch(/several words for ONE written word/);
+  });
+  it('with nothing listed at the mistakes, the prompt does not say the sentence has none', () => {
+    const p = buildExplainPrompt({ text: 'Hello there.', typed: 'yellow there', mistakes: [{ expected: 'Hello', typed: 'yellow' }], annotations: [] });
+    expect(p.user).not.toMatch(/found no connected-speech event/);
+    expect(p.user).toMatch(/none at the mistakes; the decoder can miss events/);
+  });
+});
