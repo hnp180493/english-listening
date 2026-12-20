@@ -6,6 +6,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { ArrowRight, CircleCheck, CircleX, Eye, RotateCw } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import PlayButton from '../../../components/PlayButton';
+import OptionKey from '../../../components/OptionKey';
 import { useShortcuts } from '../../../components/useShortcuts';
 import { NEXT_GUARD_MS } from '../../dictation/constants';
 import { formatDaysVi, gradeAuto, gradeWordChoice, recordReview } from '../../../core/review';
@@ -204,6 +205,7 @@ function ListenView({ source, plan, onAnswer, onNext }: ListenViewProps) {
                 onClick={() => pick(i)}
                 aria-keyshortcuts={String(i + 1)}
               >
+                <OptionKey n={i + 1} />
                 <span className={reading ? 'drill-option-text respell' : 'drill-option-text'}>{o}</span>
               </button>
             ))}
@@ -396,6 +398,7 @@ function ReadView({ source, state, context, onGrade, onNext }: ReadViewProps) {
                     aria-label={`${tr(GRADE_LABEL[g])}${when ? tl`, gặp lại sau ${when[g]}` : ''}`}
                     aria-keyshortcuts={String(i + 1)}
                   >
+                    <OptionKey n={i + 1} />
                     <span className="drill-grade-label">{GRADE_LABEL[g]}</span>
                     {when && <span className="drill-grade-when">{when[g]}</span>}
                   </button>

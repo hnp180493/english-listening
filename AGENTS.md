@@ -39,7 +39,7 @@ Read this first. It is the handoff for any agent (Claude Code, Codex, Cursor…)
 src/
   App.tsx, main.tsx, index.css (tokens + shared classes), App.layout.css, fonts.css
   components/   shell + shared UI: AppNav, PageHeader, Popover, Segmented, FilterButton, PhTag, PlayButton,
-                ListenPair (+ RealVoiceLink), SpokenSentence, Icon, ShortcutsHelp (+ useShortcuts: the shared practice keys' dispatcher), SyncBanner, VoiceNotice, ListeningTimerPill, lazyPage
+                ListenPair (+ RealVoiceLink), SpokenSentence, Icon, ShortcutsHelp (+ useShortcuts: the shared practice keys' dispatcher), OptionKey (the number shown on a choice a number key picks), SyncBanner, VoiceNotice, ListeningTimerPill, lazyPage
   core/         pure logic + stores (tested)
     types.ts        shared contracts (Phenomenon, Sentence, DecodeResult…)
     storage.ts      localStorage wrapper, KEYS, DEVICE_LOCAL_KEYS (never synced/backed up)

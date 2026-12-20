@@ -214,6 +214,9 @@ details.how > ul.pairs-howto {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.pairs-option .opt-key {
+  margin-right: var(--space-3);
+}
 
 /* Feedback: ONE callout (verdict + the item's tip) */
 .pairs-feedback {
