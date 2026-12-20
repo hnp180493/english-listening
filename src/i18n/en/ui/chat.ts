@@ -54,6 +54,9 @@ const chat: Record<string, string> = {
   'Chọn một người bên trái để nhắn tin.': 'Pick someone on the left to text.',
   '{} đã hết giận.': '{0} is not upset any more.',
   '{} dịu đi một chút, nhưng chưa hết giận.': '{0} softened a little, but is still upset.',
+  'Lỗi không hiện giữa cuộc trò chuyện. Tin nào AI thấy có thể viết tự nhiên hơn sẽ có một chấm nhỏ: bấm vào để xem. Câu có lỗi thật vào mục Câu trong game để bạn viết lại (tối đa 4 câu mỗi ngày).': 'Mistakes don\'t show mid-conversation. A message the AI thinks could sound more natural gets a small dot: tap it to see. Sentences with a real mistake go to Game lines for you to rewrite (at most 4 a day).',
+  '{} câu đã vào mục Câu trong game để bạn viết lại.': '{0} sentences are now in Game lines for you to rewrite.',
+  'Xóa đoạn chat này? Những gì {} nhớ về bạn, lỗi viết đã ghi và câu đã lưu để luyện vẫn giữ.': 'Delete this chat? What {0} remembers about you, the writing mistakes noted and the sentences saved for practice are kept.',
 };
 
 export default chat;

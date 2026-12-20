@@ -1,6 +1,8 @@
-// "Câu trong game" (#/game-lines): the lines missed in the town and Westbay, practised apart from Ôn tập when the
+// "Câu trong game" (#/review?view=game, a section of Ôn tập since 2026-12-20, owner: "sao không để chung với menu
+// review luôn nhưng khác section thôi"; its own sidebar page before): the lines missed in the town and Westbay (`talk:`) and the sentences written with
+// a real mistake in Nhắn tin (`write:`, since 2026-12-20), practised apart from Ôn tập when the
 // learner wants (owner 2026-12-19: "tách tất cả bài luyện nghe lại ở game ra mục riêng … game muốn thì có thể tự luyện
-// lại ở mục khác"). Their `talk:` cards keep their schedule (due lines come first), but nothing here is budgeted,
+// lại ở mục khác"). Their cards keep their schedule (due lines come first), but nothing here is budgeted,
 // counted on a badge or held over Ôn tập: a round is answered in context 'practice' (docs/review-system.md §14).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -14,6 +16,7 @@ import { stopSpeaking } from '../../core/tts';
 import { useDictionaries } from '../../i18n/load';
 import { tl } from '../../i18n';
 import DictItem from '../review/items/DictItem';
+import WriteItem from '../review/items/WriteItem';
 import type { GradeOutcome } from '../review/items/types';
 import { dictionariesFor, type Resolver } from '../review/resolve';
 import { readResolver, resolverFor } from '../review/sessionPlan';
@@ -35,7 +38,7 @@ interface Round {
 /** Lines practised on this visit: the next round takes the others first. */
 const practised = new Set<CardId>();
 
-export default function GameLinesPage() {
+export default function GameLinesView() {
   const snap = useReview();
   const [round, setRound] = useState<Round | null>(null);
 
@@ -63,8 +66,9 @@ export default function GameLinesPage() {
 
   const header = (
     <PageHeader
+      back={{ href: hrefFor('review'), label: 'Ôn tập' }}
       title="Câu trong game"
-      subtitle="Câu bạn nghe hụt ở thị trấn và Westbay. Luyện lại khi bạn muốn, không tính vào Ôn tập."
+      subtitle="Câu nghe hụt và câu viết sai trong game. Không tính vào số mục ôn hôm nay."
       help={round && !round.ended ? <ShortcutsHelp shared={['replay', 'slow', 'chunks', 'careful', 'hint', 'skip']} items={[{ keys: ['Enter'], text: 'Kiểm tra, rồi sang câu tiếp' }]} note="Phím chữ không dùng được khi đang gõ." /> : undefined}
     />
   );
@@ -105,7 +109,7 @@ export default function GameLinesPage() {
       <section className="card empty-state rev-empty">
         <IconTile icon={MessageCircle} tint="var(--text-muted)" size="lg" />
         <h2>Chưa có câu nào</h2>
-        <p>Câu bạn nghe hụt khi nói chuyện ở thị trấn và Westbay sẽ nằm ở đây để luyện lại.</p>
+        <p>Câu bạn nghe hụt ở thị trấn và Westbay, và câu bạn viết sai khi nhắn tin, sẽ nằm ở đây để luyện lại.</p>
         <div className="row">
           <a className="btn btn-primary" href={hrefFor('town')}>
             Vào thị trấn
@@ -183,6 +187,17 @@ function RoundView({ round, setRound }: { round: Round; setRound: (fn: (r: Round
           onRetry={() => setRound((r) => (r ? { ...r, nonce: r.nonce + 1 } : r))}
           onSkip={() => advanceFrom(pos)}
         />
+      ) : item && item.kind === 'write' ? (
+        <WriteItem
+          key={`${id}:${pos}:${round.nonce}`}
+          item={item}
+          ctx="practice"
+          graded={graded}
+          state={undefined}
+          onGraded={onGraded}
+          onNext={() => advanceFrom(pos)}
+          onSkip={() => advanceFrom(pos)}
+        />
       ) : (
         <section className="card empty-state">
           <h2>Không mở được câu này</h2>
@@ -210,7 +225,7 @@ function SummaryView({ round, more, onMore }: { round: Round; more: boolean; onM
     answered.length === 0
       ? 'Bạn chưa luyện câu nào.'
       : right === answered.length
-        ? tl`Bạn đã luyện ${answered.length} câu và nghe đúng hết.`
+        ? tl`Bạn đã luyện ${answered.length} câu và làm đúng hết.`
         : tl`Bạn đã luyện ${answered.length} câu: đúng ${right}, chưa đúng ${answered.length - right}.`;
   return (
     <section className="card stack rev-summary">

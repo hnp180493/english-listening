@@ -7,7 +7,9 @@ import { Icon, IconTile } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import ShortcutsHelp, { type Shortcut } from '../../components/ShortcutsHelp';
 import type { ShortcutAction } from '../../core/shortcuts';
-import { hrefFor, parseHash } from '../../core/nav';
+import { hrefFor, parseHash, useRoute } from '../../core/nav';
+import GameLinesView from '../gameLines/GameLinesView';
+import { countGameLines } from '../gameLines/gameModel';
 import {
   admitToday,
   availableAt,
@@ -187,7 +189,17 @@ interface Run {
   day: number;
 }
 
+/**
+ * Ôn tập, and its section "Câu trong game" (?view=game, owner 2026-12-20: "để chung với menu review luôn nhưng khác
+ * section thôi"): the game's lines and Nhắn tin sentences, kept out of Ôn tập's count (core/review/constants
+ * GAME_KINDS).
+ */
 export default function ReviewPage() {
+  const route = useRoute();
+  return route.params.view === 'game' ? <GameLinesView /> : <ReviewMain />;
+}
+
+function ReviewMain() {
   const snap = useReview();
   const { store } = snap;
   const [run, setRun] = useState<Run | null>(null);
@@ -290,7 +302,30 @@ export default function ReviewPage() {
       {header}
       {notice}
       {body}
+      {live && <GameSection snap={snap} />}
     </div>
+  );
+}
+
+/** The section "Câu trong game" under Ôn tập: its own count (never in today's), opened on ?view=game. */
+function GameSection({ snap }: { snap: ReviewSnapshot }) {
+  const count = countGameLines(snap.game, snap.now);
+  if (count.total === 0) return null;
+  return (
+    <section className="card rev-game" aria-labelledby="rev-game-title">
+      <div className="stack-sm">
+        <h2 id="rev-game-title" className="rev-h2">
+          Câu trong game
+        </h2>
+        <p className="meta">
+          {count.due > 0 ? tl`${count.due} câu đến lúc luyện lại, không tính vào số mục ôn hôm nay.` : tl`${count.total} câu đã lưu, không tính vào số mục ôn hôm nay.`}
+        </p>
+      </div>
+      <a className="btn" href={hrefFor('review', { view: 'game' })}>
+        Luyện câu trong game
+        <Icon icon={ArrowRight} size={16} />
+      </a>
+    </section>
   );
 }
 
@@ -360,6 +395,7 @@ function StartView({ snap, queue, onStart }: { snap: ReviewSnapshot; queue: Card
           Ôn tập hoạt động thế nào?
         </summary>
         <p>Nhớ đúng thì mục quay lại thưa dần: 1 ngày, 3 ngày, 1 tuần…; quên thì quay lại sớm.</p>
+        <p>Câu nghe hụt ở thị trấn và Westbay, và câu viết sai trong Nhắn tin, nằm ở mục Câu trong game bên dưới. Chúng không tính vào số mục ôn hôm nay.</p>
       </details>
     </>
   );

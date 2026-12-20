@@ -122,7 +122,7 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
       <details className="how chat-how">
         <summary>Nhắn tin hoạt động thế nào?</summary>
         <p>Mỗi tin bạn gửi là một lượt gọi AI bằng key của bạn: AI trả lời trong vai nhân vật, và cùng lúc xem lại câu bạn viết.</p>
-        <p>Lỗi không hiện giữa cuộc trò chuyện. Tin nào AI thấy có thể viết tự nhiên hơn sẽ có một chấm nhỏ: bấm vào để xem. Câu có lỗi thật quay lại trong Ôn tập để bạn viết lại (tối đa 4 câu mỗi ngày).</p>
+        <p>Lỗi không hiện giữa cuộc trò chuyện. Tin nào AI thấy có thể viết tự nhiên hơn sẽ có một chấm nhỏ: bấm vào để xem. Câu có lỗi thật vào mục Câu trong game để bạn viết lại (tối đa 4 câu mỗi ngày).</p>
         <p>{tl`Nhắn được với người yêu và những ai đã thân từ ${CHAT_UNLOCK_HEARTS} tim.`}</p>
         <p>AI có thể sai. Đây là luyện viết khi nhắn tin, không phải bài kiểm tra trình độ.</p>
       </details>
@@ -219,7 +219,7 @@ function VisitSummary({ visit, onClose }: { visit: ChatVisit; onClose: () => voi
           ))}
         </ul>
       )}
-      {visit.enrolled > 0 && <p className="chat-summary-line meta">{tl`${visit.enrolled} câu sẽ quay lại trong Ôn tập để bạn viết lại.`}</p>}
+      {visit.enrolled > 0 && <p className="chat-summary-line meta">{tl`${visit.enrolled} câu đã vào mục Câu trong game để bạn viết lại.`}</p>}
       <p className="chat-summary-note meta">AI phát hiện, có thể sai. Vài tin nhắn chưa đủ để nói về trình độ.</p>
     </section>
   );

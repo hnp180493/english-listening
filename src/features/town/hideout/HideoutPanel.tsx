@@ -145,7 +145,7 @@ export default function HideoutPanel({ sound, onReward, onClose, enter }: Hideou
         {due > 0 && (
           <p className="hid-note">
             {tl`${due} câu đến lúc luyện lại.`}{' '}
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('game-lines')}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('review', { view: 'game' })}>
               Mở Câu trong game
             </button>
           </p>

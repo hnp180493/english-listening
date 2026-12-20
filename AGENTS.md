@@ -74,7 +74,8 @@ src/
                 courses/{spelling,irregular,loanwords}.ts, lessonTypes.ts, benchmark.ts (+ benchmarkTypes.ts)
   features/     one folder per page: home, review, lessons, decoder, dictation, pairs, drill, shadowing,
                 media, stats (Tiến độ + Báo cáo), listening, checkup, settings, ai (shared AI UI), town,
-                gameLines (Câu trong game: the game's missed lines, apart from Ôn tập)
+                gameLines (Câu trong game, `#/review?view=game`: the game's missed lines and chat sentences, a section of Ôn
+                tập kept out of its count)
     town/         "Thị trấn": TownPage + panels; engine/ (sim, life, page↔stage contract, 2D overlay), three/ (the
                   3D stage: scene/, chars/, offscreen pictures), activities/ (the game loops); TownStage3D with flat=true is the no-3D list
 docs/           design-system.md, declutter-plan.md, review-system.md, courses.md, progress-report.md, ai-providers.md, i18n.md
@@ -89,13 +90,12 @@ public/         icons, manifest, sw.js (service worker, never caches cross-origi
 | Route | Nav label | What |
 |---|---|---|
 | `#/` home | Hôm nay | daily plan, one primary action, listening row, checkup suggestion (under "Xem thêm") |
-| `#/review` | Ôn tập | SRS session: dictation/pairs/chunks/lessons/media/**word cards** (per-word cards for irregular + loanwords, 6 new words/day) |
+| `#/review` | Ôn tập | SRS session: dictation/pairs/chunks/lessons/media/**word cards** (per-word cards for irregular + loanwords, 6 new words/day). `?view=game`: section "Câu trong game", the town/Westbay lines missed and the Nhắn tin sentences (`talk:`/`write:`), kept out of today's count and badge, practised in rounds of 10 in practice context (`features/gameLines/`, docs/review-system.md §14) |
 | `#/lessons` | Bài học | course list → `?course=connected|spelling|irregular|loanwords` → `?id=<lessonId>`. Blocks: text, words (marks `[..]` highlighted letters, `(..)` silent letters, `why` stories), story, quiz types incl. choose / silent-letter |
 | `#/decoder` | Giải mã câu | shows how a sentence is actually spoken; "Nghe" plays it that way (connected), "Rõ từng từ" the written text slowly, "Nghe người thật nói" opens YouGlish |
 | `#/dictation` | Chép chính tả | listen and type; rule-based "Vì sao bạn nghe sai?" + "Hỏi AI"; "Câu của tôi" with "Tạo bằng AI"; counts the plays before each check: "Nghe 1 lần là đúng" in the result, the round summary and Báo cáo (`core/dictation/listens.ts`, docs/progress-report.md §4) |
 | `#/pairs`, `#/drill`, `#/shadowing`, `#/media` | Phân biệt âm, Cụm từ, Nói nhại, Video thật | minimal pairs, chunk flashcards, shadowing, YouTube/local media with transcripts (auto-logs listening time; its dictation measures "nghe 1 lần là đúng" on real speech for lines met for the first time: `features/media/lineListens.ts`, kept apart from the app-voice number) |
-| `#/town` | Thị trấn | a real-time 3D town (three.js, built in code) and Westbay, the city (`?at=city`): residents SAY connected-speech lines, the learner picks meanings, and understanding pays xu that build the town; also episodes, activities, courtship, jobs. Details: docs/town.md; dated state and caveats: docs/state.md. Links: `?talk=`, `?build=`, `?activity=`, `?at=city`. "Nhắn tin" (Chơi menu, `?activity=chat`, a resident's Sổ tay page): text the residents in English through the AI key, mistakes collected quietly into Ôn tập (docs/chat.md). |
-| `#/game-lines` | Câu trong game | the town and Westbay lines missed in the game (`talk:` cards), kept out of Ôn tập (owner 2026-12-19): a list of what is saved and due, rounds of up to 10 typed in practice context (`features/gameLines/`, docs/review-system.md §14) |
+| `#/town` | Thị trấn | a real-time 3D town (three.js, built in code) and Westbay, the city (`?at=city`): residents SAY connected-speech lines, the learner picks meanings, and understanding pays xu that build the town; also episodes, activities, courtship, jobs. Details: docs/town.md; dated state and caveats: docs/state.md. Links: `?talk=`, `?build=`, `?activity=`, `?at=city`. "Nhắn tin" (Chơi menu, `?activity=chat`, a resident's Sổ tay page): text the residents in English through the AI key, mistakes collected quietly into Câu trong game (docs/chat.md). |
 | `#/stats` | Tiến độ | overview; `?view=report` = Báo cáo tiến bộ (4 tuần / 3 tháng / Tất cả, charts, checkup trend, "Nhận xét", AI coach) |
 | `#/listening` | Nhật ký nghe | log real listening (quick add / stopwatch), milestones (10…1000 h), listenGoal |
 | `#/checkup` | (hidden) | Kiểm tra định kỳ: 10 dictation sentences + 4 passages, 6 parallel forms A–F, every 14 days; score = 0.6 × dictation% + 0.4 × comprehension%; audio = connected version, results record `audioMode: 'connected'` (older results = 'standard', compared with a caveat) |

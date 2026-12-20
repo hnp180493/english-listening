@@ -1,4 +1,4 @@
-// "Câu trong game" (#/game-lines): the lines of the town and Westbay the learner missed in the game, kept apart from
+// "Câu trong game" (#/review?view=game): the lines of the town and Westbay the learner missed in the game, kept apart from
 // Ôn tập (core/review/constants GAME_KINDS, owner 2026-12-19). Pure: what the page counts and which lines a round takes.
 
 import type { CardId, ReviewEntry } from '../../core/review/types';

@@ -236,13 +236,13 @@ function ChallengeRow({ now }: { now: number }) {
 
 /**
  * "Lỗi viết hay gặp": a kind of error the AI noticed in several chat messages (Nhắn tin, core/chat/notes), and where
- * to practise it: a lesson when the app has an honest one, else the learner's own sentences in Ôn tập. Labelled as
+ * to practise it: a lesson when the app has an honest one, else the learner's own sentences on "Câu trong game". Labelled as
  * the AI's reading.
  */
 function WritingRow({ tip }: { tip: WritingTip }) {
   const label = tr(CATEGORY_LABEL[tip.cat]);
-  const href = tip.help ? hrefFor(tip.help.route, tip.help.params) : hrefFor('review');
-  const detail = tip.help ? tl`AI thấy ở ${tip.notes} tin nhắn trong 30 ngày · Xem bài ${tr(tip.help.title)}` : tl`AI thấy ở ${tip.notes} tin nhắn trong 30 ngày · Viết lại trong Ôn tập`;
+  const href = tip.help ? hrefFor(tip.help.route, tip.help.params) : hrefFor('review', { view: 'game' });
+  const detail = tip.help ? tl`AI thấy ở ${tip.notes} tin nhắn trong 30 ngày · Xem bài ${tr(tip.help.title)}` : tl`AI thấy ở ${tip.notes} tin nhắn trong 30 ngày · Viết lại trong Câu trong game`;
   return (
     <a className="home-plan-item home-writing" href={href}>
       <span className="home-plan-lead" aria-hidden="true">

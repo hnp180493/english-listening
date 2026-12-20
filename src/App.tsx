@@ -29,7 +29,6 @@ const PAGES = {
   shadowing: lazyPage(() => import('./features/shadowing/ShadowingPage')),
   media: lazyPage(() => import('./features/media/MediaPage')),
   town: lazyPage(withDictionary('town', () => import('./features/town/TownRoute'))),
-  'game-lines': lazyPage(() => import('./features/gameLines/GameLinesPage')),
   stats: lazyPage(() => import('./features/stats/StatsPage')),
   listening: lazyPage(() => import('./features/listening/ListeningPage')),
   checkup: lazyPage(() => import('./features/checkup/CheckupPage')),
@@ -90,10 +89,6 @@ function Page({ id }: { id: RouteId }) {
     }
     case 'town': {
       const C = PAGES.town.current;
-      return <C />;
-    }
-    case 'game-lines': {
-      const C = PAGES['game-lines'].current;
       return <C />;
     }
     case 'stats': {

@@ -129,6 +129,10 @@ const review: Record<string, string> = {
   'Bạn sửa được những chỗ đó chưa?': 'Did you fix those spots?',
   'AI sai, bỏ lỗi này': 'The AI is wrong, drop this one',
   'Một tin bạn đã nhắn, AI thấy có chỗ sửa được': 'A message you sent; the AI noticed something to fix',
+  '{} câu đến lúc luyện lại, không tính vào số mục ôn hôm nay.': '{0} lines ready to practise again, not counted in today\'s review.',
+  '{} câu đã lưu, không tính vào số mục ôn hôm nay.': '{0} lines saved, not counted in today\'s review.',
+  'Luyện câu trong game': 'Practise game lines',
+  'Câu nghe hụt ở thị trấn và Westbay, và câu viết sai trong Nhắn tin, nằm ở mục Câu trong game bên dưới. Chúng không tính vào số mục ôn hôm nay.': 'Lines you missed in the town and Westbay, and sentences you wrote wrong in Texting, are in Game lines below. They don\'t count toward today\'s review.',
 };
 
 export default review;
