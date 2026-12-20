@@ -12,6 +12,9 @@ import { normalizeText } from '../core/dictation/normalize';
 import { PHENOMENA, type Level, type Phenomenon } from '../core/types';
 import { EXAMPLES } from '../features/decoder/examples';
 import { BENCHMARK_FORMS } from './benchmark';
+import { CHECKUP_POOL, POOL_QUESTIONS, POOL_SENTENCES } from './benchmarkPool';
+import { CHECKUP_VOICES } from './checkupVoices';
+import { DRAW_QUESTIONS, DRAW_SENTENCES } from '../core/benchmark';
 import type { BenchmarkFormId } from './benchmarkTypes';
 import { CHUNKS } from './chunks';
 import { LESSONS } from './lessons';
@@ -64,8 +67,10 @@ function englishStrings(o: unknown, out: string[] = []): string[] {
 }
 
 const sentencesOf = (f: (typeof BENCHMARK_FORMS)[number]) => f.sentences;
-const allSentences = BENCHMARK_FORMS.flatMap(sentencesOf);
-const allQuestions = BENCHMARK_FORMS.flatMap((f) => f.questions);
+// every item a test can be drawn from (the six forms and the 2026-12-20 additions): the item rules hold for all
+const allSentences = [...CHECKUP_POOL.sentences];
+const allQuestions = [...CHECKUP_POOL.questions];
+void sentencesOf;
 
 /** Every English line the test speaks: dictation sentences and passage lines. */
 const benchmarkLines: { id: string; text: string }[] = [
@@ -284,7 +289,7 @@ describe('BENCHMARK_FORMS never overlap other content', () => {
   // The lists above are the practice pages. The town, Westbay and every other content module are walked here too, as
   // written, and every built-in spoken text (the clip inventory) against the connected version the test plays: a
   // line heard while playing must not come back in the test and be "understood" from memory (owner, 2026-12-06).
-  const contentModules = import.meta.glob<Record<string, unknown>>(['./**/*.ts', '!./**/*.test.ts', '!./benchmark.ts', '!./benchmarkTypes.ts'], {
+  const contentModules = import.meta.glob<Record<string, unknown>>(['./**/*.ts', '!./**/*.test.ts', '!./benchmark.ts', '!./benchmarkTypes.ts', '!./benchmarkPool.ts', '!./checkupVoices.ts'], {
     eager: true,
   });
   const near = (mine: string[], toks: string[]) => Math.min(mine.length, toks.length) >= 0.8 * Math.max(mine.length, toks.length) && overlap(mine, toks) >= 0.8;
@@ -374,5 +379,46 @@ describe('BENCHMARK_FORMS work with dictation scoring', () => {
       if (typed === s.text) continue;
       expect(align(s.text, typed).score, `${s.id}: "${typed}"`).toBe(1);
     }
+  });
+});
+
+describe('the pool tests are drawn from (2026-12-20)', () => {
+  it('ids are unique and the additions are bP-s… / bP-q…', () => {
+    const ids = [...allSentences, ...allQuestions].map((x) => x.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const s of POOL_SENTENCES) expect(s.id, s.id).toMatch(/^bP-s\d{2,3}$/);
+    for (const q of POOL_QUESTIONS) expect(q.id, q.id).toMatch(/^bP-q\d{1,3}$/);
+  });
+
+  it('holds enough of every level and passages for three draws without a repeat', () => {
+    for (const lv of [1, 2, 3] as const) expect(allSentences.filter((s) => s.level === lv).length, `level ${lv}`).toBeGreaterThanOrEqual(3 * DRAW_SENTENCES[lv]);
+    expect(allQuestions.length).toBeGreaterThanOrEqual(3 * DRAW_QUESTIONS);
+  });
+
+  it('voices are known, one per line, and a talk has two different speakers', () => {
+    const known = Object.keys(CHECKUP_VOICES);
+    for (const s of allSentences) if (s.voice) expect(known, s.id).toContain(s.voice);
+    for (const q of allQuestions) {
+      if (!q.voices) continue;
+      expect(q.voices.length, q.id).toBe(q.lines.length);
+      for (const v of q.voices) expect(known, q.id).toContain(v);
+    }
+  });
+
+  it('the additions are read by several voices, with talks and every kind of question', () => {
+    const sVoices = new Set(POOL_SENTENCES.map((s) => s.voice ?? 'us-f'));
+    expect(sVoices.size).toBeGreaterThanOrEqual(3);
+    const talks = POOL_QUESTIONS.filter((q) => new Set(q.voices ?? []).size >= 2);
+    expect(talks.length).toBeGreaterThanOrEqual(6);
+    const kinds = new Set(POOL_QUESTIONS.map((q) => q.kind ?? 'detail'));
+    for (const k of ['detail', 'gist', 'inference', 'attitude', 'purpose']) expect(kinds, k).toContain(k);
+  });
+});
+
+describe('British and Australian readers', () => {
+  it('never get a line the decoder flaps (the respelling would make them sound American)', () => {
+    const nonUs = (v: string | undefined) => v === 'uk-m' || v === 'au-f';
+    for (const s of allSentences) if (nonUs(s.voice)) expect(typesIn(s.text).has('flap-t'), s.id).toBe(false);
+    for (const q of allQuestions) q.lines.forEach((l, i) => nonUs(q.voices?.[i]) && expect(typesIn(l).has('flap-t'), `${q.id}#${i}`).toBe(false));
   });
 });

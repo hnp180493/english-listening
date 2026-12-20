@@ -8,6 +8,7 @@ import { warpSpot } from '../map/mapGeo';
 import type { TalkSetting } from '../engine/staging';
 import { talkIsFar, TownEngine3D } from './scene/engine3d';
 import { SoftFpsCheck } from '../softStage';
+import { StageResize } from '../StageResize';
 import type { SoftPlace } from '../../../core/town/soft3d';
 
 
@@ -664,6 +665,7 @@ export default function TownStage3D({
         </>
       )}
       {children}
+      <StageResize box={boxRef} />
     </div>
   );
 }

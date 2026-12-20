@@ -1,9 +1,12 @@
-// Pure model of the "Kiểm tra định kỳ" page: the step machine of a test (intro → 10 sentences → 4 passages),
+// Pure model of the "Kiểm tra định kỳ" page: the step machine of a test (intro → sentences → passages; a drawn test
+// has 20 + 8, the old forms A–F 10 + 4),
 // the play-count limit (MAX_PLAYS per item, no slow play), draft resume, and the result-screen helpers.
 // Scoring, storage and comparison live in src/core/benchmark.ts; this file only arranges them for the UI.
 
 import {
   compare,
+  DRAWN_FORM,
+  formFromItems,
   formatDeltaVi,
   MAX_PLAYS,
   type CheckupComparison,
@@ -13,7 +16,7 @@ import {
 import { PHENOMENON_INFO } from '../../core/phenomena';
 import { MIN_TREND_CHECKUPS, SCORE_NOISE, scoreClearGap } from '../../core/progressReport';
 import { PHENOMENA, type Phenomenon } from '../../core/types';
-import type { BenchmarkForm, BenchmarkFormId, BenchmarkQuestion, BenchmarkSentence } from '../../data/benchmarkTypes';
+import type { BenchmarkForm, BenchmarkFormId, BenchmarkPool, BenchmarkQuestion, BenchmarkSentence } from '../../data/benchmarkTypes';
 import { getLang, tl, tr } from '../../i18n';
 
 /** A test in progress: exactly what is stored as the device-local draft (minus savedAt). */
@@ -24,8 +27,33 @@ export const MAX_TYPED = 500;
 export const LINE_PAUSE_MS = 650;
 
 /** A fresh test on the intro screen. `startedAt` is reset when the learner presses "Bắt đầu". */
-export function newTest(form: BenchmarkFormId, now: number, voiceName: string | null): TestState {
-  return { form, startedAt: now, part: 'intro', index: 0, voiceName, dictation: {}, comprehension: {} };
+export function newTest(form: BenchmarkFormId | BenchmarkForm, now: number, voiceName: string | null): TestState {
+  const id = typeof form === 'string' ? form : form.id;
+  const items = typeof form === 'string' || id !== DRAWN_FORM ? undefined : { s: form.sentences.map((x) => x.id), q: form.questions.map((x) => x.id) };
+  return { form: id, startedAt: now, part: 'intro', index: 0, voiceName, dictation: {}, comprehension: {}, ...(items ? { items } : {}) };
+}
+
+/** The form a test (or a draft) is taken on: A–F by id, a drawn one rebuilt from its items. */
+export function formOfTest(s: Pick<TestState, 'form' | 'items'>, forms: readonly BenchmarkForm[], pool: BenchmarkPool): BenchmarkForm | null {
+  if (s.form !== DRAWN_FORM) return forms.find((f) => f.id === s.form) ?? null;
+  if (!s.items) return null;
+  const f = formFromItems(pool, s.items);
+  return f.sentences.length && f.questions.length ? f : null;
+}
+
+/** "Đề A" for a fixed form, "Đề rút ngẫu nhiên" for a drawn test. */
+export function formName(id: BenchmarkFormId): string {
+  return id === DRAWN_FORM ? tr('Đề rút ngẫu nhiên') : tl`Đề ${id}`;
+}
+
+/** About how long a test takes (minutes): measured ~6 min for 10 sentences + 4 passages (owner, 2026-12-20). */
+export function minutesOf(form: Pick<BenchmarkForm, 'sentences' | 'questions'>): number {
+  return Math.max(5, Math.round(form.sentences.length * 0.35 + form.questions.length * 0.65));
+}
+
+/** Points one passage question is worth in a test with `total` of them (40 of the 100 points are comprehension). */
+export function pointsPerQuestion(total: number): number {
+  return total > 0 ? Math.round(40 / total) : 0;
 }
 
 /** Intro → first sentence. The duration is counted from here. */
@@ -196,9 +224,9 @@ export function playLabel(used: number, playing: boolean): string {
  * A stored draft → a test to resume, or null when it cannot be resumed: unknown form, still on the intro
  * (nothing done yet). Answers to ids outside the form are dropped; the index and play counts are clamped.
  */
-export function resumeDraft(draft: CheckupDraft | null, forms: readonly BenchmarkForm[]): TestState | null {
+export function resumeDraft(draft: CheckupDraft | null, forms: readonly BenchmarkForm[], pool: BenchmarkPool = { sentences: [], questions: [] }): TestState | null {
   if (!draft || draft.part === 'intro') return null;
-  const form = forms.find((f) => f.id === draft.form);
+  const form = formOfTest(draft, forms, pool);
   if (!form) return null;
   const sIds = new Set(form.sentences.map((x) => x.id));
   const qIds = new Set(form.questions.map((x) => x.id));
@@ -222,7 +250,16 @@ export function resumeDraft(draft: CheckupDraft | null, forms: readonly Benchmar
       index = 0;
     } else index = Math.max(0, max - 1);
   }
-  return { form: form.id, startedAt: draft.startedAt, part, index, voiceName: draft.voiceName, dictation, comprehension };
+  return {
+    form: form.id,
+    startedAt: draft.startedAt,
+    part,
+    index,
+    voiceName: draft.voiceName,
+    dictation,
+    comprehension,
+    ...(form.id === DRAWN_FORM ? { items: { s: form.sentences.map((x) => x.id), q: form.questions.map((x) => x.id) } } : {}),
+  };
 }
 
 // ───────────────────────── option order ─────────────────────────
@@ -302,7 +339,7 @@ export function comparisonSummary(info: { cmp: CheckupComparison; first: Checkup
     s =
       count < MIN_TREND_CHECKUPS
         ? tl`Mới có ${count} lần đo (${from} → ${to}), chưa đủ để nói điểm tăng hay giảm: hai lần đo của cùng một người có thể lệch cỡ ${SCORE_NOISE} điểm chỉ do đề hoặc may rủi.`
-        : tl`Điểm chưa thay đổi rõ so với lần đầu (${from} → ${to}): mỗi câu nghe hiểu là 10 điểm, nên chênh từ ${gap} điểm trở xuống có thể chỉ do đề hoặc may rủi.`;
+        : tl`Điểm chưa thay đổi rõ so với lần đầu (${from} → ${to}): mỗi câu nghe hiểu là ${pointsPerQuestion(cmp.latest.comprehension.total)} điểm, nên chênh từ ${gap} điểm trở xuống có thể chỉ do đề hoặc may rủi.`;
   else if (d > 0) s = tl`Điểm tăng từ ${from} lên ${to} so với lần đầu.`;
   else s = tl`Điểm thấp hơn lần đầu (${from} → ${to}). Một lần thấp chưa nói lên nhiều: đề khác, lúc mệt cũng làm điểm dao động.`;
   // The previous test, when it points the other way (the table below has the numbers).
@@ -313,6 +350,8 @@ export function comparisonSummary(info: { cmp: CheckupComparison; first: Checkup
   if (count < MIN_TREND_CHECKUPS && Math.abs(d) > gap) s += tl` Mới có ${count} lần, cần khoảng ${MIN_TREND_CHECKUPS} lần mới chắc được xu hướng.`;
   // once only: the first test used the older standard reading, the previous one already the connected one
   if (cmp.firstAudioModeDiffers) s += tr(' Lần đầu dùng giọng đọc chuẩn (rõ từng từ, dễ hơn), nên so với lần đầu chỉ để tham khảo.');
+  // once only: the first test was a fixed short form, the previous one already drawn
+  if (cmp.firstVersionDiffers) s += tr(' Lần đầu là bài ngắn kiểu cũ (một giọng, 10 câu + 4 đoạn), nên so với lần đầu chỉ để tham khảo.');
   return s;
 }
 

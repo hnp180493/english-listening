@@ -408,7 +408,7 @@ SpokenSentence, HomePage, PhenomenaGuide), the expression is copied with a comme
 | source | what is covered |
 |---|---|
 | dictation | "Nghe" / "Chậm" (connected), "Rõ từng từ" (careful), every annotation "Nghe", "Từng cụm" chunks |
-| checkup | every sentence and passage line (connected, authored `say` / `say[]` applied) |
+| checkup | every sentence and passage line (connected, authored `say` / `say[]` applied); since 2026-12-20 the pool additions `bP-…` in their reader's voice (`data/checkupVoices.ts`: Puck, Charon light British, Aoede light Australian; the A–F items stay Kore) |
 | lesson | course `connected` example cards (connected + careful + segment ▶ when shown), compare cards, quiz items before and after answering. Other courses: careful buttons only (their "Nghe" is mode-less) |
 | chunk | chunk `ttsText`, the example sentence (connected), the citation form (careful) |
 | shadowing | the model (connected), "Rõ từng từ", every "Từng cụm" step, the whole-sentence step, annotation ▶ |

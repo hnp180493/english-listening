@@ -5,7 +5,7 @@ import { CHECKUP_CADENCE_DAYS, checkupDue, MAX_PLAYS, RETAKE_WINDOW_DAYS, shortV
 import { hrefFor } from '../../core/nav';
 import { ttsSupported } from '../../core/tts';
 import type { BenchmarkForm } from '../../data/benchmarkTypes';
-import { dateVi } from './checkupModel';
+import { dateVi, formName, minutesOf } from './checkupModel';
 import { tl } from '../../i18n';
 
 const SHOWN = 6;
@@ -38,7 +38,7 @@ export default function CheckupIntro({
       <section className="card ck-intro" aria-labelledby="ck-intro-title">
         <div className="ck-intro-head">
           <h2 id="ck-intro-title">{results.length ? 'Kiểm tra lại' : 'Bài kiểm tra đầu vào'}</h2>
-          {form && <span className="meta">Đề {form.id} · khoảng 10 phút</span>}
+          {form && <span className="meta">{tl`${formName(form.id)} · khoảng ${minutesOf(form)} phút`}</span>}
         </div>
 
         <ul className="ck-parts">
@@ -47,7 +47,7 @@ export default function CheckupIntro({
               <Icon icon={PencilLine} size={18} />
             </span>
             <span>
-              <b>Phần 1 · Chép chính tả.</b> Nghe 10 câu, gõ lại.
+              <b>Phần 1 · Chép chính tả.</b> {tl`Nghe ${form?.sentences.length ?? 20} câu, gõ lại.`}
             </span>
           </li>
           <li>
@@ -55,7 +55,7 @@ export default function CheckupIntro({
               <Icon icon={Headphones} size={18} />
             </span>
             <span>
-              <b>Phần 2 · Nghe hiểu.</b> 4 đoạn ngắn, mỗi đoạn một câu hỏi.
+              <b>Phần 2 · Nghe hiểu.</b> {tl`${form?.questions.length ?? 8} đoạn ngắn (có đoạn là hai người nói chuyện), mỗi đoạn một câu hỏi.`}
             </span>
           </li>
         </ul>
@@ -126,7 +126,7 @@ export default function CheckupIntro({
                   <span className="list-row-body">
                     <span className="list-row-title">
                       <span className="list-row-text">
-                        {dateVi(r.at)} · Đề {r.form}
+                        {dateVi(r.at)} · {formName(r.form)}
                       </span>
                     </span>
                     <span className="list-row-meta">
@@ -150,16 +150,16 @@ export default function CheckupIntro({
         </summary>
         <div className="stack-sm prose ck-how">
           <p>
-            Luyện hằng ngày khó thấy mình tiến bộ. Cứ khoảng 2 tuần làm một bài ngắn với câu mới (không có trong phần luyện), bạn có một con số để so
+            Luyện hằng ngày khó thấy mình tiến bộ. Cứ khoảng 2 tuần làm một bài với câu mới (không có trong phần luyện), bạn có một con số để so
             sánh với chính mình.
           </p>
           <p>
-            Điểm = 60% số từ chép đúng + 40% số câu hỏi trả lời đúng. Có 6 đề tương đương (A–F), mỗi lần làm đề lâu chưa gặp nhất để không nhớ đáp án.
+            Điểm = 60% số từ chép đúng + 40% số câu hỏi trả lời đúng. Mỗi lần, đề được rút ngẫu nhiên từ một kho câu, ưu tiên câu bạn chưa nghe hoặc nghe lâu nhất, nên không nhớ được đáp án. Câu được đọc bằng vài giọng khác nhau (Mỹ, Anh, Úc; nam và nữ), như nghe người thật.
           </p>
           <p>
-            Nên dùng cùng một giọng đọc cho mọi lần (lần này: {voice ?? 'giọng mặc định'}): đổi giọng thì điểm khó so sánh. Mỗi câu nghe hiểu là 10
-            điểm, nên chênh khoảng 10 điểm giữa hai lần có thể chỉ do đề; cần vài lần mới thấy xu hướng. Bài kiểm tra không tính vào lượt luyện hay
-            lịch ôn tập.
+            Mỗi câu nghe hiểu là 5 điểm, nên chênh dưới khoảng 10–15 điểm giữa hai lần có thể chỉ do đề; cần vài lần mới thấy xu hướng. Điểm này đo khả
+            năng nghe giọng máy đọc câu soạn sẵn, thường cao hơn khi nghe người thật ngoài đời (nói nhanh hơn, có tiếng ồn). Bài kiểm tra không tính
+            vào lượt luyện hay lịch ôn tập.
           </p>
         </div>
       </details>

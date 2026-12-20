@@ -1835,6 +1835,56 @@
   margin: 0;
 }
 
+/* the size the learner dragged the stage to (StageResize, core/town/stageSize.ts): wide screens only, never in full
+ * screen; centred on the page column, so a wider stage grows out into the empty sides */
+.town-resize {
+  display: none;
+}
+@media (min-width: 721px) {
+  .town-stage[data-sized]:not(.is-full) {
+    width: var(--town-w);
+    height: var(--town-h);
+    left: calc((100% - var(--town-w)) / 2);
+  }
+  .town-resize {
+    display: block;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 0 0 var(--radius-lg) 0;
+    background:
+      linear-gradient(135deg, transparent 52%, var(--text-muted) 52%, var(--text-muted) 58%, transparent 58%),
+      linear-gradient(135deg, transparent 70%, var(--text-muted) 70%, var(--text-muted) 76%, transparent 76%);
+    opacity: 0.55;
+    cursor: nwse-resize;
+    touch-action: none;
+  }
+  .town-resize:hover,
+  .town-resize:focus-visible,
+  .town-stage.is-resizing .town-resize {
+    opacity: 1;
+  }
+  .town-resize:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .town-stage.is-full .town-resize {
+    display: none;
+  }
+  /* while dragging, nothing under the pointer takes it (the canvas would walk the player) */
+  .town-stage.is-resizing {
+    user-select: none;
+  }
+  .town-stage.is-resizing > :not(.town-resize) {
+    pointer-events: none;
+  }
+}
+
 /* ───────────────────────── small screens ───────────────────────── */
 
 @media (max-width: 720px) {

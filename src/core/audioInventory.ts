@@ -30,6 +30,8 @@ import { PHENOMENON_INFO } from './phenomena';
 import { annotationPlayback, CAREFUL_STYLE, carefulPlan, compareCarefulPlan, CONNECTED_STYLE, connectedPlan, connectedText, sayOf, segmentPlayback, writtenText } from './playback';
 import type { Chunk, DecodeResult, Sentence, SpokenSegment } from './types';
 import { BENCHMARK_FORMS } from '../data/benchmark';
+import { POOL_QUESTIONS, POOL_SENTENCES } from '../data/benchmarkPool';
+import { checkupClipVoice } from '../data/checkupVoices';
 import type { BenchmarkForm } from '../data/benchmarkTypes';
 import { CHUNKS } from '../data/chunks';
 import type { Lesson, LessonExample } from '../data/lessonTypes';
@@ -222,7 +224,8 @@ export function defaultInventoryContent(): InventoryContent {
     sentences: SENTENCES,
     chunks: CHUNKS,
     lessons: LESSONS,
-    forms: BENCHMARK_FORMS,
+    // the six first forms and the items added to the pool on 2026-12-20 (drawn tests: core/benchmark drawCheckup)
+    forms: [...BENCHMARK_FORMS, { id: 'R', sentences: POOL_SENTENCES, questions: POOL_QUESTIONS }],
     pairs: PAIR_SETS,
     decoderExamples: EXAMPLES.slice(0, EXAMPLES_SHOWN),
     exampleSay: EXAMPLE_SAY,
@@ -454,8 +457,9 @@ function addLessons(c: Collector, lessons: readonly Lesson[]): void {
 function addCheckup(c: Collector, forms: readonly BenchmarkForm[]): void {
   for (const form of forms) {
     // CheckupTest / CheckupResultView → useCheckupAudio().play → connectedLines(lines, say), one clip per line
-    for (const s of form.sentences) connectedLines([s.text], sayOf(s)).forEach((t) => c.add('checkup', s.id, 'main', 'connected', t));
-    for (const q of form.questions) connectedLines(q.lines, q.say).forEach((t, i) => c.add('checkup', `${q.id}#line${i}`, 'main', 'connected', t));
+    // each in its reader's voice (data/checkupVoices: absent = the default voice, the clips made before 2026-12-20)
+    for (const s of form.sentences) connectedLines([s.text], sayOf(s)).forEach((t) => c.add('checkup', s.id, 'main', 'connected', t, false, checkupClipVoice(s.voice)));
+    for (const q of form.questions) connectedLines(q.lines, q.say).forEach((t, i) => c.add('checkup', `${q.id}#line${i}`, 'main', 'connected', t, false, checkupClipVoice(q.voices?.[i])));
   }
 }
 

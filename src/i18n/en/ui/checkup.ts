@@ -23,7 +23,7 @@ const checkup: Record<string, string> = {
   '· Đề': '· Form',
   '% · nghe hiểu': '% · comprehension',
   'Vì sao nên kiểm tra định kỳ?': 'Why take a checkup now and then?',
-  'Luyện hằng ngày khó thấy mình tiến bộ. Cứ khoảng 2 tuần làm một bài ngắn với câu mới (không có trong phần luyện), bạn có một con số để so sánh với chính mình.': 'Day-to-day practice makes progress hard to see. A short test every 2 weeks or so, with new sentences (not in the practice), gives you a number to compare with yourself.',
+  'Luyện hằng ngày khó thấy mình tiến bộ. Cứ khoảng 2 tuần làm một bài với câu mới (không có trong phần luyện), bạn có một con số để so sánh với chính mình.': 'Day-to-day practice makes progress hard to see. A test every 2 weeks or so, with new sentences (not in the practice), gives you a number to compare with yourself.',
   'Điểm = 60% số từ chép đúng + 40% số câu hỏi trả lời đúng. Có 6 đề tương đương (A–F), mỗi lần làm đề lâu chưa gặp nhất để không nhớ đáp án.': 'Score = 60% of words typed correctly + 40% of questions answered correctly. There are 6 equivalent forms (A–F); each time you get the one you have not seen for longest, so you don’t remember the answers.',
   'Nên dùng cùng một giọng đọc cho mọi lần (lần này:': 'Use the same voice every time (this time:',
   'giọng mặc định': 'the default voice',
@@ -90,6 +90,17 @@ const checkup: Record<string, string> = {
   'Bỏ bài đang làm? Các câu trả lời sẽ không được lưu.': 'Quit this test? Your answers won’t be saved.',
   'Làm tiếp': 'Keep going',
   'Mới có {} lần đo ({} → {}), chưa đủ để nói điểm tăng hay giảm: hai lần đo của cùng một người có thể lệch cỡ {} điểm chỉ do đề hoặc may rủi.': 'Only {0} tests so far ({1} → {2}), not enough to say the score went up or down: two tests of the same person can differ by about {3} points just from the form or luck.',
+  'Nghe {} câu, gõ lại.': 'Listen to {0} sentences and type them.',
+  '{} đoạn ngắn (có đoạn là hai người nói chuyện), mỗi đoạn một câu hỏi.': '{0} short passages (some are two people talking), one question each.',
+  'Điểm = 60% số từ chép đúng + 40% số câu hỏi trả lời đúng. Mỗi lần, đề được rút ngẫu nhiên từ một kho câu, ưu tiên câu bạn chưa nghe hoặc nghe lâu nhất, nên không nhớ được đáp án. Câu được đọc bằng vài giọng khác nhau (Mỹ, Anh, Úc; nam và nữ), như nghe người thật.': 'Score = 60% of the words typed right + 40% of the questions answered right. Each time, the test is drawn at random from a pool of items, favouring the ones you have not heard or heard longest ago, so you can\'t remember the answers. Items are read by several voices (American, British, Australian; men and women), as with real people.',
+  'Mỗi câu nghe hiểu là 5 điểm, nên chênh dưới khoảng 10–15 điểm giữa hai lần có thể chỉ do đề; cần vài lần mới thấy xu hướng. Điểm này đo khả năng nghe giọng máy đọc câu soạn sẵn, thường cao hơn khi nghe người thật ngoài đời (nói nhanh hơn, có tiếng ồn). Bài kiểm tra không tính vào lượt luyện hay lịch ôn tập.': 'Each comprehension question is worth 5 points, so a gap under about 10–15 points between two tests may be down to the test itself; it takes a few tests to see a trend. This score measures how well you understand a machine voice reading written sentences, usually higher than with real people (faster, with noise). The checkup does not count as practice or touch your review schedule.',
+  'Đề rút ngẫu nhiên': 'Randomly drawn test',
+  'Đề {}': 'Form {0}',
+  'Điểm chưa thay đổi rõ so với lần đầu ({} → {}): mỗi câu nghe hiểu là {} điểm, nên chênh từ {} điểm trở xuống có thể chỉ do đề hoặc may rủi.': 'The score has not clearly changed since the first test ({0} → {1}): each comprehension question is worth {2} points, so a gap of {3} points or less may be down to the test or luck.',
+  'Lần đầu là bài ngắn kiểu cũ (một giọng, 10 câu + 4 đoạn), nên so với lần đầu chỉ để tham khảo.': 'The first test was the old short kind (one voice, 10 sentences + 4 passages), so the comparison with it is only a rough guide.',
+  'Bài nghe để đo tiến bộ.': 'A listening test to measure progress.',
+  'Cách kiểm tra đã đổi: bài dài gấp đôi, nhiều giọng và có hội thoại. Điểm lần này không so trực tiếp được với các lần làm bài kiểu cũ.': 'The checkup has changed: twice as long, several voices and conversations. This score can\'t be compared directly with tests of the old kind.',
+  'Gemini (nhiều giọng)': 'Gemini (several voices)',
 };
 
 export default checkup;

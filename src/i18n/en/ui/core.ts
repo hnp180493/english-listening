@@ -250,6 +250,11 @@ const core: Record<string, string> = {
   'Bản đồ': 'Map',
   'Thân mật': 'Affection',
   'Xoay đồ trong nhà': 'Turn furniture at home',
+  'Khoảng 12 phút · nghe ở tốc độ tự nhiên': 'About 12 minutes · natural speed',
+  '{} ngày từ lần trước · khoảng 12 phút': '{0} days since the last one · about 12 minutes',
+  'Cách kiểm tra đã đổi (bài dài gấp đôi, nhiều giọng, có hội thoại), nên điểm kiểu mới không so trực tiếp được với kiểu cũ.': 'The checkup has changed (twice as long, several voices, conversations), so scores of the new kind can\'t be compared directly with the old kind.',
+  'Chưa có bài kiểm tra định kỳ. Làm bài đầu tiên (khoảng 12 phút) để có mốc so sánh.': 'No checkup yet. Take the first one (about 12 minutes) to have a baseline.',
+  'Chưa có bài kiểm tra định kỳ: làm bài đầu tiên (khoảng 12 phút) để có mốc so sánh.': 'No checkup yet: take the first one (about 12 minutes) to have a baseline.',
 };
 
 export default core;

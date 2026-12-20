@@ -85,6 +85,7 @@ const shell: Record<string, string> = {
   'Nghe cụm {}': 'Hear the chunk {0}',
   '8 câu khó của tuần, giữ điểm cao nhất': 'This week\'s 8 hard sentences, keep your best score',
   'Quay về Daily English': 'Back to Daily English',
+  'Bài nghe khoảng 12 phút để đo tiến bộ': 'About a 12-minute listening test to measure progress',
 };
 
 export default shell;

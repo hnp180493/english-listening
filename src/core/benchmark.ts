@@ -1,5 +1,6 @@
 // "Kiểm tra định kỳ": scoring, results store, form rotation and cadence of the periodic listening check.
-// Content: src/data/benchmark.ts (BENCHMARK_FORMS). Types: src/data/benchmarkTypes.ts. See docs/progress-report.md.
+// Content: src/data/benchmark.ts (BENCHMARK_FORMS, the six first forms) and src/data/benchmarkPool.ts (CHECKUP_POOL:
+// every item a test is drawn from since 2026-12-20, drawCheckup). Types: src/data/benchmarkTypes.ts. See docs/progress-report.md.
 //
 // Rules of the test (the UI enforces them): natural speed (rate 1), each item played at most MAX_PLAYS times, no
 // slow playback, no hints. Nothing here calls recordAttempt / recordReview: a checkup measures, it is not practice.
@@ -13,7 +14,7 @@
 // tests only; an unfinished test lives in KEYS.checkupDraft (device-local) so a reload can resume it.
 
 import { useSyncExternalStore } from 'react';
-import type { BenchmarkForm, BenchmarkFormId, BenchmarkQuestion, BenchmarkSentence } from '../data/benchmarkTypes';
+import type { BenchmarkForm, BenchmarkFormId, BenchmarkPool, BenchmarkQuestion, BenchmarkSentence } from '../data/benchmarkTypes';
 import { decode } from './decoder';
 import { align } from './dictation/align';
 import { classify } from './dictation/classify';
@@ -46,6 +47,22 @@ export const COMPREHENSION_WEIGHT = 0.4;
 /** An unfinished test older than this is not offered for resuming. */
 export const DRAFT_TTL_MS = 24 * 3_600_000;
 export const FORM_IDS: readonly BenchmarkFormId[] = ['A', 'B', 'C', 'D', 'E', 'F'];
+/** A test drawn from the pool (drawCheckup), since 2026-12-20. */
+export const DRAWN_FORM: BenchmarkFormId = 'R';
+/** Sentences of a drawn test per level (20 in all: twice the A–F forms, so one slip weighs half as much). */
+export const DRAW_SENTENCES: Readonly<Record<1 | 2 | 3, number>> = { 1: 6, 2: 8, 3: 6 };
+/** Passages (one question each) of a drawn test: each is 5 points of the score instead of 10. */
+export const DRAW_QUESTIONS = 8;
+/**
+ * The way a result was measured. 1: a fixed form A–F (10 sentences + 4 passages, one voice). 2: a drawn test (20 + 8,
+ * several voices and two-person talks). Scores across the two are a different condition, like a voice change.
+ */
+export type CheckupVersion = 1 | 2;
+
+/** Version of a saved result: 1 for results without the field. */
+export function checkupVersionOf(r: object): CheckupVersion {
+  return (r as { version?: unknown }).version === 2 ? 2 : 1;
+}
 
 export interface DictationItemResult {
   id: string; // BenchmarkSentence id
@@ -72,6 +89,8 @@ export interface CheckupResult {
   audioMode?: 'connected';
   /** The learner had already heard this form in a test they left ("Bỏ bài"): the score may read high, like a repeat. */
   seenBefore?: true;
+  /** 2 = drawn from the pool (form 'R'); absent = 1 (checkupVersionOf). */
+  version?: 2;
   rate: 1;
   dictation: {
     words: number; // Σ totalWords
@@ -95,7 +114,7 @@ export interface CheckupResult {
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const nonNeg = (v: unknown): number => (finite(v) && v > 0 ? Math.floor(v) : 0);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isFormId = (v: unknown): v is BenchmarkFormId => typeof v === 'string' && (FORM_IDS as readonly string[]).includes(v);
+const isFormId = (v: unknown): v is BenchmarkFormId => v === DRAWN_FORM || (typeof v === 'string' && (FORM_IDS as readonly string[]).includes(v));
 
 export function emptyByPhenomenon(): Record<Phenomenon, { seen: number; missed: number }> {
   const out = {} as Record<Phenomenon, { seen: number; missed: number }>;
@@ -268,6 +287,7 @@ export function buildCheckupResult(input: BuildResultInput): CheckupResult {
     voiceName: typeof input.voiceName === 'string' && input.voiceName ? input.voiceName.slice(0, 200) : null,
     audioMode: CHECKUP_AUDIO_MODE,
     ...(input.seenBefore ? { seenBefore: true as const } : {}),
+    ...(input.form.id === DRAWN_FORM ? { version: 2 as const } : {}),
     rate: CHECKUP_RATE,
     dictation: { words: d.words, correct: d.correct, extra: d.extra, pct: d.pct, items: d.items },
     comprehension: { correct: c.correct, total: c.total, pct: c.pct, items: c.items },
@@ -331,6 +351,7 @@ export function sanitizeResult(raw: unknown): CheckupResult | null {
     voiceName: typeof raw.voiceName === 'string' && raw.voiceName ? raw.voiceName.slice(0, 200) : null,
     ...(raw.audioMode === 'connected' ? { audioMode: 'connected' as const } : {}),
     ...(raw.seenBefore === true ? { seenBefore: true as const } : {}),
+    ...(raw.version === 2 ? { version: 2 as const } : {}),
     rate: CHECKUP_RATE,
     dictation: { words, correct, extra, pct: dPct, items: dItems },
     comprehension: { correct: cCorrect, total, pct: cPct, items: cItems },
@@ -370,6 +391,72 @@ export function nextForm<F extends Pick<BenchmarkForm, 'id'>>(
   const never = forms.find((f) => !last.has(f.id));
   if (never) return never;
   return forms.reduce((best, f) => ((last.get(f.id) ?? 0) < (last.get(best.id) ?? 0) ? f : best));
+}
+
+/** Ids of the items a result used (its sentences, then its passages), in the order they were asked. */
+export function resultItemIds(r: Pick<CheckupResult, 'dictation' | 'comprehension'>): { s: string[]; q: string[] } {
+  return { s: r.dictation.items.map((i) => i.id), q: r.comprehension.items.map((i) => i.id) };
+}
+
+/**
+ * When each item was last heard: in a finished test (any form: A–F items are in the pool too) or in a test the
+ * learner left after listening. Items never heard are absent.
+ */
+export function itemsLastHeard(
+  results: readonly Pick<CheckupResult, 'at' | 'dictation' | 'comprehension'>[],
+  abandoned: readonly AbandonedForm[] = [],
+  forms: readonly BenchmarkForm[] = [],
+): Map<string, number> {
+  const last = new Map<string, number>();
+  const note = (id: string, at: number) => last.set(id, Math.max(last.get(id) ?? -Infinity, at));
+  for (const r of results) {
+    const ids = resultItemIds(r);
+    for (const id of [...ids.s, ...ids.q]) note(id, r.at);
+  }
+  for (const a of abandoned) {
+    const ids = a.items ?? (forms.find((f) => f.id === a.form)?.sentences.map((x) => x.id) ?? []).concat(forms.find((f) => f.id === a.form)?.questions.map((x) => x.id) ?? []);
+    for (const id of ids) note(id, a.at);
+  }
+  return last;
+}
+
+/**
+ * The next test, drawn from the pool: per level DRAW_SENTENCES sentences and DRAW_QUESTIONS passages, the items heard
+ * least recently first (never heard before anything heard), ties broken by `rand`. Sentences are asked from easy to
+ * hard (level 1, 2, 3, shuffled within a level, as in the fixed forms); passages in the drawn order. When the pool runs
+ * out of unheard items the oldest heard ones come back (isRepeatForm then flags the test).
+ */
+export function drawCheckup(pool: BenchmarkPool, lastHeard: ReadonlyMap<string, number>, rand: () => number = Math.random): BenchmarkForm {
+  const pick = <T extends { id: string }>(items: readonly T[], n: number): T[] => {
+    const keyed = items.map((it) => ({ it, at: lastHeard.get(it.id) ?? -Infinity, r: rand() }));
+    keyed.sort((a, b) => a.at - b.at || a.r - b.r);
+    return keyed.slice(0, n).map((k) => k.it);
+  };
+  const shuffle = <T,>(items: T[]): T[] =>
+    items
+      .map((it) => ({ it, r: rand() }))
+      .sort((a, b) => a.r - b.r)
+      .map((k) => k.it);
+  const sentences = ([1, 2, 3] as const).flatMap((lv) => shuffle(pick(pool.sentences.filter((x) => x.level === lv), DRAW_SENTENCES[lv])));
+  return { id: DRAWN_FORM, sentences, questions: shuffle(pick(pool.questions, DRAW_QUESTIONS)) };
+}
+
+/** A drawn test rebuilt from its item ids (an id no longer in the pool is left out). */
+export function formFromItems(pool: BenchmarkPool, ids: { s: readonly string[]; q: readonly string[] }): BenchmarkForm {
+  const s = new Map(pool.sentences.map((x) => [x.id, x]));
+  const q = new Map(pool.questions.map((x) => [x.id, x]));
+  return {
+    id: DRAWN_FORM,
+    sentences: ids.s.map((id) => s.get(id)).filter((x): x is BenchmarkSentence => !!x),
+    questions: ids.q.map((id) => q.get(id)).filter((x): x is BenchmarkQuestion => !!x),
+  };
+}
+
+/** The form a result was taken on: A–F by its id, a drawn test from its items. null when it cannot be rebuilt. */
+export function formOfResult(r: Pick<CheckupResult, 'form' | 'dictation' | 'comprehension'>, forms: readonly BenchmarkForm[], pool: BenchmarkPool): BenchmarkForm | null {
+  if (r.form !== DRAWN_FORM) return forms.find((f) => f.id === r.form) ?? null;
+  const f = formFromItems(pool, resultItemIds(r));
+  return f.sentences.length || f.questions.length ? f : null;
 }
 
 export interface CheckupDue {
@@ -426,6 +513,10 @@ export interface CheckupComparison {
    * Said once, quietly ("lần đầu dùng giọng đọc chuẩn"), not as the full caveat on every later checkup.
    */
   firstAudioModeDiffers: boolean;
+  /** The way of measuring (checkupVersionOf) differs from the test compared against just before (as audioModeChanged). */
+  versionChanged: boolean;
+  /** Only the FIRST compared test was measured the other way (a quieter note). */
+  firstVersionDiffers: boolean;
   phenomena: PhenomenonChange[]; // first vs latest, phenomena seen in either, PHENOMENA order
 }
 
@@ -462,7 +553,12 @@ export function compare(first: CheckupResult, prev: CheckupResult | null, latest
       });
     }
   }
-  const voiceChanged = !isBaseline && ((p !== null && p.voiceName !== latest.voiceName) || first.voiceName !== latest.voiceName);
+  const ver = checkupVersionOf(latest);
+  const firstVerDiffers = !isBaseline && checkupVersionOf(first) !== ver;
+  const versionChanged = !isBaseline && (p !== null ? checkupVersionOf(p) !== ver : firstVerDiffers);
+  // a drawn test has several voices by design: its voice line is compared only with another drawn test
+  const sameVoice = (a: CheckupResult) => a.voiceName === latest.voiceName || checkupVersionOf(a) !== ver;
+  const voiceChanged = !isBaseline && ((p !== null && !sameVoice(p)) || !sameVoice(first));
   const mode = audioModeOf(latest);
   const firstDiffers = !isBaseline && audioModeOf(first) !== mode;
   const audioModeChanged = !isBaseline && (p !== null ? audioModeOf(p) !== mode : firstDiffers);
@@ -474,6 +570,8 @@ export function compare(first: CheckupResult, prev: CheckupResult | null, latest
     voiceChanged,
     audioModeChanged,
     firstAudioModeDiffers: firstDiffers && !audioModeChanged,
+    versionChanged,
+    firstVersionDiffers: firstVerDiffers && !versionChanged,
     phenomena,
   };
 }
@@ -595,7 +693,11 @@ export interface CheckupDraft {
   voiceName: string | null;
   dictation: Record<string, DictationAnswer>;
   comprehension: Record<string, ComprehensionAnswer>;
+  /** A drawn test ('R'): its items, in order (the form is rebuilt from the pool: formFromItems). */
+  items?: { s: string[]; q: string[] };
 }
+
+const idList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x).slice(0, 60) : []);
 
 function sanitizeDraft(raw: unknown, now: number): CheckupDraft | null {
   if (!isObj(raw) || !isFormId(raw.form) || !finite(raw.startedAt) || !finite(raw.savedAt)) return null;
@@ -622,6 +724,7 @@ function sanitizeDraft(raw: unknown, now: number): CheckupDraft | null {
     voiceName: typeof raw.voiceName === 'string' ? raw.voiceName.slice(0, 200) : null,
     dictation,
     comprehension,
+    ...(raw.form === DRAWN_FORM && isObj(raw.items) ? { items: { s: idList(raw.items.s), q: idList(raw.items.q) } } : {}),
   };
 }
 
@@ -664,16 +767,28 @@ export function trendCheckups<R extends Pick<CheckupResult, 'at'>>(results: read
  * shown afterwards), or a test of that form they left after listening (seenBefore).
  */
 export function isRepeatForm(
-  results: readonly Pick<CheckupResult, 'id' | 'at' | 'form'>[],
-  result: Pick<CheckupResult, 'id' | 'at' | 'form'> & { seenBefore?: true },
+  results: readonly (Pick<CheckupResult, 'id' | 'at' | 'form'> & Partial<Pick<CheckupResult, 'dictation' | 'comprehension'>>)[],
+  result: Pick<CheckupResult, 'id' | 'at' | 'form'> & Partial<Pick<CheckupResult, 'dictation' | 'comprehension'>> & { seenBefore?: true },
 ): boolean {
-  return result.seenBefore === true || results.some((r) => r.id !== result.id && r.form === result.form && r.at < result.at);
+  if (result.seenBefore === true) return true;
+  const earlier = results.filter((r) => r.id !== result.id && r.at < result.at);
+  if (result.form !== DRAWN_FORM || !result.dictation || !result.comprehension) return earlier.some((r) => r.form === result.form);
+  // a drawn test: a repeat when a quarter or more of its items were heard in an earlier finished test
+  const mine = resultItemIds({ dictation: result.dictation, comprehension: result.comprehension });
+  const all = [...mine.s, ...mine.q];
+  const heard = new Set(earlier.flatMap((r) => (r.dictation && r.comprehension ? [...resultItemIds({ dictation: r.dictation, comprehension: r.comprehension }).s, ...resultItemIds({ dictation: r.dictation, comprehension: r.comprehension }).q] : [])));
+  return all.length > 0 && all.filter((id) => heard.has(id)).length / all.length >= REPEAT_SHARE;
 }
+
+/** A drawn test counts as a repeat from this share of items heard before. */
+export const REPEAT_SHARE = 0.25;
 
 /** A form the learner heard in a test they then left ("Bỏ bài"). Device-local (KEYS.checkupAbandoned). */
 export interface AbandonedForm {
   form: BenchmarkFormId;
   at: number;
+  /** A drawn test: the items it held (sentences then passages). */
+  items?: string[];
 }
 
 /** At most this many left tests are remembered (oldest dropped). */
@@ -684,7 +799,7 @@ export function parseAbandoned(raw: unknown): AbandonedForm[] {
   return raw
     .filter(isObj)
     .filter((x) => typeof x.form === 'string' && finite(x.at))
-    .map((x) => ({ form: x.form as BenchmarkFormId, at: x.at as number }))
+    .map((x) => ({ form: x.form as BenchmarkFormId, at: x.at as number, ...(Array.isArray(x.items) ? { items: idList(x.items) } : {}) }))
     .slice(-MAX_ABANDONED);
 }
 
@@ -693,13 +808,17 @@ export function loadAbandoned(): AbandonedForm[] {
 }
 
 /** Remember that this form was heard in a test the learner left. */
-export function recordAbandoned(form: BenchmarkFormId, at: number = Date.now()): void {
-  saveJSON(KEYS.checkupAbandoned, [...loadAbandoned(), { form, at }].slice(-MAX_ABANDONED));
+export function recordAbandoned(form: BenchmarkFormId, at: number = Date.now(), items?: string[]): void {
+  saveJSON(KEYS.checkupAbandoned, [...loadAbandoned(), { form, at, ...(items ? { items } : {}) }].slice(-MAX_ABANDONED));
 }
 
 /** True when the learner already heard `form` in a left test before `at` (the result is then seenBefore). */
-export function wasAbandoned(abandoned: readonly AbandonedForm[], form: BenchmarkFormId, at: number): boolean {
-  return abandoned.some((a) => a.form === form && a.at <= at);
+export function wasAbandoned(abandoned: readonly AbandonedForm[], form: BenchmarkFormId, at: number, items?: readonly string[]): boolean {
+  if (form !== DRAWN_FORM) return abandoned.some((a) => a.form === form && a.at <= at);
+  // a drawn test: a quarter or more of its items were heard in a left test
+  if (!items?.length) return false;
+  const heard = new Set(abandoned.filter((a) => a.at <= at).flatMap((a) => a.items ?? []));
+  return items.filter((id) => heard.has(id)).length / items.length >= REPEAT_SHARE;
 }
 
 const VOICE_REGION: Readonly<Record<string, string>> = {
@@ -729,6 +848,7 @@ const VOICE_REGION: Readonly<Record<string, string>> = {
  */
 export function shortVoiceName(name: string | null | undefined): string | null {
   if (typeof name !== 'string' || !name.trim()) return null;
+  if (name === 'Gemini (nhiều giọng)') return tr(name); // a drawn test's readers (features/checkup MULTI_VOICE_LABEL)
   let region: string | null = null;
   const loc = /\(([^()]+)\)\s*$/.exec(name.split(' - ').slice(1).join(' - ')) ?? /\ben[-_]([a-z]{2})\b/i.exec(name);
   if (loc) region = VOICE_REGION[loc[1].trim().toLowerCase()] ?? null;

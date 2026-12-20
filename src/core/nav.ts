@@ -48,7 +48,7 @@ export const ROUTES: readonly RouteInfo[] = [
   { id: 'stats', label: 'Tiến độ', hint: 'Bạn đang yếu phần nào', icon: '📈', group: 'track' },
   { id: 'listening', label: 'Nhật ký nghe', hint: 'Ghi lại giờ nghe tiếng Anh thật mỗi ngày', icon: '🎧', group: 'track' },
   // Reached from Home / Nhật ký nghe / Báo cáo, never from the menu: a test is not something to open by habit.
-  { id: 'checkup', label: 'Kiểm tra định kỳ', hint: 'Bài nghe 10 phút để đo tiến bộ', icon: '✔', group: 'track', nav: false },
+  { id: 'checkup', label: 'Kiểm tra định kỳ', hint: 'Bài nghe khoảng 12 phút để đo tiến bộ', icon: '✔', group: 'track', nav: false },
   // "Thử thách tuần" (docs/motivation.md §5): reached from Home and the town's statue, never from the menu
   { id: 'challenge', label: 'Thử thách tuần', hint: '8 câu khó của tuần, giữ điểm cao nhất', icon: '🏆', group: 'track', nav: false },
   { id: 'settings', label: 'Cài đặt', hint: 'Giọng đọc, giao diện, sao lưu', icon: '⚙', group: 'track' },

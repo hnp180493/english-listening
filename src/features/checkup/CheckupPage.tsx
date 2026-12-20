@@ -1,4 +1,5 @@
-// "Kiểm tra định kỳ": a 10-minute listening check (10 dictation sentences + 4 passages) taken every ~2 weeks.
+// "Kiểm tra định kỳ": a listening check taken every ~2 weeks. Since 2026-12-20 each test is DRAWN from the pool (20
+// dictation sentences + 8 passages, several voices: core/benchmark drawCheckup); results of the old forms A–F stay.
 // Scoring/storage: src/core/benchmark.ts. Step machine: ./checkupModel.ts. Nothing here records practice attempts.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -9,8 +10,11 @@ import {
   buildCheckupResult,
   clearCheckupDraft,
   loadAbandoned,
+  DRAWN_FORM,
+  drawCheckup,
+  formOfResult,
+  itemsLastHeard,
   loadCheckupDraft,
-  nextForm,
   recordAbandoned,
   saveCheckupDraft,
   saveCheckupResult,
@@ -19,8 +23,10 @@ import {
   type CheckupResult,
 } from '../../core/benchmark';
 import { BENCHMARK_FORMS } from '../../data/benchmark';
+import { CHECKUP_POOL } from '../../data/benchmarkPool';
+import { testVoiceLabel } from './useCheckupAudio';
 import CheckupIntro from './CheckupIntro';
-import { beginTest, newTest, noteVoice, resumeDraft, type TestState } from './checkupModel';
+import { beginTest, formOfTest, newTest, noteVoice, resumeDraft, type TestState } from './checkupModel';
 import CheckupResultView from './CheckupResultView';
 import CheckupTest from './CheckupTest';
 import { useVoiceName } from './useCheckupAudio';
@@ -38,7 +44,7 @@ const SHORTCUTS = [
 ];
 
 function initial(): { test: TestState | null; view: View } {
-  const test = resumeDraft(loadCheckupDraft(), BENCHMARK_FORMS);
+  const test = resumeDraft(loadCheckupDraft(), BENCHMARK_FORMS, CHECKUP_POOL);
   return { test, view: test ? { kind: 'test', resumed: true } : { kind: 'intro' } };
 }
 
@@ -78,34 +84,37 @@ export default function CheckupPage() {
     [update],
   );
 
-  const form = test ? (BENCHMARK_FORMS.find((f) => f.id === test.form) ?? null) : null;
+  const form = test ? formOfTest(test, BENCHMARK_FORMS, CHECKUP_POOL) : null;
   const [abandoned, setAbandoned] = useState(loadAbandoned);
-  const upcoming = nextForm(results, BENCHMARK_FORMS, abandoned);
+  // the next test, drawn once per visit to the intro (the items heard least recently first)
+  const [upcoming, setUpcoming] = useState(() => drawCheckup(CHECKUP_POOL, itemsLastHeard(results, abandoned, BENCHMARK_FORMS)));
+  const redraw = () => setUpcoming(drawCheckup(CHECKUP_POOL, itemsLastHeard(results, loadAbandoned(), BENCHMARK_FORMS)));
 
   const start = () => {
     if (!upcoming) return;
     const now = Date.now();
-    update(beginTest(newTest(upcoming.id, now, null), now)); // the voice is recorded when it actually speaks
+    update(beginTest(newTest(upcoming, now, null), now)); // the voice is recorded when it actually speaks
     setView({ kind: 'test', resumed: false });
   };
 
   const finish = (s: TestState) => {
-    const f = BENCHMARK_FORMS.find((x) => x.id === s.form);
+    const f = formOfTest(s, BENCHMARK_FORMS, CHECKUP_POOL);
     if (!f) return;
     const result = buildCheckupResult({
       form: f,
       dictation: s.dictation,
       comprehension: s.comprehension,
-      voiceName: s.voiceName ?? voiceName,
+      voiceName: s.voiceName ?? testVoiceLabel(voiceName, f.id === DRAWN_FORM),
       startedAt: s.startedAt,
       now: Date.now(),
-      seenBefore: wasAbandoned(abandoned, s.form, s.startedAt),
+      seenBefore: wasAbandoned(abandoned, s.form, s.startedAt, s.items ? [...s.items.s, ...s.items.q] : undefined),
     });
     const ok = saveCheckupResult(result); // also clears the draft
     setLocal(result);
     testRef.current = null;
     setTest(null);
     setView({ kind: 'result', id: result.id, justFinished: true, saveFailed: !ok });
+    redraw();
   };
 
   const abandon = () => {
@@ -113,9 +122,10 @@ export default function CheckupPage() {
     // Something was heard: this form is used up (the next start gives another form, a later result is flagged).
     const heard = cur && [...Object.values(cur.dictation), ...Object.values(cur.comprehension)].some((a) => (a?.plays ?? 0) > 0);
     if (cur && heard) {
-      recordAbandoned(cur.form);
+      recordAbandoned(cur.form, Date.now(), cur.items ? [...cur.items.s, ...cur.items.q] : undefined);
       setAbandoned(loadAbandoned());
     }
+    redraw();
     clearCheckupDraft();
     testRef.current = null;
     setTest(null);
@@ -125,7 +135,7 @@ export default function CheckupPage() {
   if (view.kind === 'test' && test && form) {
     return (
       <div className="stack-lg page-focus ck-page">
-        <PageHeader title="Kiểm tra định kỳ" subtitle="Bài nghe 10 phút để đo tiến bộ." help={<ShortcutsHelp shared={SHARED} items={SHORTCUTS} />} />
+        <PageHeader title="Kiểm tra định kỳ" subtitle="Bài nghe để đo tiến bộ." help={<ShortcutsHelp shared={SHARED} items={SHORTCUTS} />} />
         <CheckupTest form={form} state={test} resumed={view.resumed} onChange={update} onVoice={voiceHeard} onFinish={finish} onAbandon={abandon} />
       </div>
     );
@@ -141,7 +151,7 @@ export default function CheckupPage() {
           <CheckupResultView
             result={result}
             results={list}
-            form={BENCHMARK_FORMS.find((f) => f.id === result.form) ?? null}
+            form={formOfResult(result, BENCHMARK_FORMS, CHECKUP_POOL)}
             justFinished={view.justFinished}
             saveFailed={view.saveFailed}
             onBack={() => setView({ kind: 'intro' })}
@@ -153,11 +163,11 @@ export default function CheckupPage() {
 
   return (
     <div className="stack-lg page-focus ck-page">
-      <PageHeader title="Kiểm tra định kỳ" subtitle="Bài nghe 10 phút để đo tiến bộ." />
+      <PageHeader title="Kiểm tra định kỳ" subtitle="Bài nghe để đo tiến bộ." />
       <CheckupIntro
         form={upcoming}
         results={results}
-        voiceName={voiceName}
+        voiceName={testVoiceLabel(voiceName, upcoming.id === DRAWN_FORM)}
         onStart={start}
         onShowResult={(id) => setView({ kind: 'result', id, justFinished: false, saveFailed: false })}
       />

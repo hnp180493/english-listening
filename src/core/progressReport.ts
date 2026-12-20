@@ -17,6 +17,7 @@
 
 import {
   audioModeOf,
+  checkupVersionOf,
   CHECKUP_CADENCE_DAYS,
   checkupDue,
   compareAll,
@@ -209,6 +210,7 @@ export interface CheckupPoint {
   voiceChanged: boolean; // differs from the previous test's voice
   audioMode: CheckupAudioMode; // 'standard' = an older result read from the standard text (benchmark.audioModeOf)
   audioModeChanged: boolean; // differs from the previous test's audio mode
+  versionChanged: boolean; // a drawn test after a fixed form (or back): benchmark.checkupVersionOf differs
   repeatForm: boolean; // a form taken before: the learner saw its sentences and answers
   inTrend: boolean; // false for a quick retake (< RETAKE_WINDOW_DAYS after the previous counted test)
 }
@@ -428,6 +430,11 @@ export function listenChange(cur: number, prev: number, what = 'kỳ trước'):
 export const AUDIO_MODE_NOTE =
   'Các lần kiểm tra cũ đọc câu rõ từng từ, nay đọc kiểu nói nối âm như ngoài đời (khó hơn), nên điểm hai kiểu không so trực tiếp được.';
 const VOICE_NOTE = 'Giọng đọc đã đổi giữa các lần kiểm tra, nên điểm có thể lệch vì giọng chứ không chỉ vì bạn.';
+/** Caveat when the fixed short forms (A–F) are compared with drawn tests (20 + 8, several voices; 2026-12-20). */
+export const VERSION_NOTE =
+  'Cách kiểm tra đã đổi (bài dài gấp đôi, nhiều giọng, có hội thoại), nên điểm kiểu mới không so trực tiếp được với kiểu cũ.';
+/** Quiet label when only the FIRST compared test was a fixed short form. */
+export const FIRST_VERSION_NOTE = 'Lần đầu là bài ngắn kiểu cũ (một giọng, 10 câu + 4 đoạn), nên so với lần đầu chỉ để tham khảo.';
 /** Quiet label when only the FIRST compared test used the older standard reading (CheckupComparison.firstAudioModeDiffers). */
 export const FIRST_AUDIO_MODE_NOTE = 'Lần đầu dùng giọng đọc chuẩn (rõ từng từ, dễ hơn), nên so với lần đầu chỉ để tham khảo.';
 
@@ -436,6 +443,7 @@ function conditionNote(cmp: CheckupComparison | null): string | null {
   const notes = [
     cmp?.voiceChanged ? tr(VOICE_NOTE) : null,
     cmp?.audioModeChanged ? tr(AUDIO_MODE_NOTE) : cmp?.firstAudioModeDiffers ? tr(FIRST_AUDIO_MODE_NOTE) : null,
+    cmp?.versionChanged ? tr(VERSION_NOTE) : cmp?.firstVersionDiffers ? tr(FIRST_VERSION_NOTE) : null,
   ].filter(Boolean);
   return notes.length ? notes.join(' ') : null;
 }
@@ -596,9 +604,11 @@ export function buildReport(input: ReportInput): ProgressReport {
     comprehensionTotal: c.comprehension.total,
     comprehensionPct: c.comprehension.pct,
     voiceName: c.voiceName,
-    voiceChanged: i > 0 && checkups[i - 1].voiceName !== c.voiceName,
+    // across the two ways of measuring the voice line is not compared (versionChanged says it)
+    voiceChanged: i > 0 && checkups[i - 1].voiceName !== c.voiceName && checkupVersionOf(checkups[i - 1]) === checkupVersionOf(c),
     audioMode: audioModeOf(c),
     audioModeChanged: i > 0 && audioModeOf(checkups[i - 1]) !== audioModeOf(c),
+    versionChanged: i > 0 && checkupVersionOf(checkups[i - 1]) !== checkupVersionOf(c),
     repeatForm: isRepeatForm(checkups, c),
     inTrend: trendIds.has(c.id),
   }));
@@ -610,7 +620,7 @@ export function buildReport(input: ReportInput): ProgressReport {
   const dFirst = comparison?.vsFirst?.score ?? null;
   const latestPoint = latest ? points.find((p) => p.id === latest.id) : undefined;
   const checkupSection: CheckupSection = {
-    empty: checkups.length === 0 ? 'Chưa có bài kiểm tra định kỳ. Làm bài đầu tiên (khoảng 10 phút) để có mốc so sánh.' : null,
+    empty: checkups.length === 0 ? 'Chưa có bài kiểm tra định kỳ. Làm bài đầu tiên (khoảng 12 phút) để có mốc so sánh.' : null,
     count: checkups.length,
     trendCount: tn,
     retakes: checkups.length - tn,
@@ -847,7 +857,7 @@ function goalDays(i: InsightInput): { met: number; of: number } | null {
 function checkupInsight(i: InsightInput): string {
   const trend = trendCheckups(i.checkups);
   const n = trend.length;
-  if (n === 0) return 'Chưa có bài kiểm tra định kỳ: làm bài đầu tiên (khoảng 10 phút) để có mốc so sánh.';
+  if (n === 0) return 'Chưa có bài kiểm tra định kỳ: làm bài đầu tiên (khoảng 12 phút) để có mốc so sánh.';
   const due: CheckupDue | null = i.due ?? null;
   const stale =
     i.daysSinceCheckup !== null && i.daysSinceCheckup > 2 * CHECKUP_CADENCE_DAYS
@@ -902,6 +912,8 @@ function checkupInsight(i: InsightInput): string {
   if (cmp?.voiceChanged) s += tr(' Giọng đọc đã đổi giữa các lần, nên so sánh có thể lệch.');
   if (cmp?.audioModeChanged) s += ' ' + tr(AUDIO_MODE_NOTE);
   else if (cmp?.firstAudioModeDiffers) s += ' ' + tr(FIRST_AUDIO_MODE_NOTE);
+  if (cmp?.versionChanged) s += ' ' + tr(VERSION_NOTE);
+  else if (cmp?.firstVersionDiffers) s += ' ' + tr(FIRST_VERSION_NOTE);
   if (isRepeatForm(i.checkups, trend[n - 1])) s += tr(' Lần gần nhất là đề đã làm trước đây, điểm có thể cao hơn thực tế.');
   return s + stale;
 }

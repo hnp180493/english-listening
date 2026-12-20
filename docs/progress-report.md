@@ -89,7 +89,27 @@ the real forms (a learner of constant ability, word p = 0.6, question q = 0.6, t
 difference with a standard deviation of about **15 points**; the dictation part alone about 7. That is why every
 comparison below is hedged.
 
-**Cadence and rotation.** Next form = never used first (A → F), else the least recently used. Recommended every 14
+**Drawn tests (since 2026-12-20; owner: "mấy bài kiểm tra này có phản ánh đúng không, có ít bài và không đa dạng
+quá không?" → "làm hết đi").** A new test is no longer a fixed form: `drawCheckup` (core/benchmark.ts) draws form
+`'R'` from `CHECKUP_POOL` (src/data/benchmarkPool.ts: every A–F item plus the 2026-12-20 additions `bP-s…` /
+`bP-q…`): 6 / 8 / 6 sentences of level 1 / 2 / 3 (asked easy to hard) and 8 passages, the items heard least recently
+first (never heard before anything; items of a test left after listening count as heard: `itemsLastHeard`), ties at
+random. The draft keeps the items (`CheckupDraft.items`), the result holds them already (its `items` lists) and
+records `version: 2` (`checkupVersionOf`: absent = 1). Readers: the A–F items keep the app's voice (Kore); the
+additions are read by Puck (American), Charon (light British accent) and Aoede (light Australian accent)
+(src/data/checkupVoices.ts, clips keyed by voice), and half the new passages are two-person talks (`voices` per
+line). British / Australian readers never get a line the decoder flaps (the respelling would sound American; tested).
+New questions have a `kind`: detail, gist, inference, attitude, purpose. A drawn test records its voice as
+"Gemini (nhiều giọng)" (several by design), so two drawn tests compare equal; a browser voice that stood in is still
+named. Against a fixed-form result the comparison says the way of measuring changed (`versionChanged`,
+`firstVersionDiffers`, notes on the result screen and in Báo cáo, like the audio-mode change); a drawn test with a
+quarter or more items heard in an earlier test is a repeat (`isRepeatForm`, `REPEAT_SHARE`). One comprehension
+answer is now 5 points; by the same binomial reasoning as above the difference between two drawn tests has a standard
+deviation of about 11 points (not measured by Monte Carlo); `SCORE_NOISE` stays 15 (conservative). Not done: real
+human recordings (the score still measures a machine voice reading written sentences, likely higher than real-life
+listening, and the intro says so); calibrating item difficulty on real learners.
+
+**Cadence and rotation (fixed forms, before 2026-12-20).** Next form = never used first (A → F), else the least recently used. Recommended every 14
 days; Hôm nay offers it (optional row, never the primary) when no baseline exists after onboarding or 14+ days after
 the last. A test within 7 days of the previous one asks for confirmation and is left out of trends.
 

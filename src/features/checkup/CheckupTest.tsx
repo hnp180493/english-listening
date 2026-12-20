@@ -6,6 +6,8 @@ import SwapLabel from '../../components/SwapLabel';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { MAX_PLAYS } from '../../core/benchmark';
 import { sayOf } from '../../core/playback';
+import { DRAWN_FORM } from '../../core/benchmark';
+import { checkupClipVoice } from '../../data/checkupVoices';
 import { prefetchSpeech, useSpeechPendingKind } from '../../core/tts';
 import type { BenchmarkForm } from '../../data/benchmarkTypes';
 import {
@@ -58,7 +60,7 @@ export default function CheckupTest({
   onAbandon: () => void;
 }) {
   const item = currentItem(state, form);
-  const audio = useCheckupAudio(onVoice);
+  const audio = useCheckupAudio(onVoice, form.id === DRAWN_FORM);
   const pendingKind = useSpeechPendingKind();
   const { stop } = audio;
   const [nudgeFor, setNudgeFor] = useState<string | null>(null); // the item the empty-answer nudge is for
@@ -85,11 +87,15 @@ export default function CheckupTest({
   const upcoming = (
     !item ? [] : item.kind === 'sentence' ? connectedLines([item.sentence.text], sayOf(item.sentence)) : connectedLines(item.question.lines, item.question.say)
   ).join('\n');
+  // the speaker of the first line; a two-person talk arms only that line (one voice per prefetch)
+  const voiceIds = !item ? [] : item.kind === 'sentence' ? [item.sentence.voice] : item.question.lines.map((_, i) => item.question.voices?.[i]);
+  const oneVoice = voiceIds.every((v) => v === voiceIds[0]);
+  const firstVoice = voiceIds[0];
   useEffect(() => {
     if (!upcoming) return;
     const lines = upcoming.split('\n');
-    prefetchSpeech(lines, { mode: 'connected', ahead: lines.length - 1 });
-  }, [upcoming]);
+    prefetchSpeech(lines, { mode: 'connected', ahead: oneVoice ? lines.length - 1 : 0, voice: checkupClipVoice(firstVoice) });
+  }, [upcoming, oneVoice, firstVoice]);
 
   const used = playsUsed(state, form);
   const left = playsLeft(state, form);
@@ -102,8 +108,8 @@ export default function CheckupTest({
     if (!next) return;
     onChange(next); // saved before speaking: a reload never gives a free play
     setNudge(false);
-    if (item.kind === 'sentence') void audio.play(id, [item.sentence.text], sayOf(item.sentence));
-    else void audio.play(id, item.question.lines, item.question.say);
+    if (item.kind === 'sentence') void audio.play(id, [item.sentence.text], sayOf(item.sentence), item.sentence.voice);
+    else void audio.play(id, item.question.lines, item.question.say, item.question.voices);
   };
 
   const goNext = (force = false) => {

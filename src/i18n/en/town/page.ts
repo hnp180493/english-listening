@@ -1054,6 +1054,8 @@ const page: Record<string, string> = {
   'Mở Câu trong game': 'Open Game lines',
   'Băng là những câu bạn nghe sót: nghe lại ở đây cho quen tai. Chúng cũng nằm trong mục Câu trong game, nơi bạn gõ lại để kiểm tra.': 'Tapes are the lines you missed: listen again here to get used to them. They are also in Game lines, where you type them to check yourself.',
   '{} câu nghe hụt đã vào mục Câu trong game.': '{0} lines missed are now in Game lines.',
+  'Đổi cỡ khung: kéo góc này, hoặc dùng phím mũi tên; bấm đúp hoặc Home để về cỡ cũ': 'Resize the frame: drag this corner or use the arrow keys; double-click or Home to go back to the old size',
+  'Kéo để đổi cỡ khung · bấm đúp để về cỡ cũ': 'Drag to resize the frame · double-click to go back to the old size',
 };
 
 export default page;

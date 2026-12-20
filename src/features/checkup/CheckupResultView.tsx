@@ -10,8 +10,8 @@ import type { BenchmarkForm } from '../../data/benchmarkTypes';
 import AiExplain from '../ai/AiExplain';
 import { safeDecode } from '../dictation/decodeCache';
 import DiffView from '../dictation/DiffView';
-import { comparisonFor, comparisonSummary, dateVi, dayMonthVi, durationVi, phenomenonRows, weakestPhenomenon } from './checkupModel';
-import { useCheckupAudio, type CheckupAudio } from './useCheckupAudio';
+import { comparisonFor, comparisonSummary, dateVi, dayMonthVi, durationVi, formName, phenomenonRows, weakestPhenomenon } from './checkupModel';
+import { useCheckupAudio, type CheckupAudio, type LineVoices } from './useCheckupAudio';
 import { tl, tr } from '../../i18n';
 
 /**
@@ -27,18 +27,20 @@ function Replay({
   id,
   lines,
   say,
+  voices,
 }: {
   audio: CheckupAudio;
   id: string;
   lines: readonly string[];
   say?: string | readonly (string | undefined)[];
+  voices?: LineVoices;
 }) {
   const on = audio.playing === id;
   return (
     <button
       type="button"
       className="btn btn-ghost btn-sm"
-      onClick={() => (on ? audio.stop() : void audio.play(id, lines, say))}
+      onClick={() => (on ? audio.stop() : void audio.play(id, lines, say, voices))}
       disabled={!audio.canSpeak}
       aria-pressed={on}
     >
@@ -93,7 +95,7 @@ export default function CheckupResultView({
     <>
       <section className="card ck-score" aria-labelledby="ck-score-title">
         <p className="meta">
-          {justFinished ? 'Vừa xong' : dateVi(result.at)} · Đề {result.form} · làm trong {durationVi(result.durationSec)}
+          {justFinished ? 'Vừa xong' : dateVi(result.at)} · {formName(result.form)} · làm trong {durationVi(result.durationSec)}
         </p>
         <h2 id="ck-score-title" className="ck-score-line">
           <span className="ck-score-num tabular">{result.score}</span>
@@ -123,6 +125,14 @@ export default function CheckupResultView({
           <div className="callout">
             <Icon icon={Info} size={16} />
             <div>Giọng đọc lần này khác với lần trước, nên so sánh điểm chỉ mang tính tham khảo.</div>
+          </div>
+        )}
+        {!baseline && cmp?.versionChanged && (
+          <div className="callout">
+            <Icon icon={Info} size={16} />
+            <div>
+              Cách kiểm tra đã đổi: bài dài gấp đôi, nhiều giọng và có hội thoại. Điểm lần này không so trực tiếp được với các lần làm bài kiểu cũ.
+            </div>
           </div>
         )}
         {!baseline && cmp?.audioModeChanged && (
@@ -289,7 +299,7 @@ export default function CheckupResultView({
                       <AiExplain text={s.text} typed={item.typed} units={check.units} annotations={safeDecode(s.text).annotations} />
                     )}
                     <div className="row">
-                      <Replay audio={audio} id={s.id} lines={[s.text]} say={sayOf(s)} />
+                      <Replay audio={audio} id={s.id} lines={[s.text]} say={sayOf(s)} voices={s.voice} />
                       <span className="meta">Lúc làm bài nghe {item?.plays ?? 0} lần</span>
                     </div>
                   </div>
@@ -331,7 +341,7 @@ export default function CheckupResultView({
                     </ul>
                     <p className="ck-why">{q.why}</p>
                     <div className="row">
-                      <Replay audio={audio} id={q.id} lines={q.lines} say={q.say} />
+                      <Replay audio={audio} id={q.id} lines={q.lines} say={q.say} voices={q.voices} />
                       <span className="meta">Lúc làm bài nghe {a?.plays ?? 0} lần</span>
                     </div>
                   </div>

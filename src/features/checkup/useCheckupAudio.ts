@@ -10,6 +10,24 @@ import { connectedText } from '../../core/playback';
 import { speak, stopSpeakingIfOwner, ttsSupported, useSpeechPending, useVoiceLabel } from '../../core/tts';
 import { safeDecode } from '../dictation/decodeCache';
 import { LINE_PAUSE_MS } from './checkupModel';
+import { checkupClipVoice } from '../../data/checkupVoices';
+import type { CheckupVoiceId } from '../../data/benchmarkTypes';
+
+/**
+ * What a drawn test records as its voice when the app's Gemini voices read it (several by design, 2026-12-20): one
+ * label, so two drawn tests compare equal however the voices fell. A browser voice that stood in is still named.
+ */
+export const MULTI_VOICE_LABEL = 'Gemini (nhiều giọng)';
+
+/** The voice a test is recorded with: a drawn test's shipped / Gemini voices are several by design. */
+export function testVoiceLabel(label: string | null, multi: boolean): string | null {
+  return multi && label?.startsWith('Gemini') ? MULTI_VOICE_LABEL : label;
+}
+
+/** The voice of each line: one id for every line, or one per line; absent = the default voice. */
+export type LineVoices = CheckupVoiceId | readonly (CheckupVoiceId | undefined)[] | undefined;
+
+const voiceOfLine = (v: LineVoices, i: number): CheckupVoiceId | undefined => (typeof v === 'string' ? v : v?.[i]);
 
 /**
  * The connected versions of checkup lines (what is spoken and prefetched). `say`: authored speakable text, used
@@ -32,12 +50,15 @@ export interface CheckupAudio {
   /** AI voice: the clip for `playing` is being generated. */
   pending: boolean;
   /** Plays `lines` (written text) as their connected versions; `say` = authored override(s), see connectedLines. */
-  play: (key: string, lines: readonly string[], say?: string | readonly (string | undefined)[]) => Promise<void>;
+  play: (key: string, lines: readonly string[], say?: string | readonly (string | undefined)[], voices?: LineVoices) => Promise<void>;
   stop: () => void;
 }
 
-/** `onVoice`: told the name of each voice that actually speaks (see SpeakOptions.onVoice). */
-export function useCheckupAudio(onVoice?: (label: string | null) => void): CheckupAudio {
+/**
+ * `onVoice`: told the name of each voice that actually speaks (see SpeakOptions.onVoice). `multi`: a drawn test, whose
+ * Gemini voices are all reported as MULTI_VOICE_LABEL.
+ */
+export function useCheckupAudio(onVoice?: (label: string | null) => void, multi = false): CheckupAudio {
   const [owner] = useState<object>(() => ({}));
   const voiceRef = useRef(onVoice);
   useEffect(() => {
@@ -54,7 +75,7 @@ export function useCheckupAudio(onVoice?: (label: string | null) => void): Check
   }, [owner]);
 
   const play = useCallback(
-    async (key: string, lines: readonly string[], say?: string | readonly (string | undefined)[]) => {
+    async (key: string, lines: readonly string[], say?: string | readonly (string | undefined)[], voices?: LineVoices) => {
       if (!ttsSupported()) return;
       const my = ++run.current;
       setPlaying(key);
@@ -62,7 +83,14 @@ export function useCheckupAudio(onVoice?: (label: string | null) => void): Check
       try {
         for (let i = 0; i < spoken.length; i++) {
           if (run.current !== my) return;
-          await speak(spoken[i], { rate: CHECKUP_RATE, owner, mode: 'connected', onVoice: (label) => voiceRef.current?.(label) });
+          const voice = checkupClipVoice(voiceOfLine(voices, i));
+          await speak(spoken[i], {
+            rate: CHECKUP_RATE,
+            owner,
+            mode: 'connected',
+            ...(voice ? { voice } : {}),
+            onVoice: (label) => voiceRef.current?.(testVoiceLabel(label, multi)),
+          });
           if (run.current !== my) return;
           if (i < spoken.length - 1) await sleep(LINE_PAUSE_MS);
         }
@@ -71,7 +99,7 @@ export function useCheckupAudio(onVoice?: (label: string | null) => void): Check
       }
       if (run.current === my) setPlaying(null);
     },
-    [owner],
+    [owner, multi],
   );
 
   useEffect(

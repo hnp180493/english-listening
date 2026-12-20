@@ -498,7 +498,7 @@ describe('checkup plan item', () => {
     });
     expect(checkupPlan({ kind: 'due', daysSince: 15, lastAt: 1, nextDueAt: 2 })).toMatchObject({
       title: 'Đến lúc kiểm tra định kỳ',
-      detail: '15 ngày từ lần trước · khoảng 10 phút',
+      detail: '15 ngày từ lần trước · khoảng 12 phút',
     });
     expect(checkupPlan({ kind: null, daysSince: 3, lastAt: 1, nextDueAt: 2 })).toBeNull();
     expect(checkupPlan(null)).toBeNull();
