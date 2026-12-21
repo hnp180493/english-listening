@@ -259,6 +259,10 @@
   position: absolute;
   inset: -12px;
 }
+.chat-dot.is-suggest {
+  /* only a suggestion, not an error (docs/chat.md §3) */
+  background: var(--suggest);
+}
 .chat-dot.is-open {
   background: var(--accent);
 }
@@ -302,6 +306,16 @@
   flex-direction: column;
   gap: 2px;
   overflow-wrap: anywhere;
+}
+.chat-fix.is-suggest .chat-fix-head,
+.chat-fix.is-suggest .chat-fix-text strong,
+.chat-fix-tag {
+  color: var(--suggest);
+}
+.chat-fix-tag {
+  margin-right: var(--space-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
 .chat-fix-list s {
   color: var(--text-muted);

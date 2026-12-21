@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardWorthy, emptyNotes, helpFor, liveNotes, mayEnrol, mergeWritingNotes, noteById, noteFrom, NOTES_MAX, parseNotes, plain, RECURRING_MIN, reviewMatters, withDismissed, withNote, writingInsight, writingTip, WRITE_ENROL_PER_DAY } from './notes';
+import { cardWorthy, emptyNotes, hasError, helpFor, liveNotes, mayEnrol, mergeWritingNotes, noteById, noteFrom, NOTES_MAX, parseNotes, plain, RECURRING_MIN, reviewMatters, withDismissed, withNote, writingInsight, writingTip, WRITE_ENROL_PER_DAY } from './notes';
 import { changedWords } from './diff';
 import type { ChatMistake, WritingNote } from './types';
 
@@ -9,6 +9,18 @@ const err = (cat: ChatMistake['cat'], wrong = 'go', right = 'went'): ChatMistake
 const note = (id: string, at: number, mistakes: ChatMistake[], text = 'I go to park yesterday', fixed = 'I went to the park yesterday.'): WritingNote => ({ id, at, who: 'park', text, fixed, mistakes });
 
 describe('writing notes', () => {
+  // owner 2026-12-21: "góp ý cũng được nhưng phân loại, chỉ góp ý thì chấm hồng"
+  it('only a real error is an error: a review of suggestions alone is soft and never counts as a mistake', () => {
+    const style: ChatMistake = { wrong: 'i know nothing about your parents', right: "I don't know anything about your parents", cat: 'naturalness', kind: 'style', why: 'đã đúng, cách này tự nhiên hơn' };
+    expect(hasError({ mistakes: [style] })).toBe(false);
+    expect(hasError({ mistakes: [] })).toBe(false);
+    expect(hasError({ mistakes: [style, err('tense')] })).toBe(true);
+    const soft = note('s1', T0, [style], 'i know nothing about your parents', "I don't know anything about your parents");
+    expect(cardWorthy(soft)).toBe(false);
+    expect(writingInsight(withNote(emptyNotes(), soft), T0).cats).toEqual([]);
+  });
+
+
   it('a review matters when it lists a mistake or rewrites more than case and punctuation', () => {
     expect(reviewMatters('hi lily', { fixed: 'Hi Lily!', mistakes: [] })).toBe(false);
     expect(reviewMatters('I go home', { fixed: 'I went home.', mistakes: [] })).toBe(true);

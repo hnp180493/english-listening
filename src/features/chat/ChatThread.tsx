@@ -1,13 +1,14 @@
 // One chat of "Nhắn tin" (docs/chat.md): the messages with one person, a box to write in, and the quiet review. Each
 // "Gửi" is ONE AI request (core/chat/send.ts); nothing is sent by itself. The learner's bubble gets a small dot when
-// the AI noticed something; the dot opens "Câu tự nhiên hơn" under it. No red marks, no interruption.
+// the AI noticed something: an amber dot for a real error ("Lỗi cần sửa"), a pink one when it is only a suggestion
+// ("Gợi ý, câu này không sai"); the dot opens the card under the bubble. No red marks, no interruption.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BookHeart, Mic, SendHorizontal, Square, Trash2, Volume2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { isAiError, type AiErrorCode } from '../../core/ai';
 import { changedWords } from '../../core/chat/diff';
-import { reviewMatters } from '../../core/chat/notes';
+import { hasError, reviewMatters } from '../../core/chat/notes';
 import { CHAT_UNUSABLE, sendChatMessage } from '../../core/chat/send';
 import { clearChat, dismissWritingNote, useChatThreads, useWritingNotes } from '../../core/chat/store';
 import { MESSAGE_MAX, threadOf } from '../../core/chat/threads';
@@ -177,7 +178,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
         setVisit((v) => {
           const cats = { ...v.cats };
           if (r.note) for (const c of new Set(r.note.mistakes.filter((m) => m.kind === 'error').map((m) => m.cat))) cats[c] = (cats[c] ?? 0) + 1;
-          return { ...v, sent: v.sent + 1, noted: v.noted + (r.note ? 1 : 0), enrolled: v.enrolled + (r.enrolled ? 1 : 0), cats };
+          return { ...v, sent: v.sent + 1, noted: v.noted + (r.note && hasError(r.note) ? 1 : 0), enrolled: v.enrolled + (r.enrolled ? 1 : 0), cats };
         });
       },
       (e: unknown) => {
@@ -462,10 +463,15 @@ function TypedText({ text, cps: pace, onTick, onDone }: { text: string; /** Char
   return <>{text.slice(0, length)}</>;
 }
 
-/** The learner's bubble: a small dot when the AI noticed something; the dot opens the fix under it. */
+/**
+ * The learner's bubble: a small dot when the AI noticed something; the dot opens the card under it. A message with a
+ * real error keeps the amber dot; one with only suggestions (kind 'style') gets the soft pink dot and says it is not
+ * wrong. In a card with both, each suggestion is marked "Gợi ý" and not struck through.
+ */
 function MyBubble({ msg, open, dismissed, onToggle }: { msg: ChatMsg; open: boolean; dismissed: boolean; onToggle: () => void }) {
   const r = msg.review;
   const has = !dismissed && reviewMatters(msg.text, r);
+  const soft = has && !hasError(r);
   const parts = useMemo(() => (has && r ? changedWords(msg.text, r.fixed) : []), [has, msg.text, r]);
   return (
     <div className="chat-row is-me">
@@ -473,21 +479,37 @@ function MyBubble({ msg, open, dismissed, onToggle }: { msg: ChatMsg; open: bool
         <p className="chat-bubble" lang="en">
           {msg.text}
           {has && (
-            <button type="button" className={'chat-dot' + (open ? ' is-open' : '')} onClick={onToggle} aria-expanded={open} aria-label="Xem câu tự nhiên hơn" title="Câu tự nhiên hơn" />
+            <button
+              type="button"
+              className={'chat-dot' + (soft ? ' is-suggest' : '') + (open ? ' is-open' : '')}
+              onClick={onToggle}
+              aria-expanded={open}
+              aria-label={soft ? 'Xem gợi ý cho câu tự nhiên hơn' : 'Xem lỗi cần sửa'}
+              title={soft ? 'Gợi ý, câu này không sai' : 'Lỗi cần sửa'}
+            />
           )}
         </p>
         {has && open && r && (
-          <div className="chat-fix">
-            <p className="chat-fix-head">Câu tự nhiên hơn</p>
+          <div className={'chat-fix' + (soft ? ' is-suggest' : '')}>
+            <p className="chat-fix-head">{soft ? 'Gợi ý, câu này không sai' : 'Lỗi cần sửa'}</p>
             <p className="chat-fix-text" lang="en">
               {parts.map((p, i) => (p.changed ? <strong key={i}>{p.text}</strong> : <span key={i}>{p.text}</span>))}
             </p>
             {r.mistakes.length > 0 && (
               <ul className="chat-fix-list">
                 {r.mistakes.map((m, i) => (
-                  <li key={i}>
+                  <li key={i} className={m.kind === 'style' ? 'is-suggest' : undefined}>
                     <span lang="en">
-                      <s>{m.wrong}</s> → <b>{m.right}</b>
+                      {m.kind === 'style' ? (
+                        <>
+                          {!soft && <span className="chat-fix-tag">Gợi ý</span>}
+                          {m.wrong} → <b>{m.right}</b>
+                        </>
+                      ) : (
+                        <>
+                          <s>{m.wrong}</s> → <b>{m.right}</b>
+                        </>
+                      )}
                     </span>
                     {m.why && (
                       <span className="chat-fix-why">
@@ -501,7 +523,7 @@ function MyBubble({ msg, open, dismissed, onToggle }: { msg: ChatMsg; open: bool
             <div className="chat-fix-foot">
               <span className="meta">AI phát hiện, có thể sai.</span>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => dismissWritingNote(msg.id)}>
-                Bỏ lỗi này
+                {soft ? 'Bỏ gợi ý này' : 'Bỏ lỗi này'}
               </button>
             </div>
           </div>

@@ -119,10 +119,20 @@ line, no list of cases).
 
 ## 3. Quiet (`features/chat/ChatThread.tsx`)
 
-No red marks. A message the AI found something in gets a small dot on its corner (the warning colour, the accent once
-open); tapping it opens "Câu tự nhiên hơn" under the bubble: the fixed message with the changed words in bold
-(`core/chat/diff.ts changedWords`), each `wrong → right` with its line, "AI phát hiện, có thể sai." and "Bỏ lỗi này".
-A clean message has no dot. Leaving the chat shows a summary: messages sent, how many the AI found something in, the
+No red marks. A message the AI found something in gets a small dot on its corner (the accent once open); tapping it
+opens a card under the bubble: the fixed message with the changed words in bold (`core/chat/diff.ts changedWords`),
+each `wrong → right` with its line, "AI phát hiện, có thể sai." and a button to drop it.
+
+**Errors and suggestions apart (owner 2026-12-21: "góp ý cũng được nhưng phân loại, chỉ góp ý thì chấm hồng").** Each
+mistake has a `kind`: "error" only when a teacher would mark it wrong, "style" for correct English a native speaker
+would say another way (a comma splice in a casual text is one; a different correct wording like "I know nothing about"
+is at most one). A message with an error keeps the amber dot (`--warn`) and the card "Lỗi cần sửa" / "Bỏ lỗi này"; a
+message with only suggestions (`notes.ts hasError` false) gets the pink dot (`--suggest`) and the card "Gợi ý, câu này
+không sai" / "Bỏ gợi ý này", nothing struck through. In a card with both, each suggestion is tagged "Gợi ý". A
+suggestion never counts as a mistake: not in Câu trong game (`cardWorthy`), the report's kinds (`writingInsight`) or
+the summary below.
+
+A clean message has no dot. Leaving the chat shows a summary: messages sent, how many had an error, the
 kinds of errors, how many sentences go to Câu trong game, and the hedge ("Vài tin nhắn chưa đủ để nói về trình độ").
 
 ## 4. Stored (synced, with mergers in `core/syncMerge.ts` and law tests in `syncMerge.props.test.ts`)
