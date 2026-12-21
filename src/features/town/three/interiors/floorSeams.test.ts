@@ -31,7 +31,7 @@ describe('floor seams', () => {
       if (p.xb - p.xa > 0.1) {
         const d = seamDistance(planks, xm, zm);
         expect(d.dx).toBeGreaterThan(0.04);
-        expect(d.dz).toBeGreaterThan(0.1);
+        expect(d.dz).toBeGreaterThan((p.zb - p.za) / 2 - 1e-6);
       }
     }
   });
