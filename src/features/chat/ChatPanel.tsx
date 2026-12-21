@@ -122,7 +122,7 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
       <details className="how chat-how">
         <summary>Nhắn tin hoạt động thế nào?</summary>
         <p>Mỗi tin bạn gửi là một lượt gọi AI bằng key của bạn: AI trả lời trong vai nhân vật, và cùng lúc xem lại câu bạn viết.</p>
-        <p>Lỗi không hiện giữa cuộc trò chuyện. Tin nào AI thấy có thể viết tự nhiên hơn sẽ có một chấm nhỏ: bấm vào để xem. Câu có lỗi thật vào mục Câu trong game để bạn viết lại (tối đa 4 câu mỗi ngày).</p>
+        <p>Lỗi không hiện giữa cuộc trò chuyện. Tin có lỗi sẽ có một chấm cam nhỏ; tin không sai nhưng có thể viết tự nhiên hơn có chấm hồng: bấm vào để xem. Câu có lỗi thật vào mục Câu trong game để bạn viết lại (tối đa 4 câu mỗi ngày).</p>
         <p>{tl`Nhắn được với người yêu và những ai đã thân từ ${CHAT_UNLOCK_HEARTS} tim.`}</p>
         <p>AI có thể sai. Đây là luyện viết khi nhắn tin, không phải bài kiểm tra trình độ.</p>
       </details>

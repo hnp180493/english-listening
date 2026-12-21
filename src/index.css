@@ -44,6 +44,8 @@
   --bad-bg: light-dark(#fdecec, #33141a);
   --warn: light-dark(#a24b07, #fbbf24);
   --warn-bg: light-dark(#fef4e4, #2f250c);
+  /* a suggestion that is not an error (the chat's pink dot) */
+  --suggest: light-dark(#be185d, #f472b6);
 
   /*
    * ── Phenomenon colors: text-safe on --surface and on a 12–16% tint of themselves ──

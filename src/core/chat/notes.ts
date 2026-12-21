@@ -107,6 +107,15 @@ export function reviewMatters(text: string, r: MessageReview | undefined): r is 
   return r.mistakes.length > 0 || (!!r.fixed && unContracted(r.fixed) !== unContracted(text));
 }
 
+/**
+ * Whether a review holds a real error (owner 2026-12-21: "góp ý cũng được nhưng phân loại, chỉ góp ý thì chấm hồng").
+ * Without one it is only a suggestion: correct English that could sound more natural (kind 'style', or an old
+ * rewrite with no listed mistake). Suggestions get the soft pink dot and never count as a mistake anywhere.
+ */
+export function hasError(r: { readonly mistakes: readonly { readonly kind: string }[] }): boolean {
+  return r.mistakes.some((m) => m.kind === 'error');
+}
+
 /** The note of one message the learner sent (null when the AI found nothing to learn from). */
 export function noteFrom(msg: { id: string; at: number; text: string; review?: MessageReview }, who: string): WritingNote | null {
   if (!reviewMatters(msg.text, msg.review)) return null;
