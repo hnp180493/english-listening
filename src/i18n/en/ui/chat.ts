@@ -67,6 +67,8 @@ const chat: Record<string, string> = {
   'Gợi ý, câu này không sai': 'A suggestion: this sentence isn\'t wrong',
   'Lỗi cần sửa': 'Mistake to fix',
   'Bỏ gợi ý này': 'Drop this suggestion',
+  'Đã chép tin nhắn': 'Message copied',
+  'Không chép được': 'Couldn\'t copy',
 };
 
 export default chat;

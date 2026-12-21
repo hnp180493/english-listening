@@ -735,3 +735,49 @@
   margin: var(--space-2) 0 0;
   text-align: center;
 }
+
+/* Long press to copy (phones, ./longPress.ts). A touch screen does not select a message's text (the press copies it
+   instead) nor show the browser's own long-press bubble over it; with a mouse, text is selected as usual. */
+@media (pointer: coarse) {
+  .chat-log [data-copy] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+.chat-log [data-copy].is-held {
+  box-shadow: 0 0 0 2px var(--accent);
+  transition: box-shadow var(--dur) var(--ease);
+}
+.chat-copied {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  z-index: 2;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: chat-copied-in var(--dur) var(--ease);
+}
+.chat-copied.is-failed {
+  color: var(--text-subtle);
+}
+@keyframes chat-copied-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-copied {
+    animation: none;
+  }
+}

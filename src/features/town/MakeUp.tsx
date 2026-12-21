@@ -1,9 +1,9 @@
 // Making up in person (docs/mood.md §5), for somebody cross about words or a jealousy: what do you say to them? Three
 // English sentences (data/townMakeUp); the one that names what was wrong mends it everywhere (core/town/moodStore
-// noteSorry), the other two leave them as they were for ten minutes. No AI and no voice. Also the quiet line of a
+// noteSorry), the other two leave them as they were for most of a game day, or until a new one (./makeUpWait.ts). No AI and no voice. Also the quiet line of a
 // person's page with the way in (MoodNote).
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { Check, HandHeart, X } from 'lucide-react';
 import { nameOf } from '../../core/town/gossip';
@@ -15,12 +15,8 @@ import { tl, tr } from '../../i18n';
 import { meaningUnder } from '../../i18n/meaning';
 import { MoodIcon } from './MoodIcon';
 import { moodFix, moodLine } from './moodText';
+import { makeUpWaitHours, startMakeUpWait, WAIT_HOURS } from './makeUpWait';
 import './mood.css';
-
-/** After a wrong word they want to be left alone this long (real ms; kept while the app is open). */
-const WAIT_MS = 10 * 60_000;
-const waits = new Map<string, number>();
-const waiting = (who: string): boolean => Date.now() < (waits.get(who) ?? 0);
 
 /**
  * One set of the topic, the options turned by the same draw. The meaning is looked up BEFORE the name goes in: filled
@@ -64,14 +60,23 @@ export default function MakeUp({ who, onSaid }: MakeUpProps) {
   const [options, setOptions] = useState(() => draw(makeUpTopic(was), (was.other && nameOf(was.other)) || 'them'));
   const [picked, setPicked] = useState<{ o: MakeUpOption; done: boolean } | null>(null);
   const rounds = was.strength >= 3 ? 2 : 1;
+  const left = picked ? null : makeUpWaitHours(who);
+  // while they wait the hours left go down (and a sleep across midnight ends the wait) without closing the card
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (left === null) return;
+    const id = setInterval(() => tick((n) => n + 1), 5000);
+    return () => clearInterval(id);
+  }, [left]);
 
-  if (!picked && waiting(who)) return <p className="mood-said">{tl`${name} chưa muốn nghe. Để ${name} yên một lúc rồi thử lại.`}</p>;
+  if (left !== null)
+    return <p className="mood-said">{tl`${name} chưa muốn nghe. Để ${name} yên thêm ${left} giờ nữa, hoặc tới ngày mới, rồi thử lại.`}</p>;
 
   const pick = (o: MakeUpOption) => {
     if (picked?.done || (picked && picked.o.kind !== 'right')) return;
     const more = o.kind === 'right' && round + 1 < rounds;
     setPicked({ o, done: !more });
-    if (o.kind !== 'right') waits.set(who, Date.now() + WAIT_MS);
+    if (o.kind !== 'right') startMakeUpWait(who);
     else if (!more) noteSorry(who, 'ok');
     if (more) {
       setRound(round + 1);
@@ -112,7 +117,7 @@ export default function MakeUp({ who, onSaid }: MakeUpProps) {
           </ul>
         </div>
       )}
-      {picked?.done && picked.o.kind !== 'right' && <p className="mood-vi">{tl`Để ${name} yên một lúc rồi thử lại.`}</p>}
+      {picked?.done && picked.o.kind !== 'right' && <p className="mood-vi">{tl`Để ${name} yên ${WAIT_HOURS} giờ, hoặc tới ngày mới, rồi thử lại.`}</p>}
     </div>
   );
 }
