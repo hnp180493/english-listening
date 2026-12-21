@@ -61,6 +61,8 @@ const chat: Record<string, string> = {
   'Nói bằng micro': 'Speak into the mic',
   'Nói bằng micro (tiếng Anh)': 'Speak into the mic (in English)',
   'Trình duyệt này không nhận dạng giọng nói được. Hãy dùng Chrome hoặc Edge, hoặc gõ bằng tay.': 'This browser can\'t recognize speech. Use Chrome or Edge, or type it.',
+  'Đã chép tin nhắn': 'Message copied',
+  'Không chép được': 'Couldn\'t copy',
 };
 
 export default chat;

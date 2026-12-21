@@ -37,6 +37,7 @@ import { canChatWith } from './access';
 import MemoryView from './MemoryView';
 import { useSpeakIn } from './speakIn';
 import { tl, tr } from '../../i18n';
+import { useLongPressCopy } from './longPress';
 
 /** What one visit to a chat did (the summary shown on leaving it). */
 export interface ChatVisit {
@@ -63,6 +64,8 @@ interface Pending {
 }
 
 const COUNT_FROM = 240;
+/** How long "Đã chép" stays after a long press copied a message. */
+const COPIED_MS = 1600;
 
 export default function ChatThread({ who, onBack, split = false }: { who: string; onBack: (visit: ChatVisit) => void; split?: boolean }) {
   const threads = useChatThreads();
@@ -78,6 +81,14 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   const [showMemory, setShowMemory] = useState(false);
   const [visit, setVisit] = useState<ChatVisit>(() => ({ who, sent: 0, noted: 0, enrolled: 0, cats: {} }));
   const endRef = useRef<HTMLDivElement>(null);
+  // a long press on a message copies it (phones, ./longPress): "Đã chép" shows for a moment above the box
+  const [copied, setCopied] = useState<{ ok: boolean; at: number } | null>(null);
+  const copyPress = useLongPressCopy((ok) => setCopied({ ok, at: Date.now() }));
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(null), COPIED_MS);
+    return () => window.clearTimeout(t);
+  }, [copied]);
   const logRef = useRef<HTMLDivElement>(null);
   /** How far the view sits above the newest message (px): kept when the panel changes size. */
   const fromBottom = useRef(0);
@@ -235,7 +246,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
       </header>
 
       {showMemory && <MemoryView who={who} name={name} />}
-      <div ref={logRef} hidden={showMemory} className="chat-log" role="log" aria-live="polite" aria-busy={busy} aria-label={tl`Tin nhắn với ${name}`} onClick={pending && !pending.error ? () => setPending((p) => (p ? { ...p, rhythm: AT_ONCE } : p)) : undefined}>
+      <div ref={logRef} hidden={showMemory} className="chat-log" role="log" aria-live="polite" aria-busy={busy} aria-label={tl`Tin nhắn với ${name}`} onClick={pending && !pending.error ? () => setPending((p) => (p ? { ...p, rhythm: AT_ONCE } : p)) : undefined} {...copyPress}>
         {msgs.length === 0 && !pending && (
           <div className="chat-empty">
             <Portrait placeId={who as PlaceId} name={name} size={72} />
@@ -247,7 +258,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
             <div key={m.id} className={'chat-row is-them' + (faces.has(m.id) ? ' has-face' : '')}>
               {faces.has(m.id) && <Portrait placeId={who as PlaceId} name={name} size={96} mood={plainFace(m.mood, who)} />}
               <div className="chat-them-body">
-                <p className="chat-bubble" lang="en">
+                <p className="chat-bubble" lang="en" data-copy={m.text}>
                   {m.text}
                 </p>
                 {m.photo && <ChatPhoto msg={m} who={who} name={name} />}
@@ -267,7 +278,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
           <>
             {!pending.done && (
             <div className="chat-row is-me">
-              <p className={'chat-bubble' + (pending.error ? ' is-failed' : '')} lang="en">
+              <p className={'chat-bubble' + (pending.error ? ' is-failed' : '')} lang="en" data-copy={pending.text}>
                 {pending.text}
               </p>
             </div>
@@ -348,6 +359,11 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
           </p>
         )}
         {draft.length >= COUNT_FROM && <span className="chat-count meta tabular">{`${draft.length}/${MESSAGE_MAX}`}</span>}
+        {copied && (
+          <p key={copied.at} className={'chat-copied' + (copied.ok ? '' : ' is-failed')} role="status">
+            {copied.ok ? 'Đã chép tin nhắn' : 'Không chép được'}
+          </p>
+        )}
       </form>
     </div>
   );
@@ -470,7 +486,7 @@ function MyBubble({ msg, open, dismissed, onToggle }: { msg: ChatMsg; open: bool
   return (
     <div className="chat-row is-me">
       <div className="chat-mine">
-        <p className="chat-bubble" lang="en">
+        <p className="chat-bubble" lang="en" data-copy={msg.text}>
           {msg.text}
           {has && (
             <button type="button" className={'chat-dot' + (open ? ' is-open' : '')} onClick={onToggle} aria-expanded={open} aria-label="Xem câu tự nhiên hơn" title="Câu tự nhiên hơn" />
@@ -479,7 +495,7 @@ function MyBubble({ msg, open, dismissed, onToggle }: { msg: ChatMsg; open: bool
         {has && open && r && (
           <div className="chat-fix">
             <p className="chat-fix-head">Câu tự nhiên hơn</p>
-            <p className="chat-fix-text" lang="en">
+            <p className="chat-fix-text" lang="en" data-copy={r.fixed}>
               {parts.map((p, i) => (p.changed ? <strong key={i}>{p.text}</strong> : <span key={i}>{p.text}</span>))}
             </p>
             {r.mistakes.length > 0 && (

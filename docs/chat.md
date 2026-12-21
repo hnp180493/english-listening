@@ -125,6 +125,14 @@ open); tapping it opens "Câu tự nhiên hơn" under the bubble: the fixed mess
 A clean message has no dot. Leaving the chat shows a summary: messages sent, how many the AI found something in, the
 kinds of errors, how many sentences go to Câu trong game, and the hedge ("Vài tin nhắn chưa đủ để nói về trình độ").
 
+On a phone (2026-12-21, owner: "nhấn im là copy text ở chat"), a long press (~0.45 s, touch or pen) on a message, theirs
+or the learner's, or on the "Câu tự nhiên hơn" sentence, copies its text: the bubble is outlined for a moment, the phone
+gives a short buzz where it can, and "Đã chép tin nhắn" shows above the box (`features/chat/longPress.ts`, pure tracker
+tested in `longPress.test.ts`; clipboard via `core/clipboard.ts`). A press that moves (a scroll) or that the browser
+cancels copies nothing; a press on the dot stays the dot's; the press's own click is swallowed. On touch screens the
+bubbles' text is not selectable and the browser's long-press bubble is kept off them; with a mouse, text is selected and
+copied as before.
+
 ## 4. Stored (synced, with mergers in `core/syncMerge.ts` and law tests in `syncMerge.props.test.ts`)
 
 - **`chat-threads`** (`core/chat/threads.ts`): `{ version: 1, threads: { <who>: { msgs, cleared } } }`. The last
