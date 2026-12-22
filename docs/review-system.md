@@ -832,10 +832,7 @@ Items (all get `autoPlay` true, including the first: "Bắt đầu ôn" supplies
 - **dict / media** — `<Exercise sentence autoPlay focusOnMount onChecked onNext onRetry onSkip>`.
   - Media sentence: `{ id: cardId, text: unit.text, vi: '', level: estimateLevel(...), topic: item.title, focus: detectedPhenomena(text) }`.
     Above it a muted note "Câu từ video · giọng đọc máy" and a ghost link "Mở video" → `hrefFor('media', { id: itemId, unit })`.
-  - `onChecked(info)` when not graded at `pos`:
-    1. `res = recordReview(id, gradeDictation({ total, matched, extra, hinted, revealed, firstTry: false, kind }), { ctx: 'review', enrol: true })`.
-    2. dict only: update dictation progress (`updateProgress` on `loadProgressOr`, then `saveJSON(KEYS.dictation)`).
-    3. `recordAttempt({ module: kind === 'media' ? 'media' : 'dictation', itemId: kind === 'media' ? ref : sentenceId, correct: errors === 0 && !hinted, seen, missed })`.
+  - `onChecked(info)` when not graded at `pos`: `recordTypedCheck({ at: 'card', … })`, see §5.
   - `onSkip` → `skipItem` + add to `later`. `onRetry` → remount (practice only). `onNext` → `nextItem`.
 - **pair** — `questions = pairReviewQuestions(set, pairsProgress, now, seed(id, pos))`. For each question, one
   `<RoundView embedded title="Ôn tập" showSet round={startRound([q])} question={q} set item answer onChoose onNext onQuit>`.

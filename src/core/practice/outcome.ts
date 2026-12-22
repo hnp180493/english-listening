@@ -179,8 +179,9 @@ export function recordTypedCheck(place: PracticePlace, check: TypedCheck, now: n
     bestEffort(() => {
       const enrol = !onlyMisses || (grade !== 'good' && grade !== 'easy');
       const r = recordReview(id, grade, { ctx, enrol, now });
+      review = { grade, current: r.current, note: null }; // first: a note that fails must not lose the card
       // the same clock as the grade: the note says "lúc 21:30", not "sau 60 phút"
-      review = { grade, current: r.current, note: reviewNoteVi(r, now) };
+      review = { ...review, note: reviewNoteVi(r, now) };
     });
   }
 

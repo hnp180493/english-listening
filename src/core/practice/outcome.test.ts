@@ -154,6 +154,13 @@ describe('Chép chính tả', () => {
     expect(out.review?.grade).toBe('hard');
   });
 
+  it('a whole-sentence check without word counts is recorded but not graded', async () => {
+    const { total: _, ...uncounted } = PERFECT;
+    for (const place of [page(), video()]) expect((await record(place, uncounted)).review).toBeNull();
+    expect(attempts()).toHaveLength(2);
+    expect(read('review-cards')).toBeNull();
+  });
+
   it('known, not played, or played more than once: what the first-listen number takes', async () => {
     const [a, b, c] = SENTENCES.map((s) => s.id);
     await record(page({ id: a, known: true }), PERFECT);
@@ -191,6 +198,13 @@ describe('Video thật', () => {
     const out = await record(video(), MISSED);
     expect(card(`media:${LINE}`)).toMatchObject({ lastGrade: 'hard' });
     expect(out.review?.note).toContain('Câu này sẽ quay lại trong Ôn tập');
+  });
+
+  it('a perfect line that already has a card still grades it', async () => {
+    await record(video(), MISSED);
+    const out = await record(video({ dictatedBefore: true, fresh: false }), PERFECT, NOW + 3 * HOUR);
+    expect(card(`media:${LINE}`)).toMatchObject({ lastGrade: 'good', last: NOW + 3 * HOUR });
+    expect(out.review).toMatchObject({ grade: 'good', current: { lastGrade: 'good' } });
   });
 
   it('a long line forgives two errors', async () => {
@@ -252,6 +266,46 @@ describe('a store that cannot be written never blocks the others', () => {
     expect(written).toEqual({ 'dictation-progress': true, 'review-cards': true, stats: true, 'progress-history': true, [key]: false });
     expect(out).toMatchObject({ correct: true, review: { grade: 'easy' } });
     expect(out.progress?.[ID].attempts).toBe(1); // the page still shows what just happened
+  });
+
+  it('a card always gets its grade back, so the session can go on', async () => {
+    for (const key of ['dictation-progress', 'review-cards', 'stats', 'progress-history']) failing.add(P + key);
+    expect((await record(review('dict', ID), PERFECT)).review?.grade).toBe('good');
+    unreadable = true;
+    expect((await record(review('talk', TALK, 'practice'), MISSED)).review?.grade).toBe('hard');
+  });
+
+  describe('a step that throws', () => {
+    const boom = () => {
+      throw new Error('boom');
+    };
+    afterEach(() => {
+      for (const m of ['../stats', '../review/api', '../review/copy']) vi.doUnmock(m);
+    });
+
+    it('the stats: the progress and the card are saved', async () => {
+      vi.doMock('../stats', async (real) => ({ ...(await real<object>()), recordAttempt: boom }));
+      const out = await record(page(), PERFECT);
+      expect(attempts()).toHaveLength(0);
+      expect(progress()).toMatchObject({ attempts: 1 });
+      expect(card(`dict:${ID}`)).toBeDefined();
+      expect(out.review?.note).toContain('Ôn tập');
+    });
+
+    it('the schedule: the progress and the stats are saved, the grade comes back', async () => {
+      vi.doMock('../review/api', async (real) => ({ ...(await real<object>()), recordReview: boom }));
+      const out = await record(review('dict', ID), PERFECT);
+      expect(progress()).toMatchObject({ attempts: 1 });
+      expect(attempts()).toHaveLength(1);
+      expect(out.review).toEqual({ grade: 'good', current: null, note: null });
+    });
+
+    it('the note: the scheduled card still comes back', async () => {
+      vi.doMock('../review/copy', async (real) => ({ ...(await real<object>()), reviewNoteVi: boom }));
+      const out = await record(page(), PERFECT);
+      expect(out.review).toMatchObject({ grade: 'easy', current: { id: `dict:${ID}` }, note: null });
+      expect(attempts()).toHaveLength(1);
+    });
   });
 
   it('storage blocked: builds on the copy the page holds', async () => {

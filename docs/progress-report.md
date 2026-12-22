@@ -141,7 +141,9 @@ the dictation cards of Ôn tập / Câu trong game) one module turns "what happe
 - *Archived* = a FIRST full try only: a sentence never dictated before (not "Điền từ", not "Ôn lại"), a video line with
   no stored score, never a card. A video line played or shown before but not dictated IS archived; the stricter "fresh"
   is the rule of `onceReal` alone. "Luyện lại từ đầu" clears a video's scores, so its lines count as first tries again.
-- *Light* (not a full try, `Attempt.light`) = "Điền từ", or "Chịu, xem đáp án" anywhere.
+- *Light* (not a full try, `Attempt.light`) = "Điền từ", or "Chịu, xem đáp án" anywhere. So a `dict` / `talk` card given up in
+  Ôn tập / Câu trong game does not count in "Chép N câu" on Hôm nay. In "Nghe 1 lần là đúng" a given-up sentence is
+  never right either (a measured one still counts in `n`, not in `ok`).
 - Order: read the progress → save it → schedule the review → stats; a step that fails never blocks the next.
 
 Numbers recorded before 2026-12-22 are not rewritten. Until then (1) a right answer checked with "Chịu, xem đáp án"
