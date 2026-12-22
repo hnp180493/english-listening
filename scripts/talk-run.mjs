@@ -168,7 +168,7 @@ try {
   const hidden = await run(`!document.querySelector('.talk').innerText.includes('flat white')`);
   await shot('4-nghe-an-chu');
   await until(`document.querySelector('.talk-now').getAttribute('aria-busy') === 'false'`, 15000, 'turn 1 over');
-  await sleep(6500); if (situation) await shot('4b-da-soi');
+  await sleep(6500); if (situation || flags.includes('missed')) await shot('4b-da-soi');
   const before = await run('window.__said.length');
   await key(' ', 'Space', 2); await sleep(800);
   const after = await run('window.__said.length');

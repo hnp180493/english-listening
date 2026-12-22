@@ -193,6 +193,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
       },
       done: (r) => {
         const words = r.parts.map((m) => m.text).join(' ');
+        goal?.heard(words);
         chance.now = chanceAfter(chance.now, r.old);
         step({ type: 'done', words, shown: mute(), face: r.them?.mood ?? 'neutral' });
         if (!told.current) tell(words);
@@ -201,7 +202,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
         hush();
         step({ type: 'failed', ...(isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE }) });
       },
-        reviewed: (x, me) => step({ type: 'reviewed', note: x.note?.id ?? null, failed: x.failed, ...more(x, me) }),
+      reviewed: (x, me) => step({ type: 'reviewed', note: x.note?.id ?? null, failed: x.failed, ...more(x, me) }),
     });
     if (!went) return;
     step({ type: 'ask', text });
@@ -247,7 +248,18 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
     return () => onHint?.(false);
   }, [onHint, hintable]);
   /** Whether the line just said has been looked at (the ticks wait for it). */
-  const lookLine = !situation || allDone ? null : talk.looking ? 'AI đang xem câu bạn vừa nói…' : talk.missed ? 'AI chưa xem được câu vừa rồi, nên chưa đánh dấu gì. Nói lại ý đó là được.' : null;
+  const lookLine =
+    situation && !allDone
+      ? talk.looking
+        ? 'AI đang xem câu bạn vừa nói…'
+        : talk.missed
+          ? 'AI chưa xem được câu vừa rồi, nên chưa đánh dấu gì. Nói lại ý đó là được.'
+          : null
+      : talk.missed
+        ? 'AI chưa xem lại được câu vừa rồi, nên nếu có lỗi thì chưa hiện.'
+        : null;
+  /** The same, once the talk is over. */
+  const lookedBack = situation && !allDone && talk.looking ? lookLine : talk.unseen ? tl`${talk.unseen} câu AI chưa xem lại được, nên nếu có lỗi thì chưa hiện.` : null;
 
   if (over) {
     return (
@@ -270,9 +282,9 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
                   : 'lần này bạn lại sai.'}
           </p>
         )}
-        {lookLine && (
+        {lookedBack && (
           <p className="meta" role="status">
-            {lookLine}
+            {lookedBack}
           </p>
         )}
         {review.length > 0 ? (
@@ -294,7 +306,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
             </ul>
           </>
         ) : (
-          !allDone && !oldError && !lookLine && <p className="meta">Không còn câu nào để xem lại.</p>
+          !allDone && !oldError && !lookedBack && <p className="meta">Không còn câu nào để xem lại.</p>
         )}
         <div className="talk-end">
           {numbers && (
@@ -327,9 +339,14 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
               );
             })}
           </ul>
-          {lookLine && <p className="meta">{lookLine}</p>}
+          {lookLine && !allDone && <p className="meta">{lookLine}</p>}
           {allDone && <DoneNote xu={talk.won} />}
         </section>
+      )}
+      {lookLine && (!situation || allDone) && (
+        <p className="meta" role="status">
+          {lookLine}
+        </p>
       )}
       <div className="talk-now" aria-live="polite" aria-busy={busy}>
         {talk.mine && (

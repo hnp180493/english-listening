@@ -67,7 +67,7 @@ describe('the review of a line', () => {
   it('one that failed says so and ticks nothing, until the next line', () => {
     const s = run(ask, said, done, noted(null, { failed: true }));
     expect(s).toMatchObject({ looking: 0, missed: true, steps: [] });
-    expect(talkStep(s, ask).missed).toBe(false);
+    expect(talkStep(s, ask)).toMatchObject({ missed: false, unseen: 1 });
   });
   it('the line above "Xem lại" says what is in it', () => {
     const of = (...kinds: ('error' | 'style')[]) => reviewLine(kinds.map((kind, i) => ({ id: `n-${i}`, at: i, who: 'tess', text: 'a', fixed: 'b', mistakes: [{ wrong: 'a', right: 'b', cat: 'grammar', kind, why: '' }] })));

@@ -6,6 +6,8 @@ const chat: Record<string, string> = {
   'Mỗi tin bạn gửi là hai lượt gọi AI bằng key của bạn: một lượt để nhân vật trả lời, một lượt riêng để xem lại câu bạn viết. Tin chỉ có một từ thì không xem lại.': 'Each message you send is two AI requests on your key: one for the character to answer, a separate one to look over what you wrote. A one-word message is not looked over.',
   '{} tin. AI đang xem lại câu bạn viết…': '{0} {0|message|messages}. The AI is looking over what you wrote…',
   '{} tin.': '{0} {0|message|messages}.',
+  'AI chưa xem lại được câu vừa rồi, nên nếu có lỗi thì chưa hiện.': 'The AI could not look over that last line, so any mistake in it is not shown.',
+  '{} câu AI chưa xem lại được, nên nếu có lỗi thì chưa hiện.': 'The AI could not look over {0} {0|line|lines}, so any mistakes there are not shown.',
   '{} tin AI chưa xem lại được, nên nếu có lỗi thì chưa hiện.': 'The AI could not look over {0} {0|message|messages}, so any mistakes there are not shown.',
   'Lỗi không hiện giữa cuộc trò chuyện. Tin nào AI thấy có thể viết tự nhiên hơn sẽ có một chấm nhỏ: bấm vào để xem. Câu có lỗi thật quay lại trong Ôn tập để bạn viết lại (tối đa 4 câu mỗi ngày).': 'Mistakes are never shown in the middle of the chat. A message the AI thinks could sound more natural gets a small dot: tap it to see. Sentences with real mistakes come back in Review for you to rewrite (at most 4 a day).',
   'AI có thể sai. Đây là luyện viết khi nhắn tin, không phải bài kiểm tra trình độ.': 'The AI can be wrong. This is writing practice while you text, not a level test.',

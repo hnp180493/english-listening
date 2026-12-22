@@ -6,15 +6,16 @@ import { getReviewSnapshot, pullCardIn, readReviewStore, recordReview } from '..
 import { makeCardId } from '../review/ids';
 import { seenToday } from '../review/schedule';
 import { CITY_PEOPLE } from '../town/cityPeople';
+import { loadTownLife } from '../town/lifeStore';
 import { cardWorthy, liveNotes, plain, WRITE_PREFIX } from './notes';
-import { chanceAfter, pickOldMistake, sameDay, slip, type OldChance, type OldMistake, type OldVerdict } from './returning';
+import { chanceAfter, pickOldMistake, sameDay, sameSlip, type OldChance, type OldMistake, type OldVerdict } from './returning';
 import { loadChatThreads, loadWritingNotes, markWritingNote } from './store';
 import { threadOf } from './threads';
 import type { WritingNote } from './types';
 
-/** The names of the town and of Westbay: what holds one is somebody's story, not sent to somebody else. */
+/** The names of the town, of Westbay and the learner's own: what holds one is somebody's story, not sent to somebody else. */
 const names = (): ReadonlySet<string> =>
-  new Set([...TOWN_PLACES.map((p) => p.resident), ...CITY_PEOPLE.map((p) => p.name)].flatMap((n) => plain(n ?? '').split(' ')).filter((w) => w && !['mr', 'mrs', 'ms', 'dr', 'professor'].includes(w)));
+  new Set([...TOWN_PLACES.map((p) => p.resident), ...CITY_PEOPLE.map((p) => p.name), loadTownLife().profile?.name].flatMap((n) => plain(n ?? '').split(' ')).filter((w) => w && !['mr', 'mrs', 'ms', 'dr', 'professor'].includes(w)));
 
 /** The mistake for a conversation that starts now (null: none is worth it). */
 export function oldMistakeNow(now: number, rnd?: () => number): OldMistake | null {
@@ -65,8 +66,8 @@ export function settleOldMistake(id: string, verdict: OldVerdict, said: boolean,
 function fresh(note: WritingNote, now: number): boolean {
   const card = readReviewStore(now).cards[makeCardId('write', note.id)];
   if (card && seenToday(card, now)) return false;
-  const slips = new Set(note.mistakes.filter((m) => m.kind === 'error').map(slip));
-  return !liveNotes(loadWritingNotes()).some((n) => n.id !== note.id && sameDay(n.at, now) && n.mistakes.some((m) => m.kind === 'error' && slips.has(slip(m))));
+  const mine = note.mistakes.filter((m) => m.kind === 'error');
+  return !liveNotes(loadWritingNotes()).some((n) => n.id !== note.id && sameDay(n.at, now) && n.mistakes.some((m) => m.kind === 'error' && mine.some((x) => sameSlip(x, m))));
 }
 
 /** A conversation by text is over after this long without a message of the learner's. */

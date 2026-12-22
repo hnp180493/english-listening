@@ -3,7 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GEMINI_KEY, stubStorage } from '../ai/aiTestUtils';
 import { mockChat } from './chatTestUtils';
-import { emptyProduced, mergeProduced, parseProduced, producedDays, speaksEnglish, withDropped, withTurn, withVerdict, wordsIn, type ProducedStore, type Side } from './produced';
+import { emptyProduced, mergeProduced, parseProduced, producedDays, withDropped, withTurn, withVerdict, type ProducedStore, type Side } from './produced';
+import { speaksEnglish, wordsIn } from './englishWords';
 import type { ChatContext } from './prompt';
 import type { ChatMistake } from './types';
 
@@ -49,8 +50,8 @@ describe('counting', () => {
     expect(day(withDropped(emptyProduced(), 'd-aaaa', DAY, 'text', 'n-1', [err()]))).toBeUndefined();
   });
   it('Vietnamese and an emoji are no English; a Vietnamese word in an English line is', () => {
-    for (const t of ['👍', 'Hôm nay tôi mệt quá', 'toi khong biet', '123']) expect(speaksEnglish(t), t).toBe(false);
-    for (const t of ['I love phở', 'I went home', 'Do you want to go there?']) expect(speaksEnglish(t), t).toBe(true);
+    for (const t of ['👍', 'Hôm nay tôi mệt quá', 'toi khong biet', '123', 'em yêu anh', 'em yeu anh', 'anh dang lam gi do', 'toi co the di an', 'an com chua', 'hom nay troi dep qua', 'ban ten la gi', 'cho toi mot ly tra', 'bao nhieu tien vay', 'anh oi em met', 'to do an ngon lam', 'ok em']) expect(speaksEnglish(t), t).toBe(false);
+    for (const t of ['I love phở', 'I went home', 'Do you want to go there?', 'He go to school', 'I am ok', 'Can I have a phở?', 'My name is Linh', 'A small latte to go', 'How much is it?', 'Me too', 'Yesterday I buyed two shirt', 'Do you like bánh mì?', 'So do I', 'I dont no']) expect(speaksEnglish(t), t).toBe(true);
     expect(wordsIn('I love phở')).toBe(2);
   });
 });
@@ -90,6 +91,10 @@ describe('one turn, one count', () => {
     ['a list that misquotes the message', { fixed: '', mistakes: [{ ...err(), wrong: 'I sleeps' }] }, 'I go home yesterday', true],
     ['no list at all', { fixed: 'I go home yesterday' }, 'I go home yesterday', true],
     ['a rewrite with other words and nothing listed', { fixed: 'I went home yesterday', mistakes: [] }, 'I go home yesterday', true],
+    // (a rejected or unchanged fix takes every mistake with it: the AI did see one)
+    ['an error whose fix was refused', { fixed: 'I went', mistakes: [err()] }, 'I go to the market yesterday with my mother', true],
+    ['an error beside a fix that changes nothing', { fixed: 'I go home yesterday', mistakes: [err()] }, 'I go home yesterday', true],
+    ['an error lost, only a suggestion left', { fixed: 'I go home last night', mistakes: [err(), { ...soft, wrong: 'yesterday', right: 'last night' }] }, 'I go home yesterday', true],
     ['Vietnamese', { fixed: '', mistakes: [] }, 'Hôm nay tôi mệt quá', undefined],
   ])('%s: sent, no verdict', async (_name, review, text, failed) => {
     const { x, today } = await send(review, text);

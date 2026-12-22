@@ -599,7 +599,8 @@ break-up, so an ex would hear it for ever). Without an AI nothing of this shows 
 
 **The panel** (`features/chat/TalkPanel.tsx`, its steps in `talk.ts`): only the last exchange. Her answer is spoken as soon as the
 stream has closed it (`onSaid`), before the rest has come; its words wait behind "Hiện chữ", and each new answer is hidden
-again. The mic only fills the box. One "Gửi" = one answer and the review of the line (§2); nothing runs by itself; an answer that arrives while the page is
+again. The mic only fills the box. One "Gửi" = one answer and the review of the line (§2); a review that failed says so in one quiet line (and "Xem lại" how many did);
+nothing runs by itself; an answer that arrives while the page is
 hidden is not spoken. X, Esc or leaving the page stops the voice and lets her go. "Thử lại" keeps what was typed meanwhile. Esc in the box with a
 line half written only leaves the box. After a goodbye there is a "Kết thúc" button; nothing closes by itself. On a phone the sheet is as tall as what it
 holds, so the two stand in sight above it; "Xem lại" may fill the stage. While a talk is open nobody texts by themselves
@@ -634,9 +635,12 @@ one mistake of kind `error`), the English words, and per `MistakeCat` the turns 
 are one). A message nobody answered (an error, given up before the first word) is not counted.
 
 - **Counted when it is answered, judged when its review comes** (§2). A review that failed, was not asked for (one word), or says
-  nothing about the message is **no verdict**, never a clean turn (`reviewPrompt.ts saysSomething`: no list, a list whose entries are
-  all broken or misquote the message, or an empty list beside a rewrite with other words). Nor is a message that is not
-  English (`speaksEnglish`: Vietnamese or an emoji; a guess by its letters, a word like "phở" in an English line is fine). A
+  nothing about the message is **no verdict**, never a clean turn (`reviewPrompt.ts saysSomething`: no list, a list with an
+  error in it that had to be dropped while no other error is left (broken, misquoted, or its fix refused or unchanged), or an empty list
+  beside a rewrite with other words): the AI did see something, so "clean" would be a lie, and it is told as a review that failed. Nor is a message that is not
+  English (`core/chat/englishWords.ts speaksEnglish`: the words that are clearly English, by a list of everyday words or by a shape no
+  Vietnamese syllable has, must outnumber the Vietnamese ones, with or without their marks; "phở" in an English line is fine. A guess
+  that leans to "no": a line of two words with a name in it, "Hi Linh", may go unjudged). A
   rate is over `judged`.
 - "Bỏ lỗi này" takes the note's turn off again, by note id (`drop`, a set: dismissed on two machines = once), and only when that note was
   counted: the note itself says on which day (`WritingNote.counted`); one from before the count takes nothing off.
@@ -662,9 +666,12 @@ and the prompt says which: so **no brief says what time or day it is now**, only
   and shapes are byte for byte what they were (`golden.test.ts`, written by the code from before).
 - **An errand is acted out.** Nothing said in it is a fact about the learner: no `chat-memory`, no mood note, and a real quarrel is not in
   the prompt. Mistakes are real ones: they are noted and counted as everywhere.
-- **What counts** (`doneNow`): the words the review quotes must stand in the message of THIS turn and be more than a greeting or a yes; the
-  id must be one still open. Mistakes do not matter. A thing with `told` waits until the person has said that word: in Gianna's allergy
-  scene "which dishes are safe" is not done before she has told of the anchovies. A tick is never taken back.
+- **What counts** (`doneNow`): the words the review quotes must stand in the message of THIS turn (in pieces, joined by "…", is fine) and hold
+  two words that say something: not a greeting, a yes, or the small words of any sentence. A question counts its opening as one ("is it
+  spicy"). So a true answer of ONE such word ("small, please") ticks nothing and has to be said more fully. The message must be English,
+  and the id one still open. Mistakes do not matter. A thing with `told` waits until the person has said that word: in Gianna's allergy
+  scene "which dishes are safe" is not done before she has told of the anchovies, and what she told stays told for the whole go
+  (`situationRun.heard`), however long ago. A tick is never taken back.
 - **A tick lands a moment after the answer**, when the review does; "all done" and the xu only then. Meanwhile "AI đang xem câu bạn vừa
   nói…". A review that failed says so and ticks nothing; a message of one word is not reviewed, so it ticks nothing (the explainer
   says it). The next line can be sent meanwhile.
@@ -692,23 +699,27 @@ piece of English again in a real answer. `core/chat/returning.ts` (pure), `retur
   of a kind a question can call for (not spelling, not naturalness). Never one made, met or practised today, nor one whose slip was made
   again today in another message; one used rightly in the last 7 days rests unless its card is due. Due ones first, then the kinds
   made most often; one of the first four is drawn.
-- **What is sent:** the wrong and the right fragment and the kind, nothing round them and not who it was said to: it may be something told
-  to somebody else. A fragment of more than `FRAGMENT_WORDS` (5) words, or with a name in it (somebody of the town or Westbay, or any
-  capital that is not an ordinary word), is never sent: that mistake does not come back this way.
+- **What is sent** (`fragmentOf`): the words that changed, at most ONE word on each side of them, and the kind; not who it was said to, for
+  it may be something told to somebody else. Every word must be in the list of everyday words (`englishWords.ts`, or a plain form of one:
+  -s, -ed, -ing…), and not a name of the town or Westbay nor the learner's own, nor a word that is a name too when it has a capital
+  (Will, May, June, Rose). A neighbour that is not is left out ("i meet linh" goes as "I meet" → "I met"); a changed word that is not, more
+  than `FRAGMENT_WORDS` (5) words, or one small word with nothing beside it: nothing is sent, that mistake does not come back this way.
+  **What can still cross:** an everyday word that tells something by itself ("I kiss" → "I kissed", "hospital"), and a name typed without a capital that is an everyday word ("i meet will" can go whole). Mistakes on rarer words never come back here; they still do in Câu trong game.
 - **The person** (`returningLines`): if it fits what is being talked about, ask something whose natural answer needs it; never change the
   subject for it, never mention it, never write it into the memory, never say the right words first. Told for `HINTS_MAX` (2) answers;
   without a verdict on the message after those it is dropped for this conversation.
 - **A conversation** face to face is one opening of the panel (a situation too). In Nhắn tin it is the LEARNER's messages with less than
   30 minutes between them (`oldChanceInThread`, in memory only: one already going when the page is loaded gets none). What the person
   texts first begins nothing. One dismissed or practised in the middle of it is dropped.
-- **Never** with somebody who is cross, nor in an answer to a goodbye, nor in a text the person sends by themselves.
+- **Never** with somebody who is cross at all, heartbroken, or sad at strength 3 (a divorce filed, living apart), nor in an answer to a goodbye, nor in a text the person sends by themselves.
 - **The verdict** is asked of the review (`returningReview`, the key `old`) and checked (`oldVerdict`), in two grades of evidence:
   - **literal**: the corrected form stands in the learner's message (the words `right` has and `wrong` does not, or the whole fragment when
     those are only small words: "on Monday", not "on"), the wrong form does not, and no error lies on those words: `right`;
   - **not literal**: only the AI says the same structure was used, with other words: `seen`, shown as "AI thấy", grades nothing.
 
-  An echo of what the person just said is nothing; a slip elsewhere in the message takes nothing away. "Wrong" needs the review to have
-  found the mistake too. After a verdict the conversation has no target.
+  An echo of what the person just said is nothing; a slip elsewhere in the message takes nothing away. "Wrong" needs a mistake of
+  the review on this very piece of English: the old wrong words, or the same corrected ones ("goed" → "went"). Another slip of the same kind
+  (see → saw) is no verdict on go → went, whatever the AI says. After a verdict the conversation has no target.
 - **Right:** a mark on the note (`back`) and one `good` through `recordReview` in context `practice`, only when the note has that one real
   error (its card is the whole sentence). **Seen:** a mark (`ai: true`). **Wrong again:** a mark, and the card comes round again
   (docs/review-system.md §15). The new mistake of that same message has the first claim on the day's new cards; the card of the repeat is

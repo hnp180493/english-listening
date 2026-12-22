@@ -11,7 +11,7 @@ import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
 import { rejectedFixes } from './reviewGuard';
 import { REVIEW_MAX_TOKENS, reviewMessages, reviewSchema, reviewSystem, sanitizeReview, saysSomething, worthReviewing, type ReviewAsk } from './reviewPrompt';
-import { speaksEnglish } from './produced';
+import { speaksEnglish } from './englishWords';
 import { oldVerdict, sameDay, type OldVerdict } from './returning';
 import { settleOldMistake } from './returningStore';
 import { addWritingNote, countVerdict, loadWritingNotes } from './store';
@@ -72,10 +72,10 @@ export async function reviewMessage(who: string, me: ChatMsg, ask: Omit<ReviewAs
     if (!review) return { note: null, enrolled: false, failed: true };
     const at = Math.max(clock(), me.at + 1);
     const json = raw as Record<string, unknown>;
-    const done: Pick<Reviewed, 'done'> = ask.task ? { done: doneNow(ask.task, json.done, me.text, [...ask.before.filter((m) => m.from === 'them').map((m) => m.text), ask.reply ?? ''].join(' ')) } : {};
+    const done: Pick<Reviewed, 'done'> = ask.task && speaksEnglish(me.text) ? { done: doneNow(ask.task, json.done, me.text, [...ask.before.filter((m) => m.from === 'them').map((m) => m.text), ask.reply ?? ''].join(' ')) } : {};
     // a message with no English in it, or an answer that says nothing about it: no verdict, never "clean" (./produced)
     const english = speaksEnglish(me.text);
-    const looked = saysSomething(raw, me.text, review);
+    const looked = saysSomething(raw, me.text, review, rejected);
     const day = english && looked ? countVerdict(ask.face ? 'face' : 'text', review.mistakes, me.at) : undefined;
     let note: WritingNote | null = null;
     let enrolled = false;
@@ -91,8 +91,8 @@ export async function reviewMessage(who: string, me: ChatMsg, ask: Omit<ReviewAs
     // (after the new mistake, which has the first claim on the day's cards)
     const verdict = ask.old ? oldVerdict(ask.old, json.old, me.text, looked ? review.mistakes : null, justSaid) : null;
     const settled = ask.old && verdict ? settleOldMistake(ask.old.id, verdict, !!ask.face, me.at) : null;
-    // (nothing at all came of an answer that says nothing about the message: it was not looked at)
-    const missed = english && !looked && !note && !done.done?.length ? { failed: true as const } : {};
+    // (an answer that says nothing about the message, or lost an error on the way, though a suggestion be left: it was not looked at)
+    const missed = english && !looked && !done.done?.length ? { failed: true as const } : {};
     return { note, enrolled, ...missed, ...done, ...(ask.old && verdict && settled ? { old: { id: ask.old.id, verdict, back: settled.back } } : {}) };
   } catch {
     return { note: null, enrolled: false, failed: true };

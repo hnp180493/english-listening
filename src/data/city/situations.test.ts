@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TALKERS } from '../../features/chat/access';
 import { situationRun } from '../../features/chat/situationRun';
+import { doneNow } from '../../core/chat/task';
 import { situationById, SITUATIONS, situationsOf } from './situations';
 
 describe('the situations', () => {
@@ -94,5 +95,18 @@ describe('one go', () => {
     run.take(['price', 'close'], sent);
     run.take(['order'], run.task());
     expect(finish).toHaveBeenCalledWith('st-tess-1', 3, true);
+  });
+});
+
+describe('what the person has told', () => {
+  it('stays told for the whole go, however many messages ago it was', () => {
+    const s = SITUATIONS.find((x) => x.steps.some((y) => y.told))!;
+    const step = s.steps.find((x) => x.told)!;
+    const run = situationRun(s, () => 0);
+    const line = [{ id: step.id, words: 'which dishes are safe' }];
+    expect(doneNow(run.task(), line, 'So which dishes are safe?', 'Hello.')).not.toContain(step.id);
+    run.heard(`Well, there is ${step.told!.toUpperCase()} in it.`);
+    for (let i = 0; i < 40; i++) run.heard('Mm.');
+    expect(doneNow(run.task(), line, 'So which dishes are safe?', 'Hello.')).toContain(step.id);
   });
 });
