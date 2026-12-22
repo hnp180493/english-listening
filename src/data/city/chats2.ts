@@ -80,7 +80,7 @@ export const CITY_CHATS_2: readonly CityScene[] = [
     lines: [
       { who: 'hana', text: 'Hello, welcome to head office. One moment, the phone never stops.', vi: 'Xin chào, mời vào trụ sở. Chờ tôi một chút, điện thoại reo suốt.' },
       { who: 'hana', text: "Good morning, Meridian. Oh, hi, Sarah. No, you don't have to say your name.", vi: 'Xin chào, công ty nghe đây. À, chào Sarah. Không, chị không cần xưng tên đâu.' },
-      { who: 'hana', text: 'Could you ask her to call me back before three? Got it.', vi: 'Nhờ chị ấy gọi lại cho chị trước ba giờ à? Tôi ghi rồi.' },
+      { who: 'hana', text: 'You want her to call you back before three? Got it.', vi: 'Nhờ chị ấy gọi lại cho chị trước ba giờ à? Tôi ghi rồi.' },
       { who: 'you', text: 'Sarah? Is that Sarah from my town?', vi: 'Sarah ạ? Có phải chị Sarah dưới thị trấn tôi không?' },
       { who: 'hana', text: 'Yes, from our office in your town. I know every voice that rings here.', vi: 'Đúng rồi, ở văn phòng dưới thị trấn bạn. Ai gọi tới đây tôi cũng nhận ra giọng.' },
       { who: 'hana', text: "And here comes Priya. The message is for her.", vi: 'Priya tới kìa. Lời nhắn là cho chị ấy.' },
@@ -690,7 +690,7 @@ export const CITY_CHATS_2: readonly CityScene[] = [
     ],
     questions: [
       { q: 'Sol chưa bao giờ làm được điều gì?', options: ['Tận mắt xem lễ hội đèn lồng của Leo', 'Bán hết lồng đèn trong một đêm', 'Làm một chiếc đèn có gắn bóng điện'], answer: 0 },
-      { q: 'Vì sao Sol chưa đi xem được?', options: ['Ông sợ đi xe buýt ban đêm', 'Leo chưa bao giờ mời ông', 'Tối thứ Sáu là tối đông khách'], answer: 2 },
+      { q: 'Vì sao Sol chưa đi xem được?', options: ['Anh sợ đi xe buýt ban đêm', 'Leo chưa bao giờ mời anh', 'Tối thứ Sáu là tối đông khách'], answer: 2 },
     ],
   },
 

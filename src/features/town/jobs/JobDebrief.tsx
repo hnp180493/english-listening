@@ -15,6 +15,7 @@ import { tl, tr } from '../../../i18n';
 import { meaningUnder } from '../../../i18n/meaning';
 import { Coin, SoundBars } from '../art';
 import { safeDecode } from '../../dictation/decodeCache';
+import { gainNotes } from '../city/gainNotes';
 import { usePanelKeys } from '../panelKeys';
 import type { JobRunState, SaidJobLine } from './useCityJob';
 import { GRADE_NAME, GRADE_NOTE } from './jobText';
@@ -134,6 +135,11 @@ export default function JobDebrief({ run, say, news, newsNow, lineOf, onAgain, o
           </p>
         )}
         {(run.depositBack ?? 0) > 0 && <p className="town-build-hint">{tl`Tiền đặt cọc trả lại: +${run.depositBack} xu.`}</p>}
+        {gainNotes(run.gain ?? {}).map((n) => (
+          <p key={n} className="town-build-hint">
+            {n}
+          </p>
+        ))}
         {hits.length > 0 ? (
           <ul className="job-problems">
             {hits.map((h) => (

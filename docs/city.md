@@ -542,7 +542,7 @@ From Rico's dispatch office (`data/city/dispatch/`, docs/town.md §27).
   keeps the books as dryly as she drives.
 - Bay FM takes calls from listeners (a lost green umbrella, thirty years married, the fog on the bay, a nurse on nights)
   and reads adverts for Westbay's places: two films for one at the Lumen before eight, Harbour Press open till nine on
-  Fridays, Bo's big room booked from nine every Thursday, Twin Ovens' back door from five, the big wheel's last ride at
+  Fridays, Bo's big room booked from seven every Thursday, Twin Ovens' back door from five, the big wheel's last ride at
   quarter to ten, Tess's cart from six (data/scenes/radioCalls.ts). New facts, now canon.
 
 ## 16. What Act I's jobs 6–8 and its two side chains added (now canon, if the owner keeps them)

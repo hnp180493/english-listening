@@ -338,7 +338,7 @@ class Collector {
   }
 }
 
-/** Segment ▶ (SpokenSentence playable) and annotation ▶ (decoder AnnotationCard / dictation WhyWrong + card). */
+/** A tapped block (SpokenSentence tapToHear) and annotation ▶ (decoder AnnotationCard / dictation WhyWrong + card). */
 function addDecodedParts(c: Collector, source: ClipSource, ref: string, result: DecodeResult, o: { segments: boolean; annotations: boolean }): void {
   // buttons that would contradict the screen are hidden (playback.segmentPlayback / annotationPlayback): no clip
   if (o.segments) displaySegments(result).forEach((seg, i) => c.add(source, `${ref}#seg${i}`, 'segment', 'connected', segmentPlayback(seg)));
@@ -356,12 +356,12 @@ function addDictation(c: Collector, sentences: readonly Sentence[]): void {
     const decoded = safeDecode(s.text);
     // "Từng cụm": speak(chunk, { mode: 'connected', browserOnly: true }) (shipped clip, else the browser voice)
     chunksOf(decoded, targetTokens(decoded, s.text)).forEach((chunk, i) => c.add('dictation', `${s.id}#chunk${i}`, 'chunk', 'connected', chunk, true));
-    // WhyWrong / AnnotationCard "Nghe": annotationSpeech(a, decoded.segments); the SpokenSentence is not playable here
+    // WhyWrong / AnnotationCard "Nghe": annotationSpeech(a, decoded.segments); a tapped block plays a chunk's clip
     addDecodedParts(c, 'dictation', s.id, decoded, { segments: false, annotations: true });
   }
 }
 
-/** DecoderPage: ListenPair(query, result, say) + playable SpokenSentence + AnnotationList speechFor. */
+/** DecoderPage: ListenPair(query, result, say) + SpokenSentence (tapped blocks) + AnnotationList speechFor. */
 function addDecoderText(c: Collector, ref: string, text: string, say: string | undefined): void {
   const result = safeDecode(text);
   c.add('decoder', ref, 'main', 'connected', connectedPlan(text, result, say).text);
@@ -398,7 +398,7 @@ function addLessons(c: Collector, lessons: readonly Lesson[]): void {
         switch (block.type) {
           case 'examples':
             block.items.forEach((ex, ei) => {
-              // ExampleCard → ListenButtons → ListenPair (asWritten = !connected) + SpokenSentence playable
+              // ExampleCard → ListenButtons → ListenPair (asWritten = !connected) + SpokenSentence (tapped blocks)
               const r = `${ref}e${ei}`;
               const result = decode(ex.text);
               if (connected) c.add('lesson', r, 'main', 'connected', connectedPlan(ex.text, result, ex.say).text);

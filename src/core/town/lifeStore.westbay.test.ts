@@ -159,3 +159,37 @@ describe('Tess of Westbay, from 0 hearts to a second wedding', () => {
     expect(life.relationsOf(store.loadTownLife(), now + 1).unions.filter((u) => u.who === 'tess')).toHaveLength(2);
   });
 });
+
+describe('a confession in Westbay waits for their first talk (docs/town-economy-sim.md, finding 1)', () => {
+  it('eight hearts from presents alone are not enough; the first talk heard, they are', async () => {
+    vi.resetModules();
+    const store = await import('./lifeStore');
+    const town = await import('./store');
+    const progress = await import('./progress');
+    const friendship = await import('./friendship');
+    const cityStore = await import('./cityStore');
+    const { CITY_SCENES } = await import('../../data/city');
+    store.saveProfile(ME, T);
+    const p = progress.addGiftCount(town.loadTownProgress(), 'bought', 'bouquet', DEVICE);
+    town.commitTown(friendship.addFriendPoints(p, 'claire', 850, DEVICE).progress, T);
+    const confess = () => store.townRomanceSteps('claire', T, 'city').find((s) => s.kind === 'confess');
+    expect(friendship.friendHearts(town.loadTownProgress(), 'claire')).toBe(8);
+    expect(confess()).toMatchObject({ ready: false, need: 'Nghe Claire nói chuyện lần đầu ở Westbay trước đã' });
+    cityStore.finishCityScene(CITY_SCENES.find((s) => s.id === 'ct-claire-1')!, { right: 2, asked: 3 }, T);
+    expect(confess()).toMatchObject({ ready: true });
+  });
+
+  it('everybody of Westbay who can be courted has that first talk, and it can be reached', async () => {
+    const { CITY_SUITORS } = await import('../../data/city/romance');
+    const { CITY_SCENES } = await import('../../data/city');
+    for (const { placeId } of CITY_SUITORS) {
+      let id: string | undefined = `ct-${placeId}-1`;
+      for (let i = 0; id && i < 10; i++) {
+        const scene = CITY_SCENES.find((s) => s.id === id);
+        expect(scene, `${placeId}: ${id}`).toBeDefined();
+        id = scene?.needs?.[0];
+      }
+      expect(id, placeId).toBeUndefined();
+    }
+  });
+});

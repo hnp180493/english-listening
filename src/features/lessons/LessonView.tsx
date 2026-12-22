@@ -45,10 +45,13 @@ type Phase =
       reviewNote?: string;
     };
 
-/** A single lesson: step-through sections, then quiz, then results. */
-export default function LessonView({ lesson }: { lesson: Lesson }) {
+/** A single lesson: step-through sections, then quiz, then results. `atReal`: open on its real-speech clips. */
+export default function LessonView({ lesson, atReal = false }: { lesson: Lesson; atReal?: boolean }) {
   const sections = lesson.sections;
-  const [phase, setPhase] = useState<Phase>({ kind: 'learn', step: 0 });
+  const [phase, setPhase] = useState<Phase>(() => ({
+    kind: 'learn',
+    step: atReal ? Math.max(0, sections.findIndex((s) => s.blocks.some((b) => b.type === 'real'))) : 0,
+  }));
   const [status, setStatus] = useState(() => lessonStatus(loadLessonProgress(), lesson.id));
   const runRef = useRef(0);
   const recordedRun = useRef(0);
@@ -256,7 +259,8 @@ export default function LessonView({ lesson }: { lesson: Lesson }) {
           <p>
             <b>Nghe</b> đọc kiểu nói nhanh ngoài đời (nối âm, nuốt âm); <b>Rõ từng từ</b> đọc chuẩn, chậm, để so sánh.
           </p>
-          <p>Giọng máy chỉ gần giống người thật: bấm “Nghe người thật nói” để nghe người bản xứ nói cụm đó trong video thật.</p>
+          <p>Muốn nghe riêng một cụm, bấm thẳng vào cụm đó; cụm có màu thì hiện thêm lời giải thích.</p>
+          <p>Giọng máy chỉ gần giống người thật: bấm “Nghe người thật nói” (nút hình hai người) để nghe người bản xứ nói cụm đó trong video thật.</p>
         </details>
       )}
 

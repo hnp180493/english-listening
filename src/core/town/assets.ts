@@ -174,7 +174,7 @@ function workshopReport(gameDay: number): AssetReport {
     asset: 'asset-workshop',
     gameDay,
     who: 'theo',
-    text: `It's Theo. One car today. ${car.en[0].toUpperCase() + car.en.slice(1)}, plate ${spoken}. ${job.en} ${numberWords(bill.said)} dollars.`,
+    text: `It's Theo. One car today. ${car.en[0].toUpperCase() + car.en.slice(1)}, plate ${spoken}. ${job.en} That's ${numberWords(bill.said)} dollars.`,
     vi: fill(tr(ASSET_REPORT_VI.workshop.vi), { car: tr(car.vi), plate: right, repair: tr(job.vi), bill: String(bill.said) }),
     questions: [
       { key: 'a', q: tr('Biển số xe nào?'), options: order(r, [right, alike, other].map((p) => ({ value: p, label: p }))), answer: right },

@@ -370,6 +370,7 @@ describe('merger laws', () => {
       text: pick(['hi', 'Hey there', 'I go to park yesterday']),
       ...(maybe(0.6) ? { react: pick<unknown>([{ r: 'heart', at: T0 + 200 }, { r: 'laugh', at: T0 + 200 }, { r: '', at: T0 + 300 }, { r: 'like', at: T0 + 400 }, { r: 'party', at: T0 + 500 }, 'x']) } : {}),
       ...(i % 2 === 0 && maybe(0.3) ? { ended: pick<unknown>(['happy', 'sad', 'nope']) } : {}),
+      ...(maybe(0.4) ? { voice: pick<unknown>([{ open: 0 }, { open: T0 + 60 }, { open: T0 + 80 }, { open: 'x' }, 3]) } : {}),
       ...(i % 2 ? { mood: pick<unknown>(['happy', 'love', 'nope']) } : maybe(0.5) ? { review: { fixed: 'I went to the park yesterday.', mistakes: [{ wrong: 'go', right: 'went', cat: pick(['tense', 'bad']), kind: 'error', why: 'x' }] } } : {}),
     });
     return {

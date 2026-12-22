@@ -265,7 +265,7 @@ function Overview({ stats, now, review, go }: { stats: StatsState; now: number; 
                   : 'Kỷ lục của bạn'
           }
         />
-        <Kpi label="Hôm nay" value={String(today)} unit={tl`/${goal} lượt`}>
+        <Kpi label="Hôm nay" value={`${today}/${goal}`} unit={tr('lượt', goal)}>
           <ProgressBar value={today} max={goal} label={tl`Mục tiêu hôm nay: ${today}/${goal} lượt`} done={today >= goal} />
         </Kpi>
         <Kpi

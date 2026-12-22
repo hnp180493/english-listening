@@ -464,3 +464,8 @@
   justify-content: space-between;
   gap: var(--space-3) var(--space-4);
 }
+
+/* The start card's facts are plain lines, one under the other (no callout inside the card). */
+.rev-start .meta {
+  margin: 0;
+}

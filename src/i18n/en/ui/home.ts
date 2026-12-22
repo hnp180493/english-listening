@@ -9,7 +9,7 @@ const home: Record<string, string> = {
   'Khuya rồi': 'It’s late',
   '{}, {} tháng {}': '{0}, {1}/{2}',
   'Chưa có chuỗi': 'No streak yet',
-  '{} ngày liên tiếp': '{0} {0|day|days} in a row',
+  '{} ngày liên tiếp': '{0}-day streak',
   'Nghe tiếng Anh {} phút': 'Listen to English for {0} min',
   'Nghe tiếng Anh': 'Listen to English',
   'Phim, YouTube, podcast… rồi ghi lại giờ nghe': 'Films, YouTube, podcasts… then log your listening time',
@@ -29,8 +29,13 @@ const home: Record<string, string> = {
   'Lỗi viết hay gặp: {}': 'Frequent writing mistake: {0}',
   '8 câu khó, còn {} ngày': '8 hard sentences, {0} {0|day|days} left',
   'Điểm cao nhất tuần này: {}': 'Best this week: {0}',
-  'Bài học hôm nay góp {} xu cho thị trấn': 'Today\'s lessons give the town {0} xu',
+  'Bài học hôm nay góp {} xu cho thị trấn': '+{0} xu for the town',
   'AI thấy ở {} tin nhắn trong 30 ngày · Viết lại trong Câu trong game': 'The AI saw it in {0} messages in 30 days · Rewrite in Game lines',
+  'Vừa nghe trên YouGlish? Bạn rời app khoảng {} phút': 'Just listened on YouGlish? You were away about {0} min',
+  'App không biết bạn nghe bao lâu. Nghe ít hơn thì sửa trong Nhật ký nghe.': 'The app can’t tell how long you listened. If it was less, fix it in the Listening log.',
+  'Ghi {} phút': 'Log {0} min',
+  'Không ghi': 'Don’t log',
+  'Ghi giờ': 'Log time',
 };
 
 export default home;

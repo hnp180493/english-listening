@@ -73,7 +73,7 @@ export default gold({
     t('Look at the board. Okay.', 'Nhìn cái bảng. Được rồi.', 'nervous'),
     // B. on air
     n('Trong tai nghe, giọng Marcus, bình thản, hơi khàn.'),
-    x('marcus', 'Next, ten minutes with a friend of mine who has never once let me do the talking. He writes. Tonight he\'s talking. Tom, good evening.', 'Tiếp theo, mười phút với một người bạn của tôi, người chưa bao giờ để tôi nói trước. Anh ấy viết. Tối nay anh ấy nói. Tom, chào buổi tối.'),
+    x('marcus', 'Next, ten minutes with a friend of mine who has never once let me do the talking. He writes. Tonight he\'s talking. Tom, good evening.', 'Tiếp theo, mười phút với một người bạn của tôi, người chưa một lần để tôi nói thay. Anh ấy viết. Tối nay anh ấy nói. Tom, chào buổi tối.'),
     t('...Good evening.', '...Chào buổi tối.', 'scared+'),
     pick(
       o('Bảo anh cứ bắt đầu', 'Just start. Say anything.', 'Cứ bắt đầu đi. Nói gì cũng được.'),
@@ -130,7 +130,7 @@ export default gold({
     x('marcus', 'Tom, thank you. That\'s all the time we...', 'Tom, cảm ơn anh. Đó là toàn bộ thời gian chúng ta...'),
     w('rel:friend', t('Wait. One more thing. I never said thank you to the...', 'Khoan. Còn một điều nữa. Tôi chưa cảm ơn những...', 'nervous+')),
     w('rel:dating', t('Wait. One more thing. I never said thank you to the one who held the paper.', 'Khoan. Còn một điều nữa. Tôi chưa cảm ơn người đã cầm tờ giấy.', 'love+')),
-    w('rel:engaged', t('Wait. One more thing. I never said thank you to the woman I\'m going to marry.', 'Khoan. Còn một điều nữa. Tôi chưa cảm ơn người phụ nữ anh sắp cưới.', 'love+')),
+    w('rel:engaged', t('Wait. One more thing. I never said thank you to the woman I\'m going to marry.', 'Khoan. Còn một điều nữa. Tôi chưa cảm ơn người phụ nữ tôi sắp cưới.', 'love+')),
     w('rel:married', t('Wait. One more thing. I never said thank you to my wife, who\'s holding it right now.', 'Khoan. Còn một điều nữa. Tôi chưa cảm ơn vợ tôi, người đang cầm nó ngay lúc này.', 'love+')),
     w('rel:ex', t('Wait. One more thing. I never said thank you to the people who stood in the cold.', 'Khoan. Còn một điều nữa. Tôi chưa cảm ơn những người đứng ngoài trời lạnh.', 'sad+')),
     n('Nhạc chen vào. Bản nhạc hiệu của Bay FM. Giọng Tom bị cắt giữa câu.'),

@@ -38,7 +38,7 @@ const LINES = [
   { id: id('g01'), who: 'driver', text: "Desk, Rico's lot use Chip for the station. Somebody just told us.", vi: 'Tổng đài, bọn Rico dùng "Chip" cho nhà ga. Có người vừa báo.' },
   { id: id('g02'), who: 'rico', text: 'They know our code, partner. So, new code. Today. Now.', vi: 'Chúng biết mã của mình rồi, cộng sự. Vậy đổi mã. Hôm nay. Ngay.' },
   // ── which one is Sam ──
-  { id: id('p01'), who: 'rico', text: 'I kept a few calls off phone two. Which one is really Sam?', vi: 'Tôi giữ vài cuộc gọi từ máy số hai. Cuộc nào thật là Sam?' },
+  { id: id('p01'), who: 'rico', text: 'I saved a few calls from phone two. Which one is really Sam?', vi: 'Tôi giữ vài cuộc gọi từ máy số hai. Cuộc nào thật là Sam?' },
   { id: id('c1'), who: 'sam-fake', as: 'lyle', text: "Hey, it's Sam. The bus is running late, sorry about that.", vi: 'Này, Sam đây. Xe buýt đang trễ, xin lỗi nhé.' },
   { id: id('c2'), who: 'station', text: 'Bus. Late. Sorry.', vi: 'Xe buýt. Trễ. Xin lỗi.' },
   { id: id('c3'), who: 'sam-fake', as: 'lyle', text: "Sam here, buddy. I'll be there in five minutes, okay?", vi: 'Sam đây, ông bạn. Năm phút nữa tôi tới, nhé?' },
@@ -64,7 +64,7 @@ const LINES = [
   { id: id('e03'), who: 'rico', text: 'Not pretty, but we got there. New code by tonight.', vi: 'Không đẹp lắm, nhưng xong. Tối nay có mã mới.' },
   { id: id('e04'), who: 'rico', text: 'They had our code for an hour. Never again, partner.', vi: 'Chúng giữ mã của mình một tiếng. Không bao giờ nữa, cộng sự.' },
   { id: id('e05'), who: 'station', text: 'Nice. Ears. Thanks.', vi: 'Hay. Tai. Cảm ơn.' },
-  { id: id('n1'), who: 'marcus', text: "A word to Westbay. If a caller wants your code word, he isn't your friend.", vi: 'Một lời với Westbay. Ai gọi tới mà hỏi mật mã của bạn thì không phải bạn bạn đâu.' },
+  { id: id('n1'), who: 'marcus', text: "A word to Westbay. If a caller wants your code word, he isn't your friend.", vi: 'Một lời với Westbay. Ai gọi tới mà hỏi mật mã của bạn thì không phải bạn bè đâu.' },
 ];
 
 const NOTEBOOK: NoteEntry[] = [

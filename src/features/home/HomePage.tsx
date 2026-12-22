@@ -45,6 +45,7 @@ import { useLiveStats, useNow } from './hooks';
 import { useClock } from '../listening/useClock';
 import { formatDateVi, greeting, listenRowText, parseOnboarding, pickOfTheDay, splitPlan, streakLabel } from './homeModel';
 import Onboarding from './Onboarding';
+import RealListenRow from './RealListenRow';
 import './home.css';
 import { tl, tr } from '../../i18n';
 
@@ -59,10 +60,11 @@ const PLAN_ICON: Record<PlanItem['id'], LucideIcon> = {
 };
 
 /** Rows shown before "Xem thêm". */
-const PLAN_VISIBLE = 3;
+const PLAN_VISIBLE = 2;
 
-/** Phones only: the routes that are not in the bottom tab bar (desktop has the sidebar). */
-const MORE_ROUTES: RouteId[] = ['pairs', 'drill', 'shadowing', 'media', 'decoder'];
+/** Phones only: the routes that are not in the bottom tab bar (desktop has the sidebar). The town first: it was only
+ * in the ☰ menu. */
+const MORE_ROUTES: RouteId[] = ['town', 'pairs', 'drill', 'shadowing', 'media', 'decoder'];
 
 /** Every lesson of every course: by course, then order within the course. */
 function sortedLessons(): LessonMeta[] {
@@ -114,8 +116,11 @@ function TodayCard({
   now: number;
 }) {
   const [showAll, setShowAll] = useState(false);
-  const { open, done } = splitPlan(items);
-  const firstId = open.find((it) => !it.muted)?.id;
+  const { open: unfinished, done } = splitPlan(items);
+  // The back-pressure item is a fact, not something to do: a line under the rows, never a row that looks like a task.
+  const open = unfinished.filter((it) => !it.muted);
+  const note = unfinished.find((it) => it.muted);
+  const firstId = open[0]?.id;
   const shown = showAll ? open : open.slice(0, PLAN_VISIBLE);
   // The optional checkup row never pushes a real plan item behind "Xem thêm": while plan rows are hidden it is
   // hidden with them (and counted in "Xem thêm N việc").
@@ -150,7 +155,7 @@ function TodayCard({
             return (
               <li key={it.id}>
                 <a
-                  className={'home-plan-item' + (isFirst ? ' is-next' : '') + (it.muted ? ' is-muted' : '')}
+                  className={'home-plan-item' + (isFirst ? ' is-next' : '')}
                   href={hrefFor(it.route, it.params)}
                 >
                   <span className="home-plan-lead" aria-hidden="true">
@@ -173,12 +178,18 @@ function TodayCard({
           })}
         </ol>
       )}
+      {note && (
+        <a className="meta home-plan-note" href={hrefFor(note.route, note.params)}>
+          {note.detail}
+          <Icon icon={ChevronRight} size={16} />
+        </a>
+      )}
       {(hidden > 0 || done.length > 0) && (
         <div className="home-today-foot">
           {done.length > 0 && (
             <span className="meta home-plan-done">
               <Icon icon={Check} size={16} />
-              {open.length === 0 ? 'Đã xong mọi việc hôm nay' : tl`${done.length} việc đã xong`}
+              {open.length === 0 && !note ? 'Đã xong mọi việc hôm nay' : tl`${done.length} việc đã xong`}
             </span>
           )}
           {hidden > 0 && (
@@ -202,7 +213,7 @@ function TodayCard({
           </a>
         )}
         {writing && showWriting && <WritingRow tip={writing} />}
-        <ListenRow now={now} />
+        <RealListenRow now={now} plain={<ListenRow now={now} />} />
         <ChallengeRow now={now} />
       </div>
     </section>
@@ -350,7 +361,7 @@ function MoreRoutes() {
       <h2 id="home-more-h" className="section-title">
         Luyện thêm
       </h2>
-      <ul className="list-rows">
+      <ul className="list-rows home-more-grid">
         {MORE_ROUTES.map((id) => {
           const r = ROUTES.find((x) => x.id === id);
           if (!r) return null;
@@ -362,9 +373,6 @@ function MoreRoutes() {
                   <span className="list-row-title">
                     <span className="list-row-text">{r.label}</span>
                   </span>
-                </span>
-                <span className="list-row-end">
-                  <Icon icon={ChevronRight} size={18} />
                 </span>
               </a>
             </li>
@@ -422,6 +430,7 @@ export default function HomePage() {
   return (
     <div className="stack-lg page-browse home">
       <PageHeader
+        className="page-head-inline"
         title={`${tr(greeting(hour))}!`}
         subtitle={formatDateVi(now)}
         actions={

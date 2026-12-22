@@ -566,9 +566,3 @@ details.how > ul.pairs-howto {
   }
 }
 
-/* One column on phones: equal row heights would only add empty space under unplayed sets. */
-@media (max-width: 599px) {
-  .pairs-grid {
-    grid-auto-rows: auto;
-  }
-}

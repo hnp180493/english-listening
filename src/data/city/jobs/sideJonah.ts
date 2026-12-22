@@ -27,7 +27,7 @@ const LINES_1 = [
   { id: a('o02'), who: 'hal', text: 'The big silver one? You never take that off.', vi: 'Cái nhẫn bạc to à? Có bao giờ em tháo nó ra đâu.' },
   { id: a('o03'), who: 'amira', text: 'No, the gold one. Small, with a green stone. It was loose.', vi: 'Không, cái vàng cơ. Nhỏ, có viên đá xanh lá. Nó bị lỏng.' },
   { id: a('o04'), who: 'hal', text: 'Were you near the singer? You always give him something.', vi: 'Lúc đó em có đứng gần anh hát rong không? Em lúc nào cũng cho anh ta ít tiền.' },
-  { id: a('o05'), who: 'amira', text: 'I gave him coins in the rain song. Oh, no. Oh, it slipped.', vi: 'Em bỏ tiền lúc anh ấy hát bài mưa. Ôi, không. Chắc nó tuột mất rồi.' },
+  { id: a('o05'), who: 'amira', text: 'I gave him coins during the rain song. Oh, no. Oh, it slipped.', vi: 'Em bỏ tiền lúc anh ấy hát bài mưa. Ôi, không. Chắc nó tuột mất rồi.' },
   { id: a('o06'), who: 'hal', text: "Then it's in his hat. Jonah's honest. Go and ask.", vi: 'Vậy là nó nằm trong mũ anh ta. Jonah thật thà lắm. Đi hỏi đi.' },
   { id: a('n01'), who: 'amira', text: 'Hal, someone is listening. Never mind. I will look myself.', vi: 'Hal, có người đang nghe đấy. Thôi. Em tự đi tìm.' },
   { id: a('h01'), who: 'hal', text: 'Not me, I wear an apron. Yellow scarf is Amira, at the spices.', vi: 'Không phải tôi, tôi đeo tạp dề. Khăn vàng là Amira, bên sạp gia vị.' },

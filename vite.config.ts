@@ -162,6 +162,9 @@ const webBuild: UserConfig['build'] = {
           { name: 'romance-drama', test: /src[/\\]data[/\\]romance[/\\]drama[/\\]/, priority: 1 },
           // the text scenes of courtship, marriage and children (data/romance, docs/town.md §15) and the street meetings
           { name: 'romance', test: /src[/\\]data[/\\](romance[/\\]|streetTalks[/\\]|cases[/\\]|townStreet|townCafe|townDeliveries)/ },
+          // the six women's own routes (and Zoe's Max scenes, which her file imports): data only, they import types alone.
+          // With the dates 4–10 the shared chunk had reached 750 kB (2026-12-22)
+          { name: 'romance-women', test: /src[/\\]data[/\\]romance[/\\](park|cinema|maxDrama|cafe|clinic|friend|office)\.ts$/, priority: 1 },
           { name: 'content', test: /src[/\\]data[/\\](courses[/\\]|lessons|sentences|chunks|realClips)/ },
           // the rooms indoors (three/interiors: 14 rooms, the hideout, warehouse fifteen) with the two helpers they build from
           // (three/scene/palette3d.ts, merge.ts), out of the TownRoute chunk, which had reached 500 kB (2026-11-29). Closed:
@@ -202,14 +205,20 @@ const webBuild: UserConfig['build'] = {
           { name: 'town-people', test: /src[/\\]features[/\\]town[/\\]three[/\\](chars[/\\]|offscreen\.ts)/, priority: 1 },        // the English dictionaries (src/i18n/en, docs/i18n.md): one chunk per bundle, loaded only in English mode
           { name: 'en-ui', test: /src[/\\]i18n[/\\]en[/\\]ui/ },
           { name: 'en-content', test: /src[/\\]i18n[/\\]en[/\\]content/ },
+          // the lessons' and courses' own texts: with the town's places in it the content chunk had grown to 620 kB
+          { name: 'en-courses', test: /src[/\\]i18n[/\\]en[/\\]content[/\\](course-[a-z]+|lessons|chunks|sentences|pairs|benchmark|benchmarkPool|realClips)\.ts/, priority: 1 },
           { name: 'en-town', test: /src[/\\]i18n[/\\]en[/\\]town/ },
           // the meanings of the English lines (docs/i18n.md §4): too big for one chunk, split by kind; the city's load with Westbay
           { name: 'en-town-arcs', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]arc-[a-z]+-meaning/, priority: 1 },
           { name: 'en-town-romance', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]romance-[a-z]+-meaning/, priority: 1 },
           // Westbay's eight routes (Priya's rewrite took the town's and the city's routes together over 500 kB)
           { name: 'en-city-romance', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]romance-(amira|claire|jonah|kit|marcus|priya|rico|tess)-meaning/, priority: 2 },
+          // … and four of them apart: the eight together were 630 kB (2026-12-22)
+          { name: 'en-city-romance-2', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]romance-(priya|rico|tess|claire)-meaning/, priority: 3 },
           // the courtship and married life's titles, settings and labels (town/romance-<who>.ts, docs/marriage-plan.md)
           { name: 'en-town-drama', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]romance-[a-z]+\.ts/, priority: 1 },
+          // Zoe's and Lily's are the two long ones: apart, the rest stays under 500 kB (2026-12-22)
+          { name: 'en-town-drama-2', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]romance-(cinema|park)\.ts/, priority: 2 },
           { name: 'en-town-talk', test: /src[/\\]i18n[/\\]en[/\\]town[/\\](?!arc-|romance-)[a-z-]+-meaning/, priority: 1 },
           // Westbay's own interface and scenes (town/city.ts): the town bundle went over 500 kB with the shared city events
           { name: 'en-town-city', test: /src[/\\]i18n[/\\]en[/\\]town[/\\]city\.ts/, priority: 1 },

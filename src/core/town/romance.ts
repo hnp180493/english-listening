@@ -23,7 +23,7 @@ import { confrontScene } from './confront';
 import { breakupMemory, breakupSceneOf } from './breakup';
 import { date3IsCold, leftOverExposure, maxAgainWait, maxFlags, maxSceneOf, maxZoeHold, MAX_HOST, realClock, ZOE, SCENE as MAX_SCENE, type MaxClock, type MaxPlayKey } from './maxDrama';
 import { DATE_3_COLD } from '../../data/romance/cinema';
-import { remembered, type RomanceScene, type StoryChapter, type Suitor } from './romanceTypes';
+import { isMakeUpDate, remembered, type RomanceScene, type StoryChapter, type Suitor } from './romanceTypes';
 import { BOND_LOW_FLAG, BOND_PART, heardRight, proposalEnding, routeBond, sceneOpen, setFlags, type SceneMemory } from './romanceBranch';
 import type { DramaScene, QuarrelCause } from './dramaTypes';
 import { asIs, getLang, tl, tr } from '../../i18n';
@@ -194,8 +194,9 @@ export interface RomanceFacts {
    * The first episode of theirs (its number) not heard yet among those open by CONFESS_HEARTS, null when all were heard.
    * A confession leans on their story, so it waits for it (owner 2026-12-16: Max walked into Zoe's confession and the
    * learner had never heard of him, the episode about him opening at the same 8 hearts). Omitted: all were heard.
+   * 'first': somebody of Westbay whose first talk was never heard (a chat or an episode, so it is not called "tập").
    */
-  untold?: number | null;
+  untold?: number | 'first' | null;
   /** A place stands (a date at the cinema needs the cinema). Omitted: every place stands. */
   built?: (placeId: string) => boolean;
   /** The map the learner is on (omitted: the town). */
@@ -427,7 +428,7 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
     }
     const untold = ex ? null : (facts.untold ?? null);
     const ready = facts.hearts >= CONFESS_HEARTS && facts.bouquets > 0 && untold === null;
-    const need = facts.hearts < CONFESS_HEARTS ? tl`Cần ${CONFESS_HEARTS} tim (đang ${facts.hearts})` : untold !== null ? tl`Nghe hết tập ${untold} của ${name} trước đã` : facts.bouquets === 0 ? 'Cần một bó hoa (Tiệm quà)' : null;
+    const need = facts.hearts < CONFESS_HEARTS ? tl`Cần ${CONFESS_HEARTS} tim (đang ${facts.hearts})` : untold === 'first' ? tl`Nghe ${name} nói chuyện lần đầu ở Westbay trước đã` : untold !== null ? tl`Nghe hết tập ${untold} của ${name} trước đã` : facts.bouquets === 0 ? 'Cần một bó hoa (Tiệm quà)' : null;
     return [{ kind: 'confess', placeId, scene: suitor.confess, label: ex ? 'Tỏ tình lại' : 'Tỏ tình', ready, need, records: 'dating' }];
   }
   const c = u.steps;
@@ -471,7 +472,9 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
       const k = more.findIndex((d) => !heard.ids.has(d.id));
       if (k >= 0) {
         const hold = placeId === ZOE ? maxZoeHold(life, facts.maxClock ?? realClock(now)) : null;
-        return [{ kind: 'date', placeId, scene: more[k], label: tl`Hẹn hò lần ${4 + k}`, ready: !steppedToday && !cold && !hold, need: coldNeed ?? hold ?? (steppedToday ? tomorrow : null), heard: more[k].id }, breakUp];
+        // (a make-up date has no number: the ones after it keep theirs)
+        const label = isMakeUpDate(more[k]) ? tl`Hẹn hò với ${name}` : tl`Hẹn hò lần ${4 + more.slice(0, k).filter((d) => !isMakeUpDate(d)).length}`;
+        return [{ kind: 'date', placeId, scene: more[k], label, ready: !steppedToday && !cold && !hold, need: coldNeed ?? hold ?? (steppedToday ? tomorrow : null), heard: more[k].id }, breakUp];
       }
       // nobody is ever engaged while still seeing somebody else
       const others = rel.active.length > 1;
@@ -626,7 +629,7 @@ export function romanceStatus(life: TownLife, placeId: string, now: number = Dat
   if (u.stage === 'engaged') return 'Đã đính hôn';
   const again = rel.unions.some((x) => x.who === placeId && x !== u);
   const suitor = suitorOf(placeId);
-  const dates = suitor ? courtDates(suitor, again, sceneMemory(life, placeId, now, acts).flags) : [];
+  const dates = suitor ? courtDates(suitor, again, sceneMemory(life, placeId, now, acts).flags).filter((d) => !isMakeUpDate(d)) : [];
   const heard = heardIn(u).ids;
   const done = Math.min(datesDone(u.steps), again ? 1 : 3) + dates.slice(3).filter((d) => heard.has(d.id)).length;
   return tl`Đang hẹn hò · ${done}/${dates.length || (again ? 1 : 3)} buổi hẹn`;

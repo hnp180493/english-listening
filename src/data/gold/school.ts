@@ -57,7 +57,7 @@ export default gold({
     ask('Bà Pruitt nói trang chín mươi làm gì?', ['Làm chậm đoạn giữa', 'Làm lộ kẻ giết người quá sớm', 'Quá dài so với các trang khác'], 0, 1),
     x('pruitt', 'One. Page ninety. The umbrella page. It slows the middle. Readers of this genre want her back on the case by page eighty.', 'Một. Trang chín mươi. Trang chiếc ô. Nó làm chậm đoạn giữa. Độc giả thể loại này muốn cô ấy trở lại vụ án trước trang tám mươi.'),
     // B. read aloud
-    t('I\'d like you to read it. Page ninety. I want to hear it in somebody else\'s mouth.', 'Tôi muốn bạn đọc nó. Trang chín mươi. Tôi muốn nghe nó trong miệng một người khác.', 'serious+'),
+    t('I\'d like you to read it. Page ninety. I want to hear it in somebody else\'s mouth.', 'Tôi muốn bạn đọc nó. Trang chín mươi. Tôi muốn nghe nó qua giọng một người khác.', 'serious+'),
     pick(
       o('Đọc thật chậm', 'I\'ll read it slowly.', 'Tôi sẽ đọc chậm.'),
       o('Bảo thầy tự đọc', 'It\'s yours. You should read it.', 'Của thầy mà. Thầy nên đọc.'),
@@ -98,8 +98,8 @@ export default gold({
     x('pruitt', 'You can start it again after. Everybody says that.', 'Anh có thể mở lại sau đó. Ai cũng nói thế.'),
     t('Everybody says that.', 'Ai cũng nói thế.', 'serious'),
     x('pruitt', 'I need an answer tonight. Not Monday. Tonight.', 'Tôi cần câu trả lời tối nay. Không phải thứ Hai. Tối nay.'),
-    w('!rel:ex', t('Would you be sorry? If I said no?', 'Em có tiếc không? Nếu anh nói không?', 'nervous+')),
-    w('rel:ex', t('Is it a good page?', 'Đó có phải một trang hay không?', 'sad>'), y('Yes.', 'Có.')),
+    w('!rel:ex', t('Would you be sorry? If I said no?', 'Có tiếc không? Nếu mình từ chối?', 'nervous+')),
+    w('rel:ex', t('Is it a good page?', 'Trang đó có hay thật không?', 'sad>'), y('Yes.', 'Có.')),
     w('!rel:ex', pick(
       o('Tiếc tiền, không tiếc trang', 'I\'d be sorry about the money. Not about the page.', 'Tôi sẽ tiếc vì tiền. Không phải vì trang đó.'),
       o('Bảo thầy cứ lấy tiền', 'Take the money. You can write another page.', 'Thầy cứ lấy tiền. Thầy viết được trang khác.'),

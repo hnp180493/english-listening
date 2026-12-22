@@ -40,7 +40,7 @@ export const TOM_BREAKUP: BreakupPack = {
         { who: 'you', en: 'I\'ve thought about it a lot. I\'m sorry.', vi: 'Em đã nghĩ rất nhiều rồi. Em xin lỗi.' },
       ],
       low: [
-        { who: 'them', en: 'Yes. I avoid. I know.', vi: 'Ừ. Anh né tránh. Anh biết.' },
+        { who: 'them', en: 'Yes. I avoid things. I know.', vi: 'Ừ. Anh né tránh. Anh biết.' },
         { who: 'them', en: 'I\'d rather not talk and have it be fine, than talk and have it be this.', vi: 'Anh thà không nói mà êm, còn hơn nói rồi thành ra thế này.' },
         { who: 'them', en: 'Okay. You\'re right to be tired.', vi: 'Được. Em mệt là đúng.' },
       ],

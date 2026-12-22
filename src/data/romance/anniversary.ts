@@ -196,7 +196,7 @@ export const ANNIVERSARY_PARTS: readonly AnniversaryPart[] = [
       ['Tomorrow is our anniversary. Kit is doing the show for me.', 'Mai là ngày kỷ niệm của mình. Kit làm chương trình thay anh.'],
       ['The day after tomorrow is our anniversary. Westbay will hear about it.', 'Ngày kia là kỷ niệm của mình. Cả Westbay sẽ nghe chuyện này.'],
       ['Happy anniversary. Tonight I play only the songs you like.', 'Chúc mừng ngày kỷ niệm. Tối nay anh chỉ mở những bài em thích.'],
-      ['On our anniversary, I said so on air. Twice.', 'Hôm kỷ niệm của mình, anh nói trên sóng rồi. Hai lần.'],
+      ['It was our anniversary. I said so on air. Twice.', 'Hôm đó là kỷ niệm của mình. Anh nói trên sóng rồi. Hai lần.'],
     ],
     'Tối nay Marcus mở bài gì?',
     ['Những bài bạn thích', 'Những bài anh ấy thích', 'Những bài mới nhất'],

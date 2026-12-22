@@ -68,7 +68,7 @@ const friend: Record<string, string> = {
   'Đèn hiên. ...Đèn hiên. Trời ơi. Đúng rồi.': 'Porch light. ...Porch light. Oh my God. That\'s it.',
   '...Đâu có ai nói vậy. Gần giống. Nhưng không phải.': '...That\'s not a thing. It\'s close. It\'s not it.',
   'Một mình. Hừm. Không. Trong đó có đèn.': 'Alone. Hm. No. It had a light in it.',
-  'Thêm lần nữa. Nghe điện thoại đi. Trước khi hết pin.': 'Again. Listen to the phone. Before the battery goes.',
+  'Thêm lần nữa. Nghe lại đi. Trước khi nó mất.': 'Again. Listen again. Before it\'s gone.',
   'Đèn hiên. Tôi sẽ để đèn hiên sáng.': 'Porch light. I\'m gonna leave the porch light on.',
   'Đèn hiên. Tất nhiên là đèn hiên.': 'Porch light. Of course it was a porch light.',
   'Em hay để đèn đó cho anh ấy. Ở gara. Anh ấy lúc nào cũng tới muộn.': 'I used to leave it on for him. At the garage. He always came late.',

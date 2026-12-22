@@ -194,7 +194,7 @@ export const PIRATE_SEGMENTS: readonly PirateSegment[] = [
     tell: 'ten to two',
     lines: [
       { who: 'gus', text: 'Gus here, at the harbour gate.', vi: 'Gus đây, ở cổng cảng.' },
-      { who: 'gus', text: "I'm on the gate from ten to two tonight, mate.", vi: 'Tối nay tôi trực cổng từ mười giờ tới hai giờ kém mười, bạn ạ.' },
+      { who: 'gus', text: "I'm on the gate from ten to two tonight, mate.", vi: 'Tối nay tôi trực cổng từ mười giờ tới hai giờ, bạn ạ.' },
     ],
     options: ['"Gus here"', '"ten to two"', '"mate"'],
     at: 1,

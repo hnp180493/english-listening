@@ -18,12 +18,12 @@ export const BLOCK_SHOUTS: readonly BlockShout[] = [
   { id: 'block-1', text: 'Are you deaf? I said move!', vi: 'Điếc à? Tao bảo tránh ra!' },
   { id: 'block-2', text: 'Shift it, you idiot!', vi: 'Tránh ra, đồ ngu!' },
   { id: 'block-3', text: 'What the hell are you doing in the road?', vi: 'Mày làm cái quái gì giữa đường vậy?' },
-  { id: 'block-4', text: 'Move, or I am getting out!', vi: 'Tránh ra, không tao xuống xe!' },
+  { id: 'block-4', text: "Move, or I'm getting out!", vi: 'Tránh ra, không tao xuống xe!' },
   { id: 'block-5', text: 'Last warning. Get off the damn road!', vi: 'Cảnh cáo lần cuối. Cút khỏi đường!' },
 ];
 
 /** Said as the driver opens the door. */
-export const BLOCK_OUT: BlockShout = { id: 'block-out', text: 'Right. I am coming out.', vi: 'Được. Tao xuống đây.' };
+export const BLOCK_OUT: BlockShout = { id: 'block-out', text: "Right. I'm getting out.", vi: 'Được. Tao xuống đây.' };
 
 /** Said after the punch. */
 export const BLOCK_HIT: BlockShout = { id: 'block-hit', text: 'I told you to move!', vi: 'Tao đã bảo mày tránh ra!' };

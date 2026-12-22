@@ -25,7 +25,8 @@ import { applyHatch, buyEgg, EGG_GRANT_LABEL, eggOdds, eggsInHand, eggsToPity, g
 import { applyHarvest, farmHarvest, farmPlots, type FarmField, type FarmHarvest } from './farm';
 import { applyCatch, catchOutcome, fishAlbum, fishXuLeft, rollCast, type CatchAnswer, type CatchOutcome, type FishAlbum, type FishCast } from './fishing';
 import { townDay, type FishRecord, type LookSlot, type TownProgress } from './progress';
-import { commitTown, knownTownDevice, loadTownProgress, townDevice, useTownProgress, type TownCelebration } from './store';
+import { commitTown, knownTownDevice, loadTownProgress, townDevice, useTownProgress, useWestbayXp, type TownCelebration } from './store';
+import { westbayXp } from './westbayXp';
 import { achievementsView, projectDecorations, projectsView, reviewFacts, settleTown, type AchievementView, type ProjectView } from './unlocks';
 import { availableTitles, equip, lookView, ownedItems, type LookView, type TownTitle } from './wardrobe';
 
@@ -81,7 +82,7 @@ export interface TownGameView {
 }
 
 /** The snapshot of the panels from one stored value (pure; `device` = this browser). */
-export function townGameView(progress: TownProgress, now: number, device: string): TownGameView {
+export function townGameView(progress: TownProgress, now: number, device: string, westbay = 0): TownGameView {
   const raw = rawBalance(progress);
   return {
     balance: Math.max(0, raw),
@@ -100,8 +101,8 @@ export function townGameView(progress: TownProgress, now: number, device: string
     album: fishAlbum(progress),
     fishXuLeft: fishXuLeft(progress, now),
     owned: ownedItems(progress),
-    look: lookView(progress),
-    titles: availableTitles(progress),
+    look: lookView(progress, westbay),
+    titles: availableTitles(progress, westbay),
     achievements: achievementsView(progress),
     projects: projectsView(progress),
     decorations: projectDecorations(progress),
@@ -112,12 +113,13 @@ export function townGameView(progress: TownProgress, now: number, device: string
 export function useTownGame(): TownGameView {
   const progress = useTownProgress();
   const day = useSyncExternalStore(subscribeDay, today, today);
-  return useMemo(() => townGameView(progress, noonOf(day), knownTownDevice()), [progress, day]);
+  const westbay = useWestbayXp();
+  return useMemo(() => townGameView(progress, noonOf(day), knownTownDevice(), westbay), [progress, day, westbay]);
 }
 
 /** What the player wears now (for the engine, outside React). */
 export function townLookView(): LookView {
-  return lookView(loadTownProgress());
+  return lookView(loadTownProgress(), westbayXp());
 }
 
 // ───────────────────────── fishing ─────────────────────────
@@ -268,10 +270,10 @@ export type EquipCall = { ok: true; look: LookView; saved: boolean } | { ok: fal
 /** Wear `id` in `slot` (null takes it off). Refused for something not owned. */
 export function equipTownItem(slot: LookSlot, id: string | null, now: number = Date.now()): EquipCall {
   const before = loadTownProgress();
-  const r = equip(before, slot, id, now);
+  const r = equip(before, slot, id, now, westbayXp());
   if (!r.ok) return { ok: false, reason: r.reason };
   const w = r.progress === before ? { saved: true } : commitTown(r.progress, now);
-  return { ok: true, look: lookView(loadTownProgress()), saved: w.saved };
+  return { ok: true, look: lookView(loadTownProgress(), westbayXp()), saved: w.saved };
 }
 
 // ───────────────────────── achievements ─────────────────────────

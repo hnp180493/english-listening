@@ -261,10 +261,10 @@ export const SUITOR: Suitor = {
       scene: 'Trưa Chủ nhật, bàn ăn nhà bà Mei nhỏ tới mức đầu gối ba người chạm nhau. Có Kit. Có một đĩa há cảo đặt trước mặt Marcus.',
       lines: [
         { who: 'other', as: 'mei', en: 'Marcus! In my house! You are so thin they use you as a microphone stand.', vi: 'Marcus! Trong nhà tôi! Cậu gầy tới mức người ta lấy cậu làm chân micro.' },
-        { who: 'other', as: 'mei', en: 'I heard you say a friend on the radio. So I made extra.', vi: 'Tôi nghe cậu nói một người bạn trên đài. Nên tôi nấu thêm.' },
+        { who: 'other', as: 'mei', en: 'You said it on the radio. A friend. So I made extra.', vi: 'Tôi nghe cậu nói "một người bạn" trên đài. Nên tôi nấu thêm.' },
         { who: 'narr', vi: 'Dưới gầm bàn, Marcus siết chặt một lá thư gấp tư. Bạn đã đưa nó cho anh ở cửa. Trên phong bì: đọc ở nhà, đừng đọc cho ai.' },
         { who: 'other', as: 'mei', en: 'What\'s in the envelope? Tell me. Kit, you know. Tell me.', vi: 'Trong phong bì có gì? Nói tôi nghe. Kit, cậu biết. Nói tôi nghe.' },
-        { who: 'them', en: 'I won\'t tell you, Mei. It isn\'t mine to tell.', vi: 'Anh sẽ không nói với bà đâu, Mei. Nó không phải của anh để nói.' },
+        { who: 'them', en: 'I won\'t tell you, Mei. It isn\'t mine to tell.', vi: 'Cháu sẽ không nói với bà đâu, bà Mei. Chuyện này không phải của cháu mà nói.' },
       ],
       choice: {
         after: 4,
@@ -274,7 +274,7 @@ export const SUITOR: Suitor = {
           {
             id: 'marcus-date-6-a',
             en: 'He won\'t. It\'s mine, Mei. Please pass the dumplings.',
-            vi: 'Anh ấy sẽ không nói đâu. Của em mà, Mei. Làm ơn đưa em đĩa há cảo.',
+            vi: 'Anh ấy sẽ không nói đâu. Của cháu mà, bà Mei. Bà đưa giùm cháu đĩa há cảo.',
             points: 20,
             heard: true,
             reply: [
@@ -296,7 +296,7 @@ export const SUITOR: Suitor = {
           {
             id: 'marcus-date-6-c',
             en: 'It\'s only a letter, Mei. Eat.',
-            vi: 'Chỉ là một lá thư thôi, Mei. Ăn đi.',
+            vi: 'Chỉ là một lá thư thôi, bà Mei. Bà ăn đi ạ.',
             points: 5,
             reply: [
               { who: 'other', as: 'mei', en: 'Only a letter! He reads each one eleven times. I counted.', vi: 'Chỉ là một lá thư! Nó đọc mỗi lá mười một lần. Bà đếm rồi.' },
@@ -315,7 +315,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'Don\'t ask. Eleven. Mei told you, I expect. She\'s the other station.', vi: 'Đừng hỏi. Mười một. Chắc Mei kể em rồi. Bà ấy là đài kia mà.' },
         { who: 'them', en: 'There\'s a letter I\'d like to read on air. One. A good one.', vi: 'Có một lá thư anh muốn đọc trên sóng. Một lá thôi. Một lá hay.' },
         { who: 'them', en: 'It wouldn\'t be yours. It would be the very first one I got.', vi: 'Không phải của em. Là lá đầu tiên anh từng nhận.' },
-        { who: 'them', en: 'I\'ll tell you who, if he says yes. Will you carry the question?', vi: 'Anh sẽ nói là ai, nếu cậu ấy đồng ý. Em mang câu hỏi giúp anh nhé?' },
+        { who: 'them', en: 'You know who sent it. He has to say yes first. Will you carry the question?', vi: 'Em biết ai gửi rồi. Cậu ấy phải đồng ý trước đã. Em mang câu hỏi giúp anh nhé?' },
         { who: 'you', en: 'Yes, Marcus. I\'ll carry it.', vi: 'Được, Marcus. Em sẽ mang.' },
       ],
       choice: {
@@ -330,7 +330,7 @@ export const SUITOR: Suitor = {
             points: 20,
             heard: true,
             reply: [
-              { who: 'them', en: 'It\'s not mine to ask. It\'s his. I\'d need his say-so.', vi: 'Anh không có quyền hỏi. Là của cậu ấy. Anh cần cậu ấy đồng ý.' },
+              { who: 'them', en: 'It\'s not for me to say. It\'s his. I\'d need his say-so.', vi: 'Chuyện đó không do anh quyết. Thư là của cậu ấy. Anh cần cậu ấy đồng ý.' },
               { who: 'them', en: 'Four lines and a drawing of a bus. I was nine.', vi: 'Bốn dòng và một bức vẽ cái xe buýt. Anh chín tuổi.' },
             ],
           },
@@ -355,7 +355,7 @@ export const SUITOR: Suitor = {
       lines: [
         { who: 'them', en: 'Good evening, Westbay. Tonight\'s Postbag has one letter. A good one.', vi: 'Chào buổi tối, Westbay. Hộp thư tối nay có một lá thư. Một lá hay.' },
         { who: 'narr', vi: 'Có tiếng giấy sột soạt. Rồi im lặng. Một giây. Hai giây. Ba. Bạn đếm tới chín. Trên đài, chín giây im lặng là một vực sâu.' },
-        { who: 'them', en: 'The letter I planned isn\'t ready. We don\'t do dead air. So. Here\'s another.', vi: 'Lá thư anh định đọc chưa sẵn sàng. Mình không bỏ trống sóng. Vậy. Đây là một lá khác.' },
+        { who: 'them', en: 'The letter I planned isn\'t ready. We don\'t do dead air. So. Here\'s another.', vi: 'Lá thư tôi định đọc chưa sẵn sàng. Đài chúng tôi không bao giờ để sóng im lặng. Vậy. Đây là một lá khác.' },
         { who: 'them', en: 'Dear Marcus. Yesterday I understood a whole sentence at the bus stop.', vi: 'Gửi Marcus. Hôm qua em hiểu cả một câu ở trạm xe buýt.' },
         { who: 'them', en: 'Nobody had to slow down. I think it started with your voice.', vi: 'Không ai phải nói chậm lại. Em nghĩ nó bắt đầu từ giọng anh.' },
         { who: 'narr', vi: 'Bạn nghe lời của chính mình bằng giọng anh. Nó hay hơn khi chính bạn viết. Và nó không còn là của riêng bạn nữa. Điện thoại reo.' },
@@ -394,7 +394,7 @@ export const SUITOR: Suitor = {
             vi: 'Nói: tối nay đừng gọi em. Rồi tắt máy.',
             points: 0,
             reply: [
-              { who: 'narr', vi: 'Bạn tắt máy. Radio vẫn bật, nhạc thế chỗ cho giọng anh. Vài phút sau, Kit nhắn: anh ấy ngồi trong bóng tối cả tiếng rồi.' },
+              { who: 'narr', vi: 'Bạn tắt máy. Radio vẫn bật, nhạc thế chỗ cho giọng anh. Vài phút sau, Kit nhắn: anh ấy đang ngồi một mình trong bóng tối.' },
             ],
           },
         ],
@@ -447,7 +447,7 @@ export const SUITOR: Suitor = {
           options: [
             {
               id: 'marcus-date-9-d',
-              en: 'It was mine. Ask me first, and say so.',
+              en: 'It was mine. Ask me first, then say so.',
               vi: 'Là của em. Hãy hỏi em trước, rồi hãy nói.',
               points: 20,
               sets: ['mar-asked-first'],
@@ -531,7 +531,7 @@ export const SUITOR: Suitor = {
       title: 'Hẹn hò lần mười một: sau cánh gà',
       scene: 'Tối hội chợ lồng đèn trên phố biển. Sau cánh gà, Marcus ngồi trên một thùng loa, lá thư cũ trong túi áo len. Kit đang kiểm tra micro.',
       lines: [
-        { who: 'them', en: 'Tom said yes. Word for word. I\'ve read your message ten times.', vi: 'Tom đồng ý. Từng chữ. Anh đọc tin nhắn của em mười lần.' },
+        { who: 'them', en: 'Tom said yes. I\'ve read your message ten times. I know it word for word.', vi: 'Tom đồng ý. Anh đọc tin nhắn của em mười lần rồi. Thuộc từng chữ.' },
         { who: 'you', en: 'He\'s in the front row. He\'s holding a paper lantern.', vi: 'Cậu ấy ngồi hàng đầu. Cậu ấy cầm một chiếc đèn lồng giấy.' },
         { who: 'other', as: 'kit', en: 'Stage in thirteen minutes. I put it on the board. Thirteen.', vi: 'Còn mười ba phút nữa lên sân khấu. Tôi ghi lên bảng rồi. Mười ba.' },
         { who: 'narr', vi: 'Qua khe rèm, những chiếc đèn lồng giấy lắc lư theo gió biển.' },
@@ -583,7 +583,7 @@ export const SUITOR: Suitor = {
       lines: [
         { who: 'them', en: 'Good evening, Westbay. I\'ve asked permission for this, and I\'ve been given it.', vi: 'Chào buổi tối, Westbay. Tôi đã xin phép việc này, và tôi đã được cho phép.' },
         { who: 'them', en: 'Dear Marcus. Are you real? I\'m Tom. I have a bus. It\'s purple.', vi: 'Gửi Marcus. Bạn có thật không? Mình là Tom. Mình có một cái xe buýt. Nó màu tím.' },
-        { who: 'narr', vi: 'Ở hàng ghế đầu, Tom đưa tay lên miệng. Cậu ấy không biết lá thư đầu tiên còn tồn tại.' },
+        { who: 'narr', vi: 'Ở hàng ghế đầu, Tom đưa tay lên miệng. Biết trước rồi, mà nghe đọc lên giữa bao nhiêu người vẫn khác.' },
         { who: 'them', en: 'I wrote back four words. Thank you. I\'m here. Marcus.', vi: 'Tôi viết lại bốn chữ. Cảm ơn. Tôi đây. Marcus.' },
         { who: 'them', en: 'Tom. I kept it. I kept it all these years. I\'m real.', vi: 'Tom. Tôi đã giữ nó. Tôi giữ suốt ngần ấy năm. Tôi có thật.' },
         { who: 'narr', vi: 'Tom đứng dậy giữa hàng ghế, không nói được gì. Kit giơ cao một ngón tay ra hiệu cho dàn âm thanh đừng bật nhạc.' },
@@ -719,7 +719,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'Two hundred letters came in after. Not two thousand. Two hundred.', vi: 'Sau đó có hai trăm lá thư gửi tới. Không phải hai nghìn. Hai trăm.' },
         { who: 'you', en: 'Marcus. Kit let me in. Is that all right?', vi: 'Marcus. Kit cho em vào. Như vậy có được không?' },
         { who: 'narr', vi: 'Marcus giật mình, rồi gật đầu, tay vẫn đặt trên chồng thư.' },
-        { who: 'them', en: 'I put the kettle on at eleven. I\'ve forgotten to drink it.', vi: 'Anh bật ấm lúc mười một giờ. Anh quên uống rồi.' },
+        { who: 'them', en: 'I made some tea at eleven. I forgot to drink it.', vi: 'Anh pha trà lúc mười một giờ. Rồi anh quên uống.' },
         { who: 'them', en: 'I\'ve read none of them. I want you to know that.', vi: 'Anh chưa đọc lá nào. Anh muốn em biết điều đó.', mood: 'sad' },
       ],
       choice: {
@@ -735,7 +735,7 @@ export const SUITOR: Suitor = {
             heard: true,
             reply: [
               { who: 'them', en: 'Because they\'re not mine. They\'re all somebody\'s. I\'ve learned that now.', vi: 'Vì chúng không phải của anh. Lá nào cũng là của ai đó. Giờ anh học được rồi.' },
-              { who: 'them', en: 'Ask me again soon. Properly. I\'ll ask first.', vi: 'Sớm hỏi lại anh nhé. Cho đàng hoàng. Anh sẽ hỏi trước.', if: 'marcus-mend-1-a' },
+              { who: 'them', en: 'Let me ask you again soon. Properly.', vi: 'Sớm cho anh hỏi lại em nhé. Cho đàng hoàng.', if: 'marcus-mend-1-a' },
             ],
           },
           {
@@ -776,7 +776,7 @@ export const SUITOR: Suitor = {
             heard: true,
             reply: [
               { who: 'them', en: 'Sixteen. Yes. And you were there for the first fifteen.', vi: 'Mười sáu. Ừ. Và em đã ở đó cho mười lăm bước đầu.' },
-              { who: 'them', en: 'Ask me again soon. Properly. I\'ll ask first.', vi: 'Sớm hỏi lại anh nhé. Cho đàng hoàng. Anh sẽ hỏi trước.', if: 'marcus-mend-2-a' },
+              { who: 'them', en: 'Let me ask you again soon. Properly.', vi: 'Sớm cho anh hỏi lại em nhé. Cho đàng hoàng.', if: 'marcus-mend-2-a' },
             ],
           },
           {
@@ -960,7 +960,7 @@ export const SUITOR: Suitor = {
       lines: [
         { who: 'them', en: 'This is the small voice. D\'you want to hear what it says?', vi: 'Đây là giọng nhỏ. Em muốn nghe nó nói gì không?' },
         { who: 'you', en: 'Yes, Marcus. Tell me.', vi: 'Có, Marcus. Nói em nghe.' },
-        { who: 'them', en: 'It says thank you for waiting. That\'s all it ever says.', vi: 'Nó nói cảm ơn em đã đợi. Nó chỉ bao giờ nói thế thôi.' },
+        { who: 'them', en: 'It says thank you for waiting. That\'s all it ever says.', vi: 'Nó nói cảm ơn em đã đợi. Lúc nào nó cũng chỉ nói thế thôi.' },
       ],
     },
   ],
@@ -971,8 +971,8 @@ export const SUITOR: Suitor = {
       scene: 'Tối. Marcus nhấc một cái hộp giày cũ từ gầm bàn lên, nắp đã sờn.',
       lines: [
         { who: 'them', en: 'All those years of letters. And your four, in the middle.', vi: 'Thư của ngần ấy năm. Và bốn lá của em, ở giữa.' },
-        { who: 'you', en: 'Does Tom know it\'s still going on?', vi: 'Tom có biết chuyện này vẫn tiếp tục không?' },
-        { who: 'them', en: 'He knows I write back. He doesn\'t know I keep them. Not yet.', vi: 'Cậu ấy biết anh viết lại. Cậu ấy không biết anh giữ hết. Chưa.' },
+        { who: 'you', en: 'Does Tom know there\'s a whole box?', vi: 'Tom có biết là có cả một hộp không?' },
+        { who: 'them', en: 'He knows I write back. He doesn\'t know I keep them all. Not yet.', vi: 'Cậu ấy biết anh viết lại. Cậu ấy không biết anh giữ hết. Chưa.' },
       ],
     },
     {
@@ -990,7 +990,7 @@ export const SUITOR: Suitor = {
       title: 'Ghế của Tom',
       scene: 'Tom đã ngồi ở bàn ăn nhà bạn, tay xoay xoay chiếc cốc. Marcus ngồi đối diện, hai người cùng không biết nói gì.',
       lines: [
-        { who: 'other', as: 'board', en: 'You look different. In person. Taller.', vi: 'Anh nhìn khác. Ngoài đời. Cao hơn.' },
+        { who: 'other', as: 'board', en: 'You look different off the stage. Taller.', vi: 'Không đứng trên sân khấu, anh nhìn khác hẳn. Cao hơn.' },
         { who: 'them', en: 'And you look exactly like your handwriting. I\'m very glad.', vi: 'Còn cậu trông giống y chữ viết của cậu. Tôi rất mừng.' },
         { who: 'narr', vi: 'Cả hai cùng cười, cùng một lúc, cùng một kiểu. Bạn đặt thêm một cái cốc lên bàn.' },
       ],
@@ -1067,8 +1067,8 @@ export const PHONE: readonly RomanceScene[] = [
     scene: 'Bạn đang ở dưới thị trấn thì điện thoại reo. Marcus gọi, giọng đã sẵn sàng lên sóng nhưng hơi gấp.',
     lines: [
       { who: 'them', en: 'Quick question before I\'m on. May I say your name tonight?', vi: 'Hỏi nhanh trước giờ lên sóng. Tối nay anh nhắc tên em được không?' },
-      { who: 'you', en: 'Only the first one. Not the whole thing.', vi: 'Chỉ tên thôi. Đừng nói hết.' },
-      { who: 'them', en: 'The first one. Thank you for answering. I\'ll tell Kit you said yes.', vi: 'Chỉ tên. Cảm ơn em đã trả lời. Anh sẽ nói với Kit là em đồng ý.' },
+      { who: 'you', en: 'Only my first name. Not the whole thing.', vi: 'Chỉ tên thôi. Đừng nói hết.' },
+      { who: 'them', en: 'Just the first name. Thank you for answering. I\'ll tell Kit you said yes.', vi: 'Chỉ tên. Cảm ơn em đã trả lời. Anh sẽ nói với Kit là em đồng ý.' },
     ],
   },
   {
@@ -1076,7 +1076,7 @@ export const PHONE: readonly RomanceScene[] = [
     title: 'Đếm bước chân',
     scene: 'Buổi sáng, Marcus gọi xuống thị trấn, tiếng gió biển lẫn trong điện thoại.',
     lines: [
-      { who: 'them', en: 'Twenty-two steps past the corner. Twenty-two! I\'m calling from the sea.', vi: 'Hai mươi hai bước qua góc phố. Hai mươi hai! Anh gọi từ giữa biển.' },
+      { who: 'them', en: 'Twenty-two steps past the corner. Twenty-two! I\'m calling from the sea.', vi: 'Hai mươi hai bước qua góc phố. Hai mươi hai! Anh đang gọi từ sát mép biển đây.' },
       { who: 'you', en: 'Don\'t fall in. I\'d miss your voice.', vi: 'Đừng ngã xuống nước. Em sẽ nhớ giọng anh.' },
       { who: 'them', en: 'Which one? The big one or the small one?', vi: 'Giọng nào? Giọng to hay giọng nhỏ?' },
     ],
@@ -1204,7 +1204,7 @@ const quarrelMissed: DramaScene = {
     L('qm', 9, 'you', 'You look tired. Should I come back after the show?', 'Anh trông mệt quá. Hay em quay lại sau buổi diễn?'),
     L('qm', 10, 'you', 'Lovely song. Who was the dedication for?', 'Bài hay quá. Lời đề tặng đó cho ai vậy?'),
     L('qm', 11, 'them', 'I did. An hour. Thank you for hearing it.', 'Ừ, anh đợi. Cả tiếng. Cảm ơn em đã nghe ra.'),
-    L('qm', 12, 'them', "I'm not tired. Did you hear the song at all?", 'Anh không mệt. Em có nghe lời đề tặng không vậy?'),
+    L('qm', 12, 'them', "I'm not tired. Did you hear the song at all?", 'Anh không mệt. Em có nghe bài hát chút nào không vậy?'),
     L('qm', 13, 'them', 'For you. About you. I said it to the whole city.', 'Cho em. Về em. Anh nói với cả thành phố rồi đấy.'),
   ],
   blocks: [
@@ -1347,7 +1347,7 @@ const quarrelOuting: DramaScene = {
     L('qo', 7, 'you', "I came up and didn't find you. Next time, you're my first stop.", 'Em lên đây mà không tìm anh. Lần sau anh là chỗ em ghé đầu tiên.'),
     L('qo', 8, 'you', 'Is this about the present?', 'Có phải chuyện món quà không?'),
     L('qo', 9, 'you', 'Do you want some water for your throat?', 'Anh có muốn uống chút nước cho đỡ khô họng không?'),
-    L('qo', 10, 'them', "First stop. I'll hold you to that.", 'Chỗ ghé đầu tiên. Anh giữ lời em đấy.'),
+    L('qo', 10, 'them', "First stop. I'll hold you to that.", 'Chỗ ghé đầu tiên. Em hứa rồi đấy nhé.'),
     L('qo', 11, 'them', "What present? I'm talking about the nine.", 'Quà gì? Anh đang nói chuyện xe số 9.'),
     L('qo', 12, 'them', 'My throat is fine. Did you hear the dedication?', 'Họng anh ổn. Em có nghe lời đề tặng không đấy?'),
   ],
@@ -1640,17 +1640,17 @@ const consider2 = consider(
   ['Tom wrote. He asks if we are alright. I have not answered.', 'Tom viết thư. Cậu ấy hỏi hai đứa mình có ổn không. Anh chưa trả lời.'],
   ['What do I write back?', 'Anh viết trả lời thế nào đây?'],
   ["Write that we're trying again. I want us back.", 'Anh viết là mình đang thử lại. Em muốn mình quay lại.'],
-  ['Write him the truth. It is over.', 'Anh cứ viết thật cho anh ấy. Hết rồi.'],
+  ['Tell him the truth. It\'s over.', 'Anh cứ viết thật cho anh ấy. Hết rồi.'],
   ["Then I'll write it tonight. In big handwriting.", 'Vậy tối nay anh viết. Chữ thật to.'],
   ['I will. My handwriting will be very small.', 'Anh sẽ viết. Chữ anh chắc sẽ bé tí.'],
 );
 const consider3 = consider(
   3,
   'Ngày cuối. Mai giấy tờ có hiệu lực. Marcus ngồi một mình trên sân khấu tối.',
-  ["Tomorrow it's signed. Last show of us, I suppose.", 'Mai là ký xong. Chắc là buổi phát sóng cuối của hai đứa mình.'],
+  ["Tomorrow it's signed. Our last show, I suppose.", 'Mai là ký xong. Chắc là buổi phát sóng cuối của hai đứa mình.'],
   ['Anything you want to say? Off air?', 'Em có gì muốn nói không? Ngoài sóng ấy?'],
-  ["Don't let it be signed. Please. Stay.", 'Đừng để nó có hiệu lực. Làm ơn. Ở lại đi.'],
-  ['Let it be signed. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
+  ["Don't let it go through. Please. Stay.", 'Đừng để nó có hiệu lực. Làm ơn. Ở lại đi.'],
+  ['Let it go through. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
   ["That's the best thing I've heard all year.", 'Đó là câu hay nhất anh được nghe cả năm nay.'],
   ['We did. Look after yourself.', 'Ừ, mình đã cố. Em giữ gìn sức khỏe nhé.'],
 );

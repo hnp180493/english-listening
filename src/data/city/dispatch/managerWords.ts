@@ -12,7 +12,7 @@ export interface ManagerWord {
 
 export const MANAGER_WORDS: readonly ManagerWord[] = [
   { text: "It's Tess. Last night's takings came to {n} dollars.", vi: 'Tess đây. Tiền thu tối qua được {n} đô.', q: 'Tess nói tiền thu tối qua là bao nhiêu?' },
-  { text: 'Tess here. Car two needs new tyres, that is {n} dollars.', vi: 'Tess đây. Xe số hai phải thay lốp, hết {n} đô.', q: 'Thay lốp xe số hai hết bao nhiêu?' },
+  { text: "Tess here. Car two needs new tyres, that's {n} dollars.", vi: 'Tess đây. Xe số hai phải thay lốp, hết {n} đô.', q: 'Thay lốp xe số hai hết bao nhiêu?' },
   { text: 'Morning, Tess here. We took {n} dollars yesterday. Not bad.', vi: 'Chào buổi sáng, Tess đây. Hôm qua thu được {n} đô. Không tệ.', q: 'Hôm qua hãng thu được bao nhiêu?' },
   { text: "It's Tess. Fuel for the week came to {n} dollars, so go easy.", vi: 'Tess đây. Tiền xăng tuần này hết {n} đô, nên tiết kiệm nhé.', q: 'Tiền xăng tuần này là bao nhiêu?' },
 ];

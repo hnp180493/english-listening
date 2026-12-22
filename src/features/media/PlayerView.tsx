@@ -53,7 +53,7 @@ import {
 import { lineIsFresh, lineTally, newListenSession, noteLinePlay, noteLineShown, type ListenSession } from './lineListens';
 import { useListenAutoLog } from './listenAutoLog';
 import { dismissSaveWarning, isSessionOnly, rememberFile, rememberedFile, setPrefs, updateItem, useSaveFailed } from './store';
-import { tl } from '../../i18n';
+import { tl, tr } from '../../i18n';
 
 interface Bound {
   index: number;
@@ -628,7 +628,7 @@ export default function PlayerView({ item, prefs, startUnit }: { item: MediaItem
                       label: (
                         <>
                           <Icon icon={Eye} size={15} />
-                          Nghe &amp; xem
+                          {tr('Nghe & xem')}
                         </>
                       ),
                     },

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Check, Info, List, Plus, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, Check, List, Plus, SlidersHorizontal } from 'lucide-react';
 import { Icon, IconTile } from '../../components/Icon';
 import PageHeader from '../../components/PageHeader';
 import Segmented from '../../components/Segmented';
@@ -324,18 +324,6 @@ function DrillSession({ focus }: { focus: FocusKey | null }) {
   } else {
     study = (
       <>
-        {heldBack > 0 && (
-          <div className="callout drill-review-callout">
-            <Icon icon={Info} />
-            <div>
-              Bạn đang có {heldBack} mục tồn trong Ôn tập. Ôn xong rồi học cụm mới nhé.{' '}
-              <a className="drill-review-link" href={hrefFor('review')}>
-                Mở Ôn tập
-                <Icon icon={ArrowRight} size={14} />
-              </a>
-            </div>
-          </div>
-        )}
         {card ?? (
           <div className="card drill-done">
             <IconTile icon={Check} tint="var(--ok)" size="lg" className="drill-done-icon" />
@@ -360,6 +348,15 @@ function DrillSession({ focus }: { focus: FocusKey | null }) {
             </button>
           </div>
         )}
+        {heldBack > 0 && (
+          <p className="meta drill-review-note">
+            Bạn đang có {heldBack} mục tồn trong Ôn tập. Ôn xong rồi học cụm mới nhé.{' '}
+            <a className="drill-review-link" href={hrefFor('review')}>
+              Mở Ôn tập
+              <Icon icon={ArrowRight} size={14} />
+            </a>
+          </p>
+        )}
         <FocusPicker counts={counts} />
         {optionsBox}
       </>
@@ -373,15 +370,6 @@ function DrillSession({ focus }: { focus: FocusKey | null }) {
       <PageHeader
         title="Cụm từ"
         subtitle="Nghe cụm từ, gõ lại, nhớ lâu."
-        actions={
-          // The session size means nothing next to the browse list.
-          view === 'study' &&
-          cardsToday > 0 && (
-            <span className="badge drill-today" title={tl`${today.due} cần ôn · ${today.newAvailable} thẻ mới`}>
-              {cardsToday} thẻ
-            </span>
-          )
-        }
         help={<ShortcutsHelp shared={DRILL_SHARED} items={DRILL_SHORTCUTS} note="R, C và số chỉ dùng được khi con trỏ không nằm trong ô gõ." />}
       />
 
@@ -391,7 +379,12 @@ function DrillSession({ focus }: { focus: FocusKey | null }) {
           value={view}
           onChange={setView}
           options={[
-            { value: 'study', label: focus ? 'Luyện tập' : 'Ôn tập' },
+            {
+              value: 'study',
+              label: focus ? 'Luyện tập' : 'Ôn tập',
+              count: focus ? undefined : cardsToday,
+              title: focus || cardsToday === 0 ? undefined : tl`${today.due} cần ôn · ${today.newAvailable} thẻ mới`,
+            },
             { value: 'list', label: 'Danh sách' },
           ]}
         />

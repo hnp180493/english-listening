@@ -250,7 +250,7 @@ const quarrelOuting: DramaScene = {
     L('qo', 3, 'them', 'And I always take the ten fifteen back. Just me and one sunflower.', 'Và em luôn về chuyến mười giờ mười lăm. Chỉ em với một bông hướng dương.'),
     L('qo', 4, 'them', 'Sam says you went up on Tuesday. With somebody else.', 'Sam bảo hôm thứ Ba anh lên đó. Đi với người khác.'),
     L('qo', 5, 'them', 'So. Was the city nice on Tuesday?', 'Vậy. Thứ Ba thành phố có đẹp không?'),
-    L('qo', 6, 'you', 'Let me come up with you this Thursday. Just us.', 'Thứ Năm này để anh lên cùng em nhé. Chỉ hai đứa mình.'),
+    L('qo', 6, 'you', 'Let me come up with you next Thursday. Just us.', 'Thứ Năm tới để anh lên cùng em nhé. Chỉ hai đứa mình.'),
     L('qo', 7, 'you', 'Is this about the scarf I borrowed?', 'Có phải chuyện cái khăn anh mượn không?'),
     L('qo', 8, 'you', "It was one trip. It's not a big deal.", 'Có một chuyến thôi mà. Có gì to tát đâu.'),
     L('qo', 9, 'them', "Thursday. The ten fifteen back. Don't be late.", 'Thứ Năm. Chuyến mười giờ mười lăm về. Đừng có trễ.'),
@@ -264,7 +264,7 @@ const quarrelOuting: DramaScene = {
       kind: 'intent',
       ask: [id('qo', 5)],
       options: [
-        { label: 'Xin thứ Năm này lên Westbay cùng Mia', say: id('qo', 6), reply: [id('qo', 9)], right: true },
+        { label: 'Xin thứ Năm tới lên Westbay cùng Mia', say: id('qo', 6), reply: [id('qo', 9)], right: true },
         { label: 'Hỏi có phải chuyện cái khăn đã mượn', say: id('qo', 7), reply: [id('qo', 10)], right: false },
         { label: 'Bảo chỉ một chuyến thôi, không có gì', say: id('qo', 8), reply: [id('qo', 11)], right: false },
       ],
@@ -626,8 +626,8 @@ const consider3 = consider(
   'Ngày cuối. Mai là giấy tờ có hiệu lực. Mia ngồi một mình trên đỉnh đồi.',
   ["Tomorrow it's all signed. I came up here to think.", 'Mai là ký xong hết. Em lên đây để nghĩ.'],
   ['Is there anything you want to say?', 'Anh có điều gì muốn nói không?'],
-  ["Don't let it be signed. Please. Come home.", 'Đừng để giấy tờ có hiệu lực. Làm ơn. Về nhà đi.'],
-  ['Let it be signed. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
+  ["Don't let it go through. Please. Come home.", 'Đừng để giấy tờ có hiệu lực. Làm ơn. Về nhà đi.'],
+  ['Let it go through. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
   ["I was hoping you'd climb up here and say that.", 'Em đã mong anh sẽ leo lên đây và nói vậy.'],
   ['We did. Look after yourself, okay?', 'Ừ, mình đã cố. Anh giữ gìn sức khỏe nhé?'],
 );

@@ -131,10 +131,12 @@ export const KEYS = {
   chatPartnerNext: 'chat-partner-next', // "Nhắn tin": when each partner texts first next on this browser, in this browser's game time (core/chat/partnerText.ts; device-local: the game clock is)
   chatPhotoDay: 'chat-photo-day', // "Nhắn tin": how many photos this browser had made today (each a paid image request; core/chat/photos.ts)
   chatSeen: 'chat-seen', // "Nhắn tin": when each thread was last open on this browser, for the unread signs (core/chat/pings.ts)
+  chatVoice: 'chat-voice', // "Nhắn tin": voice messages turned off on this browser (features/chat/voiceOn.ts; device-local: its voices and where it is used)
   carScratch: 'car-scratch', // the scratches a light bump left on each own car (core/town/carWearStore.ts; device-local)
   carWear: 'car-wear', // Westbay: the durability of each of the learner's own cars on this browser (core/town/carWearStore.ts; device-local like the streets' heat)
   shadowBlind: 'shadow-blind', // Shadowing on this browser: "Ẩn chữ" left on, so the next visit starts with the text hidden
   practiceFeel: 'practice-feel', // "Âm thanh khi chấm bài" on this browser: a short sound on a check, the missed spot played slow (core/feel.ts)
+  realListen: 'real-listen', // Hôm nay's real-speech suggestion of the day on this browser, and the ones before it (core/realListen.ts)
   gameResetSeen: 'game-reset-seen', // "Chơi lại thị trấn từ đầu": the game reset this browser's device-local game keys were cleared for (core/town/gameReset.ts)
 } as const;
 
@@ -160,6 +162,7 @@ export const DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set<string>([
   KEYS.townHeat,
   KEYS.townPhone,
   KEYS.gameResetSeen,
+  KEYS.realListen,
   KEYS.practiceFeel,
   KEYS.graphics,
   KEYS.townStageSize,
@@ -168,6 +171,7 @@ export const DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set<string>([
   KEYS.chatPartnerNext,
   KEYS.chatPhotoDay,
   KEYS.chatSeen,
+  KEYS.chatVoice,
   KEYS.carWear,
   KEYS.carScratch,
 ]);

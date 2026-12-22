@@ -157,7 +157,7 @@ export const CITY_SEASONS_B: readonly CitySeason[] = [
           { who: 'cinema', text: 'I wrote it on a card. Then I wrote it again, smaller.', vi: 'Tôi viết ra một tấm thẻ. Rồi viết lại lần nữa, chữ nhỏ hơn.' },
           { who: 'you', text: "Everybody gets nervous before a speech, Zoe.", vi: "Ai mà chẳng run trước khi phát biểu, Zoe." },
           { who: 'station', text: "I'm not great at talking either. I just say the bus number.", vi: 'Tôi cũng chẳng giỏi nói. Tôi chỉ đọc số xe thôi.' },
-          { who: 'you', text: "So where will you sit on Friday night?", vi: "Thế tối thứ Sáu cậu định ngồi đâu?" },
+          { who: 'you', text: "A few words, Zoe. Then you can sit down.", vi: "Vài câu thôi mà, Zoe. Rồi cậu được ngồi xuống." },
           { who: 'cinema', text: "And I'm sitting in the back row. I'll write down when they laugh.", vi: 'Còn tôi sẽ ngồi hàng cuối. Ghi lại lúc nào họ cười.' },
           { who: 'phone', text: "Not this time. You're sitting where they can see you.", vi: 'Lần này thì không. Cậu ngồi chỗ họ nhìn thấy cậu.' },
           { who: 'cinema', text: "Max, you're supposed to be on my side.", vi: 'Max, anh phải đứng về phía tôi chứ.' },
@@ -180,7 +180,7 @@ export const CITY_SEASONS_B: readonly CitySeason[] = [
         scene: 'Phòng chiếu số hai rạp Lumen, tối thứ Sáu, kín chỗ. Bạn ngồi hàng một cạnh Fay; Wren và Iris đứng ở cửa.',
         level: 3,
         lines: [
-          { who: 'fay', text: "Is it always this loud before? My heart's going round like the wheel.", vi: 'Trước giờ chiếu lúc nào cũng ồn thế này à? Tim chị quay như vòng đu quay.' },
+          { who: 'fay', text: "Is it always this loud before a film? My heart's going round like the wheel.", vi: 'Trước giờ chiếu lúc nào cũng ồn thế này à? Tim chị quay như vòng đu quay.' },
           { who: 'you', text: "Mine too, Fay. And it isn't even my film.", vi: "Tim tôi cũng thế, chị Fay. Mà đây còn chẳng phải phim của tôi." },
           { who: 'wren', text: "Hi, you two! It's a full house. Two hundred and four. I counted twice.", vi: "Chào hai người! Kín chỗ rồi. Hai trăm lẻ bốn người. Em đếm hai lần." },
           { who: 'wren', text: "Half the back rows came from your town. One whole bus of you!", vi: "Nửa mấy hàng sau là người thị trấn của bạn. Nguyên một chuyến xe!" },
@@ -635,7 +635,7 @@ export const CITY_SEASONS_B: readonly CitySeason[] = [
         ],
         questions: [
           { q: 'Sarah hỏi ý Lily chuyện gì?', options: ['Có nên đổi sang chuyến xe sớm hơn', 'Có nên nhận việc lớn trên thành phố', 'Cách xin nghỉ một ngày thứ Hai'], answer: 1 },
-          { q: 'Tuần đầu đi làm, Lily đã khóc ở đâu?', options: ['Trong quán của Gianna', 'Trên xe buýt số 9', 'Trên ghế cạnh đài phun nước'], answer: 2 },
+          { q: 'Tháng đầu đi làm, Lily đã khóc ở đâu?', options: ['Trong quán của Gianna', 'Trên xe buýt số 9', 'Trên ghế cạnh đài phun nước'], answer: 2 },
           { q: 'Sarah mang theo điều gì lên chuyến xe hôm nay?', options: ['Một ý ở giữa đồng ý và từ chối', 'Lá thư từ chối đã viết sẵn', 'Quyết định nhận việc ngay hôm nay'], answer: 0 },
         ],
       },

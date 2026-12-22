@@ -132,7 +132,7 @@ export const HOSPITAL_VISITS: readonly HospitalVisit[] = [
       questions: [
         { q: 'Bác sĩ Osei dặn nghỉ ngơi trong bao lâu?', options: ['Mười hai tiếng', 'Hai mươi bốn tiếng', 'Ba ngày'], answer: 1 },
         { q: 'Nell dặn uống thuốc nhức đầu thế nào?', options: ['Hai viên, cách sáu tiếng, khi cần', 'Một viên vào mỗi buổi sáng', 'Hai viên, ba lần mỗi ngày'], answer: 0 },
-        { q: 'Khi nào phải quay lại bệnh viện ngay?', options: ['Khi vẫn còn hơi nhức đầu', 'Khi tối nay không có ai ở cùng', 'Khi buồn nôn hoặc rất buồn ngủ'], answer: 2 },
+        { q: 'Khi nào phải quay lại bệnh viện ngay?', options: ['Khi vẫn còn hơi nhức đầu', 'Khi tối nay không có ai ở cùng', 'Khi bị nôn hoặc rất buồn ngủ'], answer: 2 },
       ],
     },
   },

@@ -269,7 +269,7 @@ const quarrelOuting: DramaScene = {
   lines: [
     L('qo', 1, 'them', 'Rico saw you at the station up in Westbay. Last Saturday.', 'Rico thấy anh ở ga trên Westbay. Thứ Bảy tuần trước.'),
     L('qo', 2, 'them', 'You went up with someone else. Not with me.', 'Anh lên đó với người khác. Không phải với em.'),
-    L('qo', 3, 'them', "I've asked you to come to the Lumen with me for weeks.", 'Mấy tuần nay em rủ anh lên rạp Lumen với em suốt.'),
+    L('qo', 3, 'them', "I've been asking you to come to the Lumen with me for weeks.", 'Mấy tuần nay em rủ anh lên rạp Lumen với em suốt.'),
     L('qo', 4, 'third', 'Doctor! Saturday, half nine at the station, same as always?', 'Bác sĩ! Thứ Bảy, chín rưỡi ở ga, như mọi khi chứ?'),
     L('qo', 5, 'third', "Bring the cards. I've got new questions about the knee.", 'Mang xấp thẻ theo. Tôi có câu hỏi mới về cái đầu gối.'),
     L('qo', 6, 'them', "So what was up there that I couldn't come to?", 'Vậy trên đó có gì mà em không đi cùng được?'),

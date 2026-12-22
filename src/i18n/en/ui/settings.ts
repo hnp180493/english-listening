@@ -317,6 +317,15 @@ const settings: Record<string, string> = {
   'Để trống để dùng API v1 mới. Resource cũ thì nhập ngày, ví dụ 2024-10-21.': 'Leave empty for the new v1 API. For an older resource, enter a date, e.g. 2024-10-21.',
   'Ollama, LM Studio trên máy bạn, hoặc Azure OpenAI': 'Ollama or LM Studio on your computer, or Azure OpenAI',
   'Key của resource Azure (mục Keys and Endpoint), KEY 1 hoặc KEY 2.': 'Your Azure resource key (Keys and Endpoint), KEY 1 or KEY 2.',
+  // the town's graphics, also set here: Settings loads without the town's dictionary
+  'Tự động': 'Auto',
+  'Thấp': 'Low',
+  'Rất cao': 'Ultra',
+  'Tối thiểu': 'Minimal',
+  'Vẽ 3D bằng CPU': 'Draw 3D on the CPU',
+  'Máy này không có card đồ họa, nên thị trấn mặc định hiện dạng danh sách. Bật thì thử vẽ 3D ở mức nhẹ nhất; chậm quá thì tắt. Chỉ lưu trên máy này.': 'This machine has no graphics card, so the town shows as a list by default. Turn it on to try 3D at the lightest level; turn it off if it is too slow. Saved on this machine only.',
+  'Vẽ 3D': '3D',
+  'Cao': 'High',
 };
 
 export default settings;

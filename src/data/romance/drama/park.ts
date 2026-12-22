@@ -664,8 +664,8 @@ const consider3 = consider(
   'Ngày cuối. Mai giấy tờ có hiệu lực. Lily đứng ở bến xe, chờ chuyến số 9.',
   ['The nine comes in ten minutes. Tomorrow it is all signed.', 'Mười phút nữa xe số 9 tới. Mai là ký xong hết.'],
   ['Is there anything you want to say before it comes?', 'Anh có điều gì muốn nói trước khi xe tới không?'],
-  ["Don't get on the bus. Don't let it be signed. Stay.", 'Đừng lên xe. Đừng để giấy tờ có hiệu lực. Ở lại đi em.'],
-  ['Let it be signed. We tried our best.', 'Cứ để nó có hiệu lực. Mình đã cố hết sức rồi.'],
+  ["Don't get on the bus. Don't let it go through. Stay.", 'Đừng lên xe. Đừng để giấy tờ có hiệu lực. Ở lại đi em.'],
+  ['Let it go through. We tried our best.', 'Cứ để nó có hiệu lực. Mình đã cố hết sức rồi.'],
   ["Then I'm missing the nine. Vivian can wait.", 'Vậy em lỡ chuyến số 9. Vivian chờ được.'],
   ['We did. Take care of yourself. Really.', 'Ừ, mình đã cố. Anh giữ gìn sức khỏe nhé. Thật đấy.'],
 );

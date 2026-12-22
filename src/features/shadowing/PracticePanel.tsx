@@ -3,6 +3,9 @@ import {
   ArrowLeftRight,
   ArrowRight,
   CircleAlert,
+  ChevronDown,
+  Eye,
+  EyeOff,
   Frown,
   Info,
   Meh,
@@ -10,7 +13,6 @@ import {
   Play,
   RotateCcw,
   ScanText,
-  ShieldCheck,
   Smile,
   Square,
   TriangleAlert,
@@ -36,7 +38,9 @@ import { transcriptCoversTarget } from './autostop';
 import { evaluateShadow, seenPhenomena } from './feedback';
 import FeedbackView from './FeedbackView';
 import type { ShadowSource } from './sources';
+import PrivacyNote from './PrivacyNote';
 import StepGuide from './StepGuide';
+import { buildSteps } from './steps';
 import {
   SELF_LABEL,
   SELF_SCORE,
@@ -67,8 +71,8 @@ function isTypingTarget(t: EventTarget | null): boolean {
 }
 
 function History({ item }: { item: ShadowItem | undefined }) {
-  // Nothing to show before the first take.
-  if (!item) return null;
+  // One take is no history: its score is already in the result card.
+  if (!item || item.attempts.length < 2) return null;
   return (
     <section className="card shadow-history" aria-labelledby="shadow-history-title">
       <div className="shadow-card-head shadow-card-head--row">
@@ -105,10 +109,12 @@ interface PracticePanelProps {
   source: ShadowSource;
   item: ShadowItem | undefined;
   nextId: string | null;
+  /** Nothing recorded in Nói nhại yet: where the recording goes is said in the card (later only in "Nói nhại là gì?"). */
+  firstTime: boolean;
   onSaved: (state: ShadowState) => void;
 }
 
-export default function PracticePanel({ source, item, nextId, onSaved }: PracticePanelProps) {
+export default function PracticePanel({ source, item, nextId, firstTime, onSaved }: PracticePanelProps) {
   const { showIpa } = useSettings();
   const result = useMemo(() => decode(source.text), [source.text]);
   // The model the learner imitates must SOUND like the annotated sentence (tur-ni-doff), not a newsreader: the
@@ -116,6 +122,8 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
   const model = useMemo(() => connectedText(source.text, result, sayOf(source)), [source, result]);
   const [activeAnn, setActiveAnn] = useState<string | null>(null);
   const [interruptKey, setInterruptKey] = useState(0);
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const hasSteps = useMemo(() => buildSteps(result).length > 1, [result]);
   const micBtn = useRef<HTMLButtonElement>(null);
   const resultRef = useRef<HTMLElement>(null);
 
@@ -314,53 +322,28 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
         : rec.phase === 'stopping'
           ? 'Đang xử lý…'
           : outcome
-            ? 'Bấm để nói lại (R)'
-            : 'Bấm để bắt đầu nói (R)';
+            ? 'Bấm để nói lại'
+            : 'Bấm để bắt đầu nói';
 
   const showResult = !!outcome || noInput;
 
   return (
     <div className="shadow-panel">
-      {/* 1 — model */}
-      <section className="card shadow-target" aria-labelledby="shadow-target-title">
-        <div className="shadow-card-head shadow-card-head--row">
-          <h2 id="shadow-target-title" className="shadow-h2">
-            <span className="shadow-stepno" aria-hidden="true">
-              1
-            </span>
-            Nghe mẫu và quan sát
-          </h2>
-          <div className="row shadow-head-actions">
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => setBlind((b) => !b)}
-              aria-pressed={blind}
-              title={blind ? 'Hiện chữ' : 'Ẩn chữ: nghe trước, chữ hiện khi bạn bấm'}
-            >
-              {blind ? 'Hiện chữ' : 'Ẩn chữ'}
-            </button>
-            {nextId && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={goNext}
-                disabled={busy}
-                aria-keyshortcuts="Enter"
-                title="Câu tiếp (Enter)"
-              >
-                Câu tiếp
-                <Icon icon={ArrowRight} size={15} />
-              </button>
-            )}
-          </div>
+      {/* One card, one job: hear it, then say it. Phrase by phrase is there for a sentence that is too long. */}
+      <section className="card shadow-target" aria-label="Nghe mẫu rồi nói theo">
+        <div className="shadow-top">
+          {phTypes.length > 0 && <PhTag p={phTypes[0]} more={phTypes.length - 1} />}
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm shadow-blind"
+            onClick={() => setBlind((b) => !b)}
+            aria-pressed={blind}
+            title={blind ? 'Hiện chữ' : 'Ẩn chữ: nghe trước, chữ hiện khi bạn bấm'}
+          >
+            <Icon icon={blind ? Eye : EyeOff} size={15} />
+            {blind ? 'Hiện chữ' : 'Ẩn chữ'}
+          </button>
         </div>
-
-        {phTypes.length > 0 && (
-          <div className="shadow-meta">
-            <PhTag p={phTypes[0]} more={phTypes.length - 1} />
-          </div>
-        )}
 
         {blind && (
           <p className="muted shadow-vi">Nghe trước, chữ sẽ hiện khi bạn bấm “Hiện chữ”.</p>
@@ -409,9 +392,13 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
               {showIpa && activeAnnotation.ipa && <span className="ipa">{activeAnnotation.ipa}</span>}
             </p>
             <p className="shadow-annbox-rule">{activeAnnotation.rule}</p>
+            <a className="btn btn-ghost btn-sm shadow-link" href={hrefFor('decoder', { text: source.text })}>
+              <Icon icon={ScanText} size={15} />
+              Giải mã chi tiết
+            </a>
           </div>
         ) : (
-          result.annotations.length > 0 && (
+          !item && result.annotations.length > 0 && (
             <p className="shadow-hint">
               <Icon icon={Info} size={14} />
               Đọc liền các từ trong cùng một cụm. Bấm cụm có màu để xem quy tắc.
@@ -425,7 +412,7 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
             text={model}
             rate={naturalRate()}
             mode="connected"
-            label="Nghe 1.0×"
+            label="Nghe"
             variant="soft"
             title={`${tr('Nghe mẫu, nói nhanh như ngoài đời')} (${replayKey})`}
             onPlay={() => setInterruptKey((k) => k + 1)}
@@ -435,7 +422,7 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
             rate={0.8}
             slow
             mode="connected"
-            label="Nghe chậm 0.8×"
+            label="Chậm"
             title={`${tr(CONNECTED_SLOW_TITLE)} (${slowKey})`}
             onPlay={() => setInterruptKey((k) => k + 1)}
           />
@@ -444,37 +431,12 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
             rate={CAREFUL_RATE}
             mode="careful"
             label={CAREFUL_LABEL}
-            size="sm"
             variant="ghost"
             title={CAREFUL_TITLE}
             ariaLabel={CAREFUL_ARIA}
             onPlay={() => setInterruptKey((k) => k + 1)}
           />
-          <a className="btn btn-ghost btn-sm shadow-link" href={hrefFor('decoder', { text: source.text })}>
-            <Icon icon={ScanText} size={15} />
-            Giải mã chi tiết
-          </a>
         </fieldset>
-      </section>
-
-      {/* 2 — phrase by phrase */}
-      <StepGuide result={result} interruptKey={interruptKey} disabled={busy} blind={blind} />
-
-      {/* 3 — record */}
-      <section className="card shadow-rec" aria-labelledby="shadow-rec-title">
-        <div className="shadow-card-head">
-          <h2 id="shadow-rec-title" className="shadow-h2">
-            <span className="shadow-stepno" aria-hidden="true">
-              3
-            </span>
-            Đến lượt bạn nói
-          </h2>
-          <p className="muted shadow-sub">
-            Nói cả câu đúng nhịp và nối âm như mẫu, rồi bấm lần nữa để dừng
-            {rec.canRecognize ? ' (hoặc ngừng nói, máy tự dừng)' : ''}.
-          </p>
-        </div>
-
         {!secureContextOk() && (
           <p className="callout callout-warn shadow-alert">
             <Icon icon={TriangleAlert} size={16} />
@@ -505,7 +467,7 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
             <button
               ref={micBtn}
               type="button"
-              className={`shadow-mic is-${rec.phase}`}
+              className={`shadow-mic is-${rec.phase}` + (outcome && !busy ? ' is-again' : '')}
               onClick={onMic}
               disabled={rec.phase === 'stopping'}
               aria-label={rec.phase === 'recording' ? 'Dừng ghi âm' : rec.phase === 'starting' ? 'Hủy mở micro' : 'Bắt đầu ghi âm'}
@@ -515,13 +477,18 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
             >
               <span className="shadow-mic-ring" aria-hidden="true" />
               {rec.phase === 'recording' ? (
-                <Icon icon={Square} size={28} fill="currentColor" strokeWidth={1.5} />
+                <Icon icon={Square} size={24} fill="currentColor" strokeWidth={1.5} />
               ) : (
-                <Icon icon={Mic} size={34} strokeWidth={2.2} />
+                <Icon icon={Mic} size={30} strokeWidth={2.2} />
               )}
             </button>
             <p id="shadow-mic-label" className="shadow-mic-label">
               {micLabel}
+              {!busy && !outcome && (
+                <span className="shadow-mic-sub">
+                  {rec.canRecognize ? 'Nói xong thì ngừng, máy tự dừng.' : 'Nói xong thì bấm lần nữa để dừng.'}
+                </span>
+              )}
             </p>
           </div>
         )}
@@ -561,18 +528,41 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
           </div>
         )}
 
+        {firstTime && !noInput && <PrivacyNote recognition={rec.canRecognize} />}
+
         <div className="shadow-foot">
-          <p className="shadow-privacy">
-            <Icon icon={ShieldCheck} size={15} />
-            <span>
-              Bản ghi chỉ nằm tạm trong trang, không lưu, không tải lên.
-              {rec.canRecognize && ' Riêng phần chuyển giọng thành chữ, Chrome/Edge gửi âm thanh tới máy chủ Google/Microsoft.'}
-            </span>
-          </p>
+          {hasSteps && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm shadow-steps-toggle"
+              aria-expanded={stepsOpen}
+              aria-controls="shadow-steps"
+              onClick={() => setStepsOpen((o) => !o)}
+            >
+              Luyện từng cụm
+              <Icon icon={ChevronDown} size={15} />
+            </button>
+          )}
+          {nextId && !showResult && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm shadow-foot-next"
+              onClick={goNext}
+              disabled={busy}
+              aria-keyshortcuts="Enter"
+              title="Câu tiếp (Enter)"
+            >
+              Câu tiếp
+              <Icon icon={ArrowRight} size={15} />
+            </button>
+          )}
+        </div>
+        <div id="shadow-steps" hidden={!stepsOpen}>
+          {stepsOpen && <StepGuide result={result} interruptKey={interruptKey} disabled={busy} blind={blind} />}
         </div>
       </section>
 
-      {/* 4 — result */}
+      {/* The result, once there is one */}
       {showResult && (
         <section
           className="card shadow-result"
@@ -582,9 +572,6 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
         >
           <div className="shadow-card-head">
             <h2 id="shadow-result-title" className="shadow-h2">
-              <span className="shadow-stepno" aria-hidden="true">
-                4
-              </span>
               Kết quả
             </h2>
           </div>
@@ -706,7 +693,7 @@ export default function PracticePanel({ source, item, nextId, onSaved }: Practic
             )}
             {nextId && (
               <button type="button" className="btn btn-primary" onClick={goNext} disabled={busy} aria-keyshortcuts="Enter" title="Câu tiếp (Enter)">
-                Câu tiếp theo (Enter)
+                Câu tiếp
                 <Icon icon={ArrowRight} size={16} />
               </button>
             )}

@@ -66,7 +66,7 @@ const LINES = [
   { id: id('q02b'), who: 'player', text: 'Tuesday night, by the water door.', vi: 'Đêm thứ Ba, qua cửa nước.' },
   { id: id('q02c'), who: 'player', text: 'Thursday morning, early, by the back door.', vi: 'Sáng thứ Năm, sớm, qua cửa sau.' },
   { id: id('q03a'), who: 'marcus', text: "During my last show. Then my last show is going to be very loud.", vi: 'Đúng lúc buổi cuối của tôi. Vậy thì buổi cuối của tôi sẽ rất ồn ào.' },
-  { id: id('q03b'), who: 'kit', text: "Thursday, I heard it on your face. Thursday night, Marcus's last show.", vi: 'Thứ Năm, nhìn mặt bạn là tôi biết. Đêm thứ Năm, buổi cuối của Marcus.' },
+  { id: id('q03b'), who: 'kit', text: "Thursday, I can see it on your face. Thursday night, Marcus's last show.", vi: 'Thứ Năm, nhìn mặt bạn là tôi biết. Đêm thứ Năm, buổi cuối của Marcus.' },
   { id: id('z01'), who: 'marcus', text: "Westbay, Thursday is my last night. Stay up with me. I mean that.", vi: 'Westbay ơi, thứ Năm là đêm cuối của tôi. Thức cùng tôi nhé. Tôi nói thật đấy.' },
   // the last word, by grade
   { id: id('e1'), who: 'marcus', text: 'The train, the table, the night. Kemp has no idea what he just told us.', vi: 'Chuyến tàu, cái bàn, cái đêm. Kemp chẳng biết hắn vừa nói cho mình những gì.' },

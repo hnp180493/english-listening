@@ -14,9 +14,11 @@ import type { CityScene } from '../../../core/town/cityTypes';
 import { YOU, type SceneLine } from '../../../core/town/sceneTypes';
 import { useTownLife } from '../../../core/town/lifeStore';
 import { speak, warmSpeech } from '../../../core/tts';
+import { tasksXu } from '../../../core/town/westbayDay';
 import { CITY_SCENES } from '../../../data/city';
 import { tl } from '../../../i18n';
 import SceneFlow, { type FaceLook, type FlowEnd, type FlowResult } from '../scenes/SceneFlow';
+import { gainNotes } from './gainNotes';
 import { speakerHasFace, speakerName } from '../scenes/speakers';
 import { Portrait } from '../art';
 import type { PlaceId } from '../../../data/townWorld';
@@ -97,16 +99,19 @@ export default function CityScenePanel({ scene: written, again, sound, onReward,
     (r: FlowResult): FlowEnd => {
       if (partnerId) {
         const e = finishOuting(scene, r, partnerId);
-        if (e.xu > 0) onReward({ label: 'Một buổi đi chơi ở Westbay', xu: e.xu });
+        const xu = e.xu + tasksXu(e.tasksPaid);
+        if (xu > 0) onReward({ label: 'Một buổi đi chơi ở Westbay', xu });
         const notes: string[] = [];
         if (e.gained[partnerId]) notes.push(tl`${partnerName ?? ''} vui lắm: thân thiết +${CITY_OUTING_BOND}`);
         else notes.push('Hôm nay hai bạn đã tới đây rồi; mai lại có buổi khác.');
+        notes.push(...gainNotes(e));
         return { xu: e.xu, notes };
       }
       const due = sceneNow(CITY_SCENES, scene.at, loadTownCity(), Date.now());
       const e = finishCityScene(scene, r);
-      if (e.xu > 0) onReward({ label: scene.kind === 'episode' ? 'Nghe hiểu một chuyện ở Westbay' : 'Nghe hiểu một cuộc trò chuyện', xu: e.xu });
-      const notes: string[] = [];
+      const xu = e.xu + tasksXu(e.tasksPaid);
+      if (xu > 0) onReward({ label: scene.kind === 'episode' ? 'Nghe hiểu một chuyện ở Westbay' : 'Nghe hiểu một cuộc trò chuyện', xu });
+      const notes: string[] = gainNotes(e);
       const gained = Object.entries(e.gained);
       // the town residents in it (+CITY_TIE_BOND each), and a courtable Westbay person (core/town/cityCourt: other sums)
       const tie = gained.filter(([, n]) => n === CITY_TIE_BOND);

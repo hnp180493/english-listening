@@ -169,7 +169,7 @@ const LINES_2: readonly JobLine[] = [
   { id: b('c4'), who: 'player', text: 'Sorry, Sam. Here it is again, properly this time.', vi: 'Xin lỗi Sam. Nói lại nhé, lần này cho đúng.' },
   { id: b('r5'), who: 'rico', text: 'Three words back. Got it. Thanks.', vi: 'Ba chữ trả lời. Rõ rồi. Cảm ơn.' },
   { id: b('e1'), who: 'okafor', text: 'Three numbers, three words. You did that better than I do.', vi: 'Ba con số, ba chữ. Cháu làm còn hay hơn tôi.' },
-  { id: b('e2'), who: 'okafor', text: 'Well, he got them in the end. So do my trains.', vi: 'Thôi, cuối cùng cậu ấy cũng nhận đủ. Tàu của tôi cũng vậy.' },
+  { id: b('e2'), who: 'okafor', text: 'Well, he got there in the end. So do my trains.', vi: 'Thôi, cuối cùng cậu ấy cũng tới đích. Tàu của tôi cũng vậy.' },
   { id: b('e3'), who: 'okafor', text: "Tomorrow I'm ringing him myself, voice or no voice.", vi: 'Mai tôi tự gọi cho cậu ấy, có giọng hay không cũng vậy.' },
   { id: b('f1'), who: 'kit', text: 'New times for the number nine from Monday. Ask at the ticket window.', vi: 'Xe số chín có giờ mới từ thứ Hai. Hỏi ở ô bán vé nhé.' },
   { id: b('f2'), who: 'kit', text: 'Some confusion this morning about the number nine. It has been sorted out.', vi: 'Sáng nay có chút nhầm lẫn về xe số chín. Đã giải quyết xong.' },

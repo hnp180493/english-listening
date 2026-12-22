@@ -32,7 +32,7 @@ export const KID_TOPIC_SCENES: Readonly<Record<KidTopic, RomanceScene>> = {
         },
         {
           id: 'kid-topic-upset-b',
-          en: 'Breakfast? There is more toast if you want.',
+          en: 'Breakfast? There\'s more toast if you want.',
           vi: 'Bữa sáng hả? Còn bánh mì nướng nếu con muốn.',
           points: 0,
           reply: [{ who: 'kid', en: "That's not what I asked.", vi: 'Con đâu có hỏi cái đó.' }],
@@ -85,7 +85,7 @@ export const KID_TOPIC_SCENES: Readonly<Record<KidTopic, RomanceScene>> = {
       options: [
         {
           id: 'kid-topic-two-homes-a',
-          en: 'Both are home. You are loved in both.',
+          en: 'Both are home. You\'re loved in both.',
           vi: 'Cả hai đều là nhà. Ở đâu con cũng được thương.',
           points: 10,
           reply: [{ who: 'kid', en: "Then I'll keep my bear here this week.", vi: 'Vậy tuần này con để gấu ở đây.' }],
@@ -115,7 +115,7 @@ export const KID_TOPIC_SCENES: Readonly<Record<KidTopic, RomanceScene>> = {
       options: [
         {
           id: 'kid-topic-together-a',
-          en: 'Yes. We talked it through. We are staying together.',
+          en: 'Yes. We talked it through. We\'re staying together.',
           vi: 'Thật. Hai người lớn nói chuyện kỹ rồi. Mình ở cùng nhau.',
           points: 10,
           reply: [{ who: 'kid', en: 'Yes! Can we have pancakes to celebrate?', vi: 'Yeah! Ăn bánh kếp ăn mừng được không?' }],

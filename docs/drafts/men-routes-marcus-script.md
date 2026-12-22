@@ -181,18 +181,18 @@ T {key} | Fifteen steps. Fifteen past the corner. That's my record. | Mười l�
 
 == date marcus-date-6 | Hẹn hò lần sáu: bữa trưa nhà bà Mei | Date six: lunch at Mei's | Trưa Chủ nhật, bàn ăn nhà bà Mei nhỏ tới mức đầu gối ba người chạm nhau. Có Kit. Có một đĩa há cảo đặt trước mặt Marcus. | Sunday lunch at Mei's, the table so small that three people's knees touch. Kit is there. A plate of dumplings sits in front of Marcus.
 O:mei | Marcus! In my house! You are so thin they use you as a microphone stand. | Marcus! Trong nhà tôi! Cậu gầy tới mức người ta lấy cậu làm chân micro. | Marcus! In my house! You are so thin they use you as a microphone stand.
-O:mei | I heard you say a friend on the radio. So I made extra. | Tôi nghe cậu nói một người bạn trên đài. Nên tôi nấu thêm. | I heard you say a friend on the radio. So I made extra.
+O:mei | You said it on the radio. A friend. So I made extra. | Tôi nghe cậu nói "một người bạn" trên đài. Nên tôi nấu thêm. | I heard you say a friend on the radio. So I made extra.
 N | Dưới gầm bàn, Marcus siết chặt một lá thư gấp tư. Bạn đã đưa nó cho anh ở cửa. Trên phong bì: đọc ở nhà, đừng đọc cho ai. | Under the table, Marcus grips a letter folded in four. You gave it to him at the door. On the envelope: read at home, not for anyone.
 O:mei | What's in the envelope? Tell me. Kit, you know. Tell me. | Trong phong bì có gì? Nói tôi nghe. Kit, cậu biết. Nói tôi nghe. | What's in the envelope? Tell me. Kit, you know. Tell me.
-T {key} | I won't tell you, Mei. It isn't mine to tell. | Anh sẽ không nói với bà đâu, Mei. Nó không phải của anh để nói. | I won't tell you, Mei. It isn't mine to tell.
+T {key} | I won't tell you, Mei. It isn't mine to tell. | Cháu sẽ không nói với bà đâu, bà Mei. Chuyện này không phải của cháu mà nói. | I won't tell you, Mei. It isn't mine to tell.
 ? | Mei khoanh tay chờ. Kit giả vờ nhìn đĩa. Bạn nói gì? | Mei folds her arms and waits. Kit pretends to study his plate. What do you say?
-- a {pts=20 heard} | He won't. It's mine, Mei. Please pass the dumplings. | Anh ấy sẽ không nói đâu. Của em mà, Mei. Làm ơn đưa em đĩa há cảo. | He won't. It's mine, Mei. Please pass the dumplings.
+- a {pts=20 heard} | He won't. It's mine, Mei. Please pass the dumplings. | Anh ấy sẽ không nói đâu. Của cháu mà, bà Mei. Bà đưa giùm cháu đĩa há cảo. | He won't. It's mine, Mei. Please pass the dumplings.
 > O:mei | Yours! Good. A secret with a fence round it. I like that. | Của cháu! Tốt. Một bí mật có hàng rào. Bà thích thế. | Yours! Good. A secret with a fence round it. I like that.
 > T@moved | Thank you. I'd have said it badly. | Cảm ơn em. Anh sẽ nói dở lắm. | Thank you. I'd have said it badly.
 - b {pts=-5 miss} | He wants to tell you. Go on, Marcus. | Anh ấy muốn nói với bà. Nói đi anh, Marcus. | He wants to tell you. Go on, Marcus.
 > T@worried | Won't. I said I won't. It isn't mine. | Không nói. Anh bảo là không nói. Không phải của anh. | Won't. I said I won't. It isn't mine.
 > T@worried {careful} | I won't tell. | Anh không nói ra đâu. | I won't tell.
-- c {pts=5} | It's only a letter, Mei. Eat. | Chỉ là một lá thư thôi, Mei. Ăn đi. | It's only a letter, Mei. Eat.
+- c {pts=5} | It's only a letter, Mei. Eat. | Chỉ là một lá thư thôi, bà Mei. Bà ăn đi ạ. | It's only a letter, Mei. Eat.
 > O:mei | Only a letter! He reads each one eleven times. I counted. | Chỉ là một lá thư! Nó đọc mỗi lá mười một lần. Bà đếm rồi. | Only a letter! He reads each one eleven times. I counted.
 
 == date marcus-date-7 | Hẹn hò lần bảy: cuộc gọi nửa đêm | Date seven: a midnight call | Gần nửa đêm, điện thoại của bạn reo. Là Marcus, giọng nhỏ và khàn, như người nói qua một tấm chăn. | Close to midnight, your phone rings. It's Marcus, his voice small and hoarse, as if he were speaking through a blanket.
@@ -203,18 +203,18 @@ T | There's a letter I'd like to read on air. One. A good one. | Có một lá t
 T {key} | It wouldn't be yours. It would be the very first one I got. | Không phải của em. Là lá đầu tiên anh từng nhận. | It wouldn't be yours. It would be the very first one I got.
 ? | Đầu dây bên kia, Marcus nín thở. Bạn nói gì? | At the other end, Marcus holds his breath. What do you say?
 - a {pts=20 heard} | Not mine. The first one you got. Is that allowed? | Không phải của em. Lá đầu tiên anh nhận. Như vậy có được không? | Not mine. The first one you got. Is that allowed?
-> T | It's not mine to ask. It's his. I'd need his say-so. | Anh không có quyền hỏi. Là của cậu ấy. Anh cần cậu ấy đồng ý. | It's not mine to ask. It's his. I'd need his say-so.
+> T | It's not for me to say. It's his. I'd need his say-so. | Chuyện đó không do anh quyết. Thư là của cậu ấy. Anh cần cậu ấy đồng ý. | That's not up to me. The letter's his. I need him to say yes.
 > T | Four lines and a drawing of a bus. I was nine. | Bốn dòng và một bức vẽ cái xe buýt. Anh chín tuổi. | Four lines and a drawing of a bus. I was nine.
 - b {pts=-5 miss} | One of mine? On air? Marcus, I... | Một lá của em? Trên sóng? Marcus, em... | One of mine? On air? Marcus, I...
 > T@worried | No! It wouldn't be yours. I'd never. Not without asking. | Không! Không phải của em. Anh không bao giờ. Không khi chưa hỏi. | No! It wouldn't be yours. I'd never. Not without asking.
 > T@worried {careful} | It wouldn't be yours. | Không phải của em. | It wouldn't be yours.
-T | I'll tell you who, if he says yes. Will you carry the question? | Anh sẽ nói là ai, nếu cậu ấy đồng ý. Em mang câu hỏi giúp anh nhé? | I'll tell you who, if he says yes. Will you carry the question?
+T | You know who sent it. He has to say yes first. Will you carry the question? | Em biết ai gửi rồi. Cậu ấy phải đồng ý trước đã. Em mang câu hỏi giúp anh nhé? | You already know who sent it. He has to agree first. Will you take him the question?
 Y | Yes, Marcus. I'll carry it. | Được, Marcus. Em sẽ mang. | Yes, Marcus. I'll carry it.
 
 == date marcus-date-8 | Hẹn hò lần tám: thư của em trên sóng | Date eight: your letter on the air | Tám giờ tối thứ Năm. Bạn ngồi ở nhà, cạnh cái radio nhỏ bật vừa đủ nghe. Chương trình Postbag của Marcus đang mở. | Eight on Thursday evening. You sit at home beside the small radio, turned just loud enough. Marcus's programme Postbag has begun.
 T | Good evening, Westbay. Tonight's Postbag has one letter. A good one. | Chào buổi tối, Westbay. Hộp thư tối nay có một lá thư. Một lá hay. | Good evening, Westbay. Tonight's Postbag has one letter. A good one.
 N | Có tiếng giấy sột soạt. Rồi im lặng. Một giây. Hai giây. Ba. Bạn đếm tới chín. Trên đài, chín giây im lặng là một vực sâu. | A rustle of paper. Then silence. One second. Two. Three. You count to nine. On the radio, nine seconds of silence is a chasm.
-T | The letter I planned isn't ready. We don't do dead air. So. Here's another. | Lá thư anh định đọc chưa sẵn sàng. Mình không bỏ trống sóng. Vậy. Đây là một lá khác. | The letter I planned isn't ready. We don't do dead air. So. Here's another.
+T | The letter I planned isn't ready. We don't do dead air. So. Here's another. | Lá thư tôi định đọc chưa sẵn sàng. Đài chúng tôi không bao giờ để sóng im lặng. Vậy. Đây là một lá khác. | The letter I planned isn't ready. We don't do dead air. So. Here's another.
 T | Dear Marcus. Yesterday I understood a whole sentence at the bus stop. | Gửi Marcus. Hôm qua em hiểu cả một câu ở trạm xe buýt. | Dear Marcus. Yesterday I understood a whole sentence at the bus stop.
 T | Nobody had to slow down. I think it started with your voice. | Không ai phải nói chậm lại. Em nghĩ nó bắt đầu từ giọng anh. | Nobody had to slow down. I think it started with your voice.
 N | Bạn nghe lời của chính mình bằng giọng anh. Nó hay hơn khi chính bạn viết. Và nó không còn là của riêng bạn nữa. Điện thoại reo. | You hear your own words in his voice. They sound better than when you wrote them. And they are no longer only yours. The phone rings.
@@ -227,7 +227,7 @@ T@worried {key} | I read it. I didn't ask. I should've asked. | Anh đã đọc.
 > T@worried | Should've. Should have asked. I didn't. I'm sorry. | Lẽ ra phải hỏi. Lẽ ra anh phải hỏi. Anh đã không. Anh xin lỗi. | Should've. Should have asked. I didn't. I'm sorry.
 > T@worried {careful} | I should've asked. | Lẽ ra anh phải hỏi. | I should've asked.
 - c {pts=0 act=leave} | | Nói: tối nay đừng gọi em. Rồi tắt máy. | Say: don't call me tonight. Then hang up.
-> N | Bạn tắt máy. Radio vẫn bật, nhạc thế chỗ cho giọng anh. Vài phút sau, Kit nhắn: anh ấy ngồi trong bóng tối cả tiếng rồi. | You hang up. The radio plays on, music where his voice was. A few minutes later Kit texts: he has been sitting in the dark for an hour.
+> N | Bạn tắt máy. Radio vẫn bật, nhạc thế chỗ cho giọng anh. Vài phút sau, Kit nhắn: anh ấy đang ngồi một mình trong bóng tối. | You hang up. The radio plays on, music where his voice was. A few minutes later Kit texts: he is sitting alone in the dark.
 
 == again marcus-again-1 {if=marcus-date-8-c} | Anh ngồi trong bóng tối | He sat in the dark | Sáng hôm sau, bạn tới phòng thu. Kit mở cửa, khẽ gật đầu về phía cuối hành lang. Marcus ngồi bên bàn điều khiển, đèn tắt. | The next morning you go to the studio. Kit opens the door and nods quietly towards the end of the corridor. Marcus sits at the board with the lights off.
 T | Good morning. I haven't switched the light on. I wasn't sure I should. | Chào buổi sáng. Anh chưa bật đèn. Anh không chắc mình nên bật. | Good morning. I haven't switched the light on. I wasn't sure I should.
@@ -255,7 +255,7 @@ T {key} | Forty people wrote in. Fourteen said thank you. One asked whose it was
 > T {careful} | Forty wrote. Fourteen said thanks. | Bốn mươi người viết. Mười bốn người cảm ơn. | Forty wrote. Fourteen said thanks.
 T | One asked whose it was. I can't answer that. You can. | Một người hỏi lá thư của ai. Anh không trả lời được. Em thì được. | One asked whose it was. I can't answer that. You can.
 ? {id=b} | Marcus đứng thẳng người, nhìn thẳng vào bạn lần đầu trong ngày. Bạn nói gì? | Marcus stands straight and looks straight at you for the first time that day. What do you say?
-- d {pts=20 sets=mar-asked-first} | It was mine. Ask me first, and say so. | Là của em. Hãy hỏi em trước, rồi hãy nói. | It was mine. Ask me first, and say so.
+- d {pts=20 sets=mar-asked-first} | It was mine. Ask me first, then say so. | Là của em. Hãy hỏi em trước, rồi hãy nói. | It was mine. Ask me first, and say so.
 > T@moved | I'll ask first. Every time. May I tell them it was yours? | Anh sẽ hỏi trước. Lần nào cũng vậy. Anh nói với họ là của em được không? | I'll ask first. Every time. May I tell them it was yours?
 > Y | Yes. You may. | Được. Anh nói đi. | Yes. You may.
 - e {pts=5} | Say it was from a listener. | Cứ nói là của một thính giả. | Say it was from a listener.
@@ -280,7 +280,7 @@ O:board | He kept it? He kept the first one? I drew it in purple crayon. | Anh �
 Y | Thank you, Tom. I'll tell him. | Cảm ơn Tom. Mình sẽ nói lại với anh ấy. | Thank you, Tom. I'll tell him.
 
 == date marcus-date-11 | Hẹn hò lần mười một: sau cánh gà | Date eleven: backstage | Tối hội chợ lồng đèn trên phố biển. Sau cánh gà, Marcus ngồi trên một thùng loa, lá thư cũ trong túi áo len. Kit đang kiểm tra micro. | The night of the lantern fair on the seafront. Backstage, Marcus sits on a speaker case with an old letter in his sweater pocket. Kit is checking the microphone.
-T | Tom said yes. Word for word. I've read your message ten times. | Tom đồng ý. Từng chữ. Anh đọc tin nhắn của em mười lần. | Tom said yes. Word for word. I've read your message ten times.
+T | Tom said yes. I've read your message ten times. I know it word for word. | Tom đồng ý. Anh đọc tin nhắn của em mười lần rồi. Thuộc từng chữ. | Tom said yes. I've read your message ten times now. I know every word.
 Y | He's in the front row. He's holding a paper lantern. | Cậu ấy ngồi hàng đầu. Cậu ấy cầm một chiếc đèn lồng giấy. | He's in the front row. He's holding a paper lantern.
 O:kit | Stage in thirteen minutes. I put it on the board. Thirteen. | Còn mười ba phút nữa lên sân khấu. Tôi ghi lên bảng rồi. Mười ba. | Stage in thirteen minutes. I put it on the board. Thirteen.
 N | Qua khe rèm, những chiếc đèn lồng giấy lắc lư theo gió biển. | Through a gap in the curtain, the paper lanterns sway in the sea wind.
@@ -298,7 +298,7 @@ T@worried {key} | Thirteen minutes. Not thirty. I counted it on the clock. | Mư
 == date marcus-date-12 | Hẹn hò lần mười hai: lá thư đầu tiên | Date twelve: the first letter | Sân khấu hội chợ lồng đèn, hàng trăm chiếc đèn giấy. Marcus đứng ở giữa, một micro không dây trong tay, phòng thu cách đó mười bốn bước và một cái góc phố. | The lantern fair's stage, hundreds of paper lanterns. Marcus stands in the middle with a wireless microphone, the studio fourteen steps and a corner away.
 T | Good evening, Westbay. I've asked permission for this, and I've been given it. | Chào buổi tối, Westbay. Tôi đã xin phép việc này, và tôi đã được cho phép. | Good evening, Westbay. I've asked permission for this, and I've been given it.
 T | Dear Marcus. Are you real? I'm Tom. I have a bus. It's purple. | Gửi Marcus. Bạn có thật không? Mình là Tom. Mình có một cái xe buýt. Nó màu tím. | Dear Marcus. Are you real? I'm Tom. I have a bus. It's purple.
-N | Ở hàng ghế đầu, Tom đưa tay lên miệng. Cậu ấy không biết lá thư đầu tiên còn tồn tại. | In the front row, Tom puts his hand to his mouth. He did not know the first letter still existed.
+N | Ở hàng ghế đầu, Tom đưa tay lên miệng. Biết trước rồi, mà nghe đọc lên giữa bao nhiêu người vẫn khác. | In the front row, Tom puts his hand to his mouth. He knew it was coming, but it's different hearing it read out in front of so many people.
 T | I wrote back four words. Thank you. I'm here. Marcus. | Tôi viết lại bốn chữ. Cảm ơn. Tôi đây. Marcus. | I wrote back four words. Thank you. I'm here. Marcus.
 T | Tom. I kept it. I kept it all these years. I'm real. | Tom. Tôi đã giữ nó. Tôi giữ suốt ngần ấy năm. Tôi có thật. | Tom. I kept it. I kept it all these years. I'm real.
 N | Tom đứng dậy giữa hàng ghế, không nói được gì. Kit giơ cao một ngón tay ra hiệu cho dàn âm thanh đừng bật nhạc. | Tom stands up in the middle of the row, unable to speak. Kit raises a finger so the sound desk will not play any music.
@@ -331,12 +331,12 @@ Y | Ask me. Properly. Soon. | Cứ hỏi đi. Cho đàng hoàng. Sớm thôi. | 
 T | Two hundred letters came in after. Not two thousand. Two hundred. | Sau đó có hai trăm lá thư gửi tới. Không phải hai nghìn. Hai trăm. | Two hundred letters came in after. Not two thousand. Two hundred.
 Y | Marcus. Kit let me in. Is that all right? | Marcus. Kit cho em vào. Như vậy có được không? | Marcus. Kit let me in. Is that all right?
 N | Marcus giật mình, rồi gật đầu, tay vẫn đặt trên chồng thư. | Marcus starts, then nods, his hand still resting on the pile.
-T | I put the kettle on at eleven. I've forgotten to drink it. | Anh bật ấm lúc mười một giờ. Anh quên uống rồi. | I put the kettle on at eleven. I've forgotten to drink it.
+T | I made some tea at eleven. I forgot to drink it. | Anh pha trà lúc mười một giờ. Rồi anh quên uống. | I made tea at eleven. Then I forgot to drink it.
 T@sad {key} | I've read none of them. I want you to know that. | Anh chưa đọc lá nào. Anh muốn em biết điều đó. | I've read none of them. I want you to know that.
 ? | Marcus không nhìn bạn. Anh nhìn chồng phong bì như nhìn một đứa trẻ bị bỏ quên. Bạn nói gì? | Marcus does not look at you. He looks at the pile of envelopes as at a forgotten child. What do you say?
 - a {pts=15 heard} | Two hundred, and you've read none. Why not? | Hai trăm lá, mà anh chưa đọc lá nào. Sao vậy? | Two hundred, and you've read none. Why not?
 > T | Because they're not mine. They're all somebody's. I've learned that now. | Vì chúng không phải của anh. Lá nào cũng là của ai đó. Giờ anh học được rồi. | Because they're not mine. They're all somebody's. I've learned that now.
-> T {if=marcus-mend-1-a} | Ask me again soon. Properly. I'll ask first. | Sớm hỏi lại anh nhé. Cho đàng hoàng. Anh sẽ hỏi trước. | Ask me again soon. Properly. I'll ask first.
+> T {if=marcus-mend-1-a} | Let me ask you again soon. Properly. | Sớm cho anh hỏi lại em nhé. Cho đàng hoàng. | Let me ask you again before long. The proper way.
 - b {pts=-5 miss} | Two thousand? Marcus, that's a lot of letters. | Hai nghìn á? Marcus, nhiều thư quá. | Two thousand? Marcus, that's a lot of letters.
 > T@worried | Two hundred. Not two thousand. I've read none. None. | Hai trăm. Không phải hai nghìn. Anh chưa đọc lá nào. Không lá nào. | Two hundred. Not two thousand. I've read none. None.
 > T@worried {careful} | Two hundred letters. | Hai trăm lá thư. | Two hundred letters.
@@ -350,7 +350,7 @@ T@moved {key} | Sixteen. Not sixty. Nobody's counting for me now. | Mười sáu
 ? | Marcus ngước lên, mắt đỏ vì thiếu ngủ. Bạn nói gì? | Marcus looks up, his eyes red from lack of sleep. What do you say?
 - a {pts=15 heard} | Sixteen on your own. Marcus, that's wonderful. | Mười sáu bước một mình. Marcus, tuyệt quá. | Sixteen on your own. Marcus, that's wonderful.
 > T | Sixteen. Yes. And you were there for the first fifteen. | Mười sáu. Ừ. Và em đã ở đó cho mười lăm bước đầu. | Sixteen. Yes. And you were there for the first fifteen.
-> T {if=marcus-mend-2-a} | Ask me again soon. Properly. I'll ask first. | Sớm hỏi lại anh nhé. Cho đàng hoàng. Anh sẽ hỏi trước. | Ask me again soon. Properly. I'll ask first.
+> T {if=marcus-mend-2-a} | Let me ask you again soon. Properly. | Sớm cho anh hỏi lại em nhé. Cho đàng hoàng. | Let me ask you again before long. The proper way.
 - b {pts=-5 miss} | Sixty steps? That's practically the pier. | Sáu mươi bước á? Gần ra tới cầu cảng rồi. | Sixty steps? That's practically the pier.
 > T@sad | Sixteen. Not sixty. I'm not that brave. | Mười sáu. Không phải sáu mươi. Anh đâu dũng cảm tới thế. | Sixteen. Not sixty. I'm not that brave.
 > T@sad {careful} | Sixteen steps. | Mười sáu bước. | Sixteen steps.
@@ -373,12 +373,12 @@ T | That's a very good idea. Why didn't I think of that? | Ý hay lắm. Sao anh
 == daily marcus-daily-12 | Giọng nhỏ | The small voice | Bên ngoài phòng thu, sau chương trình. Marcus nói rất nhỏ, như đang kể một bí mật. | Outside the studio after the show. Marcus speaks very quietly, as if telling a secret.
 T | This is the small voice. D'you want to hear what it says? | Đây là giọng nhỏ. Em muốn nghe nó nói gì không? | This is the small voice. D'you want to hear what it says?
 Y | Yes, Marcus. Tell me. | Có, Marcus. Nói em nghe. | Yes, Marcus. Tell me.
-T | It says thank you for waiting. That's all it ever says. | Nó nói cảm ơn em đã đợi. Nó chỉ bao giờ nói thế thôi. | It says thank you for waiting. That's all it ever says.
+T | It says thank you for waiting. That's all it ever says. | Nó nói cảm ơn em đã đợi. Lúc nào nó cũng chỉ nói thế thôi. | It says thank you for waiting. That's all it ever says.
 
 == story marcus-story-1 | Cái hộp giày | The shoebox | Tối. Marcus nhấc một cái hộp giày cũ từ gầm bàn lên, nắp đã sờn. | Evening. Marcus lifts an old shoebox from under the desk, its lid worn through.
 T | All those years of letters. And your four, in the middle. | Thư của ngần ấy năm. Và bốn lá của em, ở giữa. | All those years of letters. And your four, in the middle.
-Y | Does Tom know it's still going on? | Tom có biết chuyện này vẫn tiếp tục không? | Does Tom know it's still going on?
-T | He knows I write back. He doesn't know I keep them. Not yet. | Cậu ấy biết anh viết lại. Cậu ấy không biết anh giữ hết. Chưa. | He knows I write back. He doesn't know I keep them. Not yet.
+Y | Does Tom know there's a whole box? | Tom có biết là có cả một hộp không? | Does Tom know there's a whole box of them?
+T | He knows I write back. He doesn't know I keep them all. Not yet. | Cậu ấy biết anh viết lại. Cậu ấy không biết anh giữ hết. Chưa. | He knows I write back. He doesn't know I keep them. Not yet.
 
 == story marcus-story-2 | Chuyến xe số chín | The number nine | Sáng Chủ nhật. Marcus ngồi cạnh cửa sổ xe số 9, tay nắm chặt dây an toàn. | Sunday morning. Marcus sits by the window of the number 9 bus, gripping his seat belt.
 T | Seven stops. Seven. I'll be sick at six. | Bảy trạm. Bảy. Anh sẽ buồn nôn ở trạm sáu. | Seven stops. Seven. I'll be sick at six.
@@ -386,7 +386,7 @@ Y | Count the stops. I'll count the houses. | Anh đếm trạm. Em đếm nhà.
 T | Sixty-one houses. I've counted them from here. It's a good number. | Sáu mươi mốt căn nhà. Anh đếm từ đây rồi. Một con số đẹp. | Sixty-one houses. I've counted them from here. It's a good number.
 
 == story marcus-story-3 | Ghế của Tom | Tom's chair | Tom đã ngồi ở bàn ăn nhà bạn, tay xoay xoay chiếc cốc. Marcus ngồi đối diện, hai người cùng không biết nói gì. | Tom is sitting at your table, turning his cup round. Marcus sits opposite and neither of them knows what to say.
-O:board | You look different. In person. Taller. | Anh nhìn khác. Ngoài đời. Cao hơn. | You look different. In person. Taller.
+O:board | You look different off the stage. Taller. | Không đứng trên sân khấu, anh nhìn khác hẳn. Cao hơn. | When you're not on stage you look quite different. Taller.
 T | And you look exactly like your handwriting. I'm very glad. | Còn cậu trông giống y chữ viết của cậu. Tôi rất mừng. | And you look exactly like your handwriting. I'm very glad.
 N | Cả hai cùng cười, cùng một lúc, cùng một kiểu. Bạn đặt thêm một cái cốc lên bàn. | Both laugh at the same moment, in the same way. You set one more cup on the table.
 
@@ -402,10 +402,10 @@ T | There's you. That's the whole audience I ever wanted. | Có em. Đó là to�
 
 == phone marcus-phone-5 | Một câu hỏi trước giờ lên sóng | A question before airtime | Bạn đang ở dưới thị trấn thì điện thoại reo. Marcus gọi, giọng đã sẵn sàng lên sóng nhưng hơi gấp. | You are in the town when your phone rings. It's Marcus, his voice ready for the air but a little rushed.
 T | Quick question before I'm on. May I say your name tonight? | Hỏi nhanh trước giờ lên sóng. Tối nay anh nhắc tên em được không? | Quick question before I'm on. May I say your name tonight?
-Y | Only the first one. Not the whole thing. | Chỉ tên thôi. Đừng nói hết. | Only the first one. Not the whole thing.
-T | The first one. Thank you for answering. I'll tell Kit you said yes. | Chỉ tên. Cảm ơn em đã trả lời. Anh sẽ nói với Kit là em đồng ý. | The first one. Thank you for answering. I'll tell Kit you said yes.
+Y | Only my first name. Not the whole thing. | Chỉ tên thôi. Đừng nói hết. | Only the first one. Not the whole thing.
+T | Just the first name. Thank you for answering. I'll tell Kit you said yes. | Chỉ tên. Cảm ơn em đã trả lời. Anh sẽ nói với Kit là em đồng ý. | The first one. Thank you for answering. I'll tell Kit you said yes.
 
 == phone marcus-phone-6 | Đếm bước chân | Counting steps | Buổi sáng, Marcus gọi xuống thị trấn, tiếng gió biển lẫn trong điện thoại. | Morning, and Marcus rings the town, sea wind mixed into the line.
-T | Twenty-two steps past the corner. Twenty-two! I'm calling from the sea. | Hai mươi hai bước qua góc phố. Hai mươi hai! Anh gọi từ giữa biển. | Twenty-two steps past the corner. Twenty-two! I'm calling from the sea.
+T | Twenty-two steps past the corner. Twenty-two! I'm calling from the sea. | Hai mươi hai bước qua góc phố. Hai mươi hai! Anh đang gọi từ sát mép biển đây. | Twenty-two steps past the corner. Twenty-two! I'm calling from right beside the sea.
 Y | Don't fall in. I'd miss your voice. | Đừng ngã xuống nước. Em sẽ nhớ giọng anh. | Don't fall in. I'd miss your voice.
 T | Which one? The big one or the small one? | Giọng nào? Giọng to hay giọng nhỏ? | Which one? The big one or the small one?

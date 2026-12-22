@@ -60,7 +60,7 @@ function overlap(a: string[], b: string[]): number {
 const ALLOWED = new Set([
   ...TOWN_PLACES.map((p) => p.resident.toLowerCase()),
   ...CITY_PEOPLE.flatMap((p) => p.name.toLowerCase().split(' ')),
-  ...'marcus bay fm westbay chip maya dot rosa crane hale ward vane delaney kemp colin freshway lumen harbour press sunflower corner twin ovens gianna bo latte pizza pasta email radio karaoke taxi sandwich espresso cappuccino tiramisu risotto bus guitar piano jazz rock pop film video online wifi app'.split(' '),
+  ...'marcus bay fm westbay chip maya dot rosa crane hale ward vane delaney kemp colin freshway lumen harbour press sunflower corner twin ovens gianna bo latte pizza pasta email radio karaoke taxi sandwich espresso cappuccino tiramisu risotto bus guitar piano jazz rock pop film micro video online wifi app'.split(' '),
 ]);
 const ENGLISH = new Set('the you and is are it of on at my we he she they this that what yes ok okay hi hey bye but not with for'.split(' '));
 const VIET_SYLLABLE = /^(ngh|ng|nh|ch|gh|gi|kh|ph|th|tr|qu|[bcdghklmnpqrstvx])?[aeiouy]{1,3}(ch|ng|nh|[cmnpt])?$/;

@@ -170,7 +170,7 @@ const scenes: Record<string, string> = {
   'Bay FM vẫn đang mở, có người gọi vào hỏi chuyện.': 'Bay FM is still on, and somebody rings in with a question.',
   'Gọi tới: xe đậu chắn bến taxi': 'Call-in: cars blocking the taxi rank',
   'Marcus đang nhận cuộc gọi, người gọi có vẻ vội.': 'Marcus takes a call; the caller sounds in a hurry.',
-  'Gọi tới: quầy bánh bao ở chợ đêm': 'Call-in: the dumpling stall at the night market',
+  'Gọi tới: quầy há cảo ở chợ đêm': 'Call-in: the dumpling stall at the night market',
   'Radio đang phát Bay FM, một người gọi vào nói rất nhanh.': 'The radio\'s on Bay FM, and a caller talks very fast.',
   'Gọi tới: câu đố về vòng đu quay': 'Call-in: the big wheel quiz',
   'Đang tới phần câu đố của Bay FM, có người gọi vào trả lời.': 'It\'s Bay FM\'s quiz, and a caller rings in with an answer.',

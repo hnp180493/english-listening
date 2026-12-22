@@ -19,6 +19,7 @@ const shell: Record<string, string> = {
   '{}, đang bật {}': '{0}, {1} on',
   '{}. Mở Nhật ký nghe': '{0}. Open Listening log',
   'Video thật trên YouGlish: “{}” (mở tab mới)': 'Real videos on YouGlish: “{0}” (opens a new tab)',
+  'Nghe người thật nói “{}” trên YouGlish (mở tab mới)': 'Hear real people say “{0}” on YouGlish (opens a new tab)',
   '” trên YouGlish (mở tab mới)': '” on YouGlish (opens a new tab)',
   'Chưa tải được trang này': 'This page couldn’t load',
   'Trang này đang gặp sự cố': 'Something went wrong on this page',

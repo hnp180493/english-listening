@@ -99,19 +99,19 @@ describe('city: who has what to say', () => {
 describe('city: what a scene pays', () => {
   it('the first time: xu for each question right, and the friendship of the town residents who spoke', () => {
     const r = hearScene(emptyTownCity(), byId('ct-rico-2'), { right: 2, asked: 3 }, TOWN, T0);
-    expect(r.pay).toEqual({ xu: 2 * CITY_XU, bond: ['station'], first: true });
+    expect(r.pay).toEqual({ xu: 2 * CITY_XU, bond: ['station'], first: true, counts: true });
     expect(r.city.heard['ct-rico-2']).toEqual({ at: T0, best: 2, times: 1, last: T0 });
     expect(hearScene(emptyTownCity(), byId('ct-rico-1'), { right: 9, asked: 3 }, TOWN, T0).pay.xu).toBe(3 * CITY_XU);
-    expect(hearScene(emptyTownCity(), byId('ct-rico-1'), { right: 0, asked: 3 }, TOWN, T0).pay).toEqual({ xu: 0, bond: [], first: true });
+    expect(hearScene(emptyTownCity(), byId('ct-rico-1'), { right: 0, asked: 3 }, TOWN, T0).pay).toEqual({ xu: 0, bond: [], first: true, counts: true });
   });
 
   it('again before it is due: nothing, and the next re-listen does not move; when due: less, and it moves', () => {
     const first = heard(emptyTownCity(), 'ct-rico-2', 1, T0).city;
     const early = hearScene(first, byId('ct-rico-2'), { right: 3, asked: 3 }, TOWN, T0 + DAY);
-    expect(early.pay).toEqual({ xu: 0, bond: [], first: false });
-    expect(early.city.heard['ct-rico-2']).toEqual({ at: T0, best: 3, times: 1, last: T0 });
+    expect(early.pay).toEqual({ xu: 0, bond: [], first: false, counts: false });
+    expect(early.city.heard['ct-rico-2']).toEqual({ at: T0, best: 1, times: 1, last: T0 });
     const due = hearScene(first, byId('ct-rico-2'), { right: 3, asked: 3 }, TOWN, T0 + 3 * DAY);
-    expect(due.pay).toEqual({ xu: 3 * CITY_AGAIN_XU, bond: [], first: false });
+    expect(due.pay).toEqual({ xu: 3 * CITY_AGAIN_XU, bond: [], first: false, counts: true });
     expect(due.city.heard['ct-rico-2']).toEqual({ at: T0, best: 3, times: 2, last: T0 + 3 * DAY });
   });
 });

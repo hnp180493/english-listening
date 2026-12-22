@@ -64,8 +64,8 @@ export default gold({
     w('c1c', t('I want to say yes. I really do. ...No. Put it back where it was.', 'Tôi muốn nói đồng ý. Thật đấy. ...Không. Đặt lại chỗ cũ.', 'serious'), t('...I almost did it. Do you see? I almost did it.', '...Tôi suýt làm rồi. Bạn thấy không? Tôi suýt làm rồi.', 'scared')),
     // B. the audit
     n('Năm giờ đúng. Chuông cửa. Colin bước vào, áo vest, kẹp tài liệu. Anh nhìn quanh tiệm như một người đếm cả những thứ không ai đếm.'),
-    x('colin', 'Ben. Good evening. Thank you for accommodating me at short notice.', 'Ben. Chào buổi tối. Cảm ơn vì đã sắp xếp cho tôi trong thời gian ngắn.'),
-    t('It\'s a Saturday. You\'re in my shop. You\'re always welcome. ...What was the notice?', 'Thứ Bảy mà. Anh ở trong tiệm của tôi. Lúc nào anh cũng được chào đón. ...Thông báo bao lâu ấy nhỉ?', 'nervous'),
+    x('colin', 'Ben. Good evening. Thank you for accommodating me at short notice.', 'Ben. Chào buổi tối. Cảm ơn vì đã sắp xếp cho tôi dù tôi báo gấp.'),
+    t('It\'s a Saturday. You\'re in my shop. You\'re always welcome. ...What was the notice?', 'Thứ Bảy mà. Anh ở trong tiệm của tôi. Lúc nào anh cũng được chào đón. ...Anh báo trước bao lâu ấy nhỉ?', 'nervous'),
     x('colin', 'Two days.', 'Hai ngày.'),
     x('colin', 'I\'ll be brief. The stock count reconciles. The till reconciles.', 'Tôi sẽ nói ngắn gọn. Kiểm kho khớp. Máy tính tiền khớp.'),
     ask('Nói bằng lời thường, "a variance in the receivables" nghĩa là gì?', ['Có khách đang nợ tiền tiệm mà chưa ghi vào sổ chính', 'Tiệm bán hàng quá giá', 'Kho thiếu hàng'], 0, 2),

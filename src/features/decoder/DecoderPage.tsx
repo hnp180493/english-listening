@@ -223,13 +223,14 @@ export default function DecoderPage() {
     loadText(s.text, s);
   };
 
-  // Clicking a block (or a list item) selects its annotation; clicking it again deselects.
-  // A block click opens the detail right under the sentence. A list click only highlights:
+  // A block click opens the detail right under the sentence. Clicking a card selects it, again deselects. A list click only highlights:
   // inserting the card above the list would push down the row the learner just tapped.
   const selectFrom = (source: Selection['source']) => (id: string) =>
     setSel(id === activeId ? null : { query, id, source });
   const selectFromSentence = selectFrom('sentence');
   const selectFromList = selectFrom('list');
+  /** A tapped block says itself and opens its rule; a second tap says it again (closing is the ✕ or a tap elsewhere). */
+  const openFromSentence = (id: string) => setSel({ query, id, source: 'sentence' });
   const activeAnn = activeId ? annotations.find((a) => a.id === activeId) : undefined;
   const focusAnn = activeAnn && sel?.source === 'sentence' ? activeAnn : undefined;
 
@@ -482,8 +483,8 @@ export default function DecoderPage() {
                   <SpokenSentence
                     result={result}
                     activeAnnotationId={activeId}
-                    onAnnotationClick={selectFromSentence}
-                    playable
+                    onAnnotationClick={openFromSentence}
+                    onAnnotationClose={() => setSel(null)}
                   />
                 </div>
                 <button

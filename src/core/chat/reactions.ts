@@ -121,6 +121,9 @@ const ASKS = [
 const HEAVY =
   /\b(?:died|dead|death|passed away|funeral|hospital|sick|surgery|cancer|accident|suicid\w*|(?:kill|hurt|harm)(?:ing)? myself|want to die|depress\w*|anxi(?:ous|ety)|panic|lonely|crying|cried|scared|hopeless|heartbroken|broke up|divorc\w*|miscarriage|pregnant|got fired|lost my (?:job|mom|mum|dad|father|mother|dog|cat|\w+)|(?:can't|cannot|can not) (?:sleep|breathe|take it|do this))\b|(?:\b(?:is|am|are|was|were|be|been|feel|feels|fell|got|very|really|seriously)|'[ms]) (?:\w+ )?ill\b/i;
 
+/** Something heavy (somebody died, they are sick, they cannot go on). */
+export const isHeavy = (text: string): boolean => HEAVY.test(text.replace(/[\u2018\u2019]/g, "'"));
+
 /** The learner's message has a question, an apology or something heavy in it: never answered with a reaction alone. */
 export function needsWords(text: string): boolean {
   const t = text.replace(/[\u2018\u2019]/g, "'");

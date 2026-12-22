@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CircleCheck, Play, RotateCcw, Square } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import SwapLabel from '../../components/SwapLabel';
 import { connectedText } from '../../core/playback';
 import { speak, stopSpeaking, ttsSupported } from '../../core/tts';
 import type { DecodeResult } from '../../core/types';
@@ -137,24 +136,12 @@ export default function StepGuide({ result, interruptKey, disabled, onFinished, 
   if (steps.length === 0) return null;
   const running = run !== null;
   const current = run && run.index >= 0 ? steps[run.index] : null;
-  const progress = run ? (run.index < 0 ? steps.length : run.index) : finished ? steps.length : 0;
 
   return (
-    <section className="card shadow-steps" aria-labelledby="shadow-steps-title">
-      <div className="shadow-card-head">
-        <div className="shadow-head-row">
-          <h2 id="shadow-steps-title" className="shadow-h2">
-            <span className="shadow-stepno" aria-hidden="true">
-              2
-            </span>
-            Luyện từng cụm
-          </h2>
-          <span className="meta shadow-steps-count">
-            {progress > 0 ? tl`${progress}/${steps.length} cụm` : tl`${steps.length} cụm`}
-          </span>
-        </div>
-        <p className="muted shadow-sub">Máy đọc từng cụm ({STEP_RATE}×) rồi dừng để bạn nhắc lại. Cuối cùng là cả câu.</p>
-      </div>
+    <div className="shadow-steps" role="group" aria-label="Luyện từng cụm">
+      <p className="muted shadow-sub">
+        Máy đọc từng cụm ({STEP_RATE}×) rồi dừng để bạn nhắc lại. Cuối cùng là cả câu.
+      </p>
 
       <ol className="shadow-steplist" aria-label="Các cụm trong câu">
         {steps.map((s, i) => {
@@ -209,7 +196,7 @@ export default function StepGuide({ result, interruptKey, disabled, onFinished, 
         {!running && finished && (
           <p className="shadow-steps-msg is-done">
             <Icon icon={CircleCheck} size={17} />
-            Xong! Giờ hãy thu âm cả câu ở bước 3.
+            Xong! Giờ hãy bấm micro và nói cả câu.
           </p>
         )}
       </div>
@@ -228,10 +215,10 @@ export default function StepGuide({ result, interruptKey, disabled, onFinished, 
             disabled={disabled || !ttsSupported()}
           >
             {finished ? <Icon icon={RotateCcw} size={15} /> : <Icon icon={Play} size={15} fill="currentColor" strokeWidth={1.5} />}
-            <SwapLabel show={finished ? 0 : 1} labels={['Luyện lại từng cụm', 'Bắt đầu từng cụm']} />
+            {finished ? 'Luyện lại từng cụm' : 'Bắt đầu từng cụm'}
           </button>
         )}
       </div>
-    </section>
+    </div>
   );
 }

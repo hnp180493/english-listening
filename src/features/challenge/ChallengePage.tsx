@@ -68,7 +68,7 @@ export default function ChallengePage() {
       </div>
     );
     return (
-      <div className="page chal-page">
+      <div className="stack-lg page-focus chal-page">
         <PageHeader title="Thử thách tuần" subtitle="Chỉ lần Kiểm tra đầu tiên của mỗi câu được tính điểm." />
         <Exercise
           key={`${s.id}:${phase.take}`}
@@ -92,7 +92,7 @@ export default function ChallengePage() {
   if (phase.kind === 'done') {
     const doneTier = tierOf(bestEver(store));
     return (
-      <div className="page chal-page">
+      <div className="stack-lg page-focus chal-page">
         <PageHeader title="Thử thách tuần" subtitle={tl`Tuần bắt đầu ${week}`} />
         <section className="card chal-result" aria-live="polite">
           <Icon icon={Trophy} size={28} className="chal-trophy" />
@@ -114,7 +114,7 @@ export default function ChallengePage() {
 
   const left = daysLeftInWeek(now);
   return (
-    <div className="page chal-page">
+    <div className="stack-lg page-browse chal-page">
       <PageHeader title="Thử thách tuần" subtitle={tl`${WEEKLY_SIZE} câu khó, giống nhau cho cả tuần. Còn ${left} ngày.`} />
       <section className="card chal-intro">
         <dl className="chal-facts">
