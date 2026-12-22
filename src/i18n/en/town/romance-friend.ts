@@ -314,14 +314,12 @@ const romanceFriend: Record<string, string> = {
   'Được rồi. Kết có hậu. Lần sau nói em nghe kế hoạch thật nhé.': 'It all works out. From now on, say where we\'re truly going.',
   'Gần đúng. Mua cho em một ly cỡ lớn, coi như kết có hậu.': 'Almost there. Get me a big drink, and everything\'s good between us.',
   'Hẹn hò lần sáu: khán giả là đàn vịt': 'Sixth date: an audience of ducks',
-  'Đêm trước ngày bay đi dự đám cưới. Hai người ngồi trên cầu câu, đèn thị trấn in xuống mặt hồ.': 'The night before you fly to the wedding. You are sitting on the fishing pier, with the lights of the town reflected in the lake.',
   'Mia cười, nhưng không nhìn bạn. Bạn nói gì?': 'Mia laughs, but she doesn\'t look at you. What do you say?',
   'Hẹn hò lần tám: mấy cái thùng giấy': 'Eighth date: the cardboard boxes',
   'Mia đứng giữa mấy cái thùng, tay xoắn chiếc khăn đỏ. Bạn nói gì?': 'Mia stands among the boxes, twisting the red scarf in her hands. What do you say?',
   'Hẹn hò lần mười: đêm không có phim': 'Tenth date: no movie',
   'Lần đầu tiên, Mia nói thật mà không pha trò. Bạn trả lời sao?': 'For the first time, Mia says the real thing without a joke. How do you answer?',
   'Hẹn hò lần bốn: ba cuộc hẹn một tối': 'Fourth date: three plans in one evening',
-  'Tối thứ Ba ở nhà Mia. Màn hình đã tắt, Mia đứng trên ghế sofa, cầm cái điều khiển làm micrô.': 'Tuesday evening at Mia\'s place. The screen is off. Mia is standing on the sofa, using the remote as a microphone.',
   'Mia vừa nói với Leo, vừa kéo cái ghế thứ ba ra cho anh. Bạn nói gì?': 'Mia says it to Leo while pulling out a third chair for him. What do you say?',
   'Hẹn hò lần năm: hội chợ của Tom': 'Fifth date: Tom\'s fair',
   'Chiều thứ Bảy, gần hai giờ, hội chợ của Tom ở quảng trường. Mia chạy tới, tay ôm một con cú bằng gỗ.': 'Saturday afternoon, just before two, at Tom\'s fair on the plaza. Mia runs up to you with a wooden owl in her arms.',
@@ -342,6 +340,10 @@ const romanceFriend: Record<string, string> = {
   'Mười một giờ đêm, trước cửa nhà bạn. Có tiếng đập cửa, rất to.': 'Eleven at night, at your front door. Somebody is banging on it, very loudly.',
   'Mia đứng chờ, hai tay nắm chặt đầu khăn. Bạn nói gì?': 'Mia waits, both hands holding the ends of her scarf tight. What do you say?',
   'Tối thứ Ba ở nhà Mia. Khăn đã treo lại trên móc, con cú gỗ đứng trên kệ. Màn hình tắt.': 'Tuesday evening at Mia\'s place. The scarves are back on their hooks and the wooden owl is on the shelf. The screen is off.',
+  'Tối thứ Ba ở nhà Mia. Mia đứng trên ghế sofa, cầm cái điều khiển làm micrô, tập bài phát biểu đám cưới. Đọc xong ba trang, cô gấp trang thứ tư lại, nhét vào túi áo.': 'Tuesday evening at Mia\'s place. Mia is standing on the sofa with the remote as a microphone, practising her wedding speech. After three pages, she folds up the fourth and puts it in her pocket.',
+  'Chiều thứ Bảy, gần hai giờ, hội chợ của Tom ở quảng trường. Mia chạy tới, tay ôm một con cú bằng gỗ. Bạn nhìn con cú, rồi nhìn cô.': 'Saturday afternoon, just before two, at Tom\'s fair on the plaza. Mia runs up to you with a wooden owl in her arms. You look at the owl, then at her.',
+  'Đêm trước ngày bay đi dự đám cưới, trên cầu câu. Mia vừa đọc bài phát biểu cho đàn vịt nghe, và lại dừng ở cuối trang ba.': 'The night before you fly to the wedding, on the fishing pier. Mia has just read her speech to the ducks, and stopped again at the end of page three.',
+  'Tối thứ Ba ở nhà Mia. Khăn đã treo lại trên móc, con cú gỗ đứng trên kệ. Màn hình tắt. Bạn hỏi tối nay xem gì, Mia lắc đầu.': 'Tuesday evening at Mia\'s place. The scarves are back on their hooks and the wooden owl is on the shelf. The screen is off. You ask what you are watching tonight, and Mia shakes her head.',
 };
 
 export default romanceFriend;
