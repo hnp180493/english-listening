@@ -8,8 +8,9 @@
 // keys, "I'd tell you if I could" (no-ask). Date 5: Kim out of Grace's house at nine at night, "doing roses"
 // (grace-pushed). Date 6: Grace goes down in the market, the learner must hear Kim's orders right, then learns she knew;
 // shouting at her ends it (clinic-bad-6), made up on the bench of 6b. She never says sorry: she was not wrong. Date 7: Grace
-// has the learner keep a secret from Kim (told-kim). Date 8: Mr. Walsh made her promise the same about his wife, whose
-// thank-you basket comes every year (the fruit basket of her arc). Date 9: she goes to tell Mrs. Walsh; not hearing that
+// has the learner keep a secret from Kim (told-kim). Date 8: an old patient she will
+// not name made her promise the same about his wife, whose thank-you basket comes every year (the fruit basket of her
+// arc). Date 9: she goes to tell Mrs. Walsh; not hearing that
 // she wants to go in alone keeps her at the gate (clinic-bad-9, told on date 10). Date 10: Grace, well again, takes her
 // phone; "How are you, Kim?" and "I love you". Grace is told about as ill only here, never in the street. Kim's first-year
 // mistake (data/gold/clinic.ts) stays that episode's secret and is not told here.
@@ -275,12 +276,13 @@ export const SUITOR: Suitor = {
       lines: [
         { who: 'them', en: "Grace, you're sitting in the sun. We talked about this.", vi: 'Bà Grace, bà ngồi giữa nắng kìa. Mình nói chuyện này rồi mà.', mood: 'worried', outfit: 'everyday' },
         { who: 'other', as: 'home', en: 'We talk about a lot of things, dear. Oh. Oh, how silly.', vi: 'Mình nói nhiều chuyện lắm, cháu ạ. Ôi. Ôi, vớ vẩn thật.' },
-        { who: 'narr', vi: 'Giỏ hoa rơi. Grace túm lấy tay áo bạn, trượt dần xuống bậc đá.' },
+        { who: 'narr', vi: 'Giỏ hoa rơi. Grace túm lấy tay áo bạn, trượt dần xuống bậc đá. Mặt bà tái xám, bà thở dốc từng hơi ngắn, cố ngồi thẳng lên.' },
         { who: 'them', en: "Okay, Grace, I'm here. {name}, she can't lie down.", vi: 'Rồi, bà Grace, cháu đây. {name}, bà không nằm được đâu.', mood: 'serious' },
-        { who: 'them', en: "Left pocket. There's a little white box. Give me one.", vi: 'Túi bên trái. Có cái hộp trắng nhỏ. Đưa em một viên.', mood: 'determined' },
-        { who: 'narr', vi: 'Đúng là có cái hộp. Grace ngậm viên thuốc, nhắm mắt. Môi bà hồng lại từ từ.' },
+        { who: 'them', en: "Her pills are in her left pocket. A little white box. Give it to me.", vi: 'Thuốc của bà ở túi bên trái. Cái hộp trắng nhỏ. Đưa cho em.', mood: 'determined' },
+        { who: 'narr', vi: 'Đúng là có cái hộp, trên nhãn ghi tên Grace: thuốc Kim kê riêng cho bà. Kim đưa bà một viên. Bà vẫn ngồi, ngậm thuốc, nhắm mắt. Môi bà hồng lại từ từ.' },
+        { who: 'narr', vi: 'Có người trong chợ đã gọi xe cấp cứu, nhưng hai mươi phút nữa xe mới tới. Phòng khám chỉ cách đây hai phút. Kim quyết định đưa bà về đó đợi xe.' },
         { who: 'you', en: 'You knew which pocket.', vi: 'Em biết là túi nào.' },
-        { who: 'them', en: 'Not now.', vi: 'Không phải lúc này.', mood: 'serious' },
+        { who: 'them', en: 'Not now. The ambulance can meet us at the clinic.', vi: 'Không phải lúc này. Xe cấp cứu sẽ tới phòng khám gặp mình.', mood: 'serious' },
       ],
       choice: {
         after: 3,
@@ -339,7 +341,7 @@ export const SUITOR: Suitor = {
       choices: [
         {
           id: 'pocket',
-          after: 7,
+          after: 8,
           q: 'Tay Grace vẫn nắm tay áo bạn. Bạn làm gì?',
           options: [
             {
@@ -378,8 +380,8 @@ export const SUITOR: Suitor = {
                   },
                   {
                     id: 'clinic-date-6-h2',
-                    en: 'I walk past her door every day, Kim! You just let me?',
-                    vi: 'Ngày nào anh cũng đi qua cửa nhà bà, Kim! Em cứ để vậy thôi à?',
+                    en: 'I walk past her door every day, Kim! And you never said a word?',
+                    vi: 'Ngày nào anh cũng đi qua cửa nhà bà, Kim! Vậy mà em không nói câu nào?',
                     points: -15,
                     sets: ['clinic-bad-6'],
                     rejoin: 'end',
@@ -398,7 +400,7 @@ export const SUITOR: Suitor = {
               points: -10,
               reply: [
                 { who: 'other', as: 'home', en: "It's my heart, young man. I'll tell who I like.", vi: 'Tim của bà mà, chàng trai. Bà thích nói với ai thì nói.' },
-                { who: 'them', en: 'Sam! Can you bring the bus round?', vi: 'Sam! Anh đánh xe lại đây được không?', mood: 'determined' },
+                { who: 'them', en: 'Sam! Can you bring the bus around?', vi: 'Sam! Anh đánh xe lại đây được không?', mood: 'determined' },
                 { who: 'other', as: 'station', en: 'Already did.', vi: 'Đánh rồi.' },
               ],
             },
@@ -454,7 +456,7 @@ export const SUITOR: Suitor = {
     {
       id: 'clinic-date-7',
       title: 'Hẹn hò lần bảy: đêm trực',
-      scene: 'Đêm, phòng khám chỉ còn một ngọn đèn. Bà Grace đã đỡ nhiều, nhưng Kim vẫn giữ bà lại để theo dõi. Bà ngồi dựa vào ba cái gối.',
+      scene: 'Đêm, phòng khám chỉ còn một ngọn đèn. Người trên xe cấp cứu đã khám cho bà Grace và đồng ý để bà ở lại đây, có Kim theo dõi. Bà đỡ nhiều rồi, ngồi dựa vào ba cái gối. Kim cầm cái cốc giấy, định ra máy bán nước lấy trà cho bà.',
       lines: [
         { who: 'other', as: 'home', en: "Not from the machine, dear. I'm ill, not desperate.", vi: 'Đừng lấy trà ở cái máy, cháu ạ. Bà ốm chứ đã đến nỗi nào đâu.' },
         { who: 'them', en: "Fine. I'll make real tea. Don't move, either of you.", vi: 'Thôi được. Cháu đi pha trà thật. Hai người ngồi yên đấy.', mood: 'pout', outfit: 'work' },
@@ -464,7 +466,7 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'home', en: "She cried, you know. In my kitchen. Don't you tell her I told you.", vi: 'Nó khóc đấy, cháu biết không. Trong bếp nhà bà. Cấm cháu mách nó là bà kể.' },
         { who: 'them', en: "One real tea. So, what did she say?", vi: 'Một tách trà thật đây. Thế bà nói gì với anh?', mood: 'thinking' },
         { who: 'other', as: 'home', en: 'Go home, both of you. I know where the bell is.', vi: 'Hai đứa về đi. Bà biết cái chuông ở đâu mà.' },
-        { who: 'them', en: "Not a chance. You're doing better, so drink your tea.", vi: 'Còn lâu ạ. Bà đang đỡ rồi, nên uống trà đi.', mood: 'gentle' },
+        { who: 'them', en: "Not a chance. You're doing better. Now drink your tea.", vi: 'Còn lâu ạ. Bà đang đỡ rồi. Giờ bà uống trà đi.', mood: 'gentle' },
         { who: 'narr', vi: 'Trà chưa nguội mà Grace đã ngủ. Kim tắt bớt đèn, rồi ngồi xuống cạnh bạn, tựa đầu vào vai bạn.', mood: 'gentle' },
       ],
       choice: {
@@ -504,13 +506,13 @@ export const SUITOR: Suitor = {
     },
     {
       id: 'clinic-date-8',
-      title: 'Hẹn hò lần tám: lời hứa với ông Walsh',
+      title: 'Hẹn hò lần tám: một lời hứa cũ',
       scene: 'Hoàng hôn trên bãi biển, buổi chiều nghỉ đầu tiên của Kim sau nhiều tuần. Cô khoác áo của bạn, tay xoay một quả táo.',
       // the key line (7) turns on "wouldn't" / "would": she would keep a secret from him again; heard as "would", a
       // thank-you is the miss
       lines: [
-        { who: 'them', en: 'My second winter here, I had a patient called Mr. Walsh.', vi: 'Mùa đông thứ hai ở đây, em có một bệnh nhân tên là ông Walsh.', mood: 'gentle' },
-        { who: 'them', en: 'He grew apples. He brought me one every single visit.', vi: 'Ông trồng táo. Lần nào đến khám ông cũng mang cho em một quả.', mood: 'wistful' },
+        { who: 'them', en: "My second winter here, I had a patient. I won't tell you his name.", vi: 'Mùa đông thứ hai ở đây, em có một bệnh nhân. Tên ông thì em không nói đâu.', mood: 'gentle' },
+        { who: 'them', en: 'He brought me an apple every single visit.', vi: 'Lần nào đến khám ông cũng mang cho em một quả táo.', mood: 'wistful' },
         { who: 'them', en: 'He made me promise not to tell his wife. She thought it was a cough.', vi: 'Ông bắt em hứa đừng nói cho vợ ông biết. Bà cứ tưởng là ho thôi.', mood: 'serious' },
         { who: 'them', en: 'I did everything right, and he died anyway.', vi: 'Em đã làm đúng hết mọi thứ, mà ông vẫn mất.', mood: 'sad' },
         { who: 'them', en: "I washed my hands and called the next patient. I didn't even cry.", vi: 'Em rửa tay rồi gọi bệnh nhân tiếp theo. Em còn chẳng khóc.', mood: 'sad' },
@@ -552,8 +554,8 @@ export const SUITOR: Suitor = {
               options: [
                 {
                   id: 'clinic-date-8-e1',
-                  en: "Oh. Okay. I can live with that, too.",
-                  vi: 'À. Được. Thế thì anh cũng sống được.',
+                  en: "Oh. Okay. I can live with that.",
+                  vi: 'À. Được. Anh chấp nhận được.',
                   points: 10,
                   reply: [{ who: 'them', en: "Are you sure? You can think about it.", vi: 'Anh chắc không? Anh cứ nghĩ thêm cũng được.', mood: 'gentle' }],
                 },
@@ -569,18 +571,18 @@ export const SUITOR: Suitor = {
           },
           {
             id: 'clinic-date-8-f',
-            en: 'Not even me?',
-            vi: 'Cả anh cũng không à?',
+            en: 'Not even a hint?',
+            vi: 'Một chút gợi ý cũng không à?',
             points: 10,
             heard: true,
-            reply: [{ who: 'them', en: "Especially not you. The whole town would see it on your face.", vi: 'Anh lại càng không. Nhìn mặt anh là cả thị trấn biết ngay.', mood: 'tease' }],
+            reply: [{ who: 'them', en: "Not even a hint. The whole town would see it on your face.", vi: 'Một chút cũng không. Nhìn mặt anh là cả thị trấn biết ngay.', mood: 'tease' }],
           },
           {
             id: 'clinic-date-8-g',
-            en: 'Did you ever break that promise?',
-            vi: 'Em đã bao giờ phá lời hứa đó chưa?',
+            en: 'Do you ever want to tell her?',
+            vi: 'Có khi nào em muốn kể cho bà không?',
             points: 0,
-            reply: [{ who: 'them', en: "No. That's the problem.", vi: 'Chưa. Vấn đề là ở chỗ đó.', mood: 'sad' }],
+            reply: [{ who: 'them', en: 'Every year. When the basket comes.', vi: 'Năm nào cũng muốn. Cứ lúc giỏ trái cây tới.', mood: 'sad' }],
           },
         ],
       },
@@ -588,12 +590,12 @@ export const SUITOR: Suitor = {
     {
       id: 'clinic-date-9',
       title: 'Hẹn hò lần chín: bà Walsh',
-      scene: 'Sáng Chủ nhật ở vườn cây. Kim đứng ngoài cổng, tay ôm cái giỏ mây rỗng, không dám bước vào.',
+      scene: 'Sáng Chủ nhật ở vườn cây. Tấm biển gỗ trên cổng ghi "Walsh". Kim đứng bên ngoài, tay ôm cái giỏ mây rỗng, không dám bước vào.',
       // the key line (4) turns on "you" / "we": she wants to go in alone; heard as "we waited", the kind miss keeps her at
       // the gate. Not noticing it twice ends the date (clinic-bad-9): she goes by herself, told on date 10
       lines: [
         { who: 'them', en: "You came. I've been standing here for twenty minutes.", vi: 'Anh đến rồi. Em đứng đây hai mươi phút rồi.', mood: 'nervous', outfit: 'everyday' },
-        { who: 'you', en: "Is this Mr. Walsh's orchard?", vi: 'Đây là vườn của ông Walsh à?' },
+        { who: 'you', en: 'Is this his orchard?', vi: 'Đây là vườn của ông ấy à?' },
         { who: 'them', en: "It's his wife's now. What do I even say to her?", vi: 'Giờ là của vợ ông ấy. Em biết nói gì với bà đây?', mood: 'sad' },
         { who: 'you', en: 'The truth. You came all this way for it.', vi: 'Nói thật. Em tới tận đây là vì thế mà.' },
         { who: 'them', en: "I'd rather you waited here.", vi: 'Em muốn anh đợi ở đây thì hơn.', mood: 'nervous' },
@@ -673,7 +675,7 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'home', en: "I was doing this before you were born. Don't come back before ten.", vi: 'Bà làm việc này từ hồi cháu chưa đẻ. Cấm về trước mười giờ.' },
         { who: 'other', as: 'home', en: 'And you, young man. Not a word.', vi: 'Còn cháu nữa, chàng trai. Cấm mách lẻo.', if: 'told-kim' },
         { who: 'them', en: "I saw Mrs. Walsh this morning. She knew the whole time. I cried, and I'm still a doctor.", vi: 'Sáng nay em tự đi gặp bà Walsh rồi. Bà biết từ đầu tới cuối. Em khóc, mà em vẫn là bác sĩ.', mood: 'relieved', if: 'clinic-bad-9' },
-        { who: 'them', en: "That night with the keys, you didn't ask. I noticed. So ask me now. You know which one.", vi: 'Cái tối bà Grace mang chìa khóa tới, anh đã không hỏi. Em để ý đấy. Nên giờ hỏi em đi. Anh biết câu nào mà.', mood: 'gentle', if: 'no-ask' },
+        { who: 'them', en: "You didn't ask about the keys. I noticed. Now ask me the other one.", vi: 'Chuyện chìa khóa, anh đã không hỏi. Em để ý đấy. Giờ hỏi em câu kia đi.', mood: 'gentle', if: 'no-ask' },
         { who: 'them', en: 'Ask me. The question. You know which one.', vi: 'Hỏi em đi. Câu đó đó. Anh biết câu nào mà.', mood: 'gentle', unless: 'no-ask' },
         { who: 'you', en: 'How are you, Kim?', vi: 'Em thấy thế nào, Kim?' },
         { who: 'them', en: "I'm happy. And I'm in love with you. That's the whole answer.", vi: 'Em hạnh phúc. Và em yêu anh. Câu trả lời chỉ có thế thôi.', mood: 'love' },
