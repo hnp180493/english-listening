@@ -6,13 +6,13 @@
 // her and has always made it sound like a joke. 4: the learner is in the café at six when Ben brings the milk, and Ben
 // knows the drawer with the old phone. 5: two hours of cards at Ben's; he answers every question about her. 6: by the
 // lake, with her asleep, he all but says it and asks the learner to keep quiet. 7, the low point: she finds out that two
-// men knew and decided for her, and is as angry with the one as with the other; she may throw both out (`cafe-out`). 8: nobody
+// men knew and decided for her, and is as angry with the one as with the other; she may throw both out (`cafe-bad-7`). 8: nobody
 // brings Monday's milk; the way back is carrying it, at the farm, and there she tells of the call she let ring. 9: Ben
 // brings the charger to the pier of the boot; heard right, they play Grandma's voicemail together ("The cafe can wait an
 // hour. It always does", the line her drama pack's kept-2 quotes), heard wrong and left, she never presses play
-// (`not-played`) until date 10. 10: closed on Sunday afternoons, "I love you"; Ben stays their friend and sleeps in.
+// (`cafe-bad-9`) until date 10. 10: closed on Sunday afternoons, "I love you"; Ben stays their friend and sleeps in.
 // What Ben said to her when she went to see him is never told. Between the two of them Ben and Emma say "ông / bà".
-// Flags: ben-stung (4), phone-ben (5), ben-promise, ben-cover, ben-nudge (6), cafe-out (7), fifty (8), not-played (9).
+// Flags: ben-stung (4), phone-ben (5), ben-promise, ben-cover, ben-nudge (6), cafe-bad-7 (7), fifty (8), cafe-bad-9 (9).
 import type { Suitor } from '../../core/town/romanceTypes';
 
 export const SUITOR: Suitor = {
@@ -126,8 +126,7 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'shop', en: "Morning! Oh. You're here. At six. In an apron.", vi: 'Chào buổi sáng! Ồ. Ông cũng ở đây. Lúc sáu giờ. Còn đeo tạp dề.' },
         { who: 'narr', vi: 'Emma cần tiền lẻ trả tiền sữa. Bạn với tay mở ngăn kéo dưới máy tính tiền: bên trong có một chiếc điện thoại cũ, vẫn cắm sạc.' },
         { who: 'other', as: 'shop', en: "Not that one. She doesn't like people in that one.", vi: 'Đừng mở ngăn đó. Emma không thích ai đụng vào ngăn đó đâu.' },
-        { who: 'them', en: 'All right. Same time tomorrow?', vi: 'Rồi. Mai giờ này nhé?', mood: 'happy' },
-        { who: 'narr', vi: 'Bạn và Ben cùng gật đầu một lúc. Rồi cả hai cùng nhìn đi chỗ khác.' },
+        { who: 'narr', vi: 'Emma hỏi mai giờ này nhé. Bạn và Ben cùng gật đầu một lúc. Rồi cả hai cùng nhìn đi chỗ khác.' },
       ],
       choice: {
         after: 4,
@@ -307,7 +306,6 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Ben để tờ hóa đơn dưới hộp bánh rồi đi. Một lúc sau Emma mới ngồi dậy, tóc dính đầy cỏ.' },
         { who: 'them', en: 'Hey. What did I miss?', vi: 'Này. Em lỡ mất gì rồi?', mood: 'sleepy' },
         { who: 'them', en: "I could hear Ben. I couldn't hear what he said.", vi: 'Em nghe thấy tiếng Ben. Em không nghe được anh ấy nói gì.', mood: 'sleepy' },
-        { who: 'them', en: 'Okay, where were we? The first light on the street.', vi: 'Rồi, mình đọc tới đâu nhỉ? Ngọn đèn đầu tiên trên con phố.', mood: 'gentle' },
       ],
       choice: {
         after: 5,
@@ -405,7 +403,7 @@ export const SUITOR: Suitor = {
       title: 'Hẹn hò lần bảy: sữa của ai?',
       scene: 'Tối thứ Sáu ở quán. Khách vừa về hết, trên quầy còn một chồng đĩa cao.',
       // the low point. The key line (9) turns on "I'd have told you" / "I told you": what she would have done, not what
-      // she did; the kindest apology goes with the wrong one. `cafe-out`: she throws both men out (i, h2)
+      // she did; the kindest apology goes with the wrong one. `cafe-bad-7`: she throws both men out (i, h2)
       lines: [
         { who: 'narr', vi: 'Bữa tối thứ Sáu vừa tan. Ben đeo tạp dề rửa chén, dù không ai nhờ.' },
         { who: 'other', as: 'shop', en: 'So, uh, somebody else is gonna bring your milk. From Monday.', vi: 'À, ờ, từ thứ Hai sẽ có người khác mang sữa cho bà.' },
@@ -415,7 +413,7 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'shop', en: 'Yeah. That was the serious one.', vi: 'Ừ. Câu đó là thật đấy.' },
         { who: 'them', en: 'Okay, why are you looking at him? Why is he looking at you?', vi: 'Khoan, sao ông nhìn anh ấy? Sao anh ấy nhìn ông?', mood: 'confused' },
         { who: 'them', en: 'At the lake I said, what did I miss? And you said, nothing.', vi: 'Hôm ở hồ em hỏi em lỡ mất gì. Anh bảo không có gì.', if: 'ben-cover', mood: 'hurt' },
-        { who: 'them', en: '"Ask Ben." That\'s what that was. I thought it was the flour bill.', vi: '"Hỏi Ben đi." Thì ra là chuyện này. Em cứ tưởng tiền bột.', if: 'ben-nudge', mood: 'hurt' },
+        { who: 'them', en: '"Ask Ben." That\'s what that was. I thought it was the flour bill.', vi: '"Hỏi Ben đi." Thì ra là chuyện này. Em cứ tưởng tiền bột.', if: 'ben-nudge', unless: 'ben-cover', mood: 'hurt' },
         { who: 'them', en: "I'd have told you. That same night, I'd have told you.", vi: 'Là em thì em đã kể anh rồi. Ngay tối hôm đó, em đã kể rồi.', mood: 'serious' },
       ],
       choice: {
@@ -496,7 +494,7 @@ export const SUITOR: Suitor = {
                     en: "Well, now you know. So it's fine, right?",
                     vi: 'Thì giờ em biết rồi. Vậy là ổn, đúng không?',
                     points: -10,
-                    sets: ['cafe-out'],
+                    sets: ['cafe-bad-7'],
                     rejoin: 'end',
                     reply: [
                       { who: 'other', as: 'shop', en: 'Oh, buddy. No.', vi: 'Ôi, ông bạn. Đừng.' },
@@ -511,7 +509,7 @@ export const SUITOR: Suitor = {
               en: 'He asked me not to say anything.',
               vi: 'Ben nhờ anh đừng nói.',
               points: -10,
-              sets: ['cafe-out'],
+              sets: ['cafe-bad-7'],
               rejoin: 'end',
               reply: [
                 { who: 'other', as: 'shop', en: "I did. That one's on me.", vi: 'Đúng thế. Cái đó lỗi tôi.' },
@@ -527,13 +525,12 @@ export const SUITOR: Suitor = {
       id: 'cafe-date-8',
       title: 'Hẹn hò lần tám: mười lăm chai',
       scene: 'Năm giờ sáng thứ Hai ở nông trại. Không còn ai mang sữa tới quán, nên phải tự đi lấy.',
-      // the way back after date 7: carrying, not talking. The key line (4) turns on fifteen / fifty; heard as fifty, the
+      // the way back after date 7: carrying, not talking. The key line (3) turns on fifteen / fifty; heard as fifty, the
       // town eats rice pudding for three days and she laughs for the first time (`fifty`, date 10)
       lines: [
-        { who: 'narr', vi: 'Emma không gọi bạn. Bạn tự tới, đứng chờ ở cổng từ lúc trời còn tối.', if: 'cafe-out' },
-        { who: 'them', en: "I didn't ask you to come.", vi: 'Em có nhờ anh tới đâu.', if: 'cafe-out', mood: 'serious', outfit: 'work' },
-        { who: 'you', en: 'I know. You need somebody to carry it.', vi: 'Anh biết. Nhưng em cần người bê sữa.', if: 'cafe-out' },
-        { who: 'narr', vi: 'Tối qua Emma nhắn cho bạn đúng một chữ: "Milk."', unless: 'cafe-out', mood: 'serious' },
+        { who: 'them', en: "I didn't ask you to come.", vi: 'Em có nhờ anh tới đâu.', if: 'cafe-bad-7', mood: 'serious', outfit: 'work' },
+        { who: 'you', en: 'I know. You need somebody to carry it.', vi: 'Anh biết. Nhưng em cần người bê sữa.', if: 'cafe-bad-7' },
+        { who: 'narr', vi: 'Tối qua Emma nhắn cho bạn đúng một chữ: "Milk."', unless: 'cafe-bad-7', mood: 'serious' },
         { who: 'them', en: "Get fifteen. I'm paying.", vi: 'Lấy mười lăm chai. Em trả tiền.', mood: 'serious', outfit: 'work' },
         { who: 'them', en: 'You know why I got so mad? I found out too late once before.', vi: 'Anh biết sao em giận thế không? Đã có một lần em biết chuyện quá muộn.', mood: 'wistful' },
         { who: 'them', en: 'I was working in the city. One Friday night Grandma called, and I let it ring.', vi: 'Hồi đó em làm trên thành phố. Một tối thứ Sáu bà gọi, mà em cứ để chuông reo.', mood: 'sad' },
@@ -543,8 +540,8 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "Come on, we open in an hour. And next time, tell me. Even if it's bad.", vi: 'Đi thôi, một tiếng nữa mở quán rồi. Mà lần sau thì kể em nghe. Chuyện dở cũng kể.', mood: 'gentle' },
       ],
       choice: {
-        after: 4,
-        hear: [4],
+        after: 3,
+        hear: [3],
         q: 'Người ở nông trại chờ bạn báo số chai. Bạn nói gì?',
         options: [
           {
@@ -582,7 +579,7 @@ export const SUITOR: Suitor = {
       choices: [
         {
           id: 'crate',
-          after: 9,
+          after: 8,
           q: 'Emma ngồi trên thùng sữa, xoa hai bàn tay lạnh cóng. Bạn làm gì?',
           options: [
             {
@@ -615,7 +612,7 @@ export const SUITOR: Suitor = {
       title: 'Hẹn hò lần chín: lời nhắn của bà',
       scene: 'Cuối cầu câu, chỗ Emma từng kéo lên chiếc ủng. Chiếc điện thoại cũ nằm trong tay cô, hết pin. Bạn đã gọi cho người duy nhất còn bán loại dây sạc này.',
       // the key line (4) turns on can't / can: heard as "can", two kind men decide for her again and leave her alone with
-      // it; walking on (f2) is `not-played`, and date 10 opens with it
+      // it; walking on (f2) is `cafe-bad-9`, and date 10 opens with it
       lines: [
         { who: 'them', en: "I was finally gonna play it. And the charger's dead again.", vi: 'Cuối cùng em cũng định mở lên nghe. Mà dây sạc lại hỏng nữa.', if: 'phone-ben', mood: 'sad', outfit: 'everyday' },
         { who: 'them', en: "I was finally gonna play it. And now it's dead.", vi: 'Cuối cùng em cũng định mở lên nghe. Mà giờ nó hết pin.', unless: 'phone-ben', mood: 'sad', outfit: 'everyday' },
@@ -627,7 +624,6 @@ export const SUITOR: Suitor = {
         { who: 'them', en: '"I closed early. I\'m going for a walk. The cafe can wait an hour."', vi: '"Hôm nay bà đóng quán sớm. Bà đi dạo đây. Quán chờ một tiếng cũng được."', mood: 'moved' },
         { who: 'them', en: '"It always does. I just called to say I\'m proud of you."', vi: '"Lúc nào nó cũng chờ được. Bà gọi chỉ để nói là bà tự hào về con."', mood: 'moved' },
         { who: 'them', en: "She didn't need anything. She was just saying hi.", vi: 'Bà có cần gì đâu. Bà chỉ gọi hỏi thăm thôi.', mood: 'relieved' },
-        { who: 'them', en: 'Do you want to hear it again? I do.', vi: 'Anh muốn nghe lại không? Em thì muốn.', mood: 'gentle' },
       ],
       choice: {
         after: 4,
@@ -683,7 +679,7 @@ export const SUITOR: Suitor = {
                   act: 'leave',
                   vi: 'Đi tiếp, để cô được yên.',
                   points: -10,
-                  sets: ['not-played'],
+                  sets: ['cafe-bad-9'],
                   rejoin: 'end',
                   reply: [{ who: 'narr', vi: 'Bạn và Ben ngồi ở tiệm tới tối. Hai ly trà nguội ngắt. Emma không tới.' }],
                 },
@@ -727,23 +723,23 @@ export const SUITOR: Suitor = {
       id: 'cafe-date-10',
       title: 'Hẹn hò lần mười: chiều Chủ nhật quán nghỉ',
       scene: 'Chiều Chủ nhật. Trên cửa kính có tấm bảng mới: "Chiều Chủ nhật quán nghỉ". Trên bàn cạnh cửa sổ có đúng hai phần ăn.',
-      // `not-played` (date 9): they play the message first, the same words; then the scene goes the one way it can
+      // `cafe-bad-9` (date 9): they play the message first, the same words; then the scene goes the one way it can
       lines: [
-        { who: 'them', en: "I sat there for an hour. I didn't want a minute. I wanted you.", vi: 'Em ngồi đó cả tiếng. Em đâu cần một lát yên tĩnh. Em cần anh.', if: 'not-played', mood: 'hurt' },
-        { who: 'narr', vi: 'Chiếc điện thoại cũ nằm giữa bàn. Bạn kéo ghế sang ngồi cạnh Emma. Lần này cô bấm nút, rồi nhắc lại từng câu của bà.', if: 'not-played' },
-        { who: 'them', en: '"I closed early. I\'m going for a walk. The cafe can wait an hour."', vi: '"Hôm nay bà đóng quán sớm. Bà đi dạo đây. Quán chờ một tiếng cũng được."', if: 'not-played', mood: 'moved' },
-        { who: 'them', en: '"It always does. I just called to say I\'m proud of you."', vi: '"Lúc nào nó cũng chờ được. Bà gọi chỉ để nói là bà tự hào về con."', if: 'not-played', mood: 'cry' },
-        { who: 'them', en: 'An hour, Grandma? I can do better. Sunday afternoons are ours now.', vi: 'Một tiếng thôi hả bà? Con làm hơn được. Từ giờ chiều Chủ nhật là của tụi mình.', if: 'not-played', mood: 'proud' },
-        { who: 'them', en: 'Come in, quick, before somebody sees the light.', vi: 'Vào nhanh đi anh, kẻo có người thấy đèn sáng.', unless: 'not-played', mood: 'tease' },
-        { who: 'you', en: "You're closed? On a Sunday? Is everything okay?", vi: 'Em đóng cửa á? Chủ nhật á? Có chuyện gì không?', unless: 'not-played' },
-        { who: 'them', en: "It's better than okay. Sunday afternoons are ours now.", vi: 'Hơn cả ổn ấy chứ. Từ giờ chiều Chủ nhật là của tụi mình.', unless: 'not-played', mood: 'proud' },
+        { who: 'them', en: "I sat there for an hour. I didn't want a minute. I wanted you.", vi: 'Em ngồi đó cả tiếng. Em đâu cần một lát yên tĩnh. Em cần anh.', if: 'cafe-bad-9', mood: 'hurt' },
+        { who: 'narr', vi: 'Chiếc điện thoại cũ nằm giữa bàn. Bạn kéo ghế sang ngồi cạnh Emma. Lần này cô bấm nút, rồi nhắc lại từng câu của bà.', if: 'cafe-bad-9' },
+        { who: 'them', en: '"I closed early. I\'m going for a walk. The cafe can wait an hour."', vi: '"Hôm nay bà đóng quán sớm. Bà đi dạo đây. Quán chờ một tiếng cũng được."', if: 'cafe-bad-9', mood: 'moved' },
+        { who: 'them', en: '"It always does. I just called to say I\'m proud of you."', vi: '"Lúc nào nó cũng chờ được. Bà gọi chỉ để nói là bà tự hào về con."', if: 'cafe-bad-9', mood: 'cry' },
+        { who: 'them', en: 'An hour, Grandma? I can do better. Sunday afternoons are ours now.', vi: 'Một tiếng thôi hả bà? Con làm hơn được. Từ giờ chiều Chủ nhật là của tụi mình.', if: 'cafe-bad-9', mood: 'proud' },
+        { who: 'them', en: 'Come in, quick, before somebody sees the light.', vi: 'Vào nhanh đi anh, kẻo có người thấy đèn sáng.', unless: 'cafe-bad-9', mood: 'tease' },
+        { who: 'you', en: "You're closed? On a Sunday? Is everything okay?", vi: 'Em đóng cửa á? Chủ nhật á? Có chuyện gì không?', unless: 'cafe-bad-9' },
+        { who: 'them', en: "It's better than okay. Sunday afternoons are ours now.", vi: 'Hơn cả ổn ấy chứ. Từ giờ chiều Chủ nhật là của tụi mình.', unless: 'cafe-bad-9', mood: 'proud' },
         { who: 'other', as: 'shop', en: 'Emma? Are you open? I just need one muffin!', vi: 'Emma ơi? Quán mở không? Tôi chỉ cần một cái bánh nướng thôi!' },
-        { who: 'narr', vi: 'Ben áp mũi vào cửa kính. Emma mở hé cửa, đưa cho anh một cái bánh.' },
         { who: 'other', as: 'shop', en: 'Milk comes at seven now. I sleep in. It\'s great.', vi: 'Giờ bảy giờ sữa mới tới nhé. Tôi được ngủ nướng. Sướng lắm.', unless: 'fifty' },
         { who: 'other', as: 'shop', en: 'Milk comes at seven now. Fifteen bottles. I heard about the fifty.', vi: 'Giờ bảy giờ sữa mới tới nhé. Mười lăm chai. Tôi nghe vụ năm mươi chai rồi.', if: 'fifty' },
-        { who: 'them', en: "Bye, Ben. I'm having dinner with somebody.", vi: 'Chào Ben nhé. Tôi đang ăn tối với một người.', mood: 'laugh' },
+        { who: 'narr', vi: 'Ben áp mũi vào cửa kính. Emma mở hé cửa, đưa cho anh một cái bánh, rồi đóng cửa lại.' },
+        { who: 'them', en: "Bye, Ben. I'm having dinner with somebody.", vi: 'Chào Ben nhé. Tôi đang ăn tối với một người.', unless: 'cafe-bad-9', mood: 'laugh' },
         { who: 'them', en: 'I love you. I was always too busy to say it.', vi: 'Em yêu anh. Trước giờ em cứ bận quá, chẳng kịp nói.', mood: 'love' },
-        { who: 'them', en: "Now eat. It's hot, and nobody's calling me away.", vi: 'Giờ thì ăn đi. Đồ ăn còn nóng, mà chẳng ai gọi em đi đâu cả.', mood: 'happy' },
+        { who: 'them', en: "Now eat. It's hot, and nobody's calling me away.", vi: 'Giờ thì ăn đi. Đồ ăn còn nóng, mà chẳng ai gọi em đi đâu cả.', unless: 'cafe-bad-9', mood: 'happy' },
       ],
       choice: {
         after: 13,
