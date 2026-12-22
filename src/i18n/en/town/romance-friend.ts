@@ -323,17 +323,13 @@ const romanceFriend: Record<string, string> = {
   'Mia vừa nói với Leo, vừa kéo cái ghế thứ ba ra cho anh. Bạn nói gì?': 'Mia says it to Leo while pulling out a third chair for him. What do you say?',
   'Hẹn hò lần năm: hội chợ của Tom': 'Fifth date: Tom\'s fair',
   'Chiều thứ Bảy, gần hai giờ, hội chợ của Tom ở quảng trường. Mia chạy tới, tay ôm một con cú bằng gỗ.': 'Saturday afternoon, just before two, at Tom\'s fair on the plaza. Mia runs up to you with a wooden owl in her arms.',
-  'Tom vừa đi khỏi, Mia ghé tai bạn nói nhanh. Bạn nói gì?': 'Tom has just walked off. Mia leans in and says something quickly in your ear. What do you say?',
   'Leo không nhìn bạn. Bạn trả lời sao?': 'Leo doesn\'t look at you. How do you answer?',
   'Hẹn hò lần bảy: chuyến mười giờ mười lăm': 'Seventh date: the 10:15',
-  'Hơn mười giờ đêm ở bến xe. Đám cưới đã xong, hai người vừa từ sân bay về, vali còn dính hoa giấy, chờ chuyến cuối về nhà.': 'Just after ten at night, at the bus station. The wedding is over. The two of you are back from the airport, confetti still stuck to the suitcase, waiting for the last ride home.',
   'Sam giữ cửa xe. Mia vẫn ngồi trên băng ghế. Bạn làm gì?': 'Sam holds the door of the bus. Mia is still sitting on the bench. What do you do?',
   'Bạn đã lên xe. Sam chưa đóng cửa, nhìn bạn qua gương. Bạn làm gì?': 'You are on the bus. Sam hasn\'t closed the door yet, and looks at you in the mirror. What do you do?',
   'Tối thứ Sáu, đêm xem phim. Cửa nhà Mia mở sẵn. Bên trong, Leo đang dán thùng giấy, cạnh ba mươi chiếc khăn đã xếp gọn.': 'Friday, movie night. Mia\'s door is wide open. Inside, Leo is taping up cardboard boxes, next to thirty neatly folded scarves.',
   'Leo thôi dán, nhìn bạn. Bạn làm gì?': 'Leo stops taping and looks at you. What do you do?',
   'Hẹn hò lần chín: nếu anh muốn': 'Ninth date: if you want',
-  'Gần tối, gió lớn trên đỉnh đồi. Bạn đã đợi bốn mươi phút với một bình trà. Có người đi lên, nhưng không phải Mia.': 'Nearly dark, with a strong wind at the top of the hill. You have been waiting for forty minutes with a flask of tea. Somebody is coming up, but it isn\'t Mia.',
-  'Leo nhìn bạn. Mia nhìn cả hai, vẫn cười. Bạn nói gì?': 'Leo looks at you. Mia looks at you both, still smiling. What do you say?',
   'Mia vẫn quay lưng lại. Bạn nói gì?': 'Mia still has her back to you. What do you say?',
   'Mia chờ bạn chọn giùm. Bạn nói gì?': 'Mia is waiting for you to choose for her. What do you say?',
   'Mười một giờ đêm': 'Eleven at night',
@@ -344,6 +340,10 @@ const romanceFriend: Record<string, string> = {
   'Chiều thứ Bảy, gần hai giờ, hội chợ của Tom ở quảng trường. Mia chạy tới, tay ôm một con cú bằng gỗ. Bạn nhìn con cú, rồi nhìn cô.': 'Saturday afternoon, just before two, at Tom\'s fair on the plaza. Mia runs up to you with a wooden owl in her arms. You look at the owl, then at her.',
   'Đêm trước ngày bay đi dự đám cưới, trên cầu câu. Mia vừa đọc bài phát biểu cho đàn vịt nghe, và lại dừng ở cuối trang ba.': 'The night before you fly to the wedding, on the fishing pier. Mia has just read her speech to the ducks, and stopped again at the end of page three.',
   'Tối thứ Ba ở nhà Mia. Khăn đã treo lại trên móc, con cú gỗ đứng trên kệ. Màn hình tắt. Bạn hỏi tối nay xem gì, Mia lắc đầu.': 'Tuesday evening at Mia\'s place. The scarves are back on their hooks and the wooden owl is on the shelf. The screen is off. You ask what you are watching tonight, and Mia shakes her head.',
+  'Tom vừa đi khỏi. Mia nhìn sang mấy con chó đang xếp hàng. Bạn nói gì?': 'Tom has just left. Mia looks over at the dogs lining up. What do you say?',
+  'Hơn mười giờ đêm ở bến xe Westbay. Đám cưới đã xong, hai người vừa từ sân bay về, vali còn dính hoa giấy, chờ chuyến cuối về nhà.': 'After ten at night at the Westbay bus station. The wedding is over, the two of you have just come from the airport, confetti still on the suitcases, waiting for the last bus home.',
+  'Gần tối, gió lớn trên đỉnh đồi. Bạn đã đợi bốn mươi phút với một bình trà. Có người đi lên, tay xách hộp bài, nhưng không phải Mia.': "Almost dark, a strong wind on the hilltop. You've been waiting forty minutes with a flask of tea. Someone is coming up, carrying a box of cards, but it isn't Mia.",
+  'Leo nhìn bạn. Mia nhìn cả hai, khăn hồng bay trong gió, vẫn cười. Bạn nói gì?': 'Leo looks at you. Mia looks at you both, her pink scarf flying in the wind, still smiling. What do you say?',
 };
 
 export default romanceFriend;

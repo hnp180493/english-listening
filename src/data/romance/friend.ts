@@ -121,10 +121,10 @@ export const SUITOR: Suitor = {
       // the key line (5): "Yeah, no" is a no; heard as the "yeah", another chair for Leo is the miss
       lines: [
         { who: 'you', en: "You're standing on my popcorn, Mia.", vi: 'Em đang giẫm lên bỏng ngô của anh đấy, Mia.' },
-        { who: 'other', as: 'square', en: "Knock knock. It's Tuesday. Game night at yours, remember?", vi: 'Cốc cốc. Thứ Ba rồi. Tối nay chơi cờ ở nhà cậu, nhớ không?' },
+        { who: 'other', as: 'square', en: "Knock knock. It's Tuesday. Game night's at your place tonight, remember?", vi: 'Cốc cốc. Thứ Ba rồi. Tối nay chơi cờ ở nhà em mà, nhớ không?' },
         { who: 'them', en: "Come in, come in! Oh, it's Sam. Can he leave Chip here tonight?", vi: 'Vào đi, vào đi! Ồ, Sam nhắn. Tối nay cho Sam gửi Chip ở đây được không á?', mood: 'happy' },
         { who: 'them', en: 'Yeah. Sure. If you want.', vi: 'Ừ. Được. Nếu anh muốn.', mood: 'happy' },
-        { who: 'other', as: 'square', en: "So that's a movie, a dog and me. Is tonight still okay?", vi: 'Vậy là một bộ phim, một con chó, với tớ. Tối nay còn tiện không đấy?' },
+        { who: 'other', as: 'square', en: "So that's a movie, a dog and me. Is tonight still okay?", vi: 'Vậy là một bộ phim, một con chó, với anh. Tối nay còn tiện không đấy?' },
         { who: 'them', en: "Yeah, no, tonight's not great.", vi: 'Ừ, thôi, tối nay không tiện lắm.', mood: 'flustered' },
         { who: 'narr', vi: 'Khuya. Chỉ còn hai người, và Chip ngáy dưới gầm ghế.' },
         { who: 'you', en: 'You skipped a page.', vi: 'Em bỏ mất một trang.' },
@@ -155,8 +155,8 @@ export const SUITOR: Suitor = {
             heard: true,
             reply: [
               { who: 'other', as: 'square', en: 'Huh. You speak Mia.', vi: 'Hừm. Cậu biết tiếng Mia cơ à.' },
-              { who: 'them', en: 'What? I said yeah! Then I said no. Oh. I did say no.', vi: 'Gì cơ? Mình bảo ừ mà! Xong mình bảo thôi. Ồ. Mình có nói không thật.', mood: 'surprised' },
-              { who: 'other', as: 'square', en: "Next Tuesday, then. Your dog's here, by the way.", vi: 'Vậy thứ Ba tuần sau. À, con chó của cậu tới rồi kìa.' },
+              { who: 'them', en: 'What? I said yeah! Then I said no. Oh. I did say no.', vi: 'Gì cơ? Em bảo ừ mà! Xong em bảo thôi. Ồ. Em có nói không thật.', mood: 'surprised' },
+              { who: 'other', as: 'square', en: "Next Tuesday, then. Your dog's here, by the way.", vi: 'Vậy thứ Ba tuần sau. À, con chó của em tới rồi kìa.' },
             ],
           },
           {
@@ -167,8 +167,8 @@ export const SUITOR: Suitor = {
             points: 10,
             heard: true,
             reply: [
-              { who: 'other', as: 'square', en: "Was that a no? I've never gotten a no from her.", vi: 'Câu đó là "không" à? Tớ chưa từng nghe cô ấy nói không.' },
-              { who: 'them', en: 'You can stay! Or go! I love both!', vi: 'Cậu ở lại cũng được! Về cũng được! Mình thích cả hai!', mood: 'nervous' },
+              { who: 'other', as: 'square', en: "Was that a no? I've never gotten a no from her.", vi: 'Câu đó là "không" à? Tôi chưa từng nghe cô ấy nói không.' },
+              { who: 'them', en: 'You can stay! Or go! I love both!', vi: 'Anh ở lại cũng được! Về cũng được! Em thích cả hai!', mood: 'nervous' },
             ],
           },
         ],
@@ -178,15 +178,16 @@ export const SUITOR: Suitor = {
       id: 'friend-date-5',
       title: 'Hẹn hò lần năm: hội chợ của Tom',
       scene: 'Chiều thứ Bảy, gần hai giờ, hội chợ của Tom ở quảng trường. Mia chạy tới, tay ôm một con cú bằng gỗ. Bạn nhìn con cú, rồi nhìn cô.',
-      // the key line (4): she should have told him, so she did not; heard as told, congratulating her is the miss.
+      // the key line (4), the turn of date 4's "Yeah, no": "No, yeah" is a yes, and this one is real. Believing it is right;
+      // heard as the "no", taking the dogs off her is the miss. (So "she means the opposite" is not a rule to play date 9 by.)
       // `leo-cold`: the learner called Leo jealous (date 10)
       lines: [
         { who: 'them', en: 'The man was so nice! He asked me twice! What was I supposed to say?', vi: 'Chú ấy dễ thương quá! Chú hỏi em tận hai lần! Em biết nói gì bây giờ?', mood: 'flustered' },
-        { who: 'other', as: 'board', en: "Um, so, Mia. At two, you're on the stage. And the cakes. And, um. The dogs.", vi: 'Ờm, Mia này. Hai giờ là bạn lên sân khấu. Với bán bánh. Với, ờm. Chấm thi chó.' },
-        { who: 'other', as: 'board', en: 'Is it too much? I could, um, ask somebody else.', vi: 'Có nhiều quá không? Mình có thể, ờm, nhờ người khác.' },
+        { who: 'other', as: 'board', en: 'Um, so, Mia. The stage, the cakes and the dogs. At two. You can, um, do all three, right?', vi: 'Ờm, Mia này. Sân khấu, bán bánh, với chấm thi chó. Lúc hai giờ. Bạn, ờm, làm cả ba được chứ?' },
         { who: 'them', en: 'Yeah. Sure. If you want.', vi: 'Ừ. Được. Nếu anh muốn.', mood: 'happy' },
-        { who: 'them', en: "I should've told him I can't do all three.", vi: 'Đáng lẽ em phải nói với anh ấy là em không làm cả ba được.', mood: 'worried' },
-        { who: 'narr', vi: 'Mia chạy lên sân khấu, khăn bay sau lưng. Con cú ở lại với bạn. Leo tới đứng cạnh, mắt nhìn theo cô.' },
+        { who: 'you', en: 'All three at once? Do you even want to?', vi: 'Cả ba cùng lúc á? Em có muốn làm không đấy?' },
+        { who: 'them', en: 'No, yeah, I really wanna do the dogs.', vi: 'Không, có chứ, em muốn chấm thi chó thật mà.', mood: 'excited' },
+        { who: 'narr', vi: 'Mia chạy lên sân khấu, rồi chạy sang chỗ mấy con chó, khăn bay sau lưng. Con cú ở lại với bạn. Leo tới đứng cạnh, mắt nhìn theo cô.' },
         { who: 'other', as: 'square', en: 'She said yes to you, too. You ever think about that?', vi: 'Cô ấy cũng gật với cậu đấy. Có bao giờ cậu nghĩ tới chuyện đó không?' },
         { who: 'narr', vi: 'Ba giờ. Mia ngồi phịch xuống cạnh bạn, tóc dính kem. Giải nhất thi chó, cô đã trao cho một con mèo.' },
         { who: 'them', en: "When you say yes, people like you. It's easy. They stay.", vi: 'Cứ gật đầu là người ta quý mình. Dễ mà. Người ta sẽ ở lại.', mood: 'wistful' },
@@ -194,13 +195,13 @@ export const SUITOR: Suitor = {
       choice: {
         after: 4,
         hear: [4],
-        q: 'Tom vừa đi khỏi, Mia ghé tai bạn nói nhanh. Bạn nói gì?',
+        q: 'Tom vừa đi khỏi. Mia nhìn sang mấy con chó đang xếp hàng. Bạn nói gì?',
         options: [
           {
-            id: 'friend-date-5-d',
+            id: 'friend-date-5-j',
             act: 'stay',
-            en: "Then you do the stage. I'll do the cakes.",
-            vi: 'Vậy em lo sân khấu đi. Anh lo bán bánh.',
+            en: "Then go do the dogs. I'll take the cakes.",
+            vi: 'Vậy em đi chấm chó đi. Anh lo bán bánh.',
             points: 20,
             heard: true,
             reply: [
@@ -209,23 +210,23 @@ export const SUITOR: Suitor = {
             ],
           },
           {
-            id: 'friend-date-5-e',
-            en: 'Good for you! So who gets the dogs?',
-            vi: 'Giỏi lắm! Thế ai chấm thi chó?',
+            id: 'friend-date-5-k',
+            en: "Okay, no dogs. I'll go tell Tom.",
+            vi: 'Ừ, vậy bỏ vụ chó. Để anh ra nói với Tom.',
             points: -5,
             heard: false,
             reply: [
-              { who: 'them', en: "Me! I get the dogs! It's fine!", vi: 'Em! Em chấm! Ổn mà!', mood: 'nervous' },
-              { who: 'narr', vi: 'Loa gọi tên Mia ba lần liền, từ ba góc quảng trường.' },
+              { who: 'them', en: 'What? No! I love the dogs! I said yeah!', vi: 'Gì cơ? Đừng! Em mê mấy con chó mà! Em bảo có mà!', mood: 'surprised' },
+              { who: 'narr', vi: 'Cô chạy theo níu tay áo bạn. Loa gọi tên Mia ba lần liền.' },
             ],
           },
           {
-            id: 'friend-date-5-f',
-            en: "It's not too late. He's right there.",
-            vi: 'Chưa muộn đâu. Anh ấy ngay kia mà.',
-            points: 15,
+            id: 'friend-date-5-l',
+            en: 'Really? Or are you being nice?',
+            vi: 'Thật không? Hay em nể người ta?',
+            points: 10,
             heard: true,
-            reply: [{ who: 'them', en: "I can't! Look how happy he is! He's drawing a little star!", vi: 'Không được đâu! Nhìn anh ấy vui chưa kìa! Đang vẽ ngôi sao nhỏ nữa kìa!', mood: 'flustered' }],
+            reply: [{ who: 'them', en: 'Really! One of them has a little hat!', vi: 'Thật mà! Có con còn đội cái mũ bé xíu kìa!', mood: 'laugh' }],
           },
         ],
       },
@@ -272,7 +273,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'She used to do my hair every morning before school.', vi: 'Hồi trước sáng nào chị cũng tết tóc cho em trước khi đi học.', mood: 'wistful' },
         { who: 'them', en: 'Then she got a job on the other side of the world. I was sixteen.', vi: 'Rồi chị đi làm ở tận nửa bên kia trái đất. Hồi đó em mười sáu.', mood: 'sad' },
         { who: 'them', en: "I told her, go, I'll be fine! I even made a joke. A good one.", vi: 'Em bảo chị, đi đi, em ổn mà! Em còn pha trò nữa. Mà trò hay lắm nhé.', mood: 'laugh' },
-        { who: 'you', en: 'Do you still want me there tomorrow?', vi: 'Mai em vẫn muốn anh tới chứ?' },
+        { who: 'you', en: 'Do you still want me to come?', vi: 'Em vẫn muốn anh đi cùng chứ?' },
         { who: 'them', en: 'Sure! I mean, if you want.', vi: 'Có chứ! Ý em là, nếu anh muốn.', mood: 'happy' },
         { who: 'them', en: 'Will you sit in the front row? So I can look at you?', vi: 'Anh ngồi hàng đầu nhé? Để em nhìn thấy anh?', mood: 'gentle' },
       ],
@@ -307,7 +308,7 @@ export const SUITOR: Suitor = {
     {
       id: 'friend-date-7',
       title: 'Hẹn hò lần bảy: chuyến mười giờ mười lăm',
-      scene: 'Hơn mười giờ đêm ở bến xe. Đám cưới đã xong, hai người vừa từ sân bay về, vali còn dính hoa giấy, chờ chuyến cuối về nhà.',
+      scene: 'Hơn mười giờ đêm ở bến xe Westbay. Đám cưới đã xong, hai người vừa từ sân bay về, vali còn dính hoa giấy, chờ chuyến cuối về nhà.',
       // the key line (6): "I'm good" is a no, not "I'm well"; heard as well, leaving her there is the miss, with a second
       // chance on the bus. `friend-bad-7`: he stayed on it (dates 8 and 9)
       lines: [
@@ -336,7 +337,7 @@ export const SUITOR: Suitor = {
             reply: [
               { who: 'narr', vi: 'Bạn dựng vali lại, ngồi xuống cạnh cô.' },
               { who: 'other', as: 'station', en: 'I can wait. Four minutes.', vi: 'Tôi đợi được. Bốn phút.' },
-              { who: 'them', en: 'He never waits. For anybody.', vi: 'Anh ấy có đợi ai bao giờ đâu. Không ai cả.', mood: 'moved' },
+              { who: 'them', en: "Four minutes? From Sam? That's a hug.", vi: 'Bốn phút á? Anh Sam mà cho bốn phút? Thế là ôm rồi đấy.', mood: 'moved' },
             ],
           },
           {
@@ -400,10 +401,10 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'square', en: 'She sat there till midnight. Sam drove back for her.', vi: 'Cô ấy ngồi đó tới nửa đêm. Sam phải lái xe quay lại đón.', if: 'friend-bad-7' },
         { who: 'them', en: "It's fine! I love buses!", vi: 'Không sao mà! Em mê xe buýt lắm!', mood: 'nervous', if: 'friend-bad-7' },
         { who: 'you', en: "What's all this?", vi: 'Mấy thứ này là sao?', unless: 'friend-bad-7' },
-        { who: 'other', as: 'square', en: "She didn't tell you. She told me three weeks ago.", vi: 'Cô ấy chưa nói với cậu. Cô ấy nói với tôi từ ba tuần trước rồi.' },
+        { who: 'other', as: 'square', en: "She didn't tell you about the boxes. She told me three weeks ago.", vi: 'Cô ấy chưa nói với cậu vụ mấy cái thùng. Cô ấy nói với tôi từ ba tuần trước rồi.' },
         { who: 'them', en: 'I was gonna tell you! After the movie. Or next week.', vi: 'Em định nói với anh mà! Xem phim xong. Hoặc tuần sau.', mood: 'flustered' },
         { who: 'them', en: 'My sister asked me to come and live near her. And I said yes.', vi: 'Chị rủ em qua sống gần chị. Và em đã đồng ý.', mood: 'sad' },
-        { who: 'them', en: "She was so happy. I couldn't say no.", vi: 'Chị vui lắm. Em không nói không được.', mood: 'cry' },
+        { who: 'them', en: "She was so happy. I couldn't say no.", vi: 'Chị vui lắm. Em không nói "không" được.', mood: 'cry' },
         { who: 'them', en: 'I made everybody happy. So why do I feel sick?', vi: 'Em làm ai cũng vui hết. Thế sao em lại khó chịu thế này?', mood: 'sad' },
         { who: 'them', en: "Can you both go? I can't be funny tonight. I've got nothing.", vi: 'Hai người về được không? Tối nay em không pha trò nổi. Em cạn rồi.', mood: 'hurt', unless: 'stay-yes' },
         { who: 'narr', vi: 'Mia đóng cửa. Lần đầu tiên, đêm xem phim chẳng có bộ phim nào.', unless: 'stay-yes' },
@@ -422,14 +423,14 @@ export const SUITOR: Suitor = {
             reply: [{ who: 'them', en: "What do I want? Nobody's ever asked me that.", vi: 'Em muốn gì á? Chưa ai từng hỏi em câu đó.', mood: 'surprised' }],
           },
           {
-            id: 'friend-date-8-b',
+            id: 'friend-date-8-h',
             en: 'Please stay here with me.',
             vi: 'Ở lại đây với anh đi.',
             points: 0,
             sets: ['stay-yes'],
             reply: [
               { who: 'them', en: "Okay! Yeah. I'll stay, then.", vi: 'Vâng! Ừ. Vậy em ở lại.', mood: 'happy' },
-              { who: 'other', as: 'square', en: "So now you're moving and you're staying.", vi: 'Vậy giờ cậu vừa chuyển đi vừa ở lại.' },
+              { who: 'other', as: 'square', en: "So now you're moving and you're staying.", vi: 'Vậy giờ em vừa chuyển đi vừa ở lại.' },
             ],
           },
           {
@@ -467,7 +468,7 @@ export const SUITOR: Suitor = {
               points: -5,
               heard: false,
               reply: [
-                { who: 'them', en: "I couldn't say no. I never can.", vi: 'Em không nói không được. Em có bao giờ nói được đâu.', mood: 'sad', careful: true },
+                { who: 'them', en: "I couldn't say no. I never can.", vi: 'Em không nói "không" được. Em có bao giờ nói được đâu.', mood: 'sad', careful: true },
                 { who: 'other', as: 'square', en: 'Put the phone down, man.', vi: 'Cất điện thoại đi, ông ơi.' },
               ],
             },
@@ -486,7 +487,7 @@ export const SUITOR: Suitor = {
     {
       id: 'friend-date-9',
       title: 'Hẹn hò lần chín: nếu anh muốn',
-      scene: 'Gần tối, gió lớn trên đỉnh đồi. Bạn đã đợi bốn mươi phút với một bình trà. Có người đi lên, nhưng không phải Mia.',
+      scene: 'Gần tối, gió lớn trên đỉnh đồi. Bạn đã đợi bốn mươi phút với một bình trà. Có người đi lên, tay xách hộp bài, nhưng không phải Mia.',
       // the low point. The key line (7) is the "Yeah. Sure. If you want." of dates 4 and 5, word for word: it does not answer
       // the question. Taking it as a yes, or leaving her to guess, has one way back each; after the second miss: `friend-bad-9`
       // (she comes to his door, friend-date-9b)
@@ -502,7 +503,7 @@ export const SUITOR: Suitor = {
       ],
       choice: {
         after: 4,
-        q: 'Leo nhìn bạn. Mia nhìn cả hai, vẫn cười. Bạn nói gì?',
+        q: 'Leo nhìn bạn. Mia nhìn cả hai, khăn hồng bay trong gió, vẫn cười. Bạn nói gì?',
         options: [
           {
             id: 'friend-date-9-d',
@@ -648,7 +649,7 @@ export const SUITOR: Suitor = {
         { who: 'you', en: 'Mia?', vi: 'Mia?' },
         { who: 'them', en: "That's it. That's what I came to say. No. I meant no.", vi: 'Thế thôi. Em tới để nói vậy đó. Không. Ý em là không.', mood: 'determined' },
         { who: 'them', en: "I've been saying it on the bus. Ask Sam.", vi: 'Em tập nói suốt trên xe buýt. Anh hỏi Sam mà xem.', mood: 'flustered' },
-        { who: 'you', en: "I heard the words up there. I didn't hear you.", vi: 'Trên đồi anh chỉ nghe chữ. Anh không nghe ra em.' },
+        { who: 'you', en: "I should've known.", vi: 'Đáng lẽ anh phải biết chứ.' },
         { who: 'them', en: "Can I come in? It's freezing, and I'd like to say yes to something.", vi: 'Cho em vào nhà nhé? Lạnh cóng rồi, mà em cũng muốn gật với một thứ gì đó.', mood: 'gentle' },
       ],
       choice: {
@@ -671,10 +672,10 @@ export const SUITOR: Suitor = {
           },
           {
             id: 'friend-date-9b-c',
-            en: "I should've asked you twice.",
-            vi: 'Đáng lẽ anh phải hỏi em hai lần.',
+            en: "Next time, I'll ask you twice.",
+            vi: 'Lần sau anh sẽ hỏi em hai lần.',
             points: 15,
-            reply: [{ who: 'them', en: "Yeah. You should've. Ask me everything twice.", vi: 'Ừ. Đáng lẽ thế. Chuyện gì cũng hỏi em hai lần nhé.', mood: 'moved' }],
+            reply: [{ who: 'them', en: 'Yes, please. Ask me everything twice.', vi: 'Vâng, thế đi. Chuyện gì cũng hỏi em hai lần nhé.', mood: 'moved' }],
           },
         ],
       },
@@ -689,7 +690,7 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'square', en: "Knock knock. It's Tuesday.", vi: 'Cốc cốc. Thứ Ba rồi.' },
         { who: 'them', en: 'No!', vi: 'Không!', mood: 'determined' },
         { who: 'other', as: 'square', en: 'No?', vi: 'Không á?' },
-        { who: 'them', en: "No! I'm busy! I love you! Go away!", vi: 'Không! Mình bận! Mình quý cậu lắm! Về đi!', mood: 'laugh' },
+        { who: 'them', en: "No! I'm busy! I love you! Go away!", vi: 'Không! Em bận! Em quý anh lắm! Về đi!', mood: 'laugh' },
         { who: 'other', as: 'square', en: 'Finally.', vi: 'Cuối cùng cũng nói được.', unless: 'leo-cold' },
         { who: 'other', as: 'square', en: "Finally. And you. Okay. You're okay.", vi: 'Cuối cùng. Còn cậu. Ừ. Cậu được đấy.', if: 'leo-cold' },
         { who: 'them', en: "Okay. This is page five. I wrote it myself. It's one line.", vi: 'Rồi. Đây là trang năm. Em tự viết đấy. Có một dòng thôi.', mood: 'nervous' },
