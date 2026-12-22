@@ -4739,7 +4739,17 @@ export class TownEngine3D {
       this.leftOut.push(root);
       return true;
     };
-    for (const [id, p] of this.people) p.out = id !== 'player' && out(p.ch.root);
+    let back = false;
+    for (const [id, p] of this.people) {
+      const was = p.out;
+      p.out = id !== 'player' && out(p.ch.root);
+      // seen again (a camera cut shows a whole street of them at once): as they are now, not as they were posed last
+      if (was && !p.out && p.ch.root.visible) {
+        this.catchUp(p);
+        back = true;
+      }
+    }
+    if (back) this.updateUmbrellas();
     for (const x of this.extras) x.bodies?.(out);
   }
 
