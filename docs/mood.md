@@ -105,7 +105,8 @@ round, and dates and a proposal wait ("… cần thời gian, mai gặp lại").
 nothing: the make-up date or the next date opens, and playing it ends the mood. An apology in words does not end it
 (`mendable`), and never needs to. Only while dating. In the chat the first day reads like any hurt (no hugs); from the
 next one the model is told she is a little cool, wants to see the learner and wants to talk it through (`moodPrompt` `cool`),
-as the town does.
+as the town does. Every other cross mood at strength 1 (dating two, texts gone a little sour, a disliked present, a friend's
+side) says it lightly too: no "no hugs, no plans", since strength 1 turns nobody away.
 
 ## 6. Left out on purpose
 

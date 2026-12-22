@@ -366,6 +366,8 @@ cinema-6, and that episode and the confession both open at 8 hearts: the learner
 
 - Zoe's and Max's briefs have stages from her confession on (`personas.ts`; a stage may hang on a scene of somebody else's route, and since
   2026-12-22 on a flag, `if` / `unless`: how a date went, `cafe-bad-9`, or what the learner picked).
+- Emma, Kim, Mia and Sarah know dates 4–10 as they were played, a bad one as it ended (2026-12-22). So do the others in them, only
+  their own part and only once the learner played that date: Ben (Emma), Grace (Kim), Leo (Mia), Daniel (Sarah).
 - Every partner is given the scenes the two lived through (`context.ts sharedMoments`: the confession and the 4 newest, title,
   setting and what happens, Vietnamese, 380 characters each at most; a scene that ended early only up to there), and told never to deny them.
 - EVERY confession opens only once the episodes of that person open by 8 hearts were heard (`episodes.ts untoldEpisode`), not Zoe's

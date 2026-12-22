@@ -601,8 +601,8 @@ For dates 4–10 of Emma, Kim, Mia and Sarah (drafts in `docs/drafts/`; what a w
   docs/town.md §54): with the line after their last one they walk off, or at the pick that leaves them no line. So their last
   line comes before the talk about them. A late arrival is still only told in narration.
 - **In Nhắn tin**, a persona fact can hang on a flag (`features/chat/personas.ts` `if` / `unless`: `cafe-bad-9`, any option id
-  or name it sets), and a scene that ended early is told only up to there (`context.ts sharedMoments`). The facts themselves
-  still tell the old dates.
+  or name it sets), and a scene that ended early is told only up to there (`context.ts sharedMoments`). The facts of the
+  four women, and of Ben, Grace, Leo and Daniel, tell the dates as they were played.
 - **Old saves:** a date already heard stays heard and is not offered again; the learner goes on from their next unheard date.
 - **Limits of these four routes:** 33 spoken lines a date, every branch counted (others: 26). `NO_KEY_LINE` in
   `core/town/datesDrama.testkit.ts` lists the dates without a key line.
