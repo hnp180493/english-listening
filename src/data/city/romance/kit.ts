@@ -257,9 +257,9 @@ export const SUITOR: Suitor = {
       scene: 'Năm giờ mười lăm sáng. Chợ đêm đang dọn. Bà Mei vẫn còn một nồi há cảo bốc hơi, và Kit mang theo một phong bì mỏng chưa mở.',
       lines: [
         { who: 'narr', vi: 'Hơi nước từ nồi há cảo bốc lên che mờ cả cái biển đèn lồng. Mei vẫy tay gọi hai người lại.' },
-        { who: 'other', as: 'mei', en: 'Kit! You look like a man who has not slept in a week. Sit.', vi: 'Kit! Cậu nhìn như người không ngủ cả tuần. Ngồi đi.' },
+        { who: 'other', as: 'mei', en: 'Kit! You look like a man who hasn\'t slept in a week. Sit.', vi: 'Kit! Cậu nhìn như người không ngủ cả tuần. Ngồi đi.' },
         { who: 'other', as: 'mei', en: 'And what is that? A thin envelope. Thin ones are bad. Open it.', vi: 'Còn đó là gì? Một cái phong bì mỏng. Thư mỏng là thư xấu. Mở ra.' },
-        { who: 'them', en: 'It\'s from head office. I\'ll open it later. Mei, look at the pot.', vi: 'Từ trụ sở. Anh mở sau. Mei, bà nhìn cái nồi kìa.' },
+        { who: 'them', en: 'It\'s from head office. I\'ll open it later. Mei, look at the pot.', vi: 'Từ trụ sở. Cháu mở sau. Bà Mei, bà nhìn cái nồi kìa.' },
         { who: 'them', en: 'Eighteen folds on each one. Not eighty. She counts them all.', vi: 'Mỗi cái mười tám nếp. Không phải tám mươi. Bà đếm hết.' },
       ],
       choice: {
@@ -299,7 +299,7 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Lá thư của trụ sở: ca ngày, chín giờ tới năm giờ, ghế biên tập bản tin. Ca đêm sẽ ngừng phát. Hạn trả lời: thứ Sáu.' },
         { who: 'you', en: 'Kit. This is a good job. A real desk.', vi: 'Kit. Đây là công việc tốt. Một cái bàn thật.' },
         { who: 'them', en: 'Nine to five. I\'d be asleep when you\'re awake. Or the other way round.', vi: 'Chín giờ tới năm giờ. Anh sẽ ngủ lúc em thức. Hoặc ngược lại.' },
-        { who: 'them', en: 'And you\'d be there at nine. In a shirt. With a lanyard.', vi: 'Và anh sẽ có mặt lúc chín giờ. Mặc sơ mi. Đeo thẻ.' },
+        { who: 'them', en: 'And I\'d be there at nine. In a shirt. With a lanyard.', vi: 'Và anh sẽ có mặt lúc chín giờ. Mặc sơ mi. Đeo thẻ.' },
         { who: 'them', en: 'I\'d take it. If it were only me.', vi: 'Anh sẽ nhận. Nếu chỉ có mình anh.', mood: 'sad' },
       ],
       choice: {
@@ -455,7 +455,7 @@ export const SUITOR: Suitor = {
             points: -5,
             heard: false,
             reply: [
-              { who: 'them', en: 'Twelve. Twelve East Road. Twenty\'s the dentist. Cross it out.', vi: 'Mười hai. Số mười hai đường East. Số hai mươi là nha sĩ. Gạch đi.', mood: 'worried' },
+              { who: 'them', en: 'Twelve. Twelve East Road. East Road stops at eighteen. Cross it out.', vi: 'Mười hai. Số mười hai đường East. Đường East chỉ tới số mười tám. Gạch đi.', mood: 'worried' },
               { who: 'them', en: 'Twelve East Road.', vi: 'Số mười hai đường East.', mood: 'worried', careful: true },
             ],
           },
@@ -557,7 +557,7 @@ export const SUITOR: Suitor = {
       if: 'kit-date-9-b',
       lines: [
         { who: 'narr', vi: 'Tách trà của Kit bốc khói giữa hai người. Anh chưa uống ngụm nào.' },
-        { who: 'them', en: 'You read fifty. The station phoned. Six people stood at the wrong stop.', vi: 'Em đọc năm mươi. Nhà ga gọi lên. Sáu người đứng nhầm trạm.' },
+        { who: 'them', en: 'You read fifty. The station phoned. Six people asked where all the buses were.', vi: 'Em đọc năm mươi. Nhà ga gọi lên. Sáu người hỏi xe buýt đâu hết cả rồi.' },
         { who: 'you', en: 'I\'m so sorry, Kit. I thought it was fifty.', vi: 'Em xin lỗi, Kit. Em tưởng là năm mươi.' },
         { who: 'narr', vi: 'Kit ngồi xuống đối diện bạn, thẳng như một cây cột. Anh không nhìn vào tờ giấy.' },
         { who: 'them', en: 'I should\'ve said it twice. It\'s my fault. I should\'ve.', vi: 'Lẽ ra anh phải nói hai lần. Là lỗi của anh. Lẽ ra anh phải nói.' },
@@ -643,7 +643,7 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Cuộn băng quay một vòng, rồi dừng lại. Căn phòng chỉ còn tiếng quạt của bàn mixer.' },
         { who: 'them', en: 'I wouldn\'t play it. I\'d wipe it first. Tell me which.', vi: 'Anh sẽ không phát nó. Anh sẽ xóa trước. Chọn đi.' },
         { who: 'you', en: 'Which what?', vi: 'Chọn cái gì?' },
-        { who: 'you', en: 'Wipe it, or keep it? You decide.', vi: 'Xóa hay giữ? Anh quyết.' },
+        { who: 'them', en: 'Wipe it, or keep it? You decide.', vi: 'Xóa hay giữ? Em quyết.' },
         { who: 'them', en: 'I wouldn\'t keep a tape you\'d rather I didn\'t. That\'s the rule.', vi: 'Anh sẽ không giữ cuộn băng nào em không muốn anh giữ. Đó là quy tắc.', mood: 'worried' },
       ],
       choice: {
@@ -679,18 +679,18 @@ export const SUITOR: Suitor = {
     {
       id: 'kit-mend-2',
       title: 'Chuông xe đạp',
-      scene: 'Chiều chủ nhật ở cổng bệnh viện. Kit đứng trước dãy cửa sổ khu tám, một chiếc chuông xe đạp nhỏ trong lòng bàn tay.',
+      scene: 'Chiều chủ nhật ở cổng bệnh viện. Kit đứng trước dãy cửa sổ khu tám, một cuộn băng nhỏ trong lòng bàn tay.',
       lines: [
         { who: 'narr', vi: 'Một chuyến xe buýt đỗ lại bên kia đường, người xuống người lên, rồi rời đi. Kit không nhúc nhích.' },
         { who: 'them', en: 'Pete kept the radio. Rosie kept the bell. I kept the tape.', vi: 'Pete giữ cái radio. Rosie giữ cái chuông. Anh giữ cuộn băng.' },
-        { who: 'them', en: 'He\'s in there, in bed six. Twelve East Road is just across the road.', vi: 'Ông ấy ở trong kia, giường số sáu. Số mười hai đường East chỉ ngay bên kia đường.' },
+        { who: 'them', en: 'The old man\'s in there, in bed six. Twelve East Road is just across the road.', vi: 'Ông cụ ở trong kia, giường số sáu. Số mười hai đường East chỉ ngay bên kia đường.' },
         { who: 'you', en: 'Have you ever been in?', vi: 'Anh đã bao giờ vào chưa?' },
         { who: 'them', en: 'I can\'t go in. I can wait here, though. Will you?', vi: 'Anh không vào được. Nhưng anh chờ ở đây được. Em chờ cùng anh nhé?', mood: 'sad' },
       ],
       choice: {
         after: 4,
         hear: [4],
-        q: 'Kit nắm chặt chiếc chuông. Bạn nói gì?',
+        q: 'Kit nắm chặt cuộn băng. Bạn nói gì?',
         options: [
           {
             id: 'kit-mend-2-a',
@@ -699,7 +699,7 @@ export const SUITOR: Suitor = {
             points: 15,
             heard: true,
             reply: [
-              { who: 'them', en: 'Together. Rosie\'s bus is at four. We\'ll see her.', vi: 'Cùng nhau. Chuyến xe của Rosie lúc bốn giờ. Mình sẽ thấy bà.' },
+              { who: 'them', en: 'Together. Rosie\'s coming at four. We\'ll see her.', vi: 'Cùng nhau. Bốn giờ bà Rosie tới. Mình sẽ thấy bà.' },
               { who: 'them', en: 'Ask me again soon. Properly. In daylight.', vi: 'Sớm hỏi lại anh nhé. Cho đàng hoàng. Giữa ban ngày.', if: 'kit-mend-2-a' },
             ],
           },
@@ -1225,7 +1225,7 @@ const quarrelGift: DramaScene = {
     L('qg', 3, 'them', 'A bit about you. Giving someone a present. A nice one, apparently.', 'Có đoạn nói về em. Tặng quà cho ai đó. Nghe đâu là quà xịn.'),
     L('qg', 4, 'them', 'Anyway. Back to levels.', 'Thôi. Quay lại chỉnh âm.'),
     L('qg', 5, 'them', 'So? Anything to say?', 'Sao? Có gì không?'),
-    L('qg', 6, 'you', 'It was only a thanks. You should have heard it from me first.', 'Chỉ là món quà cảm ơn thôi. Lẽ ra anh phải được nghe từ em trước.'),
+    L('qg', 6, 'you', 'It was only a thank-you. You should have heard it from me first.', 'Chỉ là món quà cảm ơn thôi. Lẽ ra anh phải được nghe từ em trước.'),
     L('qg', 7, 'you', 'Tom writes to Marcus? Since when?', 'Tom viết thư cho Marcus à? Từ bao giờ thế?'),
     L('qg', 8, 'you', 'Is this about me going up on the bus?', 'Có phải chuyện em đi xe buýt lên đây không?'),
     L('qg', 9, 'them', "Copy. Next time, me first. Not Tom's handwriting.", 'Rõ. Lần sau kể anh trước. Đừng để anh biết qua nét chữ của Tom.'),
@@ -1575,8 +1575,8 @@ const consider3 = consider(
   'Ngày cuối. Mai là giấy tờ có hiệu lực. Kit đang tắt đèn phòng thu.',
   ["Tomorrow it's signed and done. Last chance, I guess.", 'Mai là ký xong hết. Chắc là cơ hội cuối.'],
   ['Anything you wanna say? Off air?', 'Em có điều gì muốn nói không? Ngoài sóng ấy?'],
-  ["Don't let it be signed. Stay, Kit. Please.", 'Đừng để nó có hiệu lực. Ở lại đi anh Kit. Em xin anh.'],
-  ['Let it be signed. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
+  ["Don't let it go through. Stay, Kit. Please.", 'Đừng để nó có hiệu lực. Ở lại đi anh Kit. Em xin anh.'],
+  ['Let it go through. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
   ['Copy. Loud and clear. I was hoping.', 'Rõ. Nghe rõ, rất rõ. Anh đã mong thế.'],
   ['We did. Mind how you go.', 'Ừ, mình đã cố. Em đi cẩn thận.'],
 );

@@ -1347,7 +1347,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "She's been counting. She made a chart.", vi: 'Cô ấy đếm từ đầu đến giờ. Còn vẽ cả biểu đồ.', mood: 'happy' },
         { who: 'them', en: 'And Tess at the cart gave me the hundredth for free.', vi: 'Mà Tess ở xe cà phê còn tặng em ly thứ một trăm.', mood: 'happy' },
         { who: 'you', en: 'Of course she did.', vi: 'Dĩ nhiên rồi.' },
-        { who: 'them', en: 'She wants to frame it. Next to the stapler.', vi: 'Cô ấy muốn đóng khung nó. Treo cạnh cái dập ghim.', mood: 'happy' },
+        { who: 'them', en: 'She wants to frame it. Next to the stapler.', vi: 'Hana muốn đóng khung cái biểu đồ. Treo cạnh cái dập ghim.', mood: 'happy' },
       ],
     },
     {

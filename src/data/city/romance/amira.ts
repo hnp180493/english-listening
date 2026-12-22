@@ -377,7 +377,7 @@ export const SUITOR: Suitor = {
         { who: 'other', as: 'jonah', en: "This one's slow. It's about the rain. Seems fair tonight.", vi: 'Bài này chậm. Về cơn mưa. Tối nay hát là hợp.' },
         { who: 'them', en: 'Jonah plays this one every time it rains. I know all the words.', vi: 'Trời mưa là Jonah hát bài này. Em thuộc hết lời.', mood: 'happy' },
         { who: 'narr', vi: 'Amira đứng sát vào bạn dưới mái hiên, hát theo khe khẽ, sai lời ở câu thứ hai.', cg: 'amira-cg-rain-song' },
-        { who: 'them', en: "I don't know all the words. I know the first four.", vi: 'Em không thuộc hết đâu. Em thuộc bốn câu đầu.', mood: 'pout' },
+        { who: 'them', en: "I don't know all the words. I know the first four.", vi: 'Em không thuộc hết đâu. Em thuộc bốn chữ đầu.', mood: 'pout' },
         { who: 'narr', vi: 'Hết bài, Amira lục túi lấy một nắm xu, thả vào mũ Jonah, rồi vẩy vẩy bàn tay cho khô.' },
         { who: 'other', as: 'jonah', en: "Thanks, Amira. Second verse next time. I'm still writing it.", vi: 'Cảm ơn Amira. Lần sau có đoạn hai. Tôi vẫn đang viết.' },
         { who: 'them', en: 'Walk me home? Slowly. I like it when it rains.', vi: 'Đưa em về nhé? Đi chậm thôi. Em thích lúc trời mưa.', mood: 'love' },
@@ -520,7 +520,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'She knew. Hal sent her a mackerel and the whole story.', vi: 'Mẹ biết rồi. Hal gửi mẹ một con cá thu, kèm nguyên câu chuyện.', mood: 'pout' },
         { who: 'narr', vi: 'Rồi mẹ cô nói một tràng dài. Amira nghe, rồi im rất lâu.' },
         { who: 'them', en: 'Our first day here, she said count the boats so I wouldn\'t see her cry.', vi: 'Ngày đầu tới đây, mẹ bảo em đếm thuyền là để em không thấy mẹ khóc.', mood: 'moved' },
-        { who: 'them', en: 'She was counting too. Fourteen. All these years, I thought I was the only one.', vi: 'Mẹ cũng đếm. Mười bốn chiếc. Bao năm nay em cứ tưởng chỉ có mình em sợ.', mood: 'moved', if: 'amira-fourteen' },
+        { who: 'them', en: 'She was counting too. Fourteen. All these years, I thought I was the only one.', vi: 'Mẹ cũng đếm. Mười bốn chiếc. Bao năm nay em cứ tưởng chỉ có mình em đếm.', mood: 'moved', if: 'amira-fourteen' },
         { who: 'them', en: 'She was counting too. All these years, I thought I was the only scared one.', vi: 'Mẹ cũng đếm. Bao năm nay em cứ tưởng chỉ có mình em sợ.', mood: 'moved', unless: 'amira-fourteen' },
         { who: 'them', en: "Thank you for looking with me. And for not making me ring her.", vi: 'Cảm ơn anh đã cùng em đi tìm. Và đã không bắt em gọi cho mẹ.', mood: 'love', if: 'amira-searched' },
         { who: 'them', en: "Next time I lose something, stay. Even if I'm cross.", vi: 'Lần sau em có làm mất gì, anh ở lại nhé. Kể cả khi em đang cáu.', mood: 'sad', unless: 'amira-searched' },
@@ -1065,7 +1065,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "Leo's on the four o'clock bus. Can you meet him at the stop?", vi: 'Leo đi chuyến xe bốn giờ. Anh ra trạm đón cậu ấy được không?', mood: 'thinking' },
         { who: 'narr', vi: 'Bốn giờ mười, Leo bước xuống xe số 9, ôm một chiếc đèn lồng hình con cá và một gói hạt hướng dương.' },
         { who: 'other', as: 'square', en: 'Mum sent me to your corner for these once. It was a seed stall.', vi: 'Hồi bé, mẹ sai tôi tới đúng góc của chị mua mấy hạt này. Hồi đó nó là sạp hạt giống.' },
-        { who: 'them', en: 'I sell cumin where you bought seeds. Westbay is very small.', vi: 'Em bán thì là đúng chỗ cậu từng mua hạt. Westbay nhỏ thật.', mood: 'happy' },
+        { who: 'them', en: 'I sell cumin where you bought seeds. Westbay is very small.', vi: 'Chị bán thì là đúng chỗ cậu từng mua hạt. Westbay nhỏ thật.', mood: 'happy' },
       ],
       choice: {
         after: 1,
@@ -1779,7 +1779,7 @@ const consider3 = consider(
   ["Tomorrow it's signed. I've counted the hours. Twenty-two left.", 'Mai là ký xong. Em đếm từng giờ rồi. Còn hai mươi hai tiếng.'],
   ['Is there anything you want to say?', 'Anh có điều gì muốn nói không?'],
   ["Don't let them sign it. Please stay.", 'Đừng để người ta ký. Làm ơn ở lại.'],
-  ['Let it be signed. We tried.', 'Cứ để người ta ký. Mình đã cố rồi.'],
+  ['Let it go through. We tried.', 'Cứ để nó có hiệu lực. Mình đã cố rồi.'],
   ['I was hoping. I was counting on it.', 'Em đã mong thế. Em đã trông vào điều đó.'],
   ['We did. Look after yourself, love.', 'Ừ, mình đã cố. Anh giữ gìn sức khỏe nhé.'],
 );
@@ -1812,7 +1812,7 @@ const reconcile: DramaScene = {
   ],
   blocks: [
     { kind: 'say', lines: [id('rc', 1), id('rc', 2), id('rc', 3)] },
-    { kind: 'question', about: id('rc', 2), q: 'Amira đang nhắc lại chuyện gì?', options: [{ id: 'boats', vi: 'Buổi chiều hai người đếm thuyền ở phố biển' }, { id: 'cardamom', vi: 'Lần đầu bạn đoán ra bạch đậu khấu' }, { id: 'lantern', vi: 'Chiếc đèn lồng màu nghệ ở sạp của Sol' }], answer: 'boats', hit: 'reconcile-q' },
+    { kind: 'question', about: id('rc', 2), q: 'Amira đang nhắc lại chuyện gì?', options: [{ id: 'boats', vi: 'Buổi chiều hai người đếm thuyền ở bến phà' }, { id: 'cardamom', vi: 'Lần đầu bạn đoán ra bạch đậu khấu' }, { id: 'lantern', vi: 'Chiếc đèn lồng màu nghệ ở sạp của Sol' }], answer: 'boats', hit: 'reconcile-q' },
   ],
 };
 
