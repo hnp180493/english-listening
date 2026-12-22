@@ -43,7 +43,7 @@ T | Five minutes of quiet. Then I'll tell you about the lighthouse. It's a long 
 T | Two for the wheel, Fay. No, you don't have to look up. Just the tickets. | Hai vé đu quay, Fay. Không, chị không cần ngẩng lên. Cứ đưa vé thôi. | Two tickets for the wheel, Fay. No, don't bother looking up. Just hand them over.
 N | Hai người vào cabin. Vòng quay chầm chậm đưa cả hai lên cao. | The two of you step into a cabin. The wheel slowly lifts you both high up.
 T {if=job-m2} | From up here you can see the whole firm. All three cars. Look, that's Theo. | Từ trên này nhìn thấy cả hãng. Cả ba xe. Nhìn kìa, Theo đó. | From up here you can see the whole company. All three cars. Look, there's Theo.
-T {unless=job-m2} | From up here you can see the whole town. Look, that is my taxi. | Từ trên này nhìn thấy cả thị trấn. Nhìn kìa, taxi của anh đó. | From up here you can see the whole town. Look, that is my taxi.
+T {unless=job-m2} | From up here you can see the whole city. Look, that's my taxi. | Từ trên này nhìn thấy cả thành phố. Nhìn kìa, taxi của anh đó. | From up here you can see the whole city. Look, that's my taxi.
 Y | Rico. Do you ever stop working? | Rico. Có bao giờ anh thôi nghĩ chuyện làm không? | Rico. Do you ever stop thinking about work?
 T | Sorry. Yes. Stopping. Look at the bay instead. Look at the bay. | Xin lỗi. Có. Đang thôi đây. Nhìn vịnh đi. Nhìn vịnh đi em. | Sorry. Yes. I'm stopping now. Watch the bay instead. The bay, look at the bay.
 T | Auntie Rosa brought me up here once. I talked the whole way round. | Có lần dì Rosa dẫn anh lên đây. Anh nói suốt cả vòng. | My aunt Rosa took me up here once. I chatted for the entire turn.
@@ -61,7 +61,7 @@ T | Partner, come here. Look at the map. Look at the pins. | Cộng sự, lại 
 T | Blue for fares. Red for roadworks. And these gold ones, they're new. | Xanh là cuốc khách. Đỏ là đường đang sửa. Còn mấy cái màu vàng này, mới cắm. | Blue ones are fares. Red ones are roadworks. And these gold ones, I just put them in.
 Y | Three gold pins. The cart, the harbour, the wheel. | Ba cái ghim vàng. Xe cà phê, bến cảng, vòng đu quay. | Three gold pins. The coffee cart, the harbour, the big wheel.
 T {if=job-m2} | Our three dates. And one more, right here. The office. Where it all started. | Ba buổi hẹn của mình. Và thêm một cái, ngay đây. Văn phòng. Nơi mọi chuyện bắt đầu. | Our three dates. And one more, right here. The office. Where it all began.
-T {unless=job-m2} | Our three dates. And one more, right here. The car. Where it all started. | Ba buổi hẹn của mình. Và thêm một cái, ngay đây. Chiếc xe. Nơi mọi chuyện bắt đầu. | Our three dates. And one more, right here. The car. Where it all started.
+T {unless=job-m2} | Our first three dates. And one more, right here. The car. Where it all started. | Ba buổi hẹn đầu tiên của mình. Và thêm một cái, ngay đây. Chiếc xe. Nơi mọi chuyện bắt đầu. | Our first three dates. And one more, right here. The car. Where it all started.
 N | Rico quỳ xuống giữa hai cái điện thoại, tay cầm một chiếc nhẫn. Đúng lúc đó điện thoại số hai reo. | Rico kneels between the two phones, a ring in his hand. Right then, phone two starts ringing.
 T | Let it ring. Let it ring! For once. Will you marry me? Will you? | Kệ nó reo. Kệ nó! Một lần thôi. Em lấy anh nhé? Có không em? | Let it ring. Let it! Just this once. Will you marry me? Will you?
 Y | Yes. Yes! Now answer the phone, Rico. | Có. Có chứ! Giờ thì nghe máy đi, Rico. | Yes. Yes, of course! Now pick up the phone, Rico.
@@ -181,7 +181,7 @@ T | The lighthouse is next time. There's a goose in it. There's always a goose. 
 N | Trước cửa nhà bạn, Rico hạ cửa kính nhưng không tắt máy. | Outside your house, Rico winds the window down but leaves the engine running.
 T | Go on, in you go. I'm waiting till your light's on. | Đi đi, vào nhà đi. Anh đợi tới khi đèn nhà em sáng. | Go on, in you go. I'm waiting till your light's on.
 Y | Rico, it's six in the morning. It's already light. | Rico, sáu giờ sáng rồi. Trời sáng rồi mà. | Rico, it's six in the morning. It's already light.
-T | Not that light. Yours. The one in the hall. Yours. | Không phải cái đèn đó. Đèn của em. Cái ở hành lang. Của em. | Not that light. Yours. The one in the hall. Yours.
+T | Not that light. Yours. The one in the hall. Yours. | Không phải cái sáng đó. Đèn của em. Cái ở hành lang. Của em. | Not that light. Yours. The one in the hall. Yours.
 Y | Do you do this for everybody? | Anh làm thế với ai cũng vậy hả? | Do you do this for everybody?
 T | Everybody. Mrs Okafor's cat. A goose. Everybody. | Ai cũng vậy. Con mèo của bà Okafor. Một con ngỗng. Ai cũng vậy. | Everybody. Mrs Okafor's cat. A goose. Everybody.
 N | Bạn vào nhà, bật đèn hành lang. Qua cửa sổ bạn thấy chiếc taxi còn đứng thêm một lúc, rồi mới lăn bánh. Một phút sau điện thoại bạn reo. | You go in and switch on the hall light. Through the window you see the taxi wait a little longer before it rolls away. A minute later your phone rings.
@@ -194,7 +194,7 @@ T@happy {key} | Light's on. Good. Ring me after half eight. Before that I'm dead
 > T@worried {careful} | Half eight. Not eight. Half eight. | Tám rưỡi. Không phải tám. Tám rưỡi. | Half eight. Not eight. Half eight.
 >? {id=again} | Rico gõ lại, chậm hơn. Bạn trả lời sao? | Rico types it again, slower. How do you answer?
 >- b1 {pts=10 sets=rico-light-ok} | Half eight. I've got it now. Sleep. | Tám rưỡi. Em hiểu rồi. Anh ngủ đi. | Half eight. I've got it now. Sleep.
->> T@happy | Half eight. Yes. Good. Night, partner. | Tám rưỡi. Đúng rồi. Tốt. Ngủ ngon, cộng sự. | Half eight. Yes. Good. Night, partner.
+>> T@happy | Half eight. Yes. Good. Copy, partner. | Tám rưỡi. Đúng rồi. Tốt. Rõ, cộng sự. | Half eight. Yes. Good. Copy that, partner.
 >- b2 {pts=0} | Whenever you're up. I'll be around. | Lúc nào anh dậy cũng được. Em ở đây. | Whenever you're up. I'll be around.
 >> T | Half eight. I'll be up. I'm always up. | Tám rưỡi. Anh sẽ dậy. Anh lúc nào cũng dậy. | Half eight. I'll be up. I'm always up.
 - c {pts=5} | Go to sleep, Rico. Goodnight. | Ngủ đi, Rico. Chúc ngủ ngon. | Go to sleep, Rico. Goodnight.
@@ -204,16 +204,16 @@ T@happy {key} | Light's on. Good. Ring me after half eight. Before that I'm dead
 T | Auntie Rosa? It's Rico. Rico! I've got someone with me. No, not a fare. | Dì Rosa hả? Rico đây. Rico! Con có người ở đây. Không, không phải khách. | Auntie Rosa? It's Rico. Rico! I've got someone with me. No, not a fare.
 T | A person. A nice person. A very nice, Auntie, let me, Auntie, wait. | Một người. Một người dễ thương. Rất dễ, dì ơi, để con, dì ơi, khoan. | A person. A nice person. A very nice, Auntie, let me, Auntie, wait.
 Y | Let her talk, Rico. | Để dì nói đi, Rico. | Let her talk, Rico.
-T | I am letting her! She's talking. She's saying let you talk. She's never said that. | Anh đang để dì nói mà! Dì đang nói. Dì bảo để em nói. Dì chưa bao giờ nói thế. | I am letting her! She's talking. She's saying let you talk. She's never said that.
+T | I am letting her! She's talking. She says to let you talk. She's never said that. | Anh đang để dì nói mà! Dì đang nói. Dì bảo để em nói. Dì chưa bao giờ nói thế. | I am letting her! She's talking. She says to let you talk. She's never said that.
 N | Rico đặt điện thoại xuống bàn. Lần đầu tiên anh khoanh tay lại như sợ chúng bay đi. | Rico puts the phone down on the table. For the first time he folds his arms, as if afraid his hands would fly off.
 Y | Hello, Auntie Rosa. | Chào dì Rosa. | Hello, Auntie Rosa.
 ? | Bạn nói vào điện thoại. Dì Rosa nói gì đó, và Rico nghe. Bạn chào dì thế nào? | You speak into the phone. Aunt Rosa says something and Rico listens. How do you greet her?
 - a {pts=20} | Rico calls you every Sunday. | Rico gọi cho dì mỗi Chủ nhật. | Rico calls you every Sunday.
 > T | She says she knows. I talk about everything every Sunday, she says. | Dì bảo dì biết. Dì bảo Chủ nhật nào anh cũng nói về mọi thứ. | She says she knows. I talk about everything every Sunday, she says.
 > T | She said more. Don't tell me. I missed it. | Dì còn nói thêm. Đừng nói với anh. Anh bỏ lỡ rồi. | She said more. Don't tell me. I missed it.
-- b {pts=15} | Rico has told me so much. | Rico kể cho em nghe nhiều lắm. | Rico has told me so much.
+- b {pts=15} | Rico has told me so much. | Rico kể cho con nghe nhiều lắm. | Rico has told me so much.
 > T | She laughs. That's what everybody says, she says. I don't know why she laughs. | Dì cười. Dì bảo ai cũng nói thế. Anh không hiểu sao dì cười. | She laughs. That's what everybody says, she says. I don't know why she laughs.
-- c {pts=0} | Can I talk to Sam instead? | Cho em nói với Sam được không? | Can I talk to Sam instead?
+- c {pts=0} | Can I talk to Sam instead? | Cho con nói với Sam được không? | Can I talk to Sam instead?
 > T | Sam hates the phone. She says he's in the garden with Chip. | Sam ghét điện thoại. Dì bảo nó ở ngoài vườn với Chip. | Sam hates the phone. She says he's in the garden with Chip.
 T | I miss half of what she says. I'm busy getting ready to answer. | Anh bỏ lỡ nửa những gì dì nói. Anh bận chuẩn bị trả lời rồi. | I miss half of what she says. I'm busy getting ready to answer.
 T {key} | Come down on the thirteenth. Dinner at hers. The thirteenth, she says. | Xuống vào ngày mười ba. Ăn tối ở nhà dì. Ngày mười ba, dì bảo vậy. | Come down on the thirteenth. Dinner at hers. The thirteenth, she says.
@@ -277,7 +277,7 @@ O:mei | Rico! My light is off because I am in bed! Go home! Everybody go home! |
 O:tess | Sit down. Don't touch anything. I need to show you something. Rico can't be here. | Ngồi đi. Đừng đụng vào gì cả. Tôi cần cho bạn xem một thứ. Rico không được có mặt. | Sit down. Don't touch anything. I need to show you something. Rico can't be here.
 N | Tess mở cuốn sổ xanh ra quầy, như người ta mở một cánh cửa sổ. | Tess opens the green book on the counter, the way you'd open a window.
 O:tess | This spring. Forty-one fares that went to the wrong house first. | Mùa xuân này. Bốn mươi mốt cuốc đi nhầm nhà trước. | This spring. Forty-one fares that went to the wrong house first.
-O:tess | Fourteen were free. That's a hundred and twenty-six dollars. Rent's on the first. | Mười bốn cuốc miễn phí. Là một trăm hai mươi sáu đô. Tiền thuê vào mồng một. | Fourteen were free. That's a hundred and twenty-six dollars. Rent's on the first.
+O:tess | Fourteen were free. That's a hundred and twenty-six dollars. Rent's due on the first. | Mười bốn cuốc miễn phí. Là một trăm hai mươi sáu đô. Tiền thuê vào mồng một. | Fourteen were free. That's a hundred and twenty-six dollars. Rent's due on the first.
 N | Cửa bật mở. Rico bước vào, đã nói được nửa câu trước khi qua ngưỡng cửa. | The door swings open. Rico walks in, already halfway through a sentence before he crosses the threshold.
 T | What are we talking about? Numbers? I love numbers. I'm brilliant at numbers. | Đang nói chuyện gì thế? Số à? Anh mê số. Anh giỏi số lắm. | What are we talking about? Numbers? I love numbers. I'm brilliant at numbers.
 O:tess | Say fifteen. Now say fifty. | Nói "fifteen" đi. Giờ nói "fifty". | Say fifteen. Now say fifty.
@@ -313,8 +313,8 @@ T {key} | Car one. Copy. College Road, fifty. Fifty. On my way. Over. | Xe một
 > T | Car one, I'm free. Where am I going? | Xe một, anh rảnh. Anh đi đâu đây? | Car one, I'm free. Where am I going?
 > N | Bạn giao cho anh một cuốc khác. Anh không hỏi vì sao không phải cuốc kia. | You give him another job. He doesn't ask why it wasn't that one.
 
-== date rico-date-11 | Hẹn hò lần mười một: chìa khóa | Date eleven: the keys | Ba giờ năm mươi sáng, đại lộ Nhà Ga. Bạn ngồi ghế phụ xe một. Từ sáng thứ Ba tới giờ Rico chưa ngủ. | Ten to four in the morning, Station Avenue. You are in the passenger seat of car one. Rico hasn't slept since Tuesday morning.
-O:tess | Car one, you've been on since Tuesday morning. That's thirty hours. | Xe một, anh trực từ sáng thứ Ba. Ba mươi tiếng rồi đấy. | Car one, you've been on since Tuesday morning. That's thirty hours.
+== date rico-date-11 | Hẹn hò lần mười một: chìa khóa | Date eleven: the keys | Ba giờ năm mươi sáng, đại lộ Nhà Ga. Bạn ngồi ghế phụ xe một. Từ tối thứ Ba tới giờ Rico chưa ngủ. | Ten to four in the morning, Station Avenue. You are in the passenger seat of car one. Rico hasn't slept since Tuesday night.
+O:tess | Car one, you've been on since Tuesday night. That's thirty hours. | Xe một, anh trực từ tối thứ Ba. Ba mươi tiếng rồi đấy. | Car one, you've been on since Tuesday night. That's thirty hours.
 N | Đèn đỏ. Rico dừng xe. Đầu anh gục xuống một giây. | A red light. Rico stops the car. His head drops for a second.
 T@sad | Green. Green's on. Is it green? Partner, is it green? | Xanh. Đèn xanh rồi. Xanh chưa? Cộng sự, xanh chưa? | Green. Green's on. Is it green? Partner, is it green?
 Y | It's red, Rico. It's still red. | Vẫn đỏ, Rico. Vẫn còn đỏ. | It's red, Rico. It's still red.
@@ -415,7 +415,7 @@ N | Ngoài cửa sổ, một chiếc xe taxi đỗ lại. Theo bóp còi hai ti�
 == later rico-proposal-later | Chưa phải lúc | Not tonight | Văn phòng, điện thoại số hai vẫn reo. Rico vẫn quỳ, chiếc nhẫn đã đóng lại trong hộp. | The office, phone two still ringing. Rico is still kneeling, the ring now closed up in its box.
 Y | I'm sorry, Rico. I need more time. | Em xin lỗi, Rico. Em cần thêm thời gian. | I'm sorry, Rico. I need more time.
 T@sad | Time. Right. I have time. I'm a taxi driver. I've got hours. | Thời gian. Được. Anh có thời gian. Anh là tài xế mà. Anh có cả mấy tiếng. | Time. Right. I have time. I'm a taxi driver. I've got hours.
-T | I'm good at waiting. Ask Sam. Sam has waited for a bench since June. | Anh giỏi chờ lắm. Hỏi Sam đi. Sam chờ một cái ghế từ tháng Sáu. | I'm good at waiting. Ask Sam. Sam has waited for a bench since June.
+T | I'm good at waiting. Ask Sam. Sam's been waiting for a bench since June. | Anh giỏi chờ lắm. Hỏi Sam đi. Sam chờ một cái ghế từ tháng Sáu. | I'm good at waiting. Ask Sam. Sam has been waiting for a bench since June.
 N | Rico đứng dậy, đầu gối kêu rắc, rồi nhấc máy. Anh không nói hai lần nữa. | Rico gets up, his knees cracking, and picks up the phone. He doesn't say anything twice.
 T | Rico and Partner. Just Rico, for now. Where to? | Rico và Cộng sự. Tạm thời chỉ Rico thôi. Đi đâu ạ? | Rico and Partner. Just Rico, for now. Where to?
 
@@ -457,7 +457,7 @@ T | Say again, Theo. Slowly. I'm learning. I say it back now. | Nói lại, Theo
 O:theo | Copy. College Road. Ward eight. You're learning? That's new. | Rõ. Đường College. Khu tám. Anh học á? Mới đấy. | Copy. College Road. Ward eight. You're learning? That's new.
 
 == daily rico-daily-11 | Ghim đen | The black pins | Rico đứng trước bản đồ, cầm một cái ghim đen. Anh đã cắm ba cái. | Rico stands in front of the map holding a black pin. He has already put in three.
-T | Black is for mine. My mistakes. Three this month. Three. | Đen là của anh. Lỗi của anh. Ba cái tháng này. Ba. | Black is for mine. My mistakes. Three this month. Three.
+T | Black is mine. My mistakes. Three this month. Three. | Đen là của anh. Lỗi của anh. Ba cái tháng này. Ba. | Black is mine. My mistakes. Three this month. Three.
 Y | Last month it was fourteen. | Tháng trước mười bốn cái. | Last month it was fourteen.
 T | Fourteen. I know. I counted. Twice. | Mười bốn. Anh biết. Anh đếm rồi. Hai lần. | Fourteen. I know. I counted. Twice.
 
@@ -479,7 +479,7 @@ T | Fifty Lane exists. I've been there. Twice. By mistake. | Đường Năm Mư�
 == story rico-story-3 | Ghế của Sam | Sam's bench | Chiều thứ Bảy. Rico và bạn ngồi cạnh Sam trên chiếc ghế gỗ trước bến xe. | Saturday afternoon. Rico and you sit beside Sam on the wooden bench in front of the bus stop.
 T | Sam. How are you? How's work? How's the bench? Is it comfortable? | Sam. Khỏe không? Việc sao? Cái ghế sao? Ngồi có êm không? | Sam. How are you? How's work? How's the bench? Is it comfortable?
 N | Sam nhìn Rico một lúc lâu, rồi nhìn bạn. Sam gật đầu một lần. | Sam looks at Rico for a long moment, then at you. Sam nods once.
-T@moved | He nodded. Did you see that? Five questions, one nod. I'll take it. | Nó gật đầu. Em thấy không? Năm câu hỏi, một cái gật. Anh nhận. | He nodded. Did you see that? Five questions, one nod. I'll take it.
+T@moved | He nodded. Did you see that? Four questions, one nod. I'll take it. | Nó gật đầu. Em thấy không? Bốn câu hỏi, một cái gật. Anh nhận. | He nodded. Did you see that? Four questions, one nod. I'll take it.
 
 == story rico-story-4 | Hộp nhẫn xước | The scratched ring box | Tối. Rico mở ngăn kéo bàn và lấy ra chiếc hộp nhỏ, nắp đã xước. | Evening. Rico opens a drawer and takes out the small box, its lid scratched.
 T | I kept the box. The ring's on your finger, the box is in here. | Anh giữ cái hộp. Nhẫn thì ở trên tay em, hộp thì ở trong này. | I kept the box. The ring's on your finger, the box is in here.

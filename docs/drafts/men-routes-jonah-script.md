@@ -67,7 +67,7 @@ T | Give me till the wedding. I'll have one by then. | Cho anh tới đám cư�
 N | Mia đi chuyến xe số 9 từ thị trấn lên, đứng ở hàng cuối, tay cầm một bông hướng dương. | Mia rode the number 9 bus up from town and stands at the back, holding a sunflower.
 T | I promised you a song. I finished one. Not that one. This one. | Anh đã hứa với em một bài hát. Anh viết xong một bài rồi. Không phải bài đó. Bài này. | I owed you a song, and I've completed one. Not the old one. This new one.
 N | Jonah hát trọn một bài ngắn, có đủ đoạn kết. Bài về ban nhạc cũ vẫn nằm yên, chưa xong. | Jonah sings a short song all the way through, with a proper ending. The one about the old band stays untouched, still unfinished.
-T | I promise to finish things with you. Starting with this. | Anh hứa sẽ cùng em làm trọn mọi điều. Bắt đầu từ điều này. | I vow to see things through with you, beginning with this.
+T | I promise to see things through with you. Starting with this. | Anh hứa sẽ cùng em làm trọn mọi điều. Bắt đầu từ điều này. | I vow to see things through with you, beginning with this.
 Y | I promise to listen to every song. Even the sad ones. | Em hứa sẽ nghe mọi bài anh hát. Cả những bài buồn. | I vow to hear every song you play, even the gloomy ones.
 N | Cả phố biển vỗ tay. Gianna khóc to nhất, rồi bảo ai cũng phải vào quán ăn mì. | The whole seafront applauds. Gianna cries the loudest, then tells everyone to come to her restaurant for pasta.
 T | Pasta at Gianna's, everyone. For once, I'm the one paying. | Mời mọi người ăn mì ở quán Gianna. Lần này anh trả tiền. | Everyone's invited to Gianna's for spaghetti. This time the bill is mine.
@@ -174,17 +174,17 @@ N | Jonah xếp đồng xu thành ba cột, mỗi cột cao thấp khác nhau, n
 T {key} | Seventeen. And one button. And a ring that isn't mine. | Mười bảy. Một cái cúc. Và một chiếc nhẫn không phải của anh. | Seventeen. And one button. And a ring that isn't mine.
 ? | Jonah nhặt chiếc nhẫn lên, xoay nó trong ánh nắng. Bạn nói gì? | Jonah picks the ring up and turns it in the sun. What do you say?
 - a {pts=15 heard} | Seventeen dollars. It's a good week, Jonah. | Mười bảy đô. Một tuần tốt, Jonah. | Seventeen dollars. It's a good week, Jonah.
-> T | It's the ring that makes it good. It's Amira's mum's. I mind it for her. | Là chiếc nhẫn làm nó tốt. Nhẫn của mẹ Amira. Anh giữ giùm cô ấy. | It's the ring that makes it good. It's Amira's mum's. I mind it for her.
+> T | It's the ring that makes it good. It's Amira's mum's. I'm minding it for her. | Tuần này vui là nhờ chiếc nhẫn. Nhẫn của mẹ Amira. Anh đang giữ giùm cô ấy. | It's a good week because of the ring. It belonged to Amira's mum. I'm looking after it for her.
 - b {pts=-5 miss} | Seventy dollars! You're rich, Jonah. | Bảy mươi đô! Anh giàu rồi, Jonah. | Seventy dollars! You're rich, Jonah.
 > O:gianna | Seventeen! Seventeen, not seventy! Do I look like I pay that? | Mười bảy! Mười bảy, không phải bảy mươi! Trông tôi giống người trả vậy sao? | Seventeen! Seventeen, not seventy! Do I look like I pay that?
 > T {careful} | I made seventeen dollars. | Anh kiếm được mười bảy đô. | I made seventeen dollars.
 
-== date jonah-date-7 | Hẹn hò lần bảy: gara nhà Mia | Date seven: Mia's garage | Chiều Chủ nhật, gara nhà Mia. Cuộn băng cũ, giá để trống, một cái trống đã bị gió hỏng. Mia mở cửa cuốn lên cho hai người. | Sunday afternoon in Mia's garage. Old tape, empty shelves, a drum the weather has spoiled. Mia rolls the door up for the two of you.
+== date jonah-date-7 | Hẹn hò lần bảy: gara nhà Mia | Date seven: Mia's garage | Chiều Chủ nhật, gara nhà Mia. Cuộn băng cũ, giá để trống, một cái trống thủng mặt. Mia mở cửa cuốn lên cho hai người. | Sunday afternoon in Mia's garage. Old tape, empty shelves, a drum with a hole in its skin. Mia rolls the door up for the two of you.
 O:friend | I only said yes because you're with him. I wouldn't have let him in alone. | Tớ chỉ đồng ý vì bạn đi cùng anh ấy. Một mình anh ấy tới là tớ không cho vào. | I only said yes because you're with him. I wouldn't have let him in alone.
 O:friend | Nine gigs in here. Look at that wall. We signed it every time. | Chín buổi ở đây. Nhìn bức tường kia đi. Lần nào tụi tớ cũng ký lên. | Nine gigs in here. Look at that wall. We signed it every time.
 T | I never signed the ninth one. I didn't want it to end. | Anh chưa ký buổi thứ chín. Anh không muốn nó kết thúc. | I never signed the ninth one. I didn't want it to end.
 T | Is that the drum I broke? I'm sorry about that. | Cái trống anh làm hỏng đây à? Anh xin lỗi vụ đó. | Is that the drum I broke? I'm sorry about that.
-O:friend | I've heard him tell it his way. Hear mine. | Tớ nghe anh ấy kể theo cách của anh ấy rồi. Nghe cách của tớ đi. | I've heard him tell it his way. Hear mine.
+O:friend | I've heard him tell it his way. Now hear mine. | Tớ nghe anh ấy kể theo cách của anh ấy rồi. Nghe cách của tớ đi. | I've heard him tell it his way. Hear mine.
 T {key} | It wasn't her. It was me. I wasn't brave enough to ask her to stay. | Không phải cô ấy. Là anh. Anh không đủ can đảm xin cô ấy ở lại. | It wasn't her. It was me. I wasn't brave enough to ask her to stay.
 ? | Jonah nhìn xuống sàn. Mia nhìn lên bức tường. Cả hai chờ bạn. Bạn nói gì? | Jonah looks at the floor. Mia looks at the wall. Both of them wait for you. What do you say?
 - a {pts=20 heard} | It wasn't her? Then why did you stop talking? | Không phải do cô ấy à? Vậy sao hai người ngừng nói chuyện? | It wasn't her? Then why did you stop talking?
@@ -199,7 +199,7 @@ T | Paper Boats. Mia wrote the first verse. I wrote the second. | Paper Boats. M
 Y | Will you sing yours? Just a line. | Anh hát của anh nhé? Chỉ một câu thôi. | Will you sing yours? Just a line.
 N | Jonah hát, rất khẽ, như hát với một người không có mặt ở đó. | Jonah sings, very softly, as if to somebody who isn't there.
 N | Một chiếc thuyền giấy nhỏ, gấp từ tờ thực đơn, nằm trên bậc thềm cạnh chân anh. | A small paper boat, folded from a menu, lies on the step by his foot.
-T {key} | We'd launched them off the pier at dawn. The tide was small. We were not sure. | Tụi mình đã thả chúng từ cầu tàu lúc bình minh. Thủy triều nhỏ. Tụi mình không chắc. | We'd launched them off the pier at dawn. The tide was small. We were not sure.
+T {key} | We'd launched them off the pier at dawn. The tide was low. We weren't sure. | Tụi mình đã thả chúng từ cầu tàu lúc bình minh. Thủy triều thấp. Tụi mình không chắc. | We'd launched them off the pier at dawn. The tide was low. We were not sure.
 ? | Jonah ngừng, nhìn bạn. Bạn hỏi gì? | Jonah stops and looks at you. What do you ask?
 - a {pts=20 heard} | We'd launched them. So the boats were already gone. | Tụi mình đã thả chúng. Vậy là những chiếc thuyền đã đi rồi. | We'd launched them. So the boats were already gone.
 > T@moved | Already gone. Yes. That's the whole verse. You heard it. | Đi rồi. Ừ. Cả đoạn là vậy. Em nghe ra rồi. | Already gone. Yes. That's the whole verse. You heard it.
@@ -218,11 +218,11 @@ T {key} | Five to nine. Not five past. If we miss it, we miss her. | Chín giờ
 > T | Five to nine. Right. I'll carry the guitar. You carry me. | Chín giờ kém năm. Phải rồi. Anh mang đàn. Em mang anh. | Five to nine. Right. I'll carry the guitar. You carry me.
 - b {pts=-5 miss} | Five past nine. We've got plenty of time. | Chín giờ năm phút. Còn dư thời gian. | Five past nine. We've got plenty of time.
 > T@worried | To. Five to. We've got twelve minutes, not twenty. Run. | Kém. Chín giờ kém năm. Còn mười hai phút, không phải hai mươi. Chạy đi. | To. Five to. We've got twelve minutes, not twenty. Run.
-> T@worried {careful} | It's five to nine. | Bây giờ là chín giờ kém năm. | It's five to nine.
+> T@worried {careful} | It's at five to nine. | Bài đó lên lúc chín giờ kém năm. | The song's on at five to nine.
 
 == date jonah-date-10 | Hẹn hò lần mười: ống tay áo | Date ten: the sleeve | Chín giờ kém năm ở quán Bo. Mia lên sân khấu hát bài bốn mươi hai. Jonah ngồi cạnh cửa, tay nắm quai đàn. Cửa sau ngay sau lưng anh. | Five to nine at Bo's. Mia takes the stage to sing forty-two. Jonah sits by the door, one hand on the guitar strap. The back exit is right behind him.
 N | Mia hát hết bài. Bo cầm micro, giọng vang cả phòng. | Mia sings the song through. Bo takes the microphone, his voice booming across the room.
-O:bo | Anyone want to sing with her? A duet? Come on, there's a free spot. | Ai muốn song ca với cô ấy không? Hay lắm đó. Còn một chỗ trống. | Anyone want to sing with her? A duet? Come on, there's a free spot.
+O:bo | Anyone want to sing with her? A duet? Come on, there's a free spot. | Ai muốn hát với cô ấy không? Song ca nhé? Lên đi, còn một chỗ trống. | Anyone want to sing with her? A duet? Come on, there's a free spot.
 T | That's her. That's forty-two. Same hair, same shoes, same song. | Là cô ấy. Là bài bốn mươi hai. Cùng mái tóc, cùng đôi giày, cùng bài hát. | That's her. That's forty-two. Same hair, same shoes, same song.
 N | Cả phòng vỗ tay. Jonah không vỗ. Hai tay anh đang giữ chặt quai đàn. | The whole room applauds. Jonah doesn't. Both his hands are gripping the guitar strap.
 T {key} | I haven't walked up there in eight years. Not once. | Anh chưa bước lên đó suốt tám năm. Chưa một lần. | I haven't walked up there in eight years. Not once.
@@ -234,7 +234,7 @@ T {key} | I haven't walked up there in eight years. Not once. | Anh chưa bướ
 > T | Haven't. I haven't walked up there. I said haven't. | Chưa. Anh chưa bước lên đó. Anh nói là chưa. | Haven't. I haven't walked up there. I said haven't.
 > T {careful} | I haven't walked up there in eight years. | Anh chưa bước lên đó suốt tám năm. | I haven't walked up there in eight years.
 - c {pts=0 act=leave} | Then let's go. You don't have to do this. | Vậy mình đi thôi. Anh không phải làm vậy. | Then let's go. You don't have to do this.
-> T@sad | Thanks. Back door. I'll carry you out. | Cảm ơn em. Cửa sau. Anh đưa em ra. | Thanks. Back door. I'll carry you out.
+> T@sad | Thanks. Back door. I'll walk you out. | Cảm ơn em. Cửa sau. Anh đưa em ra. | Thanks. Back door. I'll see you out.
 > N | Cánh cửa sau đóng lại. Phía sau lưng hai người, Mia vẫn đứng đó, chiếc micro trên tay. | The back door swings shut. Behind the two of you, Mia is still standing there, the microphone in her hand.
 
 == date jonah-date-11 | Hẹn hò lần mười một: trang cuối | Date eleven: the last page | Sáng hôm sau, bậc thềm quán Gianna. Jonah xé một trang giấy khỏi cuốn sổ và đưa cho bạn, không nhìn bạn. | The next morning on the step outside Gianna's. Jonah tears a page from his notebook and hands it to you without looking at you.
@@ -259,7 +259,7 @@ T {key} | The nineteenth. Not the ninth. A Thursday. I checked it twice. | Ngày
 ? | Jonah nhìn vòng đỏ trên tờ lịch. Mia nhìn bạn. Bạn nói gì? | Jonah looks at the red ring on the calendar. Mia looks at you. What do you say?
 - a {pts=20 heard} | The nineteenth. I'll mark it. We'll all be there. | Ngày mười chín. Em ghi lại. Cả ba mình sẽ ở đó. | The nineteenth. I'll mark it. We'll all be there.
 > O:friend | The nineteenth. Eight years late, but not a day later. | Ngày mười chín. Trễ tám năm, nhưng không trễ thêm ngày nào. | The nineteenth. Eight years late, but not a day later.
-- b {pts=-5 miss} | The ninth? That's this Thursday. We're not ready. | Ngày chín á? Là thứ Năm này. Tụi mình chưa sẵn sàng. | The ninth? That's this Thursday. We're not ready.
+- b {pts=-5 miss} | The ninth? That's today. We're not ready. | Ngày chín á? Là hôm nay mà. Tụi mình chưa sẵn sàng. | The ninth? But that's today. We're not ready.
 > T | Nineteenth. The nineteenth, not the ninth. Ten days to practise. | Mười chín. Ngày mười chín, không phải ngày chín. Còn mười ngày để tập. | Nineteenth. The nineteenth, not the ninth. Ten days to practise.
 > T {careful} | The nineteenth. | Ngày mười chín. | The nineteenth.
 
@@ -268,10 +268,10 @@ T | I went out the back door. You went with me. I'm sorry. | Anh đi ra cửa sa
 Y | Don't be sorry. We weren't ready. | Đừng xin lỗi. Mình chưa sẵn sàng thôi. | Don't be sorry. We weren't ready.
 Y | You were scared. That's all right. | Anh sợ. Không sao đâu. | You were scared. That's all right.
 N | Một con bồ câu đáp xuống bậc thềm, nhìn hai người rồi lững thững đi tiếp. | A pigeon lands on the step, studies the two of you, and strolls on.
-T {key} | I wasn't. But I'd like to be. That's new. | Anh chưa sẵn sàng. Nhưng anh muốn sẵn sàng. Điều đó là mới. | I wasn't. But I'd like to be. That's new.
+T {key} | I wasn't ready. But I'd like to be. That's new. | Anh chưa sẵn sàng. Nhưng anh muốn sẵn sàng. Điều đó là mới. | I wasn't. But I'd like to be. That's new.
 ? | Jonah nhặt một đồng xu từ bậc thềm, xoay nó trên đầu ngón tay. Bạn nói gì? | Jonah picks a coin off the step and spins it on his fingertip. What do you say?
 - a {pts=20 heard} | You weren't ready. But you'd like to be. | Anh chưa sẵn sàng. Nhưng anh muốn. | You weren't ready. But you'd like to be.
-> T@moved | Weren't. Wasn't. I'd like to. Say it with me. Next Thursday. | Chưa. Chưa. Anh muốn. Nói cùng anh. Thứ Năm tới. | Weren't. Wasn't. I'd like to. Say it with me. Next Thursday.
+> T@moved | I'd like to be. Yes. Say it with me. Next Thursday. | Anh muốn sẵn sàng. Ừ. Nói cùng anh đi. Thứ Năm tới. | I want to be ready. Yes. Say it with me. Next Thursday.
 - b {pts=-5 miss} | You were ready? Then why did we leave? | Anh sẵn sàng à? Vậy sao mình bỏ đi? | You were ready? Then why did we leave?
 > T | Wasn't. I wasn't ready. I'd like to be, though. | Chưa. Anh chưa sẵn sàng. Nhưng anh muốn. | Wasn't. I wasn't ready. I'd like to be, though.
 > T {careful} | I wasn't ready. | Anh chưa sẵn sàng. | I wasn't ready.
@@ -280,8 +280,8 @@ T {key} | I wasn't. But I'd like to be. That's new. | Anh chưa sẵn sàng. Nh�
 O:friend | This one's been owed for eight years. Ladies and gentlemen, Jonah. | Bài này nợ tám năm rồi. Thưa quý vị, Jonah. | This one's been owed for eight years. Ladies and gentlemen, Jonah.
 T | The thirteenth gig. We'd launched them off the pier at dawn. | Buổi diễn thứ mười ba. Tụi mình đã thả chúng từ cầu tàu lúc bình minh. | The thirteenth gig. We'd launched them off the pier at dawn.
 N | Mia hát đoạn một, Jonah hát đoạn hai, và lần đầu tiên sau tám năm, hai giọng gặp nhau ở giữa. | Mia sings the first verse, Jonah sings the second, and for the first time in eight years the two voices meet in the middle.
-T | That's the end of it. A proper ending. And the next one's for you. | Hết bài rồi. Một đoạn kết đúng nghĩa. Và bài tiếp theo là cho em. | That's the end of it. A proper ending. And the next one's for you.
-Y | Yes, Jonah. I heard every word. | Có, Jonah. Em nghe từng chữ. | Yes, Jonah. I heard every word.
+T | That's the end of it. A proper ending. The next one's for you. Marry me? | Hết bài rồi. Một đoạn kết đúng nghĩa. Bài tiếp theo là cho em. Lấy anh nhé? | That's the end of it. A proper ending. The next one's for you. Will you marry me?
+Y | Yes, Jonah. I heard every word. | Đồng ý, Jonah. Em nghe từng chữ. | Yes, Jonah. I heard every word.
 
 == later jonah-proposal-later | Chiếc mũ còn trống | The Hat Is Still Empty | Chiều tà ở quảng trường chợ. Chiếc nhẫn vẫn nằm trong mũ của Jonah, giữa mấy đồng xu lẻ. Anh chưa chạm vào nó. | Dusk in the market square. The ring still lies in Jonah's hat among the loose coins. He hasn't touched it.
 T | I owe somebody a gig. Until I play it, I can't say yes to anything. | Anh nợ một người một buổi diễn. Khi nào chưa chơi, anh chưa thể nói đồng ý với gì cả. | I owe somebody a gig. Until I play it, I can't say yes to anything.
@@ -298,13 +298,13 @@ N | Trên sân khấu, một cô gái run run bắt đầu hát một bài cũ, 
 T@worried {key} | I'm not leaving. I didn't want you to think I was. | Anh không đi. Anh không muốn em nghĩ là anh đi. | I'm not leaving. I didn't want you to think I was.
 ? | Jonah đặt cây đàn lên đầu gối nhưng không đàn. Bạn nói gì? | Jonah rests the guitar on his knees but does not play. What do you say?
 - a {pts=15 heard} | You're not leaving? Then stay and play. | Anh không đi à? Vậy ở lại đàn đi. | You're not leaving? Then stay and play.
-> T | Staying. I'll play the second verse. Not tonight's. Next Thursday's. | Ở lại. Anh sẽ đàn đoạn hai. Không phải tối nay. Thứ Năm tới. | Staying. I'll play the second verse. Not tonight's. Next Thursday's.
+> T | Staying. I'll play the second verse. Not tonight. Next Thursday. | Ở lại. Anh sẽ đàn đoạn hai. Không phải tối nay. Thứ Năm tới. | Staying. I'll play the second verse. Not tonight. Next Thursday.
 > T {if=jonah-mend-1-a} | Ask me again soon. The door's open. | Sớm hỏi lại anh nhé. Cửa đang mở. | Ask me again soon. The door's open.
 - b {pts=-5 miss} | You're leaving? Now? | Anh đi à? Ngay bây giờ? | You're leaving? Now?
 > T@worried | Not. I'm not leaving. I said not. | Không. Anh không đi. Anh nói là không. | Not. I'm not leaving. I said not.
 > T@worried {careful} | I'm not leaving. | Anh không đi. | I'm not leaving.
 
-== mend jonah-mend-2 | Mười phút trước bảy giờ | Ten to Seven | Chiều ở cầu tàu. Bảy giờ kém mười. Jonah và Mia mang cây đàn tới thử âm, nhưng Mia đứng cách xa anh một quãng. | Afternoon on the pier. Ten to seven. Jonah and Mia have brought their guitars for a sound check, but Mia stands a good distance from him.
+== mend jonah-mend-2 | Mười phút trước bảy giờ | Ten to Seven | Chiều ở cầu tàu. Sáu rưỡi. Jonah và Mia mang cây đàn tới thử âm, nhưng Mia đứng cách xa anh một quãng. | Afternoon on the pier. Half past six. Jonah and Mia have brought their guitars for a sound check, but Mia stands a good distance from him.
 T | The gig's at ten to seven. Not seven. Bo moved it. | Buổi diễn là bảy giờ kém mười. Không phải bảy giờ. Bo dời rồi. | The gig's at ten to seven. Not seven. Bo moved it.
 O:friend | You haven't practised the second verse. I can hear it. | Cậu chưa tập đoạn hai. Tớ nghe ra được. | You haven't practised the second verse. I can hear it.
 Y | Is Mia still angry with you? | Mia còn giận anh không? | Is Mia still angry with you?
@@ -319,7 +319,7 @@ T {key} | Ten to seven. If we're late, the tide's out and the boats won't float.
 > T@worried {careful} | The gig's at ten to seven. | Buổi diễn là bảy giờ kém mười. | The gig's at ten to seven.
 
 == daily jonah-daily-9 | Cây đàn cũ của Mia | Mia's Old Guitar | Chiều ở quảng trường chợ. Jonah mở một hộp đàn đã lâu không ai chạm vào, mùi gỗ cũ bay ra. | Afternoon in the market square. Jonah opens a guitar case nobody has touched for a long time, and a smell of old wood drifts out.
-T | Mia left it in the garage. She said keep it. I never could. | Mia để nó trong gara. Cô ấy bảo giữ lấy. Anh chưa bao giờ giữ nổi. | Mia left it in the garage. She said keep it. I never could.
+T | Mia left it in the garage. She said play it. I never could. | Mia để nó trong gara. Cô ấy bảo cứ đàn đi. Anh chưa bao giờ đàn nổi. | Mia left it in the garage. She told me to play it. I never managed to.
 Y | Play it now. | Đàn nó đi anh. | Play it now.
 T | Out of tune. Of course it is. Eight years. | Lệch tông. Dĩ nhiên rồi. Tám năm mà. | Out of tune. Of course it is. Eight years.
 
@@ -329,14 +329,14 @@ T | Everyone can tell. I'm a very quiet man with a very loud face. | Ai cũng bi
 Y | Good. It means you're not hiding. | Tốt. Nghĩa là anh không giấu. | Good. It means you're not hiding.
 
 == daily jonah-daily-11 | Chữ ký trên tường | Signatures on the Wall | Gara nhà Mia, sáng sớm. Jonah đứng trước bức tường đầy chữ ký, cây bút dạ trên tay. | Mia's garage at dawn. Jonah stands before the wall of signatures, a marker in his hand.
-T | Twelve names. I never signed the last. Today I'm signing it. | Mười hai cái tên. Anh chưa ký buổi cuối. Hôm nay anh ký. | Twelve names. I never signed the last. Today I'm signing it.
+T | Nine gigs. I never signed the last one. Today I'm signing it. | Chín buổi diễn. Buổi cuối anh chưa ký. Hôm nay anh ký. | Nine shows. I never signed the last. Today I'm signing it.
 Y | Sign it big. | Ký thật to đi anh. | Sign it big.
 T | Small. I want to be the one who finishes things quietly. | Nhỏ thôi. Anh muốn là người làm xong mọi thứ một cách lặng lẽ. | Small. I want to be the one who finishes things quietly.
 
 == daily jonah-daily-12 | Bài về chiếc mũ | The Hat Song | Chạng vạng, Jonah ngồi bên cầu tàu, hát một bài ngắn với chiếc mũ úp trên đầu gối. | At dusk Jonah sits on the pier and sings a short song with the hat upturned on his knee.
 T | Don't clap. It isn't finished. It's about the ring. | Đừng vỗ tay. Nó chưa xong. Là bài về chiếc nhẫn. | Don't clap. It isn't finished. It's about the ring.
 Y | Whose ring? | Nhẫn của ai? | Whose ring?
-T | Yours, I hope. Soon. If I can find a rhyme for yes. | Của em, anh hy vọng. Sớm thôi. Nếu anh tìm được vần cho chữ có. | Yours, I hope. Soon. If I can find a rhyme for yes.
+T | Yours. Who else's? I just need a rhyme for yes. | Của em. Còn của ai nữa? Anh chỉ còn thiếu một vần cho chữ có. | Yours, of course. All I'm missing is a rhyme for yes.
 
 == story jonah-story-1 | Buổi diễn đầu tiên trong nhà | The First Gig at Home | Một buổi tối trong căn nhà mới. Jonah kê hai cái ghế đối diện nhau trong phòng khách, cây đàn dựa vào tường. | An evening in the new home. Jonah sets two chairs facing each other in the living room, the guitar leaning against the wall.
 T | Gig number fourteen. One seat for the audience. One for the band. | Buổi diễn thứ mười bốn. Một ghế cho khán giả. Một ghế cho ban nhạc. | Gig number fourteen. One seat for the audience. One for the band.
@@ -369,6 +369,6 @@ Y | Is that Paper Boats? | Có phải Paper Boats không? | Is that Paper Boats?
 T | A new bridge for it. Mia's idea. I'll play it for you on Thursday. | Một đoạn chuyển mới. Ý của Mia. Anh sẽ đàn cho em nghe thứ Năm. | A new bridge for it. Mia's idea. I'll play it for you on Thursday.
 
 == phone jonah-phone-6 | Chuyến xe số chín | The Number Nine Bus | Chiều muộn, bạn gọi từ bến xe thị trấn. Jonah ở quảng trường chợ, giữa tiếng ồn của phiên chợ cuối. | Late afternoon, you ring from the town bus stop. Jonah is in the market square amid the noise of the last stalls.
-Y | I'm on the nine. Do you want anything from town? | Em đang ở xe số chín. Anh muốn gì từ thị trấn không? | I'm on the nine. Do you want anything from town?
+Y | I'm about to get the nine. Do you want anything from town? | Em sắp lên xe số chín. Anh muốn gì từ thị trấn không? | I'm getting on the nine now. Do you want anything from town?
 T | Strings. A new set. And your face when you get here. | Dây đàn. Một bộ mới. Và gương mặt em khi em tới. | Strings. A new set. And your face when you get here.
 T | I'll save you a plate. Gianna's making the one with extra cheese. | Anh để dành cho em một đĩa. Gianna đang làm món nhiều phô mai. | I'll save you a plate. Gianna's making the one with extra cheese.
