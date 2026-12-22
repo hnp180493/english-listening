@@ -477,7 +477,7 @@ function TheirBubble({ msg, name, picking, log, onPicking, onReact, children }: 
           className="chat-bubble is-pickable"
           lang="en"
           data-copy={msg.text}
-          // (words selected to copy, by a drag or a long press, are no tap)
+          // (words selected with the mouse are no tap; a long press copies and its click is swallowed: ./longPress)
           onClick={() => window.getSelection()?.isCollapsed !== false && toggle()}
         >
           {msg.text}

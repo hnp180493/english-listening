@@ -119,8 +119,7 @@ ends both.
 
 ## 7. Numbers that are guesses
 
-`BAD_DATE_DAYS` (3 story days, hurt only on the first: at most one game day, about 14 minutes of play). Every duration, strength, patience factor and bonus above, the ten minutes after a wrong word, the rhythm of the texts.
-Every duration, strength, patience factor and bonus above, the wait after a wrong word, the rhythm of the texts.
+`BAD_DATE_DAYS` (3 story days, hurt only on the first: at most one game day, about 14 minutes of play). Every duration, strength, patience factor and bonus above, the wait after a wrong word, the rhythm of the texts.
 
 ## 8. Missing faces
 

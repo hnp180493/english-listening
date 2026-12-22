@@ -101,7 +101,7 @@ review cards (taken as done).
 Three changes, each measured with the same learners and the same seed. The targets are a judgement: docs/town.md §53.
 
 **A right answer in a Westbay scene pays 4 xu the first time and 2 when a re-listen is due** (`city.ts` `CITY_XU` 2 → 4,
-`CITY_AGAIN_XU` 1 → 2), for finding 2:
+`CITY_AGAIN_XU` 1 → 2), for finding 2 (kept by the owner, 2026-12-22: "Giữ 4/2"):
 
 | 30 minutes, 75 % | before | after |
 |---|---|---|

@@ -439,7 +439,7 @@ AI có thể kết thúc luôn cuộc trò chuyện mà không cần trả lời
 they are content of the chat, as in the bubbles (the design system's "no emoji as icons" is about the app's own controls; the button
 that opens the row is a lucide icon). A chip sits on the lower corner of the bubble.
 
-**The learner reacts:** a tap on a person's bubble opens the row (`features/chat/Reactions.tsx`; a long press still selects words to copy); with a mouse or
+**The learner reacts:** a tap on a person's bubble opens the row (`features/chat/Reactions.tsx`; on a phone a long press copies the text instead, §3); with a mouse or
 the keyboard also the small button beside it (seen on hover and focus). Arrows move, Enter picks, Esc closes only the row. The one
 that is on takes it off. It is only stored: NO AI request. The next message's request tells it (`reactionLines`: "Nam put ❤️ on
 your text …, since their last message"), once, with the first message after it, and the person may pick it up or not.
