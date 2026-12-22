@@ -95,3 +95,39 @@ They live in React components; the simulator copies them, each marked `COMPONENT
 Not played at all: Nhắn tin (needs an AI key), fines, the hospital and the car (3D only), walking (0.4 minute a thing),
 break-ups and divorce, a second person courted at the same time, a learner who pins the speech level, the farm's real
 review cards (taken as done).
+
+## 4. What was changed
+
+Two changes, each measured with the same learners and the same seed. The targets are a judgement: docs/town.md §53.
+
+**A right answer in a Westbay scene pays 4 xu the first time and 2 when a re-listen is due** (`city.ts` `CITY_XU` 2 → 4,
+`CITY_AGAIN_XU` 1 → 2), for finding 2:
+
+| 30 minutes, 75 % | before | after |
+|---|---|---|
+| a Westbay talk / chapter / outing, xu a minute | 1.2 / 1.4 / 0.5 | 2.3 / 2.7 / 1.2 |
+| courting Tess: xu/day in week 1, after; lots done | 65, 73; day 12 | 91, 82; day 9 |
+| Claire | 72, 71; day 11 | 80, 75; day 10 |
+| Priya | 78, 72; day 10 | 84, 79; day 10 |
+| Amira | 71, 74; day 11 | 95, 80; day 10 |
+| courting Emma: xu/day in week 1, after | 117, 85 | 119, 88 |
+| working in Westbay: xu/day in week 1, after | 107, 135 | 119, 140 |
+
+The scenes are heard for the first time once, so it cannot be farmed: over 30 days those scenes paid 28 to 254 xu more. Runs differ by
+their dice too: one woman's first date or wedding moved by a day or more either way (Amira's wedding from day 15 to 19).
+
+**A confession in Westbay waits for their first talk** (`lifeStore.ts` `untoldOf`; the town's rule since 2026-12-16, now
+there too), for finding 1. Before: eight hearts and a bouquet were enough. After: "Nghe hết tập 1 của Claire trước đã" until
+`ct-claire-1` was heard. Somebody already together, or an ex, is not asked. Pinned in `lifeStore.westbay.test.ts`, with a
+test that everybody of Westbay who can be courted has that talk and it can be reached.
+
+## 5. What was not changed, and why
+
+- **The daily tasks and the titles (3, 4).** Counting Westbay's lines needs a new rule and new words on the cards, not a
+  number; moving the titles' thresholds would take a title away from somebody who has it.
+- **Sleeping (5)**, two dates a day, hearts that rise fast: the owner chose game days for love on 2026-12-19 and accepted
+  faster hearts. A wedding in four evenings is only for somebody who already has the house.
+- **The café's patience (6)**: the reaction time is a pure guess; it needs a person.
+- **The speech level (7)** does what it was built for, and the learner can pin it.
+- **The deposit (8)**: three days of saving before the biggest job reads as a story, not as a wall.
+- **Prices, job pay, presents, the ring**: every one lands inside the targets.
