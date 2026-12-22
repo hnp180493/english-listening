@@ -774,9 +774,10 @@ function factNotes(ids: readonly FactId[]): TownFactNote[] {
 
 /**
  * Every line of `episode` as said now in `progress` (facts known, choices made), with its meanings. The line whose
- * base is `typedBase` is typed (./typing) when what it says now has a gap.
+ * base is `typedBase` is typed (./typing) when what it says now has a gap. `withChoices` false: the lines without their
+ * meanings to choose from (the dear part).
  */
-export function episodeTurns(episode: StoryEpisode, progress: TownProgress, typedBase: string | null = null, gold: { rel: GoldRelation; preview: boolean; picks: ReadonlyMap<string, string> } | null = null): TownEpisodeTurn[] {
+export function episodeTurns(episode: StoryEpisode, progress: TownProgress, typedBase: string | null = null, gold: { rel: GoldRelation; preview: boolean; picks: ReadonlyMap<string, string> } | null = null, withChoices = true): TownEpisodeTurn[] {
   // a golden episode: the relation, and the options picked (a preview knows only this run's), give the lines that are there
   const chosen = (id: string): string | null => (gold ? (gold.picks.get(id) ?? (gold.preview ? null : (choiceOf(progress, id)?.o ?? null))) : (choiceOf(progress, id)?.o ?? null));
   const data = gold ? (goldDataProvider?.() ?? null) : null;
@@ -795,7 +796,7 @@ export function episodeTurns(episode: StoryEpisode, progress: TownProgress, type
     const typing = !pick && typedBase !== null && r.base === typedBase ? typingTask(line.text) : null;
     return {
       line,
-      choices: pick || r.narration || r.ask ? { options: [], answer: 0 } : storyChoices(r.id, episode, choiceSeed(progress, r.id)),
+      choices: !withChoices || pick || r.narration || r.ask ? { options: [], answer: 0 } : storyChoices(r.id, episode, choiceSeed(progress, r.id)),
       who: r.who,
       speaker: r.narration || r.ask ? '' : speakerName(r.who, episode.placeId, episode.guests),
       base: r.base,
@@ -814,7 +815,7 @@ export function episodeTurns(episode: StoryEpisode, progress: TownProgress, type
  */
 function episodeTypedBase(episode: StoryEpisode, progress: TownProgress, mode: EpisodeMode): string | null {
   if (mode !== 'new') return null;
-  const turns = episodeTurns(episode, progress);
+  const turns = episodeTurns(episode, progress, null, null, false);
   const seed = turns.reduce((sum, t) => sum + choiceSeed(progress, t.line.id), 0) + (episodeProgress(progress, episode.id)?.stage ?? 0);
   const i = typedIndex(
     episode.id,

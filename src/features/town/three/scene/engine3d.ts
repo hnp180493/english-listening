@@ -3,7 +3,7 @@
 // the overlay canvas (name tags, bubbles, emotes, particles in screen pixels, engine/draw/overlay.ts) and the sky
 // canvas behind, and offers what the page asks of its stage (engine/stage.ts TownStageHandle) through TownStage3D.
 
-import { ACESFilmicToneMapping, BufferGeometry, Color, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, RingGeometry, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
+import { ACESFilmicToneMapping, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Raycaster, RingGeometry, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Object3D, type Texture } from 'three';
 import { prefersReducedMotion } from '../../../../core/motion';
 import { collidersIn, findPath, nearestWalkable, onDeck, onLand, walkable } from '../../../../core/town/map';
 import { wayFromHere } from '../../engine/guideWay';
@@ -35,8 +35,10 @@ import { hiddenFromCamera, meetSpot } from '../../engine/meetSpot';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
 import { setDressPace } from '../chars/dressPace';
+import { whileDrawing } from '../chars/lean';
 import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarView, setAvatarWarmUp } from '../chars/vrmPeople';
-import { lighterMotion, motionFor, type PeopleLod } from '../detail';
+import { lighterMotion, motionFor, OFF_EVERY, type PeopleLod } from '../detail';
+import { InPicture } from './inPicture';
 import { weddingRoles } from '../chars/wedding';
 import { hasOutfit, type SceneOutfit } from '../chars/outfits';
 import { pairDrive, type PairDrive, type PairPose } from '../chars/pairPose';
@@ -179,6 +181,7 @@ const RETRY_SECONDS = 1.2;
 const STAY_INSIDE = [3, 8] as const;
 /** Work done in one go while the town is prepared, before the next frame is let through (ms). */
 const BOOT_SLICE_MS = 30;
+/** The same for the sea and the mountains, made while the town is on the screen (ms a frame). */
 /** Rooms kept made after a visit (the café's, made while the town loads, is one of them until three others were used). */
 export const ROOMS_KEPT = 3;
 
@@ -280,6 +283,8 @@ interface Person {
   /** Casts a shadow (the detail's shadowPeople nearest do), and when that was last put on its meshes (engine s). */
   cast?: boolean;
   castAt?: number;
+  /** Nothing of them was in the last picture, nor their shadow (scene/inPicture.ts). */
+  out?: boolean;
 }
 
 /** Walking starts above this pace and ends below WALK_OFF held for WALK_OFF_TIME (tiles/s, s). */
@@ -853,6 +858,15 @@ export class TownEngine3D {
       }
       await nextFrame();
       if (!this.running) return;
+      // (the café, the first room there is, made while the card covers it: at once it is 140 ms, and made in idle time
+      // it was a stop just as the learner set off: docs/town.md §52. warmRooms compiles it)
+      this.roomSet('cafe');
+      await nextFrame();
+      if (!this.running) return;
+      // the sea, the mountains and the clouds, behind the card too: the first picture the learner sees has them
+      if (!(await this.madeBackdrop(nextFrame))) return;
+      await nextFrame();
+      if (!this.running) return;
       await this.precompile();
       if (!this.running) return;
       await this.firstDraws(this.town.scene, this.camera, nextFrame);
@@ -922,25 +936,45 @@ export class TownEngine3D {
     this.warmHandle = w.requestIdleCallback ? w.requestIdleCallback(go, { timeout: 4000 }) : window.setTimeout(go, 1200);
   }
 
+  /** Kept as long as the stage: a program goes with the last material that uses it. */
+  private readonly warmMats: MeshBasicMaterial[] = [];
+
   /**
    * Compile every shader the town will need, also those of things shown only later (the goal ring, the hovered
    * square, a house under the pointer or faded in front of the player, the windows of a place built later), so the
    * first click, hover or purchase never waits for the graphics driver.
    */
   private async precompile(): Promise<void> {
+    // (asked for once here, while nothing waits: asked by the first picture sent to the GPU, the driver finished all it
+    // had to draw first, 120 ms in one frame)
+    this.renderer.capabilities.getMaxAnisotropy();
     const warm = new Group();
     const geo = new BufferGeometry();
     geo.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0], 3));
     geo.setAttribute('normal', new Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
     geo.setAttribute('color', new Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
     const m = this.town.mats;
-    for (const mat of [m.std, m.hot, m.faded, m.glass(0), m.glass(1), m.bulb, m.water, m.sway, m.tree, m.halo]) {
-      const mesh = new Mesh(geo, mat);
+    const put = (mesh: Mesh): void => {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;
       warm.add(mesh);
-    }
+    };
+    for (const mat of [m.std, m.hot, m.faded, m.glass(0), m.glass(1), m.bulb, m.water, m.sway, m.tree, m.halo]) put(new Mesh(geo, mat));
+    // the traffic's cars, their lights and lamps, the dents and the smoke of a worn car (each was compiled in the frame it
+    // first showed: 200 ms at the wheel, docs/town.md §52)
+    put(new InstancedMesh(geo, m.stdMany, 1));
+    if (this.warmMats.length === 0) this.warmMats.push(new MeshBasicMaterial({ toneMapped: false }), new MeshBasicMaterial({ toneMapped: false }), new MeshBasicMaterial({ toneMapped: false }), new MeshBasicMaterial(), new MeshBasicMaterial({ transparent: true, depthWrite: false }));
+    const [many, tinted, ...single] = this.warmMats;
+    put(new InstancedMesh(geo, many, 1));
+    const bulbs = new InstancedMesh(geo, tinted, 1);
+    bulbs.setColorAt(0, new Color());
+    put(bulbs);
+    for (const mat of single) put(new Mesh(geo, mat));
+    // the birds and everybody's umbrellas, there from the start and shown by their own update
+    this.birds ??= new Birds(m.stdMany);
+    this.umbrellas ??= new Umbrellas();
+    this.town.scene.add(this.birds.mesh, this.umbrellas.mesh);
     const shown = [this.goalMesh.visible, this.hoverMesh.visible];
     this.goalMesh.visible = this.hoverMesh.visible = true;
     this.town.scene.add(warm);
@@ -955,13 +989,35 @@ export class TownEngine3D {
     geo.dispose();
   }
 
+  private frameWaits: (() => void)[] = [];
+
+  /**
+   * Right after the next picture of the town, before the browser shows it: the one moment something else may be drawn
+   * into its canvas. In a screen frame the town skips (30 pictures a second at the lower levels) the canvas is empty,
+   * and anything drawn into it, one pixel too, puts it on the screen like that: a blank flash.
+   */
+  private afterFrame(): Promise<void> {
+    return this.running ? new Promise<void>((done) => this.frameWaits.push(done)) : Promise.resolve();
+  }
+
+  private frameDrawn(): void {
+    if (this.frameWaits.length === 0) return;
+    const waits = this.frameWaits;
+    this.frameWaits = [];
+    for (const done of waits) done();
+  }
+
+  /** warmRooms ran (once a stage). */
+  private roomsWarm = false;
+
   /**
    * Every room has the same light rig (three/interiors/build.ts finish): the café's room (made for it and kept) is
    * drawn once with a person and a pet while the loading card shows, so their shaders under those lights, the shadow
    * pass's and the room's buffers are ready and the dip into the first room is not held dark while the driver works.
    */
   private async warmRooms(): Promise<void> {
-    if (this.rooms.has('cafe')) return;
+    if (this.roomsWarm) return;
+    this.roomsWarm = true;
     const set = this.roomSet('cafe');
     // (a talk opened by a link may already be in the café: its room goes back where it was afterwards)
     const home = set.root.parent;
@@ -974,6 +1030,14 @@ export class TownEngine3D {
     shade(pet.root);
     pet.root.position.set(set.guest.x + 0.3, 0, set.guest.z + 0.3);
     scene.add(who.root, pet.root);
+    // (a talk that took the café's room meanwhile keeps it)
+    const giveBack = () => {
+      who.dispose();
+      pet.dispose();
+      if (set.root.parent !== scene) return;
+      set.root.removeFromParent();
+      if (home) home.add(set.root);
+    };
     const cam = new PerspectiveCamera(set.shot.fov, 16 / 9, 0.05, 120);
     cam.position.set(...set.shot.position);
     cam.lookAt(...set.shot.target);
@@ -982,31 +1046,24 @@ export class TownEngine3D {
     } catch {
       // compiled on the draw below then
     }
+    await this.afterFrame();
     // gone meanwhile (the page left), or a room came up: nothing to draw any more
     if (!this.running || this.room) {
-      who.dispose();
-      pet.dispose();
-      set.root.removeFromParent();
-      if (home) home.add(set.root);
+      giveBack();
       return;
     }
     // drawn into one pixel of the canvas (the town's next frame draws over it), a few materials at a time: the same
     // shaders as on the screen (a render target would get others), the shadow pass's too, and the room's buffers
     try {
-      await this.firstDraws(scene, cam, () => new Promise<void>((done) => requestAnimationFrame(() => done())), () => !this.running || !!this.room || set.root.parent !== scene);
+      await this.firstDraws(scene, cam, () => this.afterFrame(), () => !this.running || !!this.room || set.root.parent !== scene);
     } finally {
-      who.dispose();
-      pet.dispose();
-      // (a talk that took the café's room meanwhile keeps it)
-      if (set.root.parent === scene) {
-        set.root.removeFromParent();
-        if (home) home.add(set.root);
-      }
+      giveBack();
     }
   }
 
   stop(): void {
     this.running = false;
+    this.frameDrawn();
     this.gfxOff?.();
     this.gfxOff = null;
     if (this.warmHandle) {
@@ -1037,6 +1094,8 @@ export class TownEngine3D {
     this.rides = [];
     this.birds?.dispose();
     this.umbrellas?.dispose();
+    for (const mat of this.warmMats) mat.dispose();
+    this.warmMats.length = 0;
     this.birds = null;
     lastPlayerTile.set(this.world.rows, { ...this.sim.player.tile });
     for (const p of this.people.values()) p.ch.dispose();
@@ -2022,7 +2081,7 @@ export class TownEngine3D {
       wearRide: (damage) => this.wearRide(damage),
       scuffRide: () => this.scuffRide(),
       inRoom: () => !!this.room,
-      posing: () => ({ x: this.target.x, y: this.target.z, reach: this.reach, fullD2: this.fullD2, farEvery: this.still ? 1 : this.motion.farEvery, springs: this.motion.springs }),
+      posing: () => ({ x: this.target.x, y: this.target.z, reach: this.reach, fullD2: this.fullD2, farEvery: this.still ? 1 : this.motion.farEvery, springs: this.motion.springs, misses: (x, y) => this.picture.misses(x, this.town.lift(x, y), y) }),
       hidePlayer: (on) => {
         this.playerAboard = on;
       },
@@ -2261,6 +2320,8 @@ export class TownEngine3D {
       // neck to nowhere, owner 2026-12-19); hanging at rest on a horse nobody rides
       if (r.kind === 'horse' && r.mesh.visible) {
         const ch = i === this.riding && me ? (me.ch as Partial<Character3DPlus>) : null;
+        // (a horse standing somewhere out of the picture: its reins hang as they did)
+        if (!ch && this.picture.misses(r.mesh.position.x, r.mesh.position.y, r.mesh.position.z)) return;
         if (ch?.rideHolds) ch.rideHolds(this.holds);
         updateTack(r.mesh, ch?.rideHolds ? this.holds : null);
       }
@@ -2455,6 +2516,7 @@ export class TownEngine3D {
   /** Start a one-shot now. */
   private startShot(p: Person, anim: CharAction): void {
     p.pending = null;
+    this.catchUp(p);
     p.ch.setAction(anim);
     p.action = anim;
     p.oneShot = this.t + p.ch.actionDuration(anim);
@@ -3064,10 +3126,7 @@ export class TownEngine3D {
       this.syncPeople(dt);
       this.updateRides();
       for (const x of this.extras) x.update(dt, this.night);
-      if (!this.birds && this.ready) {
-        this.birds = new Birds(this.town.mats.std);
-        this.town.scene.add(this.birds.mesh);
-      }
+      // (behind the card already: the first picture seen has them where they fly)
       this.birds?.update(this.t, this.target, this.camera.position, this.night, this.still, dt);
       this.updatePet(dt);
       this.updateKids(dt);
@@ -3098,23 +3157,14 @@ export class TownEngine3D {
       const run = this.onReady;
       this.onReady = null;
       run?.();
-      // the sea and the mountains round the island first, then the lots on offer, each in an idle moment
-      this.idle(() => {
-        const g = this.town.makeBackdrop();
-        if (!g) return this.prebuildLots();
-        // compiled in the background (the falls' own shader), then put in: the town never waits on the driver for it
-        const show = () => {
-          if (!this.running) return;
-          this.town.showBackdrop();
-          this.idle(() => this.prebuildLots());
-        };
-        this.renderer.compileAsync(g, this.camera, this.town.scene).then(show, show);
-      });
+      // the lots on offer, each in an idle moment
+      this.idle(() => this.prebuildLots());
       this.warmLater();
     }
     this.measure(realDt);
     this.stats.cpuMs += (performance.now() - began - this.stats.cpuMs) * 0.05;
     if (this.visible) this.raf = requestAnimationFrame(this.frame);
+    this.frameDrawn();
   };
 
   /** Frames drawn since the stage started (TownStage3D's first-seconds fps check on a software renderer). */
@@ -3141,13 +3191,33 @@ export class TownEngine3D {
   private idleHandle = 0;
 
   /** Run when the page is idle (or soon, where the browser has no idle callback). */
-  private idle(run: () => void): void {
+  private idle(run: () => void | Promise<void>): void {
     const w = window as Window & { requestIdleCallback?: (run: () => void, o?: { timeout: number }) => number };
     const go = () => {
       this.idleHandle = 0;
-      if (this.running) run();
+      if (this.running) void run();
     };
     this.idleHandle = w.requestIdleCallback ? w.requestIdleCallback(go, { timeout: 2000 }) : window.setTimeout(go, 300);
+  }
+
+  /**
+   * The sea, the mountains and the clouds, made in slices behind the loading card and put in the town (at once they were
+   * one stop of 170 ms just as the learner set off, and made a little a frame after that they popped in: docs/town.md
+   * §52). False when the stage was stopped meanwhile.
+   */
+  private async madeBackdrop(nextFrame: () => Promise<void>): Promise<boolean> {
+    const steps = this.town.backdropSteps();
+    for (;;) {
+      const until = performance.now() + BOOT_SLICE_MS;
+      do {
+        if (steps.next().done) {
+          this.town.showBackdrop();
+          return true;
+        }
+      } while (performance.now() < until);
+      await nextFrame();
+      if (!this.running) return false;
+    }
   }
 
   /** The lots on offer get their house made ahead (one per idle moment): buying one then builds nothing new. */
@@ -3780,7 +3850,11 @@ export class TownEngine3D {
     // out in the rain an umbrella goes up: not riding, not fishing (the hands are busy: the body itself also keeps it
     // down while it holds a cup, a can, a rod or a book)
     const an = (p.ch as Partial<Character3DPlus>).animator;
-    if (an) an.umbrellaWant = this.wetOut && !(a.kind === 'player' && (this.riding >= 0 || !!this.fish)) && !(this.beat && this.focus && (a.kind === 'player' || id === this.focus));
+    const wet = this.wetOut && !(a.kind === 'player' && (this.riding >= 0 || !!this.fish)) && !(this.beat && this.focus && (a.kind === 'player' || id === this.focus));
+    if (an && an.umbrellaWant !== wet) {
+      this.catchUp(p);
+      an.umbrellaWant = wet;
+    }
     // an act of two (updatePair): its pose, and where and which way the body is drawn
     const pd = this.pairDraw.get(id);
     if (an) an.pair = pd?.drive ?? null;
@@ -3788,6 +3862,7 @@ export class TownEngine3D {
     // every frame was a good part of a frame's work)
     const off = Math.hypot(a.x - this.target.x, a.y - this.target.z) > this.reach;
     p.ch.root.visible = show && !off;
+    if (!p.ch.root.visible) p.lag = 0;
     if (show && off) {
       p.rx = p.sx = a.x;
       p.rz = p.sz = a.y;
@@ -3912,6 +3987,7 @@ export class TownEngine3D {
       if (want === 'walk' || want === 'run') p.oneShot = 0;
     }
     if (p.oneShot <= this.t && want !== p.action) {
+      this.catchUp(p);
       p.action = want;
       p.ch.setAction(want);
     }
@@ -3921,7 +3997,8 @@ export class TownEngine3D {
     // body still glides every frame (root above), only the limbs step less often, and their hair holds still
     const ex = p.rx - this.target.x;
     const ez = p.rz - this.target.z;
-    const full = this.still || a.kind === 'player' || !!pd || id === this.focus || id === this.speaking || ex * ex + ez * ez <= this.fullD2;
+    // (nobody in the picture, nor their shadow: a pose now and then keeps them going: scene/inPicture.ts)
+    const full = this.still || a.kind === 'player' || !!pd || id === this.focus || id === this.speaking || (!p.out && ex * ex + ez * ez <= this.fullD2);
     (p.ch as Partial<Character3DPlus>).springs = full && this.motion.springs;
     this.castFor(p, a.kind === 'player' || ex * ex + ez * ez <= this.shadowD2);
     if (full) {
@@ -3930,13 +4007,20 @@ export class TownEngine3D {
     } else {
       p.lag = (p.lag ?? 0) + dt;
       p.slot ??= this.people.size;
-      if ((this.frames + p.slot) % this.motion.farEvery === 0) {
+      if ((this.frames + p.slot) % (p.out ? OFF_EVERY : this.motion.farEvery) === 0) {
         p.ch.update(p.lag, pace);
         p.lag = 0;
       }
     }
     this.footPuff(p);
     void id;
+  }
+
+  /** The time somebody was not posed for (`lag`) goes by now: before what they do changes, or they are seen again. */
+  private catchUp(p: Person): void {
+    if (!p.lag) return;
+    p.ch.update(p.lag, p.speed);
+    p.lag = 0;
   }
 
   /**
@@ -4475,19 +4559,15 @@ export class TownEngine3D {
    * place / updateKids), and the umbrellas of all who hold one are drawn here by one instanced mesh.
    */
   private updateUmbrellas(): void {
-    if (!this.umbrellas) {
-      if (!this.ready) return;
-      this.umbrellas = new Umbrellas();
-      this.town.scene.add(this.umbrellas.mesh);
-    }
     const u = this.umbrellas;
+    if (!u) return;
     u.begin();
     const hold = (id: string, ch: Character3D) => {
       if (!ch.root.visible) return;
       const at = (ch as Partial<Character3DPlus>).umbrella?.();
       if (at) u.add(at, id);
     };
-    for (const [id, p] of this.people) hold(id, p.ch);
+    for (const [id, p] of this.people) if (!p.out) hold(id, p.ch);
     for (const k of this.kids) hold(k.key, k.ch);
     u.end();
   }
@@ -4603,7 +4683,7 @@ export class TownEngine3D {
       // a talk in a room: its own scene, lights, exposure and shot (not while its shaders are still being compiled
       // and the stage is dark: warmRoom)
       this.renderer.toneMappingExposure = roomExposure(this.night);
-      if (this.roomWarming !== this.room || this.fade.k < 1) this.renderer.render(this.room.scene, this.room.camera);
+      if (this.roomWarming !== this.room || this.fade.k < 1) this.draw(this.room.scene, this.room.camera);
       this.drawOverlay();
       return;
     }
@@ -4648,8 +4728,49 @@ export class TownEngine3D {
     setAvatarReach(this.reach);
     setAvatarView(this.reach);
     this.drawSky(sun);
-    this.renderer.render(this.town.scene, this.camera);
+    this.leaveOut();
+    this.draw(this.town.scene, this.camera);
+    for (const o of this.leftOut) o.visible = true;
+    this.leftOut.length = 0;
     this.drawOverlay();
+  }
+
+  /** One picture (the avatars' bones that nothing hangs from asleep meanwhile: ../chars/lean.ts). */
+  private draw(scene: Scene, camera: PerspectiveCamera): void {
+    whileDrawing(() => this.renderer.render(scene, camera));
+  }
+
+  private readonly picture = new InPicture();
+  /** The bodies hidden for this one render. */
+  private readonly leftOut: Object3D[] = [];
+
+  /**
+   * People none of whom is in the picture, nor their shadow, are hidden while it is drawn: three would go through every
+   * bone and mesh of theirs to find it out (scene/inPicture.ts). Never the learner.
+   */
+  private leaveOut(): void {
+    this.camera.updateMatrixWorld();
+    this.picture.look(this.camera, this.town.shadowsFrom());
+    const out = (root: Object3D): boolean => {
+      if (!root.visible) return true;
+      const at = root.position;
+      if (!this.picture.misses(at.x, at.y, at.z)) return false;
+      root.visible = false;
+      this.leftOut.push(root);
+      return true;
+    };
+    let back = false;
+    for (const [id, p] of this.people) {
+      const was = p.out;
+      p.out = id !== 'player' && out(p.ch.root);
+      // seen again (a camera cut shows a whole street of them at once): as they are now, not as they were posed last
+      if (was && !p.out && p.ch.root.visible) {
+        this.catchUp(p);
+        back = true;
+      }
+    }
+    if (back) this.updateUmbrellas();
+    for (const x of this.extras) x.bodies?.(out);
   }
 
   private fadeInFront(): void {

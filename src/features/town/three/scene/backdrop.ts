@@ -16,7 +16,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { farLawn } from './farCity';
 import { FIELD_COLOURS, fieldAt } from './fields';
 import { buildFarCity, type FarCity } from './farCity3d';
-import { buildClouds, type Clouds } from './clouds';
+import { cloudSteps, type Clouds } from './clouds';
 import type { Materials } from './materials';
 import { C } from './palette3d';
 import { POND_BED, WATER_LEVEL } from './terrain';
@@ -67,9 +67,9 @@ function colourAt(h: number, slope: number, x: number, z: number, out: Color): C
 }
 
 /** A grid of quads over [x0, x1] × [z0, z1] in steps of `step`, skipping cells `skip` says; heights and colours per vertex. */
-function gridGeometry(x0: number, z0: number, x1: number, z1: number, step: number, height: (x: number, z: number) => number, colour: (x: number, z: number, h: number, out: Color) => Color, skip: (cx: number, cz: number) => boolean): BufferGeometry | null {
+function* gridGeometry(x0: number, z0: number, x1: number, z1: number, step: number, height: (x: number, z: number) => number, colour: (x: number, z: number, h: number, out: Color) => Color, skip: (cx: number, cz: number) => boolean): Generator<void, BufferGeometry | null, void> {
   const along = (a: number, b: number) => Array.from({ length: Math.round((b - a) / step) + 1 }, (_, i) => a + i * step);
-  return axisGeometry(along(x0, x1), along(z0, z1), height, colour, skip);
+  return yield* axisGeometry(along(x0, x1), along(z0, z1), height, colour, skip);
 }
 
 /**
@@ -88,8 +88,12 @@ function steps(a: number, b: number, from: number, to: number, fine: number, coa
   return out;
 }
 
+/** So many cells of a grid, or so many tries at a tree, between two steps (backdropSteps). */
+const CELLS_A_STEP = 300;
+const TREES_A_STEP = 150;
+
 /** A grid of quads over the given lines along x and z (any spacing), skipping cells `skip` says. */
-function axisGeometry(xs: readonly number[], zs: readonly number[], height: (x: number, z: number) => number, colour: (x: number, z: number, h: number, out: Color) => Color, skip: (cx: number, cz: number) => boolean): BufferGeometry | null {
+function* axisGeometry(xs: readonly number[], zs: readonly number[], height: (x: number, z: number) => number, colour: (x: number, z: number, h: number, out: Color) => Color, skip: (cx: number, cz: number) => boolean): Generator<void, BufferGeometry | null, void> {
   const nx = xs.length - 1;
   const nz = zs.length - 1;
   const pos: number[] = [];
@@ -109,8 +113,10 @@ function axisGeometry(xs: readonly number[], zs: readonly number[], height: (x: 
     ids[k] = pos.length / 3 - 1;
     return ids[k];
   };
+  let made = 0;
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
+      if (++made % CELLS_A_STEP === 0) yield;
       if (skip((xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2)) continue;
       const a = vertex(i, j);
       const b = vertex(i + 1, j);
@@ -155,6 +161,15 @@ function fallsMaterial(mats: Materials): MeshBasicMaterial {
 }
 
 export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
+  const steps = backdropSteps(world, mats);
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+  }
+}
+
+/** The same in steps of a few milliseconds at most (the town is on the screen meanwhile: engine3d.ts madeBackdrop). */
+export function* backdropSteps(world: TownWorld, mats: Materials): Generator<void, Backdrop, void> {
   const group = new Group();
   group.name = 'backdrop';
   const S = world.size;
@@ -203,10 +218,11 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
       if (fd.k > 0) out.lerp(fieldTint[fd.colour], fd.k * (0.85 + 0.15 * n));
       return h > 0.3 ? out.lerp(colourAt(h, slopeAt(x, z), x, z, new Color()), smooth(0.3, 1.8, h)) : out;
     };
-    add(axisGeometry(axis, axis, heightAt, cityPaint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.std);
-  } else add(gridGeometry(-R, -R, S + 8, S + 8, 0.75, heightAt, paint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.std);
+    add(yield* axisGeometry(axis, axis, heightAt, cityPaint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.std);
+  } else add(yield* gridGeometry(-R, -R, S + 8, S + 8, 0.75, heightAt, paint, (cx, cz) => inIsland(cx, cz) || (cx > 0 && cz > 0)), mats.std);
   const farCity = shape.city ? buildFarCity(world, mats) : null;
   if (farCity) group.add(farCity.group);
+  yield;
   // (the hero buildings, the Needle, the Arena, the Pillar and the bridge over the bay, and the sea landmarks come up
   // with the town's growth: world3d.ts setLayout, grow3d.ts)
 
@@ -225,6 +241,7 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
     // city pines only on the far horizon hills (CITY_HILLS_FROM), not a pine wall on the fringe
     const cap = shape.city ? 900 : 420;
     for (let i = 0; i < (shape.city ? 7000 : 2600) && n < cap; i++) {
+      if (i % TREES_A_STEP === TREES_A_STEP - 1) yield;
       const along = hash2(i, 1, 71) * (S + 12) - 4;
       const out = shape.city ? CITY_HILLS_FROM + 2 + hash2(i, 2, 71) ** 1.15 * 48 : 0.8 + hash2(i, 2, 71) ** 1.4 * 13;
       const west = hash2(i, 3, 71) < 0.5;
@@ -313,15 +330,17 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
   const farBed = new Color('#1e5470');
   const outFrom = (x: number, z: number) => Math.max(0, -x, -z, x - S, z - S);
   const seaSkip = (cx: number, cz: number) => cx > 0 && cz > 0 && cx < S && cz < S;
+  yield;
   add(
-    gridGeometry(-F, -F, S + F, S + F, 6, (x, z) => POND_BED - Math.min(1.6, outFrom(x, z) * 0.05), (x, z, _h, out) => out.copy(bed).lerp(deepBed, smooth(0, 10, outFrom(x, z))).lerp(farBed, smooth(20, 90, outFrom(x, z))), seaSkip),
+    yield* gridGeometry(-F, -F, S + F, S + F, 6, (x, z) => POND_BED - Math.min(1.6, outFrom(x, z) * 0.05), (x, z, _h, out) => out.copy(bed).lerp(deepBed, smooth(0, 10, outFrom(x, z))).lerp(farBed, smooth(20, 90, outFrom(x, z))), seaSkip),
     mats.std,
   );
   // the surface: coloured by the distance from land (seaDepth.ts; the shader paints it, sea.ts), in cells of two tiles
   // near the island and six far out
   const depth = seaDepthOf(world);
+  yield;
   const axis = steps(-F, S + F, -SEA_FINE, S + SEA_FINE, 2, 6);
-  const sea = add(axisGeometry(axis, axis, () => WATER_LEVEL, (x, z, _h, out) => out.setRGB(depthCode(depth.depthAt(x, z)), 0, 0), seaSkip), mats.sea, 2);
+  const sea = add(yield* axisGeometry(axis, axis, () => WATER_LEVEL, (x, z, _h, out) => out.setRGB(depthCode(depth.depthAt(x, z)), 0, 0), seaSkip), mats.sea, 2);
   if (sea) sea.receiveShadow = true;
   // on to the horizon: a ring of four wide quads in the far colours (a phone's tall view of the whole island reaches far)
   {
@@ -352,6 +371,7 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
   // a little life on it: buoys, two sailing boats, the lighthouse's beam at night (seaLife.ts)
   const life = buildSeaLife(world, mats, depth);
   group.add(life.group);
+  yield;
 
   // ── the roads out: each street that reaches a far edge runs on through its cutting, over the range and away ──
   if (shape.roads) {
@@ -476,7 +496,8 @@ export function buildBackdrop(world: TownWorld, mats: Materials): Backdrop {
   }
 
   // ── the clouds the camera can see: on the range and over the sea at the far corners ──
-  const clouds = buildClouds(S, heightAt);
+  yield;
+  const clouds = yield* cloudSteps(S, heightAt);
   group.add(clouds.mesh);
 
   return {

@@ -23,7 +23,7 @@ import { buildGrowLandmarks, heroStep } from './grow3d';
 import { furnitureStepsOf, GROW_ALL, GROW_STEPS, growWorldOf, propStepsOf, sceneryStepsOf } from '../../../../core/town/grow';
 import { avenueSpots } from '../../../../core/town/avenueSpots';
 import { buildTerrain, type Terrain } from './terrain';
-import { buildBackdrop, type Backdrop } from './backdrop';
+import { backdropSteps, type Backdrop } from './backdrop';
 import { makeSearchlights, type Searchlights } from './searchlights';
 import type { CloudLight } from './clouds';
 import { NOON_SUN, stepSun, type Vec3 } from '../../../../core/town/sunPath';
@@ -332,11 +332,17 @@ export class TownScene {
   /**
    * The sea round the island and the mountains behind it (a world with a coast), made in an idle moment after the
    * town's first frame (about 50 ms of work: not in the long task that brings the town up) and put in the town by
-   * showBackdrop once its shaders are compiled. Null when there is nothing to make.
+   * showBackdrop once its shaders are compiled. In steps, for the frames between. Null when there is nothing to make.
    */
-  makeBackdrop(): Group | null {
+  *backdropSteps(): Generator<void, Group | null, void> {
     if (this.backdrop || !this.world.coast) return null;
-    this.backdrop = buildBackdrop(this.world, this.mats);
+    const made = yield* backdropSteps(this.world, this.mats);
+    // (asked for twice at once: the first one done is the one kept)
+    if (this.backdrop) {
+      made.dispose();
+      return null;
+    }
+    this.backdrop = made;
     if (this.city) {
       const s = this.world.size;
       this.lightsFan = makeSearchlights(s * 0.4, s * 0.1);
@@ -750,6 +756,11 @@ export class TownScene {
       this.sun.shadow.map?.dispose();
       this.sun.shadow.map = null;
     }
+  }
+
+  /** Towards the light that casts shadows now, or null: nothing does. */
+  shadowsFrom(): Vec3 | null {
+    return this.sun.castShadow ? this.basis.dir : null;
   }
 
   /** Day (0) to night (1): the light rig, the windows, the lamps, halos and fireflies. */

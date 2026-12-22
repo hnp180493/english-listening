@@ -123,7 +123,16 @@ interface Meaning {
   question: boolean;
 }
 
+/** Each meaning is read once: every line of an episode is weighed against every line told at its place. */
+const meanings = new Map<string, Meaning>();
+
 function meaningOf(vi: string): Meaning {
+  let m = meanings.get(vi);
+  if (!m) meanings.set(vi, (m = readMeaning(vi)));
+  return m;
+}
+
+function readMeaning(vi: string): Meaning {
   const key = meaningKey(vi);
   const words = key ? key.split(' ') : [];
   while (words.length > 1 && END_PARTICLES.has(words[words.length - 1])) words.pop();

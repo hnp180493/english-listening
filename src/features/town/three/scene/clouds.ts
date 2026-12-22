@@ -126,6 +126,15 @@ function puffShape(i: number, size: number, ball: BufferGeometry, pos: number[],
  * heights from `heightAt`.
  */
 export function buildClouds(size: number, heightAt: (x: number, z: number) => number): Clouds {
+  const steps = cloudSteps(size, heightAt);
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+  }
+}
+
+/** The same a few puffs at a time (backdrop.ts backdropSteps). */
+export function* cloudSteps(size: number, heightAt: (x: number, z: number) => number): Generator<void, Clouds, void> {
   const S = size;
   const ball = new IcosahedronGeometry(1, 1).toNonIndexed();
   const pos: number[] = [];
@@ -143,6 +152,7 @@ export function buildClouds(size: number, heightAt: (x: number, z: number) => nu
   };
   // on the range: along its two arms, a little out from the island, lying a few tiles over the slopes
   for (let i = 0; i < RANGE_PUFFS; i++) {
+    if (i % 4 === 3) yield;
     const west = i % 2 === 0;
     const along = -12 + hash2(i, 2, 93) * (S + 22);
     const out = 7 + hash2(i, 3, 93) * 18;
@@ -153,6 +163,7 @@ export function buildClouds(size: number, heightAt: (x: number, z: number) => nu
   }
   // over the sea at the far corners (beyond the range's ends): banks in lanes along the wind
   for (let k = 0; k < SEA_PUFFS; k++) {
+    if (k % 4 === 3) yield;
     const i = RANGE_PUFFS + k;
     const north = k % 2 === 0;
     const off = 10 + hash2(i, 2, 95) * 50;

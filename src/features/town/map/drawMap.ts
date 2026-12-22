@@ -84,6 +84,22 @@ function boxOf(tiles: readonly { x: number; y: number }[]): { x: number; y: numb
 const isPath = (ch: string | undefined) => ch === '=';
 const isPlaza = (ch: string | undefined) => ch === 'o' || ch === 'F';
 
+let kept: { key: string; world: TownWorld; scene: MapScene } | null = null;
+
+/**
+ * `mapScene` for what a stage shows, the last one kept: the page hands over new lists whenever anything in the town
+ * changes, and the parts were laid out again (60–140 ms, the mountains with them) for a map that looked the same
+ * (docs/town.md §52). The minimap and the full map share it.
+ */
+export function mapSceneFor(state: { built: readonly string[]; sites?: readonly string[] | null; decorations: readonly string[] }, world: TownWorld = TOWN_WORLD): MapScene {
+  const list = (l: readonly string[]): string => [...l].sort().join();
+  const key = `${list(state.built)}|${state.sites ? list(state.sites) : '-'}|${list(state.decorations)}`;
+  if (kept?.key !== key || kept.world !== world) {
+    kept = { key, world, scene: mapScene({ built: new Set(state.built), sites: state.sites ? new Set(state.sites) : null, decorations: new Set(state.decorations) } as MapState, world) };
+  }
+  return kept.scene;
+}
+
 /** The picture's parts for a world in a state. */
 export function mapScene(state: MapState, world: TownWorld = TOWN_WORLD): MapScene {
   const can2d = typeof Path2D !== 'undefined';

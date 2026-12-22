@@ -9,18 +9,22 @@
  *   … --secs 60                                        how long each walk lasts after the town shows
  *   … --tier low|medium|high|ultra|auto                "Đồ họa" (core/town/graphics.ts) set before the page loads (default: as stored, auto)
  *   … --w 960 --h 600                                  the window
- *   … --build --fresh                                copy public/ again too (a build made again keeps it: a minute less)
+ *   … --build --build-only                             make the build and stop
+ *   … --from 2026-12-22T03:00:00Z | now                the moment the page's clock starts at (the game's hour, its weather and who is
+ *                                                      out all hang on it) and, with it, the same random numbers: two builds meet the
+ *                                                      same town. Default: the moment above; now = the real clock, real chance
  *   … --src <checkout> --dist <abs folder>             build and walk another checkout (the "before" of a change)
  *   … --adaptive                                       let the engine step its detail down during the walk (held by
  *                                                      default: on a software renderer it always steps down, and
  *                                                      switching shadows off recompiles every shader, in both builds)
  *   … --names                                          build unminified (function names in long frames and --alloc)
- *   … --cpu                                            sample the CPU over the walk (V8 profiler); print the top functions by self and inclusive time
+ *   … --cpu                                            sample the CPU over the walk (V8 profiler); print the top functions by self and inclusive time;
+ *                                                      the whole profile goes to .perf/<label>-<walk>.cpuprofile
  *   … --alloc                                          sample the JS allocations over the walk; print the top places
  *
  * The build is `vite build` with VITE_TOWN_PROBE=1 into dist-probe/ (src/features/town/three/probe.ts): the shipped
  * code, plus `?r=soft` (draw on the software renderer: this machine has no graphics card) and the engine on
- * window.__town3d. Served by `vite preview`. The admin sandbox is on (everybody about) and the service worker is kept
+ * window.__town3d. Served by a small server of this script. The admin sandbox is on (everybody about) and the service worker is kept
  * out (its precache would look like loads mid-walk).
  *
  * Measured, from the moment the town shows (the loading card gone):
@@ -38,10 +42,11 @@
  * Writes .perf/<label>-<walk>.json and prints a summary.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { guardBrowser, NO_RELAUNCH } from './gentle.mjs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { extname, join, normalize, resolve } from 'node:path';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => {
@@ -59,6 +64,7 @@ const TIER = opt('tier', '');
 // --src <folder>: build another checkout (e.g. a worktree of the commit before a change) into --dist (absolute)
 const SRC = opt('src', '.');
 const DIST = opt('dist', 'dist-probe');
+const FROM = opt('from', '2026-12-22T03:00:00Z');
 const NAMES = has('names');
 const ALLOC = has('alloc');
 const CPU = has('cpu');
@@ -66,45 +72,46 @@ const ADAPTIVE = has('adaptive');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── the probe build ──
+// (public/ is not copied: 35,000 clips, a minute each time and half a gigabyte a build. The little server below reads
+// what the build does not have from public/ itself. Only sw.js is needed by the build's own plugin.)
 if (has('build') || !existsSync(join(DIST, 'index.html'))) {
-  if (SRC !== '.') console.log('from', SRC);
-  console.log('building', DIST, '(VITE_TOWN_PROBE=1) …');
-  // built before: what it copied of public/ (35,000 clips, a minute's copying) stays; --fresh copies it all again
-  const again = !has('fresh') && existsSync(join(DIST, 'sw.js')) && existsSync(join(DIST, 'audio', 'manifest.json'));
-  if (again) rmSync(join(DIST, 'assets'), { recursive: true, force: true });
-  const env = { ...process.env, VITE_TOWN_PROBE: '1' };
-  const again$ = `import('vite').then((v) => v.build(${JSON.stringify({ logLevel: 'warn', build: { outDir: DIST, emptyOutDir: false, copyPublicDir: false, ...(NAMES ? { minify: false } : {}) } })})).catch((e) => { console.error(e); process.exit(1); })`;
-  const r = again ? spawnSync(process.execPath, ['-e', again$], { stdio: 'inherit', cwd: SRC, env }) : spawnSync('npx', ['vite', 'build', '--outDir', DIST, '--emptyOutDir', '--logLevel', 'warn', ...(NAMES ? ['--minify', 'false'] : [])], { stdio: 'inherit', shell: true, cwd: SRC, env });
+  const out = resolve(SRC, DIST);
+  console.log('building', out, '(VITE_TOWN_PROBE=1)', SRC === '.' ? '' : 'from ' + SRC);
+  rmSync(join(out, 'assets'), { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  copyFileSync(join(SRC, 'public', 'sw.js'), join(out, 'sw.js'));
+  const config = { logLevel: 'warn', build: { outDir: out, emptyOutDir: false, copyPublicDir: false, ...(NAMES ? { minify: false } : {}) } };
+  const code = `import('vite').then((v) => v.build(${JSON.stringify(config)})).catch((e) => { console.error(e); process.exit(1); })`;
+  const r = spawnSync(process.execPath, ['-e', code], { stdio: 'inherit', cwd: SRC, env: { ...process.env, VITE_TOWN_PROBE: '1' } });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
+if (has('build-only')) process.exit(0);
 
 const base = `http://localhost:${PORT}/`;
-// (a server left on the port would serve an older build: refuse)
-try {
-  await fetch(base);
-  console.error(`port ${PORT} is in use (an old preview server?): stop it or pass --port`);
-  process.exit(1);
-} catch {
-  // free
-}
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--outDir', DIST, '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
-let up = false;
-for (let i = 0; i < 80 && !up; i++) {
-  try {
-    up = (await fetch(base)).ok;
-  } catch {
-    // not up yet
-  }
-  if (!up) await sleep(250);
-}
-if (!up) {
-  server.kill();
-  throw new Error('vite preview did not start');
-}
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
+const server = createServer((req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, base).pathname)).replace(/^[\\/]+/, '') || 'index.html';
+  const file = path.startsWith('..') ? undefined : [join(DIST, path), join(SRC, 'public', path)].find((f) => existsSync(f) && statSync(f).isFile());
+  if (!file) return void res.writeHead(404).end();
+  res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'content-length': statSync(file).size, 'cache-control': 'max-age=3600' });
+  createReadStream(file).pipe(res);
+});
+await new Promise((ok, no) => {
+  server.once('error', (e) => no(new Error(`port ${PORT}: ${e.message} (another run? pass --port)`)));
+  server.listen(PORT, ok);
+});
 
 // Runs before the page's own scripts: a React devtools hook that counts commits, the long-task observers, no service
 // worker. (A production React calls the hook's onCommitFiberRoot on every commit.)
 const INIT = `(() => {
+  if (${JSON.stringify(FROM)} !== 'now') {
+    const RealDate = Date;
+    const off = RealDate.parse(${JSON.stringify(FROM)}) - RealDate.now();
+    const now = () => RealDate.now() + off;
+    window.Date = new Proxy(RealDate, { construct: (D, a) => (a.length ? new D(...a) : new D(now())), get: (D, k) => (k === 'now' ? now : D[k]) });
+    let seed = 20261222;
+    Math.random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
   const P = (window.__perf = { commits: [], longTasks: [], loafs: [], marks: [] });
   let id = 0;
   window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
@@ -393,6 +400,9 @@ async function walk(kind) {
     let cpuTop = null;
     if (CPU) {
       const { profile } = await send('Profiler.stop');
+      // (the whole profile too: Edge's Performance panel opens it)
+      mkdirSync('.perf', { recursive: true });
+      writeFileSync(join('.perf', `${LABEL}-${kind}.cpuprofile`), JSON.stringify(profile));
       const byId = new Map(profile.nodes.map((n) => [n.id, n]));
       const parent = new Map();
       for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
@@ -540,5 +550,6 @@ try {
     if (r.alloc) console.log(`  allocations (sampled, ${r.alloc.totalMb} MB):\n   ${r.alloc.top.slice(0, 25).join('\n   ')}`);
   }
 } finally {
-  server.kill();
+  server.close();
+  server.closeAllConnections();
 }

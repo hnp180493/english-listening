@@ -68,6 +68,11 @@ if (!existsSync(join(DIST, 'index.html'))) {
 const circles = chunkCircles(join(DIST, 'assets'));
 for (const c of circles) problems.push('chunks import each other: ' + c);
 console.log(circles.length ? `chunk circles: ${circles.length}` : 'chunk circles: none');
+// (--circles: this part alone, no browser: a second, after any build)
+if (process.argv.includes('--circles')) {
+  for (const p of problems) console.error(p);
+  process.exit(problems.length ? 1 : 0);
+}
 
 // ── 2. the pages in a browser ──
 const ADMIN_HASH = '#/duyet-k7q2m9x4';

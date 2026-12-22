@@ -50,15 +50,17 @@ export interface Posing {
   fullD2: number;
   farEvery: number;
   springs: boolean;
+  /** Nothing of somebody at (x, y) was in the last picture, nor of their shadow (scene/inPicture.ts). */
+  misses?: (x: number, y: number) => boolean;
 }
 
-/** A driver off the picture is still kept in their seat, but only posed again every this many frames. */
+/** Somebody off the picture stays where they are (a driver in their seat), but is only posed again every this many frames. */
 export const OFF_EVERY = 12;
 
 /** Every how many frames somebody at (x, y) is posed: 1 near the middle of the view, less often further out. */
 export function poseEvery(p: Posing, x: number, y: number): number {
   const d2 = (x - p.x) ** 2 + (y - p.y) ** 2;
-  if (d2 > p.reach * p.reach) return Math.max(OFF_EVERY, p.farEvery);
+  if (d2 > p.reach * p.reach || p.misses?.(x, y)) return Math.max(OFF_EVERY, p.farEvery);
   return d2 <= p.fullD2 ? 1 : p.farEvery;
 }
 

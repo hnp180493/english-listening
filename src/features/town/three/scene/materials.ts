@@ -81,6 +81,13 @@ export interface Materials {
   shared: Shared;
   /** Every merged thing: colours in the vertices. */
   std: MeshStandardMaterial;
+  /**
+   * The same again, for what is drawn as many instances (the traffic, the birds), and for instances with a colour each
+   * (the square's cobbles). One material on single meshes and on instances both made three look its program up again at
+   * every change between them, twice a frame and more (docs/town.md §52).
+   */
+  stdMany: MeshStandardMaterial;
+  stdTinted: MeshStandardMaterial;
   /** The same, a little brighter (under the pointer). */
   hot: MeshStandardMaterial;
   /** The same, see-through (a house in front of the player). */
@@ -534,14 +541,20 @@ function addWater(shader: WebGLProgramParametersWithUniforms, shared: Shared): v
 export function makeMaterials(): Materials {
   const shared: Shared = { time: { value: 0 }, sway: { value: 1 }, night: { value: 0 }, holes: { value: [new Vector4(), new Vector4()] }, holeFloor: { value: [0, 0] }, tunnel: { value: [new Vector4(0, 0, 0, 0), new Vector4(0, 0, 0, 0)] }, weather: makeWeatherUniforms(), facadeLite: { value: 0 }, glowWin: { value: 0 }, moon: { value: new Vector4(0, 1, 0, 0) }, glint: { value: new Vector4(0, 1, 0, 0) }, glintColour: { value: new Color(1, 1, 1) }, winVar: { value: 0 }, seaSky: { top: { value: new Color(0, 0, 0) }, low: { value: new Color(0, 0, 0) }, glow: { value: new Vector4(0, 0, 0, 0) }, sun: { value: new Vector2(0, 1) } }, cityLight: { at: { value: new Vector4(0, 0, 1, 0) }, k: { value: 0 } } };
   // dithering OFF — three's default screen dither crawled as salt-and-pepper on night walls (owner 2026-12-11)
-  const std = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, dithering: false });
-  std.onBeforeCompile = (s) => {
-    addHoles(s, shared);
-    addWeather(s, shared.weather, { wet: true, shade: true, mist: true });
-    addFacade(s, shared);
-    addMotion(s, shared);
+  const makeStd = (): MeshStandardMaterial => {
+    const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, dithering: false });
+    m.onBeforeCompile = (s) => {
+      addHoles(s, shared);
+      addWeather(s, shared.weather, { wet: true, shade: true, mist: true });
+      addFacade(s, shared);
+      addMotion(s, shared);
+    };
+    m.customProgramCacheKey = () => 'town-std-nightflat8';
+    return m;
   };
-  std.customProgramCacheKey = () => 'town-std-nightflat8';
+  const std = makeStd();
+  const stdMany = makeStd();
+  const stdTinted = makeStd();
   const hot = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, emissive: '#fff4dc', emissiveIntensity: 0.14, dithering: false });
   hot.onBeforeCompile = (s) => {
     addHoles(s, shared);
@@ -621,10 +634,12 @@ export function makeMaterials(): Materials {
   fish.customProgramCacheKey = () => 'town-fish';
   const halo = new MeshBasicMaterial({ color: '#ffcf7a', transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
   const cable = new LineBasicMaterial({ color: CABLE_DAY.clone(), transparent: true, opacity: CABLE_OPACITY_DAY, depthWrite: false });
-  const all: Material[] = [std, hot, faded, bulb, sway, tree, water, sea, fish, halo, cable];
+  const all: Material[] = [std, stdMany, stdTinted, hot, faded, bulb, sway, tree, water, sea, fish, halo, cable];
   return {
     shared,
     std,
+    stdMany,
+    stdTinted,
     hot,
     faded,
     glass,

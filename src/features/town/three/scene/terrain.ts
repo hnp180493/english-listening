@@ -277,7 +277,7 @@ export function buildTerrain(world: TownWorld, mats: Materials): Terrain {
     // a low pebble of seven sides: cheap (28 triangles) and irregular enough
     const geo = new Merge().add(shapes.cyl(0.2, 0.225, COBBLE_H, 8), '#ffffff', {}, { ao: false }).build()!;
     geos.push(geo);
-    const inst = new InstancedMesh(geo, mats.std, cobbleSpots.length);
+    const inst = new InstancedMesh(geo, mats.stdTinted, cobbleSpots.length);
     const m4 = new Matrix4();
     const o = new Object3D();
     cobbleSpots.forEach((s, i) => {

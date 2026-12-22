@@ -5,6 +5,7 @@
 // is high (core/town/police.ts) and says what the police know on the scanner (core/town/scanner.ts → ./streetsStore).
 // Everything lives in memory: a reload forgets it (nothing stored, nothing synced; a fine is paid through town-progress).
 
+import type { Object3D } from 'three';
 import { CITY_PLACES, CITY_ROWS, CITY_WORLD } from '../../../data/cityWorld';
 import { dispatchPlace } from '../../../data/city/dispatch/places';
 import { placeVi } from '../../../data/city/dispatch/names';
@@ -775,6 +776,10 @@ export class StreetsWorld implements StageExtra {
   debug() {
     const p = this.ctx.sim.player;
     return { cars: this.cars.map((c) => ({ x: +c.x.toFixed(2), y: +c.y.toFixed(2), dir: c.dir, speed: +c.speed.toFixed(2) })), player: { x: p.x, y: p.y }, inJunction: junctionAt(this.net, p.x, p.y)?.id ?? null, drawCalls: this.layer.drawCalls(), heat: getHeat(), search: streets.search(), bulletin: streets.lastBulletin(), stop: streets.stopNow(), ambulance: { x: +this.amb.x.toFixed(2), y: +this.amb.y.toFixed(2), phase: this.amb.phase }, fight: this.fight ? { phase: this.fight.phase, x: +this.fight.x.toFixed(2), y: +this.fight.y.toFixed(2), meHp: this.fight.meHp, foeHp: this.fight.foeHp, jack: this.fight.jack, carId: this.fight.carId } : null, taken: this.taken?.id ?? null };
+  }
+
+  bodies(each: (root: Object3D) => void): void {
+    this.layer.bodies(each);
   }
 
   dispose(): void {
