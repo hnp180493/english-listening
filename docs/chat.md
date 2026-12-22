@@ -553,13 +553,16 @@ engine as Nhắn tin, with two seams:
 **Who** (`features/chat/access.ts canTalkWith`): a text AI is set up, the person has a place in `TALK_PLACES`, and their first scene
 (`ct-<id>-1`) was heard to the end. Hearts do not matter, and `canChatWith` is unchanged. A second person is a line in `TALK_PLACES`
 and a brief in `personas.ts`. Tess's brief follows her two scenes and her route (`reached` now also knows the Westbay scenes
-heard); she has it when she texts too. Without an AI nothing of this shows anywhere.
+heard); she has it when she texts too. A stage about a shared home is told only `while: 'married'` (a scene stays played after a
+break-up, so an ex would hear it for ever). Without an AI nothing of this shows anywhere.
 
 **The panel** (`features/chat/TalkPanel.tsx`, its steps in `talk.ts`): only the last exchange. Her answer is spoken as soon as the
 stream has closed it (`onSaid`), before the review has come; its words wait behind "Hiện chữ", and each new answer is hidden
 again. The mic only fills the box. One "Gửi" = one request; nothing runs by itself; an answer that arrives while the page is
-hidden is not spoken. X, Esc or leaving the page gives the request up, stops the voice and lets her go. Esc in the box with a
-line half written only leaves the box. After a goodbye there is a "Kết thúc" button; nothing closes by itself.
+hidden is not spoken. X, Esc or leaving the page stops the voice and lets her go. "Thử lại" keeps what was typed meanwhile. Esc in the box with a
+line half written only leaves the box. After a goodbye there is a "Kết thúc" button; nothing closes by itself. On a phone the sheet is as tall as what it
+holds, so the two stand in sight above it; "Xem lại" may fill the stage. While a talk is open nobody texts by themselves
+(`partnerTexts.ts faceTalk`): a due text waits, and the person just talked with waits as after a chat.
 
 **The voice is the browser's, always** (`browserOnly`), even with the paid AI voice chosen: every answer is new, and a free key makes
 ten clips a day. A line that makes no sound (an online voice whose server did not answer) shows its words and keeps "Nghe lại";
@@ -568,12 +571,15 @@ to the AI voice there. So this is practice in speaking and answering, not in hea
 explainer says so, and that being understood by the mic does not mean good pronunciation.
 
 **Closing** shows "Xem lại cuộc nói chuyện" when a line of this talk got a correction (each with its fix and reason, "Bỏ lỗi này" as in
-the chat); otherwise it just closes. No score. A turn cut off by closing leaves nothing.
+the chat); otherwise it just closes. No score. A turn still on its way (`talkAsk.ts`): before the first word of the answer
+has come it is given up and leaves nothing; after it (it is paid for) it finishes unseen and leaves the memory, the note and
+the mood; its line joins "Xem lại" when that is open. Closing never makes a request.
 
 **No xu, no friendship points.** The mood does change: a talk has no thread to read it from, so an answer that shows her hurt or
 cross leaves a note of kind `talk` in `town-mood` (`noteTalk`; no new key), read together with the anger of the texts
-(`core/chat/upset.ts`), and an apology works as in Nhắn tin.
+(`core/chat/upset.ts`), and an apology works as in Nhắn tin. The mood says whether it was said or texted (`PersonMood.said`),
+and so do the prompt, the town's reason, the words of making up (`townMakeUp.ts SAID_SET`) and the Ôn tập card (`WritingNote.said`).
 
 **Not tried:** a real model (does she keep to one or two sentences, how long until she speaks), the mic with a Vietnamese accent,
 a real phone (iOS may refuse a voice that starts after the wait), how it sounds. Checked only with a local fake AI in headless
-Edge.
+Edge: `node scripts/talk-run.mjs <folder>` (pictures; `--flags early,partner,flat,noai`).
