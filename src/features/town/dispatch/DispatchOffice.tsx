@@ -10,6 +10,7 @@ import { Icon } from '../../../components/Icon';
 import { useShortcuts } from '../../../components/useShortcuts';
 import { ASKS_MAX, BAYLINE_WARN, baylineShare, DISPATCH_SHIFTS_A_DAY, nearestCar, onLine, ringingNow, type Car as ShiftCar, type DriverId } from '../../../core/town/dispatch';
 import { shiftsPaidToday } from '../../../core/town/dispatchStore';
+import { tasksXu } from '../../../core/town/westbayDay';
 import { tl, tr } from '../../../i18n';
 import { placeVi } from '../../../data/city/dispatch/names';
 import { SoundBars } from '../art';
@@ -54,7 +55,8 @@ export default function DispatchOffice({ sound, onReward, onClose }: DispatchOff
   useEffect(() => {
     if (run.phase !== 'debrief' || !run.end || paid.current) return;
     paid.current = true;
-    if (run.end.xu > 0) onReward({ label: 'Hết ca ở máy số hai', xu: run.end.xu });
+    const xu = run.end.xu + tasksXu(run.end.tasksPaid);
+    if (xu > 0) onReward({ label: 'Hết ca ở máy số hai', xu });
   }, [run.phase, run.end, onReward]);
   useEffect(() => {
     if (run.phase === 'shift') paid.current = false;

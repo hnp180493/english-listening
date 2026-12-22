@@ -12,6 +12,8 @@ import { addEarned, townDay, updateDaily } from './progress';
 import { queueRadioNews } from './radioNews';
 import { commitTown, loadTownProgress, townDevice } from './store';
 import type { TownCity } from './city';
+import type { TaskPayout } from './daily';
+import { countWestbay } from './westbayDay';
 import { scenesHeard } from './worldStore';
 import { SPEECH_RULES, SPEECH_START, type SpeechLevel } from './difficulty';
 import { recordSpeechRun } from './jobsStore';
@@ -41,6 +43,8 @@ export interface ShiftEnd {
   capped: boolean;
   enrolled: number;
   news: 'good' | 'bad' | null;
+  /** Daily tasks of the town the calls reached (./westbayDay). */
+  tasksPaid: readonly TaskPayout[];
 }
 
 /** A shift is over: pay it (within the day's allowance), enrol the calls heard wrong, queue Bay FM's line. Never throws. */
@@ -67,5 +71,7 @@ export function endShift(sum: ShiftSummary, missed: readonly string[], now: numb
   if (news) queueRadioNews({ id: `dispatch-${news}`, lines: NEWS_LINES[news].map((l) => ({ text: l.text, vi: l.vi })) }, now);
   // the level follows the learner: each call answered, its two places right the first time or not (not when pinned)
   if (!pinned) recordSpeechRun(sum.results.filter((r) => r.answered && !r.stolen).map((r) => !r.fromWrong && !r.toWrong), now);
-  return { level, xu, capped, enrolled, news };
+  const caught = sum.results.filter((r) => r.answered && !r.stolen && !r.fromWrong && !r.toWrong);
+  const tasksPaid = countWestbay({ lines: caught.length, first: caught.filter((r) => r.asks === 0).length }, now);
+  return { level, xu, capped, enrolled, news, tasksPaid };
 }

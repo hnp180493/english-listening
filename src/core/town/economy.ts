@@ -283,13 +283,16 @@ export function storyTotals(progress: TownProgress): TownStats {
   return { ...linesStats(progress, allStoryLines()), first: 0 };
 }
 
-/** Xp of every line understood: the quick chats' (the old sentences' too) and the episodes' lines. */
-export function townXp(progress: TownProgress): number {
-  return xpOf(townTotals(progress)) + xpOf(legacyTotals(progress)) + xpOf(storyTotals(progress));
+/**
+ * Xp of every line understood: the quick chats' (the old sentences' too) and the episodes' lines, and `westbay`: what was
+ * heard in the city (./westbayXp, kept outside town-progress: whoever shows a title passes it).
+ */
+export function townXp(progress: TownProgress, westbay = 0): number {
+  return westbay + xpOf(townTotals(progress)) + xpOf(legacyTotals(progress)) + xpOf(storyTotals(progress));
 }
 
-export function townLevel(progress: TownProgress): TownLevel {
-  return levelFor(townXp(progress));
+export function townLevel(progress: TownProgress, westbay = 0): TownLevel {
+  return levelFor(townXp(progress, westbay));
 }
 
 // ───────────────────────── a place: lit windows, hearts, marker ─────────────────────────

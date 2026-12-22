@@ -43,10 +43,10 @@ export function titleById(id: string): TownTitle | undefined {
   return level ? { id, name: level.title, from: 'level' } : undefined;
 }
 
-/** Titles the learner can wear now: the levels reached, the achievements and projects recorded, the egg titles owned. */
-export function availableTitles(progress: TownProgress): TownTitle[] {
+/** Titles the learner can wear now (`westbay`: ./westbayXp, for the levels): the levels reached, the achievements and projects recorded, the egg titles owned. */
+export function availableTitles(progress: TownProgress, westbay = 0): TownTitle[] {
   const out: TownTitle[] = [];
-  const level = townLevel(progress).index;
+  const level = townLevel(progress, westbay).index;
   for (let i = 0; i <= level; i++) out.push({ id: levelTitleId(i), name: TOWN_LEVELS[i].title, from: 'level' });
   for (const a of ACHIEVEMENTS) if (isUnlocked(progress, a.id)) out.push({ id: a.id, name: a.title, from: 'achievement' });
   for (const p of TOWN_PROJECTS) if (isUnlocked(progress, p.id)) out.push({ id: p.id, name: p.title, from: 'project' });
@@ -58,9 +58,9 @@ export function availableTitles(progress: TownProgress): TownTitle[] {
 const SLOT_KIND: Readonly<Record<LookSlot, LootKind>> = { hat: 'hat', outfit: 'outfit', pet: 'pet', title: 'title' };
 
 /** `id` can be worn in `slot` now (null = nothing in it: always allowed). */
-export function canWear(progress: TownProgress, slot: LookSlot, id: string | null): boolean {
+export function canWear(progress: TownProgress, slot: LookSlot, id: string | null, westbay = 0): boolean {
   if (id === null) return true;
-  if (slot === 'title') return availableTitles(progress).some((t) => t.id === id);
+  if (slot === 'title') return availableTitles(progress, westbay).some((t) => t.id === id);
   const item = lootItem(id);
   return !!item && item.kind === SLOT_KIND[slot] && ownsItem(progress, id);
 }
@@ -71,8 +71,8 @@ export type EquipResult = { ok: true; progress: TownProgress } | { ok: false; re
  * Wear `id` in `slot` (null takes it off) at `now`: the whole look is replaced with a new change time. Refused for
  * something not owned. Wearing what is worn already changes nothing (the same progress).
  */
-export function equip(progress: TownProgress, slot: LookSlot, id: string | null, now: number): EquipResult {
-  if (!LOOK_SLOTS.includes(slot) || !canWear(progress, slot, id)) return { ok: false, reason: 'not-owned', progress };
+export function equip(progress: TownProgress, slot: LookSlot, id: string | null, now: number, westbay = 0): EquipResult {
+  if (!LOOK_SLOTS.includes(slot) || !canWear(progress, slot, id, westbay)) return { ok: false, reason: 'not-owned', progress };
   if (progress.look[slot] === id) return { ok: true, progress };
   const look: Omit<TownLook, 'at'> = { hat: progress.look.hat, outfit: progress.look.outfit, pet: progress.look.pet, title: progress.look.title };
   look[slot] = id;
@@ -91,11 +91,11 @@ export interface LookView {
  * What the player wears, resolved for the engine and the HUD. Something worn that is not owned here (a look synced
  * before the item it names) is drawn as nothing until it arrives.
  */
-export function lookView(progress: TownProgress): LookView {
+export function lookView(progress: TownProgress, westbay = 0): LookView {
   const item = (slot: Exclude<LookSlot, 'title'>): LootItem | null => {
     const id = progress.look[slot];
     return id && canWear(progress, slot, id) ? (lootItem(id) ?? null) : null;
   };
   const t = progress.look.title;
-  return { hat: item('hat'), outfit: item('outfit'), pet: item('pet'), title: t && canWear(progress, 'title', t) ? (titleById(t) ?? null) : null };
+  return { hat: item('hat'), outfit: item('outfit'), pet: item('pet'), title: t && canWear(progress, 'title', t, westbay) ? (titleById(t) ?? null) : null };
 }

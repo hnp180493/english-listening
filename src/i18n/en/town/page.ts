@@ -30,6 +30,7 @@ const page: Record<string, string> = {
   'Nghe lại câu vừa rồi': 'Hear that sentence again',
   'Xong việc hôm nay:': 'Today’s task done:',
   'Danh hiệu mới:': 'New title:',
+  'Danh hiệu mới: {}': 'New title: {0}',
   'Gõ lại cụm {} vừa nói': 'Type the phrase {0} just said',
   'Gõ lại cụm': 'Type the phrase',
   'vừa nói': 'just said',

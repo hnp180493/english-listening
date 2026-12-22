@@ -7,10 +7,12 @@ import { CITY_OUTING_BOND, CITY_TIE_BOND, emptyTownCity, hearScene, mergeTownCit
 import { courtShare } from './cityCourt';
 import type { CityScene } from './cityTypes';
 import { addFriendPoints, notePaidToday, paidToday } from './friendship';
+import { noteWestbay } from './daily';
 import { addEarned, townDay, updateDaily } from './progress';
 import { commitTown, loadTownProgress, townDevice } from './store';
 import { TOWN_PLACES } from '../../data/town';
 import { heardScene } from './clueStore';
+import { titleIndex, titleSince, type WestbayGain } from './westbayDay';
 import { YOU } from './sceneTypes';
 import { CHOICE_CHANCE } from './gameEar';
 import { recordTownEar } from './gameEarStore';
@@ -101,12 +103,18 @@ export function arriveInCity(now: number = Date.now()): void {
 
 const TOWN_IDS: ReadonlySet<string> = new Set(TOWN_PLACES.map((p) => p.id));
 
-export interface CityEnd extends CityPay {
+export interface CityEnd extends CityPay, WestbayGain {
   /** Friendship points the town residents (and the courtable Westbay people, ./cityCourt) of the scene gained, by id. */
   gained: Readonly<Record<string, number>>;
 }
 
 const done = new WeakMap<CityResult, CityEnd>();
+
+/** The answers of a scene understood, and after one play of it. */
+function understood(result: CityResult): { lines: number; first: number } {
+  const lines = Math.max(0, Math.min(result.asked, result.right));
+  return { lines, first: result.plays === 1 ? lines : 0 };
+}
 
 /** The outings gone on today (their ids), from the day's list of things heard (town-progress `heard`). */
 export function outingsToday(now: number = Date.now()): string[] {
@@ -124,6 +132,7 @@ export function finishOuting(scene: CityScene, result: CityResult, partner: stri
   const again = done.get(result);
   if (again) return again;
   const heard = hearScene(loadTownCity(), scene, result, new Set<string>(), now);
+  const title = titleIndex();
   write(heard.city);
   const device = townDevice();
   const day = townDay(now);
@@ -137,8 +146,10 @@ export function finishOuting(scene: CityScene, result: CityResult, partner: stri
     progress = w.progress;
     if (w.points > 0) gained[partner] = w.points;
   }
+  const noted = noteWestbay(progress, { who: partner, ...understood(result) }, now, device);
+  progress = noted.progress;
   if (progress !== before) commitTown(progress, now);
-  const end: CityEnd = { ...heard.pay, gained };
+  const end: CityEnd = { ...heard.pay, gained, tasksPaid: noted.tasksPaid, newTitle: titleSince(title) };
   done.set(result, end);
   return end;
 }
@@ -166,6 +177,7 @@ export function finishCityScene(scene: CityScene, result: CityResult, now: numbe
   const dueAt = was ? relistenAt(was) : null;
   const heard = hearScene(before0, scene, result, TOWN_IDS, now);
   if (!was) recordSceneEar(scene, result, now);
+  const title = titleIndex();
   heardScene(scene.id, now); // a clue it gives (data/city/clues.ts)
   write(heard.city);
   const device = townDevice();
@@ -188,9 +200,12 @@ export function finishCityScene(scene: CityScene, result: CityResult, now: numbe
     if (w.points > 0) gained[id] = (gained[id] ?? 0) + w.points;
   }
   if (court.daily.length > 0) progress = updateDaily(progress, day, device, (d) => ({ ...d, bond: [...(d.bond ?? []), ...court.daily] }), false);
+  // the day's tasks, as a talk or an episode in the town (./westbayDay)
+  const noted = noteWestbay(progress, { who: scene.at, ...understood(result), episode: scene.kind === 'episode' || scene.kind === 'chapter' }, now, device);
+  progress = noted.progress;
   if (progress !== before) commitTown(progress, now);
   for (const id of court.daily) notePaidToday('bond', id, now);
-  const end: CityEnd = { ...heard.pay, gained };
+  const end: CityEnd = { ...heard.pay, gained, tasksPaid: noted.tasksPaid, newTitle: titleSince(title) };
   done.set(result, end);
   return end;
 }

@@ -58,6 +58,8 @@ import { JOBS_PAID_A_DAY } from '../job';
 import { jobDone, jobScenesOpen, jobUnlocked } from '../jobProgress';
 import { jobPaidToday, payJob } from '../jobStore';
 import { finishJobRun, loadTownJobs, recordSpeechRun, speechLevelNow } from '../jobsStore';
+import { countWestbay } from '../westbayDay';
+import { westbayXp } from '../westbayXp';
 import { relationsOf } from '../life';
 import { finishDrama, finishMaxScene, finishRomanceStep, loadTownLife, markSeenToday, mendByWords, noteJealousy, recordAffection, saveProfile, townRomanceSteps, writeMaxSilent } from '../lifeStore';
 import { cardMends, giftPoints, isUpset } from '../moodEffects';
@@ -446,6 +448,8 @@ export function simulate(profile: SimProfile, seed: number, days: number, start:
     returnDeposit(d.id, grade, !jobDone(loadTownJobs(), d.id), now);
     finishJobRun(d.id, grade, [...hits].map((h) => `hit:${h}`), now);
     recordSpeechRun(facts.map((x) => x.right), now);
+    const heard = facts.filter((x) => x.right).map(() => hears());
+    countWestbay({ lines: heard.length, first: heard.filter(Boolean).length }, now);
     first(`job:${d.id}`);
   };
   const dispatch = () => {
@@ -811,7 +815,7 @@ export function simulate(profile: SimProfile, seed: number, days: number, start:
     shop();
     const pr = prog();
     today.balance = balance(pr);
-    today.xp = townLevel(pr).index + 1;
+    today.xp = townLevel(pr, westbayXp()).index + 1;
     today.speech = speechLevelNow();
     today.cafeTier = tierFor(loadTownCafe().skill?.v ?? 0, 0.5);
     today.hearts = target ? friendHearts(pr, target) : 0;
@@ -836,7 +840,7 @@ export function simulate(profile: SimProfile, seed: number, days: number, start:
     jobs: Object.keys(loadTownJobs().done).length,
     fame: fameNow().total,
     built: TOWN_PLACES.filter((x) => x.cost <= 0 || pr.bought.includes(x.id)).length,
-    level: `${townLevel(pr).index + 1}${relationsOf(life, now).active.map((u) => ` ${u.who}:${u.stage}`).join('')}`,
+    level: `${townLevel(pr, westbayXp()).index + 1}${relationsOf(life, now).active.map((u) => ` ${u.who}:${u.stage}`).join('')}`,
   };
   return result;
 }

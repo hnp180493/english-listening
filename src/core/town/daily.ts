@@ -259,6 +259,36 @@ export function noteEpisode(progress: TownProgress, placeId: string, now: number
   return payReached(counted, day, device);
 }
 
+/** Something listened to in Westbay to its end (a scene, an outing, a job, a shift at the dispatch office). */
+export interface WestbayHeard {
+  /** Whom it was with (a city person's or a place's id): one conversation. Left out: nobody to talk to (a job). */
+  who?: string;
+  /** Answers or facts understood, and those of them understood after one play. */
+  lines: number;
+  first: number;
+  /** A whole episode of somebody's story. */
+  episode?: boolean;
+}
+
+/**
+ * Listening in Westbay counts for the day's tasks as listening in the town does (docs/town.md §53). The person is kept
+ * as `west-<id>`: `met` also says whom the learner talked to in the town today (./friendship metToday), and a town
+ * resident heard up there must not lose the points of their first talk at home.
+ */
+export function noteWestbay(progress: TownProgress, heard: WestbayHeard, now: number, device: string): DailyEffect {
+  const lines = Math.max(0, Math.floor(heard.lines) || 0);
+  const first = Math.min(lines, Math.max(0, Math.floor(heard.first) || 0));
+  const day = townDay(now);
+  const counted = updateDaily(fixDayTasks(progress, day, device), day, device, (c) => ({
+    ...c,
+    lines: c.lines + lines,
+    first: c.first + first,
+    ...(heard.who ? { talks: c.talks + 1, met: [...c.met, `west-${heard.who}`] } : {}),
+    ...(heard.episode ? { eps: (c.eps ?? 0) + 1 } : {}),
+  }));
+  return payReached(counted, day, device);
+}
+
 /**
  * The counters of the game loops added for (`now`, `device`) and the tasks they reach paid. They do not make the day
  * an active day of the town streak (only a town line does).

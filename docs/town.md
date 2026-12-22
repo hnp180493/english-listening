@@ -183,6 +183,7 @@ purchases; nothing is ever un-bought or refunded.
 - **xp** = 3 per line understood on the first listen + 2 per line understood only with replays; a line of an episode
   is 2 (never a first listen, §2). Playing never lowers it. (Once, on 2026-11-21, it went down for lines of episodes
   that older builds had recorded as first listens: they count 2 now, so a title can come a little later than it did.)
+  Since 2026-12-22 what was heard in Westbay adds to it (§53).
 - **Titles** (`TOWN_LEVELS`): 0 Khách lạ · 15 Người quen · 40 Hàng xóm · 80 Cư dân · 150 Người của thị trấn ·
   300 Thị trưởng. `TownLevel` = `{ index, title, xp, nextAt | null, nextTitle | null, progress 0..1 }`.
 - **lit** (0..1) of a place = the share of its lines understood: its windows light up with it.
@@ -6064,9 +6065,24 @@ playing, and xu, titles and hearts stay a game score, never a measurement.
 
 | Target | Now |
 |---|---|
-| The first date within the first week, never on the first evening | day 4 to 9 (day 7 at 15 minutes with Emma) |
+| The first date within the first week, never on the first evening | day 4 to 8 (day 7 at 15 minutes with Emma) |
 | Not married within the first week | day 11 at the earliest |
-| The ten lots of the town in 5 to 12 days | 5 to 10 |
+| The ten lots of the town in 5 to 12 days | 5 to 9 |
 | Something to buy for two months | nobody bought the last thing in 60 days |
 | New listening in Westbay pays at least half of a chat in the town | 2.3–2.7 xu a minute, a chat 3.3 (it was 1.2–1.4) |
 | Nobody is courted without having been heard | true in Westbay too now |
+| A day in Westbay does as much of the daily tasks as a day in the town | 56–66 of 90 against 60–77 (it was 14–35) |
+
+**Westbay counts for the daily tasks and the titles** (owner, 2026-12-22: "Tính luôn"):
+
+- **Tasks** (`daily.ts noteWestbay`): a scene, chapter or outing heard to its end is a conversation with whoever it is with
+  (once a person and day), its right answers are lines understood ("ngay lần nghe đầu" when it was played once), an episode
+  or a chapter is a whole episode. A job's facts (`jobEarFacts`) and a dispatch shift's calls are lines, with nobody met. The
+  day becomes an active day of the streak, as outings, jobs and taxis made it already. Café shifts, taxis, street events and
+  overheard talk do not count (the town's do not either).
+- The person is kept in `met` as `west-<id>`: a bare id would say "talked to today" (`friendship metToday`), and a town
+  resident met in Westbay would lose the points of their first talk at home.
+- **Titles** (`westbayXp.ts`): 2 a question answered right (its best), 10 a clean job, 5 a messy one. Worked out from
+  `town-city` and `town-jobs`, nothing new is stored: what was heard before counts too, and no title is ever taken away.
+  `townLevel(progress, westbay)`: whoever shows a title passes `westbayXp()`. The achievements still count the town only.
+- A task done or a title reached is said at the end of the scene, the job or the shift (`city/gainNotes.ts`).

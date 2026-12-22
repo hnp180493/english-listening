@@ -51,6 +51,9 @@ describe('the economy, played (30 minutes a day, three quarters understood)', ()
     const got = r.days.reduce((n, d) => n + (d.earned.city ?? 0) + (d.earned.chapter ?? 0), 0);
     const took = r.days.reduce((n, d) => n + (d.minutes.city ?? 0) + (d.minutes.chapter ?? 0), 0);
     expect(got / took).toBeGreaterThan(1.8);
+    // what is heard there counts for the day's tasks and the titles (findings 3 and 4)
+    expect(r.tasksDone).toBeGreaterThanOrEqual(13);
+    expect(dayOf(r, 'level:4')).toBeLessThanOrEqual(7);
   });
 
   it('the same seed plays the same game', { timeout: 60_000 }, async () => {

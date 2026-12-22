@@ -98,7 +98,7 @@ review cards (taken as done).
 
 ## 4. What was changed
 
-Two changes, each measured with the same learners and the same seed. The targets are a judgement: docs/town.md §53.
+Three changes, each measured with the same learners and the same seed. The targets are a judgement: docs/town.md §53.
 
 **A right answer in a Westbay scene pays 4 xu the first time and 2 when a re-listen is due** (`city.ts` `CITY_XU` 2 → 4,
 `CITY_AGAIN_XU` 1 → 2), for finding 2:
@@ -121,10 +121,26 @@ there too), for finding 1. Before: eight hearts and a bouquet were enough. After
 `ct-claire-1` was heard. Somebody already together, or an ex, is not asked. Pinned in `lifeStore.westbay.test.ts`, with a
 test that everybody of Westbay who can be courted has that talk and it can be reached.
 
+**Listening in Westbay counts for the daily tasks and the titles**, for findings 3 and 4 (the owner's yes, 2026-12-22; the
+rule: docs/town.md §53). Before = after the two changes above:
+
+| 30 minutes, 75 % | daily tasks done of 90 | day of the 5th title / the last one | xu/day in week 1, after |
+|---|---|---|---|
+| working in Westbay | 28 → 59 | 21 → 6 / never → 15 | 119, 140 → 127, 160 |
+| courting Tess | 43 → 69 | 16 → 10 / 28 → 21 | 91, 82 → 87, 94 |
+| Claire | 42 → 66 | 17 → 10 / never → 17 | 80, 75 → 95, 90 |
+| Priya | 40 → 66 | 13 → 9 / 19 → 23 | 84, 79 → 98, 81 |
+| Amira | 59 → 64 | 12 → 10 / 22 → 17 | 95, 80 → 95, 83 |
+| courting Emma | 72 → 71 | 4 → 4 / 12 → 10 | 119, 88 → 119, 91 |
+| a bit of everything | 65 → 68 | 5 → 5 / 22 → 15 | 111, 82 → 111, 80 |
+
+The learner who works in Westbay 45 minutes a day earns the most: 168, 177 → 206, 203 xu a day, against 161, 133 for one who
+courts in the town. Priya's last title came later because the days went another way (the dice), not because of the rule.
+
 ## 5. What was not changed, and why
 
-- **The daily tasks and the titles (3, 4).** Counting Westbay's lines needs a new rule and new words on the cards, not a
-  number; moving the titles' thresholds would take a title away from somebody who has it.
+- **The titles' thresholds (4).** They run out sooner now for those who play in both places; raising them would take a title
+  away from somebody who has it. New titles above the last one would be the way, and need new names.
 - **Sleeping (5)**, two dates a day, hearts that rise fast: the owner chose game days for love on 2026-12-19 and accepted
   faster hearts. A wedding in four evenings is only for somebody who already has the house.
 - **The café's patience (6)**: the reaction time is a pure guess; it needs a person.
