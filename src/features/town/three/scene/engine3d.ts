@@ -35,6 +35,7 @@ import { hiddenFromCamera, meetSpot } from '../../engine/meetSpot';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
 import { setDressPace } from '../chars/dressPace';
+import { whileDrawing } from '../chars/lean';
 import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarView, setAvatarWarmUp } from '../chars/vrmPeople';
 import { lighterMotion, motionFor, OFF_EVERY, type PeopleLod } from '../detail';
 import { InPicture } from './inPicture';
@@ -4607,7 +4608,7 @@ export class TownEngine3D {
       // a talk in a room: its own scene, lights, exposure and shot (not while its shaders are still being compiled
       // and the stage is dark: warmRoom)
       this.renderer.toneMappingExposure = roomExposure(this.night);
-      if (this.roomWarming !== this.room || this.fade.k < 1) this.renderer.render(this.room.scene, this.room.camera);
+      if (this.roomWarming !== this.room || this.fade.k < 1) this.draw(this.room.scene, this.room.camera);
       this.drawOverlay();
       return;
     }
@@ -4653,10 +4654,15 @@ export class TownEngine3D {
     setAvatarView(this.reach);
     this.drawSky(sun);
     this.leaveOut();
-    this.renderer.render(this.town.scene, this.camera);
+    this.draw(this.town.scene, this.camera);
     for (const o of this.leftOut) o.visible = true;
     this.leftOut.length = 0;
     this.drawOverlay();
+  }
+
+  /** One picture (the avatars' bones that nothing hangs from asleep meanwhile: ../chars/lean.ts). */
+  private draw(scene: Scene, camera: PerspectiveCamera): void {
+    whileDrawing(() => this.renderer.render(scene, camera));
   }
 
   private readonly picture = new InPicture();

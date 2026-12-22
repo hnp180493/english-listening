@@ -44,6 +44,7 @@ import type { WeddingRole } from './wedding';
 import { breathe } from './dressPace';
 import { readyScratches } from './scratch';
 import { boxAtRest, restSpheres } from './restBounds';
+import { hideBare, sleepBare } from './lean';
 import { vrmLoader } from './vrmLoader';
 import { loadClips, retarget, type ClipName, type ClipRig } from './vrmClips';
 import { getTownUi } from '../../townUi';
@@ -1312,6 +1313,11 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
   putOutfit(ch.sceneOutfit);
   // (the scene's night as it is now)
   ch.setNight(nightTint());
+  // (three passes over the bones and the poses' rig wherever nothing is drawn from them: ./lean.ts. The clothes of a
+  // wedding, a date or home are skinned to that rig)
+  hideBare(vrm.scene);
+  sleepBare(vrm.humanoid.normalizedHumanBonesRoot, () => !!weddingWear || !!outfitWear);
+  for (const e of vrm.expressionManager?.expressions ?? []) sleepBare(e, () => false);
   return {
     undress() {
       if (off) return;
