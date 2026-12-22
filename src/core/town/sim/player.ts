@@ -819,7 +819,8 @@ export function simulate(profile: SimProfile, seed: number, days: number, start:
     today.speech = speechLevelNow();
     today.cafeTier = tierFor(loadTownCafe().skill?.v ?? 0, 0.5);
     today.hearts = target ? friendHearts(pr, target) : 0;
-    result.tasksDone += dailyTasks(pr, townDay(now), townDevice()).filter((t) => t.done).length;
+    // (paid, not `done`: that one is the count so far)
+    result.tasksDone += dailyTasks(pr, townDay(now), townDevice()).filter((t) => t.paid).length;
     first(`level:${today.xp}`);
     if (caseNow(TOWN_CASES, loadTownCases(), now).kind === 'finished') first('out:cases');
     if (CITY_SCENES.every((s) => s.kind === 'visit' || Object.hasOwn(loadTownCity().heard, s.id))) first('out:city-scenes');
