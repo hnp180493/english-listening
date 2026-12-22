@@ -20,6 +20,7 @@ import { emptyTownLife, mergeTownLife, relationsOf, withChoice, withEvent, withP
 import { ACT_GATES, courtAgainDate, endingEvent, romanceSteps, sceneMemory } from './romance';
 import { MAX_DRAMA_SCENE_IDS } from '../../data/romance/maxDrama';
 import { remembered, suitorScenes, type ChatLine, type ChatOption, type RomanceScene, type Suitor } from './romanceTypes';
+import { DRAMA_DATES, dramaDateIds, NO_KEY_LINE } from './datesDrama.testkit';
 import { allChoices, BOND_LOW_FLAG, everyLine, faceLines, heardRight, isBranching, proposalEnding, routeBond, routeFlags, scenePath, scenePaths, trunkChoices, type SceneMemory } from './romanceBranch';
 
 // ───────────────────────── the scene player as it was (frozen, 2026-12-10) ─────────────────────────
@@ -96,13 +97,13 @@ describe('every scene without the new fields plays exactly as before (Lily first
     expect(played).toBeGreaterThan(1000);
   });
 
-  it("Lily's route has no branching scene, and only Zoe's, Rico's, Jonah's, Kit's, Marcus's, Tess's, Claire's, Priya's and Amira's routes have endings or make-up dates", () => {
+  it("Lily's route has no branching scene, and only Zoe's, Rico's, Jonah's, Kit's, Marcus's, Tess's, Claire's, Priya's and Amira's routes have endings or make-up dates; Emma, Kim, Mia and Sarah branch on dates 4-10 only", () => {
     expect(suitorScenes(LILY).filter(isBranching)).toEqual([]);
     for (const s of [...SUITORS, ...CITY_SUITORS]) {
       if (s.placeId === 'cinema' || s.placeId === 'rico' || s.placeId === 'marcus' || s.placeId === 'kit' || s.placeId === 'jonah' || s.placeId === 'tess' || s.placeId === 'claire' || s.placeId === 'priya' || s.placeId === 'amira') continue;
       expect(s.endings, s.placeId).toBeUndefined();
       expect(s.mends, s.placeId).toBeUndefined();
-      expect(suitorScenes(s).filter(isBranching).map((x) => x.id), s.placeId).toEqual([]);
+      expect(suitorScenes(s).filter(isBranching).map((x) => x.id).filter((id) => !dramaDateIds(s.placeId).includes(id)), s.placeId).toEqual([]);
     }
   });
 });
@@ -122,10 +123,12 @@ const voiced = (lines: readonly ChatLine[]) => lines.filter((l) => !!l.en).lengt
 describe('the content rules of a branching scene', () => {
   const routes = [...SUITORS, ...CITY_SUITORS].filter((s) => suitorScenes(s).some(isBranching));
   const branching = routes.flatMap((s) => suitorScenes(s).filter(isBranching).map((scene) => ({ suitor: s, scene })));
+  // the four town women's dates with drama (./datesDrama.testkit): the same rules, but for the two differences named there
+  const withDrama = (id: string) => id in DRAMA_DATES;
 
   it('the pilot is Zoe (dates 4, 7, 8), then Tess (dates 3, 5, 7), Claire (dates 3, 5, 7) Priya (dates 3, 5, 8) and Amira (dates 3, 4, 7) in Westbay: endings, two make-up dates each', () => {
-    expect(routes.map((s) => s.placeId)).toEqual(['cinema', 'rico', 'jonah', 'kit', 'marcus', 'tess', 'claire', 'priya', 'amira']);
-    expect(branching.map((b) => b.scene.id).filter((id) => !MAX_DRAMA_SCENE_IDS.has(id))).toEqual([
+    expect(routes.map((s) => s.placeId).filter((id) => !withDrama(id))).toEqual(['cinema', 'rico', 'jonah', 'kit', 'marcus', 'tess', 'claire', 'priya', 'amira']);
+    expect(branching.filter((b) => !withDrama(b.suitor.placeId)).map((b) => b.scene.id).filter((id) => !MAX_DRAMA_SCENE_IDS.has(id))).toEqual([
       'cinema-date-4', 'cinema-date-7', 'cinema-date-8', 'cinema-mend-1', 'cinema-mend-2', 'cinema-story-9',
       ...suitorScenes(RICO).filter(isBranching).map((x) => x.id),
       ...suitorScenes(JONAH).filter(isBranching).map((x) => x.id),
@@ -183,7 +186,7 @@ describe('the content rules of a branching scene', () => {
 
   it('a key line is theirs and spoken; its choice has an option that fits it and one that goes against it', () => {
     for (const { scene } of branching.filter((b) => !drama(b.scene))) {
-      expect(allChoices(scene).some((c) => !!c.choice.hear), `${scene.id}: a key line`).toBe(true);
+      if (!NO_KEY_LINE.has(scene.id)) expect(allChoices(scene).some((c) => !!c.choice.hear), `${scene.id}: a key line`).toBe(true);
       for (const { choice, depth } of allChoices(scene)) {
         if (!choice.hear) continue;
         expect(depth, scene.id).toBe(0);
@@ -213,9 +216,9 @@ describe('the content rules of a branching scene', () => {
     }
   });
 
-  it('every way through, with every memory, reaches the end; at most 9 lines on the way, 26 spoken in all', () => {
-    for (const { scene } of branching) {
-      if (!drama(scene)) expect(voiced(everyLine(scene).map((x) => x.line)), `${scene.id}: spoken lines`).toBeLessThanOrEqual(26);
+  it('every way through, with every memory, reaches the end; at most 9 lines on the way, 26 spoken in all (33 on a date with drama)', () => {
+    for (const { suitor, scene } of branching) {
+      if (!drama(scene)) expect(voiced(everyLine(scene).map((x) => x.line)), `${scene.id}: spoken lines`).toBeLessThanOrEqual(withDrama(suitor.placeId) ? 33 : 26);
       for (const memory of memoriesOf(scene)) {
         const rs = remembered(scene, memory.flags, memory);
         const paths = scenePaths(rs, memory);

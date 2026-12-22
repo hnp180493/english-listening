@@ -160,7 +160,8 @@ export interface Suitor {
   daily: readonly RomanceScene[];
   /**
    * A longer courtship (optional, Lily's): dates after the three, one a day in order, all before the proposal (a second
-   * courtship of the same person still needs one date only). Ids `<placeId>-date-<n>`, n from 4.
+   * courtship of the same person still needs one date only). Ids `<placeId>-date-<n>`, n from 4. A make-up date
+   * (isMakeUpDate) stands right after the date that can go badly: `<placeId>-date-<n>b`, opened by its flag alone.
    */
   moreDates?: readonly RomanceScene[];
   /**
@@ -192,6 +193,15 @@ export interface Suitor {
   /** Flags the rules add to this route's scene memory besides the choices' own (core/town/maxDrama maxFlags): what a line may name. */
   extraFlags?: readonly string[];
 }
+
+/**
+ * The flag of a date that went badly (docs/romance-branching.md §16): the option that ends date `n` badly has it in its
+ * `sets`, and the make-up date or a later date names it (`if`). ./mood reads the same flag: she is hurt that day.
+ */
+export const badDateFlag = (placeId: string, n: number): string => `${placeId}-bad-${n}`;
+
+/** A make-up date (`<placeId>-date-<n>b`): between two of the numbered dates, only after date n went badly; not one of the ten. */
+export const isMakeUpDate = (scene: Pick<RomanceScene, 'id'>): boolean => /-date-\d+b$/.test(scene.id);
 
 /** A chapter of married life's story (Suitor.story). */
 export interface StoryChapter extends RomanceScene {
