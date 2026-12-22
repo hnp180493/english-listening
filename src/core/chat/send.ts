@@ -9,14 +9,16 @@ import { deviceId } from '../history';
 import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
-import { CHAT_MAX_TOKENS, chatMessages, chatSchema, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, streamedReaction, streamedReply, wornOut, type ChatContext } from './prompt';
-import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, loadWritingNotes, rememberTurn } from './store';
+import { CHAT_MAX_TOKENS, closedReply, jsonReplySoFar, chatMessages, chatSchema, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, streamedReaction, streamedReply, wornOut, type ChatContext } from './prompt';
+import { addWritingNote, loadChatMemory, loadWritingNotes, rememberTurn } from './store';
 import { closingOf, noTextAnswer, wordlessFor, type Ending, type Reaction } from './reactions';
 import { rejectedFixes } from './reviewGuard';
 import { mendOf, type Mend } from '../town/moodEffects';
 import { splitReply } from './rhythm';
 import { liveMemory, memoryOf, memoryRefs, parseMemoryOps, type PersonMemory } from './memory';
-import { chatWindow, MESSAGE_MAX, newMsgId, threadOf } from './threads';
+import { chatWindow, MESSAGE_MAX, newMsgId } from './threads';
+import { faceWords } from './face';
+import { threadTurns, type TurnStore } from './turns';
 import { offerVoice, streamedVoice } from './voice';
 import type { ChatMsg, WritingNote } from './types';
 
@@ -103,22 +105,27 @@ function writeCardBirths(now: number): number[] {
  * review has come: the reaction on this message, and that no text follows it. `voice`: this learner takes voice messages and
  * something here can speak; whether this answer may be one is decided before the request (./voice offerVoice). Then nothing of
  * it goes to `onReply` until the stream has said it is a text; `onVoice` when it has said it is a voice message.
+ * `turns`: where the talk is kept (./turns; the thread unless given). Face to face (ctx.medium, ./face) the answer is always
+ * words, one line with nothing in it that cannot be said; `onSaid` gives it whole as soon as the stream has closed it, before
+ * the review has come, so it can be spoken at once.
  */
-export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: { signal?: AbortSignal; now?: () => number; onReply?: (soFar: string) => void; onReaction?: (r: Reaction) => void; onNoText?: () => void; onVoice?: () => void; voice?: boolean; rnd?: () => number; upset?: { strength: number; since: number } } = {}): Promise<SentTurn> {
+export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: { signal?: AbortSignal; now?: () => number; onReply?: (soFar: string) => void; onReaction?: (r: Reaction) => void; onNoText?: () => void; onVoice?: () => void; voice?: boolean; rnd?: () => number; upset?: { strength: number; since: number }; turns?: TurnStore; onSaid?: (words: string) => void } = {}): Promise<SentTurn> {
   const text = rawText.replace(/\s+/g, ' ').trim().slice(0, MESSAGE_MAX);
   if (!text) throw new Error(CHAT_UNUSABLE);
   const clock = opts.now ?? Date.now;
   const sentAt = clock();
-  const window = chatWindow(threadOf(loadChatThreads(), ctx.who));
+  const face = ctx.medium === 'face';
+  const turns = opts.turns ?? threadTurns;
+  const window = chatWindow({ msgs: [...turns.all(ctx.who)], cleared: 0 });
   // what they remember (./memory): sent with every message; the answer may add to it (no extra request)
   const refs = memoryRefs(memoryOf(loadChatMemory(), ctx.who));
   // (the texts they sent before the learner's first message in the window: chatMessages leaves them out)
   const opened = openingTexts(window);
-  const quiet = quietLine(window[window.length - 1]?.at, sentAt);
+  const quiet = face ? null : quietLine(window[window.length - 1]?.at, sentAt);
   // whether they may answer this with no text at all, and whether it closes the talk (./reactions; docs/chat.md §14)
-  const ending: Ending = { wordless: wordlessFor(text, window, ctx.feeling), closing: closingOf(text, window) };
+  const ending: Ending = { wordless: face ? 'no' : wordlessFor(text, window, ctx.feeling), closing: closingOf(text, window) };
   // whether this answer may come as sound (./voice; docs/chat.md §15): never a request of its own
-  const mayVoice = !!opts.voice && offerVoice(text, window, ctx.feeling, opts.rnd);
+  const mayVoice = !face && !!opts.voice && offerVoice(text, window, ctx.feeling, opts.rnd);
   // (voice messages off, or no voice on this device: the learner reads the words, so the model is not told they only heard them)
   const read = opts.voice === false ? window.map((m) => (m.voice && !m.voice.open ? { ...m, voice: { open: m.at } } : m)) : window;
   // what the learner dismissed before ("Bỏ lỗi này"): not suggested again (./reviewGuard)
@@ -129,9 +136,19 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   let reacted = false;
   let silent = false;
   let voiced = false;
+  let said = false;
   const res = await aiStream(
     { system: chatSystem(withMemory), messages: chatMessages(window, text), json: { schema: chatSchema(mayVoice), name: 'chat_turn' }, maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.8, signal: opts.signal },
     (_piece, soFar) => {
+      if (face) {
+        const whole = said ? null : closedReply(soFar);
+        const words = whole ? faceWords(whole) : '';
+        if (words) {
+          said = true;
+          opts.onSaid?.(words);
+        }
+        return;
+      }
       // (a turn that may be a voice message shows no word before the flag says it is none: absent or late, only the end tells)
       const flag = mayVoice ? streamedVoice(soFar) : false;
       if (flag && !voiced) {
@@ -163,12 +180,14 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
     { retries: 0, timeoutMs: 20_000 },
   );
   if (opts.signal?.aborted) throw new AiError('aborted', 'Đã hủy.');
-  const { reply, tail, reaction, voice } = splitTurn(res.text);
+  const { reply: written, tail, reaction, voice } = splitTurn(res.text);
+  const reply = face ? faceWords(jsonReplySoFar(res.text) ?? written) : written;
   // a missing or broken review: the reply is kept, the review dropped quietly (never asked again)
-  const turn = sanitizeChatTurn({ ...(tail ?? {}), reaction, voice, reply }, text, rejected, { ...ending, photos: ctx.photos, voice: mayVoice });
+  const turn = sanitizeChatTurn({ ...(tail ?? {}), reaction, voice, reply }, text, rejected, { ...ending, photos: !face && ctx.photos, voice: mayVoice });
   if (!turn) throw new Error(CHAT_UNUSABLE);
+  if (face) Object.assign(turn, { reaction: null, photo: undefined });
   // a photo described in the message instead of the JSON: the line becomes the photo (prompt.ts pullPhotoLine)
-  if (ctx.photos && !turn.photo) {
+  if (ctx.photos && !face && !turn.photo) {
     const pulled = pullPhotoLine(turn.reply);
     if (pulled) Object.assign(turn, pulled);
   }
@@ -182,9 +201,9 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   // (no text: nothing of theirs is stored, the learner's message says how it ended)
   const them: ChatMsg | null = !texts.length ? null : { id: newMsgId(last), at: last, from: 'them', text: texts[texts.length - 1], mood: turn.mood, ...(photo ? { photo } : {}), ...(turn.voice ? { voice: { open: 0 } } : {}) };
   if (them) parts.push(them);
-  const mine = opts.upset ? [...threadOf(loadChatThreads(), ctx.who).msgs.filter((m) => m.from === 'me' && m.at > opts.upset!.since).map((m) => m.text), text] : [];
+  const mine = opts.upset ? [...turns.all(ctx.who).filter((m) => m.from === 'me' && m.at > opts.upset!.since).map((m) => m.text), text] : [];
   const mend = opts.upset ? mendOf(turn.forgive, opts.upset.strength, mine) : null;
-  appendMessages(ctx.who, [me, ...parts]);
+  turns.keep(ctx.who, [me, ...parts]);
   // the notes and summary of this answer (a missing or broken part: nothing changes)
   if (tail) {
     const { ops, summary, story } = parseMemoryOps(tail.memory, refs);

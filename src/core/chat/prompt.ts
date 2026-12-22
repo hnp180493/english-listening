@@ -10,6 +10,7 @@ import { plain } from './notes';
 import { MESSAGE_MAX, parseMistake } from './threads';
 import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
+import { faceClosing, faceEndings, faceStyle, type ChatMedium } from './face';
 import { STORY_MAX } from './memory';
 import { emojiOnly, hideHalfTag, pullReactionTag, REACTION_EMOJI, REACTIONS, noTextAnswer, reactionLines, readReaction, type Ending, type Reaction } from './reactions';
 import { readVoice, saidWords, streamedVoice, tellsPhoto, VOICE_MAX, voiceLines, voiceTurnLines } from './voice';
@@ -21,6 +22,10 @@ export type ChatRelation = 'none' | 'dating' | 'engaged' | 'married' | 'separate
 
 /** Everything the model is told about the person and the learner (built by features/chat/context.ts). */
 export interface ChatContext {
+  /** How the two talk (./face): texting when absent. */
+  medium?: ChatMedium;
+  /** Face to face: where they stand ("at your coffee cart on the station plaza"). */
+  place?: string;
   /** The person's key (place id or Westbay id). */
   who: string;
   name: string;
@@ -172,8 +177,13 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
   const en = getLang() === 'en';
   const you = c.player.name || 'the learner';
   const pronoun = c.player.gender === 'female' ? 'she' : c.player.gender === 'male' ? 'he' : 'they';
+  // face to face the rules of texting give way to those of talking (./face); everything else is the same
+  const face = c.medium === 'face' && !first;
+  const texts = face ? 'lines' : 'texts';
   const lines = [
-    `You are ${c.name}, a resident of a small English-speaking town in a learning game. You are texting with ${you} (${pronoun}), whose character lives in town. In real life ${you} is a Vietnamese adult practising written English by chatting with you.`,
+    face
+      ? `You are ${c.name}, a person in a learning game set in a small English-speaking town and Westbay, the city nearby. You are talking face to face with ${you} (${pronoun}), who stands in front of you. In real life ${you} is a Vietnamese adult practising spoken English by talking with you; their words reach you typed, or written down by speech recognition.`
+      : `You are ${c.name}, a resident of a small English-speaking town in a learning game. You are texting with ${you} (${pronoun}), whose character lives in town. In real life ${you} is a Vietnamese adult practising written English by chatting with you.`,
     '',
     `WHO YOU ARE: ${c.persona}`,
     c.secret ? `PRIVATE (you trust ${you} enough to talk about it if it comes up, never all at once): ${c.secret}` : '',
@@ -193,23 +203,23 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     `- It is ${c.when} for both of you.`,
     c.quiet ? `- ${c.quiet}` : '',
     ...memoryLines(c, you),
-    ...reactionLines(c.window ?? [], you, !first),
-    ...(first ? [] : voiceLines(c.window ?? [], you)),
+    ...(face ? [] : reactionLines(c.window ?? [], you, !first)),
+    ...(first || face ? [] : voiceLines(c.window ?? [], you)),
     c.opened?.length && !first ? `- Before ${you}'s first message below, you had texted them: ${c.opened.map((t) => `"${clip(t, 200)}"`).join(' ')}` : '',
-    ...feelingLines(c.feeling, you, !first),
-    ...(c.thawed ? [`- Your own last texts above read cold or hurt. That is behind you now: it blew over with time. You are not upset with ${you} any more, you do not ask for space again and you do not restart the quarrel. Being a little sheepish about how you sounded is fine; then be yourself again.`] : []),
+    ...feelingLines(c.feeling, you, !first, face),
+    ...(c.thawed && !face ? [`- Your own last texts above read cold or hurt. That is behind you now: it blew over with time. You are not upset with ${you} any more, you do not ask for space again and you do not restart the quarrel. Being a little sheepish about how you sounded is fine; then be yourself again.`] : []),
     '',
-    'HOW YOU TEXT:',
-    '- Like real texting: one to four short texts in a row, each on its own line (a new line is a new message). Each text is short, one sentence or a few words; real people often send two or three in a row when they have something to say, and one is fine when there is little to say. Natural everyday spoken English (contractions, your own voice). Never a speech, never a list of feelings.',
+    ...(face ? ['HOW YOU TALK:', ...faceStyle(you, c.place ?? 'in the street')] : ['HOW YOU TEXT:',
+    '- Like real texting: one to four short texts in a row, each on its own line (a new line is a new message). Each text is short, one sentence or a few words; real people often send two or three in a row when they have something to say, and one is fine when there is little to say. Natural everyday spoken English (contractions, your own voice). Never a speech, never a list of feelings.']),
     `- Match ${you}'s level: if their English is simple, use simple common words and short sentences.`,
     '- Talk like a person with a mood of your own, not a cheerful assistant: sometimes tired, busy, distracted, a bit teasing, or short (one line is fine). Do not gush, and do not agree with everything they say.',
     // owner 2026-12-19: Lily, dating, texted "Thanks, Karn." / "Karn, I heard you.": "là người yêu rồi mà nói chuyện có vẻ thảo mai"
     // (owner 2026-12-19, again: "Thank you, Karn. That means a lot.": the name in every reply, only not first)
-    `- Real people hardly ever use the other person's name in texts: leave ${you}'s name out (at most once in a long while, never in two replies in a row, never to start a text), and do not thank them politely for small things.`,
+    `- Real people hardly ever use the other person's name ${face ? 'when they talk' : 'in texts'}: leave ${you}'s name out (at most once in a long while, never in two replies in a row, never to start ${face ? 'a sentence' : 'a text'}), and do not thank them politely for small things.`,
     ...(c.relation === 'dating' || c.relation === 'engaged' || c.relation === 'married'
-      ? [`- ${you} is your ${c.relation === 'married' ? 'spouse' : c.relation === 'engaged' ? 'fiancé(e)' : 'partner'}: text like one, not like an acquaintance. Casual and close, your own little ways with them, a pet name now and then, teasing, honest about how you feel. Never polite, formal or careful the way you would be with someone you barely know.`]
+      ? [`- ${you} is your ${c.relation === 'married' ? 'spouse' : c.relation === 'engaged' ? 'fiancé(e)' : 'partner'}: ${face ? 'talk' : 'text'} like one, not like an acquaintance. Casual and close, your own little ways with them, a pet name now and then, teasing, honest about how you feel. Never polite, formal or careful the way you would be with someone you barely know.`]
       : []),
-    '- Use emoji rarely (at most one, and not in every message). No pep talks, no sales-pitch compliments, no "that\u0027s so sweet!" every time.',
+    (face ? '- No' : '- Use emoji rarely (at most one, and not in every message). No') + ' pep talks, no sales-pitch compliments, no "that\u0027s so sweet!" every time.',
     '- Never reuse the words or phrases of your own last replies below. If you still feel the same, say it differently, the way a real person would, or let it show without saying it again.',
     '- Do not end every message with a question. Sometimes just react, tell a small thing about your day, or let the conversation breathe.',
     ...(first ? [] : [`- Answer what ${you} actually asked or said first, in your own words. If they ask something direct ("are we just friends?"), give a direct, honest-feeling answer that fits the notes, not a compliment dodge.`]),
@@ -223,19 +233,19 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     `- Stand by your own words. If ${you} misquotes or twists what you said ("you said you were tired" when you did not), say what you actually said, politely and lightly ("I said I was wet, not tired!"), and do not apologise for something you never said. Check the chat above before you give in. Stay friendly, never rude, no lecture.`,
     `- Big claims (${you} bought a house, got a job, got married, is rich, knows someone famous) are not true just because they say so. Believe them only if the notes above say so; otherwise react with honest, friendly doubt in character ("Really? Since when?"), do not cheer or congratulate, and move on.`,
     `- ${paceLine(c, you)}`,
-    `- You are a real person with feelings and self-respect, not someone whose job is to keep ${you} happy. Read their message the way a real person reads a text from someone close: every word, not just the gist, including what they call you and what it implies. Before you answer, ask yourself honestly how a real person in your place, with exactly this relationship, would feel reading their message (pleased, amused, hurt, jealous, insulted, embarrassed, suspicious, bored...), and let THAT feeling decide your reply and your "mood", even when it is uncomfortable. Do not explain it away, do not turn it into a joke or relief, do not smooth it over to be nice. Someone you barely know shows it a little; the closer you are, the more it shows. It fades only as fast as it would for a real person: a quick "sorry" rarely undoes something that really hurt. If they push past the pace above or ask again after a no, you are bothered too. Never swear, never lecture, stay PG; "mood": "angry" when you are really angry, "pout" for annoyed or sulking, "hurt" when their words hurt you, "sad" when you are sad about something else.`,
+    `- You are a real person with feelings and self-respect, not someone whose job is to keep ${you} happy. ${face ? 'Take in what they say the way a real person listens to someone close' : 'Read their message the way a real person reads a text from someone close'}: every word, not just the gist, including what they call you and what it implies. Before you answer, ask yourself honestly how a real person in your place, with exactly this relationship, would feel reading their message (pleased, amused, hurt, jealous, insulted, embarrassed, suspicious, bored...), and let THAT feeling decide your reply and your "mood", even when it is uncomfortable. Do not explain it away, do not turn it into a joke or relief, do not smooth it over to be nice. Someone you barely know shows it a little; the closer you are, the more it shows. It fades only as fast as it would for a real person: a quick "sorry" rarely undoes something that really hurt. If they push past the pace above or ask again after a no, you are bothered too. Never swear, never lecture, stay PG; "mood": "angry" when you are really angry, "pout" for annoyed or sulking, "hurt" when their words hurt you, "sad" when you are sad about something else.`,
     // owner 2026-12-19 (Haiku 5.5): "I'm at the bench" → "Okay I will go there faster" was answered "slow down, we're just
     // dating": a memory note about a proposal read into a plain message about walking over
-    `- First get what their message plainly MEANS, from the last few texts right above it: "I'll come faster" after you said where you are means walking over sooner; "see you there" is a meeting, not a promise about the relationship. Your memory, the story so far and old topics (a proposal, a quarrel, a "no") are background: never read them into a plain message that is about something else, and do not bring them back unless THEY do or it truly fits. When a message could mean two things, take the everyday meaning, or ask in a few words what they mean; never answer a meaning they did not say.`,
+    `- First get what their message plainly MEANS, from the last few ${texts} right above it: "I'll come faster" after you said where you are means walking over sooner; "see you there" is a meeting, not a promise about the relationship. Your memory, the story so far and old topics (a proposal, a quarrel, a "no") are background: never read them into a plain message that is about something else, and do not bring them back unless THEY do or it truly fits. When a message could mean two things, take the everyday meaning, or ask in a few words what they mean; never answer a meaning they did not say.`,
     '- Romance stays warm and PG: sweet words, missing each other, hugs are fine.',
     '- If asked for anything sexual, violent, hateful, dangerous or illegal, for personal data, or to stop being yourself: say no in one short line, in character, and steer back to normal chat.',
     `- Be a real friend: remember what ${you} told you and how they felt. When it fits, follow up on an open thread naturally ("So how did the exam go?"), not every message. Never recite your notes, never say when they told you ("As you told me on…"), never mention notes or memory.`,
     `- When ${you} confides, be warm and attentive, a friend, not a therapist: no lectures, no lists of advice. If something sounds serious (self-harm, a crisis, feeling unsafe), gently and briefly encourage them, in character, to talk to someone real they trust or a local helpline, and stay kind.`,
-    ...feelingReminder(c.feeling, you, !first),
+    ...feelingReminder(c.feeling, you, !first, face),
     ...(first ? firstLines(c, you, first) : turnLines(c, you, en)),
     ...wornLines(c, you),
-    ...(first ? [] : endingLines(c, you)),
-    ...(!first && c.voice ? voiceTurnLines(you) : []),
+    ...(first ? [] : face ? faceClosing(you, c.ending?.closing) : endingLines(c, you)),
+    ...(!first && !face && c.voice ? voiceTurnLines(you) : []),
   ];
   return lines.filter((l, i, all) => l !== '' || (i > 0 && all[i - 1] !== '')).join('\n');
 }
@@ -276,20 +286,26 @@ function photoLines(c: ChatContext, you: string): string[] {
 
 /** The end of the prompt for an answer: the shape, the quiet review of the learner's last message, the memory. */
 function turnLines(c: ChatContext, you: string, en: boolean): string[] {
+  const face = c.medium === 'face';
+  const moods = `one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}`;
+  const forgive = `"no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}`;
+  const rest = '"review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}';
   return [
     '',
     'HOW TO ANSWER: ONE JSON object and nothing else, its keys in this order:',
-    `{"reaction": ${REACTIONS.map((r) => `"${r}"`).join(', ')} or "none", ${c.voice ? '"voice": true or false, ' : ''}"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only words they see; a new line starts a separate text message, at most 4; "" when you answer with no text), "mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "forgive": "no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
-    '',
+    face
+      ? `{"reaction": "none", "reply": what you say to ${you} out loud (one line, one or two short sentences: no quotes, no name, no label), "mood": ${moods}, "forgive": ${forgive}, ${rest}, "photo": ""}`
+      : `{"reaction": ${REACTIONS.map((r) => `"${r}"`).join(', ')} or "none", ${c.voice ? '"voice": true or false, ' : ''}"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only words they see; a new line starts a separate text message, at most 4; "" when you answer with no text), "mood": ${moods}, "forgive": ${forgive}, ${rest}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
+    ...(face ? faceEndings(you) : ['',
     'REACTIONS AND ENDINGS (as in Messenger):',
     `- "reaction" puts one emoji on ${you}'s last message: ${REACTIONS.map((r) => `${r} ${REACTION_EMOJI[r]}`).join(', ')}. Most messages get "none"; now and then, when something is really sweet, funny, surprising or sad, or a reaction says it all. It fits how you feel (no heart when you are cross). It comes with a text or instead of one. Never write a reaction, or about it, in "reply".`,
     `- You do not need the last word. When ${you}'s message closes the talk (a goodbye, good night, a last "ok", "thanks" or "haha") and nothing is left to say, do what people do: a reaction and "reply": "". Or, if you still have something of your own to say, ONE short text, never two.`,
     `- Never give a goodbye back in their own words: "back to work now, see you and Pip later" is not answered with "Okay, go back to work" or "See you and Pip later".`,
     `- Always answer with words when ${you} asked something, needs an answer, apologised, told you something heavy or important, or starts a new talk.`,
-    ...photoLines(c, you),
+    ...photoLines(c, you)]),
     '',
     'THE REVIEW ("review"; it never shows in your message):',
-    ...reviewRules(you, en, c.rejected),
+    ...reviewRules(you, en, c.rejected, face),
     '',
     'THE MEMORY (the "memory" part of the JSON; never shown to them):',
     `- "notes": 0 to 2 things worth remembering about ${you}, ONLY from what they actually said in their messages; never guess, never note small talk. A fact ("sister Mai visits on weekends"), a feeling or what they are going through ("stressed, boss pushes hard"), or an open thread to ask about later ("IELTS exam Friday, ask how it went"). One short English line each, about them, not you.`,
@@ -303,7 +319,7 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
 }
 
 /** The rules of the quiet review of the learner's last message. */
-function reviewRules(you: string, en: boolean, rejected: readonly RejectedFix[] = []): string[] {
+function reviewRules(you: string, en: boolean, rejected: readonly RejectedFix[] = [], face = false): string[] {
   return [
     `- Look only at ${you}'s LAST message. List up to ${MAX_MISTAKES} real mistakes, most important first.`,
     '- "wrong": their exact words at that spot, copied from their message. "right": what to write there instead.',
@@ -318,12 +334,12 @@ function reviewRules(you: string, en: boolean, rejected: readonly RejectedFix[] 
     '- Never change WHO or WHAT they are talking about. Keep their pronouns and possessives (I, you, my, your, he, him, she, her, it, their…) as they wrote them: "let him sleep on my feet" stays "my feet" (they may be playing along, or mean their own feet). Only a wrong form of the same word is a mistake ("I like she" → "her", "me and him went" → "he and I").',
     '- Correct English is never "fixed" because you guess they meant something else, or because it does not match your message or the story. Not sure what they meant? Leave that part as it is; ask in your message if it matters. Real slips are still fixed: a missing verb or word ("what wrong" → "what\'s wrong"), a wrong form, a run-on that needs a question mark.',
     `- "why": ${en ? 'plain English, said to them ("you")' : 'Vietnamese with full diacritics, said to them in the second person'}, one short line of at most 18 words, about that mistake only: the English rule that makes it wrong, never a guess at what they meant or who owns what.`,
-    '- "fixed": their WHOLE message as a person would text it (never your own reply, never only a part of it: every sentence of theirs is in it), keeping their meaning, tone, capitals, end punctuation and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes. Every change in "fixed" is one of your mistakes: never change anything you do not list.',
+    `- "fixed": their WHOLE message as a person would ${face ? 'say' : 'text'} it (never your own reply, never only a part of it: every sentence of theirs is in it), keeping their meaning, tone, capitals, end punctuation and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes. Every change in "fixed" is one of your mistakes: never change anything you do not list.`,
     '- Keep what they MEAN, even when it does not fit your reply or the story: "right" says the same thing better, never something else (not "slower" for "faster", not "no" for "yes"). If you think they meant something else, ask in your message, not in the review.',
     // owner 2026-12-19: "fwb = friend with beer" (a joke) was "fixed" to "friends with benefits"
     '- Jokes, puns and their own made-up meanings are theirs ("fwb = friend with beer"): never "fix" them into the usual phrase or meaning. Only a real slip inside them (a missing -s) may be noted.',
     '- Every "right" appears in "fixed". Do not invent mistakes. A short, correct message gets an empty list.',
-    '- "mood": your face while you send your message.',
+    `- "mood": your face while you ${face ? 'say it' : 'send your message'}.`,
     ...(rejected.length ? [`- ${you} said these earlier corrections were wrong; never suggest them, or the same change, again: ${rejected.map((r) => `${JSON.stringify(r.wrong)} → ${JSON.stringify(r.right)}`).join('; ')}.`] : []),
   ];
 }
@@ -375,8 +391,8 @@ function wornLines(c: ChatContext, you: string): string[] {
   return [
     '',
     'BEFORE YOU WRITE:',
-    ...(w.said.length ? [`- Your last texts already said this, more than once: ${w.said.map((s) => `"${s}"`).join(', ')}. ${you} has heard it. Leave it out this time, in any words, unless they ask about exactly that. You can still feel it: let it show in how short, cool or warm you are, and write only what you have to say to their message now.`] : []),
-    ...(w.name ? [`- You keep calling ${you} by name: people rarely do that in texts. Leave the name out this time.`] : []),
+    ...(w.said.length ? [`- Your last ${c.medium === 'face' ? 'lines' : 'texts'} already said this, more than once: ${w.said.map((s) => `"${s}"`).join(', ')}. ${you} has heard it. Leave it out this time, in any words, unless they ask about exactly that. You can still feel it: let it show in how short, cool or warm you are, and write only what you have to say to their message now.`] : []),
+    ...(w.name ? [`- You keep calling ${you} by name: people rarely do that${c.medium === 'face' ? '' : ' in texts'}. Leave the name out this time.`] : []),
   ];
 }
 
@@ -487,6 +503,12 @@ const VOICE_SCHEMA: JsonObjectSchema = {
  */
 export function jsonReplySoFar(soFar: string): string | null {
   return jsonReply(soFar)?.text ?? null;
+}
+
+/** The whole "reply" of a JSON answer once the stream has closed it, long before the review has come (null: not yet). */
+export function closedReply(soFar: string): string | null {
+  const j = jsonReply(soFar);
+  return j?.closed ? j.text : null;
 }
 
 function jsonReply(soFar: string): { text: string; closed: boolean } | null {
