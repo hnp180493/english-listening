@@ -159,51 +159,6 @@ button.ss-block.is-tap:focus-visible {
   color: var(--text);
 }
 
-/* Optional per-block play button. */
-.ss-play {
-  position: absolute;
-  top: -10px;
-  right: -6px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  padding-left: 1px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--surface-raised);
-  box-shadow:
-    0 0 0 1px var(--hairline),
-    var(--shadow-sm);
-  color: var(--text-muted);
-  opacity: 0;
-  transition:
-    opacity var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-  z-index: 1;
-}
-.ss-seg:hover .ss-play,
-.ss-play:focus-visible,
-.ss-play[aria-busy='true'] {
-  opacity: 1;
-}
-/* generating the AI voice: stays visible after the pointer leaves, in the accent colour */
-.ss-play[aria-busy='true'] {
-  color: var(--accent);
-}
-.ss-play:hover {
-  color: var(--accent);
-}
-.ss-play:focus-visible {
-  outline-offset: 1px;
-}
-@media (hover: none) {
-  .ss-play {
-    opacity: 0.75;
-  }
-}
-
 .ss-sr {
   position: absolute;
   width: 1px;

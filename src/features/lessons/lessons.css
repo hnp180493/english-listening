@@ -218,7 +218,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding-top: 18px;
   min-width: 0;
 }
 @media (min-width: 760px) {
@@ -237,7 +236,7 @@
     grid-column: 1;
     grid-row: 1;
   }
-  .lessons-example > .lessons-listen {
+  .lessons-example > .lessons-example-play {
     grid-column: 2;
     grid-row: 1;
   }
@@ -252,6 +251,11 @@
   .lessons-listen .btn-sm:not(.btn-icon) {
     padding: 0 10px;
   }
+}
+.lessons-example-play {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 .lessons-example-note {
   margin: 0;

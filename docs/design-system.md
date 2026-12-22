@@ -537,8 +537,8 @@ Ghost buttons inside a `.panel` or `.callout` hover to `--surface` automatically
 ### Other shared components
 
 - `PlayButton`: `variant="primary" | "soft" | "ghost"` (or legacy `primary`), `size="sm" | "md"`, `mode` (`'connected' | 'careful'`, picks the AI voice style), `icon` (rest icon, default filled Play), `ariaLabel`. Use `soft` for the usual "Nghe", `primary` only when listening IS the main action of the view. For a sentence the app shows decoded, use `ListenPair` (below) instead of a PlayButton + turtle.
-- `ListenPair` + `RealVoiceLink` (`src/components/ListenPair.tsx`): see **Playback pattern**.
-- `SpokenSentence`: already styled as inline annotations. With `playable`, each block's ▶ speaks the segment's speakable form (`SpokenSegment.speak`, connected style, 0.9×). Put it inside a `.panel` (with ~18px top padding for the per-word play buttons) or directly in a card; don't wrap it in a bordered box.
+- `ListenPair` + `RealVoiceLink` (`src/components/ListenPair.tsx`): see **Playback pattern**. In a list of examples use `RealVoiceLink iconOnly` in the row of the listen buttons, not a text link under every example.
+- `SpokenSentence`: already styled as inline annotations. Each block is a button that says itself (`tapToHear`, on by default: the segment's speakable form, connected style, 0.9×) and, when coloured, opens its rule (`onAnnotationClick` + `onAnnotationClose`). There is no ▶ per block any more (2026-12-22: on a phone the dots covered the written words). Put it inside a `.panel` or directly in a card; don't wrap it in a bordered box.
 - `Icon` / `IconTile`.
 
 ---
@@ -581,11 +581,11 @@ back.", 2/2 on "Tellim I'll callim back."). Every sentence shown with annotation
 - Courses spelling / irregular / loanwords show sentences AS WRITTEN: their example and compare cards use
   `ListenPair asWritten` (`writtenText`: `say ?? text`, default AI style, no YouGlish link), so "I thought you"
   never becomes "thoughtcha" in a lesson about "ough".
-- An authored `say` that reads differently from the generated per-segment forms hides the segment ▶ buttons of
+- An authored `say` that reads differently from the generated per-segment forms silences the tapped blocks of
   that example card, so the two never contradict each other.
 - `RealVoiceLink`: YouGlish (`https://youglish.com/pronounce/<phrase>/english/us`, new tab, `rel="noopener
   noreferrer"`), real YouTube clips of native speakers; no embed, no key. Muted underlined text link with a 14px
-  `ExternalLink` icon, on its own row under the play buttons (lesson examples, compare cards, decoder). Texts over
+  `ExternalLink` icon under the play buttons (compare cards, decoder); `iconOnly` in lesson examples. Texts over
   4 words search the first connected stretch (2–4 words, `youglishPhrase`), because YouGlish matches exact phrases.
 - Dictation "Câu của tôi" list and the "Tạo bằng AI" preview (2026-11-22): their one ghost "Nghe" plays the
   exercise's own connected audio (`listPlayback` in `features/dictation/decodeCache.ts` = `dictationAudio().connected`,

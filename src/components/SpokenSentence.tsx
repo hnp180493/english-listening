@@ -3,8 +3,8 @@ import type { Annotation, DecodeResult, SpokenSegment } from '../core/types';
 import { PHENOMENON_INFO } from '../core/phenomena';
 import { segmentPlayback, segmentTapPlayback, snippetBrowserText } from '../core/playback';
 import { useSettings } from '../core/settings';
-import { speak, stopSpeakingIfOwner, useSpeechPending } from '../core/tts';
-import { LoaderCircle, Play, X } from 'lucide-react';
+import { speak, stopSpeakingIfOwner } from '../core/tts';
+import { X } from 'lucide-react';
 import { Icon } from './Icon';
 import './SpokenSentence.css';
 import { tl, tr } from '../i18n';
@@ -19,19 +19,17 @@ export interface SpokenSentenceProps {
    * With this, a small ✕ after the sentence and a tap on plain space elsewhere close the explanation.
    */
   onAnnotationClose?: () => void;
-  /** Optional: show a small ▶ on each block that speaks how the block sounds (its speakable form, connected style). */
-  playable?: boolean;
   /**
    * Each block is itself a button that says that chunk (owner, 2026-11-29: "bấm vào từng cụm để nghe", everywhere a
    * decoded line is shown), as dictation's "Từng cụm" plays it: a shipped clip, else the browser's voice, never the paid
    * AI voice and never a new clip. A block whose sound would contradict what it shows (core/playback segmentPlayback
-   * null: a weak word alone) stays a plain block. On by default; off where the page has a ▶ per block of its own
-   * (`playable`: the decoder) or passes false. A coloured block that explains itself (onAnnotationClick) does both.
+   * null: a weak word alone) stays a plain block. On by default; a page passes false where a block said alone would
+   * sound unlike the line. There is no ▶ per block: it sat on top of the written words (2026-12-22). A coloured block that explains itself (onAnnotationClick) does both.
    */
   tapToHear?: boolean;
 }
 
-/** Per-block ▶: a little slower than normal (a short chunk heard alone), still the connected form. */
+/** A block said on its own: a little slower than normal (a short chunk heard alone), still the connected form. */
 const SEGMENT_RATE = 0.9;
 
 type ColorStyle = CSSProperties & { '--ss-color'?: string };
@@ -55,15 +53,11 @@ export default function SpokenSentence({
   activeAnnotationId = null,
   onAnnotationClick,
   onAnnotationClose,
-  playable = false,
-  tapToHear = !playable,
+  tapToHear = true,
 }: SpokenSentenceProps) {
   const { showIpa } = useSettings();
-  // Ownership token for the per-block ▶ buttons: on unmount stop only speech this sentence started.
+  // Ownership token for the blocks' speech: on unmount stop only what this sentence started.
   const [owner] = useState<object>(() => ({}));
-  // AI voice: which block's ▶ is waiting for its clip (spinner on that block only).
-  const pending = useSpeechPending(owner);
-  const [lastPlayed, setLastPlayed] = useState(-1);
   // tapToHear: the block being said now (-1: none); another block, or any other playback, stops it
   const [saying, setSaying] = useState(-1);
   // a click always (re)plays the chunk: a toggle stopped it on a double click's second click, so the owner heard nothing
@@ -196,25 +190,6 @@ export default function SpokenSentence({
                   {inner}
                 </span>
               </span>
-            )}
-            {playable && segmentPlayback(seg) !== null && (
-              <button
-                type="button"
-                className="ss-play"
-                onClick={() => {
-                  setLastPlayed(i);
-                  void speak(segmentPlayback(seg) ?? seg.written, { rate: SEGMENT_RATE, owner, mode: 'connected', browserText: snippetBrowserText(segmentPlayback(seg), seg.spoken) });
-                }}
-                aria-label={tl`Nghe "${seg.written}"`}
-                aria-busy={(pending && lastPlayed === i) || undefined}
-                title={tl`Nghe "${seg.written}"`}
-              >
-                {pending && lastPlayed === i ? (
-                  <Icon icon={LoaderCircle} size={13} className="icon-spin" />
-                ) : (
-                  <Icon icon={Play} size={10} fill="currentColor" strokeWidth={1.5} />
-                )}
-              </button>
             )}
           </span>
         );
