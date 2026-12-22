@@ -11,7 +11,7 @@ import { MESSAGE_MAX, parseMistake } from './threads';
 import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
 import { STORY_MAX } from './memory';
-import { emojiOnly, hideHalfTag, pullReactionTag, REACTION_EMOJI, REACTIONS, reactionLines, readReaction, type Reaction, type Wordless } from './reactions';
+import { emojiOnly, hideHalfTag, pullReactionTag, REACTION_EMOJI, REACTIONS, noTextAnswer, reactionLines, readReaction, type Ending, type Reaction } from './reactions';
 import { isRejected, undoPersonSwaps, type RejectedFix } from './reviewGuard';
 import { CHAT_MOODS, MISTAKE_CATS, readMood, type ChatMistake, type ChatMood, type ChatMsg, type MessageReview } from './types';
 
@@ -86,7 +86,7 @@ export interface ChatContext {
   /** The chat before the new message, for the reactions in it (./reactions reactionLines). */
   window?: readonly ChatMsg[];
   /** What the new message allows (./reactions): whether they may answer with no text, and whether it closes the talk. */
-  ending?: { wordless: Wordless; closing: 'bye' | 'ack' | null };
+  ending?: Ending;
 }
 
 /** The person writes first (./partnerText): how long the learner has been quiet, and the last messages, oldest first. */
@@ -501,11 +501,12 @@ export function streamedReply(soFar: string): string {
   return emojiOnly(text) ? '' : text;
 }
 
-/** The reaction of a JSON answer as far as it has come, and whether its reply has ended empty (they answer with no text). */
-export function streamedReaction(soFar: string): { reaction: Reaction | null; empty: boolean } {
+/** The reaction of a JSON answer as far as it has come (`raw`: as it was named), and whether its reply has ended empty (they answer with no text). */
+export function streamedReaction(soFar: string): { reaction: Reaction | null; raw: string; empty: boolean } {
   const j = jsonReply(soFar);
-  if (!j) return { reaction: null, empty: false };
-  return { reaction: readReaction(/"reaction"\s*:\s*"([^"]*)"/.exec(soFar)?.[1]), empty: j.closed && !j.text.trim() };
+  if (!j) return { reaction: null, raw: '', empty: false };
+  const raw = /"reaction"\s*:\s*"([^"]*)"/.exec(soFar)?.[1] ?? '';
+  return { reaction: readReaction(raw), raw, empty: j.closed && !j.text.trim() };
 }
 
 /** Where the message ends and the hidden review begins (the model is told to write it on a line of its own). */
@@ -644,23 +645,27 @@ function occurs(fragment: string, text: string): boolean {
  * come faster" came back fixed as itself with a "→ I'll come slower" that changed what they meant). A change of who they mean
  * ("my feet" → "your feet") is undone in the fix and in each mistake, and a correction the learner dismissed before
  * (`rejected`, a phrase of two words or more) is not shown again (./reviewGuard). Null when there is no usable reply: no
- * text, and either the message needed one (`wordless` 'no', ./reactions wordlessFor), or nothing says they meant to give none (no
- * reaction, and not cross enough to leave it read). A reaction nobody knows is shown as nothing.
+ * text where the message needed one, or where nothing says they meant to give none (./reactions noTextAnswer). `photos`: they can
+ * send one now (else the "photo" part means nothing).
  */
-export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly RejectedFix[] = [], wordless: Wordless = 'no'): ChatTurn | null {
+export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly RejectedFix[] = [], end: Ending & { photos?: boolean } = { wordless: 'no', closing: null }): ChatTurn | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   // (its lines kept: each is a text of its own, ./rhythm splitReply)
   let reply = typeof o.reply === 'string' ? splitReply(o.reply.slice(0, REPLY_MAX)).join('\n') : '';
   let reaction = readReaction(o.reaction);
-  const named = typeof o.reaction === 'string' && !!o.reaction.trim() && o.reaction.trim().toLowerCase() !== 'none';
-  // a text that is only one of the six emoji is the reaction, written in the wrong place
-  const alone = wordless === 'no' ? null : emojiOnly(reply);
+  const withPhoto = !!end.photos && typeof o.photo === 'string' && !!o.photo.trim();
+  // a text that is only one of the six emoji is the reaction, written in the wrong place (with a photo it goes with the photo)
+  const alone = end.wordless === 'no' || withPhoto ? null : emojiOnly(reply);
   if (alone) {
     reaction ??= alone;
     reply = '';
   }
-  if (!reply && (wordless === 'no' || (!named && !reaction && wordless !== 'read') || (typeof o.photo === 'string' && o.photo.trim()))) return null;
+  if (!reply) {
+    const r = withPhoto ? undefined : (reaction ?? noTextAnswer(o.reaction, end));
+    if (r === undefined || end.wordless === 'no') return null;
+    reaction = r;
+  }
   const mood: ChatMood = readMood(o.mood);
   const said = typeof o.forgive === 'string' ? o.forgive.trim().toLowerCase() : '';
   const forgive = said === 'yes' || said === 'a little' ? said : 'no';

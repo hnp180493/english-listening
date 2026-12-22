@@ -293,8 +293,6 @@ button.chat-react::after {
 }
 .chat-bubble.is-pickable {
   cursor: pointer;
-  /* (a long press opens the picker, not the phone's own text menu) */
-  -webkit-touch-callout: none;
 }
 .chat-react-open {
   flex: none;

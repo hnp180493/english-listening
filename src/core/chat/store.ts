@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { emptyNotes, mergeWritingNotes, parseNotes, withDismissed, withNote } from './notes';
 import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages, withReaction } from './threads';
-import type { Reaction } from './reactions';
+import type { Reaction } from './reactionKinds';
 import { emptyMemory, mergeChatMemory, parseMemory, withMemoryCleared, withNoteForgotten, withTurnMemory, type ChatMemory, type MemoryOp } from './memory';
 import type { ChatMsg, ChatThreads, WritingNote, WritingNotes } from './types';
 

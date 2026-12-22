@@ -84,7 +84,7 @@ export function makeUpTopic(m: Pick<PersonMood, 'why'>): MakeUpTopic {
 
 /** What an apology by text came to: not one, heard but not enough, made up. */
 export type Mend = 'no' | 'soft' | 'ok';
-const SORRY = /\b(sorry|apolog\w*|my (?:fault|bad)|forgive|i was wrong|i shouldn['’]?t have|i should have|i regret)\b|xin l[oỗ]i/i;
+export const SORRY = /\b(sorry|apolog\w*|my (?:fault|bad)|forgive|i was wrong|i shouldn['’]?t have|i should have|i regret)\b|xin l[oỗ]i/i;
 const words = (s: string) => s.match(/[\p{L}\p{N}'’]+/gu)?.length ?? 0;
 
 /** A lazy sorry is at most this many words. */

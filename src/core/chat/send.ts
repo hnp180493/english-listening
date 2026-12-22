@@ -11,7 +11,7 @@ import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
 import { CHAT_MAX_TOKENS, CHAT_SCHEMA, chatMessages, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, streamedReaction, streamedReply, wornOut, type ChatContext } from './prompt';
 import { addWritingNote, appendMessages, loadChatMemory, loadChatThreads, loadWritingNotes, rememberTurn } from './store';
-import { closingOf, wordlessFor, type Reaction } from './reactions';
+import { closingOf, noTextAnswer, wordlessFor, type Ending, type Reaction } from './reactions';
 import { rejectedFixes } from './reviewGuard';
 import { mendOf, type Mend } from '../town/moodEffects';
 import { splitReply } from './rhythm';
@@ -113,10 +113,10 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const opened = openingTexts(window);
   const quiet = quietLine(window[window.length - 1]?.at, sentAt);
   // whether they may answer this with no text at all, and whether it closes the talk (./reactions; docs/chat.md §14)
-  const wordless = wordlessFor(text, window, ctx.feeling);
+  const ending: Ending = { wordless: wordlessFor(text, window, ctx.feeling), closing: closingOf(text, window) };
   // what the learner dismissed before ("Bỏ lỗi này"): not suggested again (./reviewGuard)
   const rejected = rejectedFixes(loadWritingNotes());
-  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), ...(rejected.length ? { rejected } : {}), worn: wornOut(window, ctx.player.name), window, ending: { wordless, closing: closingOf(text) } };
+  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), ...(rejected.length ? { rejected } : {}), worn: wornOut(window, ctx.player.name), window, ending };
   // the reply shows as it is written; the review after the mark is read once the stream ends
   let shown = '';
   let reacted = false;
@@ -135,8 +135,13 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
         reacted = true;
         opts.onReaction?.(r.reaction);
       }
-      if (r.empty && !silent && wordless !== 'no' && (r.reaction || wordless === 'read')) {
+      const instead = r.empty && !silent ? noTextAnswer(r.raw, ending) : undefined;
+      if (instead !== undefined) {
         silent = true;
+        if (instead && !reacted) {
+          reacted = true;
+          opts.onReaction?.(instead);
+        }
         opts.onNoText?.();
       }
     },
@@ -146,7 +151,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   if (opts.signal?.aborted) throw new AiError('aborted', 'Đã hủy.');
   const { reply, tail, reaction } = splitTurn(res.text);
   // a missing or broken review: the reply is kept, the review dropped quietly (never asked again)
-  const turn = sanitizeChatTurn({ ...(tail ?? {}), reaction, reply }, text, rejected, wordless);
+  const turn = sanitizeChatTurn({ ...(tail ?? {}), reaction, reply }, text, rejected, { ...ending, photos: ctx.photos });
   if (!turn) throw new Error(CHAT_UNUSABLE);
   // a photo described in the message instead of the JSON: the line becomes the photo (prompt.ts pullPhotoLine)
   if (ctx.photos && !turn.photo) {

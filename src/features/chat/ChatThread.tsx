@@ -369,7 +369,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
 }
 
 /**
- * A person's bubble. A tap (or a long press) opens the picker over it; with a mouse or the keyboard the small button beside
+ * A person's bubble. A tap opens the picker over it; with a mouse or the keyboard the small button beside
  * it does too (shown on hover and focus, there for a screen reader on a phone).
  */
 function TheirBubble({ msg, name, picking, log, onPicking, onReact, children }: { msg: ChatMsg; name: string; picking: boolean; log: RefObject<HTMLDivElement | null>; onPicking: (on: boolean) => void; onReact: (r: Reaction) => void; children?: ReactNode }) {
@@ -389,13 +389,8 @@ function TheirBubble({ msg, name, picking, log, onPicking, onReact, children }: 
         <p
           className="chat-bubble is-pickable"
           lang="en"
-          // (a drag that selected some words to copy is no tap)
+          // (words selected to copy, by a drag or a long press, are no tap)
           onClick={() => window.getSelection()?.isCollapsed !== false && toggle()}
-          onContextMenu={(e) => {
-            if ((e.nativeEvent as PointerEvent).pointerType !== 'touch') return;
-            e.preventDefault();
-            if (!picking) toggle();
-          }}
         >
           {msg.text}
           {r && <MyReaction r={r} onClick={toggle} />}

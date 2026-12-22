@@ -3,7 +3,7 @@
 // writing-notes) and of one AI turn (./prompt). Pure.
 
 import { FACE_MOODS, isFaceMood, type FaceMood } from '../town/faceMood';
-import type { MsgReaction } from './reactions';
+import type { MsgReaction } from './reactionKinds';
 
 /** The faces a reply may carry: every face there is (one nobody drew falls back: features/town/portraitSheet), no new mood type. */
 export const CHAT_MOODS = FACE_MOODS;

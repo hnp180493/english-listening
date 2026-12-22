@@ -7,7 +7,7 @@
 // reaction apart from that, the later change wins, a reaction taken off included), sorted by time then id, and only the
 // newest THREAD_MAX are kept. Commutative, idempotent, associative.
 
-import { isReaction, type MsgReaction, type Reaction } from './reactions';
+import { isReaction, type MsgReaction, type Reaction } from './reactionKinds';
 import { CHAT_MOODS, MISTAKE_CATS, type ChatMistake, type ChatMood, type ChatMsg, type ChatThread, type ChatThreads, type MessageReview, type MistakeCat } from './types';
 
 /** Messages kept per person (both sides). */

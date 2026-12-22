@@ -414,14 +414,14 @@ Owner, after Lily answered "okay, i have to back to work now, see you and pip la
 back: "làm giúp tao chức năng thả emotion cho tin nhắn, cả tao và AI đều có thể thả tim, like,... như messenger và tùy tình huống
 AI có thể kết thúc luôn cuộc trò chuyện mà không cần trả lời lại".
 
-**The set** (`core/chat/reactions.ts`): heart ❤️, like 👍, laugh 😂, wow 😮, sad 😢, angry 😡, Messenger's six. Emoji, not icons:
+**The set** (`core/chat/reactionKinds.ts`, small because the sync merge loads it with the first page; the rules in `reactions.ts`): heart ❤️, like 👍, laugh 😂, wow 😮, sad 😢, angry 😡, Messenger's six. Emoji, not icons:
 they are content of the chat, as in the bubbles (the design system's "no emoji as icons" is about the app's own controls; the button
 that opens the row is a lucide icon). A chip sits on the lower corner of the bubble.
 
-**The learner reacts:** a tap or a long press on a person's bubble opens the row (`features/chat/Reactions.tsx`); with a mouse or
+**The learner reacts:** a tap on a person's bubble opens the row (`features/chat/Reactions.tsx`; a long press still selects words to copy); with a mouse or
 the keyboard also the small button beside it (seen on hover and focus). Arrows move, Enter picks, Esc closes only the row. The one
 that is on takes it off. It is only stored: NO AI request. The next message's request tells it (`reactionLines`: "Nam put ❤️ on
-your text …, since their last message") and the person may pick it up or not.
+your text …, since their last message"), once, with the first message after it, and the person may pick it up or not.
 
 **The person reacts** in the same one request that writes the reply. The answer's JSON begins with a new required key:
 
@@ -433,19 +433,26 @@ your text …, since their last message") and the person may pick it up or not.
   because Gemini refuses an empty name in an enum.
 - Never a text: a reaction the model writes INTO the message ("[reaction: heart]", "(reacts with ❤️)", "<reaction>…", a line
   "Reaction: heart") is taken out, also half-written in the stream (`pullReactionTag`, `hideHalfTag`), and counts as the
-  reaction. A name nobody knows is nothing. A reply that is only one of the six emoji is the reaction.
+  reaction. Words in brackets that only begin like one ("(reaction to the movie, I guess)", "(React Native)") stay. A name nobody
+  knows, beside a text, is nothing. A reply that is only one of the six emoji is the reaction, except with a photo.
 
 **No text.** `wordlessFor` (code, not the model) says before the request how far they may go:
 
 | | when | allowed |
 | --- | --- | --- |
-| `no` | the message asks (also without a "?"), apologises, tells something heavy (a list of words), or is the first one ever | words; an empty reply is an error with "Thử lại", never asked again by itself |
+| `no` | the message asks (also without a "?"), apologises, tells something heavy (a list of words), or is the first one ever | words; an empty reply is an error with "Thử lại", never asked again by itself; pressing it is a NEW request (the first one was paid for too) |
 | `react` | everything else | a reaction can be the whole answer |
-| `read` | as `react`, and they are angry / hurt / sulking / jealous / heartbroken at strength 2 or more | also nothing: left on read |
+| `read` | as `react`, and they are angry / hurt / sulking / jealous / heartbroken at strength 2 or more, and did not leave the message before on read | also nothing: left on read |
+
+An empty reply with "none" to a goodbye, or with a reaction nobody knows, from somebody who is not cross is shown as 👍
+(`noTextAnswer`), not as an error and not as a bare "Đã xem"; to any other message "none" and no text is an error.
 
 The prompt has the general rules (no last word needed, never a goodbye given back in the learner's words, one text at most when a
 talk closes), and its very last lines speak about THIS message: "needs words", or, when `closingOf` finds a goodbye or a last
-"ok / thanks / haha", that a reaction with an empty reply is best. `closingOf` and the heavy words are simple English patterns.
+"ok / thanks / haha", that a reaction with an empty reply is best. `closingOf` looks only at the LAST clause ("i have to
+go home because my mom is sick" is no goodbye), and an "ok" / "yes" that answers a question of theirs is no last word. Questions are
+found clause by clause, commas too, with a name or a pet name first and with words left out ("you okay", "want to go out tonight").
+All of these are simple English patterns: they will miss some.
 
 What is stored: the learner's message gets `react` and `ended` (the face they had); no message of theirs. `ended` keeps all that
 followed from a reply: the mood of the texts reads it as an answer (`upset.ts theirTurns`), the header and the list show that face.
@@ -466,4 +473,4 @@ with their messages.
 **Not tried:** a real model. Whether it stops at the right moments, reacts too often, or still gives a goodbye back is unknown until
 the owner chats; code guarantees only that a question, an apology or a heavy message it recognises is never left without words, not that
 an echo is impossible. Tested with unit tests and a local fake AI in headless Edge (375px, Vietnamese / English, light / dark, the
-keyboard on a desktop); no real phone, no long press by a finger, no other emoji font than Windows'.
+keyboard on a desktop); no real phone, no other emoji font than Windows'.
