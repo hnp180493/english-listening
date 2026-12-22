@@ -2494,6 +2494,7 @@ export class TownEngine3D {
   /** Start a one-shot now. */
   private startShot(p: Person, anim: CharAction): void {
     p.pending = null;
+    this.catchUp(p);
     p.ch.setAction(anim);
     p.action = anim;
     p.oneShot = this.t + p.ch.actionDuration(anim);
@@ -3833,7 +3834,11 @@ export class TownEngine3D {
     // out in the rain an umbrella goes up: not riding, not fishing (the hands are busy: the body itself also keeps it
     // down while it holds a cup, a can, a rod or a book)
     const an = (p.ch as Partial<Character3DPlus>).animator;
-    if (an) an.umbrellaWant = this.wetOut && !(a.kind === 'player' && (this.riding >= 0 || !!this.fish)) && !(this.beat && this.focus && (a.kind === 'player' || id === this.focus));
+    const wet = this.wetOut && !(a.kind === 'player' && (this.riding >= 0 || !!this.fish)) && !(this.beat && this.focus && (a.kind === 'player' || id === this.focus));
+    if (an && an.umbrellaWant !== wet) {
+      this.catchUp(p);
+      an.umbrellaWant = wet;
+    }
     // an act of two (updatePair): its pose, and where and which way the body is drawn
     const pd = this.pairDraw.get(id);
     if (an) an.pair = pd?.drive ?? null;
@@ -3841,6 +3846,7 @@ export class TownEngine3D {
     // every frame was a good part of a frame's work)
     const off = Math.hypot(a.x - this.target.x, a.y - this.target.z) > this.reach;
     p.ch.root.visible = show && !off;
+    if (!p.ch.root.visible) p.lag = 0;
     if (show && off) {
       p.rx = p.sx = a.x;
       p.rz = p.sz = a.y;
@@ -3965,6 +3971,7 @@ export class TownEngine3D {
       if (want === 'walk' || want === 'run') p.oneShot = 0;
     }
     if (p.oneShot <= this.t && want !== p.action) {
+      this.catchUp(p);
       p.action = want;
       p.ch.setAction(want);
     }
@@ -4005,6 +4012,13 @@ export class TownEngine3D {
     p.ch.root.traverse((o) => {
       if ((o as Mesh).isMesh) o.castShadow = cast;
     });
+  }
+
+  /** The time somebody was not posed for (`lag`) goes by now: before what they do changes, or they are seen again. */
+  private catchUp(p: Person): void {
+    if (!p.lag) return;
+    p.ch.update(p.lag, p.speed);
+    p.lag = 0;
   }
 
   /**

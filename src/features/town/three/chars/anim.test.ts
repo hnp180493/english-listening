@@ -633,3 +633,84 @@ describe('no pops', () => {
     expect(first).toBeGreaterThan(3 - 1e-9);
   });
 });
+
+// Somebody off the picture is posed once in 12 frames with the time since (../detail.ts OFF_EVERY). That time was cut to
+// 0.1 s an update: they lived at half speed at 60 frames a second, a quarter at 30, and were seen half seated or with a
+// half-open umbrella when the view turned to them (2026-12-22).
+describe('left out for some frames, then posed with the time since', () => {
+  const N = 12;
+  /** The same life twice: posed every frame, and once every N frames. `at`: where the body is at a time (s). */
+  function pair(fps: number, seconds: number, speed: number, begin: (a: Animator) => void) {
+    const every = new Animator({ seed: 5 });
+    const seldom = new Animator({ seed: 5 });
+    const frames = Math.round((seconds * fps) / N) * N;
+    for (const a of [every, seldom]) {
+      a.placeAt(0, 0);
+      a.update(1 / fps, 0);
+      begin(a);
+    }
+    let least = 1;
+    for (let f = 1; f <= frames; f++) {
+      const x = (f / fps) * speed;
+      every.placeAt(x, 0);
+      every.update(1 / fps, speed);
+      if (f % N !== 0) continue;
+      seldom.placeAt(x, 0);
+      seldom.update(N / fps, speed);
+      if (f >= frames / 2) least = Math.min(least, seldom.move);
+    }
+    return { every, seldom, least };
+  }
+  for (const fps of [60, 30]) {
+    it(`turns, sits down and puts an umbrella up as fast at ${fps} frames a second`, () => {
+      for (const seconds of [0.4, 0.8, 1.6]) {
+        const { every, seldom } = pair(fps, seconds, 0, (a) => {
+          a.setHeading(2.4);
+          a.setAction('sit');
+          a.umbrellaWant = true;
+        });
+        expect(Math.abs(angleDelta(every.heading, seldom.heading))).toBeLessThan(0.04);
+        expect(seldom.seatBlend).toBeCloseTo(every.seatBlend, 2);
+        expect(seldom.umbrellaBlend).toBeCloseTo(every.umbrellaBlend, 5);
+      }
+    });
+
+    it(`ends a one-shot at the same time at ${fps} frames a second`, () => {
+      for (const seconds of [0.8, ACTION_SECONDS.wave + 0.4]) {
+        const { every, seldom } = pair(fps, seconds, 0, (a) => a.setAction('wave'));
+        expect(seldom.busy()).toBe(every.busy());
+        expect(seldom.armsBusy[1]).toBeCloseTo(every.armsBusy[1], 2);
+      }
+    });
+
+    it(`keeps somebody in a hurry walking at ${fps} frames a second, the legs where they would be`, () => {
+      const { every, seldom, least } = pair(fps, 2.4, 2.6, (a) => a.setAction('walk'));
+      // (0.5 to 1 tile an update: taken as one step it was a teleport, the legs put back to standing each time)
+      expect(least).toBeGreaterThan(0.95);
+      expect(seldom.move).toBeCloseTo(every.move, 2);
+      expect(Math.abs(Math.sin(seldom.phase) - Math.sin(every.phase))).toBeLessThan(0.25);
+      expect(Math.abs(seldom.footfalls - every.footfalls)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  it('stays seated in a car that moved meanwhile, and does not walk to where it was put', () => {
+    const driver = new Animator({ seed: 3 });
+    driver.setAction('sit');
+    driver.placeAt(0, 0);
+    driver.update(1, 0);
+    expect(driver.seatBlend).toBeGreaterThan(0.99);
+    for (let i = 1; i <= 10; i++) {
+      driver.setHeading(0, true);
+      driver.placeAt(i * 3, 0);
+      driver.update(0.4, 0);
+      expect(driver.seatBlend).toBeGreaterThan(0.99);
+      expect(driver.move).toBe(0);
+    }
+    const stander = new Animator({ seed: 3 });
+    stander.placeAt(0, 0);
+    stander.update(DT, 0);
+    stander.placeAt(9, 4);
+    stander.update(0.4, 0);
+    expect(stander.move).toBe(0);
+  });
+});

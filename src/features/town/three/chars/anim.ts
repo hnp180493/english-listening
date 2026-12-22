@@ -230,6 +230,10 @@ const SETTLE_STEP = 0.17;
 /** A jump of the body further than this (tiles) in one frame is a teleport: the feet are put under it again. */
 const TELEPORT = 0.45;
 
+/** The longest step the motion is worked out in (s; the stage's own longest frame), and the most time one update makes up for. */
+const STEP_MAX = 0.05;
+const LAG_MAX = 1;
+
 /** Thigh pivot to ankle (design units) with the knee bent `knee` radians. */
 export function legLength(knee: number): number {
   return Math.sqrt(LEG.thigh * LEG.thigh + LEG.shin * LEG.shin + 2 * LEG.thigh * LEG.shin * Math.cos(knee));
@@ -536,9 +540,37 @@ export class Animator {
     return [this.fx[i], this.fz[i], this.lift[i]];
   }
 
-  /** `speed` = the body's ground pace (tiles/s) as the caller moves it; the steps follow the ground covered. */
+  /**
+   * `speed` = the body's ground pace (tiles/s) as the caller moves it; the steps follow the ground covered. A longer time
+   * than a frame's (somebody off the picture, posed now and then: ../detail.ts OFF_EVERY) goes by in steps, the ground
+   * covered shared out over them, so they end where somebody posed every frame ends. Taken as one step it was cut to
+   * 0.1 s: they lived at half speed, on a phone a quarter.
+   */
   update(dt: number, speed: number): void {
-    dt = clamp(dt, 0, 0.1);
+    if (!(dt > STEP_MAX)) {
+      this.step(Math.max(0, dt) || 0, speed);
+      return;
+    }
+    const all = Math.min(dt, LAG_MAX);
+    const n = Math.ceil(all / STEP_MAX - 1e-6);
+    const placed = this.placed;
+    const toX = this.gx;
+    const toZ = this.gz;
+    // (feet to be put down anew, a spawn or a seat in a moving car: right where the body is, no way walked there)
+    const walked = placed && this.feetReady && Math.hypot(toX - this.pgx, toZ - this.pgz) <= Math.max(TELEPORT, Math.abs(speed) * dt * 1.6);
+    const fromX = this.pgx;
+    const fromZ = this.pgz;
+    for (let i = 1; i <= n; i++) {
+      if (walked) {
+        this.gx = fromX + ((toX - fromX) * i) / n;
+        this.gz = fromZ + ((toZ - fromZ) * i) / n;
+      }
+      this.placed = placed;
+      this.step(all / n, speed);
+    }
+  }
+
+  private step(dt: number, speed: number): void {
     this.time += dt;
     this.dt = dt;
     const pace = Math.abs(speed);
