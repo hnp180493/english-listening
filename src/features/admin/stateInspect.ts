@@ -19,6 +19,7 @@ import { aheadAt, gameDayNumber, shownAt, type Shift } from '../../core/town/gam
 import { eventId, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
 import { AGAIN_AFTER_DAYS, bruised, CODE, D3_DAYS, d3Pending, exposedOther, leftOverExposure, MAX, maxAgainWait, maxClosedDaysLeft, maxShopNow, nameOfPerson, s8Facts, SHOP_CLOSED_AFTER_S8, ZOE, type MaxClock } from '../../core/town/maxDrama';
 import { moodCauses, personMood, type MoodCause, type PersonMood } from '../../core/town/mood';
+import type { TownCity } from '../../core/town/city';
 import type { MoodNotes } from '../../core/town/moodNotes';
 import { townOverview } from '../../core/town/overview';
 import type { TownProgress } from '../../core/town/progress';
@@ -50,6 +51,8 @@ export interface StateInput {
   progress: TownProgress;
   threads: ChatThreads;
   notes: MoodNotes;
+  /** The Westbay scenes heard. */
+  heard?: TownCity['heard'];
   memory: ChatMemory;
   /** The game's time each event was first seen on this machine (max-stamps). */
   stamps: Readonly<Record<string, number>>;
@@ -417,7 +420,7 @@ export function explainPerson(i: StateInput): StateView {
   const hugWhy = target && target.kind === 'partner' ? declineOf(life, target, 'hug', now, marriedLife(life, now), false) : null;
   const decline = withHeartCap((id, at) => heartCap(life, id, at), () => declineFor(life, who, now, i.threads, i.notes, i.progress));
 
-  const env: ContextEnv = { clock, threads: i.threads, notes: i.notes };
+  const env: ContextEnv = { clock, threads: i.threads, notes: i.notes, heard: i.heard };
   const ctx = withHeartCap(
     (id, at) => heartCap(life, id, at),
     () => buildChatContext(who, i.progress, life, now, env),

@@ -6,6 +6,7 @@ import { parseMemory } from '../../core/chat/memory';
 import { parseThreads } from '../../core/chat/threads';
 import { ADMIN_PREFIX } from '../../core/admin';
 import { KEYS } from '../../core/storage';
+import { parseTownCity } from '../../core/town/city';
 import { parseShift } from '../../core/town/gameClock';
 import { parseTownLife } from '../../core/town/life';
 import { parseMoodNotes } from '../../core/town/moodNotes';
@@ -66,6 +67,7 @@ export function readState(who: string, source: Source, now: number = Date.now())
     progress: parseTownProgress(readRaw(p + KEYS.town)),
     threads: parseThreads(readRaw(p + KEYS.chatThreads)),
     notes: parseMoodNotes(readRaw(p + KEYS.townMood)),
+    heard: parseTownCity(readRaw(p + KEYS.townCity)).heard,
     memory: parseMemory(readRaw(p + KEYS.chatMemory)),
     stamps: stampsFrom(readRaw(p + KEYS.maxStamps)),
     clock: clockFrom(readRaw(p + KEYS.gameClock), readRaw(p + KEYS.gameHold)),
