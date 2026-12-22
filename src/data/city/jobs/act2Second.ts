@@ -42,7 +42,7 @@ const LINES = [
   { id: id('n04'), who: 'shona', text: 'He likes to keep things. Every word, really. He never throws anything away.', vi: 'Ông ấy thích giữ lại mọi thứ. Từng lời, thật đấy. Không bao giờ vứt gì đi.' },
   { id: id('n05'), who: 'mei', text: 'Every word. How tidy of him.', vi: 'Từng lời. Ngăn nắp ghê.' },
   { id: id('n06'), who: 'shona', text: "Think about his offer. I'll come back on Saturday, at half eight.", vi: 'Bà nghĩ về lời đề nghị của ông ấy nhé. Thứ Bảy tôi quay lại, lúc tám rưỡi.' },
-  { id: id('n07'), who: 'mei', text: 'Tell me, dear. What does he have with his dumplings?', vi: 'Nói bà nghe nào cháu. Ông ấy ăn há cảo nhân gì?' },
+  { id: id('n07'), who: 'mei', text: 'Tell me, dear. What does he have in his dumplings?', vi: 'Nói bà nghe nào cháu. Ông ấy ăn há cảo nhân gì?' },
   { id: id('n08'), who: 'shona', text: "Oh, prawn. Always prawn. He can't stand pork.", vi: 'Ồ, nhân tôm. Lúc nào cũng tôm. Ông ấy không chịu được thịt heo.' },
   { id: id('n09'), who: 'mei', text: 'Prawn. Of course. Saturday, then. Mind the step, dear.', vi: 'Tôm. Tất nhiên rồi. Vậy thứ Bảy nhé. Coi chừng bậc thềm, cháu.' },
   { id: id('n02r'), who: 'shona', text: 'Eight years. Since his very first car.', vi: 'Tám năm. Từ chiếc xe đầu tiên của ông ấy.' },

@@ -49,7 +49,7 @@ const LINES = [
   { id: id('w04'), who: 'hal', text: 'Fish? He wrote not the fish, I expect. Flowers are over there.', vi: 'Cá à? Chắc anh ấy viết là đừng chỗ cá. Hoa ở đằng kia.' },
   // ── Tom ──
   { id: id('t01'), who: 'board', text: "Um, hi. Sorry. Marcus said you'd find me. Flowers, yes.", vi: 'Ừm, chào. Xin lỗi. Marcus bảo bạn sẽ tìm ra tôi. Hoa, đúng.' },
-  { id: id('t02'), who: 'board', text: 'Someone is me on the radio? I rang a show once. It took me a week.', vi: 'Có người làm tôi trên radio à? Tôi gọi lên đài có một lần. Mất cả tuần mới dám.' },
+  { id: id('t02'), who: 'board', text: "Someone's being me on the radio? I rang a show once. It took me a week.", vi: 'Có người làm tôi trên radio à? Tôi gọi lên đài có một lần. Mất cả tuần mới dám.' },
   { id: id('t03'), who: 'board', text: "What do I do? I'm, um, not good at talking. You know that.", vi: 'Tôi làm gì đây? Tôi, ừm, không giỏi nói. Bạn biết mà.' },
   { id: id('t03a'), who: 'player', text: 'Ring the show. Talk like you always do. Ums and all.', vi: 'Gọi lên chương trình. Nói như anh vẫn nói. Có cả "um".' },
   { id: id('t03b'), who: 'player', text: 'Write Marcus a letter instead. He can read it out.', vi: 'Viết thư cho Marcus đi. Anh ấy đọc lên.' },

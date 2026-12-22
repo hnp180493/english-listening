@@ -85,10 +85,10 @@ const LINES = [
   { id: id('d07a'), who: 'player', text: "The big wheel first, please. Fay's.", vi: 'Vòng đu quay trước ạ. Của Fay.' },
   { id: id('d07b'), who: 'player', text: "Sol's lantern stall first, please.", vi: 'Sạp lồng đèn của Sol trước ạ.' },
   { id: id('d08'), who: 'delaney', text: 'The wheel. Fine. Signed, stamped, done.', vi: 'Vòng đu quay. Được. Ký, đóng dấu, xong.' },
-  { id: id('d09'), who: 'delaney', text: "The lanterns, then. The wheel will have to wait. So will the clock.", vi: 'Vậy sạp lồng đèn. Vòng đu quay phải đợi. Đồng hồ thì không đợi đâu.' },
+  { id: id('d09'), who: 'delaney', text: "The lanterns, then. The wheel will have to wait. So will the clock.", vi: 'Vậy sạp lồng đèn. Vòng đu quay phải đợi. Đồng hồ cũng phải đợi luôn.' },
   // ── beat 4 ──
   { id: id('e1'), who: 'kemp', text: 'Both signed. Well done. Next time, then.', vi: 'Cả hai ký rồi. Giỏi lắm. Vậy để lần sau.' },
-  { id: id('e2'), who: 'rico', text: "Two signatures, before the clock. That's the harbour's first win.", vi: 'Hai chữ ký, trước giờ. Đó là trận thắng đầu tiên của cảng.' },
+  { id: id('e2'), who: 'rico', text: "Two signatures, before the deadline. That's the harbour's first win.", vi: 'Hai chữ ký, trước giờ. Đó là trận thắng đầu tiên của cảng.' },
   { id: id('e3'), who: 'delaney', text: 'Signed. And noted. I note everything.', vi: 'Ký rồi. Và đã ghi. Tôi ghi lại mọi thứ.' },
   { id: id('e4'), who: 'rico', text: 'We got there. The Trust writes everything down, mind.', vi: 'Cũng xong. Mà Ban quản lý cảng ghi lại hết đấy.' },
   { id: id('e5'), who: 'delaney', text: "Signed on the bottom step. I didn't hear the clock.", vi: 'Ký ở bậc thang cuối. Tôi không nghe thấy đồng hồ.' },

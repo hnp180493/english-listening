@@ -263,7 +263,7 @@ const LINES_3 = [
   // the results taken to the hospital, by what was written
   { id: c('b01'), who: 'bridget', text: 'For ward seven? The children will go wild. Thank you, love.', vi: 'Cho khoa bảy à? Bọn trẻ sẽ phát cuồng mất. Cảm ơn cưng.' },
   { id: c('b02'), who: 'bridget', text: "Ward eleven? That's the offices. Ward seven is the children. I'll take it there.", vi: 'Khoa mười một á? Đó là văn phòng. Khoa bảy mới là khoa nhi. Tôi mang qua đó.' },
-  { id: c('b03'), who: 'bridget', text: "Ward six? That's mums and new babies. The children are seven. I'll pass it on.", vi: 'Khoa sáu á? Đó là khoa sản, các mẹ và em bé mới sinh. Trẻ con ở khoa bảy. Tôi chuyển giùm.' },
+  { id: c('b03'), who: 'bridget', text: "Ward six? That's mums and new babies. The children are in seven. I'll pass it on.", vi: 'Khoa sáu á? Đó là khoa sản, các mẹ và em bé mới sinh. Trẻ con ở khoa bảy. Tôi chuyển giùm.' },
   { id: c('b04'), who: 'bridget', text: 'Seventeen won? A little girl on the ward picked seventeen. She will cry.', vi: 'Số mười bảy thắng à? Một bé gái trong khoa chọn số mười bảy. Con bé sẽ khóc mất.' },
   { id: c('b05'), who: 'bridget', text: "Seventy? Nobody here picked seventy. Are you sure? Let me ring Fay.", vi: 'Bảy mươi á? Ở đây chẳng ai chọn bảy mươi. Bạn chắc không? Để tôi gọi Fay.' },
   { id: c('b06'), who: 'bridget', text: 'No hat, you said? The one she drew had a green hat. Funny.', vi: 'Không mũ á? Con bé vẽ con vịt đội mũ xanh lá cơ. Lạ nhỉ.' },

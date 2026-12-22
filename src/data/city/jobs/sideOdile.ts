@@ -132,13 +132,13 @@ const LINES_2 = [
   { id: b('c05'), who: 'odile', text: 'Harbour, I have a ferry to steer. Read back what you have.', vi: 'Cảng ơi, tôi còn phải lái phà. Đọc lại những gì đã ghi đi.' },
   // Theo at the launch, by what was written
   { id: b('t01'), who: 'theo', text: 'South of the lighthouse. I know the current there. Going.', vi: 'Phía nam ngọn hải đăng. Tôi biết dòng chảy ở đó. Đi đây.' },
-  { id: b('t02'), who: 'theo', text: "North? The tide goes south this hour. I'll look south first, then.", vi: 'Phía bắc á? Giờ này thủy triều chảy về nam. Thế thì tôi tìm phía nam trước.' },
+  { id: b('t02'), who: 'theo', text: "North? The tide's running south right now. I'll look south first, then.", vi: 'Phía bắc á? Giờ này thủy triều chảy về nam. Thế thì tôi tìm phía nam trước.' },
   { id: b('t03'), who: 'theo', text: "By the pier? I'd see it from here. I'll try past the lighthouse.", vi: 'Cạnh cầu tàu á? Thế thì từ đây tôi đã thấy rồi. Tôi thử ra phía sau hải đăng.' },
   { id: b('t04'), who: 'theo', text: 'Found them. Petrel, one nine five. Two cold people and a dog.', vi: 'Thấy rồi. Petrel, một chín năm. Hai người lạnh cóng và một con chó.' },
   { id: b('t05'), who: 'theo', text: 'I hailed a Betrel. No such boat. Then I saw Petrel on the bow.', vi: 'Tôi gọi một chiếc Betrel. Chẳng có thuyền nào tên thế. Rồi tôi thấy chữ Petrel ở mũi thuyền.' },
   { id: b('t06'), who: 'theo', text: 'The sail said one nine five, not what you wrote. I towed it anyway.', vi: 'Buồm ghi một chín năm, không phải số bạn ghi. Dù sao tôi cũng kéo nó về.' },
   { id: b('z1'), who: 'theo', text: 'Right boat, right place. Odile will pretend she is not impressed.', vi: 'Đúng thuyền, đúng chỗ. Odile sẽ làm bộ như không ấn tượng gì.' },
-  { id: b('z2'), who: 'theo', text: 'We got there. Took a bit longer than it should.', vi: 'Rồi cũng tới nơi. Lâu hơn đáng lẽ một chút.' },
+  { id: b('z2'), who: 'theo', text: 'We got there. Took a bit longer than it should have.', vi: 'Rồi cũng tới nơi. Lâu hơn đáng lẽ một chút.' },
   { id: b('z3'), who: 'theo', text: 'Everyone is home and dry. That is the part that counts.', vi: 'Ai cũng về nhà, khô ráo. Đó mới là điều quan trọng.' },
   { id: b('n1'), who: 'kit', text: 'A small boat towed home safely this afternoon. Well done, the ferry crew.', vi: 'Chiều nay một chiếc thuyền nhỏ được kéo về an toàn. Giỏi lắm, đội phà.' },
 ];

@@ -55,7 +55,7 @@ const LINES = [
   { id: id('r01'), who: 'marcus', text: "Good evening, Westbay. Last night of nights. Let's make it a long one.", vi: 'Chào buổi tối, Westbay. Đêm cuối của chương trình đêm. Làm nó dài một chút.' },
   { id: id('r02'), who: 'rico', text: "I'm on Quay Street, engine running, partner. Just in case.", vi: 'Tôi ở Quay Street, nổ máy sẵn, cộng sự. Phòng khi cần.' },
   { id: id('x01'), who: 'phone', text: "Mei still sends my coin in with his dumplings. I'll listen from the hideout.", vi: 'Bà Mei vẫn gửi đồng xu của tôi theo há cảo cho hắn. Tôi nghe từ chỗ ẩn.' },
-  { id: id('b50'), who: 'gus', text: "You're at twenty-two, the end of the row. Fifteen's back by Quay Street.", vi: 'Bạn đang ở kho hai mươi hai, cuối dãy rồi. Kho mười lăm ở phía sau, cạnh Quay Street.' },
+  { id: id('b50'), who: 'gus', text: "You're at twenty-two, the end of the row. Fifteen's back by Quay Street.", vi: 'Bạn đang ở kho hai mươi hai, cuối dãy rồi. Kho mười lăm phải quay lại, phía Quay Street.' },
   { id: id('b14'), who: 'gus', text: "That's fourteen. Fifteen's the black door, one along.", vi: 'Đó là kho mười bốn. Kho mười lăm là cửa đen, kế bên.' },
   { id: id('b-late'), who: 'delaney', text: "I have gone in without you. Come in quietly, and quickly.", vi: 'Tôi vào trước rồi. Vào nhẹ thôi, và nhanh lên.' },
   // ── beat 3: inside, three threads ──

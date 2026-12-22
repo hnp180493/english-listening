@@ -41,7 +41,7 @@ const LINES = [
   { id: id('o10'), who: 'shona', text: 'Is that window open? Shut it, please. Now.', vi: 'Cửa sổ đó mở à? Đóng lại đi. Ngay.' },
   // ── the cue, typed back ──
   { id: id('q01'), who: 'jun', text: 'So? What is the signal? When does he ring in?', vi: 'Sao? Hiệu lệnh là gì? Khi nào hắn gọi vào?' },
-  { id: id('q02'), who: 'jun', text: 'Lines are open. So when Marcus says it, we listen for Rico.', vi: '"Lines are open". Vậy khi Marcus nói câu đó, mình nghe xem Rico.' },
+  { id: id('q02'), who: 'jun', text: 'Lines are open. So when Marcus says it, we listen for Rico.', vi: '"Lines are open". Vậy khi Marcus nói câu đó, mình canh nghe giọng Rico.' },
   { id: id('q03'), who: 'jun', text: 'Nearly. Think radio. What does a phone-in show say?', vi: 'Gần đúng. Nghĩ tới radio. Chương trình gọi vào hay nói gì?' },
   { id: id('q04'), who: 'jun', text: 'Not quite. She said lines are open. Poppy heard it too.', vi: 'Chưa đúng. Cô ta nói "lines are open". Poppy cũng nghe thấy.' },
   // ── beat 3: Shona's cordless, on Jun's scanner ──

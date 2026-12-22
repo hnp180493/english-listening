@@ -91,7 +91,7 @@ const LINES = [
   // ── beat 4 ──
   { id: id('e1'), who: 'station', text: 'That was. Actually fun.', vi: 'Vụ này. Vui thật.' },
   { id: id('e2'), who: 'station', text: "Don't. Tell. Mom.", vi: 'Đừng. Kể. Mẹ.' },
-  { id: id('e3'), who: 'rico', text: "Three of my fares went Bayline at the gate. Still. Now we know.", vi: 'Ba khách của tôi sang Bayline ở cổng. Nhưng giờ mình biết rồi.' },
+  { id: id('e3'), who: 'rico', text: "Three of my fares went with Bayline at the gate. Still. Now we know.", vi: 'Ba khách của tôi sang Bayline ở cổng. Nhưng giờ mình biết rồi.' },
   { id: id('e4'), who: 'rico', text: "Kemp's Shona writes the news. Now we know.", vi: 'Shona của Kemp viết bản tin. Giờ thì biết rồi.' },
   { id: id('e5'), who: 'rico', text: 'Bit of a mess. But we know who writes it.', vi: 'Hơi lộn xộn. Nhưng biết ai viết bản tin rồi.' },
   { id: id('n1'), who: 'kit', text: 'Tonight, avoid the harbour gate. Heavy delays. I am told.', vi: 'Tối nay, tránh cổng cảng. Tắc nặng. Người ta bảo tôi thế.' },
