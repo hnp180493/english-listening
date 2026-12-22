@@ -4,7 +4,7 @@
  * server on this machine (a fake key: no provider is ever called) and headless Edge with one throwaway profile. Each step
  * is checked; pictures go to the folder given.
  *
- *   node scripts/mood-stories.mjs <folder for the pictures> [--only quarrel,away,rude,warm,looks,admin] [--3d]
+ *   node scripts/mood-stories.mjs <folder for the pictures> [--only quarrel,away,rude,warm,looks,voice-phone,voice-desktop,voice-off,admin] [--3d]
  *
  * quarrel  a quarrel in the town → the chat is already cross → a lazy sorry fails (even when the model forgives it) → a
  *          real apology → the town talks again
@@ -12,6 +12,8 @@
  * rude     a bad text → turned away, the making-up sheet, a cold customer at the counter, no hug
  * warm     warm texts → glad in the town
  * looks    the admin's control, the chat in light / dark, 375px, English
+ * voice-phone, voice-desktop   a voice message (docs/chat.md §15): recording, playing, heard, its words shown
+ * voice-off   not opened: the list, a reload, then turned off and a browser with no voice
  * --3d     the signs over the heads, on the software renderer (slow)
  */
 import { spawn } from 'node:child_process';
@@ -39,6 +41,7 @@ const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s]`,
 
 // ───────────────────────── the fake AI ─────────────────────────
 const asked = [];
+const VOICE_LINE = "Well, I'm gonna be stuck here till six. What are you up to tonight?";
 let delay = 300;
 function answer(system, said) {
   const line = (reply, mood, forgive = 'no') => ({ reply, mood, forgive });
@@ -62,6 +65,16 @@ const ai = http((req, res) => {
     const said = text(b.contents?.[b.contents.length - 1]);
     asked.push({ system, said, url: req.url });
     await sleep(delay);
+    // a voice message, piece by piece in the JSON shape (docs/chat.md §15)
+    if (/"voice": true or false/.test(system)) {
+      const out = JSON.stringify({ reaction: 'none', voice: true, reply: VOICE_LINE, mood: 'happy', forgive: 'no', review: { mistakes: [], fixed: said }, memory: { notes: [], summary: '', story: '' }, photo: '' });
+      res.writeHead(200, { ...cors, 'content-type': 'text/event-stream' });
+      for (let i = 0; i < out.length; i += 24) {
+        res.write(`data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: out.slice(i, i + 24) }] }, ...(i + 24 >= out.length ? { finishReason: 'STOP' } : {}) }] })}\r\n\r\n`);
+        await sleep(200);
+      }
+      return res.end();
+    }
     const a = answer(system, said);
     const out = `${a.reply}\n@@REVIEW@@\n${JSON.stringify({ mood: a.mood, forgive: a.forgive, review: { fixed: said, mistakes: [] }, memory: { notes: [], summary: '' } })}`;
     const payload = { candidates: [{ content: { role: 'model', parts: [{ text: out }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1 } };
@@ -351,6 +364,96 @@ try {
         await shot(`makeup-${tag}`);
       }
     }
+    await view(1280, 860);
+  });
+
+  // (only the voices installed here: the online ones would send the line to their service)
+  const onlyLocal = () =>
+    cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'const all = speechSynthesis.getVoices.bind(speechSynthesis); speechSynthesis.getVoices = () => all().filter((v) => v.localService);' });
+  const stuckHere = `document.body.innerHTML.includes('stuck here')`;
+  // the voice messages: the looks (a story each for the phone and the desktop), then what is not opened
+  const voiceLooks = async (looks) => {
+    const texts = { cafe: [['me', 'Good morning! Did you sleep well?'], ['them', 'Like a rock. The first croissants are already gone though', 'happy']] };
+    // (a real press: the browser speaks only after one, never after a click() of a script)
+    const press = async (selector) => {
+      const at = await run(`const e = [...document.querySelectorAll(${JSON.stringify(selector)})].at(-1); const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 };`);
+      for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
+    };
+    const words = stuckHere;
+    const local = await onlyLocal();
+    for (const [tag, w, h, scheme, lang] of looks) {
+      await view(w, h, scheme);
+      await seed({ stage: 'date3', lang, texts });
+      await openChat('Emma');
+      log('voices here:', await run(`return speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en')).map((v) => v.name).join(', ')`));
+      const n0 = asked.length;
+      // (the dice of the code: always)
+      await run(`Math.random = () => 0; window.__leak = false; new MutationObserver(() => { if (${words}) window.__leak = true; }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });`);
+      await say('Good! How is your morning going?');
+      await until('recording', `!!document.querySelector('.chat-typing svg')`, 20_000);
+      await shot(`voice-1-recording-${tag}`);
+      await until('the voice message', `!!document.querySelector('.chat-voice-play')`, 20_000);
+      check(`${tag}: no way to the words yet`, !(await run(`return !!document.querySelector('.chat-voice-more')`)), '');
+      await shot(`voice-2-new-${tag}`);
+      await press('.chat-voice-play');
+      await until('it plays', `!!document.querySelector('.chat-voice-bubble.is-playing')`, 10_000);
+      await shot(`voice-3-playing-${tag}`);
+      await until('heard', `!!document.querySelector('.chat-voice-more')`, 40_000);
+      await shot(`voice-4-heard-${tag}`);
+      check(`${tag}: the words were never in the page`, !(await run('return window.__leak')), '');
+      const wide = await run('return document.documentElement.scrollWidth - innerWidth');
+      check(`${tag}: nothing wider than the page`, wide <= 0, wide);
+      await press('.chat-voice-more button');
+      await until('the words', words, 5000);
+      check(`${tag}: a normal bubble now, the focus kept`, await run(`return !document.querySelector('.chat-voice-play') && !!document.querySelector('.chat-them-body .is-pickable') && !!document.activeElement.closest('.chat-voice-more')`), '');
+      await shot(`voice-5-shown-${tag}`);
+      check(`${tag}: one request`, asked.length === n0 + 1, asked.length - n0);
+      const kept = await run(`const s = await import('/src/core/chat/store.ts'); return s.loadChatThreads().threads.cafe.msgs.at(-1).voice.open > 0`);
+      check(`${tag}: kept as shown`, kept, kept);
+    }
+    await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: local.identifier });
+    await view(1280, 860);
+  };
+  await story('voice-phone', () =>
+    voiceLooks([
+      ['phone-dark-en', 375, 812, 'dark', 'en'],
+      ['phone-light-vi', 375, 812, 'light', 'vi'],
+    ]),
+  );
+  await story('voice-desktop', () => voiceLooks([['desktop-dark-vi', 1280, 860, 'dark', 'vi']]));
+
+  await story('voice-off', async () => {
+    const words = stuckHere;
+    const local = await onlyLocal();
+    // a message not opened, seen from the list, after a reload; then turned off: its words are there
+    const open = [['me', 'hi'], ['them', 'Hey you', 'happy']];
+    await view(375, 812, 'dark');
+    await seed({ stage: 'date3', lang: 'en', texts: { cafe: open } });
+    await run(`const s = await import('/src/core/chat/store.ts'); s.appendMessages('cafe', [{ id: 'voice-1', at: Date.now(), from: 'them', text: ${JSON.stringify(VOICE_LINE)}, mood: 'happy', voice: { open: 0 } }]);`);
+    await go('#/town?r=flat&activity=chat');
+    await until('the list', `!!document.querySelector('.chat-voice-switch')`);
+    check('the list does not say the words', /Voice message/.test(await run(`return document.querySelector('.chat-contact').textContent`)) && !(await run(`return ${words}`)), '');
+    await run(`document.querySelector('.chat-voice-switch').scrollIntoView({ block: 'end' })`);
+    await shot('voice-6-list');
+    await openChat('Emma');
+    check('after a reload it still waits', await run(`return !!document.querySelector('.chat-voice-play') && !${words}`), '');
+    await run(`const v = await import('/src/features/chat/voiceOn.ts'); v.setVoiceMessagesOn(false);`);
+    await until('turned off: the words', words, 5000);
+    const n1 = asked.length;
+    await run('Math.random = () => 0');
+    await answered(await say('how is it going'));
+    check('turned off: asked as before', asked.length === n1 + 1 && !/voice message/i.test(asked.at(-1).system), '');
+    // no voice at all: text, and never offered
+    await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: local.identifier });
+    const none = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'Object.defineProperty(speechSynthesis, "getVoices", { value: () => [] });' });
+    await seed({ stage: 'date3', texts: { cafe: open } });
+    await run(`const s = await import('/src/core/chat/store.ts'); s.appendMessages('cafe', [{ id: 'voice-1', at: Date.now(), from: 'them', text: ${JSON.stringify(VOICE_LINE)}, mood: 'happy', voice: { open: 0 } }]);`);
+    await openChat('Emma');
+    await until('no voice: the words', words, 8000);
+    await run('Math.random = () => 0');
+    await answered(await say('how is it going'));
+    check('no voice: never offered', !/voice message/i.test(asked.at(-1).system), '');
+    await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: none.identifier });
     await view(1280, 860);
   });
 

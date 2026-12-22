@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
 import { emptyNotes, mergeWritingNotes, parseNotes, withDismissed, withNote } from './notes';
-import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages, withReaction } from './threads';
+import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages, withReaction, withVoiceOpened } from './threads';
 import type { Reaction } from './reactionKinds';
 import { emptyMemory, mergeChatMemory, parseMemory, withMemoryCleared, withNoteForgotten, withTurnMemory, type ChatMemory, type MemoryOp } from './memory';
 import type { ChatMsg, ChatThreads, WritingNote, WritingNotes } from './types';
@@ -146,6 +146,13 @@ export function appendMessages(who: string, msgs: readonly ChatMsg[]): boolean {
 export function reactTo(who: string, id: string, r: Reaction | '', now: number = Date.now()): boolean {
   const before = threads.load();
   const next = withReaction(before, who, id, r, now);
+  return next === before ? false : threads.write(next);
+}
+
+/** The words of these voice messages were shown (./voice). Only stored. */
+export function openVoices(who: string, ids: readonly string[], now: number = Date.now()): boolean {
+  const before = threads.load();
+  const next = withVoiceOpened(before, who, ids, now);
   return next === before ? false : threads.write(next);
 }
 

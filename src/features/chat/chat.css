@@ -832,3 +832,54 @@ button.chat-react::after {
   margin: var(--space-2) 0 0;
   text-align: center;
 }
+
+/* ── voice messages (docs/chat.md §15, ./VoiceMessage): a play button and no words, then "slow" and "show" under it ── */
+.chat-voice-bubble {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-right: var(--space-4);
+}
+.chat-voice-play {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+}
+.chat-voice-bars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+}
+.chat-voice-bars > span {
+  width: 3px;
+  border-radius: var(--radius-full);
+  background: var(--text-subtle);
+}
+.chat-voice-bubble.is-playing .chat-voice-bars > span {
+  background: var(--accent);
+}
+.chat-voice-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.chat-voice-note {
+  margin: 0;
+}
+.chat-voice-note:focus {
+  outline: none;
+}
+.chat-voice-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  cursor: pointer;
+}
+.chat-voice-switch-text {
+  display: grid;
+  gap: 2px;
+}

@@ -12,6 +12,7 @@ import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
 import { STORY_MAX } from './memory';
 import { emojiOnly, hideHalfTag, pullReactionTag, REACTION_EMOJI, REACTIONS, noTextAnswer, reactionLines, readReaction, type Ending, type Reaction } from './reactions';
+import { readVoice, saidWords, streamedVoice, VOICE_MAX, voiceLines, voiceTurnLines } from './voice';
 import { isRejected, undoPersonSwaps, type RejectedFix } from './reviewGuard';
 import { CHAT_MOODS, MISTAKE_CATS, readMood, type ChatMistake, type ChatMood, type ChatMsg, type MessageReview } from './types';
 
@@ -81,6 +82,8 @@ export interface ChatContext {
   worn?: { said: readonly string[]; name: boolean };
   /** They can send a photo now (some provider makes pictures, and today's photos on this browser are not used up: ./photos). */
   photos?: boolean;
+  /** This answer may be a voice message (./voice offerVoice): the shape has the flag and the last lines ask for one. */
+  voice?: boolean;
   /** Corrections the learner dismissed ("Bỏ lỗi này"), newest first (./reviewGuard rejectedFixes): never suggested again. */
   rejected?: readonly RejectedFix[];
   /** The chat before the new message, for the reactions in it (./reactions reactionLines). */
@@ -104,6 +107,8 @@ export interface ChatTurn {
   review: MessageReview;
   /** They send a photo with the reply: what it shows (one English line). */
   photo?: string;
+  /** It comes as a voice message: `reply` is what they say (one line). */
+  voice?: true;
   /** Whether they are okay with the learner again, as the model says it ('no' | 'a little' | 'yes'; core/town/moodEffects mendOf checks it). */
   forgive: string;
 }
@@ -189,6 +194,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     c.quiet ? `- ${c.quiet}` : '',
     ...memoryLines(c, you),
     ...reactionLines(c.window ?? [], you, !first),
+    ...(first ? [] : voiceLines(c.window ?? [], you)),
     c.opened?.length && !first ? `- Before ${you}'s first message below, you had texted them: ${c.opened.map((t) => `"${clip(t, 200)}"`).join(' ')}` : '',
     ...feelingLines(c.feeling, you, !first),
     ...(c.thawed ? [`- Your own last texts above read cold or hurt. That is behind you now: it blew over with time. You are not upset with ${you} any more, you do not ask for space again and you do not restart the quarrel. Being a little sheepish about how you sounded is fine; then be yourself again.`] : []),
@@ -229,6 +235,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     ...(first ? firstLines(c, you, first) : turnLines(c, you, en)),
     ...wornLines(c, you),
     ...(first ? [] : endingLines(c, you)),
+    ...(!first && c.voice ? voiceTurnLines(you) : []),
   ];
   return lines.filter((l, i, all) => l !== '' || (i > 0 && all[i - 1] !== '')).join('\n');
 }
@@ -272,7 +279,7 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
   return [
     '',
     'HOW TO ANSWER: ONE JSON object and nothing else, its keys in this order:',
-    `{"reaction": ${REACTIONS.map((r) => `"${r}"`).join(', ')} or "none", "reply": your text message to ${you} (plain text: no quotes, no name, no label; the only words they see; a new line starts a separate text message, at most 4; "" when you answer with no text), "mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "forgive": "no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
+    `{"reaction": ${REACTIONS.map((r) => `"${r}"`).join(', ')} or "none", ${c.voice ? '"voice": true or false, ' : ''}"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only words they see; a new line starts a separate text message, at most 4; "" when you answer with no text), "mood": one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}, "forgive": "no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}, "review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
     '',
     'REACTIONS AND ENDINGS (as in Messenger):',
     `- "reaction" puts one emoji on ${you}'s last message: ${REACTIONS.map((r) => `${r} ${REACTION_EMOJI[r]}`).join(', ')}. Most messages get "none"; now and then, when something is really sweet, funny, surprising or sad, or a reaction says it all. It fits how you feel (no heart when you are cross). It comes with a text or instead of one. Never write a reaction, or about it, in "reply".`,
@@ -459,6 +466,20 @@ export const CHAT_SCHEMA: JsonObjectSchema = {
 };
 
 /**
+ * The shape of a turn: with `voice` the flag stands before the reply, so the words of a voice message are never shown while
+ * they stream (./voice streamedVoice). Every other turn asks for exactly what it did before there were any.
+ */
+export function chatSchema(voice: boolean): JsonObjectSchema {
+  return voice ? VOICE_SCHEMA : CHAT_SCHEMA;
+}
+const { reaction: REACTION_PART, ...OTHER_PARTS } = CHAT_SCHEMA.properties;
+const VOICE_SCHEMA: JsonObjectSchema = {
+  type: 'object',
+  properties: { reaction: REACTION_PART, voice: { type: 'boolean' }, ...OTHER_PARTS },
+  required: ['reaction', 'voice', ...Object.keys(OTHER_PARTS)],
+};
+
+/**
  * The "reply" of a JSON answer as far as it has come (a stream so far), its escapes read; null when the text is not a JSON
  * answer (an older free-text one, or a server that ignored the JSON mode: visibleReply reads those).
  */
@@ -534,7 +555,7 @@ export function visibleReply(soFar: string): string {
 }
 
 /** A JSON tail the model began without the mark (fenced or not). */
-const JSON_START = /\n\s*(?:```(?:json)?\s*)?\{\s*"(?:reaction|mood|forgive|review|memory)"/;
+const JSON_START = /\n\s*(?:```(?:json)?\s*)?\{\s*"(?:reaction|voice|mood|forgive|review|memory)"/;
 
 /**
  * The message as a person would read it, whatever the model wrapped it in (every provider must land on the same
@@ -557,11 +578,13 @@ export function cleanReply(raw: string): string {
  * A whole streamed answer split into the message and the review's JSON (undefined when it is missing or broken: the
  * message is kept, the review dropped, nothing asked again). The JSON may come fenced, with words before or after it.
  */
-export function splitTurn(text: string): { reply: string; tail: Record<string, unknown> | undefined; reaction?: string } {
+export function splitTurn(text: string): { reply: string; tail: Record<string, unknown> | undefined; reaction?: string; voice?: unknown } {
   const { reply, tail } = splitParts(text);
   // the reaction: its key (in a broken JSON too), else a tag the model wrote into the message
   const reaction = typeof tail?.reaction === 'string' ? tail.reaction : (streamedReaction(text).reaction ?? pullReactionTag(jsonReplySoFar(text) ?? text.split(REVIEW_MARK)[0]).tag);
-  return { reply, tail, ...(reaction ? { reaction } : {}) };
+  // (the flag of a voice message: its key, in a broken JSON too)
+  const voice = tail ? tail.voice : streamedVoice(text);
+  return { reply, tail, ...(reaction ? { reaction } : {}), ...(voice ? { voice } : {}) };
 }
 
 function splitParts(text: string): { reply: string; tail: Record<string, unknown> | undefined } {
@@ -646,9 +669,10 @@ function occurs(fragment: string, text: string): boolean {
  * ("my feet" → "your feet") is undone in the fix and in each mistake, and a correction the learner dismissed before
  * (`rejected`, a phrase of two words or more) is not shown again (./reviewGuard). Null when there is no usable reply: no
  * text where the message needed one, or where nothing says they meant to give none (./reactions noTextAnswer). `photos`: they can
- * send one now (else the "photo" part means nothing).
+ * send one now (else the "photo" part means nothing); `voice`: this turn may be a voice message (else that flag means nothing;
+ * nor does it with a photo, without words to say, or on an answer too long to be followed by ear).
  */
-export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly RejectedFix[] = [], end: Ending & { photos?: boolean } = { wordless: 'no', closing: null }): ChatTurn | null {
+export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly RejectedFix[] = [], end: Ending & { photos?: boolean; voice?: boolean } = { wordless: 'no', closing: null }): ChatTurn | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   // (its lines kept: each is a text of its own, ./rhythm splitReply)
@@ -666,9 +690,12 @@ export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly 
     if (r === undefined || end.wordless === 'no') return null;
     reaction = r;
   }
+  const said = end.voice && !withPhoto && readVoice(o.voice) ? saidWords(reply) : '';
+  const voice = !!said && said.length <= VOICE_MAX;
+  if (voice) reply = said;
   const mood: ChatMood = readMood(o.mood);
-  const said = typeof o.forgive === 'string' ? o.forgive.trim().toLowerCase() : '';
-  const forgive = said === 'yes' || said === 'a little' ? said : 'no';
+  const judged = typeof o.forgive === 'string' ? o.forgive.trim().toLowerCase() : '';
+  const forgive = judged === 'yes' || judged === 'a little' ? judged : 'no';
   const r = o.review && typeof o.review === 'object' && !Array.isArray(o.review) ? (o.review as Record<string, unknown>) : {};
   const seen = new Set<string>();
   const mistakes: ChatMistake[] = [];
@@ -696,6 +723,6 @@ export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly 
   }
   // a rewrite with no mistake left to explain it is not shown (owner 2026-12-20: "what wrong" with nothing under it):
   // every card says what changed and why
-  if (!mistakes.length) return { reply, reaction, mood, forgive, review: { fixed: clip(text, 800), mistakes }, ...(photo ? { photo } : {}) };
-  return { reply, reaction, mood, forgive, review: { fixed, mistakes }, ...(photo ? { photo } : {}) };
+  if (!mistakes.length) return { reply, reaction, mood, forgive, review: { fixed: clip(text, 800), mistakes }, ...(photo ? { photo } : {}), ...(voice ? { voice } : {}) };
+  return { reply, reaction, mood, forgive, review: { fixed, mistakes }, ...(photo ? { photo } : {}), ...(voice ? { voice } : {}) };
 }
