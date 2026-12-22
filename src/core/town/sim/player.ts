@@ -619,7 +619,8 @@ export function simulate(profile: SimProfile, seed: number, days: number, start:
     } else if (!shutNow(target)) {
       const c = cityState();
       const s = sceneNow(c.scenes, target, c.city, now);
-      if (s && (s.kind === 'new' || s.kind === 'again' || (s.kind === 'idle' && !paidToday(pr, 'bond', target, now)))) return { id: 'city', kind: 'cityScene', where: 'city', run: () => playScene(s.scene) };
+      // (an old scene heard again before it is due pays friendship only: nobody goes on with it once the ten hearts are full)
+      if (s && (s.kind === 'new' || s.kind === 'again' || (s.kind === 'idle' && friendPoints(pr, target) < 1000 && !paidToday(pr, 'bond', target, now)))) return { id: 'city', kind: 'cityScene', where: 'city', run: () => playScene(s.scene) };
     }
     const u = relationsOf(loadTownLife(), now).active.find((x) => x.who === target);
     if (u && !hugged.has(storyDay(now))) {
@@ -631,8 +632,8 @@ export function simulate(profile: SimProfile, seed: number, days: number, start:
       const o = outingToday(CITY_OUTINGS, id, false, Math.floor(now / DAY));
       return !!o && !outingsToday(now).includes(o.id);
     })()) : null;
-    if (host && !outed.has(storyDay(now))) {
-      outed.add(storyDay(now));
+    // (an outing about every third game day)
+    if (host && !outed.has(storyDay(now)) && (outed.add(storyDay(now)), rand() < 0.35)) {
       const o = outingToday(CITY_OUTINGS, host, false, Math.floor(now / DAY))!;
       return { id: 'outing', kind: 'outing', where: 'city', run: () => void finishOuting(o, listen(asked(o)) as CityResult, date!, now) };
     }
