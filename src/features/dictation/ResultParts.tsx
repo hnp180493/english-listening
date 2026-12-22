@@ -49,13 +49,13 @@ export function ResultActions({
 }) {
   return (
     <div className="dict-actions">
-      <button type="button" className="btn btn-ghost" onClick={onReplay} disabled={!canSpeak}>
-        <Icon icon={Volume2} size={16} />
-        Nghe lại
+      <button type="button" className="btn btn-ghost" onClick={onReplay} disabled={!canSpeak} title="Nghe lại">
+        <Icon icon={Volume2} size={18} />
+        <span className="dict-actions-label">Nghe lại</span>
       </button>
       <button type="button" className="btn btn-ghost" onClick={onRetry} title="Làm lại câu này">
-        <Icon icon={RotateCcw} size={16} />
-        Làm lại
+        <Icon icon={RotateCcw} size={18} />
+        <span className="dict-actions-label">Làm lại</span>
       </button>
       <button type="button" className="btn btn-primary btn-lg dict-next" onClick={onNext}>
         Câu tiếp

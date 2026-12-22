@@ -151,6 +151,10 @@ const dictation: Record<string, string> = {
   '→ đúng là': '→ should be',
   'Mình phát chậm lại chỗ bạn hụt: “{}”. Nghe kỹ chỗ nối âm nhé.': 'I\'m replaying the part you missed, slowly: “{0}”. Listen closely to how the words link.',
   'Câu này đã vào mục Câu trong game để bạn luyện lại.': 'This line is now in Game lines for you to practise again.',
+  'Các chỗ bạn hụt': 'The spots you missed',
+  'Chỗ hụt trước': 'Previous missed spot',
+  '{} chỗ': '{0} {0|spot|spots}',
+  'Chỗ hụt sau': 'Next missed spot',
 };
 
 export default dictation;

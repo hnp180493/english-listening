@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Lightbulb, SkipForward, TriangleAlert } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import SpokenSentence from '../../components/SpokenSentence';
 import { align, type AlignResult } from '../../core/dictation/align';
 import { classify, type ClassifyResult } from '../../core/dictation/classify';
 import { buildDiff, type DiffUnit } from '../../core/dictation/diff';
@@ -11,16 +10,18 @@ import { normalizeText, splitWords } from '../../core/dictation/normalize';
 import { speak, type SpeakVoice } from '../../core/tts';
 import { annotationPlayback, snippetBrowserText } from '../../core/playback';
 import { FEEL_REPLAY_MS, feelOn } from '../../core/feel';
+import AiExplain from '../ai/AiExplain';
 import { playSfx } from '../town/sfx';
 import type { Phenomenon, Sentence } from '../../core/types';
 import { chunksOf, dictationAudio, safeDecode, targetTokens } from './decodeCache';
 import DiffView from './DiffView';
 import FollowUps from './FollowUps';
-import ListenControls, { CarefulListen } from './ListenControls';
+import ListenControls from './ListenControls';
 import { ResultActions, Verdict, type Tone } from './ResultParts';
 import { isCoarsePointer, usePlayer } from './usePlayer';
 import { useDictationKeys } from './useDictationKeys';
-import WhyWrong, { AnnotationCard, PhenomenonChips } from './WhyWrong';
+import SpokenWhy from './SpokenWhy';
+import { PhenomenonChips } from './WhyWrong';
 import { tl } from '../../i18n';
 
 const MAX_ANSWER_CHARS = 400;
@@ -113,7 +114,7 @@ export default function Exercise({
       if (!checkedAtRef.current) onListen?.(kind);
     },
   });
-  const { canSpeak, plays, listens, play, stop } = player;
+  const { canSpeak, plays, listens, play } = player;
 
   // "Âm thanh khi chấm bài" (core/feel, docs/motivation.md §4): the slow replay of the missed spot waits a moment
   const feelTimer = useRef(0);
@@ -192,7 +193,6 @@ export default function Exercise({
   useDictationKeys({ player, rootRef, checked: !!outcome, checkedAtRef, hint: hintShown ? undefined : showHint, onSkip, onNext });
 
   const hint = useMemo(() => makeHint(targetRaw), [targetRaw]);
-  const activeAnnotation = decoded.annotations.find((a) => a.id === activeAnn) ?? null;
   const scorePct = outcome ? Math.round(outcome.al.score * 100) : 0;
   const tone: Tone = !outcome ? 'ok' : outcome.al.score >= 1 ? 'ok' : outcome.al.score >= 0.6 ? 'warn' : 'bad';
   // one primary action at a time: "Nghe" until the learner has listened or typed, then "Kiểm tra"
@@ -212,7 +212,7 @@ export default function Exercise({
             : 'Câu này khó, nghe lại từng cụm nhé';
 
   return (
-    <article className="card dict-ex" ref={rootRef}>
+    <article className={'card dict-ex dict-ex-full' + (outcome ? ' is-checked' : '')} ref={rootRef}>
       {top}
 
       <ListenControls player={player} emphasis={listenFirst && !outcome} />
@@ -311,42 +311,29 @@ export default function Exercise({
 
           <DiffView units={outcome.units} vi={sentence.vi} />
 
-          <WhyWrong
-            cls={outcome.cls}
-            annotations={decoded.annotations}
-            segments={decoded.segments}
+          <SpokenWhy
+            decoded={decoded}
+            missedIds={outcome.cls.missedAnnotationIds}
+            missedTitle="Vì sao bạn nghe sai?"
+            errors={outcome.cls.errors}
             activeId={activeAnn}
-            onPlayStart={stop}
-            ai={{ text: sentence.text, typed: answer, units: outcome.units }}
-          />
+            onActive={setActiveAnn}
+            player={player}
+          >
+            {outcome.cls.errors.length === 0
+              ? outcome.cls.seenPhenomena.length > 0 && (
+                  <p className="dict-caught">
+                    Câu này có <PhenomenonChips list={outcome.cls.seenPhenomena} /> và bạn đều bắt được.
+                  </p>
+                )
+              : outcome.cls.missedAnnotationIds.length === 0 && (
+                  <p className="muted dict-caught">Lỗi lần này không nằm ở chỗ nối âm nào, nhiều khả năng do từ vựng hoặc chính tả.</p>
+                )}
+          </SpokenWhy>
+
+          {outcome.cls.errors.length > 0 && <AiExplain text={sentence.text} typed={answer} units={outcome.units} annotations={decoded.annotations} />}
 
           {outcome.al.score < 1 && <FollowUps sentence={sentence} />}
-
-          {decoded.tokens.length > 0 && (
-            <section className="dict-spoken">
-              <div className="dict-spoken-head">
-                <h3 className="dict-h3">Câu này được nói như thế nào</h3>
-                <span className="dict-small">Bấm chỗ tô màu để xem giải thích</span>
-              </div>
-              <div className="panel dict-spoken-box">
-                <SpokenSentence
-                  result={decoded}
-                  compact
-                  activeAnnotationId={activeAnn}
-                  onAnnotationClick={setActiveAnn}
-                  onAnnotationClose={() => setActiveAnn(null)}
-                />
-              </div>
-              <CarefulListen player={player} />
-              {/* a missed spot already has its card under "Vì sao bạn nghe sai?": don't repeat it here */}
-              {activeAnnotation && !outcome.cls.missedAnnotationIds.includes(activeAnnotation.id) && (
-                <AnnotationCard a={activeAnnotation} active onPlayStart={stop} segments={decoded.segments} />
-              )}
-              {!activeAnnotation && outcome.cls.seenPhenomena.length > 0 && (
-                <PhenomenonChips list={outcome.cls.seenPhenomena} />
-              )}
-            </section>
-          )}
 
           <ResultActions canSpeak={canSpeak} onReplay={() => void play('normal', false)} onRetry={onRetry} onNext={onNext} />
         </div>

@@ -85,3 +85,8 @@
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
+
+/* "Nhờ việc": the dictation card sits in the panel's own scroll, there is no tab bar under it */
+.town-req {
+  --dict-actions-bottom: 0px;
+}

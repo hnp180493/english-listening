@@ -2,9 +2,17 @@ import type { DiffUnit } from '../../core/dictation/diff';
 import { Meaning } from './ResultParts';
 import { tl } from '../../i18n';
 
+/** Only the marks that are on screen get a line in the legend; green on its own needs none. */
+const LEGEND = [
+  { kind: 'wrong', cls: 'bad', label: 'sai' },
+  { kind: 'missing', cls: 'miss', label: 'thiếu' },
+  { kind: 'extra', cls: 'extra', label: 'thừa' },
+] as const;
+
 /** The learner's answer against the original sentence (+ the meaning, when there is one), in an inset panel. */
 export default function DiffView({ units, vi }: { units: DiffUnit[]; vi?: string }) {
   const typos = units.filter((u): u is Extract<DiffUnit, { kind: 'typo' }> => u.kind === 'typo');
+  const marks = LEGEND.filter((m) => units.some((u) => u.kind === m.kind));
   return (
     <div className="panel dict-diff-wrap">
       <p className="dict-diff" aria-label="So sánh câu của bạn với câu gốc">
@@ -52,20 +60,15 @@ export default function DiffView({ units, vi }: { units: DiffUnit[]; vi?: string
           }
         })}
       </p>
-      <div className="dict-legend" aria-hidden="true">
-        <span>
-          <i className="dict-lg dict-lg-ok" /> đúng
-        </span>
-        <span>
-          <i className="dict-lg dict-lg-bad" /> sai
-        </span>
-        <span>
-          <i className="dict-lg dict-lg-miss" /> thiếu
-        </span>
-        <span>
-          <i className="dict-lg dict-lg-extra" /> thừa
-        </span>
-      </div>
+      {marks.length > 0 && (
+        <div className="dict-legend" aria-hidden="true">
+          {marks.map((m) => (
+            <span key={m.kind}>
+              <i className={`dict-lg dict-lg-${m.cls}`} /> {m.label}
+            </span>
+          ))}
+        </div>
+      )}
       {typos.length > 0 && (
         <p className="dict-typo-note">
           Lỗi chính tả nhỏ (vẫn tính đúng):{' '}
