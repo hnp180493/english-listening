@@ -6059,7 +6059,7 @@ playing, and xu, titles and hearts stay a game score, never a measurement.
   Change one of those components and the copy must follow.
 - `economyModel.ts` (§31) stays: it works out expected values in a millisecond; this one plays, so it also sees waits, story
   order and what opens what.
-- **`economy.sim.test.ts`** plays 22 days in about five seconds and pins a few wide bounds.
+- **`economy.sim.test.ts`** plays 13 days (six of courting, five of jobs, two of them again) and pins a few wide bounds.
 
 **Targets tuned toward** (a judgement, not something the owner set; 30 minutes a day, 75 % understood):
 
@@ -6071,17 +6071,20 @@ playing, and xu, titles and hearts stay a game score, never a measurement.
 | Something to buy for two months | nobody bought the last thing in 60 days |
 | New listening in Westbay pays at least half of a chat in the town | 2.3–2.7 xu a minute, a chat 3.3 (it was 1.2–1.4) |
 | Nobody is courted without having been heard | true in Westbay too now |
-| A day in Westbay does as much of the daily tasks as a day in the town | 56–66 of 90 against 60–77 (it was 14–35) |
+| A day in Westbay pays most of the daily tasks a day in the town does | 48–54 of 90 in a month against 68–71 (it was 12–29 against 62–65) |
 
 **Westbay counts for the daily tasks and the titles** (owner, 2026-12-22: "Tính luôn"):
 
 - **Tasks** (`daily.ts noteWestbay`): a scene, chapter or outing heard to its end is a conversation with whoever it is with
   (once a person and day), its right answers are lines understood ("ngay lần nghe đầu" when it was played once), an episode
   or a chapter is a whole episode. A job's facts (`jobEarFacts`) and a dispatch shift's calls are lines, with nobody met. The
-  day becomes an active day of the streak, as outings, jobs and taxis made it already. Café shifts, taxis, street events and
+  day becomes an active day of the streak, as outings, jobs and taxis made it already. As in the town, a replay before it is
+  due counts for nothing (tasks, streak, title points: `hearScene` `counts`), nor does a job done again the same day or a
+  shift closed before any call was answered (`asked: 0`). Café shifts, taxis, street events and
   overheard talk do not count (the town's do not either).
 - The person is kept in `met` as `west-<id>`: a bare id would say "talked to today" (`friendship metToday`), and a town
-  resident met in Westbay would lose the points of their first talk at home.
+  resident met in Westbay would lose the points of their first talk at home. The task counts people: `cafe` and `west-cafe` are
+  one.
 - **Titles** (`westbayXp.ts`): 2 a question answered right (its best), 10 a clean job, 5 a messy one. Worked out from
   `town-city` and `town-jobs`, nothing new is stored: what was heard before counts too, and no title is ever taken away.
   `townLevel(progress, westbay)`: whoever shows a title passes `westbayXp()`. The achievements still count the town only.

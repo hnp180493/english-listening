@@ -19,23 +19,23 @@ A name is style-minutes-percent understood: `court` (courts one woman, Emma unle
 
 One seed a profile, 30 days. Days are real days; a dash = not within the run.
 
-| run | xu/day, week 1 | after | xu/min | town's lots done | first date | tenth date | wedding | main job 1 → last | last title | daily tasks |
+| run | xu/day, week 1 | after | xu/min | town's lots done | first date | tenth date | wedding | main job 1 → last | last title | daily tasks paid |
 |---|---|---|---|---|---|---|---|---|---|---|
-| court-15-75 | 77 | 47 | 3.6 | 11 | 7 | 16 | 19 | – | 20 | 61/90 |
-| court-30-60 | 100 | 63 | 2.4 | 8 | 5 | 10 | 12 | – | 15 | 68/90 |
-| court-30-75 | 117 | 85 | 3.1 | 7 | 5 | 10 | 12 | – | 12 | 72/90 |
-| court-30-90 | 134 | 110 | 3.9 | 6 | 4 | 9 | 10 | – | 7 | 72/90 |
-| court-45-75 | 159 | 127 | 3.0 | 5 | 3 | 7 | 8 | – | 6 | 72/90 |
-| all-15-75 | 65 | 40 | 3.0 | 15 | 8 | 17 | 22 | 20 → – | – | 49/90 |
-| all-30-60 | 91 | 56 | 2.1 | 12 | 5 | 10 | 11 | 17 → – | – | 54/90 |
-| all-30-75 | 111 | 75 | 2.8 | 7 | 5 | 9 | 13 | 22 → – | 20 | 64/90 |
-| all-30-90 | 108 | 88 | 3.1 | 7 | 4 | 8 | 11 | 13 → – | 24 | 58/90 |
-| all-45-75 | 134 | 112 | 2.6 | 6 | 3 | 7 | 8 | 10 → – | 15 | 67/90 |
-| jobs-15-75 | 54 | 98 | 5.8 | 11 | – | – | – | 7 → 29 | – | 14/90 |
-| jobs-30-60 | 83 | 106 | 3.4 | 9 | – | – | – | 3 → 20 | – | 24/90 |
-| jobs-30-75 | 107 | 135 | 4.3 | 7 | – | – | – | 5 → 24 | – | 31/90 |
-| jobs-30-90 | 129 | 176 | 5.5 | 6 | – | – | – | 3 → 20 | – | 26/90 |
-| jobs-45-75 | 155 | 173 | 3.8 | 5 | – | – | – | 3 → 15 | – | 33/90 |
+| court-15-75 | 77 | 47 | 3.6 | 11 | 7 | 16 | 19 | – | 20 | 38/90 |
+| court-30-60 | 100 | 63 | 2.4 | 8 | 5 | 10 | 12 | – | 15 | 51/90 |
+| court-30-75 | 117 | 85 | 3.1 | 7 | 5 | 10 | 12 | – | 12 | 67/90 |
+| court-30-90 | 134 | 110 | 3.9 | 6 | 4 | 9 | 10 | – | 7 | 69/90 |
+| court-45-75 | 159 | 127 | 3.0 | 5 | 3 | 7 | 8 | – | 6 | 70/90 |
+| all-15-75 | 65 | 40 | 3.0 | 15 | 8 | 17 | 22 | 20 → – | – | 19/90 |
+| all-30-60 | 91 | 56 | 2.1 | 12 | 5 | 10 | 11 | 17 → – | – | 28/90 |
+| all-30-75 | 111 | 75 | 2.8 | 7 | 5 | 9 | 13 | 22 → – | 20 | 40/90 |
+| all-30-90 | 108 | 88 | 3.1 | 7 | 4 | 8 | 11 | 13 → – | 24 | 42/90 |
+| all-45-75 | 134 | 112 | 2.6 | 6 | 3 | 7 | 8 | 10 → – | 15 | 55/90 |
+| jobs-15-75 | 54 | 98 | 5.8 | 11 | – | – | – | 7 → 29 | – | 10/90 |
+| jobs-30-60 | 83 | 106 | 3.4 | 9 | – | – | – | 3 → 20 | – | 11/90 |
+| jobs-30-75 | 107 | 135 | 4.3 | 7 | – | – | – | 5 → 24 | – | 16/90 |
+| jobs-30-90 | 129 | 176 | 5.5 | 6 | – | – | – | 3 → 20 | – | 14/90 |
+| jobs-45-75 | 155 | 173 | 3.8 | 5 | – | – | – | 3 → 15 | – | 17/90 |
 
 The ten women at 30 minutes and 75 %:
 
@@ -60,7 +60,7 @@ request 1.5, taxi and **a chapter of a long story 1.4**, case and overheard 1.3,
 |---|---|---|
 | 1 | In Westbay somebody can be asked out without ever having been talked to: presents go to anyone, eight hearts come from presents alone, and the town's rule "hear their episodes first" was not applied there | a learner who only gave presents was dating Claire on day 10 and Priya on day 7 with their first talk still unheard on day 16 (a run of 16 days before the learner was taught to follow the guide to a first talk) |
 | 2 | Listening to a story in Westbay pays a third of the same minutes in the town | 1.2–1.4 xu a minute (talks, chapters) against 3.3 (chat) and 4.4 (episode). Courting a woman of Westbay: 65–78 xu a day in week 1 against 110–128, the town's lots done on day 10–12 against 5–7 |
-| 3 | The three daily tasks are the town's only: nothing done in Westbay counts | 14–33 of 90 done by the learners who work there, 35–42 by those who court there, 61–72 by those who live in the town |
+| 3 | The three daily tasks are the town's only: nothing done in Westbay counts | 10–17 of 90 paid to the learners who work there, 22–28 to those who court there, 60–67 to those who court in the town (all at 30 minutes, 75 %, but the first: every learner who works there) |
 | 4 | The titles run out early, and lines heard in Westbay do not move them | the last title on day 6–15 at 30–45 minutes of courting in the town; never in 30 days for those who work in Westbay |
 | 5 | A bed bought means a courtship in a few evenings: sleeping is unlimited and starts a new game day | with the house from the start, 45 minutes a day: first date day 2, tenth date day 3, wedding day 4 (without the bed 3, 6, 7) |
 | 6 | The café's patience hardly ever bites | 3 of 3,317 customers left (a learner who needs 2 s to think and 1.3 s a tile) |
@@ -117,25 +117,35 @@ The scenes are heard for the first time once, so it cannot be farmed: over 30 da
 their dice too: one woman's first date or wedding moved by a day or more either way (Amira's wedding from day 15 to 19).
 
 **A confession in Westbay waits for their first talk** (`lifeStore.ts` `untoldOf`; the town's rule since 2026-12-16, now
-there too), for finding 1. Before: eight hearts and a bouquet were enough. After: "Nghe hết tập 1 của Claire trước đã" until
+there too), for finding 1. Before: eight hearts and a bouquet were enough. After: "Nghe Claire nói chuyện lần đầu ở Westbay trước đã" until
 `ct-claire-1` was heard. Somebody already together, or an ex, is not asked. Pinned in `lifeStore.westbay.test.ts`, with a
 test that everybody of Westbay who can be courted has that talk and it can be reached.
 
 **Listening in Westbay counts for the daily tasks and the titles**, for findings 3 and 4 (the owner's yes, 2026-12-22; the
 rule: docs/town.md §53). Before = after the two changes above:
 
-| 30 minutes, 75 % | daily tasks done of 90 | day of the 5th title / the last one | xu/day in week 1, after |
-|---|---|---|---|
-| working in Westbay | 28 → 59 | 21 → 6 / never → 15 | 119, 140 → 127, 160 |
-| courting Tess | 43 → 69 | 16 → 10 / 28 → 21 | 91, 82 → 87, 94 |
-| Claire | 42 → 66 | 17 → 10 / never → 17 | 80, 75 → 95, 90 |
-| Priya | 40 → 66 | 13 → 9 / 19 → 23 | 84, 79 → 98, 81 |
-| Amira | 59 → 64 | 12 → 10 / 22 → 17 | 95, 80 → 95, 83 |
-| courting Emma | 72 → 71 | 4 → 4 / 12 → 10 | 119, 88 → 119, 91 |
-| a bit of everything | 65 → 68 | 5 → 5 / 22 → 15 | 111, 82 → 111, 80 |
+| 30 minutes, 75 %, three seeds each | daily tasks paid of 90 | day of the 5th title | day of the last title | xu/day in week 1, after |
+|---|---|---|---|---|
+| working in Westbay | 12 → 53 | 21, 27, never → 5, 6, 7 | never → 14, 15, 15 | 119, 139 → 127, 148 |
+| courting Tess | 27 → 53 | 16, 20, 21 → 10, 11, 12 | 28, never, never → 20, 20, 24 | 79, 82 → 84, 86 |
+| Claire | 22 → 48 | 16, 17, 22 → 9, 9, 10 | never → 17, 20, 24 | 76, 79 → 87, 85 |
+| Priya | 28 → 50 | 13, 18, 19 → 9, 10, 13 | 19, 30, never → 15, 23, 23 | 81, 77 → 90, 85 |
+| Amira | 29 → 54 | 12, 18, 22 → 9, 10, 13 | 22, never, never → 21, 22, 24 | 78, 80 → 87, 84 |
+| a bit of everything | 41 → 52 | 3, 4, 5 → 3, 4, 5 | 17, 22, 30 → 12, 15, 16 | 112, 74 → 112, 76 |
+| courting Emma | 63 → 68 | 4, 4, 4 → 3, 4, 4 | 8, 12, 12 → 8, 10, 11 | 118, 89 → 118, 89 |
 
-The learner who works in Westbay 45 minutes a day earns the most: 168, 177 → 206, 203 xu a day, against 161, 133 for one who
-courts in the town. Priya's last title came later because the days went another way (the dice), not because of the rule.
+One seed, the other learners, tasks paid: court-15-75 38 → 42, court-30-60 49 → 55, court-30-90 69 → 75, court-45-75 70 → 75;
+all-15-75 19 → 35, all-30-60 26 → 46, all-30-90 41 → 58, all-45-75 56 → 64; jobs-15-75 10 → 37, jobs-30-60 14 → 48,
+jobs-30-90 10 → 50, jobs-45-75 20 → 65.
+
+**A mistake that was here before:** the simulator counted a task as done as soon as it was started (1 of 8 lines), so this
+table said 28 → 59 for the learner who works in Westbay, and finding 3 said 14–33. The numbers above count the tasks that
+were paid. They are of the rule as it stands now: a replay before it is due, a job done again the same day and an empty
+dispatch shift count for nothing, and a person met in both places is one person.
+
+Westbay still pays fewer tasks than the town does (48–54 against 68–71): the fishing and farm tasks cannot
+be done up there. The learner who works in Westbay 45 minutes a day earns the most: 168, 177 → 206, 203 xu a day (one seed),
+against 161, 133 for one who courts in the town.
 
 ## 5. What was not changed, and why
 
