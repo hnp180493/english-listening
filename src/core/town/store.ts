@@ -483,7 +483,7 @@ export interface TownAnswerResult {
   heartsBefore: number;
   heartsAfter: number;
   /**
-   * Set when this miss put the sentence into Ôn tập: give it to reviewNoteVi (features/dictation/pageModel) for the
+   * Set when this miss put the sentence into Ôn tập: give it to reviewNoteVi (core/review/copy) for the
    * usual muted "Câu này sẽ quay lại trong Ôn tập …" line. null otherwise (right answer, or the card existed).
    */
   review: RecordResult | null;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { availableAt, type CardState } from '../srs';
-import { contextLineVi, growthLineVi } from './copy';
+import { contextLineVi, growthLineVi, reviewNoteVi } from './copy';
 import { startOfLocalDay } from './time';
-import type { CardId, ReviewEntry } from './types';
+import type { CardId, ReviewCard, ReviewEntry } from './types';
 
 const NOW = new Date(2026, 4, 10, 12, 0).getTime();
 const DAY_MS = 86_400_000;
@@ -100,5 +100,31 @@ describe('growthLineVi', () => {
     expect(growthLineVi(st({ interval: 60 }), st({ interval: 15 }), NOW)).toBe(
       'Gặp lại sau 2 tuần (lần trước: 2 tháng)',
     );
+  });
+});
+
+describe('spaced-review line under the exercise (reviewNoteVi)', () => {
+  const now = new Date(2026, 10, 6, 21, 0).getTime();
+  const card = (interval: number, due: number): ReviewCard => ({ id: 'dict:s1', due, interval, ease: 2.5, reps: 1, lapses: 0, last: now });
+
+  it('says when the sentence comes back', () => {
+    const tomorrow = new Date(2026, 10, 7, 21, 0).getTime();
+    expect(reviewNoteVi({ reason: 'enrolled', current: card(1, tomorrow) }, now)).toBe(
+      'Câu này sẽ quay lại trong Ôn tập ngày mai.',
+    );
+    const in4 = new Date(2026, 10, 10, 21, 0).getTime();
+    expect(reviewNoteVi({ reason: 'graded', current: card(4, in4) }, now)).toBe('Câu này sẽ quay lại trong Ôn tập sau 4 ngày.');
+    expect(reviewNoteVi({ reason: 'skipped-not-due', current: card(4, in4) }, now)).toContain('sau 4 ngày');
+    expect(reviewNoteVi({ reason: 'pulled-in', current: card(4, tomorrow) }, now)).toContain('ngày mai');
+    expect(reviewNoteVi({ reason: 'lapsed', current: card(0, now + 10 * 60_000) }, now)).toContain('sau 10 phút');
+  });
+  it('explains an answer not added because of the new-card budget', () => {
+    expect(reviewNoteVi({ reason: 'over-budget', current: null }, now)).toBe('Bạn đã nhớ câu này. Hôm nay Ôn tập đã đủ mục mới.');
+  });
+  it('says nothing when nothing is scheduled', () => {
+    expect(reviewNoteVi(null, now)).toBeNull();
+    expect(reviewNoteVi({ reason: 'not-enrolled', current: null }, now)).toBeNull();
+    expect(reviewNoteVi({ reason: 'suspended', current: card(4, now) }, now)).toBeNull();
+    expect(reviewNoteVi({ reason: 'graded', current: null }, now)).toBeNull();
   });
 });

@@ -1,9 +1,11 @@
 // Learner-facing scheduling lines (docs/review-system.md §3.10). Pure.
 
 import { availableAt, type CardState } from '../srs';
+import { isGameKind } from './constants';
+import { parseCardId } from './ids';
 import { seenTime } from './schedule';
 import { formatDaysVi, formatDueVi, localDayDiff } from './time';
-import type { ReviewEntry } from './types';
+import type { ApplyResult, ReviewEntry } from './types';
 import { tl } from '../../i18n';
 
 /** Why this item is in today's session. */
@@ -34,4 +36,19 @@ export function growthLineVi(prev: CardState | undefined, next: CardState, now: 
     return tl`${line} (lần trước: ${formatDaysVi(prev.interval)})`;
   }
   return line;
+}
+
+/**
+ * The muted line shown under a graded sentence (dictation and video lines, a town line): when it comes back in Ôn tập,
+ * or why it was not added today. A line of the game itself (`talk:`) is not Ôn tập's: it waits on "Câu trong game".
+ * null when there is nothing to say (not enrolled, suspended, nothing recorded).
+ */
+export function reviewNoteVi(r: Pick<ApplyResult, 'current' | 'reason'> | null | undefined, now: number): string | null {
+  if (!r) return null;
+  if (r.reason === 'over-budget') return 'Bạn đã nhớ câu này. Hôm nay Ôn tập đã đủ mục mới.';
+  const shown = ['enrolled', 'graded', 'lapsed', 'pulled-in', 'skipped-not-due'];
+  if (!r.current || !shown.includes(r.reason)) return null;
+  const kind = parseCardId(r.current.id)?.kind;
+  if (kind && isGameKind(kind)) return 'Câu này đã vào mục Câu trong game để bạn luyện lại.';
+  return tl`Câu này sẽ quay lại trong Ôn tập ${formatDueVi(availableAt(r.current), now)}.`;
 }
