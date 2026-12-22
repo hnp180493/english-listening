@@ -22,7 +22,7 @@ import { CONNECTED_SLOW_TITLE } from '../../../core/playback';
 import { otherName, romancePlayback, romanceVoice, type SceneCast } from '../../../core/town/romanceAudio';
 import { fillLine } from '../../../core/town/romance';
 import type { ChatAct, ChatLine, ChatOption, RomanceScene } from '../../../core/town/romanceTypes';
-import { faceLines, isBranching, scenePath, type PathItem, type PickMade, type SceneMemory, type ScenePicks } from '../../../core/town/romanceBranch';
+import { faceLines, guestsStill, isBranching, scenePath, type PathItem, type PickMade, type SceneMemory, type ScenePicks } from '../../../core/town/romanceBranch';
 import { lineFace, type FaceMood } from '../../../core/town/faceMood';
 import { lineOutfit, linePose, type Outfit, type Pose } from '../../../core/town/outfit';
 import { tl, tr } from '../../../i18n';
@@ -71,6 +71,8 @@ export interface StoryChatProps {
   onShot?: (shot: 'punch' | 'wall') => void;
   /** A break-up's direction line by line: the partner's last line says `close` (a heavy one landing) / `away`; none while the learner chooses. */
   onBeat?: (beat: { close: boolean; away: boolean }) => void;
+  /** Who else can still speak (core/town/romanceBranch guestsStill): said as the scene opens and whenever somebody drops out. */
+  onGuests?: (still: readonly string[]) => void;
 }
 
 /** An action's icon (docs/romance-branching.md §6). */
@@ -78,7 +80,7 @@ const ACT_ICON: Readonly<Record<ChatAct, LucideIcon>> = { touch: Hand, quiet: Me
 
 const NO_MEMORY: SceneMemory = { flags: new Set() };
 
-export default function StoryChat({ scene, them, you, kid = '', cast, memory = NO_MEMORY, autoplay = true, replay = false, seen, onDone, onPick, onFace, onOutfit, onPose, onShot, onBeat }: StoryChatProps) {
+export default function StoryChat({ scene, them, you, kid = '', cast, memory = NO_MEMORY, autoplay = true, replay = false, seen, onDone, onPick, onFace, onOutfit, onPose, onShot, onBeat, onGuests }: StoryChatProps) {
   const [count, setCount] = useState(1);
   const [picks, setPicks] = useState<ScenePicks>({});
   // the branch points whose key line's English was shown before the pick ("Hiện chữ"): this play only, never stored
@@ -126,6 +128,11 @@ export default function StoryChat({ scene, them, you, kid = '', cast, memory = N
   useEffect(() => {
     onBeat?.({ close: beatClose, away: beatAway });
   }, [beatClose, beatAway, onBeat]);
+  // whoever has said their last line leaves (the stage walks them off)
+  const still = useMemo(() => (onGuests ? guestsStill(scene, cast.placeId, memory, picks, count).join(' ') : ''), [onGuests, scene, cast.placeId, memory, picks, count]);
+  useEffect(() => {
+    onGuests?.(still ? still.split(' ') : []);
+  }, [still, onGuests]);
   // a blow on the line that just came is staged once (Max's drama)
   const shotAt = useRef(-1);
   useEffect(() => {

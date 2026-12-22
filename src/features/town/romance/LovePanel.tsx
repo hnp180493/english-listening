@@ -4,7 +4,7 @@
 // each child's, a baby. Courtship steps play as a text scene (./StoryChat); married life's as a drama scene
 // (./DramaStep). Finishing one records it (core/town/lifeStore) and pays its friendship points.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BusFront, Heart, Phone } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import { daysOld, kidAge, kidsOf, partnerOf, relationsOf, type Kid } from '../../../core/town/life';
@@ -12,7 +12,7 @@ import { custodyToday } from '../../../core/town/drama';
 import { actsNow, finishBreakUp, finishDrama, finishMaxScene, finishRomanceStep, loadTownLife, townRomanceSteps, useTownLife } from '../../../core/town/lifeStore';
 import { BOUQUET, CONFESS_HEARTS, loveListOpen, loveOpensOn, marriedLife, maxStep, PROPOSE_HEARTS, RING, romanceStatus, sceneMemory, type RomanceStep, type RomanceWhere } from '../../../core/town/romance';
 import { remembered, suitorScenes, type ChatOption, type RomanceScene } from '../../../core/town/romanceTypes';
-import { BOND_LOW_FLAG, isBranching, sceneGuests, type SceneMemory } from '../../../core/town/romanceBranch';
+import { BOND_LOW_FLAG, guestsStill, isBranching, type SceneMemory } from '../../../core/town/romanceBranch';
 import { breakupSceneOf } from '../../../core/town/breakup';
 import { ADMIN } from '../../../core/admin';
 import { useTownProgress } from '../../../core/town/store';
@@ -51,7 +51,7 @@ const pickedMood = answeredMood;
 /** The map the panel is open on: the town's activity, or beside somebody in Westbay (docs/marriage-plan.md §7). */
 export type LovePanelProps = ActivityPanelProps & { where?: RomanceWhere };
 
-export default function LovePanel({ focus: asked, onOpen, sound, onScene, onSceneEnd, onShot, onBeat, where = 'town' }: LovePanelProps) {
+export default function LovePanel({ focus: asked, onOpen, sound, onScene, onSceneEnd, onShot, onBeat, onGuestLeave, where = 'town' }: LovePanelProps) {
   // stopped in the street by the ones dated at once (./useAmbush): their page, the scene begun by itself
   const ambush = ambushOf(asked);
   // Max's drama (core/town/maxDrama): the scene asked for begins by itself, on Zoe's page (his scenes are Zoe's route's)
@@ -95,6 +95,15 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
   }
   // a scene staged in the town ends with the panel too (closed, Esc): the camera goes back to the player
   const staged = useRef<string | null>(null);
+  // whoever else stands on this date, until they can say nothing more (StoryChat onGuests)
+  const guestsHere = useRef<readonly string[]>([]);
+  const onGuests = useCallback(
+    (still: readonly string[]) => {
+      for (const id of guestsHere.current) if (!still.includes(id)) onGuestLeave?.(id);
+      guestsHere.current = guestsHere.current.filter((id) => still.includes(id));
+    },
+    [onGuestLeave],
+  );
   useEffect(
     () => () => {
       if (staged.current) onSceneEnd?.({ placeId: staged.current, celebrate: false });
@@ -173,7 +182,8 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
     staged.current = s.placeId;
     // in the town, whoever else speaks on a date stands there with the two (docs/romance-branching.md §16); in Westbay
     // some of them are only a voice on the radio or the phone, which the lines do not say
-    const guests = where === 'town' && s.kind === 'date' && s.scene ? sceneGuests(s.scene, s.placeId).filter(onMap) : [];
+    const guests = where === 'town' && s.kind === 'date' && s.scene ? guestsStill(s.scene, s.placeId, s.memory).filter(onMap) : [];
+    guestsHere.current = guests;
     onScene?.({ placeId: s.placeId, spot: s.spot ?? null, wedding: s.kind === 'wedding', ...(guests.length ? { guests } : {}), ...(stepWear(s.kind) ? { wear: stepWear(s.kind)! } : {}) });
   };
 
@@ -328,6 +338,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
           onFace={setLineMood}
           onOutfit={setLineWear}
           onPose={setLinePose}
+          onGuests={playing.kind === 'date' ? onGuests : undefined}
           onShot={(kind) => staged.current && onShot?.({ placeId: staged.current, kind })}
           onBeat={playing.kind === 'break-up' ? (b) => staged.current && onBeat?.(b) : undefined}
           scene={playing.scene}

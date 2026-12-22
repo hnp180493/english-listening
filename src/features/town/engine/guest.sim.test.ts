@@ -39,4 +39,42 @@ describe('a guest on a date', () => {
     }
     expect(left).toBe(true);
   });
+
+  // round the two, on every side: from some of them the way home leads through the pair
+  it.each([[-0.6, 0.5], [0, 0.9], [0.4, -0.9], [1.6, 0], [0.4, 0.9]])('done before the others (%d, %d), walks home while the two talk on, and in at the door', (dx, dy) => {
+    let s = 7;
+    const sim = new TownSim(TOWN_WORLD, () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646, TOWN_WORLD.start);
+    sim.setState({ built: WORLD_PLACES.map((p) => p.id), decorations: [] });
+    const at = { x: TOWN_WORLD.plaza.x + 0.5, y: TOWN_WORLD.plaza.y + 0.5 };
+    sim.placePlayer({ x: at.x + 0.9, y: at.y }, Math.PI);
+    sim.jumpResident('cafe' as PlaceId, at);
+    sim.engage('cafe' as PlaceId);
+    sim.talkAside(['shop' as PlaceId, 'home' as PlaceId], [{ x: at.x + dx, y: at.y + dy }, { x: at.x - 0.6, y: at.y - 0.5 }], [null, null]);
+    run(sim, 3);
+    const ben = sim.residents.get('shop' as PlaceId)!;
+    const grace = sim.residents.get('home' as PlaceId)!;
+    const emma = sim.residents.get('cafe' as PlaceId)!;
+    sim.leaveAside('shop' as PlaceId);
+    expect(sim.asideNow()).toEqual(['home']);
+    run(sim, 8);
+    expect(Math.hypot(ben.x - at.x, ben.y - at.y)).toBeGreaterThan(2);
+    let home = false;
+    for (let i = 0; i < 90 && !home; i++) {
+      run(sim, 1);
+      home = !!ben.hidden;
+    }
+    expect(home).toBe(true);
+    // nobody else went anywhere
+    expect(grace.engaged && emma.engaged).toBe(true);
+    expect(Math.hypot(emma.x - at.x, emma.y - at.y)).toBeLessThan(0.5);
+    // and he is not kept in there
+    sim.endAside();
+    sim.release();
+    let out = false;
+    for (let i = 0; i < 90 && !out; i++) {
+      run(sim, 1);
+      out = !ben.hidden;
+    }
+    expect(out).toBe(true);
+  });
 });

@@ -103,7 +103,9 @@ moods; every block names the way out.
 "in love: the date today", no +10 for a glad date; that day they step back from a hug, will not chat and are not asked
 round, and dates and a proposal wait ("… cần thời gian, mai gặp lại"). From the next story day it is strength 1, which gates
 nothing: the make-up date or the next date opens, and playing it ends the mood. An apology in words does not end it
-(`mendable`), and never needs to. Only while dating.
+(`mendable`), and never needs to. Only while dating. In the chat the first day reads like any hurt (no hugs); from the
+next one the model is told she is a little cool, wants to see the learner and wants to talk it through (`moodPrompt` `cool`),
+as the town does.
 
 ## 6. Left out on purpose
 

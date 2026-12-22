@@ -269,12 +269,18 @@ export function everyLine(scene: RomanceScene): { line: ChatLine; ref: string }[
 }
 
 /**
- * Everybody else who can speak in a scene (`who: 'other'`, their `as`), in the order they first do, on any way through
- * it: they stand with the two on the stage from the first line to the last (docs/romance-branching.md §16).
+ * Everybody else (`who: 'other'`, their `as`) who can still speak in a scene, `shown` lines of it out after these picks:
+ * whoever says the newest line, or has one ahead on any way still open. With nothing shown: everybody who comes. They stand
+ * with the two on the stage until they are no longer in this list (docs/romance-branching.md §16).
  */
-export function sceneGuests(scene: RomanceScene, host: string): string[] {
+export function guestsStill(scene: RomanceScene, host: string, memory?: SceneMemory, picks: ScenePicks = {}, shown = 0): string[] {
   const out = new Set<string>();
-  for (const { line } of everyLine(scene)) if (line.who === 'other' && line.as && line.as !== host) out.add(line.as);
+  const go = (made: ScenePicks, from: number) => {
+    const path = scenePath(scene, made, memory);
+    for (const { line } of path.items.slice(from)) if (line.who === 'other' && line.as && line.as !== host) out.add(line.as);
+    if (path.ask) for (const o of path.ask.choice.options) go({ ...made, [path.ask.key]: o.id }, path.items.length);
+  };
+  go(picks, Math.max(0, shown - 1));
   return [...out];
 }
 

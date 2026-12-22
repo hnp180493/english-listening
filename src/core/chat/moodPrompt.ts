@@ -13,6 +13,8 @@ export interface Feeling {
   temper: Temper;
   /** Their own words of making up decide it now (the answer's "forgive"). */
   mend: boolean;
+  /** Still a little cool, and it turns nobody away in town: the days after a date that went badly (docs/mood.md §5). */
+  cool?: true;
 }
 
 /** Why, in English, from the person's side ("{you}" the learner, "{other}" the third person). */
@@ -62,7 +64,7 @@ export function feelingOf(m: PersonMood, who: string, you: string, nameOf: (who:
     .replaceAll('{you}', you)
     .replaceAll('{other}', (m.other && nameOf(m.other)) || 'somebody else')
     .replaceAll('{days}', String(m.days ?? 'some'));
-  return { mood: m.mood, strength: m.strength, because, temper: temperOf(who), mend: mendable(m) };
+  return { mood: m.mood, strength: m.strength, because, temper: temperOf(who), mend: mendable(m), ...(m.why === 'bad-date' && m.strength === 1 ? { cool: true as const } : {}) };
 }
 
 /** Feeling good about the learner NOW: the model must not keep yesterday's sulk going out of the chat's old texts. */
@@ -117,6 +119,15 @@ const CROSS: ReadonlySet<MoodKind> = new Set(['angry', 'hurt', 'sulking', 'jealo
  */
 export function feelingReminder(f: Feeling | undefined, you: string, answer: boolean): string[] {
   if (!f || !answer || !(CROSS.has(f.mood) || f.mood === 'heartbroken')) return [];
+  // (what the town does that day: a hug is taken, the next date is open; docs/mood.md §5)
+  if (f.cool) {
+    return [
+      '',
+      'BEFORE YOU WRITE, REMEMBER HOW YOU FEEL:',
+      `- You are a little cool with ${you}, because ${f.because}. The worst is over: you are a bit shorter than usual, not cold and not cruel.`,
+      `- You do want to see ${you}. If they ask to meet, say yes; you want to talk it through face to face. Do not act as if nothing happened, and do not push them away.`,
+    ];
+  }
   return [
     '',
     'BEFORE YOU WRITE, REMEMBER HOW YOU FEEL (this goes before every "warm", "friendly" or "light" rule above):',
@@ -134,14 +145,16 @@ export function feelingLines(f: Feeling | undefined, you: string, answer: boolea
     '',
     `HOW YOU FEEL ABOUT ${you.toUpperCase()} RIGHT NOW (true; it comes from what really happened, in town or in this chat):`,
     `- You are ${LEVEL[f.strength]} ${WORD[f.mood]}, because ${f.because}. Start from there: it is in this text too, whatever they write about. Do not announce it and do not explain it unless they ask.`,
-    ...(TEXTS[f.mood] ? [`- How your texts look now: ${TEXTS[f.mood]} This goes before the general style below.${answer ? '' : ' Now you send just ONE text, on one line.'}`] : []),
+    ...(f.cool ? ['- How your texts look now: a bit shorter and quieter than usual, still kind.'] : TEXTS[f.mood] ? [`- How your texts look now: ${TEXTS[f.mood]} This goes before the general style below.${answer ? '' : ' Now you send just ONE text, on one line.'}`] : []),
     ...(cross || f.mood === 'heartbroken' ? [`- ${TEMPER_LINE[f.temper]}`] : []),
     // made up in town after a cold stretch of texts: the history above still reads hurt, the feeling is what is true
     // (owner, 2026-12-18: made up with Zoe in the street, her next text still said "I'm still hurt about last night")
     ...(WARM_NOW.has(f.mood) ? [`- If your last texts above read cold or hurt, that is OVER: you two settled it in person since those texts were sent. Answer from how you feel NOW, warm, and do not bring the old quarrel back up on your own.`] : []),
     ...(cross && answer
       ? [
-          f.mend
+          f.cool
+            ? '- You are nearly over it. Seeing each other again and talking about it is what will settle it, not this chat, and you can say so. "forgive": "no".'
+            : f.mend
             ? `- Making up: a bare "sorry", a joke, a sweet word or changing the subject does not undo it${f.strength >= 2 ? ', and you say so in a few words or just stay cold' : ''}. What helps is that they show they understand what they did and how it felt for you. Say "forgive": "yes" only when you really are okay again after this message; "a little" when it helped but you are still not over it; else "no". When they do get it, let it go for real and soften: no second trial.`
             : '- This one is not mended by texting: it needs time, or talking face to face in town. You can be civil, and you can say that. "forgive": "no".',
         ]

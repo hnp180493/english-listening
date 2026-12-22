@@ -23,7 +23,8 @@ import { liveMaxClock } from '../../core/town/maxClock';
 import { D3_DAYS, d3Pending, exposedOther, leftOverExposure, maxChatNote, nameOfPerson, ZOE } from '../../core/town/maxDrama';
 import { personMood } from '../../core/town/mood';
 import { loadMoodNotes } from '../../core/town/moodStore';
-import { marriedLife } from '../../core/town/romance';
+import { marriedLife, sceneMemory } from '../../core/town/romance';
+import { scenePath } from '../../core/town/romanceBranch';
 import { loadChatThreads } from '../../core/chat/store';
 import { threadOf } from '../../core/chat/threads';
 import type { ChatThreads } from '../../core/chat/types';
@@ -186,17 +187,28 @@ export function sharedMoments(life: TownLife, who: string): string[] {
   const daily = new Set(s.daily.map((d) => d.id));
   const played = suitorScenes(s).filter((x) => !daily.has(x.id) && scenePlayed(life, who, x.id));
   const told = played.length > MOMENTS ? [played[0], ...played.slice(1 - MOMENTS)] : played;
+  const flags = sceneMemory(life, who, Date.now());
+  const picks = Object.fromEntries(Object.entries(life.choices).map(([key, c]) => [key, c.o]));
   const text = (x: RomanceScene) => {
-    const seen = x.lines.filter((l) => l.who === 'narr' && !l.if && !l.unless && !('ifEx' in l) && !('unlessEx' in l)).map((l) => l.vi);
+    // (a scene an option ended early stops there: what was written after it never happened)
+    const path = scenePath(x, picks, flags);
+    const last = path.ended ? Math.max(-1, ...path.items.map((it) => it.at ?? -1)) : Infinity;
+    const seen = x.lines.filter((l, i) => i <= last && l.who === 'narr' && !l.if && !l.unless && !('ifEx' in l) && !('unlessEx' in l)).map((l) => l.vi);
     return [`${x.title}:`, x.scene, ...seen].join(' ').replaceAll('{name}', life.profile?.name ?? 'the learner').replaceAll('{kid}', 'the baby').slice(0, MOMENT_MAX);
   };
   return told.map(text);
 }
 
-/** The facts that hold now (./personas stages): each stage whose `from` was reached and whose `until` was not. */
+/** The facts that hold now (./personas stages): each stage whose `from` was reached and whose `until` was not, its `if` / `unless` flags as the route remembers. */
 export function stageFacts(stages: readonly PersonaStage[] | undefined, progress: TownProgress, life: TownLife, who: string): string[] {
   const at = (id: string) => reached(progress, life, who, id);
-  return (stages ?? []).filter((s) => (!s.from || at(s.from)) && (!s.until || !at(s.until))).map((s) => s.text);
+  const memories = new Map<string, ReadonlySet<string>>();
+  const has = (flag: string) => {
+    const of = suitorOf(flag.split('-')[0]) ? flag.split('-')[0] : who;
+    if (!memories.has(of)) memories.set(of, sceneMemory(life, of, Date.now()).flags);
+    return memories.get(of)!.has(flag);
+  };
+  return (stages ?? []).filter((s) => (!s.from || at(s.from)) && (!s.until || !at(s.until)) && (!s.if || has(s.if)) && (!s.unless || !has(s.unless))).map((s) => s.text);
 }
 
 /** Everyone else in the town and Westbay, "Name (place or job)" (Vietnamese notes, as the persona's ties are). */

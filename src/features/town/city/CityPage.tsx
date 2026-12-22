@@ -100,6 +100,7 @@ import { healNow, visitOwed } from '../../../core/town/accidentStore';
 import { hospitalVisit } from '../../../data/city/hospital';
 import { withJobCast } from '../jobs/jobCast';
 import { spotToRestore, useSpotSaver } from '../townSpot';
+import { sceneRun } from '../romance/sceneRun';
 import { ambushFocus, rightHere, useAmbush } from '../romance/useAmbush';
 import type { JobDoc } from '../../../core/town/jobDoc';
 import { jobDone, jobScenesOpen } from '../../../core/town/jobProgress';
@@ -406,6 +407,7 @@ export default function CityPage() {
   );
 
   const loveGroup = useRef(false);
+  const [loveRun] = useState(sceneRun);
   // a courtship / married-life scene with somebody of Westbay (LovePanel): the two at its spot (data/city/romance
   // CITY_SCENE_SPOTS: a person's place, or a district's arrival point; every wedding on the seafront with the city round)
   const onLoveScene = useCallback(
@@ -413,7 +415,9 @@ export default function CityPage() {
       const st = stage.current;
       if (!st) return;
       const id = placeId as PlaceId;
+      const scene = loveRun.begin();
       const here = () => {
+        if (!scene.on()) return;
         st.meet(id, () => {});
         if (wear) st.dressFor?.({ [id]: wear });
         if (wedding) st.crowd([id]);
@@ -433,10 +437,11 @@ export default function CityPage() {
       const target: TravelTarget | null = d ? { kind: 'tile', x: d.arrive.x + 0.5, y: d.arrive.y + 0.5 } : spot?.kind === 'place' ? { kind: 'place', id: spot.id as PlaceId } : who?.length ? rightHere(st) : null;
       if (!target || !st.travelTo(target, 'warp', here)) here();
     },
-    [world],
+    [world, loveRun],
   );
   const onLoveSceneEnd = useCallback(
     ({ placeId, celebrate }: { placeId: string; celebrate: boolean }) => {
+      loveRun.end();
       const st = stage.current;
       if (!st) return;
       if (celebrate) {
@@ -450,7 +455,7 @@ export default function CityPage() {
       loveGroup.current = false;
       st.endTalk();
     },
-    [sfx],
+    [sfx, loveRun],
   );
   // the love panel's links: the gift shop here (a bouquet, a ring), the character in the town
   const openFromLove = useCallback((id: ActivityId, focus?: string) => {

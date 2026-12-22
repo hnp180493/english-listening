@@ -74,6 +74,8 @@ export interface ActivityPanelProps {
   onScene?: (scene: { placeId: string; spot: SceneSpot | null; wedding: boolean; event?: string; who?: readonly string[]; guests?: readonly string[]; here?: boolean; wear?: 'date' | 'home' }) => void;
   /** The scene is over (or left): the camera back on the player; `celebrate` for a yes, a proposal, a wedding. */
   onSceneEnd?: (end: { placeId: string; celebrate: boolean }) => void;
+  /** Somebody else on a date (`guests`) has said their last line: they walk off, back to their day. */
+  onGuestLeave?: (id: string) => void;
   /** A line with a blow (ChatLine.shot, Max's drama): the host strikes (and the learner is hit) on the stage. */
   onShot?: (shot: { placeId: string; kind: 'punch' | 'wall' }) => void;
   /** A break-up scene's direction (data/romance/breakup/directions.ts): framed close, face to face; `close` a heavy line landing, `away` the partner looking aside. Null: over. */

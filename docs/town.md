@@ -6094,11 +6094,18 @@ playing, and xu, titles and hearts stay a game score, never a measurement.
 
 - **On the stage.** `LovePanel.begin` names a date's other speakers (`onScene` `guests`), and `romance/useAmbush.ts comeRound`
   puts them there with the same `joinTalk` as the group scene and Max's, without its "rivals" look. `endListen` gives them their
-  day back. The host's place, camera and clothes are as before; the flat list draws nobody, as before.
+  day back. They leave earlier when they have no line left (`StoryChat` `onGuests` → `stage.leaveTalk` → `sim.leaveAside`): out to
+  the side, clear of the two, then home and in at their door. They are there from the start even when their first line comes
+  late: putting somebody down in the middle of the picture would show them popping up. The host's place, camera and clothes are as before; the flat list draws nobody, as before.
 - **The town's map only.** In Westbay some speakers of a date are a voice on the radio or the phone (Rico on Tess's, Dina on
   Rico's), and the lines do not say which. Nobody is placed there until they do.
 - **Older dates that gained somebody:** Emma's 10 (Ben), Zoe's 2, 3 and 9 (Max).
+- **Closed on the way to the dark:** the people of a scene are put down at the dark of the dip, which ran even when the panel had
+  been closed by then: the one courted and the guests stayed held beside the player until some other scene ended. The work at
+  the dark now asks whether its scene is still on (`romance/sceneRun.ts`, the town and Westbay).
 - **A bad date** (docs/mood.md §5): that game day she steps back, will not chat, is not asked round, and the next step waits
   ("… cần thời gian, mai gặp lại"); from the next one the make-up date or the next date opens.
+  That day the guide, the map and the main button point at none of her episodes (`episodeBlock`, "hết hôm nay"); the same now
+  holds on the day of a fight at the learner's house, which cannot be made up before tomorrow either.
 - **Seen:** two still pictures of Emma's date 10 on the software renderer (before: two people; after: Ben there too). Not seen by
   anybody: the motion, how the camera frames them on a phone, Max on Zoe's dates, a bad date in the 3D town. No sound heard.

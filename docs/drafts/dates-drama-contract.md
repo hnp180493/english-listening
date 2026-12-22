@@ -33,7 +33,8 @@ without (`NO_KEY_LINE` in `datesDrama.testkit.ts`). `careful` only in a reply.
 
 **A third person** is only `who: 'other', as: '<place id>'` on their lines: Ben `shop`, Leo `square`, Grace `home`, Sam
 `station`, Tom `board`, Daniel `school`. The stage will read them from the lines: everybody who can speak in the scene stands
-there from its first line to its last. No new field, no entering or leaving: tell a late arrival or an exit in narration. People
+there from its first line, and walks off once no line of theirs can come any more on the way being played (so their last line
+belongs before the exit you tell). No new field: tell a late arrival or an exit in narration. People
 who are only told about get no line. A line of theirs that sets a face, or is a key line, does nothing: don't.
 
 **Where.** In `src/data/romance/places.ts` change only your own woman's lines (a spot for every date, `6b` / `9b` too). For

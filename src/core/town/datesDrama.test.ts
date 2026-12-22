@@ -6,8 +6,8 @@ import { SCENE_SPOTS } from '../../data/romance/places';
 import { DRAMA_DATES, dramaWritten } from './datesDrama.testkit';
 import { emptyTownLife, withChoice, withEvent, withProfile, withStep, type TownLife } from './life';
 import { romanceStatus, romanceSteps } from './romance';
-import { allChoices, everyLine, sceneGuests } from './romanceBranch';
-import { badDateFlag, isMakeUpDate, type RomanceScene, type Suitor } from './romanceTypes';
+import { allChoices, everyLine, guestsStill, scenePath, scenePaths, type SceneMemory, type ScenePicks } from './romanceBranch';
+import { badDateFlag, isMakeUpDate, remembered, type RomanceScene, type Suitor } from './romanceTypes';
 
 const T = new Date(2026, 11, 1, 10).getTime();
 const DAY = 86400000;
@@ -71,15 +71,97 @@ describe('a make-up date among the ten', () => {
 describe('who else is there on a date', () => {
   it('everybody who speaks on any way through it, once each, never the one courted', () => {
     const ben = suitorOf('cafe')!.moreDates!.find((d) => d.id === 'cafe-date-10')!;
-    expect(sceneGuests(ben, 'cafe')).toEqual(['shop']);
+    expect(guestsStill(ben, 'cafe')).toEqual(['shop']);
     const say = (as?: string) => ({ who: 'other' as const, as, en: 'Hey.', vi: 'Này.' });
     const scene: RomanceScene = {
       ...NINE,
       lines: [{ who: 'them', en: 'Hi.', vi: 'Chào.' }, say('shop'), { ...say('home'), if: 'x' }, say('shop'), say('friend')],
       choice: { after: 0, q: 'q', options: [{ ...NINE.choice!.options[0], reply: [say('school')] }, NINE.choice!.options[1]] },
     };
-    expect(sceneGuests(scene, 'friend').sort()).toEqual(['home', 'school', 'shop']);
-    expect(sceneGuests(NINE, 'friend')).toEqual([]);
+    expect(guestsStill(scene, 'friend', { flags: new Set(['x']) }).sort()).toEqual(['home', 'school', 'shop']);
+    // (somebody whose only line is not said this time does not come)
+    expect(guestsStill(scene, 'friend').sort()).toEqual(['school', 'shop']);
+    expect(guestsStill(NINE, 'friend')).toEqual([]);
+  });
+
+  // Mia's date 9 as drafted (docs/drafts/dates-drama-friend.md §3): Leo, then the talk about a break without him
+  const leo = (en: string) => ({ who: 'other' as const, as: 'square', en, vi: '…' });
+  const mia = (en: string) => ({ who: 'them' as const, en, vi: '…' });
+  const HILL: RomanceScene = {
+    id: 'friend-date-9',
+    title: 't',
+    scene: 's',
+    lines: [leo('Oh. Hey.'), mia("You're both here!"), leo('He thought it was a date.'), mia('It is!'), mia('Yeah. Sure. If you want.')],
+    choice: {
+      after: 3,
+      q: 'q',
+      options: [
+        { id: 'friend-date-9-a', en: 'Us.', vi: '…', points: 10, reply: [mia('He looked lonely.'), leo('I was eating a sandwich.'), { who: 'narr', vi: 'Leo đi xuống đồi.' }] },
+        { id: 'friend-date-9-b', en: 'Sit down.', vi: '…', points: 0, reply: [leo("I'm going.")] },
+        { id: 'friend-date-9-c', en: 'Okay.', vi: '…', points: 0, reply: [mia('Bye, Leo!')] },
+      ],
+    },
+    choices: [{ id: 'break', after: 4, q: 'q', options: [{ id: 'friend-date-9-d', en: 'Do you?', vi: '…', points: 20, reply: [mia('No.')] }] }],
+  };
+  const more = (who: string, id: string) => suitorOf(who)!.moreDates!.find((d) => d.id === id)!;
+  const zoe = suitorOf('cinema')!;
+  const MAX_FLAGS = ['max-warm', 'max-mid', 'max-sorry', 'max-dared', 'max-hit', 'cinema-max-1-b'];
+  const cases: [string, string, RomanceScene, string][] = [
+    ['Zoe 2', 'cinema', zoe.dates[1], 'phone'],
+    ['Zoe 3', 'cinema', zoe.dates[2], 'phone'],
+    ['Zoe 9', 'cinema', more('cinema', 'cinema-date-9'), 'phone'],
+    ['Emma 10', 'cafe', more('cafe', 'cafe-date-10'), 'shop'],
+    ['Mia 9', 'friend', HILL, 'square'],
+  ];
+  it.each(cases)('%s: there up to their last line, on every way through, and gone with the next one', (_n, host, raw, guest) => {
+    let left = 0;
+    for (const flag of ['', ...MAX_FLAGS]) {
+      const memory: SceneMemory = { flags: new Set(flag ? [flag] : []) };
+      const scene = remembered(raw, memory.flags, memory);
+      for (const { picks, path } of scenePaths(scene, memory)) {
+        const last = path.items.findLastIndex((it) => it.line.as === guest);
+        // the picks as they were made by the time `shown` lines were out
+        const sofar = (shown: number) => {
+          const made: Record<string, string> = {};
+          for (const it of path.items.slice(0, shown)) if (it.kind === 'pick') made[it.key.slice(2)] = it.option!.id;
+          return made as ScenePicks;
+        };
+        for (let shown = 1; shown <= path.items.length; shown++) {
+          const still = guestsStill(scene, host, memory, sofar(shown), shown).includes(guest);
+          if (shown <= last + 1) expect(still, `${flag} ${shown} of ${last + 1}`).toBe(true);
+          // (past it they may still wait for a choice to come; once every choice is made they are gone)
+          else if (JSON.stringify(sofar(shown)) === JSON.stringify(picks)) {
+            expect(still, `${flag} ${shown}`).toBe(false);
+            left++;
+          }
+        }
+      }
+    }
+    // Ben of Emma's date 10 has the last word there or not: the others all leave before the end
+    if (guest !== 'shop') expect(left).toBeGreaterThan(0);
+  });
+
+  it('Zoe 3: Max is gone by the time she talks about him; Mia 9: Leo is, before the talk about a break', () => {
+    const memory: SceneMemory = { flags: new Set(['max-mid']) };
+    const scene = remembered(zoe.dates[2], memory.flags, memory);
+    const items = scenePath(scene, {}, memory).items;
+    const about = items.findIndex((it) => it.line.en?.includes('He remembers everything I like'));
+    expect(guestsStill(scene, 'cinema', memory, {}, about + 1)).toEqual([]);
+    expect(guestsStill(scene, 'cinema', memory, {}, about - 1)).toEqual(['phone']);
+    for (const pick of ['a', 'b', 'c']) {
+      const picks = { 'friend-date-9': `friend-date-9-${pick}` };
+      const at = scenePath(HILL, picks).items.findIndex((it) => it.line.en?.startsWith('Yeah. Sure.'));
+      expect(guestsStill(HILL, 'friend', undefined, picks, at + 1), pick).toEqual([]);
+    }
+  });
+});
+
+describe('a book written on two machines', () => {
+  it('a make-up date is not offered once a later date was heard without it', () => {
+    testRoute();
+    // date 9 went badly here; a machine with the old code went on to date 10
+    const life = withEvent(nineDates('friend-date-9-t2'), { kind: 'scene', who: 'friend', at: T + 10 * DAY, o: 'friend-date-10' });
+    expect(step(life, T + 11 * DAY)).toMatchObject({ kind: 'proposal', ready: true });
   });
 });
 

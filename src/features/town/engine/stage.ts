@@ -168,6 +168,8 @@ export interface TownStageHandle {
    * and the first of them have it out with each other (the ones dated at once), turned to one another.
    */
   joinTalk: (host: PlaceId, who: readonly PlaceId[], rivals?: boolean) => void;
+  /** One of those who joined (joinTalk) leaves before the scene is over: they walk home and in at their door. */
+  leaveTalk: (id: PlaceId) => void;
   /** A break-up scene's direction (docs/town.md §42): framed close and face to face; `close` eases in on the partner's face, `away` turns them aside. Null: over. No-op without 3D. */
   sceneBeat: (b: { close: boolean; away: boolean } | null) => void;
   /** The scene is over: the player gets up, the ones who talked go back to their day. */

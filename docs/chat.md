@@ -364,9 +364,10 @@ learner by name nearly every text. No extra request. The third repetition is wha
 Owner: Zoe texted "I never dated Max", while in her confession Max walks in on the two. The chat heard of Max only from episode
 cinema-6, and that episode and the confession both open at 8 hearts: the learner had confessed without hearing it. Now:
 
-- Zoe's and Max's briefs have stages from her confession on (`personas.ts`; a stage may hang on a scene of somebody else's route).
+- Zoe's and Max's briefs have stages from her confession on (`personas.ts`; a stage may hang on a scene of somebody else's route, and since
+  2026-12-22 on a flag, `if` / `unless`: how a date went, `cafe-bad-9`, or what the learner picked).
 - Every partner is given the scenes the two lived through (`context.ts sharedMoments`: the confession and the 4 newest, title,
-  setting and what happens, Vietnamese, 380 characters each at most), and told never to deny them.
+  setting and what happens, Vietnamese, 380 characters each at most; a scene that ended early only up to there), and told never to deny them.
 - EVERY confession opens only once the episodes of that person open by 8 hearts were heard (`episodes.ts untoldEpisode`), not Zoe's
   alone. An episode heard once the two are together says "Chuyện hồi hai người chưa hẹn hò."; what stopped being true (`Suitor.past`:
   Zoe seeing Max) is in no greeting and no street moment any more.

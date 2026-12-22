@@ -2,10 +2,11 @@
 // Max's shop is shut to the learner after S8 (./maxDrama maxShopNow), and somebody who asked for days apart (core/town/affection
 // 'distance') takes no episode until they pass. One pure rule, read by the guide, the main button, the map, the Sổ tay and
 // the episode list (the shell applies it to the overview: `blockOverview`). A made-up-able upset (cold, quarrel, texts) is
-// NOT a block: the talk opens the making up, which is something the learner can do.
+// NOT a block, except on the day it cannot be made up yet ('tomorrow': a date that went badly, a fight at the learner's
+// house, today): the talk opens the making up, which is something the learner can do.
 
 import { GAME_DAY_MS } from './clockMath';
-import type { DeclineWhy } from './affection';
+import { declineUntil, type DeclineWhy } from './affection';
 import type { TownLife } from './life';
 import { MAX, maxClosedDaysLeft, maxShopNow, type MaxClock } from './maxDrama';
 import type { PlaceView, TownOverview } from './overview';
@@ -31,6 +32,7 @@ export function episodeBlock(life: TownLife, who: string, now: number, clock: Ma
     const left = maxClosedDaysLeft(life, clock);
     return { why: 'shop', days: left === null ? null : wholeDays(left) };
   }
+  if (decline === 'cold' && declineUntil(life, who, decline, now) === 'tomorrow') return { why: 'distance', days: 0 };
   if (decline === 'distance') return { why: 'distance', days: distanceDays };
   return null;
 }

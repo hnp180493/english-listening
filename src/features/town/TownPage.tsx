@@ -64,6 +64,7 @@ import { homeSetting, streetTalkView } from './streetModel';
 import { episodeTalkSetting } from './episodeModel';
 import { deliveriesLeftNow, getCarrying, handDelivery, startDeliveryClock, useCarrying } from '../../core/town/deliveryStore';
 import { approachForDelivery } from './engine/deliveryWalk';
+import { sceneRun } from './romance/sceneRun';
 import { ambushFocus, comeRound, rightHere, useAmbush } from './romance/useAmbush';
 import { maxFocus, useMaxDrama } from './romance/useMaxDrama';
 import { liveMaxClock } from '../../core/town/maxClock';
@@ -846,24 +847,27 @@ export default function TownPage() {
    */
   // a get-together staged with everybody who speaks in it (scenes/eventStaging.ts), ended with the scene
   const eventStaged = useRef(false);
+  const [loveRun] = useState(sceneRun);
   const builtNow = useRef<readonly string[]>([]);
   builtNow.current = overview.places.filter((p) => p.built).map((p) => p.place.id);
   const onScene = useCallback(({ placeId, spot, wedding, event, who, guests, here: streetScene, wear }: { placeId: string; spot: SceneSpot | null; wedding: boolean; event?: string; who?: readonly string[]; guests?: readonly string[]; here?: boolean; wear?: 'date' | 'home' }) => {
     const st = stage.current;
     if (!st) return;
     const id = placeId as PlaceId;
+    const scene = loveRun.begin();
     if (event) {
       const speakers = (who ?? []).filter((w): w is PlaceId => (PLACE_IDS as readonly string[]).includes(w));
       eventStaged.current = stageTownEvent(st, event, speakers, builtNow.current);
       if (eventStaged.current) return;
     }
     const here = () => {
+      if (!scene.on()) return;
       st.meet(id, () => {});
       // the clothes of the scene's drawn portrait (docs/town.md "Đồ hẹn hò và đồ ở nhà")
       if (wear) st.dressFor?.({ [id]: wear });
       if (wedding) st.crowd([id]);
       // the ones dated at once (M5 group scene), or whoever else speaks on a date: ended by endListen
-      else if (!event && comeRound(st, id, who, guests)) eventStaged.current = true;
+      else if (!event && comeRound(st, id, who, scene.still(guests))) eventStaged.current = true;
     };
     // a scene kept at home (the wedding anniversary, docs/town.md "Nhà riêng"): into the house with the spouse there
     if (spot?.kind === 'place' && spot.id === HOME_ID) {
@@ -884,7 +888,14 @@ export default function TownPage() {
     // (the ones dated at once stop the learner where they stand: a dip to dark, and they are all there)
     const target = spotTarget(spot) ?? (!event && (who?.length || streetScene) ? rightHere(st) : null);
     if (!target || !st.travelTo(target, 'warp', here)) here();
-  }, []);
+  }, [loveRun]);
+  const onGuestLeave = useCallback(
+    (who: string) => {
+      loveRun.leave(who);
+      stage.current?.leaveTalk(who as PlaceId);
+    },
+    [loveRun],
+  );
   // a blow of Max's drama (ChatLine.shot): the host strikes; the learner is hit, or the fist goes into the shutter beside them
   const onShot = useCallback(
     ({ placeId, kind }: { placeId: string; kind: 'punch' | 'wall' }) => {
@@ -905,6 +916,7 @@ export default function TownPage() {
   const onBeat = useCallback((b: { close: boolean; away: boolean } | null) => stage.current?.sceneBeat(b), []);
   const onSceneEnd = useCallback(
     ({ placeId, celebrate }: { placeId: string; celebrate: boolean }) => {
+      loveRun.end();
       const st = stage.current;
       if (!st) return;
       st.sceneBeat(null);
@@ -921,7 +933,7 @@ export default function TownPage() {
       homeIn.current = false;
       st.endTalk();
     },
-    [sfx],
+    [sfx, loveRun],
   );
   /** Where the xu counter is, in the stage's own pixels: coins fly there. */
   const xuPoint = useCallback(() => {
@@ -2075,6 +2087,7 @@ export default function TownPage() {
             }}
             onScene={onScene}
             onSceneEnd={onSceneEnd}
+            onGuestLeave={onGuestLeave}
             onShot={onShot}
             onBeat={onBeat}
             onListen={onListen}
