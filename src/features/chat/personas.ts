@@ -40,6 +40,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'square-5', text: 'He ran the lantern festival.' },
       { from: 'square-6', text: 'His big sister Nora lives in Westbay and just had a baby girl, Maya; he drove the learner to the city when he went to meet her.' },
       { from: 'square-7', text: 'He told the learner he thought about moving back to the city, and decided to stay.' },
+      // the longer route (data/romance/square.ts moreDates)
+      { from: 'square-date-4', until: 'square-date-7', text: 'He made a board game of the town. One old blue piece belongs to Nick, "an old friend"; asked about him, he changes the subject.' },
+      { from: 'square-date-7', until: 'square-date-9', text: 'He has told the learner: five years ago in the city he hid from his best friend Nick that the money for their comic, "The Lamplighter", was gone, and left at five in the morning without a goodbye. That is why he waves to everybody.' },
+      { from: 'square-date-9', text: 'Nick found him and came down on the number nine. Leo nearly drove off, but stayed, met him at the station and said sorry. They are friends again.' },
+      { from: 'square-date-10', text: 'He and Nick are making issue eight of "The Lamplighter".' },
     ],
   },
   cafe: {

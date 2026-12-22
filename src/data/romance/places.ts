@@ -127,6 +127,15 @@ export const SCENE_SPOTS: Readonly<Record<string, SceneSpot>> = {
   'square-date-1': place('cafe'),
   'square-date-2': PLAZA,
   'square-date-3': place('cinema'),
+  // Leo's: the board game at Emma's, the picnic nobody leaves alone, the old market, the hill at night, his car by
+  // the plaza, the station, one lantern by the fountain
+  'square-date-4': place('cafe'),
+  'square-date-5': district('park'),
+  'square-date-6': district('market'),
+  'square-date-7': district('woods'),
+  'square-date-8': PLAZA,
+  'square-date-9': place('station'),
+  'square-date-10': PLAZA,
   'square-proposal': PLAZA,
   'shop-confess': place('shop'),
   'shop-date-1': place('shop'),
