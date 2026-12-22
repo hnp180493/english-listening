@@ -37,6 +37,7 @@ import { tl, tr } from '../../i18n';
 import { AiErrorLine } from '../ai/AiAction';
 import { Portrait } from '../town/art';
 import { canTalkWith, talkPlace } from './access';
+import { talkIdeas } from './talkIdeas';
 import { buildChatContext, chatName } from './context';
 import { FixList, FixWords } from './FixView';
 import { situationRun } from './situationRun';
@@ -75,6 +76,9 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
   const name = chatName(who);
   const [talk, step] = useReducer(talkStep, TALK_START);
   const [draft, setDraft] = useState('');
+  /** Something to begin with, in free talk only: a situation has its own. */
+  const ideas = situation ? [] : talkIdeas(who);
+  const [idea, setIdea] = useState(() => Math.floor(Math.random() * Math.max(1, ideas.length)));
   const [over, setOver] = useState(false);
   const [playing, setPlaying] = useState(false);
   /** Playbacks in a row that made no sound (an online voice whose server did not answer): one is a hiccup, MISSES_MAX is no voice. */
@@ -232,7 +236,13 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
     void say(talk.theirs);
     return true;
   };
+  // one key, one meaning: something to begin with (free talk: another idea, while nothing is said yet)
+  const opening = !situation && ideas.length > 1 && !talk.mine && !over;
   const tip = () => {
+    if (opening) {
+      setIdea((n) => (n + 1) % ideas.length);
+      return true;
+    }
     const next = over ? null : goal?.next();
     if (!next) return false;
     goal?.hint();
@@ -242,7 +252,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
   useShortcuts({ replay, hint: tip }, { root });
   const tipped = situation?.steps.find((x) => x.id === talk.tip);
   const allDone = !!situation && talk.steps.length === situation.steps.length;
-  const hintable = !!situation && !allDone && !over;
+  const hintable = opening || (!!situation && !allDone && !over);
   useEffect(() => {
     onHint?.(hintable);
     return () => onHint?.(false);
@@ -401,7 +411,14 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
             </div>
           </div>
         ) : (
-          <p className="talk-open">{situation ? situation.want : mic.can ? tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được. Gõ, hoặc bấm micro rồi nói; đọc lại rồi hãy gửi.` : tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được.`}</p>
+          <div className="talk-start">
+            <p className="talk-open">{situation ? situation.want : mic.can ? tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được. Gõ, hoặc bấm micro rồi nói; đọc lại rồi hãy gửi.` : tl`Mở lời với ${name} bằng tiếng Anh, chuyện gì cũng được.`}</p>
+            {ideas.length > 0 && (
+              <p className="talk-idea" aria-live="polite">
+                <span className="talk-by">Thử xem:</span> <span>{ideas[idea]}</span>
+              </p>
+            )}
+          </div>
         )}
       </div>
 
@@ -462,11 +479,11 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
           </p>
         )}
       </form>
-      {situation && !allDone && (
+      {hintable && (
         <div className="talk-tip">
           <button type="button" className="btn btn-ghost btn-sm" onClick={tip} aria-keyshortcuts={hintKeys}>
             <Icon icon={Lightbulb} size={16} />
-            Gợi ý
+            {opening ? 'Gợi ý khác' : 'Gợi ý'}
           </button>
           {tipped && (
             <p aria-live="polite">

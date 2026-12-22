@@ -4,7 +4,7 @@
 // WRITE_ENROL_PER_DAY a day). It fails quietly: the chat goes on, and the caller is told (`failed`), so nobody says "no
 // mistakes" about a message nobody looked at.
 
-import { aiStream } from '../ai';
+import { aiStream, reviewProviderId } from '../ai';
 import { parseJsonLoose } from '../ai/schema';
 import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
@@ -51,9 +51,10 @@ export function writeCardBirths(now: number): number[] {
 
 /**
  * Reviews `me`, a message of the learner's to `who` that is kept already. One request, no retry, on the same path as the
- * reply (streamed: what a provider or a deployment took for the reply it takes here). Never rejects. The same request judges what
- * else there is to judge about the message: what it got done (`ask.task`) and the old mistake (`ask.old`). `justSaid`: what the
- * person said right before it.
+ * reply (streamed: what a provider or a deployment took for the reply it takes here), by the provider chosen for it in Cài đặt →
+ * Trợ lý AI when there is one (a small quick model can play the person while a better one checks). Never rejects. The same
+ * request judges what else there is to judge about the message: what it got done (`ask.task`) and the old mistake (`ask.old`), so
+ * these come from that provider too. `justSaid`: what the person said right before it.
  */
 export async function reviewMessage(who: string, me: ChatMsg, ask: Omit<ReviewAsk, 'text' | 'rejected'>, turns: TurnStore, clock: () => number = Date.now, justSaid = ''): Promise<Reviewed> {
   if (!worthReviewing(me.text)) return { note: null, enrolled: false };
@@ -61,10 +62,11 @@ export async function reviewMessage(who: string, me: ChatMsg, ask: Omit<ReviewAs
     // what the learner dismissed before ("Bỏ lỗi này"): not suggested again (./reviewGuard)
     const rejected = rejectedFixes(loadWritingNotes());
     const full: ReviewAsk = { ...ask, text: me.text, rejected };
+    const provider = reviewProviderId();
     const res = await aiStream(
       { system: reviewSystem(full), messages: reviewMessages(full), json: { schema: reviewSchema(full), name: 'chat_review' }, maxTokens: REVIEW_MAX_TOKENS, reasoning: 'off', temperature: 0 },
       () => {},
-      { retries: 0, timeoutMs: 20_000 },
+      { retries: 0, timeoutMs: 20_000, ...(provider ? { provider } : {}) },
     );
     const theirs = [...ask.before].reverse().find((m) => m.from === 'them')?.text;
     const raw = parseJsonLoose(res.text);

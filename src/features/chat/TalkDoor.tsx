@@ -18,6 +18,7 @@ export default function TalkDoor(props: Omit<TalkPanelProps, 'situation'>) {
   const store = useSituations();
   if (picked) return <TalkPanel {...props} situation={picked === 'free' ? null : picked} />;
   const name = chatName(props.who);
+  const errands = situationsOf(props.who);
   return (
     <div className="talk">
       <div className="talk-free">
@@ -27,31 +28,33 @@ export default function TalkDoor(props: Omit<TalkPanelProps, 'situation'>) {
         </button>
         <p className="meta">{tl`Chuyện gì cũng được với ${name}.`}</p>
       </div>
-      <section className="talk-door">
-        <h3 className="section-title">Tình huống</h3>
-        <ul className="list-rows">
-          {situationsOf(props.who).map((s, i) => {
-            const was = recordOf(store, s.id);
-            const level = tr(LEVEL_LABEL[s.level]);
-            return (
-              <li key={s.id}>
-                <button type="button" className="list-row" onClick={() => setPicked(s)}>
-                  <span className="list-row-lead">{was ? <Icon icon={Check} size={18} label="Đã xong" /> : i + 1}</span>
-                  <span className="list-row-body">
-                    <span className="list-row-title">
-                      <span className="list-row-text">{s.title}</span>
+      {errands.length > 0 && (
+        <section className="talk-door">
+          <h3 className="section-title">Tình huống</h3>
+          <ul className="list-rows">
+            {errands.map((s, i) => {
+              const was = recordOf(store, s.id);
+              const level = tr(LEVEL_LABEL[s.level]);
+              return (
+                <li key={s.id}>
+                  <button type="button" className="list-row" onClick={() => setPicked(s)}>
+                    <span className="list-row-lead">{was ? <Icon icon={Check} size={18} label="Đã xong" /> : i + 1}</span>
+                    <span className="list-row-body">
+                      <span className="list-row-title">
+                        <span className="list-row-text">{s.title}</span>
+                      </span>
+                      <span className="list-row-meta">{was ? (was.runs.some((r) => !r.hint) ? tl`${level} · đã xong, không cần gợi ý` : tl`${level} · đã xong, có gợi ý`) : level}</span>
                     </span>
-                    <span className="list-row-meta">{was ? (was.runs.some((r) => !r.hint) ? tl`${level} · đã xong, không cần gợi ý` : tl`${level} · đã xong, có gợi ý`) : level}</span>
-                  </span>
-                  <span className="list-row-end">
-                    <Icon icon={ChevronRight} />
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+                    <span className="list-row-end">
+                      <Icon icon={ChevronRight} />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

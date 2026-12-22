@@ -40,6 +40,8 @@ export interface AiConfig {
   defaultTextProvider?: string;
   /** Provider id used by aiSpeak when the caller does not name one. */
   defaultTtsProvider?: string;
+  /** Provider id that looks over what the learner writes and says (core/chat/review); absent, gone or not usable = the text provider. */
+  reviewProvider?: string;
   /** Optional soft cap: max successful requests per local day across all providers (undefined/0 = no cap). */
   dailyRequestCap?: number;
   /**

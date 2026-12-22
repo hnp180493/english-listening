@@ -123,7 +123,7 @@ export const SITUATIONS: readonly Situation[] = [
       { id: 'when', vi: 'Hỏi chuyến tới chạy mấy giờ', en: 'they have asked when the next bus leaves', open: 'When does the next…' },
       { id: 'stand', vi: 'Hỏi xe đậu ở bến số mấy', en: 'they have asked which stand (or where) the bus leaves from', open: 'Which stand…' },
     ],
-    brief: 'They are at your ticket window. The number nine to the town: four eighty return, forty minutes, from stand four. The next one leaves in exactly eleven minutes, the one after it in sixty-one. The last one back leaves at ten fifteen.',
+    brief: 'They are at your ticket window. The number nine to the town: four eighty return, forty minutes, from stand four. The next one leaves in exactly eleven minutes, the one after it in sixty-one.',
     twist: 'The next one is full: a school trip. They can only get on the one after it.',
   },
   {
@@ -151,7 +151,7 @@ export const SITUATIONS: readonly Situation[] = [
       { id: 'valid', vi: 'Hỏi vé này còn dùng được không', en: 'they have asked whether the ticket is still good for a later bus', open: 'Can I still use…' },
       { id: 'next', vi: 'Hỏi và chọn chuyến sau', en: 'they have asked about the next one and said which bus they will take', open: "What's the next… Then I'll take…" },
     ],
-    brief: 'They come to your window out of breath. The next buses to the town leave in exactly forty-nine minutes and in a hundred and four, from stand four. You always say how many seconds they missed it by.',
+    brief: 'They come to your window out of breath. The next buses to the town leave in exactly forty-nine minutes and in ninety-nine, from stand four. You always say how many seconds they missed it by.',
     twist: 'Their ticket was a cheap one, for that bus only. Changing it costs a dollar fifty, unless they give you a good reason; you are softer than you look.',
   },
   {

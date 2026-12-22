@@ -627,6 +627,12 @@ export async function aiImage(req: ImageRequest, opts: AiCallOptions & { signal?
   return { ...res, providerId: p.id };
 }
 
+/** The provider the learner chose to look over their English (`AiConfig.reviewProvider`), while it can be used; else undefined: the text provider. */
+export function reviewProviderId(): string | undefined {
+  const config = loadAiConfig();
+  return config.reviewProvider ? pickProvider(config, 'text', config.reviewProvider)?.id : undefined;
+}
+
 export function aiStatus(): AiStatus {
   const config = loadAiConfig();
   const text = pickProvider(config, 'text');

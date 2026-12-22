@@ -7,13 +7,14 @@ import { doneNow } from '../../core/chat/task';
 import { situationById, SITUATIONS, situationsOf } from './situations';
 
 describe('the situations', () => {
-  it('five at everybody who can be talked with, on three levels, easy first', () => {
-    for (const who of TALKERS) {
+  it('five at each of the four who have them, on three levels, easy first; the others are talked with freely only', () => {
+    for (const who of ['tess', 'okafor', 'jun', 'gianna']) {
       const levels = situationsOf(who).map((s) => s.level);
       expect(levels, who).toHaveLength(5);
       expect(new Set(levels), who).toEqual(new Set([1, 2, 3]));
       expect([...levels].sort(), who).toEqual(levels);
     }
+    expect(SITUATIONS).toHaveLength(20);
     expect(SITUATIONS.every((s) => TALKERS.includes(s.who))).toBe(true);
   });
   it('ids are unique and well formed; two or three things to get done; short on a phone', () => {

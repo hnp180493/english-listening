@@ -51,6 +51,11 @@ const TALK_PLACES: Readonly<Record<string, string>> = {
   okafor: 'at your ticket window in Central Station in Westbay',
   jun: 'at your repair stall in the electronics market on the harbour of Westbay',
   gianna: 'in your restaurant on Market Street in Westbay',
+  pete: 'at the counter of the lost property office in Central Station, Westbay',
+  poppy: 'behind the counter of your bakery, Twin Ovens, on Market Street in Westbay',
+  hal: 'behind your fish stall on the market square in Westbay',
+  wren: 'in the ticket booth of the Lumen cinema on Arts Street in Westbay',
+  bo: 'in your karaoke bar on Arts Street in Westbay',
 };
 
 /** The place to talk with `who` ('' when there is none yet). */

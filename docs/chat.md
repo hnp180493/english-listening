@@ -80,7 +80,9 @@ gpt-4o-mini the one answer that also played the person came back with `mistakes:
 kept, `reviewMessage` asks with a prompt that has only that job (`core/chat/reviewPrompt.ts reviewSystem`), temperature 0, and the last
 `REVIEW_BEFORE` (6) messages only to understand by; no persona, no memory. `fixed` comes before `mistakes` in the shape,
 so the model writes the message out put right before it says what was wrong. The answer's prompt lost the review's rules, so
-the tokens grow little; the REQUESTS double, which is what a free key counts. Same provider and model as the answer. What follows from it:
+the tokens grow little; the REQUESTS double, which is what a free key counts. By default the same provider and model as the answer; with two or more
+providers, Cài đặt → Trợ lý AI → "Dùng để soi lỗi câu bạn viết" sends only the review to another (`AiConfig.reviewProvider`, `reviewProviderId`: gone, off or
+without a key = the text provider again). Two deployments of one Azure are two entries. What follows from it:
 
 - nothing waits for it: the box is open again as soon as the answer is there, and the dot appears on the message when the
   review lands (`threads.ts withReview`; the merge keeps the review from whichever copy has it, so a machine that got the
@@ -592,8 +594,16 @@ engine as Nhắn tin, with two seams:
   the last 24 as context, gone when the panel closes. Written as from a text: `chat-memory`, `writing-notes`, the `write:` cards.
 
 **Who** (`features/chat/access.ts canTalkWith`): a text AI is set up, the person has a place in `TALK_PLACES`, and their first scene
-(`ct-<id>-1`) was heard to the end. Hearts do not matter, and `canChatWith` is unchanged. A second person is a line in `TALK_PLACES`
-and a brief in `personas.ts`. Tess's brief follows her two scenes and her route (`reached` now also knows the Westbay scenes
+(`ct-<id>-1`) was heard to the end. Hearts do not matter, and `canChatWith` is unchanged. One more person is a line in `TALK_PLACES`,
+a brief in `personas.ts` and a few errands in `talkIdeas.ts`. Nine since 2026-12-22 (owner: "ok làm hết đi"), each with an
+everyday errand their brief knows how to go through, one question at a time: Tess (coffee), Mrs Okafor (tickets, the way), Jun (a phone), Gianna
+(a table, a dish), Pete (something lost), Poppy (an order, a wrong delivery), Hal (fish, a bargain), Wren (a film, seats), Bo (a room). The first
+four have situations too (§18); for the others "Bắt chuyện" shows "Nói tự do" alone. **"Thử xem: …"** on the opening panel of a FREE talk shows one errand in
+Vietnamese (`talkIdeas.ts`, four each), and "Gợi ý khác" (button and the shared hint key, until something is said) another: only words to
+start from, not told to the model, not checked, nothing scored. None of them is one of that person's situations over again. A situation shows
+its own want and things to do, never an idea. Prices and films not in a brief are the model's inventions. Stages follow the Westbay scenes and jobs. Mrs Okafor's
+number nine is said one way everywhere: four eighty return, forty minutes, stand four, the last one for the town at ten fifteen (tested; the
+single at two ninety is ours, no scene names it). Tess's brief follows her two scenes and her route (`reached` now also knows the Westbay scenes
 heard); she has it when she texts too. A stage about a shared home is told only `while: 'married'` (a scene stays played after a
 break-up, so an ex would hear it for ever). Without an AI nothing of this shows anywhere.
 
@@ -625,7 +635,7 @@ and so do the prompt, the town's reason, the words of making up (`townMakeUp.ts 
 
 **Not tried:** a real model (does she keep to one or two sentences, how long until she speaks), the mic with a Vietnamese accent,
 a real phone (iOS may refuse a voice that starts after the wait), how it sounds. Checked only with a local fake AI in headless
-Edge: `node scripts/talk-run.mjs <folder>` (pictures; `--flags early,partner,flat,noai`).
+Edge: `node scripts/talk-run.mjs <folder>` (pictures; `--who pete`, `--flags early,partner,flat,noai`).
 
 ## 17. What the learner produced, counted per day (`chat-days`, `core/chat/produced.ts`, 2026-12-22)
 
@@ -654,7 +664,7 @@ are one). A message nobody answered (an error, given up before the first word) i
 "Bắt chuyện" opens a choice (`features/chat/TalkDoor.tsx`): "Nói tự do", or one of the person's situations. One button on the
 stage, not two: on a phone the prompt already holds the main one, Hẹn hò and Tặng quà. Four people have five each, on three levels
 (`data/city/situations.ts`): Tess (the coffee cart), Mrs Okafor (the ticket window), Jun (the repair stall), Gianna (the
-restaurant). The other three got a brief in `personas.ts` from their own scenes and a line in `TALK_PLACES`; with it "Nói tự do" too.
+restaurant).
 A brief also follows the jobs of Westbay (`context.ts HeardInCity`): after `job-okafor3` Mrs Okafor has taken the number nine.
 
 A situation = title, what the learner came for, 2–3 things to get done (each with an English opening), and for the model only: their
@@ -662,7 +672,8 @@ side of the counter (prices) and a **twist** the learner is not told (no small c
 and the prompt says which: so **no brief says what time or day it is now**, only "in eleven minutes" or a time on another day (tested).
 
 - **Two halves, no third request** (`core/chat/task.ts`). The person's prompt gets their side and the twist (`taskLines`), not the list. The
-  REVIEW of the message (§2) is asked what it got done (`taskReview`): per thing the learner's own words. Without a task both prompts
+  REVIEW of the message (§2) is asked what it got done (`taskReview`): per thing the learner's own words; so it is
+  judged by the provider chosen for the review when there is one (§2), and when that one fails nobody else is asked. Without a task both prompts
   and shapes are byte for byte what they were (`golden.test.ts`, written by the code from before).
 - **An errand is acted out.** Nothing said in it is a fact about the learner: no `chat-memory`, no mood note, and a real quarrel is not in
   the prompt. Mistakes are real ones: they are noted and counted as everywhere.
