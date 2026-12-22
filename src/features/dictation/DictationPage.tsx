@@ -91,7 +91,7 @@ const MODE_INFO: Record<DictMode, { label: string; hint: string }> = {
     label: 'Ôn lại',
     hint: 'Câu đã học tới lúc cần nghe lại, câu quên lâu nhất lên trước. Không tính giới hạn ôn mỗi ngày.',
   },
-  custom: { label: 'Câu của tôi', hint: 'Luyện nghe với chính những câu bạn tự thêm vào.' },
+  custom: { label: 'Của tôi', hint: 'Luyện nghe với chính những câu bạn tự thêm vào.' },
 };
 
 const LEVEL_OPTS: readonly SegmentedOption<LevelFilter>[] = [
@@ -673,69 +673,72 @@ export default function DictationPage() {
     />
   );
 
+  const filterButton = (
+    <FilterButton active={activeFilters} onReset={resetFilters}>
+      <div className="dict-filter-field">
+        <span className="field-label">Độ khó</span>
+        <Segmented
+          ariaLabel="Độ khó"
+          block
+          options={LEVEL_OPTS}
+          value={level}
+          onChange={(lv) => applyFilters({ ...filters, level: lv })}
+        />
+      </div>
+      {usesTopic && (
+        <div className="dict-filter-field">
+          <label className="field-label" htmlFor={`${uid}-topic`}>
+            Chủ đề
+          </label>
+          <select id={`${uid}-topic`} className="select" value={topic} onChange={(e) => applyTopic(e.target.value)}>
+            <option value="">Mọi chủ đề</option>
+            <option value={MINE_TOPIC}>Câu của tôi ({customs.length})</option>
+            {topics.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="dict-filter-field">
+        <label className="field-label" htmlFor={`${uid}-focus`}>
+          Hiện tượng
+        </label>
+        <select
+          id={`${uid}-focus`}
+          className="select"
+          value={focus ?? ''}
+          onChange={(e) => applyFilters({ ...filters, focus: parseFocus(e.target.value) })}
+        >
+          <option value="">Mọi hiện tượng</option>
+          {PHENOMENA.map((p) => (
+            <option key={p} value={p}>
+              {PHENOMENON_INFO[p]?.label ?? p}
+            </option>
+          ))}
+        </select>
+      </div>
+    </FilterButton>
+  );
+
   return (
     <div className="stack-lg page-focus dict-page">
-      <PageHeader title="Chép chính tả" subtitle="Nghe câu nói tự nhiên rồi gõ lại." help={<ShortcutsHelp shared={SHARED_KEYS} items={SHORTCUTS} />} />
+      <PageHeader
+        className="page-head-inline"
+        title="Chép chính tả"
+        subtitle="Nghe câu nói tự nhiên rồi gõ lại."
+        actions={showFilters && filterButton}
+        help={<ShortcutsHelp shared={SHARED_KEYS} items={SHORTCUTS} />}
+      />
 
-      <div className="toolbar dict-toolbar">
-        <Segmented
-          className="dict-modes"
-          ariaLabel="Chế độ luyện"
-          options={modeOpts}
-          value={mode}
-          onChange={(m) => applyFilters({ ...filters, mode: m })}
-        />
-        {showFilters && (
-          <div className="toolbar-end">
-            <FilterButton active={activeFilters} onReset={resetFilters}>
-              <div className="dict-filter-field">
-                <span className="field-label">Độ khó</span>
-                <Segmented
-                  ariaLabel="Độ khó"
-                  block
-                  options={LEVEL_OPTS}
-                  value={level}
-                  onChange={(lv) => applyFilters({ ...filters, level: lv })}
-                />
-              </div>
-              {usesTopic && (
-                <div className="dict-filter-field">
-                  <label className="field-label" htmlFor={`${uid}-topic`}>
-                    Chủ đề
-                  </label>
-                  <select id={`${uid}-topic`} className="select" value={topic} onChange={(e) => applyTopic(e.target.value)}>
-                    <option value="">Mọi chủ đề</option>
-                    <option value={MINE_TOPIC}>Câu của tôi ({customs.length})</option>
-                    {topics.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              <div className="dict-filter-field">
-                <label className="field-label" htmlFor={`${uid}-focus`}>
-                  Hiện tượng
-                </label>
-                <select
-                  id={`${uid}-focus`}
-                  className="select"
-                  value={focus ?? ''}
-                  onChange={(e) => applyFilters({ ...filters, focus: parseFocus(e.target.value) })}
-                >
-                  <option value="">Mọi hiện tượng</option>
-                  {PHENOMENA.map((p) => (
-                    <option key={p} value={p}>
-                      {PHENOMENON_INFO[p]?.label ?? p}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </FilterButton>
-          </div>
-        )}
-      </div>
+      <Segmented
+        className="dict-modes"
+        ariaLabel="Chế độ luyện"
+        options={modeOpts}
+        value={mode}
+        onChange={(m) => applyFilters({ ...filters, mode: m })}
+      />
 
       {focus && focusInfo && (
         <div className="dict-focus" role="status">

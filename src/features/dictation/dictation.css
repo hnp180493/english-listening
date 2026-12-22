@@ -31,9 +31,9 @@
   vertical-align: middle;
 }
 
-/* ───────── Toolbar: mode + "Bộ lọc" ───────── */
-.dict-toolbar > .seg {
-  flex: 0 1 auto;
+/* ───────── Modes on a row of their own; "Bộ lọc" sits in the title row ───────── */
+.dict-modes {
+  align-self: flex-start;
 }
 .dict-filter-field {
   display: flex;
@@ -895,18 +895,14 @@
 
 /* ───────── Phones ───────── */
 @media (max-width: 599px) {
-  /* the mode segments fill their own row (every mode visible, none scrolled out of view); "Bộ lọc" goes under it, right */
-  .toolbar.dict-toolbar {
-    flex-wrap: wrap;
-    justify-content: flex-end;
+  /* every mode visible, none scrolled out of view */
+  .dict-modes {
+    align-self: stretch;
   }
-  .dict-toolbar > .seg {
-    flex: 1 1 100%;
-  }
-  .dict-toolbar .seg-btn {
-    flex: 1 1 0;
+  .dict-modes > .seg-btn {
+    flex: 1 1 auto;
+    min-height: 38px;
     padding: 0 8px;
-    white-space: nowrap;
   }
 }
 @media (max-width: 560px) {

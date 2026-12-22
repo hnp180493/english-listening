@@ -602,6 +602,16 @@ button.tile:hover {
   .page-head h1 {
     font-size: var(--fs-xl);
   }
+  /* A short title with one ghost action ("Bộ lọc"): the action stays in the title's row, not in a row of its own. */
+  .page-head-inline {
+    flex-wrap: nowrap;
+  }
+  .page-head-inline > .page-head-text {
+    flex-basis: 0;
+  }
+  .page-head-inline > .page-head-actions {
+    flex-wrap: nowrap;
+  }
   /* Single-task screens: the work starts right under the title on a phone. */
   .page-focus .page-head-sub {
     display: none;
@@ -913,6 +923,17 @@ input[type='radio'] {
 }
 .seg::-webkit-scrollbar {
   display: none;
+}
+/* More options than fit: the side that hides some fades out (Segmented measures it), so a cut-off option reads as
+   "scroll for more", never as a broken label. */
+.seg[data-more='end'] {
+  mask-image: linear-gradient(to left, transparent, #000 32px);
+}
+.seg[data-more='start'] {
+  mask-image: linear-gradient(to right, transparent, #000 32px);
+}
+.seg[data-more='both'] {
+  mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
 }
 .seg-block {
   display: flex;

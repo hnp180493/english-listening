@@ -186,7 +186,7 @@ const common: Record<string, string> = {
   'Luyện ngay': 'Practice now',
   'Luyện thêm': 'Practice more',
   'Luyện câu này': 'Practice this sentence',
-  'Ôn lại': 'Review again',
+  'Ôn lại': 'Review',
   'Mở Ôn tập': 'Open Review',
   'Mở Nhật ký nghe': 'Open Listening log',
   'Ghi giờ nghe': 'Log listening time',

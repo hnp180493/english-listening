@@ -181,7 +181,9 @@ import ShortcutsHelp from '../../components/ShortcutsHelp';
     help={<ShortcutsHelp shared={['replay', 'slow', 'chunks', 'careful', 'hint', 'skip']} items={[{ keys: ['Enter'], text: 'Kiểm tra' }]} />}
   />
 
-  {/* ONE control row, no card around it */}
+  {/* ONE control row, no card around it. A page whose only other control is "Bộ lọc" puts the FilterButton in
+      PageHeader `actions` with className="page-head-inline" (title and filter share the row on a phone too), and the
+      Segmented stands alone: Chép chính tả. */}
   <div className="toolbar">
     <Segmented … />
     <FilterButton active={n} onReset={reset}>…</FilterButton>
@@ -380,7 +382,7 @@ The one control row above the work area. It never wraps at ≥ 600px; under 600p
 
 | Options | Control |
 | --- | --- |
-| 2–4 | `Segmented` (non-block on desktop; it scrolls horizontally on phones) |
+| 2–4 | `Segmented` (non-block on desktop). At 375px every option should be visible in both languages: shorten the English label first; if it still scrolls, it brings the chosen option into view and fades the hidden side by itself |
 | 5 or more, or a second filter dimension | `.select` or `FilterButton` |
 
 ### Popover

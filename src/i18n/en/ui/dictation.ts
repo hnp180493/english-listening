@@ -2,6 +2,7 @@
 // a key with {} is a tl template: its English uses {0}, {1}… and {0|one|many} for a plural.
 const dictation: Record<string, string> = {
   'Câu của tôi': 'My sentences',
+  'Của tôi': 'Mine',
   'Hãy nhập câu tiếng Anh.': 'Type an English sentence.',
   'Câu cần có chữ cái tiếng Anh.': 'The sentence needs English letters.',
   'Câu này không giống tiếng Anh (có dấu tiếng Việt hoặc chữ khác) — ô trên dành cho câu tiếng Anh, nghĩa tiếng Việt ghi ở ô dưới.': 'This doesn\'t look like English (it has Vietnamese accents or other letters) — the top box is for the English sentence, the meaning goes in the box below.',
@@ -27,7 +28,7 @@ const dictation: Record<string, string> = {
   'Bạn nghe chuẩn rồi!': 'You heard it right!',
   'Câu này có': 'This sentence has',
   'và bạn đều bắt được. Thử chế độ': 'and you caught it all. Try',
-  'Cả câu': 'Whole sentence',
+  'Cả câu': 'Sentence',
   'để thử thách hơn.': 'mode for a bigger challenge.',
   'Xem lại đáp án ở các ô màu đỏ rồi nghe lại câu nhé.': 'Check the answers in the red boxes, then listen to the sentence again.',
   'Câu này được nói như thế nào': 'How this sentence is said',
