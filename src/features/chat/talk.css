@@ -147,6 +147,7 @@
 .talk-steps .is-done {
   color: var(--text-muted);
 }
+/* (a dash that becomes a tick: nothing here is pressed, so nothing looks like a box or a radio button) */
 .talk-step-mark {
   display: grid;
   flex: none;
@@ -154,13 +155,14 @@
   width: 18px;
   height: 18px;
   margin-top: 2px;
-  border: 1.5px solid var(--border-strong);
-  border-radius: var(--radius-full);
-}
-.talk-steps .is-done .talk-step-mark {
-  border-color: var(--accent);
-  background: var(--accent-soft);
   color: var(--accent);
+}
+.talk-step-mark:empty::before {
+  content: '';
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--text-muted);
 }
 .talk-done {
   color: var(--text-muted);

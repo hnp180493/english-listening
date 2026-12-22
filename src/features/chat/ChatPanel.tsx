@@ -3,7 +3,7 @@
 // line and links to Cài đặt → Trợ lý AI; nothing else happens. The list of people, then one chat; leaving a chat
 // where something was sent shows a short summary of what the AI noticed.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ChevronRight, Heart, X } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { useAiStatus } from '../../core/ai';
@@ -12,7 +12,6 @@ import { useChatThreads } from '../../core/chat/store';
 import { REACTION_EMOJI } from '../../core/chat/reactions';
 import { voiceView } from '../../core/chat/voice';
 import { lastAt, threadOf } from '../../core/chat/threads';
-import type { MistakeCat } from '../../core/chat/types';
 import { useTownLife } from '../../core/town/lifeStore';
 import { useTownProgress } from '../../core/town/store';
 import { useTownUi } from '../town/townUi';
@@ -30,7 +29,8 @@ import { unreadCount } from '../../core/chat/pings';
 import { sendDuePartnerTexts } from './partnerTexts';
 import { CHAT_UNLOCK_HEARTS, chatPartners, chatPeople } from './access';
 import { setVoiceMessagesOn, useHears, useVoiceMessagesOn } from './voiceOn';
-import ChatThread, { type ChatVisit } from './ChatThread';
+import ChatThread from './ChatThread';
+import { visitTally, type ChatVisit } from './visit';
 import './chat.css';
 import { tl, tr } from '../../i18n';
 
@@ -91,7 +91,7 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
               who={open}
               split
               onBack={(visit) => {
-                setSummary(visit.sent > 0 ? visit : null);
+                setSummary(visit.reviews.length > 0 ? visit : null);
                 setOpen(null);
               }}
             />
@@ -108,7 +108,7 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
         key={open}
         who={open}
         onBack={(visit) => {
-          setSummary(visit.sent > 0 ? visit : null);
+          setSummary(visit.reviews.length > 0 ? visit : null);
           setOpen(null);
         }}
       />
@@ -128,7 +128,7 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
       )}
       <details className="how chat-how">
         <summary>Nhắn tin hoạt động thế nào?</summary>
-        <p>Mỗi tin bạn gửi là một lượt gọi AI bằng key của bạn: AI trả lời trong vai nhân vật, và cùng lúc xem lại câu bạn viết.</p>
+        <p>Mỗi tin bạn gửi là hai lượt gọi AI bằng key của bạn: một lượt để nhân vật trả lời, một lượt riêng để xem lại câu bạn viết. Tin chỉ có một từ thì không xem lại.</p>
         <p>Lỗi không hiện giữa cuộc trò chuyện. Tin có lỗi sẽ có một chấm cam nhỏ; tin không sai nhưng có thể viết tự nhiên hơn có chấm hồng: bấm vào để xem. Câu có lỗi thật vào mục Câu trong game để bạn viết lại (tối đa 4 câu mỗi ngày).</p>
         <p>Tin thoại đọc bằng giọng đang chọn trong Cài đặt. Chỉ khi bạn chọn giọng AI tính phí, lần đầu nghe một tin (và lần đầu bấm Rõ từng từ) mới tốn một lượt tạo giọng.</p>
         <p>{tl`Nhắn được với người yêu và những ai đã thân từ ${CHAT_UNLOCK_HEARTS} tim.`}</p>
@@ -219,8 +219,16 @@ function shortWhen(at: number, now: number): string {
 
 /** What one chat left: messages sent, what the AI noticed (kinds of errors), the sentences coming back in Ôn tập. */
 function VisitSummary({ visit, onClose }: { visit: ChatVisit; onClose: () => void }) {
-  const cats = Object.entries(visit.cats) as [MistakeCat, number][];
-  cats.sort((a, b) => b[1] - a[1]);
+  // (the reviews still on their way are counted as they land: ./visit)
+  const [, landed] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    let on = true;
+    for (const r of visit.reviews) if (!r.done) void r.coming.then(() => on && landed());
+    return () => {
+      on = false;
+    };
+  }, [visit]);
+  const { sent, waiting, missed, noted, enrolled, cats } = visitTally(visit);
   return (
     <section className="chat-summary" aria-label="Tóm tắt lần nhắn tin">
       <div className="chat-summary-head">
@@ -230,10 +238,15 @@ function VisitSummary({ visit, onClose }: { visit: ChatVisit; onClose: () => voi
         </button>
       </div>
       <p className="chat-summary-line">
-        {visit.noted === 0
-          ? tl`${visit.sent} tin. AI không thấy chỗ nào cần sửa.`
-          : tl`${visit.sent} tin, AI thấy ${visit.noted} tin có thể viết tốt hơn.`}
+        {noted > 0
+          ? tl`${sent} tin, AI thấy ${noted} tin có thể viết tốt hơn.`
+          : waiting > 0
+            ? tl`${sent} tin. AI đang xem lại câu bạn viết…`
+            : missed > 0
+              ? tl`${sent} tin.`
+              : tl`${sent} tin. AI không thấy chỗ nào cần sửa.`}
       </p>
+      {missed > 0 && <p className="chat-summary-line meta">{tl`${missed} tin AI chưa xem lại được, nên nếu có lỗi thì chưa hiện.`}</p>}
       {cats.length > 0 && (
         <ul className="chat-summary-cats">
           {cats.map(([cat, n]) => (
@@ -244,7 +257,7 @@ function VisitSummary({ visit, onClose }: { visit: ChatVisit; onClose: () => voi
           ))}
         </ul>
       )}
-      {visit.enrolled > 0 && <p className="chat-summary-line meta">{tl`${visit.enrolled} câu đã vào mục Câu trong game để bạn viết lại.`}</p>}
+      {enrolled > 0 && <p className="chat-summary-line meta">{tl`${enrolled} câu đã vào mục Câu trong game để bạn viết lại.`}</p>}
       <p className="chat-summary-note meta">AI phát hiện, có thể sai. Vài tin nhắn chưa đủ để nói về trình độ.</p>
     </section>
   );

@@ -51,20 +51,31 @@ mkdirSync(OUT, { recursive: true });
 const LINE2 = back && !again ? 'Yesterday I went to work late.' : 'Yesterday I go to work late.';
 const hits = [];
 const replies = [
-  { reaction: 'none', reply: 'One flat white coming up, love! Busy morning, or are you hiding from it?', mood: 'happy', forgive: 'no', review: { mistakes: [{ wrong: 'I want drink', right: 'I want to drink', cat: 'grammar', kind: 'error', why: 'Sau "want" phải có "to" trước động từ.' }], fixed: 'Hi Tess, I want to drink coffee today.' }, memory: { notes: [{ ref: 'new', kind: 'fact', text: 'They like coffee in the morning.', weight: 2 }], summary: '', story: '' }, photo: '' },
-  { reaction: 'none', reply: "Late again? Tell your boss it was my fault, that queue's a monster.", mood: 'happy', forgive: 'no', review: { mistakes: [{ wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Chuyện hôm qua thì dùng quá khứ.' }], fixed: 'Yesterday I went to work late.' }, memory: { notes: [], summary: '', story: '' }, photo: '' },
+  { reaction: 'none', reply: 'One flat white coming up, love! Busy morning, or are you hiding from it?', mood: 'happy', forgive: 'no', memory: { notes: [{ ref: 'new', kind: 'fact', text: 'They like coffee in the morning.', weight: 2 }], summary: '', story: '' }, photo: '' },
+  { reaction: 'none', reply: "Late again? Tell your boss it was my fault, that queue's a monster.", mood: 'happy', forgive: 'no', memory: { notes: [], summary: '', story: '' }, photo: '' },
+];
+// (the second request of a "Gửi": what the learner said, looked over)
+const found = [
+  { fixed: 'Hi Tess, I want to drink coffee today.', mistakes: [{ wrong: 'I want drink', right: 'I want to drink', cat: 'grammar', kind: 'error', why: 'Sau "want" phải có "to" trước động từ.' }] },
+  { fixed: 'Yesterday I went to work late.', mistakes: [{ wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Chuyện hôm qua thì dùng quá khứ.' }] },
 ];
 const mock = http.createServer((q, s) => {
   s.setHeader('access-control-allow-origin', '*'); s.setHeader('access-control-allow-headers', '*');
   if (q.method === 'OPTIONS') return s.end();
   let b = ''; q.on('data', (d) => (b += d)); q.on('end', async () => {
     const body = b ? JSON.parse(b) : {};
-    hits.push({ path: q.url, stream: body.stream, turns: body.messages?.length, face: /talking face to face|standing at your/i.test(b), here: /WHY .* IS HERE NOW/.test(b), old: /ONE QUIET THING/.test(b), text: /You are texting/.test(b) });
+    const review = /You check the English of/.test(b);
+    const old = /ALSO \(\\"old\\"\)/.test(b);
+    hits.push({ path: q.url, review, stream: body.stream, turns: body.messages?.length, face: /talking face to face|standing at your/i.test(b), here: /WHY .* IS HERE NOW/.test(b), quiet: /ONE QUIET THING/.test(b), old, text: /You are texting/.test(b) });
     if (!q.url.endsWith('/chat/completions')) { s.statusCode = 404; return s.end('{}'); }
-    const n = hits.filter((h) => h.path.endsWith('/chat/completions')).length;
-    const steps = body.messages?.[0] ? [...(/"done" in your JSON[\s\S]*/.exec(typeof body.messages[0].content === 'string' ? body.messages[0].content : JSON.stringify(body.messages[0].content))?.[0] ?? '').matchAll(/^ {2}- "([a-z]+)":/gm)].map((m) => m[1]) : [];
-    const { forgive, review, ...r0 } = replies[Math.min(n, 2) - 1];
-    const txt = JSON.stringify({ ...r0, forgive, ...(steps.length ? { done: n === 1 ? steps.slice(0, 1) : steps } : {}), review: back && n > 1 && !again ? { mistakes: [], fixed: LINE2 } : review, ...(/ONE QUIET THING/.test(b) ? { old: n > 1 ? { result: again ? 'wrong' : 'right', words: again ? 'I go' : 'I went' } : { result: 'no', words: '' } } : {}) });
+    const n = hits.filter((h) => h.path.endsWith('/chat/completions') && h.review === review).length;
+    if (review && n === 1 && flags.includes('missed')) { await sleep(1200); s.statusCode = 400; return s.end('{}'); }
+    // (what the message got done: its own words are the proof the app wants)
+    const steps = review ? [...JSON.stringify(body.messages ?? '').matchAll(/ {2}- \\"([a-z]+)\\":/g)].map((m) => m[1]) : [];
+    const words = n === 1 ? 'I want drink coffee' : LINE2.replace(/\.$/, '');
+    const extra = { ...(steps.length ? { done: (n === 1 ? steps.slice(0, 1) : steps).map((id) => ({ id, words })) } : {}), ...(old ? { old: n > 1 ? { result: again ? 'wrong' : 'right', words: again ? 'I go' : 'I went' } : { result: 'no', words: '' } } : {}) };
+    const r0 = (review ? found : replies)[Math.min(n, 2) - 1];
+    const txt = JSON.stringify(review ? { ...(back && n > 1 && !again ? { fixed: LINE2, mistakes: [] } : r0), ...extra } : r0);
     s.setHeader('content-type', 'text/event-stream');
     await sleep(1800);
     for (let i = 0; i < txt.length; i += 60) { s.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: txt.slice(i, i + 60) } }] })}\n\n`); await sleep(early ? 400 : 40); }
@@ -81,7 +92,7 @@ const ai = { v: 1, providers: [{ id: 'm', kind: 'openai-compatible', label: 'Moc
 // due below, once the talk is open)
 const old = at - 60 * 86400000;
 const partner = { [P + 'town-life']: { version: 2, profile: null, court: { park: { dating: old } }, events: { [`dating-park-${old}`]: { kind: 'dating', who: 'park', at: old }, [`broke-up-park-${old + 86400000}`]: { kind: 'broke-up', who: 'park', at: old + 86400000, o: 'you' } }, kids: {}, choices: {}, talked: {}, seen: [] } };
-const seed = { [P + 'town-progress']: { version: 1, bought: ['home', 'cafe', 'station'], earned: { 'd-aaaa0001': 400 } }, [P + 'town-city']: { version: 1, first: at, heard: { 'ct-rico-1': h, [`ct-${WHO}-1`]: h } }, [P + 'settings']: { lang, changedAt: 1 }, [P + 'voice-ai']: true, ...(flags.includes('partner') ? partner : {}), ...(back ? { [P + 'writing-notes']: { version: 1, notes: [{ id: 'old-1', at: Date.now() - 6 * 86400000, who: 'park', text: 'Last night I go to bed at two.', fixed: 'Last night I went to bed at two.', mistakes: [{ wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Chuyện tối qua thì dùng quá khứ.' }] }] } } : {}), ...(flags.includes('numbers') ? { [P + 'chat-days']: { version: 1, devices: { 'd-aaaa0001': { [new Date(Date.now() - 86400000).toLocaleDateString('en-CA')]: { face: { n: 24, judged: 24, bad: 6, off: 0, words: 150 }, cats: { tense: 6 } } } } } } : {}), ...(flags.includes('noai') ? {} : { 'nghe-noi-am-device:ai-config': ai }) };
+const seed = { [P + 'town-progress']: { version: 1, bought: ['home', 'cafe', 'station'], earned: { 'd-aaaa0001': 400 } }, [P + 'town-city']: { version: 1, first: at, heard: { 'ct-rico-1': h, [`ct-${WHO}-1`]: h } }, [P + 'settings']: { lang, changedAt: 1 }, [P + 'voice-ai']: true, ...(flags.includes('partner') ? partner : {}), ...(back ? { [P + 'writing-notes']: { version: 1, notes: [{ id: 'old-1', at: Date.now() - 6 * 86400000, who: 'park', text: 'Last night I go to bed at two.', fixed: 'Last night I went to bed at two.', mistakes: [{ wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Chuyện tối qua thì dùng quá khứ.' }] }] } } : {}), ...(flags.includes('numbers') ? { [P + 'chat-days']: { version: 1, devices: { 'd-aaaa0001': { [new Date(Date.now() - 86400000).toLocaleDateString('en-CA')]: { face: { n: 24, judged: 24, bad: 6, words: 150, cats: { tense: 6 } } } } } } } : {}), ...(flags.includes('noai') ? {} : { 'nghe-noi-am-device:ai-config': ai }) };
 const INIT = `(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.clear(); const s = ${JSON.stringify(seed)}; for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); }
  window.__said = []; const o = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { window.__said.push([u.text, u.voice && u.voice.name]); o(u); }; })()`;
 beGentle();
@@ -110,11 +121,13 @@ try {
   await run(`import('/src/core/town/gameClock.ts').then((c) => void c.sleepUntil('morning'))`);
   await send('Page.reload'); await sleep(1500);
   const start = Date.now();
+  // (beside them, on the side with the fewest people: whoever stands nearer takes the button)
+  const beside = () => run(`(async () => { const { walkable } = await import('/src/core/town/map.ts'); const s = window.__town3d.sim, r = s.residents.get('${WHO}'); if (!r) return 'none'; const near = (x, y) => Math.min(9, ...[...s.residents].filter(([id]) => id !== '${WHO}').map(([, o]) => Math.hypot(o.x - x, o.y - y))); const spots = [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => ({ x: r.x + a, y: r.y + b })).filter((p) => walkable({ x: Math.floor(p.x), y: Math.floor(p.y) }, s.world)).sort((a, b) => near(b.x, b.y) - near(a.x, a.y)); s.placePlayer(spots[0] ?? { x: r.x, y: r.y }, Math.PI); return [r.x, r.y]; })()`);
   let besideThem = async () => {};
   if (!flat) {
     await until(`!!window.__town3d && !!document.querySelector('.town-hud') && !document.querySelector('.town-loading')`, 60000, 'town up');
     await sleep(4000);
-    besideThem = async () => console.log(WHO, 'at', await run(`(async () => { const { walkable } = await import('/src/core/town/map.ts'); const s = window.__town3d.sim, r = s.residents.get('${WHO}'); if (!r) return 'none'; const [dx, dy] = [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => walkable({ x: Math.floor(r.x + a), y: Math.floor(r.y + b) }, s.world)) ?? [0, 0]; s.placePlayer({ x: r.x + dx, y: r.y + dy }, Math.PI); return [r.x, r.y]; })()`));
+    besideThem = beside;
     await besideThem();
     await run(`[...document.querySelectorAll('.town-stage button[aria-label]')].find((b) => /Đóng gợi ý|Dismiss|Bỏ qua/.test(b.getAttribute('aria-label')))?.click()`);
   } else await until(`!!document.querySelector('.city-flat-list')`, 40000, 'flat list');
@@ -141,7 +154,7 @@ try {
   const say = async (t) => { await run(`document.querySelector('.talk .chat-field').focus()`); await send('Input.insertText', { text: t }); await key('Enter', 'Enter', 0, '\r'); };
   await say('Hi Tess, I want drink coffee today.');
   if (early) {
-    // her words have begun: X. The turn finishes unseen: no other request, its note and memory stay
+    // her words have begun: X. The turn finishes unseen, its review after it: its note and memory stay
     await sleep(2700);
     await key('Escape', 'Escape'); await sleep(200); await key('Escape', 'Escape'); await sleep(500);
     const gone = await run(`!document.querySelector('.talk')`);

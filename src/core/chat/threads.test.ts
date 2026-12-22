@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chatWindow, lastAt, parseReview, unContracted, mergeChatThreads, newMsgId, parseThreads, THREAD_MAX, threadOf, validWho, withCleared, withMessages, WINDOW_MSGS } from './threads';
+import { chatWindow, lastAt, parseReview, unContracted, mergeChatThreads, newMsgId, parseThreads, THREAD_MAX, threadOf, validWho, withCleared, withMessages, withReview, WINDOW_MSGS } from './threads';
 import type { ChatMsg } from './types';
 
 const T0 = 1_800_000_000_000;
@@ -96,5 +96,20 @@ describe('a contraction is never a mistake', () => {
 
   it('reads "can\'t", "won\'t" and "it\'s" as their full forms', () => {
     expect(unContracted("I can't, it's late, I won't")).toBe(unContracted('I cannot, it is late, I will not'));
+  });
+});
+
+describe('the review of a message comes after the message (./review)', () => {
+  const review = { fixed: 'message 0!', mistakes: [{ wrong: 'message', right: 'the message', cat: 'article' as const, kind: 'error' as const, why: 'x' }] };
+  const sent = withMessages(parseThreads(null), 'park', [msg(0), msg(1)]);
+  const seen = withReview(sent, 'park', 'm0-x', review);
+  it('is put on the learner\'s message only; one that is gone changes nothing', () => {
+    expect(threadOf(seen, 'park').msgs.map((m) => m.review)).toEqual([review, undefined]);
+    expect(withReview(sent, 'park', 'm1-x', review)).toBe(sent);
+    expect(withReview(sent, 'park', 'nope-x', review)).toBe(sent);
+    expect(withReview(withCleared(sent, 'park', T0 + 9000), 'park', 'm0-x', review).threads.park.msgs).toEqual([]);
+  });
+  it('a machine that got the message before its review does not take it off again, whichever way they merge', () => {
+    for (const t of [mergeChatThreads(sent, seen), mergeChatThreads(seen, sent)]) expect(threadOf(t, 'park').msgs[0].review).toEqual(review);
   });
 });

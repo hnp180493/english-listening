@@ -55,7 +55,8 @@ export function parseNote(raw: unknown): WritingNote | null {
   const mistakes = (Array.isArray(raw.mistakes) ? raw.mistakes : []).map(parseMistake).filter((m): m is ChatMistake => !!m);
   const note: WritingNote = { id, at, who: raw.who, text, fixed: str(raw.fixed, TEXT_MAX) || text, mistakes };
   if (raw.said === true) note.said = true;
-  const back = uniteBack([(Array.isArray(raw.back) ? raw.back : []).filter(isObj).flatMap((b) => (stamp(b.at) && typeof b.ok === 'boolean' ? [{ at: stamp(b.at), ok: b.ok, ...(b.said === true ? { said: true as const } : {}) }] : []))]);
+  if (typeof raw.counted === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.counted)) note.counted = raw.counted;
+  const back = uniteBack([(Array.isArray(raw.back) ? raw.back : []).filter(isObj).flatMap((b) => (stamp(b.at) && typeof b.ok === 'boolean' ? [{ at: stamp(b.at), ok: b.ok, ...(b.said === true ? { said: true as const } : {}), ...(b.ai === true ? { ai: true as const } : {}) }] : []))]);
   if (back.length) note.back = back;
   const gone = stamp(raw.gone);
   if (gone) note.gone = gone;
@@ -68,7 +69,7 @@ function uniteBack(lists: readonly Back[]): Back {
   const by = new Map<number, Back[number]>();
   for (const b of lists.flat()) {
     const cur = by.get(b.at);
-    by.set(b.at, { at: b.at, ok: b.ok && (cur?.ok ?? true), ...(b.said || cur?.said ? { said: true as const } : {}) });
+    by.set(b.at, { at: b.at, ok: b.ok && (cur?.ok ?? true), ...(b.said || cur?.said ? { said: true as const } : {}), ...(b.ai || cur?.ai ? { ai: true as const } : {}) });
   }
   return [...by.values()].sort((a, b) => a.at - b.at).slice(-BACK_MAX);
 }
@@ -84,15 +85,18 @@ function unite(lists: readonly (readonly WritingNote[])[]): WritingNote[] {
         byId.set(n.id, { note: n, json: JSON.stringify(n) });
         continue;
       }
-      // the content: the copy whose JSON (without the dismissal) sorts last; the dismissal: the later one; `said`: either; `back`: a union
-      const base = (x: WritingNote) => JSON.stringify({ ...x, said: undefined, back: undefined, gone: undefined });
+      // the content: the copy whose JSON (without the dismissal) sorts last; the dismissal: the later one; `said`: either; `counted`: the later day; `back`: a union
+      const base = (x: WritingNote) => JSON.stringify({ ...x, said: undefined, counted: undefined, back: undefined, gone: undefined });
       const keep = base(n) > base(cur.note) ? n : cur.note;
       const gone = Math.max(n.gone ?? 0, cur.note.gone ?? 0);
       const note: WritingNote = { ...keep };
       delete note.said;
+      delete note.counted;
       delete note.back;
       delete note.gone;
       if (n.said || cur.note.said) note.said = true;
+      const counted = [n.counted ?? '', cur.note.counted ?? ''].sort()[1];
+      if (counted) note.counted = counted;
       const back = uniteBack([n.back ?? [], cur.note.back ?? []]);
       if (back.length) note.back = back;
       if (gone) note.gone = gone;

@@ -134,9 +134,10 @@ const review: Record<string, string> = {
   '{} câu đã lưu, không tính vào số mục ôn hôm nay.': '{0} lines saved, not counted in today\'s review.',
   'Luyện câu trong game': 'Practise game lines',
   'Câu nghe hụt ở thị trấn và Westbay, và câu viết sai trong Nhắn tin, nằm ở mục Câu trong game bên dưới. Chúng không tính vào số mục ôn hôm nay.': 'Lines you missed in the town and Westbay, and sentences you wrote wrong in Texting, are in Game lines below. They don\'t count toward today\'s review.',
-  'Từ đó tới nay, AI thấy bạn dùng đúng {} lần khi nói chuyện hoặc nhắn tin.': 'Since then, the AI has seen you get this right {0} {0|time|times} when talking or texting.',
-  'Từ đó tới nay, AI thấy bạn sai lại {} lần khi nói chuyện hoặc nhắn tin.': 'Since then, the AI has seen you get this wrong again {0} {0|time|times} when talking or texting.',
-  'Từ đó tới nay, khi nói chuyện hoặc nhắn tin: AI thấy bạn dùng đúng {} lần, sai lại {} lần.': 'Since then, when talking or texting: the AI has seen you get this right {0} {0|time|times}, wrong again {1} {1|time|times}.',
+  '{} lần dùng đúng': 'used right {0} {0|time|times}',
+  '{} lần AI thấy dùng đúng kiểu này bằng từ khác': 'used right in other words, as the AI sees it, {0} {0|time|times}',
+  '{} lần sai lại': 'wrong again {0} {0|time|times}',
+  'Từ đó tới nay, khi nói chuyện hoặc nhắn tin: {}.': 'Since then, when talking or texting: {0}.',
 };
 
 export default review;

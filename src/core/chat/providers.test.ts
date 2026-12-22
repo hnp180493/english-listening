@@ -1,10 +1,11 @@
 // The chat behaves the same on every provider (owner, 2026-12-07: "cái chat phải giống ở tất cả provider chứ ko phải
-// thằng này thế này thằng kia lại khác"). One chat turn (stream, review, memory, summary) goes through each adapter, its
-// answer streamed in that provider's own wire format (Gemini SSE, OpenAI / OpenRouter / openai-compatible chat
-// completions SSE, Anthropic messages SSE) by a mocked fetch: the same system prompt is sent, the same outcome is
+// thằng này thế này thằng kia lại khác"). One chat turn (stream, memory, summary, then its review) goes through each adapter, its
+// answers streamed in that provider's own wire format (Gemini SSE, OpenAI / OpenRouter / openai-compatible chat
+// completions SSE, Anthropic messages SSE) by a mocked fetch: the same system prompts are sent, the same outcome is
 // stored, and the same happens to a fenced answer, a broken review and a stream cut midway. Fake keys only.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ANTHROPIC_KEY, GEMINI_KEY, OPENAI_KEY, OPENROUTER_KEY, mockFetch, stubStorage, type FetchCall } from '../ai/aiTestUtils';
+import { ANTHROPIC_KEY, GEMINI_KEY, OPENAI_KEY, OPENROUTER_KEY, stubStorage, type FetchCall } from '../ai/aiTestUtils';
+import { mockChat } from './chatTestUtils';
 import type { ProviderKind } from '../ai/types';
 import type { ChatContext } from './prompt';
 
@@ -27,9 +28,9 @@ const ctx: ChatContext = {
 const REPLY = "Aww, good luck on Friday! You'll do great, I just know it.";
 const TAIL = {
   mood: 'happy',
-  review: { mistakes: [{ wrong: 'have exam', right: 'have an exam', cat: 'article', kind: 'error', why: 'Cần "an" trước exam.' }], fixed: 'I have an exam on Friday, so nervous.' },
   memory: { notes: [{ kind: 'thread', text: 'exam on Friday, ask how it went', weight: 3 }], summary: 'Nam has an exam on Friday and feels nervous.' },
 };
+const REVIEW = { fixed: 'I have an exam on Friday, so nervous.', mistakes: [{ wrong: 'have exam', right: 'have an exam', cat: 'article', kind: 'error', why: 'Cần "an" trước exam.' }] };
 const WHOLE = `${REPLY}\n@@REVIEW@@\n${JSON.stringify(TAIL)}`;
 const TEXT = 'I have exam on Friday, so nervous';
 
@@ -74,14 +75,14 @@ async function load(kind: ProviderKind) {
 }
 
 /** What one send left in the stores, comparable across providers (ids and times left out). */
-async function turn(kind: ProviderKind, answer: string, cut = false) {
+async function turn(kind: ProviderKind, answer: string, cut = false, found = JSON.stringify(REVIEW)) {
   stubStorage(); // a fresh learner for every turn
   const { send, store } = await load(kind);
-  const calls = mockFetch(() => wire(kind, answer, cut));
+  const { turns: calls, reviews } = mockChat(() => wire(kind, answer, cut), () => wire(kind, found));
   const shown: string[] = [];
   let error: string | null = null;
   try {
-    await send.sendChatMessage(ctx, TEXT, { onReply: (s) => shown.push(s) });
+    await (await send.sendChatMessage(ctx, TEXT, { onReply: (s) => shown.push(s) })).reviewed;
   } catch (e) {
     error = (e as { code?: string }).code ?? 'error';
   }
@@ -89,6 +90,7 @@ async function turn(kind: ProviderKind, answer: string, cut = false) {
   const mem = store.loadChatMemory().people.park;
   return {
     calls,
+    reviews,
     shown: shown[shown.length - 1] ?? '',
     outcome: {
       error,
@@ -118,15 +120,15 @@ afterEach(() => {
 });
 
 describe('the same chat on every provider', () => {
-  it("the answer is one JSON in the provider's own JSON mode: one request, the reply streamed alone, the same stored turn", async () => {
+  it("the answer is one JSON in the provider's own JSON mode: the reply streamed alone, the same stored turn", async () => {
     const json = JSON.stringify({ reply: REPLY, ...TAIL, memory: { ...TAIL.memory, notes: TAIL.memory.notes.map((n) => ({ ref: '', ...n })) }, photo: '' });
     const plainResult = (await turn('gemini', WHOLE)).outcome;
     for (const kind of KINDS) {
       stubStorage();
       const { send } = await load(kind);
-      const calls = mockFetch(() => wire(kind, json));
+      const { turns: calls } = mockChat(() => wire(kind, json), () => wire(kind, JSON.stringify(REVIEW)));
       const shown: string[] = [];
-      await send.sendChatMessage(ctx, TEXT, { onReply: (t) => shown.push(t) });
+      await (await send.sendChatMessage(ctx, TEXT, { onReply: (t) => shown.push(t) })).reviewed;
       expect(calls, kind).toHaveLength(1);
       for (const t of shown) expect(REPLY.startsWith(t), `${kind}: ${t}`).toBe(true);
       expect(shown[shown.length - 1], kind).toBe(REPLY);
@@ -137,11 +139,12 @@ describe('the same chat on every provider', () => {
     }
   });
 
-  it('one request each, the same system prompt, the same stored turn (reply, mood, review, writing note, memory, summary)', async () => {
+  it('one request for the answer and one for the review, the same system prompts, the same stored turn (reply, mood, review, writing note, memory, summary)', async () => {
     const results = [];
     for (const kind of KINDS) results.push({ kind, ...(await turn(kind, WHOLE)) });
     for (const r of results) {
       expect(r.calls, r.kind).toHaveLength(1);
+      expect(r.reviews, r.kind).toHaveLength(1);
       expect(r.shown, r.kind).toBe(REPLY);
     }
     const first = results[0];
@@ -149,7 +152,7 @@ describe('the same chat on every provider', () => {
       error: null,
       them: REPLY,
       mood: 'happy',
-      review: TAIL.review,
+      review: REVIEW,
       notes: [['have an exam']],
       memory: ['thread:3:exam on Friday, ask how it went'],
       summary: 'Nam has an exam on Friday and feels nervous.',
@@ -158,6 +161,7 @@ describe('the same chat on every provider', () => {
     for (const r of results.slice(1)) {
       expect(r.outcome, r.kind).toEqual(first.outcome);
       expect(systemOf(r.kind, r.calls[0]), r.kind).toBe(system);
+      expect(systemOf(r.kind, r.reviews[0]), r.kind).toBe(systemOf(first.kind, first.reviews[0]));
     }
   });
 
@@ -167,21 +171,29 @@ describe('the same chat on every provider', () => {
     for (const kind of KINDS) expect((await turn(kind, fenced)).outcome, kind).toEqual(plainResult);
   });
 
-  it('the JSON begun without the mark is still found; a reply with no review keeps the reply only', async () => {
+  it('the JSON begun without the mark is still found; a reply with nothing after it keeps the reply, and its review is asked for all the same', async () => {
     const plainResult = (await turn('gemini', WHOLE)).outcome;
     for (const kind of KINDS) {
       expect((await turn(kind, `${REPLY}\n${JSON.stringify(TAIL)}`)).outcome, kind).toEqual(plainResult);
       const bare = (await turn(kind, REPLY)).outcome;
-      expect(bare, kind).toEqual({ error: null, them: REPLY, mood: 'neutral', review: null, notes: [], memory: [], summary: null });
+      expect(bare, kind).toEqual({ error: null, them: REPLY, mood: 'neutral', review: REVIEW, notes: [['have an exam']], memory: [], summary: null });
     }
   });
 
-  it('a broken review: the reply kept, no review, no memory, on every provider', async () => {
-    const broken = `${REPLY}\n@@REVIEW@@\n{"mood": "happy", "review": {"mistakes": [{"wrong": "have ex`;
+  it('a fenced review is read; a broken one leaves the turn without a review, on every provider', async () => {
+    const plainResult = (await turn('gemini', WHOLE)).outcome;
+    for (const kind of KINDS) {
+      expect((await turn(kind, WHOLE, false, `Here it is:\n\`\`\`json\n${JSON.stringify(REVIEW)}\n\`\`\``)).outcome, kind).toEqual(plainResult);
+      expect((await turn(kind, WHOLE, false, '{"fixed": "I have an ex')).outcome, kind).toEqual({ ...plainResult, review: null, notes: [] });
+    }
+  });
+
+  it('a broken rest: the reply kept, no memory, on every provider', async () => {
+    const broken = `${REPLY}\n@@REVIEW@@\n{"mood": "happy", "memory": {"notes": [{"kind": "th`;
     for (const kind of KINDS) {
       const r = await turn(kind, broken);
       expect(r.calls, kind).toHaveLength(1);
-      expect(r.outcome, kind).toEqual({ error: null, them: REPLY, mood: 'neutral', review: null, notes: [], memory: [], summary: null });
+      expect(r.outcome, kind).toEqual({ error: null, them: REPLY, mood: 'neutral', review: REVIEW, notes: [['have an exam']], memory: [], summary: null });
     }
   });
 
@@ -189,6 +201,7 @@ describe('the same chat on every provider', () => {
     for (const kind of KINDS) {
       const r = await turn(kind, WHOLE, true);
       expect(r.calls, kind).toHaveLength(1);
+      expect(r.reviews, kind).toHaveLength(0);
       expect(r.outcome, kind).toEqual({ error: 'network', them: null, mood: null, review: null, notes: [], memory: [], summary: null });
     }
   });

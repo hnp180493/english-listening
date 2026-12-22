@@ -1337,7 +1337,12 @@ Details: docs/chat.md.
 **Graded from a talk (2026-12-22, docs/chat.md §19).** An old mistake may come up again in a conversation, and what the learner says there
 counts, without the card being shown:
 
-- used rightly (the AI's word, checked by `oldVerdict`): `recordReview(id, 'good', { ctx: 'practice', enrol: false })`, the same call as a
-  "Được" in Câu trong game: a due card gets one good review, a card not due does not move, a missing card is not made. Never `easy`.
-- made again: `pullCardIn` (`schedule.ts pullInNow`): due now, `lastGrade: 'again'`; interval, ease and lapses stay. Stricter than a miss
-  in practice only in the time (now, not tomorrow). A suspended card stays suspended; a note with no card gets one.
+- used rightly, with the corrected form itself in the learner's message (`oldVerdict` `right`), and that error the only one of the note:
+  `recordReview(id, 'good', { ctx: 'practice', enrol: false })`, the same call as a "Được" in Câu trong game: a due card gets one good
+  review, a card not due does not move, a missing card is not made. Never `easy`. Used rightly by the AI's word alone (`seen`): no grade.
+- made again, the card due: `recordReview(id, 'again', { ctx: 'practice' })`, exactly an ordinary miss there (a lapse once it had been
+  learned: a 40-day card starts again near 10, not at 60 after the next "Được").
+- made again, the card not due yet: `pullCardIn` (`schedule.ts pullInNow`): due now, `lastGrade: 'again'`; interval, ease and lapses stay, as a
+  miss before its time does, only sooner (now, not tomorrow). A suspended card stays suspended; a note with no card gets one, due now, and
+  that one takes no place in the day's `WRITE_ENROL_PER_DAY` (`review.ts writeCardBirths`).
+- one settling a day per note (docs/chat.md §19).

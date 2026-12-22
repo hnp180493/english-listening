@@ -18,7 +18,7 @@ import { useSituations } from '../../core/chat/situationStore';
 import { writingInsight } from '../../core/chat/notes';
 import { useProduced, useWritingNotes } from '../../core/chat/store';
 import { loadLessonProgress } from '../../core/lessons';
-import { addDays, daysBetween, formatDurationVi, useListeningEntries } from '../../core/listening';
+import { addDays, daysBetween, ddmmyyyy, formatDurationVi, useListeningEntries } from '../../core/listening';
 import { hrefFor, navigate, type RouteId } from '../../core/nav';
 import {
   buildReport,
@@ -666,11 +666,6 @@ function PracticeCard({ report }: { report: ProgressReport }) {
   );
 }
 
-function ddmmyyyy(day: string): string {
-  const [y, m, d] = day.split('-');
-  if (getLang() === 'en') return fullDateLabel(new Date(Number(y), Number(m) - 1, Number(d)));
-  return `${d}/${m}/${y}`;
-}
 
 // ───────────────────────── sections without data ─────────────────────────
 

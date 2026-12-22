@@ -1,6 +1,6 @@
 // Nhắn tin on a phone: a long press on a message copies its text (owner, 2026-12-21: "cho chế độ điện thoại thì nhấn
 // im là copy text ở chat đi"). One listener set on the message list; an element that can be copied carries its text in
-// `data-copy` (their bubbles, the learner's, "Câu tự nhiên hơn"). Touch and pen only: with a mouse the text is selected
+// `data-copy` (their bubbles, the learner's, the fixed sentence in the dot's card). Touch and pen only: with a mouse the text is selected
 // and copied the usual way. A press that moves (a scroll) or that the browser cancels copies nothing, and a press on a
 // button inside a bubble (the dot) stays that button's. The tracker here is plain logic over pointer events (tested in
 // longPress.test.ts); useLongPressCopy wires it to React and the clipboard.

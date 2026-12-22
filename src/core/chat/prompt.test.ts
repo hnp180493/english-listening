@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { setActiveLang as setLang } from '../../i18n/lang';
+import { describe, expect, it } from 'vitest';
 import { chatMessages, chatSystem, REVIEW_MARK, sanitizeChatTurn, splitTurn, visibleReply, type ChatContext } from './prompt';
 import { CHAT_MOODS, type ChatMsg } from './types';
 
@@ -18,10 +17,8 @@ const ctx = (over: Partial<ChatContext> = {}): ChatContext => ({
   ...over,
 });
 
-afterEach(() => setLang('vi'));
-
 describe('chat prompt', () => {
-  it('stays in character, PG, never corrects in the reply, and reviews only the last message', () => {
+  it('stays in character, PG, never corrects in the reply, and is not asked to review it', () => {
     const s = chatSystem(ctx());
     expect(s).toContain('You are Lily');
     expect(s).toContain('dog called Pip');
@@ -30,15 +27,12 @@ describe('chat prompt', () => {
     expect(s).toContain('went on a date yesterday');
     expect(s).toContain('PG');
     expect(s).toMatch(/Never correct their English in your reply/);
-    expect(s).toMatch(/LAST message/);
-    expect(s).toContain('Vietnamese');
+    expect(s).not.toMatch(/mistakes"|"fixed"|THE REVIEW/);
     expect(s).not.toContain('PRIVATE');
   });
 
-  it('tells a secret only when the caller passes it, and asks for English explanations in English mode', () => {
+  it('tells a secret only when the caller passes it', () => {
     expect(chatSystem(ctx({ secret: 'Her mom left.' }))).toContain('PRIVATE');
-    setLang('en');
-    expect(chatSystem(ctx())).toContain('"why": plain English');
   });
 
   it('a stranger is a stranger; children are named', () => {
@@ -46,13 +40,12 @@ describe('chat prompt', () => {
     expect(chatSystem(ctx({ relation: 'married', kids: [{ name: 'Mai', gender: 'girl', age: 'toddler' }] }))).toContain('Mai (girl, a toddler)');
   });
 
-  it('asks for one JSON object, the reply first, then the mood and the review', () => {
+  it('asks for one JSON object, the reply first, then the mood', () => {
     const s = chatSystem(ctx());
     expect(s).not.toContain(REVIEW_MARK);
     expect(s).toContain('ONE JSON object');
     expect(s.indexOf('{"reply"')).toBeLessThan(s.indexOf('"mood": one of'));
-    expect(s).toContain('"mood"');
-    expect(s).toContain('word-choice');
+    expect(s).toContain('"mood" is your face while you send your message.');
   });
 
   it('the window alternates roles, starts with the learner and ends with the new message', () => {
@@ -68,57 +61,11 @@ describe('chat prompt', () => {
 });
 
 describe('sanitizeChatTurn', () => {
-  const text = 'I go to park with Pip yesterday';
-  it('keeps mistakes that quote the learner and drops invented or empty ones', () => {
-    const t = sanitizeChatTurn(
-      {
-        reply: 'Aww, how was it?',
-        mood: 'happy',
-        review: {
-          fixed: 'I went to the park with Pip yesterday.',
-          mistakes: [
-            { wrong: 'go', right: 'went', cat: 'tense', kind: 'error', why: 'Hôm qua: dùng quá khứ.' },
-            { wrong: 'to park', right: 'to the park', cat: 'article', kind: 'error', why: 'Cần "the".' },
-            { wrong: 'goed', right: 'went', cat: 'tense', kind: 'error', why: 'không có trong câu' },
-            { wrong: 'Pip', right: 'pip', cat: 'spelling', kind: 'error', why: 'chỉ khác hoa thường' },
-            { wrong: 'go', right: 'went', cat: 'tense', kind: 'error', why: 'trùng' },
-            { wrong: 'yesterday', right: 'yesterday', cat: 'weird', kind: 'odd', why: '' },
-          ],
-        },
-      },
-      text,
-    );
-    expect(t?.reply).toBe('Aww, how was it?');
-    expect(t?.mood).toBe('happy');
-    expect(t?.review.mistakes.map((m) => m.wrong)).toEqual(['go', 'to park']);
-  });
-
-  it('no reply: unusable; an unknown mood is neutral; a missing fix is the text itself', () => {
-    expect(sanitizeChatTurn({ reply: '  ', mood: 'happy', review: {} }, text)).toBeNull();
-    expect(sanitizeChatTurn(null, text)).toBeNull();
-    const t = sanitizeChatTurn({ reply: 'Cool!', mood: 'zzz' }, text);
-    expect(t?.mood).toBe('neutral');
-    expect(t?.review).toEqual({ fixed: text, mistakes: [] });
-  });
-});
-
-describe('the review prompt', () => {
-  it('says spoken questions ("So you want…?") are natural', () => {
-    const ctx = { who: 'cinema', name: 'Zoe', persona: 'x', hearts: 3, relation: 'none', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening', player: { name: 'Nam', gender: null } } as unknown as ChatContext;
-    expect(chatSystem(ctx)).toContain('So you want to get back with Max?');
-    expect(chatSystem(ctx)).toContain('a sentence starting with "And", "But" or "So"');
-    expect(chatSystem(ctx)).toContain('fwb = friend with beer');
-  });
-});
-
-describe('sanitizeChatTurn: a fix that changes the meaning', () => {
-  const said = 'I will come faster';
-  const turn = (fixed: string, right: string) =>
-    sanitizeChatTurn({ reply: 'Please do not rush.', mood: 'sad', review: { fixed, mistakes: [{ wrong: 'I will come faster', right, cat: 'word', kind: 'style', why: 'You mean slower.' }] } }, said);
-  it('drops a mistake the fix does not make, and every mistake when the fix is their own message', () => {
-    expect(turn('I will come faster', "I'll come slower")?.review.mistakes).toEqual([]);
-    expect(turn("I'll come faster", "I'll come slower")?.review.mistakes).toEqual([]);
-    expect(turn("I'll come faster", "I'll come faster")?.review.mistakes.map((m) => m.right)).toEqual(["I'll come faster"]);
+  it('no reply: unusable; an unknown mood is neutral', () => {
+    expect(sanitizeChatTurn({ reply: '  ', mood: 'happy' })).toBeNull();
+    expect(sanitizeChatTurn(null)).toBeNull();
+    expect(sanitizeChatTurn({ reply: 'Aww, how was it?', mood: 'happy' })).toMatchObject({ reply: 'Aww, how was it?', mood: 'happy' });
+    expect(sanitizeChatTurn({ reply: 'Cool!', mood: 'zzz' })?.mood).toBe('neutral');
   });
 });
 

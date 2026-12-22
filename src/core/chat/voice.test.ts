@@ -108,7 +108,7 @@ describe('the flag in an answer', () => {
   const j = (o: object) => JSON.stringify({ reaction: 'none', voice: true, reply: "I'm gonna be a bit late.", mood: 'happy', ...o });
   const read = (text: string, offered = true, photos = false) => {
     const { reply, tail, reaction, voice } = splitTurn(text);
-    return sanitizeChatTurn({ ...(tail ?? {}), reaction, voice, reply }, 'how is it going', [], { wordless: 'react', closing: null, photos, voice: offered });
+    return sanitizeChatTurn({ ...(tail ?? {}), reaction, voice, reply }, { wordless: 'react', closing: null, photos, voice: offered });
   };
 
   it('there, absent, malformed', () => {

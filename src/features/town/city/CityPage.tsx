@@ -408,6 +408,8 @@ export default function CityPage() {
   );
   // nobody texts by themselves meanwhile
   const talkingTo = sheet?.kind === 'talk' ? sheet.id : null;
+  /** A situation is open with an opening to show ("Gợi ý"): its key is listed. */
+  const [hintOn, setHintOn] = useState(false);
   useEffect(() => (talkingTo ? faceTalk(talkingTo) : undefined), [talkingTo]);
   const endTalkStage = useCallback(() => stage.current?.endTalk(), []);
 
@@ -971,7 +973,7 @@ export default function CityPage() {
         subtitle={narrow ? undefined : 'Thành phố cạnh thị trấn. Mỗi người ở đây có một chuyện, và chuyện nào cũng dính tới người bạn đã quen.'}
         help={
           <ShortcutsHelp
-            shared={['replay', 'slow', 'skip']}
+            shared={hintOn ? ['replay', 'slow', 'hint', 'skip'] : ['replay', 'slow', 'skip']}
             aliases={false}
             items={[
               { keys: ['← ↑ ↓ →'], text: 'Đi quanh thành phố (W A S D cũng được)' },
@@ -1349,7 +1351,7 @@ export default function CityPage() {
             free
           >
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
-              <TalkDoor key={talkUp.key} who={talkUp.id} onReward={onReward} onSpeaking={setSpeaking} onEnd={endTalkStage} onClose={closeSheet} ref={talkPanel} />
+              <TalkDoor key={talkUp.key} who={talkUp.id} onReward={onReward} onSpeaking={setSpeaking} onHint={setHintOn} onEnd={endTalkStage} onClose={closeSheet} ref={talkPanel} />
             </Suspense>
           </CitySheet>
         )}

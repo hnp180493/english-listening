@@ -8,13 +8,14 @@ import { ArrowLeft, BookHeart, Mic, SendHorizontal, SmilePlus, Square, Trash2, V
 import { Icon } from '../../components/Icon';
 import { isAiError, type AiErrorCode } from '../../core/ai';
 import { hasError, reviewMatters } from '../../core/chat/notes';
-import { doneInThread, oldMistakeInThread } from '../../core/chat/returningStore';
+import { chanceNow } from '../../core/chat/returning';
+import { chanceUsed, doneInThread, oldChanceInThread } from '../../core/chat/returningStore';
 import { CHAT_UNUSABLE, sendChatMessage } from '../../core/chat/send';
 import type { Reaction } from '../../core/chat/reactions';
 import { spokenText, textMeansOpened, voiceView } from '../../core/chat/voice';
 import { clearChat, dismissWritingNote, openVoices, reactTo, useChatThreads, useWritingNotes } from '../../core/chat/store';
 import { MESSAGE_MAX, threadOf } from '../../core/chat/threads';
-import type { ChatMsg, MistakeCat } from '../../core/chat/types';
+import type { ChatMsg } from '../../core/chat/types';
 import { cityVoice } from '../../core/town/cityVoices';
 import { loadTownLife } from '../../core/town/lifeStore';
 import { loadTownProgress } from '../../core/town/store';
@@ -45,18 +46,7 @@ import { JustShown, VoiceMessage } from './VoiceMessage';
 import { markSilent, useHears, useVoiceMessagesOn, voiceMessagesNow } from './voiceOn';
 import { tl, tr } from '../../i18n';
 import { useLongPressCopy } from './longPress';
-
-/** What one visit to a chat did (the summary shown on leaving it). */
-export interface ChatVisit {
-  who: string;
-  sent: number;
-  /** Messages the AI found something in. */
-  noted: number;
-  /** Notes that became Ôn tập cards. */
-  enrolled: number;
-  /** Kinds of errors noticed, per kind the number of messages. */
-  cats: Partial<Record<MistakeCat, number>>;
-}
+import { visitReview, type ChatVisit } from './visit';
 
 interface Pending {
   text: string;
@@ -98,7 +88,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   const [picking, setPicking] = useState<string | null>(null);
   // "Nhân vật nhớ gì về bạn" (./MemoryView) in place of the messages
   const [showMemory, setShowMemory] = useState(false);
-  const [visit, setVisit] = useState<ChatVisit>(() => ({ who, sent: 0, noted: 0, enrolled: 0, cats: {} }));
+  const [visit, setVisit] = useState<ChatVisit>(() => ({ who, reviews: [] }));
   const endRef = useRef<HTMLDivElement>(null);
   // a long press on a message copies it (phones, ./longPress): "Đã chép" shows for a moment above the box
   const [copied, setCopied] = useState<{ ok: boolean; at: number } | null>(null);
@@ -216,8 +206,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
     if (!built) return;
     // photos only when some provider makes pictures and today's are not used up (docs/chat.md §11)
     // an old mistake may come back, one a conversation (docs/chat.md §19)
-    const old = oldMistakeInThread(who, at);
-    const ctx = { ...built, photos: chatPhotosOn(at), ...(old ? { old } : {}) };
+    const ctx = { ...built, photos: chatPhotosOn(at), ...chanceNow(oldChanceInThread(who, at)) };
     const feeling = moodNow(who, at);
     const turn = { at, rhythm: prefersReducedMotion() ? AT_ONCE : rhythmOf(feeling.mood, feeling.strength) };
     setPending({ text: t, live: '', ...turn });
@@ -233,7 +222,8 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
       onNoText: () => setPending((p) => (p && !p.error ? { ...p, quiet: true } : p)),
     }).then(
       (r) => {
-        if (r.old) doneInThread(who);
+        chanceUsed(who, r.old);
+        void r.reviewed.then((x) => x.old && doneInThread(who));
         // the stored reply is shown by the typing bubble until it has typed it all (TypedText onDone)
         // (no text: nothing to type, the stored message shows the reaction or "Đã xem")
         // (nor for a voice message: it stands there whole)
@@ -245,11 +235,9 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
         }
         // the reply came with a photo: one picture request now, still from this click on "Gửi"
         if (r.them?.photo) void takePhoto(r.them.id, who, name, r.them.photo.desc);
-        setVisit((v) => {
-          const cats = { ...v.cats };
-          if (r.note) for (const c of new Set(r.note.mistakes.filter((m) => m.kind === 'error').map((m) => m.cat))) cats[c] = (cats[c] ?? 0) + 1;
-          return { ...v, sent: v.sent + 1, noted: v.noted + (r.note && hasError(r.note) ? 1 : 0), enrolled: v.enrolled + (r.enrolled ? 1 : 0), cats };
-        });
+        // (its review is on its way: the dot appears when it lands, the summary counts it)
+        const review = visitReview(r.reviewed);
+        setVisit((v) => ({ ...v, reviews: [...v.reviews, review] }));
       },
       (e: unknown) => {
         setPending({ text: t, live: '', ...turn, error: isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE } });
@@ -481,7 +469,7 @@ function TheirBubble({ msg, name, picking, log, onPicking, onReact, children }: 
           className="chat-bubble is-pickable"
           lang="en"
           data-copy={msg.text}
-          // (words selected to copy, by a drag or a long press, are no tap)
+          // (words selected with the mouse are no tap; a long press copies and its click is swallowed: ./longPress)
           onClick={() => window.getSelection()?.isCollapsed !== false && toggle()}
         >
           {msg.text}

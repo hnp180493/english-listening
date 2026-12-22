@@ -35,6 +35,32 @@ describe('the situations', () => {
   });
 });
 
+describe('the clock', () => {
+  // the prompt says what time and day it is; a brief that says so too would fight it
+  const NOW_EN = /\b(this (morning|afternoon|evening)|tonight|noon|midnight|good (morning|evening)|it is (just )?(after|before|past)|today is|it is (mon|tues|wednes|thurs|fri|satur|sun)day)\b/i;
+  const CLOCK = /\b(half past|quarter (past|to)|(ten|twenty|five) past|o'clock|at (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)( fifteen| thirty)?\b(?! dollars))/i;
+  const OTHER_DAY = /tomorrow|saturday|friday|weekend|last one back/i;
+  it('no brief says what time or what day it is now', () => {
+    for (const s of SITUATIONS) {
+      for (const line of [s.brief, s.twist, ...s.steps.map((x) => x.en)].flatMap((t) => t.split(/(?<=[.:;?!])\s/))) {
+        expect(line, s.id).not.toMatch(NOW_EN);
+        if (CLOCK.test(line) && !OTHER_DAY.test(line) && !['st-gianna-1', 'st-gianna-5', 'st-tess-5'].includes(s.id)) expect(line, s.id).toBe('no clock time without its day');
+      }
+      expect(`${s.want} ${s.title}`, s.id).not.toMatch(/sáng nay|trưa nay|chiều nay|tối nay/i);
+    }
+  });
+});
+
+describe('the allergy', () => {
+  const s = situationById('st-gianna-3')!;
+  it('no dish with the sauce is ever called safe, and the safe thing is not done before the anchovies are told', () => {
+    expect(s.brief).toContain('Only the risotto and the bean soup have no fish');
+    expect(s.brief).toMatch(/spaghetti AND in the lasagne: never call either of them safe/);
+    expect(s.steps.find((x) => x.id === 'safe')?.told).toBe('anchov');
+    expect(s.twist).toContain('anchovies');
+  });
+});
+
 describe('one go', () => {
   const s = situationById('st-tess-1')!;
   it('writes it down once, when the last thing is done, with whether a hint was opened', () => {
@@ -43,12 +69,30 @@ describe('one go', () => {
     expect(run.next()?.id).toBe('order');
     expect(run.take(['price'])).toEqual({ done: ['price'], xu: null });
     run.hint();
-    expect(run.take(['order'])).toEqual({ done: ['order', 'price'], xu: null });
+    const sent = run.task();
+    expect(run.take(['order'], sent)).toEqual({ done: ['order', 'price'], xu: null });
     expect(run.task().done).toEqual(['order', 'price']);
     expect(run.take(['order', 'price', 'close'])).toEqual({ done: ['order', 'price', 'close'], xu: 12 });
     run.hint();
     expect(run.take([])).toEqual({ done: ['order', 'price', 'close'], xu: null });
     expect(finish).toHaveBeenCalledTimes(1);
+    expect(finish).toHaveBeenCalledWith('st-tess-1', 3, true);
+  });
+  it('a hint opened while the message that did the thing was on its way is no help to it', () => {
+    const finish = vi.fn(() => 12);
+    const run = situationRun(s, finish);
+    const sent = run.task();
+    run.hint();
+    run.take(['order', 'price', 'close'], sent);
+    expect(finish).toHaveBeenCalledWith('st-tess-1', 3, false);
+  });
+  it('a hint for one thing is none for another that was done instead', () => {
+    const finish = vi.fn(() => 12);
+    const run = situationRun(s, finish);
+    run.hint();
+    const sent = run.task();
+    run.take(['price', 'close'], sent);
+    run.take(['order'], run.task());
     expect(finish).toHaveBeenCalledWith('st-tess-1', 3, true);
   });
 });

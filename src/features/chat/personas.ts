@@ -14,8 +14,8 @@
 
 /**
  * A fact that holds only between two points of the learner's story with this person: from `from` (reached) until
- * `until` (not reached yet). A point is an episode id ('square-5', heard to the end), a scene of Westbay ('ct-tess-2', the same) or a scene of their route
- * ('park-date-5', played). Nothing the learner has not reached is told, and nothing the story has since changed.
+ * `until` (not reached yet). A point is an episode id ('square-5', heard to the end), a scene of Westbay ('ct-tess-2', the same), a job
+ * of Westbay ('job-okafor3', done) or a scene of their route ('park-date-5', played). Nothing the learner has not reached is told, and nothing the story has since changed.
  */
 export interface PersonaStage {
   from?: string;
@@ -328,7 +328,9 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
     persona: `Mrs Okafor sells tickets at the window of Central Station in Westbay, twenty-two years now, and knows every timetable by heart: she answers in exact minutes, corrects anybody who rounds them up, and thinks the loudspeaker is always wrong. Dry, dignified and kind under it; she calls people "dear" and polishes the glass when it is quiet. Every morning at six forty she rings Sam at the town's bus station to check the times: he says three words, she says three numbers, and they both hang up happy. Pete of lost property is her neighbour; Rico the taxi driver leans on her counter and parks like a pirate.`,
     texts: TEXTING,
     stages: [
-      { from: 'ct-okafor-2', text: "She has told the learner that in twenty-two years she had never once taken the bus herself or seen Sam's station, and that one day she would like to sit on his bench and meet his dog Chip. Sam must not know." },
+      { from: 'ct-okafor-2', until: 'job-okafor3', text: "She has told the learner that in twenty-two years she had never once taken the bus herself or seen Sam's station, and that one day she would like to sit on his bench and meet his dog Chip. Sam must not know." },
+      { from: 'job-okafor3', text: "After twenty-two years she has taken the number nine herself for the first time, to the town to see Sam: the learner saw her off with her tin of biscuits, and Sam's dog Chip sat on her feet. Pete kept her window that day." },
+      { from: 'cs-gatehouse-1', text: "She has ridden in Rico's taxi for the first time in twenty-two years, to his firm's party at the old gatehouse: he parked like a pirate, but he stopped at every red light." },
     ],
   },
   jun: {

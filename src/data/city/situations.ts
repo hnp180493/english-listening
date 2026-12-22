@@ -5,7 +5,10 @@
 // inventory. A new situation = one entry; its ids never change once shipped (KEYS.situations keeps them).
 //
 // Facts follow the city's own (docs/city.md): the number nine costs four dollars eighty return and takes forty minutes, the
-// last one back leaves at ten fifteen, Jun asks thirty for a battery, Gianna has not closed on a Friday in twenty years.
+// last one back leaves at ten fifteen, Rico's taxis stand outside the station, Jun asks thirty for a battery, Gianna has not closed on a Friday in twenty years.
+//
+// A situation can be opened at any hour of the game, and the prompt says which: so no brief says what time or what day it is now
+// (./situations.test.ts), only how long from now, or a time on another day.
 
 export interface SituationStep {
   /** Short and stable: what the model names when it is done. */
@@ -14,6 +17,8 @@ export interface SituationStep {
   vi: string;
   /** When it is done, for the model. */
   en: string;
+  /** Not done before the person has said this word (core/chat/task). */
+  told?: string;
   /** How the learner could begin it ("Gợi ý"): an opening, never the whole line. */
   open: string;
 }
@@ -46,7 +51,7 @@ export const SITUATIONS: readonly Situation[] = [
       { id: 'price', vi: 'Hỏi giá', en: 'they have asked how much it is', open: 'How much is…' },
       { id: 'close', vi: 'Hỏi mấy giờ xe đóng', en: 'they have asked what time the cart closes', open: 'What time do you…' },
     ],
-    brief: 'They are a customer at your cart this morning. A small coffee is three fifty, a medium four, a large four fifty. The cart is open from six till three in the afternoon.',
+    brief: 'They are a customer at your cart. A small coffee is three fifty, a medium four, a large four fifty. You are closing in about an hour today.',
     twist: 'You have just run out of small cups; there are only medium and large ones left.',
   },
   {
@@ -60,7 +65,7 @@ export const SITUATIONS: readonly Situation[] = [
       { id: 'choice', vi: 'Hỏi có loại sữa nào khác', en: 'they have asked what other milk (or drink without milk) you have', open: 'Do you have any other…' },
       { id: 'order', vi: 'Gọi một ly không đường', en: 'they have ordered a drink they can have, without sugar', open: "I'll have a…, no…" },
     ],
-    brief: 'They are a customer at your cart. You have regular milk, oat milk and almond milk, black coffee and three kinds of tea. You put a spoon of sugar in the oat latte unless somebody says not to.',
+    brief: 'They are a customer at your cart. You have regular milk, oat milk and almond milk, black coffee and three kinds of tea. You put a spoon of sugar in every latte unless somebody says not to.',
     twist: 'The oat milk everybody asks for ran out ten minutes ago; almond is all you have that is not cow\'s milk.',
   },
   {
@@ -72,10 +77,10 @@ export const SITUATIONS: readonly Situation[] = [
     steps: [
       { id: 'order', vi: 'Gọi ít nhất ba ly khác nhau', en: 'they have ordered at least three drinks that are not all the same, clearly enough for you to make them', open: 'I need a few drinks: one…, one… and…' },
       { id: 'carry', vi: 'Xin thứ gì đó để xách', en: 'they have asked for something to carry the cups in', open: 'Do you have something to…' },
-      { id: 'pay', vi: 'Thống nhất cách trả tiền', en: 'the two of you have agreed how they will pay, after they learned that the card machine is down', open: 'Is it all right if I pay…' },
+      { id: 'pay', vi: 'Trả tiền', en: 'the two of you have agreed how they will pay, after they learned that the card machine is down', open: 'Can I pay…' },
     ],
     brief: 'They are a customer buying for a group. Everything in medium is four dollars. You can hold up to four cups in a cardboard carrier; you have to be asked. You read a big order back to check it, and you get one drink wrong when you do.',
-    twist: 'The card machine is down this morning. You take cash, or you trust them to pay tomorrow if they ask nicely; there is a cash machine inside the station.',
+    twist: 'The card machine is down today. You take cash, or you trust them to pay tomorrow if they ask nicely; there is a cash machine inside the station.',
   },
   {
     id: 'st-tess-4',
@@ -100,10 +105,10 @@ export const SITUATIONS: readonly Situation[] = [
     steps: [
       { id: 'order', vi: 'Đặt mười hai ly cho 8 giờ 30 sáng mai', en: 'they have ordered coffee for tomorrow morning and said how many and for what time', open: "I'd like to place an order for…" },
       { id: 'deal', vi: 'Xin giá tốt hơn', en: 'they have asked for a better price for so many', open: 'Is there any chance of…' },
-      { id: 'get', vi: 'Tính xong cách đưa cà phê tới nơi', en: 'the two of you have settled how the coffee gets to their meeting, after they learned you cannot bring it', open: 'What if we…' },
+      { id: 'get', vi: 'Chốt giờ và chỗ nhận cà phê', en: 'the two of you have settled how the coffee gets to their meeting, after they learned you cannot bring it', open: 'How can we get…' },
     ],
     brief: 'They come to order for a meeting tomorrow. A medium is four dollars. You can go down to three fifty each for ten or more, but you make them work for it. You want to know what kinds of drinks, and half of it paid today.',
-    twist: 'You cannot leave the cart at half past eight: that is when the big train comes in. Somebody has to fetch it, or it has to be ready earlier.',
+    twist: 'You cannot leave the cart tomorrow at half past eight: that is when the big train comes in. Somebody has to fetch it, or it has to be ready earlier.',
   },
 
   // ── Mrs Okafor, the ticket office of Central Station ──
@@ -112,14 +117,14 @@ export const SITUATIONS: readonly Situation[] = [
     who: 'okafor',
     level: 1,
     title: 'Vé khứ hồi về thị trấn',
-    want: 'Bạn muốn về thị trấn chiều nay rồi tối quay lại Westbay.',
+    want: 'Bạn muốn về thị trấn một chuyến rồi quay lại Westbay trong ngày.',
     steps: [
       { id: 'ticket', vi: 'Mua một vé khứ hồi về thị trấn', en: 'they have asked for a return ticket to the town', open: "I'd like a return…" },
       { id: 'when', vi: 'Hỏi chuyến tới chạy mấy giờ', en: 'they have asked when the next bus leaves', open: 'When does the next…' },
       { id: 'stand', vi: 'Hỏi xe đậu ở bến số mấy', en: 'they have asked which stand (or where) the bus leaves from', open: 'Which stand…' },
     ],
-    brief: 'They are at your ticket window. The number nine to the town: four eighty return, forty minutes, from stand four, at twenty past two, ten past three and five past four. The last one to the town leaves at ten fifteen at night. It is just after two now.',
-    twist: 'The twenty past two is full: a school trip. They can only get on the ten past three.',
+    brief: 'They are at your ticket window. The number nine to the town: four eighty return, forty minutes, from stand four. The next one leaves in exactly eleven minutes, the one after it in sixty-one. The last one back leaves at ten fifteen.',
+    twist: 'The next one is full: a school trip. They can only get on the one after it.',
   },
   {
     id: 'st-okafor-2',
@@ -133,7 +138,7 @@ export const SITUATIONS: readonly Situation[] = [
       { id: 'check', vi: 'Nói lại đường đi để chắc là hiểu đúng', en: 'they have said the way back to you in their own words, and it was right', open: 'So I go…, then…' },
     ],
     brief: 'They ask you for directions. On foot to the harbour: out of the main door, left, straight down Station Road to the old market, right at the fountain, then along Bay Street with the sea on your right: twenty-five minutes. By bus: number two from stand one, twelve minutes. You give numbers for everything, and you correct them if they repeat it wrong.',
-    twist: 'The number two is not running today: they are mending the road. So it is on foot, or a taxi, and you would not get into Rico\'s.',
+    twist: 'The number two is not running today: they are mending the road. So it is on foot, or a taxi from the rank outside.',
   },
   {
     id: 'st-okafor-3',
@@ -146,7 +151,7 @@ export const SITUATIONS: readonly Situation[] = [
       { id: 'valid', vi: 'Hỏi vé này còn dùng được không', en: 'they have asked whether the ticket is still good for a later bus', open: 'Can I still use…' },
       { id: 'next', vi: 'Hỏi và chọn chuyến sau', en: 'they have asked about the next one and said which bus they will take', open: "What's the next… Then I'll take…" },
     ],
-    brief: 'They come to your window out of breath. The next buses to the town are at ten past three and five past four, from stand four. You always say how many seconds they missed it by.',
+    brief: 'They come to your window out of breath. The next buses to the town leave in exactly forty-nine minutes and in a hundred and four, from stand four. You always say how many seconds they missed it by.',
     twist: 'Their ticket was a cheap one, for that bus only. Changing it costs a dollar fifty, unless they give you a good reason; you are softer than you look.',
   },
   {
@@ -160,7 +165,7 @@ export const SITUATIONS: readonly Situation[] = [
       { id: 'why', vi: 'Giải thích vì sao', en: 'they have given a reason why they cannot travel', open: "I can't go because…" },
       { id: 'settle', vi: 'Chốt cách giải quyết hợp với bạn', en: 'the two of you have agreed on one way: some money back, another date, or a voucher', open: 'In that case, could I…' },
     ],
-    brief: 'They hold a return ticket to the town for this Saturday, four eighty. You ask for the reason because there is a box for it on the form. You may give another date for free, a voucher for the whole price, or half the money back.',
+    brief: 'They hold a return ticket to the town for the coming weekend, four eighty. You ask for the reason because there is a box for it on the form. You may give another date for free, a voucher for the whole price, or half the money back.',
     twist: 'The rule for a weekend ticket is no full refund, whatever the reason. You did not write the rule, but you keep it.',
   },
   {
@@ -172,9 +177,9 @@ export const SITUATIONS: readonly Situation[] = [
     steps: [
       { id: 'happened', vi: 'Kể xe trễ thế nào', en: 'they have told you which bus was late and by how much, or when it should have come and when it did', open: 'I was on the… It was supposed to…' },
       { id: 'cost', vi: 'Nói vì vậy bạn lỡ mất gì', en: 'they have said what they missed or lost because of it', open: 'Because of that, I…' },
-      { id: 'ask', vi: 'Đòi một điều cụ thể', en: 'they have asked for one definite thing (money back, a free ticket, a letter, an apology in writing) and heard your answer to it', open: 'I think it would be fair to…' },
+      { id: 'ask', vi: 'Đề nghị một điều cụ thể', en: 'they have asked for one definite thing (money back, a free ticket, a letter, an apology in writing), whatever you answer', open: 'I think it would be fair to…' },
     ],
-    brief: 'They come to complain about the number nine this morning. By your book it was thirty-seven minutes late: a tree on the road at Old Bridge. You can give a free return ticket or write them a letter that says the bus was late; money back only from head office, by form, in three weeks.',
+    brief: 'They come to complain about the number nine they came on today. By your book it was thirty-seven minutes late: a tree on the road at Old Bridge. You can give a free return ticket or write them a letter that says the bus was late; money back only from head office, by form, in three weeks.',
     twist: 'The rule pays nothing under an hour, and you do not like hearing that your buses are late: you correct every number they give. If they stay polite and firm you find a way.',
   },
 
@@ -216,7 +221,7 @@ export const SITUATIONS: readonly Situation[] = [
     steps: [
       { id: 'happened', vi: 'Kể chuyện gì đã xảy ra, từ lúc nào', en: 'they have told you it fell in water and when', open: 'Last night I dropped…' },
       { id: 'tried', vi: 'Nói bạn đã thử làm gì', en: 'they have told you what they did with it since (charged it, turned it on, put it in rice, nothing)', open: 'I tried to…' },
-      { id: 'photos', vi: 'Nhờ cứu ảnh trước đã', en: 'they have told you the photos matter most and asked you to save them', open: 'The most important thing is…' },
+      { id: 'decide', vi: 'Nói bạn muốn Jun làm gì', en: 'they have said which of the two you should do first, the phone or the photos, after hearing that they cannot count on both', open: 'OK, then please…' },
     ],
     brief: 'They bring a dead phone. You need to know: fresh water or sea, how long, and whether they charged it afterwards. Drying it costs ten dollars, the photos twenty more. You say honestly what the chances are: about half.',
     twist: 'If you try to bring the phone back first you may lose the photos; if you take the photos first the phone is finished. You will not choose for them.',
@@ -260,7 +265,7 @@ export const SITUATIONS: readonly Situation[] = [
     steps: [
       { id: 'book', vi: 'Xin đặt bàn: mấy người, tối nào', en: 'they have asked to book a table and said for how many people and which evening', open: "I'd like to book a table for…" },
       { id: 'time', vi: 'Chốt giờ', en: 'the two of you have agreed on a time', open: 'Could we come at…' },
-      { id: 'name', vi: 'Để lại tên', en: 'they have given a name for the booking', open: "It's under…" },
+      { id: 'name', vi: 'Để lại tên', en: 'they have given a name for the booking', open: 'Can you put it under…' },
     ],
     brief: 'They want a table. You write bookings in a big red book and you ask for the number of people, the time and a name. A table is theirs for two hours. You tell them what they will be eating before they can choose.',
     twist: 'Saturday at seven is full. You have a table at six, or one at half past eight.',
@@ -273,10 +278,10 @@ export const SITUATIONS: readonly Situation[] = [
     want: 'Bạn ngồi vào bàn, đói meo, và chưa biết món nào là món nào.',
     steps: [
       { id: 'ask', vi: 'Hỏi một món có gì trong đó', en: 'they have asked what is in a dish (or what a dish is)', open: "What's in the…" },
-      { id: 'order', vi: 'Gọi một món', en: 'they have ordered a dish that you do have tonight', open: "I'll have the…" },
+      { id: 'order', vi: 'Gọi một món', en: 'they have ordered a dish that you still have', open: "I'll have the…" },
       { id: 'drink', vi: 'Gọi đồ uống', en: 'they have ordered something to drink', open: 'And could I get…' },
     ],
-    brief: 'They sit at a table in your restaurant. Tonight: saffron risotto, lasagne, spaghetti with tomato and basil, grilled fish, bean soup. Main dishes are fourteen dollars. Drinks: water, lemonade, red or white wine. You recommend, loudly.',
+    brief: 'They sit at a table in your restaurant. On the menu: saffron risotto, lasagne, spaghetti with tomato and basil, grilled fish, bean soup. Main dishes are fourteen dollars. Drinks: water, lemonade, red or white wine. You recommend, loudly.',
     twist: 'Whatever dish they order first is finished: the last plate just went to table nine. You are sorry for about one second and then sell them another.',
   },
   {
@@ -287,11 +292,11 @@ export const SITUATIONS: readonly Situation[] = [
     want: 'Bạn dị ứng hải sản nặng, chỉ một chút cũng không được. Hỏi cho chắc rồi mới gọi món.',
     steps: [
       { id: 'tell', vi: 'Nói bạn dị ứng gì, nặng thế nào', en: 'they have told you they are allergic to seafood (or fish) and that it is serious', open: "I'm allergic to…" },
-      { id: 'safe', vi: 'Hỏi món nào ăn được', en: 'they have asked which dishes are safe for them', open: 'Which dishes…' },
+      { id: 'safe', vi: 'Hỏi món nào ăn được', en: 'they have asked which dishes are safe for them, and you have told them about the anchovies', told: 'anchov', open: 'Which dishes…' },
       { id: 'careful', vi: 'Nhờ bếp cẩn thận', en: 'they have asked the kitchen to take care: a clean pan, no sauce with fish, or to check', open: 'Could you make sure…' },
     ],
-    brief: 'They sit at a table in your restaurant. Tonight: saffron risotto, lasagne, spaghetti with tomato, grilled fish, bean soup. The bean soup and the lasagne have no fish in them. You take food seriously and you ask what happens to them if they eat it.',
-    twist: 'The tomato sauce has anchovies in it, a small fish nobody tastes; it is your secret. You remember it only when they ask about that dish or ask you to check.',
+    brief: 'They sit at a table in your restaurant. On the menu: saffron risotto, bean soup, lasagne, spaghetti with tomato, grilled fish. Only the risotto and the bean soup have no fish or seafood in them. You make one tomato sauce, with anchovies in it, and it is in the spaghetti AND in the lasagne: never call either of them safe, not even for a moment. You take food seriously and you ask what happens to them if they eat it.',
+    twist: 'Nobody knows about the anchovies, a small fish nobody tastes: they are the secret of your sauce. The moment they speak of an allergy, or ask what is safe, you tell them, the word "anchovies" and both dishes, however little you like giving the secret away.',
   },
   {
     id: 'st-gianna-4',
@@ -304,7 +309,7 @@ export const SITUATIONS: readonly Situation[] = [
       { id: 'wrong', vi: 'Nói đây không phải món bạn gọi', en: 'they have told you it is not the dish they ordered, and what they ordered', open: 'And this isn\'t what… I ordered…' },
       { id: 'want', vi: 'Nói bạn muốn giải quyết thế nào', en: 'they have said what they would like you to do about it', open: 'Could I please have…' },
     ],
-    brief: 'They are eating in your restaurant and call you over. On the table is spaghetti with tomato. It is Friday, every table is full and the kitchen is loud. You make it right in the end, always, and then you bring too much.',
+    brief: 'They are eating in your restaurant and call you over. On the table is spaghetti with tomato. Every table is full and the kitchen is loud. You make it right in the end, always, and then you bring too much.',
     twist: 'Nobody has sent a plate back in twenty years and you take it to heart: at first you say it was hot when it left the kitchen. A kind but clear word turns you round at once.',
   },
   {

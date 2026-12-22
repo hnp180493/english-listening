@@ -6,7 +6,7 @@ cũng như rèn luyện".
 
 The learner texts the town's residents (and a Westbay partner) in English through their own AI key (Cài đặt → Trợ lý
 AI, any provider since 2026-12-06). The person answers in character, the words appearing as they are written
-(streamed); in the same request the AI reviews the learner's message quietly. The mistakes become learner data, Ôn tập
+(streamed); then a second request reviews the learner's message quietly. The mistakes become learner data, Ôn tập
 cards and suggestions. AI is an add-on: without a key the chat is not shown at all, and nothing else changes anywhere.
 
 ## 1. Where it is
@@ -30,16 +30,16 @@ shows the one line pointing to Cài đặt AI.
 - Not in the street prompt beside a resident (the row there already has "Hẹn hò" and "Tặng quà"; the owner hates
   clutter). Possible later.
 
-## 2. One streamed request per message (`core/chat/send.ts`)
+## 2. Two requests per message: the answer, then the review (`core/chat/send.ts`, `core/chat/review.ts`)
 
-Each "Gửi" is ONE call: `aiStream` (core/ai, every provider), `retries: 0`, no repair round. The whole answer is one JSON
+**The answer** is one call: `aiStream` (core/ai, every provider), `retries: 0`, no repair round. It is one JSON
 object in the provider's JSON mode (`CHAT_SCHEMA`, since 2026-12-15; before that free text, a line `@@REVIEW@@` and a JSON,
-still read when a server ignores the JSON mode): `reaction`, `reply`, `mood`, `forgive`, `review`, `memory`, `photo`, in that
+still read when a server ignores the JSON mode): `reaction`, `reply`, `mood`, `forgive`, `memory`, `photo`, in that
 order, so the message streams first and shows as it arrives (`streamedReply`); typing dots until the first word.
 The bubble types the text out at a reading pace (`TypedText`: 45 characters a second, faster when it
 falls far behind; owner, 2026-12-06: "chữ hiện dần cho dễ thấy"), since Gemini sends a short reply in one or two
-pieces; purely the display, shown at once under reduced motion (Windows "Show animations" off). When the stream ends `splitTurn` reads the rest: missing or broken, the reply is kept and the review
-dropped quietly (no second request). No message at all is an error with "Thử lại" (the learner's click), and nothing
+pieces; purely the display, shown at once under reduced motion (Windows "Show animations" off). When the stream ends `splitTurn` reads the rest: missing or broken, the reply is kept and the rest
+dropped quietly (not asked again). No message at all is an error with "Thử lại" (the learner's click), and nothing
 is stored; so is a stream that breaks midway. Nothing runs on a timer or in a loop; nothing is
 prefetched. While a reply is pending the send button is off.
 
@@ -74,7 +74,30 @@ The model gets (`core/chat/prompt.ts chatSystem`, English):
   exists only on the extra sheets (`SHEET2_MOODS`, `SHEET3_MOODS`, heroines only), so it is not in `CHAT_MOODS`; adding
   them is the owner's call, nothing was drawn. No new data source: the Sổ tay facts and recent events already in the prompt are the only evidence. Not
   tried against a live model;
-- the review rules: only the LAST message, up to 5 mistakes, `wrong` copied from the message, `kind` error / style,
+**The review is a request of its own (owner, 2026-12-22: "tách phần soi lỗi thành request riêng đi").** On Azure's
+gpt-4o-mini the one answer that also played the person came back with `mistakes: []` for a message with a plain mistake
+("between boy and girl"): a small model kept the character and skipped the checking. Now, once the answer has come and both messages are
+kept, `reviewMessage` asks with a prompt that has only that job (`core/chat/reviewPrompt.ts reviewSystem`), temperature 0, and the last
+`REVIEW_BEFORE` (6) messages only to understand by; no persona, no memory. `fixed` comes before `mistakes` in the shape,
+so the model writes the message out put right before it says what was wrong. The answer's prompt lost the review's rules, so
+the tokens grow little; the REQUESTS double, which is what a free key counts. Same provider and model as the answer. What follows from it:
+
+- nothing waits for it: the box is open again as soon as the answer is there, and the dot appears on the message when the
+  review lands (`threads.ts withReview`; the merge keeps the review from whichever copy has it, so a machine that got the
+  message first does not take it off again);
+- an answer that failed is never reviewed; a message of one word ("ok", "haha", an emoji) is not either (`worthReviewing`);
+- one that fails (quota, a broken JSON) is not asked again and shows no error in the chat; the summary on leaving says how many messages were not
+  looked at instead of counting them as clean (`features/chat/visit.ts`), and counts late ones as they land;
+- leaving the chat does not stop it: it belongs to the "Gửi" already pressed.
+
+The same request also judges the two other things there are to judge about a message: what it got done in a situation (§18) and an old
+mistake (§19); each adds a section and a key only when there is one.
+
+Not tried against a live model: whether gpt-4o-mini now finds that mistake is not known.
+
+Its rules:
+
+- only the NEWEST message, up to 5 mistakes, `wrong` copied from the message, `kind` error / style,
   ignore capitals, a missing full stop or question mark, emoji, names and texting shortcuts, keep their pronouns and
   never fix correct English on a guess at what they meant (below), `why` one short line in the interface
   language (Vietnamese, English in English mode), `fixed` = the whole message as a person would text it.
@@ -82,12 +105,12 @@ The model gets (`core/chat/prompt.ts chatSystem`, English):
 The conversation sent is the last `WINDOW_MSGS` (24) messages, each clipped to 400 characters, roles alternating and
 starting with the learner; the new message is capped at `MESSAGE_MAX` (300) characters.
 
-After the reply: `{ mood, forgive, review: { mistakes: [{ wrong, right, cat, kind, why }], fixed }, memory, photo }`. `mood` is
+After the reply: `{ mood, forgive, memory, photo }`; the review: `{ fixed, mistakes: [{ wrong, right, cat, kind, why }] }`. `mood` is
 one of the portraits' own faces (`features/town/portraitSheet PortraitMood`): the chat adds no mood type. `cat` is one
 of `MISTAKE_CATS`: tense, agreement, article, plural, preposition, word-choice, word-order, missing-word, spelling,
 naturalness, grammar.
 
-`sanitizeChatTurn` keeps a mistake only when its `wrong` really occurs in the learner's message (case and punctuation
+`sanitizeReview` keeps a mistake only when its `wrong` really occurs in the learner's message (case and punctuation
 aside), drops mistakes that change nothing and duplicates, makes an unknown mood 'neutral', and uses the message itself
 when there is no fix.
 
@@ -255,7 +278,7 @@ Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng
   quyết trong 1 request"): the prompt was one for every provider, but the answer's shape (reply + `@@REVIEW@@` + JSON)
   was kept by the prompt alone, and Claude Haiku 5.5 answered bare (no review, no dots, no mood). An answer is now ONE
   JSON object in the provider's own JSON mode (`CHAT_SCHEMA`: reaction (§14, since 2026-12-22), reply, mood, review, memory, photo; every key required so
-  OpenAI strict mode holds the order), still one request: the reply comes first and streams as it is written
+  OpenAI strict mode holds the order), one request (until 2026-12-22 with the review in it, §2): the reply comes first and streams as it is written
   (`streamedReply` reads the half-written string). A free-text answer (a server that ignores JSON mode, older
   answers) is still read the old way (`splitTurn`). The text a partner writes first keeps the old plain shape.
 - The end of a stream is one rule in every adapter: without its end signal (Gemini `finishReason`, OpenAI-style
@@ -266,11 +289,11 @@ Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng
   after it, a JSON begun without the mark, no review at all: all land on the same message and the same review.
 - `core/chat/providers.test.ts` runs one chat turn (stream, review, writing note, memory, summary) through Gemini,
   OpenAI, Anthropic, OpenRouter and openai-compatible, each streamed in its own wire format by a mocked fetch: one
-  request each, the same system prompt sent, the same stored turn; the same for a fenced answer, a missing mark, a
-  broken review and a cut stream.
+  request for the answer and one for the review, the same system prompts sent, the same stored turn; the same for a fenced
+  answer, a missing mark, a broken review and a cut stream.
 - Every provider was tested with mocks only, never a real key. Known ways a real one may still differ: a small local
-  model (Ollama, LM Studio) may ignore the format (no mark, prose instead of JSON): the reply is kept, the review and
-  memory are lost for that turn; reasoning models (some OpenAI / OpenRouter ones) may spend tokens thinking and answer
+  model (Ollama, LM Studio) may ignore the format (no mark, prose instead of JSON): the reply is kept, the
+  memory is lost for that turn, and so is the review when its own answer is prose; reasoning models (some OpenAI / OpenRouter ones) may spend tokens thinking and answer
   slower; Gemini sends a short reply in one or two pieces (the typewriter hides it), OpenAI and Claude in many; a model
   may write notes or the summary in a different style or language than asked.
 
@@ -439,7 +462,7 @@ AI có thể kết thúc luôn cuộc trò chuyện mà không cần trả lời
 they are content of the chat, as in the bubbles (the design system's "no emoji as icons" is about the app's own controls; the button
 that opens the row is a lucide icon). A chip sits on the lower corner of the bubble.
 
-**The learner reacts:** a tap on a person's bubble opens the row (`features/chat/Reactions.tsx`; a long press still selects words to copy); with a mouse or
+**The learner reacts:** a tap on a person's bubble opens the row (`features/chat/Reactions.tsx`; on a phone a long press copies the text instead, §3); with a mouse or
 the keyboard also the small button beside it (seen on hover and focus). Arrows move, Enter picks, Esc closes only the row. The one
 that is on takes it off. It is only stored: NO AI request. The next message's request tells it (`reactionLines`: "Nam put ❤️ on
 your text …, since their last message"), once, with the first message after it, and the person may pick it up or not.
@@ -480,7 +503,7 @@ followed from a reply: the mood of the texts reads it as an answer (`upset.ts th
 The review, the writing note and its card, the memory, `forgive` and the partner's schedule run as with a text. The next request
 shows the emoji as their turn (so two messages of the learner are not read as one); after a silence the prompt says it.
 
-On the screen: as soon as the stream says no text follows, the dots go and the chip is there, before the review has come. "Đã xem"
+On the screen: as soon as the stream says no text follows, the dots go and the chip is there, before the rest has come. "Đã xem"
 stands under the learner's last message only when they gave neither text nor reaction: without it a silence looks like a lost
 answer. The chip has a label ("Lily đã thả tim").
 
@@ -575,8 +598,8 @@ heard); she has it when she texts too. A stage about a shared home is told only 
 break-up, so an ex would hear it for ever). Without an AI nothing of this shows anywhere.
 
 **The panel** (`features/chat/TalkPanel.tsx`, its steps in `talk.ts`): only the last exchange. Her answer is spoken as soon as the
-stream has closed it (`onSaid`), before the review has come; its words wait behind "Hiện chữ", and each new answer is hidden
-again. The mic only fills the box. One "Gửi" = one request; nothing runs by itself; an answer that arrives while the page is
+stream has closed it (`onSaid`), before the rest has come; its words wait behind "Hiện chữ", and each new answer is hidden
+again. The mic only fills the box. One "Gửi" = one answer and the review of the line (§2); nothing runs by itself; an answer that arrives while the page is
 hidden is not spoken. X, Esc or leaving the page stops the voice and lets her go. "Thử lại" keeps what was typed meanwhile. Esc in the box with a
 line half written only leaves the box. After a goodbye there is a "Kết thúc" button; nothing closes by itself. On a phone the sheet is as tall as what it
 holds, so the two stand in sight above it; "Xem lại" may fill the stage. While a talk is open nobody texts by themselves
@@ -590,8 +613,9 @@ explainer says so, and that being understood by the mic does not mean good pronu
 
 **Closing** shows "Xem lại cuộc nói chuyện" when a line of this talk got a correction (each with its fix and reason, "Bỏ lỗi này" as in
 the chat); otherwise it just closes. No score. A turn still on its way (`talkAsk.ts`): before the first word of the answer
-has come it is given up and leaves nothing; after it (it is paid for) it finishes unseen and leaves the memory, the note and
-the mood; its line joins "Xem lại" when that is open. Closing never makes a request.
+has come it is given up and leaves nothing; after it (it is paid for) it finishes unseen, its review after it, and leaves the memory, the note and
+the mood (a situation: the note and the ticks, §18). A review that lands late joins "Xem lại" when that is open; when the talk just closed (nothing had been found yet) its
+sentence is only in Câu trong game. Closing itself asks for nothing: these belong to the "Gửi" already pressed.
 
 **No xu, no friendship points.** The mood does change: a talk has no thread to read it from, so an answer that shows her hurt or
 cross leaves a note of kind `talk` in `town-mood` (`noteTalk`; no new key), read together with the anger of the texts
@@ -605,15 +629,18 @@ Edge: `node scripts/talk-run.mjs <folder>` (pictures; `--flags early,partner,fla
 ## 17. What the learner produced, counted per day (`chat-days`, `core/chat/produced.ts`, 2026-12-22)
 
 The threads keep their last messages and `writing-notes` its newest 400, so neither can say how last month went. `chat-days` counts,
-per browser and local day: turns by text and turns face to face, how many of them were `judged` (the review came), `bad` (at least
-one mistake of kind `error`), `off` (of those, dropped by the learner), the words, and the errors per `MistakeCat` (`catsOff`: those in
-dropped notes). One write per answered message, in `sendChatMessage`, so Nhắn tin and the talk share it; a message nobody
-answered (an error, given up before the first word) is not counted.
+per browser and local day and for texting and face to face apart: turns (`n`), how many of them were `judged`, `bad` (at least
+one mistake of kind `error`), the English words, and per `MistakeCat` the turns with such an error (two of a kind in one message
+are one). A message nobody answered (an error, given up before the first word) is not counted.
 
-- A review that is missing or broken is **no verdict**: the turn counts in `n` and not in `judged`, and a rate is over `judged`.
-- "Bỏ lỗi này" raises `off` / `catsOff` on the note's day (counts only grow, which is what makes the merge exact);
-  `producedDays` subtracts, never below zero. Dropped on two machines before they synced: taken off twice.
-- Merge: max per browser, day and field; a total is the sum over browsers (as `progress-history`).
+- **Counted when it is answered, judged when its review comes** (§2). A review that failed, was not asked for (one word), or says
+  nothing about the message is **no verdict**, never a clean turn (`reviewPrompt.ts saysSomething`: no list, a list whose entries are
+  all broken or misquote the message, or an empty list beside a rewrite with other words). Nor is a message that is not
+  English (`speaksEnglish`: Vietnamese or an emoji; a guess by its letters, a word like "phở" in an English line is fine). A
+  rate is over `judged`.
+- "Bỏ lỗi này" takes the note's turn off again, by note id (`drop`, a set: dismissed on two machines = once), and only when that note was
+  counted: the note itself says on which day (`WritingNote.counted`); one from before the count takes nothing off.
+- Merge: max per browser, day and field, a union of the dismissed; a total is the sum over browsers (as `progress-history`).
 - "Xóa lịch sử" keeps it, as it keeps `progress-history` and `town-ear`; "Xóa dữ liệu" and a restore drop it. "Chơi lại thị trấn từ
   đầu" keeps it: learning, not the game.
 - **Not filled back** from old threads: a message without a review there was either clean or never judged, and nothing tells which.
@@ -624,48 +651,74 @@ answered (an error, given up before the first word) is not counted.
 stage, not two: on a phone the prompt already holds the main one, Hẹn hò and Tặng quà. Four people have five each, on three levels
 (`data/city/situations.ts`): Tess (the coffee cart), Mrs Okafor (the ticket window), Jun (the repair stall), Gianna (the
 restaurant). The other three got a brief in `personas.ts` from their own scenes and a line in `TALK_PLACES`; with it "Nói tự do" too.
+A brief also follows the jobs of Westbay (`context.ts HeardInCity`): after `job-okafor3` Mrs Okafor has taken the number nine.
 
 A situation = title, what the learner came for, 2–3 things to get done (each with an English opening), and for the model only: their
-side of the counter (prices, times) and a **twist** the learner is not told (no small cups; that bus is full).
+side of the counter (prices) and a **twist** the learner is not told (no small cups; that bus is full). It can be opened at any hour,
+and the prompt says which: so **no brief says what time or day it is now**, only "in eleven minutes" or a time on another day (tested).
 
-- **No extra request.** `ChatContext.task` (`core/chat/task.ts`) adds a section to the prompt and one key, `done`, to the same JSON, after
-  the reply (it never holds the words up). Without a task the prompt and the schema are byte for byte what they were.
-- **What counts:** the learner's own words, understood, mistakes or not; not "yes" to something the person said first. The person never
-  does the learner's part, never says what is missing. Only known ids tick, and a tick is never taken back.
-- **"Gợi ý"** (button and the shared hint key) shows the opening for the next thing not done. Opened once = this go counts "có gợi ý".
+- **Two halves, no third request** (`core/chat/task.ts`). The person's prompt gets their side and the twist (`taskLines`), not the list. The
+  REVIEW of the message (§2) is asked what it got done (`taskReview`): per thing the learner's own words. Without a task both prompts
+  and shapes are byte for byte what they were (`golden.test.ts`, written by the code from before).
+- **An errand is acted out.** Nothing said in it is a fact about the learner: no `chat-memory`, no mood note, and a real quarrel is not in
+  the prompt. Mistakes are real ones: they are noted and counted as everywhere.
+- **What counts** (`doneNow`): the words the review quotes must stand in the message of THIS turn and be more than a greeting or a yes; the
+  id must be one still open. Mistakes do not matter. A thing with `told` waits until the person has said that word: in Gianna's allergy
+  scene "which dishes are safe" is not done before she has told of the anchovies. A tick is never taken back.
+- **A tick lands a moment after the answer**, when the review does; "all done" and the xu only then. Meanwhile "AI đang xem câu bạn vừa
+  nói…". A review that failed says so and ticks nothing; a message of one word is not reviewed, so it ticks nothing (the explainer
+  says it). The next line can be sent meanwhile.
+- **"Gợi ý"** (button and the shared hint key) shows the opening for the next thing not done. The go counts "có gợi ý" when a message sent
+  AFTER the opening was shown did that very thing.
 - **All done:** ticked, "Kết thúc" appears, the talk may go on. The note says the AI judged it and can be wrong, and that here is not a
-  real counter. An answer that comes after the panel was closed still counts (`situationRun.ts` lives with the talk).
+  real counter. A review that comes after the panel was closed still counts, once (`situationRun.ts` lives with the talk).
 - **Xu once per situation:** `CITY_XU` (4) a thing to get done, so 12; a repeat pays nothing. A game score, an untuned guess. No
-  friendship points. After "Chơi lại thị trấn từ đầu" it can be earned again; what was done stays done.
+  friendship points. After "Chơi lại thị trấn từ đầu" it can be earned again; what was done stays done. **Known gap:** two machines that
+  both finish the same one before they sync are both paid (12 xu too many): `town-progress` only sums what each browser earned and
+  has no reward with a key, and none was built for this.
 - **Stored** in `talk-situations` (synced, `core/chat/situations.ts`): per situation the first time, the last payment, the newest 30
   goes with or without a hint. Merge: earliest, latest, union by time.
 
-**Not tried:** a real model: does it tick too easily or too late, does the twist come out by itself, does the person keep from prompting.
-`node scripts/talk-run.mjs <folder> --situation st-tess-1` plays one against the local fake AI.
+**Not tried:** a real model: does it tick too easily or too late, does the twist come out by itself, does the person keep from prompting,
+does Gianna really never call the lasagne safe. `node scripts/talk-run.mjs <folder> --situation st-tess-1` plays one against the local
+fake AI (`--flags missed`: the first review fails).
 
 ## 19. Old mistakes come back (2026-12-22)
 
 An error of some time ago (`writing-notes`) is told to the person quietly, **at most one a conversation**, so the learner needs that
-piece of English again in a real answer. `core/chat/returning.ts` (pure), `returningStore.ts` (IO). No extra request.
+piece of English again in a real answer. `core/chat/returning.ts` (pure), `returningStore.ts` (IO). No request of its own.
 
 - **Which** (`pickOldMistake`): a real error (not a suggestion), not dismissed, whose card is due or which was made in the last 28 days;
-  of a kind a question can call for (not spelling, not naturalness); never one made or met again today; one used rightly in the last 7
-  days rests unless its card is due. Due ones first, then the kinds made most often; one of the first four is drawn.
-- **What the person is told** (`returningLines`): the wrong and the right words with a few around them. Not the sentence, not who it was
-  said to: it may be something told to somebody else. If it fits what is being talked about, ask something whose natural answer
-  needs it; never change the subject for it, never mention it, never say the right words first. Most turns: nothing.
-- **A conversation** face to face is one opening of the panel (a situation too). In Nhắn tin it is messages with less than 30 minutes
-  between them (`oldMistakeInThread`, in memory only: one already going when the page is loaded gets no target).
-- **Never** in a quarrel an apology can end, nor in an answer to a goodbye, nor in a text the person sends by themselves. Without a
-  target the prompt and the schema are what they were.
-- **The verdict** comes in the same JSON (`old`, right after the review) and is checked (`oldVerdict`). "Right" needs words that are really
-  in the learner's message, are not the old mistake, were not just said by the person, and no error of that kind in the same review.
-  "Wrong" needs the review to have found it too. Otherwise nothing is recorded. After a verdict the conversation has no target.
-- **Right:** a mark on the note (`back`: when, said or texted) and one `good` through `recordReview` in context `practice` (moves the card
-  only when it is due: docs/review-system.md §15). **Wrong again:** a mark, and the card is due now; a note that never got a card gets it.
-- Correcting the AI: "Bỏ lỗi này" on the new note also takes its "wrong again" back (`marksOf`); the card stays due.
-- **Shown:** one line in "Xem lại" after a talk face to face; one line on the card, after checking; the report (docs/progress-report.md §8).
-  Nothing while talking or texting.
+  of a kind a question can call for (not spelling, not naturalness). Never one made, met or practised today, nor one whose slip was made
+  again today in another message; one used rightly in the last 7 days rests unless its card is due. Due ones first, then the kinds
+  made most often; one of the first four is drawn.
+- **What is sent:** the wrong and the right fragment and the kind, nothing round them and not who it was said to: it may be something told
+  to somebody else. A fragment of more than `FRAGMENT_WORDS` (5) words, or with a name in it (somebody of the town or Westbay, or any
+  capital that is not an ordinary word), is never sent: that mistake does not come back this way.
+- **The person** (`returningLines`): if it fits what is being talked about, ask something whose natural answer needs it; never change the
+  subject for it, never mention it, never write it into the memory, never say the right words first. Told for `HINTS_MAX` (2) answers;
+  without a verdict on the message after those it is dropped for this conversation.
+- **A conversation** face to face is one opening of the panel (a situation too). In Nhắn tin it is the LEARNER's messages with less than
+  30 minutes between them (`oldChanceInThread`, in memory only: one already going when the page is loaded gets none). What the person
+  texts first begins nothing. One dismissed or practised in the middle of it is dropped.
+- **Never** with somebody who is cross, nor in an answer to a goodbye, nor in a text the person sends by themselves.
+- **The verdict** is asked of the review (`returningReview`, the key `old`) and checked (`oldVerdict`), in two grades of evidence:
+  - **literal**: the corrected form stands in the learner's message (the words `right` has and `wrong` does not, or the whole fragment when
+    those are only small words: "on Monday", not "on"), the wrong form does not, and no error lies on those words: `right`;
+  - **not literal**: only the AI says the same structure was used, with other words: `seen`, shown as "AI thấy", grades nothing.
+
+  An echo of what the person just said is nothing; a slip elsewhere in the message takes nothing away. "Wrong" needs the review to have
+  found the mistake too. After a verdict the conversation has no target.
+- **Right:** a mark on the note (`back`) and one `good` through `recordReview` in context `practice`, only when the note has that one real
+  error (its card is the whole sentence). **Seen:** a mark (`ai: true`). **Wrong again:** a mark, and the card comes round again
+  (docs/review-system.md §15). The new mistake of that same message has the first claim on the day's new cards; the card of the repeat is
+  outside that cap.
+- **One a day:** a note settled today is not settled again, except that a mistake after a right use counts. A right use on a day its card was
+  practised, or its slip made with somebody else, is not recorded.
+- Correcting the AI: "Bỏ lỗi này" on the new note also takes its "wrong again" back (`marksOf`), and the line in "Xem lại" with it; the card
+  stays due.
+- **Shown:** one line in "Xem lại" after a talk face to face (it promises a return only when the card really comes back); one line on the
+  card, after checking; the report (docs/progress-report.md §8). Nothing while talking or texting.
 - Merge: `back` is a union by time, "wrong" wins over "right" at the same time, the newest 20.
 
 **Not tried:** a real model: whether it finds an occasion, whether it bends the talk, how often its verdict is right.

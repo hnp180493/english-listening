@@ -38,9 +38,9 @@ describe('the prompt', () => {
 
 describe('the answer and the message', () => {
   it("keeps the answer's photo line", () => {
-    const t = sanitizeChatTurn({ reply: 'Here you go!', mood: 'happy', photo: 'selfie at the shop counter, smiling' }, 'send me a selfie');
+    const t = sanitizeChatTurn({ reply: 'Here you go!', mood: 'happy', photo: 'selfie at the shop counter, smiling' });
     expect(t?.photo).toBe('selfie at the shop counter, smiling');
-    expect(sanitizeChatTurn({ reply: 'Hi' }, 'hi')?.photo).toBeUndefined();
+    expect(sanitizeChatTurn({ reply: 'Hi' })?.photo).toBeUndefined();
   });
 
   it('a reply keeps its photo through storage and sync; the learner\'s own message has none', () => {

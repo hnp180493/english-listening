@@ -58,6 +58,7 @@ import {
   daysBetween,
   ddmm,
   formatDurationVi,
+  fourWeekStart,
   listeningDays,
   minutesBetween,
   minutesOnDay,
@@ -524,7 +525,7 @@ export function buildReport(input: ReportInput): ProgressReport {
 
   // ── period and chart buckets ──
   let nWeeks = input.period === '3m' ? 13 : 4;
-  let fromDay = input.period === '7d' ? addDays(today, -6) : addDays(currentMonday, -7 * (nWeeks - 1));
+  let fromDay = input.period === '7d' ? addDays(today, -6) : input.period === '4w' ? fourWeekStart(today) : addDays(currentMonday, -7 * (nWeeks - 1));
   if (input.period === 'all') {
     const first = earliestDay({ ...input, log, checkups }, days);
     const firstMonday = first && first < today ? weekStartDay(first) : currentMonday;

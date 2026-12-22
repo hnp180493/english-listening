@@ -1,23 +1,21 @@
-// One turn of "Nhắn tin" (docs/chat.md): the prompt that makes the model answer IN CHARACTER and, in the same answer,
-// review the learner's last message quietly: ONE JSON object in the provider's JSON mode (CHAT_SCHEMA): the reaction they put
-// on the message (one word, ./reactions), the "reply" (streamed and shown as it comes; empty when they answer with no text), then the mood, the review and the memory. One request per message the learner sends: no repair round, no retry (./send.ts). Pure: no fetch, no React, no key. Prompts are English for the model; the learner-facing `why` is in
-// the interface language of the moment (read when the prompt is built, never when the module loads).
+// One turn of "Nhắn tin" (docs/chat.md): the prompt that makes the model answer IN CHARACTER, as ONE JSON object in the
+// provider's JSON mode (CHAT_SCHEMA): the reaction they put on the message (one word, ./reactions), the "reply" (streamed and
+// shown as it comes; empty when they answer with no text), then the mood and the memory. No repair round, no retry (./send.ts).
+// The learner's English is reviewed by a request of its own (./reviewPrompt). Pure: no fetch, no React, no key. Prompts are
+// English for the model.
 
 import type { ChatMessage, JsonObjectSchema } from '../ai';
 import { parseJsonLoose } from '../ai/schema';
-import { getLang } from '../../i18n';
-import { plain } from './notes';
-import { MESSAGE_MAX, parseMistake } from './threads';
+import { MESSAGE_MAX } from './threads';
 import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
 import { faceClosing, faceEndings, faceStyle, type ChatMedium } from './face';
-import { OLD_SCHEMA, returningLines, type OldMistake } from './returning';
-import { doneSchema, taskLines, type TalkTask } from './task';
+import { returningLines, type OldMistake } from './returning';
+import { taskLines, type TalkTask } from './task';
 import { STORY_MAX } from './memory';
 import { emojiOnly, hideHalfTag, pullReactionTag, REACTION_EMOJI, REACTIONS, noTextAnswer, reactionLines, readReaction, type Ending, type Reaction } from './reactions';
 import { readVoice, saidWords, streamedVoice, tellsPhoto, VOICE_MAX, voiceLines, voiceTurnLines } from './voice';
-import { isRejected, undoPersonSwaps, type RejectedFix } from './reviewGuard';
-import { CHAT_MOODS, MISTAKE_CATS, readMood, type ChatMistake, type ChatMood, type ChatMsg, type MessageReview } from './types';
+import { CHAT_MOODS, readMood, type ChatMood, type ChatMsg } from './types';
 
 /** Where the learner stands with the person. */
 export type ChatRelation = 'none' | 'dating' | 'engaged' | 'married' | 'separated' | 'ex';
@@ -32,6 +30,8 @@ export interface ChatContext {
   task?: TalkTask;
   /** An error of the learner's that may come back in this conversation (./returning). */
   old?: OldMistake;
+  /** The person has been told about it often enough: only the review still looks. */
+  oldQuiet?: true;
   /** The person's key (place id or Westbay id). */
   who: string;
   name: string;
@@ -95,8 +95,6 @@ export interface ChatContext {
   photos?: boolean;
   /** This answer may be a voice message (./voice offerVoice): the shape has the flag and the last lines ask for one. */
   voice?: boolean;
-  /** Corrections the learner dismissed ("Bỏ lỗi này"), newest first (./reviewGuard rejectedFixes): never suggested again. */
-  rejected?: readonly RejectedFix[];
   /** The chat before the new message, for the reactions in it (./reactions reactionLines). */
   window?: readonly ChatMsg[];
   /** What the new message allows (./reactions): whether they may answer with no text, and whether it closes the talk. */
@@ -115,7 +113,6 @@ export interface ChatTurn {
   /** The reaction they put on the learner's message. */
   reaction: Reaction | null;
   mood: ChatMood;
-  review: MessageReview;
   /** They send a photo with the reply: what it shows (one English line). */
   photo?: string;
   /** It comes as a voice message: `reply` is what they say (one line). */
@@ -124,10 +121,9 @@ export interface ChatTurn {
   forgive: string;
 }
 
-/** Output cap (no reasoning: a short reply and a short review). */
+/** Output cap (no reasoning: a short reply and the memory). */
 export const CHAT_MAX_TOKENS = 1500;
 const REPLY_MAX = 600;
-const MAX_MISTAKES = 5;
 const NOTE_MAX = 12;
 
 const clip = (s: string, max: number) => s.replace(/\s+/g, ' ').trim().slice(0, max);
@@ -175,12 +171,11 @@ function kidsLine(c: ChatContext): string {
 }
 
 /**
- * The system prompt: the persona, what the two share, the style, the limits, and the quiet review. With `first` the
- * person writes first instead (./partnerText): no message of the learner's to answer or review, the last messages
+ * The system prompt: the persona, what the two share, the style, the limits, and the shape. With `first` the
+ * person writes first instead (./partnerText): no message of the learner's to answer, the last messages
  * given here, and only a mood after the mark.
  */
 export function chatSystem(c: ChatContext, first?: FirstText): string {
-  const en = getLang() === 'en';
   const you = c.player.name || 'the learner';
   const pronoun = c.player.gender === 'female' ? 'she' : c.player.gender === 'male' ? 'he' : 'they';
   // face to face the rules of texting give way to those of talking (./face); everything else is the same
@@ -248,7 +243,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     `- Be a real friend: remember what ${you} told you and how they felt. When it fits, follow up on an open thread naturally ("So how did the exam go?"), not every message. Never recite your notes, never say when they told you ("As you told me on…"), never mention notes or memory.`,
     `- When ${you} confides, be warm and attentive, a friend, not a therapist: no lectures, no lists of advice. If something sounds serious (self-harm, a crisis, feeling unsafe), gently and briefly encourage them, in character, to talk to someone real they trust or a local helpline, and stay kind.`,
     ...feelingReminder(c.feeling, you, !first, face),
-    ...(first ? firstLines(c, you, first) : turnLines(c, you, en)),
+    ...(first ? firstLines(c, you, first) : turnLines(c, you)),
     ...wornLines(c, you),
     ...(first ? [] : face ? faceClosing(you, c.ending?.closing) : endingLines(c, you)),
     ...(!first && !face && c.voice ? voiceTurnLines(you) : []),
@@ -290,21 +285,21 @@ function photoLines(c: ChatContext, you: string): string[] {
   ];
 }
 
-/** The end of the prompt for an answer: the shape, the quiet review of the learner's last message, the memory. */
-function turnLines(c: ChatContext, you: string, en: boolean): string[] {
+/** The end of the prompt for an answer: the shape, how it may end, the memory. */
+function turnLines(c: ChatContext, you: string): string[] {
   const face = c.medium === 'face';
   const moods = `one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}`;
   const forgive = `"no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}`;
-  const rest = '"review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, ' + (c.old ? '"old": {"result": "right", "wrong" or "no", "words": "..."}, ' : '') + '"memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}';
-  const done = face && c.task ? '"done": [ids of what is done], ' : '';
+  const rest = '"memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}';
   return [
     ...(face && c.task ? taskLines(c.task, you) : []),
-    ...(c.old ? returningLines(c.old, you) : []),
+    ...(c.old && !c.oldQuiet ? returningLines(c.old, you) : []),
     '',
     'HOW TO ANSWER: ONE JSON object and nothing else, its keys in this order:',
     face
-      ? `{"reaction": "none", "reply": what you say to ${you} out loud (one line, one or two short sentences: no quotes, no name, no label), "mood": ${moods}, "forgive": ${forgive}, ${done}${rest}, "photo": ""}`
+      ? `{"reaction": "none", "reply": what you say to ${you} out loud (one line, one or two short sentences: no quotes, no name, no label), "mood": ${moods}, "forgive": ${forgive}, ${rest}, "photo": ""}`
       : `{"reaction": ${REACTIONS.map((r) => `"${r}"`).join(', ')} or "none", ${c.voice ? '"voice": true or false, ' : ''}"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only words they see; a new line starts a separate text message, at most 4; "" when you answer with no text), "mood": ${moods}, "forgive": ${forgive}, ${rest}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
+    `"mood" is your face while you ${face ? 'say it' : 'send your message'}.`,
     ...(face ? faceEndings(you) : ['',
     'REACTIONS AND ENDINGS (as in Messenger):',
     `- "reaction" puts one emoji on ${you}'s last message: ${REACTIONS.map((r) => `${r} ${REACTION_EMOJI[r]}`).join(', ')}. Most messages get "none"; now and then, when something is really sweet, funny, surprising or sad, or a reaction says it all. It fits how you feel (no heart when you are cross). It comes with a text or instead of one. Never write a reaction, or about it, in "reply".`,
@@ -312,9 +307,6 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
     `- Never give a goodbye back in their own words: "back to work now, see you and Pip later" is not answered with "Okay, go back to work" or "See you and Pip later".`,
     `- Always answer with words when ${you} asked something, needs an answer, apologised, told you something heavy or important, or starts a new talk.`,
     ...photoLines(c, you)]),
-    '',
-    'THE REVIEW ("review"; it never shows in your message):',
-    ...reviewRules(you, en, c.rejected, face),
     '',
     'THE MEMORY (the "memory" part of the JSON; never shown to them):',
     `- "notes": 0 to 2 things worth remembering about ${you}, ONLY from what they actually said in their messages; never guess, never note small talk. A fact ("sister Mai visits on weekends"), a feeling or what they are going through ("stressed, boss pushes hard"), or an open thread to ask about later ("IELTS exam Friday, ask how it went"). One short English line each, about them, not you.`,
@@ -324,34 +316,6 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
     '- "weight": 3 for big events and strong feelings, 2 for things worth remembering, 1 for small details.',
     `- "summary": 2 to 4 short English sentences: what you and ${you} have talked about lately and how they are doing, updated with this message (keep what still matters from the old summary).`,
     `- "story": THE STORY SO FAR you were shown (your long memory of you and ${you}), in English, third person ("${c.name} and ${you} met…"), in order: how you met, dates, fights, break-ups and reunions, big moments, how things stand. Give "" when this message adds nothing that matters (most turns): it then stays as it is. Otherwise give the WHOLE story again: keep everything that is there, add what happened this turn only if it matters in the long run, and when it is near ${STORY_MAX} characters compress the OLDEST parts into fewer words (never drop a break-up, a reunion or a first). Never start over, never invent, never exceed ${STORY_MAX} characters. It can never change who you two are to each other now (WHAT YOU SHARE decides that).`,
-  ];
-}
-
-/** The rules of the quiet review of the learner's last message. */
-function reviewRules(you: string, en: boolean, rejected: readonly RejectedFix[] = [], face = false): string[] {
-  return [
-    `- Look only at ${you}'s LAST message. List up to ${MAX_MISTAKES} real mistakes, most important first.`,
-    '- "wrong": their exact words at that spot, copied from their message. "right": what to write there instead.',
-    `- "cat": one of ${MISTAKE_CATS.join(', ')}.`,
-    // owner 2026-12-21: "i know nothing about your parents" came back as a mistake ("I don't know anything about"),
-    // while the comma splice in the same message was missed. Errors and suggestions are shown apart in the app.
-    '- "kind": "error" only when a teacher would mark it wrong: a wrong form or tense, a missing or wrong word, a word order that is not English. Everything else is "style": correct English that a native speaker would say another way. Saying the same correct thing differently is at most "style", never "error" ("I know nothing about…" / "I don\'t know anything about…"). Two full sentences joined only by a comma (a comma splice: "i know your grandma, but i know nothing about them, tell me more") is "style" in a casual text: suggest a full stop or "and". Never a "style" mistake for what is already natural, only one of several right ways: a full form instead of a contraction ("you are" / "you\'re", "I am"), a dropped subject in casual texting ("Love you", "Miss you"), an optional comma or word, a different but normal word order or word choice.',
-    // owner 2026-12-19: "So you want to get back with Max?" was "fixed" to "Do you want…?" as if "So" sounded decided
-    '- Spoken questions are natural, never a mistake: a statement asked as a question ("So you want to get back with Max?", "You\'re leaving already?", "You okay?"), a question starting with "So", "And" or "But" ("So what happened?", "And then?"), a short tag ("…, right?", "…, huh?"). Do not turn them into "Do you…?" / "Are you…?".',
-    // owner 2026-12-19: "And I kept pushing…" lost its "And"; "something I own" became "owned"
-    '- Also never a mistake: a sentence starting with "And", "But" or "So" (a text often goes on from the one before), and a choice between two correct forms (tense after "made" / "said", "I own" / "I owned", "who" / "that"). Only flag what is really wrong or what a native speaker would really find odd.',
-    '- Ignore capital letters, a missing full stop or question mark at the end, emoji, names, and normal texting shortcuts (u, lol, ok, btw).',
-    // owner 2026-12-19: "let him sleep on my feet" (Lily: "Pip's asleep on my feet") came back as "your feet", "The feet belong to you"
-    '- Never change WHO or WHAT they are talking about. Keep their pronouns and possessives (I, you, my, your, he, him, she, her, it, their…) as they wrote them: "let him sleep on my feet" stays "my feet" (they may be playing along, or mean their own feet). Only a wrong form of the same word is a mistake ("I like she" → "her", "me and him went" → "he and I").',
-    '- Correct English is never "fixed" because you guess they meant something else, or because it does not match your message or the story. Not sure what they meant? Leave that part as it is; ask in your message if it matters. Real slips are still fixed: a missing verb or word ("what wrong" → "what\'s wrong"), a wrong form, a run-on that needs a question mark.',
-    `- "why": ${en ? 'plain English, said to them ("you")' : 'Vietnamese with full diacritics, said to them in the second person'}, one short line of at most 18 words, about that mistake only: for an "error" the English rule that makes it wrong; for a "style" one say it is already correct and what sounds more natural; never a guess at what they meant or who owns what.`,
-    `- "fixed": their WHOLE message as a person would ${face ? 'say' : 'text'} it (never your own reply, never only a part of it: every sentence of theirs is in it), keeping their meaning, tone, capitals, end punctuation and as many of their words as possible. If nothing needs changing, copy their message and list no mistakes. Every change in "fixed" is one of your mistakes: never change anything you do not list.`,
-    '- Keep what they MEAN, even when it does not fit your reply or the story: "right" says the same thing better, never something else (not "slower" for "faster", not "no" for "yes"). If you think they meant something else, ask in your message, not in the review.',
-    // owner 2026-12-19: "fwb = friend with beer" (a joke) was "fixed" to "friends with benefits"
-    '- Jokes, puns and their own made-up meanings are theirs ("fwb = friend with beer"): never "fix" them into the usual phrase or meaning. Only a real slip inside them (a missing -s) may be noted.',
-    '- Every "right" appears in "fixed". Do not invent mistakes. A short, correct message gets an empty list.',
-    `- "mood": your face while you ${face ? 'say it' : 'send your message'}.`,
-    ...(rejected.length ? [`- ${you} said these earlier corrections were wrong; never suggest them, or the same change, again: ${rejected.map((r) => `${JSON.stringify(r.wrong)} → ${JSON.stringify(r.right)}`).join('; ')}.`] : []),
   ];
 }
 
@@ -458,21 +422,6 @@ export const CHAT_SCHEMA: JsonObjectSchema = {
     reply: { type: 'string' },
     mood: { type: 'string', enum: [...CHAT_MOODS] },
     forgive: { type: 'string', enum: ['no', 'a little', 'yes'] },
-    review: {
-      type: 'object',
-      properties: {
-        mistakes: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: { wrong: { type: 'string' }, right: { type: 'string' }, cat: { type: 'string', enum: [...MISTAKE_CATS] }, kind: { type: 'string', enum: ['error', 'style'] }, why: { type: 'string' } },
-            required: ['wrong', 'right', 'cat', 'kind', 'why'],
-          },
-        },
-        fixed: { type: 'string' },
-      },
-      required: ['mistakes', 'fixed'],
-    },
     memory: {
       type: 'object',
       properties: {
@@ -491,21 +440,15 @@ export const CHAT_SCHEMA: JsonObjectSchema = {
     },
     photo: { type: 'string' },
   },
-  required: ['reaction', 'reply', 'mood', 'forgive', 'review', 'memory', 'photo'],
+  required: ['reaction', 'reply', 'mood', 'forgive', 'memory', 'photo'],
 };
 
 /**
  * The shape of a turn: with `voice` the flag stands before the reply, so the words of a voice message are never shown while
- * they stream (./voice streamedVoice). `task`: what was got done (./task), after the reply, so it never holds the words up.
- * `old`: whether an old mistake was used rightly (./returning), after the review that must agree with it.
- * Every other turn asks for exactly what it did before there were any.
+ * they stream (./voice streamedVoice).
  */
-export function chatSchema(voice: boolean, task?: TalkTask, old = false): JsonObjectSchema {
-  const base = voice ? VOICE_SCHEMA : CHAT_SCHEMA;
-  if (!task && !old) return base;
-  const { review, memory, photo, ...first } = base.properties;
-  const properties = { ...first, ...(task ? { done: doneSchema(task.steps) } : {}), review, ...(old ? { old: OLD_SCHEMA } : {}), memory, photo };
-  return { type: 'object', properties, required: Object.keys(properties) };
+export function chatSchema(voice: boolean): JsonObjectSchema {
+  return voice ? VOICE_SCHEMA : CHAT_SCHEMA;
 }
 const { reaction: REACTION_PART, ...OTHER_PARTS } = CHAT_SCHEMA.properties;
 const VOICE_SCHEMA: JsonObjectSchema = {
@@ -522,7 +465,7 @@ export function jsonReplySoFar(soFar: string): string | null {
   return jsonReply(soFar)?.text ?? null;
 }
 
-/** The whole "reply" of a JSON answer once the stream has closed it, long before the review has come (null: not yet). */
+/** The whole "reply" of a JSON answer once the stream has closed it, before the rest has come (null: not yet). */
 export function closedReply(soFar: string): string | null {
   const j = jsonReply(soFar);
   return j?.closed ? j.text : null;
@@ -571,7 +514,7 @@ export function streamedReaction(soFar: string): { reaction: Reaction | null; ra
   return { reaction: readReaction(raw), raw, empty: j.closed && !j.text.trim() };
 }
 
-/** Where the message ends and the hidden review begins (the model is told to write it on a line of its own). */
+/** Where the message ends and the hidden part begins (the model is told to write it on a line of its own). */
 export const REVIEW_MARK = '@@REVIEW@@';
 
 /**
@@ -616,8 +559,8 @@ export function cleanReply(raw: string): string {
 }
 
 /**
- * A whole streamed answer split into the message and the review's JSON (undefined when it is missing or broken: the
- * message is kept, the review dropped, nothing asked again). The JSON may come fenced, with words before or after it.
+ * A whole streamed answer split into the message and the rest of its JSON (undefined when it is missing or broken: the
+ * message is kept, the rest dropped, nothing asked again). The JSON may come fenced, with words before or after it.
  */
 export function splitTurn(text: string): { reply: string; tail: Record<string, unknown> | undefined; reaction?: string; voice?: unknown } {
   const { reply, tail } = splitParts(text);
@@ -680,40 +623,12 @@ export function chatMessages(window: readonly ChatMsg[], text: string): ChatMess
 }
 
 /**
- * Whether `fixed` can be the learner's message put right: not the person's reply (even without its emoji), and, for a message
- * of three words or more, sharing at least 40 % of its words (a model that writes its own answer there is not fixing) and
- * the WHOLE message, not a piece of it: at least 60 % as many words (owner 2026-12-20: "process what, what wrong" came back
- * as "what wrong", half the message cut and its mistake kept).
- */
-export function isFixOf(fixed: string, text: string, reply: string): boolean {
-  const f = plain(fixed);
-  if (!f || f === plain(reply)) return false;
-  const words = (x: string) => plain(x).split(' ').filter(Boolean);
-  const t = words(text);
-  if (t.length < 3) return true;
-  const have = new Set(words(fixed));
-  if (words(fixed).length < t.length * 0.6) return false;
-  return t.filter((w) => have.has(w)).length / t.length >= 0.4;
-}
-
-/** Whether a fragment occurs in the message (ignoring case, quotes and punctuation). */
-function occurs(fragment: string, text: string): boolean {
-  const f = plain(fragment);
-  return !!f && ` ${plain(text)} `.includes(` ${f} `);
-}
-
-/**
- * The model's answer made safe to keep: a reply (required), a known mood, and a review whose mistakes point at words
- * the learner really wrote (others are dropped: an AI that misquotes is not trusted with that point), no mistake that
- * changes nothing, and a fix of the whole message. A mistake the fix does not make is dropped (owner 2026-12-19: "I will
- * come faster" came back fixed as itself with a "→ I'll come slower" that changed what they meant). A change of who they mean
- * ("my feet" → "your feet") is undone in the fix and in each mistake, and a correction the learner dismissed before
- * (`rejected`, a phrase of two words or more) is not shown again (./reviewGuard). Null when there is no usable reply: no
- * text where the message needed one, or where nothing says they meant to give none (./reactions noTextAnswer). `photos`: they can
+ * The model's answer made safe to keep: a reply (required) and a known mood. Null when there is no usable reply: no text where
+ * the message needed one, or where nothing says they meant to give none (./reactions noTextAnswer). `photos`: they can
  * send one now (else the "photo" part means nothing); `voice`: this turn may be a voice message (else that flag means nothing;
  * nor does it with a photo, without words to say, or on an answer too long to be followed by ear).
  */
-export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly RejectedFix[] = [], end: Ending & { photos?: boolean; voice?: boolean } = { wordless: 'no', closing: null }): ChatTurn | null {
+export function sanitizeChatTurn(raw: unknown, end: Ending & { photos?: boolean; voice?: boolean } = { wordless: 'no', closing: null }): ChatTurn | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   // (its lines kept: each is a text of its own, ./rhythm splitReply)
@@ -738,33 +653,6 @@ export function sanitizeChatTurn(raw: unknown, text: string, rejected: readonly 
   const mood: ChatMood = readMood(o.mood);
   const judged = typeof o.forgive === 'string' ? o.forgive.trim().toLowerCase() : '';
   const forgive = judged === 'yes' || judged === 'a little' ? judged : 'no';
-  const r = o.review && typeof o.review === 'object' && !Array.isArray(o.review) ? (o.review as Record<string, unknown>) : {};
-  const seen = new Set<string>();
-  const mistakes: ChatMistake[] = [];
-  for (const x of Array.isArray(r.mistakes) ? r.mistakes : []) {
-    const m = parseMistake(x);
-    if (!m || !m.wrong || !occurs(m.wrong, text)) continue;
-    // their own pronouns back: a "mistake" that only changed who they mean is no mistake (./reviewGuard)
-    m.right = undoPersonSwaps(m.right, m.wrong, text);
-    if (plain(m.wrong) === plain(m.right)) continue;
-    if (isRejected(m, rejected)) continue;
-    const key = plain(m.wrong) + '→' + plain(m.right);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    mistakes.push(m);
-    if (mistakes.length >= MAX_MISTAKES) break;
-  }
   const photo = typeof o.photo === 'string' ? clip(o.photo, 300) : '';
-  const fixedRaw = typeof r.fixed === 'string' ? undoPersonSwaps(clip(r.fixed, 800), text) : '';
-  // a "fix" that is the reply, empty, or not about their message at all is no fix
-  const fixed = fixedRaw && isFixOf(fixedRaw, text, reply) ? fixedRaw : clip(text, 800);
-  // with a fix given, each mistake must be one it makes (none when it changes nothing)
-  if (fixedRaw) {
-    const same = plain(fixed) === plain(text);
-    for (let i = mistakes.length - 1; i >= 0; i--) if (same || !occurs(mistakes[i].right, fixed)) mistakes.splice(i, 1);
-  }
-  // a rewrite with no mistake left to explain it is not shown (owner 2026-12-20: "what wrong" with nothing under it):
-  // every card says what changed and why
-  if (!mistakes.length) return { reply, reaction, mood, forgive, review: { fixed: clip(text, 800), mistakes }, ...(photo ? { photo } : {}), ...(voice ? { voice } : {}) };
-  return { reply, reaction, mood, forgive, review: { fixed, mistakes }, ...(photo ? { photo } : {}), ...(voice ? { voice } : {}) };
+  return { reply, reaction, mood, forgive, ...(photo ? { photo } : {}), ...(voice ? { voice } : {}) };
 }

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { chatSystem, sanitizeChatTurn, type ChatContext } from './prompt';
+import { reviewSystem, sanitizeReview, type ReviewAsk } from './reviewPrompt';
 import { changesWho, isRejected, rejectedFixes, undoPersonSwaps } from './reviewGuard';
 import type { ChatMistake, WritingNote } from './types';
 
 const mk = (wrong: string, right: string, cat = 'word-choice', kind = 'error', why = 'x'): ChatMistake => ({ wrong, right, cat, kind, why }) as ChatMistake;
 
 /** One answer of the model, as a fixture: what the review said about `text`. */
-const review = (text: string, fixed: string, mistakes: ChatMistake[], rejected: Parameters<typeof sanitizeChatTurn>[2] = []) =>
-  sanitizeChatTurn({ reply: 'Okay!', mood: 'happy', review: { fixed, mistakes } }, text, rejected)!.review;
+const review = (text: string, fixed: string, mistakes: ChatMistake[], rejected: Parameters<typeof sanitizeReview>[3] = []) =>
+  sanitizeReview({ fixed, mistakes }, text, 'Okay!', rejected)!;
+const ctx: ReviewAsk = { you: 'Nam', name: 'Lily', text: 'hi there', before: [] };
 
 describe('a change of who they mean is never a correction', () => {
   it('the owner\'s case (2026-12-19): "let him sleep on my feet" is left alone', () => {
@@ -65,8 +66,7 @@ describe('dismissed corrections', () => {
 
   it('are named in the prompt and a phrase of two words or more is dropped from the answer', () => {
     const rejected = rejectedFixes(notes);
-    const ctx = { who: 'park', name: 'Lily', persona: 'x', hearts: 3, relation: 'none', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening', player: { name: 'Nam', gender: null }, rejected } as unknown as ChatContext;
-    expect(chatSystem(ctx)).toContain('"On my feet" → "on your feet."');
+    expect(reviewSystem({ ...ctx, rejected })).toContain('"On my feet" → "on your feet."');
     expect(isRejected(mk('on my feet', 'on your feet'), rejected)).toBe(true);
     // a single word can be right next time: left to the model
     expect(isRejected(mk('go', 'went'), rejected)).toBe(false);
@@ -76,8 +76,7 @@ describe('dismissed corrections', () => {
 
 describe('the review prompt', () => {
   it('keeps who they mean, explains to them, and ignores capitals and end punctuation', () => {
-    const ctx = { who: 'park', name: 'Lily', persona: 'x', hearts: 3, relation: 'none', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening', player: { name: 'Nam', gender: null } } as unknown as ChatContext;
-    const s = chatSystem(ctx);
+    const s = reviewSystem(ctx);
     expect(s).toContain('"let him sleep on my feet" stays "my feet"');
     expect(s).toContain('never a guess at what they meant or who owns what');
     expect(s).toContain('a missing full stop or question mark at the end');
@@ -100,8 +99,7 @@ describe('a fix is the whole message, explained, never worse', () => {
     expect(r.mistakes.map((m) => m.right)).toEqual(["what's wrong"]);
   });
   it('the prompt asks for the whole message and no unlisted change', () => {
-    const ctx = { who: 'park', name: 'Lily', persona: 'x', hearts: 3, relation: 'none', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening', player: { name: 'Nam', gender: null } } as unknown as ChatContext;
-    const s = chatSystem(ctx);
+    const s = reviewSystem(ctx);
     expect(s).toContain('never only a part of it');
     expect(s).toContain('never change anything you do not list');
     expect(s).toContain('"what wrong" → "what\'s wrong"');
@@ -109,8 +107,7 @@ describe('a fix is the whole message, explained, never worse', () => {
 
   // owner 2026-12-21: "i know nothing about your parents" was shown as a mistake, the comma splice was missed
   it('tells the model that a different correct wording is at most a suggestion and a comma splice is one', () => {
-    const ctx = { who: 'park', name: 'Lily', persona: 'x', hearts: 3, relation: 'none', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening', player: { name: 'Nam', gender: null } } as unknown as ChatContext;
-    const s = chatSystem(ctx);
+    const s = reviewSystem(ctx);
     expect(s).toContain('"error" only when a teacher would mark it wrong');
     expect(s).toContain('never "error" ("I know nothing about…" / "I don\'t know anything about…")');
     expect(s).toContain('comma splice');

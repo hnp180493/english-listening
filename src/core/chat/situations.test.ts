@@ -1,29 +1,81 @@
 // "Tình huống" (docs/chat.md §18): what the prompt says, what an answer may tick, and the record that pays once.
-import { describe, expect, it } from 'vitest';
-import { chatSchema, chatSystem, type ChatContext } from './prompt';
-import { doneAfter, type TalkTask } from './task';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GEMINI_KEY, stubStorage } from '../ai/aiTestUtils';
+import { mockChat } from './chatTestUtils';
+import { chatSystem, type ChatContext } from './prompt';
+import { reviewSchema, reviewSystem, type ReviewAsk } from './reviewPrompt';
+import { doneNow, saysIt, type TalkTask } from './task';
 import { emptySituations, mergeSituations, parseSituations, RUNS_MAX, situationsBetween, withFinished } from './situations';
 
 const task: TalkTask = { brief: 'They are a customer at your cart.', twist: 'You are out of small cups.', steps: [{ id: 'order', en: 'they have ordered' }, { id: 'price', en: 'they have asked the price' }], done: ['order'] };
 const face: ChatContext = { who: 'tess', name: 'Tess', persona: 'P', player: { name: 'Nam', gender: 'male' }, hearts: 0, relation: 'none', kids: [], known: [], remembers: [], recent: [], when: 'morning', medium: 'face', place: 'at your cart' };
 
-describe('the task in a turn', () => {
-  it('the prompt has their side, the twist, the steps and what is done; the shape asks for ids after the reply', () => {
+const ask: ReviewAsk = { you: 'Nam', name: 'Tess', text: 'How much is it?', before: [], face: true };
+
+describe('the task in the two requests', () => {
+  it('the person has their side and the twist, that it is acted out, and no list to tick', () => {
     const p = chatSystem({ ...face, task });
-    for (const s of ['WHY NAM IS HERE NOW', task.brief, task.twist, '- "price": they have asked the price', 'Done before this message: "order"', '"done": [ids of what is done]']) expect(p).toContain(s);
-    const keys = Object.keys(chatSchema(false, task).properties);
-    expect(keys.indexOf('done')).toBeGreaterThan(keys.indexOf('reply'));
-    expect(chatSchema(false, task).required).toEqual(keys);
-    expect(chatSchema(false, task).properties.done).toEqual({ type: 'array', items: { type: 'string', enum: ['order', 'price'] } });
-  });
-  it('without a task, and when they text, nothing changes', () => {
-    expect(chatSystem(face)).not.toMatch(/"done"|HERE NOW/);
+    for (const s of ['WHY NAM IS HERE NOW', task.brief, task.twist, 'an errand you two act out', '"memory" is always empty here']) expect(p).toContain(s);
+    expect(p).not.toMatch(/"done"|they have asked the price/);
     expect(chatSystem({ ...face, medium: 'text', task })).toBe(chatSystem({ ...face, medium: 'text' }));
-    expect(chatSchema(false)).not.toHaveProperty('properties.done');
   });
-  it('what was done stays done; an unknown id or a broken list ticks nothing', () => {
-    expect(doneAfter(task, ['price', 'fly'])).toEqual(['order', 'price']);
-    for (const raw of [undefined, null, 'price', {}, [3]]) expect(doneAfter(task, raw)).toEqual(['order']);
+  it('the review has what is still open, the answer, and asks for the words', () => {
+    const p = reviewSystem({ ...ask, task, reply: 'Four dollars, love.' });
+    for (const s of ['ALSO ("done")', '- "price": they have asked the price', 'Four dollars, love.', '"done": [{"id": "...", "words": "..."}]']) expect(p).toContain(s);
+    expect(p).not.toContain('- "order"');
+    expect(reviewSystem(ask)).not.toMatch(/"done"/);
+    expect(Object.keys(reviewSchema({ task }).properties)).toEqual(['fixed', 'mistakes', 'done']);
+  });
+});
+
+describe('a tick', () => {
+  const open: TalkTask = { ...task, done: [] };
+  const all = (words: string) => [{ id: 'order', words }, { id: 'price', words }];
+  it('needs words of this message that say something: "Hi" and "yes" get nothing done, whatever the model says', () => {
+    for (const t of ['Hi', 'Hi Tess', 'yes', 'Yes, please!', 'ok thank you', "That's right"]) expect(doneNow(open, all(t.replace(' Tess', '')), t, ''), t).toEqual([]);
+    expect(doneNow(open, all('How much is it'), 'How much is it?', '')).toEqual(['order', 'price']);
+    expect(doneNow(open, all('a small latte'), 'How much is it?', '')).toEqual([]);
+    expect(saysIt('small', 'A small one, please')).toBe(true);
+  });
+  it('an unknown id, one done already, or a broken list ticks nothing', () => {
+    expect(doneNow(task, [{ id: 'fly', words: 'how much' }, { id: 'order', words: 'how much' }], 'how much is it', '')).toEqual([]);
+    for (const raw of [undefined, null, 'price', {}, [3], ['price'], [{ id: 'price' }]]) expect(doneNow(task, raw, 'how much is it', '')).toEqual([]);
+  });
+  it('one that waits for something the person must say does not come before it', () => {
+    const safe: TalkTask = { ...task, done: [], steps: [{ id: 'safe', en: 'x', told: 'anchov' }] };
+    const raw = [{ id: 'safe', words: 'which dishes are safe' }];
+    expect(doneNow(safe, raw, 'Which dishes are safe?', 'The lasagne is lovely.')).toEqual([]);
+    expect(doneNow(safe, raw, 'Which dishes are safe?', 'Not that one: Anchovies in the sauce.')).toEqual(['safe']);
+  });
+});
+
+describe('a talk with a goal', () => {
+  beforeEach(() => stubStorage());
+  afterEach(() => vi.unstubAllGlobals());
+  const sse = (o: unknown) => new Response(`data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(o) }] }, finishReason: 'STOP' }] })}\r\n\r\n`, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  const said = { reaction: 'none', reply: 'Oh no!', mood: 'hurt', forgive: 'no', memory: { notes: [{ ref: 'new', kind: 'fact', text: 'allergic to seafood', weight: 3 }], summary: 'S', story: 'T' }, photo: '' };
+  const say = async (text: string, review: unknown, over: Partial<ChatContext> = {}) => {
+    vi.resetModules();
+    const config = await import('../ai/config');
+    config.saveAiConfig({ v: 1, providers: [config.createProviderConfig('gemini', { id: 'gemini', apiKey: GEMINI_KEY })], defaultTextProvider: 'gemini', defaultTtsProvider: 'gemini' });
+    const calls = mockChat(() => sse(said), review === null ? undefined : () => sse(review));
+    const store = await import('./store');
+    const { heldTurns } = await import('./turns');
+    const r = await (await import('./send')).sendChatMessage({ ...face, task, ...over }, text, { turns: heldTurns() });
+    return { x: await r.reviewed, calls, memory: Object.keys(store.loadChatMemory().people) };
+  };
+  it('two requests; the ticks come with the review; nothing said in it is remembered as true', async () => {
+    const { x, calls, memory } = await say("I'm allergic. How much is it?", { fixed: "I'm allergic. How much is it?", mistakes: [], done: [{ id: 'price', words: 'How much is it' }] });
+    expect([calls.turns.length, calls.reviews.length]).toEqual([1, 1]);
+    expect(x).toMatchObject({ note: null, done: ['price'] });
+    expect(memory).toEqual([]);
+    expect((await say("I'm allergic. How much is it?", null, { task: undefined })).memory).toEqual(['tess']);
+  });
+  it('a review that failed, or a message of one word, ticks nothing', async () => {
+    expect((await say('How much is it?', null)).x).toEqual({ note: null, enrolled: false, failed: true });
+    const one = await say('Price?', { fixed: '', mistakes: [], done: [{ id: 'price', words: 'Price' }] });
+    expect(one.x).toEqual({ note: null, enrolled: false });
+    expect(one.calls.reviews).toHaveLength(0);
   });
 });
 
