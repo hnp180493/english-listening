@@ -1,0 +1,85 @@
+/* "Nói chuyện với …" (./TalkPanel.tsx): the last exchange, a box to answer in, and "Xem lại" when it closes. The box, the
+ * mic and the fixes are Nhắn tin's (chat.css). */
+.talk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.talk p {
+  margin: 0;
+}
+.talk-now {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  /* (the box stays where it is while an answer comes) */
+  min-height: 116px;
+}
+.talk-open,
+.talk-wait {
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.talk-wait {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.talk-mine {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.talk-by {
+  flex: none;
+  color: var(--text-subtle);
+}
+.talk-theirs {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.talk-theirs-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.talk-words {
+  font-size: var(--fs-lg);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.talk-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+}
+.talk-review-head {
+  margin: 0;
+}
+.talk-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.talk-review-mine {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.talk-review-drop {
+  align-self: flex-start;
+}
+.talk-end {
+  display: flex;
+  justify-content: flex-end;
+}
