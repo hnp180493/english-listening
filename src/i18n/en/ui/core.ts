@@ -255,6 +255,19 @@ const core: Record<string, string> = {
   'Cách kiểm tra đã đổi (bài dài gấp đôi, nhiều giọng, có hội thoại), nên điểm kiểu mới không so trực tiếp được với kiểu cũ.': 'The checkup has changed (twice as long, several voices, conversations), so scores of the new kind can\'t be compared directly with the old kind.',
   'Chưa có bài kiểm tra định kỳ. Làm bài đầu tiên (khoảng 12 phút) để có mốc so sánh.': 'No checkup yet. Take the first one (about 12 minutes) to have a baseline.',
   'Chưa có bài kiểm tra định kỳ: làm bài đầu tiên (khoảng 12 phút) để có mốc so sánh.': 'No checkup yet: take the first one (about 12 minutes) to have a baseline.',
+  'chỗ hai từ dính vào nhau': 'where two words run together',
+  'âm /t/, /d/ bị nuốt': 'dropped /t/ and /d/',
+  'hai âm nhập làm một, như “meet you”': 'two sounds merging, as in “meet you”',
+  'từ nhỏ đọc lướt, như “of”, “to”': 'small words said lightly, like “of” and “to”',
+  'chữ T đọc thành /d/ nhẹ': 'T said as a light /d/',
+  'cụm nói gọn, như “gonna”': 'shortened phrases, like “gonna”',
+  'chữ H bị bỏ trong “him”, “her”': 'the dropped H in “him” and “her”',
+  'dạng viết tắt, như “I’ve”': 'contractions, like “I’ve”',
+  'Dạo này bạn hay hụt {}': 'You often miss {0} lately',
+  'Bài bạn đã học: {}': 'From a lesson you’ve done: {0}',
+  'Nghe câu {} trong “{}”': 'Listen to line {0} of “{1}”',
+  'Nghe người thật nói “{}”': 'Hear real people say “{0}”',
+  'Nghe “{}” trên YouGlish': 'Hear “{0}” on YouGlish',
 };
 
 export default core;

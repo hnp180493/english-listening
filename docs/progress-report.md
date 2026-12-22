@@ -19,6 +19,7 @@ pages `src/features/listening`, `src/features/checkup`, `src/features/stats/Repo
 | `listening-timer` | **device-local** | the running "Bắt đầu nghe" stopwatch of this browser |
 | `listening-pending` | **device-local** | in-app video seconds below one minute (per day and video) |
 | `checkup-draft` | **device-local** | an unfinished checkup, so a reload resumes it (24 h) |
+| `real-listen` | **device-local** | Hôm nay's piece of real speech of the day, the ones before it, when YouGlish was opened, the app left and come back to (section 7) |
 | `device-id` | **device-local** | random id of this browser (its own bucket in the archive) |
 
 Device-local keys (`DEVICE_LOCAL_KEYS` in `core/storage.ts`) are never exported to a backup, never imported, never
@@ -310,3 +311,45 @@ The constants live in `core/progressReport.ts`; weakening one needs a reason wri
 - "Chép N câu" counts full tries: a "Chịu, xem đáp án" and a "Điền từ" carry `Attempt.light`.
 - "Nghe 1 lần là đúng" also treats as known a sentence decoded in Giải mã câu (`decoder-history`) or shown in a lesson
   the learner started (`core/dictation/metElsewhere.ts`, from the existing synced stores).
+
+## 7. One piece of real speech a day (Hôm nay, 2026-12-22)
+
+Owner's idea: Hôm nay suggests one short piece of REAL speech a day, chosen by what the learner mishears lately. Pure
+rules and texts: `core/realListen.ts` (tested); the browser's copy: `features/home/realListenStore.ts`; the row:
+`features/home/RealListenRow.tsx`. No AI.
+
+**Sources (nothing is invented), best first.** (1) A line of the learner's own Video thật that has the sound change
+(the decoder says so), has at least 4 words and was never dictated or ticked, searched from where they left off; YouTube
+items before files (a file must be picked again), at most 200 lines decoded per choice over all videos; no YouTube item on `file://`, where it cannot play. (2) The two real
+clips at the end of that sound change's lesson (`#/lessons?id=<p>&at=real` opens on them). (3) A YouGlish search for a
+typical phrase (`data/realPhrases.ts`, a test checks the decoder marks the sound change in each); it leaves the app and
+the row says so. Clips and phrases return only after all of them had their day.
+
+**Which sound change.** Typed full tries only (`TYPED_MODULES`, no `light`) of the last 28 local days; each sentence
+counts once, as it went the last time. A sound change is "hay hụt" from `MIN_SENTENCES` (10) different sentences and
+`MIN_MISS_RATE` (30%, the report's own threshold). The most missed wins; those within 10 points of it (`NEAR_TIE`, no
+real difference on such samples) take turns. The row says "hay hụt", never "nhất", and no percentage. Nothing over the
+bar: the sound changes of the last 3 lessons passed take turns ("Bài bạn đã học: …"), with no claim about misses. No
+lesson either: no suggestion. "Điểm yếu nhất" lower on the page uses all-time counts of every exercise (from 3), so the
+two can name different sounds.
+
+**The day.** The choice is stored, so it stays the same all local day whatever is practised; it is chosen again only
+if its video is gone, its line was dictated or the history was erased. Per browser: two machines may suggest different
+pieces.
+
+**The row** replaces the usual "Nghe tiếng Anh" row (never a second row, never the primary) and keeps a link to Nhật ký
+nghe (minutes today, or "Ghi giờ"). The usual row shows when there is no suggestion, the goal is off or reached, the
+stopwatch exists, or today's piece was used.
+
+**Logging.** Video thật logs itself in free listening (section 2). The clips are about 8 s each: no minutes are
+offered. YouGlish cannot be observed: the app knows only how long it was out of sight, so on the return it offers that
+time, rounded down, as one tap ("Ghi 4 phút" / "Không ghi") and says it does not know how long was listened. Nothing is
+written without the tap. No offer under 1 minute (the suggestion stays), over 30 minutes, 3 hours after the return, or
+when the learner logged by hand or used the stopwatch meanwhile.
+
+The time runs from LEAVING the app (`leftAt`: the page hidden, or another window in front), not from the click: with
+Ctrl+click YouGlish opens behind the app and the practice goes on. A click into an embedded player blurs the window but
+is not leaving. Only the first absence after opening counts, and only if it starts within 30 minutes. `leftAt` and
+`backAt` are stored as they happen, and a return through a page load (a phone drops hidden tabs) is recorded when the app
+starts, before anything renders. `realListenStore.ts` is the only writer (`updateRealListen`, a function of the newest
+stored state), so a render never overwrites a return.

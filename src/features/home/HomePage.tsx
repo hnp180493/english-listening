@@ -45,6 +45,7 @@ import { useLiveStats, useNow } from './hooks';
 import { useClock } from '../listening/useClock';
 import { formatDateVi, greeting, listenRowText, parseOnboarding, pickOfTheDay, splitPlan, streakLabel } from './homeModel';
 import Onboarding from './Onboarding';
+import RealListenRow from './RealListenRow';
 import './home.css';
 import { tl, tr } from '../../i18n';
 
@@ -202,7 +203,7 @@ function TodayCard({
           </a>
         )}
         {writing && showWriting && <WritingRow tip={writing} />}
-        <ListenRow now={now} />
+        <RealListenRow now={now} plain={<ListenRow now={now} />} />
         <ChallengeRow now={now} />
       </div>
     </section>

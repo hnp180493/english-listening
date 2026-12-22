@@ -45,10 +45,13 @@ type Phase =
       reviewNote?: string;
     };
 
-/** A single lesson: step-through sections, then quiz, then results. */
-export default function LessonView({ lesson }: { lesson: Lesson }) {
+/** A single lesson: step-through sections, then quiz, then results. `atReal`: open on its real-speech clips. */
+export default function LessonView({ lesson, atReal = false }: { lesson: Lesson; atReal?: boolean }) {
   const sections = lesson.sections;
-  const [phase, setPhase] = useState<Phase>({ kind: 'learn', step: 0 });
+  const [phase, setPhase] = useState<Phase>(() => ({
+    kind: 'learn',
+    step: atReal ? Math.max(0, sections.findIndex((s) => s.blocks.some((b) => b.type === 'real'))) : 0,
+  }));
   const [status, setStatus] = useState(() => lessonStatus(loadLessonProgress(), lesson.id));
   const runRef = useRef(0);
   const recordedRun = useRef(0);

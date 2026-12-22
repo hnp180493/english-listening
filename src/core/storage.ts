@@ -135,6 +135,7 @@ export const KEYS = {
   carWear: 'car-wear', // Westbay: the durability of each of the learner's own cars on this browser (core/town/carWearStore.ts; device-local like the streets' heat)
   shadowBlind: 'shadow-blind', // Shadowing on this browser: "Ẩn chữ" left on, so the next visit starts with the text hidden
   practiceFeel: 'practice-feel', // "Âm thanh khi chấm bài" on this browser: a short sound on a check, the missed spot played slow (core/feel.ts)
+  realListen: 'real-listen', // Hôm nay's real-speech suggestion of the day on this browser, and the ones before it (core/realListen.ts)
   gameResetSeen: 'game-reset-seen', // "Chơi lại thị trấn từ đầu": the game reset this browser's device-local game keys were cleared for (core/town/gameReset.ts)
 } as const;
 
@@ -160,6 +161,7 @@ export const DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set<string>([
   KEYS.townHeat,
   KEYS.townPhone,
   KEYS.gameResetSeen,
+  KEYS.realListen,
   KEYS.practiceFeel,
   KEYS.graphics,
   KEYS.townStageSize,
