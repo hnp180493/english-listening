@@ -403,7 +403,7 @@ function GoalSection() {
             className="set-presets"
             value={goal}
             onChange={(g) => updateSettings({ dailyGoal: clampGoal(g) })}
-            options={goalOptions(GOAL_PRESETS, goal).map((g) => ({ value: g, label: tl`${g} lượt` }))}
+            options={goalOptions(GOAL_PRESETS, goal).map((g) => ({ value: g, label: String(g) }))}
           />
           <button
             type="button"

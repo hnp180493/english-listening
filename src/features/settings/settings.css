@@ -581,8 +581,11 @@
   }
   .set-theme > .seg-btn,
   .set-presets > .seg-btn {
-    flex: 1 1 0;
-    padding: 0 8px;
+    flex: 1 1 auto;
+    padding: 0 6px;
+  }
+  .set-row > .seg > .seg-btn {
+    padding: 0 9px;
   }
   .set-action {
     flex-direction: column;
