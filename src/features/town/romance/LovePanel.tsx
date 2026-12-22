@@ -12,7 +12,7 @@ import { custodyToday } from '../../../core/town/drama';
 import { actsNow, finishBreakUp, finishDrama, finishMaxScene, finishRomanceStep, loadTownLife, townRomanceSteps, useTownLife } from '../../../core/town/lifeStore';
 import { BOUQUET, CONFESS_HEARTS, loveListOpen, loveOpensOn, marriedLife, maxStep, PROPOSE_HEARTS, RING, romanceStatus, sceneMemory, type RomanceStep, type RomanceWhere } from '../../../core/town/romance';
 import { remembered, suitorScenes, type ChatOption, type RomanceScene } from '../../../core/town/romanceTypes';
-import { BOND_LOW_FLAG, isBranching, type SceneMemory } from '../../../core/town/romanceBranch';
+import { BOND_LOW_FLAG, isBranching, sceneGuests, type SceneMemory } from '../../../core/town/romanceBranch';
 import { breakupSceneOf } from '../../../core/town/breakup';
 import { ADMIN } from '../../../core/admin';
 import { useTownProgress } from '../../../core/town/store';
@@ -171,7 +171,10 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
     // a baby is named first; the scene (and the stage) after
     if (s.kind === 'baby' || !onMap(s.placeId)) return;
     staged.current = s.placeId;
-    onScene?.({ placeId: s.placeId, spot: s.spot ?? null, wedding: s.kind === 'wedding', ...(stepWear(s.kind) ? { wear: stepWear(s.kind)! } : {}) });
+    // in the town, whoever else speaks on a date stands there with the two (docs/romance-branching.md §16); in Westbay
+    // some of them are only a voice on the radio or the phone, which the lines do not say
+    const guests = where === 'town' && s.kind === 'date' && s.scene ? sceneGuests(s.scene, s.placeId).filter(onMap) : [];
+    onScene?.({ placeId: s.placeId, spot: s.spot ?? null, wedding: s.kind === 'wedding', ...(guests.length ? { guests } : {}), ...(stepWear(s.kind) ? { wear: stepWear(s.kind)! } : {}) });
   };
 
   // (a moment later, and dropped if the panel goes first: a development build mounts everything twice)

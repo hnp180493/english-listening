@@ -6,7 +6,7 @@ import { SCENE_SPOTS } from '../../data/romance/places';
 import { DRAMA_DATES, dramaWritten } from './datesDrama.testkit';
 import { emptyTownLife, withChoice, withEvent, withProfile, withStep, type TownLife } from './life';
 import { romanceStatus, romanceSteps } from './romance';
-import { allChoices, everyLine } from './romanceBranch';
+import { allChoices, everyLine, sceneGuests } from './romanceBranch';
 import { badDateFlag, isMakeUpDate, type RomanceScene, type Suitor } from './romanceTypes';
 
 const T = new Date(2026, 11, 1, 10).getTime();
@@ -65,6 +65,21 @@ describe('a make-up date among the ten', () => {
     expect(step(badly, T + 11 * DAY)).toMatchObject({ heard: 'friend-date-10', label: 'Hẹn hò lần 10', ready: true });
     badly = withEvent(badly, { kind: 'scene', who: 'friend', at: T + 11 * DAY, o: 'friend-date-10' });
     expect(step(badly, T + 12 * DAY)).toMatchObject({ kind: 'proposal', ready: true });
+  });
+});
+
+describe('who else is there on a date', () => {
+  it('everybody who speaks on any way through it, once each, never the one courted', () => {
+    const ben = suitorOf('cafe')!.moreDates!.find((d) => d.id === 'cafe-date-10')!;
+    expect(sceneGuests(ben, 'cafe')).toEqual(['shop']);
+    const say = (as?: string) => ({ who: 'other' as const, as, en: 'Hey.', vi: 'Này.' });
+    const scene: RomanceScene = {
+      ...NINE,
+      lines: [{ who: 'them', en: 'Hi.', vi: 'Chào.' }, say('shop'), { ...say('home'), if: 'x' }, say('shop'), say('friend')],
+      choice: { after: 0, q: 'q', options: [{ ...NINE.choice!.options[0], reply: [say('school')] }, NINE.choice!.options[1]] },
+    };
+    expect(sceneGuests(scene, 'friend').sort()).toEqual(['home', 'school', 'shop']);
+    expect(sceneGuests(NINE, 'friend')).toEqual([]);
   });
 });
 

@@ -269,6 +269,16 @@ export function everyLine(scene: RomanceScene): { line: ChatLine; ref: string }[
 }
 
 /**
+ * Everybody else who can speak in a scene (`who: 'other'`, their `as`), in the order they first do, on any way through
+ * it: they stand with the two on the stage from the first line to the last (docs/romance-branching.md §16).
+ */
+export function sceneGuests(scene: RomanceScene, host: string): string[] {
+  const out = new Set<string>();
+  for (const { line } of everyLine(scene)) if (line.who === 'other' && line.as && line.as !== host) out.add(line.as);
+  return [...out];
+}
+
+/**
  * Every flag a route can set (the content tests: a line or a date naming anything else is a mistake): its options' ids
  * and `sets`, its scenes' ids and endings (the 'scene' events), and BOND_LOW_FLAG.
  */

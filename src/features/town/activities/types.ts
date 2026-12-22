@@ -68,9 +68,10 @@ export interface ActivityPanelProps {
   /**
    * A courtship scene begins (docs/town.md §15): the stage takes the player where it happens (`spot`, data/romance/places;
    * null = here) and puts the one courted beside them; `wedding`: the town gathers round. A get-together (`event`, its
-   * speakers `who`): everybody who speaks in it is there (scenes/eventStaging.ts).
+   * speakers `who`): everybody who speaks in it is there (scenes/eventStaging.ts). Without an event `who` are the ones
+   * having it out with the one courted (M5, Max's drama); `guests`: people who speak on a date, standing with the two.
    */
-  onScene?: (scene: { placeId: string; spot: SceneSpot | null; wedding: boolean; event?: string; who?: readonly string[]; here?: boolean; wear?: 'date' | 'home' }) => void;
+  onScene?: (scene: { placeId: string; spot: SceneSpot | null; wedding: boolean; event?: string; who?: readonly string[]; guests?: readonly string[]; here?: boolean; wear?: 'date' | 'home' }) => void;
   /** The scene is over (or left): the camera back on the player; `celebrate` for a yes, a proposal, a wedding. */
   onSceneEnd?: (end: { placeId: string; celebrate: boolean }) => void;
   /** A line with a blow (ChatLine.shot, Max's drama): the host strikes (and the learner is hit) on the stage. */

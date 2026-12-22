@@ -64,7 +64,7 @@ import { homeSetting, streetTalkView } from './streetModel';
 import { episodeTalkSetting } from './episodeModel';
 import { deliveriesLeftNow, getCarrying, handDelivery, startDeliveryClock, useCarrying } from '../../core/town/deliveryStore';
 import { approachForDelivery } from './engine/deliveryWalk';
-import { ambushFocus, rightHere, useAmbush } from './romance/useAmbush';
+import { ambushFocus, comeRound, rightHere, useAmbush } from './romance/useAmbush';
 import { maxFocus, useMaxDrama } from './romance/useMaxDrama';
 import { liveMaxClock } from '../../core/town/maxClock';
 import { blockOverview } from '../../core/town/episodeBlock';
@@ -848,7 +848,7 @@ export default function TownPage() {
   const eventStaged = useRef(false);
   const builtNow = useRef<readonly string[]>([]);
   builtNow.current = overview.places.filter((p) => p.built).map((p) => p.place.id);
-  const onScene = useCallback(({ placeId, spot, wedding, event, who, here: streetScene, wear }: { placeId: string; spot: SceneSpot | null; wedding: boolean; event?: string; who?: readonly string[]; here?: boolean; wear?: 'date' | 'home' }) => {
+  const onScene = useCallback(({ placeId, spot, wedding, event, who, guests, here: streetScene, wear }: { placeId: string; spot: SceneSpot | null; wedding: boolean; event?: string; who?: readonly string[]; guests?: readonly string[]; here?: boolean; wear?: 'date' | 'home' }) => {
     const st = stage.current;
     if (!st) return;
     const id = placeId as PlaceId;
@@ -862,11 +862,8 @@ export default function TownPage() {
       // the clothes of the scene's drawn portrait (docs/town.md "Đồ hẹn hò và đồ ở nhà")
       if (wear) st.dressFor?.({ [id]: wear });
       if (wedding) st.crowd([id]);
-      // the ones dated at once, all there (M5 group scene): they stand with the first, ended by endListen
-      else if (!event && who?.length) {
-        st.joinTalk(id, who as PlaceId[], true);
-        eventStaged.current = true;
-      }
+      // the ones dated at once (M5 group scene), or whoever else speaks on a date: ended by endListen
+      else if (!event && comeRound(st, id, who, guests)) eventStaged.current = true;
     };
     // a scene kept at home (the wedding anniversary, docs/town.md "Nhà riêng"): into the house with the spouse there
     if (spot?.kind === 'place' && spot.id === HOME_ID) {
