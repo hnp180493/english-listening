@@ -2,6 +2,13 @@
 // Builds on his arc (data/stories/station.ts): the late number nine, the last bus at ten fifteen, the rainy walk home
 // under his umbrella, bubble tea, his dog Chip, a morning iced latte, ten scarves, books that make him sick on the
 // bus, the phone calls he dreads, and his mom's sixtieth birthday ("I told her all about you").
+// Dates 4-10 (2026-12-22, written by a model): what three words cannot say. As a boy his words got stuck, so he learned to use
+// three. In the lost and found is a red collar, "Button": Chip, left on the last bus five years ago, for whom he put up one
+// notice, behind the coffee machine, because he wanted to keep him. Date 8, the low point: old Mr. Bell has recognised Chip
+// on Tom's board and Sam handed over the leash with three words; "Why didn't you fight for him?" costs points. Date 9: at
+// Mr. Bell's gate he says all of it; Chip stays, and visits on Sundays (so the wedding and the married life still have him).
+// Date 10: he asks for what he wants; "I love you", three words he had been saving. The boy on the bench and the phone
+// calls of data/gold/station.ts are not mentioned; he makes no phone call here.
 import type { Suitor } from '../../core/town/romanceTypes';
 
 export const SUITOR: Suitor = {
@@ -97,6 +104,302 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'She wants to meet you. Will you come with me next time?', vi: 'Mẹ muốn gặp em. Lần sau em về cùng anh nhé?' },
         { who: 'you', en: "I'd love that. I'll even call the hotel for you.", vi: 'Em rất muốn. Em còn gọi đặt khách sạn giùm anh luôn.' },
       ],
+    },
+  ],
+  // Dates 4-10 (Suitor.moreDates, docs/town.md §15): the outline is at the top of this file.
+  moreDates: [
+    {
+      id: 'station-date-4',
+      title: 'Hẹn hò lần bốn: cái vòng cổ màu đỏ',
+      scene: 'Tối ở bến xe, còn nửa tiếng mới tới chuyến cuối. Sam và bạn dọn tủ đồ thất lạc, Chip nằm ngủ dưới quầy.',
+      lines: [
+        { who: 'them', en: "Nine umbrellas. One boot. Somebody's sandwich. Don't open that.", vi: 'Chín cái ô. Một chiếc ủng. Bánh kẹp của ai đó. Đừng mở ra.', mood: 'tease' },
+        { who: 'you', en: 'People leave everything on the bus.', vi: 'Người ta bỏ quên đủ thứ trên xe nhỉ.' },
+        { who: 'them', en: "You'd be surprised. They mostly come back for it.", vi: 'Em không ngờ đâu. Phần lớn họ đều quay lại lấy.', mood: 'happy' },
+        { who: 'narr', vi: 'Trong góc tủ có một cái hộp nhỏ. Bên trong là một cái vòng cổ chó màu đỏ, trên thẻ khắc chữ "Button".' },
+        { who: 'narr', vi: 'Sam đậy hộp lại, và đẩy nó vào tận trong cùng.' },
+        { who: 'them', en: "Five years I've had that box. Nobody's asked till now.", vi: 'Cái hộp đó anh giữ năm năm rồi. Tới giờ mới có người hỏi.', mood: 'neutral' },
+        { who: 'them', en: "Bus is coming. Stand here. It's warmer by the heater.", vi: 'Xe tới kìa. Em đứng đây. Gần lò sưởi ấm hơn.', mood: 'gentle' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Chip mở một mắt, rồi nhắm lại. Bạn nói gì?',
+        options: [
+          {
+            id: 'station-date-4-a',
+            en: "Who's Button?",
+            vi: 'Button là ai thế anh?',
+            points: 15,
+            reply: [{ who: 'them', en: "That was Chip. Before he was Chip. It's old. Put it back.", vi: 'Là Chip đấy. Hồi nó chưa phải là Chip. Cũ rồi. Em cất đi.', mood: 'flustered' }],
+          },
+          {
+            id: 'station-date-4-b',
+            en: 'You kept it all this time.',
+            vi: 'Anh giữ nó suốt từ đó tới giờ.',
+            points: 20,
+            reply: [{ who: 'them', en: 'Yeah. I keep meaning to do something about it.', vi: 'Ừ. Lúc nào anh cũng định làm gì đó với nó.', mood: 'wistful' }],
+          },
+          {
+            id: 'station-date-4-c',
+            en: 'Cute. Can he wear it?',
+            vi: 'Dễ thương thế. Cho nó đeo nhé?',
+            points: 0,
+            reply: [{ who: 'them', en: 'No. Leave it. Please.', vi: 'Không. Để đó. Anh xin em.', mood: 'serious' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'station-date-5',
+      title: 'Hẹn hò lần năm: làm hành khách',
+      scene: 'Ngày nghỉ của Sam. Hai người vừa xuống xe ở bãi biển. Lần đầu tiên sau nhiều năm, anh đi xe số chín mà không mặc đồng phục.',
+      lines: [
+        { who: 'them', en: 'Did you feel that? The bump by the bridge? I know all of them.', vi: 'Em thấy không? Chỗ xóc gần cầu ấy? Anh thuộc hết đấy.', mood: 'excited' },
+        { who: 'you', en: 'You closed your eyes the whole way.', vi: 'Anh nhắm mắt suốt cả đường.' },
+        { who: 'them', en: 'I was counting. Twenty-six bumps. Then you can smell the sea.', vi: 'Anh đếm mà. Hai mươi sáu chỗ xóc. Rồi là ngửi thấy mùi biển.', mood: 'happy' },
+        { who: 'narr', vi: 'Chip lao xuống nước, rồi lao ngược lên vì sóng đuổi theo.' },
+        { who: 'them', en: 'He does that every time. He never learns.', vi: 'Lần nào nó cũng thế. Chẳng rút kinh nghiệm bao giờ.', mood: 'laugh' },
+        { who: 'them', en: "People tell me where they're going all day. Nobody asks where I'm going.", vi: 'Cả ngày ai cũng nói với anh là họ đi đâu. Chẳng ai hỏi anh đi đâu.', mood: 'gentle' },
+        { who: 'you', en: 'So where are you going, Sam?', vi: 'Thế anh đi đâu, Sam?' },
+        { who: 'them', en: 'Here. This is pretty much it.', vi: 'Đây. Chắc là đây thôi.', mood: 'thinking' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Sam ngồi trên cát, hai tay không biết để đâu khi không có vé để soát. Bạn nói gì?',
+        options: [
+          {
+            id: 'station-date-5-a',
+            en: "Give me your hand. There. Now it's got a job.",
+            vi: 'Đưa tay đây cho em. Đó. Giờ nó có việc rồi.',
+            points: 20,
+            reply: [{ who: 'them', en: "That's a good job. I'll take extra hours.", vi: 'Việc này được đấy. Anh nhận làm thêm giờ.', mood: 'love' }],
+          },
+          {
+            id: 'station-date-5-b',
+            en: 'Tickets, please, sir.',
+            vi: 'Cho xem vé nào, thưa anh.',
+            points: 15,
+            reply: [{ who: 'them', en: 'Um. I left it on the bus. Honest.', vi: 'Ờ. Tôi bỏ quên trên xe rồi. Thật đấy.', mood: 'laugh' }],
+          },
+          {
+            id: 'station-date-5-c',
+            en: 'You look bored.',
+            vi: 'Trông anh chán thế.',
+            points: 0,
+            reply: [{ who: 'them', en: "No. This is my happy face. It's just quiet.", vi: 'Đâu. Mặt anh vui đấy. Tại nó ít nói thôi.', mood: 'flustered' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'station-date-6',
+      title: 'Hẹn hò lần sáu: tiếng gọi trong rừng',
+      scene: 'Chiều muộn trong rừng thông. Chip vừa đuổi theo một con sóc và biến mất giữa những thân cây.',
+      lines: [
+        { who: 'you', en: "Chip! Come back! He can't hear me.", vi: 'Chip! Quay lại! Nó không nghe thấy em.' },
+        { who: 'narr', vi: 'Sam hít một hơi, rồi gọi. Giọng anh vang khắp khu rừng, to và rõ đến mức bạn giật mình.' },
+        { who: 'them', en: 'Chip! Home time! Come on, boy!', vi: 'Chip! Về thôi! Lại đây nào!', mood: 'determined' },
+        { who: 'narr', vi: 'Ba giây sau, Chip chạy về, lá thông dính đầy tai.' },
+        { who: 'them', en: 'When I was a kid, the words got stuck. Every time. In front of everyone.', vi: 'Hồi nhỏ, chữ cứ kẹt trong cổ anh. Lần nào cũng thế. Trước mặt mọi người.', mood: 'wistful' },
+        { who: 'them', en: 'So I learned to use three. Three words, I can get out.', vi: 'Nên anh tập chỉ dùng ba chữ thôi. Ba chữ thì anh nói được.', mood: 'neutral' },
+        { who: 'you', en: 'And now?', vi: 'Thế bây giờ thì sao?' },
+        { who: 'them', en: "It's fine now. But I still count. That was more than three, by the way.", vi: 'Giờ thì hết rồi. Mà anh vẫn đếm. Nãy giờ quá ba chữ rồi đấy nhé.', mood: 'gentle' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Bạn chưa từng nghe Sam nói to như thế. Bạn nói gì?',
+        options: [
+          {
+            id: 'station-date-6-a',
+            en: "Sam, you've got a beautiful voice.",
+            vi: 'Sam, giọng anh hay lắm.',
+            points: 20,
+            reply: [{ who: 'them', en: "Me? No. It's just for dogs.", vi: 'Anh á? Đâu. Giọng gọi chó thôi.', mood: 'flustered' }],
+          },
+          {
+            id: 'station-date-6-b',
+            en: 'Wow. Where do you keep that?',
+            vi: 'Trời. Bình thường anh giấu nó ở đâu thế?',
+            points: 15,
+            reply: [{ who: 'them', en: 'In the cupboard. Next to the umbrellas.', vi: 'Trong tủ. Cạnh mấy cái ô.', mood: 'laugh' }],
+          },
+          {
+            id: 'station-date-6-c',
+            en: "Why don't you ever talk like that?",
+            vi: 'Sao anh chẳng bao giờ nói thế nhỉ?',
+            points: 0,
+            reply: [{ who: 'them', en: "It's a long story. I'm bad at those.", vi: 'Chuyện dài lắm. Mà anh kể chuyện dài thì dở.', mood: 'sad' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'station-date-7',
+      title: 'Hẹn hò lần bảy: con chó trên chuyến cuối',
+      scene: 'Đêm lạnh trên cầu câu. Chip ngủ giữa hai người. Sam lấy từ túi áo ra cái vòng cổ màu đỏ.',
+      lines: [
+        { who: 'them', en: "You asked about this. I practiced the answer. It's more than three words.", vi: 'Em từng thắc mắc cái này. Anh tập trả lời rồi. Nhiều hơn ba chữ đấy.', mood: 'nervous' },
+        { who: 'them', en: 'Five years ago. Last bus. Everybody got off, and there was a dog under the seat.', vi: 'Năm năm trước. Chuyến cuối. Mọi người xuống hết, còn con chó nằm dưới ghế.', mood: 'wistful' },
+        { who: 'them', en: 'He sat by the door every night. He was waiting for somebody.', vi: 'Đêm nào nó cũng ngồi cạnh cửa. Nó đợi ai đó.', mood: 'sad' },
+        { who: 'them', en: "So I waited with him. That's how it started.", vi: 'Nên anh ngồi đợi cùng nó. Mọi chuyện bắt đầu thế.', mood: 'gentle' },
+        { who: 'you', en: 'And nobody came?', vi: 'Rồi không ai tới à?' },
+        { who: 'them', en: 'I put up one notice. Just one. Behind the coffee machine.', vi: 'Anh dán một tờ thông báo. Đúng một tờ. Sau cái máy pha cà phê.', mood: 'sad' },
+        { who: 'them', en: "Somewhere, somebody's still looking for him. Because I didn't say it out loud.", vi: 'Ở đâu đó vẫn có người đang tìm nó. Vì anh không chịu nói ra.', mood: 'sad' },
+        { who: 'narr', vi: 'Gió thổi từ hồ lên. Sam quàng chiếc khăn thứ hai cho bạn, và chiếc thứ ba cho Chip.' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Sam nhìn Chip ngủ, không nhìn bạn. Bạn nói gì?',
+        options: [
+          {
+            id: 'station-date-7-a',
+            en: "You didn't want anybody to find it.",
+            vi: 'Anh không muốn ai nhìn thấy nó.',
+            points: 20,
+            reply: [{ who: 'them', en: "No. I wanted him to stay. I've never told anyone that.", vi: 'Ừ. Anh muốn nó ở lại. Anh chưa nói với ai chuyện này.', mood: 'cry' }],
+          },
+          {
+            id: 'station-date-7-b',
+            en: "He's happy, Sam. Look at him.",
+            vi: 'Nó hạnh phúc mà, Sam. Nhìn nó kìa.',
+            points: 15,
+            reply: [{ who: 'them', en: "He is. That's what I tell myself. Most nights.", vi: 'Ừ, nó vui. Anh vẫn tự nhủ thế. Gần như đêm nào cũng nhủ.', mood: 'wistful' }],
+          },
+          {
+            id: 'station-date-7-c',
+            en: 'So you kind of stole him.',
+            vi: 'Vậy là anh kiểu như ăn trộm nó.',
+            points: 0,
+            reply: [{ who: 'them', en: 'Yeah. Kind of. I know.', vi: 'Ừ. Kiểu như thế. Anh biết.', mood: 'hurt' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'station-date-8',
+      title: 'Hẹn hò lần tám: cái đệm trống',
+      scene: 'Mười giờ rưỡi đêm ở bến xe. Hai người hẹn uống trà sữa sau ca. Đèn quầy còn sáng, nhưng cái đệm của Chip trống không.',
+      lines: [
+        { who: 'you', en: "Where's Chip?", vi: 'Chip đâu rồi anh?' },
+        { who: 'them', en: 'Gone.', vi: 'Đi rồi.', mood: 'neutral', outfit: 'work' },
+        { who: 'narr', vi: 'Sam quét đúng một ô gạch, quét đi quét lại.' },
+        { who: 'them', en: "An old man came in. Mr. Bell. He saw Chip's photo on Tom's board.", vi: 'Có một ông cụ tới. Ông Bell. Ông thấy ảnh Chip trên bảng tin của Tom.', mood: 'sad' },
+        { who: 'them', en: "He was in the hospital back then. Five years, he's been looking.", vi: 'Hồi đó ông nằm viện. Ông tìm nó năm năm nay.', mood: 'sad' },
+        { who: 'them', en: 'He said, Button? And Chip knew. So I gave him the leash.', vi: 'Ông gọi, Button hả? Mà Chip nhận ra. Nên anh đưa dây cho ông.', mood: 'cry' },
+        { who: 'them', en: 'I never say it. What I want. I just stand here and wait.', vi: 'Anh chẳng bao giờ nói ra. Rằng anh muốn gì. Anh chỉ đứng đây đợi.', mood: 'sad' },
+        { who: 'them', en: "You should go. The last bus went. There's nothing else tonight.", vi: 'Em về đi. Chuyến cuối chạy rồi. Tối nay hết rồi.', mood: 'hurt' },
+        { who: 'narr', vi: 'Bốn ngày liền, Sam chỉ nói một chữ mỗi ngày. Bà Okafor gọi lúc bảy giờ sáng, và anh để chuông reo.' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Cái chổi vẫn đưa qua đưa lại trên ô gạch đó. Bạn nói gì?',
+        options: [
+          {
+            id: 'station-date-8-a',
+            en: 'Come here, Sam. Put the broom down.',
+            vi: 'Lại đây, Sam. Bỏ cái chổi xuống.',
+            points: 20,
+            reply: [{ who: 'them', en: "If I stop, I've got to go home. It's really quiet there.", vi: 'Dừng lại là anh phải về nhà. Ở nhà im lắm.', mood: 'cry' }],
+          },
+          {
+            id: 'station-date-8-b',
+            en: 'Did you tell him how you feel?',
+            vi: 'Anh có nói với ông là anh thấy thế nào không?',
+            points: 15,
+            reply: [{ who: 'them', en: "I said, here you go. That's three words.", vi: 'Anh bảo, của bác đây. Ba chữ.', mood: 'sad' }],
+          },
+          {
+            id: 'station-date-8-c',
+            en: "Why didn't you fight for him?",
+            vi: 'Sao anh không giành lại nó?',
+            points: -10,
+            reply: [{ who: 'them', en: "He's not mine. He never was. I hid a notice. Remember?", vi: 'Nó đâu phải của anh. Chưa bao giờ. Anh giấu tờ thông báo. Nhớ không?', mood: 'hurt' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'station-date-9',
+      title: 'Hẹn hò lần chín: hơn ba chữ',
+      scene: 'Sáng Chủ nhật, con đường làng giữa cánh đồng. Trước cổng nhà ông Bell, Sam đứng cầm cái vòng cổ đỏ và một mảnh giấy.',
+      lines: [
+        { who: 'them', en: "You asked why I didn't fight. It took me four days to find the words.", vi: 'Em hỏi sao anh không giành lại. Mất bốn ngày anh mới tìm ra chữ.', if: 'station-date-8-c', mood: 'sad', outfit: 'everyday' },
+        { who: 'them', en: "You came. I texted you four words. That's a lot for me.", vi: 'Em tới rồi. Anh nhắn em bốn chữ. Với anh thế là nhiều.', unless: 'station-date-8-c', mood: 'nervous', outfit: 'everyday' },
+        { who: 'you', en: "What's on the paper?", vi: 'Giấy ghi gì thế anh?' },
+        { who: 'them', en: 'Everything. In case the words get stuck.', vi: 'Tất cả. Phòng khi chữ bị kẹt.', mood: 'nervous' },
+        { who: 'narr', vi: 'Cửa mở. Chip lao ra trước, nhảy chồm lên Sam. Ông Bell chống gậy đứng ở ngưỡng cửa. Sam nhét mảnh giấy vào túi.' },
+        { who: 'them', en: "I'm sorry, sir. I found him, and I didn't look for you. Not properly.", vi: 'Cháu xin lỗi bác. Cháu tìm thấy nó, mà cháu không đi tìm bác. Không tìm tử tế.', mood: 'cry' },
+        { who: 'them', en: 'I loved him too much. I still do. Could I come and see him sometimes?', vi: 'Cháu thương nó quá. Giờ vẫn thương. Thỉnh thoảng cháu tới thăm nó được không ạ?', mood: 'cry' },
+        { who: 'narr', vi: 'Ông Bell nhìn Chip đang nằm hẳn lên giày Sam. "Tôi đi chậm quá rồi, nó buồn. Tôi chỉ cần biết nó được thương. Chủ nhật dắt nó tới nhé?"' },
+        { who: 'narr', vi: 'Sam đưa cái vòng cổ đỏ cho ông Bell. Ông treo nó lên cái móc cạnh cửa, chỗ trước giờ vẫn để trống.' },
+      ],
+      choice: {
+        after: 7,
+        q: 'Sam ôm Chip, không nói được gì. Bạn nói gì?',
+        options: [
+          {
+            id: 'station-date-9-a',
+            en: 'You asked for what you wanted.',
+            vi: 'Anh đã nói ra điều anh muốn.',
+            points: 20,
+            reply: [{ who: 'them', en: 'I did. Out loud. It was a lot more than three.', vi: 'Ừ. Nói thành tiếng. Nhiều hơn ba chữ nhiều.', mood: 'relieved' }],
+          },
+          {
+            id: 'station-date-9-b',
+            en: "Sundays with Mr. Bell. We'll bring cake.",
+            vi: 'Chủ nhật tới bác Bell. Mình mang bánh nhé.',
+            points: 15,
+            reply: [{ who: 'them', en: "We. I like that. We'll bring cake.", vi: 'Mình. Anh thích chữ đó. Mình mang bánh.', mood: 'happy' }],
+          },
+          {
+            id: 'station-date-9-c',
+            en: 'So which name does he use now?',
+            vi: 'Thế giờ nó tên gì?',
+            points: 0,
+            reply: [{ who: 'them', en: 'Both. He comes for food, whatever you call him.', vi: 'Cả hai. Có đồ ăn thì gọi gì nó cũng tới.', mood: 'laugh' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'station-date-10',
+      title: 'Hẹn hò lần mười: nói ra điều mình muốn',
+      scene: 'Tối Chủ nhật, công viên vắng. Hai người vừa từ nhà ông Bell về. Sam đi chậm lại, rồi đứng hẳn.',
+      lines: [
+        { who: 'them', en: "I always wait. For buses. For people. I'm good at it.", vi: 'Lúc nào anh cũng đợi. Đợi xe. Đợi người. Anh đợi giỏi lắm.', mood: 'nervous' },
+        { who: 'them', en: "I don't want to wait for this one.", vi: 'Chuyện này thì anh không muốn đợi.', mood: 'determined' },
+        { who: 'narr', vi: 'Chip ngồi xuống, nhìn Sam, rồi nhìn bạn, như thể nó biết trước rồi.' },
+        { who: 'them', en: 'I want you to stay for dinner. And tomorrow. And the day after.', vi: 'Anh muốn em ở lại ăn tối. Cả ngày mai nữa. Cả ngày kia nữa.', mood: 'nervous' },
+        { who: 'them', en: "I love you. That's three words. I've been saving them.", vi: 'Anh yêu em. Đúng ba chữ. Anh để dành mãi đấy.', mood: 'love' },
+        { who: 'narr', vi: 'Chuyến số chín chạy ngang, đúng giờ. Không ai trong hai người để ý.' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Lần đầu tiên, Sam nói yêu bạn. Bạn trả lời sao?',
+        options: [
+          {
+            id: 'station-date-10-a',
+            en: "I love you too. That's four.",
+            vi: 'Em cũng yêu anh. Thế là bốn chữ.',
+            points: 20,
+            reply: [{ who: 'them', en: 'Show-off. Say it again. Chip missed it.', vi: 'Khoe chữ. Nói lại đi. Chip chưa nghe thấy.', mood: 'laugh' }],
+          },
+          {
+            id: 'station-date-10-b',
+            en: 'You can use more than three with me.',
+            vi: 'Với em thì anh dùng hơn ba chữ cũng được.',
+            points: 20,
+            reply: [{ who: 'them', en: "I know. You're the only one I never count with.", vi: 'Anh biết. Chỉ có với em là anh không bao giờ đếm.', mood: 'moved' }],
+          },
+          {
+            id: 'station-date-10-c',
+            en: "What's for dinner?",
+            vi: 'Tối nay ăn gì anh?',
+            points: 15,
+            reply: [{ who: 'them', en: "Bubble tea. And toast. I didn't plan that part.", vi: 'Trà sữa. Với bánh mì nướng. Khoản đó anh chưa tính.', mood: 'flustered' }],
+          },
+        ],
+      },
     },
   ],
   proposal: {

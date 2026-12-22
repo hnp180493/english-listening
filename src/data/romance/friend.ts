@@ -2,11 +2,20 @@
 // Builds on her arc (data/stories/friend.ts): the first movie night (a comedy, the pizza an hour late, the learner
 // picking the film), the haircut, bubble tea, her thirty scarves, killing every plant, Emma's lemon cake, her sister's
 // wedding speech and the video call, coming to town knowing nobody. After her yes she says "em" and he says "anh".
+// Dates 4-10 (2026-12-22, written by a model): the jokes, and the word "no". She skips page four of the wedding speech; she
+// buys an owl because the man was nice; when her sister went abroad she said "I'll be fine" and made a joke; at the wedding
+// (offstage, between dates 6 and 7) she froze at page four and told the dog story instead. Date 8, the low point: boxes in
+// the hall, she has said yes to moving near her sister because she cannot say no; "Fine, go" costs points. Date 9, on
+// their hill: the first real "no", and page four read to her sister on the phone. Date 10: a movie night with no movie and
+// no jokes, "I love you". Her thirty scarves stay thirty (the 31st is the proposal); the band and Jonah
+// (data/gold/friend.ts) are not mentioned.
 import type { Suitor } from '../../core/town/romanceTypes';
 
 export const SUITOR: Suitor = {
   placeId: 'friend',
   courtedBy: 'male',
+  // the wedding happens on date 7: nobody talks of it as still to come once the two are together
+  past: ['friend:sister-wedding'],
   confess: {
     id: 'friend-confess',
     title: 'Bó hoa trước cửa',
@@ -96,6 +105,303 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "Obviously. I'll pick one for you.", vi: 'Đương nhiên. Em sẽ chọn cho anh một cái.' },
         { who: 'narr', vi: 'Xe buýt của Sam cuối cùng cũng tới, muộn đúng mười phút.' },
       ],
+    },
+  ],
+  // Dates 4-10 (Suitor.moreDates, docs/town.md §15): the outline is at the top of this file.
+  moreDates: [
+    {
+      id: 'friend-date-4',
+      title: 'Hẹn hò lần bốn: trang giấy cuối',
+      scene: 'Tối ở nhà Mia. Màn hình đã tắt, Mia đứng trên ghế sofa, cầm cái điều khiển làm micrô.',
+      lines: [
+        { who: 'them', en: 'Ladies and gentlemen! And you, on the sofa, with the popcorn!', vi: 'Thưa quý ông quý bà! Và cả anh nữa, cái anh ôm bỏng ngô trên sofa!', mood: 'excited' },
+        { who: 'you', en: "You're standing on my popcorn, Mia.", vi: 'Em đang giẫm lên bỏng ngô của anh đấy, Mia.' },
+        { who: 'them', en: "That's show business! Okay. Page one. The bike story.", vi: 'Làm nghệ thuật là thế! Rồi. Trang một. Chuyện cái xe đạp.', mood: 'laugh' },
+        { who: 'narr', vi: 'Mia đọc trơn tru ba trang. Tới trang thứ tư, cô gấp lại, nhét vào túi áo.' },
+        { who: 'them', en: "And that's it! The end! Please tip your waiter!", vi: 'Và thế là hết! Hạ màn! Nhớ boa cho phục vụ nhé!', mood: 'tease' },
+        { who: 'them', en: "I'm good at funny. I'm really bad at the other thing.", vi: 'Em giỏi khoản gây cười. Còn khoản kia thì em dở lắm.', mood: 'gentle' },
+        { who: 'them', en: 'Now, movie! Your pick. And I need more popcorn.', vi: 'Giờ thì xem phim! Anh chọn đi. Mà cho em thêm bỏng ngô.', mood: 'happy' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Bạn thấy rõ là còn một trang nữa. Bạn nói gì?',
+        options: [
+          {
+            id: 'friend-date-4-a',
+            en: 'You skipped a page. Read it.',
+            vi: 'Em bỏ mất một trang kìa. Đọc đi.',
+            points: 0,
+            reply: [{ who: 'them', en: "What page? There's no page. Oh, look, popcorn!", vi: 'Trang nào? Làm gì có trang nào. Ơ kìa, bỏng ngô!', mood: 'flustered' }],
+          },
+          {
+            id: 'friend-date-4-b',
+            en: "It's great. She's going to cry.",
+            vi: 'Hay lắm. Chị em khóc cho xem.',
+            points: 15,
+            reply: [{ who: 'them', en: "She'd better! I've been crying about it since March!", vi: 'Phải khóc chứ! Em khóc vì nó từ tháng Ba rồi!', mood: 'happy' }],
+          },
+          {
+            id: 'friend-date-4-c',
+            en: "If you ever want to read me the rest, I'm here.",
+            vi: 'Lúc nào em muốn đọc nốt phần còn lại thì có anh đây.',
+            points: 20,
+            reply: [{ who: 'them', en: 'You saw that, huh? Not tonight. But thank you.', vi: 'Anh thấy à? Tối nay thì chưa. Nhưng cảm ơn anh.', mood: 'moved' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'friend-date-5',
+      title: 'Hẹn hò lần năm: không biết từ chối',
+      scene: 'Sáng thứ Bảy, chợ phiên ở quảng trường. Hai người đến để mua đúng một thứ: đôi giày đi đám cưới.',
+      lines: [
+        { who: 'them', en: "One pair of shoes. That's all I'm getting. Hold me to it.", vi: 'Đúng một đôi giày. Em chỉ mua thế thôi. Anh canh em nhé.', mood: 'determined' },
+        { who: 'narr', vi: 'Nửa tiếng sau, Mia ôm một cái đèn, hai cân cà chua và một con cú bằng gỗ. Chưa có đôi giày nào.' },
+        { who: 'you', en: 'Mia, why did you buy an owl?', vi: 'Mia, sao em lại mua con cú?' },
+        { who: 'them', en: 'The man was so nice! He asked me twice! What was I supposed to say?', vi: 'Chú ấy dễ thương quá! Chú hỏi em tận hai lần! Em biết nói gì bây giờ?', mood: 'flustered' },
+        { who: 'you', en: "You could've said no.", vi: 'Em có thể nói không mà.' },
+        { who: 'them', en: 'No? Never heard of it. Is it French?', vi: 'Không á? Em chưa nghe từ đó bao giờ. Tiếng Pháp à?', mood: 'laugh' },
+        { who: 'them', en: "When you say yes, people like you. It's easy. They stay.", vi: 'Cứ gật đầu là người ta quý mình. Dễ mà. Người ta sẽ ở lại.', mood: 'wistful' },
+        { who: 'narr', vi: 'Mia đi vòng lại, và lần này mua đúng một đôi giày. Con cú ngồi trong túi, thò đầu ra ngoài.' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Mia cười, tay vẫn ôm chặt con cú. Bạn nói gì?',
+        options: [
+          {
+            id: 'friend-date-5-a',
+            en: "Let's practice. Mia, do you want another owl?",
+            vi: 'Mình tập nhé. Mia, em muốn mua thêm con cú nữa không?',
+            points: 20,
+            reply: [{ who: 'them', en: 'Um. No? No. No! Wow, that felt weird.', vi: 'Ờm. Không? Không. Không! Ôi, cảm giác lạ ghê.', mood: 'nervous' }],
+          },
+          {
+            id: 'friend-date-5-b',
+            en: 'I like the owl. He looks like Sam.',
+            vi: 'Anh thích con cú. Trông nó giống Sam.',
+            points: 15,
+            reply: [{ who: 'them', en: 'He does! Oh no, now I love him.', vi: 'Giống thật! Thôi xong, giờ em mê nó rồi.', mood: 'laugh' }],
+          },
+          {
+            id: 'friend-date-5-c',
+            en: 'People are going to walk all over you.',
+            vi: 'Cứ thế này người ta bắt nạt em cho xem.',
+            points: 0,
+            reply: [{ who: 'them', en: "Yeah. I know. I'm working on it.", vi: 'Vâng. Em biết. Em đang cố sửa mà.', mood: 'hurt' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'friend-date-6',
+      title: 'Hẹn hò lần sáu: khán giả là đàn vịt',
+      scene: 'Đêm trước ngày bay đi dự đám cưới. Hai người ngồi trên cầu câu, đèn thị trấn in xuống mặt hồ.',
+      lines: [
+        { who: 'them', en: "Tomorrow. It's tomorrow. Why did I say I'd do this?", vi: 'Ngày mai rồi. Mai luôn đó. Sao em lại nhận lời làm chuyện này nhỉ?', mood: 'nervous' },
+        { who: 'you', en: 'Because she asked you. And because you love her.', vi: 'Vì chị nhờ em. Và vì em thương chị.' },
+        { who: 'them', en: 'She used to do my hair every morning before school.', vi: 'Hồi trước sáng nào chị cũng tết tóc cho em trước khi đi học.', mood: 'wistful' },
+        { who: 'them', en: 'Then she got a job on the other side of the world. I was sixteen.', vi: 'Rồi chị đi làm ở tận nửa bên kia trái đất. Hồi đó em mười sáu.', mood: 'sad' },
+        { who: 'them', en: "I told her, go, I'll be fine! I even made a joke. A good one.", vi: 'Em bảo chị, đi đi, em ổn mà! Em còn pha trò nữa. Mà trò hay lắm nhé.', mood: 'laugh' },
+        { who: 'narr', vi: 'Mia đứng dậy, đọc bài phát biểu cho đàn vịt nghe. Cô lại dừng ở cuối trang ba.' },
+        { who: 'them', en: 'They loved it. Tough crowd, ducks.', vi: 'Chúng nó mê lắm đấy. Khán giả vịt là khó tính lắm nhé.', mood: 'tease' },
+        { who: 'them', en: 'Will you sit in the front row? So I can look at you?', vi: 'Anh ngồi hàng đầu nhé? Để em nhìn thấy anh?', mood: 'gentle' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Mia cười, nhưng không nhìn bạn. Bạn nói gì?',
+        options: [
+          {
+            id: 'friend-date-6-a',
+            en: 'And were you fine?',
+            vi: 'Thế lúc đó em có ổn không?',
+            points: 20,
+            reply: [{ who: 'them', en: "No. I wasn't. I've never told her that.", vi: 'Không. Em không ổn. Em chưa bao giờ nói với chị.', mood: 'sad' }],
+          },
+          {
+            id: 'friend-date-6-b',
+            en: 'What was the joke?',
+            vi: 'Trò đó là gì thế?',
+            points: 15,
+            reply: [{ who: 'them', en: 'I said, great, now I get your room. She laughed. I cried in it.', vi: 'Em bảo, hay quá, giờ phòng chị là của em. Chị cười. Còn em vào đó khóc.', mood: 'wistful' }],
+          },
+          {
+            id: 'friend-date-6-c',
+            en: 'That was a long time ago, though.',
+            vi: 'Chuyện cũng lâu lắm rồi mà.',
+            points: 0,
+            reply: [{ who: 'them', en: "Yeah. Funny how it doesn't feel like it.", vi: 'Vâng. Lạ là em chẳng thấy lâu gì cả.', mood: 'pout' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'friend-date-7',
+      title: 'Hẹn hò lần bảy: chuyến xe về muộn',
+      scene: 'Gần nửa đêm ở bến xe. Đám cưới đã xong, hai người vừa xuống chuyến cuối, vali còn dính hoa giấy.',
+      lines: [
+        { who: 'them', en: 'So! Great wedding. Good cake. Nobody fell in the pool.', vi: 'Thế là xong! Đám cưới tuyệt vời. Bánh ngon. Chẳng ai rơi xuống hồ bơi.', mood: 'tease' },
+        { who: 'you', en: "Mia. You haven't stopped joking since the airport.", vi: 'Mia. Từ sân bay về tới giờ em cứ pha trò suốt.' },
+        { who: 'them', en: "It's a long bus ride! Somebody has to keep Sam awake!", vi: 'Xe chạy lâu mà! Phải có người giữ cho Sam tỉnh chứ!', mood: 'laugh' },
+        { who: 'narr', vi: 'Rồi Mia ngồi xuống chiếc vali. Tiếng cười tắt hẳn.' },
+        { who: 'them', en: 'I got to page four, and I looked at her, and I froze.', vi: 'Tới trang bốn, em nhìn chị, và em cứng người.', mood: 'sad' },
+        { who: 'them', en: 'So I did the bit about the dog. Everybody laughed. She did, too.', vi: 'Nên em kể luôn chuyện con chó. Ai cũng cười. Chị em cũng cười.', mood: 'sad' },
+        { who: 'them', en: 'It says the house got so quiet when she left, I had to get loud.', vi: 'Trang đó viết là chị đi rồi, nhà im quá, nên em phải ồn ào lên.', mood: 'cry' },
+        { who: 'narr', vi: 'Điện thoại Mia sáng lên: chị gọi. Mia nhìn màn hình thật lâu, rồi úp máy xuống.' },
+      ],
+      choice: {
+        after: 6,
+        q: 'Mia vuốt phẳng trang giấy nhàu trên đầu gối. Bạn nói gì?',
+        options: [
+          {
+            id: 'friend-date-7-a',
+            en: "You can still tell her. It's not too late.",
+            vi: 'Em vẫn nói với chị được mà. Chưa muộn đâu.',
+            points: 20,
+            reply: [{ who: 'them', en: "You think so? I don't even know how to start.", vi: 'Anh nghĩ thế à? Em còn chẳng biết bắt đầu thế nào.', mood: 'moved' }],
+          },
+          {
+            id: 'friend-date-7-b',
+            en: 'Come here. No jokes needed.',
+            vi: 'Lại đây em. Không cần pha trò đâu.',
+            points: 15,
+            reply: [{ who: 'narr', vi: 'Mia vùi mặt vào vai bạn. Lần này cô khóc, mà không có bộ phim nào cả.' }],
+          },
+          {
+            id: 'friend-date-7-c',
+            en: "Everybody had a good time. That's what counts.",
+            vi: 'Ai cũng vui mà. Thế là được rồi.',
+            points: 0,
+            reply: [{ who: 'them', en: "Yeah. That's what I keep telling myself.", vi: 'Vâng. Em cũng tự nhủ thế suốt.', mood: 'sad' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'friend-date-8',
+      title: 'Hẹn hò lần tám: mấy cái thùng giấy',
+      scene: 'Tối thứ Sáu, đêm xem phim. Mia mở cửa. Sau lưng cô là một dãy thùng giấy, ba mươi chiếc khăn đã xếp gọn.',
+      lines: [
+        { who: 'them', en: "Surprise! I'm, um, cleaning. Just cleaning! Totally normal cleaning!", vi: 'Bất ngờ chưa! Em đang, ờm, dọn nhà. Dọn thôi mà! Bình thường lắm luôn!', mood: 'flustered' },
+        { who: 'you', en: 'Mia, that box says "kitchen." Are you moving?', vi: 'Mia, thùng kia ghi "bếp" kìa. Em chuyển nhà à?' },
+        { who: 'them', en: 'My sister asked me to come and live near her. And I said yes.', vi: 'Chị rủ em qua sống gần chị. Và em đã đồng ý.', mood: 'sad' },
+        { who: 'them', en: "She was so happy. I couldn't say no. I never can.", vi: 'Chị vui lắm. Em không nói không được. Em có bao giờ nói được đâu.', mood: 'cry' },
+        { who: 'them', en: 'I was going to tell you tonight. After the movie. Or next week.', vi: 'Em định tối nay nói với anh. Xem phim xong. Hoặc tuần sau.', mood: 'sad' },
+        { who: 'them', en: 'I made everybody happy. So why do I feel sick?', vi: 'Em làm ai cũng vui hết. Thế sao em lại khó chịu thế này?', mood: 'sad' },
+        { who: 'them', en: "Can you go? I can't be funny tonight. I've got nothing.", vi: 'Anh về được không? Tối nay em không pha trò nổi. Em cạn rồi.', mood: 'hurt' },
+        { who: 'narr', vi: 'Mia đóng cửa. Lần đầu tiên, đêm xem phim chẳng có bộ phim nào.' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Mia đứng giữa mấy cái thùng, tay xoắn chiếc khăn đỏ. Bạn nói gì?',
+        options: [
+          {
+            id: 'friend-date-8-a',
+            en: 'Forget her, and forget me. What do you want?',
+            vi: 'Khoan nghĩ tới chị, khoan nghĩ tới anh. Em muốn gì?',
+            points: 25,
+            reply: [{ who: 'them', en: "What do I want? Nobody's ever asked me that.", vi: 'Em muốn gì á? Chưa ai từng hỏi em câu đó.', mood: 'surprised' }],
+          },
+          {
+            id: 'friend-date-8-b',
+            en: "Please don't go. Stay here with me.",
+            vi: 'Đừng đi. Ở lại đây với anh.',
+            points: 10,
+            reply: [{ who: 'them', en: "See? Now that's two people, and I want to say yes to you both.", vi: 'Thấy chưa? Giờ là hai người rồi, mà em muốn gật đầu với cả hai.', mood: 'cry' }],
+          },
+          {
+            id: 'friend-date-8-c',
+            en: "Fine. If you've already decided, go.",
+            vi: 'Được thôi. Em quyết rồi thì cứ đi đi.',
+            points: -10,
+            reply: [{ who: 'them', en: "Right. Okay. No, that's fair. I should've told you.", vi: 'Phải. Được rồi. Không, anh nói đúng. Đáng lẽ em phải nói với anh.', mood: 'hurt' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'friend-date-9',
+      title: 'Hẹn hò lần chín: tiếng "không" đầu tiên',
+      scene: 'Chiều lộng gió trên đỉnh đồi. Mia nhắn bạn đúng hai chữ: "Lên đây." Cô ngồi một mình, điện thoại đặt trên đùi.',
+      lines: [
+        { who: 'them', en: "You said go. I thought about it. I didn't like how it sounded.", vi: 'Anh bảo em đi đi. Em nghĩ mãi. Em chẳng thích câu đó chút nào.', if: 'friend-date-8-c', mood: 'sad', outfit: 'everyday' },
+        { who: 'them', en: 'I came up here to find out what I want. It took three hours.', vi: 'Em lên đây để xem mình muốn gì. Mất ba tiếng đấy.', unless: 'friend-date-8-c', mood: 'gentle', outfit: 'everyday' },
+        { who: 'you', en: 'And what did you find out?', vi: 'Thế em thấy sao?' },
+        { who: 'them', en: "I want to stay. I'm going to call her. Don't let go of my hand.", vi: 'Em muốn ở lại. Em gọi cho chị đây. Anh đừng buông tay em nhé.', mood: 'determined' },
+        { who: 'narr', vi: 'Chị hiện lên màn hình, cười toe. Mia hít một hơi thật sâu.' },
+        { who: 'them', en: "Hi. I need to say something, and it's not a joke.", vi: 'Chị ơi. Em phải nói chuyện này, mà không phải em đùa đâu.', mood: 'cry' },
+        { who: 'them', en: "No. I'm not moving. And I missed you so much. I never told you.", vi: 'Không. Em không chuyển đâu. Mà em nhớ chị lắm. Em chưa bao giờ nói.', mood: 'cry' },
+        { who: 'narr', vi: 'Mia đọc trang bốn, đọc hết, từng chữ. Đầu bên kia, chị vừa khóc vừa gật đầu.' },
+        { who: 'them', en: "My hands are shaking. I said no, and the sky didn't fall down.", vi: 'Tay em run quá. Em nói không, mà trời có sập đâu.', mood: 'relieved' },
+      ],
+      choice: {
+        after: 7,
+        q: 'Mia tắt máy, tay vẫn nắm chặt tay bạn. Bạn nói gì?',
+        options: [
+          {
+            id: 'friend-date-9-a',
+            en: "You said no. And she's still there.",
+            vi: 'Em nói không rồi đấy. Mà chị vẫn còn đó.',
+            points: 20,
+            reply: [{ who: 'them', en: "She is, isn't she? She's coming next year. To see my town.", vi: 'Vẫn còn, đúng không anh? Sang năm chị qua. Để xem thị trấn của em.', mood: 'moved' }],
+          },
+          {
+            id: 'friend-date-9-b',
+            en: "That was the best speech I've ever heard.",
+            vi: 'Bài phát biểu hay nhất anh từng nghe đấy.',
+            points: 15,
+            reply: [{ who: 'them', en: 'And nobody even got cake!', vi: 'Mà chẳng ai được ăn bánh cả!', mood: 'laugh' }],
+          },
+          {
+            id: 'friend-date-9-c',
+            en: 'So you can unpack now.',
+            vi: 'Vậy là em dỡ thùng ra được rồi.',
+            points: 0,
+            reply: [{ who: 'them', en: 'Wow. So romantic. Yes, I can unpack.', vi: 'Trời. Lãng mạn ghê. Vâng, em dỡ được rồi.', mood: 'tease' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'friend-date-10',
+      title: 'Hẹn hò lần mười: đêm không có phim',
+      scene: 'Tối thứ Sáu ở nhà Mia. Khăn đã treo lại trên móc, con cú gỗ đứng trên kệ. Màn hình tắt.',
+      lines: [
+        { who: 'you', en: 'What are we watching tonight?', vi: 'Tối nay mình xem gì?' },
+        { who: 'them', en: 'Nothing. I want to try something. Just sit here with me.', vi: 'Không xem gì cả. Em muốn thử một thứ. Anh cứ ngồi đây với em thôi.', mood: 'gentle' },
+        { who: 'narr', vi: 'Một phút trôi qua, rồi hai phút. Không ai nói gì. Mia không pha trò lần nào.' },
+        { who: 'them', en: "You're still here. I didn't say anything, and you're still here.", vi: 'Anh vẫn ở đây. Em chẳng nói gì, mà anh vẫn ở đây.', mood: 'surprised' },
+        { who: 'you', en: "I didn't fall for the jokes, Mia. Well, not only the jokes.", vi: 'Anh đâu có yêu mấy trò đùa của em, Mia. À, không phải chỉ vì trò đùa.' },
+        { who: 'them', en: "Okay. This is page five. I wrote it myself. It's one line.", vi: 'Rồi. Đây là trang năm. Em tự viết đấy. Có một dòng thôi.', mood: 'nervous' },
+        { who: 'them', en: "I love you. That's it. That's not a bit.", vi: 'Em yêu anh. Thế thôi. Không phải trò đùa đâu.', mood: 'love' },
+        { who: 'them', en: "Okay, that's enough being serious. Pizza? It'll be here by midnight.", vi: 'Thôi, nghiêm túc thế đủ rồi. Pizza nhé? Chắc nửa đêm là tới.', mood: 'tease' },
+      ],
+      choice: {
+        after: 6,
+        q: 'Lần đầu tiên, Mia nói thật mà không pha trò. Bạn trả lời sao?',
+        options: [
+          {
+            id: 'friend-date-10-a',
+            en: "I love you too. That's my whole speech.",
+            vi: 'Anh cũng yêu em. Bài phát biểu của anh chỉ có thế.',
+            points: 20,
+            reply: [{ who: 'them', en: "Short. Beautiful. Ten out of ten. I'm crying.", vi: 'Ngắn. Hay. Mười điểm. Em khóc đây.', mood: 'moved' }],
+          },
+          {
+            id: 'friend-date-10-b',
+            en: "Read it again. I'm in the front row.",
+            vi: 'Đọc lại đi em. Anh ngồi hàng đầu mà.',
+            points: 20,
+            reply: [{ who: 'them', en: "I love you. See? I didn't freeze.", vi: 'Em yêu anh. Thấy chưa? Em có cứng người đâu.', mood: 'love' }],
+          },
+          {
+            id: 'friend-date-10-c',
+            en: 'Can I keep that page?',
+            vi: 'Cho anh giữ trang đó nhé?',
+            points: 15,
+            reply: [{ who: 'them', en: "It's yours. Don't let the owl eat it.", vi: 'Của anh đấy. Đừng để con cú ăn mất nhé.', mood: 'happy' }],
+          },
+        ],
+      },
     },
   ],
   proposal: {

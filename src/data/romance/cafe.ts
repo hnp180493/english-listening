@@ -2,6 +2,13 @@
 // Builds on her arc (data/stories/cafe.ts): the learner's first iced latte, her being sick of lattes, honey in
 // everything, Friday dinner nights, the plate mix-up with Ben, her grandma's lemon cake (three lemons, lots of butter, a
 // spoon of honey), the novel and the whole day off she wished for. After her yes she says "em" and he says "anh".
+// Dates 4-10 (2026-12-22, written by a model): why she can never leave the counter. An old phone she keeps charged; two
+// hours off with her own phone buried under apples; she sleeps through an order by the lake and panics ("the last time I
+// wasn't there for somebody..."); in the fields she tells it: working in the city, she let Grandma's last call ring, and
+// has never played the voicemail. Date 8, the low point: six days alone, a dropped stack of plates, "all you ever get is
+// what's left"; turning her sign to CLOSED for her costs points (she must be asked, not told: her drama pack says the
+// same). Date 9: they play it on the pier of the boot; Grandma only called to say she was proud ("The cafe can wait an
+// hour. It always does", the line her drama pack's kept-2 quotes). Date 10: closed on Sunday afternoons, "I love you".
 import type { Suitor } from '../../core/town/romanceTypes';
 
 export const SUITOR: Suitor = {
@@ -96,6 +103,317 @@ export const SUITOR: Suitor = {
         { who: 'you', en: 'What did you wish for?', vi: 'Em ước gì thế?' },
         { who: 'them', en: "Not telling. But you're in it.", vi: 'Không nói đâu. Nhưng có anh trong đó.' },
       ],
+    },
+  ],
+  // Dates 4-10 (Suitor.moreDates, docs/town.md §15): the outline is at the top of this file.
+  moreDates: [
+    {
+      id: 'cafe-date-4',
+      title: 'Hẹn hò lần bốn: năm giờ sáng',
+      scene: 'Năm giờ sáng, ngoài trời còn tối. Emma hẹn bạn vào giờ duy nhất mà quán chưa có khách.',
+      lines: [
+        { who: 'them', en: "You actually came! Okay, wash your hands. You're on muffins.", vi: 'Anh đến thật này! Rồi, rửa tay đi. Anh lo bánh nướng.', mood: 'happy' },
+        { who: 'you', en: "Wait, this is our date? It's still dark out.", vi: 'Khoan, đây là buổi hẹn á? Trời còn tối mà.' },
+        { who: 'them', en: "It's the only hour I've got to myself. I wanted to give it to you.", vi: 'Cả ngày em chỉ có giờ này là của riêng mình. Em muốn dành cho anh.', mood: 'love' },
+        { who: 'narr', vi: 'Bột mì bay khắp nơi. Emma vừa cười vừa phủi cái tạp dề cho bạn.' },
+        { who: 'them', en: "Pour it in slowly. Slowly! That's a muffin, not a swimming pool.", vi: 'Đổ vào từ từ thôi. Từ từ! Bánh nướng chứ có phải hồ bơi đâu.', mood: 'laugh' },
+        { who: 'narr', vi: 'Ngăn kéo dưới máy tính tiền mở hé. Bên trong có một chiếc điện thoại cũ, vẫn cắm sạc.' },
+        { who: 'them', en: "Six o'clock. Ben's at the door. Ben's always at the door.", vi: 'Sáu giờ rồi. Ben đứng ngoài cửa kìa. Lúc nào cũng là Ben.', mood: 'laugh' },
+        { who: 'them', en: "Same time tomorrow? I'm kidding. Unless you want to.", vi: 'Mai giờ này nhé? Em đùa thôi. Trừ khi anh muốn.', mood: 'tease' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Emma thấy bạn nhìn chiếc điện thoại cũ. Bạn nói gì?',
+        options: [
+          {
+            id: 'cafe-date-4-a',
+            en: 'Whose phone is that?',
+            vi: 'Điện thoại của ai thế?',
+            points: 0,
+            reply: [
+              { who: 'them', en: "Nobody's. It's just old. Can you get the door?", vi: 'Chẳng của ai cả. Đồ cũ thôi mà. Anh ra mở cửa giúp em nhé?', mood: 'flustered' },
+              { who: 'narr', vi: 'Ngoài cửa không có ai.' },
+            ],
+          },
+          {
+            id: 'cafe-date-4-b',
+            en: 'Hey, I think your muffins are ready.',
+            vi: 'Này, hình như bánh của em chín rồi.',
+            points: 15,
+            reply: [{ who: 'them', en: "My muffins! Okay, you're hired. Seriously.", vi: 'Bánh của em! Rồi, em nhận anh vào làm. Thật đấy.', mood: 'relieved' }],
+          },
+          {
+            id: 'cafe-date-4-c',
+            en: 'You keep it charged. It must be important.',
+            vi: 'Em vẫn sạc nó. Chắc là quan trọng lắm.',
+            points: 20,
+            reply: [{ who: 'them', en: "It is. I'm just not ready to talk about it.", vi: 'Vâng. Chỉ là em chưa sẵn sàng kể thôi.', mood: 'sad' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'cafe-date-5',
+      title: 'Hẹn hò lần năm: đúng hai tiếng',
+      scene: 'Hai giờ chiều ở vườn cây. Emma giao quán cho Joss, cậu phụ quán, rồi hẹn giờ trên điện thoại: đúng hai tiếng.',
+      lines: [
+        { who: 'them', en: "Two hours. That's the deal. Joss has my number, just in case.", vi: 'Hai tiếng. Thỏa thuận thế nhé. Joss có số của em rồi, phòng khi có chuyện.', mood: 'worried' },
+        { who: 'you', en: "Emma, that's the fourth time you've checked your phone.", vi: 'Emma, em xem điện thoại lần thứ tư rồi đấy.' },
+        { who: 'them', en: "He's nineteen, and he's scared of the milk. What if it gets busy?", vi: 'Cậu ấy mười chín tuổi, lại sợ khâu đánh sữa. Lỡ đông khách thì sao?', mood: 'worried' },
+        { who: 'narr', vi: 'Bạn chìa cái giỏ ra. Emma nhìn điện thoại, nhìn cái giỏ, rồi thả điện thoại vào, lấy táo phủ lên.' },
+        { who: 'them', en: "There. It's under the apples. I can't even hear it.", vi: 'Đấy. Nó nằm dưới đống táo rồi. Em chẳng nghe thấy gì nữa.', mood: 'proud' },
+        { who: 'them', en: "My hands feel weird. I don't know what to do with them.", vi: 'Tay em cứ thấy lạ lạ. Em không biết để chúng vào đâu.', mood: 'flustered' },
+        { who: 'them', en: 'When I was little, I thought Grandma never left her cafe.', vi: 'Hồi nhỏ, em cứ tưởng bà chẳng bao giờ rời quán.', mood: 'wistful' },
+        { who: 'them', en: "You'd walk in, and there she was. I want to be that for people.", vi: 'Cứ bước vào là thấy bà ở đó. Em muốn mọi người cũng thấy em như thế.', mood: 'gentle' },
+        { who: 'narr', vi: 'Chuông báo hết giờ. Trong điện thoại chỉ có đúng một tin của Joss: "Quán ổn. Chị cứ chơi đi."' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Emma giơ hai bàn tay trống không ra. Bạn nói gì?',
+        options: [
+          {
+            id: 'cafe-date-5-a',
+            en: 'Give me one of them. Problem solved.',
+            vi: 'Đưa anh một tay đây. Thế là xong.',
+            points: 20,
+            reply: [{ who: 'them', en: "Smooth. Okay, that's kind of working.", vi: 'Khéo ghê. Ừ, có vẻ hiệu quả đấy.', mood: 'love' }],
+          },
+          {
+            id: 'cafe-date-5-b',
+            en: "Pick some apples, then. We'll make a pie out of them.",
+            vi: 'Vậy hái táo đi. Mình đem về làm bánh.',
+            points: 15,
+            reply: [{ who: 'them', en: "Now you're talking. The red ones, not the green ones.", vi: 'Thế chứ. Lấy quả đỏ nhé, đừng lấy quả xanh.', mood: 'happy' }],
+          },
+          {
+            id: 'cafe-date-5-c',
+            en: "Relax. It's only a cafe.",
+            vi: 'Thư giãn đi. Chỉ là một cái quán thôi mà.',
+            points: 0,
+            reply: [{ who: 'them', en: "It's not only a cafe. Not to me.", vi: 'Không phải chỉ là một cái quán đâu. Với em thì không.', mood: 'hurt' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'cafe-date-6',
+      title: 'Hẹn hò lần sáu: đọc sách bên hồ',
+      scene: 'Chiều muộn bên hồ. Emma mang theo tấm khăn trải, hộp bánh và cuốn tiểu thuyết đọc mãi chưa xong.',
+      lines: [
+        { who: 'them', en: 'I fall asleep every time I open this book. So you read it to me.', vi: 'Cứ mở cuốn này ra là em ngủ mất. Nên anh đọc cho em nghe đi.', mood: 'tease' },
+        { who: 'you', en: 'All right. "The bakery was the first light on the street."', vi: 'Được rồi. "Tiệm bánh là ngọn đèn sáng đầu tiên trên con phố."' },
+        { who: 'narr', vi: 'Chưa hết trang, đầu Emma đã ngả lên vai bạn. Bạn để yên cho cô ngủ. Mặt trời lặn dần sau mặt hồ.' },
+        { who: 'them', en: "What time is it? It's dark! Why didn't you wake me up?", vi: 'Mấy giờ rồi? Tối mịt rồi! Sao anh không gọi em dậy?', mood: 'surprised' },
+        { who: 'them', en: "Somebody was going to pick up a cake at six. I wasn't there!", vi: 'Sáu giờ có người đến lấy bánh. Mà em lại không có ở đó!', mood: 'sad' },
+        { who: 'you', en: 'Joss gave it to them. He sent a picture. Look at it.', vi: 'Joss đưa bánh cho họ rồi. Cậu ấy gửi ảnh đây. Em xem này.' },
+        { who: 'them', en: "You don't get it. The last time I wasn't there for somebody...", vi: 'Anh không hiểu đâu. Lần trước, lúc người ta cần mà em không có ở đó...', mood: 'sad' },
+        { who: 'narr', vi: 'Emma bỏ lửng câu nói. Cô phủi cỏ trên váy, phủi mãi không thôi.' },
+        { who: 'them', en: 'So what happened in the book? Did she open the bakery?', vi: 'Thế trong sách sao rồi? Cô ấy có mở được tiệm bánh không?', mood: 'gentle' },
+      ],
+      choice: {
+        after: 7,
+        q: 'Emma quay mặt đi. Bạn nói gì?',
+        options: [
+          {
+            id: 'cafe-date-6-a',
+            en: "You don't have to finish that. I'm not in a hurry.",
+            vi: 'Em không cần nói hết đâu. Anh không vội mà.',
+            points: 20,
+            reply: [{ who: 'them', en: 'Okay. Can we just sit here for another minute?', vi: 'Vâng. Mình ngồi đây thêm một lát được không?', mood: 'moved' }],
+          },
+          {
+            id: 'cafe-date-6-b',
+            en: 'What happened the last time?',
+            vi: 'Lần trước đã có chuyện gì?',
+            points: 10,
+            reply: [{ who: 'them', en: 'Not today. Ask me again on a better day.', vi: 'Hôm nay thì chưa. Hôm nào em ổn hơn, anh hỏi lại nhé.', mood: 'sad' }],
+          },
+          {
+            id: 'cafe-date-6-c',
+            en: 'Come on. It was just a cake.',
+            vi: 'Thôi nào. Chỉ là cái bánh thôi mà.',
+            points: 0,
+            reply: [{ who: 'them', en: "It's never just a cake.", vi: 'Chẳng bao giờ chỉ là cái bánh cả.', mood: 'hurt' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'cafe-date-7',
+      title: 'Hẹn hò lần bảy: cuộc gọi nhỡ',
+      scene: 'Sáng sớm Chủ nhật ngoài cánh đồng, trước giờ mở quán. Emma mang hai ly cà phê, và chiếc điện thoại cũ trong ngăn kéo.',
+      lines: [
+        { who: 'them', en: 'Grandma used to bring me out here on Sundays.', vi: 'Ngày xưa Chủ nhật nào bà cũng dẫn em ra đây.', mood: 'wistful' },
+        { who: 'them', en: 'Then I got a job in the city. A big hotel kitchen. I was always busy.', vi: 'Rồi em lên thành phố làm, trong bếp một khách sạn lớn. Lúc nào em cũng bận.', mood: 'sad' },
+        { who: 'you', en: 'Did you get to see her much?', vi: 'Em có hay về thăm bà không?' },
+        { who: 'them', en: 'Not enough. One Friday night she called, and I let it ring.', vi: 'Ít lắm. Một tối thứ Sáu bà gọi, mà em cứ để chuông reo.', mood: 'sad' },
+        { who: 'them', en: "She died that weekend. She'd left me a voicemail. I've never played it.", vi: 'Cuối tuần đó bà mất. Bà có để lại lời nhắn thoại. Em chưa bao giờ dám nghe.', mood: 'cry' },
+        { who: 'them', en: 'What if she needed me? What if she was asking for help?', vi: 'Lỡ lúc đó bà cần em thì sao? Lỡ bà gọi để nhờ giúp thì sao?', mood: 'sad' },
+        { who: 'them', en: "So now I'm always there. Every day, for everybody.", vi: 'Nên giờ lúc nào em cũng có mặt. Ngày nào cũng thế, với tất cả mọi người.', mood: 'serious' },
+        { who: 'narr', vi: 'Còn mười phút là tới giờ mở quán. Emma chạy suốt đường về.' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Emma nắm chặt chiếc điện thoại cũ. Bạn nói gì?',
+        options: [
+          {
+            id: 'cafe-date-7-a',
+            en: "When you're ready, I'll listen to it with you.",
+            vi: 'Khi nào em sẵn sàng, anh sẽ nghe cùng em.',
+            points: 20,
+            reply: [{ who: 'them', en: "I don't know when that'll be. But okay. With you.", vi: 'Em không biết là bao giờ. Nhưng vâng. Cùng với anh.', mood: 'moved' }],
+          },
+          {
+            id: 'cafe-date-7-b',
+            en: "You couldn't have known, Emma.",
+            vi: 'Sao em biết trước được, Emma.',
+            points: 15,
+            reply: [{ who: 'them', en: "That's what everybody says. But thank you.", vi: 'Ai cũng nói thế. Nhưng cảm ơn anh.', mood: 'sad' }],
+          },
+          {
+            id: 'cafe-date-7-c',
+            en: 'Just play it now. Get it over with.',
+            vi: 'Mở luôn đi em. Nghe cho xong.',
+            points: 0,
+            reply: [{ who: 'them', en: "I can't. Please don't push me.", vi: 'Em không làm được. Anh đừng ép em.', mood: 'sad' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'cafe-date-8',
+      title: 'Hẹn hò lần tám: phần còn lại',
+      scene: 'Hơn mười giờ đêm thứ Sáu. Emma hẹn bạn lúc bảy giờ. Bạn vẫn ngồi ở bàn cạnh cửa sổ, đồ ăn đã nguội từ lâu.',
+      lines: [
+        { who: 'them', en: 'I know, I said seven. Ten more minutes, I promise.', vi: 'Em biết, em hẹn bảy giờ. Mười phút nữa thôi, em hứa.', mood: 'sad', outfit: 'work' },
+        { who: 'narr', vi: 'Joss ốm cả tuần, Emma làm một mình sáu ngày liền. Cô với lấy chồng đĩa, và cả chồng rơi xuống sàn.' },
+        { who: 'you', en: "Emma, you're shaking. Sit down for a minute.", vi: 'Emma, em run kìa. Ngồi xuống một lát đi.' },
+        { who: 'them', en: "I can't. If I sit down, I won't get up again.", vi: 'Không được. Em mà ngồi xuống là không đứng lên nổi nữa.', mood: 'cry' },
+        { who: 'them', en: "You waited three hours for me. All you ever get is what's left.", vi: 'Anh chờ em ba tiếng. Lúc nào anh cũng chỉ được phần còn lại của em.', mood: 'sad' },
+        { who: 'them', en: "I did this to Grandma. Now I'm doing it to you.", vi: 'Em đã làm thế với bà. Giờ em lại làm thế với anh.', mood: 'cry' },
+        { who: 'them', en: 'Go home. Please. You should be with somebody who has time.', vi: 'Anh về đi. Em xin anh. Anh nên ở bên người có thời gian cho anh.', mood: 'hurt' },
+        { who: 'narr', vi: 'Sáng hôm sau, quán không mở cửa. Cả thị trấn không ai biết Emma đi đâu.' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Emma quỳ xuống nhặt mảnh vỡ, tay vẫn run. Bạn nói gì?',
+        options: [
+          {
+            id: 'cafe-date-8-a',
+            en: "Tell me what you need, and I'll do it.",
+            vi: 'Em cần gì cứ nói, anh làm cho.',
+            points: 20,
+            reply: [
+              { who: 'them', en: "The floor. And the dishes. I'm so sorry.", vi: 'Cái sàn. Với đống bát đĩa. Em xin lỗi anh.', mood: 'cry' },
+              { who: 'narr', vi: 'Bạn buộc tạp dề, quét sàn, rồi rửa hết chồng bát đĩa. Emma nhìn bạn, không nói gì.' },
+            ],
+          },
+          {
+            id: 'cafe-date-8-b',
+            en: 'Leave the plates. Let me look at your hand.',
+            vi: 'Kệ mấy cái đĩa đi. Đưa tay anh xem nào.',
+            points: 15,
+            reply: [{ who: 'them', en: "It's just a little cut. I'm fine. I'm always fine.", vi: 'Đứt tay chút xíu thôi. Em ổn. Lúc nào em cũng ổn.', mood: 'sad' }],
+          },
+          {
+            id: 'cafe-date-8-c',
+            en: "That's it. You're closed. I'm turning the sign around.",
+            vi: 'Đủ rồi. Quán đóng cửa. Anh lật tấm bảng đây.',
+            points: -10,
+            reply: [
+              { who: 'them', en: "Turn it back! It's my cafe. You don't get to decide that.", vi: 'Lật lại ngay! Quán của em. Anh không có quyền quyết định.', mood: 'angry' },
+              { who: 'narr', vi: 'Bạn lật tấm bảng lại. Tay Emma còn run hơn lúc nãy.' },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      id: 'cafe-date-9',
+      title: 'Hẹn hò lần chín: lời nhắn của bà',
+      scene: 'Bạn đi tìm cả buổi sáng. Emma ngồi ở cuối cầu câu, chỗ cô từng kéo lên chiếc ủng, tay cầm chiếc điện thoại cũ.',
+      lines: [
+        { who: 'them', en: 'You came looking for me. Even after I yelled at you.', vi: 'Anh đi tìm em. Cả sau khi em quát anh nữa.', if: 'cafe-date-8-c', mood: 'moved', outfit: 'everyday' },
+        { who: 'them', en: "You found me. How did you know I'd be here?", vi: 'Anh tìm được em rồi. Sao anh biết em ở đây?', unless: 'cafe-date-8-c', mood: 'surprised', outfit: 'everyday' },
+        { who: 'you', en: 'You had your best day off here. Where else would you go?', vi: 'Ngày nghỉ vui nhất của em là ở đây mà. Em còn đi đâu được nữa?' },
+        { who: 'them', en: "I'm going to play it. Will you hold my hand?", vi: 'Em sẽ mở lên nghe. Anh nắm tay em nhé?', mood: 'sad' },
+        { who: 'narr', vi: 'Tiếng một bà cụ cười khẽ. Emma áp điện thoại vào tai, rồi nhắc lại từng câu cho bạn.' },
+        { who: 'them', en: 'She says, "No rush, honey. I know you\'re busy."', vi: 'Bà bảo: "Không vội đâu con. Bà biết con bận mà."', mood: 'cry' },
+        { who: 'them', en: '"I closed early. I\'m going for a walk. The cafe can wait an hour."', vi: '"Hôm nay bà đóng quán sớm. Bà đi dạo đây. Quán chờ một tiếng cũng được."', mood: 'moved' },
+        { who: 'them', en: '"It always does. I just called to say I\'m proud of you."', vi: '"Lúc nào nó cũng chờ được. Bà gọi chỉ để nói là bà tự hào về con."', mood: 'moved' },
+        { who: 'them', en: "She didn't need anything. She was just saying hi.", vi: 'Bà có cần gì đâu. Bà chỉ gọi hỏi thăm thôi.', mood: 'relieved' },
+        { who: 'them', en: 'Do you want to hear it again? I do.', vi: 'Anh muốn nghe lại không? Em thì muốn.', mood: 'gentle' },
+      ],
+      choice: {
+        after: 8,
+        q: 'Emma vừa khóc vừa cười. Bạn nói gì?',
+        options: [
+          {
+            id: 'cafe-date-9-a',
+            en: 'She sounds happy. She knew you loved her.',
+            vi: 'Giọng bà vui mà. Bà biết em thương bà.',
+            points: 20,
+            reply: [{ who: 'them', en: "She did, didn't she? You can hear it.", vi: 'Bà biết, đúng không anh? Nghe là thấy mà.', mood: 'moved' }],
+          },
+          {
+            id: 'cafe-date-9-b',
+            en: "Come here. We've got all day.",
+            vi: 'Lại đây em. Mình có cả ngày mà.',
+            points: 15,
+            reply: [{ who: 'narr', vi: 'Emma tựa vào bạn. Mặt trời lên cao dần, và lần đầu tiên cô không xem giờ.' }],
+          },
+          {
+            id: 'cafe-date-9-c',
+            en: 'See? You were worried about nothing.',
+            vi: 'Thấy chưa? Em lo hão bao lâu nay.',
+            points: 0,
+            reply: [{ who: 'them', en: "It wasn't nothing. It was her.", vi: 'Không phải lo hão. Đó là bà em mà.', mood: 'sad' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'cafe-date-10',
+      title: 'Hẹn hò lần mười: chiều Chủ nhật quán nghỉ',
+      scene: 'Chiều Chủ nhật. Trên cửa kính có tấm bảng mới: "Chiều Chủ nhật quán nghỉ". Trên bàn cạnh cửa sổ có đúng hai phần ăn.',
+      lines: [
+        { who: 'them', en: 'Come in, quick, before somebody sees the light.', vi: 'Vào nhanh đi anh, kẻo có người thấy đèn sáng.', mood: 'tease' },
+        { who: 'you', en: "You're closed? On a Sunday? Is everything okay?", vi: 'Em đóng cửa á? Chủ nhật á? Có chuyện gì không?' },
+        { who: 'them', en: "It's better than okay. Sunday afternoons are ours now.", vi: 'Hơn cả ổn ấy chứ. Từ giờ chiều Chủ nhật là của tụi mình.', mood: 'proud' },
+        { who: 'other', as: 'shop', en: 'Emma? Are you open? I just need one muffin!', vi: 'Emma ơi? Quán mở không? Tôi chỉ cần một cái bánh nướng thôi!' },
+        { who: 'narr', vi: 'Ben áp mũi vào cửa kính. Emma vẫy tay với anh ấy, và không đứng dậy.' },
+        { who: 'them', en: "He'll live. I'm having dinner with you.", vi: 'Anh ấy không chết đói đâu. Em đang ăn tối với anh mà.', mood: 'laugh' },
+        { who: 'them', en: 'I love you. I was always too busy to say it.', vi: 'Em yêu anh. Trước giờ em cứ bận quá, chẳng kịp nói.', mood: 'love' },
+        { who: 'them', en: "And next time I'm falling apart, ask me first. Then turn the sign.", vi: 'Mà lần sau em có kiệt sức, anh hỏi em trước nhé. Rồi hẵng lật bảng.', if: 'cafe-date-8-c', mood: 'gentle' },
+        { who: 'them', en: "Now eat. It's hot, and nobody's calling me away.", vi: 'Giờ thì ăn đi. Đồ ăn còn nóng, mà chẳng ai gọi em đi đâu cả.', mood: 'happy' },
+      ],
+      choice: {
+        after: 6,
+        q: 'Lần đầu tiên, Emma nói "em yêu anh". Bạn trả lời sao?',
+        options: [
+          {
+            id: 'cafe-date-10-a',
+            en: 'I love you too. Take all the time you want.',
+            vi: 'Anh cũng yêu em. Em cứ thong thả.',
+            points: 20,
+            reply: [{ who: 'them', en: "I'm going to. That's the whole idea.", vi: 'Em sẽ thong thả. Mục đích là thế mà.', mood: 'moved' }],
+          },
+          {
+            id: 'cafe-date-10-b',
+            en: 'The cafe can wait an hour. And I can wait for you.',
+            vi: 'Quán chờ một tiếng cũng được. Còn anh thì chờ em được.',
+            points: 20,
+            reply: [{ who: 'them', en: "Hey! Don't make me cry in the pasta.", vi: 'Này! Đừng làm em khóc vào đĩa mì chứ.', mood: 'moved' }],
+          },
+          {
+            id: 'cafe-date-10-c',
+            en: 'Can you say that again? I want to be sure.',
+            vi: 'Em nói lại được không? Anh muốn nghe cho chắc.',
+            points: 15,
+            reply: [{ who: 'them', en: 'I love you. There. No extra charge.', vi: 'Em yêu anh. Đấy. Không tính thêm tiền.', mood: 'laugh' }],
+          },
+        ],
+      },
     },
   ],
   proposal: {

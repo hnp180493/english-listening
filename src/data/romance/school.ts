@@ -3,6 +3,13 @@
 // "little and often", honey in his tea, the library and "the look", no biscuits over the pages, the conversation club
 // with Ben's bread, his scorn for chewy bubble tea, the 82% test, and the mystery novel he has written for twelve years.
 // The learner was his student: he says yes only once the term is over, and drops "thầy" for "anh".
+// Dates 4-10 (2026-12-22, written by a model): the red pen. Forty of them in a drawer, and behind them a bundle of blue
+// envelopes: his letters home from boarding school, which his father, a headmaster, sent back marked ("I mis you", 7/10).
+// That is why nobody has been allowed to read the novel. Date 8, the low point: the learner's first honest letter in
+// English, and he hands it back marked 8/10 without thinking; "I'm never writing to you again" costs points. Date 9: he
+// gives them a letter with five mistakes in it, unread and uncorrected, and drops the pen in Sam's lost and found. Date 10:
+// "I love you more better than tea": left as it is, on purpose. The novel still has no ending (his vows and the married
+// life say so); page ninety and the publisher (data/gold/school.ts) are not mentioned.
 import type { Suitor } from '../../core/town/romanceTypes';
 
 export const SUITOR: Suitor = {
@@ -96,6 +103,302 @@ export const SUITOR: Suitor = {
         { who: 'you', en: "Next time, you're not allowed to talk.", vi: 'Lần sau anh cấm được nói.' },
         { who: 'them', en: 'Fair. Next time, you choose the film. One with no gardeners.', vi: 'Công bằng. Lần sau em chọn phim. Phim nào không có ông làm vườn.' },
       ],
+    },
+  ],
+  // Dates 4-10 (Suitor.moreDates, docs/town.md §15): the outline is at the top of this file.
+  moreDates: [
+    {
+      id: 'school-date-4',
+      title: 'Hẹn hò lần bốn: ngăn kéo bút đỏ',
+      scene: 'Chiều thứ Sáu trong lớp học. Daniel chấm nốt mấy bài cuối, còn bạn ngồi trên bàn giáo viên, ăn bánh quy cách xa mọi quyển sách.',
+      lines: [
+        { who: 'them', en: "Oh dear. My pen's given up. Would you pass me another?", vi: 'Thôi chết. Bút anh hết mực rồi. Em lấy giúp anh cây khác nhé?', mood: 'pout' },
+        { who: 'narr', vi: 'Bạn kéo ngăn bàn ra. Bên trong là bốn mươi cây bút đỏ, xếp ngay ngắn như một đội quân.' },
+        { who: 'you', en: 'Daniel, are you planning a war?', vi: 'Daniel, anh định đi đánh trận à?' },
+        { who: 'them', en: "Against apostrophes, yes. It's not going well.", vi: 'Đánh nhau với dấu nháy đơn, đúng thế. Tình hình không khả quan.', mood: 'tease' },
+        { who: 'narr', vi: 'Phía cuối ngăn kéo là một xấp phong bì xanh mỏng, buộc dây. Nét chữ trẻ con.' },
+        { who: 'them', en: "I always tell the class, make mistakes. It's the only way to learn.", vi: 'Lúc nào anh cũng bảo lớp, cứ sai đi. Chỉ có thế mới học được.', mood: 'thinking' },
+        { who: 'you', en: 'And do you ever make any?', vi: 'Thế anh có bao giờ sai không?' },
+        { who: 'them', en: "Goodness, no. I'd never hear the end of it.", vi: 'Trời, không. Anh mà sai thì anh tự mắng mình cả đời.', mood: 'flustered' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Daniel ngừng viết. Bạn nói gì?',
+        options: [
+          {
+            id: 'school-date-4-a',
+            en: 'Are these from a student?',
+            vi: 'Thư của học trò anh à?',
+            points: 15,
+            reply: [{ who: 'them', en: 'In a manner of speaking. A rather slow one. Pen, please.', vi: 'Có thể nói là thế. Một học trò hơi chậm. Bút, em ơi.', mood: 'flustered' }],
+          },
+          {
+            id: 'school-date-4-b',
+            en: 'Love letters! Can I read one?',
+            vi: 'Thư tình! Cho em đọc một lá nhé?',
+            points: 0,
+            reply: [{ who: 'them', en: "No. I'm sorry. Not those.", vi: 'Không. Anh xin lỗi. Mấy cái đó thì không.', mood: 'serious' }],
+          },
+          {
+            id: 'school-date-4-c',
+            en: "Here's your pen. I didn't touch the blue ones.",
+            vi: 'Bút của anh đây. Mấy cái màu xanh em không đụng vào.',
+            points: 20,
+            reply: [{ who: 'them', en: "Thank you. You notice a great deal, don't you?", vi: 'Cảm ơn em. Em tinh ý thật đấy nhỉ?', mood: 'gentle' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'school-date-5',
+      title: 'Hẹn hò lần năm: trà phải nhai',
+      scene: 'Sáng thứ Bảy ở khu chợ. Thua cược chuyện thủ phạm trong phim, Daniel phải uống hết một ly trà sữa trân châu.',
+      lines: [
+        { who: 'them', en: "There's something at the bottom. It's looking at me.", vi: 'Có cái gì dưới đáy ấy. Nó đang nhìn anh.', mood: 'worried' },
+        { who: 'you', en: 'Those are the pearls. Go on. Big sip.', vi: 'Trân châu đấy. Uống đi anh. Một hớp to vào.' },
+        { who: 'narr', vi: 'Daniel hút một hơi. Mắt anh mở to. Cả khu chợ nín thở.' },
+        { who: 'them', en: "It went down the wrong way. I've swallowed a marble.", vi: 'Nó trôi nhầm đường rồi. Anh vừa nuốt một viên bi.', mood: 'surprised' },
+        { who: 'narr', vi: 'Anh uống hết. Rồi anh lẳng lặng mua thêm ly nữa, "để cho chắc".' },
+        { who: 'them', en: "I was wrong. There, I've said it. It wasn't even painful.", vi: 'Anh đã sai. Đấy, anh nói rồi. Mà cũng chẳng đau gì.', mood: 'laugh' },
+        { who: 'you', en: 'How long since you last said that?', vi: 'Lần trước anh nói câu đó là bao giờ?' },
+        { who: 'them', en: "Nineteen ninety something. I'd have to look it up.", vi: 'Năm một chín chín mấy đó. Để anh tra lại đã.', mood: 'thinking' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Daniel nhìn cái ly, vẻ mặt rất khó tả. Bạn nói gì?',
+        options: [
+          {
+            id: 'school-date-5-a',
+            en: "So, Teacher, what's the mark out of ten?",
+            vi: 'Thế thưa thầy, mấy điểm trên mười ạ?',
+            points: 20,
+            reply: [{ who: 'them', en: "Six. Don't you dare tell the conversation club.", vi: 'Sáu. Cấm em kể với câu lạc bộ hội thoại đấy.', mood: 'flustered' }],
+          },
+          {
+            id: 'school-date-5-b',
+            en: "You don't have to finish it.",
+            vi: 'Anh không cần uống hết đâu.',
+            points: 15,
+            reply: [{ who: 'them', en: "A bet's a bet. Hand me the straw. Tell Claire I was brave.", vi: 'Đã cược là phải chịu. Đưa ống hút đây. Nhắn chị Claire là anh đã dũng cảm.', mood: 'determined' }],
+          },
+          {
+            id: 'school-date-5-c',
+            en: "You're doing it wrong.",
+            vi: 'Anh uống sai cách rồi.',
+            points: 0,
+            reply: [{ who: 'them', en: 'Wrong? Am I? Oh. Right. How should I be doing it?', vi: 'Sai á? Thế à? Ồ. Ừ. Thế phải uống thế nào?', mood: 'flustered' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'school-date-6',
+      title: 'Hẹn hò lần sáu: khoai tây có dấu phẩy',
+      scene: 'Chiều Chủ nhật ở nông trại. Cạnh cổng có tấm biển gỗ sơn tay: "POTATO\'S FOR SALE". Daniel đứng khựng lại.',
+      lines: [
+        { who: 'them', en: "Don't look at it. Just keep walking. I can do this.", vi: 'Đừng nhìn. Cứ đi tiếp thôi. Anh làm được mà.', mood: 'worried' },
+        { who: 'you', en: "Your hand's in your pocket, Daniel.", vi: 'Tay anh đang thò vào túi kìa, Daniel.' },
+        { who: 'them', en: "It's one tiny mark. It'll take two seconds. Nobody will know.", vi: 'Có một dấu bé tí thôi mà. Hai giây là xong. Không ai biết đâu.', mood: 'flustered' },
+        { who: 'narr', vi: 'Bác nông dân bước ra, cười hiền: "Cháu gái tôi viết đấy. Nó sáu tuổi. Biển đầu tiên của nó." Daniel rút tay ra khỏi túi, rất chậm.' },
+        { who: 'them', en: "It's perfect. I wouldn't change a thing.", vi: 'Hoàn hảo. Tôi không sửa chữ nào đâu ạ.', mood: 'moved' },
+        { who: 'them', en: "Let's buy some potatoes. A lot of them.", vi: 'Mình mua ít khoai đi. Mua nhiều vào.', mood: 'gentle' },
+        { who: 'narr', vi: 'Hai người về nhà với chín cân khoai tây, và Daniel khen tấm biển thêm hai lần nữa.' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Đi được một đoạn, Daniel vẫn ngoái lại nhìn tấm biển. Bạn nói gì?',
+        options: [
+          {
+            id: 'school-date-6-a',
+            en: 'That was a very good mistake to leave.',
+            vi: 'Để yên cái lỗi đó là đúng rồi anh.',
+            points: 20,
+            reply: [{ who: 'them', en: "Nobody ever left one of mine. Funny, I'd never thought of that.", vi: 'Chưa ai để yên cho lỗi nào của anh cả. Lạ nhỉ, giờ anh mới nghĩ ra.', mood: 'wistful' }],
+          },
+          {
+            id: 'school-date-6-b',
+            en: 'You were so close to doing it.',
+            vi: 'Suýt nữa là anh sửa rồi nhé.',
+            points: 15,
+            reply: [{ who: 'them', en: "The cap was off. I've got ink all over my pocket.", vi: 'Nắp bút mở rồi đấy. Mực dính đầy túi anh rồi.', mood: 'laugh' }],
+          },
+          {
+            id: 'school-date-6-c',
+            en: "It's still wrong, though.",
+            vi: 'Nhưng mà nó vẫn sai.',
+            points: 0,
+            reply: [{ who: 'them', en: "It is. It'll haunt me till Tuesday. But she's six.", vi: 'Ừ, sai. Nó sẽ ám anh tới thứ Ba. Nhưng con bé mới sáu tuổi.', mood: 'flustered' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'school-date-7',
+      title: 'Hẹn hò lần bảy: thư gửi về nhà',
+      scene: 'Hoàng hôn trên bãi biển, gió nhẹ. Daniel mang theo bình trà, và xấp phong bì xanh buộc dây.',
+      lines: [
+        { who: 'them', en: "You never asked again about these. So I'd like to tell you.", vi: 'Em không hỏi thêm về mấy lá thư này. Nên anh muốn kể em nghe.', mood: 'nervous' },
+        { who: 'them', en: 'I was sent away to school when I was nine. I wrote home every Sunday.', vi: 'Chín tuổi anh bị gửi đi học xa. Chủ nhật nào anh cũng viết thư về nhà.', mood: 'wistful' },
+        { who: 'them', en: 'My father was a headmaster. He always wrote back. Well, he sent them back.', vi: 'Bố anh là hiệu trưởng. Lần nào ông cũng hồi âm. À, ông gửi trả lại.', mood: 'neutral' },
+        { who: 'narr', vi: 'Bạn mở một lá. "Dear Dad, I mis you very much." Có người đã khoanh chữ "mis" bằng mực đỏ, và ghi ở cuối trang: "7/10".' },
+        { who: 'them', en: "So I've written for twelve years, and I can't let anybody mark it.", vi: 'Nên anh viết mười hai năm, mà không dám đưa ai chấm.', mood: 'sad' },
+        { who: 'you', en: "I don't want to mark it. I just want to read it.", vi: 'Em đâu muốn chấm. Em chỉ muốn đọc thôi.' },
+        { who: 'them', en: "Yes. I'm trying terribly hard to believe that.", vi: 'Ừ. Anh đang cố hết sức để tin điều đó.', mood: 'moved' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Daniel nhìn ra biển, tách trà đã nguội. Bạn nói gì?',
+        options: [
+          {
+            id: 'school-date-7-a',
+            en: 'He never said he missed you, too.',
+            vi: 'Ông chưa hề nói là ông cũng nhớ anh.',
+            points: 20,
+            reply: [{ who: 'them', en: 'No. But my spelling got very good indeed.', vi: 'Chưa. Nhưng chính tả của anh thì giỏi lên hẳn.', mood: 'cry' }],
+          },
+          {
+            id: 'school-date-7-b',
+            en: "You were nine. That's awful.",
+            vi: 'Anh mới chín tuổi mà. Tội quá.',
+            points: 15,
+            reply: [{ who: 'them', en: 'Oh, I was fine. Everyone was fine. We were a very fine family.', vi: 'Ồ, anh ổn. Ai cũng ổn. Nhà anh là một gia đình rất ổn.', mood: 'neutral' }],
+          },
+          {
+            id: 'school-date-7-c',
+            en: 'Well, he taught you to write properly.',
+            vi: 'Thì nhờ ông mà anh viết chuẩn.',
+            points: 0,
+            reply: [{ who: 'them', en: "Yes. That's what I tell people. It sounds better.", vi: 'Ừ. Anh cũng nói với mọi người thế. Nghe đỡ hơn.', mood: 'sad' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'school-date-8',
+      title: 'Hẹn hò lần tám: tám trên mười',
+      scene: 'Tối thứ Ba, lớp đã tan. Hôm qua bạn viết cho Daniel một lá thư, lá thư tiếng Anh thật lòng đầu tiên của bạn. Anh đưa trả nó cho bạn, qua mặt bàn.',
+      lines: [
+        { who: 'them', en: "Your letter. It's lovely. Really. Very clear.", vi: 'Thư của em. Hay lắm. Thật đấy. Rất rõ ràng.', mood: 'flustered' },
+        { who: 'narr', vi: 'Bạn mở ra. "I am happy when you are near me. I never feeled this before." Chữ "feeled" bị khoanh đỏ. Dưới cùng, nét chữ quen thuộc: "8/10".' },
+        { who: 'you', en: 'You marked it.', vi: 'Anh chấm điểm nó.' },
+        { who: 'them', en: "I... Good Lord. I did. I had the pen in my hand. I didn't even think.", vi: 'Anh... Trời ơi. Anh chấm thật. Bút đang cầm trên tay. Anh còn chẳng nghĩ gì.', mood: 'surprised' },
+        { who: 'them', en: 'Somebody tells me something true, and I reach for the pen.', vi: 'Có người nói với anh một điều thật lòng, còn anh thì với lấy cây bút.', mood: 'sad' },
+        { who: 'them', en: 'You were so brave. And I checked your verbs.', vi: 'Em đã can đảm đến thế. Vậy mà anh đi soát động từ.', mood: 'sad' },
+        { who: 'them', en: 'You ought to have someone who can just say thank you. Good night.', vi: 'Em nên có một người biết nói cảm ơn, thế thôi. Chúc em ngủ ngon.', mood: 'hurt' },
+        { who: 'narr', vi: 'Anh tắt đèn lớp học. Thứ Tư đó, lần đầu tiên sau nhiều năm, Daniel không lên Westbay. Thứ Năm, câu lạc bộ không có bánh mì.' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Cây bút đỏ vẫn nằm trong tay anh. Bạn nói gì?',
+        options: [
+          {
+            id: 'school-date-8-a',
+            en: "I didn't need a mark. I needed an answer.",
+            vi: 'Em đâu cần điểm. Em cần một câu trả lời.',
+            points: 20,
+            reply: [{ who: 'them', en: "I know. That's exactly what I wanted when I was nine.", vi: 'Anh biết. Hồi chín tuổi anh cũng chỉ cần có thế.', mood: 'cry' }],
+          },
+          {
+            id: 'school-date-8-b',
+            en: "That's what your dad did.",
+            vi: 'Bố anh từng làm y như thế.',
+            points: 15,
+            reply: [{ who: 'them', en: "Yes. Down to the red ink. I'm rather good at it, it turns out.", vi: 'Ừ. Y hệt, tới cả mực đỏ. Hóa ra anh cũng có khiếu.', mood: 'sad' }],
+          },
+          {
+            id: 'school-date-8-c',
+            en: "Forget it. I'm never writing to you again.",
+            vi: 'Thôi bỏ đi. Em không bao giờ viết cho anh nữa.',
+            points: -10,
+            reply: [{ who: 'them', en: 'No. Quite right. I stopped writing home, too.', vi: 'Ừ. Phải thôi. Rồi anh cũng thôi không viết về nhà nữa.', mood: 'hurt' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'school-date-9',
+      title: 'Hẹn hò lần chín: lá thư đầy lỗi',
+      scene: 'Sáng sớm ở bến xe. Xe số chín lại trễ. Daniel ngồi trên băng ghế, không bình trà, không sách, chỉ có một chiếc phong bì xanh.',
+      lines: [
+        { who: 'them', en: "You said you'd never write to me again. So it's my turn.", vi: 'Em bảo sẽ không bao giờ viết cho anh nữa. Vậy tới lượt anh.', if: 'school-date-8-c', mood: 'sad' },
+        { who: 'them', en: "I hoped you'd take this bus. You're late, thank goodness. So am I.", vi: 'Anh mong em đi chuyến này. May mà em trễ. Anh cũng trễ.', unless: 'school-date-8-c', mood: 'nervous' },
+        { who: 'them', en: "I wrote it at four this morning. I haven't read it back.", vi: 'Anh viết lúc bốn giờ sáng nay. Anh chưa đọc lại.', mood: 'nervous' },
+        { who: 'narr', vi: 'Lá thư nguệch ngoạc, gạch xóa lung tung. "Thank you for you letter. I was afrayd. I miss you when your not here. Nobody never wrote me a true thing befor."' },
+        { who: 'you', en: 'Daniel, there are four mistakes in this.', vi: 'Daniel, trong này có bốn lỗi.' },
+        { who: 'them', en: "Five. I counted. And I've left every single one.", vi: 'Năm. Anh đếm rồi. Và anh để nguyên hết.', mood: 'cry' },
+        { who: 'narr', vi: 'Xe số chín tới. Daniel nhìn cây bút đỏ, rồi thả nó vào thùng đồ thất lạc của Sam.' },
+        { who: 'them', en: 'Thirty-nine left. One thing at a time.', vi: 'Còn ba mươi chín cây. Từ từ từng chuyện một.', mood: 'relieved' },
+        { who: 'them', en: "Come up with me. I'd like Claire to meet you. Properly, this time.", vi: 'Lên cùng anh đi. Anh muốn chị Claire gặp em. Lần này là ra mắt đàng hoàng.', mood: 'gentle' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Daniel chìa ra cho bạn một cây bút đỏ. Bạn làm gì?',
+        options: [
+          {
+            id: 'school-date-9-a',
+            en: 'Put the pen away. Thank you for your letter.',
+            vi: 'Cất bút đi anh. Cảm ơn anh vì lá thư.',
+            points: 20,
+            reply: [{ who: 'them', en: "Oh. So that's what it feels like.", vi: 'Ồ. Hóa ra cảm giác là thế này.', mood: 'cry' }],
+          },
+          {
+            id: 'school-date-9-b',
+            en: 'Eight out of ten.',
+            vi: 'Tám trên mười.',
+            points: 15,
+            reply: [{ who: 'them', en: 'I deserved that. I did deserve that.', vi: 'Anh đáng bị thế. Đúng là đáng lắm.', mood: 'laugh' }],
+          },
+          {
+            id: 'school-date-9-c',
+            en: "So which one's the fifth mistake?",
+            vi: 'Thế lỗi thứ năm là lỗi nào?',
+            points: 0,
+            reply: [{ who: 'them', en: 'It\'s "nobody never." I\'m in pain. Please don\'t make me say it again.', vi: 'Chỗ "nobody never" đấy. Anh đau lắm. Đừng bắt anh nhắc lại.', mood: 'flustered' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'school-date-10',
+      title: 'Hẹn hò lần mười: để nguyên như thế',
+      scene: 'Chiều tà bên hồ lớn. Daniel mang trà cho anh, trà sữa cho bạn, và cuốn sổ tay viết tiểu thuyết.',
+      lines: [
+        { who: 'them', en: 'I read a page to the club on Thursday. Out loud. To actual people.', vi: 'Thứ Năm anh đọc một trang cho câu lạc bộ nghe. Đọc to. Trước người thật.', mood: 'happy' },
+        { who: 'you', en: 'You did? What did they say?', vi: 'Thật á? Họ bảo sao?' },
+        { who: 'them', en: 'Sam said three words. "What happens next?" I nearly cried.', vi: 'Sam nói đúng ba chữ. "Rồi sao nữa?" Anh suýt khóc.', mood: 'laugh' },
+        { who: 'narr', vi: 'Anh mở cuốn sổ. Trên trang đầu có một dòng mới, viết bằng bút chì, không gạch xóa.' },
+        { who: 'them', en: "I've written a sentence. It's got a mistake in it. I'd like to leave it in.", vi: 'Anh viết một câu. Trong câu có một lỗi. Anh muốn để nguyên thế.', mood: 'nervous' },
+        { who: 'you', en: 'Read it to me.', vi: 'Đọc em nghe đi.' },
+        { who: 'them', en: 'I love you more better than tea.', vi: 'Anh yêu em hơn cả hơn trà.', mood: 'love' },
+        { who: 'them', en: "Now finish your chewy tea. I've got another page, if you're not cold.", vi: 'Giờ uống nốt trà nhai của em đi. Anh còn một trang nữa, nếu em không lạnh.', mood: 'gentle' },
+      ],
+      choice: {
+        after: 6,
+        q: 'Lần đầu tiên, Daniel nói yêu bạn, bằng một câu sai ngữ pháp. Bạn trả lời sao?',
+        options: [
+          {
+            id: 'school-date-10-a',
+            en: 'I love you too. Leave it in.',
+            vi: 'Em cũng yêu anh. Để nguyên thế đi.',
+            points: 20,
+            reply: [{ who: 'them', en: "Every word. It's the best sentence I've ever got wrong.", vi: 'Nguyên từng chữ. Câu sai hay nhất đời anh đấy.', mood: 'moved' }],
+          },
+          {
+            id: 'school-date-10-b',
+            en: 'More better than tea with honey?',
+            vi: 'Hơn cả hơn trà mật ong luôn á?',
+            points: 20,
+            reply: [{ who: 'them', en: "Don't push it. Yes. Even with honey.", vi: 'Đừng có được voi đòi tiên. Ừ. Kể cả có mật ong.', mood: 'laugh' }],
+          },
+          {
+            id: 'school-date-10-c',
+            en: 'Ten out of ten.',
+            vi: 'Mười trên mười.',
+            points: 15,
+            reply: [{ who: 'them', en: "You marked it! Well. I'll allow it, just this once.", vi: 'Em chấm điểm nó! Thôi được. Lần này anh cho phép.', mood: 'love' }],
+          },
+        ],
+      },
     },
   ],
   proposal: {

@@ -2,7 +2,7 @@
 // ones dated have it out together, nobody is engaged while seeing somebody else, and nobody is ever engaged or married
 // to two people at once, whatever the book holds (it merges books from several machines).
 import { describe, expect, it } from 'vitest';
-import { suitorsFor } from '../../data/romance';
+import { suitorOf, suitorsFor } from '../../data/romance';
 import { CONFRONT_ANSWERS, CONFRONT_PARTS, CONFRONT_STEP_IN, confrontLines } from '../../data/romance/confront';
 import { emptyTownLife, relationsOf, withEvent, withProfile, withStep, type CourtStep, type TownLife } from './life';
 import { coldShoulderUntil, confrontNow, CONFRONT_AFTER_DAYS } from './drama';
@@ -42,9 +42,11 @@ describe('dating several at once', () => {
     expect(coldShoulderUntil(life, 'cafe', at + 1000)).toBe(at + 3 * DAY);
     expect(romanceSteps(life, 'cafe', facts(10), at + DAY)[0]).toMatchObject({ kind: 'date', ready: false, need: 'Emma cần thêm 2 ngày để nghĩ' });
     expect(romanceSteps(life, 'cafe', facts(10), at + 3 * DAY)[0]).toMatchObject({ kind: 'date', ready: true });
-    // three dates with Emma: no ring while Lily is still being seen
+    // every date with Emma: no ring while Lily is still being seen
     for (const [i, s] of (['date1', 'date2', 'date3'] as CourtStep[]).entries()) life = withStep(life, 'cafe', s, at + (3 + i) * DAY);
-    const later = at + 7 * DAY;
+    const more = suitorOf('cafe')?.moreDates ?? [];
+    more.forEach((d, i) => (life = withEvent(life, { kind: 'scene', who: 'cafe', at: at + (6 + i) * DAY, o: d.id })));
+    const later = at + (7 + more.length) * DAY;
     expect(romanceSteps(life, 'cafe', facts(10, 0, 1), later)[0]).toMatchObject({ kind: 'proposal', ready: false, need: 'Chia tay những người kia trước đã' });
     life = withEvent(life, { kind: 'broke-up', who: 'park', at: later, o: 'you' });
     expect(romanceSteps(life, 'cafe', facts(10, 0, 1), later + 1000)[0]).toMatchObject({ kind: 'proposal', ready: true });

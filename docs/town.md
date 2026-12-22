@@ -2511,7 +2511,8 @@ Friendship points and the bouquet / ring stay in town-progress.
 |---|---|---|
 | Tỏ tình | 8 hearts and a bouquet (Tiệm quà, 30 xu; sold once you have a character) | +50 |
 | Hẹn hò lần 1–3 | one a day | +40 each |
-| Cầu hôn | the 3 dates, 10 hearts, a ring (150 xu) | +60 |
+| Hẹn hò lần 4–10 | `moreDates` (everybody in the town since 2026-12-22): one a day, in order | its choice's points |
+| Cầu hôn | every date (10 in the town, 3 for a Westbay route without `moreDates`), 10 hearts, a ring (150 xu) | +60 |
 | Đám cưới | the next day | +60 |
 | Each day after | one exchange with the spouse; one play with each child | +10 / +5 |
 | Có em bé | 3 days after the wedding; another only once the youngest is 14 days old | +20 |
@@ -2563,6 +2564,52 @@ away; married life's drama (`data/romance/drama/park.ts`) is the same fear comin
 again"). The ten moments for a full illustration: `docs/portraits/lily-cg-moments.md`. Before the
 route: two more arc episodes (`park-8` Grandma's parcel, `park-9` Pip lost) and five more quick chats (Lily has ten),
 hints only.
+
+**The others' longer routes (2026-12-22).** The owner: "sao hẹn hò trừ lily mấy nhân vật khác ít vậy?", then "ok implement
+hết đi". The town's short routes get dates 4–10 one person at a time through the same `moreDates`: plain dates, one
+choice each, no branching, no new engine; each with an arc of their own (a low point at date 8, a turn before the
+proposal), outlined at the top of their file. A courtship already past its third date simply gets the fourth next; one
+already engaged or married is unchanged (its old dates are not asked for). No pictures (CG) for them.
+
+- **Emma** (`data/romance/cafe.ts`): why she never leaves the counter. Working in the city, she let her grandma's last
+  call ring and has never dared play the voicemail. Date 8: six days alone, "all you ever get is what's left"; date 9:
+  they play it on the pier (Grandma only called to say she was proud); date 10: the café closes on Sunday afternoons.
+  Turning her sign to CLOSED for her (date 8, option c) is remembered on dates 9 and 10. 91 new spoken lines.
+- **Kim** (`data/romance/clinic.ts`): nobody asks the doctor how she is. She never let herself cry for Mr. Walsh, a
+  patient she lost. Date 8: another patient dies and she shuts the learner out ("What can I do for you?"); date 9: she
+  takes the empty fruit basket back to his widow and cries at last; date 10: an evening with no phone and a real
+  answer to "How are you?" "Just cry" (date 8, option c) is remembered on date 9. 89 new spoken lines.
+- **Mia** (`data/romance/friend.ts`): the jokes, and the word she cannot say: no. At her sister's wedding she skips
+  the one honest page of her speech. Date 8: boxes in the hall, she has agreed to move abroad because she could not
+  refuse; date 9: her first "no", and page four read down the phone; date 10: a movie night with no movie and no
+  jokes. "Fine, go" (date 8, option c) is remembered on date 9. 87 new spoken lines.
+  The wedding is over by date 7, so `past: friend:sister-wedding` stops the street and Emma speaking of it as still to
+  come, from the day the two are together (the same rule as Zoe and Max).
+- **Sarah** (`data/romance/office.ts`): everything true goes on tomorrow's list. Her yellow notebook is a children's
+  book, "Mr. Duck Is Busy", with no ending. Date 8: the learner finds their dinner moved to tomorrow nine times; date
+  9: her first day off in eight years, on the fence of her dad's farm; date 10: she has written the ending. "It's me
+  or the phone" (date 8, option c) is remembered on date 9. 86 new spoken lines.
+- **Leo** (`data/romance/square.ts`): why he waves to everybody. Five years ago he left his best friend Nick, and the
+  comic they made, at five in the morning without a goodbye. Date 8: Nick has found him, and Leo sits in his car with
+  the engine on; date 9: he waits at the station and waves; date 10: one lantern, issue eight. "So go. That's what you
+  do" (date 8, option c) is remembered on date 9. 87 new spoken lines.
+- **Ben** (`data/romance/shop.ts`): the box of 412 jokes. He wanted to be a comedian and "watched the shop for a
+  week", eight years ago. Date 8: he has hidden the bank's letter for two months and may lose the shop; date 9: he
+  tells the whole town from a soda crate, and Grace's bread list pays the debt; date 10: a receipt whose total is "I
+  love you". (Not FreshWay's offer: that is Westbay's.) "It's only a shop" (date 8, option c) is remembered on date 9.
+  88 new spoken lines.
+- **Sam** (`data/romance/station.ts`): what three words cannot say. Chip was somebody's dog, and Sam hid the only
+  notice. Date 8: old Mr. Bell comes for him and Sam hands over the leash without a word of what he feels; date 9: at
+  Mr. Bell's gate he says all of it, and Chip stays with him (Sundays at Mr. Bell's); date 10: he asks for what he
+  wants. "Why didn't you fight for him?" (date 8, option c) is remembered on date 9. 84 new spoken lines.
+- **Tom** (`data/romance/board.ts`): tin number ten. In every town of his childhood he buried a tin with his name in
+  it; this town's is empty and ready. Date 8: his house is being sold and he is pinning up a notice for his own
+  replacement; date 9: thirty-one notes ask him to stay; date 10: they bury the tin because he is staying. "It's just
+  a house" (date 8, option c) is remembered on date 9. 84 new spoken lines.
+- **Daniel** (`data/romance/school.ts`): the red pen. His father, a headmaster, sent his letters home back with the
+  spelling marked. Date 8: he marks the learner's first honest letter 8/10 without thinking; date 9: he gives them one
+  of his own with five mistakes left in; date 10: "I love you more better than tea", wrong on purpose. "I'm never
+  writing to you again" (date 8, option c) is remembered on date 9. 85 new spoken lines.
 
 **On screen**:
 

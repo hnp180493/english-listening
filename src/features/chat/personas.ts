@@ -40,6 +40,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'square-5', text: 'He ran the lantern festival.' },
       { from: 'square-6', text: 'His big sister Nora lives in Westbay and just had a baby girl, Maya; he drove the learner to the city when he went to meet her.' },
       { from: 'square-7', text: 'He told the learner he thought about moving back to the city, and decided to stay.' },
+      // the longer route (data/romance/square.ts moreDates)
+      { from: 'square-date-4', until: 'square-date-7', text: 'He made a board game of the town. One old blue piece belongs to Nick, "an old friend"; asked about him, he changes the subject.' },
+      { from: 'square-date-7', until: 'square-date-9', text: 'He has told the learner: five years ago in the city he hid from his best friend Nick that the money for their comic, "The Lamplighter", was gone, and left at five in the morning without a goodbye. That is why he waves to everybody.' },
+      { from: 'square-date-9', text: 'Nick found him and came down on the number nine. Leo nearly drove off, but stayed, met him at the station and said sorry. They are friends again.' },
+      { from: 'square-date-10', text: 'He and Nick are making issue eight of "The Lamplighter".' },
     ],
   },
   cafe: {
@@ -50,6 +55,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'cafe-5', text: 'She runs Friday dinner nights at the café; once a plate went to the wrong table.' },
       { from: 'cafe-6', text: 'She brought the learner and Mia the bill after their dinner.' },
       { from: 'cafe-7', text: "She shared her grandma's lemon cake recipe with the learner (three lemons, lots of butter, a spoon of honey)." },
+      // her longer route (data/romance/cafe.ts moreDates)
+      { from: 'cafe-date-4', until: 'cafe-date-7', text: 'She keeps an old phone, always charged, in the drawer under the till; asked about it, she changes the subject.' },
+      { from: 'cafe-date-7', until: 'cafe-date-9', text: "She has told the learner: working in a hotel kitchen in the city, she let her grandma's last call ring; her grandma died that weekend and Emma has never dared play the voicemail. That is why she is always at the café, for everybody." },
+      { from: 'cafe-date-9', text: "She and the learner played her late grandma's voicemail together on the pier: her grandma only called to say she was proud of her (\"The cafe can wait an hour\"). She is learning to take time off." },
+      { from: 'cafe-date-10', text: 'She now closes the café on Sunday afternoons, to spend them with the learner.' },
     ],
   },
   friend: {
@@ -58,8 +68,13 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'friend-3', text: 'She had a haircut go badly wrong.' },
       { from: 'friend-4', text: 'She dragged the learner round the Saturday market for clothes for her birthday.' },
       { from: 'friend-5', text: 'At her birthday party the learner arrived half an hour late.' },
-      { from: 'friend-6', text: 'Her sister abroad is getting married; the learner was on their video call.' },
-      { from: 'friend-7', text: "She is writing her sister's wedding speech, and turned down her coworkers one evening to stay with the learner." },
+      { from: 'friend-6', until: 'friend-date-7', text: 'Her sister abroad is getting married; the learner was on their video call.' },
+      { from: 'friend-7', until: 'friend-date-7', text: "She is writing her sister's wedding speech, and turned down her coworkers one evening to stay with the learner." },
+      // the longer route (data/romance/friend.ts moreDates)
+      { from: 'friend-date-5', until: 'friend-date-9', text: "She can't say no to people: she once came home from the market with a wooden owl because the seller was nice." },
+      { from: 'friend-date-7', until: 'friend-date-9', text: "At her sister's wedding she froze at the honest page of her speech (how quiet the house got when her sister left) and told a funny dog story instead." },
+      { from: 'friend-date-9', text: 'Her sister asked her to move abroad near her; Mia said yes, then, with the learner holding her hand, called back, said no, and read her the honest page. Her sister will visit next year.' },
+      { from: 'friend-date-10', text: 'She told the learner she loves them without a single joke, on a movie night with no movie.' },
     ],
   },
   home: {
@@ -79,6 +94,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'shop-4', text: 'A whole box of his spicy noodles once got delivered to the learner.' },
       { from: 'shop-5', text: 'He hosts Friday game night.' },
       { from: 'shop-6', text: 'His dad opened the shop thirty years ago; Ben worries the big supermarket will finish it.' },
+      // the longer route (data/romance/shop.ts moreDates)
+      { from: 'shop-date-4', until: 'shop-date-7', text: 'He keeps a shoebox of hundreds of numbered joke cards behind the batteries, marked "Not for sale".' },
+      { from: 'shop-date-7', text: "He has told the learner he wanted to be a comedian; eight years ago his dad hurt his back and asked him to watch the shop for one week. He told his dad he wasn't funny enough." },
+      { from: 'shop-date-9', text: 'He had hidden a bank letter for two months: he owed money for the roof and nearly lost the shop. He told everybody on stage at his own comedy night, and the neighbours paid for bread in advance to save it.' },
+      { from: 'shop-date-10', text: 'The shop now has a comedy night.' },
     ],
   },
   office: {
@@ -88,6 +108,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'office-4', text: 'After eight years in the job she went for a team-leader interview; the learner helped her practise.' },
       { from: 'office-5', text: 'She survived a Friday deadline with the learner.' },
       { from: 'office-6', text: 'She got the team-leader job and moved to a desk upstairs.' },
+      // the longer route (data/romance/office.ts moreDates)
+      { from: 'office-date-4', until: 'office-date-7', text: 'She keeps a third, yellow notebook "for later" locked in a drawer and changes the subject when asked.' },
+      { from: 'office-date-7', until: 'office-date-10', text: 'The yellow notebook is a children\'s book she began eight years ago, "Mr. Duck Is Busy". It has no ending. The learner is the only person who has seen it.' },
+      { from: 'office-date-9', text: "After moving dinner with the learner nine times she took her first day off in eight years, at her dad's farm, and told her boss: no more meetings after five." },
+      { from: 'office-date-10', text: 'She finished "Mr. Duck Is Busy": he loses his briefcase and does not go back for it. She gave the book to the learner.' },
     ],
   },
   school: {
@@ -97,6 +122,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'school-4', text: 'He showed the learner the little library corner at the school.' },
       { from: 'school-5', text: 'He set the class an end-of-term test.' },
       { from: 'school-6', text: 'After the test he told the learner about the mystery novel he has been writing for twelve years.' },
+      // the longer route (data/romance/school.ts moreDates)
+      { from: 'school-date-4', until: 'school-date-7', text: 'He keeps a bundle of old blue envelopes at the back of his desk drawer, behind forty red pens, and does not want them read.' },
+      { from: 'school-date-7', text: 'He was sent to boarding school at nine; his father, a headmaster, returned his letters home with the spelling corrected and a mark. That is why he cannot bear to have his novel judged.' },
+      { from: 'school-date-9', text: "He once marked the learner's heartfelt letter 8/10 without thinking. He made up for it with a letter of his own, five mistakes left in. He is trying to put the red pen down." },
+      { from: 'school-date-10', text: 'He read a page of his novel aloud to the Thursday club. He told the learner "I love you more better than tea", mistake left in on purpose.' },
     ],
   },
   station: {
@@ -106,6 +136,10 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'station-4', text: 'He helped the learner with an early flight.' },
       { from: 'station-5', text: 'The night the learner missed the last bus (ten fifteen), he walked them home in the rain under his umbrella.' },
       { from: 'station-6', text: 'He dreads phone calls, especially the one to his mom before visiting her; the learner was there when he made it.' },
+      // the longer route (data/romance/station.ts moreDates)
+      { from: 'station-date-6', text: 'As a boy his words got stuck in front of the class, so he learned to speak in three-word sentences. It is fine now, but he still counts.' },
+      { from: 'station-date-7', until: 'station-date-9', text: 'He has told the learner a secret: Chip was left on the last bus five years ago, and Sam hid the only notice behind the coffee machine because he wanted to keep him.' },
+      { from: 'station-date-9', text: "Chip's old owner, Mr. Bell, turned up. Sam gave Chip back, then went to say sorry and ask to see him; Mr. Bell let Chip stay with Sam. They visit him on Sundays." },
     ],
   },
   clinic: {
@@ -116,6 +150,10 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'clinic-4', text: "She strapped up the learner's twisted ankle." },
       { from: 'clinic-5', text: 'She runs round the park at six every morning.' },
       { from: 'clinic-6', text: 'She plants sunflowers for her grandma, who worked in a clinic too.' },
+      // the longer route (data/romance/clinic.ts moreDates)
+      { from: 'clinic-date-7', until: 'clinic-date-9', text: 'She has told the learner about Mr. Walsh, an old patient who grew apples and died though she did everything right; she never let herself cry, and has never thanked his widow for the fruit basket she leaves every year.' },
+      { from: 'clinic-date-9', text: 'With the learner beside her she visited Mrs. Walsh at the orchard and cried at last. She is learning to let somebody look after her and to give a real answer to "How are you, Kim?".' },
+      { from: 'clinic-date-10', text: 'One evening a week she leaves her phone with Grace, a retired nurse, to be with the learner.' },
     ],
   },
   cinema: {
@@ -174,6 +212,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'board-5', text: 'Public speaking terrifies him; he got through a neighbourhood meeting.' },
       { from: 'board-6', text: 'He organised the autumn festival with its fun run.' },
       { from: 'board-7', text: 'He told the learner he moved house every year as a child, which is why he works so hard to build a place where people belong.' },
+      // the longer route (data/romance/board.ts moreDates)
+      { from: 'board-date-4', until: 'board-date-7', text: 'He keeps an empty tin marked "Number 10" in the cupboard behind the board; asked about it, he gets flustered.' },
+      { from: 'board-date-7', until: 'board-date-9', text: 'He has told the learner: in each of the nine towns he lived in as a child he buried a tin with his name in it. The tenth is empty, ready in case he has to leave this town.' },
+      { from: 'board-date-9', text: "The house he rented was sold and he was ready to slip away; thirty-one neighbours pinned notes on his board asking him to stay (one signed by the cat). He moved into the little house behind Grace's." },
+      { from: 'board-date-10', text: 'He and the learner buried tin number ten in the orchard, by the first plant he has ever kept alive, because he is staying.' },
     ],
   },
 };

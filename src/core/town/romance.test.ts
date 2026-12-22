@@ -17,6 +17,11 @@ const DAY = 86400000;
 const man = (life = emptyTownLife()) => withProfile(life, { gender: 'male', name: 'Phước', skin: '#f6d3b8', hair: 'short', hairColor: '#3b2a22' }, T);
 const woman = () => withProfile(emptyTownLife(), { gender: 'female', name: 'Lan', skin: '#f6d3b8', hair: 'long', hairColor: '#3b2a22' }, T);
 const facts = (hearts: number, bouquets = 0, rings = 0) => ({ hearts, bouquets, rings });
+/** The dates after the first three (Suitor.moreDates) heard, one a day from `from`; the day after the last. */
+const moreHeard = (life: TownLife, who: string, from: number) => {
+  const more = SUITORS.find((s) => s.placeId === who)?.moreDates ?? [];
+  return { life: more.reduce((l, d, i) => withEvent(l, { kind: 'scene', who, at: from + i * DAY, o: d.id }), life), at: from + more.length * DAY };
+};
 
 import { untoldEpisode } from './episodes';
 import { emptyTownProgress, updateEpisode } from './progress';
@@ -74,6 +79,9 @@ describe('the way to a wedding', () => {
     expect(pastFact(man(), 'cinema:date-with-max', T)).toBe(false);
     expect(pastFact(withStep(man(), 'cinema', 'dating', T), 'cinema:date-with-max', T)).toBe(true);
     expect(pastFact(withStep(man(), 'cinema', 'dating', T), 'cinema:makes-films', T)).toBe(false);
+    // Mia's sister marries on their seventh date
+    expect(pastFact(man(), 'friend:sister-wedding', T)).toBe(false);
+    expect(pastFact(withStep(man(), 'friend', 'dating', T), 'friend:sister-wedding', T)).toBe(true);
   });
 
   it('confess at 8 hearts with a bouquet', () => {
@@ -82,7 +90,7 @@ describe('the way to a wedding', () => {
     expect(romanceSteps(man(), 'cafe', facts(CONFESS_HEARTS, 1), T)[0]).toMatchObject({ kind: 'confess', ready: true, records: 'dating' });
   });
 
-  it('three dates, one a day; then the ring at 10 hearts; the wedding the day after', () => {
+  it('the dates, one a day; then the ring at 10 hearts; the wedding the day after', () => {
     let life: TownLife = withStep(man(), 'cafe', 'dating', T);
     // the same day: wait
     expect(romanceSteps(life, 'cafe', facts(9), T + 1000)[0]).toMatchObject({ kind: 'date', ready: false });
@@ -90,14 +98,20 @@ describe('the way to a wedding', () => {
     // somebody else while courting: allowed (docs/marriage-plan.md M5, ./confront.test.ts)
     expect(romanceSteps(life, 'park', facts(10, 1), T + DAY)[0]).toMatchObject({ kind: 'confess', ready: true });
     life = withStep(withStep(withStep(life, 'cafe', 'date1', T + DAY), 'cafe', 'date2', T + 2 * DAY), 'cafe', 'date3', T + 3 * DAY);
-    expect(romanceStatus(life, 'cafe')).toBe('Đang hẹn hò · 3/3 buổi hẹn');
-    expect(romanceSteps(life, 'cafe', facts(PROPOSE_HEARTS - 1, 0, 1), T + 4 * DAY)[0]).toMatchObject({ kind: 'proposal', ready: false });
-    expect(romanceSteps(life, 'cafe', facts(PROPOSE_HEARTS, 0, 0), T + 4 * DAY)[0]).toMatchObject({ need: 'Cần một chiếc nhẫn (Tiệm quà)' });
-    expect(romanceSteps(life, 'cafe', facts(PROPOSE_HEARTS, 0, 1), T + 4 * DAY)[0]).toMatchObject({ kind: 'proposal', ready: true });
-    life = withStep(life, 'cafe', 'engaged', T + 4 * DAY);
-    expect(romanceSteps(life, 'cafe', facts(10), T + 4 * DAY + 1000)[0]).toMatchObject({ kind: 'wedding', ready: false, need: 'Đám cưới vào ngày mai' });
-    expect(romanceSteps(life, 'cafe', facts(10), T + 5 * DAY)[0]).toMatchObject({ kind: 'wedding', ready: true, records: 'married' });
-    life = withStep(life, 'cafe', 'married', T + 5 * DAY);
+    expect(romanceStatus(life, 'cafe')).toBe('Đang hẹn hò · 3/10 buổi hẹn');
+    // three dates are not enough: the fourth comes before the ring
+    expect(romanceSteps(life, 'cafe', facts(PROPOSE_HEARTS, 0, 1), T + 4 * DAY)[0]).toMatchObject({ kind: 'date', label: 'Hẹn hò lần 4', heard: 'cafe-date-4' });
+    const all = moreHeard(life, 'cafe', T + 4 * DAY);
+    life = all.life;
+    const at = all.at;
+    expect(romanceStatus(life, 'cafe')).toBe('Đang hẹn hò · 10/10 buổi hẹn');
+    expect(romanceSteps(life, 'cafe', facts(PROPOSE_HEARTS - 1, 0, 1), at)[0]).toMatchObject({ kind: 'proposal', ready: false });
+    expect(romanceSteps(life, 'cafe', facts(PROPOSE_HEARTS, 0, 0), at)[0]).toMatchObject({ need: 'Cần một chiếc nhẫn (Tiệm quà)' });
+    expect(romanceSteps(life, 'cafe', facts(PROPOSE_HEARTS, 0, 1), at)[0]).toMatchObject({ kind: 'proposal', ready: true });
+    life = withStep(life, 'cafe', 'engaged', at);
+    expect(romanceSteps(life, 'cafe', facts(10), at + 1000)[0]).toMatchObject({ kind: 'wedding', ready: false, need: 'Đám cưới vào ngày mai' });
+    expect(romanceSteps(life, 'cafe', facts(10), at + DAY)[0]).toMatchObject({ kind: 'wedding', ready: true, records: 'married' });
+    life = withStep(life, 'cafe', 'married', at + DAY);
     expect(romanceStatus(life, 'cafe')).toBe('Vợ của bạn');
   });
 
@@ -181,6 +195,8 @@ describe('the scenes (data/romance)', () => {
       expect(s.dates.map((d) => d.id)).toEqual([1, 2, 3].map((n) => `${s.placeId}-date-${n}`));
       expect(s.dates.some((d) => !!d.choice), `${s.placeId}: a date with a choice`).toBe(true);
       expect((s.moreDates ?? []).map((d) => d.id)).toEqual((s.moreDates ?? []).map((_, i) => `${s.placeId}-date-${i + 4}`));
+      // everybody in the town has ten dates (docs/town.md §15)
+      expect(s.moreDates?.length, s.placeId).toBe(7);
       expect((s.story ?? []).map((d) => d.id)).toEqual((s.story ?? []).map((_, i) => `${s.placeId}-story-${i + 1}`));
       if (s.baby) expect(s.baby.id).toBe(`${s.placeId}-baby`);
     }
@@ -301,6 +317,50 @@ describe('a meeting falls on the day its scene names (docs/marriage-plan.md §16
       }
       expect(meet, day).toBeNull();
       expect(marriedLife(life, now)?.pending.quarrel ?? null, day).toBeNull();
+    }
+  });
+});
+
+describe("Emma's dates 4-10 (data/romance/cafe.ts)", () => {
+  it('turning her sign around for her on date 8 is spoken of on dates 9 and 10', () => {
+    const emma = SUITORS.find((s) => s.placeId === 'cafe')!;
+    const [nine, ten] = emma.moreDates!.slice(5);
+    const told = (s: RomanceScene, flags: string[]) => remembered(s, new Set(flags)).lines.map((l) => l.en ?? '').join(' ');
+    expect(told(nine, [])).toContain("How did you know I'd be here?");
+    expect(told(nine, ['cafe-date-8-c'])).toContain('Even after I yelled at you.');
+    expect(told(nine, ['cafe-date-8-c'])).not.toContain("How did you know I'd be here?");
+    expect(told(ten, [])).not.toContain('Then turn the sign.');
+    expect(told(ten, ['cafe-date-8-c'])).toContain('Then turn the sign.');
+  });
+});
+
+describe("the others' longer routes (docs/town.md §15)", () => {
+  it.each(['clinic', 'friend', 'office', 'square', 'shop', 'station', 'board', 'school'])('%s: the hurtful answer on date 8 changes how date 9 opens', (id) => {
+    const [eight, nine] = SUITORS.find((s) => s.placeId === id)!.moreDates!.slice(4, 6);
+    const flag = `${id}-date-8-c`;
+    // the third answer is the one that costs points
+    expect(eight.choice?.options.find((o) => o.id === flag)?.points).toBeLessThan(0);
+    const hurt = nine.lines.find((l) => l.if === flag)!.en!;
+    const other = nine.lines.find((l) => l.unless === flag)!.en!;
+    const told = (flags: string[]) => remembered(nine, new Set(flags)).lines.map((l) => l.en ?? '');
+    expect(told([])).toContain(other);
+    expect(told([])).not.toContain(hurt);
+    expect(told([flag])).toContain(hurt);
+    expect(told([flag])).not.toContain(other);
+  });
+});
+
+describe("Ben's date 7 (data/romance/shop.ts)", () => {
+  it('opens on the question about a real stage only when it was asked on date 5, the choice still after "eight years ago"', () => {
+    const seven = SUITORS.find((s) => s.placeId === 'shop')!.moreDates![3];
+    for (const [flags, first] of [
+      [[], 'Remember the seagulls? You never asked if I did it for real.'],
+      [['shop-date-5-a'], 'You asked if I ever did it on a real stage.'],
+    ] as const) {
+      const shown = remembered(seven, new Set<string>(flags));
+      expect(shown.lines[0].en).toBe(first);
+      expect(shown.lines[1].en).toContain('I did. In the city');
+      expect(shown.lines[shown.choice!.after].en).toBe('That was eight years ago.');
     }
   });
 });

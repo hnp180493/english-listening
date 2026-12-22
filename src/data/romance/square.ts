@@ -2,6 +2,13 @@
 // Builds on his arc (data/stories/square.ts): the newcomer lost on the way to the clinic, the Sunday tour from the
 // fountain, Tuesday board games, sunflowers on his mom's balcony, bubble tea for lunch, no spice, his sister's baby
 // girl and the comic book, and the night he decided to stay.
+// Dates 4-10 (2026-12-22, written by a model): why he waves to everybody. A board game of the town with one old blue piece,
+// "Nick's"; a picnic the whole town drops in on; an old copy of "The Lamplighter", the comic he wrote and Nick drew. In the
+// city he looked after their money, hid that it was gone ("it's fine, Nick"), and one morning at five drove away without a
+// goodbye. That is how he came to the town five years ago. Date 8, the low point: Nick has found him, and Leo sits in the
+// car with the engine on; "So go. That's what you do" costs points. Date 9: he waits at the station from six and waves.
+// Date 10: one lantern, issue eight, "I love you. And I'm staying right here". His vows ("I promise to always stay") follow.
+// What he admits in the fog about Maya (data/gold/square.ts) is not touched.
 import type { Suitor } from '../../core/town/romanceTypes';
 
 export const SUITOR: Suitor = {
@@ -96,6 +103,302 @@ export const SUITOR: Suitor = {
         { who: 'you', en: "You big softie. That's my favorite thing about you.", vi: 'Đồ yếu lòng. Đó là điểm em thích nhất ở anh đấy.' },
         { who: 'them', en: "Just don't tell Zoe. She'll never let me forget it.", vi: 'Đừng kể với Zoe nhé. Cô ấy sẽ trêu anh cả đời.' },
       ],
+    },
+  ],
+  // Dates 4-10 (Suitor.moreDates, docs/town.md §15): the outline is at the top of this file.
+  moreDates: [
+    {
+      id: 'square-date-4',
+      title: 'Hẹn hò lần bốn: quân cờ màu xanh',
+      scene: 'Tối thứ Ba ở quán Emma, khách đã về hết. Leo mở một cái hộp không nhãn, bên trong là một bàn cờ anh tự vẽ.',
+      lines: [
+        { who: 'them', en: "Okay, nobody's seen this yet. I made it. It's our town.", vi: 'Rồi, chưa ai thấy cái này đâu. Anh tự làm đấy. Thị trấn mình đó.', mood: 'excited' },
+        { who: 'you', en: "Leo, that's the fountain! And Ben's shop!", vi: 'Leo, đài phun nước kìa! Cả tiệm của Ben nữa!' },
+        { who: 'them', en: "You start at the station, and you've got to say hi to everybody.", vi: 'Em đi từ bến xe, và phải chào hết mọi người.', mood: 'proud' },
+        { who: 'narr', vi: 'Trong hộp có sáu quân cờ. Năm quân còn mới. Quân thứ sáu màu xanh, cũ mòn, sứt một góc.' },
+        { who: 'them', en: "Every time you land on somebody's house, you've got to wave.", vi: 'Cứ đi vào nhà ai là phải vẫy tay chào.', mood: 'happy' },
+        { who: 'you', en: 'Why waving?', vi: 'Sao lại phải vẫy tay?' },
+        { who: 'them', en: "It's just polite. You should always say hi. And, you know, bye.", vi: 'Lịch sự thôi mà. Gặp thì phải chào. Đi cũng phải chào.', mood: 'wistful' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Leo đặt quân cờ xanh sang một bên, rất nhẹ tay. Bạn nói gì?',
+        options: [
+          {
+            id: 'square-date-4-a',
+            en: 'Whose is the blue one?',
+            vi: 'Quân xanh là của ai thế anh?',
+            points: 15,
+            reply: [{ who: 'them', en: "Nick's. An old friend. Anyway! Your turn. Roll.", vi: 'Của Nick. Bạn cũ thôi. Mà thôi! Tới lượt em. Gieo đi.', mood: 'flustered' }],
+          },
+          {
+            id: 'square-date-4-b',
+            en: 'Can I be the yellow one? It looks like a sunflower.',
+            vi: 'Em chọn quân vàng nhé? Trông như hoa hướng dương ấy.',
+            points: 20,
+            reply: [{ who: 'them', en: 'It is a sunflower. I kind of made that one for you.', vi: 'Hoa hướng dương mà. Quân đó anh làm cho em đấy.', mood: 'love' }],
+          },
+          {
+            id: 'square-date-4-c',
+            en: "That one's broken. Just throw it out.",
+            vi: 'Quân kia sứt rồi. Vứt đi anh.',
+            points: 0,
+            reply: [{ who: 'them', en: 'No. That one stays in the box.', vi: 'Không. Quân đó phải ở trong hộp.', mood: 'serious' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'square-date-5',
+      title: 'Hẹn hò lần năm: trốn cả thị trấn',
+      scene: 'Trưa Chủ nhật ở công viên. Hai người trải khăn đã được một tiếng, mà vẫn chưa ăn được miếng nào.',
+      lines: [
+        { who: 'narr', vi: 'Bà Grace ghé hỏi thăm. Rồi đến Tom. Rồi đến hai đứa trẻ, một quả bóng, và một con chó của ai đó.' },
+        { who: 'them', en: "Sorry! Okay, now it's just us. Oh, hey, Mr. Finn! How's the knee?", vi: 'Xin lỗi em! Rồi, giờ chỉ còn hai mình. Ơ, chào bác Finn! Đầu gối sao rồi bác?', mood: 'flustered' },
+        { who: 'you', en: 'Leo, my sandwich is getting old.', vi: 'Leo, cái bánh của em sắp hết hạn rồi.' },
+        { who: 'them', en: "You're right. New plan. Do you see that big tree? Run.", vi: 'Em nói đúng. Kế hoạch mới. Thấy cái cây to kia không? Chạy.', mood: 'laugh' },
+        { who: 'narr', vi: 'Hai người trốn sau gốc cây như hai tên trộm, ôm theo cái giỏ.' },
+        { who: 'them', en: 'When I moved here, I learned a new name every day. I wrote them down.', vi: 'Hồi mới tới đây, mỗi ngày anh học một cái tên. Anh ghi lại hết.', mood: 'thinking' },
+        { who: 'you', en: "That's a lot of names.", vi: 'Nhiều tên thế.' },
+        { who: 'them', en: "I didn't want to miss anybody. Not again.", vi: 'Anh không muốn bỏ sót ai. Không thêm lần nào nữa.', mood: 'gentle' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Từ xa, có người đang gọi: "Leo ơi!" Bạn nói gì?',
+        options: [
+          {
+            id: 'square-date-5-a',
+            en: "Shh. For ten minutes, you're all mine.",
+            vi: 'Suỵt. Mười phút này anh là của riêng em.',
+            points: 20,
+            reply: [{ who: 'them', en: "Ten? Let's make it twenty. I'll keep my head down.", vi: 'Mười thôi á? Hai mươi đi. Anh cúi đầu xuống đây.', mood: 'love' }],
+          },
+          {
+            id: 'square-date-5-b',
+            en: 'Go on. Say hi. I know you want to.',
+            vi: 'Anh ra chào đi. Em biết anh muốn mà.',
+            points: 15,
+            reply: [{ who: 'them', en: 'No. I want to be here. Huh. I really do.', vi: 'Không. Anh muốn ở đây. Ơ. Anh muốn thật này.', mood: 'surprised' }],
+          },
+          {
+            id: 'square-date-5-c',
+            en: 'Do you have to know everybody?',
+            vi: 'Anh cứ phải quen hết mọi người à?',
+            points: 0,
+            reply: [{ who: 'them', en: "I guess I don't have to. I just worry when I don't.", vi: 'Chắc cũng không phải. Chỉ là không quen thì anh thấy lo.', mood: 'flustered' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'square-date-6',
+      title: 'Hẹn hò lần sáu: tập truyện số bảy',
+      scene: 'Sáng thứ Bảy ở khu chợ cũ. Leo lục mấy thùng truyện tranh, rồi đột nhiên đứng sững.',
+      lines: [
+        { who: 'you', en: 'Did you find a good one?', vi: 'Anh tìm được cuốn nào hay à?' },
+        { who: 'narr', vi: 'Trong tay anh là một cuốn mỏng, bìa vẽ tay: "Người Thắp Đèn, số 7". Dưới cùng in hai cái tên: Leo và Nick.' },
+        { who: 'you', en: "Wait. That's your name. You made a comic?", vi: 'Khoan. Tên anh kìa. Anh từng làm truyện tranh à?' },
+        { who: 'them', en: 'A long time ago. I wrote it. Nick drew it. We sold, like, forty.', vi: 'Lâu rồi. Anh viết, Nick vẽ. Bán được cỡ bốn mươi cuốn.', mood: 'flustered' },
+        { who: 'them', en: "It's about a guy who lights every lamp in the city, so nobody gets lost.", vi: 'Chuyện về một anh đi thắp hết đèn trong thành phố, để không ai bị lạc.', mood: 'wistful' },
+        { who: 'narr', vi: 'Leo trả tiền, rồi giấu cuốn truyện vào trong áo khoác, sát ngực.' },
+        { who: 'them', en: "I'm fine, by the way. You're doing that face.", vi: 'Mà anh ổn nhé. Em lại nhìn anh kiểu đó rồi.', mood: 'flustered' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Tay Leo vuốt nhẹ lên cái tên thứ hai. Bạn nói gì?',
+        options: [
+          {
+            id: 'square-date-6-a',
+            en: 'Two hundred lanterns. Now I get it.',
+            vi: 'Hai trăm cái đèn lồng. Giờ thì em hiểu rồi.',
+            points: 20,
+            reply: [{ who: 'them', en: 'Yeah. I guess I never really stopped writing it.', vi: 'Ừ. Chắc anh chưa bao giờ ngừng viết nó cả.', mood: 'moved' }],
+          },
+          {
+            id: 'square-date-6-b',
+            en: 'What happens in number eight?',
+            vi: 'Số tám thì sao anh?',
+            points: 15,
+            reply: [{ who: 'them', en: "There's no number eight. We stopped at seven.", vi: 'Không có số tám. Tụi anh dừng ở số bảy.', mood: 'sad' }],
+          },
+          {
+            id: 'square-date-6-c',
+            en: "So where's Nick now?",
+            vi: 'Thế giờ Nick ở đâu?',
+            points: 0,
+            reply: [{ who: 'them', en: "Good question. Hey, are you hungry? I'm starving.", vi: 'Hỏi hay đấy. Này, em đói chưa? Anh đói quá.', mood: 'flustered' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'square-date-7',
+      title: 'Hẹn hò lần bảy: năm giờ sáng hôm đó',
+      scene: 'Đêm trên đỉnh đồi trong rừng thông. Cả thị trấn lấm tấm ánh đèn dưới chân, và cuốn truyện nằm giữa hai người.',
+      lines: [
+        { who: 'them', en: "I say I'm fine a lot. You've probably noticed.", vi: 'Anh hay nói anh ổn. Chắc em để ý rồi.', mood: 'nervous' },
+        { who: 'you', en: 'Once or twice. Tell me about Nick.', vi: 'Một hai lần. Kể em nghe về Nick đi.' },
+        { who: 'them', en: 'We had a tiny apartment and a big dream. He was like my brother.', vi: 'Tụi anh có căn phòng bé tí và một giấc mơ to đùng. Nó như anh em với anh.', mood: 'wistful' },
+        { who: 'them', en: "I looked after the money. It was all gone, and I didn't tell him.", vi: 'Anh giữ tiền. Tiền hết sạch, mà anh không nói với nó.', mood: 'sad' },
+        { who: 'them', en: "I just kept saying, it's fine, Nick. We're fine.", vi: 'Anh cứ nói mãi, ổn mà Nick. Mình ổn mà.', mood: 'sad' },
+        { who: 'them', en: 'Then one morning at five, I packed the car, and I left.', vi: 'Rồi một hôm, năm giờ sáng, anh chất đồ lên xe, và anh bỏ đi.', mood: 'cry' },
+        { who: 'them', en: 'So now I wave to everybody. Every single day.', vi: 'Nên giờ anh vẫy tay chào tất cả mọi người. Ngày nào cũng thế.', mood: 'wistful' },
+        { who: 'them', en: "It doesn't fix it. He's still the one I didn't wave to.", vi: 'Mà có bù được đâu. Nó vẫn là người anh chưa chào.', mood: 'sad' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Leo nhìn xuống những ngọn đèn. Bạn nói gì?',
+        options: [
+          {
+            id: 'square-date-7-a',
+            en: 'You never said goodbye to him.',
+            vi: 'Anh chưa hề chào anh ấy.',
+            points: 20,
+            reply: [{ who: 'them', en: 'No. He was asleep. I stood at his door for ten minutes.', vi: 'Chưa. Nó đang ngủ. Anh đứng trước cửa phòng nó mười phút.', mood: 'cry' }],
+          },
+          {
+            id: 'square-date-7-b',
+            en: 'You were young, and you were scared.',
+            vi: 'Lúc đó anh còn trẻ, và anh sợ.',
+            points: 15,
+            reply: [{ who: 'them', en: 'I was. But so was he. And he woke up alone.', vi: 'Ừ. Nhưng nó cũng thế. Mà nó thức dậy có một mình.', mood: 'sad' }],
+          },
+          {
+            id: 'square-date-7-c',
+            en: "Wow, Leo. That's a horrible thing to do.",
+            vi: 'Trời, Leo. Làm thế thì tệ quá.',
+            points: 0,
+            reply: [{ who: 'them', en: "Yeah. I know. I've known for five years.", vi: 'Ừ. Anh biết. Năm năm nay anh vẫn biết.', mood: 'hurt' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'square-date-8',
+      title: 'Hẹn hò lần tám: chiếc xe nổ máy',
+      scene: 'Tối thứ Ba, bàn cờ bày sẵn mà không thấy Leo đâu. Bạn tìm thấy xe anh đỗ ở mép quảng trường: đèn tắt, máy vẫn nổ.',
+      lines: [
+        { who: 'you', en: "Leo? Everybody's waiting for you. What are you doing?", vi: 'Leo? Mọi người đang đợi anh. Anh làm gì ở đây?' },
+        { who: 'them', en: "Hey! I'm fine. Just warming up the car.", vi: 'Ơ em! Anh ổn. Anh nổ máy cho ấm xe thôi.', mood: 'flustered' },
+        { who: 'narr', vi: 'Trên ghế bên cạnh là một cái túi, và một tấm bưu thiếp: "Tao tìm ra mày rồi. Thứ Bảy, chuyến số chín. Nick."' },
+        { who: 'them', en: "He's coming here. He's going to ask me why. And I've got nothing.", vi: 'Nó sắp tới đây. Nó sẽ hỏi anh tại sao. Mà anh chẳng có gì để nói.', mood: 'cry' },
+        { who: 'them', en: "I could just drive. I'm really good at that part.", vi: 'Anh có thể cứ thế lái đi. Khoản đó anh giỏi lắm.', mood: 'sad' },
+        { who: 'them', en: 'He was my best friend, and I did that to him.', vi: 'Nó là bạn thân nhất của anh, mà anh làm thế với nó.', mood: 'sad' },
+        { who: 'them', en: 'So what happens when I get scared with you?', vi: 'Thế lỡ một ngày anh sợ khi ở bên em thì sao?', mood: 'sad' },
+        { who: 'them', en: 'Go home, okay? You should be with somebody who stays.', vi: 'Em về đi nhé? Em nên ở bên một người biết ở lại.', mood: 'hurt' },
+        { who: 'narr', vi: 'Bạn đi được nửa quảng trường thì nghe tiếng máy xe tắt. Leo vẫn ngồi trong xe, một mình, cho tới sáng.' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Tay Leo vẫn đặt trên vô lăng. Bạn nói gì?',
+        options: [
+          {
+            id: 'square-date-8-a',
+            en: "Turn off the car. I'll sit here with you.",
+            vi: 'Tắt máy đi anh. Em ngồi đây với anh.',
+            points: 20,
+            reply: [{ who: 'them', en: "You don't want to sit with me. Not tonight.", vi: 'Em không muốn ngồi với anh đâu. Tối nay thì không.', mood: 'sad' }],
+          },
+          {
+            id: 'square-date-8-b',
+            en: 'Were you going to say goodbye to me?',
+            vi: 'Anh có định chào em không?',
+            points: 15,
+            reply: [{ who: 'them', en: "I don't know. That's what scares me. I don't know.", vi: 'Anh không biết. Anh sợ chính là chỗ đó. Anh không biết.', mood: 'cry' }],
+          },
+          {
+            id: 'square-date-8-c',
+            en: "So go. That's what you do, isn't it?",
+            vi: 'Thì đi đi. Anh vẫn làm thế mà, đúng không?',
+            points: -10,
+            reply: [{ who: 'them', en: 'Wow. Okay. I guess I earned that.', vi: 'Ừ. Được rồi. Chắc anh đáng bị thế.', mood: 'hurt' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'square-date-9',
+      title: 'Hẹn hò lần chín: chuyến số chín, thứ Bảy',
+      scene: 'Trưa thứ Bảy ở bến xe. Leo ngồi trên băng ghế, tay nắm chặt quân cờ xanh. Xe đã trễ hai mươi phút.',
+      lines: [
+        { who: 'them', en: "You told me to go. So I sat there, and I didn't.", vi: 'Em bảo anh đi đi. Nên anh ngồi đó, và anh không đi.', if: 'square-date-8-c', mood: 'sad' },
+        { who: 'them', en: 'You came. I gave my car keys to Grace. Just in case.', vi: 'Em tới rồi. Anh đưa chìa khóa xe cho bà Grace rồi. Phòng xa.', unless: 'square-date-8-c', mood: 'nervous' },
+        { who: 'you', en: 'How long have you been here?', vi: 'Anh ngồi đây bao lâu rồi?' },
+        { who: 'them', en: "Since six. I didn't want him to get off and see nobody.", vi: 'Từ sáu giờ. Anh không muốn nó xuống xe mà không thấy ai.', mood: 'nervous' },
+        { who: 'narr', vi: 'Xe số chín dừng lại. Một người đàn ông cao gầy bước xuống, tay cầm ống đựng tranh. Leo đứng dậy, và giơ tay lên vẫy.' },
+        { who: 'them', en: "Hi, Nick. I'm sorry. I should've woken you up.", vi: 'Chào Nick. Tao xin lỗi. Đáng lẽ hôm đó tao phải gọi mày dậy.', mood: 'cry' },
+        { who: 'narr', vi: 'Nick nhìn anh rất lâu. Rồi anh ta nói: "Năm năm. Tới lượt mày đi đấy, đồ ngốc." Và ôm chầm lấy Leo.' },
+        { who: 'them', en: "He's not even mad about the money. He's mad about his jacket.", vi: 'Nó còn chẳng giận chuyện tiền. Nó giận chuyện cái áo khoác.', mood: 'relieved' },
+        { who: 'them', en: "I took his jacket. I'm wearing it.", vi: 'Anh lấy áo của nó mà. Anh đang mặc đây này.', mood: 'laugh' },
+      ],
+      choice: {
+        after: 6,
+        q: 'Hai người bạn đứng ôm nhau giữa bến xe. Lát sau, Leo quay sang bạn. Bạn nói gì?',
+        options: [
+          {
+            id: 'square-date-9-a',
+            en: 'You stayed, Leo.',
+            vi: 'Anh đã ở lại rồi, Leo.',
+            points: 20,
+            reply: [{ who: 'them', en: 'I did. My legs really wanted to go. But I did.', vi: 'Ừ. Hai chân anh muốn chạy lắm. Nhưng anh ở lại.', mood: 'moved' }],
+          },
+          {
+            id: 'square-date-9-b',
+            en: "Hi, Nick. I've heard a lot about you.",
+            vi: 'Chào anh Nick. Em nghe kể về anh nhiều lắm.',
+            points: 15,
+            reply: [{ who: 'them', en: 'Only good things! Okay, some of them were good.', vi: 'Toàn chuyện tốt nhé! Thôi được, có vài chuyện tốt.', mood: 'laugh' }],
+          },
+          {
+            id: 'square-date-9-c',
+            en: 'See? You worried for nothing.',
+            vi: 'Thấy chưa? Anh lo hão rồi.',
+            points: 0,
+            reply: [{ who: 'them', en: "It wasn't nothing. But I'm glad I was wrong.", vi: 'Không phải hão đâu. Nhưng anh mừng là anh đã nhầm.', mood: 'gentle' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'square-date-10',
+      title: 'Hẹn hò lần mười: người thắp đèn',
+      scene: 'Đêm khuya bên đài phun nước. Leo vừa treo xong một chiếc đèn lồng duy nhất, ngay trên chỗ hai người hay ngồi.',
+      lines: [
+        { who: 'you', en: "Only one lantern? What's the festival?", vi: 'Có mỗi một cái đèn thôi à? Lễ gì thế anh?' },
+        { who: 'them', en: "No festival. This one's just for you.", vi: 'Chẳng có lễ gì cả. Cái này chỉ dành cho em thôi.', mood: 'gentle' },
+        { who: 'them', en: 'And look. Nick finished the cover this morning. Number eight.', vi: 'Mà xem này. Sáng nay Nick vẽ xong cái bìa rồi. Số tám đấy.', mood: 'excited' },
+        { who: 'narr', vi: 'Trên bìa, người thắp đèn đang ngồi nghỉ bên một đài phun nước. Cạnh anh là một cô gái cầm hoa hướng dương.' },
+        { who: 'them', en: 'For seven issues, he lights the lamps and walks home alone.', vi: 'Suốt bảy số, anh ấy thắp đèn xong là đi về một mình.', mood: 'wistful' },
+        { who: 'them', en: "Not anymore. I love you. And I'm staying right here.", vi: 'Giờ thì hết rồi. Anh yêu em. Và anh ở lại ngay đây.', mood: 'love' },
+        { who: 'them', en: "Come on. I'll walk you home. The long way.", vi: 'Đi thôi. Anh đưa em về. Đi đường vòng nhé.', mood: 'happy' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Lần đầu tiên, Leo nói yêu bạn. Bạn trả lời sao?',
+        options: [
+          {
+            id: 'square-date-10-a',
+            en: 'I love you too. Now wave to me.',
+            vi: 'Em cũng yêu anh. Giờ vẫy tay chào em đi.',
+            points: 20,
+            reply: [{ who: 'them', en: "Hi. Hi! I'm going to do this every morning.", vi: 'Chào em. Chào em! Sáng nào anh cũng sẽ làm thế này.', mood: 'laugh' }],
+          },
+          {
+            id: 'square-date-10-b',
+            en: 'And if you get scared?',
+            vi: 'Thế lỡ anh lại sợ thì sao?',
+            points: 20,
+            reply: [{ who: 'them', en: "Then I'll tell you. Even if it's five in the morning.", vi: 'Thì anh sẽ nói với em. Dù có là năm giờ sáng.', mood: 'gentle' }],
+          },
+          {
+            id: 'square-date-10-c',
+            en: 'Is she winning the board game, too?',
+            vi: 'Thế cô ấy có thắng cả cờ không?',
+            points: 15,
+            reply: [{ who: 'them', en: "She thinks she is. Don't tell her about the rules.", vi: 'Cô ấy tưởng thế. Đừng kể cô ấy nghe luật chơi nhé.', mood: 'tease' }],
+          },
+        ],
+      },
     },
   ],
   proposal: {
