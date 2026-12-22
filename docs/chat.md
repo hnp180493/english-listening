@@ -601,3 +601,19 @@ and so do the prompt, the town's reason, the words of making up (`townMakeUp.ts 
 **Not tried:** a real model (does she keep to one or two sentences, how long until she speaks), the mic with a Vietnamese accent,
 a real phone (iOS may refuse a voice that starts after the wait), how it sounds. Checked only with a local fake AI in headless
 Edge: `node scripts/talk-run.mjs <folder>` (pictures; `--flags early,partner,flat,noai`).
+
+## 17. What the learner produced, counted per day (`chat-days`, `core/chat/produced.ts`, 2026-12-22)
+
+The threads keep their last messages and `writing-notes` its newest 400, so neither can say how last month went. `chat-days` counts,
+per browser and local day: turns by text and turns face to face, how many of them were `judged` (the review came), `bad` (at least
+one mistake of kind `error`), `off` (of those, dropped by the learner), the words, and the errors per `MistakeCat` (`catsOff`: those in
+dropped notes). One write per answered message, in `sendChatMessage`, so Nhắn tin and the talk share it; a message nobody
+answered (an error, given up before the first word) is not counted.
+
+- A review that is missing or broken is **no verdict**: the turn counts in `n` and not in `judged`, and a rate is over `judged`.
+- "Bỏ lỗi này" raises `off` / `catsOff` on the note's day (counts only grow, which is what makes the merge exact);
+  `producedDays` subtracts, never below zero. Dropped on two machines before they synced: taken off twice.
+- Merge: max per browser, day and field; a total is the sum over browsers (as `progress-history`).
+- "Xóa lịch sử" keeps it, as it keeps `progress-history` and `town-ear`; "Xóa dữ liệu" and a restore drop it. "Chơi lại thị trấn từ
+  đầu" keeps it: learning, not the game.
+- **Not filled back** from old threads: a message without a review there was either clean or never judged, and nothing tells which.

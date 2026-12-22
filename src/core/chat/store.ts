@@ -7,6 +7,8 @@ import { emptyNotes, mergeWritingNotes, parseNotes, withDismissed, withNote } fr
 import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages, withReaction, withVoiceOpened } from './threads';
 import type { Reaction } from './reactionKinds';
 import { emptyMemory, mergeChatMemory, parseMemory, withMemoryCleared, withNoteForgotten, withTurnMemory, type ChatMemory, type MemoryOp } from './memory';
+import { emptyProduced, mergeProduced, parseProduced, withDropped, withTurn, type ProducedStore, type ProducedTurn } from './produced';
+import { dayOf, deviceId } from '../history';
 import type { ChatMsg, ChatThreads, WritingNote, WritingNotes } from './types';
 
 interface Box<T> {
@@ -91,6 +93,20 @@ const threads = box<ChatThreads>(KEYS.chatThreads, parseThreads, mergeChatThread
 const notes = box<WritingNotes>(KEYS.writingNotes, parseNotes, mergeWritingNotes, emptyNotes);
 const memory = box<ChatMemory>(KEYS.chatMemory, parseMemory, mergeChatMemory, emptyMemory);
 
+const produced = box<ProducedStore>(KEYS.chatDays, parseProduced, mergeProduced, emptyProduced);
+
+export const loadProduced = (): ProducedStore => produced.load();
+
+/** What the learner produced, day by day (./produced); re-renders on every change. */
+export function useProduced(): ProducedStore {
+  return useSyncExternalStore(produced.subscribe, produced.load, produced.load);
+}
+
+/** One answered message of the learner, counted on this browser's day (./send, once per turn). */
+export function countTurn(t: ProducedTurn, at: number): boolean {
+  return produced.write(withTurn(produced.load(), deviceId(), dayOf(at), t));
+}
+
 export const loadChatMemory = (): ChatMemory => memory.load();
 
 /** Live memory of every person; re-renders on every change. */
@@ -171,5 +187,13 @@ export function addWritingNote(note: WritingNote): boolean {
 export function dismissWritingNote(id: string, now: number = Date.now()): boolean {
   const before = notes.load();
   const next = withDismissed(before, id, now);
-  return next === before ? false : notes.write(next);
+  if (next === before) return false;
+  const note = before.notes.find((n) => n.id === id);
+  // (its error stops counting in the day's record too: ./produced)
+  if (note) {
+    const counts = produced.load();
+    const less = withDropped(counts, deviceId(), dayOf(note.at), note.said ? 'face' : 'text', note.mistakes);
+    if (less !== counts) produced.write(less);
+  }
+  return notes.write(next);
 }

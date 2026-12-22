@@ -28,6 +28,7 @@ import {
   mergeChats,
   mergeNotes,
   mergeMemory,
+  mergeChatDays,
   mergeMood,
   mergeStoryDays,
   mergeValue,
@@ -403,6 +404,22 @@ describe('merger laws', () => {
             ...(maybe(0.6) ? { story: { text: pick(['Met. Dated.', 'Met. Dated. Fought.']), at: pick<unknown>([T0 + 2, T0 + 6, 'x']) } } : {}),
             notes: ['n1-aa', 'n2-aa', 'n3-aa', 'BAD'].filter(() => maybe()).map(note),
           },
+        ]),
+      ),
+    };
+  });
+  // chat-days (docs/chat.md §17): per browser, day and field the higher count
+  checkLaws('chat days', mergeChatDays, () => {
+    if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { devices: 7 }]);
+    const n = () => pick<unknown>([0, 1, 3, 8, 'x', -2]);
+    const side = () => pick<unknown>([{ n: n(), judged: n(), bad: n(), off: n(), words: n() }, 'x', null]);
+    const cats = () => ({ tense: n(), article: n(), odd: n(), __proto__: 3 });
+    return {
+      version: 1,
+      devices: Object.fromEntries(
+        ['d-aaaa1111', 'd-bbbb2222', 'BAD', '__proto__'].filter(() => maybe()).map((dev) => [
+          dev,
+          Object.fromEntries(['2026-12-20', '2026-12-21', 'nope'].filter(() => maybe()).map((d) => [d, { text: side(), ...(maybe() ? { face: side() } : {}), ...(maybe() ? { cats: cats() } : {}), ...(maybe(0.3) ? { catsOff: cats() } : {}) }])),
         ]),
       ),
     };

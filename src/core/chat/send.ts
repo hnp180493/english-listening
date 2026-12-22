@@ -10,7 +10,7 @@ import { readReviewStore, recordReview } from '../review/api';
 import { makeCardId } from '../review/ids';
 import { mayEnrol, noteFrom, reviewMatters, WRITE_PREFIX } from './notes';
 import { CHAT_MAX_TOKENS, closedReply, jsonReplySoFar, chatMessages, chatSchema, chatSystem, openingTexts, pullPhotoLine, sanitizeChatTurn, splitTurn, streamedReaction, streamedReply, wornOut, type ChatContext } from './prompt';
-import { addWritingNote, loadChatMemory, loadWritingNotes, rememberTurn } from './store';
+import { addWritingNote, countTurn, loadChatMemory, loadWritingNotes, rememberTurn } from './store';
 import { closingOf, noTextAnswer, wordlessFor, type Ending, type Reaction } from './reactions';
 import { rejectedFixes } from './reviewGuard';
 import { mendOf, type Mend } from '../town/moodEffects';
@@ -96,6 +96,12 @@ function writeCardBirths(now: number): number[] {
   } catch {
     return [];
   }
+}
+
+/** Whether the review came with the answer (a broken or missing one says nothing about the message). */
+function hasVerdict(tail: Record<string, unknown> | undefined): boolean {
+  const r = tail?.review;
+  return !!r && typeof r === 'object' && Array.isArray((r as { mistakes?: unknown }).mistakes);
 }
 
 /**
@@ -205,6 +211,8 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const mine = opts.upset ? [...turns.all(ctx.who).filter((m) => m.from === 'me' && m.at > opts.upset!.since).map((m) => m.text), text] : [];
   const mend = opts.upset ? mendOf(turn.forgive, opts.upset.strength, mine) : null;
   turns.keep(ctx.who, [me, ...parts]);
+  // the day's record of what the learner produced (./produced): a review that never came is no verdict
+  countTurn({ side: face ? 'face' : 'text', text, mistakes: hasVerdict(tail) ? turn.review.mistakes : null }, sentAt);
   // the notes and summary of this answer (a missing or broken part: nothing changes)
   if (tail) {
     const { ops, summary, story } = parseMemoryOps(tail.memory, refs);
