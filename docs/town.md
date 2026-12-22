@@ -6067,27 +6067,33 @@ does about a third of this work a second, so 4 ms here is what it feels), and fi
 
 None of it depends on "Đồ họa": every level gains, and what "Tự động" picks on a phone did not change.
 
-**Before and after** (three walks of 45 s each, old and new in turn on a quiet machine, the average of the three; ms of
-main-thread CPU):
+**Before and after** (walks of 45 s, old and new in turn, the median of all the pairs walked, the bad ones too; ms of
+main-thread CPU). "Lowest" is what "Tự động" gives this machine without a graphics card, no shadows; "Cao" has them
+(`--tier high --w 480 --h 270`: a small picture leaves the software renderer less to take from the page):
 
-| | town before | after | Westbay before | after |
+| | town, lowest | town, Cao | Westbay, lowest | Westbay, Cao |
 |---|---|---|---|---|
-| a frame, average | 8.5 | 6.6 | 18.5 | 14.0 |
-| a frame, 95th percentile | 30.8 | 24.6 | 37.8 | 32.8 |
-| frames over 33 ms | 67 | 23 | 148 | 59 |
-| long tasks (> 50 ms) | 13 | 8 | 22 | 13 |
-| of them > 100 ms, the three walks | 3, 2, 1 | 2, 3, 0 | 2, 2, 3 | 0, 0, 2 |
-| longest task of the three | 265 | 222 | 157 | 144 |
-| time in long tasks | 0.97 s | 0.65 s | 1.56 s | 0.87 s |
-| garbage collected | 276 ms | 179 ms | 293 ms | 305 ms |
-| the people | 2.2 | 1.0 | 3.2 | 1.9 |
-| handing over the draw calls | 4.9 | 4.5 | 10.7 | 8.6 |
-| Westbay's traffic and drivers | | | 2.3 | 1.7 |
+| walks, before / after | 5 / 5 | 3 / 3 | 7 / 7 | 5 / 5 |
+| a frame, average | 8.8 → 6.6 | 20.2 → 16.0 | 18.2 → 15.2 | 22.1 → 16.2 |
+| a frame, 95th percentile | 32 → 25 | 51 → 37 | 38 → 37 | 56 → 45 |
+| frames over 33 ms | 71 → 34 | 76 → 45 | 138 → 110 | 80 → 44 |
+| long tasks (> 50 ms) | 20 → 11 | 47 → 38 | 25 → 20 | 57 → 41 |
+| of them > 100 ms | 2 → 2 | 13 → 8 | 3 → 2 | 6 → 5 |
+| longest task | 185 → 136 | 766 → 687 | 169 → 131 | 277 → 214 |
+| time in long tasks, s | 1.5 → 0.9 | 5.2 → 4.2 | 1.8 → 1.4 | 4.3 → 3.5 |
+| garbage collected | 262 → 201 | 264 → 230 | 316 → 290 | 293 → 301 |
+| the people | 2.2 → 1.0 | 3.9 → 2.0 | 3.6 → 1.9 | 2.4 → 1.4 |
+| handing over the draw calls | 5.2 → 4.4 | 11.4 → 9.6 | 10.5 → 9.1 | 14.4 → 10.6 |
+| Westbay's traffic and drivers |  |  | 2.3 → 1.9 | 3.4 → 2.8 |
+| the average, from walk to walk | 7.8-10.5 → 6.4-10.5 | 19.0-21.3 → 15.8-16.7 | 14.6-20.8 → 12.7-21.1 | 17.2-23.1 → 13.6-21.9 |
 
-(The "before" is smaller than the table above's "after": that one was measured on a busier machine. Only numbers of one
-table compare.) Long tasks over 100 ms are few and vary from walk to walk: read the counts, not their average. In the town
-what is left of them comes at the step into a room, behind the dark, but for the café: two of the three "after" walks were
-taken before it moved behind the loading card.
+Read it so: a frame costs about a fifth to a quarter less in the town and in Westbay at "Cao", a sixth less in Westbay at
+the lowest level ("Vừa", a phone's, was not walked); the spread between two walks is nearly as big
+as that, and one walk alone proves nothing. Most of Westbay's gain is the first commit, the people off the picture (22 to
+16 ms at "Cao" by itself); what the later ones add to its average is lost in the noise (the people's own share still fell,
+2.2 to 1.4). They were made for the single stops, and were checked one by one: the same walk's path 830 to 330 ms for 250
+long walks in the town, a hold 361 to 110 ms for 4,000, an episode's choices 106 to 30 ms. The numbers of this table and of
+the one above were taken under other loads: they do not compare.
 
 **The same picture, proved.** Both builds with the clock held until all was loaded, then run frame by frame from one seed:
 the town and Westbay by day, at night and in rain with umbrellas, and Westbay at 390 px, came out with the same number of
@@ -6095,6 +6101,9 @@ draw calls or fewer and the same picture (differences of a few single pixels, as
 to moving cars the learner stands a hair elsewhere from run to run, so there the pictures were compared by eye: the same.
 Not seen: motion, a phone, a real graphics card.
 
-**Left:** the first draw of the people in a room (100-220 ms, while the picture is dark: textures and programs of
-avatars nobody has met yet); the draw calls themselves (Westbay some 120-180 a frame, an avatar is 15-20 of them), which
-is most of what a frame costs now; the seats and drivers of Westbay's cars (1.7 ms).
+**Left:** the dark on the way into a room: at "Cao" two frames of 440 and 680 ms there, before and after alike (the shadow
+programs of the people in it, waited for on purpose while the stage is dark, `hiddenDraw`); a first use of a program that
+waits for the graphics card to finish what it was given (100-300 ms here, where the card is software; on a phone unknown);
+a click on somebody across Westbay (the way tried to several spots beside them, some 100 ms in a profile); the draw calls
+themselves (Westbay some 120-130 a frame), most of what a frame costs now. **To try next:** fewer draw calls an avatar,
+and a Performance recording on the owner's phone, which would say what no walk here can.
