@@ -155,7 +155,7 @@ export const SUITOR: Suitor = {
       lines: [
         { who: 'them', en: 'One whole evening. No patients, no pills, just ducks.', vi: 'Trọn một buổi tối. Không bệnh nhân, không thuốc men, chỉ có vịt.', mood: 'happy' },
         { who: 'you', en: 'Then why is your phone out?', vi: 'Thế sao em còn để điện thoại ra?' },
-        { who: 'them', en: "It's off. Well, it's on. But it's on quiet.", vi: 'Em tắt rồi. À, chưa tắt. Nhưng để im lặng rồi.', mood: 'flustered' },
+        { who: 'them', en: "It's off. Well, it's on. But it's on silent.", vi: 'Em tắt rồi. À, chưa tắt. Nhưng để im lặng rồi.', mood: 'flustered' },
         { who: 'narr', vi: 'Điện thoại rung. Kim đã đứng dậy trước khi kịp nghe máy.' },
         { who: 'them', en: "It's little Oscar. He's got a fever, and his mom's on her own.", vi: 'Bé Oscar bị sốt. Mẹ thằng bé đang ở nhà một mình.', mood: 'serious' },
         { who: 'them', en: "I'm so sorry. I know I promised.", vi: 'Em xin lỗi anh. Em biết là em đã hứa.', mood: 'sad' },

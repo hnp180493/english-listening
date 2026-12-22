@@ -2583,6 +2583,8 @@ already engaged or married is unchanged (its old dates are not asked for). No pi
   the one honest page of her speech. Date 8: boxes in the hall, she has agreed to move abroad because she could not
   refuse; date 9: her first "no", and page four read down the phone; date 10: a movie night with no movie and no
   jokes. "Fine, go" (date 8, option c) is remembered on date 9. 87 new spoken lines.
+  The wedding is over by date 7, so `past: friend:sister-wedding` stops the street and Emma speaking of it as still to
+  come, from the day the two are together (the same rule as Zoe and Max).
 - **Sarah** (`data/romance/office.ts`): everything true goes on tomorrow's list. Her yellow notebook is a children's
   book, "Mr. Duck Is Busy", with no ending. Date 8: the learner finds their dinner moved to tomorrow nine times; date
   9: her first day off in eight years, on the fence of her dad's farm; date 10: she has written the ending. "It's me
@@ -2595,7 +2597,7 @@ already engaged or married is unchanged (its old dates are not asked for). No pi
   week", eight years ago. Date 8: he has hidden the bank's letter for two months and may lose the shop; date 9: he
   tells the whole town from a soda crate, and Grace's bread list pays the debt; date 10: a receipt whose total is "I
   love you". (Not FreshWay's offer: that is Westbay's.) "It's only a shop" (date 8, option c) is remembered on date 9.
-  87 new spoken lines.
+  88 new spoken lines.
 - **Sam** (`data/romance/station.ts`): what three words cannot say. Chip was somebody's dog, and Sam hid the only
   notice. Date 8: old Mr. Bell comes for him and Sam hands over the leash without a word of what he feels; date 9: at
   Mr. Bell's gate he says all of it, and Chip stays with him (Sundays at Mr. Bell's); date 10: he asks for what he

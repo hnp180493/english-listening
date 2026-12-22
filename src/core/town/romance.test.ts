@@ -79,6 +79,9 @@ describe('the way to a wedding', () => {
     expect(pastFact(man(), 'cinema:date-with-max', T)).toBe(false);
     expect(pastFact(withStep(man(), 'cinema', 'dating', T), 'cinema:date-with-max', T)).toBe(true);
     expect(pastFact(withStep(man(), 'cinema', 'dating', T), 'cinema:makes-films', T)).toBe(false);
+    // Mia's sister marries on their seventh date
+    expect(pastFact(man(), 'friend:sister-wedding', T)).toBe(false);
+    expect(pastFact(withStep(man(), 'friend', 'dating', T), 'friend:sister-wedding', T)).toBe(true);
   });
 
   it('confess at 8 hearts with a bouquet', () => {
@@ -344,6 +347,21 @@ describe("the others' longer routes (docs/town.md §15)", () => {
     expect(told([])).not.toContain(hurt);
     expect(told([flag])).toContain(hurt);
     expect(told([flag])).not.toContain(other);
+  });
+});
+
+describe("Ben's date 7 (data/romance/shop.ts)", () => {
+  it('opens on the question about a real stage only when it was asked on date 5, the choice still after "eight years ago"', () => {
+    const seven = SUITORS.find((s) => s.placeId === 'shop')!.moreDates![3];
+    for (const [flags, first] of [
+      [[], 'Remember the seagulls? You never asked if I did it for real.'],
+      [['shop-date-5-a'], 'You asked if I ever did it on a real stage.'],
+    ] as const) {
+      const shown = remembered(seven, new Set<string>(flags));
+      expect(shown.lines[0].en).toBe(first);
+      expect(shown.lines[1].en).toContain('I did. In the city');
+      expect(shown.lines[shown.choice!.after].en).toBe('That was eight years ago.');
+    }
   });
 });
 

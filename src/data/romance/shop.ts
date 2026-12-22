@@ -198,7 +198,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'Seventeen tins. Nobody wanted them. Today, they finally get their moment.', vi: 'Mười bảy hộp. Chẳng ai thèm mua. Hôm nay cuối cùng cũng tới lượt chúng nó.', mood: 'proud' },
         { who: 'you', en: 'How many do we have to eat?', vi: 'Mình phải ăn bao nhiêu hộp?' },
         { who: 'them', en: "Sixteen. I'm not an animal.", vi: 'Mười sáu. Anh có phải ác thú đâu.', mood: 'tease' },
-        { who: 'narr', vi: 'Một người đàn ông mặc vest đi ngang, gật đầu: "Chào anh Ben. Anh nghĩ tới đâu rồi?" Ben cười thật tươi, và không trả lời.' },
+        { who: 'narr', vi: 'Một người đàn ông mặc vest đi ngang, gật đầu: "Chào anh Ben. Anh nhận được thư của chúng tôi rồi chứ?" Ben cười thật tươi, và không trả lời.' },
         { who: 'you', en: 'Who was that?', vi: 'Ai thế anh?' },
         { who: 'them', en: "Him? Big pineapple fan. He's obsessed. Can't get enough of it.", vi: 'Ông ấy á? Mê dứa lắm. Cuồng luôn. Ăn bao nhiêu cũng không đủ.', mood: 'tease' },
         { who: 'narr', vi: 'Lúc dọn đồ, bạn thấy một góc phong bì trắng thò ra khỏi túi áo anh. Ben nhét nó vào sâu hơn.' },
@@ -237,7 +237,8 @@ export const SUITOR: Suitor = {
       title: 'Hẹn hò lần bảy: trông tiệm hộ một tuần',
       scene: 'Đêm trên bến câu cá, trời lặng gió. Lần này Ben không mang cần câu, chỉ mang theo tấm thẻ số 1.',
       lines: [
-        { who: 'them', en: 'You asked if I ever did it on a real stage.', vi: 'Em hỏi anh đã bao giờ lên sân khấu thật chưa.', mood: 'nervous' },
+        { who: 'them', en: 'You asked if I ever did it on a real stage.', vi: 'Em hỏi anh đã bao giờ lên sân khấu thật chưa.', if: 'shop-date-5-a', mood: 'nervous' },
+        { who: 'them', en: 'Remember the seagulls? You never asked if I did it for real.', vi: 'Nhớ mấy con mòng biển không? Em chưa hỏi anh từng diễn thật chưa.', unless: 'shop-date-5-a', mood: 'nervous' },
         { who: 'them', en: 'I did. In the city, every Friday. I was going to be a comedian.', vi: 'Rồi. Ở thành phố, thứ Sáu nào cũng diễn. Anh định làm nghề hài.', mood: 'wistful' },
         { who: 'you', en: 'What happened?', vi: 'Rồi sao nữa anh?' },
         { who: 'them', en: 'Dad hurt his back. He said, watch the shop for me. Just one week.', vi: 'Bố bị đau lưng. Bố bảo, trông tiệm hộ bố. Một tuần thôi.', mood: 'gentle' },
@@ -247,7 +248,7 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Anh đưa cho bạn tấm thẻ số 1. Trên đó ghi: "Mở đầu: nói cho họ biết mình là ai."' },
       ],
       choice: {
-        after: 4,
+        after: 5,
         q: 'Ben xoay xoay tấm thẻ số 1 trong tay. Bạn nói gì?',
         options: [
           {

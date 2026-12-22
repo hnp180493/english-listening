@@ -14,6 +14,8 @@ import type { Suitor } from '../../core/town/romanceTypes';
 export const SUITOR: Suitor = {
   placeId: 'friend',
   courtedBy: 'male',
+  // the wedding happens on date 7: nobody talks of it as still to come once the two are together
+  past: ['friend:sister-wedding'],
   confess: {
     id: 'friend-confess',
     title: 'Bó hoa trước cửa',
@@ -279,7 +281,7 @@ export const SUITOR: Suitor = {
       title: 'Hẹn hò lần tám: mấy cái thùng giấy',
       scene: 'Tối thứ Sáu, đêm xem phim. Mia mở cửa. Sau lưng cô là một dãy thùng giấy, ba mươi chiếc khăn đã xếp gọn.',
       lines: [
-        { who: 'them', en: "Surprise! I'm, um, cleaning. It's spring! It's nearly spring!", vi: 'Bất ngờ chưa! Em đang, ờm, dọn nhà. Mùa xuân mà! Gần mùa xuân rồi!', mood: 'flustered' },
+        { who: 'them', en: "Surprise! I'm, um, cleaning. Just cleaning! Totally normal cleaning!", vi: 'Bất ngờ chưa! Em đang, ờm, dọn nhà. Dọn thôi mà! Bình thường lắm luôn!', mood: 'flustered' },
         { who: 'you', en: 'Mia, that box says "kitchen." Are you moving?', vi: 'Mia, thùng kia ghi "bếp" kìa. Em chuyển nhà à?' },
         { who: 'them', en: 'My sister asked me to come and live near her. And I said yes.', vi: 'Chị rủ em qua sống gần chị. Và em đã đồng ý.', mood: 'sad' },
         { who: 'them', en: "She was so happy. I couldn't say no. I never can.", vi: 'Chị vui lắm. Em không nói không được. Em có bao giờ nói được đâu.', mood: 'cry' },

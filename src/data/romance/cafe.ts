@@ -163,7 +163,7 @@ export const SUITOR: Suitor = {
         { who: 'narr', vi: 'Bạn chìa cái giỏ ra. Emma nhìn điện thoại, nhìn cái giỏ, rồi thả điện thoại vào, lấy táo phủ lên.' },
         { who: 'them', en: "There. It's under the apples. I can't even hear it.", vi: 'Đấy. Nó nằm dưới đống táo rồi. Em chẳng nghe thấy gì nữa.', mood: 'proud' },
         { who: 'them', en: "My hands feel weird. I don't know what to do with them.", vi: 'Tay em cứ thấy lạ lạ. Em không biết để chúng vào đâu.', mood: 'flustered' },
-        { who: 'them', en: 'When I was little, I thought Grandma lived at her cafe.', vi: 'Hồi nhỏ, em cứ tưởng bà sống luôn ở quán của bà.', mood: 'wistful' },
+        { who: 'them', en: 'When I was little, I thought Grandma never left her cafe.', vi: 'Hồi nhỏ, em cứ tưởng bà chẳng bao giờ rời quán.', mood: 'wistful' },
         { who: 'them', en: "You'd walk in, and there she was. I want to be that for people.", vi: 'Cứ bước vào là thấy bà ở đó. Em muốn mọi người cũng thấy em như thế.', mood: 'gentle' },
         { who: 'narr', vi: 'Chuông báo hết giờ. Trong điện thoại chỉ có đúng một tin của Joss: "Quán ổn. Chị cứ chơi đi."' },
       ],

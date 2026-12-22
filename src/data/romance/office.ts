@@ -321,7 +321,7 @@ export const SUITOR: Suitor = {
       title: 'Hẹn hò lần chín: tháng sau là hôm nay',
       scene: 'Cuối con đường chạy qua cánh đồng là nông trại của bố Sarah. Cô ngồi trên hàng rào, đi ủng, không đồng hồ.',
       lines: [
-        { who: 'them', en: 'You said pick one. I left the phone in a drawer. In another town.', vi: 'Anh bảo em chọn đi. Em để điện thoại trong ngăn kéo rồi. Ở tận thị trấn.', if: 'office-date-8-c', mood: 'sad', outfit: 'everyday' },
+        { who: 'them', en: 'You said pick one. I left the phone in a drawer. Back in town.', vi: 'Anh bảo em chọn đi. Em để điện thoại trong ngăn kéo rồi. Ở tận thị trấn.', if: 'office-date-8-c', mood: 'sad', outfit: 'everyday' },
         { who: 'them', en: "You came all this way? I didn't even send you the address.", vi: 'Anh đến tận đây á? Em còn chưa gửi địa chỉ cho anh.', unless: 'office-date-8-c', mood: 'surprised', outfit: 'everyday' },
         { who: 'you', en: 'Your dad called the office. He asked me to bring gloves.', vi: 'Bố em gọi tới văn phòng. Bố dặn anh mang găng tay theo.' },
         { who: 'them', en: "That means he likes you. He's got you down for the tomatoes.", vi: 'Thế là bố quý anh đấy. Bố xếp anh vào việc hái cà chua rồi.', mood: 'laugh' },

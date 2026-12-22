@@ -134,7 +134,7 @@ export const SCENE_SPOTS: Readonly<Record<string, SceneSpot>> = {
   'square-date-6': district('market'),
   'square-date-7': district('woods'),
   'square-date-8': PLAZA,
-  'square-date-9': place('station'),
+  'square-date-9': district('station'),
   'square-date-10': PLAZA,
   'square-proposal': PLAZA,
   'shop-confess': place('shop'),
@@ -190,7 +190,7 @@ export const SCENE_SPOTS: Readonly<Record<string, SceneSpot>> = {
   'school-date-6': FARM,
   'school-date-7': district('beach'),
   'school-date-8': place('school'),
-  'school-date-9': place('station'),
+  'school-date-9': district('station'),
   'school-date-10': district('lake'),
   'school-proposal': place('school'),
 };

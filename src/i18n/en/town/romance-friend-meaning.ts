@@ -136,7 +136,7 @@ const romanceFriendMeaning: Record<string, string> = {
   'Ai cũng vui mà. Thế là được rồi.': 'The guests enjoyed themselves, so it doesn\'t matter.',
   'Vâng. Em cũng tự nhủ thế suốt.': 'I say exactly the same thing in my own head, over and over.',
   'Điện thoại Mia sáng lên: chị gọi. Mia nhìn màn hình thật lâu, rồi úp máy xuống.': 'Mia\'s phone lights up: her sister is calling. Mia looks at the screen for a long time, then turns it face down.',
-  'Bất ngờ chưa! Em đang, ờm, dọn nhà. Mùa xuân mà! Gần mùa xuân rồi!': 'You weren\'t meant to see this! It\'s just some seasonal tidying up!',
+  'Bất ngờ chưa! Em đang, ờm, dọn nhà. Dọn thôi mà! Bình thường lắm luôn!': 'You weren\'t meant to see this! I\'m only tidying up, and there\'s nothing strange about it!',
   'Mia, thùng kia ghi "bếp" kìa. Em chuyển nhà à?': 'One of those has a label on it. Is this about living somewhere else?',
   'Chị rủ em qua sống gần chị. Và em đã đồng ý.': 'She wants me in her city, on the far side of the world, and I accepted.',
   'Chị vui lắm. Em không nói không được. Em có bao giờ nói được đâu.': 'It made her whole day. Turning people down is the one thing I can\'t do.',

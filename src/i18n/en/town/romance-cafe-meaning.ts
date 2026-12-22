@@ -110,7 +110,7 @@ const romanceCafeMeaning: Record<string, string> = {
   'Thế chứ. Lấy quả đỏ nhé, đừng lấy quả xanh.': 'That\'s more like it. Choose the ripe colour and leave the sour ones.',
   'Thư giãn đi. Chỉ là một cái quán thôi mà.': 'Don\'t be so tense. The place isn\'t that important.',
   'Không phải chỉ là một cái quán đâu. Với em thì không.': 'To me that place is a great deal more than a business.',
-  'Hồi nhỏ, em cứ tưởng bà sống luôn ở quán của bà.': 'As a child I believed the old lady\'s home was behind her counter.',
+  'Hồi nhỏ, em cứ tưởng bà chẳng bao giờ rời quán.': 'As a child I believed the old lady was always behind her counter.',
   'Cứ bước vào là thấy bà ở đó. Em muốn mọi người cũng thấy em như thế.': 'Whenever anyone came by, they found her. I hope to be just as easy to find.',
   'Chuông báo hết giờ. Trong điện thoại chỉ có đúng một tin của Joss: "Quán ổn. Chị cứ chơi đi."': 'The timer rings. There is just one message on the phone, from Joss: "All fine here. Stay out and have fun."',
   'Cứ mở cuốn này ra là em ngủ mất. Nên anh đọc cho em nghe đi.': 'One page of this novel and I\'m gone. You\'d better be my narrator.',
