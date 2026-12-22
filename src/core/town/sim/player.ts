@@ -449,7 +449,7 @@ export function simulate(profile: SimProfile, seed: number, days: number, start:
     finishJobRun(d.id, grade, [...hits].map((h) => `hit:${h}`), now);
     recordSpeechRun(facts.map((x) => x.right), now);
     const heard = facts.filter((x) => x.right).map(() => hears());
-    countWestbay({ lines: heard.length, first: heard.filter(Boolean).length }, now);
+    countWestbay({ asked: facts.length, lines: heard.length, first: heard.filter(Boolean).length }, now);
     first(`job:${d.id}`);
   };
   const dispatch = () => {

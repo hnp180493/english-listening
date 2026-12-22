@@ -11,7 +11,8 @@ import type { CityEvent, CityScene, CitySeason } from './cityTypes';
 
 // ───────────────────────── stored (version 1) ─────────────────────────
 //
-// heard: per scene, when it was first heard to its end, the most questions answered right at a first try, how many
+// heard: per scene, when it was first heard to its end, the most questions answered right at a first try (of the hearings
+// that count: not a replay before it is due, since the title is worked out from it, ./westbayXp), how many
 // times it was heard and when last. `first`: when the learner first got off the bus in Westbay (0 = never).
 // Two browsers that each heard a scene before a sync: the earlier first time, the higher best, the higher count,
 // the later last time. Xu and friendship are in town-progress, not here.
@@ -160,6 +161,8 @@ export interface CityPay {
   bond: readonly string[];
   /** The first time this scene was heard. */
   first: boolean;
+  /** The first time or a re-listen that is due: only then does it count for the day's tasks and the title. */
+  counts: boolean;
 }
 
 /** What hearing `scene` to its end pays now, and the stored state after it. */
@@ -171,10 +174,10 @@ export function hearScene(city: TownCity, scene: CityScene, result: CityResult, 
   const paysAgain = !!was && due !== null && due <= now;
   const xu = first ? right * CITY_XU : paysAgain ? right * CITY_AGAIN_XU : 0;
   const bond = first ? [...new Set(scene.lines.map((l) => l.who).filter((w) => townIds.has(w)))] : [];
-  // a listen before it is due is practice: it does not move the next re-listen further away
+  // a listen before it is due is practice: it does not move the next re-listen further away, nor the best
   const counts = first || paysAgain;
-  const heard: CityHeard = was ? { at: was.at, best: Math.max(was.best, right), times: counts ? was.times + 1 : was.times, last: counts ? now : was.last } : { at: now, best: right, times: 1, last: now };
-  return { city: { ...city, heard: { ...city.heard, [scene.id]: heard } }, pay: { xu, bond, first } };
+  const heard: CityHeard = was ? { at: was.at, best: counts ? Math.max(was.best, right) : was.best, times: counts ? was.times + 1 : was.times, last: counts ? now : was.last } : { at: now, best: right, times: 1, last: now };
+  return { city: { ...city, heard: { ...city.heard, [scene.id]: heard } }, pay: { xu, bond, first, counts } };
 }
 
 // ───────────────────────── outings, and coming up with a friend ─────────────────────────

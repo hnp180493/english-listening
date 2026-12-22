@@ -71,7 +71,9 @@ export function endShift(sum: ShiftSummary, missed: readonly string[], now: numb
   if (news) queueRadioNews({ id: `dispatch-${news}`, lines: NEWS_LINES[news].map((l) => ({ text: l.text, vi: l.vi })) }, now);
   // the level follows the learner: each call answered, its two places right the first time or not (not when pinned)
   if (!pinned) recordSpeechRun(sum.results.filter((r) => r.answered && !r.stolen).map((r) => !r.fromWrong && !r.toWrong), now);
-  const caught = sum.results.filter((r) => r.answered && !r.stolen && !r.fromWrong && !r.toWrong);
-  const tasksPaid = countWestbay({ lines: caught.length, first: caught.filter((r) => r.asks === 0).length }, now);
+  // the town's tasks: a shift closed before any call was answered counts for nothing (a call sent right pays, so xu > 0)
+  const calls = sum.results.filter((r) => r.answered && !r.stolen);
+  const caught = calls.filter((r) => !r.fromWrong && !r.toWrong && r.xu > 0);
+  const tasksPaid = countWestbay({ asked: calls.length, lines: caught.length, first: caught.filter((r) => r.asks === 0).length }, now);
   return { level, xu, capped, enrolled, news, tasksPaid };
 }

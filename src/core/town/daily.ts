@@ -77,11 +77,14 @@ export interface TownTaskView extends TownTaskDef {
   paid: boolean;
 }
 
+/** Before the id of somebody listened to in Westbay in `met` (noteWestbay). */
+const WEST = /^west-/;
+
 /** What a task counts on (day, browser). */
 function taskCount(task: TownTaskId, c: DailyCount): number {
   switch (task) {
     case 'talk':
-      return c.met.length; // different residents
+      return new Set(c.met.map((id) => id.replace(WEST, ''))).size; // different people: Emma at home and Emma in Westbay are one
     case 'lines':
       return c.lines;
     case 'first':
@@ -263,7 +266,9 @@ export function noteEpisode(progress: TownProgress, placeId: string, now: number
 export interface WestbayHeard {
   /** Whom it was with (a city person's or a place's id): one conversation. Left out: nobody to talk to (a job). */
   who?: string;
-  /** Answers or facts understood, and those of them understood after one play. */
+  /** Answers given or facts met, right or not. 0: nothing was heard, so nothing is counted, not even the day. */
+  asked: number;
+  /** Those of them understood, and understood after one play. */
   lines: number;
   first: number;
   /** A whole episode of somebody's story. */
@@ -273,9 +278,11 @@ export interface WestbayHeard {
 /**
  * Listening in Westbay counts for the day's tasks as listening in the town does (docs/town.md §53). The person is kept
  * as `west-<id>`: `met` also says whom the learner talked to in the town today (./friendship metToday), and a town
- * resident heard up there must not lose the points of their first talk at home.
+ * resident heard up there must not lose the points of their first talk at home. Whoever calls this leaves out what the
+ * town would not count either: a scene heard again before it is due (./city hearScene `counts`), a job done again today.
  */
 export function noteWestbay(progress: TownProgress, heard: WestbayHeard, now: number, device: string): DailyEffect {
+  if (!(heard.asked > 0)) return { progress, tasksPaid: [] };
   const lines = Math.max(0, Math.floor(heard.lines) || 0);
   const first = Math.min(lines, Math.max(0, Math.floor(heard.first) || 0));
   const day = townDay(now);

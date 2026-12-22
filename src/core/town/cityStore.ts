@@ -110,10 +110,10 @@ export interface CityEnd extends CityPay, WestbayGain {
 
 const done = new WeakMap<CityResult, CityEnd>();
 
-/** The answers of a scene understood, and after one play of it. */
-function understood(result: CityResult): { lines: number; first: number } {
+/** The answers of a scene, those understood, and after one play of it. */
+function understood(result: CityResult): { asked: number; lines: number; first: number } {
   const lines = Math.max(0, Math.min(result.asked, result.right));
-  return { lines, first: result.plays === 1 ? lines : 0 };
+  return { asked: result.asked, lines, first: result.plays === 1 ? lines : 0 };
 }
 
 /** The outings gone on today (their ids), from the day's list of things heard (town-progress `heard`). */
@@ -146,7 +146,7 @@ export function finishOuting(scene: CityScene, result: CityResult, partner: stri
     progress = w.progress;
     if (w.points > 0) gained[partner] = w.points;
   }
-  const noted = noteWestbay(progress, { who: partner, ...understood(result) }, now, device);
+  const noted = heard.pay.counts ? noteWestbay(progress, { who: partner, ...understood(result) }, now, device) : { progress, tasksPaid: [] };
   progress = noted.progress;
   if (progress !== before) commitTown(progress, now);
   const end: CityEnd = { ...heard.pay, gained, tasksPaid: noted.tasksPaid, newTitle: titleSince(title) };
@@ -200,8 +200,10 @@ export function finishCityScene(scene: CityScene, result: CityResult, now: numbe
     if (w.points > 0) gained[id] = (gained[id] ?? 0) + w.points;
   }
   if (court.daily.length > 0) progress = updateDaily(progress, day, device, (d) => ({ ...d, bond: [...(d.bond ?? []), ...court.daily] }), false);
-  // the day's tasks, as a talk or an episode in the town (./westbayDay)
-  const noted = noteWestbay(progress, { who: scene.at, ...understood(result), episode: scene.kind === 'episode' || scene.kind === 'chapter' }, now, device);
+  // the day's tasks, as a talk or an episode in the town (./westbayDay); like there, not for a re-listen before it is due
+  const noted = heard.pay.counts
+    ? noteWestbay(progress, { who: scene.at, ...understood(result), episode: scene.kind === 'episode' || scene.kind === 'chapter' }, now, device)
+    : { progress, tasksPaid: [] };
   progress = noted.progress;
   if (progress !== before) commitTown(progress, now);
   for (const id of court.daily) notePaidToday('bond', id, now);

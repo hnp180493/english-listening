@@ -43,7 +43,7 @@ import {
   type Turn,
 } from '../../../core/town/job';
 import { evalCond, gradeHits, saidNow, type CondState, type CrewRole, type IntentStep, type JobDoc, type Said, type Step, type Track } from '../../../core/town/jobDoc';
-import { enrolJobMisses, payJob } from '../../../core/town/jobStore';
+import { enrolJobMisses, jobPaidToday, payJob } from '../../../core/town/jobStore';
 import { hasClue, jobDone, jobUnlocked, pastFlag } from '../../../core/town/jobProgress';
 import { courtStage, partnerOf } from '../../../core/town/life';
 import { loadTownLife } from '../../../core/town/lifeStore';
@@ -972,6 +972,7 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
       const t = Date.now();
       const role = r.crew ? doc.crew?.roles.find((x) => x.who === r.crew) : undefined;
       const title = titleIndex();
+      const repeat = jobPaidToday(doc.id, t);
       const { xu, take } = payJob(doc.id, grade, t, role?.cut ?? 0, r.speech);
       if (role?.with === 'ride') stage.current?.passenger(role.who as PlaceId, false);
       unpark();
@@ -1005,8 +1006,10 @@ export function useCityJob({ jobs, stage, isOpen, free, nearId, sound, playerGen
       ];
       if (!r.pinned) recordSpeechRun(results, t);
       // the facts understood count for the town's tasks of the day, the job for the title
-      const heard = jobEarFacts(doc, r).filter((f) => f.right);
-      const gain: WestbayGain = { tasksPaid: countWestbay({ lines: heard.length, first: heard.filter((f) => f.plays === 1).length }, t), newTitle: titleSince(title) };
+      // (not a job done again on the same day: it is not paid either)
+      const facts = repeat ? [] : jobEarFacts(doc, r);
+      const heard = facts.filter((f) => f.right);
+      const gain: WestbayGain = { tasksPaid: countWestbay({ asked: facts.length, lines: heard.length, first: heard.filter((f) => f.plays === 1).length }, t), newTitle: titleSince(title) };
       patch((x) => ({ ...x, gain }));
       const got = xu + back + tasksXu(gain.tasksPaid);
       show({ kind: 'debrief' });
