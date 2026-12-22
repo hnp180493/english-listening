@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import TownSettingsButton from './TownSettingsButton';
-import { Check, Flame, Hammer, ListChecks, Map as MapIcon, Maximize2, Minimize2, Sparkles } from 'lucide-react';
+import { Check, Flame, Maximize2, Minimize2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import Popover from '../../components/Popover';
 import { prefersReducedMotion } from '../../core/motion';
 import type { TownOverview } from '../../core/town/overview';
 import { ACTIVITIES, type ActivityId } from './activities/types';
-import { ACTIVITY_ICONS } from './activities/icons';
 import './scenes/today.css';
-import { Coin } from './art';
+import { Coin, Portrait } from './art';
+import { GameIcon } from './skin/GameIcon';
+import PlayMenu from './skin/PlayMenu';
 import SkyChip from './SkyChip';
-
-/** The two groups of the "Chơi" menu, in order. */
-const PLAY_GROUPS = [{ id: 'game' }, { id: 'life' }] as const;
 import { levelLabel, taskCount, xu } from './shellModel';
 import { getLang, tl } from '../../i18n';
 
@@ -54,10 +52,6 @@ export interface TownHudProps {
   onFull: () => void;
   /** Cinema: a free camera high over the city (none on the flat list). */
   onCinema?: () => void;
-  /** "Bản đồ": the whole town (features/town/map); left out where there is no world to map (flat). */
-  onMap?: () => void;
-  mapOpen?: boolean;
-  mapRef?: Ref<HTMLButtonElement>;
   /**
    * Activities left out of "Chơi" for now: the ones still to open (core/town/playMenu, docs/town.md §10b), "Nhắn tin"
    * without an AI key or anybody close enough.
@@ -96,7 +90,7 @@ export interface TownDay {
 }
 
 /** What floats over the town: the title with its bar on the left; xu, streak, tasks, build and sound on the right. */
-export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onCinema, onMap, mapOpen = false, mapRef, xuRef, buildRef, today, onEvent, onBus, story, hidden, fresh, pinged, waiting = 0, playKey = null }: TownHudProps) {
+export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, playOpen, full, onFull, onCinema, xuRef, buildRef, today, onEvent, onBus, story, hidden, fresh, pinged, waiting = 0, playKey = null }: TownHudProps) {
   const { level, balance, streak, tasks } = overview;
   const shown = useCountTo(balance);
   const moving = shown !== balance;
@@ -108,12 +102,15 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
     <div className="town-hud">
       {/* a new learner sees the title alone: no empty bar before the first point */}
       <div className={'town-level' + (level.xp > 0 ? '' : ' is-new')} role="img" aria-label={levelLabel(level)}>
-        <span className="town-level-title">{level.title}</span>
-        {level.xp > 0 && (
-          <span className="town-level-bar" aria-hidden="true">
-            <i style={{ width: `${Math.round(Math.max(0, Math.min(1, level.progress)) * 100)}%` }} />
-          </span>
-        )}
+        <Portrait placeId="player" size={44} shape="card" frame="face" />
+        <span className="town-level-text">
+          <span className="town-level-title">{level.title}</span>
+          {level.xp > 0 && (
+            <span className="town-level-bar" aria-hidden="true">
+              <i style={{ width: `${Math.round(Math.max(0, Math.min(1, level.progress)) * 100)}%` }} />
+            </span>
+          )}
+        </span>
       </div>
 
       <div className="town-hud-end">
@@ -129,161 +126,11 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
           <span ref={xuRef} className={'town-pill town-xu' + (moving ? ' is-moving' : '')} role="img" aria-label={tl`Bạn có ${xu(balance)}`}>
             <Coin size={18} />
             <span className="tabular" aria-hidden="true">
-              {shown}
+              {shown.toLocaleString(getLang() === 'en' ? 'en-US' : 'vi-VN')}
             </span>
           </span>
         </div>
         <div className="town-hud-btns">
-          <Popover
-            className="town-play"
-            triggerClassName={'town-pill town-hud-btn' + (playOpen ? ' is-on' : '')}
-            trigger={
-              <>
-                <Icon icon={Sparkles} size={17} />
-                <span className="town-hud-label">Chơi</span>
-                {(anyFresh || anyPing) && !playOpen && <span className="town-hud-dot" aria-hidden="true" />}
-              </>
-            }
-            triggerLabel={anyPing ? 'Chơi: có tin nhắn mới' : anyFresh ? 'Chơi: có thứ mới mở' : 'Chơi: trò chơi nghe, đồ đạc và người quen'}
-            triggerTitle={playKey ? tl`Chơi (${playKey.toUpperCase()})` : undefined}
-            hotkey={playKey ?? undefined}
-            title="Chơi gì bây giờ?"
-          >
-            {(close) => (
-              <>
-              {/* a grid of tiles in two groups, not twelve rows with a blurb each (owner, 2026-11-25: the list ran off the
-                  stage); the blurb stays as the tile's tooltip and its accessible description. A group with nothing open
-                  yet is left out. */}
-              {PLAY_GROUPS.filter((g) => ACTIVITIES.some((a) => a.group === g.id && !hidden?.includes(a.id))).map((g) => (
-                <section key={g.id} className="town-play-group" aria-labelledby={`town-play-${g.id}`}>
-                  <h3 id={`town-play-${g.id}`} className="town-play-head">
-                    {g.id === 'game' ? 'Trò chơi nghe' : 'Đồ đạc & người quen'}
-                  </h3>
-                  <ul className="town-play-list">
-                    {ACTIVITIES.filter((a) => a.group === g.id && !hidden?.includes(a.id)).map((a) => (
-                      <li key={a.id}>
-                        <button
-                          type="button"
-                          className={'town-play-item' + (playOpen === a.id ? ' is-on' : '')}
-                          title={pingFor(a.id) ?? a.blurb}
-                          aria-describedby={`town-play-d-${a.id}`}
-                          onClick={() => {
-                            close();
-                            onPlay(a.id);
-                          }}
-                        >
-                          <span className="town-play-icon" aria-hidden="true">
-                            <Icon icon={ACTIVITY_ICONS[a.id]} size={18} />
-                          </span>
-                          <span className="town-play-name">{a.name}</span>
-                          {(fresh?.includes(a.id) || !!pingFor(a.id)) && <span className="town-play-new" aria-hidden="true" />}
-                          <span id={`town-play-d-${a.id}`} className="sr-only">
-                            {pingFor(a.id) ? `${pingFor(a.id)}. ${a.blurb}` : fresh?.includes(a.id) ? tl`Mới mở. ${a.blurb}` : a.blurb}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-              {waiting > 0 && <p className="town-play-more">Còn vài thứ nữa sẽ mở dần khi bạn chơi.</p>}
-              </>
-            )}
-          </Popover>
-          <Popover
-            className="town-tasks"
-            triggerClassName="town-pill town-hud-btn"
-            trigger={
-              <>
-                <Icon icon={ListChecks} size={17} />
-                <span className="town-hud-label">Việc hôm nay</span>
-                {tasksDone > 0 && (
-                  <span className="town-hud-count tabular">
-                    {tasksDone}/{tasks.length}
-                  </span>
-                )}
-              </>
-            }
-            triggerLabel={tl`Việc hôm nay${tasksDone > 0 ? tl`, xong ${tasksDone} trên ${tasks.length}` : ''}`}
-            title="Việc hôm nay"
-          >
-            {today && (
-              <div className="town-day">
-                <p className="town-day-weather">{today.weather}</p>
-                {today.event ? (
-                  <div className="town-day-event">
-                    <p className="town-day-name">
-                      {today.event.name}
-                      {today.done && <span className="town-day-done"> · đã dự</span>}
-                    </p>
-                    <p className="town-day-blurb">{today.needs ? tl`Buổi này chờ ${today.needs} được xây xong.` : today.event.blurb}</p>
-                    {!today.needs && onEvent && (
-                      <button type="button" className="btn btn-soft btn-sm" onClick={() => onEvent(today.event!.id)}>
-                        {today.done ? 'Nghe lại' : 'Tới dự'}
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <p className="town-day-blurb">Hôm nay không có buổi gặp mặt nào. Ghế và radio thì ngày nào cũng có chuyện để nghe.</p>
-                )}
-              </div>
-            )}
-            {story && (
-              <div className="town-day town-day-bus">
-                <p className="town-day-blurb">{story.text}</p>
-                <button type="button" className="btn btn-soft btn-sm" onClick={story.onGo}>
-                  Tới nghe
-                </button>
-              </div>
-            )}
-            {onBus && (
-              <div className="town-day town-day-bus">
-                <p className="town-day-blurb">Xe số 9 đi Westbay đang chờ ở bến xe.</p>
-                <button type="button" className="btn btn-soft btn-sm" onClick={onBus}>
-                  Ra bến xe
-                </button>
-              </div>
-            )}
-            <ul className="town-task-list">
-              {tasks.map((t) => (
-                <li key={t.id} className={'town-task' + (t.reached ? ' is-done' : '')}>
-                  <span className="town-task-mark" aria-hidden="true">
-                    {t.reached && <Icon icon={Check} size={13} strokeWidth={3} />}
-                  </span>
-                  <span className="town-task-body">
-                    <span className="town-task-label">
-                      {t.label}
-                      {t.reached && <span className="sr-only"> (xong)</span>}
-                    </span>
-                    {!t.reached && t.done > 0 && (
-                      <span className="town-task-bar" aria-hidden="true">
-                        <i style={{ width: `${Math.round((t.done / t.goal) * 100)}%` }} />
-                      </span>
-                    )}
-                  </span>
-                  <span className="town-task-end tabular">
-                    {t.done > 0 && !t.reached && <span className="town-task-count">{taskCount(t)}</span>}
-                    <span className="town-task-xu">
-                      <Coin size={15} />+{t.reward}
-                      <span className="sr-only"> xu</span>
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="town-task-note">Xong việc nào, xu tự cộng việc đó. Mai lại có việc mới.</p>
-          </Popover>
-          <button ref={buildRef} type="button" className="town-pill town-hud-btn town-hud-build" onClick={onBuild} aria-expanded={buildOpen} aria-label={overview.canBuySomething ? 'Xây: đang đủ xu để xây thêm' : 'Xây'}>
-            <Icon icon={Hammer} size={17} />
-            <span className="town-hud-label">Xây</span>
-            {overview.canBuySomething && !buildOpen && <span className="town-hud-dot" aria-hidden="true" />}
-          </button>
-          {onMap && (
-            <button ref={mapRef} type="button" className="town-pill town-hud-btn town-hud-map" onClick={onMap} aria-expanded={mapOpen} aria-keyshortcuts="M" title="Bản đồ (M)">
-              <Icon icon={MapIcon} size={17} />
-              <span className="town-hud-label">Bản đồ</span>
-            </button>
-          )}
           {/* the game's settings in one place, the sound among them (owner, 2026-11-30) */}
           {/* Cinema moved into this menu (owner, 2026-12-13: the top row ran off the edge; put the extras under the parent) */}
           <TownSettingsButton onCinema={onCinema} />
@@ -299,6 +146,128 @@ export default function TownHud({ overview, sound, onBuild, buildOpen, onPlay, p
             <Icon icon={full ? Minimize2 : Maximize2} size={17} />
           </button>
         </div>
+      </div>
+
+      {/* what to do, at the bottom right: under the right hand of a phone, clear of the world in the middle */}
+      <div className="town-dock">
+        <Popover
+          className="town-play"
+          triggerClassName={'town-dock-btn' + (playOpen ? ' is-on' : '')}
+          panelClassName="game-sheet"
+          trigger={
+            <>
+              <GameIcon name="play" size={40} />
+              <span className="town-dock-label">Chơi</span>
+              {(anyFresh || anyPing) && !playOpen && <span className="game-dot" aria-hidden="true" />}
+            </>
+          }
+          triggerLabel={anyPing ? 'Chơi: có tin nhắn mới' : anyFresh ? 'Chơi: có thứ mới mở' : 'Chơi: trò chơi nghe, đồ đạc và người quen'}
+          triggerTitle={playKey ? tl`Chơi (${playKey.toUpperCase()})` : undefined}
+          hotkey={playKey ?? undefined}
+          title="Chơi gì bây giờ?"
+        >
+          {(close) => (
+            <PlayMenu
+              shown={ACTIVITIES.filter((a) => !hidden?.includes(a.id)).map((a) => a.id)}
+              on={playOpen}
+              fresh={fresh}
+              pinged={pinged}
+              onPick={(id) => {
+                close();
+                onPlay(id);
+              }}
+              note={waiting > 0 ? 'Còn vài thứ nữa sẽ mở dần khi bạn chơi.' : null}
+            />
+          )}
+        </Popover>
+        <Popover
+          className="town-tasks"
+          triggerClassName="town-dock-btn"
+          trigger={
+            <>
+              <GameIcon name="tasks" size={40} />
+              <span className="town-dock-label">Việc hôm nay</span>
+              {tasksDone < tasks.length && (
+                <span className="game-dot is-count tabular" aria-hidden="true">
+                  {tasks.length - tasksDone}
+                </span>
+              )}
+            </>
+          }
+          triggerLabel={tl`Việc hôm nay${tasksDone > 0 ? tl`, xong ${tasksDone} trên ${tasks.length}` : ''}`}
+          title="Việc hôm nay"
+        >
+          {today && (
+            <div className="town-day">
+              <p className="town-day-weather">{today.weather}</p>
+              {today.event ? (
+                <div className="town-day-event">
+                  <p className="town-day-name">
+                    {today.event.name}
+                    {today.done && <span className="town-day-done"> · đã dự</span>}
+                  </p>
+                  <p className="town-day-blurb">{today.needs ? tl`Buổi này chờ ${today.needs} được xây xong.` : today.event.blurb}</p>
+                  {!today.needs && onEvent && (
+                    <button type="button" className="btn btn-soft btn-sm" onClick={() => onEvent(today.event!.id)}>
+                      {today.done ? 'Nghe lại' : 'Tới dự'}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <p className="town-day-blurb">Hôm nay không có buổi gặp mặt nào. Ghế và radio thì ngày nào cũng có chuyện để nghe.</p>
+              )}
+            </div>
+          )}
+          {story && (
+            <div className="town-day town-day-bus">
+              <p className="town-day-blurb">{story.text}</p>
+              <button type="button" className="btn btn-soft btn-sm" onClick={story.onGo}>
+                Tới nghe
+              </button>
+            </div>
+          )}
+          {onBus && (
+            <div className="town-day town-day-bus">
+              <p className="town-day-blurb">Xe số 9 đi Westbay đang chờ ở bến xe.</p>
+              <button type="button" className="btn btn-soft btn-sm" onClick={onBus}>
+                Ra bến xe
+              </button>
+            </div>
+          )}
+          <ul className="town-task-list">
+            {tasks.map((t) => (
+              <li key={t.id} className={'town-task' + (t.reached ? ' is-done' : '')}>
+                <span className="town-task-mark" aria-hidden="true">
+                  {t.reached && <Icon icon={Check} size={13} strokeWidth={3} />}
+                </span>
+                <span className="town-task-body">
+                  <span className="town-task-label">
+                    {t.label}
+                    {t.reached && <span className="sr-only"> (xong)</span>}
+                  </span>
+                  {!t.reached && t.done > 0 && (
+                    <span className="town-task-bar" aria-hidden="true">
+                      <i style={{ width: `${Math.round((t.done / t.goal) * 100)}%` }} />
+                    </span>
+                  )}
+                </span>
+                <span className="town-task-end tabular">
+                  {t.done > 0 && !t.reached && <span className="town-task-count">{taskCount(t)}</span>}
+                  <span className="town-task-xu">
+                    <Coin size={15} />+{t.reward}
+                    <span className="sr-only"> xu</span>
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="town-task-note">Xong việc nào, xu tự cộng việc đó. Mai lại có việc mới.</p>
+        </Popover>
+        <button ref={buildRef} type="button" className="town-dock-btn town-hud-build" onClick={onBuild} aria-expanded={buildOpen} aria-label={overview.canBuySomething ? 'Xây: đang đủ xu để xây thêm' : 'Xây'}>
+          <GameIcon name="build" size={40} />
+          <span className="town-dock-label">Xây</span>
+          {overview.canBuySomething && !buildOpen && <span className="game-dot" aria-hidden="true" />}
+        </button>
       </div>
     </div>
   );

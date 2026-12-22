@@ -201,8 +201,11 @@ export default function MiniMap({ stage, state, hint, theme, onOpen, world = TOW
 
   return (
     onOpen ? (
-      <button type="button" className="town-map-mini" onClick={onOpen} aria-label="Mở bản đồ" title="Bản đồ (M)">
+      <button type="button" className="town-map-mini" onClick={onOpen} aria-label="Mở bản đồ" aria-keyshortcuts="M" title="Bản đồ (M)">
         <canvas ref={canvasRef} className="town-map-mini-canvas" aria-hidden="true" />
+        <span className="town-map-mini-name" aria-hidden="true">
+          Bản đồ
+        </span>
       </button>
     ) : (
       <div className="town-map-mini" role="img" aria-label="Bản đồ nhỏ">

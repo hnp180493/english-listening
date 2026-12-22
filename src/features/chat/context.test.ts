@@ -346,7 +346,7 @@ describe('how close the learner is to others (owner 2026-12-16: "còn mức đ�
   it('says whom the jealousy was about, and the prompt leaves the feeling to the person', () => {
     const life = withEvent(lover, { kind: 'jealous', who: 'park', other: 'cafe', o: 'gift', at: NOW - 2 * DAY });
     const ctx = buildChatContext('park', close('cafe', 7), life, NOW)!;
-    expect(ctx.recent.join()).toContain('you felt a little jealous 2 days ago: the learner gave Emma a gift');
+    expect(ctx.recent.join()).toContain('you felt a little jealous 2 game days ago: the learner gave Emma a gift');
     const s = chatSystem(ctx);
     expect(s).toContain('close friends with Emma');
     expect(s).toMatch(/trust, jealousy, worry or nothing at all/);
@@ -357,7 +357,7 @@ describe('how close the learner is to others (owner 2026-12-16: "còn mức đ�
 describe('led into the learner\'s house by the hand, unasked', () => {
   const after = (ok: boolean) => buildChatContext('park', emptyTownProgress(), withEvent(withStep(emptyTownLife(), 'park', 'dating', T0), { kind: 'quarrel', who: 'park', at: T0 + DAY, o: 'home', ok }), T0 + 2 * DAY);
   it('they remember what it was about and how it ended', () => {
-    expect(JSON.stringify(after(false))).toContain('into their house yesterday without telling you');
+    expect(JSON.stringify(after(false))).toContain('into their house 1 game day ago without telling you');
     expect(JSON.stringify(after(false))).toContain('went home');
     expect(JSON.stringify(after(true))).toContain('you stayed');
   });

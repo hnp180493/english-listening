@@ -83,31 +83,35 @@ function drawSign(ctx: CanvasRenderingContext2D, x: number, my: number, sign: Mo
   ctx.lineCap = 'butt';
 }
 
+/** A name tag's letters, room and shape (tagSize measures the same). */
+const TAG_FACE = '800 14px';
+const TAG_PAD = 20;
+const TAG_H = 24;
+const TAG_R = 10;
+
 /**
  * A name tag centred on `x`, its bottom edge at `y` (screen pixels), with the marker above it: "!" = lines not yet
  * understood, "…" = only repeats left, a heart = all understood on the first listen.
  */
 export function drawTag(ctx: CanvasRenderingContext2D, pal: TownPalette, x: number, y: number, text: string, o: TagOptions): void {
-  ctx.font = `600 13px ${o.font}`;
+  ctx.font = `${TAG_FACE} ${o.font}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const w = Math.ceil(ctx.measureText(text).width) + 16;
-  const h = 21;
+  const w = Math.ceil(ctx.measureText(text).width) + TAG_PAD;
+  const h = TAG_H;
   const left = Math.round(x - w / 2);
   const top = Math.round(y - h);
-  ctx.shadowColor = 'rgba(0,0,0,0.22)';
-  ctx.shadowBlur = 6;
-  ctx.shadowOffsetY = 2;
-  roundRect(ctx, left, top, w, h, h / 2);
-  ctx.fillStyle = o.hover ? (pal.night ? 'rgba(52,58,104,0.96)' : '#ffffff') : pal.tagBg;
+  // a paper tag on a solid edge, as the cards of the HUD (skin/skin.css)
+  roundRect(ctx, left, top + 3, w, h, TAG_R);
+  ctx.fillStyle = pal.tagEdge;
   ctx.fill();
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
+  roundRect(ctx, left, top, w, h, TAG_R);
+  ctx.fillStyle = o.hover ? '#fffaf0' : pal.tagBg;
+  ctx.fill();
   if (o.hover) {
-    roundRect(ctx, left, top, w, h, h / 2);
-    ctx.strokeStyle = pal.night ? '#ffe9a8' : '#6d6af0';
-    ctx.lineWidth = 1.5;
+    roundRect(ctx, left, top, w, h, TAG_R);
+    ctx.strokeStyle = '#ffc552';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
   }
   ctx.fillStyle = o.self ? pal.tagMuted : pal.tagText;
@@ -147,7 +151,7 @@ export function drawTag(ctx: CanvasRenderingContext2D, pal: TownPalette, x: numb
     return;
   }
   if (o.marker === 'story' || o.marker === 'relisten') {
-    // "Chuyện ở thị trấn": a violet bubble with a talk in it (an episode to hear), a green one with a round arrow
+    // "Chuyện ở thị trấn": an orange bubble with a talk in it (an episode to hear), a green one with a round arrow
     // (an episode due for its re-listen)
     const story = o.marker === 'story';
     ctx.beginPath();
@@ -156,7 +160,7 @@ export function drawTag(ctx: CanvasRenderingContext2D, pal: TownPalette, x: numb
     ctx.lineTo(x, my + 15);
     ctx.lineTo(x + 4, my + 9);
     ctx.closePath();
-    ctx.fillStyle = story ? '#6d6af0' : '#1f9d6b';
+    ctx.fillStyle = story ? '#d0622a' : '#1f9d6b';
     ctx.fill();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.5;
@@ -190,10 +194,10 @@ export function drawTag(ctx: CanvasRenderingContext2D, pal: TownPalette, x: numb
   ctx.lineTo(x, my + 14);
   ctx.lineTo(x + 4, my + 8);
   ctx.closePath();
-  ctx.fillStyle = fresh ? '#ffb020' : pal.night ? '#4a5080' : '#ffffff';
+  ctx.fillStyle = fresh ? '#ffb020' : pal.night ? '#5d4850' : '#fffaf0';
   ctx.fill();
   if (!fresh) {
-    ctx.strokeStyle = pal.night ? '#7a82b8' : '#c9cde0';
+    ctx.strokeStyle = pal.night ? '#8d747c' : '#d9bf95';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(x, my, 10, 0, Math.PI * 2);
@@ -205,7 +209,7 @@ export function drawTag(ctx: CanvasRenderingContext2D, pal: TownPalette, x: numb
     ctx.fill();
     oval(ctx, x, my + 4.6, 1.8, 1.8, '#3a2500');
   } else {
-    for (const dx of [-4.2, 0, 4.2]) oval(ctx, x + dx, my, 1.5, 1.5, pal.night ? '#d8dcf4' : '#7a8098');
+    for (const dx of [-4.2, 0, 4.2]) oval(ctx, x + dx, my, 1.5, 1.5, pal.night ? '#fff3df' : '#75553f');
   }
 }
 
@@ -251,12 +255,12 @@ export function drawEmote(ctx: CanvasRenderingContext2D, kind: EmoteKind, at: Pt
     ctx.beginPath();
     ctx.arc(0, -2.5, 4.2, Math.PI * 1.05, Math.PI * 0.42);
     ctx.lineTo(0.4, 3.2);
-    ctx.strokeStyle = '#6d6af0';
+    ctx.strokeStyle = '#d0622a';
     ctx.lineWidth = 2.6;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.stroke();
-    oval(ctx, 0.4, 7, 1.7, 1.7, '#6d6af0');
+    oval(ctx, 0.4, 7, 1.7, 1.7, '#d0622a');
   } else if (kind === 'smile' || kind === 'meh' || kind === 'frown') {
     // a round face: a smile, a flat mouth, or a frown
     ctx.beginPath();
@@ -339,7 +343,7 @@ export function drawTalkBubble(ctx: CanvasRenderingContext2D, pal: TownPalette, 
   ctx.shadowColor = 'rgba(0,0,0,0.25)';
   ctx.shadowBlur = 8;
   ctx.shadowOffsetY = 2;
-  ctx.fillStyle = pal.night ? '#f4f5ff' : '#ffffff';
+  ctx.fillStyle = pal.night ? '#f6ead3' : '#fffaf0';
   roundRect(ctx, left, top, w, h, 12);
   ctx.fill();
   ctx.shadowColor = 'transparent';
@@ -349,7 +353,7 @@ export function drawTalkBubble(ctx: CanvasRenderingContext2D, pal: TownPalette, 
   ctx.lineTo(x + 6, top + h - 1);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#6d6af0';
+  ctx.fillStyle = '#d0622a';
   const bars = 5;
   for (let i = 0; i < bars; i++) {
     const wave = still ? 0.55 + 0.25 * Math.sin(i * 1.9) : 0.5 + 0.5 * Math.sin(t * (7.5 + i * 1.3) + i * 1.7);
@@ -376,7 +380,7 @@ export function drawChatDots(ctx: CanvasRenderingContext2D, pal: TownPalette, x:
   ctx.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k);
   const left = -w / 2;
   const top = -h - 5;
-  ctx.fillStyle = pal.night ? '#eef0ff' : '#ffffff';
+  ctx.fillStyle = pal.night ? '#f6ead3' : '#fffaf0';
   ctx.shadowColor = 'rgba(0,0,0,0.18)';
   ctx.shadowBlur = 4;
   ctx.shadowOffsetY = 1;
@@ -389,10 +393,10 @@ export function drawChatDots(ctx: CanvasRenderingContext2D, pal: TownPalette, x:
   ctx.lineTo(3, top + h - 1);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#8a86c8';
+  ctx.fillStyle = '#b08d5c';
   for (let i = 0; i < 3; i++) {
     const lift = still ? 0 : Math.max(0, Math.sin(age * 9 - i * 0.9)) * 1.6;
-    oval(ctx, -6 + i * 6, top + h / 2 - lift, 1.7, 1.7, '#8a86c8');
+    oval(ctx, -6 + i * 6, top + h / 2 - lift, 1.7, 1.7, '#b08d5c');
   }
   ctx.restore();
 }
@@ -436,8 +440,8 @@ export function drawParticles(ctx: CanvasRenderingContext2D, list: readonly Part
 
 /** The size of a name tag for `text` (the marker over it not included), CSS px. */
 export function tagSize(ctx: CanvasRenderingContext2D, text: string, font: string): { w: number; h: number } {
-  ctx.font = `600 13px ${font}`;
-  return { w: Math.ceil(ctx.measureText(text).width) + 16, h: 21 };
+  ctx.font = `${TAG_FACE} ${font}`;
+  return { w: Math.ceil(ctx.measureText(text).width) + TAG_PAD, h: TAG_H + 3 };
 }
 
 /** A tag to place: centred on `x`, bottom edge at `y`; `above` = room it needs over itself (its marker). */

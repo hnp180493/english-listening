@@ -152,8 +152,12 @@
 .town-chat > .town-talk-foot,
 .town-chat > .town-chat-choice {
   position: sticky;
-  bottom: 0;
+  /* down to the sheet's edge (--sheet-foot, its padding there): the lines scrolling by do not show under the bar (owner,
+     2026-12-22: "ở bottom có thanh gạch đen") */
+  bottom: calc(-1 * var(--sheet-foot, 0px));
+  margin-bottom: calc(-1 * var(--sheet-foot, 0px));
   padding-top: var(--space-2);
+  padding-bottom: var(--sheet-foot, 0px);
   background: var(--surface);
 }
 .town-chat-line {

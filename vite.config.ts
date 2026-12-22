@@ -146,7 +146,7 @@ const portableBuild: UserConfig['build'] = {
  */
 const webBuild: UserConfig['build'] = {
   // only three.js is over the usual 500 kB; chunkSizeGuard keeps that limit for every other chunk
-  chunkSizeWarningLimit: 640,
+  chunkSizeWarningLimit: 660,
   rolldownOptions: {
     output: {
       codeSplitting: {
@@ -182,6 +182,9 @@ const webBuild: UserConfig['build'] = {
           // sites' data): out of the TownRoute chunk, which had reached 560 kB (2026-12-22). They import only core/town
           // rules and data, nothing of the page
           { name: 'town-sim', test: /src[/\\](features[/\\]town[/\\]engine[/\\](sim|extraDecor|gait|life|palette)\.ts$|data[/\\]motivationSites\.ts$)/, priority: 1 },
+          // the game's own icons and where the drawn people are cut out (skin/GameIcon, portraitCuts.ts): data and pictures that
+          // import nothing of the page, out of the TownRoute chunk, which the new look had taken to 518 kB (2026-12-22)
+          { name: 'town-skin', test: /src[/\\]features[/\\]town[/\\](skin[/\\](GameIcon|iconOf|bustCell|talkStand)\.tsx?$|portraitCuts\.ts$)/, priority: 1 },
           // what the town says about the learner's own life (data/gossip, docs/marriage-plan.md §17): data only, types imported
           { name: 'gossip', test: /src[/\\]data[/\\]gossip[/\\]/ },
           // Westbay's jobs and the dispatch office's calls (data/city/jobs, data/city/dispatch): read by Ôn tập's catalog

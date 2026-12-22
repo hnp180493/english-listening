@@ -24,7 +24,7 @@ All CSS is global. Prefix every class you add with your feature prefix (`dict-`,
 
 ## 1. Tokens
 
-All colors are written once as `light-dark(light, dark)` in `src/index.css`. The theme follows `color-scheme` on `<html>`: the OS decides by default, `html[data-theme='light'|'dark']` forces one. **Never write a hex/rgb color in feature CSS.** Never write a `[data-theme='dark']` or `prefers-color-scheme` block in feature CSS: if a token is right in light mode, it is right in dark mode.
+All colors are written once as `light-dark(light, dark)` in `src/index.css`. The theme follows `color-scheme` on `<html>`: the OS decides by default, `html[data-theme='light'|'dark']` forces one. **Never write a hex/rgb color in feature CSS** (one exception, the game: "Giao diện game" below). Never write a `[data-theme='dark']` or `prefers-color-scheme` block in feature CSS: if a token is right in light mode, it is right in dark mode.
 
 To derive a tint, mix a token: `color-mix(in srgb, var(--accent) 12%, transparent)`.
 
@@ -677,6 +677,18 @@ a photo or an illustration does. What that means, and where the exception stops:
   canvas, all off under reduced motion.
 - `--ok` / `--bad` still mean right / wrong answers only (reply cards, the verdict, the step dots); phenomenon
   colours appear only inside the `SpokenSentence` shown after an answer.
+
+### Giao diện game: the town and Westbay (2026-12-22)
+
+The game has its own look, approved by the owner from `docs/drafts/game-ui-research/d-ghep` ("dựng thật hết tất cả đi"): cocoa boxes, cream paper cards, one honey button, solid bottom edges instead of blurred shadows, drawn faces; teal instead of cocoa in Westbay. It is one theme, the same in the app's light and dark. The rest of the app is not touched by it.
+
+- **Where:** `src/features/town/skin/`. `skin.css` sets the app's own tokens again on `.town-page .town-stage` (and, with a light scheme, on the paper regions), so a panel written with tokens is dressed without a rule of its own. It is the ONE feature stylesheet that may hold hex colours, in its first two blocks only (`--game-*` and the tokens). `.town-page.is-bay` = Westbay.
+- **Paper or cocoa:** what is read or picked up (a line said, a quest, a gift, a row to buy) is paper; add `.game-paper`, or the class to the list at the head of `skin.css`, and give it a background of its own (`background: var(--surface)`): the list only changes the inks. A region in the list without a background is brown on brown.
+- **A talk:** `TalkFrame` (one person: episodes, quick talks), `SceneFrame` (several people, and a talk face to face): the panel at the foot, whoever speaks standing on it (`Bust`, the cut-out portrait), their name on a plate in `--who` (`person.ts`), what is on and the way out in the corners. A child of `SceneFrame` puts somebody there with `Stander` (or its own portal into `TalkStandContext`).
+- **Pictures:** `GameIcon` (drawn in code: the menu, the dock, every gift), `PlayMenu` (Chơi). Every activity and every gift needs one (`giftIcons.test.ts`).
+- **Cut-out portraits:** `public/portraits/cut/`, made from `public/portraits/` by `node scripts/portraits-cut.mjs` (only sheets that changed); `portraitCuts.ts` lists them. A new or changed sheet: run it, look at the cells. A person without one shows as a card in their colour.
+- **Readable:** `skin.test.ts` holds every ink on every ground, and every name on its plate, at 4.5:1 or more.
+- Still true here: one primary button a screen, 13px at least, no sideways scroll at 375px, every string with its English.
 
 ### Lesson content blocks
 

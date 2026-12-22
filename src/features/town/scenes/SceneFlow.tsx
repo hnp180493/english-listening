@@ -5,7 +5,8 @@
 
 import { answerMood } from '../friends/friendModel';
 import { enterGoesOn } from '../talkKeys';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowRight, Check, Play, Radio, RotateCcw, Turtle, Volume2, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import SpokenSentence from '../../../components/SpokenSentence';
@@ -22,6 +23,10 @@ import { tl, tr } from '../../../i18n';
 import { meaningUnder } from '../../../i18n/meaning';
 import { lineFace } from '../../../core/town/faceMood';
 import { lineOutfit, linePose, type Outfit, type Pose } from '../../../core/town/outfit';
+import type { CharacterId } from '../engine/sim';
+import Bust from '../skin/Bust';
+import { personStyle } from '../skin/person';
+import { TalkStandContext } from '../skin/talkStand';
 import './scenes.css';
 
 export interface FlowScene {
@@ -54,6 +59,8 @@ export interface SceneFlowProps {
    * `mood`; else a small round one); null without one (a voice only heard: a radio is shown).
    */
   face?: (who: string, look: FaceLook) => ReactNode;
+  /** Whose drawn picture a speaker has, when it is not their own id ("partner"); null: no picture of theirs. */
+  bustOf?: (who: string) => string | null;
   say: (line: SceneLine, careful: boolean) => Promise<void>;
   /** Loads the clip of a line about to be said (the next one, while this one plays): no wait between two speakers. */
   warm?: (line: SceneLine) => void;
@@ -124,6 +131,49 @@ function Speakers({ who, main, live, mood, outfit, pose, nameOf, picture, big }:
   );
 }
 
+/**
+ * The same in a scene's own frame (skin/SceneFrame): the one speaking stands on the panel, head and shoulders, their
+ * name on a plate in their colour, the others small beside the plate.
+ */
+function Standing({ who, main, live, mood, outfit, pose, nameOf, picture, bustOf }: { who: readonly string[]; main: string; live: string | null; mood: PortraitMood; outfit?: Outfit; pose?: Pose; nameOf: (w: string) => string; picture?: (who: string, look: FaceLook) => ReactNode; bustOf?: (who: string) => string | null }) {
+  const id = bustOf ? bustOf(main) : main;
+  // (a voice only heard has no picture at all: a radio stands there)
+  const seen = picture?.(main, { size: SMALL_FACE, card: false, mood: 'neutral' });
+  const rest = who.filter((w) => w !== main);
+  return (
+    <div className="game-who" style={id ? personStyle(id) : undefined} aria-label="Người đang nói">
+      <div className="game-talk-stand">
+        {seen && id ? (
+          <Bust who={id as CharacterId} mood={mood} outfit={outfit} pose={pose} name={nameOf(main)} world speaking={live === main} />
+        ) : (
+          <span className="game-bust is-card is-voice" aria-hidden="true">
+            {seen ? picture?.(main, { size: 132, card: true, mood }) : <Icon icon={Radio} size={56} />}
+          </span>
+        )}
+      </div>
+      <div className="game-plate-row">
+        <div className="game-plate">
+          <span className="game-plate-name">{nameOf(main)}</span>
+        </div>
+        {rest.length > 0 && (
+          <div className="game-others">
+            {rest.map((w) => (
+              <span key={w} className="game-other" title={nameOf(w)}>
+                {picture?.(w, { size: 40, card: false, mood: 'neutral' }) ?? (
+                  <span className="town-ls-radio" aria-hidden="true">
+                    <Icon icon={Radio} size={20} />
+                  </span>
+                )}
+                <span className="sr-only">{nameOf(w)}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Face({ who, name, live, picture }: { who: string; name: string; live: boolean; picture?: (who: string, look: FaceLook) => ReactNode }) {
   const pic = picture?.(who, { size: SMALL_FACE, card: false, mood: 'neutral' });
   return (
@@ -166,7 +216,8 @@ function SaidLine({ line, name, say }: { line: SceneLine; name: string; say: (li
   );
 }
 
-export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDone, onSpeaking, onClose, sound, host, doneExtra, readyExtra, closeLabel }: SceneFlowProps) {
+export default function SceneFlow({ scene, intro, nameOf, face, bustOf, say, warm, onDone, onSpeaking, onClose, sound, host, doneExtra, readyExtra, closeLabel }: SceneFlowProps) {
+  const stand = useContext(TalkStandContext);
   const [step, setStep] = useState<'ready' | 'playing' | 'asking' | 'done'>('ready');
   const [speaking, setSpeaking] = useState<number | null>(null);
   const [lastWho, setLastWho] = useState<string | null>(null);
@@ -335,13 +386,18 @@ export default function SceneFlow({ scene, intro, nameOf, face, say, warm, onDon
   const outfit = at !== null && at < scene.lines.length ? (lineOutfit(scene.lines.slice(0, at + 1).map((l) => ({ outfit: l.who === main ? l.outfit : undefined })), at) ?? undefined) : undefined;
   const pose = at !== null && at < scene.lines.length ? (linePose(scene.lines.slice(0, at + 1).map((l) => ({ pose: l.who === main ? l.pose : undefined })), at) ?? undefined) : undefined;
   const mood: PortraitMood = step === 'asking' && answered ? answerMood(picked[asking] === questions[asking].answer) : (lineMood ?? 'neutral');
-  const faces = <Speakers who={who} main={main} live={live} mood={mood} outfit={outfit} pose={pose} nameOf={nameOf} picture={face} big={big} />;
+  const faces = stand ? (
+    createPortal(<Standing who={who} main={main} live={live} mood={mood} outfit={outfit} pose={pose} nameOf={nameOf} picture={face} bustOf={bustOf} />, stand)
+  ) : (
+    <Speakers who={who} main={main} live={live} mood={mood} outfit={outfit} pose={pose} nameOf={nameOf} picture={face} big={big} />
+  );
 
   // ── the words ──
   if (step === 'done' && end) {
     const right = end.right;
     return (
       <div className="town-ls">
+        {stand && faces}
         <p className="town-ls-kicker">{scene.title}</p>
         <p className="town-ls-verdict">
           <Icon icon={right > 0 ? Check : X} size={16} />

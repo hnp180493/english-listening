@@ -1053,6 +1053,7 @@ const page: Record<string, string> = {
   '{} câu nghe hụt đã vào mục Câu trong game.': '{0} lines missed are now in Game lines.',
   'Đổi cỡ khung: kéo góc này, hoặc dùng phím mũi tên; bấm đúp hoặc Home để về cỡ cũ': 'Resize the frame: drag this corner or use the arrow keys; double-click or Home to go back to the old size',
   'Kéo để đổi cỡ khung · bấm đúp để về cỡ cũ': 'Drag to resize the frame · double-click to go back to the old size',
+  'Đồ đạc của bạn': 'Your things',
 };
 
 export default page;

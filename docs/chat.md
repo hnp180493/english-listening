@@ -142,6 +142,10 @@ learner is to them: partners and exes (`tiesBesides`), friends by hearts in word
 longer prescribes a mood ("sweet, a little shy"): whether they trust, worry or get jealous is the person's own (one general
 line, no list of cases).
 
+**A tense is judged by the time meant (2026-12-22).** "where are you? I come to see you a bit" came back as "I came to see you".
+The review is now told to decide first whether the learner means the past, now or a plan, from the message and the talk, not
+from the verb form (Vietnamese verbs do not change). Not tried with a real key.
+
 ## 3. Quiet (`features/chat/ChatThread.tsx`)
 
 No red marks. A message the AI found something in gets a small dot on its corner (the accent once open); tapping it
@@ -253,7 +257,7 @@ tâm sự đã đời rồi lúc sau nó quên hết". Before, only the last mes
   it was shown (`#2`) updates it in place (exam done → "passed IELTS 6.5, happy"; id and first time kept), without a
   ref it is new. A missing or broken memory part changes nothing.
 - **Sent with every message**: the person's live notes (the most important, then the newest first, each with its ref,
-  kind and how long ago: "3 days ago") and the summary, in the system prompt ("WHAT YOU REMEMBER ABOUT …"). The window of
+  kind and how long ago: "3 game days ago") and the summary, in the system prompt ("WHAT YOU REMEMBER ABOUT …"). The window of
   recent messages grew from 16 to 24 (`WINDOW_MSGS`). Rough size per request: system prompt with persona ~1,200 tokens,
   30 notes ~450, summary ~100, 24 messages ~1,500 at most: about 3,000 input tokens at the most, far less in a young
   chat; the output stays ~150–250 tokens (reply, review, memory).
@@ -265,6 +269,13 @@ tâm sự đã đời rồi lúc sau nó quên hết". Before, only the last mes
   of the messages: the summary, the notes (kind, how long ago, ✕ = "X quên điều này"), a line saying AI wrote them and
   can remember wrongly, and "Quên hết" (with a confirm). "Xóa đoạn chat" keeps the memory and says so; the memory has its
   own clear.
+- **Fewer, and on one clock (owner 2026-12-22, Lily's prompt: "check xem prompt ổn không")**: of 22 notes, 11 were "Lily is still
+  hurt" in other words, two facts were there twice, and some held a copied "(today)". `notesToShow` (`core/chat/memory.ts`)
+  sends one of the notes that say the same (three quarters of their words) and only the newest 4 feelings; nothing is deleted,
+  the learner's list still has them all, and refs stay those of the whole list. A "new" note that repeats a live one updates it.
+  Every age in the prompt is in GAME days (`core/chat/ago.ts`, the story's clock), the notes with the real days beside them once
+  there is one; "Lately" and the quiet line counted real days before. The person is called by the learner's name everywhere in
+  the prompt (`oneName`): briefs and events said "the learner". The three quarters and the 4 are guesses. Not tried with a real key.
 - Not tried live: whether a real model writes good notes, updates them by ref instead of duplicating, follows up
   naturally, and keeps to 0–2 notes; how a real conversation of weeks reads.
 

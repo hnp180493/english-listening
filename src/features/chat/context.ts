@@ -5,12 +5,15 @@
 
 import { feelingOf } from '../../core/chat/moodPrompt';
 import { coldTrail } from '../../core/chat/upset';
+import { gameAgo, gameAgoAt } from '../../core/chat/ago';
 import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
 import { CITY_PEOPLE, cityPerson } from '../../core/town/cityPeople';
 import { loadTownCity } from '../../core/town/cityStore';
 import { loadTownJobs } from '../../core/town/jobsStore';
 import { clockMinutes, GAME_DAY_MS } from '../../core/town/clockMath';
 import { gameNow } from '../../core/town/gameClock';
+import { storyDaysOld } from '../../core/town/storyClock';
+import { confrontPartOf } from '../../data/romance/confront';
 import { befriendable, friendView } from '../../core/town/friendship';
 import { kidAge, kidsOf, relationsOf, type LifeEvent, type TownLife, type Union } from '../../core/town/life';
 import { episodeProgress, knowsFact, type TownProgress } from '../../core/town/progress';
@@ -53,11 +56,6 @@ function relationOf(u: Union | null): ChatRelation {
   return u.stage === 'over' ? 'ex' : u.stage;
 }
 
-const ago = (at: number, now: number): string => {
-  const d = Math.floor((now - at) / DAY_MS);
-  return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
-};
-
 /** Whom the jealousy was about and why ('' when the book does not say). */
 function jealousOf(e: LifeEvent): string {
   const other = e.other ? chatName(e.other) : '';
@@ -67,7 +65,7 @@ function jealousOf(e: LifeEvent): string {
 
 /** One event between the two, in a few English words (null: not worth telling the model). */
 function eventLine(e: LifeEvent, now: number): string | null {
-  const when = ago(e.at, now);
+  const when = gameAgoAt(e.at, now);
   switch (e.kind) {
     case 'dating':
       return `started dating ${when}`;
@@ -260,9 +258,6 @@ export function friendsBesides(progress: TownProgress, life: TownLife, who: stri
     .map((g) => `${g.c.words} ${g.names.join(', ')}`);
 }
 
-/** Game days as the model hears them ("today", "1 game day ago", "3 game days ago"). */
-const gameAgo = (days: number): string => (days <= 0 ? 'today' : days === 1 ? '1 game day ago' : `${days} game days ago`);
-
 /**
  * Where the two stand, said plainly from the book (the one store the town, Sổ tay and LovePanel read): a break-up with its
  * age in game days and its reason, a reunion, Zoe's three days. `daysSince`: whole game days since the event (the drama's own
@@ -306,6 +301,31 @@ export function standingOf(life: TownLife, who: string, now: number, daysSince: 
   return {};
 }
 
+/** How long the group scene is told (story days): as long as the couple lasts it is part of their story, but not for ever news. */
+const CONFRONT_TOLD_DAYS = 30;
+
+/**
+ * The day the ones dated at once stopped the learner in the street and had it out (core/town/confront; the book has one
+ * 'confronted' for each, at the same moment): who was there, what this person said, how the learner took it. The learner was
+ * there, so it is no secret (owner, 2026-12-22: right after it Lily texted "I found out something that hurt me. I'll tell you
+ * when I'm ready": the prompt only said she "found out"). '' when there was none in this courtship.
+ */
+export function confrontNote(life: TownLife, who: string, u: Union | null, now: number): string {
+  const e = u ? [...u.log].reverse().find((x) => x.kind === 'confronted') : undefined;
+  if (!e || storyDaysOld(e.at, now) > CONFRONT_TOLD_DAYS) return '';
+  const you = life.profile?.name || 'the learner';
+  const others = Object.values(life.events)
+    .filter((x) => x.kind === 'confronted' && x.at === e.at && x.who !== who)
+    .map((x) => chatName(x.who))
+    .filter(Boolean);
+  const names = others.length > 1 ? `${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}` : (others[0] ?? 'the other one');
+  const part = confrontPartOf(who);
+  const said = part ? ` You said to them: "${part.hurt.en}" and "${part.part.en}"` : '';
+  return `What happened ${gameAgo(storyDaysOld(e.at, now))} (true, you were there): ${you} was dating you and ${names} at the same time. All of you stopped ${you} in the street together and had it out, face to face.${said} ${
+    e.ok ? `${you} listened and gave an honest answer, which helps, but it does not undo it.` : `${you} did not really listen or made excuses.`
+  } ${you} was standing right there and knows exactly why you are hurt: it is not a secret and not news. Never say you will tell them later, and never act as if they do not know. If they ask why you are hurt or act as if nothing happened, call it by its name in your own words (them, you and ${names}); if they play dumb, that hurts again.`;
+}
+
 /** What a context reads besides the book and the progress: the live stores by default (the admin state inspector passes another book's). */
 export interface ContextEnv {
   clock: MaxClock;
@@ -345,6 +365,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   const clock = env?.clock ?? liveMaxClock(now);
   const threads = env?.threads ?? loadChatThreads();
   const drama = maxChatNote(who, life, now, clock);
+  const confronted = confrontNote(life, who, union, now);
   const { standing, since } = standingOf(life, who, now, (e) => Math.floor(clock.since(e) / GAME_DAY_MS));
   const breakup = breakupNote(rec, !!rec && threadOf(threads, who).msgs.some((m) => m.from === 'them' && m.at > rec.at));
   // how they feel about the learner right now (core/town/mood): a quarrel in the street is in the chat too
@@ -370,6 +391,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
     recent: recentLines(union, now),
     ...(breakup ? { breakup } : {}),
     ...(drama ? { drama } : {}),
+    ...(confronted ? { confronted } : {}),
     ...(standing ? { standing } : {}),
     ...(since ? { since } : {}),
     ...(feeling ? { feeling } : {}),

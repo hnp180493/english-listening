@@ -93,6 +93,7 @@ export default function CityScenePanel({ scene: written, again, sound, onReward,
       who === 'partner' && partnerId ? <Portrait placeId={partnerId as PlaceId} size={look.size} mood={look.mood} shape={look.card ? 'card' : 'round'} frame={look.card ? 'bust' : 'face'} world={look.card} outfit={look.outfit} pose={look.pose} /> : speakerFace(who, look),
     [partnerId],
   );
+  const bustOf = useCallback((who: string) => (who === 'partner' ? (partnerId ?? null) : who), [partnerId]);
   // who speaks is shown in the world by their own id (the partner stands there as themself)
   const speakingAs = useCallback((who: string | null) => onSpeaking(who === 'partner' ? (partnerId ?? null) : who === 'kid' ? null : who === YOU ? 'player' : who), [onSpeaking, partnerId]);
   const done = useCallback(
@@ -133,7 +134,7 @@ export default function CityScenePanel({ scene: written, again, sound, onReward,
   return (
     <>
       {kicker ? <p className="city-ep-kicker">{kicker}</p> : person && scene.kind === 'episode' && !again && <p className="city-ep-kicker">{tl`Chuyện của ${person.name} · phần ${scene.n}`}</p>}
-      <SceneFlow scene={scene} intro={outing ? scene.scene : intro} nameOf={nameOf} face={faceOf} host={scene.at} say={say} warm={warm} onDone={done} onSpeaking={speakingAs} onClose={onClose} sound={sound} />
+      <SceneFlow scene={scene} intro={outing ? scene.scene : intro} nameOf={nameOf} face={faceOf} bustOf={bustOf} host={scene.at} say={say} warm={warm} onDone={done} onSpeaking={speakingAs} onClose={onClose} sound={sound} />
     </>
   );
 }

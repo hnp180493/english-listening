@@ -441,6 +441,8 @@ const END_ROOM = 0.33;
 /** How far ahead in time (seconds) a walker sees somebody walking across its way. */
 const AHEAD = 0.4;
 const WAIT_STILL = 0.4;
+/** Those who come to talk aside (talkAside) are at their spots this many seconds later at the latest. */
+const ASIDE_BY = 6;
 const WAIT_MOVING = 1.2;
 /**
  * The player's click walk has waited this long (seconds) behind somebody with no way round them and nobody stepping
@@ -2602,6 +2604,8 @@ export class TownSim {
   private aside: PlaceId[] = [];
   /** Whom those aside have it out with (the ones dated at once): the two turn to each other, not to the player. */
   private rival: PlaceId | null = null;
+  /** Where each of those aside stands, and by when they are there at the latest. */
+  private readonly asideAt = new Map<PlaceId, { at: Pt2; by: number }>();
 
   /**
    * The player sits down on `seat` (they stand in front of it already: the thing's spot). False when a resident
@@ -2656,7 +2660,37 @@ export class TownSim {
       r.engaged = true;
       if (start && !this.walkResident(r, at)) this.jumpResident(id, at);
       this.aside.push(id);
+      this.asideAt.set(id, { at: { x: at.x, y: at.y }, by: this.time + ASIDE_BY });
     });
+  }
+
+  /**
+   * Those aside get to their spots: a walk given up behind another of them (giveWay) is taken up again, and whoever is
+   * not there in time is stood there. Before (owner, 2026-12-22: "cãi nhau mà sao lily nó toàn đứng xa vậy") they stayed
+   * where the walk ended, up to a few tiles off, for the whole scene.
+   */
+  private asideArrive(): void {
+    for (const [id, way] of this.asideAt) {
+      const r = this.residents.get(id);
+      if (!r || !this.aside.includes(id)) {
+        this.asideAt.delete(id);
+        continue;
+      }
+      if (Math.hypot(r.x - way.at.x, r.y - way.at.y) < 0.12) {
+        if (r.path.length === 0) this.asideAt.delete(id);
+      } else if (this.time > way.by) {
+        this.jumpResident(id, way.at);
+        this.asideAt.delete(id);
+      } else if (r.path.length === 0 && r.v === 0) {
+        r.path = [{ x: way.at.x - 0.5, y: way.at.y - 0.5 }];
+      }
+    }
+  }
+
+  /** The two are in one staged talk (those aside, the one they have it out with, the player): no waiting for each other. */
+  private inOneTalk(a: Actor, b: Actor): boolean {
+    const inIt = (o: Actor) => o.kind === 'player' || (o.kind === 'resident' && (o as Resident).engaged);
+    return a.kind === 'resident' && this.aside.includes((a as Resident).place.id) && inIt(b);
   }
 
   /** Those talking aside now (talkAside), in order. */
@@ -2739,6 +2773,7 @@ export class TownSim {
       if (r) r.engaged = false;
     }
     this.aside = [];
+    this.asideAt.clear();
     this.rival = null;
   }
 
@@ -2980,7 +3015,7 @@ export class TownSim {
     let best: Actor | null = null;
     let bestAt = Infinity;
     for (const o of this.othersOf(a)) {
-      if (o === ignore) continue;
+      if (o === ignore || this.inOneTalk(a, o)) continue;
       // along the way, segment by segment
       let px = a.x;
       let py = a.y;
@@ -3558,6 +3593,7 @@ export class TownSim {
   /** Advance everything by `dt` seconds. Returns what the player reached during this step (at most one thing). */
   update(dt: number): Arrival | null {
     this.time += dt;
+    if (this.asideAt.size > 0) this.asideArrive();
     const p = this.player;
     const keys = this.steerDir !== null;
     // seated (a "cảnh nghe"): the first key or click walk gets them up
@@ -3751,7 +3787,8 @@ export class TownSim {
   /** Standing (not `a`, the player aside): somebody else stands nearer than TOO_CLOSE. */
   /** A resident standing in one of the talk's two (closer than OVERLAP): a step to the nearest free tile around. */
   private unstack(r: Resident): void {
-    if (r.seat || r.stepping) return;
+    // (one who joined the talk stands close on purpose: the step off took them a tile away, for the whole scene)
+    if (r.seat || r.stepping || this.aside.includes(r.place.id)) return;
     const other = this.talking ? this.residents.get(this.talking) : null;
     const pair = [this.player, other].filter((a): a is Actor => !!a);
     if (!pair.some((a) => Math.hypot(a.x - r.x, a.y - r.y) < OVERLAP)) return;
@@ -3799,7 +3836,7 @@ export class TownSim {
     if (r.path.length === 0) this.unstacking.delete(r.place.id);
     if (r.path.length > 0) {
       // a talk: a walk that takes them away from the pair stops here, so they do not leave and come back into view
-      if (this.talking && this.talking !== r.place.id && !this.unstacking.has(r.place.id) && this.walksAway(r)) {
+      if (this.talking && this.talking !== r.place.id && !this.unstacking.has(r.place.id) && !this.aside.includes(r.place.id) && this.walksAway(r)) {
         this.giveUp(r);
         standTick(r, dt, this.time);
         return;

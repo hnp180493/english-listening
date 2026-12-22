@@ -3454,6 +3454,8 @@ const city: Record<string, string> = {
   'Bạn muốn về thị trấn một chuyến rồi quay lại Westbay trong ngày.': 'You want to take a trip to the town and be back in Westbay the same day.',
   'Đề nghị một điều cụ thể': 'Ask for one definite thing',
   'Nói bạn muốn Jun làm gì': 'Say what you want Jun to do',
+  'Nói tự do': 'Talk freely',
+  'Có tin nhắn mới': 'New messages',
 };
 
 export default city;

@@ -9,12 +9,12 @@ export const MAP_ART = {
   /** "!": lines not understood yet (the overlay's amber bubble). */
   fresh: '#ffb020',
   freshInk: '#3a2500',
-  /** An episode to hear (violet) / due for its re-listen (green). */
-  story: '#6d6af0',
+  /** An episode to hear (orange) / due for its re-listen (green). */
+  story: '#d0622a',
   relisten: '#1f9d6b',
   rim: '#ffffff',
   /** The player's arrow. */
-  me: '#6d6af0',
+  me: '#c9402b',
   meRim: '#ffffff',
   /** Residents on the minimap and the ring of a picked thing. */
   dotRim: '#ffffff',

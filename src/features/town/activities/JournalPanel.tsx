@@ -18,6 +18,12 @@ import { canChatWith } from '../../chat/access';
 import { TOWN_PLACES, townPlace } from '../../../data/town';
 import type { PlaceId } from '../../../data/townWorld';
 import { Hearts, HeartIcon, Portrait } from '../art';
+import Bust from '../skin/Bust';
+import { personStyle } from '../skin/person';
+import { ADMIN } from '../../../core/admin';
+import { cgOpen, cgRoutes } from '../../../core/town/cg';
+import { useTownCg } from '../../../core/town/cgStore';
+import { cgSrc } from '../cg/cgPicture';
 import { goldText, heartsText, residentJournal, toNextText } from '../friends/friendModel';
 import { setTownUi, useTownUi } from '../townUi';
 import type { ActivityPanelProps } from './types';
@@ -29,7 +35,7 @@ const TASTE_LABEL = { loves: 'Rất thích', likes: 'Thích', dislikes: 'Không 
 
 export default function JournalPanel({ focus, onTalk, onOpen }: ActivityPanelProps) {
   const [open, setOpen] = useState<string | null>(() => (focus && TOWN_PLACES.some((p) => p.id === focus) ? focus : null));
-  return open ? <ResidentPage placeId={open} onBack={() => setOpen(null)} onTalk={onTalk} onChat={onOpen ? (id) => onOpen('chat', id) : undefined} /> : <ResidentList onOpen={setOpen} />;
+  return open ? <ResidentPage placeId={open} onBack={() => setOpen(null)} onTalk={onTalk} onChat={onOpen ? (id) => onOpen('chat', id) : undefined} onOpen={setOpen} /> : <ResidentList onOpen={setOpen} />;
 }
 
 function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
@@ -45,8 +51,8 @@ function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
       <ul className="town-journal-list" aria-label="Người dân">
         {rows.map((p) => (
           <li key={p.place.id}>
-            <button type="button" className="town-journal-row" onClick={() => onOpen(p.place.id)}>
-              <Portrait placeId={p.place.id as PlaceId} size={40} />
+            <button type="button" className="town-journal-row" style={personStyle(p.place.id)} onClick={() => onOpen(p.place.id)}>
+              <Portrait placeId={p.place.id as PlaceId} size={96} shape="card" frame="face" />
               <span className="town-journal-who">
                 <span className="town-journal-name">{p.place.resident}</span>
                 <span className="town-journal-sub">
@@ -78,7 +84,31 @@ function ResidentList({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
-function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; onBack: () => void; onTalk?: (placeId: string, opts?: { relisten?: boolean; gold?: boolean }) => void; onChat?: (placeId: string) => void }) {
+/** The last big moment lived through with this person (core/town/cg), as the picture of their page; null = none yet. */
+function useMoment(placeId: string): string | null {
+  const seen = useTownCg();
+  const life = useTownLife();
+  const cgs = [...cgRoutes()].find(([id]) => id === placeId)?.[1] ?? [];
+  const last = cgs.filter((c) => cgOpen(c, seen, life, ADMIN) && cgSrc(c.id)).at(-1);
+  return last ? cgSrc(last.id) : null;
+}
+
+/** Everybody's face in a row: the way from one person's page to the next. */
+function Faces({ at, onOpen }: { at: string; onOpen: (id: string) => void }) {
+  const overview = useTownOverview();
+  const rows = [...overview.places].sort((a, b) => b.friend.points - a.friend.points);
+  return (
+    <nav className="game-faces" aria-label="Người dân">
+      {rows.map((p) => (
+        <button key={p.place.id} type="button" className="game-face" aria-current={p.place.id === at ? 'page' : undefined} aria-label={p.place.resident} title={p.place.resident} onClick={() => onOpen(p.place.id)}>
+          <Portrait placeId={p.place.id as PlaceId} size={48} shape="card" />
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function ResidentPage({ placeId, onBack, onTalk, onChat, onOpen }: { placeId: string; onBack: () => void; onOpen: (id: string) => void; onTalk?: (placeId: string, opts?: { relisten?: boolean; gold?: boolean }) => void; onChat?: (placeId: string) => void }) {
   const progress = useTownProgress();
   const life = useTownLife();
   const aiOn = useAiStatus().configured;
@@ -94,22 +124,31 @@ function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; on
   const nothing = j.about.length === 0 && j.remembers.length === 0 && j.gifts.length === 0 && j.choices.length === 0;
   const canGo = j.next.status === 'ready';
   const gold = goldText(j.friend, j.resident);
+  const moment = useMoment(placeId);
   // the person's private episode (docs/town.md §45), from ten golden hearts: shown only once there is something to say
   const goldPage = (() => {
     const g = goldNow(placeId, now);
     return g && g.status.status !== 'locked' ? g : null;
   })();
   return (
-    <div className="town-journal">
-      <button ref={backRef} type="button" className="btn btn-ghost btn-sm town-journal-back" onClick={onBack}>
-        <Icon icon={ArrowLeft} size={15} />
-        Tất cả mọi người
-      </button>
+    <div className="town-journal is-person" style={personStyle(placeId)}>
+      <div className="game-person-nav">
+        <button ref={backRef} type="button" className="btn btn-ghost btn-sm town-journal-back" onClick={onBack}>
+          <Icon icon={ArrowLeft} size={15} />
+          Mọi người
+        </button>
+        <Faces at={placeId} onOpen={onOpen} />
+      </div>
+      <div className={'game-person-pic' + (moment ? ' has-moment' : '')}>
+        {moment ? <img src={moment} alt="" decoding="async" /> : <Bust key={placeId} who={placeId as PlaceId} mood={j.friend.hearts >= 3 ? 'happy' : 'neutral'} />}
+        <h3 className="game-plate town-journal-title">
+          <span className="game-plate-name">{j.resident}</span>
+        </h3>
+      </div>
+      <div className="game-person-side">
       <header className="town-journal-head">
-        <Portrait placeId={placeId as PlaceId} size={64} />
         <div className="town-journal-who">
-          <h3 className="town-journal-title">{j.resident}</h3>
-          <Hearts value={j.friend.hearts} gold={j.friend.gold} name={j.resident} size={14} />
+          <Hearts value={j.friend.hearts} gold={j.friend.gold} name={j.resident} size={22} />
           <span className="town-journal-sub">
             {j.friend.points > 0 ? tl`${j.resident} coi bạn là ${j.friend.title}. ${toNextText(j.friend)}` : tl`Chưa quen. Nghe ${j.resident} kể chuyện để thân hơn.`}
           </span>
@@ -124,11 +163,11 @@ function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; on
         </div>
       </header>
 
-      <section className="town-journal-sec" aria-label="Tập tiếp theo">
+      <section className="town-journal-sec game-paper game-card" aria-label="Tập tiếp theo">
         <h4 className="town-build-h">Tập tiếp theo</h4>
         <p className="town-journal-text">{j.next.text}</p>
         {canGo && onTalk && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => onTalk(placeId)}>
+          <button type="button" className="btn btn-primary" onClick={() => onTalk(placeId)}>
             <Icon icon={Footprints} size={15} />
             Tới gặp {j.resident}
           </button>
@@ -212,6 +251,7 @@ function ResidentPage({ placeId, onBack, onTalk, onChat }: { placeId: string; on
         </section>
       )}
       {nothing && <p className="town-build-hint">Sổ tay còn trống. Điều {j.resident} kể, món {j.resident} thích và lựa chọn của bạn sẽ được ghi ở đây.</p>}
+      </div>
     </div>
   );
 }

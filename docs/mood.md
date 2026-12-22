@@ -79,6 +79,12 @@ The feeling is said twice in the chat prompt: in HOW YOU FEEL, and again at the 
 - Texting first: a quiet or soft person who is upset stays silent until it is over; one who misses the learner writes in
   half the time. Still one request per due text, only partners and exes.
 
+**The group scene is no secret (2026-12-22).** Right after the ones dated at once had it out with the learner in the street, Lily
+texted "I found out something that hurt me. I'll tell you when I'm ready": the prompt only said she "found out". The book's
+`confronted` events now give the chat a line of their own (`features/chat/context.ts confrontNote`): who was there, what this
+person said, whether the learner listened, and that the learner was standing right there and knows why. Told for 30 story days
+of that courtship, longer than the distance itself. Not tried with a real key.
+
 ## 5. In the town
 
 | Place | Upset (2+) | Mild (1) | Good (2+) |

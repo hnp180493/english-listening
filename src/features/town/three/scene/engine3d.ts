@@ -27,6 +27,7 @@ import { makeCarWear, type CarWearFx } from './carWear3d';
 import { onStage, TALK_BUBBLE_ABOVE, talkBubbleTail } from '../../engine/speechBubble';
 import { DipFade } from '../../engine/dipFade';
 import { asideSpots, thingSeat } from '../../engine/listenSpots';
+import { joinSpots } from '../../engine/joinSpots';
 import { Birds } from './birds';
 import { UMBRELLA_TIP, Umbrellas } from './umbrellas';
 import { paletteFor, type TownPalette } from '../../engine/palette';
@@ -1295,30 +1296,8 @@ export class TownEngine3D {
     const h = this.sim.residents.get(host);
     const here = who.filter((id) => id !== host && this.sim.residents.has(id));
     if (!h || here.length === 0) return;
-    const p = this.sim.player;
-    const d = Math.hypot(h.x - p.x, h.y - p.y) || 1;
-    // away from the player along the line of the two, then to either side of it
-    const ax = (h.x - p.x) / d;
-    const ay = (h.y - p.y) / d;
-    // (at the avatars' size, about TALK_GAP apart: these were about twice as far for the round code body until 2026-12-05)
-    const fits = (c: { x: number; y: number }) => walkable({ x: Math.floor(c.x), y: Math.floor(c.y) }, this.sim.world) && bodyFits(c.x, c.y, PLAYER_RADIUS, this.sim.world) && Math.hypot(c.x - p.x, c.y - p.y) > 0.45;
-    const tries: [number, number][] = [[0.55, 0], [0.3, 0.5], [0.3, -0.5], [-0.1, 0.6], [-0.1, -0.6], [1.1, 0], [0.75, 0.65], [0.75, -0.65], [1.9, 0], [1.3, 1.2], [1.3, -1.2]];
-    const spots: { x: number; y: number }[] = [];
-    for (const [along, side] of tries) {
-      if (spots.length >= here.length) break;
-      const c = { x: h.x + ax * along - ay * side, y: h.y + ay * along + ax * side };
-      if (fits(c) && spots.every((s) => Math.hypot(s.x - c.x, s.y - c.y) > 0.45) && Math.hypot(c.x - h.x, c.y - h.y) > 0.45) spots.push(c);
-    }
-    const ids = here.slice(0, spots.length);
-    // they walk in from a few steps further off, where there is room
-    const from = spots.map((s) => {
-      for (const k of [4, 2.5]) {
-        const c = { x: s.x + ax * k, y: s.y + ay * k };
-        if (fits(c)) return c;
-      }
-      return null;
-    });
-    this.sim.talkAside(ids, spots, from, rivals ? host : null);
+    const { spots, from } = joinSpots(this.sim.world, this.sim.player, h, here.length);
+    this.sim.talkAside(here.slice(0, spots.length), spots, from, rivals ? host : null);
   }
 
   /** The scene is over: the player gets up, the ones who talked go back to their day. */

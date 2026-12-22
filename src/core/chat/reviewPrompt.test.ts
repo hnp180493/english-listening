@@ -35,6 +35,12 @@ describe('the prompt', () => {
     expect(s).toContain('a sentence starting with "And", "But" or "So"');
     expect(s).toContain('fwb = friend with beer');
   });
+  it('a tense is only changed for the time they mean: a bare present verb is often a plan', () => {
+    const s = reviewSystem({ name: 'Lily', you: 'Nam', text: 'x', before: [] });
+    expect(s).toMatch(/decide WHEN they mean/);
+    expect(s).toMatch(/"I'm coming to see you".*never "I came"/);
+  });
+
   it('said face to face is said, not texted', () => {
     expect(reviewSystem(ask({ name: 'Tess', face: true }))).toMatch(/talking face to face with Tess.*as a person would say it/s);
     expect(reviewSystem(ask())).toMatch(/texting with Lily.*as a person would text it/s);

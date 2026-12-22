@@ -4,7 +4,7 @@
 //
 // Why a panel of its own and not a tab of the build sheet: building is about the town, gifts are about people, and the
 // other shops (Tiệm trứng) are activity panels too. It has no spot in the world: it opens from the HUD's "Chơi".
-// The gifts are small tiles two or more to a row (a tap buys one), so the shop fits without a long scroll.
+// The gifts are paper tiles with a picture, three to a row on a phone and five on a wide stage (a tap buys one).
 
 import { useState } from 'react';
 import { CircleHelp } from 'lucide-react';
@@ -14,6 +14,8 @@ import { buyTownGift, useTownOverview, useTownProgress } from '../../../core/tow
 import { TOWN_GIFTS, type TownGift } from '../../../data/townGifts';
 import { useTownLife } from '../../../core/town/lifeStore';
 import { Coin } from '../art';
+import { GameIcon } from '../skin/GameIcon';
+import { GIFT_ICON } from '../skin/iconOf';
 import { playSfx } from '../sfx';
 import { xu } from '../shellModel';
 import { GIFT_RULES } from '../friends/friendModel';
@@ -41,12 +43,13 @@ export default function GiftShopPanel({ sound, onReward }: ActivityPanelProps) {
     <div className="town-shop">
       <p className="town-shop-balance">
         Bạn có <Coin size={16} />
-        <span className="tabular">{balance}</span>
+        <span className="tabular">{balance.toLocaleString(getLang() === 'en' ? 'en-US' : 'vi-VN')}</span>
         <span className="sr-only"> xu</span>
       </p>
       <p className="town-build-hint town-shop-note" role="status">
         {note ?? ''}
       </p>
+      <div className="game-awning" aria-hidden="true" />
       <ul className="town-shop-list" aria-label="Các món quà">
         {TOWN_GIFTS.filter((g) => !g.romance).map(row)}
       </ul>
@@ -68,8 +71,8 @@ export default function GiftShopPanel({ sound, onReward }: ActivityPanelProps) {
     </div>
   );
 
-  // (in English the name IS the English word: "Iced latte" over "an iced latte" says it twice; the owned count sits in
-  // the foot, so buying never makes the name wrap: owner 2026-12-19)
+  // (in English the name IS the English word: "Iced latte" over "an iced latte" says it twice; the owned count is a
+  // badge on the tile's corner, so buying never makes the name wrap: owner 2026-12-19)
   function sameAsName(g: TownGift): boolean {
     if (getLang() !== 'en') return false;
     const bare = (s: string) => s.toLowerCase().replace(/^(an?|the|some)\s+/, '').trim();
@@ -82,24 +85,21 @@ export default function GiftShopPanel({ sound, onReward }: ActivityPanelProps) {
     return (
       <li key={g.id}>
         <button type="button" className="town-shop-tile" onClick={() => buy(g.id, g.name, !!g.romance)} disabled={poor} aria-label={tl`Mua ${g.name}, ${xu(g.cost)}${held > 0 ? tl`, đang có ${held}` : ''}`}>
-          <span className="town-shop-name">{g.name}</span>
-          <span className="town-shop-foot">
-            {sameAsName(g) ? (
-              <span className="town-shop-en" />
-            ) : (
-              <span className="town-shop-en" lang="en">
-                {g.en}
-              </span>
-            )}
-            {held > 0 && (
-              <span className="town-shop-held tabular" aria-hidden="true">
-                ×{held}
-              </span>
-            )}
-            <span className="town-shop-cost">
-              <Coin size={14} />
-              <span className="tabular">{g.cost}</span>
+          {held > 0 && (
+            <span className="town-shop-held tabular" aria-hidden="true">
+              ×{held}
             </span>
+          )}
+          {GIFT_ICON[g.id] && <GameIcon name={GIFT_ICON[g.id]} size={48} />}
+          <span className="town-shop-name">{g.name}</span>
+          {!sameAsName(g) && (
+            <span className="town-shop-en" lang="en">
+              {g.en}
+            </span>
+          )}
+          <span className="town-shop-cost">
+            <Coin size={18} />
+            <span className="tabular">{g.cost}</span>
           </span>
         </button>
       </li>

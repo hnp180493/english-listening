@@ -79,7 +79,8 @@ src/
                 gameLines (Câu trong game, `#/review?view=game`: the game's missed lines and chat sentences, a section of Ôn
                 tập kept out of its count)
     town/         "Thị trấn": TownPage + panels; engine/ (sim, life, page↔stage contract, 2D overlay), three/ (the
-                  3D stage: scene/, chars/, offscreen pictures), activities/ (the game loops); TownStage3D with flat=true is the no-3D list
+                  3D stage: scene/, chars/, offscreen pictures), skin/ (the game's own look, docs/design-system.md "Giao diện game"),
+                  activities/ (the game loops); TownStage3D with flat=true is the no-3D list
 docs/           design-system.md, declutter-plan.md, review-system.md, courses.md, progress-report.md, ai-providers.md, i18n.md
 scripts/i18n-scan.mjs   finds the Vietnamese strings, says which have no English, writes dictionary entries (docs/i18n.md §2)
 scripts/build-portable.mjs   inlines the Vite "portable" build into one HTML (+ copies public/audio to <out>/audio)
@@ -109,7 +110,7 @@ public/         icons, manifest, sw.js (service worker, never caches cross-origi
 - **Design** (`docs/design-system.md` — read it fully before any UI work; reasoning in `docs/declutter-plan.md`):
   - exactly one `.btn-primary` per screen;
   - 13px minimum text;
-  - no hex colours in feature CSS (use tokens);
+  - no hex colours in feature CSS (use tokens; the game's are in `features/town/skin/skin.css` only);
   - prefix feature classes (`dict-`, `rep-`, `lst-`…);
   - explainers go in a closed `<details className="how">`;
   - no zeros/metrics before there is data;

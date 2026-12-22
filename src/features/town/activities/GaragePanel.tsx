@@ -17,7 +17,7 @@ import { xu } from '../shellModel';
 import { setTownUi, useTownUi } from '../townUi';
 import type { ActivityPanelProps } from './types';
 import '../friends/friends.css';
-import { tl, tr } from '../../../i18n';
+import { getLang, tl, tr } from '../../../i18n';
 
 /** On foot (sim.ts PLAYER_SPEED, tiles/s): "nhanh gấp … lần đi bộ". */
 const WALK = 1.6;
@@ -61,7 +61,7 @@ export default function GaragePanel({ sound, onReward }: ActivityPanelProps) {
     <div className="town-shop">
       <p className="town-shop-balance">
         Bạn có <Coin size={16} />
-        <span className="tabular">{balance}</span>
+        <span className="tabular">{balance.toLocaleString(getLang() === 'en' ? 'en-US' : 'vi-VN')}</span>
         <span className="sr-only"> xu</span>
       </p>
       <p className="town-build-hint town-shop-note" role="status">

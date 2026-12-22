@@ -17,8 +17,9 @@ import type { PlaceId } from '../../data/townWorld';
 import { NEXT_GUARD_MS } from '../dictation/constants';
 import { dictationAudio, safeDecode, type DictationAudio } from '../dictation/decodeCache';
 import { reviewNoteVi } from '../../core/review/copy';
-import { Coin, Portrait, SoundBars, type PortraitMood } from './art';
+import { Coin, SoundBars, type PortraitMood } from './art';
 import { stepsOf, type FriendView } from '../../core/town/friendship';
+import TalkFrame from './skin/TalkFrame';
 import FriendHearts from './friends/FriendHearts';
 import GiftGive from './friends/GiftGive';
 import { answerMood, endMood, pointsHearts, pointsText, type GiftReactionView } from './friends/friendModel';
@@ -37,17 +38,6 @@ import { speak, useSpeechPendingKind, warmSpeechAll } from '../../core/tts';
 import { useShortcuts } from '../../components/useShortcuts';
 import { tl, tr } from '../../i18n';
 import { meaningUnder } from '../../i18n/meaning';
-
-/** The resident's portrait in the panel: big enough to read the face, a little smaller on a phone. */
-/** The one talking, big, Stardew style (owner, 2026-11-26: "stardew valley lúc nào cũng nhìn rõ được avatar"). */
-function portraitSize(): number {
-  try {
-    return window.matchMedia('(max-width: 720px)').matches ? 84 : 140;
-  } catch {
-    return 140;
-  }
-}
-
 
 export interface ConversationProps {
   place: TownPlace;
@@ -93,7 +83,6 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
   const [announce, setAnnounce] = useState('');
   // the face smiles after a right answer, until the next line
   const [mood, setMood] = useState<PortraitMood>('neutral');
-  const [faceSize] = useState(portraitSize);
   // after the talk: pleased when it was understood, a light smile otherwise (never blushing: friends/friendModel endMood),
   // then how they took a gift
   const [giftMood, setGiftMood] = useState<PortraitMood | null>(null);
@@ -149,6 +138,16 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onLeave]);
 
+  // the bust nods while their line sounds
+  const [talking, setTalking] = useState(false);
+  const speaking = useCallback(
+    (on: boolean) => {
+      setTalking(on);
+      onSpeaking(on);
+    },
+    [onSpeaking],
+  );
+
   // the keyboard starts in the panel
   const boxRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -163,34 +162,31 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
   );
 
   return (
-    <section ref={setBox} className={'town-talk' + (done ? ' is-result' : '')} role="group" aria-label={tl`Trò chuyện nhanh với ${place.resident}`} tabIndex={-1}>
-      <header className="town-talk-head">
-        <Portrait placeId={placeId} size={faceSize} mood={shownMood} shape="card" frame="bust" world outfit={lineOutfit(turns.map((t) => t.line), index) ?? 'everyday'} pose={linePose(turns.map((t) => t.line), index) ?? 'side'} />
-        <div className="town-talk-who">
-          <span className="town-talk-name">
-            {place.resident}
-            <span className="town-talk-place"> · {place.name}</span>
-          </span>
-          {/* nothing before the first point is won */}
-          <FriendHearts friend={friend} name={place.resident} onJournal={onJournal} fresh={done && stepsOf(friend.points) > stepsOf(results[results.length - 1]?.conversation?.friendBefore ?? friend.points)} />
-          {/* the five steps on their own line: on the name's line they squeezed the place name onto two */}
-          {!done && (
-            <div className="town-talk-meta">
-              <ol className="town-steps" aria-label={tl`Câu ${index + 1} trên ${turns.length}`}>
-                {turns.map((t, i) => {
-                  const r = results[i];
-                  const cls = r ? (r.outcome === 'wrong' ? ' is-bad' : ' is-ok') : i === index ? ' is-now' : '';
-                  return <li key={t.line.id} className={'town-step' + cls} aria-hidden="true" />;
-                })}
-              </ol>
-              <span className="town-talk-kind">{turn?.once ? 'Mỗi câu nghe một lần' : 'Trò chuyện nhanh'}</span>
-            </div>
-          )}
-        </div>
-        <button type="button" className="btn btn-ghost btn-sm btn-icon town-talk-close" onClick={onLeave} aria-label="Rời cuộc trò chuyện" title="Rời cuộc trò chuyện (Esc)" aria-keyshortcuts="Escape">
-          <Icon icon={X} size={18} />
-        </button>
-      </header>
+    <TalkFrame
+      bust={{ who: placeId, mood: shownMood, world: true, speaking: talking, outfit: lineOutfit(turns.map((t) => t.line), index) ?? 'everyday', pose: linePose(turns.map((t) => t.line), index) ?? 'side' }}
+      name={place.resident}
+      place={place.name}
+      plate={
+        // nothing before the first point is won
+        <FriendHearts friend={friend} name={place.resident} onJournal={onJournal} fresh={done && stepsOf(friend.points) > stepsOf(results[results.length - 1]?.conversation?.friendBefore ?? friend.points)} />
+      }
+      title={turn?.once ? 'Mỗi câu nghe một lần' : 'Trò chuyện nhanh'}
+      steps={
+        !done && (
+          <ol className="town-steps" aria-label={tl`Câu ${index + 1} trên ${turns.length}`}>
+            {turns.map((t, i) => {
+              const r = results[i];
+              const cls = r ? (r.outcome === 'wrong' ? ' is-bad' : ' is-ok') : i === index ? ' is-now' : '';
+              return <li key={t.line.id} className={'town-step' + cls} aria-hidden="true" />;
+            })}
+          </ol>
+        )
+      }
+      onLeave={onLeave}
+      label={tl`Trò chuyện nhanh với ${place.resident}`}
+      className={done ? 'is-result' : undefined}
+      boxRef={setBox}
+    >
       <p className="sr-only" role="status">
         {announce}
       </p>
@@ -200,9 +196,9 @@ export default function Conversation({ place, turns, met, friend, onJournal, onG
       {done || !turn ? (
         <TalkResult place={place} results={results} met={met} onLeave={onLeave} onAgain={onAgain} onGiven={given} onShop={onShop} street={street} onInvite={onInvite} />
       ) : (
-        <Turn key={turn.line.id} turn={turn} speaker={place.resident} met={met[index] ?? false} last={index + 1 >= turns.length} onSpeaking={onSpeaking} onAnswered={answered} onNext={next} voice={turn.line.sentenceId ? quickChatVoice(place.id, turn.line) : (CAST_VOICES[place.id] ?? null)} you={you} />
+        <Turn key={turn.line.id} turn={turn} speaker={place.resident} met={met[index] ?? false} last={index + 1 >= turns.length} onSpeaking={speaking} onAnswered={answered} onNext={next} voice={turn.line.sentenceId ? quickChatVoice(place.id, turn.line) : (CAST_VOICES[place.id] ?? null)} you={you} />
       )}
-    </section>
+    </TalkFrame>
   );
 }
 
@@ -469,6 +465,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
 
   return (
     <div className="town-turn">
+      <div className="town-turn-heard">
       {before && (
         <div className="town-you-said">
           <span className="town-you-who">{you?.name ?? 'Bạn'}</span>
@@ -570,6 +567,8 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
         </div>
       )}
 
+      </div>
+      <div className="town-turn-answer">
       {typing ? (
         <div ref={typeBoxRef} className={'town-type' + (result ? ' is-locked' : '')} role="group" aria-label={tl`Gõ lại cụm ${resident} vừa nói`}>
           <p className="town-ask">
@@ -683,6 +682,7 @@ export function Turn({ turn, speaker, met, last, onSpeaking, onAnswered, onNext,
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 }

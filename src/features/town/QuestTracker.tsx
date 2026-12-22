@@ -11,6 +11,9 @@ import { metres } from './engine/draw/guide';
 import type { TownStageHandle } from './engine/stage';
 import { isPractice, type Quest } from './quests';
 import { getTownUi, setTownUi } from './townUi';
+import type { PlaceId } from '../../data/townWorld';
+import { Portrait } from './art';
+import { hasFace } from './skin/person';
 import { tl } from '../../i18n';
 
 export interface QuestTrackerProps {
@@ -56,15 +59,21 @@ export default function QuestTracker({ quests, current, stage, onPick, deadline 
     };
   }, [hasTarget, current?.id, stage]);
   if (!current) return null;
+  // whom it is about, when it is about somebody
+  const face = current.target?.kind === 'resident' && hasFace(current.target.id) ? current.target.id : null;
   const main = quests.filter((q) => !isPractice(q));
   const practice = quests.filter(isPractice);
   const shownFar = hasTarget ? far : null;
   return (
     <div className={'town-quest' + (open ? ' is-open' : '')}>
       <button type="button" className="town-quest-card" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={tl`Nhiệm vụ: ${current.title}. ${current.step}`}>
-        <span className="town-quest-icon" aria-hidden="true">
-          <Icon icon={Navigation} size={15} />
-        </span>
+        {face ? (
+          <Portrait placeId={face as PlaceId} size={44} shape="card" />
+        ) : (
+          <span className="town-quest-icon" aria-hidden="true">
+            <Icon icon={Navigation} size={20} />
+          </span>
+        )}
         <span className="town-quest-text">
           <span className="town-quest-title">{current.title}</span>
           {left !== null ? (
@@ -75,7 +84,7 @@ export default function QuestTracker({ quests, current, stage, onPick, deadline 
             </span>
           ) : (
             <span className="town-quest-step">
-              {current.step}
+              <span className="town-quest-do">{current.step}</span>
               {shownFar !== null && shownFar >= 1.6 && <span className="town-quest-far tabular"> · {metres(shownFar)}</span>}
             </span>
           )}

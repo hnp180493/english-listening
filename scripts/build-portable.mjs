@@ -213,6 +213,12 @@ async function main() {
     const r = await syncPortraitFolder(PORTRAITS_SRC_DIR, join(outDir, 'portraits'), pictures)
     console.log(`[portable] Chân dung vẽ: ${r.files} ảnh (${formatSize(r.bytes)}) trong ${join(outDir, 'portraits')}. Giữ thư mục "portraits" cạnh file HTML.`)
   }
+  // the same faces without their background, for the talks (scripts/portraits-cut.mjs): portraits/cut/
+  const cuts = (await readdir(join(PORTRAITS_SRC_DIR, 'cut')).catch(() => [])).filter((f) => f.endsWith('.webp'))
+  if (cuts.length) {
+    const r = await syncPortraitFolder(join(PORTRAITS_SRC_DIR, 'cut'), join(outDir, 'portraits', 'cut'), cuts)
+    console.log(`[portable] Chân dung bỏ nền: ${r.files} ảnh (${formatSize(r.bytes)}).`)
+  }
   // the romance routes' event CGs (docs/portraits/cg.md): a "cg" folder next to the HTML, the same way
   const cgs = (await readdir(CG_SRC_DIR).catch(() => [])).filter((f) => f.endsWith('.webp'))
   if (cgs.length) {

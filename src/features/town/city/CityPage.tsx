@@ -13,7 +13,7 @@
 import TownToast from '../TownToast';
 import { blockingOpen, isTypingTarget } from '../stageKeys';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Sparkles, BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, MessagesSquare, Minimize2, Users, Video, X } from 'lucide-react';
+import { BookOpen, Briefcase, BusFront, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, MessagesSquare, Minimize2, Video, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import PageHeader from '../../../components/PageHeader';
 import ShortcutsHelp from '../../../components/ShortcutsHelp';
@@ -31,7 +31,6 @@ import { suitorOf } from '../../../data/romance';
 import type { SceneSpot } from '../../../data/romance/places';
 import { ACTIVITIES, type ActivityId } from '../activities/types';
 import { PANELS } from '../activities/registry';
-import { ACTIVITY_ICONS } from '../activities/icons';
 import Popover from '../../../components/Popover';
 import { markSeenToday, noteJealousy, useTownLife } from '../../../core/town/lifeStore';
 import { useTownProgress } from '../../../core/town/store';
@@ -46,7 +45,7 @@ import { prefersReducedMotion } from '../../../core/motion';
 import { TOWN_PLACES, townPlace } from '../../../data/town';
 import { thingKind, type ActivitySpotId, type PlaceId } from '../../../data/townWorld';
 import { getLang, tl, tr } from '../../../i18n';
-import { Coin } from '../art';
+import { Coin, Portrait } from '../art';
 import type { Marker, Near, StageState, TownStageHandle } from '../engine/stage';
 import { usePanelKeys } from '../panelKeys';
 import { usePlayerOnStage } from '../playerStage';
@@ -129,7 +128,12 @@ import { makeHoursLayer } from './hours3d';
 import { skyNow } from '../../../core/town/skyNow';
 import { useGameHour, withHours } from './hoursQuest';
 import TownSettingsButton from '../TownSettingsButton';
+import { GameIcon } from '../skin/GameIcon';
+import PlayMenu from '../skin/PlayMenu';
+import { hasFace } from '../skin/person';
 import '../town.css';
+import SceneFrame from '../skin/SceneFrame';
+import '../skin/skin.css';
 import './city.css';
 
 const CityScenePanel = lazy(() => import('./CityScenePanel'));
@@ -967,7 +971,7 @@ export default function CityPage() {
   const weekday = new Intl.DateTimeFormat(getLang() === 'en' ? 'en-US' : 'vi-VN', { weekday: 'long' }).format(now);
 
   return (
-    <div className="stack-lg page-browse town-page">
+    <div className="stack-lg page-browse town-page is-bay">
       <PageHeader
         title="Westbay"
         subtitle={narrow ? undefined : 'Thành phố cạnh thị trấn. Mỗi người ở đây có một chuyện, và chuyện nào cũng dính tới người bạn đã quen.'}
@@ -1102,8 +1106,10 @@ export default function CityPage() {
         {!flat && ready && !sheet && !welcome && !map && <CarRadio stage={stage} onOpen={() => openThing(CAR_RADIO as ActivitySpotId)} onPirate={openPirate} pirateOn={pirateOn} />}
         <div className="town-hud">
           <div className="town-level is-new" role="img" aria-label={tl`Westbay, ${weekday}`}>
-            <span className="town-level-title">
-              Westbay · <span className="city-day">{weekday}</span>
+            <Portrait placeId="player" size={44} shape="card" frame="face" />
+            <span className="town-level-text">
+              <span className="town-level-title">Westbay</span>
+              <span className="city-day">{weekday}</span>
             </span>
           </div>
           <div className="town-hud-end">
@@ -1112,78 +1118,11 @@ export default function CityPage() {
               <span ref={xuRef} className="town-pill town-xu" role="img" aria-label={tl`Bạn có ${balance(progress)} xu`}>
                 <Coin size={18} />
                 <span className="tabular" aria-hidden="true">
-                  {balance(progress)}
+                  {balance(progress).toLocaleString(getLang() === 'en' ? 'en-US' : 'vi-VN')}
                 </span>
               </span>
             </div>
             <div className="town-hud-btns">
-              <button
-                type="button"
-                className={'town-pill town-hud-btn' + (shownSheet?.kind === 'today' ? ' is-on' : '')}
-                onClick={() => (sheet?.kind === 'today' ? closeSheet() : !sheet && setSheet({ kind: 'today', key: ++keys.current }))}
-                aria-expanded={shownSheet?.kind === 'today'}
-              >
-                <Icon icon={CalendarDays} size={17} />
-                <span className="town-hud-label">Hôm nay</span>
-                {(eventsToday.some((e) => !e.done) || chapters.length > 0) && <span className="town-hud-dot" aria-hidden="true" />}
-              </button>
-              <button
-                type="button"
-                className={'town-pill town-hud-btn' + (shownSheet?.kind === 'people' ? ' is-on' : '')}
-                onClick={() => (sheet?.kind === 'people' ? closeSheet() : !sheet && setSheet({ kind: 'people', key: ++keys.current }))}
-                aria-expanded={shownSheet?.kind === 'people'}
-              >
-                <Icon icon={Users} size={17} />
-                <span className="town-hud-label">Người quen</span>
-              </button>
-              {playShown.length > 0 && (
-                <Popover
-                  className="town-play"
-                  triggerClassName={'town-pill town-hud-btn' + (shownSheet?.kind === 'act' || shownSheet?.kind === 'love' ? ' is-on' : '')}
-                  trigger={
-                    <>
-                      <Icon icon={Sparkles} size={17} />
-                      <span className="town-hud-label">Chơi</span>
-                      {anyPing(chatPings) && <span className="town-hud-dot" aria-hidden="true" />}
-                    </>
-                  }
-                  triggerLabel={anyPing(chatPings) ? 'Chơi: có tin nhắn mới' : 'Chơi: đồ đạc và người quen'}
-                  triggerTitle={cityPlayKey ? tl`Chơi (${cityPlayKey.toUpperCase()})` : undefined}
-                  hotkey={cityPlayKey ?? undefined}
-                  title="Chơi gì bây giờ?"
-                >
-                  {(close) => (
-                    <section className="town-play-group" aria-labelledby="city-play-life">
-                      <h3 id="city-play-life" className="town-play-head">
-                        Đồ đạc & người quen
-                      </h3>
-                      <ul className="town-play-list">
-                        {playShown.map((a) => (
-                          <li key={a.id}>
-                            <button
-                              type="button"
-                              className="town-play-item"
-                              title={a.blurb}
-                              disabled={!!sheet}
-                              onClick={() => {
-                                close();
-                                openFromLove(a.id);
-                              }}
-                            >
-                              <span className="town-play-icon" aria-hidden="true">
-                                <Icon icon={ACTIVITY_ICONS[a.id]} size={18} />
-                              </span>
-                              <span className="town-play-name">{a.name}</span>
-                              {a.id === 'chat' && anyPing(chatPings) && <span className="town-play-new" aria-hidden="true" />}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="town-play-more">Trò chơi gắn với một nơi (quầy cà phê, câu cá, nông trại…) ở dưới thị trấn.</p>
-                    </section>
-                  )}
-                </Popover>
-              )}
               <TownSettingsButton city />
               {!flat && (
                 <button type="button" className="town-pill town-hud-btn town-hud-icon" onClick={() => setCinema(true)} aria-label="Cinema: xem toàn cảnh" title="Cinema: xem toàn cảnh từ trên cao">
@@ -1201,6 +1140,58 @@ export default function CityPage() {
                 <Icon icon={full.full ? Minimize2 : Maximize2} size={17} />
               </button>
             </div>
+          </div>
+          <div className="town-dock">
+            {playShown.length > 0 && (
+              <Popover
+                className="town-play"
+                triggerClassName={'town-dock-btn' + (shownSheet?.kind === 'act' || shownSheet?.kind === 'love' ? ' is-on' : '')}
+                trigger={
+                  <>
+                    <GameIcon name="play" size={40} />
+                    <span className="town-dock-label">Chơi</span>
+                    {anyPing(chatPings) && <span className="game-dot" aria-hidden="true" />}
+                  </>
+                }
+                triggerLabel={anyPing(chatPings) ? 'Chơi: có tin nhắn mới' : 'Chơi: đồ đạc và người quen'}
+                triggerTitle={cityPlayKey ? tl`Chơi (${cityPlayKey.toUpperCase()})` : undefined}
+                hotkey={cityPlayKey ?? undefined}
+                panelClassName="game-sheet"
+                title="Chơi gì bây giờ?"
+              >
+                {(close) => (
+                  <PlayMenu
+                    shown={playShown.map((a) => a.id)}
+                    pinged={anyPing(chatPings) ? { chat: 'Có tin nhắn mới' } : undefined}
+                    disabled={!!sheet}
+                    onPick={(id) => {
+                      close();
+                      openFromLove(id);
+                    }}
+                    note="Trò chơi gắn với một nơi (quầy cà phê, câu cá, nông trại…) ở dưới thị trấn."
+                  />
+                )}
+              </Popover>
+            )}
+            <button
+              type="button"
+              className={'town-dock-btn' + (shownSheet?.kind === 'today' ? ' is-on' : '')}
+              onClick={() => (sheet?.kind === 'today' ? closeSheet() : !sheet && setSheet({ kind: 'today', key: ++keys.current }))}
+              aria-expanded={shownSheet?.kind === 'today'}
+            >
+              <GameIcon name="today" size={40} />
+              <span className="town-dock-label">Hôm nay</span>
+              {(eventsToday.some((e) => !e.done) || chapters.length > 0) && <span className="game-dot" aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              className={'town-dock-btn' + (shownSheet?.kind === 'people' ? ' is-on' : '')}
+              onClick={() => (sheet?.kind === 'people' ? closeSheet() : !sheet && setSheet({ kind: 'people', key: ++keys.current }))}
+              aria-expanded={shownSheet?.kind === 'people'}
+            >
+              <GameIcon name="people" size={40} />
+              <span className="town-dock-label">Bạn bè</span>
+            </button>
           </div>
         </div>
 
@@ -1235,8 +1226,9 @@ export default function CityPage() {
         {showPrompt && prompt && (
           <div className="town-prompt">
             <button type="button" className="btn btn-primary btn-lg" onClick={prompt.run} aria-keyshortcuts="E">
-              <Icon icon={prompt.icon} size={18} />
-              {prompt.text}
+              {nearId && hasFace(nearId) && !job.active ? <Portrait placeId={nearId as PlaceId} size={42} shape="card" /> : <Icon icon={prompt.icon} size={20} />}
+              <span className="town-prompt-text">{prompt.text}</span>
+              <kbd className="game-key" aria-hidden="true">E</kbd>
             </button>
             {nearId && !job.active && canTalkWith(nearId, city.heard, aiReady) && (
               <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => startTalk(nearId)} aria-label={tl`Bắt chuyện với ${nameOf(nearId)}`} title={tl`Bắt chuyện với ${nameOf(nearId)}`}>
@@ -1410,7 +1402,7 @@ export default function CityPage() {
           </CitySheet>
         )}
         {shownSheet?.kind === 'shop' && (
-          <CitySheet title="Tiệm quà" onClose={closeSheet}>
+          <CitySheet title="Tiệm quà" id="gifts" onClose={closeSheet}>
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
               <GiftShopPanel key={shownSheet.key} sound={ui.sound} onReward={onReward} onClose={closeSheet} />
             </Suspense>
@@ -1500,7 +1492,7 @@ function CityActSheet({ sheet, sound, onReward, onClose, onOpen }: { sheet: { ke
   const Panel = PANELS[sheet.id];
   const name = ACTIVITIES.find((a) => a.id === sheet.id)?.name ?? '';
   return (
-    <CitySheet title={name} onClose={onClose} widen={sheet.id === 'chat'}>
+    <CitySheet title={name} id={sheet.id} onClose={onClose} widen={sheet.id === 'chat'}>
       <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
         <Panel key={sheet.key} focus={sheet.focus} sound={sound} onReward={onReward} onClose={onClose} onOpen={onOpen} />
       </Suspense>
@@ -1514,15 +1506,22 @@ function CityActSheet({ sheet, sound, onReward, onClose, onOpen }: { sheet: { ke
  * from the stage (`data-floating`, ../stageKeys BLOCKING). `free`: a free talk, as tall as what it holds on a phone, so the
  * person stays in sight above it (../../chat/talk.css).
  */
-function CitySheet({ title, onClose, talk = false, free = false, floating = false, widen = false, children }: { title: string; onClose: () => void; talk?: boolean; free?: boolean; floating?: boolean; widen?: boolean; children: React.ReactNode }) {
+function CitySheet({ title, id, onClose, talk = false, free = false, floating = false, widen = false, children }: { title: string; /** The activity in it (skin/skin.css: the wide sheets). */ id?: string; onClose: () => void; talk?: boolean; free?: boolean; floating?: boolean; widen?: boolean; children: React.ReactNode }) {
   const wide = useTownUi().chatWide && widen;
   const boxRef = useRef<HTMLElement>(null);
   useEffect(() => {
     boxRef.current?.focus({ preventScroll: true });
   }, []);
   usePanelKeys(boxRef, onClose);
+  // a scene: the panel at the foot, whoever speaks standing on it (../skin/SceneFrame)
+  if (talk || free)
+    return (
+      <SceneFrame title={title} onClose={onClose} boxRef={boxRef} className={free ? 'city-talk-sheet' : ''}>
+        {children}
+      </SceneFrame>
+    );
   return (
-    <aside ref={boxRef} className={'town-build town-activity-sheet' + (talk ? ' city-scene-sheet' : '') + (free ? ' city-talk-sheet' : '') + (widen ? ' is-chat' : '') + (wide ? ' is-wide' : '')} role="dialog" data-floating={floating || undefined} data-side-panel={floating || undefined} aria-label={title} tabIndex={-1}>
+    <aside ref={boxRef} className={'town-build town-activity-sheet' + (widen ? ' is-chat' : '') + (wide ? ' is-wide' : '')} role="dialog" data-activity={id} data-floating={floating || undefined} data-side-panel={floating || undefined} aria-label={title} tabIndex={-1}>
       <header className="town-build-head">
         <h2 className="town-build-title">{title}</h2>
         {widen && <SheetWideButton />}

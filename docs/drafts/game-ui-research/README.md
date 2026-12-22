@@ -51,7 +51,7 @@ Hai người chấm đều là AI, thang 10. Ảnh ở thư mục cùng tên bê
 - **Lấy của B:** trang nhân vật có tranh lớn, một hàng tim, dải kỷ niệm (thẻ thẳng); khuôn mặt trên nhiệm vụ và nút nói chuyện.
 - **Lấy của C:** hàng khuôn mặt để đổi người, màu riêng từng người, đáp án còn hiện sau khi chọn.
 
-Bản ghép này **chưa vẽ**. Ảnh mẫu đẹp một phần nhờ cảnh phủ kín màn hình và chân dung lớn; thiếu hai thứ đó sẽ kém hơn.
+Bản ghép đã vẽ ngày 2026-12-22, ở `d-ghep/` (ghi chú trong `d-ghep/notes.md`), đã dựng vào game cùng ngày (docs/town.md §56). Ảnh mẫu đẹp một phần nhờ cảnh phủ kín màn hình và chân dung lớn; thiếu hai thứ đó sẽ kém hơn.
 
 ## 5. Lộ trình
 

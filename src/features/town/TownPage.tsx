@@ -109,6 +109,7 @@ import { lotLabel, lotLabelsOf, stageStateOf, suggestedPlace, talkLabel, talkPro
 import { holdWeatherSound, playSfx, warmSfx } from './sfx';
 import { setListeningScene } from '../../core/ambientSpeech';
 import { useWakeLock } from './useWakeLock';
+import { hasFace } from './skin/person';
 import TownHud from './TownHud';
 import GiftSheet from './friends/GiftSheet';
 import GreetBubble from './friends/GreetBubble';
@@ -141,6 +142,7 @@ import { CAR_RADIO } from './scenes/things';
 import { listensOnTheMove, stageHeld, useRadioOffWhenParked } from './scenes/rideRadio';
 import { followed, requestQuests, townQuests, waitingQuest } from './quests';
 import './town.css';
+import './skin/skin.css';
 import { isPlayTile, type PlayTile } from '../../core/town/playMenu';
 import PlayTour from './PlayTour';
 import { notePlayUsed, usePlayMenu } from './playMenuUi';
@@ -1419,13 +1421,11 @@ export default function TownPage() {
   const [map, setMap] = useState<'open' | 'leaving' | null>(null);
   /** The stage as it was when the map opened (the camera's turn, where the player stands). */
   const [mapStart, setMapStart] = useState<MapSnapshot | null>(null);
-  const mapBtnRef = useRef<HTMLButtonElement>(null);
   /** Where focus goes back to when the map closes: the HUD's button when it was opened from there. */
-  const mapFrom = useRef<'hud' | 'stage'>('stage');
   const mapTimer = useRef(0);
   useEffect(() => () => window.clearTimeout(mapTimer.current), []);
   const openMap = useCallback(
-    (from: 'hud' | 'stage') => {
+    () => {
       if (flat || !townReady) return;
       // in a conversation the map waits; a talk still being walked to is given up
       if (talk && arrived === talk.key) return;
@@ -1433,7 +1433,6 @@ export default function TownPage() {
         stage.current?.endTalk();
         dropTalk();
       }
-      mapFrom.current = from;
       setTownUi({ welcomed: true });
       setBuild(null);
       setActivity(null);
@@ -1446,8 +1445,7 @@ export default function TownPage() {
   const closeMap = useCallback(() => {
     window.clearTimeout(mapTimer.current);
     setMap(null);
-    if (mapFrom.current === 'hud') mapBtnRef.current?.focus({ preventScroll: true });
-    else stage.current?.focus();
+    stage.current?.focus();
   }, []);
   /** "Đi tới": the map closes and the player walks there; "Đến ngay": the map dissolves as the town dips to dark. */
   const travel = useCallback((target: TravelTarget, mode: TravelMode) => {
@@ -1476,7 +1474,7 @@ export default function TownPage() {
       // (./stageKeys: a greeting's bubble or an order's card is not a sheet)
       if (isTypingTarget(t) || blockingOpen()) return;
       e.preventDefault();
-      mapKey.current('stage');
+      mapKey.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -1943,9 +1941,6 @@ export default function TownPage() {
           playKey={townReady && !talk && !build && !activity && !map && !gifting && !showWelcome && !wheelOpen ? townPlayKeyOf(keyPrefs) : null}
           xuRef={xuRef}
           buildRef={buildBtnRef}
-          onMap={flat ? undefined : () => (map ? closeMap() : openMap('hud'))}
-          mapOpen={!!map}
-          mapRef={mapBtnRef}
           full={fullStage.full}
           onFull={fullStage.toggle}
           onCinema={flat ? undefined : () => setCinema(true)}
@@ -2001,8 +1996,9 @@ export default function TownPage() {
           <div className="town-prompt">
             {showPrompt && prompt && (
               <button type="button" className="btn btn-primary btn-lg" onClick={runPrompt} aria-keyshortcuts="E">
-                <Icon icon={prompt.icon} size={18} />
-                {prompt.text}
+                {prompt.person && hasFace(prompt.id) ? <Portrait placeId={prompt.id as PlaceId} size={42} shape="card" /> : <Icon icon={prompt.icon} size={20} />}
+                <span className="town-prompt-text">{prompt.text}</span>
+                <kbd className="game-key" aria-hidden="true">E</kbd>
               </button>
             )}
             {showPrompt && prompt && nearResident && canLoveNear && nearResident !== visitor && near?.kind === 'resident' && prompt.id === nearResident && (
@@ -2060,7 +2056,7 @@ export default function TownPage() {
         </p>
 
         {shownBuild && <BuildSheet overview={overview} wanted={shownBuild.wanted} onBuy={onBuy} onClose={closeBuild} />}
-        {!flat && townReady && !map && !showWelcome && !shownTour && <MiniMap stage={stage} state={stageState} hint={suggested ? suggested.place.id : null} theme={theme} onOpen={() => openMap('stage')} />}
+        {!flat && townReady && !map && !showWelcome && !shownTour && <MiniMap stage={stage} state={stageState} hint={suggested ? suggested.place.id : null} theme={theme} onOpen={openMap} />}
         {map && <Suspense fallback={null}><TownMap stage={stage} start={mapStart} places={overview.places} state={stageState} hint={suggested ? (suggested.place.id as PlaceId) : null} theme={theme} leaving={map === 'leaving'} onClose={closeMap} onTravel={travel} onJournal={(id) => {
               closeMap();
               setJournalFor(id);

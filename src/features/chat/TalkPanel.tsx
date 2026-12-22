@@ -6,7 +6,7 @@
 // one. Where the browser cannot speak English the words are shown at once and core/tts is not asked at all (its browserOnly
 // falls back to the AI voice when there is no browser voice).
 
-import { useCallback, useEffect, useImperativeHandle, useReducer, useRef, useState, type Ref } from 'react';
+import { useCallback, useContext, useEffect, useImperativeHandle, useReducer, useRef, useState, type Ref } from 'react';
 import { Check, Eye, Lightbulb, Mic, SendHorizontal, Square } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import PlayButton from '../../components/PlayButton';
@@ -36,6 +36,8 @@ import type { PlaceId } from '../../data/townWorld';
 import { tl, tr } from '../../i18n';
 import { AiErrorLine } from '../ai/AiAction';
 import { Portrait } from '../town/art';
+import Stander from '../town/skin/Stander';
+import { TalkStandContext } from '../town/skin/talkStand';
 import { canTalkWith, talkPlace } from './access';
 import { talkIdeas } from './talkIdeas';
 import { buildChatContext, chatName } from './context';
@@ -80,6 +82,8 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
   const ideas = situation ? [] : talkIdeas(who);
   const [idea, setIdea] = useState(() => Math.floor(Math.random() * Math.max(1, ideas.length)));
   const [over, setOver] = useState(false);
+  /** The person stands on the panel (town/skin/SceneFrame): no small face beside their words then. */
+  const standing = !!useContext(TalkStandContext);
   const [playing, setPlaying] = useState(false);
   /** Playbacks in a row that made no sound (an online voice whose server did not answer): one is a hiccup, MISSES_MAX is no voice. */
   const [misses, setMisses] = useState(0);
@@ -335,6 +339,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
   const bye = !busy && !!talk.theirs && closingOf(talk.mine) === 'bye';
   return (
     <div className="talk" ref={root}>
+      <Stander who={who} name={name} mood={plainFace(talk.face, who)} speaking={playing} />
       {situation && (
         <section className="talk-goal" aria-label={tr(situation.title)} aria-live="polite">
           <h3 className="talk-goal-title">{situation.title}</h3>
@@ -380,7 +385,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onHint
           </p>
         ) : talk.theirs ? (
           <div className="talk-theirs">
-            <Portrait placeId={who as PlaceId} name={name} size={48} mood={plainFace(talk.face, who)} />
+            {!standing && <Portrait placeId={who as PlaceId} name={name} size={48} mood={plainFace(talk.face, who)} />}
             <div className="talk-theirs-body">
               {talk.shown && (
                 <p className="talk-words" lang="en">

@@ -46,6 +46,7 @@ export default function ActivityHost({ id, onClose, onReward, sound, onFish, flo
       ref={boxRef}
       className={'town-build town-activity-sheet' + (id === 'chat' ? ' is-chat' : '') + (wide ? ' is-wide' : '')}
       role="dialog"
+      data-activity={id}
       data-floating={floating || undefined}
       data-side-panel={floating || undefined}
       aria-labelledby={titleId}

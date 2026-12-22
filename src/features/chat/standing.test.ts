@@ -34,6 +34,35 @@ function afterScene(life: TownLife, scene: string, picks: Record<string, string>
 const PUNCH = { [SCENE.s8]: 'cinema-max-8-b' };
 const CALL = { [SCENE.s8]: 'cinema-max-8-a', [`${SCENE.s8}:a`]: 'cinema-max-8-a1' };
 
+describe('the ones dated at once had it out with the learner', () => {
+  const at = NOW - 1000;
+  const group = (ok: boolean) => {
+    let life = withStep(withStep(withStep(emptyTownLife(), 'cafe', 'dating', T0), 'park', 'dating', T0 + DAY), 'school', 'dating', T0 + 2 * DAY);
+    for (const who of ['cafe', 'park', 'school']) life = withEvent(life, { kind: 'confronted', who, at, ok });
+    return life;
+  };
+
+  it('each of them knows it was said to the learner’s face, with whom, and that it is no secret (owner 2026-12-22, Lily)', () => {
+    const c = buildChatContext('park', emptyTownProgress(), group(true), NOW)!;
+    const s = chatSystem(c);
+    expect(c.feeling?.because).toContain('to their face');
+    expect(s).toMatch(/stopped the learner in the street together/);
+    expect(s).toMatch(/dating you and (Emma and \w+|\w+ and Emma) at the same time/);
+    expect(s).toContain('You never came to see the roses with me.');
+    expect(s).toContain('Never say you will tell them later');
+    expect(s).toContain('gave an honest answer');
+    // (her quiet temper's line said she needs a while to say what it was: she has said it)
+    expect(s).not.toContain('it takes you a while to say what it was');
+    expect(s).toContain('You have already said to their face what is wrong');
+    expect(chatSystem(buildChatContext('park', emptyTownProgress(), group(false), NOW)!)).toContain('made excuses');
+  });
+
+  it('nobody else, and nobody before it, hears of it', () => {
+    expect(buildChatContext('shop', emptyTownProgress(), group(true), NOW)!.confronted).toBeUndefined();
+    expect(buildChatContext('park', emptyTownProgress(), withStep(emptyTownLife(), 'park', 'dating', T0), NOW)!.confronted).toBeUndefined();
+  });
+});
+
 describe('S8 and the book agree', () => {
   it('a way where Zoe leaves ends the courtship in the book: the chat reads "ex"', () => {
     const life = afterScene(datingBoth(), SCENE.s8, PUNCH, T0 + 5 * DAY);

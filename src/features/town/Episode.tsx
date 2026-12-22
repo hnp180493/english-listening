@@ -24,9 +24,10 @@ import { episodeVisitor } from '../../data/townStories';
 import type { PlaceId } from '../../data/townWorld';
 import { NEXT_GUARD_MS } from '../dictation/constants';
 import { safeDecode } from '../dictation/decodeCache';
-import { Coin, Portrait, SoundBars, type PortraitMood } from './art';
+import { Coin, SoundBars, type PortraitMood } from './art';
 import AskTurn from './AskTurn';
 import ChoiceTurn from './friends/ChoiceTurn';
+import TalkFrame from './skin/TalkFrame';
 import FriendHearts from './friends/FriendHearts';
 import { moodNow } from '../../core/town/moodStore';
 import { moodSeen } from './moodText';
@@ -46,15 +47,6 @@ import { togetherNow } from './upset';
 
 type Started = Extract<TownEpisodeStart, { ok: true }>;
 type Step = 'listen' | 'lines' | 'again' | 'result';
-
-/** The one talking, big, Stardew style (owner, 2026-11-26: "stardew valley lúc nào cũng nhìn rõ được avatar"). */
-function portraitSize(): number {
-  try {
-    return window.matchMedia('(max-width: 720px)').matches ? 84 : 140;
-  } catch {
-    return 140;
-  }
-}
 
 export interface EpisodeProps {
   place: TownPlace;
@@ -129,7 +121,6 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
     setGiftMood(view.mood);
     onGiven?.(r, view);
   };
-  const [faceSize] = useState(portraitSize);
   const placeId = place.id as PlaceId;
 
   // ───── the bubble in the town follows whoever speaks ─────
@@ -354,30 +345,34 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
   const done = step === 'result';
 
   return (
-    <section ref={setBox} className={'town-talk town-ep' + (done ? ' is-result' : '') + (step === 'listen' && !heard && !gistResult ? ' is-hearing' : '')} role="group" aria-label={tl`${episodeHeading(episode, relisten)}, với ${place.resident}`} tabIndex={-1}>
-      <header className="town-talk-head">
-        <Portrait placeId={placeId} size={faceSize} mood={giftMood ?? (result ? endMood(result.linesRight, result.lines, result.gistRight) : mood !== 'neutral' ? mood : (lineMood ?? (step === 'listen' && feels.strength >= 2 ? feels.face : 'neutral')))} shape="card" frame="bust" world outfit={episodeOutfit(episode, turns, sounding >= 0 ? sounding : Math.max(0, reached))} pose={episodePose(episode, turns, sounding >= 0 ? sounding : Math.max(0, reached))} />
-        <div className="town-talk-who">
-          <span className="town-talk-name">
-            {place.resident}
-            <span className="town-talk-place"> · {place.name}</span>
-          </span>
-          <FriendHearts friend={friend} name={place.resident} onJournal={onJournal} fresh={!!result && stepsOf(result.friendAfter) > stepsOf(result.friendBefore)} />
-          <div className="town-talk-meta">
-            {!relisten && !done && (
-              <ol className="town-steps" aria-label={tl`Bước ${stepIndex + 1} trên 3`}>
-                {[0, 1, 2].map((i) => (
-                  <li key={i} className={'town-step' + (i < stepIndex ? ' is-ok' : i === stepIndex ? ' is-now' : '')} aria-hidden="true" />
-                ))}
-              </ol>
-            )}
-            <span className="town-talk-kind">{episodeHeading(episode, relisten)}</span>
-          </div>
-        </div>
-        <button type="button" className="btn btn-ghost btn-sm btn-icon town-talk-close" onClick={onLeave} aria-label="Rời cuộc trò chuyện" title="Rời cuộc trò chuyện (Esc)" aria-keyshortcuts="Escape">
-          <Icon icon={X} size={18} />
-        </button>
-      </header>
+    <TalkFrame
+      bust={{
+        who: placeId,
+        mood: giftMood ?? (result ? endMood(result.linesRight, result.lines, result.gistRight) : mood !== 'neutral' ? mood : (lineMood ?? (step === 'listen' && feels.strength >= 2 ? feels.face : 'neutral'))),
+        world: true,
+        speaking: (sounding >= 0 ? items[sounding]?.speaker : null) === place.resident,
+        outfit: episodeOutfit(episode, turns, sounding >= 0 ? sounding : Math.max(0, reached)),
+        pose: episodePose(episode, turns, sounding >= 0 ? sounding : Math.max(0, reached)),
+      }}
+      name={place.resident}
+      place={place.name}
+      plate={<FriendHearts friend={friend} name={place.resident} onJournal={onJournal} fresh={!!result && stepsOf(result.friendAfter) > stepsOf(result.friendBefore)} />}
+      title={episodeHeading(episode, relisten)}
+      steps={
+        !relisten &&
+        !done && (
+          <ol className="town-steps" aria-label={tl`Bước ${stepIndex + 1} trên 3`}>
+            {[0, 1, 2].map((i) => (
+              <li key={i} className={'town-step' + (i < stepIndex ? ' is-ok' : i === stepIndex ? ' is-now' : '')} aria-hidden="true" />
+            ))}
+          </ol>
+        )
+      }
+      onLeave={onLeave}
+      label={tl`${episodeHeading(episode, relisten)}, với ${place.resident}`}
+      className={'town-ep' + (done ? ' is-result' : '') + (step === 'listen' && !heard && !gistResult ? ' is-hearing' : '')}
+      boxRef={setBox}
+    >
       <p className="sr-only" role="status">
         {announce}
       </p>
@@ -391,6 +386,8 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
 
       {step === 'listen' && (
         <div className="town-turn">
+          <div className="town-turn-heard">
+          {gistResult && <GistVerdict result={gistResult} mode={mode} />}
           {!gistResult && told && <p className="town-ep-scene">Chuyện hồi hai người chưa hẹn hò.</p>}
           {!gistResult && !told && feelsSeen && <p className="town-ep-scene">{feelsSeen}</p>}
           {!gistResult && <p className="town-ep-scene">{episode.scene}</p>}
@@ -405,6 +402,8 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
             onSlow={heard ? () => void listenAll(false, true) : undefined}
             locked={!!gistResult}
           />
+          </div>
+          <div className="town-turn-answer">
           <div className={'town-replies' + (gistResult ? ' is-locked' : '')} role="group" aria-label={episode.gist.q}>
             <p className="town-ask">{episode.gist.q}</p>
             <div className="town-reply-list">
@@ -425,7 +424,6 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
               })}
             </div>
           </div>
-          {gistResult && <GistVerdict result={gistResult} mode={mode} />}
           {gistResult && (
             <div className="town-talk-foot">
               <button ref={footRef} type="button" className="btn btn-primary" onClick={toLines} aria-keyshortcuts="Enter">
@@ -434,6 +432,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
               </button>
             </div>
           )}
+          </div>
         </div>
       )}
 
@@ -513,7 +512,7 @@ export default function Episode({ place, start, friend, onJournal, onGiven, onSh
       {step === 'result' && result && (
         <EpisodeResult result={result} start={start} turns={turns} place={place} pass={pass} items={items} footRef={footRef} onLeave={onLeave} onQuick={onQuick} onGiven={given} onShop={onShop} />
       )}
-    </section>
+    </TalkFrame>
   );
 }
 

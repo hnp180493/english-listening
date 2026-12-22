@@ -284,6 +284,9 @@ export function useFullStage(box: () => HTMLElement | null): { full: boolean; to
   return { full, toggle };
 }
 
+/** The sheets drawn wide in the middle of a big stage (skin/skin.css). */
+const WIDE_SHEETS = "[data-activity='gifts'], [data-activity='journal']";
+
 export const NO_INSETS: SafeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const sameInsets = (a: SafeInsets, b: SafeInsets) => a.top === b.top && a.right === b.right && a.bottom === b.bottom && a.left === b.left;
 
@@ -324,12 +327,16 @@ export function useStageInsets(box: () => HTMLElement | null, key: string): { sa
       const welcome = stage.querySelector('.town-welcome')?.getBoundingClientRect();
       if (welcome) next.bottom = Math.max(next.bottom, Math.round(sr.bottom - welcome.top + 6));
       setSafe((old) => (sameInsets(old, next) ? old : next));
-      const open = stage.querySelector<HTMLElement>('.town-talk, .town-build');
+      // (a wide sheet in the middle of the stage, Tiệm quà or Sổ tay, covers nearly all of it: the camera stays where it is)
+      const found = stage.querySelector<HTMLElement>('.town-talk, .town-build');
+      const open = found && !narrowStage() && found.matches(WIDE_SHEETS) ? null : found;
       let p = { right: 0, bottom: 0 };
       if (open) {
         const r = open.getBoundingClientRect();
         // docked to a side (starting right of the stage's first third, near its top) or along the bottom
-        p = r.left - sr.left > sr.width * 0.3 && r.top - sr.top < sr.height * 0.3 ? { right: Math.round(sr.right - r.left + 12), bottom: 0 } : { right: 0, bottom: Math.round(sr.bottom - r.top + 12) };
+        // (a talk's panel is always along the bottom; one full of words leaves the camera at least a third of the stage)
+        const foot = !!open.closest('.game-talk') && !narrowStage();
+        p = !foot && r.left - sr.left > sr.width * 0.3 && r.top - sr.top < sr.height * 0.3 ? { right: Math.round(sr.right - r.left + 12), bottom: 0 } : { right: 0, bottom: Math.min(Math.round(sr.bottom - r.top + 12), foot ? Math.round(sr.height * 0.66) : Infinity) };
         // (a break-up's sheet has one fixed height on a phone: no latch, or the taller sheet before it keeps the pair in a sliver)
         if (narrowStage() && !open.querySelector('.is-breakup')) {
           const held = panelLatch.current;

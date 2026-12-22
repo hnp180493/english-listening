@@ -18,7 +18,7 @@ const ctx: ChatContext = {
   remembers: ['Nam hay đi làm trễ'],
   recent: ['they went on their second date'],
   when: 'Saturday evening',
-  memory: { notes: [{ ref: '#1', kind: 'fact', text: 'works late', ago: '2 days ago' }], summary: 'They talk about work.' },
+  memory: { notes: [{ ref: '#1', kind: 'fact', text: 'works late', ago: '2 game days ago' }], summary: 'They talk about work.' },
 };
 const face: ChatContext = { ...ctx, who: 'tess', name: 'Tess', persona: 'You are Tess. You run a coffee cart.', relation: 'none', medium: 'face', place: 'at your coffee cart' };
 const feeling: ChatContext['feeling'] = { mood: 'angry', strength: 2, because: 'Nam forgot their date', temper: 'fiery', mend: true };

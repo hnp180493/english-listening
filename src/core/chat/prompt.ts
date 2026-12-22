@@ -62,6 +62,8 @@ export interface ChatContext {
   breakup?: string;
   /** What they know of the drama around the learner (core/town/maxDrama maxChatNote): true, they were there or heard. */
   drama?: string;
+  /** The day the ones dated at once stopped the learner together (features/chat/context confrontNote): said face to face, so no secret. */
+  confronted?: string;
   /**
    * Where the two stand, stated plainly from the book with its history in game days (features/chat/context standingOf): a
    * break-up and why, a reunion, a deadline running. Notes and texts from before it are history, never the present.
@@ -198,6 +200,7 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     c.standing ? `- ${c.standing}` : '',
     c.breakup ? `- How it ended between you two (true, you were there): ${c.breakup}` : '',
     c.drama ? `- What happened around the learner lately (true, you know it): ${c.drama}` : '',
+    c.confronted ? `- ${c.confronted}` : '',
     c.moments?.length ? `- What happened between you two so far, oldest first (true, you were there; notes in Vietnamese, where the second person is ${you}): ${c.moments.join(' | ')} Remember it as your own life: never deny it, never retell it unasked.` : '',
     c.ties?.length ? `- ${you}'s relationships with other people (true, you know about them): ${c.ties.join('; ')}. They touch you as they would a real person in your place: trust, jealousy, worry or nothing at all, by your own character, what you two are to each other and what has happened. Bring them up only when it comes naturally.` : '',
     c.people?.length ? `- The people around you in town and in Westbay, the city nearby (names and places or jobs, notes in Vietnamese): ${c.people.join(', ')}. You know who they are; a name that is not here is someone you do not know.` : '',
@@ -248,7 +251,15 @@ export function chatSystem(c: ChatContext, first?: FirstText): string {
     ...(first ? [] : face ? faceClosing(you, c.ending?.closing) : endingLines(c, you)),
     ...(!first && !face && c.voice ? voiceTurnLines(you) : []),
   ];
-  return lines.filter((l, i, all) => l !== '' || (i > 0 && all[i - 1] !== '')).join('\n');
+  return oneName(lines.filter((l, i, all) => l !== '' || (i > 0 && all[i - 1] !== '')).join('\n'), c.player.name);
+}
+
+/**
+ * One name for one person: the briefs and the event lines say "the learner" (they are written before there is a name), the rest of
+ * the prompt says the name, and a model may take them for two people (owner 2026-12-22, Lily's prompt).
+ */
+function oneName(text: string, name: string): string {
+  return name ? text.replace(/\bthe learner\b/gi, () => name) : text;
 }
 
 /** The end of the prompt when the person writes first: what to write, the last messages, and the shape (a mood only). */
@@ -309,7 +320,7 @@ function turnLines(c: ChatContext, you: string): string[] {
     ...photoLines(c, you)]),
     '',
     'THE MEMORY (the "memory" part of the JSON; never shown to them):',
-    `- "notes": 0 to 2 things worth remembering about ${you}, ONLY from what they actually said in their messages; never guess, never note small talk. A fact ("sister Mai visits on weekends"), a feeling or what they are going through ("stressed, boss pushes hard"), or an open thread to ask about later ("IELTS exam Friday, ask how it went"). One short English line each, about them, not you.`,
+    `- "notes": 0 to 2 things worth remembering about ${you}, ONLY from what they actually said in their messages; never guess, never note small talk. A fact ("sister Mai visits on weekends"), a feeling or what they are going through ("stressed, boss pushes hard"), or an open thread to ask about later ("IELTS exam Friday, ask how it went"). One short English line each, about them, not you, with no "today" or "tonight" in it (its age is kept for you).`,
     '- To change a note you were shown (it is done, or no longer true), give its "ref" and the new text ("passed IELTS 6.5, happy"). Without a ref it is a new note. Most turns need no note: an empty list is fine.',
     '- Each thing is remembered ONCE: never add a note that says again what a note you were shown already says; change that note instead (its ref), or add nothing.',
     '- Feelings fade with time and with how things go, as they would for a real person. When a feeling note no longer holds as it did (time has passed, things were talked through, they made it up to you), change it to how you feel now, with a lower weight when it matters less.',
@@ -385,7 +396,7 @@ export function openingTexts(window: readonly ChatMsg[]): string[] {
 function memoryLines(c: ChatContext, you: string): string[] {
   const m = c.memory;
   if (!m || (!m.notes.length && !m.summary && !m.story)) return [];
-  const out = ['', `WHAT YOU REMEMBER ABOUT ${you.toUpperCase()} (your own notes from earlier chats; use them like a friend, never read them out; background, not the lens for every message: a note about an old topic never decides what a message about something else means):`];
+  const out = ['', `WHAT YOU REMEMBER ABOUT ${you.toUpperCase()} (your own notes from earlier chats; use them like a friend, never read them out; background, not the lens for every message: a note about an old topic never decides what a message about something else means; a feeling is how it was then, not now; a game day is a day of your town, a real day one of ${you}'s life outside it):`];
   for (const n of m.notes) out.push(`- ${n.ref} [${n.kind}] ${n.text} (${n.ago})`);
   if (m.story) out.push(`THE STORY SO FAR between you two (your own long memory, oldest first; it can be out of date about where you two stand: that is ONLY what WHAT YOU SHARE says): ${m.story}`);
   if (m.summary) out.push(`Lately you two talked about: ${m.summary}`);

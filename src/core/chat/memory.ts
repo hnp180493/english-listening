@@ -188,6 +188,49 @@ export function liveMemory(p: PersonMemory): MemoryNote[] {
   return p.notes.filter((n) => !n.gone).sort((a, b) => b.weight - a.weight || b.up - a.up || byId(a, b));
 }
 
+/** Words that say nothing about what a note is about (its age is kept apart). */
+const PLAIN = new Set('a an the and or but is are was were be been to of in on at for from with now today tonight yesterday tomorrow later still again just very she he they her his their him them it will would'.split(' '));
+
+/** A note without the ages the model copied into it ("… (today)", "… (4 days ago)", also one cut off at the end: "… (to"). */
+export function tidyNote(text: string): string {
+  return text
+    .replace(/\s*\((?:today|tonight|yesterday|this (?:morning|afternoon|evening)|\d+ (?:game |real )?days? ago[^)]*)\)/gi, '')
+    .replace(/\s*\((?:t|to|tod|toda|today|ton|toni|tonig|tonigh|tonight|y|ye|yes[a-z]*)?$/i, '')
+    .trim();
+}
+
+function noteWords(text: string): Set<string> {
+  return new Set((tidyNote(text).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => !PLAIN.has(w)));
+}
+
+/** Two notes that say the same thing in nearly the same words (three quarters of their words shared). */
+export function sameNote(a: string, b: string): boolean {
+  const x = noteWords(a);
+  const y = noteWords(b);
+  if (!x.size || !y.size) return false;
+  const both = [...x].filter((w) => y.has(w)).length;
+  return both / (x.size + y.size - both) >= 0.75;
+}
+
+/** Feelings shown to the model at once: only the newest. */
+export const FEELINGS_SHOWN = 4;
+
+/**
+ * The notes worth sending (owner 2026-12-22: 22 of Lily's, 11 of them "Lily is still hurt" in other words, "Bought a house"
+ * twice): of notes that say the same only the newest, and only the newest FEELINGS_SHOWN feelings, since how they feel NOW
+ * is the mood's to say (./moodPrompt). Nothing is deleted: the learner's "Sổ trí nhớ" still lists them all. Order kept.
+ */
+export function notesToShow(notes: readonly MemoryNote[]): MemoryNote[] {
+  const kept: MemoryNote[] = [];
+  let feelings = 0;
+  for (const n of [...notes].sort((a, b) => b.up - a.up || byId(a, b))) {
+    if (kept.some((k) => sameNote(k.text, n.text))) continue;
+    if (n.kind === 'feeling' && ++feelings > FEELINGS_SHOWN) continue;
+    kept.push(n);
+  }
+  return notes.filter((n) => kept.includes(n));
+}
+
 /** A person's memory after a local write: at most MEMORY_MAX live notes (the least important, then oldest, go) and TOMBS_MAX tombstones. */
 function capped(p: PersonMemory): PersonMemory {
   const live = liveMemory(p).slice(0, MEMORY_MAX);
@@ -213,7 +256,7 @@ export function memoryRefs(p: PersonMemory): Map<string, string> {
 
 /**
  * The memory with one answer's notes applied (at most MEMORY_OPS_MAX: an update of a shown note keeps its id and first
- * time, anything else is a new note) and its summary (kept when the answer has none). `newId` makes a new note's id.
+ * time; a "new" note that says what a live one already says updates that one; anything else is a new note) and its summary (kept when the answer has none). `newId` makes a new note's id.
  */
 export function withTurnMemory(m: ChatMemory, who: string, ops: readonly MemoryOp[], summary: string, now: number, newId: (n: number) => string, story = ''): ChatMemory {
   if (!validWho(who)) return m;
@@ -222,10 +265,10 @@ export function withTurnMemory(m: ChatMemory, who: string, ops: readonly MemoryO
   const notes = [...cur.notes];
   let k = 0;
   for (const op of ops.slice(0, MEMORY_OPS_MAX)) {
-    const text = str(op.text, NOTE_MAX);
+    const text = tidyNote(str(op.text, NOTE_MAX));
     if (!text) continue;
     const id = op.ref ? refs.get(op.ref) : undefined;
-    const i = id ? notes.findIndex((n) => n.id === id && !n.gone) : -1;
+    const i = notes.findIndex((n) => !n.gone && (id ? n.id === id : sameNote(n.text, text)));
     if (i >= 0) notes[i] = { ...notes[i], kind: op.kind, text, weight: op.weight, up: now };
     else notes.push({ id: newId(k++), kind: op.kind, text, weight: op.weight, at: now, up: now });
   }

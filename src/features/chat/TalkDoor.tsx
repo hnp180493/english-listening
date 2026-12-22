@@ -9,6 +9,7 @@ import { useSituations } from '../../core/chat/situationStore';
 import { situationsOf, type Situation } from '../../data/city/situations';
 import { tl, tr } from '../../i18n';
 import { LEVEL_LABEL } from '../dictation/constants';
+import Stander from '../town/skin/Stander';
 import { chatName } from './context';
 import TalkPanel, { type TalkPanelProps } from './TalkPanel';
 import './talk.css';
@@ -21,6 +22,7 @@ export default function TalkDoor(props: Omit<TalkPanelProps, 'situation'>) {
   const errands = situationsOf(props.who);
   return (
     <div className="talk">
+      <Stander who={props.who} name={name} />
       <div className="talk-free">
         <button type="button" className="btn btn-primary" onClick={() => setPicked('free')}>
           <Icon icon={MessagesSquare} size={18} />

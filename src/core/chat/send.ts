@@ -12,7 +12,9 @@ import { closingOf, noTextAnswer, wordlessFor, type Ending, type Reaction } from
 import { reviewMessage, type Reviewed } from './review';
 import { mendOf, type Mend } from '../town/moodEffects';
 import { splitReply } from './rhythm';
-import { liveMemory, memoryOf, memoryRefs, parseMemoryOps, type PersonMemory } from './memory';
+import { noteAgo } from './ago';
+import { storyDaysOld } from '../town/storyClock';
+import { liveMemory, memoryOf, memoryRefs, notesToShow, parseMemoryOps, tidyNote, type PersonMemory } from './memory';
 import { chatWindow, MESSAGE_MAX, newMsgId } from './threads';
 import { faceWords } from './face';
 import { threadTurns, type TurnStore } from './turns';
@@ -48,41 +50,34 @@ function theirLast(window: readonly ChatMsg[]): string {
   return window.slice(from + 1).map((m) => m.text).join(' ');
 }
 
-/** "today", "yesterday", "5 days ago", "3 weeks ago": how long ago a note was written, for the model. */
-export function agoText(at: number, now: number): string {
-  const d = Math.floor((now - at) / 86_400_000);
-  if (d <= 0) return 'today';
-  if (d === 1) return 'yesterday';
-  if (d < 14) return `${d} days ago`;
-  if (d < 60) return `${Math.round(d / 7)} weeks ago`;
-  return `${Math.round(d / 30)} months ago`;
-}
-
 /**
- * A line for the model when the chat has been quiet for a while (null: not long). A game day is about 14 minutes of the
- * learner's time in the town, so a few hours is weeks of the game: what was planned for "tonight" or "tomorrow" has
- * come and gone, and the person must not ask whether it is still on.
+ * A line for the model when the chat has been quiet for a while (null: not long): how many game days have gone by on the
+ * same clock as everything else in the prompt (./ago; the town stands still while the learner is away). What was planned
+ * for "tonight" or "tomorrow" has come and gone, and the person must not ask whether it is still on.
  */
 export function quietLine(lastAt: number | undefined, now: number): string | null {
   if (!lastAt) return null;
-  const min = (now - lastAt) / 60_000;
-  if (min < 20) return null;
-  const span = min < 180 ? 'Some days of the game have passed' : min < 24 * 60 ? 'Many days, maybe weeks, of the game have passed' : 'A very long time, many weeks or months of the game, has passed';
+  if (now - lastAt < 20 * 60_000) return null;
+  const days = storyDaysOld(lastAt, now);
+  const span = days >= 1 ? `${days} game ${days === 1 ? 'day has' : 'days have'} passed` : 'A good while has passed';
   return `${span} since your last messages to each other. Any plan you made earlier (tonight, tomorrow, this weekend, a date) is long past: never ask whether it is still on or whether they are still coming, and do not act as if it were just now. Say it has been a while, or talk about now.`;
 }
 
 /**
  * What they remember, as the prompt shows it. Anything written before the last change in the relationship (a break-up, a
  * reunion: `since`) is history: a rolling summary from before it is dropped, a feeling or an open thread from before it is
- * dropped (they hold "tonight" and "still hurt" that are not true any more), a plain fact stays but says it is older. The
+ * dropped (they hold "tonight" and "still hurt" that are not true any more), a plain fact stays but says it is older. Of the
+ * rest, what says the same twice and all but the newest feelings stay out (./memory notesToShow). The
  * refs stay those of the whole list, so an answer can still update a note by its ref.
  */
 export function memoryForPrompt(mem: PersonMemory, since: ChatContext['since'], now: number): NonNullable<ChatContext['memory']> {
   const stale = (t: number) => !!since && t < since.at;
-  const notes = liveMemory(mem)
+  const live = liveMemory(mem);
+  const shown = new Set(notesToShow(live.filter((n) => !(stale(n.up) && n.kind !== 'fact'))));
+  const notes = live
     .map((n, i) => ({ n, ref: `#${i + 1}` }))
-    .filter(({ n }) => !(stale(n.up) && n.kind !== 'fact'))
-    .map(({ n, ref }) => ({ ref, kind: n.kind, text: stale(n.up) ? `${n.text} [written BEFORE ${since!.label}: may be out of date]` : n.text, ago: agoText(n.up, now) }));
+    .filter(({ n }) => shown.has(n))
+    .map(({ n, ref }) => ({ ref, kind: n.kind, text: stale(n.up) ? `${tidyNote(n.text)} [written BEFORE ${since!.label}: may be out of date]` : tidyNote(n.text), ago: noteAgo(n.up, now) }));
   return { notes, summary: mem.summary && !stale(mem.summary.at) ? mem.summary.text : '', story: mem.story?.text ?? '' };
 }
 

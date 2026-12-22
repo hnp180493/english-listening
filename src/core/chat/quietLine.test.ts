@@ -13,10 +13,10 @@ describe('the chat has been quiet for a while', () => {
     expect(quietLine(now - 5 * MIN, now)).toBeNull();
   });
 
-  it('says days of the game have passed once it has been a while, and more for longer', () => {
-    expect(quietLine(now - 30 * MIN, now)).toMatch(/^Some days/);
-    expect(quietLine(now - 5 * 60 * MIN, now)).toMatch(/^Many days/);
-    expect(quietLine(now - 3 * 24 * 60 * MIN, now)).toMatch(/^A very long time/);
+  it('counts the game days that have passed, on the clock of the story', () => {
+    expect(quietLine(now - 30 * MIN, now)).toMatch(/^A good while/);
+    expect(quietLine(now - 25 * 60 * MIN, now)).toMatch(/^1 game day has passed since/);
+    expect(quietLine(now - 3 * 24 * 60 * MIN, now)).toMatch(/^3 game days have passed since/);
   });
 
   it('tells the person that an earlier plan is past, and the prompt carries it', () => {

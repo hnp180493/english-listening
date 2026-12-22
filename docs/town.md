@@ -6211,3 +6211,25 @@ than a pixel is one even faint line; seams closer than about two to a pixel fade
 4 mm under the floor. Carpet and grass floors have no seams and stay in the shell. The pattern (rows of 0.24, planks of
 1.3 staggered 0.53 a row; boards 0.36; tiles `tile`) is the one the quads had; `floorSeams.test.ts` checks the pieces
 cover the floor and that the shader's seams sit on their edges.
+
+## 56. The game's own look (2026-12-22)
+
+Owner: "dựng thật hết tất cả đi", after picking the mixed proposal of docs/drafts/game-ui-research (`d-ghep`). The rules to follow are in docs/design-system.md "Giao diện game"; what changed on screen:
+
+- **Main screen (both worlds):** the learner's face in the badge, the errand as a paper card with the person's face, one honey button for what is near, a round map, a dock of three drawn buttons; name tags in the world are paper too (`engine/draw/overlay.ts`).
+- **Chơi:** one big suggestion, the games as coloured tiles, the rest as small drawn cells (`skin/PlayMenu.tsx`).
+- **Talks:** the one who speaks stands on the panel over the world, in the mood of the line. While a talk is on, the HUD's corners give way to its title and its X. The camera keeps the pair above the panel, or in the top third when the panel is full of words (`stageShell.ts`).
+- **Westbay's scenes and "Bắt chuyện"** use the same frame; the others in a scene are small faces at the panel's edge.
+- **Tiệm quà:** a picture for each gift. **Sổ tay:** a card per person, and a page of their own with their latest memory picture.
+- **Every other panel** (café, fishing, cases, farm, shifts, dispatch, house, wardrobe…) keeps its layout and wears the new colours and buttons.
+
+Seen only in headless Edge's pictures at 1600×900 and 390×844. Not seen by a person, nor on a phone; motion, sound and the feel of a press were not tried. Nhắn tin only changed colours. The free portraits were cut by a script: a few keep a thin rim of the old ground (hair of `cafe-date`, `odile`, `amira-hard`).
+
+### Those who join a talk stand with the two (2026-12-22)
+
+Owner, on the group scene of the ones dated at once: "cãi nhau mà sao lily nó toàn đứng xa vậy". Those who join (`joinTalk`)
+stand 0.55 from the host, and the sim's rule against standing inside a talk's speakers (`unstack`, `OVERLAP` 0.55) sent the
+nearest one off to a free tile a moment after they arrived; a walk could also be given up on the way. Those aside are now left
+out of that rule and of "no walking away from a talk", do not wait for each other, take up a walk that stopped, and are stood
+at their spot after `ASIDE_BY` 6 s at the latest. The spots are `engine/joinSpots.ts`; the test walks the scene at 60 places
+of the town (before: 98 of 240 checks off by up to ~1.5 tiles; now none by more than 0.35). Not watched in 3D.

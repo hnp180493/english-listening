@@ -63,6 +63,8 @@ export interface TownPalette {
   firefly: string;
   /** Name tags (drawn on the canvas, over the picture). */
   tagBg: string;
+  /** The solid edge under a name tag. */
+  tagEdge: string;
   tagText: string;
   tagMuted: string;
   hover: string;
@@ -97,9 +99,10 @@ const DAY: TownPalette = {
   glow: 'rgba(255,214,120,0)',
   lampOn: '#fff6d6',
   firefly: 'rgba(0,0,0,0)',
-  tagBg: 'rgba(255,255,255,0.92)',
-  tagText: '#2b2f45',
-  tagMuted: '#5b6178',
+  tagBg: '#fdf1dc',
+  tagEdge: '#c9a877',
+  tagText: '#3d281f',
+  tagMuted: '#75553f',
   hover: 'rgba(255,255,255,0.45)',
 };
 
@@ -117,9 +120,10 @@ const NIGHT: TownPalette = {
   glow: 'rgba(255,196,96,1)',
   lampOn: '#ffe9a8',
   firefly: 'rgba(214,255,150,1)',
-  tagBg: 'rgba(24,28,54,0.88)',
-  tagText: '#f3f4ff',
-  tagMuted: '#b8bedf',
+  tagBg: '#eedfc4',
+  tagEdge: '#8f7550',
+  tagText: '#3d281f',
+  tagMuted: '#6b4c37',
   hover: 'rgba(255,236,170,0.2)',
 };
 

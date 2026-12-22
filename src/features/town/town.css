@@ -1736,7 +1736,8 @@
   align-content: start;
   gap: var(--space-4);
   min-height: 0;
-  padding: 0 var(--space-5) var(--space-5);
+  --sheet-foot: var(--space-5);
+  padding: 0 var(--space-5) var(--sheet-foot);
   overflow-y: auto;
   overflow-x: hidden;
   /* (the scrollbar's room kept from the start, as .town-talk: a decoded line never rewraps under it) */
@@ -2093,7 +2094,8 @@
     padding-left: var(--space-4);
   }
   .town-build-body {
-    padding: 0 var(--space-4) var(--space-4);
+    --sheet-foot: var(--space-4);
+    padding: 0 var(--space-4) var(--sheet-foot);
   }
   .town-stage.is-building .town-hud-btns > :not(.town-hud-build) {
     display: none;

@@ -15,6 +15,8 @@ export interface Feeling {
   mend: boolean;
   /** Still a little cool, and it turns nobody away in town: the days after a date that went badly (docs/mood.md §5). */
   cool?: true;
+  /** They already told the learner to their face what is wrong (the group scene): nothing left to come out with. */
+  told?: true;
 }
 
 /** Why, in English, from the person's side ("{you}" the learner, "{other}" the third person). */
@@ -30,7 +32,7 @@ const BECAUSE: Readonly<Record<MoodWhy, string>> = {
   'jealous-gift': '{you} gave {other} a present',
   'jealous-outing': '{you} went out with {other}',
   'jealous-two': '{you} is seeing {other} too, and you half know it',
-  confronted: 'you found out, with {you} standing there, that you were not the only one',
+  confronted: 'you found out that {you} was dating somebody else at the same time, and you told them so to their face',
   texts: 'of what {you} wrote to you in this chat',
   'left-by-you': '{you} broke up with you',
   'left-by-them': 'it ended between you two',
@@ -70,7 +72,7 @@ export function feelingOf(m: PersonMood, who: string, you: string, nameOf: (who:
     .replaceAll('{you}', you)
     .replaceAll('{other}', (m.other && nameOf(m.other)) || 'somebody else')
     .replaceAll('{days}', String(m.days ?? 'some'));
-  return { mood: m.mood, strength: m.strength, because, temper: temperOf(who), mend: mendable(m), ...(m.why === 'bad-date' && m.strength === 1 ? { cool: true as const } : {}) };
+  return { mood: m.mood, strength: m.strength, because, temper: temperOf(who), mend: mendable(m), ...(m.why === 'bad-date' && m.strength === 1 ? { cool: true as const } : {}), ...(m.why === 'confronted' ? { told: true as const } : {}) };
 }
 
 /** Feeling good about the learner NOW: the model must not keep yesterday's sulk going out of the chat's old texts. */
@@ -178,7 +180,7 @@ export function feelingLines(f: Feeling | undefined, you: string, answer: boolea
     `HOW YOU FEEL ABOUT ${you.toUpperCase()} RIGHT NOW (true; it comes from what really happened, in town or in this chat):`,
     `- You are ${LEVEL[f.strength]} ${WORD[f.mood]}, because ${f.because}. Start from there: it is in ${face ? 'what you say now' : 'this text'} too, whatever they ${face ? 'talk' : 'write'} about. Do not announce it and do not explain it unless they ask.`,
     ...(f.cool ? [`- ${looks}: a bit shorter and quieter than usual, still kind.`] : style ? [`- ${looks}: ${style} This goes before the general style below.${answer ? '' : ' Now you send just ONE text, on one line.'}`] : []),
-    ...(cross || f.mood === 'heartbroken' ? [`- ${TEMPER_LINE[f.temper]}`] : []),
+    ...(cross || f.mood === 'heartbroken' ? [`- ${f.told ? 'You have already said to their face what is wrong. What is left is the hurt, not a secret.' : TEMPER_LINE[f.temper]}`] : []),
     // made up in town after a cold stretch of texts: the history above still reads hurt, the feeling is what is true
     // (owner, 2026-12-18: made up with Zoe in the street, her next text still said "I'm still hurt about last night")
     ...(WARM_NOW.has(f.mood) && !face ? [`- If your last texts above read cold or hurt, that is OVER: you two settled it in person since those texts were sent. Answer from how you feel NOW, warm, and do not bring the old quarrel back up on your own.`] : []),
