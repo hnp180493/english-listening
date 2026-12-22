@@ -153,7 +153,7 @@ const romanceClinicMeaning: Record<string, string> = {
   'Em đã giận anh. Nhưng anh nói đúng. Vì thế em mới giận.': 'You made me furious the other night, because what you said was true.',
   'Anh đến rồi. Em đứng đây hai mươi phút rồi.': 'I\'m so glad to see you. I\'ve been stuck at this gate for ages.',
   'Đây là vườn của ông Walsh à?': 'Did the old man grow his fruit here?',
-  'Giờ là của bà ấy. Em biết nói gì với bà đây?': 'His widow owns it today, and I can\'t find a single word for her.',
+  'Giờ là của vợ ông ấy. Em biết nói gì với bà đây?': 'His widow owns it today, and I can\'t find a single word for her.',
   'Cửa mở. Một bà cụ nhìn cái giỏ, nhìn Kim, rồi ôm chầm lấy cô. "Cô là người ông ấy để dành quả ngọt nhất."': 'The door opens. An old woman looks at the basket, looks at Kim, and throws her arms around her. "You\'re the one he saved the sweetest apple for."',
   'Cháu xin lỗi. Đáng lẽ cháu phải đến từ lâu rồi.': 'Please forgive me. It was wrong to stay away for years.',
   'Kim khóc trên vai bà cụ, khóc cho ông Walsh, cho bà Hall, cho tất cả. Lần đầu tiên.': 'Kim cries on the old woman\'s shoulder, for Mr. Walsh, for Mrs. Hall, for all of them. For the first time.',

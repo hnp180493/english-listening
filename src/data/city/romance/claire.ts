@@ -528,7 +528,7 @@ export const SUITOR: Suitor = {
         { who: 'them', en: "And you're getting off it. On a Sunday. With no honey.", vi: 'Còn em thì đang xuống xe. Vào Chủ nhật. Mà không mang mật ong.', mood: 'surprised' },
         { who: 'other', as: 'school', en: "I couldn't wait. I brought you this. I've kept it twenty years.", vi: 'Em không đợi được. Em mang cho chị cái này. Em giữ nó hai mươi năm rồi.' },
         { who: 'narr', vi: 'Trong phong bì là mười một trang giấy kẻ ô, chữ trẻ con, kín mực đỏ đã phai. Claire đứng yên.', cg: 'claire-cg-two-envelopes' },
-        { who: 'other', as: 'school', en: 'Cut the rain, keep page ninety, the rest is good. That is all?', vi: 'Cắt bớt cơn mưa, giữ trang chín mươi, phần còn lại hay. Chỉ có vậy thôi à?' },
+        { who: 'other', as: 'school', en: 'Cut the rain, keep page ninety, the rest is good. That\'s all?', vi: 'Cắt bớt cơn mưa, giữ trang chín mươi, phần còn lại hay. Chỉ có vậy thôi à?' },
         { who: 'them', en: "That's all. I'm circling good.", vi: 'Chỉ vậy thôi. Chị khoanh chữ hay.', mood: 'moved' },
       ],
       choice: {

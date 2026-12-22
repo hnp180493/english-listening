@@ -368,7 +368,7 @@ export const AFFECTION_OWN: Readonly<Record<string, OwnAffection>> = {
     kiss: ["I'd say it needs no editing. ...Maybe a second read.", 'Em bảo là không cần chỉnh sửa. ...Có lẽ đọc lại lần hai.'],
     hands: ["Hold my hand like a manuscript. Carefully. And don't lose me.", 'Nắm tay em như một bản thảo. Cẩn thận. Và đừng làm mất.'],
     lean: ["Quiet. I'm reading you. It's a very good page.", 'Im nào. Em đang đọc anh. Một trang rất hay.'],
-    lift: ["Put me down this instant! ...I'll mark that as a draw.", 'Thả em xuống ngay! ...Em coi như hòa.'],
+    lift: ["Put me down this instant! ...I'll call that a draw.", 'Thả em xuống ngay! ...Em coi như hòa.'],
     five: ['Published! Well. Almost. Well done.', 'Xuất bản rồi! À, gần như vậy. Làm tốt lắm.'],
     apart: ["Your notes are in a box in my head. Taped shut. Leave it.", "Ghi chú của anh nằm trong một cái hộp trong đầu em. Dán kín rồi. Để yên."],
     filing: ["The final draft is in. You can't edit it now.", 'Bản cuối đã nộp. Giờ anh không sửa được nữa.'],
