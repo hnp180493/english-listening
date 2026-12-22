@@ -106,4 +106,14 @@ describe('a fix is the whole message, explained, never worse', () => {
     expect(s).toContain('never change anything you do not list');
     expect(s).toContain('"what wrong" → "what\'s wrong"');
   });
+
+  // owner 2026-12-21: "i know nothing about your parents" was shown as a mistake, the comma splice was missed
+  it('tells the model that a different correct wording is at most a suggestion and a comma splice is one', () => {
+    const ctx = { who: 'park', name: 'Lily', persona: 'x', hearts: 3, relation: 'none', kids: [], known: [], remembers: [], recent: [], when: 'Saturday evening', player: { name: 'Nam', gender: null } } as unknown as ChatContext;
+    const s = chatSystem(ctx);
+    expect(s).toContain('"error" only when a teacher would mark it wrong');
+    expect(s).toContain('never "error" ("I know nothing about…" / "I don\'t know anything about…")');
+    expect(s).toContain('comma splice');
+    expect(s).toContain('for a "style" one say it is already correct');
+  });
 });

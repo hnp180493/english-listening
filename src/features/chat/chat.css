@@ -369,6 +369,10 @@ button.chat-react::after {
   position: absolute;
   inset: -12px;
 }
+.chat-dot.is-suggest {
+  /* only a suggestion, not an error (docs/chat.md §3) */
+  background: var(--suggest);
+}
 .chat-dot.is-open {
   background: var(--accent);
 }
@@ -412,6 +416,16 @@ button.chat-react::after {
   flex-direction: column;
   gap: 2px;
   overflow-wrap: anywhere;
+}
+.chat-fix.is-suggest .chat-fix-head,
+.chat-fix.is-suggest .chat-fix-text strong,
+.chat-fix-tag {
+  color: var(--suggest);
+}
+.chat-fix-tag {
+  margin-right: var(--space-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
 .chat-fix-list s {
   color: var(--text-muted);
@@ -882,4 +896,49 @@ button.chat-react::after {
 .chat-voice-switch-text {
   display: grid;
   gap: 2px;
+}
+/* Long press to copy (phones, ./longPress.ts). A touch screen does not select a message's text (the press copies it
+   instead) nor show the browser's own long-press bubble over it; with a mouse, text is selected as usual. */
+@media (pointer: coarse) {
+  .chat-log [data-copy] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+.chat-log [data-copy].is-held {
+  box-shadow: 0 0 0 2px var(--accent);
+  transition: box-shadow var(--dur) var(--ease);
+}
+.chat-copied {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  z-index: 2;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: chat-copied-in var(--dur) var(--ease);
+}
+.chat-copied.is-failed {
+  color: var(--text-subtle);
+}
+@keyframes chat-copied-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-copied {
+    animation: none;
+  }
 }

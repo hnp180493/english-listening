@@ -77,6 +77,14 @@ const chat: Record<string, string> = {
   '{} đang ghi âm': '{0} is recording',
   'Nghe tin thoại của {}': 'Play {0}\'s voice message',
   'Máy này không phát được tiếng, nên hiện chữ luôn.': 'No sound could be played here, so the text is shown.',
+  'Lỗi không hiện giữa cuộc trò chuyện. Tin có lỗi sẽ có một chấm cam nhỏ; tin không sai nhưng có thể viết tự nhiên hơn có chấm hồng: bấm vào để xem. Câu có lỗi thật vào mục Câu trong game để bạn viết lại (tối đa 4 câu mỗi ngày).': 'Mistakes are never shown in the middle of the chat. A message with a mistake gets a small orange dot; one that is not wrong but could sound more natural gets a pink dot: tap it to see. Sentences with real mistakes go to Sentences in the game for you to rewrite (at most 4 a day).',
+  'Xem gợi ý cho câu tự nhiên hơn': 'See a suggestion to sound more natural',
+  'Xem lỗi cần sửa': 'See the mistake to fix',
+  'Gợi ý, câu này không sai': 'A suggestion: this sentence isn\'t wrong',
+  'Lỗi cần sửa': 'Mistake to fix',
+  'Bỏ gợi ý này': 'Drop this suggestion',
+  'Đã chép tin nhắn': 'Message copied',
+  'Không chép được': 'Couldn\'t copy',
 };
 
 export default chat;
