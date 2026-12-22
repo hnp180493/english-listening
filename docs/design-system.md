@@ -131,7 +131,7 @@ Only these four weights exist (no 650, 800).
 
 ## 2. Icons
 
-**No emoji as icons, anywhere** (nav, headers, buttons, tiles, status). Use [lucide-react](https://lucide.dev/icons) SVG icons.
+**No emoji as icons, anywhere** (nav, headers, buttons, tiles, status; the six reactions of Nhắn tin are chat content, docs/chat.md §14). Use [lucide-react](https://lucide.dev/icons) SVG icons.
 
 ```tsx
 import { Mic, Check } from 'lucide-react';

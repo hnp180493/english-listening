@@ -72,7 +72,7 @@ describe('sendChatMessage', () => {
     expect(shown.every((s) => !s.includes('@@') && !s.includes('{'))).toBe(true);
     // the key travels only in the request's header, never in the prompt
     expect(JSON.stringify(calls[0].body)).not.toContain(GEMINI_KEY);
-    expect(r.them.text).toBe('Aww, did Pip love it?');
+    expect(r.them?.text).toBe('Aww, did Pip love it?');
     expect(r.me.text).toBe('I go to park with Pip yesterday');
     const msgs = store.loadChatThreads().threads.park.msgs;
     expect(msgs.map((m) => m.from)).toEqual(['me', 'them']);
@@ -126,7 +126,7 @@ describe('sendChatMessage', () => {
     const calls = mockFetch(() => gemini('Haha, same! What are you up to?\n@@REVIEW@@\n{"mood": "happy", "review": {"mistakes": [{"wro'));
     const r = await send.sendChatMessage(ctx, 'I go to park');
     expect(calls).toHaveLength(1);
-    expect(r.them.text).toBe('Haha, same! What are you up to?');
+    expect(r.them?.text).toBe('Haha, same! What are you up to?');
     expect(r.me.review).toBeUndefined();
     expect(r.note).toBeNull();
     expect(store.loadChatThreads().threads.park.msgs).toHaveLength(2);
@@ -137,7 +137,7 @@ describe('sendChatMessage', () => {
     const calls = mockFetch(() => gemini('{"reply": "Haha, \\"same\\"! Pip says hi.", "mood": "happy", "review": {"mista'));
     const r = await send.sendChatMessage(ctx, 'I go to park');
     expect(calls).toHaveLength(1);
-    expect(r.them.text).toBe('Haha, "same"! Pip says hi.');
+    expect(r.them?.text).toBe('Haha, "same"! Pip says hi.');
     expect(r.me.review).toBeUndefined();
   });
 
@@ -170,5 +170,120 @@ describe('sendChatMessage', () => {
     for (let i = 0; i < 7; i++) if ((await send.sendChatMessage(ctx, 'I go to park with Pip yesterday')).enrolled) enrolled++;
     expect(enrolled).toBe(4);
     expect(Object.keys(review.readReviewStore().cards).filter((k) => k.startsWith('write:'))).toHaveLength(4);
+  });
+
+  // ── reactions and endings (docs/chat.md §14)
+  const full = (over: Record<string, unknown>) =>
+    geminiStream(JSON.stringify({ reaction: 'none', reply: '', mood: 'happy', forgive: 'no', review: { mistakes: [], fixed: '' }, memory: { notes: [], summary: '', story: '' }, photo: '', ...over }));
+  const told = (call: { body: unknown }) => (call.body as { systemInstruction: { parts: { text: string }[] } }).systemInstruction.parts[0].text;
+
+  // (a clock that moves on: two sends in one millisecond would be sorted by their random ids)
+  let tick = Date.now();
+  const now = () => (tick += 1000);
+
+  it('a reaction and a text: the reaction is on the learner\'s message, told before the text is whole, never in it', async () => {
+    const { send, store } = await load();
+    const calls = mockFetch(() => full({ reaction: 'laugh', reply: 'Stop it, Pip heard you.' }));
+    const seen: string[] = [];
+    const r = await send.sendChatMessage(ctx, 'Pip is my boss now', { onReply: (s) => seen.push(s), onReaction: (x) => seen.push('=' + x), onNoText: () => seen.push('!') });
+    expect(calls).toHaveLength(1);
+    expect(seen[0]).toBe('=laugh');
+    expect(seen).not.toContain('!');
+    expect(seen.slice(1).every((s) => 'Stop it, Pip heard you.'.startsWith(s))).toBe(true);
+    expect(r.me).toMatchObject({ react: { r: 'laugh' } });
+    expect(r.me.ended).toBeUndefined();
+    expect(store.loadChatThreads().threads.park.msgs.map((m) => [m.from, m.react?.r])).toEqual([['me', 'laugh'], ['them', undefined]]);
+  });
+
+  it('a goodbye answered with a reaction only: one request, no bubble, and the review, the card, the memory still kept', async () => {
+    const { send, store, review } = await load();
+    mockFetch(() => full({ reply: 'Pip says hi.' }));
+    await send.sendChatMessage(ctx, 'hello Pip', { now });
+    const calls = mockFetch(() =>
+      full({
+        reaction: 'heart',
+        review: { mistakes: [{ wrong: 'i have to back to work now', right: 'I have to get back to work now', cat: 'missing-word', kind: 'error', why: 'x' }], fixed: 'Okay, I have to get back to work now, see you and Pip later' },
+        memory: { notes: [{ ref: '', kind: 'fact', text: 'works late these days', weight: 1 }], summary: 'Nam went back to work.', story: '' },
+      }),
+    );
+    const seen: string[] = [];
+    const r = await send.sendChatMessage(ctx, 'okay, i have to back to work now, see you and Pip later', { now, onReply: (s) => seen.push(s), onReaction: (x) => seen.push('=' + x), onNoText: () => seen.push('!') });
+    expect(calls).toHaveLength(1);
+    expect(seen).toEqual(['=heart', '!']);
+    expect(told(calls[0])).toContain('NAM IS SAYING GOODBYE');
+    expect(r).toMatchObject({ them: null, parts: [], enrolled: true, me: { ended: 'happy', react: { r: 'heart' } } });
+    expect(store.loadChatThreads().threads.park.msgs.map((m) => m.from)).toEqual(['me', 'them', 'me']);
+    expect(store.loadWritingNotes().notes.map((n) => n.id)).toEqual([r.me.id]);
+    expect(Object.keys(review.readReviewStore().cards)).toContain(`write:${r.me.id}`);
+    expect(store.loadChatMemory().people.park.summary?.text).toBe('Nam went back to work.');
+    // the next message is a turn of its own: the emoji stands as theirs between the two
+    await send.sendChatMessage(ctx, 'morning!', { now });
+    const sent = (calls[1].body as { contents: { role: string; parts: { text: string }[] }[] }).contents;
+    expect(sent.slice(-3).map((c) => c.parts[0].text)).toEqual(['okay, i have to back to work now, see you and Pip later', '❤️', 'morning!']);
+    expect(told(calls[1])).toContain('You put ❤️ (heart) on their "okay, i have to back');
+  });
+
+  it('no text to a question, an apology or a first message is not usable: said as an error, not asked again, nothing stored', async () => {
+    const { send, store } = await load();
+    const calls = mockFetch(() => full({ reaction: 'heart' }));
+    await expect(send.sendChatMessage(ctx, 'good night')).rejects.toThrow(send.CHAT_UNUSABLE);
+    expect(store.loadChatThreads().threads).toEqual({});
+    store.appendMessages('park', [{ id: 'aaa-1', at: 5, from: 'them', text: 'Hey' }]);
+    const silent = vi.fn();
+    for (const t of ['good night, are you okay?', "i'm sorry i was late, good night"]) await expect(send.sendChatMessage(ctx, t, { onNoText: silent })).rejects.toThrow(send.CHAT_UNUSABLE);
+    expect(silent).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(3);
+    expect(told(calls[1])).toContain('THIS MESSAGE NEEDS WORDS');
+    expect(store.loadChatThreads().threads.park.msgs).toHaveLength(1);
+  });
+
+  it('left on read: only when they are cross; the face they had still counts as an angry answer', async () => {
+    const { send, store } = await load();
+    const { textAnger } = await import('./upset');
+    store.appendMessages('park', [{ id: 'aaa-1', at: 5, from: 'them', text: 'Hey' }]);
+    mockFetch(() => full({ mood: 'angry' }));
+    const cross: ChatContext = { ...ctx, feeling: { mood: 'angry', strength: 2, because: 'Nam forgot you', temper: 'quiet', mend: true } };
+    // (from somebody who is not cross, a goodbye with "none" is a 👍, never an error, shown at once)
+    const seen: string[] = [];
+    const calm = await send.sendChatMessage(ctx, 'ok bye', { now, onReaction: (x) => seen.push(x), onNoText: () => seen.push('!') });
+    expect(calm).toMatchObject({ them: null, me: { react: { r: 'like' } } });
+    expect(seen).toEqual(['like', '!']);
+    await expect(send.sendChatMessage(ctx, 'I went to the park')).rejects.toThrow(send.CHAT_UNUSABLE);
+    const r = await send.sendChatMessage(cross, 'ok bye', { now });
+    expect(r).toMatchObject({ them: null, me: { ended: 'angry' } });
+    expect(r.me.react).toBeUndefined();
+    expect(textAnger(store.loadChatThreads(), 'park', r.at + 1).strength).toBe(3);
+    // their silence is told with the next message, which joins the unanswered one in the conversation
+    const calls = mockFetch(() => full({ reply: 'What.', mood: 'angry' }));
+    await send.sendChatMessage(cross, 'hey there', { now });
+    expect(told(calls[0])).toContain('You read their "ok bye" and did not answer it');
+    expect(told(calls[0])).not.toContain('leave it read');
+  });
+
+  it('a learner reaction sends nothing by itself; the next message tells it', async () => {
+    const { send, store } = await load();
+    const calls = mockFetch(() => full({ reply: 'Pip is asleep on my feet.' }));
+    const r = await send.sendChatMessage(ctx, 'how is Pip?', { now });
+    expect(store.reactTo('park', r.them!.id, 'heart', r.at + 5)).toBe(true);
+    expect(store.reactTo('park', r.me.id, 'heart', r.at + 5)).toBe(false);
+    await Promise.resolve();
+    expect(calls).toHaveLength(1);
+    await send.sendChatMessage(ctx, 'cute', { now });
+    expect(calls).toHaveLength(2);
+    expect(told(calls[1])).toContain('Nam put ❤️ (heart) on your text "Pip is asleep on my feet.", since their last message.');
+    // once: not again with the message after that
+    await send.sendChatMessage(ctx, 'so cute', { now });
+    expect(told(calls[2])).not.toContain('Nam put');
+  });
+
+  it('making up can end in a reaction alone; an apology itself always gets words', async () => {
+    const { send, store } = await load();
+    store.appendMessages('park', [{ id: 'aaa-1', at: 5, from: 'them', text: 'You forgot me.' }, { id: 'aaa-2', at: tick, from: 'me', text: 'I am sorry I forgot you' }]);
+    const calls = mockFetch(() => full({ reaction: 'heart', forgive: 'yes', mood: 'relieved' }));
+    const upset = { strength: 2, since: tick - 1000 };
+    await expect(send.sendChatMessage(ctx, 'I am so sorry I left you waiting in the rain', { now, upset })).rejects.toThrow(send.CHAT_UNUSABLE);
+    const r = await send.sendChatMessage(ctx, 'it was not okay and I will be there next time, good night', { now, upset });
+    expect(r).toMatchObject({ them: null, mend: 'ok', me: { ended: 'relieved', react: { r: 'heart' } } });
+    expect(calls).toHaveLength(2);
   });
 });

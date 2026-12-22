@@ -131,7 +131,7 @@ kinds of errors, how many sentences go to Câu trong game, and the hedge ("Vài 
   `THREAD_MAX` (60) messages per person; the learner's message carries its review. Synced so a chat goes on from another
   machine and the person remembers it there. Merge: per person the later `cleared` ("Xóa đoạn chat": a time, so the
   delete reaches every machine without per-message tombstones; messages at or before it are dropped), messages a union
-  by id (never edited; a clash of two copies: the JSON that sorts last), the newest 60. Commutative, idempotent,
+  by id (the words never edited; a clash of two copies: the JSON that sorts last; the reaction on it by its own time, §14), the newest 60. Commutative, idempotent,
   associative.
 - **`writing-notes`** (`core/chat/notes.ts`): `{ version: 1, notes: [{ id, at, who, text, fixed, mistakes, gone? }] }`,
   one per message the AI found something in (its id is the message's). "Bỏ lỗi này" / "AI sai, bỏ lỗi này" set `gone`:
@@ -236,7 +236,7 @@ Owner: "cái chat phải giống ở tất cả provider chứ ko phải thằng
 - 2026-12-15 (owner: "prompt có dùng chung không mà bug tùm lum vậy, cứ đổi model là bug", then "sao không giải
   quyết trong 1 request"): the prompt was one for every provider, but the answer's shape (reply + `@@REVIEW@@` + JSON)
   was kept by the prompt alone, and Claude Haiku 5.5 answered bare (no review, no dots, no mood). An answer is now ONE
-  JSON object in the provider's own JSON mode (`CHAT_SCHEMA`: reply, mood, review, memory, photo; every key required so
+  JSON object in the provider's own JSON mode (`CHAT_SCHEMA`: reaction (§14, since 2026-12-22), reply, mood, review, memory, photo; every key required so
   OpenAI strict mode holds the order), still one request: the reply comes first and streams as it is written
   (`streamedReply` reads the half-written string). A free-text answer (a server that ignores JSON mode, older
   answers) is still read the old way (`splitTurn`). The text a partner writes first keeps the old plain shape.
@@ -407,3 +407,70 @@ Owner: "chat giờ thể hiện tâm trạng và nó ảnh hưởng đến cả 
 
 Tried with a local fake AI only (`scripts/mood-stories.mjs`): whether a real model plays a mood well and judges an apology fairly is
 not known.
+
+## 14. Reactions, and ending without a text (2026-12-22)
+
+Owner, after Lily answered "okay, i have to back to work now, see you and pip later" with two more bubbles that gave his words
+back: "làm giúp tao chức năng thả emotion cho tin nhắn, cả tao và AI đều có thể thả tim, like,... như messenger và tùy tình huống
+AI có thể kết thúc luôn cuộc trò chuyện mà không cần trả lời lại".
+
+**The set** (`core/chat/reactionKinds.ts`, small because the sync merge loads it with the first page; the rules in `reactions.ts`): heart ❤️, like 👍, laugh 😂, wow 😮, sad 😢, angry 😡, Messenger's six. Emoji, not icons:
+they are content of the chat, as in the bubbles (the design system's "no emoji as icons" is about the app's own controls; the button
+that opens the row is a lucide icon). A chip sits on the lower corner of the bubble.
+
+**The learner reacts:** a tap on a person's bubble opens the row (`features/chat/Reactions.tsx`; a long press still selects words to copy); with a mouse or
+the keyboard also the small button beside it (seen on hover and focus). Arrows move, Enter picks, Esc closes only the row. The one
+that is on takes it off. It is only stored: NO AI request. The next message's request tells it (`reactionLines`: "Nam put ❤️ on
+your text …, since their last message"), once, with the first message after it, and the person may pick it up or not.
+
+**The person reacts** in the same one request that writes the reply. The answer's JSON begins with a new required key:
+
+```
+{"reaction": "heart|like|laugh|wow|sad|angry|none", "reply": "…" or "", "mood": …, "forgive": …, "review": …, "memory": …, "photo": …}
+```
+
+- Before `reply`, so how to answer is decided first and the chip shows before the text (`streamedReaction`); "none", not "",
+  because Gemini refuses an empty name in an enum.
+- Never a text: a reaction the model writes INTO the message ("[reaction: heart]", "(reacts with ❤️)", "<reaction>…", a line
+  "Reaction: heart") is taken out, also half-written in the stream (`pullReactionTag`, `hideHalfTag`), and counts as the
+  reaction. Words in brackets that only begin like one ("(reaction to the movie, I guess)", "(React Native)") stay. A name nobody
+  knows, beside a text, is nothing. A reply that is only one of the six emoji is the reaction, except with a photo.
+
+**No text.** `wordlessFor` (code, not the model) says before the request how far they may go:
+
+| | when | allowed |
+| --- | --- | --- |
+| `no` | the message asks (also without a "?"), apologises, tells something heavy (a list of words), or is the first one ever | words; an empty reply is an error with "Thử lại", never asked again by itself; pressing it is a NEW request (the first one was paid for too) |
+| `react` | everything else | a reaction can be the whole answer |
+| `read` | as `react`, and they are angry / hurt / sulking / jealous / heartbroken at strength 2 or more, and did not leave the message before on read | also nothing: left on read |
+
+An empty reply with "none" to a goodbye, or with a reaction nobody knows, from somebody who is not cross is shown as 👍
+(`noTextAnswer`), not as an error and not as a bare "Đã xem"; to any other message "none" and no text is an error.
+
+The prompt has the general rules (no last word needed, never a goodbye given back in the learner's words, one text at most when a
+talk closes), and its very last lines speak about THIS message: "needs words", or, when `closingOf` finds a goodbye or a last
+"ok / thanks / haha", that a reaction with an empty reply is best. `closingOf` looks only at the LAST clause ("i have to
+go home because my mom is sick" is no goodbye), and an "ok" / "yes" that answers a question of theirs is no last word. Questions are
+found clause by clause, commas too, with a name or a pet name first and with words left out ("you okay", "want to go out tonight").
+All of these are simple English patterns: they will miss some.
+
+What is stored: the learner's message gets `react` and `ended` (the face they had); no message of theirs. `ended` keeps all that
+followed from a reply: the mood of the texts reads it as an answer (`upset.ts theirTurns`), the header and the list show that face.
+The review, the writing note and its card, the memory, `forgive` and the partner's schedule run as with a text. The next request
+shows the emoji as their turn (so two messages of the learner are not read as one); after a silence the prompt says it.
+
+On the screen: as soon as the stream says no text follows, the dots go and the chip is there, before the review has come. "Đã xem"
+stands under the learner's last message only when they gave neither text nor reaction: without it a silence looks like a lost
+answer. The chip has a label ("Lily đã thả tim").
+
+**Stored and merged:** `ChatMsg.react = { r, at }`, one per message (only the other side reacts). Taken off = `r: ''` with its time, so a merge
+does not bring it back; a change is always later than what it replaces, whatever the machine's clock says. Merge: the later `at`,
+the same time by name; `ended` from whichever copy has it. Old threads have neither field. "Xóa đoạn chat" drops the reactions
+with their messages.
+
+**No game numbers:** a reaction gives no hearts, points or mood by itself.
+
+**Not tried:** a real model. Whether it stops at the right moments, reacts too often, or still gives a goodbye back is unknown until
+the owner chats; code guarantees only that a question, an apology or a heavy message it recognises is never left without words, not that
+an echo is impossible. Tested with unit tests and a local fake AI in headless Edge (375px, Vietnamese / English, light / dark, the
+keyboard on a desktop); no real phone, no other emoji font than Windows'.

@@ -3,9 +3,11 @@
 // bounded window sent to the model.
 //
 // Merge: per person the later "Xóa đoạn chat" time wins (every message at or before it is dropped); messages are a
-// union by id (a message never changes; two different copies of one id: the one whose JSON sorts last), sorted by
-// time then id, and only the newest THREAD_MAX are kept. Commutative, idempotent, associative.
+// union by id (what was written never changes; two different copies of one id: the one whose JSON sorts last; its
+// reaction apart from that, the later change wins, a reaction taken off included), sorted by time then id, and only the
+// newest THREAD_MAX are kept. Commutative, idempotent, associative.
 
+import { isReaction, type MsgReaction, type Reaction } from './reactionKinds';
 import { CHAT_MOODS, MISTAKE_CATS, type ChatMistake, type ChatMood, type ChatMsg, type ChatThread, type ChatThreads, type MessageReview, type MistakeCat } from './types';
 
 /** Messages kept per person (both sides). */
@@ -92,24 +94,39 @@ export function parseMsg(raw: unknown): ChatMsg | null {
   if (raw.from === 'me') {
     const review = parseReview(raw.review);
     if (review) msg.review = review;
+    if ((CHAT_MOODS as readonly string[]).includes(raw.ended as string)) msg.ended = raw.ended as ChatMood;
   }
+  if (isObj(raw.react) && (raw.react.r === '' || isReaction(raw.react.r)) && stamp(raw.react.at)) msg.react = { r: raw.react.r, at: stamp(raw.react.at) };
   return msg;
 }
 
 const order = (a: ChatMsg, b: ChatMsg) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-/** Union of messages by id (the copy whose JSON sorts last on a clash), after `cleared`, the newest THREAD_MAX. */
+const later = (a: MsgReaction | undefined, b: MsgReaction | undefined): MsgReaction | undefined => (!a ? b : !b ? a : a.at !== b.at ? (a.at > b.at ? a : b) : a.r >= b.r ? a : b);
+
+/**
+ * Two copies of one message, each part by its own rule (so the merge keeps its laws): the words by JSON order, the reaction
+ * by its time (the same time: the name that sorts last), "ended without a text" kept from whichever has it.
+ */
+function mergeMsg(a: ChatMsg, b: ChatMsg): ChatMsg {
+  const { react: ra, ended: ea, ...x } = a;
+  const { react: rb, ended: eb, ...y } = b;
+  const react = later(ra, rb);
+  const ended = (ea ?? '') >= (eb ?? '') ? ea : eb;
+  return { ...(JSON.stringify(x) >= JSON.stringify(y) ? x : y), ...(ended ? { ended } : {}), ...(react ? { react } : {}) };
+}
+
+/** Union of messages by id (two copies: mergeMsg), after `cleared`, the newest THREAD_MAX. */
 function unite(lists: readonly (readonly ChatMsg[])[], cleared: number): ChatMsg[] {
-  const byId = new Map<string, { msg: ChatMsg; json: string }>();
+  const byId = new Map<string, ChatMsg>();
   for (const list of lists) {
     for (const msg of list) {
       if (msg.at <= cleared) continue;
-      const json = JSON.stringify(msg);
       const cur = byId.get(msg.id);
-      if (!cur || json > cur.json) byId.set(msg.id, { msg, json });
+      byId.set(msg.id, cur ? mergeMsg(cur, msg) : msg);
     }
   }
-  return [...byId.values()].map((x) => x.msg).sort(order).slice(-THREAD_MAX);
+  return [...byId.values()].sort(order).slice(-THREAD_MAX);
 }
 
 export function parseThread(raw: unknown): ChatThread {
@@ -154,6 +171,20 @@ export function withMessages(t: ChatThreads, who: string, msgs: readonly ChatMsg
   if (!validWho(who)) return t;
   const cur = threadOf(t, who);
   return { version: 1, threads: { ...t.threads, [who]: { msgs: unite([cur.msgs, msgs], cur.cleared), cleared: cur.cleared } } };
+}
+
+/**
+ * The learner's reaction on one of the person's messages: the same one again takes it off (`''`, kept with its time). Always
+ * later than what it replaces, whatever this machine's clock says.
+ */
+export function withReaction(t: ChatThreads, who: string, id: string, r: Reaction | '', now: number): ChatThreads {
+  const cur = threadOf(t, who);
+  const old = cur.msgs.find((m) => m.id === id && m.from === 'them');
+  const had = old?.react?.r ?? '';
+  const next = r === had ? '' : r;
+  if (!old || next === had) return t;
+  const react: MsgReaction = { r: next, at: Math.max(Math.floor(now), (old.react?.at ?? 0) + 1) };
+  return { version: 1, threads: { ...t.threads, [who]: { ...cur, msgs: cur.msgs.map((m) => (m === old ? { ...m, react } : m)) } } };
 }
 
 /** "Xóa đoạn chat": everything said with this person until `now` goes, here and on the other machines. */

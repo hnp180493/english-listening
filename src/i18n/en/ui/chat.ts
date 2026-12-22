@@ -61,6 +61,14 @@ const chat: Record<string, string> = {
   'Nói bằng micro': 'Speak into the mic',
   'Nói bằng micro (tiếng Anh)': 'Speak into the mic (in English)',
   'Trình duyệt này không nhận dạng giọng nói được. Hãy dùng Chrome hoặc Edge, hoặc gõ bằng tay.': 'This browser can\'t recognize speech. Use Chrome or Edge, or type it.',
+  '{} đã thả {}': '{0} reacted with {1}',
+  'Thả cảm xúc cho tin của {}': 'React to {0}\'s message',
+  'Thả cảm xúc': 'React',
+  'tim': 'a heart',
+  'mặt buồn': 'a sad face',
+  'mặt giận': 'an angry face',
+  'Bạn đã thả {}. Bấm để đổi hoặc bỏ.': 'You reacted with {0}. Press to change or remove it.',
+  'Thả {}': 'React with {0}',
 };
 
 export default chat;

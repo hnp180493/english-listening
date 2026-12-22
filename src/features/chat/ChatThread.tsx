@@ -2,14 +2,15 @@
 // "Gửi" is ONE AI request (core/chat/send.ts); nothing is sent by itself. The learner's bubble gets a small dot when
 // the AI noticed something; the dot opens "Câu tự nhiên hơn" under it. No red marks, no interruption.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, BookHeart, Mic, SendHorizontal, Square, Trash2, Volume2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { ArrowLeft, BookHeart, Mic, SendHorizontal, SmilePlus, Square, Trash2, Volume2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { isAiError, type AiErrorCode } from '../../core/ai';
 import { changedWords } from '../../core/chat/diff';
 import { reviewMatters } from '../../core/chat/notes';
 import { CHAT_UNUSABLE, sendChatMessage } from '../../core/chat/send';
-import { clearChat, dismissWritingNote, useChatThreads, useWritingNotes } from '../../core/chat/store';
+import type { Reaction } from '../../core/chat/reactions';
+import { clearChat, dismissWritingNote, reactTo, useChatThreads, useWritingNotes } from '../../core/chat/store';
 import { MESSAGE_MAX, threadOf } from '../../core/chat/threads';
 import type { ChatMsg, MistakeCat } from '../../core/chat/types';
 import { cityVoice } from '../../core/town/cityVoices';
@@ -35,6 +36,7 @@ import { markThreadSeen } from '../../core/chat/pings';
 import { chatPhotosOn, takePhoto } from './takePhoto';
 import { canChatWith } from './access';
 import MemoryView from './MemoryView';
+import { MyReaction, ReactionPicker, TheirReaction } from './Reactions';
 import { useSpeakIn } from './speakIn';
 import { tl, tr } from '../../i18n';
 
@@ -54,6 +56,9 @@ interface Pending {
   text: string;
   /** Their reply so far, as it streams in ('' until the first word: the typing dots). */
   live: string;
+  /** The reaction they put on it, and that no text follows it, as soon as the stream says so. */
+  react?: Reaction;
+  quiet?: boolean;
   error?: { message: string; code?: AiErrorCode };
   /** The turn is stored (its texts' ids); the bubbles type out the rest before the stored messages take over. */
   done?: readonly string[];
@@ -74,6 +79,8 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   /** Admin only (owner 2026-12-19): what the last apology came to, under their answer. */
   const [mended, setMended] = useState<'ok' | 'soft' | null>(null);
   const [openDot, setOpenDot] = useState<string | null>(null);
+  /** The message whose reaction picker is open. */
+  const [picking, setPicking] = useState<string | null>(null);
   // "Nhân vật nhớ gì về bạn" (./MemoryView) in place of the messages
   const [showMemory, setShowMemory] = useState(false);
   const [visit, setVisit] = useState<ChatVisit>(() => ({ who, sent: 0, noted: 0, enrolled: 0, cats: {} }));
@@ -83,7 +90,9 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   const fromBottom = useRef(0);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const busy = !!pending && !pending.error;
-  const lastMood = [...msgs].reverse().find((m) => m.from === 'them')?.mood ?? 'neutral';
+  // (a message they answered with no text carries their face itself)
+  const lastTurn = [...msgs].reverse().find((m) => m.from === 'them' || m.ended);
+  const lastMood = lastTurn?.ended ?? lastTurn?.mood ?? 'neutral';
   // how they feel about the learner (docs/mood.md): the line under the name, the large faces where it changed
   const mood = useMood(who);
   const feels = moodLine(mood);
@@ -163,17 +172,21 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
     setDraft('');
     sendChatMessage(ctx, t, {
       ...(mendable(feeling) ? { upset: feeling } : {}),
-      onReply: (live) => setPending((p) => (p && !p.error ? { ...p, live } : p)) }).then(
+      onReply: (live) => setPending((p) => (p && !p.error ? { ...p, live } : p)),
+      onReaction: (react) => setPending((p) => (p && !p.error ? { ...p, react } : p)),
+      onNoText: () => setPending((p) => (p && !p.error ? { ...p, quiet: true } : p)),
+    }).then(
       (r) => {
         // the stored reply is shown by the typing bubble until it has typed it all (TypedText onDone)
-        setPending((p) => (p && !p.error ? { ...p, live: r.parts.map((m) => m.text).join('\n'), done: r.parts.map((m) => m.id) } : null));
+        // (no text: nothing to type, the stored message shows the reaction or "Đã xem")
+        setPending((p) => (p && !p.error && r.them ? { ...p, live: r.parts.map((m) => m.text).join('\n'), done: r.parts.map((m) => m.id) } : null));
         // they were cross and the learner's words did something: kept, and over everywhere when it was enough
         if (r.mend === 'ok' || r.mend === 'soft') {
-          setMended(sorryResult(who, r.mend, r.them.at + 1));
-          noteSorry(who, r.mend, r.them.at + 1);
+          setMended(sorryResult(who, r.mend, r.at + 1));
+          noteSorry(who, r.mend, r.at + 1);
         }
         // the reply came with a photo: one picture request now, still from this click on "Gửi"
-        if (r.them.photo) void takePhoto(r.them.id, who, name, r.them.photo.desc);
+        if (r.them?.photo) void takePhoto(r.them.id, who, name, r.them.photo.desc);
         setVisit((v) => {
           const cats = { ...v.cats };
           if (r.note) for (const c of new Set(r.note.mistakes.filter((m) => m.kind === 'error').map((m) => m.cat))) cats[c] = (cats[c] ?? 0) + 1;
@@ -207,7 +220,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
           <Icon icon={ArrowLeft} size={18} />
         </button>
         )}
-        <Portrait placeId={who as PlaceId} name={name} size={36} mood={busy && !pending?.done ? 'thinking' : calmFace(mood, lastMood)} />
+        <Portrait placeId={who as PlaceId} name={name} size={36} mood={busy && !pending?.done && !pending?.quiet ? 'thinking' : calmFace(mood, lastMood)} />
         <div className="chat-head-who">
           <h3 className="chat-head-name">{name}</h3>
         </div>
@@ -246,12 +259,9 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
           pending?.done?.includes(m.id) ? null : m.from === 'them' ? (
             <div key={m.id} className={'chat-row is-them' + (faces.has(m.id) ? ' has-face' : '')}>
               {faces.has(m.id) && <Portrait placeId={who as PlaceId} name={name} size={96} mood={plainFace(m.mood, who)} />}
-              <div className="chat-them-body">
-                <p className="chat-bubble" lang="en">
-                  {m.text}
-                </p>
+              <TheirBubble msg={m} name={name} picking={picking === m.id} log={logRef} onPicking={(on) => setPicking((p) => (on ? m.id : p === m.id ? null : p))} onReact={(r) => reactTo(who, m.id, r)}>
                 {m.photo && <ChatPhoto msg={m} who={who} name={name} />}
-              </div>
+              </TheirBubble>
               {/* one ▶ for an answer sent in pieces, at its last one: it says them all */}
               {!sameTurn(m, msgs[i + 1]) && (
                 <button type="button" className="btn btn-ghost btn-sm btn-icon chat-say" onClick={() => void speak(turnText(msgs, i), { mode: 'connected', voice })} aria-label={tl`Nghe ${name} nói`} title="Nghe">
@@ -260,15 +270,18 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
               )}
             </div>
           ) : (
-            <MyBubble key={m.id} msg={m} open={openDot === m.id} dismissed={gone.has(m.id)} onToggle={() => setOpenDot((o) => (o === m.id ? null : m.id))} />
+            <MyBubble key={m.id} msg={m} name={name} open={openDot === m.id} dismissed={gone.has(m.id)} onToggle={() => setOpenDot((o) => (o === m.id ? null : m.id))} />
           ),
         )}
+        {/* they read it and gave nothing back: said, or it would look as if the answer had got lost */}
+        {!pending && !!msgs[msgs.length - 1]?.ended && !msgs[msgs.length - 1].react?.r && <p className="chat-seen">Đã xem</p>}
         {pending && (
           <>
             {!pending.done && (
-            <div className="chat-row is-me">
+            <div className={'chat-row is-me' + (pending.react ? ' has-react' : '')}>
               <p className={'chat-bubble' + (pending.error ? ' is-failed' : '')} lang="en">
                 {pending.text}
+                {pending.react && <TheirReaction r={pending.react} name={name} />}
               </p>
             </div>
             )}
@@ -276,6 +289,8 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
               <div className="chat-error">
                 <AiErrorLine message={pending.error.message} code={pending.error.code} onRetry={() => send(pending.text)} />
               </div>
+            ) : pending.quiet ? (
+              !pending.react && <p className="chat-seen">Đã xem</p>
             ) : (
               <LiveReply
                 key={pending.at}
@@ -350,6 +365,57 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
         {draft.length >= COUNT_FROM && <span className="chat-count meta tabular">{`${draft.length}/${MESSAGE_MAX}`}</span>}
       </form>
     </div>
+  );
+}
+
+/**
+ * A person's bubble. A tap opens the picker over it; with a mouse or the keyboard the small button beside
+ * it does too (shown on hover and focus, there for a screen reader on a phone).
+ */
+function TheirBubble({ msg, name, picking, log, onPicking, onReact, children }: { msg: ChatMsg; name: string; picking: boolean; log: RefObject<HTMLDivElement | null>; onPicking: (on: boolean) => void; onReact: (r: Reaction) => void; children?: ReactNode }) {
+  const body = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const [below, setBelow] = useState(false);
+  const r = msg.react?.r || null;
+  const toggle = () => {
+    // no room over the first message in view: under it
+    if (body.current && log.current) setBelow(body.current.getBoundingClientRect().top - log.current.getBoundingClientRect().top < 56);
+    onPicking(!picking);
+  };
+  const back = () => opener.current?.focus({ preventScroll: true });
+  return (
+    <>
+      <div ref={body} className={'chat-them-body' + (r ? ' has-react' : '')}>
+        <p
+          className="chat-bubble is-pickable"
+          lang="en"
+          // (words selected to copy, by a drag or a long press, are no tap)
+          onClick={() => window.getSelection()?.isCollapsed !== false && toggle()}
+        >
+          {msg.text}
+          {r && <MyReaction r={r} onClick={toggle} />}
+        </p>
+        {children}
+        {picking && (
+          <ReactionPicker
+            current={r}
+            below={below}
+            onPick={(x) => {
+              onReact(x);
+              onPicking(false);
+              back();
+            }}
+            onClose={(refocus) => {
+              onPicking(false);
+              if (refocus) back();
+            }}
+          />
+        )}
+      </div>
+      <button ref={opener} type="button" className={'btn btn-ghost btn-sm btn-icon chat-react-open' + (picking ? ' is-open' : '')} onPointerDown={(e) => picking && e.stopPropagation()} onClick={toggle} aria-expanded={picking} aria-label={tl`Thả cảm xúc cho tin của ${name}`} title="Thả cảm xúc">
+        <Icon icon={SmilePlus} size={15} />
+      </button>
+    </>
   );
 }
 
@@ -463,18 +529,19 @@ function TypedText({ text, cps: pace, onTick, onDone }: { text: string; /** Char
 }
 
 /** The learner's bubble: a small dot when the AI noticed something; the dot opens the fix under it. */
-function MyBubble({ msg, open, dismissed, onToggle }: { msg: ChatMsg; open: boolean; dismissed: boolean; onToggle: () => void }) {
+function MyBubble({ msg, name, open, dismissed, onToggle }: { msg: ChatMsg; name: string; open: boolean; dismissed: boolean; onToggle: () => void }) {
   const r = msg.review;
   const has = !dismissed && reviewMatters(msg.text, r);
   const parts = useMemo(() => (has && r ? changedWords(msg.text, r.fixed) : []), [has, msg.text, r]);
   return (
-    <div className="chat-row is-me">
+    <div className={'chat-row is-me' + (msg.react?.r ? ' has-react' : '')}>
       <div className="chat-mine">
         <p className="chat-bubble" lang="en">
           {msg.text}
           {has && (
             <button type="button" className={'chat-dot' + (open ? ' is-open' : '')} onClick={onToggle} aria-expanded={open} aria-label="Xem câu tự nhiên hơn" title="Câu tự nhiên hơn" />
           )}
+          {msg.react?.r && <TheirReaction r={msg.react.r} name={name} />}
         </p>
         {has && open && r && (
           <div className="chat-fix">
