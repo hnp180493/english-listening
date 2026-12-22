@@ -20,6 +20,7 @@ import { suitorOf } from '../../data/romance';
 import { suitorScenes, type RomanceScene } from '../../core/town/romanceTypes';
 import { TOWN_PLACES, townPlace } from '../../data/town';
 import { talkPlace } from './access';
+import type { TalkTask } from '../../core/chat/task';
 import { PERSONAS, type PersonaStage } from './personas';
 import { breakupNote, lastBreakup } from '../../core/town/breakup';
 import { liveMaxClock } from '../../core/town/maxClock';
@@ -317,6 +318,8 @@ export interface ContextEnv {
 export interface Meeting {
   medium: 'face';
   place: string;
+  /** What the learner has come for (docs/chat.md §18). */
+  task?: TalkTask;
 }
 
 /** Everything the model hears about `who` (null: nobody the learner can text). */

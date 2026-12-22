@@ -557,8 +557,8 @@ writes spoken English), a real phone's voices, the audio unlock on iOS, the paid
 
 ## 16. Nói chuyện trực tiếp: talking face to face (2026-12-22)
 
-Plan approved by the owner: `docs/drafts/westbay-free-talk-plan.md`, step 1. At Tess's coffee cart in Westbay, "Nói tự do" beside
-the usual button opens "Nói chuyện với Tess": type or speak anything in English, she answers through the AI, aloud. The same
+Plan approved by the owner: `docs/drafts/westbay-free-talk-plan.md`, step 1. At Tess's coffee cart in Westbay, "Bắt chuyện" beside
+the usual button, then "Nói tự do" (§18), opens "Nói chuyện với Tess": type or speak anything in English, she answers through the AI, aloud. The same
 engine as Nhắn tin, with two seams:
 
 - **The medium** (`ChatContext.medium: 'face'`, `place`; `core/chat/face.ts`): the prompt says they stand at the place talking, one
@@ -617,3 +617,28 @@ answered (an error, given up before the first word) is not counted.
 - "Xóa lịch sử" keeps it, as it keeps `progress-history` and `town-ear`; "Xóa dữ liệu" and a restore drop it. "Chơi lại thị trấn từ
   đầu" keeps it: learning, not the game.
 - **Not filled back** from old threads: a message without a review there was either clean or never judged, and nothing tells which.
+
+## 18. Tình huống: a talk with a goal (2026-12-22)
+
+"Bắt chuyện" opens a choice (`features/chat/TalkDoor.tsx`): "Nói tự do", or one of the person's situations. One button on the
+stage, not two: on a phone the prompt already holds the main one, Hẹn hò and Tặng quà. Four people have five each, on three levels
+(`data/city/situations.ts`): Tess (the coffee cart), Mrs Okafor (the ticket window), Jun (the repair stall), Gianna (the
+restaurant). The other three got a brief in `personas.ts` from their own scenes and a line in `TALK_PLACES`; with it "Nói tự do" too.
+
+A situation = title, what the learner came for, 2–3 things to get done (each with an English opening), and for the model only: their
+side of the counter (prices, times) and a **twist** the learner is not told (no small cups; that bus is full).
+
+- **No extra request.** `ChatContext.task` (`core/chat/task.ts`) adds a section to the prompt and one key, `done`, to the same JSON, after
+  the reply (it never holds the words up). Without a task the prompt and the schema are byte for byte what they were.
+- **What counts:** the learner's own words, understood, mistakes or not; not "yes" to something the person said first. The person never
+  does the learner's part, never says what is missing. Only known ids tick, and a tick is never taken back.
+- **"Gợi ý"** (button and the shared hint key) shows the opening for the next thing not done. Opened once = this go counts "có gợi ý".
+- **All done:** ticked, "Kết thúc" appears, the talk may go on. The note says the AI judged it and can be wrong, and that here is not a
+  real counter. An answer that comes after the panel was closed still counts (`situationRun.ts` lives with the talk).
+- **Xu once per situation:** `CITY_XU` (4) a thing to get done, so 12; a repeat pays nothing. A game score, an untuned guess. No
+  friendship points. After "Chơi lại thị trấn từ đầu" it can be earned again; what was done stays done.
+- **Stored** in `talk-situations` (synced, `core/chat/situations.ts`): per situation the first time, the last payment, the newest 30
+  goes with or without a hint. Merge: earliest, latest, union by time.
+
+**Not tried:** a real model: does it tick too easily or too late, does the twist come out by itself, does the person keep from prompting.
+`node scripts/talk-run.mjs <folder> --situation st-tess-1` plays one against the local fake AI.

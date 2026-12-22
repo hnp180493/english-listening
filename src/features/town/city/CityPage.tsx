@@ -136,7 +136,7 @@ const CityScenePanel = lazy(() => import('./CityScenePanel'));
 const CityPeople = lazy(() => import('./CityPeople'));
 const CityToday = lazy(() => import('./CityToday'));
 /** Talking freely with somebody of Westbay (docs/chat.md §16). */
-const TalkPanel = lazy(() => import('../../chat/TalkPanel'));
+const TalkDoor = lazy(() => import('../../chat/TalkDoor'));
 const CityEventPanel = lazy(() => import('./CityEventPanel'));
 const ShiftPanel = lazy(() => import('./ShiftPanel'));
 const TaxiPanel = lazy(() => import('./TaxiPanel'));
@@ -1040,7 +1040,7 @@ export default function CityPage() {
                 {TALKERS.filter((id) => canTalkWith(id, city.heard, aiReady)).map((id) => (
                   <li key={`talk-${id}`}>
                     <button type="button" className="btn btn-ghost" onClick={() => startTalk(id)}>
-                      {tl`Nói chuyện tự do với ${nameOf(id)}`}
+                      {tl`Bắt chuyện với ${nameOf(id)}`}
                     </button>
                   </li>
                 ))}
@@ -1237,9 +1237,9 @@ export default function CityPage() {
               {prompt.text}
             </button>
             {nearId && !job.active && canTalkWith(nearId, city.heard, aiReady) && (
-              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => startTalk(nearId)} aria-label={tl`Nói chuyện tự do với ${nameOf(nearId)}`} title={tl`Nói chuyện tự do với ${nameOf(nearId)}`}>
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => startTalk(nearId)} aria-label={tl`Bắt chuyện với ${nameOf(nearId)}`} title={tl`Bắt chuyện với ${nameOf(nearId)}`}>
                 <Icon icon={MessagesSquare} size={18} />
-                <span className="town-prompt-gift-label">Nói tự do</span>
+                <span className="town-prompt-gift-label">Bắt chuyện</span>
               </button>
             )}
             {nearShift && (
@@ -1349,7 +1349,7 @@ export default function CityPage() {
             free
           >
             <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
-              <TalkPanel key={talkUp.key} who={talkUp.id} onSpeaking={setSpeaking} onEnd={endTalkStage} onClose={closeSheet} ref={talkPanel} />
+              <TalkDoor key={talkUp.key} who={talkUp.id} onReward={onReward} onSpeaking={setSpeaking} onEnd={endTalkStage} onClose={closeSheet} ref={talkPanel} />
             </Suspense>
           </CitySheet>
         )}

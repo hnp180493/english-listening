@@ -11,6 +11,7 @@ import { MESSAGE_MAX, parseMistake } from './threads';
 import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
 import { faceClosing, faceEndings, faceStyle, type ChatMedium } from './face';
+import { doneSchema, taskLines, type TalkTask } from './task';
 import { STORY_MAX } from './memory';
 import { emojiOnly, hideHalfTag, pullReactionTag, REACTION_EMOJI, REACTIONS, noTextAnswer, reactionLines, readReaction, type Ending, type Reaction } from './reactions';
 import { readVoice, saidWords, streamedVoice, tellsPhoto, VOICE_MAX, voiceLines, voiceTurnLines } from './voice';
@@ -26,6 +27,8 @@ export interface ChatContext {
   medium?: ChatMedium;
   /** Face to face: where they stand ("at your coffee cart on the station plaza"). */
   place?: string;
+  /** Face to face: what the learner has come to get done (./task). */
+  task?: TalkTask;
   /** The person's key (place id or Westbay id). */
   who: string;
   name: string;
@@ -290,11 +293,13 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
   const moods = `one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}`;
   const forgive = `"no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}`;
   const rest = '"review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}';
+  const done = face && c.task ? '"done": [ids of what is done], ' : '';
   return [
+    ...(face && c.task ? taskLines(c.task, you) : []),
     '',
     'HOW TO ANSWER: ONE JSON object and nothing else, its keys in this order:',
     face
-      ? `{"reaction": "none", "reply": what you say to ${you} out loud (one line, one or two short sentences: no quotes, no name, no label), "mood": ${moods}, "forgive": ${forgive}, ${rest}, "photo": ""}`
+      ? `{"reaction": "none", "reply": what you say to ${you} out loud (one line, one or two short sentences: no quotes, no name, no label), "mood": ${moods}, "forgive": ${forgive}, ${done}${rest}, "photo": ""}`
       : `{"reaction": ${REACTIONS.map((r) => `"${r}"`).join(', ')} or "none", ${c.voice ? '"voice": true or false, ' : ''}"reply": your text message to ${you} (plain text: no quotes, no name, no label; the only words they see; a new line starts a separate text message, at most 4; "" when you answer with no text), "mood": ${moods}, "forgive": ${forgive}, ${rest}, "photo": ""${c.photos ? ' or the picture you send' : ''}}`,
     ...(face ? faceEndings(you) : ['',
     'REACTIONS AND ENDINGS (as in Messenger):',
@@ -487,10 +492,15 @@ export const CHAT_SCHEMA: JsonObjectSchema = {
 
 /**
  * The shape of a turn: with `voice` the flag stands before the reply, so the words of a voice message are never shown while
- * they stream (./voice streamedVoice). Every other turn asks for exactly what it did before there were any.
+ * they stream (./voice streamedVoice). `task`: what was got done (./task), after the reply, so it never holds the words up.
+ * Every other turn asks for exactly what it did before there were any.
  */
-export function chatSchema(voice: boolean): JsonObjectSchema {
-  return voice ? VOICE_SCHEMA : CHAT_SCHEMA;
+export function chatSchema(voice: boolean, task?: TalkTask): JsonObjectSchema {
+  const base = voice ? VOICE_SCHEMA : CHAT_SCHEMA;
+  if (!task) return base;
+  const { review, memory, photo, ...first } = base.properties;
+  const properties = { ...first, done: doneSchema(task.steps), review, memory, photo };
+  return { type: 'object', properties, required: Object.keys(properties) };
 }
 const { reaction: REACTION_PART, ...OTHER_PARTS } = CHAT_SCHEMA.properties;
 const VOICE_SCHEMA: JsonObjectSchema = {

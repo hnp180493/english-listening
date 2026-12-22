@@ -20,6 +20,7 @@ import { chatWindow, MESSAGE_MAX, newMsgId } from './threads';
 import { faceWords } from './face';
 import { threadTurns, type TurnStore } from './turns';
 import { offerVoice, streamedVoice } from './voice';
+import { doneAfter } from './task';
 import type { ChatMsg, WritingNote } from './types';
 
 export interface SentTurn {
@@ -38,6 +39,8 @@ export interface SentTurn {
   note: WritingNote | null;
   /** The note became an Ôn tập card now. */
   enrolled: boolean;
+  /** A talk with a goal (ctx.task): every step done by now, in its order. */
+  done?: string[];
 }
 
 /** "today", "yesterday", "5 days ago", "3 weeks ago": how long ago a note was written, for the model. */
@@ -121,6 +124,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const clock = opts.now ?? Date.now;
   const sentAt = clock();
   const face = ctx.medium === 'face';
+  const task = face ? ctx.task : undefined;
   const turns = opts.turns ?? threadTurns;
   const window = chatWindow({ msgs: [...turns.all(ctx.who)], cleared: 0 });
   // what they remember (./memory): sent with every message; the answer may add to it (no extra request)
@@ -144,7 +148,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   let voiced = false;
   let said = false;
   const res = await aiStream(
-    { system: chatSystem(withMemory), messages: chatMessages(window, text), json: { schema: chatSchema(mayVoice), name: 'chat_turn' }, maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.8, signal: opts.signal },
+    { system: chatSystem(withMemory), messages: chatMessages(window, text), json: { schema: chatSchema(mayVoice, task), name: 'chat_turn' }, maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.8, signal: opts.signal },
     (_piece, soFar) => {
       if (face) {
         if (!shown && (shown = streamedReply(soFar))) opts.onReply?.(shown);
@@ -227,5 +231,5 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
       enrolled = r.reason === 'enrolled';
     }
   }
-  return { me, them, at: them?.at ?? at, parts, mend, note, enrolled };
+  return { me, them, at: them?.at ?? at, parts, mend, note, enrolled, ...(task ? { done: doneAfter(task, tail?.done) } : {}) };
 }

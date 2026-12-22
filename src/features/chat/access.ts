@@ -48,6 +48,9 @@ export function chatPeople(progress: TownProgress, life: TownLife, now: number):
  */
 const TALK_PLACES: Readonly<Record<string, string>> = {
   tess: 'at your coffee cart on the station plaza in Westbay',
+  okafor: 'at your ticket window in Central Station in Westbay',
+  jun: 'at your repair stall in the electronics market on the harbour of Westbay',
+  gianna: 'in your restaurant on Market Street in Westbay',
 };
 
 /** The place to talk with `who` ('' when there is none yet). */

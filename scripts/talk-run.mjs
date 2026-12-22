@@ -9,6 +9,8 @@
  *   … --url http://127.0.0.1:5173                      the dev server
  *   … --flags flat,noai,partner,early                  the list without 3D; no AI set up; an ex whose own text is due
  *                                                      (none may come meanwhile); closed while the answer is still coming
+ *   … --situation st-tess-1                            that "Tình huống" instead of talking freely (with whoever it belongs to):
+ *                                                      the list, a hint, two steps, the rest, what was paid and stored
  */
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -32,6 +34,9 @@ const tag = opt('tag', 'talk');
 const URL_BASE = opt('url', 'http://localhost:5173');
 const flags = opt('flags', '').split(',');
 const early = flags.includes('early');
+const situation = opt('situation', '');
+const WHO = situation ? situation.split('-')[1] : 'tess';
+const NAME = { tess: 'Tess', okafor: 'Mrs Okafor', jun: 'Jun', gianna: 'Gianna' }[WHO];
 const exe = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
 if (!exe) throw new Error('no Edge / Chrome');
 const profile = mkdtempSync(join(tmpdir(), 'nna-talk-'));
@@ -48,10 +53,12 @@ const mock = http.createServer((q, s) => {
   if (q.method === 'OPTIONS') return s.end();
   let b = ''; q.on('data', (d) => (b += d)); q.on('end', async () => {
     const body = b ? JSON.parse(b) : {};
-    hits.push({ path: q.url, stream: body.stream, turns: body.messages?.length, face: /standing at your coffee cart/.test(b), text: /You are texting/.test(b) });
+    hits.push({ path: q.url, stream: body.stream, turns: body.messages?.length, face: /talking face to face|standing at your/i.test(b), here: /WHY .* IS HERE NOW/.test(b), text: /You are texting/.test(b) });
     if (!q.url.endsWith('/chat/completions')) { s.statusCode = 404; return s.end('{}'); }
     const n = hits.filter((h) => h.path.endsWith('/chat/completions')).length;
-    const txt = JSON.stringify(replies[Math.min(n, 2) - 1]);
+    const steps = body.messages?.[0] ? [...(/"done" in your JSON[\s\S]*/.exec(typeof body.messages[0].content === 'string' ? body.messages[0].content : JSON.stringify(body.messages[0].content))?.[0] ?? '').matchAll(/^ {2}- "([a-z]+)":/gm)].map((m) => m[1]) : [];
+    const { forgive, review, ...r0 } = replies[Math.min(n, 2) - 1];
+    const txt = JSON.stringify({ ...r0, forgive, ...(steps.length ? { done: n === 1 ? steps.slice(0, 1) : steps } : {}), review });
     s.setHeader('content-type', 'text/event-stream');
     await sleep(1800);
     for (let i = 0; i < txt.length; i += 60) { s.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: txt.slice(i, i + 60) } }] })}\n\n`); await sleep(early ? 400 : 40); }
@@ -68,7 +75,7 @@ const ai = { v: 1, providers: [{ id: 'm', kind: 'openai-compatible', label: 'Moc
 // due below, once the talk is open)
 const old = at - 60 * 86400000;
 const partner = { [P + 'town-life']: { version: 2, profile: null, court: { park: { dating: old } }, events: { [`dating-park-${old}`]: { kind: 'dating', who: 'park', at: old }, [`broke-up-park-${old + 86400000}`]: { kind: 'broke-up', who: 'park', at: old + 86400000, o: 'you' } }, kids: {}, choices: {}, talked: {}, seen: [] } };
-const seed = { [P + 'town-progress']: { version: 1, bought: ['home', 'cafe', 'station'], earned: { 'd-aaaa0001': 400 } }, [P + 'town-city']: { version: 1, first: at, heard: { 'ct-rico-1': h, 'ct-tess-1': h } }, [P + 'settings']: { lang, changedAt: 1 }, [P + 'voice-ai']: true, ...(flags.includes('partner') ? partner : {}), ...(flags.includes('noai') ? {} : { 'nghe-noi-am-device:ai-config': ai }) };
+const seed = { [P + 'town-progress']: { version: 1, bought: ['home', 'cafe', 'station'], earned: { 'd-aaaa0001': 400 } }, [P + 'town-city']: { version: 1, first: at, heard: { 'ct-rico-1': h, [`ct-${WHO}-1`]: h } }, [P + 'settings']: { lang, changedAt: 1 }, [P + 'voice-ai']: true, ...(flags.includes('partner') ? partner : {}), ...(flags.includes('noai') ? {} : { 'nghe-noi-am-device:ai-config': ai }) };
 const INIT = `(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.clear(); const s = ${JSON.stringify(seed)}; for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); }
  window.__said = []; const o = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { window.__said.push([u.text, u.voice && u.voice.name]); o(u); }; })()`;
 beGentle();
@@ -97,20 +104,28 @@ try {
   await run(`import('/src/core/town/gameClock.ts').then((c) => void c.sleepUntil('morning'))`);
   await send('Page.reload'); await sleep(1500);
   const start = Date.now();
+  let besideThem = async () => {};
   if (!flat) {
     await until(`!!window.__town3d && !!document.querySelector('.town-hud') && !document.querySelector('.town-loading')`, 60000, 'town up');
     await sleep(4000);
-    console.log('tess at', await run(`(async () => { const { walkable } = await import('/src/core/town/map.ts'); const s = window.__town3d.sim, r = s.residents.get('tess'); if (!r) return 'none'; const [dx, dy] = [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => walkable({ x: Math.floor(r.x + a), y: Math.floor(r.y + b) }, s.world)) ?? [0, 0]; s.placePlayer({ x: r.x + dx, y: r.y + dy }, Math.PI); return [r.x, r.y]; })()`));
+    besideThem = async () => console.log(WHO, 'at', await run(`(async () => { const { walkable } = await import('/src/core/town/map.ts'); const s = window.__town3d.sim, r = s.residents.get('${WHO}'); if (!r) return 'none'; const [dx, dy] = [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => walkable({ x: Math.floor(r.x + a), y: Math.floor(r.y + b) }, s.world)) ?? [0, 0]; s.placePlayer({ x: r.x + dx, y: r.y + dy }, Math.PI); return [r.x, r.y]; })()`));
+    await besideThem();
     await run(`[...document.querySelectorAll('.town-stage button[aria-label]')].find((b) => /Đóng gợi ý|Dismiss|Bỏ qua/.test(b.getAttribute('aria-label')))?.click()`);
   } else await until(`!!document.querySelector('.city-flat-list')`, 40000, 'flat list');
-  const btn = `[...document.querySelectorAll('button')].find((b) => /Nói chuyện tự do với|Talk freely with/.test(b.getAttribute('aria-label') || b.textContent))`;
-  const there = await until(`!!${btn}`, flags.includes('noai') ? 6000 : 25000, 'talk button');
+  const btn = `[...document.querySelectorAll('button')].find((b) => /^Bắt chuyện với ${NAME}|^Start a chat with ${NAME}/.test(b.getAttribute('aria-label') || b.textContent))`;
+  // (they may be out for a walk, past other things that offer themselves: go along, a few times)
+  let there = await until(`!!${btn}`, flags.includes('noai') ? 6000 : 8000, 'talk button');
+  for (let i = 0; i < 6 && !there && !flags.includes('noai'); i++) { await besideThem(); there = await until(`!!${btn}`, 5000, 'talk button'); }
   console.log('talk button', there, 'after', Date.now() - start, 'voices', await run('speechSynthesis.getVoices().filter(v=>/^en/.test(v.lang)).length'));
   await sleep(1000); await shot('1-loi-vao');
   if (!there) throw new Error('no way in');
-  await run(`${btn}.click()`);
+  for (let i = 0; i < 8 && !(await run(`(() => { const b = ${btn}; b?.click(); return !!b; })()`)); i++) { await besideThem(); await until(`!!${btn}`, 5000, 'talk button again'); }
   await until(`!!document.querySelector('.talk')`, 40000, 'panel');
   await sleep(2500); await shot('2-mo-bang');
+  await run(`(${situation ? `[...document.querySelectorAll('.talk-door .list-row')][${+situation.split('-')[2] - 1}]` : `document.querySelector('.talk-free .btn-primary')`}).click()`);
+  await until(`!!document.querySelector('.talk .chat-field')`, 5000, 'talk');
+  await sleep(500); await shot('2b-vao-chuyen');
+  if (situation) { await key('/', 'Slash', 2); await sleep(400); await shot('2c-goi-y'); }
   const due = () => run(`(async () => { const c = await import('/src/core/town/gameClock.ts'), p = await import('/src/core/chat/partnerText.ts'); p.setPartnerNext('park', c.gameNow() - 1); return p.loadPartnerSchedule(); })()`);
   if (flags.includes('partner')) {
     await due();
@@ -149,7 +164,7 @@ try {
   await run(`document.querySelector('.talk .chat-field').focus()`); await key('Escape', 'Escape');
   await until(`!!document.querySelector('.talk-review')`, 5000, 'review');
   await sleep(500); await shot('6-xem-lai');
-  const store = await run(`(() => { const g = (k) => JSON.parse(localStorage.getItem('${P}' + k) || 'null'); return { threads: g('chat-threads'), notes: (g('writing-notes')?.notes || []).map((n) => n.who + ': ' + n.fixed), memory: JSON.stringify(g('chat-memory'))?.slice(0, 200), town: (({ earned, friends }) => ({ earned, friends }))(g('town-progress') ?? {}) }; })()`);
+  const store = await run(`(() => { const g = (k) => JSON.parse(localStorage.getItem('${P}' + k) || 'null'); return { threads: g('chat-threads'), notes: (g('writing-notes')?.notes || []).map((n) => n.who + ': ' + n.fixed), memory: JSON.stringify(g('chat-memory'))?.slice(0, 200), situations: g('talk-situations'), town: (({ earned, friends }) => ({ earned, friends }))(g('town-progress') ?? {}) }; })()`);
   await key('Escape', 'Escape'); await sleep(800);
   const closed = await run(`!document.querySelector('.talk')`);
   console.log(JSON.stringify({ hidden, replayKey: [before, after], facts, dialog, closed, said: await run('window.__said'), store, hits, logs }, null, 1), 'ms', Date.now() - start);

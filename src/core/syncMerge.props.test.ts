@@ -29,6 +29,7 @@ import {
   mergeNotes,
   mergeMemory,
   mergeChatDays,
+  mergeTalkSituations,
   mergeMood,
   mergeStoryDays,
   mergeValue,
@@ -421,6 +422,17 @@ describe('merger laws', () => {
           dev,
           Object.fromEntries(['2026-12-20', '2026-12-21', 'nope'].filter(() => maybe()).map((d) => [d, { text: side(), ...(maybe() ? { face: side() } : {}), ...(maybe() ? { cats: cats() } : {}), ...(maybe(0.3) ? { catsOff: cats() } : {}) }])),
         ]),
+      ),
+    };
+  });
+  // talk-situations (docs/chat.md §18): the earliest first time, the latest payment, the runs a union by time (more of them than are kept)
+  checkLaws('talk situations', mergeTalkSituations, () => {
+    if (maybe(0.05)) return pick<unknown>([null, 'junk', [], { done: 7 }]);
+    const run = () => pick<unknown>([{ at: T0 + ri(50) }, { at: T0 + ri(50), hint: true }, { at: 'x' }, null]);
+    return {
+      version: 1,
+      done: Object.fromEntries(
+        ['st-tess-1', 'st-okafor-2', 'st-Bad-1', '__proto__'].filter(() => maybe()).map((id) => [id, pick<unknown>([{ first: pick<unknown>([T0 - 5, T0, 'x']), paid: pick<unknown>([0, T0, T0 + 9, null]), runs: Array.from({ length: ri(40) }, run) }, 'x', { runs: [] }])]),
       ),
     };
   });

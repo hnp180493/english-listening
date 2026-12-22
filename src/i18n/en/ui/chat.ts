@@ -98,6 +98,18 @@ const chat: Record<string, string> = {
   'Bỏ gợi ý này': 'Drop this suggestion',
   'Đã chép tin nhắn': 'Message copied',
   'Không chép được': 'Couldn\'t copy',
+  'Nói tự do': 'Talk freely',
+  'Chuyện gì cũng được với {}.': 'Anything you like, with {0}.',
+  'Tình huống': 'Situations',
+  'Đã xong': 'Done',
+  '{} · đã xong, không cần gợi ý': '{0} · done, no hint needed',
+  '{} · đã xong, có gợi ý': '{0} · done with a hint',
+  'Xong tình huống: {}': 'Situation done: {0}',
+  'Mở đầu thử:': 'You could start with:',
+  'Mỗi lần gửi, AI đọc xem câu bạn nói đã làm được việc nào rồi đánh dấu. Nó chấm việc hiểu được hay không, không chấm ngữ pháp. Xong lần đầu được xu, làm lại thì không.': 'Each time you send, the AI reads whether what you said got one of these done and ticks it. It judges whether you were understood, not your grammar. The first time pays coins; doing it again doesn’t.',
+  'Xong cả rồi, +{} xu.': 'All done, +{0} coins.',
+  'Xong cả rồi.': 'All done.',
+  'AI chấm nên có thể sai. Nói được ở đây chưa phải là nói được ở quầy thật.': 'The AI judged this and can be wrong. Managing it here is not yet managing it at a real counter.',
 };
 
 export default chat;

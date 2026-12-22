@@ -98,3 +98,78 @@
   display: flex;
   justify-content: flex-end;
 }
+/* "Tình huống" (./TalkDoor, docs/chat.md §18): the way in, and the things to get done above the talk */
+.talk-free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.talk-door {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.talk-door h3 {
+  margin: 0;
+}
+.talk-door .list-row {
+  text-align: start;
+  cursor: pointer;
+}
+.talk-door .list-row-text {
+  white-space: normal;
+}
+.talk-goal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.talk-goal-title {
+  margin: 0;
+}
+.talk-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.talk-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  line-height: 1.45;
+}
+.talk-steps .is-done {
+  color: var(--text-muted);
+}
+.talk-step-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-full);
+}
+.talk-steps .is-done .talk-step-mark {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.talk-done {
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.talk-done b {
+  color: var(--text);
+}
+.talk-tip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}

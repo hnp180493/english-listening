@@ -108,6 +108,7 @@ export const KEYS = {
   townMood: 'town-mood', // "Thị trấn": apologies made outside the scenes, how presents were taken (synced, a union of notes), see core/town/moodNotes.ts
   writingNotes: 'writing-notes', // "Nhắn tin": what the AI noticed in the learner's own messages (synced; dismissals kept in the record), see core/chat/notes.ts
   chatDays: 'chat-days', // what the learner wrote and said in the chats: turns, turns with an error, kinds, words, per browser and day (synced), see core/chat/produced.ts
+  situations: 'talk-situations', // "Tình huống": the talks with a goal got through, when, with or without a hint (synced), see core/chat/situations.ts
   tombstones: 'tombstones', // deleted custom sentences / media items (synced, pruned after a while), see core/syncMarkers.ts
   reset: 'reset', // "Xóa dữ liệu" / restore / "Xóa lịch sử" marker (synced): older data elsewhere is dropped, see core/syncMarkers.ts
   // ── device-local (never synced, never in a backup; see DEVICE_LOCAL_KEYS) ──

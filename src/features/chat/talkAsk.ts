@@ -14,8 +14,8 @@ export interface TalkHears {
   said: (words: string) => void;
   done: (r: SentTurn) => void;
   failed: (e: unknown) => void;
-  /** A turn that finished after the talk was closed got a note. */
-  late: (note: string) => void;
+  /** A turn finished after the talk was closed. */
+  late: (r: SentTurn) => void;
 }
 
 export interface TalkAsks {
@@ -51,7 +51,7 @@ export function talkAsks(turns: TurnStore): TalkAsks {
           if (now === me) {
             now = null;
             hears.done(r);
-          } else if (r.note) hears.late(r.note.id);
+          } else hears.late(r);
         },
         (e: unknown) => {
           if (now !== me) return;

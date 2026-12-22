@@ -5,7 +5,7 @@ import { emptyTownProgress } from '../../core/town/progress';
 import { emptyThreads } from '../../core/chat/threads';
 import { chatSystem } from '../../core/chat/prompt';
 import { CITY_PEOPLE } from '../../core/town/cityPeople';
-import { CITY_CHATS } from '../../data/city/chats';
+import { CITY_SCENES, CITY_SEASONS } from '../../data/city';
 import { suitorOf } from '../../data/romance';
 import { suitorScenes } from '../../core/town/romanceTypes';
 import { canChatWith, canTalkWith, firstSceneOf, talkPlace, TALKERS } from './access';
@@ -41,16 +41,16 @@ describe('who can be talked with', () => {
     expect(canTalkWith('tess', {}, true)).toBe(false);
   });
 
-  it('nobody else yet: they have no place to talk at', () => {
+  it('four people a stranger has business with; nobody else has a place to talk at', () => {
     const all = heard(...CITY_PEOPLE.map((p) => firstSceneOf(p.id)));
-    expect(CITY_PEOPLE.filter((p) => canTalkWith(p.id, all, true)).map((p) => p.id)).toEqual(['tess']);
+    expect(CITY_PEOPLE.filter((p) => canTalkWith(p.id, all, true)).map((p) => p.id).sort()).toEqual(['gianna', 'jun', 'okafor', 'tess']);
     expect(canTalkWith('constructor', all, true)).toBe(false);
   });
 
   it('everybody with a place has a brief of their own and a first scene', () => {
     for (const who of TALKERS) {
       expect(PERSONAS[who], who).toBeDefined();
-      expect(CITY_CHATS.find((s) => s.id === firstSceneOf(who)), who).toMatchObject({ at: who, n: 1 });
+      expect(CITY_SCENES.find((s) => s.id === firstSceneOf(who)), who).toMatchObject({ at: who, n: 1 });
     }
   });
 
@@ -59,10 +59,25 @@ describe('who can be talked with', () => {
   });
 });
 
+describe('the briefs of the others', () => {
+  it('name real scenes only, and tell nothing before its time', () => {
+    const ids = new Set([...CITY_SCENES.map((c) => c.id), ...CITY_SEASONS.flatMap((s) => s.chapters.map((c) => c.id))]);
+    for (const who of ['okafor', 'jun', 'gianna']) {
+      const first = buildChatContext(who, emptyTownProgress(), emptyTownLife(), NOW, env(heard(firstSceneOf(who))), { medium: 'face', place: talkPlace(who) })!;
+      for (const x of PERSONAS[who].stages ?? []) {
+        for (const id of [x.from, x.until]) if (id) expect(ids.has(id), id).toBe(true);
+        if (x.from) expect(first.persona).not.toContain(x.text);
+      }
+      const all = buildChatContext(who, emptyTownProgress(), emptyTownLife(), NOW, env(heard(...ids)), { medium: 'face', place: talkPlace(who) })!;
+      for (const x of PERSONAS[who].stages ?? []) if (x.from && !x.until) expect(all.persona).toContain(x.text);
+    }
+  });
+});
+
 describe("Tess's brief", () => {
   it('names real scenes only', () => {
     const s = suitorOf('tess')!;
-    const ids = new Set([...suitorScenes(s).map((x) => x.id), ...CITY_CHATS.map((c) => c.id)]);
+    const ids = new Set([...suitorScenes(s).map((x) => x.id), ...CITY_SCENES.map((c) => c.id)]);
     for (const x of PERSONAS.tess.stages ?? []) for (const id of [x.from, x.until]) if (id) expect(ids.has(id), id).toBe(true);
   });
 
