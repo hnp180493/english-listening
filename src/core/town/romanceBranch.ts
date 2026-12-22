@@ -9,7 +9,7 @@
 // route both ways).
 
 import type { ChatChoice, ChatLine, ChatOption, RomanceScene, Suitor } from './romanceTypes';
-import { flagsSetIn, suitorScenes } from './romanceTypes';
+import { badDateFlag, flagsSetIn, suitorScenes } from './romanceTypes';
 
 /** Set while the route's bond is under BOND_PART: the crisis's second cold choice ends it (ChatOption.ends). */
 export const BOND_LOW_FLAG = 'bond-low';
@@ -266,6 +266,28 @@ export function everyLine(scene: RomanceScene): { line: ChatLine; ref: string }[
     }
   }
   return out;
+}
+
+/**
+ * Everybody else (`who: 'other'`, their `as`) who can still speak in a scene, `shown` lines of it out after these picks:
+ * whoever says the newest line, or has one ahead on any way still open. With nothing shown: everybody who comes. They stand
+ * with the two on the stage until they are no longer in this list (docs/romance-branching.md §16).
+ */
+export function guestsStill(scene: RomanceScene, host: string, memory?: SceneMemory, picks: ScenePicks = {}, shown = 0): string[] {
+  const out = new Set<string>();
+  const go = (made: ScenePicks, from: number) => {
+    const path = scenePath(scene, made, memory);
+    for (const { line } of path.items.slice(from)) if (line.who === 'other' && line.as && line.as !== host) out.add(line.as);
+    if (path.ask) for (const o of path.ask.choice.options) go({ ...made, [path.ask.key]: o.id }, path.items.length);
+  };
+  go(picks, Math.max(0, shown - 1));
+  return [...out];
+}
+
+/** The date went badly: an option picked in it sets one of the route's bad-date flags (./romanceTypes badDateFlag). */
+export function wentBadly(scene: RomanceScene, placeId: string, picked: readonly string[]): boolean {
+  const bad = badDateFlag(placeId, '');
+  return allChoices(scene).some(({ choice }) => choice.options.some((o) => picked.includes(o.id) && !!o.sets?.some((f) => f.startsWith(bad))));
 }
 
 /**

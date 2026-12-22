@@ -83,6 +83,18 @@ describe('what the model is told', () => {
     expect(all).toContain('no hugs');
     expect(chatSystem({ ...ctx, feeling: { ...f, mood: 'happy' } })).not.toContain('REMEMBER HOW YOU FEEL');
   });
+  it('the days after a bad date: a little cool, and nothing the town does not do (hugs and the next date are open)', () => {
+    const base = { ...angry, mood: 'sulking' as const, why: 'bad-date' as const, decline: null, fix: 'scene' as const };
+    const after = feelingOf({ ...base, strength: 1 }, 'cafe', 'Nam', () => '')!;
+    const said = chatSystem({ ...ctx, feeling: after });
+    expect(said).toContain('a little cool with Nam');
+    expect(said).toContain('You do want to see Nam');
+    for (const no of ['no hugs', 'do not make plans', 'you keep your distance in town', 'petty']) expect(said).not.toContain(no);
+    // the day itself she steps back in town too, and says so
+    const day = chatSystem({ ...ctx, feeling: feelingOf({ ...base, strength: 2, decline: 'cold' }, 'cafe', 'Nam', () => '')! });
+    expect(day).toContain('no hugs');
+    expect(day).not.toContain('You do want to see Nam');
+  });
   it('a partner texts like one, and nobody starts a text with the name', () => {
     expect(chatSystem({ ...ctx, relation: 'dating' })).toContain('text like one, not like an acquaintance');
     expect(chatSystem(ctx)).not.toContain('text like one, not like an acquaintance');

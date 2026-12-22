@@ -106,6 +106,55 @@ describe('a branching date through the store', () => {
     expect(store.townRomanceSteps('cinema', now).find((s) => s.kind === 'date')?.ready).toBe(false);
   });
 
+  it('a date that went badly: its flag, its scene kept with ok false, her mood; the make-up date the next day ends it', async () => {
+    vi.resetModules();
+    const store = await import('./lifeStore');
+    const { withStep } = await import('./life');
+    const { saveJSON } = await import('../storage');
+    const { moodNow } = await import('./moodStore');
+    const { badDateFlag } = await import('./romanceTypes');
+    const { suitorOf } = await import('../../data/romance');
+    const mia = suitorOf('friend') as { moreDates?: unknown };
+    const before = suitorOf('friend')!.moreDates!;
+    const flag = badDateFlag('friend', 4);
+    const option = (id: string, sets?: string[]) => ({ id, en: 'Okay.', vi: 'Ừ.', points: sets ? -10 : 20, reply: [], ...(sets ? { sets, rejoin: 'end' } : {}) });
+    const four = { id: 'friend-date-4', title: 't', scene: 's', lines: [{ who: 'them', en: 'Hi.', vi: 'Chào.' }], choice: { after: 0, q: 'q', options: [option('friend-date-4-t1'), option('friend-date-4-t2', [flag])] } };
+    const fourB = { id: 'friend-date-4b', title: 't', scene: 's', lines: [{ who: 'them', en: 'Hi.', vi: 'Chào.' }], if: flag };
+    mia.moreDates = [four, fourB, ...before.filter((d) => !d.id.startsWith('friend-date-4'))];
+    try {
+      const play = (pick: string | null, now: number) => {
+        vi.setSystemTime(now);
+        const step = store.townRomanceSteps('friend', now).find((s) => s.kind === 'date')!;
+        return { heard: step.heard, r: store.finishRomanceStep(step, pick ? [{ key: step.heard!, id: pick, points: -10 }] : null, undefined, now) };
+      };
+      const start = () => {
+        store.saveProfile(ME, T);
+        let life = withStep(store.loadTownLife(), 'friend', 'dating', T);
+        (['date1', 'date2', 'date3'] as const).forEach((d, i) => (life = withStep(life, 'friend', d, T + (i + 1) * DAY)));
+        saveJSON(KEYS.townLife, life);
+      };
+      const kept = () => Object.values(store.loadTownLife().events).find((e) => e.o === 'friend-date-4');
+      start();
+      const at = T + 4 * DAY;
+      const good = play('friend-date-4-t1', at);
+      expect(good).toMatchObject({ heard: 'friend-date-4', r: { ok: true } });
+      expect(good.r.bad).toBeUndefined();
+      expect(kept()?.ok).toBeUndefined();
+      expect(moodNow('friend', at + 1).why).toBe('date');
+
+      saveJSON(KEYS.townLife, { ...store.loadTownLife(), events: {}, choices: {} });
+      start();
+      expect(play('friend-date-4-t2', at)).toMatchObject({ heard: 'friend-date-4', r: { ok: true, bad: true } });
+      expect(kept()?.ok).toBe(false);
+      expect(moodNow('friend', at + 1)).toMatchObject({ why: 'bad-date', strength: 2, decline: 'cold' });
+      expect(moodNow('friend', at + DAY)).toMatchObject({ why: 'bad-date', strength: 1, decline: null });
+      expect(play(null, at + DAY)).toMatchObject({ heard: 'friend-date-4b', r: { ok: true } });
+      expect(moodNow('friend', at + DAY + 1).why).toBe('date');
+    } finally {
+      mia.moreDates = before;
+    }
+  });
+
   it('a "not yet" at the proposal gives the ring back and records no engagement', async () => {
     vi.resetModules();
     let now = await coldRoute();

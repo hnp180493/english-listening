@@ -19,6 +19,13 @@
 export interface PersonaStage {
   from?: string;
   until?: string;
+  /**
+   * Told only when the route remembers this flag / does not (core/town/romance sceneMemory): an option's id or a name it
+   * `sets`, so `<placeId>-bad-<n>` tells a date that went badly from one that went well. A flag that begins with another
+   * suitor's place id is read from their route.
+   */
+  if?: string;
+  unless?: string;
   text: string;
 }
 

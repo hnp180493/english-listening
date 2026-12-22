@@ -26,7 +26,7 @@ export interface ActivityHostProps extends ActivityPanelProps {
  * build panel: a side sheet on a wide stage, a bottom sheet on a phone, the town still living around it. The host
  * gives the frame (title, ✕, Esc, focus); the panel (activities/registry.ts PANELS, loaded on first use) the rest.
  */
-export default function ActivityHost({ id, onClose, onReward, sound, onFish, floating = false, focus, onTalk, onOpen, onScene, onSceneEnd, onShot, onBeat, onListen, onSpeaking, onTravel, companions, home }: ActivityHostProps) {
+export default function ActivityHost({ id, onClose, onReward, sound, onFish, floating = false, focus, onTalk, onOpen, onScene, onSceneEnd, onShot, onBeat, onGuestLeave, onListen, onSpeaking, onTravel, companions, home }: ActivityHostProps) {
   const titleId = useId();
   const boxRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -70,7 +70,7 @@ export default function ActivityHost({ id, onClose, onReward, sound, onFish, flo
           }
         >
           <FishStageContext.Provider value={id === 'fish' ? (onFish ?? null) : null}>
-            <Panel onClose={onClose} onReward={onReward} sound={sound} focus={focus} onTalk={onTalk} onOpen={onOpen} onScene={onScene} onSceneEnd={onSceneEnd} onShot={onShot} onBeat={onBeat} onListen={onListen} onSpeaking={onSpeaking} onTravel={onTravel} companions={companions} home={home} />
+            <Panel onClose={onClose} onReward={onReward} sound={sound} focus={focus} onTalk={onTalk} onOpen={onOpen} onScene={onScene} onSceneEnd={onSceneEnd} onShot={onShot} onBeat={onBeat} onGuestLeave={onGuestLeave} onListen={onListen} onSpeaking={onSpeaking} onTravel={onTravel} companions={companions} home={home} />
           </FishStageContext.Provider>
         </Suspense>
       </div>

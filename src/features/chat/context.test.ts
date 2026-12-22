@@ -2,12 +2,15 @@
 // fact appears at its point and goes once the story changed it (owner, 2026-12-06: "không lẽ mày nạp hết context mà
 // người học còn chưa biết?").
 import { describe, expect, it } from 'vitest';
-import { emptyTownLife, withEvent, withProfile, withStep, type TownLife } from '../../core/town/life';
+import { emptyTownLife, withChoice, withEvent, withProfile, withStep, type TownLife } from '../../core/town/life';
 import { emptyTownProgress, updateEpisode, type TownProgress } from '../../core/town/progress';
 import { chatSystem } from '../../core/chat/prompt';
 import { addFriendPoints, HEART_POINTS } from '../../core/town/friendship';
 import { TOWN_PLACES } from '../../data/town';
-import { buildChatContext, reached, scenePlayed, stageFacts } from './context';
+import { suitorOf } from '../../data/romance';
+import { badDateFlag, type RomanceScene } from '../../core/town/romanceTypes';
+import { routeFlags } from '../../core/town/romanceBranch';
+import { buildChatContext, reached, scenePlayed, sharedMoments, stageFacts } from './context';
 import { PERSONAS } from './personas';
 
 const T0 = new Date(2026, 11, 1, 10).getTime();
@@ -127,6 +130,59 @@ describe("Lily's persona by route stage", () => {
     expect(reached(begun, emptyTownLife(), 'park', 'park-3')).toBe(false);
     expect(reached(heardEpisodes(['park-3']), emptyTownLife(), 'park', 'park-3')).toBe(true);
     expect(stageFacts(PERSONAS.park.stages, emptyTownProgress(), emptyTownLife(), 'park').every((t) => !t.includes('mom left'))).toBe(true);
+  });
+});
+
+describe('a fact that depends on how a date went', () => {
+  const flag = badDateFlag('cafe', 9);
+  const stages = [
+    { from: 'cafe-date-9', unless: flag, text: 'played it together' },
+    { from: 'cafe-date-9', if: flag, text: 'played it alone' },
+    { if: 'cafe-date-9-t1', text: 'picked the first' },
+  ];
+  const nine: RomanceScene = {
+    id: 'cafe-date-9',
+    title: 'Bến tàu',
+    scene: 'Tối.',
+    lines: [{ who: 'narr', vi: 'Trước.' }, { who: 'them', en: 'Hm.', vi: 'Hừm.' }, { who: 'narr', vi: 'Hai người cùng nghe.' }],
+    choice: {
+      after: 1,
+      q: 'q',
+      options: [
+        { id: 'cafe-date-9-t1', en: 'Now.', vi: 'Giờ.', points: 20, reply: [] },
+        { id: 'cafe-date-9-t2', en: 'Later.', vi: 'Để sau.', points: -10, reply: [], sets: [flag], rejoin: 'end' },
+      ],
+    },
+  };
+  const emma = suitorOf('cafe') as { moreDates?: readonly RomanceScene[] };
+  const played = (pick: string) => {
+    const life = withEvent(withStep(emptyTownLife(), 'cafe', 'dating', T0), { kind: 'scene', who: 'cafe', at: T0 + DAY, o: 'cafe-date-9' });
+    return withChoice(life, 'cafe-date-9', pick, T0 + DAY).life;
+  };
+  it('told by the flag the route remembers, also to somebody else; what was written after an early end is not told', () => {
+    const before = emma.moreDates!;
+    emma.moreDates = before.map((d) => (d.id === nine.id ? nine : d));
+    try {
+      const facts = (pick: string, who = 'cafe') => stageFacts(stages, emptyTownProgress(), played(pick), who);
+      expect(facts('cafe-date-9-t1')).toEqual(['played it together', 'picked the first']);
+      expect(facts('cafe-date-9-t2')).toEqual(['played it alone']);
+      expect(facts('cafe-date-9-t2', 'shop')).toEqual(['played it alone']);
+      expect(stageFacts(stages, emptyTownProgress(), emptyTownLife(), 'cafe')).toEqual([]);
+      expect(sharedMoments(played('cafe-date-9-t1'), 'cafe').join()).toContain('cùng nghe');
+      expect(sharedMoments(played('cafe-date-9-t2'), 'cafe').join()).toContain('Trước.');
+      expect(sharedMoments(played('cafe-date-9-t2'), 'cafe').join()).not.toContain('cùng nghe');
+    } finally {
+      emma.moreDates = before;
+    }
+  });
+  it('every flag a brief names is one its route can set', () => {
+    for (const [who, p] of Object.entries(PERSONAS))
+      for (const s of p.stages ?? [])
+        for (const f of [s.if, s.unless]) {
+          if (!f) continue;
+          const route = suitorOf(f.split('-')[0]) ?? suitorOf(who);
+          expect(route && routeFlags(route).has(f), `${who}: ${f}`).toBe(true);
+        }
   });
 });
 

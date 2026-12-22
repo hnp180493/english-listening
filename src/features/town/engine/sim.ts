@@ -2669,6 +2669,69 @@ export class TownSim {
     return (this.aside as readonly string[]).includes(id);
   }
 
+  /** Those who left a talk before its end and walk home (leaveAside), with when they may look for a way again and the ways tried. */
+  private readonly leaving = new Map<PlaceId, { at: number; tries: number }>();
+
+  /**
+   * One of those talking aside is done and goes, while the others talk on: home, in at their own door. (A talk holds
+   * everybody else where they are, and whoever stands by the player waits for them: without a walk of their own they stayed.)
+   */
+  leaveAside(id: PlaceId): void {
+    const r = this.residents.get(id);
+    if (!r || !this.aside.includes(id)) return;
+    this.aside = this.aside.filter((x) => x !== id);
+    r.engaged = false;
+    r.path = [];
+    this.leaving.set(id, { at: 0, tries: 0 });
+  }
+
+  /** The next bit of a leaver's way home; false when they are not leaving (any more). */
+  private leaveOn(r: Resident): boolean {
+    const id = r.place.id;
+    const way = this.leaving.get(id);
+    if (!way) return false;
+    // (a dozen ways tried: they wait where they got to, a few steps off)
+    if (r.engaged || r.hidden || way.tries > 12) {
+      this.leaving.delete(id);
+      return false;
+    }
+    if (Math.hypot(r.x - r.place.door.x - 0.5, r.y - r.place.door.y - 0.5) < 0.8) {
+      this.leaving.delete(id);
+      this.goInside(id, r.place.door, 15 + this.rng() * 20);
+      return true;
+    }
+    if (this.time < way.at) return true;
+    way.at = this.time + 0.5;
+    way.tries++;
+    let path = this.walkPath(r, r.place.door);
+    // the two who talk on stand in the way: out to the side first, clear of everybody
+    if (path.length === 0 || this.blocker(r, path) || this.othersOf(r).some((o) => Math.hypot(o.x - r.x, o.y - r.y) < 1.4)) path = this.clearWay(r) ?? path;
+    if (path.length > 0) {
+      r.path = path;
+      this.unstacking.add(id);
+    }
+    return true;
+  }
+
+  /** A free walk of a few tiles from here, ending as far from everybody near as it can; null when there is none. */
+  private clearWay(r: Resident): Tile[] | null {
+    const near = this.othersOf(r).filter((o) => Math.hypot(o.x - r.x, o.y - r.y) < 6);
+    const ends: { t: Tile; room: number }[] = [];
+    for (let dy = -3; dy <= 3; dy++)
+      for (let dx = -3; dx <= 3; dx++) {
+        const t = { x: r.tile.x + dx, y: r.tile.y + dy };
+        const c = centre(t);
+        if ((!dx && !dy) || !walkable(t, this.world) || !bodyFits(c.x, c.y, BODY_RADIUS, this.world)) continue;
+        const room = Math.min(...near.map((o) => Math.hypot(o.x - c.x, o.y - c.y)));
+        if (room > 1.5) ends.push({ t, room });
+      }
+    for (const { t } of ends.sort((a, b) => b.room - a.room)) {
+      const path = this.walkPath(r, t);
+      if (path.length > 0 && !this.blocker(r, path)) return path;
+    }
+    return null;
+  }
+
   /** The talk aside is over: they go back to their day. */
   endAside(): void {
     for (const id of this.aside) {
@@ -2687,6 +2750,7 @@ export class TownSim {
     const r = this.residents.get(id);
     if (!r) return;
     if (r.doing || r.hidden || r.seat) this.endDoing(r);
+    this.leaving.delete(id);
     r.x = at.x;
     r.y = at.y;
     r.tile = tileOf(at);
@@ -3714,7 +3778,7 @@ export class TownSim {
     }
   }
 
-  /** Residents taking unstack's one step (a talk's "no walking away" lets that step through). */
+  /** Residents taking unstack's one step, or leaving a talk for good (a talk's "no walking away" lets them through). */
   private readonly unstacking = new Set<string>();
 
   private tooClose(a: Actor): boolean {
@@ -3749,6 +3813,7 @@ export class TownSim {
     }
     standTick(r, dt, this.time);
     if (r.stepping) return;
+    if (this.leaveOn(r)) return;
     if (this.talking && this.talking !== r.place.id) {
       // stay where they are: a talk does not send the people beside it off (owner, 2026-12-12)
       if (r.wanderIn > 0 && r.wanderIn < 1) r.wanderIn = Math.max(0, r.wanderIn - dt);

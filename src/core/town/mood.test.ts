@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { textAnger } from '../chat/upset';
 import type { ChatMood, ChatMsg, ChatThreads } from '../chat/types';
-import { affectionTalkId, marriedNow } from './drama';
+import { declineOf, declineUntil, upsetOf } from './affection';
+import { affectionTalkId, BAD_DATE_DAYS, marriedNow } from './drama';
 import { emptyTownLife, withEvent, withProfile, withSeen, withStep, withTalked, type TownLife } from './life';
 import { CALM_MOOD, faceOf, MOODS, moodCauses, personMood, temperOf, UPSET_MOODS, type MoodInput } from './mood';
-import { giftPoints, greetEvery, hugFactor, isGlad, isUpset, mendOf, moodSign, patienceFactor, textGap } from './moodEffects';
+import { gateSteps, giftPoints, greetEvery, hugFactor, isGlad, isUpset, mendOf, moodSign, patienceFactor, textGap } from './moodEffects';
 import { emptyMoodNotes, mergeMoodNotes, parseMoodNotes, withMoodNote, type MoodNote } from './moodNotes';
 import { emptyTownProgress, townDay, type TownProgress } from './progress';
 
@@ -80,6 +81,35 @@ describe('personMood', () => {
     // a hug yesterday: seen
     const seen = withTalked(life, townDay(now - DAY), affectionTalkId('cafe'));
     expect(personMood(input({ who: 'cafe', now, life: seen })).mood).toBe('calm');
+  });
+
+  it('a date that went badly: hurt that day, a little cool after it, over with the next scene or a few days', () => {
+    const at = T + 8 * DAY;
+    const scene = (life: TownLife, when: number, o: string, ok?: boolean) => withEvent(life, { kind: 'scene', who: 'friend', at: when, o, ...(ok === undefined ? {} : { ok }) });
+    let base = upTo('friend', 'dating');
+    for (const [i, s] of (['date1', 'date2', 'date3'] as const).entries()) base = withStep(base, 'friend', s, T + (i + 1) * DAY);
+    const well = scene(base, at, 'friend-date-4');
+    expect(personMood(input({ who: 'friend', now: at + HOUR, life: well }))).toMatchObject({ mood: 'love', why: 'date', decline: null });
+
+    const badly = scene(base, at, 'friend-date-4', false);
+    const day = input({ who: 'friend', now: at + HOUR, life: badly });
+    expect(personMood(day)).toMatchObject({ strength: 2, why: 'bad-date', decline: 'cold', fix: 'time' });
+    expect(isUpset(personMood(day))).toBe(true);
+    expect(moodCauses(day).map((c) => c.why)).toEqual(['bad-date']);
+    expect(upsetOf(badly, 'friend', at + HOUR, null, false)).toBe('cold');
+    expect(declineOf(badly, { kind: 'partner', who: 'friend', stage: 'dating', filed: false }, 'hug', at + HOUR, null)).toBe('cold');
+    expect(declineUntil(badly, 'friend', 'cold', at + HOUR)).toBe('tomorrow');
+    // a proposal, a date: waiting that day only
+    const steps = [{ kind: 'date', ready: true, need: null }];
+    expect(gateSteps(steps, personMood(day), 'x')[0]).toMatchObject({ ready: false, need: 'x' });
+    const next = personMood(input({ who: 'friend', now: at + DAY, life: badly }));
+    expect(next).toMatchObject({ mood: 'sulking', strength: 1, why: 'bad-date', decline: null, fix: 'scene' });
+    expect(gateSteps(steps, next, 'x')[0]).toMatchObject({ ready: true });
+
+    // the make-up date (or the next one) ends it at once; without one, the days do
+    const made = scene(badly, at + DAY, 'friend-date-4b');
+    expect(moodCauses(input({ who: 'friend', now: at + DAY + HOUR, life: made })).map((c) => c.why)).toEqual(['date']);
+    expect(moodCauses(input({ who: 'friend', now: at + BAD_DATE_DAYS * DAY, life: badly })).some((c) => c.why === 'bad-date')).toBe(false);
   });
 
   it('a friend misses the learner only when close, an acquaintance never', () => {

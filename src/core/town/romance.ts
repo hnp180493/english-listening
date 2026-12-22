@@ -469,7 +469,8 @@ function stepsOf(life: TownLife, placeId: string, facts: RomanceFacts, now: numb
       }
       // a longer courtship: the suitor's more dates, in order, one a day (written down as heard)
       const more = courtDates(suitor, again, flags).slice(3);
-      const k = more.findIndex((d) => !heard.ids.has(d.id));
+      // (a make-up date is passed over once a date after it was heard, on a machine that did not know it)
+      const k = more.findIndex((d, i) => !heard.ids.has(d.id) && !(isMakeUpDate(d) && more.slice(i + 1).some((x) => heard.ids.has(x.id))));
       if (k >= 0) {
         const hold = placeId === ZOE ? maxZoeHold(life, facts.maxClock ?? realClock(now)) : null;
         // (a make-up date has no number: the ones after it keep theirs)

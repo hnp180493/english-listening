@@ -582,3 +582,29 @@ số, giờ, haven't / I've, won't, tên (không dùng can / can't). Gói drama 
   2026-12-10.
 - **Còn ngỏ**: việc phụ của Jonah (`sideJonah`) cũng kể chuyện nhẫn rơi vào mũ; người chơi làm cả hai sẽ gặp chuyện đó
   hai lần (cờ của tuyến không đọc được trạng thái việc làm).
+
+## 16. Dates with drama: a bad ending, a make-up date, somebody else there (2026-12-22)
+
+For dates 4–10 of Emma, Kim, Mia and Sarah (drafts in `docs/drafts/`; what a writer must keep to:
+`docs/drafts/dates-drama-contract.md`). The engine is open to every route.
+
+- **A date that went badly.** The option that ends it has `rejoin: 'end'` and `sets: ['<placeId>-bad-<n>']`
+  (`romanceTypes.badDateFlag`). It is the only flag the engine reads: `finishRomanceStep` keeps the date's `scene` event with
+  `ok: false` (`romanceBranch.wentBadly`), and the mood does the rest (docs/mood.md §5): hurt that story day, a little cool
+  until the next scene of the route or three story days. The date still counts as heard. The other flags are the story's own.
+- **A make-up date** is an entry of `moreDates` right after the date it mends: id `<placeId>-date-<n>b`, scene-level `if` on
+  that flag (`isMakeUpDate`). It opens the next story day (never once a date after it was heard: a machine
+  with the old code may have gone on), has no number ("Hẹn hò với Mia") and is not one of the ten in
+  "9/10". Not one of `mends` (after a refused proposal, §3).
+- **Somebody else there.** Everybody who can speak on a date (`who: 'other'`, `as`), on any way through it, stands by the two
+  from the date's first line until they can say nothing more on the way being played (`romanceBranch.guestsStill`,
+  docs/town.md §54): with the line after their last one they walk off, or at the pick that leaves them no line. So their last
+  line comes before the talk about them. A late arrival is still only told in narration.
+- **In Nhắn tin**, a persona fact can hang on a flag (`features/chat/personas.ts` `if` / `unless`: `cafe-bad-9`, any option id
+  or name it sets), and a scene that ended early is told only up to there (`context.ts sharedMoments`). The facts themselves
+  still tell the old dates.
+- **Old saves:** a date already heard stays heard and is not offered again; the learner goes on from their next unheard date.
+- **Limits of these four routes:** 33 spoken lines a date, every branch counted (others: 26). `NO_KEY_LINE` in
+  `core/town/datesDrama.testkit.ts` lists the dates without a key line.
+- **Tests:** `core/town/datesDrama.test.ts` checks each route from the day its content sets a bad-date flag;
+  `lifeStore.branch.test.ts` plays a bad date and its make-up date through the store, on made-up scenes.

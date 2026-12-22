@@ -44,6 +44,7 @@ export function moodReason(m: PersonMood, now: number = Date.now()): string {
     neglect: () => tr('bạn ít nói chuyện với người ta'),
     quarrel: () => tr('còn chuyện chưa nói xong'),
     home: () => tr('lần ghé nhà bạn không vui'),
+    'bad-date': () => tr('buổi hẹn kết thúc không vui'),
     'jealous-gift': () => (other ? tl`bạn tặng quà cho ${other}` : tr('bạn tặng quà cho người khác')),
     'jealous-outing': () => (other ? tl`bạn đi chơi với ${other}` : tr('bạn đi chơi với người khác')),
     'jealous-two': () => (other ? tl`bạn quen cả ${other}` : tr('bạn quen cả người khác')),

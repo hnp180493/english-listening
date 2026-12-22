@@ -61,3 +61,15 @@ export function rightHere(st: TownStageHandle): { kind: 'tile'; x: number; y: nu
   const p = st.mapSnapshot()?.player;
   return p ? { kind: 'tile', x: p.x, y: p.y } : null;
 }
+
+/**
+ * The others of a courtship scene come and stand by the one courted: `rivals` have it out with them (the ones dated at
+ * once, Max), else `guests` (whoever else speaks on a date) face the two. True when somebody was asked for: end it with
+ * endListen, and they go back to their day.
+ */
+export function comeRound(st: Pick<TownStageHandle, 'joinTalk'>, host: PlaceId, rivals?: readonly string[], guests?: readonly string[]): boolean {
+  if (rivals?.length) st.joinTalk(host, rivals as PlaceId[], true);
+  else if (guests?.length) st.joinTalk(host, guests as PlaceId[]);
+  else return false;
+  return true;
+}

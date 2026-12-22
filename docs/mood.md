@@ -16,6 +16,7 @@ feels, how strongly, why, since when and what would change it. The chat SHOWS it
 | a filing, living apart | the book (`relationsOf`) | heartbroken 3 / sad 3 | its own scenes |
 | a quarrel not had yet (missed meeting, neglect) | `marriedNow().pending` | angry 2 | the scene, or a real apology by text |
 | the cold day, the apology to come; walked out of the learner's house | `pending`, `homeAngerOf` | angry / hurt 3, then 2 | the scene, or a real apology by text |
+| a date that went badly (2026-12-22) | the route's last `scene` event with `ok: false` (`drama.badDateOf`) | hurt / angry / sulking 2 and turned away (`cold`) for the rest of that story day, then sulking 1 (soft: sad) | the next scene of the route (make-up date or next date), or 3 story days |
 | a present for, a trip with somebody else | `jealous` event | jealous 2, turned away | married: the scene or an apology; dating: an apology in words, or 3 days |
 | several dated at once | `relationsOf().active` | jealous 1 | the group scene |
 | after the group scene | `coldShoulderUntil` | hurt 2 | 3 or 7 days |
@@ -97,6 +98,15 @@ The feeling is said twice in the chat prompt: in HOW YOU FEEL, and again at the 
 Never stuck: 2 h end any anger of texts; strength 1 never turns anybody away; "Nghe lại" and an episode already open ignore
 moods; every block names the way out.
 
+**A date that went badly** (docs/romance-branching.md §16). An option that sets `<placeId>-bad-<n>` makes
+`finishRomanceStep` keep the date's `scene` event with `ok: false`: no new key, synced as every event. Why `bad-date`: no
+"in love: the date today", no +10 for a glad date; that day they step back from a hug, will not chat and are not asked
+round, and dates and a proposal wait ("… cần thời gian, mai gặp lại"). From the next story day it is strength 1, which gates
+nothing: the make-up date or the next date opens, and playing it ends the mood. An apology in words does not end it
+(`mendable`), and never needs to. Only while dating. In the chat the first day reads like any hurt (no hugs); from the
+next one the model is told she is a little cool, wants to see the learner and wants to talk it through (`moodPrompt` `cool`),
+as the town does.
+
 ## 6. Left out on purpose
 
 - Shop prices by mood (xu are a listening reward), friends texting first (a new paid request by itself), Westbay's jobs and
@@ -108,7 +118,7 @@ ends both.
 
 ## 7. Numbers that are guesses
 
-Every duration, strength, patience factor and bonus above, the ten minutes after a wrong word, the rhythm of the texts.
+`BAD_DATE_DAYS` (3 story days, hurt only on the first: at most one game day, about 14 minutes of play). Every duration, strength, patience factor and bonus above, the ten minutes after a wrong word, the rhythm of the texts.
 
 ## 8. Missing faces
 

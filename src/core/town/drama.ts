@@ -609,6 +609,21 @@ export function homeAngerOf(u: Union | null | undefined, now: number): 'wait' | 
   return storyDay(q.at) < storyDay(now) ? 'cold' : 'wait';
 }
 
+/** How many story days a date that went badly is felt (a guess): the day itself hurt, the rest a little cool. */
+export const BAD_DATE_DAYS = 3;
+
+/**
+ * While dating: their last date went badly (its 'scene' event has `ok` false: docs/romance-branching.md §16). 'today': hurt,
+ * nothing helps before tomorrow; 'after': still a little cool, and willing to meet. null: any later scene of the route
+ * (the make-up date, the next date) was heard, or it is BAD_DATE_DAYS ago.
+ */
+export function badDateOf(u: Union | null | undefined, now: number): { at: number; when: 'today' | 'after' } | null {
+  if (!u || u.stage !== 'dating') return null;
+  const e = last(u.log, (x) => x.kind === 'scene');
+  if (!e || e.ok !== false || storyDays(e.at, now) >= BAD_DATE_DAYS) return null;
+  return { at: e.at, when: storyDay(e.at) === storyDay(now) ? 'today' : 'after' };
+}
+
 /** The group scene somebody keeps their distance after, and for how many story days (null: they do not now). */
 function coldShoulder(life: TownLife, who: string, now: number): { at: number; days: number } | null {
   const u = relationsOf(life, now).active.find((x) => x.who === who);

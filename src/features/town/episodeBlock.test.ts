@@ -55,6 +55,12 @@ describe('days apart', () => {
   it('blocks the one who asked for it, with the days; any other mood is a talk that can be made up', () => {
     const life = withProfile(emptyTownLife(), ME, T);
     expect(episodeBlock(life, 'cafe', T, realClock(T), 'distance', 3)).toEqual({ why: 'distance', days: 3 });
+    // a date that went badly today: nothing mends it before tomorrow; any other cold day is made up by talking
+    const dating = withStep(life, 'cafe', 'dating', T - 9 * 86400000);
+    const badly = withEvent(dating, { kind: 'scene', who: 'cafe', at: T - 1000, o: 'cafe-date-7', ok: false });
+    expect(episodeBlock(badly, 'cafe', T, realClock(T), 'cold')).toEqual({ why: 'distance', days: 0 });
+    expect(episodeBlock(badly, 'cafe', T + 86400000, realClock(T + 86400000), null)).toBeNull();
+    expect(episodeBlock(dating, 'cafe', T, realClock(T), 'cold')).toBeNull();
     expect(episodeBlock(life, 'cafe', T, realClock(T), 'cold', null)).toBeNull();
     expect(episodeBlock(life, 'cafe', T, realClock(T), 'quarrel', null)).toBeNull();
   });

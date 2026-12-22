@@ -10,7 +10,7 @@
 
 import { HOME_ID, HOME_ITEMS, homeItem, type HomeItem, type HomeUse } from '../../data/townHome';
 import { townPlace } from '../../data/town';
-import { custodyToday, homeAngerOf } from './drama';
+import { badDateOf, custodyToday, homeAngerOf } from './drama';
 import { kidAge, kidsOf, relationsOf, type TownLife } from './life';
 import { GOLD_VISIT, tasteOf } from './friendship';
 import { TOWN_GIFTS, type TownGift } from '../../data/townGifts';
@@ -165,12 +165,15 @@ export function guestsWelcome(progress: TownProgress, life: TownLife, now: numbe
   return residents.filter((id) => may(id) && hearts(id) >= GUEST_HEARTS);
 }
 
-/** Somebody who can come round: not the one who lives here (or is about to), not somebody still upset (homeAngerOf). */
+/** Somebody who can come round: not the one who lives here (or is about to), not somebody still upset (homeAngerOf, badDateOf). */
 function mayComeRound(life: TownLife, now: number): (id: string) => boolean {
   const rel = relationsOf(life, now);
   const u = rel.current;
   const lives = u && u.stage !== 'dating' ? u.who : null;
-  return (id) => id !== lives && !homeAngerOf(rel.active.find((x) => x.who === id), now);
+  return (id) => {
+    const u = rel.active.find((x) => x.who === id);
+    return id !== lives && !homeAngerOf(u, now) && badDateOf(u, now)?.when !== 'today';
+  };
 }
 
 // ───────────────────────── a friend who drops in ─────────────────────────

@@ -409,6 +409,7 @@ const admin: Record<string, string> = {
   'bạn lỡ hẹn': 'you missed a date',
   'bị bỏ bê nhiều ngày': 'neglected for days',
   'chuyện ở nhà bạn': 'what happened at your house',
+  'buổi hẹn kết thúc không vui': 'the date ended badly',
   'ghen vì món quà bạn tặng người khác': 'jealous over a gift you gave someone else',
   'ghen vì chuyến đi bạn rủ người khác': 'jealous over a trip you took with someone else',
   'ghen vì bạn hẹn hò nhiều người': 'jealous that you date several people',
