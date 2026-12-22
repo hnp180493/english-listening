@@ -88,10 +88,10 @@ const MODE_INFO: Record<DictMode, { label: string; hint: string }> = {
   normal: { label: 'Cả câu', hint: 'Nghe câu nói tự nhiên, gõ lại từng chữ rồi xem vì sao mình nghe sai.' },
   cloze: { label: 'Điền từ', hint: 'Câu hiện sẵn, chỉ ẩn những chỗ bị nối, nuốt hay biến âm.' },
   review: {
-    label: 'Ôn lại',
+    label: 'Đến hạn',
     hint: 'Câu đã học tới lúc cần nghe lại, câu quên lâu nhất lên trước. Không tính giới hạn ôn mỗi ngày.',
   },
-  custom: { label: 'Của tôi', hint: 'Luyện nghe với chính những câu bạn tự thêm vào.' },
+  custom: { label: 'Câu của tôi', hint: 'Luyện nghe với chính những câu bạn tự thêm vào.' },
 };
 
 const LEVEL_OPTS: readonly SegmentedOption<LevelFilter>[] = [
@@ -551,7 +551,8 @@ export default function DictationPage() {
   const modeOpts: SegmentedOption<DictMode>[] = (['normal', 'cloze', 'review', 'custom'] as const).map((m) => ({
     value: m,
     label: MODE_INFO[m].label,
-    count: m === 'review' ? dueTotal || undefined : m === 'custom' ? customs.length || undefined : undefined,
+    // only what waits is counted; how many sentences of their own is in the heading of that tab
+    count: m === 'review' ? dueTotal || undefined : undefined,
     title: MODE_INFO[m].hint,
   }));
   const focusInfo = focus ? PHENOMENON_INFO[focus] : null;
