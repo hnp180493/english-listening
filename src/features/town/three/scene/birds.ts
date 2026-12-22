@@ -50,6 +50,9 @@ export class Birds {
     this.mesh.receiveShadow = false;
     this.mesh.frustumCulled = false;
     this.mesh.name = 'birds';
+    // (in the scene before they fly, for their shader: until `update` has put them in the sky there are none, not
+    // twelve in a heap at the corner of the map)
+    this.mesh.count = 0;
   }
 
   /**
@@ -91,6 +94,7 @@ export class Birds {
         this.mesh.setMatrixAt(f * PER_FLOCK + i, this.m);
       }
     }
+    this.mesh.count = FLOCKS * PER_FLOCK;
     this.mesh.instanceMatrix.needsUpdate = true;
   }
 

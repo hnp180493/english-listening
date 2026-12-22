@@ -182,7 +182,6 @@ const STAY_INSIDE = [3, 8] as const;
 /** Work done in one go while the town is prepared, before the next frame is let through (ms). */
 const BOOT_SLICE_MS = 30;
 /** The same for the sea and the mountains, made while the town is on the screen (ms a frame). */
-const BACKDROP_SLICE_MS = 5;
 /** Rooms kept made after a visit (the café's, made while the town loads, is one of them until three others were used). */
 export const ROOMS_KEPT = 3;
 
@@ -862,6 +861,10 @@ export class TownEngine3D {
       // (the café, the first room there is, made while the card covers it: at once it is 140 ms, and made in idle time
       // it was a stop just as the learner set off: docs/town.md §52. warmRooms compiles it)
       this.roomSet('cafe');
+      await nextFrame();
+      if (!this.running) return;
+      // the sea, the mountains and the clouds, behind the card too: the first picture the learner sees has them
+      if (!(await this.madeBackdrop(nextFrame))) return;
       await nextFrame();
       if (!this.running) return;
       await this.precompile();
@@ -3104,7 +3107,8 @@ export class TownEngine3D {
       this.syncPeople(dt);
       this.updateRides();
       for (const x of this.extras) x.update(dt, this.night);
-      if (this.ready) this.birds?.update(this.t, this.target, this.camera.position, this.night, this.still, dt);
+      // (behind the card already: the first picture seen has them where they fly)
+      this.birds?.update(this.t, this.target, this.camera.position, this.night, this.still, dt);
       this.updatePet(dt);
       this.updateKids(dt);
       this.updateUmbrellas();
@@ -3134,19 +3138,8 @@ export class TownEngine3D {
       const run = this.onReady;
       this.onReady = null;
       run?.();
-      // the sea and the mountains round the island first, then the lots on offer, each in an idle moment
-      this.idle(async () => {
-        const g = await this.madeBackdrop();
-        if (!this.running) return;
-        if (!g) return this.prebuildLots();
-        // compiled in the background (the falls' own shader), then put in: the town never waits on the driver for it
-        const show = () => {
-          if (!this.running) return;
-          this.town.showBackdrop();
-          this.idle(() => this.prebuildLots());
-        };
-        this.renderer.compileAsync(g, this.camera, this.town.scene).then(show, show);
-      });
+      // the lots on offer, each in an idle moment
+      this.idle(() => this.prebuildLots());
       this.warmLater();
     }
     this.measure(realDt);
@@ -3188,19 +3181,22 @@ export class TownEngine3D {
   }
 
   /**
-   * The sea and the mountains made a few milliseconds a frame (at once they were one stop of 170 ms, half a second on a
-   * phone, just as the learner sets off: docs/town.md §52).
+   * The sea, the mountains and the clouds, made in slices behind the loading card and put in the town (at once they were
+   * one stop of 170 ms just as the learner set off, and made a little a frame after that they popped in: docs/town.md
+   * §52). False when the stage was stopped meanwhile.
    */
-  private async madeBackdrop(): Promise<Group | null> {
+  private async madeBackdrop(nextFrame: () => Promise<void>): Promise<boolean> {
     const steps = this.town.backdropSteps();
     for (;;) {
-      const until = performance.now() + BACKDROP_SLICE_MS;
+      const until = performance.now() + BOOT_SLICE_MS;
       do {
-        const s = steps.next();
-        if (s.done) return s.value;
+        if (steps.next().done) {
+          this.town.showBackdrop();
+          return true;
+        }
       } while (performance.now() < until);
-      await new Promise<void>((go) => requestAnimationFrame(() => go()));
-      if (!this.running) return null;
+      await nextFrame();
+      if (!this.running) return false;
     }
   }
 
@@ -4544,7 +4540,7 @@ export class TownEngine3D {
    */
   private updateUmbrellas(): void {
     const u = this.umbrellas;
-    if (!u || !this.ready) return;
+    if (!u) return;
     u.begin();
     const hold = (id: string, ch: Character3D) => {
       if (!ch.root.visible) return;
