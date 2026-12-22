@@ -3,6 +3,13 @@
 // five cups of green tea ("do as I say, not as I do"), the hay fever pills (twice a day, with food), the twisted ankle,
 // her six o'clock runs round the park, the fruit basket, the sunflowers she plants for her grandma, who worked in a
 // clinic too. After her yes she says "em" and he says "anh".
+// Dates 4-10 (2026-12-22, written by a model): nobody asks the doctor how she is. The learner examines her; a sick child's
+// fever takes her from a date; she runs with a fever of her own and hates being looked after; on the beach she tells of
+// Mr. Walsh, a patient she did everything right for and lost, whom she never let herself cry over, and the fruit basket
+// his widow leaves every year (the fruit basket of her arc). Date 8, the low point: Mrs. Hall dies, she says "what can I do
+// for you?" to the learner and sends them home; telling her to just cry costs points. Date 9: she goes to Mrs. Walsh with
+// the empty basket and cries at last. Date 10: her phone stays with Grace; "How are you, Kim?" and "I love you". Her
+// first-year mistake (data/gold/clinic.ts) stays that episode's secret and is not told here.
 import type { Suitor } from '../../core/town/romanceTypes';
 
 export const SUITOR: Suitor = {
@@ -96,6 +103,304 @@ export const SUITOR: Suitor = {
         { who: 'you', en: 'Well, this whole town trusts you. Me too.', vi: 'Thì cả thị trấn này tin em. Cả anh nữa.' },
         { who: 'narr', vi: 'Kim cúi xuống nhặt táo, nhưng bạn vẫn kịp thấy cô đỏ mặt.' },
       ],
+    },
+  ],
+  // Dates 4-10 (Suitor.moreDates, docs/town.md §15): the outline is at the top of this file.
+  moreDates: [
+    {
+      id: 'clinic-date-4',
+      title: 'Hẹn hò lần bốn: khám cho bác sĩ',
+      scene: 'Phòng khám vừa hết khách. Kim ngồi trên giường khám, còn bạn đeo ống nghe của cô.',
+      lines: [
+        { who: 'them', en: "Okay, doctor. I'm all yours. What seems to be the problem?", vi: 'Rồi, bác sĩ. Em giao cho anh đấy. Em bị gì nào?', mood: 'tease' },
+        { who: 'you', en: "Let's see. When did you last eat something?", vi: 'Để xem nào. Lần cuối em ăn gì là lúc nào?' },
+        { who: 'them', en: 'I had an apple. That was, um, yesterday.', vi: 'Em ăn một quả táo. Hình như là, ừm, hôm qua.', mood: 'thinking' },
+        { who: 'you', en: "And when did anybody last ask how you're feeling?", vi: 'Thế lần cuối có người hỏi em thấy thế nào là lúc nào?' },
+        { who: 'narr', vi: 'Kim cười, rồi thôi cười. Mắt cô dừng ở cái giỏ mây rỗng trên nóc tủ.' },
+        { who: 'them', en: "You know, nobody's sat on that side of the desk before.", vi: 'Anh biết không, trước giờ chưa ai ngồi bên phía bàn đó cả.', mood: 'gentle' },
+        { who: 'them', en: 'So what do I owe you, doctor? Dinner?', vi: 'Thế em nợ bác sĩ bao nhiêu đây? Một bữa tối nhé?', mood: 'tease' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Kim nhìn cái giỏ mây rỗng rất lâu. Bạn nói gì?',
+        options: [
+          {
+            id: 'clinic-date-4-a',
+            en: "What's in the basket?",
+            vi: 'Trong giỏ có gì thế?',
+            points: 0,
+            reply: [{ who: 'them', en: "Nothing. It's just a basket. Give me my stethoscope back.", vi: 'Có gì đâu. Cái giỏ thôi mà. Trả ống nghe cho em.', mood: 'flustered' }],
+          },
+          {
+            id: 'clinic-date-4-b',
+            en: "You need a sandwich. That's my diagnosis.",
+            vi: 'Em cần một cái bánh mì kẹp. Anh chẩn đoán thế.',
+            points: 15,
+            reply: [{ who: 'them', en: "That's a very good diagnosis. Is there cheese in it?", vi: 'Chẩn đoán chuẩn đấy. Có phô mai không?', mood: 'laugh' }],
+          },
+          {
+            id: 'clinic-date-4-c',
+            en: "I'm asking now. How are you, Kim?",
+            vi: 'Giờ anh hỏi đây. Em thấy thế nào, Kim?',
+            points: 20,
+            reply: [{ who: 'them', en: 'Tired. Wow. I never say that out loud.', vi: 'Mệt. Ôi. Em chưa bao giờ nói ra thành lời.', mood: 'moved' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'clinic-date-5',
+      title: 'Hẹn hò lần năm: cuộc gọi giữa buổi',
+      scene: 'Chiều muộn bên hồ. Kim trải khăn, rót trà xanh, và đặt điện thoại ngay cạnh cốc.',
+      lines: [
+        { who: 'them', en: 'One whole evening. No patients, no pills, just ducks.', vi: 'Trọn một buổi tối. Không bệnh nhân, không thuốc men, chỉ có vịt.', mood: 'happy' },
+        { who: 'you', en: 'Then why is your phone out?', vi: 'Thế sao em còn để điện thoại ra?' },
+        { who: 'them', en: "It's off. Well, it's on. But it's on quiet.", vi: 'Em tắt rồi. À, chưa tắt. Nhưng để im lặng rồi.', mood: 'flustered' },
+        { who: 'narr', vi: 'Điện thoại rung. Kim đã đứng dậy trước khi kịp nghe máy.' },
+        { who: 'them', en: "It's little Oscar. He's got a fever, and his mom's on her own.", vi: 'Bé Oscar bị sốt. Mẹ thằng bé đang ở nhà một mình.', mood: 'serious' },
+        { who: 'them', en: "I'm so sorry. I know I promised.", vi: 'Em xin lỗi anh. Em biết là em đã hứa.', mood: 'sad' },
+        { who: 'narr', vi: 'Một tiếng sau, bé Oscar đã ngủ. Trời tối hẳn. Kim ngồi xuống cạnh bạn, hai tay vẫn còn run nhẹ.' },
+        { who: 'them', en: "He's going to be fine. I always say that, and then I go check again.", vi: 'Thằng bé sẽ ổn thôi. Lần nào em cũng nói thế, rồi em lại đi xem lại.', mood: 'relieved' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Kim vừa xin lỗi vừa nhét đồ vào túi. Bạn nói gì?',
+        options: [
+          {
+            id: 'clinic-date-5-a',
+            en: "Go. I'll carry the bag.",
+            vi: 'Đi đi em. Để anh xách túi.',
+            points: 20,
+            reply: [{ who: 'them', en: "You'd come with me? Okay. It's the blue house. Hurry.", vi: 'Anh đi cùng em á? Vâng. Cái nhà màu xanh ấy. Nhanh lên.', mood: 'love' }],
+          },
+          {
+            id: 'clinic-date-5-b',
+            en: "I'll save you some tea. Take your time.",
+            vi: 'Anh để dành trà cho em. Em cứ từ từ.',
+            points: 15,
+            reply: [{ who: 'them', en: "You're a good man. Don't let the ducks have it.", vi: 'Anh tốt quá. Đừng để lũ vịt uống mất đấy.', mood: 'gentle' }],
+          },
+          {
+            id: 'clinic-date-5-c',
+            en: "Can't somebody else go, just once?",
+            vi: 'Một lần thôi, không có ai khác đi được à?',
+            points: 0,
+            reply: [{ who: 'them', en: "There isn't anybody else. That's kind of the point.", vi: 'Làm gì có ai khác. Chính vì thế đấy.', mood: 'sad' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'clinic-date-6',
+      title: 'Hẹn hò lần sáu: bệnh nhân khó tính nhất',
+      scene: 'Sáu giờ sáng ở công viên. Kim đang buộc dây giày, mặt đỏ bừng dù trời lạnh.',
+      lines: [
+        { who: 'them', en: "Morning! Let's go. Two times around the park today.", vi: 'Chào buổi sáng! Đi nào. Hôm nay hai vòng công viên.', mood: 'happy', outfit: 'run' },
+        { who: 'you', en: 'Your face is all red. Let me feel your forehead.', vi: 'Mặt em đỏ hết lên rồi. Để anh sờ trán xem.' },
+        { who: 'them', en: "It's the cold air. Don't touch it. I'm the doctor here.", vi: 'Tại trời lạnh thôi. Đừng sờ. Ở đây em mới là bác sĩ.', mood: 'flustered' },
+        { who: 'narr', vi: 'Mới chạy được mười bước, Kim đã phải vịn vào gốc cây.' },
+        { who: 'them', en: 'Okay. I might have a little fever. It started on Tuesday.', vi: 'Thôi được. Chắc em sốt nhẹ. Từ hôm thứ Ba.', mood: 'sad' },
+        { who: 'them', en: "I'm a terrible patient, by the way. I hate being looked after.", vi: 'Nói trước, em là bệnh nhân tệ lắm. Em ghét được chăm sóc.', mood: 'pout' },
+        { who: 'you', en: "Too bad. Doctor's orders.", vi: 'Chịu thôi. Lệnh của bác sĩ.' },
+        { who: 'them', en: 'Fine. But only soup. And maybe hold my hand a little.', vi: 'Thôi được. Nhưng chỉ súp thôi. Rồi nắm tay em một lát cũng được.', mood: 'sleepy' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Kim sốt mấy hôm nay mà giấu. Bạn nói gì?',
+        options: [
+          {
+            id: 'clinic-date-6-a',
+            en: "You're going to bed, and I'm making soup.",
+            vi: 'Em về nằm đi, anh nấu súp.',
+            points: 20,
+            reply: [{ who: 'them', en: "I can't remember the last time somebody made me soup.", vi: 'Em không nhớ lần cuối có người nấu súp cho em là lúc nào nữa.', mood: 'moved' }],
+          },
+          {
+            id: 'clinic-date-6-b',
+            en: 'Drink lots of water. You told me that once.',
+            vi: 'Uống nhiều nước vào. Có lần em dặn anh thế mà.',
+            points: 15,
+            reply: [{ who: 'them', en: "That's my line. You can't use my own line on me.", vi: 'Câu đó của em. Anh không được lấy câu của em trị em.', mood: 'pout' }],
+          },
+          {
+            id: 'clinic-date-6-c',
+            en: 'Tuesday? What kind of doctor does that?',
+            vi: 'Từ thứ Ba á? Bác sĩ gì mà lạ thế?',
+            points: 0,
+            reply: [{ who: 'them', en: 'A busy one. There were thirty people in the waiting room.', vi: 'Bác sĩ bận. Phòng chờ có tới ba mươi người.', mood: 'sad' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'clinic-date-7',
+      title: 'Hẹn hò lần bảy: giỏ táo không tên',
+      scene: 'Hoàng hôn trên bãi biển. Kim vừa khỏi ốm, khoác áo của bạn, tay xoay một quả táo.',
+      lines: [
+        { who: 'them', en: "You asked how I am. Nobody asks that. So here's a real answer.", vi: 'Anh từng hỏi em thấy thế nào. Chẳng ai hỏi thế cả. Nên em trả lời thật đây.', mood: 'wistful' },
+        { who: 'them', en: 'My second winter here, I had a patient called Mr. Walsh.', vi: 'Mùa đông thứ hai ở đây, em có một bệnh nhân tên là ông Walsh.', mood: 'gentle' },
+        { who: 'them', en: 'He grew apples. He brought me one every single visit.', vi: 'Ông trồng táo. Lần nào đến khám ông cũng mang cho em một quả.', mood: 'wistful' },
+        { who: 'them', en: 'I did everything right, and he died anyway.', vi: 'Em đã làm đúng hết mọi thứ, mà ông vẫn mất.', mood: 'sad' },
+        { who: 'them', en: "I washed my hands and called the next patient. I didn't even cry.", vi: 'Em rửa tay rồi gọi bệnh nhân tiếp theo. Em còn chẳng khóc.', mood: 'sad' },
+        { who: 'them', en: 'Every year since then, somebody leaves a fruit basket at my door.', vi: 'Từ đó, năm nào cũng có người để một giỏ trái cây trước cửa phòng khám.', mood: 'cry' },
+        { who: 'them', en: "If I stop and feel it, I'm scared I won't be able to work.", vi: 'Em sợ nếu dừng lại để buồn thì em sẽ không làm việc nổi nữa.', mood: 'serious' },
+        { who: 'narr', vi: 'Ngọn hải đăng sáng lên. Kim cắn một miếng táo, và không nói gì thêm nữa.' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Kim biết giỏ trái cây là của ai. Bạn nói gì?',
+        options: [
+          {
+            id: 'clinic-date-7-a',
+            en: "It's from his wife, isn't it?",
+            vi: 'Của vợ ông ấy, đúng không em?',
+            points: 20,
+            reply: [{ who: 'them', en: "It has to be. And I've never once gone to say thank you.", vi: 'Chắc chắn rồi. Mà em chưa một lần đến cảm ơn bà.', mood: 'cry' }],
+          },
+          {
+            id: 'clinic-date-7-b',
+            en: "That wasn't your fault, Kim.",
+            vi: 'Đâu phải lỗi của em, Kim.',
+            points: 15,
+            reply: [{ who: 'them', en: "I know. I tell families that all the time. It's harder to hear.", vi: 'Em biết. Em nói thế với người nhà suốt. Nghe thì khó hơn nhiều.', mood: 'sad' }],
+          },
+          {
+            id: 'clinic-date-7-c',
+            en: 'Well, doctors lose patients. It happens.',
+            vi: 'Thì bác sĩ nào mà chẳng mất bệnh nhân. Chuyện thường mà.',
+            points: 0,
+            reply: [{ who: 'them', en: "He wasn't just a patient. He was Mr. Walsh.", vi: 'Ông không chỉ là một bệnh nhân. Ông là ông Walsh.', mood: 'hurt' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'clinic-date-8',
+      title: 'Hẹn hò lần tám: ca đêm dài',
+      scene: 'Gần nửa đêm, đèn phòng khám vẫn sáng. Hai người hẹn ăn tối lúc tám giờ. Bạn mang bữa tối tới tận nơi.',
+      lines: [
+        { who: 'them', en: 'Hi. Sit down, please. What can I do for you?', vi: 'Chào anh. Mời ngồi. Tôi giúp gì được cho anh?', mood: 'neutral', outfit: 'work' },
+        { who: 'you', en: "Kim, it's me. I brought dinner.", vi: 'Kim, anh đây mà. Anh mang bữa tối tới.' },
+        { who: 'them', en: 'Right. Sorry. Long day. We lost Mrs. Hall this evening.', vi: 'À. Em xin lỗi. Hôm nay dài quá. Chiều tối nay bà Hall mất rồi.', mood: 'sad' },
+        { who: 'them', en: "I'm fine. I've got notes to write, and then I start again at seven.", vi: 'Em ổn. Em còn phải viết hồ sơ, rồi bảy giờ sáng lại vào ca.', mood: 'serious' },
+        { who: 'narr', vi: 'Kim viết một dòng, gạch đi, rồi lại viết đúng dòng đó.' },
+        { who: 'them', en: "You see? This is what you'd be coming home to.", vi: 'Anh thấy chưa? Về nhà anh sẽ gặp một người như thế này đấy.', mood: 'sad' },
+        { who: 'them', en: "I look after everybody all day, and there's nothing left for you.", vi: 'Cả ngày em lo cho tất cả mọi người, đến lượt anh thì chẳng còn gì.', mood: 'hurt' },
+        { who: 'them', en: "Go home, okay? I'm not good company. I don't know when I will be.", vi: 'Anh về đi nhé? Em không vui vẻ được đâu. Em cũng không biết bao giờ mới được.', mood: 'sad' },
+        { who: 'narr', vi: 'Bạn để hộp cơm lại trên bàn. Ba ngày liền, Kim không chạy bộ lúc sáu giờ nữa.' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Mặt Kim không hề có cảm xúc gì. Bạn nói gì?',
+        options: [
+          {
+            id: 'clinic-date-8-a',
+            en: "You don't have to be the doctor right now.",
+            vi: 'Lúc này em không cần phải làm bác sĩ đâu.',
+            points: 20,
+            reply: [{ who: 'them', en: "I don't know how to be anything else tonight.", vi: 'Tối nay em không biết phải làm gì khác nữa.', mood: 'cry' }],
+          },
+          {
+            id: 'clinic-date-8-b',
+            en: "I'll just sit here. You don't have to talk.",
+            vi: 'Anh ngồi đây thôi. Em không cần nói gì đâu.',
+            points: 15,
+            reply: [{ who: 'them', en: "Okay. The chair by the window's the good one.", vi: 'Vâng. Cái ghế cạnh cửa sổ ngồi êm hơn đấy.', mood: 'sad' }],
+          },
+          {
+            id: 'clinic-date-8-c',
+            en: "Come on, Kim. Just cry. You'll feel better.",
+            vi: 'Thôi nào Kim. Khóc đi. Khóc xong là đỡ.',
+            points: -10,
+            reply: [{ who: 'them', en: "Don't tell me how to feel. I've got a job to do.", vi: 'Đừng bảo em phải cảm thấy thế nào. Em còn việc phải làm.', mood: 'angry' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'clinic-date-9',
+      title: 'Hẹn hò lần chín: bà Walsh',
+      scene: 'Sáng Chủ nhật ở vườn cây. Kim đứng ngoài cổng, tay ôm cái giỏ mây rỗng, không dám bước vào.',
+      lines: [
+        { who: 'them', en: "I was mad at you. You were right, though. That's why I was mad.", vi: 'Em đã giận anh. Nhưng anh nói đúng. Vì thế em mới giận.', if: 'clinic-date-8-c', mood: 'sad', outfit: 'everyday' },
+        { who: 'them', en: "You came. I've been standing here for twenty minutes.", vi: 'Anh đến rồi. Em đứng đây hai mươi phút rồi.', unless: 'clinic-date-8-c', mood: 'nervous', outfit: 'everyday' },
+        { who: 'you', en: "Is this Mr. Walsh's orchard?", vi: 'Đây là vườn của ông Walsh à?' },
+        { who: 'them', en: "It's hers now. What do I even say to her?", vi: 'Giờ là của bà ấy. Em biết nói gì với bà đây?', mood: 'sad' },
+        { who: 'narr', vi: 'Cửa mở. Một bà cụ nhìn cái giỏ, nhìn Kim, rồi ôm chầm lấy cô. "Cô là người ông ấy để dành quả ngọt nhất."' },
+        { who: 'them', en: "I'm so sorry. I should've come a long time ago.", vi: 'Cháu xin lỗi. Đáng lẽ cháu phải đến từ lâu rồi.', mood: 'cry' },
+        { who: 'narr', vi: 'Kim khóc trên vai bà cụ, khóc cho ông Walsh, cho bà Hall, cho tất cả. Lần đầu tiên.' },
+        { who: 'them', en: "I didn't stop being a doctor. I cried, and I'm still a doctor.", vi: 'Em vẫn là bác sĩ. Em khóc rồi, mà em vẫn là bác sĩ.', mood: 'gentle' },
+        { who: 'them', en: "Here, have an apple. That's not an order. It's a present.", vi: 'Đây, anh ăn táo đi. Không phải lệnh đâu. Quà đấy.', mood: 'happy' },
+      ],
+      choice: {
+        after: 6,
+        q: 'Lúc ra về, mắt Kim sưng húp, giỏ đầy táo. Bạn nói gì?',
+        options: [
+          {
+            id: 'clinic-date-9-a',
+            en: 'How are you, Kim? A real answer, please.',
+            vi: 'Em thấy thế nào, Kim? Trả lời thật nhé.',
+            points: 20,
+            reply: [{ who: 'them', en: 'Sad. And a lot lighter. Both at the same time.', vi: 'Buồn. Mà nhẹ lòng hơn nhiều. Cả hai cùng một lúc.', mood: 'relieved' }],
+          },
+          {
+            id: 'clinic-date-9-b',
+            en: 'He saved you the sweetest one. Did you hear that?',
+            vi: 'Ông để dành cho em quả ngọt nhất đấy. Em nghe thấy không?',
+            points: 15,
+            reply: [{ who: 'them', en: "I heard it. I'm going to hear it all week.", vi: 'Em nghe thấy rồi. Chắc cả tuần này em vẫn còn nghe thấy.', mood: 'moved' }],
+          },
+          {
+            id: 'clinic-date-9-c',
+            en: "See? That wasn't so hard.",
+            vi: 'Thấy chưa? Có khó gì đâu.',
+            points: 0,
+            reply: [{ who: 'them', en: "It was very hard. But I'm glad I did it.", vi: 'Khó lắm chứ. Nhưng em mừng là em đã làm.', mood: 'tease' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'clinic-date-10',
+      title: 'Hẹn hò lần mười: không mang điện thoại',
+      scene: 'Chiều tối bên hồ, vẫn tấm khăn trải và bình trà lần trước. Lần này cạnh cốc của Kim chẳng có gì cả.',
+      lines: [
+        { who: 'you', en: "Where's your phone? Did you lose it?", vi: 'Điện thoại em đâu? Mất rồi à?' },
+        { who: 'them', en: 'Grace has it. She was a nurse for forty years. She can handle one night.', vi: 'Bà Grace giữ rồi. Bà làm y tá bốn mươi năm. Một đêm thì bà lo được.', mood: 'proud' },
+        { who: 'them', en: "She told me not to come back before ten. Doctor's orders, she said.", vi: 'Bà bảo cấm về trước mười giờ. Lệnh của bác sĩ, bà bảo thế.', mood: 'laugh' },
+        { who: 'narr', vi: 'Hai người ngồi nghe tiếng nước. Kim không nhìn đồng hồ lần nào.' },
+        { who: 'them', en: 'Ask me. The question. You know which one.', vi: 'Hỏi em đi. Câu đó đó. Anh biết câu nào mà.', mood: 'gentle' },
+        { who: 'you', en: 'How are you, Kim?', vi: 'Em thấy thế nào, Kim?' },
+        { who: 'them', en: "I'm happy. And I'm in love with you. That's the whole answer.", vi: 'Em hạnh phúc. Và em yêu anh. Câu trả lời chỉ có thế thôi.', mood: 'love' },
+        { who: 'them', en: "It's ten past nine. We've got fifty minutes. More tea?", vi: 'Chín giờ mười rồi. Mình còn năm mươi phút. Thêm trà không anh?', mood: 'happy' },
+      ],
+      choice: {
+        after: 6,
+        q: 'Lần đầu tiên, Kim nói yêu bạn. Bạn trả lời sao?',
+        options: [
+          {
+            id: 'clinic-date-10-a',
+            en: "I love you too. That's a real answer.",
+            vi: 'Anh cũng yêu em. Câu này là thật đấy.',
+            points: 20,
+            reply: [{ who: 'them', en: "Good. I'm writing that one down. In pen.", vi: 'Tốt. Câu này em phải ghi lại. Bằng bút mực.', mood: 'moved' }],
+          },
+          {
+            id: 'clinic-date-10-b',
+            en: "Your heart's beating really fast. Mine too.",
+            vi: 'Tim em đập nhanh quá. Tim anh cũng thế.',
+            points: 20,
+            reply: [{ who: 'them', en: "You're stealing my best line again. I'll allow it.", vi: 'Anh lại cướp câu hay nhất của em rồi. Lần này em cho qua.', mood: 'laugh' }],
+          },
+          {
+            id: 'clinic-date-10-c',
+            en: 'Is it serious, doctor?',
+            vi: 'Có nghiêm trọng không, bác sĩ?',
+            points: 15,
+            reply: [{ who: 'them', en: "Very serious. There's no cure. I checked.", vi: 'Rất nghiêm trọng. Không có thuốc chữa. Em tra rồi.', mood: 'tease' }],
+          },
+        ],
+      },
     },
   ],
   proposal: {

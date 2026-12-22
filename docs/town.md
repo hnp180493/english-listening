@@ -2511,7 +2511,7 @@ Friendship points and the bouquet / ring stay in town-progress.
 |---|---|---|
 | Tỏ tình | 8 hearts and a bouquet (Tiệm quà, 30 xu; sold once you have a character) | +50 |
 | Hẹn hò lần 1–3 | one a day | +40 each |
-| Hẹn hò lần 4–10 | a suitor with `moreDates` (Lily, Zoe, Emma): one a day, in order | its choice's points |
+| Hẹn hò lần 4–10 | a suitor with `moreDates` (Lily, Zoe, Emma, Kim): one a day, in order | its choice's points |
 | Cầu hôn | every date (3, or 10 on a longer route), 10 hearts, a ring (150 xu) | +60 |
 | Đám cưới | the next day | +60 |
 | Each day after | one exchange with the spouse; one play with each child | +10 / +5 |
@@ -2575,6 +2575,10 @@ already engaged or married is unchanged (its old dates are not asked for). No pi
   call ring and has never dared play the voicemail. Date 8: six days alone, "all you ever get is what's left"; date 9:
   they play it on the pier (Grandma only called to say she was proud); date 10: the café closes on Sunday afternoons.
   Turning her sign to CLOSED for her (date 8, option c) is remembered on dates 9 and 10. 91 new spoken lines.
+- **Kim** (`data/romance/clinic.ts`): nobody asks the doctor how she is. She never let herself cry for Mr. Walsh, a
+  patient she lost. Date 8: another patient dies and she shuts the learner out ("What can I do for you?"); date 9: she
+  takes the empty fruit basket back to his widow and cries at last; date 10: an evening with no phone and a real
+  answer to "How are you?" "Just cry" (date 8, option c) is remembered on date 9. 89 new spoken lines.
 
 **On screen**:
 

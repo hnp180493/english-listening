@@ -121,6 +121,10 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'clinic-4', text: "She strapped up the learner's twisted ankle." },
       { from: 'clinic-5', text: 'She runs round the park at six every morning.' },
       { from: 'clinic-6', text: 'She plants sunflowers for her grandma, who worked in a clinic too.' },
+      // the longer route (data/romance/clinic.ts moreDates)
+      { from: 'clinic-date-7', until: 'clinic-date-9', text: 'She has told the learner about Mr. Walsh, an old patient who grew apples and died though she did everything right; she never let herself cry, and has never thanked his widow for the fruit basket she leaves every year.' },
+      { from: 'clinic-date-9', text: 'With the learner beside her she visited Mrs. Walsh at the orchard and cried at last. She is learning to let somebody look after her and to give a real answer to "How are you, Kim?".' },
+      { from: 'clinic-date-10', text: 'One evening a week she leaves her phone with Grace, a retired nurse, to be with the learner.' },
     ],
   },
   cinema: {
