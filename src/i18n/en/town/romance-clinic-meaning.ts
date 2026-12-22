@@ -182,7 +182,7 @@ const romanceClinicMeaning: Record<string, string> = {
   'Sam! Anh đánh xe lại đây được không?': 'Sam! Could you drive over here for us?',
   'Đánh rồi.': 'It\'s here.',
   'Em sẽ không xin lỗi đâu.': 'Don\'t expect an apology from me.',
-  'Anh biết.': 'I don\'t expect one.',
+  'Anh biết.': 'I\'m aware of that.',
   'Thế anh tới đây làm gì?': 'Then what brought you?',
   'Bà ngủ rồi. Bà dặn em nói với anh thế. Chỉ thế thôi.': 'She\'s sleeping. She asked me to let you know, and nothing more.',
   'Vậy chuyện đó không phải bí mật à?': 'I\'m allowed to know that, then?',
