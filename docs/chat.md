@@ -654,6 +654,8 @@ piece of English again in a real answer. `core/chat/returning.ts` (pure), `retur
 - **What the person is told** (`returningLines`): the wrong and the right words with a few around them. Not the sentence, not who it was
   said to: it may be something told to somebody else. If it fits what is being talked about, ask something whose natural answer
   needs it; never change the subject for it, never mention it, never say the right words first. Most turns: nothing.
+- **A conversation** face to face is one opening of the panel (a situation too). In Nhắn tin it is messages with less than 30 minutes
+  between them (`oldMistakeInThread`, in memory only: one already going when the page is loaded gets no target).
 - **Never** in a quarrel an apology can end, nor in an answer to a goodbye, nor in a text the person sends by themselves. Without a
   target the prompt and the schema are what they were.
 - **The verdict** comes in the same JSON (`old`, right after the review) and is checked (`oldVerdict`). "Right" needs words that are really

@@ -8,6 +8,7 @@ import { ArrowLeft, BookHeart, Mic, SendHorizontal, SmilePlus, Square, Trash2, V
 import { Icon } from '../../components/Icon';
 import { isAiError, type AiErrorCode } from '../../core/ai';
 import { hasError, reviewMatters } from '../../core/chat/notes';
+import { doneInThread, oldMistakeInThread } from '../../core/chat/returningStore';
 import { CHAT_UNUSABLE, sendChatMessage } from '../../core/chat/send';
 import type { Reaction } from '../../core/chat/reactions';
 import { spokenText, textMeansOpened, voiceView } from '../../core/chat/voice';
@@ -214,7 +215,9 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
     const built = buildChatContext(who, progress, life, at);
     if (!built) return;
     // photos only when some provider makes pictures and today's are not used up (docs/chat.md §11)
-    const ctx = { ...built, photos: chatPhotosOn(at) };
+    // an old mistake may come back, one a conversation (docs/chat.md §19)
+    const old = oldMistakeInThread(who, at);
+    const ctx = { ...built, photos: chatPhotosOn(at), ...(old ? { old } : {}) };
     const feeling = moodNow(who, at);
     const turn = { at, rhythm: prefersReducedMotion() ? AT_ONCE : rhythmOf(feeling.mood, feeling.strength) };
     setPending({ text: t, live: '', ...turn });
@@ -230,6 +233,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
       onNoText: () => setPending((p) => (p && !p.error ? { ...p, quiet: true } : p)),
     }).then(
       (r) => {
+        if (r.old) doneInThread(who);
         // the stored reply is shown by the typing bubble until it has typed it all (TypedText onDone)
         // (no text: nothing to type, the stored message shows the reaction or "Đã xem")
         // (nor for a voice message: it stands there whole)

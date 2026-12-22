@@ -149,3 +149,32 @@ describe('a message', () => {
     expect(r.old).toBeUndefined();
   });
 });
+
+describe('Nhắn tin: one a conversation', () => {
+  beforeEach(() => stubStorage());
+  afterEach(() => vi.unstubAllGlobals());
+  it('the same one while the messages go on, none after it came up, a new one after a pause', async () => {
+    vi.resetModules();
+    const store = await import('./store');
+    const r = await import('./returningStore');
+    store.addWritingNote(note('n-1', 5));
+    store.addWritingNote(note('n-2', 6));
+    const MIN = 60_000;
+    expect(r.oldMistakeInThread('park', NOW, first)?.id).toBe('n-1');
+    expect(r.oldMistakeInThread('park', NOW + 10 * MIN, () => 0.99)?.id).toBe('n-1');
+    r.doneInThread('park');
+    expect(r.oldMistakeInThread('park', NOW + 20 * MIN, first)).toBeNull();
+    expect(r.oldMistakeInThread('park', NOW + 40 * MIN, first)).toBeNull();
+    expect(r.oldMistakeInThread('park', NOW + 80 * MIN, first)).not.toBeNull();
+    // another person: another conversation
+    expect(r.oldMistakeInThread('square', NOW, first)).not.toBeNull();
+  });
+  it('a conversation already going when the page was loaded gets none', async () => {
+    vi.resetModules();
+    const store = await import('./store');
+    const r = await import('./returningStore');
+    store.addWritingNote(note('n-1', 5));
+    store.appendMessages('park', [{ id: 'm-1', at: NOW - 60_000, from: 'me', text: 'Hi' }]);
+    expect(r.oldMistakeInThread('park', NOW, first)).toBeNull();
+  });
+});
