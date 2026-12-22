@@ -2511,7 +2511,7 @@ Friendship points and the bouquet / ring stay in town-progress.
 |---|---|---|
 | Tỏ tình | 8 hearts and a bouquet (Tiệm quà, 30 xu; sold once you have a character) | +50 |
 | Hẹn hò lần 1–3 | one a day | +40 each |
-| Hẹn hò lần 4–10 | a suitor with `moreDates` (Lily, Zoe, Emma, Kim, Mia, Sarah, Leo, Ben, Sam): one a day, in order | its choice's points |
+| Hẹn hò lần 4–10 | a suitor with `moreDates` (Lily, Zoe, Emma, Kim, Mia, Sarah, Leo, Ben, Sam, Tom): one a day, in order | its choice's points |
 | Cầu hôn | every date (3, or 10 on a longer route), 10 hearts, a ring (150 xu) | +60 |
 | Đám cưới | the next day | +60 |
 | Each day after | one exchange with the spouse; one play with each child | +10 / +5 |
@@ -2600,6 +2600,10 @@ already engaged or married is unchanged (its old dates are not asked for). No pi
   notice. Date 8: old Mr. Bell comes for him and Sam hands over the leash without a word of what he feels; date 9: at
   Mr. Bell's gate he says all of it, and Chip stays with him (Sundays at Mr. Bell's); date 10: he asks for what he
   wants. "Why didn't you fight for him?" (date 8, option c) is remembered on date 9. 84 new spoken lines.
+- **Tom** (`data/romance/board.ts`): tin number ten. In every town of his childhood he buried a tin with his name in
+  it; this town's is empty and ready. Date 8: his house is being sold and he is pinning up a notice for his own
+  replacement; date 9: thirty-one notes ask him to stay; date 10: they bury the tin because he is staying. "It's just
+  a house" (date 8, option c) is remembered on date 9. 84 new spoken lines.
 
 **On screen**:
 

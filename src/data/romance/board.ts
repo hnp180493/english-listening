@@ -2,6 +2,12 @@
 // Builds on his arc (data/stories/board.ts): the notebook he fills every month (and dropped in the fountain), fresh
 // bread at six, lemon cake, the farm's fruit baskets, the plants he kills, the poodle in a raincoat, his fear of
 // public speaking, the volunteer group, and the childhood of moving every year that makes him build a place to belong.
+// Dates 4-10 (2026-12-22, written by a model): tin number ten. In each of the nine towns of his childhood he buried a tin with
+// his name in it; the tenth, bought his first week here, is empty and always ready. He plants a tree he will not be around
+// for, gets lost with the wrong map, shows the learner the nine maps. Date 8, the low point: his rented house is being sold
+// and he is pinning up "Wanted: a new organizer", bag packed ("it hurts less if I go first"); "It's just a house" costs
+// points. Date 9: thirty-one notes on his own board ask him to stay; Grace has a little house behind hers. Date 10: they
+// bury tin ten because he is staying; "I love you", without one "um". Marcus is named only as the friend who wrote.
 import type { Suitor } from '../../core/town/romanceTypes';
 
 export const SUITOR: Suitor = {
@@ -95,6 +101,303 @@ export const SUITOR: Suitor = {
         { who: 'you', en: 'And now?', vi: 'Còn bây giờ?' },
         { who: 'them', en: "Now my bag's at the back of the closet. I'm not going anywhere.", vi: 'Giờ cái túi nằm tận đáy tủ. Anh không đi đâu nữa.' },
       ],
+    },
+  ],
+  // Dates 4-10 (Suitor.moreDates, docs/town.md §15): the outline is at the top of this file.
+  moreDates: [
+    {
+      id: 'board-date-4',
+      title: 'Hẹn hò lần bốn: cái hộp thiếc chưa ghi tên',
+      scene: 'Chiều muộn bên bảng tin. Tom nhờ bạn dọn cái tủ nhỏ sau bảng, và đã viết hẳn kế hoạch dọn tủ.',
+      lines: [
+        { who: 'them', en: "Step one, open the cupboard. Step two, don't panic.", vi: 'Bước một, mở tủ. Bước hai, đừng hoảng.', mood: 'proud' },
+        { who: 'narr', vi: 'Cửa tủ vừa mở, một trận mưa ghim bấm, băng dính và áp phích cũ đổ xuống chân hai người.' },
+        { who: 'you', en: 'Is there a step three?', vi: 'Có bước ba không anh?' },
+        { who: 'them', en: "Step three is lemon cake. I didn't think we'd need it so soon.", vi: 'Bước ba là bánh chanh. Không ngờ cần tới nó sớm thế.', mood: 'flustered' },
+        { who: 'narr', vi: 'Bạn nhặt lên một cái hộp thiếc sạch bong, trống rỗng. Trên nắp dán nhãn "Số 10", và một dòng kẻ để trống.' },
+        { who: 'them', en: 'Thank you for helping. Most people run away at step one.', vi: 'Cảm ơn em đã giúp. Đa số người ta chạy mất từ bước một.', mood: 'gentle' },
+        { who: 'you', en: "I'm still here.", vi: 'Em vẫn ở đây mà.' },
+        { who: 'them', en: "Yes. You are. I'll write that down.", vi: 'Ừ. Em vẫn ở đây. Anh ghi lại đây.', mood: 'moved' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Tom với tay ra, rồi rụt lại. Bạn nói gì?',
+        options: [
+          {
+            id: 'board-date-4-a',
+            en: 'What happened to one to nine?',
+            vi: 'Thế từ số một tới số chín đâu?',
+            points: 15,
+            reply: [{ who: 'them', en: "They're, um, in other places. It's a silly thing from when I was a kid.", vi: 'Chúng ở, ờ, chỗ khác. Trò trẻ con hồi nhỏ thôi mà.', mood: 'flustered' }],
+          },
+          {
+            id: 'board-date-4-b',
+            en: "It's a nice tin. It looks like it's waiting for something.",
+            vi: 'Cái hộp đẹp nhỉ. Trông như nó đang đợi gì đó.',
+            points: 20,
+            reply: [{ who: 'them', en: "It is, kind of. I hope it's got a long wait.", vi: 'Ừ, kiểu thế. Anh mong nó còn phải đợi lâu.', mood: 'surprised' }],
+          },
+          {
+            id: 'board-date-4-c',
+            en: "It's empty. Recycling?",
+            vi: 'Rỗng mà. Cho vào thùng tái chế nhé?',
+            points: 0,
+            reply: [{ who: 'them', en: "No! Sorry. No. I'll just, um, put it up here.", vi: 'Đừng! Xin lỗi. Đừng. Để anh, ờ, cất lên đây.', mood: 'nervous' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'board-date-5',
+      title: 'Hẹn hò lần năm: cái cây số năm mươi mốt',
+      scene: 'Sáng thứ Bảy ở vườn cây. Nhóm tình nguyện đã trồng xong năm mươi cây và ra về. Còn đúng một cây non, và Tom.',
+      lines: [
+        { who: 'them', en: "I can't do it. You know what happens to plants when I touch them.", vi: 'Anh không trồng được đâu. Em biết cây mà vào tay anh thì sao rồi.', mood: 'nervous' },
+        { who: 'you', en: "It's one tree, Tom.", vi: 'Có một cái cây thôi mà, Tom.' },
+        { who: 'them', en: "That's what I said about the cactus.", vi: 'Hồi có cây xương rồng anh cũng nói thế.', mood: 'sad' },
+        { who: 'narr', vi: 'Tom đứng nhìn cái cây như nhìn một quả bom, tay đeo hai lớp găng.' },
+        { who: 'them', en: 'How long before it gives apples?', vi: 'Bao lâu nữa nó ra táo em nhỉ?', mood: 'happy' },
+        { who: 'you', en: 'Five years, maybe.', vi: 'Chắc năm năm.' },
+        { who: 'them', en: "Five years. I've never planted anything I'd still be around for.", vi: 'Năm năm. Anh chưa bao giờ trồng thứ gì mà mình còn ở đó để chờ.', mood: 'wistful' },
+        { who: 'narr', vi: 'Tom rút sổ ra, vẽ một dấu X nhỏ lên bản đồ, đúng chỗ cái cây.' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Cái cây non lắc lư trong gió. Bạn nói gì?',
+        options: [
+          {
+            id: 'board-date-5-a',
+            en: "I'll hold it. You just fill in the dirt.",
+            vi: 'Em giữ cây. Anh chỉ việc lấp đất thôi.',
+            points: 20,
+            reply: [{ who: 'them', en: "Okay. If it dies, we both did it. That's, um, kind of romantic.", vi: 'Được. Nó mà chết thì cả hai cùng chịu. Nghe cũng, ờ, lãng mạn.', mood: 'determined' }],
+          },
+          {
+            id: 'board-date-5-b',
+            en: 'Talk to it first. Plants like that.',
+            vi: 'Anh nói chuyện với nó trước đi. Cây thích thế đấy.',
+            points: 15,
+            reply: [{ who: 'them', en: "Hello, tree. I'm Tom. I'm, um, very sorry in advance.", vi: 'Chào cây. Tôi là Tom. Tôi, ờ, xin lỗi trước nhé.', mood: 'flustered' }],
+          },
+          {
+            id: 'board-date-5-c',
+            en: "Give it to me. I'll do it.",
+            vi: 'Đưa đây em làm cho.',
+            points: 0,
+            reply: [{ who: 'them', en: "Yes. That's probably safer. I'll hold the bucket.", vi: 'Ừ. Chắc thế an toàn hơn. Anh cầm xô nước vậy.', mood: 'sad' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'board-date-6',
+      title: 'Hẹn hò lần sáu: bản đồ hoàn hảo',
+      scene: 'Rừng thông, hai giờ chiều. Theo kế hoạch của Tom thì mười phút trước hai người đã phải tới thác nước.',
+      lines: [
+        { who: 'them', en: "We're not lost. We're just early for somewhere else.", vi: 'Mình không lạc. Mình chỉ tới sớm một chỗ khác thôi.', mood: 'determined' },
+        { who: 'you', en: "Tom, we've passed that rock three times.", vi: 'Tom, mình đi ngang tảng đá kia ba lần rồi.' },
+        { who: 'them', en: "It's a very common kind of rock.", vi: 'Loại đá đó phổ biến lắm mà.', mood: 'flustered' },
+        { who: 'narr', vi: 'Tom xoay bản đồ một vòng, rồi xoay thêm vòng nữa. Đó là bản đồ quảng trường.' },
+        { who: 'them', en: "Oh no. I packed the wrong one. I've ruined the plan.", vi: 'Thôi chết. Anh mang nhầm bản đồ. Hỏng hết kế hoạch rồi.', mood: 'sad' },
+        { who: 'narr', vi: 'Hai người trải khăn ngay cạnh tảng đá. Không ai nhìn đồng hồ, cho tới khi trời ngả vàng.' },
+        { who: 'them', en: 'When I was a kid, I drew a map of every new town. Every time.', vi: 'Hồi nhỏ, tới thị trấn mới nào anh cũng vẽ bản đồ. Lần nào cũng vẽ.', mood: 'gentle' },
+        { who: 'them', en: "I thought, if I know the way, I can't be the new kid.", vi: 'Anh nghĩ, mình mà thuộc đường thì mình đâu còn là đứa mới nữa.', mood: 'wistful' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Nắng xuyên qua tán thông, không một bóng người. Bạn nói gì?',
+        options: [
+          {
+            id: 'board-date-6-a',
+            en: "Good. Now it's just us, and no plan.",
+            vi: 'Tốt. Giờ chỉ còn hai mình, không kế hoạch gì hết.',
+            points: 20,
+            reply: [{ who: 'them', en: 'No plan. Um. What do people do with no plan?', vi: 'Không kế hoạch. Ờ. Không kế hoạch thì người ta làm gì?', mood: 'surprised' }],
+          },
+          {
+            id: 'board-date-6-b',
+            en: "You've still got the lemon cake, right?",
+            vi: 'Bánh chanh thì anh vẫn mang chứ?',
+            points: 15,
+            reply: [{ who: 'them', en: "I'd never forget the cake. I'm not a monster.", vi: 'Bánh thì không bao giờ anh quên. Anh có phải quái vật đâu.', mood: 'proud' }],
+          },
+          {
+            id: 'board-date-6-c',
+            en: "Next time, I'll bring the map.",
+            vi: 'Lần sau để em mang bản đồ.',
+            points: 0,
+            reply: [{ who: 'them', en: "Yes. Good. I'll put you down for maps.", vi: 'Ừ. Được. Để anh ghi em phụ trách bản đồ.', mood: 'sad' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'board-date-7',
+      title: 'Hẹn hò lần bảy: chín cái hộp dưới chín gốc cây',
+      scene: 'Đêm bên hồ. Tom trải lên khăn chín tấm bản đồ vẽ tay bằng bút chì màu, tấm nào cũng có một dấu X.',
+      lines: [
+        { who: 'you', en: 'Is this treasure?', vi: 'Đây là kho báu à anh?' },
+        { who: 'them', en: "Kind of. It's, um, me.", vi: 'Kiểu thế. Là, ờ, là anh đấy.', mood: 'nervous' },
+        { who: 'them', en: 'Every time we moved, I buried a tin. My name, a photo, a little note.', vi: 'Lần nào chuyển đi anh cũng chôn một cái hộp. Tên anh, tấm ảnh, mảnh giấy nhỏ.', mood: 'wistful' },
+        { who: 'them', en: "So there'd be a bit of me left. In case somebody wondered.", vi: 'Để còn lại một chút gì của anh. Lỡ có ai tự hỏi.', mood: 'sad' },
+        { who: 'you', en: 'And number ten is empty.', vi: 'Còn cái số mười thì rỗng.' },
+        { who: 'them', en: 'I bought it my first week here. Just in case. I always have it ready.', vi: 'Anh mua nó ngay tuần đầu tới đây. Phòng xa. Lúc nào cũng để sẵn.', mood: 'nervous' },
+        { who: 'them', en: "I hate that tin. I've never had the nerve to throw it out.", vi: 'Anh ghét cái hộp đó. Mà chưa bao giờ dám vứt nó đi.', mood: 'sad' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Chín dấu X, nét bút chì mỗi năm một chắc tay hơn. Bạn nói gì?',
+        options: [
+          {
+            id: 'board-date-7-a',
+            en: 'Did anybody ever find one?',
+            vi: 'Có ai từng tìm thấy cái nào không anh?',
+            points: 20,
+            reply: [{ who: 'them', en: "I don't think so. Marcus wrote. He's the only one who ever did.", vi: 'Chắc là không. Có Marcus viết thư. Cậu ấy là người duy nhất.', mood: 'sad' }],
+          },
+          {
+            id: 'board-date-7-b',
+            en: 'What did the notes say?',
+            vi: 'Mấy mảnh giấy viết gì?',
+            points: 15,
+            reply: [{ who: 'them', en: 'The same thing, every time. I was here. My name is Tom.', vi: 'Lần nào cũng thế. Tôi đã ở đây. Tôi tên là Tom.', mood: 'cry' }],
+          },
+          {
+            id: 'board-date-7-c',
+            en: "That's a bit sad, Tom.",
+            vi: 'Nghe hơi buồn đấy, Tom.',
+            points: 0,
+            reply: [{ who: 'them', en: 'Yes. I suppose it is, um, when you say it out loud.', vi: 'Ừ. Nói thành lời thì chắc, ờ, buồn thật.', mood: 'sad' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'board-date-8',
+      title: 'Hẹn hò lần tám: tờ thông báo cuối cùng',
+      scene: 'Sáu giờ sáng ở bảng tin. Hai người hẹn ăn sáng, nhưng Tom không mua bánh mì. Anh đang ghim một tờ giấy lên bảng, bằng nét chữ rất ngay ngắn.',
+      lines: [
+        { who: 'narr', vi: '"Cần người tổ chức mới. Biết giữ sổ. Biết yêu thị trấn này. Liên hệ: Tom, đến hết thứ Sáu."' },
+        { who: 'you', en: 'Tom, what is this? Until Friday?', vi: 'Tom, cái gì đây? Đến hết thứ Sáu là sao?' },
+        { who: 'them', en: "They're selling my house. I've got to be out by the end of the week.", vi: 'Người ta bán căn nhà anh thuê. Cuối tuần này anh phải dọn đi.', mood: 'sad' },
+        { who: 'them', en: "It's fine. I know how to do this. I've done it nine times.", vi: 'Không sao đâu. Chuyện này anh biết làm mà. Anh làm chín lần rồi.', mood: 'sad' },
+        { who: 'narr', vi: 'Dưới chân anh là cái túi cũ, đã xếp đầy. Bên cạnh là hộp thiếc số mười.' },
+        { who: 'them', en: 'It hurts less if I go first. I worked that out when I was seven.', vi: 'Mình đi trước thì đỡ đau hơn. Anh hiểu ra điều đó từ năm bảy tuổi.', mood: 'sad' },
+        { who: 'them', en: "Please don't, um, make a fuss. Just let me finish the list.", vi: 'Em đừng, ờ, làm lớn chuyện. Để anh làm nốt danh sách.', mood: 'hurt' },
+        { who: 'narr', vi: 'Anh lấy bút, và viết tên mình lên dòng trống của cái hộp thiếc.' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Tom cố ghim cho tờ giấy thật thẳng. Bạn nói gì?',
+        options: [
+          {
+            id: 'board-date-8-a',
+            en: "You didn't tell anybody. You didn't tell me.",
+            vi: 'Anh không nói với ai. Anh không nói với em.',
+            points: 20,
+            reply: [{ who: 'them', en: 'If I say it, people feel bad. And then they, um, get used to it.', vi: 'Anh mà nói thì mọi người buồn. Rồi, ờ, rồi họ quen đi.', mood: 'cry' }],
+          },
+          {
+            id: 'board-date-8-b',
+            en: 'Tom, put the pin down. Look at me.',
+            vi: 'Tom, bỏ cái ghim xuống. Nhìn em này.',
+            points: 15,
+            reply: [{ who: 'them', en: "I can't. If I look at you, I won't be able to pack.", vi: 'Không được. Nhìn em là anh không dọn nổi.', mood: 'sad' }],
+          },
+          {
+            id: 'board-date-8-c',
+            en: "It's just a house. You're overreacting.",
+            vi: 'Một căn nhà thôi mà. Anh làm quá rồi.',
+            points: -10,
+            reply: [{ who: 'them', en: "It's never just a house. You've, um, never had to leave one.", vi: 'Không bao giờ chỉ là căn nhà. Em, ờ, chưa bao giờ phải bỏ đi mà.', mood: 'hurt' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'board-date-9',
+      title: 'Hẹn hò lần chín: ba mươi mốt mảnh giấy',
+      scene: 'Trưa thứ Sáu. Tom ra bảng tin để gỡ tờ thông báo của mình xuống, và đứng chết trân. Bạn đứng chờ sẵn, tay cầm hộp ghim.',
+      lines: [
+        { who: 'narr', vi: 'Cả tấm bảng kín đặc giấy, đủ mọi nét chữ. "Tom: phòng trống ở nhà tôi, Grace." "Tom: gác xép trên tiệm, hơi có mùi mì, Ben." "Tom: đừng đi. Ký tên: con mèo."' },
+        { who: 'them', en: 'There are thirty-one. I counted. Thirty-one.', vi: 'Ba mươi mốt tờ. Anh đếm rồi. Ba mươi mốt.', mood: 'surprised' },
+        { who: 'them', en: 'You said it was just a house. Did you, um, do this?', vi: 'Em bảo chỉ là một căn nhà. Em, ờ, làm chuyện này à?', if: 'board-date-8-c', mood: 'sad', outfit: 'everyday' },
+        { who: 'them', en: 'I asked you not to make a fuss.', vi: 'Anh đã bảo em đừng làm lớn chuyện mà.', unless: 'board-date-8-c', mood: 'moved', outfit: 'everyday' },
+        { who: 'you', en: 'I only put up one. The rest just came.', vi: 'Em chỉ dán một tờ thôi. Mấy tờ kia tự tới đấy.' },
+        { who: 'them', en: "Which one's yours?", vi: 'Tờ nào là của em?', mood: 'cry' },
+        { who: 'narr', vi: 'Bạn chỉ vào góc bảng. Một tấm bản đồ vẽ tay, dấu X nằm ngay quảng trường: "Tom ở đây."' },
+        { who: 'them', en: "Grace has got a little house behind hers. It's got, um, a kitchen.", vi: 'Bà Grace có căn nhà nhỏ phía sau nhà bà. Có, ờ, có cả bếp.', mood: 'relieved' },
+        { who: 'them', en: "I'm taking down my notice. I found a new organizer. It's me.", vi: 'Anh gỡ tờ của anh xuống đây. Tìm được người tổ chức mới rồi. Là anh.', mood: 'determined' },
+      ],
+      choice: {
+        after: 6,
+        q: 'Tom đưa tay dụi mắt, tay run run. Bạn nói gì?',
+        options: [
+          {
+            id: 'board-date-9-a',
+            en: "They didn't get used to it, Tom.",
+            vi: 'Họ có quen được đâu, Tom.',
+            points: 20,
+            reply: [{ who: 'them', en: "No. They didn't. Nobody's ever, um, asked me to stay before.", vi: 'Ừ. Không ai quen cả. Trước giờ chưa ai, ờ, bảo anh ở lại.', mood: 'cry' }],
+          },
+          {
+            id: 'board-date-9-b',
+            en: 'Even the cat signed it.',
+            vi: 'Đến con mèo cũng ký tên đấy.',
+            points: 15,
+            reply: [{ who: 'them', en: "She hates everybody! That one's going in a frame.", vi: 'Nó ghét tất cả mọi người mà! Tờ đó phải đóng khung.', mood: 'laugh' }],
+          },
+          {
+            id: 'board-date-9-c',
+            en: 'So, can you unpack now?',
+            vi: 'Thế giờ anh dỡ đồ ra được chưa?',
+            points: 0,
+            reply: [{ who: 'them', en: 'Yes. In a minute. Let me read them all first.', vi: 'Ừ. Lát nữa. Để anh đọc hết đã.', mood: 'gentle' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'board-date-10',
+      title: 'Hẹn hò lần mười: hộp số mười',
+      scene: 'Chiều Chủ nhật ở vườn cây. Cái cây số năm mươi mốt vẫn sống, và vừa ra hai chiếc lá mới. Tom mang theo một cái xẻng và cái hộp thiếc.',
+      lines: [
+        { who: 'them', en: "Look! Two leaves! I touched it, and it's still alive!", vi: 'Em xem! Hai cái lá! Anh đụng vào nó, mà nó vẫn sống!', mood: 'excited' },
+        { who: 'you', en: 'And you brought the tin. Tom, are you leaving?', vi: 'Mà anh mang cái hộp theo. Tom, anh đi à?' },
+        { who: 'them', en: "No. I'm burying this one because I'm staying.", vi: 'Không. Cái này anh chôn vì anh ở lại.', mood: 'gentle' },
+        { who: 'narr', vi: 'Anh mở nắp. Trong hộp có tấm ảnh hai người, tờ giấy của con mèo, và một mảnh giấy mới.' },
+        { who: 'them', en: 'I changed the note. Um. Can I read it to you?', vi: 'Anh viết lại mảnh giấy rồi. Ờ. Anh đọc em nghe nhé?', mood: 'nervous' },
+        { who: 'narr', vi: 'Tom hít một hơi. Lần này anh không nhìn giấy. Anh nhìn bạn.' },
+        { who: 'them', en: 'We were here. My name is Tom, and I love her.', vi: 'Chúng tôi đã ở đây. Tôi tên là Tom, và tôi yêu cô ấy.', mood: 'love' },
+        { who: 'narr', vi: 'Hai người lấp đất lại. Tom đánh một dấu X lên bản đồ, rồi lần đầu tiên, anh ghi hai cái tên.' },
+      ],
+      choice: {
+        after: 6,
+        q: 'Lần đầu tiên, Tom nói yêu bạn, và anh không ngập ngừng chữ nào. Bạn trả lời sao?',
+        options: [
+          {
+            id: 'board-date-10-a',
+            en: "I love you too. Give me the pen. I'm signing it.",
+            vi: 'Em cũng yêu anh. Đưa bút đây. Em ký tên vào.',
+            points: 20,
+            reply: [{ who: 'them', en: 'Sign here. And here. I drew you a line.', vi: 'Ký chỗ này. Cả chỗ này nữa. Anh kẻ sẵn dòng cho em rồi.', mood: 'moved' }],
+          },
+          {
+            id: 'board-date-10-b',
+            en: 'You didn\'t say "um" once.',
+            vi: 'Anh không "ờ" lần nào luôn đấy.',
+            points: 20,
+            reply: [{ who: 'them', en: "I didn't? Um. Oh. Well, there it is.", vi: 'Thật à? Ờ. Thôi. Nó đây rồi.', mood: 'surprised' }],
+          },
+          {
+            id: 'board-date-10-c',
+            en: 'How long do we leave it there?',
+            vi: 'Mình để nó ở đó bao lâu?',
+            points: 15,
+            reply: [{ who: 'them', en: 'Five years. Then we come back and eat the apples.', vi: 'Năm năm. Rồi mình quay lại, ăn táo.', mood: 'happy' }],
+          },
+        ],
+      },
     },
   ],
   proposal: {

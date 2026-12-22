@@ -207,6 +207,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'board-5', text: 'Public speaking terrifies him; he got through a neighbourhood meeting.' },
       { from: 'board-6', text: 'He organised the autumn festival with its fun run.' },
       { from: 'board-7', text: 'He told the learner he moved house every year as a child, which is why he works so hard to build a place where people belong.' },
+      // the longer route (data/romance/board.ts moreDates)
+      { from: 'board-date-4', until: 'board-date-7', text: 'He keeps an empty tin marked "Number 10" in the cupboard behind the board; asked about it, he gets flustered.' },
+      { from: 'board-date-7', until: 'board-date-9', text: 'He has told the learner: in each of the nine towns he lived in as a child he buried a tin with his name in it. The tenth is empty, ready in case he has to leave this town.' },
+      { from: 'board-date-9', text: "The house he rented was sold and he was ready to slip away; thirty-one neighbours pinned notes on his board asking him to stay (one signed by the cat). He moved into the little house behind Grace's." },
+      { from: 'board-date-10', text: 'He and the learner buried tin number ten in the orchard, by the first plant he has ever kept alive, because he is staying.' },
     ],
   },
 };
