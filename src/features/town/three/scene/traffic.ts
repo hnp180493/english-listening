@@ -104,7 +104,7 @@ export class TrafficLayer {
       const geo = v < SPORTS_V ? vehicleGeometry('car', v) : vehicleGeometry('sportscar', v - SPORTS_V);
       if (!geo) continue;
       this.geos.push(geo);
-      const mesh = new InstancedMesh(geo, ctx.mats.std, MAX_CARS);
+      const mesh = new InstancedMesh(geo, ctx.mats.stdMany, MAX_CARS);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.count = 0;
