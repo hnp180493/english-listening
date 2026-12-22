@@ -558,7 +558,7 @@ const romanceMarcusMeaning: Record<string, string> = {
   'Sau đó có hai trăm lá thư gửi tới. Không phải hai nghìn. Hai trăm.': 'Two hundred letters came in after. Not two thousand. Two hundred.',
   'Marcus. Kit cho em vào. Như vậy có được không?': 'Marcus. Kit let me in. Is that all right?',
   'Marcus giật mình, rồi gật đầu, tay vẫn đặt trên chồng thư.': 'Marcus starts, then nods, his hand still resting on the pile.',
-  'Anh pha trà lúc mười một giờ. Rồi anh quên uống.': 'I put the kettle on at eleven. I\'ve forgotten to drink it.',
+  'Anh pha trà lúc mười một giờ. Rồi anh quên uống.': 'I made tea at eleven. Then I forgot to drink it.',
   'Anh chưa đọc lá nào. Anh muốn em biết điều đó.': 'I\'ve read none of them. I want you to know that.',
   'Marcus không nhìn bạn. Anh nhìn chồng phong bì như nhìn một đứa trẻ bị bỏ quên. Bạn nói gì?': 'Marcus does not look at you. He looks at the pile of envelopes as at a forgotten child. What do you say?',
   'Hai trăm lá, mà anh chưa đọc lá nào. Sao vậy?': 'Two hundred, and you\'ve read none. Why not?',

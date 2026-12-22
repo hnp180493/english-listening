@@ -54,7 +54,7 @@ const home: Record<string, string> = {
   'Không bỏ bà': 'Not leave her',
   'Cháu không bỏ bà đâu.': 'I\'m not leaving you.',
   'Chụp biển số xe': 'Photograph the number plate',
-  'Cháu thấy xe gã rồi. Cháu chụp biển số.': 'I\'ve got his van. I\'m taking the plate.',
+  'Cháu thấy xe gã rồi. Cháu chụp biển số.': 'I can see his van. I\'m photographing the plate.',
   'Tốt. Ra cửa sau đi cháu. Đi đi.': 'Good. Out the back, dear. Go on.',
   'Bà đã nói ấm nước rồi cháu à. ...Cảm ơn vì cháu không nghe.': 'I said the kettle, dear. ...Thank you for not listening.',
   'Từng chữ nhé cháu. Từng chữ một.': 'Every letter, dear. Every one.',

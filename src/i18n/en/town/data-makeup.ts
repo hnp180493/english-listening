@@ -21,7 +21,7 @@ const dataMakeup: Record<string, string> = {
   'Vậy giờ mình không được có bạn nữa à?': 'So I’m not allowed to have friends now?',
   'Đáng ra mình phải nói là mình đi với {other}. Lỗi ở mình.': 'I should have told you I was going with {other}. That’s on me.',
   'Xin lỗi chuyện đó nha. Trời đẹp ha?': 'Sorry about that. Nice weather, huh?',
-  'Có một chuyến thôi. Sao bạn làm to chuyện vậy?': 'It was one trip. Why are you making it so big?',
+  'Có một chuyến thôi. Sao bạn làm to chuyện vậy?': 'It was one trip. Why are you making so much of it?',
   'Mình làm bạn tổn thương mà còn không hỏi bạn thấy sao. Mình xin lỗi.': 'I hurt you and didn’t even ask how you felt. I’m sorry.',
   'Xin lỗi, dù mình chả biết mình làm gì.': 'Sorry, even though I have no idea what I did.',
   'Bạn làm quá rồi đó.': 'You’re overreacting.',

@@ -138,7 +138,7 @@ const LINES_2 = [
   { id: b('t05'), who: 'theo', text: 'I hailed a Betrel. No such boat. Then I saw Petrel on the bow.', vi: 'Tôi gọi một chiếc Betrel. Chẳng có thuyền nào tên thế. Rồi tôi thấy chữ Petrel ở mũi thuyền.' },
   { id: b('t06'), who: 'theo', text: 'The sail said one nine five, not what you wrote. I towed it anyway.', vi: 'Buồm ghi một chín năm, không phải số bạn ghi. Dù sao tôi cũng kéo nó về.' },
   { id: b('z1'), who: 'theo', text: 'Right boat, right place. Odile will pretend she is not impressed.', vi: 'Đúng thuyền, đúng chỗ. Odile sẽ làm bộ như không ấn tượng gì.' },
-  { id: b('z2'), who: 'theo', text: 'We got there. Took a bit longer than it should have.', vi: 'Rồi cũng tới nơi. Lâu hơn đáng lẽ một chút.' },
+  { id: b('z2'), who: 'theo', text: 'We got there. Took a bit longer than it should.', vi: 'Rồi cũng tới nơi. Lâu hơn đáng lẽ một chút.' },
   { id: b('z3'), who: 'theo', text: 'Everyone is home and dry. That is the part that counts.', vi: 'Ai cũng về nhà, khô ráo. Đó mới là điều quan trọng.' },
   { id: b('n1'), who: 'kit', text: 'A small boat towed home safely this afternoon. Well done, the ferry crew.', vi: 'Chiều nay một chiếc thuyền nhỏ được kéo về an toàn. Giỏi lắm, đội phà.' },
 ];
