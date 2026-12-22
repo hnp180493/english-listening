@@ -72,7 +72,7 @@ function TotalsCard({ s, checkupLabel }: { s: ListenSummary; checkupLabel: strin
           {s.lastWeek > 0 && (
             <>
               {' '}
-              <span className="meta nowrap-seg">· Tuần trước: {formatDurationVi(s.lastWeek)}</span>
+              <span className="meta nowrap-seg">Tuần trước: {formatDurationVi(s.lastWeek)}</span>
             </>
           )}
         </p>

@@ -25,7 +25,7 @@ const listening: Record<string, string> = {
   '{} trên {} phút': '{0} of {1} minutes',
   'Tổng thời gian nghe': 'Total listening time',
   'Tuần này chưa nghe': 'Nothing yet this week',
-  '· Tuần trước:': '· Last week:',
+  'Tuần trước:': 'Last week:',
   'Làm bài kiểm tra đầu vào': 'Take the baseline checkup',
   'Ghi lại giờ nghe tiếng Anh thật mỗi ngày.': 'Log your real English listening every day.',
   'Cách ghi': 'How to log',

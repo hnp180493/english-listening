@@ -363,6 +363,17 @@
   border-top: 1px solid var(--border);
   vertical-align: middle;
 }
+.rep-table:not(.rep-mod-table) tbody th {
+  white-space: nowrap;
+}
+.rep-table tr > :last-child {
+  padding-right: 0;
+}
+@media (max-width: 520px) {
+  .rep-table tr > :not(:last-child) {
+    padding-right: 6px;
+  }
+}
 .rep-table .rep-strong {
   font-weight: 600;
 }

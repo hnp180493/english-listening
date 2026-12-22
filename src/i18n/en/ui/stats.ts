@@ -48,7 +48,7 @@ const stats: Record<string, string> = {
   'Cộng thêm {} bài trước kỳ này (xem ở "Tất cả").': 'Plus {0} before this period (see "All").',
   'Các lần kiểm tra định kỳ, mới nhất trước': 'Checkups, newest first',
   'Chép': 'Dictation',
-  'Hiểu': 'Comprehension',
+  'Hiểu': 'Meaning',
   'Xem cả {} lần': 'Show all {0}',
   'Dấu * là đề đã làm trước đây hoặc bài làm lại sớm (dưới 7 ngày), không tính vào xu hướng.': '* marks a form taken before or an early retake (under 7 days), not counted in the trend.',
   'Theo hiện tượng': 'By sound change',
