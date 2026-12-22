@@ -53,6 +53,8 @@ const _delta = new Quaternion();
 const _twist = new Quaternion();
 const _part = new Quaternion();
 const _was = new Quaternion();
+const _dp = new Vector3();
+const _ds = new Vector3();
 /** How much further than THUMB the thumb's outer joints may curl to lie over the fingers (steps tried in turn). */
 const THUMB_MORE = [1, 1.3, 1.6, 1.9, 2.2] as const;
 
@@ -165,7 +167,6 @@ export function makeCurl(hand: Object3D, fingers: readonly (readonly Object3D[])
         if (fromPose) j.node.quaternion.slerp(_q, k);
         else j.node.quaternion.slerpQuaternions(j.rest, _q, k);
       }
-      hand.updateMatrixWorld(true);
     },
   };
 }
@@ -201,6 +202,34 @@ export function makeGrip(b: GripBones, touch: (node: Object3D) => void = () => {
   const handAxisL = b.hand.position.clone().normalize();
   const saved = new Map<Object3D, Quaternion>();
   const all = [b.upper, b.lower, b.hand, ...joints.map((j) => j.node)];
+  // The fingers closed round the handle: how they lie in the hand is the same whichever way the hand is turned, so it is
+  // worked out the first time (with the thumb it was a quarter of a frame's work on a rainy street: docs/town.md §52).
+  let closed: Quaternion[] | null = null;
+  // the bones from the upper arm down to the hand (a rig may have a twist bone between)
+  const arm: Object3D[] = [];
+  for (let n: Object3D | null = b.hand; n && n !== b.upper; n = n.parent) arm.unshift(n);
+  /** The world matrices from `node` down to the hand, whatever is above it up to date (nothing else under the arm). */
+  const follow = (node: Object3D): void => {
+    for (let i = node === b.upper ? -1 : arm.indexOf(node); i < arm.length; i++) {
+      const n = i < 0 ? b.upper : arm[i];
+      n.updateMatrix();
+      if (n.parent) n.matrixWorld.multiplyMatrices(n.parent.matrixWorld, n.matrix);
+      else n.matrixWorld.copy(n.matrix);
+    }
+  };
+  const placeOf = (node: Object3D, out: Vector3): Vector3 => out.setFromMatrixPosition(node.matrixWorld);
+  const turnOf = (node: Object3D, out: Quaternion): Quaternion => {
+    node.matrixWorld.decompose(_dp, out, _ds);
+    return out;
+  };
+  /** `aim`, for a bone of the arm. */
+  const swing = (node: Object3D, from: Vector3, to: Vector3): void => {
+    if (from.lengthSq() < 1e-12 || to.lengthSq() < 1e-12) return;
+    _q2.setFromUnitVectors(from.normalize(), to.normalize());
+    turnOf(node, _q).premultiply(_q2);
+    node.quaternion.copy(turnOf(node.parent!, _q3).invert().multiply(_q));
+    follow(node);
+  };
 
   return {
     hold(k, wrist, pole, shaft, out) {
@@ -215,11 +244,12 @@ export function makeGrip(b: GripBones, touch: (node: Object3D) => void = () => {
       b.upper.quaternion.copy(restUpper);
       b.lower.quaternion.copy(restLower);
       b.hand.quaternion.copy(restHandQ);
-      b.upper.updateMatrixWorld(true);
+      b.upper.parent?.updateWorldMatrix(true, false);
+      follow(b.upper);
       // 1. two bones to the wrist
-      const sh = b.upper.getWorldPosition(_a);
-      const el = b.lower.getWorldPosition(_el);
-      const wr = b.hand.getWorldPosition(_wr);
+      const sh = placeOf(b.upper, _a);
+      const el = placeOf(b.lower, _el);
+      const wr = placeOf(b.hand, _wr);
       const l1 = sh.distanceTo(el);
       const l2 = el.distanceTo(wr);
       const to = _t.copy(wrist).sub(sh);
@@ -231,18 +261,18 @@ export function makeGrip(b: GripBones, touch: (node: Object3D) => void = () => {
       if (side.lengthSq() < 1e-10) side.set(0, -1, 0).addScaledVector(to, -to.y);
       side.normalize();
       const elbow = _elbow.copy(sh).addScaledVector(to, l1 * cosA).addScaledVector(side, l1 * Math.sqrt(1 - cosA * cosA));
-      aim(b.upper, el.sub(sh), elbow.sub(sh));
-      const el2 = b.lower.getWorldPosition(_el);
-      const wr2 = b.hand.getWorldPosition(_wr);
+      swing(b.upper, el.sub(sh), elbow.sub(sh));
+      const el2 = placeOf(b.lower, _el);
+      const wr2 = placeOf(b.hand, _wr);
       const target = _elbow.copy(sh).addScaledVector(to, d);
-      aim(b.lower, wr2.sub(el2), target.sub(el2));
+      swing(b.lower, wr2.sub(el2), target.sub(el2));
       // 2. the hand: the hole along the shaft, the knuckles as near the forearm's line as that allows
-      const fore = b.hand.getWorldPosition(_el).sub(b.lower.getWorldPosition(_wr));
+      const fore = placeOf(b.hand, _el).sub(placeOf(b.lower, _wr));
       const want = frame(_m2, shaft, fore);
       // world rotation that takes the rest frame (hand space) to the wanted one
       const R = _q.setFromRotationMatrix(_m.multiplyMatrices(want, restHandInv));
       // the hand's local turn under the forearm as it now is, then most of its twist about the forearm moved there
-      b.lower.getWorldQuaternion(_q2);
+      turnOf(b.lower, _q2);
       const local = _q2.invert().multiply(R);
       const delta = _delta.copy(local).multiply(_q3.copy(restHandQ).invert());
       const ax = handAxisL;
@@ -252,18 +282,21 @@ export function makeGrip(b: GripBones, touch: (node: Object3D) => void = () => {
         twist.normalize();
         const part = _part.identity().slerp(twist, FORE_TWIST);
         b.lower.quaternion.multiply(part);
-        b.lower.updateMatrixWorld(true);
+        follow(b.lower);
         b.hand.quaternion.copy(part.invert().multiply(local));
       } else b.hand.quaternion.copy(local);
-      b.hand.updateMatrixWorld(true);
+      follow(b.hand);
       // 3. the fingers closed; the thumb laid over the index finger's middle bone, on the far side of the handle, its
       //    tip there and no further (closed toward the palm alone it stuck straight out past the handle, 2026-12-05,
       //    first pictures; aimed by its last joint, its tip still poked out a bone past the fingers, read from the
       //    front as a thumb pointing: so its outer joints curl further while it would reach past the spot)
-      for (const j of joints) j.node.quaternion.copy(j.rest).multiply(_q.setFromAxisAngle(j.axis, j.angle));
-      b.hand.updateMatrixWorld(true);
+      if (closed) joints.forEach((j, i) => j.node.quaternion.copy(closed![i]));
+      else {
+        for (const j of joints) j.node.quaternion.copy(j.rest).multiply(_q.setFromAxisAngle(j.axis, j.angle));
+        b.hand.updateMatrixWorld(true);
+      }
       const pip = b.fingers[0][1];
-      if (tipL && pip) {
+      if (!closed && tipL && pip) {
         const knuckle = b.fingers[0][0].getWorldPosition(_p);
         const pipW = pip.getWorldPosition(_p2);
         const bone1 = knuckle.distanceTo(pipW);
@@ -286,6 +319,7 @@ export function makeGrip(b: GripBones, touch: (node: Object3D) => void = () => {
           if (last.localToWorld(_tip.copy(tipL)).distanceTo(spot) < 0.35 * bone1) break;
         }
       }
+      closed ??= joints.map((j) => j.node.quaternion.clone());
       // 4. the grip: inside the closed fingers, out from the palm by half the first finger bone and back toward the
       //    wrist by a quarter of it (the middle finger's knuckle in the hand's own space; the hole's centre for the
       //    joints closed by CURL)
@@ -295,15 +329,12 @@ export function makeGrip(b: GripBones, touch: (node: Object3D) => void = () => {
         const palm = new Vector3().setFromMatrixColumn(restHand, 2);
         gripL = mid.position.clone().addScaledVector(along, -0.25 * l1).addScaledVector(palm, 0.5 * l1);
       }
-      b.hand.localToWorld(out.copy(gripL));
       // blended with the pose the body had
-      if (k < 0.999)
-        for (const n of all) {
-          n.quaternion.slerpQuaternions(saved.get(n)!, _was.copy(n.quaternion), k);
-          n.updateMatrixWorld(true);
-        }
-      if (k < 0.999) b.hand.localToWorld(out.copy(gripL));
-      return out;
+      if (k < 0.999) {
+        for (const n of all) n.quaternion.slerpQuaternions(saved.get(n)!, _was.copy(n.quaternion), k);
+        follow(b.upper);
+      }
+      return out.copy(gripL).applyMatrix4(b.hand.matrixWorld);
     },
     release() {
       b.hand.quaternion.copy(restHandQ);

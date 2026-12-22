@@ -18,7 +18,7 @@
 //    sitting is posed for the VRM's own legs (hips on the seat, shins down to the ground) instead of copied;
 //  - VRM 0.x looks down −z in its own space (three-vrm turns the scene half round): a rotation's x and z flip.
 
-import { AnimationMixer, Box3, BoxGeometry, Color, CylinderGeometry, Euler, Group, MathUtils, Mesh, MeshStandardMaterial, Quaternion, SkinnedMesh, SphereGeometry, TorusGeometry, Vector3, type AnimationAction, type AnimationClip, type BufferGeometry, type Material, type Object3D } from 'three';
+import { AnimationMixer, Box3, BoxGeometry, Color, CylinderGeometry, Euler, Group, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SkinnedMesh, SphereGeometry, TorusGeometry, Vector3, type AnimationAction, type AnimationClip, type BufferGeometry, type Material, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMUtils, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
@@ -336,6 +336,7 @@ const _v = new Vector3();
 const _v2 = new Vector3();
 /** The umbrella's hold, worked out every frame (no new vectors a frame). */
 const _hc = new Vector3();
+const _hm = new Matrix4();
 const _sh = new Vector3();
 const _wr = new Vector3();
 const _pole = new Vector3();
@@ -1138,23 +1139,27 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
       // (only the holder's own matrix: the grip brings the arm's bones up to date itself)
       holder.updateWorldMatrix(true, false);
       // the rim just over the top of the head (hair and all), whatever the body's height, stoop or head
-      const top = holder.worldToLocal(ch.headTop(_v2)).y;
-      const hc = head ? holder.worldToLocal(head.getWorldPosition(_hc)) : _hc.set(0, top, 0);
+      // (into the holder's space by one matrix, worked out once: worldToLocal makes it anew for each point, and brings
+      // everything above up to date again)
+      const inv = _hm.copy(holder.matrixWorld).invert();
+      const top = ch.headTop(_v2).applyMatrix4(inv).y;
+      // (the head's own place, brought up to date by headTop)
+      const hc = head ? _hc.setFromMatrixPosition(head.matrixWorld).applyMatrix4(inv) : _hc.set(0, top, 0);
       let palm: Vector3;
       if (fist && upperR) {
         // the wrist where a person holds one (HOLD, from the shoulder), the elbow bent down and back at the side
-        const sh = holder.worldToLocal(upperR.getWorldPosition(_sh));
+        const sh = upperR.getWorldPosition(_sh).applyMatrix4(inv);
         const wrist = _wr.copy(sh).add(_v.set(-tall * HOLD.out, -tall * HOLD.down, tall * HOLD.ahead));
         const pole = _pole.copy(sh).add(_v.set(-tall * 0.12, -tall * 0.5, -tall * 0.12));
         const size0 = Math.max(tall * 0.6, (top + tall * 0.07 - wrist.y) / 0.505);
         // the shaft leaned in, so the canopy is over the head and not over the hand
         shaftDir.set((hc.x - wrist.x) * CANOPY_OVER_HEAD, 0.6 * size0, (hc.z - wrist.z) * CANOPY_OVER_HEAD).normalize();
         const shaftW = _v.copy(shaftDir).transformDirection(holder.matrixWorld);
-        palm = holder.worldToLocal(fist.hold(k, holder.localToWorld(wrist), holder.localToWorld(pole), shaftW, _palm));
+        palm = fist.hold(k, wrist.applyMatrix4(holder.matrixWorld), pole.applyMatrix4(holder.matrixWorld), shaftW, _palm).applyMatrix4(inv);
         gripped = true;
       } else {
         // (a sample without finger bones: the grip in the palm as before)
-        palm = holder.worldToLocal(handR.getWorldPosition(_palm));
+        palm = handR.getWorldPosition(_palm).applyMatrix4(inv);
         shaftDir.set((hc.x - palm.x) * CANOPY_OVER_HEAD, 0.6 * tall, (hc.z - palm.z) * CANOPY_OVER_HEAD).normalize();
       }
       umbrellaAt.position.copy(palm);
