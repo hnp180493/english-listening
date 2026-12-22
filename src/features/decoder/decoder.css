@@ -176,7 +176,6 @@
 .dec-sentence {
   flex: 1;
   min-width: 0;
-  padding-top: 18px;
 }
 .dec-share {
   flex: none;

@@ -286,6 +286,11 @@ function checkupDate(p: { at: number; dateLabel: string }): string {
   return getLang() === 'en' ? fullDateLabel(new Date(p.at)) : p.dateLabel;
 }
 
+/** A checkup's date in the table: the year only when it is not this year (the row has to fit a phone). */
+function checkupRowDate(p: { at: number; dateLabel: string }): string {
+  return new Date(p.at).getFullYear() === new Date().getFullYear() ? checkupDayMonth(p) : checkupDate(p);
+}
+
 /** A checkup's date on the chart axis: "24/11" / "Nov 24". */
 function checkupDayMonth(p: { at: number; dateLabel: string }): string {
   return getLang() === 'en' ? dayMonthLabel(new Date(p.at)) : p.dateLabel.slice(0, 5);
@@ -443,7 +448,6 @@ function CheckupCard({ report }: { report: ProgressReport }) {
             <thead>
               <tr>
                 <th scope="col">Ngày</th>
-                <th scope="col">Đề</th>
                 <th scope="col">Điểm</th>
                 <th scope="col">Chép</th>
                 <th scope="col">Hiểu</th>
@@ -452,15 +456,17 @@ function CheckupCard({ report }: { report: ProgressReport }) {
             <tbody>
               {shownRows.map((p) => (
                 <tr key={p.id}>
-                  <th scope="row">{checkupDate(p)}</th>
-                  <td>
-                    {p.form}
-                    {(p.repeatForm || !p.inTrend) && (
-                      <span className="rep-mark" title={markTitle(p)} aria-label={markTitle(p)}>
-                        *
-                      </span>
-                    )}
-                  </td>
+                  <th scope="row">
+                    {checkupRowDate(p)}{' '}
+                    <span className="rep-form">
+                      {tl`Đề ${p.form}`}
+                      {(p.repeatForm || !p.inTrend) && (
+                        <span className="rep-mark" title={markTitle(p)} aria-label={markTitle(p)}>
+                          *
+                        </span>
+                      )}
+                    </span>
+                  </th>
                   <td className="rep-strong">{p.score}</td>
                   <td>{p.dictationPct}%</td>
                   <td>

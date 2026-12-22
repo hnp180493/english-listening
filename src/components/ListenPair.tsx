@@ -1,4 +1,4 @@
-import { ExternalLink, Turtle } from 'lucide-react';
+import { ExternalLink, Turtle, Users } from 'lucide-react';
 import { CAREFUL_ARIA, CAREFUL_LABEL, CAREFUL_RATE, CAREFUL_TITLE, CONNECTED_TITLE, carefulPlan, connectedPlan, writtenText, youglishUrl, type MaybeSpeakable } from '../core/playback';
 import type { SpeakVoice } from '../core/tts';
 import { Icon } from './Icon';
@@ -76,9 +76,25 @@ export default function ListenPair({ text, decoded, say, size = 'sm', variant = 
 /**
  * Quiet link to real native speakers saying `phrase`: YouGlish (YouTube clips) in a new tab. No embedding, no key.
  * Machine voices only approximate real connected speech; this is the honest way to hear the real thing.
+ * `iconOnly`: a small icon beside the listen buttons, for a list of examples (the same words under each of ten
+ * examples were ten extra lines); the name and the tooltip stay the full ones.
  */
-export function RealVoiceLink({ phrase, className }: { phrase: string; className?: string }) {
+export function RealVoiceLink({ phrase, className, iconOnly }: { phrase: string; className?: string; iconOnly?: boolean }) {
   if (!phrase.trim()) return null;
+  if (iconOnly) {
+    return (
+      <a
+        className={['btn btn-ghost btn-sm btn-icon', className].filter(Boolean).join(' ')}
+        href={youglishUrl(phrase)}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={tl`Nghe người thật nói “${phrase}” trên YouGlish (mở tab mới)`}
+        aria-label={tl`Nghe người thật nói “${phrase}” trên YouGlish (mở tab mới)`}
+      >
+        <Icon icon={Users} size={16} />
+      </a>
+    );
+  }
   return (
     <a
       className={['real-voice-link', className].filter(Boolean).join(' ')}

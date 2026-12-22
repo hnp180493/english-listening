@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ArrowRight, Check, Lightbulb, SkipForward, TriangleAlert } from 'lucide-react';
-import { Icon, IconTile } from '../../components/Icon';
-import SpokenSentence from '../../components/SpokenSentence';
+import { ArrowRight, Lightbulb, SkipForward, TriangleAlert } from 'lucide-react';
+import { Icon } from '../../components/Icon';
 import { buildCloze, clozeBlanks, gradeCloze, isBlankCorrect, type ClozeOutcome } from '../../core/dictation/cloze';
 import { makeHint } from '../../core/dictation/hint';
 import { normalizeText, splitWords } from '../../core/dictation/normalize';
-import type { Annotation, Phenomenon, Sentence } from '../../core/types';
+import type { Phenomenon, Sentence } from '../../core/types';
 import { chunksOf, dictationAudio, safeDecode, targetTokens } from './decodeCache';
 import type { CheckedInfo } from './Exercise';
 import FollowUps from './FollowUps';
-import ListenControls, { CarefulListen } from './ListenControls';
+import ListenControls from './ListenControls';
 import { Meaning, ResultActions, Verdict, type Tone } from './ResultParts';
 import { isCoarsePointer, usePlayer } from './usePlayer';
 import { useDictationKeys } from './useDictationKeys';
-import { AnnotationCard, PhenomenonChips } from './WhyWrong';
+import SpokenWhy from './SpokenWhy';
+import { PhenomenonChips } from './WhyWrong';
 import { tl } from '../../i18n';
 
 const MAX_BLANK_CHARS = 80;
@@ -59,7 +59,7 @@ export default function ClozeExercise({
   const rootRef = useRef<HTMLElement>(null);
   const audio = useMemo(() => dictationAudio(sentence), [sentence]);
   const player = usePlayer(audio, chunks, { autoPlay });
-  const { canSpeak, plays, play, stop } = player;
+  const { canSpeak, plays, play } = player;
 
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
   const lastFocusRef = useRef(0);
@@ -104,9 +104,6 @@ export default function ClozeExercise({
 
   useDictationKeys({ player, rootRef, checked: !!outcome, checkedAtRef, hint: hintShown ? undefined : () => setHintShown(true), onSkip, onNext });
 
-  const annById = useMemo(() => new Map(decoded.annotations.map((a) => [a.id, a])), [decoded]);
-  const missedAnns = (outcome?.missedAnnotationIds ?? []).map((id) => annById.get(id)).filter((a): a is Annotation => !!a);
-  const activeAnnotation = activeAnn ? (annById.get(activeAnn) ?? null) : null;
   const scorePct = outcome ? Math.round(outcome.score * 100) : 0;
   const tone: Tone = !outcome ? 'ok' : outcome.score >= 1 ? 'ok' : outcome.score >= 0.5 ? 'warn' : 'bad';
   // one primary action at a time: "Nghe" until the learner has listened or typed, then "Kiểm tra"
@@ -252,55 +249,25 @@ export default function ClozeExercise({
             }
           />
 
-          <section className="dict-why">
-            {missedAnns.length > 0 ? (
-              <>
-                <h3 className="dict-h3">Vì sao chỗ này khó nghe?</h3>
-                <div className="dict-ann-list">
-                  {missedAnns.map((a) => (
-                    <AnnotationCard key={a.id} a={a} onPlayStart={stop} segments={decoded.segments} />
-                  ))}
-                </div>
-              </>
-            ) : outcome.score >= 1 ? (
-              <div className="dict-why-ok">
-                <IconTile icon={Check} tint="var(--ok)" size="sm" />
-                <div className="dict-why-ok-text">
-                  <h3 className="dict-h3">Bạn nghe chuẩn rồi!</h3>
-                  {outcome.seen.length > 0 && (
-                    <p>
-                      Câu này có <PhenomenonChips list={outcome.seen} /> và bạn đều bắt được. Thử chế độ <b>Cả câu</b>{' '}
-                      để thử thách hơn.
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <p className="muted">Xem lại đáp án ở các ô màu đỏ rồi nghe lại câu nhé.</p>
-            )}
-          </section>
-
-          {decoded.tokens.length > 0 && (
-            <section className="dict-spoken">
-              <div className="dict-spoken-head">
-                <h3 className="dict-h3">Câu này được nói như thế nào</h3>
-                <span className="dict-small">Bấm chỗ tô màu để xem giải thích</span>
-              </div>
-              <div className="panel dict-spoken-box">
-                <SpokenSentence
-                  result={decoded}
-                  compact
-                  activeAnnotationId={activeAnn}
-                  onAnnotationClick={setActiveAnn}
-                  onAnnotationClose={() => setActiveAnn(null)}
-                />
-              </div>
-              <CarefulListen player={player} />
-              {activeAnnotation && !missedAnns.includes(activeAnnotation) && (
-                <AnnotationCard a={activeAnnotation} active onPlayStart={stop} segments={decoded.segments} />
-              )}
-            </section>
-          )}
+          <SpokenWhy
+            decoded={decoded}
+            missedIds={outcome.missedAnnotationIds}
+            missedTitle="Vì sao chỗ này khó nghe?"
+            activeId={activeAnn}
+            onActive={setActiveAnn}
+            player={player}
+          >
+            {outcome.score >= 1
+              ? outcome.seen.length > 0 && (
+                  <p className="dict-caught">
+                    Câu này có <PhenomenonChips list={outcome.seen} /> và bạn đều bắt được. Thử chế độ <b>Cả câu</b> để thử
+                    thách hơn.
+                  </p>
+                )
+              : outcome.missedAnnotationIds.length === 0 && (
+                  <p className="muted dict-caught">Xem lại đáp án ở các ô màu đỏ rồi nghe lại câu nhé.</p>
+                )}
+          </SpokenWhy>
 
           {outcome.score < 1 && <FollowUps sentence={sentence} />}
 

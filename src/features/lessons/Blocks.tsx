@@ -112,8 +112,8 @@ const wordsOf = (s: string) => (s.toLowerCase().match(/[a-z']+/g) ?? []).join(' 
  */
 export function ExampleCard({ example, connected = true }: { example: LessonExample; connected?: boolean }) {
   const result = useMemo(() => decode(example.text), [example.text]);
-  // Each segment's play button speaks the decoder's form of the WRITTEN text. When the authored `say` reads
-  // differently ("I luvver." vs the generated "I love her."), those buttons would contradict the main "Nghe": hidden.
+  // A tapped block speaks the decoder's form of the WRITTEN text. When the authored `say` reads
+  // differently ("I luvver." vs the generated "I love her."), a block said alone would contradict the main "Nghe": silent.
   const segmentsMatchSay =
     connected &&
     (!example.say?.trim() ||
@@ -125,12 +125,11 @@ export function ExampleCard({ example, connected = true }: { example: LessonExam
 
   return (
     <li className="panel lessons-example">
-      {/* no tap-to-hear here: a ▶ per block when the blocks match the example's own saying, and when they do not, a
-          block said alone would sound unlike the example (its authored `say`) */}
+      {/* a tapped block says itself when the blocks match the example's own saying; when they do not, a block said
+          alone would sound unlike the example (its authored `say`), so a tap only explains */}
       <SpokenSentence
         result={result}
-        playable={segmentsMatchSay}
-        tapToHear={false}
+        tapToHear={segmentsMatchSay}
         activeAnnotationId={active}
         onAnnotationClick={setActive}
         onAnnotationClose={() => setActive(null)}
@@ -147,8 +146,10 @@ export function ExampleCard({ example, connected = true }: { example: LessonExam
           </span>
         </p>
       )}
-      <ListenButtons text={example.text} decoded={result} say={example.say} asWritten={!connected} />
-      {connected && <RealVoiceLink phrase={youglishPhrase(example.text, result)} className="lessons-real" />}
+      <div className="lessons-example-play">
+        <ListenButtons text={example.text} decoded={result} say={example.say} asWritten={!connected} />
+        {connected && <RealVoiceLink phrase={youglishPhrase(example.text, result)} iconOnly />}
+      </div>
     </li>
   );
 }
@@ -215,7 +216,7 @@ function CompareCard({ block, connected = true }: { block: Extract<LessonBlock, 
             title={connected ? CONNECTED_TITLE : 'Nghe câu'}
             ariaLabel={connected ? tl`Nghe, ${CONNECTED_TITLE.toLowerCase()}` : undefined}
           />
-          {connected && <RealVoiceLink phrase={youglishPhrase(block.natural, naturalDecoded)} className="lessons-real" />}
+          {connected && <RealVoiceLink phrase={youglishPhrase(block.natural, naturalDecoded)} />}
         </div>
       </div>
       <p className="lessons-compare-note">{block.note}</p>

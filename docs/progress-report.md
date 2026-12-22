@@ -139,7 +139,7 @@ retention instead.
 the dictation cards of Ôn tập / Câu trong game) one module turns "what happened" into the records:
 `recordTypedCheck(place, check)`. A page never calls `recordAttempt` / `recordReview` for these itself.
 - *Correct* = no wrong or extra word, no hint, and "Chịu, xem đáp án" not used. The same everywhere.
-- *Archived* = a FIRST full try only: a sentence never dictated before (not "Điền từ", not "Ôn lại"), a video line with
+- *Archived* = a FIRST full try only: a sentence never dictated before (not "Điền từ", not "Đến hạn"), a video line with
   no stored score, never a card. A video line played or shown before but not dictated IS archived; the stricter "fresh"
   is the rule of `onceReal` alone. "Luyện lại từ đầu" clears a video's scores, so its lines count as first tries again.
 - *Light* (not a full try, `Attempt.light`) = "Điền từ", or "Chịu, xem đáp án" anywhere. So a `dict` / `talk` card given up in

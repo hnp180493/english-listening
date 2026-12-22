@@ -90,10 +90,10 @@ export default function EntryList({ entries, today }: Props) {
                       <span className="list-row-text">{entryTitle(e)}</span>
                     </span>
                     <span className="list-row-meta">
-                      {entryMetaParts(e, today).map((part, k) => (
+                      {entryMetaParts(e, today).map((part, k, all) => (
                         <Fragment key={k}>
                           {k > 0 && ' '}
-                          <span className="nowrap-seg">{k > 0 ? `· ${tr(part)}` : part}</span>
+                          <span className="nowrap-seg">{k < all.length - 1 ? `${tr(part)} ·` : part}</span>
                         </Fragment>
                       ))}
                     </span>

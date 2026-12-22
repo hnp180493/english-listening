@@ -267,8 +267,9 @@ function ReviewMain() {
     />
   );
 
+  // Under the start card, never above the work and never during a session: it explains where the items came from.
   const notice =
-    store.notice && store.notice.at > store.noticeSeenAt ? (
+    !(run && !run.state.ended) && store.notice && store.notice.at > store.noticeSeenAt ? (
       <div className="callout rev-notice" role="status">
         <Icon icon={Info} size={18} />
         <div className="rev-callout-body">
@@ -300,8 +301,8 @@ function ReviewMain() {
   return (
     <div className="stack-lg page-focus rev-page">
       {header}
-      {notice}
       {body}
+      {notice}
       {live && <GameSection snap={snap} />}
     </div>
   );
@@ -366,17 +367,14 @@ function StartView({ snap, queue, onStart }: { snap: ReviewSnapshot; queue: Card
               : tl`${today ? tl`${summary.dueToday} mục hôm nay` : tl`${queue.length} mục sắp đến hạn`} · khoảng ${minutes} phút`}
           </h2>
           <p className="meta rev-kinds">{kinds}</p>
-        </div>
-        {postponed > 0 && (
-          <div className="callout">
-            <Icon icon={Info} size={18} />
-            <div>
+          {postponed > 0 && (
+            <p className="meta">
               {summary.backlogClears || summary.heldBack === 0
                 ? tl`Còn ${postponed} mục đến hạn sẽ được chia sang các ngày tới cho nhẹ.`
                 : 'Bạn đang có nhiều mục tồn. Hôm nay ưu tiên ôn, tạm học ít bài mới.'}
-            </div>
-          </div>
-        )}
+            </p>
+          )}
+        </div>
         <div className="rev-start-action">
           <button type="button" className="btn btn-primary btn-lg" onClick={onStart}>
             Bắt đầu ôn

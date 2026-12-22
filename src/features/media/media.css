@@ -201,11 +201,17 @@
 }
 .media-card-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-1);
   min-width: 0;
 }
 .media .media-card-title {
+  /* two lines: a video's title is how the learner tells one from another */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;

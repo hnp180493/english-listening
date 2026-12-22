@@ -181,7 +181,9 @@ import ShortcutsHelp from '../../components/ShortcutsHelp';
     help={<ShortcutsHelp shared={['replay', 'slow', 'chunks', 'careful', 'hint', 'skip']} items={[{ keys: ['Enter'], text: 'Kiểm tra' }]} />}
   />
 
-  {/* ONE control row, no card around it */}
+  {/* ONE control row, no card around it. A page whose only other control is "Bộ lọc" puts the FilterButton in
+      PageHeader `actions` with className="page-head-inline" (title and filter share the row on a phone too), and the
+      Segmented stands alone: Chép chính tả. */}
   <div className="toolbar">
     <Segmented … />
     <FilterButton active={n} onReset={reset}>…</FilterButton>
@@ -380,7 +382,7 @@ The one control row above the work area. It never wraps at ≥ 600px; under 600p
 
 | Options | Control |
 | --- | --- |
-| 2–4 | `Segmented` (non-block on desktop; it scrolls horizontally on phones) |
+| 2–4 | `Segmented` (non-block on desktop). At 375px every option should be visible in both languages: shorten the English label first; if it still scrolls, it brings the chosen option into view and fades the hidden side by itself |
 | 5 or more, or a second filter dimension | `.select` or `FilterButton` |
 
 ### Popover
@@ -534,11 +536,26 @@ Ghost buttons inside a `.panel` or `.callout` hover to `--surface` automatically
 
 `.stack` / `.stack-sm` / `.stack-lg` (column gaps 16/8/24), `.row` (wrapping row, gap 8), `.row-between`, `.toolbar`, `.muted`, `.subtle`, `.meta`, `.eyebrow`, `.section-title`, `.prose` (max text width), `.tabular` (tabular numbers), `.nowrap-seg` (one unbreakable meta segment), `.sr-only`, `.page-browse` / `.page-focus`.
 
+### The result of a checked answer (2026-12-22)
+
+One wrong sentence used to be a 3,000px column on a phone. The order now, in dictation and Điền từ (`SpokenWhy`,
+`ResultActions`), and the one to copy elsewhere:
+
+1. what you typed against what was said (legend: only the marks on screen), the meaning;
+2. the sentence as it is said, with **one** explanation under it: the arrows step through the missed spots, a tap on any
+   coloured chunk opens that one. Never a list of every rule in the sentence, never the same mistake told twice;
+3. AI / follow-ups, quiet;
+4. replay · retry · **Câu tiếp**: on phones this row stays above the tab bar (`--dict-actions-bottom`), so the next
+   sentence is always one tap away.
+
+Notices (a backlog, where cards came from, where a recording goes) are a `.meta` line or sit **under** the work, never a
+`.callout` above it, and never stay on screen during a session. A fact is not a row with a chevron.
+
 ### Other shared components
 
 - `PlayButton`: `variant="primary" | "soft" | "ghost"` (or legacy `primary`), `size="sm" | "md"`, `mode` (`'connected' | 'careful'`, picks the AI voice style), `icon` (rest icon, default filled Play), `ariaLabel`. Use `soft` for the usual "Nghe", `primary` only when listening IS the main action of the view. For a sentence the app shows decoded, use `ListenPair` (below) instead of a PlayButton + turtle.
-- `ListenPair` + `RealVoiceLink` (`src/components/ListenPair.tsx`): see **Playback pattern**.
-- `SpokenSentence`: already styled as inline annotations. With `playable`, each block's ▶ speaks the segment's speakable form (`SpokenSegment.speak`, connected style, 0.9×). Put it inside a `.panel` (with ~18px top padding for the per-word play buttons) or directly in a card; don't wrap it in a bordered box.
+- `ListenPair` + `RealVoiceLink` (`src/components/ListenPair.tsx`): see **Playback pattern**. In a list of examples use `RealVoiceLink iconOnly` in the row of the listen buttons, not a text link under every example.
+- `SpokenSentence`: already styled as inline annotations. Each block is a button that says itself (`tapToHear`, on by default: the segment's speakable form, connected style, 0.9×) and, when coloured, opens its rule (`onAnnotationClick` + `onAnnotationClose`). There is no ▶ per block any more (2026-12-22: on a phone the dots covered the written words). Put it inside a `.panel` or directly in a card; don't wrap it in a bordered box.
 - `Icon` / `IconTile`.
 
 ---
@@ -581,11 +598,11 @@ back.", 2/2 on "Tellim I'll callim back."). Every sentence shown with annotation
 - Courses spelling / irregular / loanwords show sentences AS WRITTEN: their example and compare cards use
   `ListenPair asWritten` (`writtenText`: `say ?? text`, default AI style, no YouGlish link), so "I thought you"
   never becomes "thoughtcha" in a lesson about "ough".
-- An authored `say` that reads differently from the generated per-segment forms hides the segment ▶ buttons of
+- An authored `say` that reads differently from the generated per-segment forms silences the tapped blocks of
   that example card, so the two never contradict each other.
 - `RealVoiceLink`: YouGlish (`https://youglish.com/pronounce/<phrase>/english/us`, new tab, `rel="noopener
   noreferrer"`), real YouTube clips of native speakers; no embed, no key. Muted underlined text link with a 14px
-  `ExternalLink` icon, on its own row under the play buttons (lesson examples, compare cards, decoder). Texts over
+  `ExternalLink` icon under the play buttons (compare cards, decoder); `iconOnly` in lesson examples. Texts over
   4 words search the first connected stretch (2–4 words, `youglishPhrase`), because YouGlish matches exact phrases.
 - Dictation "Câu của tôi" list and the "Tạo bằng AI" preview (2026-11-22): their one ghost "Nghe" plays the
   exercise's own connected audio (`listPlayback` in `features/dictation/decodeCache.ts` = `dictationAudio().connected`,

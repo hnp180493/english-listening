@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 export interface SegmentedOption<T extends string | number> {
   value: T;
@@ -22,8 +22,19 @@ export interface SegmentedProps<T extends string | number> {
   className?: string;
 }
 
+/** Marks which side of a scrolled group hides options (`data-more`, the fade in index.css). */
+function markMore(el: HTMLElement): void {
+  const max = el.scrollWidth - el.clientWidth;
+  const start = el.scrollLeft > 2;
+  const end = el.scrollLeft < max - 2;
+  const more = max <= 2 ? '' : start && end ? 'both' : start ? 'start' : 'end';
+  if (more) el.dataset.more = more;
+  else delete el.dataset.more;
+}
+
 /**
- * Shared segmented control (radio group with roving focus: ←/→/↑/↓/Home/End). Styles: .seg / .seg-btn
+ * Shared segmented control (radio group with roving focus: ←/→/↑/↓/Home/End). When the options do not fit (a phone,
+ * long English labels) it scrolls: the chosen option is brought into view and the hidden side fades. Styles: .seg / .seg-btn
  * in src/index.css.
  */
 export default function Segmented<T extends string | number>({
@@ -36,10 +47,30 @@ export default function Segmented<T extends string | number>({
   className,
 }: SegmentedProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const box = useRef<HTMLDivElement>(null);
   const current = Math.max(
     0,
     options.findIndex((o) => o.value === value),
   );
+
+  useEffect(() => {
+    const el = box.current;
+    const btn = refs.current[current];
+    if (!el || !btn) return;
+    const fit = () => {
+      // only this group scrolls, never the page (scrollIntoView would move both)
+      const left = btn.offsetLeft - el.offsetLeft;
+      if (left < el.scrollLeft || left + btn.offsetWidth > el.scrollLeft + el.clientWidth) {
+        el.scrollLeft = left - (el.clientWidth - btn.offsetWidth) / 2;
+      }
+      markMore(el);
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [current, options.length]);
 
   const move = (from: number, step: number): number => {
     for (let i = 1; i <= options.length; i++) {
@@ -63,7 +94,7 @@ export default function Segmented<T extends string | number>({
 
   const cls = ['seg', block ? 'seg-block' : '', className ?? ''].filter(Boolean).join(' ');
   return (
-    <div className={cls} role="radiogroup" aria-label={ariaLabel}>
+    <div ref={box} className={cls} role="radiogroup" aria-label={ariaLabel} onScroll={(e) => markMore(e.currentTarget)}>
       {options.map((o, k) => {
         const active = k === current;
         return (

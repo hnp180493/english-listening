@@ -127,6 +127,8 @@ const lessons: Record<string, string> = {
   'là âm tiết được nhấn: HOH-ping = /ˈhoʊpɪŋ/.': 'mark the stressed syllable: HOH-ping = /ˈhoʊpɪŋ/.',
   'Ở chữ viết bên trái: chữ tô màu, gạch chân là chữ đang bàn tới; chữ mờ có gạch ngang là chữ câm.': 'In the written word on the left: coloured, underlined letters are the ones being discussed; faded, struck-through letters are silent.',
   'Nói nối âm (giọng máy)': 'Linked speech (machine voice)',
+  'Muốn nghe riêng một cụm, bấm thẳng vào cụm đó; cụm có màu thì hiện thêm lời giải thích.': 'To hear one chunk on its own, tap it; a coloured chunk also shows why it sounds that way.',
+  'Giọng máy chỉ gần giống người thật: bấm “Nghe người thật nói” (nút hình hai người) để nghe người bản xứ nói cụm đó trong video thật.': 'A machine voice only comes close to a real person: press “Hear real people say it” (the two-people icon) to hear native speakers say that phrase in real videos.',
 };
 
 export default lessons;
