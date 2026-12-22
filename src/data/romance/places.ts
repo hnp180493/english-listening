@@ -141,6 +141,15 @@ export const SCENE_SPOTS: Readonly<Record<string, SceneSpot>> = {
   'shop-date-1': place('shop'),
   'shop-date-2': PIER,
   'shop-date-3': place('cinema'),
+  // Ben's: counting stock, a show for the seagulls, the pineapple picnic, the pier, then the shop dark, full, and
+  // late at night
+  'shop-date-4': place('shop'),
+  'shop-date-5': district('beach'),
+  'shop-date-6': district('lake'),
+  'shop-date-7': PIER,
+  'shop-date-8': place('shop'),
+  'shop-date-9': place('shop'),
+  'shop-date-10': place('shop'),
   'shop-proposal': place('shop'),
   'station-confess': place('station'),
   'station-date-1': district('park'),

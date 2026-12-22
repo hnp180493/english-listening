@@ -2,6 +2,13 @@
 // Builds on his arc (data/stories/shop.ts): the jokes ("bags are free, batteries aren't", the shy kettle), the plants
 // he kills, chocolate, a whole box of spicy noodles, Friday game night, his dad's thirty-year-old shop losing to the
 // supermarket, his dad's comic books, and the loaf he saved for Grace and gave away.
+// Dates 4-10 (2026-12-22, written by a model): the box of 412 jokes. He wanted to be a comedian; his dad hurt his back and
+// asked him to watch the shop for one week, eight years ago, and Ben told him he "wasn't funny enough". A white envelope he
+// jokes past on date 6. Date 8, the low point: it is the bank's, two months old: he borrowed for the roof and may lose the
+// shop, and he has told nobody; "It's only a shop" costs points. Date 9: at his own comedy night he tells everybody, and
+// Grace's bread list pays the bank. Date 10: a receipt whose total is "I love you": a joke and true at once. The debt is the
+// bank's on purpose: FreshWay's offer to buy the shop is Westbay's story (docs/city.md, Frank and Colin) and is not
+// mentioned; nor are Captain Biscuit and the credit book of data/gold/shop.ts.
 import type { Suitor } from '../../core/town/romanceTypes';
 
 export const SUITOR: Suitor = {
@@ -96,6 +103,305 @@ export const SUITOR: Suitor = {
         { who: 'you', en: "You're the only person in town who laughs more than me.", vi: 'Anh là người duy nhất trong thị trấn cười nhiều hơn em.' },
         { who: 'them', en: "That's why we work. You laugh at my jokes, I laugh at hats.", vi: 'Thế nên mình mới hợp. Em cười câu đùa của anh, anh cười cái mũ.' },
       ],
+    },
+  ],
+  // Dates 4-10 (Suitor.moreDates, docs/town.md §15): the outline is at the top of this file.
+  moreDates: [
+    {
+      id: 'shop-date-4',
+      title: 'Hẹn hò lần bốn: hàng không bán',
+      scene: 'Tiệm đã đóng cửa. Hai người ngồi bệt sau quầy đếm hàng tồn, vì Ben gọi thế là hẹn hò.',
+      lines: [
+        { who: 'them', en: "Okay. Tins of soup. I've got twelve. What have you got?", vi: 'Rồi. Súp hộp. Anh đếm được mười hai. Em được mấy?', mood: 'happy' },
+        { who: 'you', en: 'Eleven, and a dead spider.', vi: 'Mười một, với một con nhện chết.' },
+        { who: 'them', en: "Leave him. He's been here longer than me. He gets a discount.", vi: 'Để yên cho nó. Nó ở đây lâu hơn anh. Nó được giảm giá đấy.', mood: 'tease' },
+        { who: 'narr', vi: 'Bạn kéo ra một hộp giày sau thùng pin. Trong hộp chật kín những tấm thẻ nhỏ viết tay, đánh số từ 1 tới 412.' },
+        { who: 'them', en: "It's just a thing I do when it's quiet. Everybody's got a thing.", vi: 'Lúc vắng khách anh làm cho vui thôi. Ai mà chẳng có cái gì đó.', mood: 'flustered' },
+        { who: 'narr', vi: 'Ben dán lên nắp hộp một miếng nhãn giá, rồi viết: "Hàng không bán".' },
+        { who: 'them', en: 'Right. Sponges. Try to contain your excitement.', vi: 'Rồi. Tới miếng rửa bát. Em bình tĩnh nhé, đừng phấn khích quá.', mood: 'tease' },
+      ],
+      choice: {
+        after: 3,
+        q: 'Thẻ trên cùng ghi: "Số 412. Chuyện con mòng biển. Chưa buồn cười." Bạn nói gì?',
+        options: [
+          {
+            id: 'shop-date-4-a',
+            en: 'Four hundred and twelve jokes? You wrote all these?',
+            vi: 'Bốn trăm mười hai chuyện cười? Anh viết hết đấy à?',
+            points: 20,
+            reply: [{ who: 'them', en: "Somebody has to. They don't just grow in the shop, you know.", vi: 'Phải có người viết chứ. Nó có tự mọc trong tiệm đâu.', mood: 'flustered' }],
+          },
+          {
+            id: 'shop-date-4-b',
+            en: 'Read me the seagull one.',
+            vi: 'Đọc em nghe chuyện con mòng biển đi.',
+            points: 15,
+            reply: [{ who: 'them', en: "Absolutely not. He's not ready. He needs a better ending.", vi: 'Không đời nào. Nó chưa xong đâu. Nó cần cái kết hay hơn.', mood: 'laugh' }],
+          },
+          {
+            id: 'shop-date-4-c',
+            en: 'Is this for the bin?',
+            vi: 'Cái này vứt đi hả anh?',
+            points: 0,
+            reply: [{ who: 'them', en: 'No! No. Just put it back. Careful with it.', vi: 'Đừng! Đừng. Em cất lại đi. Nhẹ tay thôi.', mood: 'surprised' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'shop-date-5',
+      title: 'Hẹn hò lần năm: khán giả mòng biển',
+      scene: 'Chiều Chủ nhật trên bãi biển. Ben đứng trên một cái thùng nước ngọt úp ngược, tay cầm chai tương ớt làm micrô.',
+      lines: [
+        { who: 'them', en: 'Good evening, seagulls! Is anybody here from out of town?', vi: 'Chào buổi tối, các bạn mòng biển! Có ai từ xa tới không ạ?', mood: 'excited' },
+        { who: 'narr', vi: 'Một con mòng biển ngoảnh đi. Một con khác ăn mất cái bánh kẹp của Ben.' },
+        { who: 'them', en: "Wow. I've had bad reviews before, but that was my lunch.", vi: 'Trời. Anh từng bị chê rồi, nhưng đó là bữa trưa của anh mà.', mood: 'laugh' },
+        { who: 'you', en: "Ben, you're really good at this.", vi: 'Ben, anh có khiếu thật đấy.' },
+        { who: 'them', en: "You have to say that. I'm holding the ice cream money.", vi: 'Em phải nói thế thôi. Tiền mua kem anh đang cầm mà.', mood: 'tease' },
+        { who: 'narr', vi: 'Ben bước xuống khỏi cái thùng, nhưng mắt vẫn nhìn ra chỗ vừa đứng.' },
+        { who: 'them', en: 'You know the best sound in the world? One second before they laugh.', vi: 'Em biết âm thanh hay nhất đời là gì không? Một giây trước khi người ta cười.', mood: 'wistful' },
+        { who: 'them', en: "Anyway! Ice cream. My treat. The thief isn't getting any.", vi: 'Mà thôi! Ăn kem. Anh mời. Con trộm kia thì đừng hòng.', mood: 'happy' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Ben vẫn đứng trên cái thùng, mặt hơi đỏ. Bạn nói gì?',
+        options: [
+          {
+            id: 'shop-date-5-a',
+            en: 'No, I mean it. Have you ever done it on a real stage?',
+            vi: 'Không, em nói thật. Anh đã bao giờ lên sân khấu thật chưa?',
+            points: 20,
+            reply: [{ who: 'them', en: 'Once or twice. A long time ago. The birds are nicer.', vi: 'Một hai lần. Lâu rồi. Khán giả chim dễ tính hơn.', mood: 'flustered' }],
+          },
+          {
+            id: 'shop-date-5-b',
+            en: 'Do number four hundred and twelve!',
+            vi: 'Diễn số bốn trăm mười hai đi anh!',
+            points: 15,
+            reply: [{ who: 'them', en: "In front of actual seagulls? That's just rude.", vi: 'Trước mặt mòng biển thật á? Thế thì thô lỗ quá.', mood: 'laugh' }],
+          },
+          {
+            id: 'shop-date-5-c',
+            en: 'Get down, people are looking.',
+            vi: 'Xuống đi anh, người ta đang nhìn kìa.',
+            points: 0,
+            reply: [{ who: 'them', en: "That's kind of how a show works. But fine. I'm down.", vi: 'Diễn thì phải có người nhìn chứ. Nhưng thôi. Anh xuống đây.', mood: 'pout' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'shop-date-6',
+      title: 'Hẹn hò lần sáu: mười bảy hộp dứa',
+      scene: 'Trưa Chủ nhật bên hồ. Thực đơn picnic hôm nay của Ben: dứa hộp, dứa hộp nướng, và dứa hộp để tráng miệng.',
+      lines: [
+        { who: 'them', en: 'Seventeen tins. Nobody wanted them. Today, they finally get their moment.', vi: 'Mười bảy hộp. Chẳng ai thèm mua. Hôm nay cuối cùng cũng tới lượt chúng nó.', mood: 'proud' },
+        { who: 'you', en: 'How many do we have to eat?', vi: 'Mình phải ăn bao nhiêu hộp?' },
+        { who: 'them', en: "Sixteen. I'm not an animal.", vi: 'Mười sáu. Anh có phải ác thú đâu.', mood: 'tease' },
+        { who: 'narr', vi: 'Một người đàn ông mặc vest đi ngang, gật đầu: "Chào anh Ben. Anh nghĩ tới đâu rồi?" Ben cười thật tươi, và không trả lời.' },
+        { who: 'you', en: 'Who was that?', vi: 'Ai thế anh?' },
+        { who: 'them', en: "Him? Big pineapple fan. He's obsessed. Can't get enough of it.", vi: 'Ông ấy á? Mê dứa lắm. Cuồng luôn. Ăn bao nhiêu cũng không đủ.', mood: 'tease' },
+        { who: 'narr', vi: 'Lúc dọn đồ, bạn thấy một góc phong bì trắng thò ra khỏi túi áo anh. Ben nhét nó vào sâu hơn.' },
+        { who: 'them', en: 'One tin left. Rock, paper, scissors. Loser eats it.', vi: 'Còn một hộp. Oẳn tù tì. Ai thua phải ăn.', mood: 'happy' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Ben cười nhanh quá. Bạn nói gì?',
+        options: [
+          {
+            id: 'shop-date-6-a',
+            en: "You make jokes faster when something's wrong.",
+            vi: 'Lúc có chuyện là anh pha trò nhanh hẳn lên đấy.',
+            points: 20,
+            reply: [{ who: 'them', en: "Do I? Huh. Nobody's ever timed me before.", vi: 'Thế à? Ơ. Trước giờ chưa ai bấm giờ anh cả.', mood: 'surprised' }],
+          },
+          {
+            id: 'shop-date-6-b',
+            en: "Okay. You can tell me when you're ready.",
+            vi: 'Được rồi. Khi nào sẵn sàng thì anh kể em nghe.',
+            points: 15,
+            reply: [{ who: 'them', en: "Thanks. It's nothing. It's, um. Thanks.", vi: 'Cảm ơn em. Không có gì đâu. Là, ờ. Cảm ơn em.', mood: 'gentle' }],
+          },
+          {
+            id: 'shop-date-6-c',
+            en: 'Are you hiding something from me?',
+            vi: 'Anh đang giấu em chuyện gì à?',
+            points: 0,
+            reply: [{ who: 'them', en: 'Only the seventeenth tin. You caught me.', vi: 'Giấu mỗi hộp thứ mười bảy thôi. Bị em bắt rồi.', mood: 'tease' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'shop-date-7',
+      title: 'Hẹn hò lần bảy: trông tiệm hộ một tuần',
+      scene: 'Đêm trên bến câu cá, trời lặng gió. Lần này Ben không mang cần câu, chỉ mang theo tấm thẻ số 1.',
+      lines: [
+        { who: 'them', en: 'You asked if I ever did it on a real stage.', vi: 'Em hỏi anh đã bao giờ lên sân khấu thật chưa.', mood: 'nervous' },
+        { who: 'them', en: 'I did. In the city, every Friday. I was going to be a comedian.', vi: 'Rồi. Ở thành phố, thứ Sáu nào cũng diễn. Anh định làm nghề hài.', mood: 'wistful' },
+        { who: 'you', en: 'What happened?', vi: 'Rồi sao nữa anh?' },
+        { who: 'them', en: 'Dad hurt his back. He said, watch the shop for me. Just one week.', vi: 'Bố bị đau lưng. Bố bảo, trông tiệm hộ bố. Một tuần thôi.', mood: 'gentle' },
+        { who: 'them', en: 'That was eight years ago.', vi: 'Chuyện đó tám năm rồi.', mood: 'wistful' },
+        { who: 'them', en: "I love the shop. I do. That's the annoying part.", vi: 'Anh yêu cái tiệm. Thật đấy. Bực là ở chỗ đó.', mood: 'serious' },
+        { who: 'them', en: 'But some nights I turn off the light, and I do five minutes for the shelves.', vi: 'Nhưng có đêm tắt đèn xong, anh diễn năm phút cho mấy cái kệ xem.', mood: 'sad' },
+        { who: 'narr', vi: 'Anh đưa cho bạn tấm thẻ số 1. Trên đó ghi: "Mở đầu: nói cho họ biết mình là ai."' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Ben xoay xoay tấm thẻ số 1 trong tay. Bạn nói gì?',
+        options: [
+          {
+            id: 'shop-date-7-a',
+            en: 'Does your dad know what you gave up?',
+            vi: 'Bố anh có biết anh đã bỏ những gì không?',
+            points: 20,
+            reply: [{ who: 'them', en: "No. I told him I wasn't funny enough. He believed me.", vi: 'Không. Anh bảo bố là anh không đủ hài. Bố tin.', mood: 'sad' }],
+          },
+          {
+            id: 'shop-date-7-b',
+            en: 'Do you miss it?',
+            vi: 'Anh có nhớ nó không?',
+            points: 15,
+            reply: [{ who: 'them', en: 'Every Friday. Why do you think I run a game night?', vi: 'Thứ Sáu nào cũng nhớ. Em nghĩ sao anh tổ chức chơi cờ tối thứ Sáu?', mood: 'wistful' }],
+          },
+          {
+            id: 'shop-date-7-c',
+            en: "Well, a shop's a safer job, anyway.",
+            vi: 'Thì mở tiệm cũng ổn định hơn mà.',
+            points: 0,
+            reply: [{ who: 'them', en: "Safe. Yeah. That's what it says on the tin.", vi: 'Ổn định. Ừ. Trên hộp ghi thế.', mood: 'sad' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'shop-date-8',
+      title: 'Hẹn hò lần tám: người cuối cùng được biết',
+      scene: 'Tiệm Ben, chín giờ tối. Hai người hẹn ăn mì ở quầy, nhưng đèn tắt, và một nửa số kệ đã trống trơn.',
+      lines: [
+        { who: 'narr', vi: 'Trên quầy là chiếc phong bì trắng, thư của ngân hàng. Không trả nợ thì tiệm phải đóng cửa. Ngày trên thư: hai tháng trước.' },
+        { who: 'you', en: 'Ben, what is this? Are you losing the shop?', vi: 'Ben, cái gì đây? Sắp mất tiệm à anh?' },
+        { who: 'them', en: 'Special offer! One shop, one careful owner. Bell included.', vi: 'Giảm giá đặc biệt đây! Một cái tiệm, chủ giữ kỹ. Tặng kèm cái chuông.', mood: 'tease' },
+        { who: 'you', en: 'Ben. Please. No jokes.', vi: 'Ben. Em xin anh. Đừng pha trò nữa.' },
+        { who: 'them', en: "I borrowed money for the roof. I've got till Friday, and I haven't got it.", vi: 'Anh vay tiền sửa mái. Hạn tới thứ Sáu, mà anh không có tiền trả.', mood: 'sad' },
+        { who: 'them', en: "If there's no shop, I'm just a man with a box of jokes.", vi: 'Không còn tiệm thì anh chỉ là một gã ôm một hộp chuyện cười.', mood: 'sad' },
+        { who: 'them', en: "And I'm not even funny tonight. I've checked.", vi: 'Mà tối nay anh còn chẳng hài nổi. Anh thử rồi.', mood: 'sad' },
+        { who: 'them', en: "I'm closed. Okay? We're closed.", vi: 'Anh đóng cửa rồi. Nhé? Tiệm đóng cửa rồi.', mood: 'hurt' },
+        { who: 'narr', vi: 'Cái chuông trên cửa kẹt lại, không kêu khi bạn bước ra. Bên trong, Ben ngồi xuống sàn, cạnh hộp thẻ.' },
+      ],
+      choice: {
+        after: 4,
+        q: 'Ben đứng trong bóng tối, lưng tựa vào cái kệ trống. Bạn nói gì?',
+        options: [
+          {
+            id: 'shop-date-8-a',
+            en: 'Two months. You carried this on your own?',
+            vi: 'Hai tháng trời. Anh ôm chuyện này một mình à?',
+            points: 20,
+            reply: [{ who: 'them', en: 'I tell everybody everything. Except the thing.', vi: 'Chuyện gì anh cũng kể với mọi người. Trừ đúng chuyện đó.', mood: 'cry' }],
+          },
+          {
+            id: 'shop-date-8-b',
+            en: 'Does your dad know?',
+            vi: 'Bố anh biết chưa?',
+            points: 15,
+            reply: [{ who: 'them', en: 'No. He kept bad news from me for years. Now look at me.', vi: 'Chưa. Ngày xưa bố giấu anh chuyện xấu suốt mấy năm. Giờ nhìn anh xem.', mood: 'sad' }],
+          },
+          {
+            id: 'shop-date-8-c',
+            en: "Just close it, then. It's only a shop.",
+            vi: 'Thì đóng quách đi. Chỉ là cái tiệm thôi mà.',
+            points: -10,
+            reply: [{ who: 'them', en: 'Only a shop. Right. Mind the step on your way out.', vi: 'Chỉ là cái tiệm. Phải rồi. Lúc ra nhớ coi chừng bậc cửa.', mood: 'hurt' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'shop-date-9',
+      title: 'Hẹn hò lần chín: tấm thẻ số 1',
+      scene: 'Tối thứ Sáu ở tiệm Ben. Không có bàn cờ. Hai mươi ba người chen giữa mấy cái kệ, và Ben đứng trên cái thùng nước ngọt.',
+      lines: [
+        { who: 'them', en: "You said it's only a shop. I've been arguing with you in my head for days.", vi: 'Em bảo chỉ là cái tiệm. Mấy hôm nay trong đầu anh cứ cãi nhau với em.', if: 'shop-date-8-c', mood: 'sad', outfit: 'work' },
+        { who: 'them', en: "You're here. Good. If I run, block the door.", vi: 'Em tới rồi. May quá. Anh mà chạy thì em chặn cửa nhé.', unless: 'shop-date-8-c', mood: 'nervous', outfit: 'work' },
+        { who: 'you', en: 'What are you doing, Ben?', vi: 'Anh định làm gì thế, Ben?' },
+        { who: 'them', en: 'I told Dad. All of it. He said, so tell them, too.', vi: 'Anh kể với bố rồi. Kể hết. Bố bảo, thế thì kể với mọi người luôn đi.', mood: 'determined' },
+        { who: 'narr', vi: 'Hai câu đùa đầu tiên rơi tõm. Có người ho. Ben nhìn tấm thẻ số 1, rồi cất nó vào túi.' },
+        { who: 'them', en: "Hi. I'm Ben. I nearly lost my dad's shop, and I didn't tell anybody.", vi: 'Chào mọi người. Tôi là Ben. Tôi suýt để mất cái tiệm của bố, mà chẳng nói với ai.', mood: 'nervous' },
+        { who: 'them', en: 'I hid the letter with the pineapple. I knew nobody would ever look there.', vi: 'Tôi giấu lá thư chung với mấy hộp dứa. Biết chắc chẳng ai thèm ngó tới.', mood: 'tease' },
+        { who: 'narr', vi: 'Im lặng đúng một giây. Rồi cả tiệm cười ầm lên, và bà Grace cười to nhất.' },
+        { who: 'them', en: 'Grace started a bread list. Thirty names. Paid up till Christmas.', vi: 'Bà Grace lập danh sách đặt bánh mì. Ba mươi người. Trả tiền trước tới Giáng Sinh.', mood: 'relieved' },
+        { who: 'them', en: 'So I paid the man in the suit. The bell stays. We all stay.', vi: 'Nên anh trả tiền cho ông mặc vest rồi. Cái chuông ở lại. Tất cả ở lại.', mood: 'determined' },
+      ],
+      choice: {
+        after: 7,
+        q: 'Ben bước xuống, tay run, mắt sáng rực. Bạn nói gì?',
+        options: [
+          {
+            id: 'shop-date-9-a',
+            en: 'I heard it. That one second.',
+            vi: 'Em nghe thấy rồi. Cái một giây đó.',
+            points: 20,
+            reply: [{ who: 'them', en: "You remembered that. That's better than the laugh.", vi: 'Em còn nhớ chuyện đó. Thế còn hay hơn cả tiếng cười.', mood: 'moved' }],
+          },
+          {
+            id: 'shop-date-9-b',
+            en: 'You told them who you are.',
+            vi: 'Anh nói cho họ biết anh là ai rồi đấy.',
+            points: 15,
+            reply: [{ who: 'them', en: 'Card number one. Eight years late, but still.', vi: 'Thẻ số một. Trễ tám năm, nhưng mà thôi.', mood: 'happy' }],
+          },
+          {
+            id: 'shop-date-9-c',
+            en: 'The first two were pretty bad, though.',
+            vi: 'Mà hai câu đầu dở thật đấy.',
+            points: 0,
+            reply: [{ who: 'them', en: "They were terrible! Did you see Leo's face?", vi: 'Dở kinh khủng! Em thấy mặt Leo không?', mood: 'laugh' }],
+          },
+        ],
+      },
+    },
+    {
+      id: 'shop-date-10',
+      title: 'Hẹn hò lần mười: hóa đơn',
+      scene: 'Khuya, sau đêm hài thứ hai ở tiệm. Khách về hết, trên quầy có hai bát mì và đúng cây nến của buổi hẹn đầu tiên.',
+      lines: [
+        { who: 'them', en: 'Welcome back to the finest restaurant in town. Now with a show.', vi: 'Chào mừng em quay lại nhà hàng sang nhất thị trấn. Giờ có cả văn nghệ.', mood: 'happy' },
+        { who: 'you', en: 'How was your dad tonight?', vi: 'Tối nay bố thấy sao hả anh?' },
+        { who: 'them', en: "He cried. Then he told me the apron's still the wrong green.", vi: 'Bố khóc. Rồi bố bảo cái tạp dề vẫn sai màu xanh.', mood: 'laugh' },
+        { who: 'them', en: "Hang on. You've got to pay. Here's your receipt.", vi: 'Khoan đã. Em phải tính tiền chứ. Hóa đơn của em đây.', mood: 'nervous' },
+        { who: 'narr', vi: 'Bạn đọc tờ hóa đơn: "1 bát mì. 1 cây nến. 1 anh chủ tiệm, hàng đã qua sử dụng, không đổi trả. Tổng cộng: I love you."' },
+        { who: 'them', en: "It's a joke. It's also true. I found out you can do both.", vi: 'Là đùa đấy. Mà cũng là thật. Giờ anh mới biết làm được cả hai.', mood: 'love' },
+        { who: 'narr', vi: 'Ben rút ra một tấm thẻ mới, số 413, và viết. Rồi anh đưa cho bạn xem: "Cái kết hay hơn."' },
+        { who: 'them', en: "Now eat. Level one. I'm in love, I'm not cruel.", vi: 'Giờ thì ăn đi. Cay cấp một thôi. Anh đang yêu mà, có ác đâu.', mood: 'tease' },
+      ],
+      choice: {
+        after: 5,
+        q: 'Lần đầu tiên, Ben nói yêu bạn, theo cách của Ben. Bạn trả lời sao?',
+        options: [
+          {
+            id: 'shop-date-10-a',
+            en: "I love you too. And I'm keeping the receipt.",
+            vi: 'Em cũng yêu anh. Và em giữ hóa đơn nhé.',
+            points: 20,
+            reply: [{ who: 'them', en: "You won't need it. I don't do refunds.", vi: 'Không cần đâu. Tiệm anh không hoàn tiền.', mood: 'love' }],
+          },
+          {
+            id: 'shop-date-10-b',
+            en: 'Say it out loud. Tell me who you are.',
+            vi: 'Nói thành tiếng đi. Nói em nghe anh là ai.',
+            points: 20,
+            reply: [{ who: 'them', en: "I'm Ben. I run a shop, I tell jokes, and I love you.", vi: 'Anh là Ben. Anh có một cái tiệm, anh kể chuyện cười, và anh yêu em.', mood: 'moved' }],
+          },
+          {
+            id: 'shop-date-10-c',
+            en: 'Are batteries included?',
+            vi: 'Có kèm pin không anh?',
+            points: 15,
+            reply: [{ who: 'them', en: "Never! Oh, that's good. Can I write that down?", vi: 'Không bao giờ! Ôi, câu này hay. Cho anh ghi lại nhé?', mood: 'laugh' }],
+          },
+        ],
+      },
     },
   ],
   proposal: {

@@ -2511,7 +2511,7 @@ Friendship points and the bouquet / ring stay in town-progress.
 |---|---|---|
 | Tỏ tình | 8 hearts and a bouquet (Tiệm quà, 30 xu; sold once you have a character) | +50 |
 | Hẹn hò lần 1–3 | one a day | +40 each |
-| Hẹn hò lần 4–10 | a suitor with `moreDates` (Lily, Zoe, Emma, Kim, Mia, Sarah, Leo): one a day, in order | its choice's points |
+| Hẹn hò lần 4–10 | a suitor with `moreDates` (Lily, Zoe, Emma, Kim, Mia, Sarah, Leo, Ben): one a day, in order | its choice's points |
 | Cầu hôn | every date (3, or 10 on a longer route), 10 hearts, a ring (150 xu) | +60 |
 | Đám cưới | the next day | +60 |
 | Each day after | one exchange with the spouse; one play with each child | +10 / +5 |
@@ -2591,6 +2591,11 @@ already engaged or married is unchanged (its old dates are not asked for). No pi
   comic they made, at five in the morning without a goodbye. Date 8: Nick has found him, and Leo sits in his car with
   the engine on; date 9: he waits at the station and waves; date 10: one lantern, issue eight. "So go. That's what you
   do" (date 8, option c) is remembered on date 9. 87 new spoken lines.
+- **Ben** (`data/romance/shop.ts`): the box of 412 jokes. He wanted to be a comedian and "watched the shop for a
+  week", eight years ago. Date 8: he has hidden the bank's letter for two months and may lose the shop; date 9: he
+  tells the whole town from a soda crate, and Grace's bread list pays the debt; date 10: a receipt whose total is "I
+  love you". (Not FreshWay's offer: that is Westbay's.) "It's only a shop" (date 8, option c) is remembered on date 9.
+  87 new spoken lines.
 
 **On screen**:
 

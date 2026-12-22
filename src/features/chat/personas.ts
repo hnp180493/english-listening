@@ -94,6 +94,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'shop-4', text: 'A whole box of his spicy noodles once got delivered to the learner.' },
       { from: 'shop-5', text: 'He hosts Friday game night.' },
       { from: 'shop-6', text: 'His dad opened the shop thirty years ago; Ben worries the big supermarket will finish it.' },
+      // the longer route (data/romance/shop.ts moreDates)
+      { from: 'shop-date-4', until: 'shop-date-7', text: 'He keeps a shoebox of hundreds of numbered joke cards behind the batteries, marked "Not for sale".' },
+      { from: 'shop-date-7', text: "He has told the learner he wanted to be a comedian; eight years ago his dad hurt his back and asked him to watch the shop for one week. He told his dad he wasn't funny enough." },
+      { from: 'shop-date-9', text: 'He had hidden a bank letter for two months: he owed money for the roof and nearly lost the shop. He told everybody on stage at his own comedy night, and the neighbours paid for bread in advance to save it.' },
+      { from: 'shop-date-10', text: 'The shop now has a comedy night.' },
     ],
   },
   office: {
