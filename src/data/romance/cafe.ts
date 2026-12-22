@@ -11,8 +11,8 @@
 // brings the charger to the pier of the boot; heard right, they play Grandma's voicemail together ("The cafe can wait an
 // hour. It always does", the line her drama pack's kept-2 quotes), heard wrong and left, she never presses play
 // (`cafe-bad-9`) until date 10. 10: closed on Sunday afternoons, "I love you"; Ben stays their friend and sleeps in.
-// What Ben said to her when she went to see him is never told. Between the two of them Ben and Emma say "ông / bà".
-// Flags: ben-stung (4), phone-ben (5), ben-promise, ben-cover, ben-nudge (6), cafe-bad-7 (7), fifty (8), cafe-bad-9 (9).
+// What Ben said to her when she went to see him is never told. Ben says "tôi / cô" to Emma, she says "tôi / anh" to him (as in data/scenes/events.ts).
+// Flags: ben-stung (4), phone-ben (5), ben-promise, ben-cover, ben-nudge (6), told-for-ben, cafe-bad-7 (7), fifty (8), cafe-bad-9 (9).
 import type { Suitor } from '../../core/town/romanceTypes';
 
 export const SUITOR: Suitor = {
@@ -116,13 +116,13 @@ export const SUITOR: Suitor = {
       id: 'cafe-date-4',
       title: 'Hẹn hò lần bốn: năm giờ sáng',
       scene: 'Năm giờ sáng, ngoài trời còn tối. Emma hẹn bạn vào giờ duy nhất mà quán chưa có khách.',
-      // the key line (4) turns on can't / can: heard as "can", leaving Ben outside is the miss, and it sounds like love
+      // the key line (4) turns on "used to": he knocked once, now he only stands there and looks; heard as "he knocks" is the miss
       lines: [
         { who: 'them', en: "You actually came! Okay, wash your hands. You're on muffins.", vi: 'Anh đến thật này! Rồi, rửa tay đi. Anh lo bánh nướng.', mood: 'happy' },
         { who: 'them', en: "It's the only hour I've got to myself. I wanted to give it to you.", vi: 'Cả ngày em chỉ có giờ này là của riêng mình. Em muốn dành cho anh.', mood: 'love' },
         { who: 'them', en: "Pour it in slowly. Slowly! That's a muffin, not a swimming pool.", vi: 'Đổ vào từ từ thôi. Từ từ! Bánh nướng chứ có phải hồ bơi đâu.', mood: 'laugh' },
         { who: 'them', en: "Six o'clock. Ben's at the door. Ben's always at the door.", vi: 'Sáu giờ rồi. Ben đứng ngoài cửa kìa. Lúc nào cũng là Ben.', mood: 'laugh' },
-        { who: 'them', en: "I can't let him stand out in the cold.", vi: 'Em không để anh ấy đứng ngoài lạnh được.', mood: 'gentle' },
+        { who: 'them', en: 'He used to knock.', vi: 'Hồi trước anh ấy còn gõ cửa.', mood: 'gentle' },
         { who: 'other', as: 'shop', en: "Morning! Oh. You're here. At six. In an apron.", vi: 'Chào buổi sáng! Ồ. Ông cũng ở đây. Lúc sáu giờ. Còn đeo tạp dề.' },
         { who: 'narr', vi: 'Emma cần tiền lẻ trả tiền sữa. Bạn với tay mở ngăn kéo dưới máy tính tiền: bên trong có một chiếc điện thoại cũ, vẫn cắm sạc.' },
         { who: 'other', as: 'shop', en: "Not that one. She doesn't like people in that one.", vi: 'Đừng mở ngăn đó. Emma không thích ai đụng vào ngăn đó đâu.' },
@@ -135,31 +135,31 @@ export const SUITOR: Suitor = {
         options: [
           {
             id: 'cafe-date-4-d',
-            en: "I'll get the door. You watch the muffins.",
-            vi: 'Để anh ra mở cửa. Em trông bánh đi.',
+            en: "And now he just stands there? I'll let him in.",
+            vi: 'Giờ chỉ đứng thế thôi à? Để anh mở cho anh ấy.',
             points: 15,
             heard: true,
-            reply: [{ who: 'them', en: "Thank you. And don't let him near the chocolate ones.", vi: 'Cảm ơn anh. Mà đừng để anh ấy lại gần mấy cái sô-cô-la nhé.', mood: 'laugh' }],
+            reply: [{ who: 'them', en: "Yeah. I keep telling him it's open.", vi: 'Ừ. Em bảo mãi là cửa có khóa đâu.', mood: 'laugh' }],
           },
           {
             id: 'cafe-date-4-e',
             act: 'joke',
-            en: "Let him in. But he's not getting my apron.",
-            vi: 'Cho anh ấy vào đi. Nhưng cái tạp dề này là của anh đấy.',
+            en: 'So give him a key.',
+            vi: 'Thế thì đưa anh ấy cái chìa khóa đi.',
             points: 10,
             heard: true,
-            reply: [{ who: 'them', en: 'Nobody wants that apron. Not even Ben.', vi: 'Chẳng ai thèm cái tạp dề đó đâu. Ben cũng không.', mood: 'laugh' }],
+            reply: [{ who: 'them', en: "I tried. He says he likes it when I open the door.", vi: 'Em đưa rồi mà. Anh ấy bảo thích được em mở cửa cho.', mood: 'laugh' }],
           },
           {
             id: 'cafe-date-4-f',
-            en: "Good. This is our hour. He'll be fine out there.",
-            vi: 'Tốt. Giờ này là của hai đứa mình mà. Anh ấy đứng ngoài đó không sao đâu.',
+            en: "Oh, is that him knocking? I'll get it.",
+            vi: 'Ồ, anh ấy đang gõ cửa đấy à? Để anh ra.',
             points: -5,
             heard: false,
             reply: [
-              { who: 'them', en: "Fine? It's freezing! And he's got my milk!", vi: 'Không sao á? Lạnh cóng thế kia! Mà anh ấy đang giữ sữa của em!', mood: 'surprised' },
-              { who: 'them', en: "I can't let him stand there. I can't.", vi: 'Em không để anh ấy đứng đó được. Không được.', mood: 'serious', careful: true },
-              { who: 'narr', vi: 'Bạn mở cửa. Trong thùng, mặt sữa đã đóng một lớp đá mỏng.' },
+              { who: 'them', en: "Knocking? No. He's just standing there.", vi: 'Gõ cửa á? Đâu có. Anh ấy chỉ đứng đó thôi.', mood: 'surprised' },
+              { who: 'them', en: "He used to knock. He doesn't knock anymore.", vi: 'Hồi trước anh ấy gõ cửa. Giờ thì không gõ nữa.', mood: 'serious', careful: true },
+              { who: 'narr', vi: 'Bạn mở cửa. Ben đứng đó từ bao giờ, mặt sữa trong thùng đã đóng một lớp đá mỏng.' },
             ],
           },
         ],
@@ -175,7 +175,7 @@ export const SUITOR: Suitor = {
               en: 'Whose phone is that, Emma?',
               vi: 'Điện thoại của ai thế, Emma?',
               points: 0,
-              reply: [{ who: 'them', en: "Nobody's. It's just old. Ben, do you want a muffin?", vi: 'Chẳng của ai cả. Đồ cũ thôi mà. Ben, ông ăn bánh không?', mood: 'flustered' }],
+              reply: [{ who: 'them', en: "Nobody's. It's just old. Ben, do you want a muffin?", vi: 'Chẳng của ai cả. Đồ cũ thôi mà. Ben, anh ăn bánh không?', mood: 'flustered' }],
             },
             {
               id: 'cafe-date-4-h',
@@ -204,17 +204,17 @@ export const SUITOR: Suitor = {
       id: 'cafe-date-5',
       title: 'Hẹn hò lần năm: đúng hai tiếng',
       scene: 'Chín giờ tối thứ Sáu ở tiệm Ben. Bữa tối ở quán vừa xong, Joss ở lại rửa chén. Ben và Leo đã bày bài ra quầy.',
-      // the key line (8) turns on won't / will: Ben never says it. Heard as "will", waiting to hear him say it is the miss
+      // the key line (8) turns on a weak "him": tell him, Ben. Heard as "them", thanking Leo too is the miss
       lines: [
         { who: 'them', en: "Two hours. That's the deal. Joss has my number, just in case.", vi: 'Hai tiếng. Thỏa thuận thế nhé. Joss có số của em rồi, phòng khi có chuyện.', mood: 'worried' },
-        { who: 'other', as: 'shop', en: 'Welcome in! I do live here, by the way. This is the one I live in.', vi: 'Mời vào! Nhân tiện, chỗ này thì tôi sống thật. Tôi sống ở đây này.', if: 'ben-stung' },
-        { who: 'other', as: 'shop', en: 'Welcome in! Phones in the bowl. That means you, Emma.', vi: 'Mời vào! Điện thoại bỏ hết vào bát. Nói bà đấy, Emma.', unless: 'ben-stung' },
+        { who: 'other', as: 'shop', en: 'Come on in! This is where I live, by the way. Not the cafe.', vi: 'Mời vào! Nhân tiện, đây mới là chỗ tôi sống. Không phải quán cà phê đâu.', if: 'ben-stung' },
+        { who: 'other', as: 'shop', en: 'Come on in! Phones in the bowl. That means you, Emma.', vi: 'Mời vào! Điện thoại bỏ hết vào bát. Nói cô đấy, Emma.', unless: 'ben-stung' },
         { who: 'other', as: 'square', en: 'New game. Who knows Emma best? What does she put in everything?', vi: 'Trò mới đây. Ai hiểu Emma nhất? Món gì cô ấy cũng cho thêm cái gì vào?' },
         { who: 'other', as: 'shop', en: "Honey. She's sick of lattes. And she's been on chapter two since March.", vi: 'Mật ong. Cô ấy ngán latte. Và cô ấy đọc mãi chương hai từ hồi tháng Ba.' },
         { who: 'narr', vi: 'Leo cười, nhìn Ben, rồi thôi cười.' },
         { who: 'other', as: 'square', en: 'Ben. Buddy. Let him have one.', vi: 'Ben. Ông bạn. Nhường anh ấy một câu đi.' },
         { who: 'narr', vi: 'Mười giờ rưỡi, Ben tiễn hai người ra tận cửa, dúi vào tay Emma một hộp trà. Loại cô thích.' },
-        { who: 'them', en: "He won't say it, but he likes you.", vi: 'Anh ấy không nói ra đâu, nhưng anh ấy quý anh đấy.', mood: 'gentle' },
+        { who: 'them', en: 'You should tell him you had fun.', vi: 'Anh nên nói với Ben là anh chơi vui.', mood: 'gentle' },
         { who: 'them', en: "Wait. We've still got half an hour. Don't take me home yet.", vi: 'Khoan. Mình còn nửa tiếng mà. Đừng đưa em về vội.', mood: 'love' },
       ],
       choice: {
@@ -233,8 +233,8 @@ export const SUITOR: Suitor = {
           },
           {
             id: 'cafe-date-5-e',
-            en: "He's got years on me. I'll catch up.",
-            vi: 'Ben hơn tôi mấy năm rồi. Tôi sẽ đuổi kịp.',
+            en: "He's known her for years. I'll catch up.",
+            vi: 'Ben quen cô ấy bao nhiêu năm rồi. Tôi sẽ đuổi kịp.',
             points: 15,
             reply: [{ who: 'them', en: "You're doing fine. He had a head start.", vi: 'Anh giỏi rồi mà. Ben xuất phát trước thôi.', mood: 'love' }],
           },
@@ -260,30 +260,30 @@ export const SUITOR: Suitor = {
           options: [
             {
               id: 'cafe-date-5-g',
-              en: "He doesn't have to. He gave me the good chair.",
-              vi: 'Không cần đâu. Ben nhường anh cái ghế xịn mà.',
+              en: "I'll text him. Ben's a good guy.",
+              vi: 'Để anh nhắn cho anh ấy. Ben tốt mà.',
               points: 15,
               heard: true,
-              reply: [{ who: 'them', en: 'He did! Nobody gets that chair.', vi: 'Ừ nhỉ! Có ai được ngồi cái ghế đó đâu.', mood: 'laugh' }],
+              reply: [{ who: 'them', en: "He is. He won't ask you, but he wants to know.", vi: 'Tốt thật. Anh ấy không hỏi đâu, nhưng muốn biết đấy.', mood: 'laugh' }],
             },
             {
               id: 'cafe-date-5-h',
               act: 'joke',
-              en: "Good. I like him too, and I won't say it either.",
-              vi: 'Tốt. Anh cũng quý Ben, và anh cũng không nói đâu.',
+              en: 'Him? He beat me at everything!',
+              vi: 'Ben á? Anh ấy thắng anh hết mọi ván!',
               points: 10,
               heard: true,
-              reply: [{ who: 'them', en: "You're both terrible at this.", vi: 'Hai người dở khoản này như nhau.', mood: 'tease' }],
+              reply: [{ who: 'them', en: 'He beats everybody. Tell him anyway.', vi: 'Ai mà chẳng thua Ben. Anh cứ nói đi.', mood: 'tease' }],
             },
             {
               id: 'cafe-date-5-i',
-              en: "That's nice. I'd like to hear him say it.",
-              vi: 'Vui thế. Anh cũng muốn nghe Ben nói câu đó.',
+              en: "I'll tell them both. Leo was great, too.",
+              vi: 'Anh sẽ nói với cả hai. Leo cũng vui tính mà.',
               points: -5,
               heard: false,
               reply: [
-                { who: 'them', en: "Ben? You'll be waiting a long time.", vi: 'Ben á? Thế thì anh chờ dài cổ.', mood: 'laugh' },
-                { who: 'them', en: "He won't say it. He never says the real thing.", vi: 'Anh ấy không nói đâu. Chuyện thật lòng thì chẳng bao giờ nói.', mood: 'gentle', careful: true },
+                { who: 'them', en: 'Leo? Leo knows. Leo always knows.', vi: 'Leo á? Leo biết rồi. Leo thì chuyện gì chẳng biết.', mood: 'laugh' },
+                { who: 'them', en: "Tell him. Just Ben. He won't ask you himself.", vi: 'Nói với Ben ấy. Chỉ Ben thôi. Anh ấy không tự hỏi anh đâu.', mood: 'gentle', careful: true },
               ],
             },
           ],
@@ -389,7 +389,7 @@ export const SUITOR: Suitor = {
                     vi: 'Em hỏi Ben đi. Để anh ấy nói thì hơn.',
                     points: 5,
                     sets: ['ben-nudge'],
-                    reply: [{ who: 'them', en: 'Ooh, a secret. Are you two planning a party?', vi: 'Ồ, có bí mật. Hai người định mở tiệc à?', mood: 'happy' }],
+                    reply: [{ who: 'them', en: "Is it that bad? It's only flour.", vi: 'Tệ đến thế à? Có mỗi bột mì thôi mà.', mood: 'confused' }],
                   },
                 ],
               },
@@ -406,15 +406,15 @@ export const SUITOR: Suitor = {
       // she did; the kindest apology goes with the wrong one. `cafe-bad-7`: she throws both men out (i, h2)
       lines: [
         { who: 'narr', vi: 'Bữa tối thứ Sáu vừa tan. Ben đeo tạp dề rửa chén, dù không ai nhờ.' },
-        { who: 'other', as: 'shop', en: 'So, uh, somebody else is gonna bring your milk. From Monday.', vi: 'À, ờ, từ thứ Hai sẽ có người khác mang sữa cho bà.' },
-        { who: 'them', en: 'What do you mean, somebody else? Are you sick?', vi: 'Người khác là sao? Ông ốm à?', mood: 'surprised' },
-        { who: 'other', as: 'shop', en: "No, no. You've got a guy who gets up at five now. You don't need two.", vi: 'Không, không. Giờ bà có người dậy lúc năm giờ rồi. Đâu cần tới hai người.' },
+        { who: 'other', as: 'shop', en: "So, uh, I'm not gonna bring your milk anymore. Starting Monday.", vi: 'À, ờ, tôi không mang sữa cho cô nữa đâu. Từ thứ Hai.' },
+        { who: 'them', en: 'What do you mean, not anymore? Are you sick?', vi: 'Không mang nữa là sao? Anh ốm à?', mood: 'surprised' },
+        { who: 'other', as: 'shop', en: "No, no. You've got a guy who gets up at five now. You don't need two.", vi: 'Không, không. Giờ cô có người dậy lúc năm giờ rồi. Đâu cần tới hai người.' },
         { who: 'them', en: 'Ha ha. Seriously, though.', vi: 'Ha ha. Nói thật đi.', mood: 'laugh' },
         { who: 'other', as: 'shop', en: 'Yeah. That was the serious one.', vi: 'Ừ. Câu đó là thật đấy.' },
-        { who: 'them', en: 'Okay, why are you looking at him? Why is he looking at you?', vi: 'Khoan, sao ông nhìn anh ấy? Sao anh ấy nhìn ông?', mood: 'confused' },
+        { who: 'them', en: 'Okay, why are you looking at him? Why is he looking at you?', vi: 'Khoan, Ben, sao anh lại nhìn anh ấy? Sao anh ấy lại nhìn anh?', mood: 'confused' },
         { who: 'them', en: 'At the lake I said, what did I miss? And you said, nothing.', vi: 'Hôm ở hồ em hỏi em lỡ mất gì. Anh bảo không có gì.', if: 'ben-cover', mood: 'hurt' },
         { who: 'them', en: '"Ask Ben." That\'s what that was. I thought it was the flour bill.', vi: '"Hỏi Ben đi." Thì ra là chuyện này. Em cứ tưởng tiền bột.', if: 'ben-nudge', unless: 'ben-cover', mood: 'hurt' },
-        { who: 'them', en: "I'd have told you. That same night, I'd have told you.", vi: 'Là em thì em đã kể anh rồi. Ngay tối hôm đó, em đã kể rồi.', mood: 'serious' },
+        { who: 'them', en: "I'd have told you. That same night, I'd have told you.", vi: 'Là em thì em sẽ kể anh nghe. Ngay tối hôm đó luôn.', mood: 'serious' },
       ],
       choice: {
         after: 6,
@@ -425,13 +425,14 @@ export const SUITOR: Suitor = {
             en: 'Tell her, Ben.',
             vi: 'Nói đi, Ben.',
             points: 10,
-            reply: [{ who: 'other', as: 'shop', en: 'Every morning, Emma. Rain, snow, whatever. It was never about the milk.', vi: 'Sáng nào cũng vậy, Emma. Mưa, tuyết, gì cũng tới. Có bao giờ là vì sữa đâu.' }],
+            reply: [{ who: 'other', as: 'shop', en: 'All those mornings, Emma. Even when I was late. It was never about the milk.', vi: 'Bao nhiêu buổi sáng đó, Emma. Cả những hôm tôi tới muộn. Có bao giờ là vì sữa đâu.' }],
           },
           {
             id: 'cafe-date-7-e',
             en: "He's in love with you, Emma.",
             vi: 'Ben yêu em đấy, Emma.',
             points: -5,
+            sets: ['told-for-ben'],
             reply: [
               { who: 'other', as: 'shop', en: 'Wow. Okay. I was gonna do that.', vi: 'Chà. Được rồi. Tôi đang định tự nói mà.' },
               { who: 'them', en: "I didn't ask you. I asked him.", vi: 'Em có hỏi anh đâu. Em hỏi Ben.', mood: 'angry' },
@@ -444,7 +445,7 @@ export const SUITOR: Suitor = {
             vi: 'Có ai nhìn ai đâu. Ai ăn bánh không?',
             points: -10,
             reply: [
-              { who: 'them', en: "Don't. I've got one of those already.", vi: 'Thôi. Em có sẵn một người như thế rồi.', mood: 'serious' },
+              { who: 'them', en: "Don't. I've already got one joker.", vi: 'Thôi. Em có sẵn một cây hề rồi.', mood: 'serious' },
               { who: 'other', as: 'shop', en: "It's me, Emma. Okay? It's not about the milk. It's me.", vi: 'Là tôi, Emma. Được chưa? Không phải chuyện sữa. Là tôi.' },
             ],
           },
@@ -459,7 +460,7 @@ export const SUITOR: Suitor = {
           options: [
             {
               id: 'cafe-date-7-g',
-              en: "I know you would. I should've.",
+              en: "I know you would've. I should've.",
               vi: 'Anh biết là em sẽ kể. Đáng ra anh cũng phải thế.',
               points: 20,
               heard: true,
@@ -498,7 +499,7 @@ export const SUITOR: Suitor = {
                     rejoin: 'end',
                     reply: [
                       { who: 'other', as: 'shop', en: 'Oh, buddy. No.', vi: 'Ôi, ông bạn. Đừng.' },
-                      { who: 'them', en: 'Out. Both of you. And take your milk.', vi: 'Ra ngoài. Cả hai. Mang sữa của ông về luôn.', mood: 'angry' },
+                      { who: 'them', en: 'Out. Both of you. And take your milk.', vi: 'Ra ngoài. Cả hai. Ben, mang sữa của anh về luôn.', mood: 'angry' },
                     ],
                   },
                 ],
@@ -514,7 +515,7 @@ export const SUITOR: Suitor = {
               reply: [
                 { who: 'other', as: 'shop', en: "I did. That one's on me.", vi: 'Đúng thế. Cái đó lỗi tôi.' },
                 { who: 'them', en: "Oh, it's on both of you. Did you two have a meeting?", vi: 'Ồ, lỗi cả hai. Hai người họp với nhau rồi à?', mood: 'angry' },
-                { who: 'them', en: 'Out. The pair of you. Leave the apron.', vi: 'Ra ngoài. Cả hai. Để cái tạp dề lại.', mood: 'angry' },
+                { who: 'them', en: 'Out. The two of you. Leave the apron.', vi: 'Ra ngoài. Cả hai. Để cái tạp dề lại.', mood: 'angry' },
               ],
             },
           ],
@@ -536,7 +537,8 @@ export const SUITOR: Suitor = {
         { who: 'them', en: 'I was working in the city. One Friday night Grandma called, and I let it ring.', vi: 'Hồi đó em làm trên thành phố. Một tối thứ Sáu bà gọi, mà em cứ để chuông reo.', mood: 'sad' },
         { who: 'them', en: "She died that weekend. She left a voicemail on that old phone. I've never played it.", vi: 'Cuối tuần đó bà mất. Bà để lại lời nhắn trong cái điện thoại cũ ấy. Em chưa bao giờ dám nghe.', mood: 'cry' },
         { who: 'them', en: "And I went to see Ben. No, I'm not telling you what he said. That's his.", vi: 'Em có qua gặp Ben rồi. Không, em không kể anh ấy nói gì đâu. Chuyện của anh ấy.', mood: 'serious' },
-        { who: 'them', en: 'You gave him your word, and you kept it. I hate that I like that.', vi: 'Anh đã hứa với anh ấy, và anh giữ lời. Bực là em lại quý chỗ đó.', if: 'ben-promise', mood: 'pout' },
+        { who: 'them', en: 'You gave him your word, and you kept it. I hate that I like that.', vi: 'Anh đã hứa với anh ấy, và anh giữ lời. Bực là em lại quý chỗ đó.', if: 'ben-promise', unless: 'told-for-ben', mood: 'pout' },
+        { who: 'them', en: 'You said it before he could. That was his to say.', vi: 'Anh nói mất trước anh ấy. Câu đó phải để anh ấy tự nói.', if: 'told-for-ben', mood: 'serious' },
         { who: 'them', en: "Come on, we open in an hour. And next time, tell me. Even if it's bad.", vi: 'Đi thôi, một tiếng nữa mở quán rồi. Mà lần sau thì kể em nghe. Chuyện dở cũng kể.', mood: 'gentle' },
       ],
       choice: {
@@ -571,7 +573,7 @@ export const SUITOR: Suitor = {
               { who: 'them', en: 'Fifteen. Not fifty. Fifteen.', vi: 'Mười lăm. Không phải năm mươi. Mười lăm.', mood: 'surprised', careful: true },
               { who: 'narr', vi: 'Muộn rồi. Năm mươi chai sữa đã xếp thành hàng trước mặt hai người.' },
               { who: 'them', en: 'What am I gonna do with fifty? Open a swimming pool?', vi: 'Năm mươi chai em biết làm gì? Mở hồ bơi à?', mood: 'laugh' },
-              { who: 'narr', vi: 'Từ tối thứ Sáu tới giờ Emma mới cười. Ba ngày sau đó, cả thị trấn ăn bánh gạo sữa.' },
+              { who: 'narr', vi: 'Từ tối thứ Sáu tới giờ Emma mới cười. Ba ngày sau đó, cả thị trấn ăn pudding gạo.' },
             ],
           },
         ],
@@ -579,7 +581,7 @@ export const SUITOR: Suitor = {
       choices: [
         {
           id: 'crate',
-          after: 8,
+          after: 9,
           q: 'Emma ngồi trên thùng sữa, xoa hai bàn tay lạnh cóng. Bạn làm gì?',
           options: [
             {
@@ -610,7 +612,7 @@ export const SUITOR: Suitor = {
     {
       id: 'cafe-date-9',
       title: 'Hẹn hò lần chín: lời nhắn của bà',
-      scene: 'Cuối cầu câu, chỗ Emma từng kéo lên chiếc ủng. Chiếc điện thoại cũ nằm trong tay cô, hết pin. Bạn đã gọi cho người duy nhất còn bán loại dây sạc này.',
+      scene: 'Cuối cầu câu, chỗ Emma từng kéo lên chiếc ủng. Chiếc điện thoại cũ nằm trong tay cô, hết pin. Bạn đã gọi cho người duy nhất còn bán loại dây sạc này. Ben chạy tới, tay cầm một mớ dây cáp với cục sạc dự phòng.',
       // the key line (4) turns on can't / can: heard as "can", two kind men decide for her again and leave her alone with
       // it; walking on (f2) is `cafe-bad-9`, and date 10 opens with it
       lines: [
@@ -638,7 +640,7 @@ export const SUITOR: Suitor = {
             heard: true,
             reply: [
               { who: 'narr', vi: 'Emma ngồi xích qua, nắm chặt tay bạn.', mood: 'moved' },
-              { who: 'other', as: 'shop', en: "That's me, then. The shop's open.", vi: 'Thế tôi về nhé. Tiệm đang mở cửa.' },
+              { who: 'other', as: 'shop', en: "Well, I should go. The shop's open.", vi: 'Thế tôi về nhé. Tiệm đang mở cửa.' },
             ],
           },
           {

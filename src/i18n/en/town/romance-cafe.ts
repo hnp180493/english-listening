@@ -300,9 +300,9 @@ const romanceCafe: Record<string, string> = {
   'Năm giờ sáng thứ Hai ở nông trại. Không còn ai mang sữa tới quán, nên phải tự đi lấy.': 'Five o\'clock on Monday morning at the farm. Nobody brings milk to the café any more, so you have to fetch it yourselves.',
   'Người ở nông trại chờ bạn báo số chai. Bạn nói gì?': 'The man at the farm is waiting for you to say how many bottles. What do you say?',
   'Emma ngồi trên thùng sữa, xoa hai bàn tay lạnh cóng. Bạn làm gì?': 'Emma sits on a milk crate, rubbing her frozen hands. What do you do?',
-  'Cuối cầu câu, chỗ Emma từng kéo lên chiếc ủng. Chiếc điện thoại cũ nằm trong tay cô, hết pin. Bạn đã gọi cho người duy nhất còn bán loại dây sạc này.': 'The end of the fishing pier, where Emma once pulled up the boot. The old phone is in her hand, its battery flat. You have already called the only person who still sells this kind of charger.',
   'Màn hình điện thoại sáng lên. Bạn làm gì?': 'The phone\'s screen lights up. What do you do?',
   'Bạn ngoái lại. Emma vẫn chưa bấm nút. Bạn làm gì?': 'You look back. Emma still has not pressed the button. What do you do?',
+  'Cuối cầu câu, chỗ Emma từng kéo lên chiếc ủng. Chiếc điện thoại cũ nằm trong tay cô, hết pin. Bạn đã gọi cho người duy nhất còn bán loại dây sạc này. Ben chạy tới, tay cầm một mớ dây cáp với cục sạc dự phòng.': 'The end of the fishing pier, where Emma once pulled up the boot. The old phone is in her hand, its battery flat. You have already called the only person who still sells this kind of charger. Ben comes running with a handful of cables and a power bank.',
 };
 
 export default romanceCafe;
