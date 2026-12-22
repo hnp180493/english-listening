@@ -71,13 +71,13 @@ export function clearAhead(c: TrafficCar, cars: readonly TrafficCar[], bodies: r
   const me = along(c.dir, c) + CAR_LEN / 2;
   const lane = across(c.dir, c);
   let best = Infinity;
-  const inBox = (p: Pt) => net && !!junctionAt(net, p.x, p.y);
+  let boxed: boolean | undefined;
   for (const o of cars) {
     if (o === c) continue;
     // a car across the way counts while it is across this lane; one already in a junction box clears it first
     const perp = (o.dir === 'east' || o.dir === 'west') !== (c.dir === 'east' || c.dir === 'west');
-    if (perp && inBox(c)) continue;
     if (Math.abs(across(c.dir, o) - lane) > (perp ? CAR_LEN / 2 + 0.35 : 0.55)) continue;
+    if (perp && (boxed ??= !!net && !!junctionAt(net, c.x, c.y))) continue;
     const back = along(c.dir, o) - (perp ? 0.45 : CAR_LEN / 2);
     const d = back - me - CAR_GAP;
     if (along(c.dir, o) > along(c.dir, c) && d < best) best = d;
@@ -96,6 +96,10 @@ export function clearAhead(c: TrafficCar, cars: readonly TrafficCar[], bodies: r
  */
 export function heldByBody(c: TrafficCar, cars: readonly TrafficCar[], body: Pt, net?: RoadNet, others: readonly Pt[] = []): boolean {
   if (c.speed > 0.25) return false;
+  // (somebody who is not right in front of it holds nothing: asked of every car for everybody in the city, each frame)
+  if (Math.abs(across(c.dir, body) - across(c.dir, c)) > LANE_HALF) return false;
+  const ahead = along(c.dir, body) - along(c.dir, c);
+  if (ahead <= -0.2 || ahead - BODY_GAP > 0.08) return false;
   const withBody = clearAhead(c, cars, [body, ...others], net);
   if (withBody > 0.08) return false;
   // (`others`: what else stands there, the ambulance: a car it holds is not the learner's doing)
