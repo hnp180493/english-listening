@@ -118,7 +118,7 @@ const shadowing: Record<string, string> = {
   'Nói lại: ghi âm / dừng': 'Say it again: record / stop',
   'Nghe mẫu 1.0×': 'Hear the model 1.0×',
   'Dừng mọi âm thanh': 'Stop all sound',
-  'Câu luyện': 'Practice sentences',
+  'Câu luyện': 'Sentences',
   'Tự nhập': 'Your own',
   'Mọi độ khó': 'All levels',
   'Cao nhất {}% · {} lần': 'Best {0}% · {1} {1|try|tries}',
@@ -158,6 +158,10 @@ const shadowing: Record<string, string> = {
   'Trình duyệt không cho vừa ghi âm vừa nhận dạng giọng nói cùng lúc. Lần này bạn vẫn được ghi âm — nói xong bấm nút để dừng; từ lần sau máy chỉ nhận dạng để chấm điểm (không lưu bản ghi để nghe lại).': 'The browser can’t record and recognise speech at the same time. This take is still being recorded — press the button when you’re done; from the next take on, speech is only recognised for scoring (no recording to play back).',
   '{} Bạn vẫn đang được ghi âm — nói xong bấm nút để dừng.': '{0} You are still being recorded — press the button when you’re done.',
   'Nghe câu mẫu (giọng máy) rồi': 'Listen to the model sentence (machine voice), then',
+  'Nghe mẫu rồi nói theo': 'Listen, then say it the same way',
+  'Nói xong thì ngừng, máy tự dừng.': 'It stops when you stop talking.',
+  'Nói xong thì bấm lần nữa để dừng.': 'Tap again when you are done.',
+  'Xong! Giờ hãy bấm micro và nói cả câu.': 'Done! Now tap the microphone and say the whole sentence.',
 };
 
 export default shadowing;

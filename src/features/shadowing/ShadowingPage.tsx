@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ArrowRight, ChevronUp, CircleHelp, List, TriangleAlert } from 'lucide-react';
 import { Icon } from '../../components/Icon';
-import SwapLabel from '../../components/SwapLabel';
 import PageHeader from '../../components/PageHeader';
 import ShortcutsHelp from '../../components/ShortcutsHelp';
 import { navigate, useRoute } from '../../core/nav';
@@ -11,6 +10,7 @@ import { ttsSupported } from '../../core/tts';
 import { CHUNKS } from '../../data/chunks';
 import { SENTENCES } from '../../data/sentences';
 import PracticePanel from './PracticePanel';
+import PrivacyNote from './PrivacyNote';
 import { newestAttempt, shouldEnrolTake } from './reviewHook';
 import { SHADOW_SHARED, SHADOW_SHORTCUTS } from './shortcuts';
 import SourcePicker from './SourcePicker';
@@ -118,18 +118,18 @@ export default function ShadowingPage() {
       <PageHeader
         title="Nói nhại"
         subtitle="Nghe, nói theo, so sánh. Nói được chỗ nối âm là nghe ra chúng."
-        className="shadow-head"
+        className="shadow-head page-head-inline"
         actions={
           source && (
             <button
               type="button"
-              className={'btn shadow-toggle' + (pickerOpen ? ' btn-soft' : '')}
+              className="btn btn-ghost btn-sm shadow-toggle"
               aria-expanded={pickerOpen}
               aria-controls="shadow-picker"
               onClick={() => setPickerOpen((o) => !o)}
             >
               <Icon icon={pickerOpen ? ChevronUp : List} size={16} />
-              <SwapLabel show={pickerOpen ? 0 : 1} labels={['Ẩn danh sách', 'Đổi câu']} />
+              {pickerOpen ? 'Ẩn danh sách' : 'Đổi câu'}
             </button>
           )
         }
@@ -146,7 +146,7 @@ export default function ShadowingPage() {
       {source ? (
         <>
           {picker}
-          <PracticePanel key={sourceKey} source={source} item={history[source.itemId]} nextId={nextId} onSaved={onSaved} />
+          <PracticePanel key={sourceKey} source={source} item={history[source.itemId]} nextId={nextId} firstTime={fresh} onSaved={onSaved} />
         </>
       ) : (
         <>
@@ -156,7 +156,7 @@ export default function ShadowingPage() {
         </>
       )}
 
-      <details className="how shadow-how" open={fresh}>
+      <details className="how shadow-how" open={fresh && !source}>
         <summary>
           <Icon icon={CircleHelp} size={18} />
           Nói nhại là gì?
@@ -172,6 +172,7 @@ export default function ShadowingPage() {
               </li>
             ))}
           </ol>
+          <PrivacyNote recognition={speechRecognitionSupported()} />
         </div>
       </details>
     </div>
