@@ -196,9 +196,10 @@ export interface Suitor {
 
 /**
  * The flag of a date that went badly (docs/romance-branching.md §16): the option that ends date `n` badly has it in its
- * `sets`, and the make-up date or a later date names it (`if`). ./mood reads the same flag: she is hurt that day.
+ * `sets`, and the make-up date or a later date names it (`if`). Its 'scene' event is kept with `ok: false` (./lifeStore
+ * finishRomanceStep), and ./mood has her hurt over it (./drama badDateOf).
  */
-export const badDateFlag = (placeId: string, n: number): string => `${placeId}-bad-${n}`;
+export const badDateFlag = (placeId: string, n: number | ''): string => `${placeId}-bad-${n}`;
 
 /** A make-up date (`<placeId>-date-<n>b`): between two of the numbered dates, only after date n went badly; not one of the ten. */
 export const isMakeUpDate = (scene: Pick<RomanceScene, 'id'>): boolean => /-date-\d+b$/.test(scene.id);

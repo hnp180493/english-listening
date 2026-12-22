@@ -302,7 +302,7 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
         setNote('Chưa ghi được bước này, thử lại sau nhé.');
         return;
       }
-      if (glad && !r.parted) payGlad(playing.placeId, GLAD_DATE_POINTS);
+      if (glad && !r.parted && !r.bad) payGlad(playing.placeId, GLAD_DATE_POINTS);
       if (ADMIN && playing.scene) setReplayed({ placeId: playing.placeId, scene: rawScene(playing.placeId, playing.scene) });
       ended(playing, true);
     };
@@ -360,7 +360,8 @@ export default function LovePanel({ focus: asked, onOpen, sound, onScene, onScen
     const name = nameOf(open);
     const hearts = friendHearts(progress, open);
     // cross with the learner: a date waits until they have made up (docs/mood.md §5)
-    const steps = gateSteps(townRomanceSteps(open, now, where), moodNow(open), tl`Làm lành với ${name} trước`);
+    const mood = moodNow(open);
+    const steps = gateSteps(townRomanceSteps(open, now, where), mood, mood.why === 'bad-date' ? tl`${name} cần thời gian, mai gặp lại` : tl`Làm lành với ${name} trước`);
     // a step waiting for the other map: the way there (the no. 9 from the town's bus station once it stands)
     const busReady = isBuilt(progress, 'station');
     const goThere = (s: RomanceStep) =>

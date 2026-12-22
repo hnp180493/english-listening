@@ -224,6 +224,7 @@ const MOOD_WHY_WORDS: Readonly<Record<string, string>> = {
   neglect: 'bị bỏ bê nhiều ngày',
   quarrel: 'cãi nhau chưa nói xong',
   home: 'chuyện ở nhà bạn',
+  'bad-date': 'buổi hẹn kết thúc không vui',
   'jealous-gift': 'ghen vì món quà bạn tặng người khác',
   'jealous-outing': 'ghen vì chuyến đi bạn rủ người khác',
   'jealous-two': 'ghen vì bạn hẹn hò nhiều người',

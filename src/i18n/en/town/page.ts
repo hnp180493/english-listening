@@ -957,6 +957,7 @@ const page: Record<string, string> = {
   'bạn ít nói chuyện với người ta': 'you two hardly talk',
   'còn chuyện chưa nói xong': 'something is left unsaid',
   'lần ghé nhà bạn không vui': 'the visit to your home went badly',
+  'buổi hẹn kết thúc không vui': 'the date ended badly',
   'bạn tặng quà cho {}': 'you gave {0} a present',
   'bạn tặng quà cho người khác': 'you gave someone else a present',
   'bạn đi chơi với {}': 'you went out with {0}',

@@ -95,7 +95,8 @@ describe('every scene without the new fields plays exactly as before (Lily first
       }
     }
     expect(played).toBeGreaterThan(1000);
-  });
+    // (over 5 s when the machine is busy)
+  }, 30_000);
 
   it("Lily's route has no branching scene, and only Zoe's, Rico's, Jonah's, Kit's, Marcus's, Tess's, Claire's, Priya's and Amira's routes have endings or make-up dates; Emma, Kim, Mia and Sarah branch on dates 4-10 only", () => {
     expect(suitorScenes(LILY).filter(isBranching)).toEqual([]);

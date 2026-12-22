@@ -18,7 +18,7 @@ import { onStoryDay } from './storyLedger';
 import { parseTownCity } from './city';
 import { untoldEpisode } from './episodes';
 import { ACT_GATES, BOUQUET, CONFESS_HEARTS, homeQuarrelStep, marriedLife, RING, romanceSteps, STEP_POINTS, type RomanceStep, type RomanceWhere } from './romance';
-import { BOND_LOW_FLAG, type PickMade } from './romanceBranch';
+import { BOND_LOW_FLAG, wentBadly, type PickMade } from './romanceBranch';
 import { breakupResult } from './breakup';
 import { buyTownItem, commitTown, loadTownProgress, townDevice, type TownCelebration } from './store';
 import { isBuilt } from './economy';
@@ -154,6 +154,8 @@ export interface RomanceDone {
   celebrations: TownCelebration[];
   /** A baby was born: their id. */
   kidId?: string;
+  /** A date that went badly (./romanceBranch wentBadly): they are hurt over it (./mood). */
+  bad?: boolean;
   /** The crisis ended it: they broke up with the learner (docs/romance-branching.md §3). */
   parted?: boolean;
 }
@@ -175,7 +177,9 @@ export function finishRomanceStep(step: RomanceStep, choice: { id: string; point
   const gd = giftGameDay(now);
   if (step.records) life = withStep(life, step.placeId, step.records, now, gd);
   // a date after the three, a chapter of married life's story: heard (./romance heardIn)
-  if (step.heard) life = withEvent(life, { kind: 'scene', who: step.placeId, at: now, o: step.heard, gd });
+  const picks = !choice || !step.scene ? [] : 'id' in choice ? [{ key: step.scene.id, ...choice }] : choice;
+  const bad = step.kind === 'date' && !!step.scene && wentBadly(step.scene, step.placeId, picks.map((p) => p.id));
+  if (step.heard) life = withEvent(life, { kind: 'scene', who: step.placeId, at: now, o: step.heard, gd, ...(bad ? { ok: false } : {}) });
   const day = storyDay(now);
   if (step.kind === 'daily') life = withTalked(life, day, 'spouse');
   if (step.kind === 'kid' && step.kidId) life = withTalked(life, day, step.kidId);
@@ -187,7 +191,6 @@ export function finishRomanceStep(step: RomanceStep, choice: { id: string; point
     life = made.life;
     kidId = made.id;
   }
-  const picks = !choice || !step.scene ? [] : 'id' in choice ? [{ key: step.scene.id, ...choice }] : choice;
   // the crisis's second cold choice while the bond is low: they end it (a break-up by them, after the scene)
   const parted = picks.some((p) => p.ends === 'part') && !!fresh.memory?.flags.has(BOND_LOW_FLAG);
   if (parted) points = 0;
@@ -203,7 +206,7 @@ export function finishRomanceStep(step: RomanceStep, choice: { id: string; point
   const w = addFriendPoints(progress, step.placeId, points, device);
   const saved = writeLife(life);
   const t = commitTown(w.progress, now);
-  return { ok: saved && t.saved, points: w.points, celebrations: t.celebrations, kidId, ...(parted ? { parted } : {}) };
+  return { ok: saved && t.saved, points: w.points, celebrations: t.celebrations, kidId, ...(parted ? { parted } : {}), ...(bad ? { bad } : {}) };
 }
 
 // ───────────────────────── Max's drama (./maxDrama) ─────────────────────────

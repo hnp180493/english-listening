@@ -24,6 +24,7 @@ const BECAUSE: Readonly<Record<MoodWhy, string>> = {
   neglect: '{you} is around every day but hardly says a word to you',
   quarrel: 'there is something between you two that was never talked through',
   home: 'it went wrong when you were at their place, and you walked out',
+  'bad-date': 'your last date with {you} ended badly, and it still hurts',
   'jealous-gift': '{you} gave {other} a present',
   'jealous-outing': '{you} went out with {other}',
   'jealous-two': '{you} is seeing {other} too, and you half know it',

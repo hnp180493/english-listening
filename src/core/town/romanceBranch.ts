@@ -9,7 +9,7 @@
 // route both ways).
 
 import type { ChatChoice, ChatLine, ChatOption, RomanceScene, Suitor } from './romanceTypes';
-import { flagsSetIn, suitorScenes } from './romanceTypes';
+import { badDateFlag, flagsSetIn, suitorScenes } from './romanceTypes';
 
 /** Set while the route's bond is under BOND_PART: the crisis's second cold choice ends it (ChatOption.ends). */
 export const BOND_LOW_FLAG = 'bond-low';
@@ -276,6 +276,12 @@ export function sceneGuests(scene: RomanceScene, host: string): string[] {
   const out = new Set<string>();
   for (const { line } of everyLine(scene)) if (line.who === 'other' && line.as && line.as !== host) out.add(line.as);
   return [...out];
+}
+
+/** The date went badly: an option picked in it sets one of the route's bad-date flags (./romanceTypes badDateFlag). */
+export function wentBadly(scene: RomanceScene, placeId: string, picked: readonly string[]): boolean {
+  const bad = badDateFlag(placeId, '');
+  return allChoices(scene).some(({ choice }) => choice.options.some((o) => picked.includes(o.id) && !!o.sets?.some((f) => f.startsWith(bad))));
 }
 
 /**

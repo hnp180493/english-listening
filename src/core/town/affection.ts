@@ -5,7 +5,7 @@
 // made up, a cold day, living apart), and what the first act of a day is worth. The stage plays the acts
 // (features/town/affection, three/chars/pairPose.ts); nothing here is scored as listening, it is a game's warmth.
 
-import { affectionTalkId, coldShoulderDaysToGo, coldShoulderUntil, custodyToday, homeAngerOf, type MarriedNow } from './drama';
+import { affectionTalkId, badDateOf, coldShoulderDaysToGo, coldShoulderUntil, custodyToday, homeAngerOf, type MarriedNow } from './drama';
 import { kidAge, relationsOf, talkedOn, withTalked, type KidAge, type TownLife } from './life';
 import { storyDay } from './storyClock';
 
@@ -62,7 +62,8 @@ export function declineOf(life: TownLife, t: AffectionWho, act: AffectionAct, no
   if (p?.cold || p?.apology) return 'cold';
   if (texts) return 'texts';
   if (married && married.union.who === t.who && married.cool) return 'cool';
-  if (homeAngerOf(relationsOf(life, now).active.find((x) => x.who === t.who), now)) return 'cold';
+  const u = relationsOf(life, now).active.find((x) => x.who === t.who);
+  if (homeAngerOf(u, now) || badDateOf(u, now)?.when === 'today') return 'cold';
   if (coldShoulderUntil(life, t.who, now) > now) return 'distance';
   return null;
 }
@@ -78,7 +79,7 @@ export function upsetOf(life: TownLife, who: string, now: number, married: Marri
     if (u.stage === 'separated') return 'apart';
     const p = married && married.union.who === who ? married.pending : null;
     if (p?.quarrel) return 'quarrel';
-    if (p?.cold || p?.apology || homeAngerOf(u, now)) return 'cold';
+    if (p?.cold || p?.apology || homeAngerOf(u, now) || badDateOf(u, now)?.when === 'today') return 'cold';
     if (coldShoulderUntil(life, who, now) > now) return 'distance';
   }
   return texts ? 'texts' : null;
@@ -86,12 +87,15 @@ export function upsetOf(life: TownLife, who: string, now: number, married: Marri
 
 /**
  * How long until the partner takes a hug again, for the toast (owner 2026-12-16: "bao lâu mới kết thúc?"): 'tomorrow'
- * (the fight at the learner's house was today: they can be talked to from tomorrow), 'talk' (making up is a talk away),
+ * (the fight at the learner's house, or the date that went badly, was today: they can be talked to from tomorrow), 'talk' (making up is a talk away),
  * or the story days to go of the distance a group scene asked for (./drama coldShoulderDaysToGo: 0 = it ends later today).
  */
 export function declineUntil(life: TownLife, who: string, why: DeclineWhy, now: number): 'tomorrow' | 'talk' | number {
   if (why === 'distance') return coldShoulderDaysToGo(life, who, now) ?? 0;
-  return why === 'cold' && homeAngerOf(relationsOf(life, now).active.find((x) => x.who === who), now) === 'wait' ? 'tomorrow' : 'talk';
+  if (why !== 'cold') return 'talk';
+  const u = relationsOf(life, now).active.find((x) => x.who === who);
+  const home = homeAngerOf(u, now);
+  return home === 'wait' || (!home && badDateOf(u, now)?.when === 'today') ? 'tomorrow' : 'talk';
 }
 
 /** The first act with the partner today (a story day: a game day): they were not ignored today, a little warmer, a little friendlier. */

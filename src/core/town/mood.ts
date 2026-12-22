@@ -12,7 +12,7 @@ import { NO_ANGER, TEXT_UPSET_MS, textAnger, theirTurns, WARM_FACES } from '../c
 import { threadOf } from '../chat/threads';
 import type { ChatThreads } from '../chat/types';
 import { upsetOf, type DeclineWhy } from './affection';
-import { affectionTalkId, coldShoulderUntil, confrontNow, homeAngerOf, type MarriedNow } from './drama';
+import { affectionTalkId, BAD_DATE_DAYS, badDateOf, coldShoulderUntil, confrontNow, homeAngerOf, type MarriedNow } from './drama';
 import { plainFace, type FaceMood } from './faceMood';
 import { moodOf as sideOf } from './gossip';
 import { relationsOf, talkedOn, type TownLife, type Union } from './life';
@@ -25,7 +25,7 @@ export type MoodKind = (typeof MOODS)[number];
 export type Strength = 0 | 1 | 2 | 3;
 
 export const MOOD_WHYS = [
-  'filing-you', 'filing-them', 'apart', 'missed', 'neglect', 'quarrel', 'home', 'jealous-gift', 'jealous-outing', 'jealous-two', 'confronted', 'texts',
+  'filing-you', 'filing-them', 'apart', 'missed', 'neglect', 'quarrel', 'home', 'bad-date', 'jealous-gift', 'jealous-outing', 'jealous-two', 'confronted', 'texts',
   'left-by-you', 'left-by-them', 'cool', 'away', 'friend-sad', 'friend-side', 'together', 'engaged', 'wedding', 'made-up', 'took-back', 'date', 'kept', 'birthday',
   'gift-loved', 'gift-liked', 'gift-bad', 'warm-texts', 'sad-texts', 'worried-texts', 'sorry-texts', 'hug', 'admin',
 ] as const;
@@ -233,12 +233,14 @@ function causesOf(i: MoodInput): MoodCause[] {
 
   // ── cross with the learner: one reader for "will not chat" (./affection upsetOf), dressed as a mood here
   const decline = upsetOf(life, who, now, married, false);
+  // (a date that went badly turns them away for the day: a cause of its own, below)
+  const bad = badDateOf(u, now);
   if (u?.filed) {
     const you = u.filed.by === 'you';
     out.push({ mood: you ? 'heartbroken' : 'sad', strength: 3, why: you ? 'filing-you' : 'filing-them', since: u.filed.at, until: null, fix: 'scene', ...(decline ? { decline } : {}) });
   } else if (u?.stage === 'separated') {
     out.push({ mood: 'sad', strength: 3, why: 'apart', since: u.separated ?? now, until: null, fix: 'scene', decline: 'apart' });
-  } else if (u && decline) {
+  } else if (u && decline && !(decline === 'cold' && bad && !homeAngerOf(u, now))) {
     const cause = m?.pending.quarrel ?? m?.pending.cold ?? m?.pending.apology ?? null;
     if (decline === 'distance') {
       out.push({ mood: wronged(who, 2), strength: 2, why: 'confronted', since: lastOf('confronted')?.at ?? now, until: coldShoulderUntil(life, who, now), fix: 'time', decline });
@@ -253,6 +255,12 @@ function causesOf(i: MoodInput): MoodCause[] {
       const since = m?.pending.quarrel ? dayStart(storyDay(now), now) : (lastOf('quarrel')?.at ?? dayStart(storyDay(now), now));
       out.push({ mood: wronged(who, strength), strength, why, since, until: null, fix: 'scene', decline });
     }
+  }
+  // a date that went badly: hurt that day, a little cool until the make-up date or the next one (./drama badDateOf)
+  if (bad) {
+    const today = bad.when === 'today';
+    const strength = today ? 2 : 1;
+    out.push({ mood: wronged(who, strength), strength, why: 'bad-date', since: bad.at, until: storyAfter(bad.at, BAD_DATE_DAYS, now), fix: today ? 'time' : 'scene', ...(today && decline === 'cold' ? { decline } : {}) });
   }
   if (anger.strength) {
     const s = anger.strength as 1 | 2 | 3;
@@ -330,7 +338,7 @@ function causesOf(i: MoodInput): MoodCause[] {
     // today's own: until the story day ends
     const midnight = storyDayEnd(now);
     const day = (at: number | undefined): at is number => at !== undefined && at <= now && storyDay(at) === today;
-    const date = [steps.date1, steps.date2, steps.date3, lastOf('scene')?.at].find(day);
+    const date = [steps.date1, steps.date2, steps.date3, bad ? undefined : lastOf('scene')?.at].find(day);
     if (date !== undefined) good('love', 2, 'date', date, midnight);
     const kept = lastOf('kept')?.at;
     if (day(kept)) good('happy', 2, 'kept', kept, midnight);
