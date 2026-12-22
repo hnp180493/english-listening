@@ -178,6 +178,10 @@ const webBuild: UserConfig['build'] = {
           // + where the learner's things stand (home/homeArrange.ts: the room myhome builds from it; it imports only the
           // room's layout), else town-rooms imported TownRoute and the two made a circle (2026-11-30)
           { name: 'town-rooms', test:/src[/\\]features[/\\]town[/\\](three[/\\](interiors[/\\](?!.*\.test\.)|scene[/\\](palette3d|merge)\.ts$)|home[/\\]homeArrange\.ts$)/, priority: 1 },
+          // the town's simulation (engine/sim.ts, 210 kB of source, with the four small modules it reads and the study
+          // sites' data): out of the TownRoute chunk, which had reached 560 kB (2026-12-22). They import only core/town
+          // rules and data, nothing of the page
+          { name: 'town-sim', test: /src[/\\](features[/\\]town[/\\]engine[/\\](sim|extraDecor|gait|life|palette)\.ts$|data[/\\]motivationSites\.ts$)/, priority: 1 },
           // what the town says about the learner's own life (data/gossip, docs/marriage-plan.md §17): data only, types imported
           { name: 'gossip', test: /src[/\\]data[/\\]gossip[/\\]/ },
           // Westbay's jobs and the dispatch office's calls (data/city/jobs, data/city/dispatch): read by Ôn tập's catalog
