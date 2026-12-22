@@ -17,6 +17,15 @@ export const SCENE_SPOTS: Readonly<Record<string, SceneSpot>> = {
   'cafe-date-1': PIER,
   'cafe-date-2': place('cinema'),
   'cafe-date-3': PLAZA,
+  // Emma's longer route: her café before opening, the orchard, the lake, the fields where her grandma took her, the café late
+  // on a Friday, the pier of the boot, the café closed on a Sunday
+  'cafe-date-4': place('cafe'),
+  'cafe-date-5': district('orchard'),
+  'cafe-date-6': district('lake'),
+  'cafe-date-7': district('fields'),
+  'cafe-date-8': place('cafe'),
+  'cafe-date-9': PIER,
+  'cafe-date-10': place('cafe'),
   'cafe-proposal': place('cafe'),
   'friend-confess': place('friend'),
   'friend-date-1': place('cinema'),

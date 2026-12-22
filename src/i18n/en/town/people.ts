@@ -95,7 +95,7 @@ const people: Record<string, string> = {
   'Con trai': 'Son',
   'Con gái': 'Daughter',
   'ngày tuổi': '{#|day old|days old}',
-  'Thân đủ 8 tim và có một bó hoa thì tỏ tình được. Hẹn hò 3 buổi, đủ 10 tim và có nhẫn thì cầu hôn.': 'With 8 hearts and a bouquet you can confess. After 3 dates, with 10 hearts and a ring, you can propose.',
+  'Thân đủ 8 tim và có một bó hoa thì tỏ tình được. Hẹn hò đủ các buổi, đủ 10 tim và có nhẫn thì cầu hôn.': 'With 8 hearts and a bouquet you can confess. After all the dates, with 10 hearts and a ring, you can propose.',
   'Người bạn có thể hẹn hò': 'People you can date',
   'Đủ tim để tỏ tình': 'Enough hearts to confess',
   '{}/8 tim': '{0}/8 hearts',

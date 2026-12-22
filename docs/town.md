@@ -2511,7 +2511,8 @@ Friendship points and the bouquet / ring stay in town-progress.
 |---|---|---|
 | Tỏ tình | 8 hearts and a bouquet (Tiệm quà, 30 xu; sold once you have a character) | +50 |
 | Hẹn hò lần 1–3 | one a day | +40 each |
-| Cầu hôn | the 3 dates, 10 hearts, a ring (150 xu) | +60 |
+| Hẹn hò lần 4–10 | a suitor with `moreDates` (Lily, Zoe, Emma): one a day, in order | its choice's points |
+| Cầu hôn | every date (3, or 10 on a longer route), 10 hearts, a ring (150 xu) | +60 |
 | Đám cưới | the next day | +60 |
 | Each day after | one exchange with the spouse; one play with each child | +10 / +5 |
 | Có em bé | 3 days after the wedding; another only once the youngest is 14 days old | +20 |
@@ -2563,6 +2564,17 @@ away; married life's drama (`data/romance/drama/park.ts`) is the same fear comin
 again"). The ten moments for a full illustration: `docs/portraits/lily-cg-moments.md`. Before the
 route: two more arc episodes (`park-8` Grandma's parcel, `park-9` Pip lost) and five more quick chats (Lily has ten),
 hints only.
+
+**The others' longer routes (2026-12-22).** The owner: "sao hẹn hò trừ lily mấy nhân vật khác ít vậy?", then "ok implement
+hết đi". The town's short routes get dates 4–10 one person at a time through the same `moreDates`: plain dates, one
+choice each, no branching, no new engine; each with an arc of their own (a low point at date 8, a turn before the
+proposal), outlined at the top of their file. A courtship already past its third date simply gets the fourth next; one
+already engaged or married is unchanged (its old dates are not asked for). No pictures (CG) for them.
+
+- **Emma** (`data/romance/cafe.ts`): why she never leaves the counter. Working in the city, she let her grandma's last
+  call ring and has never dared play the voicemail. Date 8: six days alone, "all you ever get is what's left"; date 9:
+  they play it on the pier (Grandma only called to say she was proud); date 10: the café closes on Sunday afternoons.
+  Turning her sign to CLOSED for her (date 8, option c) is remembered on dates 9 and 10. 91 new spoken lines.
 
 **On screen**:
 

@@ -50,6 +50,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'cafe-5', text: 'She runs Friday dinner nights at the café; once a plate went to the wrong table.' },
       { from: 'cafe-6', text: 'She brought the learner and Mia the bill after their dinner.' },
       { from: 'cafe-7', text: "She shared her grandma's lemon cake recipe with the learner (three lemons, lots of butter, a spoon of honey)." },
+      // her longer route (data/romance/cafe.ts moreDates)
+      { from: 'cafe-date-4', until: 'cafe-date-7', text: 'She keeps an old phone, always charged, in the drawer under the till; asked about it, she changes the subject.' },
+      { from: 'cafe-date-7', until: 'cafe-date-9', text: "She has told the learner: working in a hotel kitchen in the city, she let her grandma's last call ring; her grandma died that weekend and Emma has never dared play the voicemail. That is why she is always at the café, for everybody." },
+      { from: 'cafe-date-9', text: "She and the learner played her late grandma's voicemail together on the pier: her grandma only called to say she was proud of her (\"The cafe can wait an hour\"). She is learning to take time off." },
+      { from: 'cafe-date-10', text: 'She now closes the café on Sunday afternoons, to spend them with the learner.' },
     ],
   },
   friend: {
