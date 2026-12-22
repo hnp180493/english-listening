@@ -59,13 +59,14 @@ export const SCENE_SPOTS: Readonly<Record<string, SceneSpot>> = {
   'clinic-date-1': district('park'),
   'clinic-date-2': place('cinema'),
   'clinic-date-3': district('orchard'),
-  // Kim's: the clinic after hours, tea by the lake, the park at six, the beach, the clinic at midnight, the Walshes'
-  // orchard, the lake with no phone
+  // Kim's: the clinic after hours, the road outside Grace's at nine at night, the market on the plaza, the bench outside the
+  // clinic (the make-up date), the night shift, the beach, the Walshes' orchard, the lake with no phone
   'clinic-date-4': place('clinic'),
-  'clinic-date-5': district('lake'),
-  'clinic-date-6': district('park'),
-  'clinic-date-7': district('beach'),
-  'clinic-date-8': place('clinic'),
+  'clinic-date-5': place('home'),
+  'clinic-date-6': PLAZA,
+  'clinic-date-6b': place('clinic'),
+  'clinic-date-7': place('clinic'),
+  'clinic-date-8': district('beach'),
   'clinic-date-9': district('orchard'),
   'clinic-date-10': district('lake'),
   'clinic-proposal': place('clinic'),
