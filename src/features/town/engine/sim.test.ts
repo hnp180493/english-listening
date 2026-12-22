@@ -25,6 +25,7 @@ import {
   seatFront,
   SETTLE_AFTER,
   settle,
+  crowdedTiles,
   smoothPath,
   standTick,
   START_TIME,
@@ -1491,5 +1492,15 @@ describe('staging a talk (engine/staging.ts, docs/town.md §7 "Staging")', () =>
     run(sim, 1);
     expect(sim.goal).toBeNull();
     expect(sim.player.moving).toBe(false);
+  });
+});
+
+describe('the tiles people stand at', () => {
+  it('are the ones whose centre is near somebody, as asked of each of them', () => {
+    const people = [{ x: 4.2, y: 5.9 }, { x: 5, y: 5 }, { x: 0.1, y: 12.51 }];
+    for (const near of [0.4, 0.75, 1.3]) {
+      const set = crowdedTiles(people, near);
+      for (let y = -3; y < 18; y++) for (let x = -3; x < 18; x++) expect(set.has(`${x},${y}`)).toBe(people.some((o) => Math.hypot(o.x - x - 0.5, o.y - y - 0.5) < near));
+    }
   });
 });

@@ -9,6 +9,7 @@
  *   … --secs 60                                        how long each walk lasts after the town shows
  *   … --tier low|medium|high|ultra|auto                "Đồ họa" (core/town/graphics.ts) set before the page loads (default: as stored, auto)
  *   … --w 960 --h 600                                  the window
+ *   … --build --fresh                                copy public/ again too (a build made again keeps it: a minute less)
  *   … --src <checkout> --dist <abs folder>             build and walk another checkout (the "before" of a change)
  *   … --adaptive                                       let the engine step its detail down during the walk (held by
  *                                                      default: on a software renderer it always steps down, and
@@ -68,7 +69,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 if (has('build') || !existsSync(join(DIST, 'index.html'))) {
   if (SRC !== '.') console.log('from', SRC);
   console.log('building', DIST, '(VITE_TOWN_PROBE=1) …');
-  const r = spawnSync('npx', ['vite', 'build', '--outDir', DIST, '--emptyOutDir', '--logLevel', 'warn', ...(NAMES ? ['--minify', 'false'] : [])], { stdio: 'inherit', shell: true, cwd: SRC, env: { ...process.env, VITE_TOWN_PROBE: '1' } });
+  // built before: what it copied of public/ (35,000 clips, a minute's copying) stays; --fresh copies it all again
+  const again = !has('fresh') && existsSync(join(DIST, 'sw.js')) && existsSync(join(DIST, 'audio', 'manifest.json'));
+  if (again) rmSync(join(DIST, 'assets'), { recursive: true, force: true });
+  const env = { ...process.env, VITE_TOWN_PROBE: '1' };
+  const again$ = `import('vite').then((v) => v.build(${JSON.stringify({ logLevel: 'warn', build: { outDir: DIST, emptyOutDir: false, copyPublicDir: false, ...(NAMES ? { minify: false } : {}) } })})).catch((e) => { console.error(e); process.exit(1); })`;
+  const r = again ? spawnSync(process.execPath, ['-e', again$], { stdio: 'inherit', cwd: SRC, env }) : spawnSync('npx', ['vite', 'build', '--outDir', DIST, '--emptyOutDir', '--logLevel', 'warn', ...(NAMES ? ['--minify', 'false'] : [])], { stdio: 'inherit', shell: true, cwd: SRC, env });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
@@ -143,10 +149,10 @@ const PROBE = `(() => {
   if (!${ADAPTIVE}) for (const k of ['setQuality', 'setDetail']) if (typeof e[k] === 'function') e[k] = () => {};
   P.step = 'start';
   const r = e.renderer;
-  const cur = { sim: 0, people: 0, town: 0, render: 0, overlay: 0, sky: 0 };
+  const cur = { sim: 0, people: 0, town: 0, render: 0, overlay: 0, sky: 0, extras: 0 };
   // the JS heap's growth inside each part (precise memory info: --enable-precise-memory-info), a GC inside it aside
-  const kb = { sim: 0, people: 0, town: 0, render: 0, overlay: 0, sky: 0 };
-  P.kb = { sim: 0, people: 0, town: 0, render: 0, overlay: 0, sky: 0, other: 0 };
+  const kb = { sim: 0, people: 0, town: 0, render: 0, overlay: 0, sky: 0, extras: 0 };
+  P.kb = { sim: 0, people: 0, town: 0, render: 0, overlay: 0, sky: 0, extras: 0, other: 0 };
   const mem = performance.memory;
   const wrap = (obj, name, key) => {
     const f = obj[name];
@@ -162,10 +168,17 @@ const PROBE = `(() => {
   wrap(r, 'render', 'render');
   wrap(e, 'drawOverlay', 'overlay');
   wrap(e, 'drawSky', 'sky');
+  // (Westbay's traffic, its drivers and the police: engine3d addExtra)
+  const wrapped = new WeakSet();
+  const wrapExtras = () => {
+    for (const x of e.extras ?? []) if (!wrapped.has(x)) { wrapped.add(x); wrap(x, 'update', 'extras'); }
+  };
   let progs = r.info.programs ? r.info.programs.length : 0;
   const f0 = e.frame;
   e.frame = (now) => {
     for (const k in cur) { cur[k] = 0; kb[k] = 0; }
+    // (added again whenever its page renders anew)
+    wrapExtras();
     const t = performance.now();
     const h0 = mem ? mem.usedJSHeapSize : 0;
     f0(now);
@@ -191,7 +204,7 @@ const PROBE = `(() => {
       P.programs.push({ at: t, n: np - progs, step: P.step, ms: Math.round(ms), room: !!e.room, names: [...fresh].map((x) => who.get(x) ?? '? ' + String(x.cacheKey ?? '').slice(0, 60)) });
     }
     progs = np;
-    P.frames.push({ at: t, ms, sim: cur.sim, people: cur.people, town: cur.town, render: cur.render, overlay: cur.overlay, sky: cur.sky,
+    P.frames.push({ at: t, ms, sim: cur.sim, people: cur.people, town: cur.town, render: cur.render, overlay: cur.overlay, sky: cur.sky, extras: cur.extras,
       heap: performance.memory ? performance.memory.usedJSHeapSize : 0, calls: i.render.calls, tris: i.render.triangles,
       geo: i.memory.geometries, tex: i.memory.textures, progs: np, room: !!e.room, step: P.step });
   };
@@ -403,7 +416,34 @@ async function walk(kind) {
         }
       });
       const top = (m, k) => [...m].sort((a, b) => b[1] - a[1]).slice(0, k).map(([n, ms]) => `${ms.toFixed(0)} ms  ${n}`);
-      cpuTop = { totalMs: Math.round(total), self: top(self, 35), inclusive: top(incl, 45) };
+      // The hitches one by one: stretches of 50 ms or more with no idle sample between, and what ran in each (the
+      // functions of the app on the stack longest). Two tasks with no gap between them read as one stretch.
+      const stretches = [];
+      let cur = null;
+      profile.samples.forEach((id, i) => {
+        const dt = (profile.timeDeltas[i + 1] ?? 0) / 1000;
+        const name = byId.get(id)?.callFrame.functionName;
+        if (name === '(idle)' || name === '(program)') {
+          if (name === '(idle)' || dt > 2) cur = null;
+          return;
+        }
+        if (!cur) stretches.push((cur = { ms: 0, by: new Map() }));
+        cur.ms += dt;
+        const seen = new Set();
+        for (let q = id; q !== undefined; q = parent.get(q)) {
+          const kk = label(byId.get(q));
+          if (seen.has(kk) || /^\((root|anon)/.test(kk)) continue;
+          seen.add(kk);
+          cur.by.set(kk, (cur.by.get(kk) ?? 0) + dt);
+        }
+      });
+      const hitches = stretches.filter((x) => x.ms >= 50).sort((a, b) => b.ms - a.ms);
+      cpuTop = {
+        totalMs: Math.round(total),
+        self: top(self, 60),
+        inclusive: top(incl, 140),
+        hitches: { count: hitches.length, over100: hitches.filter((h) => h.ms >= 100).length, totalMs: Math.round(hitches.reduce((a, h) => a + h.ms, 0)), worst: hitches.slice(0, 40).map((h) => ({ ms: Math.round(h.ms), top: top(h.by, 14) })) },
+      };
     }
     const traced = new Promise((r) => (traceDone = r));
     if (!ALLOC && !CPU) await send('Tracing.end');
@@ -447,9 +487,9 @@ async function walk(kind) {
       fps: +(frames.length / ((end - from) / 1000)).toFixed(2),
       frameCpuMs: { avg: avg('ms'), p50: +pct(frames.map((f) => f.ms), 0.5).toFixed(2), p95: +pct(frames.map((f) => f.ms), 0.95).toFixed(2), max: +Math.max(0, ...frames.map((f) => f.ms)).toFixed(1) },
       partsAllocKbPerFrame: Object.fromEntries(Object.entries(P.kb).map(([k, v]) => [k, +(v / 1024 / Math.max(1, frames.length)).toFixed(1)])),
-      partsAvgMs: { sim: avg('sim'), people: avg('people'), town: avg('town'), render: avg('render'), overlay: avg('overlay'), sky: avg('sky') },
+      partsAvgMs: { sim: avg('sim'), people: avg('people'), town: avg('town'), render: avg('render'), overlay: avg('overlay'), sky: avg('sky'), extras: avg('extras') },
       framesOver: { '16ms': frames.filter((f) => f.ms > 16).length, '33ms': frames.filter((f) => f.ms > 33).length, '50ms': frames.filter((f) => f.ms > 50).length },
-      worstFrames: [...frames].sort((a, b) => b.ms - a.ms).slice(0, 8).map((f) => ({ ms: +f.ms.toFixed(1), step: f.step, sim: +f.sim.toFixed(1), people: +f.people.toFixed(1), town: +f.town.toFixed(1), render: +f.render.toFixed(1), overlay: +f.overlay.toFixed(1) })),
+      worstFrames: [...frames].sort((a, b) => b.ms - a.ms).slice(0, 8).map((f) => ({ ms: +f.ms.toFixed(1), step: f.step, sim: +f.sim.toFixed(1), people: +f.people.toFixed(1), town: +f.town.toFixed(1), render: +f.render.toFixed(1), overlay: +f.overlay.toFixed(1), extras: +f.extras.toFixed(1) })),
       longTasksPerMin: +(longIn.length / mins).toFixed(1),
       longTasks: longIn.map((l) => ({ ms: Math.round(l.ms), step: stepAt(l.at) })),
       longFrames: P.loafs.filter(inWalk).sort((a, b) => b.ms - a.ms).slice(0, 10).map((l) => ({ ms: Math.round(l.ms), step: stepAt(l.at), scripts: l.scripts })),
@@ -496,7 +536,7 @@ try {
         `  long tasks/min ${r.longTasksPerMin}; GC/min ${r.gc.perMin} (${r.gc.totalMs} ms, ${r.gc.over5ms.length} over 5 ms); alloc ${r.heap.allocKbPerFrame} kB/frame; calls ${r.draw.callsAvg} avg / ${r.draw.callsMax} max, tris ${r.draw.trisAvg}; programs mid-walk ${r.programsMidWalk.count}; React ${r.react.commitsPerSec}/s; fetched ${JSON.stringify(r.fetchedMidWalk.byKind)}`,
     );
     if (r.errors.length) console.log('  errors:', r.errors);
-    if (r.cpu) console.log(`  cpu profile (${r.cpu.totalMs} ms sampled)\n  -- self:\n   ${r.cpu.self.join('\n   ')}\n  -- inclusive:\n   ${r.cpu.inclusive.join('\n   ')}`);
+    if (r.cpu) console.log(`  cpu profile (${r.cpu.totalMs} ms sampled)\n  -- self:\n   ${r.cpu.self.slice(0, 35).join('\n   ')}\n  -- inclusive:\n   ${r.cpu.inclusive.slice(0, 45).join('\n   ')}\n  -- hitches (50 ms or more): ${r.cpu.hitches.count}, ${r.cpu.hitches.totalMs} ms in all`);
     if (r.alloc) console.log(`  allocations (sampled, ${r.alloc.totalMb} MB):\n   ${r.alloc.top.slice(0, 25).join('\n   ')}`);
   }
 } finally {

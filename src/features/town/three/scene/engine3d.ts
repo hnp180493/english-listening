@@ -34,6 +34,7 @@ import { Particles } from '../../engine/particles';
 import { hiddenFromCamera, meetSpot } from '../../engine/meetSpot';
 import { bodyFits, gridDistance, PLAYER_RADIUS, spotFits, TownSim, type Actor, type Folk, type Resident, type StageState } from '../../engine/sim';
 import { createCharacter, createPet, passerLook, type Character3DPlus } from '../characters';
+import { setDressPace } from '../chars/dressPace';
 import { avatarPending, avatarsSettled, bodyDrawn, dressInVrm, dressWhenNear, setAvatarBudget, setAvatarReach, setAvatarView, setAvatarWarmUp } from '../chars/vrmPeople';
 import { lighterMotion, motionFor, type PeopleLod } from '../detail';
 import { weddingRoles } from '../chars/wedding';
@@ -593,6 +594,9 @@ export class TownEngine3D {
     // log depth writes gl_FragDepth, which turns off a phone GPU's early-Z (hidden pixels shaded anyway: heat); the
     // stage's depth range (0.5–300, the camera) fits a plain 24-bit buffer — checked shot-for-shot on 2026-12-17
     this.renderer = new WebGLRenderer({ canvas, antialias: this.gfx.antialias, alpha: true, powerPreference: dev.phone ? 'default' : 'high-performance', logarithmicDepthBuffer: !dev.phone });
+    // (asked for a program's log, the driver answers only once everything before it is done: up to 200 ms in the frame
+    // that first draws with it, docs/town.md §52. A shader that is wrong is told in dev.)
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     // anything failing from here on would leave this context behind (a browser keeps only a few): free it, then fail
     try {
       this.renderer.setClearColor(0x000000, 0);
@@ -1058,6 +1062,7 @@ export class TownEngine3D {
     // free the context at once (a browser keeps only a few): the next visit makes a new one (a lost one is gone already)
     if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss();
     setAvatarWarmUp(null);
+    setDressPace(false);
     if (TOWN_PROBE) {
       const w = window as unknown as { __town3d?: TownEngine3D };
       if (w.__town3d === this) delete w.__town3d;
@@ -2017,6 +2022,7 @@ export class TownEngine3D {
       wearRide: (damage) => this.wearRide(damage),
       scuffRide: () => this.scuffRide(),
       inRoom: () => !!this.room,
+      posing: () => ({ x: this.target.x, y: this.target.z, reach: this.reach, fullD2: this.fullD2, farEvery: this.still ? 1 : this.motion.farEvery, springs: this.motion.springs }),
       hidePlayer: (on) => {
         this.playerAboard = on;
       },
@@ -3087,6 +3093,8 @@ export class TownEngine3D {
     if (!this.ready && (avatarsSettled() || performance.now() - this.firstFrameAt > AVATAR_WAIT_MS)) {
       this.ready = true;
       this.stats.ready = true;
+      // (from here on somebody who comes into view is dressed a step a frame)
+      setDressPace(true);
       const run = this.onReady;
       this.onReady = null;
       run?.();

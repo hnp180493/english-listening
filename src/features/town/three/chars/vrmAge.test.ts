@@ -30,9 +30,9 @@ describe('a beard on the face texture', () => {
 
 // An aged face is drawn once, not at every dressing (docs/town.md §40).
 describe('drawnOnce', () => {
-  const fakeCanvas = (n: number) => ({ n }) as unknown as HTMLCanvasElement;
+  const fakeCanvas = (n: number) => ({ n }) as unknown as ImageData;
 
-  it('draws a key once and hands the same canvas back', () => {
+  it('draws a key once and hands the same picture back', () => {
     let made = 0;
     const a = drawnOnce('k-once', () => (made++, fakeCanvas(1)));
     const b = drawnOnce('k-once', () => (made++, fakeCanvas(2)));

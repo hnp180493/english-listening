@@ -5,6 +5,7 @@
 import type { CharacterId } from './engine/sim';
 import { renderPortrait, warmPortraitShaders } from './three/chars/portrait';
 import { canDraw3d } from './three/offscreen';
+import { getTownUi } from './townUi';
 
 /** The portrait's size in a conversation's panel (Conversation.tsx, Episode.tsx): smaller on a phone. */
 export function talkFaceSize(): number {
@@ -14,6 +15,13 @@ export function talkFaceSize(): number {
     return 88;
   }
 }
+
+/**
+ * Whether there is anything to draw ahead: only the bodies built in code. With the avatars (the usual look) a portrait on
+ * screen never shows the code face (portrait.ts renderPortrait `ask`), so drawing two of them a resident was work for
+ * nothing, 40-370 ms each, in the middle of a walk (docs/town.md §52). The avatars' own are read when asked for.
+ */
+const codeFaces = (): boolean => getTownUi().people !== 'anime';
 
 type IdleWindow = Window & { requestIdleCallback?: (run: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
 
@@ -34,11 +42,11 @@ export function prewarmPortraits(ids: readonly CharacterId[]): () => void {
     handle = 0;
     const job = jobs.shift();
     if (stopped || !job) return;
-    renderPortrait(job[0], px, job[1]);
+    if (codeFaces()) renderPortrait(job[0], px, job[1]);
     schedule();
   };
   const schedule = () => {
-    if (stopped || jobs.length === 0) return;
+    if (stopped || jobs.length === 0 || !codeFaces()) return;
     handle = w.requestIdleCallback ? w.requestIdleCallback(next, { timeout: 1500 }) : window.setTimeout(next, 120);
   };
   // the shaders first (in an idle moment, compiled in the background): the first portrait then draws without
@@ -58,7 +66,7 @@ export function prewarmPortraits(ids: readonly CharacterId[]): () => void {
 
 /** One resident's conversation portraits now (the walk up to them has begun), unless they are drawn already. */
 export function warmPortrait(id: CharacterId): void {
-  if (!canDraw3d()) return;
+  if (!codeFaces() || !canDraw3d()) return;
   const px = Math.round(talkFaceSize() * Math.min(3, window.devicePixelRatio || 1));
   renderPortrait(id, px, 'neutral');
 }

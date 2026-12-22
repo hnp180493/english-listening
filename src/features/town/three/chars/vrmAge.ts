@@ -18,8 +18,9 @@
 // next), the brows at v 0.47, the nose's tip at v 0.645, the mouth at v 0.755 from u 0.41 to 0.59, the chin's edge at
 // v about 0.87, the jaw's sides at u 0.06 and 0.94. v is from the TOP of the image (a glTF texture is not flipped).
 
-import { Box3, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, MeshToonMaterial, SphereGeometry, TorusGeometry, Vector3, type Material, type Object3D, type SkinnedMesh, type Texture } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DataTexture, DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, MeshToonMaterial, SphereGeometry, Texture, TorusGeometry, Vector3, type Material, type Object3D, type SkinnedMesh } from 'three';
 import type { VrmBeard, VrmFace } from '../../../../data/townVrm';
+import { drawable, scratch } from './scratch';
 
 /** Feature places on a VRoid face texture, as fractions of its size (u from the left, v from the top). */
 export const FACE_UV = {
@@ -91,14 +92,16 @@ export function beardAt(kind: VrmBeard, u: number, v: number): number {
 }
 
 /**
- * The canvases already drawn (an aged face, Hal's plain shirt), by what they were drawn from: somebody is dressed again
+ * The pictures already drawn (an aged face, Hal's plain shirt), by what they were drawn from: somebody is dressed again
  * every time they come into view, and each dressing read the whole texture back (getImageData, a scalp pass over every
  * pixel, a second read for the forehead's colour): the largest part of a dressing's time since the old were VRoid
- * (docs/town.md §40). A canvas is shared by the textures made from it, so one dressing's disposal frees only its upload.
+ * (docs/town.md §40). Kept as pixels, not canvases (./scratch.ts). A picture is shared by the textures made from it,
+ * so one dressing's disposal frees only its upload.
  */
-const drawn = new Map<string, HTMLCanvasElement>();
+const drawn = new Map<string, ImageData>();
 const DRAWN_MAX = 8;
-export function drawnOnce(key: string, make: () => HTMLCanvasElement | null): HTMLCanvasElement | null {
+
+export function drawnOnce(key: string, make: () => ImageData | null): ImageData | null {
   const hit = drawn.get(key);
   if (hit) {
     drawn.delete(key);
@@ -113,7 +116,7 @@ export function drawnOnce(key: string, make: () => HTMLCanvasElement | null): HT
 }
 
 /** The forehead colour read off a skin canvas, once per canvas (skinLike). */
-const forehead = new WeakMap<object, string>();
+const forehead = new WeakMap<object, [number, number, number]>();
 
 /**
  * Draw age (and stubble) on a copy of the face's skin texture. Returns the textures made (they are on the materials:
@@ -130,18 +133,16 @@ export function ageFace(scene: Object3D, face: VrmFace, seed: number, bald = fal
     let tex = done.get(src);
     if (!tex) {
       const c = drawnOnce(`face|${seed}|${bald ? 1 : 0}|${done.size}|${img.width}x${img.height}|${JSON.stringify(face)}`, () => {
-        const c = document.createElement('canvas');
-        c.width = img.width;
-        c.height = img.height;
-        const ctx = c.getContext('2d', { willReadFrequently: true });
+        const ctx = scratch(img.width, img.height);
         if (!ctx) return null;
-        ctx.drawImage(img, 0, 0);
+        const c = ctx.canvas;
+        ctx.drawImage(drawable(img), 0, 0);
         if (bald) bareScalp(ctx, c.width);
         drawAge(ctx, c.width, face, seed);
-        return c;
+        return ctx.getImageData(0, 0, c.width, c.height);
       });
       if (!c) continue;
-      const t = new CanvasTexture(c);
+      const t = new Texture(c);
       t.colorSpace = src.colorSpace;
       t.flipY = src.flipY;
       t.wrapS = src.wrapS;
@@ -210,7 +211,8 @@ function drawAge(ctx: CanvasRenderingContext2D, size: number, face: VrmFace, see
   // camera a head is some 25 px and the grey hair, the glasses and the clothes tell the age.
   ctx.globalCompositeOperation = 'multiply';
   ctx.lineCap = 'round';
-  ctx.filter = `blur(${(S * 0.0018).toFixed(1)}px)`;
+  const soft = S * 0.0018;
+  ctx.filter = `blur(${soft.toFixed(1)}px)`;
   const ink = (a: number): string => `rgba(176, 132, 118, ${a.toFixed(3)})`;
   /** A quadratic curve drawn in short pieces, thinner and fainter at both ends. */
   const crease = (p0: readonly [number, number], c: readonly [number, number], p1: readonly [number, number], width: number, a: number): void => {
@@ -222,12 +224,22 @@ function drawAge(ctx: CanvasRenderingContext2D, size: number, face: VrmFace, see
       const v = (1 - t) * (1 - t) * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1];
       const at = P(u, v);
       const k = Math.sin(Math.PI * (t - 0.5 / n));
+      ctx.lineWidth = Math.max(0.6, width * S * (0.35 + 0.65 * k));
+      // Only the little box round the piece: blurred, each of the two hundred went through a layer as big as the whole
+      // face, 0.6 s a face at the moment an old one came into view; now 5 ms, and not a pixel differs (docs/town.md §52)
+      const m = Math.ceil(ctx.lineWidth / 2 + soft * 3 + 2);
+      const x = Math.floor(Math.min(prev[0], at[0])) - m;
+      const y = Math.floor(Math.min(prev[1], at[1])) - m;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, Math.ceil(Math.max(prev[0], at[0])) + m - x, Math.ceil(Math.max(prev[1], at[1])) + m - y);
+      ctx.clip();
       ctx.beginPath();
       ctx.moveTo(...prev);
       ctx.lineTo(...at);
-      ctx.lineWidth = Math.max(0.6, width * S * (0.35 + 0.65 * k));
       ctx.strokeStyle = ink(a * (0.25 + 0.75 * k));
       ctx.stroke();
+      ctx.restore();
       prev = at;
     }
   };
@@ -350,11 +362,9 @@ function skinLike(face: Mtoon): Material | null {
   if (!src || !img || !img.width || typeof document === 'undefined') return null;
   let fill = forehead.get(img);
   if (!fill) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 64;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
+    const ctx = scratch(64, 64);
     if (!ctx) return null;
-    ctx.drawImage(img, 0, 0, 64, 64);
+    ctx.drawImage(drawable(img), 0, 0, 64, 64);
     // the forehead: between the brows and the hairline, over the middle
     const d = ctx.getImageData(26, 16, 12, 8).data;
     let r = 0;
@@ -366,16 +376,12 @@ function skinLike(face: Mtoon): Material | null {
       g += d[i + 1];
       b += d[i + 2];
     }
-    fill = `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`;
+    fill = [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
     forehead.set(img, fill);
   }
-  const flat = document.createElement('canvas');
-  flat.width = flat.height = 4;
-  const f = flat.getContext('2d');
-  if (!f) return null;
-  f.fillStyle = fill;
-  f.fillRect(0, 0, 4, 4);
-  const tex = new CanvasTexture(flat);
+  // (plain bytes, not one more canvas: ./scratch.ts)
+  const tex = new DataTexture(new Uint8Array([...fill, 255]), 1, 1);
+  tex.needsUpdate = true;
   tex.colorSpace = src.colorSpace;
   tex.channel = src.channel;
   const m = face.clone() as Mtoon & { outlineWidthMode?: string };
@@ -500,22 +506,21 @@ export function plainShirt(scene: Object3D): void {
       if (!/Tops/i.test(n)) continue;
       const img = m.map?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
       if (!m.map || !img || !img.width) continue;
-      // (the same canvas every time: Hal is dressed again whenever he comes into view)
+      // (the same picture every time: Hal is dressed again whenever he comes into view)
       const c = drawnOnce(`shirt|${n}|${img.width}x${img.height}`, () => {
-        const c = document.createElement('canvas');
-        c.width = img.width;
-        c.height = img.height;
-        const ctx = c.getContext('2d', { willReadFrequently: true });
+        const ctx = scratch(img.width, img.height);
         if (!ctx) return null;
-        ctx.drawImage(img, 0, 0);
+        const c = ctx.canvas;
+        ctx.drawImage(drawable(img), 0, 0);
         const y0 = Math.round(c.height * 0.37);
         const px = ctx.getImageData(0, y0, c.width, c.height - y0);
         for (let i = 0; i < px.data.length; i += 4) for (let k = 0; k < 3; k++) px.data[i + k] = 255 - (255 - px.data[i + k]) * 0.22;
         ctx.putImageData(px, 0, y0);
-        return c;
+        return ctx.getImageData(0, 0, c.width, c.height);
       });
       if (!c) continue;
-      const tex = new CanvasTexture(c);
+      const tex = new Texture(c);
+      tex.needsUpdate = true;
       tex.colorSpace = m.map.colorSpace;
       tex.channel = m.map.channel;
       tex.flipY = m.map.flipY;

@@ -5938,3 +5938,56 @@ only when asked: the horse summoned, four sides close up, a canter, getting off 
   through bit, side of the neck and hand (piecewise Hermite, no kink at `REIN_VIA`). A test keeps each rein on its own
   side and close by the neck (horseTack.test.ts). `npm run look -- --only ride` adds two shots from just behind the
   rider's shoulder (`ride-stand-rider-right`, `ride-stand-rider-left`), the view the owner saw it from.
+
+## 52. Fewer hitches in the town and Westbay (2026-12-22)
+
+Owner: the town hitches now and then, Westbay more. Measured with `scripts/town-perf.mjs` on the CPU only (no graphics
+card on the agent's machine), the old and the new code in turn within the same minutes: who is out depends on the hour,
+so two walks an hour apart do not compare.
+
+**What it was, largest first, and what was done.** Nothing drawn was meant to change.
+- **An old face drawn when it came into view: 0.6 s, sometimes twice in a row.** The creases (vrmAge.ts `drawAge`) are
+  some two hundred short blurred strokes, and a blurred stroke goes through a layer as big as the whole canvas. Each is
+  clipped to its own little box now: 676 ms to 5 ms for a face, not one pixel different (measured in Edge). This is
+  plain CPU work, so it was there on a real machine too.
+- **The minimap drawn whole 15 times a second** (a tenth of a town walk). The streets and houses are drawn once on a
+  patch round the player and cut from it (map/mapView.ts `patchCut`), a new patch when they near its edge.
+- **An avatar dressed in one go: 50-300 ms.** The work is cut into steps, one a frame for everybody together
+  (chars/dressPace.ts); behind the loading card nothing waits. The box at rest is measured without three's bone matrix
+  for every vertex (chars/restBounds.ts), shared skin weights are normalized once and the pictures in the file are decoded
+  without a blob: URL (chars/vrmLoader.ts), the dressing's canvases are used again (chars/scratch.ts).
+- **Avatars off the picture were still drawn** (`frustumCulled = false`): culled by a sphere round the whole body with
+  room for any pose. **Hidden people's bones** were still worked out every frame: left alone until they show.
+- **Every driver in Westbay posed every frame**, hair and all, streets away too (`putDriver`, about 4.5 ms a frame):
+  every frame only near the middle of the view, less often further out (three/detail.ts `poseEvery`). The seat itself
+  moves every frame.
+- **Portraits of the code-built faces drawn ahead** though the avatars' look never shows them: 1 s a walk. Skipped.
+- **Waiting for a shader's log** in the frame that first draws with it (`checkShaderErrors`): asked for in dev only.
+- **A click on somebody far off**: every person was measured for every step tried; the tiles they stand on are marked once.
+- **Where the waiting stand** (sim.ts `waitStands`) worked out once a step, not once for each of them.
+
+**Before and after** (three walks of 45 s each, old and new in turn; the average of the three; ms of main-thread CPU):
+
+| | town before | after | Westbay before | after |
+|---|---|---|---|---|
+| a frame, average | 16.5 | 11.9 | 35.8 | 24.8 |
+| a frame, 95th percentile | 46.5 | 36.5 | 58.2 | 48.5 |
+| long tasks (> 50 ms) | 109 | 33 | 165 | 83 |
+| of them > 100 ms | 18 | 5 | 20 | 7 |
+| longest task of the three | 635 | 431 | 679 | 246 |
+| time in long tasks | 8.6 s | 2.5 s | 11.7 s | 5.6 s |
+| handing over the draw calls | 11.2 | 6.8 | 21.7 | 13.5 |
+| Westbay's traffic and drivers | | | 5.5 | 2.2 |
+
+The people's own share did not go down (town 3.1 to 3.1, Westbay 4.8 to 5.6: other crowds, rain). The 431 ms left in the
+town is one frame of drawing, most likely a shader's first use.
+
+**Left:** umbrellas in rain (the arm reaching, about 1.5 s of a 45 s walk), room building while the page is idle
+(`warmRooms`, 100-200 ms once a room), the first use of a material whose shader was not made ahead (some 20 a walk), the
+bone matrices of the avatars in view. **Not known without a real graphics card:** GPU time, the frame rate the owner sees,
+how long a shader's first use takes there. Nobody has watched the motion: drivers far out, people coming into view.
+
+The walk's script: `--cpu` lists the worst hitches with what ran in them; a build made again keeps the copied `public/`
+(`--fresh` copies it again); `extras` is Westbay's traffic. A new file in `three/chars` that imports three-vrm or the glTF
+loader must be named in vite.config.ts's `vrm` group, or the built town does not open ("reading 'hips'": it happened again
+here, and only a built app shows it).

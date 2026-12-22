@@ -7,7 +7,6 @@
 import {
   BufferAttribute,
   BufferGeometry,
-  CanvasTexture,
   Color,
   CatmullRomCurve3,
   Float32BufferAttribute,
@@ -17,10 +16,10 @@ import {
   RepeatWrapping,
   SphereGeometry,
   SRGBColorSpace,
+  Texture,
   TubeGeometry,
   Vector3,
   type SkinnedMesh,
-  type Texture,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MToonMaterial, type VRM } from '@pixiv/three-vrm';
@@ -28,6 +27,7 @@ import type { Object3D } from 'three';
 import { cutoutOf, pictureColor, type BodyMeasures, type Dressed, type RestRig } from './vrmGarments';
 import { liftOver, panelTurn, type LegPoint } from './clothClear';
 import { outfitFor, type OutfitStyle, type SceneOutfit } from './outfits';
+import { drawable, scratch } from './scratch';
 import {
   H,
   Kit,
@@ -67,13 +67,11 @@ function make(key: string, w: number, h: number, draw: (g: CanvasRenderingContex
   cache.set(key, null);
   if (typeof document === 'undefined') return null;
   try {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const g = c.getContext('2d');
+    const g = scratch(w, h);
     if (!g) return null;
     draw(g);
-    const t = new CanvasTexture(c);
+    const t = new Texture(g.getImageData(0, 0, w, h));
+    t.needsUpdate = true;
     t.colorSpace = SRGBColorSpace;
     t.wrapS = t.wrapT = RepeatWrapping;
     t.anisotropy = 4;
@@ -570,16 +568,14 @@ export function dressOutfit(scene: SceneOutfit, vrm: VRM, frame: Object3D, b: Bo
     const v = uv.getY(best - src.base);
     // (the skin's colour read once from its texture at that point: one plain colour, so no painted strap or lace shows)
     const mat = skinMat.clone() as MToonMaterial;
-    const img = skinMat.map?.image as CanvasImageSource | undefined;
+    const img = skinMat.map?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
     const iw = (img as { width?: number } | undefined)?.width ?? 0;
     const ih = (img as { height?: number } | undefined)?.height ?? 0;
     if (img && iw && ih && typeof document !== 'undefined') {
       try {
-        const c = document.createElement('canvas');
-        c.width = c.height = 1;
-        const g = c.getContext('2d', { willReadFrequently: true });
+        const g = scratch(1, 1);
         if (g) {
-          g.drawImage(img, Math.max(0, Math.min(iw - 5, u * iw - 2)), Math.max(0, Math.min(ih - 5, v * ih - 2)), 5, 5, 0, 0, 1, 1);
+          g.drawImage(drawable(img), Math.max(0, Math.min(iw - 5, u * iw - 2)), Math.max(0, Math.min(ih - 5, v * ih - 2)), 5, 5, 0, 0, 1, 1);
           const d = g.getImageData(0, 0, 1, 1).data;
           mat.map = null;
           mat.color = new Color().setRGB(d[0] / 255, d[1] / 255, d[2] / 255, SRGBColorSpace);

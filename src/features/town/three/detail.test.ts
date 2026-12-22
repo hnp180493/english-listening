@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GFX_LEVELS } from '../../../core/town/graphics';
-import { lighterMotion, motionFor } from './detail';
+import { lighterMotion, motionFor, OFF_EVERY, poseEvery } from './detail';
 
 describe("the people's share of Đồ họa", () => {
   it('never gets richer as the level goes down', () => {
@@ -35,5 +35,17 @@ describe('the software level\'s people', () => {
   it('a slow-frame step never makes them heavier', () => {
     expect(lighterMotion('low', 'min')).toBe(motionFor('min'));
     expect(lighterMotion('low', 'high')).toBe(motionFor('low'));
+  });
+});
+
+describe('how often a driver is posed', () => {
+  const view = { x: 10, y: 10, reach: 20, fullD2: 64, farEvery: 3, springs: true };
+  it('every frame near the middle of the view, less often further out, seldom off the picture', () => {
+    expect(poseEvery(view, 12, 12)).toBe(1);
+    expect(poseEvery(view, 20, 10)).toBe(3);
+    expect(poseEvery(view, 40, 10)).toBe(OFF_EVERY);
+  });
+  it('every frame in the whole picture where the level poses everybody every frame', () => {
+    expect(poseEvery({ ...view, farEvery: 1 }, 29, 10)).toBe(1);
   });
 });

@@ -6,6 +6,7 @@
 
 import { BufferAttribute, CatmullRomCurve3, Mesh, SphereGeometry, TubeGeometry, Vector3, type BufferGeometry, type Group, type Material, type Object3D, type Texture } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { drawable, scratch } from './scratch';
 
 /** The hair's material (its name has _HAIR, VRoid's), or null. */
 function hairMaterial(scene: Object3D): { mat: Material & { map?: Texture | null }; geo: BufferGeometry } | null {
@@ -41,16 +42,13 @@ export function middleTone(uvs: ArrayLike<number>, read: ((u: number, v: number)
 
 /** A reader of the picture's brightness at (u, v), glTF's way up (v down the picture); null without a canvas. */
 function reader(map: Texture | null | undefined): ((u: number, v: number) => number) | null {
-  const img = map?.image as CanvasImageSource | undefined;
+  const img = map?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
   if (!img || typeof document === 'undefined') return null;
   try {
     const S = 128;
-    const c = document.createElement('canvas');
-    c.width = S;
-    c.height = S;
-    const g = c.getContext('2d', { willReadFrequently: true });
+    const g = scratch(S, S);
     if (!g) return null;
-    g.drawImage(img, 0, 0, S, S);
+    g.drawImage(drawable(img), 0, 0, S, S);
     const d = g.getImageData(0, 0, S, S).data;
     return (u, v) => {
       const x = Math.min(S - 1, Math.max(0, Math.floor((u - Math.floor(u)) * S)));

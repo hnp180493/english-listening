@@ -39,6 +39,29 @@ export function motionFor(level: GfxLevel): PeopleLod {
   return LOD[level];
 }
 
+/** What decides how often somebody drawn outside the engine's own people (a car's driver) is posed. */
+export interface Posing {
+  /** The middle of the view (tiles). */
+  x: number;
+  y: number;
+  /** How far from it people are drawn (tiles): further is well off the picture. */
+  reach: number;
+  /** Within this (squared) somebody moves every frame, as the nearest people do. */
+  fullD2: number;
+  farEvery: number;
+  springs: boolean;
+}
+
+/** A driver off the picture is still kept in their seat, but only posed again every this many frames. */
+export const OFF_EVERY = 12;
+
+/** Every how many frames somebody at (x, y) is posed: 1 near the middle of the view, less often further out. */
+export function poseEvery(p: Posing, x: number, y: number): number {
+  const d2 = (x - p.x) ** 2 + (y - p.y) ** 2;
+  if (d2 > p.reach * p.reach) return Math.max(OFF_EVERY, p.farEvery);
+  return d2 <= p.fullD2 ? 1 : p.farEvery;
+}
+
 /** The lighter of two levels' people (a slow-frame step never makes the software level's people heavier). */
 export function lighterMotion(a: GfxLevel, b: GfxLevel): PeopleLod {
   return LOD[a].avatars <= LOD[b].avatars ? LOD[a] : LOD[b];
