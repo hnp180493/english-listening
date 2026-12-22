@@ -96,8 +96,8 @@ export const AFFECTION_DECLINE_LINES: Record<'apart' | 'filing' | 'quarrel' | 'c
 export const AFFECTION_KID_LINES: Record<KidAffectionAct, readonly AffectionLine[]> = {
   hug: kid('hug', [
     ['Hug! Hug!', 'Ôm! Ôm!'],
-    ['Love you!', 'Thương bạn lắm!'],
-    ["You're the best.", 'Bạn tốt nhất đấy.'],
+    ['Love you!', 'Con thương nhiều lắm!'],
+    ["You're the best.", 'Nhất trên đời luôn!'],
   ]),
   carry: kid('carry', [
     ['Up! Up!', 'Lên! Lên!'],

@@ -52,7 +52,7 @@ export const TALKS: readonly StreetTalk[] = [
       { who: 'you', text: 'You miss the beach in Australia, right?', vi: 'Bạn nhớ biển ở Úc phải không?' },
       { who: 'them', text: "Heaps. Back home I'd be swimming before work.", vi: 'Nhớ lắm. Ở nhà là tôi đi bơi trước giờ làm rồi.' },
       { who: 'you', text: "We don't have a beach, but we've got the lake.", vi: 'Ở đây không có biển, nhưng có hồ.' },
-      { who: 'them', text: 'True. I reckon a swim in the lake beats nothing.', vi: 'Đúng. Tôi nghĩ bơi ở hồ vẫn hơn không.' },
+      { who: 'them', text: 'True. I reckon a swim in the lake is better than nothing.', vi: 'Đúng. Tôi nghĩ bơi ở hồ vẫn hơn không.' },
       { who: 'you', text: "Let's go on Sunday. I'll bring the snacks.", vi: 'Chủ nhật đi đi. Tôi mang đồ ăn vặt.' },
       { who: 'them', text: "Righto, Sunday arvo at the lake. Can't wait, mate.", vi: 'Được, chiều Chủ nhật ở hồ nhé. Mong lắm rồi.' },
     ],

@@ -111,7 +111,7 @@ const streetTalksMeaning: Record<string, string> = {
   'Mèo con á? Nhưng bạn có chăm nổi không?': 'A baby cat? But could you care for one?',
   'Mong là được. Tối đến nhà mình vắng quá.': 'I hope so. My home is so empty in the evening.',
   'Vậy cứ nuôi đi. Có điều chọn con nào dễ nuôi trước.': 'Then do it. Just pick an easy-going one to begin with.',
-  'Tờ báo dán trên bảng tin đấy. Còn hai con.': 'The notice is up on the board. There are two remaining.',
+  'Tờ giấy dán trên bảng tin đấy. Còn hai con.': 'The notice is up on the board. There are two remaining.',
   'Vậy mình cùng ra xem đi.': 'Then let\'s walk over and see it together.',
   'Hay! Bạn là nhất. Nó mà cào mình thì tại bạn đấy.': 'Yes! You\'re wonderful. If it claws me, I\'ll blame you.',
   'Hỏi nhanh nhé. Người ta có khóc khi nghe phát biểu đám cưới không?': 'Quick one. Do guests get teary during the speeches at weddings?',

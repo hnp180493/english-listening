@@ -49,7 +49,7 @@ export const GOSSIP_SCENES: readonly GossipScene[] = [
       answer: 1,
     },
     detail: {
-      q: 'Theo người thứ nhất, có những chuyện thế nào?',
+      q: 'Theo người thứ hai, có những chuyện thế nào?',
       options: ['Phải làm thật nhanh', 'Không ai tin được', 'Không vội được'],
       answer: 2,
     },
@@ -95,7 +95,7 @@ export const GOSSIP_SCENES: readonly GossipScene[] = [
       answer: 2,
     },
     detail: {
-      q: 'Theo người thứ nhất, vì sao lần này ổn?',
+      q: 'Theo người thứ hai, vì sao lần này ổn?',
       options: ['Cả hai đã cố gắng', 'Chỉ một người cố gắng', 'Không ai cố gắng cả'],
       answer: 0,
     },
@@ -142,7 +142,7 @@ export const GOSSIP_SCENES: readonly GossipScene[] = [
       answer: 0,
     },
     detail: {
-      q: 'Người thứ hai có nghe được lời thề không?',
+      q: 'Người thứ nhất có nghe được lời thề không?',
       options: ['Có, vì đứng ở phía trước', 'Không, vì đứng ở phía sau', 'Có, nghe rõ từng chữ'],
       answer: 1,
     },
@@ -189,7 +189,7 @@ export const GOSSIP_SCENES: readonly GossipScene[] = [
       answer: 2,
     },
     detail: {
-      q: 'Người thứ hai có tin được không?',
+      q: 'Người thứ nhất có tin được không?',
       options: ['Có, vì họ chưa hết quan tâm nhau', 'Không, vì họ đã hết quan tâm nhau', 'Không, vì chuyện quá bất ngờ'],
       answer: 0,
     },
@@ -237,7 +237,7 @@ export const GOSSIP_SCENES: readonly GossipScene[] = [
       answer: 1,
     },
     detail: {
-      q: 'Người thứ hai nghĩ món quà có ý gì?',
+      q: 'Người thứ nhất nghĩ món quà có ý gì?',
       options: ['Có ý đặc biệt', 'Là quà xin lỗi', 'Chẳng có ý gì cả'],
       answer: 2,
     },
@@ -285,7 +285,7 @@ export const GOSSIP_SCENES: readonly GossipScene[] = [
       answer: 2,
     },
     detail: {
-      q: 'Người thứ hai mong điều gì?',
+      q: 'Người thứ nhất mong điều gì?',
       options: ['{name} được hỏi trước', '{name} không biết chuyện', '{other} không đi nữa'],
       answer: 0,
     },
@@ -327,7 +327,7 @@ export const GOSSIP_SCENES: readonly GossipScene[] = [
       { by: 1, text: "Before {name} and {other} meet at the cafe, I'd say.", vi: 'Trước khi {name} với {other} gặp nhau ở quán cà phê, tôi nghĩ vậy.' },
     ],
     gist: {
-      q: 'Người thứ nhất nghĩ gì?',
+      q: 'Người thứ hai nghĩ gì?',
       options: ['Rồi cũng phải chọn một người', 'Hẹn hai người là chuyện bình thường', '{name} nên chia tay ngay'],
       answer: 0,
     },
@@ -379,7 +379,7 @@ export const GOSSIP_SCENES: readonly GossipScene[] = [
       answer: 0,
     },
     detail: {
-      q: 'Theo người thứ nhất, các cặp vượt qua được khi nào?',
+      q: 'Theo người thứ hai, các cặp vượt qua được khi nào?',
       options: ['Khi thôi nói chuyện với nhau', 'Khi vẫn nói chuyện với nhau', 'Khi ở xa nhau thật lâu'],
       answer: 1,
     },
@@ -426,7 +426,7 @@ export const GOSSIP_SCENES: readonly GossipScene[] = [
       answer: 1,
     },
     detail: {
-      q: 'Người thứ hai mong điều gì?',
+      q: 'Người thứ nhất mong điều gì?',
       options: ['Hai người không bao giờ gặp lại', 'Hai người dọn khỏi thị trấn', 'Hai người vẫn chào nhau ngoài đường'],
       answer: 2,
     },

@@ -42,7 +42,7 @@ export default gold({
   lines: [
     // A. the corner
     n('Thứ Sáu, ba giờ hai mươi lăm. Bạn ngồi ở đầu bàn họp, một quyển sổ trên đầu gối. Priya ở bàn kế bên, tách cà phê còn nguyên.'),
-    w('rel:friend', t('You\'re taking the minutes. You don\'t need to be clever. Just who says what, and every number.', 'Bạn ghi biên bản nhé. Không cần khôn lỏi gì. Chỉ ai nói gì, và mọi con số.', 'serious')),
+    w('rel:friend', t('You\'re taking the minutes. You don\'t need to be clever. Just who says what, and every number.', 'Bạn ghi biên bản nhé. Không cần tỏ ra thông minh đâu. Chỉ ai nói gì, và mọi con số.', 'serious')),
     w('rel:lover', t('...You\'re taking the minutes. And if I go quiet, kick my chair.', '...Anh ghi biên bản. Nếu em im lặng, anh đá vào ghế em.', 'nervous')),
     w('rel:ex', t('...You\'re taking the minutes. I picked you because you\'ll write down what I say, not what I should have said.', '...Anh ghi biên bản. Em chọn anh vì anh sẽ viết điều em nói, không phải điều lẽ ra em nên nói.', 'serious')),
     x('whitlock', 'Ah! Sarah. Sarah from Old Bridge. Have you a moment?', 'À! Sarah. Sarah ở Old Bridge. Cô có chút thời gian không?'),

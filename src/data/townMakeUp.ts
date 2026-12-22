@@ -40,7 +40,7 @@ export const MAKE_UP: Readonly<Record<MakeUpTopic, readonly (readonly MakeUpOpti
     set(
       ["I gave {other} a gift and didn't tell you. I should have thought about how you'd feel.", 'Mình tặng quà cho {other} mà không nói với bạn. Đáng ra mình phải nghĩ bạn sẽ thấy sao.'],
       ['Sorry. Are we good now?', 'Xin lỗi. Giờ ổn rồi chứ?'],
-      ["It was only a gift. You're jealous for nothing.", 'Có món quà thôi mà. Bạn ghen vớ vẩn.'],
+      ["It was only a gift. You're getting jealous over nothing.", 'Có món quà thôi mà. Bạn ghen vớ vẩn.'],
     ),
     set(
       ['You should have heard about the gift from me, not from other people.', 'Chuyện món quà, đáng ra bạn phải nghe từ mình chứ không phải từ người khác.'],
@@ -57,7 +57,7 @@ export const MAKE_UP: Readonly<Record<MakeUpTopic, readonly (readonly MakeUpOpti
     set(
       ["I should have told you I was going out with {other}. That's on me.", 'Đáng ra mình phải nói là mình đi với {other}. Lỗi ở mình.'],
       ['Sorry about that. Nice weather, huh?', 'Xin lỗi chuyện đó nha. Trời đẹp ha?'],
-      ['It was one trip. Why are you making it a big deal?', 'Có một chuyến thôi. Sao bạn làm to chuyện vậy?'],
+      ['It was one trip. Why are you making such a big deal out of it?', 'Có một chuyến thôi. Sao bạn làm to chuyện vậy?'],
     ),
   ],
   other: [

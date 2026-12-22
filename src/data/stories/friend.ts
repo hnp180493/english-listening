@@ -93,7 +93,7 @@ export const ARC: ResidentArc = {
           ],
         },
         { id: 'friend-4-11', who: 'them', text: 'Oh, and that plant stall? Walk faster.', vi: 'À, cái sạp cây cảnh kia hả? Đi nhanh qua đi.' },
-        { id: 'friend-4-12', who: 'them', text: "Plants make my flat look like a dentist's. I'm a posters girl.", vi: 'Cây cảnh làm nhà mình trông như phòng nha sĩ. Mình chỉ thích treo áp phích.' },
+        { id: 'friend-4-12', who: 'them', text: "Plants make my flat look like a dentist's. I'm more of a poster person.", vi: 'Cây cảnh làm nhà mình trông như phòng nha sĩ. Mình chỉ thích treo áp phích.' },
       ],
       gist: {
         q: 'Ở chợ, Mia đi tìm gì?',

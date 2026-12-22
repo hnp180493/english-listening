@@ -76,7 +76,7 @@ export default gold({
     pick(
       o('Cái có lát chanh', 'The one with the lemon slice.', 'Cái có lát chanh.'),
       o('Cái trơn', 'The plain one.', 'Cái trơn.'),
-      o('Xin nói lại', 'I\'m not sure. Can you say it again?', 'Tôi không chắc. Chị nói lại được không?'),
+      o('Xin nói lại', 'I\'m not sure. Can you say it again?', 'Tôi không chắc. Bạn nói lại được không?'),
     ),
     w('c2a', t('That\'s the one. Don\'t let anyone swap it.', 'Đúng cái đó. Đừng để ai đổi.', 'gentle')),
     w('c2b', t('No! Stop! ...Put it down. Slowly. Now listen again.', 'Không! Dừng! ...Đặt xuống. Chậm thôi. Nghe lại.', 'scared'), t('Safe one: lemon slice. Say it with me: the lemon slice.', 'Cái an toàn: lát chanh. Nói cùng tôi: lát chanh.', 'serious')),
@@ -105,7 +105,7 @@ export default gold({
     w('c3c', t('Yes. Ask him first. Good. Go.', 'Phải. Hỏi ông ấy trước. Tốt. Đi.', 'determined')),
     n('Hai người đứng cạnh bàn bốn. Emma cúi xuống, giọng không run.'),
     t('Mr Aldous. I made a mistake in the kitchen. The knife. There may be a trace of almond.', 'Ông Aldous. Tôi mắc một lỗi trong bếp. Con dao. Có thể có một chút hạnh nhân.', 'serious+'),
-    w('c3b', x('aldous', '...A mistake with the order? ...No. Tell me what really happened.', '...Nhầm order à? ...Không. Nói tôi nghe chuyện thật.')),
+    w('c3b', x('aldous', '...Almond? ...On her plate?', '...Hạnh nhân à? ...Trong đĩa của con bé à?')),
     x('aldous', '...How much did she eat?', '...Con bé ăn bao nhiêu?'),
     t('Half a slice. I\'m so— no. I\'ll say it after. What do you need?', 'Nửa lát. Tôi rất— không. Tôi sẽ nói sau. Ông cần gì?', 'serious+'),
     x('aldous', 'The pen\'s in her bag. Watch her. Don\'t leave her side.', 'Bút tiêm ở trong túi con bé. Trông chừng con bé. Đừng rời nó.'),

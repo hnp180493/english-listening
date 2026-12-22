@@ -60,7 +60,7 @@ export default gold({
     ),
     w('c1a', x('odile', 'Cancelled. First one in thirty years. ...Plain. Good.', 'Hủy. Lần đầu trong ba mươi năm. ...Rõ ràng. Tốt.')),
     w('c1b', x('odile', '...Delayed. Thank you. Don\'t tell anyone.', '...Hoãn. Cảm ơn bạn. Đừng nói với ai.')),
-    w('c1c', x('odile', 'I want it to say nothing. ...Cancelled, then. I\'m too tired to be clever.', 'Tôi muốn nó chẳng nói gì. ...Vậy là hủy. Tôi mệt quá không khôn lỏi được.')),
+    w('c1c', x('odile', 'I want it to say nothing. ...Cancelled, then. I\'m too tired to be clever.', 'Tôi muốn nó chẳng nói gì. ...Vậy là hủy. Tôi mệt quá, chẳng nghĩ ra câu nào khéo hơn.')),
     x('odile', 'Go. Don\'t talk much. Listen.', 'Đi đi. Đừng nói nhiều. Nghe đi.'),
     // B. the bay
     n('Động cơ xuồng nhỏ, nước xám, sương cuộn như hơi thở. Không thấy gì quá mũi thuyền. Rất xa, một cái chuông.'),
@@ -84,7 +84,7 @@ export default gold({
     t('Right. Easy. ...Keep counting.', 'Phải. Nhẹ thôi. ...Đếm tiếp.', 'determined'),
     ask('Tiếng chuông vừa rồi mấy tiếng?', ['Ba tiếng chuông', 'Hai tiếng chuông', 'Một tiếng chuông'], 0, 1),
     hid('♪ chuông', x('bell', 'Ding. Ding. Ding.', 'Ba tiếng chuông.')),
-    t('Three. Too far right. Back a hair. ...Back.', 'Ba. Giờ quá phải. Lùi một chút. ...Lùi.', 'determined'),
+    t('Three. Too far right. Back a hair. ...Back.', 'Ba. Giờ quá phải. Bẻ về một chút. ...Bẻ về.', 'determined'),
     t('Can I say something? Don\'t answer.', 'Tôi nói một chuyện được không? Đừng trả lời.', 'nervous+'),
     t('I\'m not fine.', 'Tôi không ổn.', 'hurt+'),
     t('I haven\'t been fine since October. She cries, and I don\'t know what she wants, and there\'s nobody I can ask.', 'Tôi không ổn từ hồi tháng Mười. Con bé khóc, và tôi không biết nó muốn gì, và chẳng có ai để tôi hỏi.', 'sad+'),
