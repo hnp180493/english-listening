@@ -183,6 +183,15 @@ export const SCENE_SPOTS: Readonly<Record<string, SceneSpot>> = {
   'school-date-1': place('cafe'),
   'school-date-2': place('school'),
   'school-date-3': place('cinema'),
+  // Daniel's: the drawer of red pens, bubble tea at the market, the farm's potato sign, the beach, the classroom, the
+  // station, the lake
+  'school-date-4': place('school'),
+  'school-date-5': district('market'),
+  'school-date-6': FARM,
+  'school-date-7': district('beach'),
+  'school-date-8': place('school'),
+  'school-date-9': place('station'),
+  'school-date-10': district('lake'),
   'school-proposal': place('school'),
 };
 

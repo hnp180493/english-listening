@@ -122,6 +122,11 @@ export const PERSONAS: Readonly<Record<string, Persona>> = {
       { from: 'school-4', text: 'He showed the learner the little library corner at the school.' },
       { from: 'school-5', text: 'He set the class an end-of-term test.' },
       { from: 'school-6', text: 'After the test he told the learner about the mystery novel he has been writing for twelve years.' },
+      // the longer route (data/romance/school.ts moreDates)
+      { from: 'school-date-4', until: 'school-date-7', text: 'He keeps a bundle of old blue envelopes at the back of his desk drawer, behind forty red pens, and does not want them read.' },
+      { from: 'school-date-7', text: 'He was sent to boarding school at nine; his father, a headmaster, returned his letters home with the spelling corrected and a mark. That is why he cannot bear to have his novel judged.' },
+      { from: 'school-date-9', text: "He once marked the learner's heartfelt letter 8/10 without thinking. He made up for it with a letter of his own, five mistakes left in. He is trying to put the red pen down." },
+      { from: 'school-date-10', text: 'He read a page of his novel aloud to the Thursday club. He told the learner "I love you more better than tea", mistake left in on purpose.' },
     ],
   },
   station: {
