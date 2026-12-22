@@ -13,8 +13,10 @@ import PlayButton from '../../components/PlayButton';
 import { useShortcutAria, useShortcuts } from '../../components/useShortcuts';
 import { aiStatus, isAiError } from '../../core/ai';
 import { closingOf } from '../../core/chat/reactions';
-import { hasError } from '../../core/chat/notes';
+import { hasError, noteById } from '../../core/chat/notes';
 import { CHAT_UNUSABLE, type SentTurn } from '../../core/chat/send';
+import { askable } from '../../core/chat/returning';
+import { oldMistakeNow } from '../../core/chat/returningStore';
 import { finishSituation } from '../../core/chat/situationStore';
 import { dismissWritingNote, useWritingNotes } from '../../core/chat/store';
 import { MESSAGE_MAX } from '../../core/chat/threads';
@@ -75,6 +77,8 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onEnd,
   const missed = useRef(0);
   const [asks] = useState(() => talkAsks(heldTurns()));
   const [goal] = useState(() => situation && situationRun(situation, finishSituation));
+  /** The old mistake this conversation may bring back (docs/chat.md §19): one, until it has come up. */
+  const [chance] = useState(() => ({ old: oldMistakeNow(Date.now()) }));
   const [owner] = useState<object>(() => ({}));
   const root = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -91,6 +95,8 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onEnd,
   const hintKeys = useShortcutAria('hint');
   const busy = talk.phase !== 'ready';
   const review = talkReview(talk.noted, notes);
+  const oldMet = talk.old && noteById(notes, talk.old.id);
+  const oldError = oldMet && askable(oldMet);
 
   const hush = useCallback(() => {
     run.current = null;
@@ -151,6 +157,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onEnd,
     if (!canTalkWith(who, loadTownCity().heard, aiStatus().configured)) return;
     const ctx = buildChatContext(who, loadTownProgress(), loadTownLife(), at, undefined, { medium: 'face', place: talkPlace(who), ...(goal ? { task: goal.task() } : {}) });
     if (!ctx) return;
+    if (chance.old) ctx.old = chance.old;
     mic.cancel();
     hush();
     const tell = (words: string) => {
@@ -159,10 +166,11 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onEnd,
       if (!document.hidden) void say(words);
     };
     told.current = false;
-    const steps = (r: SentTurn) => {
+    const more = (r: SentTurn) => {
       const got = goal && r.done ? goal.take(r.done) : undefined;
       if (got?.xu) onReward({ label: tl`Xong tình huống: ${tr(situation?.title ?? '')}`, xu: got.xu });
-      return got ? { steps: got } : {};
+      if (r.old) chance.old = null;
+      return { ...(got ? { steps: got } : {}), ...(r.old ? { old: r.old } : {}) };
     };
     const mute = () => !speechSynthesisSupported() || browserHearsNow() === 'no';
     const went = asks.ask(ctx, text, moodNow(who, at), {
@@ -172,14 +180,14 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onEnd,
       },
       done: (r) => {
         const words = r.parts.map((m) => m.text).join(' ');
-        step({ type: 'done', words, shown: mute(), face: r.them?.mood ?? 'neutral', note: r.note?.id ?? null, ...steps(r) });
+        step({ type: 'done', words, shown: mute(), face: r.them?.mood ?? 'neutral', note: r.note?.id ?? null, ...more(r) });
         if (!told.current) tell(words);
       },
       failed: (e) => {
         hush();
         step({ type: 'failed', ...(isAiError(e) ? { message: e.message, code: e.code } : { message: CHAT_UNUSABLE }) });
       },
-      late: (r) => step({ type: 'late', note: r.note?.id ?? null, ...steps(r) }),
+      late: (r) => step({ type: 'late', note: r.note?.id ?? null, ...more(r) }),
     });
     if (!went) return;
     step({ type: 'ask', text });
@@ -194,7 +202,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onEnd,
     mic.cancel();
     hush();
     onEnd();
-    if (!review.length && talk.won === null) return false;
+    if (!review.length && talk.won === null && !oldMet) return false;
     setOver(true);
     return true;
   };
@@ -224,6 +232,16 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onEnd,
       <div className="talk" ref={root}>
         <h3 className="talk-review-head">Xem lại cuộc nói chuyện</h3>
         {allDone && <DoneNote xu={talk.won} />}
+        {oldError && (
+          <p className="talk-old">
+            <span>Lỗi cũ</span>{' '}
+            <span lang="en">
+              <s>{oldError.wrong}</s> → <b>{oldError.right}</b>
+            </span>
+            {': '}
+            {talk.old?.verdict === 'right' ? 'lần này AI thấy bạn dùng đúng rồi.' : 'lần này AI thấy bạn lại sai. Câu đó đã tới lúc luyện lại, trong Câu trong game.'}
+          </p>
+        )}
         {review.length > 0 ? (
           <>
             <p className="meta">Những câu bạn vừa nói mà AI thấy có thể tự nhiên hơn. AI có thể sai.</p>
@@ -243,7 +261,7 @@ export default function TalkPanel({ who, situation, onReward, onSpeaking, onEnd,
             </ul>
           </>
         ) : (
-          !allDone && <p className="meta">Không còn câu nào để xem lại.</p>
+          !allDone && !oldError && <p className="meta">Không còn câu nào để xem lại.</p>
         )}
         <div className="talk-end">
           <button ref={doneRef} type="button" className="btn btn-primary" onClick={onClose}>

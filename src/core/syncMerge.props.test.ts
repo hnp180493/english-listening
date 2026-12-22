@@ -454,6 +454,7 @@ describe('merger laws', () => {
         text: 'I go to park yesterday',
         fixed: pick(['I went to the park yesterday.', '']),
         mistakes: maybe() ? [{ wrong: 'go', right: 'went', cat: 'tense', kind: pick(['error', 'style']), why: 'thì quá khứ' }] : [],
+        ...(maybe(0.4) ? { back: Array.from({ length: ri(30) }, () => pick<unknown>([{ at: T0 + 100 + ri(40), ok: maybe() }, { at: T0 + 100 + ri(40), ok: true, said: true }, { at: 'x', ok: 1 }, null])) } : {}),
         ...(maybe(0.3) ? { gone: pick<unknown>([T0 + 50, T0 + 60, 'x']) } : {}),
       })),
     };

@@ -3,6 +3,7 @@
 
 import type { AiErrorCode } from '../../core/ai';
 import { liveNotes } from '../../core/chat/notes';
+import type { SentTurn } from '../../core/chat/send';
 import type { WritingNote, WritingNotes } from '../../core/chat/types';
 import type { FaceMood } from '../../core/town/faceMood';
 
@@ -23,18 +24,22 @@ export interface TalkState {
   steps: readonly string[];
   tip: string | null;
   won: number | null;
+  /** The old mistake that came up (docs/chat.md §19), for "Xem lại". */
+  old: OldMet | null;
 }
 
-export const TALK_START: TalkState = { phase: 'ready', mine: '', theirs: '', face: 'neutral', shown: false, error: null, noted: [], steps: [], tip: null, won: null };
+export type OldMet = NonNullable<SentTurn['old']>;
+
+export const TALK_START: TalkState = { phase: 'ready', mine: '', theirs: '', face: 'neutral', shown: false, error: null, noted: [], steps: [], tip: null, won: null, old: null };
 
 export type TalkEvent =
   | { type: 'ask'; text: string }
   /** Their words, whole, before the review; `shown`: nothing here can say them. */
   | { type: 'said'; words: string; shown: boolean }
-  | { type: 'done'; words: string; shown: boolean; face: FaceMood; note: string | null; steps?: StepsDone }
+  | { type: 'done'; words: string; shown: boolean; face: FaceMood; note: string | null; steps?: StepsDone; old?: OldMet }
   | { type: 'failed'; message: string; code?: AiErrorCode }
   /** A turn that finished after the talk was closed: its note joins "Xem lại". */
-  | { type: 'late'; note: string | null; steps?: StepsDone }
+  | { type: 'late'; note: string | null; steps?: StepsDone; old?: OldMet }
   | { type: 'show' }
   /** "Gợi ý": the opening for this step. */
   | { type: 'tip'; step: string };
@@ -57,6 +62,7 @@ export function talkStep(s: TalkState, e: TalkEvent): TalkState {
       if (s.phase === 'ready') return s;
       return {
         ...withSteps(s, e.steps),
+        old: e.old ?? s.old,
         phase: 'ready',
         // (said already: what the learner may have shown meanwhile stays shown)
         ...(s.phase === 'asked' ? { theirs: e.words, shown: e.shown } : {}),
@@ -67,7 +73,7 @@ export function talkStep(s: TalkState, e: TalkEvent): TalkState {
       // nothing of a failed turn was kept: their half of it goes too, and the learner may send the line again
       return s.phase === 'ready' ? s : { ...s, phase: 'ready', theirs: '', shown: false, error: { message: e.message, ...(e.code ? { code: e.code } : {}) } };
     case 'late':
-      return { ...withSteps(s, e.steps), noted: e.note ? [...s.noted, e.note] : s.noted };
+      return { ...withSteps(s, e.steps), old: e.old ?? s.old, noted: e.note ? [...s.noted, e.note] : s.noted };
     case 'show':
       return s.theirs ? { ...s, shown: true } : s;
     case 'tip':

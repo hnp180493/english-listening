@@ -11,6 +11,8 @@
  *                                                      (none may come meanwhile); closed while the answer is still coming
  *   … --situation st-tess-1                            that "Tình huống" instead of talking freely (with whoever it belongs to):
  *                                                      the list, a hint, two steps, the rest, what was paid and stored
+ *   … --flags old | again                              an error of last week comes back: the second line uses it rightly, or
+ *                                                      gets it wrong again (its card is due then)
  */
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -34,6 +36,8 @@ const tag = opt('tag', 'talk');
 const URL_BASE = opt('url', 'http://localhost:5173');
 const flags = opt('flags', '').split(',');
 const early = flags.includes('early');
+const again = flags.includes('again');
+const back = again || flags.includes('old');
 const situation = opt('situation', '');
 const WHO = situation ? situation.split('-')[1] : 'tess';
 const NAME = { tess: 'Tess', okafor: 'Mrs Okafor', jun: 'Jun', gianna: 'Gianna' }[WHO];
@@ -43,6 +47,7 @@ const profile = mkdtempSync(join(tmpdir(), 'nna-talk-'));
 const DONE = new Error('done');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
+const LINE2 = back && !again ? 'Yesterday I went to work late.' : 'Yesterday I go to work late.';
 const hits = [];
 const replies = [
   { reaction: 'none', reply: 'One flat white coming up, love! Busy morning, or are you hiding from it?', mood: 'happy', forgive: 'no', review: { mistakes: [{ wrong: 'I want drink', right: 'I want to drink', cat: 'grammar', kind: 'error', why: 'Sau "want" phải có "to" trước động từ.' }], fixed: 'Hi Tess, I want to drink coffee today.' }, memory: { notes: [{ ref: 'new', kind: 'fact', text: 'They like coffee in the morning.', weight: 2 }], summary: '', story: '' }, photo: '' },
@@ -53,12 +58,12 @@ const mock = http.createServer((q, s) => {
   if (q.method === 'OPTIONS') return s.end();
   let b = ''; q.on('data', (d) => (b += d)); q.on('end', async () => {
     const body = b ? JSON.parse(b) : {};
-    hits.push({ path: q.url, stream: body.stream, turns: body.messages?.length, face: /talking face to face|standing at your/i.test(b), here: /WHY .* IS HERE NOW/.test(b), text: /You are texting/.test(b) });
+    hits.push({ path: q.url, stream: body.stream, turns: body.messages?.length, face: /talking face to face|standing at your/i.test(b), here: /WHY .* IS HERE NOW/.test(b), old: /ONE QUIET THING/.test(b), text: /You are texting/.test(b) });
     if (!q.url.endsWith('/chat/completions')) { s.statusCode = 404; return s.end('{}'); }
     const n = hits.filter((h) => h.path.endsWith('/chat/completions')).length;
     const steps = body.messages?.[0] ? [...(/"done" in your JSON[\s\S]*/.exec(typeof body.messages[0].content === 'string' ? body.messages[0].content : JSON.stringify(body.messages[0].content))?.[0] ?? '').matchAll(/^ {2}- "([a-z]+)":/gm)].map((m) => m[1]) : [];
     const { forgive, review, ...r0 } = replies[Math.min(n, 2) - 1];
-    const txt = JSON.stringify({ ...r0, forgive, ...(steps.length ? { done: n === 1 ? steps.slice(0, 1) : steps } : {}), review });
+    const txt = JSON.stringify({ ...r0, forgive, ...(steps.length ? { done: n === 1 ? steps.slice(0, 1) : steps } : {}), review: back && n > 1 && !again ? { mistakes: [], fixed: LINE2 } : review, ...(/ONE QUIET THING/.test(b) ? { old: n > 1 ? { result: again ? 'wrong' : 'right', words: again ? 'I go' : 'I went' } : { result: 'no', words: '' } } : {}) });
     s.setHeader('content-type', 'text/event-stream');
     await sleep(1800);
     for (let i = 0; i < txt.length; i += 60) { s.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: txt.slice(i, i + 60) } }] })}\n\n`); await sleep(early ? 400 : 40); }
@@ -75,7 +80,7 @@ const ai = { v: 1, providers: [{ id: 'm', kind: 'openai-compatible', label: 'Moc
 // due below, once the talk is open)
 const old = at - 60 * 86400000;
 const partner = { [P + 'town-life']: { version: 2, profile: null, court: { park: { dating: old } }, events: { [`dating-park-${old}`]: { kind: 'dating', who: 'park', at: old }, [`broke-up-park-${old + 86400000}`]: { kind: 'broke-up', who: 'park', at: old + 86400000, o: 'you' } }, kids: {}, choices: {}, talked: {}, seen: [] } };
-const seed = { [P + 'town-progress']: { version: 1, bought: ['home', 'cafe', 'station'], earned: { 'd-aaaa0001': 400 } }, [P + 'town-city']: { version: 1, first: at, heard: { 'ct-rico-1': h, [`ct-${WHO}-1`]: h } }, [P + 'settings']: { lang, changedAt: 1 }, [P + 'voice-ai']: true, ...(flags.includes('partner') ? partner : {}), ...(flags.includes('noai') ? {} : { 'nghe-noi-am-device:ai-config': ai }) };
+const seed = { [P + 'town-progress']: { version: 1, bought: ['home', 'cafe', 'station'], earned: { 'd-aaaa0001': 400 } }, [P + 'town-city']: { version: 1, first: at, heard: { 'ct-rico-1': h, [`ct-${WHO}-1`]: h } }, [P + 'settings']: { lang, changedAt: 1 }, [P + 'voice-ai']: true, ...(flags.includes('partner') ? partner : {}), ...(back ? { [P + 'writing-notes']: { version: 1, notes: [{ id: 'old-1', at: Date.now() - 6 * 86400000, who: 'park', text: 'Last night I go to bed at two.', fixed: 'Last night I went to bed at two.', mistakes: [{ wrong: 'I go', right: 'I went', cat: 'tense', kind: 'error', why: 'Chuyện tối qua thì dùng quá khứ.' }] }] } } : {}), ...(flags.includes('noai') ? {} : { 'nghe-noi-am-device:ai-config': ai }) };
 const INIT = `(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.clear(); const s = ${JSON.stringify(seed)}; for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); }
  window.__said = []; const o = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = (u) => { window.__said.push([u.text, u.voice && u.voice.name]); o(u); }; })()`;
 beGentle();
@@ -153,7 +158,7 @@ try {
   const before = await run('window.__said.length');
   await key(' ', 'Space', 2); await sleep(800);
   const after = await run('window.__said.length');
-  await say('Yesterday I go to work late.');
+  await say(LINE2);
   await sleep(300);
   await until(`!!document.querySelector('.talk-theirs') && document.querySelector('.talk-now').getAttribute('aria-busy') === 'false'`, 15000, 'answer 2');
   await run(`[...document.querySelectorAll('.talk button')].find((b) => /Hiện chữ|Show text/.test(b.textContent))?.click()`);
@@ -164,7 +169,7 @@ try {
   await run(`document.querySelector('.talk .chat-field').focus()`); await key('Escape', 'Escape');
   await until(`!!document.querySelector('.talk-review')`, 5000, 'review');
   await sleep(500); await shot('6-xem-lai');
-  const store = await run(`(() => { const g = (k) => JSON.parse(localStorage.getItem('${P}' + k) || 'null'); return { threads: g('chat-threads'), notes: (g('writing-notes')?.notes || []).map((n) => n.who + ': ' + n.fixed), memory: JSON.stringify(g('chat-memory'))?.slice(0, 200), situations: g('talk-situations'), town: (({ earned, friends }) => ({ earned, friends }))(g('town-progress') ?? {}) }; })()`);
+  const store = await run(`(() => { const g = (k) => JSON.parse(localStorage.getItem('${P}' + k) || 'null'); return { threads: g('chat-threads'), notes: (g('writing-notes')?.notes || []).map((n) => n.who + ': ' + n.fixed), memory: JSON.stringify(g('chat-memory'))?.slice(0, 200), situations: g('talk-situations'), back: (g('writing-notes')?.notes || []).filter((n) => n.back).map((n) => [n.id, n.back]), cards: Object.values(g('review-cards')?.cards ?? {}).map((c) => [c.id, c.due - Date.now(), c.lastGrade]), days: g('chat-days'), town: (({ earned, friends }) => ({ earned, friends }))(g('town-progress') ?? {}) }; })()`);
   await key('Escape', 'Escape'); await sleep(800);
   const closed = await run(`!document.querySelector('.talk')`);
   console.log(JSON.stringify({ hidden, replayKey: [before, after], facts, dialog, closed, said: await run('window.__said'), store, hits, logs }, null, 1), 'ms', Date.now() - start);

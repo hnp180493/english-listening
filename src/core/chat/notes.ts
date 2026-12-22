@@ -3,7 +3,7 @@
 // (rewrite your own sentence, then see the fix), and the notes of the last weeks say what to practise (insights).
 // Pure.
 //
-// Merge: a union by id (a note never changes, except being dismissed); the later dismissal time wins and a dismissed
+// Merge: a union by id (a note never changes, except being dismissed or coming up again: `back`, a union by time); the later dismissal time wins and a dismissed
 // note stays dismissed (its record is its own tombstone); the newest NOTES_MAX are kept. Commutative, idempotent,
 // associative.
 
@@ -13,6 +13,8 @@ import type { ChatMistake, MessageReview, MistakeCat, WritingNote, WritingNotes 
 
 /** Notes kept (dismissed ones included, so the dismissal travels). */
 export const NOTES_MAX = 400;
+/** Marks kept on one note (./returning). */
+const BACK_MAX = 20;
 /** Ôn tập cards made from chat notes per local day at most (a chatty day must not flood the reviews). */
 export const WRITE_ENROL_PER_DAY = 4;
 /** Insights look at this many days back. */
@@ -53,9 +55,22 @@ export function parseNote(raw: unknown): WritingNote | null {
   const mistakes = (Array.isArray(raw.mistakes) ? raw.mistakes : []).map(parseMistake).filter((m): m is ChatMistake => !!m);
   const note: WritingNote = { id, at, who: raw.who, text, fixed: str(raw.fixed, TEXT_MAX) || text, mistakes };
   if (raw.said === true) note.said = true;
+  const back = uniteBack([(Array.isArray(raw.back) ? raw.back : []).filter(isObj).flatMap((b) => (stamp(b.at) && typeof b.ok === 'boolean' ? [{ at: stamp(b.at), ok: b.ok, ...(b.said === true ? { said: true as const } : {}) }] : []))]);
+  if (back.length) note.back = back;
   const gone = stamp(raw.gone);
   if (gone) note.gone = gone;
   return note;
+}
+
+type Back = NonNullable<WritingNote['back']>;
+/** The marks by their time (made again wins over used rightly), the newest BACK_MAX. */
+function uniteBack(lists: readonly Back[]): Back {
+  const by = new Map<number, Back[number]>();
+  for (const b of lists.flat()) {
+    const cur = by.get(b.at);
+    by.set(b.at, { at: b.at, ok: b.ok && (cur?.ok ?? true), ...(b.said || cur?.said ? { said: true as const } : {}) });
+  }
+  return [...by.values()].sort((a, b) => a.at - b.at).slice(-BACK_MAX);
 }
 
 const order = (a: WritingNote, b: WritingNote) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -69,14 +84,17 @@ function unite(lists: readonly (readonly WritingNote[])[]): WritingNote[] {
         byId.set(n.id, { note: n, json: JSON.stringify(n) });
         continue;
       }
-      // the content: the copy whose JSON (without the dismissal) sorts last; the dismissal: the later one; `said`: either
-      const base = (x: WritingNote) => JSON.stringify({ ...x, said: undefined, gone: undefined });
+      // the content: the copy whose JSON (without the dismissal) sorts last; the dismissal: the later one; `said`: either; `back`: a union
+      const base = (x: WritingNote) => JSON.stringify({ ...x, said: undefined, back: undefined, gone: undefined });
       const keep = base(n) > base(cur.note) ? n : cur.note;
       const gone = Math.max(n.gone ?? 0, cur.note.gone ?? 0);
       const note: WritingNote = { ...keep };
       delete note.said;
+      delete note.back;
       delete note.gone;
       if (n.said || cur.note.said) note.said = true;
+      const back = uniteBack([n.back ?? [], cur.note.back ?? []]);
+      if (back.length) note.back = back;
       if (gone) note.gone = gone;
       byId.set(n.id, { note, json: JSON.stringify(note) });
     }
@@ -134,6 +152,12 @@ export function withDismissed(n: WritingNotes, id: string, now: number): Writing
   const cur = n.notes.find((x) => x.id === id);
   if (!cur || cur.gone) return n;
   return { version: 1, notes: unite([n.notes, [{ ...cur, gone: Math.floor(now) }]]) };
+}
+
+/** The mistake came up again in a later conversation (./returning). */
+export function withMark(n: WritingNotes, id: string, mark: Back[number]): WritingNotes {
+  const cur = n.notes.find((x) => x.id === id);
+  return cur ? { version: 1, notes: unite([n.notes, [{ ...cur, back: [mark] }]]) } : n;
 }
 
 /** Notes still counted (not dismissed). */

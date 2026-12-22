@@ -110,6 +110,9 @@ const chat: Record<string, string> = {
   'Xong cả rồi, +{} xu.': 'All done, +{0} coins.',
   'Xong cả rồi.': 'All done.',
   'AI chấm nên có thể sai. Nói được ở đây chưa phải là nói được ở quầy thật.': 'The AI judged this and can be wrong. Managing it here is not yet managing it at a real counter.',
+  'Lỗi cũ': 'Old mistake',
+  'lần này AI thấy bạn dùng đúng rồi.': 'this time the AI thinks you got it right.',
+  'lần này AI thấy bạn lại sai. Câu đó đã tới lúc luyện lại, trong Câu trong game.': 'this time the AI thinks you got it wrong again. That sentence is due for practice now, in Game lines.',
 };
 
 export default chat;

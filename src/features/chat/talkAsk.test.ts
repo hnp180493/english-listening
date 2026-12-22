@@ -1,6 +1,6 @@
 // The one request of a talk face to face (./talkAsk): one press, one request; what closing keeps and gives up. And its voice
 // (./talkVoice): the browser's, always. A fake key and a mocked fetch.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GEMINI_KEY, mockFetch, stubStorage } from '../../core/ai/aiTestUtils';
 import type { ChatContext } from '../../core/chat/prompt';
 import src from './TalkPanel.tsx?raw';
@@ -53,6 +53,11 @@ async function load() {
 const hears = () => ({ said: vi.fn(), done: vi.fn(), failed: vi.fn(), late: vi.fn() });
 const settle = () => new Promise((r) => setTimeout(r, 30));
 
+// (the first import of all this takes seconds on a busy machine: not on a test's own time)
+beforeAll(async () => {
+  stubStorage();
+  await load();
+}, 60_000);
 beforeEach(() => stubStorage());
 afterEach(() => vi.unstubAllGlobals());
 

@@ -642,3 +642,29 @@ side of the counter (prices, times) and a **twist** the learner is not told (no 
 
 **Not tried:** a real model: does it tick too easily or too late, does the twist come out by itself, does the person keep from prompting.
 `node scripts/talk-run.mjs <folder> --situation st-tess-1` plays one against the local fake AI.
+
+## 19. Old mistakes come back (2026-12-22)
+
+An error of some time ago (`writing-notes`) is told to the person quietly, **at most one a conversation**, so the learner needs that
+piece of English again in a real answer. `core/chat/returning.ts` (pure), `returningStore.ts` (IO). No extra request.
+
+- **Which** (`pickOldMistake`): a real error (not a suggestion), not dismissed, whose card is due or which was made in the last 28 days;
+  of a kind a question can call for (not spelling, not naturalness); never one made or met again today; one used rightly in the last 7
+  days rests unless its card is due. Due ones first, then the kinds made most often; one of the first four is drawn.
+- **What the person is told** (`returningLines`): the wrong and the right words with a few around them. Not the sentence, not who it was
+  said to: it may be something told to somebody else. If it fits what is being talked about, ask something whose natural answer
+  needs it; never change the subject for it, never mention it, never say the right words first. Most turns: nothing.
+- **Never** in a quarrel an apology can end, nor in an answer to a goodbye, nor in a text the person sends by themselves. Without a
+  target the prompt and the schema are what they were.
+- **The verdict** comes in the same JSON (`old`, right after the review) and is checked (`oldVerdict`). "Right" needs words that are really
+  in the learner's message, are not the old mistake, were not just said by the person, and no error of that kind in the same review.
+  "Wrong" needs the review to have found it too. Otherwise nothing is recorded. After a verdict the conversation has no target.
+- **Right:** a mark on the note (`back`: when, said or texted) and one `good` through `recordReview` in context `practice` (moves the card
+  only when it is due: docs/review-system.md §15). **Wrong again:** a mark, and the card is due now; a note that never got a card gets it.
+- Correcting the AI: "Bỏ lỗi này" on the new note also takes its "wrong again" back (`marksOf`); the card stays due.
+- **Shown:** one line in "Xem lại" after a talk face to face; one line on the card, after checking; the report (docs/progress-report.md §8).
+  Nothing while talking or texting.
+- Merge: `back` is a union by time, "wrong" wins over "right" at the same time, the newest 20.
+
+**Not tried:** a real model: whether it finds an occasion, whether it bends the talk, how often its verdict is right.
+`scripts/talk-run.mjs --flags old` / `again` play it against the local fake AI.

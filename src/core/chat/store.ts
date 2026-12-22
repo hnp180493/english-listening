@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { KEYS, onAppWrite, saveJSON, STORAGE_PREFIX } from '../storage';
-import { emptyNotes, mergeWritingNotes, parseNotes, withDismissed, withNote } from './notes';
+import { emptyNotes, mergeWritingNotes, parseNotes, withDismissed, withMark, withNote } from './notes';
 import { emptyThreads, mergeChatThreads, parseThreads, withCleared, withMessages, withReaction, withVoiceOpened } from './threads';
 import type { Reaction } from './reactionKinds';
 import { emptyMemory, mergeChatMemory, parseMemory, withMemoryCleared, withNoteForgotten, withTurnMemory, type ChatMemory, type MemoryOp } from './memory';
@@ -181,6 +181,13 @@ export function clearChat(who: string, now: number = Date.now()): boolean {
 
 export function addWritingNote(note: WritingNote): boolean {
   return notes.write(withNote(notes.load(), note));
+}
+
+/** An old mistake came up again (./returning). */
+export function markWritingNote(id: string, mark: { at: number; ok: boolean; said?: true }): boolean {
+  const before = notes.load();
+  const next = withMark(before, id, mark);
+  return next === before ? false : notes.write(next);
 }
 
 /** "AI sai, bỏ lỗi này": the note stops counting; its Ôn tập card has no content any more. */

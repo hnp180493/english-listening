@@ -28,7 +28,7 @@ import { NOTICE_MIN } from './constants';
 import { makeCardId, parseCardId, STORED_KINDS } from './ids';
 import { collectEntries, summarize } from './queue';
 import { reconcileCards, reconcileWordCards, type ReconcileInput } from './reconcile';
-import { applyReview, enrolSeenCard, resetCardState, seenToday, suspendCardState } from './schedule';
+import { applyReview, enrolSeenCard, pullInNow, resetCardState, seenToday, suspendCardState } from './schedule';
 import {
   parseReviewStore,
   rollReviewDaily,
@@ -361,6 +361,19 @@ export function enrolSeen(id: CardId, now: number = Date.now()): boolean {
     next = withSince(next, moduleSince);
     write(base, next);
     return !!card;
+  } catch {
+    return false;
+  }
+}
+
+/** The item was missed outside any exercise: its card is due now (./schedule pullInNow). False when there is no card to pull. */
+export function pullCardIn(id: CardId, now: number = Date.now()): boolean {
+  try {
+    const base = readReviewStore(now);
+    const card = pullInNow(base.cards[id], now);
+    if (!card) return false;
+    write(base, withSince(withCard(base, card), moduleSince));
+    return true;
   } catch {
     return false;
   }

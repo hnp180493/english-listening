@@ -11,6 +11,7 @@ import { MESSAGE_MAX, parseMistake } from './threads';
 import { feelingLines, feelingReminder, type Feeling } from './moodPrompt';
 import { splitReply } from './rhythm';
 import { faceClosing, faceEndings, faceStyle, type ChatMedium } from './face';
+import { OLD_SCHEMA, returningLines, type OldMistake } from './returning';
 import { doneSchema, taskLines, type TalkTask } from './task';
 import { STORY_MAX } from './memory';
 import { emojiOnly, hideHalfTag, pullReactionTag, REACTION_EMOJI, REACTIONS, noTextAnswer, reactionLines, readReaction, type Ending, type Reaction } from './reactions';
@@ -29,6 +30,8 @@ export interface ChatContext {
   place?: string;
   /** Face to face: what the learner has come to get done (./task). */
   task?: TalkTask;
+  /** An error of the learner's that may come back in this conversation (./returning). */
+  old?: OldMistake;
   /** The person's key (place id or Westbay id). */
   who: string;
   name: string;
@@ -292,10 +295,11 @@ function turnLines(c: ChatContext, you: string, en: boolean): string[] {
   const face = c.medium === 'face';
   const moods = `one of ${CHAT_MOODS.map((m) => `"${m}"`).join(', ')}`;
   const forgive = `"no", "a little" or "yes"${c.feeling?.mend ? ' (see HOW YOU FEEL)' : ' ("no" when there is nothing to forgive)'}`;
-  const rest = '"review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, "memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}';
+  const rest = '"review": {"mistakes": [{"wrong": "...", "right": "...", "cat": "...", "kind": "error" or "style", "why": "..."}], "fixed": "..."}, ' + (c.old ? '"old": {"result": "right", "wrong" or "no", "words": "..."}, ' : '') + '"memory": {"notes": [{"ref": "#2" or "" for a new note, "kind": "fact" or "feeling" or "thread", "text": "...", "weight": 1, 2 or 3}], "summary": "...", "story": "..."}';
   const done = face && c.task ? '"done": [ids of what is done], ' : '';
   return [
     ...(face && c.task ? taskLines(c.task, you) : []),
+    ...(c.old ? returningLines(c.old, you) : []),
     '',
     'HOW TO ANSWER: ONE JSON object and nothing else, its keys in this order:',
     face
@@ -493,13 +497,14 @@ export const CHAT_SCHEMA: JsonObjectSchema = {
 /**
  * The shape of a turn: with `voice` the flag stands before the reply, so the words of a voice message are never shown while
  * they stream (./voice streamedVoice). `task`: what was got done (./task), after the reply, so it never holds the words up.
+ * `old`: whether an old mistake was used rightly (./returning), after the review that must agree with it.
  * Every other turn asks for exactly what it did before there were any.
  */
-export function chatSchema(voice: boolean, task?: TalkTask): JsonObjectSchema {
+export function chatSchema(voice: boolean, task?: TalkTask, old = false): JsonObjectSchema {
   const base = voice ? VOICE_SCHEMA : CHAT_SCHEMA;
-  if (!task) return base;
+  if (!task && !old) return base;
   const { review, memory, photo, ...first } = base.properties;
-  const properties = { ...first, done: doneSchema(task.steps), review, memory, photo };
+  const properties = { ...first, ...(task ? { done: doneSchema(task.steps) } : {}), review, ...(old ? { old: OLD_SCHEMA } : {}), memory, photo };
   return { type: 'object', properties, required: Object.keys(properties) };
 }
 const { reaction: REACTION_PART, ...OTHER_PARTS } = CHAT_SCHEMA.properties;

@@ -20,6 +20,8 @@ import { chatWindow, MESSAGE_MAX, newMsgId } from './threads';
 import { faceWords } from './face';
 import { threadTurns, type TurnStore } from './turns';
 import { offerVoice, streamedVoice } from './voice';
+import { oldVerdict, type OldVerdict } from './returning';
+import { settleOldMistake } from './returningStore';
 import { doneAfter } from './task';
 import type { ChatMsg, WritingNote } from './types';
 
@@ -41,6 +43,8 @@ export interface SentTurn {
   enrolled: boolean;
   /** A talk with a goal (ctx.task): every step done by now, in its order. */
   done?: string[];
+  /** The old mistake of this conversation (ctx.old) came up: what became of it. */
+  old?: { id: string; verdict: OldVerdict };
 }
 
 /** "today", "yesterday", "5 days ago", "3 weeks ago": how long ago a note was written, for the model. */
@@ -101,6 +105,12 @@ function writeCardBirths(now: number): number[] {
   }
 }
 
+/** What they said since the learner's last message. */
+function theirLast(window: readonly ChatMsg[]): string {
+  const from = window.findLastIndex((m) => m.from === 'me');
+  return window.slice(from + 1).map((m) => m.text).join(' ');
+}
+
 /** Whether the review came with the answer (a broken or missing one says nothing about the message). */
 function hasVerdict(tail: Record<string, unknown> | undefined): boolean {
   const r = tail?.review;
@@ -134,13 +144,15 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   const quiet = face ? null : quietLine(window[window.length - 1]?.at, sentAt);
   // whether they may answer this with no text at all, and whether it closes the talk (./reactions; docs/chat.md §14)
   const ending: Ending = { wordless: face ? 'no' : wordlessFor(text, window, ctx.feeling), closing: closingOf(text, window) };
+  // an old mistake is no matter for a quarrel or a goodbye (./returning)
+  const old = ctx.feeling?.mend || ending.closing ? undefined : ctx.old;
   // whether this answer may come as sound (./voice; docs/chat.md §15): never a request of its own
   const mayVoice = !face && !!opts.voice && offerVoice(text, window, ctx.feeling, opts.rnd);
   // (voice messages off, or no voice on this device: the learner reads the words, so the model is not told they only heard them)
   const read = opts.voice === false ? window.map((m) => (m.voice && !m.voice.open ? { ...m, voice: { open: m.at } } : m)) : window;
   // what the learner dismissed before ("Bỏ lỗi này"): not suggested again (./reviewGuard)
   const rejected = rejectedFixes(loadWritingNotes());
-  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), ...(rejected.length ? { rejected } : {}), worn: wornOut(window, ctx.player.name), window: read, ending, ...(mayVoice ? { voice: true } : {}) };
+  const withMemory: ChatContext = { ...contextWithMemory(ctx, sentAt), ...(opened.length ? { opened } : {}), ...(quiet ? { quiet } : {}), ...(rejected.length ? { rejected } : {}), worn: wornOut(window, ctx.player.name), window: read, ending, old, ...(mayVoice ? { voice: true } : {}) };
   // the reply shows as it is written; the review after the mark is read once the stream ends
   let shown = '';
   let reacted = false;
@@ -148,7 +160,7 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
   let voiced = false;
   let said = false;
   const res = await aiStream(
-    { system: chatSystem(withMemory), messages: chatMessages(window, text), json: { schema: chatSchema(mayVoice, task), name: 'chat_turn' }, maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.8, signal: opts.signal },
+    { system: chatSystem(withMemory), messages: chatMessages(window, text), json: { schema: chatSchema(mayVoice, task, !!old), name: 'chat_turn' }, maxTokens: CHAT_MAX_TOKENS, reasoning: 'off', temperature: 0.8, signal: opts.signal },
     (_piece, soFar) => {
       if (face) {
         if (!shown && (shown = streamedReply(soFar))) opts.onReply?.(shown);
@@ -222,6 +234,8 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
     const { ops, summary, story } = parseMemoryOps(tail.memory, refs);
     if (ops.length || summary || story) rememberTurn(ctx.who, ops, summary, at, (k) => newMsgId(at + k), story);
   }
+  const verdict = old ? oldVerdict(old, tail?.old, text, hasVerdict(tail) ? turn.review.mistakes : null, theirLast(window)) : null;
+  if (old && verdict) settleOldMistake(old.id, verdict, face, sentAt);
   const note = noteFrom(me, ctx.who, face);
   let enrolled = false;
   if (note) {
@@ -231,5 +245,5 @@ export async function sendChatMessage(ctx: ChatContext, rawText: string, opts: {
       enrolled = r.reason === 'enrolled';
     }
   }
-  return { me, them, at: them?.at ?? at, parts, mend, note, enrolled, ...(task ? { done: doneAfter(task, tail?.done) } : {}) };
+  return { me, them, at: them?.at ?? at, parts, mend, note, enrolled, ...(task ? { done: doneAfter(task, tail?.done) } : {}), ...(old && verdict ? { old: { id: old.id, verdict } } : {}) };
 }

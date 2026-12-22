@@ -114,6 +114,8 @@ export interface WritingNote {
   mistakes: ChatMistake[];
   /** Said face to face (docs/chat.md §16), not texted. */
   said?: true;
+  /** It came up again in a later conversation (./returning), oldest first: used rightly or not, said or texted. */
+  back?: { at: number; ok: boolean; said?: true }[];
   /** "AI sai, bỏ lỗi này": dismissed at (a tombstone kept in the record, so a merge never brings it back). */
   gone?: number;
 }
