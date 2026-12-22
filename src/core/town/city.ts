@@ -137,9 +137,12 @@ export function nextToMeet(scenes: readonly CityScene[], city: TownCity, here: (
 
 // ───────────────────────── what a scene pays ─────────────────────────
 
-/** Xu for a question answered right at the first try, the first time a scene is heard; a re-listen that is due pays less. */
-export const CITY_XU = 2;
-export const CITY_AGAIN_XU = 1;
+/**
+ * Xu for a question answered right at the first try, the first time a scene is heard; a re-listen that is due pays less.
+ * 4 and 2 since 2026-12-22 (2 and 1 before): docs/town-economy-sim.md, finding 2.
+ */
+export const CITY_XU = 4;
+export const CITY_AGAIN_XU = 2;
 /** Friendship (town-progress, core/town/friendship) with each town resident who speaks in a scene heard for the first time. */
 export const CITY_TIE_BOND = 10;
 
