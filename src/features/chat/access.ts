@@ -41,3 +41,31 @@ export function chatPeople(progress: TownProgress, life: TownLife, now: number):
   for (const p of TOWN_PLACES) if (!out.includes(p.id) && friendView(progress, p.id).hearts >= CHAT_UNLOCK_HEARTS) out.push(p.id);
   return out;
 }
+
+/**
+ * Where somebody can be talked with freely, face to face (docs/chat.md §16), as the model hears it. One line here, one
+ * brief in ./personas: that is all a new person needs.
+ */
+const TALK_PLACES: Readonly<Record<string, string>> = {
+  tess: 'at your coffee cart on the station plaza in Westbay',
+};
+
+/** The place to talk with `who` ('' when there is none yet). */
+export function talkPlace(who: string): string {
+  return Object.hasOwn(TALK_PLACES, who) ? TALK_PLACES[who] : '';
+}
+
+/** Everybody with a place to talk at. */
+export const TALKERS: readonly string[] = Object.keys(TALK_PLACES);
+
+/** The scene in which the learner meets somebody of Westbay (data/city/chats.ts). */
+export const firstSceneOf = (who: string): string => `ct-${who}-1`;
+
+/**
+ * Whether the learner can talk freely with `who`, face to face: a text AI is set up, there is a place for it, and the
+ * two have met (their first scene heard to the end). Hearts do not matter: this is a stranger at a coffee cart, not a
+ * private chat (canChatWith).
+ */
+export function canTalkWith(who: string, heard: Readonly<Record<string, unknown>>, aiReady: boolean): boolean {
+  return aiReady && !!talkPlace(who) && Object.hasOwn(heard, firstSceneOf(who));
+}

@@ -52,6 +52,7 @@ export function parseNote(raw: unknown): WritingNote | null {
   if (!id || !at || !text || !validWho(raw.who)) return null;
   const mistakes = (Array.isArray(raw.mistakes) ? raw.mistakes : []).map(parseMistake).filter((m): m is ChatMistake => !!m);
   const note: WritingNote = { id, at, who: raw.who, text, fixed: str(raw.fixed, TEXT_MAX) || text, mistakes };
+  if (raw.said === true) note.said = true;
   const gone = stamp(raw.gone);
   if (gone) note.gone = gone;
   return note;
@@ -68,12 +69,14 @@ function unite(lists: readonly (readonly WritingNote[])[]): WritingNote[] {
         byId.set(n.id, { note: n, json: JSON.stringify(n) });
         continue;
       }
-      // the content: the copy whose JSON (without the dismissal) sorts last; the dismissal: the later one
-      const base = (x: WritingNote) => JSON.stringify({ ...x, gone: undefined });
+      // the content: the copy whose JSON (without the dismissal) sorts last; the dismissal: the later one; `said`: either
+      const base = (x: WritingNote) => JSON.stringify({ ...x, said: undefined, gone: undefined });
       const keep = base(n) > base(cur.note) ? n : cur.note;
       const gone = Math.max(n.gone ?? 0, cur.note.gone ?? 0);
       const note: WritingNote = { ...keep };
+      delete note.said;
       delete note.gone;
+      if (n.said || cur.note.said) note.said = true;
       if (gone) note.gone = gone;
       byId.set(n.id, { note, json: JSON.stringify(note) });
     }
@@ -108,9 +111,9 @@ export function reviewMatters(text: string, r: MessageReview | undefined): r is 
 }
 
 /** The note of one message the learner sent (null when the AI found nothing to learn from). */
-export function noteFrom(msg: { id: string; at: number; text: string; review?: MessageReview }, who: string): WritingNote | null {
+export function noteFrom(msg: { id: string; at: number; text: string; review?: MessageReview }, who: string, said = false): WritingNote | null {
   if (!reviewMatters(msg.text, msg.review)) return null;
-  return { id: msg.id, at: msg.at, who, text: msg.text, fixed: msg.review.fixed || msg.text, mistakes: msg.review.mistakes };
+  return { id: msg.id, at: msg.at, who, text: msg.text, fixed: msg.review.fixed || msg.text, mistakes: msg.review.mistakes, ...(said ? { said: true as const } : {}) };
 }
 
 export function withNote(n: WritingNotes, note: WritingNote): WritingNotes {

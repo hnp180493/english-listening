@@ -3354,6 +3354,8 @@ const city: Record<string, string> = {
   'Sửa xe ở gara': 'Repair the car at the garage',
   'Gara sửa xe': 'Repair garage',
   'Chơi ({})': 'Play ({0})',
+  'Nói chuyện tự do với {}': 'Talk freely with {0}',
+  'Nói tự do': 'Free talk',
 };
 
 export default city;

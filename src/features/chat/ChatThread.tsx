@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type
 import { ArrowLeft, BookHeart, Mic, SendHorizontal, SmilePlus, Square, Trash2, Volume2 } from 'lucide-react';
 import { Icon } from '../../components/Icon';
 import { isAiError, type AiErrorCode } from '../../core/ai';
-import { changedWords } from '../../core/chat/diff';
 import { reviewMatters } from '../../core/chat/notes';
 import { CHAT_UNUSABLE, sendChatMessage } from '../../core/chat/send';
 import type { Reaction } from '../../core/chat/reactions';
@@ -36,6 +35,7 @@ import { calmFace } from '../town/moodText';
 import { markThreadSeen } from '../../core/chat/pings';
 import { chatPhotosOn, takePhoto } from './takePhoto';
 import { canChatWith } from './access';
+import { FixList, FixWords } from './FixView';
 import MemoryView from './MemoryView';
 import { MyReaction, ReactionPicker, TheirReaction } from './Reactions';
 import { useSpeakIn } from './speakIn';
@@ -191,7 +191,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
     if (window.matchMedia?.('(pointer: fine)').matches) fieldRef.current?.focus({ preventScroll: true });
   }, []);
 
-  const send = (text: string) => {
+  const send = (text: string, again = false) => {
     const t = text.replace(/\s+/g, ' ').trim();
     if (!t || busy) return;
     mic.cancel();
@@ -207,7 +207,8 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
     const turn = { at, rhythm: prefersReducedMotion() ? AT_ONCE : rhythmOf(feeling.mood, feeling.strength) };
     setPending({ text: t, live: '', ...turn });
     setMended(null);
-    setDraft('');
+    // ("Thử lại": what was typed while waiting stays in the box)
+    if (!again) setDraft('');
     sendChatMessage(ctx, t, {
       ...(mendable(feeling) ? { upset: feeling } : {}),
       onReply: (live) => setPending((p) => (p && !p.error ? { ...p, live } : p)),
@@ -354,7 +355,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
             )}
             {pending.error ? (
               <div className="chat-error">
-                <AiErrorLine message={pending.error.message} code={pending.error.code} onRetry={() => send(pending.text)} />
+                <AiErrorLine message={pending.error.message} code={pending.error.code} onRetry={() => send(pending.text, true)} />
               </div>
             ) : pending.quiet ? (
               !pending.react && <p className="chat-seen">Đã xem</p>
@@ -602,7 +603,6 @@ function TypedText({ text, cps: pace, onTick, onDone }: { text: string; /** Char
 function MyBubble({ msg, name, open, dismissed, onToggle }: { msg: ChatMsg; name: string; open: boolean; dismissed: boolean; onToggle: () => void }) {
   const r = msg.review;
   const has = !dismissed && reviewMatters(msg.text, r);
-  const parts = useMemo(() => (has && r ? changedWords(msg.text, r.fixed) : []), [has, msg.text, r]);
   return (
     <div className={'chat-row is-me' + (msg.react?.r ? ' has-react' : '')}>
       <div className="chat-mine">
@@ -616,25 +616,8 @@ function MyBubble({ msg, name, open, dismissed, onToggle }: { msg: ChatMsg; name
         {has && open && r && (
           <div className="chat-fix">
             <p className="chat-fix-head">Câu tự nhiên hơn</p>
-            <p className="chat-fix-text" lang="en">
-              {parts.map((p, i) => (p.changed ? <strong key={i}>{p.text}</strong> : <span key={i}>{p.text}</span>))}
-            </p>
-            {r.mistakes.length > 0 && (
-              <ul className="chat-fix-list">
-                {r.mistakes.map((m, i) => (
-                  <li key={i}>
-                    <span lang="en">
-                      <s>{m.wrong}</s> → <b>{m.right}</b>
-                    </span>
-                    {m.why && (
-                      <span className="chat-fix-why">
-                        {m.why}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <FixWords text={msg.text} fixed={r.fixed} />
+            <FixList mistakes={r.mistakes} />
             <div className="chat-fix-foot">
               <span className="meta">AI phát hiện, có thể sai.</span>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => dismissWritingNote(msg.id)}>

@@ -120,6 +120,7 @@ const review: Record<string, string> = {
   'Viết lại câu của bạn': 'Rewrite your sentence',
   'Câu viết': 'Written sentence',
   'Bạn đã nhắn cho {}:': 'You texted {0}:',
+  'Bạn đã nói với {}:': 'You said to {0}:',
   'Bạn đã nhắn:': 'You texted:',
   'Viết lại cho đúng và tự nhiên hơn': 'Write it again, correct and more natural',
   'Chỗ cần sửa: {}': 'To fix: {0}',

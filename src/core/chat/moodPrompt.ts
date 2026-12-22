@@ -57,10 +57,16 @@ const BECAUSE: Readonly<Record<MoodWhy, string>> = {
   admin: 'of something that happened between you two',
 };
 
+/** What the texts, or a talk face to face, did: `here` how the two meet now, `place` where they talk face to face. */
+function overWords(m: PersonMood, here: 'text' | 'face', place: string): string {
+  if (m.said) return `of what {you} said to you ${place || 'face to face'}`;
+  return here === 'face' ? 'of what {you} wrote to you in a text' : BECAUSE.texts;
+}
+
 /** The feeling for the prompt (null: calm). `nameOf` gives the third person's name. */
-export function feelingOf(m: PersonMood, who: string, you: string, nameOf: (who: string) => string): Feeling | null {
+export function feelingOf(m: PersonMood, who: string, you: string, nameOf: (who: string) => string, here: 'text' | 'face' = 'text', place = ''): Feeling | null {
   if (!m.why || !m.strength) return null;
-  const because = BECAUSE[m.why]
+  const because = (m.why === 'texts' ? overWords(m, here, place) : BECAUSE[m.why])
     .replaceAll('{you}', you)
     .replaceAll('{other}', (m.other && nameOf(m.other)) || 'somebody else')
     .replaceAll('{days}', String(m.days ?? 'some'));
@@ -103,6 +109,22 @@ const TEXTS: Partial<Record<MoodKind, string>> = {
   love: 'Soft and close, sometimes shy. Often two or three short texts in a row (each on its own line).',
 };
 
+/** The same, standing in front of the learner (./face): one line said out loud. */
+const SAYS: Partial<Record<MoodKind, string>> = {
+  angry: 'Very short and flat ("Fine.", "Wow. Okay."). No sweet names, no question that keeps the talk going.',
+  hurt: 'Quiet and guarded: a few words, no jokes. What hurt shows between the words.',
+  sulking: 'Short and a bit petty or dry, not cruel. No teasing back.',
+  jealous: 'Cool, with a small sting about it ("How was she?"). Short.',
+  heartbroken: 'Slow and unsure, a few words. Never begging.',
+  sad: 'Low energy, a few words.',
+  worried: 'Careful, a little distracted.',
+  sorry: 'Careful and honest, a bit awkward.',
+  missing: 'Glad it is them. Say you missed them at most once, and never blame them for being away.',
+  happy: 'Quick and playful, teasing is fine.',
+  excited: 'Quick, a bit all over the place, still one or two sentences.',
+  love: 'Soft and close, sometimes shy.',
+};
+
 const TEMPER_LINE: Readonly<Record<Temper, string>> = {
   fiery: 'You are the kind who says it straight out when something is wrong, and it blows over once it was really talked about.',
   quiet: 'You are the kind who goes quiet when something is wrong: you do not shout, you pull back, and it takes you a while to say what it was.',
@@ -117,7 +139,7 @@ const CROSS: ReadonlySet<MoodKind> = new Set(['angry', 'hurt', 'sulking', 'jealo
  * which the model otherwise followed over it (owner 2026-12-19: Lily angry about the visit to the learner's home chatted
  * about Pip and her sandwich, then would not be hugged in town). Only when they are cross and answer a message.
  */
-export function feelingReminder(f: Feeling | undefined, you: string, answer: boolean): string[] {
+export function feelingReminder(f: Feeling | undefined, you: string, answer: boolean, face = false): string[] {
   if (!f || !answer || !(CROSS.has(f.mood) || f.mood === 'heartbroken')) return [];
   // strength 1 turns nobody away in town (a hug is taken, dates are open: docs/mood.md §5), and must not here
   if (f.cool) {
@@ -132,39 +154,41 @@ export function feelingReminder(f: Feeling | undefined, you: string, answer: boo
     return [
       '',
       'BEFORE YOU WRITE, REMEMBER HOW YOU FEEL:',
-      `- You are a little ${WORD[f.mood]}, because ${f.because}. It shows a bit in this text, no more: you are not cold and not cruel.`,
+      `- You are a little ${WORD[f.mood]}, because ${f.because}. It shows a bit in ${face ? 'what you say' : 'this text'}, no more: you are not cold and not cruel.`,
       `- It is small. You do not push ${you} away or keep your distance in town, and if they ask to meet you can say yes. Do not act as if nothing happened either.`,
     ];
   }
   return [
     '',
     'BEFORE YOU WRITE, REMEMBER HOW YOU FEEL (this goes before every "warm", "friendly" or "light" rule above):',
-    `- You are ${LEVEL[f.strength]} ${WORD[f.mood]}, because ${f.because}. It shows in this text: ${TEXTS[f.mood] ?? 'short, no warmth you do not feel.'}`,
+    `- You are ${LEVEL[f.strength]} ${WORD[f.mood]}, because ${f.because}. It shows in ${face ? 'what you say' : 'this text'}: ${(face ? SAYS : TEXTS)[f.mood] ?? 'short, no warmth you do not feel.'}`,
     `- Do not chat about your day, do not make plans or invite ${you} over as if nothing happened, no sweet words back, no jokes. A nice message from ${you} is not an apology.`,
     `- Until it is really made up (${f.mend ? "in this chat or " : ""}face to face in town) you keep your distance in town too: no hugs. Being in a relationship makes it hurt more, not less.`,
   ];
 }
 
 /** The block of the system prompt (none when calm). `answer`: they answer a message (else they write first). */
-export function feelingLines(f: Feeling | undefined, you: string, answer: boolean): string[] {
+export function feelingLines(f: Feeling | undefined, you: string, answer: boolean, face = false): string[] {
   if (!f) return [];
+  const looks = face ? 'How you sound now' : 'How your texts look now';
+  const style = (face ? SAYS : TEXTS)[f.mood];
   const cross = CROSS.has(f.mood);
   return [
     '',
     `HOW YOU FEEL ABOUT ${you.toUpperCase()} RIGHT NOW (true; it comes from what really happened, in town or in this chat):`,
-    `- You are ${LEVEL[f.strength]} ${WORD[f.mood]}, because ${f.because}. Start from there: it is in this text too, whatever they write about. Do not announce it and do not explain it unless they ask.`,
-    ...(f.cool ? ['- How your texts look now: a bit shorter and quieter than usual, still kind.'] : TEXTS[f.mood] ? [`- How your texts look now: ${TEXTS[f.mood]} This goes before the general style below.${answer ? '' : ' Now you send just ONE text, on one line.'}`] : []),
+    `- You are ${LEVEL[f.strength]} ${WORD[f.mood]}, because ${f.because}. Start from there: it is in ${face ? 'what you say now' : 'this text'} too, whatever they ${face ? 'talk' : 'write'} about. Do not announce it and do not explain it unless they ask.`,
+    ...(f.cool ? [`- ${looks}: a bit shorter and quieter than usual, still kind.`] : style ? [`- ${looks}: ${style} This goes before the general style below.${answer ? '' : ' Now you send just ONE text, on one line.'}`] : []),
     ...(cross || f.mood === 'heartbroken' ? [`- ${TEMPER_LINE[f.temper]}`] : []),
     // made up in town after a cold stretch of texts: the history above still reads hurt, the feeling is what is true
     // (owner, 2026-12-18: made up with Zoe in the street, her next text still said "I'm still hurt about last night")
-    ...(WARM_NOW.has(f.mood) ? [`- If your last texts above read cold or hurt, that is OVER: you two settled it in person since those texts were sent. Answer from how you feel NOW, warm, and do not bring the old quarrel back up on your own.`] : []),
+    ...(WARM_NOW.has(f.mood) && !face ? [`- If your last texts above read cold or hurt, that is OVER: you two settled it in person since those texts were sent. Answer from how you feel NOW, warm, and do not bring the old quarrel back up on your own.`] : []),
     ...(cross && answer
       ? [
           f.cool
             ? '- You are nearly over it. Seeing each other again and talking about it is what will settle it, not this chat, and you can say so. "forgive": "no".'
             : f.mend
             ? `- Making up: a bare "sorry", a joke, a sweet word or changing the subject does not undo it${f.strength >= 2 ? ', and you say so in a few words or just stay cold' : ''}. What helps is that they show they understand what they did and how it felt for you. Say "forgive": "yes" only when you really are okay again after this message; "a little" when it helped but you are still not over it; else "no". When they do get it, let it go for real and soften: no second trial.`
-            : '- This one is not mended by texting: it needs time, or talking face to face in town. You can be civil, and you can say that. "forgive": "no".',
+            : face ? '- This one is not mended by a few words here: it needs time, or a real talk about it. You can be civil, and you can say that. "forgive": "no".' : '- This one is not mended by texting: it needs time, or talking face to face in town. You can be civil, and you can say that. "forgive": "no".',
         ]
       : []),
     `- Whatever you feel: never insult them, never threaten anything, never hint at hurting yourself, never make them feel guilty for being away or for putting the phone down.`,

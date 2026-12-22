@@ -4,6 +4,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { box, loadChatThreads, useChatThreads } from '../chat/store';
 import { KEYS } from '../storage';
+import { talkMatters, textAnger } from '../chat/upset';
+import type { FaceMood } from './faceMood';
 import { addFriendPoints, friendHearts } from './friendship';
 import { loadTownLife, mendByWords, useTownLife } from './lifeStore';
 import { CALM_MOOD, moodCauses, personMood, type MoodCause, type MoodInput, type MoodKind, type PersonMood, type Strength } from './mood';
@@ -58,6 +60,12 @@ export function useMood(who: string): PersonMood {
 /** How a present was taken (the taste). */
 export function noteGift(who: string, taste: string, now: number = Date.now()): void {
   notes.write(withMoodNote(notes.load(), { kind: 'gift', who, at: now, o: taste }));
+}
+
+/** An answer given face to face (docs/chat.md §16): its face, when it hurt or while they are still cross (core/chat/upset). */
+export function noteTalk(who: string, face: FaceMood, now: number = Date.now()): void {
+  if (!talkMatters(face, textAnger(loadChatThreads(), who, now, notes.load()))) return;
+  notes.write(withMoodNote(notes.load(), { kind: 'talk', who, at: now, o: face }));
 }
 
 /**

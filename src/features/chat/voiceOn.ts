@@ -39,11 +39,23 @@ export function hearsNow(): Hears {
   return hearsFrom({ silent, ai: !!aiVoiceProvider(), supported: speechSynthesisSupported(), english: getEnglishVoices().length, waited });
 }
 
+/** The same of the browser's own voices only, for lines the paid AI voice must never say (./TalkPanel, docs/chat.md §16). */
+let browserSilent = false;
+export function markBrowserSilent(): void {
+  browserSilent = true;
+}
+export function browserHearsNow(): Hears {
+  return hearsFrom({ silent: browserSilent, ai: false, supported: speechSynthesisSupported(), english: getEnglishVoices().length, waited });
+}
+
 /** hearsNow, again when the voices have loaded, the settings change, or the wait for voices is over. */
-export function useHears(): Hears {
+export const useHears = (): Hears => useHearsOf(hearsNow);
+export const useBrowserHears = (): Hears => useHearsOf(browserHearsNow);
+
+function useHearsOf(read: () => Hears): Hears {
   useVoiceLabel();
   const [, again] = useState(0);
-  const now = hearsNow();
+  const now = read();
   useEffect(() => {
     if (now !== 'wait') return;
     const t = window.setTimeout(() => {

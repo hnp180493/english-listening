@@ -18,6 +18,9 @@ const set = (right: [string, string], lazy: [string, string], blame: [string, st
   { kind: 'blame', text: blame[0], vi: blame[1] },
 ];
 
+/** The set of `texts` that fits words said face to face too (docs/chat.md §16): none of its lines speaks of a text. */
+export const SAID_SET = 1;
+
 export const MAKE_UP: Readonly<Record<MakeUpTopic, readonly (readonly MakeUpOption[])[]>> = {
   texts: [
     set(

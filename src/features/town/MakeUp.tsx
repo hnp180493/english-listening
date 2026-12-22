@@ -10,7 +10,7 @@ import { nameOf } from '../../core/town/gossip';
 import { temperOf, type PersonMood } from '../../core/town/mood';
 import { cardMends, makeUpTopic } from '../../core/town/moodEffects';
 import { moodNow, noteSorry, useMood } from '../../core/town/moodStore';
-import { MAKE_UP, type MakeUpKind, type MakeUpOption } from '../../data/townMakeUp';
+import { MAKE_UP, SAID_SET, type MakeUpKind, type MakeUpOption } from '../../data/townMakeUp';
 import { tl, tr } from '../../i18n';
 import { meaningUnder } from '../../i18n/meaning';
 import { MoodIcon } from './MoodIcon';
@@ -61,7 +61,7 @@ export default function MakeUp({ who, onSaid }: MakeUpProps) {
   const [was] = useState<PersonMood>(() => moodNow(who));
   const name = nameOf(who) ?? '';
   const [round, setRound] = useState(0);
-  const [options, setOptions] = useState(() => draw(makeUpTopic(was), (was.other && nameOf(was.other)) || 'them'));
+  const [options, setOptions] = useState(() => draw(makeUpTopic(was), (was.other && nameOf(was.other)) || 'them', was.said ? SAID_SET : undefined));
   const [picked, setPicked] = useState<{ o: MakeUpOption; done: boolean } | null>(null);
   const rounds = was.strength >= 3 ? 2 : 1;
 

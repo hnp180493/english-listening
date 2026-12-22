@@ -115,7 +115,7 @@ export default function WriteItem({ item, state, graded, onGraded, onNext, onSki
 
   return (
     <article className="card rev-write" aria-label="Viết lại câu của bạn">
-      <p className="rev-write-from meta">{to ? tl`Bạn đã nhắn cho ${to}:` : 'Bạn đã nhắn:'}</p>
+      <p className="rev-write-from meta">{to ? (note.said ? tl`Bạn đã nói với ${to}:` : tl`Bạn đã nhắn cho ${to}:`) : 'Bạn đã nhắn:'}</p>
       <blockquote className="rev-write-orig" lang="en">
         {note.text}
       </blockquote>

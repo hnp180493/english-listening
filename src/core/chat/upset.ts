@@ -3,7 +3,7 @@
 // done with this conversation" on the phone and chatted happily on the bench a minute later. Read by core/town/mood. Pure.
 
 import { notesOf, type MoodNotes } from '../town/moodNotes';
-import type { FaceMood } from '../town/faceMood';
+import { isFaceMood, type FaceMood } from '../town/faceMood';
 import { threadOf } from './threads';
 import type { ChatMsg, ChatThreads } from './types';
 
@@ -45,6 +45,8 @@ export interface TextAnger {
   at: number;
   /** The face of the newest angry reply. */
   face: FaceMood;
+  /** That reply was given face to face (docs/chat.md §16). */
+  said?: true;
 }
 
 export const NO_ANGER: TextAnger = { strength: 0, since: 0, at: 0, face: 'neutral' };
@@ -55,8 +57,10 @@ export const NO_ANGER: TextAnger = { strength: 0, since: 0, at: 0, face: 'neutra
  * off and never ends it. A single sad reply is no anger.
  */
 export function textAnger(threads: ChatThreads, who: string, now: number, notes?: MoodNotes): TextAnger {
-  const turns = theirTurns(threadOf(threads, who).msgs, now - TEXT_UPSET_MS, now).map((t) => ({ ...t, note: '' }));
-  const made = notes ? notesOf(notes, who, now).filter((n) => n.kind === 'sorry' || n.kind === 'gift').map((n) => ({ at: n.at, mood: 'neutral' as FaceMood, note: `${n.kind}:${n.o}` })) : [];
+  const turns = theirTurns(threadOf(threads, who).msgs, now - TEXT_UPSET_MS, now).map((t) => ({ ...t, note: '', said: false }));
+  // (answers given face to face: only their faces are kept, core/town/moodNotes 'talk')
+  if (notes) for (const n of notesOf(notes, who, now)) if (n.kind === 'talk' && n.at > now - TEXT_UPSET_MS && isFaceMood(n.o)) turns.push({ at: n.at, mood: n.o, note: '', said: true });
+  const made = notes ? notesOf(notes, who, now).filter((n) => n.kind === 'sorry' || n.kind === 'gift').map((n) => ({ at: n.at, mood: 'neutral' as FaceMood, note: `${n.kind}:${n.o}`, said: false })) : [];
   let sum = 0;
   let plain = 0;
   let strong = false;
@@ -81,7 +85,7 @@ export function textAnger(threads: ChatThreads, who: string, now: number, notes?
       sum = Math.min(6, sum + w);
       strong ||= STRONG.has(t.mood);
       plain = 0;
-      a = { strength: 0, since: a.since || t.at, at: t.at, face: t.mood };
+      a = { strength: 0, since: a.since || t.at, at: t.at, face: t.mood, ...(t.said ? { said: true as const } : {}) };
     } else if (t.mood === 'sorry') end();
     else if (WARM_FACES.has(t.mood) || ++plain >= CALM) {
       if (sum >= SERIOUS && strong) {
@@ -110,3 +114,9 @@ export function coldTrail(msgs: readonly ChatMsg[], now: number): boolean {
 export function textUpset(threads: ChatThreads, who: string, now: number, notes?: MoodNotes): boolean {
   return textAnger(threads, who, now, notes).strength >= 2;
 }
+
+/**
+ * Whether an answer given face to face leaves something to remember (core/town/moodNotes 'talk'): it was hurt or cross, or they
+ * were cross and this one tells how it goes on. A calm talk leaves nothing.
+ */
+export const talkMatters = (face: FaceMood, before: TextAnger): boolean => (WEIGHT[face] ?? 0) >= 2 || before.strength > 0;

@@ -966,6 +966,7 @@ const page: Record<string, string> = {
   'bạn quen cả người khác': 'you are seeing someone else too',
   'biết mình không phải người duy nhất': 'not the only one, and knows it',
   'mấy tin nhắn vừa rồi': 'those last texts',
+  'mấy câu bạn vừa nói': 'what you just said',
   'bạn đã nói lời chia tay': 'you ended it',
   'hai người đã chia tay': 'you two broke up',
   'dạo này hai người ít nói chuyện': 'you two haven’t talked much lately',

@@ -77,6 +77,19 @@ const chat: Record<string, string> = {
   '{} đang ghi âm': '{0} is recording',
   'Nghe tin thoại của {}': 'Play {0}\'s voice message',
   'Máy này không phát được tiếng, nên hiện chữ luôn.': 'No sound could be played here, so the text is shown.',
+  'Xem lại cuộc nói chuyện': 'Looking back at the talk',
+  'Những câu bạn vừa nói mà AI thấy có thể tự nhiên hơn. AI có thể sai.': 'Lines of yours the AI thinks could sound more natural. The AI can be wrong.',
+  'Không còn câu nào để xem lại.': 'Nothing left to look back at.',
+  '{} đang nghĩ': '{0} is thinking',
+  'Trình duyệt này không đọc được tiếng Anh, nên hiện chữ luôn.': 'This browser can\'t speak English, so the text is shown right away.',
+  'Mở lời với {} bằng tiếng Anh, chuyện gì cũng được. Gõ, hoặc bấm micro rồi nói; đọc lại rồi hãy gửi.': 'Say something to {0} in English, about anything. Type it, or tap the mic and speak; read it over before you send it.',
+  'Mở lời với {} bằng tiếng Anh, chuyện gì cũng được.': 'Say something to {0} in English, about anything.',
+  'Bằng tiếng Anh…': 'In English…',
+  'Câu này không phát ra tiếng, nên hiện chữ. Bấm Nghe lại để thử lần nữa.': 'This line made no sound, so the text is shown. Press Listen again to try once more.',
+  'Câu bạn nói với {}': 'What you say to {0}',
+  'Nói chuyện kiểu này để làm gì?': 'What is this kind of talk for?',
+  'Để tập nghĩ và trả lời bằng tiếng Anh. {} trả lời qua AI bằng key của bạn, mỗi lần gửi là một lượt gọi. Đóng bảng là cuộc nói chuyện mất, chỉ còn điều {} nhớ về bạn và những câu bạn nói chưa đúng.': 'To practise thinking and answering in English. {0} answers through the AI with your key, one request each time you send. Close the panel and the talk is gone; only what {1} remembers about you and the lines you got wrong are kept.',
+  'Đây không phải bài luyện nghe nối âm: giọng trình duyệt đọc rõ từng từ hơn người thật. Micro nhận ra chữ cũng không có nghĩa là bạn phát âm đúng.': 'This is not practice for hearing connected speech: the browser\'s voice says each word more clearly than a real person does. And the mic getting your words does not mean your pronunciation is right.',
 };
 
 export default chat;

@@ -13,7 +13,7 @@
 import TownToast from '../TownToast';
 import { blockingOpen, isTypingTarget } from '../stageKeys';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Sparkles, BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, Minimize2, Users, Video, X } from 'lucide-react';
+import { Sparkles, BookOpen, Briefcase, BusFront, CalendarDays, CircleHelp, Ear, FileText, Footprints, Gift, Heart, Maximize2, MessageCircle, MessagesSquare, Minimize2, Users, Video, X } from 'lucide-react';
 import { Icon } from '../../../components/Icon';
 import PageHeader from '../../../components/PageHeader';
 import ShortcutsHelp from '../../../components/ShortcutsHelp';
@@ -69,8 +69,10 @@ import { useTownUi } from '../townUi';
 import { useTownGrow } from '../growUi';
 import { useAiStatus } from '../../../core/ai';
 import { anyPing, useChatPings, usePartnerTextRunner } from '../../chat/pings';
+import { faceTalk } from '../../chat/partnerTexts';
 import { chatName } from '../../chat/context';
-import { chatPeople } from '../../chat/access';
+import { canTalkWith, chatPeople, TALKERS } from '../../chat/access';
+import type { TalkPanelHandle } from '../../chat/TalkPanel';
 import SkyChip from '../SkyChip';
 import { eventToday } from './cityEvents';
 import QuestTracker from '../QuestTracker';
@@ -133,6 +135,8 @@ import './city.css';
 const CityScenePanel = lazy(() => import('./CityScenePanel'));
 const CityPeople = lazy(() => import('./CityPeople'));
 const CityToday = lazy(() => import('./CityToday'));
+/** Talking freely with somebody of Westbay (docs/chat.md §16). */
+const TalkPanel = lazy(() => import('../../chat/TalkPanel'));
 const CityEventPanel = lazy(() => import('./CityEventPanel'));
 const ShiftPanel = lazy(() => import('./ShiftPanel'));
 const TaxiPanel = lazy(() => import('./TaxiPanel'));
@@ -158,6 +162,7 @@ const nameOf = (id: string): string => cityPerson(id)?.name ?? townPlace(id)?.re
 
 type Sheet =
   | { kind: 'scene'; key: number; at: string; scene: CityScene; again: boolean; outing?: boolean; kicker?: string; hospital?: string }
+  | { kind: 'talk'; key: number; id: string }
   | { kind: 'thing'; key: number; id: ActivitySpotId }
   | { kind: 'people'; key: number }
   | { kind: 'act'; key: number; id: CityPlayId; focus: string | null }
@@ -316,7 +321,7 @@ export default function CityPage() {
   // ── a scene with somebody ──
   const closeSheet = useCallback(() => {
     setSheet((s) => {
-      if (s?.kind === 'scene' || s?.kind === 'event') {
+      if (s?.kind === 'scene' || s?.kind === 'event' || s?.kind === 'talk') {
         stage.current?.endListen();
         stage.current?.endTalk();
       }
@@ -382,6 +387,29 @@ export default function CityPage() {
     },
     [sheet, here, scenes],
   );
+
+  // talking freely, face to face (docs/chat.md §16): in front of their own place, as a scene is
+  const talkPanel = useRef<TalkPanelHandle>(null);
+  const startTalk = useCallback(
+    (id: string) => {
+      if (sheet || !canTalkWith(id, loadTownCity().heard, aiReady)) return;
+      const opens = ADMIN ? null : opensAt(id, skyNow().hour);
+      if (opens !== null) {
+        setToast(tl`${nameOf(id)} đang đóng cửa. Mở lúc ${hourLabel(opens)}.`);
+        return;
+      }
+      const key = ++keys.current;
+      setWelcome(false);
+      setSheet({ kind: 'talk', key, id });
+      const staged = stage.current?.talkAt(id as PlaceId, { kind: 'outside', at: id as PlaceId }, {}, () => setArrived(key));
+      if (!staged) setArrived(key);
+    },
+    [sheet, aiReady],
+  );
+  // nobody texts by themselves meanwhile
+  const talkingTo = sheet?.kind === 'talk' ? sheet.id : null;
+  useEffect(() => (talkingTo ? faceTalk(talkingTo) : undefined), [talkingTo]);
+  const endTalkStage = useCallback(() => stage.current?.endTalk(), []);
 
   // an outing with the one the learner is with (docs/town.md §20): at the host's place, the partner beside them
   const kid = kidsOf(life)[0]?.kid ?? null;
@@ -856,10 +884,12 @@ export default function CityPage() {
   const shownSheet = ready || flat ? sheet : null;
   const sceneUp = shownSheet?.kind === 'scene' && (arrived === shownSheet.key || flat) ? shownSheet : null;
   const eventUp = shownSheet?.kind === 'event' && (arrived === shownSheet.key || flat) ? shownSheet : null;
+  const talkUp = shownSheet?.kind === 'talk' && (arrived === shownSheet.key || flat) ? shownSheet : null;
   // rain/thunder out while a scene / job / outing listens
   const listening =
     !!sceneUp ||
     !!eventUp ||
+    !!talkUp ||
     shownSheet?.kind === 'thing' ||
     shownSheet?.kind === 'dispatch' ||
     shownSheet?.kind === 'shift' ||
@@ -919,7 +949,7 @@ export default function CityPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [cinema]);
-  const insets = useStageInsets(stageBox, `${shownSheet?.key ?? '-'}|${sceneUp ? 's' : '-'}|${full.full ? 'f' : '-'}|${prompt ? 'p' : '-'}|${welcome ? 'w' : '-'}`);
+  const insets = useStageInsets(stageBox, `${shownSheet?.key ?? '-'}|${sceneUp || talkUp ? 's' : '-'}|${full.full ? 'f' : '-'}|${prompt ? 'p' : '-'}|${welcome ? 'w' : '-'}`);
   const [narrow] = useState(narrowStage);
   const showPrompt = (ready || flat) && !sheet && !map && !!prompt && !streetStop;
 
@@ -984,7 +1014,7 @@ export default function CityPage() {
         full={full.full}
         cinema={cinema}
         paused={stageHeld({ ready, talk: job.sheet, map: !!map, other: !!streetStop, panel: sheet ? { listen: sheet.kind === 'thing', focus: sheet.kind === 'thing' ? sheet.id : null } : null })}
-        className={[sceneUp ? 'is-talking' : shownSheet ? 'is-building' : '', full.full ? 'is-full' : ''].filter(Boolean).join(' ') || undefined}
+        className={[sceneUp || talkUp ? 'is-talking' : shownSheet ? 'is-building' : '', full.full ? 'is-full' : ''].filter(Boolean).join(' ') || undefined}
         label={flat ? 'Westbay' : 'Thành phố Westbay nhìn từ trên cao. Dùng danh sách nút ngay sau đây để tới gặp từng người.'}
         loading="Đang dựng thành phố…"
       >
@@ -1007,6 +1037,13 @@ export default function CityPage() {
                     </li>
                   ) : null;
                 })}
+                {TALKERS.filter((id) => canTalkWith(id, city.heard, aiReady)).map((id) => (
+                  <li key={`talk-${id}`}>
+                    <button type="button" className="btn btn-ghost" onClick={() => startTalk(id)}>
+                      {tl`Nói chuyện tự do với ${nameOf(id)}`}
+                    </button>
+                  </li>
+                ))}
                 {officeOpen && (
                   <li>
                     <button type="button" className="btn btn-ghost" onClick={() => setSheet({ kind: 'hideout', key: ++keys.current })}>
@@ -1199,6 +1236,12 @@ export default function CityPage() {
               <Icon icon={prompt.icon} size={18} />
               {prompt.text}
             </button>
+            {nearId && !job.active && canTalkWith(nearId, city.heard, aiReady) && (
+              <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => startTalk(nearId)} aria-label={tl`Nói chuyện tự do với ${nameOf(nearId)}`} title={tl`Nói chuyện tự do với ${nameOf(nearId)}`}>
+                <Icon icon={MessagesSquare} size={18} />
+                <span className="town-prompt-gift-label">Nói tự do</span>
+              </button>
+            )}
             {nearShift && (
               <button type="button" className="btn btn-lg town-prompt-gift" onClick={() => !sheet && setSheet({ kind: 'shift', key: ++keys.current, id: nearShift.id })} aria-label={tl`Vào ca: ${nearShift.name}`}>
                 <Icon icon={Briefcase} size={18} />
@@ -1294,6 +1337,19 @@ export default function CityPage() {
                 }
               />
               )}
+            </Suspense>
+          </CitySheet>
+        )}
+        {talkUp && (
+          <CitySheet
+            title={tl`Nói chuyện với ${nameOf(talkUp.id)}`}
+            onClose={() => {
+              if (!talkPanel.current?.leave()) closeSheet();
+            }}
+            free
+          >
+            <Suspense fallback={<p className="town-build-hint">Đang mở…</p>}>
+              <TalkPanel key={talkUp.key} who={talkUp.id} onSpeaking={setSpeaking} onEnd={endTalkStage} onClose={closeSheet} ref={talkPanel} />
             </Suspense>
           </CitySheet>
         )}
@@ -1453,9 +1509,10 @@ function CityActSheet({ sheet, sound, onReward, onClose, onOpen }: { sheet: { ke
 /**
  * A sheet over the stage (a side sheet on a wide stage, a bottom sheet on a phone): the town's build sheet's frame.
  * `floating`: the city goes on under it (the vehicle's radio: ../scenes/rideRadio.ts), so it does not take the keyboard
- * from the stage (`data-floating`, ../stageKeys BLOCKING).
+ * from the stage (`data-floating`, ../stageKeys BLOCKING). `free`: a free talk, as tall as what it holds on a phone, so the
+ * person stays in sight above it (../../chat/talk.css).
  */
-function CitySheet({ title, onClose, talk = false, floating = false, widen = false, children }: { title: string; onClose: () => void; talk?: boolean; floating?: boolean; widen?: boolean; children: React.ReactNode }) {
+function CitySheet({ title, onClose, talk = false, free = false, floating = false, widen = false, children }: { title: string; onClose: () => void; talk?: boolean; free?: boolean; floating?: boolean; widen?: boolean; children: React.ReactNode }) {
   const wide = useTownUi().chatWide && widen;
   const boxRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -1463,7 +1520,7 @@ function CitySheet({ title, onClose, talk = false, floating = false, widen = fal
   }, []);
   usePanelKeys(boxRef, onClose);
   return (
-    <aside ref={boxRef} className={'town-build town-activity-sheet' + (talk ? ' city-scene-sheet' : '') + (widen ? ' is-chat' : '') + (wide ? ' is-wide' : '')} role="dialog" data-floating={floating || undefined} data-side-panel={floating || undefined} aria-label={title} tabIndex={-1}>
+    <aside ref={boxRef} className={'town-build town-activity-sheet' + (talk ? ' city-scene-sheet' : '') + (free ? ' city-talk-sheet' : '') + (widen ? ' is-chat' : '') + (wide ? ' is-wide' : '')} role="dialog" data-floating={floating || undefined} data-side-panel={floating || undefined} aria-label={title} tabIndex={-1}>
       <header className="town-build-head">
         <h2 className="town-build-title">{title}</h2>
         {widen && <SheetWideButton />}

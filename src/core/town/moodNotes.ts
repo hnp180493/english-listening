@@ -1,19 +1,19 @@
 // KEYS.townMood ("town-mood", synced): the few things a mood needs that nothing else records (docs/mood.md §1): an apology
-// made outside the scenes of married life (a text, the card in the street), how a present was taken, and the admin
-// sandbox's "set". Everything else a mood comes from is read where it already is (./mood). Pure: parse, merge, add.
+// made outside the scenes of married life (a text, the card in the street), how a present was taken, the face of an answer
+// given face to face (docs/chat.md §16: that talk itself is stored nowhere), and the admin sandbox's "set". Everything else a mood comes from is read where it already is (./mood). Pure: parse, merge, add.
 //
 // Merge: a union by id (the id is made of the content, so one note written on two machines is one), the newest
 // MAX_NOTES by time then id: commutative, idempotent, associative.
 
-export type MoodNoteKind = 'sorry' | 'gift' | 'set';
-const KINDS: ReadonlySet<string> = new Set(['sorry', 'gift', 'set']);
+export type MoodNoteKind = 'sorry' | 'gift' | 'talk' | 'set';
+const KINDS: ReadonlySet<string> = new Set(['sorry', 'gift', 'talk', 'set']);
 
 export interface MoodNote {
   kind: MoodNoteKind;
   /** A place id or a Westbay person's id. */
   who: string;
   at: number;
-  /** sorry: 'ok' (made up) | 'soft' (heard, not enough); gift: the taste; set: '<mood>:<strength>' ('off' ends it). */
+  /** sorry: 'ok' (made up) | 'soft' (heard, not enough); gift: the taste; talk: the face; set: '<mood>:<strength>' ('off' ends it). */
   o: string;
 }
 

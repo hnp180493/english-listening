@@ -32,12 +32,13 @@ shows the one line pointing to Cài đặt AI.
 
 ## 2. One streamed request per message (`core/chat/send.ts`)
 
-Each "Gửi" is ONE call: `aiStream` (core/ai, every provider), `retries: 0`, no repair round. The model writes its
-text message first, then a line `@@REVIEW@@` (`REVIEW_MARK`), then one JSON object with the mood and the review. The
-message shows as it arrives (`visibleReply` hides a half-written mark or a JSON begun without it); typing dots until
-the first word. The bubble types the text out at a reading pace (`TypedText`: 45 characters a second, faster when it
+Each "Gửi" is ONE call: `aiStream` (core/ai, every provider), `retries: 0`, no repair round. The whole answer is one JSON
+object in the provider's JSON mode (`CHAT_SCHEMA`, since 2026-12-15; before that free text, a line `@@REVIEW@@` and a JSON,
+still read when a server ignores the JSON mode): `reaction`, `reply`, `mood`, `forgive`, `review`, `memory`, `photo`, in that
+order, so the message streams first and shows as it arrives (`streamedReply`); typing dots until the first word.
+The bubble types the text out at a reading pace (`TypedText`: 45 characters a second, faster when it
 falls far behind; owner, 2026-12-06: "chữ hiện dần cho dễ thấy"), since Gemini sends a short reply in one or two
-pieces; purely the display, shown at once under reduced motion (Windows "Show animations" off). When the stream ends `splitTurn` parses the tail: missing or broken, the reply is kept and the review
+pieces; purely the display, shown at once under reduced motion (Windows "Show animations" off). When the stream ends `splitTurn` reads the rest: missing or broken, the reply is kept and the review
 dropped quietly (no second request). No message at all is an error with "Thử lại" (the learner's click), and nothing
 is stored; so is a stream that breaks midway. Nothing runs on a timer or in a loop; nothing is
 prefetched. While a reply is pending the send button is off.
@@ -78,11 +79,10 @@ The model gets (`core/chat/prompt.ts chatSystem`, English):
   never fix correct English on a guess at what they meant (below), `why` one short line in the interface
   language (Vietnamese, English in English mode), `fixed` = the whole message as a person would text it.
 
-The conversation sent is the last `WINDOW_MSGS` (16) messages, each clipped to 400 characters, roles alternating and
+The conversation sent is the last `WINDOW_MSGS` (24) messages, each clipped to 400 characters, roles alternating and
 starting with the learner; the new message is capped at `MESSAGE_MAX` (300) characters.
 
-The tail: `{ mood, review: { mistakes: [{ wrong, right, cat, kind, why }], fixed } }` (described in the prompt, no
-provider JSON mode: it would forbid the plain text before it). `mood` is
+After the reply: `{ mood, forgive, review: { mistakes: [{ wrong, right, cat, kind, why }], fixed }, memory, photo }`. `mood` is
 one of the portraits' own faces (`features/town/portraitSheet PortraitMood`): the chat adds no mood type. `cat` is one
 of `MISTAKE_CATS`: tense, agreement, article, plural, preposition, word-choice, word-order, missing-word, spelling,
 naturalness, grammar.
@@ -205,7 +205,7 @@ tâm sự đã đời rồi lúc sau nó quên hết". Before, only the last mes
   summary; the later `cleared` drops everything older. No cap inside the merge (it would break its laws); every local
   write keeps at most `MEMORY_MAX` (30) live notes, the least important then the oldest dropped first, and the newest
   60 tombstones.
-- **No extra request.** The tail JSON after `@@REVIEW@@` gains `"memory": { "notes": [...], "summary": "..." }`: 0–2
+- **No extra request.** The answer's JSON gains `"memory": { "notes": [...], "summary": "..." }`: 0–2
   notes per answer (`MEMORY_OPS_MAX`), only from what the learner said, never guessed; a note with the `ref` of a note
   it was shown (`#2`) updates it in place (exam done → "passed IELTS 6.5, happy"; id and first time kept), without a
   ref it is new. A missing or broken memory part changes nothing.
@@ -536,3 +536,50 @@ nothing.
 **Not recorded:** nothing goes to the stats or the report. **Not tried:** a real model (how often it declines, whether it really
 writes spoken English), a real phone's voices, the audio unlock on iOS, the paid voice. Checked with a local fake AI
 (`scripts/mood-stories.mjs <folder> --only voice-phone,voice-desktop,voice-off,voice-guard`).
+
+## 16. Nói chuyện trực tiếp: talking face to face (2026-12-22)
+
+Plan approved by the owner: `docs/drafts/westbay-free-talk-plan.md`, step 1. At Tess's coffee cart in Westbay, "Nói tự do" beside
+the usual button opens "Nói chuyện với Tess": type or speak anything in English, she answers through the AI, aloud. The same
+engine as Nhắn tin, with two seams:
+
+- **The medium** (`ChatContext.medium: 'face'`, `place`; `core/chat/face.ts`): the prompt says they stand at the place talking, one
+  or two short spoken sentences on one line, no emoji, reaction, photo, voice message or silence. Persona, mood, memory, facts,
+  the review and the JSON shape are the same; the prompt of a text is what it was. `faceWords` takes out of an answer what
+  cannot be said (emoji, *stage directions*).
+- **Where the turns are kept** (`core/chat/turns.ts TurnStore`): Nhắn tin gives `chat-threads`, a talk gives `heldTurns()`: memory only,
+  the last 24 as context, gone when the panel closes. Written as from a text: `chat-memory`, `writing-notes`, the `write:` cards.
+
+**Who** (`features/chat/access.ts canTalkWith`): a text AI is set up, the person has a place in `TALK_PLACES`, and their first scene
+(`ct-<id>-1`) was heard to the end. Hearts do not matter, and `canChatWith` is unchanged. A second person is a line in `TALK_PLACES`
+and a brief in `personas.ts`. Tess's brief follows her two scenes and her route (`reached` now also knows the Westbay scenes
+heard); she has it when she texts too. A stage about a shared home is told only `while: 'married'` (a scene stays played after a
+break-up, so an ex would hear it for ever). Without an AI nothing of this shows anywhere.
+
+**The panel** (`features/chat/TalkPanel.tsx`, its steps in `talk.ts`): only the last exchange. Her answer is spoken as soon as the
+stream has closed it (`onSaid`), before the review has come; its words wait behind "Hiện chữ", and each new answer is hidden
+again. The mic only fills the box. One "Gửi" = one request; nothing runs by itself; an answer that arrives while the page is
+hidden is not spoken. X, Esc or leaving the page stops the voice and lets her go. "Thử lại" keeps what was typed meanwhile. Esc in the box with a
+line half written only leaves the box. After a goodbye there is a "Kết thúc" button; nothing closes by itself. On a phone the sheet is as tall as what it
+holds, so the two stand in sight above it; "Xem lại" may fill the stage. While a talk is open nobody texts by themselves
+(`partnerTexts.ts faceTalk`): a due text waits, and the person just talked with waits as after a chat.
+
+**The voice is the browser's, always** (`browserOnly`), even with the paid AI voice chosen: every answer is new, and a free key makes
+ten clips a day. A line that makes no sound (an online voice whose server did not answer) shows its words and keeps "Nghe lại";
+two in a row count as no voice until the page is loaded again. A browser with no English voice shows the words at once and never asks `core/tts`, whose `browserOnly` falls back
+to the AI voice there. So this is practice in speaking and answering, not in hearing connected speech; the panel's closed
+explainer says so, and that being understood by the mic does not mean good pronunciation.
+
+**Closing** shows "Xem lại cuộc nói chuyện" when a line of this talk got a correction (each with its fix and reason, "Bỏ lỗi này" as in
+the chat); otherwise it just closes. No score. A turn still on its way (`talkAsk.ts`): before the first word of the answer
+has come it is given up and leaves nothing; after it (it is paid for) it finishes unseen and leaves the memory, the note and
+the mood; its line joins "Xem lại" when that is open. Closing never makes a request.
+
+**No xu, no friendship points.** The mood does change: a talk has no thread to read it from, so an answer that shows her hurt or
+cross leaves a note of kind `talk` in `town-mood` (`noteTalk`; no new key), read together with the anger of the texts
+(`core/chat/upset.ts`), and an apology works as in Nhắn tin. The mood says whether it was said or texted (`PersonMood.said`),
+and so do the prompt, the town's reason, the words of making up (`townMakeUp.ts SAID_SET`) and the Ôn tập card (`WritingNote.said`).
+
+**Not tried:** a real model (does she keep to one or two sentences, how long until she speaks), the mic with a Vietnamese accent,
+a real phone (iOS may refuse a voice that starts after the wait), how it sounds. Checked only with a local fake AI in headless
+Edge: `node scripts/talk-run.mjs <folder>` (pictures; `--flags early,partner,flat,noai`).

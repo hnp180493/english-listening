@@ -6,7 +6,9 @@
 import { feelingOf } from '../../core/chat/moodPrompt';
 import { coldTrail } from '../../core/chat/upset';
 import type { ChatContext, ChatRelation } from '../../core/chat/prompt';
+import type { TownCity } from '../../core/town/city';
 import { CITY_PEOPLE, cityPerson } from '../../core/town/cityPeople';
+import { loadTownCity } from '../../core/town/cityStore';
 import { clockMinutes, GAME_DAY_MS } from '../../core/town/clockMath';
 import { gameNow } from '../../core/town/gameClock';
 import { befriendable, friendView } from '../../core/town/friendship';
@@ -17,6 +19,7 @@ import { residentArc } from '../../data/stories';
 import { suitorOf } from '../../data/romance';
 import { suitorScenes, type RomanceScene } from '../../core/town/romanceTypes';
 import { TOWN_PLACES, townPlace } from '../../data/town';
+import { talkPlace } from './access';
 import { PERSONAS, type PersonaStage } from './personas';
 import { breakupNote, lastBreakup } from '../../core/town/breakup';
 import { liveMaxClock } from '../../core/town/maxClock';
@@ -165,8 +168,12 @@ export function scenePlayed(life: TownLife, who: string, sceneId: string): boole
   return Object.values(life.events).some((e) => (e.kind as string) === 'scene' && e.who === who && e.o === sceneId);
 }
 
-/** Whether the learner has reached a point of their story with `who`: an episode heard to the end, or a route scene played. */
-export function reached(progress: TownProgress, life: TownLife, who: string, id: string): boolean {
+/** The Westbay scenes heard to the end ('ct-tess-2'), by id. */
+export type HeardInCity = TownCity['heard'];
+
+/** Whether the learner has reached a point of their story with `who`: an episode or a Westbay scene heard to the end, or a route scene played. */
+export function reached(progress: TownProgress, life: TownLife, who: string, id: string, heard: HeardInCity = {}): boolean {
+  if (Object.hasOwn(heard, id)) return true;
   // (a scene of somebody else's route counts for whoever it touched: Max is told of Zoe's confession)
   const of = id.split('-')[0];
   return isEpisodeFinished(episodeProgress(progress, id)) || scenePlayed(life, suitorOf(of) ? of : who, id);
@@ -199,16 +206,18 @@ export function sharedMoments(life: TownLife, who: string): string[] {
   return told.map(text);
 }
 
-/** The facts that hold now (./personas stages): each stage whose `from` was reached and whose `until` was not, its `if` / `unless` flags as the route remembers. */
-export function stageFacts(stages: readonly PersonaStage[] | undefined, progress: TownProgress, life: TownLife, who: string): string[] {
-  const at = (id: string) => reached(progress, life, who, id);
+/** The facts that hold now (./personas stages): each stage whose `from` was reached and whose `until` was not, its `if` / `unless` flags as the route remembers, its `while` as the two are now. */
+export function stageFacts(stages: readonly PersonaStage[] | undefined, progress: TownProgress, life: TownLife, who: string, heard: HeardInCity = {}, now: number = Date.now()): string[] {
+  const relation = relationOf(unionWith(life, who, now));
+  const holds = (s: PersonaStage) => !s.while || relation === 'married' || (s.while === 'together' && (relation === 'dating' || relation === 'engaged'));
+  const at = (id: string) => reached(progress, life, who, id, heard);
   const memories = new Map<string, ReadonlySet<string>>();
   const has = (flag: string) => {
     const of = suitorOf(flag.split('-')[0]) ? flag.split('-')[0] : who;
     if (!memories.has(of)) memories.set(of, sceneMemory(life, of, Date.now()).flags);
     return memories.get(of)!.has(flag);
   };
-  return (stages ?? []).filter((s) => (!s.from || at(s.from)) && (!s.until || !at(s.until)) && (!s.if || has(s.if)) && (!s.unless || !has(s.unless))).map((s) => s.text);
+  return (stages ?? []).filter((s) => (!s.from || at(s.from)) && (!s.until || !at(s.until)) && (!s.if || has(s.if)) && (!s.unless || !has(s.unless)) && holds(s)).map((s) => s.text);
 }
 
 /** Everyone else in the town and Westbay, "Name (place or job)" (Vietnamese notes, as the persona's ties are). */
@@ -300,17 +309,26 @@ export interface ContextEnv {
   clock: MaxClock;
   threads: ChatThreads;
   notes: MoodNotes;
+  /** The Westbay scenes heard. */
+  heard?: HeardInCity;
+}
+
+/** How the learner and the person meet: by text (the default), or face to face at a place (docs/chat.md §16). */
+export interface Meeting {
+  medium: 'face';
+  place: string;
 }
 
 /** Everything the model hears about `who` (null: nobody the learner can text). */
-export function buildChatContext(who: string, progress: TownProgress, life: TownLife, now: number, env?: ContextEnv): ChatContext | null {
+export function buildChatContext(who: string, progress: TownProgress, life: TownLife, now: number, env?: ContextEnv, meeting?: Meeting): ChatContext | null {
   const name = chatName(who);
   if (!name) return null;
   const city = townPlace(who) ? undefined : cityPerson(who);
   const brief = PERSONAS[who];
-  const base = brief?.persona ?? (city ? `${city.name}, who lives in Westbay, the city near the town. Job and ties (notes in Vietnamese): ${city.role}. ${city.tie} Friendly, natural, texts casually.` : `${name}, a resident of the town.`);
+  const base = brief?.persona ?? (city ? `${city.name}, who lives in Westbay, the city near the town. Job and ties (notes in Vietnamese): ${city.role}. ${city.tie} Friendly, natural${meeting ? '' : ', texts casually'}.` : `${name}, a resident of the town.`);
   // only what the learner has reached (./personas stages: episodes heard, route scenes played): a sentence each
-  const persona = [base, ...stageFacts(brief?.stages, progress, life, who)].join(' ');
+  const stages = stageFacts(brief?.stages, progress, life, who, env ? env.heard : loadTownCity().heard, now);
+  const persona = [base, ...(brief?.texts && !meeting ? [brief.texts] : []), ...stages].join(' ');
   const union = unionWith(life, who, now);
   const relation = relationOf(union);
   const hearts = friendView(progress, who).hearts;
@@ -327,7 +345,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
   const breakup = breakupNote(rec, !!rec && threadOf(threads, who).msgs.some((m) => m.from === 'them' && m.at > rec.at));
   // how they feel about the learner right now (core/town/mood): a quarrel in the street is in the chat too
   const mood = personMood({ who, now, life, married: marriedLife(life, now), threads, notes: env?.notes ?? loadMoodNotes(), hearts, progress });
-  const feeling = feelingOf(mood, who, life.profile?.name || 'the learner', chatName);
+  const feeling = feelingOf(mood, who, life.profile?.name || 'the learner', chatName, meeting?.medium, talkPlace(who));
   // the quarrel in the texts expired or the mood moved on, but the thread still ends cold: say the thaw (core/chat/upset)
   const fm = feeling?.mood;
   const thawed = (!fm || fm === 'missing' || fm === 'worried' || fm === 'sorry') && coldTrail(threadOf(threads, who).msgs, now);
@@ -335,6 +353,7 @@ export function buildChatContext(who: string, progress: TownProgress, life: Town
     who,
     name,
     persona,
+    ...(meeting ?? {}),
     ...(secret ? { secret } : {}),
     player: { name: life.profile?.name ?? '', gender: life.profile?.gender ?? null },
     hearts,
