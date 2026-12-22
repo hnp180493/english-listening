@@ -79,6 +79,11 @@ export interface ChatMsg {
   review?: MessageReview;
   /** Their reply came with a photo (./photos): what it shows, and the browser that made it (the picture stays there). */
   photo?: ChatPhoto;
+  /**
+   * Their message came as a voice message (./voice): `open` is when the learner first saw its words, on any machine (0 = only
+   * the sound so far).
+   */
+  voice?: { open: number };
   /** The reaction on it, by whoever did not write it (./reactions). */
   react?: MsgReaction;
   /** The learner's message: they answered it with no text (a reaction, or only read it); the face they had then. */

@@ -69,6 +69,14 @@ const chat: Record<string, string> = {
   'mặt giận': 'an angry face',
   'Bạn đã thả {}. Bấm để đổi hoặc bỏ.': 'You reacted with {0}. Press to change or remove it.',
   'Thả {}': 'React with {0}',
+  'Tin thoại đọc bằng giọng đang chọn trong Cài đặt. Chỉ khi bạn chọn giọng AI tính phí, lần đầu nghe một tin (và lần đầu bấm Rõ từng từ) mới tốn một lượt tạo giọng.': 'Voice messages use the voice chosen in Settings. Only with the paid AI voice does the first listen to a message (and the first Word by word) use one voice request.',
+  'Nhận tin thoại': 'Get voice messages',
+  'Thỉnh thoảng họ gửi tiếng, nghe xong mới hiện chữ. Chỉ lưu trên máy này.': 'Now and then they send sound: the text shows after you listen. Saved on this device only.',
+  'Trình duyệt này không có giọng tiếng Anh, nên tin nào cũng là chữ.': 'This browser has no English voice, so every message is text.',
+  'Tin thoại': 'Voice message',
+  '{} đang ghi âm': '{0} is recording',
+  'Nghe tin thoại của {}': 'Play {0}\'s voice message',
+  'Máy này không phát được tiếng, nên hiện chữ luôn.': 'No sound could be played here, so the text is shown.',
 };
 
 export default chat;

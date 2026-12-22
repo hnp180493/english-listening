@@ -10,14 +10,15 @@ import { changedWords } from '../../core/chat/diff';
 import { reviewMatters } from '../../core/chat/notes';
 import { CHAT_UNUSABLE, sendChatMessage } from '../../core/chat/send';
 import type { Reaction } from '../../core/chat/reactions';
-import { clearChat, dismissWritingNote, reactTo, useChatThreads, useWritingNotes } from '../../core/chat/store';
+import { spokenText, textMeansOpened, voiceView } from '../../core/chat/voice';
+import { clearChat, dismissWritingNote, openVoices, reactTo, useChatThreads, useWritingNotes } from '../../core/chat/store';
 import { MESSAGE_MAX, threadOf } from '../../core/chat/threads';
 import type { ChatMsg, MistakeCat } from '../../core/chat/types';
 import { cityVoice } from '../../core/town/cityVoices';
 import { loadTownLife } from '../../core/town/lifeStore';
 import { loadTownProgress } from '../../core/town/store';
 import { CAST_VOICES } from '../../core/town/voices';
-import { speak } from '../../core/tts';
+import { speak, stopSpeaking } from '../../core/tts';
 import { prefersReducedMotion } from '../../core/motion';
 import { AiErrorLine } from '../ai/AiAction';
 import { Portrait } from '../town/art';
@@ -38,6 +39,8 @@ import { canChatWith } from './access';
 import MemoryView from './MemoryView';
 import { MyReaction, ReactionPicker, TheirReaction } from './Reactions';
 import { useSpeakIn } from './speakIn';
+import { JustShown, VoiceMessage } from './VoiceMessage';
+import { markSilent, useHears, useVoiceMessagesOn, voiceMessagesNow } from './voiceOn';
 import { tl, tr } from '../../i18n';
 
 /** What one visit to a chat did (the summary shown on leaving it). */
@@ -59,6 +62,8 @@ interface Pending {
   /** The reaction they put on it, and that no text follows it, as soon as the stream says so. */
   react?: Reaction;
   quiet?: boolean;
+  /** The stream said it is a voice message: they are recording, no word of it is shown. */
+  voice?: boolean;
   error?: { message: string; code?: AiErrorCode };
   /** The turn is stored (its texts' ids); the bubbles type out the rest before the stored messages take over. */
   done?: readonly string[];
@@ -68,6 +73,11 @@ interface Pending {
 }
 
 const COUNT_FROM = 240;
+
+/** Voice messages heard to their end since the page was loaded (a new listen is all a reload costs). */
+const heardHere = new Set<string>();
+/** Voice messages shown as text since then because nothing here can speak: they stay text if a voice turns up late. */
+const readHere = new Set<string>();
 
 export default function ChatThread({ who, onBack, split = false }: { who: string; onBack: (visit: ChatVisit) => void; split?: boolean }) {
   const threads = useChatThreads();
@@ -99,8 +109,36 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
   const faces = faceChanges(msgs);
   const gone = useMemo(() => new Set(notes.notes.filter((n) => n.gone).map((n) => n.id)), [notes]);
   const voice = CAST_VOICES[who] ?? cityVoice(who) ?? undefined;
+  // voice messages (docs/chat.md §15): their words stay out of the page until a listen and "Hiện chữ"
+  const voiceOn = useVoiceMessagesOn();
+  const hears = useHears();
+  const [heard, setHeard] = useState<ReadonlySet<string>>(() => new Set(heardHere));
+  /** Whose words were shown just now, and whether that was because nothing sounded. */
+  const [shownNow, setShownNow] = useState<Readonly<Record<string, 'asked' | 'silent'>>>({});
+  const viewOf = (m: ChatMsg) => (readHere.has(m.id) ? 'text' : voiceView(m, { on: voiceOn, hears, heard: heard.has(m.id) }));
+  const show = (id: string, why: 'asked' | 'silent') => {
+    setShownNow((s) => ({ ...s, [id]: why }));
+    // (nothing sounded: this device's own trouble, another one still has it to listen to)
+    if (why === 'silent') readHere.add(id);
+    else openVoices(who, [id]);
+  };
+  // turned off by the learner: the words have been seen, on every machine; no voice on this device: only here
+  const seenAsText = msgs.filter((m) => textMeansOpened(m, { on: voiceOn })).map((m) => m.id).join(' ');
+  useEffect(() => {
+    if (seenAsText) openVoices(who, seenAsText.split(' '));
+  }, [who, seenAsText]);
+  useEffect(() => {
+    if (hears === 'no') for (const m of msgs) if (m.voice && !m.voice.open) readHere.add(m.id);
+  }, [hears, msgs]);
   // the mic by Gửi (./speakIn): what the learner says is written into the box, never sent by itself
   const mic = useSpeakIn(setDraft, MESSAGE_MAX);
+  // the mic and the voices never run together: on speakers it would write the hidden words into the box
+  const stopVoice = useRef<(() => void) | null>(null);
+  const hush = () => {
+    stopVoice.current?.();
+    stopVoice.current = null;
+    stopSpeaking();
+  };
 
   // to the newest message: only the list scrolls (scrollIntoView also moved the sheet and the page around it, owner
   // 2026-12-19 "nhắn tin mới thì scroll không ở cuối? làm lệch UI"), again after the frame lays out "Seen" and the dots
@@ -174,12 +212,15 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
       ...(mendable(feeling) ? { upset: feeling } : {}),
       onReply: (live) => setPending((p) => (p && !p.error ? { ...p, live } : p)),
       onReaction: (react) => setPending((p) => (p && !p.error ? { ...p, react } : p)),
+      voice: voiceMessagesNow(),
+      onVoice: () => setPending((p) => (p && !p.error ? { ...p, voice: true } : p)),
       onNoText: () => setPending((p) => (p && !p.error ? { ...p, quiet: true } : p)),
     }).then(
       (r) => {
         // the stored reply is shown by the typing bubble until it has typed it all (TypedText onDone)
         // (no text: nothing to type, the stored message shows the reaction or "Đã xem")
-        setPending((p) => (p && !p.error && r.them ? { ...p, live: r.parts.map((m) => m.text).join('\n'), done: r.parts.map((m) => m.id) } : null));
+        // (nor for a voice message: it stands there whole)
+        setPending((p) => (p && !p.error && r.them && !r.them.voice ? { ...p, live: r.parts.map((m) => m.text).join('\n'), done: r.parts.map((m) => m.id) } : null));
         // they were cross and the learner's words did something: kept, and over everywhere when it was enough
         if (r.mend === 'ok' || r.mend === 'soft') {
           setMended(sorryResult(who, r.mend, r.at + 1));
@@ -259,12 +300,38 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
           pending?.done?.includes(m.id) ? null : m.from === 'them' ? (
             <div key={m.id} className={'chat-row is-them' + (faces.has(m.id) ? ' has-face' : '')}>
               {faces.has(m.id) && <Portrait placeId={who as PlaceId} name={name} size={96} mood={plainFace(m.mood, who)} />}
+              {viewOf(m) !== 'text' ? (
+                <VoiceMessage
+                  msg={m}
+                  name={name}
+                  voice={voice}
+                  heard={viewOf(m) === 'heard'}
+                  onPlay={(stop) => {
+                    mic.cancel();
+                    stopVoice.current = stop ?? null;
+                  }}
+                  onHeard={() => {
+                    heardHere.add(m.id);
+                    setHeard(new Set(heardHere));
+                  }}
+                  onSilent={() => {
+                    markSilent();
+                    show(m.id, 'silent');
+                  }}
+                  onShow={() => show(m.id, 'asked')}
+                />
+              ) : (
               <TheirBubble msg={m} name={name} picking={picking === m.id} log={logRef} onPicking={(on) => setPicking((p) => (on ? m.id : p === m.id ? null : p))} onReact={(r) => reactTo(who, m.id, r)}>
                 {m.photo && <ChatPhoto msg={m} who={who} name={name} />}
+                {shownNow[m.id] && <JustShown msg={m} voice={voice} silent={shownNow[m.id] === 'silent'} onPlay={mic.cancel} />}
               </TheirBubble>
+              )}
               {/* one ▶ for an answer sent in pieces, at its last one: it says them all */}
-              {!sameTurn(m, msgs[i + 1]) && (
-                <button type="button" className="btn btn-ghost btn-sm btn-icon chat-say" onClick={() => void speak(turnText(msgs, i), { mode: 'connected', voice })} aria-label={tl`Nghe ${name} nói`} title="Nghe">
+              {!sameTurn(m, msgs[i + 1]) && viewOf(m) === 'text' && (
+                <button type="button" className="btn btn-ghost btn-sm btn-icon chat-say" onClick={() => {
+                  mic.cancel();
+                  void speak(m.voice ? spokenText(m.text) : turnText(msgs, i), { mode: 'connected', voice });
+                }} aria-label={tl`Nghe ${name} nói`} title="Nghe">
                   <Icon icon={Volume2} size={15} />
                 </button>
               )}
@@ -299,6 +366,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
                 from={pending.at}
                 rhythm={pending.rhythm}
                 name={name}
+                recording={!!pending.voice}
                 onTick={() => {
                   const log = logRef.current;
                   if (log && fromBottom.current < 48) log.scrollTop = log.scrollHeight;
@@ -344,6 +412,7 @@ export default function ChatThread({ who, onBack, split = false }: { who: string
             type="button"
             className={`btn btn-ghost btn-icon chat-mic${mic.listening ? ' is-on' : ''}`}
             onClick={() => {
+              if (!mic.listening) hush();
               mic.toggle(draft);
               fieldRef.current?.focus({ preventScroll: true });
             }}
@@ -431,7 +500,7 @@ function turnText(msgs: readonly ChatMsg[], i: number): string {
  * each text typed out with a pause between. The waits run from "Gửi", so the AI's own time is most of them; a tap on
  * the messages ends them (the rhythm becomes AT_ONCE). Whatever it waits for, something shows: the dots, or "Đã xem".
  */
-function LiveReply({ text, final, from, rhythm, name, onTick, onDone }: { text: string; final: boolean; from: number; rhythm: Rhythm; name: string; onTick: () => void; onDone: () => void }) {
+function LiveReply({ text, final, from, rhythm, name, recording, onTick, onDone }: { text: string; final: boolean; from: number; rhythm: Rhythm; name: string; recording: boolean; onTick: () => void; onDone: () => void }) {
   const parts = splitReply(text);
   const [ms, setMs] = useState(0);
   const [index, setIndex] = useState(0);
@@ -468,7 +537,8 @@ function LiveReply({ text, final, from, rhythm, name, onTick, onDone }: { text: 
       ))}
       {dots && (
         <div className="chat-row is-them">
-          <p className="chat-bubble chat-typing" aria-label={tl`${name} đang trả lời`}>
+          <p className="chat-bubble chat-typing" aria-label={recording ? tl`${name} đang ghi âm` : tl`${name} đang trả lời`}>
+            {recording && <Icon icon={Mic} size={14} />}
             <span />
             <span />
             <span />

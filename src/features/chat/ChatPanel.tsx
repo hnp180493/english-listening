@@ -10,6 +10,7 @@ import { useAiStatus } from '../../core/ai';
 import { CATEGORY_LABEL } from '../../core/chat/notes';
 import { useChatThreads } from '../../core/chat/store';
 import { REACTION_EMOJI } from '../../core/chat/reactions';
+import { voiceView } from '../../core/chat/voice';
 import { lastAt, threadOf } from '../../core/chat/threads';
 import type { MistakeCat } from '../../core/chat/types';
 import { useTownLife } from '../../core/town/lifeStore';
@@ -28,6 +29,7 @@ import { calmFace } from '../town/moodText';
 import { unreadCount } from '../../core/chat/pings';
 import { sendDuePartnerTexts } from './partnerTexts';
 import { CHAT_UNLOCK_HEARTS, chatPartners, chatPeople } from './access';
+import { setVoiceMessagesOn, useHears, useVoiceMessagesOn } from './voiceOn';
 import ChatThread, { type ChatVisit } from './ChatThread';
 import './chat.css';
 import { tl, tr } from '../../i18n';
@@ -80,6 +82,7 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
             }}
             partners={chatPartners(life, now)}
           />
+          <VoiceSwitch />
         </div>
         <div className="chat-split-main">
           {open ? (
@@ -115,7 +118,10 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
     <div ref={homeRef} className="chat-home">
       {summary && <VisitSummary visit={summary} onClose={() => setSummary(null)} />}
       {people.length > 0 ? (
-        <ContactList people={people} now={now} onOpen={setOpen} partners={chatPartners(life, now)} />
+        <>
+          <ContactList people={people} now={now} onOpen={setOpen} partners={chatPartners(life, now)} />
+          <VoiceSwitch />
+        </>
       ) : (
         // only reachable by an address (?activity=chat): the menu hides the panel until somebody is close enough
         <p className="chat-setup-line">{tl`Thân từ ${CHAT_UNLOCK_HEARTS} tim với ai thì nhắn tin được với người đó.`}</p>
@@ -124,6 +130,7 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
         <summary>Nhắn tin hoạt động thế nào?</summary>
         <p>Mỗi tin bạn gửi là một lượt gọi AI bằng key của bạn: AI trả lời trong vai nhân vật, và cùng lúc xem lại câu bạn viết.</p>
         <p>Lỗi không hiện giữa cuộc trò chuyện. Tin nào AI thấy có thể viết tự nhiên hơn sẽ có một chấm nhỏ: bấm vào để xem. Câu có lỗi thật vào mục Câu trong game để bạn viết lại (tối đa 4 câu mỗi ngày).</p>
+        <p>Tin thoại đọc bằng giọng đang chọn trong Cài đặt. Chỉ khi bạn chọn giọng AI tính phí, lần đầu nghe một tin (và lần đầu bấm Rõ từng từ) mới tốn một lượt tạo giọng.</p>
         <p>{tl`Nhắn được với người yêu và những ai đã thân từ ${CHAT_UNLOCK_HEARTS} tim.`}</p>
         <p>AI có thể sai. Đây là luyện viết khi nhắn tin, không phải bài kiểm tra trình độ.</p>
       </details>
@@ -131,9 +138,26 @@ export default function ChatPanel({ focus }: ActivityPanelProps) {
   );
 }
 
+/** Voice messages on this browser: on, off, or not possible here. */
+function VoiceSwitch() {
+  const on = useVoiceMessagesOn();
+  const can = useHears() !== 'no';
+  return (
+    <label className="chat-voice-switch">
+      <span className="chat-voice-switch-text">
+        <span>Nhận tin thoại</span>
+        <span className="meta">{can ? 'Thỉnh thoảng họ gửi tiếng, nghe xong mới hiện chữ. Chỉ lưu trên máy này.' : 'Trình duyệt này không có giọng tiếng Anh, nên tin nào cũng là chữ.'}</span>
+      </span>
+      <input type="checkbox" role="switch" className="switch" checked={on && can} disabled={!can} onChange={(e) => setVoiceMessagesOn(e.target.checked)} />
+    </label>
+  );
+}
+
 function ContactList({ people, now, onOpen, partners, active = null }: { people: readonly string[]; now: number; onOpen: (who: string) => void; partners: readonly string[]; active?: string | null }) {
   const threads = useChatThreads();
   const moods = useMoods(people);
+  const voiceOn = useVoiceMessagesOn();
+  const hears = useHears();
   // the one(s) the learner is with first, then the latest chats, then the town's order
   const rows = useMemo(() => {
     const order = new Map(people.map((p, i) => [p, i]));
@@ -166,7 +190,7 @@ function ContactList({ people, now, onOpen, partners, active = null }: { people:
                 </span>
                 {last ? (
                   <span className="chat-contact-last" lang="en">
-                    {last.ended && last.react?.r ? tl`${name} đã thả ${REACTION_EMOJI[last.react.r]}` : last.from === 'me' ? `${tr('Bạn')}: ${last.text}` : last.text}
+                    {last.ended && last.react?.r ? tl`${name} đã thả ${REACTION_EMOJI[last.react.r]}` : last.from === 'me' ? `${tr('Bạn')}: ${last.text}` : voiceView(last, { on: voiceOn, hears, heard: false }) !== 'text' ? tr('Tin thoại') : last.text}
                   </span>
                 ) : (
                   <span className="chat-contact-last is-empty">Chưa nhắn tin</span>

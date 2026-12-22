@@ -286,4 +286,121 @@ describe('sendChatMessage', () => {
     expect(r).toMatchObject({ them: null, mend: 'ok', me: { ended: 'relieved', react: { r: 'heart' } } });
     expect(calls).toHaveLength(2);
   });
+
+  // ── voice messages (docs/chat.md §15)
+  describe('a voice message', () => {
+    const LINE = "I'm gonna be a bit late, save me a seat.";
+    const started = [{ id: 'aaa-1', at: 5, from: 'them' as const, text: 'Hey' }];
+    const yes = { voice: true, rnd: () => 0 };
+    /** Everything the callbacks were given while the answer came in. */
+    const watch = () => {
+      const seen: string[] = [];
+      return { seen, onReply: (s: string) => seen.push(s), onVoice: () => seen.push('=voice'), onReaction: (r: string) => seen.push('=' + r), onNoText: () => seen.push('!') };
+    };
+    /** The keys in the order the shape asks for (JSON.stringify keeps it). */
+    const answer = (over: Record<string, unknown> = {}) => geminiStream(JSON.stringify({ reaction: 'none', voice: true, reply: LINE, mood: 'happy', forgive: 'no', review: { mistakes: [], fixed: '' }, memory: { notes: [], summary: '', story: '' }, photo: '', ...over }));
+
+    it('one request; its words never reach the stream callback; kept as a message not opened yet; the review as always', async () => {
+      const { send, store } = await load();
+      store.appendMessages('park', started);
+      const calls = mockFetch(() => answer({ review: turn().review }));
+      const w = watch();
+      const r = await send.sendChatMessage(ctx, 'I go to park with Pip yesterday', { now, ...yes, ...w });
+      expect(calls).toHaveLength(1);
+      expect(w.seen).toEqual(['=voice']);
+      expect(told(calls[0])).toContain('ANSWER WITH A VOICE MESSAGE');
+      expect(JSON.stringify(calls[0].body)).toContain('"voice"');
+      expect(r.them).toMatchObject({ text: LINE, voice: { open: 0 }, mood: 'happy' });
+      expect(r.parts).toHaveLength(1);
+      expect(r.note?.mistakes[0].right).toBe('went');
+      expect(store.loadChatThreads().threads.park.msgs.at(-1)?.voice).toEqual({ open: 0 });
+      // the next one is never offered (two in a row), and is told the words were not opened; once they are, nothing is said
+      await send.sendChatMessage(ctx, 'I had noodles', { now, ...yes });
+      expect(told(calls[1])).toContain('was a voice message; Nam has only heard it');
+      expect(told(calls[1])).not.toContain('ANSWER WITH A VOICE MESSAGE');
+      expect(store.loadChatThreads().threads.park.msgs.at(-1)?.voice).toBeUndefined();
+      expect(calls).toHaveLength(2);
+      expect(store.openVoices('park', [r.them!.id], tick)).toBe(true);
+      expect(store.openVoices('park', [r.them!.id], tick + 5)).toBe(false);
+    });
+
+    it('the model says no: a text that streams as before, once the flag has said so', async () => {
+      const { send, store } = await load();
+      store.appendMessages('park', started);
+      mockFetch(() => answer({ voice: false }));
+      const w = watch();
+      const r = await send.sendChatMessage(ctx, 'how was your day', { now, ...yes, ...w });
+      expect(w.seen.length).toBeGreaterThan(1);
+      expect(w.seen.at(-1)).toBe(LINE);
+      expect(w.seen.every((s) => LINE.startsWith(s))).toBe(true);
+      expect(r.them?.voice).toBeUndefined();
+    });
+
+    it('a flag behind the words, in a free-text tail, malformed or missing: no word is shown before the end', async () => {
+      const cases: [string, boolean][] = [
+        [`{"reaction":"none","reply":${JSON.stringify(LINE)},"voice":true,"mood":"happy"}`, true],
+        [`{"reaction":"none","reply":${JSON.stringify(LINE)},"mood":"happy"}`, false],
+        [`${LINE}\n@@REVIEW@@\n{"voice": true, "mood": "happy"}`, true],
+        [`${LINE}\n@@REVIEW@@\n{"mood": "happy"}`, false],
+        [`{"reaction":"none","voice":{"a":1},"reply":${JSON.stringify(LINE)},"mood":"happy"}`, false],
+      ];
+      for (const [text, voiced] of cases) {
+        stubStorage();
+        const { send, store } = await load();
+        store.appendMessages('park', started);
+        const calls = mockFetch(() => geminiStream(text));
+        const w = watch();
+        const r = await send.sendChatMessage(ctx, 'how was your day', { now, ...yes, ...w });
+        expect(calls, text).toHaveLength(1);
+        expect(w.seen.filter((s) => !s.startsWith('=')), text).toEqual([]);
+        expect(r.them?.text, text).toBe(LINE);
+        expect(!!r.them?.voice, text).toBe(voiced);
+      }
+    });
+
+    it('turned off, nothing here can speak, or not this turn: the request and what is shown are as without voice messages', async () => {
+      const { send, store } = await load();
+      store.appendMessages('park', started);
+      const calls = mockFetch(() => answer());
+      for (const o of [{}, { voice: false, rnd: () => 0 }, { voice: true, rnd: () => 0.99 }]) {
+        const w = watch();
+        const r = await send.sendChatMessage(ctx, 'how was your day', { now, ...o, ...w });
+        expect(w.seen.at(-1)).toBe(LINE);
+        expect(w.seen).not.toContain('=voice');
+        expect(r.them?.voice).toBeUndefined();
+        expect(told(calls.at(-1)!)).not.toMatch(/voice message/i);
+        expect(JSON.stringify(calls.at(-1)!.body)).not.toContain('"voice"');
+      }
+    });
+
+    it('where nothing speaks the learner reads the words: the model is not told they only heard them', async () => {
+      const { send, store } = await load();
+      store.appendMessages('park', [...started, { id: 'vvv-1', at: 6, from: 'them', text: LINE, mood: 'happy', voice: { open: 0 } }]);
+      const calls = mockFetch(() => answer({ voice: false }));
+      await send.sendChatMessage(ctx, 'see you then', { now, voice: false });
+      expect(told(calls[0])).not.toMatch(/voice message/i);
+      // (and nothing is stored: another machine still has it to listen to)
+      expect(store.loadChatThreads().threads.park.msgs.find((m) => m.id === 'vvv-1')?.voice).toEqual({ open: 0 });
+    });
+
+    it('a reaction alone, a photo, words nobody can follow by ear: never a voice message', async () => {
+      const { send, store } = await load();
+      store.appendMessages('park', started);
+      mockFetch(() => answer({ reaction: 'laugh', reply: '' }));
+      const w = watch();
+      expect(await send.sendChatMessage(ctx, 'Pip is my boss now', { now, ...yes, ...w })).toMatchObject({ them: null, me: { react: { r: 'laugh' } } });
+      expect(w.seen.filter((s) => s !== '=voice')).toEqual(['=laugh', '!']);
+      mockFetch(() => answer({ photo: 'selfie at the shop' }));
+      const p = await send.sendChatMessage({ ...ctx, photos: true }, 'how was your day', { now, ...yes });
+      expect(p.them?.photo).toBeTruthy();
+      expect(p.them?.voice).toBeUndefined();
+      // the photo written as a line of the message: it is made, and the message is a text
+      mockFetch(() => answer({ reply: 'Hey look\nPhoto: me at the beach' }));
+      const line = await send.sendChatMessage({ ...ctx, photos: true }, 'how was your day', { now, ...yes });
+      expect(line.them).toMatchObject({ text: 'Hey look', photo: { desc: 'me at the beach' } });
+      expect(line.them?.voice).toBeUndefined();
+      mockFetch(() => answer({ reply: 'and then we went home '.repeat(12) }));
+      expect((await send.sendChatMessage(ctx, 'how was your day', { now, ...yes })).them?.voice).toBeUndefined();
+    });
+  });
 });
