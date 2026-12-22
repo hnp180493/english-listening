@@ -8,8 +8,9 @@ import { CONFESS_HEARTS, PROPOSE_HEARTS, fillLine, marriedLife, promiseSceneOn, 
 import { promiseWhen, type MeetWhen } from './drama';
 import { DRAMA_PACKS } from '../../data/romance/drama';
 import { townDay } from './progress';
-import { remembered, suitorScenes, type RomanceScene } from './romanceTypes';
+import { badDateFlag, isMakeUpDate, remembered, suitorScenes, type RomanceScene } from './romanceTypes';
 import { isBranching, routeFlags } from './romanceBranch';
+import { DRAMA_DATES, dramaWritten } from './datesDrama.testkit';
 import { SUITOR as LILY } from '../../data/romance/park';
 
 const T = new Date(2026, 10, 22, 10).getTime();
@@ -194,9 +195,17 @@ describe('the scenes (data/romance)', () => {
       expect(s.proposal.id).toBe(`${s.placeId}-proposal`);
       expect(s.dates.map((d) => d.id)).toEqual([1, 2, 3].map((n) => `${s.placeId}-date-${n}`));
       expect(s.dates.some((d) => !!d.choice), `${s.placeId}: a date with a choice`).toBe(true);
-      expect((s.moreDates ?? []).map((d) => d.id)).toEqual((s.moreDates ?? []).map((_, i) => `${s.placeId}-date-${i + 4}`));
       // everybody in the town has ten dates (docs/town.md §15)
-      expect(s.moreDates?.length, s.placeId).toBe(7);
+      const numbered = (s.moreDates ?? []).filter((d) => !isMakeUpDate(d));
+      expect(numbered.map((d) => d.id)).toEqual([4, 5, 6, 7, 8, 9, 10].map((n) => `${s.placeId}-date-${n}`));
+      // a make-up date is one more: right after the date that can go badly, opened by that date's flag alone
+      (s.moreDates ?? []).forEach((d, i, all) => {
+        if (!isMakeUpDate(d)) return;
+        expect(DRAMA_DATES[s.placeId]?.makeUp, d.id).toBe(d.id);
+        expect(all[i - 1].id + 'b').toBe(d.id);
+        expect(d.if, d.id).toBe(badDateFlag(s.placeId, Number(all[i - 1].id.split('-').at(-1))));
+        expect(d.unless, d.id).toBeUndefined();
+      });
       expect((s.story ?? []).map((d) => d.id)).toEqual((s.story ?? []).map((_, i) => `${s.placeId}-story-${i + 1}`));
       if (s.baby) expect(s.baby.id).toBe(`${s.placeId}-baby`);
     }
@@ -321,7 +330,8 @@ describe('a meeting falls on the day its scene names (docs/marriage-plan.md §16
   });
 });
 
-describe("Emma's dates 4-10 (data/romance/cafe.ts)", () => {
+// (the old route's line; gone once her dates with drama are in: ./datesDrama.test.ts has theirs)
+describe.skipIf(dramaWritten('cafe'))("Emma's dates 4-10 (data/romance/cafe.ts)", () => {
   it('turning her sign around for her on date 8 is spoken of on dates 9 and 10', () => {
     const emma = SUITORS.find((s) => s.placeId === 'cafe')!;
     const [nine, ten] = emma.moreDates!.slice(5);
@@ -335,7 +345,7 @@ describe("Emma's dates 4-10 (data/romance/cafe.ts)", () => {
 });
 
 describe("the others' longer routes (docs/town.md §15)", () => {
-  it.each(['clinic', 'friend', 'office', 'square', 'shop', 'station', 'board', 'school'])('%s: the hurtful answer on date 8 changes how date 9 opens', (id) => {
+  it.each(['clinic', 'friend', 'office', 'square', 'shop', 'station', 'board', 'school'].filter((id) => !dramaWritten(id)))('%s: the hurtful answer on date 8 changes how date 9 opens', (id) => {
     const [eight, nine] = SUITORS.find((s) => s.placeId === id)!.moreDates!.slice(4, 6);
     const flag = `${id}-date-8-c`;
     // the third answer is the one that costs points
