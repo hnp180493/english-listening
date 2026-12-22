@@ -402,6 +402,21 @@ function restOutsideColliders(vrm: VRM): void {
   }
 }
 
+/**
+ * The hair swings again after it was held still (somebody far off, or off the picture): from the shape it is seen in, at
+ * rest, where the body is now. (The manager's own `reset` put it back in the file's shape first: a jump of the hair the
+ * moment somebody came into the picture on a quick pan.)
+ */
+export function hairFromHere(vrm: Pick<VRM, 'scene' | 'springBoneManager'>): void {
+  const sb = vrm.springBoneManager;
+  if (!sb) return;
+  vrm.scene.updateWorldMatrix(true, true);
+  for (const j of sb.joints) {
+    const t = j as unknown as { _currentTail: Vector3; _prevTail: Vector3; _getMatrixWorldToCenter(): Matrix4 };
+    j.bone.localToWorld(t._currentTail.copy(j.initialLocalChildPosition)).applyMatrix4(t._getMatrixWorldToCenter());
+    t._prevTail.copy(t._currentTail);
+  }
+}
 
 /** What `wearVrm` hands back: take the avatar off again (the code-built body shows as before). */
 export interface Worn {
@@ -1186,11 +1201,11 @@ export async function wearVrm(ch: Character3DPlus, url: string, opts: Partial<Vr
     garments.update();
     weddingWear?.d.update(dt);
     outfitWear?.d.update(dt);
-    // Far away, or on a light detail tier: everything but the spring bones; they settle from rest when they swing again,
-    // never from where the body has walked to meanwhile. (The lines below are `vrm.update`, in its order; the materials
+    // Far away, or on a light detail tier: everything but the spring bones; they swing again from the shape they were held in
+    // (hairFromHere), never from where the body has walked to meanwhile. (The lines below are `vrm.update`, in its order; the materials
     // only when they change: ./toonUpkeep.ts)
     const hairFree = ch.springs !== false;
-    if (hairFree && springsHeld) vrm.springBoneManager?.reset();
+    if (hairFree && springsHeld) hairFromHere(vrm);
     springsHeld = !hairFree;
     vrm.humanoid.update();
     vrm.lookAt?.update(dt);
